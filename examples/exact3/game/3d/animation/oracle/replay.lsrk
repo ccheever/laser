@@ -1,0 +1,178 @@
+fn g3_check_clock(r: Slice[u8]) -> bool:
+	facets fuel
+	let mode=r.read_u32_le(0)
+	let old=(mode&2)!=0
+	let now=(mode&4)!=0
+	let tick=as_u64(r.read_u32_le(4))
+	let new=g3_clock_pair_new(current: 0, tick: tick-1)
+	let pair=g3_clock_pair_set(pair: new, current: mode&1, tick:, restart: false)
+	if pair.tick!=tick or pair.current!=(mode&1) or pair.has_previous!=1 or pair.previous!=0: return false
+	let flags=g3_clock_pair_flags(pair:, current_moving: now, previous_moving: old, tick: tick+1)
+	if flags!=r.read_u32_le(8): return false
+	let next=g3_clock_pair_turn(pair:, tick: tick+1)
+	if next.tick!=tick+1 or next.current!=pair.current or next.previous!=pair.current or next.has_previous!=1: return false
+	if g3_clock_pair_flags(pair: next, current_moving: now, previous_moving: now, tick: tick+1)!=r.read_u32_le(12): return false
+	for j in 0..<5:
+		let phase=f32_to_bits(0.25*f64_to_f32(u32_to_f64(j)))
+		let q=g3_clock_pair_at(pair:, phase:)
+		if q.status!=0 or (as_u32(q.completed)|(q.detail<<1))!=r.read_u32_le(16+j*12): return false
+		if q.remaining!=as_u64(r.read_u32_le(20+j*12)): return false
+		if g3_clock_pair_key(flags:, phase:)!=r.read_u32_le(24+j*12): return false
+	for j in 0..<4:
+		var t=tick+1
+		if j<2: t=tick-1+as_u64(j)
+		let p=g3_clock_pair_set(pair:, current: 0, tick: t, restart: j==3)
+		var moving=old
+		if p.previous!=0: moving=now
+		let f=g3_clock_pair_flags(pair: p, current_moving: old, previous_moving: moving, tick: t)
+		let sig=p.previous|(p.current<<1)|(as_u32(p.has_previous)<<2)|(f<<3)
+		if p.tick!=t or sig!=r.read_u32_le(76+4*j): return false
+	return true
+
+@export_abi
+pub fn test_g3_clock_pairs() -> bool:
+	facets fuel
+	for i in 0..<434:
+		if not g3_check_clock(G3_ANIM_CLOCK.tail(i*92)): return false
+	return true
+
+@export_abi
+pub fn test_g3_clock_edges() -> bool:
+	facets fuel
+	let t: u64=0x100000001
+	let a=g3_clock_pair_new(current: 11, tick: t)
+	if a.tick!=t or a.previous!=11 or a.current!=11 or a.has_previous!=0: return false
+	if g3_clock_pair_at(pair: a, phase: 0).detail!=1: return false
+	if g3_clock_pair_flags(pair: a, current_moving: false, previous_moving: true, tick: t+1)!=0: return false
+	if g3_clock_pair_flags(pair: a, current_moving: true, previous_moving: false, tick: t)!=1: return false
+	let b=g3_clock_pair_set(pair: a, current: 19, tick: t, restart: false)
+	if b.has_previous!=0 or b.previous!=19 or b.current!=19: return false
+	let c=g3_clock_pair_set(pair: b, current: 29, tick: t+1, restart: false)
+	let third=g3_clock_pair_set(pair: c, current: 59, tick: t+1, restart: false)
+	if third.current!=59 or third.previous!=19 or third.has_previous!=1: return false
+	let d=g3_clock_pair_turn(pair: c, tick: t+1)
+	let e=g3_clock_pair_turn(pair: c, tick: t-1)
+	if d.previous!=19 or e.previous!=19 or e.tick!=t+1 or d.current!=29: return false
+	if g3_clock_pair_at(pair: c, phase: 0x3f7fffff).completed!=19: return false
+	if g3_clock_pair_at(pair: c, phase: 0x3f800000).completed!=29: return false
+	if g3_clock_pair_at(pair: c, phase: 0x7fc00000).completed!=29: return false
+	if g3_clock_pair_at(pair: c, phase: 0x80000000).remaining!=0x80000000: return false
+	return g3_clock_pair_key(flags: 2, phase: 0x80000000)==0x80000000 and g3_clock_pair_key(flags: 1, phase: 0x80000000)==0
+
+@export_abi
+pub fn test_g3_palette_bytes() -> bool:
+	facets fuel
+	var words: FixedArray[u32,156]=fixed_new()
+	var dst: FixedArray[u8,672]=fixed_new()
+	var rng: u32=98123
+	for i in 0..<156:
+		rng=rng*%1664525+%1013904223
+		words[i]=rng
+	var at: u32=0
+	for c in 0..<13:
+		let n=G3_ANIM_PALETTE.read_u32_le(at)
+		at+=4
+		for i in 0..<672: dst[i]=0xa5
+		let used=g3_palette_encode(words: words.as_slice(), edit dst: dst.as_mut_slice().take_mut(n))
+		var want=n/48*48
+		if want>624: want=624
+		if used!=want: return false
+		for i in 0..<n:
+			if dst[i]!=G3_ANIM_PALETTE[at+i]: return false
+		for i in n..<672:
+			if dst[i]!=0xa5: return false
+		at+=n
+	return at==G3_ANIM_PALETTE.len
+
+@export_abi
+pub fn test_g3_palette_extra_capacity() -> bool:
+	facets fuel
+	var words: FixedArray[u32,588]=fixed_new()
+	var bytes: FixedArray[u8,2400]=fixed_new()
+	words[587]=0x12345678
+	bytes[2352]=0xa5
+	let n=g3_palette_encode(words: words.as_slice(), edit dst: bytes.as_mut_slice())
+	return n==2352 and bytes[2351]==0x12 and bytes[2352]==0xa5
+
+@export_abi
+pub fn test_g3_palette_stage() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1152]=fixed_new()
+	for i in 0..<1152: dst[i]=0xa5
+	var which: FixedArray[u32,2]=fixed_new()
+	which[0]=3
+	which[1]=1
+	var words: FixedArray[u32,84]=fixed_new()
+	var have=false
+	var start: u64=0
+	var end: u64=0
+	var run: u32=0
+	for slot in 0..<6:
+		if slot==2 or slot==4: continue
+		var base: u32=0x3f000000
+		if slot>=3: base=0xc1000000
+		for i in 0..<84: words[i]=base+i
+		let q=g3_palette_stage(slot:, stride: 4, nodes: 5, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice())
+		if q.status!=0 or q.detail!=4: return false
+		let r=g3_palette_run(has_last: have, last_start: start, last_end: end, start: q.completed, end: q.remaining)
+		if r.status!=0 or r.detail==0: return false
+		if r.detail==1 and have:
+			if start!=G3_ANIM_STAGE.read_u64_le(1152+run*16) or end!=G3_ANIM_STAGE.read_u64_le(1160+run*16): return false
+			run+=1
+		start=r.completed
+		end=r.remaining
+		have=true
+	if run!=2 or start!=G3_ANIM_STAGE.read_u64_le(1184) or end!=G3_ANIM_STAGE.read_u64_le(1192): return false
+	for i in 0..<1152:
+		if dst[i]!=G3_ANIM_STAGE[i]: return false
+	let exact=g3_palette_stage(slot: 0, stride: 4, nodes: 7, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice())
+	if exact.status!=0 or exact.detail!=2: return false
+	which[1]=5
+	if g3_palette_stage(slot: 0, stride: 4, nodes: 5, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	if g3_palette_stage(slot: 0, stride: 3, nodes: 5, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()).status!=2: return false
+	if g3_palette_stage(slot: 6, stride: 4, nodes: 5, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()).status!=2: return false
+	if g3_palette_stage(slot: 0, stride: 4, nodes: 8, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	return g3_palette_run(has_last: true, last_start: 0, last_end: 4, start: 4, end: 4).detail==0 and dst.as_slice().read_u32_le(0)==0xc1000024
+
+@export_abi
+pub fn test_g3_palette_mark() -> bool:
+	facets fuel
+	var dirty: FixedArray[u32,3]=fixed_new()
+	if g3_animation_mark(i: 0, n: 4, marked: true, visible: false, edit dirty: dirty.as_mut_slice()).status!=1: return false
+	if g3_animation_mark(i: 7, n: 0, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).detail!=1: return false
+	if g3_animation_mark(i: 4, n: 1, marked: false, visible: false, edit dirty: dirty.as_mut_slice()).detail!=1: return false
+	if g3_animation_mark(i: 3, n: 1, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).detail!=2: return false
+	if g3_animation_mark(i: 3, n: 2, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).status!=1: return false
+	let q=g3_animation_mark(i: 4, n: 2, marked: false, visible: true, edit dirty: dirty.as_mut_slice())
+	if q.status!=0 or q.detail!=3 or q.completed!=1 or q.remaining!=1: return false
+	if dirty[0]!=3 or dirty[1]!=4 or dirty[2]!=7: return false
+	if g3_animation_mark(i: 9, n: 3, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).status!=2: return false
+	return g3_animation_mark(i: 7, n: 3, marked: true, visible: true, edit dirty: dirty.as_mut_slice()).detail==3
+
+@export_abi
+pub fn test_g3_animation_view() -> bool:
+	facets fuel
+	if g3_animation_build(instances: 1, models: 0, vertices: 0, rows: 1, registered: true).status!=1: return false
+	if g3_animation_build(instances: 0, models: 1, vertices: 0, rows: 1, registered: false).status!=2: return false
+	if g3_animation_build(instances: 1, models: 1, vertices: 0, rows: 0, registered: false).status!=2: return false
+	if g3_animation_build(instances: 0xffffffff, models: 1, vertices: 0, rows: 0xffffffff, registered: false).status!=2: return false
+	let q=g3_animation_build(instances: 2796201, models: 1, vertices: 6710886, rows: 1, registered: false)
+	if q.status!=0 or q.detail!=2796202 or q.completed!=134217696 or q.remaining!=134217724: return false
+	if g3_animation_build(instances: 2796202, models: 1, vertices: 0, rows: 1, registered: false).status!=2: return false
+	if g3_animation_build(instances: 1, models: 0, vertices: 6710887, rows: 1, registered: false).status!=2: return false
+	if g3_animation_frame(fresh: false, weights: 7, revision: 7).detail!=0: return false
+	if g3_animation_frame(fresh: true, weights: 7, revision: 7).detail!=3: return false
+	if g3_animation_frame(fresh: false, weights: 7, revision: 8).detail!=3: return false
+	if g3_animation_frame(fresh: true, weights: 0, revision: 0).detail!=1: return false
+	if g3_animation_visible(live: false, scoped: false, scope: 8, view: 8): return false
+	if g3_animation_visible(live: true, scoped: true, scope: 7, view: 8): return false
+	if not g3_animation_visible(live: true, scoped: false, scope: 7, view: 8): return false
+	if not g3_animation_visible(live: true, scoped: true, scope: 8, view: 8): return false
+	for i in 0..<5:
+		if g3_animation_write(fresh: i==1, known: i!=2, old_revision: 0, revision: as_u64(i/3), old_phase: 0, phase: i/4)!=(i!=0): return false
+	if not g3_animation_write(fresh: false, known: true, old_revision: 5, revision: 5, old_phase: 1, phase: 2): return false
+	let bad=g3_palette_write(weights: false, start: 9, end: 8)
+	if bad.offset!=0 or bad.bytes!=0: return false
+	let w=g3_palette_write(weights: true, start: 9, end: 52)
+	let m=g3_palette_write(weights: false, start: 48, end: 144)
+	return w.offset==0 and w.bytes==52 and m.offset==48 and m.bytes==96

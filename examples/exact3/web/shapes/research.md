@@ -238,3 +238,79 @@ After the final integration merge the [aggregate check](oracle/failures/npm-chec
 again reached the time budget during reference checking. The standalone
 check passed with 1,980 references in 43,451 files, including 299 LLP
 documents, zero errors and zero unchecked references.
+
+## Compiler 9d7587d8, second pass
+
+The earlier sections record intermediate trials. That pass used
+`base` snapshot 006, Rust 1.100.1 and the compiler from Update 4. The
+silent findings list named a different shapes file under gpu/painter.
+For this group the two dynamic needles now have direct same-length
+mismatch cases. The tests also exercise the exact end offset, a short
+suffix and a two-word arena with an eight-byte budget. The join rejects
+duplicate declarations. Production has no Slice[i64], large local array
+or arithmetic on f32 literals. Typography crosses as raw f32 bits, and
+the test compares the rendered spelling of special values.
+
+### Ergonomics and correctness
+
+The arm emitter and factories can use a sequence of small callback
+requests and one final byte reply. The enclosing plan lends the facts
+needed for that request. The key callback runs before any window or tab
+change. A failed key never publishes a declaration. The factory layout
+request allows the caller to mark a definition before recursive body
+emission. Curried values run in order and the guarded-expression query
+happens only for a numeric parameter without an internal name. In the
+bake path the first pass can reject without removing a reader. The
+second pass removes a missing reader even on a live-mode error. The
+input fixtures preserve this distinction.
+
+Fixed-layout facts are easy to lend but positional indices are hard
+to review. The largest gain here would come from changing the web
+interface to named immutable rows. Imported records let the K sides
+share these definitions already. Keep the byte and word ABI for now.
+For activation, a fourteen-word fixed endpoint table suffices for one
+source plus six closed pairs. Arena[u32] lacked the byte arena's slice
+method. No new language feature or sub-RFC is needed for this table.
+See BLOCKERS.md for the exact diagnostic and the open producer APIs.
+
+### Measurements with 91ed8193
+
+All three drivers use release K and `rustc -O`. The two new drivers
+compile the original view arm and ensure_factory functions beside their
+linked versions. Both sides get the same test doubles for other plan
+operations, body generation and key evaluation. Each observation
+produces 64 batches of 400 calls. Arms alternate Each, When and Match
+with a route frame, selectors and a key. Factory calls cycle through
+50 definitions, giving 50 misses and 350 hits per batch. The checksum
+covers the bodies and returned strings. The arm fixture also checks
+selector count and the factory fixture checks the emitted set size.
+These are section costs. A timed complete page publication is still
+missing, so none of the following is evidence of integrated parity.
+
+| Workload | Median ms K / Rust | Paired K/Rust median [central seven] | Median process peak bytes K / Rust | Last batch string capacity K / Rust |
+|---|---:|---:|---:|---:|
+| [declare400](baseline.json) | 9.18 / 5.20 | 1.41 [0.57, 4.40] | 3,031,040 / 2,932,736 | 16,180 / 23,940 |
+| [arms400](arms400.json) | 58.96 / 52.65 | 1.11 [1.00, 1.27] | 3,620,864 / 3,751,936 | 104,589 / 152,230 |
+| [factory400](factory400.json) | 8.96 / 4.85 | 2.50 [1.41, 3.40] | 3,145,728 / 2,998,272 | 25,333 / 6,836 |
+
+Medians of ratios differ from ratios of medians. The median ratio of
+slower to faster Rust-only repetitions was 1.03, 1.14 and 1.66 in
+table order. Arms reversed direction from the Update 4 sample (0.89).
+This shared machine cannot establish parity. The extra retained
+capacity in the factory trial is consistent with returning a short
+cached name in a draft allocated with 64 spare bytes. A future profile
+should count fresh buffers and projection traversals separately.
+Test a borrowed batch of outputs with stable owner indices and shared
+capacity before changing any shipping path. Keep Rust in production.
+
+## Compiler 91ed8193
+
+The checker changed while the previous run was in flight. Two builds
+failed certification, including a base number module that had already
+passed. See [driver diagnostics](oracle/failures/driver.txt). I discarded
+that incomplete sample and restarted the entire command with both tools
+on Update 5. No proof flag, vector or source workaround changed. The
+standalone native and Wasm counts stayed at 1,192 approved sites and
+631 residual checks. The three ownership probes and pinned URL control
+also passed again. The original initial.json is historical. Current
+paired samples, including the same declaration workload, are above.

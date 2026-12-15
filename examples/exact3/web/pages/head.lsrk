@@ -1,0 +1,124 @@
+from "number.lsrk" import base_digits
+
+const WEB_PAGES_BEFORE: Slice[u8]=b"function documentHead(){const best={};for(const n of r.querySelectorAll('template[data-head]')){if(n.closest('"
+const WEB_PAGES_SPLIT: Slice[u8]=b"[data-route-top=false],[inert]:not([data-route-top])"
+const WEB_PAGES_PLAIN: Slice[u8]=b"[inert]"
+const WEB_PAGES_AFTER: Slice[u8]=b"'))continue;let d=0;for(let p=n.parentElement;p&&p!==r;p=p.parentElement)d++;for(const k of ['title','description'])if(n.hasAttribute('data-head-'+k)&&(!best[k]||d>=best[k][0]))best[k]=[d,n.getAttribute('data-head-'+k)];}document.title=best.title?.[1]??headDefault;let m=document.head.querySelector('meta[name=\"description\"]');if(best.description){if(!m){m=document.createElement('meta');m.name='description';document.head.append(m);}m.content=best.description[1];}else m?.remove();}\n"
+const WEB_PAGES_HOOK: Slice[u8]=b"/*head.patch-end*/"
+const WEB_PAGES_PATCH: Slice[u8]=b"if(parent===r)documentHead();"
+const WEB_PAGES_DEFAULT: i32=512
+const WEB_PAGES_MAX: u64=4096
+
+@export_abi
+pub fn web_pages_field(id, title, description, status: u32) -> u32:
+	if id==title: return 1
+	if id==description: return 2
+	if id==status: return 3
+	return 0
+
+@export_abi
+pub fn web_pages_enabled(nodes: Slice[u8], head: u8) -> bool:
+	facets fuel
+	for i in 0..<nodes.len:
+		if nodes[i]==head: return true
+	return false
+
+@export_abi
+pub fn web_pages_patch_end(enabled, fragment: bool) -> bool:
+	return enabled and not fragment
+
+// Title arrives quoted from the resource writer.
+@export_abi
+pub fn web_head_emit(enabled, fragment, split: bool, title: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_pages_utf8(title): return -2
+	if not web_pages_patch_end(enabled:, fragment:): return 0
+	var n: u32=0
+	if not web_pages_write(edit dst:, edit n:, s: b"const headDefault="): return -1
+	if not web_pages_write(edit dst:, edit n:, s: title): return -1
+	if not web_pages_write(edit dst:, edit n:, s: b";"): return -1
+	if not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_BEFORE): return -1
+	if split:
+		if not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_SPLIT): return -1
+	else:
+		if not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_PLAIN): return -1
+	if not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_AFTER): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_pages_patch(enabled, fragment: bool, template: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_pages_utf8(template): return -2
+	let pos=base_find(s: template, needle: WEB_PAGES_HOOK, start: 0)
+	if pos<0: return -3
+	let end=as_u32(pos)+WEB_PAGES_HOOK.len
+	if base_find(s: template, needle: WEB_PAGES_HOOK, start: end)>=0: return -3
+	var n: u32=0
+	if not web_pages_write(edit dst:, edit n:, s: template.take(as_u32(pos))): return -1
+	if web_pages_patch_end(enabled:, fragment:):
+		if not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_PATCH): return -1
+	if not web_pages_write(edit dst:, edit n:, s: template.tail(end)): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_pages_limit(present, unsigned: bool, value: u64) -> i32:
+	if not present: return WEB_PAGES_DEFAULT
+	if not unsigned: return -1
+	if value==0 or value>WEB_PAGES_MAX: return -2
+	return as_i32(value)
+
+// Rows encode not-found, shell and statically enumerated membership.
+// Literal duplicates count individually, although the seen set is unique.
+@export_abi
+pub fn web_pages_known(flags: Slice[u8]) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in 0..<flags.len:
+		if flags[i]==0: count+=1
+	return count
+
+@export_abi
+pub fn web_pages_populate(enabled: bool, count, limit: u64) -> i32:
+	if not enabled: return 0
+	if count>limit: return -1
+	return 1
+
+// Check membership before spending credit. Failure leaves the owner unchanged.
+@export_abi
+pub fn web_pages_entry(s: Slice[u8], offsets: Slice[u32], url: Slice[u8], count, limit: u64) -> i32:
+	facets fuel
+	if not web_pages_table(s:, offsets:) or not web_pages_utf8(url): return -2
+	for i in 0..<offsets.len-1:
+		let row=web_pages_span(offsets:, i:)
+		if web_pages_eq(a: s.tail(row.start).take(row.count), b: url): return 0
+	if count>=limit: return -1
+	return 1
+
+@export_abi
+pub fn web_pages_file(index: u64, edit dst: Slice[u8]) -> i64:
+	var n: u32=0
+	if not web_pages_write(edit dst:, edit n:, s: b"head/"): return -1
+	let digits=base_digits(bits: index, is_signed: false, edit dst: dst.tail_mut(n))
+	if digits<0: return -1
+	n+=as_u32(digits)
+	if not web_pages_write(edit dst:, edit n:, s: b".html"): return -1
+	return as_i64(n)
+
+// Return the route prefix before a fragment. Zero excludes external links.
+@export_abi
+pub fn web_pages_cold(href: Slice[u8]) -> i64:
+	if not web_pages_utf8(href): return -2
+	if href.len==0 or href[0]!=47 or (href.len>1 and href[1]==47): return 0
+	let hash=base_find(s: href, needle: b"#", start: 0)
+	if hash>=0: return hash
+	return as_i64(href.len)
+
+@export_abi
+pub fn web_pages_path_head(resources, mutations, query: bool, url: Slice[u8]) -> bool:
+	return not resources and not mutations and not query and web_pages_utf8(url) and base_find(s: url, needle: b"?", start: 0)<0
+
+// A missing route table leaves standalone statuses intact. In a table,
+// redirect statuses always take precedence, even over a matching file.
+@export_abi
+pub fn web_pages_statuses(table, redirect, present: bool, status: u32) -> i32:
+	if not table: return -2
+	if redirect or not present: return -1
+	return as_i32(status)

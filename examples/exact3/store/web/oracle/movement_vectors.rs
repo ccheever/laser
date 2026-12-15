@@ -1,4 +1,8 @@
+include!("transfer_vectors.rs");
+include!("victim_vectors.rs");
 pub(super) fn cases() {
+    victim_vectors();
+    transfer_vectors();
     use super::{case, example, RunFile};
     let mut store = example();
     let p = store.parts.as_mut().unwrap();

@@ -1,0 +1,21 @@
+// Source feature identities outlive the geometry projection. Keep a
+// dense ordinal table separate from the six exposure flags per face.
+@export_abi
+fn p3_source_names(features: Slice[u32], edit names: Slice[u32]) -> u32:
+	facets fuel
+	if features.len%14!=0: return 7
+	let count=features.len/2
+	if names.len<count: return 8
+	for j in 0..<count: names[j]=features[2*j]
+	return 0
+
+@export_abi
+fn p3_source_feature(names: Slice[u32], raw: u32) -> u32:
+	return names[raw]
+
+@export_abi
+fn p3_source_route(end, a, b: u32) -> u32:
+	if a==4 and b==4: return 3
+	if end==0 and a==4: return 1
+	if end==1 and b==4: return 2
+	return 0

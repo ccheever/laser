@@ -41,6 +41,12 @@ fn cli_emit_inline(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], edi
 		let top=stack.len-1
 		let frame=stack.at(top)
 		let t=cli_emit_type(p:, i: frame.id)
+		if t.kind==7:
+			w.status=-5-as_i64(frame.id)
+			return false
+		if t.kind==8:
+			w.status=-4
+			return false
 		if t.kind<4:
 			let _=cli_emit_primitive(p:, edit w:, edit dst:, t:)
 		if t.kind==4 or t.kind==5:
