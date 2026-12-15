@@ -1,6 +1,5 @@
 use crate::{native_abi as k, AdmissionHost, StyleColumn};
-use exact_plan::{BindingKind, BindingsId, BindingsRow, NodesRow, Plan};
-use exact_schema::PropId;
+use exact_plan::{BindingsId, BindingsRow, NodesRow, Plan};
 
 pub fn appkit_settings_shortcut(s: &str) -> bool {
     k::cp_native_tables_appkit_settings_shortcut(s.as_bytes()).unwrap()
@@ -69,12 +68,46 @@ pub fn selection_for_native(p: &Plan, scene: bool) -> u8 {
     )
     .unwrap() as u8
 }
+#[cfg(exact_native)]
+#[path = "mounted.rs"]
+mod mounted;
+#[cfg(exact_native)]
+pub use mounted::CommandTargets;
+#[cfg(exact_native)]
+pub(crate) fn binding(b: &BindingsRow) -> u8 {
+    k::cp_native_tables_binding(
+        b.kind as u32,
+        b.id.into(),
+        cfg!(exact_scene_admission),
+        true,
+    )
+    .unwrap() as u8
+}
 #[derive(Clone, Copy)]
 pub struct NativeTables {
     mask: u8,
     pub(crate) host: AdmissionHost,
+    #[cfg(exact_native)]
+    pub check: Option<fn(&Plan, bool, &mut crate::Admission)>,
+    #[cfg(exact_native)]
+    pub field: Option<mounted::Field>,
+    #[cfg(exact_native)]
+    pub viewport: Option<mounted::Reader>,
+    #[cfg(all(exact_native, exact_scene_admission))]
+    pub title: Option<mounted::Reader>,
+    #[cfg(exact_native)]
+    pub effect: Option<mounted::Effect>,
+    #[cfg(exact_native)]
+    pub dialog: Option<mounted::Dialog>,
+    #[cfg(exact_native)]
+    pub dialog_part: Option<mounted::Part>,
+    #[cfg(exact_native)]
+    pub snap: Option<mounted::Snap>,
+    #[cfg(exact_native)]
+    pub presentation: Option<fn(&Plan) -> crate::presentation::Policies>,
 }
 impl NativeTables {
+    #[cfg(not(exact_native))]
     pub const UIKIT_TEST: Self = Self {
         mask: 255,
         host: AdmissionHost::UIKit,
@@ -83,12 +116,79 @@ impl NativeTables {
         Self {
             mask: MASK,
             host: AdmissionHost::CURRENT,
+            #[cfg(exact_native)]
+            check: if mounted::available(MASK, 0) {
+                Some(mounted::check::<MASK>)
+            } else {
+                None
+            },
+            #[cfg(exact_native)]
+            field: if mounted::available(MASK, 1) {
+                Some(mounted::field)
+            } else {
+                None
+            },
+            #[cfg(exact_native)]
+            viewport: if mounted::available(MASK, 2) {
+                Some(mounted::viewport)
+            } else {
+                None
+            },
+            #[cfg(all(exact_native, exact_scene_admission))]
+            title: if mounted::available(MASK, 3) {
+                Some(mounted::title)
+            } else {
+                None
+            },
+            #[cfg(exact_native)]
+            effect: if mounted::available(MASK, 4) {
+                Some(mounted::effect)
+            } else {
+                None
+            },
+            #[cfg(exact_native)]
+            dialog: if mounted::available(MASK, 5) {
+                Some(mounted::dialog)
+            } else {
+                None
+            },
+            #[cfg(exact_native)]
+            dialog_part: if mounted::available(MASK, 6) {
+                Some(mounted::part)
+            } else {
+                None
+            },
+            #[cfg(exact_native)]
+            snap: if mounted::available(MASK, 7) {
+                Some(mounted::snap)
+            } else {
+                None
+            },
+            #[cfg(exact_native)]
+            presentation: if mounted::available(MASK, 8) {
+                Some(crate::presentation::resolve)
+            } else {
+                None
+            },
+        }
+    }
+    #[cfg(exact_native)]
+    pub(crate) fn admit(self, p: &Plan, ios: bool, a: &mut crate::Admission) {
+        if let Some(check) = self.check {
+            check(p, ios, a);
         }
     }
     pub fn mask(self) -> u8 {
         let mut dst = [0; 11];
         assert_eq!(
-            k::cp_native_tables_mask(self.mask, self.host as u8, false, false, &mut dst).unwrap(),
+            k::cp_native_tables_mask(
+                self.mask,
+                self.host as u8,
+                cfg!(exact_native),
+                cfg!(exact_scene_admission),
+                &mut dst
+            )
+            .unwrap(),
             0
         );
         dst[0] as u8
@@ -120,15 +220,10 @@ pub(crate) fn check_sheet(
     let mut values = Domain::default();
     let mut closed = true;
     let mut popover = false;
-    for prop in n
-        .bindings
-        .iter()
-        .map(|id| p.binding(id))
-        .filter(|x| x.kind == BindingKind::Prop)
-    {
-        match PropId::from_wire(prop.id) {
-            Some(PropId::AccessibilityRole) => closed &= role.append(p, &prop),
-            Some(PropId::Popover) => popover = true,
+    for prop in n.bindings.iter().map(|id| p.binding(id)) {
+        match k::cp_native_sheet_request(packed(&prop)).unwrap() {
+            2 => closed &= role.append(p, &prop),
+            1 => popover = true,
             _ => {}
         }
     }

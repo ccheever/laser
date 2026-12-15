@@ -115,10 +115,11 @@ def harness():
             (work/(name+'.actual')).write_text(text)
             raise ValueError(f'{name} vectors differ from Rust')
 
-    from visit import visit
+    from visit import visit,mounted
     from generate import generate
     visit(libs,out)
     generate(libs,scene)
+    mounted()
 
 
 def literal(data):

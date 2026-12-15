@@ -101,6 +101,85 @@ fn dataset(key: &str, reverse: bool) {
         "dataset {x:?} {y:?}"
     );
 }
+fn refusal(code: u32, input: &str, expected: String) {
+    let n = k::cp_native_error(code, input.as_bytes(), &mut []).unwrap() as usize;
+    let mut dst = vec![0; n];
+    assert_eq!(
+        k::cp_native_error(code, input.as_bytes(), &mut dst).unwrap() as usize,
+        n
+    );
+    assert_eq!(
+        String::from_utf8(dst).unwrap(),
+        expected,
+        "error {code} {input:?}"
+    );
+}
+fn mounted(input: &str) {
+    let bytes = input.as_bytes();
+    let n = bytes.len() as u32;
+    let missing = u32::MAX;
+    let mut row = [0; 11];
+    let yes = 1u64 << 32;
+    for (token, status, expected) in [
+        (16, 61, closedby_value(input)),
+        (32, 279, part_value(input)),
+        (2, 40, viewport_cover(input)),
+        (
+            16,
+            266,
+            grabber(input)
+                .ok_or_else(|| "navigationGrabber needs visible, hidden or auto".to_owned()),
+        ),
+    ] {
+        let spans = match status {
+            61 => &[0, n, missing, missing, missing, missing][..],
+            266 => &[missing, missing, missing, missing, 0, n][..],
+            _ => &[0, n][..],
+        };
+        let flags = if token == 32 { &[2][..] } else { &[][..] };
+        let got = k::cp_native_mounted(token, 5, b"", bytes, spans, flags, &mut row).unwrap();
+        match expected {
+            Ok(value) => {
+                assert_eq!(got, yes, "mounted {status} {input:?}");
+                let index = match status {
+                    40 => 1,
+                    266 => 3,
+                    _ => 0,
+                };
+                assert_eq!(row[index], value, "mounted {status} {input:?}");
+            }
+            Err(error) => {
+                assert_eq!(got, status as u64, "mounted {status} {input:?}");
+                refusal(status, input, error);
+            }
+        }
+    }
+    assert_eq!(
+        k::cp_native_mounted(4, 5, b"", bytes, &[0, n], &[], &mut row).unwrap(),
+        yes
+    );
+    assert_eq!(&row[..3], &[5, 0, n]);
+    assert_eq!(
+        k::cp_native_tables_admit(
+            32,
+            70,
+            0,
+            true,
+            b"",
+            true,
+            bytes,
+            &[n],
+            b"",
+            &[],
+            false,
+            false,
+            0
+        )
+        .unwrap(),
+        exact_scene::native_command(input).is_err() as u32,
+        "command {input:?}"
+    );
+}
 fn main() {
     let mut g = Seed(0x607a8d44);
     let limit = 1_000_000;
@@ -196,6 +275,28 @@ fn main() {
             ],
             "{word:?}"
         );
+        let choices = [
+            "none",
+            "closerequest",
+            "any",
+            "auto",
+            "visible",
+            "hidden",
+            "title",
+            "message",
+            "actions",
+            "contain",
+            "cover",
+            "toggle-popover",
+            "close",
+            "show-modal",
+            "request-close",
+        ];
+        mounted(if i % 2 == 0 {
+            choices[(i / 2) % choices.len()]
+        } else {
+            &word
+        });
         let mut map = CommandTargets::default();
         let mut pool = vec![0; s.len()];
         let mut rows = [0; 4];
@@ -241,6 +342,7 @@ fn main() {
         let got = k::cp_native_autocomplete(input.as_bytes()).unwrap();
         assert_eq!(got, expected, "autocomplete {input:?}");
         if got > 256 {
+            refusal(got, &input, autocomplete(&input).unwrap_err());
             rejects += 1;
         }
         let mut spans = [u32::MAX; 14];
@@ -354,6 +456,11 @@ fn main() {
                 ", scale 0s"
             ])
         );
+        let list = match i % 1024 {
+            0 | 1 => vec!["all 0.1s linear"; 8 + i % 2].join(", "),
+            2 => word.clone(),
+            _ => list,
+        };
         style(&list, if i % 2 == 0 { 76 } else { 143 });
         dataset(if i % 4 == 0 { "exact-gesture" } else { &word }, i % 3 == 0);
         count += 1;

@@ -1,0 +1,17 @@
+// Build-time instantiation only for the const-generic dispatch table.
+#[allow(dead_code)]
+mod k {
+    include!("native/native.rs");
+}
+fn main() {
+    println!("const SLOTS: [[u32;9];256]=[");
+    for mask in 0..=u8::MAX {
+        let mut row = [0; 11];
+        assert_eq!(
+            k::cp_native_tables_mask(mask, 0, true, true, &mut row).unwrap(),
+            0
+        );
+        println!("{:?},", &row[2..]);
+    }
+    println!("];");
+}
