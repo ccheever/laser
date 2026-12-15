@@ -10,7 +10,10 @@ def prepare():
         for p in (root / rel).iterdir():
             if p.name not in (skip, "target", ".git") and not (work / rel / p.name).is_symlink():
                 (work / rel / p.name).symlink_to(p)
+    if crate.exists():
+        shutil.rmtree(crate)
     shutil.copytree(root / 'host/tui-stub', crate, dirs_exist_ok=True)
+    (crate / "src/lib.rs").touch()
     (crate / 'examples').mkdir(exist_ok=True)
     shutil.copyfile("oracle/harvest.rs", crate / 'examples/harvest.rs')
 if __name__ == "__main__":

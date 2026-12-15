@@ -54,3 +54,9 @@ is a K expectation until observed independently. No pending cursor or flag
 is shared between threads. The operation and previous result are sufficient
 to resume. The OS owns file descriptors. The adapter only invokes the
 requested calls and retains opaque descriptors and the first OS error.
+
+The mixed archive passed the stock default suite and the identical tests
+with both generation and wake adapters. The wake probe added 26 traces.
+A first 40-fault wake run refused 39. Deleting the op 9 check returned
+the same final error through the default branch. The redundant check
+was removed. Mixed tests cannot establish the absent dependent gate.

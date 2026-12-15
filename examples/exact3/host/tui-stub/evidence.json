@@ -16,6 +16,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 $TMPDIR/trace.rs -o $TMPDIR/trace",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/trace",
+      "exit": 0
+    },
+    {
       "command": "laser test $TMPDIR/cases.lsrk --json",
       "exit": 0
     },
@@ -34,26 +42,57 @@
     {
       "command": "laser test $TMPDIR/mutant.lsrk",
       "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-tui-stub --tests -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-tui-stub --tests -- --test-threads=1",
+      "exit": 0
     }
   ],
   "rung3": {
     "dependent": "none at pin",
-    "claimed": false
+    "claimed": false,
+    "stock": 15,
+    "adapter": 15
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "approved": 10,
-    "residual": 11
+    "residual": 12
   },
+  "wake_traces": 26,
   "rung2": {
-    "tests_per_arm": 6,
+    "tests_per_arm": 33,
     "arms": [
       "native O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm": 6,
-    "vectors": 250,
-    "mutations_refused": 2
+    "wasm": 33,
+    "vectors": 460,
+    "mutations_refused": 7
   }
 }
