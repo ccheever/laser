@@ -984,3 +984,16 @@ pub fn test_pt_lease_transitions() -> bool:
 	if pt_input(s: a.as_slice().take(14),op: 1,player: 1,id: b"x",data: b"a",edit dst: b.as_mut_slice())!=14: return false
 	if pt_input(s: b.as_slice().take(14),op: 2,player: 1,id: b"x",data: b"a",edit dst: a.as_mut_slice())!=7 or a[0]!=4: return false
 	return pt_input(s: a.as_slice().take(7),op: 0,player: 1,id: b"x",data: b"",edit dst: b.as_mut_slice())==7
+
+@export_abi
+pub fn test_pt_predicate_keys() -> bool:
+	var nodes: FixedArray[u8,16]=fixed_new()
+	var now: FixedArray[u8,9]=fixed_new()
+	nodes[0]=3
+	now[4]=1
+	if pt_validate(nodes: nodes.as_slice(),limit: 1)!=256: return false
+	if pt_advance(nodes: nodes.as_slice(),baseline: b"",now: now.as_slice(),events: b"",stepped: 0,limit: 2,paused: false)!=0: return false
+	if pt_advance(nodes: nodes.as_slice(),baseline: b"",now: now.as_slice(),events: b"",stepped: 1,limit: 2,paused: false)!=4: return false
+	nodes[12]=1
+	if pt_validate(nodes: nodes.as_slice(),limit: 1)!=6: return false
+	return pt_elapsed(start: 7,end: 5)==0 and pt_elapsed(start: 5,end: 7)==2
