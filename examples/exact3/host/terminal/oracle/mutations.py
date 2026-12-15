@@ -28,6 +28,7 @@ seeds.update({
     "grid_store": ("row[left]!=0","row[left]==0"),
     "grid_cursor": ("if cursor:", "if not cursor:"),
     "paint_mask": ("if secure:", "if not secure:"),
+    "paint_inner": ("if left>zero:", "if left<zero:"),
     "paint_vertical": ("if up:", "if not up:"),
     "image_continuation": ("if p+size<png.len:", "if p+size<=png.len:"),
     "image_sample": ("red+=rgb>>16","red+=rgb>>17"),

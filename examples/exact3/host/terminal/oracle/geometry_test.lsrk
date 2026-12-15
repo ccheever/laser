@@ -206,3 +206,12 @@ pub fn test_term_scalars() -> bool:
 	if term_raster_scalar(0x9f)!=0x1000020 or term_raster_scalar(0x301)!=0x1000020: return false
 	if term_raster_scalar(0x2500)!=0x1002500 or term_raster_scalar(0x1fb00)!=0x101fb00: return false
 	return term_raster_scalar(0x754c)==0x200754c
+
+pub fn test_term_insets() -> bool:
+	var r: FixedArray[i32,4]=fixed_new()
+	r[2]=3
+	r[3]=1
+	if not term_paint_inner(edit rect: r.as_mut_slice(),top: 1.0,right: 0.0,bottom: 1.0,left: 0.2): return false
+	if r[0]!=1 or r[1]!=1 or r[2]!=2 or r[3]!=0: return false
+	if term_paint_color(light: 255,dark: 0xff00,night: true)!=0x1000000: return false
+	return term_paint_color(light: 0xff00ff,dark: 0,night: true)==0xff00

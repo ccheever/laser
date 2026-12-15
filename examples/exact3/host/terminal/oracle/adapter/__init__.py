@@ -497,3 +497,13 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         let mut dst=[0;128];
         let n=crate::k::term_inline_cursor(self.live as u32,self.cursor_row as u32,0,0,0,false,false,false,true,&mut dst).unwrap();
         out.push_str(std::str::from_utf8(&dst[..n as usize]).unwrap());""")
+    body("paint","pub(crate) fn inner_content_rect(", """
+        let mut r=[rect.x,rect.y,rect.w,rect.h];
+        let (t,a,b,l)=paint_row.map_or((0.0,0.0,0.0,0.0),|p|(p.top,p.right,p.bottom,p.left));
+        assert!(crate::k::term_paint_inner(&mut r,t,a,b,l).unwrap());
+        let [x,y,w,h]=r;
+        CellRect{x,y,w,h}""",0)
+    body("paint","fn rgba_to_rgb(", "    pick_color(rgba,0,false)",0)
+    body("paint","fn pick_color(", """
+        let [none,r,g,b]=crate::k::term_paint_color(light,dark,is_dark).unwrap().to_be_bytes();
+        (none==0).then_some(Rgb(r,g,b))""",0)
