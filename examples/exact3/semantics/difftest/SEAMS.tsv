@@ -90,6 +90,6 @@ settle::MutationClock	object	semantics/difftest/src/settle.rs,semantics/difftest
 leanrun::Digest	object	semantics/difftest/src/leanrun.rs	459	published
 gen::Ctx	object	semantics/difftest/src/gen/view.rs	427	published
 Oracle.signatures	storage	semantics/difftest/src/oracle.rs	394	published
-gate::record	object	semantics/difftest/src/gate.rs	389	open
+gate::record	object	semantics/difftest/src/gate.rs	389	published
 walk::visits	map	semantics/difftest/src/walk.rs	183	open
 launch::Cache	map	semantics/difftest/src/launch.rs	53	open

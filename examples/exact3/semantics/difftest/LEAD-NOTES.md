@@ -157,6 +157,7 @@ Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use 
 * For `lib.rs`, replace `script::Expect` with `DtExpect` via `shared/cases.lsrk`. Use `dt_expect_row_` with add, find, set. Select State, Text or Tree with the operator and ordered value list.
 * For `lib.rs`, replace `compare::Batch` with `DtCompareBatch` via `shared/outcomes.lsrk`. Use `dt_compare_batch_` with add, find, set. Retain parallel verdict slots and the compact prepared sequence.
 * For `lib.rs`, replace `compare::Prepared` with `DtPrepared` via `shared/outcomes.lsrk`. Use `dt_prepared_row_` with add, find, set. Keep runner lines beside component metadata and the associated Lean job.
+* For `gate.rs`, replace `gate::record` with `DtGateRecord` via `shared/outcomes_gate.lsrk`. Use `dt_gate_record_` with add, find, set. Associate input digest, version, program order and case list. Use the existing gate functions for framing.
 
 ### validation
 
