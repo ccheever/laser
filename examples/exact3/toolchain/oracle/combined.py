@@ -13,6 +13,16 @@ sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 out={'compiler':os.getenv('K_PIN') or os.environ['LASER_PIN'],'rust':os.environ['EXACT3_PIN'],
      'types_sha256':sha(root/'types.lsrk'),'base':{},'groups':{},'failures':[]}
 
+def tool_hashes():
+    # A coordinated deployment can change the binary behind a stable path
+    # while the group checks run. Never combine observations across builds.
+    return {key:sha(Path(shutil.which(os.environ[key])))
+            for key in ('LASER','LASER_LEAN_CHECK')}
+
+def check_tools():
+    if tool_hashes()!=out['tools_sha256']:
+        raise RuntimeError('compiler or Lean checker changed during check, rerun with the new pin')
+
 def check_base():
     snapshots=sorted((root.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
     assert snapshots,'missing published base snapshots'
@@ -37,6 +47,7 @@ def invoke(label,argv,cwd,entry):
     print(label,result.returncode,tail[-600:],flush=True)
 
 def main():
+    out['tools_sha256']=tool_hashes()
     check_base()
     try:
         counts=validate(root)
@@ -55,6 +66,7 @@ def main():
             os.environ['SDKROOT']=os.environ['XTC_SDK']=str(selected)
     out['records']=probe(root,work/'records')
     for row in groups(root):
+        check_tools()
         name=row['group']
         group=root/name
         item=out['groups'][name]={'state':row['state'],'landed':group.is_dir()}
@@ -87,11 +99,13 @@ def main():
         except OSError as exc:
             item['error']=str(exc)
             out['failures'].append('group-'+name)
+    check_tools()
     out['joint']={}
     # Avoid crediting a stale source or answer hash on preflight errors.
     before=(root/'evidence.json').stat().st_mtime_ns if (root/'evidence.json').is_file() else None
     (work/'xtc.lsrk').unlink(missing_ok=True)
     invoke('joined',[sys.executable,'-B','oracle/check.py','build' if mode=='joined' else 'full'],root,out['joint'])
+    check_tools()
     if (work/'xtc.lsrk').is_file():out['joint']['source_sha256']=sha(work/'xtc.lsrk')
     if mode=='full' and (root/'evidence.json').is_file() and (root/'evidence.json').stat().st_mtime_ns!=before:
         out['joint']['evidence_sha256']=sha(root/'evidence.json')

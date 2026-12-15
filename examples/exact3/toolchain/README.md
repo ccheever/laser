@@ -86,6 +86,11 @@ host. The [evidence](evidence.json) records the exact commands and results.
 Run `python3 -B oracle/preflight.py` to check that every mutation
 selects exactly one site and that pinned comparison cases still exist.
 The combined check also runs this before replaying the groups.
+It checks the compiler and Lean checker digests between groups and
+after linking. A deployment during the run invalidates that result.
+From storage through publish the fault runner uses up to two workers,
+bounded by CARGO_BUILD_JOBS. Each edits its own copy of the input
+graph and compiles a fresh Wasm module. The reports keep seed order.
 Use `./check.sh harvest` only to regenerate reviewed vector files. The
 ordinary check compares them byte for byte before using them. Cargo outputs stay in CARGO_TARGET_DIR. The integration
 workspaces, generated K, host driver and Cargo logs are under xtc/
@@ -139,13 +144,13 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 2,120 | 522 |
-| storage/oracle | 2,949 | 1,274 |
-| transport/oracle | 3,624 | 1,317 |
-| signing/oracle | 1,003 | 155 |
-| archive/oracle | 2,886 | 784 |
-| origin/oracle | 1,653 | 529 |
-| client/oracle | 1,407 | 348 |
-| catalog/oracle | 1,015 | 253 |
+| oracle | 2,206 | 522 |
+| storage/oracle | 2,946 | 1,274 |
+| transport/oracle | 3,583 | 1,317 |
+| signing/oracle | 980 | 155 |
+| archive/oracle | 2,863 | 784 |
+| origin/oracle | 1,630 | 529 |
+| client/oracle | 1,384 | 348 |
+| catalog/oracle | 986 | 253 |
 | rotation/oracle | 254 | 0 |
-| publish/oracle | 2,070 | 583 |
+| publish/oracle | 2,047 | 583 |
