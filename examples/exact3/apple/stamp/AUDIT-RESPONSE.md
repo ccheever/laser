@@ -37,3 +37,16 @@ Commit 29e54a678 already moved the six listed stale copies to snapshot 006. Refr
 ## Reproduction
 
 Run `./check.sh` with the environment described in [README.md](README.md). Evidence goes under the Cargo target directory. Run `./check.sh build` with RUST_TREE and EXACT3_BASE unset to check the standalone source join. The committed generated K tables are sufficient. The audited checkout and the reference workspace require no edits.
+## Recorded results
+
+The single check showed a timing spike at 1,600 categories. I also ran the same compiled `ast_work/generated 1` seven times. Each run uses the same five fixed privacy cases regardless of the generated grammar count. All XML comparisons passed. The [seven repeat samples](oracle/privacy-times.json) exclude the original check. Timings include the adapter.
+
+| Categories | Check Rust ms | Check K ms | Median Rust ms | Median K ms | Matching XML bytes |
+|---:|---:|---:|---:|---:|---:|
+| 200 | 0.107 | 0.245 | 0.138 | 0.284 | 42,991 |
+| 400 | 0.214 | 0.512 | 0.292 | 0.663 | 85,591 |
+| 800 | 0.434 | 1.147 | 0.563 | 1.359 | 170,791 |
+| 1,600 | 0.855 | 9.280 | 1.341 | 3.513 | 341,191 |
+| 3,200 | 5.210 | 13.574 | 2.479 | 6.430 | 681,991 |
+
+The archived check passed 186 tests on each of the four execution paths. All 14 isolated K changes, both Rust substitutions, 80 runtime withholds and 3 build withholds were refused. The original and mixed harnesses agreed on 1,211 vectors and 164 trace records. The generated run compared 26,112,064 results, plus the targeted cases above and 16 panic messages.

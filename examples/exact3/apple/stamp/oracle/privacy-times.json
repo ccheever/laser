@@ -1,0 +1,232 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "command": "ast_work/generated 1",
+  "samples": [
+    [
+      {
+        "adapted_ns": 223100,
+        "bytes": 42991,
+        "categories": 200,
+        "rust_ns": 103485
+      },
+      {
+        "adapted_ns": 459674,
+        "bytes": 85591,
+        "categories": 400,
+        "rust_ns": 1296079
+      },
+      {
+        "adapted_ns": 5135581,
+        "bytes": 170791,
+        "categories": 800,
+        "rust_ns": 415802
+      },
+      {
+        "adapted_ns": 5529863,
+        "bytes": 341191,
+        "categories": 1600,
+        "rust_ns": 901877
+      },
+      {
+        "adapted_ns": 9707562,
+        "bytes": 681991,
+        "categories": 3200,
+        "rust_ns": 1690069
+      }
+    ],
+    [
+      {
+        "adapted_ns": 269237,
+        "bytes": 42991,
+        "categories": 200,
+        "rust_ns": 132490
+      },
+      {
+        "adapted_ns": 605910,
+        "bytes": 85591,
+        "categories": 400,
+        "rust_ns": 335200
+      },
+      {
+        "adapted_ns": 1358596,
+        "bytes": 170791,
+        "categories": 800,
+        "rust_ns": 977639
+      },
+      {
+        "adapted_ns": 3066488,
+        "bytes": 341191,
+        "categories": 1600,
+        "rust_ns": 1441822
+      },
+      {
+        "adapted_ns": 4756638,
+        "bytes": 681991,
+        "categories": 3200,
+        "rust_ns": 2873856
+      }
+    ],
+    [
+      {
+        "adapted_ns": 284465,
+        "bytes": 42991,
+        "categories": 200,
+        "rust_ns": 146275
+      },
+      {
+        "adapted_ns": 2634957,
+        "bytes": 85591,
+        "categories": 400,
+        "rust_ns": 284856
+      },
+      {
+        "adapted_ns": 1343879,
+        "bytes": 170791,
+        "categories": 800,
+        "rust_ns": 581794
+      },
+      {
+        "adapted_ns": 5953900,
+        "bytes": 341191,
+        "categories": 1600,
+        "rust_ns": 1341233
+      },
+      {
+        "adapted_ns": 8406023,
+        "bytes": 681991,
+        "categories": 3200,
+        "rust_ns": 2395777
+      }
+    ],
+    [
+      {
+        "adapted_ns": 284274,
+        "bytes": 42991,
+        "categories": 200,
+        "rust_ns": 138530
+      },
+      {
+        "adapted_ns": 586413,
+        "bytes": 85591,
+        "categories": 400,
+        "rust_ns": 287792
+      },
+      {
+        "adapted_ns": 1298803,
+        "bytes": 170791,
+        "categories": 800,
+        "rust_ns": 486045
+      },
+      {
+        "adapted_ns": 4590715,
+        "bytes": 341191,
+        "categories": 1600,
+        "rust_ns": 2202844
+      },
+      {
+        "adapted_ns": 6053578,
+        "bytes": 681991,
+        "categories": 3200,
+        "rust_ns": 2636660
+      }
+    ],
+    [
+      {
+        "adapted_ns": 468251,
+        "bytes": 42991,
+        "categories": 200,
+        "rust_ns": 137589
+      },
+      {
+        "adapted_ns": 782021,
+        "bytes": 85591,
+        "categories": 400,
+        "rust_ns": 292130
+      },
+      {
+        "adapted_ns": 1677576,
+        "bytes": 170791,
+        "categories": 800,
+        "rust_ns": 563149
+      },
+      {
+        "adapted_ns": 3513319,
+        "bytes": 341191,
+        "categories": 1600,
+        "rust_ns": 1402047
+      },
+      {
+        "adapted_ns": 7525858,
+        "bytes": 681991,
+        "categories": 3200,
+        "rust_ns": 2479344
+      }
+    ],
+    [
+      {
+        "adapted_ns": 288222,
+        "bytes": 42991,
+        "categories": 200,
+        "rust_ns": 140454
+      },
+      {
+        "adapted_ns": 1438336,
+        "bytes": 85591,
+        "categories": 400,
+        "rust_ns": 293652
+      },
+      {
+        "adapted_ns": 1507817,
+        "bytes": 170791,
+        "categories": 800,
+        "rust_ns": 564422
+      },
+      {
+        "adapted_ns": 3041733,
+        "bytes": 341191,
+        "categories": 1600,
+        "rust_ns": 1264739
+      },
+      {
+        "adapted_ns": 6429575,
+        "bytes": 681991,
+        "categories": 3200,
+        "rust_ns": 2864780
+      }
+    ],
+    [
+      {
+        "adapted_ns": 264086,
+        "bytes": 42991,
+        "categories": 200,
+        "rust_ns": 123623
+      },
+      {
+        "adapted_ns": 663378,
+        "bytes": 85591,
+        "categories": 400,
+        "rust_ns": 233429
+      },
+      {
+        "adapted_ns": 1284667,
+        "bytes": 170791,
+        "categories": 800,
+        "rust_ns": 493699
+      },
+      {
+        "adapted_ns": 2643903,
+        "bytes": 341191,
+        "categories": 1600,
+        "rust_ns": 1049804
+      },
+      {
+        "adapted_ns": 4839624,
+        "bytes": 681991,
+        "categories": 3200,
+        "rust_ns": 1643592
+      }
+    ]
+  ]
+}

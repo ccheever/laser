@@ -27,7 +27,7 @@ The first catalogue loop failed a Lean cutpoint check. Binding cast loop ends to
 ## Evidence
 
 
-The replay contains 1,211 comparisons and 78 private tests. Predicates are grouped into tests of at most twelve. The resulting 186 tests ran under optimized native, forced-check ASan/UBSan, Pilot and Wasm. Both library targets were verified with Lean. The approved and residual counts for both targets are in evidence.json. These are safety checks under entry assumptions. Residual sites retain runtime checks.
+The replay contains 1,211 comparisons and 78 private tests. Predicates are grouped into tests of at most twelve. The resulting 186 tests ran under optimized native, forced-check ASan/UBSan, Pilot and Wasm. Both library targets were verified with Lean. Lean approved 1,958 sites per target, leaving 1,317 runtime checks on each. These are safety checks under entry assumptions. Residual sites retain runtime checks.
 
 The 164 normalized records include all 21 original cases, 89 classifications, 20 stamp attempts, four catalogue queries and additional observations for impact, clipboard, filesystem, SVG and branch probes. The comparison preserves callback order, status and receipts. It normalizes temporary roots and elapsed time and does not attempt power-loss recovery. A successful predicate on a supplied reason count alone cannot establish the reason strings. The adapter trace and the generated private reader comparison also exercise actual manifest reasons.
 
