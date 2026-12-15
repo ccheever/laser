@@ -295,3 +295,7 @@ laser_base_validate and laser_base_case. The scratch join now gives
 the reader private definitions. Please include text before the reader
 in the standalone checker and give the rows library private helpers
 or a distinct ABI prefix. Keep one base module in the production join.
+
+With the private reader definitions the schema integration rerun
+passed 164 exact-plan tests (three ignored) and three tests in
+exact-plan-observe. The two libraries now link together.

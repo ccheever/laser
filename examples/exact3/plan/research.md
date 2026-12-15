@@ -466,3 +466,13 @@ instrumented run, like the original test, exited 101 after checking
 Truncated with four needed and three available. It reported one
 8,906-byte allocation where the ignored test requires zero. This
 is a pinned Rust failure. No K allocation claim follows.
+
+## Schema link test on 378c10b8
+
+The production join has one text module. In the writer integration
+test the generator and rows archives both exported the same seven
+base text symbols when the lead supplied the reader's dependency.
+The first error was `rust-lld: error: duplicate symbol: laser_base_compare`.
+The scratch row reader now has private text helpers. The generator
+keeps its exports. The targeted integration check passed 164 tests
+in exact-plan with three ignored and three in exact-plan-observe.

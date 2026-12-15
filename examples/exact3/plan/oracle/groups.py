@@ -103,7 +103,12 @@ def checks(work):
             (root/'schema/rows.lsrk').write_text(combine_schema_rows())
         body = (src/'reader.lsrk').read_text()
         if include_text:
-            body = (src/'vendor/base/text.lsrk').read_text()+'\n'+body
+            # Schema links the generator and row reader into the same
+            # executable. Only the generator exports the base text ABI.
+            text = (src/'vendor/base/text.lsrk').read_text()
+            if group=='schema':
+                text = text.replace('@export_abi\npub fn base_', 'fn base_')
+            body = text+'\n'+body
         (root/'reader.lsrk').write_text(body)
         script = re.sub(r'(?m)^[ \t]*(?:source|\.)\s+[^\n]*lane-env\.sh["\x27]?[ \t]*$', ':',check.read_text())
         script = '\n'.join(['#!/usr/bin/env bash',f'export LANE_ROOT="{shadow}"',script])
@@ -115,7 +120,8 @@ def checks(work):
         digest = hashlib.sha256(binary.read_bytes()).hexdigest()
         test = subprocess.run(['bash','check.sh'],cwd=check.parent,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (work/(group+'.log')).write_text(test.stdout)
-        record = dict(command='bash '+group+'/check.sh',exit=test.returncode,reader_includes_text=include_text)
+        record = dict(command='bash '+group+'/check.sh',exit=test.returncode,reader_includes_text=include_text,
+                      reader_private_text=include_text and group=='schema')
         assert before==pin.read_text().strip() and digest==hashlib.sha256(binary.read_bytes()).hexdigest(),group
         record.update(compiler_pin=before, compiler_sha256=digest, rustc=os.environ['PLAN_TOOLCHAIN'],
                       rows_include_wire=include_wire)
