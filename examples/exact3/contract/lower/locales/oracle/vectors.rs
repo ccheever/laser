@@ -18,6 +18,9 @@ fn lit(b: impl AsRef<[u8]>) -> String {
 }
 fn main() {
     times();
+    string_cases::run();
+    format_cases::run();
+    directions();
     media_cases::run();
     frame_cases();
     assert!(!contract_lower::formats::FIELDS.is_empty());
@@ -144,6 +147,10 @@ fn frame_cases(){
     }
 }
 
+mod strings;
+mod string_cases;
+use contract_lower::formats;
+use exact_plan::{Value,TypeKind,TypesId};
 mod media;
 mod media_cases;
 use contract_lower::tags;
@@ -152,10 +159,21 @@ use exact_plan::{Code,BindingsRow,asm::Asm};
 use exact_kernel_style::PropId;
 const IMPLIED: bool=false;
 struct Lowerer<'a>{
+    types:&'a contract_types::Types,
+    b:exact_plan::builder::PlanBuilder,
+    format:Option<Option<exact_plan::SlotsId>>,
+    locale:Option<exact_plan::SlotsId>,
+    sets_locale:bool,
+    texts_used:std::collections::BTreeSet<String>,
+    sites:Option<string_cases::Sites>,
     inferred:&'a Ty,
     observed:Vec<Expr>,
 }
 impl Lowerer<'_>{
+    fn ty_id(&mut self,ty:&Ty)->Result<TypesId,LowerError>{
+        assert_eq!(*ty,Ty::String);
+        Ok(self.b.primitive(TypeKind::String))
+    }
     fn typed_code(&mut self,e:&Expr,_:&Scope,_:u16)->Result<(Code,Ty),LowerError>{
         self.observed.push(e.clone());
         Ok((Code::default(),Ty::String))
@@ -163,10 +181,21 @@ impl Lowerer<'_>{
 }
 mod expr {
     use super::*;
-    pub fn compile(l:&mut Lowerer,_:&mut Asm,_:&Expr,_:&Scope,_:&mut u16)->Result<Ty,LowerError>{
+    pub fn members(n:usize,_:Span)->Result<u32,LowerError>{Ok(n.try_into().unwrap())}
+    pub fn compile(l:&mut Lowerer,asm:&mut Asm,e:&Expr,_:&Scope,_:&mut u16)->Result<Ty,LowerError>{
+        asm.number(1.0);
+        if matches!(e,Expr::Number(..)){return Ok(Ty::Number)}
         Ok(l.inferred.clone())
     }
 }
 fn prop_row(prop:PropId,expr:Code,written:bool)->BindingsRow{
     BindingsRow{kind:exact_plan::BindingKind::Prop,id:prop as u16,expr,written}
+}
+mod format_cases;
+fn directions(){
+    let direction=icu_locale::LocaleDirectionality::new_extended();
+    for tag in ["","en","ar","he","ar-SA","ar-Arab-EG","ar-Latn","ar-Zzzz","ckb","ff-Adlm","ff","ff-GB","az-IR","az","und-IL","und-IR","und","und-Hebr","ku-IQ","uz-AF","fa-IR","az-AZ","ar-u-ca-islamic","ar-US-u-foo-ca-buddhist","ar_eg","ar-","ar-x","ar-x-a-b","ar-U-ca","ar-u-12","ar-u-a1","ar-2-ab","ar-a-ab-A-bc","ar-a-x","ar-t-en-US-h0-foo","ar-t-h0","ar-t-h0-foo","ar-t-foo","ar-1901","ar-1901-1901","ar-abcde-ABCDE","ar-1aaa","ar-123","ar-zz","ar-Abc","a-Arab","abcd-Arab","ar-XYZZ","ar-123456789","ar-u-nu-arab","ur","ps","yi","dv","syr","nqo","qaa-Arab","qaa","ar-A1","العربية","ar-u-ca-u-nu","ar-u-x-foo"] {
+        let rtl=tag.parse::<icu_locale::Locale>().ok().is_some_and(|l|direction.is_right_to_left(&l.id));
+        println!("rtl\tcl_strings_rtl({})=={rtl}",lit(tag));
+    }
 }

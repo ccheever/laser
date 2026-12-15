@@ -13,7 +13,7 @@ print(work,flush=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
 mode=sys.argv[1:] or ['check']
-assert mode in (['check'],['bench'],['harvest'],['replay'])
+assert mode in (['check'],['bench'],['harvest'],['replay'],['differential'])
 def run(*args, cwd=work, log='command', refuse=False, extra=None):
     p=subprocess.run(args,cwd=cwd,env=extra,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(log+'.log')).write_text(p.stdout)
@@ -33,6 +33,8 @@ def driver(name):
         if d.is_dir(): deps+=['-L',f'dependency={d}']
     for lib in ['contract_lower','contract_syntax','exact_kernel_style','contract_types','exact_plan']:
         deps+=['--extern',f'{lib}={target}/release/lib{lib}.rlib']
+    icu=next(target.glob('release/build/icu_locale/*/out/libicu_locale-*.rlib'))
+    deps+=['--extern',f'icu_locale={icu}']
     if (work/'libcl_ffi.rlib').exists():
         deps+=['-L',work,'--extern',f'cl_ffi={work}/libcl_ffi.rlib']
     shutil.copy(oracle/(name+'.rs'),work)
@@ -40,10 +42,12 @@ def driver(name):
 vectors=oracle/'vectors.tsv'
 if mode!=['replay']:
     run(*cargo,cwd=tree,log='reference')
-    for f in ['error','intersect','live_time','frames','media']:
+    for f in ['error','intersect','live_time','frames','media','formats','strings']:
         shutil.copy(reference/(f+'.rs'),work)
     if mode!=['bench']:
+        shutil.copy(oracle/'string_cases.rs',work)
         shutil.copy(oracle/'media_cases.rs',work)
+        shutil.copy(oracle/'format_cases.rs',work)
         shutil.copy(reference.parent/'tests/attr_cuts.rs',work)
         numeric=(reference/'values.rs').read_text().split('pub(crate) fn numeric_literal',1)[1].split('\n}',1)[0]
         (work/'values.rs').write_text('use contract_syntax::{Expr,UnOp};\npub(crate) fn numeric_literal'+numeric+'\n}')
@@ -64,9 +68,10 @@ def tests(groups):
     body=(oracle/'replay.lsrk').read_text()
     for name in groups:
         rows=cases[name]
-        for i in range(0,len(rows),10):
+        batch=1 if name in ("record","records","push") else 10
+        for i in range(0,len(rows),batch):
             body+=f'\npub fn test_cl_locales_{name}_{i}() -> bool:\n  facets no_gc, fuel\n'
-            for expr in rows[i:i+10]:
+            for expr in rows[i:i+batch]:
                 body+='  if not ('+expr+'): return false\n'
             body+='  return true\n'
     return body
@@ -89,6 +94,12 @@ if mode==['bench']:
     driver('bench')
     print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench'))
     sys.exit(0)
+driver('all')
+tags=sorted(json.loads((reference.parent/'cldr/formats.json').read_text())['locales'])
+p=subprocess.run([work/'all'],cwd=work,input='\n'.join(tags)+'\n',text=True,stdout=subprocess.PIPE,check=True)
+(work/'formats.tsv').write_text(p.stdout)
+assert len(p.stdout.splitlines())==len(tags)
+print('All CLDR records and short buffers',len(tags),flush=True)
 suite=source+tests(cases)
 log=parity(suite)
 print(log[-300:],flush=True)
@@ -100,7 +111,13 @@ assert len(names)==n
 run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
     *[x for name in names for x in ('--wasm-export','laser_'+name)],log='wasm')
 print(run('node',oracle/'wasm.js',str(n),log='wasm_run'),flush=True)
-mutations=[('literal','n<=4.0','n<4.0'),('audio','if kind!=3: rows[p]', 'if kind==3: rows[p]'),('session','if action==0 or claims:', 'if action==0 and claims:'),('metadata','244+i','245+i'),('frame','if sandbox!=0:', 'if sandbox==0:'),('cmd','if state!=2:', 'if state==2:'),('web','src.len>7 and','src.len>=7 and'),('time','hi<=lo','hi<lo'),('time','if time and not instant:', 'if time and instant:'),('css','if s[i]!=101:', 'if s[i]!=69:'),
+mutations=[
+    ('text','if op==6 and not is_string:', 'if op==6 and is_string:'),
+    ('bake','if not locale: flags+=1','if locale: flags+=1'),
+    ('texts','indices[n]=index','indices[n]=index+1'),
+    ('push','if n==0: return 3','if n==0: return 4'),
+    ('rtl','if lang==0x756e64:', 'if lang!=0x756e64:'),
+    ('record','dst[p]=29','dst[p]=31'),('record','if order==0: return CL_LOCALES_INDEX','if order==1: return CL_LOCALES_INDEX'),('records','if different: return p','if not different: return p'),('literal','n<=4.0','n<4.0'),('audio','if kind!=3: rows[p]', 'if kind==3: rows[p]'),('session','if action==0 or claims:', 'if action==0 and claims:'),('metadata','244+i','245+i'),('frame','if sandbox!=0:', 'if sandbox==0:'),('cmd','if state!=2:', 'if state==2:'),('web','src.len>7 and','src.len>=7 and'),('time','hi<=lo','hi<lo'),('time','if time and not instant:', 'if time and instant:'),('css','if s[i]!=101:', 'if s[i]!=69:'),
            ('margin','if count==4: return 1','if count==5: return 1'),
            ('margin','(bits[0]&0x7ff0000000000000)!=','(bits[0]&0x7ff0000000000000)==')]
 for i,(group,old,new) in enumerate(mutations):
@@ -119,5 +136,10 @@ ev=dict(pins=pins,host=platform.platform(),rust=run('rustc','--version').strip()
         compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
         source_sha256=sha(source),vectors_sha256=sha(vectors.read_text()),
         rung1=dict(commands=['laser verify locales.lsrk --lean','laser build locales.lsrk --release --lean --static-lib liblocales.a --emit-abi abi'],approved=approved,residual=total-approved),
-        rung2=dict(commands=[' '.join(cargo),'rustc -O vectors.rs (dependencies in check.py)','./vectors','laser test parity.lsrk','laser test faultN.lsrk','laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_*','node oracle/wasm.js '+str(n)],tests=n,wasm_tests=n,vectors={k:len(v) for k,v in cases.items()},mutations_refused=len(mutations)))
+        rung2=dict(commands=[' '.join(cargo),'rustc -O vectors.rs (dependencies in check.py)','./vectors','laser test parity.lsrk','laser test faultN.lsrk','laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_*','node oracle/wasm.js '+str(n)],tests=n,wasm_tests=n,all_cldr_native=len(tags),cldr_short_buffers=len(tags),vectors={k:len(v) for k,v in cases.items()},mutations_refused=len(mutations)))
+if mode==['check']:
+    print('Running unmodified crate and dependent suites',flush=True)
+    print(run(sys.executable,'-B',oracle/'adapter/run.py',log='adapter'),flush=True)
+    ev['rung3']=dict(commands=['python3 -B oracle/adapter/run.py'],ORIGIN_MODEL_SEED=1245,
+                     suites=json.loads((work/'integration.json').read_text()))
 (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

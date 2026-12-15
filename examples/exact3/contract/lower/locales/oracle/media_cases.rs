@@ -65,7 +65,8 @@ pub fn run(){
                 }
                 let mut a=attrs(&[("metadata","?")]).remove(0);
                 a.value=Expr::Call(call.into(),args,a.span);
-                let mut l=Lowerer{inferred:&ty,observed:vec![]};
+                let types=contract_types::Types::default();
+                let mut l=string_cases::job(&ty,&types);
                 let mut bindings=vec![];
                 let r=l.media_metadata(&a,&Scope::default(),0,&mut bindings);
                 let mut words=vec![];

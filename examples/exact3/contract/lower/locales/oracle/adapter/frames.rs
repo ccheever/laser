@@ -11,12 +11,13 @@ pub(crate) fn check(tag:&str,positional:&[Expr],attrs:&[Attr])->Result<(),LowerE
     let r=cl_ffi::cl_frames_check(tag.as_bytes(),&p,&data,&mut dst).unwrap();
     result(r,&dst,|i|match i {
         0x80000000=>positional[0].span(),
-        0x80000001..=>attrs[(i&0x7fffffff)-1].value.span(),
-        _=>attrs[i-1].span(),
+        0x80000001.. =>attrs[(i&0x7fffffff)-1].value.span(),
+        _=>attrs[i-1].span,
     })
 }
 pub(crate) fn is_frame_command(name:&str,args:&[Expr])->bool{
-    cl_ffi::cl_frames_is_frame_command(name.as_bytes(),args.len().try_into().unwrap()).unwrap()
+    let argc=args.len().try_into().unwrap();
+    cl_ffi::cl_frames_is_frame_command(name.as_bytes(),argc).unwrap()
 }
 pub(crate) fn check_command(view:&[Node],name:&str,values:&[Expr])->Result<(),LowerError>{
     let data=args(values);

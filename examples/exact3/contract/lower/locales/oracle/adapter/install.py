@@ -33,6 +33,9 @@ def install(lower):
             for key in ['CL_INTERSECT_ID','CL_INTERSECT_MSG']: body+=constant(name,key)
         if name=='live_time':
             body+=constant(name,'CL_LIVE_TIME_INSTANT_REFUSAL').replace('CL_LIVE_TIME_','')
+        if name=='strings':
+            for key in ['STRINGS_ID','NAMED_ERROR','KEY_ERROR','SLOT','FORMAT_SLOT','FIELD']:
+                body+=constant(name,'CL_LOCALES_'+key)
         if name=='formats':
             body+=array('FIELDS','cldr','CL_FORMATS_FIELDS',True)
             tests=original[original.index('#[test]'):]

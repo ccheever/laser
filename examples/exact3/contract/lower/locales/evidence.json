@@ -6,15 +6,15 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
-  "source_sha256": "faeaecfb1949755ed76dfe7df52729c4fafebbc3a2f7cbd6dafe9db72fe4c4d4",
-  "vectors_sha256": "6ad54a3d8d05e322b63b2270e90fbcc410d236fe4907f666e564fc15a6f4516d",
+  "source_sha256": "8e924cfaee5c033c5d0493994892311f3249591c72097369555d15c7e0001fa9",
+  "vectors_sha256": "61241f76b19039524cb7252081753160a25b04c2cde28bf773446c16d90ed6e3",
   "rung1": {
     "commands": [
       "laser verify locales.lsrk --lean",
       "laser build locales.lsrk --release --lean --static-lib liblocales.a --emit-abi abi"
     ],
-    "approved": 661,
-    "residual": 406
+    "approved": 739,
+    "residual": 497
   },
   "rung2": {
     "commands": [
@@ -24,12 +24,21 @@
       "laser test parity.lsrk",
       "laser test faultN.lsrk",
       "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_*",
-      "node oracle/wasm.js 66"
+      "node oracle/wasm.js 135"
     ],
-    "tests": 66,
-    "wasm_tests": 66,
+    "tests": 135,
+    "wasm_tests": 135,
+    "all_cldr_native": 1110,
+    "cldr_short_buffers": 1110,
     "vectors": {
       "time": 51,
+      "text": 20,
+      "push": 21,
+      "bake": 35,
+      "texts": 32,
+      "record": 23,
+      "records": 6,
+      "rtl": 62,
       "audio": 23,
       "literal": 152,
       "session": 81,
@@ -40,6 +49,6 @@
       "css": 89,
       "margin": 27
     },
-    "mutations_refused": 12
+    "mutations_refused": 20
   }
 }
