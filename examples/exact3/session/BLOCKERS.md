@@ -42,7 +42,7 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The coordinator staffs the 14 open groups in GROUPS.tsv. At 549c1a092f
+The coordinator staffs the 14 open groups in GROUPS.tsv. At e8e8008207
 archive retains public projections, file operations and buffer loans
 in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The isolated carriers answer timeout on both
@@ -317,12 +317,17 @@ A production entry that imports a test-only name fails with
 the entry calls. A separate consumer can import the whole test surface.
 The two-file writer now builds on both targets.
 
-The local declaration `var rows: FixedArray[SesSourcePath,3]=fixed_new()`
-in a consumer of source_path.lsrk gives `LSR1003 a local record array
+On update 6 the declaration `var rows: FixedArray[SesSourcePath,3]=fixed_new()`
+in a consumer of source_path.lsrk gave `LSR1003 a local record array
 needs a locally declared row`. Replacing it with an arena then using
 `rows.as_mut_slice()` gives `LSR0107 unknown Arena method`.
 I wanted the consumer to pass a locally allocated three-row table to a
 sibling. The ABI can already lend a Slice[SesSourcePath] directly.
+Update 7 resolves the fixed array limitation. A scratch consumer lent
+this three-row array to ses_index_store twice. Inserting one before
+two displaced the previous path to byte 3 and lookup returned rank 2.
+All three native test arms and wasm32 passed on 3214567e. The full
+size index still takes a caller loan.
 
 ### Archive frame size and borrowed arenas
 

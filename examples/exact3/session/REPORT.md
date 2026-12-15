@@ -170,7 +170,7 @@ rerun is in progress. No file reached rung 3.
   changed_lines calls was 22.65 ms in Rust and 40.62 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 2,237 references with zero errors or unchecked items.
+  and 2,288 references with zero errors or unchecked items.
 
 ## Open integration gate
 
