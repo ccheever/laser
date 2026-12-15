@@ -39,7 +39,7 @@ def run(cmd,tag,cwd=work):
         sys.exit(f'{tag} failed ({p.returncode})')
     return p.stdout
 
-def stage():
+def stage(pristine=False):
     tree=Path(env['RUST_TREE']).resolve()
     with (root/'coverage.csv').open() as f:
         for row in csv.DictReader(f):
@@ -48,6 +48,7 @@ def stage():
     ref=work/'rust'
     if ref.exists(): shutil.rmtree(ref)
     shutil.copytree(tree,ref,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    if pristine:return ref
     src=ref/'contract/lower/src'
     w=src/'warnings'
     shutil.copyfile(here/'adapter/projection.rs',w/'projection.rs')
