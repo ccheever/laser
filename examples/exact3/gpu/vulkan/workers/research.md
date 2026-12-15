@@ -78,3 +78,12 @@ exercised. The test-only timing, turn and processor instrumentation in
 ffi/pipelines.rs is still Rust. The two integration suites in pool_tests
 and launch_tests depend on a real device, registered shaders, frame replies
 and a qualified driver. None of their cases is counted as replayed.
+
+The extended run covers both complete shader word arrays plus two distinct
+28-word job descriptors. Job vectors include both stage names, native
+module, layout and optional pass handles, and every field of the pipeline
+description. The K-only test sends handles wider than u32. Explicit warm
+after a cold open, a join answer without a request, and a completion with
+the wrong phase each distinguish faults found in the expanded campaign.
+An early return is also seeded independently in each of the twelve binding
+entries reached by the paired native tests. It must make that test fail.

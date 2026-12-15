@@ -2,8 +2,9 @@
 
 This is an experimental, staged port. [PLAN.md](PLAN.md) defines ownership
 and [GROUPS.tsv](GROUPS.tsv) assigns the crate. [Coverage](coverage.csv)
-counts the lead group only. Each other group records its own rows when it
-lands. Shipping Rust still owns the integrated backend. The following table
+covers core only. The [workers ledger](workers/coverage.csv) belongs to the
+second lead allocation. Every other group records its own rows when it lands.
+Shipping Rust still owns the integrated backend. The following table
 is the interface contract across all feature sets. An entry is planned
 until linked evidence covers its Rust file. Rust re-exports appear once.
 Fields of exchange records follow [shared.lsrk](shared.lsrk). Scalar copies
@@ -14,6 +15,11 @@ have value semantics, and debug-only counters stay conditional.
 The lead's core group covers four Rust source files and one test file,
 816 lines in total. See [evidence](evidence.json) and the
 [calling convention](PLAN.md#core-calls-available-now).
+The [workers group](workers/README.md) adds five source files, two of
+them partial, and two replayed test files. Together the two allocations
+have 12 files at rung 2, covering 2,583 physical lines including partial
+files. [Combined evidence](combined-evidence.json) separates missing
+groups, untouched paths, partial sources, complete sources and replays.
 
 | Owner | What K decides | Storage and release |
 |---|---|---|
@@ -21,6 +27,9 @@ The lead's core group covers four Rust source files and one test file,
 | Adapter profile | Extension request order, promotion, features, enabled names, limits, grant and diagnostic bytes | Caller lends the immutable inputs, ordered answers and output buffers. K publishes a complete profile on success. |
 | Pass bindings | Fixed slots, sparse ordering, equality, reservation and rollback | K owns one arena per namespace. Destroy the owner at the end of the pass. |
 | Chain timing | Tag issuance, ten-record FIFO, deadlines, expiry, reports and eviction | Caller lends 32 words for the life of a chain. K owns their interpretation. Drain before release. |
+| Worker queue and joins | Growth, work order, one-batch fallback, retry and close | One pool loan and one per handle. Rust holds locks, closures and OS handles. |
+| Pipeline cache | Admission order, digest, device key, read limits and refusal bytes | File and byte loans stay with the caller. The accepted payload borrows the input. |
+| Launch and pipelines | Warm-up modules and descriptor, registration, rollback, transfer, sticky loss and size query | Retain a generation until worker joins finish. The scripted host does not qualify the Vulkan driver. |
 
 The Rust overlay maps typed values to words and executes requested extension
 lookups. The bridge instruments successful generated calls to distinguish
@@ -80,8 +89,9 @@ SDK 26 when SDKROOT is unset. Run the commands sequentially in this directory.
 
 | Command | Scope |
 |---|---|
-| ./check.sh | Check all group assignments and lead coverage, compare a fresh Rust capture, build both libraries with Lean, run stock and adapter tests, replay on three K builds, run mutations and write evidence.json. |
-| ./check.sh test | Build K and replay committed vectors without the Rust tree. |
+| ./check.sh | Run all landed checkers, validate group ledgers, test the shared records, link the combined archive and write combined-evidence.json plus lead evidence. |
+| ./check.sh joined | Replay all 64 shared records across modules and build the joined library without the Rust tree. |
+| ./check.sh test | Replay the core vectors without Rust sources. Run workers/check.sh test for the worker vectors. |
 | ./check.sh integration | Recapture, compare the native workspaces and trace completed bridge calls. |
 | ./check.sh mutations | Run all four kmutate campaigns and the 15 targeted changes against the committed vectors. |
 | ./check.sh bench | Print seven alternating pairs of elapsed nanoseconds, checksums and peak process RSS for mixed image usage. |
@@ -101,8 +111,9 @@ stock and overlay. These cross-checks execute no Android code.
 trees and the base snapshot 005 radix formatter. No local stand-in is in
 use. Only the device bit predicate and radix helper are needed by core.
 
-There are 401 lines of K implementation, 487 lines of shared integer
+The core has 401 lines of K implementation, 487 lines of shared integer
 declarations and 4,722 vendored K lines. Excluded scaffolding consists
 of 451 Rust lines and 11 K lines in oracle/adapter, 770 Rust lines,
-164 K lines and 545 Python lines directly in oracle, and 22 shell lines.
+164 K lines and 866 Python lines directly in oracle, and 25 shell lines.
+Worker counts appear in [its README](workers/README.md).
 Counts are physical lines and exclude generated bindings and data.

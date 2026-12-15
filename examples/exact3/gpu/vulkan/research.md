@@ -186,3 +186,31 @@ game test manifest gives the renderer dev dependency to Linux and macOS.
 The Linux check path pairs exact-gpu-census tests with the disposable GPU
 overlay and requires a successful K selection call. That path needs a
 Linux host, Vulkan support and the validator. It remains unverified here.
+
+## Integration of the second allocation
+
+The coordinator's split is fixed. The lead reserved workers before editing
+its files. No other group directory or schema request was present at the
+aa1a78cb3 merge. Each landed ledger now contributes to combined-evidence.json.
+The check verifies the full 120-path assignment independently of whether
+a group has landed. An absent group contributes no positive rung.
+
+Two generated consumers imported all 64 records from the unchanged schema.
+All 407 fields survived round trips, including negative i32 and wide u64
+values, under native optimization, native sanitizers and Pilot. An explicit
+native64 build also passed. The schema-sharing restriction is on use.
+Passing a mutable record, passing an arena or attaching a function contract
+to the record-taking accessor failed at the module boundary. Owner builds
+still need a single module. The lane blocker file includes the minimal
+sources and exact diagnostics. The ordinary build imports shared.lsrk
+once and strips the repeated imports from the joined production units.
+
+The joined archive now runs the thread overlay and compares its observations
+with stock. See [worker findings](workers/research.md) for the driver
+substitute and the limits of its evidence. For every tested core entry
+the runner builds an optional zero-return path ahead of the K call. Seven
+such substitutions fail a Rust test and six change the reference vectors.
+Each of the worker substitutions must fail the named Rust test. The normal
+run has none of those switches set. The real Android interfaces type-check
+together in a scratch overlay. Cross compilation leaves the native driver,
+real threading deadlines under GPU load and dependent execution unqualified.

@@ -54,3 +54,10 @@ hosts, compare fresh captures, replay with all three K builds, seed early
 returns and run six mutation campaigns. The root also links the thread
 tests to the joined library. Run ./check.sh test for K-only replay. Use
 ./check.sh record only to refresh the committed vectors deliberately.
+
+## Physical size
+
+Production K is 661 lines. The adapter under oracle/adapter is 483 Rust
+lines, including the cache fragment. Other scaffolding comprises 1,101
+Rust lines, 404 K test lines, 380 Python lines and 22 shell lines. These
+counts exclude vectors, generated code and shared dependencies.

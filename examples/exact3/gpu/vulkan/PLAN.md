@@ -52,7 +52,7 @@ own allocations on refusal or close unless the transfer below has committed.
 | Group | Lines | K entry points and transfers |
 |---|---:|---|
 | core | 816 | gv_profile_select consumes GvFeatures and publishes GvProfile or refusal. gv_supported_capabilities and gv_grant read that copy. gv_convert and usage functions translate device tags. gv_slot_get/set update one pass's bindings. gv_timing_step owns a ten-receipt FIFO per chain, publishes eviction, report, expiry or drain exactly once. |
-| workers | 3,108 | gv_workers_step takes GvTask and a spawn/join/compile completion. Keep the worker and unfinished join until collection. gv_cache_read/seal and gv_cache_warm own the envelope, refusal and GvCacheReport, releasing rejected bytes. |
+| workers | 3,108 | gv_workers_step handles a generation-local ticket queue. gv_join_step and gv_pipeline_step handle join and compile completions. Keep the worker and unfinished join until collection. gv_cache_read/seal and gv_cache_warm own the envelope, refusal and GvCacheReport, releasing rejected bytes. |
 | access | 1,877 | gv_access_enter/flush stage GvAccess, GvScope and GvBarrier rows. gv_transfer_reserve/finish/abort own staging chunks and readbacks. gv_timestamp_begin/finish loan query pools through a flight. Publish layout changes and quotas only on acceptance. |
 | admission | 2,744 | gv_preflight_begin/command bind GvFormat limits, descriptors, GvBound and minimums to a validation view. Stop at first failing command. Drop overlays without touching live resources. |
 | adapter | 3,589 | gv_adapter_probe/choose/open and gv_submit_step consume properties, extensions, GvProfile and native results. Publish GvContext and a borrowed GvBinding only after grant. Roll back partially built devices in reverse order. Distinguish pre-submit from queue failure. Own native result classification and diagnostic text. |
@@ -182,3 +182,22 @@ one copy of each vendor provider. Group paths in join.txt must name local
 production units only, never tests, generated helpers or copies of other
 groups. A standalone owner is qualified separately by its group. Oracle
 groups may have no production units. See LEAD-NOTES.md for current issues.
+
+## Worker calls available now
+
+The lead also owns workers. Its [calling convention](workers/README.md)
+describes the generation-local queue, launch, native job, cache and join
+loans. For a joined production build, read [the worker order](workers/join.txt)
+after core. Prepend GM_SPACE from vendor/manifest/bytes.lsrk and the
+unchanged vendor/manifest/hash.lsrk once. Use core's copy of the base
+radix functions. A local step number identifies a synchronous
+operation only. For work that survives the calling scope, transport the
+step with the containing GvTask generation and ticket as specified above.
+The integrated queue and actual Vulkan host are still needed for that path.
+
+The root runs the thread tests twice, once with the worker library and
+once with libvulkan.a from the joint build. The latter run must reproduce
+the stock trace and pass the same number of thread tests. Where Android
+is installed the aggregate also checks the three worker adapters alongside
+the core adapters and both dependent interfaces. No cross build counts as
+an executed Vulkan test.
