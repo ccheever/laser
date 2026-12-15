@@ -30,6 +30,7 @@ pub fn test_sw_budget_guard() -> bool:
 	if sw_max_depth(true)!=16 or sw_max_depth(false)!=32: return false
 	if sw_magic(true)!=0x44573358 or sw_magic(false)!=0x53523358: return false
 	var w=sw_wire(mode: 0,sandbox: true,end: 5,q: b)
+	if w.i!=0 or w.err!=0 or w.bad!=0 or w.stateless!=0 or w.cells!=0 or w.calcs!=0 or w.series!=0 or w.tables!=0 or w.columns!=0 or w.scans!=0 or w.style!=0: return false
 	if w.p!=0 or sw_items(edit w:,n: 1)!=0 or w.items!=511: return false
 	w.p=4
 	if sw_items(edit w:,n: 2)!=5: return false
@@ -76,3 +77,23 @@ pub fn test_sw_style_guard() -> bool:
 pub fn test_sw_decimal_guard() -> bool:
 	var b: FixedArray[u8,1]=fixed_new()
 	return sw_json(bits: 0x4024000000000000,edit b: b.as_mut_slice())==0
+
+pub fn test_sw_event_guard() -> bool:
+	var dst: FixedArray[u8,65542]=fixed_new()
+	var bad: FixedArray[u8,65535]=fixed_new()
+	var a: FixedArray[u64,6]=fixed_new()
+	let f=a.as_mut_slice()
+	let b=dst.as_mut_slice()
+	if sw_event_encode(action: b"\xff",payload: b"",edit b:).err!=13: return false
+	if sw_event_encode(action: b"",payload: b"\xff",edit b:).err!=13: return false
+	if sw_event_decode(b: b"\x00\x00\x00\x00\x00\x00",edit pair: f.take_mut(1))!=5: return false
+	if sw_event_json(src: b"",fields: f.take(1),edit b:).err!=4: return false
+	f[1]=3
+	let e=sw_event_json(src: b"",fields: f,edit b:)
+	if e.err!=4 or e.p!=4: return false
+	bad[0]=255
+	return sw_event_encode(action: bad.as_slice(),payload: b"",edit b:).err==13
+
+pub fn test_sw_style_cap() -> bool:
+	var a: FixedArray[u32,66]=fixed_new()
+	return sw_style_decode(b: b"SPT1\x41",s: sw_span(p: 0,n: 5),edit entries: a.as_mut_slice())==5

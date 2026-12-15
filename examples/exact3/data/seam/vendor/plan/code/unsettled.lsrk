@@ -1,0 +1,209 @@
+// Synchronous projections, five u32s per derive in the order
+// offset, len, owner, unsettled, ty. No slice survives the call.
+@export_abi
+pub fn plan_unsettled_body(rows: Slice[u32], index: u32) -> u32:
+	facets no_gc
+	if index<rows.len/5 and rows[index*5+3]!=0: return index
+	return PLAN_NONE
+
+fn plan_code_derive(rows: Slice[u32], index: u32) -> PlanCode:
+	facets no_gc
+	let at=index*5
+	return PlanCode(offset: rows[at], len: rows[at+1])
+
+fn plan_code_alias(rows: Slice[u32], body: Slice[u8]) -> u32:
+	facets no_gc
+	if body.len!=6 or body[0]!=7 or body[5]!=40: return PLAN_NONE
+	return plan_unsettled_body(rows:, index: body.read_u32_le(1))
+
+fn plan_code_next_alias(rows: Slice[u32], pool, body: Slice[u8], current: u32) -> u32:
+	facets no_gc
+	if current==PLAN_NONE: return plan_code_alias(rows:, body:)
+	let span=plan_code_derive(rows:, index: current)
+	let tail=pool.tail(span.offset)
+	return plan_code_alias(rows:, body: tail.take(span.len))
+
+// The last derive index distinguishes no alias from an alias owned by root.
+@export_abi
+pub fn plan_read_code(rows: Slice[u32], pool, body: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var current=PLAN_NONE
+	for i in 0..<64:
+		let next=plan_code_next_alias(rows:, pool:, body:, current:)
+		if next==PLAN_NONE: break
+		current=next
+	return current
+
+// A host callback can observe its call order. The cursor requests exactly
+// one region at a time, from the back of the remaining prefix. State words
+// are derive, frame count, call depth, pending callback, requested index.
+// Return 0 for done, 1 for another region, 2 for an inaccessible owner.
+@export_abi
+pub fn plan_owner_frames(arms: Slice[u32], owner, region: u32, edit cursor: Slice[u32]) -> u32:
+	facets no_gc
+	if cursor.len<5: return 2
+	if owner==PLAN_NONE:
+		cursor[1]=0
+		return 0
+	if owner>=arms.len: return 2
+	if cursor[3]!=0:
+		cursor[3]=0
+		if region==arms[owner]: return 0
+		if cursor[1]==0: return 2
+		cursor[1]=cursor[1]-1
+	if cursor[1]==0: return 2
+	cursor[4]=cursor[1]-1
+	cursor[3]=1
+	return 1
+
+@export_abi
+pub fn plan_read_code_in(rows, arms: Slice[u32], pool, body: Slice[u8], region: u32, edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor.len<5: return 2
+	while true:
+		if cursor[3]==0:
+			let next=plan_code_next_alias(rows:, pool:, body:, current: cursor[0])
+			if next==PLAN_NONE: return 0
+			if cursor[2]>=64: return 2
+			cursor[2]=cursor[2]+1
+			cursor[0]=next
+		let owner=rows[cursor[0]*5+2]
+		let status=plan_owner_frames(arms:, owner:, region:, edit cursor:)
+		if status!=0: return status
+	return 2
+
+@export_abi
+pub fn plan_frame_cut(arms, parents: Slice[u32], reader, owner: u32) -> u32:
+	facets no_gc, fuel
+	var arm=reader
+	var cut: u32=0
+	while arm!=owner:
+		if arm>=arms.len or cut>=arms.len: return PLAN_NONE
+		let region=arms[arm]
+		if region>=parents.len: return PLAN_NONE
+		arm=parents[region]
+		cut+=1
+	return cut
+
+fn plan_validate_unsettled(rows: Slice[u32], pool: Slice[u8]) -> PlanError:
+	facets no_gc, fuel
+	let n=rows.len/5
+	for i in 0..<n:
+		if plan_unsettled_body(rows:, index: i)==PLAN_NONE:
+			if rows[i*5+2]!=PLAN_NONE:
+				var e=plan_error(tag: PLAN_BAD_REFERENCE, x: 0, y: 0)
+				e.table=7
+				e.row=i
+				e.field=3
+				return e
+			continue
+		let span=plan_code_derive(rows:, index: i)
+		if not plan_code_fit(span:, limit: pool.len): return plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+		let tail=pool.tail(span.offset)
+		let data=tail.take(span.len)
+		var r=plan_reader_new()
+		while r.pos<data.len:
+			let ins=plan_bytecode_instructions(edit r:, data:)
+			if plan_sticky_failed(r): return r.error
+			let dep=as_u32(ins.arg0)
+			if ins.op==7 and dep>=i and plan_unsettled_body(rows:, index: dep)!=PLAN_NONE:
+				var error=plan_error(tag: PLAN_DERIVE_ORDER, x: as_u64(dep), y: 0)
+				error.row=i
+				return error
+	return plan_error(tag: 0, x: 0, y: 0)
+
+@export_abi
+pub fn plan_code_order(rows: Slice[u32], pool: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<2: return PLAN_INVALID
+	let e=plan_validate_unsettled(rows:, pool:)
+	dst[0]=e.row
+	dst[1]=as_u32(e.x)
+	return e.tag
+
+// Bitset of derive indices. Return 1 on first encounter, 0 on a
+// duplicate and 2 on allocation refusal.
+fn plan_code_visit(edit seen: Arena[u64], index: u32) -> u32:
+	facets no_gc, fuel
+	let word=index>>6
+	while seen.len<=word:
+		if not seen.push(0): return 2
+	let mask=as_u64(1)<<(index&63)
+	let old=seen.at(word)
+	if (old&mask)!=0: return 0
+	seen[word]=old|mask
+	return 1
+
+fn plan_code_walk_body(rows: Slice[u32], data: Slice[u8], literal: bool, edit seen: Arena[u64], edit stack: Arena[u32], edit result: Arena[PlanInstruction]) -> u32:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		var ins=plan_bytecode_instructions(edit r:, data:)
+		if plan_sticky_failed(r):
+			if literal: return PLAN_BAD_CODE
+			ins.op=255
+			if not result.push(ins): return PLAN_CAPACITY
+			break
+		if ins.op==7:
+			let index=plan_unsettled_body(rows:, index: as_u32(ins.arg0))
+			if index==PLAN_NONE:
+				if literal: return PLAN_BAD_CODE
+			else:
+				let visit=plan_code_visit(edit seen:, index:)
+				if visit==2: return PLAN_CAPACITY
+				if visit==1 and not stack.push(index): return PLAN_CAPACITY
+		else:
+			if literal and ins.op>5 and ins.op!=40: return PLAN_BAD_CODE
+		if not literal and not result.push(ins): return PLAN_CAPACITY
+	return PLAN_OK
+
+fn plan_code_walk(rows: Slice[u32], pool, body: Slice[u8], literal: bool, edit result: Arena[PlanInstruction]) -> u32:
+	facets no_gc, fuel
+	var stack: Arena[u32]=arena_new(0)
+	var seen: Arena[u64]=arena_new(0)
+	let initial=plan_code_walk_body(rows:, data: body, literal:, edit seen:, edit stack:, edit result:)
+	if initial!=0: return initial
+	while stack.len>0:
+		let n=stack.len
+		let index=stack.at(n-1)
+		stack.pop()
+		let span=plan_code_derive(rows:, index:)
+		if not plan_code_fit(span:, limit: pool.len): return PLAN_BAD_CODE
+		let tail=pool.tail(span.offset)
+		let status=plan_code_walk_body(rows:, data: tail.take(span.len), literal:, edit seen:, edit stack:, edit result:)
+		if status!=0: return status
+	return PLAN_OK
+
+@export_abi
+pub fn plan_is_literal(rows: Slice[u32], pool, body: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var result: Arena[PlanInstruction]=arena_new(0)
+	let status=plan_code_walk(rows:, pool:, body:, literal: true, edit result:)
+	return status
+
+fn plan_bytecode_transitive_instructions(rows: Slice[u32], pool, body: Slice[u8], edit result: Arena[PlanInstruction]) -> u32:
+	facets no_gc, fuel
+	let mark=result.len
+	let status=plan_code_walk(rows:, pool:, body:, literal: false, edit result:)
+	if status!=PLAN_OK:
+		while result.len>mark:
+			result.pop()
+	return status
+
+@export_abi
+pub fn plan_code_walk_export(rows: Slice[u32], pool, body: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var result: Arena[PlanInstruction]=arena_new(0)
+	let status=plan_bytecode_transitive_instructions(rows:, pool:, body:, edit result:)
+	if status!=0: return PLAN_NONE
+	if result.len>dst.len/6: return result.len
+	for i in 0..<result.len:
+		let ins=result.at(i)
+		let p=i*6
+		dst[p]=as_u64(ins.pc)
+		dst[p+1]=as_u64(ins.op)
+		dst[p+2]=ins.arg0
+		dst[p+3]=ins.arg1
+		dst[p+4]=ins.arg2
+		dst[p+5]=ins.number
+	return result.len

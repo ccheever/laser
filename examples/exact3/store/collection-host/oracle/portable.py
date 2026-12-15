@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from queue import literal
+from publication import source_code
 from native import dependencies, native, schedules
 
 
@@ -119,7 +120,7 @@ def portable(d,run,rustc,env,root,libs,laser,verify,replay):
     run(*rustc,"oracle/packets.rs",*dependencies(libs),'--cfg','target_arch="wasm32"','-Aexplicit_builtin_cfgs_in_flags',"-o",d/"packets")
     raw=run(d/"packets")
     assert raw==Path("oracle/packets.jsonl").read_text()
-    code="\n".join(Path(f).read_text() for f in Path("oracle/order").read_text().split())+"\n"
+    code=source_code()
     src=d/"source.lsrk"
     src.write_text(code)
     proof=verify(src)
