@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "failures": [
     "Integration failed ['exact-static-web', 'exact-web-routes-check'], observed 18 K calls"
@@ -24,16 +24,16 @@
       "approved": 60,
       "residual": 36,
       "full_graph": {
-        "approved": 529,
-        "residual": 400
+        "approved": 527,
+        "residual": 402
       }
     },
     "wasm32": {
       "approved": 60,
       "residual": 36,
       "full_graph": {
-        "approved": 529,
-        "residual": 400
+        "approved": 527,
+        "residual": 402
       }
     }
   },
@@ -125,7 +125,7 @@
     ],
     "wasm": {
       "calls": 189,
-      "bytes": 157352
+      "bytes": 156981
     },
     "mutations": {
       "commands": [
@@ -147,18 +147,18 @@
   "rung3": {
     "commands": [
       "rustc --edition=2021 -O --crate-type=rlib --crate-name web_embed_adapter -L native=$TMPDIR -l static=webembed $TMPDIR/observed.rs -o $TMPDIR/libweb_embed_adapter.rlib",
-      "CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 /usr/bin/python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web",
-      "CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 /usr/bin/python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-web-routes-check"
+      "CARGO_TARGET_DIR=$TMPDIR/linked-target CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 /usr/bin/python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web",
+      "CARGO_TARGET_DIR=$TMPDIR/linked-target CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 /usr/bin/python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-web-routes-check"
     ],
     "internet_sockets_disabled": true,
     "exact-static-web": {
-      "passed": 1033,
+      "passed": 1034,
       "failed": 50,
       "ignored": 250,
       "exit": 101,
       "failure_output": "oracle/failures/exact-static-web.txt"
     },
-    "lead_suite": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s",
+    "lead_suite": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s",
     "exact-web-routes-check": {
       "passed": 85,
       "failed": 6,
@@ -180,14 +180,6 @@
       "web_keep::tests::web_keep_and_serve_immutable_assets_verified_in_bun_1240_006\tlight_scope_css": 1,
       "web_keep::tests::web_keep_and_serve_immutable_assets_verified_in_bun_1240_006\tshadow_css": 1
     },
-    "complete": false,
-    "doc_retry": {
-      "passed": 1,
-      "failed": 0,
-      "ignored": 0,
-      "command": "python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --doc",
-      "exit": 0,
-      "output": "oracle/failures/doc-retry.txt"
-    }
+    "complete": false
   }
 }

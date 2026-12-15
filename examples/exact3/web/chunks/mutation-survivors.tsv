@@ -1,0 +1,2 @@
+file	line	change	reason
+chunk_api.lsrk	28	1 to 2	lhs and limit are multiples of 25. Subtracting either 1 or 2 from lhs+limit gives the same quotient on division by 225.

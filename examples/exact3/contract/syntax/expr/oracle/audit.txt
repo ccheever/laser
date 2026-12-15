@@ -22,3 +22,9 @@ expr 0 `${match x { case "a" => 1, else => 2 } 1}`
 expr 0 `${`${?}${a.trim()}${length(x) 1}`}`
 expr 0 `${length(x)}${`${length(y)}${? 1}`}`
 expr 0 match x { case "a" => 1, else => 2 }
+parse_paren_element_args 2048 (document)
+parse_paren_element_args 2304 (switch)
+parse_paren_element_args 2304 (multiple)
+parse_paren_element_args 2304 (other)
+parse_paren_element_args 1792 (document)
+parse_paren_element_args 2304 (autofocus)

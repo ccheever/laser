@@ -1,0 +1,102 @@
+// List width may widen while walking through lists and options. Once
+// inside action parameters Rust compares the complete type exactly.
+fn ct_dt_compatible(p: Slice[u32],b: Slice[u8],actual,want: u32,edit work: Slice[u32]) -> u32:
+	var x=actual
+	var y=want
+	var exact=false
+	var n: u32=0
+	while true:
+		let k=p[x]
+		let j=p[y]
+		if k!=j and (exact or k!=9 or j!=8): return 0
+		let m=p[x+5]
+		if k>=7 and k<=9:
+			if j==9 and (p[x+6]>p[y+6] or (exact and p[x+6]!=p[y+6])): return 0
+			x=m
+			y=p[y+5]
+			continue
+		if k==4:
+			if m!=p[y+5]: return 0
+			for i in 0..<m:
+				let l=p[x+6]+2*i
+				let r=p[y+6]+2*i
+				if not ct_ag_eq(a: b.tail(p[l]).take(p[l+1]),b: b.tail(p[r]).take(p[r+1])): return 0
+		if k==5 or k==6 or k==10 or k==11:
+			if not ct_ag_eq(a: b.tail(p[x+3]).take(p[x+4]),b: b.tail(p[y+3]).take(p[y+4])): return 0
+		if k==12:
+			if m!=p[y+5]: return 0
+			if m!=0xffffffff:
+				exact=true
+				for i in 0..<m:
+					if work.len-n<2: return 2
+					work[n]=p[p[x+6]+i]
+					work[n+1]=p[p[y+6]+i]
+					n+=2
+		if n==0: return 1
+		n-=2
+		x=work[n]
+		y=work[n+1]
+	return 0
+
+fn ct_dt_bad_value(name,c: Slice[u8],site,code,x,y: u32,edit dst: Slice[u8]) -> u64:
+	var pos=ct_data_word(n: site,pos: 0,edit dst:)
+	pos=as_u32(ct_dt_finish(pos:,code: 0,fmt: b"`$a`: failed to decode `data $b`: ",x: c,y: name,z: b"",w: b"",edit dst:))
+	if code==1:
+		pos=ct_ag_put(edit dst:,pos:,s: b"Truncated { needed: ")
+		pos=ct_ag_decimal(n: x,pos:,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b", available: ")
+		pos=ct_ag_decimal(n: y,pos:,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b" }")
+	if code==2: pos=ct_ag_put(edit dst:,pos:,s: b"NonFiniteValue")
+	if code==3: pos=ct_ag_put(edit dst:,pos:,s: b"ValueTooDeep")
+	if code==4: pos=ct_ag_put(edit dst:,pos:,s: b"BadUtf8")
+	if code>=5:
+		if code==5: pos=ct_ag_put(edit dst:,pos:,s: b"UnknownValueTag(")
+		if code==6: pos=ct_ag_put(edit dst:,pos:,s: b"TrailingBytes(")
+		if code==7: pos=ct_ag_put(edit dst:,pos:,s: b"BadCount(")
+		pos=ct_ag_decimal(n: x,pos:,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b")")
+	return ct_ag_result(code: 13,n: pos)
+
+// Validate and canonicalize one published value. Never trust a byte
+// count in a prior binding. Each open container owes one child count.
+fn ct_dt_decode(s,name,c: Slice[u8],site,start: u32,edit dst: Slice[u8]) -> u64:
+	var counts: FixedArray[u32,66]=fixed_new()
+	var depth: u32=0
+	counts[0]=1
+	var i: u32=0
+	while counts[depth]>0:
+		if depth>64: return ct_dt_bad_value(name:,c:,site:,code: 3,x: 0,y: 0,edit dst:)
+		counts[depth]-=1
+		if i==s.len: return ct_dt_bad_value(name:,c:,site:,code: 1,x: 1,y: 0,edit dst:)
+		let k=s[i]
+		var need: u32=0
+		if k==0: need=8
+		if k==1: need=1
+		if k==2 or k==6 or k==7: need=4
+		if k>7: return ct_dt_bad_value(name:,c:,site:,code: 5,x: as_u32(k),y: 0,edit dst:)
+		i+=1
+		if need>s.len-i: return ct_dt_bad_value(name:,c:,site:,code: 1,x: need,y: s.len-i,edit dst:)
+		if k==0 and not plan_values_finite(ct_dt_bits(s:,at: i)):
+			return ct_dt_bad_value(name:,c:,site:,code: 2,x: 0,y: 0,edit dst:)
+		var kids: u32=0
+		if k==5: kids=1
+		if need==4:
+			let size=ct_data_read(src: s,pos: i)
+			if ct_dt_bad_count(size:,available: s.len-i-4): return ct_dt_bad_value(name:,c:,site:,code: 7,x: size,y: 0,edit dst:)
+			if k==2:
+				if base_validate(s.tail(i+4).take(size))!=as_u64(size): return ct_dt_bad_value(name:,c:,site:,code: 4,x: 0,y: 0,edit dst:)
+				need+=size
+			else: kids=size
+		if ct_ag_put(edit dst:,pos: start+i-1,s: s.tail(i-1).take(need+1))==0xffffffff: return 0xffffffffffffffff
+		if k==1: dst[start+i]=as_u8(as_u32(s[i]!=0))
+		i+=need
+		if kids>0:
+			depth+=1
+			counts[depth]=kids
+		while depth>0 and counts[depth]==0: depth-=1
+	if i!=s.len: return ct_dt_bad_value(name:,c:,site:,code: 6,x: s.len-i,y: 0,edit dst:)
+	return as_u64(start+i)
+
+fn ct_dt_bad_count(size,available: u32) -> bool:
+	return size>67108864 or size>available

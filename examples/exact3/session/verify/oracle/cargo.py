@@ -1,0 +1,50 @@
+"""Link against precisely the libraries built for this reference invocation."""
+import json
+import os
+import re
+from pathlib import Path
+import subprocess
+import sys
+
+out = Path(sys.argv[1]).resolve()
+from integrate import scene_bridge
+scene_bridge(out)
+os.environ['VFY_BUILD']=str(out)
+tree = Path(os.environ['RUST_TREE'])
+with (out/'original.rs').open('w') as f:
+    for module in ['key','failure_view']:
+        path=(tree/'session/verify/src'/(module+'.rs')).resolve()
+        print(f'#[allow(dead_code)] #[path={json.dumps(str(path))}] mod {module};',file=f)
+args = ['cargo','build','--offline','--locked','-p','exact-session-verify',
+        '--config','profile.dev.package.exact-session-verify.opt-level=3',
+        '--message-format=json-render-diagnostics']
+log = subprocess.check_output(args, cwd=tree, text=True)
+deps = {}
+paths = set()
+for line in log.splitlines():
+    event = json.loads(line)
+    if event['reason'] != 'compiler-artifact':
+        continue
+    name = event['target']['name']
+    for path in map(Path,event['filenames']):
+        if path.suffix in ('.rlib','.so','.dylib','.dll'):
+            paths.add(str(path.parent))
+        if path.suffix == '.rlib':
+            deps[name] = path
+def compile_rs(*args):
+    subprocess.run(['rustc','--edition=2021','-O',*args], check=True)
+link = ['-Lnative='+str(out),'-lstatic=vfy']
+for name in ('exact_session_verify','exact_core_engine','serde_json','exact_engine_api','exact_scene','contract_syntax','contract','exact_plan','exact_schema'):
+    link.extend(['--extern',f'{name}={deps[name]}'])
+link.extend(['-Ldependency='+p for p in sorted(paths)])
+bindings = (out/'abi/verifier.rs').read_text()
+def skip(match):
+    name = match.group(1)
+    return match.group(0) + f'\n    if std::env::var("VFY_SKIP").as_deref()==Ok("{name}") {{ return Ok(Default::default()); }}'
+for suffix in ['', '_skip']:
+    src = out/('bindings'+suffix+'.rs')
+    src.write_text(re.sub(r'pub fn (vfy_\w+)\([^\n]+\) -> Result<[^\n]+> \{',skip,bindings) if suffix else bindings)
+    rlib = out/('libvfy'+suffix+'.rlib')
+    compile_rs('--crate-type=rlib','--crate-name=vfy',src,'-o',rlib)
+    for name in ['reference','extended']:
+        compile_rs(f'oracle/{name}.rs','--extern','vfy='+str(rlib),*link,'-o',out/(name+suffix))

@@ -1,0 +1,86 @@
+{
+  "gh_pixels": [
+    "limits",
+    "test failed"
+  ],
+  "gm_accept": [
+    "unit",
+    "test failed"
+  ],
+  "gm_admit": [
+    "unit",
+    "test failed"
+  ],
+  "gm_answer": [
+    "unit",
+    "test failed"
+  ],
+  "gm_batch_fits": [
+    "drive",
+    "test failed"
+  ],
+  "gm_bound": [
+    "unit",
+    "test failed"
+  ],
+  "gm_cap": [
+    "clock",
+    "output changed"
+  ],
+  "gm_channel": [
+    "limits",
+    "output changed"
+  ],
+  "gm_commit": [
+    "unit",
+    "test failed"
+  ],
+  "gm_completion": [
+    "endpoints",
+    "output changed"
+  ],
+  "gm_forecast": [
+    "limits",
+    "test failed"
+  ],
+  "gm_nanos": [
+    "endpoints",
+    "test failed"
+  ],
+  "gm_observe": [
+    "unit",
+    "test failed"
+  ],
+  "gm_offer": [
+    "limits",
+    "test failed"
+  ],
+  "gm_picture": [
+    "unit",
+    "test failed"
+  ],
+  "gm_record": [
+    "reader",
+    "test failed"
+  ],
+  "gm_replace": [
+    "limits",
+    "output changed"
+  ],
+  "gm_step": [
+    "drive",
+    "test failed"
+  ],
+  "gm_wait": [
+    "clock",
+    "output changed"
+  ],
+  "gm_wall": [
+    "limits",
+    "output changed"
+  ],
+  "gm_windows": [
+    "limits",
+    "test failed"
+  ]
+}

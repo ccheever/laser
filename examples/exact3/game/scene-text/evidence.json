@@ -1,0 +1,89 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "source_sha256": "f4fa8a74c25e08a0ca0ead9ee227031ba7005bd0cf2d49c28f1fd554600dbcc9",
+  "commands": [
+    {
+      "command": "python3 $HERE/../../base/refresh.py $HERE/vendor/base",
+      "exit": 0
+    },
+    {
+      "command": "laser build $OUT/st.lsrk --lean --release --emit-abi abi --static-lib libst.a --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $OUT/st.lsrk --lean --release --target=wasm32 -o st.wasm --json",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-scene-text",
+      "exit": 0
+    },
+    {
+      "command": "rustc -Cdebug-assertions=yes --edition=2021 -O -Coverflow-checks=yes $HERE/oracle/probe.rs --extern exact_game_scene_text=$TARGET/release/libexact_game_scene_text.rlib -Ldependency=$TARGET/release -Ldependency=$TARGET/release/build/exact-game-asset/77cff94dbcd3a48c/out -Ldependency=$TARGET/release/build/exact-game-asset-bake/04393c4644cf586c/out -Ldependency=$TARGET/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$TARGET/release/build/exact-game-scene/faaabae62cf6be10/out -Ldependency=$TARGET/release/build/exact-game-scene-text/a562bc71476278d7/out -Ldependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$TARGET/release/build/exact-gpu-device/fa1a4e4cafdaf16d/out -Ldependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -Ldependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -Ldependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -Ldependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$TARGET/release/build/quote/1b6a69ad02386021/out -Ldependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -Ldependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out -Lnative=. -lstatic=st -o probe",
+      "exit": 0
+    },
+    {
+      "command": "./probe lex",
+      "exit": 0
+    },
+    {
+      "command": "./probe genlex",
+      "exit": 0
+    },
+    {
+      "command": "./probe record",
+      "exit": 0
+    },
+    {
+      "command": "./probe random",
+      "exit": 0
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 0
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rungs": {
+    "1": {
+      "approved": 222,
+      "residual": 116,
+      "wasm_bytes": 133648
+    },
+    "2": {
+      "lex_vectors": 593,
+      "generated_lex": 1000000,
+      "path_vectors": 903,
+      "random_paths": 1000000,
+      "three_arm_tests": 4,
+      "rejected": {
+        "width%2!=0": 1,
+        "segments==ST_KEY_SEGMENTS": 1,
+        "digit>5": 1,
+        "return as_i64(written)": 1
+      }
+    }
+  }
+}

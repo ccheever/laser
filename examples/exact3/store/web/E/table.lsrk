@@ -176,3 +176,24 @@ pub fn sw_table_start(n, below: u32, inner, reverse: bool) -> u32:
 pub fn sw_table_covers(key, last: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return sa_compare(a: key, b: last)<=0
+
+// The packing pass and the resident charge use different sizes.
+// Wire size includes the fixed descriptor. A retained decoded
+// entry pays for key capacities and the vector separately.
+@export_abi
+pub fn sw_table_total(total: u64, inner: bool, first, last: u32) -> u64:
+	facets no_gc, fuel
+	return total+sw_table_size(inner:, first:, last:)
+
+@export_abi
+pub fn sw_table_keys(prior, first, last: u64, inner: bool) -> u64:
+	if inner: return prior+first
+	return prior+first+last
+
+// A completed entry at slot zero establishes a new child name.
+// The last page is written only if it accepted at least one entry.
+@export_abi
+pub fn sw_table_head(h: Slice[u64], closing: bool) -> bool:
+	if h.len!=10: return false
+	if closing: return h[1]!=0
+	return h[1]==1

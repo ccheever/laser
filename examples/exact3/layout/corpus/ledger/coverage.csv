@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/ledger.rs,1000,src,partial,2,ledger.lsrk floor.lsrk shape.lsrk,K computes both shape modes and matched seeds and run encoding and lost or gained seed reports and ledger line differences. Rust retains the layout replay and outcome and summary and path logic plus Debug formatting of invalid fields.
+layout/corpus/src/representatives.rs,230,src,partial,2,representatives.lsrk,K validates eight row fields and compares frames and first difference and cluster key. Rust retains the HTML parser and declaration map and per-document solve and aggregates diagnostics.
+layout/corpus/src/reduce.rs,489,src,partial,2,shape.lsrk reduce.lsrk,K computes witness deltas and alignment eligibility and enumerates ordered edit instructions. Rust still materializes and scores candidate trees and performs capture and selection and cluster binding and file I/O.
+layout/corpus/src/reduce_tests.rs,146,test,partial,2,oracle/offline.py oracle/edits.rs,Three offline cases exercise the adapter. The ignored browser reduction still needs pinned Chrome and the font.
+layout/corpus/src/shape.rs,58,src,complete,2,shape.lsrk,K emits full keys from packed raw nodes and properties with natural sizes and signed differences. Reuses styles declaration formatting.
+layout/corpus/src/main.rs,63,src,partial,2,main.lsrk oracle/dispatch.rs,K dispatches all verbs and validates arity and unwind mode and family and u64 seeds. Rust runs the requested effects and handles process I/O and exit.

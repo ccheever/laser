@@ -52,13 +52,22 @@ loop{
     result=match k::col_probe_offer(&mut h,status).unwrap(){
         1=>serve(inner,size,&mut |inner|maintain(inner,trace.as_deref_mut())),
         2=>{
-            let start=Instant::now();
-            let reply=inner.commit(batch,mode);
-            let end=Instant::now();
-            if let Some(t)=&mut trace{
-                t.events.push(Timed{start,end,operation:Operation::Commit{io:meter(inner),busy:matches!(reply,Err(Refusal::Busy))}})
+            let mut phase=0;
+            let mut start=None;
+            let mut end=None;
+            let mut reply=None;
+            loop {
+                phase=k::col_probe_timed(trace.is_some(),phase).unwrap();
+                match phase {
+                    1=>start=Some(Instant::now()),
+                    2=>reply=Some(inner.commit(batch,mode)),
+                    3=>end=Some(Instant::now()),
+                    4=>trace.as_mut().unwrap().events.push(Timed{start:start.unwrap(),end:end.unwrap(),
+                        operation:Operation::Commit{io:meter(inner),busy:matches!(reply,Some(Err(Refusal::Busy)))}}),
+                    0=>break reply.unwrap(),
+                    _=>unreachable!(),
+                }
             }
-            reply
         },
         3=>pending(inner,size,&mut |inner|maintain(inner,trace.as_deref_mut())).map(drop),
         4=>return result,
@@ -105,3 +114,47 @@ loop{
         _=>unreachable!()
     }
 }
+// body native
+let mut args=[0;2];
+let mut phase=k::col_probe_resource(false,0,true,&mut args).unwrap();
+let directory=NativeDirectory::new(args[0].try_into().unwrap(),Default::default());
+let mut handle=None;
+let mut failure=None;
+loop {
+    match phase {
+        2=>match directory.create(path,args[0].try_into().unwrap(),args[1].try_into().unwrap()){
+            Ok(h)=>handle=Some(h),Err(e)=>failure=Some(e)
+        }
+        4=>failure=directory.close(handle.take().unwrap()).err(),
+        6=>return run(&Native{path,directory:&directory,close:&|h|directory.close(h)}),
+        7=>Result::<(),_>::Err(failure.take().unwrap()).unwrap(),
+        _=>unreachable!()
+    }
+    phase=k::col_probe_resource(false,phase,failure.is_none(),&mut args).unwrap();
+}
+// body sqlite
+let mut args=[0;2];
+let phase=k::col_probe_resource(true,0,true,&mut args).unwrap();
+assert_eq!(phase,1);
+vfs::exclusive(|| {
+    let vfs=vfs::Meter::new();
+    let mut handle=None;
+    let mut failure=None;
+    let mut phase=phase;
+    loop {
+        phase=k::col_probe_resource(true,phase,failure.is_none(),&mut args).unwrap();
+        match phase {
+            3=>match SqliteDirectory::open_exclusive(path,args[0].try_into().unwrap()){
+                Ok(h)=>handle=Some(h),Err(e)=>failure=Some(e)
+            }
+            4=>failure=SqliteDirectory.close(handle.take().unwrap()).err(),
+            5=>{vfs.take();}
+            6=>return run(&Sqlite{
+                path,close:&|store|{let result=SqliteDirectory.close(store);vfs.take();result},
+                meter:&|_|vfs.take(),activity:&|_|Activity::Sqlite(vfs.checkpoints()),
+            }),
+            7=>Result::<(),_>::Err(failure.take().unwrap()).unwrap(),
+            _=>unreachable!()
+        }
+    }
+})

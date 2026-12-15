@@ -6,10 +6,21 @@ pub fn test_name_identity() -> bool:
 	var text: Arena[DoorChar]=arena_new(0)
 	if door_name(edit text:,data: b"\xff")!=0: return false
 	if door_name(edit text:,data: b"a")!=1: return false
-	if door_name(edit text:,data: b"ab")!=3: return false
-	if door_name(edit text:,data: b"ac")!=6: return false
-	if door_name(edit text:,data: b"ab")!=3: return false
-	if door_name(edit text:,data: b"\xc3\xa9")!=9: return false
-	if door_name(edit text:,data: b"\xc3\xa9")!=9: return false
-	if door_name(edit text:,data: b"")!=12: return false
-	return text.len==12
+	if door_name(edit text:,data: b"ab")!=6: return false
+	if door_name(edit text:,data: b"ac")!=12: return false
+	if door_name(edit text:,data: b"ab")!=6: return false
+	if door_name(edit text:,data: b"\xc3\xa9")!=18: return false
+	if door_name(edit text:,data: b"\xc3\xa9")!=18: return false
+	if door_name(edit text:,data: b"")!=24: return false
+	if text.len!=27: return false
+	if not door_fits(used: 4294967290,n: 1,limit: 4294967295) or door_fits(used: 4294967290,n: 2,limit: 4294967295): return false
+	var dst: FixedArray[u8,2]=fixed_new()
+	var short: FixedArray[u8,1]=fixed_new()
+	if door_load(text:,p: 5,edit dst: short.as_mut_slice())!=2 or short[0]!=0: return false
+	if door_load(text:,p: 5,edit dst: dst.as_mut_slice())!=2 or dst[0]!=97 or dst[1]!=98: return false
+	if door_load(text:,p: 0,edit dst: dst.as_mut_slice())!=1: return false
+	if door_save_limited(edit text:,data: b"ab",limit: 32)!=4294967295 or text.len!=27: return false
+	if door_save_limited(edit text:,data: b"a",limit: 32)!=27: return false
+	var tiny: Arena[DoorChar]=arena_new(5)
+	if door_name(edit text: tiny,data: b"ab")!=0 or tiny.len!=0: return false
+	return door_name(edit text: tiny,data: b"a")==1

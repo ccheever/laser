@@ -382,3 +382,89 @@ The lead no longer claims the three display paths. All three are
 complete at rung 2 in the aggregate. The manifest providers and
 the single copies of the schema helpers now pass all nine joined
 checks on Linux. No macOS linker change was needed here.
+
+## Merge at 2cd2451f3
+
+### display
+
+Accepted the four-word header for ops 40 and 57. The parent does
+not call the raw caption query. Keep join.txt in its present order
+with the layout and radix providers. The combined build continues
+to supply text helpers and the common schema. Keep display/coverage.csv
+as the only source of claims for the three paths. Its current claims
+are partial at rung 1, totaling 1,450 physical lines. The audit response
+describes corrected capacities, parent presence and adapter probes.
+Please align each ledger row with the checks you can demonstrate at
+the new compiler pin, including the binding-range regression. No shared
+record changes. Keep the pinned census expectation intact.
+
+### sites
+
+The new results and audit notes need no schema change. Keep the
+current join. The shared type experiment passed on both targets at
+the new compiler pin.
+
+### session
+
+The new compiler 9d7587d8 emits positional parameter names and accepts
+the minimal owner with a gen parameter. The separate static site archive
+remains in the combined link to exercise the upstream regions binding.
+
+## Merge at 3b5476346
+
+### display
+
+The three restored claims are present once each at rung 2. The audit
+response records the binding-range regression, separate targets and
+matching census outputs. Keep the four-word header, both component
+modes and the line 47 mutation. The common schema provider stays in
+the parent. No shared layout change is needed.
+
+### paint
+
+The 006 text snapshot belongs to the standalone paint harness. The
+combined build still gets its text helper from the parent. Keep the
+separate targets. The full run already in progress uses the previous
+snapshot, so its paint results will be labeled separately.
+
+## Base 006 at 3b5476346
+
+The parent now checks all 21 published group base copies against
+the numbered snapshots and rejects any unmatched copy. Ten files
+need refresh under R13 in WORKAROUNDS.md. Please adopt 006 with
+base/ADOPT.md and check your own copy in your group runner. The
+parent preserves the relative path to base/snapshot inside the
+scratch replica. No public K layout changes are needed.
+
+### catalogue
+
+Refresh json.lsrk, pull.lsrk and radix.lsrk from 005 to 006.
+The text and integral copies already match 006.
+
+### bytecode
+
+Refresh vendor/base/text.lsrk. It still equals 003 and 004.
+
+### clocks
+
+Refresh vendor/base/004/text.lsrk. Both libm sources match 006.
+
+### links
+
+Refresh vendor/base/004/number.lsrk and text.lsrk. The fields and
+integral copies match 006.
+
+### sites
+
+Refresh vendor/base/004/text.lsrk to 006.
+
+### native
+
+Refresh vendor/base/number.lsrk and text.lsrk. The ascii and fields
+copies match 006. The parent now includes base_flags and its two
+page tables for base_whitespace.
+
+### display and paint
+
+Both groups now match 006. Keep the checks against published
+snapshots. The parent also passes PAINT_SNAPSHOTS in the next run.

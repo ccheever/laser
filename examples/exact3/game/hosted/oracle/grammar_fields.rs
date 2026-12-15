@@ -20,3 +20,11 @@ pub(super) fn reference_snapshot() -> impl Fn(&[u8]) -> Result<String, Refusal> 
         Ok(text)
     }
 }
+
+pub(super) fn reference_updates() -> impl FnMut(&str) -> (bool, Vec<u8>) {
+    let mut fields = Publications::new([Field("a", Shape::U8)]);
+    move |value| {
+        fields.accept("a", value.to_owned());
+        (std::mem::take(&mut fields.dirty), fields.snapshot().unwrap())
+    }
+}

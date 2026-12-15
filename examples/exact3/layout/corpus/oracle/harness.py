@@ -12,7 +12,10 @@ from check import OUT, RUST, SRC, run
 
 def compile_oracle(name, main, additions=None, libraries=()):
     manifest=SRC.parent
-    stream=run('cargo','test','--no-run','--bin','exact-layout-corpus','--release','--locked','--offline','-p',
+    # A recorder only needs the locked, pristine crate. Keep its Cargo lock
+    # independent of the long-running integrated parity and corpus suites.
+    target=Path(os.environ['CARGO_TARGET_DIR'])/'layout-corpus-oracle'
+    stream=run('cargo','test','--target-dir',target,'--no-run','--bin','exact-layout-corpus','--release','--locked','--offline','-p',
                'exact-layout-corpus','--message-format=json',cwd=RUST)
     deps={}
     for event in map(json.loads,(x for x in stream.splitlines() if x.startswith(b"{"))):

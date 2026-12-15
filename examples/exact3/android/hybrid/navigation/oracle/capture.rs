@@ -23,6 +23,11 @@ fn capture(
     bytes: &[u8],
     out: &[u64],
 ) {
+    let flags = if cfg!(exact_native) {
+        flags
+    } else {
+        flags | 128
+    };
     let mut file = std::fs::OpenOptions::new()
         .append(true)
         .create(true)

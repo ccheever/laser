@@ -433,8 +433,8 @@ These measurements cannot establish full renderer parity.
 
 [observed] The [raw triples](oracle/frames.csv) compare the release
 profile of the original Rust workspace to the same profile using
-the mixed adapter. This uses the same joined K source as the final
-correctness run. The release driver links the compiler-generated
+the mixed adapter. This baseline used the joined K source before the
+independent audit. The release driver links the compiler-generated
 binding without the visit logger. The original Rust implementation
 is also the optimized reference here. A repeat of that binary gives
 a control for time variation. There is no separate hand-tuned Rust
@@ -471,3 +471,92 @@ isolated sort result does not outweigh them. In a separate profile,
 count FFI calls and bytes staged per warm frame, compare batched
 updates with scalar calls and repeat the same pairs with sparse
 edits. Preserve renderer epochs and payload ownership in that work.
+
+## Independent audit follow-up
+
+[observed] The optimized arm64 Rust harness selects the negative
+zero for equal minima and the positive zero for equal maxima on
+both operand orders. The x86 audit's rectangles instead retain the
+last zero. Cross-compiling the isolated probe for x86-64 Linux
+produced minss and maxss. Attempting a local x86-64 executable gave
+"bad CPU type in executable". I have only executed the arm64 binary.
+The K ABI accepts one boolean for this target convention. The
+Rust probe has no game inputs and refuses unknown sign sequences.
+The K tests exercise both choices. The literal AB case gave two
+positive-zero positions locally. Supplying negative-zero advance
+and kerning exposed the lost sign on the second glyph. Both sets of
+inputs and their reversals stay in the Rust oracle.
+
+[observed] CPU-only exclusion requires a device result, the pinned
+test inventory and a case name. The discovery experiment returned
+an artificial no-adapter error only in a disposable provider copy.
+It identified 43 required 2D cases and 18 required tiles cases.
+Another 31 2D cases and one tiles case can exercise CPU behavior
+without a GPU. The combined missing-device and old-Bun simulation
+still observed 162 of 195 executed 2D test threads and 12 of 43
+tiles test threads. It recorded 139 wrapper and binding pairs and
+108 payload cases. The payload operation for pictures was unavailable.
+The generated per-entry controls still ran.
+
+[observed] The ordinary trace and its wrapper counts are independent
+of answers. Reducing the count of sort.rekey_y from two to one in
+the two-view fixes test failed the trace audit. So did reducing
+hud.validate_clip from seven to six in the end-to-end HUD case.
+The original binding membership remained unchanged. The dedicated
+negative driver also checks the exact input words, including NaN
+and both zeros, on every invocation. The native example probes run
+the overlaid page sources with test-only allocation handles. The
+console printed 0x9afd835fcfb32ef0 and a newline.
+
+[observed] On the same rotating isolated sort comparison, the
+[post-fix run](oracle/order-post.csv) gave a paired median of
+−2.49% [−2.93%, −1.93%] and a repeat control of −0.14%
+[−0.24%, +0.01%]. The corpus is still 65,536 bytes with an eight-byte
+digest, with no heap work inside the call. This workload suppresses
+Rust inlining. It cannot establish a whole-frame speedup.
+
+## Compiler update 4
+
+[observed] The clean archive and the simulated headless full gate
+both recorded compiler 9d7587d8. The first successful zero-tie build
+and the final archive reported the same 975 of 1,489 Lean approvals
+for the same joined K. Both kept 514 residual checks. The earlier
+published 508 residuals belong to the smaller pre-fix implementation.
+I compared the merged compiler sources with the pin and verified
+that refreshing the six changed core files leaves the joined source,
+ABI, native archive and Wasm unchanged. The provider selector currently
+reads math and FX definitions. The negative arena probe now gives a
+direct restriction on exported storage. Internal Wasm storage is no
+longer a compiler blocker. The renderer identities and Rust const
+boundary remain separate issues.
+
+## Integrated frame checks after the audit fixes
+
+The [first run](oracle/frames-post.csv) and [repeat](oracle/frames-post-repeat.csv)
+use the same optimized binaries and fixture protocol as the earlier
+comparison, rebuilt with the current K and bindings. The Rust binary
+is 2,713,024 bytes and the mixed binary is 2,847,040 bytes. Each run
+used three warmups and 21 rotating triples per workload, with 10,000
+frames per process. The repository check overlapped the first run.
+I repeated the samples without another lane-local job. Both runs
+were on the shared machine. Packet hashes agree across runs. Times
+are arm medians in ns per frame. The changes use medians of paired
+ratios with 95% paired bootstrap intervals. Peak memory is median
+process high-water RSS in KiB.
+
+| Run and case | Rust | Mixed | Rust repeat | Mixed change | Repeat change | Peak KiB, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| 1 · Empty | 289.23 | 285.33 | 320.30 | +7.82% [-19.55, +24.07] | +12.32% [-5.50, +20.70] | 4,064 / 4,144 / 4,064 |
+| 1 · 16,384 particles | 788.76 | 857.90 | 829.15 | +4.74% [-1.96, +33.61] | +12.21% [-3.63, +16.63] | 4,512 / 4,624 / 4,512 |
+| 1 · Lantern 50 | 1623.15 | 1547.86 | 1557.28 | -9.01% [-13.98, +1.78] | -3.99% [-9.51, -2.13] | 7,232 / 7,024 / 7,248 |
+| 1 · Lantern 80 | 1516.70 | 1564.16 | 1564.21 | +2.56% [-1.48, +6.26] | +2.51% [-1.84, +7.31] | 7,296 / 7,072 / 7,296 |
+| 2 · Empty | 227.51 | 235.93 | 239.19 | +0.52% [-8.13, +13.11] | +7.34% [-2.63, +10.68] | 4,080 / 4,176 / 4,064 |
+| 2 · 16,384 particles | 700.95 | 689.79 | 712.14 | -2.62% [-4.25, -0.09] | +4.96% [-7.73, +7.43] | 4,528 / 4,624 / 4,528 |
+| 2 · Lantern 50 | 1479.38 | 1551.39 | 1542.32 | +4.90% [-0.17, +8.12] | +10.50% [+2.83, +13.05] | 7,264 / 7,040 / 7,264 |
+| 2 · Lantern 80 | 1561.40 | 1534.91 | 1535.85 | -2.15% [-10.65, +1.06] | -2.39% [-7.60, -0.53] | 7,264 / 7,072 / 7,264 |
+
+Keep shipping Rust. The two full particle runs disagree on the
+direction of the median change and the mixed process uses more peak
+memory in both. Neither lantern case nor the empty case establishes
+parity. Profile the integrated producer separately before drawing an
+adoption conclusion from the isolated sort samples.

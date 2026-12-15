@@ -48,14 +48,9 @@ def run(kind, raw, size, number):
                 '\treturn gc_replay_blocks(data: GC_VECTORS, edit dst: buf.as_mut_slice())')
     else:
         # One resource is five bytes beyond the fixed array ceiling.
-        # Instantiate the same decoder over owned K storage for laser test.
-        assert raw[0] == 100 and number == 1
-        code = code.replace('@export_abi\npub fn gc_lz_decompress', 'fn gc_lz_decompress')
-        pos = code.index('fn gc_lz_decompress')
-        code = code[:pos] + code[pos:].replace('edit dst: Slice[u8]', 'edit dst: Arena[u8]')
-        code = code.replace('result=gc_lz_compress(src:, edit dst:)', 'return false')
+        # Lend a local arena to the production decoder and comparator.
         body = (f'\tvar buf: Arena[u8]=arena_new(0)\n\tif not buf.fill({size}, 0): return false\n'
-                '\treturn gc_replay_blocks(data: GC_VECTORS, edit dst: buf)')
+                '\treturn gc_replay_blocks(data: GC_VECTORS, edit dst: buf.as_mut_slice())')
     test.write_text(f'{code}\nconst GC_VECTORS: Slice[u8]=b"{data}"\n'
                     f'pub fn test_gc_replay_{name}() -> bool:\n\tfacets no_gc, fuel\n{body}\n')
     with log.open('w') as stream:

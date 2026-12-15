@@ -1,0 +1,127 @@
+// State slots are probes, held, remaining comparison credit, spent,
+// best distance, and development flags. Only K advances these counters.
+@export_abi
+pub fn st_near_init(bytes: u64, flags: u64, edit state: Slice[u64]) -> bool:
+	if state.len!=6: return false
+	var budget: u64=0xffffffffffffffff
+	if bytes<=(budget-65536)/ST_NEAR_PER_BYTE:
+		budget=bytes*ST_NEAR_PER_BYTE+65536
+	state[0]=0
+	state[1]=0
+	state[2]=budget
+	state[3]=0
+	state[4]=0xffffffff
+	state[5]=flags
+	return true
+
+@export_abi
+pub fn st_account(edit state: Slice[u64], op: u32, n: u64) -> u64:
+	if op==0:
+		state[0]+=n
+		return state[0]
+	if op==1:
+		let next=state[1]+n
+		if next>ST_ROWS_HELD and (state[5]&4)==0: return 0
+		state[1]=next
+		return 1
+	if op==2:
+		state[1]=state[1]-n
+		return state[1]
+	if op==3: return state[3]
+	state[4]=0xffffffff
+	return 0
+
+// Candidate length for charging is in bytes, edit distance in scalars.
+fn st_distance(a, b: Slice[u8], budget: u32) -> u32:
+	facets no_gc, fuel
+	var row: Arena[u32]=arena_new(budget)
+	if not row.push(0): return 0xffffffff
+	var i: u32=0
+	while i<b.len:
+		i=as_u32(base_scalar(s: b, at: i)>>32)
+		let j=row.len
+		if not row.push(j): return 0xffffffff
+	i=0
+	while i<a.len:
+		let x=base_scalar(s: a, at: i)
+		i=as_u32(x>>32)
+		var prev=row.at(0)
+		row[0]=prev+1
+		var at: u32=0
+		var j: u32=1
+		while at<b.len:
+			let y=base_scalar(s: b, at:)
+			at=as_u32(y>>32)
+			let here=row.at(j)
+			var d=prev
+			if as_u32(x)!=as_u32(y): d+=1
+			let left=row.at(j-1)
+			if left<d: d=left+1
+			if here<d: d=here+1
+			row[j]=d
+			prev=here
+			j+=1
+	return row.at(row.len-1)
+
+// 0 keeps the previous name, 1 replaces it, 2 discards it and
+// stops consuming candidates, 3 rejects malformed input or allocation.
+@export_abi
+pub fn st_candidate(edit state: Slice[u64], word, c, best: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return st_attempt(edit state:, word:, c:, best:, budget: 0)
+
+fn st_attempt(edit state: Slice[u64], word, c, best: Slice[u8], budget: u32) -> u32:
+	facets no_gc, fuel
+	if base_validate(word)!=as_u64(word.len) or base_validate(c)!=as_u64(c.len): return 3
+	var most: u32=2
+	if (state[5]&1)!=0: most=0xffffffff
+	let close=as_u64(word.len)<=as_u64(c.len)+as_u64(most) and as_u64(c.len)<=as_u64(word.len)+as_u64(most)
+	var cost: u64=1
+	if close: cost+=(as_u64(word.len)+1)*(as_u64(c.len)+1)
+	state[3]+=cost
+	if (state[5]&2)==0:
+		if state[2]<cost:
+			state[2]=0
+			return 2
+		state[2]=state[2]-cost
+	if not close: return 0
+	let d=st_distance(a: word, b: c, budget: budget)
+	if d==0xffffffff: return 3
+	if d>most or as_u64(d)>state[4]: return 0
+	if as_u64(d)==state[4] and base_compare(a: c, b: best)>=0: return 0
+	state[4]=as_u64(d)
+	return 1
+
+@export_abi
+pub fn st_offer_limit() -> u32:
+	return 8
+
+// Names are concatenated in order, with cumulative ends. An iterator
+// may yield fewer than the declared total.
+@export_abi
+pub fn st_some_of(names: Slice[u8], ends: Slice[u32], total: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not st_emit(edit dst:, edit n:, s: b"one of "): return -1
+	var at: u32=0
+	var shown: u32=0
+	for i in 0..<ends.len:
+		if i==st_offer_limit(): break
+		if ends[i]<at or ends[i]>names.len: return -2
+		let item=names.tail(at).take(ends[i]-at)
+		if base_validate(item)!=as_u64(item.len): return -2
+		if i>0 and not st_emit(edit dst:, edit n:, s: b", "): return -1
+		if not st_emit(edit dst:, edit n:, s: item): return -1
+		at=ends[i]
+		shown+=1
+	if total>as_u64(shown):
+		if not st_emit(edit dst:, edit n:, s: b", and "): return -1
+		let end=base_padded(x: total-as_u64(shown), hex: false, upper: false, width: 0, at: n, edit dst:)
+		if end<0: return -1
+		n=as_u32(end)
+		if not st_emit(edit dst:, edit n:, s: b" more"): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn st_near_rate() -> u64:
+	return ST_NEAR_PER_BYTE

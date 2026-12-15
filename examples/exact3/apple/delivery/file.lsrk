@@ -1,0 +1,12 @@
+// Borrow the OS error text for this call. Size the complete diagnostic
+// before writing any bytes. Short loans leave the original output intact.
+@export_abi
+pub fn ad_file_error(path,detail: Slice[u8],edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let prefix=b"open staged blob "
+  let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
+  if needed>as_u64(dst.len): return needed
+  let p=del_copy(edit dst:,pos: 0,data: prefix)
+  let q=del_copy(edit dst:,pos: p,data: path)
+  let r=del_copy(edit dst:,pos: q,data: b": ")
+  return as_u64(del_copy(edit dst:,pos: r,data: detail))

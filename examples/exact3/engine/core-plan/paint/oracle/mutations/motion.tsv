@@ -1,11 +1,11 @@
 file	line	class	was	became	result	seconds	source
-motion.lsrk	12	1	false	true	refused	6	if bits==0 or bits>=0x7f800000: return false
+motion.lsrk	12	1	false	true	refused	7	if bits==0 or bits>=0x7f800000: return false
 motion.lsrk	12	1	>=	>	refused	6	if bits==0 or bits>=0x7f800000: return false
 motion.lsrk	12	1	or	and	refused	7	if bits==0 or bits>=0x7f800000: return false
-motion.lsrk	20	1	data[pos]<5	false	refused	6	if data[pos]<5: return pos+1
+motion.lsrk	20	1	data[pos]<5	false	refused	7	if data[pos]<5: return pos+1
 motion.lsrk	21	1	!=	==	refused	7	if data[pos]!=5 or data.len-pos<17: return 0
-motion.lsrk	54	1	data[props+12]>1 or data[props+13]>1	true	refused	6	if data[props+12]>1 or data[props+13]>1: return 0
+motion.lsrk	54	1	data[props+12]>1 or data[props+13]>1	true	refused	7	if data[props+12]>1 or data[props+13]>1: return 0
 motion.lsrk	69	1	data[0]>1	true	refused	6	if data[0]>1: return CP_PAINT_MISSING
-motion.lsrk	74	1	==	!=	refused	6	if pos==0: return CP_PAINT_MISSING
+motion.lsrk	74	1	==	!=	refused	7	if pos==0: return CP_PAINT_MISSING
 motion.lsrk	81	1	cp_anim_list_entries(data)==CP_PAINT_MISSING	true	refused	6	if cp_anim_list_entries(data)==CP_PAINT_MISSING: return false
-motion.lsrk	103	1	owned	false	refused	6	if owned: inputs[slot+1]=id
+motion.lsrk	103	1	owned	false	refused	7	if owned: inputs[slot+1]=id

@@ -1,0 +1,57 @@
+// Each fixture uses three parts and one leaf per run. The sink
+// supplies file 11 with no spare and a single tear unit header.
+fn sw_test_clean_parts(run: Slice[u64], state: Slice[u32], pins, places: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<3:
+		let at=2+i*4
+		let id=sw_job_lookup(state:, pins:, file: as_u32(run[at]), offset: run[at+1])
+		if id==SW_NONE:
+			if run[at]!=run[at+2] or run[at+1]!=run[at+3]: return false
+		else:
+			if run[at+2]!=11 or run[at+3]!=places[id]: return false
+	return true
+
+fn sw_test_clean_turn(edit c: Slice[u64], runs: Slice[u64], length: u64) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,3]=fixed_new()
+	var pins: FixedArray[u64,36]=fixed_new()
+	var places: FixedArray[u64,9]=fixed_new()
+	if not sw_job_reset(edit state: state.as_mut_slice(), start: true): return false
+	let n=runs.len/14
+	for i in 0..<n:
+		if sw_clean_load(edit c:)!=i: return false
+	if sw_clean_load(edit c:)!=SW_NONE: return false
+	var written: u64=0
+	var seen: u32=0
+	var reached=false
+	for turn in 0..<36:
+		var file: u32=0
+		var offset: u64=0
+		let pos=as_u32(c[1])*14
+		if c[0]==2 and c[2]<3:
+			let at=pos+2+as_u32(c[2])*4
+			file=as_u32(runs[at])
+			offset=runs[at+1]
+		let op=sw_clean_step(edit c:, state: state.as_slice(), pins: pins.as_slice(), count: 3, file:, offset:, written:, pages: true, reached:)
+		if op==0:
+			for i in 0..<n:
+				if i>=seen and runs[i*14+1]!=0: return false
+			return true
+		if op==1:
+			if c[1]!=as_u64(seen): return false
+			seen+=1
+		if op==3:
+			if sw_job_lookup(state: state.as_slice(), pins: pins.as_slice(), file:, offset:)!=SW_NONE: return false
+			let id=sw_job_pin(edit state: state.as_mut_slice(), edit pins: pins.as_mut_slice(), file:, offset:)
+			if id==SW_NONE: return false
+			places[id]=written+4096
+			written+=length
+		if op==4:
+			if c[8]!=as_u64(sw_job_lookup(state: state.as_slice(), pins: pins.as_slice(), file:, offset:)) or c[8]>=9: return false
+		if op==5: reached=runs[pos]==9
+		if op==6:
+			if runs[pos+1]!=written+4096: return false
+			if not sw_test_clean_parts(run: runs.tail(pos), state: state.as_slice(), pins: pins.as_slice(), places: places.as_slice()): return false
+			written+=4096
+		if op==7 and runs[pos+1]!=0: return false
+	return false

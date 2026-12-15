@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/selection.rs,648,src,complete,3,choices.lsrk arms.lsrk,K owns choice and guard rows plus index and checked Plan decoding. Rust projects ASTs and calls the scope and builder producers.
-contract/lower/src/sites.rs,483,src,complete,3,regions.lsrk sites.lsrk,K owns site rows and u64 diagnostics and schedules literal queries. Rust lends storage and materializes public collections.
+contract/lower/src/selection.rs,648,src,complete,3,choices.lsrk arms.lsrk,K owns choice and guard rows plus binary arity checks and Plan decoding. Rust projects ASTs and calls the scope and builder producers.
+contract/lower/src/sites.rs,483,src,complete,3,regions.lsrk sites.lsrk,K rebases supplied offsets and owns site rows and u64 diagnostics and the paged binding index. Rust lends storage and materializes public collections.
 contract/lower/src/sites/region_tests.rs,194,test,replayed,3,regions.lsrk sites.lsrk,All three cases harvested and run unchanged through K including both count failures.
