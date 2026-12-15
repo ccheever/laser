@@ -11,7 +11,7 @@ completion. The pin and the counting convention are in the README.
 
 Join `types.lsrk` first, then the required groups in the order below,
 then tests in scratch. Use the same order within a group on both targets.
-No record imports or host pointers. Top-level names start with `Core`,
+Use the joined source for full builds. Keep host pointers out of K. Top-level names start with `Core`,
 `core_` or `CORE_`, with the harness-required `test_core_` exception.
 Use the inventory spelling for public names and include the group name
 in private helpers. Each writer can run a standalone test against the
@@ -45,6 +45,26 @@ UTF-8 at acceptance. Check capacity before changing live state. Discard
 unpublished work after a trap and mark its charge unknown. A named option
 can contain every bit pattern of the wrapped integer. Private free lists
 may use a sentinel outside the allocator's legal slot range.
+
+### Native record imports
+
+For a standalone native group with scalar or slice calls and only flat
+data, generate a sibling module from the single frozen source.
+
+```sh
+python3 "$CORE/oracle/imports.py" --schema "$OUT/fields.lsrk"
+```
+
+Copy your consumer files beside it in scratch and use
+`from "fields.lsrk" import CoreSlotId, CoreSpan` in each consumer
+needing those records. The projection preserves names, field order
+and widths. Never republish a private invariant in the group API.
+Build this native graph without an explicit target. The aggregate
+join removes those schema imports and uses `types.lsrk` once. The
+import trial in `oracle/imports.py` checks all 80 declarations and
+two independent users of the 29 accepted ones. Nested and tagged
+values, record-valued calls and explicit target builds still need
+the full join.
 
 ## Order and interfaces
 

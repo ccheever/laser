@@ -211,3 +211,18 @@ Rust. HTTP extra_linear_row_work observed (2, 4, 0, 1) against
 65,544-byte allocations against three expected. No assertion, count
 or test selection in the integrated suites was changed. The stock
 layout control targets those two failing tests explicitly.
+
+## Import experiment at dc92ac9b
+
+The schema probe preserved every field and tried each of the 80 record
+bodies as a public declaration. 29 passed and 51 were rejected. Both
+consumers constructed all 29 and checked every field. The four-module
+graph passed all three arms and Lean approved 58 of 58 sites.
+
+`CoreSlotId`, `CoreRange`, `CoreSpan`, `CoreText`, `CoreProgress`, `CoreRevision`, `CoreDedupStamp`, `CoreLimits`, `CoreCellId`, `CoreVmBudget`, `CoreConstraints`, `CoreRect`, `CoreMeasurement`, `CoreEdges`, `CoreTableCounters`, `CoreCellCoord`, `CoreViewportCellId`, `CoreHeads`, `CoreTableDesc`, `CoreSubArenaId`, `CoreTextFace`, `CoreBodyFont`, `CoreStylePropId`, `CorePointFrame`, `CorePaintSide`, `CoreTypographyRows`, `CoreDriverStats`, `CoreLayoutCounters`, `CoreCounters`.
+
+Generate a native sibling from the frozen source as described in PLAN.md.
+The other shapes contain boolean, nested or tagged fields. A record
+argument or result still prevents a call across modules. Explicit
+target builds reject imports even for a flat signature. The full
+crate keeps its single join. See the minimal cases under Friction.
