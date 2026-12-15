@@ -392,3 +392,25 @@ pub fn test_cr_registration() -> bool:
 	table[1]=5
 	if cr_target(rows: table.as_slice(), slot: 0, gen: 0, explicit: true, occurrence: 19)!=19: return false
 	return cr_target(rows: table.as_slice(), slot: 0, gen: 0, explicit: false, occurrence: 19)==5
+
+pub fn test_cr_read_restore() -> bool:
+	var a: FixedArray[u64, 3]=fixed_new()
+	var b: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u64, 5]=fixed_new()
+	a[1]=7
+	a[2]=18446744073709551615
+	b[0]=1
+	b[1]=7
+	b[2]=4294967296
+	b[3]=18446744073709551615
+	if cr_merge_reads(prior: a.as_slice(), mine: b.as_slice(), edit merged: dst.as_mut_slice())!=5: return false
+	if dst[0]!=0 or dst[1]!=1 or dst[2]!=7 or dst[3]!=4294967296 or dst[4]!=18446744073709551615: return false
+	if cr_merge_reads(prior: b.as_slice(), mine: a.as_slice(), edit merged: dst.as_mut_slice().take_mut(4))!=CR_NONE: return false
+	if cr_merge_reads(prior: a.as_slice(), mine: b.as_slice().take(0), edit merged: dst.as_mut_slice())!=3: return false
+	if dst[2]!=18446744073709551615: return false
+	if cr_merge_reads(prior: a.as_slice().take(0), mine: b.as_slice(), edit merged: dst.as_mut_slice())!=4: return false
+	if dst[0]!=1 or dst[3]!=18446744073709551615: return false
+	if cr_read_reply(suspended: false, active: true, succeeded: false)!=0: return false
+	if cr_read_reply(suspended: true, active: false, succeeded: true)!=2: return false
+	if cr_read_reply(suspended: true, active: true, succeeded: false)!=1: return false
+	return cr_read_reply(suspended: true, active: true, succeeded: true)==3

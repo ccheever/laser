@@ -76,3 +76,34 @@ pub fn cr_numbered(data: Slice[u8], offset: u32, kept: bool, edit slots: Slice[u
 	let changed=base_map_bytes(edit slots:, data:, at: start, n: len, op: 1, value: next)
 	if (changed>>32)>2: return -3
 	return as_i64(size)
+
+// Snapshots are ordered cell ids from Scope::reads. A nested evaluation
+// owns its reads even when a cell also belongs to the suspended caller.
+// Restore the union before exposing either success or a trap. Cache hits
+// replay the same snapshot against a new caller.
+@export_abi
+pub fn cr_merge_reads(prior, mine: Slice[u64], edit merged: Slice[u64]) -> u32:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	var n: u32=0
+	while i<prior.len or j<mine.len:
+		if n>=merged.len: return CR_NONE
+		if j==mine.len or (i<prior.len and prior[i]<mine[j]):
+			merged[n]=prior[i]
+			i+=1
+		else:
+			if i<prior.len and prior[i]==mine[j]: i+=1
+			merged[n]=mine[j]
+			j+=1
+		n+=1
+	return n
+
+// No cache write on failure. Bits 0 and 1 request restoration and
+// publication respectively. Some scopes never record subscriptions.
+@export_abi
+pub fn cr_read_reply(suspended, active, succeeded: bool) -> u32:
+	var op: u32=0
+	if suspended and active: op=1
+	if succeeded: op=op+2
+	return op

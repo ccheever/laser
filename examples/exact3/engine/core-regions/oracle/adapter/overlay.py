@@ -149,3 +149,16 @@ def apply(src):
     wire(template,replace)
     template.write_text(template.read_text().replace("BindingsId, NodesId, Opcode, Plan,", "BindingsId, NodesId, Plan,")
         .replace("fn push_decimal(", "#[cfg(test)]\nfn push_decimal(")+"\n#[cfg(test)]\nuse exact_plan::Opcode;\n")
+    # Resume the suspended read owner even when evaluation trapped.
+    lib.write_text(lib.read_text().replace("cache: Vec<Option<(Value, BTreeSet<usize>)>>",
+        "cache: Vec<Option<(Value, Vec<u64>)>>").replace("cells.extend(reads)","replay_reads(cells,reads)")
+        + "\n" + snippet("reads"))
+    replace(lib, "                let reads = match (prior, self.outer.reads())", "                Ok(Some(value))", """
+                let (reads,publish)=finish_reads(prior,self.outer.reads(),value.is_ok());
+                if !publish {return Err(value.unwrap_err())}
+                let value=value.unwrap();
+                cache[index]=Some((value.clone(),cell_ids(&reads)));
+""")
+    for path in (gated,template):
+        replace(path,"let reads = match (scope.reads(), earlier)", "result.map_err(|e| e.at(ReadSite::Region(region)))?",
+            "let (reads,_) = crate::finish_reads(earlier,scope.reads(),result.is_ok());\n        ")
