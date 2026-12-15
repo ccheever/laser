@@ -23,15 +23,24 @@ function slice(at, offset, length) {
     view.setUint32(at + 4, length, true);
     return base + at;
 }
-for (const [i, column] of columns.entries()) {
+function roundtrip(prop, column, names) {
     const aliasOffset = 32 + 4 * points;
-    const inputOffset = aliasOffset + aliases.length;
-    heap.set(aliases, aliasOffset);
+    const inputOffset = aliasOffset + names.length;
+    heap.set(names, aliasOffset);
     heap.set(column, inputOffset);
-    const status = k.laser_tt_roundtrip(i + 1, slice(0, inputOffset, column.length),
-        slice(8, aliasOffset, aliases.length), slice(16, 32, points), base + 24);
-    assert.equal(status, 0, files[i]);
-    const actual = view.getUint32(24, true);
+    const status = k.laser_tt_roundtrip(prop, slice(0, inputOffset, column.length),
+        slice(8, aliasOffset, names.length), slice(16, 32, points), base + 24);
+    assert.equal(status, 0, files[prop - 1]);
+    return view.getUint32(24, true);
+}
+const header = Buffer.from('# 18.0.0\n');
+const full = Buffer.from('# 18.0.0\n' + 'lb ; XX ; Unknown\n'.repeat(512));
+assert.equal(roundtrip(1, header, full), 0);
+assert.equal(roundtrip(1, header, Buffer.concat([full, Buffer.from('lb ; XX\n')])), 0x110003);
+assert.equal(roundtrip(1, Buffer.from('# 18.0.0\n0000 ; Bogus\n'), header), 0x110005);
+assert.equal(roundtrip(1, Buffer.from('# 18.0.0\n# @missing: 0000; Bogus\n'), header), 0x110004);
+for (const [i, column] of columns.entries()) {
+    const actual = roundtrip(i + 1, column, aliases);
     assert.equal(actual, points, files[i] + ' returned 0x' + actual.toString(16));
 }
 console.log('Wasm K matched 13 properties on all 1,112,064 scalars and rejected 13 seeds');

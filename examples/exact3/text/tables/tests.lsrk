@@ -25,6 +25,14 @@ fn test_tt_ucd_rows() -> bool:
 	if values[0]!=TT_LB_XX or values[65]!=TT_LB_ID or values[66]!=TT_LB_ID: return false
 	if not tt_rows(prop: 1, s:, aliases:, dict:, n:, defaults: false, edit values:): return false
 	if values[65]!=TT_LB_AL: return false
+	// A zero-width token must be refused before looking up an empty
+	// alias. A valid tag for a different script must also fail.
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[2]=TT_SC_Latin
+	if tt_extensions_match(cp: 65, pos: 1, s: b"x ", aliases: b"", dict: ids.as_slice(), n: 3, count: 1): return false
+	ids[1]=1
+	ids[2]=TT_SC_Common
+	if tt_extensions_match(cp: 65, pos: 1, s: b"xC", aliases: b"C", dict: ids.as_slice(), n: 3, count: 1): return false
 	let bad=b"0041 ; MissingAlias"
 	if not tt_rows(prop: 1, s: bad, aliases:, dict:, n:, defaults: false, edit values:): return false
 	if values[65]!=TT_INVALID: return false
@@ -40,6 +48,7 @@ fn test_tt_ucd_rows() -> bool:
 @export_abi
 fn test_tt_ucd_seeds() -> bool:
 	facets no_gc, fuel
+	if tt_seed(12)!=((41<<2)|TT_BRACKET_Open) or tt_seed(13)!=66: return false
 	for prop in 1..<14:
 		let actual=tt_lookup(prop:, cp: 65)
 		var expected=actual
@@ -66,7 +75,9 @@ fn test_tt_reader_limits() -> bool:
 	if tt_fits_budget(0) or not tt_fits_budget(1) or not tt_fits_budget(60000): return false
 	if not tt_header(b"\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a18.0.0"): return false
 	if tt_header(b"\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a18.0.0"): return false
-	if tt_default(9)!=1: return false
+	if tt_default(1)!=TT_LB_XX or tt_default(2)!=TT_EA_N or tt_default(3)!=TT_BC_L: return false
+	if tt_default(4)!=TT_GCB_Other or tt_default(5)!=TT_INCB_None: return false
+	if tt_default(6)!=TT_SC_Unknown or tt_default(9)!=1: return false
 	for p in 1..<14:
 		if tt_has_defaults(p)!=(p<12 and p!=7): return false
 	var buf: FixedArray[u32, 67]=fixed_new()
@@ -100,7 +111,10 @@ fn test_tt_index_boundaries() -> bool:
 	if tt_script_extension(cp: 65, i: 2)!=TT_INVALID or tt_script_extension(cp: 65, i: TT_INVALID)!=TT_INVALID: return false
 	if tt_script_extensions_start(65)!=TT_SC_Latin or tt_script_extensions_start(0xdfff)!=TT_INVALID: return false
 	if tt_script_extensions_len(0x965)!=23 or tt_script_extension(cp: 0x965, i: 24)!=TT_INVALID: return false
-	return tt_script_extensions_start(0x30fc)>=TT_SCRIPT_VALUES.len
+	if tt_script_extensions_start(0x110000)!=TT_INVALID or tt_script_extensions_start(TT_INVALID)!=TT_INVALID: return false
+	// The first explicit list starts just past the implicit script tags.
+	if tt_script_extensions_start(0xb7)!=TT_SCRIPT_VALUES.len: return false
+	return tt_script_extensions_start(0x30fc)==632
 
 @export_abi
 fn test_tt_malformed() -> bool:
