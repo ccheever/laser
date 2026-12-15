@@ -129,3 +129,32 @@ same data at a second path so a constant ID cannot pass.
 long suffixes, but must account for fragmentation and compaction.
 Measure full traversal time and memory after the graph and syntax
 leases are joined. This experiment proposes no language change.
+
+## Faults and coverage
+
+[observed] The [module samples](oracle/failures/mutations.tsv) include
+40 faults per implementation, 320 in all. The tests refused 316 and
+none timed out. The three path index survivors and one overlay setter
+survivor are equivalent under the loan invariants. Their reasoning is
+in [the survivor list](mutation-survivors.tsv), together with an
+earlier equivalent lower-bound pivot. The samples were taken as each
+module landed across updates 5 and 6. The final direct suite repeats
+seven targeted changes under update 6, independent of that sampling.
+
+[observed] A failure in the first Cargo adapter build exposed the
+private dependency on missing_file_key. The symlink mirror then
+violated package containment. A physical SDK copy fixed that part of
+the check. The source scan and all seven behavioral cases passed in
+the first physical mirror. The broader CLI run aborted in a stack
+test on a 2 MiB thread. The same test aborts in the unmodified Rust
+control. Isolate just that named case in a child process and run
+the full selection so an abort cannot hide later results.
+
+[observed] The [update 6 run](bench-update6.csv) repeated the 11 pairs.
+The median ID ratio was 1.743 (1.444–1.792), the control 0.996
+(0.806–1.015), and the ratio including path packing 1.352
+(0.714–5.865). Allocation counts and requested bytes were unchanged.
+This is a shared machine with concurrent integration work. The wide
+spread leaves the magnitude of the overhead unresolved. These timings
+exercise observation, excluding cache traversal. They do not justify
+adoption of the subsystem.
