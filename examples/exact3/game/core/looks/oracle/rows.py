@@ -42,3 +42,9 @@ def rows(raw):
         if line.startswith('K '):
             yield f'pub fn test_gc_looks_ordinal_{i}() -> bool:'
             yield f'\treturn gc_owner_ordered_ordinal(instance: true, key: {line[2:]}, channel: b"hud")=={want}'
+        if line.startswith('F '):
+            _,curve,tick,value,goal,expected=line.split()
+            yield f'pub fn test_gc_looks_track_colour_{i}() -> bool:'
+            yield '\tlet phase: f32=0.0'
+            yield f'\tlet request=gc_looks_sample_request(start: 2, tick: {tick}, bits: 0, ticks: 4, curve: {curve}, phase:, precise: false, fault: 0)'
+            yield f'\treturn gc_looks_sample_field(kind: GcLooksTrackField.Colour, value: {value}, goal: {goal}, request:)=={expected}'

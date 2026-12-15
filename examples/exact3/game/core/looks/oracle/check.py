@@ -73,7 +73,7 @@ raw=run('./record',stdout=subprocess.PIPE).stdout
 assert raw==(here/'vectors.txt').read_text()
 tests=[]
 for line in raw.splitlines():
-    if line[0] in 'HROKTAVDEJ': continue
+    if line[0] in 'HROKTAVDEJF': continue
     if line.startswith('P '):
         tests.extend(limit(line,len(tests)))
         continue
