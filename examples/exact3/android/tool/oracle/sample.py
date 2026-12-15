@@ -18,7 +18,7 @@ def check(group):
         code+=[body('at_span','world_table.lsrk'),body('at_eq','verify.lsrk')]
     if group=='gradle':
         code += [Path('native_views/gradle.lsrk').read_text(),body('test_at_gradle','oracle/state.lsrk')]
-    if group=='activity': code.append(Path('activity.lsrk').read_text())
+    if group=='activity': code.extend([Path('vendor/base/text.lsrk').read_text(),body('at_path_part','native_views/gradle.lsrk'),Path('activity.lsrk').read_text()])
     test=Path('oracle',group+'.lsrk')
     if test.exists(): code.append(test.read_text())
     rows=Path('oracle/parts.vec').read_text().splitlines()

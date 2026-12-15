@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/tool/src/activity.rs,163,src,partial,2,activity.lsrk vendor/modules/schema/android.lsrk,K generates manifest with module contributions and Activity sources and label. Rust marshals modules and runs SDK.
+android/tool/src/activity.rs,163,src,complete,2,activity.lsrk vendor/modules/schema/android.lsrk,K generates manifest and Java and XML. K selects file names and SDK command order. Host marshals modules and performs I/O and process requests.
 android/tool/src/build.rs,615,build,partial,2,build.lsrk,K Hello link args and output policy. K orders eleven staging and publication requests. Rust owns files and individual tool operations.
 android/tool/src/delivery.rs,57,src,partial,2,delivery.lsrk,K bootstrap request order and refusal stage. Rust still parses and authenticates and serializes.
 android/tool/src/delivery_fixture.rs,57,src,partial,2,delivery_fixture.lsrk,"K lower hex. Rust ring signing, JSON, clock and temporary files."

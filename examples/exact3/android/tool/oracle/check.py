@@ -29,6 +29,7 @@ def literal(data):
 def replay():
     yield Path("oracle/state.lsrk").read_text()
     yield Path("oracle/gradle.lsrk").read_text()
+    yield Path("oracle/activity.lsrk").read_text()
     yield from parts.replay(literal)
     for i,row in enumerate(vectors.read_text().splitlines()):
         data, expected = row.split(' ')

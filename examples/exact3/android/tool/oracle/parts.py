@@ -8,6 +8,7 @@ def function(src,name):
 def prepare(src,work):
     def read(name): return (src/(name+'.rs')).read_text()
     def funcs(file,names): return ''.join(function(read(file),n) for n in names.split())
+    os.environ['AT_ACTIVITY']=str(src/'activity.rs')
     os.environ["AT_GRADLE"]=str(src/"native_views/gradle.rs")
     v,t,h=map(read,['verify','tool','hybrid_verify'])
     shared='''#![allow(dead_code,unused_imports)]
@@ -50,6 +51,7 @@ def host_refs(read,funcs):
     a=read('activity')
     src=a[a.index('    let package = product.package();'):a.index('    assemble_android_manifest')]
     src+=a[a.index('    let (label, body)'):a.index('    io(')]
+    xml=a.split('stage.join("res/values/strings.xml"),')[1].split('),\n        ),')[0].strip()+')'
     v=read('native_views/resources')
     rule=v[v.index('if item.name != "resources.arsc"'):v.index('            return Err(format!("unsupported Android APK resource')]
     return ('mod hosts { use super::emit; type Result<T> = std::result::Result<T, String>;\n'
@@ -58,7 +60,7 @@ def host_refs(read,funcs):
         +''.join(re.search(r'(?m)^.*const '+name+r': .*?;$',read(file)).group()+'\n' for file,name in [('sdk','RUST_TARGET'),('build','DEVICE_RECIPE'),('native_views','RELEASE_CLASS'),('tool','MIN_SDK')])
         +'const TARGET_SDK:u32=36;\nfn templates(product:exact_android_tool::Product)->(String,String,&\'static str){\n'
         +src+'(base,activity,label)\n}\nfn resource_permitted(name:&str)->bool { struct Item<\'a>{name:&\'a str} let item=Item{name};'
-        +rule+'return false;} true }\n'+Path('oracle/gradle.rs').read_text()+Path('oracle/host.rs').read_text().replace('fn host_cases()', 'pub fn host_cases()')+'\n}\n')
+        +rule+'return false;} true }\n'+'fn xml_for(label:&str)->String{'+xml+'}\n'+Path('oracle/activity.rs').read_text()+Path('oracle/gradle.rs').read_text()+Path('oracle/host.rs').read_text().replace('fn host_cases()', 'pub fn host_cases()')+'\n}\n')
 
 def selection(read):
     sdk=read('sdk')

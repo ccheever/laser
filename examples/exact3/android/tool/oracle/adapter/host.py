@@ -99,20 +99,7 @@ def adapt(src):
         return Err(format!("APK build directory {} is inside the checkout; use target/ or a directory outside the checkout",resolved.display()))
     }
     Ok(resolved)''')
-    patch('activity','    let package = product.package();','    assemble_android_manifest', '''    let base=activity_text(product,0);
-''')
-    patch('activity','    let package = product.package();','    io(', '''    let manifest=manifest(product,modules)?;
-    let label=activity_text(product,2);
-    let activity=activity_text(product,1);
-    let label=label.as_str();
-''')
-    with (src/'activity.rs').open('a') as f:
-        f.write('''fn activity_text(product:Product,part:u32)->String {
-    let mut dst=[0;1024];
-    let n=crate::ffi::at_activity(product as u32,part,&mut dst).unwrap();
-    String::from_utf8(dst[..n as usize].to_owned()).unwrap()
-}
-''')
+    (src/'activity.rs').write_text(Path('oracle/adapter/activity.rs').read_text())
     body('native_views','bound','    crate::ffi::at_bound(max.unwrap_or_default(),max.is_some()).unwrap()')
     body('native_views','release_class','''    let mut dst=[0;83];
     assert!(crate::ffi::at_digest(release,resources.unwrap_or_default(),true,&mut dst).unwrap());
