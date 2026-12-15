@@ -13,6 +13,12 @@
     "$LASER build $TMPDIR/projection.lsrk --lean --target=wasm32 --release -o $TMPDIR/projection.wasm",
     "rustc --edition=2021 -Awarnings -O generated.rs -L abi -lstatic=projection -o generated",
     "./generated",
+    "$LASER test $TMPDIR/companion_test.lsrk",
+    "$LASER build $TMPDIR/companion_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/companion_test.wasm",
+    "node oracle/wasm.js $TMPDIR/companion_test.wasm",
+    "$LASER test $TMPDIR/companion_test.lsrk",
+    "$LASER test $TMPDIR/companion_test.lsrk",
+    "$LASER test $TMPDIR/companion_test.lsrk",
     "$LASER test $TMPDIR/walk_test.lsrk",
     "$LASER build $TMPDIR/walk_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/walk_test.wasm",
     "node oracle/wasm.js $TMPDIR/walk_test.wasm",
@@ -50,15 +56,24 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 323,
-        "residual": 309
+        "approved": 337,
+        "residual": 310
       },
       "wasm32": {
-        "approved": 323,
-        "residual": 309
+        "approved": 337,
+        "residual": 310
       }
     },
     "2": {
+      "companion": {
+        "tests_per_arm": 2,
+        "wasm": 2,
+        "rejected": [
+          "role",
+          "retained",
+          "equal"
+        ]
+      },
       "walk": {
         "tests_per_arm": 27,
         "wasm": 27,
@@ -69,8 +84,8 @@
         ]
       },
       "structure": {
-        "tests_per_arm": 16,
-        "wasm": 16,
+        "tests_per_arm": 18,
+        "wasm": 18,
         "rejected": [
           "coalesce",
           "holder",
@@ -87,8 +102,8 @@
         ]
       },
       "publication": {
-        "tests_per_arm": 9,
-        "wasm": 9,
+        "tests_per_arm": 10,
+        "wasm": 10,
         "rejected": [
           "editor"
         ]
@@ -101,8 +116,8 @@
         ]
       },
       "image_sizes": {
-        "tests_per_arm": 54,
-        "wasm": 54,
+        "tests_per_arm": 55,
+        "wasm": 55,
         "rejected": [
           "future",
           "caption",
@@ -111,7 +126,59 @@
         ]
       }
     },
-    "3": {}
+    "3": {
+      "flags": "--cfg exact_native --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors",
+      "results": {
+        "assigned": {
+          "command": "cargo test --offline --locked -p exact-core-engine --test wave2_image_sizes --test native_views",
+          "exit": 0,
+          "passed": 17,
+          "ignored": 0
+        },
+        "library": {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib",
+          "exit": 0,
+          "passed": 81,
+          "ignored": 0
+        },
+        "dependent": {
+          "command": "cargo test --offline --locked -p exact-engine-worker",
+          "exit": 0,
+          "passed": 41,
+          "ignored": 0
+        },
+        "engine": {
+          "command": "cargo test --offline --locked -p exact-core-engine",
+          "exit": 101,
+          "passed": 0,
+          "ignored": 0,
+          "error": "error[E0063]: missing field `clipboard` in initializer of `Links` --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1"
+        }
+      },
+      "negative": [
+        {
+          "command": "cargo test --offline --locked -p exact-core-engine --test wave2_image_sizes",
+          "exit": 101,
+          "passed": 0,
+          "ignored": 0,
+          "bypassed": "image_sizes"
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-core-engine --test native_views",
+          "exit": 101,
+          "passed": 0,
+          "ignored": 0,
+          "bypassed": "publication"
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib splice_keeps_adjacent",
+          "exit": 101,
+          "passed": 0,
+          "ignored": 0,
+          "bypassed": "publication/structure"
+        }
+      ]
+    }
   },
   "byte_ranges_per_entry": 1000000,
   "vectors": {

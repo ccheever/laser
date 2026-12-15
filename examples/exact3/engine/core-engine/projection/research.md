@@ -168,3 +168,10 @@ See oracle/mutations/retries.tsv. Neither timeout was counted as a
 rejection until it had failed on retry. The equal-length assignment in
 mutation-survivors.tsv is semantically unchanged. No exhaustive mutation
 coverage is claimed.
+
+The final samples rejected all 40 changes each for order, intrinsics,
+image_sizes, publication, companion and walk. Structure rejected 37
+directly and two on retry, with one equivalent survivor. The samples
+for order and intrinsics used release Wasm. The other five used the
+development build. All sampled implementation files and K test files
+were checked byte for byte against the final checkout.
