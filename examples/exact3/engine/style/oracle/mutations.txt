@@ -1,4 +1,4 @@
-source!=node => source==node
+if known and source!=node: return 1 => if known and source==node: return 1
 s.len<72 => s.len<75
 s[end+i]!=digest[i] => s[end+i]==digest[i]
 cells[1]<cells[2] => cells[1]!=cells[2]

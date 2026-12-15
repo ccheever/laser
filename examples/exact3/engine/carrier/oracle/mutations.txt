@@ -2,7 +2,7 @@ if not list: return 2 => if not list: return 1
 if completion==2: return 1 => if completion==2: return 2
 if completion==3: return 2 => if completion==3: return 3
 if count>67108864 or count>s.len-i => if count>67108864 or count>=s.len-i
-if i!=s.len: => if i==s.len:
+if i!=s.len:\n\t\tmeta[2]=s.len-i => if i==s.len:\n\t\tmeta[2]=s.len-i
 if value[0]>255 => if value[0]>256
 if state==3: return 4 => if state==3: return 5
 if stage==4: return 1 => if stage==4: return 0
