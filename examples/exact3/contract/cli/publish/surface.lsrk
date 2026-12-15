@@ -97,3 +97,93 @@ pub fn cli_surface_shape(source: Slice[u8], literal, shaped, valid, used: bool) 
 	if perf and not valid: return 3
 	if not used: return 4
 	return 5
+
+// The host reads only the requested relative name. State 0 selects the
+// path, 1 reports bytes, 2 reports NotFound and 3 carries an OS error.
+// Return -3 for absent, -2 for an error message, -1 for a short loan.
+// The result rows are triples of tag, string offset and length. Tags
+// 1, 2 and 3 start a surface, start an action list and append a value.
+@export_abi
+pub fn cli_surface_read(keys: bool, state: u32, input: Slice[u8], edit tape: Slice[u32], edit doc: Slice[u8], edit projected: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state==0:
+		if not keys: return cli_surface_newer_rust(edit dst:)
+		let n=cli_pub_put(edit dst:,pos: 0,text: b".shells/keys.json")
+		if n==0xffffffff: return -1
+		return as_i64(n)
+	if tape.len<2: return -1
+	if state==2 or (keys and state!=1): return -3
+	if state!=1:
+		let m=cli_pub_put(edit dst:,pos: 0,text: input)
+		if m==0xffffffff: return -1
+		tape[0]=m
+		return -2
+	var count: i64=0
+	if keys:
+		count=cli_surface_keys(s: input,edit tape:,edit dst: projected)
+		if count==0: return -3
+	else:
+		let n=cli_publish_json(s: input,edit tape:,edit dst: doc)
+		if n==-1: return -1
+		if n<0:
+			let m=cli_publish_parse_error(s: input,code: tape[0],cursor: tape[1],edit dst:)
+			if m<0: return -1
+			tape[0]=as_u32(m)
+			return -2
+		count=cli_surface_arguments(doc: doc.take(as_u32(n)),edit dst: projected)
+		if count==-2:
+			let m=cli_pub_put(edit dst:,pos: 0,text: b"expected surface names mapped to argument declarations with a `name` string")
+			if m==0xffffffff: return -1
+			tape[0]=m
+			return -2
+	if count<0: return -1
+	let data=projected.take(as_u32(count))
+	var st: FixedArray[u32, 135]=fixed_new()
+	var next: FixedArray[u32, 1]=fixed_new()
+	var pos: u32=0
+	var row: u32=0
+	while true:
+		let ev=base_pull(s: data,edit state: st.as_mut_slice())
+		if ev==0: return as_i64(row)
+		if ev>=16: return -1
+		if ev!=5 and ev!=6: continue
+		if tape.len-row<3: return -1
+		let n=base_unquote(s: data,start: st[3],edit next: next.as_mut_slice(),edit dst: dst.tail_mut(pos))
+		if n<0: return -1
+		tape[row]=3
+		if ev==5: tape[row]=st[1]
+		tape[row+1]=pos
+		tape[row+2]=as_u32(n)
+		pos+=as_u32(n)
+		row+=3
+	return -1
+
+// Callbacks are requested in Rust's short-circuit order. The host only
+// lends one resource and one surface at a time. 0 advances, 1 requests
+// the literal, 2 the type, 3 canvas validation and 4 a surface name.
+// A positive value above 4 is the error size biased by 4.
+@export_abi
+pub fn cli_surface_resource(step: u32, ok: bool, source, resource, literal, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let perf=cli_pub_eq(a: source,b: b"exactCanvasPerformance")
+	if step==0:
+		if cli_surface_shape(source:,literal: false,shaped: false,valid: false,used: false)==0: return 0
+		return 1
+	if ok:
+		if step==1: return 2
+		if step==2 and perf: return 3
+		if step==4 and cli_pub_eq(a: literal,b: value): return 0
+		return 4
+	var p=cli_pub_put(edit dst:,pos: 0,text: b"resource `")
+	p=cli_pub_put(edit dst:,pos: p,text: resource)
+	p=cli_pub_put(edit dst:,pos: p,text: b"`: ")
+	if step==1 or step==2:
+		p=cli_pub_put(edit dst:,pos: p,text: source)
+		if step==1: p=cli_pub_put(edit dst:,pos: p,text: b" takes exactly one string-literal surface name")
+		else: p=cli_pub_put(edit dst:,pos: p,text: b" must be `as shape` a record")
+	else if step==3: p=cli_pub_put(edit dst:,pos: p,text: value)
+	else:
+		p=cli_pub_put(edit dst:,pos: p,text: b"surface `")
+		p=cli_pub_put(edit dst:,pos: p,text: literal)
+		p=cli_pub_put(edit dst:,pos: p,text: b"` is not used by a canvas")
+	if p==0xffffffff: return -1
+	return as_i64(p)+4

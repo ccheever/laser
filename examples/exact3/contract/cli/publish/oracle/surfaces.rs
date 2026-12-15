@@ -54,6 +54,12 @@ fn shapes(){
             let name=exact_plan_analysis::surface_record::surface_name(&p,row);
             let valid=exact_plan_analysis::canvas_performance::validate(&p,row.ty).is_ok();
             let used=p.surfaces.iter().any(|s|Some(p.str(s.name))==name);
+            let error=match surface::shape(&p){
+                Ok(())=>String::new(),
+                Err(BakeError::Lint{message,..})=>message,
+                other=>panic!("{other:?}"),
+            };
+            let detail=exact_plan_analysis::canvas_performance::validate(&p,row.ty).err().unwrap_or_default();
             let got=match surface::shape(&p){
                 Ok(())=>5,
                 Err(BakeError::Lint{message,..}) if message.contains("takes exactly one")=>1,
@@ -62,7 +68,7 @@ fn shapes(){
                 Err(BakeError::Lint{message,..}) if message.contains("has no field")=>3,
                 other=>panic!("{other:?}"),
             };
-            println!("{}",json!(["shape",p.str(row.source),name.is_some(),p.type_(row.ty).kind==TypeKind::Record,valid,used,got]));
+            println!("{}",json!(["shape",p.str(row.source),name.is_some(),p.type_(row.ty).kind==TypeKind::Record,valid,used,got,p.str(row.name),name.unwrap_or(""),detail,error]));
         }
     }
 }

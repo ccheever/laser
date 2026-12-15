@@ -17,6 +17,8 @@ fn main() {
     assert!(k::cli_surface_newer_rust_than(b"a.rs",2,0,b"",1,0).unwrap());
     assert_eq!(k::cli_surface_arguments(b"{}",&mut dst).unwrap(),2);
     assert_eq!(k::cli_surface_keys(b"{}",&mut tape,&mut dst).unwrap(),2);
+    assert_eq!(k::cli_surface_read(true,0,b"",&mut tape,&mut tmp,&mut [0;256],&mut dst).unwrap(),17);
+    assert_eq!(k::cli_surface_resource(0,false,b"exactSurface",b"row",b"",b"",&mut dst).unwrap(),1);
     assert_eq!(k::cli_surface_shape(b"exactSurface",true,false,false,false).unwrap(),2);
     assert_eq!(k::cli_from_manifest(true,b"a",b"b",false,true,true,true).unwrap(),2);
     assert!(k::cli_reach_navigation(0,1,b"navigate").unwrap());

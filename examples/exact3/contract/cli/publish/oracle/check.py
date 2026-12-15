@@ -1,4 +1,5 @@
 from join import source
+from decisions import surface_rows,shape
 from fixtures import stage
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
@@ -92,6 +93,7 @@ def replay():
             want=(answer.get('Ok','') if kind=='args' else answer)
             size=max(len(doc.encode())*4+32,128)
             body=f'var tape: FixedArray[u32, {size}]=fixed_new()\n\tvar buf: FixedArray[u8, {size}]=fixed_new()\n\tvar dst: FixedArray[u8, {size}]=fixed_new()\n\t'
+            body+=surface_rows(kind,doc,answer,size,lit)
             if kind=='args':
                 body+=f'let n=cli_publish_json(s: {lit(doc)}, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())\n\t'
                 if refusal and not answer['Err'].startswith('expected surface'):
@@ -121,10 +123,10 @@ def replay():
         elif kind=='install':
             body=f'return cli_publish_owner_first(refused: {str(v[0]).lower()},regular: {str(v[1]).lower()},size: {v[2]})'
         elif kind=='shape':
-            src,literal,shaped,valid,used,want=v
-            body=f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
+            src,literal,shaped,valid,used,want=v[:6]
+            body=shape(v,lit)+f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
         elif kind=='catalog':
-            doc,ans=v
+            doc,ans,msg=v
             body=f'var ids: FixedArray[u32, {len(doc.encode())//32+1}]=fixed_new()\n\treturn cli_reach_catalog(doc: {lit(doc)},edit ids: ids.as_mut_slice())=={ans}'
         elif kind=='face':
             name,desc,sig,face,kinds,want=v
@@ -184,7 +186,7 @@ def sweep():
     print(text)
     counts=json.loads(re.search(r'sweep (\[.*?\])',text)[1])
     assert min(counts)>=1000000
-    results['rungs']['2'][-1].update(seed='3f17a29d',counts=dict(zip(('arguments','keys','slots','mtime'),counts)),output=text.strip())
+    results['rungs']['2'][-1].update(seed='3f17a29d',counts=dict(zip(('arguments','keys','slots','mtime','argument_rows','key_rows'),counts)),output=text.strip())
 
 def bench():
     import resource
