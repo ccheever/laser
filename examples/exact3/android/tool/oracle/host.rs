@@ -17,6 +17,7 @@ fn bytes_case(tag: &str, data: &[u8], expected: &[u8], expression: &str, is_bool
 
 fn host_cases() {
     host_controls();
+    size_cases();
     gradle_cases();
     activity_host();
     for data in [
@@ -131,4 +132,47 @@ fn host_cases() {
             format!("return at_resource(s)=={ok}"),
         );
     }
+}
+
+fn size_cases() {
+    use super::{ffi, Sizes};
+    for mask in 0u32..128 {
+        let value = |i: u32| if mask & (1 << i) != 0 { u64::MAX } else { 0 };
+        let actual = Sizes {
+            apk: value(0),
+            library: value(1),
+            dex: value(2),
+            resources: value(3),
+            plan: value(4),
+            signature: value(5),
+            zip_overhead: value(6),
+        };
+        let limit = Sizes {
+            apk: 1,
+            library: 2,
+            dex: 0,
+            resources: 4,
+            plan: u64::MAX - 1,
+            signature: 6,
+            zip_overhead: 7,
+        };
+        let mut out = [0; 768];
+        let m = actual.parts().map(|p| p.1);
+        let c = limit.parts().map(|p| p.1);
+        let n = ffi::at_size_text(&m, &c, &mut out).unwrap();
+        let text = actual.check(limit).err().unwrap_or_default();
+        assert_eq!(&out[..n as usize], text.as_bytes());
+        let mut steps=String::from("var m: FixedArray[u64,7]=fixed_new()|var c: FixedArray[u64,7]=fixed_new()|var dst: FixedArray[u8,768]=fixed_new()");
+        for i in 0..7 {
+            let mut name = [0; 16];
+            let j = ffi::at_part_name(i as u32, &mut name).unwrap();
+            assert_eq!(&name[..j as usize], actual.parts()[i].0.as_bytes());
+            steps += &format!("|m[{i}]=0x{:x}|c[{i}]=0x{:x}", m[i], c[i]);
+        }
+        if mask == 0 || mask == 127 || (mask as u32).is_power_of_two() {
+            steps+="|return at_size_text(measured: m.as_slice(),ceiling: c.as_slice(),edit dst: dst.as_mut_slice())==as_i64(s.len) and dst.as_slice().eq_at(0,s)";
+            emit("size_text", text.as_bytes(), steps);
+        }
+    }
+    assert_eq!(ffi::at_preflight(0, true).unwrap(), 1);
 }

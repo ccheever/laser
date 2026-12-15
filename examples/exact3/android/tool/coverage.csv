@@ -25,7 +25,7 @@ android/tool/src/native_views_tests.rs,833,test,untouched,0,,Staging and schema 
 android/tool/src/sdk.rs,253,src,partial,2,sdk.lsrk,"K JDK version and libstd names plus rust-src metadata and open ordering. Rust owns installation probes, SDK selection and child commands."
 android/tool/src/sdk_tests.rs,432,test,untouched,0,,Rust probes and host file operations remain in use.
 android/tool/src/tests.rs,536,test,untouched,0,,K measurement cases exercised. Rust still owns SDK orchestration and policies.
-android/tool/src/tool.rs,111,src,partial,2,tool.lsrk,"K product text and size mask. Rust caches K strings and owns views and size storage, preflight and errors."
+android/tool/src/tool.rs,111,src,partial,2,tool.lsrk,"K product and part names, all size errors and preflight order. Rust canonicalizes workspace, runs SDK resolution and retains Sizes Deserialize for ledger diagnostics."
 android/tool/src/verify.rs,443,src,complete,2,verify.lsrk manifest.lsrk symbols.lsrk,"K handles ZIP and ELF and size accounting, manifest checks, sorted export diagnostics and SDK inspection order. Host performs file and SDK requests, invokes the supplied callback and formats views."
 android/tool/src/world_table.rs,523,src,partial,2,world_table.lsrk,K validates names and selects worlds from app.json. Rust owns errors and files and workspace discovery and generation.
 android/tool/tests/apk.rs,1061,test,untouched,0,,Mixed tool tests with ignored build paths and one reference failure.

@@ -23,10 +23,8 @@ def adapt(src):
     for index,verb in enumerate('preflight game build gen-world-table gen-launch-exls bake-vectors stage-native-views verify-hybrid'.split(),1):
         s=s.replace(f'if command == "{verb}"',f'if command_id == {index}')
     main.write_text(s.replace('[command,','[_command,').replace('[command]','[_command]'))
-    patch('tool','        let failures: Vec<_>', '            .map(|((name, actual)', '''        let mask=crate::ffi::at_check_sizes(&self.parts().map(|p|p.1),&ceiling.parts().map(|p|p.1)).unwrap();
-        let failures:Vec<_>=self.parts().into_iter().zip(ceiling.parts()).enumerate()
-            .filter(|(i,_)|mask&(1<<i)!=0).map(|(_,p)|p)
-''')
+    patch('tool','pub fn preflight()', 'pub use build::build;', '')
+    patch('tool','impl Sizes {','include!("android.rs");',Path("oracle/adapter/tool.rs").read_text())
     patch('ledger','        let ledger: Self =', '        Ok(ledger)', '''        let mut text=vec![0;input.len()];
         let (mut m,mut c)=([0;21],[0;21]);
         let status=crate::ffi::at_read_ledger(input.as_bytes(),&mut text,&mut m,&mut c).unwrap();

@@ -15,7 +15,8 @@ def check(group):
     else: selected={'gradle':['gradle','gradle_text','gradle_path'],
               'activity':['activity','activity_plan','activity_text','activity_path'],
               'tool':['product','size_text','tool']}[group]
-    code=[Path('tool.lsrk').read_text()]
+    code=[Path('tool.lsrk').read_text(),body('base_digits','vendor/base/number.lsrk')]
+    if group!='activity': code.append(body('at_copy_chunk','activity.lsrk'))
     if group in ('verify','manifest','symbols'):
         code += [Path(f+'.lsrk').read_text() for f in ('vendor/base/text','verify','manifest','symbols')]
         code += [body(n,'world_table.lsrk') for n in ('at_span','at_trim','at_letter')]

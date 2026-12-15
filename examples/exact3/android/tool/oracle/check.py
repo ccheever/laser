@@ -29,6 +29,7 @@ def literal(data):
 def replay():
     yield Path("oracle/state.lsrk").read_text()
     yield Path("oracle/gradle.lsrk").read_text()
+    yield Path("oracle/tool.lsrk").read_text()
     yield Path("oracle/verify.lsrk").read_text()
     yield Path("oracle/activity.lsrk").read_text()
     yield from parts.replay(literal)
