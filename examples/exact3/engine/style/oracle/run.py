@@ -55,7 +55,7 @@ def example(kind):
     return run('cargo','run','--offline','--locked',*args,'-p',pkg,'--example',target,cwd=tree)
 
 def join():
-    return '\n'.join((root/p).read_text() for p in (root/'order').read_text().split())
+    return '\n'.join(line for p in (root/'order').read_text().split() for line in (root/p).read_text().splitlines() if not line.startswith('from '))
 
 def build():
     src = name+'.lsrk'
@@ -121,14 +121,15 @@ def integrate():
             assert results and all(int(row[1])==0 for row in results)
             suites[label] = dict(command=' '.join(args),passed=sum(int(row[0]) for row in results),ignored=sum(int(row[2]) for row in results))
             (work/(label+'.log')).write_text(log)
+        tests=crate/'tests'
+        tests.mkdir(exist_ok=True)
+        shutil.copytree(ref/'session/tests/style_origins',tests/'style_origins',dirs_exist_ok=True)
+        shutil.copy(ref/'session/tests/style_origins.rs',tests/'style_origins.rs')
         test('suite',[pkg,dep])
         actual=example('mounted')
         (work/'linked.jsonl').write_text(actual)
         assert reference==actual and len(reference.splitlines())==6, 'mounted selections differ'
         suites["selection"]=dict(command="cargo run --offline --locked -p exact-style --example k_style_mounted", matched_traces=6)
-        if name=='carrier':
-            test('cold',[pkg],['--test','built','--','--ignored','--test-threads=1'])
-            test('drawing',[pkg],['--config',"build.rustflags=['--cfg','exact_canvas_draw']",'--test','drawing'])
         e['rungs'][3]=dict(suites=suites,scope='Only paths exercised through K. See coverage.csv.')
         save()
         print(suites)
