@@ -1,9 +1,7 @@
 """Rebuild from the pin. All generated artifacts live under CARGO_TARGET_DIR."""
-import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import shlex
 import shutil
@@ -14,6 +12,7 @@ import tempfile
 sys.dont_write_bytecode=True
 from trace import join, suite
 from mutations import EDITS
+from pins import pins
 
 ROOT = Path.cwd()
 RUST = Path(os.environ["RUST_TREE"]).resolve()
@@ -23,10 +22,7 @@ WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_"))
 os.environ["TMPDIR"] = str(WORK)
 LASER = os.environ["LASER"]
 os.environ["LASER_CACHE_DIR"] = str(Path(os.environ["LASER_CACHE_DIR"]).resolve() / "cp")
-evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-                compiler_sha256=hashlib.sha256(Path(LASER).read_bytes()).hexdigest(),
-                host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
+evidence = dict(**pins(RUST, LASER), rungs={str(i): [] for i in range(1,4)})
 errors = []
 
 
