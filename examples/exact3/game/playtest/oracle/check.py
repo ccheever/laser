@@ -18,7 +18,8 @@ report = dict(exact3=os.environ["EXACT3_PIN"],
 print(work, flush=True)
 
 def clean(text):
-    for key, path in [('WORK',work), ('TARGET',target), ('RUST_TREE',root),
+    for key, path in [('WORK',work), ('TARGET',target), ('TARGET',os.environ['CARGO_TARGET_DIR']),
+                      ('RUST_TREE',root),
                       ('LASER',laser), ('PORT',here)]:
         text=text.replace(str(path), '$'+key)
     return text

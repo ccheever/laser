@@ -3,10 +3,10 @@ actionability.lsrk	26	1	src[a+i]!=src[b+i]	false	refused	if src[a+i]!=src[b+i]: 
 actionability.lsrk	56	1	not	(removed)	refused	if not found or r.bottom>rect.bottom: rect.bottom=r.bottom
 actionability.lsrk	77	1	and	or	refused	if checked and not visible:
 actionability.lsrk	129	1	groups>=cap	false	refused	if groups>=cap:
-diagnostic.lsrk	14	1	==	!=	refused	"if code==10: return pt_template(pattern: b""unterminated escape"",msg:,a: pos,b: 0,edit dst:)"
-diagnostic.lsrk	36	1	code==40	false	refused	"if code==40: return pt_template(pattern: b""unknown cmp '#'"",msg:,a: pos,b: 0,edit dst:)"
-diagnostic.lsrk	41	1	code==45	false	refused	"if code==45: return pt_template(pattern: b""any must be an array"",msg:,a: pos,b: 0,edit dst:)"
-diagnostic.lsrk	46	1	==	!=	refused	"if code==55: return pt_template(pattern: b""expected JSON object"",msg:,a: pos,b: 0,edit dst:)"
+diagnostic.lsrk	5	1	code==1	true	refused	"if code==1: return pt_template(pattern: b""trailing characters after JSON"",msg:,a: pos,b: 0,edit dst:)"
+diagnostic.lsrk	16	1	code==12	true	refused	"if code==12: return pt_template(pattern: b""invalid low surrogate"",msg:,a: pos,b: 0,edit dst:)"
+diagnostic.lsrk	53	1	code==65	false	refused	"if code==65: return pt_template(pattern: b""missing '#'"",msg:,a: pos,b: 0,edit dst:)"
+diagnostic.lsrk	94	1	==	!=	refused	if code==11: return pt_bad(code: 64,msg:,pos: 0,edit dst:)
 directory.lsrk	8	1	<	<=	refused	if a.len<b.len: return 0
 directory.lsrk	65	1	not	(removed)	refused	if info.len<4 or not pt_slot(s:,name:,edit info:): return false
 directory.lsrk	70	1	true	false	refused	return true
@@ -19,22 +19,22 @@ fields.lsrk	90	1	t[p]!=5	true	refused	if t[p]!=5: return 128
 fields.lsrk	124	1	!=	==	refused	if t[p]!=2 or (t[p+1]>>63)!=0: return 2
 fields.lsrk	130	1	!=	==	refused	if t[p]!=4: return 3
 fields.lsrk	148	1	t[p]!=6	false	refused	if t[p]!=6: return 1
-gestures.lsrk	87	1	dst.len<2	false	refused	if dst.len<2: return 9
-gestures.lsrk	102	1	kind==6	true	refused	if kind==6:
-gestures.lsrk	107	1	kind>=4 and not release	true	refused	if kind>=4 and not release: dst[1]=5
-gestures.lsrk	142	1	not	(removed)	refused	if not found: return 1
-input.lsrk	58	1	op==1 or op==2	false	refused	if op==1 or op==2:
-input.lsrk	92	1	not	(removed)	refused	let closing=old!=0 and not adding and not remaining
-input.lsrk	150	1	==	!=	refused	if s[prev+1]==s[p+1] and tag==3 and s.read_u32_le(prev+6)<s.read_u32_le(p+6): break
-input.lsrk	176	1	count>as_u64((dst.len-2)/4)	false	refused	if count>as_u64((dst.len-2)/4): return 8
+gestures.lsrk	119	1	!=	==	refused	if end!=0 or kind==6: return end
+gestures.lsrk	128	1	i==last	true	refused	if i==last:
+gestures.lsrk	135	1	!=	==	refused	if code!=0: return code
+gestures.lsrk	164	1	previous==5	true	refused	if previous==5: return 6
+input.lsrk	90	1	and	or	refused	if row[24]!=0 and not (hit and op==7): remaining=true
+input.lsrk	90	1	true	false	refused	if row[24]!=0 and not (hit and op==7): remaining=true
+input.lsrk	167	1	kind==2	true	refused	if kind==2: count=as_u64(actions)
+input.lsrk	183	1	kind==2	true	refused	if kind==2: event=1
 interop.lsrk	41	1	and	or	refused	if pending and enqueue<=step: return 1
 interop.lsrk	75	1	x==a.len or y==b.len	false	refused	if x==a.len or y==b.len: return i
 interop.lsrk	99	1	done<actions	false	refused	if done<actions: return 1
 interop.lsrk	147	1	and	or	refused	if x==a.len and y==b.len: return false
-json.lsrk	23	1	==	!=	refused	if domain==2: return pt_word(table: PT_MASKS,key:)
-json.lsrk	46	1	or	and	refused	if applied or tag==0 or tag==6: return 2
-json.lsrk	47	1	tag==16 or tag==17	true	refused	if tag==16 or tag==17: return 0
-json.lsrk	61	1	==	!=	refused	if hi==16 or lo==16: return -4
+json.lsrk	52	1	s.len%2!=0	false	refused	if s.len%2!=0: return -2
+json.lsrk	92	1	==	!=	refused	if p==end: break
+json.lsrk	114	1	frame[6]!=0xffffffff	false	refused	if frame[6]!=0xffffffff:
+json.lsrk	131	1	op==11	false	refused	if op==11: return 0x0e0d0c0b
 observe.lsrk	66	1	state[2]==cap	false	refused	if state[2]==cap:
 observe.lsrk	109	1	>	>=	refused	if s[a+6+j]>s[b+6+j]: return 2
 observe.lsrk	124	1	<	<=	refused	for j in 0..<n:
@@ -55,15 +55,15 @@ request.lsrk	69	1	dst[0]!=0	false	refused	if dst[0]!=0: return false
 request.lsrk	92	1	dst[2]>255	false	refused	if dst[2]>255: dst[0]=15
 request.lsrk	96	1	==	!=	refused	if kind==1 or kind==2 or kind==5:
 request.lsrk	110	1	and	or	refused	if kind>=8 and kind<=10:
-session.lsrk	3	1	and	or	refused	return request>0 and request<=limit
-session.lsrk	62	1	cmp==3	true	refused	if cmp==3: return a!=b
-session.lsrk	63	1	>=	>	refused	if cmp==4: return a>=b
-session.lsrk	73	1	<	<=	refused	for i in 0..<s.len:
-stdio.lsrk	4	1	==	!=	refused	return b==32 or b==9 or b==10 or b==12 or b==13
-stdio.lsrk	23	1	>=	>	refused	if a>=64 or b>=64: return -3
-stdio.lsrk	37	1	d>=64	true	refused	if d>=64: return -3
-stdio.lsrk	38	1	>=	>	refused	if n>=dst.len: return -1
-types.lsrk	3	3	32	31	refused	const PT_MAX_CHECKPOINTS: u32=32
-types.lsrk	6	3	32	33	refused	const PT_MAX_JSON_DEPTH: u32=32
-types.lsrk	9	3	128	129	refused	const PT_MAX_LOOK_OWNERS_REPORTED: u32=128
-types.lsrk	9	3	128	127	refused	const PT_MAX_LOOK_OWNERS_REPORTED: u32=128
+session.lsrk	27	1	false	true	refused	if paused or pin.len<2: return false
+session.lsrk	62	1	cmp==3	false	refused	if cmp==3: return a!=b
+session.lsrk	90	1	kind==0	true	refused	if kind==0: return stepped!=0 and stepped>=value
+session.lsrk	92	1	kind==5	true	refused	if kind==5: return false
+stdio.lsrk	4	1	or	and	refused	return b==32 or b==9 or b==10 or b==12 or b==13
+stdio.lsrk	11	1	size%4!=0	false	refused	if size%4!=0: return -2
+stdio.lsrk	27	1	quad[2]==61	false	refused	if quad[2]==61:
+stdio.lsrk	50	1	line!=1	true	refused	if line!=1: return 0
+types.lsrk	39	1	looks	true	refused	if looks: available=pt_union(a: available,b: 16)
+types.lsrk	40	1	audio	true	refused	if audio: available=pt_union(a: available,b: 32)
+types.lsrk	40	1	audio	false	refused	if audio: available=pt_union(a: available,b: 32)
+types.lsrk	41	1	capture	false	refused	if capture: available=pt_union(a: available,b: 64)

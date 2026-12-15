@@ -497,3 +497,33 @@ unchanged test failed with LSR0002 because a local in the new optional
 integer check was named out. Renaming it to answer allowed the unchanged
 case and the seeded checks to run. The same test distinguishes a supplied
 number, a negative refusal and the default for an absent field.
+
+## Current evidence
+
+The [ledger](coverage.csv) accounts for all 14 Rust files and 5,883
+assigned lines. Rung 3 includes six complete sources, four partial
+sources and three replayed test files. The re-export module remains
+untouched. No file's highest rung is 1, 2 or 4.
+
+The [check results](evidence.json) record 1,205 Lean-approved sites
+and 878 residual sites per target. The oracle regenerated 1,105 vectors
+in 42 families byte for byte. All 83 tests and the separate guard passed
+on optimized native, ASan/UBSan, Pilot and Wasm. Platform and shared
+libm rounding agreed on all 23 inputs. Each of the 182 selected changes
+caused a named test failure. The separate seed-1 sample refused four
+changes in each of 17 modules. There were no survivors or timeouts in
+that sample. The sample does not cover every possible mutation.
+
+The unchanged playtest suite passed 19 cases and reached 75 K entries.
+The Drift suite passed 16 cases, four of which reached K. The original
+playtest traces matched at 15 instrumented boundaries across 1,048 calls
+and 3,046,644 bytes. Another 17 calls and 5,497 bytes matched in the
+supplemental case. The latter reached pt_input_detail and pt_unhex,
+which the original cases missed. All 77 skipped bindings caused the
+expected test failure. Negative command statuses in the evidence record
+these probes and the selected K mutants.
+
+The compiler and library hashes were checked against the run. All 187
+vendored K files matched the corresponding game sources or base snapshot
+005. The run was on Linux x86-64. The macOS path has not been exercised
+in this lane.
