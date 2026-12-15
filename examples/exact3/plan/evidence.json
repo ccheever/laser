@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -42,6 +42,19 @@
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser build write.lsrk --target=native64 --release --lean --emit-abi writeabi --static-lib libwrite.a",
         "cwd": "$WORK",
         "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify pool.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 172,
+        "sites": 259,
+        "residual": 87
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build pool.lsrk --target=native64 --release --lean --emit-abi poolabi --static-lib libpool.a",
+        "cwd": "$WORK",
+        "exit": 0
       }
     ],
     "2": [
@@ -52,7 +65,7 @@
         "vectors": {
           "entry": 10521,
           "reader": 14077,
-          "pool": 334,
+          "pool": 336,
           "write": 269
         }
       },
@@ -131,6 +144,38 @@
         "mutations": 10
       },
       {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/plan/oracle/debug_table.rs -o table",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./table",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/embed.py pool",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $WORK/pool_vectors.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/mutate.py pool_vectors",
+        "cwd": "$WORK",
+        "exit": 0,
+        "mutations": 14
+      },
+      {
         "command": "cargo test --offline --locked --release -p exact-plan",
         "cwd": "$LANE_ROOT/rust",
         "exit": 0,
@@ -138,18 +183,72 @@
         "ignored": 3
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build bridge.lsrk --release --lean --owner PlanBridge --emit-abi bridgeabi --static-lib libbridge.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/adapter/run.py",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan --release",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-js-value --release -- --show-output",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 32,
+        "ignored": 0,
+        "observed": [
+          "pool",
+          "writer"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p contract --lib --no-default-features manifest::watch::tests -- --show-output",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 3,
+        "ignored": 0,
+        "observed": [
+          "entry"
+        ]
+      }
+    ]
   },
   "files": {
-    "plan/src/entry.rs": 2,
-    "plan/src/bytes.rs": 2,
-    "plan/src/lib.rs": 1
+    "plan/src/entry.rs": 3,
+    "plan/src/bytes.rs": 3,
+    "plan/src/lib.rs": 1,
+    "plan/src/pool.rs": 3
   },
   "ok": true,
   "vectors_sha256": {
     "entry.bin": "30b404e5dbbf05ebbb44527a88d75caa3fefff40d8509052b2b471a37f5e0122",
-    "pool.bin": "ccb4b0a292a9aef811f1dee404f4de00879d711b49924d7c165e4d4b11fdb93b",
+    "pool.bin": "4f124aa4a897e06aaa18285a483ce93612f47989cda1da183ad7da58c4badb96",
     "read.bin": "a3103fac36ed360d7de333bdbb3f4dc258689f3883e9c23115c08197c9c1ae1d",
     "write.bin": "da3c03ba82032ffe457f7a30ad0f166a3a6d5e6b5ea8e556fe4ce71157c88fd7"
+  },
+  "wasm_storage_probe": {
+    "command": "/home/ccheever/k-port/tools/laser/target/release/laser build arena_probe.lsrk --target=wasm32 --release --lean -o arena_probe.wasm",
+    "exit": 1,
+    "diagnostic": "wasm32 clang failed (exit status: 1):\n<stdin>:1302:5: error: use of undeclared identifier 'LaserArena'\n 1302 |     LaserArena l_0; l_0.data = NULL; l_0.len = 0u; l_0.cap = 0u; l_0.desc.drop_fn = NULL;\n      |     ^\n<stdin>:1302:21: error: use of undeclared identifier 'l_0'\n 1302 |     LaserArena l_0; l_0.data = NULL; l_0.len = 0u; l_0.cap = 0u; l_0.desc.drop_fn = NULL;\n      |                     ^\n<stdin>:1302:38: error: use of undeclared identifier 'l_0'\n 1302 |     LaserArena l_0; l_0.data = "
+  },
+  "adapter": {
+    "bypassed": [
+      "entry.rs",
+      "bytes.rs",
+      "pool.rs"
+    ],
+    "profile_test_debug": 0,
+    "rustflags": "--extern plan_k_bindings=$WORK/libplan_k_bindings.rlib -L dependency=$WORK"
   }
 }

@@ -1,6 +1,7 @@
 source "${LANE_ROOT:-/home/ccheever/k-port/lanes/store-reader}/lane-env.sh"
 set -euo pipefail
-export S="$LANE_ROOT/scratch"
+export S="$LANE_ROOT/scratch/reader-proof"
+mkdir -p "$S"
 export TMPDIR="$S"
 export PATH="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
 export W="$S/$1"

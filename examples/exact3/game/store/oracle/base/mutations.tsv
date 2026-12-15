@@ -1,3 +1,30 @@
 rounded	refuse_nan	magnitude>0x7f800000	magnitude>=0x7f800000
 rounded	round_toward_zero	magnitude&0xffffff00	magnitude&0xffffff80
 rounded	negative_order	0-%key	key
+counter	counter_overflow	n>18446744073709551615-old	n>=18446744073709551615-old
+counter	counter_snapshot	snapshot[i]=values[i]	snapshot[i]=0
+counter	counter_read	return snapshot[count]	return 0
+counter	counter_reset	values[i]=0	values[i]=1
+fault	fault_privilege	not privileged and gs_work_unsound(fault)	privileged and gs_work_unsound(fault)
+fault	fault_high	high>>(fault-64)	low>>(fault-64)
+fault	mode_copy	gs_work_permute(low:, high:, seed:, enabled: permuted!=0)	gs_work_permute(low:, high: 0, seed:, enabled: permuted!=0)
+present	present_default	gathered: 0, comparisons: 0	gathered: 1, comparisons: 0
+present	present_equality	if a.gathered!=b.gathered: return false	if a.gathered!=b.gathered: return true
+present_tags	present_tag	GS_PRESENT_FAULT_MISS_ROW: u32=10	GS_PRESENT_FAULT_MISS_ROW: u32=11
+stats	occupancy	capacity==0: return 0x3f800000	capacity==0: return 0
+stats	amplification	a: writes, b: width	a: writes, b: 1
+stats	projection	rows!=512 or pages==0	rows!=64 or pages==0
+stats	saturation	ah!=0 and bh!=0: return 18446744073709551615	ah!=0 and bh!=0: return 0
+stats	rounding	rest>half or	rest>=half or
+entity	entity_order	at: 0, kind: 3, bits: as_u64(index)	at: 0, kind: 3, bits: as_u64(generation)
+entity	entity_short	pos: reader.pos	pos: 8
+entity	entity_display	dst[sep]=118	dst[sep]=86
+entity	entity_shape	gd_fnv1a(b"Entity")	gd_fnv1a(b"entity")
+list	list_lookup	bases[at]==list	bases[at]!=list
+list	list_overflow	base>4294967295-as_u64(index)	base>4294967295
+distance	finite	&0x7fffffff)>=0x7f800000	&0x7fffffff)>0x7f800000
+distance	distance_axes	gap=gap+delta*delta	gap=delta*delta
+walk	permutation	seed:, permuted: 1	seed:, permuted: 0
+walk	winner	order==2 and greatest	order==0 and greatest
+walk	tied_winner	by_walk or winner<candidate	by_walk or winner>candidate
+walk	runner_up	larger<tied	larger>tied

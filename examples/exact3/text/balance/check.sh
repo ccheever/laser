@@ -14,6 +14,7 @@ if [ "${1:-}" != bench ]; then
     python3 "$src/oracle/harvest.py"
     cargo run --offline --locked --release --bin record
     python3 "$src/oracle/embed.py" BALANCE
+    gzip -dc "$src/oracle/vectors.bin.gz" | cmp - vectors.bin
     echo '46 search traces including all 3 test functions, 40 seeded jobs and empty greedy' > counts.txt
     cat balance.lsrk "$src/tests.lsrk" vectors.lsrk "$src/oracle/replay.lsrk" > replay.lsrk
     "$LASER" test replay.lsrk --target=native64 --json | tee replay.log

@@ -11,3 +11,4 @@ missing	if row.deleted: code=4294967295	if row.deleted: code=0
 path	if start!=0 and p-start==1	if start==0 and p-start==1
 pins	if sm_pinned(leases:, id:): return sa_result(SA_BUSY)	if false: return sa_result(SA_BUSY)
 rollback	let erased=sm_destroy(edit reg:, edit db:, leases:, path:)	let erased=0
+epoch-reason	b"the epoch cannot advance"	b"epoch exhausted"

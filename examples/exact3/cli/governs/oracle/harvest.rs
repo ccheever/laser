@@ -58,6 +58,8 @@ fn inputs() -> Vec<String> {
 include!(concat!(env!("LANE_ROOT"), "/scratch/abi/gv.rs"));
 
 fn main() {
+    #[cfg(not(bench))]
+    records();
     #[cfg(bench)]
     {
         let data = inputs().join("\n").repeat(8);
@@ -80,5 +82,63 @@ fn main() {
     #[cfg(not(bench))]
     for text in inputs() {
         println!("{}", json!(["scan", text, spans(&text)]));
+    }
+}
+
+#[cfg(not(bench))]
+fn records() {
+    use exact_governs::record::{Pattern, Record};
+    let mut cases: Vec<Vec<(String, String)>> = vec![];
+    include!(concat!(env!("LANE_ROOT"), "/scratch/record_inputs.rs"));
+    cases.push(vec![]);
+    let repeated = (
+        "llp/1177-a.rfc.md".to_string(),
+        "# LLP 1177: Abc\n**Type:** RFC\n**Status:** Draft\n".to_string(),
+    );
+    cases.push(vec![repeated.clone(), repeated]);
+    cases.push(vec![(
+        "llp/0000-a.rfc.md".into(),
+        "# LLP 0000: Á\r\n**Governs:** `a/`, `a/`\r\n**Governs:** bad\n## Properties\n".into(),
+    )]);
+    for files in cases {
+        let rec = Record::parse(&files);
+        let docs:Vec<_>=rec.documents.iter().map(|d| {
+            let pats:Vec<_>=d.governs.iter().map(|p|json!({"text":p.text,"line":p.line})).collect();
+            let props:Vec<_>=d.properties.iter().map(|p|json!({"id":p.id,"statement":p.statement,"check":p.check,"status":p.status,"line":p.line})).collect();
+            json!({"file":d.file,"number":d.number,"title":d.title,"stated":d.stated,"stub":d.stub,"governs":pats,"properties":props,"supersedes":d.supersedes,"superseded_by":d.superseded_by})
+        }).collect();
+        let problems: Vec<_> = rec
+            .problems
+            .iter()
+            .map(|p| json!({"range":p.range,"message":p.message}))
+            .collect();
+        println!(
+            "{}",
+            json!([1,files,{"documents":docs,"problems":problems}])
+        );
+    }
+    for text in ["vendor/taffy/", "Cargo.toml"] {
+        let p = Pattern {
+            text: text.into(),
+            line: 1,
+        };
+        for path in [
+            "vendor/taffy",
+            "vendor/taffy/src/lib.rs",
+            "vendor/taffyx",
+            "vendor",
+            "",
+            "Cargo.toml",
+            "Cargo.toml/x",
+        ] {
+            println!(
+                "{}",
+                json!([
+                    "pattern",
+                    [text, path],
+                    [p.is_dir(), p.contains(path), p.within(path)]
+                ])
+            );
+        }
     }
 }

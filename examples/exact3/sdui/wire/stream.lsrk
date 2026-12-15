@@ -1,4 +1,4 @@
-fn sw_stream_frame(edit b: Slice[u8], edit c: SwIO, src: Slice[u8], s: u64) -> u32:
+pub fn sw_stream_frame(edit b: Slice[u8], edit c: SwIO, src: Slice[u8], s: u64) -> u32:
 	let _=sw_put(edit b:, edit c:, x: as_u64(sw_len(s)), n: 4)
 	return sw_copy(edit b:, edit c:, src:, s:)
 

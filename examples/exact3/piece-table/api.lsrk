@@ -77,6 +77,12 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 		step3+=1
 	if p.err==3:
 		let ok2268=pt_put(edit w:, edit dst:, v: b"\nduplicate key")
+	else if p.err==5:
+		let leading=pt_put(edit w:, edit dst:, v: b"\nunexpected leading zero, expected nothing")
+	else if p.err==6:
+		let prefix=pt_put(edit w:, edit dst:, v: b"\ninvalid type: integer \x60")
+		let integer=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: stop, hi: stop+marks))
+		let suffix=pt_put(edit w:, edit dst:, v: b"\x60 as i128, expected any valid TOML value")
 	else if p.err==4:
 		let ok2339=pt_put(edit w:, edit dst:, v: b"\nu64 value was too large")
 	else:

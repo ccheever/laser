@@ -5,18 +5,24 @@ fn jv_types(s: Slice[u8], edit types: Arena[JvType], edit fields: Arena[JvField]
 	var at: u32=0
 	for step in 0..<s.len:
 		if at==s.len: break
-		let tag=as_u32(s[at])
+		var tag=as_u32(s[at])
+		var maximum: u32=0
 		at+=1
 		var elem=JV_END
 		var n: u32=0
 		let first=fields.len
-		if tag==JV_ARRAY or tag==JV_OPTION:
+		if tag==JV_ARRAY or tag==JV_OPTION or tag==14:
 			if s.len-at<4: return false
 			elem=jv_word(s:, at:)
 			if elem>=types.len: return false
 			at+=4
+			if tag==14:
+				tag=JV_ARRAY
+				if s.len-at<4: return false
+				maximum=jv_word(s:, at:)
+				at+=4
 		else:
-			if tag==JV_OBJECT:
+			if tag==JV_OBJECT or tag==13:
 				if s.len-at<4: return false
 				n=jv_word(s:, at:)
 				at+=4
@@ -25,13 +31,14 @@ fn jv_types(s: Slice[u8], edit types: Arena[JvType], edit fields: Arena[JvField]
 					let ty=jv_word(s:, at:)
 					let size=jv_word(s:, at: at+4)
 					at+=8
-					if ty>=types.len or size>s.len-at: return false
+					if (ty>=types.len and tag!=13) or size>s.len-at: return false
 					if not jv_valid(s:, start: at, n: size): return false
 					if not fields.push(JvField(name: at, size:, ty:)): return false
 					at+=size
 			else:
 				if tag>JV_STR: return false
-		if not types.push(JvType(tag:, elem:, first:, count: n, height: JV_END)): return false
+		if tag==13: tag=JV_STR
+		if not types.push(JvType(maximum:, tag:, elem:, first:, count: n, height: JV_END)): return false
 	return types.len!=0 and at==s.len
 
 fn jv_valid(s: Slice[u8], start, n: u32) -> bool:
@@ -68,6 +75,7 @@ fn jv_build(edit types: Arena[JvType], fields: Arena[JvField], root: u32, edit c
 			stack.pop()
 			continue
 		var len=row.count
+		if row.tag==JV_STR: len=0
 		if row.tag==JV_OPTION or row.tag==JV_ARRAY:
 			if row.elem==JV_END: return 3
 			len=1
@@ -102,13 +110,7 @@ fn jv_plan(s, query: Slice[u8], edit buf: Arena[u8]) -> bool:
 	let root=jv_word(s: query, at: 0)
 	let error=jv_build(edit types:, fields:, root:, edit count:)
 	if not jv_bit(edit buf:, flag: error!=0): return false
-	if error==1: return jv_append(edit buf:, s: b"a shape nests deeper than 64")
-	if error==2:
-		if not jv_append(edit buf:, s: b"no type row "): return false
-		return jv_uint(edit buf:, x: as_u64(root))
-	if error==3: return jv_append(edit buf:, s: b"an option or list without an element type")
-	if error==4: return jv_append(edit buf:, s: b"a record's fields run past the table")
-	if error!=0: return false
+	if error!=0: return jv_plan_error(edit buf:, error:, root:)
 	let prev=count
 	if jv_build(edit types:, fields:, root:, edit count:)!=0 or prev!=count: return false
 	return jv_put(edit buf:, x: count)
@@ -134,3 +136,12 @@ fn jv_number_bits(v: JvNode) -> u64:
 		let half=(v.bits>>1)|(v.bits&1)
 		return f64_to_bits(i64_to_f64(as_i64(half))*2.0)
 	return f64_to_bits(i64_to_f64(as_i64(v.bits)))
+
+fn jv_plan_error(edit buf: Arena[u8], error, root: u32) -> bool:
+	if error==1: return jv_append(edit buf:, s: b"a shape nests deeper than 64")
+	if error==2:
+		if not jv_append(edit buf:, s: b"no type row "): return false
+		return jv_uint(edit buf:, x: as_u64(root))
+	if error==3: return jv_append(edit buf:, s: b"an option or list without an element type")
+	if error==4: return jv_append(edit buf:, s: b"a record's fields run past the table")
+	return false

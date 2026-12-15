@@ -115,3 +115,9 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 			if right!=0: return right
 		if b==4 or (a==4 and ((has and op==8) or (not has and required==2))): return 4
 	return efs_admit(op:,rights:,other:,has:)
+
+pub fn efs_realize(found,name,parent: bool) -> u32:
+	facets no_gc
+	if found: return 1
+	if name and parent: return 2
+	return 0

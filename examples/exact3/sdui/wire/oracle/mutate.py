@@ -14,6 +14,13 @@ for old,new,test in [
     ("if src[4]!=1","if src[4]!=2","codec"),
     ("or s.frames>=256","or s.frames>=255","stream"),
     ("s.pings=wire_add(a: s.pings, b: 1)","s.pings=wire_add(a: s.pings, b: 2)","stream"),
+    ("if op==7: return sw_pow(x:, y:)","if op==7: return x","graph"),
+    ("v[2+2*cell]=staged[i]","v[2+2*cell]=staged[0]","graph"),
+    ("if series: return sw_graph_error(edit g:, code: 11)","if series: return sw_graph_error(edit g:, code: 4)","graph"),
+    ("if state.depth>12","if state.depth>14","math"),
+    ("if src.len<14 or not sw_eq","if src.len<35 or not sw_eq","math"),
+    ("let pad=f*0.14","let pad=f*0.13","math"),
+    ("scale=1.08","scale=1.09","math"),
 ]:
     assert src.count(old)==1,old
     cases="".join("pub fn "+t for t in tests if t.startswith("test_sw_"+test+"_"))

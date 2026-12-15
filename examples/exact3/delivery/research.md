@@ -40,3 +40,49 @@ The K range entry points cannot preserve Rust const evaluation. The trial
 uses runtime calls for those two queries. The updated compiler dc92ac9b
 supports shared scalar records. No shared nominal record was duplicated
 here, so that feature does not replace the packet ABI.
+
+## Blob streaming
+
+[observed] Read requests, lengths and end statuses from an instrumented
+Read against unmodified verify_blob matched on 18 traces. Nine further
+vectors cover the digest codec. The standard library adds one native test
+to those 27. An early harness expected exactly 27 and failed the count
+assertion. The corrected harness also checks the independent Wasm count.
+K keeps 64 pending bytes, eight chaining words and five u64 control words.
+The shim lends a 16 KiB buffer and forwards read and write completions.
+A complete transfer needs a one-byte probe. The Read oracle sees the
+sink's result but cannot inject a partial write into that private sink.
+The integrated adapter runs the same code against real files.
+
+## Publication and restart
+
+[observed] The test example signs a release with the original fixture, stages
+metadata and one blob, activates, starts a boot, marks first pixel, demotes
+and prunes. strace records a single child and injects EIO or kills that child
+on entry to one selected operation. The harness compares ordered requests,
+return codes, read and write contents, the entire resulting file tree, then
+the next process's launch, quarantine, retry and resulting files. It also
+supersedes a transfer inside the reader callback. Descriptor numbers,
+temporary names, process-specific pointers, timestamps and inode numbers
+are normalized. A crash here models process death, not loss of unsynced
+device caches. It excludes initialization, arbitrary second failures,
+untraced kernel calls and implicitly dropped descriptors as injection
+points. Results are in [journey.jsonl](oracle/journey.jsonl).
+
+[observed] The first crash probe reported "= ?" instead of "INJECTED".
+The harness checks the interrupted syscall and child exit signal. Another
+failure exposed random tempfile paths inside an I/O error. The first
+getdents64 cleanup failure left two transfers. Their observed directory
+orders differed across processes. The harness requires both builds to
+reproduce every observed full order before accepting that schedule.
+Five additional record vectors compare real boot and checkpoint frames.
+
+## Stage and activate
+
+[observed] The two K continuations drive the order of 40 staging and 26
+activation operations. Some requests still invoke Rust helpers. The adapter
+retains a root error through prefix publication. The stage epoch is computed
+only after revalidation. Eight projected Rust answers check floor consumption,
+retry epoch and installed stage. A first integrated comparison passed the
+Rust tests but failed the trace. The parent of blobs was closed before
+fsync. Keeping that handle until the clock request restored the order.
