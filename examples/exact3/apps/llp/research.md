@@ -59,6 +59,23 @@ native adapter replays the same full requests and checks the resulting
 vectors. Fixtures cover missing and unreadable pages, the 120-item limit
 and column padding. They do not prove all rich-text segment combinations.
 
+## Additional checks
+
+The generated Rust oracle compares one million numeric prefix parses
+and one million occurrence counts, including overflow and empty segments.
+The corpus mutation run exposed gaps around invalid UTF-8, a nine-byte
+filename, key prefixes, rank order, zero remaining credit and short credit.
+These now have K tests. A forced match on a mismatch gives zero progress
+in llp_count. A timeout in the mutation log is recorded separately from
+a value rejection.
+
+A separate compiled adapter copy can return early from each method in
+oracle/early.tsv. Its inactive control must match every reference vector.
+One return is activated per process. A changed vector or a failed Rust
+assertion rejects the fault. The check records the individual outcomes.
+This checks the listed entry points. Other adapter branches may still
+escape. The generated inputs sample the named operations only.
+
 ## Results at the pin
 
 The three native arms and Wasm each passed 71 tests. All 13 seeded
