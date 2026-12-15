@@ -12,7 +12,7 @@ def pin(key, default):
 laser = os.environ["LASER"]
 bench = sys.argv[1:] == ["bench"]
 report = root / ("bench.json" if bench else "evidence.json")
-evidence = dict(compiler=pin("COMPILER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+evidence = dict(compiler=pin("COMPILER_PIN","378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"),
                 exact3=pin("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
                 host=platform.platform(),rungs={},passed=False)
 def save():
