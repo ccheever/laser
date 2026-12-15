@@ -1,0 +1,29 @@
+"""Show which upstream symbols are absent. No stubs enter the production join."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+here = Path(__file__).resolve().parent
+sys.path.insert(0,str(here.parent/'oracle'))
+from join import library
+
+base = here.parents[3]
+with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
+    target = Path(tmp)/'request.lsrk'
+    for name in ['theme','builder','plan','steps','types','format']:
+        unit = (here/(name+'.lsrk')).read_text()
+        symbol = re.search(r'return (\w+)\(',unit)[1]
+        pattern = re.compile(r'(?m)^(?:pub )?fn '+symbol+r'\(')
+        hits = [p for p in base.rglob('*.lsrk') if 'vendor' not in p.parts
+                and pattern.search(p.read_text())]
+        if hits:
+            raise SystemExit(f'producer available, recheck {name} in {hits}')
+        target.write_text(library()+'\n'+unit)
+        check = subprocess.run([os.environ['LASER'],'check',target.name],cwd=tmp,
+                               stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        print(name, check.stdout[:300],flush=True)
+        if not (check.returncode and 'LSR0102' in check.stdout and symbol in check.stdout):
+            raise SystemExit(f'unexpected result for {symbol}')
