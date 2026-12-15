@@ -280,3 +280,32 @@ uses a breadth-first capture of the fixture. Its cost may exceed a
 bounded request on a live tree. No end-to-end performance claim covers
 this prototype. All 9,901 comparisons passed the three K test arms and
 Wasm, and the checks detected 44 mutations.
+
+### Reconciling the first staffed groups at e1c90be60
+
+The incoming geometry draft used unresolved gd_flag and gd_no_fixed calls.
+I kept the tested implementation and removed the duplicate modules,
+runner and percentage snapshot. The new Rust harvest also checks the 449
+captured style inputs against today's pinned Rust, then passes them through
+the three native arms and Wasm. All 10,350 comparisons agreed and 44
+seeded changes failed. The lead's shared record hash is unchanged.
+
+The stopped placement group contributed line and repeat logic. On Python
+3.9 the original line check stopped with `TypeError: zip() takes no keyword
+arguments`. The replacement validates arity before constructing the call.
+The checks passed 156 edge and 54 repeat vectors and caught 13 mutations.
+The API and grid remain responsible for answering gap, geometry and
+breadth requests. The grid tests now exercise the K repeat plan together
+with K names. The combined overlay also installs the tracks adapter, its
+two read-only calculation accessors and the sizing session. The resulting
+five replacements plus fourteen geometry helpers passed all 65 grid and
+192 enabled block tests, with 21 ignored in block.
+
+Both active groups' standalone builds reported `LSR0101 unknown type
+LuResult` and `LSR0101 unknown type LuWide` after the unit type split.
+Staging the declarations before the library restored their builds. The
+tracks harvest then failed with `ld: multiple errors: could not parse
+bitcode object file ...libexact_layout_grid.rlib`. The lead stages the
+thin LTO flag on macOS. See LEAD-NOTES.md for the requests to each writer.
+The first joint owner build parser assumed an ok field and raised
+`KeyError: 'ok'`. Owner builds now check the owner and Lean mode directly.

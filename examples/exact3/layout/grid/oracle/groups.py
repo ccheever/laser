@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -127,15 +128,56 @@ def group_directory(group, work):
     if 'unit/lib.lsrk' in script and 'types.lsrk' not in script and 'record LuResult:' not in (unit/'lib.lsrk').read_text():
         print('Staging unit types and lib for',group,flush=True)
         (unit/'lib.lsrk').write_bytes((unit/'types.lsrk').read_bytes()+b'\n'+(unit/'lib.lsrk').read_bytes())
+    if group.name=='tracks' and sys.platform=='darwin' and '-Clto=' not in script:
+        # The shipping release rlibs contain thin bitcode on macOS.
+        flags='"-Cpanic=abort","-Adead_code"'
+        assert script.count(flags)==1
+        print('Linking the tracks harvest with -Clto=thin',flush=True)
+        (stage/group.name/'oracle/check.py').write_text(script.replace(flags,flags+',"-Clto=thin"'))
     return stage/group.name
 
-def checks(groups,work):
+def checks(groups,work,details=None):
     results = {}
     for group in groups:
         script = group/'check.sh'
         if script.exists():
             print('Running',script,flush=True)
-            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=group_directory(group,work)).returncode
+            directory=group_directory(group,work)
+            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=directory).returncode
+            if not results[str(group)] and details is not None:
+                data=json.loads((directory/'evidence.json').read_text())
+                info={k:data[k] for k in ('rung1','rung2','rung3','wasm','harvest','abi_guards','additional_ignored_block') if k in data}
+                info['command']='cd '+str(group)+' && bash ./check.sh'
+                info['staged']=directory!=group
+                details[str(group)]=info
         else:
             print('Awaiting',script,flush=True)
     return results
+
+def provider_libraries(run, laser, work, abi):
+    """Build the adapter-facing libraries without editing staffed directories."""
+    def library(name, text, owner=None):
+        audit_join(text)
+        src=work/(name+'.lsrk')
+        src.write_text(text)
+        args=['--owner',owner] if owner else []
+        proof=json.loads(run(laser,'build',src,*args,'--release','--lean','--emit-abi',abi,
+                             '--static-lib',abi/('lib'+name+'.a'),'--json'))
+        assert proof['verification_mode']=='lean4'
+        assert (proof['owner']==owner if owner else proof['ok'])
+        assert (abi/(name+'.rs')).exists()
+        if owner:
+            sites=proof['lean_ir']
+            approved,total=sites['approved'],sites['total']
+        else:
+            approved,total=proof['lean_approved'],proof['lean_total']
+        return dict(approved=approved,residual=total-approved,
+                    sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+
+    track=production([Path('tracks')],schema.read_text(),distribution=False)
+    owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
+    sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
+    sizing+=[schema,*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
+    return dict(tracks=library('tracks',track),
+                session=library('session',owner,'GdTrackSession'),
+                sizing=library('sizing','\n'.join(p.read_text() for p in sizing),'GdSizing'))

@@ -1,19 +1,17 @@
 # exact-layout-grid in Laser K
 
-**Named lines and grid style reached native rung 3.** K owns the identifier grammar, template
-scanner, repeat expansion, area validation, hash table, occurrence lists,
-clone and merge, and all placement-string queries. K has 843 lines under
-`names/`. K also resolves alignment, direction, physical and logical axes, scroll
-unions, baselines and item offsets. Rust still runs the sizing and tree
-parts of geometry.rs and 13 other source files. In particular
-`auto_repeat_count` still computes the number of copies from the width in
-Rust. K expands and numbers the copies it receives. The two repeated-line
-tests exercise their name calls in K and are counted as partial.
+The combined native test uses K for named lines, style, repeat plans,
+track calculations, sizing and fourteen geometry helpers. The repeat
+tests send all four width offers through the K copy count before K
+expands the template. Standalone checks also cover the geometry
+constructors, bounded tree walk and placement edge arithmetic. Rust
+still drives these parts of the solver, including child order, search,
+occupancy, frame state, lane updates, patches and publication.
 
 See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
 [launcher assignments](GROUPS.tsv) and [results](research.md).
-The table below gives the intended public names for all groups. Entries
-above `valid_name` are pending. The no-std prelude is internal Rust glue.
+The table below gives the intended public names for all groups. Check coverage.csv
+for implementation status. The no-std prelude is internal Rust glue.
 
 ## Reproduce
 
@@ -48,16 +46,19 @@ Calls beyond the adapter's representable sizes and cross-thread sharing
 are outside the evidence. Rust handles ABI messages, allocation of the
 generated session shell and temporary transfer buffers, string conversion,
 Debug formatting and the host handle's lifetime. Only the scratch overlay
-replaces named lines, style and the listed geometry bodies. Generated bindings compile as a
+installs the five Rust module replacements and geometry helpers. Generated bindings compile as a
 separate crate to preserve the unsafe-code ban.
 
 Scaffolding line counts exclude vectors, generated bindings and evidence.
-The two shell launchers add 21 lines. No scaffolding counts as ported code.
+The shell launchers are counted separately. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 728 | 492 | 57 | 21 | 217 |
-| geometry/oracle | 565 | 172 | 227 | 33 | 139 |
+| oracle | 728 | 591 | 57 | 21 | 217 |
+| geometry/oracle | 620 | 183 | 227 | 35 | 197 |
+| tracks/oracle | 805 | 411 | 257 | 15 | 419 |
+| place/oracle | 383 | 165 | 52 | 0 | 123 |
+| sizing/oracle | 505 | 362 | 181 | 18 | 289 |
 
 ## Public interface
 

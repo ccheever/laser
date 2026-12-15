@@ -162,6 +162,9 @@ def integration(abi):
     if (abi/'place.rs').exists():
         assert 'gd_repeat_plan_step' in (abi/'place.rs').read_text()
         info["bypassed"].append("layout/grid/src/repeat.rs")
+    for group in ('tracks','sizing'):
+        if (abi/(group+'.rs')).exists():
+            info['bypassed'].append('layout/grid/src/'+group+'.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -174,6 +177,8 @@ def integration(abi):
             assert "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement ... ok" in log
         else:
             assert not ignored and "repeated_lines::repeated_names_follow_the_count_before_collapse ... ok" in log
+            assert log.count("test repeated_lines::")==2
+            assert log.count("test fractional_tracks::")==2
         info[crate]=dict(passed=passed,failed=failed,ignored=ignored)
         print(crate,info[crate],flush=True)
     return info
@@ -187,6 +192,7 @@ def main():
         landed=groups.inventory(rust if not sys.argv[1:] else None)
         evidence["schema"]=groups.imports(run,laser,work)
         evidence["joined"]=groups.joined(run,laser,work,landed,source())
+        evidence["providers"]=groups.provider_libraries(run,laser,work,abi)
     if sys.argv[1:]==["build"]:
         print(abi)
         return
@@ -199,7 +205,8 @@ def main():
         print(native_checks(abi,flags))
         return
     os.environ["GRID_STAGE"]=str(abi)
-    evidence["groups"]=groups.checks(landed,work)
+    evidence["group_evidence"]={}
+    evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"])
     assert (abi/"geo.rs").exists() and (abi/"place.rs").exists()
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)

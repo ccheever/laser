@@ -119,3 +119,11 @@ lane's draft. The retained implementation contains none of those calls.
 The combined build checks declarations before compiler invocation.
 Tracks and sizing should record the results of printenv K_PIN and
 rustc --version in new evidence, replacing the literals in oracle/check.py.
+
+## tracks
+
+The macOS harvest failed after 7,267 inputs with
+`ld: multiple errors: could not parse bitcode object file ...libexact_layout_grid.rlib`.
+In oracle/check.py rust_flags(), add "-Clto=thin" beside "-Cpanic=abort".
+The root runner applies this flag to the scratch compiler invocation until
+it lands. The five-way overlay already passed the 65 and 192 tests here.
