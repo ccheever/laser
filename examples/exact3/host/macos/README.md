@@ -15,7 +15,7 @@ record, including optional fields and ordered string lists.
 | admit::MacosAdmissionRefusal, admit_collection, admit_plan, check_macos_plan | MacRefusal, mac_collection, mac_admit, mac_check | K owns refusal order, keys, sites, messages and guidance. Caller holds immutable plan and directory |
 | admit::format_refusal_guidance | apple tool guidance | Apple tool owns the shared diagnostic mapping. Root re-exports this, MacosAdmissionRefusal and admit_plan |
 | calls::watch_inputs, compile | mac_watch, mac_calls | K owns provider assignment, probes and request order. JS builder supplies bytecode |
-| select::SelectedPlan, segmented_controls, select_for_plan | MacSelection, mac_segments, mac_select | K owns feature bits, weights, captured inputs, launch list and archive selection |
+| select::SelectedPlan, segmented_controls, select_for_plan | MacSelection, mac_segments, mac_node_features, mac_has_prop, mac_select | K owns feature bits, weights, captured inputs, launch list and archive selection |
 | select::macos_target_triple, swift_target_triple | mac_target, mac_swift_target | K selects target bytes from host architecture and minimum OS |
 | links::emit_links | mac_links | K chooses and appends header and Swift fragments in order, including optional, desktop, update and module hooks |
 | plist::render_info_plist, render_info_plist_with_fonts | mac_plist | K validates config, escapes fields and emits the complete document into a byte loan |
@@ -124,10 +124,10 @@ The nine small examples under [repro](repro) exercise remaining provider
 boundaries. After sourcing oracle/sdk.sh, run `python3 -B repro/check.py`.
 The examples are separate from the port result.
 
-There are 3,831 local implementation lines in 27 K files. Scaffolding
-has 1,139 Rust adapter lines, 216 lines in the shared table projector,
-1,211 Rust harness lines, 1,452 Python lines including repro/check.py,
-75 shell lines, 17 JavaScript lines, 712 K protocol test lines, 84 K
+There are 3,934 local implementation lines in 28 K files. Scaffolding
+has 1,110 Rust adapter lines, 216 lines in the shared table projector,
+1,290 Rust harness lines, 1,603 Python lines including repro/check.py,
+84 shell lines, 17 JavaScript lines, 724 K protocol test lines, 84 K
 mutation regression lines and 78 K reproducer lines. These counts exclude
 generated ABI files and fixtures. WebAssembly tests the K implementation.
 Native integration was measured on macOS arm64.

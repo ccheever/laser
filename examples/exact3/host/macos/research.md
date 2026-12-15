@@ -15,8 +15,9 @@ A short loan may contain unpublished bytes. No retry is needed at the
 tested upper bound of max(name length, 8).
 
 [Six raw pairs](bench.json) alternate process order. 470,000 calls per
-sample emitted 3,595,000 bytes. Median Rust and K times were 23.90 ms and
-28.35 ms. Both processes had median peak RSS of 2,883,584 bytes.
+sample emitted 3,595,000 bytes. Median Rust and K times were 21.63 ms and
+34.21 ms. Median peak RSS was 2,867,200 bytes for Rust and
+2,785,280 bytes for K.
 That includes runtime and fixture storage. It cannot isolate allocations.
 K was slower in this run. The samples are noisy, lack a same-language
 control and do not measure a complete build. Keep the shipping path.
@@ -159,8 +160,35 @@ projector is copied intact from its Rust adapter. Public K query 26
 enumerates app sources. Query 13 follows numeric choices for weights.
 The Mac selector clamps, deduplicates, sorts and uses the dynamic fallback
 after nine weights. The oracle takes the seven weight expressions and
-the list template from the original worker test. This still leaves the
-large feature walk in select.rs and schema-to-wire projections in Rust.
+the list template from the original worker test.
+
+### Node selection on update 6
+
+The adapter lends the core-plan projection once, alongside node types,
+the original code pool and the schema's numeric tags. Previously it
+selected relevant bindings, stored per-node state, looped over nodes and
+made the final decision on each family. A private MacNode record now
+holds both segment families, the window-link state, the editor exclusion
+and the final form type in K. The scanner edits that record in place and
+returns it by value. No heap allocation or persistent callback is needed
+for this fold. Other capability queries, captured inputs, the archive
+recipe and the schema projection remain mixed.
+
+Form controls read only the first Str instruction, while the literal
+helper expects a complete Str and Return. Tests cover both a five-byte
+prefix and an at-read alias. The generated comparison runs the original
+Reader and Opcode decoder on one million instruction bodies with every
+opcode, truncated operands and trailing bytes. It found 850,924 cases
+requiring form controls. The 37 projected plans include per-family
+appearance vetoes, independent nodes, missing and repeated properties,
+computed values and stale target suppression. The supplemental executable
+compares the original private functions on five compiled Contract plans.
+
+The first combined scan passed the three-arm tests but failed Lean's
+loop cutpoint check. Separating the per-node binding scan, the menu scan
+and the outer node loop let the release verifier check the same code.
+The join is still needed for the private declarations in the vendored
+dependency projections. No shared record is duplicated.
 
 The host provides workspace identifier and literal columns in plan order.
 K records the first match for each manifest identifier and reports a
@@ -191,15 +219,20 @@ The table is scanned linearly per prefix. Large trees can be expensive.
 
 ## Compiler refresh and generated comparisons
 
-The release join contained 678 distinct declarations, no repeated
+The release join contained 686 distinct declarations, no repeated
 declarations, no i64 slices, 5 arena constructors and a largest fixed
 array of 350 elements. A source scan and focused equality tests covered
 variable needles and unequal inputs. The pinned compiler also checked
 unresolved calls. The wasm32 run used an 8 MiB stack and compared each
-exported test result and ABI status. All 1,191 cases passed. The module
-was 1,796,506 bytes with 7,488 approved and 1,946 residual checks.
+exported test result and ABI status. All 1,230 cases passed. The module
+was 1,820,443 bytes with 8,709 approved and 2,059 residual checks.
 
 The linked generator in oracle/generated.rs uses seed 0x12520041.
+A separate exhaustive launch comparison checked all 97,656 lists of
+zero to seven names over five letters. Rust and K refused the same
+97,330 duplicate lists. The real order adapter made 13 checked K calls
+during the four-path probe. A Rust sort returning the same bytes failed
+the missing-call assertion. The probe runs before any dependent test.
 Each of a million iterations checks the typed manifest result, worlds
 presence, Rust package lookup, launch grammar, bundle identifier, identity,
 store names, recipe serialization, document source, resource component,
@@ -236,15 +269,15 @@ every input of the ignored app and hardware tests. Publication and disk
 polling tests compare K request sequences to explicit expectations.
 There is no full failure and cancellation trace from a stock host.
 
-The 27 local implementation files have individual mutation samples in
+The 28 local implementation files have individual mutation samples in
 oracle. The native link screen uses the recorded hashes. Other focused
-screens use all three K arms. The latest 666 changes include two pack
+screens use all three K arms. The latest 674 changes include two pack
 guards repeated from an earlier sample, using oracle/pack_guards.py.
-The checks refused 645 and 21 were equivalent on reachable inputs.
+The checks refused 653 and 21 were equivalent on reachable inputs.
 No change timed out. A poisoned link beyond an object's closing brace
 makes the manifest loop mutation fail before it can cycle. The
 mutation-survivors table gives a reason per equivalent case. The normal
-check repeats two executable-name faults and the M1 and M9 mutations.
+check repeats two name faults, both heap faults, and the M1 and M9 mutations.
 These samples cannot establish coverage of all boundaries.
 
 An initial Cargo overlap produced E0463 in rustdoc. A nested temporary
@@ -269,7 +302,7 @@ hashlib supplies independent SHA-256 answers. All 118 combinations of
 input length and read size matched. The largest input was 1,048,577
 bytes. These supplement the Rust digest and three-arm padding cases.
 They do not test a counter carry above four GiB. The benchmark was
-renewed with 91ed8193 after the compiler update. Both implementations
+renewed with 335a4d45 after the compiler update. Both implementations
 ran on a shared machine under load.
 
 The fifth overlay passed 126 macOS tests and failed two. The extra
@@ -281,26 +314,33 @@ stays intact, including that query and clipboard_writer_required. The
 latter uses core-plan operation 3. The overlay verifies byte equality
 of test files and three inline test modules before running Cargo.
 
-The corrected integration ran all 14 macOS test targets with 128
-passing, zero failing and 77 ignored. The navigation test passed this
-time. Its Swift-only offset assertion is intermittent and was left
-intact. There is no evidence that the adapter affected its outcome.
+The clean integration ran 14 macOS targets with 127 passes, one
+failure and 77 ignored. The stock navigation baseline passed. The
+integrated run failed the resting-offset assertion at ScrollInsets.swift
+line 1470 after a 0.2-second run loop. This test calls xcrun swift
+directly. The Rust test file and all four included Swift sources matched
+byte for byte. I reran the two navigation_insets binaries from Cargo's
+Running lines with the same --exact filter in stock, integrated,
+integrated, stock order. [All four runs](oracle/navigation-retries.json)
+failed at that same assertion. These observations show intermittence
+on the stock path and do not establish the scheduling cause.
 The recorded case-level lower bound is 89 of 200, reaching every named
 case in six test files. Of these 200 cases one is compiled only on
 Linux. Six inline tests bring the macOS suite to 205. The adapter
 checks 52 dedicated Rust test files across macOS and CLI plus the three
 macOS inline test modules against the reference before Cargo.
 
-The K release build on 91ed8193 has 3,313 Lean approvals and 1,938
-residual checks, including the providers. All 1,191 replay cases passed
+The K release build on 335a4d45 has 3,371 Lean approvals and 2,051
+residual checks, including the providers. All 1,230 replay cases passed
 native optimized, ASan/UBSan and Pilot with zero fuel exhaustion.
-The two name mutations failed nine and six cases. The other two faults
-each failed the required isolated case.
+The two name mutations failed nine and six cases. The heap mutations
+failed two cases and one case respectively. The document and link
+mutations each failed the required isolated case.
 
 The fault harness injected a default return before each observed checked
-FFI call. Of 64 observed operations, 44 caused original libtest failures
-and 20 required a supplemental Rust assertion. The check failed any
-bypass detected only by missing completion. It also ran all 21 targeted
+FFI call. Of 61 observed operations, 43 caused original libtest failures
+and 18 required a supplemental Rust assertion. The check requires an assertion
+failure for each bypass, in addition to a missing completion. It also ran all 19 targeted
 faults in the separate test binary, including path ordering. The original
 tests received no credit for those supplemental assertions. The screen
 covers observed entries and cannot establish complete ownership.

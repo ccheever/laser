@@ -12,6 +12,8 @@ The [dependency check](oracle/vendor.py) still compares every vendored K
 file with its source. [The joiner](oracle/check.py) checks all eight base
 files against the newest snapshot, 006. No host/macos file appeared in
 the stale-base list. The release library builds with RUST_TREE unset.
+I checked all 32 vendored K files byte for byte. Restoring each stale
+file individually in scratch made the build fail on that file by name.
 
 The Darwin runner selects the system clang driver when PATH resolves
 clang to another installation. It retains the other LLVM tools and the
@@ -52,8 +54,9 @@ call cannot supply credit. The host runner also recompiles a scratch copy
 with the audit's Rust-only sort and requires precisely the missing-call
 assertion to fail. The timed executable has no instrumentation.
 
-A bypass in the checkout exits 2 at the host comparison, before the CLI
-suite. The integration check also exits 2 for a missing required return
+I repeated Z in a separate checkout with the adapter replaced by a
+Rust sort. The full command exited 2 at the host comparison with
+`ordered bypassed mac_launch_order`, before the CLI suite. The integration check also exits 2 for a missing required return
 or missing fault assertion. An ordinary suite failure still exits 1.
 A successful supplemental comparison gives no unmodified-test credit.
 
@@ -75,3 +78,29 @@ Use `./check.sh sweeps` separately to resample local implementations.
 The [survivor table](mutation-survivors.tsv) explains each equivalent
 change. Run `python3 -B oracle/ledger.py` to check those samples, required
 calls, coverage and measurement identities.
+## Results on update 6
+
+The clean checkout at c90363876 used K 335a4d45 and
+rustc 1.100.1 (20ddd0171 2026-11-25). All 1,230 cases passed on optimized native,
+ASan/UBSan, Pilot and wasm32 with no fuel exhaustion. The native library has
+3,371 Lean approvals and 2,051 residual checks. The sift fault failed both heap cases and the parent fault failed one.
+The two name faults failed nine and six cases.
+The document and link faults failed one each. All 28 implementation
+screens ran separately, refusing 653 changes with 21 explained
+equivalents and zero timeouts.
+
+The [host check](host-evidence.json) saw 13 checked order returns and
+exit 101 from the Rust-only replacement. The exhaustive check matched
+Rust on 97,656 lists, including 97,330 refusals. The generated checks
+ran one million inputs per entry, including the new form decoder.
+
+The [integrated suite](integration.json) passed 127 macOS tests, failed
+the Swift scroll test and left 77 upstream ignores in place. The first
+stock navigation check passed. [Paired reruns](oracle/navigation-retries.json)
+then reproduced the failure twice per binary on identical Swift inputs.
+
+The integrated suite required 61 distinct checked ABI returns. Original tests caught 43 bypasses. Supplemental comparisons
+caught the other 18. The separate probe rejected all 19 targeted bypasses. No credit came from a missing
+trace alone. The CLI passed 166 tests and failed the same fixture
+as stock Rust. Both omit the expected word persisted-state in
+push.evolution-refused. The full command exited 1. No row claims rung 3.
