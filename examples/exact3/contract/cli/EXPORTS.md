@@ -517,3 +517,13 @@ absent-leaf operation. Requests 1, 2 and 3 ask for symlink metadata,
 canonical parent and directory status. Keep the parent reply during
 the final check. Return 4 for a joined key, 0 for no key, -1 for a
 short loan and -2 for invalid state.
+
+## Manifest tools
+
+[manifest_tools.lsrk](shared/manifest_tools.lsrk) uses the frozen
+`CliToolEntry` and `CliToolBatch` with u32 first and count.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_tools_begin`, `cli_tools_add`, `cli_tools_find` | Own an ordered tool suffix and find the first row for a name handle. |
+| `cli_tools_stage`, `cli_tools_commit` | Copy the five transport words for the pending append. Validate both cursors, the tools array and the next ordinal. Publish all five words together on success and preserve the original on error. |

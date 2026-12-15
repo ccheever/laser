@@ -586,6 +586,15 @@ Use the diagnostic batch above for the first or all compile errors in
 tests/it/docs.rs, tests/it/vocab.rs and tests/it/vocab/entries.rs. Keep
 the file and span of each error on the same lease as the compiled text.
 
+## agent
+
+For src/agent_manifest.rs import `shared/manifest_tools.lsrk`.
+Use `cli_tools_begin`, `cli_tools_add` and `cli_tools_find` for the
+manifest tools field. Wrap cli_append_tool with `cli_tools_stage`
+and `cli_tools_commit`. Remove the Rust checkpoint and reset in
+agent/oracle/adapter/build.rs. A -1 now requires only larger loans
+and a retry. The original published row and byte counts remain intact.
+
 ## Verification
 
 On compiler 335a4d45 the joined diagnostic build passed four tests on
@@ -723,4 +732,7 @@ The `resolve_inputs.lsrk` join on 335a4d45 passed 76 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `missing_key.lsrk` join on 335a4d45 passed 78 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `manifest_tools.lsrk` join on 335a4d45 passed 81 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

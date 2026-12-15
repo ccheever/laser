@@ -35,7 +35,7 @@ forma_param_lines::ParamLine	payload	contract/cli/src/forma_contract.rs,contract
 session::with_cx	callback	contract/cli/src/forma_import_css.rs,contract/cli/src/session.rs	974	published
 ResolveInputs	storage	contract/cli/src/resolve.rs	872	published
 cx::missing_file_key	callback	contract/cli/src/resolve.rs	872	published
-AgentManifest::tools	storage	contract/cli/src/agent_manifest.rs	849	open
+AgentManifest::tools	storage	contract/cli/src/agent_manifest.rs	849	published
 ToolEntry	payload	contract/cli/src/agent_manifest.rs	849	open
 cache::SessionCache	storage	contract/cli/src/cache.rs,contract/cli/src/cx.rs,contract/cli/src/session.rs	784	open
 typescript::Table::node	callback	contract/cli/src/typescript.rs	753	open
