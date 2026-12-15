@@ -157,6 +157,14 @@ and Looks::read_publication, the declaration metadata, Debug formatting,
 user-defined TrackValue and Lerp bodies, and the integrated frame buffers.
 See [NOTES](NOTES.md) for what a K game must provide.
 
+The standalone panic comparison compiles the original private name table
+and restart observer beside their K adapters. It compares seven refusals,
+including the exact panic text, the counters and which names remain after
+each overflow. The packed directory borrows u32-sized spans. Oversized
+loans are rejected at the generated ABI and the adapter checks the total
+byte count before growing the storage. The projection validates a lookup
+as a u64 before converting it to a live u32 slot.
+
 The generated comparison uses seed 3861. A million cases per byte entry
 exercise nested typed payloads, malformed data, ordinal keys, UTF-8 names
 and invalid UTF-8. Refusals include the path, actual length, limit and
@@ -169,9 +177,9 @@ The generic game graph, unwinding and weak references remain Rust observations.
 
 ## Size accounting
 
-The nine production sources listed in join have 1,356 lines. The
-adapter has 390 lines, comprising 210 Rust lines and 180 Python lines.
-The other harness sources and check.sh have 2,403 lines, including 1,181
+The nine production sources listed in join have 1,361 lines. The
+adapter has 421 lines, comprising 233 Rust lines and 188 Python lines.
+The other harness sources and check.sh have 2,652 lines, including 1,336
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.

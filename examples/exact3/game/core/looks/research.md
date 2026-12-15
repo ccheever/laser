@@ -345,3 +345,34 @@ The final name-work scan rejected 40 of 40 mutations including the
 new threshold assertions. The generated group ledger accepted the
 receipt and contained exactly one row for each of the eleven paths.
 The lead remains responsible for publishing the combined receipt.
+
+## Independent rerun from an archive
+
+I extracted e789a238e with git archive and ran the group driver from the
+root of that checkout. Its output directory is outside the archive. I
+also ran the production build without RUST_TREE, EXACT3_BASE, EXACT3_PIN
+or KPORT. The two builds gave byte-identical K joins, native archives
+and Wasm modules. Both targets approved 2,601 of 4,895 sites, retaining
+2,294 checks each. Linux x86-64 was the available host. No macOS run
+is claimed. The group ledger now uses newline counts and the driver
+compares every one of them with the current Rust input.
+
+The former observer adapter asserted a zero status for both absent
+restore history and a full pending log. These now reconstruct the two
+distinct Rust panics. The name projection passes an empty slice to K
+for absent work. A seed into absent work returns a refusal. Earlier work
+accounting preflighted the combined shift and rebuild charge. The Rust
+table increments each comparison as it happens, then charges shifts,
+removes the entry and charges a diagnostic rebuild last. A rebuild
+overflow therefore leaves the removal visible. The K table now preserves
+that order. The new comparison catches both Rust and adapter panics and
+reads the surviving counters and entries. It also checks the absent
+projection and both restart failures.
+
+A slot above u32::MAX in the name directory could alias a low projection
+slot. The projection now compares against live before narrowing for both
+statement and withdrawal. The new vectors use slot 1 with live 1, the
+sentinel and 2^32. Additional cases exercise owner reconstruction, change
+and publication accessors, exact track endpoint requests, the inactive
+interpolation weight, printable names, short debug buffers, stale spans
+and storage at the rebuild threshold.
