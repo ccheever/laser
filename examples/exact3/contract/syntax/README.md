@@ -17,7 +17,8 @@ grouping, child order and node addresses. The parser cursor handles
 top-level dispatch, recovery, disabled declarations, timelines,
 ungrouped imports, function and action signatures, view and statement dispatch and depth,
 conditional chains, match arms, literal attributes,
-call delimiters, argument names, pending method
+call delimiters, name binding and diagnostics, platform and dotted keys,
+argument names, timer repairs, duplicate attribute checks, pending method
 resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
 describe the representation. Grammar entry and exit, most parsing,
 expansion, rewriting and source formatting still use Rust.
@@ -770,7 +771,7 @@ again in Node. Only a successful run writes [evidence.json](evidence.json).
 
 Scaffolding measured with wc -l comprises 2,755 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 5,150 lines, including its adapter. The compiler
+check and oracle add 5,465 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge

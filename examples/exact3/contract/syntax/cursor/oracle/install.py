@@ -17,13 +17,6 @@ def replace(path, start, stop, replacement):
     b = text.index(stop, a)
     file.write_text(text[:a] + replacement + text[b:])
 
-replace("parser/names.rs", "/// The words no binder may be.", "/// The refusal of a reserved", """
-/// Whether this word is reserved at a binding site.
-pub fn is_reserved(w: &str) -> bool {
-    syntax_ffi::cs_is_reserved(w.as_bytes()).unwrap()
-}
-
-""")
 replace("parser.rs", "                    errors.sort_by_key(", "                    let kept =",
         "                    let errors = ordered_errors(None, errors);\n")
 with (src / "parser.rs").open("a") as file:
@@ -95,7 +88,6 @@ replace("parser.rs", "    fn node(&mut self, out: &mut Vec<Node>)",
         "    /// Whether the line begins", (adapter / "nodes.rs").read_text())
 replace("parser.rs", "    pub(super) fn stmt(&mut self, action: Span)",
         "    // ---- view ", (adapter / "statements.rs").read_text() + "\n")
-replace("parser/names.rs", "/// A view's `else` or `case`", "impl Parser<'_> {", "")
 replace("parser/blocks.rs", "pub(crate) struct CstSink {",
         "    /// Deterministic sequential binder", (adapter / "intervals.rs").read_text() + "\n")
 replace("parser.rs", "    p.cst = Some(blocks::CstSink::default());",
@@ -117,23 +109,4 @@ replace("parser/migration.rs", "            opt_seq: 0,", "            cst: None
 
 replace("parser.rs", "    fn expect_punct(&mut self,", "    fn newline(&mut self)",
         (adapter / "consume.rs").read_text() + "\n")
-replace("parser/names.rs", "    pub(super) fn ident(&mut self)", "    /// A name where the grammar", """
-    pub(super) fn ident(&mut self) -> R<(String, Span)> {
-        self.read_name(3)
-    }
-
-    fn read_name(&mut self, mode: u32) -> R<(String, Span)> {
-        let at = self.pos;
-        let span = self.consume_expected(mode, "")?;
-        let TokenKind::Ident(word) = &self.tokens[at].kind else { unreachable!() };
-        Ok((word.clone(), span))
-    }
-
-""")
-replace("parser/names.rs", "    pub(super) fn field_name(&mut self)", "/// A `timer` (or `interval`)", """
-    pub(super) fn field_name(&mut self) -> R<(String, Span)> {
-        self.read_name(4)
-    }
-}
-
-""")
+shutil.copyfile(adapter / "names.rs", src / "parser/names.rs")

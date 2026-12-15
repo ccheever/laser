@@ -930,3 +930,28 @@ including 93 diagnostic retries. The eight new seeded faults were
 rejected. Both targets approved 1,532 of 2,600 sites with 1,068
 residual. All 167 syntax tests and the dependent validation test
 passed with the adapter installed.
+
+## Whole name module replacement
+
+The installed test adapter replaces the complete parser/names.rs.
+No table or message is copied from that file. K issues the name and
+span results, commits successful lookahead, and sets the expression
+depth after a dotted argument's child returns. A caller still parses
+that child. The adapter translates three temporary references back
+to a Rust enum for clients. The non-consuming platform predicate
+also supplies the vnext key lookup.
+
+At scratch/names-abi all 67 tests passed across the three builds.
+The vector fragments matched the committed compressed files. Wasm
+matched 118 name projections, 63 short-buffer attempts, 100 token
+expectations and 93 short token loans. Both builds approved 1,553
+of 2,630 sites with 1,077 residual. All 37 targeted changes were
+rejected, including ten new policy faults. The installed crate passed
+167 syntax tests and one dependent test.
+
+Two harness attempts failed first. The adapter hit “missing
+documentation for a function” at is_reserved. It now documents
+the public function. The replay tried to assign a different slice
+to a local and got “[LSR1013] cannot rebind slice/view”. Pass
+immutable words to the replay helper. Both diagnostics are retained
+in scratch/names-abi under missing-docs.log and slice.log.

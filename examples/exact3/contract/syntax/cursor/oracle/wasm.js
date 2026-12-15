@@ -401,3 +401,87 @@ while(atExpect<expectations.length) {
 }
 assert.equal(atExpect,expectations.length)
 console.log(compared,"Wasm token expectations,",shortExpect,"short loans matched")
+
+const nameCases=fs.readFileSync("names.bin")
+let atName=0, matchedNames=0, shortNames=0
+function nameU32() {
+  const x=nameCases.readUInt32LE(atName)
+  atName+=4
+  return x
+}
+function nameBytes() {
+  const n=nameU32()
+  atName+=n
+  return nameCases.subarray(atName-n,atName)
+}
+function argName(i,s) {
+  const p=events+32*i
+  mem.write(s,p)
+  return pair(i,p,s.length)
+}
+while(atName<nameCases.length) {
+  const src=nameBytes(), mode=nameU32(), end=nameU32(), expected=nameBytes().toString()
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,11*words[27]), bytes=pair(1,order,words[29])
+  const w=argName(2,[3,7,9].includes(mode)?"derive":"state")
+  const name=argName(3,"count"), form=argName(4,mode===2?":":mode===4?"as none":"as")
+  let actual="", posName=0
+  if(mode<2) {
+    const key=argName(2,mode?"interval":"timer")
+    const size=Buffer.byteLength(expected)
+    assert.equal(api.laser_cs_timer_hint(key,rows,bytes,pair(5,addr,size-1),out),0)
+    assert.equal(words[24],0xffffffff)
+    shortNames++
+    assert.equal(api.laser_cs_timer_hint(key,rows,bytes,pair(5,addr,size),out),0)
+    actual=mem.subarray(addr,addr+words[24]).toString()
+  } else {
+    const request=mode<6?2:mode<8?3:mode===10?5:mode-8
+    if(mode===8) {
+      assert.equal(api.laser_cs_p_line(0,1,rows,bytes,pair(5,addr,512),out),0)
+      assert.equal(words[24],0)
+      posName=words[25]
+    } else if(mode===9) posName=1
+    const policy=n=>api.laser_cs_p_name_policy(request,posName,rows,bytes,w,name,form,pair(5,addr,n),out)
+    if(expected && mode!==6 && mode!==10) {
+      assert.equal(policy(Buffer.byteLength(expected)-1),0)
+      assert.equal(words[24],0xffffffff)
+      shortNames++
+    }
+    assert.equal(policy(512),0)
+    if(mode===10) {
+      assert.deepEqual([words[24],words[25]],[0,expected?2:0])
+      if(expected) {
+        const size=Buffer.byteLength(expected.split(" ")[0])
+        const state=pair(6,stack,2)
+        mem.writeBigUInt64LE(123n,stack)
+        assert.equal(api.laser_cs_p_read_key(0,0,rows,bytes,state,pair(5,addr,size-1),out),0)
+        assert.equal(words[24],6)
+        assert.equal(mem.readBigUInt64LE(stack),123n)
+        shortNames++
+        assert.equal(api.laser_cs_p_read_key(0,0,rows,bytes,state,pair(5,addr,size),out),0)
+        assert.equal(words[24],0)
+        posName=mem.readUInt32LE(stack)
+        actual=mem.subarray(addr,addr+words[25]).toString()+" "+mem.readUInt32LE(stack+4)
+      }
+    } else if(words[24]===0) {
+      posName=words[25]
+      if(mode===6 && posName===1) actual="persist"
+    } else {
+      assert.equal(words[24],[0,0,8,11,11,11,0,17,1,2][mode])
+      actual=mem.subarray(addr,addr+words[25]).toString()
+    }
+  }
+  assert.equal(posName,end)
+  assert.equal(actual,expected)
+  matchedNames++
+}
+assert.equal(atName,nameCases.length)
+assert.equal(api.laser_cs_p_named_row(18,9,3,7,pair(0,stack,4),out),0)
+assert.deepEqual([words[24],words[25]],[0,11])
+assert.deepEqual([...new BigUint64Array(mem.buffer,stack,4)],[9n,3n,7n,19n])
+console.log(matchedNames,"Wasm name cases,",shortNames,"short loans matched")

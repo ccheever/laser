@@ -226,5 +226,15 @@ seeds=[
     ('consume_limit','or start>=count or mode>4','or start>=count or mode>5','cursor_field_mode'),
     ('consume_error','return CsResult(status: token.status, value: size)','return CsResult(status: token.status, value: size+1)','expected'),
     ('consume_short','if size==CS_NONE: return invalid\n  return CsResult(status: token.status','if size==CS_NONE: return CsResult(status: 0, value: 0)\n  return CsResult(status: token.status','expected'),
+    ('policy_type', 'r=cs_p_type_annotation(p:, tokens:, text:, w:, name:, form:, edit dst:)', 'r=cs_p_type_annotation(p:, tokens:, text:, w:, name:, form: b"", edit dst:)', 'names'),
+    ('policy_cont', 'if n!=0: r=CsResult(status: 1, value: n)', 'if n!=0: r=CsResult(status: 2, value: n)', 'names'),
+    ('policy_line', 'if n!=0: r=CsResult(status: 2, value: n)', 'if n!=0: r=CsResult(status: 1, value: n)', 'names'),
+    ('policy_retry', 'if r.value==CS_NONE: return invalid', 'if r.value==CS_NONE: return r', 'names'),
+    ('policy_width', 'if width==CS_NONE: return r', 'if width==CS_NONE: return invalid', 'cursor_key_commit'),
+    ('policy_platform', 'if cs_p_platform_attr_ahead(p:, tokens:, text:): return CsResult(status: CS_OK, value: 2)', 'if cs_p_platform_attr_ahead(p:, tokens:, text:): return CsResult(status: CS_OK, value: 3)', 'cursor_key_commit'),
+    ('policy_column', 'state[1]=tokens[(p.pos-2)*11+3]', 'state[1]=tokens[(p.pos-2)*11+2]', 'cursor_key_commit'),
+    ('policy_state', 'if key.status==CS_OK:\n    state[0]=p.pos', 'if key.status!=CS_OK:\n    state[0]=p.pos', 'cursor_key_commit'),
+    ('policy_depth', 'cells[3]=as_u64(p.last)', 'cells[3]=as_u64(last)', 'cursor_key_commit'),
+    ('policy_key', 'if cells.len<4: return CsResult(status: CS_TOKEN_FULL, value: last)', 'if cells.len<=4: return CsResult(status: CS_TOKEN_FULL, value: last)', 'cursor_key_commit'),
 ]
 run(tests,seeds)

@@ -492,3 +492,26 @@ the first three modes. Status zero returns the next position.
 Statuses 8, 9 and 10 give the length of an expectation, reserved
 word or name diagnostic. CS_NONE signals invalid input or a short
 buffer. Only success advances the cursor.
+
+## Name checks and key publication
+
+The scratch installer replaces parser/names.rs as a unit. The adapter
+encodes tokens, loans output buffers, requests a child expression from
+the calling grammar and decodes the returned row. K decides which keys
+and binders to accept, writes diagnostics and commits token positions.
+
+Pass cs_p_name_policy the same initialized stream as cs_p_consume.
+Modes 0 through 3 check a continuation, the initializer line, a type
+annotation and persistence. On success use the returned position. The
+first refusal uses the caller's context ID. The others have status 2
+for an expected expression, 8 for an expectation, 11 for an expected
+newline and 17 for persistence on a derive. The value is a byte count.
+Mode 4 returns the dotted word count and mode 5 the platform key width.
+Zero means absent. Neither lookahead moves the parser.
+
+For cs_p_read_key pass zero words for a platform attribute or the
+dotted word count for a named argument. On success state[0] holds
+the position past the equals sign and state[1] the final name column.
+Discard a short buffer and retry with the previous state. After
+the expression returns, cs_p_named_row publishes the name, child
+and original span handles followed by the new expression depth.

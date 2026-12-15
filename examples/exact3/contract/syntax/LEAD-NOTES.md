@@ -309,3 +309,11 @@ For completed non-control statements use cs_p_value_statement or
 cs_p_invocation. Sibling drivers can keep the live parser and tree
 across those calls. cs_p_action_line starts a separate generation.
 Only use its returned row IDs within that generation.
+
+## Thirteenth merge at aa1a78cb3
+
+The fetch was unchanged. All six group notes were reviewed. The
+members ledger request remains satisfied and there is no new shared
+declaration request. Cursor consumers can use cs_p_name_policy for
+non-consuming dotted and platform lookahead, and cs_p_read_key to
+commit the name and position after a successful lookahead.
