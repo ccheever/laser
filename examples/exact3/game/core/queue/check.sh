@@ -10,7 +10,6 @@ case ${1:-check} in
     build|mutate) ;;
     *) echo "Usage: check.sh [build|bench|mutate]" >&2; exit 2 ;;
 esac
-if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
 echo "Queue scratch $TMPDIR"
 cd "$TMPDIR"
 python3 "$Q/oracle/join.py" >queue.lsrk
@@ -30,7 +29,12 @@ if [[ ${1:-check} == mutate ]]; then
     bash "$Q/oracle/faults.sh"
     exit 0
 fi
-unset GC_QUEUE_SKIP
+# Follow the workspace's bun-pin.mjs convention when the pinned
+# installation exists. Otherwise use the caller's Bun on PATH.
+bun_pin=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["packageManager"].split("@")[1])' "$RUST_TREE/package.json")
+if [[ -n ${HOME:-} && -x "$HOME/.bun-$bun_pin/bin/bun" ]]; then
+    export PATH="$HOME/.bun-$bun_pin/bin:$PATH"
+fi
 bash "$Q/oracle/stock.sh"
 # Keep the independent Cargo builds single-job. They have separate
 # scratch trees, flag sets and target directories.
@@ -50,3 +54,4 @@ wait "$observe"
 wait "$integrate"
 bash "$Q/oracle/bypass.sh"
 python3 "$Q/oracle/evidence.py" 3
+echo "Queue evidence $TMPDIR/evidence.json"

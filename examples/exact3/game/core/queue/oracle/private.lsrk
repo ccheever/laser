@@ -121,11 +121,20 @@ pub fn test_gc_queue_press_limit() -> bool:
 		a[p+7]=90
 	let event=b"\x00\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x00\x01\x00\x00\x00x"
 	if gc_sim_input(event:, now: 0, active: false, capsule: false, delivery: false, buffered: b"", fault: 0)!=4294967295: return false
-	return gc_sim_input(event:, now: 0, active: false, capsule: false, delivery: false, buffered: a.as_slice(), fault: 0)==2
+	if gc_sim_input(event:, now: 0, active: false, capsule: false, delivery: false, buffered: a.as_slice(), fault: 0)!=2: return false
+	if gc_sim_input(event:, now: 1, active: false, capsule: false, delivery: false, buffered: a.as_slice(), fault: 0)!=1: return false
+	let repeat=b"\x00\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x00\x03\x00\x00\x00AAZ"
+	if gc_sim_input(event: repeat, now: 0, active: false, capsule: false, delivery: false, buffered: a.as_slice(), fault: 0)!=0: return false
+	a[0]=255
+	a[1]=0
+	a[4084]=0
+	a[4085]=0
+	return gc_sim_input(event:, now: 0, active: false, capsule: false, delivery: false, buffered: a.as_slice().take(4088), fault: 0)==0
 
 pub fn test_gc_queue_guard_state() -> bool:
 	var live=GcQueueOwner(generation: 0, next_generation: 0, serial: 12, active: false, capsule: false)
-	var guard=GcQueueGuard(generation: 0, capsule: false, detached: false)
+	var guard=gc_queue_new_guard()
+	if guard.detached or guard.capsule or guard.generation!=0: return false
 	if gc_queue_begin(edit live:, capsule: true, pending: b"\x00\x00\x00\x00", reuse: false)!=2: return false
 	if not live.active or not live.capsule or live.generation!=1 or live.next_generation!=1: return false
 	if gc_queue_park(edit live:, edit guard:)!=1 or live.active: return false
@@ -196,8 +205,8 @@ pub fn test_gc_queue_publish() -> bool:
 	if early.status!=0 or early.arguments!=0 or not early.trace or not early.refresh or e[0]!=3: return false
 	let silent=gc_queue_publish(completion: 0, at: 0, ticks: ticks.as_slice(), tags:, queued: 2, argument: false, bypass: false, active: false, seed: 0, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
 	if silent.trace or silent.status!=0: return false
-	if gc_queue_insert(edit handles: a.as_mut_slice(), count: 3, at: 1)!=GC_QUEUE_INVALID: return false
-	if gc_queue_insert(edit handles: a.as_mut_slice(), count: 2, at: 3)!=GC_QUEUE_INVALID: return false
+	if gc_queue_insert(edit handles: a.as_mut_slice(), count: 3, at: 1): return false
+	if gc_queue_insert(edit handles: a.as_mut_slice(), count: 2, at: 3): return false
 	if gc_queue_args_request(same_type: true, keep_given: true)!=2: return false
 	if gc_queue_args_request(same_type: true, keep_given: false)!=1: return false
 	if gc_queue_args_request(same_type: false, keep_given: true)!=3: return false
@@ -237,3 +246,39 @@ pub fn test_gc_queue_binary_frames() -> bool:
 	if n!=18 or a[17]!=255: return false
 	let m=gc_sim_send(edit dst: a.as_mut_slice(), now: 8, topic: b"", payload: b"\xff")
 	return m==22 and a[21]==255
+
+pub fn test_gc_queue_loan_limit() -> bool:
+	if gc_queue_frame_loan(message: true, topic: 1, payload: 4294967272)!=4294967294: return false
+	if gc_queue_frame_loan(message: true, topic: 1, payload: 4294967273)!=0: return false
+	if gc_queue_frame_loan(message: false, topic: 0, payload: 4294967277)!=4294967294: return false
+	if gc_queue_frame_loan(message: false, topic: 0, payload: 4294967278)!=0: return false
+	return gc_queue_frame_loan(message: true, topic: 4294967295, payload: 4294967295)==0
+
+pub fn test_gc_queue_precedence() -> bool:
+	let max: u64=18446744073709551615
+	let over=gc_queue_reserve(active: true, serial: max, used: 4294967295, size: 1)
+	if over.status!=5 or over.serial!=max or over.used!=4294967295: return false
+	let idle=gc_queue_reserve(active: false, serial: max, used: 4294967295, size: 1)
+	if idle.status!=0 or idle.serial!=max or idle.used!=4294967295: return false
+	let busy=gc_sim_record_capsule_inputs(pending: b"", active: true, spent: max)
+	if busy.action!=GC_QUEUE_INVALID or busy.generation!=max: return false
+	let denied=gc_sim_release_inputs(log: b"x", through: max, confirmed: max, skip: false)
+	if denied.status!=8 or denied.length!=1: return false
+	if gc_queue_finish(request: 4, decoded: false, accept_any: false, content_code: 77)!=3: return false
+	if gc_queue_finish(request: 4, decoded: true, accept_any: true, content_code: 77)!=0: return false
+	if gc_queue_finish(request: 6, decoded: true, accept_any: true, content_code: 77)!=77: return false
+	if gc_queue_finish(request: 1, decoded: true, accept_any: true, content_code: 77)!=1: return false
+	return gc_queue_content(false)==496
+
+pub fn test_gc_queue_short_tables() -> bool:
+	var ticks: FixedArray[u64, 1]=fixed_new()
+	var e: FixedArray[u32, 2]=fixed_new()
+	var a: FixedArray[u32, 1]=fixed_new()
+	e[0]=77
+	a[0]=88
+	let missing=gc_queue_publish(completion: 0, at: 0, ticks: ticks.as_slice(), tags: b"", queued: 0, argument: false, bypass: false, active: true, seed: 0, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
+	if missing.status!=GC_QUEUE_INVALID or e[0]!=77: return false
+	let short=gc_queue_publish(completion: 0, at: 0, ticks: ticks.as_slice(), tags: b"\x04", queued: 0, argument: true, bypass: false, active: true, seed: 0, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
+	if short.status!=GC_QUEUE_INVALID or e[0]!=77 or a[0]!=88: return false
+	let failed=gc_queue_publish(completion: 3, at: 0, ticks: ticks.as_slice(), tags: b"", queued: 0, argument: true, bypass: false, active: true, seed: 0, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
+	return failed.status==3 and e[0]==77 and a[0]==88

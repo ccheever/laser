@@ -214,7 +214,8 @@ impl Sim {
         .unwrap();
         assert!(request != 3, "`set_args` takes the game's own `Args` type");
         let payload = data::encode(&args);
-        let size = k::gc_queue_frame_size(false, 0, payload.len().try_into().unwrap()).unwrap();
+        let size = k::gc_queue_frame_loan(false, 0, payload.len().try_into().unwrap()).unwrap();
+        assert_ne!(size, 0, "input frame exceeds the queue loan");
         let mut bytes = vec![0; size.try_into().unwrap()];
         let n = k::gc_sim_set_args(&mut bytes, self.world.tick, true, &payload).unwrap();
         assert_ne!(n, u32::MAX, "`set_args` takes the game's own `Args` type");
@@ -238,12 +239,13 @@ impl Sim {
     pub fn send(&mut self, topic: &str, value: impl Data) -> Result<(), Refused> {
         self.whole();
         let payload = data::encode(&value);
-        let size = k::gc_queue_frame_size(
+        let size = k::gc_queue_frame_loan(
             true,
             topic.len().try_into().unwrap(),
             payload.len().try_into().unwrap(),
         )
         .unwrap();
+        assert_ne!(size, 0, "input frame exceeds the queue loan");
         let mut bytes = vec![0; size.try_into().unwrap()];
         let n = k::gc_sim_send(&mut bytes, self.world.tick, topic.as_bytes(), &payload).unwrap();
         self.input(data::decode(&bytes[..n as usize]).unwrap())

@@ -72,7 +72,7 @@ fn main() {
             let _guard = s.record_capsule_inputs().unwrap();
             println!("{:?}", s.send("exact.dev/", 1u32));
         }
-        "is_attached" => println!("{}", s.record_inputs().is_attached()),
+        "new" | "is_attached" => println!("{}", s.record_inputs().is_attached()),
         "release_inputs" => {
             let _guard = s.record_inputs();
             s.input(press(0)).unwrap();

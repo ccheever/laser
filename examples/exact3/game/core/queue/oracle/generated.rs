@@ -141,7 +141,12 @@ fn probe(i: u32, seed: u64) -> bool {
         topic.push(255)
     }
     let mut dst = vec![0; topic.len() + payload.len() + 21];
-    let space = k::gc_queue_frame_size(true, topic.len() as u32, payload.len() as u32).unwrap();
+    let space = k::gc_queue_frame_size(
+        true,
+        topic.len().try_into().unwrap(),
+        payload.len().try_into().unwrap(),
+    )
+    .unwrap();
     assert_eq!(space, dst.len() as u64);
     let size = k::gc_sim_send(&mut dst, at, &topic, &payload).unwrap();
     if let Ok(topic) = String::from_utf8(topic) {
@@ -161,7 +166,7 @@ fn probe(i: u32, seed: u64) -> bool {
     let size = k::gc_sim_set_args(&mut dst, at, true, &payload).unwrap();
     assert_eq!(
         size as u64,
-        k::gc_queue_frame_size(false, 0, payload.len() as u32).unwrap()
+        k::gc_queue_frame_size(false, 0, payload.len().try_into().unwrap()).unwrap()
     );
     let expected = InputEvent {
         at: Tick(at),
@@ -181,7 +186,7 @@ fn probe(i: u32, seed: u64) -> bool {
     let id = (seed >> 1) + 1;
     let mut want = id.to_le_bytes().to_vec();
     want.extend(at.to_le_bytes());
-    want.extend((held.len() as u32).to_le_bytes());
+    want.extend(u32::try_from(held.len()).unwrap().to_le_bytes());
     want.extend(&held);
     assert_eq!((written.status, written.serial), (0, id));
     assert_eq!(page, want, "log {i} {seed}");
@@ -206,7 +211,7 @@ fn probe(i: u32, seed: u64) -> bool {
     assert_eq!(row.remaining, if since > id { since } else { 0 });
     assert_eq!(row.first, if since == 0 { 20 } else { 0 });
     if since == 0 {
-        assert_eq!((row.tick, row.length), (at, held.len() as u32))
+        assert_eq!((row.tick, row.length), (at, held.len().try_into().unwrap()))
     }
     let through = if n & 2 != 0 { at } else { at.saturating_sub(1) };
     let cut = k::gc_sim_release_inputs(&page, through, u64::MAX, false).unwrap();

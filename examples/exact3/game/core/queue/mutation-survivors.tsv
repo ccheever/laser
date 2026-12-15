@@ -1,2 +1,2 @@
 file	line	was	became	reason
-inputs.lsrk	65	<	<=	At 13 bytes either loan has exactly the event header and a four-byte tag. No pointer or contact body fits. Both paths return false.
+inputs.lsrk	67	<	<=	At 13 bytes either loan has exactly the event header and a four-byte tag. No pointer or contact body fits. Both paths return false.

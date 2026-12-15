@@ -48,7 +48,7 @@ mod queue {
 #[cfg(debug_assertions)]
 fn log_usage(log: &QueuedLog) -> (usize,usize) {
     let bytes=log.iter().fold(0,|total,page|crate::queue::gc_queue_charge(page,total).unwrap());
-    (log.len(), bytes as usize)
+    (log.len(), usize::try_from(bytes).unwrap())
 }
 #[derive(Default)]
 struct Trace {
@@ -65,7 +65,7 @@ impl std::ops::Deref for Trace {
     change('checkpoints.rs','''Rc::make_mut(&mut self.trace.borrow_mut().log)
                 .retain(|(_, tick, _)| tick.0 >= self.confirmed);''','''Rc::make_mut(&mut self.trace.borrow_mut().log).retain(|page| !crate::queue::gc_queue_trim(page,self.confirmed,false).unwrap());''')
     change('checkpoints.rs','trace.active && checkpoint.state.recording != trace.generation',
-           '!crate::queue::gc_queue_may_restore(trace.active,trace.generation as u64,checkpoint.state.recording as u64).unwrap()')
+           '!crate::queue::gc_queue_may_restore(trace.active,trace.generation,checkpoint.state.recording).unwrap()')
 else:
     raise ValueError(mode)
 for path in (root/'game').rglob('*.rs'):

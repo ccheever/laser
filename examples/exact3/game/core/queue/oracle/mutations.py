@@ -10,6 +10,11 @@ names={}
 for m in re.finditer(r'^(?:pub )?fn (\w+)\(.*\n(?:\t.*\n)*',source,re.M):
     names[m[1]]=m[0]
 faults=[
+    ('gc_queue_frame_loan','size>=4294967295','size>4294967295','loan_limit'),
+    ('gc_queue_new_guard','detached: false','detached: true','guard_state'),
+    ('gc_queue_publish','before>queued','false','short_tables'),
+    ('gc_queue_finish','return GC_QUEUE_DECODE','return 0','precedence'),
+    ('gc_queue_content','registered:,','registered: true,','precedence'),
     ('gc_sim_record_inputs','spent+1','spent','guard'),
     ('gc_input_recording_is_attached','not detached','detached','guard'),
     ('gc_input_recording_detach','action=GC_QUEUE_PARK','action=GC_QUEUE_STAY','guard'),
@@ -37,10 +42,10 @@ faults=[
     ('gc_sim_input','if limit==1','if limit==2','press_limit'),
     ('gc_queue_finish','if accept_any','if not accept_any','framing'),
     ('gc_queue_content','registered:,','registered: false,','framing'),
-    ('gc_sim_send','+21>','+21>=','framing'),
+    ('gc_sim_send','size>dst.len','size>=dst.len','framing'),
     ('gc_sim_send','src: payload, text: false','src: payload, text: true','binary_frames'),
     ('gc_sim_set_args','text: false','text: true','binary_frames'),
-    ('gc_sim_set_args','+17>','+17>=','framing'),
+    ('gc_sim_set_args','size>dst.len','size>=dst.len','framing'),
     ('gc_queue_consume','event.tail(9), slots: true','event.tail(9), slots: false','anchors'),
     ('gc_queue_consume','held.tail(9), slots: true','held.tail(9), slots: false','anchors'),
     ('gc_queue_consume','b==GC_EVENTS_BAD: return false','b==GC_EVENTS_BAD: return true','anchors'),

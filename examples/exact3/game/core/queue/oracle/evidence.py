@@ -48,7 +48,8 @@ assert len(claims) == len(owned) == 7 and set(owned) == {c["rust_path"] for c in
 for claim in claims:
     reference = Path(os.environ["RUST_TREE"]) / claim["rust_path"]
     assert reference.read_bytes().count(b"\n") == int(claim["rust_lines"])
-    assert int(claim["rung"]) <= stage and claim["k_paths"]
+    assert int(claim["rung"]) == stage and claim["k_paths"]
+    assert claim["status"] == ("replayed" if claim["kind"] == "test" else "complete")
     for entry in claim["k_paths"].split():
         source = (q.parent / entry).resolve()
         assert source.is_relative_to(q) and source.is_file()
@@ -67,7 +68,25 @@ for name in ("guards.txt", "traces.txt", "admissions.txt", "normalized.txt"):
     assert sha(name) == sha(q / "oracle" / name)
     vectors[name] = dict(rows=len(Path(name).read_text().splitlines()), sha256=sha(name))
 observer = rust("observer")
-assert observer["passed"] == 25
+def passed(path):
+    return set(re.findall(r"^test (\S+) \.\.\. ok$", Path(path).read_text(), re.M))
+
+
+# Name every case in the assigned source at this pin, including the
+# extra held case enabled only by the two-contact build.
+modules = {"queued_tests": "sim::queued_tests", "input_recording": "sim::input_recording::tests"}
+assigned = {}
+extra = set()
+for file in owned:
+    path = Path(os.environ["RUST_TREE"]) / file
+    module = modules.get(path.stem, path.stem)
+    prefix = "" if module == "development" else module + "::"
+    for contact, name in re.findall(r"(#\[cfg\(exact_game_two_contacts\)\]\s*)?#\[test\]\s+fn (\w+)", path.read_text()):
+        assigned.setdefault(module, set()).add(prefix + name)
+        if contact:
+            extra.add(prefix + name)
+expected = set.union(*assigned.values())
+assert extra and expected == passed("observer.log") and len(expected) == observer["passed"]
 calls = Path("observed").read_text().splitlines()
 assert {s.split()[1] for s in calls} == set(Path("admissions.txt").read_text().splitlines())
 generated = re.fullmatch(r"Generated (\d+) cases per entry, (\d+) decoded, (\d+) malformed",
@@ -106,17 +125,12 @@ if stage == 3:
         core=rust("core"), replay=rust("replay"), contacts=rust("contacts"),
         bun=subprocess.check_output(["bun", "--version"], text=True).strip(),
     )
-    cases = {}
     core = Path("core.log").read_text()
-    for module in ("sim::queued_tests", "sim::input_recording::tests", "held", "queued", "input_current"):
-        cases[module] = len(re.findall(r"^test " + module + r"::.* \.\.\. ok$", core, re.M))
-
-    start = core.index("Running tests/development.rs")
-    cases["development"] = int(re.search(r"test result: ok\. (\d+) passed", core[start:])[1])
-    assert cases == {"sim::queued_tests": 2, "sim::input_recording::tests": 1,
-                     "held": 6, "queued": 2, "input_current": 8, "development": 5}
-    assert receipt["rung3"]["contacts"]["passed"] == 7
-    assert "test held::two_contacts_keep_their_own_anchors_through_a_save_and_either_release_order ... ok" in Path("contacts.log").read_text()
-    receipt["rung3"]["assigned_default_cases"] = cases
+    default = passed("core.log")
+    assert expected - extra <= default
+    assert assigned["held"] == passed("contacts.log")
+    receipt["rung3"]["assigned_default_cases"] = {
+        module: len(names & default) for module, names in assigned.items()
+    }
     assert "test every_test_file_is_registered ... ok" in core
-(q / "evidence.json").write_text(json.dumps(receipt, indent=2) + "\n")
+Path("evidence.json").write_text(json.dumps(receipt, indent=2) + "\n")

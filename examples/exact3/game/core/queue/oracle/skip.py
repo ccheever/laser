@@ -4,6 +4,7 @@ import re
 # The neutral result for an unexecuted operation. Tests must observe a
 # different public result from the unmodified crate for each omission.
 returns = {
+    'new':'Self { trace, guard: k::GcQueueGuard { detached:true, ..Default::default() }, parked: Rc::default() }',
     'input':'Ok(())', 'install_input':'Ok(())', 'trace_input':'()',
     'set_args':'()', 'send':'Ok(())', 'is_paused':'true',
     'inject_input_fault':'()', 'record_inputs':'InputRecording::new(self.trace.clone())',

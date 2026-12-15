@@ -1,5 +1,4 @@
 set -euo pipefail
-if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
 export QUEUE_ABI="$TMPDIR/abi/queue.rs" CARGO_TARGET_DIR="$TMPDIR/adapt-target" CARGO_PROFILE_DEV_DEBUG=0
 export RUSTFLAGS="-Lnative=$TMPDIR"
 if [[ ! -d $TMPDIR/adapter ]]; then python3 "$Q/oracle/tree.py" adapter; fi

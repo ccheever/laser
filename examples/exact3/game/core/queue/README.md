@@ -9,7 +9,7 @@ two portable builds and `bench` for the paired workload.
 
 | Rust | K | State and publication |
 |---|---|---|
-| InputRecording, new, Drop | GcQueueGuard, gc_queue_begin, gc_queue_stop | A guard holds the unique lease. Drop retires only its own root. |
+| InputRecording, new, Drop | GcQueueGuard, gc_queue_new_guard, gc_queue_begin, gc_queue_stop | A guard holds the unique lease. Drop retires only its own root. |
 | InputRecording::is_attached | gc_input_recording_is_attached | Inspect the guard without reading another owner's live state. |
 | InputRecording::detach | gc_queue_park, gc_input_recording_detach | Move generation, capsule bit and retained log into the guard. |
 | InputRecording::attach | gc_queue_resume, gc_input_recording_attach | Restore the saved lease only if free. Serial and generation high water marks belong to the simulation. |
@@ -42,7 +42,12 @@ performance claim.
 ## Reproduction and limits
 
 Use the pinned Rust toolchain, Node, Python 3 and the game workspace's
-Bun. Run `./check.sh mutate` for the additional automatic fault search
+Bun. The version comes from the Rust workspace packageManager. The
+check follows the workspace convention for a versioned Bun under HOME
+if installed and otherwise uses PATH. The final line names a fresh
+evidence.json under CARGO_TARGET_DIR. To refresh the committed receipt,
+review the run and copy that file here separately. No command in the
+check writes into the checkout. Run `./check.sh mutate` for the additional automatic fault search
 with kmutate on each production file. The ordinary check uses a fixed
 set of targeted changes. The extra sweep prints all survivors and
 returns kmutate's failure status even for equivalent changes. See
@@ -85,9 +90,9 @@ transports raw axis words. It computes no floating-point results. The
 save codec canonicalizes NaNs and the trace preserves supplied words,
 including both signs of zero.
 
-The four production files contain 435 K lines. Rust scaffolding in
+The four production files contain 451 K lines. Rust scaffolding in
 oracle consists of 280 lines for guard, trace, admission and normalization
-probes, 312 for generated comparisons, 108 for the bypass caller, 71 for
-timing and 398 for the two adapter files. The scratch installer generates
+probes, 317 for generated comparisons, 108 for the bypass caller, 71 for
+timing and 400 for the two adapter files. The scratch installer generates
 the archive import, debug controls and checkpoint glue in tree.py.
 None of this scaffolding contributes to coverage.
