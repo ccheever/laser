@@ -37,6 +37,13 @@ def install(oracle, work, dest):
     modules=src/'ops/mod.rs'
     declarations=modules.read_text().split('#[cfg(not(unix))]')[0]
     modules.write_text(declarations+(parser/'ops.rs').read_text())
+    # Both handlers receive the original Request. Only foreign constructors,
+    # type conversion and finite scratch allocation stay in Rust.
+    shutil.copy(oracle.parent/'catalog/oracle/adapter/catalog.rs',src)
+    with (src/'lib.rs').open('a') as f:
+        f.write('\nmod catalog;\n')
+    for name in ['version','help']:
+        (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     build = dest/'cli/build.rs'
     cargo = """fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("XCLI_BUILD").unwrap());
@@ -95,7 +102,7 @@ def integration(oracle, work, tree):
             install(oracle, work, dest)
         runs[label] = {package: run_suite(dest, package, label, target)
                        for package in ('exact-cli', 'exact-session-verify')}
-    # The overlay can replace five implementations and add module and
+    # The overlay can replace seven implementations and add module and
     # linkage glue. Check every tracked test and all other original files.
     with (oracle.parent/'GROUPS.tsv').open() as f:
         paths = [p for r in csv.DictReader(f, delimiter='\t') for p in r['paths'].split(',')]
@@ -104,7 +111,8 @@ def integration(oracle, work, tree):
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
     assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
-                               'cli/src/ops/mod.rs', 'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/spec.rs'], changed
+                               'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/version.rs',
+                               'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/spec.rs'], changed
     # Compare the exceptions as well as the successful case names.
     for package in runs['stock']:
         def names(label):

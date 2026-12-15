@@ -12,7 +12,8 @@ case "${1:-all}" in
     process-bench) exec python3 -B oracle/process_bench.py ;;
     bench)
         python3 -B oracle/run.py bench
-        exec ./parse/check.sh bench ;;
+        ./parse/check.sh bench
+        exec ./catalog/check.sh bench ;;
     join) exec python3 -B oracle/join.py join ;;
     all|k)
         rc=0

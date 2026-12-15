@@ -26,7 +26,7 @@ cli/src/ops/fix/model_tests.rs,224,test,untouched,0,,fix
 cli/src/ops/fix/replace.rs,134,src,untouched,0,,fix
 cli/src/ops/fix/replace_tests.rs,164,test,untouched,0,,fix
 cli/src/ops/fmt.rs,168,src,untouched,0,,admission
-cli/src/ops/help.rs,25,src,untouched,0,,catalog
+cli/src/ops/help.rs,25,src,partial,1,catalog/help.lsrk,Top and per-verb outcomes and unknown verb refusals in K. Directed faults pending.
 cli/src/ops/mod.rs,44,src,complete,2,parse/line.lsrk parse/output.lsrk,K selects target and emits typed platform refusal. Both private bodies harvested unchanged including the non-Unix helper.
 cli/src/ops/module.rs,223,src,untouched,0,,admission
 cli/src/ops/operations.rs,77,src,untouched,0,,catalog
@@ -34,7 +34,7 @@ cli/src/ops/release.rs,1156,src,untouched,0,,release
 cli/src/ops/release/tests.rs,30,test,untouched,0,,release
 cli/src/ops/update.rs,130,src,untouched,0,,release
 cli/src/ops/verify.rs,91,src,untouched,0,,release
-cli/src/ops/version.rs,19,src,untouched,0,,catalog
+cli/src/ops/version.rs,19,src,partial,1,catalog/version.lsrk,Typed version result and text in K. Directed faults pending.
 cli/src/parse.rs,749,src,partial,2,parse/line.lsrk parse/tokens.lsrk parse/parse.lsrk parse/refusals.lsrk parse/output.lsrk,K owns parsing and ordered diagnoses. Adapter retains construction-time fields for some public queries after direct Rust edits. Stat is a host effect.
 cli/src/reference.rs,38,src,complete,2,manual/reference.lsrk,Full page. Base 006 owns JSON pretty printing.
 cli/src/render.rs,51,src,untouched,0,,process
