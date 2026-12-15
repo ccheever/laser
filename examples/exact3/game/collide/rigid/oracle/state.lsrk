@@ -1,0 +1,104 @@
+// Stateful oracle calls use real receipt headers and post-refusal budgets.
+// Sample and tile pages are small enough to lend from the test stack.
+fn rg_test_height(a: Slice[u64],edit b: Slice[u64]) -> u64:
+	facets fuel
+	var grid: FixedArray[u64,6]=fixed_new()
+	grid[3]=rg_bits(1.0)
+	grid[4]=rg_pair(x: 0,y: 0)
+	grid[5]=rg_pair(x: 3,y: 3)
+	var write: FixedArray[u64,2]=fixed_new()
+	let action=rg_height(p: a[0],old: a[1],value: a[2],tally: a[3],flags: 0,init: false,edit dst: write.as_mut_slice())
+	let version=rg_version(since: a[4],pending: rg_bit(action==3))
+	b[0]=rg_bit(action!=0)
+	b[1]=version
+	b[2]=a[3]
+	b[3]=a[1]
+	if action>=2:
+		b[2]=write[1]
+		b[3]=write[0]
+	var header: FixedArray[u64,17]=fixed_new()
+	header[2]=1
+	header[4]=a[5]
+	header[5]=version-a[5]
+	header[6]=a[6]
+	header[7]=a[7]
+	header[8]=b[2]
+	header[10]=RG_MAX
+	header[12]=RG_MAX
+	var trial: FixedArray[u64,14]=fixed_new()
+	var code=rg_revise(a: header.as_slice(),grid: grid.as_slice(),prior: grid.as_slice(),edit b: trial.as_mut_slice())
+	if code==0 and version!=a[6]: code=rg_accept(grid: grid.as_slice(),flags: 0,p: a[0],old: a[8],now: b[3],edit b: trial.as_mut_slice())
+	if code==0: code=rg_prove(a: header.as_slice(),edit b: trial.as_mut_slice())
+	let status=rg_finish(a: header.as_slice(),status: code,edit b: trial.as_mut_slice())
+	b[4]=trial[0]
+	b[5]=trial[1]
+	b[6]=as_u64(status)
+	var through=version
+	var n: u32=7
+	if status!=0:
+		through=a[6]
+		b[7]=trial[10]
+		n=8
+	b[n]=header[5]-rg_settle(since: a[5],pending: header[5],through:)
+	return as_u64(n+1)
+
+fn rg_test_tile(a: Slice[u64],edit b: Slice[u64]) -> u64:
+	facets fuel
+	var prior: FixedArray[u64,64]=fixed_new()
+	var current: FixedArray[u64,64]=fixed_new()
+	prior[9]=a[0]
+	current[9]=a[1]
+	let p=rg_pair(x: 1,y: 1)
+	var delta: FixedArray[u64,66]=fixed_new()
+	let n=rg_chunk(key: rg_pair(x: 0,y: 0),prior: prior.as_slice(),now: current.as_slice(),edit dst: delta.as_mut_slice())
+	var watch: FixedArray[u64,10]=fixed_new()
+	watch[0]=1
+	watch[1]=a[3]
+	watch[2]=a[2]
+	watch[3]=a[3]
+	watch[4]=a[2]
+	watch[5]=as_u64(n)
+	watch[6]=delta[0]
+	watch[8]=delta[65]
+	var result: FixedArray[u64,3]=fixed_new()
+	if rg_observe(op: 3,flags: 0,a: watch.as_slice(),edit dst: result.as_mut_slice())!=6: return 0
+	b[0]=result[2]
+	b[1]=rg_version(since: a[3],pending: as_u64(n))
+	var header: FixedArray[u64,17]=fixed_new()
+	header[2]=1
+	header[4]=a[3]
+	header[5]=as_u64(n)
+	header[6]=a[3]
+	header[7]=a[2]
+	header[8]=b[0]
+	header[9]=1
+	header[10]=RG_MAX
+	header[12]=RG_MAX
+	header[14]=1
+	var trial: FixedArray[u64,14]=fixed_new()
+	let empty=a.take(0)
+	let code=rg_revise(a: header.as_slice(),grid: empty,prior: empty,edit b: trial.as_mut_slice())
+	if code!=0: return 0
+	if n!=0:
+		if rg_accept(grid: empty,flags: 0,p: delta[1],old: a[0],now: a[1],edit b: trial.as_mut_slice())!=0: return 0
+	if rg_prove(a: header.as_slice(),edit b: trial.as_mut_slice())!=0: return 0
+	b[2]=trial[0]
+	b[3]=trial[1]
+	b[4]=trial[5]
+	b[5]=0
+	var k: u32=6
+	if n!=0:
+		var old: FixedArray[u64,44]=fixed_new()
+		var fresh: FixedArray[u64,44]=fixed_new()
+		var block: FixedArray[u64,9]=fixed_new()
+		block[4]=a[0]
+		let was=rg_tile(p:,flags: 0,listed: 0,block: block.as_slice(),edit g: old.as_mut_slice())
+		let now=rg_tile(p:,flags: 0,listed: 0,block: a.tail(4),edit g: fresh.as_mut_slice())
+		let left=old.as_slice().take(44*as_u32(rg_bit(was)))
+		let right=fresh.as_slice().take(44*as_u32(rg_bit(now)))
+		if rg_changed(old: left,now: right,flags: 0,field: false):
+			b[5]=1
+			b[k]=as_u64(rg_moved(a: left,b: right))
+			k=k+1
+	b[k]=as_u64(n)-rg_settle(since: a[3],pending: as_u64(n),through: b[1])
+	return as_u64(k+1)

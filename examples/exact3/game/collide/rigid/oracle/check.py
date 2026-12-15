@@ -5,14 +5,14 @@ s=Path(os.environ['S'])
 game=Path(os.environ['RUST_TREE'])/'game'
 target=Path(os.environ['CARGO_TARGET_DIR'])
 laser=os.environ['LASER']
-e=dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-       compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+e=dict(rust=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+       compiler=os.environ.get('LASER_COMMIT'),
        laser_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
        host=platform.platform(),commands=[])
 def run(*args,cwd=s,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
-    for key,value in [('LASER',laser),('DIR',here),('S',s),('GAME',game),('TARGET',target)]:
+    for key,value in [('LASER',laser),('DIR',here),('S',s),('GAME',game),('TARGET',target),('KPORT',os.environ.get('KPORT','__unset__'))]:
         cmd=cmd.replace(str(value),'$'+key)
     print(cmd[:144],flush=True)
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -21,6 +21,15 @@ def run(*args,cwd=s,negative=False):
         print(result.stdout[-3500:])
         raise SystemExit(result.returncode)
     return result.stdout
+if not e['compiler']:
+    pin=Path(os.environ.get('KPORT',''))/'compiler-pin'
+    if pin.exists():
+        e['compiler']=run('cat',pin).strip()
+    else:
+        e['compiler']=run('git','rev-parse','HEAD',cwd=Path(laser).resolve().parent).strip()
+assert re.fullmatch('[0-9a-f]{40}',e['compiler'])
+e['rustc']=run('rustc','--version',cwd=game).strip()
+assert e['rustc'].startswith('rustc 1.100.1 ')
 body='\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 src=s/'rigid.lsrk'
@@ -45,8 +54,8 @@ def rust(name):
     if name=='vectors':
         paths=''.join(f'#[path="{game}/collide/rigid/src/{m}.rs"] mod {m};\n' for m in ('patch','exact','tally'))
         (s/"round.rs").write_text((game/"collide/rigid/src/round.rs").read_text()+"\nuse crate::Has;")
-        paths+="mod round;\n"
-        (s/'vectors.rs').write_text(paths+'\n'+Path('oracle/private.rs').read_text()+src.read_text())
+        paths+=f'mod round;\n#[path="{game}/collide/rigid/tests/common/script.rs"] mod witness;\n'
+        (s/'vectors.rs').write_text(paths+'\n'+Path('oracle/private.rs').read_text()+Path('oracle/public.rs').read_text()+src.read_text())
         src=s/'vectors.rs'
     run('rustc' ,'--edition=2021','-Copt-level=3','-Coverflow-checks=yes',src,
         '-L',f'dependency={dep}/deps',*flags,'-Clink-arg='+str(s/'rigid.o'),'-o',s/name,cwd=game)
@@ -56,21 +65,30 @@ if sys.argv[1:]==['bench']:
     print(samples)
     Path('oracle/bench.txt').write_text(samples)
     sys.exit()
-from integrate import integrate
+from integrate import integrate,stage
 from capture import capture
-if sys.argv[1:]==['trace']:
+if sys.argv[1:]!=['quick']:
+    stage(run,s,here)
     capture(run,s,here,game,target,e)
+if sys.argv[1:]==['trace']:
     sys.exit()
 if sys.argv[1:]==['integration']:
     integrate(run,s,here,game,e)
     sys.exit()
+rust('example')
+expected=run('cargo','run','--offline','--locked','--release','-q','-p','exact-game-rigid-source','--example','source_digest',cwd=game)
+assert run(s/'example')==expected
+e['native_example']=expected.strip()
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
 assert vectors
 Path('oracle/vectors.txt').write_text('\n'.join(vectors)+'\n')
+vectors=Path('oracle/harvest.txt').read_text().splitlines()+vectors
 e['vectors']=len(vectors)
-suite=Path('oracle/replay.lsrk').read_text()+'\n'
-groups=[vectors[i:i+64] for i in range(0,len(vectors),64)]
+suite=Path('oracle/state.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'
+groups=[vectors[i:i+64] for i in range(0,len(vectors)-1,64)]
+groups[-1]=groups[-1][:(len(vectors)-1)%64 or 64]
+groups.append([vectors[-1]])
 for i,group in enumerate(groups):
     data=''.join('\\x%02x'%b for line in group for n in line.split() for b in int(n).to_bytes(8,'little'))
     suite+=f'pub fn test_rg_{i}() -> bool:\n\tfacets fuel\n\treturn rg_replay(b"{data}")\n'
@@ -88,16 +106,22 @@ print(str(r)[:400],flush=True)
 assert r['passed']>=len(groups)
 e['three_arm_passed']=r['passed']
 run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm')
-run('node',here/'oracle/wasm.mjs')
+run('node',here/'oracle/wasm.mjs',expected.strip())
+e['wasm_example']=expected.strip()
 e['wasm_passed']=len(vectors)
+if sys.argv[1:]==['quick']: sys.exit()
 e['mutations']=[]
+problems=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
     before,after=line.split('\t')
     assert before in body
     r=test(body.replace(before,after,1),True)
-    assert r.get('failed',0)>0,(line,str(r)[:500])
+    if r.get('failed',0)==0:
+        print('SURVIVED',line,flush=True)
+        problems.append(line)
+        continue
     e['mutations'].append([before,after,r['failed']])
 tests.write_text(body+'\n'+suite)
 integrate(run,s,here,game,e)
-capture(run,s,here,game,target,e)
+assert not problems,problems
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
