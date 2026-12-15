@@ -159,12 +159,25 @@
     [
       "./suite",
       0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/adapter/lib.rs -o $WORK/libcaltrain.rlib --extern caltrain_data=$WORK/libcaltrain_data.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/9ddcc3b3c7d8c5c1/out/libcontract-9ddcc3b3c7d8c5c1.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/c6fe63ea6b3784ee/out/libexact_core_engine-c6fe63ea6b3784ee.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/e16b1662aed3e452/out/libexact_core_plan-e16b1662aed3e452.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/2bb162edf4b57971/out/libexact_data_seam-2bb162edf4b57971.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/23105459ec989616/out/libexact_engine_api-23105459ec989616.rlib --extern exact_engine_carrier=$CARGO_TARGET_DIR/debug/build/exact-engine-carrier/645c21cdd97f88f2/out/libexact_engine_carrier-645c21cdd97f88f2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/27a2b7b6e27ac9ee/out/libexact_plan-27a2b7b6e27ac9ee.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/a1ceb8387f963b15/out/libexact_scene-a1ceb8387f963b15.rlib --crate-name caltrain --crate-type=rlib -Cmetadata=k_only",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $RUST_TREE/apps/caltrain/tests/app.rs -o $WORK/only --extern caltrain_data=$WORK/libcaltrain_data.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/9ddcc3b3c7d8c5c1/out/libcontract-9ddcc3b3c7d8c5c1.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/c6fe63ea6b3784ee/out/libexact_core_engine-c6fe63ea6b3784ee.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/e16b1662aed3e452/out/libexact_core_plan-e16b1662aed3e452.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/2bb162edf4b57971/out/libexact_data_seam-2bb162edf4b57971.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/23105459ec989616/out/libexact_engine_api-23105459ec989616.rlib --extern exact_engine_carrier=$CARGO_TARGET_DIR/debug/build/exact-engine-carrier/645c21cdd97f88f2/out/libexact_engine_carrier-645c21cdd97f88f2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/27a2b7b6e27ac9ee/out/libexact_plan-27a2b7b6e27ac9ee.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/a1ceb8387f963b15/out/libexact_scene-a1ceb8387f963b15.rlib --extern caltrain=$WORK/libcaltrain.rlib -C link-arg=$WORK/app.o --test",
+      0
+    ],
+    [
+      "./only",
+      0
     ]
   ],
   "rung3": {
     "dependents": 0,
     "status": "open",
-    "adapter": 10
+    "adapter": 10,
+    "differential": 10
   },
   "rust_tests": 10,
   "rung1": {
