@@ -6,5 +6,5 @@ web/src/routes.rs,1377,src,partial,1,bytes.lsrk session.lsrk names.lsrk expressi
 web/src/routes_tests.rs,543,test,untouched,0,,17 linked cases include Rust source inspections and sibling-only behavior
 web/tests/route_requests.rs,753,test,replayed,1,document.lsrk transport.lsrk startup.lsrk session.lsrk,All 5 linked cases ran and the size budget failed on both implementations
 web/tests/routed_items.rs,89,test,replayed,1,session.lsrk navigation.lsrk facts.lsrk,3 ignored tests selected explicitly
-web/tests/support/route_walk.rs,654,test,untouched,0,,5 active cases include Rust-only seeded accounting and one ignored publication walk
+web/tests/support/route_walk.rs,654,test,untouched,0,,5 active and the explicitly selected 512-route walk passed but some seeds only check Rust counters
 web/tests/support/routed_items-test.rs,3,test,replayed,1,session.lsrk navigation.lsrk facts.lsrk,Includes routed_items.rs and the same 3 cases

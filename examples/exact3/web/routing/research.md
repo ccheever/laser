@@ -190,3 +190,9 @@ comparison. Four samples provide a range without a reliable confidence
 bound. The separate optimized selector comparison also regressed. Retain
 Rust. Profile repeated validation and template walks once the rest of
 the plan lowering is available. No language change proposed.
+
+[observed] The last ignored route_publication_walk ran for 705.80
+seconds. Its 380,121 traced writer calls include 8,500 session builds
+and 4,848 manifest rows. The earlier routing slice also passed this walk.
+These are instrumented test runs with different scope and machine load.
+Their wall times do not measure a speedup.
