@@ -1,0 +1,39 @@
+fn rc_grid_float(n: u32) -> f32:
+	return f64_to_f32(u32_to_f64(n))
+
+@export_abi
+pub fn rc_virtual_rect(grid: Slice[u32], edit rect: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if rect.len!=4: return false
+	if grid.len==0: return true
+	if grid.len!=6: return false
+	for i in 0..<4:
+		let axis=i%2
+		if axis>1: return false
+		let coord=f32_from_bits(rect[i])-rc_grid_float(n: grid[2+axis])
+		rect[i]=f32_to_bits(coord*rc_grid_float(n: grid[axis])/rc_grid_float(n: grid[4+axis]))
+	return true
+
+@export_abi
+pub fn rc_report_tick(tick: u64) -> u64:
+	if tick==0: return 0
+	return tick-1
+
+@export_abi
+pub fn rc_report_bone(has: bool, first,len,at: u32) -> u64:
+	if not has or at>=len: return 0x100000000
+	// The sum of two widened u32 values is at most 2^33-2.
+	return as_u64(first)+%as_u64(at)
+
+@export_abi
+pub fn rc_report_visit(records: u32, empty: bool) -> u32:
+	if records!=0: return 2
+	if empty: return 1
+	return 0
+
+@export_abi
+pub fn rc_retire_action(view,detach,pixels: bool) -> u32:
+	if not view: return 0
+	if detach: return 2
+	if pixels: return 1
+	return 0

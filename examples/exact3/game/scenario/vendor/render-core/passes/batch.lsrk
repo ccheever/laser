@@ -1,0 +1,40 @@
+@export_abi
+pub fn rc_batch_source(unchecked: bool, issued,renderer: u64, pipeline,geometry: bool, owner,producer: u32) -> u32:
+	if not unchecked and issued!=renderer: return 1
+	if not pipeline or not geometry or owner!=producer: return 2
+	return 0
+
+@export_abi
+pub fn rc_batch_shape(role,layout: bool) -> u32:
+	if not role: return 1
+	if not layout: return 2
+	return 0
+
+// Reject before looking up any index data, and never query the reach for
+// a zero-length span. The empty reach still has to admit the base vertex.
+@export_abi
+pub fn rc_batch_extent(first,count,elements: u32) -> u32:
+	if first>elements or count>elements-first: return 0
+	if count==0: return 1
+	return 2
+
+@export_abi
+pub fn rc_batch_reach(inside: bool, lowest,highest,base,vertices: u32) -> bool:
+	if not inside: return false
+	if base<0x80000000:
+		return as_u64(highest)+as_u64(base)<as_u64(vertices)
+	let magnitude=0x100000000-as_u64(base)
+	return as_u64(lowest)>=magnitude and as_u64(highest)<magnitude+as_u64(vertices)
+
+@export_abi
+pub fn rc_batch_draws(phased,deferred: bool, spans: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if spans.len%2!=0: return 0xffffffffffffffff
+	if not phased or not deferred: return as_u64(spans.len/2)
+	var n: u64=0
+	for i in 0..<spans.len/2:
+		let a=spans[2*i]
+		let b=spans[2*i+1]
+		if b<a: return 0xffffffffffffffff
+		n+=as_u64(b-a)
+	return n

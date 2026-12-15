@@ -1,0 +1,32 @@
+fn rc_blend_row(matrix: Slice[u32], r: u32, x,y,z: f32) -> f32:
+	return f32_from_bits(matrix[r])*x+f32_from_bits(matrix[4+r])*y+f32_from_bits(matrix[8+r])*z+f32_from_bits(matrix[12+r])
+
+// A sortable key for reversed depth. Preserve the bit order of signed zero.
+// The high word tracks whether the order depends on the interpolation phase.
+@export_abi
+pub fn rc_blended_depth(matrix,ends: Slice[u32], phase: u32) -> u64:
+	facets no_gc, fuel
+	if matrix.len!=16 or ends.len!=6: return 0xffffffffffffffff
+	let t=f32_from_bits(phase)
+	let x=gm_lerp(a: f32_from_bits(ends[0]),b: f32_from_bits(ends[3]),t:)
+	let y=gm_lerp(a: f32_from_bits(ends[1]),b: f32_from_bits(ends[4]),t:)
+	let z=gm_lerp(a: f32_from_bits(ends[2]),b: f32_from_bits(ends[5]),t:)
+	let w=rc_blend_row(matrix:,r: 3,x:,y:,z:)
+	var bits: u32=0xff7fffff
+	if w>0.0: bits=f32_to_bits(rc_blend_row(matrix:,r: 2,x:,y:,z:)/w)
+	var key=bits^0x80000000
+	if (bits>>31)!=0: key=bits^0xffffffff
+	for i in 0..<3:
+		if f32_from_bits(ends[i])!=f32_from_bits(ends[i+3]): return 0x100000000|as_u64(key)
+	return as_u64(key)
+
+@export_abi
+pub fn rc_blend_holds(matrix,moving,tick,phase,batches: bool) -> bool:
+	return matrix and (not moving or (tick and phase)) and batches
+
+@export_abi
+pub fn rc_merge_depth(count,ordinary,fitted: u32, reads: bool) -> u32:
+	if ordinary==count and fitted==0: return 0
+	if reads or (fitted!=0 and fitted!=ordinary): return 1
+	if fitted==0: return 2
+	return 3

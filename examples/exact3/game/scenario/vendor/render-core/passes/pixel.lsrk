@@ -1,0 +1,40 @@
+// Return the public refusal number without publishing a partial rectangle.
+@export_abi
+pub fn rc_pixel_grid(cols,rows,width,height: u32, integer: bool, edit rect: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if rect.len<4: return 1
+	var w=width
+	var h=height
+	if integer:
+		if cols==0 or rows==0: return 2
+		if width<cols or height<rows: return 272
+		var scale=width/cols
+		if height/rows<scale: scale=height/rows
+		w=cols*scale
+		h=rows*scale
+	rect[0]=(width-w)/2
+	rect[1]=(height-h)/2
+	rect[2]=w
+	rect[3]=h
+	return 0
+
+@export_abi
+pub fn rc_pixel_scene(screen,named,post,colour,view: bool) -> bool:
+	return not screen and (named or (not post and colour and view))
+
+// 0 no raster, 1 raster, 2 continue looking for a depth consumer.
+@export_abi
+pub fn rc_pixel_raster(first,tile,screen,scene,colour_only,clear,same_depth,same_camera: bool) -> u32:
+	if first:
+		if tile or screen: return 0
+		if scene: return 1
+		if colour_only: return 0
+	else:
+		if not colour_only and same_depth:
+			if clear: return 0
+			if scene and same_camera: return 1
+	return 2
+
+@export_abi
+pub fn rc_pixel_option(enabled,allowed: bool) -> bool:
+	return enabled and allowed
