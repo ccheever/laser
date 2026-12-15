@@ -13,3 +13,4 @@ report.lsrk	66	<	<=	With exactly nine bytes only the tag and position fit. The t
 report.lsrk	237	>=	>	At equality the following bound for text.len is zero and text.len >= 0 always rejects before a write.
 sweep.lsrk	21	>	>=	Equal tick operands subtract to zero in either order. No underflow is possible at equality.
 run/observe.lsrk	23	>	>=	When current equals span the difference is zero, which is already the initial start offset.
+sweep.lsrk	156	<	<=	Only the first comparison can differ at left == n with run end beyond n. No right run then exists. Consuming the final left item sets destination == n, so the pass ends at line 144 before this comparison.

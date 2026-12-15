@@ -102,6 +102,14 @@ They do not require a physical multi-gigabyte allocation. Ordinary data
 also flows through the full adapter and the stock trace, ranking and
 drive comparisons.
 
+## Verification
+
+The clean default run rejected 92 individual native bypasses, the Rust
+fallback, 17 CLI bypasses and the Wasm no-op. All 40 manual controls
+passed. All 173 substitutions failed a named test. A complete sweep over
+the implementation files is recorded separately in
+[mutation-evidence.json](mutation-evidence.json).
+
 ## Scope and remaining costs
 
 The original public Data traits are still available to external Rust

@@ -130,7 +130,7 @@ checks in order.
 The source counts below exclude checked-in vectors, raw timings, mutation
 data, the binding list and generated artifacts. Count each file once, including comments and
 blank lines. The 2,198 lines of scenario K exclude every vendor and oracle
-file. The harness in oracle/ is 3,199 lines, the adapter in oracle/adapter/
+file. The harness in oracle/ is 3,241 lines, the adapter in oracle/adapter/
 is 2,155 lines. The reference frame encoder lives with the harness.
 All scaffolding is excluded from port credit.
 
