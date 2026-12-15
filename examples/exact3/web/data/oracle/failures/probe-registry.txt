@@ -1,0 +1,2 @@
+registry.lsrk
+{"ok":false,"passed":1,"failed":1,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[{"test":"test_web_data_registry","pilot":"Ok(0)","native-o3":"test_web_data_registry 0 0","native-asan-ubsan":"test_web_data_registry 0 0","o3_success":true,"checked_success":true}],"elapsed_ms":7761.847}

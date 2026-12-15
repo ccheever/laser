@@ -34,6 +34,10 @@ fn main(){
     probe!(web_rust_bake_entry_evaluate(b"x",&[6,0,0,0,0],&mut [0;16]) == 16);
     probe!(web_data_lookup(&[1,0,0,0,98],b"b") == 1);
     probe!(web_data_remember(b"a",&mut [0;5],0) == 5);
+    probe!(web_data_catalog(b"x",&[0,1,1],1,&mut [0;3]) == 3);
+    probe!(web_data_type_id(b"x",&[0,1,5],b"x") == 5);
+    probe!(web_data_answer_store(&[1,1],0,0,&mut [0;6],&mut [0]) == 1);
+    probe!(web_data_answer_get(&[2,0,0,0,1,1],1,&mut [0;2]) == 1);
     probe!(web_data_orders(&[],&[],&[],&[],0,&mut [0;2]) == 3);
     probe!(web_data_conforms(&[1,1],0,&[1,u32::MAX,0,0,0],&[],&[]) == 1);
     probe!(web_data_answer_target(true,0,&[1]) == true);

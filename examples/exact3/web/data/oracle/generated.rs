@@ -172,6 +172,7 @@ fn main() {
         let expected=Value::from_bytes(&wire).map(|v|u32::from(v.conforms(p,ty))).unwrap_or(2);
         assert_eq!(k::web_data_conforms(&wire,ty.0,&rows,&members,&words).unwrap(),expected,"value={wire:?} type={ty:?}");
         javascript(p,&types,&members,&words,ty,&s,r);
+        registry(&s,r,&wire);
         done+=1;
     }
     println!("{done}");
@@ -282,5 +283,57 @@ fn javascript(inner:&exact_plan::Plan,types:&[u32],members:&[u32],names:&[u8],ty
             assert_eq!(n,-3,"{head:?} {r}");
             assert_eq!(message,format!("event attachment needs exactly one {:?} hook; restore the DOM attachment seam",anchors[detail[0] as usize-1]),"{head:?} {r}");
         }
+    }
+}
+
+// Compare the K catalog with the selected-name set and type map of
+// Entry::new and Entry::evaluate. Duplicate source rows overwrite types.
+fn registry(s:&str,r:u32,wire:&[u8]) {
+    use std::collections::{BTreeSet,BTreeMap};
+    let pool=["", "same","same-name",s,"🙂","é"];
+    let mut known=BTreeSet::new();
+    let mut declared=BTreeMap::new();
+    let mut store=String::new();
+    let mut rows=vec![];
+    let size=r%8;
+    for i in 0..size+6 {
+        let name=pool[(r.rotate_right(3*i)%6) as usize];
+        let flag=if i<size {
+            let f=r.rotate_left(i)&1;
+            if f==1 {known.insert(name);}
+            f
+        }else{
+            let ty=r.wrapping_add(i)%97;
+            if known.contains(name) {declared.insert(name,ty);}
+            ty
+        };
+        rows.extend([store.len() as u32,name.len() as u32,flag]);
+        store.push_str(name);
+    }
+    let mut out=[0;21];
+    let n=k::web_data_catalog(store.as_bytes(),&rows,size,&mut out).unwrap();
+    assert_eq!(n,known.len() as i64*3,"names={store:?} rows={rows:?}");
+    let catalog=&out[..n as usize];
+    for (name,row) in known.iter().zip(catalog.chunks_exact(3)) {
+        let start=row[0] as usize;
+        assert_eq!(&store[start..start+row[1] as usize],*name,"names={store:?} rows={rows:?}");
+        assert_eq!(row[2],*declared.get(name).unwrap_or(&u32::MAX),"names={store:?} rows={rows:?}");
+    }
+    let name=pool[(r%6) as usize];
+    let id=k::web_data_type_id(store.as_bytes(),catalog,name.as_bytes()).unwrap();
+    assert_eq!(id,declared.get(name).copied().map(i64::from).unwrap_or(-1),"names={store:?} rows={rows:?} wanted={name:?}");
+
+    let mut tape=vec![0;wire.len().max(4)+4];
+    let mut end=[0];
+    let tag=k::web_data_answer_store(wire,r,0,&mut tape,&mut end).unwrap();
+    tape.truncate(end[0] as usize);
+    let mut span=[0;2];
+    let read=k::web_data_answer_get(&tape,1,&mut span).unwrap();
+    if Value::from_bytes(wire).is_ok() {
+        assert_eq!((tag,read,span),(1,1,[4,wire.len() as u32]),"value={wire:?}");
+        assert_eq!(&tape[4..],wire,"value={wire:?}");
+    }else{
+        assert_eq!((tag,read,span),(2,2,[r,0]),"value={wire:?}");
+        assert_eq!(tape.len(),8,"value={wire:?}");
     }
 }

@@ -48,7 +48,10 @@ The following interfaces are in the joined production build.
   validation to the plan group’s value readers through evaluate.lsrk.
   fold.lsrk maps retained indices and rewrites reads.
   The facts join handles baked guard edits and list-limit diagnostics.
-  The adapter still owns the plan view, selected name set, typed values,
+  registry.lsrk builds the selected names and answer type map in an
+  arena, emits typed spans, and stores wire answers in request order.
+  Rust recreates the public BTreeSet from selected plan loans. The
+  adapter still owns the plan view, out-of-wire callback objects,
   settlement calls and builder. The three entry operations consume
   different projections. They do not yet form a complete entry owner.
 * selection.lsrk checks resource and page membership. esm.lsrk owns
@@ -72,7 +75,7 @@ The byte writers return a length, -1 for capacity, -2 for bad UTF-8
 or -3 for an invalid descriptor. The read decoder instead returns
 -2 minus the bad PC. A caller discards scratch on failure. Each entry
 attempt owns its K arenas. Inputs and span tables last one call. The
-caller owns the destination, cache storage and backing answer values.
+caller lends the destination and cache buffers and retains opaque values.
 The host boundary passes scalars and slices. The adapter applies only
 to a disposable scratch copy and checks the original test files.
 
@@ -99,9 +102,9 @@ The full check requires the pinned browser and TypeScript tools and
 the Rust wasm target. The captured failures are under oracle/failures.
 A failing test is never treated as an expected pass.
 
-The Rust adapter fragments under oracle/adapter total 609 lines.
-The other Rust harness files total 600 lines. The wasm runner is 14
-lines. The 908 lines of Python stage inputs, install the adapter, construct
+The Rust adapter fragments under oracle/adapter total 631 lines.
+The other Rust harness files total 657 lines. The wasm runner is 14
+lines. The 944 lines of Python stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 
@@ -126,5 +129,5 @@ The --scope option on suite.py runs the lane, library and dependent
 tests. It always leaves full integration incomplete. The --resume option
 continues the remaining batches from an existing scratch suite.
 
-check.sh adds 18 shell lines. The private K tests currently have 523
+check.sh adds 18 shell lines. The private K tests currently have 582
 lines. None of those files count toward source ownership.

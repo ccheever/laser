@@ -230,7 +230,7 @@ The 12 names and result counts are under the app-data, browser-fixtures
 and rust-fixtures entries of rung3. These establish replay only. The
 checks still use Rust for settlement and document publication.
 
-## Current replay
+## Replay on 91ed8193
 
 The compiler pin is 91ed8193 and the pinned Rust toolchain is 1.100.1.
 The original 176 rows match. The join verifies 2,480 approved sites and
@@ -286,3 +286,32 @@ The 91ed8193 run reached eight four-target batches with 205 passes,
 22 failures and 41 ignored. That run stopped during the mechanism
 matrix after the 335a4d45 compiler update. Only completed batches
 count in its checkpoint.
+
+
+## Source and answer storage on 335a4d45
+
+The source registry stores sorted, unique byte spans with an optional
+type. Insertion uses a lower bound in a private arena. Only known rows
+enter the registry. A later source declaration replaces the earlier
+type, preserving the last insertion of the Rust BTreeMap. The frozen
+triples and the answer tape live in per-entry buffers supplied by the
+host. The adapter reconstructs the returned BTreeSet from selected
+loans because it is part of the Rust interface. It no longer constructs
+or looks up the source-to-type map.
+
+K decodes each checked answer with the plan reader before choosing its
+storage. Canonical values are stored as length and bytes. Values that
+cannot be decoded from the wire remain opaque to that reader. A zero
+length marks a host handle into a separate vector of those values.
+Rust materializes Value on a cache hit. This preserves the evaluator
+interface and still leaves the live callback, acceptance of non-wire
+values and settlement outside K. Nothing here implements a Contract
+engine.
+
+The generated comparison now includes the original set and map
+semantics, repeated source names and the distinction between canonical
+and non-wire answers. Each of the four added entries was compared a
+million times. The initial private registry test incorrectly described
+a span ending exactly at the input limit as invalid. The corrected
+input starts at seven with length two in eight bytes. The original
+failure is in oracle/failures/probe-registry.txt.

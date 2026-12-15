@@ -51,7 +51,7 @@ def compare(work,rust):
     matched=int(subprocess.check_output([generated]))
     assert matched>=1_000_000
     report['generated']={fn:matched for fn in ['reads','rust_specialize','refusal','location','file','apply_edits','conforms',
-        'entry_evaluate','remember','lookup','orders','admit_resources','page_calls','type_sources','forbidden','import','encode_arg','wire','wire_route_gates']}
+        'entry_evaluate','remember','lookup','orders','admit_resources','page_calls','type_sources','forbidden','import','encode_arg','wire','wire_route_gates','catalog','type_id','answer_store','answer_get']}
     (work/'limits.json').write_text(json.dumps(report)+'\n')
     return n
 
