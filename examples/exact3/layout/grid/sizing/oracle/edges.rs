@@ -179,6 +179,15 @@ pub fn run() {
         i32::MAX,
         Start,
     );
+    simple(
+        "negative-freeze",
+        vec![flex(5, -fr), flex(0, 2 * fr)],
+        0,
+        Some(10),
+        0,
+        i32::MAX,
+        Start,
+    );
     simple("zero", vec![flex(-100, 0)], 0, Some(10), 0, i32::MAX, Start);
     simple(
         "wide",

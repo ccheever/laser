@@ -1,6 +1,7 @@
 F02	100	[(10, 0, false, false), (0, 45, false, true), (20, 80, false, false)]
 F03	10	[(-100, 0, false, false)]
 mixed	10	[(-100, 0, false, false), (20, -100, false, false)]
+negative-freeze	10	[(5, 0, true, false), (5, 5, false, false)]
 zero	10	[(-100, 0, false, false)]
 wide	35	[(35, 0, false, false), (0, 35, false, false)]
 empty	100	[]

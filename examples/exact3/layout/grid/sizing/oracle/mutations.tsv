@@ -55,3 +55,11 @@ dispatch	unconditional plan	if tracks.len>plans.len:	if true:
 dispatch	step allocation forwarding	if not ok: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)	if false: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
 fit_cap	beyond fit cap	if p.stage==2 or p.stage>=4: entry.beyond=fit	if false: entry.beyond=fit
 fit_cap	prepare status	p.next_weight=lu_plus(a: p.next_weight, b: entry.weight)\n\treturn true	p.next_weight=lu_plus(a: p.next_weight, b: entry.weight)\n\treturn false
+exact_boundary	coalesce at 4096	a.count>4096:	a.count>=4096:
+authored_floor	authored minimum floor	gd_track_max(a: gd_track_min(a: c.minimum, b: c.fixed_max), b: c.authored_minimum)	gd_track_min(a: c.minimum, b: c.fixed_max)
+authored_floor	baseline authored floor	c.authored_minimum=lu_add(a: c.authored_minimum, b: shim)	c.authored_minimum=c.authored_minimum
+authored_floor	merged authored minimum	d.authored_minimum=gd_track_max(a: d.authored_minimum, b: c.authored_minimum)	d.authored_minimum=d.authored_minimum
+authored_floor	merged explicit minimum	d.explicit_minimum=gd_track_max(a: d.explicit_minimum, b: c.explicit_minimum)	d.explicit_minimum=d.explicit_minimum
+authored_floor	baseline explicit minimum	c.explicit_minimum=lu_add(a: c.explicit_minimum, b: shim)	c.explicit_minimum=c.explicit_minimum
+zero_remaining	zero remaining space	or f.remaining<=0:	or f.remaining<0:
+inverted	reversed limit priority	gd_track_min(a: gd_track_max(a: size, b: s.lower), b: s.upper)	gd_track_max(a: gd_track_min(a: size, b: s.upper), b: s.lower)
