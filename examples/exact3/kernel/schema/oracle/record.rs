@@ -103,7 +103,7 @@ fn main(){
         let [(a,b),(c,d)]=r::gradient::line([x,h],[-1.,1.],val);
         row("gradient",format!("sc_replay_line(w:{x:?},h:{h:?},corner:{val},a:{},b:{},c:{},d:{})",a.to_bits(),b.to_bits(),c.to_bits(),d.to_bits()));
     }
-    for s in ["none","x 45deg","1rad","-1.2turn Y","1 2 3 1GRAD","0 0 0 0","1.","","medium","large","100%","30% medium","0","fit-content 100%","large medium","medium 40% bad","bottom","bottom align bottom","keyboard","container left","auto","top top"]{
+    for s in ["none","x 45deg","1rad","-1.2turn Y","1 2 3 1GRAD","0 0 0 0","1.","","medium","large","100%","30% medium","0","fit-content 100%","large medium","medium 40% bad","bottom","bottom align bottom","keyboard","container","container left","auto","top top"]{
         for plan in [false,true] {
             use r::safe_area::Ignore;
             let val=if plan {Ignore::from_plan(s)} else {Ignore::parse(s)};

@@ -360,6 +360,10 @@ safe_area	sc_ignore(s:b"keyboard",plan:false)==16
 safe_area	sc_ignore(s:b"keyboard",plan:true)==16
 detents	sc_replay_height(s:b"keyboard",code:1,word:b"keyboard")
 rotation	sc_replay_rotation(s:b"keyboard",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"container",plan:false)==15
+safe_area	sc_ignore(s:b"container",plan:true)==15
+detents	sc_replay_height(s:b"container",code:1,word:b"container")
+rotation	sc_replay_rotation(s:b"container",ok:false,x:0,y:0,z:0,angle:0)
 safe_area	sc_ignore(s:b"container left",plan:false)==8
 safe_area	sc_ignore(s:b"container left",plan:true)==8
 detents	sc_replay_height(s:b"container left",code:1,word:b"container")

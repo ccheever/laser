@@ -10,9 +10,9 @@ kernel/schema/src/bars.rs,410,src,untouched,0,,Rust reference
 kernel/schema/src/confirmation.rs,67,src,complete,0,confirmation.lsrk common.lsrk,K owns logic and values
 kernel/schema/src/control.rs,62,src,complete,0,control.lsrk,K owns logic and values
 kernel/schema/src/detents.rs,82,src,complete,0,detents.lsrk vendor/base/number.lsrk,K owns logic and values
-kernel/schema/src/enums.rs,291,src,untouched,0,,Rust reference
-kernel/schema/src/font_features.rs,388,src,untouched,0,,Rust reference
-kernel/schema/src/font_variations.rs,165,src,untouched,0,,Rust reference
+kernel/schema/src/enums.rs,291,src,partial,0,enums.lsrk,CSS enum helpers remain in Rust
+kernel/schema/src/font_features.rs,388,src,partial,0,fonts.lsrk,Mixed in-file tests replayed; integration pending
+kernel/schema/src/font_variations.rs,165,src,partial,0,fonts.lsrk vendor/base/number.lsrk,Mixed in-file tests replayed; integration pending
 kernel/schema/src/gradient.rs,18,src,complete,0,gradient.lsrk,K owns logic and values
 kernel/schema/src/lib.rs,49,src,partial,0,modules,Remaining modules in Rust
 kernel/schema/src/metrics.rs,165,src,partial,0,metrics.lsrk,Full oracle replay pending
@@ -21,5 +21,5 @@ kernel/schema/src/paint_order.rs,150,src,complete,0,paint_order.lsrk,K owns logi
 kernel/schema/src/rotation.rs,51,src,complete,0,rotation.lsrk vendor/base/number.lsrk numbers.lsrk,K owns logic and values
 kernel/schema/src/safe_area.rs,83,src,complete,0,safe_area.lsrk,K owns logic and values
 kernel/schema/src/scroll_edge.rs,39,src,untouched,0,,Rust reference
-kernel/schema/src/symbols.rs,218,src,untouched,0,,Rust reference
+kernel/schema/src/symbols.rs,218,src,partial,0,symbols.lsrk,Adapter integration pending
 kernel/schema/src/text.rs,535,src,untouched,0,,Rust reference

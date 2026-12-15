@@ -1,0 +1,16 @@
+confirmation	actions<=2	actions<=1
+confirmation	if title==0:	if title==1:
+control	kind,b:b"range"	kind,b:b"rAnge"
+detents	if not h.valid:	if h.valid:
+gradient	let cx=w/2.0	let cx=w/3.0
+paint_order	return as_i64(z)*2	return as_i64(z)*3
+rotation	k=360.0	k=36.0
+safe_area	if edges==0: edges=15	if edges==0: edges=7
+node	id==3 or id==4,mask:64	id==3 or id==5,mask:64
+metrics	return sizes[0]*root/low	return sizes[0]*root/high
+font_features	if index==n: n+=1	if index!=n: n+=1
+font_features	if x<32 or x>126	if x<32 or x>127
+font_variations	if not sc_finite(f): return false	if sc_finite(f): return false
+symbols	s.eq_at(0,b"icon|")	s.eq_at(0,b"Icon|")
+symbols	mask:3+sc_flag(on:rule==2,mask:4)	mask:3+sc_flag(on:rule==1,mask:4)
+metrics	if value==0: return 3	if value==0: return 2
