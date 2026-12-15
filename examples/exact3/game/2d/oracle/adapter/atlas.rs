@@ -15,11 +15,13 @@ impl Atlas {
     }
     pub fn flat(cell: u32, columns: u32, colours: &[[u8; 4]]) -> Self {
         let mut dims = [0; 3];
-        assert_eq!(
-            crate::g2::g2_flat_size(cell, columns, colours.len().try_into().unwrap(), &mut dims)
-                .unwrap(),
-            0
-        );
+        match crate::g2::g2_flat_plan(cell, columns, colours.len() as u64, &mut dims).unwrap() {
+            0 => (),
+            1 => panic!("attempt to divide by zero"),
+            2 => panic!("attempt to multiply with overflow"),
+            200 => refusal::atlas_size(0, 0, 0, 0),
+            _ => unreachable!(),
+        }
         let [w, h, rows] = dims;
         let mut rgba = vec![0; (w * h * 4) as usize];
         assert!(crate::g2::g2_flat(cell, columns, colours.as_flattened(), &mut rgba).unwrap());
@@ -37,7 +39,15 @@ impl Atlas {
         crate::g2::g2_cells(self.grid[0], self.grid[1]).unwrap()
     }
     pub fn colour(&self, cell: u32) -> [u8; 4] {
-        self.region(0, cell, [0; 4], [false; 2]).1
+        let [aw, ah] = self.size;
+        let [cols, rows] = self.grid;
+        let value = crate::g2::g2_colour(aw, ah, cols, rows, cell, &self.rgba).unwrap();
+        match value {
+            u64::MAX => panic!("attempt to multiply with overflow"),
+            0..=0xffffffff => (value as u32).to_le_bytes(),
+            start if start>=0x200000000 => panic!("range start index {} out of range for slice of length {}", start-(2u64<<32), self.rgba.len()),
+            end => panic!("range end index {} out of range for slice of length {}", end - (1u64<<32), self.rgba.len()),
+        }
     }
     fn region(
         &self,

@@ -453,10 +453,46 @@ fn geometry_cases(seed: &mut u32) {
 }
 
 fn atlases() {
+    fn reason(err: Box<dyn std::any::Any + Send>) -> String {
+        err.downcast_ref::<String>().cloned().unwrap_or_else(||err.downcast_ref::<&str>().unwrap().to_string())
+    }
+    for (cell, columns) in [(0,0),(1,0),(0,1),(1,1),(2,1),(2,u32::MAX)] {
+        let result=std::panic::catch_unwind(|| Atlas::flat(cell,columns,&[[1;4];2]));
+        let code=match result {
+            Ok(_) => 0,
+            Err(err) => {
+                let msg=reason(err);
+                if msg.contains("divide by zero") {1}
+                else if msg.contains("multiply with overflow") {2}
+                else {assert!(msg.contains("pass four bytes a pixel"),"{msg}");200}
+            }
+        };
+        row("flatplan",&[cell,columns,code]);
+    }
+    let a=Atlas::new([2,2],[2,2],(0..16).collect());
+    for i in [0,1,2,3,4,5,0x3fffffff,0x40000000,u32::MAX] {
+        let code=match std::panic::catch_unwind(||a.colour(i)) {
+            Ok(colour) => u64::from(u32::from_le_bytes(colour)),
+            Err(err) => {
+                let msg=reason(err);
+                if msg.contains("multiply with overflow") {u64::MAX}
+                else if let Some(s)=msg.strip_prefix("range start index ") {
+                    (2u64<<32)+s.split_whitespace().next().unwrap().parse::<u64>().unwrap()
+                } else {
+                    let end=msg.strip_prefix("range end index ").unwrap().split_whitespace().next().unwrap();
+                    (1u64<<32)+end.parse::<u64>().unwrap()
+                }
+            }
+        };
+        let [lo,hi]=halves(code);
+        row("colour",&[i,lo,hi]);
+    }
     for [w, h, c, r, n] in [
         [64, 64, 4, 4, 12288],
         [64, 64, 5, 4, 16384],
         [0, 1, 1, 1, 0],
+        [0, 0, 0, 0, 0],
+        [2, 3, 0, 0, 23],
         [1, 1, 0, 1, 4],
         [1, 1, 1, 0, 4],
         [2, 3, 1, 2, 24],
