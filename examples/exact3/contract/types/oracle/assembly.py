@@ -73,6 +73,11 @@ def sources(names):
     code={}
     for p in paths:
         code[p]=pieces.source(p)
+        # The frozen schema and signature reader have different
+        # module-local CtSignature records. Qualify the reader only
+        # in the single-file build. Imports keep both public spellings.
+        if p==Path("shared/signatures.lsrk"):
+            code[p]=re.sub(r"\bCtSignature\b","CtSignatureRow",code[p])
         for symbol in SYMBOL.findall(code[p]):
             if symbol in providers:
                 raise ValueError(f"duplicate {symbol} in {providers[symbol]} and {p}")

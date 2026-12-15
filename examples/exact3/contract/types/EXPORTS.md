@@ -302,3 +302,8 @@ entries and used payload words. Retain both prefixes across growth.
 
 See [test_signatures.lsrk](shared/test_signatures.lsrk) for the three
 forms and exact-capacity edits.
+
+The two-field `CtSignature` in the original `shared.lsrk` is a
+descriptor. Import the row from `signatures.lsrk` in its own reader
+module. For single-file assembly see [assembly.py](oracle/assembly.py),
+which qualifies the reader's row as `CtSignatureRow` in that build.

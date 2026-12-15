@@ -1730,3 +1730,7 @@ The first joined catalog check at `0688b4e4c9` reached 78 types,
 `oracle/run.py:206` with `assert sha(Path(laser))==report["compiler_sha256"]`
 and `AssertionError` during the compiler rollout from `335a4d45` to
 `3214567e`. The runner discarded the mixed result.
+The first full run at `04caa89941` stopped before compilation with
+`ValueError: duplicate CtSignature in shared.lsrk and shared/signatures.lsrk`.
+The single-file assembler now qualifies the row returned by the
+reader. Both published module names and field lists stay intact.
