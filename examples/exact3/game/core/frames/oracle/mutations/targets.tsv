@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+targets.lsrk	9	1	child+1<stop	true	refused
+targets.lsrk	11	1	ids[child]<ids[child+1]	false	refused
+targets.lsrk	11	1	<	<=	SURVIVED
+targets.lsrk	14	1	parent>=ids[child]	true	refused
+targets.lsrk	14	1	>=	>	SURVIVED
+targets.lsrk	29	1	<	<=	refused
+targets.lsrk	30	1	ids[i-1]>ids[i]	true	refused
+targets.lsrk	31	1	true	false	refused
+targets.lsrk	34	1	sort	false	refused
+targets.lsrk	47	1	<	<=	refused
+targets.lsrk	56	1	false	true	refused
+targets.lsrk	56	1	world==0	false	refused
+targets.lsrk	64	1	count==ids.len	true	refused
+targets.lsrk	64	1	count==ids.len	false	refused
+targets.lsrk	73	1	==	!=	refused
+targets.lsrk	73	1	or	and	refused
+targets.lsrk	73	1	p.turn==0 or not gc_frames_bank(old:, count: s.entries) or not gc_frames_marks(marks:)	true	refused
+targets.lsrk	73	1	not	(removed)	refused
+targets.lsrk	73	1	not	(removed)	refused
+targets.lsrk	73	1	or	and	refused
+targets.lsrk	79	1	full	true	refused
+targets.lsrk	79	1	full	false	refused
+targets.lsrk	80	1	<	<=	refused
+targets.lsrk	82	1	count==GC_FRAMES_WORLD	true	refused
+targets.lsrk	82	1	==	!=	refused
+targets.lsrk	85	1	<	<=	refused
+targets.lsrk	87	1	marks[at]==as_u64(GC_READ_ROW) and marks[at+1]==as_u64(column)	true	refused
+targets.lsrk	87	1	==	!=	refused
+targets.lsrk	89	1	count==GC_FRAMES_WORLD	true	refused
+targets.lsrk	89	1	count==GC_FRAMES_WORLD	false	SURVIVED
+targets.lsrk	91	1	<	<=	refused
+targets.lsrk	92	1	==	!=	refused
+targets.lsrk	94	1	(old[at]>>32)!=as_u64(group)	true	refused
+targets.lsrk	96	1	and	or	refused
+targets.lsrk	96	1	full and tag!=GC_FRAMES_MEMBER	false	refused
+targets.lsrk	97	1	not full and not gc_frames_woken(s:, now: p.clock, revision: p.revision, reset: p.reset, tag:, a: old[at+2], b: old[at+3], marks:)	false	refused
+targets.lsrk	97	1	not full and not gc_frames_woken(s:, now: p.clock, revision: p.revision, reset: p.reset, tag:, a: old[at+2], b: old[at+3], marks:)	true	refused
+targets.lsrk	99	1	==	!=	refused
+targets.lsrk	99	1	count==GC_FRAMES_WORLD	false	refused
+targets.lsrk	102	1	false	true	refused

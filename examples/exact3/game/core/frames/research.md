@@ -184,10 +184,10 @@ main check.
 
 ```sh
 export FRAMES_CORE="$(cd .. && pwd -P)"
-kmutate shared.lsrk --root . --run '. "$LANE_ROOT/lane-env.sh" && ./check.sh folds'
+kmutate shared.lsrk --root . --run './check.sh folds'
 ```
 
-The [40 sampled edits](oracle/shared-sample.tsv) produced 37 refusals.
+The [40 sampled edits](oracle/mutations/shared.tsv) produced 37 refusals.
 Three equivalent edits are explained in [the ledger](mutation-survivors.tsv).
 The constant entry response, the ignored earliest flag on a column
 and the known terminal state of the closed sum follow from their

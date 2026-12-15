@@ -5,11 +5,11 @@ and tags that exceed the current native plain field import format.
 
 ## For the lead
 
-No changes to frozen types requested. The root coverage.csv still
-contains 16 Frames planning rows at rung 0. For the R6 audit count each
-path once via the aggregate ledger. The coordinator should keep
-planning rows in GROUPS.tsv only when splitting the root ledger. The
-group ledger follows the brief's newline counts, totaling 5,661.
+No changes to frozen types requested. The aggregate ledger now
+validates all 166 paths. Each of the 16 Frames paths appears once.
+Our ledger uses wc -l, totaling 5,661. The aggregate retains the
+original root assignment counts of one extra per file, totaling
+5,677 here. Use the group counts for the audit.
 
 The immutable u64 token specialization now calls Reads and Looks.
 Use gc_frames_new and gc_looks_default with fresh zeroed session loans.
@@ -55,9 +55,3 @@ request equality of the two indicated entries. Actions 5 and 6 request
 a removal at i or a staged insert at j. Acknowledge either edit with
 same=false. Action 7 ends the batch. Keep both slices stable throughout.
 Store must settle the edits on the spare after committing the batch.
-
-The aggregate validation attempt with `python3 -B ../oracle/ledger.py
---groups` stopped at Delivery's 378c10b8 receipt. The root receipt
-names dc92ac9b and the current environment names 2f0700f0. Refresh
-those receipts in their own lanes. The Frames ledger matches GROUPS.tsv
-exactly and none of the other group ledgers claims a Frames path.

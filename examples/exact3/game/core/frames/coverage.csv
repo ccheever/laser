@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/present.rs,784,src,partial,2,frames/present.lsrk frames/keys.lsrk,Immutable declaration writers and pending breaks. Generic dispatch and destructors in Rust.
-game/core/src/present/driver.rs,234,src,partial,2,frames/driver.lsrk,Outside reads and retry state. Host read-only and proof loans remain.
-game/core/src/present/publish.rs,400,src,partial,2,frames/publish.lsrk,Incremental read edits and atomic interned Looks handoff. Typed map and projection remain in Rust.
-game/core/src/present/scopes.rs,483,src,partial,2,frames/scopes.lsrk,Turn validation and staged edges. No PreparedMap spare replay.
+game/core/src/present.rs,784,src,partial,2,frames/present.lsrk frames/keys.lsrk,Immutable declarations with ownership checks and pending breaks. Generic dispatch and destructors in Rust.
+game/core/src/present/driver.rs,234,src,partial,2,frames/driver.lsrk,Mark validation and outside-read priority with sticky failures and retry state. Host read-only and proof loans remain.
+game/core/src/present/publish.rs,400,src,partial,2,frames/publish.lsrk,Checked edit cursors and atomic interned Looks handoff with rollback. Typed map and projection remain in Rust.
+game/core/src/present/scopes.rs,483,src,partial,2,frames/scopes.lsrk,Turn and loan validation with staged edges and earliest deadlines. No PreparedMap spare replay.
 game/core/src/present/shared.rs,107,src,complete,3,frames/shared.lsrk,K controls recording and all query fold reuse and publication transitions. Host lends a Copy slot and invokes the supplied game operation.
-game/core/src/present/targets.rs,218,src,partial,2,frames/targets.lsrk,Order and target selection on mark triples. Sparse store scans remain.
+game/core/src/present/targets.rs,218,src,partial,2,frames/targets.lsrk,Heap order and checked row selection on mark triples. Sparse store scans remain.
 game/core/src/tests/instance_edits.rs,190,test,untouched,0,,Private owner edits and dense arrival work still need a prepared index.
 game/core/src/tests/present_machine.rs,388,test,partial,2,frames/oracle/turns.lsrk,Three headless routes at 8 and 64 ticks. Panic and destructor traces remain in Rust.
 game/core/src/tests/present_prepare.rs,906,test,partial,2,frames/oracle/scratch.lsrk frames/publish.lsrk,Large-key release masks and retention controls. Rust still owns allocation and fallible Look operations.
