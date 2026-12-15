@@ -39,9 +39,12 @@ macOS 26 SDK fixed the link. The original symbols checker passed
 one Rust test and 275 native and Wasm replays each. The first joined
 command returned failure for symbols. The other three groups and both
 joined library filters passed in that run. The full rerun of
-./check.sh joined passed all four groups on 103 sources. The results
-are in merge-check.json. It passed 3,219 selection replays on each
-target, detected all 84 bypasses and passed the 125 and 13 library cases.
+./check.sh joined passed all four groups on 103 sources. That run passed 3,219 selection replays
+on each target, detected all 84 bypasses and passed the 125 and 13
+library cases. The later merge check in merge-check.json includes the
+Canvas entry wrappers. All four groups passed on 108 sources with
+3,525 selection replays per target and 87 detected bypasses. Both
+library filters again passed 125 and 13 tests.
 The later native catalogue check adds 306 inputs, with 86 positive
 and 220 negative results. A synthetic Boolean initially used the numeric
 operand width and caused the oracle to report Malformed at pc 2.

@@ -9,6 +9,8 @@
     "vendor/base/cursor.lsrk": "006",
     "vendor/base/fields.lsrk": "006",
     "vendor/base/json.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/pull.lsrk": "006",
     "vendor/base/radix.lsrk": "006",
     "vendor/base/text.lsrk": "006"
   },
@@ -135,12 +137,17 @@
       "selection/handles.lsrk",
       "vendor/engine/core_plan/display/tier2.lsrk",
       "vendor/engine/core_plan/display/selection.lsrk",
-      "selection/rulings.lsrk"
+      "selection/rulings.lsrk",
+      "selection/hints.lsrk",
+      "vendor/base/pull.lsrk",
+      "vendor/base/number.lsrk",
+      "vendor/engine/core_link/manifest.lsrk",
+      "selection/roster_error.lsrk"
     ],
     "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-    "sha256": "a4d66d8235c366081b8616ebdc4f6f34b2f393765a54ee9b2c0287e06a66e9dc",
-    "approved": 3167,
-    "residual": 1797
+    "sha256": "6d5f26e15a72b654b54cdba7c789ffe3189870d62edf1187e3311f318dec48d7",
+    "approved": 3444,
+    "residual": 1960
   },
   "linked": [
     {
@@ -167,7 +174,9 @@
   "selection_probe": {
     "command": "cargo build --offline --locked -p exact-apple-tool --example at_field_probe --message-format=json",
     "observed_calls": {
+      "selection_canvas_entry": 110,
       "selection_drawer_roster": 113,
+      "selection_drawer_error": 110,
       "selection_canvas_selection": 207,
       "selection_canvas_fetch": 101,
       "selection_canvas": 190,
@@ -235,7 +244,7 @@
       "selection_sdui": 192,
       "selection_clock": 153,
       "selection_app_sources": 26,
-      "selection_press_haptics": 153,
+      "selection_press_haptics": 765,
       "selection_kind_refusals": 146,
       "selection_pinned_headers": 149,
       "selection_vector_sites": 559,
@@ -243,6 +252,7 @@
       "selection_needs_tier2_text": 57,
       "selection_uses_box_transforms": 194,
       "selection_gesture_carried_style": 257,
+      "selection_native_hints": 306,
       "selection_pan_conflict": 1204,
       "selection_style_scope": 1536,
       "selection_invalid_handles": 549,
@@ -252,7 +262,7 @@
       "selection_check_canvas_colour": 60,
       "selection_drawing_worker": 120
     },
-    "bypasses_refused": 84
+    "bypasses_refused": 87
   },
   "checks": {
     "controls": {
