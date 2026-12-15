@@ -8,11 +8,20 @@ import join
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'warning_layout'
 if len(sys.argv)==1:work=work/"gate"
-if sys.argv[1:2]==["sample"]:work=work/"sample"/"trial"
+if sys.argv[1:2]==["sample"]:work=work/"sample"/env.get("WL_TRIAL","trial")
 if sys.argv[1:2] in (['bench'],['record']):work=work/sys.argv[1]
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
+# Check the shared files used by join.library(), also in a staged group.
+snapshots=sorted((lower.parents[1]/'base/snapshot').glob('[0-9][0-9][0-9]'))
+for name in ('fields','text','checksum','radix','cursor'):
+    file=lower/'vendor/base'/(name+'.lsrk')
+    match=next((v for v in reversed(snapshots)
+                if (v/file.name).is_file() and (v/file.name).read_bytes()==file.read_bytes()),None)
+    print('base',file.name,match.name if match else 'unpublished',flush=True)
+    if not match or match!=snapshots[-1]:sys.exit('Refresh shared base before checking')
+
 mode=sys.argv[1] if len(sys.argv)>1 else ''
 source=join.import_records(join.library()+'\n'+'\n'.join(join.joined(root/f).expandtabs(2) for f in (root/'sources.txt').read_text().split()))
 shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
@@ -114,9 +123,8 @@ if mode=="faults":
     import faults
     print(faults.refuse(work,laser,source,raw,suite));sys.exit()
 tests,counts=suite(raw)
-if mode!='sample':
-    import edge
-    tests+=edge.tests(raw,lit)
+import edge
+tests+=edge.tests(raw,lit)
 (work/'tests.lsrk').write_text(source+'\n'+tests)
 test=[laser,'test','tests.lsrk','--pilot-fuel','200000000']
 log=run(test,'tests')
@@ -144,4 +152,8 @@ evidence['rung2']['commands'].append('laser test faults.lsrk --pilot-fuel 200000
 import faults
 evidence['rung2']['refused']=faults.refuse(work,laser,source,raw,suite)
 evidence['rung3']=integrate.test(work,run,stage)
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+report=json.dumps(evidence,indent=2)+'\n'
+(work/'evidence.json').write_text(report)
+# The aggregate check explicitly removes this file in its disposable stage.
+if not (root/'evidence.json').exists():
+    (root/'evidence.json').write_text(report)

@@ -1,5 +1,5 @@
-"""Time the same two diagnostic messages in separate Linux processes."""
-import os, json, re, shutil, subprocess
+"""Time the same two diagnostic messages in separate processes."""
+import sys, os, json, re, shutil, subprocess
 from pathlib import Path
 from adapter import integrate
 
@@ -19,12 +19,18 @@ def samples(work,ref,outputs):
     def measure(arm):
         # A small time process avoids attributing the Python parent's
         # peak at fork to every Rust and K sample.
-        cmd=['time','-f','peak_kib=%M',binary,'--exact','warnings::bench::paired_layout','--nocapture']
+        timer=['time','-l'] if sys.platform=='darwin' else ['time','-f','peak_kib=%M']
+        cmd=timer+[binary,'--exact','warnings::bench::paired_layout','--nocapture']
         p=subprocess.run(cmd,cwd=ref,env=dict(os.environ,WL_ARM=arm),text=True,
                          stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (work/'bench.log').write_text(p.stdout)
         assert p.returncode==0 and '1 passed' in p.stdout,p.stdout
-        return [re.search(key+r'=(\d+)',p.stdout)[1] for key in ('elapsed_ns','peak_kib')]
+        elapsed=re.search(r'elapsed_ns=(\d+)',p.stdout)[1]
+        if sys.platform=='darwin':
+            peak=str(int(re.search(r'(\d+)\s+maximum resident set size',p.stdout)[1])//1024)
+        else:
+            peak=re.search(r'peak_kib=(\d+)',p.stdout)[1]
+        return [elapsed,peak]
     print('workload\tn\tfirst\trust_ns\tk_ns\trust_peak_kib\tk_peak_kib\trust_control_ns',flush=True)
     for i in range(7):
         pair=('k','rust') if i%2 else ('rust','k')
