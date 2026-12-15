@@ -59,11 +59,13 @@ def revision(directory):
     return result.stdout.strip() if result.returncode==0 else None
 
 binary=Path(shutil.which(os.environ['LASER'])).resolve()
-stamp=re.search(r'laserc \(git ([\da-f]+)\)',log('abi/audio.rs'))[1]
-compiler=revision(binary.parent) or stamp
+# The ABI banner reflects the caller's cwd, which can be an archive.
+compiler=revision(binary.parent)
+if not compiler:
+    raise RuntimeError('Set LASER to the executable in its compiler checkout')
 reference=revision(os.environ['RUST_TREE']) or os.environ['EXACT3_PIN']
 report = dict(
-    compiler=compiler,compiler_build_stamp=stamp,compiler_sha256=digest(binary),
+    compiler=compiler,compiler_sha256=digest(binary),
     rustc=log('rustc.version').strip(),rust=reference,host=platform.platform(),
     command='./check.sh',source_sha256=digest(s/'audio.lsrk'),
     coverage=dict(rung=Counter(r['rung'] for r in rows),status=Counter(r['status'] for r in rows)),
