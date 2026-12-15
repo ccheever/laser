@@ -4,12 +4,16 @@ from pathlib import Path
 from shlex import join
 root = Path.cwd()
 s = Path(os.environ["TMPDIR"])
-pins = Path(os.environ["KPORT"])
+def pin(key, default):
+    if key in os.environ: return os.environ[key]
+    if "KPORT" in os.environ:
+        return (Path(os.environ["KPORT"])/(key.lower().replace("_","-"))).read_text().strip()
+    return default
 laser = os.environ["LASER"]
 bench = sys.argv[1:] == ["bench"]
 report = root / ("bench.json" if bench else "evidence.json")
-evidence = dict(compiler=(pins/"compiler-pin").read_text().strip(),
-                exact3=(pins/"exact3-pin").read_text().strip(),
+evidence = dict(compiler=pin("COMPILER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+                exact3=pin("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
                 host=platform.platform(),rungs={},passed=False)
 def save():
     report.write_text(json.dumps(evidence,indent=2)+"\n")

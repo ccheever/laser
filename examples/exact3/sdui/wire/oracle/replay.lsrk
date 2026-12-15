@@ -270,3 +270,25 @@ fn sw_replay_math(data: Slice[u8], count: u32) -> bool:
 		let src=input.take(v.n)
 		if not sw_math_step(v:, src:, output:, edit t: t.as_mut_slice(), ans: ans.as_slice(), edit metrics: metrics.as_mut_slice()): return false
 	return c.err==0 and c.p==data.len
+
+fn sw_replay_deep(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,10240]=fixed_new()
+	var compact: FixedArray[u64,240]=fixed_new()
+	var ans: FixedArray[u64,1]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var stack: FixedArray[u32,18]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data, edit c:, edit t: compact.as_mut_slice(), edit ans: ans.as_mut_slice())
+		let input=data.tail(v.src)
+		let n=v.t
+		for j in 0..<n:
+			if j<10: t[j]=compact[j]
+			else: t[j+10000]=compact[j]
+		for j in 0..<5000:
+			t[10+2*j]=4
+			t[11+2*j]=0
+		let tape=t.as_mut_slice()
+		let a=sw_encode(src: input.take(v.n), edit t: tape.take_mut(n+10000), sandbox: v.arg==1, checked: true, edit dst: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
+		if a.err!=v.err: return false
+	return c.err==0 and c.p==data.len
