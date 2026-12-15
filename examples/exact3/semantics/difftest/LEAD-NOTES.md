@@ -55,6 +55,7 @@ Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next fo
 * For `observe.rs`, `oracle.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 * For `observe.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 * For `observe.rs`, replace `observe::Driver` with `DtDriver` via `shared/runner.lsrk`. Use `dt_driver_row_` with add, find, set. Keep plan, optional live runner, oracle and current step together.
+* For `observe.rs`, replace `observe::Control` with `DtControl` via `shared/runner.lsrk`. Use `dt_live_control_` with add, find, set. Index currently rendered controls by test ID. Keep press and change labels separate.
 
 ### scripts
 
@@ -113,6 +114,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `walk.rs`, `verify.rs`, replace `script::Delivery` with `DtDelivery` via `shared/cases.lsrk`. Use `dt_delivery_row_` with add, find, set. Retain stop location, ordered event spans, clock counts and expansion state.
 * For `walk.rs`, `verify.rs`, replace `observe::Driver` with `DtDriver` via `shared/runner.lsrk`. Use `dt_driver_row_` with add, find, set. Keep plan, optional live runner, oracle and current step together.
 * For `walk.rs`, `receipt.rs`, `verify.rs`, replace `BTreeSet<String>` with `DtStrings` via `shared/ordered.lsrk`. Use `dt_set_` with insert, rank. Insert unique byte strings in lexical order and return the rank. Import DtStrings from strings.lsrk.
+* For `walk.rs`, `verify.rs`, replace `observe::Control` with `DtControl` via `shared/runner.lsrk`. Use `dt_live_control_` with add, find, set. Index currently rendered controls by test ID. Keep press and change labels separate.
 
 ### commands
 

@@ -54,3 +54,4 @@ beside each source shows exact call labels and imports.
 | `observe::Driver` | [runner](shared/runner.lsrk) | `DtDriver` | `dt_driver_row_` | add, find, set | Keep plan, optional live runner, oracle and current step together. |
 | `gen::Ty` | [generator](shared/generator.lsrk) | `DtGenTy` | `dt_gen_ty_` | add, find, set, persistable, needs_list | Represent Num, Str, Bool, Opt, List and Rec. Child names an earlier type or a shape index. |
 | `BTreeSet<String>` | [ordered](shared/ordered.lsrk) | `DtStrings` | `dt_set_` | insert, rank | Insert unique byte strings in lexical order and return the rank. Import DtStrings from strings.lsrk. |
+| `observe::Control` | [runner](shared/runner.lsrk) | `DtControl` | `dt_live_control_` | add, find, set | Index currently rendered controls by test ID. Keep press and change labels separate. |
