@@ -65,26 +65,44 @@ def build(name,code):
     run(1,laser,"verify",path,"--target=native64","--lean","--json",log=name+".json")
     run(1,laser,"build",path,"--target=native64","--release","--lean","--emit-abi",name+"abi","--static-lib","lib"+name+".a")
 
+def generate():
+    from schema import projection
+    (work/"schema.bin").write_bytes(projection(rust/"plan/tables/format.json"))
+    shared=join("../types","../entry","../reader")
+    build("gen",shared+join("generate"))
+    env["PLAN_SCHEMA"]=str(work/"genabi/gen.rs")
+    run(1,env["PLAN_RUSTC"],"--edition=2021",oracle/"schema.rs","-L.","-lstatic=gen","-o","schema")
+    run(1,"./schema")
+    return shared+embed("layout",(work/"layout.bin").read_bytes())
+
 def main():
     run(2,"cargo","build","--offline","--locked","--release","-p","exact-plan",cwd=rust)
+    shared=generate()
+    fixture=(rust/"plan/tests/format.rs").read_text().split("#[test]")[0]
+    (work/"fixtures.rs").write_text(fixture[fixture.index("use exact_plan"):])
+    env["PLAN_FIXTURES"]=str(work/"fixtures.rs")
+    env["STDLIB_INDEX"]=str(sorted([*json.loads((rust/"plan/tables/format.json").read_bytes())["enums"],"Stdlib"]).index("Stdlib"))
     rustc("vectors")
     run(2,"./vectors")
-    code=join("bytecode")
+    code=shared+join("../writer","bytecode","decode","check_code","asm")
     build("code",code)
-    tests=code
+    tests=code+join("generate")
     results["vectors"]={}
     for f in sorted(work.glob("*.bin")):
         data=f.read_bytes()
         results["vectors"][f.stem]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
-        tests+=embed(f.stem,data)
+        if f.stem!="layout": tests+=embed(f.stem,data)
     tests+=join("oracle/replay")
     (work/"test.lsrk").write_text(tests)
     run(2,laser,"test","test.lsrk","--json",log="tests.json")
-    for old,new in [("f==22","f==23"),("f==21","f==22"),("f==24","f==23"),("15678","15676")]:
-        assert tests.count(old)==1
-        (work/"mut.lsrk").write_text(tests.replace(old,new))
-        run(2,laser,"test","mut.lsrk",fail="FAIL test_plan_code_roster:")
-    results["files"]={"plan/src/bytecode.rs":2}
+    for line in (oracle/"mutations.tsv").read_text().splitlines():
+        case,old,new=line.split("\t")
+        assert tests.count(old)==1,old
+        focused=re.sub(r"pub fn test_plan_code_(?!"+case+r"\()", "fn plan_code_unused_", tests)
+        (work/"mut.lsrk").write_text(focused.replace(old,new))
+        run(2,laser,"test","mut.lsrk",fail=f"FAIL test_plan_code_{case}:")
+        results["rungs"]["2"][-1]["mutation"]=line
+    results["files"]={"plan/src/bytecode.rs":2,"plan/build/check_code.rs":2,"plan/src/asm.rs":2}
     results["ok"]=True
 
 try:

@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/id-pass/src/buffer.rs,363,src,untouched,0,,pending
+game/id-pass/src/encoding.rs,88,src,partial,2,encoding.lsrk,RGBA encoding and decoding. Rust retains error enum representation
+game/id-pass/src/geometry.rs,833,src,untouched,0,,pending
+game/id-pass/src/gpu_frame.rs,58,src,untouched,0,,pending
+game/id-pass/src/lib.rs,23,src,untouched,0,,pending
+game/id-pass/src/table.rs,108,src,untouched,0,,pending
+game/id-pass/tests/geometry.rs,333,test,untouched,0,,pending
+game/id-pass/tests/id_pass.rs,373,test,untouched,0,,pending

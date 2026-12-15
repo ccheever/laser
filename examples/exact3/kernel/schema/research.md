@@ -35,3 +35,21 @@ Baseline plan before measuring: alternate optimized Rust and native K on the sam
 | Rust | 2265375 | 403968 | 2179072 |
 
 K took longer in both pairs. The control costs about as much as a Rust loop, so these raw samples cannot isolate predicate cost. Equal RSS does not measure the independent footprint of the two libraries.
+
+## Scope of the final evidence
+
+The runtime reads an immutable indexed image. K validates and selects the schema data, parses strings, partitions and projects headers, emits ordered text and style values, and decides whether each output can be published. The filesystem, tool invocation, scratch capacities and quoting of the finished image belong to the build driver. No call back into an Exact3 library supplies a K answer. The local part of exact-num consists of CSS grammar and rejection in numbers.lsrk plus the vendored base decimal conversion used by fonts, detents, rotation and table numbers. No registry crate is needed to execute K.
+
+The archive is the pinned oracle without .git. An attempted rev-parse returned "fatal: not a git repository". The gate checks the concatenated source fingerprint and the recorded vectors. The first edit of the pin stability guard contained a literal backslash-n and failed before running with "SyntaxError: unexpected character after line continuation character". The next invocation used a real newline. The pin is now checked again before publishing successful evidence.
+
+The reader and schema audit run natively during generation. The runtime is separately verified on native64 and wasm32. The audit refused a missing scale document. Its positive input is the real pinned table. Tests do not cover every invalid JSON encoding, altered schema or rejection rule. The canonical emitter expects the pin's numeric spelling and refuses unescaped control bytes in retained scalar contents. It is not a general-purpose serializer. A new schema revision may require new wire IDs and ramp sizes. Indexed lookup can scan a full family and parse decimal text repeatedly. No memory or speed result for that path should be inferred from the alert workload.
+
+The only Rust test cases in the assigned files are inside five source modules. Their literal and constructed inputs are enumerated in record.rs. Grouped replays compare exact values or absence, spelling, ordered lists, errors and offending spans. The input list is maintained manually. The original modules' test blocks are also compiled verbatim against the adapter. The integrated surface is narrower than the K source interface. Scene images uses the replacement hasher, so its suite gives little direct evidence for fonts or navigation. Code outside the adapter is checked by differential inputs or build verification. The mutation gate requires an ordinary false test result in Pilot and both native arms. A crash, build error or failed unrelated test does not count.
+
+The initial arm failures, surviving safe-area change, Lean cutpoint failures and harness errors above were corrected. The standalone dynamic-needle reproducer still fails on dc92ac9. The final port uses byte comparison. No compiler, Rust reference or dependency checkout was edited.
+
+## Recorded result
+
+At dc92ac9 the final check regenerated 946 predicates and refused 30 of 30 seeded changes across 26 groups. The JSON reader passed 5 tests, the audit 9 and the joined runtime 134 in all three arms. Node ran 131 schema exports from Wasm, excluding the three base tests. Lean approved 328 of 551 sites in the reader, 1329 of 1825 in the audit and 2338 of 2958 at each runtime width. The residuals are 223, 496 and 620 per runtime target respectively. They remain runtime checks. The integrated suites passed 12 and 37 tests with the existing iOS cost case ignored. The repository check passed its 22 regressions.
+
+I kept the build-only reader, audit, validation-bearing emitters, main build and module join at rung 1. Some produced values have stronger evidence than the entire file. Packed names reached rung 2. The seven rung 3 rows have at least one exercised adapter entry. This does not imply that the adapter covers every method in those files.

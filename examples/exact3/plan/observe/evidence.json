@@ -4,18 +4,18 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "native64": {
-      "approved": 341,
-      "residual": 290
+      "approved": 872,
+      "residual": 615
     },
     "wasm32": {
-      "approved": 341,
-      "residual": 290
+      "approved": 872,
+      "residual": 615
     }
   },
   "rung2": {
-    "vectors": 14,
-    "tests": 14,
-    "seeds": 1
+    "vectors": 62,
+    "tests": 61,
+    "seeds": 6
   },
   "commands": [
     "cargo build --release --offline --locked --message-format=json -p exact-plan-observe",
@@ -26,6 +26,41 @@
     "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/port.lsrk --target=native64 --lean --release --emit-abi /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe",
     "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/port.lsrk --target=wasm32 --lean --json",
     "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/port.lsrk --target=wasm32 --lean --release -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/port.wasm",
-    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/seed.lsrk"
-  ]
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/seed.lsrk",
+    "clang -O3 -std=c11 -ffp-contract=off -fstack-usage -c /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/port.c -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/port.o",
+    "llvm-ar rcsD /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/libport.a /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/port.o",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/suite.lsrk --release --lean --target=wasm32 -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/suite.wasm",
+    "node oracle/wasm.js /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/suite.wasm",
+    "cp -cR /Users/ccheever/k-port/lanes/engine-core-small/rust /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-plan-observe/workspace",
+    "cargo test --offline --locked --no-fail-fast -p exact-plan-observe -- --test-threads=1",
+    "cargo test --offline --locked --no-fail-fast -p contract-difftest -- --test-threads=1"
+  ],
+  "wasm": 61,
+  "rung3": {
+    "exact-plan-observe": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "errors": []
+    },
+    "contract-difftest": {
+      "passed": 98,
+      "failed": 4,
+      "ignored": 10,
+      "errors": [
+        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (984683306) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
+        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (984683309) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
+        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (984683462) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
+        "thread '<unnamed>' (984684061) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
+        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (984684060) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
+        "error: test failed, to rerun pass `-p contract-difftest --lib`",
+        "error: 1 target failed:"
+      ]
+    }
+  }
 }

@@ -1,0 +1,52 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "commands": [
+    "python3 oracle/workspace.py reference",
+    "cargo build --offline --locked --release -p exact-layout-block -p exact-layout",
+    "python3 oracle/harvest.py",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/mutant.lsrk --json",
+    "laser test $TMPDIR/mutant.lsrk --json",
+    "laser test $TMPDIR/mutant.lsrk --json",
+    "laser test $TMPDIR/mutant.lsrk --json",
+    "laser build $TMPDIR/library.lsrk --release --lean --target=native64 --emit-abi $TMPDIR/abi --json",
+    "laser build $TMPDIR/library.lsrk --release --lean --target=wasm32 -o $TMPDIR/library.wasm --json"
+  ],
+  "rung1": {
+    "native64": {
+      "lean_approved": 69,
+      "lean_total": 70,
+      "checks_emitted": 1
+    },
+    "wasm32": {
+      "lean_approved": 69,
+      "lean_total": 70,
+      "checks_emitted": 1
+    }
+  },
+  "rung2": {
+    "queries": 865,
+    "tests": {
+      "ok": true,
+      "passed": 9,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 984.711
+    },
+    "mutations": {
+      "left<0": 9,
+      "right>width": 9,
+      "direction==0": 5,
+      "b: top)>=": 9
+    },
+    "digest": "d4efe9f7abe2e9059aa8c51ac06ef278376e9b2034f3d99d72d6dcc0679d83ba"
+  },
+  "scope": "bands.rs projection only",
+  "rung3": null
+}

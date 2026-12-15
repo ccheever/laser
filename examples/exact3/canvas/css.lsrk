@@ -1,0 +1,246 @@
+// Tokens are byte spans packed as start | end<<32. Empty identifies EOF,
+// all ones an unclosed quote. Quoted whitespace remains part of a name.
+fn canvas_space(c: u32) -> bool:
+	return (c>=9 and c<=13) or c==32 or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+
+fn canvas_token(s: Slice[u8],at: u32) -> u64:
+	facets no_gc, fuel
+	var i=at
+	var p=at
+	var quote=0
+	while i<s.len:
+		let pair=base_scalar(s:,at: i)
+		let c=as_u32(pair)
+		let end=as_u32(pair>>32)
+		if c==0xffffffff: return 0xffffffffffffffff
+		if quote!=0:
+			if c==quote: quote=0
+		else if c==34 or c==39: quote=c
+		else if canvas_space(c):
+			if i>p: break
+			p=end
+		else if c==47 or c==44:
+			if i==p: i=end
+			break
+		i=end
+	if quote!=0: return 0xffffffffffffffff
+	return as_u64(p)|(as_u64(i)<<32)
+
+fn canvas_lower(b: u8) -> u8:
+	if b>=65 and b<=90: return as_u8(as_u32(b)+32)
+	return b
+
+fn canvas_keyword(s,t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=t.len: return false
+	for i in 0..<s.len:
+		if canvas_lower(s[i])!=t[i]: return false
+	return true
+
+fn canvas_suffix(s,t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>t.len and canvas_keyword(s: s.tail(s.len-t.len),t:)
+
+fn canvas_num(s: Slice[u8],weight: bool) -> f64:
+	facets no_gc, fuel
+	var bits: FixedArray[u64,1]=fixed_new()
+	let bad=f64_from_bits(0x7ff8000000000000)
+	for i in 0..<s.len:
+		let c=s[i]
+		if c>=48 and c<=57: continue
+		if c==43 or c==45 or c==46: continue
+		if weight or (c!=69 and c!=101): return bad
+	if base_float(s:,single: false,edit dst: bits.as_mut_slice())!=0: return bad
+	let v=f64_from_bits(bits[0])
+	if not canvas_finite(v): return bad
+	return v
+
+fn canvas_angle(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if canvas_suffix(s:,t: b"turn") or canvas_suffix(s:,t: b"grad"): return canvas_finite(canvas_num(s: s.take(s.len-4),weight: false))
+	if canvas_suffix(s:,t: b"deg") or canvas_suffix(s:,t: b"rad"): return canvas_finite(canvas_num(s: s.take(s.len-3),weight: false))
+	return false
+
+@export_abi
+fn canvas_length_px(s: Slice[u8],percent: bool) -> f64:
+	facets no_gc, fuel
+	if percent and canvas_suffix(s:,t: b"%"): return canvas_num(s: s.take(s.len-1),weight: false)*10.0/100.0
+	if canvas_suffix(s:,t: b"px"): return canvas_num(s: s.take(s.len-2),weight: false)*(1.0)
+	if canvas_suffix(s:,t: b"pt"): return canvas_num(s: s.take(s.len-2),weight: false)*(4.0/3.0)
+	if canvas_suffix(s:,t: b"pc"): return canvas_num(s: s.take(s.len-2),weight: false)*(16.0)
+	if canvas_suffix(s:,t: b"in"): return canvas_num(s: s.take(s.len-2),weight: false)*(96.0)
+	if canvas_suffix(s:,t: b"cm"): return canvas_num(s: s.take(s.len-2),weight: false)*(96.0/2.54)
+	if canvas_suffix(s:,t: b"mm"): return canvas_num(s: s.take(s.len-2),weight: false)*(96.0/25.4)
+	if canvas_suffix(s:,t: b"q"): return canvas_num(s: s.take(s.len-1),weight: false)*(96.0/101.6)
+	if canvas_suffix(s:,t: b"rem"): return canvas_num(s: s.take(s.len-3),weight: false)*(10.0)
+	if canvas_suffix(s:,t: b"em"): return canvas_num(s: s.take(s.len-2),weight: false)*(10.0)
+	if canvas_suffix(s:,t: b"ex"): return canvas_num(s: s.take(s.len-2),weight: false)*(5.0)
+	if canvas_suffix(s:,t: b"ch"): return canvas_num(s: s.take(s.len-2),weight: false)*(5.0)
+	return f64_from_bits(0x7ff8000000000000)
+
+fn canvas_font_size(s: Slice[u8]) -> f64:
+	facets no_gc, fuel
+	if canvas_keyword(s:,t: b"xx-small"): return 9.0
+	if canvas_keyword(s:,t: b"x-small"): return 10.0
+	if canvas_keyword(s:,t: b"small"): return 13.0
+	if canvas_keyword(s:,t: b"medium"): return 16.0
+	if canvas_keyword(s:,t: b"large"): return 18.0
+	if canvas_keyword(s:,t: b"x-large"): return 24.0
+	if canvas_keyword(s:,t: b"xx-large"): return 32.0
+	if canvas_keyword(s:,t: b"xxx-large"): return 48.0
+	if canvas_keyword(s:,t: b"larger"): return 12.0
+	if canvas_keyword(s:,t: b"smaller"): return 10.0/1.2
+	return canvas_length_px(s:,percent: true)
+
+fn canvas_stretch(s: Slice[u8]) -> f64:
+	facets no_gc, fuel
+	if canvas_keyword(s:,t: b"ultra-condensed"): return 50.0
+	if canvas_keyword(s:,t: b"extra-condensed"): return 62.5
+	if canvas_keyword(s:,t: b"condensed"): return 75.0
+	if canvas_keyword(s:,t: b"semi-condensed"): return 87.5
+	if canvas_keyword(s:,t: b"normal"): return 100.0
+	if canvas_keyword(s:,t: b"semi-expanded"): return 112.5
+	if canvas_keyword(s:,t: b"expanded"): return 125.0
+	if canvas_keyword(s:,t: b"extra-expanded"): return 150.0
+	if canvas_keyword(s:,t: b"ultra-expanded"): return 200.0
+	return 0.0
+
+fn canvas_reserved(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if canvas_keyword(s:,t: b"inherit"): return true
+	if canvas_keyword(s:,t: b"initial"): return true
+	if canvas_keyword(s:,t: b"unset"): return true
+	if canvas_keyword(s:,t: b"default"): return true
+	if canvas_keyword(s:,t: b"revert"): return true
+	return false
+
+fn canvas_generic(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if canvas_keyword(s:,t: b"serif"): return true
+	if canvas_keyword(s:,t: b"sans-serif"): return true
+	if canvas_keyword(s:,t: b"monospace"): return true
+	if canvas_keyword(s:,t: b"cursive"): return true
+	if canvas_keyword(s:,t: b"fantasy"): return true
+	if canvas_keyword(s:,t: b"system-ui"): return true
+	if canvas_keyword(s:,t: b"ui-serif"): return true
+	if canvas_keyword(s:,t: b"ui-sans-serif"): return true
+	if canvas_keyword(s:,t: b"ui-monospace"): return true
+	if canvas_keyword(s:,t: b"ui-rounded"): return true
+	if canvas_keyword(s:,t: b"math"): return true
+	if canvas_keyword(s:,t: b"emoji"): return true
+	if canvas_keyword(s:,t: b"fangsong"): return true
+	return false
+
+fn canvas_families(s: Slice[u8],at: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=at
+	var start=24
+	var pos=28
+	var count=0
+	var words=0
+	var quoted=false
+	while true:
+		let span=canvas_token(s:,at: i)
+		if span==0xffffffffffffffff: return 0
+		let p=as_u32(span)
+		i=as_u32(span>>32)
+		let t=s.tail(p).take(i-p)
+		if t.len==0 or t[0]==44:
+			if words==0: return 0
+			let len=pos-start-4
+			if not quoted and canvas_generic(dst.tail(start+4).take(len)):
+				for j in 0..<len:
+					dst[start+4+j]=canvas_lower(dst[start+4+j])
+			let _=canvas_le(edit dst:,at: start,v: len)
+			count+=1
+			if t.len==0: break
+			if dst.len-pos<4: return 0
+			start=pos
+			pos+=4
+			words=0
+			quoted=false
+			continue
+		if quoted: return 0
+		if t[0]==34 or t[0]==39:
+			if words!=0 or t.len<2 or (t[t.len-1]>=128 and t[t.len-1]<192): return 0
+			quoted=true
+			pos=canvas_copy(edit dst:,at: pos,s: t.tail(1).take(t.len-2))
+		else:
+			if t[0]==47 or (t[0]>=48 and t[0]<=57) or canvas_reserved(t): return 0
+			if words!=0:
+				if pos==dst.len: return 0
+				dst[pos]=32
+				pos+=1
+			pos=canvas_copy(edit dst:,at: pos,s: t)
+		if pos==0: return 0
+		words+=1
+	let _=canvas_le(edit dst:,at: 20,v: count)
+	return pos
+
+fn canvas_weight(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if canvas_keyword(s:,t: b"bold") or canvas_keyword(s:,t: b"bolder"): return 700
+	if canvas_keyword(s:,t: b"lighter"): return 100
+	let v=canvas_num(s:,weight: true)
+	if v>=1.0 and v<=1000.0: return as_u32(f64_to_i64_sat(f64_round(v)))
+	return 0
+
+@export_abi
+fn canvas_parse_font(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not canvas_utf8(s) or dst.len<28: return 0
+	var style=0
+	var caps=0
+	var weight=0
+	var stretch=0.0
+	var at=0
+	var n=0
+	while n<4:
+		let span=canvas_token(s:,at:)
+		let p=as_u32(span)
+		let end=as_u32(span>>32)
+		if end>s.len or end==p: return 0
+		let t=s.tail(p).take(end-p)
+		var next=end
+		if canvas_keyword(s: t,t: b"normal"): next=end
+		else if style==0 and canvas_keyword(s: t,t: b"italic"): style=1
+		else if style==0 and canvas_keyword(s: t,t: b"oblique"):
+			style=2
+			let peek=canvas_token(s:,at: end)
+			let last=as_u32(peek>>32)
+			if last>s.len: return 0
+			if canvas_angle(s.tail(as_u32(peek)).take(last-as_u32(peek))):
+				next=last
+				n+=1
+		else if caps==0 and canvas_keyword(s: t,t: b"small-caps"): caps=1
+		else if weight==0 and canvas_weight(t)!=0: weight=canvas_weight(t)
+		else if stretch==0.0 and canvas_stretch(t)!=0.0: stretch=canvas_stretch(t)
+		else: break
+		at=next
+		n+=1
+	let size_span=canvas_token(s:,at:)
+	let begin=as_u32(size_span)
+	at=as_u32(size_span>>32)
+	if at>s.len: return 0
+	let size=canvas_font_size(s.tail(begin).take(at-begin))
+	if not (size>=0.0): return 0
+	let slash=canvas_token(s:,at:)
+	let j=as_u32(slash)
+	if j<s.len and s[j]==47:
+		let lh=canvas_token(s:,at: j+1)
+		at=as_u32(lh>>32)
+		if at>s.len: return 0
+		let line=s.tail(as_u32(lh)).take(at-as_u32(lh))
+		if not canvas_keyword(s: line,t: b"normal") and not canvas_finite(canvas_num(s: line,weight: false)):
+			let px=canvas_length_px(s: line,percent: true)
+			if px!=px: return 0
+	if weight==0: weight=400
+	if stretch==0.0: stretch=100.0
+	let _=canvas_le(edit dst:,at: 0,v: style|(caps<<8)|(weight<<16))
+	let a=f64_to_bits(stretch)
+	let b=f64_to_bits(size)
+	let _=canvas_le(edit dst:,at: 4,v: as_u32(a))
+	let _=canvas_le(edit dst:,at: 8,v: as_u32(a>>32))
+	let _=canvas_le(edit dst:,at: 12,v: as_u32(b))
+	let _=canvas_le(edit dst:,at: 16,v: as_u32(b>>32))
+	return canvas_families(s:,at:,edit dst:)

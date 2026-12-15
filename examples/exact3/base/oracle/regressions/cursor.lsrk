@@ -1,0 +1,11 @@
+@export_abi
+pub fn test_base_sticky() -> bool:
+	var pos: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if base_read_le(s: b"", edit state: pos.as_mut_slice(), n: 0)!=0 or pos[1]!=2: return false
+	if base_append(s: b"x", edit dst: dst.as_mut_slice(), edit state: pos.as_mut_slice()): return false
+	if base_reserve(edit state: pos.as_mut_slice(), limit: 0, n: 2)!=-1 or pos[1]!=2: return false
+	pos[1]=0
+	pos[0]=0xffffffff
+	if base_reserve(edit state: pos.as_mut_slice(), limit: 0xffffffff, n: 1)!=-1: return false
+	return pos[1]==1 and pos[0]==0xffffffff and dst[0]==0

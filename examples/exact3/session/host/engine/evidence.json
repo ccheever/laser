@@ -1,0 +1,46 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "package": "exact-session-host-engine",
+  "source_sha256": "ec204f735cd5fe4de7b9101317cdfd09ef7cf3118789a233912e17677510b449",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-host-engine/abi --static-lib $CARGO_TARGET_DIR/exact-session-host-engine/abi/libport.a"
+    ],
+    "approved": 1,
+    "residual": 0
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine --example vectors_engine",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_engine",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json"
+    ],
+    "vectors_sha256": "24870c938b58f7e3c6612cf2fd6851718a3a4139b390903595786b2b42ea5699",
+    "vectors": 44,
+    "tests": 44,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "moved and ea_delivered",
+        "true and ea_delivered",
+        3
+      ]
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm"
+    ],
+    "passed": 44
+  }
+}

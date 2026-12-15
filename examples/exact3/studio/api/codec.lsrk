@@ -1,0 +1,250 @@
+// Input has passed base_accept. Skip one whole JSON value without
+// constructing a second tree, including values of unknown fields.
+fn st_end(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	var depth: u32=0
+	while p<s.len:
+		let c=s[p]
+		if c==34:
+			p+=1
+			while p<s.len:
+				let b=s[p]
+				p+=1
+				if b==34: break
+				if b==92: p+=1
+			if depth==0: return p
+			continue
+		if c==123 or c==91:
+			depth+=1
+		else if c==125 or c==93:
+			if depth==0: return p
+			depth-=1
+			if depth==0: return p+1
+		else if depth==0 and (c<=32 or c==44):
+			return p
+		p+=1
+	return p
+
+fn st_matches(s: Slice[u8], start: u32, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p=start+1
+	for i in 0..<key.len:
+		let unit=base_unit(s:, at: p)
+		if as_u32(unit)!=as_u32(key[i])+1: return false
+		p=as_u32(unit>>32)
+	return p<s.len and s[p]==34
+
+// Zero denotes a missing field, one a duplicate. A member value starts
+// past the opening brace and name.
+fn st_find(s: Slice[u8], start: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=base_space(s:, start: start+1)
+	var found: u32=0
+	while p<s.len and s[p]!=125:
+		let colon=base_space(s:, start: st_end(s:, start: p))
+		let value=base_space(s:, start: colon+1)
+		if st_matches(s:, start: p, key:):
+			if found!=0: return 1
+			found=value
+		p=base_space(s:, start: st_end(s:, start: value))
+		if p<s.len and s[p]==44: p=base_space(s:, start: p+1)
+	return found
+
+fn st_put(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or text.len>dst.len-at: return 0
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	return at+text.len
+
+fn st_label(edit dst: Slice[u8], at: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or dst.len-at<key.len+2: return 0
+	dst[at]=34
+	let end=st_put(edit dst:, at: at+1, text: key)
+	dst[end]=34
+	return end+1
+
+// Stack rows contain a type, a source position and the next member index.
+// Negative results refuse publication. -1 is capacity and -2 is invalid input.
+pub fn st_codec(root: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not base_accept(s): return -2
+	var stack: FixedArray[u32, 96]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	var num: FixedArray[u64, 1]=fixed_new()
+	stack[0]=root
+	stack[1]=base_space(s:, start: 0)
+	var top: u32=3
+	var n: u32=0
+	while top>0:
+		let row=top-3
+		var t=stack[row]
+		let p=stack[row+1]
+		let i=stack[row+2]
+		let c=s[p]
+		if n>=dst.len: return -1
+		if t>=200:
+			if c==110:
+				n=st_put(edit dst:, at: n, text: b"null")
+				if n==0: return -1
+				top=row
+				continue
+			t-=200
+		if t==1:
+			if c!=34: return -2
+			let step=base_string(s:, start: p, write: true, edit dst:, at: n)
+			if step.status!=0: return step.status
+			n=step.written
+			top=row
+			continue
+		if t>=2 and t<=4:
+			let end=st_end(s:, start: p)
+			let part=s.tail(p).take(end-p)
+			if t==2:
+				if c!=116 and c!=102: return -2
+			else:
+				if base_integer(s: part, is_signed: false, edit dst: num.as_mut_slice())!=0: return -2
+				if t==4 and num[0]>65535: return -2
+			n=st_put(edit dst:, at: n, text: part)
+			if n==0: return -1
+			top=row
+			continue
+		var child: u32=0
+		var next: u32=0
+		if t>=30 and t<100:
+			if i>0:
+				dst[n]=125
+				n+=1
+				top=row
+				continue
+			var tag=p
+			if c==123:
+				tag=base_space(s:, start: p+1)
+				if s[tag]!=34: return -2
+				let colon=base_space(s:, start: st_end(s:, start: tag))
+				next=base_space(s:, start: colon+1)
+				let end=base_space(s:, start: st_end(s:, start: next))
+				if s[end]!=125: return -2
+			else if c!=34:
+				return -2
+			var found=false
+			for j in 0..<8:
+				let f=st_member(t:, i: j, edit key: key.as_mut_slice())
+				if f==0: break
+				let label=key.as_slice().take(f&255)
+				if st_matches(s:, start: tag, key: label):
+					child=f>>8
+					if child==0:
+						if c==123 and s[next]!=110: return -2
+					else:
+						if c!=123: return -2
+						dst[n]=123
+						n+=1
+					n=st_label(edit dst:, at: n, key: label)
+					if n==0: return -1
+					found=true
+					break
+			if not found: return -2
+			if child==0:
+				top=row
+				continue
+			if n==dst.len: return -1
+			dst[n]=58
+			n+=1
+		else:
+			let sequence=t==9 or t>=100
+			let positional=sequence or c==91 or i>0 and (c==44 or c==93)
+			if i==0:
+				if sequence and c!=91: return -2
+				if not positional and c!=123: return -2
+				dst[n]=123
+				if sequence: dst[n]=91
+				n+=1
+			var f: u32=0
+			if not sequence: f=st_member(t:, i:, edit key: key.as_mut_slice())
+			if positional:
+				next=base_space(s:, start: p+1)
+				if i>0: next=p
+				if s[next]==93:
+					if t==9 and i!=2: return -2
+					if f!=0: return -2
+					if n==dst.len: return -1
+					dst[n]=125
+					if sequence: dst[n]=93
+					n+=1
+					top=row
+					continue
+				if i>0: next=base_space(s:, start: next+1)
+				stack[row+1]=base_space(s:, start: st_end(s:, start: next))
+				if not sequence and f==0: return -2
+			else if f==0:
+				if n==dst.len: return -1
+				dst[n]=125
+				n+=1
+				top=row
+				continue
+			if i>0:
+				if n==dst.len: return -1
+				dst[n]=44
+				n+=1
+			if sequence:
+				if t==9:
+					if i>=2: return -2
+					child=st_string
+					if i==1: child=st_applied
+				else:
+					child=t-100
+			else:
+				let label=key.as_slice().take(f&255)
+				child=f>>8
+				if not positional:
+					next=st_find(s:, start: p, key: label)
+					if next==1 or (next==0 and child<200): return -2
+				n=st_label(edit dst:, at: n, key: label)
+				if n==0 or n==dst.len: return -1
+				dst[n]=58
+				n+=1
+				if next==0:
+					n=st_put(edit dst:, at: n, text: b"null")
+					if n==0: return -1
+					stack[row+2]=i+1
+					continue
+		stack[row+2]=i+1
+		if top>=96: return -2
+		stack[top]=child
+		stack[top+1]=next
+		stack[top+2]=0
+		top+=3
+	return as_i64(n)
+
+pub fn st_new(code: u32, message, fix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var key: FixedArray[u8, 32]=fixed_new()
+	let field=st_member(t: st_code, i: code, edit key: key.as_mut_slice())
+	if field==0: return -2
+	var n=st_put(edit dst:, at: 0, text: b"{\x22code\x22:")
+	if n==0: return -1
+	n=st_label(edit dst:, at: n, key: key.as_slice().take(field))
+	if n==0: return -1
+	n=st_put(edit dst:, at: n, text: b",\x22message\x22:")
+	if n==0: return -1
+	let a=base_quote(s: message, edit dst: dst.tail_mut(n))
+	if a<0: return a
+	n=st_put(edit dst:, at: n+as_u32(a), text: b",\x22fix\x22:")
+	if n==0: return -1
+	let b=base_quote(s: fix, edit dst: dst.tail_mut(n))
+	if b<0: return b
+	n+=as_u32(b)
+	if n>=dst.len: return -1
+	dst[n]=125
+	return as_i64(n)+1
+
+// Begin borrows an Op. The implementer completes with Said or Refused.
+pub fn st_call(phase: u32, src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if phase==0: return st_codec(root: st_op, s: src, edit dst:)
+	if phase==1: return st_codec(root: st_said, s: src, edit dst:)
+	if phase==2: return st_codec(root: st_refused, s: src, edit dst:)
+	return -2
