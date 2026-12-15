@@ -20,3 +20,21 @@ survives a step. Drop the slot on retirement or refusal.
 The incremental solver consumes the same helpers. Its patch and append
 policy belongs to lane_updates. The coverage rows identify which parts
 are wired into the Rust caller.
+
+## First native slice
+
+All 65 grid tests passed through the scratch overlay, including the eight
+grid lanes cases and the ignored cases. The capture harness instruments
+a separate copy. It replays the distinct calls from those eight cases
+plus line and arithmetic limits. The test files in the overlay are
+byte-identical to the pin.
+
+The [waterfall sample](oracle/waterfall.csv) compares the original Rust
+helper with the generated K call, including conversion of the occupancy
+callback into a byte slice. Each of 15 alternating pairs runs 262,144
+picks over 2, 4, 16 and 32 tracks. The Rust control repeats the original.
+The median paired change was +264.47% with order statistics 4 and 12 of
++238.11% and +367.34%. The control moved −4.03%. Median whole-process
+peak RSS was 2,490,368 bytes for Rust and 2,506,752 for K. The checksum
+agreed. Keep Rust in production. The callback conversion and fixed-size
+scratch buffer are candidates for a separate profile.

@@ -166,6 +166,8 @@ def integration(abi):
     for group in ('tracks','sizing'):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')
+    if (abi/'lanes.rs').exists():
+        info["partial"]["layout/grid/src/lanes.rs"]=["grid_axis_for","resolve_tolerance","resolve_lane_span","pick_lane","advance_cursor","has_item_bit","set_item_bit","span_extent","lanes_item_geometry","child_solver","try_resolve_definite_tracks"]
     if (abi/'support.rs').exists():
         assert (abi/'holds.rs').exists()
         info['bypassed'].append('layout/grid/src/simple_inline/support.rs')
@@ -181,6 +183,10 @@ def integration(abi):
             assert "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement ... ok" in log
         else:
             assert not ignored and "repeated_lines::repeated_names_follow_the_count_before_collapse ... ok" in log
+            if (abi/'lanes.rs').exists():
+                cases=re.findall(r'#\[test\]\nfn (\w+)\(',(rust/'layout/grid/tests/grid_lanes.rs').read_text())
+                assert len(cases)==8 and all('test '+name+' ... ok' in log for name in cases)
+                info['lanes_cases']=cases
             assert log.count("test repeated_lines::")==2
             assert log.count("test fractional_tracks::")==2
             assert log.count("test empty_baseline::")==3
@@ -231,7 +237,7 @@ def main():
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
-        for group in ("geometry","place","support"):
+        for group in ("geometry","place","lanes","support"):
             run("bash",group+"/check.sh","build")
         if sys.argv[1:]==["handoffs"]:
             import handoffs

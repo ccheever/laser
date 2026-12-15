@@ -75,6 +75,26 @@ def check_rows(rows):
     assert res['ok'] and res['passed']==sum(map(len,chunks.values()))+helper.count('pub fn test_gd_')
     return res,chunks,helper
 
+def benchmark(abi):
+    from bench import measure
+    flags=check.harness()
+    src=work/'src'
+    shutil.copytree(rust/'layout/grid/src',src)
+    with (src/'lib.rs').open('a') as out:
+        out.write('\nfn main(){ lanes::benchmark(); }\n')
+    with (src/'lanes.rs').open('a') as out:
+        out.write('\nmod candidate { use super::*;\n')
+        out.write((oracle/'adapter/pick.rs').read_text())
+        out.write('}\n'+(oracle/'bench.rs').read_text())
+    (abi/'lib.rs').write_text('pub mod lanes;\n')
+    lib=work/'libgd_native.rlib'
+    run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-name=gd_native','--crate-type=rlib',
+        abi/'lib.rs','-Lnative='+str(abi),'-lstatic=lanes','-o',lib,cwd=rust)
+    exe=work/'bench'
+    run('rustc',src/'lib.rs',*flags,'--extern=gd_native='+str(lib),'-o',exe,cwd=rust)
+    os.chdir(root/group)
+    measure(run,exe,'waterfall')
+
 def main():
     mode=sys.argv[1:]
     if mode==['harvest']: return harvest()
@@ -83,6 +103,7 @@ def main():
         return
     abi=build()
     if mode==['build']: return
+    if mode==['bench']: return benchmark(abi)
     assert not mode,mode
     rows=harvest()
     res,chunks,helper=check_rows(rows)
