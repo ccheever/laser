@@ -1,0 +1,156 @@
+
+pub fn test_ce_index_split() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var ends: FixedArray[u32, 16]=fixed_new()
+	if ce_index_of(s: b"hello", t: b"l")!=2: return false
+	if ce_index_of(s: b"hello", t: b"")!=0: return false
+	if ce_index_of(s: b"", t: b"")!=0: return false
+	if ce_index_of(s: b"hello", t: b"z")!=-1: return false
+	if ce_index_of(s: b"a\xf0\x9f\x98\x80b", t: b"b")!=3: return false
+	if ce_index_of(s: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80", t: b"\xf0\x9f\x98\x80")!=0: return false
+	if ce_index_of(s: b"\xc3\xa9\xf0\x9f\x98\x80\xc3\xa9", t: b"\xc3\xa9")!=0: return false
+	if ce_index_of(s: b"x\xf0\x9f\x98\x80\xc3\xa9", t: b"\xc3\xa9")!=3: return false
+	if ce_pieces(s: b"a,b,,c", t: b",")!=4: return false
+	if ce_split(s: b"a,b,,c", t: b",", edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=4: return false
+	if not ce_match(s: dst.as_slice(), t: b"abc", i: 0): return false
+	if ends[0]!=1: return false
+	if ends[1]!=2: return false
+	if ends[2]!=2: return false
+	if ends[3]!=3: return false
+	if ce_pieces(s: b"", t: b",")!=1: return false
+	if ce_split(s: b"", t: b",", edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=1: return false
+	if not ce_match(s: dst.as_slice(), t: b"", i: 0): return false
+	if ends[0]!=0: return false
+	if ce_pieces(s: b"", t: b"")!=0: return false
+	if ce_split(s: b"", t: b"", edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=0: return false
+	if not ce_match(s: dst.as_slice(), t: b"", i: 0): return false
+	if ce_pieces(s: b"abc", t: b"")!=3: return false
+	if ce_split(s: b"abc", t: b"", edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"abc", i: 0): return false
+	if ends[0]!=1: return false
+	if ends[1]!=2: return false
+	if ends[2]!=3: return false
+	if ce_pieces(s: b"a\xf0\x9f\x98\x80", t: b"")!=3: return false
+	if ce_split(s: b"a\xf0\x9f\x98\x80", t: b"", edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"a\xef\xbf\xbd\xef\xbf\xbd", i: 0): return false
+	if ends[0]!=1: return false
+	if ends[1]!=4: return false
+	if ends[2]!=7: return false
+	if ce_pieces(s: b"aaa", t: b"aa")!=2: return false
+	if ce_split(s: b"aaa", t: b"aa", edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=2: return false
+	if not ce_match(s: dst.as_slice(), t: b"a", i: 0): return false
+	if ends[0]!=0: return false
+	if ends[1]!=1: return false
+	if ce_pieces(s: b",a,", t: b",")!=3: return false
+	if ce_split(s: b",a,", t: b",", edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"a", i: 0): return false
+	if ends[0]!=0: return false
+	if ends[1]!=1: return false
+	if ends[2]!=1: return false
+	if ce_pieces(s: b"a\xf0\x9f\x98\x80b\xf0\x9f\x98\x80", t: b"\xf0\x9f\x98\x80")!=3: return false
+	if ce_split(s: b"a\xf0\x9f\x98\x80b\xf0\x9f\x98\x80", t: b"\xf0\x9f\x98\x80", edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"ab", i: 0): return false
+	if ends[0]!=1: return false
+	if ends[1]!=2: return false
+	if ends[2]!=2: return false
+	return true
+
+pub fn test_ce_slice() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let inf=f64_from_bits(0x7ff0000000000000)
+	let neg=f64_from_bits(0xfff0000000000000)
+	let nan=f64_from_bits(0x7ff8000000000000)
+	if ce_slice(s: b"hello", start: 1.0, end: 3.0, edit dst: dst.as_mut_slice())!=2: return false
+	if not ce_match(s: dst.as_slice(), t: b"el", i: 0): return false
+	if ce_slice(s: b"hello", start: -3.0, end: inf, edit dst: dst.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"llo", i: 0): return false
+	if ce_slice(s: b"hello", start: 1.9, end: -1.2, edit dst: dst.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"ell", i: 0): return false
+	if ce_slice(s: b"hello", start: nan, end: 2.0, edit dst: dst.as_mut_slice())!=2: return false
+	if not ce_match(s: dst.as_slice(), t: b"he", i: 0): return false
+	if ce_slice(s: b"hello", start: neg, end: inf, edit dst: dst.as_mut_slice())!=5: return false
+	if not ce_match(s: dst.as_slice(), t: b"hello", i: 0): return false
+	if ce_slice(s: b"hello", start: inf, end: 2.0, edit dst: dst.as_mut_slice())!=0: return false
+	if not ce_match(s: dst.as_slice(), t: b"", i: 0): return false
+	if ce_slice(s: b"hello", start: 3.0, end: 1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if not ce_match(s: dst.as_slice(), t: b"", i: 0): return false
+	if ce_slice(s: b"a\xf0\x9f\x98\x80b", start: 1.0, end: 2.0, edit dst: dst.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"\xef\xbf\xbd", i: 0): return false
+	if ce_slice(s: b"a\xf0\x9f\x98\x80b", start: 2.0, end: 4.0, edit dst: dst.as_mut_slice())!=4: return false
+	if not ce_match(s: dst.as_slice(), t: b"\xef\xbf\xbdb", i: 0): return false
+	if ce_slice(s: b"a\xf0\x9f\x98\x80b", start: 0.0, end: -1.0, edit dst: dst.as_mut_slice())!=5: return false
+	if not ce_match(s: dst.as_slice(), t: b"a\xf0\x9f\x98\x80", i: 0): return false
+	if ce_slice(s: b"ab", start: -0.0, end: 1.0, edit dst: dst.as_mut_slice())!=1: return false
+	if not ce_match(s: dst.as_slice(), t: b"a", i: 0): return false
+	if ce_slice(s: b"calc", start: 0.0, end: -1.0, edit dst: dst.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"cal", i: 0): return false
+	if ce_slice(s: b"", start: 0.0, end: inf, edit dst: dst.as_mut_slice())!=0: return false
+	if not ce_match(s: dst.as_slice(), t: b"", i: 0): return false
+	if ce_slice(s: b"\xf0\x9f\x98\x80", start: 0.0, end: 1.0, edit dst: dst.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"\xef\xbf\xbd", i: 0): return false
+	return true
+
+pub fn test_ce_escape() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if ce_escape(s: b"\xe5\xb3\xb0", limit: 3, edit dst: dst.as_mut_slice())!=CE_UNCHANGED: return false
+	if ce_escape(s: b"\xe5\xb3\xb0", limit: 2, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_escape(s: b"\xe5\xb3\xb0&\xf0\x9f\x98\x80", limit: 12, edit dst: dst.as_mut_slice())!=12: return false
+	if not ce_match(s: dst.as_slice(), t: b"\xe5\xb3\xb0&amp;\xf0\x9f\x98\x80", i: 0): return false
+	if ce_escape(s: b"\xe5\xb3\xb0&\xf0\x9f\x98\x80", limit: 11, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_escape(s: b"\xe5\xb3\xb0&\xf0\x9f\x98\x80", limit: 7, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_escape(s: b"&&", limit: 9, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	return true
+
+pub fn test_ce_replace() -> bool:
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let many=b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80"
+	if ce_replace_all(s: b"aXbXc", t: b"X", repl: b"-", limit: 5, edit dst: dst.as_mut_slice())!=5: return false
+	if not ce_match(s: dst.as_slice(), t: b"a-b-c", i: 0): return false
+	if ce_replace_all(s: b"aXbXc", t: b"X", repl: b"-", limit: 4, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"aaa", t: b"aa", repl: b"b", limit: 2, edit dst: dst.as_mut_slice())!=2: return false
+	if not ce_match(s: dst.as_slice(), t: b"ba", i: 0): return false
+	if ce_replace_all(s: b"aaa", t: b"aa", repl: b"b", limit: 1, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"abc", t: b"", repl: b"-", limit: 7, edit dst: dst.as_mut_slice())!=7: return false
+	if not ce_match(s: dst.as_slice(), t: b"-a-b-c-", i: 0): return false
+	if ce_replace_all(s: b"abc", t: b"", repl: b"-", limit: 6, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"\xf0\x9f\x98\x80", t: b"", repl: b"", limit: 4, edit dst: dst.as_mut_slice())!=4: return false
+	if not ce_match(s: dst.as_slice(), t: b"\xf0\x9f\x98\x80", i: 0): return false
+	if ce_replace_all(s: b"\xf0\x9f\x98\x80", t: b"", repl: b"", limit: 3, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"\xf0\x9f\x98\x80", t: b"", repl: b"-", limit: 9, edit dst: dst.as_mut_slice())!=9: return false
+	if not ce_match(s: dst.as_slice(), t: b"-\xef\xbf\xbd-\xef\xbf\xbd-", i: 0): return false
+	if ce_replace_all(s: b"\xf0\x9f\x98\x80", t: b"", repl: b"-", limit: 8, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80", t: b"", repl: b"", limit: 8, edit dst: dst.as_mut_slice())!=8: return false
+	if not ce_match(s: dst.as_slice(), t: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80", i: 0): return false
+	if ce_replace_all(s: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80", t: b"", repl: b"", limit: 7, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"abc", t: b"b", repl: b"[$&|$`|$'|$$|$1|$<n>|$]", limit: 21, edit dst: dst.as_mut_slice())!=21: return false
+	if not ce_match(s: dst.as_slice(), t: b"a[b|a|c|$|$1|$<n>|$]c", i: 0): return false
+	if ce_replace_all(s: b"abc", t: b"b", repl: b"[$&|$`|$'|$$|$1|$<n>|$]", limit: 20, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"abc", t: b"", repl: b"$`", limit: 9, edit dst: dst.as_mut_slice())!=9: return false
+	if not ce_match(s: dst.as_slice(), t: b"aababcabc", i: 0): return false
+	if ce_replace_all(s: b"abc", t: b"", repl: b"$`", limit: 8, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"x.y", t: b".", repl: b"$$", limit: 3, edit dst: dst.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"x$y", i: 0): return false
+	if ce_replace_all(s: b"x.y", t: b".", repl: b"$$", limit: 2, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"-5", t: b"-", repl: b"", limit: 1, edit dst: dst.as_mut_slice())!=1: return false
+	if not ce_match(s: dst.as_slice(), t: b"5", i: 0): return false
+	if ce_replace_all(s: b"-5", t: b"-", repl: b"", limit: 0, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"abc", t: b"d", repl: b"x", limit: 3, edit dst: dst.as_mut_slice())!=3: return false
+	if not ce_match(s: dst.as_slice(), t: b"abc", i: 0): return false
+	if ce_replace_all(s: b"abc", t: b"d", repl: b"x", limit: 2, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"", t: b"", repl: b" ", limit: 1, edit dst: dst.as_mut_slice())!=1: return false
+	if not ce_match(s: dst.as_slice(), t: b" ", i: 0): return false
+	if ce_replace_all(s: b"", t: b"", repl: b" ", limit: 0, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"xxx", t: b"x", repl: b"\xf0\x9f\x98\x80", limit: 12, edit dst: dst.as_mut_slice())!=12: return false
+	if not ce_match(s: dst.as_slice(), t: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80", i: 0): return false
+	if ce_replace_all(s: b"xxx", t: b"x", repl: b"\xf0\x9f\x98\x80", limit: 11, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"xxx", t: b"x", repl: b"\xf0\x9f\x98\x80", limit: 8, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"xx", t: b"x", repl: b"\xf0\x9f\x98\x80", limit: 8, edit dst: dst.as_mut_slice())!=8: return false
+	if not ce_match(s: dst.as_slice(), t: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80", i: 0): return false
+	if ce_replace_all(s: b"xx", t: b"x", repl: b"\xf0\x9f\x98\x80", limit: 7, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: b"\xf0\x9f\x98\x80", t: b"", repl: b"$`", limit: 11, edit dst: dst.as_mut_slice())!=11: return false
+	if not ce_match(s: dst.as_slice(), t: b"\xef\xbf\xbd\xf0\x9f\x98\x80\xf0\x9f\x98\x80", i: 0): return false
+	if ce_replace_all(s: b"\xf0\x9f\x98\x80", t: b"", repl: b"$`", limit: 10, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	if ce_replace_all(s: many, t: b"", repl: b"", limit: 400, edit dst: dst.as_mut_slice())!=400: return false
+	if not ce_match(s: dst.as_slice(), t: many, i: 0): return false
+	if ce_replace_all(s: many, t: b"", repl: b"", limit: 399, edit dst: dst.as_mut_slice())!=CE_LONG: return false
+	return true

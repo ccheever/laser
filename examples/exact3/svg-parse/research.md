@@ -1,0 +1,29 @@
+# SVG parsing study
+
+First slice, hex and packing. The optional packed value needs bit 32 for
+transparent black. The original fixture and short form tests passed on
+all three arms, 7/8 Lean sites approved. Replacing 17 by 16 failed all
+three. The oracle needs the Exact3 toolchain and panic strategy. Initial
+rustc 1.93.1 failed E0514, then 1.100.1 reported "requires panic strategy
+abort" until the driver used -Cpanic=abort. K uses scalar locals, no heap.
+The host supplies test inputs and compares values. The baseline below
+will measure complete calls after correctness checks.
+
+Schema. The K generator emits 24,153 bytes and uses an 8 KiB bitset
+per table. Wasm and native generation agree on all constants and role
+order. This reader targets the pinned schema, assumes well-formed JSON
+outside selected fields and unescaped ASCII identifiers. It does not
+replace serde_json for arbitrary documents. Node handles filesystem and
+Wasm buffers. Dynamic eq_at silently accepted the wrong key (see lane
+BLOCKERS.md). A K byte loop fixed it. No compiler edits or Rust fallback.
+
+Colours. Adapted examples/decimal/decimal.lsrk as decimal.lsrk for
+exact-num and the needed keyword, component and channel computations
+from examples/color/color.lsrk as css_color.lsrk for exact-color. K reads
+numeric spans directly. Only the validity of wide colours is needed.
+Freestanding f64_fmod failed compilation (lane BLOCKERS.md), so K reduces
+hue by powers of two. 2,277 cases compared four APIs including 50,000
+adjacent URLs on a 512 KiB thread. URL ranges borrow original text and
+save the String allocation. A consumer keeping a URL must copy its bytes
+or keep the original input alive.
+View boxes. 522 strings with seven preserve values agreed, including signed zeros, empty boxes, unicode separators, inversion and application. Intermediate components and vectors fit fixed K stack storage.

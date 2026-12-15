@@ -1,0 +1,221 @@
+// Each signed product has magnitude below 2^64. Subtract like signs
+// before rounding; opposite signs may need a 65th bit. Both 32-bit
+// parts (including the possible carry) convert to f64 exactly.
+fn sh_magnitude(v: f64) -> u64:
+	facets no_gc
+	if v<0.0: return as_u64(f64_to_i64_sat(-v))
+	return as_u64(f64_to_i64_sat(v))
+
+fn sh_det(a,b,c,d: f64) -> f64:
+	facets no_gc
+	let p=sh_magnitude(a)*%sh_magnitude(b)
+	let q=sh_magnitude(c)*%sh_magnitude(d)
+	var neg=(a<0.0)!=(b<0.0)
+	let other=(c<0.0)!=(d<0.0)
+	var bits=p+%q
+	var carry=0.0
+	if neg==other:
+		if p<q:
+			bits=q-%p
+			neg=not neg
+		else: bits=p-%q
+	else if bits<p: carry=4294967296.0
+	let high=carry+u32_to_f64(as_u32(bits>>32))
+	let value=high*4294967296.0+u32_to_f64(as_u32(bits))
+	if neg: return -value
+	return value
+
+record ShEdge:
+	x: f64
+	y: f64
+	dx: f64
+	dy: f64
+	winding: i32
+
+fn sh_edge(points: Slice[i32],i: u32) -> ShEdge:
+	facets no_gc
+	let at=i*2
+	var j=at+2
+	if j==points.len: j=0
+	let x=sh_raw(points[at])
+	let y=sh_raw(points[at+1])
+	let u=sh_raw(points[j])
+	let v=sh_raw(points[j+1])
+	if y<v: return ShEdge(x:,y:,dx: u-x,dy: v-y,winding: 1)
+	return ShEdge(x: u,y: v,dx: x-u,dy: y-v,winding: -1)
+
+fn sh_edge_x(e: ShEdge,y: f64) -> f64:
+	facets no_gc
+	return e.x+e.dx*((y-e.y)/e.dy)
+
+// Use the lower endpoint for a missing intersection. Only a strict
+// interior point of both edges can split the slab.
+fn sh_crossing(e,f: ShEdge) -> f64:
+	facets no_gc
+	let den=sh_det(a: e.dx,b: f.dy,c: e.dy,d: f.dx)
+	if den==0.0: return e.y
+	let t=sh_det(a: f.x-e.x,b: f.dy,c: f.y-e.y,d: f.dx)/den
+	let y=e.y+e.dy*t
+	if y<=f.y or y>=f.y+f.dy: return e.y
+	return y
+
+// The slope is bounded by the largest raw coordinate difference. Split
+// its square into high and low terms before adding one to limit error.
+fn sh_norm(slope: f64) -> f64:
+	facets no_gc
+	let t=134217729.0*slope
+	let high=t-(t-slope)
+	let low=slope-high
+	let square=high*high
+	let tail=(2.0*high+low)*low
+	if square>=1.0: return f64_sqrt(square+(1.0+tail))
+	return f64_sqrt(1.0+(square+tail))
+
+fn sh_bounded(y,lo,hi: f64) -> f64:
+	facets no_gc
+	return sh_lesser(a: sh_greater(a: y,b: lo),b: hi)
+
+fn sh_evaluate(e: ShEdge,y,top,bottom,margin,dir: f64) -> f64:
+	facets no_gc
+	return dir*sh_edge_x(e:,y:)+sh_chord(radius: margin,d: sh_distance(top:,bottom:,y:))
+
+fn sh_far(e: ShEdge,lo,hi,top,bottom,margin,dir: f64) -> f64:
+	facets no_gc, fuel
+	let slope=dir*e.dx/e.dy
+	let t=margin*(slope/sh_norm(slope))
+	var best=sh_evaluate(e:,y: lo,top:,bottom:,margin:,dir:)
+	for i in 0..<5:
+		var y=hi
+		if i==1: y=top
+		else if i==2: y=bottom
+		else if i==3: y=top+sh_lesser(a: t,b: 0.0)
+		else if i==4: y=bottom+sh_greater(a: t,b: 0.0)
+		let v=sh_evaluate(e:,y: sh_bounded(y:,lo:,hi:),top:,bottom:,margin:,dir:)
+		if v>best: best=v
+	return best
+
+fn sh_outside(w: i32,parity: bool) -> bool:
+	facets no_gc
+	if parity: return (as_u32(w)&1)==0
+	return w==0
+
+// Breakpoint keys sort as unsigned words. The coordinates are finite.
+const SH_SIGN: u64=0x8000000000000000
+
+fn sh_key(y: f64) -> u64:
+	facets no_gc
+	let bits=f64_to_bits(y)
+	if bits>=SH_SIGN: return ~bits
+	return bits|SH_SIGN
+
+fn sh_from_key(key: u64) -> f64:
+	facets no_gc
+	if key>=SH_SIGN: return f64_from_bits(key^SH_SIGN)
+	return f64_from_bits(~key)
+
+// From low addresses to high the loan holds emitted spans, free words,
+// breakpoints, then one edge index per vertex. Release the upper two
+// regions together on return. No span is public before the final sort.
+fn sh_breaks(points: Slice[i32],lower,upper: f64,used,end: u32,edit work: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var start=end-2
+	work[start]=sh_key(lower)
+	work[start+1]=sh_key(upper)
+	let n=points.len/2
+	for i in 0..<n:
+		let e=sh_edge(points:,i:)
+		if e.dy==0.0 or e.y>=upper or e.y+e.dy<=lower: continue
+		for k in 0..<2:
+			var y=e.y
+			if k==1: y=e.y+e.dy
+			if y>lower and y<upper:
+				if start==used: return sh_short(work.len)
+				start=start-1
+				work[start]=sh_key(y)
+		for j in 0..<i:
+			let f=sh_edge(points:,i: j)
+			if f.dy==0.0 or f.y>=upper or f.y+f.dy<=lower: continue
+			let cross=sh_crossing(e:,f:)
+			if cross>e.y and cross<e.y+e.dy and cross>lower and cross<upper:
+				if start==used: return sh_short(work.len)
+				start=start-1
+				work[start]=sh_key(cross)
+	let ordered=sh_sort(edit work:,base: start,n: end-start)
+	return as_u64(start)
+
+// Insert active indices in midpoint order, keeping the first equal
+// representative. The midpoint can round to one of the slab boundaries.
+fn sh_order(points: Slice[i32],mid,lower,upper: f64,base: u32,edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var end=base
+	let n=points.len/2
+	for i in 0..<n:
+		let e=sh_edge(points:,i:)
+		if e.y>mid or e.y+e.dy<=mid or e.y>=upper or e.y+e.dy<=lower: continue
+		let at=sh_key(sh_edge_x(e:,y: mid))
+		var pos=end
+		while pos>base:
+			let prev=work[pos-1]
+			let f=sh_edge(points:,i: as_u32(prev))
+			if sh_key(sh_edge_x(e: f,y: mid))<=at: break
+			work[pos]=prev
+			pos=pos-1
+		work[pos]=as_u64(i)
+		end+=1
+	return end
+
+fn sh_slab(points: Slice[i32],parity: bool,lo,hi,top,bottom,margin,x,width: f64,wrap,used,start,base: u32,edit work: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let mid=lo+(hi-lo)/2.0
+	let end=sh_order(points:,mid:,lower: top-margin,upper: bottom+margin,base:,edit work:)
+	var winding: i32=0
+	var left=end
+	var count=used
+	var pos=base
+	while pos<end:
+		let first=pos
+		let e=sh_edge(points:,i: as_u32(work[pos]))
+		let at=sh_edge_x(e:,y: mid)
+		let before=sh_outside(w: winding,parity:)
+		winding+=e.winding
+		pos+=1
+		while pos<end:
+			let f=sh_edge(points:,i: as_u32(work[pos]))
+			if sh_edge_x(e: f,y: mid)!=at: break
+			winding+=f.winding
+			pos+=1
+		let after=sh_outside(w: winding,parity:)
+		if before and not after: left=first
+		if not before and after and left<first:
+			let a=sh_edge(points:,i: as_u32(work[left]))
+			let low=sh_far(e: a,lo:,hi:,top:,bottom:,margin:,dir: -1.0)
+			let high=sh_far(e:,lo:,hi:,top:,bottom:,margin:,dir: 1.0)
+			let span=sh_exclude(left: -low,right: high,x:,width:,wrap:)
+			if span!=0:
+				if count>=start: return sh_short(work.len)
+				work[count]=span
+				count+=1
+			left=end
+	return as_u64(count)
+
+fn sh_polygon(points: Slice[i32],parity: bool,top,bottom,margin,x,width: f64,wrap,used: u32,edit work: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let n=points.len/2
+	if n<3: return as_u64(used)
+	let need=as_u64(used)+as_u64(n)+2
+	if need>SH_MAX_WORD: return SH_LIMIT
+	if need>as_u64(work.len): return 4294967296|need
+	let base=work.len-n
+	let result=sh_breaks(points:,lower: top-margin,upper: bottom+margin,used:,end: base,edit work:)
+	if result>SH_MAX_WORD: return result
+	let start=as_u32(result)
+	var count=used
+	var lo=sh_from_key(work[start])
+	for i in start+1..<base:
+		let hi=sh_from_key(work[i])
+		if hi==lo: continue
+		let emitted=sh_slab(points:,parity:,lo:,hi:,top:,bottom:,margin:,x:,width:,wrap:,used: count,start:,base:,edit work:)
+		if emitted>SH_MAX_WORD: return emitted
+		count=as_u32(emitted)
+		lo=hi
+	return as_u64(count)
