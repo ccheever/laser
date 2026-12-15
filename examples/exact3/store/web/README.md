@@ -167,7 +167,7 @@ and diagnostic integration remain Rust. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-Differential Rust harness 1,105 lines, benchmark 32, adapter 494 including the overlay script. The Python and JS runners add 187 lines.
+Differential Rust harness 1,366 lines, benchmark 32, adapter 692 including the overlay script. The Python and JS runners add 189 lines.
 
 For the manifest pair K drives slot order, bounded length requests,
 authentication, error precedence, run decoding, selection and encoding.
@@ -176,3 +176,12 @@ terminal result. A zeroed loan of 64 u64 words holds eight control words
 and two candidates of 28 words each. An interrupted read drops this
 private loan. The file layer performs the requests and exposes the
 selected Rust record. It retains any error text across the ABI.
+
+K owns the first log page, its length and checksum checks, new-log
+write and flush order, tail repair and certification failure policy.
+The ten-word operation loan begins with the five Log fields. Pending
+operation, token, length, extent and aligned end follow. Terminal status
+10 indicates absence or an uncertified open, depending on the operation.
+The frame writer consumes ordered batch entry loans and fills one output
+allocation. The host drops it on failure. K places all continuations and
+excludes their bytes from the running checksum.

@@ -84,6 +84,10 @@ def change_format(src):
     path.write_text(text)
     path=src/"format/native.rs"
     text=replace(path.read_text(),"checksum","""parts.iter().fold(0,|c,p|crate::k::sw_checksum(c,p).unwrap())""")
+    text=replace(text,"crc32_instructions","""let selected=available();
+        if crate::k::sw_ieee_instructions(cfg!(target_arch="aarch64"),selected.is_some()).unwrap(){
+            selected
+        }else{None}""")
     path.write_text(text)
 
 
@@ -183,6 +187,30 @@ def change_journal(src):
     path.write_text(text+"\n"+(here/"journal.rs").read_text())
 
 
+def change_log(src):
+    path=src/"log.rs"
+    text=path.read_text()
+    text=text[:text.index("struct Frame {")] + text[text.index("/// The bytes one replay"):]
+    text=forward(text,{
+        "head":"open_head(files,file,reserved)",
+        "initialize":"new_log(files,file,epoch,number)",
+        "framed_length":"k::sw_framed_length(start,bytes as u64).unwrap() as usize",
+        "measure":"sized(batch)",
+        "encode":"encoded(batch,log,number)",
+        "repair":"""#[cfg(test)]
+            let rule = match defect {
+                super::checks::Defect::UncertifiedEmptyLog => 1,
+                super::checks::Defect::HideFullRepair => 2,
+                super::checks::Defect::StaleOpenThrough => 3,
+                _ => 0
+            };
+            #[cfg(not(test))]
+            let rule=0;
+            certify(files,file,extent,keep,log,rule)""",
+    })
+    path.write_text(text+"\n"+(here/"log.rs").read_text())
+
+
 def install(lane,work):
     tree=work/"overlay"
     if not (tree/"Cargo.lock").exists():
@@ -211,4 +239,5 @@ def install(lane,work):
     change_format(src)
     change_native(src)
     change_journal(src)
+    change_log(src)
     return tree

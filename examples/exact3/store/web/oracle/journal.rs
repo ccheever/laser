@@ -3,10 +3,10 @@ use exact_store_api::Refusal;
 use exact_store_files::{FileLayer, Refusal as Io};
 
 #[derive(Default)]
-struct Files {
-    slots: [Option<Vec<u8>>; 2],
-    calls: Vec<(u32, u32, u64, u32, Vec<u8>)>,
-    fault: Option<(usize, u32)>,
+pub(crate) struct Files {
+    pub(crate) slots: [Option<Vec<u8>>; 2],
+    pub(crate) calls: Vec<(u32, u32, u64, u32, Vec<u8>)>,
+    pub(crate) fault: Option<(usize, u32)>,
 }
 
 impl Files {
@@ -50,11 +50,11 @@ impl FileLayer for Files {
         self.slots[file as usize] = Some(b.to_vec());
         Ok(())
     }
-    fn flush(&mut self, _: u32) -> Result<(), Io> {
-        unreachable!()
+    fn flush(&mut self, file: u32) -> Result<(), Io> {
+        self.io(4, file, 0)
     }
-    fn truncate(&mut self, _: u32, _: u64) -> Result<(), Io> {
-        unreachable!()
+    fn truncate(&mut self, file: u32, n: u64) -> Result<(), Io> {
+        self.io(5, file, n)
     }
 }
 

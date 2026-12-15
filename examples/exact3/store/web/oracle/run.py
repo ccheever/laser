@@ -21,7 +21,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "C/manifest"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "C/manifest", "C/log", "C/frame"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -59,6 +59,8 @@ declarations=run_module[run_module.index("pub(crate) const HEADER"):run_module.i
 file_decl=run_module[run_module.index("#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub(crate) struct File"):run_module.index("pub(crate) struct Run {")]
 with (d/"private.rs").open("a") as f:
     f.write('mod run { use exact_store_files::FileNumber;\n'+declarations+file_decl+'}\n')
+    f.write(f'#[path="{rust}/src/rows.rs"] mod rows;\nuse rows::Rows;\n')
+    f.write('mod log { include!("'+str(rust/'src/log.rs')+'"); pub fn previous(h:&Head)->u32{h.previous} }\nuse exact_store_web::OpenFailure;\n')
     f.write(f'#[path="{rust}/src/manifest.rs"] mod manifest;\n')
     f.write(f'#[path="{rust}/tests/checks/upgrade_fixture.rs"] mod fixture;\n')
 
@@ -149,7 +151,7 @@ def check():
         assert path.read_bytes()==(tree/"store/web"/path.relative_to(rust)).read_bytes()
     info=proof["rung3"]
     info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
-                scope="Manifest I/O loop, codecs, options and native slot selection. Other paths remain Rust.")
+                scope="Manifest I/O loop, log head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
     log=run("rung3","cargo","test","--offline","--locked","--release","-p",
             "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
     (d/"integrated.log").write_text(log)

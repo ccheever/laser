@@ -56,7 +56,7 @@ fn result_fields(f: &[u64]) -> Manifest {
     }
 }
 
-fn io_status(error: &FileRefusal) -> u32 {
+pub(crate) fn io_status(error: &FileRefusal) -> u32 {
     match error {
         FileRefusal::NotFound => 1,
         FileRefusal::ShortRead => 2,

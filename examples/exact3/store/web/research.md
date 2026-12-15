@@ -94,3 +94,18 @@ reported `[LSR0105] binary operands have different integer types u64 and u32`.
 Reexporting the original macro and widening the absent index repaired
 the harness. All 331 cases passed on three arms and Wasm, 63 source
 edits were refused and 506 of 830 sites approved on each target.
+
+## Frames and certification
+
+[observed] The open path now distinguishes losing a truncate of dirty
+bytes from failing to certify the final length. For the former, NoSpace
+is an open failure during repair. For the latter the verified prefix
+is available without a writer. The differential tests compare both
+requests and final fields. The new page and frame vectors include
+counter exhaustion, an unsealed short unit, page splits inside prefix,
+payload and trailer, a record spanning three units, and seeded byte
+strings. The processor test now passes the feature bit to K to select
+the IEEE form. No AArch64 instruction was executed on this machine.
+455 checks passed on three arms and Wasm, 82 source edits rejected.
+Both targets approved 611 sites of 963. The integrated suites passed
+456 tests with 141 ignored, including all three active allocation tests.

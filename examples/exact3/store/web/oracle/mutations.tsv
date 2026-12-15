@@ -61,3 +61,22 @@ token	token	state[7]!=token	state[7]==token
 indices	indices	indices[n]=i	indices[n]=0
 words	word	dst.len>tail.len	dst.len>=tail.len
 prefix	native_version	kind==2 or kind==5 or kind==6: version=as_u8(SW_VERSION)	kind==2 or kind==6: version=as_u8(SW_VERSION)
+arch	ieee_cpu	return arm and available	return not arm
+loghead	reserved_missing	reserved and status==SF_NOT_FOUND	not reserved and status==SF_NOT_FOUND
+loghead	head_extent	not reserved and extent<4096	not reserved and extent<=4096
+loghead	head_identity	state[0]=sw_u64_at(b:, pos: 16)	state[0]=sw_u64_at(b:, pos: 24)
+loghead	head_padding	pos: 36, end: b.len	pos: 36, end: 36
+loghead	head_sum	b.read_u32_le(32)!=sw_checksum	b.read_u32_le(32)==sw_checksum
+initialize	init_page	pos: 16, n: epoch)	pos: 16, n: number)
+initialize	init_wrap	if number==SW_LIMIT: return SA_FULL	if number==0: return SA_FULL
+initialize	init_sync	if token==1: return sw_log_request(edit state:, op: 4	if token==2: return sw_log_request(edit state:, op: 4
+repair	certify	prior!=4 and not	prior==4 and not
+repair	read_only	prior!=5 and status==SF_NO_SPACE	prior==5 and status==SF_NO_SPACE
+repair	durable	if rule!=3: state[3]=state[2]	if rule==3: state[3]=state[2]
+repair	cut	if extent>keep: return sw_log_request	if extent<keep: return sw_log_request
+frame	continuation	let extra=1+(bytes-first-1)/4088	let extra=2+(bytes-first-1)/4088
+frame	measure	total[0]=32	total[0]=31
+frame	prefix	pos: a, n: n^SW_NONE	pos: a, n: n
+frame	frame_crc	if not sealed: cursor[2]=	if sealed: cursor[2]=
+frame	frame_key	bytes: key, sealed: false	bytes: value, sealed: false
+frame	frame_tail	pos: 0, n: cursor[2]	pos: 0, n: cursor[1]

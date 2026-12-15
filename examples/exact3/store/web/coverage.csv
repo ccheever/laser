@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/web/src/format.rs,285,src,partial,3,A/crc.lsrk A/format.lsrk,"CRC32C scalar and wide tables, entry bytes, headers, words, alignment and file status. Rust retains allocation, dispatch and observation."
-store/web/src/format/native.rs,141,src,partial,3,A/crc.lsrk,"Parts checksum via portable K. Rust retains platform detection, hardware paths, observation and selection."
+store/web/src/format/native.rs,141,src,partial,3,A/crc.lsrk A/eight.lsrk,"Parts checksum and IEEE capability selection. Rust retains platform detection, hardware paths, observation and CRC32C dispatch."
 store/web/src/lib.rs,1297,src,partial,3,A/header.lsrk,Directory options admission only. Rust owns store and directory.
-store/web/src/log.rs,590,src,untouched,0,,group C
+store/web/src/log.rs,590,src,partial,3,C/log.lsrk C/frame.lsrk,"Head, initialization, framing and repair. Rust retains replay validation and its read window."
 store/web/src/maintenance.rs,1258,src,untouched,0,,group G
 store/web/src/manifest.rs,213,src,complete,3,C/manifest.lsrk,"Slot state and requests, validation, selection, name and run projections, encoding. Host performs I/O."
-store/web/src/native/crc_tests.rs,112,test,untouched,0,,All CRC byte cases. CPU feature check still Rust.
+store/web/src/native/crc_tests.rs,112,test,replayed,3,A/crc.lsrk A/eight.lsrk,All three cases on x86-64. Host supplies architecture and feature bits.
 store/web/src/native/group.rs,901,src,untouched,0,,group F
 store/web/src/native/group_tests.rs,436,test,untouched,0,,group F
 store/web/src/native/heads_tests.rs,82,test,replayed,3,A/heads.lsrk A/slot.lsrk A/layout.lsrk,All three cases replayed and integrated.

@@ -29,6 +29,8 @@ pub fn status(error: Refusal) -> u32 {
                     "the next file number cannot advance",
                     "a native head names a missing durable head",
                     "a native head class has unequal ends",
+                    "manifest generations are tied",
+                    "invalid first log unit",
                 ]
                 .iter()
                 .position(|&x| x == s)

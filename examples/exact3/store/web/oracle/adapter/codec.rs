@@ -34,6 +34,7 @@ pub(crate) mod k {
                     "a native head names a missing durable head",
                     "a native head class has unequal ends",
                     "manifest generations are tied",
+                    "invalid first log unit",
                 ][(code - 131073) as usize]
                     .into(),
             )),

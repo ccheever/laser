@@ -3,6 +3,7 @@ include!(env!("SW_PRIVATE"));
 use format::write_span;
 mod codecs;
 mod journal;
+mod records;
 mod slot;
 use exact_store_web::native as web;
 use std::fmt::Write;
@@ -58,6 +59,7 @@ fn main() {
     slot::tests();
     journal::tests();
     journal::private_state();
+    records::tests();
 }
 
 fn matrix() {

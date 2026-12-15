@@ -31,3 +31,9 @@ pub fn sw_metered(prior: u32, bytes: Slice[u8], edit meter: Slice[u64]) -> u32:
 	let result_sum=sw_crc_eight(prior:, bytes:)
 	meter[0]=meter[0]+as_u64(bytes.len)
 	return result_sum
+
+// Runtime feature bits are supplied by the platform. Only ARM's CRC
+// extension includes the IEEE polynomial. x86 SSE4.2 is Castagnoli.
+@export_abi
+pub fn sw_ieee_instructions(arm, available: bool) -> bool:
+	return arm and available
