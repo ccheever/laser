@@ -1,0 +1,114 @@
+"""Rebuild the reference, generate framed little-endian cases and test the K owner."""
+import collections, hashlib, json, os, platform, re, struct, subprocess, sys
+from pathlib import Path
+
+s, r, target, port = (Path(os.environ[x]) for x in ('S','R','CARGO_TARGET_DIR','KPORT'))
+laser = os.environ['LASER']
+bench = sys.argv[1:] == ['bench']
+log = []
+ev = dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+          laser=(port/'compiler-pin').read_text().strip(), host=platform.platform(),
+          commands=log, rungs={}, passed=False)
+def run(*args, cwd=None, reject=False, env=None):
+    args = list(map(str,args))
+    p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       text=True, env=env)
+    command = ' '.join(args).replace(str(s),'$S').replace(str(r),'$R').replace(str(target),'$TARGET').replace(laser,'$LASER')
+    log.append(dict(command=command, status=p.returncode))
+    if (p.returncode != 0) != reject:
+        log[-1]['output'] = p.stdout[-4000:]
+        print(p.stdout[-4000:],flush=True)
+        raise RuntimeError(command)
+    return p.stdout
+
+def rust():
+    deps = ['scenario','core','data','render-core','replay','input']
+    run('cargo','build','--offline','--locked','--release',*[a for d in deps for a in ('-p','exact-game-'+d)],cwd=r)
+    release = target/'release'
+    flags = ['--edition=2021','-O','-Coverflow-checks=yes']
+    for path in [release/'deps', *sorted(release.glob('build/*/*/out'))]:
+        flags.extend(['-L','dependency='+str(path)])
+    for d in deps:
+        name = 'exact_game_'+d.replace('-','_')
+        flags.extend(['--extern',f'{name}={release}/lib{name}.rlib'])
+    src = Path('oracle/bench.rs' if bench else 'oracle/vectors.rs').resolve()
+    if bench: flags += ['-L',s,'-lstatic=sc']
+    run('rustc',*flags,src,'-o',s/'stock',cwd=r)
+    if bench:
+        result=run('/usr/bin/time','-l',s/'stock')
+        Path('oracle/bench.txt').write_text(result)
+        print(result)
+        return
+    raw=run(s/'stock')
+    Path('oracle/vectors.txt').write_text(raw)
+    ev['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
+    groups=collections.defaultdict(list)
+    for line in raw.splitlines():
+        kind, data=line.split()
+        groups[kind].append(bytes.fromhex(data))
+    ev['vectors']={k:len(rows) for k,rows in groups.items()}
+    print(ev['vectors'],flush=True)
+    tests={}
+    for kind,rows in groups.items():
+        tests[kind]=''
+        for offset in range(0,len(rows),32):
+            batch=rows[offset:offset+32]
+            buf=b''.join(struct.pack('<I',len(row))+row for row in batch)
+            literal=''.join(f'\\x{b:02x}' for b in buf)
+            tests[kind]+=f'''
+@export_abi
+pub fn test_sc_{kind}_{offset}() -> bool:
+	let buf=b"{literal}"
+	var at: u32=0
+	for j in 0..<{len(batch)}:
+		let n=buf.read_u32_le(at)
+		let tail=buf.tail(at+4)
+		if not sc_check_{kind}(tail.take(n)): return false
+		at+=4+n
+	return at==buf.len
+'''
+    return tests
+
+def main():
+    body='\n'.join(Path(x).read_text() for x in Path('modules').read_text().split())
+    src=s/'sc.lsrk'
+    src.write_text(body)
+    verified={}
+    for arch in ['native64','wasm32']:
+        stats=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
+        n=stats['lean_approved_sites']
+        verified[arch]=dict(approved=n,residual=stats['lean_total_sites']-n)
+    ev['rungs'][1]=verified
+    print(verified,flush=True)
+    run(laser,'build',src,'--lean','--release','--emit-abi',s/'abi' )
+    run('clang','-std=c11','-O3','-ffp-contract=off','-c',s/'abi/sc.c','-o',s/'sc.o')
+    run('ar','rcs',s/'libsc.a',s/'sc.o')
+    tests=rust()
+    if bench: return
+    replay=Path('oracle/replay.lsrk').read_text()
+    suite=s/'suite.lsrk'
+    suite.write_text(body+replay+''.join(tests.values()))
+    result=run(laser,'test',suite)
+    print(result[-400:],flush=True)
+    run(laser,'build',suite,'--target=wasm32','--lean','--release','-o',s/'suite.wasm')
+    wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
+    count=sum(t.count('pub fn test_') for t in tests.values())
+    assert int(wasm.split()[0])==count
+    killed=[]
+    for line in Path('oracle/mutations.tsv').read_text().splitlines():
+        group,old,new=line.split('\t')
+        assert body.count(old)==1,old
+        mutant=s/'mutant.lsrk'
+        mutant.write_text(body.replace(old,new)+replay+tests[group])
+        result=run(laser,'test',mutant,reject=True)
+        if 'test_sc_'+group not in result: raise RuntimeError(result[-1000:])
+        killed.append(line)
+    ev['rungs'][2]=dict(vectors=sum(ev['vectors'].values()),mutations=killed,
+                        tests_per_arm=count,wasm=wasm.strip())
+    print(wasm.strip(),len(killed),'mutations refused',flush=True)
+    assert (port/'compiler-pin').read_text().strip()==ev['laser']
+    ev['passed']=True
+try:
+    main()
+finally:
+    if not bench: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

@@ -1,0 +1,11 @@
+fn sc_check_history(row: Slice[u8]) -> bool:
+	let tag=row.read_u32_le(0)
+	let word=row.tail(4)
+	if sc_history(word)!=tag: return false
+	var dst: FixedArray[u8,13]=fixed_new()
+	let n=sc_history_name(tag:,edit dst: dst.as_mut_slice())
+	if tag==SC_NONE: return n==SC_NONE
+	if n!=word.len: return false
+	for i in 0..<n:
+		if dst[i]!=word[i]: return false
+	return true

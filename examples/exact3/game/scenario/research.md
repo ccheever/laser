@@ -1,0 +1,26 @@
+# Scenario port study
+
+## History
+
+The oracle links the stock release rlib. The names and negative run alias
+come from wasm_drive.rs, with prefixes, non-ASCII, NUL and seeded edits added.
+The first 41 records passed two batches on all three arms and Wasm. Changing
+loaded to load failed. Names are compared as complete validated byte slices.
+No claim about Sim follows from parsing its history tag.
+
+The history-600k workload alternates ten optimized pairs after warmup.
+[Raw samples](oracle/bench.txt) include elapsed nanoseconds and combined
+process peak RSS. Neither parser allocates per call. The Rust caller already
+has a valid str and K validates the byte loan on entry. The K ABI call and
+validation are included. The first run cost 8.78–10.82 ms in K and
+0.61–0.94 ms in Rust, peak RSS 2,129,920 bytes for the pair. The gap is
+large and there is no shipping recommendation or integrated speed claim.
+
+## Dependencies
+
+Snapshots under vendor mirror game/{core,data,input,render-core,replay}.
+Base 001 text comes via data. Only files listed in modules enter the join.
+Reusing gd_utf8 and base_compare avoids local Unicode and ordering helpers.
+The core snapshot lacks simulation and checkpoint operations. Render core
+has the frozen schema. Replay has envelope and digest work, no live recorder.
+No competing definition of any dependency record is maintained here.

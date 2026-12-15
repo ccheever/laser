@@ -1,0 +1,80 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "$LASER verify $S/sc.lsrk --lean --target=native64 --json",
+      "status": 0
+    },
+    {
+      "command": "$LASER verify $S/sc.lsrk --lean --target=wasm32 --json",
+      "status": 0
+    },
+    {
+      "command": "$LASER build $S/sc.lsrk --lean --release --emit-abi $S/abi",
+      "status": 0
+    },
+    {
+      "command": "clang -std=c11 -O3 -ffp-contract=off -c $S/abi/sc.c -o $S/sc.o",
+      "status": 0
+    },
+    {
+      "command": "ar rcs $S/libsc.a $S/sc.o",
+      "status": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-scenario -p exact-game-core -p exact-game-data -p exact-game-render-core -p exact-game-replay -p exact-game-input",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib /Users/ccheever/k-port/lanes/game-scenario/laser/examples/exact3/game/scenario/oracle/vectors.rs -o $S/stock",
+      "status": 0
+    },
+    {
+      "command": "$S/stock",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
+      "status": 0
+    },
+    {
+      "command": "node oracle/wasm.mjs $S/suite.wasm",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 80,
+        "residual": 44
+      },
+      "wasm32": {
+        "approved": 80,
+        "residual": 44
+      }
+    },
+    "2": {
+      "vectors": 41,
+      "mutations": [
+        "history\tword,b: b\"loaded\"\tword,b: b\"load\""
+      ],
+      "tests_per_arm": 2,
+      "wasm": "2 wasm tests passed"
+    }
+  },
+  "passed": true,
+  "vectors_sha256": "6cb3a705d9624aaf65ccbfe4b57cc60a8428c7f036fca52691bfe9955e1df7c7",
+  "vectors": {
+    "history": 41
+  }
+}

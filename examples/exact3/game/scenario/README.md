@@ -41,7 +41,7 @@ share this interface. No independent copy of game types is permitted.
 On ordinary refusal the caller receives a value with the committed prefix.
 On a trap discard unpublished storage and treat the last charge as unknown.
 See LLP 0041#parallel-handoff and LLP 0041.004#one-decision-before-verification.
-The integration target is the scenario suite plus exact-game-save-check.
+The integration target is the scenario suite plus exact-game-playtest.
 The named baseline is history parsing on a fixed mix of successes, prefixes
 and unknown words, alternating optimized calls and comparing checksums.
 Record raw times and memory, with no adoption decision on this shared machine.

@@ -1,0 +1,17 @@
+// History::ALL order is also the numeric wire protocol for drive_exports!.
+const SC_NONE: u32=4294967295
+
+@export_abi
+pub fn sc_history(word: Slice[u8]) -> u32:
+	if not gd_utf8(word): return SC_NONE
+	if base_compare(a: word,b: b"uninterrupted")==0: return 0
+	if base_compare(a: word,b: b"loaded")==0: return 1
+	if base_compare(a: word,b: b"restarted")==0: return 2
+	return SC_NONE
+
+@export_abi
+pub fn sc_history_name(tag: u32, edit dst: Slice[u8]) -> u32:
+	if tag==0: return gd_copy(edit dst:,at: 0,src: b"uninterrupted")
+	if tag==1: return gd_copy(edit dst:,at: 0,src: b"loaded")
+	if tag==2: return gd_copy(edit dst:,at: 0,src: b"restarted")
+	return SC_NONE

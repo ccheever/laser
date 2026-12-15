@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/scenario/examples/scenario_drive_wasm.rs,54,example,untouched,0,,
-game/scenario/src/drive.rs,302,src,untouched,0,,
+game/scenario/src/drive.rs,302,src,partial,2,drive.lsrk,History names and parsing only
 game/scenario/src/feedback.rs,192,src,untouched,0,,
 game/scenario/src/lib.rs,44,src,untouched,0,,
 game/scenario/src/program.rs,62,src,untouched,0,,
