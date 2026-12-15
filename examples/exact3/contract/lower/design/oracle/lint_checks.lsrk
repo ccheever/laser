@@ -1,0 +1,22 @@
+pub fn test_cl_design_lint_limits() -> bool:
+  var data: FixedArray[u32,3]=fixed_new()
+  var css: FixedArray[u32,1]=fixed_new()
+  var selected: FixedArray[u32,2]=fixed_new()
+  var distinct: FixedArray[u32,1]=fixed_new()
+  data[1]=2
+  data[2]=1
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(2),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(0),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(1),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  data[1]=9
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  data[1]=2
+  data[0]=CL_NONE
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  data[0]=0
+  css[0]=CL_NONE
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  data[2]=0
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  return true

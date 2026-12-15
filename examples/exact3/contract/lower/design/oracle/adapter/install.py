@@ -40,6 +40,9 @@ def install(lower,work):
     patch(src/'theme.rs','theme.rs')
     theme=src/'theme.rs'
     original=theme.read_text()
+    a=original.index('    cx.measures = folding')
+    b=original.index('    let inherited = folding',a)
+    original=original[:a]+(here/'lint.inc').read_text()+original[b:]
     a=original.index('    match v {',original.index("fn leaves<'e>"))
     b=original.index('/// Whether every string',a)
     theme.write_text(original[:a]+(here/'leaves.inc').read_text()+original[b:])

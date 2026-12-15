@@ -155,3 +155,13 @@ packets with lengths, props, required keys and events. K compares
 them and writes the retained read slot followed by published rows and
 the read that supplies left. Zero publication slots preserve both
 caller fields. The opaque snapshots must stay valid through bind.
+
+### Declaration and lint handoff
+
+The lint projection borrows ordered names and rendered CSS in one
+text pool. It uses zero for empty text. K owns the tuple store and
+the distinct measure lists. Give entry the checked fold and the
+kernel declaration sink together so the same store can survive
+through scope installation. A span slot in the lint store identifies
+the original definition ordinal. The kernel still owns kind-specific
+typeface entry creation and binding.

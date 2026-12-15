@@ -48,6 +48,7 @@ def replay(rows):
     if any(r.startswith('["retain"') for r in rows): guards+="\n"+Path(__file__).with_name("capture.lsrk").read_text()
     if any(r.startswith('["mentions"') for r in rows): guards+="\n"+Path(__file__).with_name("mention_checks.lsrk").read_text()
     if any(r.startswith('["condition"') for r in rows): guards+="\n"+Path(__file__).with_name("condition_checks.lsrk").read_text()
+    if any(r.startswith('["lint"') for r in rows): guards+="\n"+Path(__file__).with_name("lint_checks.lsrk").read_text()
     if any(r.startswith('["scheme"') for r in rows): guards+="\n"+Path(__file__).with_name("alpha.lsrk").read_text()
     if any(r.startswith('["pkgerr"') for r in rows): guards+='\n'+Path(__file__).with_name('message_checks.lsrk').read_text()
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
@@ -72,6 +73,11 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='lint':
+        meta,css,selected,want=data
+        body=array('meta',meta)+array('css',css)+['var rows: FixedArray[u32,16]=fixed_new()', 'var distinct: FixedArray[u32,32]=fixed_new()',
+          f'if cl_theme_lint_measures(generation: 4294967300,data: meta.as_slice(),css: css.as_slice().take({len(css)}),edit selected: rows.as_mut_slice(),edit distinct: distinct.as_mut_slice())!={len(selected)//2}: return false']
+        return body+[f'if rows[{i}]!={v}: return false' for i,v in enumerate(selected)]+[f'if distinct[{i}]!={v}: return false' for i,v in enumerate(want)]+['return true']
     if tag=='leaves':
         nodes,want=data
         checks=array('nodes',nodes)+['var work: FixedArray[u32,128]=fixed_new()','var dst: FixedArray[u32,16]=fixed_new()',
