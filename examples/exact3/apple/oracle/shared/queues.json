@@ -1,0 +1,133 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "inputs": {
+    "client.lsrk": "857de43c09676fde23d10f576976a392fa4de18f61b60f75b0862e873c4257e2",
+    "mutant.py": "8a92726b777783623d053038f760fc86b2ba12c377cb3f8c08e1ac47d110cc26",
+    "queues.lsrk": "d8fe8325ac4634de68ce667d392e69a15dc602326f04511ac4184736e8e8b35c",
+    "types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
+    "wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684"
+  },
+  "seed": 1,
+  "trials": [
+    {
+      "file": "queues.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return not detach or row.node!=node"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "value.tag==5 and not cues.push(value)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if value.tag==5 and not cues.push(value): ok=false"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "value.tag==6 and not commits.push(value)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if value.tag==6 and not commits.push(value): ok=false"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for j in g.haptics..<cues.len: cues.pop()"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "55",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if tag!=5 and tag!=6: return false"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if tag==5 and rows.len!=g.haptics: return false"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "i>=cap",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if i>=cap: break"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "row.tag!=tag or not output.push(row)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if row.tag!=tag or not output.push(row):"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "row.tag!=tag or not output.push(row)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if row.tag!=tag or not output.push(row):"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if row.tag!=tag or not output.push(row):"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "65",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return false"
+    },
+    {
+      "file": "queues.lsrk",
+      "line": "71",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if tag==5: g.haptics=rows.len"
+    }
+  ]
+}
