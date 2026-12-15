@@ -249,3 +249,15 @@ Use te_cache_line for CachedLine in each paragraph generation. te_cache_match re
 `te_source_piece`, `te_source_split`
 
 Use te_source_piece for ordered StyledSource rows and te_source_split for insertion_split at an empty edit range. Marker kinds 1 and 2 mark box edges. Zero denotes ordinary source. The returned cut takes the style at the first deepest nesting.
+
+## LineCursor / visitor
+
+[shared/visitor.lsrk](shared/visitor.lsrk)
+
+`TeWalkVisit` (cell: u32, count: u32, width: i32, estimated: u32, mode: u32)
+
+`TeVisitedRange` (id: u32, from_cell: u32, next_cell: u32)
+
+`te_walk_open`, `te_visit_line`
+
+Use te_walk_open to select metrics only or range publication. te_visit_line advances the cursor once, accumulates exactness and maximum width, and records the range ID when requested. The caller keeps the LineRange arena and applies the layout owner's height arithmetic.

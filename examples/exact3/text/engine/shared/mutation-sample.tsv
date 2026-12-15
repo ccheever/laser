@@ -112,3 +112,8 @@ shared/source_pieces.lsrk	16	1	>	>=	refused	2
 shared/source_pieces.lsrk	36	1	not te_source_edge(p: row, byte:)	true	refused	2
 shared/source_pieces.lsrk	37	1	row.kind==1	true	refused	3
 shared/source_pieces.lsrk	40	1	>	>=	refused	3
+shared/visitor.lsrk	19	1	tag==0	true	refused	2
+shared/visitor.lsrk	38	1	not	(removed)	refused	2
+shared/visitor.lsrk	38	1	not rows.push(TeVisitedRange(id:, from_cell: start, next_cell: next))	false	refused	2
+shared/visitor.lsrk	43	1	used>walk.width	false	refused	3
+shared/visitor.lsrk	44	1	not	(removed)	refused	4

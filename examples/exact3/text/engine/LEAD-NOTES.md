@@ -130,6 +130,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/breaks.lsrk](shared/breaks.lsrk) for `src/lines/walk.rs`. Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
 * Import [shared/safety.lsrk](shared/safety.lsrk) for `src/lines/walk.rs`. Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
 * Import [shared/paint_state.lsrk](shared/paint_state.lsrk) for `src/lines/walk.rs`. Start te_paint_trim before paint/ends.te_end_open, then use te_paint_take once on the completed TeEndCursor to publish fit, trailing places and the hyphen into the slot phase. te_paint_cancel invalidates an unfinished trim. Keep each cursor paired with its own job.
+* Import [shared/visitor.lsrk](shared/visitor.lsrk) for `src/lines/walk.rs`. Use te_walk_open to select metrics only or range publication. te_visit_line advances the cursor once, accumulates exactness and maximum width, and records the range ID when requested. The caller keeps the LineRange arena and applies the layout owner's height arithmetic.
 
 ### edit
 

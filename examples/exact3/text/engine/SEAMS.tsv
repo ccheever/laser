@@ -21,5 +21,5 @@ Pieces.indices / descendant_fragments	map	text/engine/src/lines/pieces.rs,text/e
 bidi::Status / isolate links	map	text/engine/src/bidi.rs,text/engine/src/bidi/sequence.rs,text/engine/tests/unicode_conformance.rs	1417	published
 ParagraphState / CachedLine / Restart	object	text/engine/src/edit.rs,text/engine/src/edit/source.rs,text/engine/tests/inline_edits.rs	1120	published
 StyledSource.pieces	storage	text/engine/src/edit/source.rs,text/engine/src/edit.rs,text/engine/tests/inline_edits.rs	1120	published
-LineCursor / visitor	callback	text/engine/src/lines/walk.rs	752	open
+LineCursor / visitor	callback	text/engine/src/lines/walk.rs	752	published
 UTF8 scan loan	storage	text/engine/src/grapheme.rs,text/engine/src/linebreak.rs	457	open
