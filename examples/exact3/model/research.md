@@ -1,5 +1,7 @@
 # Model study
 
+## Original implementation before independent review
+
 The first slice checks Verdict::delivered against all 22 variants, including
 the difference between AppRefused and ReplyRefused. One three-arm test
 rejected swapping CommitRefused for AppRefused. Lean approved 5/5 sites
@@ -60,7 +62,7 @@ outside this concrete interface. The 0042 merge brought no numbered
 base snapshot for the word-region representation. The local integer,
 UTF-8, path, string and hex helpers operate on regions in that store.
 
-The integrated workspace now replaces the original engine, fixtures,
+The original integrated workspace replaced the original engine, fixtures,
 InstanceKey algorithms and both Rust codec implementations. An ABI
 marshaller only packs typed fields into rows or unpacks K output.
 The 58 tests passed again with all 48 mutant witnesses. Both tests in
@@ -68,7 +70,7 @@ the unchanged dependent exact-explore passed against the clean build.
 The test-only K build exposes a mutation selector. The regular build
 has no selector. The first attempt to add the JSON transport dependency
 failed with "cannot update the lock file ... because --locked was passed".
-The adapter now carries its own offline lock with the pinned versions.
+That adapter carried its own offline lock with the pinned versions.
 
 ## Replay and compiler cost
 
@@ -86,7 +88,7 @@ An early combined Pilot run was stopped after eleven minutes with no
 result. Large slices were costly across calls. I batched copies and number
 output and used direct cell reads in the hot paths. This cost proof
 coverage. The earlier native build approved 1,186 of 2,195 sites. The
-final native and Wasm builds approve 1,024 of 2,221 with 1,197 runtime
+pre-audit native and Wasm builds approved 1,024 of 2,221 with 1,197 runtime
 checks remaining. Lean certification succeeds under entry assumptions.
 It does not prove termination, native toolchain correctness or the app laws.
 
@@ -102,7 +104,7 @@ turns_77, a checkpoint after two restores. The measured region used
 4,591 words against a 4,096-word loan. The generated checkpoint minimum
 is now 8,192 words. The expected output stayed identical.
 
-## Final gate
+## Pre-audit gate
 
 The full check ran on dc92ac9b. Residual checks comprise 737 bounds,
 459 arithmetic overflow and one division check. All 596 differential
@@ -127,7 +129,7 @@ The retained Rust ABI only serves tests. The host keeps input histories,
 returns slices and owns copies of published values. Replaying a long
 prefix for every interactive step costs repeated work and memory.
 
-## Mutation schedule baseline
+## Pre-audit mutation schedule baseline
 
 One run of `bash check.sh bench` on macOS 27.0.1 arm64 measured five
 alternating optimized pairs. Each arm warmed up once and parsed the same
@@ -149,3 +151,56 @@ pair,order,rust_ns,k_ns,rust_peak_rss_bytes,k_peak_rss_bytes
 4,k-rust,13032167,4310166,2965504,2277376
 5,rust-k,13459084,4372416,2949120,2277376
 ```
+
+## Changes after independent review
+
+The audit refuted the ownership claim for the original adapter. The
+new session code stages one operation at a time in a transaction buffer.
+K stores all linked state, counters, committed history and durable data
+in an opaque loan between calls. A short output buffer is detected
+before committing any words. K never needs a history prefix to evaluate
+the next input. It still copies the live region for staging. The earlier
+timing samples measure the batch interface before these changes. I did
+not repeat the timing run.
+
+A separate K app now supplies initial state, durable keys, proposal and
+laws at join time. The Echo oracle and provider exercise key 7, a source
+at file 9 and independent ordering domains. The Rust ABI remains a test
+adapter for fixtures. Generic serde remains a protocol gap. The test
+adapter has no serde dependency. K accepts positional JSON, extension
+fields and alternate unit tags. Skipping nested extension values uses an
+explicit stack, keeping the parser nonrecursive.
+
+The original Wasm run against the new vectors reported
+`AssertionError [ERR_ASSERTION]: status 225` with `49 !== 0`. Continuing
+that comparison reproduced two status 44 failures, the twelve status
+48 failures and one new nested-extension failure. In the first carrier
+comparison the reference returned UnknownCapability and the adapter
+returned Accepted. A first streaming observation decode failed with
+"Truncated record" because the last blank line was treated as a request.
+Trimming the envelope before parsing the request body fixed it.
+A generator failure on a form feed ("Invalid control character") was
+fixed by encoding Unicode escapes as JSON before decoding. A first
+session test hit LSR0010 for mixed operator precedence. The test now
+parenthesizes the status shift. A first test-only fault injection hit
+`AssertionError: ('session', ...)` because the function locator counted
+two public bodies. The fault module now makes the library functions
+private and exports only its distinct session entry.
+
+A lookup of macosx26.5 via xcrun failed with "SDK ... cannot be located".
+The harness honors SDKROOT and can also locate that SDK using the
+package receipt. The first git archive command ran below the repository
+root and produced an empty directory. Exporting the crate tree from
+the repository root worked. The standalone builds used an exported
+crate with the Rust tree and lane variables unset. The full check used
+the same export from another working directory, separate empty target
+and cache directories, and an explicit reference root.
+
+The post-audit build approved 1,126 of 2,438 sites, leaving 827 bounds,
+484 overflow and one division check at runtime. The verifier lists 23
+of 140 functions as fully verified. It reports a successful Lean
+certificate for the approved checks. Plain restore now reads the saved
+world directly. It eliminates intermediate decode space. The all-shorter
+loan sweep consequently covers 33,598 refusals for the same sixteen
+cases. External checkpoint validation is unchanged. The audit response
+lists the new witnesses and the limitations of the integrated evidence.

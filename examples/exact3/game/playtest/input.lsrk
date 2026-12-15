@@ -1,0 +1,196 @@
+// The session stores lease, action, pointer and retired rows in one
+// byte table. Each row has a tag, player, u32 length and payload. The
+// active table is immutable until admission completes.
+fn pt_row_end(s: Slice[u8], p: u32) -> u32:
+	return p+6+s.read_u32_le(p+2)
+
+fn pt_equal(a,b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn pt_put(edit dst: Slice[u8], p,x: u32) -> bool:
+	for i in 0..<4:
+		dst[p+i]=as_u8(x>>(i*8))
+	return true
+
+fn pt_append(edit dst: Slice[u8], at: u32, data: Slice[u8]) -> u32:
+	for i in 0..<data.len:
+		dst[at+i]=data[i]
+	return at+data.len
+
+fn pt_entry(edit dst: Slice[u8], at: u32, tag,player: u8, data: Slice[u8]) -> u32:
+	dst[at]=tag
+	dst[at+1]=player
+	let _=pt_put(edit dst:,p: at+2,x: data.len)
+	return pt_append(edit dst:,at: at+6,data:)
+
+// Only the session may issue a table. Low results 1..4 are errors.
+// A successful active lookup returns the UTF-8 start and length.
+@export_abi
+pub fn pt_lease(s: Slice[u8], player: u8, id: Slice[u8], supplied,query: bool) -> u64:
+	if not query and supplied:
+		if id.len==0: return 1
+		if as_u64(id.len)>PT_MAX_GESTURE_ID_BYTES: return 2
+		if base_validate(id)!=as_u64(id.len): return 5
+	var p: u32=0
+	var active: u64=0
+	for i in 0..<s.len:
+		if p==s.len: break
+		let next=pt_row_end(s:,p:)
+		let rest=s.tail(p+6)
+		let data=rest.take(next-p-6)
+		if s[p]==1 and s[p+1]==player:
+			active=(as_u64(data.len)<<32)|as_u64(p+6)
+			if not query and not pt_equal(a: data,b: id): active=4
+		if not query and s[p]==4 and supplied and pt_equal(a: data,b: id): return 3
+		p=next
+	return active
+
+// Operations: 0 finish, 1 press, 2 release, 3 release all, 4 reset,
+// 5 down, 6 move, 7 up/cancel. Pointer payload holds six u32s and
+// one lease flag. On short storage the previous table stays intact.
+@export_abi
+pub fn pt_input(s: Slice[u8], op: u32, player: u8, id,data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if as_u64(dst.len)<as_u64(s.len)+as_u64(id.len)+as_u64(data.len)+12: return -1
+	if op>7 or (op>=5 and data.len!=25): return -2
+	if op==1 or op==2:
+		if base_validate(data)!=as_u64(data.len): return -2
+	let leased=id.len>0
+	let adding=leased and (op==1 or op==5)
+	let old=pt_lease(s:,player:,id:,supplied: leased,query: true)
+	var p: u32=0
+	var remaining=false
+	var retired: u32=0
+	var exists=false
+	var retire_offset: u32=0
+	var retire_len: u32=0
+	if old!=0:
+		retire_offset=as_u32(old)
+		retire_len=as_u32(old>>32)
+	for i in 0..<s.len:
+		if p==s.len: break
+		let tag=s[p]
+		let end=pt_row_end(s:,p:)
+		let rest=s.tail(p+6)
+		let row=rest.take(end-p-6)
+		if tag==4:
+			retired+=1
+			if old!=0:
+				let tail=s.tail(retire_offset)
+				if pt_equal(a: row,b: tail.take(retire_len)): exists=true
+			else:
+				if pt_equal(a: row,b: id): exists=true
+		if s[p+1]==player:
+			if tag==2 and op!=3 and op!=4:
+				if op!=2 or not pt_equal(a: row,b: data): remaining=true
+			if tag==3 and op!=4:
+				let hit=op>=5 and row.read_u32_le(0)==data.read_u32_le(0)
+				if row[24]!=0 and not (hit and op==7): remaining=true
+		p=end
+	let closing=old!=0 and not adding and not remaining
+	let finishing=old==0 and leased and (op==0 or op==2 or op==3 or op==7)
+	let retire=(closing or finishing) and not exists
+	var evict=retire and retired>=PT_MAX_RETIRED_GESTURES
+	var n: u32=0
+	p=0
+	for i in 0..<s.len:
+		if p==s.len: break
+		let tag=s[p]
+		let end=pt_row_end(s:,p:)
+		let rest=s.tail(p)
+		var keep=true
+		if tag==4 and evict:
+			keep=false
+			evict=false
+		if s[p+1]==player:
+			if tag==1 and closing: keep=false
+			if tag==2:
+				if op==3 or op==4: keep=false
+				if op==1 or op==2:
+					let payload=rest.tail(6)
+					if pt_equal(a: payload.take(end-p-6),b: data): keep=false
+			if tag==3:
+				if op==4: keep=false
+				if op>=5 and s.read_u32_le(p+6)==data.read_u32_le(0):
+					keep=false
+					if op==6:
+						n=pt_entry(edit dst:,at: n,tag: 3,player:,data:)
+						dst[n-1]=s[end-1]
+		if keep: n=pt_append(edit dst:,at: n,data: rest.take(end-p))
+		p=end
+	if adding and old==0: n=pt_entry(edit dst:,at: n,tag: 1,player:,data: id)
+	if op==1 and leased: n=pt_entry(edit dst:,at: n,tag: 2,player:,data:)
+	if op==5:
+		n=pt_entry(edit dst:,at: n,tag: 3,player:,data:)
+		dst[n-1]=0
+		if leased: dst[n-1]=1
+	if retire:
+		if closing:
+			let saved=s.tail(retire_offset)
+			n=pt_entry(edit dst:,at: n,tag: 4,player: 0,data: saved.take(retire_len))
+		else:
+			n=pt_entry(edit dst:,at: n,tag: 4,player: 0,data: id)
+	return as_i64(n)
+
+// Observation and cancellation use the same increasing player/view order.
+@export_abi
+pub fn pt_active(s: Slice[u8], tag: u8, player: u32, edit dst: Slice[u32]) -> u32:
+	var n: u32=0
+	var p: u32=0
+	for i in 0..<s.len:
+		if p==s.len: break
+		if s[p]==tag and (player>255 or player==as_u32(s[p+1])):
+			if n==dst.len: return 0xffffffff
+			var j=n
+			while j>0:
+				let prev=dst[j-1]
+				if s[prev+1]<s[p+1]: break
+				if s[prev+1]==s[p+1] and tag==3 and s.read_u32_le(prev+6)<s.read_u32_le(p+6): break
+				dst[j]=prev
+				j-=1
+			dst[j]=p
+			n+=1
+		p=pt_row_end(s:,p:)
+	return n
+
+// Press, release, release all, reset, tap, axis, message, arguments.
+// Header words publish event count and lease operation. Each event
+// references a player, tick and ordinal in the immutable operand rows.
+@export_abi
+pub fn pt_schedule(kind,player: u32, at,hold,limit: u64, x,y,pointers,actions: u32, edit dst: Slice[u64]) -> u32:
+	if dst.len<2 or kind>7: return 9
+	var count: u64=1
+	var commit: u64=0
+	if kind<4: commit=as_u64(kind+1)
+	if kind==2: count=as_u64(actions)
+	if kind==3: count=as_u64(actions)+as_u64(pointers)
+	if kind==4:
+		if not pt_budget(request: hold,limit:): return 1
+		count=2
+	if kind==5 and (not pt_finite(f32_from_bits(x)) or not pt_finite(f32_from_bits(y))): return 2
+	if kind==7: commit=8
+	dst[0]=count
+	dst[1]=commit
+	if count>as_u64((dst.len-2)/4): return 8
+	let n=as_u32(count)
+	for i in 0..<n:
+		let p=2+4*i
+		var event=kind
+		var index=i
+		var tick=at
+		if kind==2: event=1
+		if kind==3 and i>=pointers:
+			index=i-pointers
+			event=1
+		if kind==4:
+			event=i
+			index=0
+			if i==1: tick=pt_add(a: at,b: hold)
+		dst[p]=as_u64(event)
+		dst[p+1]=tick
+		dst[p+2]=as_u64(index)
+		dst[p+3]=as_u64(player)
+		if kind==7: dst[p+3]=0
+	return 0

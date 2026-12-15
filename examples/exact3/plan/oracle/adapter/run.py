@@ -5,7 +5,7 @@ import shutil
 import subprocess
 
 here = Path(__file__).resolve().parent
-workspace = Path(os.environ["LANE_ROOT"])/'rust'
+workspace = Path(os.environ['RUST_TREE'])
 work = Path.cwd()
 copy = work/'exact3'
 shutil.copytree(workspace,copy,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))

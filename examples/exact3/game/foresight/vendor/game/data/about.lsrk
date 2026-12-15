@@ -13,7 +13,7 @@ fn gd_fields(form, first, count, total: u32, marker: Slice[u8]) -> GDFields:
 	var marked=false
 	if first<=total:
 		if count<=total-first and form<3 and marker.len==16:
-			marked=marker.eq_at(0,GD_DESCRIBED)
+			marked=gd_match(src: marker, pat: GD_DESCRIBED, at: 0)
 	return GDFields(form:, first:, count:, marked:)
 
 
@@ -22,3 +22,8 @@ fn gd_authored(row: GDRow, previous: u32, name: Slice[u8]) -> bool:
 	if row.kind<previous or row.kind>2 or not gd_utf8(name): return false
 	if row.kind!=2 and (row.count!=0 or row.bake!=GD_NONE): return false
 	return not (row.owned and row.inline_value)
+
+// Shared is a storage class, not a wire kind. A container inherits
+// its item's classification through the declaration table.
+fn gd_inline(storage: u32) -> bool:
+	return storage!=18 and storage!=19

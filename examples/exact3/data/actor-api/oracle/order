@@ -3,3 +3,4 @@ vendor/wire/budget.lsrk
 strict.lsrk
 door.lsrk
 predicate.lsrk
+errors.lsrk

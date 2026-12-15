@@ -17,7 +17,7 @@ the interface first. See coverage.csv for what has actually landed.
 | CompiledMessage::referenced_placeholders, evaluate | plan_compiled_message_referenced_placeholders, plan_compiled_message_evaluate | Job owns sorted distinct names, selection and fill. Caller owns callback and limit. |
 | CatalogIssue::{MissingKey,UnusedKey,InvalidMessage,PlaceholderMismatch,UntranslatedAxLabel}, audit_locale_catalogs | PlanCatalogIssue, plan_audit_locale_catalogs | Audit owns base names, temporary messages and ordered issues, including error bytes and both name sets |
 | pseudo_localize | plan_pseudo_localize | Job owns UTF-8 output including padding |
-| surface_arguments::MARKER, record_len, record | PLAN_SURFACE_MARKER, plan_record_len, plan_record | K measures then emits the record. Rust const evaluation needs separate evidence. |
+| surface_arguments::MARKER, record_len, record | PLAN_SURFACE_MARKER, plan_record_len, plan_record | K requests spans in order, computes the size and refuses a wrong array bound. See the const adapter below. |
 | declared | plan_declared | Product job scans arbitrary bytes, validates names and owns ordered declaration index |
 | Undeclared::{Name,Arity}, surface, undeclared | PlanUndeclared, plan_undeclared_surface, plan_undeclared | Job borrows plan and declarations, owns distinct findings in encounter order |
 
@@ -46,14 +46,20 @@ two u32 little-endian length-prefixed byte strings, input and answer.
 tests. The i18n and surface modules cover four and five tests respectively.
 Generated K fixtures stay in scratch.
 
-Join the lead files in PLAN.md order through pool, then the unmodified
-base 002 text and number files once, then hour, common, strings, locales,
-plural, message, audit, surface and api. No Rust source is required for
-the K build. Append oracle/replay.lsrk and generated tests only for replay.
-The K implementation is 1,183 lines excluding the lead and vendored code.
-The harness outside oracle/adapter is 1,148 source lines including 140
-lines of wire encoding shared with the adapter. The adapter directory
-has 383 lines. These totals exclude generated bindings and captured data.
+Join types, entry, base 002 text, reader, writer, debug, pool, base 002
+number, hour, requests, common, strings, locales, plural, message, audit,
+surface and api in that order. The two vendored modules are unchanged.
+No Rust source is required for the K build. For native record imports,
+run the lead's oracle/records.py on the joined file and build imported.lsrk
+beside fields.lsrk. The harness replays the entire stream through both
+native libraries. Append oracle/replay.lsrk and generated tests only to
+the standalone join. Run the scalar Wasm build on requests.lsrk alone.
+
+The implementation has 1,253 K lines outside the lead and vendored code.
+The harness outside oracle/adapter has 1,414 source lines, including 140
+lines of wire encoding shared with the adapter. The adapter has 632
+lines including the Wasm decoder and interpreter. These counts exclude
+the generated bindings, reproducers, check.sh and captured data.
 
 ## Runtime contract
 
@@ -75,14 +81,40 @@ through the job. Header and slot checks assume prior structural validation.
 | 10–13 | Category ordinal, parsed ordinal or 255, category word, pseudo-localized bytes |
 | 14, 15, 17 | Diagnostic or compiled message, sorted names, ordered issue fields |
 | 18–21 | u64 record size, raw record, declarations or diagnostic, ordered unique violations |
+| 22 | Borrowed string slot for Arity (0) or Name (1) |
+| 23, 24 | Marker bytes and constant category vocabulary |
 
 The Rust adapter materializes API types and lends names back from the
 original plan. It owns callback invocation and retains earlier replies.
 The K job decides which callback to request and when to stop. The
 adapter rebuilds Rust vectors, maps and strings from K outputs. No
-persistent K arena crosses FFI. Category names are exported as static
-storage by the build and selected by K at runtime. The adapter's
-`PluralCategory::as_str` is runtime-only. The generic const record
-constructors, marker, copy helper and borrowed surface getter remain in
-Rust in the integrated suite. This caps the surface row at partial even
-though K builds and replays the runtime equivalents.
+persistent K arena crosses FFI. The surface getter lends two
+string slots for Name and one for Arity. K returns the selected index.
+
+## Calling K from Rust constants
+
+Rust cannot call native FFI during constant evaluation. Build the three
+scalar K exports in requests.lsrk for Wasm as well. The same code now
+runs for static arrays and dynamic inputs. The only data exported once
+are constants (MAX_STRING, MARKER and the bytes backing category names).
+
+* plan_texts_request chooses the next source span and checks the final
+  array size. plan_texts_advance checks the proposed completion and
+  computes its endpoint. The Rust caller lends its marker, name, NUL or
+  named field, copies the selected bytes when writing and maps refusal
+  to the public panic. Measurement runs this protocol without a destination.
+* plan_texts_category_span selects the start and end of the canonical
+  word. The caller borrows that range from the static vocabulary.
+* oracle/adapter/decode.py reads the compiler's Wasm, resolves branches
+  and immediates and keeps the data segment. It never evaluates a call.
+  oracle/adapter/wasm.rs interprets these instructions with fixed arrays
+  for locals and operands. It supports just this scalar instruction subset.
+  An incompatible compiler output fails the build. There is no fallback.
+* oracle/scalar.js executes the actual Wasm in Node. oracle/native.rs
+  compares those results with the const interpreter at runtime and each
+  native build. After the two upstream suites, a separate Rust client
+  checks static and dynamic calls, borrow identity and both size failures.
+
+The Wasm backend still lacks arenas. Full parsing and allocation run on
+native K. This experiment covers the host adapter on the pinned toolchain.
+It makes no claim for a whole-crate freestanding or no_std build.

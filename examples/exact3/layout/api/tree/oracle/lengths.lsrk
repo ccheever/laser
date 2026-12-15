@@ -1,0 +1,62 @@
+// Exercise both table APIs against the same seven-word storage.
+fn la_tree_fixture_length(tag, word: u32, definite: bool, basis: i32, px, fraction: u64, p: LaAuthoredPercentage) -> i64:
+	facets fuel
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	if tag==4:
+		let e=LaCalcExpression(px: f64_from_bits(px), fraction: f64_from_bits(fraction), percent: p)
+		if la_lengths_infinite(e.fraction):
+			let _=la_lengths_write_expr(edit data: rows.as_mut_slice(), at: 0, expr: e)
+			table=LaCalcTable(count: 1, compare: true)
+		else:
+			let id=la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression: e)
+			if not id.present: return 4294967298
+	let v=LaLengthValue(tag:, word:, percent: p)
+	let result=la_resolve_length(value: v, basis: LaOptionalUnit(present: definite, raw: basis), table:, rows: rows.as_slice())
+	if result.diagnostic==LU_NAN_INPUT: return 4294967297
+	if not result.value.present: return 4294967296
+	if tag==4:
+		let x=la_calc_table_resolve(table:, rows: rows.as_slice(), id: 0, basis:, round: LU_TRUNC)
+		if x.diagnostic!=0 or x.raw!=result.value.raw: return 4294967298
+	return as_i64(result.value.raw)
+
+fn la_tree_fixture_calc(id: u32) -> LaLengthValue:
+	return LaLengthValue(tag: 4, word: id, percent: la_tree_init_authored_percentage())
+
+fn la_tree_fixture_edge(i: u32, signed, invalid: bool) -> i64:
+	facets fuel
+	var rows: FixedArray[u32, 64]=fixed_new()
+	var program: FixedArray[u32, 24]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	let p=la_authored_percentage_from_str(b"10")
+	var term=la_lengths_px(8.0)
+	term.percent=p.value
+	let plus=la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression: term)
+	term.px=-8.0
+	let minus=la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression: term)
+	term.px=0.0
+	let _=la_lengths_write_expr(edit data: program.as_mut_slice(), at: 9, expr: term)
+	let _=la_lengths_write_expr(edit data: program.as_mut_slice(), at: 17, expr: la_lengths_px(8.0))
+	program[0]=514+LA_CALC_FUNCTION_MAX
+	let mx=la_calc_table_insert_value(edit table:, edit rows: rows.as_mut_slice(), program: program.as_slice())
+	program[0]=514+LA_CALC_FUNCTION_MIN
+	let mn=la_calc_table_insert_value(edit table:, edit rows: rows.as_mut_slice(), program: program.as_slice())
+	if mx.error!=0 or mn.error!=0: return 4294967298
+	let max_value=la_calc_table_resolve(table:, rows: rows.as_slice(), id: mx.id, basis: 0, round: LU_TRUNC)
+	let min_value=la_calc_table_resolve(table:, rows: rows.as_slice(), id: mn.id, basis: 0, round: LU_TRUNC)
+	var sides=LaLengthSides(top: la_tree_fixture_calc(plus.id), right: la_tree_fixture_calc(minus.id), bottom: la_tree_fixture_calc(mx.id), left: la_tree_fixture_calc(mn.id))
+	if invalid:
+		term=la_lengths_px(0.0)
+		term.fraction=f64_from_bits(0x7ff8000000000000)
+		let bad=la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression: term)
+		sides=la_tree_zero_sides()
+		sides.top=la_tree_fixture_calc(bad.id)
+	let basis=LaOptionalUnit(present: false, raw: 0)
+	var v=la_resolve_signed_edges(values: sides, basis:, table:, rows: rows.as_slice())
+	if not signed: v=la_resolve_nonneg_edges(values: sides, basis:, table:, rows: rows.as_slice())
+	if v.diagnostic==LU_NAN_INPUT: return 4294967297
+	if max_value.raw!=v.values.bottom or min_value.raw!=v.values.left: return 4294967298
+	if i==0: return as_i64(v.values.top)
+	if i==1: return as_i64(v.values.right)
+	if i==2: return as_i64(v.values.bottom)
+	return as_i64(v.values.left)

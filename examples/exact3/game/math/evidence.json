@@ -9,10 +9,11 @@
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
   },
   "entry": "bash check.sh",
-  "math_source_sha256": "9daf3104c45c9be5bfb8dbc5394245c61613dd0eaa4df0c787dd9440d8abd47b",
+  "math_source_sha256": "d7cf7482fa86491301905b7f28fcfa3790f9899841dad0c97aa743638f2d4cda",
   "rungs": {
     "1": {
       "commands": [
+        "bash build.sh (core.lsrk native64 and wasm32 --lean --release)",
         "$LASER build expand.lsrk --lean --release --target=wasm32 -o expand.wasm",
         "node shaders/build.mjs",
         "$LASER verify core.lsrk --lean --target={native64,wasm32} --json",
@@ -39,17 +40,17 @@
       },
       "joined_library_with_packet_probe": {
         "native64": {
-          "functions": 230,
-          "approved": 604,
-          "sites": 743,
-          "residual": 139,
+          "functions": 231,
+          "approved": 605,
+          "sites": 747,
+          "residual": 142,
           "counterexamples": 2
         },
         "wasm32": {
-          "functions": 230,
-          "approved": 604,
-          "sites": 743,
-          "residual": 139,
+          "functions": 231,
+          "approved": 605,
+          "sites": 747,
+          "residual": 142,
           "counterexamples": 2
         }
       }
@@ -58,10 +59,10 @@
       "commands": [
         "cargo test --offline --locked -p exact-game-math",
         "cargo test --offline --locked --release -p exact-game-math",
-        "source oracle/prepare.sh (cargo build --offline --locked --release -p exact-game-math, ./vectors, ./cases)",
+        "source oracle/prepare.sh (cargo build --offline --locked --release -p exact-game-math, ./vectors, ./cases, ./audit)",
         "python3 oracle/replay.py ($LASER test each shard --target=native64 --json)",
         "$LASER test legacy.lsrk --target=native64 --json",
-        "python3 oracle/mutate.py ($LASER test mutation.lsrk --target=native64 --json twice)",
+        "python3 oracle/mutate.py (build each edit --target=wasm32 --lean --release, node oracle/replay-wasm.mjs, three-arm fixtures for invalidated certificates)",
         "./diff",
         "node oracle/wasm.mjs",
         "bash oracle/exhaustive.sh"
@@ -73,115 +74,441 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "replay_including_fixture_checks": 2438,
-      "preexisting_suite_with_refusal_checks": 125,
-      "shared_fixture_checks": 15,
+      "replay_including_fixture_checks": 6349,
+      "preexisting_suite_with_refusal_checks": 128,
+      "shared_fixture_checks": 18,
       "three_arm_vectors": {
         "sqrt": 1000018,
         "normalization": 1001314,
         "mix": 2000000,
         "pairs": 54,
         "small_words": 88,
-        "shader_modules": 3,
+        "shader_bytes": 1405,
+        "audit_words": 70,
         "packets": 103512,
-        "words_per_packet": 168
+        "words_per_packet": 168,
+        "additional_scalar_rows": 1000000,
+        "words_per_scalar_row": 16
       },
       "native_and_wasm_packets_each": 103512,
+      "native_and_wasm_scalar_rows_each": 1000000,
       "native_only": {
         "sqrt_words": 4294967296,
         "schemas": 4,
         "codec_windows": 20480,
         "track_cases": 16384,
         "joined_shader": 1,
-        "overflow_refusals": 2
+        "overflow_refusals": 4
       },
-      "float_comparison": "exact words including zero sign, arithmetic NaNs by class",
-      "mutation_controls": 83,
-      "mutations_rejected": [
-        "gm_lerp",
-        "gm_sin",
-        "gm_cos",
-        "gm_tan",
-        "gm_asin",
-        "gm_acos",
-        "gm_atan",
-        "gm_exp",
-        "gm_ln",
-        "gm_log2",
-        "gm_floor",
-        "gm_ceil",
-        "gm_round",
-        "gm_sqrt",
-        "gm_atan2",
-        "gm_powf",
-        "gm_v2_add",
-        "gm_v2_sub",
-        "gm_v2_mul",
-        "gm_v2_scale",
-        "gm_v2_div",
-        "gm_v2_neg",
-        "gm_v2_unit",
-        "gm_v2_lerp",
-        "gm_v2_dot",
-        "gm_v2_length",
-        "gm_v2_length_squared",
-        "gm_v3_add",
-        "gm_v3_sub",
-        "gm_v3_mul",
-        "gm_v3_scale",
-        "gm_v3_div",
-        "gm_v3_neg",
-        "gm_v3_unit",
-        "gm_v3_lerp",
-        "gm_v3_dot",
-        "gm_v3_length",
-        "gm_v3_length_squared",
-        "gm_v2_rotate",
-        "gm_cross",
-        "gm_axis",
-        "gm_columns",
-        "gm_q_unit",
-        "gm_q_normalize",
-        "gm_q_inverse",
-        "gm_q_mul",
-        "gm_q_lerp",
-        "gm_q_rotate",
-        "gm_q_dot",
-        "gm_q_length",
-        "gm_transform",
-        "gm_admitted",
-        "gm_compose",
-        "gm_pose_lerp",
-        "gm_between",
-        "gm_between_unsigned",
-        "gm_between_as_given",
-        "gm_keeps_bits",
-        "gm_weight",
-        "gm_colour",
-        "gm_channel",
-        "gm_pose_mix",
-        "gm_f32",
-        "gm_u32",
-        "gm_select",
-        "gm_min",
-        "gm_max",
-        "gm_near_scale",
-        "gm_typed_length",
-        "gm_typed",
-        "gm_length",
-        "gm_joined",
-        "gm_shader_fns",
-        "gm_shape",
-        "gm_field",
-        "gm_about",
-        "gm_default_bytes",
-        "gm_encode",
-        "gm_decode",
-        "gm_array_f32",
-        "gm_array_u8",
-        "gm_array_q",
-        "gm_array_pose"
-      ]
+      "float_comparison": "exact words except arithmetic NaNs by class and either zero in Rust min/max ties",
+      "host_bits": [
+        "tie min 00000000 80000000 Rust 80000000 K 00000000",
+        "tie max 00000000 80000000 Rust 00000000 K 00000000",
+        "tie min 80000000 00000000 Rust 80000000 K 80000000",
+        "tie max 80000000 00000000 Rust 00000000 K 80000000",
+        "nan tan Rust 7fc00000 K 7fc00000",
+        "nan asin Rust 7fc00000 K 7fc00000",
+        "nan ln Rust 7fc00000 K 7fc00000",
+        "nan powf Rust 7fc00000 K 7fc00000",
+        "nan round Rust 7fc00001 K 7f800001",
+        "nan atan2 Rust 7fc00001 K 7fc00000"
+      ],
+      "control": {
+        "passed": 22,
+        "overflow": 4,
+        "streams": 5
+      },
+      "mutations_rejected": 97,
+      "first_failure": {
+        "M1": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "M2": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "M2-negative": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "M3": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "M4a": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "M4b": {
+          "failed": "test_gm_reversed_span",
+          "status": 1
+        },
+        "M5a": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "M5b": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "M6": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "M7": {
+          "failed": "gm_exact_colour_channel",
+          "status": 0
+        },
+        "M8": {
+          "failed": "three-arm fixtures",
+          "count": 7
+        },
+        "M9": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "M13": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "M16": {
+          "failed": "gm_replay_scalars",
+          "status": 0
+        },
+        "F2": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_lerp": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_sin": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_cos": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_tan": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_asin": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_exp": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_ln": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_log2": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_floor": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_ceil": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_round": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_sqrt": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_atan2": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_powf": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_add": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_sub": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_mul": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_scale": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_div": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_neg": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_unit": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_lerp": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_v2_dot": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_length": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_length_squared": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v3_add": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_v3_sub": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v3_mul": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v3_scale": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v3_div": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v3_neg": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v3_unit": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v3_lerp": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_v3_dot": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v3_length": {
+          "failed": "test_gm_quarter_turn",
+          "status": 0
+        },
+        "gm_v3_length_squared": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v2_rotate": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_cross": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_axis": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_columns": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_q_normalize": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_q_inverse": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_q_mul": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_q_lerp": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_q_dot": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_q_length": {
+          "failed": "test_gm_vector_ends",
+          "status": 0
+        },
+        "gm_transform": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_admitted": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_compose": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_pose_lerp": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_between": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_between_unsigned": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_between_as_given": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_keeps_bits": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_weight": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_colour": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_channel": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_pose_mix": {
+          "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_f32": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_u32": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_select": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_min": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_max": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_near_scale": {
+          "failed": "test_gm_near_table",
+          "status": 0
+        },
+        "gm_typed_length": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_typed": {
+          "failed": "test_gm_fixture_shader",
+          "status": 0
+        },
+        "gm_length": {
+          "failed": "test_gm_span_refusal",
+          "status": 0
+        },
+        "gm_joined": {
+          "failed": "test_gm_span_refusal",
+          "status": 0
+        },
+        "gm_shader_fns": {
+          "failed": "test_gm_shader_generation",
+          "status": 0
+        },
+        "gm_shape": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_field": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_about": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_encode": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_decode": {
+          "failed": "test_gm_refusal_progress",
+          "status": 0
+        },
+        "gm_array_f32": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_array_u8": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_array_q": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_array_pose": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "short-typed": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "utf8": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "past-end": {
+          "failed": "test_gm_span_refusal",
+          "status": 0
+        },
+        "partial-row": {
+          "failed": "test_gm_refusal_progress",
+          "status": 0
+        }
+      }
     },
     "3": {
       "commands": [
@@ -194,6 +521,7 @@
       "math_release": 14,
       "math_release_ignored_run_explicitly": 1,
       "audio_debug": 130,
+      "additional_adapter_tests_each_profile": 3,
       "scope": "Unmodified tests with K native library. Rust macro adapter limited to pinned shader invocations."
     }
   }

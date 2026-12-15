@@ -40,9 +40,13 @@ pub fn labi_decode(mode: u32, b: Slice[u8], keys: Slice[u64], names: Slice[u8], 
 	facets no_gc, fuel
 	certify no_alloc
 	if fields.len<3: return as_u64(99)<<32
-	var r=LabiReader(pos: 0,count: 3,error: 0,x: 0,y: 0)
+	var r=LabiReader(grants: false,pos: 0,count: 3,error: 0,x: 0,y: 0)
 	let ok=labi_parse(edit r:,b:,mode:,keys:,names:,edit fields:)
 	if ok and mode<7 and not labi_end(b.len-r.pos): r.error=55
+	// Rust invokes grants before reading the snapshot. Signal the
+	// same observation even if a later field refuses the request.
+	if r.error!=0 and r.grants and r.error!=99: r.count=r.count|2147483648
+	if r.error==55 and mode==0 and fields[3]==1: r.error=82
 	fields[0]=as_u64(r.pos)
 	fields[1]=r.x
 	fields[2]=r.y

@@ -101,14 +101,20 @@ impl Sheet {
     ) -> Result<Vec<&(usize, String)>, Limit> {
         let mut info = [limit(*budget), 0];
         let n = self.m[4] as usize;
+        let mut buckets = vec![0; n * 8];
+        let mut links = vec![0; self.rules.len() / 5];
+        assert!(ffi::svg_index(&self.buf, &self.rules, &mut buckets, &mut links).unwrap());
         let mut hits = vec![];
         loop {
             let rc = ffi::svg_match(
                 &self.buf,
                 &self.rules,
+                &buckets,
+                &links,
                 tag.as_bytes(),
                 id.unwrap_or_default().as_bytes(),
                 classes.join(" ").as_bytes(),
+                &mut vec![0; classes.len() * 8],
                 &mut vec![0; n],
                 &mut vec![0; n],
                 &mut vec![0; n],

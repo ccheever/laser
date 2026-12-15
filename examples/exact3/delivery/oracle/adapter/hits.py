@@ -33,14 +33,15 @@ def compare(work,rust,baseline,result):
     for path in sorted((rust/"delivery").rglob("*.rs")):
         if "tests" not in path.parts and not path.name.endswith("_tests.rs"): continue
         file=path.relative_to(rust).as_posix()
-        names=re.findall(r"#\[test\]\s*(?:#\[[^\n]*\]\s*)*fn (\w+)",path.read_text())
+        names=re.findall(r"#\[test\]\s*(?:#\[[^\]]*\]\s*)*fn (\w+)",path.read_text())
+        assert len(names)==path.read_text().count("#[test]"),file
         stats=dict(declared=len(names),passed=0,observed=0)
         for name in sorted(names):
             functions=hits.get(name,[])
             passed=name in tests
             stats["passed"]+=int(passed)
             stats["observed"]+=int(passed and bool(functions))
-            out.append("\t".join([file,name,str(int(passed))," ".join(functions)]))
+            out.append("\t".join([file,name,str(int(passed))," ".join(functions) or "-"]))
         counts[file]=stats
     Path("oracle/cases.tsv").write_text("\n".join(out)+"\n")
     return counts

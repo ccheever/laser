@@ -103,3 +103,41 @@ fn sheets(){
         }
     }
 }
+#[path="../src/values.rs"]
+mod values;
+#[test]
+fn values_cases(){
+    for s in ["", "Arial, serif", "Foo Bar, -Apple-System", "'serif', UI-ROUNDED", "'A,B',sans-serif", "inherit", "inherit sans", "Bad,","a,,b","12","a/*x*/b","\"\"","foo(4)","monospace extra", "Gill Sans, 游ゴシック体", "A\0B", "a\\31 2", "\\1f642 face", "\"abc\\\nxyz\"", "a\\", "'abc", "A\nB", "A,/*comment*/B", "initial","ui-serif","revert-layer", "a!","-1", "--A", "A_2","sans-serif/*", "serif\\,foo", "\\20 SERIF", "sans-serif\\ ", "TEST\\,serif", "serif\\,foo abc"]{
+        let mut bytes=vec![];
+        if let Some(list)=values::families(s){
+            for (installed,name) in list{bytes.push(installed as u8);field(&mut bytes,&name);}
+        }
+        println!("FONT {}:{}",hex(s.as_bytes()),hex(&bytes));
+    }
+    for (name,value) in [("font-weight","bolder"),("font-weight","LIGHTER"),("font-weight","normal"),("font-weight","bold"),("font-weight"," 500 "),("font-size","2em"),("font-size"," 2 mm "),("font-size","24pt"),("font-style","oblique"),("opacity","25%"),("stroke-opacity","-1.1 %"),("fill-opacity","50%"),("stop-opacity","0%"),("flood-opacity","NaN%"),("other"," x ")]{
+        for parent in [0,99,100,349,350,549,550,749,750,899,900,950]{
+            let value_out=values::presentation(name,value,parent);
+            println!("VALUE {}:{}:{parent}:{}",hex(name.as_bytes()),hex(value.as_bytes()),hex(value_out.as_bytes()));
+            if name!="font-weight" || !matches!(value,"bolder"|"LIGHTER"){break;}
+        }
+    }
+}
+
+#[test]
+fn work_exhaustion() {
+    // Source order differs from matching order. A partial candidate charge
+    // must not consume the remainder on refusal.
+    let s = ".a.b.c{x:y}.b{x:b}#x.z{x:1}path{x:2}#x{x:3}.a{v:4;w:5}";
+    let mut sheet = css::Sheet::default();
+    sheet.parse(s, &mut vec![]).unwrap();
+    for start in 0..=21 {
+        let mut left = start;
+        let result = sheet.matching("path", Some("x"), &["b","a","b","c"], &mut left);
+        let rc = match result {
+            Err(css::Limit::Work) => 5,
+            Ok(_) => 0,
+            other => panic!("{other:?}"),
+        };
+        println!("WORK {}:{start}:{left}:{rc}", hex(s.as_bytes()));
+    }
+}

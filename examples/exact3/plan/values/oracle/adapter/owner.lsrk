@@ -1,0 +1,17 @@
+// One native projection session. Each root has independent holds. The
+// adapter caches an immutable Rust view only after the store publishes it.
+owner PlanValuesStore:
+	slots: Arena[PlanValuesSlot]=arena_new(0)
+	cells: Arena[PlanValue]=arena_new(0)
+
+	fn publish(items: bool, input: Slice[u8], edit projection: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		return plan_values_publish(edit slots:, edit cells:, items:, input:, edit projection:)
+
+	fn held(items: bool, key: u64, action: u32) -> u64:
+		facets no_gc, fuel
+		return plan_values_held(edit slots:, cells:, items:, key:, action:)
+
+	fn compare(items: bool, left, right: u64) -> i32:
+		facets no_gc, fuel
+		return plan_values_compare(slots:, cells:, items:, left:, right:)

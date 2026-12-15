@@ -35,8 +35,9 @@ pub fn test_gh_pan() -> bool:
 	ids[1]=42
 	var rows: FixedArray[u32, 10]=fixed_new()
 	var last: f32=10000.0
+	let step: f32=0.1
 	for i in 0..<8:
-		m[12]=-f64_to_f32(i32_to_f64(as_i32(i)))*0.1
+		m[12]=-f64_to_f32(i32_to_f64(as_i32(i)))*step
 		let t=gh_project_all(frame: as_u64(i), ids: ids.as_slice(), xyz: xyz.as_slice(), m: m.as_slice(), width: 1280.0, height: 800.0, edit rows: rows.as_mut_slice())
 		if not t.valid or t.frame_index!=as_u64(i) or t.count!=2: return false
 		if gh_get(table: t, rows: rows.as_slice(), id: 42)!=0 or gh_get(table: t, rows: rows.as_slice(), id: 43)!=2: return false

@@ -16,7 +16,7 @@ The initial projection consumed Rust edges. All 865 results matched on three
 arms and all four point mutations failed. Native64 and wasm32 builds each
 approved 69/70 sites including the vendored unit implementation. This tested
 no index allocation, promotion or query work. K allocates no memory for the
-scalar projection. Timing will cover the complete index.
+scalar projection. The benchmark below covers the complete index.
 
 Direct dependencies are the frozen La and Te schemas, available API core
 and the current unit types and arithmetic. Only unit is needed in this slice.
@@ -76,14 +76,19 @@ The [extended trace](oracle/vectors.txt) adds the independently harvested
 fixture and seeded cases, 250 adds and 865 combined queries. No unique-case
 count is inferred by summing these overlapping suites.
 
-All 40 K tests passed under optimized native, forced ASan/UBSan and Pilot.
-All 18 seeded mutants compiled and failed tests. Native owner Lean approved
+All 42 K tests passed under optimized native, forced ASan/UBSan and Pilot.
+The 11 fixture and extended sessions, five private tests and 26 batches
+of stock traces ran on each arm. All 26 seeded K mutants compiled and
+failed tests. A mutation of the last rollback initially survived because
+a duplicate consumed the last reservation before the new entry. Padding
+with duplicates first forces the new insertion itself to fail. The revised
+case rejects the mutation on all three arms. Native owner Lean approved
 106/127 sites, leaving 21 checked at runtime. Two native consumers imported
 LbBandEdges from the same schema. The separate three-module build approved
 67/68 sites. Native record-valued calls, owner export and Wasm still need
 a join. See [LLP 0040.001.000](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
 
-The direct Wasm arena build failed with `unknown type name 'LaserArena'`.
+The direct Wasm arena build failed with `use of undeclared identifier 'LaserArena'`.
 An editable i64 slice failed with `read-only variable is not assignable`.
 The portable build lends unsigned word buffers, including 8,192 node slots,
 to the same K traversal. [Storage specialization](oracle/wasm.py) replaces
@@ -92,8 +97,10 @@ slot assignment and refusal. Binding the loop limit to a local resolved
 `portable.function 49 failed Lean cutpoint check`. The first specialization
 also rewrote its own capacity check and the first add failed. Now the
 rewrite applies only to the native traversal. Release and forced Wasm
-each replayed both traces and rejected a short store. Lean approved
-173/270 sites on that harness. No growable Wasm owner is claimed.
+each replayed both traces, refused short buffers and accepted exact fits
+at five small words and 1,620 tree words for the repeated unit interval.
+All three Wasm capacity mutants failed assertions. Lean approved 173/270
+sites on that harness. No growable Wasm owner is claimed.
 
 The integrated adapter replaced the whole bands implementation in scratch.
 An early Rust link failed with `E0463: can't find crate for exact_layout_block`
@@ -104,7 +111,37 @@ The default unfiltered native suites passed 192 block, 161 parity, 17 columns
 and 66 flex tests, with 21, 39, 5 and 2 ignored respectively. Block made
 56,777 query calls, parity 2,883. Neither columns nor flex exercised a
 query, so parity supplies the dependent evidence. These are debug Rust
-tests linked to the optimized K library. Ignored cases have no credit.
+tests linked to the optimized K library. The block and parity suites also
+made 17,215 and 1,619 insert calls respectively. The block count for each operation
+matches the recorder. The isolated unmodified block suite also passed
+192 cases with 21 ignored. Ignored cases have no credit.
+
+## Assembly and coverage
+
+The [assignment list](GROUPS.tsv) agrees with PLAN.md and coverage.csv on
+all 66 paths. The [assembly check](oracle/groups.py) imports all 34 frozen
+records into a fresh native sibling, constructs and reads every field and
+checks the schema digest. The combined native build includes the vendored
+unit arithmetic and distribution, API core, snapshot 002 base text,
+Unicode grapheme tables, text work and grapheme helpers, all three schemas
+and the bands owner. It approved 407/541 Lean sites. It built with RUST_TREE
+set to a missing directory. Only unit operations are needed by bands.
+At that checkpoint the other 13 groups had no integrated K bodies.
+The 315 lines of bands.rs reached rung 3. The other 26,204 lines were at
+rung 0, including every standalone test and example. Line totals follow
+the pinned inventory, including the empty line after a final newline.
+
+A one-byte budget on a four-word record reproduced the allocator mismatch
+in the compiler workarounds. Both native builds admitted the row. Pilot refused
+it. The lane blocker report includes the full `laser test tiny.lsrk` output.
+That compiler probe is outside the product suite. For a deterministic
+check we exercise exact buffer limits in the Wasm storage specialization.
+Native and Pilot discover the first refused growth independently.
+
+The initial repository check reported
+`ERROR examples/exact3/plan/schema/digest.lsrk:1: malformed LLP target: 'LLP 1248 D4 (Exact3)'`.
+After merging the coordinator branch at 4c2a6677 the check passed. No
+out-of-scope file was edited by this lane.
 
 ## Additional failure
 
@@ -113,14 +150,14 @@ plus two ignored removal tests, with 546,747 adapter queries. The first
 comparison build reused the recording workspace's Rust index and produced
 the same counts. A clean, isolated rerun of the paragraph module confirmed
 the same two failures and identical eight-row diffs with stock Rust and with
-the K adapter. Neither failing case called a band query. They are
+the K adapter. Neither failing case called the band index. They are
 `paragraph_edges_match_the_browser` and `seeded_block_rule_paragraph_edges`
 in controls::paragraph_edges. See [failure output](oracle/corpus-failure.txt).
 The expectations are unchanged. This suite provides no passing rung.
 
 ## Baseline result
 
-[Samples](oracle/baseline.csv) on Apple arm64 give median 8.247 ms in Rust
+The initial samples on Apple arm64 gave median 8.247 ms in Rust
 and 13.823 ms through K. K took 72.0% longer by the median paired ratio
 (range +60.4% to +79.3%). The three Rust control changes ranged from
 +0.9% to +14.8%. Median process peak RSS was 2,834,432 bytes for Rust
@@ -131,3 +168,60 @@ so the retained run uses a multiplicative accumulator as a second check.
 The timing includes boundary conversion, storage and cleanup. The shared
 host and small sample preclude attributing the difference to one operation.
 There is no integrated performance claim. Keep shipping Rust.
+
+## Geometry and joins at a4758abd
+
+The coordinator now has twelve groups. The lead took geometry and merged
+bands and trim into it. Each group owns 1,083 to 3,534 Rust lines. There
+were no block requests in this merge. The sibling graph imported all 34
+unchanged layouts, constructed and read every field and called a sibling
+consumer on all three test arms. The small argument, result, edit, arena,
+nested field, owner and Wasm probes in the lane report still failed on
+dc92ac9b. Native tests alone do not force a join. The full assembly includes
+published API core, lengths, text, lists, tree, graph and text engine work,
+grapheme and line breaking. No shared schema was forked.
+
+The geometry overlay bypasses the 21 pure Rust functions in its operation
+list during integration. All 192 block and 161 parity tests passed, plus
+17 columns and 66 flex, with the same ignore counts. The recorder ran those
+block tests and one extra boundary test (seed 0xa1561f37). Its first
+in-process deduplication table triggered the stock assertion
+`no_process_state_and_interleaved_sessions` at line 545, which named
+`layout/block/src/geo.rs`. Moving deduplication to the external collector
+removed this process state. No test was edited. The recorder now emits
+about 1.5 GiB before deduplication. This is test overhead only.
+
+[Geometry evidence](geometry/evidence.json) records 190,830 distinct
+pure input and answer rows. Of those, 165,300 are point construction.
+The 83 dense point batches and 160 general batches passed on three arms.
+All 26 geometry mutations failed. Both Wasm builds agreed and approved
+213/267 Lean sites. The joined native adapter approved 1,204/1,888.
+The two partial rows conservatively retain rung 2 pending the rest of
+their bodies.
+
+On Rust 1.100.1 the old hardcoded deps path caused
+`error[E0463]: can't find crate for exact_layout`. Cargo now reports
+the artifact directories to the oracle and benchmark. [Pinned samples](oracle/baseline.csv)
+on the same band-index workload give Rust 6.227 ms and K 10.191 ms.
+The median paired increase was 63.1%, range 49.7% to 80.6%. Rust control
+pairs ranged from -0.9% to +13.4%. Median process RSS was 2,768,896
+bytes for Rust and 2,736,128 for K. These supersede the initial baseline.
+
+The lead added a local length resolver in geometry/resolution.lsrk for
+the missing API resolve_length, stretch, calc and signed sides. It uses
+the API percentage and aspect ratio code and Lu arithmetic unchanged.
+A bounded iterative stack evaluates the reference's 64-node prefix trees.
+The scratch API exposes authored percentage words, aspect components and
+a borrowed calc table. No private state is inferred from Rust memory.
+The initial Wasm check matched 10,249 distinct sizing cases, including
+seed 0x9e5124. This alone does not raise coverage.
+
+The expanded sizing fixture holds 10,289 distinct calls, 10,280 successes
+and nine diagnostics. All 233 batches passed on three arms. Both Wasm
+builds also matched. Lean approved 548/688 sites. The first mutation sample
+missed a changed grow flag and a changed min comparison. Keeping rare
+automatic minima and adding all comparison forms caught both mutations.
+The final check rejects all 26. An isolated stock run supplied 192 block
+tests and the sizing driver added one test. The native joined adapter
+passed the same 436 tests with Metrics::new now delegated to K. The
+remaining frame methods on geometry.rs still execute in Rust.

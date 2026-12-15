@@ -1,5 +1,6 @@
 """One production source list, separate scratch checkouts for writers' checks."""
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,6 @@ import subprocess
 import tempfile
 
 src = Path(__file__).resolve().parents[1]
-lane = Path(os.environ["LANE_ROOT"])
 order = "schema envelopes code values texts semantics codec builder format collection account collection_tests launch".split()
 lead = "types entry reader writer debug pool".split()
 
@@ -25,6 +25,14 @@ def sources():
             preferred = [folder/(part.removesuffix('.lsrk')+'.lsrk') for part in
                          (folder/'order').read_text().split() if not part.startswith('../')]
             files = [p for p in preferred if p in files] + [p for p in files if p not in preferred]
+        priority={
+            'schema':'cursor hash json digest codec emit typed validate generate rows',
+            'values':'slots scalar page shared text value encode',
+            'code':'patch layout bytecode decode check_code asm unsettled page number generate owner',
+            'texts':'hour common strings locales plural message audit surface api',
+        }.get(group,'').split()
+        if priority and not (folder/'order').is_file():
+            files.sort(key=lambda p:priority.index(p.stem) if p.stem in priority else len(priority))
         paths.extend(files)
     # Share byte-identical snapshots even when several groups vendor them.
     candidates = {}
@@ -63,12 +71,13 @@ def combine(parts):
 def checks(work):
     # The checked-in launchers source author-specific paths. Run their
     # actual bodies on a scratch copy, with this lane's tools and oracle.
+    rust = Path(os.environ['RUST_TREE'])
     shadow = work/'group-lane'
     root = shadow/'laser/examples/exact3/plan'
     shutil.copytree(src,root)
     # Earlier group scripts concatenate ../reader alone. Supply its
     # transitive text dependency in that scratch view for those clients.
-    (shadow/'rust').symlink_to(lane/'rust',target_is_directory=True)
+    (shadow/'rust').symlink_to(rust,target_is_directory=True)
     (shadow/'scratch').mkdir()
     result = {}
     for group in landed():
@@ -78,13 +87,13 @@ def checks(work):
             continue
         client = (check.parent/'oracle/check.py')
         driver = client.read_text() if client.exists() else ''
-        include_text = '../reader' in driver and 'base/text' not in driver and 'text.lsrk' not in driver
+        include_text = '../reader' in driver and not re.search(r'base/(?:[0-9]+/)?text',driver) and 'text.lsrk' not in driver
         body = (src/'reader.lsrk').read_text()
         if include_text:
             body = (src/'vendor/base/text.lsrk').read_text()+'\n'+body
         (root/'reader.lsrk').write_text(body)
-        script = re.sub(r'(?m)^\s*(?:source|\.)\s+[^\n]*lane-env\.sh["\x27]?\s*$', '',check.read_text())
-        script = '\n'.join(['#!/bin/bash',f'source {lane}/lane-env.sh',f'export LANE_ROOT="{shadow}"',script])
+        script = re.sub(r'(?m)^[ \t]*(?:source|\.)\s+[^\n]*lane-env\.sh["\x27]?[ \t]*$', ':',check.read_text())
+        script = '\n'.join(['#!/usr/bin/env bash',f'export LANE_ROOT="{shadow}"',script])
         check.write_text(script)
         receipt = check.with_name('evidence.json')
         receipt.unlink(missing_ok=True)
@@ -95,7 +104,17 @@ def checks(work):
         result[group]=record
         if receipt.is_file():
             body = receipt.read_text().replace(str(shadow),'$GROUP_LANE').replace(str(work),'$WORK')
+            for key in ['PLAN_RUSTC','LASER','RUST_TREE','CARGO_TARGET_DIR','LASER_CACHE_DIR','TMPDIR']:
+                if os.environ.get(key):
+                    body = body.replace(os.environ[key],'$'+key)
             record['evidence'] = json.loads(body)
+            if group=='code' and not test.returncode:
+                projection=(src/'code/layout.lsrk').read_text()
+                data=bytes.fromhex(''.join(re.findall(r'\\x([a-f0-9]{2})',projection)))
+                record['snapshot']=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+                fresh = record['evidence']['vectors']['layout']
+                if any(fresh[k]!=v for k,v in record['snapshot'].items()):
+                    record['failure']='layout.lsrk differs from plan_write_check_code'
             if group=='envelopes':
                 (src/group/'evidence.json').write_text(body)
         if test.returncode or not record.get('evidence',{}).get('ok'):
@@ -117,9 +136,13 @@ def aggregate(results, files):
             for row in csv.DictReader(f):
                 key = row['rust_path']
                 assert row['rust_lines']==rows[key]['rust_lines'] and row['kind']==rows[key]['kind']
-                if int(row['rung'])==0 and rows[key]['rung']=='0':
+                if row['status']=='untouched':
                     continue
-                assert int(row['rung'])==receipt['files'].get(key,0),(key,row,receipt.get('files'))
+                # Group authors may hold back a claim even after their
+                # replay succeeds. Never promote it from receipt data.
+                if key in files and int(row['rung'])<files[key]:
+                    continue
+                assert int(row['rung'])<=receipt['files'].get(key,0),(key,row,receipt.get('files'))
                 if int(row['rung'])>0:
                     if name=='envelopes':
                         # The root gate also checks K's outputs in the real Cargo build.
@@ -128,9 +151,7 @@ def aggregate(results, files):
                 paths=[]
                 for raw in row['k_paths'].split():
                     k=Path(raw)
-                    if not k.parts[0]==name and not str(k).startswith('../'):
-                        k=Path(name)/k
-                    if str(k).startswith('../'):
+                    if k.parts[0]!=name:
                         k=Path(name)/k
                     k=(src/k).resolve().relative_to(src)
                     assert (src/k).is_file(), k

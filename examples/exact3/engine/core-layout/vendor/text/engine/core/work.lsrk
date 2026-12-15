@@ -1,0 +1,13 @@
+from "shared.lsrk" import TeWork
+
+// A caller that sees true resumes *after* charging the pending operation.
+fn te_work_due_chunk(edit work: TeWork, n: u32) -> bool:
+	facets no_gc
+	if work.scheduled==0: return false
+	let total=as_u64(work.steps)+as_u64(n)
+	work.steps=as_u8(total&255)
+	return total>=256
+
+fn te_work_due(edit work: TeWork) -> bool:
+	facets no_gc
+	return te_work_due_chunk(edit work:, n: 1)

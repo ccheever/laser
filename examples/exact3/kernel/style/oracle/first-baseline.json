@@ -1,0 +1,193 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": {
+    "commands": [
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example harvest",
+      "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
+    ],
+    "vectors": {
+      "basis": 160,
+      "length": 197,
+      "ratio": 136,
+      "attempts": 126,
+      "tactic": 690
+    }
+  },
+  "rung1": {
+    "compiler_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
+    "sha256": "a7e3ae8cae94bb502687c2a54d8e75ea82ace8d12f3969835962f676f78f7320",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
+      "$LASER check position_try.lsrk --json",
+      "$LASER build position_try.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/ks-build/native --static-lib $CARGO_TARGET_DIR/ks-build/native/libfallback.a --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json"
+    ],
+    "native64": {
+      "approved": 352,
+      "residual": 181,
+      "functions": 79,
+      "verified": 39
+    },
+    "native_imports": {
+      "modules": 3,
+      "approved": 43,
+      "residual": 15
+    }
+  },
+  "rung2": {},
+  "rung3": {
+    "commands": [
+      "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example bench",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example bench"
+    ]
+  },
+  "wasm32": {},
+  "crate_rung3": false,
+  "failures": [],
+  "workload": "position-try parse, canonical CSS and drop",
+  "calls": 140000,
+  "warmup": 7000,
+  "samples": [
+    {
+      "stock": {
+        "ns": 19664833,
+        "peak_rss_bytes": 2326528
+      },
+      "integrated": {
+        "ns": 11670417,
+        "peak_rss_bytes": 2244608
+      },
+      "control": {
+        "ns": 18868958,
+        "peak_rss_bytes": 2310144
+      }
+    },
+    {
+      "stock": {
+        "ns": 18765042,
+        "peak_rss_bytes": 2342912
+      },
+      "control": {
+        "ns": 19174125,
+        "peak_rss_bytes": 2342912
+      },
+      "integrated": {
+        "ns": 13191458,
+        "peak_rss_bytes": 2260992
+      }
+    },
+    {
+      "control": {
+        "ns": 19594875,
+        "peak_rss_bytes": 2342912
+      },
+      "stock": {
+        "ns": 20280708,
+        "peak_rss_bytes": 2342912
+      },
+      "integrated": {
+        "ns": 12330958,
+        "peak_rss_bytes": 2260992
+      }
+    },
+    {
+      "control": {
+        "ns": 19598167,
+        "peak_rss_bytes": 2392064
+      },
+      "integrated": {
+        "ns": 12441625,
+        "peak_rss_bytes": 2260992
+      },
+      "stock": {
+        "ns": 20162541,
+        "peak_rss_bytes": 2342912
+      }
+    },
+    {
+      "integrated": {
+        "ns": 13542375,
+        "peak_rss_bytes": 2244608
+      },
+      "control": {
+        "ns": 21380791,
+        "peak_rss_bytes": 2375680
+      },
+      "stock": {
+        "ns": 22178792,
+        "peak_rss_bytes": 2342912
+      }
+    },
+    {
+      "integrated": {
+        "ns": 13800459,
+        "peak_rss_bytes": 2293760
+      },
+      "stock": {
+        "ns": 21110625,
+        "peak_rss_bytes": 2342912
+      },
+      "control": {
+        "ns": 24005125,
+        "peak_rss_bytes": 2342912
+      }
+    },
+    {
+      "stock": {
+        "ns": 21748334,
+        "peak_rss_bytes": 2359296
+      },
+      "integrated": {
+        "ns": 14459042,
+        "peak_rss_bytes": 2326528
+      },
+      "control": {
+        "ns": 20953625,
+        "peak_rss_bytes": 2342912
+      }
+    },
+    {
+      "stock": {
+        "ns": 20749375,
+        "peak_rss_bytes": 2342912
+      },
+      "control": {
+        "ns": 20898292,
+        "peak_rss_bytes": 2359296
+      },
+      "integrated": {
+        "ns": 13373916,
+        "peak_rss_bytes": 2244608
+      }
+    },
+    {
+      "control": {
+        "ns": 20946833,
+        "peak_rss_bytes": 2359296
+      },
+      "stock": {
+        "ns": 21679167,
+        "peak_rss_bytes": 2326528
+      },
+      "integrated": {
+        "ns": 14443708,
+        "peak_rss_bytes": 2260992
+      }
+    }
+  ],
+  "outputs": [
+    [
+      "Some(\"none\")",
+      "Some(\"flip-inline, flip-block, flip-inline flip-block\")",
+      "Some(\"flip-start, flip-start flip-block, flip-block flip-start\")",
+      "Some(\"flip-inline flip-start flip-block\")",
+      "None",
+      "None",
+      "Some(\"flip-block, flip-inline, flip-start, flip-start flip-inline flip-block\")"
+    ],
+    4200000
+  ],
+  "paired_change_pct": -35.54545136901714
+}

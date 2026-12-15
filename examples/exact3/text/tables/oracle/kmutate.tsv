@@ -1,0 +1,210 @@
+file	line	class	was	became	result	seconds	source	retest
+bidi.lsrk	1	3	1	0	refused	2	const TT_BRACKET_Open: u32=1	-
+bidi.lsrk	2	3	2	3	refused	2	const TT_BRACKET_Close: u32=2	-
+bidi.lsrk	8	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	8	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	8	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	17	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	17	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	17	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	19	1	tag==0	true	refused	2	if tag==0: return 0	-
+bidi.lsrk	19	1	==	!=	refused	2	if tag==0: return 0	-
+bidi.lsrk	19	1	tag==0	false	refused	2	if tag==0: return 0	-
+bidi.lsrk	19	3	0	1	refused	2	if tag==0: return 0	-
+bidi.lsrk	20	2	-	+	refused	2	let entry=TT_GLYPH_DELTAS.read_u32_le((tag-1)*4)	-
+bidi.lsrk	20	3	4	3	refused	2	let entry=TT_GLYPH_DELTAS.read_u32_le((tag-1)*4)	-
+bidi.lsrk	21	2	<<	>>	refused	2	return (cp<<2)+%entry	-
+bidi.lsrk	21	2	+%	-%	refused	2	return (cp<<2)+%entry	-
+bidi.lsrk	21	3	2	1	refused	2	return (cp<<2)+%entry	-
+bidi.lsrk	21	3	2	3	refused	2	return (cp<<2)+%entry	-
+bidi.lsrk	26	1	>	>=	refused	2	requires pair<=0x43ffff and (pair<0x36000 or pair>0x37fff)	-
+bidi.lsrk	26	1	or	and	refused	2	requires pair<=0x43ffff and (pair<0x36000 or pair>0x37fff)	-
+bidi.lsrk	26	1	and	or	refused	2	requires pair<=0x43ffff and (pair<0x36000 or pair>0x37fff)	-
+bidi.lsrk	26	1	<=	<	refused	2	requires pair<=0x43ffff and (pair<0x36000 or pair>0x37fff)	-
+bidi.lsrk	26	1	<	<=	refused	2	requires pair<=0x43ffff and (pair<0x36000 or pair>0x37fff)	-
+bidi.lsrk	26	3	0x36000	0x35fff	refused	2	requires pair<=0x43ffff and (pair<0x36000 or pair>0x37fff)	-
+bidi.lsrk	31	2	&	|	refused	2	let kind=pair&3	-
+bidi.lsrk	31	3	3	2	refused	2	let kind=pair&3	-
+bidi.lsrk	31	3	3	4	refused	2	let kind=pair&3	-
+bidi.lsrk	32	1	kind==TT_BRACKET_Open or kind==TT_BRACKET_Close	false	refused	2	if kind==TT_BRACKET_Open or kind==TT_BRACKET_Close: return tt_checked_pair(pair)	-
+bidi.lsrk	32	1	==	!=	refused	2	if kind==TT_BRACKET_Open or kind==TT_BRACKET_Close: return tt_checked_pair(pair)	-
+bidi.lsrk	32	1	kind==TT_BRACKET_Open or kind==TT_BRACKET_Close	true	refused	2	if kind==TT_BRACKET_Open or kind==TT_BRACKET_Close: return tt_checked_pair(pair)	-
+bidi.lsrk	32	1	or	and	refused	2	if kind==TT_BRACKET_Open or kind==TT_BRACKET_Close: return tt_checked_pair(pair)	-
+bidi.lsrk	32	1	==	!=	refused	2	if kind==TT_BRACKET_Open or kind==TT_BRACKET_Close: return tt_checked_pair(pair)	-
+bidi.lsrk	33	3	0	1	refused	2	return 0	-
+bidi.lsrk	39	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	39	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	39	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	46	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	46	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	46	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+bidi.lsrk	47	2	>>	<<	refused	2	return tt_checked_pair(tt_bidi_mapping(cp))>>2	-
+grapheme.lsrk	11	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+grapheme.lsrk	11	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+grapheme.lsrk	11	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+grapheme.lsrk	12	2	&	|	refused	2	return as_u32(TT_GRAPHEME_VALUES[tt_grapheme(cp)&15])	-
+grapheme.lsrk	12	3	15	14	refused	2	return as_u32(TT_GRAPHEME_VALUES[tt_grapheme(cp)&15])	-
+grapheme.lsrk	12	3	15	16	refused	2	return as_u32(TT_GRAPHEME_VALUES[tt_grapheme(cp)&15])	-
+grapheme.lsrk	18	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+grapheme.lsrk	18	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+grapheme.lsrk	18	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+grapheme.lsrk	19	2	>>	<<	refused	2	return as_u32(TT_INCB_VALUES[(tt_grapheme(cp)>>4)&3])	-
+grapheme.lsrk	19	2	&	|	refused	2	return as_u32(TT_INCB_VALUES[(tt_grapheme(cp)>>4)&3])	-
+grapheme.lsrk	19	3	4	5	refused	2	return as_u32(TT_INCB_VALUES[(tt_grapheme(cp)>>4)&3])	-
+grapheme.lsrk	19	3	3	4	refused	2	return as_u32(TT_INCB_VALUES[(tt_grapheme(cp)>>4)&3])	-
+grapheme.lsrk	19	3	3	2	refused	2	return as_u32(TT_INCB_VALUES[(tt_grapheme(cp)>>4)&3])	-
+grapheme.lsrk	25	1	==	!=	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==1	-
+grapheme.lsrk	25	1	and	or	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==1	-
+grapheme.lsrk	25	2	>>	<<	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==1	-
+grapheme.lsrk	25	3	6	5	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==1	-
+grapheme.lsrk	25	3	1	0	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==1	-
+grapheme.lsrk	25	3	6	7	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==1	-
+grapheme.lsrk	25	3	1	2	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==1	-
+grapheme.lsrk	31	1	and	or	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==2	-
+grapheme.lsrk	31	1	==	!=	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==2	-
+grapheme.lsrk	31	2	>>	<<	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==2	-
+grapheme.lsrk	31	3	6	5	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==2	-
+grapheme.lsrk	31	3	2	3	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==2	-
+grapheme.lsrk	31	3	2	1	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==2	-
+grapheme.lsrk	31	3	6	7	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==2	-
+grapheme.lsrk	37	1	and	or	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==3	-
+grapheme.lsrk	37	1	==	!=	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==3	-
+grapheme.lsrk	37	2	>>	<<	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==3	-
+grapheme.lsrk	37	3	3	2	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==3	-
+grapheme.lsrk	37	3	3	4	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==3	-
+grapheme.lsrk	37	3	6	7	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==3	-
+grapheme.lsrk	37	3	6	5	refused	2	return tt_is_scalar(cp) and (tt_grapheme(cp)>>6)==3	-
+grapheme.lsrk	43	1	false	true	refused	2	if not tt_is_scalar(cp): return false	-
+grapheme.lsrk	43	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return false	-
+grapheme.lsrk	43	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return false	-
+grapheme.lsrk	43	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return false	-
+grapheme.lsrk	44	1	!=	==	refused	2	return tt_raw_pictographic(cp)!=0	-
+lb.lsrk	5	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+lb.lsrk	5	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+lb.lsrk	5	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+lb.lsrk	12	1	i>=TT_UNICODE_VERSION.len	true	refused	2	if i>=TT_UNICODE_VERSION.len: return TT_INVALID	-
+lb.lsrk	12	1	i>=TT_UNICODE_VERSION.len	false	refused	2	if i>=TT_UNICODE_VERSION.len: return TT_INVALID	-
+lb.lsrk	12	1	>=	>	refused	2	if i>=TT_UNICODE_VERSION.len: return TT_INVALID	-
+lb.lsrk	19	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+lb.lsrk	19	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+lb.lsrk	19	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+script.lsrk	5	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+script.lsrk	5	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+script.lsrk	5	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+script.lsrk	17	1	tag>=TT_SCRIPT_EXT_OFFSETS.len/2	false	refused	2	if tag>=TT_SCRIPT_EXT_OFFSETS.len/2: return TT_INVALID	-
+script.lsrk	17	1	tag>=TT_SCRIPT_EXT_OFFSETS.len/2	true	refused	2	if tag>=TT_SCRIPT_EXT_OFFSETS.len/2: return TT_INVALID	-
+script.lsrk	17	1	>=	>	refused	2	if tag>=TT_SCRIPT_EXT_OFFSETS.len/2: return TT_INVALID	-
+script.lsrk	26	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+script.lsrk	26	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+script.lsrk	26	1	not tt_is_scalar(cp)	false	SURVIVED	2	if not tt_is_scalar(cp): return TT_INVALID	assertion failed
+script.lsrk	28	1	tag==0	true	refused	2	if tag==0: return tt_script(cp)	-
+script.lsrk	28	1	tag==0	false	refused	2	if tag==0: return tt_script(cp)	-
+script.lsrk	28	1	==	!=	refused	2	if tag==0: return tt_script(cp)	-
+script.lsrk	29	2	-	+	SURVIVED	2	return TT_SCRIPT_VALUES.len+tt_extension_offset(tag-1)	assertion failed
+script.lsrk	29	2	+	-	refused	2	return TT_SCRIPT_VALUES.len+tt_extension_offset(tag-1)	-
+script.lsrk	35	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return 0	-
+script.lsrk	35	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return 0	-
+script.lsrk	35	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return 0	-
+script.lsrk	37	1	==	!=	refused	2	if tag==0: return 1	-
+script.lsrk	37	1	tag==0	true	refused	2	if tag==0: return 1	-
+script.lsrk	37	1	tag==0	false	refused	2	if tag==0: return 1	-
+script.lsrk	38	2	-	+	refused	2	return tt_extension_offset(tag)-tt_extension_offset(tag-1)	-
+script.lsrk	38	2	-	+	refused	2	return tt_extension_offset(tag)-tt_extension_offset(tag-1)	-
+script.lsrk	44	1	not tt_is_scalar(cp)	false	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+script.lsrk	44	1	not	(removed)	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+script.lsrk	44	1	not tt_is_scalar(cp)	true	refused	2	if not tt_is_scalar(cp): return TT_INVALID	-
+script.lsrk	46	1	==	!=	refused	2	if tag==0:	-
+script.lsrk	46	1	tag==0	true	refused	2	if tag==0:	-
+script.lsrk	46	1	tag==0	false	refused	2	if tag==0:	-
+script.lsrk	47	1	i==0	true	refused	2	if i==0: return tt_script(cp)	-
+script.lsrk	47	1	==	!=	refused	2	if i==0: return tt_script(cp)	-
+script.lsrk	47	1	i==0	false	refused	2	if i==0: return tt_script(cp)	-
+script.lsrk	49	2	-	+	refused	2	let start=tt_extension_offset(tag-1)	-
+script.lsrk	50	1	>=	>	refused	2	if i>=tt_extension_offset(tag)-start: return TT_INVALID	-
+script.lsrk	50	1	i>=tt_extension_offset(tag)-start	false	refused	2	if i>=tt_extension_offset(tag)-start: return TT_INVALID	-
+script.lsrk	50	1	i>=tt_extension_offset(tag)-start	true	refused	2	if i>=tt_extension_offset(tag)-start: return TT_INVALID	-
+script.lsrk	50	2	-	+	refused	2	if i>=tt_extension_offset(tag)-start: return TT_INVALID	-
+script.lsrk	51	2	+	-	refused	2	return as_u32(TT_SCRIPT_EXT_SCRIPTS[start+i])	-
+script.lsrk	57	2	+	-	refused	2	return tt_lb_bytes()+tt_bidi_bytes()+tt_grapheme_bytes()+tt_script_bytes()	-
+script.lsrk	57	2	+	-	refused	2	return tt_lb_bytes()+tt_bidi_bytes()+tt_grapheme_bytes()+tt_script_bytes()	-
+script.lsrk	57	2	+	-	refused	2	return tt_lb_bytes()+tt_bidi_bytes()+tt_grapheme_bytes()+tt_script_bytes()	-
+trie.lsrk	6	1	or	and	refused	2	return cp<=0x10ffff and (cp<0xd800 or cp>0xdfff)	-
+trie.lsrk	6	1	and	or	refused	2	return cp<=0x10ffff and (cp<0xd800 or cp>0xdfff)	-
+trie.lsrk	6	1	<=	<	refused	2	return cp<=0x10ffff and (cp<0xd800 or cp>0xdfff)	-
+trie.lsrk	6	1	<	<=	refused	2	return cp<=0x10ffff and (cp<0xd800 or cp>0xdfff)	-
+trie.lsrk	6	1	>	>=	refused	2	return cp<=0x10ffff and (cp<0xd800 or cp>0xdfff)	-
+trie.lsrk	14	2	&	|	refused	2	let shift=bit&7	-
+trie.lsrk	16	1	shift+bits>8	false	refused	2	if shift+bits>8: word=word|(as_u32(data[at+1])<<8)	-
+trie.lsrk	16	1	shift+bits>8	true	refused	2	if shift+bits>8: word=word|(as_u32(data[at+1])<<8)	-
+trie.lsrk	16	1	>	>=	refused	2	if shift+bits>8: word=word|(as_u32(data[at+1])<<8)	-
+trie.lsrk	16	2	|	&	refused	2	if shift+bits>8: word=word|(as_u32(data[at+1])<<8)	-
+trie.lsrk	17	1	shift+bits>16	false	refused	2	if shift+bits>16: word=word|(as_u32(data[at+2])<<16)	-
+trie.lsrk	17	1	>	>=	refused	2	if shift+bits>16: word=word|(as_u32(data[at+2])<<16)	-
+trie.lsrk	17	1	shift+bits>16	true	refused	2	if shift+bits>16: word=word|(as_u32(data[at+2])<<16)	-
+trie.lsrk	17	2	+	-	refused	2	if shift+bits>16: word=word|(as_u32(data[at+2])<<16)	-
+trie.lsrk	17	2	+	-	refused	2	if shift+bits>16: word=word|(as_u32(data[at+2])<<16)	-
+trie.lsrk	18	2	-	+	refused	2	return (word>>shift)&((1<<bits)-1)	-
+trie.lsrk	18	2	<<	>>	refused	2	return (word>>shift)&((1<<bits)-1)	-
+trie.lsrk	18	2	>>	<<	refused	2	return (word>>shift)&((1<<bits)-1)	-
+trie.lsrk	22	2	>>	<<	refused	2	let block=cp>>size	-
+trie.lsrk	23	2	>>	<<	refused	2	let p=tt_packed(data: top, bits: top_bits, index: block>>page)	-
+trie.lsrk	24	2	-	+	refused	1	let index=(p<<page)|(block&((1<<page)-1))	-
+trie.lsrk	24	2	<<	>>	refused	2	let index=(p<<page)|(block&((1<<page)-1))	-
+trie.lsrk	24	2	|	&	refused	2	let index=(p<<page)|(block&((1<<page)-1))	-
+trie.lsrk	32	2	-	+	refused	2	let x=runs&((1<<(cp&((1<<size)-1)))-1)	-
+trie.lsrk	32	2	<<	>>	refused	2	let x=runs&((1<<(cp&((1<<size)-1)))-1)	-
+trie.lsrk	32	2	<<	>>	refused	2	let x=runs&((1<<(cp&((1<<size)-1)))-1)	-
+trie.lsrk	32	2	&	|	refused	2	let x=runs&((1<<(cp&((1<<size)-1)))-1)	-
+trie.lsrk	32	2	&	|	refused	2	let x=runs&((1<<(cp&((1<<size)-1)))-1)	-
+trie.lsrk	32	2	-	+	refused	2	let x=runs&((1<<(cp&((1<<size)-1)))-1)	-
+trie.lsrk	33	2	+	-	refused	1	let pairs=(x&0x5555)+((x>>1)&0x5555)	-
+trie.lsrk	33	2	&	|	refused	2	let pairs=(x&0x5555)+((x>>1)&0x5555)	-
+trie.lsrk	33	2	&	|	refused	2	let pairs=(x&0x5555)+((x>>1)&0x5555)	-
+trie.lsrk	34	2	&	|	refused	1	let nibbles=(pairs&0x3333)+((pairs>>2)&0x3333)	-
+trie.lsrk	34	2	+	-	refused	2	let nibbles=(pairs&0x3333)+((pairs>>2)&0x3333)	-
+trie.lsrk	34	2	>>	<<	refused	2	let nibbles=(pairs&0x3333)+((pairs>>2)&0x3333)	-
+trie.lsrk	35	2	>>	<<	refused	2	let bytes=(nibbles+(nibbles>>4))&0x0f0f	-
+trie.lsrk	35	2	&	|	refused	2	let bytes=(nibbles+(nibbles>>4))&0x0f0f	-
+trie.lsrk	36	2	&	|	refused	2	return (runs>>16)+(bytes&255)+(bytes>>8)	-
+trie.lsrk	36	2	+	-	refused	2	return (runs>>16)+(bytes&255)+(bytes>>8)	-
+trie.lsrk	36	2	+	-	refused	2	return (runs>>16)+(bytes&255)+(bytes>>8)	-
+ucd.lsrk	17	1	<	<=	refused	0	for i in pos..<end:	-
+ucd.lsrk	18	1	as_u32(s[i])==delim	false	refused	2	if as_u32(s[i])==delim: return i	-
+ucd.lsrk	30	1	==	!=	refused	2	if s[i]<=32 or s[i]==59 or s[i]==35: return i	-
+ucd.lsrk	36	1	<	<=	refused	0	for i in 0..<text.len:	-
+ucd.lsrk	37	1	false	true	refused	2	if s[pos+i]!=text[i]: return false	-
+ucd.lsrk	61	1	(c|32)>=97 and (c|32)<=102	true	refused	2	else if (c|32)>=97 and (c|32)<=102: n=n*16+((c|32)-87)	-
+ucd.lsrk	69	1	prop==3	true	refused	2	"if prop==3: return tt_field(s:, pos:, end:, text: b""bc"")"	-
+ucd.lsrk	85	1	s[i]==95	true	refused	2	if s[i]==95: continue	-
+ucd.lsrk	86	1	cursor==stop or s[i]!=names[cursor]	false	refused	2	if cursor==stop or s[i]!=names[cursor]:	-
+ucd.lsrk	97	1	prop==2	true	refused	2	if prop==2: return tt_name(names: TT_EA_NAMES, s:, pos:, end:)	-
+ucd.lsrk	123	1	>	>=	refused	2	if n+3>dict.len: return TT_INVALID	-
+ucd.lsrk	137	1	stop-start==end-pos	false	refused	2	if stop-start==end-pos:	-
+ucd.lsrk	148	1	==	!=	refused	2	if prop==1: return TT_LB_XX	-
+ucd.lsrk	152	1	prop==5	false	SURVIVED	2	if prop==5: return TT_INCB_None	assertion failed
+ucd.lsrk	154	1	prop==9	true	refused	2	if prop==9: return 1	-
+ucd.lsrk	165	1	==	!=	refused	2	if semi==end: return TT_SKIP	-
+ucd.lsrk	169	1	prop==7	true	refused	2	if prop==7:	-
+ucd.lsrk	180	1	or	and	refused	2	"if tt_field(s:, pos:, end:, text: b""Pi"") or tt_field(s:, pos:, end:, text: b""Pf""): return 1"	-
+ucd.lsrk	182	1	prop==11	true	refused	2	if prop==11:	-
+ucd.lsrk	187	1	prop==13	false	refused	2	if prop==13: return glyph	-
+ucd.lsrk	187	1	==	!=	refused	2	if prop==13: return glyph	-
+ucd.lsrk	206	1	==	!=	refused	2	if semi==end: continue	-
+ucd.lsrk	213	1	"not tt_starts(s:, pos: dot, end: last, text: b"".."")"	false	refused	2	"if not tt_starts(s:, pos: dot, end: last, text: b""..""): return false"	-
+ucd.lsrk	215	1	false	true	refused	2	if hi>=values.len or lo>hi+1: return false	-
+ucd.lsrk	215	1	hi>=values.len or lo>hi+1	false	refused	2	if hi>=values.len or lo>hi+1: return false	-
+ucd.lsrk	228	1	true	false	refused	2	return true	-
+ucd.lsrk	232	1	and	or	refused	2	if pos==0: return count==1 and tt_script_extension(cp:, i: 0)==tt_script(cp)	-
+ucd.lsrk	232	1	pos==0	true	refused	2	if pos==0: return count==1 and tt_script_extension(cp:, i: 0)==tt_script(cp)	-
+ucd.lsrk	239	1	==	!=	refused	2	if next==p or i>=count: return false	-
+ucd.lsrk	239	1	or	and	SURVIVED	2	if next==p or i>=count: return false	assertion failed
+ucd.lsrk	241	1	or	and	SURVIVED	2	if tag==TT_INVALID or tag!=tt_script_extension(cp:, i:): return false	assertion failed
+ucd.lsrk	251	1	prop==1	false	refused	2	if prop==1: return tt_line_break_class(cp)	-
+ucd.lsrk	253	1	prop==3	false	refused	2	if prop==3: return tt_bidi_class(cp)	-
+ucd.lsrk	262	1	==	!=	refused	2	if prop==12: return tt_bidi_bracket(cp)	-
+ucd.lsrk	273	1	==	!=	SURVIVED	2	if prop==12: return (41<<2)|TT_BRACKET_Open	assertion failed
+ucd.lsrk	288	1	seed_result!=prop	false	refused	2	if seed_result!=prop: return 0x110007	-
+ucd.lsrk	297	1	not	(removed)	refused	2	if not tt_utf8(s) or not tt_utf8(aliases): return 0x110008	-
+ucd.lsrk	302	1	n==TT_INVALID	false	SURVIVED	2	if n==TT_INVALID: return 0x110003	assertion failed
+ucd.lsrk	307	1	not tt_rows(prop:, s:, aliases:, dict:, n:, defaults: true, edit values:)	true	refused	2	if not tt_rows(prop:, s:, aliases:, dict:, n:, defaults: true, edit values:): return 0x110004	-
+ucd.lsrk	313	1	values[cp]==TT_INVALID	false	SURVIVED	2	if values[cp]==TT_INVALID: return 0x110005	assertion failed

@@ -44,15 +44,20 @@ fn selector(s: Selector) -> u8 {
     }
 }
 fn selectors(props: &[P]) {
-    for s in props.iter().map(|p| p.name()).chain([
-        "all",
-        "border-color",
-        "--exact-tint",
-        "bogus",
-        "Opacity",
-        "",
-        "çolor",
-    ]) {
+    for s in props
+        .iter()
+        .map(|p| p.name())
+        .chain([
+            "all",
+            "border-color",
+            "--exact-tint",
+            "bogus",
+            "Opacity",
+            "",
+            "çolor",
+        ])
+        .chain(include!("bounded_inputs.rs"))
+    {
         byte(0);
         text(s);
         let x = Selector::from_name(s);

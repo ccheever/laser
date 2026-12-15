@@ -81,7 +81,7 @@ fn lc_offset(advance: u64, count,index: u32) -> i32:
 	facets no_gc
 	// advance <= 2 * i32::MAX. Even at u32::MAX the rounded
 	// numerator fits u64.
-	let raw=(advance*as_u64(index)+as_u64(count/2))/as_u64(count)
+	let raw=(advance*%as_u64(index)+as_u64(count/2))/as_u64(count)
 	if raw>2147483647: return LU_MAX
 	return as_i32(raw)
 
@@ -91,3 +91,10 @@ fn lc_floor(x: f64) -> f64:
 	let t=i64_to_f64(f64_to_i64_sat(x))
 	if t>x: return t-1.0
 	return t
+
+// Joined K callers have the actual percentage. The Rust graph has an
+// opaque percentage, so its shim supplies this same layout service reply.
+fn lc_authored_gap(p: LaAuthoredPercentage,px,fraction: f64,inner_width: i32,count: i64) -> i32:
+	facets no_gc, fuel
+	let term=la_authored_percentage_sum_against(p:,basis: inner_width,count:)
+	return lc_gap_sum(px:,fraction:,inner_width:,count:,high: as_i64(term.whole.hi),low: term.whole.lo,part: term.fraction)

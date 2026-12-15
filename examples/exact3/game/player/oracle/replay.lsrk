@@ -17,3 +17,98 @@ fn ply_silence(n: u32, idle, digest: u64) -> bool:
 	let b: Slice[f32]=fifo.as_slice()
 	let m=ply_mix(m: ply_mix_new(), fifo: b.take(0), edit dst: a.take_mut(n*2), edit counts: counts.as_mut_slice(), rate: 48000, quiet: true, resumed: false)
 	return counts.at(12)==idle and gd_finish(v: m.digest, rounds: 1, final_rounds: 3)==digest
+
+// One render quantum with successful empty-bank mixer completions.
+fn ply_clock_case(hz: u32, refused, start, lead: u64, held: bool, delay: u32, next, ticks, skipped, resyncs, shrunk, starved, bucket: u64) -> bool:
+	facets no_gc, fuel
+	var counts: FixedArray[u64, 14]=fixed_new()
+	var leads: FixedArray[u64, 16]=fixed_new()
+	var clock=ply_player_new(rate: 8000, hz: hz, delay:)
+	clock=ply_player_push(c: clock, edit counts: counts.as_mut_slice(), arrived: start+lead, history: 1, start:, begins: true, restart: false, keep: false)
+	clock.credit=ply_skip
+	for i in 0..<6:
+		clock=ply_produce(c: clock, edit counts: counts.as_mut_slice(), edit leads: leads.as_mut_slice(), held:, whole: false, cuts: false, fast: false)
+		if clock.action==1 or clock.action==2:
+			clock=ply_tick(c: clock, edit counts: counts.as_mut_slice(), starts: 0, drops: 0, late: 0, repeated: 0)
+		if clock.action==4:
+			// At 1 kHz a shrink would consume the entire 8-frame tick.
+			if clock.amount>=as_u64(game_music_tick(tick: clock.next, rate: 8000, hz:)):
+				if not ply_refuse(edit counts: counts.as_mut_slice(), occupied: false): return false
+				clock.action=0
+			else if not ply_held(edit counts: counts.as_mut_slice(), frames: -as_i64(clock.amount)): return false
+		if clock.action<=1:
+			var hist: u64=0
+			for j in 0..<16:
+				hist=hist+as_u64(j+1)*leads.at(j)
+			return counts.at(13)==refused and clock.next==next and counts.at(1)==ticks and counts.at(8)==skipped and counts.at(7)==resyncs and counts.at(6)==shrunk and counts.at(2)==starved and hist==bucket
+	return false
+
+fn ply_callback_case(active, rate, n, outcome: u32, rendered: u64) -> bool:
+	var at: u64=0
+	var phase: u32=0
+	for i in 0..<8:
+		let op=ply_callback(total: as_u64(n), active:, rate:, slot: active, phase:, offset: at, locked: true, present: true)
+		phase=op.action
+		if phase==2: return outcome==rate and rendered==0
+		if phase==0 or phase==6: return outcome==0 and at==rendered
+		if phase==5:
+			if op.frames>512: return false
+			at=at+as_u64(op.frames)
+	return false
+
+fn ply_packets(cap: u64, count: u32, dropped: u64, applied, last: u32, empty: bool) -> bool:
+	var q=ply_queue(cap)
+	var meta: FixedArray[u64, 96]=fixed_new()
+	var bytes: FixedArray[u8, 64]=fixed_new()
+	var packet: FixedArray[u8, 2]=fixed_new()
+	var used: u32=0
+	for i in 0..<35:
+		let p=ply_plan(q:, used:, bytes: 2)
+		q=ply_admit(q:, bytes: 2, commands: 0)
+		if p.status!=q.status: return false
+		if q.status==0:
+			packet[0]=as_u8(i)
+			packet[1]=255
+			used=ply_packet_write(edit meta: meta.as_mut_slice(), edit data: bytes.as_mut_slice(), index: p.index, start: used, arrived: as_u64(i), src: packet.as_slice())
+			if p.need!=used: return false
+	if q.count!=count or q.dropped!=dropped: return false
+	q=ply_clear(q)
+	var d=ply_drain(meta: meta.as_slice(), count:, index: 0, applied: 0, result: 0)
+	var value: u32=0
+	for i in 0..<count:
+		if d.request==0 or d.packet.arrived!=as_u64(i): return false
+		if d.packet.end!=d.packet.start+2: return false
+		value=as_u32(bytes.at(d.packet.start))
+		// The oracle uses an unopened player, so each submission is refused.
+		d=ply_drain(meta: meta.as_slice(), count:, index: d.index, applied: d.applied, result: 1)
+	return d.request==0 and value==last and d.applied==applied and ply_empty(q.count)==empty and q.dropped==dropped
+
+fn ply_packet_size(n: u64, status: u32, actual, limit: u64) -> bool:
+	let r=ply_envelope(bytes: n, status: 0)
+	return r.status==status and r.bytes==actual and r.maximum==limit
+
+fn ply_push_vector(opened, plain, valid: bool, code: u32, sample: Slice[u8], commands: u32) -> bool:
+	let bank=ply_bank(plain:, seeded: false, failed: false)
+	if (bank==2)!=plain: return false
+	let request=ply_batch(phase: 0, ready: opened, refused: false, drop_seed: false, first: 0, arrived: 1, history: false)
+	if request==6: return code==1
+	if request!=1: return false
+	if ply_decode_words(sample)!=commands*32: return false
+	let second=ply_batch(phase: 1, ready: true, refused: not valid, drop_seed: false, first: 0, arrived: 1, history: false)
+	if second==7: return code==1
+	let last=ply_batch(phase: 2, ready: true, refused: false, drop_seed: false, first: 0, arrived: 1, history: true)
+	return second==2 and last==4 and code==0
+
+fn ply_pause_case(old, bit: u32, paused: bool) -> u32:
+	let op=ply_pause(bit:, paused:)
+	if op.first==1: return old|op.second
+	return old&op.second
+
+fn ply_control_case(previous, rate: u32, ok: bool, generation, active: u32) -> bool:
+	let open=ply_control(phase: 0, previous: 0, rate:, bank: 42, failed: false)
+	if not ok: return open.action==0 and previous==generation
+	let reserve=ply_control(phase: open.action, previous: 0, rate:, bank: 42, failed: false)
+	let acquire=ply_control(phase: reserve.action, previous: 0, rate:, bank: 42, failed: false)
+	let publish=ply_control(phase: acquire.action, previous:, rate:, bank: 42, failed: false)
+	let pair=ply_unpack(publish.stream)
+	return open.action==1 and reserve.action==3 and acquire.action==4 and publish.action==5 and pair.first==generation and pair.second==active

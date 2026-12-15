@@ -3,6 +3,7 @@
 // maps for verdict, allowing all spans to keep one backing slice.
 fn lu_replay_audit(op: u32,s,expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if op==8: return lu_utf8(s)==(expected[0]==49)
 	if not lu_utf8(s): return false
 	let full=lu_full(s)
 	var buf: Arena[u8]=arena_new(0)
@@ -87,3 +88,18 @@ fn lu_replay_audit(op: u32,s,expected: Slice[u8]) -> bool:
 	for k in 0..<expected.len:
 		if buf[k]!=expected[k]: return false
 	return true
+
+// A grouped count erases order. Inspect the sorted sites before serialization.
+fn test_lu_site_order() -> bool:
+	facets no_gc, fuel
+	let s=b"xy"
+	let file=lu_range(lo: 0,hi: 1)
+	let item=lu_range(lo: 1,hi: 2)
+	var sites: Arena[LuAuditSite]=arena_new(0)
+	var groups: Arena[LuGroup]=arena_new(0)
+	var counts: Arena[u64]=arena_new(0)
+	if not lu_emit_site(edit sites:,file:,item:,kind: 1,line: 31): return false
+	if not lu_emit_site(edit sites:,file:,item:,kind: 1,line: 2): return false
+	if not lu_allocate(edit counts:): return false
+	if not lu_by_item(s:,edit sites:,edit groups:,edit counts:): return false
+	return sites[0].line==2 and sites[1].line==31 and groups.len==1

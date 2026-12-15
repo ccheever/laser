@@ -284,3 +284,54 @@ shows why reading mutated state on that path is unreliable. Keep a single
 owner for release, publication and cleanup until a particular port
 demonstrates equivalent lifetimes. These questions can be addressed on
 the affected subsystems while other teams port independent work.
+
+## Native port repairs
+
+[observed] On 2026-12-15 the plan/schema probe from port 4c2a6677
+pushed a u64 into a one-byte arena in both C builds at c0cffe59.
+Pilot refused. After filling 128 slots in a 1032-byte arena, C refused
+slot 129 and Pilot accepted it. The inline capacity ignored the budget
+and heap growth charged the entire doubling. Constrain the capacity in
+both places, counting complete aligned elements. Keep zero unlimited
+and leave the length and contents intact on refusal. Pilot checks
+multiplication and reserves fallibly. The fast path still compares
+length with capacity. See the [runtime](../crates/laser-emit-c/src/rt_h.rs)
+and [driver regressions](../crates/laser-cli/tests/outcomes/native.rs).
+
+[observed] Apple ar rejected the D flag. Two native archives made
+with rcs and ZERO_AR_DATE=1 from the same object dated 2007 then 2012
+were byte-identical and linked. The [native driver](../crates/laser-emit-c/src/cc_driver.rs)
+uses that combination on macOS. The ThinLTO path retains its explicit
+llvm-ar requirement. Repeating the base/order release build with
+/usr/bin/ar also gave byte-identical archives.
+
+[observed] The C type fallback for i64 and bool slices selected a
+read-only byte pointer. In a scratch copy of base/order at 4c2a6677,
+using i64 keys directly, removing the unsigned casts and adding a
+negative key below i32 minimum passed three tests in Pilot, both
+native modes and Wasm. The lane's Rust driver passed 3,000 permutations
+and 9,000 searches with direct signed slices. The regression also calls
+the generated Rust wrapper with i64::MIN and checks neighboring slots
+of editable i64 and bool slices. These are correctness results only.
+
+## Counted field bounds
+
+[observed] At the same port revision, deleting four explicit width
+locals from plan/schema rows reduced Lean approvals from 900 to 272
+of 935 sites. The [checker](../lean/LaserCheck/LaserCheck/Checker.lean)
+requires a stable, exactly linearizable upper bound. A direct field
+read becomes opaque in the witness. [Field lowering](../crates/laser-ir/src/field_reads.rs)
+now captures a direct u32 end field of an eligible copy record on
+entry, reusing a surviving guard if possible. Existing guards get
+proof slots first. A write invalidates reuse. The body can still
+change the record, and while conditions still read it on each test.
+
+[observed] The direct form recovered 900 approvals with 35 residuals.
+The one-field sum probe retained its overflow check and failed
+no_trap as expected. Exhausting the proof slots still rejected the
+cutpoint. The generator compiled for native and Wasm. With a real
+32-byte arena in place of the 124-cell preload, the six table tests
+against Exact3 fa6a2bcc passed in Pilot and both native modes. Changing
+the wire stride, iterator, row count or cell store broke respectively
+four, three, five and four tests. The unpatched compiler failed the
+rollback test. No production change follows from these results.

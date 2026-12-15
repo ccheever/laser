@@ -1,0 +1,137 @@
+fn intl_precision(fractions, code: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let keys=intl_span(src: fractions, edit c:, text: false)
+	let n=(c.at-keys)/3
+	let values=intl_span(src: fractions, edit c:, text: false)
+	if c.err!=0 or c.at-values!=n*2 or c.at==fractions.len: return 256
+	for i in 0..<n:
+		if base_compare(a: fractions.tail(keys+i*3).take(3), b: code)==0:
+			return as_u32(fractions[values+i*2]&15)
+	return as_u32(fractions[c.at])
+
+fn intl_money_digits(bits: u64, precision, minimum, maximum: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if precision>=256: return -2
+	// The catalogue can round once before the currency formatter rounds
+	// again. Keep that intermediate decimal instead of scaling a float.
+	var tmp: FixedArray[u8, 660]=fixed_new()
+	let n=intl_scaled(bits:, scale: 0, minimum:, maximum:, edit dst: tmp.as_mut_slice())
+	if n<0: return n
+	let len=as_u32(n)
+	var point=len
+	for i in 0..<len:
+		if tmp[i]==46: point=i
+	var a: FixedArray[u8, 660]=fixed_new()
+	for i in 0..<point:
+		a[i+1]=tmp[i]-48
+	for j in 0..<precision:
+		if point+1+j<len: a[point+1+j]=tmp[point+1+j]-48
+	if point+1+precision<len and tmp[point+1+precision]>=53:
+		var k=point+1+precision
+		while k>0:
+			k-=1
+			if a[k]<9:
+				a[k]=a[k]+1
+				break
+			a[k]=0
+	var start: u32=1
+	if a[0]!=0: start=0
+	var pos: u32=0
+	let end=point+1+precision
+	for i in start..<end:
+		if i==point+1:
+			dst[pos]=46
+			pos+=1
+		dst[pos]=48+a[i]
+		pos+=1
+	return as_i64(pos)
+
+fn intl_currency_pattern(essentials, symbols, value, label: Slice[u8], flags: u32, negative: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let start=intl_span(src: essentials, edit c:, text: false)
+	let table=essentials.tail(start).take(c.at-start)
+	var selected=intl_byte(src: essentials, edit c:)
+	let ordinary=intl_row(data: table, i: selected)
+	if ordinary==0 or as_u32(ordinary>>32)-as_u32(ordinary)<2: return -2
+	let a=table[as_u32(ordinary)]
+	let b=table[as_u32(ordinary)+1]
+	let alpha=(a>>1)==(b>>1) and (((a&1)==1 and (flags&1)!=0) or ((a&1)==0 and (flags&2)!=0))
+	var unsigned=negative
+	for i in 0..<2:
+		var pattern=selected
+		if i==1: pattern=intl_byte(src: essentials, edit c:)
+		let has=intl_byte(src: essentials, edit c:)
+		var minus: u32=0
+		if has==1: minus=intl_byte(src: essentials, edit c:)
+		if c.err!=0 or has>1: return -2
+		if (i==1)==alpha:
+			selected=pattern
+			if has==1 and negative:
+				selected=minus
+				unsigned=false
+	let row=intl_row(data: table, i: selected)
+	if row==0: return -2
+	let at=as_u32(row)
+	let pattern=table.tail(at).take(as_u32(row>>32)-at)
+	var tmp: FixedArray[u8, 4096]=fixed_new()
+	let n=intl_pattern(pattern:, value:, sign: label, double: true, edit dst: tmp.as_mut_slice())
+	if n<0: return n
+	return intl_sign(symbols:, value: tmp.as_slice().take(as_u32(n)), negative: unsigned, edit dst:)
+
+fn intl_currency_sample(essentials, symbols, value, code, symbol: Slice[u8], negative: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if symbol.len==0:
+		return intl_currency_pattern(essentials:, symbols:, value:, label: code, flags: 3, negative:, edit dst:)
+	var c=IntlCursor(at: 0, err: 0)
+	let p=intl_span(src: symbol, edit c:, text: false)
+	if c.err!=0 or c.at<=p: return -2
+	return intl_currency_pattern(essentials:, symbols:, value:, label: symbol.tail(p+1).take(c.at-p-1), flags: as_u32(symbol[p]), negative:, edit dst:)
+
+fn intl_replace(sample: Slice[u8], nan: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var start=sample.len
+	var end: u32=0
+	for i in 0..<sample.len:
+		if sample[i]>=48 and sample[i]<=57:
+			if i<start: start=i
+			end=i+1
+	var w=IntlCursor(at: 0, err: 0)
+	if end!=0:
+		if not intl_copy(edit dst:, edit w:, data: sample.take(start)): return -1
+	if nan:
+		if not intl_copy(edit dst:, edit w:, data: b"NaN"): return -1
+	else:
+		if not intl_copy(edit dst:, edit w:, data: b"\xe2\x88\x9e"): return -1
+	if end!=0:
+		if not intl_copy(edit dst:, edit w:, data: sample.tail(end)): return -1
+	return as_i64(w.at)
+
+@export_abi
+pub fn intl_currency(essentials, fractions, symbol, code, symbols, digits, compact, rules: Slice[u8], bits: u64, minimum, maximum: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let abs=bits&0x7fffffffffffffff
+	let nonfinite=abs>=0x7ff0000000000000
+	let nan=abs>0x7ff0000000000000
+	let negative=(bits>>63)!=0 and not nan
+	var amount=abs
+	if nonfinite: amount=0x3ff0000000000000
+	let precision=intl_precision(fractions:, code:)
+	var ascii: FixedArray[u8, 660]=fixed_new()
+	let n=intl_money_digits(bits: amount, precision:, minimum:, maximum:, edit dst: ascii.as_mut_slice())
+	if n<0: return n
+	let data=ascii.as_slice().take(as_u32(n))
+	var rendered: FixedArray[u8, 4096]=fixed_new()
+	var size: i64=0
+	if compact.len!=0:
+		size=intl_compact_abs(patterns: compact, rules:, symbols:, digits:, value: data, grouping: true, edit dst: rendered.as_mut_slice())
+	else:
+		size=intl_decimal(symbols:, digits:, value: data, grouping: true, compact: false, negative: false, edit dst: rendered.as_mut_slice())
+	if size<0: return size
+	let value=rendered.as_slice().take(as_u32(size))
+	if not nonfinite: return intl_currency_sample(essentials:, symbols:, value:, code:, symbol:, negative:, edit dst:)
+	var sample: FixedArray[u8, 4096]=fixed_new()
+	let len=intl_currency_sample(essentials:, symbols:, value:, code:, symbol:, negative:, edit dst: sample.as_mut_slice())
+	if len<0: return len
+	return intl_replace(sample: sample.as_slice().take(as_u32(len)), nan:, edit dst:)

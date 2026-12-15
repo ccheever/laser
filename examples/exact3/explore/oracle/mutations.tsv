@@ -12,3 +12,4 @@ scenarios\":10	scenarios\":9	explore_cli_6
 Cannot read schedule	Failed to read schedule	explore_cli_11
 m[39]>=10	m[39]>10	explore_cli_9
 if m[p+1]==as_u64(n) and ex_same	if m[p+1]==as_u64(n) and false and ex_same	explore_overlap
+The wait chain differs from the turn record.	The wait chain matches the turn record.	explore_diagnostics

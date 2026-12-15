@@ -1,3 +1,4 @@
+use crate::work::Scan;
 use engine_k as k;
 #[cfg(test)]
 use exact_text_tables::is_pi_or_pf;
@@ -54,28 +55,22 @@ async fn tokens(
     strict: impl Fn(usize) -> bool,
     work: &mut crate::work::Work,
 ) -> Vec<(usize, Token)> {
-    let mut dst = vec![0; text.len() * 2];
-    let mut cursor = k::TeTokenCursor::default();
+    let mut scan = Scan::begin(text, 4, &[], work.can_wait_for_shaping, work.steps);
     let mut answer = false;
     loop {
-        let mut w = work.loan();
-        let status =
-            k::te_tokens_step(text.as_bytes(), answer, &mut cursor, &mut w, &mut dst).unwrap();
-        work.steps = w.steps;
+        let status = scan.poll(answer);
+        work.steps = scan.steps();
         match status {
             0 => break,
             1 => crate::work::checkpoint().await,
-            2 => answer = strict(cursor.byte as usize),
+            2 => answer = strict(scan.request()),
             e => panic!("token scan refused {e}"),
         }
     }
-    dst[..cursor.count as usize * 2]
-        .chunks_exact(2)
-        .map(|row| {
-            let t = k::te_lb_unpack(row[1]).unwrap();
-            (row[0] as usize, token(t.cls, t.cp, t.zwj_end).unwrap())
-        })
-        .collect()
+    scan.records(2, |row| {
+        let t = k::te_lb_unpack(row[1]).unwrap();
+        (row[0] as usize, token(t.cls, t.cp, t.zwj_end).unwrap())
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -120,23 +115,15 @@ pub struct Opportunity {
     pub state: BreakState,
 }
 pub fn opportunities(text: &str, state: BreakState) -> Vec<Opportunity> {
-    let mut dst = vec![0; (text.len() + 1) * 8];
-    let n = k::te_opportunities(text.as_bytes(), &state.inner, &mut dst).unwrap();
-    dst[..usize::try_from(n).unwrap() * 8]
-        .chunks_exact(8)
-        .map(|row| Opportunity {
-            byte: row[0] as usize,
-            forced: row[1] != 0,
-            state: BreakState::restore(&row[2..5]),
-            after_lookahead: BreakState::restore(&row[5..8]),
-        })
-        .collect()
+    let mut seed = [0; 3];
+    assert!(k::te_lb_write(&state.inner, &mut seed, 0).unwrap());
+    Scan::synchronous(text, 3, &seed).records(8, |row| Opportunity {
+        byte: row[0] as usize,
+        forced: row[1] != 0,
+        state: BreakState::restore(&row[2..5]),
+        after_lookahead: BreakState::restore(&row[5..8]),
+    })
 }
 pub fn boundaries(text: &str) -> Vec<usize> {
-    let mut buf = vec![0; text.len() + 1];
-    let n = k::te_linebreak_boundaries(text.as_bytes(), &mut buf).unwrap();
-    buf[..usize::try_from(n).unwrap()]
-        .iter()
-        .map(|&x| x as usize)
-        .collect()
+    Scan::synchronous(text, 2, &[]).offsets()
 }

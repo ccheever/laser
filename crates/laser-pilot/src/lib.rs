@@ -561,7 +561,7 @@ impl<'a> PilotState<'a> {
                             }
                             &b[idx as usize..end as usize] == needle.as_slice()
                         }
-                        _ => false,
+                        _ => return Err(PilotTrap::Unsupported("eq_at requires bytes".into())),
                     };
                     env[dst.0 as usize] = Val::Bool(eq);
                 }

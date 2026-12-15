@@ -20,3 +20,152 @@ pub fn test_gc_schema_retry() -> bool:
 	if make.code!=11 or make.first!=0: return false
 	let ok=gc_schema_new(hz: 1, page_rows: 64, rows: rows.as_slice(), text: b"a", makers: 0, edit table: table.as_mut_slice())
 	return ok.code==0 and ok.lists==1
+
+fn gc_schema_bytes(got, expected: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	if count!=expected.len or got.len<count: return false
+	for i in 0..<count:
+		if got[i]!=expected[i]: return false
+	return true
+
+pub fn test_gc_schema_builder() -> bool:
+	var b=gc_schema_builder()
+	var lists: FixedArray[u32, 3]=fixed_new()
+	var makers: FixedArray[u32, 9]=fixed_new()
+	if not gc_registration_capability(edit b:, edit lists: lists.as_mut_slice(), edit caps: makers.as_mut_slice(), item: GC_SCHEMA_NONE, maker: 3): return false
+	if not gc_registration_capability_with_boundary(edit b:, edit lists: lists.as_mut_slice(), edit caps: makers.as_mut_slice(), item: 7, maker: 4, hook: 8): return false
+	if not gc_registration_list(edit b:, edit lists: lists.as_mut_slice(), item: 9): return false
+	if gc_registration_capability(edit b:, edit lists: lists.as_mut_slice(), edit caps: makers.as_mut_slice(), item: 10, maker: 5): return false
+	if b.lists!=3 or b.makers!=2 or b.hooks!=1 or makers[3]!=1 or makers[4]!=4 or makers[5]!=8: return false
+	if gc_registration_lists(b:, lists: lists.as_slice(), index: 1)!=7: return false
+	if gc_schema_next_hook(b:, caps: makers.as_slice(), start: 0)!=1: return false
+	if gc_schema_next_hook(b:, caps: makers.as_slice(), start: 2)!=GC_SCHEMA_NONE: return false
+	if not gc_registration_pause(edit b:, index: 1, name: b"ok"): return false
+	if gc_registration_pause(edit b:, index: 3, name: b"\xff"): return false
+	if not gc_registration_seed_one_map_identity(edit b: b): return false
+	return b.pause==1 and b.one_map
+
+pub fn test_gc_schema_refs() -> bool:
+	var root=GcSchemaRoot(generation: 8, refs: 0)
+	var s=gc_schema_failure(code: 2, first: 0, second: 0)
+	s.lists=1
+	if gc_schema_seal(edit root:, result: s): return false
+	s.code=0
+	if not gc_schema_seal(edit root:, result: s): return false
+	if gc_schema_retain(edit root:, gen: 8): return false
+	if not gc_schema_retain(edit root:, gen: 9): return false
+	if gc_schema_release(edit root:, gen: 9)!=1: return false
+	if gc_schema_release(edit root:, gen: 9)!=2: return false
+	if gc_schema_release(edit root:, gen: 9)!=0: return false
+	if gc_schema_retain(edit root:, gen: 9): return false
+	root.refs=GC_SCHEMA_NONE
+	if gc_schema_retain(edit root:, gen: 9): return false
+	root=GcSchemaRoot(generation: GC_SCHEMA_NONE, refs: 0)
+	return not gc_schema_seal(edit root:, result: s)
+
+pub fn test_gc_schema_doors() -> bool:
+	var owners: FixedArray[u64, 2]=fixed_new()
+	owners[0]=6
+	owners[1]=7
+	if gc_schema_owner(core: 1, owners: owners.as_slice(), id: 1)!=0: return false
+	if gc_schema_owner(core: 1, owners: owners.as_slice(), id: 7)!=2: return false
+	if gc_schema_owner(core: 1, owners: owners.as_slice(), id: 8)!=GC_SCHEMA_NONE: return false
+	if not gc_engine_write(op: 1, bound: false, held: 0, list: 0, ignore_key: true): return false
+	if gc_engine_write(op: 3, bound: true, held: 0, list: 0, ignore_key: false): return false
+	if gc_engine_marks_activity(skip: true, samples: 0, live: true)!=0: return false
+	if gc_engine_marks_activity(skip: false, samples: 7, live: true)!=2: return false
+	if gc_engine_marks_activity(skip: false, samples: 8, live: true)!=1: return false
+	if gc_engine_marks_activity(skip: false, samples: 0, live: false)!=1: return false
+	if gc_schema_game_terms(writers: b"\x00\x01", terms: b"\x02\x02", bundle: false): return false
+	if not gc_schema_game_terms(writers: b"\x00\x01", terms: b"\x02\x01", bundle: false): return false
+	return not gc_schema_game_terms(writers: b"\x01", terms: b"\x00", bundle: true)
+
+pub fn test_gc_schema_slots() -> bool:
+	var rows: FixedArray[u64, 36]=fixed_new()
+	rows[0]=7
+	rows[4]=1
+	rows[5]=12
+	rows[8]=3
+	rows[9]=42
+	rows[12]=7
+	rows[13]=8
+	rows[16]=6
+	rows[17]=3
+	rows[20]=12
+	rows[21]=42
+	rows[24]=9
+	rows[25]=8
+	rows[27]=2
+	rows[28]=8
+	rows[31]=1
+	rows[32]=3
+	rows[33]=4
+	var table: FixedArray[u32, 72]=fixed_new()
+	let s=gc_schema_new(hz: 5, page_rows: 512, rows: rows.as_slice(), text: b"ab", makers: 2, edit table: table.as_mut_slice())
+	if s.code!=0 or s.tracks!=0 or s.saved!=1 or s.content!=1 or s.resources!=2: return false
+	if table[5]!=7 or table[13]!=6 or table[4]!=8 or table[6]!=2 or table[31]!=1: return false
+	if gc_registration_supplied_ids(rows: rows.as_slice(), start: 0)!=5: return false
+	if gc_registration_supplied_ids(rows: rows.as_slice(), start: 6)!=GC_SCHEMA_NONE: return false
+	if gc_registration_saved_column(rows: rows.as_slice(), id: 12)!=1: return false
+	if gc_registration_saved_column(rows: rows.as_slice(), id: 42)!=GC_SCHEMA_NONE: return false
+	if not gc_schema_has_cue(rows: rows.as_slice(), id: 3): return false
+	return not gc_schema_has_cue(rows: rows.as_slice(), id: 12)
+
+pub fn test_gc_schema_messages() -> bool:
+	var a: FixedArray[u8, 32]=fixed_new()
+	if gc_schema_message(code: 3, name: b"label", other: b"", first: 0, second: 0, edit dst: a.as_mut_slice())!=GD_NONE: return false
+	if gc_schema_message(code: 15, name: b"\xff", other: b"", first: 0, second: 0, edit dst: a.as_mut_slice())!=GD_NONE: return false
+	if gc_schema_message(code: 0, name: b"", other: b"", first: 0, second: 0, edit dst: a.as_mut_slice())!=GD_NONE: return false
+	return gc_schema_message(code: 15, name: b"a", other: b"b", first: 0, second: 0, edit dst: a.as_mut_slice())==18
+
+pub fn test_gc_schema_scratch() -> bool:
+	var work: FixedArray[u64, 4]=fixed_new()
+	let short=gc_schema_check_layouts(src: b"\x0f", one_map: false, edit work: work.as_mut_slice())
+	if short.code!=12: return false
+	let incomplete=gc_schema_check_layouts(src: b"\x0e", one_map: false, edit work: work.as_mut_slice())
+	if incomplete.code!=12: return false
+	let unknown=gc_schema_check_layouts(src: b"\xff", one_map: false, edit work: work.as_mut_slice())
+	if unknown.code!=12: return false
+	let short_stack=gc_schema_check_layouts(src: b"\x0e\x0e\x01", one_map: false, edit work: work.as_mut_slice())
+	if short_stack.code!=12: return false
+	let valid=gc_schema_check_layouts(src: b"\x0e\x01", one_map: false, edit work: work.as_mut_slice())
+	if valid.code!=0: return false
+	var nodes: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var caps: FixedArray[u32, 1]=fixed_new()
+	let small=gc_registration_read_rows(shape: b"\x03", caps: caps.as_slice(), count: 1, src: b"ab", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	if small.code!=8 or small.written!=0: return false
+	let extra=gc_registration_read_rows(shape: b"\x01\x01", caps: caps.as_slice(), count: 1, src: b"a", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	if extra.code!=2 or extra.why!=8 or extra.at!=1: return false
+	let ok=gc_registration_read_rows(shape: b"\x01", caps: caps.as_slice(), count: 1, src: b"a", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	return ok.code==0 and ok.written==1 and dst[0]==97
+
+pub fn test_gc_schema_builder_bounds() -> bool:
+	var b=gc_schema_builder()
+	var lists: FixedArray[u32, 2]=fixed_new()
+	var small: FixedArray[u32, 1]=fixed_new()
+	var caps: FixedArray[u32, 3]=fixed_new()
+	if gc_registration_lists(b:, lists: lists.as_slice(), index: 1)!=GC_SCHEMA_NONE: return false
+	if not gc_registration_capability(edit b:, edit lists: lists.as_mut_slice(), edit caps: caps.as_mut_slice(), item: 7, maker: 2): return false
+	if b.hooks!=0 or b.makers!=1 or b.lists!=2: return false
+	if gc_registration_lists(b:, lists: small.as_slice(), index: 1)!=GC_SCHEMA_NONE: return false
+	if gc_registration_capability(edit b:, edit lists: lists.as_mut_slice(), edit caps: caps.as_mut_slice(), item: GC_SCHEMA_NONE, maker: 3): return false
+	if b.makers!=1 or caps[1]!=2: return false
+	b.hooks=1
+	b.makers=2
+	caps[2]=9
+	if gc_schema_next_hook(b:, caps: caps.as_slice(), start: 0)!=GC_SCHEMA_NONE: return false
+	return not gc_registration_pause(edit b:, index: GC_SCHEMA_NONE, name: b"ok")
+
+pub fn test_gc_schema_term_bounds() -> bool:
+	if gc_schema_game_terms(writers: b"", terms: b"", bundle: false): return false
+	if not gc_schema_game_terms(writers: b"", terms: b"", bundle: true): return false
+	if gc_schema_game_terms(writers: b"\x00\x00", terms: b"\x00", bundle: true): return false
+	if gc_schema_game_terms(writers: b"\x00", terms: b"\x03", bundle: false): return false
+	if gc_schema_game_terms(writers: b"\x02", terms: b"\x00", bundle: false): return false
+	var writers: FixedArray[u8, 9]=fixed_new()
+	let w=writers.as_slice()
+	if not gc_schema_game_terms(writers: w.take(6), terms: w.take(6), bundle: false): return false
+	if gc_schema_game_terms(writers: w.take(7), terms: w.take(7), bundle: false): return false
+	if not gc_schema_game_terms(writers: w.take(8), terms: w.take(8), bundle: true): return false
+	return not gc_schema_game_terms(writers: w, terms: w, bundle: true)

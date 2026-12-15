@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/looks.rs,1222,src,partial,2,looks/decisions.lsrk looks/tracks.lsrk looks/rows.lsrk looks/transaction.lsrk looks/proof.lsrk,Local index and specialized claims. Frames integration pending
+game/core/src/publish.rs,509,src,partial,2,looks/limit.lsrk looks/name_work.lsrk looks/publish.lsrk,Capacity and plain-integer walk plus name index
+game/core/src/publish/name_work.rs,123,src,complete,2,looks/name_work.lsrk,Integrated tests pending
+game/core/src/restarts.rs,218,src,partial,2,looks/restarts.lsrk,Observer replay. Integration and private seeds pending
+game/core/src/tests/look_proof.rs,189,test,partial,1,looks/proof.lsrk looks/oracle/proof_tests.lsrk,Observable seeds. Hidden slot layout replay incomplete
+game/core/src/tests/present_publication.rs,245,test,partial,1,looks/oracle/proof_tests.lsrk,Aborted birth and retry only. Needs frames counters
+game/core/src/tests/present_retirement.rs,160,test,partial,1,looks/transaction.lsrk looks/oracle/proof_tests.lsrk,Claim retries for both sizes. No unwinding Drop
+game/core/src/tests/present_values.rs,71,test,untouched,0,,pending
+game/core/tests/hints.rs,124,test,replayed,2,looks/oracle/row_tests.lsrk looks/rows.lsrk looks/transaction.lsrk,Original game and extended two-present windows
+game/core/tests/publications.rs,102,test,partial,2,looks/publish.lsrk,HUD typed shape and byte reads. Exact Absent hook pending
+game/core/tests/spare.rs,191,test,untouched,0,,pending

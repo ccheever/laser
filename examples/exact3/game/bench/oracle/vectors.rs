@@ -8,7 +8,7 @@ fn main() {
         bytes.extend(reference::scramble(i).to_le_bytes());
     }
     emit("mix", &bytes, 137);
-    laws();
+    laws(); workloads();
 }
 fn emit(tag:&str, bytes:&[u8], n:usize) {
     print!("{tag} {n} ");
@@ -71,4 +71,55 @@ fn laws(){
     reference::joins::write_packed(&a,&b,&mut c);
     for i in 0..a.len(){ for x in [a[i].x,b[i].y,c[i].z]{data.extend(x.to_le_bytes());} }
     emit("packed",&data,a.len());
+}
+
+include!(env!("VERDICT"));
+fn workloads(){
+    use reference::{copies::*,joins::*};
+    let mut data=vec![];
+    for entities in [1,63,64,65,127,129]{
+        for rows in [64,512]{
+            for (percent,clustered) in [(1,true),(10,false),(25,true),(100,true)]{
+                let moving=Moving{entities,percent,clustered};
+                let cell=Cell{moving,rows,cadence:Cadence::EveryTick};
+                let mut j=Journaled::new(cell);
+                let count=j.tick();
+                for v in [entities,rows as u32,percent,clustered as u32]{data.extend(v.to_le_bytes());}
+                data.extend(count.to_le_bytes());
+            }
+        }
+    }
+    emit("journal",&data,data.len()/24);
+    data.clear();
+    for entities in [1,64,65,513]{
+        for rows in [64,512]{
+            for one_in in [1,4,20,100]{
+                let s=Shape{entities,one_in};
+                let mut sim=world(s,rows);
+                let before=read(&sim.world());
+                assert_eq!(before.to_bits(),read_each(&sim.world()).to_bits());
+                sim.edit(|w|write(w));
+                let after=read(&sim.world());
+                let law=s.law(rows as u32);
+                for v in [entities,rows as u32,one_in,before.to_bits(),after.to_bits()]{data.extend(v.to_le_bytes());}
+                for v in [law.matched,law.words,law.pages]{data.extend(v.to_le_bytes());}
+            }
+        }
+    }
+    emit("query",&data,data.len()/44);
+    data.clear();
+    for n in [0,1,3,7,13]{
+        let mut called=0u32;
+        let best=reference::least(n,||called+=1);
+        for v in [n,called,best.is_infinite() as u32]{data.extend(v.to_le_bytes());}
+    }
+    emit("timer",&data,data.len()/12);
+    data.clear();
+    for bar in [1.5,2.5,0.,f64::INFINITY]{
+        for reading in [0.,1.5,2.5,3.,f64::INFINITY,f64::NAN]{
+            let met=verdict(reading,bar).ends_with("(met)");
+            data.extend(reading.to_le_bytes());data.extend(bar.to_le_bytes());data.push(met as u8);
+        }
+    }
+    emit("verdict",&data,data.len()/17);
 }

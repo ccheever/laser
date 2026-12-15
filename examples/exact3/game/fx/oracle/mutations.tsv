@@ -42,3 +42,80 @@ gm_ceil(life+jitter)	gm_floor(life+jitter)	test_fx_content
 if i==32: w=meta[6]	if i==32: w=meta[5]	test_fx_content
 gravity*(t*t*half)	gravity*(t*t*one)	test_fx_content
 if not gm_finite(fx_reach	if gm_finite(fx_reach	test_fx_content
+if old>horizon: horizon=old	if old>horizon: horizon=0	test_fx_history
+horizon=a.tick	horizon=0	test_fx_history
+>as_u64(h[1]): h[31]=0	>as_u64(h[0]): h[31]=0	test_fx_history
+if before.tick!=tick or (before.flags&2)==0: return true	if before.tick==tick: return true	test_fx_history
+if sampled: flags=5	if sampled: flags=4	test_fx_history
+if broke: fill.flags=flags|2	if broke: fill.flags=flags	test_fx_history
+if not local and not broke:	if local and not broke:	test_fx_history
+if prev.tick>=a.tick	if prev.tick>a.tick	test_fx_history
+gm_v3_length(delta)<f32_from_bits	gm_v3_length(delta)<=f32_from_bits	test_fx_history
+h[15]=(h[15]+1)	h[15]=(h[15]+0)	test_fx_history
+not present or tick<fx_u64	not present or tick<=fx_u64	test_fx_history
+fx_u64(h:, p: p+2)>tick	fx_u64(h:, p: p+2)<tick	test_fx_history
+if h[31]!=0 and tick<	if h[31]!=0 and tick>	test_fx_history
+if (h[b+15]&2)!=0: return a	if (h[b+15]&2)==0: return a	test_fx_history
+phase: gm_f32(phase)/step	phase: gm_f32(phase)/step/step	test_fx_history
+if h[14]>h[12]: return h[12]	if h[14]>h[12]: return 1	test_fx_history
+dst[i*64+j]=byte	dst[i*64+j]=as_u8(0)	test_fx_history
+if broke: flags=7	if broke: flags=5	test_fx_history
+if g[18]!=0: return g[8]	if g[18]!=0: return g[0]+1	test_fx_particle
+seed^as_u32(key[i])	seed^as_u32(key[0])	test_fx_particle
+if i==9: w=density	if i==9: w=seed	test_fx_particle
+or fx_negative(extent)	or fx_negative(scale)	test_fx_particle
+if g[4]!=0: duration+=1	if g[4]!=0: duration+=2	test_fx_particle
+if g[7]==0: return 0xffffffffffffffff	if g[7]==0: return 0	test_fx_particle
+dimensions>3: return 19	dimensions>4: return 19	test_fx_particle
+if density>65536: return 17	if density>=65536: return 17	test_fx_particle
+if slot>=meta[2]	if slot>meta[2]	test_fx_particle
+if not fx_admit(draw:	if fx_admit(draw:	test_fx_particle
+let fraction=age/life	let fraction=age/units	test_fx_particle
+let gravity=fx_f(e:, i: 11+axis)	let gravity=fx_f(e:, i: 11)	test_fx_particle
+dst[3]=sub	dst[3]=phase	test_fx_particle
+dst[4]=birth	dst[4]=slot	test_fx_particle
+dst[8]=f32_to_bits(vel.x)	dst[8]=f32_to_bits(vel.y)	test_fx_particle
+dst[13]=frame	dst[13]=0	test_fx_particle
+dst[15]=e[22]	dst[15]=e[21]	test_fx_particle
+dst[6]=0x42700000	dst[6]=0x42700001	test_fx_builders
+dst[30]=0x3dcccccd	dst[30]=0x3dcccccc	test_fx_builders
+if kind==1: e[4]=x	if kind==1: e[4]=z	test_fx_builders
+if kind==1 or kind==2: e[5]=x	if kind==1: e[5]=x	test_fx_builders
+e[24]=first	e[24]=count	test_fx_builders
+g[12]=0xffffffff	g[12]=0xfffffffe	test_fx_builders
+dst[i]=previous[i]	dst[i]=previous[0]	test_fx_builders
+if declared!=hz: return 14	if declared!=hz: return 8	test_fx_builders
+if i==1: w=layer	if i==1: w=key	test_fx_records
+if sample: flags=flags|1	if sample: flags=flags|2	test_fx_records
+records-row*4	records-row*3	test_fx_records
+return frames	return frames+1	test_fx_records
+return 16	return 15	test_fx_records
+if rank!=0: return rank<0	if rank!=0: return rank>0	test_fx_admission
+return rows[a+5]<rows[b+5]	return rows[a+5]>rows[b+5]	test_fx_admission
+left-=rows[p+6]	left-=0	test_fx_admission
+history-=rows[p+7]	history-=0	test_fx_admission
+if life>3600: return 0	if life>=3600: return 0	test_fx_limits
+points<2 or points>256	points<1 or points>256	test_fx_limits
+spacing<=zero: return 0	spacing<zero: return 0	test_fx_limits
+return id<count and	return id<=count and	test_fx_limits
+if kinds[i]==2	if kinds[i]==1	test_fx_limits
+if kind!=2:	if kind!=1:	test_fx_shaders
+s: sampling, start: c, end: d	s: sampling, start: c, end: e	test_fx_shaders
+shorten: true, edit dst:	shorten: false, edit dst:	test_fx_shaders
+hash=hash^as_u64(result[5])	hash=hash^as_u64(result[6])	test_fx_reading
+e[10]=f32_to_bits(f64_to_f32(2.5))	e[10]=f32_to_bits(f64_to_f32(2.4))	test_fx_reading
+if not valid: return 8	if not valid: return 9	test_fx_content
+if rate<=zero: return 1	if rate<=zero: return 2	test_fx_content
+if spread<zero	if spread<=zero	test_fx_content
+if dst.len-pos<2: return 0xfffffffffffffffe	if dst.len-pos<2: return 0xffffffffffffffff	test_fx_compact
+if not gm_finite(fx_f(e: e, i: 1)): return 20	if not gm_finite(fx_f(e: e, i: 1)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: 6)): return 21	if not gm_finite(fx_f(e: e, i: 6)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: 7)): return 22	if not gm_finite(fx_f(e: e, i: 7)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: 8)) or not gm_finite(fx_f(e: e, i: 9)): return 23	if not gm_finite(fx_f(e: e, i: 8)) or not gm_finite(fx_f(e: e, i: 9)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: 10)): return 24	if not gm_finite(fx_f(e: e, i: 10)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: 14)): return 25	if not gm_finite(fx_f(e: e, i: 14)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: 15)) or not gm_finite(fx_f(e: e, i: 16)): return 26	if not gm_finite(fx_f(e: e, i: 15)) or not gm_finite(fx_f(e: e, i: 16)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: 21)): return 27	if not gm_finite(fx_f(e: e, i: 21)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: 22)): return 28	if not gm_finite(fx_f(e: e, i: 22)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: i)): return 29	if not gm_finite(fx_f(e: e, i: i)): return 31	test_fx_content
+if not gm_finite(fx_f(e: e, i: i)): return 30	if not gm_finite(fx_f(e: e, i: i)): return 31	test_fx_content

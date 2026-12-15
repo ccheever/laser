@@ -1,0 +1,8 @@
+@export_abi
+pub fn la_lengths_sum(coefficient: i64, exponent,basis: i32, count: i64, edit words: Slice[u64]) -> u32:
+	let p=la_percentage_parts(coefficient:, exponent:)
+	let v=la_authored_percentage_sum_against(p:, basis:, count:)
+	words[0]=v.whole.lo
+	words[1]=v.whole.hi
+	words[2]=f64_to_bits(v.fraction)
+	return 3

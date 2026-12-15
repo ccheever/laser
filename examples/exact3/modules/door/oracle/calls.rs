@@ -59,6 +59,31 @@ fn base(result_ty: u64, operation: u64, flags: u64) {
     step(82, &[1, operation, 3, flags, 0, result_ty], 9);
 }
 fn buffers() {
+    let (mut door, mut reg) = fixture();
+    start("nonbytes");
+    base(10, 5, 8);
+    step(71, &[1], 10);
+    step(71, &[2, 1, 100, 3], 11);
+    step(72, &[9, 6, 11], 12);
+    step(73, &[0, 0, 7], 13);
+    step(74, &[13, 6, 1], 14);
+    let result = door.admit_call_with_bytes(
+        &mut reg,
+        "@exact/demo",
+        "outerRetained",
+        &BTreeMap::new(),
+        &[("rate", &[7])],
+        1,
+        CallOrigin::App,
+        false,
+        true,
+    );
+    step(
+        119,
+        &[1, 5, 13, 1, 0, 0, 1],
+        result.map_or_else(invalid, |_| 1),
+    );
+
     for (i, (json, lengths)) in [
         (None, vec![16]),
         (None, vec![17]),
@@ -121,7 +146,10 @@ fn buffers() {
             true,
         );
         let status = result.as_ref().map_or_else(|e| invalid(e.clone()), |_| 1);
-        step(91, &[1, 5, 12, 1, 0, 0, 1], status);
+        if let Err(DoorError::InvalidArgument { reason, .. }) = &result {
+            println!("message {} {}", status - 100, reason);
+        }
+        step(119, &[1, 5, 12, 1, 0, 0, 1], status);
         field(1, 5, 1);
         step(1, &[92], door.pending_call_count() as u64);
         if i == 1 {
@@ -289,4 +317,202 @@ fn calls() {
         admit(&mut door, &mut reg);
         step(1, &[96], door.trace().len() as u64);
     }
+}
+
+fn scope_cases() {
+    use exact_grants::{Origin, PathPrefix};
+    let mut grants = SessionGrants::default();
+    grants.allow_path_prefix("fs.read", PathPrefix::new("app:/allowed").unwrap());
+    grants.allow_url_origin("net.fetch", Origin::new("https", "api.example", 443));
+    for path in [
+        "app:/allowed",
+        "app:/allowed/note.txt",
+        "app:/allowed2/secret.txt",
+        "app:/allowed//file",
+        "app:/allowed/../x",
+        "relative",
+        "app:/allowed/é",
+    ] {
+        let ok = grants
+            .check_spec(
+                &GrantSpec::PathPrefix {
+                    capability: "fs.read".into(),
+                    arg: "path".into(),
+                },
+                &BTreeMap::from([("path".into(), json!(path))]),
+            )
+            .is_ok();
+        println!("path {ok} {path}");
+    }
+    for raw in [
+        "https://api.example/v1",
+        "https://evil.example/v1",
+        "https://api.example:443",
+        "https://api.example:444",
+        "HTTPS://API.example?query",
+        "https://api.example:65536",
+        "https://api.example:+443",
+        "https://api.example:",
+        "https:///path",
+        "bad",
+        "https://api.example:44a",
+    ] {
+        let ok = grants
+            .check_spec(
+                &GrantSpec::UrlOrigin {
+                    capability: "net.fetch".into(),
+                    arg: "url".into(),
+                },
+                &BTreeMap::from([("url".into(), json!(raw))]),
+            )
+            .is_ok();
+        println!("url {ok} {raw}");
+    }
+}
+
+fn predicates() {
+    use exact_module_schema::{PredicateOp, PredicateTerm, ResponsePredicate};
+    start("predicate");
+    let (mut door, mut reg) = fixture();
+    base(10, 5, 8);
+    step(71, &[1], 10);
+    step(71, &[2, 1, 100, 3], 11);
+    step(72, &[9, 6, 11], 12);
+    step(73, &[0, 0, 7], 13);
+    step(73, &[13, 6, 3, 10, 0, 10f64.to_bits()], 14);
+    step(94, &[9, 11], 15);
+    let pred = ResponsePredicate {
+        name: "limit".into(),
+        operation: "outerRetained".into(),
+        lhs: PredicateTerm::RequestField {
+            field: "rate".into(),
+        },
+        op: PredicateOp::Lt,
+        rhs: PredicateTerm::IntLit { value: 10 },
+        admission: true,
+    };
+    door.register_response_predicates("@exact/demo", vec![pred.clone()]);
+    step(73, &[0, 0, 3, 10, 0, 10f64.to_bits()], 16);
+    step(112, &[1, 5, 22, 1, 16], 17);
+    step(73, &[0, 0, 1, 1], 18);
+    for _ in 0..2 {
+        let (_, adm) = door
+            .admit_call(
+                &mut reg,
+                "@exact/demo",
+                "outerRetained",
+                &BTreeMap::from([("rate".into(), json!(10))]),
+                1,
+                CallOrigin::App,
+                false,
+                true,
+                false,
+                None,
+                None,
+            )
+            .unwrap();
+        step(
+            91,
+            &[1, 5, 13, 1, 0, 0, 1],
+            if matches!(adm, Admission::Acquired(_)) {
+                1
+            } else {
+                3
+            },
+        );
+    }
+    step(113, &[1, 1, 18, 8], 5);
+    field(0, 0, 17);
+    let ok = evaluate_response_predicate(
+        &pred,
+        &BTreeMap::from([("rate".into(), json!(10))]),
+        &json!(true),
+    );
+    let (res, w) = door.deliver_reply_waking(&mut reg, 1, &Ok(json!(true)));
+    if let Err(DoorError::ProtocolViolation { code, reason, .. }) = &res {
+        println!("message 22 {code}");
+        println!("message 23 {reason}");
+    }
+    step(
+        113,
+        &[1, 1, 18, 8, 17, ok as u64],
+        match res {
+            Err(DoorError::ProtocolViolation {
+                code, predicate, ..
+            }) if code == "protocol.violation" && predicate == "limit" => 4,
+            other => panic!("{other:?}"),
+        },
+    );
+    field(0, 0, 22);
+    step(1, &[59], w.len() as u64);
+    step(5, &[59, 0, 1], w[0].0);
+    step(5, &[59, 0, 2], w[0].1 .0);
+    step(111, &[2, w[0].1 .0], door.holds_grant(2, w[0].1) as u64);
+    step(
+        113,
+        &[1],
+        match door.complete_call(&mut reg, 1, false) {
+            Err(DoorError::DuplicateResolution { .. }) => 1,
+            _ => 0,
+        },
+    );
+    step(
+        113,
+        &[2],
+        door.deliver_reply(&mut reg, 2, &Err("gone".into()))
+            .unwrap()
+            .len() as u64,
+    );
+    step(1, &[92], door.pending_call_count() as u64);
+}
+fn lifecycle() {
+    start("lifecycle");
+    let (mut door, mut reg) = fixture();
+    base(10, 5, 0);
+    step(71, &[5, 16], 10);
+    step(98, &[1, 7, 1, 0], 11);
+    step(98, &[1, 8, 1, 1], 12);
+    for (name, id) in [("boot-unsafe", 7), ("boot-safe", 8)] {
+        door.run_opted_in_activations(&[("@exact/demo".into(), name.into())]);
+        let started = door.is_activation_started("@exact/demo", name);
+        step(97, &[1, id], if started { 99 } else { 98 });
+        step(99, &[1, id], started as u64);
+    }
+    step(100, &[], door.end_prewarm().len() as u64);
+    step(
+        99,
+        &[1, 7],
+        door.is_activation_started("@exact/demo", "boot-unsafe") as u64,
+    );
+    let b = door.begin_busy("encode-chunk");
+    step(101, &[9], b);
+    step(103, &[], door.has_runnable_busy_work() as u64);
+    step(102, &[b], door.end_busy(b) as u64);
+    step(102, &[b], door.end_busy(b) as u64);
+    step(103, &[], door.has_runnable_busy_work() as u64);
+    door.destroy(&mut reg);
+    step(108, &[1], door.is_destroyed() as u64);
+    field(1, 4, door.is_destroyed() as u64);
+    let result = door.admit_call(
+        &mut reg,
+        "@exact/demo",
+        "innerAllowed",
+        &BTreeMap::new(),
+        1,
+        CallOrigin::App,
+        false,
+        true,
+        false,
+        None,
+        None,
+    );
+    step(
+        91,
+        &[1, 5],
+        match result {
+            Err(DoorError::SessionDestroyed { .. }) => 10,
+            _ => 0,
+        },
+    );
+    step(1, &[96], door.trace().len() as u64);
 }

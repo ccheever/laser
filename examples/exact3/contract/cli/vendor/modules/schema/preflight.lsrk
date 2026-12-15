@@ -1,0 +1,48 @@
+const MS_MAX_SIGNED_HEAD_BYTES: u64=512
+
+fn ms_flag(s: Slice[u8], row, col: u32) -> bool:
+	facets no_gc, fuel
+	return s[ms_at(s:, p: row, i: col)+5]==1
+
+fn ms_preflight_error(s, code, message, fix: Slice[u8], arg: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_field(s:, fmt: code, a: arg, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	if not ms_field(s:, fmt: message, a: arg, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	return ms_field(s:, fmt: fix, a: arg, b: 0, c: 0, d: 0, edit dst:, edit n:)
+
+@export_abi
+pub fn ms_preflight_offline(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let contributions: u32=5
+	let privacy=ms_next(s:, p: contributions)
+	let surfaces=ms_next(s:, p: privacy)
+	let row=ms_next(s:, p: surfaces)
+	let target=ms_ord(s:, p: row+5)
+	var n: u32=0
+	if not ms_flag(s:, row:, col: 1) or ms_flag(s:, row:, col: 2) or ms_flag(s:, row:, col: 3):
+		if not ms_preflight_error(s:, code: b"preflight.signing-cert", message: b"local signing certificate is invalid, expired, or locally marked revoked", fix: b"install a valid non-expired signing identity before building", arg: 0, edit dst:, edit n:): return -1
+	if ms_apple(target):
+		if not ms_flag(s:, row:, col: 5):
+			if not ms_preflight_error(s:, code: b"preflight.app-icon", message: b"AppIcon asset is missing", fix: b"provide an AppIcon asset in the app bundle", arg: 0, edit dst:, edit n:): return -1
+		if target==0 and not ms_flag(s:, row:, col: 6):
+			if not ms_preflight_error(s:, code: b"preflight.arm64-capability", message: b"UIRequiredDeviceCapabilities is missing arm64", fix: b"declare arm64 in Info.plist UIRequiredDeviceCapabilities", arg: 0, edit dst:, edit n:): return -1
+		if privacy+5!=surfaces and not ms_flag(s:, row:, col: 7):
+			if not ms_preflight_error(s:, code: b"preflight.privacy-manifest", message: b"reached slices declare required-reason APIs without a merged PrivacyInfo.xcprivacy", fix: b"generate and embed the merged PrivacyInfo.xcprivacy manifest", arg: 0, edit dst:, edit n:): return -1
+		let grants=ms_at(s:, p: row, i: 4)
+		var p=contributions+5
+		while p<privacy:
+			if ms_variant(s:, p:)==0:
+				let key=ms_at(s:, p:, i: 1)
+				if ms_find(s:, list: grants, key:, field: MS_NONE)==MS_NONE:
+					if not ms_preflight_error(s:, code: b"preflight.entitlement", message: b"provisioning profile lacks required entitlement %0", fix: b"regenerate the provisioning profile enabling %0", arg: key, edit dst:, edit n:): return -1
+			p=ms_next(s:, p:)
+	if target==3 and not ms_flag(s:, row:, col: 8):
+		if not ms_preflight_error(s:, code: b"preflight.gradle-lockfile", message: b"Android build is missing pinned Gradle lockfile", fix: b"commit the pinned gradle.lockfile before building", arg: 0, edit dst:, edit n:): return -1
+	if surfaces+5==row:
+		if not ms_preflight_error(s:, code: b"preflight.empty-surfaces", message: b"release closure declares zero artifact surface sets (LLP 1172.008 E14)", fix: b"include at least the main executable artifact plan", arg: 0, edit dst:, edit n:): return -1
+	let size=ms_at(s:, p: row, i: 9)
+	if ms_num(s:, p: size)>MS_MAX_SIGNED_HEAD_BYTES:
+		if not ms_preflight_error(s:, code: b"preflight.signed-head-size", message: b"signed head size $0 bytes exceeds 512 byte limit (LLP 1172.014 E10)", fix: b"move per-artifact surface details into the out-of-head content-addressed index", arg: size, edit dst:, edit n:): return -1
+	if n==0: return 0
+	return -3-as_i64(n)

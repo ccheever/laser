@@ -85,3 +85,73 @@ self.count(|work|{
 self.state=next;
 self.since=Some(now);
 """)
+replace_body("resolve","fn sorted(","""
+if crate::laser_lane::gs_sorted(&ids.collect::<Vec<_>>()).unwrap(){Ok(())}
+else {Err(no::malformed(what))}""")
+replace_body("lib","pub fn assemble(","""
+let literal=self.literal(part,row);
+let holes=self.resolved.parts[part].holes.as_flattened();
+let (mut cursor,mut last)=(u32::MAX,0);
+loop {
+    let step=crate::laser_lane::gs_fill(holes,row as u32,literal.len() as u32,cursor,last).unwrap();
+    assert_eq!(step.status,0);
+    to.raw(&literal[step.begin as usize..step.end as usize]);
+    if step.hole==u32::MAX {break;}
+    fill(self.bundle.parts[part].holes[step.hole as usize].source,to);
+    cursor=step.next; last=step.end;
+}""")
+replace_body("tables","fn nearest(","""
+let (t,texts)=(self.scenes.table(row)?,self.scenes.resolved.texts.get()?);
+let mut labels=vec![];
+let mut ends=vec![];
+for text in texts {labels.extend_from_slice(text.as_bytes());ends.push(labels.len() as u32);}
+let mut scratch=vec![0;key.len()+1];
+let i=crate::laser_lane::gs_nearest(&self.scenes.bundle().tables[t].keys,&labels,&ends,key.as_bytes(),&mut scratch).unwrap();
+texts.get(i as usize).map(String::as_str)""")
+p=src/"keys.rs"
+s=p.read_text().replace("    state: crate::laser_lane::GsIndex","    pub(crate) state: crate::laser_lane::GsIndex").replace("    forward: Vec<u64>","    pub(crate) forward: Vec<u64>")
+p.write_text(s)
+p=src/"spawn.rs"
+s=p.read_text()
+a=s.index("    let mut ids: Vec<u64>")
+b=s.index("    // The parameters, encoded",a)
+p.write_text(s[:a]+"""
+    let mut pairs:Vec<_>=keys.iter().flat_map(|&(i,k)|[k,i as u64]).collect();
+    let mut work=vec![0;pairs.len()];
+    let conflict=crate::laser_lane::gs_conflict(&index.state,&index.forward,&mut pairs,&mut work).unwrap();
+    if conflict.status==713 {return refused(no::spawn_key_used(id,conflict.key));}
+    assert_eq!(conflict.status,0);
+    let n=crate::laser_lane::gs_spawn_count(part.nodes.len() as u32,seeded(SpawnSeed::HalfSpawned)).unwrap();
+    let reversed=seeded(SpawnSeed::NodesReversed);
+    let ordinal=|node:usize|crate::laser_lane::gs_ordinal(node as u32,n,reversed).unwrap();
+"""+s[b:])
+# Preserve the original typed Fragment at the boundary, replacing format!.
+p=src/"refusal.rs"
+s=p.read_text()
+line='Fragment::new(format!($message), $code, vec![$($arg.into()),*])'
+assert s.count(line)==1
+p.write_text(s.replace(line,'render($code,vec![$($arg.into()),*])')+"""
+fn render(code:&'static str,args:Vec<exact_game_core::data::refusal::Argument>)->Fragment {
+    use exact_game_core::data::refusal::Argument;
+    let mut payload=Vec::new();
+    let mut fields=Vec::with_capacity(args.len());
+    for arg in &args {
+        let mut span=|value:&str|{
+            let at=payload.len() as u64;
+            payload.extend_from_slice(value.as_bytes());
+            at|((value.len() as u64)<<32)
+        };
+        fields.push(match arg{
+            Argument::Unsigned(v)=>*v,
+            Argument::Text(v)=>span(v),
+            Argument::Owned(v)=>span(v),
+            _=>unreachable!(),
+        });
+    }
+    let mut out=vec![0;payload.len()+512];
+    let n=crate::laser_lane::gs_sentence(code[1..].parse().unwrap(),&fields,&payload,&mut out).unwrap();
+    assert!(n as usize<=out.len());
+    out.truncate(n as usize);
+    Fragment::new(String::from_utf8(out).unwrap(),code,args)
+}
+""")

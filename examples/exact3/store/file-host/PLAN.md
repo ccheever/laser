@@ -1,6 +1,6 @@
 # File host join plan
 
-Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The lead owns group A,
+Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The lead owns core,
 the root files, dependency snapshots, aggregate oracle and integration.
 [types.lsrk](types.lsrk) is frozen in 2790c8c3, SHA-256
 `84cc1c65c854245b5113f47704d5185ccc8d92ea28ad20feef9155393274f43a`.
@@ -9,9 +9,10 @@ slots in those same records. Only the lead changes this file. Dependencies
 keep their original declarations. Private invariants belong to checked
 constructors in the implementing module.
 
-Each letter has one writer. Work under the letter directory only, including
+Each group in [GROUPS.tsv](GROUPS.tsv) has one writer. Work under the
+group directory only, including
 its oracle, adapter fragments, check script, research and coverage rows by
-Rust path. Use `fh_` for functions, `fh_b_` etc. for internal helpers,
+Rust path. Use `fh_` for functions, `fh_identity_` etc. for internal helpers,
 `FH_` for constants and `test_fh_` for tests. Report missing contracts and
 stand-ins to the lead. Test modules stay Rust, including the four r4 files
 classified as src in the inventory. Keep the original kind column. A
@@ -19,7 +20,10 @@ fixture with no test functions still needs its calling cases exercised.
 
 ## Composition
 
-On dc92ac9b, stage types.lsrk unchanged beside each native root and use
+On dc92ac9b, all 36 records and all 273 fields passed native import
+tests on three arms. Two modules importing the same FhRequest also
+passed a scalar call across the module boundary. Keep the declarations
+separate. Stage types.lsrk unchanged beside each native root and use
 `from "types.lsrk" import FhRequest, FhService` with the needed names.
 Scalar and slice calls can remain separate. Only flat public fixed-width
 integer declarations cross the boundary. Join record arguments and returns,
@@ -33,6 +37,26 @@ For web use its PLAN order, with the same api and files providers. The
 browser_debt path in lib.rs reaches store/web-host outside this inventory.
 K needs that provider too. Separate test programs may use stand-ins for
 missing callees. Exclude those from integrated evidence.
+
+### Group delivery
+
+Use the directory name exactly as listed. The lead combined the completed
+pacing slice with names and faults in core. Log and segments have separate
+writers. Segments also takes the cut and image cases. The clean store test
+moves to store. Every test file retains its Rust implementation.
+
+A group supplies an executable check.sh, coverage.csv and NOTES.md in
+its directory. Put requests for shared declarations under `## For the lead`.
+Read [LEAD-NOTES.md](LEAD-NOTES.md) after each merge. The lead publishes
+the aggregate results. Maintain join.txt with one group-relative production
+K path per line in dependency order. List no oracle, test, vendor or
+stand-in files. For an external production prerequisite list the unchanged
+root-relative vendor path beginning with vendor/. Components share a single
+types.lsrk. Declare imports of the shared records on one line, or leave
+them to the joined root. Names of private helpers must be unique per group.
+Use the directory names as prefixes. Use the frozen field loans to start
+even where a provider still needs implementation. Use private fixtures
+to test against specific completions in isolation.
 
 ## Owners and lifetime
 
@@ -93,61 +117,88 @@ result bits, errno, mode, size, device, inode). Resume the identical
 operation with that history, never reissue a recorded effect. K decides
 short transfers, retries, refusal, ordering and cleanup. Cancellation
 still drains required releases. A cut drops transient state without
-cleanup. File-layer commands use vendor SfRequest/SfReply. Group B owns
+cleanup. File-layer commands use vendor SfRequest/SfReply. The core group owns
 the effect op table, including callbacks, locks, sync variants, clocks,
 draws and allocation. The OS holds kernel objects only.
+
+The implemented publication commands, effect tags, cleanups and flags
+are in [core/NOTES.md](core/NOTES.md). Those commands read an initialized
+byte loan. Consumers must keep their original input for every resume.
+A pending request carries the next completion index. Command-local state
+is provisional until a terminal reply. The actual six-word completion
+stores a signed result as bits, errno, mode, size, device and inode.
 
 ## Dependency order and offered interfaces
 
 Helpers take read loans unless marked edit. Stateful steps return a pending
 FhIo or final FhProgress. Callers can drive fixtures at these boundaries
 before integration. The steps below split the Rust impl Volume across
-field loans. D implements legacy operations first and its format dispatch
-joins after I. B supplies primitive effects independently of D's lease policy.
+field loans. The disk group implements legacy operations first and its format dispatch
+joins after volume. The core group supplies primitive effects independently
+of disk lease policy.
 
 | Group | Needs | Contract |
 |---|---|---|
-| A pacing (lead) | api, web constants | fh_unit(), fh_native_options(replay), fh_measure(length pairs), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries |
-| B names and faults | files, faults | fh_names_step(edit FhNames, FhIo, completions, edit bytes), fh_tally(edit FhCount, op, bytes), fh_fault_step(edit FhFault, call, file, range) |
-| C kind and ancestors | B, web codecs | fh_before_native, fh_before_numbered, fh_prepare_parent, fh_resolve_partition, fh_recover_ancestors on path bytes and edit Names. Return status and verified path |
-| D numbered disk | B C, files | fh_lease, fh_disk_open, fh_legacy_step, fh_disk_serve, fh_disk_step, fh_disk_close on edit FhDisk and FhLegacy or native dispatch, numbered requests and lease tokens |
-| E descriptors and retire | B | fh_handles_begin, fh_descriptor, fh_handles_end, fh_retire, fh_carried on edit FhHandles, FhEntry, descriptor and unlinked arenas, FhRetired |
-| F log and segments | B E, web frames | fh_log_load, fh_log_append, fh_log_cover, fh_log_settle, fh_segment_step, fh_compact_log on edit FhLog, FhSeg, SwGroup, SwSlot and segment maps |
-| G heads and recovery | B E F, web slots | fh_head_slot, fh_resolve_heads, fh_write_head, fh_sync_head, fh_settle_open, fh_close_logs on edit slot arrays, FhResolution, log and generation state |
-| H fill and witness | A B E F G | fh_fill_admitted, fh_owes_fill, fh_fill, fh_served, fh_idle, fh_witnesses on edit FhFill, FhWitness, log, head and retirement loans |
-| I native volume | B E F G H, web layout | fh_volume_step, fh_stage_runs, fh_reserve_runs, fh_publish_layout, fh_seal, fh_volume_settle on edit FhVolume, file maps, SwLayout and file requests |
-| J native directory | C D I | fh_collection_partition, fh_account_collection_partition on text, fh_native_new, fh_native_create, fh_native_active, fh_native_open_next_when, fh_native_open, fh_native_destroy on FhDirectory and path, returning a checked handle or failure |
-| K store and directory | A D I J, web store, browser debt | fh_directory_open, fh_open_next_when, fh_close, fh_destroy, fh_get, fh_get_many, fh_range, fh_commit_held, fh_jump, fh_withdraw, fh_commit, fh_maintain, fh_space on edit FhHandle plus owned arenas, including observation and callback delivery |
-| L power cuts and probes | J K, reader, sqlite | fh_ledger_step(edit FhLedger, FhAction, edits), fh_guest_step, fh_store_probe, fh_collection_probe, fh_size over guest input and measurement requests. Isolate platform-only operations |
+| core | - | fh_unit(), fh_native_options(replay), fh_begin(), fh_measure(edit FhRequest, lengths: Slice[u32]), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service_default(), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries. fh_names_step(edit FhNames, FhIo, completions, bytes), fh_tally(edit FhCount, op, bytes), fh_fault_step(edit FhFault, call, file, range) |
+| identity | core | fh_before_native, fh_before_numbered, fh_prepare_parent, fh_resolve_partition, fh_recover_ancestors on path bytes and edit Names. Return status and verified path |
+| disk | core,identity | fh_lease, fh_disk_open, fh_legacy_step, fh_disk_serve, fh_disk_step, fh_disk_close on edit FhDisk and FhLegacy or native dispatch, numbered requests and lease tokens |
+| handles | core | fh_handles_begin, fh_descriptor, fh_handles_end, fh_retire, fh_carried on edit FhHandles, FhEntry, descriptor and unlinked arenas, FhRetired |
+| log | core,handles | fh_log_load, fh_log_append, fh_log_cover, fh_log_settle on edit FhLog, FhSeg and SwGroup with web frame inputs |
+| segments | core,handles,log | fh_segment_step, fh_compact_log on edit FhLog, FhSeg, SwGroup, SwSlot and segment maps |
+| recovery | core,handles,log,segments | fh_head_slot, fh_resolve_heads, fh_write_head, fh_sync_head, fh_settle_open, fh_close_logs on edit slot arrays, FhResolution, log and generation state |
+| fill | core,handles,log,segments,recovery | fh_fill_admitted, fh_owes_fill, fh_fill, fh_served, fh_idle, fh_witnesses on edit FhFill, FhWitness, log, head and retirement loans |
+| volume | core,handles,log,segments,recovery,fill | fh_volume_step, fh_stage_runs, fh_reserve_runs, fh_publish_layout, fh_seal, fh_volume_settle on edit FhVolume, file maps, SwLayout and file requests |
+| native | identity,disk,volume | fh_collection_partition, fh_account_collection_partition on text, fh_native_new, fh_native_create, fh_native_active, fh_native_open_next_when, fh_native_open, fh_native_destroy on FhDirectory and path, returning a checked handle or failure |
+| store | core,disk,volume,native | fh_directory_open, fh_open_next_when, fh_close, fh_destroy, fh_get, fh_get_many, fh_range, fh_commit_held, fh_jump, fh_withdraw, fh_commit, fh_maintain, fh_space on edit FhHandle plus owned arenas, including observation and callback delivery |
+| probes | native,store | fh_ledger_step(edit FhLedger, FhAction, edits), fh_guest_step, fh_store_probe, fh_collection_probe, fh_size over guest input and measurement requests. Isolate platform-only operations |
+
+### Core pacing calling convention
+
+Begin one request per batch. Pass windows of alternating key and value
+lengths in bytes. Deletions contribute zero value bytes. A false reply
+preserves the whole pre-window request. Admission uses the API durability
+tag and returns the API status. Only charge a measured, admitted request.
+
+Start a handle with fh_service_default(). Op 1 sets or clears an extent
+according to flag. Op 2 records refusal and op 3 settles a commit using
+FhCharge. Op 4 pays a slice with more in flag and read_split in charge.owes.
+Those four operations return 1. Op 5 consumes a jump with bulk_waits in
+flag and returns success as 1 or refusal as 0. Ops 6–11 read the maximum
+extent, need, serving, calls owed, fraction and rewrite_priced in order.
+Unused inputs may be zero. A zero flush size represents no flush.
 
 ## File assignments
 
-Paths are relative to store/file-host. The lead merges coverage deltas
-only after checking evidence against this inventory.
+All paths here are relative to store/file-host. GROUPS.tsv uses full
+Exact3 paths. Each group can start on the frozen contracts above.
+Group readiness describes the start of work, not integrated coverage.
 
-### Group A
+### Group core
+
+3844 Rust lines.
 
 - `src/debt.rs` (src)
-- `src/pool.rs` (src)
-- `src/service_tests.rs` (test)
-
-### Group B
-
 - `src/fault.rs` (src)
 - `src/native/explore_tests/errors_tests.rs` (test)
 - `src/native/explore_tests/medium_tests.rs` (test)
 - `src/native/names.rs` (src)
 - `src/native/names_tests.rs` (test)
 - `src/native/stopped_tests.rs` (test)
+- `src/pool.rs` (src)
+- `src/service_tests.rs` (test)
 
-### Group C
+### Group identity
+
+3168 Rust lines.
 
 - `src/native/account_tests.rs` (test)
 - `src/native/kind.rs` (src)
 - `src/native/next_tests.rs` (test)
 - `src/native/publication.rs` (src)
 
-### Group D
+### Group disk
+
+1736 Rust lines.
 
 - `src/disk.rs` (src)
 - `src/held_tests.rs` (test)
@@ -155,7 +206,9 @@ only after checking evidence against this inventory.
 - `tests/files.rs` (test)
 - `tests/process.rs` (test)
 
-### Group E
+### Group handles
+
+4355 Rust lines.
 
 - `src/native/handles.rs` (src)
 - `src/native/handles_tests.rs` (test)
@@ -168,9 +221,10 @@ only after checking evidence against this inventory.
 - `tests/native/checked.rs` (test)
 - `tests/native/read_work.rs` (test)
 
-### Group F
+### Group log
 
-- `src/native/cuts_tests.rs` (test)
+5242 Rust lines.
+
 - `src/native/explore_tests.rs` (test)
 - `src/native/explore_tests/format_tests.rs` (test)
 - `src/native/explore_tests/masks_tests.rs` (test)
@@ -182,12 +236,22 @@ only after checking evidence against this inventory.
 - `src/native/first_append_tests.rs` (test)
 - `src/native/laws_tests.rs` (test)
 - `src/native/log.rs` (src)
+
+### Group segments
+
+4243 Rust lines.
+
+- `src/native/cuts_tests.rs` (test)
+- `src/native/explore_tests/images_tests.rs` (test)
+- `src/native/explore_tests/images_tests/runs_tests.rs` (test)
+- `src/native/explore_tests/images_tests/values_tests.rs` (test)
 - `src/native/segments.rs` (src)
 - `tests/native/apart.rs` (test)
 
-### Group G
+### Group recovery
 
-- `src/native/clean_tests.rs` (test)
+5948 Rust lines.
+
 - `src/native/counters_tests.rs` (test)
 - `src/native/explore_tests/readers_tests/head_sync_tests.rs` (test)
 - `src/native/explore_tests/readers_tests/head_sync_tests/rules_tests.rs` (test)
@@ -199,7 +263,9 @@ only after checking evidence against this inventory.
 - `src/native/reopen_histories_tests.rs` (test)
 - `tests/native/open_work.rs` (test)
 
-### Group H
+### Group fill
+
+2768 Rust lines.
 
 - `src/native/fill.rs` (src)
 - `src/native/fill_tests.rs` (test)
@@ -208,11 +274,10 @@ only after checking evidence against this inventory.
 - `tests/native/fill_checks.rs` (test)
 - `tests/native/witness.rs` (test)
 
-### Group I
+### Group volume
 
-- `src/native/explore_tests/images_tests.rs` (test)
-- `src/native/explore_tests/images_tests/runs_tests.rs` (test)
-- `src/native/explore_tests/images_tests/values_tests.rs` (test)
+4854 Rust lines.
+
 - `src/native/fence_tests.rs` (test)
 - `src/native/held_tests.rs` (test)
 - `src/native/hold_tests.rs` (test)
@@ -223,7 +288,9 @@ only after checking evidence against this inventory.
 - `tests/native/spares.rs` (test)
 - `tests/native/threshold.rs` (test)
 
-### Group J
+### Group native
+
+5065 Rust lines.
 
 - `src/native/create_tests.rs` (test)
 - `src/native/explore_tests/readers_tests/head_sync_tests/r4_tests.rs` (test)
@@ -238,14 +305,19 @@ only after checking evidence against this inventory.
 - `tests/native_conformance.rs` (test)
 - `tests/partition/mod.rs` (test)
 
-### Group K
+### Group store
+
+3731 Rust lines.
 
 - `src/lib.rs` (src)
+- `src/native/clean_tests.rs` (test)
 - `tests/native/clean.rs` (test)
 - `tests/native/pace.rs` (test)
 - `tests/native/slices.rs` (test)
 
-### Group L
+### Group probes
+
+5498 Rust lines.
 
 - `examples/collection_probe.rs` (example)
 - `examples/collection_probe/support.rs` (example)

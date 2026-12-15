@@ -1,0 +1,9 @@
+from "budget.lsrk" import forma_spend
+from "lex.lsrk" import forma_split_comment
+from "types.lsrk" import FormaScan
+pub fn main() -> u32:
+	let flag=FormaScan(depth: 0, quote: 0, escaped: 0)
+	var cells: FixedArray[u64,4]=fixed_new()
+	if forma_spend(edit state: cells.as_mut_slice(), amount: 1)!=0: return 1
+	if forma_split_comment(b"a//")!=1: return 1
+	return flag.depth

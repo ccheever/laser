@@ -74,7 +74,7 @@ oracle/main.rs is test scaffolding linked against that crate and generated
 bindings. The port itself requires neither. Build artifacts live in scratch.
 
 A full check builds both profiles, runs the nine generated three-arm
-suites, verifies both targets with Lean, compares all recorded native
+suites and a private lease suite, verifies both targets with Lean, compares all recorded native
 and Wasm answers, kills seeded faults, and runs unmodified Rust tests
 against the integration adapter. It writes evidence.json only after the
 checks succeed. Allow time for Pilot. `./check.sh --resume` can reuse
@@ -83,7 +83,7 @@ logs match saved hashes. The stock and integrated Rust tests, generated
 inputs, native and Wasm runs and Lean verification still rerun. A clean
 checkout needs no previous outputs.
 
-The scripts in oracle/ outside adapter/ contain 2,914 lines, including
+The scripts in oracle/ outside adapter/ contain 2,969 lines, including
 the order file, K test drivers and the bench. oracle/adapter/ contains
 258 lines. Neither count includes generated bindings, the reference
 tests, scratch output or ported K. The reference source stays unchanged.

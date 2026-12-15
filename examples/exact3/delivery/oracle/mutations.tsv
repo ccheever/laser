@@ -47,7 +47,7 @@ assets	j[1]>=64	j[1]>=63
 assets	next=15	next=14
 assets	status==1: return 5	status==1: return 7
 faults	q[0]=1	q[0]=2
-faults	b: want_binary): return 2	b: want_binary): return 1
+faults	b: want_binary)!=0: return 2	b: want_binary)!=0: return 1
 faults	code==ids[i]	code!=ids[i]
 faults	data: b"ibex offset "	data: b"ibex Offset "
 faults	data: b" at frame "	data: b" on frame "
@@ -71,3 +71,28 @@ files	done==0 and embedded	done==0 and not embedded
 files	not found: op=11	not found: op=12
 files	hashes[i*32+j]	hashes[j]
 files	if transaction: return 3	if transaction: return 2
+startup	ch+=32	ch+=31
+startup	length>32768	length>32769
+startup	not domain or	not domain and
+startup	writes<floor	writes>floor
+startup	abi>binary_abi	abi<binary_abi
+startup	boot_time>j[1]	boot_time<j[1]
+lifecycle	epoch==want_epoch	epoch!=want_epoch
+lifecycle	if failed: return 4	if failed: return 3
+lifecycle	not same_store	same_store
+lifecycle	not readable	readable
+lifecycle	now-first>=30000	now-first>30000
+lifecycle	fields[0]+=1	fields[0]+=2
+lifecycle	bytes[i]=as_u8(id>>shift)	bytes[i]=as_u8(id)
+collection	if name.len==1 and name[0]==46	if name.len==1 and name[0]==45
+collection	if done==1: return 4	if done==1: return 5
+collection	return not_dir or invalid	return not_dir and invalid
+collection	if matched: return 1	if matched: return 0
+handoff	v: sizes[i]	v: seq
+handoff	if matched: return 3	if matched: return 2
+handoff	if not present: return 7	if not present: return 6
+handoff	done==3 and present: return 5	done==3 and not present: return 5
+handoff	done==2 and status==1	done==2 and status==0
+handoff	installed==stage	installed!=stage
+handoff	targets<active	targets>active
+handoff	done==2 and not attempt	done==2 and attempt

@@ -30,3 +30,10 @@ verify_425|reset=r[7]>0|reset=r[7]==0
 verify_441|return 42|return 41
 verify_458|if r[7]>0 and trust_overlap|if r[7]==0 and trust_overlap
 verify_480|role: 6,group: 0|role: 6,group: 1
+ed_565|canonical=false|canonical=true
+ed_566|if (f[255]&1)!=as_u64(sig[31]>>7): return false|if false: return false
+ed_575|0..<253|1..<253
+parse_592|n>128|n>129
+verify_603|lengths[j]=0|lengths[j]=lengths[j]
+ed_560|if (f[120]&1)==|if (f[120]&1)!=
+ed_560|let _=trust_mul(edit f:,r: 105,a: 60,b: 75)|let _=trust_mul(edit f:,r: 105,a: 60,b: 60)

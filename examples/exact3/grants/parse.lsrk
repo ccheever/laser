@@ -11,8 +11,16 @@ fn gr_origin_reason(code: u32,s: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
 	if code==9: return gr_put(edit dst:,p:,s: b"invalid IPv4 address")
 	if code==10: return gr_put(edit dst:,p:,s: b"invalid domain character")
 	if code==11: return gr_put(edit dst:,p:,s: b"`*` is allowed only as the whole leftmost label")
-	if code==12: return gr_format(edit dst:,p:,fmt: b"no default port for `$`",a: s.take(gr_find(s:,c: 58)),b: b"")
+	if code==12:
+		var n=gr_put(edit dst:,p:,s: b"no default port for `")
+		let end=gr_find(s:,c: 58)
+		for i in 0..<end:
+			if n>=dst.len: return gr_NONE
+			dst[n]=gr_lower(s[i])
+			n+=1
+		return gr_put(edit dst:,p: n,s: b"`")
 	if code==14: return gr_put(edit dst:,p:,s: b"expected `scheme://*.domain`")
+	if code==17: return gr_put(edit dst:,p:,s: b"origin has no host")
 	if code==16: return gr_put(edit dst:,p:,s: b"invalid international domain name")
 	if code==15: return gr_put(edit dst:,p:,s: b"relative URL without a base")
 	return gr_NONE
@@ -30,7 +38,8 @@ fn gr_network(s,cap: Slice[u8],edit g: gr_Grant,edit t: Slice[u8],edit dst: Slic
 	let wild=i<s.len and gr_starts(s: s.tail(i),p: b"://*.")
 	if not wild and gr_find(s:,c: 42)<s.len: return gr_format(edit dst:,p:,fmt: b"`$`: `*` is allowed only as `% scheme://*.domain`",a: s,b: cap)
 	var o=gr_Origin(scheme: 0,port: 0,n: 0)
-	let code=gr_origin(s:,grant: true,wild:,edit dst: t.tail_mut(g.a),edit o:)
+	if p>dst.len: return gr_NONE
+	let code=gr_origin(s:,grant: true,wild:,edit dst: t.tail_mut(g.a),edit scratch: dst.tail_mut(p),edit o:)
 	if code!=0:
 		var k=p
 		if wild:
@@ -252,11 +261,30 @@ pub fn gr_realized(rows: Slice[u32],t: Slice[u8],index: u32,real: Slice[u8],edit
 
 // Unlike the compact scheme enum, this form can represent a custom
 // scheme with an explicit port. It returns the canonical origin spelling.
-pub fn gr_origin_text(s: Slice[u8],edit host: Slice[u8],edit dst: Slice[u8]) -> u64:
+pub fn gr_origin_text(s: Slice[u8],edit host: Slice[u8],edit dst: Slice[u8],edit clean: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var start: u32=0
+	var end=s.len
+	while start<end and s[start]<=32:
+		start+=1
+	while end>start and s[end-1]<=32:
+		end-=1
+	let input=s.tail(start).take(end-start)
+	if gr_find(s: input,c: 9)==input.len and gr_find(s: input,c: 10)==input.len and gr_find(s: input,c: 13)==input.len:
+		return gr_request_origin(s: input,edit host:,edit dst:)
+	var n: u32=0
+	for i in 0..<input.len:
+		if input[i]==9 or input[i]==10 or input[i]==13: continue
+		if n>=clean.len: return 18446744073709551615
+		clean[n]=input[i]
+		n+=1
+	return gr_request_origin(s: clean.take(n),edit host:,edit dst:)
+
+fn gr_request_origin(s: Slice[u8],edit host: Slice[u8],edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if not gr_utf8(s): return 18446744073709551615
 	var o=gr_Origin(scheme: 0,port: 0,n: 0)
-	let code=gr_origin(s:,grant: false,wild: false,edit dst: host,edit o:)
+	let code=gr_origin(s:,grant: false,wild: false,edit dst: host,edit scratch: dst,edit o:)
 	if code!=0: return as_u64(gr_origin_reason(code:,s:,edit dst:,p: 0))<<32
 	let end=gr_find(s:,c: 58)
 	if end>dst.len: return 18446744073709551615
@@ -266,3 +294,10 @@ pub fn gr_origin_text(s: Slice[u8],edit host: Slice[u8],edit dst: Slice[u8]) -> 
 	let n=gr_number(edit dst:,p:,v: as_u64(o.port),radix: 10)
 	if n==gr_NONE: return 18446744073709551615
 	return as_u64(n)
+
+pub fn gr_namespace_error(cap,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let code=gr_namespace_refusal(s:,read: gr_eq(a: cap,b: b"fs.read"))
+	if code==1: return gr_put(edit dst:,p: 0,s: b"home-grant-whole: a line names a subtree of the home directory, such as `home:/.ssh`")
+	if code==2: return gr_format(edit dst:,p: 0,fmt: b"the bundle is read only: `$` cannot name it",a: cap,b: b"")
+	return 0

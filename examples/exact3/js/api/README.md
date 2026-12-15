@@ -1,6 +1,6 @@
 # JavaScript carrier interface
 
-Experimental K interface for js/api. K names below use the ja_ prefix. Enum tags follow declaration order, starting at zero except for faults (one). Use coverage.csv to distinguish implemented items from this plan.
+Experimental K interface for js/api. K names below use the ja_ prefix. Enum tags follow declaration order, starting at zero except for faults (one). See coverage.csv for evidence by file.
 
 | Rust public item | K representation or entry | Ownership |
 |---|---|---|
@@ -17,9 +17,9 @@ Experimental K interface for js/api. K names below use the ja_ prefix. Enum tags
 | CallSignature, Default, args, result | JaSignature | Immutable Shape handles, no result by default |
 | CallOutcome (value_bytes, entropy_draws, console_lines, engine_crossings), CallRecord (source, entropy_draws, console_lines, fault, vm_retired, engine_crossings) | JaOutcome, JaRecord | Engine supplies completion, K publishes ordered turn records and selects reply |
 | JsEngine, format, config, compile_module, call_stateless, call_stateless_bytes, is_retired, live_vm_count | JaEngine request tags 0..6 | Host implements the generic trait and owns VM resources |
-| decode_arg_list | decode | K validates a single plan list and returns decoded nodes in caller storage |
+| decode_arg_list | plan_decode on native, decode on Wasm | K validates a single plan list and returns decoded nodes in caller storage |
 | StatelessDispatcher, new, answer, records, replacements, live_vm_count | JaDispatcher, init, step, records, replacements, live | K orders factory, probe, call and drop. Host performs requested effects and mirrors results into typed Rust views |
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Run `./check.sh bench` for alternating release pairs with matched answers and process peak RSS. Discard all unpublished state on a trap. Oracle and adapter are scaffolding (245 Rust oracle lines plus 26 benchmark lines and 250 adapter lines).
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Run `./check.sh bench` for alternating release pairs with matched answers and process peak RSS. Discard all unpublished state on a trap. Oracle and adapter are scaffolding (245 Rust oracle lines plus 26 benchmark lines, 50 native session test lines and 297 Rust adapter lines).
 
-The production entry uses JaSession in owner.lsrk. It owns the state machine, ordered record arena and signature keys. The adapter retains the immutable Rust module, VM, config, typed signature values and a typed view of records. Plan values are projected from the K tape. See research.md for verification scope. The shared runner is oracle/check.py and oracle/integration.py.
+The production entry uses JaSession in owner.lsrk. It owns the state machine, ordered record arena, active configuration, immutable module and signature descriptors. The adapter projects the module into Rust on each call. It holds the generic factory, VM, typed Shape values and a typed view of records. Plan values are projected from the K tape. See research.md for verification scope. The shared drivers are oracle/check.py, oracle/integration.py, oracle/assets.py and oracle/wasm.js. The Python drivers total 241 lines and the Node driver 11 lines. API adapter installation takes 9 lines of Python. The listed Rust line counts exclude generated bindings and retained trait and type declarations. The bridge exposes GlobalRule::access as a runtime function. Rust const evaluation is unavailable through the ABI.
