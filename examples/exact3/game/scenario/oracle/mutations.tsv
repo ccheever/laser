@@ -157,3 +157,5 @@ payload	if holds: state[0]=4	if holds: state[0]=3
 session	if record: next=2	if record: next=3
 session	if tag>=12: st[0]=7	if tag>=12: st[0]=6
 session	if phase==1 and reference: return 2	if phase==1 and reference: return 0
+bounds	if ticks>limit: return 2	if ticks>limit: return 3
+bounds	if ticks>4294967295: return 3	if ticks>4294967295: return 2

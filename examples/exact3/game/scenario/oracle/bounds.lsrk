@@ -1,0 +1,14 @@
+// The maximum live index, allocation limit and clock have distinct
+// refusal paths. A capacity failure precedes any clock operation.
+@export_abi
+pub fn test_sc_bounds_capture() -> bool:
+	var next: FixedArray[u64,1]=fixed_new()
+	let max: u64=18446744073709551615
+	if sc_capture(start: 0,done: 0,ticks: 0,limit: 0,edit next: next.as_mut_slice())!=0: return false
+	if sc_capture(start: max,done: 0,ticks: 4294967296,limit: 4294967295,edit next: next.as_mut_slice())!=2: return false
+	if sc_capture(start: max,done: 0,ticks: 4294967296,limit: max,edit next: next.as_mut_slice())!=3: return false
+	if sc_capture(start: max-1,done: 0,ticks: 4294967295,limit: 4294967295,edit next: next.as_mut_slice())!=1: return false
+	if next[0]!=max: return false
+	if sc_capture(start: max-1,done: 1,ticks: 2,limit: 2,edit next: next.as_mut_slice())!=4: return false
+	if sc_capture(start: max,done: 0,ticks: 0,limit: 1,edit next: next.as_mut_slice())!=0: return false
+	return sc_workers(n: 3,threads: max)==3 and sc_workers(n: 3,threads: 2)==2

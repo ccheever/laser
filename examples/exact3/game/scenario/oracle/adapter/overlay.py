@@ -18,9 +18,16 @@ def overlay(src):
         let start=sim.tick().0;
         let mut next=[0];
         let mut samples=Vec::new();
-        while scenario_k::sc_sample(start,samples.len() as u64,ticks,&mut next).unwrap(){
-            sim.step(1);
-            samples.push((Tick(next[0]),probe(&sim.world())));
+        let limit=(isize::MAX as usize/std::mem::size_of::<(Tick,f32)>()) as u64;
+        loop{
+            match scenario_k::sc_capture(start,samples.len() as u64,ticks,limit,&mut next).unwrap(){
+                0=>break,
+                1=>{sim.step(1);samples.push((Tick(next[0]),probe(&sim.world())));}
+                2=>panic!("capacity overflow"),
+                3=>panic!("trace length exceeds the K index range"),
+                4=>{sim.step(1);let _=probe(&sim.world());panic!("attempt to add with overflow");}
+                _=>unreachable!()
+            }
         }
         let bits=samples.iter().map(|x|x.1.to_bits()).collect::<Vec<_>>();
         let mut summary=[0;3];
@@ -32,7 +39,7 @@ def overlay(src):
     code=body(code,'pub fn sweep_forks<P:',"""
     Ok(ranked(worker(||Ok(base.open()),candidates,0,1,horizon_ticks,budget,target,apply_edit,probe)?))""")
     code=body(code,'pub fn sweep_forks_parallel<G:',"""
-    let count=scenario_k::sc_workers(candidates.len().try_into().unwrap(),threads.min(u32::MAX as usize) as u32).unwrap() as usize;
+    let count=scenario_k::sc_workers(u32::try_from(candidates.len()).map_err(|_|"candidate count exceeds the K index range")?,threads as u64).unwrap() as usize;
     let workers=std::thread::scope(|s|{
         let handles=(0..count).map(|first|s.spawn(move ||worker(
             ||snapshot.open::<G>().map_err(|e|e.to_string()),candidates,first,count,horizon_ticks,

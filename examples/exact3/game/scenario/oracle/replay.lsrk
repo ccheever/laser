@@ -201,7 +201,7 @@ fn sc_check_trace(row: Slice[u8]) -> bool:
 
 fn sc_check_rank(row: Slice[u8]) -> bool:
 	let n=as_u32(row[0])
-	let workers=sc_workers(n:,threads: as_u32(row[1]))
+	let workers=sc_workers(n:,threads: as_u64(row[1]))
 	if workers!=as_u32(row[1]): return false
 	var errors: FixedArray[u32,8]=fixed_new()
 	var indices: FixedArray[u32,8]=fixed_new()
