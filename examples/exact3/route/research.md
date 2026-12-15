@@ -49,3 +49,24 @@ presentations and split thresholds, zero-width outlets, and u32 boundary
 cases. The K projection uses zero for an absent modal handle. A numeric
 visit with id zero has a nonzero handle and starts a real group. Native and
 Wasm matched 5,238 requests through this step.
+
+## Integration and counters
+
+The K entry now publishes an opaque table image and exposes check and visit
+counts. Each borrower copies the live prefix into its own disposable loan.
+The adapter converts borrowed positions back to references and aggregates
+the per-call deltas in Rust atomics for the debug API. The pinned Rust VM,
+plan builder and dependent remain Rust. With the business modules replaced,
+all 40 original tests and 22 exact-core-route tests passed. The first version
+of the byte comparator found that a refused transition inherited input field
+order on vector 4848. Rebuilding the restored router envelope in declaration
+order fixed this. The parent index u32::MAX now means an invalid reference
+when explicitly present. Only null denotes absence. All 5,253 answers,
+including the extra parent, insertion and protocol tests, matched the Rust
+wire values. Forty-six K changes each produced a vector mismatch.
+
+The benchmark named corpus-navigation will replay the first full corpus
+sequence 200 times per sample, three alternating pairs, after checked warmup.
+Measure JSON input through complete trace output in both optimized libraries,
+with reusable K loans. Record process peak memory separately from live K
+region size. Inspect all paired observations. This single run is descriptive.

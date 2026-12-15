@@ -46,8 +46,9 @@ class Loan(ct.Structure):
     _fields_ = [("ptr", ct.c_void_p), ("length", ct.c_uint32)]
 
 
-run = ct.CDLL(str(S/"route.dylib")).laser_route_run
-run.argtypes = [Loan, Loan, Loan, ct.POINTER(ct.c_uint32)]
+if not os.getenv("HARVEST_ONLY"):
+    run = ct.CDLL(str(S/"route.dylib")).laser_route_run
+    run.argtypes = [Loan, Loan, Loan, ct.POINTER(ct.c_uint32)]
 dst = ct.create_string_buffer(2**21)
 heap = (ct.c_uint32 * 2**23)()
 
@@ -69,7 +70,11 @@ def compare():
     with (S/"vectors.jsonl").open("w") as vectors:
         for src,ref in zip(requests,answers):
             vectors.write(json.dumps([src.decode(),ref.decode()])+"\n")
-    if os.getenv("HARVEST_ONLY"): return
+    if os.getenv("HARVEST_ONLY"):
+        print(len(cases), "Rust vectors recorded")
+        return
+    from replay import encode
+    sizes=[]
     with (S/"pairs.jsonl").open("w") as pairs, (S/"replay.bin").open("wb") as binary:
         for i, ((q, fixture), src, ref) in enumerate(zip(cases, requests, answers)):
             raw = native(src)
@@ -82,8 +87,12 @@ def compare():
                 print("disagreement", i, str(q)[:600], str(k)[:600], str(rust)[:600])
                 (S/"diff.json").write_text(json.dumps([q,k,rust],indent=2))
                 raise AssertionError(i)
+            sizes.append(heap[4])
+            expected = encode(ref)
+            assert expected == raw, (i,raw[:300],expected[:300])
             binary.write(struct.pack("<II",len(src),len(raw))+src+raw)
             pairs.write(json.dumps([src.decode(),raw.decode()])+"\n")
+    (S/"words.json").write_text(json.dumps(sizes))
     print(len(cases), "native differential requests passed")
     for bad in [b'{"arg":"\xff"}', b'{"op":}', b'{"x":"\\ud800"}', b'{"x":18446744073709551616}']:
         assert not native(bad)
@@ -101,4 +110,18 @@ if __name__ == "__main__":
     navigation(C,case,rng)
     from projection import projection
     projection(S,case,rng)
+    from navigation import step
+    from tables import row
+    for q,_ in cases.copy():
+        if q["op"]=="indices" and any(r["name"]=="article" for r in q["table"]["routes"]):
+            for a in q["arg"]:
+                case(dict(op="run",table=q["table"],steps=[step("launch",a)]))
+    case(dict(op="run",table=C["tables"]["interview"],steps=[
+        step("launch_rooted","/prompt/7/write#draft"),step("push","/people/ann"),
+        step("select","home"),step("select","prompts")]))
+    case(dict(op="check",table=dict(routes=[row("home","/",2**32-1)])))
+    for key in ["a","b","z","zz"]:
+        case(dict(op="insert",arg=["a","left","z","right"],name=key,value="new"))
+    long = "exactreprox05://auth/x?request="+"x"*16384+"#frag"
+    case(dict(op="search",arg="/open?u=exactreprox05%3A%2F%2Fauth%2Fx%3Frequest%3D"+"x"*16384+"%23frag",name="u"),long)
     compare()
