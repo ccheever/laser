@@ -12,4 +12,12 @@ data=dict(compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],host=pl
         native64=verify('native64'),wasm32=verify('wasm32')),
     rung2=dict(command='cargo build --offline --locked -p exact-game-camera, python3 oracle/record.py, cmp, laser test',
         vectors=len((w/'rect.tsv').read_text().splitlines()),tests=(w/'tests.lsrk').read_text().count('pub fn test_cam_'),rig_calls=sum(bool(l) for l in (w/'rigs.tsv').read_text().splitlines()),mutants_refused=int((w/'mutations').read_text())))
+import re
+def counts(name):
+    log=(w/(name+".log")).read_text()
+    passed=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
+    assert passed and "FAILED" not in log
+    return passed
+data["rung2"]["wasm_rows"]=int((w/"wasm.rows").read_text().split()[1])
+data["rung3"]=dict(command="cargo test --offline --locked --no-fail-fast -p exact-game-PACKAGE",camera=counts("camera"),session=counts("session"))
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

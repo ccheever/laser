@@ -1,0 +1,68 @@
+fn cam_hash(value: u64) -> u64:
+	var x=value+%0x9e3779b97f4a7c15
+	x=(x^(x>>30))*%0xbf58476d1ce4e5b9
+	x=(x^(x>>27))*%0x94d049bb133111eb
+	return x^(x>>31)
+
+fn cam_knot(seed, ch, cell: u64) -> f32:
+	let h=cam_hash(seed^cam_hash((ch*%0x517cc1b727220a95)+%cell))
+	let scale: f32=8388607.5
+	let one: f32=1.0
+	return gm_f32(as_u32(h>>40))/scale-one
+
+fn cam_noise(seed, ch, ph: u64, strength: f32) -> f32:
+	let cell=ph>>16
+	let scale: f32=65536.0
+	let u=gm_f32(as_u32(ph&65535))/scale
+	let six: f32=6.0
+	let ten: f32=10.0
+	let fifteen: f32=15.0
+	let weight=u*u*u*(u*(u*six-fifteen)+ten)
+	return gm_lerp(a: cam_knot(seed:, ch:, cell:), b: cam_knot(seed:, ch:, cell: cell+%1), t: weight)*strength
+
+fn cam_noise3(seed, ch, ph: u64, strength: f32, scale: GMV3) -> GMV3:
+	let x=cam_noise(seed:, ch:, ph:, strength:)
+	let y=cam_noise(seed:, ch: ch+%1, ph:, strength:)
+	let z=cam_noise(seed:, ch: ch+%2, ph:, strength:)
+	return gm_v3_mul(a: GMV3(x:, y:, z:), b: scale)
+
+fn cam_shaken(s: CamState, tick: u64) -> CamShot:
+	let phase=tick*%s.freq
+	let trauma=cam_clamp(x: s.trauma, lo: 0.0, hi: 1.0)
+	let delta=cam_noise3(seed: s.seed, ch: 0, ph: phase, strength: trauma*trauma, scale: s.mt)
+	let angles=cam_noise3(seed: s.seed, ch: 3, ph: phase, strength: trauma*trauma, scale: s.mr)
+	let yaw=gm_axis(axis: gm_v3_y(), angle: angles.y)
+	let pitch=gm_axis(axis: gm_v3_x(), angle: angles.x)
+	let roll=gm_axis(axis: gm_v3_z(), angle: angles.z)
+	let rot=gm_q_mul(a: gm_q_mul(a: yaw, b: pitch), b: roll)
+	let base=s.first.pose
+	let pos=gm_v3_add(a: base.t, b: gm_q_rotate(q: base.q, v: delta))
+	let q=gm_q_unit(gm_q_mul(a: base.q, b: rot))
+	let pose=GMPose(t: pos, q:, s: base.s)
+	return CamShot(pose:, lens: s.first.lens, cut: s.first.cut, moving: true)
+
+fn cam_shake(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, values: Slice[u32]) -> u32:
+	facets fuel
+	if s.phase==0:
+		if op==1: return cam_ask(edit s:, phase: 1, slot: 0, request: 16)
+		return cam_ask(edit s:, phase: 1, slot: 0, request: 17)
+	if s.phase==1:
+		if a[15]==0: return 1
+		s.first=cam_input(a)
+		if op==1: s.steps=s.steps+%1
+		if op==1 or not cam_matches(s:, t:, tick: t.tick):
+			return cam_ask(edit s:, phase: 2, slot: 0, request: 14)
+	else:
+		var trauma: f32=0.0
+		if s.maximum:
+			for i in 0..<values.len:
+				let v=f32_from_bits(values[i])
+				if gm_finite(v): trauma=gm_max(a: trauma, b: v)
+		else if a[15]!=0: trauma=f32_from_bits(a[16])
+		s.trauma=trauma
+		let _=cam_sample(edit s:, t:, tick: t.tick)
+	var tick=t.tick
+	if op==1 and s.fault==10: tick=s.steps
+	var shot=s.first
+	if not t.reduced and cam_pos(s.trauma): shot=cam_shaken(s:, tick:)
+	return cam_publish(edit s:, op:, a:, shot:, moving: shot.moving, hook: true)

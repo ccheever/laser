@@ -1,24 +1,30 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser verify --lean --target=TARGET --json and laser build --lean --release",
     "native64": {
-      "approved": 696,
-      "residual": 527
+      "approved": 815,
+      "residual": 544
     },
     "wasm32": {
-      "approved": 696,
-      "residual": 527
+      "approved": 815,
+      "residual": 544
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-camera, python3 oracle/record.py, cmp, laser test",
     "vectors": 77,
-    "tests": 5,
-    "rig_calls": 231,
-    "mutants_refused": 4
+    "tests": 12,
+    "rig_calls": 401,
+    "mutants_refused": 7,
+    "wasm_rows": 478
+  },
+  "rung3": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-game-PACKAGE",
+    "camera": 147,
+    "session": 261
   }
 }

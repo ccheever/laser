@@ -201,4 +201,12 @@ fn cam_config(edit s: CamState, op: u32, a: Slice[u32]) -> u32:
 		if a[0]>=s.count or a[1]!=0: return 1
 		s.slot=a[0]
 		return 0
+	if op==33:
+		s.kind=7
+		s.fault=0
+		var last=s.last
+		last.cut=false
+		last.moving=true
+		s.last=last
+		return 0
 	return 255

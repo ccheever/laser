@@ -1,27 +1,27 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/camera/examples/camera_digest.rs,8,example,untouched,0,,
 game/camera/examples/camera_digest_wasm.rs,9,example,untouched,0,,
-game/camera/src/blend.rs,240,src,untouched,0,,
-game/camera/src/director.rs,293,src,untouched,0,,
-game/camera/src/follow.rs,328,src,partial,2,follow.lsrk config.lsrk,scripted follow steps
-game/camera/src/frame.rs,474,src,partial,2,frame.lsrk config.lsrk,ortho and perspective steps
-game/camera/src/lib.rs,272,src,partial,1,rig.lsrk api.lsrk,common transitions
-game/camera/src/math.rs,386,src,partial,2,math.lsrk,safe_rect and look and motion
-game/camera/src/orbit.rs,392,src,partial,2,orbit.lsrk config.lsrk,step and clearance
-game/camera/src/reframing_tests.rs,1088,test,untouched,0,,
-game/camera/src/refusal.rs,130,src,partial,1,config.lsrk,validation statuses
-game/camera/src/shake.rs,267,src,untouched,0,,
-game/camera/tests/bounds.rs,413,test,untouched,0,,
-game/camera/tests/camera.rs,1289,test,untouched,0,,
-game/camera/tests/clamp_bounds.rs,113,test,untouched,0,,
-game/camera/tests/common/mod.rs,238,test,untouched,0,,
-game/camera/tests/common/script.rs,351,test,untouched,0,,
-game/camera/tests/director_copies.rs,613,test,untouched,0,,
-game/camera/tests/fixes.rs,1438,test,untouched,0,,
-game/camera/tests/framing_report.rs,151,test,untouched,0,,
-game/camera/tests/lens_shift.rs,50,test,untouched,0,,
-game/camera/tests/resolution.rs,304,test,untouched,0,,
-game/camera/tests/restore_state.rs,195,test,untouched,0,,
-game/camera/tests/round2.rs,955,test,untouched,0,,
-game/camera/tests/send.rs,13,test,untouched,0,,
-game/camera/tests/view_hook.rs,231,test,untouched,0,,
+game/camera/src/blend.rs,240,src,partial,3,blend.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
+game/camera/src/director.rs,293,src,partial,3,director.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
+game/camera/src/follow.rs,328,src,partial,3,follow.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
+game/camera/src/frame.rs,474,src,partial,3,frame.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
+game/camera/src/lib.rs,272,src,partial,3,api.lsrk rig.lsrk types.lsrk codec.lsrk,Runtime adapter passed. Mutation audit pending
+game/camera/src/math.rs,386,src,partial,3,math.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
+game/camera/src/orbit.rs,392,src,partial,3,orbit.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
+game/camera/src/reframing_tests.rs,1088,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/src/refusal.rs,130,src,partial,3,refusal.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
+game/camera/src/shake.rs,267,src,partial,3,shake.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
+game/camera/tests/bounds.rs,413,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/camera.rs,1289,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/clamp_bounds.rs,113,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/common/mod.rs,238,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/common/script.rs,351,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/director_copies.rs,613,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/fixes.rs,1438,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/framing_report.rs,151,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/lens_shift.rs,50,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/resolution.rs,304,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/restore_state.rs,195,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/round2.rs,955,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/send.rs,13,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/view_hook.rs,231,test,replayed,3,oracle/adapter,unmodified through K

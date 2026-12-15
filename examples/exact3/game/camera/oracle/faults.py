@@ -7,6 +7,9 @@ faults=[
     ('lead','s.lead_hl, snap:', 's.half_life, snap:'),
     ('sweep','s.goal=s.requested*fraction','s.goal=s.requested'),
     ('fit','let pad: f32=0.0001','let pad: f32=0.001'),
+    ("noise","s.trauma, lo: 0.0, hi: 1.0","s.trauma, lo: 0.0, hi: 0.25"),
+    ("blend","s.fault!=14","s.fault==14"),
+    ("director","s.mixing and s.fault!=23","s.mixing and s.fault==23"),
 ]
 for name,old,new in faults:
     assert src.count(old)==1,old

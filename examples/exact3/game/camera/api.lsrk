@@ -1,12 +1,16 @@
 fn cam_run(edit s: CamState, op: u32, a, points: Slice[u32]) -> u32:
 	if op>=5: return cam_config(edit s:, op:, a:)
 	if s.phase==0: s.slot=0
+	if s.kind==7: return cam_child(edit s:, op:, a:)
 	let t=cam_tick(a)
 	let status=cam_prepare(edit s:, op:, a:, t:)
 	if status!=9: return status
 	if s.kind==1: return cam_follow(edit s:, op:, a:, t:)
 	if s.kind==2: return cam_orbit(edit s:, op:, a:, t:)
 	if s.kind==3: return cam_frame(edit s:, op:, a:, t:, points:)
+	if s.kind==4: return cam_shake(edit s:, op:, a:, t:, values: points)
+	if s.kind==5: return cam_blend(edit s:, op:, a:)
+	if s.kind==6: return cam_director(edit s:, op:, a:, t:)
 	return 255
 
 @export_abi
@@ -15,6 +19,6 @@ pub fn cam_call(state: Slice[u32], edit dst: Slice[u32], op: u32, a, points: Sli
 	var s=cam_load(state)
 	let status=cam_run(edit s:, op:, a:, points:)
 	if status>=100: return status
-	if status<10 or op>=5: s.phase=0
+	if status<10 or status==19 or op>=5: s.phase=0
 	let _=cam_save(edit w: dst, s:)
 	return status

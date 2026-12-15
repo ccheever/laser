@@ -13,6 +13,12 @@ done
 "$LASER" build "$w/camera.lsrk" --lean --release --emit-abi "$w/abi" --static-lib "$w/libcamera.a" > "$w/build.log"
 "$LASER" build "$w/camera.lsrk" --lean --release --target=wasm32 -o "$w/camera.wasm" > "$w/wasm.log"
 if [[ ${1:-} == build ]]; then exit; fi
+export CAM_LIB="$w"
+if [[ ${1:-} == bench ]]; then
+    python3 oracle/overlay.py "$w"
+    python3 oracle/bench.py "$w"
+    exit
+fi
 (cd "${RUST_TREE:?}/game"; cargo build --offline --locked -p exact-game-camera --message-format=json) > "$w/cargo.jsonl"
 python3 oracle/record.py "$w"
 cmp "$w/rect.tsv" oracle/rect.tsv
@@ -20,5 +26,7 @@ cmp "$w/rigs.tsv" oracle/rigs.tsv
 cat "$w/camera.lsrk" oracle/rect.lsrk oracle/rigs.lsrk > "$w/tests.lsrk"
 python3 oracle/replay.py >> "$w/tests.lsrk"
 "$LASER" test "$w/tests.lsrk" | tee "$w/tests.log"
+node oracle/wasm.mjs "$w/camera.wasm" | tee "$w/wasm.rows"
 python3 oracle/faults.py
+bash oracle/integrate.sh "$w"
 python3 oracle/evidence.py

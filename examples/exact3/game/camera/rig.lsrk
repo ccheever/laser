@@ -64,6 +64,7 @@ fn cam_cut(edit s: CamState) -> u32:
 			s.mixing=false
 			s.elapsed=0
 			s.span=0
+			return cam_ask(edit s:, phase: 1, slot: 0, request: 31)
 		return cam_ask(edit s:, phase: 1, slot: 0, request: 18)
 	if s.phase==0:
 		let _=cam_reset(edit s:)
@@ -120,6 +121,7 @@ fn cam_prepare(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 			s.mixing=false
 			s.elapsed=0
 			s.span=0
+			if s.kind==5: return cam_ask(edit s:, phase: 92, slot: 0, request: 31)
 			if s.kind!=4 or s.fault!=12:
 				return cam_ask(edit s:, phase: 92, slot: 0, request: 18)
 		else:
@@ -150,3 +152,22 @@ fn cam_advance(edit s: CamState) -> bool:
 		s.mixing=false
 		return false
 	return true
+
+// A child slot retains the last successful projection including both flags.
+// The first projection asks for a camera before asking for motion.
+fn cam_child(edit s: CamState, op: u32, a: Slice[u32]) -> u32:
+	if s.phase==0:
+		if op==4: return cam_ask(edit s:, phase: 1, slot: 0, request: 33)
+		if op==1: return cam_ask(edit s:, phase: 1, slot: 0, request: 32)
+		if not s.has: return cam_ask(edit s:, phase: 2, slot: 0, request: 26)
+		return cam_ask(edit s:, phase: 1, slot: 0, request: 27)
+	if op==4:
+		s.has=false
+		return 0
+	if a[15]==0: return 1
+	let shot=cam_input(a)
+	s.last=shot
+	if s.phase==2: return cam_ask(edit s:, phase: 1, slot: 0, request: 27)
+	s.has=true
+	s.reply=shot
+	return cam_validate(shot.lens)

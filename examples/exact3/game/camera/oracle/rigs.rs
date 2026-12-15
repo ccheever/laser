@@ -163,4 +163,91 @@ fn main() {
             answer(1, &a, frame.step(&w, &at));
         }
     }
+    println!();
+    let mut hero_shake = Shake::new::<Trauma>(Still(0), hero, |x| x.0, 0x5eed_cafe).frequency(0.35);
+    set(5, &[4, 0x5eed_cafe, 0, 0]);
+    set(26, &[0.35f32.to_bits()]);
+    for t in 0..12 {
+        sim.edit(|w| w.require_mut::<Trauma>(hero).0 = if t == 1 { 0. } else { 0.8 });
+        let mut at = view(t);
+        at.settings.reduced_motion = t == 5;
+        let w = sim.world();
+        let a = args(at);
+        row(1, &a, 16, 3, &[0]);
+        row(1, &[&a[..], &shot(still(0))].concat(), 14, 0, &[]);
+        answer(
+            1,
+            &[&a[..], &[w.get::<Trauma>(hero).unwrap().0.to_bits()]].concat(),
+            hero_shake.step(&w, &at),
+        );
+    }
+    for curve in [
+        Curve::Linear,
+        Curve::EaseIn,
+        Curve::EaseOut,
+        Curve::EaseInOut,
+        Curve::Step,
+    ] {
+        println!();
+        let mut blend = Blend::between(Still(0), Still(1), 5, curve);
+        set(5, &[5, 5, curve as u32, 1]);
+        for t in 0..6 {
+            let at = view(t);
+            let a = args(at);
+            row(1, &a, 16, 3, &[0]);
+            let dest = [&a[..], &shot(still(1))].concat();
+            let result = blend.step(&sim.world(), &at);
+            if t < 5 {
+                row(1, &dest, 16, 3, &[1]);
+                row(
+                    1,
+                    &[&a[..], &shot(still(0))].concat(),
+                    if t == 4 { 19 } else { 0 },
+                    183,
+                    &shot(result),
+                );
+            } else {
+                answer(1, &dest, result)
+            }
+        }
+    }
+    println!();
+    let mut director = Director::new(vec![Box::new(Still(0)), Box::new(Still(1))], mode_of)
+        .blend(5, Curve::EaseInOut);
+    set(5, &[6, 2]);
+    set(30, &[5, 3]);
+    for (t, choice) in [0u8, 1, 1, 0, 0, 0, 0, 0, 1, 0].into_iter().enumerate() {
+        sim.edit(|w| w.require_mut::<Mode>(hero).0 = choice);
+        let at = view(t as u64);
+        let a = args(at);
+        row(1, &a, 15, 0, &[]);
+        row(1, &[&a[..], &[choice as u32]].concat(), 16, 3, &[0]);
+        row(1, &[&a[..], &shot(still(0))].concat(), 16, 3, &[1]);
+        answer(
+            1,
+            &[&a[..], &shot(still(1))].concat(),
+            director.step(&sim.world(), &at),
+        );
+    }
+}
+#[derive(Clone)]
+struct Still(u32);
+fn still(i: u32) -> Shot {
+    let mut p = Pose::IDENTITY;
+    p.translation.x = 5. * (i as f32);
+    p.rotation = Quat::from_axis_angle(Vec3::Y, (i as f32) * 4.);
+    Shot::new(
+        Camera::new(p, Lens::orthographic(10. + (i as f32))),
+        false,
+        false,
+    )
+}
+impl Rig for Still {
+    fn step(&mut self, _: &Read, _: &RigTick) -> Shot {
+        still(self.0)
+    }
+    fn cut(&mut self) {}
+    fn clone_rig(&self) -> Box<dyn Rig> {
+        Box::new(self.clone())
+    }
 }

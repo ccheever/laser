@@ -26,3 +26,13 @@ reach for clearance and increasing fit padding both failed. The first Lean
 run failed the cutpoint check for cam_fit and cam_outside and their callers.
 Naming points.len/3 before each loop fixed it. Points are a flat borrowed
 xyz sequence. The adapter will retain the storage between matching samples.
+
+The three wrappers schedule child effects in K. The Director scan keeps
+only the live and departing shots as it advances every child. K stores
+interrupted Blend state in a new child slot, asking the host to move
+the boxed objects. Test-only hooks can deliberately share copies.
+The first complete pass matched 478 rows in native, sanitizer, Pilot
+and wasm32, rejected seven faults and passed 147 camera and 261 session
+tests. The first release digest timing was slower through the adapter.
+Both paths used the same Rust script and validated 0x3855fe3868e4e617.
+The process peak includes the launcher. See benchmark.json for raw pairs.

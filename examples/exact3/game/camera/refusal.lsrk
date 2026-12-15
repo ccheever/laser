@@ -1,0 +1,38 @@
+// The first word selects the delivery refusal. The second selects a text
+// argument or nested fragment. Numeric arguments keep their raw bits.
+@export_abi
+pub fn cam_refusal(status, kind: u32, a, state: Slice[u32], edit fields: Slice[u32]) -> u32:
+	if fields.len<7 or a.len<50 or state.len<CAM_WORDS: return 255
+	fields[0]=status
+	fields[1]=status
+	if status==101 or status==102 or status==104 or status==109 or status==110 or status==113 or status==116:
+		fields[0]=361
+	else if status==111 or status==114 or status==115 or status==117:
+		fields[0]=362
+		fields[2]=a[0]
+		if status==115: fields[2]=a[1]
+	else if status==119:
+		fields[0]=10
+	else if status>=103 and status<=122:
+		fields[0]=360
+	if status==363 or status==106:
+		fields[1]=106
+		if kind==3: fields[1]=206
+	if status==108 and kind==2: fields[1]=208
+	if status==109 and kind==2: fields[1]=209
+	if status==109 and kind==3: fields[1]=309
+	if status==116 and a[49]==25: fields[1]=216
+	if status==371:
+		fields[2]=a[16]
+		fields[3]=a[17]
+		fields[4]=state[69]
+	if status==374:
+		fields[1]=430+a[0]
+		fields[2]=a[1]
+		fields[3]=a[3]
+		fields[4]=a[4]
+		if a[0]==1:
+			fields[3]=a[2]
+			fields[4]=a[3]
+			fields[5]=a[4]
+	return 0
