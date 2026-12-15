@@ -29,3 +29,10 @@ fn gm_test_pair(bound: u64) -> bool:
 	r[8]=bound
 	r[9]=1
 	return gm_validation_draw(indexed: false, wide: false, size: 0, end: 3, instances: 2, rows: r.as_slice())==0
+
+fn gm_test_header(bound: u64) -> bool:
+	facets fuel
+	var r: FixedArray[u64, 4]=fixed_new()
+	r[1]=16
+	r[2]=bound
+	return gm_validation_draw(indexed: false, wide: false, size: 0, end: 3, instances: 2, rows: r.as_slice())==0

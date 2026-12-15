@@ -56,6 +56,10 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -66,7 +70,7 @@
   },
   "rung2": {
     "vectors": {
-      "validation": 235
+      "validation": 238
     },
     "generated": {},
     "refused": {
@@ -75,9 +79,10 @@
       "<=as_u64(width) -> <as_u64(width)": 1,
       "x>a -> x>=a": 4,
       "<=cap/as_u64(z) -> <cap/as_u64(z)": 4,
-      "bytes>size -> bytes>=size": 6,
-      "width>room-offset -> width>=room-offset": 6,
-      "last=as_u64(instances) -> last=as_u64(end)": 6
+      "bytes>size -> bytes>=size": 9,
+      "width>room-offset -> width>=room-offset": 9,
+      "last=as_u64(instances) -> last=as_u64(end)": 6,
+      "rows.len/4 -> rows.len/5": 1
     },
     "arms": [
       "native-o3",

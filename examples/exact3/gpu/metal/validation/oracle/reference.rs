@@ -174,6 +174,18 @@ mod reference {
             }
         }
         use VertexFormat::*;
+        for bound in [31, 32, 33] {
+            t.vertices[0] = Some(bound);
+            let p = PipelineDesc {
+                vertices: vec![Layout {
+                    step: VertexStep::Vertex,
+                    stride: 16,
+                    attributes: vec![],
+                }],
+            };
+            let ok = t.draw_bounds(&p, false, 3, 2).is_ok();
+            println!("gm_test_header(bound: {bound})=={ok}");
+        }
         for limit in [3, 4, 5] {
             t.vertices[0] = Some(32);
             t.vertices[1] = Some(limit);

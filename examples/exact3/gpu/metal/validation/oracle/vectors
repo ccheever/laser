@@ -137,6 +137,9 @@ gm_validation_threads(x: 64, y: 32, z: 1, a: 4294967295, b: 4294967295, c: 42949
 gm_validation_threads(x: 4, y: 1, z: 1, a: 4294967295, b: 4294967295, c: 4294967295, cap: 1024)==true
 gm_validation_threads(x: 4294967295, y: 4294967295, z: 4294967295, a: 4294967295, b: 4294967295, c: 4294967295, cap: 18446744073709551615)==true
 gm_validation_threads(x: 4294967295, y: 4294967295, z: 4294967295, a: 4294967295, b: 4294967295, c: 4294967295, cap: 18446744073709551614)==false
+gm_test_header(bound: 31)==false
+gm_test_header(bound: 32)==true
+gm_test_header(bound: 33)==true
 gm_test_empty_layout(bound: 3)==false
 gm_test_empty_layout(bound: 4)==true
 gm_test_empty_layout(bound: 5)==true

@@ -85,12 +85,20 @@ if mode=="build": sys.exit()
 root=Path(os.environ["RUST_TREE"])/"gpu/metal"
 (work/"original.rs").write_text(spec.source(root))
 shutil.copyfile("oracle/reference.rs",work/"reference.rs")
-run(["rustc","--edition=2024","-O",work/"reference.rs","-L",work,"-lstatic=candidate",
+run(["rustc","--edition=2024","-O",*getattr(spec,"flags",[]),work/"reference.rs","-L",work,"-lstatic=candidate",
      "-o",work/"reference"],"rustc.log")
 observed=run([work/"reference"],"observed")
 saved=Path("oracle/vectors")
-if mode in ("record","harvest"): saved.write_text(observed)
-assert observed==saved.read_text(),"Rust observations differ from oracle/vectors"
+if mode in ("record","harvest") and not (hasattr(spec,"host_filter") and platform.system()!="Darwin"): saved.write_text(observed)
+expected=saved.read_text()
+skipped=[]
+if hasattr(spec,"host_filter") and platform.system()!="Darwin":
+    if mode in ("record","harvest"):
+        sys.exit("Seeded Apple callback fixtures must be recorded on macOS")
+    expected=spec.host_filter(expected)
+    skipped.append("Apple-only test seed ResumeKeepsGeneration (K fixture replayed)")
+    print(skipped, flush=True)
+assert observed==expected,"Rust observations differ from oracle/vectors"
 if mode=="harvest": sys.exit()
 n=generate()
 tests=test()
@@ -104,4 +112,5 @@ report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_P
             exact3=os.environ["EXACT3_PIN"],rustc=run(["rustc","--version"],"version.log").strip(),
             commands=commands,rung1=dict(approved=approved,residual=total-approved),
             rung2=dict(vectors={group:n},generated=generated,refused=faults,**tests))
+if skipped: report["rung2"]["skipped"]=skipped
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

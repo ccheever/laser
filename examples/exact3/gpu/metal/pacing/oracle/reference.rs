@@ -54,12 +54,28 @@ mod oracle {
                 let paused = mask & 2 != 0;
                 let stopping = mask & 4 != 0;
                 let stale = mask & 8 != 0;
-                let flag = op != 2 || !held;
+                let flag = match op {
+                    1 => true,
+                    2 => !held,
+                    4 => !stale,
+                    _ => false,
+                };
                 for idle in [0, 2, 3, 4] {
                     if op != 1 && idle != 2 {
                         continue;
                     }
-                    let shared = Shared::default();
+                    let shared = if op == 4 && !flag {
+                        #[cfg(target_os = "macos")]
+                        {
+                            Shared::seeded(pacing_tests::PacingSeed::ResumeKeepsGeneration)
+                        }
+                        #[cfg(not(target_os = "macos"))]
+                        {
+                            continue;
+                        }
+                    } else {
+                        Shared::default()
+                    };
                     let arg = if op == 2 { 7 } else { 9 } + u64::from(stale);
                     {
                         let mut s = shared.slot();

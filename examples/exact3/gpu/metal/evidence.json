@@ -20,6 +20,10 @@
       "native": {
         "files": 9,
         "physical_lines": 2297
+      },
+      "pacing": {
+        "files": 6,
+        "physical_lines": 2695
       }
     }
   },
@@ -28,7 +32,8 @@
       "reports",
       "archive",
       "validation",
-      "native"
+      "native",
+      "pacing"
     ],
     "modules": [
       "ticks",
@@ -45,11 +50,12 @@
       "native_errors",
       "native_present",
       "native_host",
-      "native_draw"
+      "native_draw",
+      "gm_pacing"
     ],
-    "exports": 88,
-    "approved": 274,
-    "residual": 202,
+    "exports": 92,
+    "approved": 284,
+    "residual": 229,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -108,19 +114,19 @@
       "exit": 0,
       "rung1": {
         "approved": 8,
-        "residual": 22
+        "residual": 23
       },
       "rung2": {
         "vectors": {
-          "validation": 220
+          "validation": 235
         },
         "generated": {},
         "refused": {
-          "levels==1 -> levels==2": 2,
-          "clear and discard -> clear or discard": 8,
+          "levels==1 -> levels==2": 1,
+          "clear and discard -> clear or discard": 7,
           "<=as_u64(width) -> <as_u64(width)": 1,
           "x>a -> x>=a": 4,
-          "<=cap/as_u64(z) -> <cap/as_u64(z)": 3,
+          "<=cap/as_u64(z) -> <cap/as_u64(z)": 4,
           "bytes>size -> bytes>=size": 6,
           "width>room-offset -> width>=room-offset": 6,
           "last=as_u64(instances) -> last=as_u64(end)": 6
@@ -130,10 +136,10 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 22,
+        "passed": 24,
         "failed": 0
       },
-      "evidence_sha256": "30d12959fdb527804bc663e6a7bb428fe5e27af0434c5843505e80ec93284115"
+      "evidence_sha256": "ff5626b4edac26966694c1de08ff24504301a9fbbe13a23e2b015400b0293c49"
     },
     "native": {
       "exit": 0,
@@ -218,6 +224,36 @@
         ]
       },
       "evidence_sha256": "325674d050b21f198a8d68befcd465c8a8fe35266a7c61c84d106c4006013d3e"
+    },
+    "pacing": {
+      "exit": 0,
+      "rung1": {
+        "approved": 10,
+        "residual": 26
+      },
+      "rung2": {
+        "vectors": {
+          "pacing": 186
+        },
+        "generated": {},
+        "refused": {
+          "bits>=0x3f800000 -> bits>0x3f800000": 1,
+          "range[2]=rate -> range[2]=0": 5,
+          "s[2]>=4 -> s[2]>4": 1,
+          "s[7]!=argument -> s[7]==argument": 3,
+          "s[4]!=argument -> s[4]==argument": 2,
+          "s[6]=now -> s[6]=0": 2,
+          "s[8]=s[8]+1 -> s[8]=s[8]+2": 2
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 19,
+        "failed": 0
+      },
+      "evidence_sha256": "9d14762b6c87418f453a7e890b5e031751b2f4ddff506a10e88ca1f9d731c369"
     }
   },
   "vendor_blobs": 45,
@@ -259,6 +295,10 @@
     },
     {
       "command": "cd $GM_WORK/groups/native && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/pacing && bash ./check.sh",
       "exit": 0
     },
     {
@@ -466,6 +506,18 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_callback_begun_before_a_pause_is_retired_after_the_resume",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test m3_m4 m3_preferred_frame_latency_validation_and_delivery",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib missed_updates_release_drawables_and_the_idle_link_pauses",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -581,7 +633,10 @@
       "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read",
       "seeded_two_close_failures_end_the_session_without_repeated_retains",
       "texture_upload_spans_two_staging_runs_with_padding",
-      "steady_indexed_indirect_frames_make_zero_allocations"
+      "steady_indexed_indirect_frames_make_zero_allocations",
+      "pacing: a_callback_begun_before_a_pause_is_retired_after_the_resume",
+      "pacing: m3_preferred_frame_latency_validation_and_delivery",
+      "pacing: missed_updates_release_drawables_and_the_idle_link_pauses"
     ]
   }
 }

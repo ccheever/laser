@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/pacing.rs,699,src,partial,2,gm_pacing.lsrk,K owns callback generation and delivery and replacement and idle transitions. Rust owns mutex and wake effects and detach and device lookup.
-gpu/metal/src/ffi/link.rs,572,src,partial,2,gm_pacing.lsrk,K assigns the native frame rate range. Rust owns the delegate and run loop and synchronous job channel.
+gpu/metal/src/pacing.rs,699,src,partial,3,gm_pacing.lsrk,K owns callback generation and delivery and replacement and idle transitions. Rust owns mutex and wake effects and detach and device lookup.
+gpu/metal/src/ffi/link.rs,572,src,partial,3,gm_pacing.lsrk,K assigns the native frame rate range. Rust owns the delegate and run loop and synchronous job channel.
 gpu/metal/src/pacing_tests.rs,489,test,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/src/pacing_fault_tests.rs,256,test,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/src/oldest_tests.rs,144,test,untouched,0,,Original Rust fixture or implementation.

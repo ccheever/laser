@@ -16,3 +16,4 @@ faults=[("levels==1","levels==2"),("clear and discard","clear or discard"),
         ("<=as_u64(width)","<as_u64(width)"),("x>a","x>=a"),
         ("<=cap/as_u64(z)","<cap/as_u64(z)"),("bytes>size","bytes>=size"),
         ("width>room-offset","width>=room-offset"),("last=as_u64(instances)","last=as_u64(end)")]
+faults += [("rows.len/4", "rows.len/5")]

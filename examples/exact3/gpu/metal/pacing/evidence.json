@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 -O $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/reference",
+      "command": "rustc --edition=2024 -O --cfg test -C debug-assertions=yes $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/reference",
       "exit": 0
     },
     {
