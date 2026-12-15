@@ -174,33 +174,42 @@ pub fn limits() {
     let site = views.nodes().find(|n| n.use_id == call).unwrap().node;
     let mut cases = 0;
     for unsettled in [false, true] {
-        for links in [62, 63, 64, 65, 319, 320, 321] {
-            let mut p = p.clone();
-            let mut body = derive(prop);
-            body.push(40);
-            for _ in 0..links {
-                let mut d = p.derives[prop as usize].clone();
-                d.owner = None;
-                d.unsettled = unsettled;
-                d.body = append(&mut p, &body);
-                body = derive(p.derives.len() as u32);
+        for visible in [false, true] {
+            for links in [62, 63, 64, 65, 319, 320, 321] {
+                let mut p = p.clone();
+                let mut body = derive(prop);
                 body.push(40);
-                p.derives.push(d);
+                for _ in 0..links {
+                    let mut d = p.derives[prop as usize].clone();
+                    d.owner = visible.then_some(p.component_defs[0].arm);
+                    d.unsettled = unsettled;
+                    d.body = append(&mut p, &body);
+                    body = derive(p.derives.len() as u32);
+                    body.push(40);
+                    p.derives.push(d);
+                }
+                let code = append(&mut p, &body);
+                let views = reference::resolved_use::UseViews::new(&p);
+                let n = views.resolve(site, call).unwrap();
+                let k = resolved_use::UseViews::new(&p);
+                let node = k.resolve(site, call).unwrap();
+                let want = n.argument_alias(code);
+                assert_eq!(want.is_some(), links <= 320);
+                assert_eq!(node.argument_alias(code), want);
+                if visible {
+                    assert_eq!(
+                        n.literal_value(code).is_some(),
+                        links < 64,
+                        "prop at depth {links} unsettled {unsettled}"
+                    );
+                }
+                assert_eq!(
+                    node.literal_value(code),
+                    n.literal_value(code),
+                    "links {links} unsettled {unsettled}"
+                );
+                cases += 1;
             }
-            let code = append(&mut p, &body);
-            let views = reference::resolved_use::UseViews::new(&p);
-            let n = views.resolve(site, call).unwrap();
-            let k = resolved_use::UseViews::new(&p);
-            let node = k.resolve(site, call).unwrap();
-            let want = n.argument_alias(code);
-            assert_eq!(want.is_some(), links <= 320);
-            assert_eq!(node.argument_alias(code), want);
-            assert_eq!(
-                node.literal_value(code),
-                n.literal_value(code),
-                "links {links} unsettled {unsettled}"
-            );
-            cases += 1;
         }
         // A binary tree with sixteen levels charges 65,535 derives.
         let mut p = p.clone();
