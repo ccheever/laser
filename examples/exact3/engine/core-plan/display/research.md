@@ -67,9 +67,9 @@ The manifest supplies layout and radix in the new graph. The lead
 supplies base text and the common schema once.
 
 [Observed] The release library has 719 Lean-approved and 666 residual
-sites. The replay and wasm32 build each have 872 approved and 720 residual
-sites. Residual checks stay enabled. The Rust differential covers 671
-distinct answers from the public harness and 206 scope traces. An observer
+sites. The replay and wasm32 build each have 877 approved and 720 residual
+sites. Residual checks stay enabled. The Rust differential covers 682
+distinct harvested answers and 206 scope traces. An observer
 renames the reference scope entry in a disposable copy and records its
 inputs and answer without changing its body or any test. The independent
 adapter run replaces all three modules. Integration tests exercise cache
@@ -89,14 +89,14 @@ operation. There are no assigned Rust test files.
 
 [Observed] A git archive of display and the shared schema built from
 an empty cache, with no Rust tree or lane variables. The three Laser
-arms and Node ran 122 test functions over 877 Rust answers and 479 private
+arms and Node ran 127 test functions over 888 Rust answers and 479 private
 cases. Three explicit faults changed a carried ID, the TextInput branch
 and a diagnostic string. Each failed its Laser test subset. The
 per-file sample now uses the default kmutate maximum, seed 1 and
 the native development build with the same committed packet corpus.
 The shared compiler changed during an earlier run. The new check
-compares the SHA-256 of the executable at entry and exit. The steering
-evidence uses Update 3 with the Rust 1.100.1 reference.
+compares the SHA-256 of the executable at entry and exit. The current
+evidence uses Update 5 with the Rust 1.100.1 reference.
 
 [Observed] The steering audit used the active compiler pin from the
 environment. The shared scan attributed seven false alarms and zero
