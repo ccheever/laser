@@ -57,6 +57,23 @@ fn probe(i: u32, seed: u64) -> bool {
             direction: [n as i32, 0, -1],
         }),
     };
+    let prefix = &text.as_bytes()[..text.len().min(10)];
+    let reserved_topic = text.starts_with("exact.dev/");
+    let code = if reserved_topic { 761 } else { 0 };
+    assert_eq!(k::gc_queue_capsule_topic(prefix).unwrap(), code);
+    assert_eq!(
+        k::gc_queue_request(at, at, 5, true, true, false, prefix).unwrap(),
+        code
+    );
+    let other = if n & 1 == 0 {
+        text.as_bytes()
+    } else {
+        payload.as_slice()
+    };
+    assert_eq!(
+        k::gc_queue_name_part(text.as_bytes(), other).unwrap(),
+        text.as_bytes() == other
+    );
     let kind = match i % 8 {
         0 => InputKind::Pressed(text.clone()),
         1 => InputKind::Released(text.clone()),
@@ -236,8 +253,8 @@ fn probe(i: u32, seed: u64) -> bool {
     }
     let ticks = [0, seed >> 7, u64::MAX];
     let tags = [4, 5, 4];
-    let mut events = [0u32; 4];
-    let mut args = [0u32; 3];
+    let mut events = [99u32; 4];
+    let mut args = [88u32; 3];
     let insert_arg = i % 8 == 4;
     let plan = k::gc_queue_publish(
         0,
@@ -254,6 +271,12 @@ fn probe(i: u32, seed: u64) -> bool {
     )
     .unwrap();
     let slot = ticks.partition_point(|&t| t <= at);
+    let mut search = k::gc_queue_search(ticks.len().try_into().unwrap()).unwrap();
+    while search.lo != search.hi {
+        let tick = ticks[usize::try_from(search.probe).unwrap()];
+        assert!(k::gc_queue_reply(&mut search, tick, at).unwrap());
+    }
+    assert_eq!(usize::try_from(search.lo).unwrap(), slot);
     let before = tags[..slot].iter().filter(|&&kind| kind == 4).count();
     let mut expect = vec![0, 1, 2];
     expect.insert(slot, 3);
@@ -267,6 +290,7 @@ fn probe(i: u32, seed: u64) -> bool {
         assert_eq!(plan.arguments, 3);
         assert_eq!(args.as_slice(), expect);
     } else {
+        assert_eq!(args, [88; 3]);
         assert_eq!(plan.arguments, 0)
     }
     let Ok(event) = decoded else {

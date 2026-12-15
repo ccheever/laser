@@ -39,7 +39,7 @@ def integrate(ev, run, root, work, target, cli, clean):
     run(3, 'stock', ['python3', helper / 'integrate.py', 'stock', 'bake'])
     reference = suite('reference')
     run(3, 'bindings', ['rustc', '--edition=2024', '--crate-name', 'cli_k', '--crate-type', 'rlib',
-                        '-O', 'abi/bake.rs', '-L', 'native=.', '-l', 'static=bake', '-o', 'libcli_k.rlib'])
+                        '-O', 'bridge.rs', '-L', 'native=.', '-l', 'static=bake', '-o', 'libcli_k.rlib'])
     run(3, 'install', ['python3', root / 'oracle/adapter/install.py'])
     env.update(CLI_WORK=str(work), RUSTC_WRAPPER=str(helper / 'compiler.py'),
                RUSTDOCFLAGS=f'-L dependency={work} --extern cli_k={work}/libcli_k.rlib')

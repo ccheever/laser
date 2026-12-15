@@ -2,13 +2,15 @@
 
 ## Results
 
-All 166 differential vectors and 15 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 27 manually seeded mutations. A separate kmutate run rejected 117 of 120 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 3 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
+All 166 differential vectors and 17 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 30 manually seeded mutations. A separate kmutate run rejected 147 of 151 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 4 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
 
-Lean verification passed with 213/329 approved and 116 residual sites on native64 and 213/329 approved and 116 residual sites on wasm32 for the production unit in `modules`. The standalone build passed with RUST_TREE unset.
+Lean verification passed with 239/363 approved and 124 residual sites on native64 and 239/363 approved and 124 residual sites on wasm32 for the production unit in `modules`. The standalone build passed with RUST_TREE unset.
 
-The reference and integrated audio-player suites each passed 32 tests. The integrated suite recorded 32 named test threads and 93 distinct observed K functions. The web-sounding suite passed 17 tests with 5 named K callers. The per-test contract requires 1,473 distinct test and entry pairs. The deliberate return-value corruptions are recorded separately. Neither tracing nor seeded mutations establish exhaustive branch coverage.
+The reference and integrated audio-player suites each passed 32 tests. The integrated suite recorded 32 named test threads and 94 distinct observed K functions. The web-sounding suite passed 17 tests with 5 named K callers. The per-test contract requires 1,473 distinct test and entry pairs. The deliberate return-value corruptions are recorded separately. Neither tracing nor seeded mutations establish exhaustive branch coverage.
 
 ## State and execution
+
+The check requires a freestanding Audio and Player Wasm module. It records the sorted player exports instead of a linker-dependent byte count. K constructs Player messages using the decimal writer from base 006. The Audio dependency supplies the nested reason. Of 64 local exports, 51 were observed directly in the original crate tests. Supplemental cases and examples exercise all remaining exports. The traces are recorded separately.
 
 K owns clock, reserve decisions, ledgers and receipt requests, skip credit, tick advancement, fades, gain and PCM output. The integrated build joins the vendored Audio bank, wire decoder, scheduler inputs, mixer and ledger with the player. The same combined unit builds for Wasm. Its native Rust binding uses Audio’s const_eval_select bridge for two const functions, with RUSTC_BOOTSTRAP scoped to laser_k. The caller supplies typed buffers and dispatches requests. Music supplies tick sizing and mixing in K. The MusicScheduler object, factory, sound events, bank handles, device callback, mutexes, Arc and atomics are Rust services.
 
@@ -20,14 +22,14 @@ The handoff rejects an empty or oversized packet before a full queue. Tests incl
 
 ## Audit boundaries
 
-K controls the packet queue, admission, drain order and music requests. Rust owns Arc/Mutex, payload storage, scheduler and stream factory calls, and u32 music buffer conversions. K controls playback, mixer, batch and bank decoding, ledger requests and reservations. Rust retains typed storage, debug seed selection, receipt dispatch, volume error text and u32 slice limits on reservations and output. K controls stream configuration, ring admission and draining, generation, pause, stereo order and tail clearing. Rust owns locks, atomics, host copies, error formatting for bank, rate and open failures, and u32 slice conversions.
+K controls the packet queue, admission, drain order and music requests. Rust owns Arc/Mutex, payload storage, scheduler and stream factory calls, and u32 music buffer conversions. K controls playback, mixer, batch and bank decoding, ledger requests, reservations and volume refusal text. Rust retains typed storage, debug seed selection, receipt dispatch and u32 slice limits on reservations and output. K controls generation, ring admission and draining, pause, stereo order, silence, and bank, tick and sample-rate messages. Rust supplies locks, atomics, host copies, Audio error details and u32 slice conversions.
 
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for failure reproductions and their regression checks.
 
 ## Reproduction limits
 
-The original dependency copies came from integration d45a2a5d. Base files were compared with snapshot 006 at f871cbfb9. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
+The original dependency copies came from integration d45a2a5d. Base files were compared with snapshot 006 at 49a000de2. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
 
 ## Paired baseline
 
-In 11 paired runs of 100,000 stretch calls, Rust took a median 50,500 ns and K including the ABI took 77,875 ns (1.54 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.
+In 11 paired runs of 100,000 stretch calls, Rust took a median 52,667 ns and K including the ABI took 81,292 ns (1.54 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.

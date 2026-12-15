@@ -118,14 +118,22 @@ impl View {
         }
     }
     fn statements(&mut self, body: &[Stmt]) {
+        let block = self.begin(17, Span::default(), b"");
         for s in body {
+            let (kind, span, name) = match s {
+                Stmt::Command { name, span, .. } => (5, *span, name.as_str()),
+                Stmt::If { .. } => (18, Span::default(), ""),
+                Stmt::Match { .. } => (19, Span::default(), ""),
+                Stmt::MatchArms { .. } => (25, Span::default(), ""),
+                Stmt::Call { .. } => (26, Span::default(), ""),
+                _ => (16, Span::default(), ""),
+            };
+            let pos = self.begin(kind, span, name.as_bytes());
             match s {
-                Stmt::Command { name, args, span } => {
-                    let pos = self.begin(5, *span, name.as_bytes());
+                Stmt::Command { args, .. } => {
                     for e in args {
                         self.expr(e);
                     }
-                    self.end(pos);
                 }
                 Stmt::If {
                     then, otherwise, ..
@@ -146,7 +154,9 @@ impl View {
                 Stmt::Call { body, .. } => self.statements(body),
                 _ => {}
             }
+            self.end(pos);
         }
+        self.end(block);
     }
     pub fn file(file: &File, profile: u8) -> Self {
         let mut v = Self::default();
@@ -224,9 +234,8 @@ impl View {
         use contract_lower::tags::{attr_valued, AttrTarget::*};
         let mut plain = a.clone();
         if profile == 4 {
-            while let Some((_, name)) = contract_syntax::state::state_of(&plain.name) {
-                plain.name = name.to_owned();
-            }
+            let offset = plain_index(&plain.name);
+            plain.name.drain(..offset);
         }
         let a = &plain;
         let span = a.span;

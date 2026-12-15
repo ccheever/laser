@@ -30,9 +30,15 @@ pub fn audit_probe() -> String {
     let spacing = ctx.letter_spacing();
     let data = seam::base64_decode("YWJj");
     let reply = seam::reply(r#"{"lists":["YWJj"],"frame":true,"notes":["hello"]}"#);
-    let more = more();
+    let path = subject::Path2d::new();
+    let exceptions = [
+        path.arc(0.,0.,-0.125,0.,1.).unwrap_err(),
+        path.arc_to(1.,2.,3.,4.,-5.).unwrap_err(),
+        path.round_rect_with_radii(0.,0.,2.,3.,&[]).unwrap_err(),
+    ];
+    let more = (more(), exceptions);
     format!(
-        "{more} {causes:?} {invalid:?} {valid} {lengths:?} {fonts:?} {spacing} {data:?} {reply:?}"
+        "{more:?} {causes:?} {invalid:?} {valid} {lengths:?} {fonts:?} {spacing} {data:?} {reply:?}"
     )
 }
 

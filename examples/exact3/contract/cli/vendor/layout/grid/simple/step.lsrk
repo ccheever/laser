@@ -1,0 +1,100 @@
+// Each run owns its cursor, column facts, measurement and publication
+// state. The typed loan contains one operation reply. No reference to a
+// child or an API object survives this boundary.
+@export_abi
+fn gd_simple_start(a: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=7 or s.len!=160: return 0
+	for i in 0..<160: s[i]=0
+	if a[0]<1 or a[0]>4096 or a[1]<1 or a[1]>32 or a[2]<0: return 0
+	s[0]=1
+	s[2]=a[0]
+	s[3]=a[1]
+	s[4]=a[2]
+	if a[3]>0: s[19]=a[3]
+	if a[4]>0: s[32]=a[4]
+	s[33]=a[5]
+	s[34]=a[6]
+	return 1
+
+fn gd_simple_advance(op: u32,a: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if op==1: return gd_simple_track(a:,edit s:)
+	if op==2: return gd_simple_scan(a:,edit s:)
+	if op==3: return gd_simple_limit(a:,edit s:)
+	if op==4: return gd_simple_contribution(a:,edit s:)
+	if op==5: return 6
+	if op==6:
+		s[5]=s[5]+1
+		return gd_simple_next_child(edit s:)
+	if op==7:
+		s[35]=a[0]
+		for i in 0..<as_u32(s[3]):
+			s[96+i]=a[1+i]
+			s[128+i]=a[33+i]
+		if s[6]!=0: return 8
+		return 10
+	if op==8: return gd_simple_bound(a:,edit s:)
+	if op==9:
+		if a[0]>s[20]: return 0
+		return 30
+	if op==10:
+		if a[0]<0 or a[0]>1 or a[1]<0 or a[1]>1 or a[2]!=0: return 0
+		s[1]=s[1]+1
+		if s[1]<s[4]: return 10
+		s[1]=0
+		return 11
+	if op==11: return gd_simple_area(a:,final_pass: false,edit s:)
+	if op==12:
+		let action=gd_simple_probe(a:,s:)
+		if action==0: return 0
+		if action==5: return 31
+		s[36]=as_i64(action)
+		return 13
+	if op==13: return gd_simple_row(a:,edit s:)
+	if op==14: return 31
+	if op==15:
+		s[35]=gd_simple_add(a: s[35],b: a[1])
+		s[39]=a[0]
+		s[55]=gd_simple_add(a: a[0],b: a[2])
+		s[37]=a[3]
+		s[38]=0
+		if a[3]!=0 and a[4]!=0 and a[5]!=0 and a[6]==s[5] and a[7]!=0 and a[8]!=0 and a[9]!=0 and a[10]!=0: s[38]=1
+		return 22
+	if op==22: return gd_simple_area(a:,final_pass: true,edit s:)
+	if op==16:
+		let action=gd_simple_final(a)
+		if action==0: return 0
+		s[36]=as_i64(action)
+		return 17
+	if op==17: return gd_simple_place_child(a:,edit s:)
+	if op==18:
+		s[45]=gd_simple_add(a: s[45],b: a[0])
+		s[46]=gd_simple_add(a: s[46],b: a[1])
+		return 19
+	if op==19:
+		s[1]=s[1]+1
+		if s[1]<s[5]: return 22
+		return 20
+	if op==20: return gd_simple_finish(a:,edit s:)
+	return 0
+
+@export_abi
+fn gd_simple_step(op: u32,a: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if s.len!=160: return 0
+	if a.len!=65 or s[0]!=as_i64(op) or op==0 or op==21:
+		s[0]=0
+		return 0
+	var next=gd_simple_advance(op:,a:,edit s:)
+	if next==30 or next==31:
+		s[1]=s[1]+1
+		if s[1]==s[5]:
+			s[1]=0
+			if next==30: next=10
+			else: next=15
+		else:
+			if next==30: next=8
+			else: next=11
+	s[0]=as_i64(next)
+	return next

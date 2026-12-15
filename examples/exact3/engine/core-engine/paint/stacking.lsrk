@@ -66,23 +66,41 @@ fn ce_stack_read(kind, mode, display, parent: u32, z: i32, opacity: u32, image, 
 	if policy and not authored: flags=flags|4
 	return ce_stack_pack(flags:,z:height)
 
+// The low word sizes the two sibling loans. Only the widest group
+// is live at once. The high word bounds the published triples. Reject
+// malformed cumulative offsets before staging any candidate changes.
+@export_abi
+fn ce_stack_room(nodes: Slice[u32], total: u32) -> u64:
+	facets no_gc, fuel
+	if nodes.len%2!=0 or total>1431655765: return 18446744073709551615
+	var prior: u32=0
+	var width: u32=0
+	for i in 0..<nodes.len/2:
+		let end=nodes[2*i+1]
+		if end<prior: return 18446744073709551615
+		if end-prior>width: width=end-prior
+		prior=end
+	if prior!=total: return 18446744073709551615
+	return (as_u64(total*3)<<32)|as_u64(width)
+
 // Nodes are preorder pairs (node, cumulative children). Only the candidate
 // is mutable. Resolve each sibling group in reverse parent order so all
 // escaping potentials are final. Publish one prefix of triples after success.
 @export_abi
 fn ce_stack_publish(edit rows: Slice[u64], nodes, children: Slice[u32], edit flags: Slice[u32], edit mask: Slice[u8], edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if not ce_stacking_valid(rows) or nodes.len%2!=0: return SC_NONE
-	if flags.len<children.len or mask.len<children.len or dst.len/3<children.len: return SC_NONE
+	if not ce_stacking_valid(rows): return SC_NONE
+	let room=ce_stack_room(nodes:,total:children.len)
+	if room==18446744073709551615: return SC_NONE
+	let width=as_u32(room)
+	if flags.len<width or mask.len<width or dst.len<as_u32(room>>32): return SC_NONE
 	var end=children.len
 	var count: u32=0
 	var cursor=nodes.len
 	while cursor>0:
 		cursor-=2
-		if nodes[cursor+1]!=end: return SC_NONE
 		var start: u32=0
 		if cursor!=0: start=nodes[cursor-1]
-		if start>end: return SC_NONE
 		if start==end: continue
 		let n=end-start
 		for i in 0..<n:
@@ -109,7 +127,6 @@ fn ce_stack_publish(edit rows: Slice[u64], nodes, children: Slice[u32], edit fla
 		let value=(prior&0xffffff9fffffffff)|(as_u64(exports)<<37)
 		if ce_stack_put(edit rows:,id:parent,value:,erase:false)!=0: return SC_NONE
 		end=start
-	if end!=0: return SC_NONE
 	return count
 
 @export_abi

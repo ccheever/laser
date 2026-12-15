@@ -62,3 +62,10 @@ def kept_declaration():
 # The product constructor borrows the same raw sample as viewport.
 viewport = ('viewport/vendor/core/types', 'viewport/vendor/core/fonts/range',
             'viewport/vendor/core/geometry/env', 'viewport/sample')
+
+
+def column_index():
+    # Weight-table selection does not read the metric row store.
+    metrics = join('vendor/kernel/schema/metrics')
+    start = metrics.index('fn sc_column_index(')
+    return metrics[start:metrics.index('\n\n', start)] + '\n'
