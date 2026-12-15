@@ -1,0 +1,107 @@
+// Inputs 0..2 are hover, focus and last child. Attribute inputs
+// start at 65536. The value 65536 means absent even for key zero.
+fn core_style_attr(attrs: Arena[u32], key: u32) -> u32:
+	facets no_gc, fuel
+	let n=attrs.len
+	for i in 0..<n:
+		if (attrs.at(i)&65535)==key: return i
+	return n
+
+fn core_style_matches(flags: u32, attrs: Arena[u32], r: CoreStyleRule) -> bool:
+	facets no_gc, fuel
+	if (r.flags&7&flags)!=(r.flags&7): return false
+	if (r.flags&8)==0: return true
+	let i=core_style_attr(attrs:, key: r.attribute&65535)
+	return i<attrs.len and attrs.at(i)==r.attribute
+
+// Look only at subscribers of this input. Compare against a virtual
+// edit so that allocation failure never needs an inverse edit.
+fn core_style_affected(flags: u32, attrs: Arena[u32], r: CoreStyleRule, code, value: u32) -> bool:
+	facets no_gc, fuel
+	let before=core_style_matches(flags:, attrs:, r:)
+	if code>=65536:
+		let after=(flags&r.flags&7)==(r.flags&7) and value==(r.attribute>>16)
+		return before!=after
+	let mask=1<<code
+	var next=flags|mask
+	if value==65536: next=flags&(7-mask)
+	return before!=core_style_matches(flags: next, attrs:, r:)
+
+fn core_style_set(code, value: u32, edit flags: u32, edit attrs: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	if value>65536 or (code>2 and code<65536) or code>131071: return CORE_MALFORMED_STYLE
+	if code<3:
+		let mask=1<<code
+		if value==65536:
+			flags=flags&(7-mask)
+		else:
+			flags=flags|mask
+		return CORE_OK
+	let key=code-65536
+	let i=core_style_attr(attrs:, key:)
+	let pair=key|(value<<16)
+	if i==attrs.len:
+		if value!=65536 and not attrs.push(pair): return CORE_ALLOCATION_REFUSED
+	else:
+		if value==65536:
+			attrs[i]=attrs.at(attrs.len-1)
+			attrs.pop()
+		else:
+			attrs[i]=pair
+	return CORE_OK
+
+fn core_style_update(ir: CoreStyleIr, rules: Arena[CoreStyleRule], subs: Arena[CoreStyleSubscription], code, value: u32, edit flags: u32, edit attrs: Arena[u32], edit changed: bool) -> u32:
+	facets no_gc, fuel
+	let range=core_style_subscribers(ir:, subs:, code:)
+	var result=false
+	for i in 0..<range.count:
+		let r=rules.at(ir.rules.offset+subs.at(range.offset+i).rule)
+		if core_style_affected(flags:, attrs:, r:, code:, value:):
+			result=true
+			break
+	let status=core_style_set(code:, value:, edit flags:, edit attrs:)
+	if status==CORE_OK: changed=result
+	return status
+
+fn core_inline_find(rows: Arena[CoreStyleRule], p: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows.at(mid).property<p:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+fn core_style_same(a, b: CoreStyleValue) -> bool:
+	return a.tag==b.tag and a.a==b.a and a.b==b.b and a.c==b.c
+
+fn core_inline_set(r: CoreStyleRule, remove: bool, edit rows: Arena[CoreStyleRule], edit changed: bool) -> u32:
+	facets no_gc, fuel
+	let p=r.property
+	if p==0 or (p>87 and p<32768) or p>65535: return CORE_MALFORMED_STYLE
+	if not remove and not core_sir_rule_valid(r): return CORE_MALFORMED_STYLE
+	let i=core_inline_find(rows:, p:)
+	let n=rows.len
+	let found=i<n and rows.at(i).property==p
+	if remove:
+		if found:
+			for j in i+1..<n:
+				rows[j-1]=rows.at(j)
+			rows.pop()
+		changed=found
+		return CORE_OK
+	if found:
+		let old=rows.at(i)
+		changed=old.form!=r.form or old.token!=r.token or not core_style_same(a: old.value, b: r.value)
+	else:
+		if not rows.push(r): return CORE_ALLOCATION_REFUSED
+		var j=n
+		while j>i:
+			rows[j]=rows.at(j-1)
+			j-=1
+		changed=true
+	rows[i]=r
+	return CORE_OK

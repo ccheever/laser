@@ -1,6 +1,7 @@
 """Keep Rust declarations and populate the Rust view of K static strings."""
 import re
 from pathlib import Path
+from groups import inputs
 
 
 def adapter(entry,original,impl):
@@ -15,7 +16,7 @@ def adapter(entry,original,impl):
         head=head.replace("use std::f64::consts::FRAC_PI_4;","")
         masks=original[original.index("    /// Browser may pan left."):original.index("    /// Constructs a bitmask")]
         assert "fn " not in head and "fn " not in masks
-        k=Path("gesture_types.lsrk").read_text().split("fn motion_gesture_spec_reason")[1].split("@export_abi")[0]
+        k=inputs()["gesture_types"].read_text().split("fn motion_gesture_spec_reason")[1].split("@export_abi")[0]
         msgs=re.findall('s: b("[^"]+")',k)
         assert len(msgs)==14
         reasons="const REASONS:&[&str]=&["+','.join(msgs)+"];"
@@ -30,7 +31,7 @@ def adapter(entry,original,impl):
         head+=original[original.index("/// Secondary scalar"):original.index("impl GestureProgram {")]
         head+=original[original.index("/// Output events"):original.index("pub(crate) fn eval_scalar_bounds")]
         assert "fn " not in head
-        k=Path("gesture_program.lsrk").read_text().split("fn motion_program_reason")[1].split("@export_abi")[0]
+        k=inputs()["gesture_program"].read_text().split("fn motion_program_reason")[1].split("@export_abi")[0]
         msgs=re.findall('s: b("[^"]+")',k)
         assert len(msgs)==32
         reasons="pub(crate) const PROGRAM_REASONS:&[&str]=&["+','.join(msgs)+"];"
@@ -38,10 +39,10 @@ def adapter(entry,original,impl):
     if entry=="gesture_dsl":
         head=original[:original.index("/// Parses and validates")]
         assert "fn " not in head
-        k=Path("gesture_dsl.lsrk").read_text().split("fn motion_dsl_reason")[1].split("@export_abi")[0]
+        k=inputs()["gesture_dsl"].read_text().split("fn motion_dsl_reason")[1].split("@export_abi")[0]
         msgs=re.findall('s: b("[^"]+")',k)
         assert len(msgs)==45
-        spec=Path("gesture_types.lsrk").read_text().split("fn motion_gesture_spec_reason")[1].split("@export_abi")[0]
+        spec=inputs()["gesture_types"].read_text().split("fn motion_gesture_spec_reason")[1].split("@export_abi")[0]
         spec_msgs=re.findall('s: b("[^"]+")',spec)
         assert len(spec_msgs)==14
         reasons="const DSL_REASONS:&[&str]=&["+','.join(msgs)+"];"
@@ -53,7 +54,7 @@ def adapter(entry,original,impl):
         return impl.replace("// DECLARATIONS",head.replace("actions: Vec<ScriptAction>","words: Vec<u64>"))
     if entry=="gesture_arena_mod":
         head=original[:original.index("use crate::property::Value;")]
-        k=Path("gesture_arena_mod.lsrk").read_text().split("fn motion_arena_reason")[1].split("fn motion_arena_time")[0]
+        k=inputs()["gesture_arena_mod"].read_text().split("fn motion_arena_reason")[1].split("fn motion_arena_time")[0]
         msgs=re.findall('s: b("[^"]+")',k)
         assert len(msgs)==6
         reasons="const SAMPLE_REASONS:&[&str]=&["+','.join(msgs)+"];"
@@ -65,7 +66,7 @@ def adapter(entry,original,impl):
         head+=original[original.index("/// Live geometry"):original.index("#[derive(Debug, Clone, PartialEq)]\nenum Neighbor")]
         head+=original[original.index("/// One mounted row"):original.index("#[derive(Debug, Clone)]\nstruct ArmedState")]
         assert "fn " not in head
-        k=Path("gesture_reorder_helpers.lsrk").read_text()
+        k=inputs()["gesture_reorder_helpers"].read_text()
         for name,value in re.findall(r"^const MOTION_GESTURE_REORDER_(REORDER_\w+): \w+=(.+)$",k,re.M):
             head=re.sub(r"("+name+r": \w+ = )[^;]+;",lambda m:m[1]+value+";",head)
         return impl.replace("// DECLARATIONS",head).replace("// ROWS",Path("oracle/reorder_rows.rs").read_text())

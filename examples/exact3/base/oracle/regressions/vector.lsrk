@@ -26,3 +26,31 @@ pub fn test_base_vector_short_trace() -> bool:
 	var pairs: FixedArray[u64, 2]=fixed_new()
 	if base_bytes(src: b"x", ops: ops.as_slice(), edit dst: dst.as_mut_slice(), edit trace: trace.as_mut_slice().take_mut(0))!=-1: return false
 	return base_records(src: src.as_slice(), ops: ops.as_slice(), edit dst: pairs.as_mut_slice(), edit trace: trace.as_mut_slice().take_mut(0))==-1
+
+@export_abi
+pub fn test_base_vector_spill() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 2049]=fixed_new()
+	src[0]=19
+	src[1024]=73
+	src[2048]=91
+	var dst: FixedArray[u8, 2049]=fixed_new()
+	var ops: FixedArray[u64, 1]=fixed_new()
+	ops[0]=0x80100000000
+	var trace: FixedArray[u64, 1]=fixed_new()
+	if base_bytes(src: src.as_slice(), ops: ops.as_slice(), edit dst: dst.as_mut_slice(), edit trace: trace.as_mut_slice())!=2049: return false
+	return trace[0]==2049 and dst[0]==19 and dst[1024]==73 and dst[2048]==91
+
+@export_abi
+pub fn test_base_records_spill() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u64, 258]=fixed_new()
+	src[0]=19
+	src[129]=73
+	src[257]=91
+	var dst: FixedArray[u64, 258]=fixed_new()
+	var ops: FixedArray[u64, 1]=fixed_new()
+	ops[0]=0x8100000000
+	var trace: FixedArray[u64, 1]=fixed_new()
+	if base_records(src: src.as_slice(), ops: ops.as_slice(), edit dst: dst.as_mut_slice(), edit trace: trace.as_mut_slice())!=129: return false
+	return trace[0]==129 and dst[0]==19 and dst[129]==73 and dst[257]==91

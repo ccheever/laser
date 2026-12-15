@@ -1,0 +1,35 @@
+fn tui_label_case(tag: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let n=tui_label(tag:, edit dst: dst.as_mut_slice())
+	if n!=expected.len or not dst.as_slice().eq_at(0, expected): return false
+	return tui_label(tag:, edit dst: dst.as_mut_slice().take_mut(n-1))==0xffffffff
+
+fn tui_text_case(raw: Slice[u8], phase: u32, label: Slice[u8], mode: u32, answer: Slice[u8]) -> bool:
+	facets fuel
+	if tui_phase(raw)!=phase or not tui_label_case(tag: phase, expected: label): return false
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=tui_overlay(raw:, edit dst: dst.as_mut_slice().take_mut(answer.len))
+	if mode<3: return n==mode and tui_label_case(tag: 6+mode, expected: answer)
+	if n!=answer.len+3 or not dst.as_slice().eq_at(0,answer): return false
+	return tui_overlay(raw:, edit dst: dst.as_mut_slice().take_mut(answer.len-1))==0xfffffffe
+
+fn tui_diag_case(mask: u32, file: Slice[u8], line, column: u32, id, message, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=tui_diagnostic(mask:, file:, line:, column:, id:, message:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	return tui_diagnostic(mask:, file:, line:, column:, id:, message:, edit dst: dst.as_mut_slice().take_mut(n-1))==0xffffffff
+
+pub fn test_tui_label_boundary() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if tui_label(tag: 12, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_overlay(raw: b"\x80", edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_phase(b"\xff")!=0xffffffff: return false
+	if tui_diagnostic(mask: 1,file: b"\x80",line: 0,column: 0,id: b"",message: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_diagnostic(mask: 1,file: b"",line: 0,column: 0,id: b"\x80",message: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_diagnostic(mask: 1,file: b"",line: 0,column: 0,id: b"",message: b"\x80",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_profile(net: false, sqlite: false)!=0 or tui_profile(net: true, sqlite: false)!=1: return false
+	if tui_profile(net: false, sqlite: true)!=2 or tui_profile(net: true, sqlite: true)!=2: return false
+	return tui_label_case(tag: 10, expected: b"net") and tui_label_case(tag: 11, expected: b"sqlite")

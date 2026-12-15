@@ -73,3 +73,11 @@ def generated(lib, run):
 dependents=["exact-core-layout"]
 required+=["core_resolve_tokens","core_token_walk"]
 required_calls=[("exact-core-layout","core_style_admitted"),("exact-core-plan","core_style_compute")]
+native_cases.append("sandbox_edges")
+focus_keys["wire"].append("writer_edges")
+focus_keys["encode"].append("writer_edges")
+focus_keys["program"].append("sandbox_edges")
+native_cases.append("workspace")
+focus_keys["sort"].append("workspace")
+native_cases.append("abi_errors")
+focus_keys["bridge"].append("abi_errors")

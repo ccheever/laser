@@ -1,0 +1,12 @@
+file	line	offset	was	became	failures
+refresh	11	5	not oa_match(m:,d:,row: OA_LIVE,login: true)	true	1
+refresh	40	5	e!=0	false	1
+refresh	63	7	m[OA_REPLY]==0	true	1
+refresh	67	7	oa_len(x)!=16	false	1
+refresh	77	5	retain or oa_retry_storage(e)	true	1
+refresh	87	13	or	and	1
+refresh	95	5	e!=0	false	1
+refresh	105	7	err!=0	false	1
+refresh	120	7	answer!=0	false	1
+refresh	131	5	pc==124	false	1
+refresh	132	7	not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59])	false	1

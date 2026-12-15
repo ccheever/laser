@@ -62,11 +62,32 @@ def observe():
     placement.trace(src)
     import finish
     finish.trace(src)
+    import choice
+    choice.trace(src)
+    import advance
+    advance.trace(src)
+    import dispatch
+    dispatch.trace(src)
+    import inline
+    inline.trace(src)
+    with (src/"layout.rs").open("a") as f: f.write("\n"+(BASE/"inline_observe.rs").read_text())
+    import cold
+    cold.trace(src)
+    with (src/"layout.rs").open("a") as f: f.write("\n"+(BASE/"position_observe.rs").read_text())
+    with (src/"layout.rs").open("a") as f: f.write("\n"+(BASE/"cold_observe.rs").read_text())
+    import position
+    position.trace(src)
+    import positioned
+    positioned.trace(src)
+    import order
+    order.trace(src)
+    import route
+    route.trace(src)
     with (work/"layout/api/src/incremental/children.rs").open("a") as f:
         f.write("\n"+(BASE/"prior.rs").read_text())
     with (work/"layout/api/src/incremental.rs").open("a") as f:
         f.write("\npub use children::fx_with_prior;\n")
-    shutil.copyfile(HERE/"oracle/trace.rs",src/"trace.rs")
+    shutil.copyfile(BASE/"trace.rs",src/"trace.rs")
     with (src/"lib.rs").open("a") as f:f.write("\nmod trace;\n")
     raw=OUT/"layout.tsv"
     raw.write_text("")

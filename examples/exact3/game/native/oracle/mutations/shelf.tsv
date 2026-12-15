@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+shelf.lsrk	10	1	previous>=9	true	refused	24	if previous>=9: return 15
+shelf.lsrk	15	1	==	!=	refused	24	if previous==6: return 8
+shelf.lsrk	29	1	n>as_u64(dst.len)	false	refused	25	if n>as_u64(dst.len): return n
+shelf.lsrk	29	1	>	>=	refused	25	if n>as_u64(dst.len): return n

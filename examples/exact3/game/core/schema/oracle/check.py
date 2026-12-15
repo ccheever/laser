@@ -23,7 +23,11 @@ from audit import join, fixtures, scan
 
 def pin(name):
     f = Path(env.get('KPORT', '.'))/name
-    return f.read_text().strip() if f.exists() else env[name.replace('-','_').upper()]
+    if f.is_file():
+        return f.read_text().strip()
+    if name=='compiler-pin':
+        return env.get('K_PIN') or env.get('LASER_PIN') or env['COMPILER_PIN']
+    return env[name.replace('-','_').upper()]
 
 library = join(root.parent,root)
 Path('schema.lsrk').write_text(library)
@@ -52,11 +56,12 @@ env['CARGO_PROFILE_DEV_DEBUG']='0'
 env['CARGO_BUILD_BUILD_DIR']=str(target/'schema-build')
 profile = ['--release'] if mode=='bench' else []
 artifacts = run('cargo','build',*profile,'--offline','--locked','-p','exact-game-core','-p','exact-game-drift','--message-format=json',cwd=game,log='cargo.log')
-paths = {Path(f).parent for line in artifacts.splitlines() if line.startswith('{') for f in json.loads(line).get('filenames',[])}
-libs = target/('release' if profile else 'debug')
+files = {Path(f) for line in artifacts.splitlines() if line.startswith('{') for f in json.loads(line).get('filenames',[])}
+paths = {f.parent for f in files}
 rust = ['rustc','--edition=2021']+['-Ldependency='+str(p) for p in paths]
 for name in ['exact_game_core','exact_game_drift']:
-    rust += ['--extern',f'{name}={libs}/lib{name}.rlib']
+    lib = next(f for f in files if f.name=='lib'+name+'.rlib')
+    rust += ['--extern',f'{name}={lib}']
 env['CARGO_PKG_NAME']='schema-oracle'
 if mode=='bench':
     env['SCHEMA_ABI']=str(work/'abi/schema.rs')
@@ -64,6 +69,12 @@ if mode=='bench':
         '-lstatic=schema',here/'bench.rs','-o',work/'bench',cwd=game)
     print(run('./bench',log='bench.csv'))
     sys.exit()
+env['SCHEMA_ABI']=str(work/'abi/schema.rs')
+for name in ['stock','compare']:
+    flags=['--cfg','schema_compare','-Lnative='+str(work),'-lstatic=schema'] if name=='compare' else []
+    run(*rust,*flags,here/'limits.rs','-o',work/name,cwd=game,log=name+'-build.log')
+    run('./'+name,log=name+'.log')
+assert Path('stock.log').read_bytes()==Path('compare.log').read_bytes()
 run(*rust,here/'harvest.rs','-o',work/'oracle',cwd=game)
 with open('panics.log','w') as err:
     vectors = subprocess.check_output(['./oracle'],text=True,stderr=err)

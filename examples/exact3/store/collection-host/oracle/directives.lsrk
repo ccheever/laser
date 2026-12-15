@@ -49,6 +49,9 @@ pub fn test_ch_bad_port() -> bool:
 	var dst: FixedArray[u8, 40]=fixed_new()
 	var h: FixedArray[u64, 128]=fixed_new()
 	var port: FixedArray[u64, 2]=fixed_new()
+	if ch_view(port: port.as_slice().take(1), op: 15, data: b"", edit h: h.as_mut_slice())!=63: return false
+	if ch_view(port: port.as_slice(), op: 15, data: b"", edit h: h.as_mut_slice().take_mut(7))!=63: return false
+	if ch_view(port: port.as_slice(), op: 15, data: b"", edit h: h.as_mut_slice())!=42: return false
 	if ch_take(port: port.as_slice().take(1), edit h: h.as_mut_slice())!=63: return false
 	if ch_take(port: port.as_slice(), edit h: h.as_mut_slice().take_mut(7))!=63: return false
 	if ch_take(port: port.as_slice(), edit h: h.as_mut_slice().take_mut(8))!=23: return false

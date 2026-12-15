@@ -1,0 +1,65 @@
+// A max heap of key handles in the validation scratch space. Extraction
+// visits the keys in descending order without moving any page rows.
+fn ch_sift(edit h: Slice[u64], base, start, count: u32) -> bool:
+	facets fuel
+	var i=start
+	while i<count/2:
+		var j=i*2+1
+		if j+1<count and ca_cmp(h:, a: as_u32(h[base+j]), b: as_u32(h[base+j+1]))<0: j+=1
+		if ca_cmp(h:, a: as_u32(h[base+i]), b: as_u32(h[base+j]))>=0: break
+		let tmp=h[base+i]
+		h[base+i]=h[base+j]
+		h[base+j]=tmp
+		i=j
+	return true
+
+fn ch_distinct(edit h: Slice[u64], base, count: u32) -> bool:
+	for i in 0..<count/2:
+		let built=ch_sift(edit h:, base:, start: count/2-1-i, count:)
+	for i in 1..<count:
+		let prev=as_u32(h[base])
+		h[base]=h[base+count-i]
+		let restored=ch_sift(edit h:, base:, start: 0, count: count-i)
+		if ca_cmp(h:, a: prev, b: as_u32(h[base]))==0: return false
+	return true
+
+// The caller checked the batch source and bound collection. Check the
+// ticket against both before using the catalog's projection and cut order.
+fn ch_page(edit h: Slice[u64], source, c, page: u32) -> u32:
+	let ticket=as_u32(h[page])
+	if h[ticket+1]!=as_u64(source) or h[ticket+2]!=h[c]: return ca_fail(edit h:, code: CA_PAGE)
+	let span=as_u32(h[ticket+3])
+	let bounds=ca_span(edit h:, c:, span:)
+	if bounds==0: return 0
+	let rows=as_u32(h[page+2])
+	let count=as_u32(h[rows])
+	let seen=ca_vec(edit h:, n: count)
+	if seen==0: return 0
+	for i in 0..<count:
+		let pos=ca_position(edit h:, c:, row: as_u32(h[rows+1+i]))
+		if pos==0: return 0
+		if not ca_starts(h:, v: as_u32(h[pos]), prefix: as_u32(h[span])): return ca_fail(edit h:, code: CA_PAGE)
+		let k=ca_position_key(edit h:, c:, pos:)
+		if k==0: return 0
+		if ca_cmp(h:, a: as_u32(h[bounds]), b: k)>0 or ca_cmp(h:, a: k, b: as_u32(h[bounds+1]))>=0: return ca_fail(edit h:, code: CA_PAGE)
+		let id=ca_key(edit h:, c:, key: as_u32(h[pos+1]))
+		if id==0: return 0
+		h[seen+1+i]=as_u64(id)
+	if not ch_distinct(edit h:, base: seen+1, count:): return ca_fail(edit h:, code: CA_PAGE)
+	return 1
+
+fn ch_validate_batch(edit h: Slice[u64], d, p: u32) -> u32:
+	let source=as_u32(h[p])
+	if ca_named(h:, list: as_u32(h[d]), id: source)==0: return ca_fail(edit h:, code: CA_SOURCE)
+	let deltas=as_u32(h[p+4])
+	let n=as_u32(h[deltas])
+	for i in 0..<n:
+		let delta=as_u32(h[deltas+1+i])
+		let c=ca_bound(edit h:, d:, source:, id: as_u32(h[delta]))
+		if c==0: return 0
+		let op=as_u32(h[delta+1])
+		if h[op]==2:
+			if ch_page(edit h:, source:, c:, page: as_u32(h[op+1]))==0: return 0
+		else:
+			if ca_validate_delta(edit h:, d:, p: delta)==0: return 0
+	return 1

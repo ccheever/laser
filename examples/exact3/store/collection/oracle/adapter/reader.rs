@@ -73,7 +73,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         let mut b = [0; 1024];
         let mut generation = 0;
         let mut loaded = false;
-        if !k::col_scan_begin(&mut h, forward, limit as u32, &at, &mut cursor).unwrap() {
+        if !k::col_scan_begin(&mut h, forward, u32::try_from(limit).map_err(|_| Refusal::WrongKey)?, &at, &mut cursor).unwrap() {
             return Err(Refusal::WrongKey);
         }
         let stop = loop {
@@ -210,7 +210,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         }
         let query: Vec<_> = keys.iter().map(Vec::as_slice).collect();
         let values = self.engine.store.get_many(&query).map_err(store_refusal)?;
-        if !k::col_gather_size(query.len() as u32, values.len() as u32).unwrap() {
+        if !k::col_gather_size(u32::try_from(query.len()).map_err(|_| Refusal::DamagedStore)?, u32::try_from(values.len()).map_err(|_| Refusal::DamagedStore)?).unwrap() {
             return Err(Refusal::DamagedStore);
         }
         Ok(values)

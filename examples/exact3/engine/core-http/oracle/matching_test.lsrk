@@ -15,3 +15,13 @@ pub fn test_http_order_requests() -> bool:
 	if http_moves(old: 3, n: 2, runs: runs.as_slice(), edit work: work.as_mut_slice(), edit actions: actions.as_mut_slice())!=0: return false
 	let op=http_resolve(old: 3, reply: 0, finish: true, ids: ids.as_slice(), edit s: s.as_mut_slice(), edit cost: cost.as_mut_slice(), edit links: links.as_mut_slice(), edit runs: runs.as_mut_slice(), edit work: work.as_mut_slice(), edit actions: actions.as_mut_slice())
 	return op==HTTP_NEXT_SLOT and s[12]==HTTP_DELETE and s[13]==1
+
+pub fn test_http_cursor_head() -> bool:
+	var ids: FixedArray[u64,1]=fixed_new()
+	var s: FixedArray[u32,14]=fixed_new()
+	s[12]=HTTP_COMPARE
+	for i in 1..<5:
+		s[13]=i
+		if not http_slot(present: true, slot: i, generation: 9, edit s: s.as_mut_slice(), edit ids: ids.as_mut_slice()): return false
+		if ids[0]!=(as_u64(i)<<32)+9 or s[11]!=i: return false
+	return true

@@ -8,8 +8,11 @@ import re
 import shlex
 import subprocess
 import tempfile
+import sys
 
 src=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(src.parent/'oracle'))
+import base_snapshot
 env=os.environ
 pins=Path(env['KPORT'])
 laser=env['LASER']
@@ -93,10 +96,10 @@ def main():
     stream=(work/'cases.json').read_bytes()
     rows=json.loads(stream)
     proof['cases']=dict(total=len(rows),accepted=sum(r['ok'] for r in rows),sha256=hashlib.sha256(stream).hexdigest())
-    parts=['vendor/base/'+n for n in ('text','number','digest','json')]
+    parts=list(base_snapshot.parts)
     parts+=['types','reader','writer','schema/cursor','schema/hash','schema/json','schema/digest','schema/codec']
     paths=[src.parent/(n+'.lsrk') for n in parts]+[src/n for n in (src/'order').read_text().split()]
-    code='\n'.join(re.sub('(?m)^from .* import .*\n','',p.read_text()) for p in paths)
+    code='\n'.join(base_snapshot.read(p) for p in paths)
     (work/'env.lsrk').write_text(code)
     kernels(code)
     omitted=run(2,'python3',src/'oracle/body.py')

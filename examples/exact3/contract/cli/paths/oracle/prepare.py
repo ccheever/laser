@@ -106,3 +106,64 @@ lexical = 'use std::path::{Path,PathBuf};\n'+(Path(__file__).parent / 'adapter/l
 Path('lexical.rs').write_text(lexical)
 pos = lexical.index('{',lexical.index('fn lexical('))+1
 Path('lexical_fault.rs').write_text(lexical[:pos]+'if crate::skip("lexical"){return PathBuf::new();}'+lexical[pos:])
+
+# Supply only the result of reading package.json to the design oracle.
+Path('design_reference.rs').write_text('use std::path::{Path,PathBuf};\n'+
+    function(resolve,'pub(crate) fn lexical(')+
+    resolve[resolve.index('pub(crate) struct PackageDesign'):resolve.index('#[cfg(test)]')])
+
+# Use the same assembled adapter as the crate suite. Repoint include_str!
+# to the pinned built-in modules when compiling outside the Rust tree.
+import runpy
+assemble = runpy.run_path(str(Path(__file__).parent/'adapter/assemble.py'))['assemble']
+def builtins(code):
+    return code.replace('../../lib/',str(src.parents[1]/'lib')+'/')
+Path('resolver_ref.rs').write_text(builtins(resolve))
+adapted = builtins(assemble(resolve))
+Path('resolver.rs').write_text(adapted)
+Path('cx.rs').write_text('use std::{fs,io,path::{Path,PathBuf}};\n'+
+    function((src/'cx.rs').read_text(),'pub(crate) fn missing_file_key('))
+# The virtual oracle supplies just OS replies and imported service results.
+# K will replay its complete outputs, including watchers and unreadables.
+sim = builtins(resolve)
+for original, mock in [
+    ('.canonicalize()', '.trace_canon()'),
+    ('.is_file()', '.trace_file()'),
+    ('.is_symlink()', '.trace_link()'),
+    ('std::fs::read_to_string(', 'crate::host::read('),
+    ('crate::workspace_policy::read_bounded_under(', 'crate::host::under('),
+    ('crate::cx::missing_file_key(', 'crate::host::missing('),
+]:
+    assert original in sim
+    sim = sim.replace(original,mock)
+Path('resolver_virtual.rs').write_text(sim+'\nuse crate::host::Operations;\n')
+virtual_adapter = adapted
+for original, mock in [
+    ('.canonicalize()', '.trace_canon()'),
+    ('.is_file()', '.trace_file()'),
+    ('.is_symlink()', '.trace_link()'),
+    ('std::fs::read_to_string(', 'crate::host::read('),
+    ('crate::workspace_policy::read_bounded_under(', 'crate::host::under('),
+    ('crate::cx::missing_file_key(', 'crate::host::missing('),
+]:
+    assert original in virtual_adapter
+    virtual_adapter = virtual_adapter.replace(original,mock)
+Path('resolver_virtual_k.rs').write_text(virtual_adapter+'\nuse crate::host::Operations;\n')
+driver = (Path(__file__).parent/'resolution_cases.rs').read_text()
+Path('resolve_bindings.rs').write_text(driver[driver.index('#[path = "abi/exports.rs"]'):driver.index('mod cx;')])
+
+# Change each user-visible resolution entry separately and compare a
+# successful lookup to the original. Include forwarding functions.
+stubs = dict.fromkeys(('resolve','resolve_in','resolve_within','resolve_within_in',
+                        'resolve_reading_in','resolve_view','resolve_view_in'),
+                      'Err(("skipped",String::new()))')
+stubs.update(dict.fromkeys(('read','read_in','read_under','read_under_in'),
+                           'Err(std::io::Error::other("skipped"))'))
+stubs.update(root='None', pinned_declarations='PathBuf::new()', member_declares='false',
+             package_design='None')
+for entry, default in stubs.items():
+    marker = 'fn '+entry+("<'a>" if entry=='root' else '')+'('
+    pos = adapted.index('{',adapted.index(marker))+1
+    adapted = adapted[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+adapted[pos:]
+Path('resolver_fault.rs').write_text(adapted)
+Path('resolve_entries.txt').write_text('\n'.join(stubs)+'\n')

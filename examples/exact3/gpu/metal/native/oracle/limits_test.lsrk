@@ -4,6 +4,8 @@ fn gm_native_check_rows(capacity, row, pitch, count: u64, ok: bool, expected: Sl
 	facets fuel
 	var job: FixedArray[u64, 5]=fixed_new()
 	var span: FixedArray[u64, 2]=fixed_new()
+	// A reused loan can still carry the last offset.
+	job[0]=12345
 	let valid=gm_native_rows(edit job: job.as_mut_slice(), capacity:, row:, pitch:, height: count)
 	if valid!=ok: return false
 	if not valid: return job[3]==0 and job[4]==0

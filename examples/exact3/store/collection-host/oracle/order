@@ -11,6 +11,7 @@ vendor/collection-api/validate.lsrk
 vendor/collection-api/remedy.lsrk
 schema.lsrk
 build.lsrk
+page.lsrk
 source.lsrk
 view.lsrk
 reason.lsrk

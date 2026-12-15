@@ -1,5 +1,6 @@
 mod bridge;
 mod directories;
+mod generated;
 use exact_toolchain::{payload, Result, Target};
 use exact_toolchain::{Component, Refusal};
 use serde_json::json;
@@ -382,6 +383,10 @@ fn reference(kind: u32, path: &str, b: &[u8]) -> Result<()> {
 
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
+        if mode == "generated" {
+            generated::run();
+            return;
+        }
         if mode == "host" {
             directories::host();
             return;
