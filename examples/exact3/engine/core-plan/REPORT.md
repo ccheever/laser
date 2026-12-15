@@ -515,3 +515,9 @@ comparisons passed. Number lists used multiple pages in 7,753 cases
 and included 1,943 mixed inputs. Of the structural comparisons,
 512,999 pairs were equal. The parent test selected 95,707 windows.
 The native and wasm32 session each passed 289/289 tests through op 93.
+
+The 18:15 UTC merge was unchanged. Through op 93 all ten joined
+steps passed, with 5,990 of 11,738 sites certified. The mounted
+portable run saw all four parent reads. The warm AppKit build stopped
+at engine/core-plan/src/regions.rs:9:5 with E0463 for exact_core_regions.
+A retry rebuilds the mounted dependency against the current ABI.
