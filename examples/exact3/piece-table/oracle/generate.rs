@@ -168,7 +168,10 @@ fn generated() {
                 panic!("{i} op {op} {before:?} {after:?} {message:?} {ret:?} {files:?}: K {status} {:?}, Rust {expected} {bytes:?}",String::from_utf8_lossy(&dst[..n]));
             }
         };
-        let single = reference::ceiling(row.parse().unwrap())
+        let typed: toml::Table = row.parse().unwrap();
+        let answer = reference::ceiling(typed.clone());
+        assert_eq!(adapter::ceiling(typed), answer, "typed table {i} {row}");
+        let single = answer
             .map(|n| n.map(|v| v.to_string()).unwrap_or_default())
             .map_err(str::to_owned);
         compare(0, "", &row, "", "", single);
@@ -234,6 +237,7 @@ fn generated() {
             *n += 1;
         }
     }
+    println!("{} typed ceiling comparisons matched",counts[2]);
     for (label, n) in [
         "is_counted",
         "source_lines",

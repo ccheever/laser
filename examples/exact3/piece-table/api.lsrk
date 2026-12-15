@@ -47,7 +47,8 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 				break
 		while row<s.len and s[row]!=10:
 			row+=1
-		if row<s.len: row+=1
+		if row==s.len: break
+		row+=1
 	if not found:
 		let ok1207=pt_put(edit w:, edit dst:, v: b"unknown")
 	let ok1251=pt_put(edit w:, edit dst:, v: b"]: TOML parse error at line ")
@@ -137,6 +138,10 @@ fn pt_ceiling(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit event
 	facets no_gc, fuel
 	let root=pt_table(edit p:, edit t:, edit b:, edit events:, edit raw:, s:)
 	if root==0: return false
+	return pt_total(edit t:, b:, root:, edit w:, edit dst:)
+
+fn pt_total(edit t: Slice[u64], b: Slice[u8], root: u32, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
 	let err=pt_row(edit t:, b:, n: root)
 	if err==1:
 		let ok3253=pt_put(edit w:, edit dst:, v: b"state a nonnegative base and distinct [integer, reason] growths")
