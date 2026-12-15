@@ -405,3 +405,14 @@ The result is the latest matching one-based slot or zero.
 `xtc_ledger_frame(head, edit tail)` returns the required byte count
 including the newline, leaving a short loan untouched.
 Run `./shared/headlog/check.sh`.
+
+## shared/held/xtc_held.lsrk
+
+`xtc_held_new(kind, size)` converts the inspection result to XtcHeld.
+Kinds 4, 5 and 6 mean missing, regular file and other object.
+`xtc_held_inspect(edit row, expected)` compares the full u64 sizes.
+For action 1 only, call `xtc_held_read(edit row, ok, data, expected)`
+with both byte loans. The remaining actions are keep (2), stage a
+new name (3), replace other bytes (4) and replace another object (5).
+All operations require the same three valid kinds. An unexpected
+completion returns 255. Run `./shared/held/check.sh`.

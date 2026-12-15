@@ -25,7 +25,7 @@ TrustLedger	storage	toolchain/src/publish.rs,toolchain/src/trust_ledger.rs	1434	
 Complete	payload	toolchain/src/cache.rs,toolchain/src/cache_update.rs,toolchain/src/cache_windows.rs,toolchain/src/lib.rs	1419	published
 Durable	object	toolchain/src/ledger.rs,toolchain/src/publish.rs	1329	adopted
 Ledger	storage	toolchain/src/ledger.rs,toolchain/src/publish.rs	1329	adopted
-Held	payload	toolchain/src/origin.rs,toolchain/src/publish.rs	1322	open
+Held	payload	toolchain/src/origin.rs,toolchain/src/publish.rs	1322	adopted
 Staged	storage	toolchain/src/origin.rs,toolchain/src/publish.rs	1322	open
 app_exchange::Stage	storage	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1309	open
 app_exchange::committed	callback	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1309	open

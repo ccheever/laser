@@ -51,6 +51,7 @@ pub fn test_xtc_publish_private() -> bool:
 	if not xtc_trustledger_private(): return false
 	if not xtc_durable_private(): return false
 	if not xtc_headlog_private(): return false
+	if not xtc_held_private(): return false
 	if not xtc_receipt_install_private(): return false
 	if not xtc_publish_private_signer(): return false
 	if not xtc_publish_private_reader(): return false
@@ -505,3 +506,16 @@ fn xtc_headlog_private() -> bool:
 	var tail: FixedArray[u8,3]=fixed_new()
 	if xtc_publish_frame(head: b"ab",edit tail: tail.as_mut_slice())!=3: return false
 	return tail.as_slice().eq_at(0,b"ab\n")
+
+fn xtc_held_private() -> bool:
+	facets no_gc, fuel
+	if xtc_publish_held(kind: 3,size: 0,reply: 0,data: b"",expected: b"")!=255: return false
+	if xtc_publish_held(kind: 7,size: 0,reply: 0,data: b"",expected: b"")!=255: return false
+	if xtc_publish_held(kind: 4,size: 0,reply: 0,data: b"",expected: b"")!=3: return false
+	if xtc_publish_held(kind: 6,size: 0,reply: 0,data: b"",expected: b"")!=5: return false
+	if xtc_publish_held(kind: 5,size: 0,reply: 0,data: b"",expected: b"x")!=4: return false
+	if xtc_publish_held(kind: 5,size: 1,reply: 0,data: b"",expected: b"x")!=1: return false
+	if xtc_publish_held(kind: 5,size: 1,reply: 1,data: b"x",expected: b"x")!=2: return false
+	if xtc_publish_held(kind: 5,size: 1,reply: 1,data: b"y",expected: b"x")!=4: return false
+	if xtc_publish_held(kind: 5,size: 1,reply: 2,data: b"x",expected: b"x")!=5: return false
+	return xtc_publish_held(kind: 5,size: 1,reply: 3,data: b"x",expected: b"x")==255

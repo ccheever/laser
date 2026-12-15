@@ -795,3 +795,14 @@ the same commit appears twice. An append changes the stored bytes
 only. Keep the authenticated row array unchanged until the next load.
 The ReleaseHead array is still an API loan. The ledger file and its
 directory are host resources.
+
+## Held immutable object
+
+### publish
+
+Import XtcHeld, xtc_held_new, xtc_held_inspect and xtc_held_read from
+shared/held/xtc_held.lsrk. Preserve the tag chosen by src/origin.rs
+and the u64 size across look. Pending::new in src/publish.rs uses
+xtc_publish_held both before reading and on completion. Read only for
+action 1. A match skips staging. A read failure and other bytes have
+different replacement notices. Keep stat errors distinct from both.

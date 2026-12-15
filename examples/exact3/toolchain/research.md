@@ -2161,3 +2161,17 @@ Those and all six bridge samples were refused. The maximum u64 cursor
 and two invalid phase contracts ran in the probe. The linked build
 and Wasm replay passed on 3214567e, with 6,487 approved sites and
 3,111 residual. See BLOCKERS.md for the imported u64 precondition.
+
+### Held objects
+
+Rank 27 affects 1,322 overlapping lines in origin.rs and publish.rs.
+The existing origin inspection supplies the tag and the entire u64
+size. The caller now requests a read only for a regular file of the
+right size. The typed result controls whether to stage and which
+notice to retain. One million comparisons with the pinned Pending::new
+checked operations, exact outcomes and errors, including a size that
+differs by 2^32. The harvest passed 26 million comparisons, 16 live
+pairs and six altered stage controls. Native shared and Wasm probes
+passed and refused six bad contracts and twelve sampled mutations
+across the two new files. Linked build and Wasm replay passed on
+3214567e with 6,487 approved and 3,112 residual.

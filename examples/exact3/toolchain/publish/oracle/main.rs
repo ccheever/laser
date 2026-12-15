@@ -10,6 +10,7 @@ mod check_pages;
 mod check_reader;
 mod check_signer;
 mod check_install;
+mod check_held;
 mod check_headlog;
 mod check_durable;
 mod check_trustledger;

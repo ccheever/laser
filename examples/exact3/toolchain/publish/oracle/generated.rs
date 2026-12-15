@@ -8,7 +8,7 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hits = [0; 25];
+    let mut hits = [0; 26];
     let mut trials = 0;
     let valid = "abcde012".repeat(8);
     let mut bytes = [b'x'; 521];
@@ -28,6 +28,7 @@ pub fn run() {
         trials += 1;
         hits[23] += check_durable::compare(n, t) as usize;
         hits[24] += check_headlog::compare(n, t) as usize;
+        hits[25] += check_held::compare(n, t) as usize;
         hits[22] += check_trustledger::compare(n, t) as usize;
         hits[21] += check_install::compare(n, t) as usize;
         hits[20] += check_signer::compare(n, t) as usize;
@@ -153,6 +154,7 @@ pub fn run() {
         "trustledger",
         "durable",
         "headlog",
+        "held",
     ]
     .into_iter()
     .zip(hits)
