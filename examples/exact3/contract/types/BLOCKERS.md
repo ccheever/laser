@@ -222,6 +222,16 @@ The desired target builds consume the same graph as native.
 For now the joined build removes import lines and includes each
 provider exactly once.
 
+## Compiler update
+
+At 378c10b8 system ar can build static libraries. The solver still
+needs a local bound for a computed range such as rows.len/6. The
+strings scan first gave Lean cutpoint failures for functions 17, 20
+and 23. Binding count before each loop fixed all three. The silent
+findings report lists three unchecked invariants in vendored route
+sources. None of those files is in the current production manifest.
+Keep the snapshot unchanged until route supplies its corrections.
+
 ## Group integration
 
 The accepted split is in GROUPS.tsv. The lead now also owns the

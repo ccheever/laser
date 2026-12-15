@@ -366,3 +366,27 @@ compare the full note text. Use 128 batches per timed arm, three warmups,
 21 rotating triples and a separate allocator trace for one batch. The
 shared syntax tree is outside the timer. The adapter must pay for
 marshalling the public Rust map. Keep the shipping reference.
+
+[observed] The [shadow benchmark](oracle/bench-shadows.txt) took
++300.98% [+297.69, +317.51] against Rust, with a repeat of −0.45%
+[−1.19, +0.92]. The adapter allocated 10,001 bytes across 103 requests
+against Rust's 2,587 across 27. The oracle covers all 63 names from
+Stdlib::ALL and exercises first insertion, a prior declaration, lifted
+names and ambiguous component ownership. All 120 vectors passed in 21
+three-arm and Wasm tests. Ten mutations were rejected.
+
+[inferred] Converting the full map on every lookup likely explains
+part of the overhead. Keep it in one generation in the integrated
+pass. ct_shadow_standard holds a local roster until exact-plan ships
+a callable Stdlib::from_name. No faster-than-Rust claim.
+
+## Strings measurement plan
+
+Use eight calls with two locale choices, explicit fills, missing and
+unused arguments, a duplicate and a typo. Require exact results and
+spans. Include base-table selection and all adapter work, leave syntax
+and tables outside the timer. Use 128 batches, three warmups and 21
+rotating triples against a Rust repeat. Count allocation requests and
+bytes on one isolated batch. Repeat the integrated checker comparison
+with the new provider linked. Keep shipping Rust pending a measured
+improvement on every primary workload.

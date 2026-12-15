@@ -8,11 +8,21 @@ checkpoint heading describes the original three-file slice.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 61 | 26,108 |
+| 0 | 60 | 26,049 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 6 | 615 |
+| 3 | 7 | 674 |
 | 4 | 0 | 0 |
+
+Seven providers passed 1,037 vectors in 113 three-arm and Wasm
+tests. The suite rejected 79 mutations. Both joined targets have 613
+sites approved by Lean and 479 residual. The overlay passed 78 types,
+2 analyze and 205 lower tests with the same three ignores. The compiler
+hash at the start of the seven-provider run already matches 378c10b8.
+The new runner also checks the hash and pin at exit. The shadow batch
+regressed by 300.98%. Shipping Rust remains in place.
+
+### Six-provider checkpoint
 
 The six providers passed 917 vectors across 92 native, sanitizer,
 Pilot and Wasm cases, plus 69 rejected mutations. Lean approved 544

@@ -1,0 +1,52 @@
+fn ct_shadow_unpack(pool: Slice[u8], edit words: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let count=pool.len/4
+	if count>words.len or pool.len%4!=0: return false
+	for i in 0..<count:
+		words[i]=pool.read_u32_le(4*i)
+	return true
+
+fn ct_shadow_map_case(data, pool: Slice[u8], existing: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 56]=fixed_new()
+	var order: FixedArray[u32, 8]=fixed_new()
+	if not ct_shadow_unpack(pool:, edit words: words.as_mut_slice()): return false
+	let got=ct_shadows_declare(data:, rows: words.as_slice().take(pool.len/4), existing:, edit order: order.as_mut_slice())
+	let n=want.len/4
+	if got!=as_u64(n): return false
+	for i in 0..<n:
+		if order[i]!=want.read_u32_le(4*i): return false
+	return true
+
+fn ct_shadow_note_case(data, pool, name, component: Slice[u8], present: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 56]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+	if not ct_shadow_unpack(pool:, edit words: words.as_mut_slice()): return false
+	let rows=words.as_slice().take(pool.len/4)
+	let n=want.len
+	dst[0]=175
+	if n!=0:
+		let small=ct_shadows_note(name:, component:, present:, data:, rows:, edit dst: dst.as_mut_slice().take_mut(n-1))
+		if small!=0x200000000 or dst[0]!=175: return false
+	let got=ct_shadows_note(name:, component:, present:, data:, rows:, edit dst: dst.as_mut_slice().take_mut(n))
+	if got!=as_u64(n): return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+pub fn test_ct_shadows_transport() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	order[0]=123
+	rows[3]=1
+	if ct_shadows_declare(data: b"x", rows: rows.as_slice(), existing: 0, edit order: order.as_mut_slice().take_mut(0))!=0x200000000: return false
+	if ct_shadows_declare(data: b"x", rows: rows.as_slice(), existing: 2, edit order: order.as_mut_slice())!=0x300000000: return false
+	if ct_shadows_declare(data: b"x", rows: rows.as_slice().take(6), existing: 0, edit order: order.as_mut_slice())!=0x300000000: return false
+	if ct_shadows_declare(data: b"\xff", rows: rows.as_slice(), existing: 0, edit order: order.as_mut_slice())!=0x300000000: return false
+	if ct_shadows_note(name: b"\xff", component: b"", present: 0, data: b"x", rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if order[0]!=123: return false
+	if ct_shadows_declare(data: b"x", rows: rows.as_slice(), existing: 1, edit order: order.as_mut_slice())!=1: return false
+	return order[0]==0

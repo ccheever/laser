@@ -15,8 +15,9 @@ import assembly
 import schema
 import diagnostic_check
 import literal_check
+import shadow_check
 
-EXTRA = diagnostic_check.MODULES + literal_check.MODULES
+EXTRA = diagnostic_check.MODULES + literal_check.MODULES + shadow_check.MODULES
 
 root = Path.cwd()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -27,7 +28,7 @@ laser = os.environ["LASER"]
 print(work)
 pin_file = Path(os.environ.get("KPORT", "."))/"compiler-pin"
 pin = pin_file.read_text().strip() if pin_file.is_file() else os.environ.get(
-    "LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+    "LASER_PIN", "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe")
 report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
               compiler_pin=pin, compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), entry="./check.sh", commands=[])
@@ -113,7 +114,8 @@ def check():
     probe.update(schema.probe(ctx))
     print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")
     step("reference")
-    run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax",cwd=rust)
+    report["rustc_version"]=run("rustc","-V",cwd=rust).strip()
+    run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax","-p","exact-plan",cwd=rust)
     stage_sources()
     r = step("rung2")
     test = (src/"url.rs").read_text().split("    #[test]\n")[1].rsplit("}",1)[0]
@@ -172,6 +174,7 @@ def check():
         report["hashes"][name] = sha(Path(name))
     diagnostic_check.check(ctx)
     literal_check.check(ctx)
+    shadow_check.check(ctx)
     from integrate import integrate
     integration = step("rung3")
     integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]+[f"src/{m}.rs" for m in EXTRA]
@@ -183,6 +186,8 @@ def check():
     report["rust_inputs"]={str(p.relative_to(rust)):sha(p) for p in inputs}
     for p in [Path("vendor/base/text.lsrk"), *sorted(Path("oracle/adapter").glob("*.rs"))]:
         report["hashes"][str(p)]=sha(p)
+    assert sha(Path(laser))==report["compiler_sha256"],"K compiler changed during check"
+    if pin_file.is_file(): assert pin_file.read_text().strip()==pin, "K pin changed during check"
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def bindings():
@@ -200,7 +205,7 @@ def bindings():
         work/"ffi.rs","-Lnative="+str(work),*libraries,"-o",work/"libct_ffi.rlib",cwd=rust)
 
 def bench():
-    run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax",cwd=rust)
+    run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax","-p","exact-plan",cwd=rust)
     stage_sources()
     build_native()
     bindings()
@@ -216,6 +221,7 @@ def bench():
 
     diagnostic_check.bench(sys.modules[__name__])
     literal_check.bench(sys.modules[__name__])
+    shadow_check.bench(sys.modules[__name__])
     integrated_bench()
 
 def integrated_bench():
