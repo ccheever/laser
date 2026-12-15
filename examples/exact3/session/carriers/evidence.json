@@ -11,23 +11,26 @@
       "$LASER build channel.lsrk --lean --release --target=wasm32 -o channel.wasm"
     ],
     "native64": {
-      "approved": 0,
-      "residual": 0
+      "approved": 64,
+      "residual": 100
     },
     "wasm32": {
-      "approved": 0,
-      "residual": 0
+      "approved": 64,
+      "residual": 100
     }
   },
   "rung2": {
     "commands": [
       "rustc -Awarnings --edition=2021 -O wake.rs -L. -lstatic=carrier -o wake",
       "./wake",
+      "rustc -Awarnings --edition=2021 trace.rs -o trace",
+      "./trace",
       "$LASER test tests.lsrk --json",
       "$LASER test seed.lsrk --json"
     ],
     "wake_vectors": 224,
-    "passed": 1,
+    "events": 971,
+    "passed": 16,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

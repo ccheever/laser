@@ -66,7 +66,17 @@ def suite():
     if sys.argv[1:]==["record"]: path.write_text(v)
     assert path.read_text()==v
     stage["wake_vectors"]=len(v.splitlines())
-    code=sources()+"\n"+replay(v)
+    from generate import trace_tests
+    src=(tree/"session/src/carried.rs").read_text()
+    (build/"body.rs").write_text(src[src.index("/// Development observation"):src.index("    /// Open a hostless")]+"}\n")
+    shutil.copy("oracle/trace.rs",build)
+    run("rustc","-Awarnings","--edition=2021","trace.rs","-o","trace")
+    trace=run("./trace")
+    path=Path("oracle/trace.tsv")
+    if sys.argv[1:]==["record"]: path.write_text(trace)
+    assert trace==path.read_text()
+    stage["events"]=len(trace.splitlines())-trace.count("#")
+    code=sources()+"\n"+replay(v)+trace_tests(trace)
     (build/"tests.lsrk").write_text(code)
     result=json.loads(run(laser,"test","tests.lsrk","--json"))
     assert result["ok"] and result["passed"]==code.count("pub fn test_")
