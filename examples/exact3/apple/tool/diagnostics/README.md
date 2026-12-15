@@ -143,7 +143,7 @@ the tests from signaling unrelated processes. The separate continuation
 tests exercise the original TERM text. No successful live TERM is claimed.
 
 The 1,657 production K lines include one generated data line and exclude
-vendor code. The oracle outside the adapter has 2,450 lines (1,353 Rust,
-674 Python, 410 K test and 13 JavaScript). The adapter and probes
+vendor code. The oracle outside the adapter has 2,469 lines (1,353 Rust,
+693 Python, 410 K test and 13 JavaScript). The adapter and probes
 add 1,549 lines (1,341 Rust and 208 Python). The shell driver has 23 lines.
 Counts exclude JSONL data, timings and generated bindings.
