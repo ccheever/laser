@@ -69,13 +69,6 @@ def rust_build():
     import shutil
     copy=work/'probes'
     shutil.copytree(rust/'engine/core-link/src',copy,dirs_exist_ok=True)
-    for name,accessor in {
-        'grid':'pub fn canonical(s:&str)->Option<Vec<Track>>{let mut v=vec![];lower(s,&mut v,&mut false)?;Some(v)}',
-        'box_values':'pub(crate) fn oracle_units(n:f32,s:f64)->Option<i32>{units(n,s)}',
-        'style':'pub(crate) use box_values::oracle_units; pub(crate) fn oracle_placement(s:&str)->Option<[u32;2]>{pack_grid_placement(s)}',
-        'lib':'pub fn clip(p:&Plan)->&str{native::clipboard_admission_link(p)} pub fn bodies(p:&Plan,s:bool,d:bool)->Result<String,String>{native::body_links(p,s,d)} pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)} pub fn placement(s:&str)->Option<[u32;2]>{style::oracle_placement(s)} pub use grid::{tracks,canonical}; pub fn format_op(op:exact_core_layout::math::MathOp)->String{style::math::format_op(op)} pub fn reads_env(ops:&[exact_core_layout::math::MathOp])->bool{style::math::reads_env(ops)} pub fn combine(kind:u32,size:usize,fixed:u16)->(Option<u16>,Vec<exact_core_layout::math::MathOp>){use style::math::Combine::*;let mut ops=vec![exact_core_layout::math::MathOp::Auto;size];let root=[Sum,Min,Max][kind as usize].apply(&mut ops,fixed);(root,ops.split_off(size))}'
-    }.items():
-        with (copy/(name+'.rs')).open('a') as f: print('\n'+accessor,file=f)
     from private import access
     access(copy)
     crates='exact_core exact_core_fetch exact_core_layout exact_core_eval exact_core_plan exact_kernel_style exact_motion exact_num exact_plan exact_scene serde_json'.split()
@@ -118,7 +111,32 @@ def rust_build():
 
 from replay import replay
 
+def snapshots():
+    tree=root.parents[1]/'base/snapshot'
+    if not tree.is_dir() and mode=='fault':
+        # kmutate copies the port alone. The parent check verifies the originals.
+        return
+    versions=sorted(d for d in tree.iterdir() if d.is_dir() and d.name.isdigit())
+    evidence['base']={}
+    for local in sorted((root/'vendor/base').rglob('*.lsrk')):
+        matches=[v.name for v in versions if (v/local.name).is_file()
+                 and (v/local.name).read_bytes()==local.read_bytes()]
+        key=str(local.relative_to(root))
+        print(key,'matches snapshot',matches[-1] if matches else 'none')
+        if not matches or matches[-1]!=versions[-1].name: raise ValueError('stale base file '+key)
+        evidence['base'][key]=matches[-1]
+    assert evidence['base']
+
+def compiler_version():
+    version=run(0,laser,'--version').strip()
+    if 'git='+evidence['compiler'] not in version.split():
+        raise RuntimeError('compiler differs from the environment pin: '+version)
+    return version
+
 def main():
+    snapshots()
+    if mode in ('check','record'):
+        evidence['laser_version']=compiler_version()
     from providers import provider
     src=''
     for name in (root/'join.txt').read_text().splitlines():
@@ -174,6 +192,7 @@ def main():
         return
     run(2,laser,'test','suite.lsrk',vectors=vectors,private=count-vectors)
     assert evidence['rungs']['2'][-1]['passed']==count
+    print(count,'passed on native, sanitizer and Pilot')
     if mode=='replay': return
     run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg=-zstack-size=131072','-o','suite.wasm')
     run(2,'node',root/'oracle/wasm.js','suite.wasm',str(count))
@@ -189,11 +208,16 @@ def main():
             cwd=rust,fixture_probe=True,scope='stock reference')
         integrate(root,rust,work,run,evidence)
         files=[n for n in (root/'join.txt').read_text().splitlines() if '/' not in n]
+        from regressions import regressions
+        regressions(root,work,evidence)
         mutate(root,work,files,evidence)
+        if compiler_version()!=evidence['laser_version']:
+            raise RuntimeError('compiler changed during the run')
         if any(r.get('blocked') for r in evidence['rungs']['3']):
             print('Rung 3 blocked by unmodified Links fixtures. See evidence.json.')
             evidence['passed']=False
-            raise SystemExit(1)
+            evidence['blocked']='E0063 in unmodified Links fixtures'
+            raise SystemExit(3)
 try:
     main()
     evidence['passed']=True

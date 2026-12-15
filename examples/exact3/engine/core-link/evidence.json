@@ -1,20 +1,20 @@
 {
-  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rungs": {
     "1": [
       {
         "command": "$LASER build cl.lsrk --release --lean --emit-abi abi --static-lib abi/libcl.a",
         "exit": 0,
-        "approved": 2286,
-        "residual": 1676
+        "approved": 2291,
+        "residual": 1719
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o suite.wasm",
         "exit": 0,
-        "approved": 10538,
-        "residual": 3078
+        "approved": 11306,
+        "residual": 3223
       }
     ],
     "2": [
@@ -115,7 +115,7 @@
         "exit": 0
       },
       {
-        "command": "rustc --edition=2021 @benchdeps --crate-name=cl_mixed --crate-type=rlib --extern=cl_abi=abi/libcl_abi.rlib -Ldependency=abi $WORK/workspace/engine/core-link/src/lib.rs -o libcl_mixed.rlib",
+        "command": "rustc --edition=2021 @benchdeps -O --crate-name=cl_mixed --crate-type=rlib --extern=cl_abi=abi/libcl_abi.rlib -Ldependency=abi $WORK/workspace/engine/core-link/src/lib.rs -o libcl_mixed.rlib",
         "exit": 0
       },
       {
@@ -140,21 +140,31 @@
       {
         "command": "./cross",
         "exit": 0,
-        "checks": 813,
+        "checks": 861,
         "apps": 15,
         "collections": 8,
-        "entries": 55,
+        "entries": 73,
         "missing": 0
       },
       {
         "command": "./cross --skip",
         "exit": 42,
         "refused": true,
-        "checks": 813,
+        "checks": 861,
         "apps": 15,
         "collections": 8,
-        "entries": 55,
-        "missing": 55
+        "entries": 73,
+        "missing": 73
+      },
+      {
+        "command": "./cross --discard",
+        "exit": 42,
+        "refused": true,
+        "checks": 861,
+        "apps": 15,
+        "collections": 8,
+        "entries": 73,
+        "missing": 73
       },
       {
         "command": "rustc --edition=2021 @deps -O --extern=cl_abi=abi/libcl_abi.rlib $PORT/oracle/argv.rs -o argv",
@@ -194,7 +204,7 @@
         "bodies": 1000000,
         "errors": 975074,
         "tracks": 1000000,
-        "refused": 474401,
+        "refused": 475321,
         "commands": 1000000,
         "returns": 1000000,
         "positive": 116922,
@@ -205,26 +215,80 @@
       {
         "command": "$LASER test suite.lsrk",
         "exit": 0,
-        "vectors": 1837,
-        "private": 34,
+        "vectors": 1887,
+        "private": 48,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 1871,
-        "total": 1871
+        "passed": 1935,
+        "total": 1935
       },
       {
-        "command": "node $PORT/oracle/wasm.js suite.wasm 1871",
+        "command": "node $PORT/oracle/wasm.js suite.wasm 1935",
         "exit": 0,
-        "passed": 1871,
-        "total": 1871
+        "passed": 1935,
+        "total": 1935
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "mutation": "image kind 2 to 3",
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 1836,
-        "total": 1871,
+        "passed": 1900,
+        "total": 1935,
         "refused": true
+      },
+      {
+        "command": "./check.sh fault grid.lsrk",
+        "file": "grid.lsrk",
+        "was": "n>=4096",
+        "became": "n>4096",
+        "exit": 1,
+        "refused": true,
+        "test": "laser_test_cl_16"
+      },
+      {
+        "command": "./check.sh fault grid.lsrk",
+        "file": "grid.lsrk",
+        "was": "(4096-n)",
+        "became": "(4097-n)",
+        "exit": 1,
+        "refused": true,
+        "test": "laser_test_cl_7"
+      },
+      {
+        "command": "./check.sh fault grid.lsrk",
+        "file": "grid.lsrk",
+        "was": " and bits!=0x80000000",
+        "became": "",
+        "exit": 1,
+        "refused": true,
+        "test": "laser_test_cl_1"
+      },
+      {
+        "command": "./check.sh fault dimensions.lsrk",
+        "file": "vendor/engine/core-layout/math.lsrk",
+        "was": "if width!=width:",
+        "became": "if false:",
+        "exit": 1,
+        "refused": true,
+        "test": "laser_test_cl_1"
+      },
+      {
+        "command": "./check.sh fault dimensions.lsrk",
+        "file": "vendor/engine/core-layout/math.lsrk",
+        "was": "v>33554432.0",
+        "became": "v>33554436.0",
+        "exit": 1,
+        "refused": true,
+        "test": "laser_test_cl_31"
+      },
+      {
+        "command": "./check.sh fault box_values.lsrk",
+        "file": "box_values.lsrk",
+        "was": "+0.5<2147483648.0",
+        "became": "+0.5<1000000.0",
+        "exit": 1,
+        "refused": true,
+        "test": "laser_test_cl_67"
       },
       {
         "command": "kmutate predicates.lsrk --root . --jobs 1 --seed 1 --out $WORK/predicates.lsrk.tsv --run './check.sh fault predicates.lsrk'",
@@ -262,10 +326,10 @@
         ]
       },
       {
-        "command": "kmutate links.lsrk --root . --jobs 1 --seed 1 --out $WORK/links.lsrk.tsv --run './check.sh fault links.lsrk' --max 4",
+        "command": "kmutate links.lsrk --root . --jobs 1 --seed 1 --out $WORK/links.lsrk.tsv --run './check.sh fault links.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 25,
+        "refused": 25,
         "survivors": []
       },
       {
@@ -287,11 +351,13 @@
         ]
       },
       {
-        "command": "kmutate paint_values.lsrk --root . --jobs 1 --seed 1 --out $WORK/paint_values.lsrk.tsv --run './check.sh fault paint_values.lsrk' --max 4",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
+        "command": "kmutate paint_values.lsrk --root . --jobs 1 --seed 1 --out $WORK/paint_values.lsrk.tsv --run './check.sh fault paint_values.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          "if i<lo: lo=i"
+        ]
       },
       {
         "command": "kmutate box_values.lsrk --root . --jobs 1 --seed 1 --out $WORK/box_values.lsrk.tsv --run './check.sh fault box_values.lsrk'",
@@ -303,24 +369,29 @@
         ]
       },
       {
-        "command": "kmutate style.lsrk --root . --jobs 1 --seed 1 --out $WORK/style.lsrk.tsv --run './check.sh fault style.lsrk' --max 4",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
+        "command": "kmutate style.lsrk --root . --jobs 1 --seed 1 --out $WORK/style.lsrk.tsv --run './check.sh fault style.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          "while at<code.len:",
+          "if next==CE_BAD: return false"
+        ]
       },
       {
-        "command": "kmutate grid.lsrk --root . --jobs 1 --seed 1 --out $WORK/grid.lsrk.tsv --run './check.sh fault grid.lsrk' --max 4",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
+        "command": "kmutate grid.lsrk --root . --jobs 1 --seed 1 --out $WORK/grid.lsrk.tsv --run './check.sh fault grid.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          "else if s.len>=3 and s.eq_at(s.len-3,b\"rem\"):"
+        ]
       },
       {
-        "command": "kmutate math.lsrk --root . --jobs 1 --seed 1 --out $WORK/math.lsrk.tsv --run './check.sh fault math.lsrk' --max 4",
+        "command": "kmutate math.lsrk --root . --jobs 1 --seed 1 --out $WORK/math.lsrk.tsv --run './check.sh fault math.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 40,
+        "refused": 40,
         "survivors": []
       },
       {
@@ -333,31 +404,31 @@
         ]
       },
       {
-        "command": "kmutate product.lsrk --root . --jobs 1 --seed 1 --out $WORK/product.lsrk.tsv --run './check.sh fault product.lsrk' --max 4",
+        "command": "kmutate product.lsrk --root . --jobs 1 --seed 1 --out $WORK/product.lsrk.tsv --run './check.sh fault product.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 40,
+        "refused": 40,
         "survivors": []
       },
       {
-        "command": "kmutate scan.lsrk --root . --jobs 1 --seed 1 --out $WORK/scan.lsrk.tsv --run './check.sh fault scan.lsrk' --max 4",
+        "command": "kmutate scan.lsrk --root . --jobs 1 --seed 1 --out $WORK/scan.lsrk.tsv --run './check.sh fault scan.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 40,
+        "refused": 40,
         "survivors": []
       },
       {
-        "command": "kmutate press.lsrk --root . --jobs 1 --seed 1 --out $WORK/press.lsrk.tsv --run './check.sh fault press.lsrk' --max 4",
+        "command": "kmutate press.lsrk --root . --jobs 1 --seed 1 --out $WORK/press.lsrk.tsv --run './check.sh fault press.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 40,
+        "refused": 40,
         "survivors": []
       },
       {
-        "command": "kmutate nodes.lsrk --root . --jobs 1 --seed 1 --out $WORK/nodes.lsrk.tsv --run './check.sh fault nodes.lsrk' --max 4",
+        "command": "kmutate nodes.lsrk --root . --jobs 1 --seed 1 --out $WORK/nodes.lsrk.tsv --run './check.sh fault nodes.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 40,
+        "refused": 40,
         "survivors": []
       },
       {
@@ -379,10 +450,10 @@
         ]
       },
       {
-        "command": "kmutate collection.lsrk --root . --jobs 1 --seed 1 --out $WORK/collection.lsrk.tsv --run './check.sh fault collection.lsrk' --max 4",
+        "command": "kmutate collection.lsrk --root . --jobs 1 --seed 1 --out $WORK/collection.lsrk.tsv --run './check.sh fault collection.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 40,
+        "refused": 40,
         "survivors": []
       },
       {
@@ -400,24 +471,26 @@
         "survivors": []
       },
       {
-        "command": "kmutate surface.lsrk --root . --jobs 1 --seed 1 --out $WORK/surface.lsrk.tsv --run './check.sh fault surface.lsrk' --max 4",
+        "command": "kmutate surface.lsrk --root . --jobs 1 --seed 1 --out $WORK/surface.lsrk.tsv --run './check.sh fault surface.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          "if bit==0 or (bit&result)!=0: continue"
+        ]
+      },
+      {
+        "command": "kmutate configure.lsrk --root . --jobs 1 --seed 1 --out $WORK/configure.lsrk.tsv --run './check.sh fault configure.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 40,
+        "refused": 40,
         "survivors": []
       },
       {
-        "command": "kmutate configure.lsrk --root . --jobs 1 --seed 1 --out $WORK/configure.lsrk.tsv --run './check.sh fault configure.lsrk' --max 4",
+        "command": "kmutate terminal.lsrk --root . --jobs 1 --seed 1 --out $WORK/terminal.lsrk.tsv --run './check.sh fault terminal.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
-      },
-      {
-        "command": "kmutate terminal.lsrk --root . --jobs 1 --seed 1 --out $WORK/terminal.lsrk.tsv --run './check.sh fault terminal.lsrk' --max 4",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 27,
+        "refused": 27,
         "survivors": []
       },
       {
@@ -433,7 +506,7 @@
         "command": "cargo test --offline --locked -p exact-core-link --no-run",
         "exit": 101,
         "scope": "stock reference",
-        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/products/calls.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/products/style.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
         "blocked": true
       },
       {
@@ -444,7 +517,7 @@
         "command": "cargo test --offline --locked -p exact-core-link --no-run",
         "exit": 101,
         "scope": "full mixed workspace",
-        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/products/branch.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
         "blocked": true
       },
       {
@@ -470,6 +543,16 @@
       }
     ]
   },
+  "base": {
+    "vendor/base/006/ascii.lsrk": "006",
+    "vendor/base/006/fields.lsrk": "006",
+    "vendor/base/006/number.lsrk": "006",
+    "vendor/base/006/pull.lsrk": "006",
+    "vendor/base/006/radix.lsrk": "006",
+    "vendor/base/006/text.lsrk": "006"
+  },
+  "laser_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "passed": false
+  "passed": false,
+  "blocked": "E0063 in unmodified Links fixtures"
 }

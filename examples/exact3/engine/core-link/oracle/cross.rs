@@ -7,17 +7,122 @@ fn main() {
     let mut n = 0;
     let mut checks = 0;
     let skip = std::env::args().any(|a| a == "--skip");
+    // A separate process avoids reusing layout_link's static path cache.
+    if std::env::args().any(|a| a == "--layout") {
+        let p = &exact_plan::Plan::default();
+        cl_abi::arm("layout_link");
+        let changed = k::layout_link(p);
+        let observed = if std::env::args().any(|a| a == "--discard") {
+            r::layout_link(p)
+        } else {
+            changed
+        };
+        if !cl_abi::finish() || observed == r::layout_link(p) {
+            std::process::exit(42)
+        }
+        return;
+    }
+    let discard = std::env::args().any(|a| a == "--discard");
+    let layout_ok = if skip {
+        false
+    } else {
+        let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+        cmd.arg("--layout");
+        if discard {
+            cmd.arg("--discard");
+        }
+        let result = cmd.status().unwrap().code().unwrap();
+        assert!(result == 0 || result == 42);
+        result == 0
+    };
     let mut hits = std::collections::BTreeMap::new();
-    let count = || cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed);
     macro_rules! pair {
         ($name:expr,$stock:expr,$mixed:expr) => {{
+            let abi = reply($name);
             let want = $stock;
-            let before = count();
+            let before = cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed);
             let got = if skip { $stock } else { $mixed };
             assert_eq!(want, got, "{}", $name);
-            *hits.entry($name).or_insert(0usize) += count() - before;
+            let hit = hits.entry($name).or_insert(false);
+            if !skip && !*hit {
+                if abi == "layout_link" {
+                    *hit = layout_ok
+                        && cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed) > before;
+                } else {
+                    cl_abi::arm(abi);
+                    let changed = $mixed;
+                    let matched = cl_abi::finish();
+                    let observed = if discard { $stock } else { changed };
+                    *hit = matched && observed != want;
+                }
+            }
             checks += 1;
         }};
+    }
+    use exact_core_layout::math::MathOp;
+    use exact_kernel_style::{
+        style::ViewportUnit, Dimension as D, StyleId, StyleProps, StyleValue,
+    };
+    let empty = &exact_plan::Plan::default();
+    let mut patch = StyleProps::default();
+    patch
+        .set_dynamic(StyleId::Width, &StyleValue::Percent(12.5))
+        .unwrap();
+    pair!(
+        "box_lower",
+        probes::probe_lower(1, StyleId::Width, &patch, "12.5%"),
+        k::probe_lower(1, StyleId::Width, &patch, "12.5%")
+    );
+    for id in [1, 64, u16::MAX] {
+        pair!(
+            "box_supports",
+            probes::box_supports(id),
+            k::box_supports(id)
+        );
+    }
+    pair!(
+        "grid_configure",
+        probes::configured(empty),
+        k::configured(empty)
+    );
+    pair!(
+        "tracks",
+        probes::tracks("1fr").map(|v| v.len()),
+        k::tracks("1fr").map(|v| v.len())
+    );
+    pair!(
+        "grid_placement",
+        probes::placement("1 / 2"),
+        k::placement("1 / 2")
+    );
+    pair!("returns", probes::returns(&[40], 0), k::returns(&[40], 0));
+    pair!("blur", probes::blur(&[Some(3.)]), k::blur(&[Some(3.)]));
+    pair!(
+        "format_op",
+        probes::format_op(MathOp::Auto),
+        k::format_op(MathOp::Auto)
+    );
+    pair!("reads_env", probes::reads_env(&[]), k::reads_env(&[]));
+    pair!("combine", probes::combine(0, 1, 0).0, k::combine(0, 1, 0).0);
+    pair!(
+        "body_links",
+        probes::bodies(empty, false, false),
+        k::bodies(empty, false, false)
+    );
+    pair!("clip", probes::clip(empty), k::clip(empty));
+    for (name, d) in [
+        ("table", D::Points(15.)),
+        ("lower_dimension", D::Points(15.)),
+        ("eval_font_ops", D::Points(15.)),
+        ("axis", D::Viewport(ViewportUnit::ALL[0], 50.)),
+    ] {
+        let i = probes::intern_dimension(d.clone());
+        let j = k::intern_dimension(d);
+        pair!(
+            name,
+            probes::resolve_font(i).map(|r| r.points),
+            k::resolve_font(j).map(|r| r.points)
+        );
     }
     for s in fs::read_to_string(root.join("engine/core-link/tests/colour_roles_admission.rs"))
         .unwrap()
@@ -122,6 +227,8 @@ fn main() {
                 view(k::development(p, Web, accounts), k::dynamic(Web))
             );
         }
+        pair!("data", r::emit(p), k::emit(p));
+        pair!("masks", r::emit(p), k::emit(p));
         n += 1;
     }
     assert!(n > 0);
@@ -169,11 +276,7 @@ fn main() {
         );
     }
     assert!(collections > 0);
-    let missing: Vec<_> = hits
-        .iter()
-        .filter(|(_, v)| **v == 0)
-        .map(|(k, _)| *k)
-        .collect();
+    let missing: Vec<_> = hits.iter().filter(|(_, v)| !**v).map(|(k, _)| *k).collect();
     println!(
         "checks={checks} apps={n} collections={collections} entries={} missing={}",
         hits.len(),
@@ -182,5 +285,37 @@ fn main() {
     if !missing.is_empty() {
         println!("K calls missing {missing:?}");
         std::process::exit(42)
+    }
+}
+fn reply(name: &str) -> &str {
+    match name {
+        "plan_uses_hrefs"
+        | "plan_uses_dialogs"
+        | "plan_uses_element_scroll"
+        | "plan_uses_field_commands"
+        | "plan_uses_window_commands"
+        | "plan_uses_host_commands"
+        | "plan_uses_set_scheme"
+        | "plan_uses_open_window"
+        | "clip" => "queries",
+        "plan_uses_native_tab_bar" | "plan_uses_standalone_translate" => "nodes",
+        "plan_uses_material" | "plan_uses_scroll_edge" => "surface",
+        "plan_uses_android_transforms" => "android_transforms",
+        "plan_uses_refresh" | "refresh_sites" => "refresh",
+        "plan_uses_press_feedback" | "press_feedback_bindings" => "press",
+        "plan_uses_animations"
+        | "animation_bindings"
+        | "plan_uses_translate"
+        | "plan_uses_gradient"
+        | "plan_uses_box_shadow" => "decode_layers",
+        "clipboard_writer" => "value_grant",
+        "app_clipboard_writer" => "app_manifest",
+        "emit" | "emit_images" | "emit_images_tier2" | "emit_tier2" | "emit_terminal" => {
+            "emit_profile"
+        }
+        "emit_terminal_module" => "terminal_module",
+        "emit_collection" => "emit_collection",
+        name if name.starts_with("emit_") => "target",
+        other => other,
     }
 }

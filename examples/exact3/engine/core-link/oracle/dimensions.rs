@@ -4,7 +4,63 @@ use exact_kernel_style::style::{
     Dimension as D, Edge, IntrinsicSize, Region, SegmentVar, ViewportUnit,
 };
 include!("../vendor/engine/core-layout/oracle/adapter/font.rs");
+// These frozen cases have the same answer under both zero tie policies.
+// Replay both modes. The native adapter separately uses the host bit.
+fn frozen_font_words(ops: &[MathOp], i: u16, v: [f32; 2], root: f32, parent: f32) -> Vec<u32> {
+    let mut words = font_words(ops, i, v, root, parent);
+    words[0] &= 0xffff;
+    words
+}
+fn font_edges() {
+    use exact_core_layout::math::{
+        eval_font_ops,
+        ViewportAxis::{Max, Min},
+    };
+    use MathOp::{Invert, Px, Viewport, ViewportF64};
+    let case = |ops: &[MathOp], v: [f32; 2]| {
+        let i = ops.len() as u16 - 1;
+        let src = frozen_font_words(ops, i, v, 16., 16.);
+        let f = eval_font_ops(ops, i, v, 16., 16.).unwrap();
+        let dst = [
+            1,
+            f.points.to_bits(),
+            f.reads_root as u32 | ((f.reads_parent as u32) << 1) | ((f.reads_viewport as u32) << 2),
+        ];
+        println!("{}", serde_json::json!(["font_eval", src, dst]));
+    };
+    for (axis, v) in [(Min, [0., -0.]), (Max, [-0., 0.])] {
+        for op in [Viewport(axis, 100.), ViewportF64(axis, 100.)] {
+            case(&[op, Invert(0)], v);
+            for env in [
+                [f32::NAN, 500.],
+                [500., f32::NAN],
+                [f32::NAN, f32::NAN],
+                [500., 600.],
+                [600., 500.],
+            ] {
+                case(&[op], env)
+            }
+        }
+    }
+    for px in [
+        -0.,
+        0.,
+        -1.,
+        33554430.,
+        33554432.,
+        33554433.,
+        33554434.,
+        33554435.,
+        33554436.,
+        f64::MAX,
+        f64::INFINITY,
+        f64::NAN,
+    ] {
+        case(&[Px(px)], [0., 0.])
+    }
+}
 pub fn cases() {
+    font_edges();
     let mut dims = vec![
         D::Auto,
         D::Auto,
@@ -48,7 +104,7 @@ pub fn cases() {
                 let root = probes::lower_dimension(&dim, &mut ops);
                 if size == 0 {
                     if let Some(i) = root {
-                        let src = font_words(&ops, i, [321.5, 753.25], 17.25, 19.);
+                        let src = frozen_font_words(&ops, i, [321.5, 753.25], 17.25, 19.);
                         let dst = probes::resolve_font(id).map_or([0; 3], |f| {
                             [
                                 1,

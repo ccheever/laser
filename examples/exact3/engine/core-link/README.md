@@ -151,7 +151,17 @@ The caller discards all unpublished output on a trap.
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 K_PIN or LASER_PIN, EXACT3_PIN and RUST_TREE. Use the pinned rustc,
-Cargo offline dependencies, Python 3, Node and kmutate on PATH.
+Cargo offline dependencies, Python 3.9 or newer, Node and kmutate on PATH.
+Use the compiler from Update 6 or later. The full gate checks its
+`--version` output at both ends of the run and records the git and
+source identifiers. Keep the shared base snapshots from this checkout. The gate compares
+every vendored base file with the latest published snapshot. The
+[response to both reviews](AUDIT-RESPONSE.md) links the regression cases.
+
+Floating-point comparisons distinguish signed zeros. The font evaluator
+narrows a NaN result to zero and blur refuses NaNs. There is no computed
+NaN output in these comparisons. Authored raw bits in emitted MathOp
+source are data and must match exactly, including NaN payloads.
 
 | Command | Scope |
 |---|---|
@@ -159,19 +169,19 @@ Cargo offline dependencies, Python 3, Node and kmutate on PATH.
 | `./check.sh build` | Native and Wasm library builds without a Rust tree. |
 | `./check.sh replay` | Replay frozen vectors and private misuse cases. |
 | `./check.sh integration` | Rebuild the oracle and run the mixed workspace checks. |
-| `./check.sh cross` | Compare stock and mixed APIs on 15 apps and eight collections, verify skipped calls, then check generated box, CLI and binding cases. Included in the default gate. |
+| `./check.sh cross` | Compare stock and mixed APIs on 15 apps and eight collections, reject skipped calls and discarded replies, then check generated box, CLI and binding cases. Included in the default gate. |
 | `./check.sh generated` | Compare generated manifests, opcodes, canonical tracks, commands, return paths and scroll edges. Included in the default gate. |
 | `./check.sh bench` | Nine paired image scan timings plus five paired process RSS samples on macOS. |
 | `./check.sh record` | Deliberately refresh the frozen vectors from the pinned reference. Run the full check afterward. |
 
-The default gate returns nonzero at this pin. Twenty checked-in
+The default gate exits 3 after all other stages finish at this pin. Twenty checked-in
 expressions omit the required Links.clipboard field, resulting in
 E0063 before the full tests can run. The independent targets run
 without edits to the tests or fixtures. See [research](research.md)
 for the mixed boundary, failure details and performance results.
 
-Scaffolding totals 5,533 physical lines, including 4,276 in the test
+Scaffolding totals 6,094 physical lines, including 4,837 in the test
 harness and check script, 332 in shared projections and 925 in
-`oracle/adapter`. Unchanged vendor Rust helpers add 289 lines. These
+`oracle/adapter`. Unchanged vendor Rust helpers add 290 lines. These
 counts exclude vectors, result tables, generated bindings and vendored
 K. The 26 local implementation files contain 1,727 K lines.
