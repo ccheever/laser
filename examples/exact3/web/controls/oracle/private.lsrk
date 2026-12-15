@@ -170,3 +170,29 @@ pub fn test_web_controls_invalid_report() -> bool:
 	row[11]=1
 	row[13]=2
 	return web_control_json(rows: row.as_slice(), text: b"\xff", edit d: d.as_mut_slice())==-2
+
+pub fn test_web_controls_event_sites() -> bool:
+	if web_control_listened(text: 1, events: b""): return false
+	if web_control_listened(text: 0, events: b"\x00\x04"): return false
+	if not web_control_listened(text: 1, events: b"\x04"): return false
+	if not web_control_listened(text: 0, events: b"\x01"): return false
+	if not web_control_listened(text: 0, events: b"\x02"): return false
+	if web_control_cut(bits: 32, nodes: b"\x05")!=15: return false
+	if web_control_cut(bits: 1099511627776, nodes: b"\x01\x02")!=0: return false
+	if not web_control_reference(1) or web_control_reference(0): return false
+	if not web_control_initial(routed: 1, resources: 0, router: 0, owned: 0, persist: 0): return false
+	var d: FixedArray[u8,96]=fixed_new()
+	if web_control_diagnostic(field: 0, edit d: d.as_mut_slice())!=20: return false
+	if not d.as_slice().eq_at(0,b"web.control-readonly"): return false
+	if web_control_location(file: b"x", line: 4294967295, edit d: d.as_mut_slice())!=12: return false
+	return d.as_slice().eq_at(0,b"x:4294967295")
+
+pub fn test_web_controls_three_names() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,32]=fixed_new()
+	var d: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<4:
+		rows[i*8+1]=i
+		rows[i*8+2]=1
+	let n=web_control_notes(rows: rows.as_slice(), text: b"abcd", edit d: d.as_mut_slice())
+	return n>0 and d.as_slice().eq_at(0,b"\nnote: early-control-interference in a, b, c and 1 more (")

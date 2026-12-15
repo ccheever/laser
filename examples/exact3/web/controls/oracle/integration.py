@@ -1,7 +1,7 @@
 from pathlib import Path
-import os, shutil, subprocess, sys, json, re
+import os, shutil, subprocess, json, re
 
-work = Path(os.environ['CARGO_TARGET_DIR'])/'webcontrols'
+work = Path(os.environ['TMPDIR']).resolve()
 tree = work/'tree'
 rust = Path(os.environ['RUST_TREE'])
 root = tree/'web/src'
@@ -10,8 +10,12 @@ trace = work/'calls.jsonl'
 suites = ['control_slice','native_controls','native_control_repairs']
 
 def prepare():
-    if not (tree/'Cargo.toml').exists():
+    if not (tree/'.control-copy').is_file() or (tree/'.control-copy').read_text()!=os.environ['EXACT3_PIN']:
         shutil.copytree(rust,tree,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('target','.git'))
+        (tree/'.control-copy').write_text(os.environ['EXACT3_PIN'])
+    for suite in suites:
+        path=Path('web/tests',suite+'.rs')
+        assert (rust/path).read_bytes()==(tree/path).read_bytes()
     for name in ['control.rs', 'lib.rs','../build.rs', *['control/'+n+'.rs' for n in
                  ['text','ordinary','admission','facts','gesture-values','needs']]]:
         shutil.copyfile(rust/'web/src'/name,root/name)
@@ -51,21 +55,21 @@ def capture():
     command = ['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-static-web',*cases]
     with (work/'harvest.log').open('w') as f:
         subprocess.run(command,cwd=tree,stdout=f,stderr=subprocess.STDOUT,check=True,
-            env=dict(os.environ,CONTROL_TRACE=str(trace)))
+            env=dict(runtime(),CONTROL_TRACE=str(trace)))
     with (work/'admission.log').open('w') as f:
         subprocess.run(command[:-len(suites)]+['--lib','control::admission::tests::'],cwd=tree,
-            stdout=f,stderr=subprocess.STDOUT,check=True,env=dict(os.environ,CONTROL_TRACE=str(trace)))
+            stdout=f,stderr=subprocess.STDOUT,check=True,env=dict(runtime(),CONTROL_TRACE=str(trace)))
     data = {json.dumps(json.loads(row)[1],separators=(',',':')) for row in trace.read_text().splitlines()}
     for key in ['hooks','needs','admit']:
         subset=[r for r in sorted(data) if (json.loads(r)[0] if r.startswith('["') else 'hooks')==key]
         (work/(key+'.jsonl')).write_text(''.join(r+'\n' for r in subset))
     print(len(data))
 
-if __name__=='__main__':
-    capture()
-
 def install():
     prepare()
+    # Compare all the unmodified test files and inline suites before building.
+    for test in (rust/'web/tests').rglob('*.rs'):
+        assert test.read_bytes()==(tree/test.relative_to(rust)).read_bytes()
     bindings = (work/'controls.rs').read_text()
     # Count the return from the foreign function, before the bridge can
     # select a Rust result. No probes in either production tree.
@@ -119,30 +123,30 @@ def install():
     append(path,'use super::k;\nconst CONTROL_STRINGS:[(&str,Option<&str>);17]=['+','.join(strings)+'];')
     append(path,Path('oracle/plan.rs').read_text()+Path('oracle/adapter/admit.rs').read_text())
     shutil.copyfile('oracle/adapter/gesture-values.rs',group/'gesture-values.rs')
+    tests=(rust/'web/src/control/admission.rs').read_text().split('mod tests {',1)[1]
+    assert tests in path.read_text()
 
-def linked(partial=True):
-    install()
-    args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-static-web']
-    if partial: args+=['--test='+s for s in suites]
-    log=work/'linked.log'
-    with log.open('w') as f:
-        p=subprocess.run(args,cwd=tree,stdout=f,stderr=subprocess.STDOUT,
-            env=dict(os.environ,CONTROL_LIB=str(work),CONTROL_CALLS=str(trace)))
-    print('linked exit',p.returncode)
-
-def full(run_install=True):
-    if run_install: install()
+def runtime():
     host=subprocess.check_output(['rustc','-vV'],text=True).split('host: ')[1].splitlines()[0]
     runner='CARGO_TARGET_'+host.replace('-','_').upper()+'_RUNNER'
-    args=['cargo','test','--offline','--locked','--no-fail-fast']
-    for package in ['exact-static-web','exact-web-routes-check']:
-        log=work/(package+'.log')
-        print('Running',package,flush=True)
-        calls=work/(package+'.calls')
+    settings=dict(os.environ,CONTROL_LIB=str(work),
+                  NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
+    settings[runner]=str(Path('oracle/runner.sh').resolve())
+    return settings
+
+def cargo(label,package,flags,adapter=True,single=False):
+    args=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
+    settings=runtime()
+    if single:
+        args+=['-j','1']
+        settings['RUST_TEST_THREADS']='1'
+    if adapter:
+        calls=work/(label+'.calls')
         calls.write_text('')
-        settings=dict(os.environ,CONTROL_LIB=str(work),CONTROL_CALLS=str(calls),
-            NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
-        settings[runner]=str(Path('oracle/runner.sh').resolve())
-        with log.open('w') as f:
-            p=subprocess.run(args+['-p',package],cwd=tree,stdout=f,stderr=subprocess.STDOUT,env=settings)
-        print(package,p.returncode,flush=True)
+        settings['CONTROL_CALLS']=str(calls)
+    log=work/(label+'.log')
+    print(label,flush=True)
+    with log.open('w') as stream:
+        p=subprocess.run(args+flags,cwd=tree if adapter else rust,stdout=stream,stderr=subprocess.STDOUT,env=settings)
+    (work/(label+'.exit')).write_text(str(p.returncode))
+    return p.returncode

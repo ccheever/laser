@@ -128,3 +128,58 @@ may dominate small plans. Coalescing them into an instruction table
 would need paired timings and a separate measurement of packing time.
 K still cannot obtain a cold guard value from WebPlan alone. A live
 evaluator owner and its scope have to participate.
+
+## Fixtures and negative controls
+
+[observed] In the first full run, 24/24 slice, 16/17 repair and 46/49
+native test threads returned from at least one K call. The remaining
+four cases query the copied runner or kernel style directly. The original
+tests can write their own JSON via EXACT_NATIVE_CONTROLS and
+EXACT_CONTROL_REPAIRS. The harness collects those outputs and the matching
+unmodified publication fixtures. For the three engine-only cases it sends
+the same initial, change and input sequences through the emitted handlers
+in Node. A small DOM double implements element operations only. The
+publisher emitted the handler, action, patch and repair code. All 42
+states on 12 pages agreed on role, name and applicable model, selected
+label, disabled, checked or numeric fields. This does not check a browser's
+native accessibility tree, pointer dispatch or history.
+
+[observed] The remaining fixture checks six floating point answers. The
+kernel/style properties_text group is absent. The existing core-engine
+fields implementation supplies precisely that operation. The adapter
+checks the unchanged vendor file and uses its clamp and sanitize functions
+with unchanged base 006 libm integral operations. All six answers agreed
+bit for bit on three builds and wasm. Removing the decimal tidy step
+failed the replay. This is fixture code only. It contributes no control
+production LOC or K implementation claim for kernel/style.
+
+[observed] The deterministic sample (seed 1172, up to six per file) tried
+92 faults over all 16 production files. 90 were refused. The two unchanged
+results are explained in mutation-survivors.tsv. The sample is not
+exhaustive. Eight additional targeted source changes were rejected by
+observable assertions, including swapping the frozen map, inverting a
+checkbox repair and dropping the third diagnostic name. Another gate
+injects an actual early return before each generated FFI call in turn
+and detects all 41 omissions. This verifies the trace counter. The separate
+per-case log verifies use in the integrated executable.
+
+## Measurement follow-up
+
+[observed] The latest baseline.json repeats the join experiment and adds
+24 ordinary and text activation shapes, 24 rounds per sample. Both
+implementations construct a fresh string for each request and compare all
+bytes with the same precomputed Rust answer. The K side includes flag
+packing, retry from 1024 bytes, the ABI and UTF-8 conversion. Rust uses
+the private publisher functions, including their own replacement work.
+The three positions rotate across all permutations for activation.
+The 21 retained triples give a median K change of -91.9% with a paired
+bootstrap interval of [-94.5,-89.3]%. The Rust repeat moved -7.9%
+[-24.6,5.2]%. The shared machine was busy. Totals for one pass through
+the shapes were 78,757 returned bytes, Rust capacity 78,757 and K
+adapter capacity 108,544. This excludes temporary strings and peak RSS.
+
+[observed] Reader joins cost +29.7% [22.0,30.1]%, with Rust repeat
+-0.07% [-1.83,0.60]%. Its Rust arm still has the inlining advantage.
+The writer improvement and the reader regression need separate integrated
+profiling. Neither measures end-to-end publication, plan traversal,
+cache transfer or the web crate as shipped. Leave adoption open.
