@@ -184,9 +184,16 @@ pub struct DoorSnapshot {
 
 impl DoorSnapshot {
     pub fn canonical_state_key(&self) -> Vec<u8> {
-        let payload = serde_json::to_vec(self).unwrap();
-        let mut work = vec![0; payload.len() + 32];
-        bytes(|dst| k::db_hash(&payload, &mut work, dst).unwrap())
+        let payload = packing::snapshot(self);
+        let mut work = vec![0; payload.len() + 256];
+        let mut digest = vec![0; 32];
+        loop {
+            match k::db_hash(&payload, &mut work, &mut digest).unwrap() {
+                -1 => work.resize(work.len().checked_mul(2).unwrap(), 0),
+                32 => return digest,
+                _ => unreachable!(),
+            }
+        }
     }
 }
 /// Drives an `L1Reducer` behind the single common `ModuleDoor`, tracking virtual-clock wakes,
