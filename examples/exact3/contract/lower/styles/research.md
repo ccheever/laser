@@ -995,3 +995,5 @@ buttons, list rows, class boundaries and duplicate opacity. All
 The entire routing checkpoint passed 1,827 tests on the native
 three-arm run and in Wasm across 28,033 captured answers. Wasm
 certified 33,198 of 36,349 sites and kept the residual checks.
+All fourteen route mutations failed. The inherited boundary, border
+check and name split needed a second window of inputs.

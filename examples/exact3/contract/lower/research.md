@@ -789,3 +789,5 @@ checker and a trace around the pinned computed-list checker.
 All 1,827 routing checkpoint tests passed on native and Wasm.
 The 218-file overlay reached the K state base, part, choice and
 press operations in 205 passing lower tests with three ignored.
+The route mutations all failed, bringing the cumulative targeted
+total to 622 across distinct snapshots.
