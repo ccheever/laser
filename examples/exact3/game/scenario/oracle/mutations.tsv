@@ -171,3 +171,4 @@ limits	state[2]=4+args	state[2]=3+args
 limits	if counts[2]>4294967295: return 6	if counts[2]>=4294967295: return 6
 limits	x: values[4],n: 8	x: values[5],n: 8
 limits	if tag==7: return 4294967294	if tag==7: return SC_NONE
+audit	tick+%offsets[i]	tick+offsets[i]

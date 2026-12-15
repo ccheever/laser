@@ -177,3 +177,19 @@ pub fn test_sc_limits_drive_guards() -> bool:
 	cursors[1]=1
 	if sc_drive_rows(edit state: a.as_mut_slice(),pins: ticks.as_slice(),cursors: cursors.as_slice(),packed: false,inputs: o.as_slice(),tick: 0,paused: false,loaded: false)!=4: return false
 	return sc_drive_rows(edit state: a.as_mut_slice(),pins: ticks.as_slice(),cursors: cursors.as_slice(),packed: false,inputs: o.as_slice(),tick: 0,paused: false,loaded: false)==2
+
+@export_abi
+pub fn test_sc_audit_rollback_wrap() -> bool:
+	var state: FixedArray[u64,2]=fixed_new()
+	var offsets: FixedArray[u64,3]=fixed_new()
+	var rows: FixedArray[u64,9]=fixed_new()
+	let max: u64=18446744073709551615
+	state[0]=max
+	offsets[0]=1
+	if sc_plan(edit state: state.as_mut_slice(),tag: 9,ticks: 2,offsets: offsets.as_slice().take(1),edit rows: rows.as_mut_slice())!=1: return false
+	if rows[0]!=12 or rows[1]!=0 or rows[2]!=0 or state[0]!=1 or state[1]!=1: return false
+	state[0]=max-1
+	offsets[1]=2
+	offsets[2]=3
+	if sc_plan(edit state: state.as_mut_slice(),tag: 9,ticks: 4,offsets: offsets.as_slice(),edit rows: rows.as_mut_slice())!=3: return false
+	return rows[1]==max and rows[4]==0 and rows[7]==1 and state[0]==2 and state[1]==4
