@@ -68,3 +68,14 @@ transport/archives.lsrk in xtc_release_wants. It uses the frozen
 API ordinals and reserves 7 for no filter. When you have the K
 parts_for interface, name it in NOTES.md so the joint build can
 replace that table. No shared layout change is needed.
+
+## signing
+
+The branch at 49a000de2 had no signing directory or type request.
+I took this group in d32b46485. Catalog, origin and rotation depend
+on it. Keep XtcCheckpoint and XtcOriginFloor unchanged. The first
+signing interface borrows a checkpoint envelope, its expected header
+and private output loans. It returns the original signed portion's
+length, offsets into the borrowed bytes, decoded digests and numeric
+fields, and key IDs and signatures in input order. Parsing alone
+does not attest to freshness, a root or a signature threshold.
