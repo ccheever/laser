@@ -1,0 +1,7 @@
+file	line	was	became	reason
+game.lsrk	4	<	<=	At exactly 12 bytes the row count is zero or the first key length is absent. Both paths refuse.
+game.lsrk	9	<	<=	Exactly four bytes allow only the key length. The mandatory row and manifest cannot follow.
+game.lsrk	12	>	>=	A key that consumes all remaining bytes leaves no row payload. The next guard refuses.
+game.lsrk	14	<	<=	An exact 44-byte remainder leaves no space for the manifest even if the word count is zero.
+game.lsrk	22	>	>=	An ABI name ending eight bytes before EOF leaves a count without its required payload. The final condition refuses.
+game.lsrk	47	>=	>	At marker index zero the preceding span is empty. It cannot contain Signer. This mutation concerns the first comparison on the line.
