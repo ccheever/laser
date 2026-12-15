@@ -9,7 +9,7 @@ records both pins, commands, approved and residual sites, and test counts.
 
 One OsState per collection owns a word arena. Zero denotes absence. Local
 indices are u32, operation, read and sequence numbers are u64. A row is an
-immutable vector of field handles. Identity is its arena index. A run owns its
+immutable vector of field handles. Identity follows the handle across compaction. A run owns its
 own vector of row handles and frontier. The fold alone creates replacement
 rows and caches a Set's last input and output on the step. The origin owns
 the FIFO, staged and retained edits, draw cursor, base, presentation and
@@ -40,11 +40,11 @@ Unexpected traps invalidate the failed job. No claim is made about its charge.
 | fits, apply_answer_pure | os_fits, os_answer. Only the latter settles work |
 | has_owed, owe, clear_refused_publication, begin_publish, conclude_publish | os_owe, os_begin, os_publish, publication debt and latch |
 | projection_reads_ref, set_projection_reads, take_projection_reads, reply_status_ref, set_reply_status | owner presence tokens, host holds and downcasts Any |
-| notebook_write_stamps | os_notebook on projected plan facts |
+| notebook_write_stamps | plan_collection_notebook_write_stamps via os_notebook on admitted columns |
 | time, MAX_CLOCK_MS, time::{SOURCE,FIELDS,SEED_LIMIT,TimeError} | time.lsrk, OS_MAX_CLOCK, OS_SOURCE, os_field, OS_SEED_LIMIT, validation status |
 | WallTime {epoch_at_zero,utc_offset}, validate, field | os_wall, os_field, launch frame |
 | Place {locale,time_zone,seed,format_locale}, launched, validate, field | os_launched, os_place, os_field, launch frame |
-| agent_seed, posix_locales, reads_wall_clock | os_seed, os_locale, os_source and os_call 48, borrowed environment and resource strings |
+| agent_seed, posix_locales, reads_wall_clock | os_seed, os_seed_message, os_locale, os_source and os_call 48, borrowed environment and resource strings |
 | Launch {time,place,clock,window_name,rooted}, NONE, launching, launching_with, without_launch_time, extending_launch | os_launch, os_restore, per-thread frame stack, host invokes closures and unwind guard |
 | launch_time, launch_place, launch_clock, launch_window_name, launch_rooted, current_launch | active K frame and host snapshot |
 
@@ -76,9 +76,18 @@ The adapter converts values, interns Rust row identities, mirrors marker
 slices for borrowed returns, holds the declaration for the caller and
 downcasts opaque trackers. A thread-local owner stores launch facts. A
 Rust drop guard requests restoration even during unwinding. K rewinds
-launch storage on pop. A collection retains arena versions and Rust
-record mirrors until the owner is dropped. Long sessions can use
-substantially more memory than the Rust original.
+launch storage on pop. At a typed call boundary, K requests collection
+when the cursor reaches both 65,536 words and twice the last live size.
+[The collector](collector.lsrk) pins the declaration prefix and copies
+the reachable graph with a forwarding map. The binding rekeys only the
+surviving record mirrors. A single call still needs room for its inputs,
+live data and working storage. Physical capacity may stay at a high-water
+mark. Equality uses a growable stack on native and Wasm.
+
+K validates launch and locale fields and quotes a rejected seed in full.
+[The committed table](debug_data.lsrk) classifies nonprinting scalars
+and grapheme extenders. The differential check regenerates it from the
+pinned toolchain and compares the bytes. The table is a K build input.
 
 ## Reproduction
 
@@ -87,8 +96,8 @@ and `CARGO_TARGET_DIR` to the compiler, checker and writable caches. For
 the differential run, set `RUST_TREE` to the pinned Exact3 tree. Select
 the pinned Rust toolchain, supply the offline Cargo cache, and put clang,
 wasm-ld, Python 3 and Node on PATH. The runner can also find wasm-ld in
-the selected Rust sysroot. Set `COMPILER_PIN_FILE` for a deployed compiler
-unless the installation has a compiler-pin file under `KPORT`. Source
+the selected Rust sysroot. Supply the deployed compiler commit in `K_PIN` or via
+`COMPILER_PIN_FILE`. The runner also recognizes the pin file under `KPORT`. Source
 builds can use the compiler checkout's Git revision. A copied Exact3 tree
 without Git metadata needs `EXACT3_PIN`.
 
@@ -106,31 +115,42 @@ alternating pairs and process peak RSS. The last command builds and
 verifies the native K owner, time library and freestanding Wasm using
 only committed K inputs.
 
+The full check compares one million seeded lines from each grammar
+binary, with eight entry points per line. Either binary accepts the
+zero-based index of a failing trial. Separate probes compare 400
+refreshes with stock and bound live storage, require every adapter
+entry to reach K and reject two pure Rust substitutions. The dynamic
+integration pass forces collection even on small sessions.
+
 The full check also prepares the dynamic integration executables for
 mutation tests. From this same checkout run the following command for
 each file stem, changing both occurrences of `answers` to that stem.
 
 ```sh
-kmutate answers.lsrk --root . --jobs 4 --timeout 180 --run 'python3 oracle/km.py answers' --out "$CARGO_TARGET_DIR/answers.tsv"
+kmutate answers.lsrk --root . --jobs 4 --timeout 90 --run 'python3 oracle/km.py answers' --out "$CARGO_TARGET_DIR/answers.tsv"
 ```
 
 The mutation driver joins sources from the copy where it is invoked.
-Native faults run the affected component's committed K vectors and
-compare the two adapter streams. They also run a compiled Notebook
+Native faults use `--dev --lean` and run the affected component's committed K vectors and
+compare the two adapter streams. Plan, collector and heap replay also
+exercise failed pushes in a disposable copy of the native runtime. They also run a compiled Notebook
 selection and the original crate and direct dependent suites. Add
 `--full` after the stem to run eleven extra dependent suites. Wasm
 allocator faults run the portable K vectors and direct export probes.
 
 Freestanding Wasm uses an initially zeroed borrowed word region. The caller
-must reserve space for the whole session and discard it after a capacity
-trap. Wasm tests use 65,536 words per replay, or 8,192 for the boundary
-suite. Native builds use growable arenas.
+seals the initial prefix with command 56, checks command 57 between
+calls and passes any weak record handles to os_collect_region. Reserve
+space through the next collection and discard the region after a capacity
+trap. Reacquire memory views after calls that may grow Wasm memory.
+Wasm tests use 65,536 words per replay and for the collection threshold.
+Other boundary tests use 8,192 words. Native builds use growable arenas.
 
 ## Code counted separately
 
-There are 2,148 lines of authored production K. The test and recording
-harness has 2,832 lines of Rust, Python, K and JavaScript in `oracle/`,
-including the join and integration drivers. The Rust adapter has 1,277
+There are 2,439 lines of authored production K and one generated table line. The test and recording
+harness has 3,812 lines of Rust, Python, K and JavaScript in `oracle/`,
+including the join and integration drivers. The Rust adapter has 1,345
 more lines under `oracle/adapter/`, including 267 for private test
 fixtures. These counts exclude manifests, shell entry point, lockfiles,
 vendor copies, vectors and generated bindings. Only the original 4,465

@@ -85,6 +85,14 @@
     },
     {
       "rung": 2,
+      "cmd": "$LASER test $S/mutant_bothzero.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_limits",
+      "wrong_value": 59
+    },
+    {
+      "rung": 2,
       "cmd": "$LASER test $S/mutant_cache.lsrk",
       "cwd": ".",
       "exit": 1,
@@ -218,6 +226,14 @@
       "exit": 1,
       "refused_by": "test_os_limits",
       "wrong_value": 4
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_nextinfinity.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_capture",
+      "wrong_value": 105
     },
     {
       "rung": 2,
@@ -373,11 +389,27 @@
     },
     {
       "rung": 2,
+      "cmd": "$LASER test $S/mutant_viewport127.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_limits",
+      "wrong_value": 57
+    },
+    {
+      "rung": 2,
       "cmd": "$LASER test $S/mutant_wall.lsrk",
       "cwd": ".",
       "exit": 1,
       "refused_by": "test_os_wall",
       "wrong_value": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_wrapsuccessor.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_contract_answers",
+      "wrong_value": 10
     },
     {
       "rung": 2,
@@ -388,6 +420,12 @@
     {
       "rung": 2,
       "cmd": "$LASER test $S/time_tests.lsrk",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$S/escape",
       "cwd": ".",
       "exit": 0
     },
@@ -419,6 +457,13 @@
     },
     {
       "rung": 2,
+      "cmd": "cargo test --lib --offline --locked -- --list",
+      "cwd": "$S/ref",
+      "exit": 0,
+      "listed": 25
+    },
+    {
+      "rung": 2,
       "cmd": "cargo test --lib --offline --locked -- --test-threads=1",
       "cwd": "$S/ref",
       "exit": 0,
@@ -430,6 +475,24 @@
       "cmd": "node oracle/wasm.js $S/time_tests.wasm $S/portable_tests.wasm $S/boundary_tests.wasm",
       "cwd": ".",
       "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "rustc --edition=2021 -O oracle/escape.rs -o $S/escape",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "cmd": "$CARGO_TARGET_DIR/debug/adapter_grammar",
+      "rung": 3,
+      "exit": 0,
+      "compared": 1000000
+    },
+    {
+      "cmd": "$CARGO_TARGET_DIR/debug/grammar",
+      "rung": 3,
+      "exit": 0,
+      "compared": 1000000
     },
     {
       "rung": 3,
@@ -453,9 +516,46 @@
     },
     {
       "rung": 3,
+      "cmd": "cargo run --offline --locked --quiet --bin adapter_state -- 400",
+      "cwd": "$S/int",
+      "exit": 0
+    },
+    {
+      "rung": 3,
       "cmd": "cargo run --offline --locked --quiet --bin adapter_time",
       "cwd": "$S/int",
       "exit": 0
+    },
+    {
+      "rung": 3,
+      "cmd": "cargo run --offline --locked --quiet --bin bypass",
+      "cwd": "$S/bypass",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "cmd": "cargo run --offline --locked --quiet --bin state -- 400",
+      "cwd": "$S/ref",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "cmd": "cargo rustc --offline --locked --bin adapter_grammar -- -C opt-level=2",
+      "cwd": "$S/int",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "cmd": "cargo rustc --offline --locked --bin grammar -- -C opt-level=2",
+      "cwd": "$S/ref",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "cmd": "cargo test --tests --offline --locked -- --list",
+      "cwd": "$S/int",
+      "exit": 0,
+      "listed": 145
     },
     {
       "rung": 3,
@@ -474,52 +574,52 @@
   ],
   "lean": {
     "time": {
-      "approved": 151,
-      "residual": 122
+      "approved": 172,
+      "residual": 149
     },
     "state": {
-      "approved": 905,
-      "residual": 1281
+      "approved": 1044,
+      "residual": 1440
     },
     "portable": {
-      "approved": 889,
-      "residual": 1303
+      "approved": 1027,
+      "residual": 1463
     }
   },
   "native": {
-    "time_tests": 70,
+    "time_tests": 72,
     "state_tests": 20,
-    "limits_tests": 21,
+    "limits_tests": 25,
     "fold_tests": 47
   },
   "wasm": {
     "time": {
-      "approved": 151,
-      "residual": 122,
-      "bytes": 17734
+      "approved": 172,
+      "residual": 149,
+      "bytes": 26439
     },
     "portable": {
-      "approved": 889,
-      "residual": 1303,
-      "bytes": 92774
+      "approved": 1027,
+      "residual": 1463,
+      "bytes": 97148
     },
     "time_tests": {
-      "approved": 339,
-      "residual": 123,
-      "bytes": 39357,
-      "passed": 70
+      "approved": 382,
+      "residual": 150,
+      "bytes": 45725,
+      "passed": 72
     },
     "portable_tests": {
-      "approved": 1157,
-      "residual": 1507,
-      "bytes": 268984,
+      "approved": 1295,
+      "residual": 1667,
+      "bytes": 262362,
       "passed": 67
     },
     "boundary_tests": {
-      "approved": 1472,
-      "residual": 1793,
-      "bytes": 148167,
-      "passed": 21
+      "approved": 1790,
+      "residual": 2024,
+      "bytes": 156307,
+      "passed": 25
     }
   },
   "integrated": {
@@ -538,11 +638,15 @@
     "origin/tests/served_paging.rs": 13,
     "origin_model_ignored_seed_7_and_200_sessions": 2
   },
+  "base": {
+    "text.lsrk": "006"
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_source": "compiler-pin file",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_source": "K_PIN",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
+  "compiler_sha256": "e901a43708d40f899e6e955cca060350909b8dbbf65eb864543729b06f11bdf9",
+  "stock_tests": 25,
   "vectors": {
     "diagnostic_literals": 48,
     "wall": 72,
@@ -553,10 +657,42 @@
     "stamps": 4,
     "state_scripts": 12
   },
-  "mutations": 38,
+  "mutations": 42,
   "adapter_vectors": [
     "time",
     "state"
   ],
-  "native_k_functions_executed": 136
+  "bypass_refusals": [
+    "K skipped in Place::validate",
+    "K skipped in WallTime::field"
+  ],
+  "refresh": {
+    "checkpoints": [
+      "10 10 2304 4864 9984",
+      "100 100 25344 50944 102144",
+      "400 400 102144 204544 409344"
+    ],
+    "collections": 800,
+    "peak_live_words": 261990,
+    "peak_mirrors": 256,
+    "peak_records": 256
+  },
+  "grammar": {
+    "agent_seed": 1000000,
+    "posix_locales": 1000000,
+    "Place::launched": 1000000,
+    "Place::validate": 1000000,
+    "Place::field": 1000000,
+    "WallTime::validate": 1000000,
+    "WallTime::field": 1000000,
+    "reads_wall_clock": 1000000
+  },
+  "injected_push_failures": {
+    "bridge": 1651,
+    "reclaim": 3115,
+    "forward": 2879,
+    "depth": 10176
+  },
+  "adapter_entries_checked": 76,
+  "native_k_functions_executed": 147
 }
