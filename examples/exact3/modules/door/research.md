@@ -194,3 +194,9 @@ The view projection now reads the matched key and payload from K,
 including frozen maps after a second freeze without any writes. The
 new view_targets trace varies each part of the incarnation tuple and
 interleaves multiple coalescing keys, Once and ReplaySafe.
+
+Lease resume imports the public token into proposal rows. K checks its
+epoch table before admission. This preserves manual changes to a token's
+keys, stale status and the order of checks. The adapter only transports
+the ordered key/value pairs and the coordinator registry. Both suites
+passed and 1,924 lines matched at this checkpoint.

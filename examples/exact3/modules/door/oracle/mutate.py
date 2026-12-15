@@ -27,9 +27,9 @@ def replay():
     # Whole-session traces exercise the actual common dispatcher.
     groups = {
         'handles': ('handles', ['handles']),
-        'views': ('views', ['view','snapshot']),
+        'views': ('views', ['view','view_targets','snapshot']),
         'streams': ('streams', ['latest','frame','saturate','lossless','overflow','clean','tolerant','random','tiny']),
-        'lease': ('lease', ['leases','epochs','coordinator']),
+        'lease': ('lease', ['leases','nested','epochs','coordinator']),
     }
     dispatch=read('owner').split('owner DoorStore:')[0]
     cases={}
@@ -44,7 +44,7 @@ def replay():
     if focus in groups:
         module, names=groups[focus]
         calls={'handles':['door_handle'], 'views':['door_view','door_snapshot'],
-               'streams':['door_latest','door_stream'], 'lease':['door_coordinator','door_lease']}[module]
+               'streams':['door_latest','door_stream'], 'lease':['door_coordinator','door_lease','door_resume']}[module]
         lines=dispatch.splitlines()
         dispatch='\n'.join(l for l in lines[:next(i for i,l in enumerate(lines) if 'op==75' in l)]
                            if 'edit r:,op:,x:' not in l or any(f in l for f in calls))

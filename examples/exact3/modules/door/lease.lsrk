@@ -234,3 +234,35 @@ fn door_lease(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 		return door_bit(res.b==x[1])
 	if op==69: return door_bit(door_first(r:,t: 54,a: x[0])!=0)
 	return door_bit(door_first(r:,t: 58,a: x[0])!=0)
+
+// A suspension token is public and may be edited by its caller. Import
+// its epoch pairs separately from its resource set. Check the entire
+// token before consuming counters or acquiring a single resource.
+fn door_resume(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==123:
+		let clear=door_clear(edit r:,t: 61)
+		var proposal=door_row(t: 60,a: 0,b: x[0])
+		proposal.c=x[1]
+		proposal.d=x[2]
+		proposal.g=x[3]
+		let created=door_put(edit r:,v: proposal)
+		return 0
+	let p=door_nth(r:,t: 60,n: 0)
+	if op==124:
+		var pair=door_row(t: 123,a: as_u64(p),b: x[0])
+		pair.c=x[1]
+		let saved=door_put(edit r:,v: pair)
+		return 0
+	for i in 1..<r.len:
+		let pair=r.at(i)
+		if pair.t!=123 or pair.a!=as_u64(p): continue
+		let at=door_first(r:,t: 52,a: pair.b)
+		var epoch: u64=0
+		if at!=0:
+			let resource=r.at(at)
+			epoch=resource.b
+		if pair.c!=epoch:
+			r[p].t=0
+			return 5
+	return door_lease_admit(edit r:,p:)
