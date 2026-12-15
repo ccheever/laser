@@ -274,3 +274,13 @@ frames or allocating scratch. The [limits](BLOCKERS.md) explain the two
 remaining production gaps. The new Rust substitute controls are built
 only in the instrumented workspace after the reference and overlay
 suites. Both require the selected test to succeed with the control off.
+
+## Update 4 measurements
+
+[The update 4 sample](oracle/benchmark-update4.csv) alternated eight
+pairs of 20,000 account keys. Median elapsed time per key was 392 ns
+for Rust and 773 ns for K. The median paired K/Rust ratio was 2.43.
+Peak RSS was 5,584 KiB for the combined process. Shared host load and
+the concurrent gate varied across pairs, particularly the second one.
+These samples cannot establish a compiler regression or a performance
+improvement across the OAuth API.
