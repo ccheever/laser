@@ -108,3 +108,16 @@ pub fn test_alphabet_retired() -> bool:
 	var dst: FixedArray[u64, 120]=fixed_new()
 	let n=explore_alphabet(obs: obs.as_slice(), base: 0, app: 1, edit dst: dst.as_mut_slice())
 	return n==120 and dst[55]==77 and dst[97]==77 and dst[103]==88
+
+pub fn test_detail_bounds() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 64]=fixed_new()
+	if explore_detail(edit dst: b.as_mut_slice(), issue: 0)!=0: return false
+	if explore_detail(edit dst: b.as_mut_slice(), issue: 1799)!=0: return false
+	if not ex_compare_error(edit dst: b.as_mut_slice(), issue: 1251, expected: b"The fixture's declared state slots must remain present."): return false
+	if not ex_compare_error(edit dst: b.as_mut_slice(), issue: 1252, expected: b"Truncated record; supply every field."): return false
+	if not ex_compare_error(edit dst: b.as_mut_slice(), issue: 1299, expected: b"Identity space exhausted."): return false
+	if explore_detail(edit dst: b.as_mut_slice(), issue: 1352)!=34: return false
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if ex_detail_text(edit dst: dst.as_mut_slice(), table: b"abc|deff|", index: 0)!=3 or dst[2]!=99: return false
+	return ex_detail_text(edit dst: dst.as_mut_slice(), table: b"abc|deff|", index: 1)==4 and dst[2]==99
