@@ -23,7 +23,7 @@ shutil.copy(d/'abi/seam.rs',lib/'lib.rs')
 with (root/'data/seam/Cargo.toml').open('a') as f:f.write('\nseam-k={path="../../bindings"}\n')
 with (src/'lib.rs').open('a') as f:f.write('\nmod wire;\n')
 adapter=Path(__file__).parent
-(src/'wire.rs').write_text((adapter/'wire.rs').read_text().replace('exact_data_seam::','crate::')+(adapter/'convert.rs').read_text())
+(src/'wire.rs').write_text((adapter/'wire.rs').read_text().replace('exact_data_seam::','crate::')+(adapter/'convert.rs').read_text()+(adapter/'values.rs').read_text())
 changed=[]
 def replace(file,name,body,scope=''):
     path=src/(file+'.rs')
@@ -33,7 +33,7 @@ def replace(file,name,body,scope=''):
     assert sig,(name,file)
     begin=text.index('{',start+sig.end())+1
     end=text.index('\n'+sig[1]+'}',begin)
-    assert '#[test]' not in text[begin:end] and start+sig.start()<text.find('#[cfg(test)]') if '#[cfg(test)]' in text else True
+    assert '#[test]' not in text[begin:end] and '#[test]' not in text[:begin]
     path.write_text(text[:begin]+'\n'+sig[1]+'    '+body+text[end:])
     changed.append(f'{file}/{scope}/{name}')
 
@@ -76,6 +76,8 @@ import state
 state.install(replace)
 import auth
 auth.install(replace)
+import fetch
+fetch.install(replace)
 # EXTENSIONS
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):

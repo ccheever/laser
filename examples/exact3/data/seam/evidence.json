@@ -20,11 +20,14 @@
     "$LASER build $TMPDIR/seam.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libseam.a",
     "$LASER verify $TMPDIR/seam.lsrk --lean --target=native64 --json",
     "$LASER verify $TMPDIR/seam.lsrk --lean --target=wasm32 --json",
-    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/target/release/deps --extern exact_data_seam=$TMPDIR/target/release/libexact_data_seam.rlib --extern serde_json=$TMPDIR/target/release/deps/libserde_json-766f901ca77f502c.rlib oracle/vectors.rs -o $TMPDIR/vectors",
+    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/target/release/deps --extern exact_data_seam=$TMPDIR/target/release/libexact_data_seam.rlib --extern serde_json=$TMPDIR/target/release/deps/libserde_json-766f901ca77f502c.rlib --extern exact_plan=$TMPDIR/target/release/deps/libexact_plan-1af1abb93b047330.rlib oracle/vectors.rs -o $TMPDIR/vectors",
     "$TMPDIR/vectors",
     "$LASER test $TMPDIR/replay.lsrk --json",
     "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
     "node oracle/wasm.js $TMPDIR/replay.wasm",
+    "$LASER verify $TMPDIR/host.lsrk --lean --target=native64 --json",
+    "$LASER test $TMPDIR/native_replay.lsrk --target=native64 --json",
+    "$LASER build $TMPDIR/native/seam.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libseam.a",
     "python3 oracle/adapter/install.py",
     "cargo test --offline --locked --manifest-path $TMPDIR/integrated/Cargo.toml -p exact-data-seam -p exact-logic-abi",
     "$LASER test $TMPDIR/mutant0.lsrk --json",
@@ -97,9 +100,23 @@
     "$LASER test $TMPDIR/mutant67.lsrk --json",
     "$LASER test $TMPDIR/mutant68.lsrk --json",
     "$LASER test $TMPDIR/mutant69.lsrk --json",
-    "$LASER test $TMPDIR/mutant70.lsrk --json"
+    "$LASER test $TMPDIR/mutant70.lsrk --json",
+    "$LASER test $TMPDIR/mutant71.lsrk --json",
+    "$LASER test $TMPDIR/mutant72.lsrk --json",
+    "$LASER test $TMPDIR/mutant73.lsrk --json",
+    "$LASER test $TMPDIR/mutant74.lsrk --json",
+    "$LASER test $TMPDIR/mutant75.lsrk --json",
+    "$LASER test $TMPDIR/mutant76.lsrk --json",
+    "$LASER test $TMPDIR/mutant77.lsrk --json",
+    "$LASER test $TMPDIR/mutant78.lsrk --json",
+    "$LASER test $TMPDIR/mutant79.lsrk --json",
+    "$LASER test $TMPDIR/mutant80.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant81.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant82.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant83.lsrk --target=native64 --json"
   ],
-  "k_sha256": "df44ba287dc3b6b0e86522b084ac0aeb2ff648edc5cc467127e112d089dba363",
+  "k_sha256": "0b575acc37f84565063a27dbeb1c759c8a32e7c5093ca93683365a2b29718fc2",
+  "hosted_sha256": "73f81d66aaa095c61fe4720d77ee87271cd1416a38141d129fd349c421eac5a2",
   "rung3": {
     "scope": "Selected bodies only",
     "replacements": [
@@ -190,7 +207,17 @@
       "auth//one_code_or_error",
       "auth//carrier_callback",
       "auth//session_grant_refusal",
-      "auth//check_grants"
+      "auth//check_grants",
+      "fetch_template//encode",
+      "fetch_template//expand",
+      "fetch_template//argument",
+      "fetch_template//text",
+      "fetch_template//request_json_into",
+      "encoding//value_json",
+      "encoding//untyped_json",
+      "request_preload//secret_in_origin",
+      "fetches//decode_reply_of",
+      "fetches//request_of"
     ],
     "counts": [
       60,
@@ -202,25 +229,43 @@
   },
   "rung1": {
     "native64": {
-      "approved": 2179,
-      "residual": 1094,
-      "functions": 318
+      "approved": 2721,
+      "residual": 1423,
+      "functions": 421
     },
     "wasm32": {
-      "approved": 2179,
-      "residual": 1094,
-      "functions": 318
+      "approved": 2721,
+      "residual": 1423,
+      "functions": 421
+    },
+    "hosted": {
+      "approved": 3443,
+      "residual": 1905,
+      "functions": 548
     }
   },
   "rung2": {
-    "vectors": 1004,
-    "tests": 84,
+    "hosted": {
+      "ok": true,
+      "passed": 4,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 39624.086,
+      "pointer_width": 64
+    },
+    "native_vectors": 20,
+    "vectors": 1053,
+    "tests": 88,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 84,
+    "wasm": 88,
     "refused": [
       [
         "request_http",
@@ -405,7 +450,7 @@
       [
         "encoding",
         "if c==10: escaped=110",
-        1
+        2
       ],
       [
         "encoding",
@@ -575,6 +620,71 @@
       [
         "auth",
         "if s[i]==64: start=i+1",
+        1
+      ],
+      [
+        "fetch_template",
+        "dst[n]=37",
+        1
+      ],
+      [
+        "fetch_template",
+        "cursor[2]=i+open+1",
+        1
+      ],
+      [
+        "fetch_template",
+        "if close==tail.len: return SEAM_NONE",
+        1
+      ],
+      [
+        "fetch_template",
+        "visited+=1",
+        1
+      ],
+      [
+        "fetch_template",
+        "if mode==0 or mode==3: fmt=5",
+        1
+      ],
+      [
+        "fetch_template",
+        "return gr_put(edit dst:,p: at,s: b\"null\")",
+        1
+      ],
+      [
+        "fetches",
+        "fmt: b\"net.fetch $\"",
+        1
+      ],
+      [
+        "fetches",
+        "fmt: b\"$: HTTP \"",
+        1
+      ],
+      [
+        "request_preload",
+        "b\"exactpreloadsecret\"",
+        1
+      ],
+      [
+        "fetches_native",
+        "p=seam_fetch_number(bits: number.bits,mode: 0",
+        1
+      ],
+      [
+        "vendor/js/value/declared",
+        "if token[i+1]==49: b=47",
+        1
+      ],
+      [
+        "vendor/js/value/declared",
+        "key: b\"message\"",
+        1
+      ],
+      [
+        "vendor/js/value/project",
+        "s: b\"the reply is not JSON: \"",
         1
       ]
     ]

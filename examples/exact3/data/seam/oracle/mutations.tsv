@@ -69,3 +69,16 @@ auth	if not http: return n	if http: return n
 auth	if u.colon>0 and u.host==u.path:	if u.colon>0 and u.host!=u.path:
 auth	if a.len!=b.len: return false	if a.len==b.len: return false
 auth	if s[i]==64: start=i+1	if s[i]==64: start=i
+fetch_template	dst[n]=37	dst[n]=43
+fetch_template	cursor[2]=i+open+1	cursor[2]=i+open
+fetch_template	if close==tail.len: return SEAM_NONE	if close==tail.len: return 0
+fetch_template	visited+=1	visited+=2
+fetch_template	if mode==0 or mode==3: fmt=5	if mode==3: fmt=5
+fetch_template	return gr_put(edit dst:,p: at,s: b"null")	return gr_put(edit dst:,p: at,s: b"nil")
+fetches	fmt: b"net.fetch $"	fmt: b"net.read $"
+fetches	fmt: b"$: HTTP "	fmt: b"$: http "
+request_preload	b"exactpreloadsecret"	b"invalid"
+fetches_native	p=seam_fetch_number(bits: number.bits,mode: 0	p=seam_fetch_number(bits: 0,mode: 0
+vendor/js/value/declared	if token[i+1]==49: b=47	if token[i+1]==49: b=48
+vendor/js/value/declared	key: b"message"	key: b"messageX"
+vendor/js/value/project	s: b"the reply is not JSON: "	s: b"not JSON: "
