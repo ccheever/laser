@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 delivery/src/assets.rs,237,src,partial,1,transfer.lsrk,Snapshot SHA check only. Rust owns reader and files.
-delivery/src/boot.rs,592,src,untouched,0,,No replay yet
+delivery/src/boot.rs,592,src,partial,2,boot.lsrk,Launch and attempt transitions. Rust holds locks suspension and record projections.
 delivery/src/boot_tests.rs,52,test,untouched,0,,No replay yet
 delivery/src/collection.rs,180,src,untouched,0,,No replay yet
 delivery/src/directory.rs,214,src,untouched,0,,No replay yet

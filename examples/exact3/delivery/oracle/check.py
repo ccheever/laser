@@ -94,7 +94,7 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"]}
+modules = {"faults": ["faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"]}
 artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                 "--message-format=json", "-p", "exact-delivery", cwd=rust)
 deps = work / "deps"

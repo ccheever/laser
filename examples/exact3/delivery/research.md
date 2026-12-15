@@ -86,3 +86,13 @@ only after revalidation. Eight projected Rust answers check floor consumption,
 retry epoch and installed stage. A first integrated comparison passed the
 Rust tests but failed the trace. The parent of blobs was closed before
 fsync. Keeping that handle until the clock request restored the order.
+
+## Boot
+
+[observed] Thirty-two results from signed fixtures cover the window boundary,
+a timestamp preceding first pixel, pre-pixel inference, explicit crashes,
+OS termination, backgrounding and clean exit. The activation and last boot
+ID projections also match after a second restart. The marker uses a fixed
+nine-byte stamp and the durable first-pixel clock. A K command requests the
+marker read only when the stage needs it. The adapter still owns projection
+of BootRecord and transfer of generation and owner leases.

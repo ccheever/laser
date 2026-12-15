@@ -80,3 +80,5 @@ def install(rust, dst):
             0=>Ok(()),1=>Err(Error::StoreOwner),_=>Err(Error::StaleTrust),
         }''')
     write("store",s)
+    from boot import install_boot
+    install_boot(body,here,read,write)

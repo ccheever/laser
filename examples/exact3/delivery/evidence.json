@@ -285,6 +285,72 @@
         "vectors_sha256": "adb4085591089e8a632f78884d8569ce7b524bffc3a32ba38849e572d986a0bf",
         "wasm32": 9
       }
+    },
+    "boot": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/boot.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/boot.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libboot.a"
+        ],
+        "approved": 64,
+        "residual": 5,
+        "sha256": "6f2ea368b495fdfd8681f6034e5f00d824c59f256872b2e8bb858e36c52902a6"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors boot",
+          "$LASER test $LANE_ROOT/scratch/delivery/boot_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/boot_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/boot.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/boot.wasm"
+        ],
+        "rejected": [
+          [
+            "now-first<DEL_STABILITY",
+            "now-first<=DEL_STABILITY",
+            3
+          ],
+          [
+            "armed and not os",
+            "armed and os",
+            4
+          ],
+          [
+            "s[8]>=2",
+            "s[8]>=3",
+            2
+          ],
+          [
+            "state[5]=1",
+            "state[5]=0",
+            1
+          ],
+          [
+            "if bytes[8]!=1",
+            "if bytes[8]!=0",
+            1
+          ],
+          [
+            "if not verified and not embedded",
+            "if not verified and embedded",
+            1
+          ]
+        ],
+        "vectors": 32,
+        "tests": 33,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "a6b8273600f6dcd556bbe543bed49f9b3674cc799f54d66041df972ed3e6efae",
+        "wasm32": 33
+      }
     }
   },
   "setup": [
