@@ -46,7 +46,7 @@ layout turns still use Rust. See the two group READMEs.
 | Index owner | 30/30 | 1,945 operations in 27 traces plus three private tests |
 | Native index surface | 187 membership operations, 283 measurement and geometry calls, 12 preview edits and two refused replacements matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 63/63 | 1,774 operations in 44 traces plus 19 private tests |
-| Session portable subset | Node passed | 81 launch and modal cases through resource refresh |
+| Session portable subset | Node passed | 82 launch and modal cases |
 | Native session adapter | 1,648/1,648 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
 | Joined graph | 9/9 | All ten landed groups, through resource visibility |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,673 references in 271 LLP documents |
@@ -68,11 +68,12 @@ The mounted overlay with the recentred index matched all 1,281
 operations. Expressions passed 4/4. The cost phases suite passed four,
 ignored one and held 153,952 bytes for a single row.
 
-## Combined check in progress
+## Completed combined run at the earlier snapshot
 
-The 57ddbe47c run stopped when the compiler changed. The new combined
-run on 2f0700f0 uses the ten groups at 9a723f226 and the 1,081-operation
-lead session. The default check is red. Both unmodified and adapted
+The 57ddbe47c run stopped when the compiler changed. The next combined
+run on 2f0700f0 used the ten groups at 9a723f226 and the 1,081-operation
+lead session. All nine joined stages passed, with 4,206 of 8,408 sites approved.
+The default check exited 1. The index detected all 84 mutations. Both unmodified and adapted
 exact-core-plan passed 457 and failed the census. The candidate files
 are identical. Both exact-core-cost runs passed 25 and ignored six.
 Stock held 149,600 bytes at one row and the overlay held 153,422.
@@ -110,6 +111,9 @@ Native passed 16/16 over 113 vectors and detected seven mutations.
 Display matched 535 calls in 206 distinct scopes. Of 503 mutations,
 497 were caught and five survivors explained. The extra survivor
 at blocks.lsrk:47 is caught in the newer group's recorded sample.
+The display totals in the combined evidence include the three manual
+seeds. The original runner summarized one batch as one mutation. The
+corrected totals come from the retained group evidence.
 
 ## Earlier failures and corrections
 

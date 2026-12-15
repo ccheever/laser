@@ -165,6 +165,28 @@ def joined(landed):
     return body, owners, spans
 
 
+def mutation_totals(faults):
+    """Some groups emit one record per sample, others one per mutant."""
+    tried = refused = 0
+    batches = []
+    for row in faults:
+        count = row.get("tried", 1)
+        result = row.get("mutation_refused", row.get("refused", False))
+        if type(count) is not int or count < 0 or not isinstance(result, int) or not 0 <= result <= count:
+            raise ValueError("invalid mutation totals")
+        if "tried" in row:
+            if type(result) is not int:
+                raise ValueError("expected mutation refusal count")
+            batches.append({k: row[k] for k in ("mutation", "tried", "refused", "survivors",
+                            "all_survivors_explained") if k in row})
+        tried += count
+        refused += int(result)
+    totals = dict(mutations=tried, refused=refused)
+    if batches:
+        totals["mutation_batches"] = batches
+    return totals
+
+
 def execute(log, label, command, cwd, **details):
     env = dict(os.environ, CARGO_NET_OFFLINE="true", PYTHONDONTWRITEBYTECODE="1")
     if label.endswith("/check.sh"):
@@ -211,10 +233,12 @@ def execute(log, label, command, cwd, **details):
             item.update(
                 verified=[t for t in rungs.get("1", []) if "lean_approved" in t or "approved" in t],
                 replays=[t for t in positive if "passed" in t or "vectors" in t],
-                mutations=len(faults),
-                refused=sum(bool(t.get("mutation_refused", t.get("refused"))) for t in faults),
                 integration=rungs.get("3", []),
             )
+            try:
+                item.update(mutation_totals(faults))
+            except ValueError as err:
+                item.update(exit=proc.returncode or 1, failure=str(err))
             if "failure" in data:
                 item["failure"] = str(data["failure"]).replace(os.environ["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR").replace(str(TARGET), "$CARGO_TARGET_DIR")[:240]
         if proc.returncode:

@@ -795,3 +795,15 @@ observations matched 206 distinct scopes. Sites passed one test over
 113 vectors and detected seven mutations. The old combined session
 step failed at the same stock cargo build with exit 101. The fresh
 isolated stock retry passed 61/61, and Node passed 81 vectors.
+
+The combined command over the 9a723f226 groups has finished. The
+final nine-stage join passed with 4,206 of 8,408 sites certified in
+the shared code. The run exited 1. The index refused 84/84 seeded
+changes, bytecode 33/33, clocks 12/12, paint 15/15, links 44/44,
+sites 1/1 and native 7/7. The old runner used the truth value of
+a batch refusal count. For display it incorrectly reported 4/4.
+Reaggregating the eight groups' original records preserved the other
+seven counts and yielded 500 of 506 for display, including three
+manual seeds. The evidence now retains the entire survivor list and
+the group's failed comparison. Six malformed count probes failed as
+expected. The corrected aggregation leaves the failed exits intact.
