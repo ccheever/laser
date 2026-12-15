@@ -156,3 +156,33 @@ fn test_ce_native_dialog_guards() -> bool:
 	if ce_native_dialog_tree(r:r.as_slice(),e:e.as_slice(),pool:,root:32,mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
 	r[38]=4
 	return ce_native_dialog_tree(r:r.as_slice(),e:e.as_slice(),pool:,root:32,mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())==2
+
+@export_abi
+fn test_ce_native_flat_menu_presence() -> bool:
+	// A valid mounted opener makes each refusal depend only on the
+	// property under test. No nested root can cause a second refusal.
+	var r: FixedArray[u32,128]=fixed_new()
+	var dst: FixedArray[u32,128]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	let pool=b"xx\x01\x00\x00\x00a\x04\x00\x00\x00menu\x04\x00\x00\x00auto"
+	r[32]=1
+	r[35]=1
+	r[36]=1
+	r[39]=4
+	r[40]=2
+	r[41]=1
+	r[45]=7
+	r[46]=15
+	e[0]=32
+	r[64]=2
+	r[67]=2
+	r[68]=1
+	r[70]=1
+	r[96]=3
+	r[108]=1
+	r[114]=2
+	r[118]=64
+	if ce_menus(r:r.as_slice(),e:e.as_slice(),pool:,mode:1,edit dst:dst.as_mut_slice())!=5: return false
+	r[44]=1
+	if ce_menus(r:r.as_slice(),e:e.as_slice(),pool:,mode:2,edit dst:dst.as_mut_slice())!=5: return false
+	return ce_menus(r:r.as_slice(),e:e.as_slice(),pool:,mode:1,edit dst:dst.as_mut_slice())==0 and dst[110]==32
