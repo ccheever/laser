@@ -3,8 +3,9 @@
 use exact_apple_tool::selection::{self, literal_string};
 #[path = "../src/selection/fields.rs"]
 mod fields;
+include!("at_property.in");
 use exact_plan::{BindingKind, EventKind, Plan};
-use exact_schema::NodeType;
+use exact_schema::{NodeType, PropId};
 use serde_json::json;
 use std::fmt::Write;
 #[path = "at_views.in"]
@@ -23,7 +24,21 @@ fn record(name: &str, p: &Plan) {
     let checks = [EventKind::Input, EventKind::Submit, EventKind::Change, EventKind::Key];
     let handles = checks.map(|event| (event as u8, fields::field_handles(p, event)));
     let literals = p.bindings.iter().map(|b| literal_string(p,b.expr).map(|v| hex(v.as_bytes()))).collect::<Vec<_>>();
+    let ids = [PropId::TestId, PropId::TransferFiles, PropId::Autofocus];
+    let generic = (0..=ids.len()).map(|i| native_property(p, &ids[..i])).collect::<Vec<_>>();
     println!("{}", json!({
+        "router":p.router.is_some(), "generic":generic,
+        "features":{"heading":selection::heading(p),
+                    "test_identifiers":selection::test_identifiers(p),
+                    "autofocus":selection::autofocus(p),
+                    "drag_links":selection::drag_links(p),
+                    "drag_assets":selection::drag_assets(p),
+                    "spring_links":selection::spring_links(p),
+                    "hrefs":selection::hrefs(p),
+                    "viewport":selection::viewport(p),
+                    "navigation_chrome":selection::navigation_chrome(p),
+                    "local_drops":selection::local_drops(p),
+                    "keyboard_geometry":selection::keyboard_geometry(p)},
         "text":hex(&text), "spans":hex(&spans), "derives":derives, "code":hex(p.code.as_ref()),
         "policy":fields::field_policy(p), "secure":fields::secure_field_text(p),
         "textarea":fields::textarea(p), "growing":fields::growing_textarea(p), "literals":literals,
@@ -48,6 +63,7 @@ fn main() {
     let password = include!("at_password.in");
     record("password-app", &password);
     editor_cases(&bound);
+    property_cases(&bound);
     let mut sample = bound.clone();
     let node = sample.nodes.iter().find(|n| n.node_type == NodeType::TextInput as u8).unwrap();
     let mut field = node;
@@ -175,4 +191,49 @@ fn editor_cases(bound: &Plan) {
     p.nodes.to_mut()[0].handlers.len=1;
     p.handlers[0].event=EventKind::Change;
     record("value-change", &p);
+}
+
+fn property_cases(bound: &Plan) {
+    let path = exact_apple_tool::root().join("apps/apple-navigation/app.contract");
+    let navigation = contract::compile_path(&path).unwrap();
+    assert!(navigation.router.is_some());
+    let mut p = bound.clone();
+    let original = p.bindings.get(0).unwrap();
+    p.nodes.to_mut().clear();
+    p.handlers.truncate(1);
+    p.handlers[0].event = EventKind::Input;
+    let mut first = original;
+    first.kind = BindingKind::Prop;
+    first.id = 0;
+    *p.bindings.to_mut() = vec![first, first];
+    for id in [11, 14, 21, 40, 112, 220, 259, 318, 320, 322, 324, 329, 330] {
+        for kind in [BindingKind::Style, BindingKind::Prop] {
+            p.bindings.to_mut()[1] = exact_plan::BindingsRow { kind, id, ..original };
+            record(&format!("property-{id}-{}", kind as u8), &p);
+        }
+        if matches!(id, 40 | 220 | 259) {
+            p.router = navigation.router.clone();
+            record(&format!("router-{id}"), &p);
+            p.router = None;
+        }
+    }
+    p.bindings.to_mut()[1] = first;
+    let mut second = p.handlers[0].clone();
+    second.event = EventKind::Navigate;
+    p.handlers.push(second);
+    record("navigate-without-router", &p);
+    p.router = navigation.router;
+    record("navigate-with-router", &p);
+    p.handlers[1].event = EventKind::Keyboardgeometrychange;
+    record("router-keyboard", &p);
+    p.router = None;
+    for event in [EventKind::Dragenter, EventKind::Dragleave, EventKind::Dragover, EventKind::Input] {
+        p.handlers[1].event = event;
+        p.bindings.to_mut()[0] = first;
+        record(&format!("drag-alone-{}", event as u8), &p);
+        p.bindings.to_mut()[0].id = 322;
+        record(&format!("drag-type-{}", event as u8), &p);
+    }
+    p.bindings.to_mut()[1].id = 324;
+    record("accept-and-type", &p);
 }

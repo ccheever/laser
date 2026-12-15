@@ -52,6 +52,14 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             lines.append(f"\tif at_selection_{fn}({args})!={str(expected).lower()}: return false")
         check("required_inputs", f"nodes:, timer_count: {row['timers']}", "required")
         check("reports", "nodes:, events:", "reports")
+        lines += ["\tvar props: FixedArray[u32, 3]=fixed_new()", "\tprops[0]=11",
+                  "\tprops[1]=330", "\tprops[2]=112"]
+        for j, answer in enumerate(row["generic"]):
+            check("native_property", f"bindings:, props: props.as_slice().take({j})", answer)
+        for name, answer in row["features"].items():
+            args = {"navigation_chrome":"bindings:, events:, router: " + str(row["router"]).lower(),
+                    "local_drops":"bindings:, events:", "keyboard_geometry":"events:"}
+            check(name, args.get(name, "bindings:"), answer)
         for event, answer in row["handles"]:
             check("field_handles", f"nodes:, events:, event: {event}", answer)
         check("field_submit", "nodes:, events:", "submit")

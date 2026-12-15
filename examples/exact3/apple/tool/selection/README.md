@@ -42,3 +42,13 @@ Run ./check.sh build for native and Wasm checks, or ./check.sh for a
 fresh Rust harvest, three-arm and Wasm replays and mutation sweeps.
 The root checker links the control and selection forwarding functions
 against one archive and runs the unmodified Rust tests.
+
+## Native properties and events
+
+The property scanner accepts a slice of u32 wire IDs. An empty list
+returns false. The specialized readers for test identifiers, heading,
+autofocus, drag links, drag assets, spring links, hrefs and viewport
+take only the bindings column. Keyboard geometry takes only events.
+Local drops takes both. Navigation chrome also takes the presence bit
+for the compiled router. None of these scans depends on node ranges.
+A Style binding with the same numeric ID does not count.

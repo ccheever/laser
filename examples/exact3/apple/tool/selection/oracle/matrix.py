@@ -28,6 +28,13 @@ def checker():
             lines.append(f"if (laser_at_selection_{name}({args},&got) || got != {int(expected)}) return 1;")
         check("required_inputs","nodes,"+str(r["timers"]),r["required"])
         check("reports","nodes,events",r["reports"])
+        lines.append("const uint32_t ids[]={11,330,112};")
+        for j, answer in enumerate(r["generic"]):
+            check("native_property",f"bindings,(LaserSliceU32){{ids,{j}}}",answer)
+        for name, answer in r["features"].items():
+            args = {"navigation_chrome":"bindings,events," + str(int(r["router"])),
+                    "local_drops":"bindings,events", "keyboard_geometry":"events"}
+            check(name,args.get(name,"bindings"),answer)
         for event, result in r["handles"]:
             check("field_handles","nodes,events,"+str(event),result)
         check("field_submit","nodes,events",r["submit"])

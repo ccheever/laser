@@ -11,7 +11,8 @@ mod k {
 }
 
 use exact_plan::{BindingKind, Code, DerivesRow, EventKind, Opcode, StrId, TypesId};
-use exact_schema::NodeType;
+use exact_schema::{NodeType, PropId};
+include!("at_property.in");
 
 struct Random(u64);
 
@@ -41,14 +42,19 @@ fn main() {
     for word in words {
         p.strings.push(word);
     }
-    let ids = [0, 5, 6, 7, 8, 9, 10, 15, 16, 17, 33, 42, 43, 44, 45, 46, 47, 80, 256, 65535];
+    let ids = [0, 5, 6, 7, 8, 9, 10, 15, 16, 17, 33, 42, 43, 44, 45, 46, 47, 80, 256, 65535, 11, 14, 21, 40, 112, 220, 259, 318, 320, 322, 324, 329, 330];
     let types = [NodeType::TextInput, NodeType::Text, NodeType::TextInput,
                  NodeType::List, NodeType::ScrollView, NodeType::Canvas];
     let events = [EventKind::Change, EventKind::Input, EventKind::Scroll,
                   EventKind::Scrollend, EventKind::Submit, EventKind::Key];
+    let path = exact_apple_tool::root().join("apps/apple-navigation/app.contract");
+    let mut router = contract::compile_path(&path).unwrap().router;
+    let ids = [PropId::TestId, PropId::TransferFiles, PropId::Autofocus, PropId::Href];
+    let numbers = ids.map(|id| id as u32);
     let mut literals = 0;
     for turn in 0..1_000_000 {
         let seed = random.0;
+        if seed & 8 != 0 { std::mem::swap(&mut p.router, &mut router); }
         let n = random.index(7);
         let m = random.index(8);
         let h = random.index(7);
@@ -123,6 +129,19 @@ fn main() {
             (i != u32::MAX).then(|| p.str(StrId(i)))));
         compare!(selection::required_inputs(&p), k::at_selection_required_inputs(nodes, p.timers.len() as u32));
         compare!(selection::reports(&p), k::at_selection_reports(nodes, events));
+        let count = seed as usize % (ids.len() + 1);
+        compare!(native_property(&p, &ids[..count]), k::at_selection_native_property(bindings, &numbers[..count]));
+        compare!(selection::heading(&p), k::at_selection_heading(bindings));
+        compare!(selection::test_identifiers(&p), k::at_selection_test_identifiers(bindings));
+        compare!(selection::autofocus(&p), k::at_selection_autofocus(bindings));
+        compare!(selection::drag_links(&p), k::at_selection_drag_links(bindings));
+        compare!(selection::drag_assets(&p), k::at_selection_drag_assets(bindings));
+        compare!(selection::spring_links(&p), k::at_selection_spring_links(bindings));
+        compare!(selection::hrefs(&p), k::at_selection_hrefs(bindings));
+        compare!(selection::viewport(&p), k::at_selection_viewport(bindings));
+        compare!(selection::navigation_chrome(&p), k::at_selection_navigation_chrome(bindings, events, p.router.is_some()));
+        compare!(selection::local_drops(&p), k::at_selection_local_drops(bindings, events));
+        compare!(selection::keyboard_geometry(&p), k::at_selection_keyboard_geometry(events));
         compare!(fields::field_handles(&p, event), k::at_selection_field_handles(nodes, events, event as u8));
         compare!(fields::field_completion(&p), k::at_selection_field_completion(nodes, events));
         compare!(fields::field_submit(&p), k::at_selection_field_submit(nodes, events));

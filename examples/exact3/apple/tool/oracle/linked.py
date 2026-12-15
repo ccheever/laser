@@ -15,11 +15,11 @@ def install_selection(tool):
     adapter = Path("selection/oracle/adapter")
     target = tool / "src/selection.rs"
     source = target.read_text()
-    # Replace just the three top-level functions. The original private test
+    # Replace only the ported top-level functions. The original private test
     # modules and inline assertions remain in their source locations.
     for body in (adapter / "queries.rs").read_text().strip().split("\n\n"):
-        name = re.search(r"pub fn (\w+)\(", body)[1]
-        start = source.index("pub fn " + name + "(")
+        signature = re.match(r"pub(?:\(crate\))? fn \w+\(", body)[0]
+        start = source.index(signature)
         end = source.index("\n}", start) + 2
         source = source[:start] + body + source[end:]
     target.write_text(source + "\nmod at_views;\n")

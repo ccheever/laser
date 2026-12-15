@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/selection.rs,1396,src,partial,2,queries.lsrk literals.lsrk,K owns required inputs and scroll reports and literal string resolution. Registry composition and other selection decisions remain Rust.
+apple/tool/src/selection.rs,1396,src,partial,2,queries.lsrk literals.lsrk properties.lsrk,K owns required inputs and scroll reports and literal resolution plus 12 property and event queries. Registry composition and other selection decisions remain Rust.
 apple/tool/src/selection/fields.rs,136,src,complete,2,fields.lsrk editor.lsrk literals.lsrk,K owns all field queries including the same-node completion check and literal type rules.
 apple/tool/src/selection/canvas.rs,254,src,untouched,0,,Awaiting selection replay
 apple/tool/src/selection_account_tests.rs,68,test,untouched,0,,Awaiting selection replay

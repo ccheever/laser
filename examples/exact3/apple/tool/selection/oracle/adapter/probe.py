@@ -45,7 +45,7 @@ def verify():
 use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
-use selection::literal_string;
+use selection::{{literal_string, native_property}};
 #[path="{scratch}/fields.rs"] mod fields;
 ''' + original[original.index("use exact_plan::"):]
         source = source.replace('#[path = "at_views.in"]\nmod views;', '')

@@ -19,6 +19,10 @@ def harvest(work, root):
     begin = source.index("contract::compile(", password)
     end = source.index(".unwrap();", begin) + len(".unwrap()")
     (examples / "at_password.in").write_text(source[begin:end])
+    selection = (app / "src/selection.rs").read_text()
+    start = selection.index("pub(crate) fn native_property(")
+    end = selection.index("\n}", start) + 2
+    (examples / "at_property.in").write_text(selection[start:end] + "\n")
     shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
     shutil.copyfile("oracle/reference.rs", examples / "at_selection.rs")
     cmd = ["cargo", "run", "--offline", "--locked", "-p", "exact-apple-tool", "--example", "at_selection"]
