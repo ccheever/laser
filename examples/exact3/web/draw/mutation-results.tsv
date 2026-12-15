@@ -1,0 +1,43 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	14	1	flags!=0	false	refused	33	if flags!=0: return 3
+selection.lsrk	38	1	==	!=	refused	36	if order==0: first=prev.args
+selection.lsrk	77	1	not web_draw_blob(edit buf:,s: args.take(call.args.count))	true	refused	36	if not web_draw_blob(edit buf:,s: args.take(call.args.count)): return -1
+wasm.lsrk	118	1	==	!=	refused	34	if web_draw_byte(s: code,edit c: pc)==11 and pc.pos==code.len and pc.bad==0: abi.id=as_u64(id)
+wasm.lsrk	139	1	index>=globals.len or globals.at(index)==WEB_DRAW_UNKNOWN	false	refused	33	if index>=globals.len or globals.at(index)==WEB_DRAW_UNKNOWN: return WEB_DRAW_UNKNOWN
+wasm.lsrk	143	1	<	<=	refused	31	if stack.len<2: return WEB_DRAW_UNKNOWN
+module.lsrk	38	1	abi.rgba>=functions.len or functions.at(abi.rgba)!=4	true	refused	29	if abi.rgba>=functions.len or functions.at(abi.rgba)!=4: return web_draw_put(edit buf:,s: b"export draw_rgba as (i32, i32, i32, i32) -> i32")
+module.lsrk	56	1	total>base	true	refused	25	if total>base: available=total-base
+module.lsrk	101	1	==	!=	refused	37	if tag==7 and not web_draw_exports(s: data,edit abi:): return false
+assets.lsrk	26	1	pixels	true	refused	30	if pixels:
+assets.lsrk	46	1	not	(removed)	refused	21	if not web_draw_put(edit buf:, s: b"\\u2028"): return false
+assets.lsrk	61	1	not web_draw_js_quote(edit buf:,s: url)	true	refused	29	if not web_draw_js_quote(edit buf:,s: url): return -1
+carrier.lsrk	137	1	not	(removed)	refused	38	if not web_draw_carrier(edit buf: js,s:,rows:,mask:,pixels:,transport:): return -1
+carrier.lsrk	148	1	web_draw_scan(s: args.take(layout.count),edit parts:,edit buf: err)!=0	false	refused	36	if web_draw_scan(s: args.take(layout.count),edit parts:,edit buf: err)!=0: return -3
+carrier.lsrk	174	1	not web_draw_blob(edit buf:,s: data.take(row.module.count))	true	refused	37	if not web_draw_blob(edit buf:,s: data.take(row.module.count)): return false
+projection.lsrk	60	1	not web_draw_put_span(edit buf:,s: args,span:)	true	refused	22	if not web_draw_put_span(edit buf:,s: args,span:): return -1
+projection.lsrk	75	1	(flags&2)==0	false	refused	34	if (flags&2)==0: return web_draw_copy(s: b"web_drawers needs a wasm file",edit dst:)
+projection.lsrk	81	1	step>4	false	refused	28	if step>4: return -3
+effects.lsrk	34	1	c.status!=0 or c.count!=1	true	refused	20	if c.status!=0 or c.count!=1: return false
+effects.lsrk	55	1	and	or	refused	23	if phase!=0 and phase!=2: return -3
+effects.lsrk	58	1	phase==0	false	refused	26	if phase==0:
+bytes.lsrk	8	1	false	true	refused	14	if not buf.push(s[i]): return false
+bytes.lsrk	8	1	not buf.push(s[i])	false	refused	13	if not buf.push(s[i]): return false
+bytes.lsrk	12	1	s.len>dst.len	false	refused	15	if s.len>dst.len: return -1
+turn.lsrk	6	1	base_find(s:, needle: hook, start: end)>=0	true	refused	15	if base_find(s:, needle: hook, start: end)>=0: return 5
+turn.lsrk	7	1	not web_draw_put(edit buf:, s: s.take(as_u32(at)))	false	refused	15	if not web_draw_put(edit buf:, s: s.take(as_u32(at))): return 1
+turn.lsrk	57	1	rc!=0	false	refused	17	if rc!=0: return web_draw_hook_error(code: rc, hook: abort, edit status:, edit dst:)
+form.lsrk	13	1	true	false	refused	15	return true
+form.lsrk	89	1	!=	==	refused	16	if name.start!=0:
+form.lsrk	126	1	not	(removed)	refused	17	if not web_draw_put(edit buf:, s: b"` both map to Rust field `"): return 1
+layout.lsrk	28	1	not	(removed)	refused	22	if not web_draw_put(edit buf:, s: b"{\"version\":"): return false
+layout.lsrk	183	1	not	(removed)	refused	24	if not web_draw_value(edit buf:,index:,list: 0): return false
+layout.lsrk	208	1	not web_draw_put(edit buf:, s: b",")	true	refused	21	if not web_draw_put(edit buf:, s: b","): return false
+writers.lsrk	16	1	not web_draw_put(edit buf:, s: WEB_DRAW_TEXT)	false	refused	15	if not web_draw_put(edit buf:, s: WEB_DRAW_TEXT): return false
+writers.lsrk	30	1	mask>31	true	refused	17	if mask>31: return -3
+writers.lsrk	32	1	not web_draw_writers(edit buf:,mask:)	false	refused	19	if not web_draw_writers(edit buf:,mask:): return -1
+signature.lsrk	57	1	true	false	refused	19	if state[1]==depth: return true
+signature.lsrk	90	1	!=	==	refused	22	if open!=3 or base_pull(s:,edit state:)!=5: return false
+signature.lsrk	118	1	true	false	refused	18	seen=true
+difference.lsrk	28	1	not web_draw_put(edit buf:, s: right.as_slice())	false	refused	17	if not web_draw_put(edit buf:, s: right.as_slice()): return false
+difference.lsrk	35	1	not web_draw_type_name(edit buf:,part: x,show_list: lists)	false	refused	17	if not web_draw_type_name(edit buf:,part: x,show_list: lists): return false
+difference.lsrk	101	1	left.len!=right.len	true	refused	17	if left.len!=right.len:

@@ -1,0 +1,22 @@
+Running tests/root-static.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8dce357129b8a231/out/root_static-8dce357129b8a231)
+
+running 9 tests
+test words_beside_live_fixture_reports_resource_reason_and_keeps_bytes ... FAILED
+
+failures:
+
+---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
+
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (3795091) panicked at web/tests/root-static.rs:251:13:
+index.html.brotli=3055/3054
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    words_beside_live_fixture_reports_resource_reason_and_keeps_bytes
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+
+error: test failed, to rerun pass `-p exact-static-web --test root-static`
+error: 1 target failed:
+    `-p exact-static-web --test root-static`
