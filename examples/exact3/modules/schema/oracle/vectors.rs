@@ -21,6 +21,7 @@ fn main() {
     projections();
     relations();
     validation();
+    support_cases();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -296,4 +297,54 @@ fn validation() {
     m.operations[0].resources=vec![ResourceKey::new("zz","1"),ResourceKey::new(format!("coordinator:{}",m.package_id),"b"),ResourceKey::new("coordinator","1")];
     let op=&m.operations[0];
     vector("effective_resources",(&m.package_id,op).ms_bytes(),Ok(fields(effective_resources(&m,op).into_iter().flat_map(|r|[r.package_id,r.resource_name]))));
+}
+
+fn support_cases() {
+    use support::{HostSupportTable,DeclaredSupportStatus::*};
+    use std::collections::BTreeMap;
+    let check=|schemas:&[&ModuleSchema]| {
+        let t=HostSupportTable::generate(schemas);
+        let expected=t.as_ref().map(|t| {
+            let mut v=vec![];
+            for r in &t.rows {
+                v.extend([r.package_id.clone(),r.provider.clone(),r.slice.clone(),(r.target as u32).to_string()]);
+                match &r.status {
+                    Supported{binding}=>v.extend(["0".into(),binding.clone()]),
+                    DeclaredRefusal{reason}=>v.extend(["1".into(),reason.clone()])
+                }
+                v.push((r.min_os.is_some() as u32).to_string());
+                v.extend(r.min_os.iter().cloned());
+                for p in &r.predicates {
+                    v.extend(["1".into(),p.field.clone(),p.allowed_values.len().to_string()]);
+                    v.extend(p.allowed_values.iter().cloned());
+                }
+                v.extend(["0".into(),(r.receipt_class as u32).to_string(),r.target_schema_digest.clone()]);
+            }
+            fields(v)
+        }).map_err(|es|fields(es.iter().flat_map(|e|[e.code.into(),e.path.clone(),e.message.clone(),e.fix.clone()])));
+        vector("host_support_table_generate",schemas.ms_bytes(),expected);
+        t
+    };
+    let mut m=sample_media_schema();
+    let _=check(&[]).unwrap();
+    let _=check(&[&m]).unwrap();
+    let ts=&mut m.providers[0].targets[0];
+    ts.refusal_reason=Some("audio only".into());
+    ts.predicates=vec![SupportPredicate{field:"slice".into(),allowed_values:vec!["audio".into()]},
+                       SupportPredicate{field:"mode".into(),allowed_values:vec!["pcm".into(),"aac".into()]}];
+    m.providers[0].targets.reverse();
+    let t=check(&[&m,&sample_maps_schema()]).unwrap();
+    for (slice,target) in [("audio",Target::Ios),("camera",Target::Ios),("audio",Target::Linux),("absent",Target::Web)] {
+        let key=("@exact/media","default",slice,target);
+        let found=t.lookup(key.0,key.1,key.2,key.3);
+        vector("host_support_table_lookup",(&t.rows,key).ms_bytes(),
+            found.map(|r|t.rows.iter().position(|x|std::ptr::eq(x,r)).unwrap().to_string()).ok_or(String::new()));
+        for mode in [None,Some("pcm"),Some("ogg\n\"")] {
+            let opts:BTreeMap<String,String>=mode.map(|x|("mode".into(),x.into())).into_iter().collect();
+            vector("host_support_table_evaluate_declared_support",(&t.rows,key,&opts).ms_bytes(),
+               t.evaluate_declared_support(key.0,key.1,key.2,key.3,&opts).map(|_|String::new()));
+        }
+    }
+    m.slices.clear();
+    check(&[&m,&m]).unwrap_err();
 }

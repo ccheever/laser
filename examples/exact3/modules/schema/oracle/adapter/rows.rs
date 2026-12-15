@@ -155,3 +155,5 @@ impl Loan for serde_json::Value {
         }
     }
 }
+variants!(55,support::DeclaredSupportStatus,0 Supported{binding},1 DeclaredRefusal{reason});
+product!(33,support::SupportRow,package_id,provider,slice,target,status,min_os,predicates,receipt_class,target_schema_digest);

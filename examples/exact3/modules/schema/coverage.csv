@@ -11,5 +11,5 @@ modules/schema/src/local/parse.rs,361,src,untouched,0,,Rust reference
 modules/schema/src/local/release.rs,295,src,untouched,0,,Rust reference
 modules/schema/src/local/tests.rs,416,test,untouched,0,,Rust reference
 modules/schema/src/predicates.rs,200,src,partial,2,predicates.lsrk format.lsrk,All queries and validation and evaluation. Protocol TOML remains Rust
-modules/schema/src/support.rs,164,src,untouched,0,,Rust reference
+modules/schema/src/support.rs,164,src,complete,2,support.lsrk,Generation with stable order and target projections plus lookup and option evaluation
 modules/schema/src/tests.rs,1105,test,untouched,0,,Rust reference

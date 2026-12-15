@@ -35,3 +35,9 @@ module_schema_validate	unknown named type %0	unknown named type $0
 module_schema_validate	float bounds must be finite	float bounds must be positive
 effective_resources	coordinator:$0	coordinator-$0
 effective_resources	left: p, right: prev)>0	left: p, right: prev)<0
+host_support_table_generate	row+5, b: best+5)<0: best=row	row+5, b: best+5)>0: best=row
+host_support_table_generate	4-col, edit dst:	col-3, edit dst:
+host_support_table_generate	if not ms_is(s:, p: p+5, text: MS_SLICE_PREDICATE):	if ms_is(s:, p: p+5, text: MS_SLICE_PREDICATE):
+host_support_table_lookup	if equal: return row	if not equal: return row
+host_support_table_evaluate_declared_support	is a declared refusal on	is a refusal on
+host_support_table_evaluate_declared_support	refuses option $0=%1	refuses option $0=$1

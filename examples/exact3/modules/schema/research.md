@@ -120,3 +120,15 @@ The expanded run matched 240 answers, including simultaneous errors, three
 individual validation seeds and disjoint/overlapping resource sets. All 37
 mutations were detected. The scratch overlay removes the Rust validation
 helpers and still passes 34 schema tests and six receipts tests.
+
+## Declared support
+
+Table construction accumulates all input diagnostics before emitting rows.
+K sorts each dimension independently with stable scans, excludes slice
+predicates from option evaluation and computes every digest in reusable tail
+space. The output is a sequence of typed fields, decoded by the overlay.
+There is no digest lookup miss after validation since each provider, slice and
+target comes from that same document. Multiple-package ordering, refusals,
+missing entries, escaped options and multiple invalid schemas were replayed.
+260 vectors passed with 43 refused mutations and the partial overlay passed
+both suites. Generated multi-row tables require workspace beyond output size.
