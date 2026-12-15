@@ -1,29 +1,281 @@
 file	line	class	was	became	result	seconds	source
-buffer.lsrk	111	1	not	(removed)	refused	5	if not (x>v_idp_zero): return 0
-buffer.lsrk	122	1	>=	>	refused	8	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
-buffer.lsrk	124	1	true	false	refused	6	let y=idp_edge(x: t-v_idp_half, limit: height, ceil: true)
-buffer.lsrk	163	1	==	!=	refused	6	if extent==2:
-descriptors.lsrk	63	1	op==10	false	refused	5	if op==10:
-descriptors.lsrk	68	1	==	!=	refused	5	if op==11:
-descriptors.lsrk	92	1	op==15	false	refused	5	if op==15:
-descriptors.lsrk	193	1	==	!=	refused	5	if op==32:
-encoding.lsrk	26	1	==	!=	refused	5	if e.tag==4:
-encoding.lsrk	29	1	==	!=	refused	7	if e.tag==6 or e.tag==9: e.length=producer_size
-encoding.lsrk	29	1	e.tag==6 or e.tag==9	true	refused	6	if e.tag==6 or e.tag==9: e.length=producer_size
-encoding.lsrk	50	1	size.status==3	false	refused	7	if size.status==3:
-geometry.lsrk	77	1	or	and	refused	6	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
-geometry.lsrk	77	1	<	<=	refused	6	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
-geometry.lsrk	84	1	!=	==	refused	6	if mask.cutoff!=0:
-geometry.lsrk	90	1	as_u32(alpha.at(ty*mask.w+tx))<mask.cutoff	true	refused	7	if as_u32(alpha.at(ty*mask.w+tx))<mask.cutoff: continue
-gpu_frame.lsrk	25	1	n==0 or n>as_u64(dst.len)	true	refused	6	if n==0 or n>as_u64(dst.len): return 0
-gpu_frame.lsrk	29	1	!=	==	refused	6	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0
+buffer.lsrk	9	1	<	<=	refused	1	if stride<row: return IdpSize(status: 2, expected: row, packed: 0)
+buffer.lsrk	9	1	stride<row	true	refused	1	if stride<row: return IdpSize(status: 2, expected: row, packed: 0)
+buffer.lsrk	15	1	high>0xffffffff or (low>>32)>0xffffffff-high	false	refused	1	if high>0xffffffff or (low>>32)>0xffffffff-high: return r
+buffer.lsrk	15	1	>	>=	refused	1	if high>0xffffffff or (low>>32)>0xffffffff-high: return r
+buffer.lsrk	17	1	r.expected>limit	false	refused	1	if r.expected>limit: return r
+buffer.lsrk	34	1	or	and	refused	1	if code==0 or code>0xffffffff: return code
+buffer.lsrk	52	1	<	<=	refused	0	for y in area.y..<y1:
+buffer.lsrk	54	1	mask.len>0	true	refused	1	if mask.len>0:
+buffer.lsrk	73	1	as_u64(x)<bins.at(at+2)	true	refused	1	if as_u64(x)<bins.at(at+2): bins[at+2]=as_u64(x)
+buffer.lsrk	75	1	as_u64(x)>=bins.at(at+4)	true	refused	1	if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1
+buffer.lsrk	75	1	>=	>	refused	1	if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1
+buffer.lsrk	76	1	>=	>	refused	1	if as_u64(y)>=bins.at(at+5): bins[at+5]=as_u64(y)+1
+buffer.lsrk	91	1	not	(removed)	refused	1	if not by_count or x==y:
+buffer.lsrk	91	1	not by_count or x==y	true	refused	1	if not by_count or x==y:
+buffer.lsrk	92	1	idp_compare(rows:, keys:, a: as_u32(bins.at(a)), b: as_u32(bins.at(b)))<=0	false	refused	1	if idp_compare(rows:, keys:, a: as_u32(bins.at(a)), b: as_u32(bins.at(b)))<=0: break
+buffer.lsrk	107	1	!=	==	refused	1	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+buffer.lsrk	111	1	not	(removed)	refused	1	if not (x>v_idp_zero): return 0
+buffer.lsrk	113	1	>=	>	refused	1	if n>=as_i64(limit): return limit
+buffer.lsrk	114	1	ceil and idp_float(as_u32(n))<x	true	refused	1	if ceil and idp_float(as_u32(n))<x: return as_u32(n)+1
+buffer.lsrk	121	1	not	(removed)	refused	1	if not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t: return 0
+buffer.lsrk	121	1	or	and	refused	1	if not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t: return 0
+buffer.lsrk	122	1	>=	>	refused	1	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
+buffer.lsrk	122	1	r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height)	true	refused	1	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
+buffer.lsrk	122	1	or	and	refused	1	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
+buffer.lsrk	122	1	<=	<	refused	1	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
+buffer.lsrk	123	1	true	false	refused	1	let x=idp_edge(x: l-v_idp_half, limit: width, ceil: true)
+buffer.lsrk	124	1	true	false	refused	1	let y=idp_edge(x: t-v_idp_half, limit: height, ceil: true)
+buffer.lsrk	134	1	visible	true	refused	1	if visible: return 2
+buffer.lsrk	135	1	translucent and not blocked	false	refused	1	if translucent and not blocked: return 3
+buffer.lsrk	154	1	state.request==3	false	refused	1	if state.request==3:
+buffer.lsrk	154	1	==	!=	refused	1	if state.request==3:
+buffer.lsrk	160	1	state.request==1 and matched	true	refused	1	if state.request==1 and matched:
+buffer.lsrk	160	1	==	!=	refused	1	if state.request==1 and matched:
+buffer.lsrk	162	1	extent>r.extent	false	refused	1	if extent>r.extent: r.extent=extent
+buffer.lsrk	163	1	==	!=	refused	1	if extent==2:
+buffer.lsrk	166	1	!=	==	refused	1	if state.request!=0: r.index+=1
+buffer.lsrk	189	1	as_u32(keys.at(start))!=kind	true	refused	1	if as_u32(keys.at(start))!=kind: return false
+buffer.lsrk	192	1	as_u32(keys.at(start+1+j))!=((a>>shift)&255)	false	refused	1	if as_u32(keys.at(start+1+j))!=((a>>shift)&255): return false
+buffer.lsrk	192	1	as_u32(keys.at(start+1+j))!=((a>>shift)&255)	true	refused	1	if as_u32(keys.at(start+1+j))!=((a>>shift)&255): return false
+buffer.lsrk	211	1	true	false	refused	1	r.count=idp_order(rows:, keys:, edit bins:, by_count: true)
+descriptors.lsrk	10	1	op==1	false	refused	1	if op==1:
+descriptors.lsrk	23	1	op==3	true	refused	1	if op==3:
+descriptors.lsrk	23	1	op==3	false	refused	1	if op==3:
+descriptors.lsrk	30	1	op==4	true	refused	1	if op==4:
+descriptors.lsrk	30	1	op==4	false	refused	1	if op==4:
+descriptors.lsrk	36	1	==	!=	refused	1	if op==5:
+descriptors.lsrk	41	1	==	!=	refused	1	if op==6:
+descriptors.lsrk	41	1	op==6	true	refused	2	if op==6:
+descriptors.lsrk	46	1	op==7	false	refused	1	if op==7:
+descriptors.lsrk	46	1	op==7	true	refused	1	if op==7:
+descriptors.lsrk	52	1	op==8	false	refused	1	if op==8:
+descriptors.lsrk	52	1	op==8	true	refused	1	if op==8:
+descriptors.lsrk	63	1	op==10	false	refused	1	if op==10:
+descriptors.lsrk	63	1	==	!=	refused	1	if op==10:
+descriptors.lsrk	68	1	==	!=	refused	1	if op==11:
+descriptors.lsrk	68	1	op==11	true	refused	1	if op==11:
+descriptors.lsrk	68	1	op==11	false	refused	1	if op==11:
+descriptors.lsrk	81	1	op==13	true	refused	1	if op==13:
+descriptors.lsrk	86	1	op==14	false	refused	1	if op==14:
+descriptors.lsrk	92	1	op==15	false	refused	1	if op==15:
+descriptors.lsrk	105	1	==	!=	refused	1	if op==17:
+descriptors.lsrk	105	1	op==17	true	refused	1	if op==17:
+descriptors.lsrk	105	1	op==17	false	refused	1	if op==17:
+descriptors.lsrk	111	1	op==18	true	refused	2	if op==18:
+descriptors.lsrk	125	1	op==20	false	refused	1	if op==20:
+descriptors.lsrk	125	1	==	!=	refused	1	if op==20:
+descriptors.lsrk	135	1	==	!=	refused	1	if op==21:
+descriptors.lsrk	141	1	op==22	true	refused	1	if op==22:
+descriptors.lsrk	150	1	op==24	true	refused	1	if op==24:
+descriptors.lsrk	156	1	op==25	true	refused	1	if op==25:
+descriptors.lsrk	156	1	==	!=	refused	1	if op==25:
+descriptors.lsrk	162	1	==	!=	refused	1	if op==26:
+descriptors.lsrk	162	1	op==26	false	refused	1	if op==26:
+descriptors.lsrk	167	1	==	!=	refused	1	if op==27:
+descriptors.lsrk	172	1	op==28	true	refused	1	if op==28:
+descriptors.lsrk	189	1	op==31	false	refused	1	if op==31:
+descriptors.lsrk	193	1	==	!=	refused	1	if op==32:
+descriptors.lsrk	193	1	op==32	false	refused	1	if op==32:
+descriptors.lsrk	193	1	op==32	true	refused	1	if op==32:
+descriptors.lsrk	199	1	op==33	false	refused	1	if op==33:
+encoding.lsrk	7	1	id>idp_max_object_id	true	refused	2	if id>idp_max_object_id: return 0x200000000|as_u64(id)
+encoding.lsrk	7	1	>	>=	refused	1	if id>idp_max_object_id: return 0x200000000|as_u64(id)
+encoding.lsrk	15	1	!=	==	refused	2	if pixel!=0: return 0x300000000
+encoding.lsrk	17	1	(pixel>>24)!=255	true	refused	2	if (pixel>>24)!=255: return 0x400000000|as_u64(pixel)
+encoding.lsrk	17	1	!=	==	refused	1	if (pixel>>24)!=255: return 0x400000000|as_u64(pixel)
+encoding.lsrk	18	1	raw>idp_max_object_id	false	refused	2	if raw>idp_max_object_id: return 0x500000000
+encoding.lsrk	18	1	raw>idp_max_object_id	true	refused	1	if raw>idp_max_object_id: return 0x500000000
+encoding.lsrk	26	1	==	!=	refused	1	if e.tag==4:
+encoding.lsrk	26	1	e.tag==4	true	refused	1	if e.tag==4:
+encoding.lsrk	29	1	==	!=	refused	1	if e.tag==6 or e.tag==9: e.length=producer_size
+encoding.lsrk	29	1	e.tag==6 or e.tag==9	true	refused	2	if e.tag==6 or e.tag==9: e.length=producer_size
+encoding.lsrk	36	1	==	!=	refused	1	if id==0: return idp_result(code: 0x900000000, producer_size: size)
+encoding.lsrk	36	1	id==0	false	refused	1	if id==0: return idp_result(code: 0x900000000, producer_size: size)
+encoding.lsrk	42	1	size.status==1	false	refused	1	if size.status==1:
+encoding.lsrk	46	1	==	!=	refused	1	if size.status==2:
+encoding.lsrk	50	1	size.status==3	false	refused	1	if size.status==3:
+encoding.lsrk	50	1	size.status==3	true	refused	2	if size.status==3:
+encoding.lsrk	58	1	status==1	false	refused	1	if status==1: return idp_result(code: 0xb00000000, producer_size: 0)
+encoding.lsrk	58	1	status==1	true	refused	1	if status==1: return idp_result(code: 0xb00000000, producer_size: 0)
+encoding.lsrk	58	1	==	!=	refused	2	if status==1: return idp_result(code: 0xb00000000, producer_size: 0)
+encoding.lsrk	59	1	status==2	true	refused	2	if status==2: return idp_result(code: 0xa00000000|as_u64(format_slot), producer_size: 0)
+encoding.lsrk	59	1	==	!=	refused	2	if status==2: return idp_result(code: 0xa00000000|as_u64(format_slot), producer_size: 0)
+encoding.lsrk	69	1	code==1	true	refused	1	if code==1: return idp_result(code: 0x100000000, producer_size: 0)
+encoding.lsrk	69	1	==	!=	refused	1	if code==1: return idp_result(code: 0x100000000, producer_size: 0)
+encoding.lsrk	70	1	code==2	false	refused	1	if code==2: return idp_result(code: 0x200000000|as_u64(id), producer_size: 0)
+encoding.lsrk	72	1	!=	==	refused	1	if code!=0: return idp_result(code: 0xf00000000|as_u64(code), producer_size: 0)
+encoding.lsrk	78	1	code==3	true	refused	1	"if code==3: return idp_copy(src: b""triangle index count must be a multiple of 3"", edit dst:, start: 0)"
+encoding.lsrk	78	1	code==3	false	refused	1	"if code==3: return idp_copy(src: b""triangle index count must be a multiple of 3"", edit dst:, start: 0)"
+encoding.lsrk	79	1	code==4	true	refused	1	"if code==4: return idp_copy(src: b""triangle index out of vertex bounds"", edit dst:, start: 0)"
+encoding.lsrk	79	1	code==4	false	refused	1	"if code==4: return idp_copy(src: b""triangle index out of vertex bounds"", edit dst:, start: 0)"
+encoding.lsrk	80	1	==	!=	refused	1	"if code==5: return idp_copy(src: b""vertex coordinates must be finite"", edit dst:, start: 0)"
+encoding.lsrk	80	1	code==5	false	refused	1	"if code==5: return idp_copy(src: b""vertex coordinates must be finite"", edit dst:, start: 0)"
+encoding.lsrk	82	1	code==7	false	refused	2	"if code==7: return idp_copy(src: b""alpha mask dimensions must be positive"", edit dst:, start: 0)"
+encoding.lsrk	82	1	==	!=	refused	1	"if code==7: return idp_copy(src: b""alpha mask dimensions must be positive"", edit dst:, start: 0)"
+encoding.lsrk	82	1	code==7	true	refused	1	"if code==7: return idp_copy(src: b""alpha mask dimensions must be positive"", edit dst:, start: 0)"
+encoding.lsrk	83	1	==	!=	refused	1	"if code==8: return idp_copy(src: b""alpha mask dimensions overflow"", edit dst:, start: 0)"
+encoding.lsrk	83	1	code==8	false	refused	1	"if code==8: return idp_copy(src: b""alpha mask dimensions overflow"", edit dst:, start: 0)"
+encoding.lsrk	83	1	code==8	true	refused	2	"if code==8: return idp_copy(src: b""alpha mask dimensions overflow"", edit dst:, start: 0)"
+encoding.lsrk	84	1	code==9	false	refused	2	"if code==9: return idp_copy(src: b""alpha mask byte length mismatch"", edit dst:, start: 0)"
+encoding.lsrk	84	1	code==9	true	refused	1	"if code==9: return idp_copy(src: b""alpha mask byte length mismatch"", edit dst:, start: 0)"
+geometry.lsrk	4	1	code>0xffffffff	false	refused	1	if code>0xffffffff: return as_u32(code>>32)
+geometry.lsrk	5	1	indices.len%3!=0	false	refused	1	if indices.len%3!=0: return 3
+geometry.lsrk	8	1	<	<=	refused	0	for i in 0..<vertices.len:
+geometry.lsrk	11	1	not	(removed)	refused	1	if not idp_finite(mvp.at(i)): return 6
+geometry.lsrk	12	1	present	true	refused	1	if present:
+geometry.lsrk	13	1	or	and	refused	1	if mask.w==0 or mask.h==0: return 7
+geometry.lsrk	13	1	mask.w==0 or mask.h==0	true	refused	1	if mask.w==0 or mask.h==0: return 7
+geometry.lsrk	13	1	mask.w==0 or mask.h==0	false	refused	1	if mask.w==0 or mask.h==0: return 7
+geometry.lsrk	29	1	<=	<	refused	1	if w<=v_idp_zero: return p
+geometry.lsrk	34	1	or	and	refused	1	if not idp_finite(p.x) or not idp_finite(p.y) or not idp_finite(p.z) or not idp_finite(p.inv): p.inv=v_idp_zero
+geometry.lsrk	42	1	(b>v)==upper	false	refused	1	if (b>v)==upper: v=b
+geometry.lsrk	42	1	(b>v)==upper	true	refused	1	if (b>v)==upper: v=b
+geometry.lsrk	42	1	>	>=	SURVIVED	1	if (b>v)==upper: v=b
+geometry.lsrk	43	1	>	>=	SURVIVED	1	if (c>v)==upper: v=c
+geometry.lsrk	47	1	false	true	refused	1	let i=idp_edge(x: x*idp_float(limit), limit:, ceil: false)
+geometry.lsrk	48	1	i>=limit	true	refused	1	if i>=limit: return limit-1
+geometry.lsrk	48	1	i>=limit	false	refused	1	if i>=limit: return limit-1
+geometry.lsrk	57	1	==	!=	refused	1	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero: return false
+geometry.lsrk	57	1	or	and	refused	1	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero: return false
+geometry.lsrk	57	1	a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero	false	refused	1	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero: return false
+geometry.lsrk	57	1	==	!=	refused	1	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero: return false
+geometry.lsrk	57	1	a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero	true	refused	1	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero: return false
+geometry.lsrk	57	1	or	and	refused	1	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero: return false
+geometry.lsrk	59	1	not	(removed)	refused	1	if not idp_finite(area): return false
+geometry.lsrk	59	1	not idp_finite(area)	true	refused	1	if not idp_finite(area): return false
+geometry.lsrk	61	1	area<v_idp_zero	true	refused	1	if area<v_idp_zero:
+geometry.lsrk	69	1	true	false	refused	1	let y1=idp_extreme(a: a.y, b: b.y, c: c.y, upper: true, limit: height)
+geometry.lsrk	70	1	<	<=	refused	1	for y in y0..<y1:
+geometry.lsrk	77	1	or	and	refused	1	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
+geometry.lsrk	77	1	<	<=	refused	1	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
+geometry.lsrk	77	1	e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero	true	refused	1	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
+geometry.lsrk	77	1	<	<=	refused	1	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
+geometry.lsrk	77	1	<	<=	refused	1	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
+geometry.lsrk	77	1	e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero	false	refused	1	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
+geometry.lsrk	84	1	!=	==	refused	1	if mask.cutoff!=0:
+geometry.lsrk	84	1	mask.cutoff!=0	true	refused	1	if mask.cutoff!=0:
+geometry.lsrk	90	1	as_u32(alpha.at(ty*mask.w+tx))<mask.cutoff	true	refused	1	if as_u32(alpha.at(ty*mask.w+tx))<mask.cutoff: continue
+geometry.lsrk	90	1	<	<=	refused	1	if as_u32(alpha.at(ty*mask.w+tx))<mask.cutoff: continue
+geometry.lsrk	94	1	true	false	refused	1	return true
+geometry.lsrk	106	1	idp_triangle(a:, b:, c:, width:, height:, pixel:, mask:, alpha:, edit depth:, edit rgba:)	false	refused	1	if idp_triangle(a:, b:, c:, width:, height:, pixel:, mask:, alpha:, edit depth:, edit rgba:): drawn+=1
+gpu_frame.lsrk	8	1	<	<=	refused	1	if size<32 or size>4294967157: return 0
+gpu_frame.lsrk	8	1	size<32 or size>4294967157	true	refused	1	if size<32 or size>4294967157: return 0
+gpu_frame.lsrk	17	1	<	<=	refused	0	for i in 0..<used:
+gpu_frame.lsrk	25	1	n==0 or n>as_u64(dst.len)	true	refused	1	if n==0 or n>as_u64(dst.len): return 0
+gpu_frame.lsrk	25	1	or	and	refused	1	if n==0 or n>as_u64(dst.len): return 0
+gpu_frame.lsrk	26	1	payload>frame.len-32	false	refused	1	if payload>frame.len-32: return 0
+gpu_frame.lsrk	29	1	!=	==	refused	1	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0
+gpu_frame.lsrk	29	1	or	and	refused	1	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0
+gpu_frame.lsrk	29	1	>	>=	refused	1	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0
+gpu_frame.lsrk	67	1	<	<=	refused	1	if dst.len<24 or matrix.len!=16: return 0
+gpu_frame.lsrk	67	1	dst.len<24 or matrix.len!=16	false	refused	1	if dst.len<24 or matrix.len!=16: return 0
 gpu_frame.lsrk	68	1	<	<=	refused	0	for i in 0..<16:
-gpu_frame.lsrk	106	1	masked	true	refused	8	if masked:
-scene.lsrk	3	1	==	!=	refused	7	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)
-scene.lsrk	45	1	==	!=	refused	6	if rows.at(i+11)==0: view=base+%5
-scene.lsrk	72	1	!=	==	refused	7	if shader.len!=0 and shader.len!=32: return 0
-scene.lsrk	102	1	idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:)	true	refused	6	if idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:):
-table.lsrk	5	1	or	and	refused	5	if base==0 or capacity==0: return 0x100000000
-table.lsrk	32	1	!=	==	refused	6	if ranges.at(at+4)!=producer.len: continue
-table.lsrk	53	1	<	<=	refused	0	for j in 0..<n:
-table.lsrk	130	1	matched	true	refused	9	if matched: return IdpPredicate(request: 2, slot: previous.slot)
+gpu_frame.lsrk	74	1	>	>=	refused	1	if cutoff>0: dst[20]=f32_to_bits(v_idp_one)
+gpu_frame.lsrk	74	1	cutoff>0	false	refused	1	if cutoff>0: dst[20]=f32_to_bits(v_idp_one)
+gpu_frame.lsrk	89	1	ops.len<18 or handles.len<11	true	refused	1	if ops.len<18 or handles.len<11:
+gpu_frame.lsrk	89	1	or	and	refused	1	if ops.len<18 or handles.len<11:
+gpu_frame.lsrk	94	1	<	<=	refused	0	for i in 0..<12:
+gpu_frame.lsrk	100	1	not supplied	false	refused	1	if not supplied: s.offset=s.offset+idp_id_geometry_wgsl.len
+gpu_frame.lsrk	100	1	not	(removed)	refused	1	if not supplied: s.offset=s.offset+idp_id_geometry_wgsl.len
+gpu_frame.lsrk	106	1	masked	true	refused	1	if masked:
+gpu_frame.lsrk	106	1	masked	false	refused	1	if masked:
+gpu_frame.lsrk	115	1	or	and	refused	1	if d.ibytes==0 or s.status!=0: return s
+gpu_frame.lsrk	115	1	d.ibytes==0 or s.status!=0	false	refused	1	if d.ibytes==0 or s.status!=0: return s
+gpu_frame.lsrk	115	1	!=	==	refused	1	if d.ibytes==0 or s.status!=0: return s
+gpu_frame.lsrk	115	1	d.ibytes==0 or s.status!=0	true	refused	1	if d.ibytes==0 or s.status!=0: return s
+gpu_frame.lsrk	118	1	mask_bytes!=0	false	refused	1	if mask_bytes!=0: size=10
+gpu_frame.lsrk	118	1	!=	==	refused	1	if mask_bytes!=0: size=10
+gpu_frame.lsrk	118	1	mask_bytes!=0	true	refused	1	if mask_bytes!=0: size=10
+gpu_frame.lsrk	119	1	or	and	refused	1	if at>ops.len or size>ops.len-at:
+gpu_frame.lsrk	119	1	at>ops.len or size>ops.len-at	true	refused	1	if at>ops.len or size>ops.len-at:
+gpu_frame.lsrk	119	1	>	>=	SURVIVED	1	if at>ops.len or size>ops.len-at:
+gpu_frame.lsrk	134	1	state.status!=0	false	refused	1	if state.status!=0: return r
+gpu_frame.lsrk	136	1	ops.len<n	true	refused	1	if ops.len<n:
+gpu_frame.lsrk	136	1	ops.len<n	false	refused	1	if ops.len<n:
+gpu_frame.lsrk	136	1	<	<=	refused	1	if ops.len<n:
+gpu_frame.lsrk	139	1	<	<=	refused	0	for i in 0..<4:
+gpu_frame.lsrk	143	1	<	<=	refused	0	for k in 0..<4:
+gpu_frame.lsrk	151	1	<	<=	refused	0	for i in 0..<src.len:
+gpu_frame.lsrk	164	1	<	<=	refused	0	for i in 0..<src.len:
+gpu_frame.lsrk	172	1	<	<=	refused	0	for i in 0..<3:
+scene.lsrk	3	1	==	!=	refused	1	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)
+scene.lsrk	3	1	or	and	refused	1	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)
+scene.lsrk	3	1	width==0 or height==0	false	refused	1	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)
+scene.lsrk	3	1	width==0 or height==0	true	refused	1	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)
+scene.lsrk	3	1	==	!=	refused	1	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)
+scene.lsrk	45	1	==	!=	refused	1	if rows.at(i+11)==0: view=base+%5
+scene.lsrk	45	1	rows.at(i+11)==0	true	refused	1	if rows.at(i+11)==0: view=base+%5
+scene.lsrk	45	1	rows.at(i+11)==0	false	refused	1	if rows.at(i+11)==0: view=base+%5
+scene.lsrk	46	2	+	-	refused	1	return IdpUpload(uniform: rows.at(i), vertex: rows.at(i+1), index: rows.at(i+2), mask: rows.at(i+3), view:, group: rows.at(i+5), vbytes: rows.at(i+6), ibytes: rows.at(i+7), at: rows.at(i+8), mw: rows.at(i+9), mh: rows.at(i+10), length: rows.at(i+11))
+scene.lsrk	61	1	<	<=	refused	0	for i in 0..<prepared:
+scene.lsrk	62	1	rows.at(12*i+11)==0	false	refused	1	if rows.at(12*i+11)==0: continue
+scene.lsrk	62	1	==	!=	refused	1	if rows.at(12*i+11)==0: continue
+scene.lsrk	62	1	rows.at(12*i+11)==0	true	refused	1	if rows.at(12*i+11)==0: continue
+scene.lsrk	71	1	!=	==	refused	1	if s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset: return 0
+scene.lsrk	71	1	s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset	true	refused	1	if s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset: return 0
+scene.lsrk	71	1	or	and	refused	1	if s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset: return 0
+scene.lsrk	71	1	or	and	refused	1	if s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset: return 0
+scene.lsrk	71	1	<	<=	refused	1	if s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset: return 0
+scene.lsrk	71	1	s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset	false	refused	1	if s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset: return 0
+scene.lsrk	71	1	!=	==	refused	1	if s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset: return 0
+scene.lsrk	72	1	!=	==	refused	1	if shader.len!=0 and shader.len!=32: return 0
+scene.lsrk	72	1	!=	==	refused	1	if shader.len!=0 and shader.len!=32: return 0
+scene.lsrk	72	1	shader.len!=0 and shader.len!=32	true	refused	1	if shader.len!=0 and shader.len!=32: return 0
+scene.lsrk	72	1	shader.len!=0 and shader.len!=32	false	refused	1	if shader.len!=0 and shader.len!=32: return 0
+scene.lsrk	72	1	and	or	refused	1	if shader.len!=0 and shader.len!=32: return 0
+scene.lsrk	79	1	<	<=	refused	0	for j in 0..<n:
+scene.lsrk	81	1	op==23	false	refused	1	if op==23:
+scene.lsrk	81	1	op==23	true	refused	1	if op==23:
+scene.lsrk	81	1	==	!=	refused	1	if op==23:
+scene.lsrk	87	1	==	!=	refused	1	if op==22 or op==30: slot+=1
+scene.lsrk	87	1	op==22 or op==30	true	refused	1	if op==22 or op==30: slot+=1
+scene.lsrk	87	1	op==22 or op==30	false	refused	1	if op==22 or op==30: slot+=1
+scene.lsrk	87	1	==	!=	refused	1	if op==22 or op==30: slot+=1
+scene.lsrk	87	1	or	and	refused	1	if op==22 or op==30: slot+=1
+scene.lsrk	99	1	<	<=	refused	0	for i in 0..<ids.len:
+scene.lsrk	101	1	slot==4294967295	true	refused	1	if slot==4294967295: continue
+scene.lsrk	101	1	==	!=	refused	1	if slot==4294967295: continue
+scene.lsrk	101	1	slot==4294967295	false	refused	1	if slot==4294967295: continue
+scene.lsrk	102	1	idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:)	true	refused	1	if idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:):
+scene.lsrk	102	1	idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:)	false	refused	1	if idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:):
+table.lsrk	5	1	or	and	refused	1	if base==0 or capacity==0: return 0x100000000
+table.lsrk	5	1	base==0 or capacity==0	true	refused	1	if base==0 or capacity==0: return 0x100000000
+table.lsrk	7	1	>	>=	refused	1	if end>4294967295: return 0x2ffffffff
+table.lsrk	10	1	n==0	false	refused	1	if n==0: return 0x900000000
+table.lsrk	13	1	and	or	refused	1	if base<ranges.at(i*5+1) and ranges.at(i*5)<as_u32(end): return 0x600000000|as_u64(base)
+table.lsrk	13	1	base<ranges.at(i*5+1) and ranges.at(i*5)<as_u32(end)	false	refused	1	if base<ranges.at(i*5+1) and ranges.at(i*5)<as_u32(end): return 0x600000000|as_u64(base)
+table.lsrk	23	1	<	<=	refused	0	for i in 0..<key.len:
+table.lsrk	24	1	false	true	refused	1	if bytes.at(start+i)!=key.at(i): return false
+table.lsrk	32	1	!=	==	refused	1	if ranges.at(at+4)!=producer.len: continue
+table.lsrk	33	1	not	(removed)	refused	1	if not idp_equal(bytes: names, start: ranges.at(at+3), key: producer): continue
+table.lsrk	35	1	next>=ranges.at(at+1)	true	refused	1	if next>=ranges.at(at+1): return 0
+table.lsrk	44	1	<	<=	refused	0	for i in 0..<n:
+table.lsrk	45	1	rows.at(i*4)==id	true	refused	1	if rows.at(i*4)==id: return i
+table.lsrk	45	1	rows.at(i*4)==id	false	refused	1	if rows.at(i*4)==id: return i
+table.lsrk	53	1	<	<=	refused	1	for j in 0..<n:
+table.lsrk	54	1	>=	>	refused	1	if j>=m: return 1
+table.lsrk	55	1	<	<=	refused	1	if keys.at(x+j)<keys.at(y+j): return -1
+table.lsrk	57	1	<	<=	refused	2	if n<m: return -1
+table.lsrk	64	1	!=	==	refused	1	if kind!=other or a!=x or b!=y or key.len!=bytes.len: return false
+table.lsrk	64	1	kind!=other or a!=x or b!=y or key.len!=bytes.len	false	refused	1	if kind!=other or a!=x or b!=y or key.len!=bytes.len: return false
+table.lsrk	64	1	false	true	refused	1	if kind!=other or a!=x or b!=y or key.len!=bytes.len: return false
+table.lsrk	64	1	kind!=other or a!=x or b!=y or key.len!=bytes.len	true	refused	1	if kind!=other or a!=x or b!=y or key.len!=bytes.len: return false
+table.lsrk	64	1	or	and	refused	1	if kind!=other or a!=x or b!=y or key.len!=bytes.len: return false
+table.lsrk	69	1	>	>=	refused	1	if row.len<4 or dst.len<9 or key.len>dst.len-9: return 0
+table.lsrk	79	1	opaque	true	refused	1	if opaque: row[1]=1
+table.lsrk	79	1	opaque	false	refused	1	if opaque: row[1]=1
+table.lsrk	89	1	<	<=	refused	1	for i in first..<n:
+table.lsrk	90	1	==	!=	refused	1	if rows.at(i*4+1)==0: return i
+table.lsrk	90	1	rows.at(i*4+1)==0	false	refused	1	if rows.at(i*4+1)==0: return i
+table.lsrk	90	1	rows.at(i*4+1)==0	true	refused	1	if rows.at(i*4+1)==0: return i
+table.lsrk	101	1	not accepted	true	refused	1	if not accepted: return t
+table.lsrk	103	1	producer	true	refused	1	if producer:
+table.lsrk	114	1	==	!=	refused	1	if status==0:
+table.lsrk	120	1	row.len<4 or dst.len<9 or key.len>dst.len-9	true	refused	1	if row.len<4 or dst.len<9 or key.len>dst.len-9: return idp_registration(id: 0, size: producer.len)
+table.lsrk	120	1	<	<=	refused	1	if row.len<4 or dst.len<9 or key.len>dst.len-9: return idp_registration(id: 0, size: producer.len)
+table.lsrk	120	1	>	>=	refused	1	if row.len<4 or dst.len<9 or key.len>dst.len-9: return idp_registration(id: 0, size: producer.len)
+table.lsrk	120	1	row.len<4 or dst.len<9 or key.len>dst.len-9	false	refused	1	if row.len<4 or dst.len<9 or key.len>dst.len-9: return idp_registration(id: 0, size: producer.len)
+table.lsrk	129	1	previous.request==1	true	refused	1	if previous.request==1:
+table.lsrk	130	1	matched	true	refused	1	if matched: return IdpPredicate(request: 2, slot: previous.slot)
+table.lsrk	133	1	slot==rows.len/4	false	refused	1	if slot==rows.len/4: return IdpPredicate(request: 0, slot:)

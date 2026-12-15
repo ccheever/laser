@@ -2,16 +2,37 @@
 import shutil,json,os,platform,subprocess,sys,shlex,hashlib,re
 from pathlib import Path
 from audit_k import audit
+# Respect explicit SDK selection. Otherwise use the active SDK unless
+# its text stubs use an architecture the pinned native linker cannot read.
+def select_sdk():
+    default=Path(subprocess.check_output(['xcrun','--show-sdk-path'],text=True).strip())
+    def compatible(sdk):
+        stub=sdk/'usr/lib/libm.tbd'
+        return stub.is_file() and b'arm64e.x1' not in stub.read_bytes()
+    if compatible(default) or not shutil.which('pkgutil'): return default
+    packages=subprocess.check_output(['pkgutil','--pkgs'],text=True).splitlines()
+    for pkg in sorted(packages,reverse=True):
+        if 'SDK_macOS' not in pkg: continue
+        files=subprocess.run(['pkgutil','--files',pkg],capture_output=True,text=True)
+        for rel in files.stdout.splitlines():
+            if rel.endswith('.sdk'):
+                sdk=Path(default.anchor)/rel
+                if compatible(sdk): return sdk
+    return default
+
+if sys.platform=='darwin' and not os.getenv('CHECK_SDKROOT') and sys.argv[1:]!=['mutant']:
+    os.environ['SDKROOT']=str(select_sdk())
+
 here=Path.cwd()
 name="id-pass"
 game=Path(os.getenv('RUST_TREE','.'),'game')
 s=Path(os.environ['S'])
 laser=os.environ['LASER']
-dep=Path(os.environ['CARGO_TARGET_DIR'],'release')
+cargo_target=Path(os.environ['CARGO_TARGET_DIR'])
 # Archived Rust trees can omit .git. Read the coordinator's pin in that
 # case. A developer checkout can identify each tree directly.
 def revision(key,folder,path):
-    override=os.getenv(key)
+    override=os.getenv(key) or os.getenv('K_PIN' if key=='LASER_PIN' else 'EXACT3_PIN')
     if override: return override
     if os.getenv('KPORT'):
         pin=Path(os.environ['KPORT'])/path
@@ -25,7 +46,7 @@ def run(*args,cwd=here,negative=False):
     cmd=shlex.join(args)
     print(cmd,flush=True)
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    for path, var in [(laser,'$LASER'),(str(here),'$PWD'),(str(s),'$S'),(str(dep.parent),'$CARGO_TARGET_DIR')]:
+    for path, var in [(str(game.resolve()),'$RUST_TREE/game'),(laser,'$LASER'),(str(here),'$PWD'),(str(s),'$S'),(str(cargo_target),'$CARGO_TARGET_DIR')]:
         cmd=cmd.replace(path,var)
     e['commands'].append(dict(command=cmd,exit=result.returncode))
     if result.returncode and not negative:
@@ -33,12 +54,11 @@ def run(*args,cwd=here,negative=False):
         raise SystemExit(result.returncode)
     return result.stdout
 def rust(source,link=False):
-    cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{source}.rs','-L',f'dependency={dep}/deps','-o',s/source]
-    for folder in sorted(dep.glob('build/*/*/out')): cmd.extend(['-L','dependency='+str(folder)])
-    for crate in [name.replace('-', '_'),'core','gpu_device']:
-        key='exact_gpu_device' if crate=='gpu_device' else f'exact_game_{crate}'
-        lib=dep/f'lib{key}.rlib'
-        if lib.exists(): cmd.extend(['--extern',f'{key}={lib}'])
+    cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{source}.rs','-o',s/source]
+    for folder in sorted(library_dirs):
+        cmd.extend(['-L','dependency='+str(folder)])
+    for key in packages:
+        cmd.extend(['--extern',f'{key}={libraries[key]}'])
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
 def module(path):
@@ -63,13 +83,18 @@ def make_suite(vectors):
     suite+='\treturn 0\n'
     return suite
 
-if sys.argv[1:]==['replay']:
+if sys.argv[1:] in (['replay'],['mutant']):
     import tempfile
     vectors=Path('oracle/vectors.txt').read_text().splitlines()
     assert vectors
     with tempfile.TemporaryDirectory(dir=s) as tmp:
         tests=Path(tmp)/'suite.lsrk'
         tests.write_text(body+'\n'+make_suite(vectors))
+        if sys.argv[1:]==['mutant']:
+            # Zero is returned only after all committed comparisons run.
+            result=run(laser,'run',tests,'--entry','run_vectors',cwd=tmp)
+            if result.strip()!='0': raise SystemExit('vector failure: '+result)
+            sys.exit()
         r=json.loads(run(laser,'test',tests,'--target=native64','--json',cwd=tmp))
         assert r['ok'] and r['failed']==0 and r['passed']==len(vectors)
         assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
@@ -91,12 +116,32 @@ run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'abi/port.c','-o',s/'por
 if sys.argv[1:]==['build']:
     run(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'port.wasm',cwd=s)
     sys.exit()
-run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core','-p','exact-gpu-device',cwd=game)
+# Resolve the complete dependency closure from this invocation. The
+# workspace can place rlibs in per-package build directories.
+crates=['exact-game-'+name,'exact-game-core','exact-gpu-device']
+packages=[crate.replace('-','_') for crate in crates]
+messages=run('cargo','build','--offline','--locked','--release','--message-format=json',
+             *[arg for crate in crates for arg in ('-p',crate)],cwd=game)
+library_dirs=set()
+libraries={}
+for line in messages.splitlines():
+    if not line.startswith('{'): continue
+    msg=json.loads(line)
+    if msg['reason']!='compiler-artifact': continue
+    key=msg['target']['name']
+    for filename in map(Path,msg['filenames']):
+        if filename.suffix in {'.rlib','.rmeta','.so','.dylib'}:
+            library_dirs.add(filename.parent)
+        if key in packages and filename.suffix=='.rlib':
+            assert filename.is_file(),filename
+            libraries[key]=filename
+assert set(libraries)==set(packages), (packages,libraries)
+e['cargo_artifacts']={key:str(path.relative_to(cargo_target)) for key,path in libraries.items()}
 if sys.argv[1:]==['bench']:
     rust('bench',True)
     samples=run(shutil.which('time'),'-l' if sys.platform=='darwin' else '-v',s/'bench')
     print(samples)
-    Path('oracle/bench.txt').write_text(samples)
+    (s/'bench.txt').write_text(samples)
     sys.exit()
 stock=['cargo','test','--offline','--locked','-p','exact-game-'+name]
 if name=='audio-player': stock+=['--features','music']
@@ -107,7 +152,10 @@ if Path('oracle/harvest.py').exists(): run('python3','oracle/harvest.py')
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
 assert vectors
-Path('oracle/vectors.txt').write_text('\n'.join(vectors)+'\n')
+fresh=s/'vectors.txt'
+fresh.write_text('\n'.join(vectors)+'\n')
+if fresh.read_bytes()!=Path('oracle/vectors.txt').read_bytes():
+    raise SystemExit(f'Rust vectors differ from the committed fixture. Inspect {fresh}')
 e['vectors']=len(vectors)
 suite=make_suite(vectors)
 e['replay_audit']=audit(body+'\n'+suite)
@@ -140,4 +188,4 @@ if Path('oracle/adapter/run.py').exists():
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])
     assert e['integration'][name]['passed']==e['reference_passed']
-Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+(s/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

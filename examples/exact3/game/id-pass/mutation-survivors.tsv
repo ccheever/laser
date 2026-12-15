@@ -1,0 +1,4 @@
+file	line	was	became	reason
+geometry.lsrk	42	>	>=	Only ties select a different operand. Equal b and v give the same integer edge, including either sign of zero. NaNs satisfy neither comparison.
+geometry.lsrk	43	>	>=	Only ties select a different operand. Equal c and v give the same integer edge, including either sign of zero. NaNs satisfy neither comparison.
+gpu_frame.lsrk	119	>	>=	At at == ops.len the remaining capacity is zero. Both possible draw sizes (7 or 10) already fail the second test.

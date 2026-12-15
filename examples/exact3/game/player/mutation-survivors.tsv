@@ -1,0 +1,6 @@
+file	line	was	became	reason
+handoff.lsrk	10	<	<=	At cap 32, capacity already equals 32. Assigning as_u32(32) changes nothing.
+output.lsrk	130	>=	>	Exactly 32 bytes leave no command payload. Only a zero count fits, identical to the default.
+player.lsrk	4	<	<=	At rate 1000, the quotient 1000/1000 equals the special return 1.
+player.lsrk	89	>	>=	Equality sets n to the same credit it already holds.
+player.lsrk	194	>	>=	Equality merely reassigns positive 1.0 to itself.
