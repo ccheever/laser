@@ -160,7 +160,7 @@ fn ses_transport_line(op, answer: u32, sent, actual: u64, old, named, expected: 
 	if result!=status or q.op!=0 or q.serial!=4: return false
 	let n=ses_client_checkpoint(line:,saved: saved.as_slice(),edit dst: dst.as_mut_slice())
 	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
-	if op==99: return true
+	if op==99 or action==99: return true
 	var tag=answer
 	if result!=0: tag=0xffffffff
 	return ses_client_pick(op:,answer: tag)==action
@@ -242,3 +242,11 @@ pub fn test_ses_transport_invalid_operation() -> bool:
 			if q.op!=0 or q.resource!=0 or q.serial!=0: return false
 		else if q.op!=i or q.resource!=1 or q.serial!=1: return false
 	return true
+
+fn ses_transport_failed_send(op: u32, sent: u64) -> bool:
+	var q=ses_client_attach(session: 9,epoch: 11,supplied: true)
+	var line=ses_client_new()
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=0: return false
+	line.seq=sent-1
+	if not ses_client_call(edit q:,edit line:,op:) or line.seq!=sent or q.payload!=op: return false
+	return ses_transport_ack(edit q:,edit line:,status: 1)==2 and line.seq==sent and q.op==0

@@ -6,7 +6,8 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "base": {
     "radix.lsrk": "007",
-    "checksum.lsrk": "007"
+    "checksum.lsrk": "007",
+    "text.lsrk": "007"
   },
   "rung1": {
     "commands": [
@@ -16,12 +17,12 @@
       "$LASER build $BUILD/transport.lsrk --lean --release --target=wasm32 -o $BUILD/transport.wasm"
     ],
     "native64": {
-      "approved": 17,
-      "residual": 7
+      "approved": 77,
+      "residual": 50
     },
     "wasm32": {
-      "approved": 17,
-      "residual": 7
+      "approved": 77,
+      "residual": 50
     }
   },
   "rung2": {
@@ -29,28 +30,90 @@
       "rustc --edition=2021 -O --crate-type=rlib --crate-name=exact_session $BUILD/reference.rs -o $BUILD/libreference.rlib",
       "rustc --edition=2021 oracle/paths.rs --extern exact_session=$BUILD/libreference.rlib -o $BUILD/paths",
       "$BUILD/paths",
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name=ses_bindings $BUILD/transport.rs -o $BUILD/libses_bindings.rlib",
+      "rustc --edition=2021 -O $BUILD/measure.rs --extern ses_bindings=$BUILD/libses_bindings.rlib --extern exact_session=$BUILD/libreference.rlib -Lnative=$BUILD -lstatic=transport -o $BUILD/measure",
+      "$BUILD/measure generated",
       "$LASER test $BUILD/suite.lsrk --json",
       "$LASER build $BUILD/suite.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
       "node oracle/wasm.js $BUILD/suite.wasm",
       "$LASER test $BUILD/mutant.lsrk --json",
       "$LASER test $BUILD/mutant.lsrk --json",
       "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
       "$LASER test $BUILD/mutant.lsrk --json"
     ],
     "path_vectors": 32,
-    "wasm": 32,
-    "passed": 32,
+    "generated_per_entry": 1000000,
+    "entries": [
+      "ses_under_root",
+      "ses_destination",
+      "ses_default_dir"
+    ],
+    "prefix_matches": 334540,
+    "wasm": 101,
+    "passed": 101,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "replay_sha256": "72d2eddfbe22b896e6b351665a50d4e7deaa521dacadbe01d1d8325e51f88f11",
+    "replay_sha256": "630a76fe2266836695ce460b25a651139dde74a83d6e7ea4d0281dc8ad748d6a",
     "rejected": [
       "0xcbf29ce484222325\t0xcbf29ce484222324",
       "exact-sock-\texact-sick-",
       ".exact/\t.exact.",
-      "width: 8\twidth: 9"
+      "width: 8\twidth: 9",
+      "if op==2: return 1\tif op==2: return 2",
+      "if op==6 and c.status==2\tif op==6 and c.status==1",
+      "dst[0]=42\tdst[0]=41",
+      "if op==5 and c.status==1\tif op==5 and c.status==2",
+      "span.count==2\tspan.count==3",
+      "if d.count!=p.count\tif d.count==p.count",
+      "q.serial+=1\tq.serial+=2",
+      "if op!=11: return 2\tif op!=10: return 2",
+      "line.seq+=1\tline.seq+=2",
+      "if seq!=line.seq\tif seq==line.seq",
+      "c.status==1 or seq==line.seq\tc.status==0 or seq==line.seq",
+      "line.checkpoint=checkpoint.len\tline.checkpoint=0",
+      "rows[i+1]=first\trows[i+1]=0",
+      "if op==7: return 2\tif op==7: return 1",
+      "op==8 and answer==16\top==8 and answer==17",
+      "if answer==19\tif answer==20",
+      "if answer==20\tif answer==21",
+      "if answer==17\tif answer==18",
+      "if answer==18\tif answer==19",
+      "if answer==21\tif answer==22",
+      "if answer==23\tif answer==24",
+      "another answer:\tanother answer!",
+      "the session refused\tthe session refused!",
+      "Start the session\tStart a session",
+      "op==5 and c.status==1\top==5 or c.status==1",
+      "op<1 or op>6\top<1 and op>6"
     ]
   }
 }

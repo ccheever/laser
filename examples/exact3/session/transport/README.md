@@ -31,3 +31,76 @@ directories from the port environment. `./check.sh bench` measures socket
 name derivation on absent Unix paths. Alternate optimized Rust and K runs,
 check every result, record elapsed time and peak resident memory, and draw
 no parity conclusion from shared-machine samples.
+
+## Calls and data
+
+Stage the three files from vendor/base alongside the unchanged session
+types.lsrk. The session build combines directories.lsrk and client.lsrk
+in sources.order and moves imports to the top. No Rust source is
+needed for the library or the frozen replay.
+
+Each operation has its own synchronous context. Resource 1 is the
+input path or reader. Resource 2 is the newly opened file or cloned
+writer. The host cannot queue a second completion. Within that context,
+K checks the session, epoch, serial, resource and byte count before an
+edit. Directory operations 1 through 3 resolve a required name, a socket
+name with fallback or a session root. Operations 4 and 5 request an
+absolute path and its longest resolvable prefix. Operations 6 through 8
+exclusively create the ignore file, write its body and drop the file.
+The host supplies an error kind and keeps the original error for return.
+A failed write survives the close.
+
+The client requests connect, clone, send, receive and the two drops as
+operations 10 through 15. SesClient.stream names the reader while
+attached. Its checkpoint field is a byte count and refusals is a row
+count. The caller must keep both loans across calls and discard them
+on detach. The second buffer holds triples of code, first and end into
+the diagnostic bytes. Retry a space refusal with the same input and an
+extended loan. The adapter retains the exclusive RefCell borrow over a
+whole request. Only an Engine method records a hidden refusal. Direct
+calls return errors without adding to that history.
+
+K owns the transition rules, hashes, byte layout, publication and
+message wording. Rust still provides storage capacity and growth,
+Unix paths and handles, the buffered stream, typed Engine and API
+values, their wire methods, Debug output and platform error text.
+The static recovery hint has a checked Rust projection. Rust implements
+the Engine trait and converts enum tags. These remain partial rows.
+
+## Reproduction
+
+Set LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
+CARGO_TARGET_DIR and LASER_CACHE_DIR. Use the pinned Rust toolchain.
+Build outputs go in the Cargo target. Keep its parent short enough for
+Unix socket paths. No browser package is fetched. On Linux the runner
+can link the exact cached TypeScript tools into scratch.
+
+- `./check.sh replay` runs the frozen tests on all three Laser arms.
+- `./check.sh k-only` adds both Lean builds, wasm32 execution and
+  targeted mutations.
+- `./check.sh differential` also compares optimized directory code
+  with the original module. It writes transport_k/portable.json in
+  the target. Only the full invocation runs the linked package checks.
+- `./oracle/sweep.sh client directories` runs the default seeded
+  kmutate sample for each implementation and saves TSV files in the
+  target. Use one job per sweep.
+- `./check.sh` includes the controls, the installed adapter, the five
+  test binaries and the explicitly ignored browser lease. It writes
+  evidence.json and exits nonzero if either unfiltered suite fails.
+
+The harness copies original sources and adds fixture targets only in
+scratch. It removes its temporary capture target before the unfiltered
+package runs. The installed adapter replaces both Rust modules. The
+binding probe uses separate test-only copies with one early return
+each. An absent constructor is poisoned because zero initialization
+would itself implement the empty line. These probes are excluded from
+the linked suite.
+
+## Size
+
+The two implementation files total 337 lines of K. The Rust adapter
+has 573 lines across two files. The oracle's other Rust sources,
+including the binding probe and benchmark, total 520 lines. These
+counts exclude generated bindings, the unchanged base snapshot and
+Rust fixtures. All adapters, runners, probes and vectors are scaffolding
+and receive no source credit.

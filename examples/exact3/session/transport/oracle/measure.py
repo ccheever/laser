@@ -6,6 +6,7 @@ import sys
 
 def measure(run,dest,bench):
     shutil.copyfile("oracle/measure.rs",dest/"measure.rs")
+    shutil.copyfile("oracle/paths_host.rs",dest/"paths_host.rs")
     shutil.copyfile("oracle/adapter/directories.rs",dest/"directories_adapter.rs")
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=ses_bindings",
         dest/"transport.rs","-o",dest/"libses_bindings.rlib")
@@ -13,11 +14,12 @@ def measure(run,dest,bench):
     run("rustc","--edition=2021","-O",dest/"measure.rs","--extern",f"ses_bindings={dest}/libses_bindings.rlib",
         "--extern",f"exact_session={dest}/libreference.rlib",f"-Lnative={dest}","-lstatic=transport","-o",exe)
     if not bench:
+        host_cases=int(run(exe,"host",cwd=dest).stdout)
         counts=run(exe,"generated",cwd=dest).stdout.split()
         n,match=map(int,counts)
         assert n>=1000000 and 0<match<n
         return dict(generated_per_entry=n,entries=["ses_under_root","ses_destination","ses_default_dir"],
-                    prefix_matches=match)
+                    prefix_matches=match,host_cases=host_cases)
     data={"workload":"8192 socket paths per sample, canonicalize missing, derive and compare owned paths",
           "columns":["rust_ns","k_ns","rust_control_ns"]}
     for arm in ("rust","k"):

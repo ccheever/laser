@@ -47,14 +47,13 @@ def reference():
     lib=dest/"reference.rs"
     lib.write_text("mod directories; pub use directories::*;\npub(crate) fn digest("+digest+"\n}\n")
     with lib.open("a") as out:
-        out.write('pub fn root_and_digest(app:&std::path::Path,bytes:&[u8])->std::path::PathBuf {app.join(".exact").join(format!("{:08x}",digest(0,bytes) as u32))}\n')
+        out.write(Path("oracle/paths_api.rs").read_text())
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=exact_session",lib,
         "-o",dest/"libreference.rlib")
     run("rustc","--edition=2021","oracle/paths.rs","--extern",f"exact_session={dest}/libreference.rlib",
         "-o",dest/"paths")
     data=run(dest/"paths",cwd=dest).stdout
     frozen=Path("oracle/paths.txt")
-    if mode=="record": frozen.write_text(data)
     assert data==frozen.read_text()
     report[phase]["path_vectors"]=len(data.splitlines())+1
 
@@ -90,8 +89,8 @@ def main():
         run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libtransport.a")
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"transport.wasm")
     phase="rung2"
-    if mode not in ("replay","k-only"): reference()
     if mode not in ("replay","k-only"):
+        reference()
         from measure import measure
         if mode=="bench":
             phase="bench"
@@ -105,6 +104,7 @@ def main():
     stats=json.loads(run(laser,"test",suite,"--json").stdout)
     assert stats["ok"] and stats["passed"]==tests.count("pub fn test_")
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    assert [entry["status"] for entry in stats["entries"]]==["complete"]
     print(stats["passed"],stats["arms"],flush=True)
     if mode=="replay": return
     run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",dest/"suite.wasm")
@@ -122,7 +122,9 @@ def main():
         assert p.returncode and json.loads(p.stdout)["failed"],(seed,p.stdout[-200:],p.stderr[-300:])
         rejected.append(seed)
     report[phase]["rejected"]=rejected
-    if mode=="k-only": return
+    if mode=="k-only":
+        print(json.dumps(report,indent=2))
+        return
     if mode=="differential":
         store(dest/"portable.json")
         return
@@ -142,6 +144,10 @@ def integrate():
     with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as tmp:
         os.environ["TMPDIR"]=tmp
         configure(os.environ,Path(tmp))
+        from harvest import capture, replay_capture
+        phase="rung2"
+        report[phase]["harvest"]=capture(run,work,dest)
+        report[phase]["capture_replay"]=replay_capture(run,dest,laser)
         for phase in ("stock","rung3"):
             section=report.setdefault(phase,{})
             integration(run,work,dest,section,phase=="rung3")

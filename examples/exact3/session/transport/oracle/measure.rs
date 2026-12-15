@@ -1,3 +1,4 @@
+mod paths_host;
 use std::ffi::OsStr;
 use std::hint::black_box;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -94,6 +95,9 @@ fn measure(f: fn(&Path) -> PathBuf, paths: &[PathBuf], answers: &[PathBuf]) -> u
 
 fn main() {
     let side = std::env::args().nth(1).unwrap();
+    if side == "host" {
+        return paths_host::compare();
+    }
     if side == "generated" {
         return generated();
     }

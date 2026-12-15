@@ -21,3 +21,50 @@ errors other than NotFound and a loosened entry precondition. The tests
 now cover these and reject invalid operation numbers as values. A seeded
 serial increment initially survived because the check tested freshness
 alone. The new trace also checks the exact serial.
+
+## Directory checks
+
+The reference library includes the unchanged directories.rs with the
+digest function copied from lib.rs in scratch. The Cargo-linked example
+separately compares the public paths with the frozen outputs. A native
+stress test compares one million seeded pairs per operation against
+Unix Path::starts_with, component suffix application and spelling of the
+default directory. It includes control characters, empty paths, repeated
+separators, dots and invalid UTF-8. Synthetic component tests start from
+an already resolved prefix. The real filesystem check adds symlinks,
+missing components, a symlink loop, a non-directory, embedded NUL,
+exclusive creation, an existing ignore file and errors.
+
+Directory capacity and client message capacity are bounded by a u32
+slice. The reference can express a larger aggregate refusal log on a
+64-bit machine. A line with that much retained text would require
+paging and a different loan interface. No claim is made for that case.
+The filesystem provides absolute and canonical names, including symlink
+semantics. K selects the fallback, prefix walk and suffix reconstruction.
+The adapter performs the short-circuit transition to a canonical root
+after K rejects a lexical match.
+
+## Reference boundaries
+
+The shared descriptors are imported directly. The common text, radix
+and checksum providers are byte copies of base snapshot 007. The
+directory and layout graph examples illustrate private owners and
+checked slots. Neither data structure represents a Unix path. No code
+from them was needed. Session API and Engine types sit on the other
+side of the public interface, as assigned by PLAN.md. The adapter
+calls their existing typed operations. This is a limit on the combined
+port. No claim is made for their Rust implementations.
+
+The benchmark includes canonicalization failure on absent paths,
+temporary-directory discovery, construction, return and comparison of
+each owned path. Short Rust and K runs alternate order in one process
+with an extra Rust control. The separate RSS runs include process
+startup and allocator overhead. The workload covers only the socket
+path. It cannot establish integrated performance or peak per-client
+allocation.
+
+The script checks generated binding signatures against every K call in
+both adapter files. The first run rejected 22 early returns, including
+the poisoned empty line. The one default client sweep survivor changes
+an impossible zero midpoint in diagnostic formatting. See
+mutation-survivors.tsv and the raw sweep in oracle/client.tsv.

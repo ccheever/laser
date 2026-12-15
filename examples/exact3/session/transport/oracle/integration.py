@@ -1,10 +1,8 @@
 """Run unmodified packages, retaining the stock failures as well as adapter failures."""
 from pathlib import Path
-import json
 import os
 import re
 import shutil
-import tempfile
 from adapter.install import install
 from browser import browser
 from counts import totals
@@ -26,13 +24,11 @@ def prepare(tree,target):
     return work
 
 
-def linked(run,work,section,record=False):
+def linked(run,work,section):
     for name,suffix in (("lines","jsonl"),("paths","txt")):
         result=run("cargo","run","--offline","--locked","-p","exact-session",
                    "--example","transport_"+name,cwd=work).stdout
         path=Path(f"oracle/{name}.{suffix}")
-        if record and name=="lines":
-            path.write_text(result)
         assert result==path.read_text(),name+" oracle differs"
         section["linked_"+name]=len(result.splitlines())
         print(name,section["linked_"+name],"linked rows matched",flush=True)
