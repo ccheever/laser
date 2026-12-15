@@ -27,8 +27,12 @@ def run(rung,*cmd,cwd=work,fail=None,log=None):
     row=dict(command=command,cwd=paths(str(cwd)))
     if rung:
         results["rungs"][str(rung)].append(row)
-    proc=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    # Cargo progress goes to stderr even in JSON mode.
+    stderr=subprocess.PIPE if "--message-format=json" in cmd else subprocess.STDOUT
+    proc=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=stderr,text=True)
     s=proc.stdout
+    if proc.returncode and proc.stderr:
+        s+=proc.stderr
     if log: (work/log).write_text(s)
     row["exit"]=proc.returncode
     if fail and proc.returncode and fail in s:
