@@ -219,12 +219,14 @@ def main(e):
     assert r['wasm_normalization']==r['traces']['cases']['count']
     r['rejected']=mutate.reject(LASER,OUT,replay.read_text())
     r['mutations_rejected']=len(r['rejected'])
-    suites,skipped,edges=adapt(ws,command,core)
+    suites,skipped,edges,matrix=adapt(ws,command,core)
     audit_result=dict(sha256=hashlib.sha256(audit).hexdigest(),bytes=len(audit))
-    e['rung3']={'suites':suites,'release_edges':edges,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
+    e['rung3']={'suites':suites,'child_matrix':matrix,'release_edges':edges,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
         'commands':['rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 instrumented.rs -Lnative=. -lstatic=lists',
                     'CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms',
                     'rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 oracle/flags.rs --extern exact_layout=<rlib>',
+                    'cargo build --offline --locked -p exact-layout --message-format=json for dev and --release with unwind, both arms',
+                    'rustc --edition=2024 -Cpanic=unwind oracle/child_matrix.rs with matching debug assertions, compare full streams and inject LISTS_POINT_FAULT=status,offset',
                     'cargo tree --offline --locked -p exact-layout-grid',
                     'relink oracle/make.rs --cfg lists_adapter against adapted exact-layout, compare eight streams, rerun with LISTS_SKIP for each binding']}
     assert e['rung3']['suites'][0]['passed']==trace['passed']

@@ -1,6 +1,7 @@
 import os, shutil, hashlib, re, subprocess, tempfile
 from pathlib import Path
 from bench import binding
+from adapter.matrix import compare
 
 HERE=Path(__file__).parent
 
@@ -73,7 +74,8 @@ def adapt(ws,command,core):
     counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',debug)
     assert counts and all(int(p)>0 and int(f)==int(i)==0 for p,f,i in counts)
     results=[ws.suite(work,p,'--','--include-ignored',env=env) for p in ('exact-layout','exact-layout-grid')]
-    return results+[dict(command=' '.join(cmd),passed=sum(int(p) for p,_,_ in counts),failed=0,ignored=0)],refused,compare_edges(ws,command,core,work,env)
+    matrix=compare(ws,command,core,work,env)
+    return results+[dict(command=' '.join(cmd),passed=sum(int(p) for p,_,_ in counts),failed=0,ignored=0)],refused,compare_edges(ws,command,core,work,env),matrix
 
 def compare_edges(ws,command,core,work,adapted_env):
     # A separate release build lets the comparison inspect panic payloads.
