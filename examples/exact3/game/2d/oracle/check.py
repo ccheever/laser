@@ -62,6 +62,8 @@ def harvest():
     key=re.search(r'\d[\d_]+ - i as i64',fixes)[0]
     y=re.search(r'\d+\. \+ i as f32 \* 0.5',fixes)[0]
     modules=f'fn fixture(i:u32)->(i64,f32){{({key},{y})}}\nfn fixture_keys()->Vec<u32>{{vec!{keys}.into_iter().map(|x:i32|x as u32).collect()}}\n'
+    inventory=(crate/'tests/inventory.rs').read_text()
+    modules+='use exact_game_core::math;\n'+inventory[inventory.index('fn sample('):inventory.index('#[derive')]
     shutil.copytree(crate/'src',work/'src')
     with (work/'src/lib.rs').open('a') as f:
         f.write('\ninclude!("../reference.rs");\n')
@@ -124,4 +126,6 @@ if mode=='bench':
     sys.exit()
 replay(results)
 if mode=='check':
+    from adapter.overlay import integrate
+    evidence['rungs'][3]=integrate(run,work,target,tree)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

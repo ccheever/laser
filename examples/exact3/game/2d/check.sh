@@ -13,6 +13,6 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/g2.XXXXXXXX")"
 mkdir "$TMPDIR/bin"
 if command -v llvm-ar >/dev/null; then ln -s "$(command -v llvm-ar)" "$TMPDIR/bin/ar"; fi
-export PATH="$TMPDIR/bin:$PATH"
+export PATH="$TMPDIR/bin:$HOME/.bun-1.4.5/bin:$PATH"
 echo "Logs in $TMPDIR"
 python3 oracle/check.py "${1:-check}"

@@ -107,6 +107,26 @@
       "command": "$LASER test mut11.lsrk",
       "exit": 1,
       "log": "log20"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_905ab2c420a2e47a abi/g2.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_905ab2c420a2e47a.rlib",
+      "exit": 0,
+      "log": "log21"
+    },
+    {
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_905ab2c420a2e47a.rlib $crate/oracle/adapter/constants.rs -o constants",
+      "exit": 0,
+      "log": "log22"
+    },
+    {
+      "command": "./constants",
+      "exit": 0,
+      "log": "log23"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d -p exact-game-tiles -- --test-threads=2",
+      "exit": 0,
+      "log": "log24"
     }
   ],
   "rungs": {
@@ -135,6 +155,19 @@
         "0x1ffffffff",
         "0x100000000)==0"
       ]
+    },
+    "3": {
+      "packages": {
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        },
+        "exact_game_tiles": {
+          "passed": 62,
+          "ignored": 0
+        }
+      },
+      "archive_sha256": "905ab2c420a2e47ad14ff0b6c3abb7473c51c3364564100743bee578772ca309"
     }
   }
 }
