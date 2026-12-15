@@ -79,3 +79,52 @@ pub fn test_gs_detached_batch() -> bool:
 	if gs_stage_rollback(edit state:, owner: 91, edit journal:): return false
 	if not gs_stage_rollback(edit state:, owner: 90, edit journal:): return false
 	return state.open==0 and journal.len==0 and values.at(1).present==0
+
+@export_abi
+pub fn test_gs_detached_identity() -> bool:
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	var state=gs_stage_begin(owner: 90, count: 3)
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	if gs_column_allocate(edit pages:, edit values:, column: 5, page: 0, rows: 64, kind: 33, version: 2, limit: 128)!=0: return false
+	if gs_column_allocate(edit pages:, edit values:, column: 4, page: 0, rows: 64, kind: 33, version: 2, limit: 128)!=1: return false
+	var p=pages.at(0)
+	p.kind=17
+	if submit(state:, edit journal:, page: p, ordinal: 1, row: 5, consumed: 4): return false
+	p=pages.at(0)
+	p.refs=2
+	if submit(state:, edit journal:, page: p, ordinal: 1, row: 5, consumed: 4): return false
+	p=pages.at(0)
+	p.rows=512
+	if submit(state:, edit journal:, page: p, ordinal: 1, row: 5, consumed: 4): return false
+	p=pages.at(0)
+	if not submit(state:, edit journal:, page: p, ordinal: 1, row: 5, consumed: 4): return false
+	if not submit(state:, edit journal:, page: p, ordinal: 2, row: 6, consumed: 4): return false
+	var reg=gs_kind_empty()
+	reg.id=33
+	reg.rows=64
+	reg.codec=1
+	let value=journal.at(0).value
+	if not gs_stage_put(state:, owner: 90, edit journal:, registration: reg, page: pages.at(1), id: 1, row: 5, ordinal: 1, value:, consumed: 4, length: 4): return false
+	if journal.len!=3 or journal.at(0).column!=4 or journal.at(1).row!=5 or journal.at(2).ordinal!=2: return false
+	let last=journal.at(2)
+	var bad=last
+	bad.id=2
+	journal[2]=bad
+	if gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	bad=last
+	bad.row=64
+	journal[2]=bad
+	if gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	journal[2]=last
+	p.start=65
+	pages[0]=p
+	if gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	return journal.len==3 and state.open==1 and values.at(69).present==0
+
+@export_abi
+pub fn test_gs_detached_limit() -> bool:
+	var journal: Arena[GsStagedRow]=arena_new(1)
+	let state=gs_stage_begin(owner: 90, count: 1)
+	let page=GsColumnPage(column: 1, page: 0, kind: 33, version: 0, start: 0, rows: 64, refs: 1)
+	return not submit(state:, edit journal:, page:, ordinal: 0, row: 1, consumed: 4) and journal.len==0

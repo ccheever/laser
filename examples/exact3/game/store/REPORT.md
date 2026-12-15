@@ -33,7 +33,26 @@ The joined native build compiled 497 declarations with 24 imports. Lean approved
 
 The [latest rounded-key sample](bench.json) recorded a median paired K time change of -20.27% and a Rust repeat change of -0.53%. Peak RSS was 1,998,848 bytes for Rust and 2,015,232 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
-Repository checks passed all 22 cap cases, issue format and 1,707 references. The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
+The first repository-wide rerun alongside the integrated check ended with `Gate exceeded its 60-second budget. 4 check(s) failed in 60.12s.` The budget scan passed. The cap tests, issue scan and reference scan reported `ETIMEDOUT`. Earlier repository checks below cover their indicated pins.
+
+## Consumer publication
+
+The six requests cover 27 distinct game/core paths. Their line counts come from the requesting lead's inventory and overlap. All six interfaces are published. Adoption and the status of those files belong to game/core. See the [contracts and required imports](EXPORTS.md) and [combined client](oracle/clients.lsrk).
+
+| Interface requested by game/core | Vendor file | Waiting lines |
+|---|---|---:|
+| `PreparedMap<K,V>` | [shared/core/banks.lsrk](shared/core/banks.lsrk) | 4,197 |
+| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,532 |
+| `Staged / Kind` | [shared/core/detached.lsrk](shared/core/detached.lsrk) | 3,359 |
+| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 3,225 |
+| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,648 |
+| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,353 |
+
+The [consumer graph](shared/core/evidence.json) passed 22 tests on each of optimized native, ASan/UBSan, Pilot and freestanding Wasm. It includes a single restore, lookup, mark scan, query and work-accounting scenario using all six modules. The [stock Rust oracle](oracle/clients.rs) supplied order-sensitive results for 204 edits and 1,128 planned or committed reads across 12 epochs, plus 3,840 typed decodes. The map uses projected ordered keys, immutable key bytes and versioned value handles. Registered compound payloads require their owner’s decoder. A host visitor that can unwind can use the detached read path. A live mutable foreign callback still needs a host scope guard.
+
+The [provider mutation audit](shared/core/mutations.json) seeded 40 changes per implementation. The initial clients rejected 198 of 240. Additional boundary tests rejected 39 more on isolated reruns of surviving changes. The [three remaining cases](mutation-survivors.tsv) cover two equivalent bounds and a redundant break in a failed read batch. The last can change temporary work before rollback. No store coverage row was promoted by the consumer graph.
+
+The store itself now uses the shared registration in page.rs. K selects byte copy or the registered clone and checks the page's numeric layout. The native boundary still invokes the concrete component and owns aligned storage. Of the store interfaces in SEAMS.tsv, two are adopted and one is published. The new complete store row in this pass is paged_cursor.rs at 82 lines. The two completed sources together hold 182 lines.
 
 ## Results by group
 

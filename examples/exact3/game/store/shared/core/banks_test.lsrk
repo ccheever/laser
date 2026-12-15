@@ -137,3 +137,24 @@ pub fn test_gs_banks_order() -> bool:
 	if gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key: a.key, epoch: 0, planned: false)!=1: return false
 	a.key.start=5
 	return gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key: a.key, epoch: 0, planned: false)==4294967295
+
+@export_abi
+pub fn test_gs_banks_corrupt_state() -> bool:
+	var state=gs_banks_new()
+	var cells: Arena[GsMapEdit]=arena_new(0)
+	var pool: FixedArray[u8, 1]=fixed_new()
+	if not cells.push(entry(k: 1, v: 10)): return false
+	if not cells.push(entry(k: 1, v: 10)): return false
+	if not cells.push(entry(k: 2, v: 20)): return false
+	state.held=1
+	state.staged=1
+	state.logged=1
+	// A replay insertion into a full spare must stop at the bad journal
+	// entry without publishing the sentinel count or clearing rebuild.
+	if gs_banks_settle(edit state:, edit cells:, pool: pool.as_slice()): return false
+	if state.staged!=1 or state.rebuild!=1 or state.replayed!=0: return false
+	state.held=2
+	if gs_banks_settle(edit state:, edit cells:, pool: pool.as_slice()): return false
+	if not cells.push(entry(k: 3, v: 30)): return false
+	let key=entry(k: 3, v: 0).key
+	return gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key:, epoch: 0, planned: false)==4294967295

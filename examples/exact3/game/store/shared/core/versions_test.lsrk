@@ -93,3 +93,42 @@ pub fn test_gs_restore_detached() -> bool:
 	var candidate=gs_capture_pin(source: live, edit links:, edit pages:, limit: 9)
 	if gs_capture_restore(edit live:, edit candidate:, edit links:, edit pages:)!=0: return false
 	return live.revision==7 and live.copies==71 and candidate.first==3 and live.first==6
+
+@export_abi
+pub fn test_gs_restore_union() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	for i in 0..<4:
+		if gs_column_allocate(edit pages:, edit values:, column: 0, page: i, rows: 64, kind: 7, version: 2, limit: 256)!=i: return false
+	if not links.push(0) or not links.push(2) or not links.push(3) or not links.push(1): return false
+	var live=gs_capture_empty(schema: 9, components: 1)
+	live.held=1
+	live.count=3
+	var replacement=live
+	let denied: u64=18446744073709551615
+	if gs_capture_restore(edit live:, edit candidate: replacement, edit links:, edit pages:)!=denied: return false
+	replacement.first=3
+	replacement.count=1
+	var page=pages.at(1)
+	page.page=0
+	page.kind=8
+	pages[1]=page
+	if gs_capture_restore(edit live:, edit candidate: replacement, edit links:, edit pages:)!=denied: return false
+	page.kind=7
+	page.page=1
+	page.refs=0
+	pages[1]=page
+	if gs_capture_restore(edit live:, edit candidate: replacement, edit links:, edit pages:)!=denied: return false
+	page.refs=1
+	pages[1]=page
+	if not links.push(1): return false
+	if gs_capture_restore(edit live:, edit candidate: replacement, edit links:, edit pages:)!=4: return false
+	if live.first!=3 or replacement.first!=0 or live.count!=1: return false
+	if gs_capture_restore(edit live:, edit candidate: replacement, edit links:, edit pages:)!=4: return false
+	var bad=live
+	bad.first=6
+	bad.count=0
+	if gs_capture_pin(source: bad, edit links:, edit pages:, limit: 8).held!=0: return false
+	var bounded: Arena[u32]=arena_new(1)
+	return not bounded.push(1)

@@ -49,6 +49,17 @@ Import [shared/kind.lsrk](shared/kind.lsrk). The [standalone client](shared/kind
 
 Vendor the listed K sources unchanged into one directory. Each module is tested alone with its imports and as part of the cumulative [client program](shared/core/evidence.json). Run `./check.sh providers` to test that graph on optimized native, ASan/UBSan, Pilot and freestanding Wasm. A normal `./check.sh` also runs it. A published interface is available to the consumer. The consumer owns its integration and evidence. Arena rows are scoped to their K owner and the current Wasm invocation.
 
+The [restore and read scenario](oracle/clients.lsrk) exercises these six interfaces together. It starts with a retained directory and an initialized value arena, then stages a saved u32, restores it, looks up the published version, intersects a restore mark with membership and fetches the value. Finally it reads a presentation snapshot and releases the baseline.
+
+| Interface requested by game/core | Vendor file | Waiting lines |
+|---|---|---:|
+| `PreparedMap<K,V>` | [shared/core/banks.lsrk](shared/core/banks.lsrk) | 4,197 |
+| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,532 |
+| `Staged / Kind` | [shared/core/detached.lsrk](shared/core/detached.lsrk) | 3,359 |
+| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 3,225 |
+| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,648 |
+| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,353 |
+
 ## PreparedMap for game/core
 
 Vendor [shared/core/banks.lsrk](shared/core/banks.lsrk) beside the consumer. The [client](shared/core/banks_test.lsrk) shows both banks, the batch arena and the key pool. Use this implementation for concrete projected keys and values in place of the host maps behind index/prepared.lsrk. Do not also drive gs_prepared on this state.

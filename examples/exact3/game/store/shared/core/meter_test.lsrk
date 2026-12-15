@@ -57,3 +57,25 @@ pub fn test_gs_meter_faults() -> bool:
 	if not gs_meter_permute(edit bank:, seed: 999, enabled: false) or bank.seed!=0 or bank.permuted!=0: return false
 	if not gs_meter_reset(bank:, edit cells:, presentation_only: false): return false
 	return bank.low==18446744073709551615 and bank.high==8191
+
+@export_abi
+pub fn test_gs_meter_boundaries() -> bool:
+	var cells: Arena[u64]=arena_new(0)
+	var off=gs_meter_open(edit cells:, counted: false, limit: 0)
+	let bad=gs_meter_open(edit cells:, counted: true, limit: 53)
+	let first=gs_meter_open(edit cells:, counted: true, limit: 54)
+	let second=gs_meter_open(edit cells:, counted: true, limit: 108)
+	if not gs_meter_add(bank: first, edit cells:, index: 0, n: 117): return false
+	if not gs_meter_add(bank: second, edit cells:, index: 0, n: 199): return false
+	if gs_meter_get(bank: first, edit cells:, index: 54)!=0: return false
+	if gs_meter_get(bank: bad, edit cells:, index: 0)!=0: return false
+	if gs_meter_reset(bank: bad, edit cells:, presentation_only: false): return false
+	if not gs_meter_add(bank: off, edit cells:, index: 0, n: 2): return false
+	if not gs_meter_reset(bank: off, edit cells:, presentation_only: false): return false
+	if gs_meter_permute(edit bank: off, seed: 112, enabled: true): return false
+	if gs_meter_get(bank: first, edit cells:, index: 0)!=117: return false
+	var short=second
+	short.start=55
+	if gs_meter_reset(bank: short, edit cells:, presentation_only: false): return false
+	short.high=18446744073709551615
+	return not gs_meter_fault(bank: short, fault: 77)

@@ -1,5 +1,6 @@
 {
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "command": "./check.sh providers",
   "sources": {
     "shared/core/banks.lsrk": "0d21f4768ad7fe33d243876f2697b64b3ea86b50ee4c225d90a956b49fda5a63",
@@ -9,33 +10,52 @@
     "shared/core/meter.lsrk": "eb2bfd5e3fd088bc958281e41b26caf7b8be21232cdfcabab11e54079d53c18b",
     "shared/core/versions.lsrk": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
     "shared/kind.lsrk": "f5db923f6ab02e5e32a29d8926ca803a443acd53de0eecf32d232acbf449e14c",
-    "shared/core/banks_test.lsrk": "ba4700975020e271216d0c1c0658ba865e808809f2d570a72cc8b80d6d91babd",
-    "shared/core/detached_test.lsrk": "2b54a65b8eeb3e2eeacb49b08df912d8c0d604ed4dec837cf0c8e08b8871f98b",
+    "shared/core/banks_test.lsrk": "be00308cfc128b8d850f9a618061031d6de085c454a8b9cb2927581aee30a95e",
+    "shared/core/detached_test.lsrk": "018880a89ec756699e277cb6ae2d1a0375af476bd430eefff511c59472378934",
     "shared/core/effective_test.lsrk": "7970072a5fa49287098ad703ccce91631e5298c5f0c62c4d904bf50ce688f153",
-    "shared/core/fetch_test.lsrk": "7eec35ccf81209f92ca5053152440770633a402a15e9ed4ae1ed4e1ccb8ee062",
-    "shared/core/meter_test.lsrk": "03062486da200c0fdb81f6f2b1a1263269ed09ace529854a3f9abd96a778c38b",
-    "shared/core/versions_test.lsrk": "bf0ddd74fb779225d9d729c1291dbe335d383a16475a4cac03807d16208f2db5"
+    "shared/core/fetch_test.lsrk": "44202445372d9dd1f247b396437e97f945711530bcc61d8396ecf902e0b3c8b9",
+    "shared/core/meter_test.lsrk": "0930d0de9b27abcfbc5d5e9c796b006d842d2b97d2ec6b33eb7961bd5daf4eef",
+    "shared/core/versions_test.lsrk": "dba463a7555645db4476d504712fc67fab9583a30a411820746135fc43728b51"
   },
-  "client_sha256": "51c08c3775684e287d81d6b79a9490eac823a9426f87cebe2bf1d658719173ca",
+  "client_sha256": "873e25c81dcef792c08880f792153fcd9992cd4c88d207d5a1b0582b1c05a0c2",
   "exports": [
     "test_gs_banks_publish",
     "test_gs_banks_abort",
     "test_gs_banks_order",
+    "test_gs_banks_corrupt_state",
     "test_gs_detached_decode",
     "test_gs_detached_batch",
+    "test_gs_detached_identity",
+    "test_gs_detached_limit",
     "test_gs_effective_probes",
     "test_gs_effective_sparse",
     "test_gs_fetch_collect",
+    "test_gs_fetch_boundaries",
+    "test_gs_fetch_new_reference",
     "test_gs_meter_store",
     "test_gs_meter_faults",
+    "test_gs_meter_boundaries",
     "test_gs_capture_runs",
-    "test_gs_restore_detached"
+    "test_gs_restore_detached",
+    "test_gs_restore_union",
+    "test_gs_client_decode",
+    "test_gs_client_banks",
+    "test_gs_client_restore_read"
   ],
+  "stock": {
+    "oracle_sha256": "021f8b869e6eef40ae1e278d15b0bf61236bc1ca54eff07dfd10b73ca97473dc",
+    "replay_sha256": "93064796950b136d2f8d3e06cf70be7dfd8aa1839818133419e62af0f9c9898e",
+    "map_edits": 204,
+    "map_reads": 1128,
+    "decode_cases": 3840,
+    "banks": 6017889739596449334,
+    "decode": 4236474425871141434
+  },
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "passed": 12,
-  "wasm_tests": 12
+  "passed": 22,
+  "wasm_tests": 22
 }
