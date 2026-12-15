@@ -55,6 +55,8 @@ def prepare(work):
     projected=(here.parents[1]/'tags/oracle/adapter/valued.rs').read_text()
     (work/'declaration_project.rs').write_text(projected[projected.index('pub(crate) fn project('):projected.index('pub(crate) fn requires_authored_value(')])
     shutil.copyfile(rust/'spelling.rs',work/'spelling.rs')
+    (work/'index_input.rs').write_text((here/'adapter/class_index.rs').read_text().split('pub fn index<')[0])
+    shutil.copyfile(here/'index_cases.rs',work/'index_cases.rs')
     shutil.copyfile(here/'declaration_cases.rs',work/'declaration_cases.rs')
     shutil.copyfile(here/'select_cases.rs',work/'select_cases.rs')
     (work/'class_body.rs').write_text(section('class','fn absent(', '/// `a` as one attribute per row'))

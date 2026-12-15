@@ -425,3 +425,13 @@ seeds += [
     ('class_check','if kind==1 and cl_class_declared_prop(target): return 0','if kind==1 and cl_class_declared_prop(target): return 1'),
     ('class_check','if kind==0 or kind==4 or kind==5: return 0\n  if kind==1', 'if kind==0 or kind==4: return 0\n  if kind==1'),
 ]
+seeds += [
+    ('class_index','if parameters==0:\n      if plan.len','if parameters!=0:\n      if plan.len'),
+    ('class_index','if previous==0:\n        duplicate=', 'if previous!=0:\n        duplicate='),
+    ('class_index','if cl_same(a: key, b: decls.tail', 'if not cl_same(a: key, b: decls.tail'),
+    ('class_index','plan[used]=ordinal','plan[used]=ordinal+1'),
+    ('class_index','if omitted!=0: action=2','if omitted==0: action=2'),
+    ('class_index','if duplicate==1:\n    n=cl_put','if duplicate==0:\n    n=cl_put'),
+    ('class_index','part: b"` is declared twice"','part: b"` is declared again"'),
+    ('class_index','if plan.len-used<3: return CL_NONE','if plan.len-used<=3: return CL_NONE'),
+]

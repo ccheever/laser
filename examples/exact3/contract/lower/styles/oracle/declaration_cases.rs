@@ -40,6 +40,7 @@ pub mod lint {
         .unwrap()
     }
 }
+include!("index_cases.rs");
 struct Capture {
     capture_omissions: bool,
 }
@@ -47,12 +48,13 @@ struct Capture {
 struct Lowerer {
     sites: Option<Capture>,
     errors: Vec<LowerError>,
-    styles: BTreeMap<String, Vec<Attr>>,
-    omitted_styles: BTreeMap<String, Vec<Attr>>,
+    styles: Store,
+    omitted_styles: Store,
 }
 impl Lowerer {
-    fn partition_inherited(&self, attrs: &[Attr], _: bool) -> (Vec<Attr>, Vec<Attr>) {
-        (attrs.to_vec(), vec![])
+    fn partition_inherited(&self, attrs: &[Attr], capture: bool) -> (Vec<Attr>, Vec<Attr>) {
+        if capture { (attrs[..1].to_vec(),attrs[1..].to_vec()) }
+        else { (attrs.to_vec(),vec![]) }
     }
 }
 include!("declaration_body.rs");

@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'class_index.rs',lower/'lower_index_k.rs')
     shutil.copyfile(here/'class_check.rs',lower/'lower_check_k.rs')
     shutil.copyfile(here/'class_merge.rs',lower/'lower_merge_k.rs')
     shutil.copyfile(here/'class_pairs.rs',lower/'lower_pairs_k.rs')
@@ -33,6 +34,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_index_k;\n')
         file.write('\nmod lower_check_k;\n')
         file.write('\nmod lower_merge_k;\n')
         file.write('\nmod lower_pairs_k;\n')
@@ -59,6 +61,22 @@ def install_styles(lower, tag_data):
                 }
             }
 ''' + text[end:]
+            start=text.index('        for s in &file.styles {',text.index('fn declare_styles('))
+            end=text.index('            for a in &s.attrs',start)
+            text=text[:start]+'''        let plan=crate::lower_index_k::index(self.styles.keys(),&file.styles);
+        for row in plan.chunks_exact(3) {
+            let s=&file.styles[row[0] as usize];
+''' + text[end:]
+            start=text.index('            if omitted.is_empty()',start)
+            end=text.index('\n        }\n    }',start)
+            text=text[:start]+'''            let (insert,error)=crate::lower_index_k::publish(s,row[1],omitted.len());
+            if insert {
+                self.omitted_styles.insert(s.name.clone(),omitted);
+            } else {
+                self.omitted_styles.remove(&s.name);
+            }
+            self.styles.insert(s.name.clone(),kept);
+            if let Some(e)=error { self.errors.push(e); }''' + text[end:]
             start=text.index('    let Some(c) = attrs.iter().find(', text.index('fn rows_mapped'))
             sides=text.index('            // Resolve the side defaults',start)
             finish=text.index('            Ok(Some((format!',sides)

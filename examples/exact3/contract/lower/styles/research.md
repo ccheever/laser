@@ -653,3 +653,17 @@ while leaving the edited K unchanged.
 The preceding class_merge checkpoint passed 1,367 native three-arm
 and 1,367 portable tests over 21,018 Rust answers. Its 197-input
 aggregate built with 10,682 of 17,997 sites approved.
+
+## Publishing styles
+
+Indexing sees both names present before the file and all selected
+declarations in the same file. K skips parameterized declarations
+and decides when to replace or clear an older omission. The adapter
+still stores the kept and omitted attributes in the lowerer's maps.
+The oracle observes both map writes and their order through the pinned
+declare_styles method. Its inheritance fixture can supply zero or one
+omitted row. This isolates publication from inheritance resolution.
+
+All 41 focused tests passed on three arms with 112 new scenarios.
+The library verified with 3,375 of 5,390 sites approved. This count
+predates the additional metric inputs and covers the index stage.

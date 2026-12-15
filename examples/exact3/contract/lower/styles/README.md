@@ -528,3 +528,19 @@ Reply 3 and the supplied hint bytes for a successful hint request.
 The low word is the number of bytes written. A diagnostic contains
 an ID, NUL and the message. An all-ones result indicates a bad loan,
 encoding or reply.
+
+### Indexing declarations
+
+Supply existing names as for class_find. Encode the file's declarations
+as a u32 parameter count and a length-prefixed UTF-8 name for each
+style. cl_styles_class_index emits three u32 words per nonparameterized
+style in file order. They are the zero-based file index, a duplicate
+flag and the byte offset of the name length in the declaration loan.
+The result counts words, or CL_NONE on refusal.
+
+After validation and inheritance partition, call cl_styles_class_publish
+with the selected name, duplicate flag and number of omitted attributes.
+The high word is 1 to remove the omitted entry or 2 to install those
+attributes. Install the kept rows either way. When the low word is
+nonzero, report that many bytes of diagnostic ID, NUL and message at
+the declaration span. All ones refuses an invalid argument or buffer.

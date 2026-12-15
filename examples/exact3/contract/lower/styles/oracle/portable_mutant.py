@@ -17,6 +17,7 @@ families = {
     'class_pairs': ['class_pairs'],
     'class_merge': ['class_merge'],
     'class_check': ['class_check'],
+    'class_index': ['class_index'],
     'class_project': ['class_project'],
     'class_defaults': ['class_defaults'],
     'shorthands': ['rows', 'long', 'trim'],

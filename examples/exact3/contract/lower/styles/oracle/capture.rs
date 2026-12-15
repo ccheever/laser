@@ -123,6 +123,7 @@ fn main() {
     select_cases::pairs();
     select_cases::merges();
     declaration_cases::run();
+    declaration_cases::indices();
     side_cases::run();
     tokens::run();
     face_cases::run();
