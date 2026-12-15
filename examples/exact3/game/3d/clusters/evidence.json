@@ -12,11 +12,19 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib reference.rs -o lighting",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib reference.rs -o lighting",
       "exit": 0
     },
     {
       "command": "./lighting",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib project.rs -o project",
+      "exit": 0
+    },
+    {
+      "command": "./project",
       "exit": 0
     },
     {
@@ -44,7 +52,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_lux_0 laser_test_g3_lux_20 laser_test_g3_lux_40 laser_test_g3_lux_60 laser_test_g3_lux_80 laser_test_g3_lux_100 laser_test_g3_lux_120 laser_test_g3_lux_140",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_lux_0 laser_test_g3_lux_20 laser_test_g3_lux_40 laser_test_g3_lux_60 laser_test_g3_lux_80 laser_test_g3_lux_100 laser_test_g3_lux_120 laser_test_g3_lux_140 laser_test_g3_projection_limits laser_test_g3_projection_0 laser_test_g3_projection_8 laser_test_g3_projection_16 laser_test_g3_projection_24 laser_test_g3_projection_32 laser_test_g3_projection_40 laser_test_g3_projection_48 laser_test_g3_projection_56 laser_test_g3_projection_64 laser_test_g3_projection_72 laser_test_g3_projection_80 laser_test_g3_projection_88 laser_test_g3_projection_96 laser_test_g3_projection_104 laser_test_g3_projection_112 laser_test_g3_projection_120 laser_test_g3_projection_128 laser_test_g3_projection_136 laser_test_g3_projection_144 laser_test_g3_projection_152",
       "exit": 0
     },
     {
@@ -59,16 +67,16 @@
       "command": "$LASER test bad.lsrk --json",
       "exit": 1,
       "mutation": [
-        "let floor2: f32=0.0001",
-        "let floor2: f32=0.0002"
+        "let floor2: f32=0.0001\n\tvar denom",
+        "let floor2: f32=0.0002\n\tvar denom"
       ]
     },
     {
       "command": "$LASER test bad.lsrk --json",
       "exit": 1,
       "mutation": [
-        "one-ratio*ratio",
-        "one-ratio"
+        "let window=one-ratio*ratio",
+        "let window=one-ratio"
       ]
     },
     {
@@ -126,32 +134,120 @@
         "dst.len<3",
         "dst.len<=3"
       ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "dst[11]=outer",
+        "dst[11]=inner"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "near*two>far",
+        "near*two<far"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "near+(far-near)*j/steps",
+        "near+(far-near)*j"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "dst[12+i]=splits[i]",
+        "dst[12+i]=0"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if d+r<near:",
+        "if d+r<=near:"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "d-r<=near: return result",
+        "d-r<near: return result"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if high<zero or low>n:",
+        "if high<=zero or low>=n:"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if axis==1:",
+        "if axis==0:"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if p[0]==1 and z==23:",
+        "if p[0]==1 and z==22:"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if outer>=zero and d2>zero:",
+        "if outer>=zero and d2<zero:"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "peak*f32_from_bits(light[7])",
+        "peak*f32_from_bits(light[6])"
+      ]
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 188,
-        "residual": 51
+        "approved": 349,
+        "residual": 82
       },
       "wasm32": {
-        "approved": 188,
-        "residual": 51
+        "approved": 349,
+        "residual": 82
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 8,
+        "passed": 29,
         "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "wasm": 8
+        "wasm": 29
       },
-      "mutations_refused": 10
+      "mutations_refused": 21
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -161,10 +257,12 @@
       "clusters"
     ],
     "sources": [
-      "clusters/illuminance.lsrk"
+      "clusters/illuminance.lsrk",
+      "clusters/projection.lsrk"
     ]
   },
   "vectors": {
-    "illuminance": 141
+    "illuminance": 141,
+    "projection": 160
   }
 }

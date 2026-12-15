@@ -1,0 +1,39 @@
+fn g3_test_projection(row: Slice[u8]) -> bool:
+	facets fuel
+	var data: FixedArray[u32, 102]=fixed_new()
+	for i in 0..<102:
+		data[i]=row.read_u32_le(i*4)
+	let lamp=G3Lamp(red: data[17], green: data[18], blue: data[19], intensity: data[20], range: data[21])
+	var light: FixedArray[u32, 16]=fixed_new()
+	var projection: FixedArray[u32, 44]=fixed_new()
+	var header: FixedArray[u32, 16]=fixed_new()
+	if not g3_cluster_light(lamp:, outer: data[22], inner: data[23], pose: data.as_slice().tail(24).take(7), edit dst: light.as_mut_slice()): return false
+	for i in 0..<16:
+		if light[i]!=data[36+i]: return false
+	if not g3_cluster_project(cam: data.as_slice().take(17), edit dst: projection.as_mut_slice()): return false
+	for i in 0..<17:
+		if projection[i]!=data[i]: return false
+	for i in 0..<27:
+		if projection[i+17]!=data[52+i]: return false
+	if not g3_cluster_header(p: projection.as_slice(), splits: data.as_slice().tail(31).take(4), edit dst: header.as_mut_slice()): return false
+	for i in 0..<16:
+		if header[i]!=data[79+i]: return false
+	let b=g3_cluster_bounds(p: projection.as_slice(), light: light.as_slice())
+	if b.x0!=data[95] or b.x1!=data[96] or b.y0!=data[97] or b.y1!=data[98] or b.z0!=data[99] or b.z1!=data[100]: return false
+	return g3_cluster_score(p: projection.as_slice(), light: light.as_slice(), cell: data[35])==data[101]
+
+@export_abi
+pub fn test_g3_projection_limits() -> bool:
+	var cam: FixedArray[u32, 17]=fixed_new()
+	var p: FixedArray[u32, 44]=fixed_new()
+	var l: FixedArray[u32, 16]=fixed_new()
+	p[0]=55
+	if g3_cluster_project(cam: cam.as_slice(), edit dst: p.as_mut_slice()): return false
+	cam[0]=1
+	if g3_cluster_project(cam: cam.as_slice().take(16), edit dst: p.as_mut_slice()): return false
+	if g3_cluster_project(cam: cam.as_slice(), edit dst: p.as_mut_slice().take_mut(43)): return false
+	if g3_cluster_header(p: p.as_slice().take(43), splits: cam.as_slice(), edit dst: l.as_mut_slice()): return false
+	if g3_cluster_header(p: p.as_slice(), splits: cam.as_slice().take(3), edit dst: l.as_mut_slice()): return false
+	if g3_cluster_header(p: p.as_slice(), splits: cam.as_slice(), edit dst: l.as_mut_slice().take_mut(15)): return false
+	if g3_cluster_score(p: p.as_slice(), light: l.as_slice(), cell: 3456)!=0xffffffff: return false
+	return p[0]==55
