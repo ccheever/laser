@@ -4,17 +4,17 @@
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rung1": {
     "native64": {
-      "approved": 99,
-      "residual": 5
+      "approved": 336,
+      "residual": 93
     },
     "wasm32": {
-      "approved": 99,
-      "residual": 5
+      "approved": 336,
+      "residual": 93
     }
   },
   "rung2": {
     "ok": true,
-    "passed": 217,
+    "passed": 1110,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -24,9 +24,9 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2590.06,
-    "vectors": 216,
-    "wasm": 217,
+    "elapsed_ms": 3789.821,
+    "vectors": 1108,
+    "wasm": 1110,
     "refused": [
       "if kind==0: return 3 "
     ],
@@ -35,6 +35,7 @@
   "rung3": {},
   "commands": [
     "rustc --version",
+    "python3 ../../base/refresh.py vendor/base",
     "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
     "$LASER verify $TMPDIR/webevents.lsrk --lean --target=native64 --json",
     "$LASER verify $TMPDIR/webevents.lsrk --lean --target=wasm32 --json",

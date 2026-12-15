@@ -23,6 +23,20 @@ fn harvest_web_events() {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         rows.push(rows[seed as usize % 184].clone());
     }
+    event_vectors(&mut rows);
+    for flags in 0u32..16 {
+        let bit=|i:u32|flags&(1<<i)!=0;
+        rows.push(serde_json::json!(["focus_emit",[flags],crate::focus::runtime(bit(0),bit(1),bit(2),bit(3)).unwrap()]));
+    }
+    for args in ["", "r,signal","document.currentScript.parentElement"] {
+        rows.push(serde_json::json!(["install",[args],crate::press_haptic::install(args)]));
+    }
+    let mut page=crate::projection::Page::default();
+    crate::press_haptic::publish(&mut page);
+    rows.push(serde_json::json!(["haptic",[],page.html]));
+    for scheme in [None,Some(""),Some("light"),Some("dark light")] {
+        rows.push(serde_json::json!(["stylesheet",[scheme.is_some() as u32,scheme.unwrap_or("")],crate::projection::props::destructive::stylesheet(scheme)]));
+    }
     std::fs::write(std::env::var("EVENT_VECTORS").unwrap(),
         rows.iter().map(|row|format!("{row}\n")).collect::<String>()).unwrap();
 }

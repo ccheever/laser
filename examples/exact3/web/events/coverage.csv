@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/commands.rs,819,src,untouched,0,,Interface only
-web/src/destructive.rs,120,src,untouched,0,,Interface only
+web/src/destructive.rs,120,src,partial,1,destructive.lsrk,Stylesheet and ink decisions. Region traversal pending.
 web/src/dialog_popover_tests.rs,113,test,untouched,0,,Interface only
-web/src/events.rs,745,src,partial,2,events.lsrk bytes.lsrk,Disposition and admission for all 92 wire IDs. Runtime and plan queries pending.
-web/src/focus.rs,200,src,untouched,0,,Interface only
-web/src/press_haptic.rs,54,src,untouched,0,,Interface only
+web/src/events.rs,745,src,partial,2,events.lsrk arguments.lsrk bytes.lsrk edits.lsrk runtime.lsrk,Admission and runtime. Edge geometry and row template remain sibling inputs.
+web/src/focus.rs,200,src,partial,1,focus.lsrk,Runtime only
+web/src/press_haptic.rs,54,src,partial,1,press_haptic.lsrk,Marker and publication. Plan binding scan pending.
 web/src/press_rows.rs,54,src,untouched,0,,Interface only
 web/src/shortcuts.rs,33,src,untouched,0,,Interface only
 web/src/tooltip.rs,71,src,untouched,0,,Interface only

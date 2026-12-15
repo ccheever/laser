@@ -166,3 +166,87 @@ pub fn web_events_text(kind, window: u32, edit dst: Slice[u8]) -> i64:
 	if kind==90: return web_events_copy(s: b"dragover needs a web drag source", edit dst:)
 	if kind==91: return web_events_copy(s: b"pancancel", edit dst:)
 	return -3
+
+@export_abi
+pub fn web_events_extended(kind: u32) -> bool:
+	return (web_events_lower(kind:, window: 1)&3)==1
+
+@export_abi
+pub fn web_events_control(carried: u32, kind: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(kind)!=as_u64(kind.len): return 0xffffffff
+	if carried!=1 and carried!=2: return carried
+	if kind.len==8 and kind.eq_at(0,b"checkbox"): return 3
+	if kind.len==5 and kind.eq_at(0,b"range"): return 4
+	return 1
+
+@export_abi
+pub fn web_events_keyboard(kind: u32) -> bool:
+	return kind==5 or kind==58 or kind==59
+
+@export_abi
+pub fn web_events_key(kind, params, args: u32) -> bool:
+	return web_events_keyboard(kind) and params>args and params-args>1
+
+@export_abi
+pub fn web_events_menu(kind, params, args: u32) -> bool:
+	return kind==9 and params>args
+
+@export_abi
+pub fn web_events_multiple(counts: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<counts.len:
+		if counts[i]>1: return true
+	return false
+
+@export_abi
+pub fn web_events_extended_events(counts: Slice[u32], kinds: Slice[u8]) -> bool:
+	facets fuel
+	if web_events_multiple(counts): return true
+	for i in 0..<kinds.len:
+		let k=kinds[i]
+		if k==6 or k==48 or k==50 or k==40 or k==41 or k==42: return true
+	return false
+
+@export_abi
+pub fn web_events_kinds(kinds: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	for i in 0..<kinds.len:
+		if kinds[i]>=92: return -3
+	return web_events_copy(s: kinds, edit dst:)
+
+@export_abi
+pub fn web_events_has(kinds: Slice[u8], kind: u8) -> bool:
+	facets fuel
+	for i in 0..<kinds.len:
+		if kinds[i]==kind: return true
+	return false
+
+@export_abi
+pub fn web_events_form(text_input: u32, kinds: Slice[u8]) -> bool:
+	facets fuel
+	return text_input!=0 and web_events_has(kinds:, kind: 6)
+
+@export_abi
+pub fn web_events_hover(kinds: Slice[u8]) -> bool:
+	facets fuel
+	return web_events_has(kinds:, kind: 2)
+
+@export_abi
+pub fn web_events_declares(value: Slice[u8]) -> bool:
+	return value.len==13 and value.eq_at(0,b"exact-gesture")
+
+@export_abi
+pub fn web_events_gesture(dataset, declared: u32) -> bool:
+	return dataset==1 and declared==1
+
+@export_abi
+pub fn web_events_pan(kinds, unmarked: Slice[u8]) -> bool:
+	facets fuel
+	return web_events_has(kinds:, kind: 34) or (web_events_has(kinds:, kind: 39) and web_events_has(kinds: unmarked, kind: 39))
+
+@export_abi
+pub fn web_events_blur(multi: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if multi==1: return web_events_copy(s: b"||document.activeElement._events?.['blur:Listener']", edit dst:)
+	return web_events_copy(s: b"||document.activeElement._retireBlur", edit dst:)

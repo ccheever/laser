@@ -30,8 +30,9 @@ def harvest():
         shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     src = tree/'web/src'
     library = (root/'web/src/lib.rs').read_text()+'\n#[cfg(test)] mod event_oracle;\n'
-    (src/'lib.rs').write_text(library)
-    shutil.copyfile('oracle/harvest.rs',src/'event_oracle.rs')
+    for name,extra in [('lib.rs',library),('events.rs',(root/'web/src/events.rs').read_text()+'\n'+P('oracle/event_vectors.rs').read_text())]:
+        if (src/name).read_text()!=extra: (src/name).write_text(extra)
+    shutil.copy2('oracle/harvest.rs',src/'event_oracle.rs')
     env['EVENT_VECTORS']=str(work/'actual.jsonl')
     run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--',
         '--exact','event_oracle::harvest_web_events',cwd=tree)
@@ -46,13 +47,38 @@ def literal(s):
 
 def cases(rows):
     tests = P('oracle/replay.lsrk').read_text()
-    for i,(op,kind,window,flags,text) in enumerate(rows):
-        assert op=='lower'
-        tests+=f'''
-pub fn test_web_events_{i}() -> bool:
-	facets fuel
-	return web_events_expect_lower(kind: {kind}, window: {window}, flags: {flags}, text: {literal(text)})
-'''
+    declarations={}
+    for fn,params in re.findall(r'pub fn web_(\w+)\((.*?)\) ->',stage()):
+        declarations[fn]=[a.strip().split(":")[0].split()[-1] for a in params.split(",") if a]
+    for i,row in enumerate(rows):
+        op=row[0]
+        tests+=f'\npub fn test_web_events_{i}() -> bool:\n\tfacets fuel\n'
+        if op=='lower':
+            _,kind,window,flags,text=row
+            tests+=f'\treturn web_events_expect_lower(kind: {kind}, window: {window}, flags: {flags}, text: {literal(text)})\n'
+            continue
+        _,args,expected=row
+        fn=op if op in declarations else 'events_'+op
+        labels=declarations[fn]
+        actual=[]
+        for name,value in zip(labels,args):
+            if isinstance(value,list): val='b"'+''.join(f'\\x{x:02x}' for x in value)+'"'
+            elif isinstance(value,str): val=literal(value)
+            else: val=str(value)
+            actual.append(name+': '+val)
+        call='web_'+fn+'('+', '.join(actual)
+        if len(args)==len(labels):
+            tests+='\treturn '+call+')=='+str(expected).lower()+'\n'
+        else:
+            assert len(args)+1==len(labels) and labels[-1]=='dst', (fn,labels)
+            n=len(expected.encode()) if isinstance(expected,str) else 0
+            tests+=f'\tvar dst: FixedArray[u8, {max(n,1)}]=fixed_new()\n'
+            call+=(', ' if actual else '')+'edit dst: dst.as_mut_slice()'
+            if n:
+                tests+=f'\tif {call}.take_mut({n-1}))!=-1: return false\n'
+            tests+=f'\tlet n={call})\n'
+            if n: tests+=f'\treturn n=={n} and dst.as_slice().eq_at(0,{literal(expected)})\n'
+            else: tests+='\treturn n=='+str(expected or 0)+'\n'
     return tests
 
 def stage():
@@ -65,6 +91,7 @@ def stage():
 def check():
     report['rustc']=run('rustc','--version').strip()
     vectors=P('oracle/vectors.jsonl')
+    if mode=='check': run('python3','../../base/refresh.py','vendor/base')
     body=stage()
     if mode=='bench':
         from bench import bench

@@ -37,3 +37,21 @@ using EXACT_ROOT_RECORD failed on keyboardDismissMode in apple-appearance
 ([output](oracle/failures/stock-record.txt)). Use the pinned publication
 files referenced by control-differential-browser.test.mjs. No matrix
 was changed.
+
+## Runtime assembly
+
+[observed] The next replay passed 1,110 tests including 1,108 Rust
+vectors. Every positive byte result is replayed at exact capacity and
+one short. Base text from snapshot 006 checks UTF-8. The sibling
+reach.rs and RowHooks::runtime provide edge geometry and the outer DOM
+template. The experiment copies browser assets into K constants once.
+The compiler accepts numeric slices and a sibling WebEvent import.
+A sticky append cursor prevents a later success from hiding a refusal.
+Five initial byte-writer mutants survived until a second append after
+capacity failure and boolean result checks were added. All 16 then failed.
+
+[inferred] Static template selection benefits from ordinary conditional
+appends. A library writer would reduce repetition. No language change
+is needed. The initial metadata baseline omits the memory for the
+runtime output and the compiler's forced checks. It cannot predict
+end-to-end publication cost.
