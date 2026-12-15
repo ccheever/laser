@@ -23,6 +23,13 @@ def integrated():
     s=replace_fn(s,'record_observation_inner',lambda b:'super::obs_wire::record(self,caller,node,solver,kind,answer,node_run,force_ineligible)')
     s=replace_fn(s,'parent_summary_eq',lambda b:'use super::obs_wire::*; observe_k::la_parent_summary_eq(&summary_style(style),&summary(a),&summary(b)).unwrap()')
     f.write_text(s)
+    f=src/'children.rs'
+    original=f.read_text()
+    def part(a,b): return original[original.index(a):original.index(b,original.index(a)+1)]
+    f.write_text(original[:original.index("/// A job's bookmarks")].replace('pub overlays:', 'ordered:Vec<u32>,pub overlays:')+
+        Path('oracle/adapter/marks.rs').read_text()+part('pub struct ChildResume', 'impl CompletedChildren')+
+        part('pub struct ChildAnswers','impl StepContext')+part('pub struct SavedChildren','impl SavedChildren')+
+        Path('oracle/adapter/children.rs').read_text())
     flags=bindings()
     env={'RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
     return [suite(work,name,env) for name in ['exact-layout','exact-layout-grid']]

@@ -7,6 +7,7 @@ def install(src):
     s=replace_fn(f.read_text(),'record_observation_inner',lambda b:Path('oracle/record.rs').read_text().replace('BODY',b))
     s=replace_fn(s,'parent_summary_eq',lambda b:Path('oracle/summary.rs').read_text().replace('BODY',b))
     f.write_text(s)
+    with (src/'children.rs').open('a') as dst:dst.write('\n'+Path('oracle/children_cases.rs').read_text())
     log=OUT/'observed.txt'
     log.write_text('')
     return log

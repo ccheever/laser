@@ -40,3 +40,16 @@ anonymous and self questions, serial wrap, pending matches and reuse.
 The comparison corpus varies every projected field and both clipping axes.
 Private tests check graph command order, multiplicity and capacity refusal.
 No new library dependency was needed.
+
+## Saved children and ancestry
+
+[Observed] The overlay set is an ordered u32 loan. Lookup is binary and
+insertion shifts the tail. The job directory currently scans packed keys.
+This gives up Rust's paged lookup and BTreeSet insertion cost. The cold
+Rust interface exposes a borrowed BTreeSet, so the adapter mirrors accepted
+insertions into that projection. K owns duplicate handling, range union,
+clamping, resume and checkpoint decisions. The current list clone, prefix,
+replacement and arena effects are requests to the list and graph owners.
+Retirement consumes one mark or overlay per iterator step. The count and
+sum of patched positions matched Rust on ten cases including 700 children.
+The position sum alone cannot detect every permutation.

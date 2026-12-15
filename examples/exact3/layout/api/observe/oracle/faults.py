@@ -1,5 +1,14 @@
 from work import *
 seeds=[
+    ('overlay charge','cost=5','cost=1'),
+    ('yield resume','c[5]=i+1','c[5]=i+2'),
+    ('mark mismatch','run!=serial or space','run==serial or space'),
+    ('ancestry checkpoint','walked[0]!=64','walked[0]!=63'),
+    ('previous child','row[9]!=0 or row[8]!=0','row[9]!=0 and row[8]!=0'),
+    ('abandon suspended frame','if waiting: return 2','if waiting: return 1'),
+    ('leaf membership','available==la_obs_flag','available!=la_obs_flag'),
+    ('set insertion','values[i]=values[i-1]','values[i]=values[i]'),
+
     ('standing prefix','row[11]=as_u64(boundary+1)','row[11]=as_u64(boundary)'),
     ('pending match','prefix+1==n','prefix==n'),
     ('question ceiling','n==LA_OBS_LIMIT','n==5'),

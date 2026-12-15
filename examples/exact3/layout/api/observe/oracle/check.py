@@ -72,7 +72,7 @@ def build(src):
     return results
 def tests(src):
     path=OUT/'replay.lsrk'
-    path.write_text(src+'\n'+replay()+replay_rows()+Path('oracle/lifetimes.lsrk').read_text())
+    path.write_text(src+'\n'+replay()+Path('oracle/children.lsrk').read_text()+replay_rows()+Path('oracle/lifetimes.lsrk').read_text())
     d=json.loads(run(LASER,'test',path,'--json'))
     assert d['ok'] and len(d['arms'])==3 and d['passed']>0
     print(d,flush=True)

@@ -51,3 +51,8 @@ pub fn test_la_obs_pending_and_mismatch() -> bool:
 	e[27]=1
 	if not la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
 	return ops[0]==1 and ops[2]==0 and r[10]==1
+
+pub fn test_la_obs_short_summary() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 26]=fixed_new()
+	return not la_parent_summary_eq(style: a.as_slice(), a: a.as_slice().take(25), b: a.as_slice().take(25))

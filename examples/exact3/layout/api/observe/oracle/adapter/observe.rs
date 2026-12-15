@@ -23,7 +23,7 @@ fn from_question(q:&[u64])->(Solver,ObservedAnswer) {
     };
     (from_solver(q[0]),a)
 }
-fn decode(r:&[u64])->ObservedNode {
+pub(super) fn decode(r:&[u64])->ObservedNode {
     ObservedNode {parent:(r[0]!=0).then(||from_key(r[1])),parent_epoch:Epoch(r[2]),parent_run:r[3],run_serial:r[4],
         pending_epoch:Epoch(r[5]),pending_run:r[6],pending_matched:r[7] as u8,ineligible:r[8]!=0,has_patched_descendant:r[9]!=0,
         questions:r[14..].chunks_exact(10).take(r[10] as usize).map(from_question).collect(),
