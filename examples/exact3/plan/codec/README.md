@@ -38,8 +38,11 @@ contiguous text loan, with header strings in that loan as well.
 The root check includes codec/check.sh. It compares all 1,949 captured
 decoder calls from format, list_maxima and query including 40 exact
 re-encodings. It runs 1,948 on the three test arms. The damaged
-20,000-component graph runs natively. This does not cover every test
-in those files or replace the production Rust codec.
+20,000-component graph runs natively. Another 111 decoder calls
+exercise boundary values, giving 2,060 total. Validation has 40
+captured cases and four additional header priority cases. Sixteen
+captured structure images and ten generated images expose string
+ranks through bytecode. None of these counts is a whole test suite.
 
 ## Persistent plans
 
@@ -72,3 +75,20 @@ and requested host. The generator varies the fixed prefix, UTF-8,
 header mask, extension digest, sparse directory, pools and typed body.
 Use a real builder source for snapshots requiring refresh. A snapshot
 entry without that source or an activity exercises WrongEntry.
+
+## Encoder integration
+
+The adapter replaces write_encode_and_structure in a disposable Cargo
+tree. Rust lends table counts, row fields, header fields, strings and
+the two binary pools. The projection uses the semantics group's field
+mapper and the public IconPathId accessor. K computes the table masks,
+optional digests, complete encoding, design marks and structure bytes.
+The initial call measures the output. The second call copies it into
+the Rust Vec. Rust still generates table constants and owns its decode
+and validation methods in this overlay. The independent K decoder is
+tested through the differential driver.
+
+Run `codec/check.sh integration` to exercise this substitution alone.
+The oracle has 1,318 lines of source and an 11-line launcher. The
+adapter has 119 Rust, 86 Python and 78 K lines. Generated bindings
+and field projections are scratch outputs. No adapter counts as a port.

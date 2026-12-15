@@ -23,7 +23,7 @@ def compiler_digest():
 initial=compiler_digest()
 work = Path(tempfile.mkdtemp(prefix='plan_codec_', dir=env['TMPDIR']))
 print(work, flush=True)
-evidence = dict(host=platform.platform(),rungs={'1':[], '2':[]},files={},ok=False)
+evidence = dict(host=platform.platform(),rungs={'1':[], '2':[], '3':[]},files={},ok=False)
 
 def run(rung,*cmd,cwd=work,refuse=False):
     cmd=list(map(str,cmd))
@@ -35,7 +35,8 @@ def run(rung,*cmd,cwd=work,refuse=False):
             label=label.replace(str(path),'$'+key)
     print(label[:150], flush=True)
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    record=dict(command=label,exit=p.returncode,cwd='$WORK' if cwd==work else '$RUST_TREE')
+    directory=str(cwd).replace(str(work),'$WORK').replace(env['RUST_TREE'],'$RUST_TREE') if 'RUST_TREE' in env else '$WORK'
+    record=dict(command=label,exit=p.returncode,cwd=directory)
     evidence['rungs'][str(rung)].append(record)
     if bool(p.returncode)!=refuse:
         (work/'failure.log').write_text(p.stdout)
@@ -235,13 +236,41 @@ def runtime(flags):
         ('stale_loan','s: header.surface, base: text.len)','s: header.surface, base: text.len+1)'),
         ('pool_key','pool.id==0 or pool.count!=0: return plan_error(tag: PLAN_INVALID','pool.id==1 or pool.count!=0: return plan_error(tag: PLAN_INVALID')])
 
+def integrated():
+    from source import source
+    adapter=oracle/'adapter'
+    build('image',source((adapter/'encode.lsrk').read_text()),'native64')
+    run(3,'python3',adapter/'overlay.py')
+    bypass=json.loads(run(3,'python3',adapter/'bypass.py'))
+    assert len(bypass)==2 and all(bypass.values())
+    flags=f'--extern plan_codec_k={work}/libplan_codec_k.rlib -L dependency={work}'
+    env.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(work/'target'),CARGO_PROFILE_TEST_DEBUG='0')
+    evidence['adapter']=dict(bypassed='write_encode_and_structure',binding_refusals=bypass,
+                             rustflags=flags.replace(str(work),'$WORK'))
+    for package,args in [('exact-plan',['--release']),('contract-lower',['--test','attr_cuts'])]:
+        output=run(3,'cargo','test','--offline','--locked','-p',package,*args,'--','--show-output',cwd=work/'overlay')
+        (work/(package+'.log')).write_text(output)
+        rows=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
+        passed=sum(int(x) for x,_ in rows)
+        ignored=sum(int(y) for _,y in rows)
+        calls=output.count('K plan image returned')
+        assert passed and calls and len(re.findall(r'^test .+ \.\.\. (?:ok|ignored)\b',output,re.M))==passed+ignored
+        evidence['rungs']['3'][-1].update(passed=passed,ignored=ignored,observed_image=calls)
+        print(package,passed,ignored,calls,flush=True)
+
 if sys.argv[1:]!=["emit"]:
     rust=Path(env["RUST_TREE"])
     evidence.update(compiler_sha256=initial,compiler_pin=env["K_PIN"],exact3_pin=env["EXACT3_PIN"],rustc=env["PLAN_TOOLCHAIN"])
+if sys.argv[1:]==['integration']:
+    run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
+    integrated()
+    (work/'integration.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    sys.exit(0)
 descriptors()
 if sys.argv[1:]==['emit']:
     sys.exit(0)
 runtime(ids())
+integrated()
 evidence['files']['plan/build/codec.rs']=2
 assert initial==compiler_digest(), 'compiler changed during check'
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()

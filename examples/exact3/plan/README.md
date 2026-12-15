@@ -792,9 +792,9 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 3,226 lines of oracle and gate code outside
-the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
-and 40 Python lines. Counts exclude raw samples and generated bindings.
+timings. Scaffolding totals 3,449 lines of oracle and gate code outside
+the adapter, plus 10 in check.sh. oracle/adapter/ has 640 Rust, 220 K
+and 105 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
 
 Create a Writer with `var dst: Arena[u8]=arena_new(0)`. Append methods

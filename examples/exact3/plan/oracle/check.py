@@ -57,6 +57,7 @@ def run(rung, *cmd, cwd=work, output=None):
     cmd = list(map(str, cmd))
     name = shlex.join(cmd).replace(str(work), '$WORK').replace(str(rust), '$RUST_TREE').replace(str(src), '$PLAN_SRC').replace(laser,'$LASER').replace(env['PLAN_RUSTC'],'$PLAN_RUSTC')
     print(name, flush=True)
+    name=name.replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     entry = dict(command=name, cwd=str(cwd).replace(str(work), '$WORK').replace(str(rust), '$RUST_TREE').replace(str(src), '$PLAN_SRC').replace(laser,'$LASER').replace(env['PLAN_RUSTC'],'$PLAN_RUSTC'))
     result = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     log = result.stdout
