@@ -13,3 +13,4 @@ scene.lsrk	80	>	>=	The prior rank already equals the parsed rank when the condit
 rendered.lsrk	21	>=	>	At queue capacity the remaining credit is zero. Draining with zero credit returns zero for every input.
 host.lsrk	28	<	<=	When deadline equals target either choice gives exactly the same due time.
 hosted.lsrk	42	>	>=	At equality the lower bound and the ordinary rounded conversion are both one.
+store.lsrk	82	false	true	The widened u32 slot always has bit 63 clear. base_digits treats it as nonnegative in either mode.
