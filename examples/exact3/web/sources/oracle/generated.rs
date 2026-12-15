@@ -92,7 +92,7 @@ fn main() {
         "for(const entry of wanted)if(!entry.capability){",
         "if(!f.entries)return;",
     ];
-    let mut counts = [0usize; 9];
+    let mut counts = [0usize; 10];
     let (mut buf, mut tmp) = (dst.clone(), dst.clone());
     for i in 0..1_000_000usize {
         let mut bytes = [0; 24];
@@ -190,6 +190,8 @@ fn main() {
         counts[7] += 1;
         packed(i, &bytes, &s, &mut dst);
         counts[8] += 1;
+        shapes::trial(i, &bytes, &s, &mut dst, &mut tmp);
+        counts[9] += 1;
     }
     for (key, n) in [
         "bytecode",
@@ -201,6 +203,7 @@ fn main() {
         "template_bytes",
         "request",
         "placeholder",
+        "decode",
     ]
     .into_iter()
     .zip(counts)

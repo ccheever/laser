@@ -9,7 +9,7 @@ def check(root,work,run):
         return data[pos:data.index(end,pos)+len(end)]
     source=work/'generated.rs'
     source.write_text('\n'.join([
-        (work/'pages.rs').read_text().replace('fn main()', 'fn original_vectors()').replace('mod exact_plan {', 'mod exact_plan { pub type StrId=u32; pub use plan_oracle::Value;'),
+        (work/'pages.rs').read_text().replace('fn main()', 'fn original_vectors()').replace('mod routes {','mod routes { pub(super) fn enabled(_: &super::shapes::Plan)->bool {false}').replace('mod exact_plan {', 'mod exact_plan { pub type StrId=u32; pub use plan_oracle::Value;'),
         'mod sanitize {', block('sanitize.rs','pub fn escape_inline_script('),'}',
         block('resource.rs','pub(crate) fn quote('),
         block('sources.rs','#[derive(Clone, Copy, Debug)]\npub(crate) enum Carrier'),
@@ -24,6 +24,14 @@ def check(root,work,run):
         block('sources.rs','fn member('),
         block('sources.rs','fn encode('),
         block('sources.rs','pub(crate) fn request('),'}',
+        'mod shapes {',Path('oracle/shape_rows.rs').read_text(),
+        block('sources.rs','pub(crate) enum Form'),
+        block('sources.rs','pub(crate) const fn form('),
+        block('sources.rs','pub(crate) fn decode('),
+        block('sources.rs','fn decode_reply('),'}',
+        'mod resource {pub(crate) use super::quote;}',
+        'mod list_maximum { use super::shapes::Plan;use plan_oracle::TypesId;',
+        block('list_maximum.rs','pub(crate) fn limit('),'}',
         block('sources.rs','pub(crate) fn value('),
         Path('oracle/value_inputs.rs').read_text(),
         Path('oracle/generated.rs').read_text()
