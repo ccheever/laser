@@ -47,3 +47,8 @@ shared/checkpoints.lsrk	26	1	false	true	refused	4
 shared/checkpoints.lsrk	27	1	work.scheduled==0	false	refused	2
 shared/checkpoints.lsrk	27	1	work.scheduled==0	true	refused	3
 shared/checkpoints.lsrk	30	1	or	and	refused	3
+shared/placements.lsrk	19	1	false	true	refused	3
+shared/placements.lsrk	20	1	!=	==	refused	3
+shared/placements.lsrk	26	1	false	true	refused	4
+shared/placements.lsrk	26	1	span.sealed!=0	true	refused	4
+shared/placements.lsrk	32	1	span.first>rows.len or span.count>rows.len-span.first	true	refused	3

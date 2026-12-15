@@ -107,3 +107,15 @@ Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te
 `te_schedule`, `te_charge_poll`, `te_resume_poll`
 
 Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
+
+## Line / PlacedGlyph / PlacedInline
+
+[shared/placements.lsrk](shared/placements.lsrk)
+
+`TePlacement` (tag: u32, payload: u32, start: u32, end: u32, pen: i32, baseline: i32)
+
+`TePlacementSpan` (first: u32, count: u32, sealed: u32)
+
+`te_placements_open`, `te_place`, `te_placements_seal`, `te_placement`
+
+Use te_placements_open at the beginning of a line, te_place for glyph, atomic, inline and text-range IDs (tags 0 through 3), then te_placements_seal before publishing the contiguous span. te_placement resolves local indices. Glyphs and keys stay in their source arenas.
