@@ -464,3 +464,12 @@ gesture_values.lsrk caused just its two edits to run. All 15 other
 samples retained their old pin. Separate changes to private.lsrk,
 probes.jsonl, wasm.mjs or the trial code each invalidated all 16.
 The eight directed changes and all stored regressions still run.
+
+[observed] The first run with sweep reuse exposed a race. The assembler
+temporarily changed the process working directory at the same time the
+worker tried to find its copies. The old sweep had taken long enough
+to mask this. The check now completes the join before submitting any
+worker. I reran the join followed by the worker in an isolated directory.
+The join output matched the original exactly. All 60 mutated token
+positions and eight directed changes triggered assertions under
+335a4d45. The 602-edit sample retains its 91ed8193 pin.

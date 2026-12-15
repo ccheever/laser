@@ -227,6 +227,11 @@ if __name__=='__main__':
         regenerate()
     replay_all(k)
     if mode=='k':sys.exit()
+    # The lead assembler changes the process working directory. Finish it
+    # before any worker reads relative paths or resolves the mutation root.
+    import joined
+    stage['commands'].append('python3 -B oracle/joined.py')
+    stage['embed_join']=joined.test(work)
     limit=40 if mode=='check' else 6
     import sweep
     reuse,prior=sweep.recorded()
@@ -240,9 +245,6 @@ if __name__=='__main__':
     from concurrent.futures import ThreadPoolExecutor
     pool=ThreadPoolExecutor(max_workers=1)
     mutations=pool.submit(sample,limit,reuse,prior)
-    import joined
-    stage['commands'].append('python3 -B oracle/joined.py')
-    stage['embed_join']=joined.test(work)
     record()
     if mode=='check':
         stage=ev['rung3']=dict(commands=[])
