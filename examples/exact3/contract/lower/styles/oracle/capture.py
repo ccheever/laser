@@ -42,6 +42,11 @@ def prepare(work):
     shutil.copyfile(here/'sides.rs',work/'sides.rs')
     shutil.copyfile(here/'templates.rs',work/'templates.rs')
     shutil.copyfile(here/'branches.rs',work/'branches.rs')
+    (work/'literal_functions.rs').write_text(
+        section('shorthands','pub(crate) fn portable_literal(', '/// CSS `text-box-trim`')+
+        section('shorthands','pub(super) fn literals(', "/// CSS's two-value"))
+    shutil.copyfile(here/'adapter/choices.rs',work/'choice_input.rs')
+    shutil.copyfile(here/'choices.rs',work/'choices.rs')
     shutil.copyfile(here/'computed_cases.rs',work/'computed_cases.rs')
     shutil.copyfile(here/'adapter/computed.rs',work/'computed.rs')
     shutil.copyfile(here/'states.rs',work/'states.rs')

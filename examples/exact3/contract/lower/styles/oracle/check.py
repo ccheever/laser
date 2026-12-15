@@ -23,7 +23,9 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag in ('computed','possibilities'):
+        if tag in ('literals','portable'):
+            test=f'cl_styles_test_choices(portable: {str(tag=="portable").lower()}, name: {lit(key)}, kinds: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag in ('computed','possibilities'):
             test=f'cl_styles_test_computed(name: {lit(key)}, graph: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag=='branches':
             test=f'cl_styles_test_branches(name: {lit(key)}, nodes: {lit(data)}, code: {code}, expected: {lit(expected)})'
@@ -64,6 +66,7 @@ def replay(cases):
     result+=(oracle/'template_tests.lsrk').read_text()
     result+=(oracle/'branch_tests.lsrk').read_text()
     result+=(oracle/'computed_tests.lsrk').read_text()
+    result+=(oracle/'choice_tests.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),16):
             result+=f'\npub fn test_cl_styles_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'

@@ -139,3 +139,21 @@ On refusal the high word is the offending index plus one and the low
 word counts the ID, NUL and message bytes. Discard all scratch on
 CL_TAGS_BAD for invalid references, a cyclic binding or short storage.
 No reference survives a call.
+
+## Literal choices
+
+Use cl_styles_literals to enumerate possible literal arms and
+cl_styles_portable_literal to enforce the native keyword requirement.
+The input is one byte per result node in preorder. Kind 0 is opaque,
+1 a string, 2 absent, 3 a ternary or match with two arms and 4 a let
+with one body. Keep spans and values by input ordinal. Conditions,
+subjects and bound values are outside this result projection.
+
+For enumeration supply a u32 slot for each node. A zero return
+means a computed arm, and a positive return is the number of literal
+indices plus one. An absent arm contributes no index. For a portable
+check, zero accepts. A diagnostic uses the first offending ordinal
+plus one in the high word and the ID, NUL and message size in the low
+word. An absent arm offends here. Both functions return CL_TAGS_BAD
+for a malformed tree or short output. Discard provisional indices
+unless enumeration succeeds.

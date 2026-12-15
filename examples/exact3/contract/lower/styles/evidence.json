@@ -257,5 +257,20 @@
       "axes": 9
     },
     "mutations_refused": 13
+  },
+  "choices": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "3cf66d7ede00afbadd5aac513e20b7ce9dc0517607534519a4d37f7b1b434b74",
+    "vectors_sha256": "dd8f7d60db02e40cb1fc418200cfbad605bc438e1753ff9e0e52bb8589d49b64",
+    "approved": 1450,
+    "residual": 933,
+    "tests": 26,
+    "vectors": {
+      "literals": 114,
+      "portable": 114
+    }
   }
 }

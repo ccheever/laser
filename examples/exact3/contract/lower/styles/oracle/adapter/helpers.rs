@@ -401,3 +401,44 @@ pub(crate) fn computed_list<'a>(
         span: graph.spans[(code >> 32) as usize - 1],
     })
 }
+
+pub(crate) fn literals(e: &Expr) -> Option<Vec<(&str, Span)>> {
+    let rows = crate::lower_choice_k::Choices::from_expr(e);
+    let mut indices = vec![0; rows.nodes.len()];
+    let code = cl_ffi::cl_styles_literals(&rows.kinds, &mut indices).unwrap();
+    assert_ne!(code, u64::MAX);
+    record("literals");
+    if code == 0 {
+        return None;
+    }
+    Some(
+        indices[..code as usize - 1]
+            .iter()
+            .map(|&i| match rows.nodes[i as usize] {
+                Expr::Str(text, at) => (text.as_str(), *at),
+                _ => unreachable!(),
+            })
+            .collect(),
+    )
+}
+
+pub(crate) fn portable_literal(value: &Expr, name: &str) -> Result<(), crate::LowerError> {
+    let rows = crate::lower_choice_k::Choices::from_expr(value);
+    let mut dst = vec![0; 192 + name.len()];
+    let code = cl_ffi::cl_styles_portable_literal(&rows.kinds, name.as_bytes(), &mut dst).unwrap();
+    assert_ne!(code, u64::MAX);
+    record("portable_literal");
+    if code == 0 {
+        return Ok(());
+    }
+    let (id, message) = std::str::from_utf8(&dst[..code as u32 as usize])
+        .unwrap()
+        .split_once('\0')
+        .unwrap();
+    assert_eq!(id, "lower-css-interaction");
+    Err(crate::LowerError {
+        id: "lower-css-interaction",
+        message: message.into(),
+        span: rows.nodes[(code >> 32) as usize - 1].span(),
+    })
+}

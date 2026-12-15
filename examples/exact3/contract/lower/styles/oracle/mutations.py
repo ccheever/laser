@@ -119,3 +119,14 @@ seeds += [
     ('possibilities','for attempt in 0..<64:', 'for attempt in 0..<63:'),
     ('possibilities','if choices>=63:', 'if choices>=62:'),
 ]
+seeds += [
+    ('literals','if kind>4: return CL_TAGS_BAD\n    if kind==3:', 'if kind>5: return CL_TAGS_BAD\n    if kind==3:'),
+    ('literals','else if kind!=4:', 'else if kind!=3:'),
+    ('literals','indices[count]=i','indices[count]=count'),
+    ('literals','if count>=indices.len:', 'if count+1>=indices.len:'),
+    ('literals','if pending!=0: return CL_TAGS_BAD', 'if pending==0: return CL_TAGS_BAD'),
+    ('literals','if (code>>32)!=0: return 0','if (code>>32)!=0: return 1'),
+    ('portable','and (portable or kind==0)', 'and kind==0'),
+    ('portable','bad==CL_NONE and (portable', 'bad!=CL_NONE and (portable'),
+    ('portable','a choice of literals so native','a choice of literals for native'),
+]

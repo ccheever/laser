@@ -1,0 +1,30 @@
+fn cl_styles_test_choices(portable: bool, name, kinds: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,256]=fixed_new()
+  var indices: FixedArray[u32,8]=fixed_new()
+  if portable:
+    let got=cl_styles_portable_literal(kinds:, name:, edit dst: bytes.as_mut_slice())
+    if got!=code or as_u32(got)!=expected.len: return false
+    return cl_same(a: bytes.as_slice().take(expected.len), b: expected)
+  let result=cl_styles_literals(kinds:, edit indices: indices.as_mut_slice())
+  if result!=code: return false
+  if code==0: return expected.len==0
+  let count=as_u32(code-1)
+  if count*4!=expected.len: return false
+  for i in 0..<count:
+    if indices[i]!=expected.read_u32_le(i*4): return false
+  return true
+
+pub fn test_cl_styles_choice_bounds() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,1]=fixed_new()
+  var bytes: FixedArray[u8,3]=fixed_new()
+  if cl_styles_literals(kinds: b"\x01", edit indices: rows.as_mut_slice())!=2: return false
+  if cl_styles_literals(kinds: b"", edit indices: rows.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_literals(kinds: b"\x05", edit indices: rows.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_literals(kinds: b"\x03\x01", edit indices: rows.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_literals(kinds: b"\x03\x01\x01", edit indices: rows.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_literals(kinds: b"\x02\x02", edit indices: rows.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_portable_literal(kinds: b"\x04", name: b"key", edit dst: bytes.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_portable_literal(kinds: b"\x00", name: b"key", edit dst: bytes.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_portable_literal(kinds: b"\x01", name: b"\xff", edit dst: bytes.as_mut_slice())==CL_TAGS_BAD

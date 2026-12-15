@@ -169,3 +169,14 @@ Rust suites invoked computed_list, sides and sides_literal through the
 116-file library. The adapter now requires all three markers in each
 suite. The trailing tab on an accepted vector denotes the empty fifth
 field. It is included in the vector digest.
+
+## Literal choice projection
+
+K walks the result nodes in preorder, checks child counts, distinguishes
+a computed value from an empty set of literal arms and returns indices
+into the borrowed tree. The Rust adapter retains strings and spans.
+The reference probes give each arm a different span, including equal
+strings. The 228 vectors and private probes passed 26 tests across the
+three engines. The Rust suites have yet to demonstrate this adapter.
+The word microbenchmark remains the group baseline. No separate timing
+or allocation comparison for the tree projection.
