@@ -314,3 +314,11 @@ sampled mutation audit.
 Scaffolding includes 2,064 lines of lead oracle code, 805 lines under
 engine/oracle and 1,469 adapter lines. The lead and engine check.sh scripts add 11 and 10 lines.
 Data files and generated bindings are excluded.
+
+The combined graph takes the state evaluator closure from state/oracle/join.py,
+uses native/modules and shares base 004 text, fields, radix and decimal
+input by content hash. Windows supplies checksum and fields supplies digest.
+The evaluator span stays private. One engine types.lsrk precedes all
+group implementations. For integration after a merge, inspect the group
+claims and run `python3 -B oracle/inventory.py --write` to reconcile the
+coverage by path. All line counts in the root table use the lead brief.

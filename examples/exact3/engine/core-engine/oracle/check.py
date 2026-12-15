@@ -1,5 +1,6 @@
 """Rebuild from the pin and refuse stale evidence."""
 import combined
+import inventory
 import csv
 import hashlib
 import json
@@ -59,6 +60,8 @@ def source_check():
     with open("GROUPS.tsv") as f:
         groups = list(csv.DictReader(f, delimiter='\t'))
     assert sorted(paths) == sorted(p for g in groups for p in g['paths'].split(','))
+    assert inventory.aggregate(rows, groups) == rows, "stale group coverage"
+    report["coverage"] = inventory.totals(rows)
     assert len(set(paths)) == len(paths) == 116
     assert digest.hexdigest() == "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3"
     report.update(source_sha256=digest.hexdigest(), files=len(rows))
