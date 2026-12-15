@@ -10,11 +10,10 @@ and several continue paths was accepted by check. Verify --lean reported
     paint.cp_reader_paint (function 61), declared on K line 1667: Lean cutpoint check failed. Function not proved.
     LEAN CERTIFY_FAILED (1254.15 ms, 373/703 sites Lean-certified, fail-closed mask applied)
 
-The original loop remains in scratch under cp_paint_fpvodisu/paint.lsrk.
 Split the linear search and single-source projection from the outer loop.
 I would prefer the diagnostic to name the branch or back edge.
 
-The smaller reproduction below still fails on 2f0700f0. It isolates
+The smaller reproduction below still fails on 9d7587d8. It isolates
 the shape of the property walk in paint.rs. Save it as failure.lsrk.
 The command `laser check failure.lsrk` passes with zero diagnostics.
 The command `laser verify failure.lsrk --lean` fails.
@@ -133,14 +132,29 @@ The equality record now widens the byte with m.into().
 
 ## Lead join
 
-At aa1a78cb3 oracle/combined.py line 117 stops in joined().
+At aa1a78cb3 the old common schema extraction failed in
+oracle/combined.py. The lead has since corrected the manifest
+providers. The joined 15,579-line source at 3b5476346 with this
+group's changes passes laser check with zero diagnostics. The parent
+ledger lists the five coverage entries from this group once each.
 
-    prior, = re.findall(pattern, peer, re.M)
-    ValueError: not enough values to unpack (expected 1, got 0)
+## Audit follow-up
 
-The schema definitions moved to vendor/schema/common.lsrk in sites
-and native. After selecting the two shared declarations from that
-file, a scratch diagnostic found duplicate base_Decimal and
-PLAN_CODE_LAYOUT providers. NOTES.md records the assembly that avoided
-these conflicts and passed laser check in scratch. The lead files
-and other group manifests are unchanged.
+The reviewer hit an Apple linker failure with thin LTO from rustc
+and an older system LLVM reader. The check now sets
+CARGO_PROFILE_RELEASE_LTO=false, chooses the installed SDK via
+xcrun when SDKROOT is unset and avoids Python 3.10-only zip syntax.
+The host available for this fix was Linux x86-64. Apple linking still
+needs cross-host confirmation.
+
+The first Wasm build after indexing payloads failed in test code.
+
+    error: wasm32 Lean certify gate failed (2211/2814 sites Lean-certified)
+    replay.test_cp_paint_retire (function 130), declared on K line 3032: Lean cutpoint check failed. Function not proved. See the loop on K line 3043.
+
+The test used two iterations of the same retain call with four mutable
+slices. I wanted to keep the loop. Writing out both calls and resetting
+the result id before the second call verified and passed on Wasm.
+The release implementation passed verification before and after the
+test change. The mutable prefix limitation above still applies to
+index and table capacity tests, which use distinct fixed arrays.

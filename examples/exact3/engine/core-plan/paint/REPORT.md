@@ -20,38 +20,31 @@ scratch. The port still needs the other writers for a wholly K product.
 
 ## Results
 
-The checks used Rust fa6a2bcc with rustc 1.100.1 and K 2f0700f0.
-Lean certified 523 of 917 sites. Runtime checks remain at 394.
+The checks used Rust fa6a2bcc with rustc 1.100.1 and K 9d7587d8.
+Lean certified 602 of 1,110 production sites. Runtime checks remain
+at 508. The schema import and linked smoke test each passed one case.
 
-* The optimized, forced-check and Pilot replays passed all 67 tests,
-  as did Wasm under Node. The native schema and linked smoke tests
-  passed one case each. The harvester reproduced all 670 pinned vectors.
+* All 73 replay tests passed on the optimized build, the forced-check
+  sanitizer build, Pilot and Wasm under Node. A clean export also
+  passed replay without Rust source.
 * The generator compared 1,000,000 cases per generated path, including
   176,526 invalid UTF-8 inputs. It also checked the clear predicate for
-  all 1,112,064 Unicode scalars. See research.md for the private
-  expression checks and the public Rust comparisons.
-* The adapter reproduced the same 670 vectors. Bypassing the 28
-  exercised ABI entries one at a time changed 23 vector streams and
-  aborted five runs. This probe covers only the entries it exercises.
-* K refused all 58 named faults. The six kmutate runs sampled 150
-  faults. Initially 123 were refused and 27 survived. Regression cases
-  now catch 22 of those. The other five are equivalent changes documented
-  in mutation-survivors.tsv. No mutation timed out.
-* Both exact-core-plan runs passed 457 cases and failed only
-  app_and_declared_fixture_plans. Their generated ledgers match byte
-  for byte. Both exact-core-cost runs passed 25 and ignored six. Every
-  named verdict matched across the two trees.
-* Median release time per 830,000 lookups was 18.037 ms in Rust and
-  11.355 ms in K. Both processes reported 1,536 KiB peak RSS. The
-  shared-host measurements cover field lookup alone.
+  all 1,112,064 Unicode scalars. See research.md for private expression
+  comparisons and the public Rust APIs.
+* The adapter reproduced 670 Rust vectors and 25 private observations.
+  Skipping each of the 57 exports separately caused 34 output changes
+  and 23 aborts. The check rejected all 79 named mutations and all
+  60 sampled mutations in the final six kmutate runs. The five
+  equivalent edits in mutation-survivors.tsv are historical.
+* Median release time per 830,000 lookups was 13.097 ms in Rust and
+  4.460 ms in K. Both processes reported 1,536 KiB peak RSS. The
+  separate scaling run exercises seven workloads through 8,000 entries.
+  See AUDIT-RESPONSE.md for measurements and each audit regression.
 
-The repository check passed all 22 tests, issue formatting and
-reference validation. I ran the integration and differential phases
-separately, distributed the named mutations across four processes,
-and verified matching pins, production source and common build results
-before combining evidence. The first adapter compile and first malformed
-stop regression needed corrections documented in BLOCKERS.md and
-research.md.
+The differential and integration phases ran separately. The production
+source and K archive had matching SHA-256 digests in both builds.
+The first Wasm test build exposed a Lean loop limitation recorded in
+BLOCKERS.md. The revised test passed on all targets.
 
 ## Blockers
 
@@ -63,8 +56,7 @@ rung 3 can be awarded. No local compiler capability blocks these files.
 
 The first dependent tried, exact-core-link, has an example fixture
 without Links.clipboard. The check uses exact-core-cost as the real
-dependent. The lead join at aa1a78cb3 also references old schema
-locations and supplies duplicate providers. A scratch diagnostic
-assembled 91 fragments and passed laser check with the shared providers
-selected once. NOTES.md records the proposed correction. Shared files
-are unchanged. See BLOCKERS.md and evidence.json for failure details.
+dependent. The lead's combined source passed laser check with zero
+diagnostics and the parent ledger lists the five rows once. The Mac
+linker settings were changed and the new check ran on Linux. A native
+macOS rerun remains unverified.
