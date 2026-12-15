@@ -403,3 +403,20 @@ base/refresh.py and the published snapshots where expr expects them.
 Updated PLAN.md for tag 3. Read both text range IDs from the expression
 log before recording the else token and two zeroes in the cursor map.
 No shared record changes are needed.
+
+## Twenty-first merge at 49a000de2
+
+No new shared record requests. The ten lead rows remain in the root
+coverage.csv. Use the per-group tables for the other landed rows.
+
+### expr
+
+The lead now imports the new side records through cs_p_expr_effects.
+The joint test reads both range IDs from a retired default and checks
+the hint and the replacement against the expression text pool.
+
+### decl
+
+cs_p_decl_loan preserves number spellings for typed list bounds.
+Keep the existing token format. The joined test exercises the
+maximum, overflow, decimal, zero and short-buffer cases.

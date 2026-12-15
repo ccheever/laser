@@ -462,3 +462,16 @@ initialize word 10 to CS_NONE and resume at the child's first unread
 token. Drop failed frames. Keep the closing brace progress guard
 when requesting indented literal lines. Refer to the three group
 READMEs for the complete layouts and operation numbers.
+
+Use cs_p_decl_loan before cs_p_typed_header if the original lexer
+tokens have no text for number literals. Loan the source and raw
+stream too. Keep this text buffer with its own token rows until
+the type child returns. It uses different text offsets from the
+original expression token stream.
+
+For each successful expression child, pass only its new side records
+to cs_p_expr_effects. The caller owns separate map, call and repair
+buffers. Commit their lengths together, retaining the expression
+builder until all call argument lists and repair text handles have
+been resolved. Discard the unpublished suffixes on failure. See
+[cursor/README.md](cursor/README.md) for tag translations.
