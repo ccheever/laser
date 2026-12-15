@@ -66,3 +66,13 @@ gc_read_tree_effect with the operation, bit index, Links and WorldPose
 slots, context and entity. Visit bits 0 through 6 in order. A zero target
 is inert. Apply other targets as in gc_read_acquire with earliest=false.
 On Full retry the same bit. Tree supplies the mask and owns traversal.
+
+## For the lead
+
+The audit instruction R6 asks for exactly one coverage row per Rust
+file. At 9a723f226 core/coverage.csv repeats all six reads rows,
+including a stale partial row for read.rs. Please keep these six
+claims only in reads/coverage.csv when adjusting the parent ledger
+and its joiner. The group now uses wc -l, totaling 1,563 lines.
+The assignment manifest counts the terminal empty lines separately.
+No change to the shared K types is needed.

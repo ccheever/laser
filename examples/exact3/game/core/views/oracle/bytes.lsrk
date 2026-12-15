@@ -1,0 +1,5 @@
+@export_abi
+pub fn gc_views_test_channel(edit dst: Slice[u8], channel: Slice[u8], ordinal: u32) -> u32:
+	var run=gc_views_tick()
+	run.ordered=ordinal
+	return gc_view_tick_ordered_instance(edit run:, edit bytes: dst, first: 0, channel:)

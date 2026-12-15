@@ -128,3 +128,49 @@ pub fn del_upgrade(edit j: Slice[u64],done: u32,failed,owner: bool,root,embedded
   if failed: op=8
   j[0]=as_u64(op)
   return op
+
+// A binary upgrade carries the timestamp floor into the embedded root
+// even when the new keys are disjoint. Sort and deduplicate the union
+// of the two text lists. 33 is the unknown epoch, including overflow.
+fn del_key_order(data: Slice[u8],ends: Slice[u32],x,y: u32) -> u32:
+  facets no_gc, fuel
+  var a: u32=0
+  var b: u32=0
+  if x>0: a=ends[x-1]
+  if y>0: b=ends[y-1]
+  let n=ends[x]-a
+  let m=ends[y]-b
+  for i in 0..<n:
+    if i==m: return 2
+    if data[a+i]<data[b+i]: return 1
+    if data[a+i]>data[b+i]: return 2
+  if n<m: return 1
+  return 0
+
+@export_abi
+pub fn del_upgrade_keys(known: bool,data: Slice[u8],ends: Slice[u32],edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not known or order.len!=32: return 33
+  var n: u32=0
+  var at: u32=0
+  for i in 0..<ends.len:
+    if ends[i]<at or ends[i]>data.len: return 33
+    at=ends[i]
+    var pos=n
+    var dup=false
+    for j in 0..<n:
+      let cmp=del_key_order(data:,ends:,x: i,y: order[j])
+      if cmp==0:
+        dup=true
+        break
+      if cmp==1:
+        pos=j
+        break
+    if dup: continue
+    if n==32: return 33
+    let shift=n-pos
+    for j in 0..<shift:
+      order[n-j]=order[n-j-1]
+    order[pos]=i
+    n+=1
+  return n

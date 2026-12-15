@@ -97,7 +97,7 @@ fn wire(diag: JsonlDiagnostic)->u32{
     assert r["ok"] and r["passed"]==data.count("pub fn test_ss_")
     evidence["passed"]=r["passed"]
     evidence["arms"]=r["arms"]
-    run(laser,"build",f,"--target=wasm32","--release","--lean","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152","-o",work/"http.wasm")
+    run(laser,"build",f,"--target=wasm32","--release","--lean","--wasm-ld-arg","-zstack-size=2097152","-o",work/"http.wasm")
     evidence["wasm"]=int(run("node","oracle/wasm.js",work/"http.wasm").split()[-1])
     assert evidence["wasm"]==r["passed"]
     from mutate import mutations

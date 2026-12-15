@@ -52,5 +52,6 @@ pub fn sc_error(code: u32,got,expected: u64,detail: Slice[u8],edit dst: Slice[u8
     return sc_decimal(edit dst:,at: p,x: bound)
   if code==9: return sc_text(edit dst:,at: 0,s: b"OS CSPRNG failed for Ed25519 generation")
   if code==10: return sc_text(edit dst:,at: 0,s: b"invalid Ed25519 seed")
+  if code==13: return sc_text(edit dst:,at: 0,s: b"AES-GCM seal failed")
   if code==12: return sc_text(edit dst:,at: 0,s: b"unexpected P-256 signature length")
   return sc_text(edit dst:,at: 0,s: b"insufficient output storage")

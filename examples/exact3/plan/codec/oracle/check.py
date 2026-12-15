@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import re
 import shlex
+import shutil
 import struct
 import subprocess
 import sys
@@ -17,9 +18,12 @@ plan = src.parent
 oracle = src/'oracle'
 env = os.environ
 laser = env['LASER']
+def compiler_digest():
+    return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+initial=compiler_digest()
 work = Path(tempfile.mkdtemp(prefix='plan_codec_', dir=env['TMPDIR']))
 print(work, flush=True)
-evidence = dict(host=platform.platform(),rungs={'1':[], '2':[]},files={},ok=False)
+evidence = dict(host=platform.platform(),rungs={'1':[], '2':[], '3':[]},files={},ok=False)
 
 def run(rung,*cmd,cwd=work,refuse=False):
     cmd=list(map(str,cmd))
@@ -31,7 +35,8 @@ def run(rung,*cmd,cwd=work,refuse=False):
             label=label.replace(str(path),'$'+key)
     print(label[:150], flush=True)
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    record=dict(command=label,exit=p.returncode,cwd='$WORK' if cwd==work else '$RUST_TREE')
+    directory=str(cwd).replace(str(work),'$WORK').replace(env['RUST_TREE'],'$RUST_TREE') if 'RUST_TREE' in env else '$WORK'
+    record=dict(command=label,exit=p.returncode,cwd=directory)
     evidence['rungs'][str(rung)].append(record)
     if bool(p.returncode)!=refuse:
         (work/'failure.log').write_text(p.stdout)
@@ -154,9 +159,27 @@ def ids():
         ('unknown_name','let unknown=b"unknown"','let unknown=b"Unknown"'),
         ('digest','pos: 5+12*id','pos: 4+12*id')])
     evidence['lookup_vectors']=256
+    return ['--extern','exact_plan='+str(libs['libexact_plan']),*flags]
 
-def runtime():
-    from replay import read,prepare,structures
+def exercise(flags):
+    from names import write
+    write(work)
+    env.update(FIELD_NAMES=str(work/'field_names.rs'),
+               PLAN_LABELS=str(plan/'semantics/oracle/adapter/labels.rs'))
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-O','-Cpanic=abort',oracle/'generated.rs',
+        *flags,'-L.','-lstatic=native','-o','exercise')
+    names=['decode','decode_static','decode_admitted','decode_admitted_static',
+           'decode_terminal','decode_terminal_admitted','decode_snapshot']
+    counts={}
+    for line in run(2,'./exercise').splitlines():
+        op,accepted,refused=map(int,line.split())
+        assert accepted>0 and refused>0 and accepted+refused>=1_000_000
+        counts[names[op]]=dict(accepted=accepted,refused=refused)
+    assert list(counts)==names
+    evidence['generated']=counts
+
+def runtime(flags):
+    from replay import read,prepare,structures,validations,lifetime
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
     run(2,'python3',plan/'oracle/format_inputs.py','codec')
     inputs=work/'format-inputs'
@@ -167,7 +190,7 @@ def runtime():
     rows=list(read(inputs))
     assert len(rows)==1949 and sum(not row[-1] for row in rows)==40
     extra=list(read(work/'extra'))
-    assert len(extra)==110 and sum(not row[-1] for row in extra)==24
+    assert len(extra)==111 and sum(not row[-1] for row in extra)==24
     rows.extend(extra)
     body=prepare(rows,json.loads((work/'format.json').read_text()),work)
     build('native',body,'native64')
@@ -176,12 +199,13 @@ def runtime():
     actual=run(2,'./probe')
     (work/'observed.txt').write_text(actual)
     assert actual==(work/'expected.txt').read_text()
-    evidence['native']=dict(calls=len(rows),accepted=64,refused=1995,
+    evidence['native']=dict(calls=len(rows),accepted=64,refused=1996,
                             input_sha256=hashlib.sha256((work/'probes.bin').read_bytes()).hexdigest(),
                             output_sha256=hashlib.sha256(actual.encode()).hexdigest())
+    exercise(flags)
     run(2,laser,'test','wire.lsrk','--target=native64','--json')
-    assert evidence['rungs']['2'][-1]['passed']==347
-    evidence['three_arm_calls']=2058
+    assert evidence['rungs']['2'][-1]['passed']==348
+    evidence['three_arm_calls']=2059
     replay('short',(work/'short.lsrk').read_text(),[
         ('digest_check','if expected!=actual:', 'if expected==actual:'),
         ('unknown_bool','(tag==6 or tag==12) and value','(tag==6 or tag==13) and value'),
@@ -189,21 +213,66 @@ def runtime():
         ('code_empty','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag>1: return plan_code_error_at(code: error, table: id'),
         ('encoded_count','v: (id<<24)|t.rows','v: (id<<24)|(t.rows+1)')])
 
-    structure=structures(inputs)
+    from source import source
+    build('order',source((oracle/'order.lsrk').read_text()),'native64')
+    env['ORDER_BINDINGS']=str(work/'orderabi/order.rs')
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-O','-Cpanic=abort',oracle/'order.rs',
+        *flags,'-L.','-lstatic=order','-o','orders')
+    result=run(2,'./orders')
+    evidence['permutations']=int(result.split()[-1])
+    assert evidence['permutations']>=5000
+    structure=structures(inputs,work/'extra')
     replay('structure',structure,[
+        ('stable_tie','return cmp<0\n\n// Max-heap','return cmp<0 or (cmp==0 and a<b)\n\n// Max-heap'),
         ('rank','ranks[order.at(i)]=i','ranks[order.at(i)]=0'),
         ('design','marks[index]=1','marks[index]=0'),
-        ('patch','dst[start+pos+j]=','dst[start+pos+j+1]=')])
-    evidence['structure_calls']=16
+        ('patch','dst[start+pos+j]=as_u8(rank','dst[start+pos+j]=as_u8((rank+1)')])
+    evidence['structure_calls']=26
+    replay('validation',validations(inputs,json.loads((work/'format.json').read_text()),work/'extra'),[
+        ('ignore_header','header.router>=slots','header.router>PLAN_NONE'),
+        ('unchecked_code','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag==0: return plan_code_error_at(code: error, table: id')])
+    evidence['validation_calls']=44
+    replay('lifetime',lifetime(rows),[
+        ('stale_loan','s: header.surface, base: text.len)','s: header.surface, base: text.len+1)'),
+        ('pool_key','pool.id==0 or pool.count!=0: return plan_error(tag: PLAN_INVALID','pool.id==1 or pool.count!=0: return plan_error(tag: PLAN_INVALID')])
+
+def integrated():
+    from source import source
+    adapter=oracle/'adapter'
+    build('image',source((adapter/'encode.lsrk').read_text()),'native64')
+    run(3,'python3',adapter/'overlay.py')
+    bypass=json.loads(run(3,'python3',adapter/'bypass.py'))
+    assert len(bypass)==2 and all(bypass.values())
+    flags=f'--extern plan_codec_k={work}/libplan_codec_k.rlib -L dependency={work}'
+    env.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(work/'target'),CARGO_PROFILE_TEST_DEBUG='0')
+    evidence['adapter']=dict(bypassed='write_encode_and_structure',binding_refusals=bypass,
+                             rustflags=flags.replace(str(work),'$WORK'))
+    for package,args in [('exact-plan',['--release']),('contract-lower',['--test','attr_cuts'])]:
+        output=run(3,'cargo','test','--offline','--locked','-p',package,*args,'--','--show-output',cwd=work/'overlay')
+        (work/(package+'.log')).write_text(output)
+        rows=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
+        passed=sum(int(x) for x,_ in rows)
+        ignored=sum(int(y) for _,y in rows)
+        calls=output.count('K plan image returned')
+        assert passed and calls and len(re.findall(r'^test .+ \.\.\. (?:ok|ignored)\b',output,re.M))==passed+ignored
+        evidence['rungs']['3'][-1].update(passed=passed,ignored=ignored,observed_image=calls)
+        print(package,passed,ignored,calls,flush=True)
 
 if sys.argv[1:]!=["emit"]:
     rust=Path(env["RUST_TREE"])
-    evidence.update(compiler_pin=env["K_PIN"],exact3_pin=env["EXACT3_PIN"],rustc=env["PLAN_TOOLCHAIN"])
+    evidence.update(compiler_sha256=initial,compiler_pin=env["K_PIN"],exact3_pin=env["EXACT3_PIN"],rustc=env["PLAN_TOOLCHAIN"])
+if sys.argv[1:]==['integration']:
+    run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
+    integrated()
+    (work/'integration.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    sys.exit(0)
 descriptors()
 if sys.argv[1:]==['emit']:
     sys.exit(0)
-ids()
-runtime()
+runtime(ids())
+integrated()
 evidence['files']['plan/build/codec.rs']=2
+assert initial==compiler_digest(), 'compiler changed during check'
+assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True
 (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

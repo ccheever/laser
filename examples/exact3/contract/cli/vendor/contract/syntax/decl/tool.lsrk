@@ -1,0 +1,74 @@
+const CS_DECL_TOOL_CLAUSES: Slice[u8]=b"returns\x00fails\x00available\x00"
+const CS_DECL_TOOL_FLAGS: Slice[u8]=b"additive\x00idempotent\x00closed\x00"
+
+fn cs_p_tool(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  facets fuel
+  let start=p.pos
+  let check6=cs_p_expect_word(edit p:, tokens:, text:, word: b"tool")
+  if check6.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `tool`, found %d", x: CS_NONE, y: CS_NONE)
+  let name_result=cs_p_ident(edit p:, tokens:, text:)
+  if name_result.status!=CS_OK: return name_result
+  let name=name_result.value
+  let word=p.pos
+  let consequence=cs_decl_index(tokens:, text:, id: word, table: CS_CONSEQUENCES)
+  if consequence==CS_NONE:
+    return cs_decl_bad(edit a:, at: word, msg: b"syntax-tool-consequence|a tool says what it does, `reads`, `writes` or `destroys`, after its name; found %d", x: CS_NONE, y: CS_NONE)
+  let effect=cs_p_next(edit p:, tokens:)
+  let root=cs_decl_row(edit a:, ty: 165, tag: 0, n: 12)
+  if root==CS_NONE: return cs_decl_full()
+  a[root+3]=name
+  a[root+4]=consequence
+  a[root+5]=0
+  a[root+6]=0
+  a[root+7]=0
+  a[root+13]=start
+  while true:
+    let flag=cs_decl_index(tokens:, text:, id: p.pos, table: CS_DECL_TOOL_FLAGS)
+    if flag==CS_NONE: break
+    if a[root+5+flag]!=0: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-tool-modifier|`%x` is written twice", x: p.pos, y: CS_NONE)
+    a[root+5+flag]=1
+    let modifier=cs_p_next(edit p:, tokens:)
+  if a[root+5]!=0 and consequence!=1:
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-tool-modifier|`additive` says how a tool writes: it follows `writes`", x: CS_NONE, y: CS_NONE)
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_STR:
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-tool-description|a tool's description is a string a caller reads, like `tool %x %y \x22What it does.\x22 = action`", x: name, y: word)
+  a[root+8]=p.pos
+  let description=cs_p_next(edit p:, tokens:)
+  let check27=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=")
+  if check27.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=`, found %d", x: CS_NONE, y: CS_NONE)
+  let action_result=cs_p_ident(edit p:, tokens:, text:)
+  if action_result.status!=CS_OK: return action_result
+  let action=action_result.value
+  a[root+9]=action
+  var cont=CsDeclContinuation(opened: false)
+  for i in 0..<3:
+    var found=false
+    if i==0: found=cs_p_clause_ahead(edit p:, tokens:, text:, word: b"returns", edit cont:)
+    else if i==1: found=cs_p_clause_ahead(edit p:, tokens:, text:, word: b"fails", edit cont:)
+    else: found=cs_p_clause_ahead(edit p:, tokens:, text:, word: b"available", edit cont:)
+    if found:
+      let clause=p.pos
+      let keyword=cs_p_next(edit p:, tokens:)
+      if i!=0:
+        let check40=cs_p_expect_word(edit p:, tokens:, text:, word: b"when")
+        if check40.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `when`, found %d", x: CS_NONE, y: CS_NONE)
+      let expr_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+      if expr_result.status!=CS_OK: return expr_result
+      let expr=expr_result.value
+      a[root+10+i]=expr
+      let binding=cs_decl_row(edit a:, ty: 41, tag: 0, n: 4)
+      if binding==CS_NONE: return cs_decl_full()
+      a[binding+3]=name
+      a[binding+4]=expr
+      a[binding+5]=start
+      a[binding+6]=clause
+      let link45=cs_decl_append(edit a:, head: root+14, item: binding)
+  if cs_decl_index(tokens:, text:, id: p.pos, table: CS_DECL_TOOL_CLAUSES)!=CS_NONE:
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-newline|`%x` is out of place: a tool's clauses go `returns \xe2\x80\xa6`, then `fails when \xe2\x80\xa6`, then `available when \xe2\x80\xa6`, each at most once", x: p.pos, y: CS_NONE)
+  let res48=cs_p_newline(edit p:, tokens:)
+  if res48.status!=CS_OK: return res48
+  if cont.opened and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_DEDENT:
+      return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|a tool's continued lines hold `returns \xe2\x80\xa6`, `fails when \xe2\x80\xa6` and `available when \xe2\x80\xa6`, in that order; found %d", x: CS_NONE, y: CS_NONE)
+    let close=cs_p_next(edit p:, tokens:)
+  return CsResult(status: CS_OK, value: root)

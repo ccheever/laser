@@ -86,7 +86,7 @@ impl State {
         f: FaultConfig,
         mode: u32,
     ) -> Answer {
-        let flags = ffi::id_faults(
+        let mut flags = ffi::id_faults(
             f.bits(),
             form.is_some(),
             f.token_status.is_some(),
@@ -94,6 +94,12 @@ impl State {
         )
         .unwrap()
             | mode;
+        if Instant::now()
+            .checked_add(Duration::from_secs(self.m[7]))
+            .is_none()
+        {
+            flags |= 1 << 13;
+        }
         let body = f.token_body.unwrap_or_default().as_bytes();
         let form = form.unwrap_or_default();
         let space = |which| {
@@ -128,6 +134,9 @@ impl State {
             self.epoch.elapsed().as_nanos().try_into().unwrap(),
         )
         .unwrap();
+        if n == -4 {
+            panic!("overflow when adding duration to instant");
+        }
         if n == -3 {
             panic!("invalid status code slice");
         }

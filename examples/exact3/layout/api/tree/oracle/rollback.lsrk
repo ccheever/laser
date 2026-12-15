@@ -466,3 +466,20 @@ pub fn test_la_tree_track_values() -> bool:
 	v.fr=2.0
 	let _=la_tree_write_grid_track_size(edit m: words.as_mut_slice(), at: b.start, v:)
 	return not la_tree_equal_tracks(h: words.as_slice(), a:, b:)
+
+pub fn test_la_tree_undo_services() -> u32:
+	if la_tree_undo_request(bitmap: false, refusal: false, deps: false, keywords: false, credit: false)!=0: return 1
+	if la_tree_undo_request(bitmap: true, refusal: true, deps: true, keywords: true, credit: false)!=5: return 2
+	if la_tree_undo_request(bitmap: true, refusal: true, deps: true, keywords: true, credit: true)!=1: return 3
+	if la_tree_undo_request(bitmap: false, refusal: true, deps: true, keywords: true, credit: true)!=2: return 4
+	if la_tree_undo_request(bitmap: false, refusal: false, deps: true, keywords: true, credit: true)!=3: return 5
+	if la_tree_undo_request(bitmap: false, refusal: false, deps: false, keywords: true, credit: true)!=4: return 6
+	if la_tree_orphan_end(start: 2, count: 65)!=65 or la_tree_orphan_end(start: 2, count: 66)!=66: return 7
+	if la_tree_orphan_end(start: 2, count: 67)!=66 or la_tree_orphan_end(start: 2, count: 1)!=LA_TREE_NONE: return 8
+	if la_tree_rewind_start(63)!=0 or la_tree_rewind_start(64)!=0 or la_tree_rewind_start(65)!=1: return 9
+	if la_tree_restore_request(done: 1, table: false)!=3 or la_tree_restore_request(done: 1, table: true)!=2: return 10
+	if la_tree_undo_place(parent: true, former: true, same: false)!=3: return 11
+	if la_tree_undo_place(parent: true, former: true, same: true)!=1: return 12
+	if la_tree_undo_place(parent: false, former: true, same: false)!=2: return 13
+	if la_tree_undo_place(parent: true, former: false, same: false)!=4: return 14
+	return 0

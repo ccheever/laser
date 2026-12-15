@@ -1,85 +1,102 @@
-# Replaying snapshot 005
+# Replaying snapshot 006
 
-The [main runner](check.sh) checks the 17 base modules. Use the
-environment in [README](README.md#reproduction) with the pinned
-compiler and Rust toolchain. Use an isolated target for each suite.
-The base and TOML oracles both create a binary named vectors. Run
-the commands from this directory with an empty scratch directory
-in WORK, the Exact3 pin in RUST_TREE and both toolchains on PATH.
+## Base
+
+Start in examples/exact3/base with the environment in the
+[README](README.md#reproduction). Supply the toolchain commit as K_PIN
+or LASER_PIN and a writable WORK directory outside the checkout.
+Use a fresh target for each suite. Cargo builds with the locked
+versions offline. Set SERDE_TEST_CARGO_HOME for a required upstream
+test rerun. The base tests need no Exact3 checkout.
 
 ```sh
 export RUSTUP_TOOLCHAIN=1.100.1
 export TMPDIR="$WORK" CARGO_TARGET_DIR="$WORK/base/target"
-export COMPILER_PIN=$(git -C "$(dirname "$LASER")" rev-parse HEAD)
-export LASER_PIN="$COMPILER_PIN"
 ./check.sh
 ./check.sh bench
 ./check.sh bench-merge
+./check.sh bench-json
 rustc --edition=2024 -O oracle/merge_space.rs -o "$WORK/merge-space"
 "$WORK/merge-space"
 ```
 
-The optional SERDE_TEST_CARGO_HOME holds the dev dependencies of the
-packaged serde_json tests. Set it to include the five Rust suites.
-The base work directory is printed on the line beginning with scratch.
-K builds use the committed tables. The optional independent
-`python3 -B oracle/ucd.py "$UCD"` reads the four Unicode 18 files
+Keep the path printed after `scratch` as BASE_WORK. The base runner
+prints the package and version if a locked dependency is missing.
+The optional upstream suites use the registry copy of serde_json's
+own manifest and lock. To populate a missing dev cache, copy that
+package directory to WORK and use Cargo's locked fetch there with
+CARGO_HOME set to the desired SERDE_TEST_CARGO_HOME. Rerun
+`./check.sh upstream` to require those suites alone. The full check
+records any missing dev package in the default cache as a skip.
+A failed test fails the stage.
+
+The native comparison instruments copies of the generated bindings.
+A second run for each public entry returns a default value immediately
+from that binding. The runner requires a failed assertion for each
+missing call. Timing builds use the original generated bindings.
+Generated K in the library is committed. The optional
+`python3 -B oracle/ucd.py "$UCD"` checks the four Unicode files
 listed with hashes in [research.md](research.md#unicode-18).
 
-## Integrated suites
+## Math and TOML
 
-Run the two checks in copies to keep the owners' evidence unchanged.
-Use the Cargo caches with the locked packages, including no-panic
-for libm tests and toml-test-data for TOML. Set LIBM_TEST_HOME if the
-libm dev dependencies are cached separately. The Rust reference must be
-available for the dependent tests. Set RUST_TREE to its absolute path.
-An inherited lane environment can reset CARGO_TARGET_DIR in the TOML
-entry point, so keep its target separate.
+Use RUST_TREE at the Exact3 pin for the dependent suites. Run the
+integrated checks in scratch copies. This keeps the independent
+directories and their recorded evidence unchanged. LIBM_TEST_HOME
+can point to the dev cache for the packaged libm tests.
 
 ```sh
 cp -R libm toml "$WORK/"
 mkdir -p "$WORK/math/target" "$WORK/config/target"
 CARGO_TARGET_DIR="$WORK/math/target" "$WORK/libm/check.sh"
-env -u LANE_ROOT CARGO_TARGET_DIR="$WORK/config/target" "$WORK/toml/check.sh"
+CARGO_TARGET_DIR="$WORK/config/target" "$WORK/toml/check.sh"
+CARGO_TARGET_DIR="$WORK/release/target" python3 -B oracle/toml_snapshot.py
 ```
 
-Read the scalar work directory printed by libm. TOML writes a fresh
-toml-* directory beside its target. With these directories in SCALAR_WORK
-and TOML_WORK, and the base run in BASE_WORK, replay the new graph
-and the additional faults.
+Set SCALAR_WORK to the scalar work directory printed by libm.
+Use the last command's first output line for TOML_SOURCE. Set TOML_WORK
+to the directory containing its fresh evidence.json. It uses the
+[snapshot reader](snapshot/006/toml/reader.lsrk) and the 006 dependencies
+with the TOML owner's original oracle, Rust tests, adapters and fixtures.
+The staging script joins fields with number, adds edge cases, tests both
+array-link sites, and isolates the reused-buffer mutation. A stale link
+can otherwise cycle inside the broken program. The original reader and
+the 006 reader have separate results.
 
 ```sh
-python3 -B oracle/toml_snapshot.py "$TOML_WORK"
-python3 -B oracle/mutation_replay.py "$BASE_WORK" "$SCALAR_WORK" "$TOML_WORK"
+CARGO_TARGET_DIR="$WORK/release/target" python3 -B oracle/toml_scale.py "$TOML_SOURCE" "$TOML_WORK"
 ```
 
-The TOML check first runs the owner’s original vendor graph. The extra
-replay then uses the 005 siblings with the same vectors plus the partial
-UTF-8 column and exact-capacity checks. A successful run prints the
-import, native, Wasm and Lean counts. The integrated reruns are in
-[snapshot/005/libm](snapshot/005/libm/evidence.json) and
-[snapshot/005/toml](snapshot/005/toml/evidence.json).
+This compares document and sorted order with Rust for three key orders
+and four sizes. It times sorted reading, alternating the first build in
+each pair. The output columns match [the measurements](oracle/toml006.csv).
 
 ## Additional mutations
 
-The replay uses `kmutate FILE.lsrk --root DIR --run COMMAND`, seed 1
-and up to 40 trials per file. It stages the original source, joins its
-dependencies and Rust-generated tests, and runs an unchanged control
-first. The record-only file has no mutation sites. The JSON join in
-this supplementary pass uses the complete number module. The vector
-test also forces a failed second push to exercise rollback. Math
-tests include private decisions with fixed intermediate operands from
-[math_boundaries.py](oracle/math_boundaries.py). These tests evaluate
-the actual condition on both the original and changed K. They check
-routing at rounding thresholds separately from the libm bit comparisons.
-The first pass found 92 math survivors. The additional checks leave 17.
+Run the supplementary check on the three work directories above.
 
-The default driver uses laser test. For the reported kmutate sweep,
-FAULT_PILOT selected [a small driver](oracle/fault_pilot.rs) linked
-to the installed compiler's Pilot libraries. It uses the same fuel,
-boolean and integer conventions as laser test. The following build
-uses the Rust version that produced those installed libraries. The
-reference, test vectors and timings all use Rust 1.100.1.
+```sh
+python3 -B oracle/mutation_replay.py "$BASE_WORK" "$SCALAR_WORK" "$TOML_WORK"
+```
+
+It uses `kmutate FILE.lsrk --root DIR --run COMMAND` with seed 1 and
+up to 40 trials per file. Each command joins the actual changed file in
+the copy with its dependencies and tests. An unchanged control must
+pass. The generated base vectors must match [the committed
+answers](oracle/frozen006.json.gz). The record file has no mutation
+sites. The JSON mutation join includes the entire number module. A
+second vector loop forces failure during a partial extension and
+checks rollback. The math trials include the owner's branch probes
+and additional [rounding decisions](oracle/math_boundaries.py).
+These probes supplement public numerical comparisons.
+
+The default command uses laser test. For the recorded supplementary
+sweep only, FAULT_PILOT selected [a small driver](oracle/fault_pilot.rs)
+linked against the installed compiler's Pilot libraries. It uses the
+same fuel and result conventions as laser test. The following build
+uses the version of Rust that produced those libraries. All reference
+values and benchmarks use Rust 1.100.1. Set the optional variables
+before running the mutation command.
 
 ```sh
 d=$(dirname "$LASER")/deps
@@ -88,13 +105,11 @@ rustc +1.97.0 --edition=2024 -C lto=thin -C codegen-units=1 -O -L dependency="$d
   --extern laser_ir=$(echo "$d"/liblaser_ir-*.rlib) \
   --extern laser_pilot=$(echo "$d"/liblaser_pilot-*.rlib) \
   oracle/fault_pilot.rs -o "$WORK/probe"
-export FAULT_PILOT="$WORK/probe"
+export FAULT_PILOT="$WORK/probe" MUTATION_JOBS=2
 ```
 
-Run the mutation command after setting the variable. The [full trial
-list](oracle/kmutate.tsv) distinguishes refusals from survivors. A
-refusal can be a compile error, trap or failed test. The replay rejects
-timeouts and new survivors and checks the source hashes in
-[the summary](oracle/kmutate.json). Every retained survivor must have an
-[explanation](mutation-survivors.tsv). These extra trials are separate
-from the deliberately chosen runtime mutations in the main runner.
+See the [trial list](oracle/kmutate.tsv), [per-file summary](oracle/kmutate.json)
+and [survivor explanations](mutation-survivors.tsv). A refusal can be
+a compile error, trap or failed test. The additional sweep rejects
+timeouts and unexplained survivors. The base runner's deliberate
+mutations must fail a runtime test.

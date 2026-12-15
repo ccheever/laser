@@ -5,38 +5,38 @@
       {
         "command": "$LASER build production.lsrk --release --lean --emit-abi abi --static-lib abi/liblinks.a",
         "exit": 0,
-        "approved": 301,
-        "residual": 174
+        "approved": 284,
+        "residual": 137
       },
       {
         "command": "$LASER build links.lsrk --release --lean --emit-abi links_abi --static-lib links_abi/liblinks.a",
         "exit": 0,
-        "approved": 41,
-        "residual": 0
+        "approved": 64,
+        "residual": 17
       },
       {
         "command": "$LASER build columns.lsrk --release --lean --emit-abi columns_abi --static-lib columns_abi/libcolumns.a",
         "exit": 0,
-        "approved": 266,
-        "residual": 179
+        "approved": 284,
+        "residual": 182
       },
       {
         "command": "$LASER verify production.lsrk --lean",
         "exit": 0,
-        "approved": 301,
-        "residual": 174
+        "approved": 284,
+        "residual": 137
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 3299,
-        "residual": 182
+        "approved": 4002,
+        "residual": 151
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
         "exit": 0,
-        "approved": 3299,
-        "residual": 182
+        "approved": 4002,
+        "residual": 151
       }
     ],
     "2": [
@@ -47,7 +47,36 @@
       },
       {
         "command": "rustc --edition=2024 $CARGO_EXTERNS $CARGO_DEPENDENCIES $GROUP/oracle/public.rs -o public",
-        "exit": 0
+        "exit": 0,
+        "libraries": [
+          "exact_core_plan",
+          "exact_core",
+          "exact_plan",
+          "libm"
+        ]
+      },
+      {
+        "command": "rustc --edition=2024 $CARGO_EXTERNS $CARGO_DEPENDENCIES -O -Lnative=abi -lstatic=links generated.rs -o generated",
+        "exit": 0,
+        "libraries": [
+          "exact_core_plan",
+          "exact_core",
+          "exact_plan",
+          "libm"
+        ]
+      },
+      {
+        "command": "./generated",
+        "exit": 0,
+        "seed": "0x16c0de",
+        "view_boxes": 1048576,
+        "published": 1048576,
+        "valid_boxes": 305305,
+        "keys": 1048576,
+        "removed": 385437,
+        "states": 1048576,
+        "truncated": 1048576,
+        "bad_tags": 1032192
       },
       {
         "command": "./public",
@@ -63,14 +92,83 @@
         "command": "$LASER test suite.lsrk",
         "exit": 0,
         "group": "all",
-        "vectors": 814,
-        "passed": 128,
-        "tests": 128
+        "vectors": 877,
+        "passed": 147,
+        "tests": 147
       },
       {
-        "command": "node $GROUP/oracle/wasm.js suite.wasm",
+        "command": "rustc --edition=2024 $GROUP/oracle/whitespace.rs -o whitespace",
+        "exit": 0
+      },
+      {
+        "command": "./whitespace",
+        "exit": 0
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.js suite.wasm whitespace.txt",
         "exit": 0,
-        "passed": 128
+        "whitespace_scalars": 1112064,
+        "passed": 147
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "if generation!=row[0]",
+          "if generation==row[0]"
+        ],
+        "passed": 43,
+        "tests": 44,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "if refs!=1: return 0",
+          "if refs==1: return 0"
+        ],
+        "passed": 43,
+        "tests": 44,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "if disproved==3",
+          "if disproved==1"
+        ],
+        "passed": 37,
+        "tests": 44,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "if index+1<len",
+          "if index+1<=len"
+        ],
+        "passed": 43,
+        "tests": 44,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "if action==2: return 3",
+          "if action==1: return 3"
+        ],
+        "passed": 43,
+        "tests": 44,
+        "refused": true
       },
       {
         "command": "$LASER test suite.lsrk",
@@ -80,8 +178,8 @@
           "preset>=3",
           "preset>3"
         ],
-        "passed": 33,
-        "tests": 39,
+        "passed": 38,
+        "tests": 44,
         "refused": true
       },
       {
@@ -92,8 +190,8 @@
           "v.page=1",
           "v.page=0"
         ],
-        "passed": 18,
-        "tests": 39,
+        "passed": 23,
+        "tests": 44,
         "refused": true
       },
       {
@@ -104,8 +202,8 @@
           "v.lower|8",
           "v.lower|4"
         ],
-        "passed": 29,
-        "tests": 39,
+        "passed": 34,
+        "tests": 44,
         "refused": true
       },
       {
@@ -116,8 +214,8 @@
           "if not router: return 0",
           "if not router: return 1"
         ],
-        "passed": 38,
-        "tests": 39,
+        "passed": 43,
+        "tests": 44,
         "refused": true
       },
       {
@@ -128,8 +226,8 @@
           "if a[i]!=b[i]: identical=false",
           "if a[i]==b[i]: identical=false"
         ],
-        "passed": 33,
-        "tests": 39,
+        "passed": 38,
+        "tests": 44,
         "refused": true
       },
       {
@@ -140,8 +238,8 @@
           "or regions!=0",
           "and regions!=0"
         ],
-        "passed": 38,
-        "tests": 39,
+        "passed": 43,
+        "tests": 44,
         "refused": true
       },
       {
@@ -152,8 +250,8 @@
           "if borrowed: return 2",
           "if borrowed: return 3"
         ],
-        "passed": 38,
-        "tests": 39,
+        "passed": 43,
+        "tests": 44,
         "refused": true
       },
       {
@@ -164,8 +262,8 @@
           "if op==1: return 1",
           "if op==2: return 1"
         ],
-        "passed": 38,
-        "tests": 39,
+        "passed": 43,
+        "tests": 44,
         "refused": true
       },
       {
@@ -176,8 +274,8 @@
           "return as_u32(CP_LINKS_KINDS[prop])",
           "return 255"
         ],
-        "passed": 3,
-        "tests": 11,
+        "passed": 4,
+        "tests": 12,
         "refused": true
       },
       {
@@ -188,8 +286,8 @@
           "if tabbed and key.len",
           "if not tabbed and key.len"
         ],
-        "passed": 7,
-        "tests": 11,
+        "passed": 8,
+        "tests": 12,
         "refused": true
       },
       {
@@ -200,8 +298,8 @@
           "b\"invalid \"",
           "b\"Invalid \""
         ],
-        "passed": 9,
-        "tests": 11,
+        "passed": 10,
+        "tests": 12,
         "refused": true
       },
       {
@@ -212,8 +310,8 @@
           "if step==3 and reply==2",
           "if step==3 and reply==1"
         ],
-        "passed": 47,
-        "tests": 48,
+        "passed": 52,
+        "tests": 53,
         "refused": true
       },
       {
@@ -224,8 +322,8 @@
           "if step!=5:",
           "if step==5:"
         ],
-        "passed": 46,
-        "tests": 48,
+        "passed": 51,
+        "tests": 53,
         "refused": true
       },
       {
@@ -236,8 +334,8 @@
           "kind<4",
           "kind<3"
         ],
-        "passed": 47,
-        "tests": 48,
+        "passed": 51,
+        "tests": 53,
         "refused": true
       },
       {
@@ -248,8 +346,8 @@
           "if supported: return 0",
           "if supported: return 2"
         ],
-        "passed": 47,
-        "tests": 48,
+        "passed": 52,
+        "tests": 53,
         "refused": true
       },
       {
@@ -257,11 +355,59 @@
         "exit": 1,
         "group": "columns",
         "mutation": [
-          "if tabbed: return 5",
-          "if not tabbed: return 5"
+          "if cp_links_columns(tabbed).admit==1: return 5",
+          "if cp_links_columns(tabbed).admit==0: return 5"
         ],
-        "passed": 47,
-        "tests": 48,
+        "passed": 52,
+        "tests": 53,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if reply==2: return 2",
+          "if reply==2: return 1"
+        ],
+        "passed": 52,
+        "tests": 53,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "return action+3",
+          "return action+2"
+        ],
+        "passed": 38,
+        "tests": 53,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if outer==6: child=1",
+          "if outer==6: child=0"
+        ],
+        "passed": 48,
+        "tests": 53,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "field: id, payload: kind",
+          "field: kind, payload: id"
+        ],
+        "passed": 52,
+        "tests": 53,
         "refused": true
       },
       {
@@ -272,8 +418,8 @@
           "if authored: n=",
           "if not authored: n="
         ],
-        "passed": 46,
-        "tests": 48,
+        "passed": 51,
+        "tests": 53,
         "refused": true
       },
       {
@@ -284,8 +430,8 @@
           "windowed or authored",
           "windowed and authored"
         ],
-        "passed": 45,
-        "tests": 48,
+        "passed": 50,
+        "tests": 53,
         "refused": true
       },
       {
@@ -296,8 +442,8 @@
           "if inner>=5",
           "if inner>5"
         ],
-        "passed": 45,
-        "tests": 48,
+        "passed": 50,
+        "tests": 53,
         "refused": true
       },
       {
@@ -308,8 +454,8 @@
           "if column==122",
           "if column==123"
         ],
-        "passed": 43,
-        "tests": 48,
+        "passed": 48,
+        "tests": 53,
         "refused": true
       },
       {
@@ -320,8 +466,8 @@
           "if value>=1.0",
           "if value>1.0"
         ],
-        "passed": 47,
-        "tests": 48,
+        "passed": 52,
+        "tests": 53,
         "refused": true
       },
       {
@@ -332,8 +478,8 @@
           "if command==4 and integer>=0",
           "if command==4 and integer>0"
         ],
-        "passed": 47,
-        "tests": 48,
+        "passed": 52,
+        "tests": 53,
         "refused": true
       },
       {
@@ -344,8 +490,8 @@
           "if command==3 and integer>0",
           "if command==3 and integer>=0"
         ],
-        "passed": 47,
-        "tests": 48,
+        "passed": 52,
+        "tests": 53,
         "refused": true
       },
       {
@@ -356,8 +502,8 @@
           "if kind==2: tag=4",
           "if true: tag=4"
         ],
-        "passed": 47,
-        "tests": 48,
+        "passed": 52,
+        "tests": 53,
         "refused": true
       },
       {
@@ -368,8 +514,8 @@
           "if focus==2",
           "if focus==1"
         ],
-        "passed": 46,
-        "tests": 48,
+        "passed": 51,
+        "tests": 53,
         "refused": true
       },
       {
@@ -380,8 +526,8 @@
           "if prop==26: return 64",
           "if prop==26: return 32"
         ],
-        "passed": 46,
-        "tests": 48,
+        "passed": 51,
+        "tests": 53,
         "refused": true
       },
       {
@@ -392,8 +538,8 @@
           "bits=bits|32",
           "bits=bits|16"
         ],
-        "passed": 43,
-        "tests": 48,
+        "passed": 46,
+        "tests": 53,
         "refused": true
       },
       {
@@ -404,8 +550,8 @@
           "1000000.0",
           "100000.0"
         ],
-        "passed": 43,
-        "tests": 48,
+        "passed": 48,
+        "tests": 53,
         "refused": true
       },
       {
@@ -416,8 +562,8 @@
           "if not base_whitespace",
           "if base_whitespace"
         ],
-        "passed": 43,
-        "tests": 48,
+        "passed": 48,
+        "tests": 53,
         "refused": true
       },
       {
@@ -428,8 +574,68 @@
           "if i!=0 and prop<=prior",
           "if i!=0 and prop<prior"
         ],
-        "passed": 47,
-        "tests": 48,
+        "passed": 52,
+        "tests": 53,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "surface.len==8",
+          "surface.len==7"
+        ],
+        "passed": 37,
+        "tests": 38,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "payload>=36",
+          "payload>36"
+        ],
+        "passed": 37,
+        "tests": 38,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "payload<44",
+          "payload<=44"
+        ],
+        "passed": 37,
+        "tests": 38,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "if rule==4: index=id",
+          "if rule==5: index=id"
+        ],
+        "passed": 37,
+        "tests": 38,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "if replace_rows:",
+          "if not replace_rows:"
+        ],
+        "passed": 37,
+        "tests": 38,
         "refused": true
       },
       {
@@ -440,8 +646,8 @@
           "first<=order",
           "first<order"
         ],
-        "passed": 29,
-        "tests": 30,
+        "passed": 37,
+        "tests": 38,
         "refused": true
       },
       {
@@ -452,8 +658,8 @@
           "if nodes[i]==4",
           "if nodes[i]==3"
         ],
-        "passed": 28,
-        "tests": 30,
+        "passed": 36,
+        "tests": 38,
         "refused": true
       },
       {
@@ -464,8 +670,8 @@
           "if (enabled&CP_LINKS_IMAGES)!=0",
           "if (enabled&CP_LINKS_IMAGES)==0"
         ],
-        "passed": 25,
-        "tests": 30,
+        "passed": 33,
+        "tests": 38,
         "refused": true
       },
       {
@@ -476,8 +682,8 @@
           "if rule==3:",
           "if rule==2:"
         ],
-        "passed": 20,
-        "tests": 30,
+        "passed": 28,
+        "tests": 38,
         "refused": true
       },
       {
@@ -488,8 +694,8 @@
           "if (answers&256)!=0",
           "if (answers&256)==0"
         ],
-        "passed": 26,
-        "tests": 30,
+        "passed": 34,
+        "tests": 38,
         "refused": true
       },
       {
@@ -500,12 +706,22 @@
           "if (rows&CP_LINKS_CONTROLS)!=0",
           "if (rows&CP_LINKS_CONTROLS)==0"
         ],
-        "passed": 10,
-        "tests": 30,
+        "passed": 18,
+        "tests": 38,
         "refused": true
       }
     ],
     "3": [
+      {
+        "command": "rustc --edition=2024 constants.rs -Lnative=abi -lstatic=links -o constants",
+        "exit": 0
+      },
+      {
+        "command": "./constants",
+        "exit": 0,
+        "source_rows": 640,
+        "transitions": 4480
+      },
       {
         "mode": "stock",
         "package": "exact-core-plan",
@@ -530,8 +746,8 @@
           "app_and_declared_fixture_plans"
         ],
         "column_cases": [
-          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
-          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "census": [
@@ -540,9 +756,9 @@
           "fixtures\t16"
         ],
         "diagnostics": [
-          "thread '<unnamed>' (797717922) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (799041498) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (797717920) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (799041497) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -561,7 +777,7 @@
           "-p",
           "exact-core-cost",
           "--",
-          "--test-threads=2"
+          "--test-threads=1"
         ],
         "exit": 0,
         "passed": 35,
@@ -594,8 +810,8 @@
         ],
         "CARGO_TARGET_DIR": "$BUILD/adapted-target",
         "column_cases": [
-          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
-          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "census": [
@@ -603,12 +819,42 @@
           "plans\t103",
           "fixtures\t16"
         ],
+        "early_returns_refused": [
+          "acquire",
+          "admission",
+          "admit",
+          "admit_tabbed",
+          "admits",
+          "authored_columns",
+          "carried_kind",
+          "check",
+          "column",
+          "flags",
+          "forest",
+          "held",
+          "in_forest",
+          "into_plan2",
+          "into_plan6",
+          "lower",
+          "materialize",
+          "needs_columns",
+          "needs_layout",
+          "publish",
+          "read",
+          "rule_of",
+          "scan",
+          "selected_regions",
+          "selects_list_shape",
+          "shape",
+          "state",
+          "unset_line"
+        ],
         "same_outcomes": true,
         "same_census": true,
         "diagnostics": [
-          "thread '<unnamed>' (797879120) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (799110451) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (797879119) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (799110450) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -627,7 +873,7 @@
           "-p",
           "exact-core-cost",
           "--",
-          "--test-threads=2"
+          "--test-threads=1"
         ],
         "exit": 0,
         "passed": 35,
@@ -635,12 +881,39 @@
         "ignored": 17,
         "failures": [],
         "CARGO_TARGET_DIR": "$BUILD/adapted-target",
+        "early_returns_refused": [
+          "acquire",
+          "admission",
+          "admit_tabbed",
+          "admits",
+          "authored_columns",
+          "carried_kind",
+          "check",
+          "column",
+          "flags",
+          "forest",
+          "held",
+          "in_forest",
+          "into_plan1",
+          "into_plan4",
+          "lower",
+          "materialize",
+          "needs_columns",
+          "needs_layout",
+          "read",
+          "rule_of",
+          "scan",
+          "selected_regions",
+          "selects_list_shape",
+          "shape",
+          "state"
+        ],
         "same_outcomes": true
       }
     ]
   },
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "darwin_native_linker": "CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
@@ -648,12 +921,12 @@
   "vectors": {
     "line": 13,
     "kinds": 12,
-    "state": 87,
-    "integral": 66,
+    "state": 107,
+    "integral": 68,
     "source": 85,
     "fixture0": 5,
     "needs": 2,
-    "remove": 48,
+    "remove": 52,
     "fixture1": 4,
     "publish": 122,
     "forest": 7,
@@ -661,21 +934,23 @@
     "held": 49,
     "route": 6,
     "mask": 33,
+    "textpair": 5,
+    "border": 32,
     "selection": 32,
     "shape": 168
   },
-  "rows": 814,
-  "source_sha256": "699241103f48fcf0666521cdf0d93987bb9f9aa645947f85bd173211f002998c",
-  "vectors_sha256": "c1392621c0e7af44220491c76f472dbec0928e84807788328ed1e8164b6d28bb",
+  "rows": 877,
+  "source_sha256": "9f4bcbad8277a69a0a9abc1d40635bff74d0dff9db253797a941b6d0be0ddee1",
+  "vectors_sha256": "1c145f772e59b693f97a9b339723227c3d8ea0990d847b81c662ff311bf02368",
   "oracle_matches": true,
   "libm_vs_platform": {
     "trunc": {
-      "cases": 66,
+      "cases": 68,
       "differences": 0,
       "maximum_ulps": 0
     },
     "round": {
-      "cases": 66,
+      "cases": 68,
       "differences": 0,
       "maximum_ulps": 0
     }

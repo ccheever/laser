@@ -1,24 +1,53 @@
 # Collection host study
 
+The coverage denominators follow the assignment, counting the final
+empty line after the last newline in each Rust file. All twelve rows
+match the pinned files on that basis.
+
 ## Evidence by unit
 
 | Unit | Three-build checks | Rejected mutations | Lean approved | Residual |
 |---|---:|---:|---:|---:|
-| Build admission | 2 | 2 | 366 | 482 |
-| Queue including price | 22 | 20 | 64 | 27 |
+| Build admission | 3 | 2 | 805 | 874 |
+| Native queue including price | 23 | 21 | 73 | 30 |
+| Wasm queue storage | 1 | 7 | 118 | 78 |
 | Price in isolation | 1 | 5 | 6 | 4 |
-| Source and view | 5 | 12 | 833 | 970 |
-| Worker controls | 3 | 12 | 87 | 20 |
+| Source and view | 10 | 26 | 879 | 993 |
+| Worker controls | 10 | 24 | 276 | 113 |
+| Canonical root | 2 | 5 | 1,165 | 1,109 |
+| Projected root | 2 | 1 | 1,166 | 1,109 |
 
+The combined run passed all 52 checks and rejected 91 mutations.
+The final run used compiler 2f0700f0 and Rust 1.100.1.
 The units overlap. A residual site retains its runtime check. The
 three builds are optimized native, forced ASan/UBSan and Pilot.
-The 24 price inputs, 19 queue traces, 34 packet observations and
-64 worker observations are committed in oracle/. Node ran the eight
+The 24 price inputs, 19 queue traces, 42 packet observations and
+64 worker observations are committed in oracle/. Node ran the twenty
 source, view and worker checks as freestanding Wasm. Ten original
 queue tests also passed via the native K owner. Stock Rust passed
 16 cases and one separately invoked descriptor test. Both Rust seed
 tests directly compile Rust edits. The K mutations are independent.
 The workspace has no dependent for a rung 3 run.
+
+## Native replay of the named faults
+
+The Rust test uses source edits specific to Rust. oracle/seeds.rs
+imports the original table and checks that every edit still applies
+to the pinned queue. oracle/named.py maps each fault to the K program,
+builds the changed library, and executes the original queue test by
+its exact name. For LIGHT, a public constant used by both the mock and
+the implementation, the adapter binds the mock to the mutated K
+constant. All nine cases failed with the message from the table.
+The separate build fixture checks both the valid and unknown binding
+using the two values and the diagnostic from the Rust seed. The K
+gate returned the expected error. These ten native replays overlap
+the three-build mutation suite and are counted separately.
+
+The replay covers the two cases in tests/seeds.rs at rung 1. The
+original test itself always compiles Rust source. It cannot exercise
+a replacement library by linking alone. A manifest and consumer scan
+also found no real dependent crate. The ibex test imports typed-slab.js,
+which is separate from the Rust product.
 
 ## Pricing
 
@@ -48,6 +77,24 @@ price128 rust_ns k_ns checksum
 VmHWM:	    2232 kB
 ```
 
+On compiler 2f0700f0 and Rust 1.100.1 the median times were
+12.453 ms for Rust and 16.562 ms for K. The combined high-water
+mark was 2,224 KiB. K took longer in this run. Both columns varied
+on the busy host, so the two runs cannot isolate a compiler effect.
+
+~~~
+price128 rust_ns k_ns checksum
+0 10864539 28919591 26046800000
+1 18228843 18175603 26046800000
+2 14042109 16123453 26046800000
+3 22071681 10103426 26046800000
+4 19729446 17001491 26046800000
+5 9540161 20002937 26046800000
+6 10077077 8170825 26046800000
+7 10005369 8134781 26046800000
+VmHWM:	    2224 kB
+~~~
+
 ## Queue
 
 The Rust recorder imports the test file with the queue type redirected to
@@ -60,11 +107,22 @@ Rust retains the opaque generic reply value at K's request. Neither a
 Rust deque nor the original scheduler is used by the adapter.
 
 The 19 traces cover 633 steps and 1,423 calls. The initial private budget
-test exposed a Pilot/native difference on inline pushes. A 4 KiB input
-forces exhaustion on both, testing rollback before further publication.
-A rejected partial push can leave reusable space in the arena. The owner
-releases high-water storage at destruction. No claim about native Wasm
-owner availability, OOM parity or Rust allocator behavior follows.
+test exposed a Pilot/native difference on inline pushes. All arenas now
+use arena_new(0). K enforces a fresh-word limit before allocation. The
+private tests check rollback on a 4 KiB input and a nine-byte input
+with one word available. An eight-byte retry reuses that word. A
+rejected partial push can leave reusable space in the arena. The owner
+releases high-water storage at destruction.
+
+The Wasm queue uses u32 indices in caller-lent slices. K allocates
+four-word node slots and two-word payload cells, tracks high-water
+marks, releases chains and reuses slots. Native and Wasm share all
+selection and retry code. oracle/publication.py substitutes only the
+two storage parameter types and joins native_store.lsrk or packed.lsrk.
+The Wasm harness expands every request and replays all 9,365 pushes
+through the public functions. One trace holds 8,001 requests at once.
+This tests a caller-sized capacity. It makes no claim about OOM parity
+with Rust.
 
 ## Source, page and view
 
@@ -76,11 +134,13 @@ failed structural decode never reads a head. A semantic failure retains
 the decoded identity for a repeated delivery. A probe cannot publish a
 commit. Oversize pricing takes precedence over engine failure.
 
-The refreshed exact-collection snapshot lacks engine operations. ch_source,
-ch_apply, ch_view and ch_packet form the local command interface for
-the absent engine. The integration harness drives the real dependency.
-The adapter marshals its typed records using Rust Wire and retains
-bare lookup and coverage conversion and remedy translation. The engine owns
+ch_source, ch_applied, ch_lifetime, ch_view and ch_view_finish
+issue commands to the external Engine and consume its results. The
+adapter uses Rust Wire to transport typed arguments and bare record
+bodies across the dependency boundary. K encodes the option and row
+frame from the separate shape, version and fields. It writes the bare
+coverage choice and all envelopes, selects the lease from the receipt
+and translates refusals with the vendored remedy table. The engine owns
 persistence, receipt generation, movement and repair. Five unedited
 native source tests and six schedule streams passed. The schedule
 harness checks raw answers against the native reference and uses its
@@ -101,38 +161,44 @@ their cfg enabled for a native memory store. That is a host test.
 
 ## Worker and dependencies
 
-The five vendored snapshots come from Laser 4c2a6677. Only the
-collection API files in oracle/order enter the source build. The new
-plain-record sibling import cannot carry the private queue state,
-arena parameters or the vendor cursor calls. The units use fixed joins.
+The five vendored snapshots come from Laser 9a723f226. Only the
+collection API files in oracle/order enter the source build. The units
+use fixed joins for the shared scheduler, which substitutes slice
+storage for arenas, and for access to private dependency helpers.
 The local linked FIFO, word free list and zero-fill representation
 replace VecDeque and Vec ownership. The base snapshot does not supply
 this combined queue. The request storage and scheduling pattern follows
 directory.lsrk and layout_graph.lsrk. Neither original was changed.
 
-The local command interface substitutes for the missing collection
-engine and web-host session. ch_open, ch_commit, ch_take_commit,
-ch_service, ch_poll and ch_grant consume session outcomes. The host
-must perform the actual operation and retain or release the opaque
-payload named by K. The worker tests exercise the portable state in
-isolation. They do not establish end-to-end ordering in a live worker.
-The worker bridge still needs the file imports, raw pointer and session
-lifetime, browser event delivery and a persistent Wasm queue. The native
-owner is unavailable with the Wasm target.
+Both canonical and projected modules include the queue, source and
+view APIs, carrier, backend and routing table. The two roots select
+different projected request policies. ch_host checks the outstanding
+request before exposing its handle, grant, epoch or packet charge.
+ch_store_done advances commits through charge and serve, or through
+share refusal on Busy. A served error is pending preparation. The
+closed-session checks now use ch_submit and ch_turn directly. A second
+test drives an open turn across debt, early held transfer, barrier
+retry, cancellation and reclaim.
 
 The worker oracle instantiates both stock release Wasm binaries in
 Node. File imports throw on use. It records 26 template lookups and
-38 closed-session requests. The K checks compare the header, admission,
-closed response and result metadata. Private state checks cover the
-refresh flag, one-shot receipt, early held transfer, charge, grant
-handover, preparation errors, reclaim and uncertainty. The closed
-test injects the store error after admission. The native queue traces
-independently check scheduling. A direct three-build packet test also
-covers commit failure, deferred probes, bad repeats and trailing data.
-On the integrated path the adapter uses Wire to marshal typed engine
-values. K validates and frames the record replies. Lookup and coverage
-still use Rust's bare Wire representation. Rust translates diagnostic
-codes and external engine remedies.
+38 closed-session requests. Status 7 alone hides three possible
+diagnostics. The harness now reads the pointer and length after push
+and after result, before preparation can clear the fields. K keeps
+the closed command in the failed payload and writes the corresponding
+message into a caller loan. Both K roots replay their own 32 rows
+and a successful view using a supplied engine completion. The test
+clears the input after submission, copies it back from the FIFO,
+routes the demand, checks every receipt byte and the projected lease
+delta, then ends the grant. These observations overlap the three-build
+worker vectors.
+
+The missing external providers remain explicit. K requests one store
+operation at a time. Node supplies fixture completions and the native
+harness calls the pinned Rust engine. Neither path tests actual OPFS,
+the synchronous browser exports or a live file pool. The four standalone
+Wasm modules are worker, source, canonical and slab. Browser replacement
+requires a bridge between the worker's pointer ABI and the K requests.
 
 ## Build admission
 
@@ -159,3 +225,95 @@ Scope each comparison inside its own block. The compiler refused
 `--owner ChQueue --target=wasm32` with `--target requires standalone
 check, verify, build or native test`. The lane blocker report includes
 minimal examples. No compiler or dependency source was patched.
+
+## Silent-result audit and subsequent misses
+
+The admission build included wire.lsrk without its records provider.
+The old compiler accepted unresolved ca_decode_structure and ca_packet
+calls in ca_roundtrip. The previous descriptor check never traversed
+that export. Adding records.lsrk and a four-byte Busy round trip
+exercises both calls. A new audit rejects unknown calls, duplicate
+names, nonliteral eq_at needles, f32 use, signed i64 slices, exported
+arenas, nonzero arena budgets and large fixed locals in these joins.
+No other production hit was found. The largest portable test arrays
+fit well below the Wasm stack limit. Compiler 2f0700f0
+added cross-module record arguments and Wasm graphs. The joins still
+support testing private helpers and substituting the two storage types.
+
+During the storage split the first queue mutation stopped at
+`AssertionError: words.len>=limit` after 23/23 tests passed. The
+length access is now ch_words(words). The same off-by-one fault is
+rejected at the new expression. Two development probes ran before
+their test artifacts were in place. Node reported `Error: no tests`
+when pointed at the production module and `Cannot find module` for
+the unfinished linked.mjs driver. The final driver runs the generated
+test module and both standalone roots separately.
+
+The earlier probe used compiler 378c10b8 and Rust 1.100.1.
+On this compiler, removing records.lsrk in a scratch copy yields
+LSR0102 for exactly ca_decode_structure and ca_packet. The original
+one-byte arena repro passes all three arms. The shared audit flagged
+oracle/admit.py as a candidate. Its literal helper emits a byte-string
+literal directly into K. The test checks the full diagnostic and
+rejects a prefix change. The K session ABI probes remain in repro/.
+
+
+## Generated comparisons and adapter checks
+
+oracle/generated.rs uses a seeded xorshift stream to generate framed
+requests for the original source and view modules and the K adapter.
+The same input and grant reach two separate memory stores. Compare
+the exact payload or diagnostic, deferral or refusal, uncertainty,
+packet, view lease and receipt. Each of the twelve request opcodes
+gets one million inputs. Each round also takes a receipt. The streams
+include empty, truncated, extended and bit-flipped frames, all tag
+bytes, invalid UTF-8, nested edits, spans, tokens, anchors and numeric
+values. Reset both engines every 1,024 rounds. The generators sample
+the protocols and do not exhaust the possible states or frame lengths.
+
+The first generator attempt tried to write a non-finite value and
+stopped with an Err value of Number at the Rust Wire writer. Finite
+numbers are now used for constructing the initial frame. Corruption
+happens on the serialized bytes. An early scratch gate filename with
+a hyphen triggered clang's expected ';' after top level declarator.
+Using gate.lsrk works. A first mutation survey invoked by sourcing a
+shell loop computed the root from the shell name and failed with
+FileNotFoundError for /price.lsrk. The committed Python driver uses
+the crate working directory supplied by check.sh.
+
+oracle/generated.mjs checks one million generated submissions for each
+worker against stock release Wasm. It compares the reserved width,
+header bytes, admission, step and ticket. This is a closed-store test.
+It cannot validate browser file imports.
+
+oracle/bypass.py introduces early returns in disposable adapter copies
+and checks the original queue suite and the generated comparison.
+The ten unmodified queue tests alone still passed with settle skipped.
+A new test settles an empty queue, steps it and compares the result to
+Rust. This check is separate from the ten original cases. The new
+suite refuses 21 bypasses. The borrowed engine accessor performs no K
+operation and is excluded. Adapter bypasses and the native named edits
+are counted separately from the three-build mutations.
+
+## Compiler mutation survey
+
+The separate survey ran kmutate on every one of the 21 implementation
+files. The limit was six faults per file, seed 1. The checks run an
+unchanged copy before mutating each unit. This is a sample. Three
+files had no fault sites, including the two tiny publication roots.
+The manual suite exercises the root selection directly.
+
+The first sample exposed missing checks for receipt preparation,
+closed cancellation, unfinished service, raw handles, active copies
+with truncated tables, initial queue state, catalog diagnostics,
+a malformed receipt, the encoding diagnostic for resume, the resume
+frame itself and the linked catalog. Two initial price survivors were
+already covered by the main check. The sampler now shares that replay.
+The sweep also checks an invalid descriptor through the real gate.
+
+The final sample refused 100 of 105 mutations. The other five have
+no effect on the available interface. Three change ignored private
+success values, one toggles an exemption for a holding the catalog
+does not contain, and one removes a redundant guard before more
+specific guards. See mutation-sample.tsv and mutation-survivors.tsv.
+The totals are separate from the hand-seeded suite and can overlap it.

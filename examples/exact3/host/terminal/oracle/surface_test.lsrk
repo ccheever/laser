@@ -1,0 +1,13 @@
+fn term_check_frame(w,h: u64,d: u32,n: u64,status: u32,need: u64) -> bool:
+	var buf: FixedArray[u64,1]=fixed_new()
+	if term_surface_frame(w:,h:,stride: d,available: n,edit needed: buf.as_mut_slice())!=status: return false
+	return buf[0]==need
+
+pub fn test_term_refusals() -> bool:
+	var slot: FixedArray[u64,9]=fixed_new()
+	if term_surface_transition(edit slot: slot.as_mut_slice(),op: 6,node: 0,a: 1,b: 1,token: 0,guarded: false)!=0xffffffff: return false
+	var short: FixedArray[u64,8]=fixed_new()
+	if term_surface_transition(edit slot: short.as_mut_slice(),op: 0,node: 1,a: 1,b: 1,token: 0,guarded: false)!=0xffffffff: return false
+	if term_surface_frame(w: 1,h: 1,stride: 3,available: 3,edit needed: short.as_mut_slice().take_mut(0))!=4: return false
+	if not term_check_frame(w: 1,h: 1,d: 5,n: 10,status: 4,need: 0): return false
+	return term_check_frame(w: 0xffffffffffffffff,h: 2,d: 12,n: 0,status: 1,need: 0)

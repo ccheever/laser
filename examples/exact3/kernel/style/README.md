@@ -460,7 +460,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 2,351 Rust lines and the adapters have 1,216. The benchmark
+The root harness has 2,734 Rust lines and the adapters have 1,216. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -470,8 +470,8 @@ has 37 more. All scaffolding is excluded from coverage. See
 The root check runs each available group check in an isolated copy, then
 builds the combined production sources. A group's SOURCES.txt lists its
 ordered paths. The default is the sorted set of its top-level K files.
-Standalone builds skip the Rust checks. The native import probe exercises
-the full shared layout file, and Wasm uses one joined source. See the
+Standalone builds skip the Rust checks. Both native and Wasm probes pass every shared layout through another
+module. The complete artifact shares private helpers in one source. See the
 [lead notes](LEAD-NOTES.md) for current decisions.
 
 ## Build adapter
@@ -538,8 +538,12 @@ The integrated build entry supplies the original JSON bytes to
 `ks_build_schema`. K calls the vendored schema compiler, validates the
 input tables and packs style, keyword, number and color columns for
 `ks_generate`. `ks_build_space` specifies the host buffers. Temporary
-offsets live only during a build. The reader inherits the schema
-provider's 64-level maximum nesting. Malformed input produces a
+offsets live only during a build. The provider limits its retained tree to
+64 levels. For open structs, build_skip.lsrk uses the unmodified
+base 005 iterative skipper to discard unknown values before retry.
+The pull reader in build_value.lsrk checks the retained scale and
+default values against the document depth budget before compacting
+containers whose contents the generator ignores. Malformed input produces a
 refusal. The adapter reports a generic parse error and does not
 reconstruct serde's detailed line and column.
 
@@ -635,3 +639,25 @@ names, escaped message text, field labels and punctuation. The numeric
 callbacks preserve the caller's lower and upper hexadecimal flags.
 Bit 32 plus a length requests scratch capacity. Output shortfall uses
 -2 minus the length. Invalid tags or invalid UTF-8 return -1.
+
+## Pre-audit checks
+
+The lead ledger covers storage. Each other group owns its paths in
+its own coverage.csv. The assignment file is the inventory for paths
+that have no group directory yet. Keep the pixel helper with storage
+and its coverage entry with the rows group.
+
+The generated-input example compares the stock Rust parsers with
+the optimized K library for a million inputs per entry. The pixel
+and viewport functions are private, so the example uses the original
+definitions in its own modules. The schema stress example uses
+Deserialize on the reference side alone. The candidate gets raw bytes.
+Generated cases supplement the three-arm and Wasm vectors.
+
+The test build instruments the generated Rust bindings. In a new
+process per call site it returns an empty value at that entry, or
+a terminal request for the host protocols. It records which entries
+the example reached. A successful process with unchanged output
+fails the audit unless another example distinguishes the same fault.
+The check requires every forwarded entry to be distinguished.
+The benchmark uses the original bindings.

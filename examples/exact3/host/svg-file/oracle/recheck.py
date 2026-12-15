@@ -55,6 +55,13 @@ if __name__ == "__main__":
             # failing test. The complete check separately uses laser test.
             tests = re.findall(r"(?m)^pub fn (test_\w+)\(", code)
             assert tests
+            # A broken cursor must fail its single-step assertion before
+            # any parser loop can stall on the same input.
+            first = {"xml":"xml_progress", "text":"byte_edges", "lower":"tree_edges"}
+            if sys.argv[1] in first:
+                name="test_svg_"+first[sys.argv[1]]
+                tests.remove(name)
+                tests.insert(0,name)
             code += "\n@export_abi\npub fn cases() -> u32:\n\tfacets no_gc, fuel\n"
             for index, name in enumerate(tests, 1):
                 code += f"\tif not {name}(): return {index}\n"

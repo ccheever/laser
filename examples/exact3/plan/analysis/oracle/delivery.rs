@@ -3,6 +3,19 @@ use a::delivery::*;
 include!("adapter/delivery_wire.rs");
 pub fn harvest() {
     let mut f = Cases::new("delivery");
+    for (tag, authority) in [
+        BuildAuthority::PRODUCTION,
+        BuildAuthority::development_linked(),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        f.case(
+            6,
+            [u8::try_from(tag).unwrap()],
+            [authority.is_development() as u8],
+        );
+    }
     let def = Delivery::default();
     f.case(3, [], wire(&def));
     let selected = Delivery {
@@ -25,6 +38,8 @@ pub fn harvest() {
     let mut cases = include!(concat!(env!("PA_WORK"), "/delivery_cases.rs")).to_vec();
     cases.extend([
         "",
+        r#"{"id":"\u+041","embedded":{"trust":"development"}}"#,
+        r#"{"id":"\u00F1","embedded":{"trust":"development"}}"#,
         "not json at all",
         "{\"id\":",
         "{not valid json",

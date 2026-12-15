@@ -2,13 +2,13 @@
 
 ## What ran
 
-The [replay](evidence.json) uses 54 Rust-generated cases and 35 K tests.
+The [replay](evidence.json) uses 56 Rust-generated cases and 45 K tests.
 It compares ask and answer bytes, failure categories, plan listings,
 source selection and framed SHA. Private tests cover the queue, recorder
 slots, stop and retry, manifest projection, sorted and FIFO path order,
 symlink cycles, process termination and Cargo output selection. All
-89 ran on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved
-2,420 sites and left 1,109 residual sites per target. Residual checks
+101 ran on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved
+2,422 sites and left 1,107 residual sites per target. Residual checks
 remain in the build.
 
 Integration links generated bindings in a private copy. The original
@@ -69,14 +69,17 @@ later records file adds only the unused NumSegment record. The local
 merge at a4758abd supplied the ABI codec.
 The plan/values bridge, session owner and formatting code need a native
 Arena. value.lsrk is the local portable reader and renderer. The data
-seam port has no untyped plan value renderer yet. The shared TOML reader and position code are vendored unchanged from
+seam port at 57ddbe47c now calls plan_untyped_json via seam_lib_untyped.
+Its slots, cells and destination use Arena. The portable replay still
+needs the bounded reader because the Wasm target lacks LaserArena.
+The helper also merges invalid input and a short output into SEAM_NONE. The shared TOML reader and position code are vendored unchanged from
 base/toml. cargo.lsrk consumes events and manifest.lsrk writes patches. Native
 integer record imports cannot move callback payloads or borrowed views
 and do not remove the joined build for both targets.
 
 ## Compiler and mutation audit
 
-The join on 378c10b8 has 529 unique declarations and eight literal
+The initial 378c10b8 join had 529 unique declarations and eight literal
 eq_at needles. There are no Slice[i64] or arena_new calls. f32
 thresholds in the numeric vendor code use typed locals. Scaling uses
 f64 conversions. The largest fixed local is 800 bytes and Wasm
@@ -92,8 +95,8 @@ are [equivalent](mutation-survivors.tsv). The others led to tests
 including worker liveness, full buffers, wrong JSON tags, Cargo
 scope filtering and short directory stacks. Discovery-time line
 numbers may precede edits. These counts describe the discovery runs.
-All 102 directed mutations of the final join failed at least one of the
-89 tests. The full runner rejects compiler failures as evidence of a kill.
+All 115 directed mutations of the final join failed at least one of the
+101 tests. The full runner rejects compiler failures as evidence of a kill.
 
 ## Failures and baseline
 
@@ -125,3 +128,59 @@ empty strings and a one-field record. K tests separate the 64 MiB count
 limit from remaining input length. They cover saturating pixel rounding,
 missing piped stdout and the precedence of missing surface, invalid
 arguments and arity even with a name count above u32.
+
+The pinned baseline ran 75 tests on each arm. An archive at 5801c643d
+passed 89 per arm, 102 directed edits and all 34 Rust tests, with
+38 distinct successful native entry points including the two ABI
+codecs. ec_frame calls ec_alpha and ec_pixel, ec_walk calls ec_entry
+and ec_follow, and ec_cargo calls ec_manifest. The ec_stderr diagnostic
+has K replay only.
+
+A second [discovery pass](oracle/km/audit) used the nine implementation
+files at 47f64fcd2 with `kmutate FILE.lsrk --root . --run 'python3 oracle/mutate.py --wasm'`.
+Each copy joined its tests and committed vectors and ran development
+Wasm with Lean and Node. Of 353 trials, 334 were refused, none timed out
+and seven are [equivalent](mutation-survivors.tsv). Twelve led to
+directed regressions for the integer writer, manifest precedence, root
+and inline tables, absent fields, tuple width and stream progress. The
+suite also mutates the negative integer threshold. A reserved test
+binding named out initially failed to parse and became decoded_text.
+
+A list of two minimum subnormals with opposite signs has 23 input
+bytes and 656 JSON bytes. The old adapter reserved only 568. On a short
+output the new adapter grows a checked loan and calls K again. The
+regression compares the entire listing with Rust. The positive and
+negative integer thresholds also have short-buffer probes because
+the two formatting paths produce the same complete decimal string.
+
+## Compiler refresh
+
+The compiler moved from 378c10b8 to 2f0700f0 while the final directed
+checks were running. The driver rejected the changed checkout before
+publishing a mixed result. The remaining carrier run was stopped.
+The rerun uses a single Wasm linker argument for the 1 MiB stack.
+The earlier kmutate reports are from 378c10b8. Live checks on the new
+compiler include the directed regressions, generated comparisons and
+a negative control for each binding reached by the linked vectors.
+The generated cases reuse grammar components and boundary values.
+Counts measure comparisons, including repeated inputs.
+
+Seed 0x649bce11 drives one million cases each for plan value listings,
+calls, answers and manifest package names. Values cover all tag bytes,
+nested frames, arbitrary floating bits, bad UTF-8, short fields and
+control bytes. Envelopes vary key width, tuple and object forms,
+whitespace and byte bounds. Cargo names include inline, dotted and
+duplicate declarations. The comparison uses args_json, the original
+serde types and the same toml::Table reader as Rust. Public refusal
+text is compared for listings. Envelope and TOML refusals compare
+acceptance because detailed parser errors remain Rust. The generated
+answers use Called success and malformed cases. Other replies and
+patch writing have separate fixed cases.
+
+The final source archive at 060e89019 used 536 unique K declarations.
+Both clean checks left all 172 files in the two crate directories
+unchanged, including modification times. The linked vector example
+refused 10 individual early returns. The comparison and integration
+runs were on macOS arm64. Linux x86-64 remains untested.
+
+The 2f0700f0 rerun for carrier measured medians of 2.34 ms in Rust and 3.22 ms with K. Combined peak RSS was 2,179,072 bytes. The [nine pairs](oracle/timing-audit.txt) had matching checksums. These are shared-host microbenchmarks.
