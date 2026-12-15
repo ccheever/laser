@@ -1,15 +1,15 @@
 # File-host integration
 
-Results recorded for core, identity, disk, handles, log, segments, recovery, fill. Next in dependency order is volume. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
+Results recorded for core, identity, disk, handles, log, segments, recovery, fill, volume. Next in dependency order is native. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
 The table counts whole Rust files including the full length of partial files.
 Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 80 | 39,125 |
+| 0 | 76 | 36,328 |
 | 1 | 0 | 0 |
-| 2 | 4 | 1,074 |
-| 3 | 26 | 10,253 |
+| 2 | 3 | 1,816 |
+| 3 | 31 | 12,308 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -152,7 +152,8 @@ re-admit the same covered group.
 Rust owns slot storage and encoding, lease and log maps, the durable
 publication sequence, observed failures, directory sweep and physical
 repair. The adapter projects Option tags and scalar values from the
-current Rust owners. A single K result selects the next branch.## Fill
+current Rust owners. A single K result selects the next branch.
+## Fill
 
 K selects room, aligns the fill start, checks the half-room threshold
 and tracks witness debt identity, request counts and maintenance bytes.
@@ -163,7 +164,22 @@ Linux and Android room size and both seeded and ordinary minima.
 
 Rust still owns the mutable log, the window storage, the stream and
 barriers, selection of candidate maintenance writes, fill scheduling
-and the writes and allocation themselves.## Core integration
+and the writes and allocation themselves.## Volume
+
+K checks the log and run filename grammar, including canonical decimal
+notation and u32 bounds. The caller supplies one Unix leaf. The
+volume check imports the core decimal helper. The joined build has one
+definition.
+
+K checks membership and measured entries, rounds the live log's end,
+keeps floor space with saturation, and chooses Busy, Full, success or
+a resize before admission. It chooses the first byte to reserve for a
+run, propagates an absorbed error on success, and gives a recorded stop
+priority over unwinding a failed operation. Only failed calls without a
+stop roll back newly made paths.
+
+Rust still computes the web reservation and owns the volume, maps,
+leases, manifest decoding, file I/O, error payloads and unwind loop.## Core integration
 
 K owns pacing and admission in src/debt.rs and the tear unit in
 src/pool.rs. It also selects numbered file failures, computes tears,
