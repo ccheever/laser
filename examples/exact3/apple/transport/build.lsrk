@@ -147,3 +147,17 @@ pub fn at_piece(aliases: bool,part: u32,edit dst: Slice[u8]) -> u64:
   facets no_gc, fuel
   if aliases: return at_run(pattern: AT_BODY,part:,edit dst:)
   return at_run(pattern: AT_DECL,part:,edit dst:)
+
+// The whole worker spelling fits in the short path. Only K chooses
+// whether at_binding can see the complete prefix in a single request.
+@export_abi
+pub fn at_window(size: u64) -> u32:
+  if size<=8192: return 0
+  return 65536
+
+@export_abi
+pub fn at_fragment(src: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if src.len>dst.len: return false
+  let copied=at_copy(edit dst:,pos: 0,value: src)
+  return copied==as_u64(src.len)
