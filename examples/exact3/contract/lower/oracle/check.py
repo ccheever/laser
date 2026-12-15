@@ -23,8 +23,9 @@ env['K_ABI'] = str(work / 'abi')
 laser = env['LASER']
 bench = sys.argv[1:] == ['bench']
 only_groups = sys.argv[1:] == ['joined']
-if not bench and not only_groups and sys.argv[1:]:
-    sys.exit('usage: ./check.sh [bench|joined]')
+only_adapter = sys.argv[1:] == ['adapter']
+if not (bench or only_groups or only_adapter) and sys.argv[1:]:
+    sys.exit('usage: ./check.sh [bench|joined|adapter]')
 print('scratch', work, flush=True)
 initial=identity()
 print('compiler',initial['pins']['laser'],initial['compiler_sha256'],
@@ -39,6 +40,32 @@ def run(*args, cwd=work, log='command', success=True):
         print(p.stdout[-4000:])
         sys.exit(f'{log} failed ({p.returncode})')
     return p
+
+def run_adapter():
+    print('Running unmodified Rust test suites through the K library',flush=True)
+    print(run(sys.executable,oracle/'adapter/run.py',log='adapter').stdout,flush=True)
+    integration=json.loads((work/'integration.json').read_text())
+    overlay = json.loads((work/'overlay.json').read_text())
+    rust_files = sorted(path for path in overlay if path.endswith('.rs'))
+    return dict(adapter='python3 oracle/adapter/run.py in scratch after building libcombined.a',
+                overlay_sha256=overlay,
+                stock=json.loads((work/'stock.json').read_text()),
+                probe_sha256=json.loads((work/'probes.json').read_text()),
+                library='combined.lsrk',
+                replaced=[path for path in rust_files if (tree/path).is_file()],
+                added=[path for path in rust_files if not (tree/path).is_file()],
+                suites=integration)
+
+if only_adapter:
+    from groups import assemble, build_join
+    combined = build_join(run,work,laser,*assemble())
+    require_unchanged(initial, 'joined build')
+    result = dict(**initial, inventory=inventory, combined=combined, rung3=run_adapter(),
+                  scope='Record imports, joined library and adapter only. Group and foundation drivers excluded.')
+    require_unchanged(initial, 'adapter')
+    (work/'adapter.json').write_text(json.dumps(result,indent=2)+'\n')
+    print('Targeted adapter report', work/'adapter.json', flush=True)
+    sys.exit(0)
 
 if not bench:
     from groups import check
@@ -179,9 +206,7 @@ wasm=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
          *[x for name in entrypoints for x in ('--wasm-export','laser_'+name)],log='wasm_suite').stdout
 wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
 print(run('node',oracle/'wasm.js',str(total),log='wasm_run').stdout,flush=True)
-print('Running unmodified Rust test suites through the K library',flush=True)
-print(run(sys.executable,oracle/'adapter/run.py',log='adapter').stdout,flush=True)
-integration=json.loads((work/'integration.json').read_text())
+rung3=run_adapter()
 require_unchanged(initial, 'foundation and adapter')
 ev = dict(**initial, inventory=inventory, combined=combined, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),
@@ -197,14 +222,7 @@ ev = dict(**initial, inventory=inventory, combined=combined, host=platform.platf
                      generated=generated, tests=passed, vectors={t:len(v) for t,v in cases.items()},
                      mutations_refused=len(mutations),
                      wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa),
-          rung3=dict(adapter='python3 oracle/adapter/run.py in scratch after building libcombined.a',
-                     overlay_sha256=json.loads((work/'overlay.json').read_text()),
-                     stock=json.loads((work/'stock.json').read_text()),
-                     probe_sha256=json.loads((work/'probes.json').read_text()),
-                     library='combined.lsrk',
-                     replaced=['contract/lower/src/'+f.name for f in sorted((oracle/'adapter').glob('*.rs'))]
-                              +['contract/lower/src/'+p for p in ('tags.rs','tags/valued.rs','spelling.rs','roles.rs')],
-                     suites=integration))
+          rung3=rung3)
 report = json.dumps(ev,indent=2)+'\n'
 if failed_groups:
     (work/'partial.json').write_text(report)

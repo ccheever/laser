@@ -465,6 +465,13 @@ still builds, the default check continues through foundation and the
 adapter. It saves results in scratch as partial.json if a group failed,
 leaving published evidence unchanged.
 
+For a focused replay run `./check.sh adapter`. This tests the record
+imports, builds the full joined library and runs the same adapter
+suites as the default check. It leaves `adapter.json` in the printed
+scratch directory. It excludes the standalone group and foundation
+drivers and cannot update the crate's evidence. The report separates
+existing Rust files modified in the overlay from new Rust modules.
+
 Run `python3 -B oracle/coverage.py > "$work/aggregate.csv"`
 with a scratch directory in work to read all ledgers in one table.
 The command checks each path against the pinned tree and [partition](GROUPS.tsv).
@@ -477,7 +484,7 @@ Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 889 | 220 | 36 | 26 |
+| oracle | 824 | 913 | 220 | 36 | 26 |
 | oracle/adapter | 230 | 730 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
