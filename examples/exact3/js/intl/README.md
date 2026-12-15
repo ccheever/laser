@@ -36,7 +36,8 @@ its own implementation and replays both committed Rust vector sets and
 the K boundary tests. The default sample is 40 changes per local K file
 where available, with seed 1. See `$CARGO_TARGET_DIR/intl-mutations` for
 the TSV output. The tool returns nonzero if any mutation survives.
-[Survivors](mutation-survivors.tsv) records the reasoning for each one.
+See the [per-file counts](oracle/mutation-counts.tsv) and the
+[explanation for each survivor](mutation-survivors.tsv).
 
 ## Public interface
 
@@ -110,6 +111,6 @@ files are copied unchanged.
 Local K implementation files total 3,317 lines. The base snapshot
 has 804 lines. The static transition data occupies 3 lines.
 Separate scaffolding includes 2,168 lines of Rust harnesses and the Pilot driver,
-693 lines of adapter and ABI code, 329 lines of Python, 36 shell lines,
+693 lines of adapter and ABI code, 340 lines of Python, 36 shell lines,
 11 JavaScript lines and 635 lines of K boundary tests. This excludes manifests,
 locks, generated bindings, vectors and mutation data.

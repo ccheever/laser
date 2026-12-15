@@ -101,7 +101,8 @@ The replay passed 68/68 and the consumer traces matched byte for byte.
 
 The original trial projected the static chrono-tz rows at build time.
 The current implementation stores the table in K. The 597 names refer
-to 339 distinct transition arrays. The oracle reads the same table to
+to 339 distinct transition arrays. All 66,175 rows counted by name
+matched the earlier unshared projection byte for byte. The oracle reads the same table to
 make the UTC and three-zone subsets used by the smaller tests. K finds the transition
 by UTC time, floors milliseconds, converts days on a March-based 400-year
 cycle, interprets ICU packed Gregorian skeletons, names and glue, and
@@ -219,8 +220,9 @@ Inputs include every call from the inline tests, fixed extremes and a
 deterministic xorshift stream. Seeds are 7421 for twelve extra damaged
 blob bodies, 0x98bd12 for twenty option tuples and 13409 for nine raw
 binary64 samples. Each build replays the unmodified K program and
-generated assertions. For mutations only, the runner retains constants,
-types and the transitively reachable functions for the matching group.
+generated assertions. For mutations only, the runner retains types and the transitively
+reachable functions for the matching group. It skips the large zone
+constant if the group has no reference to it.
 Each source edit must match once and yield a reported test failure.
 The runner rejects a compilation error without a test failure report.
 
@@ -246,6 +248,12 @@ The session carries the failing marker ID to the adapter for error text.
 A call borrows separate resizable workspaces for number interpolation,
 currency samples or date, time and zone parts. A short write returns -1.
 `intl_grow` supplies the next capacity. The host retries on the same state.
+Two more native traces enlarge individual payloads in valid blobs. The
+percent output is 5,084 bytes with 251-byte grouping separators. The
+combined date and time is 537 bytes after adding 514 bytes to the
+morning label. Both outputs and cache counters agree with Rust. The
+separate K test checks the 4,096-byte intermediate refusal followed by
+success with exactly 5,083 intermediate and 5,084 output bytes.
 The clock test warms a plan, tries a zero-length output and retries with
 space, checking a single successful build across the three calls.
 
@@ -318,3 +326,26 @@ longer in all nine pairs. These measurements include host allocation,
 printing to owned strings and the K boundary. They only characterize
 this conversion workload. The range of the K measurements was
 5.929–21.003 ms, so comparisons across runs are sensitive to host load.
+
+The independent sweep used the default seed 1 and up to 40 faults per
+local file. The final [file counts and source hashes](oracle/mutation-counts.tsv)
+cover 20 files. Eighteen supplied 40 changes each. The static calendar
+data and the forwarding entry for built-in zones supplied zero sites.
+Of 720 changes, 697 were rejected and none timed out. The
+[23 remaining changes](mutation-survivors.tsv) preserve the returned
+values and state. These are arguments about specific edits. Sampling
+does not establish exhaustive branch coverage.
+
+The earlier sweeps exposed missing tests for malformed wire tables,
+fallback chains, plural rows, DFA transitions, exact buffer lengths,
+invalid date fields, currency affixes and Greek case mapping. The last
+cache rerun followed two targeted fixtures for explicit numbering
+systems and multi-scalar digits. It reduced three survivors to the
+one redundant length check already enforced by `intl_checked`.
+
+A focused cache run stopped because two boundary constants were emitted
+twice. The linker diagnostic was `redefinition of 'laser_rom_failed_INTL_TEST_SYMBOLS'`
+when reproduced in isolation. The driver now separates the test preamble,
+checks declaration uniqueness and surfaces compiler errors even when
+there is no JSON. The repaired cache fault failed two of its three groups.
+All 59 focused formatter edits were also rejected directly by Pilot.
