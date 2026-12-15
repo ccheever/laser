@@ -153,6 +153,9 @@ def integrated():
     src=work/"layout/api/src"
     install_lines(src)
     install_shape(src)
+    # Force Cargo to notice a restored (older mtime) stock file in a reused mirror.
+    for module in ("lines.rs","shaper.rs"):
+        (src/module).touch()
     for folder in ["tests","examples"]:
         for ref in (RUST/"layout/api"/folder).rglob("*.rs"):
             assert ref.read_bytes()==(work/ref.relative_to(RUST)).read_bytes()

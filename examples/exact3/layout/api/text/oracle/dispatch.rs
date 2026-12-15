@@ -4,6 +4,24 @@
 use exact_layout::*;
 use std::hash::{Hash, Hasher};
 
+// Retain the callback boundaries as well as the final DefaultHasher digest.
+#[derive(Default)]
+struct Writes(Vec<String>);
+impl Hasher for Writes {
+    fn write(&mut self, data: &[u8]) {
+        self.0.push(format!("bytes {data:?}"));
+    }
+    fn write_usize(&mut self, value: usize) {
+        self.0.push(format!("usize {value}"));
+    }
+    fn write_i32(&mut self, value: i32) {
+        self.0.push(format!("i32 {value}"));
+    }
+    fn finish(&self) -> u64 {
+        0
+    }
+}
+
 struct Cache(u32);
 impl InlineCacheTable for Cache {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -115,7 +133,11 @@ fn main() {
         },
     };
     probe!("glyph_eq", "line_value", 2, g == g.clone());
-    probe!("glyph_hash", "line_value", 6, hash(&g));
+    probe!("glyph_hash", "line_value", 6, {
+        let mut writes = Writes::default();
+        g.hash(&mut writes);
+        (hash(&g), writes.0)
+    });
     let row = LineRecord {
         glyphs: vec![g],
         ..Default::default()

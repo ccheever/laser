@@ -175,3 +175,13 @@ fn capacities_and_small_runs() {
         assert_eq!(s.shape(&req).glyphs[0].cluster, 1);
     }
 }
+
+#[test]
+fn unwinding_constructor_leaves_slot_empty() {
+    let c = InlineCacheSlot::default();
+    refuses(|| {
+        c.with_or_init(|| -> Cache<0> { panic!("constructor") }, |_| ());
+    });
+    assert_eq!(c.with_if_present(|v: &mut Cache<0>| v.0), None);
+    assert_eq!(c.with_or_init(|| Cache::<1>(22), |v| v.0), 23);
+}

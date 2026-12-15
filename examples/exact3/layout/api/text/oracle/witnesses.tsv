@@ -55,3 +55,15 @@ paragraph.lsrk	61	and	or	heap
 paragraph.lsrk	68	dense and free+1<n	false	heap
 paragraph.lsrk	68	dense and free+1<n	true	heap
 paragraph.lsrk	93	slots[p.id]==0	false	heap
+intern.lsrk	19	end>as_u64(data.len)	false	offer_limits
+intern.lsrk	45	>=	>	offer_limits
+intern.lsrk	123	or	and	offer_limits
+intern.lsrk	138	true	false	retired
+intern.lsrk	160	field==0	field!=0	wide
+intern.lsrk	160	store[at+10]==0	store[at+10]!=0	wide
+intern.lsrk	259	false	true	readers
+intern.lsrk	274	store[p+5]==0 and store[p+1]==LA_LINE_READING	true	readers
+lines.lsrk	128	state.lines==0xffffffff	false	line_overflow
+lines.lsrk	201	<	<=	contract_glyph
+lines.lsrk	209	<	<=	contract_text
+lines.lsrk	216	<	<=	contract_atomic
