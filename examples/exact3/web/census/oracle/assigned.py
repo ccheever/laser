@@ -83,6 +83,10 @@ def run_opt_in(work,tree,binaries,stage,trace,clean):
         cmd = runner+cmd
         trace.write_text('')
         env = {} if key=='lib' else {'EXACT_WEB_BAKE':bake}
+        # The evaluator's generated Wasm manifest specifies its own release
+        # LTO setting. The harness override is only for workspace rlibs.
+        if key!='lib':
+            cmd = ['env','-u','CARGO_PROFILE_RELEASE_LTO']+cmd
         prefix = '' if key=='lib' else 'EXACT_WEB_BAKE='+shlex.quote(bake)+' '
         stage['commands'].append(clean(prefix+shlex.join(cmd)))
         log,code = execute(work,tree/'web',label,cmd,**env)
@@ -90,7 +94,8 @@ def run_opt_in(work,tree,binaries,stage,trace,clean):
         entry = results[case] = dict(exit=code,summary=list(map(int,counts[-1])) if counts else [],
             bindings=sorted({r.split('\t')[-1] for r in trace.read_text().split('\n') if '\tweb_' in r}))
         expected = 3 if key=='lib' else 1
-        if code or entry['summary'] != [expected,0,0]:
+        if code or entry['summary'] != [expected,0,0] or (
+                case!='duo_lab_census_matches_its_awaited_refusals' and 'web_census_finish' not in entry['bindings']):
             path=Path('oracle/failures')/(label+'.txt')
             path.parent.mkdir(exist_ok=True)
             path.write_text(clean(log).strip()+'\n')

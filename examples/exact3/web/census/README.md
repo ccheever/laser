@@ -86,8 +86,10 @@ library and documentation. On Linux the web lead's offline runner blocks
 Internet sockets. Keep the original tests and receipts intact.
 
 The opt-in phase stages Cargo's assigned binaries, builds the workspace's
-exact-web-bake offline and supplies it to the three Duo Lab tests. These
-and the three extra census cases run separately from Cargo's normal counts.
+exact-web-bake offline and supplies it to the three Duo Lab tests.
+Those processes use the Wasm manifest's release LTO setting. The two
+publishing cases and the opt-in census group must reach web_census_finish.
+All six cases run separately from Cargo's normal counts.
 After a full run, `./check.sh editor`, `./check.sh bake` and
 `./check.sh controls` repeat the editor probe, staged Duo Lab checks and
 three local stock comparisons respectively. The last command checks
@@ -103,5 +105,5 @@ case through the mixed library cannot by itself earn a replay row.
 The Rust vector harness, editor probe and benchmark have 620, 27 and 30
 lines. Rust adapter fragments total 583 lines. The Python installer
 and integration driver have 81 and 197 lines. The assigned case runner
-has 110, the editor comparison 56 and local controls 56. All are test
+has 115, the editor comparison 56 and local controls 56. All are test
 scaffolding.

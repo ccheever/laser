@@ -1460,6 +1460,129 @@
       "equivalent": 1,
       "attempted": 16,
       "file": "entries.lsrk"
+    },
+    "bake-no-lto": {
+      "commands": [
+        "/usr/bin/python3 -B $WEB/oracle/offline.py cargo build --locked --offline -p exact-web-bake --message-format=json",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored prepare_duo_lab_census --exact",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_census_matches_its_awaited_refusals --exact",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_publication_matches_its_awaited_refusals --exact"
+      ],
+      "opt_in": {
+        "prepare_duo_lab_census": {
+          "exit": 0,
+          "summary": [
+            1,
+            0,
+            0
+          ],
+          "bindings": [
+            "web_census_data",
+            "web_census_hatch",
+            "web_census_replacements"
+          ]
+        },
+        "duo_lab_census_matches_its_awaited_refusals": {
+          "exit": 101,
+          "summary": [
+            0,
+            1,
+            0
+          ],
+          "bindings": [],
+          "failure_output": "oracle/failures/bake-no-lto-duo_lab_census_matches_its_awaited_refusals.txt"
+        },
+        "duo_lab_publication_matches_its_awaited_refusals": {
+          "exit": 101,
+          "summary": [
+            0,
+            1,
+            0
+          ],
+          "bindings": [
+            "web_census_data",
+            "web_census_hatch",
+            "web_census_replacements"
+          ],
+          "failure_output": "oracle/failures/bake-no-lto-duo_lab_publication_matches_its_awaited_refusals.txt"
+        }
+      },
+      "CARGO_PROFILE_RELEASE_LTO": "false"
+    },
+    "bake": {
+      "commands": [
+        "/usr/bin/python3 -B $WEB/oracle/offline.py cargo build --locked --offline -p exact-web-bake --message-format=json",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake env -u CARGO_PROFILE_RELEASE_LTO /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored prepare_duo_lab_census --exact",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake env -u CARGO_PROFILE_RELEASE_LTO /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_census_matches_its_awaited_refusals --exact",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake env -u CARGO_PROFILE_RELEASE_LTO /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_publication_matches_its_awaited_refusals --exact"
+      ],
+      "opt_in": {
+        "prepare_duo_lab_census": {
+          "exit": 0,
+          "summary": [
+            1,
+            0,
+            0
+          ],
+          "bindings": [
+            "web_census_admit",
+            "web_census_claims",
+            "web_census_data",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_hatch",
+            "web_census_omitted",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        },
+        "duo_lab_census_matches_its_awaited_refusals": {
+          "exit": 0,
+          "summary": [
+            1,
+            0,
+            0
+          ],
+          "bindings": []
+        },
+        "duo_lab_publication_matches_its_awaited_refusals": {
+          "exit": 0,
+          "summary": [
+            1,
+            0,
+            0
+          ],
+          "bindings": [
+            "web_census_admit",
+            "web_census_claims",
+            "web_census_data",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_hatch",
+            "web_census_omitted",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        }
+      }
     }
   }
 }
