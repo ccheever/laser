@@ -13,10 +13,13 @@ pub fn sa_checkpoint(turns, digest: u64, edit dst: Slice[u8]) -> u32:
 		dst[pos+1+i]=SA_HEX[as_u32(digest>>shift)&15]
 	return pos+17
 
+fn sa_short_pair(size: u32) -> bool:
+	return size<2
+
 @export_abi
 pub fn sa_parse(id: Slice[u8], edit pair: Slice[u64]) -> bool:
 	facets no_gc, fuel
-	if pair.len<2: return false
+	if sa_short_pair(size: pair.len): return false
 	var at: u32=0
 	while at<id.len and id[at]!=46:
 		at+=1

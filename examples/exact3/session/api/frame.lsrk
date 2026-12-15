@@ -34,6 +34,9 @@ pub fn sa_receive(line: Slice[u8]) -> i64:
 	if not base_accept(line): return -2
 	return 1
 
+fn sa_number_start(c: u8) -> bool:
+	return c==45 or (c>=48 and c<=57)
+
 // Serialization can produce a deeper document than a Value reader can
 // deserialize. Use the unpublished output loan as one byte per open
 // container. base_ignore checks structure. Check strings and numbers too,
@@ -49,7 +52,7 @@ fn sa_output_json(s: Slice[u8], edit scratch: Slice[u8]) -> bool:
 		if c==34:
 			if base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())!=6: return false
 			pos=state[0]
-		else if c==45 or (c>=48 and c<=57):
+		else if sa_number_start(c:):
 			if base_read_number(s:, start: pos, edit state: state.as_mut_slice())>=16: return false
 			pos=state[0]
 		else:
