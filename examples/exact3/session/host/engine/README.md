@@ -7,10 +7,10 @@ K decides the next request, what to retain, when to publish and how to fail.
 
 | Rust public item | K interface | Owner |
 |---|---|---|
-| Interim, Interim::launch | se_start, se_capture, se_copy | K launch sequencing, host lends client and app resources |
+| Interim, Interim::launch | se_start, se_capture, se_directory, se_read, se_design, se_digest, se_copy | K launch sequencing, host lends client and app resources |
 | Host::about | se_about | K initializes state, caller borrows foreign descriptor |
-| Host::send, Host::send_journaled | se_act, se_finish, se_append, se_present | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
-| Host::replay_copy, CandidateStyle::replay_candidate | se_copy | K selects checks and restoration, host owns returned carrier |
+| Host::send, Host::send_journaled | se_act, se_checkpoint, se_finish, se_append, se_present, se_reopen | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
+| Host::replay_copy, CandidateStyle::replay_candidate | se_probe, se_copy | K selects checks and restoration, host owns returned carrier |
 | StagedStyle::staged_style | se_style, se_spawn, se_walk, se_find | K sequences candidate, cleanup, callback and live replay. Host executes each request |
 
 Run ./check.sh with RUST_TREE pointing at the pin and the compiler and cache
@@ -46,9 +46,9 @@ launch snapshots, paths and construction of typed requests and responses. See re
 for remaining policy. No shipping Rust has been removed.
 
 Scaffolding outside the port includes 62 lines of Rust oracle code, 32
-benchmark lines, 187 Python runner and trace lines, 11 Wasm driver lines,
-1,064 adapter lines including the installer and 137 private K test lines.
-The optional combined runner adds 77 Python lines.
+benchmark lines, 202 Python runner and trace lines plus 22 replay lines, 11 Wasm driver lines,
+1,141 adapter lines including the installer and 218 private K test lines.
+The optional combined runner adds 83 Python lines.
 
 The immutable launch capture stores contract bytes in the first entry,
 then path and content spans for each design. K decides which existing
@@ -66,3 +66,23 @@ API into one scratch workspace. The runner gives each static library a
 distinct symbol prefix because they share vendored routines. It reruns
 the three Cargo suites and records the counts and K source digests in
 oracle/paired.json. The two per-crate checks remain independent.
+
+## File effects and tests
+
+The engine borrows one directory entry name at a time as OS bytes.
+K compares the last path component, skips .exact directories and
+distinguishes a file named .forma from a file with the forma extension.
+The host supplies ReadDir handles in a stack. Finishing the outermost
+directory ends traversal. The host drops the whole stack on I/O error.
+
+For each revision, K requests the optional manifest, then a sibling
+app.forma check if necessary. K selects the design before requesting
+app.contract, hashes the contents and writes either 16 hex digits or a
+read diagnostic. Reopen resets both revision counters after the client
+succeeds. K stores clock presence independently from the raw 64-bit value.
+
+Use Rust 1.100.1. The check regenerates the observed Rust tests, compares
+them to oracle/vectors.lsrk and adds private tests before replay. For a
+mutation run from this directory use
+`kmutate effects.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
+The command uses the K and vectors in each isolated copy.

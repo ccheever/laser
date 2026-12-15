@@ -25,7 +25,12 @@ impl Journal {
         let (x, a, b, c): (u64, &str, &str, &str) = match &r {
             Open(s) | Press(s) => (0, s, "", ""),
             Type { test_id, text } => (0, test_id, text, ""),
-            Clock { by_ms } => (by_ms.map_or(u64::MAX, f64::to_bits), "", "", ""),
+            Clock { by_ms } => (
+                by_ms.map_or(0, f64::to_bits),
+                if by_ms.is_some() { "+" } else { "" },
+                "",
+                "",
+            ),
             SetStyle {
                 test_id,
                 property,
@@ -95,7 +100,7 @@ impl Journal {
             6 => Back,
             7 | 13 => self.objects[x as usize].clone(),
             8 => Clock {
-                by_ms: (x != u64::MAX).then(|| f64::from_bits(x)),
+                by_ms: (a as u32 != 0).then(|| f64::from_bits(x)),
             },
             20 => SetToken {
                 name: text(a),
