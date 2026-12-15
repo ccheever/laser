@@ -1,61 +1,42 @@
 use exact_num as pin;
-use std::fs::File;
-use std::io::{BufWriter, Write};
-use std::sync::Mutex;
+use std::io::Read;
 
-#[path = "tests.rs"]
-mod tests;
-mod text_tests;
-
-static CASES: Mutex<Option<BufWriter<File>>> = Mutex::new(None);
-static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-fn case(kind: u32, param: u32, a: u64, b: u64, s: &str) {
-    assert!(
-        k::num_case(kind, param, a, b, s.as_bytes()).unwrap(),
-        "kind {kind} param {param} {a:x} {b:x} {s:?}"
-    );
-    COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let mut lock = CASES.lock().unwrap();
-    let w = lock.as_mut().unwrap();
-    w.write_all(&kind.to_le_bytes()).unwrap();
-    w.write_all(&param.to_le_bytes()).unwrap();
-    w.write_all(&a.to_le_bytes()).unwrap();
-    w.write_all(&b.to_le_bytes()).unwrap();
-    w.write_all(&(s.len() as u32).to_le_bytes()).unwrap();
-    w.write_all(s.as_bytes()).unwrap();
-}
-
-fn parse_case(s: &str) {
-    let wide = pin::parse_f64(s);
-    let narrow = pin::parse_f32(s);
-    assert_eq!(wide.is_ok(), narrow.is_ok());
-    let status = if s.is_empty() {
-        1
-    } else if wide.is_err() {
-        2
-    } else {
-        0
-    };
-    case(
-        0,
-        status,
-        wide.unwrap_or_default().to_bits(),
-        narrow.unwrap_or_default().to_bits() as u64,
-        s,
-    );
-    if status != 0 {
-        let err = pin::parse_f32(s).unwrap_err();
-        for (style, expected) in [err.to_string(), format!("{err:?}")]
-            .into_iter()
-            .enumerate()
-        {
-            let mut dst = [0; 64];
-            let w = k::num_error(&mut dst, status, style as u32, 0, u32::MAX, 0, 32).unwrap();
-            assert_eq!(w.status, 0);
-            assert_eq!(&dst[..w.end as usize], expected.as_bytes());
+fn replay() {
+    let bytes = std::fs::read("cases.bin").unwrap();
+    let mut input = bytes.as_slice();
+    let mut count = 0;
+    while !input.is_empty() {
+        let mut h = [0u8; 28];
+        input.read_exact(&mut h).unwrap();
+        let kind = u32::from_le_bytes(h[..4].try_into().unwrap());
+        let param = u32::from_le_bytes(h[4..8].try_into().unwrap());
+        let a = u64::from_le_bytes(h[8..16].try_into().unwrap());
+        let b = u64::from_le_bytes(h[16..24].try_into().unwrap());
+        let len = u32::from_le_bytes(h[24..].try_into().unwrap()) as usize;
+        let (text, rest) = input.split_at(len);
+        assert!(
+            k::num_case(kind, param, a, b, text).unwrap(),
+            "vector {count} kind {kind} {a:x} {b:x}"
+        );
+        if kind == 0 && param != 0 {
+            let status = param;
+            let s = std::str::from_utf8(text).unwrap();
+            let err = pin::parse_f32(s).unwrap_err();
+            for (style, expected) in [err.to_string(), format!("{err:?}")]
+                .into_iter()
+                .enumerate()
+            {
+                let mut dst = [0; 64];
+                let w = k::num_error(&mut dst, status, style as u32, 0, u32::MAX, 0, 32).unwrap();
+                assert_eq!(w.status, 0);
+                assert_eq!(&dst[..w.end as usize], expected.as_bytes());
+            }
         }
+
+        input = rest;
+        count += 1;
     }
+    println!("{count} K oracle records passed");
 }
 
 fn css(s: &str) {
@@ -87,7 +68,7 @@ fn css(s: &str) {
 }
 
 fn main() {
-    *CASES.lock().unwrap() = Some(BufWriter::new(File::create("cases.bin").unwrap()));
+    replay();
     let mut seed = 0x355122817u64;
     let alphabet = b"09.8eE+-x1 ";
     for i in 0..10000 {
@@ -173,72 +154,7 @@ fn main() {
             }
         }
     }
-    for i in 0..20000 {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        let v = if i % 2 == 0 {
-            f64::from_bits(seed)
-        } else {
-            ((seed >> 11) as f64) / 4.
-        };
-        let mut appended = String::from("@");
-        pin::push_js(v, &mut appended);
-        let s = pin::js(v);
-        assert_eq!(appended, format!("@{s}"));
-        case(2, 0, v.to_bits(), 0, &s);
-    }
-    tests::run();
-    text_tests::run();
-    piece_tests::run();
     templates(seed);
-    for v in [
-        f64::MAX,
-        f64::from_bits(1),
-        f64::MIN_POSITIVE,
-        1. / 3.,
-        1e23,
-        -0.0,
-        0.125,
-    ] {
-        for frac in [7, 19, 20, 100, 324, 1074, 1100] {
-            case(
-                1,
-                3,
-                v.to_bits(),
-                frac as u64,
-                &pin::Fixed(v, frac).to_string(),
-            );
-        }
-    }
-    CASES.lock().unwrap().take().unwrap().flush().unwrap();
-    println!(
-        "{} K oracle records passed",
-        COUNT.load(std::sync::atomic::Ordering::Relaxed)
-    );
-}
-
-mod piece_tests;
-
-trait Words {
-    fn words(&self) -> (u64, u64);
-}
-macro_rules! words {
-    ($tag:expr, $($ty:ty),+) => {$(
-        impl Words for $ty {
-            fn words(&self) -> (u64,u64) { ($tag,*self as u64) }
-        }
-    )+}
-}
-words!(3, u8, u16, u32, u64, usize);
-words!(4, i32, i64, isize);
-impl Words for pin::Shortest {
-    fn words(&self) -> (u64, u64) {
-        (5, self.0.to_bits())
-    }
-}
-impl Words for pin::Shortest32 {
-    fn words(&self) -> (u64, u64) {
-        (6, self.0.to_bits() as u64)
-    }
 }
 
 fn templates(mut seed: u64) {

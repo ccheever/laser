@@ -1,10 +1,5 @@
 source /Users/ccheever/k-port/lanes/num/lane-env.sh
-set -euo pipefail
-cd "$LANE_ROOT/laser/examples/exact3/num"
-export TMPDIR="$LANE_ROOT/scratch"
-d="$TMPDIR"
-cat records.lsrk decimal.lsrk writer.lsrk lib.lsrk date.lsrk digits.lsrk text.lsrk utf8.lsrk js.lsrk piece.lsrk > "$d/num.lsrk"
-cat "$d/num.lsrk" tests.lsrk text_tests.lsrk js_tests.lsrk piece_tests.lsrk oracle/replay.lsrk > "$d/tests.lsrk"
+source "$LANE_ROOT/laser/examples/exact3/num/oracle/join.sh"
 "$LASER" test "$d/tests.lsrk" --target=native64
 for target in native64 wasm32; do
   "$LASER" verify "$d/num.lsrk" --target="$target" --lean --json > "$d/$target.verify"
@@ -27,8 +22,9 @@ CHECK
 "$LASER" build "$d/tests.lsrk" "$@" --release --lean --target=native64 --emit-abi "$d" --json > "$d/replay-build.json"
 "$LASER" build "$d/tests.lsrk" "$@" --release --lean --target=wasm32 -o "$d/tests.wasm"
 mv "$d/tests.rs" "$d/bindings.rs"
-python3 oracle/fixtures.py
+
 cp oracle/check.rs "$d"
+bash oracle/bind.sh
 clang -std=c11 -O3 -ffp-contract=off -fstack-usage -c "$d/tests.c" -o "$d/replay.o"
 llvm-ar rcsD "$d/libreplay.a" "$d/replay.o"
 cd "$LANE_ROOT/rust"
