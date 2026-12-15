@@ -171,9 +171,36 @@ impl<'a> FnWitnessBuilder<'a> {
             entry_oct.clone()
         };
         let mut head_invs = self.extract_cut_invs(&loop_oct);
+        let mut prove_entry = Prover::new(&entry_hyps);
+        let mut capacities = Vec::new();
+        self.propose_capacity(&mut capacities, &entry_hyps);
+        let previous = self.preferred_bounds.len();
+        let counter = if iv_tracked && iv_ty == ScalarTy::U32 && !capacities.is_empty() {
+            self.output_bound(iv_v, start, end, body, &capacities, &mut prove_entry)
+        } else {
+            None
+        };
+        // @ref LLP 0043.025.009#revised-limits — an early continue
+        // and a later one must be able to cite the same positions.
+        if let Some((bound, projected)) = &counter {
+            // The first continue can precede any join. The strict loop
+            // guard then has no common position with later jumps. Try
+            // the weaker exit bound at the head as well, by induction.
+            for h in std::iter::once(bound).chain(projected).chain(&capacities) {
+                if !self.preferred_bounds.contains(h) {
+                    self.preferred_bounds.push(h.clone());
+                }
+            }
+        }
         self.prefer_loop_bounds(&mut head_invs);
         crate::stride::propose_bounds(&mut head_invs, &entry_hyps);
-        let mut prove_entry = Prover::new(&entry_hyps);
+        if counter.is_none() {
+            for h in capacities {
+                if !head_invs.contains(&h) {
+                    head_invs.push(h);
+                }
+            }
+        }
         let mut dropped_user_invs = Vec::new();
         let mut user_loop_invs = Vec::new();
         for inv_expr in invariants {
@@ -226,6 +253,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
             }
         }
+        let declared = self.active_user_invs.len();
         let guard_expr = PureExpr::Binary {
             op: BinOp::Lt,
             lhs: Box::new(PureExpr::Local(iv, Ty::Scalar(iv_ty), start.span())),
@@ -255,6 +283,12 @@ impl<'a> FnWitnessBuilder<'a> {
             saved_cont_hyps.clear();
             let mut body_hyps = kept_head.clone();
             body_hyps.extend(guard.clone());
+            // Forget abandoned trials before serializing the body again.
+            // A join following an increment may need the weaker form.
+            self.active_user_invs.truncate(declared);
+            if let Some((bound, _)) = &counter && kept_head.contains(bound) {
+                self.active_user_invs.push(shift_var_in_ineq(iv_v, -1, bound));
+            }
             let mut body_oct = loop_oct.clone();
             assume_cond(&mut body_oct, &guard_expr, true, &self.vmap);
             let bs = self.ser_stmts_with_exits(
@@ -284,6 +318,10 @@ impl<'a> FnWitnessBuilder<'a> {
             self.diag_notes.truncate(dn0);
             self.missing_bounds.truncate(missing);
             kept_head = next_kept;
+            if counter.is_some() {
+                let proposed = self.preferred_bounds.split_off(previous);
+                self.preferred_bounds.extend(proposed.into_iter().filter(|h| kept_head.contains(h)));
+            }
         };
         self.active_user_invs.truncate(prev_user_invs_len);
         for inv_expr in invariants {
@@ -298,13 +336,17 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
             }
         }
+        self.preferred_bounds.truncate(previous);
+        let projected = counter.and_then(|(bound, exit)| {
+            exit.filter(|h| kept_head.contains(&bound) && !kept_head.contains(h))
+        });
         let mut norm_exit = kept_head.clone();
         norm_exit.extend(limit.as_ref().map(|e| LinExprLocal::mk_le(e, &binder, 0)));
         let mut exit_invs = Vec::new();
         let mut c_exit = Vec::new();
         let mut prove_exit = Prover::new(&norm_exit);
         let mut prove_breaks: Vec<Prover<'_>> = saved_break_hyps.iter().map(|bh| Prover::new(bh)).collect();
-        for inv in &kept_head {
+        for inv in kept_head.iter().chain(&projected) {
             if let Some(pn) = prove_exit.prove(inv) {
                 if prove_breaks.iter_mut().all(|pb| pb.prove(inv).is_some()) {
                     exit_invs.push(inv.clone()); c_exit.push(pn);
