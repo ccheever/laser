@@ -47,10 +47,28 @@ fn p3_ct_clip(data: Slice[u8], tag: u32) -> u32:
 		return 0
 	return 0xffffffff
 
+fn p3_ct_hull(data: Slice[u8]) -> u32:
+	facets fuel
+	let len=data.read_u32_le(4)
+	let expected=data.read_u32_le(8)
+	var src: FixedArray[u32, 96]=fixed_new()
+	var store: FixedArray[u32, 192]=fixed_new()
+	var tmp: FixedArray[u32, 128]=fixed_new()
+	for j in 0..<len: src[j]=data.read_u32_le(12+4*j)
+	let code=p3_hull_seal(src: src.as_slice().take(len), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if code!=expected: return 100+code
+	if code!=0: return 0
+	let size=as_u32(p3_hull_words(n: src[0], f: src[1], corners: src[2]))
+	if size*4+12+len*4!=data.len: return 110
+	for i in 0..<size:
+		if store[i]!=data.read_u32_le(12+4*(len+i)): return 200+i
+	return 0
+
 @export_abi
 pub fn p3_probe_convex(data: Slice[u8]) -> u32:
 	facets fuel
 	let tag=data.read_u32_le(0)
+	if tag==7: return p3_ct_hull(data)
 	if tag>=4: return p3_ct_clip(data:, tag:)
 	if tag==0:
 		let s=p3_convex_clip_interval(lo: p3_ct_f(data:, i: 1), hi: p3_ct_f(data:, i: 2), a: p3_ct_f(data:, i: 3), b: p3_ct_f(data:, i: 4))

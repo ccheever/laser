@@ -17,3 +17,15 @@ replays the committed vectors on Wasm and the three native test arms,
 reharvests them from the pinned module and checks targeted mutations.
 The observer lives in oracle/cases.rs. Floating results compare by bit
 pattern including signed zeros, except NaNs which compare by class.
+
+## Hull loan
+
+The input has three counts for vertices, faces and corners, followed by
+vertex triples, face offsets including the last endpoint and the vertex
+index list. The caller obtains word counts from `p3_hull_words` and
+`p3_hull_scratch`. Only zero publishes the store. Status 1 rejects
+an open size, 2 a nonfinite coordinate, 3 an index or face size, 4 a
+plane, 5 face winding and 6 edge incidence. Status 7 means malformed
+transport and 8 means insufficient scratch or output. P3Hull's starts
+count words within this hull's store. The shape owner releases the
+scratch after seal and retains the store until the last query completes.

@@ -111,4 +111,70 @@ pub(super) fn run() {
             emit("plane",w);
         }
     }
+    let tetra=vec![z,V::X,V::Y,V::Z];
+    let faces=vec![vec![0,2,1],vec![0,1,3],vec![0,3,2],vec![1,2,3]];
+    hull(tetra.clone(),faces.clone());
+    hull(Vec::new(),faces.clone());
+    hull(tetra.clone(),Vec::new());
+    for value in [f32::NAN,f32::INFINITY,f32::NEG_INFINITY] {
+        let mut vertices=tetra.clone();
+        vertices.push(V::new(1.,value,3.));
+        hull(vertices,faces.clone());
+    }
+    for f in [vec![],vec![1,2],vec![0,1,4],vec![0,1,u32::MAX],vec![0,1,1],vec![0,1,2],vec![0,2,1,1],vec![0,2,1,3]] {
+        let mut other=faces.clone();
+        other[0]=f;
+        hull(tetra.clone(),other);
+    }
+    let mut repeated=faces.clone();
+    repeated.push(faces[0].clone());
+    hull(tetra.clone(),repeated.clone());
+    repeated.push(faces[0].clone());
+    hull(tetra.clone(),repeated);
+    let mut open=faces.clone();
+    open[2]=faces[1].clone();
+    hull(tetra.clone(),open);
+    for factor in [1e-30,1e-6,0.25,2.,256.,1e16,1e30] {
+        hull(tetra.iter().map(|&v|v*factor).collect(),faces.clone());
+    }
+    let box_faces:Vec<_>=(0..6).map(|j|g.face(j).to_vec()).collect();
+    for i in 0..12 {
+        let a=point();
+        let scale=V::new(1.+i as f32,2.,3.);
+        let vs=(0..8).map(|id|a+scale*g.local_point(id)).collect();
+        hull(vs,box_faces.clone());
+    }
+}
+
+fn hull(v:Vec<V>,faces:Vec<Vec<u32>>) {
+    let mut src=vec![v.len() as u32,faces.len() as u32,faces.iter().map(|f|f.len() as u32).sum()];
+    for &p in &v { put(&mut src,p); }
+    let mut pos=0;
+    src.push(0);
+    for f in &faces { pos+=f.len() as u32; src.push(pos); }
+    src.extend(faces.iter().flatten());
+    let mut w=vec![7,src.len() as u32,0];
+    w.extend(&src);
+    match ConvexHull3D::seal(v,faces) {
+        Ok(h) => {
+            let g=Geometry{kind:Kind::Hull(Shared::new(h.clone())),centre:V::ZERO,axes:[V::X,V::Y,V::Z]};
+            w.extend(&src[..3]);
+            w.push(g.edges().len() as u32);
+            put(&mut w,h.lo);
+            put(&mut w,h.hi);
+            w.push(h.inner_radius.to_bits());
+            w.extend(&src[3..]);
+            for j in 0..g.face_count() { put(&mut w,g.normal(j)); }
+            w.extend(g.edges().iter().flatten());
+        }
+        Err(StepError::Invalid(why)) => {
+            w[2]=match why {
+                "closed hull"=>1,"nonfinite scalar"=>2,"hull indices"=>3,
+                "convex hull plane"=>4,"convex face winding"=>5,"hull edge incidence"=>6,
+                _=>panic!("{why}"),
+            };
+        }
+        Err(e) => panic!("{e:?}"),
+    }
+    emit("hull",w);
 }

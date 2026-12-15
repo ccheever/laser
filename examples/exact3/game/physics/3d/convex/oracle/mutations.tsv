@@ -15,3 +15,10 @@ dedup	if count==0 or not p3_convex_same	if count==0 or p3_convex_same
 deepest	return -p3_convex_depth(w:, n:)	return p3_convex_depth(w:, n:)
 area	if gm_abs(area)>1.0e-12:	if gm_abs(area)<1.0e-12:
 gain	factor*p3_convex_area	0.0*p3_convex_area
+hull-count	n<4 or f<4	n<=4 or f<4
+hull-coordinates	not gm_finite3(p)	false
+indices	s[first+i]>=h.vertices.count	s[first+i]>h.vertices.count
+winding	gm_v3_dot(a: turn, b: n)>0.0	gm_v3_dot(a: turn, b: n)>=0.0
+plane	gm_v3_dot(a: n, b: d)<=eps	gm_v3_dot(a: n, b: d)>=eps
+incidence	tmp[i+2]==tmp[i+6]	tmp[i+2]!=tmp[i+6]
+radius	distance<radius	distance>radius

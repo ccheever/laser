@@ -199,6 +199,62 @@
     {
       "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
       "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 1
     }
   ],
   "vectors": {
@@ -208,21 +264,22 @@
     "pair": 44,
     "box": 48,
     "reduce": 44,
-    "plane": 44
+    "plane": 44,
+    "hull": 36
   },
-  "sha256": "7e0a5697cf89bd076c177580b5277f6f63002961be9162891190519b7c8aa891",
-  "vectors_sha256": "8d8d970564f793aa2164b5ee7bef1654bfbf3ee20340865835ff37735cfaea1f",
-  "wasm_vectors": 274,
-  "three_arm_tests": 274,
+  "sha256": "81d48056f51cad6a5d10d74e2425b2aadad476c3e03010fee3aa5b0d8142238d",
+  "vectors_sha256": "46eebe90c231de7c9b7448cc2ca82727afffb5cb8091e67eee11d536a312f19c",
+  "wasm_vectors": 310,
+  "three_arm_tests": 310,
   "native64": {
-    "approved": 212,
-    "residual": 22
+    "approved": 305,
+    "residual": 140
   },
   "wasm32": {
-    "approved": 212,
-    "residual": 22
+    "approved": 305,
+    "residual": 140
   },
-  "rust_vectors": 274,
+  "rust_vectors": 310,
   "rejected": [
     "clip",
     "span",
@@ -240,6 +297,13 @@
     "dedup",
     "deepest",
     "area",
-    "gain"
+    "gain",
+    "hull-count",
+    "hull-coordinates",
+    "indices",
+    "winding",
+    "plane",
+    "incidence",
+    "radius"
   ]
 }
