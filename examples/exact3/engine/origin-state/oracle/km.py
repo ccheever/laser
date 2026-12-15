@@ -73,7 +73,11 @@ def prepare():
             if item.get('executable'):
                 name=item['target']['name']
                 exe=lib/name
-                shutil.copy(item['executable'],exe)
+                if exe.exists(): exe.unlink()
+                try:
+                    os.link(item['executable'],exe)
+                except OSError:
+                    shutil.copy(item['executable'],exe)
                 exes[name]=exe.name
         assert 'adapter_state' in exes and 'adapter_time' in exes and 'adapter_notebook' in exes and len(exes)==16,exes
         (lib/'executables.json').write_text(json.dumps(sorted(exes)))
@@ -123,7 +127,7 @@ def native(name, out):
         assert not status and result.value==int(flag),(test,status,result.value)
     print(len(tests),'native K replays passed',flush=True)
 
-def integration(out):
+def integration(out,full=True):
     env=os.environ.copy()
     key='DYLD_LIBRARY_PATH' if darwin else 'LD_LIBRARY_PATH'
     env[key]=os.pathsep.join([str(out),str(lib),*([env[key]] if env.get(key) else [])])
@@ -133,9 +137,11 @@ def integration(out):
     call([lib/"adapter_notebook"],env=env,cwd=base/"int")
     for name in json.loads((lib/'executables.json').read_text()):
         if name.startswith('adapter_'): continue
+        if not full and name not in ('origin_adapter','compiled'): continue
         call([lib/name,'--quiet','--test-threads=1'],cwd=base/'int',env=env,timeout=45)
 
 def portable(out):
+    os.environ['PATH']=str(base/'bin')+os.pathsep+os.environ['PATH']
     module=out/'portable_tests.lsrk'
     module.write_text(traces.portable_tests(batches()))
     wasm=module.with_suffix('.wasm')
@@ -162,4 +168,4 @@ if __name__=='__main__':
                 portable(out)
             else:
                 native('time' if mode=='time' else 'state',out)
-                integration(out)
+                integration(out,full="--full" in sys.argv)

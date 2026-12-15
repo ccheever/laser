@@ -57,7 +57,10 @@ fn os_call(edit h:Arena[u32], op,a,b,c,d,e:u32, x:u64) -> u32:
 	if op==16: return os_markers(edit h:,action:a)
 	if op==17: return os_extra(h:,finish:true)
 	if op==18: return os_fits(edit h:,answer:a)
-	if op==19: return os_bit(os_answer(edit h:,answer:a,current:b!=0))
+	if op==19:
+		if (h[a]==3 or h[a]==4) and os_posted(h)==0: return 2
+		if h[a]==11 and h[OS_PAGED]==0: return 2
+		return os_bit(os_answer(edit h:,answer:a,current:b!=0))
 	if op==20: return os_begin(edit h:)
 	if op==21: return os_publish(edit h:,offered:a,stood:b!=0,mark:c!=0)
 	if op==22:
@@ -106,4 +109,11 @@ fn os_call(edit h:Arena[u32], op,a,b,c,d,e:u32, x:u64) -> u32:
 		h[OS_POS]=os_bit(h[a]==1 and h[h[a+1]]==1)
 	if op==51: return os_bit(os_lookup(h:,v:h[OS_SITES],key:a,off:0)!=OS_NONE)
 	if op==52: return 21+a
+	if op==53: return os_bit(x>4294967295 or (a!=0 and x==4294967295))
+	if op==54: return os_bit(x>=as_u64(a))
+	if op==55:
+		let site=os_at(h:,v:h[OS_SITES],i:a)
+		let names=h[h[OS_JOB]+1]
+		if h[site+3]!=OS_NONE and h[site+4]!=OS_NONE and os_lookup(h:,v:names,key:h[site+4],off:1)==OS_NONE:
+			if h[site+3]>=b or h[site+4]>=b: return 1
 	return 0

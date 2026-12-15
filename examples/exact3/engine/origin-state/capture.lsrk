@@ -186,18 +186,31 @@ fn os_next_up(bits:u64) -> u64:
 	if bits==0x7ff0000000000000: return bits
 	return bits+1
 
+// These statuses denote Rust invariant panics. Keep them distinct
+// from exhaustion (36), which is an ordinary admission refusal.
+fn os_numeric(h:Arena[u32],row,field:u32) -> u32:
+	if os_tag(h:,a:row)!=4: return 101
+	if field>=h[row]: return 102
+	if os_tag(h:,a:h[h[row+1]+field])!=1: return 103
+	return 0
+
 fn os_stamp(edit h:Arena[u32], steps,rows,n,field:u32, floor:u64) -> u32:
 	var high=floor
 	for i in 0..<n:
 		h[73]+=1
 		let row=h[h[rows+1]+i]
+		let err=os_numeric(h:,row:,field:)
+		if err!=0: return err
 		let val=os_load(h:,p:h[h[row+1]+field])
 		if f64_from_bits(val)>f64_from_bits(high): high=val
 	let count=h[steps]
 	for i in 0..<count:
 		h[74]+=1
 		let s=h[h[steps+1]+i]
+		if h[s]!=1 and h[s]!=2: return 104
 		let row=h[s+2]
+		let err=os_numeric(h:,row:,field:)
+		if err!=0: return err
 		let at=h[row+1]+field
 		let x=os_load(h:,p:h[at])
 		let y=os_next_up(high)
