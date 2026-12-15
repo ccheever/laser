@@ -2,13 +2,17 @@ pub fn test_cr_record_oracle() -> bool:
 	if not cr_arg_case(s: b"\x7b\x22\x62\x22\x3a\x22\x78\x22\x2c\x22\x61\x22\x3a\x5b\x31\x2e\x35\x2c\x31\x2e\x35\x5d\x7d", wanted: b"\x01\x01\x07\x06\x03\x08\x09"): return false
 	if not cr_arg_case(s: b"\x7b\x22\x5c\x75\x30\x30\x36\x31\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x62\x22\x3a\x22\x78\x22\x7d", wanted: b"\x05\x03\x08\x09"): return false
 	return true
-pub fn test_cr_descending() -> bool:
-	var rows: FixedArray[u64, 384]=fixed_new()
+fn cr_descending_insert(edit rows: Slice[u64]) -> bool:
 	var count: u32=0
 	for j in 0..<64:
 		let i=63-j
-		count=cr_sites_mount(edit rows: rows.as_mut_slice(), count:, slot: i, gen: 0, node: CR_NONE-i, control: CR_NONE, text: b"")
+		count=cr_sites_mount(edit rows: rows, count:, slot: i, gen: 0, node: CR_NONE-i, control: CR_NONE, text: b"")
 		if count!=3+j*6: return false
+	return true
+
+pub fn test_cr_descending() -> bool:
+	var rows: FixedArray[u64, 384]=fixed_new()
+	if not cr_descending_insert(edit rows: rows.as_mut_slice()): return false
 	if cr_node(rows: rows.as_slice(), slot: 0, gen: 0)!=4294967296: return false
 	if cr_node(rows: rows.as_slice(), slot: 1, gen: 0)!=4294967295: return false
 	if cr_node(rows: rows.as_slice(), slot: 2, gen: 0)!=4294967294: return false

@@ -1148,9 +1148,17 @@ fn descending() {
     for i in 0..4096 {
         assert_eq!(sites.node(exact_core::SlotId::initial(i)).unwrap().0,u32::MAX-i);
     }
+    println!("fn cr_descending_insert(edit rows: Slice[u64]) -> bool:");
+    println!("\tvar count: u32=0");
+    println!("\tfor j in 0..<64:");
+    println!("\t\tlet i=63-j");
+    println!("\t\tcount=cr_sites_mount(edit rows: rows, count:, slot: i, gen: 0, node: CR_NONE-i, control: CR_NONE, text: b\"\")");
+    println!("\t\tif count!=3+j*6: return false");
+    println!("\treturn true");
+    println!("");
     println!("pub fn test_cr_descending() -> bool:");
-    println!("\tvar rows: FixedArray[u64, 384]=fixed_new()\n\tvar count: u32=0");
-    println!("\tfor j in 0..<64:\n\t\tlet i=63-j\n\t\tcount=cr_sites_mount(edit rows: rows.as_mut_slice(), count:, slot: i, gen: 0, node: CR_NONE-i, control: CR_NONE, text: b\"\")\n\t\tif count!=3+j*6: return false");
+    println!("\tvar rows: FixedArray[u64, 384]=fixed_new()");
+    println!("\tif not cr_descending_insert(edit rows: rows.as_mut_slice()): return false");
     for i in 0..64 {
         let node = sites.node(exact_core::SlotId::initial(i)).unwrap().0;
         println!("\tif cr_node(rows: rows.as_slice(), slot: {i}, gen: 0)!={}: return false",u64::from(node)+1);
