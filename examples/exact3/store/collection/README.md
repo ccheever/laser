@@ -14,26 +14,26 @@ See coverage.csv for the evidence behind each group.
 | layout::layout_key | layout_key | Layout writer |
 | storage::{collection_prefix,head_key,state_key,primary_key,marker,order_key} | collection_prefix, head_key, state_key, primary_begin and primary_push, marker, database_key | Storage writer borrows descriptor and values |
 | storage::PrimaryRecord {body,identity,position,generation,stamp,apart}, encode, decode | primary_encode, primary_decode, check_record, record_fill and the collection-api word layout | Record arena owns rows and summaries |
-| Engine, new, new_with_local_collections | engine_schema, engine_open, engine_index and engine_event | Partition owns authority, jobs, tickets, lease, maintenance debt, durable bit and store handle |
+| Engine, new, new_with_local_collections | partition, grant, engine_schema, engine_open, engine_index and engine_event | Partition owns authority, jobs, tickets, lease, maintenance debt, durable bit and store handle |
 | PreparedOpen, flat, take_layout, attach | flat_begin, flat_step, layout_step and engine_open | Preparation owns unpublished layout until taken or committed |
 | Engine::{store,into_store} | caller borrow and move of the opaque Store handle | Borrow or transfer host handle |
 | Engine::{source_grant,source_grant_for,source_read_grant,end_grant,lose_reply} | engine_gate, engine_find, ticket_filter, lease_close and engine_event | Partition validates grant, retires tickets and fences unknown replies |
 | PartitionGrant, begin_page, cancel_page, apply, repeated_head, fits_packet | engine_gate, ticket_add, ticket_filter, apply_begin, engine_repeat and engine_packet | Grant borrows engine. Only committed work publishes edits |
 | SourceGrant, resume, record, records | engine_resume, record_key and record_scan | Bound source borrows partition and lends record bytes to visitor |
-| SourceGrant::{begin_page,cancel_page,apply,apply_with_records,apply_with_local,fits_packet,fits_packet_with_local} | engine_gate, ticket_add, ticket_filter, apply_begin, engine_stage, engine_extra and engine_packet | Source checks precede admission. Partition charges staged edits and discards on refusal |
+| SourceGrant::{begin_page,cancel_page,apply,apply_with_records,apply_with_local,fits_packet,fits_packet_with_local} | engine_gate, ticket_add, ticket_filter, engine_answer, apply_begin, engine_stage, engine_extra and engine_packet | Source checks precede admission. Partition charges staged edits and discards on refusal |
 | Engine::{resume,lookup,coverage,apply_local,mark_hole,maintain,maintenance_owed,reclaim,page_visits} | engine_resume, engine_record, mark_request, local_point, marks_stage, engine_work, engine_event, reap_init and point_count | Partition owns marks, generation counters, reclaim cursors and debug visit counters |
 | OriginLinks, ProjectedOrigin, ProjectedOrigin::LINKS | origin_select, catalog and the caller projection callback | Descriptor selects projection once |
-| Engine::{new_origin,new_origin_selected,confirm_origin}, OriginPort::{open,head,edit,read} | origin_select, origin_gate, origin_confirm, recover, origin_decode, origin_edit and project_begin | Origin owns epoch and catalog authority, partition owns fence |
-| Engine::{open,open_for,move_to,demand_generation,current,close,take_receipt,return_credit} | lease_open, lease_publish, lease_move, lease_live, lease_close, lease_pending and lease_credit | Window owns one lease and credit, revision, presented base, pending refresh and repair |
-| View {head,anchor,low,high}, rows | lease_settle, view_index and view_slot with a borrowed typed iterator | Lease owns held run, readers borrow the visible range |
+| Engine::{new_origin,new_origin_selected,confirm_origin}, OriginPort::{open,head,edit,read} | origin_tx, origin_select, origin_gate, origin_confirm, recover, origin_decode, origin_edit and project_begin | Origin owns epoch and catalog authority, partition owns fence |
+| Engine::{open,open_for,move_to,demand_generation,current,close,take_receipt,return_credit} | refresh, lease_equal, lease_open, lease_publish, lease_move, lease_live, lease_close, lease_pending and lease_credit | Window owns one lease and credit, revision, presented base, pending refresh and repair |
+| View {head,anchor,low,high}, rows | run_walk, run_take, lease_settle, view_index and view_slot with a borrowed typed iterator | Lease owns held run, readers borrow the visible range |
 | Checkpoint {id,page,next,rows}, new, matches_rows | checkpoint_new, checkpoint_read, checkpoint_write and matches_rows | Page derives private offset, active and staging spaces, validates digest |
 | PagedCollection, admit, attach, prepare_open | page_admit, page_fields, page_layout, flat_begin and flat_step | Admitted descriptor owns declaration digest |
 | PreparedPages, attach | flat_step, page_resume and page_probe | Preparation transfers ownership to served store |
 | ServedPages, page, read, store, into_store, maintain, reclaim | page_plan, project_begin, host Store borrow and move, engine_work and page_reclaim | Page session owns visible space and retired jobs |
-| ServedPage, head, checkpoint, rank_rows, commit | paged_head, page_receipt, page_rank, page_walk, page_commit and page_publish | Attempt owns staged records until strict commit. Cancellation discards staging |
+| ServedPage, head, checkpoint, rank_rows, commit | paged_head, page_receipt, page_rank, page_walk, page_stage, page_post, page_submit, page_commit and page_publish | Attempt owns staged records until strict commit. Cancellation discards staging |
 | Probe support (private to file-host) Layout, Shape, Edit, Version, key, span, demand | probe_schema, probe_size, probe_edit, probe_text, probe_bytes, probe_cuts and probe_demand | Probe schedule owns fixture and edits |
-| Probe Backend, Operation, Timed, Commit, Metered, Open, native, sqlite, Given, Asked | probe_name, probe_begin, probe_offer, probe_meter, probe_serve, probe_pending, probe_given and probe_ask | Meter owns counters. Host performs clock and storage requests |
-| Probe Label, Traffic, Totals, Reply, Between, ns, event, calls, pace, run | probe_format, probe_io, probe_totals, probe_times, probe_ns, probe_call, probe_rank, probe_wait, probe_prepare and probe_args | Driver owns schedule and printed fields |
+| Probe Backend, Operation, Timed, Commit, Metered, Open, native, sqlite, Given, Asked | probe_resource, probe_timed, probe_name, probe_begin, probe_offer, probe_meter, probe_serve, probe_pending, probe_given and probe_ask | Meter owns counters. Host performs clock and storage requests |
+| Probe Label, Traffic, Totals, Reply, Between, ns, event, calls, pace, run | probe_sync, probe_measure, probe_pace, probe_lines, probe_format, probe_io, probe_totals, probe_times, probe_ns, probe_call, probe_rank, probe_wait, probe_prepare and probe_args | Driver owns schedule and printed fields |
 
 ## Checks
 
@@ -69,11 +69,12 @@ the version lookup, the transient pressure flag and deletion. Staged jobs
 use a separate index and merge only on commit. Only private Rust tests
 can request a map view of the keys.
 
-Origin selection uses origin_select, origin_gate and recover. K holds
+Origin selection uses origin_link, origin_select, origin_gate and recover.
+The origin_tx cursor selects preparation, commit and confirmation. K holds
 the failure state and the admitted catalog across operations. The shim
 performs get_many, the optional family probe, and a strict commit for
 a new origin. For ordered reads K retains positions, chooses the gather,
-checks completeness and supplies the output slots. Callers supply their
+checks completeness and supplies the output slots through project_next. Callers supply their
 product-specific links.
 
 The origin edit journal lives in origin_records.lsrk. K retains the
@@ -102,50 +103,61 @@ The host session checks rebuild and link the owners in the copy.
 Page writes use page_walk and page_plan to issue mark, gather, point
 and retirement work. Page sessions retain the checkpoint and debt flags
 in K word buffers. Typed rows and product descriptors are borrowed.
-page_commit selects token refusal, retry or strict submission. The
+page_commit selects token refusal, retry or strict submission. K stages
+the checkpoint words and uses page_post and page_submit to select
+the next operation after every storage completion. The
 host applies the selected operations to the partition. The page set
 in pages.lsrk is shared with replacement batches.
 
 Point edits use point_position, rows_slot and the point action
 sequence in point_apply.lsrk. K owns gathering, duplicate detection,
 slot selection, generation checks, write ordering and final counts.
-The adapter lends the key and index buffers. It also lends typed slots
+The row_load and write_next cursors select retained heaps and the
+next write. The adapter lends the key and index buffers. It also lends typed slots
 for the original API values associated with the K index. These slots
 and the unpublished write owner expire together.
 
 Replacement batches use apply_begin, apply_delta and page_protect.
+delta_step and replace_step own the row, omission and run indices.
 K binds the source, schedules ticket and coverage lookups, enforces
 the offered range and journals deferred effects. The adapter projects
 the selected edits into typed values and dispatches point and mark calls.
 
 Coverage uses marks_stage to request both endpoint reads, the bounded
 change scan, run updates, retirements, job creation and writeback.
-The sorted point and counter buffers belong to one unpublished batch.
+mark_range, mark_overlay and mark_write control the scan bounds,
+overlay precedence and publication. Point and counter buffers belong
+to one unpublished batch.
 K owns their layout and the live, retired and durable flags. The
 caller frees those buffers after publication or refusal.
 
 Reclamation uses reap_init, reap_next, reap_visit, reap_emit and
 reap_save. K owns the visit limit, bounded delete groups, progress
-and the fallback cursor. Rust performs ordered Store ranges, forwards
+and the fallback cursor. reclaim_batch and reclaim_drain determine
+when to submit or resume. Rust performs ordered Store ranges, forwards
 the requests and presents the selected deletion log as a Store batch.
 
 The view index uses view_edit, view_slot, view_range and view_index.
 The adapter lends slots for typed row and point projections. K owns
 the sorted index, notice selection, cache budget and field reuse.
-The receipt diff uses the wire representation of each held value.
+notice_walk, notice_visit and notice_update choose the pass, item and
+action. The receipt diff uses the wire representation of each held value.
 
 The window controller in window.lsrk uses a 15-word lease frame and
-a session counter. K reserves grants and serials, tracks demand and
+a session counter. lease_equal and refresh route each request to an
+existing view or a new read. K reserves grants and serials, tracks demand and
 revision, charges cached changes, and orders delivery, acknowledgement,
 repair and retirement. Rust lends slots for the typed demand, current
 view, last acknowledged view and outstanding receipt.
 
 The reader issues bounded coverage and data requests through scan_step.
 K validates the returned keys, selects gather slots, and patches held
-fields with the collection API completion routine. The run controller
+fields with the collection API completion routine. patch_next selects
+which outstanding field to request. The run controller
 uses held_size, run_reuse, run_local, run_center, run_target, run_extend,
 run_counts, run_slot and trim. It selects the anchor and fetch order,
 measures the wire image, and decides which contiguous rows to publish.
+run_walk, run_pair and run_take drive both sides of the anchor.
 The adapter projects caller values and presents the ordered slots as a
 Rust iterator. Store calls and user projection callbacks run on the host.
 
@@ -154,24 +166,28 @@ the immutable index for grant and collection lookups. engine_gate,
 engine_event, engine_stage, engine_publish and engine_work decide
 authority, the token transition, publication and maintenance. The
 store handle belongs to the caller, which also holds typed projections
-of the publication flags. Failed reads can retire authority. A lost
+of the publication flags. partition owns the flag word, grant binds the
+source handle and engine_answer interprets the delivery completion. Failed reads can retire authority. A lost
 commit reply additionally resets durability and closes the view.
 
 The file-host probe uses probe_schema, probe_parse, probe_name,
 probe_edit, probe_text, probe_bytes, probe_cuts and probe_demand. Rust
 holds static projections of the two descriptors and their labels.
 
-
 Probe commit recording uses probe_begin, probe_entry, probe_offer,
-probe_meter, probe_serve and probe_pending. The adapter executes the
+probe_meter, probe_serve and probe_pending. probe_resource and
+probe_timed schedule host initialization and timed calls. The adapter executes the
 selected commit, maintenance and close operations. Rust supplies the
 Instant and FileIo samples and lends typed event storage. K folds those
 samples in probe_io and selects report fields, decimal encodings,
-percentile ranks and JSON layouts. The host writes the resulting lines.
+percentile ranks and JSON layouts. probe_lines accepts acknowledgments
+from the output stream. An error stops the report at the failed write.
 
 The driver uses probe_args, probe_prepare, probe_history, probe_fill,
 probe_age, probe_version, probe_wait, probe_read and probe_reopen.
-The version book and phase cursors live in caller buffers. Rust resolves
+probe_measure, probe_pace and probe_sync select commit, drain, reopen,
+verification and output operations. The version book and phase cursors
+live in caller buffers. Rust resolves
 the path and opens the requested backend, supplies the clock, sleeps,
 dispatches requested engine calls and projects results for comparison.
 The adapter also provides the spelling of usage and error messages.
@@ -248,10 +264,10 @@ The 21 ignored file-host sync cases ran on 005.
 
 ## Results
 
-All 24 source rows have integrated native evidence. Nine are complete.
-The other 15 retain Rust control flow or host operations detailed in
-coverage.csv. All 78 test and fixture rows are replayed. The inventory
-uses newline counts and totals 39,061 lines.
+All 24 source rows (8,419 lines) are complete at native rung 3.
+All 78 test and fixture rows (30,642 lines) are replayed at that rung.
+The inventory counts newline bytes and totals 39,061 lines. Host
+operations and typed projections are listed per file in coverage.csv.
 
 The enabled run includes duplicate imports across Cargo binaries.
 Of the 40 distinct ignored collection cases in the earlier release

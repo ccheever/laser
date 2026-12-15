@@ -1103,3 +1103,28 @@ pub fn test_col_paged_lengths() -> bool:
 	if col_page_keys(id: 1,source: 2,edit keys: key.as_mut_slice().take_mut(48)): return false
 	var state: FixedArray[u64,8]=fixed_new()
 	return col_page_plan(head: 1,load: 1,state: state.as_slice(),edit plan: h.as_mut_slice().take_mut(4))==0
+
+@export_abi
+pub fn test_col_engine_capacity() -> bool:
+	var spec: FixedArray[u32,28]=fixed_new()
+	if not col_probe_schema(layout: 1,edit words: spec.as_mut_slice()): return false
+	var h: FixedArray[u64,7]=fixed_new()
+	return not col_engine_index(spec: spec.as_slice(),edit h: h.as_mut_slice())
+
+@export_abi
+pub fn test_col_report_limits() -> bool:
+	var out: FixedArray[u8,32]=fixed_new()
+	var v: FixedArray[u64,5]=fixed_new()
+	var totals: FixedArray[u64,5]=fixed_new()
+	totals[4]=18446744073709551614
+	v[4]=1
+	if not col_probe_totals(edit totals: totals.as_mut_slice(),given: v.as_slice()) or totals[4]!=18446744073709551615: return false
+	let numbers=v.as_slice().take(0)
+	if col_probe_render(pattern: b"#",numbers:,parts: b"",edit dst: out.as_mut_slice())!=0: return false
+	if col_probe_render(pattern: b"!",numbers:,parts: b"",edit dst: out.as_mut_slice())!=0: return false
+	if col_probe_render(pattern: b"x",numbers:,parts: b"a",edit dst: out.as_mut_slice())!=0: return false
+	let n=col_probe_format(kind: 21,numbers: v.as_slice().take(1),parts: b"\x00\x00\x00\x01x",edit dst: out.as_mut_slice())
+	if not col_eq(a: out.as_slice().take(n),b: b"\"call\":0,x"): return false
+	if col_probe_lines(edit cursor: v.as_mut_slice().take_mut(2),completed: 1,ok: true,replies: 1,due: true)!=7: return false
+	if col_probe_lines(edit cursor: v.as_mut_slice(),completed: 1,ok: true,replies: 0,due: true)!=7: return false
+	return col_probe_lines(edit cursor: v.as_mut_slice(),completed: 7,ok: true,replies: 1,due: true)==7
