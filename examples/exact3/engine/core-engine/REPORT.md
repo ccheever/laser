@@ -460,3 +460,9 @@ engine/oracle/turn-comparison.json. This is a partial lib.rs claim.
 The sorted index now halves the interval for at most 31 comparisons.
 A u32-length word store can hold at most 2^31 minus one keys. The
 older equality-based loop is being audited separately.
+
+When the two engine tests were first assembled together, the generator
+failed with `AttributeError: 'int' object has no attribute 'tests'`.
+The local wake turn number shadowed the new Python module. Renaming
+the local to index restored the assembled suite, including 118 targeted
+changes. The default sampled audit also includes turn.lsrk.

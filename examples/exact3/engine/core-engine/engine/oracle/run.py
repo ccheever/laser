@@ -50,9 +50,9 @@ def suite(text):
             width, height, font, expected = args
             samples.append((width, height, font, expected))
         elif kind == 'wake':
-            session, turn, payload, expected, count = args
+            session, index, payload, expected, count = args
             raw = literal(struct.pack('<7Q', *payload))
-            tests += (f'\tif not ce_test_wake(session:{session},turn:{turn},data:{raw},'
+            tests += (f'\tif not ce_test_wake(session:{session},turn:{index},data:{raw},'
                       f'verdict:{expected},count:{count}): return false\n')
         elif kind == 'life':
             data.extend(struct.pack('<12I', *args))
