@@ -25,3 +25,4 @@ for package in exact-game-core exact-game-camera; do
     }
     grep '^test result:' "$TMPDIR/$package.log"
 done
+source "$VIEWS/oracle/adapter/render.sh"
