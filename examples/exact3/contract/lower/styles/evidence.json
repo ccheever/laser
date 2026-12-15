@@ -2794,7 +2794,118 @@
     "full_vectors": 18876,
     "wasm_tests": 1231,
     "wasm_approved": 22521,
-    "wasm_residual": 2136
+    "wasm_residual": 2136,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[296:322], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 26,
+      "first_seed": 296,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_absolute_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed1_absolute_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed2_absolute_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_absolute_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_absolute_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_absolute_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_absolute_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_absolute_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_absolute_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_absolute_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_absolute_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_absolute_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_absolute_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed13_class_select_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed14_class_select_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed15_class_select_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed16_class_select_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed17_class_select_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed18_class_select_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed19_class_select_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed20_class_select_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed21_class_select_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed22_class_select_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed23_class_select_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed24_class_select_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed25_class_select_0",
+          "first_input": 0
+        }
+      ]
+    }
   },
   "pairs": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",

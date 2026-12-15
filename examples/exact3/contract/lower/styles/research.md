@@ -604,3 +604,8 @@ arms, overrides, and written and unwritten occurrences. The 60 focused
 three-arm tests passed. Lean approved 3,274 of 5,268 sites. The adapter
 still combines expressions, handles missing styleable properties and
 asks the selection producer to build its choice tree.
+
+All 26 mutations of absolute and class_select were refused on the
+selection checkpoint. Twenty-two failed with the first 48 inputs of
+their family. Four first failed in the next window. Origin reached
+class_find and class_absolute. Lower reached both as well as class_select.
