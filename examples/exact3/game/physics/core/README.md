@@ -98,7 +98,10 @@ network request or external runtime package is needed. The default
 command rewrites evidence with only the checks it just ran. Extended
 mode is needed to reproduce the full downstream coverage.
 
-The `modules` file specifies the joined K source. The build takes the
+The `modules` file lists the full K input, including the dependencies
+of optional vendor code. Three direct tests of its concatenation run
+on the native arms and Wasm. For the smaller runtime source use
+`python3 oracle/join.py` from this directory. The build takes the
 transitive functions needed from game/math, game/data and game/collide.
 It uses game/core page validation and base 004 order directly. Shared
 records live in types.lsrk or the corresponding unchanged vendor file.
@@ -157,7 +160,7 @@ The adapter is the executable specification of the Rust projections.
 The 3,450 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
 programs use 950 lines. The adapter uses 461 Rust and 1,009 Python
-lines. Build, traversal and evidence scripts add 784 Python lines.
-The checks use 1,124 K lines including shape fixtures, eight lines of
+lines. Build, traversal and evidence scripts add 804 Python lines.
+The checks use 1,157 K lines including shape fixtures, eight lines of
 JavaScript and 13 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.
