@@ -94,6 +94,11 @@ def harvest(bench=False):
         return
     run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','harvest.rs',*flags)
     (work/'harvest_flags.json').write_text(json.dumps(flags))
+    (work/'cross.rs').symlink_to(src/'oracle/cross.rs')
+    run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','cross.rs',
+        *flags,'-L.','-lstatic=schema')
+    report['digest_comparisons']=int(run(2,'./cross'))
+    assert report['digest_comparisons']==10800
     vectors = run(2,'./harvest')
     assert vectors.encode()==gzip.decompress((src/'oracle/vectors.gz').read_bytes())
     assert stock

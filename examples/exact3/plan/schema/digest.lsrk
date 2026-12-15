@@ -85,10 +85,32 @@ fn plan_core_abi_digest(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> 
 
 // Immutable indexing uses JSON null for missing keys. Match before
 // removing prose, including inside an object-valued extension.
-fn plan_schema_match(s: Slice[u8], ends: Slice[u32], ext, name: u32) -> bool:
+// Only JSON float zero compares equal across two canonical spellings.
+// Preserve both spellings in the bytes subsequently passed to SHA-256.
+fn plan_schema_skip_sign(s: Slice[u8], ends: Slice[u32], i: u32) -> u32:
 	facets no_gc
+	if s[i]==45 and ends[i]==i+4 and s[i+1]==48 and s[i+2]==46 and s[i+3]==48: return i+1
+	return i
+
+fn plan_schema_match(s: Slice[u8], ends: Slice[u32], ext, name: u32) -> bool:
+	facets no_gc, fuel
 	if name==s.len or s[name]==110: return ext==s.len or s[ext]==110
-	return plan_schema_same(s:, ends:, a: ext, b: name)
+	if ext==s.len: return false
+	var a=ext
+	var b=name
+	while a<ends[ext] and b<ends[name]:
+		if s[a]==34:
+			if s[b]!=34 or not plan_schema_same(s:, ends:, a:, b:): return false
+			a=ends[a]
+			b=ends[b]
+		else:
+			if s[a]!=s[b]:
+				a=plan_schema_skip_sign(s:, ends:, i: a)
+				b=plan_schema_skip_sign(s:, ends:, i: b)
+				if s[a]!=s[b]: return false
+			a+=1
+			b+=1
+	return a==ends[ext] and b==ends[name]
 
 // Write a range of complete tokens to the table message, dropping prose
 // only after the opcode selection. Never need a tape for the larger message.
