@@ -2194,3 +2194,36 @@ The production Wasm module occupies 542,358 bytes.
 This build and sweep used compiler 335a4d45. The coordinator
 advanced the pin to 3214567e during final Wasm compilation. The
 build's frozen pair stayed unchanged throughout.
+
+## Closed scalar argument dispatch
+
+[observed] The evolving argument reader applies no field plan to a
+scalar. The decoder dispatches on the registered body. GDReader.ty
+returns the decoded word, keeping the read bits of noncanonical NaNs.
+Encoding uses Game Data's canonical bits. The import helper extracts
+the existing reader and codec from Delivery and the number and
+description functions from History. The flat World join includes the
+two helpers because it has no History module. Core links each once.
+The import probe supplied dependencies for all 49 layouts and accepted
+37 on 3214567e. Both standalone World targets verified with 1,339
+checks approved out of 2,492. The isolated codec passed two native
+parity and Wasm tests at 174/209, with 35 residual checks.
+
+[observed] The sweep rejected 106 of 109 changes, with no timeouts.
+One widened a precondition beyond every registered game. Both other
+edits changed the unused size parameter of the end-of-input operation.
+See shared/mutation-survivors.tsv. The seam applies to five remaining
+paths with 3,842 lines. Aggregate codecs, named shapes and migrations
+still need separate operations.
+
+[observed] Seed 0x46edc70abe60752f produced 1,000,008 scalar inputs
+including every one-byte bool, truncations, trailing bytes, signed
+zero and multiple NaN payloads. Native and Wasm each matched the
+original Reader and Writer for all 257,061 accepted values, 240,988
+early ends and 501,959 invalid inputs. The comparison includes payload
+bits, canonical output, error variant, byte position and complete
+display bytes. Both bypass controls failed at input zero. The twelve
+shared suites passed 42 tests on all native arms and Wasm.
+The joined build in core.zQPBreNT passed on both targets with
+7,279/13,090 checks approved and 5,811 residual checks per target.
+The production Wasm module occupies 572,062 bytes.

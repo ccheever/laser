@@ -272,3 +272,19 @@ Do not use the low-level held-list edits to reorder the admitted queue.
 Compact or release a batch only when no live directory still uses it.
 These operations manage the directory. Events still owns decoding,
 press and contact validation, tick admission, hashing and save framing.
+
+## Scalar argument codecs
+
+Import shared/argwire.lsrk and the data_codec.lsrk sibling generated
+by oracle/base/wire_provider.py. The sibling exposes Game Data's
+GDReader. It uses the layout compiled once in the joined core.
+
+| Name | Contract |
+|---|---|
+| gc_wire_decode | Given a registered tag from 0 through 5, return GDReader with code zero and the word in ty on success. Reject missing bytes, invalid bools and trailing bytes. |
+| gc_wire_reason | Write the Game Data diagnostic into caller storage. Returns zero on success or the message length for an argument error. Reserve 64 bytes. |
+| gc_wire_encode | Write at the given offset. Return the next offset or 4294967295 on invalid tag, invalid word or insufficient space. Floats use Game Data canonicalization. |
+
+Tags 0 through 5 denote unit, bool, u32, u64, f32 and f64 in that
+order. Select the tag from registration. Never take it from a message.
+Aggregate types need a separate schema and traversal.

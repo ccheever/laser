@@ -2306,3 +2306,34 @@ through a comparison unwind and retain the committed camera across
 retry. The Scene callback in shared/presentation.lsrk only implements
 the resize case. LookRows, the detached Scopes proof, PendingBreaks
 and the stored rig operations remain on the waiting list.
+
+## Argument codec callbacks
+
+### Schema
+
+For tests/data.rs use shared/argwire.lsrk for scalar Arguments.
+Feed the registered kind to gc_wire_decode and compare the complete
+gc_wire_reason result on failure. Shape evolution of aggregate types
+still uses the schema plan. Generate the data_codec.lsrk sibling via
+oracle/base/wire_provider.py from the core directory.
+
+### History
+
+For src/sim.rs and tests/edges.rs replace DecodeArgs for unit, bool,
+u32, u64, f32 and f64 with gc_wire_decode in shared/argwire.lsrk.
+Keep the tag from registration. Reject nonzero code before publishing
+the sealed word or enqueuing an argument. Put the bits in the typed
+argument pool. Use gc_wire_encode for EncodeArgs with the same tag.
+
+### Content
+
+In src/content.rs pass the validated word from gc_wire_decode in
+shared/argwire.lsrk to the registered scalar initializer. Keep the
+initial arguments pinned after later argument edits.
+
+### Saves
+
+In src/save.rs encode a scalar sealed argument with gc_wire_encode
+from shared/argwire.lsrk into the output frame. Pass the exact value
+span to gc_wire_decode on load and forward gc_wire_reason for errors.
+Validate the surrounding schema and frame before installing the claim.

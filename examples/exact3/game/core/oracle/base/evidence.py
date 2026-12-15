@@ -182,6 +182,19 @@ def shared_checks():
     verify_trace('arguments', 4, 'words', 192, 'argument observations')
     verify_trace('equality', 3, 'cases', 378, 'comparison and retry cases', 'compare/', 'compare')
     verify_trace('boxes', 4, 'cases', 29, 'clone and cleanup histories', 'compare/box-')
+    wire = reports['argwire']
+    assert wire['three_arm'] >= 2
+    pattern = r'accepted (\d+) ended (\d+) invalid (\d+)'
+    native = re.fullmatch('Native '+pattern, text('wire-native.log'))
+    wasm = re.fullmatch('Wasm '+pattern, text('wire-wasm.log'))
+    assert native and wasm and native.groups() == wasm.groups()
+    counts = list(map(int, native.groups()))
+    assert sum(counts) == 1_000_008 and min(counts) > 0
+    for control in ('skip', 'replace'):
+        assert text('wire-'+control+'.log').startswith('Mismatch at ')
+    wire.update(generated=sum(counts), seed='0x46edc70abe60752f',
+                accepted=counts[0], end=counts[1], invalid=counts[2],
+                refused=['skip', 'replace'])
     manifest = text(g/'shared/join').splitlines()
     for name in manifest:
         assert digest(g/'shared'/name) == digest(Path('shared')/name)

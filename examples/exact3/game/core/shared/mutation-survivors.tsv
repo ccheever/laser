@@ -21,3 +21,6 @@ presentation.lsrk	28	4	5	The widened bound admits only tag 4, handled by the pre
 presentation.lsrk	34	false	true	The reservation initializes a spare changed bit. The first publication overwrites the whole row. A failed reservation retains a zero active prefix.
 presentation.lsrk	34	0	1	The initial value of a spare row is never read. First publication assigns the active value from the simulation.
 presentation.lsrk	34	0	1	The initial before word of a spare row is overwritten with the first publication. A failed reservation exposes no row.
+argwire.lsrk	36	5	6	This weakens a precondition. All registered decoders and the checked host trace pass only tags 0 through 5, so no valid call changes.
+argwire.lsrk	38	0	1	The size argument is read only for op 0. Unit calls gd_boundary with op 6, which compares reader position with input length.
+argwire.lsrk	41	0	1	The finish check uses op 6 and ignores the size argument. Positions are independently checked against Rust for trailing bytes.

@@ -6,6 +6,7 @@ mkdir "$out/shared"
 cd "$out/shared"
 cp "$here/"*.lsrk .
 python3 "$here/../oracle/base/shape.py" "$here/.."
+python3 "$here/../oracle/base/wire_provider.py" "$here/.."
 for driver in *_test.lsrk; do
     name=${driver%_test.lsrk}
     "$LASER" test "$driver" --target=native64 | tee "$name.tests"
