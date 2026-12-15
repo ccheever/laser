@@ -1233,3 +1233,17 @@ four-patch slice with no prefix, a malformed coefficient count at the
 encoder and a short buffer for the sky colour replacement. The other
 three changes have equivalent results as recorded in the sky ledger.
 The widened gate passed at 11:37 with 11 batches and 99 refusals.
+
+## Local shadow checks
+
+The configuration and shader gate passed 64 configurations, the list
+identifiers, 12 shader variants and all 32 directed changes at 11:37.
+At 11:38 npm run check passed in 26.82 seconds, including 22 caps
+tests and 2,120 references in 49,145 files with zero unchecked.
+
+The initial fit replay reported “suite.g3_atlas_scene ... Lean cutpoint
+check failed. Function not proved.” Splitting candidate decoding from
+output checking preserved all 24 scenes and passed the Wasm replay.
+The initial native harness failed E0308 at local_shadows.rs:279:52
+in both generic implementations. The generated binding takes the
+two-word G3LocalShadowWork by value. Removed the extra borrow.

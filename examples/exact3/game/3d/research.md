@@ -498,3 +498,28 @@ storage only after validation. The slot request pairs binding 13 for
 the lighting payload with binding 15 for the texture. The preset row
 keeps exposure separate from the sun, fill, environment and optional
 atmosphere submissions. All five rows compare the raw words with Rust.
+
+## Local atlas ordering and cache lifetime
+
+The local shadow opt-in is keyed by scope and owner, separately from
+the existing lamp and spot components. A sorted bank puts part zero
+before the two reserved light parts. A linear pass can then mark both
+lights while still admitting an unmarked lamp with a short range.
+The token in each row selects a retained core owner. K orders instance
+keys by their bytes, including the shorter prefix case. On retirement
+the caller releases the handles no longer selected by K.
+
+The shadow camera uses the interpolated pose or a resolved socket.
+An unresolved binding withholds the light. A socket's forward and up
+axes come from transformed points with the translation removed. Taking
+two cross products re-orthogonalises the frame before fitting a spot.
+
+There are two different orders in the output. Depth allocation visits
+quantised squared distances and breaks equal distances by complete key.
+A six-face request which cannot fit consumes no slots, so a later spot
+can still use the space. The cluster lookup then needs assignments in
+key order. Each tile combines 16 reverse-Z matrix words, four UV words
+and four parameters. Freshness is per view. In the 24-scene observer
+the second identical frame writes nothing and a fresh frame republishes
+the same bytes. The observed Rust functions are the original fit,
+projection, tile writer and frame hook with recording destinations.
