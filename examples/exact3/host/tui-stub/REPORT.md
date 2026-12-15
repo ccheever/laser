@@ -1,76 +1,112 @@
 # exact-tui-stub lead report
 
-The crate is partial. The lead ported the reload group and froze
-types.lsrk before planning the other six writers. PLAN.md and GROUPS.tsv
-cover all 19 Rust files and 14,089 physical lines once. An inventory
-check against the pinned tree verified file names, group order, line
-counts, exclusive ownership and the three lead coverage rows. Split
-coverage follows WORKAROUNDS.md R6. The 16 files and 12,720 lines in
-the other groups have no lead coverage claim.
+The port is partial. The lead took all seven groups in dependency
+order and kept the frozen types and path partition unchanged. Every
+group has a check and evidence. The root table covers reload. The
+six other tables live with their groups. Each Rust path appears once.
 
-| Highest lead rung | Files | Rust lines | Status |
+| Highest rung | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
-| 0 | 1 | 29 | lib.rs untouched |
+| 0 | 5 | 2,708 | lib.rs and four integration test files untouched |
 | 1 only | 0 | 0 | |
-| 2 | 2 | 1,340 | wake.rs complete (50), reload.rs partial (1,290) |
-| 3 | 0 | 0 | |
+| 2 | 14 | 11,381 | wake.rs complete, 13 source files partial |
+| 3 | 0 | 0 | No dependent crate |
 | 4 | 0 | 0 | |
+| Total | 19 | 14,089 | |
 
-Rust lines measure file scope. Only wake.rs is complete. K drives pipe
-setup and cleanup, bounded history, text conversion, registry ordering,
-metric publication, hot reload generation changes, status updates,
-callback and timer control, request IDs, JS validation and object keys.
-The Rust overlay retains live VM resources, dispatch code, allocations,
-thread synchronization, aggregate and promise construction, exceptions
-and channels. No test file has been counted as replayed by the lead.
+Only the 50 lines of wake.rs are in a fully replaced source file. The
+11,331 lines of partial files are their total size. K implements the
+decisions listed in README.md. Rust still supplies live services and
+some state and algorithms. No original test file earns replay credit.
 
-## Results
+## Verification
 
-* The native library with unchanged helpers has 475 Lean approvals and
-  200 residual sites. K tests passed 50 per arm on native O3, native
-  ASan/UBSan and Pilot, plus 50 on Wasm. There are 690 vector assertions
-  including 26 scripted wake histories with observed descriptor release.
-* Phase and overlay parsing matched one million generated inputs each.
-  Those include 365,089 malformed UTF-8 inputs. Overlay returned 604,948
-  exact error messages on valid strings.
-* All 28 explicit K mutations failed tests. The eight kmutate jobs
-  refused 317 of 320 seeds. Three equivalents remained and no seed timed
-  out in the final runs. See mutation-results.tsv and mutation-survivors.tsv.
-* The stock crate and mixed adapter passed the same 15 unmodified
-  default integration tests each. The tests reached 19 TUI exports.
-  The linked probe reached all 21, including the real pipe, and matched
-  438 vector assertions. The audit rejected every individual early
-  return and the unmodified stock substitution. Cargo metadata found
-  zero dependents. Native results apply to Linux x86-64.
-* The ring baseline includes nine optimized triples of 200,000 pushes.
-  Median wall times were 9.334 ms Rust, 11.055 ms second Rust run and
-  11.602 ms K. All peak RSS readings were 12 MiB. Noise precludes a
-  conclusion about speed.
-* Repository checks passed, including 22 budget regression tests and
-  zero invalid or unchecked references.
+The following totals combine the original reload and surface replay
+with the five further group suites. The two focused replays and the
+20 shared-record tests are excluded to avoid counting the same cases
+twice. See the root and group evidence.json files for commands and pins.
 
-## Blockers and failures
+| Suite | Tests per target | Rust assertions | Generated comparisons | Explicit faults caught |
+| --- | ---: | ---: | ---: | ---: |
+| Reload and surface | 78 | 941 | 8,000,000 | 55 |
+| Serve | 12 | 210 | 3,000,000 | 5 |
+| Kernel | 27 | 829 | 0 | 6 |
+| Build | 6 | 162 | 4,000,000 | 5 |
+| Worker | 6 | 144 | 0 | 5 |
+| Driver | 10 | 352 | 4,000,000 | 6 |
+| Total | 139 | 2,638 | 19,000,000 | 82 |
 
-* src/lib.rs needs feature gates and reexports for the other owners.
-  Public reexports in the K facade probe returned
-  `lib.lsrk: K line 1: expected fn or pub fn`.
-* src/reload.rs still needs a VM and heap owner and a worker integration
-  boundary for root lifetimes and reentrant callbacks. The extern and
-  slice-field failures are reproduced in BLOCKERS.md. The mixed runtime
-  cannot establish full replacement.
-* There is no dependent at the Rust pin for the second half of rung 3.
-  The coordinator can staff surface, serve, kernel, build, worker and
-  driver from GROUPS.tsv. The two TCP tests are feature gated and
-  outside the allowed network scope.
-* The original mutation of an unbounded metrics loop failed to terminate.
-  The bounded implementation was retested. The earlier archiver, Rust
-  keyword and test-double errors and fixes are in BLOCKERS.md and
-  research.md. No failing port test was waived.
-* The full branch whitespace check reports
-  `vendor/plan/kernel-helpers/types.lsrk:52: new blank line at EOF.`
-  This vendored types file must stay identical to its provider. The
-  byte comparison passed and the authored files passed git diff --check.
+All six suites passed on native O3, native ASan/UBSan, Pilot and
+Wasm under Node. The generated total counts comparisons per operation.
+Several operations share a generated input. The 19 implementation
+modules caught 752 of 760 sampled mutations with no timeouts. The
+eight equivalent changes are documented in mutation-survivors.tsv
+and driver/mutation-survivors.tsv. The seeded early returns were
+rejected for all 51 exports in the linked probes.
 
-Next integration needs the six named writers and a K-capable Ibex
-resource boundary. Keep shipping Rust. See README.md for reproduction
-and the measured size of all excluded scaffolding.
+All 20 shared declarations passed through sibling consumers on all
+four targets. All 22 vendor files matched their providers, including
+base snapshot 006. With RUST_TREE unset, the two archives built with
+1,272 Lean approvals and 504 residual checks for reload and surface
+and 1,413 approvals and 540 residual checks for the joint library.
+
+The final root check passed with the same 15 named default Rust tests
+in the stock and adapted packages. The adapted tests reached 40 of
+51 K exports. The separate linked probes reached every export. The
+original harvest matched 689 assertions. The stock substitution
+produced no K call markers. The repository checks passed, including
+22 budget tests and the reference scan with zero errors and zero
+unchecked references.
+
+## Timing
+
+The ring benchmark ran nine optimized triples of 200,000 pushes.
+Median wall times were 5.774 ms for Rust, 5.493 ms for a second Rust
+run and 6.632 ms for K. Each peak RSS was 14,942,208 bytes. The
+paired K changes ranged from −7.15% to +36.37%. The workload covers
+history and its call boundary. No performance claim extends to the
+terminal, compiler or VM.
+
+## Blockers
+
+See BLOCKERS.md for the source operations, minimal probes and observed
+diagnostics. The next integration needs the following providers.
+
+* The module facade requires feature gates and public reexports.
+  The compiler rejected the public import in lib.lsrk.
+* Reload, surface and wire still depend on Ibex object lifetimes,
+  exceptions, recursive conversion, JS dispatch and terminal storage.
+* Serve needs the JS and Tokio/HTTP transport. Two net tests require
+  TCP, which the lane prohibits. No network test ran.
+* The raster actor still needs a VM, rooted external buffers, deadlines
+  and a transferable mailbox.
+* Build still needs WireHeader and WireDiag codecs, Ibex compilation,
+  executable packaging, watched directories, child and socket I/O.
+* Worker still needs the Promise and ticket registry, channels,
+  concurrency and GC root delivery.
+* Driver still needs live swap and rollback effects, embedded payload
+  boot, terminal rendering and ownership transfer from the worker.
+* Offline Cargo metadata has no package depending on exact-tui-stub.
+  A genuine dependent test cannot run at this pin. The mixed package
+  also lacks full K implementations of the above operations.
+
+## Failures and corrections
+
+The first build integration saw a partially written worker directory
+and printed `FileNotFoundError: [Errno 2] No such file or directory:
+'oracle/probe.rs'`. An isolated checkout initially lacked
+`../../host/terminal/color.lsrk`. Supplying the unchanged provider
+and rerunning the committed build and worker snapshots passed. Their
+adapted tests reached 34 and 37 exports respectively. The driver
+vector generator originally left a trailing blank line. Removing it
+and regenerating the vectors resolved the whitespace check.
+
+The first samples missed a zero-byte reservation, a frame consisting
+only of its prefix, invalid profile input and equal-deadline identity.
+New vectors or private state checks covered these cases. Earlier
+archive arguments, syntax, private imports, bounded search, timeouts,
+Lean cutpoint failures and Wasm view invalidation are recorded with
+their output and fixes in research.md, BLOCKERS.md and the group
+studies. One example was `Error: laser_test_tui_args_decode` after
+Wasm memory growth. Refreshing the view passed the same binary.
+No compiler or vendor source was modified to resolve a failing test.

@@ -1,0 +1,14 @@
+pub fn test_web_draw_refusals() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	var status: FixedArray[u32,1]=fixed_new()
+	if web_draw_turn(source: b"", script: b"", mode: 3, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_draw_turn(source: b"\xff", script: b"", mode: 1, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_draw_turn(source: b"", script: b"\xff", mode: 2, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return web_draw_turn(source: b"", script: b"", mode: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())==-1
+
+pub fn test_web_draw_oom() -> bool:
+	var buf: Arena[u8]=arena_new(1)
+	if web_draw_put(edit buf:, s: b"ab"): return false
+	if web_draw_hook(s: b"x", hook: b"x", replacement: b"r", edit buf:)!=1: return false
+	if web_draw_hook(s: b"ax", hook: b"x", replacement: b"", edit buf:)!=1: return false
+	return web_draw_hook(s: b"xb", hook: b"x", replacement: b"", edit buf:)==1

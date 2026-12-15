@@ -217,7 +217,20 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
                 ""
             },
             pick!("", "/- ", "x, ", "name = ", "a = 1, ", "style = "),
-            pick!("a)", "a, a)", "x=1)", "style=\"x\")", "", &id, ")", lit)
+            pick!(
+                "a)",
+                "document)",
+                "switch)",
+                "multiple)",
+                "autofocus)",
+                "a, a)",
+                "x=1)",
+                "style=\"x\")",
+                "",
+                &id,
+                ")",
+                lit
+            )
         ),
         "node_hole" => format!("?{end}"),
         "node_empty" => format!("empty{end}"),

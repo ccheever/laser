@@ -1,0 +1,25 @@
+// Output directory checks run before SDK lookup. Input paths are OS bytes.
+@export_abi
+pub fn at_output(path: Slice[u8], resolved, inside, target: bool) -> u32:
+	if path.len>0 and path[0]==45: return 1
+	if not resolved: return 2
+	if inside and not target: return 3
+	return 0
+
+@export_abi
+pub fn at_link_args(edit dst: Slice[u8]) -> i64:
+	return at_write(s: b"build\x00--message-format=json\x00--locked\x00--release\x00--target\x00aarch64-linux-android\x00-p\x00exact-android-hello\x00--lib\x00--config\x00toolchain/device/release.toml\x00-Zbuild-std=std,panic_abort\x00-Zbuild-std-features=optimize_for_size\x00-Zunstable-options",edit dst:)
+
+// Requests 1..6 prepare workspace, output, SDK, directory, stage, activity.
+// Then prepare Hello, store delivery, sign, verify and publish. A failed
+// completion exits with its own operation. No later publication is requested.
+@export_abi
+pub fn at_build_step(hello, delivery: bool, completed: u32, succeeded: bool) -> u32:
+	if completed>11: return 32
+	if completed!=0 and not succeeded: return completed+16
+	if completed==6 and not hello:
+		if delivery: return 8
+		return 9
+	if completed==7 and not delivery: return 9
+	if completed==11: return 0
+	return completed+1

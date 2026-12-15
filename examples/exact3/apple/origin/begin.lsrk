@@ -1,0 +1,46 @@
+// Begin has one read completion. It either hands session 1 and the
+// two-second silence budget to the launcher, or requests an envelope error.
+@export_abi
+pub fn ao_begin(edit frame: Slice[u64], loaded: bool) -> u32:
+	if frame[0]==0:
+		frame[0]=1
+		return 1
+	if frame[0]!=1: return 99
+	if not loaded:
+		frame[0]=3
+		return 3
+	frame[1]=1
+	frame[2]=2
+	frame[0]=2
+	return 2
+
+// C paths use to_string_lossy. Unlike text events, a malformed sequence
+// here is consumed and replaced. First request the exact output size.
+@export_abi
+pub fn ao_path(src: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var n: u64=0
+	for pass in 0..<2:
+		if pass==1 and n>as_u64(dst.len): return n
+		n=0
+		var i: u32=0
+		// Each scalar consumes at least one byte, including malformed input.
+		for step in 0..<src.len:
+			if i>=src.len: break
+			let scalar=base_scalar(s: src, at: i)
+			let next=as_u32(scalar>>32)
+			if as_u32(scalar)==0xffffffff:
+				if pass==1:
+					let pos=as_u32(n)
+					dst[pos]=239
+					dst[pos+1]=191
+					dst[pos+2]=189
+				n+=3
+				if next==0: break
+				i+=next
+			else:
+				for j in i..<next:
+					if pass==1: dst[as_u32(n)]=src[j]
+					n+=1
+				i=next
+	return n

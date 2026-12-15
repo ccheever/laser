@@ -5,7 +5,7 @@
             for &action in &actions[..n as usize] {
                 match action {
                     1=>*lock(&self.saved)=Some(bytes.to_vec()),
-                    2=>{lock(&self.aside).get_or_insert_with(||bytes.to_vec());}
+                    2=>{let mut slot=lock(&self.aside); if crate::k::aw_keep_aside(slot.is_some()).unwrap() {*slot=Some(bytes.to_vec());}}
                     3=>self.refuse(failed.take().or_else(||aside.cloned()).unwrap()),
                     4=>wake(),
                     5=>failed=store.unwrap().keep(bytes).err(),

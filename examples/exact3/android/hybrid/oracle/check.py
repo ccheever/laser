@@ -52,8 +52,22 @@ def assignments():
     for row in rows:
         assert files[row["rust_path"]] == int(row["rust_lines"])
         assert all((ROOT / path).is_file() for path in row["k_paths"].split())
+    counts = {"lead": len(rows)}
+    for group in combined.groups():
+        if group == "lead":
+            continue
+        table = ROOT / group / "coverage.csv"
+        if not table.is_file():
+            continue
+        with table.open() as fp:
+            owned = list(csv.DictReader(fp))
+        assert sorted(row["rust_path"] for row in owned) == sorted(groups[group]), group
+        for row in owned:
+            assert files[row["rust_path"]] == int(row["rust_lines"]), row["rust_path"]
+        counts[group] = len(owned)
     return dict(groups=len(groups), files=len(seen), lines=sum(files.values()),
-                lead_files=len(rows), lead_lines=sum(int(r["rust_lines"]) for r in rows))
+                coverage_rows=counts, lead_files=len(rows),
+                lead_lines=sum(int(r["rust_lines"]) for r in rows))
 
 
 def workspace():

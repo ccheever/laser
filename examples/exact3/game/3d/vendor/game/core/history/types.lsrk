@@ -44,6 +44,7 @@ pub fn gc_history_display(edit dst: Slice[u8], tag: u32, a, b: u64, text: Slice[
 	if not gd_utf8(text): return GD_NONE
 	if tag==0: return gd_copy(edit dst:, at: 0, src: text)
 	if tag==1:
+		if a>255: return GD_NONE
 		var p=gd_copy(edit dst:, at: 0, src: b"player ")
 		p=gc_history_number(edit dst:, pos: p, n: a)
 		p=gd_copy(edit dst:, at: p, src: b" action `")

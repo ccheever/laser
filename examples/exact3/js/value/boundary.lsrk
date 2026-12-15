@@ -56,8 +56,13 @@ fn jv_cells(op, row, col: u32, s: Slice[u8], layout: JvLayout, cols: Arena[JvCol
 			buf[off+j]=as_u8((size>>(j*8))&255)
 	return true
 
+// The returned length includes the status byte and may never equal
+// the refusal sentinel. Check the range before adding either byte.
+fn jv_publishable(n: u32) -> bool:
+	return n<JV_END-1
+
 fn jv_publish(dst_in: Arena[u8], status: u8, edit dst: Slice[u8]) -> u32:
-	if dst_in.len>=JV_END-1: return JV_END
+	if not jv_publishable(dst_in.len): return JV_END
 	let n=dst_in.len+1
 	if dst.len>=n:
 		dst[0]=status

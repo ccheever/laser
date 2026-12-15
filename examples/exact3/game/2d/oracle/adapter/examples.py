@@ -1,0 +1,43 @@
+"""Stage the actual Cargo targets. Keep their fixture imports and public exports."""
+import json,re,os
+from pathlib import Path
+
+pages=['lantern_sparks_wasm','layered_wasm','particles_wasm']
+
+def patch(directory,native):
+    here=Path(__file__).parent
+    link=f'\nextern crate {native} as k;\n'
+    host=(here/'page_host.rs').read_text()
+    for stem in pages:
+        p=directory/(stem+'.rs')
+        original=p.read_text()
+        adapter=(here/p.name).read_text()
+        names=r'pub extern "C" fn (\w+)\('
+        assert re.findall(names,adapter)==re.findall(names,original)
+        header=original[:original.index('#[no_mangle]')].rstrip().splitlines()
+        while header[-1].startswith('///'): header.pop()
+        p.write_text('\n'.join(header)+link+host+adapter)
+    console=directory/'text_layout_hash.rs'
+    console.write_text(link+'''use std::io::Write;
+fn main() {
+    let mut line=[0;19];
+    assert!(k::g2_hash_line(&mut line).unwrap());
+    std::io::stdout().write_all(&line).unwrap();
+}
+''')
+
+def console(run,work,game,digest):
+    trace=work/'trace-console'
+    trace.mkdir()
+    os.environ['G2_VISITS']=str(trace)
+    try:
+        log=run('cargo','build','--offline','--locked','--message-format=json','-p',
+                'exact-game-2d','--example','text_layout_hash',cwd=game)
+        items=[json.loads(l) for l in log.splitlines() if l.startswith('{')]
+        binary,=[a['executable'] for a in items if a.get('executable') and a['target']['name']=='text_layout_hash']
+        output=run(binary)
+        assert output==f'{digest:#018x}\n'
+        assert any('\tmain\tg2_hash_line' in p.read_text() for p in trace.iterdir())
+        return output.strip()
+    finally:
+        os.environ['G2_VISITS']=str(work/'visits')

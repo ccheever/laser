@@ -1,0 +1,24 @@
+// Exactly one native call owns the lease. In particular checked opens
+// must never be split into open_next followed by an admission callback.
+// Operation 0 borrows a path, 1 consumes a handle, 2 destroys a path.
+@export_abi
+pub fn ao_directory(operation: u32, explicit_epoch, admission: bool) -> u32:
+	if operation==1: return 4
+	if operation==2: return 5
+	if operation!=0 or (admission and explicit_epoch): return 99
+	if explicit_epoch: return 3
+	if admission: return 2
+	return 1
+
+// Consume one result of the requested StoreDirectory method. Completion
+// tags are value, declined and refusal. Publish a pair (1), no lease (2),
+// the explicit handle (3), unit (4), or the original refusal (5).
+@export_abi
+pub fn ao_directory_result(request, completion: u32) -> u32:
+	if request==0 or request>5: return 99
+	if completion==2: return 5
+	if completion==1 and request==2: return 2
+	if completion!=0: return 99
+	if request<=2: return 1
+	if request==3: return 3
+	return 4

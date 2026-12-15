@@ -1,7 +1,7 @@
 """A clean scratch build, oracle regeneration and three-arm replay."""
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
-from join import library, src
+from join import library, lower, src
 from probe import replay
 from compare import compare
 from subset import subset
@@ -22,6 +22,25 @@ env.pop('CL_LOCALES_TRACE',None)
 work = Path(tempfile.mkdtemp(prefix='locales.',dir=target))
 print(work,flush=True)
 env['TMPDIR']=str(work)
+
+# The group uses the lead's base exactly once, also in staged checkouts.
+def audit_base():
+    snapshots = lower.parents[1]/'base/snapshot'
+    versions = sorted(snapshots.glob('[0-9][0-9][0-9]'), reverse=True)
+    root = lower/'vendor/base'
+    matches = {}
+    for path in sorted(root.rglob('*.lsrk')):
+        module = path.relative_to(root)
+        data = path.read_bytes()
+        match = next((v.name for v in versions if (v/module).is_file()
+                      and (v/module).read_bytes() == data), None)
+        print('base', match or 'unpublished', module, flush=True)
+        matches[module.as_posix()] = match
+    if not versions or not matches or set(matches.values()) != {versions[0].name}:
+        sys.exit('missing, stale or unpublished shared base files')
+    return matches
+
+base = audit_base()
 laser=env['LASER']
 compiler_hash=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 mode=sys.argv[1:] or ['check']
@@ -164,6 +183,8 @@ mutations=[
     ('push','if n==0: return 3','if n==0: return 4'),
     ('rtl','if n==1 or ext==0 or ext==116','if n!=1 or ext==0 or ext==116'),
     ('rtl','if lang==0x756e64:', 'if lang!=0x756e64:'),
+    ('rtl','ext==117 and n==2 and tag[start+1]<65', 'ext==117 and n==2 and tag[start+1]<=65'),
+    ('rtl','n==2 and tag[start]>=65', 'n==2 and tag[start]>65'),
     ('record','dst[p]=29','dst[p]=31'),
     ('record','if order==0: return CL_LOCALES_INDEX','if order==1: return CL_LOCALES_INDEX'),
     ('records','if different: return p','if not different: return p'),
@@ -190,7 +211,7 @@ pins=dict(exact3=env.get('EXACT3_PIN') or run('git','rev-parse','HEAD',cwd=tree)
           laser=env.get('K_PIN') or env['LASER_PIN'])
 assert compiler_hash==hashlib.sha256(Path(laser).read_bytes()).hexdigest(), 'compiler changed during check'
 ev=dict(
-    pins=pins, host=platform.platform(), rust=run('rustc','--version').strip(),
+    pins=pins, base=base, host=platform.platform(), rust=run('rustc','--version').strip(),
     compiler_sha256=compiler_hash, source_sha256=sha(source), vectors_sha256=sha(raw),
     rung1=dict(
         commands=['laser verify locales.lsrk --lean',

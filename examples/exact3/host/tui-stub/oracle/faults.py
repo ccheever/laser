@@ -37,3 +37,35 @@ FAULTS = [
     ('frames', 'not (n>=0.0)', 'not (n>0.0)'),
     ('frames', 'frame[4]=as_u64(s)', 'frame[4]=as_u64(f)'),
 ]
+
+FAULTS += [
+    ("session","if state[1]==0: return 4","if state[1]!=0: return 4"),
+    ("session","if x!=y: return 1","if x==y: return 1"),
+    ("session","keys[keys.len-1]=event.generation","keys[keys.len-1]=0"),
+    ("session","if keys[i]==target:", "if keys[i]!=target:"),
+    ("session",'b"surface listener requires a function"','b"invalid surface listener"'),
+]
+
+FAULTS += [
+    ("conversion", "if depth>64:", "if depth>=64:"),
+    ("conversion", "if kind==4 and tag==4:", "if kind==4 and tag==3:"),
+    ("conversion", "if kind==6 and tag==7:", "if kind==5 and tag==7:"),
+    ("conversion", "==0x7ff0000000000000:", "!=0x7ff0000000000000:"),
+    ("conversion", "if not plan_writer_f64(edit dst: buf,v: payload)", "if not plan_writer_f64(edit dst: buf,v: 0)"),
+    ("conversion", "v: as_u32(payload)", "v: as_u32(payload)+1"),
+]
+
+FAULTS += [
+    ("properties", 'b"onCapabilitiesChange"', 'b"onCapabilities"'),
+    ("properties", 'b"presentPixels",slot: 5', 'b"presentPixels",slot: 6'),
+    ("properties", 'b"mountGen"', 'b"generation"'),
+    ("properties", 'b"dropped"', 'b"drop"'),
+]
+
+FAULTS += [
+    ("args", "if arity!=count:", "if arity==count:"),
+    ("args", "let list=plan_values_wire_tag(root)==6", "let list=plan_values_wire_tag(root)==7"),
+    ("args", "if tag==2:", "if tag==3:"),
+    ("args", "else if tag>=5:", "else if tag>5:"),
+    ("args", "progress[1]=err.x", "progress[1]=err.y"),
+]

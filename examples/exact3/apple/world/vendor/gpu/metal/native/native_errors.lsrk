@@ -1,0 +1,38 @@
+// One response per step. Start with depth zero and request zero.
+// Frames 1..8 retain the request to resume when a child has no write
+// error. A depth-eight node only observes key presence, even for a
+// value that would fail a downcast. Return 10 to discard, 11 to keep.
+@export_abi
+pub fn gm_native_step(edit stack: Slice[u32], request: u32, answer: u64) -> u32:
+	let depth=stack[0]
+	if request==0:
+		if answer!=2: return 11
+		return 1
+	if request==1:
+		if answer!=4: return 11
+		return 2
+	if request==2:
+		if answer==1: return 3
+		if answer==2: return 4
+	if request==3 and answer!=2: return 11
+	if request==4 and answer>=512 and answer<=767: return 11
+	if request<=4:
+		if depth==8: return 8
+		return 5
+	if request==5 or request==7:
+		if request==5 and answer==0: return 6
+		if request==7 and answer==1: return 7
+		if answer!=0:
+			stack[0]=depth+1
+			if request==5:
+				stack[depth+1]=6
+			else:
+				stack[depth+1]=7
+			return 2
+	if request==6 and answer!=0: return 7
+	if request==8 or request==9:
+		if answer!=0: return 11
+		if request==8: return 9
+	if depth==0: return 10
+	stack[0]=depth-1
+	return stack[depth]

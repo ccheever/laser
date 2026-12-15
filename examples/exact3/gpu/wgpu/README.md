@@ -90,7 +90,10 @@ Run these commands sequentially.
 ./check.sh bench
 ```
 
-The first three need no Rust source. The default check reruns the mutation
+The first three need no Rust source. The full check verifies the direct
+and nested base files against the published snapshots before sampling.
+It prints every matching snapshot and requires the newest one. These
+checks need the base snapshots in the same Laser checkout. The default check reruns the mutation
 sweep, builds native and freestanding Wasm with Lean, compares Rust's
 answers with committed data, replays on all three arms and in Node,
 runs the Cargo suites and checks the matched-quad example. After running
@@ -121,7 +124,7 @@ ranges to allow for different capabilities.
 
 The port has 1,146 lines in its top-level K files, including the Unicode
 transition data. Scaffolding comprises 1,257 lines in oracle/adapter,
-2,991 lines directly in oracle and 15 lines in check.sh. The sibling
+3,015 lines directly in oracle and 16 lines in check.sh. The sibling
 adapter adds 630 unchanged lines, including its 14-line K import helper.
 The five platform cases add 28 K lines. A separate six-line reproducer
 under repro/device records a dependency loan that is too small. Run

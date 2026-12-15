@@ -1,0 +1,522 @@
+// The immutable tape keeps names and expressions in preorder. Values have
+// two words even for a bool. An invalid optional index returns kind 3.
+fn sw_val(t: Slice[u64], i: u32, base: u32) -> SwValue:
+	if i>=t.len or t.len-i<2: return SwValue(k: 3, x: 4)
+	let k=as_u32(t[i])
+	var x=t[i+1]
+	if k==2: x=x+as_u64(base)
+	return SwValue(k:, x:)
+
+fn sw_numval(x: f64) -> SwValue:
+	return SwValue(k: 0, x: sw_canonical(f64_to_bits(x)))
+
+fn sw_result(x: f64) -> SwValue:
+	if not sw_finite(x): return sw_numval(sw_nan())
+	return sw_numval(x)
+
+fn sw_flag(x: bool) -> SwValue:
+	if x: return SwValue(k: 1, x: 1)
+	return SwValue(k: 1, x: 0)
+
+pub fn sw_number(v: SwValue) -> f64:
+	if v.k==0: return f64_from_bits(sw_canonical(v.x))
+	if v.k==1:
+		if v.x!=0: return 1.0
+		return 0.0
+	return sw_nan()
+
+pub fn sw_truth(v: SwValue) -> bool:
+	if v.k==2: return sw_len(v.x)!=0
+	let n=sw_number(v)
+	return sw_finite(n) and n!=0.0
+
+pub fn sw_value_equal(mem: Slice[u8], a, b: SwValue) -> bool:
+	if a.k!=b.k: return false
+	if a.k==2: return sw_same(b: mem, a: a.x, d: b.x)
+	if a.k==0: return sw_equal(x: a.x, y: b.x)
+	return a.x==b.x
+
+fn sw_display(edit mem: Slice[u8], edit g: SwGraph, v: SwValue, fmt: u32) -> SwValue:
+	if fmt==255 and v.k==2: return v
+	let start=g.pos
+	var c=SwIO(p: start, err: 0)
+	if fmt==255 and v.k==1:
+		let _=sw_bool(edit b: mem, edit c:, flag: v.x!=0)
+	else:
+		var id=fmt
+		if id==255: id=0
+		let _=sw_format(edit b: mem, edit c:, x: sw_number(v), fmt: id)
+	g.pos=c.p
+	if c.err!=0: g.err=c.err
+	return SwValue(k: 2, x: sw_span(p: start, n: c.p-start))
+
+fn sw_binary(mem: Slice[u8], op: u32, a, b: SwValue) -> SwValue:
+	if op==4 or op==5: return sw_flag(sw_value_equal(mem:, a:, b:)==(op==4))
+	let x=sw_number(a)
+	let y=sw_number(b)
+	if op==0: return sw_result(x+y)
+	if op==1: return sw_result(x-y)
+	if op==2: return sw_result(x*y)
+	if op==3:
+		if y==0.0 or not sw_finite(y): return sw_numval(sw_nan())
+		return sw_result(x/y)
+	if op==6: return sw_flag(x<y)
+	if op==7: return sw_flag(x<=y)
+	if op==8: return sw_flag(x>y)
+	if op==9: return sw_flag(x>=y)
+	if op==10: return sw_flag(sw_truth(a) and sw_truth(b))
+	return sw_flag(sw_truth(a) or sw_truth(b))
+
+fn sw_graph() -> SwGraph:
+	return SwGraph(n: 0, tables: 0, calcs: 0, series: 0, t0: 0, c0: 0, s0: 0, scans: 0, ops: 0, pos: 0, err: 0)
+
+fn sw_graph_error(edit g: SwGraph, code: u32) -> u32:
+	if g.err==0: g.err=code
+	return 0
+
+fn sw_table(d: Slice[u64], g: SwGraph, idx: u32) -> u32:
+	var p=g.t0
+	for i in 0..<idx:
+		let cols=as_u32(d[p+1])
+		p+=3+cols+as_u32(d[p+2+cols])*(2*cols+1)
+	return p
+
+// One traversal supplies the next sibling even for a branch skipped by
+// short-circuit evaluation. Only validation charges the static scan count.
+fn sw_scan(d, t: Slice[u64], edit g: SwGraph, start, max_calc, initial: u32, series, check: bool) -> u32:
+	var rest: FixedArray[u32, 4097]=fixed_new()
+	rest[0]=1
+	var depth: u32=0
+	var p=start
+	for j in 0..<t.len:
+		let levels=depth
+		for i in 0..<levels:
+			if rest[depth]!=0: break
+			depth-=1
+		if rest[depth]==0: return p
+		if p>=t.len: return sw_graph_error(edit g:, code: 4)
+		let interp=(rest[depth]&0x80000000)!=0
+		rest[depth]-=1
+		if interp:
+			if rest[depth]==0x80000000: rest[depth]=0
+			let part=t[p]
+			p+=1
+			if part==0:
+				p+=1
+				continue
+		if depth>=4096: return sw_graph_error(edit g:, code: 12)
+		if check and depth+initial>16: return sw_graph_error(edit g:, code: 7)
+		let tag=t[p]
+		p+=1
+		var n: u32=0
+		if tag==0:
+			if check and t[p]==2 and sw_len(t[p+1])>1024: return sw_graph_error(edit g:, code: 5)
+			p+=2
+		if tag==1 or tag==2:
+			if check and tag==1 and as_u32(t[p])>=g.n: return sw_graph_error(edit g:, code: 4)
+			if check and tag==2 and as_u32(t[p])>=max_calc: return sw_graph_error(edit g:, code: 8)
+			p+=1
+		if check and tag==3 and not series: return sw_graph_error(edit g:, code: 4)
+		if tag==4 or tag==5 or tag==8:
+			p+=1
+			n=1
+			if tag==5: n=2
+		if tag==6: n=3
+		if tag==7:
+			n=as_u32(t[p+1])
+			if check and n!=sw_arity(as_u32(t[p])): return sw_graph_error(edit g:, code: 4)
+			p+=2
+		if tag==9:
+			n=as_u32(t[p])
+			if check and n>32: return sw_graph_error(edit g:, code: 5)
+			p+=1
+			if n!=0: n=n|0x80000000
+		if tag==10 or tag==11:
+			if check:
+				if tag==11:
+					if series: return sw_graph_error(edit g:, code: 11)
+					g.scans+=1
+					if g.scans>8: return sw_graph_error(edit g:, code: 5)
+				let idx=as_u32(t[p])
+				if idx>=g.tables: return sw_graph_error(edit g:, code: 4)
+				let table=sw_table(d:, g:, idx:)
+				if t[p+1]>=d[table+1]: return sw_graph_error(edit g:, code: 4)
+			p+=2
+			if tag==11: p+=1
+			n=1
+		if tag>11: return sw_graph_error(edit g:, code: 4)
+		if n!=0:
+			depth+=1
+			rest[depth]=n
+	return p
+
+fn sw_validate(d, t: Slice[u64], edit g: SwGraph, start, max_calc: u32, series: bool) -> u32:
+	if g.err!=0: return 0
+	return sw_scan(d:, t:, edit g:, start:, max_calc:, initial: 0, series:, check: true)
+
+fn sw_build(d: Slice[u64], edit g: SwGraph) -> u32:
+	let header=sw_graph_headers(d)
+	if header!=0: return header
+	g.n=as_u32(d[0])
+	if g.n>32: return 5
+	let n=g.n
+	for i in 0..<n:
+		if d[i*3+2]==2 and sw_len(d[i*3+3])>1024: return 5
+	var p=1+3*n
+	let tables=as_u32(d[p])
+	if tables>4: return 5
+	g.tables=tables
+	p+=1
+	g.t0=p
+	var total: u32=0
+	var ragged=false
+	for i in 0..<tables:
+		let cols=as_u32(d[p+1])
+		p+=2+cols
+		let rows=as_u32(d[p])
+		p+=1
+		if rows>256-total: return 5
+		total+=rows
+		for j in 0..<rows:
+			let size=as_u32(d[p])
+			if size!=cols: ragged=true
+			p+=1+2*size
+	if ragged: return 4
+	let calcs=as_u32(d[p])
+	if calcs>64: return 5
+	g.calcs=calcs
+	p+=1
+	g.c0=p
+	for i in 0..<calcs:
+		p=sw_validate(d:, t: d, edit g:, start: p+1, max_calc: i, series: false)
+		if g.err!=0: return g.err
+	let series=as_u32(d[p])
+	if series>4: return 5
+	g.series=series
+	p+=1
+	g.s0=p
+	total=0
+	for i in 0..<series:
+		p+=1
+		let from=p
+		for j in 0..<2:
+			p=sw_scan(d:, t: d, edit g:, start: p, max_calc: calcs, initial: 0, series: true, check: false)
+		if g.err!=0: return g.err
+		let cap=as_u32(d[p])
+		if cap>120: return 5
+		total+=cap
+		if total>240: return 5
+		p=from
+		for j in 0..<4:
+			if j==2: p+=1
+			p=sw_validate(d:, t: d, edit g:, start: p, max_calc: calcs, series: true)
+			if g.err!=0: return g.err
+	return 0
+
+fn sw_spend(edit g: SwGraph) -> bool:
+	if g.ops>=4096:
+		g.err=12
+		return false
+	g.ops+=1
+	return true
+
+fn sw_select(d, t: Slice[u64], edit g: SwGraph, mem: Slice[u8], head: u32, v: SwValue) -> SwValue:
+	let table=sw_table(d:, g:, idx: as_u32(t[head+1]))
+	let col=as_u32(t[head+2])
+	let cols=as_u32(d[table+1])
+	let first=table+2+cols
+	let rows=as_u32(d[first])
+	var count: u32=0
+	if t[head]==10:
+		if col>=cols:
+			g.err=4
+			return sw_flag(false)
+		let x=sw_number(v)
+		var row: u32=0
+		if x>0.0:
+			row=as_u32(f64_to_i32_sat(x))
+			if row>=rows: row=rows-1
+		return sw_val(t: d, i: first+2+row*(2*cols+1)+2*col, base: 0)
+	let op=as_u32(t[head+3])
+	for i in 0..<rows:
+		if not sw_spend(edit g:): break
+		if col>=cols:
+			g.err=4
+			break
+		let item=sw_val(t: d, i: first+2+i*(2*cols+1)+2*col, base: 0)
+		if sw_truth(sw_binary(mem:, op:, a: item, b: v)): count+=1
+	return sw_numval(i64_to_f64(as_i64(count)))
+
+fn sw_skip(d, t: Slice[u64], edit g: SwGraph, p: u32) -> u32:
+	return sw_scan(d:, t:, edit g:, start: p, max_calc: 0, initial: 0, series: false, check: false)
+
+// Only reached children spend operations. Work values and interpolation
+// storage are private to the turn. No recursive call uses the host stack.
+fn sw_eval(d, t, values: Slice[u64], edit mem: Slice[u8], edit g: SwGraph, start, base: u32, looping: bool, loopvar: f64) -> SwValue:
+	var node: FixedArray[u32, 4097]=fixed_new()
+	var stage: FixedArray[u32, 4097]=fixed_new()
+	var kind: FixedArray[u32, 4097]=fixed_new()
+	var first: FixedArray[u64, 4097]=fixed_new()
+	var second: FixedArray[u64, 4097]=fixed_new()
+	var depth: u32=0
+	var p=start
+	var read=true
+	var piece=false
+	var v=sw_flag(false)
+	// At most 4096 charged nodes and 32 literal parts per interpolation.
+	for step in 0..<1000000:
+		if g.err!=0: break
+		if read:
+			if not sw_spend(edit g:): break
+			let head=p
+			let tag=t[p]
+			p+=1
+			read=false
+			if tag==0:
+				v=sw_val(t:, i: p, base:)
+				p+=2
+			if tag==1 or tag==2:
+				var idx=as_u32(t[p])
+				p+=1
+				if tag==1 and idx>=g.n: g.err=4
+				if tag==2:
+					if idx>=g.calcs: g.err=4
+					idx+=g.n
+				if g.err!=0: break
+				v=sw_val(t: values, i: 1+2*idx, base: 0)
+			if tag==3:
+				if not looping: g.err=4
+				v=sw_numval(loopvar)
+			if tag>=4:
+				node[depth]=head
+				stage[depth]=0
+				depth+=1
+				read=true
+				if tag==4 or tag==5 or tag==8: p+=1
+				if tag==7:
+					if t[p+1]!=as_u64(sw_arity(as_u32(t[p]))):
+						g.err=4
+						break
+					p+=2
+				if tag==9:
+					p+=1
+					first[depth-1]=as_u64(g.pos)
+					if mem.len-g.pos<256:
+						g.err=5
+						break
+					g.pos+=256
+					second[depth-1]=0
+					read=false
+					piece=true
+				if tag==10 or tag==11:
+					let idx=as_u32(t[p])
+					if idx>=g.tables:
+						g.err=4
+						break
+					let table=sw_table(d:, g:, idx:)
+					p+=2
+					if tag==11: p+=1
+					if tag==10 and d[table+2+as_u32(d[table+1])]==0:
+						depth-=1
+						read=false
+						p=sw_skip(d:, t:, edit g:, p:)
+						var c=SwIO(p: g.pos, err: 0)
+						let _=sw_text(edit b: mem, edit c:, t: b"\xe2\x80\x94")
+						v=SwValue(k: 2, x: sw_span(p: g.pos, n: 3))
+						g.pos=c.p
+						g.err=c.err
+				if read: continue
+		if depth==0: return v
+		let i=depth-1
+		let h=node[i]
+		let k=t[h]
+		let j=stage[i]
+		if k==4:
+			if t[h+1]==0:
+				v=sw_numval(-sw_number(v))
+			else:
+				v=sw_flag(not sw_truth(v))
+		if k==5:
+			let op=as_u32(t[h+1])
+			if j==0:
+				if (op==10 and not sw_truth(v)) or (op==11 and sw_truth(v)):
+					v=sw_flag(sw_truth(v))
+					p=sw_skip(d:, t:, edit g:, p:)
+				else:
+					first[i]=v.x
+					kind[i]=v.k
+					stage[i]=1
+					read=true
+					continue
+			else:
+				v=sw_binary(mem:, op:, a: SwValue(k: kind[i], x: first[i]), b: v)
+		if k==6:
+			if j==0:
+				stage[i]=1
+				if not sw_truth(v):
+					stage[i]=2
+					p=sw_skip(d:, t:, edit g:, p:)
+				read=true
+				continue
+			if j==1: p=sw_skip(d:, t:, edit g:, p:)
+		if k==7:
+			let x=sw_number(v)
+			if j==0: first[i]=f64_to_bits(x)
+			if j==1: second[i]=f64_to_bits(x)
+			if j+1<as_u32(t[h+2]):
+				stage[i]=j+1
+				read=true
+				continue
+			v=sw_result(sw_math(op: as_u32(t[h+1]), x: f64_from_bits(first[i]), y: f64_from_bits(second[i]), z: x))
+		if k==8:
+			v=sw_display(edit mem:, edit g:, v:, fmt: as_u32(t[h+1]))
+		if k==9:
+			let addr=as_u32(first[i])
+			let used=as_u32(second[i])
+			if not piece:
+				let text=sw_display(edit mem:, edit g:, v:, fmt: 255)
+				let size=sw_len(text.x)
+				if size>256-used or g.err!=0:
+					g.err=5
+					break
+				for z in 0..<size:
+					mem[addr+used+z]=mem[as_u32(text.x)+z]
+				second[i]=as_u64(used+size)
+			piece=false
+			if j<as_u32(t[h+1]):
+				stage[i]=j+1
+				let part=t[p]
+				p+=1
+				if part==0:
+					v=SwValue(k: 2, x: t[p]+as_u64(base))
+					p+=1
+				else:
+					read=true
+				continue
+			v=SwValue(k: 2, x: sw_span(p: addr, n: as_u32(second[i])))
+		if k==10 or k==11: v=sw_select(d:, t:, edit g:, mem:, head: h, v:)
+		depth-=1
+	if g.err==0: g.err=12
+	return v
+
+// Top-level limits precede nested semantic failures. This pass only
+// navigates typed fields. The next pass checks their values in order.
+fn sw_calc_offset(d: Slice[u64], start: u32) -> u32:
+	var p=start
+	let n=as_u32(d[p])
+	if n>32: return 0
+	p+=1+n*3
+	let tables=as_u32(d[p])
+	if tables>4: return 0
+	p+=1
+	for i in 0..<tables:
+		p+=2+as_u32(d[p+1])
+		let rows=as_u32(d[p])
+		p+=1
+		for j in 0..<rows:
+			p+=1+2*as_u32(d[p])
+	return p
+
+fn sw_graph_headers(d: Slice[u64]) -> u32:
+	var g=sw_graph()
+	var p=sw_calc_offset(d:, start: 0)
+	if p==0: return 5
+	let calcs=as_u32(d[p])
+	if calcs>64: return 5
+	p+=1
+	for i in 0..<calcs:
+		p=sw_skip(d:, t: d, edit g:, p: p+1)
+		if g.err!=0: return 7
+	let series=as_u32(d[p])
+	if series>4: return 5
+	return 0
+
+// Skip an unvalidated, typed expression without charging graph fuel or
+// consuming the frame's validation stack. Only interpolation changes the
+// grammar. Borrow its tag and count words as links and restore them at
+// the matching end. All other children use a single pending count.
+fn sw_header_skip(edit d: Slice[u64], start: u32) -> u32:
+	var p=start
+	var pending: u32=1
+	var head: u32=0
+	let limit=d.len
+	for step in 0..<limit:
+		if pending==0:
+			if head==0: break
+			let n=as_u32(d[head+1])
+			let done=sw_len(d[head+1])
+			if done==n:
+				let link=d[head]
+				d[head]=9
+				d[head+1]=as_u64(n)
+				pending=sw_len(link)
+				head=as_u32(link)
+				continue
+			d[head+1]=sw_span(p: n, n: done+1)
+			let kind=d[p]
+			p+=1
+			if kind==0: p+=1
+			else: pending=1
+			continue
+		pending-=1
+		let tag=d[p]
+		p+=1
+		if tag==0: p+=2
+		if tag==1 or tag==2: p+=1
+		if tag==4 or tag==5 or tag==8:
+			p+=1
+			pending+=1
+			if tag==5: pending+=1
+		if tag==6: pending+=3
+		if tag==7:
+			pending+=as_u32(d[p+1])
+			p+=2
+		if tag==9:
+			d[p-1]=sw_span(p: head, n: pending)
+			head=p-1
+			pending=0
+			p+=1
+		if tag==10 or tag==11:
+			p+=2
+			if tag==11: p+=1
+			pending+=1
+	return p
+
+fn sw_headers(edit d: Slice[u64], sandbox: bool) -> u32:
+	let size=sw_len(d[d.len-1])
+	if size>65536 or (sandbox and size>16384): return 5
+	var p=sw_calc_offset(d:, start: 3)
+	if p==0: return 5
+	let calcs=as_u32(d[p])
+	if calcs>64: return 5
+	p+=1
+	for i in 0..<calcs:
+		p=sw_header_skip(edit d:, start: p+1)
+	let series=as_u32(d[p])
+	if series>4: return 5
+	p+=1
+	for i in 0..<series:
+		p+=1
+		for j in 0..<4:
+			if j==2: p+=1
+			p=sw_header_skip(edit d:, start: p)
+	if d[p]>4096 or (sandbox and d[p]>512): return 5
+	return 0
+
+pub fn sw_check_expr(d, t: Slice[u64], cells, calcs, depth, scans: u32, series: bool) -> SwIO:
+	var g=sw_graph()
+	g.n=cells
+	g.tables=as_u32(d[1])
+	g.t0=2
+	g.scans=scans
+	let _=sw_scan(d:, t:, edit g:, start: 0, max_calc: calcs, initial: depth, series:, check: true)
+	return SwIO(p: g.scans, err: g.err)
+
+pub fn sw_show(src: Slice[u8], v: SwValue, edit b: Slice[u8]) -> SwIO:
+	if v.k==2:
+		var c=sw_io()
+		let _=sw_copy(edit b:, edit c:, src:, s: v.x)
+		return c
+	var g=sw_graph()
+	let _=sw_display(edit mem: b, edit g:, v:, fmt: 255)
+	return SwIO(p: g.pos, err: g.err)

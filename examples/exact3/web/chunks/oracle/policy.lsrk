@@ -1,0 +1,21 @@
+pub fn test_web_chunks_policy_input() -> bool:
+	var rows: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,500]=fixed_new()
+	if web_build_document_csp_v2(store: b"", rows: rows.as_slice().take(1), scripts: 0, styles: 0, allow_self: 1, wasm: 0, workers: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_build_document_csp_v2(store: b"", rows: rows.as_slice(), scripts: 2, styles: 0, allow_self: 1, wasm: 0, workers: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_build_document_csp_v2(store: b"", rows: rows.as_slice(), scripts: 1, styles: 1, allow_self: 1, wasm: 0, workers: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_build_document_csp_v2(store: b"", rows: rows.as_slice(), scripts: 0, styles: 0, allow_self: 2, wasm: 0, workers: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_build_document_csp(store: b"", rows: rows.as_slice(), wasm: 2, workers: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_build_document_csp(store: b"", rows: rows.as_slice(), wasm: 0, workers: 2, edit dst: dst.as_mut_slice())!=-3: return false
+	rows[1]=1
+	if web_build_document_csp(store: b"", rows: rows.as_slice(), wasm: 0, workers: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_build_document_csp(store: b"\xff", rows: rows.as_slice(), wasm: 0, workers: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=1
+	return web_build_document_csp(store: b"", rows: rows.as_slice(), wasm: 0, workers: 0, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_chunks_tag_boundaries() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var pos: u32=0
+	if not web_chunks_prefix(s: b"<!--", prefix: b"<!--"): return false
+	if web_chunks_hash_token(edit dst: dst.as_mut_slice().take_mut(52), edit pos:, digest: b"47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="): return false
+	return pos==9

@@ -4,6 +4,11 @@ export TMPDIR="$d"
 bash oracle/adapter/build.sh
 python3 oracle/adapter/install.py
 bash oracle/link.sh adapter
+bash oracle/link.sh grammar
+if ! "$d/run_grammar" 1000000 > "$d/grammar.json" 2> "$d/scaling.log"; then
+    cat "$d/scaling.log" >&2
+    exit 1
+fi
 here=$PWD
 cd "$d/adapter-src"
 export CARGO_TARGET_DIR="$d/integration-target"
