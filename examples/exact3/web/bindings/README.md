@@ -50,6 +50,7 @@ caches, staged sources and logs stay under the assigned scratch tree.
 | `./check.sh bench` | Measure owned DOM and rollback results against the original optimized Rust functions. |
 | `./check.sh constant-bench` | Build both evaluators inside a release test crate, run the same three code ranges and check paired results. |
 | `python3 -B repro/check.py` | Check missing provider declarations and reproduce the five consumer diagnostics. |
+| `./check.sh limits` | Verify the separate internal boundary suite under all three laser test arms and through Wasm. |
 | `./oracle/audit.sh` | Run kmutate on each implementation, up to 40 seeds per file, one job. |
 | `TMPDIR="$CARGO_TARGET_DIR/webbindings" python3 -B oracle/recheck.py` | Retry each prior survivor, including ambiguous operators, on the current tests. |
 
@@ -64,7 +65,11 @@ scaffolding. The original Rust oracle tree stays untouched.
 
 ### Implemented calls
 
-The assembly sequence is in `order`. Call web_bindings_emit with a u32
+The assembly sequence is in `order`. Base files must match snapshot
+006 byte for byte. [The manifest](oracle/vendor.json) pins the remaining
+29 copies to the Exact3 K sources at 74a884c05. Check each hash against
+the corresponding path under examples/exact3 at that revision, removing
+the vendor/ prefix. Call web_bindings_emit with a u32
 operation and flags. A negative length means capacity (-1), malformed
 UTF-8 (-2) or invalid selector (-3). With a nonnegative length the first
 status word distinguishes output (0) from diagnostic (5). Flags are
