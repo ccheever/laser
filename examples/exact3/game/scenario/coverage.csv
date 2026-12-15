@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/scenario/examples/scenario_drive_wasm.rs,54,example,partial,2,example.lsrk,"K writes fixture bytes and increments Count. Rust registers resources, holds the world and exports addresses."
+game/scenario/examples/scenario_drive_wasm.rs,54,example,partial,2,example.lsrk,"K writes all fixture bytes, exports the indexed reader and initializes and increments Count. Game registration and the resource loan use core."
 game/scenario/src/drive.rs,302,src,partial,2,drive.lsrk plan.lsrk,"K owns history, drive encoding, line expansion, prefixes and continuation. Rust supplies event payloads, decoding, Sim and load effects."
 game/scenario/src/feedback.rs,192,src,partial,2,feedback.lsrk,K log and policy gaps. Rust interns generic causes and holds names and backing vectors.
 game/scenario/src/lib.rs,44,src,untouched,0,,"Rust module declarations, cfg gates and reexports only. Still requires the Rust facade."

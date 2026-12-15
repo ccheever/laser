@@ -2,6 +2,9 @@
 fn sc_check_example(row: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,68]=fixed_new()
 	if sc_example(edit dst: dst.as_mut_slice())!=row.len: return false
+	if sc_count_init()!=0 or sc_example_byte(row.len)!=SC_NONE: return false
+	for i in 0..<row.len:
+		if sc_example_byte(i)!=as_u32(row[i]): return false
 	return base_compare(a: dst.as_slice(),b: row)==0
 
 fn sc_check_buffer(row: Slice[u8]) -> bool:

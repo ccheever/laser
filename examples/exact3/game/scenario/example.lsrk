@@ -11,3 +11,14 @@ pub fn sc_example(edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn sc_counter(count: u64) -> u64:
 	return count+1
+
+@export_abi
+pub fn sc_count_init() -> u64:
+	return 0
+
+@export_abi
+pub fn sc_example_byte(at: u32) -> u32:
+	var buf: FixedArray[u8,68]=fixed_new()
+	let size=sc_example(edit dst: buf.as_mut_slice())
+	if size>68 or at>=size: return SC_NONE
+	return as_u32(buf[at])
