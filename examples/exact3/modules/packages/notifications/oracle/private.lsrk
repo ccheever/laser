@@ -12,3 +12,34 @@ pub fn test_nt_wire_bounds() -> bool:
   if nt_valid(b"\x01"): return false
   if nt_is(s: b"", at: 0, word: b""): return false
   return nt_case(edit dst: dst.as_mut_slice(), p: 0, value: b"AB")==NT_FULL
+
+pub fn test_nt_door_stream() -> bool:
+  var s: FixedArray[u64, 2]=fixed_new()
+  if nt_batch(edit state: s.as_mut_slice(), op: 31)!=1: return false
+  if nt_batch(edit state: s.as_mut_slice(), op: 34)!=1: return false
+  s[0]=128
+  if nt_batch(edit state: s.as_mut_slice(), op: 34)!=128: return false
+  s[0]=127
+  if nt_batch(edit state: s.as_mut_slice(), op: 31)!=128: return false
+  if nt_batch(edit state: s.as_mut_slice(), op: 31)!=0: return false
+  if s[1]!=2: return false
+  return nt_batch(edit state: s.as_mut_slice(), op: 34)==0
+
+pub fn test_nt_opaque_order() -> bool:
+  var s: FixedArray[u64, 2]=fixed_new()
+  if nt_fifo(edit state: s.as_mut_slice(), op: 1)!=1: return false
+  if nt_fifo(edit state: s.as_mut_slice(), op: 2)!=1: return false
+  if nt_fifo(edit state: s.as_mut_slice(), op: 2)!=0: return false
+  let a=b"\x01\x00\x00\x00b\x00\x00\x00\x00"
+  if nt_rank(old: a, key: b"b")!=1 or nt_rank(old: a, key: b"a")!=-1: return false
+  return nt_rank(old: a, key: b"c")==-2
+
+pub fn test_nt_action_types() -> bool:
+  let tags=b"\x02\x02\x03\x00\x01"
+  if not nt_payload(tags:, positional: false, size: 4): return false
+  if nt_payload(tags:, positional: true, size: 4): return false
+  if nt_payload(tags: b"\x02\x02\x03\x03\x01", positional: false, size: 5): return false
+  var d: FixedArray[u8, 192]=fixed_new()
+  if nt_layout(kind: 1, edit dst: d.as_mut_slice())<0 or not nt_is(s: d.as_slice(), at: 6, word: b"content_available"): return false
+  if nt_real(name: b"subscribePush", edit dst: d.as_mut_slice())<0: return false
+  return nt_is(s: d.as_slice(), at: 0, word: b"DeferredToGa")
