@@ -179,11 +179,7 @@ impl PushHub {
             let r = push_ffi::ss_push_error(request, channel.as_bytes(), &mut buf).unwrap();
             let (s, f) = buf[..(r >> 32) as usize].split_at(r as u32 as usize);
             return Err(TemplateError {
-                code: match request {
-                    4 => "UNKNOWN_CHANNEL",
-                    5 => "UNATTACHED_CHANNEL",
-                    _ => unreachable!(),
-                },
+                code: crate::template::error_code(2, request),
                 message: std::str::from_utf8(s).unwrap().into(),
                 fix: Some(std::str::from_utf8(f).unwrap().into()),
             });

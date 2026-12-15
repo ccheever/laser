@@ -102,15 +102,16 @@ fn ss_precedence(tag: u32) -> u32:
 	if tag>=12: return 6
 	return 5
 
-// stage, unary depth, minimum binding power, start of LHS, primary start.
+// stage, unary depth, minimum binding power, start of LHS, primary start, operator stack base.
 // At most seven precedence levels are pending per nested expression.
 fn ss_enter(edit f: Slice[u32],edit p: SsExpr,d,prec: u32) -> u32:
-	if d>16 or p.sp+10>f.len: return 3
-	p.sp+=5
+	if d>16 or p.sp+12>f.len: return 3
+	p.sp+=6
 	f[p.sp]=0
 	f[p.sp+1]=d
 	f[p.sp+2]=prec|(d<<8)
 	f[p.sp+3]=p.n
+	f[p.sp+5]=p.pending
 	return 0
 
 fn ss_expected(edit p: SsExpr,detail: u32) -> u32:
@@ -227,6 +228,25 @@ fn ss_primary(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit f: Slice[u
 		f[i]=5
 	return ss_enter(edit f:,edit p:,d: d+4,prec: 1)
 
+// Operands grow from the front, pending operators from
+// the back. When a precedence frame closes, open all prefix slots at
+// once. The last operator in a left-associative chain is its root.
+fn ss_fold_chain(edit t: Slice[u64],edit p: SsExpr,start,base: u32) -> bool:
+	let count=p.pending-base
+	if count==0: return true
+	if count>(t.len-p.pending-p.n)/2: return false
+	let top=t.len-p.pending
+	let size=p.n-start
+	for j in 0..<size:
+		let k=p.n-1-j
+		t[k+2*count]=t[k]
+	p.n+=2*count
+	for i in 0..<count:
+		t[start+2*i]=5
+		t[start+2*i+1]=t[top+i]
+	p.pending=base
+	return true
+
 fn ss_after(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit f: Slice[u32],edit p: SsExpr,edit t: Slice[u64]) -> u32:
 	let i=p.sp
 	let stage=f[i]
@@ -237,23 +257,23 @@ fn ss_after(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit f: Slice[u32
 	if stage==1:
 		let power=ss_precedence(p.tag)
 		let tern=prec==1 and p.tag==63
-		if not tern and power<prec:
-			p.sp-=5
-			return 0
 		let start=f[i+3]
-		var words: u32=2
-		if tern: words=1
-		let count=p.n-start
-		for j in 0..<count:
-			let k=p.n-1-j
-			t[k+words]=t[k]
-		p.n+=words
-		if tern:
+		if tern or power<prec:
+			if not ss_fold_chain(edit t:,edit p:,start:,base: f[i+5]): return 11
+			if not tern:
+				p.sp-=6
+				return 0
+			if t.len-p.pending==p.n: return 11
+			let count=p.n-start
+			for j in 0..<count:
+				let k=p.n-1-j
+				t[k+1]=t[k]
+			p.n+=1
 			t[start]=6
 			f[i]=6
 		else:
-			t[start]=5
-			t[start+1]=as_u64(p.tag-10)
+			p.pending+=1
+			t[t.len-p.pending]=as_u64(p.tag-10)
 		let e=ss_next(edit b:,edit p:)
 		if e!=0: return e
 		if tern: return ss_enter(edit f:,edit p:,d: depth+1,prec: 1)
@@ -295,7 +315,7 @@ fn ss_after(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit f: Slice[u32
 
 fn ss_formula(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit p: SsExpr,edit t: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	var f: FixedArray[u32,600]=fixed_new()
+	var f: FixedArray[u32,720]=fixed_new()
 	// Lex errors have priority over grammar errors, including later tokens.
 	let start=p.pos
 	while p.pos<p.limit:
@@ -313,7 +333,7 @@ fn ss_formula(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit p: SsExpr,
 	if err!=0: return err
 	let _=ss_enter(edit f: f.as_mut_slice(),edit p:,d: 1,prec: 1)
 	while p.sp!=0:
-		if t.len-p.n<4: return 11
+		if t.len-p.pending-p.n<4: return 11
 		if f[p.sp]==0:
 			err=ss_primary(edit b:,names:,ctx:,edit f: f.as_mut_slice(),edit p:,edit t:)
 		else:
@@ -336,7 +356,7 @@ fn ss_parse_at(edit b: Slice[u8],size: u32,names: Slice[u8],ctx: Slice[u64],inte
 	for j in 0..<rows:
 		if not sw_utf8(b: names,s: ctx[j*3+2]) or ctx[j*3+1]>65535: return 13
 	if t.len<4: return 11
-	var p=SsExpr(detail: 0,other: 0,offset:,limit: size,pos: 0,tag: 0,word: 0,n: 0,sp: 0)
+	var p=SsExpr(pending: 0,detail: 0,other: 0,offset:,limit: size,pos: 0,tag: 0,word: 0,n: 0,sp: 0)
 	if not interp:
 		let e=ss_formula(edit b:,names:,ctx:,edit p:,edit t:)
 		if e!=0:

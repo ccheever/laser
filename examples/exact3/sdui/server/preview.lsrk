@@ -32,6 +32,14 @@ fn ss_texts(graph,a,v: Slice[u64],node: u32,edit pool: Slice[u8],edit g: SwGraph
 			result[5]+=1
 	return 0
 
+// A rejected evaluation appends its cause after the visible text spans.
+// The count still names only successfully evaluated text.
+fn ss_preview_failure(code,node,reason: u32,edit result: Slice[u64]) -> u32:
+	let at=6+as_u32(result[5])
+	if at>=result.len: return 8
+	result[at]=as_u64(node)|(as_u64(reason)<<32)
+	return code
+
 @export_abi
 pub fn ss_dry_run_widget(d,a: Slice[u64],errors: u32,edit pool: Slice[u8],edit tmp: Slice[u64],edit result: Slice[u64]) -> u32:
 	if d.len<1825 or result.len<6 or tmp.len<a.len or d[8]>as_u64(a.len) or d[7]>as_u64(pool.len): return 8
@@ -47,7 +55,8 @@ pub fn ss_dry_run_widget(d,a: Slice[u64],errors: u32,edit pool: Slice[u8],edit t
 	let n=ss_flat(d:,a:,style: 0,edit dst: tmp)
 	let graph=tmp.tail(3).take(n-3)
 	var g=sw_graph()
-	if sw_build(d: graph,edit g:)!=0: return 5
+	let built=sw_build(d: graph,edit g:)
+	if built!=0: return ss_preview_failure(code: 5,node: 0,reason: built,edit result:)
 	g.pos=as_u32(d[7])
 	g.scans=0
 	var v: FixedArray[u64,680]=fixed_new()
@@ -55,7 +64,7 @@ pub fn ss_dry_run_widget(d,a: Slice[u64],errors: u32,edit pool: Slice[u8],edit t
 	for j in 0..<cells:
 		let _=sw_store(edit v: v.as_mut_slice(),i: j,x: sw_val(t: graph,i: 2+3*j,base: 0))
 	let _=sw_recompute(d: graph,edit v: v.as_mut_slice(),edit mem: pool,edit g:)
-	if g.err!=0: return 5
+	if g.err!=0: return ss_preview_failure(code: 5,node: 0,reason: g.err,edit result:)
 	var flags: FixedArray[u8,512]=fixed_new()
 	let nodes=as_u32(d[6])
 	for i in 0..<nodes:
@@ -63,9 +72,10 @@ pub fn ss_dry_run_widget(d,a: Slice[u64],errors: u32,edit pool: Slice[u8],edit t
 		let parent=as_u32(a[node])
 		if parent!=65535 and (parent>=i or flags[parent]==0): continue
 		let show=ss_visible(graph:,a:,v: v.as_slice(),node:,edit pool:,edit g:)
-		if g.err!=0: return 3
+		if g.err!=0: return ss_preview_failure(code: 3,node: i,reason: g.err,edit result:)
 		if not show: continue
 		flags[i]=1
 		let code=ss_texts(graph:,a:,v: v.as_slice(),node:,edit pool:,edit g:,edit result:)
+		if code==4: return ss_preview_failure(code:,node: i,reason: g.err,edit result:)
 		if code!=0: return code
 	return 0

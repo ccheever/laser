@@ -154,13 +154,44 @@ fn ss_problem_fix(status: u32,op,key,hint: Slice[u8],edit b: Slice[u8],at: u32) 
 	if status==42: return ss_msg_put(edit b:,at:,s: b"append {\"op\":\"done\"} as the final line")
 	return ss_msg_put(edit b:,at:,s: hint)
 
+// For preview failures, hint carries the little-endian (node, WireError)
+// pair from the rejected result. No textual repair is suggested.
+fn ss_preview_reason(status: u32,hint: Slice[u8],edit b: Slice[u8],at: u32) -> u32:
+	if hint.len!=8: return 4294967295
+	let reason=hint.read_u32_le(4)
+	var p=at
+	if status==45:
+		p=ss_msg_put(edit b:,at: p,s: b"WidgetCellGraph validation failed: ")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"node #")
+		p=ss_line_number(edit b:,at: p,line: as_u64(hint.read_u32_le(0)))
+		if status==43:
+			p=ss_msg_put(edit b:,at: p,s: b" visibility expression failed: ")
+		else:
+			p=ss_msg_put(edit b:,at: p,s: b" text expression failed: ")
+	let words=b"ProfileMismatch|BadVersion|Truncated|InvalidTag|BudgetExceeded|CyclicParent|DepthExceeded|CyclicFormula|DuplicateAssignTarget|NonTextStringSink|NestedTableScan|OpLimitExceeded|InvalidUtf8|TrailingBytes|InvalidStyleIr|UnsupportedNodeKind|"
+	var start: u32=0
+	var tag: u32=1
+	for j in 0..<words.len:
+		if words[j]!=124: continue
+		if tag==reason: return ss_msg_put(edit b:,at: p,s: words.tail(start).take(j-start))
+		tag+=1
+		start=j+1
+	return 4294967295
+
 @export_abi
 pub fn ss_describe(status: u32,op,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
 	if ends.len<4: return false
 	let code=ss_code_name(status:,edit b:)
 	let field=ss_problem_field(status:,op:,key:,edit b:,at: code)
-	let msg=ss_problem_message(status:,op:,key:,edit b:,at: field,code:)
-	let end=ss_problem_fix(status:,op:,key:,hint:,edit b:,at: msg)
+	var msg=ss_problem_message(status:,op:,key:,edit b:,at: field,code:)
+	if status==1 and hint.len>0: msg=ss_msg_put(edit b:,at: field,s: hint)
+	var end=msg
+	if status>=43 and status<=45:
+		msg=ss_preview_reason(status:,hint:,edit b:,at: field)
+		end=msg
+	else:
+		end=ss_problem_fix(status:,op:,key:,hint:,edit b:,at: msg)
 	if end>=4294967295 or end>b.len: return false
 	ends[0]=code
 	ends[1]=field

@@ -10,7 +10,7 @@ impl Channels {
     fn new() -> Self {
         Self {
             keys: vec![],
-            directory: vec![0; 2],
+            directory: vec![0; 3],
             handles: vec![],
         }
     }
@@ -32,12 +32,12 @@ impl Channels {
         base: u64,
     ) -> &mut ChannelState {
         self.keys.resize(self.keys.len() + key.len(), 0);
-        self.directory.push(0);
+        self.directory.extend([0; 5]);
         let r =
             hub_ffi::ss_channel_enter(key.as_bytes(), &mut self.keys, &mut self.directory).unwrap();
         assert_ne!(r, 0);
         self.keys.truncate(self.directory[0] as usize);
-        self.directory.truncate(self.directory[1] as usize + 2);
+        self.directory.truncate(self.directory[1] as usize * 5 + 3);
         let index = r as u32 as usize - 1;
         if r >> 32 != 0 {
             assert_eq!(index, self.handles.len());

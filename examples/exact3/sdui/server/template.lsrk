@@ -319,3 +319,31 @@ pub fn ss_template_error(kind,detail: u32,name,screen,hint: Slice[u8],edit dst: 
 		split=c.p
 	if c.err!=0: return 0
 	return sw_span(p: split,n: c.p)
+
+// TemplateError codes have a static Rust lifetime. The host caches
+// the bytes returned here by (source, status) for the process lifetime.
+@export_abi
+pub fn ss_error_code(source,status: u32,edit dst: Slice[u8]) -> u32:
+	var c=sw_io()
+	if source==0:
+		let _=ss_choice(words: b"|DEPTH_EXCEEDED|UNKNOWN_STYLE|BUDGET_EXCEEDED|DUPLICATE_SLOT|WIRE_LIMIT|UNKNOWN_SLOT|STRING_TOO_LONG|TOO_MANY_PATCHES|SEQ_OVERFLOW|WIRE_LIMIT|WIRE_LIMIT|WIRE_LIMIT|",idx: status,edit dst:,edit c:)
+	else if source==1:
+		let _=ss_choice(words: b"|UNSUPPORTED_CONDITIONAL_ARM|EMPTY_PLAN|UNSUPPORTED_COMPONENT_ARGS|UNSUPPORTED_MULTI_HANDLER|MISSING_BUTTON_ACTION|UNSUPPORTED_TEXT_EXPR|WIRE_LIMIT|",idx: status,edit dst:,edit c:)
+	else if source==2:
+		let _=ss_choice(words: b"||||UNKNOWN_CHANNEL|UNATTACHED_CHANNEL|",idx: status,edit dst:,edit c:)
+	if c.err!=0: return 0
+	return c.p
+
+@export_abi
+pub fn ss_template_display(code,message,fix: Slice[u8],present: bool,edit dst: Slice[u8]) -> u32:
+	var c=sw_io()
+	let _=sw_byte(edit b: dst,edit c:,v: 91)
+	let _=sw_text(edit b: dst,edit c:,t: code)
+	let _=sw_text(edit b: dst,edit c:,t: b"] ")
+	let _=sw_text(edit b: dst,edit c:,t: message)
+	if present:
+		let _=sw_text(edit b: dst,edit c:,t: b" (")
+		let _=sw_text(edit b: dst,edit c:,t: fix)
+		let _=sw_byte(edit b: dst,edit c:,v: 41)
+	if c.err!=0: return 0
+	return c.p

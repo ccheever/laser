@@ -34,23 +34,58 @@ fn ss_type_name(s: Slice[u8],p: Slice[u64],ty: u64,edit pool: Slice[u8],edit c: 
 		depth+=1
 	return SS_NONE
 
-// Insert the row at its sorted position. The first word is the key.
-// Duplicate components stay stable. The last nonempty action signature wins.
-fn ss_order_key(pool: Slice[u8],edit m: Slice[u64],start,end,stride: u32,key: u64) -> u32:
+// Sort in place, preserving source order for equal keys. Component
+// rows carry their insertion index in the unused slot word during the
+// sort. Nonempty action signatures already have increasing field offsets.
+fn ss_key_compare(pool: Slice[u8],a,b: u64) -> i32:
+	return base_compare(a: pool.tail(as_u32(a)).take(sw_len(a)),b: pool.tail(as_u32(b)).take(sw_len(b)))
+
+fn ss_row_less(pool: Slice[u8],m: Slice[u64],a,b,stride: u32) -> bool:
+	let order=ss_key_compare(pool:,a: m[a],b: m[b])
+	if order!=0 or stride==1: return order<0
+	if stride==5: return m[a+4]<m[b+4]
+	return m[a+1]<m[b+1]
+
+fn ss_swap_rows(edit m: Slice[u64],a,b,stride: u32) -> unit:
+	for j in 0..<stride:
+		let tmp=m[a+j]
+		m[a+j]=m[b+j]
+		m[b+j]=tmp
+	return
+
+fn ss_sift_rows(pool: Slice[u8],edit m: Slice[u64],root,n,stride: u32) -> unit:
+	var i=root
+	while i<n/2:
+		var child=2*i+1
+		if child+1<n and ss_row_less(pool:,m:,a: stride*child,b: stride*(child+1),stride:): child+=1
+		if not ss_row_less(pool:,m:,a: stride*i,b: stride*child,stride:): break
+		let _=ss_swap_rows(edit m:,a: stride*i,b: stride*child,stride:)
+		i=child
+	return
+
+fn ss_sorted_rows(pool: Slice[u8],edit m: Slice[u64],stride: u32) -> u32:
 	facets no_gc, fuel
-	var j=start
-	while j<end:
-		let old=m[j]
-		let order=base_compare(a: pool.tail(as_u32(old)).take(sw_len(old)),b: pool.tail(as_u32(key)).take(sw_len(key)))
-		if order==0 and stride!=5: return j
-		if order>0: break
-		j+=stride
-	var stop=end
-	while stop>j:
-		stop-=1
-		m[stop+stride]=m[stop]
-	m[j]=key
-	return j|0x80000000
+	let n=m.len/stride
+	var i=n/2
+	while i>0:
+		i-=1
+		let _=ss_sift_rows(pool:,edit m:,root: i,n:,stride:)
+	i=n
+	while i>1:
+		i-=1
+		let _=ss_swap_rows(edit m:,a: 0,b: i*stride,stride:)
+		let _=ss_sift_rows(pool:,edit m:,root: 0,n: i,stride:)
+	var used: u32=0
+	for j in 0..<n:
+		let a=j*stride
+		if stride==5:
+			m[a+4]=0
+		else if used!=0 and ss_key_compare(pool:,a: m[used-stride],b: m[a])==0:
+			used-=stride
+		for k in 0..<stride:
+			m[used+k]=m[a+k]
+		used+=stride
+	return used
 
 fn ss_schema_hash(pool: Slice[u8],name: u64,list: Slice[u64],edit buf: Slice[u8]) -> u64:
 	var c=sw_io()
@@ -92,13 +127,19 @@ pub fn ss_envelope_manifest_from_plan(s: Slice[u8],p: Slice[u64],edit pool: Slic
 				if c.err!=0: return 8
 			else if not sw_utf8(b: s,s: key): return 1
 			if sw_len(key)==0: continue
-			if ss_order_key(pool:,edit m:,start: as_u32(m[j]),end: n,stride: 1,key:)>=0x80000000: n+=1
+			m[n]=key
+			n+=1
+		let start=as_u32(m[j])
+		n=start+ss_sorted_rows(pool:,edit m: m.tail_mut(start).take_mut(n-start),stride: 1)
 		m[j+1]=as_u64(n)
 	let types_end=as_u32(p[3])
 	for i in as_u32(p[2])..<types_end:
 		if (i-as_u32(p[2]))%3==2 and not sw_utf8(b: s,s: p[i]): return 1
 	var pos=p.len*3+7
 	for j in 2..<5:
+		var stride: u32=1
+		if j==2: stride=5
+		if j==4: stride=3
 		var i=as_u32(p[4])
 		var end=p.len
 		if j==2:
@@ -114,7 +155,8 @@ pub fn ss_envelope_manifest_from_plan(s: Slice[u8],p: Slice[u64],edit pool: Slic
 				i+=count*2
 				continue
 			if j==3:
-				if ss_order_key(pool:,edit m:,start: as_u32(m[j]),end: n,stride: 1,key:)>=0x80000000: n+=1
+				m[n]=key
+				n+=1
 				i+=count*2
 				continue
 			let fields=pos
@@ -131,19 +173,19 @@ pub fn ss_envelope_manifest_from_plan(s: Slice[u8],p: Slice[u64],edit pool: Slic
 				m[pos+1]=ty
 				pos+=2
 				i+=2
-			var stride: u32=3
-			if j==2: stride=5
-			let r=ss_order_key(pool:,edit m:,start: as_u32(m[j]),end: n,stride:,key:)
-			if r>=0x80000000: n+=stride
-			var at=r&0x7fffffff
+			var at=n
+			m[at]=key
+			n+=stride
 			if j==2:
 				let hash=ss_schema_hash(pool:,name: key,list: m.tail(fields).take(count*2),edit buf:)
 				if hash==0: return 8
 				m[at+1]=hash
-				m[at+4]=0
+				m[at+4]=as_u64(at)
 				at+=1
 			m[at+1]=as_u64(fields)
 			m[at+2]=as_u64(count)
+		let start=as_u32(m[j])
+		n=start+ss_sorted_rows(pool:,edit m: m.tail_mut(start).take_mut(n-start),stride:)
 		m[j+1]=as_u64(n)
 	m[6]=as_u64(n)
 	return (as_u64(pos)<<32)|as_u64(c.p)

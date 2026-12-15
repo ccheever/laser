@@ -66,26 +66,14 @@ pub fn layout_diagram(spec: &DiagramSpec) -> Result<DiagramLowering, String> {
         &mut wire,
     )
     .unwrap();
-    let index = (v >> 32) as usize;
-    match v as u32 {
-        0 => wire.truncate(index),
-        1 => return Err("diagram has no nodes".into()),
-        2 => return Err("diagram exceeds 64-node ceiling".into()),
-        3 => return Err("diagram exceeds 128-edge ceiling".into()),
-        4 => {
-            return Err(format!(
-                "invalid or duplicate diagram node id `{}`",
-                spec.nodes[index].id
-            ))
-        }
-        5 => {
-            return Err(format!(
-                "diagram edge references unknown node `{} -> {}`",
-                spec.edges[index].from, spec.edges[index].to
-            ))
-        }
-        e => return Err(format!("diagram vector rejected: {e}")),
+    if v as u32 != 0 {
+        let mut msg = vec![0; 128 + raw.len()];
+        let n = ffi::ss_diagram_message(v, spec.nodes.len() as u32, &raw, &mut msg).unwrap();
+        assert_ne!(n, 0);
+        msg.truncate(n as usize);
+        return Err(String::from_utf8(msg).unwrap());
     }
+    wire.truncate((v >> 32) as usize);
     let f = |x: u64| f32::from_bits(x as u32);
     let labels = tape[3..]
         .chunks_exact(5)

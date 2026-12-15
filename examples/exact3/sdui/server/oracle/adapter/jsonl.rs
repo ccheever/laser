@@ -138,7 +138,7 @@ impl JsonlCompiler {
         &mut self,
         mut diagnostics: Vec<JsonlDiagnostic>,
     ) -> crate::diagnostics::DryRunReport {
-        let mut result = vec![0; 6 + 512 * 3];
+        let mut result = vec![0; 7 + 512 * 3];
         let mut tmp = vec![0; self.arena.len()];
         self.pool.resize(self.dir[7] as usize + (1 << 20), 0);
         let status = line_ffi::ss_dry_run_widget(
@@ -151,12 +151,17 @@ impl JsonlCompiler {
         )
         .unwrap();
         if status > 1 {
+            let context = result[6 + result[5] as usize].to_le_bytes();
             diagnostics.push(crate::diagnostics::describe(
                 self.line_no(),
                 if status == 8 { 8 } else { status + 40 },
                 "done",
                 "",
-                &[],
+                if (3..=5).contains(&status) {
+                    &context
+                } else {
+                    &[]
+                },
             ));
         }
         let preview_texts = result[6..6 + result[5] as usize]

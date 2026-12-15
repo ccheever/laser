@@ -20,7 +20,7 @@ def summarize(folder):
 
 def sample(folder,names):
     for name in names:
-        cmd='if test -n "${LANE_ROOT:-}" && test -f "$LANE_ROOT/lane-env.sh"; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/focused.py '+name
+        cmd='python3 -B oracle/focused.py '+name
         out=folder/(name+".tsv")
         r=subprocess.run(["kmutate",name+".lsrk","--root",".","--max","1","--seed","1","--jobs","1","--out",out,"--run",cmd])
         assert r.returncode==0 or (name=="hints" and r.returncode==1 and out.exists()),name

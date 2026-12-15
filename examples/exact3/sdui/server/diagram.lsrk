@@ -363,3 +363,66 @@ pub fn ss_layout_diagram(k,n,m: u32,s: Slice[u8],edit labels: Slice[u64],edit ds
 pub fn ss_diagram_lowering_encode_labels_wire(s: Slice[u8],edit labels: Slice[u64],edit dst: Slice[u8]) -> u64:
 	let c=sw_math_codec(src: s,edit t: labels,edit dst:,mode: 1,diagram: true)
 	return (as_u64(c.p)<<32)|as_u64(c.err)
+
+// Decode the offending row from the same packed spec used for layout.
+@export_abi
+pub fn ss_diagram_message(status: u64,n: u32,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let code=as_u32(status)
+	if code==1: return vector_copy(edit dst:,pos: 0,s: b"diagram has no nodes")
+	if code==2: return vector_copy(edit dst:,pos: 0,s: b"diagram exceeds 64-node ceiling")
+	if code==3: return vector_copy(edit dst:,pos: 0,s: b"diagram exceeds 128-edge ceiling")
+	if code>100: return ss_diagram_vector_message(code: code-100,edit dst:)
+	if code!=4 and code!=5: return vector_encode_error(result: status,edit dst:)
+	let idx=as_u32(status>>32)
+	if n>64 or idx>=128: return 0
+	var c=sw_io()
+	var render=sw_io()
+	var skip=idx
+	if code==5: skip=n+idx
+	for i in 0..<skip:
+		let _=ss_string(s:,edit c:,optional: false)
+		let _=ss_string(s:,edit c:,optional: false)
+		if i>=n:
+			let _=ss_string(s:,edit c:,optional: true)
+		if c.err!=0: return 0
+	let first=ss_string(s:,edit c:,optional: false)
+	if c.err!=0: return 0
+	if code==4:
+		let _=sw_text(edit b: dst,edit c: render,t: b"invalid or duplicate diagram node id `")
+		let _=sw_copy(edit b: dst,edit c: render,src: s,s: first)
+	else:
+		let second=ss_string(s:,edit c:,optional: false)
+		if c.err!=0: return 0
+		let _=sw_text(edit b: dst,edit c: render,t: b"diagram edge references unknown node `")
+		let _=sw_copy(edit b: dst,edit c: render,src: s,s: first)
+		let _=sw_text(edit b: dst,edit c: render,t: b" -> ")
+		let _=sw_copy(edit b: dst,edit c: render,src: s,s: second)
+	let _=sw_byte(edit b: dst,edit c: render,v: 96)
+	if render.err!=0: return 0
+	return render.p
+
+fn ss_diagram_vector_message(code: u32,edit dst: Slice[u8]) -> u32:
+	if code==1: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: stroke-dasharray entry must be finite and non-negative")
+	if code==2: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: stroke-dasharray period must be finite")
+	if code==3: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: stroke-dasharray period is below minimum 0.25 user units")
+	if code==4: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: stroke-dasharray exceeds maximum 1,000 computed dashes")
+	if code==5: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: vector wire exceeds 64 KiB budget")
+	if code==6: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: truncated")
+	if code==7: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: non-finite float")
+	if code==8: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: coordinate out of [-1e5, 1e5] range")
+	if code==9: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: unknown alignment")
+	if code==10: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: node count exceeds 256 limit")
+	if code==11: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: invalid utf8 label")
+	if code==12: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: paint row index out of range")
+	if code==13: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: unknown paint tag")
+	if code==14: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: parent must precede child")
+	if code==15: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: parent must be a group")
+	if code==16: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: group nesting exceeds depth 8")
+	if code==17: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: stroke width exceeds 64 limit")
+	if code==18: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: miter limit out of [1, 10]")
+	if code==19: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: total segments exceed 2,048 limit")
+	if code==20: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: unknown path verb")
+	if code==21: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: unknown node kind")
+	if code==22: return vector_copy(edit dst:,pos: 0,s: b"diagram vector rejected: trailing bytes")
+	return 0

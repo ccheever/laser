@@ -1,31 +1,91 @@
-// Stable one-based channel handles. The first two words of the
-// directory are byte and entry counts, followed by cumulative byte ends.
-// No channel is deleted. Reattachment reuses its handle.
-@export_abi
-pub fn ss_channel_find(name,keys: Slice[u8],dir: Slice[u32]) -> u32:
-	if dir.len<2 or dir[0]>keys.len or dir[1]>dir.len-2: return 0
-	var lo: u32=0
-	let n=dir[1]
-	for j in 0..<n:
-		let hi=dir[j+2]
-		if hi<lo or hi>dir[0]: return 0
-		if ss_http_eq(a: keys.tail(lo).take(hi-lo),b: name): return j+1
-		lo=hi
+// Compressed binary trie. Header: bytes, handles, root. Each one-based
+// handle owns a cumulative byte end and room for one branch. Leaves
+// have the high bit set. A ninth bit distinguishes EOF from byte zero.
+// Tests on a path strictly advance through the bits of the name.
+fn ss_side(name: Slice[u8],at,mask: u32) -> u32:
+	if at>=name.len: return 0
+	if mask==256 or (as_u32(name[at])&mask)!=0: return 1
 	return 0
 
-// The high word requests allocation of a fresh channel. Failure does
-// not publish an index or consume an entry.
+fn ss_channel_leaf(name: Slice[u8],dir: Slice[u32]) -> u32:
+	var child=dir[2]
+	let n=dir[1]
+	var steps: u32=0
+	while child<0x80000000:
+		if child==0 or child>n or steps>=n: return 0
+		let base=3+(child-1)*5
+		let side=ss_side(name:,at: dir[base+1],mask: dir[base+2])
+		child=dir[base+3+side]
+		steps+=1
+	let id=child&0x7fffffff
+	if id>n: return 0
+	return id
+
+fn ss_channel_start(dir: Slice[u32],id: u32) -> u32:
+	if id==1: return 0
+	return dir[3+(id-2)*5]
+
+@export_abi
+pub fn ss_channel_find(name,keys: Slice[u8],dir: Slice[u32]) -> u32:
+	if dir.len<3 or dir[0]>keys.len or dir[1]>(dir.len-3)/5: return 0
+	let id=ss_channel_leaf(name:,dir:)
+	if id==0: return 0
+	let lo=ss_channel_start(dir:,id:)
+	let hi=dir[3+(id-1)*5]
+	if hi<lo or hi>dir[0]: return 0
+	if ss_http_eq(a: keys.tail(lo).take(hi-lo),b: name): return id
+	return 0
+
+// Find the link above the first different bit. Keep all existing
+// handles and subtrees, inserting just one branch and a new leaf.
+fn ss_channel_link(name: Slice[u8],dir: Slice[u32],at,mask: u32) -> u32:
+	var link: u32=2
+	while dir[link]<0x80000000:
+		let base=3+(dir[link]-1)*5
+		let pos=dir[base+1]
+		let bit=dir[base+2]
+		if pos>at or (pos==at and bit<=mask): break
+		link=base+3+ss_side(name:,at: pos,mask: bit)
+	return link
+
 @export_abi
 pub fn ss_channel_enter(name: Slice[u8],edit keys: Slice[u8],edit dir: Slice[u32]) -> u64:
-	if dir.len<2 or dir[0]>keys.len or dir[1]>dir.len-2: return 0
-	let old=ss_channel_find(name:,keys:,dir:)
-	if old!=0: return as_u64(old)
-	let lo=dir[0]
+	facets no_gc, fuel
+	if dir.len<3 or dir[0]>keys.len or dir[1]>(dir.len-3)/5: return 0
 	let n=dir[1]
-	if n==dir.len-2 or name.len>keys.len-lo: return 0
+	let lo=dir[0]
+	let id=ss_channel_leaf(name:,dir:)
+	var at: u32=0
+	var mask: u32=256
+	if n!=0:
+		if id==0: return 0
+		let start=ss_channel_start(dir:,id:)
+		let end=dir[3+(id-1)*5]
+		if end<start or end>lo: return 0
+		let size=end-start
+		while at<name.len and at<size and name[at]==keys[start+at]:
+			at+=1
+		if at==size and at==name.len: return as_u64(id)
+		if at<size and at<name.len:
+			let diff=as_u32(name[at])^as_u32(keys[start+at])
+			while (diff&mask)==0:
+				mask=mask>>1
+	if n==(dir.len-3)/5 or name.len>keys.len-lo: return 0
+	let row=3+n*5
+	let leaf=0x80000000|(n+1)
+	if n==0:
+		dir[2]=leaf
+	else:
+		let link=ss_channel_link(name:,dir:,at:,mask:)
+		let side=ss_side(name:,at:,mask:)
+		dir[row+1]=at
+		dir[row+2]=mask
+		dir[row+3+side]=leaf
+		dir[row+4-side]=dir[link]
+		dir[link]=n+1
 	for j in 0..<name.len:
 		keys[lo+j]=name[j]
-	dir[n+2]=lo+name.len
+	dir[row]=lo+name.len
 	dir[0]=lo+name.len
 	dir[1]=n+1
 	return 4294967297+as_u64(n)

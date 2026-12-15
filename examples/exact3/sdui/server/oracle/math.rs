@@ -168,6 +168,53 @@ fn math() {
     }
 
     use exact_sdui_wire::math_layout::{MathLayout, MathRule};
+    for (i, (size, thickness)) in [
+        (10.0, Some(f32::NAN)),
+        (10.0, Some(1.0)),
+        (100000.0, None),
+        (f32::from_bits(100000.0f32.to_bits() + 1), None),
+        (f32::from_bits(100000.0f32.to_bits() - 1), None),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let layout = MathLayout {
+            width: size,
+            height: 10.0,
+            baseline: 8.0,
+            runs: vec![],
+            rules: thickness
+                .into_iter()
+                .map(|thickness| MathRule {
+                    points: vec![(0., 0.), (200000., 0.)],
+                    thickness,
+                })
+                .collect(),
+        };
+        let mut raw = size.to_le_bytes().to_vec();
+        raw.extend(layout.height.to_le_bytes());
+        if let Some(t) = thickness {
+            raw.extend(t.to_le_bytes());
+            raw.extend(2u32.to_le_bytes());
+            for x in [0., 0., 200000., 0f32] {
+                raw.extend(x.to_le_bytes());
+            }
+        }
+        let (wire, message) = match lower_math_rules_to_vector(&layout) {
+            Ok(w) => (w, String::new()),
+            Err(e) => (vec![], e),
+        };
+        test(
+            "rulelimit",
+            12 + i,
+            format!(
+                "ss_check_rule_edge(s: {},wire: {},message: {})",
+                bytes(&raw),
+                bytes(&wire),
+                lit(&message)
+            ),
+        );
+    }
     for (i, (n, count, width, x)) in [
         (1, 1, 1.0, 0.),
         (2, 1, 1., 0.),

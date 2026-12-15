@@ -59,10 +59,23 @@ fn ss_style_hint(t: Slice[u64],pool: Slice[u8],edit dst: Slice[u8]) -> u32:
 		i=as_u32(t[i+3])
 	return 0
 
+fn ss_json_message(reason: u32,t: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if reason<16 or reason>35 or t.len<2: return 0
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: b"invalid JSON object: ")
+	let _=ss_choice(words: b"EOF while parsing a list|EOF while parsing an object|EOF while parsing a string|EOF while parsing a value|expected `:`|expected `,` or `]`|expected `,` or `}`|expected ident|expected value|invalid escape|invalid number|number out of range|invalid unicode code point|control character (\\u0000-\\u001F) found while parsing a string|key must be a string|lone leading surrogate in hex escape|trailing comma|trailing characters|unexpected end of hex escape|recursion limit exceeded|",idx: reason-16,edit dst:,edit c:)
+	let _=sw_text(edit b: dst,edit c:,t: b" at line ")
+	let _=ss_digits(edit dst:,edit c:,x: t[0])
+	let _=sw_text(edit b: dst,edit c:,t: b" column ")
+	let _=ss_digits(edit dst:,edit c:,x: t[1])
+	if c.err!=0: return 0
+	return c.p
+
 // Reuse the rejected JSON tape before the next line reclaims its pool.
 @export_abi
 pub fn ss_diagnostic(r: u64,t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8],edit spans: Slice[u64]) -> u32:
 	let code=as_u32(r)
+	if code==1: return ss_json_message(reason: as_u32(r>>32),t:,edit dst:)
 	if code<3 or code==8 or spans.len<2 or t.len<3: return 0
 	let op=ss_jstr(t:,pool:,name: b"op")
 	if op==SS_NONE: return 0
