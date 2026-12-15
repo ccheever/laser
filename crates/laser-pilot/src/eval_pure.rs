@@ -6,6 +6,34 @@ use laser_syntax::{BinOp, UnaryOp};
 
 use crate::{ExecOutcome, PilotState, PilotTrap, Val};
 
+// @ref LLP 0043.025.010#construction — use the executing module's
+// tags at every level. The row shape check bounds construction depth.
+pub(super) fn default_val_for_ty(module: &IrModule, ty: Ty) -> Val {
+    match ty {
+        Ty::Scalar(ScalarTy::Bool) => Val::Bool(false),
+        Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => Val::Float(0.0),
+        Ty::Scalar(ScalarTy::Unit) => Val::Unit,
+        Ty::Scalar(_) => Val::Int(0),
+        Ty::Record(rid) => {
+            let r = module.record(rid);
+            Val::Record(
+                rid,
+                r.fields.iter().map(|f| default_val_for_ty(module, f.ty)).collect(),
+            )
+        }
+        Ty::FixedArray { elem, len } => {
+            if elem == ScalarTy::U8 {
+                Val::Bytes(vec![0u8; len as usize])
+            } else {
+                Val::Slice(vec![default_val_for_ty(module, Ty::Scalar(elem)); len as usize])
+            }
+        }
+        Ty::V128U8 => Val::V128([0u8; 16]),
+        Ty::V256U8 => Val::V256([0u8; 32]),
+        _ => Val::Unit,
+    }
+}
+
 pub(crate) fn check_int_bounds(val: i128, ty: Ty) -> Result<i128, PilotTrap> {
     if let Ty::Scalar(s) = ty {
         if let Some((lo, hi)) = s.bounds() {
@@ -233,23 +261,7 @@ pub(crate) fn eval_pure_expr_with_site(
             if *elem == Ty::Scalar(ScalarTy::U8) {
                 Ok(Val::Bytes(vec![0u8; *len as usize]))
             } else {
-                let zero = |ty| match ty {
-                    Ty::Scalar(ScalarTy::Bool) => Val::Bool(false),
-                    Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => Val::Float(0.0),
-                    _ => Val::Int(0),
-                };
-                let value = match *elem {
-                    Ty::Record(row) => Val::Record(
-                        row,
-                        module
-                            .record(row)
-                            .fields
-                            .iter()
-                            .map(|f| zero(f.ty))
-                            .collect(),
-                    ),
-                    ty => zero(ty),
-                };
+                let value = default_val_for_ty(module, *elem);
                 Ok(Val::Slice(vec![value; *len as usize]))
             }
         }

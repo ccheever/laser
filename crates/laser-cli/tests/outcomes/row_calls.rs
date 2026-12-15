@@ -122,6 +122,10 @@ fn require_numeric_shared_rows_and_exclusive_edits() {
         assert!(msg.contains(part), "{msg}");
     };
     reject(&APP.replace("Row, Leaf", "Row"), "missing type `Leaf`");
+    reject(
+        &format!("{APP}fn bad() -> bool:\n  var x:FixedArray[Row,1]=fixed_new()\n  var y:FixedArray[Row,1]=fixed_new()\n  return apply(at:0,edit dst:x.as_mut_slice(),src:y.as_slice())\n"),
+        "LSR0109",
+    );
     reject(&APP.replace("Row, Leaf", "Leaf"), "Import Row directly");
     reject(
         &APP.replace("src:Slice[Row]", "src:Slice[Twin]").replace(
@@ -130,9 +134,12 @@ fn require_numeric_shared_rows_and_exclusive_edits() {
         ),
         "LSR0105",
     );
+    // An imported row is valid storage, but still needs the right identity.
     reject(
-        &format!("{APP}fn bad() -> u32:\n  var x:FixedArray[Leaf,2]=fixed_new()\n  return x.len\n"),
-        "locally declared",
+        &format!(
+            "{APP}fn bad() -> u32:\n  var x:FixedArray[Leaf,2]=fixed_new()\n  var y:FixedArray[Row,2]=fixed_new()\n  if apply(src:y.as_slice(),edit dst:x.as_mut_slice(),at:0): return 1\n  return x.len\n"
+        ),
+        "LSR0105",
     );
     reject(
         &APP.replace("copy(src:", "copy(edit src:"),
@@ -449,4 +456,88 @@ pub fn exchange(edit a:Slice[Row],edit b:Slice[Row]) -> bool:
         ExecOutcome::Return(Val::Bool(false))
     );
     assert_eq!(args, [slice(7), slice(4)]);
+}
+
+// @ref LLP 0043.025.011#after-review — publish once after the forwarded
+// writes, even if the result is false and the caller previously shared.
+#[test]
+fn local_rows_retag_repeated_children_in_both_directions() {
+    let t = Trial::new("local-graph");
+    let types = r#"pub record Stamp:
+  n:u32
+pub record Leaf:
+  x:u8
+  v:Stamp
+pub record Row:
+  a:Leaf
+  b:Leaf
+"#;
+    t.write("types.lsrk", types);
+    t.write(
+        "ops.lsrk",
+        r#"from "types.lsrk" import Stamp, Leaf, Row
+pub fn middle(edit rows:Slice[Row])->bool:
+  let r=rows[1]
+  rows[1]=Row(a:r.b,b:Leaf(x:4,v:Stamp(n:r.b.v.n+%3)))
+  return false
+"#,
+    );
+    t.write(
+        "bridge.lsrk",
+        r#"from "types.lsrk" import Leaf, Row, Stamp
+from "ops.lsrk" import middle
+pub fn outer(edit rows:Slice[Row])->bool:
+  let r=rows[1]
+  rows[1]=Row(a:r.a,b:Leaf(x:3,v:Stamp(n:r.b.v.n+%2)))
+  if middle(edit rows:): return true
+  let s=rows[1]
+  rows[1]=Row(a:s.a,b:Leaf(x:5,v:Stamp(n:s.b.v.n+%7)))
+  return false
+"#,
+    );
+    t.write(
+        "app.lsrk",
+        r#"from "types.lsrk" import Row, Stamp, Leaf
+from "bridge.lsrk" import outer
+fn last(rows:Slice[Row])->Stamp:
+  return rows[1].b.v
+pub fn test_graph()->bool:
+  var x:FixedArray[Row,3]=fixed_new()
+  if last(rows:x.as_slice()).n!=0: return false
+  x[2]=Row(a:Leaf(x:6,v:Stamp(n:31)),b:x[0].b)
+  if outer(edit rows:x.as_mut_slice()): return false
+  if last(rows:x.as_slice()).n!=12: return false
+  if outer(edit rows:x.as_mut_slice()): return false
+  if x[0].a.v.n!=0 or x[2].a.v.n!=31 or x[2].a.x!=6: return false
+  return x[1].a.v.n==14 and x[1].a.x==3 and x[1].b.v.n==24 and x[1].b.x==5
+"#,
+    );
+    t.run(LASER, &["test", "app.lsrk", "--json"], true);
+    t.run(LASER, BUILD, true);
+    assert!(t.run(LASER, BUILD, true).contains("4/4 CAS hits"));
+    t.run(
+        LASER,
+        &[
+            "build",
+            "app.lsrk",
+            "--lean",
+            "--release",
+            "--target=wasm32",
+            "-o",
+            "app.wasm",
+        ],
+        true,
+    );
+    t.write("graph.cjs", r#"
+const e=new WebAssembly.Instance(new WebAssembly.Module(require('node:fs').readFileSync('app.wasm'))).exports
+const p=e.__heap_base.value
+e.memory.grow(1)
+if(e.laser_test_graph(p)!==0 || new Uint8Array(e.memory.buffer)[p]!==1) throw Error('row edit')
+"#);
+    t.run("node", &["graph.cjs"], true);
+    // Change the grandchild alignment without changing the top-level names.
+    t.write("types.lsrk", &types.replace("n:u32", "n:u64"));
+    let log = t.run(LASER, BUILD, true);
+    assert!(log.contains("0/4 CAS hits"), "{log}");
+    t.run(LASER, &["test", "app.lsrk", "--json"], true);
 }

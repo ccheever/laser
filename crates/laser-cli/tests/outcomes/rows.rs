@@ -345,14 +345,15 @@ pub fn fetch(i:u32) -> u64:
   return c.y
 pub fn test_local() -> bool:
   return fetch(1)==11 and fetch(2)==11 and fetch(3)==0
-fn side(edit counter: Slice[u32], x:u32) -> Point:
+fn side(edit rows:Slice[Point], edit counter: Slice[u32], x:u32) -> Point:
+  rows[0]=Point(x:1,y:6,z:0.0)
   counter[0]=1
   return Point(x:1,y:as_u64(8/x),z:0.0)
 @export_abi
 pub fn replace_at(edit counter: Slice[u32], i:u32, x:u32) -> u64:
   var data:FixedArray[Point,2]=fixed_new()
-  data[i+1]=side(edit counter:,x:)
-  return data[1].y
+  data[i+1]=side(edit rows:data.as_mut_slice(),edit counter:,x:x+(x>>31))
+  return data[0].y+%data[1].y
 pub fn test_reset() -> bool:
   let empty: FixedArray[Point,1]=fixed_new()
   for i in 0..<4:
@@ -378,15 +379,22 @@ fn fixed_rows_zero_copy_borrow_and_check_in_order() {
     let beam = laser_syntax::compact::lower(LOCAL).unwrap();
     let m = laser_ir::elaborate_k("decision", &beam, &[], None).0;
     let mut pilot = PilotState::new(&m, 1_000_000);
-    for (i, x, st) in [(0, 2, 0), (1, 1, 1), (u32::MAX, 0, 2), (1, 0, 3)] {
+    for (i, x, st) in [
+        (0, 2, 0),
+        (1, 1, 1),
+        (u32::MAX, 0, 2),
+        (1, 0, 3),
+        (0, u32::MAX, 2),
+    ] {
         let mut args = [
             Val::Slice(vec![Val::Int(0)]),
             Val::Int(i.into()),
-            Val::Int(x),
+            Val::Int(x.into()),
         ];
         let got = pilot.eval_fn("replace_at", &mut args);
+        assert_eq!(args[0], Val::Slice(vec![Val::Int(i128::from(st == 0))]));
         match st {
-            0 => assert_eq!(got, ExecOutcome::Return(Val::Int(4))),
+            0 => assert_eq!(got, ExecOutcome::Return(Val::Int(10))),
             1 => assert!(matches!(got, ExecOutcome::Trap(PilotTrap::Bounds { .. }))),
             2 => assert!(matches!(got, ExecOutcome::Trap(PilotTrap::Overflow { .. }))),
             _ => assert!(matches!(got, ExecOutcome::Trap(PilotTrap::DivByZero))),
@@ -401,11 +409,12 @@ int main(void){
   uint32_t counter=0;
   LaserMutSliceU32 c={&counter,1};
   assert(laser_fetch(4,&v)==LASER_TRAP_BOUNDS);
+  assert(laser_replace_at(c,0,UINT32_MAX,&v)==LASER_TRAP_OVERFLOW && counter==0);
   assert(laser_replace_at(c,UINT32_MAX,0,&v)==LASER_TRAP_OVERFLOW && counter==0);
   assert(laser_replace_at(c,1,0,&v)==LASER_TRAP_DIVZERO && counter==1);
   counter=0;
   assert(laser_replace_at(c,1,1,&v)==LASER_TRAP_BOUNDS && counter==1);
-  assert(laser_replace_at(c,0,2,&v)==0 && v==4);
+  assert(laser_replace_at(c,0,2,&v)==0 && v==10);
 }"#,
     );
     t.run("cc", &["local.c", "libdecision.a", "-o", "local"], true);
@@ -428,11 +437,11 @@ const assert=require("node:assert/strict")
 const e=new WebAssembly.Instance(new WebAssembly.Module(require("node:fs").readFileSync("local.wasm"))).exports
 const p=e.memory.grow(1)*65536,u=new Uint32Array(e.memory.buffer,p,6)
 u.set([p+8,1])
-for (const [i,x,st] of [[0,2,0],[1,1,1],[0xffffffff,0,2],[1,0,3]]) {
+for (const [i,x,st] of [[0,2,0],[1,1,1],[0xffffffff,0,2],[0,0xffffffff,2],[1,0,3]]) {
  u[2]=0
  assert.equal(e.laser_replace_at(p,i,x,p+16),st)
  assert.equal(u[2],st===2?0:1)
- if(!st)assert.equal(u[4],4)
+ if(!st)assert.equal(u[4],10)
 }
 for(const [i,n] of [0,11,11,0].entries()) {
  assert.equal(e.laser_fetch(i,p+16),0)
@@ -491,4 +500,129 @@ fn fixed_rows_enforce_scope_shape_identity_and_padded_bytes() {
     let bigger = valid.replacen("b:u8", "b:u8\n  c:u64", 1);
     assert!(t.build(&bigger, false).contains("4096"));
     t.build(&valid, true);
+}
+
+// @ref LLP 0043.025.010#construction — count occurrences, not type IDs.
+#[test]
+fn fixed_rows_bound_construction_separately_from_storage() {
+    let t = Trial::new("row-cost");
+    let mut types = String::from("record R1:\n  x:u8\n");
+    for i in 2..=9 {
+        types.push_str(&format!("record R{i}:\n  x:R{}\n", i - 1));
+    }
+    types.push_str("record Pair:\n  x:R1\n  y:R1\n");
+    let check = |ty: &str, n: u32, other: &str, ok: bool| {
+        t.write("cost.lsrk", &format!("{types}pub fn size()->u32:\n  let a:FixedArray[{ty},{n}]=fixed_new()\n  {other}return a.len\n"));
+        t.run(LASER, &["check", "cost.lsrk"], ok)
+    };
+    check("R8", 1, "", true);
+    let deep = format!(
+        "{types}pub fn test_deep()->bool:\n  let a:FixedArray[R8,1]=fixed_new()\n  return a[0].x.x.x.x.x.x.x.x==0\n"
+    );
+    t.write("cost.lsrk", &deep);
+    t.run(LASER, &["test", "cost.lsrk", "--json"], true);
+    t.write("cost.lsrk", &deep.replace("x:u8", "x:bool"));
+    assert!(
+        t.run(LASER, &["check", "cost.lsrk"], false)
+            .contains("R8.x.x.x.x.x.x.x.x")
+    );
+    assert!(check("R9", 1, "", false).contains("8 levels"));
+    check("R1", 4096, "", true);
+    // 2,730 wrappers cost 8,190 values. The extra R2 costs three.
+    check("R2", 2730, "let b:FixedArray[R1,1]=fixed_new()\n  ", true);
+    assert!(check("R2", 2730, "let b:FixedArray[R2,1]=fixed_new()\n  ", false).contains("8192"));
+    check("Pair", 1638, "", true);
+    assert!(check("Pair", 1639, "", false).contains("8192"));
+    let branches = format!(
+        "{types}pub fn size(x:bool)->u32:
+  if x:
+    let a:FixedArray[R2,1500]=fixed_new()
+    return a.len
+  else:
+    let b:FixedArray[R2,1500]=fixed_new()
+    return b.len
+"
+    );
+    t.write("cost.lsrk", &branches);
+    assert!(
+        t.run(LASER, &["check", "cost.lsrk"], false)
+            .contains("8192")
+    );
+}
+
+const WRITE_LOCAL: &str = r#"record Leaf:
+  x:f32
+  n:u32
+record Row:
+  a:Leaf
+  b:Leaf
+fn put(edit rows:Slice[Row],i,n:u32)->bool:
+  let old=rows[i]
+  rows[i]=Row(a:old.b,b:Leaf(x:1.0,n:old.b.n+%n))
+  return false
+fn both(edit l:Slice[Row],edit r:Slice[Row])->bool:
+  let a=put(edit rows:l,i:0,n:4)
+  return put(edit rows:r,i:0,n:9)
+fn copy(s:Slice[Row],edit d:Slice[Row])->bool:
+  d[0]=s[0]
+  return true
+fn read(s:Slice[Row])->u32:
+  return s[1].b.n
+pub fn test_write()->bool:
+  var y:FixedArray[Row,2]=fixed_new()
+  for i in 0..<3:
+    var x:FixedArray[Row,2]=fixed_new()
+    let old=x[1]
+    if read(s:x.as_slice())!=0: return false
+    if f32_to_bits(x[1].b.x)!=0: return false
+    if put(edit rows:x.as_mut_slice(),i:1,n:3): return false
+    if put(edit rows:x.as_mut_slice(),i:1,n:5): return false
+    if both(edit l:x.as_mut_slice(),edit r:y.as_mut_slice()): return false
+    if (i==0 and y[0].b.n!=9) or (i!=0 and y[0].b.n!=13): return false
+    if old.b.n!=0 or x[0].b.n!=4 or x[1].a.n!=3 or x[1].b.n!=8: return false
+    if f32_to_bits(x[1].a.x)!=0x3f800000: return false
+    if not copy(s:x.as_slice(),edit d:y.as_mut_slice()): return false
+    if y[0].b.n!=4 or y[1].b.n!=0: return false
+    x[1]=Row(a:old.a,b:Leaf(x:f32_from_bits(0x80000000),n:7))
+    if f32_to_bits(x[1].b.x)!=0x80000000: return false
+  return true
+"#;
+
+#[test]
+fn fixed_rows_synchronous_edits_require_an_exclusive_place() {
+    let t = Trial::new("row-edits");
+    t.build(WRITE_LOCAL, true);
+    t.run(LASER, &["test", "decision.lsrk", "--json"], true);
+    let call = "put(edit rows:x.as_mut_slice(),i:1,n:3)";
+    for bad in [
+        "put(edit rows:x.as_mut_slice(),i:1,n:x[0].b.n)",
+        "put(edit rows:x.as_mut_slice(),i:1,n:read(s:x.as_slice()))",
+        "put(edit rows:x.as_mut_slice(0),i:1,n:3)",
+        "put(rows:x.as_mut_slice(),i:1,n:3)",
+        "put(i:1,edit rows:x.as_mut_slice(),n:3)",
+        "put(edit rows:x.as_mut_slice(),n:3,i:1)",
+        "both(edit l:x.as_mut_slice(),edit r:x.as_mut_slice())",
+        "copy(s:x.as_slice(),edit d:x.as_mut_slice())",
+        "put(edit rows:x.as_mut_slice(),i:1,n:read(s:y.as_slice())+x[0].b.n)",
+    ] {
+        t.write("decision.lsrk", &WRITE_LOCAL.replace(call, bad));
+        t.run(LASER, &["check", "decision.lsrk"], false);
+    }
+    for bad in [
+        WRITE_LOCAL.replace("var x:", "let x:"),
+        WRITE_LOCAL.replace("let old=x[1]", "let old=x[1]\n    let active=x.as_slice()"),
+        WRITE_LOCAL.replace(
+            "let old=x[1]",
+            "let old=x[1]\n    let alias=x.as_mut_slice()",
+        ),
+        WRITE_LOCAL
+            .replace(
+                "fn put(edit rows:Slice[Row]",
+                "record Twin:\n  a:Leaf\n  b:Leaf\nfn put(edit rows:Slice[Twin]",
+            )
+            .replace("rows[i]=Row(", "rows[i]=Twin("),
+    ] {
+        t.write("decision.lsrk", &bad);
+        t.run(LASER, &["check", "decision.lsrk"], false);
+    }
 }
