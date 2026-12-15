@@ -6,7 +6,7 @@ position	line+=1	line+=2
 column	(bytes[j]&192)==128	(bytes[j]&192)==129
 utf8	return bt_error(valid)	return -1
 capacity	const bt_full: i64=-4294967297	const bt_full: i64=-4294967298
-key-match	if text[a+j]!=key[j]:	if text[a+j]==key[j]:
+key-match	if cmp==0 and events[node+4]==key.len:	if cmp!=0 and events[node+4]==key.len:
 bare-key	c!=45 and c!=95	c!=44 and c!=95
 bom	p.pos=3	p.pos=2
 comment	if bt_control(s[i]): return bt_error(i)	if bt_control(s[i]): return bt_error(i+1)
@@ -45,10 +45,10 @@ month-length	if m==4 or m==6 or m==9 or m==11: days=30	if true: days=30
 dotted-conflict	if more and conflict==1:	if more or conflict==1:
 leap-low	low%4==0	low%2==0
 esc-backslash	if s[i]==34 or s[i]==92: i+=1	if s[i]==34: i+=1
-get-prefix	events[node+4]==key.len	events[node+4]>=key.len
+get-prefix	let cmp=base_compare(a: key, b: text.tail(a).take(size))	let cmp=base_compare(a: key, b: text.tail(a).take(key.len))
 ml-crlf-trim	i+1<end and s[i+1]==10: i+=2	i+1<end and s[i+1]==10: i+=1
 ctl-del	or c==127	or c==128
 radix-first	for j in 2..<s.len:	for j in 3..<s.len:
-zero-loop	for i in 0..<13:	for i in 0..<12:
-sort	key, b: text.tail(e[other+2]).take(e[other+4]))<0	key, b: text.tail(e[other+2]).take(e[other+4]))>0
+zero-loop	for i in 0..<16:	for i in 0..<14:
+sort	node=e[node+14]	node=e[node+13]
 late	if sorted or p.late:	if sorted:

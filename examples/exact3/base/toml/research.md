@@ -145,3 +145,25 @@ runtime failures. The overlay passed one additional regression for
 conversion ordering alongside the 23 original tests. The full check
 passed from a clean export and the committed K replay passed separately
 with RUST_TREE unset.
+
+## Table width
+
+Before and after changing the index, I ran the same [width probe](oracle/width.rs)
+on compiler 2f0700f0, optimized native on the shared arm64 host. Create
+k distinct nine-byte keys in a fixed permutation, then time parsing and
+one successful lookup per key separately, three repetitions each.
+[Before](oracle/width-before.csv) and [after](oracle/width-after.csv)
+include all rounds for both APIs. Median microseconds at 32,000 keys follow.
+
+| Mode | Parse before | Parse after | All lookups before | All lookups after |
+|---|---:|---:|---:|---:|
+| Source | 1,714,771 | 10,430 | 1,690,729 | 3,435 |
+| Sorted | 4,157,926 | 10,824 | 5,892,026 | 3,257 |
+
+The v2 tape pays three additional u32 words per row. AVL search and
+insertion bound comparisons independently of hash collisions or input
+order. Height h requires at least F(h+2)−1 nodes, so 48 stack entries
+suffice for fewer than 2^28 records. The sorted walk visits each child
+once. This probe measures width scaling and excludes buffer allocation.
+Both modes matched Rust on 1,500,972 documents and 1,260 tree files
+after the change. All 213 original replay tests passed at the new stride.

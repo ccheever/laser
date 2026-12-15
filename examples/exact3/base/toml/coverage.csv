@@ -4,14 +4,14 @@ toml::to_string,,api,untouched,0,,Consumer schema or editing and serialization o
 toml::toml!,,api,untouched,0,,Consumer schema or editing and serialization outside reader
 toml::Table::from_str,,api,partial,3,reader.lsrk,K document reader. Rust still projects owned values and serde schemas
 toml::Table::index,,api,partial,2,reader.lsrk,Returns zero on miss. Caller chooses failure
-toml::Table::get,,api,complete,2,reader.lsrk,base_toml_get. Zero on miss
-toml::Table::contains_key,,api,complete,2,reader.lsrk,base_toml_get. Zero on miss
+toml::Table::get,,api,complete,2,reader.lsrk,AVL lookup by decoded key. No Rust work
+toml::Table::contains_key,,api,complete,2,reader.lsrk,AVL lookup by decoded key. No Rust work
 toml::Table::keys,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
 toml::Table::values,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
 toml::Table::iter,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
 toml::Table::into_iter,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
-toml::Table::len,,api,partial,1,reader.lsrk,First child and next sibling only. Caller counts
-toml::Table::is_empty,,api,partial,1,reader.lsrk,First child and next sibling only. Caller counts
+toml::Table::len,,api,complete,2,reader.lsrk,Container count at word 8 checked against Rust. No Rust work
+toml::Table::is_empty,,api,complete,2,reader.lsrk,Container count at word 8 checked against Rust. No Rust work
 toml::Table::new,,api,untouched,0,,Also map::Map::new. Consumer owns edited maps
 toml::Table::from_iter,,api,untouched,0,,Consumer schema or editing and serialization outside reader
 toml::Table::retain,,api,untouched,0,,Mutable maps outside reader

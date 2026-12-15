@@ -20,7 +20,9 @@ impl Tape<'_> {
         let (tag, extra, bits, string) = fields(v);
         let got = r[8] as u64 | (r[9] as u64) << 32;
         if r[7] != extra
-            || (if tag == 8 && f64::from_bits(bits).is_nan() {
+            || (if tag == 1 || tag == 5 {
+                false
+            } else if tag == 8 && f64::from_bits(bits).is_nan() {
                 !f64::from_bits(got).is_nan()
             } else {
                 bits != got
@@ -32,7 +34,7 @@ impl Tape<'_> {
         let mut last = 0;
         match (d.get_ref(), v) {
             (DeValue::Table(t), Value::Table(x)) => {
-                if !(1..=4).contains(&r[0]) || x.len() != t.len() {
+                if !(1..=4).contains(&r[0]) || x.len() != t.len() || r[8] as usize != x.len() {
                     return false;
                 }
                 for (key, src) in t.iter() {
@@ -57,7 +59,7 @@ impl Tape<'_> {
                 }
             }
             (DeValue::Array(a), Value::Array(x)) => {
-                if !matches!(r[0], 5 | 6) || a.len() != x.len() {
+                if !matches!(r[0], 5 | 6) || a.len() != x.len() || r[8] as usize != x.len() {
                     return false;
                 }
                 for (src, v) in a.iter().zip(x) {
@@ -86,7 +88,7 @@ impl Tape<'_> {
     }
 }
 fn compare(name: &str, s: &[u8]) -> bool {
-    let mut e = vec![u32::MAX; 13 * (s.len() + 2)];
+    let mut e = vec![u32::MAX; 16 * (s.len() + 2)];
     let mut t = vec![0xab; s.len()];
     let expected = answer(s);
     let tree = expected.as_ref().ok().map(|_| {

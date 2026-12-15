@@ -1,5 +1,9 @@
 # Choosing a TOML reader
 
+Version 2 adds a per-table AVL index. Reserve 16 words per row and use
+word 8 of containers for their length. Consumers of earlier 13-word
+snapshots must update sizing and stride together.
+
 When replacing iteration over Rust's default `toml::Table`, call
 `base_toml_sorted(s, edit events, edit text)`. Follow the first child
 at word 10, then each sibling at word 11 until zero. Each table uses

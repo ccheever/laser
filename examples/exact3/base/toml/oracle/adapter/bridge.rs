@@ -91,7 +91,7 @@ impl Tape<'_> {
 }
 
 pub fn parse(input: &str) -> Result<Spanned<DeTable<'_>>, Error> {
-    let mut words = vec![0; 13 * (input.len() + 2)];
+    let mut words = vec![0; 16 * (input.len() + 2)];
     let mut text = vec![0; input.len()];
     let used = kffi::base_toml_sorted(input.as_bytes(), &mut words, &mut text).unwrap();
     if used < 0 {

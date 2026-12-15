@@ -22,3 +22,7 @@ memory = []
 [[bin]]
 name = "timing"
 path = "bench.rs"
+
+[[bin]]
+name = "width"
+path = "width.rs"

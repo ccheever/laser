@@ -101,7 +101,7 @@ fn vector(s: &[u8]) -> Vec<u8> {
             let de = DeTable::parse(doc).unwrap();
             let mut trace = Trace::default();
             trace.table(de.get_ref(), v.as_table().unwrap(), 0);
-            buf.extend(((trace.count as i64 + 1) * 13).to_le_bytes());
+            buf.extend(((trace.count as i64 + 1) * 16).to_le_bytes());
             buf.extend(trace.data);
         }
     }
