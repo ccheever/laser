@@ -507,3 +507,27 @@ repeated terminal calls. Retrying a short key loan preserves progress.
 All 2,150 cases passed on the three native arms and Wasm. The 81-source
 archive observed 120 K worker calls, rejected all 76 bypasses and
 passed 125 Apple tool and 13 macOS library tests.
+
+## Linked Canvas path
+
+The joined overlay now replaces both canvas_selection and canvas.
+at_draw_run, at_draw_fetch and at_draw_publish are the same helpers in
+the original library tests and in the fixture probe. Only the probe
+adds the early returns for fault injection. The operating system shim
+takes the requested app-relative path, executes the worker with the
+requested argument and returns raw stdout or stderr. The K state
+machine asks for each effect once. It uses the local-server K module's
+lossy UTF-8 conversion for nonzero exits. The ordinary error path uses
+one refusal, a list joined with newlines or a successful drawer list
+as decided by K. Detailed serde error text after a failed parse remains
+the unported portion.
+
+There were 18 fetch cases with 15 errors, 15 independent publication
+cases with 12 errors and 94 complete selection results with 72 errors.
+The latter compare the final strings through the C checker and the
+linked adapter in addition to the native and Wasm stream comparisons.
+The 84-source joined check observed 101 fetch calls and 190 publication
+calls, including short-buffer retries. On 9d7587d8 all 2,183 cases
+passed on native and Wasm. All 78 bypasses were detected. The 125
+Apple library and 13 macOS passes include the unmodified Canvas colour
+case, which checks that only valid sRGB proceeds to the manifest probe.

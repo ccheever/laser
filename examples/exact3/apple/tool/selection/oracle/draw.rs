@@ -19,11 +19,13 @@ fn draw_record(p:&Plan, resident:bool, roster:std::result::Result<Vec<(&str,usiz
     let result=draw_answer(p,resident,roster,&mut asked,&mut warnings).unwrap();
     let selected:Vec<_>=result.drawers.iter().map(|name|
         p.surfaces.iter().find(|s|p.str(s.name)==name.as_str()).unwrap().name.0).collect();
-    println!("{}",json!({"draw_answer":selected,"resident":resident,"surfaces":surfaces,
+    let mut item=json!({"draw_answer":selected,"resident":resident,"surfaces":surfaces,
         "nodes":hex(&v.nodes),"bindings":hex(&v.bindings),"derives":v.derives,"code":hex(&p.code),
         "spans":hex(&v.spans),"text":hex(&v.text),"names":hex(&names),"pairs":pairs,"complete":complete,
         "asked":asked,"undrawn":result.has_undrawn,"refusals":result.refusals,
-        "single":result.single_refusal,"warnings":warnings}));
+        "single":result.single_refusal,"warnings":warnings});
+    item["published"]=json!(at_draw_publish(result).map_err(|e|e.to_string()));
+    println!("{item}");
 }
 
 fn draw_cases() {

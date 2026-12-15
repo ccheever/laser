@@ -20,6 +20,10 @@ def declarations(path, source):
         return selected(source, "STYLE_BAD")
     if name.endswith("vendor/engine/carrier/drawing.lsrk"):
         return selected(source, "ec_roster")
+    if name.endswith("vendor/modules/packages/local-server/address.lsrk"):
+        return selected(source, "ls_put")
+    if name.endswith("vendor/modules/packages/local-server/query.lsrk"):
+        return selected(source, "ls_lossy")
     if name.endswith("vendor/base/json.lsrk"):
         return selected(source, "base_space base_unit")
     if name.endswith("vendor/engine/core_plan/native/tables.lsrk"):

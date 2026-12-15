@@ -318,3 +318,31 @@ on terminal 0 and the error on terminal 6. Discard both state words.
 A short key buffer returns its negative required length without another
 file-limit request. A state shorter than two words returns -1. An
 unexpected completion or a repeated terminal call returns -2.
+
+### Canvas fetch and final result
+
+Start at_selection_canvas_fetch with two zero words, event zero and
+empty bytes. With a result below -2, reserve -result-2 bytes and repeat
+the same call. The state stays put. A result of -1 or -2 rejects the
+state or event. Take state[1] bytes of output for each request.
+
+| Return | Operation or result |
+| ---: | --- |
+| 1 | Probe the given app-relative manifest path. |
+| 2 | Request the drawing worker with the original target handle. |
+| 3 | Execute the worker at the app root with the given argument. |
+| 4 | Decode stdout with at_selection_drawer_roster. |
+| 0 | Publish the accepted tuples. |
+| 6, 7, 8 | Return the manifest, host or child error in the output. |
+| 9 | Prefix the parser diagnostic with the returned bytes. |
+
+Reply 1 for success and 2 for failure with the error bytes. A subprocess
+that ran but failed uses 3 with raw stderr. Retain stdout through the
+parse and all buffer retries. Only the parser error suffix still comes
+from serde_json. The worker and subprocess handles never enter K.
+
+For at_selection_canvas supply the contiguous refusal text and exclusive
+u32 ends, the optional single refusal bytes and a separate presence bit.
+Zero selects the drawer list, -1 rejects an invalid range and a positive
+result is one plus the required error length. Discard a short output
+and retry the same selection. No fetch is repeated during publication.

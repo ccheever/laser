@@ -57,6 +57,9 @@ of name start, exclusive end and 64-bit arity. Its invalid-input status
 does not yet supply the exact serde diagnostic.
 at_selection_canvas_selection requests the roster after admission and
 returns the four typed result streams described in selection/README.md.
+The live adapter also uses at_selection_drawing_worker for target selection,
+at_selection_canvas_fetch for the worker command and at_selection_canvas
+for the final list or refusal. See selection/oracle/adapter/canvas_live.rs.
 The current native catalogue includes
 Canvas and the other 23 kinds, with exact spelling.
 

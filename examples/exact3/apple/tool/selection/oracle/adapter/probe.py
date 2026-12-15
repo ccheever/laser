@@ -41,7 +41,7 @@ def verify():
         roster = (parent / "roster.rs").read_text()
         roster = roster.replace("let rows = out.ok()", "let rows = drawer_roster(bytes)")
         (scratch / "at_roster.in").write_text((parent / "adapter/roster.rs").read_text() + roster)
-        names = ["selection_drawer_roster", "selection_canvas_selection"]
+        names = ["selection_drawer_roster", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":

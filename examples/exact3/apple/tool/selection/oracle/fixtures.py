@@ -171,7 +171,18 @@ def draw_inputs(app, examples, probe=False):
     start=raw.index("pub(crate) struct CanvasSelection")
     data=raw[start:raw.index("\n}",start)+2]+"\n"
     if probe:
-        data+=(Path(__file__).parent/"adapter/draw.rs").read_text()
+        adapter=Path(__file__).parent/"adapter"
+        source=(adapter/"draw.rs").read_text().replace("super::at_views::", "crate::at_views::")
+        faults=[
+            ("    let v=crate::at_views::project(plan);","canvas_selection","Ok(out)"),
+            ("    let mut state=[0;2];","canvas_fetch",'Err("bypassed".to_string())'),
+            ("                names.resize(reply.len(),0);","drawer_roster",'Err("bypassed".to_string())'),
+            ("    let mut bytes=Vec::new();","canvas","Ok(Vec::new())")]
+        for mark,entry,answer in faults:
+            assert source.count(mark)==1
+            change=f'    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_{entry}") {{ return {answer}; }}'
+            source=source.replace(mark,change+"\n"+mark)
+        data+=source+(adapter/"draw_probe.rs").read_text()
     else:
         i=raw.index("    let mut names =",raw.index("fn canvas_selection("))
         j=raw.index("    let roster =",i)
@@ -183,6 +194,15 @@ def draw_inputs(app, examples, probe=False):
         data+='''fn draw_answer(plan:&Plan,resident:bool,reply:std::result::Result<Vec<(&str,usize)>,&str>,
           asked:&mut bool,warnings:&mut Vec<(usize,String)>)->Result<CanvasSelection> {
 ''' + body
+        a=raw.index("    if selected.refusals.is_empty()")
+        b=raw.index("\n}",a)+2
+        data+="\nfn at_draw_publish(selected:CanvasSelection)->Result<Vec<String>> {\n"+raw[a:b]+"\n"
+        a=raw.index("        if !output.status.success()")
+        b=raw.index("\n    })();",a)
+        stub=(Path(__file__).parent/"fetch_ref.rs").read_text()
+        assert 'app.join("data/Cargo.toml").is_file()' in raw and '.arg("--drawers")' in raw
+        data+=stub.replace("        // ORIGINAL_RESULT",raw[a:b])
+    data+="\n"+(Path(__file__).parent/"fetch.rs").read_text()
     (examples/"at_draw_body.in").write_text(data+"\n")
 
 def worker_calls(body):

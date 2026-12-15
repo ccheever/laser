@@ -141,6 +141,8 @@ fn main() {
     roster_cases();
     draw_cases();
     worker_cases();
+    fetch_cases();
+    publish_cases();
     kind_cases(&bound);
     access_cases(&bound);
     grid_cases(&bound);
