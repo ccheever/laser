@@ -385,43 +385,73 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
         issuer: &str,
     ) -> Result<Json, DoorError> {
         let id = self.admit(door, coords, owner, "signIn", issuer)?;
-        let mut map = |e| map_oauth_error(e, door, coords, id);
-        let state = generate_csprng_token(self.csprng.as_mut()).map_err(&mut map)?;
-        let verifier = generate_csprng_token(self.csprng.as_mut()).map_err(&mut map)?;
-        let p = self
-            .client
-            .begin_authorize(
-                &state,
-                &verifier,
-                None,
-                &BTreeMap::new(),
-                &self.granted_origins,
+        let mut state = String::new();
+        let mut verifier = String::new();
+        let mut pending: Option<crate::PendingAuthorization> = None;
+        let mut callback = BTreeMap::<String, String>::new();
+        let mut tokens = None;
+        let mut completed = 0;
+        let mut failure: Option<OAuthError> = None;
+        loop {
+            let cmd = k::oa_login(
+                &mut self.words,
+                completed,
+                failure.is_some(),
+                callback
+                    .get("state")
+                    .map(String::as_bytes)
+                    .unwrap_or_default(),
+                state.as_bytes(),
             )
-            .map_err(&mut map)?;
-        let (cb, t) = self
-            .edge
-            .exchange_code(
-                &p.authorize_url,
-                &p.code_verifier,
-                &p.state,
-                self.now_unix_secs,
-            )
-            .map_err(&mut map)?;
-        if !constant_time_state_eq(
-            cb.get("state").map(String::as_str).unwrap_or_default(),
-            &p.state,
-        ) {
-            return Err(map(OAuthError::StateMismatch));
+            .unwrap();
+            let action = match cmd {
+                1 => generate_csprng_token(self.csprng.as_mut()).map(|s| state = s),
+                2 => generate_csprng_token(self.csprng.as_mut()).map(|s| verifier = s),
+                3 => self
+                    .client
+                    .begin_authorize(
+                        &state,
+                        &verifier,
+                        None,
+                        &BTreeMap::new(),
+                        &self.granted_origins,
+                    )
+                    .map(|p| pending = Some(p)),
+                4 => {
+                    let p = pending.as_ref().unwrap();
+                    self.edge
+                        .exchange_code(
+                            &p.authorize_url,
+                            &p.code_verifier,
+                            &p.state,
+                            self.now_unix_secs,
+                        )
+                        .map(|(cb, t)| {
+                            callback = cb;
+                            tokens = Some(t);
+                        })
+                }
+                5 => self.client.verify_callback(&callback).map(|_| ()),
+                6 => self
+                    .client
+                    .store_tokens(
+                        tokens.take().unwrap(),
+                        pending.as_ref().unwrap().nonce.as_deref(),
+                        self.now_unix_secs,
+                    )
+                    .map(|_| ()),
+                7 => {
+                    let value = bundle(self.client.tokens().unwrap());
+                    door.deliver_reply(coords, id, &Ok(value.clone()))?;
+                    return Ok(value);
+                }
+                8 => return Err(map_oauth_error(OAuthError::StateMismatch, door, coords, id)),
+                9 => return Err(map_oauth_error(failure.unwrap(), door, coords, id)),
+                _ => unreachable!(),
+            };
+            failure = action.err();
+            completed = cmd;
         }
-        self.client.verify_callback(&cb).map_err(&mut map)?;
-        let value = bundle(
-            self.client
-                .store_tokens(t, p.nonce.as_deref(), self.now_unix_secs)
-                .map_err(&mut map)?,
-        );
-        k::oa_publish(&mut self.words, 1, 0).unwrap();
-        door.deliver_reply(coords, id, &Ok(value.clone()))?;
-        Ok(value)
     }
     pub fn begin_refresh(
         &mut self,

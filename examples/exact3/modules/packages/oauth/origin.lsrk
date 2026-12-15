@@ -72,8 +72,8 @@ fn oa_encode(s: Slice[u8], edit dst: Slice[u8], start: u32) -> u32:
     else:
       if dst.len-p<3: return OA_FULL
       dst[p]=37
-      dst[p+1]=OA_HEX[as_u32(c)>>4]
-      dst[p+2]=OA_HEX[as_u32(c)&15]
+      dst[p+1]=base_hex_digit(n: as_u32(c)>>4, upper: true)
+      dst[p+2]=base_hex_digit(n: as_u32(c)&15, upper: true)
       p=p+3
   return p
 

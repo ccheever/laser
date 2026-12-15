@@ -244,16 +244,30 @@ impl OAuthClient {
             nonce,
             params,
         )?;
-        let pending = PendingAuthorization {
-            state: state.into(),
-            code_verifier: verifier.into(),
-            code_challenge: challenge,
-            nonce: nonce.map(Into::into),
-            authorize_url: url,
-        };
-        self.pending
-            .edit(0, state.as_bytes(), &serde_json::to_vec(&pending).unwrap());
-        Ok(pending)
+        let data = bytes(|d| {
+            k::oa_pending(
+                state.as_bytes(),
+                verifier.as_bytes(),
+                challenge.as_bytes(),
+                url.as_bytes(),
+                nonce.unwrap_or_default().as_bytes(),
+                nonce.is_some(),
+                d,
+            )
+            .unwrap()
+        });
+        self.pending.edit(0, state.as_bytes(), &data);
+        Ok(Self::pending_value(&data))
+    }
+    fn pending_value(data: &[u8]) -> PendingAuthorization {
+        let mut fields = store::fields(data).map(|f| std::str::from_utf8(f).unwrap().to_owned());
+        PendingAuthorization {
+            state: fields.next().unwrap(),
+            code_verifier: fields.next().unwrap(),
+            code_challenge: fields.next().unwrap(),
+            authorize_url: fields.next().unwrap(),
+            nonce: fields.next(),
+        }
     }
     pub fn verify_callback(
         &mut self,
@@ -282,10 +296,7 @@ impl OAuthClient {
                 actual: iss.cloned(),
             }),
             3 => Err(OAuthError::MissingCode),
-            _ => Ok((
-                code.into(),
-                serde_json::from_slice(&pending.unwrap()).unwrap(),
-            )),
+            _ => Ok((code.into(), Self::pending_value(&pending.unwrap()))),
         }
     }
     pub fn store_tokens(
