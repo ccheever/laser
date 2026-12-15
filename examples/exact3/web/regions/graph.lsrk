@@ -110,3 +110,38 @@ pub fn web_regions_handlers(events: Slice[u8], cold: bool, edit dst: Slice[u8]) 
 		dst[n]=events[i]
 		n+=1
 	return as_i64(n)
+
+// Gate at row zero followed by derive bodies in plan order. A projected
+// top alias is safe at a name field only. Any other use must inspect the
+// body, even if an earlier use of the same alias was projected.
+@export_abi
+pub fn web_regions_only_names(router: u32, offsets, ops: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if offsets.len<2 or offsets[0]!=0 or offsets[offsets.len-1]!=ops.len: return false
+	var pending: Arena[u32]=arena_new(0)
+	var seen: Arena[u8]=arena_new(0)
+	for i in 0..<offsets.len-1:
+		if offsets[i]>offsets[i+1] or offsets[i+1]%3!=0: return false
+		if not seen.push(0): return false
+	if not pending.push(0): return false
+	seen[0]=1
+	var next: u32=0
+	while next<pending.len:
+		let id=pending.at(next)
+		next+=1
+		let end=offsets[id+1]
+		for i in 0..<(end-offsets[id])/3:
+			let p=offsets[id]+i*3
+			if ops[p]==6 and ops[p+1]==router:
+				if end-p<9 or ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12 or ops[p+7]!=1: return false
+			if ops[p]!=7: continue
+			let target=ops[p+1]
+			if target>=offsets.len-2: return false
+			let row=target+1
+			if seen.at(row)!=0: continue
+			let at=offsets[row]
+			if end-p>=6 and ops[p+3]==12 and ops[p+4]==1 and offsets[row+1]-at>=9:
+				if ops[at]==6 and ops[at+1]==router and ops[at+3]==33 and ops[at+4]==16 and ops[at+6]==40: continue
+			if not pending.push(row): return false
+			seen[row]=1
+	return true

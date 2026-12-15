@@ -229,3 +229,12 @@ loop {
         (handles.len()-start).try_into().unwrap(),inactive,&mut pending).unwrap();
 }
 nodes
+// regions.rs only_route_names
+let mut ops=vec![];
+let mut offsets=vec![0];
+for code in std::iter::once(gate).chain(plan.derives.iter().map(|d|d.body)){
+    let instructions=exact_plan::bytecode::instructions(plan.code(code)).map(Result::unwrap).collect::<Vec<_>>();
+    ops.extend(wire(&instructions));
+    offsets.push(ops.len().try_into().unwrap());
+}
+regions_k::web_regions_only_names(router.try_into().unwrap(),&offsets,&ops).unwrap()
