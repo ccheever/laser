@@ -492,3 +492,9 @@ case incorrectly published a name length on refusal. The corrected
 implementation matched all one million cases, including 375,910
 negative responses. A second exports audit exposed the minimum
 diagnostic buffer size, now tested at 127 and 128 bytes.
+
+The f871cbfb9 integration update brings the dependency inventory to 898
+non-base K files, with trig and the semantics reproduction codec removed
+upstream. All 18 vendored base modules still match snapshot 006.
+The root and standalone group checks compare the bytes with the published
+snapshots before any build. They fail on an unpublished or outdated file.
