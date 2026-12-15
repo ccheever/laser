@@ -311,3 +311,13 @@ second test creates a split map, removes from both forks, replaces
 values, reads after releasing the parent and visits both u32 limits.
 Two tests passed under rustc and emitted 242 events. This observation
 used the normal toolchain, without the Miri interpreter.
+
+[observed] The [small map replay](oracle/maps) uses Pages' numeric
+map with its existing text and digest dependencies. Two three-arm
+tests and Wasm matched 242 events, including 95 inserts, 45 removes,
+three clones, all 76 visited entries and five releases. The pool
+ended with all issued pages on the free list. Each of 12 mutations
+compiled on Wasm and reported a trace mismatch. The unmodified Wasm
+driver approved 507/1,074 sites. A result here applies only to this
+case and seed. Other ownership, checkpoint and fork cases in miri.rs
+need their own checks.
