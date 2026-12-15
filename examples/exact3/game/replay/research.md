@@ -300,3 +300,14 @@ include a drained cursor with retry enabled and suppressed. Four probe rows
 carry complete before and after argument bytes. Rust E0277 in a first
 trial identified that Shape needs its own encode method. The resulting
 rows and all corresponding mutation checks passed on the three builds.
+
+### Portable checkpoint tests
+
+The initial 46-batch run passed all three execution arms but the wasm
+build reported "Lean certify gate failed (1440/2562 sites Lean-certified)".
+The four affected functions were gr_check_pins and gr_check_slots and
+their callers. Local bindings for the retired and active ranges resolved
+the cutpoints. wasm-ld then reported "undefined symbol: __multi3" for
+the test's checked product. The test loop already bounds its index by
+(end-start)/spacing, so the product fits. With the wrapping spelling the
+full 46 batches passed under Node as well as the three native arms.
