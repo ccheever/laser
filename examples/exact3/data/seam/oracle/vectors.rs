@@ -28,6 +28,8 @@ fn main() {
     state::defaults();
     state::dispatch();
     session::harvest();
+    session::audit();
+    fetch::deep();
     fetch::harvest();
     fetch::project();
     fetch::preload();

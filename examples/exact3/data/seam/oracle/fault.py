@@ -6,7 +6,7 @@ def render(lines):
     tests=[]
     for i in range(0,len(lines),12):
         body="".join(f"\tif not ({x}): return false\n" for x in lines[i:i+12])
-        tests.append(f"\npub fn test_seam_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,1024]=fixed_new()\n{body}\treturn true\n")
+        tests.append(f"\npub fn test_seam_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,4096]=fixed_new()\n{body}\treturn true\n")
     return "".join(tests)
 
 def focus(key):

@@ -323,3 +323,23 @@ pub fn preload() {
         }
     }
 }
+
+pub fn deep() {
+    for n in [126,127,128,129,140,200] {
+        for object in [false,true] {
+            let mut v=if object {Json::from("leaf")} else {Json::from(42)};
+            for _ in 0..n {
+                v=if object {Json::Object([("a".into(),v)].into_iter().collect())} else {Json::Array(vec![v])};
+            }
+            let p=if object {"/a"} else {"/0"}.repeat(n);
+            let got=fetch_template::pointer(&v,&p);
+            println!("seam_test_pointer(raw: {},path: {},graphql: false,ok: {},want: {})",lit(v.to_string()),lit(p),got.is_some(),lit(got.map(|x|x.to_string()).unwrap_or_default()));
+            let mut j=serde_json::json!({"errors":[{"message":"boom","extensions":{"code":if object {"E_DEEP"} else {"E"}}}]});
+            j["extra"]=v;
+            let got=fetch_template::graphql_error(&j);
+            let mut want=vec![];
+            if let Some((m,c))=&got {blob(&mut want,m);want.extend(c.as_bytes());}
+            println!("seam_test_pointer(raw: {},path: b\"\",graphql: true,ok: {},want: {})",lit(j.to_string()),got.is_some(),lit(want));
+        }
+    }
+}
