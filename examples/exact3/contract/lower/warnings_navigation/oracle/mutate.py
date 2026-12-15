@@ -45,11 +45,15 @@ def mutations(work):
 def diagnostic_faults(work,laser,raw,source):
     import re
     damaged={}
+    original=source
     for path in sorted(root.glob('*.lsrk')):
         for key in re.findall(r'b"((?:lower|warn)-[a-z-]+)"',path.read_text()):
             token='b"'+key+'"'
-            assert source.count(token)==1
-            source=source.replace(token,'b"_'+key[1:]+'"')
+            # Foundation may also name the ID in its ranking table.
+            assert path.read_text().count(token)==1
+            offset=original.index(path.read_text().expandtabs(2).strip())
+            pos=source.index(token,offset)+2
+            source=source[:pos]+'_'+source[pos+1:]
             damaged[key]=0
     before=Path.cwd()
     try:

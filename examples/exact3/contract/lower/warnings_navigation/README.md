@@ -55,8 +55,8 @@ suppress or construct warnings. In the joined job the parent still owns
 scheduling and ranking. The test-only switch disables one operation at a
 time to verify that all eleven results depend on real K calls.
 
-The test and adapter sources are scaffolding. The 633 lines in
+The test and adapter sources are scaffolding. The 647 lines in
 `oracle/adapter/` include the borrowed tree projection, installation
-and forwarding. The other harness sources including check.sh take 791
+and forwarding. The other harness sources including check.sh take 795
 lines. Neither count includes generated bindings, vector data, the
 implementation, or copied K dependencies.

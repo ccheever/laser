@@ -26,6 +26,19 @@ def install(lower):
         p.write_text(('use super::*;\n'+body+'\n') if body else '')
     (w/'forward.rs').write_text((here/'forward.rs').read_text()+'\nconst IDS:&[&str]=&'+json.dumps(sorted(ids))+';\n')
     with (lower/'warnings.rs').open('a') as f:f.write('\nmod project; mod forward;\n')
+def test_profile(ref):
+    # Limit compile cost of the dependent's third-party test dependencies.
+    # Keep the workspace packages, optimized K library and benchmark as built.
+    packages="""aho-corasick icu_casemap icu_normalizer icu_properties icu_segmenter
+    idna num-bigint num-integer num-traits oxc_ast oxc_ast_macros oxc_ast_visit
+    oxc_diagnostics oxc_ecmascript oxc_parser oxc_regular_expression oxc_span
+    oxc_syntax phf_macros regex regex-automata regex-syntax toml toml_parser
+    url winnow""".split()
+    cfg=ref/'.cargo'
+    assert not cfg.is_symlink()
+    cfg.mkdir(exist_ok=True)
+    (cfg/'config.toml').write_text(''.join(f'[profile.test.package.{pkg}]\nopt-level=0\n' for pkg in packages))
+
 def stage(work,tree):
     # Shadow directories where files are installed. Other workspace inputs are read only.
     ref=work/'overlay'
@@ -37,6 +50,7 @@ def stage(work,tree):
             if p.name in private or p.name in ('.git','target'):continue
             q=dest/p.name
             if not q.is_symlink():q.symlink_to(p,target_is_directory=p.is_dir())
+    test_profile(ref)
     crate=ref/'contract/lower'
     shutil.copytree(tree/'contract/lower',crate,dirs_exist_ok=True)
     install(crate/'src')

@@ -83,3 +83,20 @@ Median time per call was 28.9 microseconds for Rust, 28.9 for the K
 visitor and 82.2 including packing. The shared machine was heavily
 loaded and the ranges overlap. These samples support reusing the
 checked generation. They cannot establish a portable speed advantage.
+
+The expanded 465-vector check passed 73/73 under the three-arm driver and
+69/69 exported tests in Node WebAssembly. The other four tests come from
+the joined library. Lean certified 2,247 of 3,814 sites in the native
+library and kept 1,567 runtime checks. All 13 seed-one mutations were
+refused by a compiled output mismatch. A separate build damaged the ID
+literal at each of the 15 emission sites and the check saw every altered
+ID with unaffected spans and text. The first attempt also found IDs in
+the shared ranking table, so the fault injector now addresses only the
+emission module. No shared K file was edited.
+
+The first integrated stock run passed 205 tests with 3 ignored. A runtime
+trace recorded 1,116 calls, six calls on each of 186 checked roots. The
+other interface operations require the additional replay for coverage.
+The dependent test build uses a scratch Cargo profile override for a
+subset of its third-party dependencies to avoid optimizing test-only
+parser libraries. The workspace tests and K build keep their own profiles.
