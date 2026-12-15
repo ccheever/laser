@@ -24,3 +24,10 @@ Use 11 paired samples in alternating order and report the median and
 second to tenth sorted differences. Retain Rust for inconclusive results.
 No new language feature proposed. The lane brief precludes the independent
 Astra, Fable and Neon reviews.
+
+[observed] The first page baseline used 12,288 bytes of K destination
+capacity per returned String. Rust returned capacities of 7,976 for HTTP
+and 8,952 for modules, excluding temporary formatting allocations. The
+first median K minus Rust was -1,146,750 ns per 1,000 calls. The Rust
+repeat shows large outliers. This covers no plan traversal or dispatch.
+The separate carrier ABI still costs more at the median. Retain Rust.

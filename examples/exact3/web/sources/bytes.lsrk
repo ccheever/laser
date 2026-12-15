@@ -1,3 +1,4 @@
+from "json.lsrk" import base_quote
 from "text.lsrk" import base_validate
 from "types.lsrk" import WebSpan
 
@@ -77,3 +78,34 @@ fn web_sources_section(edit dst: Slice[u8], n: i64, start, end, body: Slice[u8],
 	if b<0: return err-1
 	if a>=b: return err-2
 	return web_sources_splice(edit dst:, n: as_u32(n), span: WebSpan(start: as_u32(a), count: as_u32(b-a)), body:)
+
+// JSON first, then protect the inline script context. Work backwards so
+// that an inserted escape cannot affect the next match.
+fn web_sources_quote(edit dst: Slice[u8], n: i64, s: Slice[u8]) -> i64:
+	facets fuel
+	if n<0: return n
+	let size=base_quote(s:, edit dst: dst.tail_mut(as_u32(n)))
+	if size<0: return size
+	var end=n+size
+	var i=as_u32(end)
+	while i>as_u32(n):
+		i-=1
+		if dst[i]==60:
+			end=web_sources_splice(edit dst:, n: as_u32(end), span: WebSpan(start: i, count: 1), body: b"\\u003c")
+		else if dst[i]==62 and i>=2 and dst.eq_at(i-2,b"--"):
+			end=web_sources_splice(edit dst:, n: as_u32(end), span: WebSpan(start: i, count: 1), body: b"\\u003e")
+		else if dst[i]==226 and dst.eq_at(i,b"\xe2\x80\xa8"):
+			end=web_sources_splice(edit dst:, n: as_u32(end), span: WebSpan(start: i, count: 3), body: b"\\u2028")
+		else if dst[i]==226 and dst.eq_at(i,b"\xe2\x80\xa9"):
+			end=web_sources_splice(edit dst:, n: as_u32(end), span: WebSpan(start: i, count: 3), body: b"\\u2029")
+		if end<0: return end
+	return end
+
+pub fn web_sources_selected(pointer, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_sources_valid(value): return -2
+	if pointer.len==0: return web_sources_put(edit dst:, n: 0, s: value)
+	var n=web_sources_put(edit dst:, n: 0, s: b"$pointer(")
+	n=web_sources_put(edit dst:, n:, s: value)
+	n=web_sources_put(edit dst:, n:, s: b",")
+	n=web_sources_quote(edit dst:, n:, s: pointer)
+	return web_sources_put(edit dst:, n:, s: b")")

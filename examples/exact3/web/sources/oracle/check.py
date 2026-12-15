@@ -1,5 +1,5 @@
 from pathlib import Path
-import pages
+import pages, adapter
 import json, os, platform, re, shlex, shutil, subprocess, sys
 
 env = os.environ
@@ -37,6 +37,16 @@ def rust():
         pairs=run(work/'bench')
         print(pairs)
         info['carrier']=dict(iterations=800000,columns=['rust_ns','k_ns'],pairs=[list(map(int,p.split())) for p in pairs.splitlines()],heap_bytes_per_call=[0,0])
+        pages.harvest(root,work,run)
+        src=work/'page_bench.rs'
+        src.write_text((work/'pages.rs').read_text().replace('fn main()', 'fn vectors()')+Path('oracle/page_bench.rs').read_text())
+        run('rustc','--edition=2021','-O',src,'-L',work,'-lstatic=websources','-o',work/'page_bench',env=dict(env,BINDINGS=str(work/'websources.rs')))
+        pairs=run(work/'page_bench')
+        print(pairs)
+        info['page_helpers']=dict(iterations=1000,columns=['rust_ns','k_ns','rust_control_ns'],pairs=[list(map(int,p.split())) for p in pairs.splitlines()],k_buffer=12288)
+        for key in ('carrier','page_helpers'):
+            rows=info[key]['pairs']
+            info[key]['paired_ns_per_batch']=sorted(k-r for r,k,*_ in rows)
         Path('baseline.json').write_text(json.dumps(info,indent=2)+'\n')
         return
     src=work/'reference.rs'
@@ -84,6 +94,8 @@ def main():
         replay(code)
         return
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    if mode=='integrate':
+        return adapter.integrate(Path(env['RUST_TREE']),work,run,stage)
     if mode=='pages':
         Path('oracle/pages.tsv').write_text(pages.harvest(Path(env['RUST_TREE']),work,run))
         return replay(code)

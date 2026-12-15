@@ -49,6 +49,6 @@ def tests():
         if ok:
             test+=f'\treturn n=={n} and dst.as_slice().eq_at(0,{lit(expected[1:])})\n'
         else:
-            test+='\treturn n<=-10 and n>=-20\n'
+            test+=f'\tif n> -10 or n< -20: return false\n\tlet m=web_sources_error(code: n, edit dst: dst.as_mut_slice())\n\treturn m=={n} and dst.as_slice().eq_at(0,{lit(expected[1:])})\n' 
         result.append(test)
     return '\n'.join(result)
