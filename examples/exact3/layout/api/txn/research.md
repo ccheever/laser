@@ -269,3 +269,12 @@ assertion. Both workspaces passed the 115 exact-layout and 65 grid tests
 with zero ignored, including the release link test. Each matched all five
 product outputs. This is the basis for moving the style test row to rung 3.
 It adds no production lines to this group.
+
+[observed] A clean git archive at 8f9170d02 generated the same joined
+production and replay sources as the working checkout. An empty local
+cache ran all 117 transaction and product cases on the three arms. On
+the pinned 378c10b8 and rustc 1.100.1 builds, nine alternating heap
+pairs after warmup gave medians of 983,042 ns for Rust and 2,983,917 ns for
+K. Every ordered pop hash matched. Both heaps reserved 32,768 bytes.
+The measurement includes the adapter crossing per push and pop and
+ran on a shared host during the mutation audit. See oracle/bench-steer.csv.

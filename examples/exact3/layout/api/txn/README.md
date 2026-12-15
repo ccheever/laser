@@ -79,7 +79,8 @@ at run time. All dependency locations come from Cargo JSON. Run here.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output.
 * `./check.sh bench` prints the paired heap benchmark. The initial
-  baseline is in oracle/bench.csv.
+  baseline is in oracle/bench.csv. The 378c10b8 rerun is in
+  oracle/bench-steer.csv.
 
 Native product objects on Linux use function and data sections so
 the linker can remove unrelated functions. The Rust tests and adapter
