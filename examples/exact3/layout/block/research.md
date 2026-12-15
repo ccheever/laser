@@ -828,3 +828,69 @@ named changes were rejected. The separate mutation sweep rejected 115 of
 one or two. The other four mutations change visits, ratio basis, writing
 mode or sizing. Neither shift nor finish reads those fields, as the
 caller already supplies the physical axes, size and four bounds.
+
+## Compiler update 4 and dependency refresh
+
+The compiler pin changed during the inline and alignment root runs.
+Their pin guards stopped the checks in shaping and geometry respectively.
+The new compiler accepts the existing loan and module protocols. No new
+Arena export, slice equality or experimental scalar sum is required.
+The integration merge at 3b5476346 has the pinned crates. Graph drain
+and records, child-list operations, transactions and work dispatch were
+refreshed from that tree. The API product helper defines the same symbol
+as the vendored layout unit library. The join uses the unit implementation
+once. The unit inputs are unchanged.
+
+## Reuse
+
+A retained fragment list stays in the API arena. K decides which child
+to visit, whether its strut and position match, whether to ask, replace,
+append, slide, or leave the remaining tail in place. Narrow coordinates
+saturate at the point of placement. The cursor uses signed wide sums.
+The patch controls include the full epoch, key generation, dirty extent,
+free credit, last matching offset, and whether the next action must
+release or retain the child. The Rust integration borrows native API
+objects to carry out the requested operations. See reuse/README.md.
+
+A first bypass returned an empty answer on every reuse request and the
+Wave 8 test still passed. The ordinary frame path could recover the final
+geometry. The revised control observes the return of the fast path at
+the caller, compares every resume decision, cold hit and budget reading
+against the pinned version and refuses the empty answer. The frame-size
+test also exercises both factory choices through K.
+
+The untouched Rust hourly insertion test fails at
+tests/end_to_end_reuse_and_receipts.rs line 146 on the first seed. Node
+5 has SpaceId(11) in the incremental tree and SpaceId(0) in the uncached
+tree. Both the unmodified checkout and instrumented copy emitted the
+same two canonical trees. The assertion stops the Rust loop at seed 1.
+Keep the ordinary suites separate from this extra comparison. Reproduce
+by running the following command in the Rust checkout with the lane
+environment set.
+
+```sh
+cargo test --locked --offline -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored --test-threads=1
+```
+
+The first end-collapse mutation survived because the cases with a
+nonzero pending margin never combined all three relevant flags.
+Crossing those flags with both unit extrema and wide extrema exposed it.
+The first absolute-position sweep also lacked a Clip boundary on each
+physical axis. The admission matrix now covers all five overflow tags
+on both axes. A separate whole-epoch edit uncovered an accidental
+comparison of the wrong fields in the parent check. The isolated
+padding, border, epoch and proof cases caught that error before integration.
+
+The [band sweep on compiler update 4](oracle/baseline-9d7587d8.csv)
+returned the same checksum on every sample. For the nine paired trials
+the medians were 8,992,250 ns and 2,932,736 bytes RSS for Rust and
+14,027,250 ns and 3,080,192 bytes RSS for K. The median paired change
+was +67.4%. These are whole-process samples on a shared machine. The
+sweep measures only the band index.
+
+The first independent sweep seeded 40 mutations in each of five files.
+It rejected 194, timed out on the container test and left five survivors.
+Replaying the timed-out mutation and every matching location for each
+survivor with the expanded fixture rejected them all. The 48 named
+changes are enforced by the group check. The new trace matches both
+trees in the extra mixed-tree failure and the cancellation case passes.

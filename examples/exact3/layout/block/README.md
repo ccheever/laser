@@ -18,7 +18,7 @@ Shipping Rust remains in place. A name in this index alone earns no coverage.
 index. K allocates and drops the small list and sparse tree. The generated
 native session bridges Rust lifetimes. The handwritten adapter forwards
 operations and converts units, options and the one-segment Vec. Block frame
-scheduling, inline orchestration, styles, the graph and other file groups still run in Rust.
+scheduling, external style and graph services, and the remaining open groups still run in Rust.
 The native bridge also drives the K margin-trim resolver. The [geometry group](geometry/README.md)
 now also owns 21 pure operations across geometry.rs and logical.rs,
 including the child constraint transform, margin and style predicates,
@@ -28,8 +28,11 @@ K also advances intrinsic runs and computes empty-block answers, including
 budget, length failures and the height proof. Rust passes borrowed tree
 fields on request and stores successful answers in the caller's graph.
 All five ratio-sizing, two length-math and two trim cases reached K.
-Cold and resumed layout still use Rust scheduling. See the geometry
-README for the per-operation protocols and excluded scaffolding.
+The lines and inline groups manage line output, column edits, lookahead
+and the paragraph pass. Alignment advances translations and calls the
+vendored K scroll operations. [Reuse](reuse/README.md) handles resumed
+flow, cold layout and patching previously retained lists. See the
+geometry README for its per-operation protocols and excluded scaffolding.
 
 ## Public interface
 
@@ -130,7 +133,7 @@ scaffolding are excluded from coverage.
 
 | Directory | Adapter | Harness |
 |---|---:|---:|
-| oracle | 89 | 1,845 |
+| oracle | 89 | 1,859 |
 | geometry/oracle | 439 | 2,836 |
 | flow/oracle | 918 | 743 |
 | position/oracle | 313 | 456 |
@@ -138,6 +141,7 @@ scaffolding are excluded from coverage.
 | lines/oracle | 427 | 680 |
 | inline/oracle | 700 | 961 |
 | alignment/oracle | 94 | 238 |
+| reuse/oracle | 634 | 669 |
 
 See [research](research.md) for results, limits and the separate corpus failure.
 
@@ -184,3 +188,9 @@ input and reply pairs. A test may have only metric crossings when the
 frame bypasses a phase. For the lines group the check captures those
 cases separately and checks their recorded arguments and results
 against the geometry fixture.
+
+The root check runs each group against a disposable copy with separate
+build output. It publishes the verified group reports together with
+the aggregate after confirming that sources, compiler pin, fixtures and
+coverage stayed fixed. Set `BLOCK_CHECK_JOBS` from 1 to 4 to schedule
+independent group checks concurrently. The default is one.

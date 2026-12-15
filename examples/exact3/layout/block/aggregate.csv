@@ -24,11 +24,11 @@ layout/block/src/overflow_seed.rs,96,test,replayed,3,alignment/alignment.lsrk al
 layout/block/src/place_seed.rs,258,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,Debug-only Rust test module. Both seeded scan and reread work laws run against the linked K scheduler.
 layout/block/src/position.rs,223,src,complete,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,"K decides forwarding, construction, publication, collapse, overflow and release. The frame lends queues, child storage and graph services."
 layout/block/src/positioned.rs,468,src,complete,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,"K resolves lengths, constraints, intrinsic keys, alignment and placement. The frame serves tree and solver requests."
-layout/block/src/resume.rs,558,src,untouched,0,,reuse group. Rust owns the file.
+layout/block/src/resume.rs,558,src,complete,3,reuse/resume.lsrk reuse/simple.lsrk reuse/patch.lsrk reuse/wire.lsrk reuse/absolute.lsrk,"K decides prefix eligibility, baseline probes, child offers, reuse, slide, ask, restart and publish. Includes the measured versus raw frame factory check."
 layout/block/src/shaper.rs,484,src,complete,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,"K owns request and font directories, scheduling, revision, reply transfers, cursor bounds and deterministic shaping. The host provides services and retained handles."
 layout/block/src/shaper/tests.rs,47,test,replayed,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,"Both directions and both long mixed UTF-8 sizes replayed. Native test checks all glyphs, flags and poll bounds."
-layout/block/src/simple_inline.rs,1290,src,untouched,0,,reuse group. Rust owns the file.
-layout/block/src/simple_inline/patch.rs,394,src,untouched,0,,reuse group. Rust owns the file.
+layout/block/src/simple_inline.rs,1290,src,complete,3,reuse/resume.lsrk reuse/simple.lsrk reuse/patch.lsrk reuse/wire.lsrk reuse/absolute.lsrk,"K controls the cold scan, cache and child source, geometry, proof, measurements, retention, credit and serial use. Rust supplies typed API services."
+layout/block/src/simple_inline/patch.rs,394,src,complete,3,reuse/resume.lsrk reuse/simple.lsrk reuse/patch.lsrk reuse/wire.lsrk reuse/absolute.lsrk,"K checks the saved fragment and dirty interval, budget, advance, tail stop and publication. Rust stores the arena handles."
 layout/block/tests/block_and_ifc.rs,1356,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"Inline and block-only paths, refusal, cancellation and accepted scene checks passed on the combined adapter."
 layout/block/tests/bounded_runs.rs,1109,test,untouched,0,,bounds group. Rust owns the file.
 layout/block/tests/bounded_runs/calibration.rs,78,test,untouched,0,,bounds group. Rust owns the file.
@@ -41,7 +41,7 @@ layout/block/tests/column_work.rs,129,test,replayed,3,lines/placement.lsrk lines
 layout/block/tests/common/mod.rs,68,test,untouched,0,,frame group. Rust owns the file.
 layout/block/tests/common/policies.rs,57,test,untouched,0,,frame group. Rust owns the file.
 layout/block/tests/common/uncached.rs,102,test,untouched,0,,frame group. Rust owns the file.
-layout/block/tests/end_to_end_reuse_and_receipts.rs,596,test,untouched,0,,reuse group. Rust owns the file.
+layout/block/tests/end_to_end_reuse_and_receipts.rs,596,test,replayed,3,reuse/resume.lsrk reuse/simple.lsrk reuse/patch.lsrk reuse/wire.lsrk reuse/absolute.lsrk,"All cases including both ignored cases ran through K. Uncached seed 1 fails identically on the Rust pin and K, stopping that loop."
 layout/block/tests/features/block_justify.rs,336,test,replayed,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,All three alignment cases exercise native flow and replay Rust traces.
 layout/block/tests/features/button_content.rs,409,test,untouched,0,,controls group. Rust owns the file.
 layout/block/tests/features/length_math.rs,195,test,replayed,3,geometry/resolution.lsrk geometry/metrics.lsrk geometry/oracle/values.lsrk,Both tests call K dimension resolution using layout/api lengths. The frame scheduler remains Rust.
@@ -62,6 +62,6 @@ layout/block/tests/ratio_sizing.rs,240,test,replayed,3,geometry/metrics.lsrk geo
 layout/block/tests/scroll_containers.rs,1175,test,replayed,3,alignment/alignment.lsrk alignment/scroll.lsrk alignment/wire.lsrk,Scroll geometry and wide sums run through K scroll and alignment under all assigned tests.
 layout/block/tests/static_position_law.rs,365,test,replayed,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,The original case calls native K and its records replay on all three arms.
 layout/block/tests/tree_stores.rs,158,test,untouched,0,,frame group. Rust owns the file.
-layout/block/tests/wave8.rs,696,test,untouched,0,,reuse group. Rust owns the file.
+layout/block/tests/wave8.rs,696,test,replayed,3,reuse/resume.lsrk reuse/simple.lsrk reuse/patch.lsrk reuse/wire.lsrk reuse/absolute.lsrk,Every case reached the K adapter. Caller trace checks cold budget and resume hits against Rust.
 layout/block/tests/work_bounds.rs,1066,test,untouched,0,,frame group. Rust owns the file.
 layout/block/tests/wrapped_flex.rs,80,test,untouched,0,,products group. Rust owns the file.
