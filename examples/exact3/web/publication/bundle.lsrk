@@ -1,3 +1,4 @@
+from "route_window.lsrk" import web_window_hash
 from "route_embed.lsrk" import web_shadow_css, web_light_scope_css, web_embed_reserve, web_embed_adapter
 from "json.lsrk" import base_quote
 from "text.lsrk" import base_validate
@@ -77,3 +78,13 @@ pub fn web_bundle_module(html, shape, activation, css, app_hash, tag: Slice[u8],
 		if not web_publication_quote(edit dst:, edit pos:, s: tag): return -1
 		if not web_publication_put(edit dst:, edit pos:, text: b",class extends HTMLElement{\nconnectedCallback(){this._exact=mount(this,{initialUrl:this.getAttribute('initial-url')||'/',shadow:this.getAttribute('shadow')!=='false',storageKey:this.getAttribute('storage-key')||undefined});}\ndisconnectedCallback(){this._exact?.destroy();this._exact=null;}\nnavigate(url){return this._exact?.navigate(url);}\nget url(){return this._exact?.url??'/';}\n});\n}\n"): return -1
 	return as_i64(pos)
+
+// The history group validates the route rows and computes the canonical
+// deployment identity. No host hash or serialization enters this path.
+@export_abi
+pub fn web_publication_module(routes: Slice[u32], names, html, shape, activation, css, tag: Slice[u8], mode: u32, router, press: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var hash: FixedArray[u8, 16]=fixed_new()
+	let count=web_window_hash(m: routes, data: names, edit dst: hash.as_mut_slice())
+	if count<0: return count
+	return web_bundle_module(html:, shape:, activation:, css:, app_hash: hash.as_slice(), tag:, mode:, router:, press:, edit dst:)

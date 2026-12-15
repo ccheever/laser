@@ -11,9 +11,19 @@ def prepare(work):
     for src in [web/'types.lsrk',web/'pages/root.lsrk',web/'embed/route_embed.lsrk',
                 web/'sanitize/sanitize.lsrk',*(web/'sanitize/vendor/contract').glob('*.lsrk')]:
         shutil.copyfile(src,work/src.name)
+    history=((web/'history/bytes.lsrk').read_text()+'\n'+(web/'history/route_window.lsrk').read_text())
+    use,history_body=history.split('// The first refusal',1)
+    use_lines=[]
+    for name,symbols in re.findall(r'from "(.+)" import (.+)',use):
+        symbols=[sym for sym in symbols.split(', ') if re.search(r'\b'+sym+r'\b',history_body)]
+        if symbols:
+            use_lines.append(f'from "{name}" import '+', '.join(symbols))
+    (work/'route_window.lsrk').write_text('\n'.join(use_lines)+'\n// The first refusal'+history_body)
     imports={}
     body=[]
-    for path in sorted(Path('.').glob('*.lsrk')):
+    paths=list(map(Path,Path('order').read_text().splitlines()))
+    assert set(Path('.').glob('*.lsrk')) == {p for p in paths if p.parent==Path('.')}
+    for path in paths:
         for line in path.read_text().splitlines():
             match=re.fullmatch(r'from "(.+)" import (.+)',line)
             if match:

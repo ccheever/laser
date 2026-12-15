@@ -42,3 +42,24 @@ input. It charges K for a caller Vec and both temporary arenas, and Rust
 for all replacement Strings. It measures lengths after materialization.
 This omits the host plan, adapter integration, and most page contents.
 Neither result clears the adoption bar.
+
+[observed] A second pass added overlay refusal and recovery, the entry
+options and cache handoff, full fallback, diagnostic summary and 584 policy
+inputs. The policy oracle takes the pinned Rust expressions, replacing
+calls to sibling owners with supplied booleans. This isolates selection
+from the correctness of those producers. The private K tests include stale
+generations, duplicate output completion, quota refusal for the summary,
+loss of the wasm digest on output error and a failed full retry. The
+snapshot 006 base supplies text, JSON, decimal and hash helpers. Plan's
+unchanged private debug table supplies Rust string escapes. The haptic
+literal remains local until the events producer is available.
+
+[observed] The first integration compile failed with E0463 at
+home_oracle.rs:9 because the dependent test binary could not resolve the
+K bindings. Adding the bindings directory to the dependency search path
+let Cargo run 455 library and 35 Caltrain tests with no failures. This
+exercise sends embed, summaries, per-route cover and retry decisions into
+K. The returned plan, most settlement work, routing, receipts and file
+commit remain Rust. The session bridge only models transfer of asset handles
+in the isolated K tests. An empty cache handle cannot represent a real
+Arc owner until image and output tables agree on identities.

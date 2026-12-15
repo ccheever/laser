@@ -66,3 +66,49 @@ pub fn test_web_publication_module_{mode}() -> bool:
 ''')
     stage['modules']=len(cases)
     return ''.join(cases)
+
+def entries(stage):
+    cases=[]
+    for i,line in enumerate(Path('oracle/entries.tsv').read_text().splitlines()):
+        kind,*fields=line.split('\t')
+        pre=''
+        if kind=='u':
+            fragment,present,tag,want=fields
+            args=f'fragment: {fragment}, present: {present}, tag: {literal(tag)}'
+            n=len(want)//2
+            pre=f'''	let choice=web_publication_embed_policy(development: true, fragment: {fragment}, present: {present}, recorded: false, mode: 1, tag: {literal(tag)})
+	if choice!={4294967295 if n else 1}: return false
+'''
+            call=f'web_publication_embed_usage({args}, edit dst: '
+        elif kind=='d':
+            names,want=fields
+            ids=names.split(',')
+            n=len(want)//2
+            pre=f'''	var ends: FixedArray[u32, {len(ids)}]=fixed_new()
+	var errors: FixedArray[u8, {len(ids)}]=fixed_new()
+'''
+            for j in range(len(ids)):
+                pre+=f'\tends[{j}]={len("".join(ids[:j+1]).encode())}\n\terrors[{j}]=1\n'
+            call=f'web_publication_summary(ids: {literal("".join(ids).encode().hex())}, ends: ends.as_slice(), errors: errors.as_slice(), edit dst: '
+        else:
+            ok,published,digest=fields
+            cases.append(f'''
+pub fn test_web_publication_entry_{i}() -> bool:
+	let options=WebBuild(app: 1, destination: 2, development: 1, fragment: 0)
+	var job=web_build_in_session(options:, compiler: 3, measure: 1)
+	var census=web_publication_test_census(refused: 0, regions: 0)
+	let action=web_publication_finish(edit job:, edit census:, draft: web_publication_test_draft(), literal: false, failed: not {ok})
+	if action==2:
+		if not web_publication_publish(edit job:, success: true): return false
+	return (job.phase==3)=={published} and (job.inputs!=0)=={digest}
+''')
+            continue
+        short=f'\tif {call}d.as_mut_slice().take_mut({n-1}))!= -1: return false\n' if n else ''
+        cases.append(f'''
+pub fn test_web_publication_entry_{i}() -> bool:
+	var d: FixedArray[u8, {max(n,1)}]=fixed_new()
+{pre}{short}	let size={call}d.as_mut_slice())
+	return size=={n} and d.as_slice().eq_at(0,{literal(want)})
+''')
+    stage['entries']=len(cases)
+    return ''.join(cases)

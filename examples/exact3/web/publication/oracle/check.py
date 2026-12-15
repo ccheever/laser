@@ -1,7 +1,7 @@
 import json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
 from stage import prepare
-import vectors, link
+import vectors, link, policy
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -36,6 +36,9 @@ def harvest():
     private.write_text(source[source.index('pub fn valid_custom'):source.index('/// Build a self')])
     env['PRIVATE_TAG']=str(private)
     vectors.extract(work)
+    assert policy.extract(work,run)==Path('oracle/policy.tsv').read_text()
+    run('rustc','oracle/debug_table.rs','-O','-o',work/'debug_table')
+    assert run(work/'debug_table')==Path('vendor/plan/debug.lsrk').read_text()
     run('rustc','oracle/bodies.rs','--edition=2021','-O','-o',work/'bodies')
     bodies=run(work/'bodies')
     if mode=='capture':
@@ -47,6 +50,8 @@ def harvest():
                 root/'Cargo.toml','-p','exact-static-web','--message-format=json')
         libs=link.libraries(log,work)
         vectors.modules(work,run,libs,False)
+        run('rustc','oracle/entries.rs','--edition=2021',*libs,'-o',work/'entries')
+        assert run(work/'entries')==Path('oracle/entries.tsv').read_text()
         stage['linked_web']=True
     run('rustc','oracle/harvest.rs','--edition=2021','-Cpanic=abort','-O',*libs,'-o',work/'harvest')
     rows=run(work/'harvest')
@@ -85,7 +90,7 @@ def main():
     body=prepare(work)
     src.write_text(body)
     if mode=='mutation':
-        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage))
+        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage))
         return
     report['rustc']=run('rustc','--version').strip()
     for target in ['native64','wasm32']:
@@ -95,6 +100,7 @@ def main():
         stage[target]=dict(approved=approved,residual=r['lean_total_sites']-approved)
     run(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libpublication.a')
     run(laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'publication.wasm')
+    stage['wasm_calls']=int(run('node','oracle/wasm.mjs',work/'publication.wasm'))
     stage=report['rung2']
     if mode!='k':
         harvest()
@@ -125,8 +131,9 @@ def main():
         assert stage['generated_script_fragment_pairs']==1000000
         stage['generated_tags']=int(run(work/'compare'))
         assert stage['generated_tags']==1000000
-    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)
+    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)
     replay(body+cases)
+    if mode=='k': return
     for good,bad in [('tag.len<3','tag.len<2'),('font-face-src','font-face-xyz'),('b"__activeEl()"','b"__noop()"'),(' data-exact-mode-sheet',' data-exact-Mode-sheet'),('let __exactInstSeq=0','let __exactInstSeq=1')]:
         assert body.count(good)==1
         replay(body.replace(good,bad)+cases,True)

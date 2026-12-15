@@ -2,11 +2,7 @@ use crate::{build_for, build_record, census, diagnostic::usage, drawing, plan::P
     projection::Page, route_embed::EmbedBuild, Build, ColdEntries};
 use exact_op::Envelope;
 
-pub fn valid_custom_element_tag(tag: &str) -> bool {
-    publication::web_valid_custom_element_tag(tag.as_bytes()).unwrap()
-}
-
-fn render(mut f: impl FnMut(&mut [u8]) -> i64) -> String {
+pub(crate) fn render(mut f: impl FnMut(&mut [u8]) -> i64) -> String {
     let mut buf = vec![0u8; 8192];
     loop {
         let n=f(&mut buf);
@@ -29,9 +25,41 @@ pub(crate) fn fragment_document(root: &str, scheme: Option<&str>, mode_css: &str
 
 pub(crate) fn bundle_module(plan: &Plan, page: &Page, root_css: &str, embed: &EmbedBuild,
     app_id: Option<&str>) -> String {
-    let hash=crate::route_window::app_id_hash(plan,app_id);
-    render(|dst| publication::web_bundle_module(page.html.as_bytes(),page.shape_data.as_bytes(),
-        page.activation.as_bytes(),root_css.as_bytes(),hash.as_bytes(),
+    let mut names=app_id.unwrap_or_default().as_bytes().to_vec();
+    let mut routes=vec![plan.routes.len().try_into().unwrap(),0,names.len().try_into().unwrap()];
+    for r in &plan.routes {
+        for s in [plan.str(r.name),plan.str(r.pattern)] {
+            routes.extend([u32::try_from(names.len()).unwrap(),u32::try_from(s.len()).unwrap()]);
+            names.extend_from_slice(s.as_bytes());
+        }
+        routes.push(r.parent.map_or(u32::MAX,|p|p.0));
+    }
+    render(|dst| publication::web_publication_module(&routes,&names,page.html.as_bytes(),page.shape_data.as_bytes(),
+        page.activation.as_bytes(),root_css.as_bytes(),
         embed.custom_element.as_deref().unwrap_or_default().as_bytes(),
         embed.history as u32,plan.router.is_some(),page.press_haptic,dst).unwrap())
+}
+
+pub fn build_embed(options: &Build, embed: &EmbedBuild) -> Envelope {
+    build_recorded_embed(options, embed, None)
+}
+
+pub fn build_recorded_embed(options: &Build, embed: &EmbedBuild,
+    recording: Option<&build_record::Recording<'_>>) -> Envelope {
+    let tag=embed.custom_element.as_deref().unwrap_or_default().as_bytes();
+    let present=embed.custom_element.is_some();
+    let fragment=options.fragment.is_some();
+    let choice=publication::web_publication_embed_policy(options.development,
+        fragment,present,recording.is_some(),embed.history as u32,tag).unwrap();
+    if choice==u32::MAX {
+        return usage(render(|dst| publication::web_publication_embed_usage(
+            fragment,present,tag,dst).unwrap()));
+    }
+    let mut census=census::Census::default();
+    census.embed=Some(embed.clone());
+    let cold=[ColdEntries::Automatic,ColdEntries::Full,ColdEntries::CompareDeferred];
+    let transports=[drawing::Transport::Worker,drawing::Transport::PageTrial];
+    let measures=[crate::Measure::ExactBrotli,crate::Measure::RawOnly];
+    build_for(options,recording,cold[(choice&255) as usize],
+        transports[(choice>>16) as usize],measures[((choice>>8)&255) as usize],&mut census)
 }

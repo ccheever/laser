@@ -10,8 +10,29 @@ def install(name,body):
     dest=tree/'web/src'/name
     if dest.read_text()!=body:
         dest.write_text(body)
-s=(src/'web/src/embed_build.rs').read_text()
-install('embed_build.rs',(here/'embed.rs').read_text()+s[s.index('/// Build a self'):s.index('/// Extract the raw')])
+install('embed_build.rs',(here/'embed.rs').read_text())
+s=(src/'web/src/lib.rs').read_text()
+a=s.index('    if census.literal_regions')
+b=s.index('        // The deferred draft',a)
+s=s[:a]+"""    if publication::web_publication_fallback(census.literal_regions, result.is_err(),
+        census.regions.is_some(), !census.refusals.is_empty()).unwrap()!=0 {
+"""+s[b:]
+a=s.index('        let pattern_shell =')
+b=s.index('        census.ink_order =',a)
+s=s[:a]+"""        let cover=publication::web_publication_cover(shells.contains(file), file=="404.html",
+            census.shared_region_url, !plan.query_params.is_empty(),url.contains('?'),
+            routed,request_regions,baked_stack).unwrap();
+        let pattern_shell = shells.contains(file) || file == "404.html";
+        census.defer_route_links=cover&1!=0;
+        census.pattern_cover=cover&2!=0;
+        census.defer_cover=cover&4!=0;
+"""+s[b:]
+install('lib.rs',s)
+s=(src/'web/src/build_entry.rs').read_text()
+a=s.index('    if outcome\n')
+b=s.index('    let absent',a)
+s=s[:a]+(here/'summary.rs').read_text()+s[b:]
+install('build_entry.rs',s.replace('use std::collections::BTreeMap;', ''))
 lib=work/'libpublication.rlib'
 subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','publication',
                 work/'publication.rs','-L',work,'-lstatic=publication','-O','-o',lib],check=True)
@@ -20,7 +41,7 @@ os.environ.update(RUSTC_WORKSPACE_WRAPPER=str(here/'compiler.py'),PUBLICATION_LI
 # A rebuilt archive must invalidate Cargo's scratch publisher even if the
 # forwarding code stayed byte-identical.
 (tree/'web/src/embed_build.rs').touch()
-for package,flags in [('exact-static-web',['--lib','--test','caltrain-home']),('exact-session-web',[])]:
+for package,flags in [('exact-static-web',['--lib','--test','caltrain-home']),('exact-session-web',['--lib','--tests'])]:
     cmd=['cargo','test','--locked','--offline','-p',package,*flags,'--no-fail-fast']
     print(' '.join(cmd),flush=True)
     status=subprocess.run(cmd,cwd=tree)
