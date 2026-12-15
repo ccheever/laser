@@ -36,3 +36,38 @@ No change to the frozen shared records.
 
 The existing tags and explicit two-contact option remain in place.
 No shared type request at a4758abd.
+
+## Merge ff3c572c
+
+### delivery, schema, events and tree
+
+The aggregate build now includes [base/data.join](base/data.join)
+immediately after base/join. This adds GDReader, codec and shape once,
+using the existing Delivery paths. Keep those files in Delivery and
+its standalone manifest. Standalone consumers may append base/data.join
+to base/join and omit their own copies. The integrated Events build
+uses the production configuration. Tree remains the sole provider of
+GDTree. World callers own the companion relation and derived storage
+and must clear both on reuse. Subtrees go through gc_tree_retire.
+
+### schema and content
+
+Keep the checked hook indices. Each closed game owns its dispatch.
+World must pass effective presence, live identity and the merged marks
+including restore and fallback to the filter. Keep Content's borrowed
+stores and typed missing-row result. No frozen layout changes.
+
+### looks, frames and content
+
+Use the immutable value specialization with one retained u64 token per
+declaration. Frames owns interning and releases the token returned by
+each retirement. Values with mutable equality require a comparison by
+their producer. Content assigns shape ids by Data equality independent
+of capacity. These are interface obligations for the future integration,
+not a claim of a working Frames implementation.
+
+### delivery, motion and pose
+
+All assigned paths have complete or replayed receipts at rung 3 in
+this merge. Marked done in GROUPS.tsv. The ignored Pose mid-tick probe
+still fails on both sides. The combined rerun uses the new compiler.
