@@ -197,8 +197,13 @@ its failure text. The inventory now takes only the outer status lines
 for names, just as it takes the final per-target summary for counts.
 The nested output is preserved in the failure log. The separate missing
 parser import reproduces under Bun from the unmodified stock web
-directory. This is an import control only, not a repeat of every
-fixture publication on stock.
+directory. The complete stock authored-data browser
+parser case subsequently failed at the same import. All three long-list
+failures also reproduced on stock. The four errors agree after normalizing
+the checkout paths and process IDs. See oracle/failures/stock-list-browser.txt.
+The full mechanism matrix target passed all ten tests, including the
+73 mechanisms and 2,628 distinct pairs. Expected refusals remain part
+of that test.
 
 
 [observed] The full per-file mutation rerun on 91ed8193 caught 17
