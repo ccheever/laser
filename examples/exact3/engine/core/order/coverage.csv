@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/order_tree.rs,622,src,untouched,0,,D order
+engine/core/src/order_tree/storage.rs,700,src,untouched,0,,D order
+engine/core/src/splices.rs,533,src,partial,1,../types.lsrk,"D Scene base and D2 splice fields. Rope, coalescing and edit logic remain in Rust."

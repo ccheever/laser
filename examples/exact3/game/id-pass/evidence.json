@@ -162,21 +162,21 @@
     "largest_fixed_locals_bytes": 96,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "7d5e38f002d93389a3411502009a2464760d7e9c4a6b0713183b125b37d73bc9",
+  "source_sha256": "c415d725e5a3d52270c1e125c7b220b38d37b301dda86b9269d1cc0143e95e32",
   "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 415,
-    "lean_total_sites": 815,
+    "lean_approved_sites": 420,
+    "lean_total_sites": 821,
     "lean_certify_ok": true,
-    "residual": 400
+    "residual": 401
   },
   "wasm32": {
-    "lean_approved_sites": 415,
-    "lean_total_sites": 815,
+    "lean_approved_sites": 420,
+    "lean_total_sites": 821,
     "lean_certify_ok": true,
-    "residual": 400
+    "residual": 401
   },
   "cargo_artifacts": {
     "exact_gpu_device": "release/libexact_gpu_device.rlib",
@@ -199,10 +199,16 @@
     "audit_frame_lengths",
     "audit_frame_commands",
     "audit_scene_wire",
-    "audit_registration"
+    "audit_registration",
+    "audit_strided_rows",
+    "audit_report_limits",
+    "audit_wire_limits",
+    "audit_pick_bounds",
+    "audit_scene_refusals",
+    "audit_unpublished"
   ],
   "replay_audit": {
-    "declarations": 276,
+    "declarations": 288,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -213,8 +219,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 147,
-  "wasm_passed": 147,
+  "three_arm_passed": 153,
+  "wasm_passed": 153,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -224,7 +230,7 @@
     [
       "!=255",
       "==255",
-      43
+      44
     ],
     [
       "base<ranges.at",
@@ -289,7 +295,7 @@
     [
       "if id==0: return 0x100000000",
       "if id==1: return 0x100000000",
-      6
+      7
     ],
     [
       "if pixel!=0",
@@ -314,7 +320,7 @@
     [
       "if not accepted: return t",
       "if accepted: return t",
-      5
+      6
     ],
     [
       "if r.total==0: r.tag=1",

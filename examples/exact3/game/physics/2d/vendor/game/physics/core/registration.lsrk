@@ -1,0 +1,72 @@
+// Indices 0..32 are saved rows in schema.lsrk. Additional paged
+// resources and variable length contact resources follow them.
+const PC_PUBLISHED: u32=33
+const PC_IMPACTS: u32=34
+const PC_TOUCHING: u32=35
+const PC_BASELINE: u32=36
+const PC_METAS2: u32=37
+const PC_IMPULSES2: u32=38
+const PC_METAS3: u32=39
+const PC_IMPULSES3: u32=40
+
+// Commands 0 shared, 1 planar, 2 spatial, 3 rolling. The low byte is
+// a row id, bit 8 resource, bit 9 engine-saved and bit 10 paged.
+pub fn pc_physics_list(group: u32, edit rows: Slice[u64]) -> u32:
+	if group==3 and rows.len>0:
+		rows[0]=as_u64(PC_ROW_ROLLINGRESISTANCE)
+		return 1
+	if group==0 and rows.len>=11:
+		rows[0]=as_u64(PC_ROW_MATERIAL)
+		rows[1]=as_u64(PC_ROW_SHAPEREF)
+		rows[2]=as_u64(PC_ROW_KINEMATICTARGET)
+		rows[3]=256+as_u64(PC_ROW_LIMITS)
+		rows[4]=256+as_u64(PC_ROW_PHYSICSCONFIG)
+		rows[5]=256+as_u64(PC_ROW_REBUILDSTATE)
+		rows[6]=256+as_u64(PC_ROW_SOLVERDIAGNOSTICS)
+		rows[7]=256+as_u64(PC_PUBLISHED)
+		rows[8]=256+as_u64(PC_IMPACTS)
+		rows[9]=1280+as_u64(PC_TOUCHING)
+		rows[10]=1280+as_u64(PC_BASELINE)
+		return 11
+	if (group==1 or group==2) and rows.len>=9:
+		let d=as_u64(group-1)
+		rows[0]=512+as_u64(PC_ROW_RIGIDBODY2D)+d
+		rows[1]=512+as_u64(PC_ROW_VELOCITY2D)+d
+		rows[2]=512+as_u64(PC_ROW_FORCES2D)+d
+		rows[3]=512+as_u64(PC_ROW_MASSPROPS2D)+d
+		rows[4]=512+as_u64(PC_ROW_JOINT2D)+d
+		rows[5]=512+as_u64(PC_ROW_JOINTIMPULSE2D)+d
+		rows[6]=768+as_u64(PC_ROW_GRAVITY2D)+d
+		rows[7]=1792+as_u64(PC_METAS2)+d+d
+		rows[8]=1792+as_u64(PC_IMPULSES2)+d+d
+		return 9
+	return 0
+
+// A list is installed before its page declarations. Commands 1..4
+// install lists, commands 35..40 request the corresponding page.
+pub fn pc_register(group: u32, edit commands: Slice[u32]) -> u32:
+	facets fuel, no_gc
+	if group==3 and commands.len>0:
+		commands[0]=4
+		return 1
+	if group<1 or group>2 or commands.len<6: return 0
+	var rows: FixedArray[u64, 11]=fixed_new()
+	var pages: FixedArray[u64, 2]=fixed_new()
+	var listed: FixedArray[u64, 11]=fixed_new()
+	for step in 0..<2:
+		var which: u32=0
+		if step==1: which=group
+		let n=pc_physics_list(group: which, edit rows: rows.as_mut_slice())
+		var count: u32=0
+		for i in 0..<n:
+			listed[i]=rows[i]&255
+			if rows[i]>=1024:
+				pages[count]=listed[i]
+				count+=1
+		if count!=2: return 0
+		let src=listed.as_slice()
+		if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0
+		commands[step*3]=which+1
+		commands[step*3+1]=as_u32(pages[0])
+		commands[step*3+2]=as_u32(pages[1])
+	return 6

@@ -92,8 +92,11 @@ The native Rust graph remains the caller's store on the integrated path.
 
 The recorder retains the full inputs, all five run fields, the contribution,
 the budget and the active answer fields. A seeded driver adds 800 iterations
-to stock coverage. Each of 15,113 distinct rows starts with its input byte
+to stock coverage. Six percentage-height children distinguish column
+content from ordinary fragmentainers at both definite and indefinite
+block sizes. A fixed offer with a false definite bit must retain measured
+height proof. Each of 15,120 distinct rows starts with its input byte
 count and ends with 25 reply words. The checks compare every word.
 
-The 2,751 lines of harness code and 439 adapter lines in oracle are
+The 2,836 lines of harness code and 439 adapter lines in oracle are
 excluded from ported source.

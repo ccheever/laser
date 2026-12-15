@@ -1,9 +1,31 @@
 # Exact3 scalar math
 
 The reference is rust-lang/libm 0.2.16 with default features, pinned by
-Exact3 Cargo.lock. This targets the arm64 macOS answers, including NaN
-selection. The game workspace also requests force-soft-floats. It can
-differ on exceptional values. See coverage.csv for implementation status.
+Exact3 Cargo.lock. The contract uses exact words for every non-NaN
+result, including signed zeros, infinities and subnormals. A NaN must
+correspond to a NaN. The same rule applies to every host, the Rust
+oracle, the integrated public calls, all four K execution paths and
+the exhaustive binary32 square-root comparisons. Platform measurement
+also reports raw differences so that callers can see the cost of
+preserving payloads.
+
+K produces the positive quiet word 0x7ff8000000000000 or 0x7fc00000 for
+invalid arithmetic. Some operations handle operands directly in integer
+space. For example, sqrt quiets an input NaN and retains its payload,
+exp passes an input NaN through, and fabs clears the sign. NaN selection
+in arithmetic follows the arm64 port. FMA checks signaling NaNs first,
+starting with the addend. An invalid product takes precedence over a
+quiet addend. Rust's output word can differ by CPU and code generation.
+For sqrtf(0x80000001), x86-64 libm returns 0xffc00000 and K returns
+0x7fc00000. Callers serializing NaNs should decide explicitly which
+word they require. The game workspace enables force-soft-floats in
+tests and under Miri. The reference for these rows uses default features.
+
+The tree-wide search for Rust calls to sinh, cosh, scalbn and ldexp
+(including the f32 spellings) found none. The names in js/admit are
+strings, and those in game/clips are comments. Exponent scaling remains
+private to this module. See [coverage](coverage.csv) and the
+[audit response](AUDIT-RESPONSE.md).
 
 ## Interface
 
@@ -84,15 +106,17 @@ The sources are adapted from libm 0.2.16 under [its licenses](libm-LICENSE.txt).
 
 ## Reproduce
 
-Run here after sourcing the lane environment. Outside a lane set
-`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `RUST_TREE` (the Exact3
-checkout), and `CARGO_TARGET_DIR` under writable scratch storage. Use
-the compiler and Exact3 pins in [evidence.json](evidence.json). Set
-`LASER_PIN` if testing another compiler. Python 3.9+, Clang with sanitizers,
-ar, Node and Rust with Cargo are needed. Cargo runs offline. Cache
-libm 0.2.16 and its own locked test dependencies first. If the latter
-are in a separate Cargo home, set `LIBM_TEST_HOME` to that directory.
-The runner creates temporary workspaces next to CARGO_TARGET_DIR.
+Run from this directory with the coordinator environment sourced.
+Set RUST_TREE to the Exact3 checkout or let it default to EXACT3_BASE.
+LASER, LASER_LEAN_CHECK, K_PIN (or LASER_PIN), EXACT3_PIN and
+RUSTUP_TOOLCHAIN identify the tools and reference. The actual compiler
+pin and rustc version are in [evidence.json](evidence.json). Set
+CARGO_TARGET_DIR and LASER_CACHE_DIR for persistent caches. Otherwise
+the runner uses temporary storage. Python 3.9+, Clang with sanitizers,
+ar, Node and Rust with Cargo are needed. The only registry prerequisite
+is cached libm 0.2.16. All Cargo builds run offline and locked. The
+scratch manifests omit the dev dependency no-panic, used only with the
+disabled assert_no_panic configuration. The test sources are unchanged.
 
 ```sh
 ./check.sh
@@ -110,8 +134,10 @@ binding. The private Rust implementation outside those bodies stays in
 the upstream suite. The dependent crates are exact-color and
 exact-game-math. The latter also runs its normally ignored exhaustive
 binary32 square-root test in release mode. Its comparison allows any
-pair of NaNs. The default check also compares all 2^32 inputs to libm::sqrtf on
-optimized native K with exact bits, including NaN payloads.
+pair of NaNs. The default check independently compares all 2^32 inputs
+to libm::sqrtf on optimized native K under the same NaN-class rule.
+It requires the adapter to pass the same number of unit tests as
+the local harvest, including platform-specific cases.
 
 The benchmark reports nine rotating Rust/K/Rust samples on 262,144
 hypot calls. The full command runs both preceding commands, 65,536 random
@@ -133,37 +159,77 @@ builds and Wasm check the same longer stream against Rust. The driver
 sends three input words and the result to Wasm in bounded batches.
 Each run starts SplitMix64 at 0x12480016. Three quarters of samples
 use uniform words. One quarter concentrate magnitudes near 1. A failed
-comparison stops the run. No floating tolerance or NaN exception applies.
+comparison stops the run. All non-NaNs require exact agreement.
+
+## Mutation checks
+
+The default command replays the six previously missed audit edits
+in [audit.tsv](oracle/audit.tsv), as well as one mutation per public
+entry. Guards whose branches can round to the same word have separate
+tests. A test-only copy of the function tags which branch it reached
+on a real input, using the original arithmetic and predicate. Earlier
+returns bypass the tags. Separate tests inspect the initial cube-root
+estimate and the low bits of two polynomial coefficients. The public implementation stays unchanged.
+
+For an independent scan, use the commands below. The fast check joins
+the K in the current copy, verifies it with Lean, calls all 76 entries
+through the native ABI and runs the private tests. Its frozen fixture
+contains little-endian u64 records (entry index from coverage.csv,
+three input words and a Rust answer), compressed with gzip.
+Run `./check.sh freeze` to refresh this file from unmodified Rust
+answers after changing the vector generator. The normal check also
+regenerates reference answers independently in scratch.
+
+```sh
+for file in *.lsrk; do
+    kmutate "$file" --root "$PWD" --run 'python3 oracle/mutate.py'
+done
+python3 oracle/recheck.py
+```
+
+Each kmutate invocation reports its own survivors. The second command
+reapplies the originally accepted edits that now have tests, plus
+six changes to intermediate values and decisions. These include the
+coefficient and seed changes that can disappear under final rounding.
+Equivalent cases are in [mutation-survivors.tsv](mutation-survivors.tsv).
+[guards.tsv](oracle/guards.tsv), [recheck.tsv](oracle/recheck.tsv) and
+[intermediates.tsv](oracle/intermediates.tsv) refer to K source lines.
+Update them alongside edits that move those lines.
 
 ## Platform comparison
 
-From this directory on Linux x86-64, point SCRATCH at writable storage
-and use the following command. Only Python, Rust, the system math library
-and cached libm 0.2.16 are needed for this mode.
-
 ```sh
-CARGO_TARGET_DIR="$SCRATCH/target" ./check.sh platform 200000000 > "$SCRATCH/linux-x86-64.txt"
+CARGO_TARGET_DIR="$SCRATCH/target" ./check.sh platform 200000000 > "$SCRATCH/platform.txt"
 ```
 
-Each row gives the function, input count, differing words, differences
-after excluding pairs of NaNs and the first example in hex. An example
-contains three generator words, the Rust libm result and the platform
-result. Ignore unused arguments. The second word's low bit selects the
-cosine in sincos. Use the default rounding mode. The comparison calls
-C symbols directly, with rint for roundeven and Rust's platform sin_cos
-for the paired result. There is no separate libm answer to compare for
-std-only rows. The macOS arm64 measurements in volume.json use the same
-inputs and platform dispatch. No Linux measurements were made here.
+Only Python, Rust, the system math library and cached libm 0.2.16
+are needed in this mode. Each row gives the name, number of inputs,
+differing words, differences excluding pairs of NaNs, NaN versus
+number differences, maximum ULP distance among non-NaNs and first
+example. The example contains three generator words, then the Rust
+and platform results in hex. Ignore unused input words. The low bit
+of the second word selects the cosine in sincos. The runner calls C
+symbols directly, using rint for roundeven under nearest-even rounding
+and Rust's platform sin_cos for the paired result. There is no libm
+counterpart for the std-only rows.
+
+The platform and the crate can disagree on overflow itself. The Linux
+reviewer found that for powf(0x3f7ffff7, 0xcd0c9090) the platform
+gives 0x788669a8, about 2.18 × 10^34. The libm shortcut for very large
+exponents gives positive infinity. For powf(0x3f7ffff5, 0x4d0fed32)
+the platform gives 0x0000004c and libm gives zero. K follows libm in
+both cases. Both pairs are in the default replay.
 
 ## Scaffolding
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and boundary generation | 434 |
-| Python runner, replay and volume validation | 403 |
-| Python adapter and test overlay | 176 |
+| Rust oracle and boundary generation | 640 |
+| Python runner, replay, mutations and volume validation | 703 |
+| Python adapter and test overlay | 183 |
 | JavaScript Wasm drivers | 37 |
-| Shell entry | 17 |
+| Private K tests | 68 |
+| Shell entry | 23 |
 
 The counts exclude data, manifests and generated code. None of these
 lines count as K implementation.

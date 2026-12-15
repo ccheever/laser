@@ -76,21 +76,49 @@ fn pack_nodes(nodes: &[WireNode]) -> (Vec<u8>, Vec<u64>) {
     (pool, t)
 }
 impl ScreenBuilder {
+    pub fn new(
+        screen_id: impl Into<String>,
+        title: impl Into<String>,
+        envelope_digest: u64,
+    ) -> Self {
+        let (screen_id, title) = (screen_id.into(), title.into());
+        let mut pool = vec![];
+        let a = span(&mut pool, &screen_id);
+        let b = span(&mut pool, &title);
+        let mut cursor = [0; 6];
+        assert!(
+            ss_bindings::ffi::ss_builder_new(&pool, a, b, envelope_digest, &mut cursor).unwrap()
+        );
+        Self {
+            screen_id,
+            title,
+            envelope_digest: cursor[2],
+            nodes: Vec::with_capacity(cursor[3] as usize),
+            deferred_slots: Vec::with_capacity(cursor[5] as usize),
+        }
+    }
     fn add(&mut self, parent: u16, kind: u32, x: String, y: String, fb: Option<u16>) -> u16 {
         let mut pool = vec![];
         let mut t = [0; 16];
         let mut def = [0; 2];
         let first = span(&mut pool, &x);
         let second = span(&mut pool, &y);
-        let r = ss_bindings::ffi::ss_builder_add(
+        let mut cursor = [
+            0,
+            0,
+            self.envelope_digest,
+            self.nodes.len() as u64,
+            0,
+            self.deferred_slots.len() as u64,
+        ];
+        let r = ss_bindings::ffi::ss_builder_append(
             &pool,
-            self.nodes.len() as u32,
             parent.into(),
             kind,
             first,
             second,
             fb.unwrap_or(u16::MAX).into(),
-            self.envelope_digest,
+            &mut cursor,
             &mut t,
             &mut def,
         )
@@ -149,7 +177,7 @@ impl ScreenBuilder {
             attrs,
             action,
         });
-        if def[0] != u64::MAX {
+        if cursor[5] as usize != self.deferred_slots.len() {
             self.deferred_slots.push((string(def[0]), def[1] as u16))
         }
         r as u16

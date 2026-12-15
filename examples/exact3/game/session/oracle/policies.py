@@ -55,11 +55,16 @@ def harvest(src,w):
     reload=file('reload')
     code+='fn reconcile(event:InputEvent,still_held:&[(Player,String)])->u32{loop{'+span(reload,'let kind = match event.kind','                s.queue(').replace('continue','return 0')+'return match kind{InputKind::Released(_)=>1,InputKind::Axis(..)=>2,_=>3}}}\n'
     report=file('report')
+    # Select the wasm body as a second callable Rust oracle on native.
+    native,wasm=report.split('#[cfg(all(target_arch = "wasm32", not(debug_assertions)))]')
+    (w/'colours.rs').write_text(native.replace('use exact_game_render_core::LookReport;', '')+
+        wasm.split('#[cfg(test)]')[0].replace('fn bytes(', 'fn binary('))
     code+='fn paint(width:u32,height:u32,p:&Rect,painted:&mut [([u8;4],f32)])->f32{'+span(report,'let [left, top, right, bottom]', '        if let Some(entry)')+span(report,'let x0 =','\n    }\n    for (rgba')+'perimeter}\n'
     (w/'decisions.rs').write_text(code)
     (w/'policies.rs').write_bytes(P('oracle/policies.rs').read_bytes())
 
 def replay(op,args):
+    if op=='colours':return op,colour_test(args)
     if op=='level':return op,test_level(args)
     if op=='key_request':
         which,made,recording,value,msg=args
@@ -200,3 +205,31 @@ def test_level(args):
     code+=f'\tif gs_tick(edit level:, messages: msgs.as_slice().take({2*n}), edit splits: splits.as_mut_slice())!={len(rest)-n}: return false\n'
     for i,x in enumerate(rest[n:]):code+=f'\tif splits[{i}]!={x}: return false\n'
     return code+f'\treturn level.phase=={result} and level.position=={pos} and level.elapsed=={elapsed}\n'
+
+def colour_test(args):
+    tick,phase,n,c,json,binary,*values=args
+    n,c=int(n),int(c)
+    rows,order,table=values[:8*n],values[8*n:9*n],values[9*n:]
+    assert len(table)==2*c
+    a='\tfacets fuel\n'
+    for name,t,size in [('rows',32,8*n),('order',64,2*n),('work',64,2*n),
+                        ('nodes',64,6*n),('table',64,2*n),('plane',64,6),
+                        ('rects',32,4*n),('dst',8,len(json)//2)]:
+        a+=f'\tvar {name}: FixedArray[u{t}, {max(1,size)}]=fixed_new()\n'
+    for i,v in enumerate(rows):a+=f'\trows[{i}]={v}\n'
+    for i,token in enumerate(order):
+        offset=int(token)*8+3
+        for j,x in enumerate(rows[offset:offset+4]):a+=f'\trects[{i*4+j}]={x}\n'
+    skip='' if n else '.tail_mut(1)'
+    for i,slow in enumerate(['false','true']):
+        a+=f'\tlet result{i}=gs_colours(rows: rows.as_slice().take({8*n}), width: 3, height: 2, slow: {slow}, edit plane: plane.as_mut_slice(), edit order: order.as_mut_slice(){skip}, edit work: work.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit colours: table.as_mut_slice())\n'
+        a+=f'\tif result{i}.ok!=1 or result{i}.count!={c}: return false\n'
+        for j,v in enumerate(order):a+=f'\tif order[{2*j+1}]!={v}: return false\n'
+        for j,v in enumerate(table):a+=f'\tif table[{j}]!={v}: return false\n'
+        if slow=='true' and rows[2:3]==['99']:a+='\tif result1.moves!=3: return false\n'
+    for mode,data in [('false',json),('true',binary)]:
+        b=bytes.fromhex(data[1:])
+        literal=''.join('\\x%02x'%v for v in b)
+        a+=f'\tif gs_report_bytes(tick: {tick}, phase: {phase}, w: 3, h: 2, rects: rects.as_slice().take({4*n}), colours: table.as_slice().take({2*c}), binary: {mode}, edit dst: dst.as_mut_slice())!={len(b)}: return false\n'
+        a+=f'\tif not dst.as_slice().eq_at(0, b"{literal}"): return false\n'
+    return a+'\treturn true\n'

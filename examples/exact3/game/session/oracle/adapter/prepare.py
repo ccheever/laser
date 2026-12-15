@@ -186,15 +186,7 @@ section('lib.rs','        #[cfg(debug_assertions)]\n        return self.seed == 
         #[cfg(not(debug_assertions))]
         let active=u32::MAX;
         ffi::gs_seeded(active,_seed as u32,cfg!(debug_assertions)).unwrap()''')
-replace('report.rs','vec![([0u8; 4], 0f32);','vec![0u64;')
-replace('report.rs','2. * ((right - left).abs() + (bottom - top).abs())','crate::ffi::gs_perimeter(left,top,right,bottom).unwrap()')
-section('report.rs','        let x0 =','        if let Some(entry) = colours.get_mut(rgba)', '''
-        assert!(crate::ffi::gs_paint(&mut painted,width,height,left,top,right,bottom,p.depth,
-            u32::from_le_bytes(p.tint)).unwrap());
-    }
-    for word in painted {
-        let rgba=(word as u32).to_le_bytes();
-''')
+module('report')
 # The two examples keep their original Game implementations, World views,
 # interfaces, derives and assertions. Replace the portable state updates.
 app='../examples/appkit/session.rs'
