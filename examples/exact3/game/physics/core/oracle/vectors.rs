@@ -1,3 +1,5 @@
+mod predicates;
+mod schema;mod authoring;
 mod sweep;
 mod owed;
 mod request;
@@ -23,7 +25,7 @@ include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
     geometry::cases();request::cases();
-    rows::cases();owed::cases();sweep::cases();
+    rows::cases();owed::cases();sweep::cases();schema::schemas();authoring::cases();predicates::cases();
     wide::cases();
     batches();
     lanes_cases();

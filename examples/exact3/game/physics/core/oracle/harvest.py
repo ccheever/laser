@@ -58,3 +58,18 @@ def cases(tests,s):
         f.write('mod straight {use super::*;\n'+paths[paths.index('pub(super) fn straight_advance'):paths.index('impl Drift {',paths.index('pub(super) fn straight_advance'))]+'}\n')
         interior=clamp[clamp.index('back_substitute(&mut coefficients'):clamp.index('release(&mut active, k,')]
         f.write('fn transfer(active:&[Binding],mut coefficients:Vec<f64>,impulses:&mut [f64],enter:usize)->Option<usize>{'+interior+'Some(k)}')
+    # Lift pure predicates without copying the oracle's answers into K.
+    inputs=(tests.parent/"src/tier_inputs.rs").read_text()
+    query=(tests.parent/"src/tier_query.rs").read_text()
+    kin=(tests.parent/"src/tier_kinematic.rs").read_text()
+    auth=(tests.parent/"src/tier_authoring.rs").read_text()
+    with (s/'predicates.rs').open('w') as f:
+        f.write('fn pose_same(p:&Proxy,now:Option<Transform>)->bool {')
+        f.write(inputs[inputs.index('let now = now.map'):inputs.index('\n}',inputs.index('let now = now.map'))])
+        f.write('fn visit(p:&Proxy,filter:QueryFilter,collider:Collider)->bool{')
+        f.write(query[query.index('if collider.on'):query.index('let mut best:')].replace('return;','return false;')+'true}')
+        f.write('fn moving(pose:Transform,target:KinematicTarget)->bool{')
+        f.write(kin[kin.index('position(pose.0)'):kin.index('\n        }) {',kin.index('position(pose.0)'))]+'}')
+        for name,start,end in [('material','def.material.friction.is_finite()',',\n        "body material"'),('coefficients','def.gravity_scale.is_finite()',',\n        "body coefficients"')]:
+            a=auth.index(start)
+            f.write('fn '+name+'(def:BodyDefinition<Vec3,Vec3,MassProps3D>)->bool{'+auth[a:auth.index(end,a)]+'}')

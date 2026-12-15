@@ -404,6 +404,71 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
       "command": "python3 /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/traces.py",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
@@ -414,20 +479,20 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     }
   ],
-  "source_sha256": "58542b785a9a9710debbe922a01e472e2c66423b3f695a1961ac9af6a9da0f0d",
+  "source_sha256": "79d50689dbbf8da34509725bf76394d117043e7678b95daad676b94f29a0b472",
   "native64": {
-    "lean_total_sites": 1119,
-    "lean_approved_sites": 782,
-    "residual": 337
+    "lean_total_sites": 1343,
+    "lean_approved_sites": 907,
+    "residual": 436
   },
   "wasm32": {
-    "lean_total_sites": 1119,
-    "lean_approved_sites": 782,
-    "residual": 337
+    "lean_total_sites": 1343,
+    "lean_approved_sites": 907,
+    "residual": 436
   },
-  "vectors": 2143,
-  "three_arm_passed": 2143,
-  "wasm_passed": 2143,
+  "vectors": 2304,
+  "three_arm_passed": 2304,
+  "wasm_passed": 2304,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -841,6 +906,84 @@
       "face.high-face.low<=tolerance",
       "face.high-face.low<tolerance",
       "face_test",
+      1
+    ],
+    [
+      "if i==2: skip=18",
+      "if i==2: skip=19",
+      "schema_test",
+      3
+    ],
+    [
+      "and bits==0x80000000",
+      "and bits==0",
+      "schema_test",
+      2
+    ],
+    [
+      "bits: word)",
+      "bits: 0)",
+      "schema_test",
+      40
+    ],
+    [
+      "density: 1.0, mass_row",
+      "density: 0.0, mass_row",
+      "definition_test",
+      6
+    ],
+    [
+      "if swept: return PC_SWEPT",
+      "if swept: return PC_SPECULATIVE",
+      "definition_test",
+      3
+    ],
+    [
+      "hertz: 0.0, damping_ratio: 1.0",
+      "hertz: 0.0, damping_ratio: 0.0",
+      "joint_test",
+      2
+    ],
+    [
+      "if terrain: table_kind=2",
+      "if terrain: table_kind=1",
+      "shape_test",
+      2
+    ],
+    [
+      "extent=gm_v3_x()",
+      "extent=gm_v3_zero()",
+      "shape_test",
+      4
+    ],
+    [
+      "or filter.except==body",
+      "or filter.except==0",
+      "filter_test",
+      1
+    ],
+    [
+      "if not root: return present",
+      "if root: return present",
+      "input_test",
+      2
+    ],
+    [
+      "return not planar and current.t.z",
+      "return planar and current.t.z",
+      "input_test",
+      2
+    ],
+    [
+      "and linear>=zero",
+      "and linear>zero",
+      "coeff_test",
+      1
+    ],
+    [
+      "and restitution<=one",
+      "and restitution<one",
+      "coeff_test",
       1
     ]
   ],

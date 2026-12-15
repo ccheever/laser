@@ -147,3 +147,16 @@ Projection uses dense scratch sized for all planes, which can require
 more memory than Rust's incremental active set. No performance parity
 is claimed. Query filter and leaf choices are integrated but graded
 conservatively pending their own differential evidence.
+
+### Saved rows and authoring
+Thirty-three layouts use raw scalar leaf words in declaration order.
+Options retain fixed slots internally and omit absent payloads on wire.
+Rust supplies Named and Data metadata and retains the actual typed store.
+The adapter for indexed rows currently serializes them to project leaves.
+It allocates and does not establish the original steady-state allocation
+contract. Pose comparison uses numeric equality and canonical signs. The
+primitive collider stand-in follows collide's sphere, capsule and half-box
+variants and defaults (layer 1, touches all). The vendored collide K has
+placement math and filters but no typed Collider constructor. The shared
+identical-write tests execute in both tiers. The profile, manifests and
+remaining cold traversal are separate steps.

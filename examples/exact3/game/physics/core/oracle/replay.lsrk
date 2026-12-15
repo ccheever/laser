@@ -280,3 +280,55 @@ fn pc_face_test(touching, share: bool, tolerance: f32, found: bool, speed: u32, 
 	let two=pc_closing_add(edit face: c, speed: -1.0, a: GMV3(x: 0.0, y: 1.0, z: 0.0), b: GMV3(x: 0.0, y: 0.0, z: 1.0), touching: false, share:)
 	let h=pc_closing_witness(face: c, tolerance:)
 	return h.found==found and f32_to_bits(h.speed)==speed and pc_wide_vec(a: h.a, b: a) and pc_wide_vec(a: h.b, b: b)
+
+fn pc_schema_test(row: u32, src, expected: Slice[u8], code: u32) -> bool:
+	facets no_gc, fuel
+	var x: FixedArray[u64, 20]=fixed_new()
+	var y: FixedArray[u8, 96]=fixed_new()
+	let r=pc_row_decode(row:, src:, edit fields: x.as_mut_slice())
+	if r.code!=code: return false
+	if code!=0: return true
+	if r.pos!=src.len: return false
+	let n=pc_row_encode(row:, fields: x.as_slice(), edit dst: y.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if expected[i]!=y[i]: return false
+	return true
+
+fn pc_definition_test(motion: u32, sleep: bool, gravity, damping, friction, restitution, density: f32, swept: bool, mode: u32) -> bool:
+	let b=pc_body_new(motion:, pose: gm_pose_identity())
+	if b.motion!=motion or b.sleep_allowed!=sleep or b.gravity_scale!=gravity or b.linear_damping!=damping: return false
+	if b.friction!=friction or b.restitution!=restitution or b.explicit_mass or b.density!=density: return false
+	return pc_ccd_mode(swept)==mode
+
+fn pc_joint_test(rest, hertz, ratio: f32) -> bool:
+	var j=pc_joint_distance(a: 1, b: 2, rest_length: rest)
+	if rest==0.0: j=pc_joint_pin(a: 1, b: 2)
+	return j.a==1 and j.b==2 and j.rest_length==rest and j.hertz==hertz and j.damping_ratio==ratio
+
+fn pc_shape_test(i: u32, custom: bool, kind: u32, extent: GMV3, layers, touches: u32, sensor: bool, table, ordinal: u32) -> bool:
+	var src=pc_shape_source(terrain: i==1, ordinal: 4)
+	if i>=2:
+		src=PcShape(kind: i-2, extent:, table_kind: 0, ordinal: 0)
+	var s=pc_body_shape_new(src)
+	if custom:
+		s.layers=7
+		s.touches=9
+		s.sensor=true
+	let c=pc_body_shape_rows(s)
+	if c.kind!=kind or not pc_wide_vec(a: c.extent, b: extent): return false
+	if c.sealed!=(i<2) or c.table_kind!=table or c.ordinal!=ordinal: return false
+	return c.layers==layers and c.touches==touches and c.sensor==sensor
+
+fn pc_filter_test(ex, layers: u32, sensors, expected: bool) -> bool:
+	let filter=PcQueryFilter(layers:, include_sensors: sensors, has_except: ex!=0, except: as_u64(ex))
+	return pc_query_visit(filter:, id: 1, body: 2, layers: 1, sensor: true)==expected
+
+fn pc_input_test(root, present: bool, now, raw: GMPose, same, mover: bool) -> bool:
+	let base=gm_pose_identity()
+	if pc_same_pose(root:, present:, read: true, now:, raw:, placed: base)!=same: return false
+	return pc_kinematic_mover(active: 1, current: base, next: now, planar: false)==mover
+
+fn pc_coeff_test(x: f32, valid, material: bool) -> bool:
+	if pc_body_coefficients(gravity: 1.0, linear: x, angular: 0.0)!=valid: return false
+	return pc_body_material(friction: 0.5, restitution: x)==material

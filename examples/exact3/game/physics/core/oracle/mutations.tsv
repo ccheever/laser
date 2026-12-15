@@ -67,3 +67,16 @@ speed<minimum	speed<=minimum	support_test
 -normal_speed>sleep	-normal_speed<sleep	support_test
 if hi==end: charge=	if hi!=end: charge=	straight_test
 face.high-face.low<=tolerance	face.high-face.low<tolerance	face_test
+if i==2: skip=18	if i==2: skip=19	schema_test
+and bits==0x80000000	and bits==0	schema_test
+bits: word)	bits: 0)	schema_test
+density: 1.0, mass_row	density: 0.0, mass_row	definition_test
+if swept: return PC_SWEPT	if swept: return PC_SPECULATIVE	definition_test
+hertz: 0.0, damping_ratio: 1.0	hertz: 0.0, damping_ratio: 0.0	joint_test
+if terrain: table_kind=2	if terrain: table_kind=1	shape_test
+extent=gm_v3_x()	extent=gm_v3_zero()	shape_test
+or filter.except==body	or filter.except==0	filter_test
+if not root: return present	if root: return present	input_test
+return not planar and current.t.z	return planar and current.t.z	input_test
+and linear>=zero	and linear>zero	coeff_test
+and restitution<=one	and restitution<one	coeff_test

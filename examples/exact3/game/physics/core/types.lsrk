@@ -149,3 +149,58 @@ record PcClosingFace:
 	b: GMV3
 	sum: f32
 	count: u32
+
+record PcShape:
+	kind: u32
+	extent: GMV3
+	table_kind: u32
+	ordinal: u32
+
+record PcBodyShape:
+	source: PcShape
+	pose: GMPose
+	layers: u32
+	touches: u32
+	sensor: bool
+
+record PcCollider:
+	kind: u32
+	extent: GMV3
+	offset: GMV3
+	layers: u32
+	touches: u32
+	sensor: bool
+	sealed: bool
+	table_kind: u32
+	ordinal: u32
+
+record PcBodyDefinition:
+	motion: u32
+	pose: GMPose
+	linear: GMV3
+	angular: GMV3
+	sleep_allowed: bool
+	gravity_scale: f32
+	linear_damping: f32
+	angular_damping: f32
+	swept: bool
+	friction: f32
+	restitution: f32
+	explicit_mass: bool
+	density: f32
+	mass_row: u32
+
+record PcJointDefinition:
+	a: u64
+	b: u64
+	left: GMV3
+	right: GMV3
+	rest_length: f32
+	hertz: f32
+	damping_ratio: f32
+
+record PcPrescription:
+	is_pose: bool
+	pose: GMPose
+	linear: GMV3
+	angular: GMV3
