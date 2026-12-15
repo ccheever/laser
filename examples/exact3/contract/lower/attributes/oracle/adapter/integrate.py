@@ -30,7 +30,7 @@ def counts(log):
     assert passed>0 and failed==0
     return dict(passed=passed,failed=failed,ignored=ignored)
 
-def integrate(work,overlay,lower,run,entries,expected):
+def integrate(work,overlay,lower,run,entries,expected,*,probe_only=False):
     shutil.copytree(Path(os.environ['RUST_TREE'])/'contract/lower/src',lower,dirs_exist_ok=True)
     install(lower)
     os.environ.update(RUSTC_WRAPPER=str(here/'wrapper.py'),CL_ATTRIBUTES_LIB=str(work),
@@ -42,7 +42,7 @@ def integrate(work,overlay,lower,run,entries,expected):
         os.environ['CL_ATTR_TRACE']=str(trace)
     def hits(): return sorted(p.name for p in trace.iterdir())
     results={}
-    for package in ['contract-lower','exact-core-eval']:
+    for package in ([] if probe_only else ['contract-lower','exact-core-eval']):
         reset()
         log=run(package,'cargo','test','--offline','--locked','--no-fail-fast','-p',package,cwd=overlay,rung=3)
         results[package]=dict(**counts(log),reached=hits())

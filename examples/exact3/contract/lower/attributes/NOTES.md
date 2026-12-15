@@ -25,3 +25,10 @@ groups/vendor/color/common.lsrk and warnings_content/vendor/color/common.lsrk
 after the 53ce80fd26 merge. The former contains a COLOR_RIGHT_TIE
 branch in the HSL calculation. Please align those inputs in the
 owning groups. The group check here uses neither copy.
+
+For routes the checked path service must supply the ordered expanded
+parts and the inferred carrier for each occurrence before the next
+builder edit. See repro/route_path.lsrk. Keep the existing ClLowerer.b
+and ClLowerer.types handles tied to one generation. No shared layout
+request. The tab projection holds one parent index per occurrence in
+preorder. The group now owns linked-list construction and link selection.

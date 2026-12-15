@@ -186,3 +186,221 @@ pub fn cl_route_arm_match(equal: bool,left,right: u32,a,b: Slice[u8]) -> u32:
   if left==1 and right==2 and cl_same(a:,b:b"name"): return 2
   if left==2 and right==1 and cl_same(a:b,b:b"name"): return 1
   return 0
+
+// The first half of the workspace holds stream offsets in ascending
+// UTF-8 order. The second half is merge scratch. Equal keys keep the
+// earliest occurrence, including an explicit empty query name.
+fn cl_attributes_key_order(names: Slice[u8],i,j: u32) -> i32:
+  let a=names.take(cl_tags_start(a:names,p:i)).tail(i+9)
+  let b=names.take(cl_tags_start(a:names,p:j)).tail(j+9)
+  return base_compare(a:,b:)
+
+fn cl_attributes_merge_names(names: Slice[u8],n: u32,edit rows: Slice[u32]) -> u32:
+  facets fuel
+  requires n*2<=rows.len
+  var width: u32=1
+  while width<n:
+    var start: u32=0
+    while start<n:
+      var mid=n
+      if width<n-start: mid=start+width
+      var end=n
+      if width<n-mid: end=mid+width
+      var left=start
+      var right=mid
+      for i in start..<end:
+        if right>=end or (left<mid and cl_attributes_key_order(names:,i:rows[left],j:rows[right])<=0):
+          rows[n+i]=rows[left]
+          left+=1
+        else:
+          rows[n+i]=rows[right]
+          right+=1
+      start=end
+    for i in 0..<n: rows[i]=rows[n+i]
+    width=width*2
+  var used: u32=0
+  for i in 0..<n:
+    if used!=0 and cl_attributes_key_order(names:,i:rows[used-1],j:rows[i])==0: continue
+    rows[used]=rows[i]
+    used+=1
+  return used
+
+@export_abi
+pub fn cl_routes_queries(names: Slice[u8],edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_tags_valid(names): return CL_NONE
+  var n: u32=0
+  var p: u32=0
+  while p<names.len:
+    if names[p]==1:
+      if n>=rows.len/2: return CL_NONE
+      rows[n]=p
+      n+=1
+    p=cl_tags_after(a:names,p:)
+  return cl_attributes_merge_names(names:,n:,edit rows:)
+
+// Select the first matching declared name. Copy every parameter name
+// twice from its original byte range, even for empty or repeated keys.
+@export_abi
+pub fn cl_routes_redirect(routes,target: Slice[u8],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if not cl_tags_valid(routes) or not cl_text(target): return CL_TAGS_BAD
+  var p: u32=0
+  var i: u32=0
+  while p<routes.len:
+    if cl_tags_named(a:routes,p:,name:target):
+      let pattern=routes.take(cl_tags_after(a:routes,p:)).tail(cl_tags_start(a:routes,p:))
+      var n: u32=0
+      var j: u32=0
+      while j<pattern.len:
+        let start=j
+        while j<pattern.len and pattern[j]!=47: j+=1
+        if pattern[start]==58:
+          let key=pattern.take(j).tail(start+1)
+          if n!=0: n=cl_put(edit dst:,pos:n,part:b",")
+          n=cl_put(edit dst:,pos:n,part:key)
+          n=cl_put(edit dst:,pos:n,part:b"=")
+          n=cl_put(edit dst:,pos:n,part:key)
+          if n==CL_NONE: return CL_TAGS_BAD
+        if j<pattern.len: j+=1
+      return (as_u64(i+1)<<32)|as_u64(n)
+    p=cl_tags_after(a:routes,p:)
+    i+=1
+  return 0
+
+// Rust's saturating f64 -> u32 conversion. Inspect the significand so
+// NaN, negative zero and infinities do not enter a trapping conversion.
+fn cl_attributes_width(a,name: Slice[u8],fallback: u32) -> u32:
+  let p=cl_tags_get(a:,name:,last:false)
+  if p==CL_NONE or a[p]!=4: return fallback
+  let bits=a.read_u64_le(cl_tags_start(a:,p:))
+  let e=as_u32(bits>>52)
+  let fraction=bits&0xfffffffffffff
+  if e<1023 or e>=2048 or (e==2047 and fraction!=0): return 0
+  if e>=1055: return 0xffffffff
+  return as_u32((fraction|0x10000000000000)>>(1075-e))
+
+// [presentation, inspector, detents offset, split, width, minimum width,
+// minimum pane, maximum pane, window policy]. Identifier spelling is
+// supplied separately so a string literal cannot set a window policy.
+@export_abi
+pub fn cl_routes_settings(presentation,a,ids: Slice[u8],split: bool,edit row: Slice[u32]) -> bool:
+  if row.len<9 or not cl_text(presentation) or not cl_tags_valid(a) or not cl_tags_valid(ids): return false
+  let inspector=cl_same(a:presentation,b:b"inspector")
+  var mode: u32=0
+  if inspector or cl_same(a:presentation,b:b"modal"): mode=1
+  if cl_same(a:presentation,b:b"fullscreen"): mode=2
+  if cl_same(a:presentation,b:b"modal-on-compact"): mode=3
+  row[0]=mode
+  row[1]=sc_flag(on:inspector,mask:1)
+  let pos=cl_tags_get(a:,name:b"detents",last:false)
+  row[2]=CL_NONE
+  if pos!=CL_NONE and a[pos]==1: row[2]=pos
+  row[3]=sc_flag(on:split,mask:1)
+  row[4]=cl_attributes_width(a:,name:b"width",fallback:320)
+  row[5]=cl_attributes_width(a:,name:b"minWidth",fallback:600)
+  row[6]=cl_attributes_width(a:,name:b"minPane",fallback:0)
+  row[7]=cl_attributes_width(a:,name:b"maxPane",fallback:0)
+  let window=cl_tags_get(a:ids,name:b"window",last:false)
+  row[8]=0
+  if cl_attributes_word(a:ids,p:window,word:b"reuse"): row[8]=1
+  if cl_attributes_word(a:ids,p:window,word:b"single"): row[8]=2
+  if cl_attributes_word(a:ids,p:window,word:b"new"): row[8]=3
+  return true
+
+// Preorder triples hold a parent ordinal, node kind and field byte count.
+// A list resets on an intervening element. Conditional regions preserve
+// the list but remove certainty. A nested navigation key seals its tree.
+record ClAttributesTab:
+  owner: u32
+  certain: u32
+  closed: u32
+  literal: u32
+  control: u32
+  panel: u32
+  source: u32
+
+fn cl_attributes_tab_role(attrs: Slice[u8],role: u32,word: Slice[u8]) -> bool:
+  return role!=CL_NONE and (attrs[role]!=1 or cl_tags_is(a:attrs,p:role,word:))
+
+fn cl_attributes_tab_links(a: Slice[u8],x,y: u32) -> bool:
+  if a[x]!=1 or a[y]!=1: return true
+  return cl_tags_is(a:,p:x,word:a.take(cl_tags_after(a:,p:y)).tail(cl_tags_start(a:,p:y)))
+
+@export_abi
+pub fn cl_routes_linked_tabs(nodes: Slice[u32],fields: Slice[u8],edit links: Slice[u32],edit selected: Slice[u32]) -> u64:
+  facets fuel
+  let count=nodes.len/3
+  if nodes.len%3!=0 or count>links.len/2: return CL_TAGS_BAD
+  var rows: Arena[ClAttributesTab]=arena_new(0)
+  var panels: Arena[u32]=arena_new(0)
+  var pos: u32=0
+  for i in 0..<count:
+    let parent=nodes[i*3]
+    let kind=nodes[i*3+1]
+    let size=nodes[i*3+2]
+    if kind>3 or size>fields.len-pos: return CL_TAGS_BAD
+    let a=fields.tail(pos).take(size)
+    if not cl_tags_valid(a): return CL_TAGS_BAD
+    var source=CL_NONE
+    var certain: u32=1
+    var closed: u32=0
+    if parent!=CL_NONE:
+      if parent>=i: return CL_TAGS_BAD
+      let frame=rows.at(parent)
+      source=frame.owner
+      certain=frame.certain
+      closed=frame.closed
+    if kind==1: certain=0
+    if kind==3 or cl_attributes_has(a:,name:b"navigationKey"): closed=1
+    var owner=source
+    var literal: u32=0
+    var control=CL_NONE
+    var panel=CL_NONE
+    if kind==0 and closed==0:
+      let role=cl_tags_get(a:,name:b"role",last:true)
+      if role!=CL_NONE and a[role]==1: literal=1
+      if source!=CL_NONE and cl_attributes_tab_role(attrs:a,role:,word:b"tab"):
+        let c=cl_tags_get(a:,name:b"aria-controls",last:true)
+        if c!=CL_NONE: control=pos+c
+      if cl_attributes_tab_role(attrs:a,role:,word:b"tabpanel"):
+        let id=cl_tags_get(a:,name:b"id",last:true)
+        if id!=CL_NONE:
+          panel=pos+id
+          if not panels.push(i): return CL_TAGS_BAD
+      owner=CL_NONE
+      if cl_attributes_tab_role(attrs:a,role:,word:b"tablist"): owner=i
+    if not rows.push(ClAttributesTab(owner:,certain:,closed:,literal:,control:,panel:,source:)): return CL_TAGS_BAD
+    links[i]=CL_NONE
+    pos+=size
+  if pos!=fields.len: return CL_TAGS_BAD
+  // Build each list in source order using a reverse pass. A computed
+  // role may be both a control in an outer list and a new list.
+  var j=count
+  while j>0:
+    j-=1
+    let item=rows.at(j)
+    if item.control==CL_NONE: continue
+    let list=item.source
+    links[count+j]=links[list]
+    links[list]=j
+  var n: u32=0
+  var tabbed: u64=0
+  for i in 0..<count:
+    var stop=false
+    var at=links[i]
+    while at!=CL_NONE:
+      let control=rows.at(at)
+      for k in 0..<panels.len:
+        let panel=rows.at(panels.at(k))
+        if not cl_attributes_tab_links(a:fields,x:control.control,y:panel.panel): continue
+        if n<selected.len: selected[n]=control.control
+        if n==CL_NONE: return CL_TAGS_BAD
+        n+=1
+        let list=rows.at(i)
+        if (list.literal&control.literal&panel.literal)==0: continue
+        tabbed=1
+        if (list.certain&control.certain&panel.certain)!=0 and fields[control.control]==1 and fields[panel.panel]==1: stop=true
+      at=links[count+at]
+    if stop: break
+  return (tabbed<<32)|as_u64(n)

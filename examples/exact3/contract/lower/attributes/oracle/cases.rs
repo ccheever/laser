@@ -554,6 +554,7 @@ fn live() {
     assert_eq!(err[0].id, "lower-reorder-key");
 }
 pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
+    registered(l);
     bytecode(l, scope);
     subjects(l, scope);
     transfer(l, scope);

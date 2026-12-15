@@ -33,6 +33,10 @@ def install(lower):
         code=code[:start]+code[code.index(b,start):]
     code=code[:code.index("    pub(crate) fn from_file(")]+(here/"metadata.rs").read_text()+code[code.index("    pub(crate) fn scroll_expr("):]
     code=code[:code.index("pub(crate) fn is_stack_list(")]+(here/"selectors.rs").read_text()+code[code.index("impl Lowerer"):]
+    code=code[:code.index("        let mut names: std::collections::BTreeSet")]+(here/"declarations.rs").read_text()+code[code.index("        for row in &routes.rows {\n            let id = self.b.route"):]
+    code=code[:code.index("            route_ids.push(")]+(here/"settings.rs").read_text()+code[code.index("            let map_kind ="):]
+    code=code[:code.index("        for rd in &routes.redirects")]+(here/"redirects.rs").read_text()+code[code.index("        // @"+'ref LLP 1116.009 D2'):]
+    code=code[:code.index("/// Possible links from the first")]+code[code.index("fn may_name("):]
     routes.write_text(code+'\n'+(here/'routes.rs').read_text())
 
     path=lower/'match_view.rs'
@@ -78,6 +82,8 @@ def install(lower):
 def probes(lower):
     with (lower/'routes.rs').open('a') as f:
         f.write('''
+#[cfg(test)]
+pub(crate) fn attribute_tabs(nodes:&[Node])->(Vec<Expr>,bool){linked_tabs(nodes)}
 #[cfg(test)]
 pub(crate) fn attribute_policy(row:&contract_syntax::RouteDecl)->Result<(exact_plan::RenderPolicy,exact_plan::ActivatePolicy,exact_plan::PaintPolicy),LowerError>{route_policy(row)}
 ''')

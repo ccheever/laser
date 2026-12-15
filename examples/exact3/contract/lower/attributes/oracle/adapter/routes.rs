@@ -112,3 +112,26 @@ impl NavPlace {
             })
     }
 }
+
+fn linked_tabs(children: &[Node]) -> (Vec<Expr>, bool) {
+    let (tree, fields, values) = crate::attribute_projection::tab_input(children);
+    let mut links = vec![0; 2 * (tree.len() / 3)];
+    let mut chosen = vec![0; values.len()];
+    loop {
+        let r =
+            cl_ffi::cl_routes_linked_tabs(&tree, &fields.data, &mut links, &mut chosen).unwrap();
+        assert_ne!(r, u64::MAX);
+        let count = r as u32 as usize;
+        if count > chosen.len() {
+            chosen.resize(count, 0);
+            continue;
+        }
+        return (
+            chosen[..count]
+                .iter()
+                .map(|p| values[fields.offsets.binary_search(p).unwrap()].clone())
+                .collect(),
+            r >> 32 != 0,
+        );
+    }
+}

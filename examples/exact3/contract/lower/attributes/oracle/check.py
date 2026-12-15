@@ -12,8 +12,8 @@ from deps import prefix
 from adapter.integrate import observe,integrate
 env=os.environ
 mode=sys.argv[1:]
-if mode and mode not in (['harvest'],['replay'],['bench']) and mode[0]!='sweep':
-    sys.exit('usage: check.sh [harvest | replay | bench | sweep [FILE ...]]')
+if mode and mode not in (['harvest'],['replay'],['probe'],['bench']) and mode[0]!='sweep':
+    sys.exit('usage: check.sh [harvest | replay | probe | bench | sweep [FILE ...]]')
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes_check'/('bench' if mode==['bench'] else 'group')
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
@@ -34,7 +34,7 @@ def prepare():
     if overlay.exists(): shutil.rmtree(overlay)
     shutil.copytree(Path(env['RUST_TREE']).resolve(),overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     with (lower/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod attribute_cases;\n')
-    shutil.copy(here/'cases.rs',lower/'attribute_cases.rs')
+    (lower/'attribute_cases.rs').write_text('\n'.join(p.read_text() for p in [here/'cases.rs',*sorted(here.glob('*_cases.rs'))]))
     project(lower)
     probes(lower)
 
@@ -71,6 +71,10 @@ def build():
         entries=observe(work,body)
     run('ffi','rustc','--crate-name','cl_ffi','--crate-type=rlib','--edition=2024','-O','observed.rs','-L','.','-l','static=attributes','-o','libcl_ffi.rlib',rung=1)
     return entries
+if mode==['probe']:
+    prepare()
+    print(integrate(work,overlay,lower,run,build(),vectors.read_text(),probe_only=True))
+    sys.exit(0)
 if mode==['bench']:
     from bench import measure
     build()
@@ -81,6 +85,8 @@ for row in vectors.read_text().splitlines():
     group,expr=row.split(' ',1)
     groups[group].append(expr)
 tests=(here/"tests.lsrk").read_text()
+for path in sorted((src/'repro').glob('*.lsrk')):
+    tests+='\n'+path.read_text()
 for group,rows in groups.items():
     for i in range(0,len(rows),8):
         tests+=f'\npub fn test_cl_attributes_{group}_{i}() -> bool:\n  facets fuel\n'
@@ -100,6 +106,10 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('rows[used]=rows[i]','rows[used]=rows[0]','queries'),
+    ('part:b"="','part:b"!"','redirect'),
+    ('fallback:320','fallback:321','settings'),
+    ('word:b"tablist"','word:b"tabs"','tabs'),
     ('b"DataTransfer"','b"DataTransferX"','transfer'),
     ('if flags!=0: active=true','if flags!=0: active=false','meta'),
     ('b"stack"','b"stacks"','stack'),

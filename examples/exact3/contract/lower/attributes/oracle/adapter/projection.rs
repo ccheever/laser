@@ -117,3 +117,37 @@ pub fn leaves(value: &Expr) -> Vec<u8> {
     }
     s.data
 }
+
+pub fn tab_input(children: &[Node]) -> (Vec<u32>, Stream, Vec<&Expr>) {
+    let mut tree = Vec::new();
+    let mut fields = Stream::new();
+    let mut values = Vec::new();
+    let mut stack: Vec<_> = children.iter().rev().map(|n| (u32::MAX, n)).collect();
+    while let Some((parent, n)) = stack.pop() {
+        let index = u32::try_from(tree.len() / 3).unwrap();
+        let start = fields.data.len();
+        let kind = match n {
+            Node::Element { attrs, .. } => {
+                for a in attrs {
+                    fields.push(&a.name, &a.value);
+                    values.push(&a.value);
+                }
+                0
+            }
+            Node::When { .. } | Node::Each { .. } | Node::Match { .. } | Node::MatchArms { .. } => {
+                1
+            }
+            Node::Let { .. } | Node::WithStyle { .. } | Node::Section { .. } => 2,
+            _ => 3,
+        };
+        tree.extend([
+            parent,
+            kind,
+            u32::try_from(fields.data.len() - start).unwrap(),
+        ]);
+        let mark = stack.len();
+        stack.extend(n.children().map(|child| (index, child)));
+        stack[mark..].reverse();
+    }
+    (tree, fields, values)
+}
