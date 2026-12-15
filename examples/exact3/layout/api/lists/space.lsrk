@@ -219,7 +219,7 @@ fn la_lists_refuse(code: u32) -> LaListsOffer:
 
 fn la_intern_offer(edit a: Slice[u64], data: Slice[u64], hash, limit: u64) -> LaListsOffer:
 	facets fuel
-	if data.len>0xfffffff9: return la_lists_refuse(4)
+	if not la_intern_length_fits(data.len): return la_lists_refuse(4)
 	if a.len<LA_INTERN_BASE: return la_lists_refuse(1)
 	let hot=as_u32(hash)&63
 	let found=la_intern_find(a:, hash:, data:)
@@ -401,3 +401,7 @@ fn la_break_interner_retain(edit a: Slice[u64], id: u32) -> bool:
 fn la_break_interner_release(edit a: Slice[u64], id: u32) -> u32:
 	facets fuel
 	return la_intern_release(edit a:, id:)
+
+// Six key words precede each variable-sized payload.
+fn la_intern_length_fits(length: u32) -> bool:
+	return length<=0xfffffff9

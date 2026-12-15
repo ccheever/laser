@@ -1,6 +1,6 @@
 # Lists and constraint spaces
 
-This group implements the three lists rows of the layout API plan. All three reached rung 3. See [coverage.csv](coverage.csv) and [the final report](REPORT.md).
+This group implements the three lists rows of the layout API plan. The coverage ledger tracks the current validation pass. See [coverage.csv](coverage.csv) and [the final report](REPORT.md).
 
 ### src/space.rs · lists
 
@@ -98,6 +98,11 @@ job without resuming.
 | Spaces, exclusions and tokens | Separate K tables own immutable payloads, ID sequences, reference counts and reclamation. Graph must consume both optional holds on **each** release_edges call, including nonfinal decrements, as in fragment.rs. |
 | Iterators, views and lookups | Borrowed from their corresponding owner. No slice escapes. |
 
+For shared-directory cleanup, `la_released_take_last_chunk` lends a pin
+while another reader exists. `la_released_take_directory` transfers any
+remaining pins when the last reader disappears between polls. The graph
+charges one step per remaining pin. See [NOTES.md](NOTES.md).
+
 The tests and adapter are scaffolding. Rust retains the rest of the crate.
 
 ## Reproduction
@@ -106,22 +111,22 @@ From this directory run `./check.sh`. Provide the pinned Laser executable
 and Lean checker in `LASER` and `LASER_LEAN_CHECK`, cache and output
 directories in `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`, the Cargo job limit
 in `CARGO_BUILD_JOBS` and Exact3 at the reference pin in `RUST_TREE`.
-The lane environment also supplies defaults. Use Linux x86-64, Python 3,
+The lane environment also supplies defaults. Use Python 3.9 or newer,
 Node, Rust and a populated offline Cargo cache. The gate uses the lead's
 join, verification and workspace helpers. It writes scratch copies for
-input tracing and for the Rust adapter. It checks all six vector files,
+input tracing and for the Rust adapter. It checks all seven vector files,
 runs the tests and mutations, checks the grid dependency path, and writes
 [evidence.json](evidence.json). See [NOTES.md](NOTES.md) for call order
 and status codes.
 
 * `./check.sh build` builds both targets with Lean using only K sources.
 * `./check.sh bench` prints seven paired normalization samples plus a
-  repeated Rust control. The Linux process high-water mark includes
+  repeated Rust control. The process high-water mark includes
   the test process and the input file. See [research.md](research.md).
 
 ## Scope and scaffolding
 
-The four files in SOURCES contain 1,209 K lines. The shared declarations,
+The four files in SOURCES contain 1,310 K lines. The shared declarations,
 core and vendored layout unit are supplied once by the lead. K owns the
 allocator inside each buffer, reference counts, edits, equality and hash
 streams, snapshot contents, validation and release decisions. Its lists

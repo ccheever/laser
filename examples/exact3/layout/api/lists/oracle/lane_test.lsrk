@@ -59,7 +59,9 @@ pub fn test_la_lists_snapshot() -> bool:
 	row[0]=42
 	row[1]=7
 	row[2]=0xffffffffffffffff
+	row[4]=1
 	row[7]=0xfffffffffffffff0
+	row[24]=1
 	row[30]=4294967331
 	row[35]=32
 	row[36]=9
@@ -81,6 +83,7 @@ pub fn test_la_lists_snapshot() -> bool:
 	let q=la_fragment_arena_set_lanes_record(edit a: a.as_mut_slice(), node: other, row: row.as_slice())
 	if p==q or p==slot: return false
 	let v=la_lanes_record(a: a.as_slice(), slot:)
+	if not v.equal_tracks or v.tolerance_infinite or not v.overflow_contained: return false
 	if v.fragment!=42 or v.space!=7 or v.tolerance!=-16 or v.run_serial!=0xffffffffffffffff: return false
 	if la_fragment_arena_set_lanes_record(edit a: a.as_mut_slice(), node: key, row: row.as_slice())!=LA_LISTS_NONE: return false
 	if la_fragment_arena_lanes_record(a: a.as_slice(), node: key)!=p: return false
@@ -122,6 +125,10 @@ pub fn test_la_lists_lane_equality() -> bool:
 	var second=la_lane_item_list_clone(edit a: a.as_mut_slice(), list: first)
 	if not la_lane_item_list_partial_eq(a: a.as_slice(), left: first, b: a.as_slice(), right: second): return false
 	var changed=item
+	changed.start_lane=2
+	if not la_lane_item_list_set(edit a: a.as_mut_slice(), list: second, index: 0, item: changed): return false
+	if la_lane_item_list_partial_eq(a: a.as_slice(), left: first, b: a.as_slice(), right: second): return false
+	changed=item
 	changed.outer_stack=10
 	if not la_lane_item_list_set(edit a: a.as_mut_slice(), list: second, index: 0, item: changed): return false
 	if la_lane_item_list_partial_eq(a: a.as_slice(), left: first, b: a.as_slice(), right: second): return false
@@ -129,3 +136,45 @@ pub fn test_la_lists_lane_equality() -> bool:
 	if la_lane_item_list_partial_eq(a: a.as_slice(), left: first, b: a.as_slice(), right: second): return false
 	let _=la_lane_item_list_drop(edit a: a.as_mut_slice(), edit list: first)
 	return a[0]==2 and a[1]==0
+
+pub fn test_la_lists_lane_capacity() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 141]=fixed_new()
+	let item=LaLaneItemRecord(start_lane: 1, span: 2, stack_start: -2, outer_stack: 9)
+	var list=la_lane_item_list_with_capacity(edit a: a.as_mut_slice(), cap: 1)
+	let dir=list.directory
+	for i in 0..<2:
+		if not la_lane_item_list_push(edit a: a.as_mut_slice(), edit list:, item:): return false
+	if list.directory!=dir: return false
+	var other=la_lane_item_list_clone(edit a: a.as_mut_slice(), list:)
+	if other.directory==LA_LISTS_NONE: return false
+	var change=item
+	change.span=3
+	if la_lane_item_list_set(edit a: a.as_mut_slice(), list:, index: 1, item: change): return false
+	if la_lane_item_list_truncate(edit a: a.as_mut_slice(), edit list:, count: 1): return false
+	if list.count!=2 or not la_lane_item_list_partial_eq(a: a.as_slice(), left: list, b: a.as_slice(), right: other): return false
+	let _=la_lane_item_list_drop(edit a: a.as_mut_slice(), edit list: other)
+	if not la_lane_item_list_truncate(edit a: a.as_mut_slice(), edit list:, count: 1): return false
+	return list.count==1
+
+pub fn test_la_lists_snapshot_bounds() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 170]=fixed_new()
+	if la_lanes_valid(row.as_slice().take(34)): return false
+	row[3]=256
+	if la_lanes_valid(row.as_slice()): return false
+	row[3]=255
+	if not la_lanes_valid(row.as_slice().take(35)): return false
+	row[34]=1
+	if la_lanes_valid(row.as_slice()): return false
+	row[32]=(as_u64(135)<<32)|as_u64(35)
+	row[33]=4
+	row[39]=1
+	row[40]=7
+	if la_lanes_valid(row.as_slice()): return false
+	row[40]=6
+	if not la_lanes_valid(row.as_slice()): return false
+	if la_lanes_retain(edit a: row.as_mut_slice(), slot: 0): return false
+	row[52]=0xffffffff
+	if la_lanes_retain(edit a: row.as_mut_slice(), slot: 50): return false
+	return row[52]==0xffffffff

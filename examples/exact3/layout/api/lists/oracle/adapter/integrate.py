@@ -5,6 +5,10 @@ from bench import binding
 HERE=Path(__file__).parent
 
 def adapt(ws,command,core):
+    old={}
+    for name in ['lib.rs','space.rs','child_list.rs','lanes.rs','list_wire.rs']:
+        path=ws.OUT/'adapted/layout/api/src'/name
+        if path.is_file(): old[path]=(path.read_bytes(),path.stat().st_mtime_ns)
     work=ws.mirror('adapted')
     src=work/'layout/api/src'
     with (src/'lib.rs').open('a') as f:
@@ -25,6 +29,8 @@ def adapt(ws,command,core):
     # fresh dependent link when the underlying K archive changes.
     with (src/'lib.rs').open('a') as f:
         f.write('// '+hashlib.sha256((ws.OUT/'liblists.a').read_bytes()).hexdigest()+'\n')
+    for path,(prior,stamp) in old.items():
+        if prior==path.read_bytes(): os.utime(path,ns=(stamp,stamp))
     for package in ('api','grid'):
         for file in (ws.RUST/f'layout/{package}/tests').rglob('*.rs'):
             assert file.read_bytes()==(work/file.relative_to(ws.RUST)).read_bytes()
@@ -40,14 +46,14 @@ def adapt(ws,command,core):
     env={**os.environ,**env,'CARGO_TARGET_DIR':str(ws.OUT/'target-adapted')}
     tree=command('cargo','tree','--offline','--locked','-p','exact-layout-grid',cwd=work,env=env)
     assert str(work/'layout/api') in tree,tree
-    args=core.rust(work,env=env)
+    args=core.rust(work,env=env)+['-Cembed-bitcode=yes','-Clto=thin']
     command('rustc',*args,f'-Ldependency={ws.OUT}',HERE.parent/'make.rs','-o',ws.OUT/'recheck',cwd=ws.RUST)
     check=ws.OUT/'recheck-output'
     check.mkdir(exist_ok=True)
     for name in ['inputs','placed']:
         shutil.copyfile(ws.OUT/name,check/name)
     command(ws.OUT/'recheck',cwd=check)
-    for name in ['cases','hashes','children','groups','lanes','intern']:
+    for name in ['cases','hashes','children','groups','lanes','intern','drain']:
         assert (check/name).read_bytes()==(ws.OUT/name).read_bytes(),name
-    print('Adapter reproduced all six Rust vector streams')
+    print('Adapter reproduced all seven Rust vector streams')
     return results+[dict(command=' '.join(cmd),passed=6,failed=0,ignored=0)]

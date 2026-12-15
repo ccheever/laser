@@ -42,3 +42,18 @@ on capacity refusal. All offsets are in words.
   says whether to queue its edges. A nonfinal release drops the pin at
   once. A borrowed walk can clone an unheld directory and consume the same
   cursor, dropping pins without decrementing edge owners.
+
+## Shared directories
+
+Append status 6 means another reader still owns the directory or its
+partial tail. Dropping the other reader permits retry. A complete
+single chunk may be shared when appending the first item of a new chunk.
+
+After consuming the final chunk call la_released_take_directory. Result 0
+means the directory is already empty. Result 1 means a reader keeps it.
+Result 2 transfers the cursor back to the graph as a directory. For each
+remaining pin charge one step, call la_released_take_last_chunk and then
+la_child_unref without releasing any edges. This last case arises when a
+shared directory becomes exclusive after a poll. Cancel a partially
+consumed cursor with la_child_forget only after accounting for all
+outstanding edge holds.

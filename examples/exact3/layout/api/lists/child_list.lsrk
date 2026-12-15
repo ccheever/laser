@@ -173,7 +173,10 @@ fn la_child_unref(edit a: Slice[u64], chunk: u32) -> void:
 
 fn la_child_forget(edit a: Slice[u64], edit list: LaChildList) -> void:
 	facets fuel
-	let n=la_child_chunks(list.count)
+	var n=la_child_chunks(list.count)
+	if list.directory!=0:
+		let saved=as_u32(a[list.directory+2]>>32)
+		if saved!=0: n=la_child_chunks(saved)
 	for i in 0..<n:
 		let p=as_u32(a[list.directory+4+i])
 		let _=la_child_unref(edit a:, chunk: p)
@@ -482,19 +485,38 @@ fn la_child_list_drop(edit a: Slice[u64], edit list: LaChildList, live: bool, ed
 	let _=la_child_forget(edit a:, edit list:)
 	return r
 
-// A released cursor consumes the tail reference. The caller either drops
-// that reference or transfers it to its FIFO until the last outgoing edge.
+// A shared directory cannot pop its tail. The high half of the unused
+// hint saves its original length. Subsequent steps keep lending pins
+// even if the last reader goes away between polls (Rust Released).
 fn la_released_take_last_chunk(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
 	facets fuel
 	if cursor.count==0: return 0
 	let dir=cursor.directory
 	let p=as_u32(a[dir+4+(cursor.count-1)/32])
+	if a[la_child_ring(a:, dir:)]!=0 or (a[dir+2]>>32)!=0:
+		if (a[dir+2]>>32)==0: a[dir+2]=as_u64(cursor.count)<<32
+		a[p]=a[p]+1
+		cursor.count=cursor.count-as_u32(a[p+3])
+		return p
 	cursor.count=cursor.count-as_u32(a[p+3])
 	if cursor.count==0:
-		let _=la_child_separate(edit a:, dir:)
 		let _=la_lists_free(edit a:, slot: dir)
 		cursor.directory=0
 	return p
+
+// After the last edge, 0 gives an empty directory, 1 leaves the directory
+// with another reader, 2 transfers the remaining pins to directory work.
+// For 2 pop each pin with take_last_chunk and unref it without edge work.
+fn la_released_take_directory(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
+	facets fuel
+	let dir=cursor.directory
+	if dir==0: return 0
+	if a[la_child_ring(a:, dir:)]!=0:
+		let _=la_child_forget(edit a:, edit list: cursor)
+		return 1
+	cursor.count=as_u32(a[dir+2]>>32)
+	a[dir+2]=0
+	return 2
 
 fn la_released_is_empty(cursor: LaChildList) -> bool:
 	return cursor.count==0
