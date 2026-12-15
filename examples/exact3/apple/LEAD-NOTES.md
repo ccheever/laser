@@ -75,3 +75,13 @@ consumer. The original Apple images lib test build fails on six
 bool) and navigation_tests.rs:127 (E0502, conflicting borrows). The
 unmodified workspace has the same errors. Keep the full run red and
 the focused comparison separate. No gesture source change is needed.
+
+## Compiler 335a4d45
+
+At ae77a21b1 the shared types and assignments are unchanged. Import
+all required records from types.lsrk, including for native owners.
+All 33 passed by value, by edit, through edited arenas and through
+native read-only and writable slices. The owner still needs its
+executable helpers in the entry module. See PLAN.md. Gestures has no
+additional type request. Keep the application-specific role and kind
+catalogues distinct from the image schema.

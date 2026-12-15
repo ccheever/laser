@@ -178,9 +178,18 @@ int main(void) {
     subprocess.run([work/'joined'],check=True,cwd=work)
     report['link']['smoke']='passed'
 
+def compiler_identity():
+    # A coordinated rollout can replace the installed executable during a
+    # long Cargo build. Do not publish a mixed run under the original pin.
+    version=subprocess.check_output([os.environ['LASER'],'--version'],text=True).strip()
+    if 'git='+report['compiler'] not in version.split():
+        raise RuntimeError(f"compiler changed since sourcing the environment: {version}")
+    return version
+
 def main():
     if mode and mode not in (['build'],['differential']):
         return subprocess.call([sys.executable,'-B','oracle/check.py',*mode])
+    report["compiler_identity"]=compiler_identity()
     for name in groups():
         try: run_group(name)
         except Exception as error:
@@ -207,6 +216,8 @@ def main():
     except Exception as error:
         failed.append('coverage')
         print(error,file=sys.stderr)
+    if compiler_identity()!=report['compiler_identity']:
+        raise RuntimeError('compiler changed during the Apple run')
     report['failed']=sorted(set(failed))
     dest=work/'combined-evidence.json' if mode else root/'combined-evidence.json'
     dest.write_text(json.dumps(report,indent=2)+'\n')

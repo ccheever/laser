@@ -6,7 +6,7 @@ import join, replay
 part = sys.argv[1]
 data = Path('oracle/vectors.txt').read_text()
 private = join.read('oracle/private')
-prefix = join.read('types')+'\n'
+prefix = join.shared(registry=part!='identifiers',cursor=part=='identifiers')+'\n'
 if part == 'identifiers':
     src = prefix + join.read('identifiers')+replay.tests(data,['turn'])+private.split('pub fn test_apple_configuration')[0]
 elif part == 'admission':
