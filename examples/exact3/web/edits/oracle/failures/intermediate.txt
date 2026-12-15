@@ -63,3 +63,6 @@ kmutate: the command does not pass on the unchanged copy (exit 1 after 1 s); not
 
 Earlier shadow capture before fixing the Python byte length
 b'{"ok":false,"passed":133,"failed":3,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[{"test":"test_web_edits_rule_28","pilot":"Ok(0)","native-o3":"test_web_edits_rule_28 0 0","native-asan-ubsan":"test_web_edits_rule_28 0 0","o3_success":true,"checked_success":true},{"test":"test_web_edits_rule_39","pilot":"Ok(0)","native-o3":"test_web_edits_rule_39 0 0","native-asan-ubsan":"test_web_edits_rule_39 0 0","o3_success":true,"checked_success":true},{"test":"test_web_edits_rule_50","pilot":"Ok(0)","native-o3":"test_web_edits_rule_50 0 0","native-asan-ubsan":"test_web_edits_rule_50 0 0","o3_success":true,"checked_success":true}],"elapsed_ms":4177.232}\n'
+
+Exit 1 at the first concurrent sweep after the unchanged-copy failure
+FileNotFoundError: [Errno 2] No such file or directory: '$CARGO_TARGET_DIR/web-edits/paint_edit.tsv'
