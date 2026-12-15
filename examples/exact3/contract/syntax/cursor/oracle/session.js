@@ -2,7 +2,7 @@
 // Reacquire views after calls since growing an arena may move memory.
 const fs = require("node:fs")
 const assert = require("node:assert/strict")
-const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("syntax.wasm"))).exports
+const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2] || "syntax.wasm"))).exports
 const heap = api.memory.grow(2)*65536
 function words(offset,n) {return new Uint32Array(api.memory.buffer,heap+offset,n)}
 function slice(i,offset,count) {

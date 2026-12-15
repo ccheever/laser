@@ -159,7 +159,10 @@ def combined():
         assert graph["sha256"][module]==digest(src/"shared"/module)
         assert module in graph["modules"]
     assert graph["sha256"]["session.lsrk"]==digest(src/"shared/session.lsrk")
-    graph["session"]=dict(command="bash shared/check.sh",tests=checked,wasm=wasm,storage=storage)
+    graph_sessions,=numbers("graph.session.log",r"(\d+) Wasm parser session cases matched")
+    assert graph_sessions==29 and "native session loans matched" in get("actions.log")
+    graph["session"]=dict(command="bash shared/check.sh",tests=checked,wasm=wasm,storage=storage,
+                          graph_command="node cursor/oracle/session.js graph.wasm",graph_cases=graph_sessions)
     roots,refusals,controls=numbers("actions.log",r"(\d+) Wasm statement rows, (\d+) refusals, (\d+) control requests")
     assert roots+refusals+controls==115 and roots and refusals and controls==2
     assert (roots,refusals,controls)==(44,69,2)

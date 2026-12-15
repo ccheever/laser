@@ -35,7 +35,7 @@ while read -r module; do
     grep "LEAN " "$module.verify.log"
 done < "$src/shared/sources.txt"
 "$LASER" build graph.lsrk --release --lean --target=native64 --emit-abi "$here/graph_abi" --static-lib "$here/libgraph.a" > graph.native.log
-"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action > graph.wasm.log
+"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_file_request --wasm-export laser_cs_p_session_open --wasm-export laser_cs_p_session_finish --wasm-export laser_cs_p_boot --wasm-export laser_cs_p_retired_id --wasm-export laser_cs_p_apply_optional --wasm-export laser_cs_p_margin_map --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action > graph.wasm.log
 python3 -B "$src/oracle/graph.py"
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
@@ -43,6 +43,7 @@ if [[ $# == 0 ]]; then
     bash "$src/shared/check.sh" | tee shared.log
     mkdir records
     (cd records && python3 -B "$src/oracle/imports.py") | tee records.log
+    node "$src/cursor/oracle/session.js" graph.wasm | tee graph.session.log
     node "$src/oracle/actions.js" actions.bin | tee actions.log
     K_ACTION_ABI="$here/graph_abi/graph.rs" rustc --edition 2024 -O -L "$here" -l static=graph "$src/oracle/actions.rs" -o actions
     ./actions | tee -a actions.log

@@ -88,4 +88,3 @@ impl<'src> Parser<'src> {
             stop_before_strict_eq: p.stop_before_strict_eq,
         }
     }
-

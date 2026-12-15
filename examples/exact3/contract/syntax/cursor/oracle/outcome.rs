@@ -72,4 +72,3 @@ pub(crate) fn attribute_value_end(tokens: &[Token], start: usize) -> R<Span> {
         _ => unreachable!(),
     }
 }
-

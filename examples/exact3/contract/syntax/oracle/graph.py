@@ -1,5 +1,6 @@
 """Reconcile the linked module proofs with the standalone checks."""
 from hashlib import sha256
+from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -38,11 +39,11 @@ assert (approved,sites)==tuple(map(sum,zip(*proofs.values()))),proofs
 assert total==sites+calls,(total,sites,calls)
 def remaining(log):
     return re.findall(r"\[LEAN_\w+\] (\w+) .*?site #\d+ \[(\w+)\]",Path(log).read_text())
-from collections import Counter
 local=Counter(remaining("joined.verify.log"))
 linked=Counter(remaining("graph.verify.log"))
 for name in paths[2:]:
     linked.update(remaining(name+".verify.log"))
+assert sum(local.values())==left and sum(linked.values())==residual
 assert not linked-local,linked-local
 assert all(kind=="call_requires" for fn,kind in local-linked),local-linked
 uncertified=sum((local-linked).values())
@@ -50,7 +51,7 @@ assert left==residual+uncertified and flat==approved+calls-uncertified
 print("Lean module totals",proofs,"standalone call preconditions",calls,"residual",uncertified)
 result=dict(modules=proofs,standalone_calls=calls,standalone_residual=uncertified,approved=approved,sites=sites,residual=residual,imports=header[len(prefix):].split(", "),
             sha256={p:sha256(Path(p).read_bytes()).hexdigest() for p in paths},
-            commands=["laser verify graph.lsrk --lean --target=native64",
+            commands=[*(f"laser verify {p} --lean --target=native64" for p in proofs),
                       "laser build graph.lsrk --release --lean --target=native64 --emit-abi graph_abi --static-lib libgraph.a",
-                      "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action"])
+                      "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_file_request --wasm-export laser_cs_p_session_open --wasm-export laser_cs_p_session_finish --wasm-export laser_cs_p_boot --wasm-export laser_cs_p_retired_id --wasm-export laser_cs_p_apply_optional --wasm-export laser_cs_p_margin_map --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action"])
 Path("graph.json").write_text(json.dumps(result,indent=2)+"\n")
