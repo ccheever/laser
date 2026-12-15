@@ -25,3 +25,14 @@ The first build failed with “function 49 failed Lean cutpoint check,
 function 50 failed Lean cutpoint check”. Moving the record field loop
 bound into a local fixed both. No verification bypass was used.
 The frame reader and writer share one schema traversal. Local budget.lsrk and style_ir.lsrk implement the engine-wire and core subsets. Nine K cases passed including Wasm after fixing linker arguments for the stack. The first Wasm attempt with --wasm-ld-arg=... failed with RuntimeError: memory access out of bounds.
+
+## Coordinator update
+
+The scratch test copy changes import resolution to recording delegates.
+The original six cases ran with 537 observations and 138 additional
+seeded or boundary observations. Every answer comes from the original
+crate. The compressed reference is byte-compared on regeneration.
+No numbered snapshot was present at merge ede7efbc. Vendored its text
+and engine budget sources unchanged, using base_validate, wire_limits
+and wire_check. The base numeric writer switches notation at a different
+exponent, so decimal.lsrk keeps SDUI's JSON contract.
