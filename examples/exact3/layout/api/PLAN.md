@@ -22,6 +22,11 @@ as your group name and keep your own coverage.csv and check.sh there.
 Put requests for changes to shared.lsrk under `## For the lead` in your
 group's NOTES.md. Read LEAD-NOTES.md on each merge.
 
+Each writer lists its own Rust files once in coverage.csv. The root ledger
+covers the five core assignments. oracle/scope.tsv is the inventory, with
+line counts and file kinds only. The combined check matches these paths
+against GROUPS.tsv and Rust, then summarizes the individual claims.
+
 ## Order and interfaces
 
 Read from top to bottom for link order. Peers with the same prerequisites can work in

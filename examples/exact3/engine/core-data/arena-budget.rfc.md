@@ -1,13 +1,17 @@
 # Core data research draft on arena admission
 
 **Type:** RFC
-**Status:** Draft
+**Status:** Superseded by compiler Update 2
 **Systems:** Language, Compiler, Verification
 **Author:** Codex
 **Date:** 2026-12-15
 **Related:** LLP 0042
 
-## Decision requested
+[observed] The 48-byte reproducer passed both cases on native O3,
+ASan/UBSan and Pilot after Update 2. Keep the application slot limit
+for transaction admission. No new language change requested.
+
+## Original proposal
 
 [inferred] Define the nonzero argument of arena_new as a limit on the
 logical byte length of the arena. Apply admission to every push and

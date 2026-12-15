@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+table.lsrk	7	1	s.len<4 or not s.eq_at(0,b"XST\x02")	false	SURVIVED	5	if s.len<4 or not s.eq_at(0,b"XST\x02"): return 1
+table.lsrk	7	1	or	and	SURVIVED	5	if s.len<4 or not s.eq_at(0,b"XST\x02"): return 1
+table.lsrk	13	1	s[end+i]!=digest[i]	false	refused	6	if s[end+i]!=digest[i]: return 0
+table.lsrk	13	1	!=	==	refused	5	if s[end+i]!=digest[i]: return 0
+table.lsrk	16	1	<	<=	refused	0	for i in 0..<36:
+table.lsrk	31	1	a==0 or a==STYLE_BAD or b[t[a]]!=123	true	refused	5	if a==0 or a==STYLE_BAD or b[t[a]]!=123: return 0
+table.lsrk	31	1	or	and	SURVIVED	5	if a==0 or a==STYLE_BAD or b[t[a]]!=123: return 0
+table.lsrk	31	1	!=	==	refused	5	if a==0 or a==STYLE_BAD or b[t[a]]!=123: return 0
+table.lsrk	51	1	tuple>4294967295 or fields.len<3	true	SURVIVED	5	if tuple>4294967295 or fields.len<3: return false
+table.lsrk	54	1	tuples==0 or b[t[tuples]]!=91	true	SURVIVED	5	if tuples==0 or b[t[tuples]]!=91: return false
+table.lsrk	56	1	false	true	SURVIVED	6	if sides==0 or b[t[sides]]!=91: return false
+table.lsrk	56	1	sides==0 or b[t[sides]]!=91	true	SURVIVED	5	if sides==0 or b[t[sides]]!=91: return false
+table.lsrk	56	1	sides==0 or b[t[sides]]!=91	false	SURVIVED	5	if sides==0 or b[t[sides]]!=91: return false
+table.lsrk	60	1	false	true	SURVIVED	5	if side==0: return false
+table.lsrk	67	1	==	!=	refused	5	if a==0: return 4294967296
+table.lsrk	70	1	base_integer(s:, is_signed: false, edit dst: dst.as_mut_slice())!=0	false	refused	5	if base_integer(s:, is_signed: false, edit dst: dst.as_mut_slice())!=0: return 4294967296
+table.lsrk	70	1	!=	==	refused	5	if base_integer(s:, is_signed: false, edit dst: dst.as_mut_slice())!=0: return 4294967296
+table.lsrk	70	1	base_integer(s:, is_signed: false, edit dst: dst.as_mut_slice())!=0	true	refused	6	if base_integer(s:, is_signed: false, edit dst: dst.as_mut_slice())!=0: return 4294967296
+table.lsrk	76	1	==	!=	refused	5	if a==0: return STYLE_BAD
+table.lsrk	84	1	or	and	SURVIVED	6	if x>255 or n>=bytes.len: return STYLE_BAD-1
+table.lsrk	84	1	x>255 or n>=bytes.len	false	SURVIVED	5	if x>255 or n>=bytes.len: return STYLE_BAD-1
+table.lsrk	95	1	a==0 or b[t[a]]!=34	true	SURVIVED	6	if a==0 or b[t[a]]!=34: return STYLE_BAD
+table.lsrk	100	1	step==0	false	SURVIVED	6	if step==0: return STYLE_BAD
+table.lsrk	100	1	==	!=	SURVIVED	5	if step==0: return STYLE_BAD
+table.lsrk	102	1	==	!=	SURVIVED	5	if next==p: return STYLE_BAD
+table.lsrk	102	1	next==p	true	SURVIVED	6	if next==p: return STYLE_BAD
+table.lsrk	114	1	false	true	SURVIVED	5	if cells.len<7 or a==0: return false
+table.lsrk	114	1	cells.len<7 or a==0	true	refused	5	if cells.len<7 or a==0: return false
+table.lsrk	115	1	false	true	SURVIVED	5	if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false
+table.lsrk	115	1	b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0	false	SURVIVED	5	if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false
+table.lsrk	115	1	b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0	true	refused	5	if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false
+table.lsrk	117	1	cells[0]==0 or b[t[cells[0]]]!=34	true	refused	5	if cells[0]==0 or b[t[cells[0]]]!=34: return false
+table.lsrk	117	1	or	and	SURVIVED	5	if cells[0]==0 or b[t[cells[0]]]!=34: return false
+table.lsrk	124	1	<	<=	refused	0	for i in 1..<7:
+table.lsrk	126	1	false	true	SURVIVED	5	if n>4294967295: return false
+table.lsrk	126	1	>	>=	SURVIVED	6	if n>4294967295: return false
+table.lsrk	131	1	!=	==	refused	6	if a==0 or b[t[a]]!=91: return STYLE_BAD
+table.lsrk	144	1	n==STYLE_BAD or n>cells.len/7	false	SURVIVED	5	if n==STYLE_BAD or n>cells.len/7: return STYLE_BAD
+table.lsrk	147	1	not	(removed)	SURVIVED	5	if not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD
+table.lsrk	147	1	not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7))	true	SURVIVED	5	if not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD

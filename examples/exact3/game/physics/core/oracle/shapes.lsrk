@@ -145,4 +145,11 @@ fn pc_geo_make(i: u32, edit dst: Slice[u64]) -> u32:
 		let vs=v.as_slice()
 		let ts=t.as_slice()
 		return pc_convex(kind: 1, vertices: vs.take(6), radius: f64_from_bits(4602678819172646912), edges: 0, topology: ts.take(0), solid: false, edit dst:)
+	if i==9:
+		v[0]=0
+		v[1]=4604930618986332160
+		v[2]=0
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 0, vertices: vs.take(3), radius: f64_from_bits(0), edges: 0, topology: ts.take(0), solid: false, edit dst:)
 	return 0

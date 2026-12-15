@@ -4,8 +4,8 @@ The [manifest](GROUPS.tsv) is authoritative for the current split.
 Core includes grammar. Color includes parameters and icons. Every
 group may start from the [frozen schema](types.lsrk). Current ABI
 details and the source selection rules are in [PLAN.md](PLAN.md).
-Use the caller's LANE_ROOT in check.sh. Run checks and write build
-artifacts in a group-specific directory below its scratch directory.
+Use the caller's environment in check.sh. Run checks and write build
+artifacts in a group-specific directory below CARGO_TARGET_DIR.
 Keep test-only functions out of the production join.
 
 At the first merge, a4758abd, no group checks or requests had landed.
@@ -55,3 +55,16 @@ a sourced lane. Standalone K production assembly lives in
 oracle/production.py. The latest PORTING.md also requires kmutate on
 each implementation file. Keep reasons for equivalent mutations in
 mutation-survivors.tsv in your own directory.
+
+## Platform math
+
+The merge of ff3c572c6 added a [platform math rule](../PORTING.md#proving-a-port).
+For folding, see the luminance power and contrast floor in src/lib.rs.
+Use [base/libm](../base/libm/README.md) for those operations. Its
+binary64 entries base_pow and base_floor take and return u64 bit
+patterns. Compare with libm exactly. Record platform differences
+separately by function, platform, count and units in the last place.
+Apply the same rule to any platform calls in color, dtcg and export.
+
+No additional group sources, checks or layout requests were present
+at ff3c572c6. Both record consumers and the joined archive passed.

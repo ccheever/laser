@@ -92,9 +92,10 @@ temporary values because the backing buffer keeps all intermediates.
 
 ## Final differential and integration
 
-The two modules contain 4,613 local K lines including tests. The
+The two modules contain 5,013 local K lines including tests. The
 base Unicode table and case mapper come from snapshot 002. The shared
-route value, codec and URL files came from c26088e8. The core-route
+route value, codec and URL files came from c26088e8. The local codec
+restores the JSON depth invariant as described below. The core-route
 declarations and location sources came from f751932a. The build
 joins the latter in their published order, removing the individual
 import and export directives as the upstream harness does. Local additions cover Exact3's plan type and opcode
@@ -109,15 +110,13 @@ The reference produces 26,824 rows across 46 files, 7,749,884 bytes
 excluding the locale data files. Of these, 615 exercise calls, mapping
 and arithmetic, 82 exercise routes and 160 exercise error messages.
 The 896 link comparisons include 880 successful Rust literals, each
-also type-checked against the adapter. The full replay passed 413 of 413
-three-arm tests. The evaluator exports 12 embedded tests,
-including the largest-finite-number formatter, callback rebase,
-context and copied-handle checks. The redirect module has two tests.
-All 14 pass on native, ASan/UBSan, Pilot and Wasm. The Wasm modules
-occupied 336,403 and 157,601 bytes. Lean approved 2,406 of 3,835
-evaluator sites and 2,214 of 2,555 redirect sites. The remaining
-1,770 checks stay in the generated code. Verification covers the
-declared portable claims. Functional equivalence requires separate
+also type-checked against the adapter. All 436 tests in the full replay
+passed on the three arms. The evaluator exports 35 embedded
+tests and the redirect module has three. Their Wasm builds occupied
+357,555 and 158,023 bytes. All 38 passed on native, ASan/UBSan, Pilot
+and Wasm. Lean approved 2,630 of 4,058 evaluator sites and 2,220 of
+2,561 redirect sites. The 1,769 residual checks stay in the generated
+code. Verification covers the declared portable claims. Functional equivalence requires separate
 evidence.
 
 The depth fault on the inner walk survived (11/11 passed) because the
@@ -134,7 +133,7 @@ the inline test modules verbatim. The reference's host trait declarations
 and enum layouts come from the pinned file. The first adapter build
 failed with E0425 for escape_html. Adding its K forwarding function
 restored all six assertions. The adapter passed 12 inline and
-13 integration cases plus ten core-data cases. Eight additional ABI
+13 integration cases plus ten core-data cases. Eleven additional ABI
 tests passed in both the reference and adapter. Actual scope implementations
 and host effects remain external. The Rust side contains the signatures
 and symbol table for generated code. Every selected opcode runs in K.
@@ -202,6 +201,73 @@ Tests cover boundaries in the pinned programs and selected extra
 inputs. Unseen URL grammars, Unicode diagnostic escaping and extreme
 floating point inputs still merit independent differential testing.
 
+## Pre-audit checks on compiler 378c10b8
+
+The old `while h[5]==0` in the vendored route writer lost its invariant
+during lowering. A plain loop now checks the depth invariant before an
+explicit break. The test constructs 128 nested lists and checks the
+256-byte result, then adds one more list and expects refusal. Decimal
+arithmetic already uses local f32 conversions. There are no f32 literals.
+
+A git archive at 6d846d952 passed both the build without the Rust
+source tree and the full check on Linux x86-64. Hashes and membership
+of all 93 archived crate files were unchanged afterward. macOS arm64
+remains untested here. The linked K adapter reproduced all 26,824
+reference rows at runtime.
+
+The toolchain is Rust 1.100.1. The adapter re-executes the harvested
+workload with freshly linked K functions. Table lookup and dynamic
+handler selection cross the ABI at runtime. The Rust symbol table still
+supplies addresses for generated literals. A first link in a reused
+Cargo target failed with an undefined reference to laser_ce_handler.
+The build script now tracks the output directory and both generated
+libraries and bindings. The adapter workspace uses an explicit build
+script path to avoid Cargo reusing one from an earlier scratch package.
+
+K checks the full host index before conversion. The adapter translates
+a bad table access into the panic expected by the reference. The
+counter tests also observe failed additions. The parent retains updated
+counts when its depth and size both overflow, with depth taking priority.
+A failed child measurement returns before touching the parent. Tests
+cover exact capacity, malformed inputs at exhausted capacity, invalid
+field ranges, callback stack discipline and missing output storage.
+
+For fault isolation, the native runner in `oracle/km.py` builds the
+actual copied K sources. The harness can run without Rust inputs.
+`oracle/corpus.py` compares the committed corpus with fresh reference
+output during the full check. The only normalization is the NaN result
+of a floating remainder. The route projection uses a separate module,
+so its tests contain their own tables and expected URLs.
+
+Comparing marker dispatch against the unmodified reference exposed two
+assumptions. A 15-bit packed index had limited the size of the marker
+list and the scan had assumed increasing PCs. The pinned toolchain uses
+the last equal index in a sorted slice. K now searches per step and
+reserves the final index code for a full lookup by PC. The additional
+shared test covers a 32,769-element table, duplicate entries and
+out-of-order steps. Repeating kmutate after this edit rejected all eight
+wire faults. The results table counts that file once.
+
+The first seed sample left 68 surviving changes. The expanded tests
+cover private counters, status precedence, UTF-8, copy origins, typed
+JSON, locale selection, route transitions, numeric cutoffs and malformed
+wire inputs. Separating the initial collection count into a helper
+moved one fault in the deterministic sample. Reapplying the original
+`if t==5` to `if true` change manually failed `test_ce_empty_size`.
+The reserved u32 length is also tested in a helper, so checking it
+needs no four GiB allocation. Sampling eight faults per file kept the
+work bounded on the shared machine. This samples conditions first and
+leaves many arithmetic and literal faults outside the campaign.
+
+The second run covered the same 22 files and rejected 165 of 168
+faults without timeouts. The declaration file has no mutation sites.
+The remaining three changes affect an unused legacy flag, an invalid
+UTF-8 lead byte and a zero assignment. See mutation-survivors.tsv for
+the conditions that make them equivalent. The per-file counts in
+mutation-results.tsv cover local implementations and the locally
+modified route dependency. Unchanged upstream snapshots are separate
+crates and are excluded from the sample.
+
 ## One baseline run
 
 UTF-16 order over 1,024 fixed pairs, repeated 64 times per sample.
@@ -226,9 +292,8 @@ slack, with 49,152 bytes of String headers on this host. This is a
 storage accounting baseline, without allocator overhead or process
 RSS. Timing noise is visible in the repeat control.
 
-The lane inventory counts newline-separated fields, including the final
-empty field of each file. A splitlines audit first failed on bounds.rs
-(76 versus the assigned 77). All 14 entries agree with the brief using
-split on newline, yielding 5,199 assigned lines versus wc -l's 5,185.
-The Rust reference is a source snapshot without .git. The reference pin
-in evidence.json comes from the lane manifest.
+The brief counted the empty field after the last newline in each file.
+The audited inventory uses `wc -l` throughout, totaling 5,185 Rust lines.
+The Rust tree is a source snapshot without .git. Its revision in the
+evidence comes from the lane manifest. The compiler revision and rustc
+version come from Git and rustc during execution.

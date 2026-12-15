@@ -320,3 +320,64 @@ files, 20 partial files and one replayed test file. At rung zero are the
 remaining 27. No row is at 1, 2 or 4. See [evidence](evidence.json) for the
 commands, source hash, counts and witnesses. Full crate replacement is blocked.
 Keep shipping Rust.
+
+## Update 2 audit
+
+The lane script exports the obsolete dc92ac9b label. The machine pin file
+identifies 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe. A deliberately unbound call
+received LSR0102. The harness reads the active pin files and hashes the
+executable it invokes. Rust reports 1.100.1. Checking the fixed joins
+found no duplicate declarations, unresolved names, signed i64 slices,
+dynamic eq_at needles or arena budgets. The sole production eq_at has a
+length check and literal magic. The largest production local in the session
+join is 20 bytes, in the input join 588. Pixel and raster arithmetic already
+binds binary32 constants to typed locals. The silent findings report does
+not list game/session. The previous 995 checks passed on this compiler.
+
+The independent mutation command is kmutate with its default 40-fault
+sample, seed 1, one worker and a timeout of 90 seconds. It copies the crate.
+The command in that copy is `python3 -B oracle/recheck.py MODULE` where
+MODULE is the implementation stem. It joins each dependency subset and
+checks committed observations with laser test. Machine-specific invocation
+prefixes the command with sourcing the lane environment. See oracle/kmutate
+for individual results. A separate tag check compares every seed constant
+with its ordinal in the original Rust declaration. Seed refused all 40.
+
+Clock mutation sampling initially left seven edits. Two exposed missing
+boundaries. A cap one above the largest scalable cap wraps without a guard.
+The high-half product can also equal u32::MAX while the full product fits.
+A four-tick cap and the original overflow seed exercise that case without
+a long Rust subtraction loop. Six new Rust observations reduce the list
+to five equivalent boundary comparisons in mutation-survivors.tsv.
+
+A repeat of the same nonzero work counters exercises the zero-delta read. The second 40-change sample rejected every change.
+
+## Held moves after Update 2
+
+K writes the live and released orders from one borrowed input. The new
+token follows the old tokens. The bridge lends short arrays for 16 events
+and grows a scratch loan for longer lists. The payloads remain core handles.
+The Oracle checks the entire order after taking from a nonzero offset.
+Opposite directions of an extreme-distance comparison distinguish a carry
+from an ordinary large square. Two equivalent sign changes remain in
+the sample, explained in mutation-survivors.tsv.
+
+## Restoring settings
+
+The session wrapper lends the live tables. K selects whether installation
+or rebinding is needed and commits levels only after success. The original
+Rust methods run against a fallible host in all 16 combinations of presence,
+installed rules, volume-only mode and refusal. Private tests cover malformed
+loans and exact fits. The snapshot path uses two intermediate word buffers
+in the Rust bridge. Input supplies its binding text service. The unmodified
+settings tests compare saved worlds as well as levels. Their world hashes
+still use core.
+
+## Shader keys
+
+K dispatches four requests and carries the recording bit through absence,
+success and refusal. The renderer is external. The Rust fixture invokes
+all four methods on a recording renderer and without a renderer, checks
+the payload passed through and captures messages including the panic.
+The first mutation sample found that a tiny destination made a spurious
+message invisible. Retest absent and invalid tags with ample room.

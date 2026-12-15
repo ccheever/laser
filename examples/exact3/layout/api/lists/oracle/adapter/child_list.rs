@@ -50,7 +50,7 @@ fn run(
             &mut a,
             state,
             op,
-            index.min(u32::MAX as usize) as u32,
+            u32::try_from(index).expect("child index out of range"),
             arena,
             item.offset.x.raw(),
             item.offset.y.raw(),
@@ -67,6 +67,7 @@ fn run(
             }
             2 => panic!("a child placed in a list that is not being written"),
             3 => panic!("a child placed in an arena that does not hold its list"),
+            6 => panic!("a list written alone"),
             _ => panic!("a child"),
         }
     }
@@ -110,14 +111,10 @@ impl ChildList {
     }
     fn read(&self, op: u32, i: usize, dst: &mut [u64]) -> usize {
         self.flush();
-        la_lists_children_view(
-            &self.mem.borrow(),
-            &self.state,
-            i.min(u32::MAX as usize) as u32,
-            op,
-            dst,
-        )
-        .unwrap() as usize
+        let Ok(start) = u32::try_from(i) else {
+            return 0;
+        };
+        la_lists_children_view(&self.mem.borrow(), &self.state, start, op, dst).unwrap() as usize
     }
     fn values(&self) -> &[PlacedChild] {
         self.flush();
@@ -167,14 +164,22 @@ impl ChildList {
     pub fn with_hint(n: usize) -> Self {
         let mem = Memory::default();
         let mut state = [0; 2];
-        run(&mem, &mut state, 1, n, 0, ZERO, &mut []);
+        run(
+            &mem,
+            &mut state,
+            1,
+            n.min(usize::from(u16::MAX)),
+            0,
+            ZERO,
+            &mut [],
+        );
         Self::wrap(mem, state)
     }
     pub fn len(&self) -> usize {
         self.state[1] as usize
     }
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        self.read(7, 0, &mut []) != 0
     }
     pub fn get(&self, i: usize) -> Option<&PlacedChild> {
         let mut d = [0; 2];
@@ -202,19 +207,19 @@ impl ChildList {
         &self.values()[i * 32..i * 32 + n]
     }
     pub fn chunk_ptr_eq(&self, b: &Self, i: usize) -> bool {
+        let Ok(chunk) = u32::try_from(i) else {
+            return false;
+        };
         Rc::ptr_eq(&self.mem, &b.mem)
-            && la_lists_chunk_same(
-                &self.mem.borrow(),
-                &self.state,
-                &b.state,
-                i.min(u32::MAX as usize) as u32,
-            )
-            .unwrap()
+            && la_lists_chunk_same(&self.mem.borrow(), &self.state, &b.state, chunk).unwrap()
     }
     pub fn replace(&mut self, a: &FragmentArena, i: usize, v: PlacedChild) {
         self.edit(4, i, a, v)
     }
     pub fn shift_y_from(&mut self, a: &FragmentArena, i: usize, dy: LayoutUnit) {
+        if u32::try_from(i).is_err() {
+            return;
+        }
         let mut v = ZERO;
         v.offset.y = dy;
         self.edit(5, i, a, v)
@@ -356,7 +361,27 @@ impl FromIterator<PlacedChild> for ChildList {
 }
 impl From<Vec<PlacedChild>> for ChildList {
     fn from(v: Vec<PlacedChild>) -> Self {
-        v.into_iter().collect()
+        let count = u32::try_from(v.len()).expect("child list exhausted");
+        let mut words =
+            Vec::with_capacity(count.checked_mul(2).expect("child list exhausted") as usize);
+        for item in v {
+            words.extend([
+                u64::from(item.offset.x.raw() as u32)
+                    | (u64::from(item.offset.y.raw() as u32) << 32),
+                u64::from(item.fragment.0),
+            ]);
+        }
+        let mut list = Self::default();
+        loop {
+            let mut a = list.mem.borrow_mut();
+            if la_lists_from_vec(&mut a, &mut list.state, &words).unwrap() {
+                break;
+            }
+            let cap = a.len().max(64) * 2;
+            assert!(u32::try_from(cap).is_ok(), "child list exhausted");
+            a.resize(cap, 0);
+        }
+        list
     }
 }
 impl<'a> Extend<(&'a FragmentArena, PlacedChild)> for ChildList {
@@ -369,7 +394,11 @@ impl<'a> Extend<(&'a FragmentArena, PlacedChild)> for ChildList {
 impl core::ops::Index<usize> for ChildList {
     type Output = LayoutPoint;
     fn index(&self, i: usize) -> &LayoutPoint {
-        &self.get(i).expect("a child").offset
+        let mut d = [0; 2];
+        assert_eq!(self.read(8, i, &mut d), 1, "a child");
+        let v = &self.values()[i].offset;
+        assert_eq!((v.x.raw(), v.y.raw()), (d[0] as i32, d[1] as i32));
+        v
     }
 }
 impl core::ops::IndexMut<usize> for ChildList {
@@ -438,10 +467,10 @@ pub(crate) struct Released {
 }
 impl Released {
     pub(crate) fn is_empty(&self) -> bool {
-        self.state[1] == 0
+        la_lists_children_view(&self.mem.borrow(), &self.state, 0, 9, &mut []).unwrap() != 0
     }
     pub(crate) fn take_last_chunk(&mut self) -> Option<Rc<Chunk>> {
-        let p = run(&self.mem, &mut self.state, 12, 0, 0, ZERO, &mut []) as u32;
+        let p = u32::try_from(run(&self.mem, &mut self.state, 12, 0, 0, ZERO, &mut [])).unwrap();
         (p != 0).then(|| Chunk::new(&self.mem, p, true, false))
     }
     pub(crate) fn take_directory(self) -> Option<Vec<Rc<Chunk>>> {

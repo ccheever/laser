@@ -22,6 +22,7 @@ record LaLayoutJob:
 	accepted: LaOptionalId
 	cancellations: u32
 	queued_writes: u32
+	write_head: u32
 	applying: bool
 	batch: bool
 	left: u32
@@ -39,7 +40,7 @@ fn la_job_none() -> LaOptionalId:
 	return LaOptionalId(present: false, id: 0)
 
 fn la_layout_job_new(session, generation: u64, tree, arena: u32) -> LaLayoutJob:
-	return LaLayoutJob(session:, generation:, serial: 0, tree:, arena:, active: false, accepted: la_job_none(), cancellations: 0, queued_writes: 0, applying: false, batch: false, left: 0, posting: false, requested: 0, received: 0, next_run: 0, depth: 0, reclaim_next: false, root_cold: false, diff: false, shaper: la_job_none())
+	return LaLayoutJob(session:, generation:, serial: 0, tree:, arena:, active: false, accepted: la_job_none(), cancellations: 0, queued_writes: 0, write_head: 0, applying: false, batch: false, left: 0, posting: false, requested: 0, received: 0, next_run: 0, depth: 0, reclaim_next: false, root_cold: false, diff: false, shaper: la_job_none())
 
 fn la_job_invalid_length(diagnostic: u32) -> LaRefusal:
 	return LaRefusal(tag: LaLayoutRefusal.InvalidLength, name: LaSpan(start: 0, count: 0), detail: diagnostic)
@@ -69,10 +70,23 @@ fn la_layout_job_cancel(edit job: LaLayoutJob) -> bool:
 const LA_JOB_MORE: u32=3
 const LA_JOB_APPLY: u32=4
 
+fn la_job_write_index(head, offset, capacity: u32) -> u32:
+	let tail=capacity-head
+	if offset>=tail: return offset-tail
+	return head+offset
+
+fn la_job_grow_writes(edit job: LaLayoutJob, fifo: Slice[u32], edit larger: Slice[u32]) -> bool:
+	facets fuel
+	if larger.len<=fifo.len or fifo.len<job.queued_writes: return false
+	for i in 0..<job.queued_writes:
+		larger[i]=fifo[la_job_write_index(head: job.write_head, offset: i, capacity: fifo.len)]
+	job.write_head=0
+	return true
+
 fn la_layout_job_write(edit job: LaLayoutJob, edit fifo: Slice[u32], writable: bool, handle: u32) -> u32:
 	if not writable: return LA_WRITE_DISPOSITION_READ_ONLY
 	if job.queued_writes>=fifo.len: return LA_JOB_MORE
-	fifo[job.queued_writes]=handle
+	fifo[la_job_write_index(head: job.write_head, offset: job.queued_writes, capacity: fifo.len)]=handle
 	job.queued_writes=job.queued_writes+1
 	if la_job_write_held(active: job.active, batch: job.batch, posting: job.posting, requested: job.requested, received: job.received, cancellations: job.cancellations): return LA_WRITE_DISPOSITION_QUEUED
 	let retired=la_layout_job_cancel(edit job:)
@@ -93,10 +107,9 @@ fn la_job_apply_writes(edit job: LaLayoutJob, removed: u32) -> LaJobWrites:
 fn la_job_writes_applied(edit job: LaLayoutJob, edit fifo: Slice[u32], count, pending_removed: u32) -> bool:
 	facets fuel
 	if count>job.left or count>job.queued_writes or count>LA_JOB_WRITES: return false
-	let end=job.queued_writes
-	for i in count..<end:
-		fifo[i-count]=fifo[i]
-	job.queued_writes=end-count
+	if fifo.len<job.queued_writes: return false
+	job.write_head=la_job_write_index(head: job.write_head, offset: count, capacity: fifo.len)
+	job.queued_writes=job.queued_writes-count
 	job.left=job.left-count
 	if job.left!=0 or pending_removed!=0: return false
 	job.applying=false

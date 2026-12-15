@@ -153,3 +153,30 @@ pub fn gt_changed(a,b: Slice[i32],x,y: i32) -> bool:
 	let j=gt_lookup(rows: b,x:,y:)
 	if i==GT_NONE or j==GT_NONE: return i!=j
 	return not gt_same(a:,b:,i:,j:)
+
+// Decide the size and position before detaching a shared save. Zero means
+// unchanged. The high word is the requested initialized storage size.
+@export_abi
+pub fn gt_prepare(rows: Slice[i32],x,y,value: i32) -> u64:
+	if value<0 or value>0xfffff: return 402
+	if rows.len%GT_ROW!=0: return 400
+	let a=gt_chunk(x)
+	let b=gt_chunk(y)
+	let pos=gt_find(rows:,x: a,y: b)
+	var need=rows.len
+	if pos<rows.len and rows[pos]==a and rows[pos+1]==b:
+		if rows[pos+gt_at(x:,y:)]==value: return 0
+	else:
+		if value==0: return 0
+		if not gt_room(used: need,more: GT_ROW): return 400
+		need+=GT_ROW
+	return (as_u64(need)<<32)|as_u64(pos)
+
+// A rectangle reader lends its cache a column at a time. Traversal
+// never charges an unvisited column in a very wide lazy rectangle.
+@export_abi
+pub fn gt_band(state: Slice[i32]) -> u32:
+	return as_u32(gt_chunk(state[6])-gt_chunk(state[0]))+1
+
+fn gt_room(used,more: u32) -> bool:
+	return more<=GT_NONE-used

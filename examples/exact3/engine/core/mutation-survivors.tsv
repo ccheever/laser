@@ -1,4 +1,9 @@
 file	line	was	became	reason
-storage/index.lsrk	206	false	true	Both branches of the head check assign ok before the first read, with the directory operation unchanged.
-storage/index.lsrk	265	head==0	false	A zero head sets id to zero. The probe loop runs zero times and the following id check returns the same absent result without another charge.
+storage/index.lsrk	209	false	true	Both branches of the head check assign ok before the first read, with the directory operation unchanged.
+storage/index.lsrk	268	head==0	false	A zero head sets id to zero. The probe loop runs zero times and the following id check returns the same absent result without another charge.
 storage/ordered.lsrk	234	changed	true	Only a value replacement sets changed false. Every height stays the same, so balancing recomputes that height, performs no rotation and returns the same parent.
+lead/window2d.lsrk	28	<=	<	When hi equals sticky, a validated lo is at most sticky. The next branch returns hi, the same length.
+lead/window2d.lsrk	29	<=	<	At lo equal to sticky and hi greater than sticky, sticky plus the difference hi minus lo equals hi without overflow.
+lead/window2d.lsrk	34	<=	<	At lo equal to sticky the earlier i test covers smaller offsets. For i at least sticky, lo plus the difference i minus sticky equals i.
+lead/window2d.lsrk	41	<=	<	When lo equals sticky and x reaches this test it is at least sticky. Adding sticky to x minus lo returns x.
+storage/table.lsrk	50	>	>=	On an empty free stack Arena.pop returns false without mutation, and the result is discarded. For every nonempty stack both conditions pop once. See docs/k-page-directory.md.

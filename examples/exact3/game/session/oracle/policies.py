@@ -2,6 +2,13 @@
 from pathlib import Path as P
 import re
 
+def seed_test(seeds):
+    code='pub fn test_gs_seed_tags() -> bool:\n'
+    for i,name in enumerate(seeds):
+        symbol=re.sub('([a-z])([A-Z])',r'\1_\2',name).upper()
+        code+=f'\tif GS_SEED_{symbol}!={i}: return false\n'
+    return code+'\treturn true\n'
+
 def harvest(src,w):
     def file(name):
         return (src/(name+'.rs')).read_text()
@@ -16,8 +23,9 @@ def harvest(src,w):
     code+='impl ViewIndex {\n'+body(views,'    fn remove_dirty(')+body(views,'    fn touch_dirty(')+'}\n'
     code+=body(file('hosted/native'),'fn supported(')
     code+=body(file('origin'),'fn split_supplied_blob(')
-    code+='impl Keys {\n'+body(file('keys'),'    pub fn record_shader_selections(')+'}\n'
+    code+='impl Keys {\n'+file('keys').split('Session<V> {')[1].rsplit('}',1)[0]+'}\n'
     seeds=re.findall(r'^    (\w+),$',file('seed'),re.M)
+    assert seed_test(seeds)==P('oracle/seed.lsrk').read_text()
     code+='const SEEDS:&[Seed]=&['+','.join('Seed::'+x for x in seeds)+'];\n'
     # Keep the expressions unchanged. Fixtures supply only the fields they read.
     arrive=file('arrive')
@@ -42,6 +50,19 @@ def harvest(src,w):
 
 def replay(op,args):
     if op=='level':return op,test_level(args)
+    if op=='key_request':
+        which,made,recording,value,msg=args
+        message=bytes.fromhex(msg[1:])
+        encoded=''.join('\\x%02x'%b for b in message)
+        n=len(message)
+        test=f'''	facets fuel
+	let action=gs_key_request(op: {which}, made: {made}, recording: {recording})
+	if action!={value}: return false
+	var dst: FixedArray[u8, {max(1,n)}]=fixed_new()
+	if gs_key_message(action: action&255, edit dst: dst.as_mut_slice())!={n}: return false
+	return dst.as_slice().eq_at(0, b"{encoded}")
+'''
+        return op,test
     if op=='check':
         name,v,*args=args
         src='\n'.join(P(f).read_text() for f in P('join').read_text().split() if 'vendor/' not in f)

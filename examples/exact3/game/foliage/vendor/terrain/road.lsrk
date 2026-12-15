@@ -1,0 +1,78 @@
+record TrRoad:
+	half: f32
+	verge: f32
+	offset: f32
+	width: f32
+	depth: f32
+	amp: f32
+	freq: f32
+	curve: f32
+
+@export_abi
+pub fn tr_default() -> TrRoad:
+	return TrRoad(half: 2.8, verge: 1.6, offset: 1.05, width: 0.48, depth: 0.065, amp: 0.42, freq: 0.022, curve: 0.0)
+
+@export_abi
+pub fn tr_validate(r: TrRoad) -> u32:
+	if not (gm_finite(r.half) and gm_finite(r.verge) and gm_finite(r.offset) and gm_finite(r.width) and gm_finite(r.depth) and gm_finite(r.amp) and gm_finite(r.freq) and gm_finite(r.curve)): return 1
+	if r.half<=0.0 or r.verge<0.0 or r.width<=0.0: return 2
+	return 0
+
+@export_abi
+pub fn tr_center(r: TrRoad, z: f32) -> f32:
+	let f: f32=0.015
+	return r.curve*gm_sin(z*f)
+
+fn tr_max(a,b: f32) -> f32:
+	if a>=b: return a
+	return b
+
+fn tr_smooth(a,b,x: f32) -> f32:
+	let eps: f32=0.000001
+	let two: f32=2.0
+	let three: f32=3.0
+	let t=(x-a)/tr_max(a: b-a, b: eps)
+	if t<=0.0: return 0.0
+	if t>=1.0: return 1.0
+	return t*t*(three-two*t)
+
+fn tr_width(r: TrRoad) -> f32:
+	return tr_max(a: r.width, b: 0.05)
+
+@export_abi
+pub fn tr_elevation(r: TrRoad, x,z: f32) -> f32:
+	let dx=gm_abs(x-tr_center(r:, z:))
+	let shoulder: f32=0.85
+	let edge: f32=3.5
+	let blend=tr_smooth(a: r.half*shoulder, b: r.half+r.verge+edge, x: dx)
+	let phase: f32=0.4
+	let shift: f32=0.3
+	let weight: f32=0.45
+	let sx: f32=0.7
+	let sz: f32=0.6
+	let gain: f32=1.9
+	let first=gm_sin(x*r.freq+phase)*gm_cos(z*r.freq*shoulder-shift)
+	let second=gm_sin((x*sx-z*sz)*r.freq*gain)
+	let hills=r.amp*(first+weight*second)*blend
+	let one: f32=1.0
+	let inner: f32=0.88
+	let high: f32=0.045
+	let road=one-tr_smooth(a: r.half*inner, b: r.half+weight, x: dx)
+	let crown=high*(one-tr_smooth(a: 0.0, b: r.half, x: dx))
+	let d=gm_abs(dx-r.offset)
+	let rw=tr_width(r)
+	let rut=-r.depth*gm_exp(-(d*d)/(rw*rw))*road
+	return hills+crown+rut
+
+@export_abi
+pub fn tr_pack(r: TrRoad, edit dst: Slice[u32]) -> u32:
+	if dst.len<8: return 0
+	dst[0]=f32_to_bits(r.half)
+	dst[1]=f32_to_bits(r.verge)
+	dst[2]=f32_to_bits(r.offset)
+	dst[3]=f32_to_bits(tr_width(r))
+	dst[4]=f32_to_bits(r.depth)
+	dst[5]=f32_to_bits(r.amp)
+	dst[6]=f32_to_bits(r.freq)
+	dst[7]=f32_to_bits(r.curve)
+	return 8

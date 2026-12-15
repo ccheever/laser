@@ -6,6 +6,7 @@ if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
     export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
 fi
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-rust}}"
 export CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$LASER_CACHE_DIR" "$CARGO_TARGET_DIR"
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/rcstorage.XXXXXXXX")"

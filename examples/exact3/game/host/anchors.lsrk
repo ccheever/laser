@@ -35,7 +35,6 @@ pub fn gh_project_all(frame: u64, ids: Slice[u32], xyz, m: Slice[f32], width, he
 @export_abi
 pub fn gh_get(table: GhAnchorTable, rows: Slice[u32], id: u32) -> u32:
 	facets no_gc, fuel
-	let n=table.count
-	for i in 0..<n:
+	for i in 0..<table.count:
 		if rows[i*5]==id: return i
 	return table.count

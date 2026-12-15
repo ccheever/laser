@@ -45,9 +45,11 @@ pub fn rg_inside(grid: Slice[u64],p: u64) -> bool:
 	return rg_x(grid[4])<=rg_x(p) and rg_x(p)<rg_x(grid[5]) and rg_y(grid[4])<=rg_y(p) and rg_y(p)<rg_y(grid[5])
 
 @export_abi
-pub fn rg_cell(p,flags: u64,grid,h: Slice[u64],edit g: Slice[u64]) -> bool:
+pub fn rg_cell(p,flags: u64,grid,h: Slice[u64],edit g: Slice[u64]) -> u32:
 	facets fuel
-	if not rg_inside(grid:,p:): return false
+	if not rg_inside(grid:,p:): return 0
+	let fault=rg_field_fault(grid:,h:,p:,flags:)
+	if fault!=0: return fault
 	let x=rg_x(p)
 	let z=rg_y(p)
 	let west=x==rg_x(grid[4])
@@ -134,4 +136,4 @@ pub fn rg_cell(p,flags: u64,grid,h: Slice[u64],edit g: Slice[u64]) -> bool:
 	g[5]=creased
 	g[6]=rim
 	g[7]=0
-	return true
+	return 1

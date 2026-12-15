@@ -8,7 +8,7 @@ def source_replay(pkg,cargo,tree,tmp,lit,laser,run):
     copy=tests[start:end].replace('#[test]','').replace('.find(','.observed_find(').replace('.contains(','.observed_contains(')
     (pkg/'examples/bg_source.rs').write_text(Path('oracle/source.rs').read_text()+copy)
     raw=run('source',cargo[:-1]+['bg_source'],cwd=tree)
-    Path('oracle/source.jsonl.gz').write_bytes(gzip.compress(raw.encode(),mtime=0))
+    assert raw.encode()==gzip.decompress(Path('oracle/source.jsonl.gz').read_bytes()), 'platform source fixture drift'
     body=Path('vendor/base/text.lsrk').read_text()
     cases=[]
     for i,line in enumerate(raw.strip().split('\n')):

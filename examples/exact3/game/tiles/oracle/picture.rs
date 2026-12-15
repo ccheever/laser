@@ -82,3 +82,57 @@ pub fn vectors() {
         );
     }
 }
+
+// Exercise both builds of the producer against the stock renderer. The
+// two cells use the same positions and flags as the computed-atlas trace.
+pub fn kept<const WAIT: bool>(catalogue: Vec<u8>, digest: u64, bytes: Vec<u8>) {
+    use exact_game_asset::{Arrival, Shelf, Texture};
+    let shelf = Shelf::default();
+    let mut arrival = Arrival::begin(&shelf, catalogue, 4096).unwrap();
+    let mut renderer = Renderer::new(Default::default(), 1, 1);
+    renderer.add(Tiles::of_with::<WAIT>(&shelf, Texture(10)));
+    let mut sim = Sim::new::<Scene>((), 1, Identity::default()).unwrap();
+    let mut layer = Layer::default();
+    for at in [[0, 0], [2, 1]] {
+        layer.set(at, Cell { tile: 1, flags: 12 });
+    }
+    sim.edit(|w| w.insert_resource(layer));
+    let mut view = View::new(
+        ViewId(0),
+        Size {
+            width: 128.,
+            height: 128.,
+        },
+        1.,
+    );
+    sim.present(&Settings::default());
+    sim.view(&mut view, &Settings::default());
+    let mut syncs = 0;
+    if WAIT {
+        renderer.sync(&sim, &[&view]);
+        syncs += 1;
+    }
+    arrival.record(digest, bytes).unwrap();
+    arrival
+        .step(&mut |target, rect, src| exact_game_2d::write_rows(&mut renderer, target, rect, src))
+        .unwrap();
+    renderer.sync(&sim, &[&view]);
+    syncs += 1;
+    let report = renderer.report(&sim, &view, 1.);
+    let tint = report.seen[0].placed.tint;
+    assert!(report.seen.iter().all(|s| s.placed.tint == tint));
+    let raw: String = tint.iter().map(|b| format!("\\x{b:02x}")).collect();
+    println!("pub fn test_kept_{WAIT}() -> bool:\n\tvar kept: FixedArray[u64,2]=fixed_new()");
+    println!("\tif not gt_kept(texture: 10,wait: {WAIT},edit kept: kept.as_mut_slice()) or kept[0]!=10: return false");
+    println!("\tvar syncs: u32=0\n\tvar step: u32=0\n\tfor i in 0..<5:");
+    println!(
+        "\t\tstep=gt_arrival(wait: kept[1]==2,completed: step,ok: true)\n\t\tif step==5: break"
+    );
+    println!("\t\tif step==1 or step==4:\n\t\t\tlet write=gt_sync(mode: kept[1],flags: 0,completed: 0,ok: true)");
+    println!("\t\t\tif write!=2 or gt_sync(mode: kept[1],flags: 0,completed: write,ok: true)!=3: return false\n\t\t\tsyncs+=1");
+    println!("\tif step!=5 or syncs!={syncs}: return false");
+    println!(
+        "\treturn gt_replay_picture(x: 0,tile: 1,visible: gt_arrived(tint: b\"{raw}\",count: {}))",
+        report.seen.len()
+    );
+}

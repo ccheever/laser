@@ -38,3 +38,44 @@ impl Port {
         (msg[0] != 0).then_some(msg[1] as u32)
     }
 }
+
+// The state cache provides Rust's borrowed &[String]. Only CpSession
+// decides membership, order, duplicate handling and the close result.
+impl Port {
+    pub(super) fn modal(&self, id: &str, show: bool, cache: &mut Vec<String>) -> bool {
+        let mut msg = [0; 10];
+        let op = if show { 6 } else { 7 };
+        let code = self
+            .0
+            .borrow_mut()
+            .send(0, op, id.as_bytes(), &[], &mut msg)
+            .unwrap();
+        assert_eq!(code, 0);
+        let found = msg[0] != 0;
+        let mut rows = Vec::new();
+        loop {
+            let mut words = Vec::new();
+            loop {
+                msg = [0; 10];
+                msg[0] = rows.len() as u64;
+                msg[1] = words.len() as u64;
+                assert_eq!(self.call(8, &mut msg), 0);
+                let width = msg[1] as usize;
+                if width == 0 {
+                    assert_eq!(rows.len() as u64, msg[0]);
+                    *cache = rows;
+                    return found;
+                }
+                let take = (width - words.len()).min(8);
+                words.extend_from_slice(&msg[2..2 + take]);
+                if words.len() == width {
+                    break;
+                }
+            }
+            let size = (words[0] >> 32) as usize;
+            let mut bytes: Vec<u8> = words[1..].iter().flat_map(|w| w.to_le_bytes()).collect();
+            bytes.truncate(size);
+            rows.push(String::from_utf8(bytes).unwrap());
+        }
+    }
+}

@@ -130,7 +130,7 @@ pub fn loader_store(edit book: Slice[u64], p: u32, generation, at, body: u64, co
 @export_abi
 pub fn loader_invalidate(edit book: Slice[u64], keys, url, normalized: Slice[u8], edit scratch: Slice[u8], edit retired: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if as_u64(retired.len)<=book[3] or scratch.len<as_u32(book[7])+16: return 0
+	if as_u64(retired.len)<=book[3] or book[7]>as_u64(keys.len) or as_u64(scratch.len)<book[7]+16: return 0
 	retired[0]=0
 	var p=as_u32(book[4])
 	while p!=0:
@@ -148,17 +148,30 @@ pub fn loader_invalidate(edit book: Slice[u64], keys, url, normalized: Slice[u8]
 		p=following
 	return 1
 
+// Distinguish broken link order from a stale byte charge.
 @export_abi
-pub fn loader_cache_ok(book: Slice[u64]) -> bool:
+pub fn loader_cache_check(book: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if book.len<8: return 1
+	if book[4]>as_u64(book.len): return 2
 	var p=as_u32(book[4])
 	var last: u32=0
 	var bytes: u64=0
 	var count: u64=0
 	while p!=0:
-		if book[p+3]==0 or book[p+9]!=as_u64(last) or count>=book[3]: return false
-		bytes+=book[p+4]
+		if p<8 or p>book.len or book.len-p<12: return 2
+		if book[p+10]>as_u64(book.len): return 2
+		if book[p+3]==0 or book[p+9]!=as_u64(last) or count>=book[3]: return 2
+		bytes=loader_add(a: bytes, b: book[p+4])
 		count+=1
 		last=p
 		p=as_u32(book[p+10])
-	return count==book[3] and bytes==book[2] and book[5]==as_u64(last)
+	if count!=book[3]: return 1
+	if book[5]!=as_u64(last): return 2
+	if bytes!=book[2]: return 3
+	return 0
+
+@export_abi
+pub fn loader_cache_ok(book: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	return loader_cache_check(book:)==0
