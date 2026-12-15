@@ -2175,3 +2175,17 @@ pairs and six altered stage controls. Native shared and Wasm probes
 passed and refused six bad contracts and twelve sampled mutations
 across the two new files. Linked build and Wasm replay passed on
 3214567e with 6,487 approved and 3,112 residual.
+
+### Staged immutable object
+
+Rank 28 covers the same 1,322 lines as Held. The K stage transition
+borrows the existing name, consumes the staged handle once, and asks
+for a notice only when a different object was observed and the
+rename succeeded. Compared one million transfers with Pending::install
+including the observation, exact printed text and error. The group
+harvest passed 27 million comparisons, 16 live pairs and six altered
+stage controls. Native and Wasm replay passed 1,282 cases. Four
+contract violations and all twelve sampled mutations were refused.
+The linked build on 3214567e approved 6,487 sites and kept 3,114
+runtime checks. Wasm replay and all seven stock and overlaid rotation
+cases passed, including the 433 live traces and seven trace mutations.

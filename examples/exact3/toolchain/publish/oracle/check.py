@@ -88,7 +88,9 @@ def harvest():
         ledger[j:ledger.index('        observe("write"',j)]+'}\n}\n')
     i=publish.index("impl<'a> Pending<'a> {")
     (work/'reference_held.rs').write_text(publish[i:publish.index('\n    }',i)+6]+'\n}\n')
-    for name in ('check_held.rs','held_driver.rs','check_headlog.rs','headlog_driver.rs','check_durable.rs','durable_driver.rs','check_trustledger.rs','trustledger_driver.rs','receipt_driver.rs','check_install.rs','check_signer.rs','signer_driver.rs','check_reader.rs','check_pages.rs','pages_driver.rs','check_record.rs','backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
+    j=publish.index('    fn install(self, directory: &File, shown: &str)')
+    (work/'reference_staged.rs').write_text("impl Pending<'_> {\n"+publish[j:publish.index('\n}',j)+2]+'\n')
+    for name in ('check_staged.rs','staged_driver.rs','check_held.rs','held_driver.rs','check_headlog.rs','headlog_driver.rs','check_durable.rs','durable_driver.rs','check_trustledger.rs','trustledger_driver.rs','receipt_driver.rs','check_install.rs','check_signer.rs','signer_driver.rs','check_reader.rs','check_pages.rs','pages_driver.rs','check_record.rs','backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
@@ -117,7 +119,7 @@ def harvest():
     report['rungs']['2']['stage_controls']=controls
     print(len(controls),'omitted or altered stage calls rejected',flush=True)
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs','record_path','pages','reader','signer','install','trustledger','durable','headlog','held']
+    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs','record_path','pages','reader','signer','install','trustledger','durable','headlog','held','staged']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated publish comparisons',flush=True)
@@ -180,6 +182,8 @@ def check():
         report['headlog_sha256']=sha((root/'shared/headlog/evidence.json').read_bytes())
         run(2,[root/'shared/held/check.sh'])
         report['held_sha256']=sha((root/'shared/held/evidence.json').read_bytes())
+        run(2,[root/'shared/staged/check.sh'])
+        report['staged_sha256']=sha((root/'shared/staged/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

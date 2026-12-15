@@ -26,7 +26,7 @@ Complete	payload	toolchain/src/cache.rs,toolchain/src/cache_update.rs,toolchain/
 Durable	object	toolchain/src/ledger.rs,toolchain/src/publish.rs	1329	adopted
 Ledger	storage	toolchain/src/ledger.rs,toolchain/src/publish.rs	1329	adopted
 Held	payload	toolchain/src/origin.rs,toolchain/src/publish.rs	1322	adopted
-Staged	storage	toolchain/src/origin.rs,toolchain/src/publish.rs	1322	open
+Staged	storage	toolchain/src/origin.rs,toolchain/src/publish.rs	1322	adopted
 app_exchange::Stage	storage	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1309	open
 app_exchange::committed	callback	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1309	open
 publish::host_dispatch	callback	toolchain/src/publish.rs,toolchain/src/publish_main.rs	1249	open

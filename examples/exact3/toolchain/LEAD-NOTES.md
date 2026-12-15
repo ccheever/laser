@@ -806,3 +806,14 @@ and the u64 size across look. Pending::new in src/publish.rs uses
 xtc_publish_held both before reading and on completion. Read only for
 action 1. A match skips staging. A read failure and other bytes have
 different replacement notices. Keep stat errors distinct from both.
+
+## Staged immutable object
+
+### publish
+
+Import XtcStage from types.lsrk and xtc_staged_new, xtc_staged_slot
+and xtc_staged_finish from shared/staged/xtc_staged.lsrk. Keep the
+generation-checked stage from src/origin.rs until Pending::install
+in src/publish.rs receives the rename request from xtc_publish_staged.
+The optional notice holds the old name after the stage is consumed.
+A failed rename returns its own error without emitting the notice.

@@ -30,6 +30,8 @@ def install_publish(base,replace):
 '''+s[j:]
     j=s.index("impl<'a> Pending<'a> {")
     s=s[:j]+replace(s[j:],'new','        Self::xtc_new(origin,held,path,bytes)')
+    s=s[:j]+replace(s[j:],'install','        self.xtc_install(directory,shown)')
+    s+='\n'+Path(__file__).with_name('staged_driver.rs').read_text()
     s+='\n'+Path(__file__).with_name('held_driver.rs').read_text()
     driver=Path(__file__).with_name('durable_driver.rs').read_text()
     s=s.replace('struct Durable;', 'use exact_toolchain::release::sync_after_replace;\n'+driver)

@@ -52,6 +52,7 @@ pub fn test_xtc_publish_private() -> bool:
 	if not xtc_durable_private(): return false
 	if not xtc_headlog_private(): return false
 	if not xtc_held_private(): return false
+	if not xtc_staged_private(): return false
 	if not xtc_receipt_install_private(): return false
 	if not xtc_publish_private_signer(): return false
 	if not xtc_publish_private_reader(): return false
@@ -519,3 +520,14 @@ fn xtc_held_private() -> bool:
 	if xtc_publish_held(kind: 5,size: 1,reply: 1,data: b"y",expected: b"x")!=4: return false
 	if xtc_publish_held(kind: 5,size: 1,reply: 2,data: b"x",expected: b"x")!=5: return false
 	return xtc_publish_held(kind: 5,size: 1,reply: 3,data: b"x",expected: b"x")==255
+
+fn xtc_staged_private() -> bool:
+	facets no_gc, fuel
+	if xtc_publish_staged(op: 0,seen: false,ok: true)!=769: return false
+	if xtc_publish_staged(op: 1,seen: true,ok: true)!=770: return false
+	if xtc_publish_staged(op: 2,seen: true,ok: false)!=5: return false
+	if xtc_publish_staged(op: 2,seen: false,ok: true)!=4: return false
+	if xtc_publish_staged(op: 2,seen: true,ok: true)!=515: return false
+	if xtc_publish_staged(op: 3,seen: true,ok: true)!=4: return false
+	if xtc_publish_staged(op: 3,seen: false,ok: true)!=255: return false
+	return xtc_publish_staged(op: 4,seen: true,ok: true)==255

@@ -416,3 +416,14 @@ with both byte loans. The remaining actions are keep (2), stage a
 new name (3), replace other bytes (4) and replace another object (5).
 All operations require the same three valid kinds. An unexpected
 completion returns 255. Run `./shared/held/check.sh`.
+
+## shared/staged/xtc_staged.lsrk
+
+`xtc_staged_new()` binds one immutable publication to XtcStage from
+types.lsrk. Parent, name and stage use slots 1, 2 and 3.
+`xtc_staged_slot(row)` identifies the current loan.
+`xtc_staged_finish(edit row, op, seen, ok)` advances operations 1
+through 3 for observation, rename and an optional notice. States 4
+and 5 are success and failure. Both functions require a state from
+1 through 5. The rename consumes the stage even on failure.
+Run `./shared/staged/check.sh`.
