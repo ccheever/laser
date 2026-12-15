@@ -268,14 +268,17 @@ def benchmark(stock):
             order.reverse()
         sample = {}
         for key in order:
-            cmd = ["/usr/bin/time", "-l", str(binary), key]
+            cmd = ["/usr/bin/time", "-l" if sys.platform == "darwin" else "-v", str(binary), key]
             stage["commands"].append(shlex.join(cmd).replace(str(target_dir), "$CARGO_TARGET_DIR"))
-            p = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            p = subprocess.run(cmd, capture_output=True, text=True, check=True, env=dict(os.environ, LC_ALL="C"))
             ns, count, digest = map(int, p.stdout.split())
             if check is None:
                 check = count, digest
             assert check == (count, digest)
-            rss = int(re.search(r"(\d+)\s+maximum resident set size", p.stderr)[1])
+            if sys.platform == "darwin":
+                rss = int(re.search(r"(\d+)\s+maximum resident set size", p.stderr)[1])
+            else:
+                rss = 1024 * int(re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)", p.stderr)[1])
             sample[key] = {"ns": ns, "rss_bytes": rss}
         samples.append(sample)
         print(json.dumps(sample), flush=True)

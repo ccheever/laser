@@ -207,6 +207,17 @@ pub fn test_forma_shadow_loans() -> bool:
 	// One member without items. Publication needs a 12-byte member header.
 	data[0]=1
 	if forma_shadow_fold(op: 42, data: data.as_slice().take(24), x: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	// A five-byte base request would fit, but K must first reserve
+	// the row. No callback can escape on the short loan.
+	var keyed: FixedArray[u8,49]=fixed_new()
+	keyed[0]=1
+	keyed[20]=25
+	keyed[28]=25
+	keyed[40]=1
+	keyed[48]=120
+	if forma_shadow_fold(op: 42, data: keyed.as_slice(), x: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_shadow_fold(op: 42, data: keyed.as_slice(), x: b"", edit dst: buf.as_mut_slice())!=5: return false
+	if buf.as_slice().read_u32_le(0)!=5 or buf[4]!=120: return false
 	// A zero-length identifier is representable by Item even though the
 	// CSS grammar requires a nonempty name.
 	data[12]=24

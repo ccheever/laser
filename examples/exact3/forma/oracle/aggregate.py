@@ -125,6 +125,14 @@ def run_group(group):
         raise ValueError("group launcher must use the supplied environment")
     log = core.run(str(check), cwd=check.parent)
     core.write(work / (group + ".log"), log)
+    evidence = dst / group / "evidence.json"
+    doc = json.loads(evidence.read_text())
+    assert doc["compiler_pin"] == core.report["compiler_pin"]
+    assert doc["rust_pin"] == core.report["rust_pin"] and doc["rustc"] == core.report["rustc"]
+    assert not doc["failures"]
+    info = result["groups"][group]
+    info["evidence"] = doc
+    info["evidence_sha256"] = hashlib.sha256(evidence.read_bytes()).hexdigest()
 
 
 def main():
