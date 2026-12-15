@@ -319,6 +319,46 @@ local.lsrk	57	5	1	ok	true	refused	1	if ok: dst[n+1]=43
 local.lsrk	62	14	1	<	<=	refused	0	for j in 0..<s.len:
 local.lsrk	68	34	1	and	or	refused	1	return ids.len>=2 and ids[1]!=0 and unsettled
 local.lsrk	68	30	1	!=	==	refused	1	return ids.len>=2 and ids[1]!=0 and unsettled
+origins.lsrk	8	5	1	scheme==0 or scheme>4	true	refused	4	if scheme==0 or scheme>4: return 0
+origins.lsrk	8	24	1	>	>=	refused	4	if scheme==0 or scheme>4: return 0
+origins.lsrk	8	5	1	scheme==0 or scheme>4	false	refused	4	if scheme==0 or scheme>4: return 0
+origins.lsrk	8	11	1	==	!=	refused	3	if scheme==0 or scheme>4: return 0
+origins.lsrk	8	15	1	or	and	refused	4	if scheme==0 or scheme>4: return 0
+origins.lsrk	10	6	1	>	>=	refused	4	if n>host.len or key.len<14 or n>key.len-14: return 0
+origins.lsrk	10	26	1	<	<=	SURVIVED	3	if n>host.len or key.len<14 or n>key.len-14: return 0
+origins.lsrk	10	16	1	or	and	refused	3	if n>host.len or key.len<14 or n>key.len-14: return 0
+origins.lsrk	10	5	1	n>host.len or key.len<14 or n>key.len-14	true	refused	4	if n>host.len or key.len<14 or n>key.len-14: return 0
+origins.lsrk	10	30	1	or	and	refused	3	if n>host.len or key.len<14 or n>key.len-14: return 0
+origins.lsrk	10	34	1	>	>=	refused	4	if n>host.len or key.len<14 or n>key.len-14: return 0
+origins.lsrk	10	5	1	n>host.len or key.len<14 or n>key.len-14	false	refused	3	if n>host.len or key.len<14 or n>key.len-14: return 0
+origins.lsrk	13	14	1	<	<=	refused	0	for j in 0..<n:
+origins.lsrk	24	5	1	mode>=2	true	refused	4	if mode>=2: return 2
+origins.lsrk	24	5	1	mode>=2	false	refused	4	if mode>=2: return 2
+origins.lsrk	24	9	1	>=	>	refused	3	if mode>=2: return 2
+origins.lsrk	25	12	1	==	!=	refused	4	if key.len==0: return 3
+origins.lsrk	25	5	1	key.len==0	true	refused	4	if key.len==0: return 3
+origins.lsrk	25	5	1	key.len==0	false	refused	4	if key.len==0: return 3
+origins.lsrk	27	8	1	pos<keys.len	false	refused	4	while pos<keys.len:
+origins.lsrk	27	11	1	<	<=	refused	4	while pos<keys.len:
+origins.lsrk	28	6	1	keys.len-pos<4	true	refused	6	if keys.len-pos<4: return 3
+origins.lsrk	28	6	1	keys.len-pos<4	false	refused	4	if keys.len-pos<4: return 3
+origins.lsrk	31	6	1	n>keys.len-pos	false	refused	4	if n>keys.len-pos: return 3
+origins.lsrk	31	6	1	n>keys.len-pos	true	refused	4	if n>keys.len-pos: return 3
+origins.lsrk	31	7	1	>	>=	refused	3	if n>keys.len-pos: return 3
+origins.lsrk	32	6	1	gr_eq(a: keys.tail(pos).take(n),b: key)	true	refused	5	if gr_eq(a: keys.tail(pos).take(n),b: key): return 0
+origins.lsrk	32	6	1	gr_eq(a: keys.tail(pos).take(n),b: key)	false	refused	3	if gr_eq(a: keys.tail(pos).take(n),b: key): return 0
+origins.lsrk	39	5	1	used>keys.len	false	refused	4	if used>keys.len: return 0
+origins.lsrk	39	9	1	>	>=	refused	3	if used>keys.len: return 0
+origins.lsrk	41	13	1	==	!=	refused	4	if decision==0: return used
+origins.lsrk	41	5	1	decision==0	false	refused	4	if decision==0: return used
+origins.lsrk	41	5	1	decision==0	true	refused	4	if decision==0: return used
+origins.lsrk	42	33	1	<	<=	SURVIVED	3	if decision!=1 or keys.len-used<4 or key.len>keys.len-used-4: return 0
+origins.lsrk	42	5	1	decision!=1 or keys.len-used<4 or key.len>keys.len-used-4	true	refused	3	if decision!=1 or keys.len-used<4 or key.len>keys.len-used-4: return 0
+origins.lsrk	42	36	1	or	and	refused	4	if decision!=1 or keys.len-used<4 or key.len>keys.len-used-4: return 0
+origins.lsrk	42	13	1	!=	==	refused	4	if decision!=1 or keys.len-used<4 or key.len>keys.len-used-4: return 0
+origins.lsrk	42	5	1	decision!=1 or keys.len-used<4 or key.len>keys.len-used-4	false	refused	3	if decision!=1 or keys.len-used<4 or key.len>keys.len-used-4: return 0
+origins.lsrk	42	17	1	or	and	refused	4	if decision!=1 or keys.len-used<4 or key.len>keys.len-used-4: return 0
+origins.lsrk	42	46	1	>	>=	refused	3	if decision!=1 or keys.len-used<4 or key.len>keys.len-used-4: return 0
 response.lsrk	10	5	1	state.len!=4	true	refused	0	if state.len!=4: return 9
 response.lsrk	10	5	1	state.len!=4	false	SURVIVED	1	if state.len!=4: return 9
 response.lsrk	10	14	1	!=	==	refused	1	if state.len!=4: return 9
@@ -399,6 +439,46 @@ runtime.lsrk	35	9	1	==	!=	refused	1	if kind==1: return 2
 runtime.lsrk	36	5	1	kind==2	false	refused	1	if kind==2: return 3
 runtime.lsrk	36	5	1	kind==2	true	refused	1	if kind==2: return 3
 runtime.lsrk	36	9	1	==	!=	refused	1	if kind==2: return 3
+strings.lsrk	8	12	1	<=	<	refused	2	return end<=IBX_MAX*2
+strings.lsrk	11	10	1	<=	<	refused	2	return n<=IBX_MAX
+strings.lsrk	18	5	1	not	(removed)	refused	2	if not wide: return as_u32(raw[i])
+strings.lsrk	18	5	1	not wide	false	refused	5	if not wide: return as_u32(raw[i])
+strings.lsrk	20	5	1	a<0xd800 or a>0xdfff	false	refused	1	if a<0xd800 or a>0xdfff: return a
+strings.lsrk	20	18	1	>	>=	refused	4	if a<0xd800 or a>0xdfff: return a
+strings.lsrk	21	14	1	and	or	refused	2	if a<0xdc00 and raw.len-i>=4:
+strings.lsrk	21	27	1	>=	>	refused	2	if a<0xdc00 and raw.len-i>=4:
+strings.lsrk	21	5	1	a<0xdc00 and raw.len-i>=4	false	refused	2	if a<0xdc00 and raw.len-i>=4:
+strings.lsrk	21	5	1	a<0xdc00 and raw.len-i>=4	true	refused	4	if a<0xdc00 and raw.len-i>=4:
+strings.lsrk	23	7	1	>=	>	refused	3	if b>=0xdc00 and b<=0xdfff: return 65536+(a-0xd800)*1024+(b-0xdc00)
+strings.lsrk	23	6	1	b>=0xdc00 and b<=0xdfff	true	refused	2	if b>=0xdc00 and b<=0xdfff: return 65536+(a-0xd800)*1024+(b-0xdc00)
+strings.lsrk	28	5	1	c<128	false	refused	3	if c<128: return 1
+strings.lsrk	29	6	1	<	<=	refused	2	if c<2048: return 2
+strings.lsrk	29	5	1	c<2048	false	refused	1	if c<2048: return 2
+strings.lsrk	29	5	1	c<2048	true	refused	2	if c<2048: return 2
+strings.lsrk	30	5	1	c<65536	true	refused	3	if c<65536: return 3
+strings.lsrk	35	5	1	not	(removed)	refused	2	if not wide: return 1
+strings.lsrk	36	5	1	c>=65536	false	refused	2	if c>=65536: return 4
+strings.lsrk	44	5	1	wide	true	refused	2	if wide: end=end&0xfffffffe
+strings.lsrk	45	5	1	not	(removed)	refused	2	if not ibx_input_size(end): return 0
+strings.lsrk	51	6	1	not	(removed)	refused	1	if not ibx_text_size(n): return 0
+strings.lsrk	51	6	1	not ibx_text_size(n)	false	refused	2	if not ibx_text_size(n): return 0
+strings.lsrk	57	6	1	<	<=	refused	2	if c<128:
+strings.lsrk	61	5	1	width==2	false	refused	2	if width==2:
+strings.lsrk	87	6	1	not ibx_text_size(units)	true	refused	1	if not ibx_text_size(units): return 0
+strings.lsrk	90	15	1	<	<=	refused	0	for j in 0..<count:
+strings.lsrk	91	7	1	ibx_ascii(raw:, at: j*16)	true	refused	1	if ibx_ascii(raw:, at: j*16): bound-=16
+strings.lsrk	91	7	1	ibx_ascii(raw:, at: j*16)	false	refused	2	if ibx_ascii(raw:, at: j*16): bound-=16
+strings.lsrk	94	5	1	as_u64(size)>left	true	refused	1	if as_u64(size)>left: return 0
+strings.lsrk	94	17	1	>	>=	refused	2	if as_u64(size)>left: return 0
+strings.lsrk	94	5	1	as_u64(size)>left	false	refused	2	if as_u64(size)>left: return 0
+strings.lsrk	108	5	1	ibx_reservation(raw:, wide:, left:)==0	false	refused	3	if ibx_reservation(raw:, wide:, left:)==0: return 0
+strings.lsrk	110	5	1	wide	true	refused	2	if wide: end=end&0xfffffffe
+strings.lsrk	110	5	1	wide	false	refused	2	if wide: end=end&0xfffffffe
+strings.lsrk	113	8	1	i<end	false	refused	2	while i<end:
+strings.lsrk	113	9	1	<	<=	refused	2	while i<end:
+strings.lsrk	114	6	1	ibx_block(raw:, wide:, end:, i:)	false	SURVIVED	2	if ibx_block(raw:, wide:, end:, i:):
+strings.lsrk	114	6	1	ibx_block(raw:, wide:, end:, i:)	true	refused	3	if ibx_block(raw:, wide:, end:, i:):
+strings.lsrk	124	14	1	<	<=	refused	0	for j in 0..<4:
 turn_host.lsrk	13	5	1	stage==1	false	refused	1	if stage==1:
 turn_host.lsrk	14	6	1	answer==2	false	refused	2	if answer==2: return 6
 turn_host.lsrk	16	24	1	==	!=	refused	1	if stage==2 and answer==1: next=3
