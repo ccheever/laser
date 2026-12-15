@@ -1,9 +1,12 @@
 """Run kmutate on the production files. Output lives outside the working copy."""
 import os, re, subprocess, sys
 from pathlib import Path
+from base import snapshots
+snapshots()
 out=Path(os.environ['TMPDIR'])/'seeds'
 out.mkdir(exist_ok=True)
-for name in sys.argv[1:] or Path('modules').read_text().split():
+files=Path('modules').read_text().split()
+for name in sys.argv[1:] or sorted(files,key=lambda n:n!='feedback.lsrk'):
     if name.startswith('vendor/'): continue
     path=out/(name.replace('/','-')+'.tsv')
     path.unlink(missing_ok=True)

@@ -259,9 +259,12 @@ pub fn test_sc_protocol_rollback_messages() -> bool:
 
 @export_abi
 pub fn test_sc_protocol_cause() -> bool:
-	if sc_cause(n: 3,equal: b"\x00\x01\x01")!=1: return false
-	if sc_cause(n: 2,equal: b"\x00\x00")!=2: return false
-	if sc_cause(n: 1,equal: b"\x02")!=SC_NONE: return false
+	var tree: FixedArray[u32,8]=fixed_new()
+	if sc_insert(edit t: tree.as_mut_slice(),parent: 0,order: 3)!=1: return false
+	let nodes=tree.as_slice()
+	if sc_cause(tree: nodes,node: 1,order: 1)!=0x80000001: return false
+	if sc_cause(tree: nodes,node: 1,order: 0)!=0: return false
+	if sc_cause(tree: nodes,node: 1,order: 3)!=SC_NONE: return false
 	let rows=b"\x01\x00\x00\x00Z\x00\x00\x00\x00\x01\x00\x00\x00*\x03\x00\x00\x00\x03\x01\x03"
 	var dst: FixedArray[u8,4]=fixed_new()
 	if sc_policy(mask: 0,event: b"Z",data: rows,edit dst: dst.as_mut_slice())!=0: return false

@@ -83,6 +83,8 @@ def rust():
     return tests
 
 def main():
+    from base import snapshots
+    ev['base']=snapshots()
     if sys.argv[1:]!=['build']:
         ev['laser']=compiler_pin()
         ev['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
@@ -123,6 +125,7 @@ def main():
     tests['session']=''
     tests['bounds']=''
     tests['audit']=''
+    tests['tree']=''
     tests['limits']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
