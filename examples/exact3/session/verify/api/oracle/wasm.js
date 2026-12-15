@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const load = name => fs.readFileSync(name,'utf8').trimEnd().split('\n')
-const inputs = load('cases.jsonl')
-const answers = load('answers.jsonl').map(x => JSON.parse(x))
+const inputs = load(process.argv[2]||'cases.jsonl')
+const answers = load(process.argv[3]||'answers.jsonl').map(x => JSON.parse(x))
 const m = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('sv.wasm'))).exports
 m.memory.grow(40)
 const base = m.__heap_base.value

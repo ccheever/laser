@@ -1,0 +1,6 @@
+id>idp_max_object_id	id>=idp_max_object_id
+!=255	==255
+base<ranges.at	base<=ranges.at
+bins.at(at+1)+1	bins.at(at+1)+2
+z>=depth.at(at)	z<=depth.at(at)
+<mask.cutoff	>mask.cutoff

@@ -12,7 +12,22 @@ fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	if id==4: return gr_valid_name(a)==yes
 	var x: FixedArray[u8,2048]=fixed_new()
 	var y: FixedArray[u8,2048]=fixed_new()
-	if id>=28: return gr_policy_vector(id:,a:,b:,num:,z:)
+	if id==33:
+		var rows: FixedArray[u32,256]=fixed_new()
+		let count=gr_read_rows(s: a,edit rows: rows.as_mut_slice())
+		let t=a.tail(4+32*count)
+		let set=rows.as_slice().take(8*count)
+		var i: u32=0
+		var n: u32=0
+		while i<count:
+			let index=gr_next(rows: set,t:,f: num,start: i)
+			if index==gr_NONE: break
+			let g=gr_get(rows: set,i: index)
+			n=gr_newline(edit dst: x.as_mut_slice(),n:)
+			n=gr_put(edit dst: x.as_mut_slice(),p: n,s: t.tail(g.a).take(g.b-g.a))
+			i=index+1
+		return gr_eq(a: x.as_slice().take(n),b: z)
+	if id>=28 and id<=32: return gr_policy_vector(id:,a:,b:,num:,z:)
 	if id==27:
 		var j: FixedArray[u32,2048]=fixed_new()
 		var rows: FixedArray[u32,256]=fixed_new()
@@ -105,12 +120,9 @@ fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	if id>=21 and id<=23: return gr_algebra(id:,a:,b:,num:)==yes
 	if id==19: return gr_under(host: a,suffix: b)==yes
 	if id==20:
-		let r=gr_origin_of(s: a,edit dst: x.as_mut_slice())
-		if r==0: return gr_answer(z:,ok: false,s: b"host contains an empty DNS label") and gr_empty_label(a.tail(8))
-		var p=gr_scheme_word(id: as_u32(r>>48),edit dst: y.as_mut_slice(),p: 0)
-		p=gr_format(edit dst: y.as_mut_slice(),p:,fmt: b"://$:",a: x.as_slice().take(as_u32(r)),b: b"")
-		p=gr_number(edit dst: y.as_mut_slice(),p:,v: (r>>32)&65535,radix: 10)
-		return gr_answer(z:,ok: true,s: y.as_slice().take(p))
+		let r=gr_origin_text(s: a,edit host: x.as_mut_slice(),edit dst: y.as_mut_slice())
+		if (r>>32)!=0: return gr_answer(z:,ok: false,s: y.as_slice().take(as_u32(r>>32)))
+		return gr_answer(z:,ok: true,s: y.as_slice().take(as_u32(r)))
 	return false
 
 fn gr_replay(id: u32,s: Slice[u8]) -> u32:

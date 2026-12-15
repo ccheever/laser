@@ -1,0 +1,115 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify arena.lsrk --lean --json",
+        "cwd": ".",
+        "exit": 0,
+        "approved": 6,
+        "sites": 18,
+        "residual": 12
+      },
+      {
+        "command": "$LASER build state.lsrk --owner LabiRecorders --lean --release --emit-abi owner --static-lib libstate.a",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify logic.lsrk --lean --json",
+        "cwd": ".",
+        "exit": 0,
+        "approved": 734,
+        "sites": 821,
+        "residual": 87
+      },
+      {
+        "command": "$LASER build logic.lsrk --lean --release --emit-abi bindings --static-lib liblogic.a",
+        "cwd": ".",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo run --quiet --offline --locked -p exact-logic-abi --example simple",
+        "cwd": "tree",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-logic-abi --lib -- --test-threads=1",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 33,
+        "ignored": 0
+      },
+      {
+        "command": "$LASER test test.lsrk --json",
+        "cwd": ".",
+        "exit": 0,
+        "passed": 14,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER build logic.lsrk --target=wasm32 --release --lean --wasm-export laser_labi_encode --wasm-export laser_labi_decode -o logic.wasm",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "node $SRC/oracle/wasm.js",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test mutant0.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant1.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant2.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant3.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant4.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant5.lsrk --json",
+        "cwd": ".",
+        "exit": 0,
+        "refused": false,
+        "error": "{\"ok\":true,\"passed\":14,\"failed\":0,\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"elapsed_ms\":2754.183}\n"
+      }
+    ],
+    "3": []
+  },
+  "ok": false,
+  "vectors": {
+    "simple": 15,
+    "codec": 627,
+    "large_native": 3
+  },
+  "wasm_vectors": 627
+}

@@ -1,0 +1,170 @@
+// Sources keep scalar keys. Image metadata drops invalid scalar values
+// just as list::text_at does. Supplied strings are UTF-8 checked.
+fn cp_source(h: Slice[u64],key: u32) -> u32:
+	facets no_gc, fuel
+	var p=as_u32(h[8])
+	while p!=0:
+		if h[p+1]==h[key+1]:
+			let n=as_u32(h[key+1])
+			var same=true
+			for i in 0..<n:
+				if h[p+5+i]!=h[key+5+i]:
+					same=false
+					break
+			if same: return p
+		p=as_u32(h[p])
+	return 0
+
+@export_abi
+pub fn cp_add_image(edit h: Slice[u64],source: Slice[u8],width,height: u32,count: u64,handle: u32) -> u32:
+	facets no_gc, fuel
+	if count==0 or count!=as_u64(width)*as_u64(height): return 31
+	if base_validate(source)!=as_u64(source.len): return 33
+	let mark=h[0]
+	let p=cp_alloc(edit h:,n: 5+source.len,refs: 1)
+	if p==0: return cp_GROW
+	var at=0
+	var n=0
+	while at<source.len:
+		let v=base_scalar(s: source,at:)
+		h[p+5+n]=v&4294967295
+		at=as_u32(v>>32)
+		n+=1
+	h[p+1]=as_u64(n)
+	if cp_source(h:,key: p)!=0:
+		h[0]=mark
+		return 32
+	if count>(cp_IMAGE_BYTES-h[9])/4:
+		h[0]=mark
+		return 61
+	h[9]=h[9]+count*4
+	h[p]=h[8]
+	h[8]=as_u64(p)
+	h[p+2]=as_u64(width)
+	h[p+3]=as_u64(height)
+	h[p+4]=as_u64(handle)
+	return 0
+
+fn cp_named(edit h: Slice[u64],x: f64) -> u32:
+	facets no_gc, fuel
+	let img=cp_find(h:,root: 7,id: canvas_id(x))
+	if img==0 or not cp_id(x): return 28
+	let p=cp_source(h:,key: as_u32(h[img+2]))
+	if p==0: return 44
+	h[84]=as_u64(p)
+	return 0
+
+fn cp_image_record(edit h: Slice[u64],op: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0: return 14
+	let x=cp_x(s:,i: 0)
+	if not cp_id(x): return 14
+	let id=canvas_id(x)
+	if op==70:
+		if cp_find(h:,root: 7,id:)!=0: return 21
+		let n=s.len/8
+		let key=cp_alloc(edit h:,n: 5+n,refs: 0)
+		if key==0: return cp_GROW
+		var bytes: u64=0
+		var count=0
+		for i in 1..<n:
+			let c=canvas_id(cp_x(s:,i:))
+			if c>1114111 or (c>=55296 and c<57344): continue
+			h[key+5+count]=as_u64(c)
+			count+=1
+			if c<128: bytes+=1
+			else if c<2048: bytes+=2
+			else if c<65536: bytes+=3
+			else: bytes+=4
+		if not cp_charge(edit h:,n: bytes): return 53
+		h[key+1]=as_u64(count)
+		let p=cp_alloc(edit h:,n: 3,refs: 5)
+		if p==0: return cp_GROW
+		h[p]=h[7]
+		h[p+1]=as_u64(id)
+		h[p+2]=as_u64(key)
+		h[7]=as_u64(p)
+		h[4]=h[4]+bytes
+		return 0
+	let old=cp_find(h:,root: 6,id:)
+	if op!=34 and old==0: return 23
+	if op==36 or op==37:
+		var slot=38
+		if op==37: slot=43
+		h[slot]=2
+		h[slot+1]=as_u64(id)
+		return 0
+	let p=cp_alloc(edit h:,n: 10,refs: 5)
+	if p==0: return cp_GROW
+	if op==34:
+		let rep=cp_x(s:,i: 2)
+		if not canvas_enum(x: rep,limit: 4): return 22
+		let err=cp_named(edit h:,x: cp_x(s:,i: 1))
+		if err!=0: return err
+		h[p+2]=h[84]
+		h[p+3]=as_u64(canvas_id(rep))
+		let _=cp_set_matrix(edit h:,i: p+4,m: canvas_identity())
+	else:
+		h[p+2]=h[old+2]
+		h[p+3]=h[old+3]
+		let _=cp_set_matrix(edit h:,i: p+4,m: canvas_matrix_read(s:,at: 8))
+	h[p]=h[6]
+	h[p+1]=as_u64(id)
+	h[6]=as_u64(p)
+	return 0
+
+fn cp_tex_index(x: f64,n: u32,repeat,clamp: bool) -> u32:
+	let size=u32_to_f64(n)
+	var v=x
+	if repeat:
+		v=f64_fmod(x,size)
+		if v<0.0: v=v+size
+	if not repeat and not clamp and not (v>=0.0 and v<size): return n
+	if v>=size: return n-1
+	return canvas_id(v)
+
+// RGBA8 samples are packed little endian. Mode 4 clamps, 0..3 repeat,
+// 5 addresses the already premultiplied putImageData rectangle.
+fn cp_tap(data: Slice[u32],width,height,mode: u32,x,y: f64,k: u32) -> f32:
+	let i=cp_tex_index(x:,n: width,repeat: mode<=1,clamp: mode==4)
+	let j=cp_tex_index(x: y,n: height,repeat: mode==0 or mode==2,clamp: mode==4)
+	if i>=width or j>=height: return gp_zero
+	return cp_unit((data[j*width+i]>>(8*k))&255)
+
+@export_abi
+pub fn cp_sample_image(q: Slice[u64],data: Slice[u32],x,y: u32,edit dst: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	let w=as_u32(q[0])
+	let h=as_u32(q[1])
+	let mode=as_u32(q[2])
+	let m=cp_matrix(h: q,i: 5)
+	let p=canvas_matrix_apply(m:,x: u32_to_f64(x)+0.5,y: u32_to_f64(y)+0.5)
+	let skip=mode==4 and not (p.x>cp_d(h: q,i: 11) and p.y>cp_d(h: q,i: 12) and p.x<cp_d(h: q,i: 13) and p.y<cp_d(h: q,i: 14))
+	for k in 0..<4:
+		var c=gp_zero
+		if mode==5:
+			let at=as_u64(y-%as_u32(q[12]))*as_u64(w)+as_u64(x-%as_u32(q[11]))
+			if at<as_u64(data.len): c=cp_unit((data[as_u32(at)]>>(8*k))&255)
+		else if not skip:
+			if q[3]==0:
+				c=cp_tap(data:,width: w,height: h,mode:,x: cp_floor(p.x),y: cp_floor(p.y),k:)
+			else:
+				let u=p.x-0.5
+				let v=p.y-0.5
+				let i=cp_floor(u)
+				let j=cp_floor(v)
+				let fx=f64_to_f32(u-i)
+				let fy=f64_to_f32(v-j)
+				let ix: f32=gp_one-fx
+				let iy: f32=gp_one-fy
+				let a=cp_tap(data:,width: w,height: h,mode:,x: i,y: j,k:)
+				let b=cp_tap(data:,width: w,height: h,mode:,x: i+1.0,y: j,k:)
+				let d=cp_tap(data:,width: w,height: h,mode:,x: i,y: j+1.0,k:)
+				let e=cp_tap(data:,width: w,height: h,mode:,x: i+1.0,y: j+1.0,k:)
+				c=(a*ix+b*fx)*iy+(d*ix+e*fx)*fy
+			c=c*cp_f(h: q,i: 4)
+		dst[k]=f32_to_bits(c)
+		// Invalid interpolation weights produce the negative quiet NaN of
+		// the pinned x86 painter. Float bit conversion canonicalizes its sign.
+		if c!=c: dst[k]=0xffc00000
+	return

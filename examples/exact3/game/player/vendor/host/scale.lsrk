@@ -1,0 +1,81 @@
+const GH_MAX_PENDING_HAPTICS: u32=32
+const GH_HAPTIC_IMPACT_LIGHT: u8=0
+const GH_HAPTIC_IMPACT_MEDIUM: u8=1
+const GH_HAPTIC_IMPACT_HEAVY: u8=2
+const GH_HAPTIC_SELECTION: u8=3
+const GH_HAPTIC_NOTIFY_SUCCESS: u8=4
+const GH_HAPTIC_NOTIFY_WARNING: u8=5
+const GH_HAPTIC_NOTIFY_ERROR: u8=6
+
+@export_abi
+pub fn gh_pressure_max_hz(memory, thermal, ceiling: u32) -> u32:
+	facets no_gc
+	if (memory>=3 or thermal>=3) and ceiling>15: return 15
+	if (memory>=2 or thermal>=2) and ceiling>30: return 30
+	return ceiling
+
+// The caller opens the requested set. Only retry if this says to.
+@export_abi
+pub fn gh_negotiate_capabilities(required, optional: u32) -> GhOpen:
+	facets no_gc
+	let request=required|optional
+	return GhOpen(request:, retry: request!=required)
+
+@export_abi
+pub fn gh_open_result(plan: GhOpen, required: u32, success: bool) -> GhOpen:
+	facets no_gc
+	if success or not plan.retry: return GhOpen(request: plan.request, retry: false)
+	return GhOpen(request: required, retry: true)
+
+@export_abi
+pub fn gh_factor(tier: u32) -> f32:
+	facets no_gc
+	if tier==0: return 0.5
+	if tier==1: return 0.65
+	if tier==2: return 0.75
+	if tier==3: return 0.85
+	return 1.0
+
+@export_abi
+pub fn gh_from_factor(value: f32) -> u32:
+	facets no_gc
+	if not (value>0.0 and value<=1.0): return 5
+	let full: f32=0.925
+	let high: f32=0.8
+	let medium: f32=0.7
+	let low: f32=0.575
+	if value>=full: return 4
+	if value>=high: return 3
+	if value>=medium: return 2
+	if value>=low: return 1
+	return 0
+
+@export_abi
+pub fn gh_from_thermal(level: u32) -> u32:
+	facets no_gc
+	if level>=3: return 0
+	return 4-level
+
+@export_abi
+pub fn gh_scale_view_facts(tier: u32, v: GhView) -> GhScaled:
+	facets no_gc
+	let surface=gh_pixels(v:)
+	let full=GhScaled(facts: v, size: surface)
+	if tier==4 or surface.width==0: return full
+	var dim=v.x
+	if v.y<dim: dim=v.y
+	var scaled=v
+	let one: f32=1.0
+	let two: f32=2.0
+	scaled.scale=v.scale*gh_factor(tier:)
+	if scaled.scale<one/dim: scaled.scale=one/dim
+	if scaled.scale>v.scale: scaled.scale=v.scale
+	var size=gh_pixels(v: scaled)
+	if size.width==0: return GhScaled(facts: scaled, size:)
+	if size.width>surface.width or size.height>surface.height: return full
+	if (surface.width>=2 and size.width<2) or (surface.height>=2 and size.height<2):
+		scaled.scale=two/dim
+		if scaled.scale>v.scale: scaled.scale=v.scale
+		size=gh_pixels(v: scaled)
+		if size.width>surface.width or size.height>surface.height: return full
+	return GhScaled(facts: scaled, size:)

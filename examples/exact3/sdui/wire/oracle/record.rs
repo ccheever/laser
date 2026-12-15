@@ -113,6 +113,25 @@ fn graph(op: u8, arg: u64, t: Tape, err: u32, g: Option<&r::WidgetCellGraph>) {
 mod tap {
     use super::{graph, r, record, status, CumulativeBudget, Tape};
     pub use exact_sdui_wire::*;
+    macro_rules! style_name{
+        ($($lookup:ident:$n:literal),*)=>{$(pub fn $lookup(s:&str)->Option<u8>{
+            let v=StylePreset::$lookup(s);
+            record(25,$n,s.as_bytes(),&[],0,&[],&[v.unwrap_or(255)as u64]);v
+        })*}
+    }
+    style_name!(surface_from_name:0,tone_from_name:1,emphasis_from_name:2,spacing_from_name:3,align_from_name:5);
+    pub fn unpack(w: u32) -> Result<StylePreset, WireError> {
+        let a = StylePreset::unpack(w);
+        let x = a
+            .map(|v| {
+                u64::from_le_bytes([
+                    v.surface, v.tone, v.emphasis, v.padding, v.gap, v.align, 0, 0,
+                ])
+            })
+            .unwrap_or(u64::MAX);
+        record(26, w.into(), &[], &[], status(&a), &[], &[x]);
+        a
+    }
     pub fn encode_frame(p: Profile, f: &Frame) -> Vec<u8> {
         super::encode(p, f, false).unwrap()
     }
@@ -358,6 +377,17 @@ mod tap {
             );
             a
         }
+        pub fn snapshot(&self) -> Vec<(String, ScalarValue)> {
+            let pairs = self.0.snapshot();
+            let mut t = Tape::default();
+            t.count(pairs.len());
+            for (n, v) in &pairs {
+                t.text(n);
+                t.val(v)
+            }
+            record(27, 0, &[], &[], 0, &t.data, &t.words);
+            pairs
+        }
         pub fn migrate_from(&mut self, s: &[(String, ScalarValue)]) -> Result<(), WireError> {
             let mut t = Tape::default();
             t.count(s.len());
@@ -517,4 +547,33 @@ fn main() {
         expr: Calc(300),
     }]);
     let _ = g.set_cell(0, ScalarValue::Number(4.));
+
+    let mut expr = LoopVar;
+    for _ in 0..10 {
+        expr = Unary(UnaryOp::Neg, Box::new(expr))
+    }
+    let series = SeriesDef {
+        name: "s".into(),
+        from: num(0.),
+        to: Cell(0),
+        max_points: 120,
+        x_expr: expr.clone(),
+        y_expr: expr,
+    };
+    let mut g = tap::WidgetCellGraph::build(
+        vec![CellDef {
+            name: "limit".into(),
+            init: ScalarValue::Number(1.),
+        }],
+        vec![],
+        vec![],
+        vec![series.clone(), series],
+    )
+    .unwrap();
+    let _ = g.set_cell(0, ScalarValue::Number(120.));
+    let _ = g.set_cell(0, ScalarValue::Number(2.));
+    let _ = g.snapshot();
+    for x in [0, u32::MAX, 0x10000, 0x300321] {
+        let _ = tap::unpack(x);
+    }
 }

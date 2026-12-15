@@ -1,0 +1,94 @@
+{
+  "package": "exact-game-os-text",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 0,
+        "residual": 8
+      },
+      "wasm32": {
+        "approved": 0,
+        "residual": 8
+      }
+    },
+    "2": {
+      "vectors": {
+        "got_bitmap": 43
+      },
+      "three_arm": 1,
+      "wasm": 1,
+      "rejected": [
+        "length"
+      ],
+      "sha256": "65e6f7405b569441190808792fd7a8d272229d194a10a87614f6a6de5bf0c17b"
+    }
+  },
+  "commands": [
+    {
+      "command": "laser verify port.lsrk --lean --target=native64 --json",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=wasm32 --json",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --emit-abi abi",
+      "code": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c abi/port.c -o port.o",
+      "code": 0
+    },
+    {
+      "command": "llvm-ar rcs libport.a port.o",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --target=wasm32 -o port.wasm",
+      "code": 0
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked -p exact-game-os-text -p exact-gpu-painter -p exact-game-host",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/d297b46a5f4a873d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-os-text/d12986fe11346f88/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/cab8c50684452c45/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/f9e7d75b0046c540/out --extern exact_game_os_text=$CARGO_TARGET_DIR/debug/libexact_game_os_text.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/libexact_game_host.rlib $HERE/oracle/vectors.rs -o $OUT/record",
+      "code": 0
+    },
+    {
+      "command": "./record",
+      "code": 0
+    },
+    {
+      "command": "laser test suite.lsrk",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_got_bitmap",
+      "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-os-text",
+      "code": 0
+    }
+  ],
+  "source_sha256": "e37d56814a03b7337f01b68303737c7e6a7973f7252b2fc8a81964ff88869a5a",
+  "stock": {
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0
+  }
+}

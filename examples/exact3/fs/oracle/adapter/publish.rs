@@ -1,7 +1,7 @@
 use super::*;
 #[derive(Clone, Debug)]
 pub struct AppDirectories {
-    roots: Arc<Vec<Option<File>>>,
+    pub(crate) roots: Arc<Vec<Option<File>>>,
     paths: Arc<Vec<PathBuf>>,
 }
 impl AppDirectories {
@@ -67,7 +67,7 @@ impl AppDirectories {
     }
     pub fn stage(&self, g: &GrantSet, p: &str) -> Answer<Staged> {
         let mut staged = Staged::new(self.checked(g, p, 2)?);
-        staged.drive(0, true, b"", || Ok(()))?;
+        staged.drive(0, true, false, b"", || Ok(()))?;
         Ok(staged)
     }
     pub fn open_file(&self, g: &GrantSet, p: &str) -> Answer<File> {
@@ -94,6 +94,7 @@ impl AppDirectories {
         let target = self.checked(g, p, 2)?;
         let mut state = [0; 4];
         let mut from = None;
+        let mut reason = 0;
         let mut file = None;
         let mut event = 0;
         loop {
@@ -102,15 +103,24 @@ impl AppDirectories {
                     0 => {}
                     1 => return Ok(kind(&target.open()?.metadata()?)),
                     2 => {
-                        let path = source.parent().ok_or(io::ErrorKind::InvalidInput)?;
-                        let name = source
-                            .file_name()
-                            .and_then(|n| n.to_str())
-                            .ok_or(io::ErrorKind::InvalidInput)?;
+                        use std::os::unix::ffi::OsStrExt;
+                        let bytes = source.as_os_str().as_bytes();
+                        let mut span = [0; 3];
+                        reason = efs_publish_source(bytes, &mut span).unwrap();
+                        if reason == 1 {
+                            return Err(io::ErrorKind::InvalidInput.into());
+                        }
+                        let path =
+                            Path::new(std::ffi::OsStr::from_bytes(&bytes[..span[0] as usize]));
                         let dir = OpenOptions::new()
                             .read(true)
                             .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
                             .open(path)?;
+                        if reason != 0 {
+                            return Err(io::ErrorKind::InvalidInput.into());
+                        }
+                        let name = std::str::from_utf8(&bytes[span[1] as usize..span[2] as usize])
+                            .unwrap();
                         from = Some(Parent(dir, name.into()));
                     }
                     3 => {
@@ -134,6 +144,7 @@ impl AppDirectories {
                 .as_ref()
                 .err()
                 .map_or(0, |e| efs_io_error(code(e)).unwrap());
+            let request = event;
             event = efs_transfer(
                 &mut state,
                 event,
@@ -145,10 +156,17 @@ impl AppDirectories {
                 return Ok(state[2] != 0);
             }
             if event == 9 {
-                return Err(answer
-                    .err()
-                    .map(FsError::from)
-                    .unwrap_or_else(|| error(state[3], "regular file required")));
+                if let Err(e) = answer {
+                    if reason == 0 || e.kind() != io::ErrorKind::InvalidInput {
+                        return Err(e.into());
+                    }
+                }
+                let mut buf = [0; 96];
+                let n = efs_publish_message(request, reason, &mut buf).unwrap();
+                return Err(error(
+                    9,
+                    String::from_utf8(buf[..n as usize].to_vec()).unwrap(),
+                ));
             }
         }
     }
@@ -167,7 +185,7 @@ impl AtomicTarget {
         self
     }
     pub fn write(self, data: &[u8]) -> Answer<()> {
-        Staged::new(self.0).drive(0, false, data, || Ok(()))
+        Staged::new(self.0).drive(0, false, false, data, || Ok(()))
     }
 }
 pub struct Staged {
@@ -196,12 +214,13 @@ impl Staged {
         self.publish_if(|| Ok(()))
     }
     pub fn publish_if(mut self, f: impl FnOnce() -> Answer<()>) -> Answer<()> {
-        self.drive(4, true, b"", f)
+        self.drive(4, true, false, b"", f)
     }
     fn drive(
         &mut self,
         mut event: u32,
         staged: bool,
+        exclusive: bool,
         data: &[u8],
         admit: impl FnOnce() -> Answer<()>,
     ) -> Answer<()> {
@@ -237,6 +256,20 @@ impl Staged {
                     7 => admit.take().unwrap()()?,
                     8 | 13 => drop(self.file.take()),
                     9 => rename(&self.target.0, &self.temp, &self.target.0, &self.target.1)?,
+                    10 => {
+                        let dir = self.target.0.as_raw_fd();
+                        let a = c(&self.temp)?;
+                        let b = c(&self.target.1)?;
+                        check(unsafe {
+                            libc::renameat2(
+                                dir,
+                                a.as_ptr(),
+                                dir,
+                                b.as_ptr(),
+                                libc::RENAME_NOREPLACE,
+                            )
+                        })?;
+                    }
                     11 => self.target.0.sync_all()?,
                     12 => {
                         drop(self.file.take());
@@ -255,7 +288,7 @@ impl Staged {
                 Err(FsError::PermissionDenied(_)) => 4,
                 Err(_) => 9,
             };
-            let next = efs_atomic(&mut self.state, staged, false, event, err).unwrap();
+            let next = efs_atomic(&mut self.state, staged, exclusive, event, err).unwrap();
             if self.state[1] != 0 && failure.is_none() {
                 failure = answer.err();
             }
@@ -271,11 +304,25 @@ impl Staged {
 impl Drop for Staged {
     fn drop(&mut self) {
         if self.state[2] != 0 {
-            drop(self.drive(14, true, b"", || Ok(())));
+            drop(self.drive(14, true, false, b"", || Ok(())));
         }
     }
 }
 pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answer<PathBuf> {
+    if !p.starts_with("app:") {
+        let path = normalize(p)?;
+        if permissions(g, path.to_str().unwrap()) & 4 == 0 {
+            return Err(error(11, p));
+        }
+        let real = realize(&path);
+        if mapped(g, &real.to_string_lossy(), true) & 4 == 0 {
+            return Err(error(11, p));
+        }
+        return Ok(real);
+    }
+    if permissions(g, p) & 4 == 0 {
+        return Err(error(11, p));
+    }
     let d = d.ok_or_else(|| error(9, "app directories are not configured"))?;
     let parent = d.checked(g, p, 4)?;
     let index = efs_app_root(p.as_bytes(), false).unwrap() as usize - 1;
@@ -296,4 +343,69 @@ pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answ
         return Err(error(status, p));
     }
     Ok(physical)
+}
+
+// Oracle entry for create_below. A caller supplies the already admitted
+// directory handle, exactly as at the private Unix boundary.
+pub fn private_create(
+    op: FsOp,
+    mut dir: File,
+    path: &str,
+    mut src: Option<File>,
+    data: &[u8],
+) -> Answer<FsResult> {
+    let mut offset = 0;
+    let mut parts = vec![];
+    while offset < path.len() as u32 {
+        let span = efs_walk(path.as_bytes(), offset).unwrap();
+        if span == u64::MAX {
+            return Err(error(6, path));
+        }
+        offset = (span >> 32) as u32 & 0x7fff_ffff;
+        parts.push(&path[span as u32 as usize..offset as usize]);
+        if span >> 63 != 0 {
+            break;
+        }
+    }
+    let mut cursor = 0;
+    let mut event = 0;
+    let mut meta = 0;
+    let mut out = None;
+    loop {
+        event =
+            efs_create_step(op as u32, parts.len() as u32, cursor as u32, event, 0, meta).unwrap();
+        match event {
+            0 => return Ok(FsResult::Done),
+            1 => {
+                let name = c(parts[cursor])?;
+                check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), 0o700) })?;
+            }
+            2 => {
+                dir = at(&dir, parts[cursor], libc::O_DIRECTORY, 0)?;
+                cursor += 1;
+            }
+            3 => meta = kind(&src.as_ref().ok_or_else(|| error(9, path))?.metadata()?),
+            4 => {
+                let to = walk(dir.try_clone()?, path, 0, false)?;
+                out = Some(at(
+                    &to.0,
+                    to.leaf()?,
+                    libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+                    0o600,
+                )?)
+            }
+            5 => {
+                io::copy(src.as_mut().unwrap(), out.as_mut().unwrap())?;
+            }
+            6 => out.as_mut().unwrap().write_all(data)?,
+            7 => Staged::new(walk(dir.try_clone()?, path, 0, false)?).drive(
+                0,
+                false,
+                true,
+                data,
+                || Ok(()),
+            )?,
+            _ => return Err(error(9, "filesystem: copy needs a regular file")),
+        }
+    }
 }

@@ -1,0 +1,88 @@
+fn dash_compare(words: Arena[u32],data: Slice[u8],base: u32) -> u32:
+	facets no_gc, fuel
+	var run=base+4
+	var dot=base+4*data.read_u32_le(base)
+	let stop=dot
+	var i: u32=0
+	while i<words.len:
+		let n=words.at(i)
+		var pos=run
+		if n==1: pos=dot
+		let end=i+1+2*n
+		while i<end:
+			if pos>=data.len or data.read_u32_le(pos)!=words.at(i): return i+100
+			pos+=4
+			i+=1
+		if n==1: dot=pos
+		else: run=pos
+	if run!=stop or dot!=data.len: return 19
+	return 0
+
+fn dash_check(data: Slice[u8],src: Slice[u32],input: Slice[u64],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let op=data.read_u32_le(0)
+	let flags=data.read_u32_le(4)
+	let n=data.read_u32_le(16)
+	let base=data.len-4*n
+	let expected=data.read_u32_le(20)
+	var params: FixedArray[u64,3]=fixed_new()
+	for i in 0..<3:
+		params[i]=data.read_u64_le(24+8*i)
+	var trace: FixedArray[u64,8]=fixed_new()
+	trace[0]=data.read_u64_le(80)
+	var status: u32=0
+	var words: Arena[u32]=arena_new(0)
+	if op<2:
+		var gaps: Arena[u32]=arena_new(0)
+		var total: u32=0
+		if dash_accept(src: input,edit gaps:,edit total:)!=DASH_ACTIVE: return 1
+		let full=trace.as_mut_slice()
+		let metrics=full.take_mut(4)
+		if op==0:
+			status=dash_cut(gaps:,total:,src:,flags:,params: params.as_slice(),edit trace: metrics,edit result: words)
+		else:
+			status=dash_fixture(gaps:,total:,src:,flags:,params: params.as_slice(),edit trace: metrics,edit result: words)
+	else:
+		var args: FixedArray[u32,8]=fixed_new()
+		args[0]=f32_to_bits(f64_to_f32(f64_from_bits(params[0])))
+		var which: u32=0
+		if op==3: which=2
+		var size: u32=0
+		if op>=4:
+			for i in 0..<6:
+				args[i]=src[i]
+			args[6]=f32_to_bits(f64_to_f32(f64_from_bits(params[0])))
+			args[7]=f32_to_bits(f64_to_f32(f64_from_bits(params[1])))
+			let tail=src.tail(6)
+			size=dash_inspect(op:,src: tail,args: args.as_slice(),edit trace: trace.as_mut_slice(),edit dst:)
+		else:
+			size=dash_inspect(op: which,src:,args: args.as_slice(),edit trace: trace.as_mut_slice(),edit dst:)
+		if size!=n: return 2
+		for i in 0..<n:
+			if dst[i]!=data.read_u32_le(base+4*i): return 100+i
+	if status!=expected: return 3
+	for i in 0..<4:
+		if trace[i]!=data.read_u64_le(48+8*i): return 4+i
+	if op<2 and status==0: return dash_compare(words:,data:,base:)
+	return 0
+
+@export_abi
+pub fn dash_replay(data: Slice[u8],edit buf: Slice[u32],edit lengths: Slice[u64],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=data.read_u32_le(8)
+	let k=data.read_u32_le(12)
+	for i in 0..<n:
+		lengths[i]=data.read_u64_le(88+8*i)
+	let offset=88+8*n
+	for i in 0..<k:
+		buf[i]=data.read_u32_le(offset+4*i)
+	let src=buf.take(k)
+	let input=lengths.take(n)
+	return dash_check(data:,src:,input:,edit dst:)
+
+fn dash_small(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,2048]=fixed_new()
+	var lengths: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u32,1024]=fixed_new()
+	return dash_replay(data:,edit buf: buf.as_mut_slice(),edit lengths: lengths.as_mut_slice(),edit dst: dst.as_mut_slice())

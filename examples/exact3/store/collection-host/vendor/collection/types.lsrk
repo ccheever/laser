@@ -1,0 +1,4 @@
+record ColSpan:
+	prefix: u32
+	lo: u32
+	hi: u32

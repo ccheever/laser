@@ -1,14 +1,10 @@
 pub fn efs_known(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not gr_utf8(s): return 0
-	if gr_starts(s:,p: b"desktop:/"): return 1
-	if gr_starts(s:,p: b"documents:/"): return 2
-	if gr_starts(s:,p: b"downloads:/"): return 3
-	if gr_starts(s:,p: b"music:/"): return 4
-	if gr_starts(s:,p: b"pictures:/"): return 5
-	if gr_starts(s:,p: b"videos:/"): return 6
-	if gr_starts(s:,p: b"screenshots:/"): return 7
-	return 0
+	let end=gr_find(s:,c: 58)
+	if end==s.len or s.len-end<2 or s[end+1]!=47: return 0
+	return efs_role(s.take(end))
+
 
 pub fn efs_namespace(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -49,3 +45,52 @@ pub fn efs_protect(refused,role: u32,links: u64,spelt,real,prefix,actual: Slice[
 	if links>1 or gr_covers(a: prefix,b: spelt) or gr_covers(a: actual,b: real):
 		return refused|(1<<role)
 	return refused
+
+// Resolve returns the name end and a canonical relative suffix in dst.
+// Reject malformed components before invoking a host resolver.
+pub fn efs_resolve(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if efs_known(s)==0: return as_u64(8)<<56
+	let end=gr_find(s:,c: 58)
+	let rest=s.tail(end+2)
+	if not efs_parts(s: rest,strict: false): return as_u64(6)<<56
+	let n=efs_protected_tail(s: rest,edit dst:)
+	if n==gr_NONE: return as_u64(12)<<56
+	return as_u64(n)|(as_u64(end)<<32)
+
+pub fn efs_resolver_status(known,absolute,already_open: bool) -> u32:
+	facets no_gc
+	if not known: return 7
+	if not absolute: return 8
+	if already_open: return 0
+	return 1
+
+pub fn efs_guard_disposition(refused: u32,role: Slice[u8],held: bool) -> u32:
+	facets no_gc, fuel
+	let id=efs_role(role)
+	if id!=0 and (refused&(1<<id))!=0: return 4
+	if held: return 0
+	return 1
+
+pub fn efs_role(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"desktop"): return 1
+	if gr_eq(a: s,b: b"documents"): return 2
+	if gr_eq(a: s,b: b"downloads"): return 3
+	if gr_eq(a: s,b: b"music"): return 4
+	if gr_eq(a: s,b: b"pictures"): return 5
+	if gr_eq(a: s,b: b"videos"): return 6
+	if gr_eq(a: s,b: b"screenshots"): return 7
+	return 0
+
+pub fn efs_copy_error(has_errno: bool,raw: i32,edit code: Slice[u32]) -> bool:
+	facets no_gc
+	if not has_errno or code.len==0: return false
+	code[0]=as_u32(raw)
+	return true
+
+pub fn efs_root_target(s: Slice[u8],home: bool) -> u32:
+	facets no_gc, fuel
+	if s.len>0 and s[0]==47: return 1
+	if home and efs_namespace(s)==3: return 6
+	return 0

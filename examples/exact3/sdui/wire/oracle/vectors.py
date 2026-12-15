@@ -12,7 +12,7 @@ with (scratch/'vectors.bin').open('rb') as f:
     if not op:
         case=data.decode()
         continue
-    label='codec' if op<=2 else 'format' if op<=4 else 'event' if op<=7 else 'style' if op<=11 else 'stream' if op<=16 else 'graph' if op<=20 else 'math'
+    label='style' if op in (25,26) else 'graph' if op==27 else 'codec' if op<=2 else 'format' if op<=4 else 'event' if op<=7 else 'style' if op<=11 else 'stream' if op<=16 else 'graph' if op<=20 else 'math'
     records[case]+=1
     if op==14 and len(data)==1048576 and not any(data):
         data=b''

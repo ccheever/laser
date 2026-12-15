@@ -170,3 +170,43 @@ pub fn efs_access_mode(s: Slice[u8]) -> u64:
 		return as_u64(0-%as_u32(dst[0]))
 	if not efs_number(s: arg,trim: false,edit dst: dst.as_mut_slice()) or dst[0]>2147483647: return efs_MAX
 	return dst[0]
+
+pub fn efs_handle(id: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=1
+	var rest=id
+	while rest>=10:
+		rest=rest/10
+		n+=1
+	if n>dst.len: return gr_NONE
+	rest=id
+	var i=n
+	while i>0:
+		i-=1
+		dst[i]=as_u8(rest%10+48)
+		rest=rest/10
+	return n
+
+pub fn efs_unlock_error(reason: u32,id: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(id): return gr_NONE
+	var n: u32=0
+	if reason==0:
+		n=gr_put(edit dst:,p: 0,s: b"unlock: no lock ")
+	else:
+		n=gr_put(edit dst:,p: 0,s: b"unlock: not a lock handle: ")
+	return gr_put(edit dst:,p: n,s: id)
+
+pub fn efs_digest_error(alg: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(alg): return gr_NONE
+	let prefix=b"TypeError: digest: SHA-256, SHA-384 or SHA-512, not "
+	let n=gr_put(edit dst:,p: prefix.len,s: alg)
+	if n==gr_NONE: return n
+	let _=base_ascii(edit s: dst,upper: true)
+	let _=gr_put(edit dst:,p: 0,s: prefix)
+	return n
+
+pub fn efs_busy(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return gr_put(edit dst:,p: 0,s: b"EBUSY: the lock is held by another")

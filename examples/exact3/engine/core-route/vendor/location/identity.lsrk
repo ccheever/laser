@@ -1,0 +1,62 @@
+// Unicode White_Space, as used by str::trim. Inputs have already passed UTF-8 checks.
+fn loc_space(a: Slice[u32], s: u32, i: u32) -> bool:
+  facets no_gc, fuel
+  let x=loc_byte(a: a, s: s, i: i)
+  if x<128: return x==32 or (x>=9 and x<=13)
+  let y=loc_byte(a: a, s: s, i: i+1)
+  let z=loc_byte(a: a, s: s, i: i+2)
+  if x==194: return y==133 or y==160
+  if x==225: return y==154 and z==128
+  if x==226 and y==128: return (z>=128 and z<=138) or z==168 or z==169 or z==175
+  if x==226 and y==129: return z==159
+  return x==227 and y==128 and z==128
+
+fn loc_origin(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  var start=loc_len(a: a, s: s)
+  var end: u32=0
+  var i: u32=0
+  while i<loc_len(a: a, s: s):
+    let n=as_u32(loc_utf(a: a, s: s, i: i))
+    if not loc_space(a: a, s: s, i: i):
+      if i<start: start=i
+      end=i+n
+    i+=n
+  if end==0: return 0
+  while end>start:
+    if loc_byte(a: a, s: s, i: end-1)!=47: break
+    end-=1
+  return loc_sub(edit a: a, s: s, i: start, end: end)
+
+fn loc_entity(edit a: Slice[u32], s: u32, origin: u32, override_policy: u32) -> u32:
+  facets no_gc, fuel
+  let base=loc_sub(edit a: a, s: s, i: 0, end: loc_find(a: a, s: s, start: 0, c: 35))
+  var nodes: u32=0
+  if loc_count(a: a, xs: a[7])!=0:
+    nodes=loc_resolve(edit a: a, s: base)
+    if a[2]==5:
+      let _=loc_reset_error(edit a: a)
+  if nodes==0 and not loc_failed(a): nodes=loc_open(edit a: a, s: base, frag: false)
+  if nodes==0 or loc_failed(a): return 0
+  let v=loc_byte(a: a, s: nodes, i: 0)
+  let row=loc_route_of(a: a, v: v)
+  var policy=loc_policy(loc_policy_id(a: a, row: row))
+  if override_policy<4: policy=override_policy
+  if policy==0 or policy==3: return 0
+  if policy==2: return loc_concat(edit a: a, s: loc_lit(edit a: a, b: b"exact:route:"), t: loc_rname(a: a, row: row))
+  let kept=loc_list(edit a: a)
+  var e=loc_head(a: a, xs: loc_params(a: a, v: v))
+  while e!=0:
+    let k=loc_key(a: a, e: e)
+    let d=loc_val(a: a, e: loc_lookup(a: a, xs: loc_defs(a: a, row: row), k: k))
+    let fallback=loc_get(a: a, p: d, i: 3)
+    if loc_captures(a: a, row: row, name: k) or (loc_get(a: a, p: d, i: 2)!=0 and (fallback==0 or not loc_eq(a: a, s: fallback, t: loc_val(a: a, e: e)))):
+      let _=loc_put(edit a: a, xs: kept, k: k, v: loc_val(a: a, e: e), tag: loc_tag(a: a, e: e))
+    e=loc_next(a: a, e: e)
+  let stripped=loc_destination(edit a: a, row: row, params: kept)
+  if loc_failed(a) or loc_validate_node(edit a: a, v: stripped)==0: return 0
+  let url=loc_encode_node(edit a: a, v: stripped)
+  let prefix=loc_origin(edit a: a, s: origin)
+  if prefix!=0: return loc_concat(edit a: a, s: prefix, t: url)
+  let scheme=loc_concat(edit a: a, s: loc_lit(edit a: a, b: b"exact:entity:"), t: loc_rname(a: a, row: row))
+  return loc_concat(edit a: a, s: loc_concat(edit a: a, s: scheme, t: loc_lit(edit a: a, b: b":")), t: url)

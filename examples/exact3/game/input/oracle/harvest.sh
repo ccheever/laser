@@ -17,7 +17,7 @@ for name in core data input; do
     args+=(--extern "$alias=$lib")
 done
 rustc "${args[@]}" --crate-type=rlib --crate-name recorder "$D/oracle/record.rs" -o "$W/librecorder.rlib"
-for file in input/tests/*.rs "$D/oracle/extra.rs"; do
+for file in input/tests/*.rs "$D/oracle/extra.rs" "$D/oracle/validation.rs"; do
     export SUITE="$(basename "$file" .rs)"
     rustc "${args[@]}" --extern exact_game_input="$W/librecorder.rlib" --test "$file" -o "$W/rec-$SUITE"
     "$W/rec-$SUITE" --test-threads=1 > "$W/$SUITE.log"
