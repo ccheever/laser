@@ -9,6 +9,7 @@ cl_components_declare
 cl_components_def_name
 cl_components_derives
 cl_components_family
+cl_components_frame_visits
 cl_components_frames
 cl_components_groups
 cl_components_lifted

@@ -19,7 +19,6 @@ the selected sites. A place index cannot produce these syntax trees.
 Entry also needs the per-definition mapping set and Plan transaction
 described below to persist the specialized body across builder calls.
 
-
 For sharing.rs, thunks.lsrk uses ClOccurrence and ClExpansionOwner
 twice, first requesting syntax equality within an instance, span and
 owner, then selecting insertions from those equality classes. subjects.lsrk
@@ -32,6 +31,17 @@ thunks. Also needed are origin-window projection, frame cuts, SVG
 child selection, and transactional publication of arms, regions and
 derives into the live builder. The standalone adapter translates the
 K bytes via Plan instructions because Builder::code accepts only Asm.
+
+For components_frames.rs, class_rows.lsrk resolves the one-based
+file style handle through cl_classes_find and enumerates part 1 with
+cl_classes_attr. The file provider here is the raw last declaration,
+so it keeps every ordinal. The frame read set uses ClOccurrence plus
+ClExpansionOwner to coalesce identical name reads at a span within
+each origin. The missing providers are the checked attribute_values
+walk and handler classification, class::rows conditional expansion
+and inheritance filtering, and fonts::font_uses with resolved tokens
+and declared family stacks. A source and attribute index alone cannot
+produce the conditional Attr values or interpret font stacks.
 
 No frozen record change requested. Entry must keep the checked type and
 syntax generations alive for each request. Supply selective expansion,
@@ -76,3 +86,11 @@ against warnings_content/vendor/color/common.lsrk. The former has a
 COLOR_RIGHT_TIE branch for NaN inputs at line 97 absent in the latter.
 Please align those vendor snapshots in the owning groups before the
 next aggregate run. The components group imports neither copy.
+
+### Parent join on 6c8b588dd5
+
+The parent assemble step rejects controls/vendor/color/common.lsrk.
+Its hash starts with 7b1893e2919f and matches the reviewed group copy
+groups/vendor/color/common.lsrk. The canonical copy starts with
+d123af911ed8. Please review the controls aliases or refresh its vendor
+snapshot. The standalone group uses no color copy.

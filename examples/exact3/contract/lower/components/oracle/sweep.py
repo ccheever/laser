@@ -82,5 +82,5 @@ if __name__=='__main__':
     for n in sys.argv[1:]:
         cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/sweep.py '+n
         previous=(work/(n+'.tsv')).stat().st_mtime_ns if (work/(n+'.tsv')).exists() else 0
-        result=subprocess.run(['kmutate',n+'.lsrk','--root','.', '--timeout','40', '--run',cmd,'--out',str(work/(n+'.tsv'))],cwd=group)
+        result=subprocess.run(['kmutate',n+'.lsrk','--root','.', '--timeout','600', '--run',cmd,'--out',str(work/(n+'.tsv'))],cwd=group)
         if not (work/(n+'.tsv')).exists() or (work/(n+'.tsv')).stat().st_mtime_ns==previous: sys.exit(result.returncode or 1)

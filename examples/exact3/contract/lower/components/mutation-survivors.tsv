@@ -19,3 +19,6 @@ preparation.lsrk	49	<	<=	A successful decimal includes at least one digit. The r
 catalog.lsrk	34	<	<=	With n greater than one the loop breaks before doubling past half. With one value this adds an identity copy.
 catalog.lsrk	39	<	<=	At equality lo+width already equals the initialized midpoint n.
 registry.lsrk	15	>	>=	An assignment of an equal bucket size leaves the maximum unchanged.
+visits.lsrk	78	head!=id	false	Every place has the same owner and absent expression in a fresh index. A successful add is the head for that target and span.
+thunks.lsrk	38	bucket>=tails.len	false	The bucket equals the position or an earlier head. Each new position pushes one tail before this guard and duplicate positions already have one.
+thunks.lsrk	38	>=	>	A successful add or lookup returns at most the last populated tail index. No external handle can supply an out-of-range bucket.

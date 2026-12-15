@@ -18,3 +18,4 @@ vertices.lsrk
 visits.lsrk
 thunks.lsrk
 subjects.lsrk
+class_rows.lsrk

@@ -3,6 +3,8 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('class_rows','ordinal: used-1','ordinal: used','class_sources',''),
+    ('frame_visits','original!=id','original==id','frame_names',''),
     ('sharing_subject','return bodies.at(body).code_id','return 0','subject_guard',''),
     ('sharing_thunks','prior[i]=CL_NONE','prior[i]=0','thunk_chain',''),
     ('visits','if hidden and not derives','if hidden and derives','visit_tree',''),

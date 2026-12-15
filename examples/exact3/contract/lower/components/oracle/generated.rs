@@ -377,6 +377,45 @@ fn rows(i: u32, r: u32) {
             }
         }
     }
+    let mut attrs = [NONE; 8];
+    let split = r % 8;
+    let handle = 1 + i % 3;
+    let last = 1 + r % 2;
+    let n = cl_components_class_rows(
+        i.into(),
+        handle,
+        &[1, r % 4, split, last, i % 4, 7],
+        &ids,
+        &mut attrs,
+    )
+    .unwrap();
+    let expected = if last == handle {
+        Some((1, &ids[split as usize..]))
+    } else if handle == 1 {
+        Some((0, &ids[..split as usize]))
+    } else {
+        None
+    };
+    if let Some((source, values)) = expected {
+        assert_eq!(n as usize, values.len() + 1);
+        assert_eq!(attrs[0], source);
+        assert_eq!(&attrs[1..n as usize], values);
+    } else {
+        assert_eq!(n, 0);
+    }
+    let events: Vec<_> = (0..7).flat_map(|j| [ids[(j + 1) % 7], j as u32]).collect();
+    let mut observed = [NONE; 14];
+    let n = cl_components_frame_visits(i.into(), &events, &ids, &ids, &mut [0; 28], &mut observed)
+        .unwrap();
+    let mut seen = BTreeSet::new();
+    let mut expected = Vec::new();
+    for j in 0..7 {
+        let pair = [ids[(j + 1) % 7], ids[j]];
+        if seen.insert(pair) {
+            expected.extend(pair);
+        }
+    }
+    assert_eq!(&observed[..n as usize * 2], expected);
     let mut refs = [NONE; 6];
     let tree = [0, 0, 0, 0, 1, 1, ids[0], 1, 1, 1, ids[0], 1];
     let hidden = ids[0] == ids[1];

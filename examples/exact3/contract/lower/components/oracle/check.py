@@ -103,7 +103,7 @@ def tests(raw):
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
     if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
     if 'name' in checks and 'admit' in checks:
-        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects'):
+        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects','class_rows'):
             text+='\n'+(root/(name+'.lsrk')).read_text()
     for tag,lines in checks.items():
         for i in range(0,len(lines),8):
@@ -173,7 +173,8 @@ def main(mode):
     assert compiler==digest(Path(shutil.which(laser)).read_bytes())
     ev=dict(rung3=integration,compiler_version=version,pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         compiler_sha256=compiler,host=platform.platform(),rust=run(['rustc','--version'],'rust',tree).strip(),
-        joined_sha256=digest(source.encode()),vectors_sha256=digest(raw),
+        joined_sha256=digest(source.encode()),
+        modules={p:digest((work/p).read_bytes()) for p in ('occurrences.lsrk','classes.lsrk','expansion.lsrk','table.lsrk','types.lsrk')},vectors_sha256=digest(raw),
         rung1=dict(commands=['laser '+' '.join(native),'laser '+' '.join(wasm)+' --wasm-export laser_test_cl_components_*'],native=proof,wasm=wp),
         rung2=dict(commands=[' '.join(cargo)+' --lib components_oracle','laser test suite.lsrk','node oracle/wasm.js '+str(n),'laser test mutant.lsrk'],passed=n,wasm=n,cases=counts,mutations_refused=len(mutations),refused=mutations))
     from ledger import rows
@@ -183,7 +184,11 @@ def main(mode):
     for file in (group/'sources.txt').read_text().split():
         table=root/'mutations'/Path(file).with_suffix('.tsv')
         results=collections.Counter(r['result'] for r in rows(table))
-        broad[file]=dict(pin='335a4d4504eec71fe52b2eec6c4cfcbad0c7b039',
+        pin='335a4d4504eec71fe52b2eec6c4cfcbad0c7b039'
+        latest='3214567e49a7c269f30b969994aa3e2fde1541a2'
+        if file in ('thunks.lsrk','visits.lsrk','subjects.lsrk'): pin=[pin,latest]
+        if file=='class_rows.lsrk': pin=latest
+        broad[file]=dict(pin=pin,
             source_sha256=digest((group/file).read_bytes()),table_sha256=digest(table.read_bytes()),
             tried=sum(results.values()),refused=results['refused'],equivalent=results['SURVIVED'])
     ev['rung2']['sweeps']=broad

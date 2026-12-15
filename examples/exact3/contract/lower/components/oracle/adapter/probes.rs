@@ -5,6 +5,11 @@ include!("../typed.rs");
 use cl_ffi::ffi::*;
 fn main(){
     check_publication();
+    let mut out=[9;4];
+    assert_eq!(cl_components_class_rows(3,1,&[1,1,1,1,1,4],&[3,4,5,4],&mut out).unwrap(),4);
+    assert_eq!(out,[1,4,5,4]);
+    assert_eq!(cl_components_frame_visits(3,&[2,0,2,0],&[4],&[1,1],&mut [0;8],&mut out).unwrap(),1);
+    assert_eq!(&out[..2],&[2,4]);
     let mut links=[7;2];
     assert_eq!(cl_sharing_thunks(1,&[0;6],&[2,2],&mut [0;8],&mut links).unwrap(),0);
     assert_eq!(links,[0,u32::MAX]);
