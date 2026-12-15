@@ -72,6 +72,8 @@ modules=Path("order").read_text().split()
 def join():
     return "\n".join(re.sub(r"^from .* import .*\n", "", Path(m+".lsrk").read_text(), flags=re.M) for m in modules)
 src.write_text(join())
+from audit import audit
+evidence["audit"]=audit(src.read_text())
 abi=work/"abi"
 run(laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libss.a")
 if "bench" in sys.argv:
@@ -81,11 +83,16 @@ if "bench" in sys.argv:
     Path("oracle/bench.csv").write_text(samples)
     rss={}
     for arm in ["k","rust"]:
-        run("/usr/bin/time","-f","%M","-o",work/"rss",work/"bench",arm)
-        rss[arm]=int((work/"rss").read_text())
+        rss[arm]=int(run("python3","-c",
+            "import resource,subprocess,sys;subprocess.run(sys.argv[1:],stdout=subprocess.DEVNULL,check=True);"
+            "print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss//(1024 if sys.platform=='darwin' else 1))",
+            work/"bench",arm))
     print("process peak KiB",rss)
     Path("oracle/memory.json").write_text(json.dumps(rss)+"\n")
     sys.exit()
+os.environ["BINDINGS"]=str(abi/"server.rs")
+evidence["whitespace_scalars"]=int(rustc("unicode","-Lnative="+str(abi),"-lstatic=ss"))
+assert evidence["whitespace_scalars"]==1112064
 libm=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","-p","libm","--lib","--message-format=json")
 math_lib=next(p for item in map(json.loads,libm.splitlines()) if item.get("package_id","").endswith("libm@0.2.16") for p in item.get("filenames",[]) if p.endswith(".rlib"))
 run("rustc","--edition=2021","-O","-Cpanic=abort","oracle/platform.rs","--extern","libm="+math_lib,"-o",work/"platform")
@@ -123,7 +130,7 @@ def positive():
     print(v["passed"],v["arms"],flush=True)
     return v
 def wasm():
-    run(laser,"build",replay,"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",work/"tests.wasm")
+    run(laser,"build",replay,"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152","-o",work/"tests.wasm")
     n=int(run("node","oracle/wasm.js",work/"tests.wasm").split()[-1])
     assert n==tests,n
     print("wasm",n,flush=True)
