@@ -1,5 +1,6 @@
 """Install group projections against the parent's single cl_ffi library."""
 from pathlib import Path
+import re, runpy, shutil
 
 root=Path(__file__).resolve().parents[2]
 
@@ -46,3 +47,40 @@ def termination(lower):
     (sub/'coverage').mkdir(exist_ok=True)
     projection=(here/'adapter/plan.rs').read_text().split('#[cfg(oracle)]')[0]
     (sub/'projection.rs').write_text(projection)
+
+
+def transforms(lower):
+    here=root/'transforms/oracle/adapter'
+    with (lower/'lib.rs').open('a') as f:
+        f.write('\nmod projection;\n#[path="tree.rs"] mod tx_tree;\n')
+    for module in sorted(here.glob('*.rs')):
+        path=lower/module.name
+        original=path.read_text() if path.exists() else ''
+        body=module.read_text()
+        if module.stem=='native_typed':
+            declaration=original[original.index('/// What marks'):original.index('pub(crate) fn declared')]
+            k=(here.parents[1]/'native_typed.lsrk').read_text()
+            marker=re.search(r'CL_EVENT_MARKER: Slice\[u8\]=b("[^"]+")',k)[1]
+            declaration,n=re.subn('EVENT_MARKER: &str = ".*?"','EVENT_MARKER: &str = '+marker,declaration)
+            assert n==1 and body.count('// DECLARATION')==1
+            body=body.replace('// DECLARATION',declaration)
+        if '#[cfg(test)]' in original:
+            body+='\n'+original[original.index('#[cfg(test)]'):]
+        path.write_text(body)
+
+
+def warnings_layout(lower):
+    here=root/'warnings_layout/oracle/adapter'
+    target=lower/'warnings'
+    for name in ('projection.rs','view.rs','checked.rs','drag.rs'):
+        shutil.copyfile(here/name,target/name)
+    with (lower/'warnings.rs').open('a') as f:
+        f.write('\nmod projection;\nmod forward;\n')
+    # The group also supplies a private vector test. Append it only when
+    # compiling the other supplemental probes, after the stock suites.
+    forward=(here/'forward.rs').read_text()
+    i=forward.index('#[cfg(test)]\n#[test]\nfn layout_abi()')
+    assert forward.count('wl_ffi::')==1
+    (target/'forward.rs').write_text(forward[:i].replace('wl_ffi::','cl_ffi::'))
+    runpy.run_path(str(here/'integrate.py'))['replace'](lower,target)
+    return forward[i:]

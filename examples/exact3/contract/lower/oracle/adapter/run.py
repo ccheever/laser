@@ -55,6 +55,8 @@ for group in ('locales','values'):
     runpy.run_path(str(path))['install'](lower)
 group_projections.sources(lower)
 group_projections.termination(lower)
+group_projections.transforms(lower)
+layout_probe=group_projections.warnings_layout(lower)
 # The standalone values projection constructs the Rust Literal enum.
 # With locales installed, Literal holds the packed K tag and payload.
 media=lower/'media.rs'
@@ -116,6 +118,8 @@ def suite(name, args, *, binary=None):
     env["CL_LOOKUP_TRACE"]=str(trace)
     values_trace=work/(name+".values")
     env["CL_VALUES_TRACE"]=str(values_trace)
+    layout=work/(name+".layout")
+    env["WL_TRACE"]=str(layout)
     calls=work/(name+".calls")
     locales=work/(name+".locales")
     calls.mkdir()
@@ -143,6 +147,7 @@ def suite(name, args, *, binary=None):
     reached=trace.read_text() if trace.exists() else None
     markers=sorted(f.read_text() for f in work.glob(name+".trace.*"))
     values_calls=sorted(set(values_trace.read_text().splitlines())) if values_trace.exists() else []
+    layout_ops=sorted(set(layout.read_bytes())) if layout.exists() else []
     bindings_called=sorted(p.name for p in calls.iterdir())
     locale_modules=sorted(p.name for p in locales.iterdir())
     print("Completed bindings",len(bindings_called),"locale modules",locale_modules,flush=True)
@@ -159,10 +164,16 @@ def suite(name, args, *, binary=None):
         entries.update({"cl_declare_module_sources","cl_declared_sources","cl_resource_args",
                         "cl_root_names_first","cl_root_names_slots","cl_sources_check",
                         "cl_sources_index","cl_sources_slot","cl_sources_untyped","cl_tools"})
+        entries.update({"cl_a11y_merge_needs_pass","cl_chrome_needs_pass","cl_native_leftover",
+                        "cl_native_typed_used_extensions","cl_swipe_rows_cells","cl_swipe_rows_stray"})
+        if name=="integrated":
+            entries.update({"cl_tx_render","cl_warnings_layout"})
+            if missing:={1,2,3,4,6,7,8,13,14,15}.difference(layout_ops):
+                sys.exit(f"{name} did not reach layout operations {sorted(missing)}")
         if not any(n.startswith("cl_termination_") for n in bindings_called):
             sys.exit(f"{name} did not reach termination")
         if missing:=entries.difference(bindings_called):
-            sys.exit(f"{name} did not reach shape, site and source calls {sorted(missing)}")
+            sys.exit(f"{name} did not reach required calls {sorted(missing)}")
         expected_locales={"frames","live_time","media","strings"}
         expected_locales.add("formats" if name=="integrated" else "intersect")
         if missing:=expected_locales.difference(locale_modules):
@@ -186,7 +197,7 @@ def suite(name, args, *, binary=None):
             sys.exit(f"{name} did not reach K calls {sorted(missing)}")
     command=" ".join(cmd) if binary is None else " ".join([*compile_probes,"&&","$TEST_BINARY",*cmd[1:]])
     return dict(command=command,passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers,values_calls=values_calls,
-                locale_modules=locale_modules,bindings_called=bindings_called)
+                locale_modules=locale_modules,bindings_called=bindings_called,layout_ops=layout_ops)
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])
 checks["dependent"]=suite("dependent",["exact-engine-origin"])
@@ -204,6 +215,8 @@ with (lower/"lib.rs").open("a") as lib:
     for group in ("tags","styles"):
         lib.write("\n"+(adapter.parents[1]/group/"oracle/adapter/probe.rs").read_text())
     lib.write((adapter/"media_probe.inc").read_text())
+with (lower/"warnings/forward.rs").open("a") as forward:
+    forward.write(layout_probe)
 # All probes are in the same library. Compile it once, then run each
 # exact test in its own process with a fresh trace, as Cargo would.
 compile_probes=["cargo","test","--offline","--locked","-p","contract-lower",
@@ -238,4 +251,9 @@ checks["limits"]=suite("limits","lower_adapter_limits_probe",binary=binary)
 assert checks["limits"] and {"fold","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow"} <= set(checks["limits"]["tag_traces"])
 checks["media"]=suite("media","lower_adapter_media_probe",binary=binary)
 assert checks["media"] and {"cl_media_literal","cl_values_prop_syntax"} <= set(checks["media"]["bindings_called"])
+layout_inputs=adapter.parents[1]/"warnings_layout/oracle/vectors.tsv"
+env["WL_INPUT"]=str(layout_inputs)
+checks["layout"]=suite("layout","warnings::forward::layout_abi",binary=binary)
+assert checks["layout"] and "cl_warnings_layout" in checks["layout"]["bindings_called"]
+assert set(checks["layout"]["layout_ops"])=={int(row.split("\t")[0]) for row in layout_inputs.read_text().splitlines()}
 (work/"integration.json").write_text(json.dumps(checks))
