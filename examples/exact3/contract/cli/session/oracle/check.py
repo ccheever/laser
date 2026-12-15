@@ -158,6 +158,12 @@ def check():
     build,replay_wasm=wasm.commands(replay,root/'oracle/wasm.js')
     run(1,'wasm_build',build)
     run(2,'wasm',replay_wasm)
+    # Keep the group library independent of the sibling's stand-in.
+    for name in ('root','workspace_policy','missing'):
+        shutil.copyfile(root/'../paths'/(name+'.lsrk'),work/(name+'.lsrk'))
+    join='from "missing.lsrk" import cli_missing\n'+src+(root/'oracle/path_join.lsrk').read_text()
+    (work/'path_join.lsrk').write_text(join)
+    run(2,'path_join',[laser,'test','path_join.lsrk'])
     mutations=[
         ('sort','a: paths[mid], b: path)<0','a: paths[mid], b: path)>0'),
         ('lookup','if error==1:', 'if error==2:'),
@@ -192,4 +198,5 @@ finally:
     if pending is not None and pending.returncode is None:
         pending.wait()
     if modes not in (['bench'],['--k-only']):
-        (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        destination = root/'evidence.json' if not modes else work/'differential.json'
+        destination.write_text(json.dumps(report,indent=2)+'\n')

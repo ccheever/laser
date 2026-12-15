@@ -9,7 +9,7 @@ def probe(root,work,compile_rs,run,report):
     adapter=root/'oracle/adapter'
     cache=(adapter/'cache.rs').read_text()
     view=(adapter/'views.rs').read_text()
-    names=sorted(set(re.findall(r'k::(cli_\w+)\(',cache+view)))
+    names=sorted(set(re.findall(r'k::(cli_\w+)\(',cache+view+(adapter/'keys.rs').read_text())))
     template=(Path(os.environ['RUST_TREE'])/'contract/cli/src/cache.rs').read_text()
     stats=template[template.index('/// Session-scoped parse/design'):template.index('/// Layer 1 content')]
     (work/'probe_cache.rs').write_text(stats+cache)

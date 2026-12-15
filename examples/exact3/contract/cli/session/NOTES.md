@@ -30,3 +30,22 @@ except on cancellation. Stale completions leave the request pending.
 A full graph request yields a tail call only on successful base load.
 The callback interface is ready for the driver join. The adapter still
 calls Rust for the driver, graph, symbols, publication and edit passes.
+
+## Paths and cache loans
+
+For raw paths, pass cli_session_observe_paths a blob and N+1 monotone
+offsets, then consume the returned prefix of path IDs. For IDs already
+in Unix component order, pass an empty offset loan. Paths in different
+nested frames must refer to the same pinned table for the outer finish.
+The paths group supplies cli_missing in missing.lsrk. Feed its final
+canonical join or absence to cli_missing_file_key. Do not canonicalize a
+dangling symlink as a missing file.
+
+Keep one private 7-word stats block and three zeroed u64 tables per
+session. Reserve 9 + 6 × 2048 words for files, 9 + 6 × 1024 each for
+designs and data. Only one file traversal is live. A pending miss
+(0xffffffff) requires cli_session_cache_complete, including on parse
+failure. 0xfffffffe means invalid UTF-8 and 0xfffffffd means a conflict
+or short loan. Other results select the destination in bits 0–11, a
+one-based swap index in bits 12–23 and spill release in bit 24. Retire
+all remaining spill holds when the traversal ends.

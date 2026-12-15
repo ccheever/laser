@@ -14,7 +14,7 @@ bindings=work/"libsession_bindings.rlib"
 owners={"cache.rs","session.rs","cx.rs","retained.rs"}
 
 
-def stage():
+def copy_sdk(mirror):
     # SDK ownership checks compare canonical prefixes. A symlink farm
     # would make pinned packages appear to have escaped the SDK.
     if not mirror.exists():
@@ -26,6 +26,10 @@ def stage():
                 return {"target",".git"} if Path(directory)==source else set()
             shutil.copytree(source,stage_root,symlinks=True,ignore=exclude)
         stage_root.rename(mirror)
+
+
+def stage():
+    copy_sdk(mirror)
     # Keep the generated unsafe FFI in an independent crate. The CLI itself
     # continues to forbid unsafe code.
     subprocess.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name=session_bindings",

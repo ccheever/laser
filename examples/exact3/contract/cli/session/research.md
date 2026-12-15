@@ -85,3 +85,14 @@ and conversion back to the same checked IDs on both sides. Use the same
 11 alternating samples, median ratio and full range. Count requested
 allocation bytes in a separate single-turn run. Retain Rust if either
 comparison regresses or is unresolved.
+
+[observed] The [repeat](bench-paths.csv) gave a median K/Rust time
+ratio of 1.716 (1.247–2.234) on ordered IDs. Rust/Rust was 1.032
+(0.781–1.656). Including packing, K/shipping was 1.238 (0.844–1.679).
+A separate [one-turn counter](memory.csv) found no heap allocation in
+either ID loop. Shipping requested 1,222 bytes across 25 allocations
+and reallocations. The adapter requested 2,576 across 55. These sums
+measure allocation traffic. Peak residency and whole-compiler cost
+remain open. The two ID runs agree on direction, with variable size.
+Keep shipping Rust. Follow up with a packed path loan supplied directly
+by the workspace and measure the full pass again.

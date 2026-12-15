@@ -26,12 +26,32 @@ mod views {
         );
     }
 }
+mod keys {
+    use std::path::{Path, PathBuf};
+    use std::{fs, io};
+    include!("adapter/keys.rs");
+
+    pub fn check() {
+        let dir = std::env::current_dir().unwrap();
+        let relative = Path::new("session.lsrk");
+        assert_eq!(contract_key(relative), dir.join(relative));
+        assert_eq!(design_key(relative), dir.join(relative));
+        let absent = Path::new("./no-fixture.contract");
+        assert!(!absent.exists());
+        assert_eq!(contract_key(absent), dir.join(absent));
+        assert_eq!(design_key(absent), dir.join(absent));
+        // A regular file cannot be treated as an absent leaf.
+        assert!(missing_file_key(relative).is_none());
+    }
+}
+
 fn main() {
     std::panic::set_hook(Box::new(|info| {
         eprintln!("adapter check failed: {info}");
         std::process::exit(9)
     }));
     views::check();
+    keys::check();
     let mut s = cache::SessionCache::default();
     let file = std::path::Path::new("app.contract");
     for i in 0..2 {

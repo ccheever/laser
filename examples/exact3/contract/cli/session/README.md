@@ -1,11 +1,35 @@
 # Incremental compiler sessions
 
-Interface targets follow PLAN.md v1. See coverage.csv for the implemented subset.
-Session owns its overlay keys, policy reference, observation frames, cache slots,
-statistics, traversal spill and retained program. A compile context borrows the
-session until callback completion. Rust supplies OS completions and unresolved
-parser, graph and driver results. Foreign artifact IDs must stay pinned through
-their last use. All ID arrays use 0xffffffff for absence.
+These are the interface targets for PLAN v1. The four source rows are
+partial. [Coverage](coverage.csv) and [the measurements](research.md)
+distinguish direct replay from the subset invoked by the Rust adapter.
+
+## Ownership
+
+* The session lends a seven-word counter block and three tables to K.
+  K hashes, validates, searches, chooses a victim and writes its index.
+  A miss charges the counter and reserves a key. Completion publishes a
+  clean parse or cancels the reservation. The traversal can keep one
+  spill of up to 1,024 entries. The adapter holds PathBufs, recycles path
+  IDs, calls the parsers and moves or drops Arc payloads at the chosen
+  indices. It also remaps spans and supplies the file summary.
+* The context borrows the session for one compile. K selects overlay
+  keys and looks up the most recent matching pair. Staged replacements
+  publish only on success. The adapter still lends a Rust map to imports,
+  edits and source loading, and obtains filesystem and policy results.
+  It packs raw Unix path bytes for K's ordering and deduplication.
+  Observation frames use disjoint suffixes. Pop the inner frame into the
+  parent on both ordinary refusal and success.
+* Retention consumes an offer at most once. K selects reuse, retention,
+  stale state and scan invalidation. Rust supplies structural comparisons,
+  parses, design scans, capture and clone operations on graph values.
+* Each ID is a borrowed or pinned reference. 0xffffffff means absent.
+  A short loan leaves the old public root live. Supply more backing and
+  retry. Discard unpublished work on a trap. Rust drives compiler callbacks
+  in the integrated run. [The request interface](NOTES.md) exercises
+  sequencing, cancellation and stale replies directly in K.
+
+## Interface
 
 | Rust module | Item | K counterpart | Owner |
 |---|---|---|---|
@@ -70,6 +94,38 @@ their last use. All ID arrays use 0xffffffff for absence.
 | retained | retention_build_in, check_path_reusing_in, verifying | cli_ plus function name | Compilation |
 | session | with_cx | cli_compile_session_with_cx | Session |
 
-Run ./check.sh with the PORTING.md environment. Benchmark workload will compare
-the same nested source path observations on optimized builds, recording paired
-elapsed times and storage costs. No performance gate.
+## Checks
+
+Source the lane environment. From other checkouts set the variables in
+PORTING.md including RUST_TREE, K_PIN, EXACT3_PIN and RUSTUP_TOOLCHAIN.
+Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
+
+* `./check.sh` stages shared.lsrk and base snapshot 006, joins the modules
+  in `order`, verifies and builds a release library. It regenerates the
+  Rust vectors and compares them byte for byte before running the three
+  test arms, Wasm32, targeted mutations, binding controls and generated
+  byte and path comparisons. It runs the unchanged contract and
+  exact-agent-mcp tests in a private copy with only the four source
+  files adapted. It writes evidence.json even on integration failure.
+* `./check.sh --control` runs all failed names and the eight assigned
+  cases against a separate unmodified copy of the pin. It preserves
+  the Cargo exit code. See control.json and the raw logs under
+  CARGO_TARGET_DIR/contract-session.
+* `./check.sh --differential` skips integration and writes differential.json
+  there. `./check.sh --k-only` uses committed vectors without a Rust build.
+  `./check.sh --refresh` updates the vectors from the pinned source.
+* `./oracle/mutate.sh cache callbacks cx observe path_order retained session`
+  samples 40 faults per implementation with kmutate and replays the
+  committed cases in Wasm. The import list has no executable statements.
+* `./check.sh bench` prints raw nanoseconds for alternating pairs of
+  10,000 nested observation turns and separate one-turn allocation counts.
+  See [paired times](bench-paths.csv) and [allocation requests](memory.csv).
+
+## Scaffolding
+
+The oracle, checks, committed vectors and benchmark total 1,961 lines
+(check.sh and the top-level files in oracle). The adapter, staging and
+control scripts in oracle/adapter total 645 lines. Both figures exclude
+failure logs and generated bindings. Neither counts toward the 1,045
+assigned source lines. The group implementation has 619 lines including
+its imports, excluding the shared schema and vendored base helpers.
