@@ -72,5 +72,24 @@ Each new probe was run against the mutant it targets, and it fails there. The li
 
 ## Rows
 
-`coverage.csv` names what Rust still owns in each row. See that file and
-the summary for the statuses after this round.
+| file | before | now | what Rust still does |
+|---|---|---|---|
+| src/lib.rs | partial | complete, 3 | binds the const FetchLink callbacks, encodes plan rows and argument Values into words, materializes HttpRequest and Failure |
+| src/select.rs | partial | complete, 3 | materializes published Values |
+| src/select/paged/link.rs | partial | complete, 3 | lends URL scratch and doubles it on K's status 7, materializes failure tags |
+| other source rows | complete, 3 | complete, 3 | unchanged; see `coverage.csv` |
+
+## Summary of the final run
+
+`./check.sh` from a fresh clone at aac499115, compiler 335a4d45, new
+CARGO_TARGET_DIR and empty LASER_CACHE_DIR: exit 0 in 1,334 s. The
+evidence is the committed `evidence.json`. Later commits change only
+`oracle/bench.rs`, documentation and that file.
+
+- Lean: main 2,082/4,157, diagnostic 1,064/1,763, replay 2,126/4,244, portable and diagnostic wasm32 as main and diagnostic.
+- Control 32/0 and origin-control 177/2. Rung 3 is the same through K.
+- Three-arm suite 628/628 and messages 22/22. Native and Wasm replay 464/464 each.
+- Generated comparison: 1,000,000 per entry for 12 entries. All 12 entries returned from K, and all 12 bypasses were refused.
+- Regressions: 99/99. Grammar: 1,000,000 per entry for 4 entries.
+- Seeded mutations: 40/40. kmutate: 424 of 440 refused, 16 equivalent.
+- Vendored: 7 base files equal snapshot 006, and 55 other files equal their sources.

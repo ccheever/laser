@@ -280,18 +280,24 @@ The original ASCII baseline in oracle/bench.csv used 24,500 operations
 per arm. Rust took 12.77–13.38 ms and allocated 1,045,000 bytes. K took
 3.73–3.81 ms and allocated 713,500 bytes. This predates wider escaping.
 
-The current workload in oracle/bench-wide.csv adds numeric addresses,
-IPv6, escaped text and international names. Each round visits 95 inputs
-500 times for 47,500 normalizations per arm. Median elapsed time was
-58.43 ms in Rust and 52.72 ms in K. The lender allocates scratch
-for preprocessing and IDNA even on plain ASCII. Total allocation rose
-to 11,613,500 bytes in the K path versus 2,219,500 in Rust. This is a
-memory regression. The earlier version at 68a3854b9 used 4,124,500
-bytes on the K path, with fixed-size stack buffers that could reject
-valid long inputs. This run used ./check.sh bench
-with the same joined K as the main comparison. Timing varied
-substantially on the shared machine. This workload says little about
-projection or overall runtime speed.
+The current workload in oracle/bench-wide.csv is every row of
+oracle/urls.tsv: 138 inputs, now including the audit URLs and a host of
+50 × `㍿.` that expands past the first loan. Each round visits them 500
+times, 69,000 normalizations per arm, on 335a4d45. The K arm lends as the
+adapter does: four bytes per input byte plus 16, doubled on each retry.
+Rust took 27.6–51.3 ms per round (median 28.6) and K 37.7–67.0 ms
+(median 41.9). K was slower in all eight pairs, by 8.7 to 21.8 ms.
+Allocation was 6,731,500 bytes for Rust and 56,081,000 for the K path.
+This is a regression from the earlier approximate parser, which took
+52.72 ms against Rust's 58.43 ms on 95 inputs, and from its 11,613,500
+bytes. That parser gave wrong answers on the audited inputs. The new one
+writes into three lent slices sized for the worst IDNA expansion
+(`fetch_host` asks for 32 bytes per host byte before a percent-encoded or
+non-ASCII host), and the lender zero-fills them on every call. A K-side
+size estimate, or a lender that reuses one scratch allocation, would
+remove most of the allocation. Neither is measured yet. The machine was
+shared (load average 85–100 on 96 cores), and the first rounds of each
+arm were slower.
 
 ## Authoring
 
@@ -331,14 +337,15 @@ all 40 targeted changes on 2f0700f0.
 
 ## Reproduction notes
 
-The gate has 572 main three-arm tests. These cover 352 compact frames,
-95 URL normalizations, 35 requests, 54 continuation checks, one
-capacity and retry test, one numeric comparison test and 34 private
-probes. The diagnostic suite
-includes five page errors, eight failure callbacks, seven private
-probes and two vendored js/value checks.
-The seed suite checks 36 main and four diagnostic changes. Counts for
-each integrated test executable are in evidence.json.
+The gate has 628 main three-arm tests on 335a4d45. These cover 352
+compact frames, 138 URL normalizations, 35 requests, 54 continuation
+checks, one capacity and retry test, one numeric comparison test and 47
+private probes. The diagnostic suite includes five page errors, eight
+failure callbacks, seven private probes and two vendored js/value checks.
+The seed suite checks 36 main and four diagnostic changes. The audit
+stage replays 99 reported inputs and 1,000,000 grammar inputs for each
+of four entries. Counts for each integrated test executable are in
+evidence.json.
 
 Coverage uses wc -l, counting newline bytes. The brief counted one
 additional line per file. The 12 files total 4,063 lines, comprising
