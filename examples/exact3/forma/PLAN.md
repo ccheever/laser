@@ -23,15 +23,14 @@ identifies the writer responsible for replay, including cross-group tests.
 layout contract, separate from evidence of implemented behaviour. Use one
 declaration per name. Private representations with an invariant stay inside
 their owning module. A public row is data to validate, never a capability.
-Compilers dc92ac9b and 378c10b8 accept sibling imports of pure fixed-width
-public integer records. Stage files as siblings in scratch. For example,
+Use sibling imports for public integer records. Stage files as siblings in scratch. For example,
 
 ```text
 from "types.lsrk" import FormaScan
 ```
 
-Import the same declaration in each native consumer. Only scalar and slice
-calls cross module boundaries. Sums use a tag in Rust declaration order
+Import the same declaration in each consumer. The cross-module check
+passes each record as an argument on native and Wasm with compiler update 3. Sums use a tag in Rust declaration order
 from zero, with payload fields in the same row. The comments identify the
 tags. Zero inactive fields. Use the named payload row ID for a compound
 variant and the scalar field for a number. Store raw float bits, never
@@ -64,9 +63,9 @@ all 104 declarations and read all 377 fields in one graph. Import only
 the names actually used. A separate two-file experiment emitted a
 native static library and ABI, and a three-file test also passed Pilot.
 The combined runner retains a flat build to share the explicit target
-verification, single ABI, replay vectors and mutations. For calls taking
-records or arenas, single-file owner backends and explicit targets
-(including wasm32), assemble only the needed closure in scratch. Put types once, then vendored dependencies
+verification, single ABI, replay vectors and mutations. For the shared ABI, owner backends and replay builds,
+assemble only the needed closure in scratch. Explicit targets and
+integer record arguments now also work with sibling imports. Put types once, then vendored dependencies
 in their provider order, then the groups in the order below, then the
 entry or test. Remove resolved sibling import lines and lower visibility of
 shared rows for single-file builds as needed. Keep all Forma globals

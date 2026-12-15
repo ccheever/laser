@@ -1,5 +1,5 @@
 """One group owns its vectors, adapters and coverage. Share build mechanics."""
-import csv
+import faults
 import hashlib
 import importlib.util
 import json
@@ -83,15 +83,7 @@ def run():
     result=json.loads(c.run(c.laser,'test',program,'--json'))
     assert result['ok'] and result['arms']==c.arms and result['passed']>0
     c.stage.update(arms=c.arms,passed=result['passed'],refused=[])
-    for source,label,before,after in csv.reader(open(local/'mutations.tsv'),delimiter='\t'):
-        part=(group/(source+'.lsrk')).read_text()
-        assert body.count(part)==1 and part.count(before)==1 and before!=after,label
-        mutant=c.work/(label+'.lsrk')
-        c.write(mutant,body.replace(part,part.replace(before,after))+tests)
-        result=json.loads(c.run(c.laser,'test',mutant,'--json',reject=True))
-        assert not result['ok'] and result['failed'] and result['arms']==c.arms,result
-        c.stage['refused'].append(label)
-        print('refused',label,flush=True)
+    faults.run(c,group,body,tests,result['passed'])
     c.stage=report['wasm32']
     c.wasm()
     c.stage=report['rung3']

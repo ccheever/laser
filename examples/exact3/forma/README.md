@@ -241,7 +241,7 @@ combined library have separate results in the combined section.
 It projects the pinned Cargo workspace to Forma and contract-lower
 and removes only other members' dev dependencies to avoid unrelated
 uncached Git sources. Cargo runs offline and locked. The timing and test
-builds use release with LTO off. Compiler 378c10b8 supports the system archiver. The runner records
+builds use release with LTO off. The native library uses the system archiver. The runner records
 the Rust compiler, checks the K pin for drift, and separately runs
 the three ignored full-width dependent cases in a single thread.
 See [evidence](evidence.json) for the exact commands, pins and counts.

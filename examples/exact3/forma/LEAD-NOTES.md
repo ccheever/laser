@@ -78,3 +78,11 @@ PROVIDERS. The production join uses the same closure as the library
 built by the combined runner. A group adapter is applied after the
 preceding adapters, so it can reuse their Rust signatures. No schema
 change was needed for the typed value packets.
+
+## Compiler update 3
+
+The root probe now also passes each record through a sibling function
+on native and wasm32 and reads every field after the call. The joined
+source is still convenient for private dependencies and the exported
+library. Keep one definition per global name. For the 1 MiB replay
+stack use `--wasm-ld-arg -zstack-size=1048576` as a single argument.

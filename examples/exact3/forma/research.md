@@ -355,3 +355,23 @@ same counts as core. The next replay widened to 6,358 rows over 76 tests,
 including the shadow tuple grammar, the 256-atom limit and guard entry at
 reference depths 511 and 512. See the [group evidence](values/evidence.json)
 for the exact integration reached.
+
+## Compiler update 3
+
+The 03:21 merge included the new compiler revision. The checker
+now tests shared arguments directly. One sibling creates each record
+and another reads every field, in addition to both constructing and
+reading the 104 records locally. This also works on wasm32. The earlier
+record-argument and explicit-target limitations no longer apply. The
+production assembly remains flat to select private provider closures
+and to expose a single ABI for the scratch Rust bindings.
+
+Recompiling the immutable vectors dominated the values mutation run.
+The group check now shares constants and unaltered functions within
+a batch. For each fault the generator copies the changed function and
+its transitive callers under a unique prefix. It preserves string
+literals, comments and the vector inputs. Each exported fault test
+requires a disagreement with the Rust oracle. The control must first
+pass every test. Each fault must then be detected separately on the
+optimized, sanitized and Pilot builds. The native kmutate sweep still
+alters one K file at a time in independent copies.
