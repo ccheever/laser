@@ -451,3 +451,13 @@ message comes from the caller. The K pass selects the disposition,
 writes method-shadowing messages and appends edit IDs. A capacity
 test retries three calls after the last edit exhausts its loan. The
 expression group still needs to produce these calls in integrated K.
+
+[observed] Six targeted call-resolution changes failed their expected
+assertions. The 24-source module built for native64 and Wasm without
+a Rust tree. A seed-1 sample of five shared constants accepted a
+change of CS_TOKEN_FULL from 4 to 5. The checks compared two uses of
+the same constant. The lexer tests now check each numeric refusal code
+at the external boundary. An additional case checks overflowing line
+and column origins and an exact endpoint at u32::MAX. The unmodified
+module passed 62/62 three-arm tests, and the same mutation failed
+test_cs_no_publication on all three builds.
