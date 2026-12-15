@@ -40,7 +40,29 @@ fn manifest(i:usize, val:&str, q:&str, seed:usize)->String{
     format!("{{\n\"host\":{{\"macos\":{{{w}}}}}}}")
 }
 
+// Every list of zero to seven names, including duplicates in each heap
+// position. Use the original validator as the oracle, even for empty lists.
+fn launch_lists() -> (usize, usize) {
+    let mut total = 0;
+    let mut refused = 0;
+    for len in 0..=7 {
+        for mut n in 0..5usize.pow(len) {
+            let names: Vec<_> = (0..len).map(|_| {
+                let c = char::from(b'a' + (n % 5) as u8);
+                n /= 5;
+                c.to_string()
+            }).collect();
+            let valid = launch::validate(&names).is_ok();
+            assert_eq!(valid, k::mac_launch_valid(&pack(&names)).unwrap(), "{names:?}");
+            total += 1;
+            refused += usize::from(!valid);
+        }
+    }
+    (total, refused)
+}
+
 pub(super) fn compare(){
+    let (lists, duplicates) = launch_lists();
     let mut seed=0x1252_0041u64;
     let mut count=0;
     let mut invalid=0;
@@ -139,5 +161,5 @@ pub(super) fn compare(){
         }
         count+=1;
     }
-    println!(r#"{{"seed":"0x12520041","per_entry":{count},"pack_refusals":{pack_refusals},"manifest_refusals":{refused},"invalid_utf8":{invalid}}}"#);
+    println!(r#"{{"seed":"0x12520041","per_entry":{count},"launch_lists":{lists},"duplicate_lists":{duplicates},"pack_refusals":{pack_refusals},"manifest_refusals":{refused},"invalid_utf8":{invalid}}}"#);
 }

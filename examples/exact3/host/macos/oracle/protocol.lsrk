@@ -303,6 +303,18 @@ pub fn test_mac_launch_order() -> bool:
 	if mac_launch_order(count:3,left:b"",right:b"",edit state:st.as_mut_slice())!=3: return false
 	return mac_launch_order(count:3,left:b"",right:b"",edit state:st.as_mut_slice())==4
 
+pub fn test_mac_launch_heap_sift() -> bool:
+	facets fuel
+	let distinct=b"\x01\x00\x00\x00b\x01\x00\x00\x00c\x01\x00\x00\x00a"
+	let repeated=b"\x01\x00\x00\x00b\x01\x00\x00\x00b\x01\x00\x00\x00a"
+	return mac_launch_valid(distinct) and not mac_launch_valid(repeated)
+
+pub fn test_mac_launch_heap_parents() -> bool:
+	facets fuel
+	let distinct=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00d\x01\x00\x00\x00c"
+	let repeated=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00b\x01\x00\x00\x00c"
+	return mac_launch_valid(distinct) and not mac_launch_valid(repeated)
+
 pub fn test_mac_launch_many() -> bool:
 	facets fuel
 	let s=b"\x01\x00\x00\x00d\x02\x00\x00\x00aa\x01\x00\x00\x00z\x01\x00\x00\x00c\x01\x00\x00\x00a\x01\x00\x00\x00b\x02\x00\x00\x00aa"

@@ -18,7 +18,7 @@ mod adapter {
         if skip { eprintln!("bypassed {name}"); }
         skip
     }
-    pub fn note(_: &str) {}
+    include!("order_check.rs");
     pub fn render(f: impl Fn(&mut [u8]) -> Result<u64, k::LaserError>) -> String {
         let mut bytes = vec![0; f(&mut []).unwrap() as usize];
         assert_eq!(f(&mut bytes).unwrap(), bytes.len() as u64);
@@ -86,17 +86,7 @@ fn answers() {
     for value in ["Resources/plan.bin", "Resources/a", "Resources/a", "Resources/a/b"] {
         assert_eq!(reserve(value, &mut stock), candidate::add(value, &mut records));
     }
-    let paths: Vec<_> = ["z.swift", "a.swift", "Ä.swift", "a.swift"].iter().map(PathBuf::from).collect();
-    // First merge compares z.swift and a.swift. A bypass leaves slot
-    // zero selected, which disagrees with the stock PathBuf order.
-    let mut pair = paths[..2].to_vec();
-    pair.sort();
-    let mut cursors = [1, 0, 0, 1, 0];
-    k::mac_launch_order(2, b"z.swift", b"a.swift", &mut cursors).unwrap();
-    assert_eq!(pair[0], paths[cursors[4] as usize]);
-    let mut sorted = paths.clone();
-    sorted.sort();
-    assert_eq!(sorted, adapter::ordered(paths));
+    adapter::check_order();
 
     let tests = dir.join("tests");
     let tabs = fs::read_to_string(tests.join("tabs/selection.rs")).unwrap();
