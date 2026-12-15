@@ -113,7 +113,7 @@ fn loc_unmatched_url(edit a: Slice[u32], s: u32) -> u32:
   let pair=loc_encode_destination(edit a: a, v: d)
   return loc_join_query(edit a: a, path: canonical, query: loc_get(a: a, p: pair, i: 1))
 
-fn loc_fallback(edit a: Slice[u32], s: u32, frag: bool) -> u32:
+fn loc_fallback(edit a: Slice[u32], s: u32, frag: bool, legacy: bool) -> u32:
   facets no_gc, fuel
   let old=a[5]
   let trie=a[23]
@@ -121,6 +121,13 @@ fn loc_fallback(edit a: Slice[u32], s: u32, frag: bool) -> u32:
   if loc_head(a: a, xs: old)==0: return loc_undeclared(edit a: a)
   let row=loc_route(edit a: a, fields: loc_split(edit a: a, s: loc_lit(edit a: a, b: b"notfound|/||M"), c: 124, start: 0))
   let _=loc_set(edit a: a, p: row, i: 2, v: loc_defs(a: a, row: a[10]))
+  // Legacy canonical uses Rust's struct update from the first live route.
+  // Typed canonical deliberately constructs a main-only, context-free row.
+  if legacy:
+    let first=loc_val(a: a, e: loc_head(a: a, xs: old))
+    let _=loc_set(edit a: a, p: row, i: 3, v: loc_places(a: a, row: first))
+    let _=loc_set(edit a: a, p: row, i: 4, v: loc_contexts(a: a, row: first))
+    let _=loc_set(edit a: a, p: row, i: 5, v: loc_implied(a: a, row: first))
   let rows=loc_list(edit a: a)
   let _=loc_push(edit a: a, xs: rows, k: loc_rname(a: a, row: row), v: row)
   a[5]=rows
@@ -154,7 +161,7 @@ fn loc_canonical(edit a: Slice[u32], s: u32, frag: bool, legacy: bool) -> u32:
   let nodes=loc_open(edit a: a, s: s, frag: frag)
   if a[2]!=5 or a[10]==0: return loc_url(edit a: a, nodes: nodes, frag: frag)
   let _=loc_reset_error(edit a: a)
-  return loc_fallback(edit a: a, s: s, frag: frag)
+  return loc_fallback(edit a: a, s: s, frag: frag, legacy: legacy)
 
 fn loc_match_route_names(edit a: Slice[u32], s: u32) -> u32:
   facets no_gc, fuel

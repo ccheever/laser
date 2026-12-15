@@ -621,3 +621,19 @@ to a potentially exhausted index. cs_p_word tests an identifier
 in mode zero or punctuation in mode one. Mode two consumes matched
 punctuation. Status one means a match, zero a miss, and CS_NONE
 an invalid loan. Value holds the resulting cursor.
+
+## Recovery entry points
+
+cs_p_optional_pass detects the exact byte spelling anywhere in
+the input. A hit enables the grammar pass. Only type positions
+may contribute canonical edits. cs_p_recovery_result receives
+the lexical refusal count, a candidate file handle or CS_NONE,
+and the number of margins. Value selects the margin count for
+the candidate. Status one requests refusal merging and removal
+of the candidate even if its margins were just filled in.
+
+For cs_p_attribute_boundary, pass the attribute name index, token
+count and CS_NONE to find the start of the expression. Resume with
+the position after the expression to select its final token. Use
+the selected token's span so closing delimiters stay part of the
+value. A truncated loan or invalid completion returns CS_NONE.

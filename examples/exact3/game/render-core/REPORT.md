@@ -496,3 +496,9 @@ The ledger audit before publishing frame evidence stopped at
 `assert set(joined['group_checks']) == set(groups) - {'schedule'}`.
 That evidence was still for the previous pass integration. The
 audit requires one combined run with all groups present.
+
+## Repository check after f871cbfb9
+
+The offline npm run check passed the budgets, 22 regression cases,
+issue format and 1,707 references across 271 LLP documents. There
+were no errors or unchecked references.

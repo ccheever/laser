@@ -115,3 +115,17 @@ replace('model_picture.rs','pub(crate) fn build_rgba_chain','fn picture_fault',(
 replace('model_picture.rs','fn first_level','pub fn transcode_record_to_astc4x4','')
 replace('model_picture.rs','use exact_game_asset::model_picture::','use exact_game_asset::AssetBundle;', 'use exact_game_asset::model_picture::{self, Encoding};')
 replace('model_picture.rs','use exact_game_core::math;','/// Decodes a PNG once','')
+replace('disk.rs','/// A temporary file', '/// A bake on a directory, made','')
+replace('disk.rs','pub fn write_dir_between(', '/// Bakes the files under `assets` into',(here/'publish.rs').read_text())
+replace('disk.rs','    for row in bytes.chunks_exact(24)', '    memo\n}',"""
+    let mut index=0;
+    let mut words=[0;3];
+    let mut name=[0;24];
+    while ab_bridge::ab_memo_row(&bytes,index,&mut words,&mut name).unwrap(){
+        index+=1;
+        if let Ok(record)=std::fs::read(out.join(std::str::from_utf8(&name).unwrap())){
+            let [key,digest,size]=words;
+            memo.0.insert(key,Made{digest,clips:vec![],source:[size as u32,(size>>32) as u32],record:record.into()});
+        }
+    }
+""")

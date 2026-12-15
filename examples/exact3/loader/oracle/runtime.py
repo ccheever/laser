@@ -15,7 +15,7 @@ static void loader_record_entry(const char *name) {
     if (!log || fprintf(log, "%s\n", name) < 0 || fclose(log)) abort();
 }
 """
-DEFINITION = re.compile(r"^(?:static )?uint32_t (?:laser|launch|provider)_(loader_\w+|plan_adapter_decode)\(.*?\) \{", re.M)
+DEFINITION = re.compile(r"^(?:static )?uint32_t (?:laser|launch|provider)_(loader_\w+|plan_adapter_decode|plan_semantics_lookup)\(.*?\) \{", re.M)
 
 def instrument(directory):
     counters=slots()
@@ -51,6 +51,7 @@ def functions():
             for p in sorted(Path(".").glob("*.lsrk"))}
 
     local["vendor/plan/codec/oracle/adapter/decode.lsrk"]=["plan_adapter_decode"]
+    local["vendor/plan/semantics/oracle/adapter/edits.lsrk"]=["plan_semantics_lookup"]
     return local
 
 def coverage(log):
@@ -76,7 +77,7 @@ def observe_sites(src=None,update=None):
             site=f"{key}.{seen[key]}"
             sites.append(site)
             return f'crate::observed!("{site}", {counters[name]}, {name}, '
-        observed=re.sub(r'\b(loader_\w+|model_delivered|plan_adapter_decode)\(',wrap,original)
+        observed=re.sub(r'\b(loader_\w+|model_delivered|plan_adapter_decode|plan_semantics_lookup)\(',wrap,original)
         if src and observed!=original:
             file=src/p.name
             source=file.read_text()

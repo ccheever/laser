@@ -5,10 +5,14 @@ root=Path.cwd()
 env=os.environ
 target=Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(exist_ok=True,parents=True)
-tree=Path(env['RUST_TREE']).resolve()
+tree=Path(env['RUST_TREE']).resolve() if 'RUST_TREE' in env else None
+env['CARGO_TARGET_DIR']=str(target)
 work=target/'local-server'
 work.mkdir(exist_ok=True)
-laser=env['LASER']
+laser=shutil.which(env['LASER'])
+assert laser
+if sys.argv[1:2]!=['probe']:
+    print('results',work,flush=True)
 commands=[]
 def run(*args,cwd=None,fail=False):
     if cwd is None: cwd=work
@@ -31,6 +35,16 @@ def mirror():
             stage.rename(dst)
     return dst
 pkg='exact-pkg-local-server'
+def limits():
+    dest=mirror()
+    ex=dest/'modules/packages/local-server/examples'
+    shutil.copyfile(root/'oracle/limits.rs',ex/'limits.rs')
+    run('cargo','build','--locked','--offline','-p',pkg,'--example','limits',cwd=dest)
+    log=run(target/'debug/examples/limits')
+    lines=[x for x in log.splitlines() if x.startswith('ls_check_reducer(')]
+    assert lines and any('tag: 4,' in x for x in lines) and any('tag: 5,' in x for x in lines),log
+    return ''.join(x+'\n' for x in lines)
+
 def harvest():
     dest=mirror()
     base=dest/'modules/packages/local-server'
@@ -56,7 +70,7 @@ def harvest():
     shutil.copyfile(root/'oracle/common.inc.rs',base/'examples/common.inc')
     shutil.copyfile(root/'oracle/main.rs',base/'examples/harvest.rs')
     run('cargo','build','--locked','--offline','-p',pkg,'--example','harvest',cwd=dest)
-    return run(target/'debug/examples/harvest')
+    return run(target/'debug/examples/harvest')+limits()
 def generate():
     dest=mirror()
     ex=dest/'modules/packages/local-server/examples'
@@ -128,9 +142,10 @@ if sys.argv[1:2]==['probe']:
         print(wasm(slice_program(joined,sys.argv[2]) if len(sys.argv)>2 else joined))
     sys.exit()
 if sys.argv[1:2]==['scan']:
-    print(scan(sys.argv[2:] or sorted(p.name for p in root.glob('*.lsrk'))))
+    sample_all(sys.argv[2:] or sorted(p.name for p in root.glob('*.lsrk')))
     sys.exit()
 if sys.argv[1:]==['build']:
+    snapshots()
     print(build())
     sys.exit()
 if sys.argv[1:]==['replay']:
@@ -151,21 +166,30 @@ if sys.argv[1:] not in ([],['collect']):
     sys.exit('usage: ./check.sh [bench|build|replay|probe|scan|collect]')
 assert evidence['rustc'].split()[1]==(tree/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1]
 evidence['binary_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
-answers=harvest()
-assert answers==(root/'oracle/vectors.txt').read_text(),'Rust answers changed'
-total=replay(answers)
-private=total-len(answers.splitlines())
-assert private>0
-portable=wasm(program(answers))
-assert portable==total
-count,reverse=generate()
-evidence['rung2']=dict(vectors=total-private,private=private,
-    arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=count,reverse_query_pairs=reverse)
-evidence['rung3']=integrate()
-evidence['dependent_hourly']=swift_check()
-evidence['rung2']['mutated_port_failures']=replay(answers,True)
+# Keep kmutate isolated from the reference and the Cargo overlay.
+sampler=None
+if not sys.argv[1:]:
+    sampler=subprocess.Popen(['./check.sh','scan'],cwd=root)
+try:
+    answers=harvest()
+    assert answers==(root/'oracle/vectors.txt').read_text(),'Rust answers changed'
+    total=replay(answers)
+    private=total-len(answers.splitlines())
+    assert private>0
+    portable=wasm(program(answers))
+    assert portable==total
+    count,reverse=generate()
+    evidence['rung2']=dict(vectors=total-private,private=private,
+        arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=count,reverse_query_pairs=reverse)
+    evidence['rung3']=integrate()
+    evidence['dependent_hourly']=swift_check()
+    evidence['rung2']['mutated_port_failures']=replay(answers,True)
+finally:
+    if sampler:
+        assert sampler.wait()==0,'mutation campaign failed'
 files=sorted(p.name for p in root.glob('*.lsrk'))
-evidence['rung2']['mutations']=scan(files,collect=sys.argv[1:]==['collect'])
-evidence['rung2']['scan_mode']='separate scan commands' if sys.argv[1:] else 'in process'
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+evidence['rung2']['mutations']=scan(files,collect=True)
+write_samples(files)
+evidence['rung2']['scan_mode']='separate scan commands' if sys.argv[1:] else 'check.sh scan'
+(work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('checks passed',total,'three-arm and wasm cases',flush=True)
