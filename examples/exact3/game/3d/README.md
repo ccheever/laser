@@ -14,8 +14,11 @@ Values and sun cover six Rust sources (1,355 lines) and seven unchanged
 Rust tests (1,608 lines). Local lights add the point and spot illuminance
 methods, projection and a retained grid. The grid records membership
 changes and issues ordered uploads. Its disposable adapter retains
-opaque buffers of K's requested sizes. The lamp registry, socket access
-and frame orchestration are still in Rust. Ten other groups cover 107 files. The renderer, GPU, scene, animation, streaming and
+opaque buffers of K's requested sizes. K also owns lamp
+registration, sorted rows, cache relocation, pose interpolation, socket
+and shadow placement, view lifetime, work totals and local shader edits.
+The adapter transports the renderer's socket matrices, pose caches,
+buffers and typed callbacks. Ten other groups cover 107 files. The renderer, GPU, scene, animation, streaming and
 asset owners still execute their original bodies in the integration.
 
 The directional shadow port fits up to three cascades, emits depth and
@@ -117,7 +120,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
 | `./check.sh integrate` | Run just the build and disposable integration |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
-| `./clusters/check.sh` | Compare point and spot samples, projection, membership, ranking and ordered grid writes |
+| `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
 | `./sun/check.sh` | Run the standalone directional shader, registration and camera differential |
 | `./sun/check.sh bench` | Measure shifted perspective fitting at three cascades |
 
@@ -144,10 +147,10 @@ development-profile failure.
 ## Scaffolding
 
 The shared schema has 705 lines. The values implementation has 586
-and the sun implementation has 348. Local lights currently add 552.
-The root, sun and cluster oracles outside the adapters contain 2,421
-Rust, 833 Python, 515 K and 14 JavaScript lines. The adapters contain
-1,129 Rust and 312 Python lines including templates and observers.
+and the sun implementation has 348. Local lights currently add 998.
+The root, sun and cluster oracles outside the adapters contain 3,303
+Rust, 1,031 Python, 972 K and 14 JavaScript lines. The adapters contain
+1,473 Rust and 441 Python lines including templates and observers.
 The three shell drivers have 31 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

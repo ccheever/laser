@@ -11,7 +11,7 @@ Each Rust file appears in one assignment.
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
 | No evidence in this lane | 120 | 32,520 | 32 sources, 80 tests and eight examples |
-| 1 only | 1 | 422 | Partial lamp registration and validation |
+| 1 only | 1 | 422 | Lamp owner and callbacks pending full gate |
 | 2 only | 0 | 0 | |
 | 3, integrated | 21 | 4,431 | Eight complete sources (1,820) and 13 replayed test files (2,611) |
 | 4 | 0 | 0 | Reserved for the coordinator |
@@ -23,7 +23,7 @@ evidence.json. All build output is in scratch. No reference source,
 shipping code or compiler was edited.
 
 * The 142 paths, file counts, 13 groups, dependency order, single-writer
-  rule, three coverage ledgers, 263 vendor checksums and frozen schema passed
+  rule, three coverage ledgers, 309 vendor checksums and frozen schema passed
   validation. The 91 record tests read all 502 fields on native optimized,
   sanitizer and Pilot builds. The independent multi-file test also passed
   on all three builds and Wasm. A separate build with RUST_TREE set
@@ -147,10 +147,26 @@ lifetime (E0700). A short writable slice needed take_mut (LSR0105).
 The separate native fault probe rejected early returns in all 87
 current lead bindings.
 
+## Latest integration probes
+
+The combined receipt above predates the complete lamp adapter. Its
+replacement is running. The separate callback build verified on native64
+and wasm32 with 863 approved sites and 470 residual checks on each.
+It passed 232 active 3D tests and five sky tests in release, four terrain
+and four foliage cases, 39 sun and 41 cluster development cases, all
+eight lamp units and both explicitly selected ignored cluster cases.
+The picture and timing runs added 3,007 frames and 27,323 ordered
+writes. A separate probe rejected all 102 early-return injections.
+The tolerance harness matched 185 lights and 3,844 samples on Wasm.
+
+The first frame mutation sweep reported `40 seeded, 35 refused, 0 timed
+out, 5 SURVIVED`. Additional malformed and exact-boundary loans exercise
+the missed tile checks. A fresh sweep is running.
+
 ## Remaining work
 
-Ten ready groups remain open. The lead is porting retained lamp rows,
-per-view state and frame orchestration. The other groups’ path lists, owners,
+Ten ready groups remain open. The lead is verifying local lights
+and the browser example's frame stream and CPU loop. The other groups’ path lists, owners,
 prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
 Their code and test adapters have not landed here. Integrate them in
 provider order before claiming any whole-crate rung. The separate
