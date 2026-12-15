@@ -47,17 +47,19 @@ No new library dependency was needed.
 
 ## Saved children and ancestry
 
-[Observed] The overlay set is an ordered u32 loan. Lookup is binary and
-insertion shifts the tail. The job directory currently scans packed keys.
-This gives up Rust's paged lookup and BTreeSet insertion cost. The cold
-Rust interface exposes a borrowed BTreeSet, so the adapter mirrors accepted
-insertions into that projection. K owns duplicate handling, range union,
-clamping, resume and checkpoint decisions. The current list clone, prefix,
+[Observed] The runtime directory and overlay set use the same compressed
+binary radix index with 64-bit keys. Every descent tests a lower bit.
+The tree takes eight u64 words per live entry at peak size, plus any
+reserved Vec capacity. Deletion recycles a branch and leaf without
+shifting a suffix. The unmodified cold solver ABI requires a borrowed
+BTreeSet. Rust materializes that view on first borrow and invalidates it
+on insertion. The lead's separate compact session interface still uses
+a linear directory and shifted u32 overlay array. The current list clone, prefix,
 replacement and arena effects are requests to the list and graph owners.
-Retirement consumes one mark or overlay per iterator step. The ten cases
+Retirement consumes one mark or overlay per iterator step. The twelve cases
 reach 700 children. Counting and summing patched
 positions missed possible permutations, so the final replay also checks
-strictly increasing indices against an eleven-word bitmap of Rust's exact
+each replacement against an eleven-word bitmap of Rust's exact
 replacement set. Poll counts, clamped ranges and resulting lengths must
 agree as well.
 
@@ -84,7 +86,9 @@ the original rollback checks. The byte vectors exercise retry after eight
 bytes and a maximal u64 session. The renderer validates
 all byte spans and question ranges before writing. The producer supplies
 UTF-8 Debug strings.
-Sorting by insertion can be quadratic on reversed input. The dump is a
+K heap-sorts row handles and partitions the owner multiset by its 32
+bits. A row offset breaks exact ties. The arena IDs must be strictly
+increasing before the merge can consume the multiset. The dump is a
 debug path and does not enter layout scheduling.
 
 [Observed] The first combined build at e1c90be60 stopped with
@@ -104,11 +108,11 @@ bodies. All Cargo builds use the original versions with the pinned Rust
 toolchain. The unchanged test suites give 115 layout and 65 grid passes
 both before and after replacing the group. These include the two compile
 failures expected by rustdoc and the release linkage test. The instrumented
-layout count includes five additional private tests. It is not an
-additional 120 stock cases.
+layout count includes six additional private tests. The same stock tests
+are counted once.
 
-[Observed] The 385 distinct transition vectors comprise 155 recordings,
-205 parent comparisons, ten saved lists, five dirty ranges and ten isolated
+[Observed] The 387 distinct transition vectors comprise 155 recordings,
+205 parent comparisons, twelve saved lists, five dirty ranges and ten isolated
 comparisons. Guard inputs are enumerated separately.
 The trace saw six flag patterns from 53 fixture names, including two of
 the private probes. The enumerator covers all 192 legal combinations. The original tests
@@ -118,6 +122,8 @@ rejects a stale generation, fills a one-slot arena, observes a fragment,
 applies the scene lookup, checks a stale patch key, rejects an invalid
 retain and returns the observation hold. Jobs and txn supply the scheduling
 and journal services in the full port.
+
+## Historical results before independent review
 
 [Observed] kmutate tried 40 changes per production file during development.
 Of 240 seeds, 211 were reported refused and 29 survived. Two of those
@@ -146,7 +152,7 @@ A separate build with RUST_TREE, LANE_ROOT and KPORT unset used identical
 K input. The stock, instrumented and integrated copies retained every
 Rust test and example file byte for byte.
 
-## Audit hardening
+### First audit preparation
 
 [Observed] After merging the integration branch, the pinned check passed
 in a Git archive. The portability rerun hashed the whole extracted tree
@@ -178,8 +184,8 @@ counts before their loops fixed the certification error.
 5,853 of 10,380 sites per target, leaving 4,527 runtime checks. The
 group also built both production targets with the reference and lane
 variables unset. The five source rows in coverage.csv total 1,336 Rust
-lines by wc -l. The lead needs to remove the five matching placeholders
-from the shared ledger and update its assignment check as in NOTES.md.
+lines by wc -l. The lead subsequently removed the five matching placeholders
+from the shared ledger and updated its assignment check.
 
 [Observed] A new kmutate sweep tried 40 edits in each of the six
 implementation files. The replay rejected 236 edits. Four are equivalent

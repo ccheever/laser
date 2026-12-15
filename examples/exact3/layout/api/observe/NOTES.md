@@ -1,14 +1,24 @@
 ## For the lead
 
-Remove the five `layout/api/src/incremental/` rows for `children.rs`,
-`observe.rs`, `state.rs`, `state/compare.rs` and `unfinished.rs` from
-the lead's coverage.csv. They are present here at their wc -l counts.
-R6 requires one row per file across all groups. The lead's assignments()
-currently expects the complete path set in the root ledger. Read that
-set from GROUPS.tsv and check it against the union of the root and group
-ledgers. In coverage_summary(), insert each owned group row directly
-and reject duplicates. Comparing with strength(rows[name]) assumes
-a placeholder exists and would raise KeyError after the removal.
+The single-writer ledger change landed. No shared declaration change is
+needed. The lead's work.lsrk still calls the compact bookmark helpers.
+For full-width job integration, lend one zeroed u64 index per directory
+and per overlay set. Use la_obs_find, la_obs_put and la_obs_erase for
+the directory with one-based dense payloads. After a swap removal,
+update the moved key's slot with la_obs_put. Reserve eight words per
+leaf and keep the loan at its high-water length across erasures. A new
+key returns 1, an update 2 and a storage refusal 0. Keep the four header
+words and internal links private to K. Keys may use all 64 bits.
+
+Use la_obs_put with value 1 for overlays and la_obs_lower_leaf for the
+cold ordered view. A zero leaf offset ends the view. Read the index at
+offset + 1. Keep raw dirty endpoints in two u64 words, initialized to
+(u64::MAX, 0). Use la_obs_range for union, la_obs_begin for the nine-word
+u64 cursor, then la_obs_poll. Results 0, 1, 2 and 3 mean done, yield,
+resolve child cursor[5] - 1 and short cursor. Discard an unfinished
+list on a refused resolution. Resume a yield with the unchanged cursor.
+The jobs owner still exposes a borrowed Rust BTreeSet. Replacing that
+API with a range iterator would remove the last Rust projection.
 
 No shared type changes requested. Job and transaction storage remain with their
 respective owners. Keep the production files in SOURCES order.
@@ -56,7 +66,7 @@ planes documented in summary.lsrk, including all outgoing placements.
 
 ### Saved runs
 
-The directory is a live prefix of keys with parallel payloads. Reserve
+The existing compact session directory is a live prefix of keys with parallel payloads. Reserve
 one spare element before keep and swap-remove the payload returned by
 remove. An overwrite or remove transfers the old overlays to graph.
 Use a sorted u32 overlay loan per mark. The spare element for insertion
@@ -77,8 +87,10 @@ each checkpoint. Ancestry result 2 continues, 3 requests a charge.
 
 The comparison cursor holds seven u64 words. Start with zeros, then
 feed each isolated answer to the same cursor. Service its release
-before interpreting a mismatch. A Debug caller supplies already valid
-UTF-8 renderings of foreign types. state.lsrk sorts the table handles,
+before interpreting a mismatch. Use la_obs_debug for recorded answers
+and optional parents. Its tags are layout, measure, intrinsic, absent
+parent and present parent in that order. A Debug caller supplies valid
+UTF-8 renderings of foreign types, including IntrinsicInput and MinMaxSizes. state.lsrk sorts the table handles,
 counts the held references and returns the complete required length.
 The order buffer needs one u32 per table row. Owners needs one u32 per
 row, question and external hold plus one. Retry a short destination.
@@ -92,13 +104,9 @@ unrecognized status. As with state_text, read UTF-8 only on a full write.
 
 ## Checked boundaries
 
-The native wire uses la_obs_index before changing a table. Mode 0
-admits a u32 count, mode 1 reserves the final value and mode 2 maps
-the host's maximum endpoint to LA_OBS_NONE. A successful result has
-bit 32 set. Refuse zero before editing a draft. la_obs_child_range
-requires both endpoints to be finite. A successful range packs the
-inclusive start above the exclusive end. An absent child or overflow
-returns zero.
+The native path passes full-width endpoints and child keys. It refuses
+a missing child or a successor of u64::MAX before changing a mark.
+The compact session still reserves u32::MAX as its unchanged sentinel.
 
 Use la_obs_frame_refusal before taking a frame or downcasting its saved
 payload. Codes 1, 2 and 3 mean no entering frame, no waiting frame and
@@ -107,7 +115,7 @@ A short retirement cursor returns LA_OBS_NONE. A short placement cursor
 returns 2 in the high word. A short entry pair returns 4. Discard the
 unpublished draft on refusal.
 
-The state renderer checks spans, question ranges, count widths and
+The state renderer checks strictly increasing arena IDs, spans, question ranges, count widths and
 scratch capacities before writing. Each supplied UTF-8 span must fit
 within the byte loan. A return of zero signals refusal. A positive length
 larger than the output capacity requests a retry.

@@ -1,8 +1,7 @@
 # Incremental observations
 
 This group implements the five files under `incremental/` assigned to observe in
-[PLAN.md](../PLAN.md). The [coverage ledger](coverage.csv) lists five complete files at
-rung 3. The group joins after core, tree, graph and scene. [SOURCES](SOURCES)
+[PLAN.md](../PLAN.md). The [coverage ledger](coverage.csv) lists four complete files and one partial file at rung 3. The group joins after core, tree, graph and scene. [SOURCES](SOURCES)
 sets the production order. See [NOTES.md](NOTES.md) for the row layout,
 action codes and commit protocol.
 
@@ -32,13 +31,18 @@ decisions, guard priority and diagnostic assembly. Caller-owned buffers
 hold these values across calls. The Rust adapter translates typed values
 and executes requests against the existing cache, arena, transaction,
 list, tree and solver services. It supplies Debug text for foreign values,
-mirrors the BTreeSet borrowed by Rust solvers and raises debug assertions.
+raises debug assertions and materializes a borrowed BTreeSet only for
+the Rust cold solver interface. This projection and the lead session's
+compact directory remain under children.rs in the ledger. The adapter
+uses a compressed binary radix tree in K for live bookmarks and overlays.
+It keeps full-width child indices, including the largest usize, distinct
+from u32 loan offsets.
 A separate test uses the joined K producers. The Rust suites still use
 the Rust scheduler.
 
-The six production files total 1,002 K lines. Scaffolding is separate.
-The ten adapter sources in oracle/adapter total 673 lines including the
-installer. The remaining 28 direct source files in oracle total 1,499
+The seven production files total 1,263 K lines. Scaffolding is separate.
+The ten adapter sources in oracle/adapter total 726 lines including the
+installer. The remaining 32 direct source files in oracle total 1,853
 lines, plus twelve lines in check.sh. Counts exclude vectors, sweep logs,
 generated bindings and build output.
 
@@ -65,7 +69,11 @@ Node, a C compiler and the Wasm linker.
   build runs the replay and fails on any unentered production function.
   The regular test arms and integration library use uninstrumented code. The final pass replaces
   the assigned methods and runs the unchanged layout and grid tests
-  before adding five private probes. Test sources stay untouched.
+  before adding six private probes. The gate compares all staged graph
+  effects with the original arena calls in order. An independent Rust
+  client exercises every binding used by the adapter, then repeats the
+  run once per binding with that entry returning early. Every bypass
+  must fail a client assertion. Test sources stay untouched.
 * `./check.sh build` verifies and builds both production targets without
   a Rust checkout. `./check.sh replay` runs the committed vectors on
   optimized native, native with sanitizers, and Pilot.
