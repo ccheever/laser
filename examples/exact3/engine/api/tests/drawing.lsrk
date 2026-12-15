@@ -20,3 +20,29 @@ pub fn test_ea_draw_failure_paths() -> bool:
 	if ea_list_read(s: b"[[],0]", edit ends: ends.as_mut_slice(), edit bytes: data.as_mut_slice())!=-2: return false
 	ends[0]=2
 	return ea_list_wire(ends: ends.as_slice(), bytes: b"a", frame: false, edit dst: data.as_mut_slice())==-2
+
+pub fn test_ea_drawing_boundary() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,4]=fixed_new()
+	if ea_draw_field(session: 11, stamp: 22, field: 0)!=11 or ea_draw_field(session: 11, stamp: 22, field: 1)!=22: return false
+	if ea_draw_field(session: 11, stamp: 22, field: 2)!=0: return false
+	if ea_ack_words(session: 11, stamp: 0, shown_session: 33, revision: 44, generation: 55, edit w: w.as_mut_slice()): return false
+	if ea_ack_words(session: 11, stamp: 22, shown_session: 33, revision: 44, generation: 55, edit w: w.as_mut_slice().tail_mut(1)): return false
+	if not ea_ack_words(session: 11, stamp: 22, shown_session: 33, revision: 44, generation: 55, edit w: w.as_mut_slice()): return false
+	if w[0]!=22 or w[1]!=33 or w[2]!=44 or w[3]!=55: return false
+	if ea_stamp_equal(first: 0, second: 0) or ea_stamp_equal(first: 1, second: 2) or not ea_stamp_equal(first: 3, second: 3): return false
+	if ea_canvas_check(session: 33, revision: 44, generation: 55, stamp: 22, current_session: 11, current_stamp: 6)!=5: return false
+	if ea_canvas_check(session: 33, revision: 44, generation: 55, stamp: 22, current_session: 33, current_stamp: 6)!=6: return false
+	return ea_canvas_check(session: 33, revision: 44, generation: 55, stamp: 22, current_session: 33, current_stamp: 22)==0
+
+pub fn test_ea_box_limit() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	var w: FixedArray[u32,4]=fixed_new()
+	if ea_failure_read(s: b"{\x22Full\x22:null}", edit text: buf.as_mut_slice())!=3: return false
+	if ea_failure_read(s: b"{\x22Full\x22:1}", edit text: buf.as_mut_slice())!=-2: return false
+	if ea_box_read(s: b"[]", edit words: w.as_mut_slice()): return false
+	for i in 0..<32:
+		if ea_box_wire(words: w.as_slice(), edit dst: buf.as_mut_slice().take_mut(i))!=-1: return false
+	w[0]=1
+	return ea_list_wire(ends: w.as_slice().take(1), bytes: b"a", frame: true, edit dst: buf.as_mut_slice().take_mut(1))==-1

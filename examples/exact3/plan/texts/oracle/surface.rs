@@ -88,6 +88,9 @@ pub fn harvest() {
     emit::<{ record_len("wörld", U) }>("wörld", U);
     let padded = [b"\x7fELF padding".as_slice(), &record, b"tail\0\0"].concat();
     product(&padded);
+    // A malformed duplicate fails at its bad field before conflict detection.
+    product(&[record.as_slice(), MARKER, b"dice\0bad name\0\0"].concat());
+    product(&[record.as_slice(), MARKER, b"dice\0"].concat());
     product(&[padded.as_slice(), &empty, &record].concat());
     product(b"no records here");
     product(&[record.as_slice(), &other].concat());
@@ -133,6 +136,8 @@ pub fn harvest() {
     b.surface("chart", &[("series", one)]);
     compare(&b, &record);
     compare(&b, &all);
+    b.surface("still", &[("extra", one)]);
+    compare(&b, &[record.as_slice(), &empty].concat());
     b.surface("dice", &[("more", one), ("also", one)]);
     compare(&b, &record);
     let mut b = PlanBuilder::new(0, 0);

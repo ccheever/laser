@@ -1,0 +1,288 @@
+
+fn rc_replay_pages(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,64]=fixed_new()
+	var live: u32=0
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<48: return false
+		let start=r.read_u32_le(0)
+		let add=r[8]!=0
+		let span=rc_page_span(start:,remaining: r.read_u32_le(4),total: as_u64(live),add:)
+		let key=start>>12
+		let lo=as_u32(span&65535)
+		let hi=as_u32((span>>16)&65535)
+		if hi!=r.read_u32_le(44): return false
+		if span!=0:
+			if as_u64(key)!=(span>>32) or lo!=(start&4095): return false
+			let edit_result=rc_page_edit(edit words: words.as_mut_slice(),live:,lo:,hi:,add:)
+			if (edit_result&65535)!=as_u64(r.read_u32_le(12)): return false
+			var op: u64=0
+			if live==0: op=1
+			live=as_u32((edit_result>>16)&65535)
+			if live==0: op=2
+			if (edit_result>>32)!=op: return false
+			if rc_page_has(words: words.as_slice(),slot: start)!=(r[20]!=0): return false
+			if rc_page_has(words: words.as_slice(),slot: hi-%1)!=(r[24]!=0): return false
+		if live!=r.read_u32_le(16): return false
+		let a=rc_page_first(words: words.as_slice(),key:,single: false)
+		let b=rc_page_first(words: words.as_slice(),key:,single: true)
+		if (a>>32)!=as_u64(r.read_u32_le(28)) or (a&0xffffffff)!=as_u64(r.read_u32_le(32)): return false
+		if (b>>32)!=as_u64(r.read_u32_le(36)) or (b&0xffffffff)!=as_u64(r.read_u32_le(40)): return false
+		offset+=48
+	return true
+
+pub fn test_rc_bad_page() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,64]=fixed_new()
+	if rc_page_span(start: 0xffffffff,remaining: 2,total: 0,add: true)!=0xffffffffffffffff: return false
+	if rc_page_change(edit words: words.as_mut_slice(),lo: 1,hi: 4097,add: true)!=0xffffffff: return false
+	return rc_page_change(edit words: words.as_mut_slice(),lo: 1,hi: 1,add: true)==0xffffffff
+
+fn rc_replay_runs(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var holes: FixedArray[u64,128]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	var many=false
+	var searched: u32=0
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<24: return false
+		let kind=r.read_u32_le(0)
+		let first=r.read_u32_le(4)
+		let count=r.read_u32_le(8)
+		if kind==0:
+			if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first:,count:,many:,scan: false): return false
+		else:
+			if kind==2 and not many:
+				s[1]=rc_runs_activate(edit holes: holes.as_mut_slice(),used: s[1])
+				many=true
+			if not rc_runs_take(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),count:,split: false,rescan: false): return false
+			if first!=s[2]: return false
+			if many: searched+=s[3]
+		if (r[16]!=0)!=many or r.read_u32_le(12)!=s[0] or r.read_u32_le(20)!=searched: return false
+		offset+=24
+	return true
+
+pub fn test_rc_free_limits() -> bool:
+	facets no_gc, fuel
+	var holes: FixedArray[u64,2]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	s[0]=0xffffffff
+	if rc_runs_take(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),count: 1,split: false,rescan: false): return false
+	s[0]=7
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 2,count: 1,many: true,scan: false): return false
+	if rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 2,count: 2,many: true,scan: false): return false
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 5,count: 2,many: true,scan: true): return false
+	if s[0]!=5 or s[1]!=1: return false
+	if not rc_runs_take(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),count: 3,split: true,rescan: true): return false
+	return s[2]==2 and s[3]==2
+
+pub fn test_rc_hole_bridge() -> bool:
+	facets no_gc, fuel
+	var holes: FixedArray[u64,6]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	s[0]=9
+	for i in 0..<4:
+		if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: i,count: 1,many: false,scan: false): return false
+	s[1]=rc_runs_activate(edit holes: holes.as_mut_slice(),used: s[1])
+	if s[1]!=1 or holes[0]!=4: return false
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 5,count: 2,many: true,scan: true): return false
+	if s[3]!=2: return false
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 4,count: 1,many: true,scan: false): return false
+	if s[1]!=1 or holes[0]!=7: return false
+	if not rc_runs_take(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),count: 2,split: false,rescan: false): return false
+	return holes[0]==0x200000005 and s[2]==0
+
+fn rc_replay_endpoints(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,10]=fixed_new()
+	var b: FixedArray[u32,10]=fixed_new()
+	var output: FixedArray[u32,10]=fixed_new()
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<164: return false
+		for i in 0..<10:
+			a[i]=r.read_u32_le(4+(i<<2))
+			b[i]=r.read_u32_le(44+(i<<2))
+		if not rc_pose_admit(src: a.as_slice(),edit dst: output.as_mut_slice()): return false
+		for i in 0..<10:
+			if output[i]!=r.read_u32_le(84+(i<<2)): return false
+		if not rc_pose_mix(before: a.as_slice(),now: b.as_slice(),phase: r.read_u32_le(0),edit dst: output.as_mut_slice()): return false
+		for i in 0..<10:
+			if output[i]!=r.read_u32_le(124+(i<<2)): return false
+		offset+=164
+	return true
+
+fn rc_replay_codec(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var output: FixedArray[u32,10]=fixed_new()
+	var bytes: FixedArray[u8,40]=fixed_new()
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<128: return false
+		let n=r.read_u32_le(0)
+		if n>44: return false
+		if not rc_pose_decode(src: r.tail(4).take(n),edit dst: output.as_mut_slice()): return false
+		for i in 0..<10:
+			if output[i]!=r.read_u32_le(48+(i<<2)): return false
+		if rc_pose_encode(src: output.as_slice(),edit dst: bytes.as_mut_slice())!=1: return false
+		for i in 0..<40:
+			if bytes[i]!=r[88+i]: return false
+		offset+=128
+	return true
+
+fn rc_replay_generation(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u32,6]=fixed_new()
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<44: return false
+		let now=r.read_u32_le(0)
+		let slot=r.read_u32_le(4)
+		let count=r.read_u32_le(8)
+		if not rc_poses_set(edit plan: plan.as_mut_slice(),now:,slot:,count:,first: r[12]!=0,breaks: r[16]!=0): return false
+		if plan[0]!=(slot&0x7fffffff) or plan[1]!=now: return false
+		if plan[3]!=r.read_u32_le(24) or plan[4]!=r.read_u32_le(28) or plan[5]!=r.read_u32_le(32): return false
+		if r.read_u32_le(40)!=1077936128: return false
+		if plan[2]==2:
+			if r.read_u32_le(36)!=0: return false
+		else:
+			if r.read_u32_le(36)!=1077936128 or plan[2]==now or plan[2]>1: return false
+		if (((plan[0]+%count)*%40)*%plan[5])!=r.read_u32_le(20): return false
+		offset+=44
+	return true
+
+pub fn test_rc_generation_limits() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32,6]=fixed_new()
+	if rc_poses_set(edit plan: p.as_mut_slice(),now: 0,slot: 0,count: 0,first: false,breaks: false): return false
+	if rc_poses_set(edit plan: p.as_mut_slice(),now: 1,slot: 2147483647,count: 2,first: false,breaks: false): return false
+	if rc_poses_turn(now: 0,reallocate: true)!=3 or rc_poses_turn(now: 1,reallocate: false)!=0: return false
+	if rc_poses_turn(now: 2,reallocate: false)!=0xffffffff: return false
+	if rc_poses_finish(pending: 1,fresh: 1,stale: true)!=2: return false
+	if rc_poses_finish(pending: 9,fresh: 1,stale: false)!=1: return false
+	if rc_poses_finish(pending: 0,fresh: 1,stale: false)!=3: return false
+	if rc_poses_finish(pending: 0,fresh: 0,stale: true)!=0: return false
+	if rc_pose_read(now: 0,slot: 0x80000013,before: false,pending: false,fresh: true)!=0xffffffffffffffff: return false
+	if rc_pose_read(now: 0,slot: 0x80000013,before: false,pending: true,fresh: false)!=0x100000013: return false
+	if rc_pose_read(now: 1,slot: 13,before: true,pending: false,fresh: true)!=13: return false
+	if rc_pose_read(now: 0,slot: 19,before: false,pending: false,fresh: false)!=19: return false
+	if rc_pose_cover(first: 1,second: 3,slots: 3)!=1: return false
+	if rc_pose_cover(first: 3,second: 1,slots: 3)!=2: return false
+	if rc_pose_cover(first: 1,second: 1,slots: 2)!=3: return false
+	var a: FixedArray[u8,40]=fixed_new()
+	var b: FixedArray[u8,40]=fixed_new()
+	if rc_pose_holds(a: a.as_slice(),b: a.as_slice(),identity: a.as_slice()): return false
+	b[39]=1
+	if not rc_pose_holds(a: b.as_slice(),b: a.as_slice(),identity: a.as_slice()): return false
+	return rc_pose_holds(a: a.as_slice(),b: b.as_slice(),identity: a.as_slice())
+
+pub fn test_rc_instance_tokens() -> bool:
+	facets no_gc
+	if rc_pose_use(slot: 7,users: 0,acquire: false)!=0xffffffffffffffff: return false
+	if rc_pose_use(slot: 7,users: 0xffffffff,acquire: true)!=0xffffffffffffffff: return false
+	if rc_pose_use(slot: 7,users: 1,acquire: true)!=0x200000007: return false
+	if rc_pose_use(slot: 7,users: 1,acquire: false)!=7: return false
+	if rc_instance_slot(index: 7,collide: false)!=0x80000007: return false
+	if rc_instance_slot(index: 7,collide: true)!=7: return false
+	if rc_instance_slot(index: 0x7fffffff,collide: false)!=0xffffffff: return false
+	if rc_pose_next(generation: 0xffffffff)!=0 or rc_pose_next(generation: 0xfffffffe)!=0xffffffff: return false
+	let a=RcPoseRange(first: 13,owner: 7,renderer: 0x100000000,len: 3,generation: 5)
+	if not rc_pose_named(held: a,wanted: a): return false
+	if rc_pose_named(held: a,wanted: RcPoseRange(first: 13,owner: 7,renderer: 0,len: 3,generation: 5)): return false
+	if rc_pose_named(held: a,wanted: RcPoseRange(first: 13,owner: 8,renderer: 0x100000000,len: 3,generation: 5)): return false
+	if rc_pose_named(held: a,wanted: RcPoseRange(first: 12,owner: 7,renderer: 0x100000000,len: 3,generation: 5)): return false
+	if rc_pose_named(held: a,wanted: RcPoseRange(first: 13,owner: 7,renderer: 0x100000000,len: 4,generation: 5)): return false
+	return not rc_pose_named(held: a,wanted: RcPoseRange(first: 13,owner: 7,renderer: 0x100000000,len: 3,generation: 6))
+
+pub fn test_rc_returned_tail() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,4]=fixed_new()
+	var h: FixedArray[u64,2]=fixed_new()
+	s[0]=3
+	if rc_slots_release(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),first: 1,count: 2,many: true,scan: false)!=1: return false
+	if s[0]!=1 or s[1]!=0: return false
+	if rc_slots_release(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),first: 1,count: 2,many: true,scan: false)!=2: return false
+	if rc_runs_give(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),first: 1,count: 2,many: true,scan: false): return false
+	return s[0]==1 and s[1]==0
+
+pub fn test_rc_sparse_limits() -> bool:
+	facets no_gc, fuel
+	var page: FixedArray[u64,64]=fixed_new()
+	page[0]=1
+	page[63]=0x8000000000000000
+	if rc_page_has(words: page.as_slice().take(63),slot: 4095): return false
+	if rc_page_first(words: page.as_slice(),key: 1048576,single: false)!=0: return false
+	if rc_page_first(words: page.as_slice().take(63),key: 1,single: true)!=0: return false
+	if rc_page_span(start: 0xfffffffe,remaining: 1,total: 1,add: false)!=0x000fffff0fff0ffe: return false
+	if rc_page_edit(edit words: page.as_mut_slice(),live: 4097,lo: 0,hi: 1,add: false)!=0xffffffffffffffff: return false
+	if rc_page_edit(edit words: page.as_mut_slice(),live: 0,lo: 0,hi: 1,add: false)!=0xffffffffffffffff: return false
+	return true
+
+pub fn test_rc_free_guards() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,6]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	if rc_free_remove(edit holes: h.as_mut_slice(),used: 1,at: 1): return false
+	if rc_free_remove(edit holes: h.as_mut_slice(),used: 7,at: 1): return false
+	if rc_runs_activate(edit holes: h.as_mut_slice(),used: 7)!=0xffffffff: return false
+	if rc_runs_take(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),count: 0,split: false,rescan: false): return false
+	s[1]=7
+	if rc_runs_take(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),count: 1,split: false,rescan: false): return false
+	s[1]=0
+	s[0]=6
+	if rc_runs_give(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),first: 5,count: 2,many: true,scan: false): return false
+	for i in 0..<4:
+		if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),first: i,count: 1,many: false,scan: false): return false
+	if rc_runs_lower(holes: h.as_slice(),used: 4,first: 0,scan: true)!=1: return false
+	if rc_runs_lower(holes: h.as_slice(),used: 4,first: 1,scan: false)!=0x100000003: return false
+	if rc_runs_lower(holes: h.as_slice(),used: 4,first: 2,scan: true)!=0x200000003: return false
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),first: 5,count: 1,many: false,scan: false): return false
+	if s[0]!=5 or s[1]!=4: return false
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),first: 4,count: 1,many: false,scan: false): return false
+	if s[0]!=0 or s[1]!=0: return false
+	s[0]=5
+	s[1]=1
+	h[0]=0x200000009
+	return not rc_runs_give(edit s: s.as_mut_slice(),edit holes: h.as_mut_slice(),first: 1,count: 1,many: true,scan: false)
+
+pub fn test_rc_pose_buffers() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,20]=fixed_new()
+	var result: FixedArray[u32,11]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	src[0]=0x44332211
+	src[10]=0xaabbccdd
+	let ten=src.as_slice().take(10)
+	let nine=src.as_slice().take(9)
+	if rc_pose_admit(src: nine,edit dst: result.as_mut_slice()): return false
+	if rc_pose_admit(src: src.as_slice(),edit dst: result.as_mut_slice()): return false
+	if rc_pose_admit(src: ten,edit dst: result.as_mut_slice().take_mut(9)): return false
+	if rc_pose_mix(before: nine,now: ten,phase: 0,edit dst: result.as_mut_slice()): return false
+	if rc_pose_mix(before: ten,now: nine,phase: 0,edit dst: result.as_mut_slice()): return false
+	let fallback=rc_pose_value(src: nine)
+	if f32_to_bits(fallback.q.w)!=0x3f800000 or f32_to_bits(fallback.t.x)!=0: return false
+	if rc_pose_encode(src: ten,edit dst: dst.as_mut_slice())!=1: return false
+	if rc_pose_encode(src: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(79))!=1: return false
+	if rc_pose_encode(src: ten,edit dst: dst.as_mut_slice().take_mut(39))!=0: return false
+	if dst[40]!=0: return false
+	if rc_pose_encode(src: src.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0x11 or dst[40]!=0xdd or dst[43]!=0xaa: return false
+	return not rc_pose_decode(src: dst.as_slice(),edit dst: result.as_mut_slice())
+
+pub fn test_rc_generation_loans() -> bool:
+	facets no_gc, fuel
+	if rc_pose_read(now: 2,slot: 0,before: false,pending: false,fresh: false)!=0xffffffffffffffff: return false
+	if rc_instance_slot(index: 0x80000000,collide: false)!=0xffffffff: return false
+	var prev: FixedArray[u8,41]=fixed_new()
+	var next: FixedArray[u8,41]=fixed_new()
+	next[0]=1
+	if rc_pose_holds(a: prev.as_slice(),b: next.as_slice().take(40),identity: prev.as_slice().take(40)): return false
+	if rc_pose_holds(a: prev.as_slice().take(40),b: next.as_slice(),identity: prev.as_slice().take(40)): return false
+	return not rc_pose_holds(a: prev.as_slice().take(40),b: next.as_slice().take(40),identity: prev.as_slice())

@@ -98,3 +98,104 @@ fn kin_bench_vector(i, x, y, z, median_hi: u32) -> bool:
 	for j in 0..<3061:
 		r=kin_run(prev: r, seconds: u32_to_f64(30-r.batch), edit samples: samples.as_mut_slice())
 	return r.action==4 and as_u32(f64_to_bits(kin_median(samples.as_slice()))>>32)==median_hi
+
+fn kin_message(data: Slice[u8], planar: bool, touches, code: u32, a, b: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u32, 12]=fixed_new()
+	for i in 0..<10:
+		raw[i]=data.read_u32_le(i*4)
+	var args: FixedArray[u64, 12]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let r=kin_reason(code:, a:, b:, raw: raw.as_slice(), touches:, planar:, seed: false, edit args: args.as_mut_slice())
+	if kin_reason_code(code: r.code, edit dst: dst.as_mut_slice())!=5 or as_u32(dst.at(4))!=48+code-320: return false
+	if kin_sentence(r:, args: args.as_slice(), edit dst: dst.as_mut_slice())!=as_u64(expected.len): return false
+	for i in 0..<expected.len:
+		if dst.at(i)!=expected.at(i): return false
+	return true
+
+fn kin_raw_case(bits, stored: u32) -> bool:
+	var raw: FixedArray[u32, 12]=fixed_new()
+	raw[9]=bits
+	var args: FixedArray[u64, 12]=fixed_new()
+	let r=kin_reason(code: 322, a: 1, b: 2, raw: raw.as_slice(), touches: 0, planar: false, seed: false, edit args: args.as_mut_slice())
+	return r.count==5 and r.float_mask==28 and args.at(2)==as_u64(stored)
+
+fn kin_name_case(expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if kin_name(edit dst: dst.as_mut_slice())!=expected.len: return false
+	for i in 0..<expected.len:
+		if dst.at(i)!=expected.at(i): return false
+	return true
+
+fn kin_component_case(on, ground: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let n=kin_components(on:, index: ground, generation: 5, x: 0x80000000, y: 0x3e800000, z: 0x41400000, edit dst: dst.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if dst.at(i)!=expected.at(i): return false
+	return true
+
+fn kin_ride_vector(data: Slice[u8]) -> bool:
+	let zero: f32=kin_zero
+	let one: f32=kin_one
+	let half: f32=kin_half
+	let pos=GMV3(x: zero, y: kin_value(data:, i: 0), z: zero)
+	let at=GMV3(x: zero, y: kin_value(data:, i: 1), z: zero)
+	let scale=gm_v3_splat(kin_value(data:, i: 2))
+	let ground=GMPose(t: at, q: gm_identity(), s: scale)
+	let anchor=kin_keep(at: ground, start: pos, carried: pos, end: pos, old: gm_v3_zero(), grounded: true, had: false, same: false, whole: true, blocked: false, product: false, rewrite: false)
+	if anchor.action!=1 or f32_to_bits(anchor.local.y)!=data.read_u32_le(12): return false
+	let next=GMPose(t: GMV3(x: one, y: at.y+half, z: zero), q: gm_identity(), s: scale)
+	let by=kin_ride_motion(at: next, local: anchor.local, start: pos, plane: gm_v3_zero(), free: false, twice: false)
+	return by.action==1 and f32_to_bits(by.direction.x)==data.read_u32_le(16) and f32_to_bits(by.direction.y)==data.read_u32_le(20)
+
+fn kin_transition(low, high: u64, begin, end: u32, encoded, label: Slice[u8]) -> bool:
+	if not kin_page_trace(low:, high:): return false
+	var pairs: FixedArray[u64, 2]=fixed_new()
+	pairs[0]=low
+	pairs[1]=high
+	var d=KinDelta(low: 0, high: 0, grows: 0, action: 0, index: 0)
+	d=kin_changes(prev: d, pairs: pairs.as_slice(), was: false, now: false)
+	if d.action!=1 or d.low!=low or d.high!=high: return false
+	let add=kin_changes(prev: d, pairs: pairs.as_slice(), was: false, now: true)
+	let remove=kin_changes(prev: d, pairs: pairs.as_slice(), was: true, now: false)
+	if add.action!=begin or remove.action!=end or add.grows!=1 or remove.grows!= -1: return false
+	if kin_changes(prev: add, pairs: pairs.as_slice(), was: false, now: false).action!=0: return false
+	var buf: FixedArray[u8, 48]=fixed_new()
+	if kin_pair_bytes(low:, high:, edit dst: buf.as_mut_slice())!=encoded.len: return false
+	for i in 0..<encoded.len:
+		if buf.at(i)!=encoded.at(i): return false
+	if kin_pair_text(present: true, low:, high:, edit dst: buf.as_mut_slice())!=label.len: return false
+	for i in 0..<label.len:
+		if buf.at(i)!=label.at(i): return false
+	return true
+
+// Check private service requests against the two ordered entities
+// harvested from a genuine began/ended pair.
+fn kin_page_trace(low, high: u64) -> bool:
+	if kin_range(scan: false, completed: 0)!=2 or kin_range(scan: false, completed: 2)!=3: return false
+	if kin_range(scan: true, completed: 0)!=1 or kin_range(scan: true, completed: 1)!=0: return false
+	if kin_pages(mode: 0, completed: 0)!=0: return false
+	for i in 0..<3:
+		let mode=kin_publish_mode(changes: 1, outside: true, whole: i==1, early: i==2)
+		if kin_pages(mode:, completed: 0)!=1: return false
+		let saved=kin_pages(mode:, completed: 1)
+		if saved!=2+i or kin_pages(mode:, completed: saved)!=5: return false
+		if kin_pages(mode:, completed: 5)!=0: return false
+	let saved=kin_edit(low:, high:, began: true, reverse: false)
+	let index=kin_edit(low:, high:, began: false, reverse: true)
+	if saved.first!=low or saved.second!=high or saved.action!=1: return false
+	if index.first!=high or index.second!=low or index.action!=2: return false
+	if kin_map_entry(previous: true, a: low, b: high, low:, high:): return false
+	var owners: FixedArray[u64, 2]=fixed_new()
+	owners[0]=high
+	owners[1]=high
+	let start=KinQuery(action: 0, slot: 0, other: 0)
+	let placed=kin_query(q: start, owners: owners.as_slice(), low:, high:, paired: true, overlap: false)
+	if placed.action!=1: return false
+	let one=kin_query(q: placed, owners: owners.as_slice(), low:, high:, paired: true, overlap: false)
+	if one.action!=2 or one.other!=low or one.slot!=0: return false
+	let two=kin_query(q: one, owners: owners.as_slice(), low:, high:, paired: true, overlap: false)
+	if two.action!=2 or two.slot!=1: return false
+	if kin_query(q: two, owners: owners.as_slice(), low:, high:, paired: true, overlap: true).action!=3: return false
+	return kin_query(q: two, owners: owners.as_slice(), low:, high:, paired: true, overlap: false).action==0

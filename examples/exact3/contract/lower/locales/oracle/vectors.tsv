@@ -1,0 +1,167 @@
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x08\x00\x00\x00\x02datetime\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x09\x00\x00\x00\x01formatdate-full", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x08\x00\x00\x00\x01formatrelative", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x05\x00\x00\x00\x01formattimer", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x09\x00\x00\x00\x01formatcountdown", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x0a\x00\x00\x00\x01formatdate-short", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x0b\x00\x00\x00\x01formatdate-medium", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x09\x00\x00\x00\x01formatdate-long", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x09\x00\x00\x00\x01formatdate-full", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x0a\x00\x00\x00\x01formattime-short", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x0b\x00\x00\x00\x01formattime-medium", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x00\x00\x00\x00\x00format", site: 2, expected: b"lower-time-format\x00`format` is a named presentation: relative, timer, countdown, date-short, date-medium, date-long, date-full, time-short, time-medium")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x00\x00\x00\x00\x01format", site: 2, expected: b"lower-time-format\x00`format` is a named presentation: relative, timer, countdown, date-short, date-medium, date-long, date-full, time-short, time-medium")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x09\x00\x00\x00\x01formatDate-full", site: 2, expected: b"lower-time-format\x00`format` is a named presentation: relative, timer, countdown, date-short, date-medium, date-long, date-full, time-short, time-medium")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x05\x00\x00\x00\x01formatclock", site: 2, expected: b"lower-time-format\x00`format` is a named presentation: relative, timer, countdown, date-short, date-medium, date-long, date-full, time-short, time-medium")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00datetime\x06\x00\x00\x00\x0e\x00\x00\x00\x01formatrelative\x00timer", site: 2, expected: b"lower-time-format\x00`format` is a named presentation: relative, timer, countdown, date-short, date-medium, date-long, date-full, time-short, time-medium")
+time	cl_locales_test_time(tag: b"div", attrs: b"", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"div", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x08\x00\x00\x00\x01\x00\x00\x00\x01datetimex", site: 2, expected: b"lower-attr-tag\x00`datetime` on `div` belongs to `time`")
+time	cl_locales_test_time(tag: b"div", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x06\x00\x00\x00\x01\x00\x00\x00\x01formatx", site: 2, expected: b"lower-attr-tag\x00`format` on `div` belongs to `time`")
+time	cl_locales_test_time(tag: b"div", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x05\x00\x00\x00\x01\x00\x00\x00\x01startx", site: 2, expected: b"lower-attr-tag\x00`start` on `div` belongs to an interval `progress`")
+time	cl_locales_test_time(tag: b"div", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x03\x00\x00\x00\x01\x00\x00\x00\x01endx", site: 2, expected: b"lower-attr-tag\x00`end` on `div` belongs to an interval `progress`")
+time	cl_locales_test_time(tag: b"div", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x05\x00\x00\x00\x01\x00\x00\x00\x01valuex", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"div", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x03\x00\x00\x00\x01\x00\x00\x00\x01maxx", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"div", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x05\x00\x00\x00\x01\x00\x00\x00\x01otherx", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x08\x00\x00\x00\x01\x00\x00\x00\x01datetimex", site: 2, expected: b"lower-attr-tag\x00`datetime` on `progress` belongs to `time`")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x06\x00\x00\x00\x01\x00\x00\x00\x01formatx", site: 2, expected: b"lower-attr-tag\x00`format` on `progress` belongs to `time`")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x05\x00\x00\x00\x01\x00\x00\x00\x01startx", site: 0, expected: b"lower-progress-interval\x00write `progress start=\xe2\x80\xa6 end=\xe2\x80\xa6` or `progress value=\xe2\x80\xa6 max=\xe2\x80\xa6`")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x03\x00\x00\x00\x01\x00\x00\x00\x01endx", site: 0, expected: b"lower-progress-interval\x00write `progress start=\xe2\x80\xa6 end=\xe2\x80\xa6` or `progress value=\xe2\x80\xa6 max=\xe2\x80\xa6`")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x05\x00\x00\x00\x01\x00\x00\x00\x01valuex", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x03\x00\x00\x00\x01\x00\x00\x00\x01maxx", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x05\x00\x00\x00\x01\x00\x00\x00\x01otherx", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"", site: 0, expected: b"lower-time-instant\x00`time` needs `datetime`, an instant in epoch milliseconds")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x08\x00\x00\x00\x01\x00\x00\x00\x01datetimex", site: 2, expected: b"lower-time-instant\x00`datetime` is an instant in epoch milliseconds; bind a source's numeric field, e.g. `datetime=event.at` (parse date strings in the data module). For the current instant, use `datetime=(wall.epochAtZero + performanceNow())`, where `wall` is an `exactTime()` resource (see `contract vocab date`)")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x06\x00\x00\x00\x01\x00\x00\x00\x01formatx", site: 2, expected: b"lower-time-format\x00`format` is a named presentation: relative, timer, countdown, date-short, date-medium, date-long, date-full, time-short, time-medium")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x05\x00\x00\x00\x01\x00\x00\x00\x01startx", site: 2, expected: b"lower-attr-tag\x00`start` on `time` belongs to an interval `progress`")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x03\x00\x00\x00\x01\x00\x00\x00\x01endx", site: 2, expected: b"lower-attr-tag\x00`end` on `time` belongs to an interval `progress`")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x05\x00\x00\x00\x01\x00\x00\x00\x01valuex", site: 0, expected: b"lower-time-instant\x00`time` needs `datetime`, an instant in epoch milliseconds")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x03\x00\x00\x00\x01\x00\x00\x00\x01maxx", site: 0, expected: b"lower-time-instant\x00`time` needs `datetime`, an instant in epoch milliseconds")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x02\x00\x00\x00\x03\x00\x00\x00\x01idtag\x05\x00\x00\x00\x01\x00\x00\x00\x01otherx", site: 0, expected: b"lower-time-instant\x00`time` needs `datetime`, an instant in epoch milliseconds")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\xf0?\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00@", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\x00@\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00@", site: 0, expected: b"lower-progress-interval\x00write `progress start=\xe2\x80\xa6 end=\xe2\x80\xa6` with `end` after `start`")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\x08@\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00@", site: 0, expected: b"lower-progress-interval\x00write `progress start=\xe2\x80\xa6 end=\xe2\x80\xa6` with `end` after `start`")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\x08\xc0\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00\xc0", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\xf8\x7f\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00\x00", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\xf8\x7f", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x00\x00\x00\x00\x00start\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00\x00", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\xf0?\x03\x00\x00\x00\x00\x00\x00\x00\x00end", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x00\x00\x00\x00\x00value\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00@\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\xf0?", site: 0, expected: b"lower-progress-interval\x00write `progress start=\xe2\x80\xa6 end=\xe2\x80\xa6` or `progress value=\xe2\x80\xa6 max=\xe2\x80\xa6`")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x03\x00\x00\x00\x00\x00\x00\x00\x00max\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00@\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\xf0?", site: 0, expected: b"lower-progress-interval\x00write `progress start=\xe2\x80\xa6 end=\xe2\x80\xa6` or `progress value=\xe2\x80\xa6 max=\xe2\x80\xa6`")
+time	cl_locales_test_time(tag: b"progress", attrs: b"\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\xf0?\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00@\x05\x00\x00\x00\x08\x00\x00\x00\x02start\x00\x00\x00\x00\x00\x00\x10@\x03\x00\x00\x00\x08\x00\x00\x00\x02end\x00\x00\x00\x00\x00\x00\x00\x00", site: 0, expected: b"")
+time	cl_locales_test_time(tag: b"time", attrs: b"\x06\x00\x00\x00\x03\x00\x00\x00\x01formatbad\x08\x00\x00\x00\x03\x00\x00\x00\x01datetimebad", site: 1, expected: b"lower-time-format\x00`format` is a named presentation: relative, timer, countdown, date-short, date-medium, date-long, date-full, time-short, time-medium")
+css	cl_intersect_css_number(b"")==false
+css	cl_intersect_css_number(b" ")==false
+css	cl_intersect_css_number(b"0")==true
+css	cl_intersect_css_number(b"09")==true
+css	cl_intersect_css_number(b"1a")==false
+css	cl_intersect_css_number(b"1A")==false
+css	cl_intersect_css_number(b"1E2")==false
+css	cl_intersect_css_number(b"+")==false
+css	cl_intersect_css_number(b"-")==false
+css	cl_intersect_css_number(b"-0")==true
+css	cl_intersect_css_number(b"+.0")==true
+css	cl_intersect_css_number(b"0.")==false
+css	cl_intersect_css_number(b".")==false
+css	cl_intersect_css_number(b"..0")==false
+css	cl_intersect_css_number(b".5")==true
+css	cl_intersect_css_number(b"1.25")==true
+css	cl_intersect_css_number(b"e1")==false
+css	cl_intersect_css_number(b"1e")==false
+css	cl_intersect_css_number(b"1e+")==false
+css	cl_intersect_css_number(b"1e-")==false
+css	cl_intersect_css_number(b"e+3")==false
+css	cl_intersect_css_number(b"+2e3")==true
+css	cl_intersect_css_number(b"1e-2")==true
+css	cl_intersect_css_number(b"1e+1")==true
+css	cl_intersect_css_number(b"1ee2")==false
+css	cl_intersect_css_number(b"1e2e3")==false
+css	cl_intersect_css_number(b"3e.0")==false
+css	cl_intersect_css_number(b"+-0")==false
+css	cl_intersect_css_number(b"0e+0")==true
+css	cl_intersect_css_number(b"1e9.")==false
+css	cl_intersect_css_number(b"1e9x")==false
+css	cl_intersect_css_number(b"/")==false
+css	cl_intersect_css_number(b":")==false
+css	cl_intersect_css_number(b"1/2")==false
+css	cl_intersect_css_number(b"1:2")==false
+css	cl_intersect_css_number(b"0.0.0")==false
+css	cl_intersect_css_number(b"1e309")==true
+css	cl_intersect_css_number(b"\xef\xbc\x91")==false
+css	cl_intersect_css_number(b"1\x00")==false
+css	cl_intersect_css_number(b"2")==true
+css	cl_intersect_css_number(b"21")==true
+css	cl_intersect_css_number(b"3e1")==true
+css	cl_intersect_css_number(b"10e.")==false
+css	cl_intersect_css_number(b"e1+29")==false
+css	cl_intersect_css_number(b"031-90")==false
+css	cl_intersect_css_number(b"00.1021")==true
+css	cl_intersect_css_number(b"03009e33")==true
+css	cl_intersect_css_number(b"2-e3.9000")==false
+css	cl_intersect_css_number(b"0")==true
+css	cl_intersect_css_number(b"10")==true
+css	cl_intersect_css_number(b"20e")==false
+css	cl_intersect_css_number(b"02-+")==false
+css	cl_intersect_css_number(b"92-0e")==false
+css	cl_intersect_css_number(b"2+1013")==false
+css	cl_intersect_css_number(b"002e3-+")==false
+css	cl_intersect_css_number(b"0e22e+1-")==false
+css	cl_intersect_css_number(b"-2-20-093")==false
+css	cl_intersect_css_number(b"0")==true
+css	cl_intersect_css_number(b"03")==true
+css	cl_intersect_css_number(b"303")==true
+css	cl_intersect_css_number(b"1920")==true
+css	cl_intersect_css_number(b"-91-2")==false
+css	cl_intersect_css_number(b"-03+.2")==false
+css	cl_intersect_css_number(b"0e21900")==true
+css	cl_intersect_css_number(b"13ee++10")==false
+css	cl_intersect_css_number(b"9ee-.20.1")==false
+css	cl_intersect_css_number(b"2")==true
+css	cl_intersect_css_number(b"0e")==false
+css	cl_intersect_css_number(b"e1-")==false
+css	cl_intersect_css_number(b".e.+")==false
+css	cl_intersect_css_number(b".22..")==false
+css	cl_intersect_css_number(b"300-e3")==false
+css	cl_intersect_css_number(b"+2.130+")==false
+css	cl_intersect_css_number(b"2301.3.0")==false
+css	cl_intersect_css_number(b"2-20092.+")==false
+css	cl_intersect_css_number(b"2")==true
+css	cl_intersect_css_number(b"3.")==false
+css	cl_intersect_css_number(b"29-")==false
+css	cl_intersect_css_number(b"9e-2")==true
+css	cl_intersect_css_number(b"12-.-")==false
+css	cl_intersect_css_number(b"2+0.3+")==false
+css	cl_intersect_css_number(b"0+1e+11")==false
+css	cl_intersect_css_number(b"+e0202-.")==false
+css	cl_intersect_css_number(b"ee00.2.-0")==false
+css	cl_intersect_css_number(b"0")==true
+css	cl_intersect_css_number(b".1")==true
+css	cl_intersect_css_number(b"12e")==false
+css	cl_intersect_css_number(b"3-90")==false
+css	cl_intersect_css_number(b"e++3e")==false
+margin	cl_locales_test_margin(literal: false, s: b"!", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b" ", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"px", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"%", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"0", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"0p", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"2PX", status: 0, expected: b"2px", id: b"", msg: b"")
+margin	cl_locales_test_margin(literal: true, s: b"  20px\x09-0.8%  ", status: 0, expected: b"  20px\x09-0.8%  ", id: b"", msg: b"")
+margin	cl_locales_test_margin(literal: true, s: b"1px 2px 3px", status: 0, expected: b"1px 2px 3px", id: b"", msg: b"")
+margin	cl_locales_test_margin(literal: true, s: b"1PX 2% 3px 4px", status: 0, expected: b"1px 2% 3px 4px", id: b"", msg: b"")
+margin	cl_locales_test_margin(literal: true, s: b"1px 2px 3px 4px 5px", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"-.5E+3Px", status: 0, expected: b"-.5e+3px", id: b"", msg: b"")
+margin	cl_locales_test_margin(literal: true, s: b"1px\x0d\x0a\x0c2%", status: 0, expected: b"1px\x0d\x0a\x0c2%", id: b"", msg: b"")
+margin	cl_locales_test_margin(literal: true, s: b"1px\x0b2%", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"1px\xc2\xa02%", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"1pt", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"1px%", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"1.0E308px", status: 0, expected: b"1.0e308px", id: b"", msg: b"")
+margin	cl_locales_test_margin(literal: true, s: b"-1e309%", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"1e-9999px", status: 0, expected: b"1e-9999px", id: b"", msg: b"")
+margin	cl_locales_test_margin(literal: true, s: b"1.7976931348623157e308px", status: 0, expected: b"1.7976931348623157e308px", id: b"", msg: b"")
+margin	cl_locales_test_margin(literal: true, s: b"1.7976931348623159e308px", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"1em", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"1.2.3%", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"0%\x00", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")
+margin	cl_locales_test_margin(literal: true, s: b"1px x", status: 1, expected: b"", id: b"lower-intersect-margin", msg: b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)")

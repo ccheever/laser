@@ -18,7 +18,7 @@ def series(rows):
 
 def generate(data,extra):
     cases=[]
-    reasons={v.replace(r'\xc3\x97','×'):int(k) for k,v in re.findall(r'if code==(\d+): return cp_append\(edit dst:,at:,s: b"([^"]+)"',Path('errors.lsrk').read_text())}
+    reasons={v:int(k) for k,v in (row.split("\t") for row in Path("oracle/reasons.tsv").read_text().splitlines())}
     seen=set()
     for name,w,y,group in series(read(data)):
         if not extra:

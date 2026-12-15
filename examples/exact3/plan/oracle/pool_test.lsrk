@@ -145,3 +145,57 @@ pub fn test_plan_pool_publication() -> bool:
 	if not first.lent or first.offset!=10 or first.len!=1024: return false
 	if plan_strings_decode(edit pool:, edit spans:, edit owned:, edit r:, data:, lent: true, nonempty: false): return false
 	return pool.count==1 and r.pos==1034 and owned.len==0
+
+pub fn test_plan_pool_limits() -> bool:
+	facets no_gc, fuel
+	if not plan_strings_room(count: 4294967293, additional: 2): return false
+	if plan_strings_room(count: 4294967293, additional: 3): return false
+	if not plan_strings_room(count: PLAN_NONE, additional: 0): return false
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	let data=b"\x01\x00\x00\x00\x01\x00\x00\x00x"
+	var r=plan_reader_new()
+	if not plan_strings_decode(edit pool:, edit spans:, edit owned:, edit r:, data:, lent: true, nonempty: true): return false
+	pool.epoch=PLAN_NONE
+	if plan_strings_set(edit pool:, edit spans:, edit owned:, data:, id: 0, s: b"y"): return false
+	if owned.len!=0 or pool.pooled!=1 or pool.epoch!=PLAN_NONE: return false
+	var dst: Arena[u8]=arena_new(1)
+	if not dst.push(75): return false
+	if plan_strings_debug(pool:, spans:, owned:, data:, edit dst:): return false
+	return dst.len==1 and dst.at(0)==75
+
+// Break one store invariant at a time. A rejected destination must be untouched.
+fn plan_probe_pool_invariant(i: u32) -> bool:
+	facets no_gc, fuel
+	var session=PlanSession(last: 0)
+	let original=plan_strings_new(edit session:)
+	var src: Arena[PlanText]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	if i==0: pool.id=0
+	if i==1: pool.count=1
+	if i==2:
+		if not spans.push(PlanText(offset: 0, len: 0, lent: true)): return false
+	if i==3:
+		if not owned.push(12): return false
+	let before=spans.len
+	let mark=owned.len
+	let count=pool.count
+	if i!=3:
+		if plan_strings_push(edit pool:, edit spans:, edit owned:, s: b"x"): return false
+	var r=plan_reader_new()
+	if plan_strings_decode(edit pool:, edit spans:, edit owned:, edit r:, data: b"\x00\x00\x00\x00", lent: true, nonempty: false): return false
+	if plan_strings_clone(edit pool:, edit spans:, edit owned:, original:, src:, bytes:): return false
+	if r.pos!=0 or plan_sticky_failed(r): return false
+	if pool.count!=count or spans.len!=before or owned.len!=mark: return false
+	return true
+
+pub fn test_plan_pool_store() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		if not plan_probe_pool_invariant(i): return false
+	return true

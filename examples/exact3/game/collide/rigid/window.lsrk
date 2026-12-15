@@ -25,7 +25,7 @@ pub fn rg_window(grid,w: Slice[u64],flags: u64,edit dst: Slice[u64]) -> u64:
 	facets fuel
 	if not rg_window_valid(w): return 1
 	let tile=grid.len==0
-	if tile and (rg_f(w[2])>1024.0 or rg_f(w[5])< -1024.0): return rg_empty(edit dst:)
+	if tile and (rg_f(w[2])>f32_to_f64(GT_HALF_DEPTH) or rg_f(w[5])< -f32_to_f64(GT_HALF_DEPTH)): return rg_empty(edit dst:)
 	let strict=tile and rg_fault(bits: flags,n: 4)
 	var j: u32=2
 	if tile: j=1
@@ -44,10 +44,10 @@ pub fn rg_extent(grid: Slice[u64],a,b: u64,edit dst: Slice[u64]) -> bool:
 		if rg_x(a)>rg_x(b): return false
 		dst[0]=rg_line(i: rg_x(a),offset: 0,flags: 0)
 		dst[1]=rg_line(i: rg_y(a),offset: 0,flags: 0)
-		dst[2]=rg_bits(-1024.0)
+		dst[2]=rg_bits(-f32_to_f64(GT_HALF_DEPTH))
 		dst[3]=rg_line(i: rg_x(b),offset: 1,flags: 0)
 		dst[4]=rg_line(i: rg_y(b),offset: 1,flags: 0)
-		dst[5]=rg_bits(1024.0)
+		dst[5]=rg_bits(f32_to_f64(GT_HALF_DEPTH))
 		return true
 	if not rg_inside(grid:,p: grid[4]): return false
 	dst[0]=rg_grid_line(grid:,axis: 0,i: as_i64(rg_x(grid[4])),flags: 0)

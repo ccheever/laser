@@ -78,6 +78,11 @@ fn main() {
     core_cases();
     jail();
     ios();
+    native_cases::run();
+    projections();
+    extra_cases();
+    misuse();
+    generated_inputs();
 }
 fn packed(rows: &[&str]) -> String {
     let mut data = vec![];
@@ -757,4 +762,260 @@ fn sessions(store: &PartitionStore, g: &SessionGrants) {
 	let r=wv_update(state: a.as_slice().take(as_u32(m)), sid: {sid}, generation: {generation}, id: 1, op: 2, value: 0, origin: {}, data: b\"ch\", payload: b\"{{}}\", edit dst: b.as_mut_slice())
 	return r<=-6 and a.as_slice().eq_at(as_u32(-6-r)+4,{})",lit(app),lit(origin),lit(new),lit(expected),lit(&actual)));
     }
+}
+mod native_cases;
+
+fn projections() {
+    use ArtifactJailError::*;
+    let mut c = ArtifactSessionController::new(-100., ["a".into(), "a".into()]);
+    check(format!("var s: FixedArray[u64, 6]=fixed_new()\n\tlet tag=wv_sheet(op: 0, detent: 0, height: -100.0, edit state: s.as_mut_slice())\n\treturn tag==0 and s[0]=={} and s[1]=={}",c.viewport_height_px.to_bits(),c.clamped_height_px.to_bits()));
+    for (op, id) in [(1, "sim-1"), (2, ""), (0, "")] {
+        match op {
+            1 => c.open_detent_sheet(id, SheetDetent::Medium),
+            2 => c.open_detent_sheet(id, SheetDetent::Large),
+            _ => c.dismiss_sheet(),
+        }
+        let ids = c
+            .active_sheet_artifact_id
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        check(format!("var dst: FixedArray[u8, 20]=fixed_new()\n\tlet n=wv_sheet_id(detent: {op}, id: {}, edit dst: dst.as_mut_slice())\n\treturn n=={} and dst.as_slice().eq_at(0,{})",lit(id),fields_len(&ids),packed(&ids)));
+    }
+    for (name, value) in [
+        ("--forma-", "red"),
+        ("--forma-z", "blue"),
+        ("--forma-a", "x"),
+        ("--forma-a", "y"),
+        ("--forma-", "black"),
+        ("--forma-", "url(x)"),
+        ("bad", "v"),
+    ] {
+        let old = packed(
+            &c.forma_vars
+                .iter()
+                .flat_map(|(k, v)| [k.as_str(), v.as_str()])
+                .collect::<Vec<_>>(),
+        );
+        let (n, want) = match c.inject_forma_css_var(name, value) {
+            Ok(()) => {
+                let rows = c
+                    .forma_vars
+                    .iter()
+                    .flat_map(|(k, v)| [k.as_str(), v.as_str()])
+                    .collect::<Vec<_>>();
+                (fields_len(&rows) as i64, packed(&rows))
+            }
+            Err(UnsafeFormaCssVar(s)) => (-1 - s.len() as i64, lit(&s)),
+            _ => panic!(),
+        };
+        check(format!("var dst: FixedArray[u8, 128]=fixed_new()\n\tlet n=wv_style(rows: {old}, name: {}, value: {}, edit dst: dst.as_mut_slice())\n\treturn n=={n} and dst.as_slice().eq_at(0,{want})",lit(name),lit(value)));
+    }
+    let store = PartitionStore::new(std::env::temp_dir());
+    let mut g = SessionGrants::default();
+    g.allow_capability(GRANT_ATTACH);
+    for (app, value) in [
+        (false, ".bad"),
+        (false, "bad\n\"\0."),
+        (false, "a\u{200b}"),
+        (true, "."),
+        (true, ""),
+    ] {
+        let key = PartitionKey {
+            app_id: if app { value } else { "ok" }.into(),
+            partition_id: value.into(),
+        };
+        let Err(WebViewError::InvalidIdentifier(msg)) =
+            store.ensure_persistent_for_attach(&key.app_id, &g, &key)
+        else {
+            panic!()
+        };
+        eq_buf(
+            format!(
+                "wv_invalid(app: {app}, value: {}, edit dst: dst.as_mut_slice())",
+                lit(value)
+            ),
+            &msg,
+        );
+    }
+    for (i, detail, err) in [
+        (1, GRANT_ADMIN, WebViewError::GrantDenied(GRANT_ADMIN)),
+        (
+            2,
+            "bad \"key\"",
+            WebViewError::InvalidIdentifier("bad \"key\"".into()),
+        ),
+        (3, "I/O error", WebViewError::Io("I/O error".into())),
+    ] {
+        eq_buf(
+            format!(
+                "wv_admin_error(code: {i}, detail: {}, edit dst: dst.as_mut_slice())",
+                lit(detail)
+            ),
+            &format!("{err:?}"),
+        );
+    }
+}
+fn fields_len(items: &[&str]) -> usize {
+    items.iter().map(|v| 4 + v.len()).sum()
+}
+
+fn extra_cases() {
+    let raw = "https://@a";
+    let Err(WebViewError::NavigationBlocked(error)) =
+        native::NavigationPolicy::origins(["https://a"]).validate_url(raw)
+    else {
+        panic!()
+    };
+    check(format!("var dst: FixedArray[u8, 128]=fixed_new()\n\tlet n=wv_navigate(https: true, origins: {}, raw: {}, edit dst: dst.as_mut_slice())\n\treturn n=={} and dst.as_slice().eq_at(0,{})",packed(&["https://a"]),lit(raw),-1-error.len() as i64,lit(&error)));
+    // Rust keeps its language-specific source assertions. Replay the
+    // original adapter files and seeded edits as byte searches in K.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+    let kt = read(ANDROID_EMBED_SOURCES[0]);
+    let helpers = read(ANDROID_EMBED_SOURCES[1]);
+    let part = read(ANDROID_PARTITIONED_SOURCES[0]);
+    let ios = read(IOS_EMBED_SOURCES[0]);
+    let swift = read(IOS_EMBED_SOURCES[1]);
+    let index = read(IOS_PARTITIONED_SOURCES[0]);
+    let web = read("web/webview.mjs");
+    let probe = |src: &str, needle: &str| {
+        let offset = src.find(needle).map_or(-1, |p| p as i64);
+        check(format!(
+            "return base_find(s: {}, needle: {}, start: 0)=={offset}",
+            lit(src),
+            lit(needle)
+        ));
+    };
+    probe(&kt, "newEphemeralProfileName()");
+    probe(
+        &kt.replace(
+            "newEphemeralProfileName()",
+            "\"$EPHEMERAL_PROFILE_PREFIX$appId.$sessionId.$generation.$viewId\"",
+        ),
+        "newEphemeralProfileName()",
+    );
+    probe(
+        &kt.replace(
+            "finishEphemeralTeardown(",
+            "for (name in ephemeral) { store.deleteProfile(name) } //",
+        ),
+        "finishEphemeralTeardown(",
+    );
+    probe(
+        &kt.replace("clearProfileBrowsingData(profile, done)", "done()"),
+        "clearProfileBrowsingData(profile, done)",
+    );
+    let random = "\"$EPHEMERAL_PROFILE_PREFIX${UUID.randomUUID()}\"";
+    probe(&helpers, random);
+    probe(
+        &helpers.replace("${UUID.randomUUID()}", "$sessionId.$viewId"),
+        random,
+    );
+    probe(
+        &helpers.replace(random, &format!("{random} + sessionId")),
+        "+ sessionId",
+    );
+    let load = "            val profile: Profile = store.getProfile(name) ?: return@withContext\n";
+    let exists = "            if (name !in store.allProfileNames) return@withContext\n";
+    let delete="            if (deleteProfile) {\n                // \x60getProfile\x60 loads the profile, and WebView refuses to delete a loaded one.\n                deleteReleasedPartition(partitionId) { store.deleteProfile(name) }\n                return@withContext\n            }\n";
+    let cleared = "                clearProfileBrowsingData(profile) {\n";
+    let reordered=part.replace(delete,"").replace(cleared,"                clearProfileBrowsingData(profile) {\n                    if (deleteProfile) deleteReleasedPartition(partitionId) { store.deleteProfile(name) }\n");
+    for s in [
+        &part,
+        &reordered,
+        &part.replace(load, "").replace(exists, load),
+    ] {
+        let call = "deleteReleasedPartition(partitionId) { store.deleteProfile(name) }";
+        let first = s.find(call).unwrap() < s.find("store.getProfile(name)").unwrap();
+        check(format!("let s={}\n\treturn (base_find(s: s, needle: {}, start: 0)<base_find(s: s, needle: b\"store.getProfile(name)\", start: 0))=={first}",lit(s),lit(call)));
+    }
+    let record = "partitionIndex.record(partitionId)";
+    probe(&ios, record);
+    probe(&ios.replace(record, ""), record);
+    probe(&index, "return index.list().map");
+    probe(
+        &index.replace(
+            "return index.list().map",
+            "return (defaults.stringArray(forKey: indexKey) ?? []).map",
+        ),
+        "stringArray(",
+    );
+    let filter =
+        "      .filter { (try? exactPartitionUUID(appId: appId, partitionId: $0)) != nil }\n";
+    probe(&swift, filter);
+    probe(&swift.replace(filter, ""), filter);
+    probe(&web, WEB_PARTITIONED_REFUSAL);
+}
+
+fn misuse() {
+    use exact_module_doubles::{L1Reducer, ReducerInput, ReducerState, StepEnv};
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    for cap in [20.0f32, f32::NAN] {
+        let mut c = ArtifactSessionController::new(100., Vec::<String>::new());
+        c.viewport_height_px = cap;
+        assert!(catch_unwind(AssertUnwindSafe(|| c.handle_resize_request(50., 0))).is_err());
+        check(format!("var s: FixedArray[u64, 6]=fixed_new()\n\ts[0]={}\n\treturn wv_resize(height: 50.0, now: 0, edit state: s.as_mut_slice())==254 and s[3]==0",cap.to_bits()));
+    }
+    let env = StepEnv {
+        target: Target::Ios,
+        now_ms: 0,
+        grants: BTreeSet::new(),
+        binding: exact_module_door::Binding::Double,
+        provider: "default".into(),
+    };
+    let input = ReducerInput::Call {
+        request_id: 15,
+        operation: "deletePartition".into(),
+        args: BTreeMap::new(),
+    };
+    for durable in [
+        json!(true),
+        json!([]),
+        json!(null),
+        json!({"z":1}),
+        json!({"a":1,"z":2}),
+        json!({"partitions":["",",","]",{"a":"b,c"}]}),
+    ] {
+        let state = ReducerState {
+            session: json!({}),
+            durable: durable.clone(),
+        };
+        let step = catch_unwind(|| WebViewReducer.step(&state, &input, &env));
+        let expect = match step {
+            Err(_) => "r==-3".to_owned(),
+            Ok((s, _)) => {
+                let v = s.durable.to_string();
+                format!(
+                    "r=={} and b.as_slice().eq_at(0,{})",
+                    (2u64 << 32) + v.len() as u64,
+                    lit(&v)
+                )
+            }
+        };
+        check(format!("var b: FixedArray[u8, 128]=fixed_new()\n\tlet r=wv_reduce(call: true, web: false, operation: b\"deletePartition\", args: b\"{{}}\", durable: {}, edit dst: b.as_mut_slice())\n\treturn {expect}",lit(&durable.to_string())));
+    }
+}
+
+fn generated_inputs() {
+    use exact_module_schema::codegen::{generate_kotlin, generate_swift6, generate_typescript_dts};
+    let s = exact_pkg_webview::schema();
+    let probe = |source: &str, needle: &str| {
+        let at = source.find(needle).unwrap();
+        check(format!(
+            "return base_find(s: {}, needle: {}, start: 0)=={at}",
+            lit(source),
+            lit(needle)
+        ));
+    };
+    for (slice, name) in [
+        ("embed", "ExactWebviewEmbedSlice"),
+        ("partitioned", "ExactWebviewPartitionedSlice"),
+    ] {
+        let swift = generate_swift6(&s, slice, "ExactModules").unwrap();
+        let kotlin = generate_kotlin(&s, slice).unwrap();
+        probe(&swift.content, name);
+        probe(&kotlin.content, name);
+    }
+    probe(&generate_typescript_dts(&s).content, "declare module");
 }

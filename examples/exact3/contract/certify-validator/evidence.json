@@ -1,117 +1,120 @@
 {
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rungs": {
     "1": {
       "commands": [
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify cv.lsrk --lean --target=native64",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "$LASER verify cv.lsrk --lean --target=native64",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0,
           "output": "verify-native64.log"
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify cv.lsrk --lean --target=wasm32",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "$LASER verify cv.lsrk --lean --target=wasm32",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0,
           "output": "verify-wasm32.log"
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build cv.lsrk --release --lean --target=native64 --emit-abi . --static-lib libcv.a",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "$LASER build cv.lsrk --release --lean --target=native64 --emit-abi . --static-lib libcv.a",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0,
           "output": "build.log"
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build cv.lsrk --release --lean --target=wasm32 -o cv.wasm",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "$LASER build cv.lsrk --release --lean --target=wasm32 -o cv.wasm",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0
         }
       ],
       "native64": {
-        "approved": 639,
-        "residual": 549
+        "approved": 710,
+        "residual": 628
       },
       "wasm32": {
-        "approved": 639,
-        "residual": 549
+        "approved": 710,
+        "residual": 628
       }
     },
     "2": {
       "commands": [
         {
           "command": "cargo test --offline --locked --release -p contract-certify-validator",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/rust",
+          "cwd": "$RUST_TREE",
           "status": 0,
           "output": "rust.log"
         },
         {
           "command": "python3 cases.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0,
           "output": "cases.jsonl"
         },
         {
           "command": "cargo rustc --release --offline --locked -- --cfg harvest",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/cv-oracle",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "$CARGO_TARGET_DIR/release/cv-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0,
           "input": "cases.jsonl",
           "output": "answers.jsonl"
         },
         {
-          "command": "cargo rustc --release --offline --locked -- -L /home/ccheever/k-port/lanes/api-small/scratch/cv -l static=cv",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "cargo rustc --release --offline --locked -- -L $CARGO_TARGET_DIR/exact3-oracles/cv -l static=cv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/cv-oracle",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "$CARGO_TARGET_DIR/release/cv-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0,
           "input": "cases.jsonl",
           "output": "native.jsonl"
         },
         {
           "command": "node wasm.js",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0
         },
         {
-          "command": "python3 replays.py cv 155",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "python3 replays.py cv 284",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser test vectors.lsrk --target=native64",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "$LASER test vectors.lsrk --target=native64",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0,
           "output": "test.log"
         },
         {
           "command": "python3 mutations.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0,
           "output": "mutation-results.log"
         }
       ],
       "original_tests": 0,
-      "snapshot_vectors": 155,
-      "native64": 155,
-      "wasm32": 155,
-      "three_arm_vectors": 155,
-      "private_tests": 1,
-      "mutations_refused": 24
+      "snapshot_vectors": 284,
+      "deep_typed": 1,
+      "native64": 284,
+      "wasm32": 284,
+      "three_arm_vectors": 284,
+      "private_tests": 15,
+      "mutations_refused": 36
     },
     "3": {
       "commands": [
         {
-          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/contract/certify-validator/oracle/adapter/run.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "command": "python3 $CRATE/oracle/adapter/run.py",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0,
           "output": "integration.log",
           "suites": [
@@ -154,7 +157,7 @@
       "passed": 3
     }
   },
-  "source_sha256": "ce98e626e1c32b6a6a6f5a753ad781ae37be9f15bbae80c7c472a5e8f711af04",
-  "cases.jsonl": "ae39a0af16a219752d1493db663aeec61e355fd7daeacf6e0ea3d422f0676f0b",
-  "answers.jsonl": "476e43adbb6c1e38b53481318f545b4de8e2263f1029e7f565c0b95376fe6e5b"
+  "source_sha256": "281c4e6a8124aaece9c97d26bf4e0c79975396e72db1b9efedc57290325d36bd",
+  "cases.jsonl": "ca77e06c97c39cc4cc13205d3d38e5ccc260bfe04b86f63a98c5154946d793c2",
+  "answers.jsonl": "528c6511dd8fd5a7484bd368dfef537c5f51287f3646034321377fa2563a36a0"
 }

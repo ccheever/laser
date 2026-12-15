@@ -1,0 +1,57 @@
+"""Run a kmutate copy against the relevant committed vectors in WebAssembly."""
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+from tree import orphan_source
+
+modules = {
+    (1,): ["vendor/layout/api/shared", "types", "templates"],
+    (2, 3): ["table"],
+    (4, 5, 6, 7): ["leaf", "terminal", "inline", "modal"],
+    (8,): ["math"],
+    (9, 10): ["vendor/base/003/text", "text_edit", "oracle/text_replay"],
+    tuple(range(11, 20)): ["vendor/layout/api/shared", "vendor/layout/api/core/budget",
+        "lib", "undo", "unmount", "state", "convert", "leaf/reservation", "leaf/select",
+        "observations", "flush", "oracle/turn_replay"],
+}
+
+
+def suite(name):
+    ops, files = next((ops, files) for ops, files in modules.items() if name in files)
+    body = "\n".join(Path(f+".lsrk").read_text() for f in files)
+    if 11 in ops:
+        body = orphan_source()+body
+    entry, rest = Path("oracle/replay.lsrk").read_text().split("fn cl_case")
+    header, *arms = re.split(r"(?=\n\tif op==\d+:|\n\treturn cl_turn_cases)", entry)
+    body += "\n"+header
+    for arm in arms:
+        if (arm.startswith("\n\treturn") and 11 in ops) or any(arm.startswith(f"\n\tif op=={n}:") for n in ops):
+            body += arm
+    if 11 not in ops:
+        body += "\n\treturn 99\n"
+    case, *guards = rest.split("pub fn test_cl_")
+    body += "\nfn cl_case"+case
+    for op, guard in zip([1,2,4,8,8],guards):
+        if op in ops:
+            body += "pub fn test_cl_"+guard
+    for index,line in enumerate(Path("oracle/vectors.txt").read_text().splitlines()):
+        row = list(map(int,line.split()))
+        if row[0] in ops:
+            data = struct.pack("<"+"I"*len(row),*row)
+            literal = "".join(f"\\x{x:02x}" for x in data)
+            body += f'\npub fn test_cl_{index}() -> bool:\n\tfacets fuel\n\treturn cl_case(b"{literal}")\n'
+    return body
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d)/"slice.lsrk"
+        path.write_text(suite(sys.argv[1]))
+        wasm = path.with_suffix(".wasm")
+        subprocess.run([os.environ["LASER"],"build",path,"--target=wasm32",
+                        "--release","--lean","-o",wasm],check=True,stdout=subprocess.DEVNULL)
+        subprocess.run(["node","oracle/wasm.cjs",wasm],check=True,timeout=6)

@@ -1,0 +1,188 @@
+// A registry is [live count | (session, target, callback slot)*]. Session
+// order fixes duplicate lookup and wake order. A target is a byte length
+// above a one-based pool offset. The empty string is a live target.
+fn ce_windows_find(rows: Slice[u64], sid: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=as_u32(rows[0])
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[1+3*mid]<sid:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+fn ce_windows_target(edit rows: Slice[u64], edit pool: Slice[u8], index: u32, present: bool, target: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(rows[0])
+	let slot=2+3*index
+	let old=rows[slot]
+	let removed=as_u32(old>>32)
+	var used: u32=0
+	for i in 0..<n:
+		used+=as_u32(rows[2+3*i]>>32)
+	used-=removed
+	if present:
+		if target.len>pool.len-used or used==4294967295: return 1
+		if base_validate(target)!=as_u64(target.len): return 2
+	// No movement before capacity and encoding have been checked.
+	if removed>0:
+		let start=as_u32(old)-1
+		for j in start..<used:
+			pool[j]=pool[j+removed]
+		for i in 0..<n:
+			let p=2+3*i
+			if as_u32(rows[p])>as_u32(old): rows[p]=rows[p]-as_u64(removed)
+	rows[slot]=0
+	if present:
+		for i in 0..<target.len:
+			pool[used+i]=target[i]
+		rows[slot]=(as_u64(target.len)<<32)|as_u64(used+1)
+	return 0
+
+@export_abi
+pub fn ce_exact_app_window_count(rows: Slice[u64]) -> u32:
+	if rows.len==0: return 0
+	return as_u32(rows[0])
+
+// Reserve a callback slot before publishing the sorted row. Result high
+// word is status, low word is the one-based host callback slot. Replacing
+// transfers the prior lease at that slot to the close operation.
+@export_abi
+pub fn ce_exact_app_register_window(edit rows: Slice[u64], edit pool: Slice[u8], sid: u64, present: bool, target: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if rows.len==0: return 4294967296
+	let n=as_u32(rows[0])
+	let at=ce_windows_find(rows:, sid:)
+	let k=1+3*at
+	let fresh=at==n or rows[k]!=sid
+	if fresh:
+		if n>=(rows.len-1)/3: return 4294967296
+		rows[2+3*n]=0
+		var free: u32=1
+		while free<=n:
+			var taken=false
+			for j in 0..<n:
+				if rows[3+3*j]==as_u64(free): taken=true
+			if not taken: break
+			free+=1
+		let status=ce_windows_target(edit rows:, edit pool:, index: n, present:, target:)
+		if status!=0: return as_u64(status)<<32
+		let span=rows[2+3*n]
+		var p=3*n
+		while p>=k:
+			rows[p+3]=rows[p]
+			p-=1
+		rows[k]=sid
+		rows[k+1]=span
+		rows[k+2]=as_u64(free)
+		rows[0]=as_u64(n+1)
+	else:
+		let status=ce_windows_target(edit rows:, edit pool:, index: at, present:, target:)
+		if status!=0: return as_u64(status)<<32
+	return rows[k+2]
+
+@export_abi
+pub fn ce_exact_app_update_window_target(edit rows: Slice[u64], edit pool: Slice[u8], sid: u64, present: bool, target: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len==0: return 0
+	let at=ce_windows_find(rows:, sid:)
+	if at==as_u32(rows[0]) or rows[1+3*at]!=sid: return 0
+	return ce_windows_target(edit rows:, edit pool:, index: at, present:, target:)
+
+@export_abi
+pub fn ce_exact_app_unregister_window(edit rows: Slice[u64], edit pool: Slice[u8], sid: u64) -> u32:
+	facets no_gc, fuel
+	if rows.len==0: return 0
+	let n=as_u32(rows[0])
+	let at=ce_windows_find(rows:, sid:)
+	let k=1+3*at
+	if at==n or rows[k]!=sid: return 0
+	let handle=as_u32(rows[k+2])
+	let _=ce_windows_target(edit rows:, edit pool:, index: at, present: false, target: b"")
+	let end=1+3*(n-1)
+	for i in k..<end:
+		rows[i]=rows[i+3]
+	rows[0]=as_u64(n-1)
+	return handle
+
+@export_abi
+pub fn ce_exact_app_find_window_by_target(rows: Slice[u64], pool, closed, target: Slice[u8], edit found: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if found.len==0 or base_validate(target)!=as_u64(target.len): return false
+	let n=ce_exact_app_window_count(rows)
+	for i in 0..<n:
+		let k=1+3*i
+		let id=as_u32(rows[k+2])-1
+		let span=rows[k+1]
+		if span!=0 and as_u32(span>>32)==target.len and id<closed.len and not ce_window_waker_is_closed(closed[id]):
+			if pool.eq_at(as_u32(span)-1,target):
+				found[0]=rows[k]
+				return true
+	return false
+
+// The host retains exactly these leases under the registry lock, releases
+// the lock, then dispatches each with ce_window_waker_wake.
+@export_abi
+pub fn ce_windows_collect(rows: Slice[u64], closed: Slice[u8], origin: u64, edit wakes: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=ce_exact_app_window_count(rows)
+	if wakes.len<n or closed.len<n: return 4294967295
+	var count: u32=0
+	for i in 0..<n:
+		let slot=as_u32(rows[3+3*i])
+		if slot>closed.len: return 4294967295
+		if rows[1+3*i]!=origin and not ce_window_waker_is_closed(closed[slot-1]):
+			wakes[count]=slot
+			count+=1
+	return count
+
+// Header holds the plan lease, epoch, scheme and URL length. The fence
+// and scheme use separate host synchronization domains after creation.
+@export_abi
+pub fn ce_exact_app_new(edit header: Slice[u64], edit url: Slice[u8], plan: u32) -> bool:
+	if header.len<4 or url.len==0: return false
+	header[0]=as_u64(plan)
+	header[1]=0
+	header[2]=0
+	header[3]=1
+	url[0]=47
+	return true
+
+@export_abi
+pub fn ce_exact_app_plan(header: Slice[u64]) -> u32:
+	return as_u32(header[0])
+
+@export_abi
+pub fn ce_exact_app_app_scheme(sample: u8) -> u8:
+	return sample
+
+@export_abi
+pub fn ce_exact_app_set_app_scheme(scheme: u8) -> u8:
+	// Every u8 is preserved and even a repeated store schedules collection.
+	return scheme
+
+@export_abi
+pub fn ce_exact_app_auth_epoch(sample: u64) -> u64:
+	return sample
+
+@export_abi
+pub fn ce_exact_app_fence_snapshot(header: Slice[u64], url: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(header[3])
+	if n>dst.len or n>url.len: return 1
+	for i in 0..<n:
+		dst[i]=url[i]
+	return 0
+
+@export_abi
+pub fn ce_exact_app_broadcast_fence(edit header: Slice[u64], edit url: Slice[u8], next: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if header.len<4 or next.len>url.len: return 1
+	if base_validate(next)!=as_u64(next.len): return 2
+	for i in 0..<next.len:
+		url[i]=next[i]
+	header[3]=as_u64(next.len)
+	if header[1]!=18446744073709551615: header[1]=header[1]+1
+	return 0

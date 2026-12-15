@@ -4,8 +4,11 @@ def joined():
     files=["vendor/base/text","vendor/base/radix","vendor/kernel/style/words"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
     files+="types lib text xml natural vendor/base/order vendor/base/table alnum css values vendor/base/fields vendor/base/number schema lower cascade attribute diagnostics".split()
     # Wasm takes one module. Resolve the number import once in this join.
-    return "\n".join(line for x in files for line in Path(x+".lsrk").read_text().split("\n")
-                     if not line.startswith('from "fields.lsrk" import '))
+    code = "\n".join(line for x in files for line in Path(x+".lsrk").read_text().split("\n")
+                     if not line.startswith(('from "fields.lsrk" import ', 'from "base_text.lsrk" import ')))
+    names = re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",code)
+    assert len(names)==len(set(names)), "duplicate K declaration"
+    return code
 def collect(lib,xml):
     sniff=lib[lib.index("fn sniffing_reads"):lib.index("fn a_wordmark")]
     tests=xml[xml.index("fn template_only"):xml.index("fn the_root_tag")]
@@ -21,15 +24,31 @@ def collect(lib,xml):
     return body+"}\n"
 def lit(raw):
     return 'b"'+''.join("\\x%02x"%b for b in bytes.fromhex(raw))+'"'
-def make_cases(log):
+def vector_path(tag):
+    return Path("oracle/"+("css_cases.txt" if tag=="CSS" else tag.lower()+"s.txt"))
+
+def make_cases(log=None):
     cases=[Path("oracle/replay.lsrk").read_text()]
     counts={}
-    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE","WORK"):
-        vectors=re.findall(tag+r" ([^\n]*)",log)
+    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE","WORK","MSG","PROP"):
+        if log is None:
+            vectors = vector_path(tag).read_text().splitlines()
+        else:
+            vectors = re.findall(tag+r" ([^\n]*)",log)
+            vector_path(tag).write_text("\n".join(vectors)+"\n")
         counts[tag]=len(vectors)
         assert vectors
-        Path("oracle/"+(tag.lower()+"_cases.txt" if tag=="CSS" else tag.lower()+"s.txt")).write_text("\n".join(vectors)+"\n")
         for i,row in enumerate(vectors):
+            if tag=="PROP":
+                t,key,value,wire,kind,bits=row.split(":")
+                expr=f"svg_prop_case(tag: {lit(t)},key: {lit(key)},value: {lit(value)},wire: {wire},kind: {kind},bits: {bits})"
+                cases.append(f'@export_abi\npub fn test_svg_prop_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
+                continue
+            if tag=="MSG":
+                code,line,t,key,value,want=row.split(":")
+                expr=f"svg_msg_case(code: {code},line: {line},tag: {lit(t)},key: {lit(key)},value: {lit(value)},want: {lit(want)})"
+                cases.append(f'@export_abi\npub fn test_svg_msg_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
+                continue
             if tag=="WORK":
                 s,start,left,rc=row.split(":")
                 expr=f'svg_css_case(s: {lit(s)},tag: b"path",id: b"x",classes: b"b a b c",start: {start},code: {rc},work: {left},left: 0,want: b"")'

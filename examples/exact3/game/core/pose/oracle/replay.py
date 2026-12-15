@@ -24,6 +24,7 @@ def run(text):
     Path('tests.lsrk').write_text(text)
     result = subprocess.run([os.environ['LASER'],'test','tests.lsrk','--json'],stdout=subprocess.PIPE,text=True)
     print(result.stdout,flush=True)
+    result.check_returncode()
     report=json.loads(result.stdout)
     assert report['ok'] and report['arms']==['native-o3','native-asan-ubsan','pilot']
     return report['passed']

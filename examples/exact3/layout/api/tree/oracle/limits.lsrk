@@ -1,0 +1,46 @@
+// Capacity and generation checks that fault injection can reach without
+// a multi-billion-edit trace. Exercise both independent refusal causes.
+fn la_tree_fixture_generation(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], edit journal: Slice[u64]) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 1)
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: la_box_style_default(), edit crossed: c, local: true)
+	let r=la_tree_row(root.node.index)
+	m[r]=0x7fffffff
+	let k=la_tree_key(m:, i: root.node.index)
+	let gen=m[3]
+	let pos=h[0]
+	let full=la_simple_tree_remove_one_capturing(edit m:, edit h:, key: k, edit crossed: c, edit removed: journal, save_leaf: false)
+	if full.row!=0 or not la_simple_tree_contains(m:, key: k) or m[3]!=gen or h[0]!=pos: return 1
+	m[r]=0
+	let _=la_tree_mutations_removed_nodes(edit m:)
+	m[7]=as_u64(journal.len)
+	let short=la_simple_tree_remove_one_capturing(edit m:, edit h:, key: root.node, edit crossed: c, edit removed: journal, save_leaf: false)
+	if short.row!=0 or not la_simple_tree_contains(m:, key: root.node) or m[3]!=gen or h[0]!=pos: return 2
+	m[7]=0
+	var snap=la_simple_tree_snapshot_fields(m:, edit h:, key: root.node)
+	if not la_tree_discard_snapshot(edit h:, edit snap:): return 3
+	if la_tree_discard_snapshot(edit h:, edit snap:): return 4
+	var saved=la_simple_tree_remove_one_capturing(edit m:, edit h:, key: root.node, edit crossed: c, edit removed: journal, save_leaf: false)
+	if saved.row==0 or m[7]!=1 or journal[0]!=la_tree_pack(root.node): return 5
+	if not la_tree_discard_removed(edit h:, edit saved:): return 6
+	if la_tree_discard_removed(edit h:, edit saved:): return 7
+	let fresh=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: la_box_style_default(), edit crossed: c, local: true)
+	if not fresh.present or fresh.node.generation!=1: return 8
+	let grew=la_simple_tree_insert(edit m:, edit h:, parent: fresh, style: la_box_style_default(), edit crossed: c, local: true)
+	var walk=la_tree_idle()
+	if la_simple_tree_undo_insert(edit m:, edit h:, key: fresh.node, grew: false, edit walk:): return 9
+	if not la_simple_tree_undo_insert(edit m:, edit h:, key: grew.node, grew: true, edit walk:): return 10
+	var left: u32=16
+	if not la_ancestor_undo_advance(edit m:, edit h:, edit w: walk, edit left:, edit crossed: c, local: false): return 11
+	if not la_simple_tree_undo_insert(edit m:, edit h:, key: fresh.node, grew: false, edit walk:): return 12
+	if la_tree_will_grow_slots(m) or la_tree_slot_count(m)!=1: return 13
+	if m[2]!=1 or m[r]!=1 or m[r+1]!=0: return 14
+	return 0
+
+pub fn test_la_tree_exhaustion() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var h: FixedArray[u64, 1024]=fixed_new()
+	var c: FixedArray[u64, 16]=fixed_new()
+	var journal: FixedArray[u64, 2]=fixed_new()
+	return la_tree_fixture_generation(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), edit journal: journal.as_mut_slice())

@@ -31,7 +31,8 @@ def substitute(text,start,end,body):
     j=text.index(end,i+len(start))
     return text[:i]+body+"\n"+text[j:]
 
-save("lib.rs",source("lib.rs")+f"\n// K implementation {digest}\n")
+from adapter.driver import install
+install(source, save, substitute, digest)
 t=source("templates.rs")
 t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",(adapter/"tracks.rs").read_text().replace("pub fn ","fn "))
 save("templates.rs",t.replace("resolve_tracks(tracks, rem)","k_tracks(tracks, rem)"))
@@ -73,7 +74,7 @@ text=substitute(text,"                let start = edit.compared;","            l
             }
 """)
 save("text_edit.rs",text)
-for name in ["engine/core-layout","engine/core-plan"]:
+for name in ["engine/core-layout","engine/core-plan","engine/core-http","engine/core-cost"]:
     for path in (rust/name/"tests").rglob("*"):
         if path.is_file():
             assert (tree/path.relative_to(rust)).read_bytes()==path.read_bytes()
@@ -81,7 +82,9 @@ for name in ["engine/core-layout","engine/core-plan"]:
 shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
 os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")
 results={}
-for package in ["exact-core-layout","exact-core-http","exact-core-plan"]:
+for package in ["exact-core-layout","exact-core-http","exact-core-plan","exact-core-cost"]:
+    if package=="exact-core-cost":
+        os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(work/"linked")
     cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package]
     print(" ".join(cmd),file=sys.stderr,flush=True)
     path=work/(package+".log")

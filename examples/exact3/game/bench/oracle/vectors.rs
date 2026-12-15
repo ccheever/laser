@@ -8,7 +8,7 @@ fn main() {
         bytes.extend(reference::scramble(i).to_le_bytes());
     }
     emit("mix", &bytes, 137);
-    laws(); workloads();
+    laws(); workloads(); forests();
 }
 fn emit(tag:&str, bytes:&[u8], n:usize) {
     print!("{tag} {n} ");
@@ -122,4 +122,35 @@ fn workloads(){
         }
     }
     emit("verdict",&data,data.len()/17);
+}
+
+fn forests() {
+    use exact_game_bench::hier::{Forest,Grove,Movers};
+    use exact_game_core::{Identity,Sim,Transform};
+    let mut data=Vec::new();
+    let mut count=0;
+    for entities in [0,9,10,19,20,100,111] {
+        for trees in [false,true] {
+            for leaves in [false,true] {
+                let grove=Grove{entities,trees,leaves};
+                let mut sim=Sim::new::<Forest>(grove,1,Identity::default()).unwrap();
+                sim.step(3);
+                let w=sim.world();
+                let keys:Vec<_>=w.query::<&Transform>().iter().map(|(e,_)|e).collect();
+                data.extend(entities.to_le_bytes());
+                data.extend([trees as u8,leaves as u8]);
+                data.extend((keys.len() as u32).to_le_bytes());
+                for (entity,t) in w.query::<&Transform>().iter() {
+                    let parent=w.parent(entity).map(|e| keys.iter().position(|k| *k==e).unwrap() as u32).unwrap_or(u32::MAX);
+                    data.extend(parent.to_le_bytes());
+                    data.push(w.resource::<Movers>().list.contains(&entity) as u8);
+                    for x in [t.0.translation.x,t.0.translation.y,t.0.rotation.z,t.0.rotation.w] {
+                        data.extend(x.to_le_bytes());
+                    }
+                }
+                count+=1;
+            }
+        }
+    }
+    emit("forests",&data,count);
 }

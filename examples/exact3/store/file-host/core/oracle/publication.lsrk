@@ -77,3 +77,86 @@ pub fn test_fh_publish_borrowed() -> bool:
 	if more.op!=1 or more.a!=12: return false
 	let bad=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(1), bytes: b"")
 	return bad.op==0 and bad.flags==6
+
+@export_abi
+pub fn test_fh_issue_guards() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 12]=fixed_new()
+	var n=fh_probe_names()
+	var r=FhIo(op: 100, a: FH_MAX-1, b: 1, handle: 0, at: 0, flags: 0, index: 0)
+	let resize=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(0), bytes: b"x")
+	if resize.op!=1 or resize.flags!=0 or resize.a!=FH_MAX: return false
+	r.a=FH_MAX
+	let invalid=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(0), bytes: b"x")
+	if invalid.op!=0 or invalid.flags!=6: return false
+	r.a=0
+	r.flags=1
+	let cancel=fh_names_step(edit s: n, request: r, completions: h.as_slice().take(0), bytes: b"x")
+	if cancel.op!=0 or cancel.flags!=7 or cancel.index!=0: return false
+	r.flags=0
+	n.at_limit=1
+	n.armed=1
+	h[1]=2
+	h[7]=23
+	let busy=fh_names_step(edit s: n, request: r, completions: h.as_slice(), bytes: b"x")
+	if busy.op!=0 or busy.flags!=4 or n.failed!=0 or n.stopped!=0: return false
+	h[7]=28
+	let full=fh_names_step(edit s: n, request: r, completions: h.as_slice(), bytes: b"x")
+	return full.op==0 and full.flags==3 and n.failed==3 and n.stopped==4
+
+fn fh_probe_write(v: FixedArray[u64, 38]) -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u64, 24]=fixed_new()
+	let r=FhIo(op: 13, a: 1, b: v[1], handle: 41, at: v[0], flags: 0, index: 0)
+	let count=as_u32(v[3])
+	var progress: u64=0
+	for i in 0..<count:
+		let step=fh_write_step(request: r, completions: log.as_slice().take(i*6), bytes: b" abcdefgh")
+		if step.op!=13 or step.handle!=41 or step.index!=i or step.flags!=0: return false
+		if step.at!=v[4+i*4] or step.b!=v[5+i*4] or step.a!=progress+1: return false
+		log[i*6]=v[6+i*4]
+		log[i*6+1]=v[7+i*4]
+		progress+=v[6+i*4]
+	let ans=fh_write_step(request: r, completions: log.as_slice().take(count*6), bytes: b" abcdefgh")
+	if ans.op!=0 or ans.flags!=as_u32(v[2]) or ans.index!=count: return false
+	return ans.a==progress and ans.b==v[1]-progress
+
+@export_abi
+pub fn test_fh_transfer_limits() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 12]=fixed_new()
+	var r=FhIo(op: 13, a: 0, b: 2, handle: 1, at: FH_MAX-1, flags: 0, index: 0)
+	let over=fh_write_step(request: r, completions: h.as_slice().take(0), bytes: b"ab")
+	if over.op!=0 or over.flags!=6 or over.b!=2: return false
+	r.at=FH_MAX-2
+	let more=fh_write_step(request: r, completions: h.as_slice().take(0), bytes: b"a")
+	if more.op!=1 or more.a!=2: return false
+	r.a=FH_MAX-2
+	let edge=fh_write_step(request: r, completions: h.as_slice().take(0), bytes: b"")
+	if edge.op!=1 or edge.a!=FH_MAX: return false
+	r.a=FH_MAX
+	let loan=fh_write_step(request: r, completions: h.as_slice().take(0), bytes: b"")
+	if loan.op!=0 or loan.flags!=6: return false
+	r.a=0
+	r.flags=1
+	r.index=1
+	h[0]=1
+	let cancel=fh_write_step(request: r, completions: h.as_slice().take(6), bytes: b"ab")
+	if cancel.op!=0 or cancel.flags!=7 or cancel.a!=1 or cancel.b!=1: return false
+	let after=fh_write_step(request: r, completions: h.as_slice(), bytes: b"ab")
+	if after.op!=0 or after.flags!=6 or after.index!=1: return false
+	r.flags=0
+	h[0]=3
+	let oversized=fh_write_step(request: r, completions: h.as_slice().take(6), bytes: b"ab")
+	if oversized.op!=0 or oversized.flags!=6 or oversized.a!=0: return false
+	h[0]=2
+	let repeated=fh_write_step(request: r, completions: h.as_slice(), bytes: b"ab")
+	if repeated.op!=0 or repeated.flags!=6 or repeated.a!=2: return false
+	h[0]=0
+	let continued=fh_write_step(request: r, completions: h.as_slice(), bytes: b"ab")
+	if continued.op!=0 or continued.flags!=6 or continued.index!=1: return false
+	let short=fh_write_step(request: r, completions: h.as_slice().take(7), bytes: b"ab")
+	if short.op!=0 or short.flags!=6: return false
+	r.op=14
+	let wrong=fh_write_step(request: r, completions: h.as_slice().take(0), bytes: b"ab")
+	return wrong.op==0 and wrong.flags==6

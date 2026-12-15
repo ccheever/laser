@@ -1,0 +1,71 @@
+// Private ABI misuse is outside the Rust tests. Verify that a short
+// destination refuses before touching even its first word.
+pub fn test_gs_sparse() -> bool:
+	var held: FixedArray[u32, 3]=fixed_new()
+	var slots: FixedArray[u64, 2]=fixed_new()
+	slots[0]=7
+	if gs_resume_check(held.as_slice())!=188: return false
+	if gs_take_moves(rows: slots.as_slice(), at: 1)!=0: return false
+	if gs_ack(edit readers: slots.as_mut_slice(), index: 2, next: 1): return false
+	return slots[0]==7 and slots[1]==0
+
+pub fn test_gs_reader_capacity() -> bool:
+	var state=GsWork(visits: 3, lookups: 2, callbacks: 1, seen_cmp: 0, seen_shift: 0, comparisons: 0, shifts: 0)
+	var dst: FixedArray[u64, 6]=fixed_new()
+	if gs_work(edit w: state, op: 6, comparisons: 0, shifts: 0): return false
+	if gs_publication_reader_work(w: state, comparisons: 0, shifts: 0, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0 and state.visits==3
+
+pub fn test_gs_lost_window() -> bool:
+	var readers: FixedArray[u64, 1]=fixed_new()
+	var nums: FixedArray[u64, 1]=fixed_new()
+	nums[0]=8
+	let pending=gs_unread(numbers: nums.as_slice(), readers: readers.as_slice(), index: 0, first: 8, same: false, unowned: true, lost_only: true)
+	return pending.valid==1 and pending.start==1 and pending.lost==8
+
+pub fn test_gs_no_sum_space() -> bool:
+	var a: FixedArray[f64, 2]=fixed_new()
+	var b: FixedArray[f64, 3]=fixed_new()
+	a[0]=17.0
+	if gs_sum_add(edit terms: a.as_mut_slice(), n: 2, value: 1.0)!=0: return false
+	if gs_product(edit terms: a.as_mut_slice(), n: 1, x: 2.0, y: 3.0)!=0: return false
+	if gs_step(terms: a.as_slice(), distance: 1.0, edit rest: b.as_mut_slice())!=4294967296: return false
+	return a[0]==17.0 and b[0]==0.0
+
+pub fn test_gs_paint_space() -> bool:
+	var plane: FixedArray[u64, 1]=fixed_new()
+	if gs_paint(edit plane: plane.as_mut_slice(), width: 2, height: 1, left: 0.0, top: 0.0, right: 1.0, bottom: 1.0, depth: 1.0, tint: 23): return false
+	return plane[0]==0
+
+pub fn test_gs_message_space() -> bool:
+	var plane: FixedArray[u8, 3]=fixed_new()
+	if gs_refusal(code: b"a", sentence: b"x", edit dst: plane.as_mut_slice())!=0: return false
+	return plane[0]==0
+
+pub fn test_gs_staging_space() -> bool:
+	var level=GsLevel(elapsed: 31, position: 8, phase: 0)
+	var msgs: FixedArray[u64, 4]=fixed_new()
+	var splits: FixedArray[u64, 1]=fixed_new()
+	if gs_tick(edit level:, messages: msgs.as_slice(), edit splits: splits.as_mut_slice())!=4294967295: return false
+	return level.position==8 and level.elapsed==31 and splits[0]==0
+
+pub fn test_gs_disabled_faults() -> bool:
+	if gs_seeded(active: 1, requested: 1, debug: false): return false
+	if gs_seeded(active: 82, requested: 82, debug: true): return false
+	if not gs_keys(made: true, record: false): return false
+	return not gs_keys(made: false, record: false)
+
+pub fn test_gs_invalid_request() -> bool:
+	var clock=gs_clock_live(hz: 60, cap: 2)
+	return gs_complete(edit clock:, request: 23, ticks: 1, timed: false, taped: false, changed: false, failed: false, keep_settled: false)==GS_REFUSED
+
+pub fn test_gs_dormant_clock() -> bool:
+	let bad_rate=gs_clock_live(hz: 0, cap: 3)
+	let bad_cap=gs_clock_live(hz: 30, cap: 0)
+	return bad_rate.cap==0 and bad_cap.hz==0
+
+pub fn test_gs_error_utf8() -> bool:
+	var buf: FixedArray[u8, 9]=fixed_new()
+	if gs_refusal(code: b"\xff", sentence: b"x", edit dst: buf.as_mut_slice())!=0: return false
+	if gs_refusal(code: b"E", sentence: b"\xc0\x80", edit dst: buf.as_mut_slice())!=0: return false
+	return buf[0]==0

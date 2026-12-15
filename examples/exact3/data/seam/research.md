@@ -32,7 +32,7 @@ entire joined module. Lean left 267 of 982 sites checked on each target,
 including vendored code. Static messages cross as tags. The ABI still
 needs a Rust facade for the original Vec, String and closure signatures.
 
-Vendor inputs are base snapshot 002, canvas, grants, js/value, num and
+The first vendor inputs were base snapshot 002, canvas, grants, js/value, num and
 plan from the lane checkout. Shared types are byte copies. The join uses
 grants' Unicode-aware whitespace, UTF-8 validation and parsing helpers.
 Nested records and edit parameters still need a join at this pin.
@@ -44,8 +44,8 @@ tests, two integration tests and a compile-fail doctest. The dependent
 exact-logic-abi passed 31 tests including cache spelling over the module
 codec. The adapter checks that test sources remain byte-identical.
 Rung 3 on a partial row applies only to the selected decisions. The
-rest of the original crate still participates. Failure::error still has
-its Rust constructor in this overlay, so its row remains at rung 2.
+rest of the original crate still participates. At that point Failure::error still had
+its Rust constructor. The later overlay calls seam_failure_new.
 
 ## Boundary parsers
 
@@ -56,8 +56,8 @@ and the strict decoded duplicate detector need separate handling. The
 base JSON reader handles serde-style validation. The grants snapshot
 supplies origins and IP predicates. Its own coverage lists incomplete
 WHATWG and IDNA parity. The launch trace exercises misses, hits and
-negative caching. Process-wide races remain unverified. These rows stay
-at build evidence pending their mutation runs.
+negative caching. Process-wide races remain unverified. At that stage these rows had
+build evidence pending their mutation runs.
 
 The overlay now replaces 60 bodies. All 94 integration checks passed
 and all 46 seeded edits failed. Closed identifiers use binding tables
@@ -195,3 +195,107 @@ Rust in the unreplaced areas. There is no full differential oracle
 for all 60 unit tests. Trait-only SharedSecrets has a serialized
 lease protocol and no concrete provider in the Rust crate. Its
 evidence remains build-only.
+
+## HTTP setters, upload messages and protocol errors
+
+The previous gate rejected 108 seeded edits on 1,193 observations.
+The subsequent run covers publication of the checked preload bytes,
+the prefetch and upload flags, and all three fields of each upload
+event. In particular the one-byte NUL id differs from an absent id.
+The first adapter build produced `error[E0308]: expected Box<str>,
+found String` for preload. Converting the published UTF-8 result to
+the request's boxed field resolved it. The public request remains
+Rust-owned. The static refusal strings attached to K statuses are
+binding tables in the integration layer.
+
+Protocol checks run on both targets. Exact errors also run through the
+native Plan debug writer, including duplicate tokens, combining marks,
+ASCII control characters and non-BMP input. This uses the vendored
+Unicode escape table. The generic IntoIterator collection and the
+ordered Vec on the public Request remain Rust. There is no equivalent
+Wasm writer in this port. The static stock diagnostics serve as the
+oracle.
+
+## Reproduction and limits
+
+The runner accepts RUST_TREE and stages everything below
+CARGO_TARGET_DIR/seam-check. After Cargo tests the same collector is
+linked against the integration overlay. Byte equality of the resulting
+records can catch binding and conversion mistakes that a direct K
+comparison misses. Since the overlay still contains Rust logic this
+is evidence only for the selected runtime substitutions.
+
+I also joined just the 61 portable inputs and the additional 44 hosted
+inputs in a scratch directory with no Rust files or Rust tree variable.
+Both joins matched the check's K source bytes. Release builds with
+Lean produced a 644,976-byte native hosted archive and a 412,903-byte
+freestanding portable Wasm module. These file sizes are specific to
+this build and say nothing about runtime memory. The separate benchmark
+above is the memory baseline.
+
+The dependency audit compares base against the frozen snapshot/003
+directory. The development version of base/codec already has a renamed
+helper. Using it would have mixed two revisions. The remaining vendor
+inputs match the corresponding K paths under examples/exact3 at the
+merge. Git's whitespace check reports new blank lines at EOF in six
+copied files under vendor. Their contents remain byte-identical.
+
+## Compiler refresh
+
+The first expanded run completed all 115 mutation trials during the
+rollout from dc92ac9b to 378c10b8. The final assertion comparing the
+compiler pin failed. That run produced no evidence. The new run uses
+378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe and rustc 1.100.1. System
+ar now works, so check.sh no longer shadows it. The pin and binary
+checks remain in place. The release notes flag unresolved names,
+budgeted arenas, eq_at needles and f32 arithmetic. The shared findings
+did not list data/seam. There is no f32 arithmetic in the local seam
+files. The prefixed name check remains an independent join guard.
+
+With compiler update 2, the same isolated K inputs built a 644,984-byte
+native archive and a 412,903-byte portable module. The public ABI
+uses primitive arguments and slices. The
+retained Arena signatures still disagree, and the Wasm reproducer
+still fails at the LaserArena declaration. Callable types, atomics,
+retained views and the project parameter reproducers also still fail.
+
+The [second paired run](oracle/bench-378c10b8.txt) used a separate
+temporary directory while the main check ran. Median batch times for
+Rust and K were 6,477,625 and 7,081,292 ns. Rust won six pairs and K
+won three. Combined maximum RSS was 2,113,536 bytes. Both baselines
+measure preload names only. Shared load and compiler changes preclude
+an attribution of the difference between the two runs.
+
+
+## Verified checkpoint at 378c10b8
+
+All 127 stock checks passed. The overlay substituted 119 distinct
+bodies across 22 source files and ran the same 127 checks. The seam
+passed 60 units, two request_class cases and its compile-fail doctest.
+The real dependents passed 31 exact-logic-abi tests, five caltrain-data
+tests and 28 exact-plan-analysis tests. The collector linked against the
+overlay reproduced all 1,290 stock records.
+
+The direct K replay passed 1,242 portable comparisons in 104 groups
+and 48 hosted comparisons in four groups on optimized native, sanitizer
+and Pilot. Two unchanged dependency tests also passed in the hosted
+join. Node ran all 104 portable groups on Wasm. The 115 single changes
+each reached a failing replay. This is a sampled mutation set. It
+leaves branches and combinations outside the tested cases.
+
+| Lean join | Functions | Approved sites | Residual checks |
+|---|---:|---:|---:|
+| Portable native64 | 450 | 3,045 | 1,521 |
+| Portable wasm32 | 450 | 3,045 | 1,521 |
+| Hosted native64 | 802 | 4,549 | 2,266 |
+
+The two portable counts describe the same source. The hosted count
+includes the portable input and the vendor graph. The counts do not
+add. Approval applies to the checked sites and leaves execution,
+bindings and host behavior subject to the limitations above.
+
+Coverage totals are 25 rows at rung 3, two at rung 2 and one at
+rung 1. Three source rows are complete, 22 partial and three dedicated
+test rows replayed. Public Rust storage, collection construction, trait
+callbacks and cross-call lifetime requirements still prevent a
+whole-crate rung 3 claim.

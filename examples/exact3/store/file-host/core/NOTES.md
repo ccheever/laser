@@ -1,8 +1,8 @@
 # Core
 
-Pacing, the tear unit and all five service cases are integrated. The
-next extension moves numbered fault selection and torn-prefix accounting
-to K along with the native name classifier, work counters, seeded identity
+Pacing, the tear unit and all five service cases are integrated.
+K owns numbered fault selection and torn-prefix accounting
+along with the native name classifier, work counters, seeded identity
 words, failure latch and publication commands.
 
 ## Contracts for consumers
@@ -41,6 +41,18 @@ provides per-thread storage and atomic access to the draw sequence.
 fh_fault_step uses Rust Call ordinals, kind 0 for no seed and 1 through
 4 for Failed, Short, NoSpace and Tear. Its at field is the one-based
 injection index. Return 6 rejects an inconsistent seed or invalid call.
+
+Use fh_stage_path(path, edit dst) on raw Unix destination bytes. It
+returns the required length. If dst is too short, retry with that many
+initialized bytes. No prefix is written on shortage.
+
+Use fh_write_step(request, completions, bytes) for a single positioned
+write on a borrowed descriptor. Op 13 carries the source offset in a,
+the remaining length in b and the file offset in at. Use the same flag,
+index and immutable six-word history as fh_names_step. Return only the
+result of one write per completion. Interrupted writes retry at the same
+offset. A successful partial write advances both offsets. The descriptor
+stays borrowed on refusal, cancellation and completion.
 
 ## For the lead
 

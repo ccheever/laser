@@ -114,7 +114,8 @@ fn la_graph_room(fifo: Slice[u64], count: u32) -> bool:
 fn la_release_queue_is_empty(fifo: Slice[u64]) -> bool:
 	return as_u32(fifo[0])==0
 
-fn la_graph_grow_queue(old: Slice[u64], edit fresh: Slice[u64]) -> bool:
+@export_abi
+pub fn la_graph_grow_queue(old: Slice[u64], edit fresh: Slice[u64]) -> bool:
 	facets fuel
 	let n=as_u32(old[0])
 	if fresh.len<=n: return false

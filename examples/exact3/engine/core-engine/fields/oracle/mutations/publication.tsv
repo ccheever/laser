@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+publication_helpers.lsrk	9	1	==	!=	refused	4	if cache.len==0 or cache[0]>=as_u64(cache.len): return -2
+publication_helpers.lsrk	13	1	not	(removed)	refused	5	if not supplied: return -1
+publication_helpers.lsrk	13	1	not supplied	true	refused	5	if not supplied: return -1
+publication_helpers.lsrk	14	1	count+1>=cache.len	false	refused	3	if count+1>=cache.len: return -2
+publication_helpers.lsrk	63	1	q>p	false	refused	4	while q>p:
+publication_helpers.lsrk	71	1	(flags&2)==0	false	refused	5	else if (flags&2)==0:
+publication_helpers.lsrk	71	1	==	!=	refused	4	else if (flags&2)==0:
+publication_helpers.lsrk	79	1	present	false	refused	5	if present: bits=2
+publication_helpers.lsrk	103	1	by_key	false	refused	4	if by_key:
+publication_helpers.lsrk	105	1	(rows[at]>>32)==want	false	refused	5	else if (rows[at]>>32)==want: return at
+publication_helpers.lsrk	110	1	false	true	refused	3	return ce_fields_keyed_find(rows:,by_key:false,want:as_u64(node),start:0)!=0
+publication_helpers.lsrk	122	1	<	<=	refused	1	for i in 0..<tables.len:
+publication_helpers.lsrk	129	1	prev<rank or (prev==rank and keys[j-1]<=key)	true	refused	4	if prev<rank or (prev==rank and keys[j-1]<=key): break
+publication_helpers.lsrk	129	1	<	<=	refused	4	if prev<rank or (prev==rank and keys[j-1]<=key): break
+publication_helpers.lsrk	175	1	tag>20 or (tag==20 and reason>=14)	false	refused	4	if tag>20 or (tag==20 and reason>=14): return 0
+publication_helpers.lsrk	177	1	==	!=	refused	3	if tag==20: code+=reason

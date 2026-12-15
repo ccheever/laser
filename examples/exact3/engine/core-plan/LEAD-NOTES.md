@@ -15,3 +15,14 @@ still need a passing upstream ledger. Do not alter the oracle.
 Reserved by the lead in e601eb47c. Start with the launch and session
 state interfaces that can be tested independently. The linked settlement
 path still needs admission, clocks, tabs, windows and data.
+
+## session_cases
+
+Ready for a writer. The launch, clock and attachment operations are
+usable through CpSession. Start with tests/state.rs. Reuse the real
+inputs and replay format described in session/README.md. The lead
+harvests the clock-limit case and claims no test file. Other cases
+still need more of the production graph.
+
+At ff3c572c6 only index and session have landed. There were no new
+shared declaration requests.
