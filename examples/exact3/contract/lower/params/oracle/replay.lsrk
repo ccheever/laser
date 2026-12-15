@@ -59,3 +59,33 @@ fn cl_params_test_var(s, data: Slice[u8], flags, status, quote: u32, value, reas
   let found=cl_var_tokens_whole_var(text: s, edit result: m.as_mut_slice())
   if whole.len==0: return found==1
   return found==0 and m[1]-m[0]==whole.len and s.eq_at(m[0], whole) and m[2]==fb
+
+fn cl_params_test_rewrite(s, data, value, bad: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var hits: FixedArray[u32,64]=fixed_new()
+  let code=cl_params_rewrite(text: s, names: data, flags: 0, edit dst: dst.as_mut_slice(), edit hits: hits.as_mut_slice())
+  if as_u32(code)!=value.len or not dst.as_slice().eq_at(0, value): return false
+  let count=as_u32(code>>32)
+  var pos: u32=0
+  for i in 0..<count:
+    if i!=0: pos=pos+1
+    let a=hits[1+i*2]
+    let len=hits[2+i*2]-a
+    if not bad.eq_at(pos, s.tail(a).take(len)): return false
+    pos=pos+len
+  return pos==bad.len
+
+fn cl_params_test_shown(s, data, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_params_shown(message: s, names: data, edit dst: dst.as_mut_slice())
+  return n==value.len and dst.as_slice().eq_at(0, value)
+
+fn cl_params_test_collision(data, value, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var rows: FixedArray[u32,16]=fixed_new()
+  let n=cl_params_collisions(ids: data, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n==CL_NONE or not cl_params_test_words(words: rows.as_slice(), count: n*4, want:): return false
+  return dst.as_slice().eq_at(0, value)

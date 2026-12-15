@@ -6,6 +6,7 @@ fn names(id:&str, p:&str) {
     println!("names\t{}\t{}\t{}\t{}", hex(id),hex(p),hex(&params::token_name(id,p)),hex(&params::full_name(id,p)));
 }
 fn main() {
+    indices();
     word::run();
     vars::run();
     timing::run();
@@ -45,6 +46,12 @@ mod word {
             println!("found\t{}\t{x}\t{raw}",hex(s));
         };
         for s in INPUTS { run(s,0); }
+        let data=super::pairs(&[("fill","T")]);
+        for s in ["a param.fill b param.nope","param.fill param.fill","é param.fill param.x, param.y","'param.fill'",""] {
+            let mut bad=vec![];
+            let result=written(s,PLAIN,&|n|(n=="fill").then(||"T".into()),&mut bad);
+            println!("rewrite\t{}\t{data}\t{}\t{}",hex(s),hex(&result),hex(&bad.join("|")));
+        }
         for (s,x) in [("param.fill",1),("x param.fill",2),("param.fill\", x",34*256+1),("\"${",2),("param.fAA9911ff.C.x",0),("param.",0),("éparam.x #param.y",0),("'a\\'param.x' param.z",0),("param.f123abcde.a.",0),("param.f123abcde.A.b",0)] {run(s,x);}
     }
 }
@@ -121,4 +128,54 @@ mod vars {
             }
         }
     }
+}
+
+fn token(identity:&str,name:&str)->params::ParamToken {
+    params::ParamToken {
+        token:params::token_name(identity,name),
+        full:params::full_name(identity,name),
+        identity:identity.into(),
+        param:contract_syntax::params::ComponentParam {
+            name:name.into(),kind:"length".into(),default:"1px".into(),attrs:vec![],
+            span:Default::default(),default_span:Default::default(),
+        },
+        package:None,root:None
+    }
+}
+fn indices() {
+    let ps=vec![token("a.contract#Card","gap"),token("a.contract#Card","gap2"),
+        token("a.contract#Card","g"),token("b.contract#Row","gap"),token("a.contract#Card","gap")];
+    let t=|i:usize|ps[i].token.clone();
+    let data=pairs(&ps.iter().map(|p|(p.token.as_str(),p.full.as_str())).collect::<Vec<_>>());
+    for s in [String::from("no params here"),format!("`{}` and `{}`",t(0),t(1)),
+        format!("{}{}{} param. {}",t(2),t(1),t(0),t(3)),
+        format!("calc({} + {}) param.x {}",t(0),t(0),t(2)),format!("param.{}",t(3)),
+        format!("param.é {}🦀",t(0))] {
+        println!("shown\t{}\t{data}\t{}",hex(&s),hex(&params::shown(&s,&ps)));
+    }
+    let mut seen=std::collections::HashMap::new();
+    let (a,b)=(0..1_000_000u32).find_map(|i|{
+        let file=format!("f{i}.contract#C");
+        seen.insert(params::token_name(&file,"x"),file.clone()).map(|a|(a,file))
+    }).unwrap();
+    for ids in [vec![&a,&b],vec![&a,&a],vec![&a,&a,&b,&b,&a],vec![&b,&a],vec![]] {
+        let ps:Vec<_>=ids.iter().enumerate().map(|(i,id)|{
+            let mut t=token(id,"x");
+            t.param.span=contract_syntax::Span::at(1+i as u32,1,2,4);
+            t
+        }).collect();
+        let data=pairs(&ids.iter().map(|id|(id.as_str(),"")).collect::<Vec<_>>());
+        let mut msg=String::new();
+        let mut rows=Vec::new();
+        for err in params::collisions(&ps) {
+            assert_eq!(err.id,"forma-param-collision");
+            let start=msg.len() as u32;
+            msg.push_str(&err.message);
+            rows.extend([err.span.line-1,0,start,msg.len() as u32]);
+        }
+        println!("collision\t{data}\t{}\t{}",hex(&msg),words(&rows));
+    }
+}
+fn words(rows:&[u32])->String {
+    rows.iter().flat_map(|v|v.to_le_bytes()).map(|b|format!("{b:02x}")).collect()
 }

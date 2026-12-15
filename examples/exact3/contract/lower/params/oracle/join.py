@@ -4,10 +4,10 @@ import sys
 import runpy
 
 root = Path(__file__).resolve().parents[1]
-parts = ['params','text','rewrite','motion','var_tokens']
+parts = (root/'sources.txt').read_text().splitlines()
 
 def body():
-    return '\n'.join((root / (p+'.lsrk')).read_text() for p in parts)
+    return '\n'.join((root / p).read_text().expandtabs(2) for p in parts)
 
 def library():
     lead = runpy.run_path(str(root.parent/'oracle/join.py'))

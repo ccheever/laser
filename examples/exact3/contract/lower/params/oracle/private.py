@@ -10,10 +10,13 @@ def prepare(tree,work):
         return '\n'.join(re.search(r'(?ms)^(?:pub(?:\(crate\))? )?(?:fn|enum) '+item+r'\b.*?^}',text)[0] for item in items)
     def inputs(name):
         text=read(name).split('#[cfg(test)]')[-1]
+        text=text.replace("""'"'""","'q'")
         return re.findall(r'"(?:[^"\\]|\\.)*"',text)
     def emit(name,code):
         (work/(name+'.rs')).write_text(code+'\n')
-    emit('word', 'use contract_lower::params::PREFIX;\n'+items('params/rewrite','found')+
+    emit('word', 'use contract_lower::params::PREFIX;\n'+items('params/rewrite','found','written')+
+         '\n'+re.search(r'(?ms)^struct At .*?^};',read('params/rewrite'))[0]+
+         '\nuse contract_syntax::Span;'+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('params/rewrite'))+'];')
     emit('timing',items('motion','row','text','layout_property_refusal')+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('motion'))+'];')
