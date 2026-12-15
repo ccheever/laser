@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lo_process'
 laser = os.environ['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if not __debug__ or mode not in ('check','bench','integration','fault','harvest','joined','generate','bypass'):
+if not __debug__ or mode not in ('check','bench','integration','fault','harvest','joined','generate','bypass','repro'):
     raise RuntimeError('Expected enabled assertions and a supported check mode')
 vectors = Path('oracle/vectors.json')
 def module():
@@ -28,6 +28,9 @@ def module():
     return '\n'.join(lines+body)+"\n"
 
 source=module()
+if mode=='repro':
+    for name in ['holder','config']:
+        source+=Path('repro/'+name+'.lsrk').read_text()
 cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--']
 filters = ['process::tests::','tests::environment::','lock_excludes_second_writer',
            'expired_lease_refuses_landing','--test-threads=1']
@@ -189,8 +192,8 @@ def bench():
     print(data)
     Path('oracle/bench.csv').write_text(data)
 
-def generated():
-    dest=overlay('generated')
+def bind_reference(name):
+    dest=overlay(name)
     src=dest/'loop/src'
     shutil.copy(d/'abi/process.rs',src/'lo_generated_k.rs')
     shutil.copy(d/'libprocess.a',dest/'loop')
@@ -199,6 +202,20 @@ def generated():
     build.write_text(build.read_text().replace('fn main() {','fn main() {\n'
         '    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());\n'
         '    println!("cargo:rustc-link-lib=static=process");'))
+    return src
+
+def repro():
+    src=bind_reference('diagnostics')
+    with (src/'lease.rs').open('a') as f:
+        f.write('\n'+Path('repro/compare.rs').read_text())
+    output=run(cargo+['lease::lo_repro_diagnostics','--exact','--nocapture'],src.parent.parent,
+               CARGO_TARGET_DIR=str(work/'rust-capture'))
+    assert '1 passed' in output
+    print(output[output.index('Holder Rust'):output.index('test lease::lo_repro')].strip())
+
+def generated():
+    src=bind_reference('generated')
+    dest=src.parent.parent
     files={'lease':'holder','process':'process'}
     for module,kind in files.items():
         extra=Path('oracle/'+kind+'_cases.rs').read_text()
@@ -312,6 +329,9 @@ def main():
     shutil.copy('vendor/base/text.lsrk',d)
     if mode!='fault':
         shutil.copy('../types.lsrk',d)
+    if mode=='repro':
+        build()
+        return repro()
     if mode=='bypass':
         build()
         return negative_controls()

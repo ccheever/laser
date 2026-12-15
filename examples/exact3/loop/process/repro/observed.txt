@@ -1,0 +1,9 @@
+Holder Rust expected ident at line 1 column 19; remove the corrupt cache entry and retry
+Holder K unexpected end of hex escape at line 1 column 14; remove the corrupt cache entry and retry
+TOML Rust TOML parse error at line 1, column 3
+  |
+1 | a=
+  |   ^
+string values must be quoted, expected literal string
+
+TOML K -83
