@@ -882,3 +882,6 @@ fn gr_check_fingerprint(row: Slice[u8]) -> bool:
 	if gr_fingerprint(id: 17533732182600729999, tag: 1, contacts: true)!=8748860979263443959: return false
 	if gr_fingerprint(id: 17533732182600729999, tag: 2, contacts: true)!=0: return false
 	return gr_fingerprint(id: row.read_u64_le(0), tag: row.read_u32_le(8), contacts: false)==row.read_u64_le(12)
+
+fn gr_check_publiclimit(row: Slice[u8]) -> bool:
+	return gr_limit(9)==0 and gr_limit(row.read_u32_le(0))==row.read_u64_le(4)

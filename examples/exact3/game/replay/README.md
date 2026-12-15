@@ -26,9 +26,9 @@ A handle belongs to its publisher until commit or explicit retirement.
 | Frame::Arguments, Messages, Player, tick, ordinal, events | GrFrameView, frame_view, frame_bytes, frame_validate, category | K computes tags, spans and validation. Rust retains typed InputEvent slices. |
 | Header fields identity, schema, input_shapes, tick_rate, seed, chance, initial_arguments, start_tick, end_tick, hash_every, checkpoint_every, chain_version | GrCapsule, schema, header_at, emit_next, replay_contract, shape_match | K selects fields and compares the contract. The adapter holds the original typed header and core description. |
 | Record fields tick, frames, hash, emitted, chain | GrRecordView, chain, record_order, interval_facts | K computes the chain and checks boundary facts. Rust retains the record graph. |
-| Capsule, header, records, end_tick, pending, crashed | GrCapsule, lookup, lookup_answer, validation, validate_record, validate_end, folded | K checks order, sparse lookup and folds. Rust owns original bytes, payloads and core save inspection. |
+| Capsule, header, records, end_tick, pending, crashed | GrCapsule, lookup, lookup_answer, input_gate, inspect_slot, validation, validate_record, validate_end, folded | K checks reserved topics, orders save inspections and checks sparse lookup and folds. Rust owns original bytes, payloads and core save inspection. |
 | Capsule::encode, decode, decode_trusting_counts in debug | GrParts, GrEmit, next, count, part, frame_open, checkpoints, write_part, emit_start, emit_next, encode | K selects parsing and emission actions, validates spans, sorts saves and seals the output. Rust projects typed parts and test options. |
-| Capsule::to_text, from_text | GrLine, GrTextPart, write_line, line, text_header, text_span, text_frame, identity, escape, unescape | K owns line syntax and budgets. The event walker consumes the enum index and numeric atoms. The bridge supplies typed field conversions and event labels. |
+| Capsule::to_text, from_text | GrLine, GrTextPart, write_line, line, text_header, text_span, text_frame, identity, escape, unescape | K owns line syntax and budgets. The event walker uses fingerprint for the two input configurations and consumes the enum index and numeric atoms. The bridge supplies typed field conversions and event labels. |
 | HASH_INTERVAL_CEILING, MAX_CAPSULE_BYTES, MAX_CAPSULE_TEXT | GR_HASH_INTERVAL_CEILING, GR_MAX_CAPSULE_BYTES, GR_MAX_CAPSULE_TEXT | Immutable protocol limits. |
 | Recorder::start, under, hash_work, checkpoints_every, seed_unaccounted in debug | GrGrowth, record_period, record_length, measure, policy, grow | K decides period and charges. The core guard and debug counters remain in the Rust owner. |
 | Recorder::input, before, observe, detach, attach, crashed, finish | GrQueue, GrCommit, log, recording_status, recorder_observe, queued, take, taken, commit, roll_keep, measure | K controls queue order, publication and log actions. Rust holds Lifetime, InputRecording, simulation effects and capsule materialization. |
@@ -39,8 +39,8 @@ A handle belongs to its publisher until commit or explicit retirement.
 | History::start, input, before, detach, attach, after | history_start, history_after, history_spill, publish_chunk, log, take, taken | K controls hold limits, chunk publication and latch decisions. Recorder handles admission. |
 | History::at, capsule, crashed, held, spacing, hash_work, kept | history_at, chunk, play, play_result, history_export, GrHeld, GrKeeperState, pin | K selects intersecting chunks, play requests, retained pins and export range. The host supplies real snapshots and effects. |
 | CHECKPOINT_BYTES, HISTORY_CAP, SPILL_BYTES | GR_CHECKPOINT_BYTES, GR_HISTORY_CAP, GR_SPILL_BYTES | Fixed history limits. |
-| Replay::open, open_with, sim, deliver, take_over | GrRun, replay_contract, checkpoint_contract, open_mode, restore | Rust constructs and transfers the game, owns delivery and recovers from panics. K selects admission and restoration actions. |
-| Replay::step_to, step_pending, seek, replay_recording | replay_request, replay_step, run, run_result, boundary, nearest, restore | K drives tick requests, progress and halt decisions. Rust supplies the simulation, source, checkpoints and composed recorder. |
+| Replay::open, open_with, sim, deliver, take_over | GrRun, replay_contract, checkpoint_contract, open_mode, restore | Rust constructs and transfers the game, performs delivery and reopens the chosen checkpoint. K selects admission and restoration actions. |
+| Replay::step_to, step_pending, seek, replay_recording | replay_request, replay_step, run, run_result, recovery, boundary, nearest, restore | K drives tick requests, progress, refusal latching and recovery decisions. Rust supplies the simulation, source, checkpoints and composed recorder. |
 | CHECKPOINT_CAP, CHECKPOINT_INTERVAL | GR_CHECKPOINT_CAP, GR_CHECKPOINT_INTERVAL, GrKeeperState, keeper_new, keep, offer, before, release | K controls the sorted directory, thinning, handle allocation and retirement. The bridge lends words and opaque checkpoint references. |
 | Rollback::new, with_window, recording, sim, checkpoint, retained_frames, frontier, window | slot, oldest, prior, GrAttempt, timeline_find, timeline_change | K owns both ordered indices and selects handle retirement. Rust lends storage and retains the typed frame vectors and forkable worlds. |
 | Rollback::advance, receive, confirm, deliver, into_capsule | receive, duplicate, rollback_advance, attempt, attempt_result, confirmation, confirmed, rollback_finish | K orders speculative work, staging, budget and release. Rust performs checkpoint and delivery effects. |
@@ -48,13 +48,15 @@ A handle belongs to its publisher until commit or explicit retirement.
 | Probe::cadence, range, fold, chain, save, frames, ticks_stepped, ticks_folded and test hooks ignore_cadence, skip_start, all_frames | GrProbe, probe, search_at, search_answer, frames_begin, frames_next | K requests observations and accounts for work. The bridge invokes each supplied Probe and projects test switches. |
 | first_divergence, first_divergence_against, Divergence fields tick, difference, frames, chain_comparisons, ticks_stepped, ticks_folded | GrSearch, GrFrames, search, answer, frames_equal | K owns search bounds, changed-frame selection and work totals. Core computes the saved-world Difference. |
 | Example replay_cases, replay_case_expected, replay_case_text, replay_case, replay_legacy, replay_legacy_code, replay_names, replay_limit, replay_start_limit | GrExample, example, example_reply, example_field, wasm_case, wasm_number, wasm_limit, wasm_legacy | K drives each export. A separate comparison binary supplies fixtures and invokes the stock library for requested effects. |
-| Root test fault switch | fault | A closed tag comparison. Production disables the switch. |
+| Root test fault switch and nine public limits | fault, limit | The limit selector follows the order in lib.lsrk. A closed tag comparison. Production disables the switch. |
 
 ## Running the checks
 
-Source the lane environment when available. Else export LASER (compiler
-binary in its Git checkout), LASER_LEAN_CHECK, LASER_CACHE_DIR,
-RUST_TREE (the Exact3 root), RUSTUP_TOOLCHAIN and CARGO_TARGET_DIR.
+Use the shared port environment. It supplies LASER, LASER_LEAN_CHECK,
+K_PIN (or LASER_PIN), EXACT3_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE to
+the pinned Exact3 root. In a lane the default is its disposable Rust
+tree. Elsewhere the default is EXACT3_BASE. LASER_CACHE_DIR and
+CARGO_TARGET_DIR can point to empty directories.
 Use Rust 1.100.1 with locked dependencies cached for offline use.
 Node runs Wasm. Build outputs live under CARGO_TARGET_DIR/replay-work.
 
@@ -81,9 +83,30 @@ thread, excluding the fault switch from per-test evidence. Calls made
 under another thread name cannot be attributed by this trace. A call to
 a helper alone cannot establish that the whole operation ran in K.
 
-The differential harness has 3,258 lines (1,899 Rust, 828 K tests,
-420 Python, 11 JavaScript and 100 mutation specifications). The adapter
-has 2,352 lines (1,718 Rust and 634 Python). check.sh adds 24 lines.
-The 1,591 vector rows and 44 independent mutation results are data.
-Generated bindings, the overlay and all
-harness code are excluded from the port count.
+For the independent mutation sample, run from this directory. For example,
+after sourcing the lane environment, run the following for history.
+
+```sh
+kmutate history.lsrk --root . --timeout 45 --run '. "$LANE_ROOT/lane-env.sh" && python3 oracle/probe.py history.lsrk --run'
+```
+
+The probe joins the copy under test and runs the reachable committed
+vector batches using the native entry point. The [results](oracle/independent.tsv)
+cover 40 mutations per complete implementation file. The [four survivors](mutation-survivors.tsv)
+have equivalent behavior. The separate 109 targeted controls in check.sh
+require a failed assertion in the named three-arm batch.
+
+## Portability and scope
+
+The base files are unchanged copies from snapshot 005. The example
+driver compares base_whitespace with the running Rust toolchain for
+all 1,112,064 Unicode scalars. Replay does not use the case tables or
+platform math. Parsed NaNs compare by class. All other parsed float
+bits must agree, including signed zeros. Emitted wire bytes and rendered
+text must match exactly. Cargo supplies its own artifact paths as JSON.
+
+The differential harness has 3,559 lines (1,937 Rust, 1,017 K tests,
+485 Python, 11 JavaScript and 109 mutation specifications). The adapter
+has 2,503 lines (1,841 Rust and 662 Python). check.sh adds 27 lines.
+The 1,643 vector rows, mutation outcomes, generated bindings, overlay
+and all harness code are excluded from the port count.
