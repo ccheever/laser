@@ -42,7 +42,6 @@ def comparison(r):
         lines.append(f"if(laser_at_selection_{fn}({args},&got)||got!={int(r[key])})return 1;")
     args="viewport_rows,fields,spans,text"
     test("viewport_preferences",args,"prefs")
-    test("fold_env",args+f",events,bindings,code,{r['splits']}","fold")
     test("sdui","headers,bindings,code,spans,text","sdui")
     lines.append("uint32_t cur[4]={0,0,0,99};LaserMutSliceU32 out={cur,3};")
     lines.append("if(laser_at_selection_style_reads(bindings,code,(LaserMutSliceU32){cur,2},&got)||got||cur[0]||cur[1]||cur[2])return 1;")
@@ -52,4 +51,7 @@ def comparison(r):
                     f"if(memcmp(bindings.ptr+cur[0]*12,{lit(row)},11))return 1;",
                     "{uint32_t a,n;memcpy(&a,spans.ptr+cur[2]*8,4);memcpy(&n,spans.ptr+cur[2]*8+4,4);",
                     f"if(n!={len(word)//2}||memcmp(text.ptr+a,{lit(word)},n))return 1;}}"])
-    return lines+[f"if({call}||got||cur[3]!=99)return 1;","}"]
+    lines.append(f"if({call}||got||cur[3]!=99)return 1;")
+    # Prove termination before exercising the consuming fold loop.
+    test("fold_env",args+f",events,bindings,code,{r['splits']}","fold")
+    return lines+["}"]

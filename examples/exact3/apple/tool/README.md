@@ -23,7 +23,9 @@ link queries against validated plan columns. K checks accessibility roles,
 state properties, native style groups, text styles and border widths.
 The same archive selects hidden containers, inline paragraphs, alerts,
 prompt adoption, header search, viewport preferences, fold geometry and
-SDUI. The style iterator yields original code ranges and strings. K also decides control gates,
+SDUI. The style iterator yields original code ranges and strings.
+The clock, app source and press queries consume the core-plan bytecode
+projection. Plan decoding remains upstream. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. The ordered row
 selector and registry emitter publish the C header and Swift body. The Rust adapter projects storage and calls the K archive
 at run time. The K functions retain no storage between calls.
@@ -57,10 +59,11 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,054 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 1,566 Rust lines, 650 Rust adapter
-lines and 1,127 Python lines including adapter tools. Counts cover both
+lines and 1,056 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 1,685 Rust lines, 691 Rust adapter
+lines and 1,210 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
+The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See
 [research.md](research.md) and [selection observations](selection/research.md)
 for the coverage boundary and failed checks.

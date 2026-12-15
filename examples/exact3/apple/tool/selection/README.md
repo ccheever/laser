@@ -210,3 +210,19 @@ sdui takes pairs of header name and value string IDs from the fetch
 header ranges, bindings, code and both string columns. K compares the
 name case insensitively, the media type exactly and the two surface
 names as ASCII tokens in the authored semantic tag.
+
+## Clock, app sources and press feedback
+
+Use the core-plan bytecode provider's unchanged Tables projection.
+clock borrows the words, string pool and instruction bytes. app_sources
+takes words and strings and requests a u64 destination. A negative
+length requests space for the count and every potential source. On
+success the return value and word zero contain the count. Subsequent
+words identify the selected strings in declaration order.
+
+press_haptics takes the node, binding, derive, code and string columns,
+then the provider's text and writable projection. It restores the
+four scratch header words for a node argument. Start with a u32 work
+loan of the projection length plus the code byte count and a u64 loan
+of twice that size plus eight. Status 2 asks the caller to double the
+loans and retry. Zero and one denote false and true.

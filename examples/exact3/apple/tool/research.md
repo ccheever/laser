@@ -253,3 +253,11 @@ typography, styled text measurement and implicit heading style. The
 populations are 100, 17, 2, 2, 14, 17 and 3. These projections stand in
 for the Rust-generated schema and scene accessors until the providers
 export equivalent K queries. No runtime Rust JSON decision is involved.
+
+## Bytecode integration
+
+The bytecode files, types, selected upstream constants and Rust table
+projection under vendor/engine/core_plan are copied unchanged. The
+join selects complete declarations for command scans, source ownership,
+press domains and wake analysis. Public records come from the provider's
+own types file. The native and Wasm replays use the same instructions.

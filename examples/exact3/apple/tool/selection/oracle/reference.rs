@@ -17,6 +17,7 @@ include!("at_access_cases.in");
 include!("at_styles.in");
 include!("at_parents.in");
 include!("at_viewport.in");
+include!("at_wake.in");
 use serde_json::json;
 use std::fmt::Write;
 #[path = "at_views.in"]
@@ -126,6 +127,7 @@ fn main() {
     style_cases(&bound);
     parent_cases(&bound);
     viewport_cases(&bound);
+    wake_cases(&bound);
     access_cases(&bound);
     grid_cases(&bound);
     registry_cases();

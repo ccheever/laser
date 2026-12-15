@@ -38,3 +38,14 @@ styles.lsrk
 grid.lsrk
 parents.lsrk
 viewport.lsrk
+../vendor/engine/core_plan/types.lsrk
+../vendor/engine/core_plan/bytecode/vendor/core-eval/strings.lsrk
+../vendor/engine/core_plan/bytecode/vendor/core-eval/wire.lsrk
+../vendor/engine/core_plan/bytecode/vendor/selected.lsrk
+../vendor/engine/core_plan/bytecode/scan.lsrk
+../vendor/engine/core_plan/bytecode/flow.lsrk
+../vendor/engine/core_plan/bytecode/tables.lsrk
+../vendor/engine/core_plan/bytecode/branch.lsrk
+../vendor/engine/core_plan/bytecode/domains.lsrk
+../vendor/engine/core_plan/bytecode/queries.lsrk
+wake.lsrk

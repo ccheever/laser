@@ -46,6 +46,38 @@ fn parent_cases(bound: &Plan) {
     nontext.node_type=0;
     nontext.bindings.start=0;
     nontext.bindings.len=1;
+    // An unrelated first edge cannot substitute for the second parent.
+    *p.nodes.to_mut()=vec![nontext,node];
+    for parent in [None,Some(NodesId(1))] {
+        p.regions.push(exact_plan::RegionsRow{parent,kind:exact_plan::RegionKind::When,
+            arm:None,order:0,subject:b.expr,key:b.expr,arms:exact_plan::ArmsRange{start:0,len:0}});
+    }
+    parent_record(&p);
+    p.regions.clear();
+    for parent in [None,Some(NodesId(1))] {
+        p.component_uses.push(ComponentUsesRow{def:ComponentDefsId(0),parent,arm:None,
+                                                order:0,args:ArgsRange{start:0,len:0}});
+    }
+    parent_record(&p);
+    p.component_uses.clear();
+    for parent in [None,Some(NodesId(1))] {
+        p.component_slots.push(ComponentSlotsRow{def:ComponentDefsId(0),parent,arm:None,order:0});
+    }
+    parent_record(&p);
+    p.component_slots.clear();
+    let mut wide=node;
+    wide.bindings.start=0;
+    wide.bindings.len=12;
+    let mut leaf=child;
+    leaf.node_type=0;
+    leaf.bindings.start=12;
+    *p.nodes.to_mut()=vec![wide,leaf];
+    *p.bindings.to_mut()=vec![pad;13];
+    p.bindings.to_mut()[12]=b;
+    parent_record(&p);
+    p.bindings.to_mut()[12].id=45;
+    parent_record(&p);
+    *p.bindings.to_mut()=vec![pad,b,pad];
     for parent in [node,nontext] {
         *p.nodes.to_mut()=vec![parent,child];
         parent_record(&p);

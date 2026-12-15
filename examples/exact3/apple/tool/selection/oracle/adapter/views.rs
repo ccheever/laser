@@ -146,3 +146,8 @@ pub fn headers(p: &Plan) -> Vec<u32> {
     }
     out
 }
+
+pub mod bytecode {
+    extern crate alloc;
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/at_core_tables.in"));
+}

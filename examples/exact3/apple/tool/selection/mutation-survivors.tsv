@@ -13,3 +13,4 @@ selection/access.lsrk	28	<	<=	Trailing whitespace or an empty string can add a f
 selection/grid.lsrk	24	>>	<<	The fixed header length is 45 and fits in seven bits. Either direction leaves the low byte intact at zero and zero in every other byte of this prefix.
 selection/grid.lsrk	24	8	9	The length is below 128. Every shift after the first byte produces zero for strides of seven through nine.
 selection/grid.lsrk	24	8	7	The length is below 128. Every shift after the first byte produces zero for strides of seven through nine.
+selection/parents.lsrk	90	0	1	The prompt path always tests property 21 and never reads the derive loan. Only the separate header search path resolves a literal.

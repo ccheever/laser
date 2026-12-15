@@ -276,3 +276,18 @@ returns including the early-acceptance runs and terminal calls.
 All 64 bypasses failed. The 48-source archive passed the same 125
 tool and 13 macOS tests. All 1,364 replay cases passed on native,
 sanitizers, Pilot and Wasm.
+
+## Bytecode provider
+
+The 149 wake and feedback cases include the six contract inputs from
+the ignored suspension test and eleven encoded app source queries.
+Four cases required a clock and 45 selected press feedback. All 1,518
+replays passed on native and Wasm. The adapter rejected 67 bypasses.
+The suspension registry expectation remains ignored in the Rust suite.
+The provider uses the existing 64-word header, code-unit order and
+string indices. The byte-level Rust adapter retains Plan::decode and
+its diagnostics. K owns source filtering and order on a valid plan.
+
+The first build omitted cp_guard_call and the mutable modifier on the
+second workspace. Including flow.lsrk and spelling out both edit
+parameters fixed LSR0102 and LSR0105. No provider changed.

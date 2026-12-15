@@ -409,3 +409,39 @@ pub(crate) fn sdui(plan: &exact_plan::Plan) -> bool {
     crate::at_bridge::at_selection_sdui(&at_views::headers(plan), &v.bindings, &plan.code, &v.spans, &v.text)
         .expect("K SDUI")
 }
+
+pub fn clock(plan: &exact_plan::Plan) -> bool {
+    let t = at_views::bytecode::Tables::new(plan);
+    crate::at_bridge::at_selection_clock(&t.p, &t.text, &plan.code).expect("K wake selection")
+}
+
+pub(crate) fn app_sources(bytes: &[u8]) -> crate::Result<Vec<String>> {
+    let plan = exact_plan::Plan::decode(bytes).map_err(|e| e.to_string())?;
+    let t = at_views::bytecode::Tables::new(&plan);
+    let mut out = Vec::new();
+    loop {
+        let n = crate::at_bridge::at_selection_app_sources(&t.p, &t.text, &mut out).expect("K app sources");
+        if n < 0 {
+            out.resize((-n).try_into().unwrap(), 0);
+            continue;
+        }
+        return Ok(out.iter().skip(1).take(n as usize).map(|id|
+            plan.str(exact_plan::StrId((*id).try_into().unwrap())).to_owned()).collect());
+    }
+}
+
+pub(crate) fn press_haptics(plan: &exact_plan::Plan) -> bool {
+    let mut t = at_views::bytecode::Tables::new(plan);
+    let v = at_views::project(plan);
+    let mut work = vec![0; t.p.len() + plan.code.len()];
+    loop {
+        let mut values = vec![0; work.len() * 2 + 8];
+        match crate::at_bridge::at_selection_press_haptics(&v.nodes, &v.bindings, &v.derives, &plan.code,
+            &v.spans, &v.text, &t.text, &mut t.p, &mut work, &mut values).expect("K press haptics") {
+            0 => return false,
+            1 => return true,
+            2 => work.resize(work.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid press query status"),
+        }
+    }
+}
