@@ -603,3 +603,11 @@ class_index. The lower suite also reached class_check and class_publish.
 Require these markers on subsequent builds. The covering rule has
 isolated evidence in styles, including seven rejected mutations.
 The new metric cases caught both original omissions of the metric guard.
+
+The 200-input adapter passed all three operand limit cases, both
+ignored origin model tests with seed 1245 and the spelling probe.
+The f871cbfb9 aggregate then passed termination with 101 three-arm
+tests and 1,858 Wasm sites. Its Rust overlay passed 205 lower tests,
+three ignored lower cases, 177 origin tests, 110 CLI library tests,
+12 termination tests and one extra service test. The next 201-input
+build, with decoration paint, approved 10,794 of 18,122 sites.

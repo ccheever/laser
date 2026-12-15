@@ -20,6 +20,10 @@ def section(path, first, stop):
 def prepare(work):
     for name in ['atoms', 'decorations']:
         (work/(name+'.rs')).write_text(section(name,'pub(super) fn check_field','impl Lowerer'))
+    paint=(rust/'decorations.rs').read_text()
+    body=section('decorations',"impl Lowerer<'_> {",'    pub(super) fn bind_decorations(')
+    (work/'paint_body.rs').write_text(body+"}\n"+paint[paint.index("const PAINT:"):])
+    shutil.copyfile(here/'paint_cases.rs',work/'paint_cases.rs')
     (work/'words.rs').write_text(section('atoms/style','fn words(', 'fn refuse'))
     (work/'paragraph.rs').write_text(section('tags','pub(crate) fn paragraph','/// What a prop attribute'))
     pieces = [('pub(crate) fn rows(', 'pub(crate) fn component('),

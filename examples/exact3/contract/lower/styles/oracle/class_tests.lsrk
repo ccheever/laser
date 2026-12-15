@@ -283,3 +283,11 @@ pub fn test_cl_styles_cover_bounds() -> bool:
   if cl_styles_class_cover(tag: b"list", attrs: b"", first: b"", second: b"", reply: 3)!=CL_NONE: return false
   if cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"", reply: 1)!=CL_NONE: return false
   return cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"x", reply: 0)==CL_NONE
+
+fn cl_styles_test_paint(style, name: Slice[u8], kind: u32, want: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let got=cl_styles_paint(style:, name:, kind:, edit dst: dst.as_mut_slice())
+  if got!=want: return false
+  if (got>>32)!=5: return expected.len==0
+  return as_u32(got)==expected.len and dst.as_slice().eq_at(0,expected)

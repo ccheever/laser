@@ -706,3 +706,18 @@ and 499,968 malformed byte cases. The instrumented scratch library
 caught each of seven independent early returns. The word splitter
 uses one entry for both grammars. This check covers the seven named
 bindings in evidence.json, a subset of the full styles adapter.
+
+## Decoration paint
+
+The private Rust declaration method runs with a recording style
+validator, identity component service and a map of published row IDs.
+This isolates the five-name allowlist, tag and shorthand dispatch,
+literal classification, first diagnostic and duplicate detection.
+The adapter uses the real component and validator services. Rust
+retains the map and JSON representation. The K prefix verified with
+3,414 of 5,429 sites approved. Across 213 new requests, 49 focused
+three-arm tests passed including private probes. The first test build
+rejected an unparenthesized right shift with LSR0010. Parenthesizing
+the shift fixed it. The two duplicate diagnostics share a suffix.
+The class_index seed now includes the original return to distinguish
+its site.

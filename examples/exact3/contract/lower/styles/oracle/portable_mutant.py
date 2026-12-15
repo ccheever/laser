@@ -9,6 +9,7 @@ import tempfile
 from check import body_code, oracle, prefix_code, replay, tests
 
 families = {
+    'paint': ['paint'],
     'fields': ['atoms', 'decorations', 'scheme'],
     'words': ['atom', 'short'],
     'class': ['axes'],

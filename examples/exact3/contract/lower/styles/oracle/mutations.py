@@ -432,7 +432,7 @@ seeds += [
     ('class_index','plan[used]=ordinal','plan[used]=ordinal+1'),
     ('class_index','if omitted!=0: action=2','if omitted==0: action=2'),
     ('class_index','if duplicate==1:\n    n=cl_put','if duplicate==0:\n    n=cl_put'),
-    ('class_index','part: b"` is declared twice"','part: b"` is declared again"'),
+    ('class_index','part: b"` is declared twice")\n  return cl_tags_failure(p: action','part: b"` is declared again")\n  return cl_tags_failure(p: action'),
     ('class_index','if plan.len-used<3: return CL_NONE','if plan.len-used<=3: return CL_NONE'),
 ]
 seeds += [
@@ -443,4 +443,17 @@ seeds += [
     ('class_cover','if node!=1: return node','if node==1: return node'),
     ('class_cover','if left!=1: return left\n  return cl_styles_default_axes(second)','if left==1: return left\n  return cl_styles_default_axes(second)'),
     ('class_cover','return cl_styles_default_axes(second)','return cl_styles_default_axes(first)'),
+]
+seeds += [
+    ('paint','if cl_same(a: name, b: b"color") or cl_same(a: name, b: b"background-color"): return true','if cl_same(a: name, b: b"color"): return true'),
+    ('paint','return cl_same(a: name, b: b"text-shadow")','return cl_same(a: name, b: b"shadow")'),
+    ('paint','if not cl_decor_admitted(name):','if cl_decor_admitted(name):'),
+    ('paint','if kind==6: return as_u64(4)<<32','if kind==6: return as_u64(3)<<32'),
+    ('paint','lower-decoration-duplicate','lower-duplicate-decoration'),
+    ('paint','if kind<3: return cl_tags_failure(p: 3, size: 0)','if kind<3: return cl_tags_failure(p: 3, size: 1)'),
+    ('paint','if kind==1 or kind==4:', 'if kind==1:'),
+    ('paint','if kind==2 or kind==5:', 'if kind==5:'),
+    ('paint','id=as_u32(row[1])\n  if kind==1', 'id=as_u32(row[0])\n  if kind==1'),
+    ('paint','cannot style a decoration: a decoration paints','cannot style a decoration: it paints'),
+    ('paint','part: b"` takes a literal value"','part: b"` takes a literal"'),
 ]
