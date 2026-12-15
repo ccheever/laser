@@ -33,37 +33,42 @@ No references escape. Rust materializes the ABI return types.
 
 ## Running and interpreting the experiment
 
-From the lane root, source `lane-env.sh`, then run the following commands.
+Run from this directory with LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR
+set. The full and benchmark modes also need RUST_TREE pointing to the
+pinned Exact3 root, EXACT3_PIN, CARGO_TARGET_DIR, rustc 1.100.1 and cached
+Cargo dependencies. The harness uses Python 3, Node, a C compiler, ar
+and git. LASER_SOURCE can name the compiler checkout when the executable
+is installed outside it.
 
 ```sh
-cd laser/examples/exact3/contract/analyze
+./check.sh k
 ./check.sh
 ./check.sh bench
 ```
 
-The check needs the pinned compiler, the pinned Rust tree, cached Cargo
-dependencies, Python 3, Node and llvm-ar. It stages the dependency closure in
-scratch and uses locked, offline Cargo. The stock workspace has unrelated
-Git dependencies absent from the cache. The smaller workspace preserves the
-original test modules, library sources and dependent test files. Only the
-integration copy replaces the analysis modules. The build script selects
-llvm-ar for the static archive. The benchmark also needs macOS time -l.
+Each run prints its work directory. The full check writes evidence.json
+there and leaves the checkout unchanged. The committed evidence is a
+snapshot from a full run. The K-only mode uses oracle/vectors without
+reading Rust. The full mode builds a locked offline workspace for the
+dependency closure, runs the original tests and requires the stock Rust
+harvest to match the committed stream byte for byte. Each vector records
+an operation, hex input and hex result.
 
-The stock harness harvests answers into scratch/vectors. Every line contains
-an operation, a hex input and the hex result. Operation counts and the stream
-digest are recorded in evidence.json. The harness compares 456 answers
-under Wasm and the three native test arms. Three private K tests check
-malformed input, invalid UTF-8 and retry. The mutation build shares
-unchanged functions and gives each of 32 seeds its own changed function and
-caller chain. A seed passes the sensitivity check only on a byte mismatch.
-The unmutated dispatch in the same module must also pass.
+The 567 answers include all 30 diagnostic IDs. Wasm replays the stream.
+Optimized native, ASan/UBSan and Pilot also run 18 private tests plus
+327 tests of individual K decisions. These substitute boundary values
+for the decision inputs, including lookup results. They check the
+condition in isolation. The differential vectors check the complete
+computation. Each of 32 additional source faults must produce a byte
+mismatch. The unmutated dispatch must pass in the same module.
 
-The integration copy has only type shells, conversion code, forwarding
-functions and the original inline tests. Four additional test-only K
-variants expose the faults requested by the original reread test. Both
-crate tests and 205 contract-lower tests passed. Three full-width operand
-limit tests remained ignored by Cargo. The adapter also reproduced the
-entire stock vector stream. No review rung is claimed.
+The integration copy contains shells for public types, conversions,
+forwarders and the original inline tests. Four additional K variants
+expose the faults requested by the original reread test. Cargo runs
+both crate tests and 205 contract-lower tests. Cargo ignores three
+full-width operand tests as declared upstream. A second integration
+link counts entry into the K functions. Both links must reproduce the
+entire Rust stream. See research.md for the separate kmutate campaign.
 
 ## ABI and storage
 
@@ -77,7 +82,12 @@ shape. Structural validation alone does not typecheck an arbitrary document.
 
 Use two workspace words per input byte as an initial estimate. Return
 0xffffffff requests larger storage and 0xfffffffe rejects the document or
-operation. Otherwise the result counts output bytes. The internal prefilter
+operation. 0xfffffffd refuses unrepresentable sizes. The document limit
+is 0x7fffffff bytes because literal references use a sign bit. Workspace
+is limited to 0xffffffff words and output to 0xfffffffc bytes. Visit counts
+use two little-endian words. For check and check_all a leading 0xff
+carries a panic message to the adapter. Otherwise the result counts
+output bytes. The internal prefilter
 returns a boolean count. Diagnostics carry a NUL-terminated ID, span index
 and NUL-terminated message. Empty IDs attach related notes to the preceding
 diagnostic. Collections use marker bytes, lengths or terminators as decoded
@@ -87,8 +97,8 @@ NUL-free diagnostic fields. It is a local testing transport.
 K owns analysis, traversal, storage within the loans and retry decisions.
 The Rust caller owns the original syntax tree, dependency expansion,
 checked types, serialization, backing buffers and result reconstruction.
-There are 4,669 lines of local K excluding vendors and tests. The oracle
-has 914 lines of harness and test code. The adapter has 1,300 lines
+There are 4,731 lines of local K excluding vendors and tests. The oracle
+has 1,513 lines of harness and test code. The adapter has 1,313 lines
 including shared transport. Counts exclude manifests, lockfile, generated
 bindings, harvested vectors, data logs and the copied Rust tests.
 See [research.md](research.md) for dependency substitutions and limits.

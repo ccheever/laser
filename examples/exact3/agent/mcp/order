@@ -1,4 +1,4 @@
-vendor/base/003/fields vendor/base/003/text vendor/base/003/radix vendor/base/003/number vendor/base/003/json limits wire
+vendor/base/004/fields vendor/base/004/text vendor/base/004/radix vendor/base/004/number vendor/base/004/codec vendor/base/004/pull vendor/base/004/json limits wire
 session
 schema dispatch
 dev_preflight

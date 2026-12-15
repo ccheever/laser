@@ -1,5 +1,6 @@
-Laser a4758abd, examples/exact3
-layout/api shared and core, lengths, text, lists, tree and graph production files
-layout/unit production files
-layout/block shared and bands production files with the separate Wasm backing store
-base/snapshot/002 number and text for edge-table consumers
+Laser ff3c572c6, examples/exact3
+layout/api shared, core, lengths, text, lists, tree, graph, scene, views and leaf
+layout/unit types, lib and distribution
+layout/block shared, bands and geometry, including separate Wasm backing store
+base/snapshot/002 table and text as used by API, number for edge-table consumers
+base/libm integral and libm-LICENSE.txt for binary64 rounding

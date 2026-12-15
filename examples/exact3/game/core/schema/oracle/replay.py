@@ -7,6 +7,8 @@ def array(name, values, kind='u64'):
         f'{name}[{i}]={v}' for i,v in enumerate(values) if int(v)]
 
 def fixture(op,v):
+    if op=="author": return author_test(v)
+    if op in ("pages","activity","deny"): return marks_test(op,v)
     if op=="empty": return zero_width(v)
     if op=="message": return diagnostic(v)
     if op=='layout':
@@ -164,3 +166,64 @@ def zero_width(v):
                  f'let n{i}=gd_view(nodes: nodes.as_slice(), names: b"", x: src, y: src, edit a: x{i}, edit b: y{i}, edit left: l.as_mut_slice(), edit right: b.as_mut_slice(), edit path: p.as_mut_slice(), diff: {compare})',
                  f'if (x{i}.code==0 and y{i}.code==0)!={answer}: return false']
     return rows+['return true']
+
+def marks_test(op,v):
+    if op=='deny':
+        owner,name,cap,answer=v
+        return ['var dst: FixedArray[u8, 512]=fixed_new()',
+                f'let n=gc_engine_denial(owner: {owner}, name: {literal(name)}, capability: {literal(cap)}, edit dst: dst.as_mut_slice())',
+                f'return gc_schema_bytes(got: dst.as_slice(), expected: {literal(answer)}, count: n)']
+    if op=='pages':
+        rows,src,result=v
+        ids,expected=src.split(','),result.split(',')
+        return array('ids',ids,'u32')+array('want',expected,'u32')+[
+            'var run: FixedArray[u32, 3]=fixed_new()', 'var used: u32=0',
+            f'for i in 0..<{len(ids)+1}:',
+            '\tvar index: u32=0',
+            f'\tif i<{len(ids)}: index=ids[i]',
+            f'\tlet p=gc_engine_marks_changed_pages(rows: {rows}, index:, drain: i=={len(ids)}, edit run: run.as_mut_slice())',
+            '\tif p.code==0: continue',
+            f'\tif p.code!=1 or used>={len(expected)}: return false',
+            '\tif p.page!=want[used] or p.first!=want[used+1] or p.end!=want[used+2]: return false',
+            '\tused+=3',
+            f'return used=={len(expected)}']
+    src,rows,expected,resources,samples=v
+    assert samples=='-'
+    ids=src.split(',')
+    want=expected.split(',')
+    def event(tag):
+        return f'gc_engine_activity_step(columns: 1, resources: 1, skip: false, event: {tag}, index: 0, generation: 0, edit state: s.as_mut_slice())'
+    return array('ids',ids)+array('want',want)+[
+        'var s: FixedArray[u64, 12]=fixed_new()',
+        f'if {event(0)}!=1: return false',
+        f'for i in 0..<{len(ids)//2}:',
+        '\tvar command: u32=2',
+        '\tif ids[2*i+1]==18446744073709551615: command=1',
+        '\tif gc_engine_activity_step(columns: 1, resources: 1, skip: false, event: command, index: as_u32(ids[2*i]), generation: as_u32(ids[2*i+1]), edit state: s.as_mut_slice())!=1: return false',
+        f'if {event(3)}!=3: return false',
+        f'if s[0]!=0 or s[1]!={rows} or s[2]!={len(want)}: return false',
+        f'for i in 0..<{len(want)}:',
+        '\tif s[i+4]!=want[i]: return false',
+        f'if {event(5)}!=2: return false',
+        f'if {event(4)}!=3: return false',
+        f'if s[0]!=1 or s[1]!={resources} or s[2]!=0: return false',
+        f'return {event(5)}==0']
+
+def author_test(v):
+    fmt,hz,chance,*tables,text,digest,encoded=v
+    params=[]
+    body=[]
+    for label,table in zip(['lists','columns','tools','nodes','members','names','assets'],tables,strict=True):
+        length=len(table)//16
+        body.append(f'var {label}: FixedArray[u64, {max(1,length)}]=fixed_new()')
+        if length:
+            body.append(f'if not gc_schema_unpack(src: {literal(table)}, edit words: {label}.as_mut_slice()): return false')
+        params.append(f'{label}: {label}.as_slice()'+('' if length else '.take(0)'))
+    n=len(encoded)//2
+    params=', '.join(params)
+    return body+[
+        f'let header=GcAuthoringDescription(format: {fmt}, hz: {hz}, chance: {chance})',
+        f'var dst: FixedArray[u8, {n}]=fixed_new()',
+        f'let count=gc_authoring_description_unchecked(header:, {params}, text: {literal(text)}, keep_names: true, edit dst: dst.as_mut_slice())',
+        f'if not gc_schema_bytes(got: dst.as_slice(), expected: {literal(encoded)}, count: count): return false',
+        f'return gc_authoring_description_digest(dst.as_slice())=={digest}']

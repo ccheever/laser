@@ -1,32 +1,62 @@
-"""Build a scratch copy to link the unchanged oracle, then replace only the library."""
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+"""Replay committed K tests, then compare with an isolated Rust workspace."""
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
-root = Path.cwd()
-lane = Path(os.environ["LANE_ROOT"])
-scratch = lane / "scratch"
-path = root.relative_to(lane / "laser/examples/exact3")
+path = Path("auth/test-idp")
 name = path.parts[0]
-gpu = name == "gpu"
-workspace = scratch / name
-original = lane / "rust" / ("gpu" if gpu else "")
-if not workspace.exists():
-    shutil.copytree(original, workspace, symlinks=True)
-crate = workspace / (path.relative_to("gpu") if gpu else path)
-reference = lane / "rust" / path
-package = re.search(r'name = "([^"]+)"', (reference/"Cargo.toml").read_text())[1]
-work = scratch / (name + "-checks")
-work.mkdir(exist_ok=True)
-laser = os.environ["LASER"]
+laser = shutil.which(os.environ["LASER"])
+if not laser:
+    sys.exit("LASER must name the compiler executable")
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+os.environ["CARGO_TARGET_DIR"] = str(target)
+work = target / ("kport-" + name)
+work.mkdir(mode=0o700, parents=True, exist_ok=True)
 abi = work / "abi"
 src = work / (name + ".lsrk")
+raw = "".join(re.sub(r"(?m)^from .*\n", "", Path(f).read_text()) + "\n"
+              for f in Path("order").read_text().splitlines())
+frozen = Path("oracle/vectors.lsrk").read_text()
+private = Path("oracle/private.lsrk").read_text()
+mode = sys.argv[1:]
+if mode == ["replay"]:
+    # kmutate invokes this in independent copies. Never share test files.
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        joined = Path(tmp) / "replay.lsrk"
+        cases = frozen + private
+        tests = re.findall(r"^pub fn (test_\w+)\(", cases, re.M)
+        assert tests and len(set(tests)) == len(tests)
+        body = "".join(f"\tif not {fn}(): return {i}\n" for i,fn in enumerate(tests,1))
+        joined.write_text(raw + cases + "\npub fn replay() -> u32:\n" + body + "\treturn 0\n")
+        answer = subprocess.check_output([laser, "run", joined, "--entry", "replay"], text=True)
+        if answer.strip() != "0":
+            sys.exit("failed case " + answer.strip())
+    sys.exit(0)
+src.write_text(raw)
+if mode == ["build"]:
+    if abi.exists(): shutil.rmtree(abi)
+    subprocess.run([laser, "build", src, "--target=native64", "--release", "--lean",
+                    "--emit-abi", abi, "--static-lib", abi/"libport.a"], check=True)
+    sys.exit(0)
+if mode not in ([], ["bench"]):
+    sys.exit("usage: ./check.sh [build|replay|bench]")
+rust = Path(os.environ["RUST_TREE"]).resolve()
+reference = rust / path
+package = re.search(r'name = "([^"]+)"', (reference/"Cargo.toml").read_text())[1]
+scratch = tempfile.TemporaryDirectory(dir=work)
+os.environ["TMPDIR"] = scratch.name
+workspace = Path(scratch.name) / "workspace"
+original = rust / "gpu" if name == "gpu" else rust
+shutil.copytree(original, workspace, symlinks=True,
+                ignore=shutil.ignore_patterns(".git", "target"))
+crate = workspace / (path.relative_to("gpu") if name == "gpu" else path)
 os.environ.update(K_ABI=str(abi), K_WORK=str(work), K_REFERENCE=str(reference))
-report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-              compiler_pin=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(),
-              host=platform.platform(), package=package)
+report = dict(host=platform.platform(), package=package)
+section = report["tools"] = {}
 cargo = ["--manifest-path", crate/"Cargo.toml", "--offline", "--locked"]
 def run(*args, reject=False):
-    cmd = shlex.join(list(map(str,args))).replace(str(lane),"$LANE_ROOT").replace(laser,"$LASER")
+    cmd = shlex.join(list(map(str,args))).replace(laser,"$LASER")
+    for directory, label in [(workspace,"$WORKSPACE"), (target,"$CARGO_TARGET_DIR"), (rust,"$RUST_TREE")]:
+        cmd = cmd.replace(str(directory),label)
     section.setdefault("commands",[]).append(cmd)
     print(cmd, flush=True)
     p = subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -40,12 +70,25 @@ def install(src, dest):
     if not dest.exists() or dest.read_bytes()!=src.read_bytes():
         shutil.copyfile(src,dest)
 
-def clean():
-    (crate/f"examples/bench_{name}.rs").unlink(missing_ok=True)
-    for target in (reference/"src").rglob("*.rs"):
-        install(target, crate / target.relative_to(reference))
-    install(reference/"Cargo.toml",crate/"Cargo.toml")
-    (crate/"build.rs").unlink(missing_ok=True)
+def tools():
+    report["rustc"] = run("rustc","--version").strip()
+    compiler_dir = Path(laser).resolve().parent
+    report["compiler_pin"] = run("git","-C",compiler_dir,"rev-parse","HEAD").strip()
+    section["commands"][-1] = 'git -C "$(dirname "$LASER")" rev-parse HEAD'
+    report["compiler_sha256"] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    if (rust/".git").exists():
+        report["rust_pin"] = run("git","-C",rust,"rev-parse","HEAD").strip()
+    else:
+        report["rust_pin"] = os.environ["EXACT3_PIN"]
+    # Clang on some systems requests a versioned Wasm linker.
+    version = run("clang","-dumpversion").strip().split(".")[0]
+    host = re.search(r"(?m)^host: (.+)$",run("rustc","-vV"))[1]
+    rustbin = Path(run("rustc","--print","sysroot").strip())/"lib/rustlib"/host/"bin"
+    linker = shutil.which("wasm-ld") or rustbin/"rust-lld"
+    if Path(linker).exists():
+        for binary in ("wasm-ld", "wasm-ld-"+version):
+            (Path(scratch.name)/binary).symlink_to(linker)
+        os.environ["PATH"] = scratch.name + os.pathsep + os.environ["PATH"]
 
 def build():
     if abi.exists(): shutil.rmtree(abi)
@@ -62,9 +105,13 @@ def test():
     run("cargo","build",*cargo,"--bin","exact-auth-idp","--example",ex)
     vectors = run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples"/ex)
     section["provider_requests"]=vectors.count("if id_respond(")
-    section["oracle_cases"]=vectors.count("pub fn test_")
-    vectors+=Path("oracle/private.lsrk").read_text()
     (work/"vectors.lsrk").write_text(vectors)
+    if vectors != frozen:
+        raise RuntimeError(f"Rust vectors differ from committed oracle. Inspect {work/'vectors.lsrk'}")
+    section["oracle_cases"]=vectors.count("pub fn test_")
+    section["private_cases"]=private.count("pub fn test_")
+    section["oracle_sha256"]=sha(vectors)
+    vectors+=private
     section["vectors_sha256"]=sha(vectors)
     section["vectors"]=vectors.count("pub fn test_")
     test = work/"test.lsrk"
@@ -107,8 +154,6 @@ def test():
     assert count==verdict["passed"]
     section.update(passed=count)
 
-raw="".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text())+"\n" for f in Path("order").read_text().splitlines())
-src.write_text(raw)
 report["source_sha256"]=sha(raw)
 def harvest():
     case=(reference/"tests/protocol.rs").read_text()
@@ -132,30 +177,33 @@ def bench():
     ex="bench_"+name
     install(Path("oracle/bench.rs"),crate/f"examples/{ex}.rs")
     run("cargo","rustc",*cargo,"--release","--example",ex,"--","-Lnative="+str(abi),"-lstatic=port")
-    result=run("/usr/bin/time","-f","peak_RSS_KiB,%M",Path(os.environ["CARGO_TARGET_DIR"])/"release/examples"/ex)
+    # wait4 reports bytes on macOS and KiB on Linux. Measure just the paired binary.
+    with (work/"samples").open("w") as output:
+        proc = subprocess.Popen([target/"release/examples"/ex], stdout=output)
+        _, status, usage = os.wait4(proc.pid,0)
+        proc.returncode = os.waitstatus_to_exitcode(status)
+        if proc.returncode: raise RuntimeError("benchmark failed")
+    rss = usage.ru_maxrss // (1024 if sys.platform=="darwin" else 1)
+    result=(work/"samples").read_text()+f"peak_RSS_KiB,{rss}\n"
     print(result)
-    Path("oracle/bench.csv").write_text("workload,iterations,round,rust_ns,k_ns\n"+result)
+    (work/"bench.csv").write_text("workload,iterations,round,rust_ns,k_ns\n"+result)
 
 def main():
     global section
-    clean()
-    if sys.argv[1:]==["bench"]:
+    tools()
+    if mode == ["bench"]:
         bench()
         return
-    if sys.argv[1:]==["integrate"]:
-        saved=json.loads(Path("evidence.json").read_text())
-        assert saved["source_sha256"]==report["source_sha256"]
-        report.update(saved)
-    else:
-        test()
-    section=report["rung3"]={}
     try:
+        test()
+        section=report["rung3"]={}
         integrate()
     except Exception as exc:
         section["failure"]=str(exc)
         raise
     finally:
-        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        print(work/"evidence.json")
 
 def integrate():
     install(Path("oracle/adapter/build.rs"),crate/"build.rs")
@@ -171,6 +219,9 @@ def integrate():
     (crate/"src/protocol.rs").write_text(Path("oracle/adapter/private.rs").read_text()+"\n"+tests)
     section["private_tests_sha256"]=sha(tests)
     (crate/"examples/vectors_auth.rs").unlink(missing_ok=True)
+    run("cargo","build",*cargo,"--bin","exact-auth-idp")
+    run("python3","oracle/adapter/client.py",target/"debug/exact-auth-idp")
+    section["cli_cases"]=6
     rust_tests(package)
     rust_tests("exact-auth-oauth")
 

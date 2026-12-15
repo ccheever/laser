@@ -1,0 +1,85 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "9d01ff2deac07841e1b4b8e26482f6d56d9cf3ef81f90a93f5a81799767c1a53",
+  "rung1": {
+    "commands": [
+      "laser verify observe.lsrk --target={native64,wasm32} --lean --json",
+      "laser build observe.lsrk --target={native64,wasm32} --release --lean --json"
+    ],
+    "targets": {
+      "native64": {
+        "approved": 158,
+        "total": 367,
+        "residual": 209
+      },
+      "wasm32": {
+        "approved": 158,
+        "total": 367,
+        "residual": 209
+      }
+    }
+  },
+  "rung2": {
+    "harvest": {
+      "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
+      "passed": 118,
+      "ignored": 0,
+      "failed": 0,
+      "transition_vectors": 373,
+      "distinct_entries": 6,
+      "fixtures": 52
+    },
+    "entry_vectors": 192,
+    "command": "laser test replay.lsrk --json",
+    "tests": {
+      "ok": true,
+      "passed": 23,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 1273.286
+    },
+    "wasm_passed": 23,
+    "mutants_refused": [
+      "overlay charge",
+      "yield resume",
+      "mark mismatch",
+      "ancestry checkpoint",
+      "previous child",
+      "abandon suspended frame",
+      "leaf membership",
+      "set insertion",
+      "standing prefix",
+      "pending match",
+      "question ceiling",
+      "clone serial",
+      "release space",
+      "edge visibility",
+      "overflow axis",
+      "commit precedence",
+      "applying writes",
+      "allowed set",
+      "turn guard"
+    ]
+  },
+  "rung3": [
+    {
+      "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
+      "passed": 115,
+      "ignored": 0,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored --test-threads=1",
+      "passed": 65,
+      "ignored": 0,
+      "failed": 0
+    }
+  ]
+}

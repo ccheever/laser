@@ -1,0 +1,112 @@
+// Truncate only in the interval where a binary64 may have a fraction.
+// Compare wide endpoints before saturation, including past i32::MIN.
+fn co_floor(x: f64) -> f64:
+	if x>=9223372036854775808.0 or x<= -9223372036854775808.0 or x!=x: return x
+	let n=i64_to_f64(f64_to_i64_sat(x))
+	if n>x: return n-1.0
+	return n
+
+@export_abi
+pub fn co_range(lo,hi: u64,origin,spacing: u32,min,max: i32,seeds: u32) -> u64:
+	let o=f32_to_f64(f32_from_bits(origin))
+	let s=f32_to_f64(f32_from_bits(spacing))
+	let x=(f64_from_bits(lo)-o)/s
+	var a= -co_floor(-x)-1.0
+	if (seeds&0x200000)!=0: a=co_floor(x)
+	a=co_max(a: i32_to_f64(min),b: a)
+	let b=co_min(a: i32_to_f64(max)-1.0,b: co_floor((f64_from_bits(hi)-o)/s))
+	if a>b and (seeds&0x400000)==0: return 0x100000000
+	return (as_u64(as_u32(f64_to_i32_sat(a)))<<32)|as_u64(as_u32(f64_to_i32_sat(b)))
+
+@export_abi
+pub fn co_cells(x,z: u64) -> bool:
+	let nx=as_i64(as_i32(x))-as_i64(as_i32(x>>32))+1
+	let nz=as_i64(as_i32(z))-as_i64(as_i32(z>>32))+1
+	if nx<=0 or nz<=0: return true
+	return nx<=65536/nz
+
+@export_abi
+pub fn co_triangles(i,j: i32,a: Slice[u32],seeds: u32,edit dst: MutSlice[u64]) -> bool:
+	if a.len!=7 or dst.len!=18: return false
+	let x=f32_to_f64(f32_from_bits(a[0]))
+	let z=f32_to_f64(f32_from_bits(a[1]))
+	let s=f32_to_f64(f32_from_bits(a[2]))
+	// ABC ACD or ABD BCD in source callback order.
+	var order: u32=0x320210
+	if (seeds&0x100000)!=0: order=0x321310
+	for k in 0..<6:
+		let v=(order>>(4*k))&15
+		var u=i32_to_f64(i)
+		var w=i32_to_f64(j)
+		if v==1 or v==2: u=u+1.0
+		if v>=2: w=w+1.0
+		dst[k*3]=f64_to_bits(u*s+x)
+		dst[k*3+1]=f64_to_bits(f32_to_f64(f32_from_bits(a[v+3])))
+		dst[k*3+2]=f64_to_bits(w*s+z)
+	return true
+
+fn co_axis_count(a,b: i32,seeds: u32) -> u64:
+	if a>=b and (seeds&0x20000000)==0: return 0
+	if a>b: return as_u64(as_i64(a)-as_i64(b))+1
+	return as_u64(as_i64(b)-as_i64(a))+1
+
+// The last ordinal is representable even when a full grid has 2^64 samples.
+@export_abi
+pub fn co_window(x,z,right,top: i32,next: u64,seeds: u32) -> CoWindow:
+	let nx=co_axis_count(a: x,b: right,seeds:)
+	let nz=co_axis_count(a: z,b: top,seeds:)
+	if nx==0 or nz==0 or (seeds&0x2000000)!=0: return CoWindow(code: 0,start: 0,last: 0,width: 0,slot: 0,next: 0)
+	let end=(nx*%nz)-%1
+	if end==0xffffffffffffffff and (seeds&0x40000000)!=0: return CoWindow(code: 2,start: 0,last: 0,width: nx,slot: 0,next: 0)
+	var slot=next
+	if (seeds&0x4000000)!=0: slot=0
+	var start=slot<<12
+	var last=start|4095
+	if last>end: last=end
+	if (seeds&0x8000000)!=0:
+		start=0
+		last=end
+	return CoWindow(code: 1,start:,last:,width: nx,slot:,next: (slot+1)%((end>>12)+1))
+
+@export_abi
+pub fn co_samples(x,z: i32,width,start,last: u64,edit points: MutSlice[u64]) -> u32:
+	if width==0 or last<start: return 0
+	var count: u32=0
+	for k in 0..<points.len:
+		if as_u64(k)>last-start: break
+		let pos=start+as_u64(k)
+		let u=as_u32(x)+%as_u32(pos%width)
+		let v=as_u32(z)+%as_u32(pos/width)
+		points[k]=(as_u64(u)<<32)|as_u64(v)
+		count+=1
+	return count
+
+@export_abi
+pub fn co_digest(heights: Slice[u32],seeds: u32,first: bool,edit state: MutSlice[u64]) -> u64:
+	if state.len!=6: return 0
+	var h=gd_hasher()
+	if not first: h=GDSip(a: state[0],b: state[1],c: state[2],d: state[3],tail: state[4],count: state[5])
+	for k in 0..<heights.len:
+		var y=heights[k]
+		if (seeds&0x10000000)==0:
+			let bits=y&0x7fffffff
+			if bits==0: y=0
+			if bits>0x7f800000: y=0x7fc00000
+		h=gd_word(v: h,word: as_u64(y),rounds: 1)
+	state[0]=h.a
+	state[1]=h.b
+	state[2]=h.c
+	state[3]=h.d
+	state[4]=h.tail
+	state[5]=h.count
+	return gd_finish(v: h,rounds: 1,final_rounds: 3)
+
+@export_abi
+pub fn co_grid(prev,now: Slice[u32],old_version,version: u64,seeds: u32,seen: bool) -> u32:
+	var same=prev.len==8 and now.len==8 and old_version==version
+	if same:
+		for i in 0..<8:
+			if prev[i]!=now[i]: same=false
+	if same: return 2
+	if seen and (seeds&0x800000)!=0: return 1
+	return 0

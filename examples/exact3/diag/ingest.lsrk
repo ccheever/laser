@@ -1,0 +1,71 @@
+// Retain only types that may occur in the diagnostic table schema.
+// Keys and strings refer to the reader's decoded text until copied.
+fn dg_decoded(edit p: DgState, edit b: Slice[u8], raw: Slice[u8], start, size: u32) -> u64:
+	facets no_gc, fuel
+	let tail=raw.tail(start)
+	let v=tail.take(size)
+	return dg_copy(edit p:, edit b:, v:)
+
+fn dg_import(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=base_toml(s:, edit events:, edit text: raw)
+	if count<0:
+		p.err=2
+		if count==-4294967297: p.err=1
+		else if count!=-4294967298: p.at=as_u32(-1-count)
+		return 0
+	let root=p.free
+	var i: u32=0
+	while i<as_u32(count):
+		var parent: u32=0
+		if i!=0: parent=root+events[i+1]/13*16
+		let key=dg_decoded(edit p:, edit b:, raw:, start: events[i+2], size: events[i+4])
+		let tag=events[i]
+		var kind: u64=4
+		var val: u64=0
+		if tag==14:
+			kind=1
+			val=dg_decoded(edit p:, edit b:, raw:, start: events[i+5], size: events[i+7])
+		else if tag==7:
+			kind=2
+			val=as_u64(events[i+8]) | (as_u64(events[i+9])<<32)
+		else if tag>7: return 0
+		else if tag>=5: kind=3
+		if p.err!=0: return 0
+		let n=dg_add(edit p:, edit t:, parent:, key:, kind:, val:)
+		if n==0: return 0
+		i+=13
+	return root
+
+// Only the immutable DG_TABLE uses these bounded buffers at run time.
+// The separate build ABI receives growable backing storage from its caller.
+fn dg_catalog(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], table: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var events: FixedArray[u32,8192]=fixed_new()
+	var raw: FixedArray[u8,32768]=fixed_new()
+	let root=dg_import(edit p:, edit t:, edit b:, s: table, edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice())
+	return dg_rows(edit t:, b:, root:)
+
+fn dg_build_request(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list, op: u32, s: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if op==24: return dg_schedule(t:, b:, list:, edit w:, edit dst:)
+	if op==26: return dg_declarations(t:, b:, list:, edit w:, edit dst:)
+	if op==27: return dg_sources(t:, b:, list:, data: s, edit w:, edit dst:)
+	if op==22: return dg_directories(edit p:, edit t:, edit b:, list:, s:)
+	return false
+
+@export_abi
+pub fn dg_compile(op: u32, table, s: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not dg_init(edit t:): return ~0
+	var p=dg_state()
+	var w=dg_writer()
+	let root=dg_import(edit p:, edit t:, edit b:, s: table, edit events:, edit raw:)
+	if p.err==1: return ~0
+	if p.err==2: return 8589934592+as_u64(p.at)
+	let list=dg_rows(edit t:, b:, root:)
+	if list==0: return 4294967296
+	let ok=dg_build_request(edit p:, edit t:, edit b:, list:, op:, s:, edit w:, edit dst:)
+	if w.full or p.err==1: return ~0
+	if not ok: return 4294967296
+	return as_u64(w.pos)

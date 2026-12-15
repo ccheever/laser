@@ -44,10 +44,12 @@ fn gr_grant_covers(w,n: gr_Grant,wt,nt: Slice[u8]) -> bool:
 	if n.mask==128: return false
 	var p=n.b
 	while p<n.c:
-		let len=gr_find(s: nt.tail(p).take(n.c-p),c: 44)
-		if not gr_contains_op(ops: wt.tail(w.b).take(w.c-w.b),op: nt.tail(p).take(len)): return false
-		p+=len
-		if p<n.c: p+=1
+		let item=gr_op_item(g: n,t: nt,p:)
+		if item==0: return false
+		let start=as_u32(item>>32)
+		p=as_u32(item)
+		if not gr_in_ops(g: w,t: wt,op: nt.tail(start).take(p-start)): return false
+		if n.mask!=256 and p<n.c: p+=1
 	return true
 
 fn gr_set_covers_grant(rows: Slice[u32],count: u32,wt,nt: Slice[u8],n: gr_Grant) -> bool:
@@ -72,17 +74,19 @@ fn gr_set_covers_grant(rows: Slice[u32],count: u32,wt,nt: Slice[u8],n: gr_Grant)
 	if n.f!=9 or n.mask==128: return false
 	var p=n.b
 	while p<n.c:
-		let len=gr_find(s: nt.tail(p).take(n.c-p),c: 44)
+		let item=gr_op_item(g: n,t: nt,p:)
+		if item==0: return false
+		let start=as_u32(item>>32)
+		p=as_u32(item)
 		var found=false
 		for i in 0..<count:
 			let w=gr_get(rows:,i:)
 			if w.f==9 and gr_eq(a: wt.tail(w.a).take(w.b-w.a),b: nt.tail(n.a).take(n.b-n.a)):
-				if w.mask==128 or gr_contains_op(ops: wt.tail(w.b).take(w.c-w.b),op: nt.tail(p).take(len)):
+				if w.mask==128 or gr_in_ops(g: w,t: wt,op: nt.tail(start).take(p-start)):
 					found=true
 					break
 		if not found: return false
-		p+=len
-		if p<n.c: p+=1
+		if n.mask!=256 and p<n.c: p+=1
 	return true
 
 fn gr_set_covers(wr,nr: Slice[u32],wc,nc: u32,wt,nt: Slice[u8]) -> bool:
@@ -104,7 +108,7 @@ fn gr_permits(rows: Slice[u32],count: u32,t: Slice[u8],f,scheme,port,method: u32
 		let g=gr_get(rows:,i:)
 		if g.f!=f: continue
 		if f==9:
-			if gr_eq(a: name,b: t.tail(g.a).take(g.b-g.a)) and (g.mask==128 or gr_contains_op(ops: t.tail(g.b).take(g.c-g.b),op:)): return true
+			if gr_eq(a: name,b: t.tail(g.a).take(g.b-g.a)) and gr_in_ops(g:,t:,op:): return true
 		else:
 			if gr_grant_covers(w: g,n:,wt: t,nt: name): return true
 	return false
@@ -117,3 +121,34 @@ pub fn gr_compare(wr,nr: Slice[u32],wt,nt: Slice[u8],single: bool) -> bool:
 		if wr.len!=8 or nr.len!=8: return false
 		return gr_grant_covers(w: gr_get(rows: wr,i: 0),n: gr_get(rows: nr,i: 0),wt:,nt:)
 	return gr_set_covers(wr:,nr:,wc: wr.len/8,nc: nr.len/8,wt:,nt:)
+
+// Public NativeModule op sets may contain commas, NUL and empty strings.
+// Tag 256 carries eight hex digits of byte length before each UTF-8 item.
+// Schema-validated rows (tag 0) need only their compact comma list.
+fn gr_op_item(g: gr_Grant,t: Slice[u8],p: u32) -> u64:
+	facets no_gc, fuel
+	if p>=g.c or g.c>t.len: return 0
+	if g.mask!=256:
+		let len=gr_find(s: t.tail(p).take(g.c-p),c: 44)
+		return (as_u64(p)<<32)|as_u64(p+len)
+	if g.c-p<8: return 0
+	var len: u32=0
+	for k in 0..<8:
+		let digit=gr_hex(t[p+k])
+		if digit==16: return 0
+		len=(len<<4)|digit
+	if len>g.c-p-8: return 0
+	return (as_u64(p+8)<<32)|as_u64(p+8+len)
+
+fn gr_in_ops(g: gr_Grant,t,op: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if g.mask==128: return true
+	var p=g.b
+	while p<g.c:
+		let item=gr_op_item(g:,t:,p:)
+		if item==0: return false
+		let start=as_u32(item>>32)
+		p=as_u32(item)
+		if gr_eq(a: t.tail(start).take(p-start),b: op): return true
+		if g.mask!=256 and p<g.c: p+=1
+	return false

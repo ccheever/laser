@@ -76,15 +76,10 @@ pub(crate) fn select_with(s: &[u8], sel: &Selection, page: Page) -> (Option<Valu
 #[cfg(test)]
 pub(crate) fn identical(a: &Value, b: &Value) -> bool {
     crate::listed::tests::compared();
-    match (a, b) {
-        (Value::List(x), Value::List(y)) | (Value::Record(x), Value::Record(y)) => {
-            exact_plan::Items::ptr_eq(x, y)
-        }
-        (Value::Number(x), Value::Number(y)) => x.to_bits() == y.to_bits(),
-        (Value::Option(Some(x)), Value::Option(Some(y))) => std::rc::Rc::ptr_eq(x, y),
-        _ if a.is_str() => Value::same_str(a, b),
-        _ => a == b,
-    }
+    let mut wire = Wire::new();
+    let x = wire.loan(a);
+    let y = wire.loan(b);
+    k::fetch_loan_identity(&wire.w, &wire.b, x, y).unwrap()
 }
 #[cfg(test)]
 pub(crate) mod bound;

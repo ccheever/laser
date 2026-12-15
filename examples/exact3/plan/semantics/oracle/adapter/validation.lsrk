@@ -13,7 +13,7 @@ pub fn plan_semantics_call(data, text, bytes, code: Slice[u8], derives, owners, 
 	facets no_gc, fuel
 	var tables: Arena[PlanTable]=arena_new(0)
 	var cells: Arena[u64]=arena_new(0)
-	if not plan_semantics_load(edit tables:, edit cells:, data:, owned: false): return PLAN_INVALID
+	if not plan_semantics_load(edit tables:, edit cells:, data:, owned: op==7): return PLAN_INVALID
 	if op==1: return plan_list_maximum(tables:, cells:, data:, ty: id)
 	if op==2: return plan_list_length_violation(tables:, cells:, data:, ty: id, length:)
 	if op==3: return plan_pagination(tables:, cells:, data:, resource: id)

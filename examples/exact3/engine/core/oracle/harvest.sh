@@ -23,3 +23,4 @@ for profile in debug release; do
         --extern exact_core="$CARGO_TARGET_DIR/$profile/libexact_core.rlib" "$src/oracle/main.rs" -o "generate-$profile"
     "./generate-$profile"
 done
+python3 "$src/oracle/slot_images.py"

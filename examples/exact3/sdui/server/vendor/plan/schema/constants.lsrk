@@ -1,0 +1,41 @@
+fn plan_schema_constants(s: Slice[u8], ends: Slice[u32], edit tmp, edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:
+	facets no_gc, fuel
+	let n=plan_core_abi_digest(s:, ends:, edit dst: tmp)
+	if not n.ok: return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"const PLAN_MAGIC: Slice[u8]=b\x22EXPL\x22\x0aconst PLAN_FORMAT_VERSION: u32=7\x0aconst PLAN_FORMAT_DIGEST: u64="): return false
+	if not plan_schema_decimal(edit dst:, edit w:, n: n.bits): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"\x0a"): return false
+	let tables=plan_schema_list(s:, ends:, key: b"tables")
+	let ops=plan_schema_list(s:, ends:, key: b"opcodes")
+	var p=tables+1
+	while p<ends[tables]-1:
+		let size=plan_table_digest(s:, ends:, table: p, ops:, edit dst: tmp)
+		if not size.ok: return false
+		let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+		let v=PlanSchemaSlot(name:, field: 0, codec: 0, i: 0)
+		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"const PLAN_DIGEST_$U: u64="): return false
+		if not plan_schema_decimal(edit dst:, edit w:, n: size.bits): return false
+		if not plan_schema_put(edit dst:, edit w:, text: b"\x0a"): return false
+		p=ends[p]+1
+	for group in 0..<7:
+		let mask=plan_schema_mask(s:, ends:, group:)
+		if group==0:
+			if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_base_mask() -> PlanMask:"): return false
+		else if group==1:
+			if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_component_mask() -> PlanMask:"): return false
+		else if group==2:
+			if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_frames_mask() -> PlanMask:"): return false
+		else if group==3:
+			if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_paginated_mask() -> PlanMask:"): return false
+		else if group==4:
+			if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_core_mask() -> PlanMask:"): return false
+		else if group==5:
+			if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_optional_mask() -> PlanMask:"): return false
+		else:
+			if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_all_mask() -> PlanMask:"): return false
+		if not plan_schema_put(edit dst:, edit w:, text: b"\x0a\x09return PlanMask(low: "): return false
+		if not plan_schema_decimal(edit dst:, edit w:, n: mask.low): return false
+		if not plan_schema_put(edit dst:, edit w:, text: b", high: "): return false
+		if not plan_schema_decimal(edit dst:, edit w:, n: mask.high): return false
+		if not plan_schema_put(edit dst:, edit w:, text: b")\x0a"): return false
+	return true

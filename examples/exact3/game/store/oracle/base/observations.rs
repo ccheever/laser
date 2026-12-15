@@ -365,4 +365,40 @@ pub fn all() {
     table::trace();
     table::layouts();
     ties::trace();
+    entity_order();
+    table::markers();
+}
+
+fn entity_order() {
+    use std::hash::{Hash, Hasher};
+    #[derive(Default)]
+    struct Trace(Vec<u32>);
+    impl Hasher for Trace {
+        fn write_u32(&mut self, word: u32) { self.0.push(word); }
+        fn write(&mut self, _: &[u8]) { panic!("expected a pair of integer writes"); }
+        fn finish(&self) -> u64 { unreachable!() }
+    }
+    let default = Entity::default();
+    let mut input = vec![default];
+    for index in [0, 1, u32::MAX / 2, u32::MAX] {
+        for generation in [0, 1, 1 << 31, u32::MAX] {
+            input.push(Entity { index, generation });
+        }
+    }
+    for a in &input {
+        let mut trace = Trace::default();
+        a.hash(&mut trace);
+        let [first, second]: [u32; 2] = trace.0.try_into().unwrap();
+        for b in &input {
+            let order = match a.cmp(b) {
+                std::cmp::Ordering::Less => 0,
+                std::cmp::Ordering::Equal => 1,
+                std::cmp::Ordering::Greater => 2,
+            };
+            assert_eq!(a.partial_cmp(b), Some(a.cmp(b)));
+            println!("identity,{},{},{},{},{order},{},{first},{second},{},{}",
+                a.index, a.generation, b.index, b.generation, (a == b) as u32,
+                default.index, default.generation);
+        }
+    }
 }

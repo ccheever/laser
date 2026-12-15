@@ -210,7 +210,7 @@ pub fn rg_unique(edit a: Slice[u64]) -> u32:
 pub fn rg_dirty(p,flags: u64,field: bool,edit dst: Slice[u64]) -> u32:
 	facets fuel
 	if not field and rg_fault(bits: flags,n: 2):
-		let key=rg_pair(x: shr_arith(rg_x(p),3),y: shr_arith(rg_y(p),3))
+		let key=rg_pair(x: gt_chunk(rg_x(p)),y: gt_chunk(rg_y(p)))
 		for i in 0..<64: dst[i]=rg_within(key:,i:)
 		return 64
 	var lo: i64= -1

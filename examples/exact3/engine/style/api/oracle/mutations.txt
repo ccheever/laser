@@ -23,6 +23,6 @@ if y>=56320 and y<=57343 => if y>=56320 and y<=57344
 if s[p]==48: p+=1 => if s[p]==47: p+=1
 if d<48 or d>57: return false => if d<48 or d>101: return false
 if k==13: return c==116 or c==102 => if k==13: return c==116 or c==102 or c==110
-if c>=97 and c<=102: return c-87 => if c>=97 and c<=103: return c-87
+if c>=97 and c<=102: return c-87 => if c>=97 and c<102: return c-87
 if c!=34: return false => if c!=34 and c!=110: return false
 and s[next+1]==117: => and true:

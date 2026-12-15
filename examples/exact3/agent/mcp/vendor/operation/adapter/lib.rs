@@ -19,6 +19,8 @@ impl<'a> Loans<'a> {
             Value::Bool(b) => [3, b as u64],
             Value::Text(s) => {
                 let p = self.buf.len;
+                // Check the complete range before copying or packing either half.
+                checked_end(p, s.len());
                 self.refs.extend(&[(p, s)]);
                 self.buf.extend(s.as_bytes());
                 [1, p as u64 | ((s.len() as u64) << 32)]
@@ -50,6 +52,13 @@ impl<'a> Loans<'a> {
     }
 }
 
+struct Probe {
+    progress: [u32; 4],
+    entry: [u64; 9],
+    id: u32,
+    status: u64,
+}
+
 fn verdict(w: &[u64]) -> Option<Verdict> {
     Some(match w[0] {
         0 => Verdict::Changed,
@@ -74,12 +83,14 @@ fn request<'a, R: Reads<'a>>(
     out: &mut Evaluation<'a, R::Row>,
     policy: &[u64],
     expected: Option<CommitReceipt>,
+    mut probe: Option<&mut Probe>,
 ) -> Result<([u64; 452], CommitReceipt), R::Error> {
     let mut text = Loans {
         buf: Buffer::new(0),
         refs: Buffer::new((0, "")),
         form: form.bytes(),
     };
+    let size = checked_end(0, form.bytes().len());
     text.buf.extend(form.bytes());
     let mut arguments = Buffer::<u64, 384>::new(0);
     for &v in args {
@@ -92,19 +103,45 @@ fn request<'a, R: Reads<'a>>(
     let mut failure = None;
     let approval = expected.as_ref().map_or(&[][..], |x| &x.0[..]);
     loop {
-        let status = ffi::op_call(
-            text.buf.slice(),
-            form.bytes().len() as u32,
-            form.count as u32,
-            &form.cache,
-            arguments.slice(),
-            &replies[..n],
-            policy,
-            approval,
-            &mut w,
-            &mut hash,
-        )
-        .unwrap();
+        let status = if let Some(catalog) = probe.as_deref_mut() {
+            let descriptor = [
+                catalog.id as u64,
+                0,
+                size as u64,
+                0,
+                arguments.len as u64,
+                0,
+                n as u64,
+            ];
+            catalog.status = ffi::op_probe(
+                true,
+                text.buf.slice(),
+                &descriptor,
+                arguments.slice(),
+                &replies[..n],
+                policy,
+                &mut w,
+                &mut catalog.entry,
+                &mut hash,
+                &mut catalog.progress,
+            )
+            .unwrap();
+            catalog.status
+        } else {
+            ffi::op_call(
+                text.buf.slice(),
+                size,
+                form.count as u32,
+                &form.cache,
+                arguments.slice(),
+                &replies[..n],
+                policy,
+                approval,
+                &mut w,
+                &mut hash,
+            )
+            .unwrap()
+        };
         match status {
             22 => {
                 let slot = w[16] as usize;
@@ -140,7 +177,7 @@ fn request<'a, R: Reads<'a>>(
                     .map_or([0, 0], |v| text.pack(v));
                 replies[n..n + 2].copy_from_slice(&pair);
             }
-            0 | 21 => break,
+            0 | 21 | 24 => break,
             _ => panic!("unexpected K status {status}"),
         }
         n += 2;
@@ -175,6 +212,6 @@ pub fn evaluate<'a, R: Reads<'a>>(
     reads: &R,
     out: &mut Evaluation<'a, R::Row>,
 ) -> Result<Verdict, R::Error> {
-    request(form, arguments, reads, out, &[0; 7], None)?;
+    request(form, arguments, reads, out, &[0; 7], None, None)?;
     Ok(out.verdict.unwrap())
 }

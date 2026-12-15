@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-fetch/src/lib.rs,439,src,partial,3,request.lsrk failure.lsrk select.lsrk paged.lsrk,K requests and envelope decisions. Rust binds callbacks and supplies Shape and plan metadata. Arena diagnostics are native only
-engine/core-fetch/src/listed.rs,151,src,partial,3,listed.lsrk select.lsrk,K positional sharing and remap. Rust unpacks the resource asks the plan and constructs landing records
+engine/core-fetch/src/listed.rs,151,src,complete,3,listed.lsrk select.lsrk,K requests asks after selection and constructs places and remap and the landing. Rust invokes supplied callback
 engine/core-fetch/src/listed/tests.rs,170,test,replayed,3,listed.lsrk select.lsrk,Original landing comparisons and extra traversal seed run in adapter
-engine/core-fetch/src/select.rs,890,src,partial,3,types.lsrk select.lsrk listed.lsrk bound.lsrk,K reader stack and publication. Rust materializes held references and exposes the private identity probe
+engine/core-fetch/src/select.rs,890,src,complete,3,types.lsrk select.lsrk listed.lsrk bound.lsrk,K reader stack and publication and loan identity. ABI preserves aliases by allocation index
 engine/core-fetch/src/select/bound.rs,236,src,complete,3,bound.lsrk select.lsrk types.lsrk,K numeric policies and lexemes and aggregate and list limits. Test-only trait shims select policy flags
 engine/core-fetch/src/select/bound/fields.rs,242,src,complete,3,fields.lsrk select.lsrk,K pointer trie and duplicate subtrees and diagnostic slots
 engine/core-fetch/src/select/bound/tests.rs,653,test,replayed,3,bound.lsrk fields.lsrk select.lsrk paged.lsrk,Original test policies and large mapped lists exercised through adapter
