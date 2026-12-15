@@ -119,7 +119,7 @@ test('frame',body,[
     ('_trailing','if rest!=0: return plan_collection_format','if rest>1: return plan_collection_format'),
     ('_purpose','if admission==2:', 'if admission==1:'),
     ('_rollback','while texts.len>count:', 'while texts.len>count+1:')])
-from body_inputs import stock
+from body_inputs import stock, selected
 run('python3',root/'oracle/format_inputs.py')
 distinct=stock(work,root,rust,output)
 entry=(oracle/'guard.lsrk').read_text()
@@ -148,6 +148,31 @@ test('guard_trace',body,[
     ('_argument','if arg.len==0 or arg.offset>code_len','if arg.len!=0 or arg.offset>code_len'),
     ('_list','parent.node_type!=PLAN_COLLECTION_LIST','parent.node_type==PLAN_COLLECTION_LIST')])
 evidence['files']['plan/src/collection/body.rs']=2
+captured=selected(work)
+entry=(oracle/'admit.lsrk').read_text()
+verify('admit',source(entry))
+run(laser,'build','admit.lsrk','--target=native64','--release','--lean',
+    '--emit-abi','admitabi','--static-lib','libadmit.a',rung=1)
+env['ADMIT_BINDINGS']=str(work/'admitabi/admit.rs')
+run(rustc,'--edition=2021','-O','-Cpanic=abort',oracle/'admit.rs',
+    '--extern','exact_plan='+str(target/'libexact_plan.rlib'),*flags,
+    '-L.','-lstatic=admit','-o','admit')
+calls,unique,counts,samples=json.loads(run('./admit'))
+assert calls==captured==472 and unique==distinct and sum(counts)==calls+4*unique
+assert all(counts) and samples>=20
+sample=work/'admit.bin'
+evidence['admit']=dict(selected=calls,distinct=unique,counts=counts,samples=samples,sha256=sha(sample))
+trace=literal(sample.read_bytes())
+body=source('const PLAN_ADMIT_TRACE: Slice[u8]='+trace+'\n'+entry+'\n'+(oracle/'admit_test.lsrk').read_text())
+test('admit_trace',body,[
+    ('_normalize','normalized[at]=PLAN_COLLECTION_ORDINARY_EACH','normalized[at]=PLAN_COLLECTION_EACH'),
+    ('_direction','descending: (order>>32)==1','descending: (order>>32)!=1'),
+    ('_virtual','if not virtualized or repeat.arm!=list.arm','if virtualized or repeat.arm!=list.arm'),
+    ('_marker','marker.op!=3 and marker.op!=4','marker.op!=3 or marker.op!=4'),
+    ('_draft','if last==13 and not returned','if last==14 and not returned'),
+    ('_unit','if len==1 or len!=as_u32(hit)','if len==1 or len==as_u32(hit)'),
+    ('_status','id: d.pending, initial: true','id: d.pending, initial: false'),
+    ('_served','if ty.kind.wire!=5 or ty.elem!=d.shape','if ty.kind.wire==5 or ty.elem!=d.shape')])
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True

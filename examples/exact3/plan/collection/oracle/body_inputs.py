@@ -46,3 +46,28 @@ def stock(work,root,rust,output):
     shutil.copyfile(rust/'plan/src/collection/body.rs',work/'stock_body.rs')
     shutil.copyfile(oracle/'guard.rs',work/'guard.rs')
     return len(cases)
+
+def selected(work):
+    count=0
+    inputs=work/'format-inputs'
+    with (work/'selected.bin').open('wb') as stream:
+        for name in ('collection','served_extended','collection_add_id','collection_allocation'):
+            for path in sorted((inputs/name).glob('*.bin')):
+                data=path.read_bytes()
+                p=0
+                while p<len(data):
+                    mode=data[p]
+                    purpose=data[p+1]
+                    p+=17
+                    fields=[]
+                    for _ in range(3):
+                        n=int.from_bytes(data[p:p+4],'little')
+                        p+=4
+                        fields.append(data[p:p+n])
+                        p+=n
+                    if mode in (7,8,9):
+                        selector={7:1,8:3,9:0}[mode]
+                        wire=fields[0]
+                        stream.write(bytes([selector,purpose])+len(wire).to_bytes(4,'little')+wire)
+                        count+=1
+    return count
