@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_producer_edits laser_test_g3_producer_bad_edit laser_test_g3_producer_config laser_test_g3_producer_shadows laser_test_g3_producer_shape laser_test_g3_producer_material laser_test_g3_producer_cache laser_test_g3_producer_publish laser_test_g3_solids_lights laser_test_g3_solids_records laser_test_g3_solids_geometry laser_test_g3_solids_programs laser_test_g3_solids_batch laser_test_g3_solids_payload laser_test_g3_solids_light_changes laser_test_g3_solids_register laser_test_g3_solids_triangles laser_test_g3_solids_schedule laser_test_g3_solids_draw laser_test_g3_solids_page laser_test_g3_solids_radiance",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_producer_edits laser_test_g3_producer_bad_edit laser_test_g3_producer_config laser_test_g3_producer_shadows laser_test_g3_producer_shape laser_test_g3_producer_material laser_test_g3_producer_cache laser_test_g3_producer_publish laser_test_g3_solids_lights laser_test_g3_solids_records laser_test_g3_solids_geometry laser_test_g3_solids_programs laser_test_g3_solids_batch laser_test_g3_solids_payload laser_test_g3_solids_light_changes laser_test_g3_solids_register laser_test_g3_solids_triangles laser_test_g3_solids_schedule laser_test_g3_solids_draw laser_test_g3_solids_page laser_test_g3_solids_radiance laser_test_g3_solids_parts laser_test_g3_solids_bank",
       "exit": 0
     },
     {
@@ -172,7 +172,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -304,7 +304,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -436,7 +436,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -564,7 +564,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -686,7 +686,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -808,7 +808,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -930,7 +930,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1052,7 +1052,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1174,7 +1174,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1296,7 +1296,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1418,7 +1418,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1540,7 +1540,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1662,7 +1662,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1784,7 +1784,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1906,7 +1906,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2028,7 +2028,7 @@
           ]
         }
       ],
-      "passed": 31,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2137,9 +2137,131 @@
           "cases": [
             "test_g3_solids_radiance"
           ]
+        },
+        {
+          "check": "test_g3_refuse_169",
+          "target": "g3_solids_part",
+          "mutation": [
+            "if i<=4: return 65531+i",
+            "if i<4: return 65531+i"
+          ],
+          "cases": [
+            "test_g3_solids_parts"
+          ]
         }
       ],
-      "passed": 30,
+      "passed": 33,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_170.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_170",
+          "target": "g3_solids_part",
+          "mutation": [
+            "if i==5: return G3_MODEL_PARTS",
+            "if i==6: return G3_MODEL_PARTS"
+          ],
+          "cases": [
+            "test_g3_solids_parts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_171",
+          "target": "g3_solids_work",
+          "mutation": [
+            "bank.len<2 or op>2",
+            "bank.len<2 or op>=2"
+          ],
+          "cases": [
+            "test_g3_solids_parts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_172",
+          "target": "g3_solids_work",
+          "mutation": [
+            "if op==2: step=1",
+            "if op==2: step=2"
+          ],
+          "cases": [
+            "test_g3_solids_parts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_173",
+          "target": "g3_solids_work",
+          "mutation": [
+            "if debug and next<bank[i]",
+            "if debug or next<bank[i]"
+          ],
+          "cases": [
+            "test_g3_solids_parts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_174",
+          "target": "g3_solids_capacity",
+          "mutation": [
+            "state[3]*26, completed:",
+            "state[3]*25, completed:"
+          ],
+          "cases": [
+            "test_g3_solids_bank"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_175",
+          "target": "g3_solids_mesh",
+          "mutation": [
+            "let start=(state[5]-v.len/7)*28",
+            "let start=(state[5]-v.len/7)*24"
+          ],
+          "cases": [
+            "test_g3_solids_bank"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_176",
+          "target": "g3_solids_mesh",
+          "mutation": [
+            "indices[first+i]=ix[i]",
+            "indices[first+i]=0"
+          ],
+          "cases": [
+            "test_g3_solids_bank"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_177",
+          "target": "g3_solids_store",
+          "mutation": [
+            "bank[p+2]=m.base_b",
+            "bank[p+2]=m.base_g"
+          ],
+          "cases": [
+            "test_g3_solids_bank"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_178",
+          "target": "g3_solids_load",
+          "mutation": [
+            "m.pattern_scale=bank[p+23]",
+            "m.pattern_scale=bank[p+22]"
+          ],
+          "cases": [
+            "test_g3_solids_bank"
+          ]
+        }
+      ],
+      "passed": 32,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2150,18 +2272,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 517,
-        "residual": 216
+        "approved": 593,
+        "residual": 287
       },
       "wasm32": {
-        "approved": 517,
-        "residual": 216
+        "approved": 593,
+        "residual": 287
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 21,
+        "passed": 23,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -2171,9 +2293,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 21
+        "wasm": 23
       },
-      "mutations_refused": 169
+      "mutations_refused": 179
     }
   },
   "base_snapshots": {
@@ -2212,6 +2334,7 @@
     "mesh": 20,
     "lights": 16,
     "classes": 12,
-    "integral": 48
+    "integral": 48,
+    "parts": 1
   }
 }

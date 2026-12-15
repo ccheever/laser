@@ -7,6 +7,13 @@ def install(src):
     p.write_text(p.read_text().split('#[cfg(all(debug_assertions, not(exact_baked_shaders)))]')[0]+(here/'faults.rs').read_text())
     p=src/'producer.rs'
     s=p.read_text()
+    s=s[:s.index("/// An owner's parts")]+(src/'solid_parts.rs').read_text()+s[s.index("/// Word 1's bit for"):]
+    s=s.replace('shapes: Vec<(Shape, Held)>,','shapes: Vec<((), Held)>,\n    vertices:Vec<u8>, indices:Vec<u32>, material_words:Vec<u32>,')
+    s=s.replace('materials: Vec<(Material, Option<PayloadId>)>,','materials: Vec<Option<PayloadId>>,')
+    s=s.replace('shapes: Vec::new(),','shapes:Vec::new(),vertices:Vec::new(),indices:Vec::new(),material_words:Vec::new(),')
+    s=s.replace('    fitted: u64,','    work:[u64;2],').replace('    visits: u64,','')
+    s=s.replace('            fitted: 0,','            work:[0;2],').replace('            visits: 0,','')
+    s=s.replace('    /// Material rows read to sync changed solids.','')
     s=s[:s.index('/// What a view')]+s[s.index('/// The producer that draws'):]
     s=s.replace('    fits: Vec<Fit>,','    fits: Vec<u32>,\n    control:[u32;11],').replace('            fits: Vec::new(),','            fits: vec![0],\n            control,')
     s=s.replace('        Solids {\n            shape_order:', '        let mut control=[0;11];\n        assert!(k::g3_solids_new(&mut control).unwrap());\n        Solids {\n            shape_order:').replace('draw_sky: true,','draw_sky:control[10]!=0,').replace('mip_grad_scale: 1.0,','mip_grad_scale:f32::from_bits(control[6]),').replace('anisotropy: 1,','anisotropy:control[7] as u8,')
@@ -21,10 +28,15 @@ def install(src):
     p.write_text(p.read_text().replace('    fn words(&self)', '    pub(crate) fn words(&self)'))
     p=src/'models.rs'
     s=p.read_text()
+    s=s.replace('            shapes,','            shapes,vertices,indices,material_words,')
+    s=s.replace('            fitted,','            work,').replace('            visits,','')
     assert s.count('            shape_order,\n')==2
     p.write_text(s.replace('            shape_order,\n','            shape_order,\n            control,\n'))
     (src/'producer_impl.rs').write_text((here/'schedule.rs').read_text())
-    return ['faults.rs','producer.rs','producer_config.rs','producer_impl.rs']
+    for name in ['shape_order.rs','culling.rs']:
+        p=src/name
+        p.write_text(p.read_text().replace('[(Shape, Held)]','[((), Held)]'))
+    return ['shape_order.rs','culling.rs','faults.rs' ,'producer.rs','producer_config.rs','producer_impl.rs']
 
 def scenes(run,work,game):
     trace=work/'producer-entries.tsv'
@@ -87,6 +99,8 @@ def pages(run,work,game):
     angles=glossy[glossy.index('const FLOOR:'):glossy.index("/// The fit's grid")]
     grid=''.join(re.findall(r'(?m)^const (?:ROUGHNESS|VIEWS|SAMPLES):.*$',lobe))
     (root/'lighting_inputs.rs').write_text(angles+grid)
+    loss=Path('clusters/oracle/slack.hex').read_text()
+    (root/'loss.bin').write_bytes(bytes.fromhex(loss))
     shutil.copyfile(here/'page.rs',root/'g3_pages.rs')
     if 'name="g3_pages"' not in (root/'Cargo.toml').read_text():
         with (root/'Cargo.toml').open('a') as f:
@@ -104,4 +118,5 @@ def pages(run,work,game):
     glossy=int(re.search(r'glossy (\d+)',out)[1])
     energy=int(re.search(r'energy (\d+)',out)[1])
     assert glossy>6000 and energy==288
-    return dict(pages=counts,glossy=glossy,energy=energy)
+    assert 'test setup_digest ... ok' in out and 'test loss_envelope ... ok' in out
+    return dict(pages=counts,glossy=glossy,energy=energy,slack_lights=185,slack_samples=3844,setup=True)

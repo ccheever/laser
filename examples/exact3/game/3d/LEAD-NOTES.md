@@ -99,3 +99,11 @@ Commit f286ef856 reserved maps after the 10:30 fetch at 513a16a27.
 There was no group directory or separate 3D branch for maps. The
 [maps interface](maps/README.md) uses the existing attached, pool,
 report and batch rows. No layout or path changed.
+
+## Sky, atlas and producer
+
+The lead reserved sky in d4c817709, atlas in fcc08894d and producer
+in 5009ecd5c after checking the coordinator branch for each group.
+The last merge at 12:27 had no shared-type requests. All three use
+the frozen declarations. No group path moved. The lead is validating
+the renderer callbacks, part table and view retirement together.

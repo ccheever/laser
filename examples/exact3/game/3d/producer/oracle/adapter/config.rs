@@ -2,7 +2,7 @@ use super::*;
 macro_rules! solids_config {
     ($mode:ty, $parts:path, $parts_high:path, $panes:path; $($generic:tt)*) => {
 impl $($generic)* Solids<$mode> {
-    pub fn fitted(&self)->u64{self.fitted}
+    pub fn fitted(&self)->u64{self.work[0]}
     pub fn shadows(&mut self,s:Shadows){
         self.unregistered("shadows",0);
         let parts=match k::g3_solids_shadows(&crate::bridge::shadows(s)).unwrap(){
@@ -77,7 +77,7 @@ impl $($generic)* Solids<$mode> {
         let mut matrices=None;
         for _ in 0..q.completed{
             matrices=crate::cascade::fit(&at.camera,aspect,toward,&s,(op&1!=0,op&2!=0,op&4!=0));
-            self.fitted+=1;
+            assert!(k::g3_solids_work(0,1,cfg!(debug_assertions),&mut self.work).unwrap());
         }
         let count=k::g3_solids_publish_fit(q.detail,s.cascades,q.completed!=0,matrices.is_some(),matrices.as_ref().map_or(&[][..],|m|m.as_flattened()),&mut self.fits).unwrap();
         assert_ne!(count,u32::MAX);
@@ -86,11 +86,12 @@ impl $($generic)* Solids<$mode> {
             out.camera(i,std::array::from_fn(|j|f32::from_bits(self.fits[offset+j])));
         }
     }
-    pub fn visits(&self)->u64{self.visits}
+    pub fn visits(&self)->u64{self.work[1]}
     pub fn shape(&mut self,shape:Shape)->ShapeId{
         let id=self.control[2];
         self.unregistered("shape",id);
-        let q=k::g3_solids_shape(&shape.words(),&shape.indices,&mut self.control).unwrap();
+        let words=shape.words();
+        let q=k::g3_solids_shape(&words,&shape.indices,&mut self.control).unwrap();
         match q.status {
             0=>(),
             1=>panic!("shape {id} is past the 2^24 a producer draws: share shapes"),
@@ -101,7 +102,12 @@ impl $($generic)* Solids<$mode> {
             _=>panic!("shape allocation exceeds geometry address space")
         }
         let held=Held{first_index:q.completed as u32,reversed:0,count:shape.indices.len() as u32,base_vertex:q.remaining as i32,bounds:shape.bounds()};
-        self.shapes.push((shape,held));
+        let size=k::g3_solids_capacity(&self.control).unwrap();
+        assert_eq!(size.status,0);
+        self.vertices.resize(size.completed as usize,0);
+        self.indices.resize(size.remaining as usize,0);
+        assert!(k::g3_solids_mesh(&self.control,&words,&shape.indices,&mut self.vertices,&mut self.indices).unwrap());
+        self.shapes.push(((),held));
         ShapeId(q.detail)
     }
     pub fn material(&mut self,m:Material)->MaterialId{
@@ -111,7 +117,11 @@ impl $($generic)* Solids<$mode> {
             check(&m,match m.alpha {AlphaMode::CutOut(c)=>c,_=>0.});
             panic!("material bank full")
         }
-        self.materials.push((m,None));
+        let size=k::g3_solids_capacity(&self.control).unwrap();
+        assert_eq!(size.status,0);
+        self.material_words.resize(size.detail as usize,0);
+        assert!(k::g3_solids_store(id,&crate::bridge::material(m),&mut self.material_words).unwrap());
+        self.materials.push(None);
         MaterialId(id)
     }
     pub fn inject(&mut self,fault:SolidsFault){

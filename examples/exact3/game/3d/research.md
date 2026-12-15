@@ -551,3 +551,16 @@ compare both direct terms and both fitted coefficients using binary64.
 The Rust integrator supplies the quadrature and the shader remains WGSL.
 The K arithmetic can therefore be checked independently of rasterization
 and of the test runner's ability to create a device.
+
+### Retained producer storage
+
+The first adapter kept the Rust shape and material objects alongside
+K's allocation decisions. That retained a second representation until
+registration. The current version asks K for three lengths, lends those
+buffers back, and drops the incoming values after K stores them. Only
+the renderer handles, typed callbacks and shape descriptors need host
+objects. K encodes the exact vertex stride, offsets each admitted index
+run, and writes and reads all 26 material fields. A second-mesh test
+checks untouched earlier bytes. Overflow tests distinguish checked
+diagnostic counters from release wrapping. A build helper materializes
+only the public part constants for Rust's constant expressions.

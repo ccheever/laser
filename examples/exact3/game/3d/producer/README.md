@@ -47,3 +47,12 @@ pair. The renderer continues to consume the original shader language.
 
 Run `./producer/check.sh` for the standalone oracle and `./check.sh`
 from the parent for the joined library and unchanged test programs.
+
+K gives the host the live byte count, index count and material word
+count. Admission writes the mesh directly to those buffers. Registration
+transfers them to the renderer. The producer keeps only a descriptor
+per shape and the K material bank. The separate handle array holds
+renderer-owned payload IDs. Each material uses 26 words in declaration
+order, preserving the original bit patterns. The adapter can release
+the input shape and material after admission. K updates fit and visit
+counts in two unsigned 64-bit words independently of the view cache.

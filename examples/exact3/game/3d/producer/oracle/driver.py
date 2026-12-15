@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 base=Path('producer/oracle').resolve()
-vectors={'shaders':(48,0),'shadow':(96,24),'mip':(16,12),'mesh':(20,32),'lights':(16,128),'classes':(12,4),'integral':(48,104)}
+vectors={'shaders':(48,0),'shadow':(96,24),'mip':(16,12),'mesh':(20,32),'lights':(16,128),'classes':(12,4),'integral':(48,104),'parts':(1,24)}
 def harvest(run,work,src,flags,update):
     raw=(src/'faults.rs').read_text()
     rows=raw.split('for (fault, from, to) in [',1)[1].split('] {',1)[0]
@@ -191,4 +191,18 @@ mutations += [
  ('if nv<0.0001: nv=0.0001','if nv<0.0001: nv=0.001'),
  ('g3_solids_transmit(nv)*base/pi','g3_solids_transmit(nl)*base/pi'),
  ('distribution*visible*fresnel*nl','distribution*visible*fresnel*nv'),
+]
+mutations += [
+ ('if i<=4: return 65531+i','if i<4: return 65531+i'),
+ ('if i==5: return G3_MODEL_PARTS','if i==6: return G3_MODEL_PARTS'),
+ ('bank.len<2 or op>2','bank.len<2 or op>=2'),
+ ('if op==2: step=1','if op==2: step=2'),
+ ('if debug and next<bank[i]','if debug or next<bank[i]'),
+]
+mutations += [
+ ('state[3]*26, completed:','state[3]*25, completed:'),
+ ('let start=(state[5]-v.len/7)*28','let start=(state[5]-v.len/7)*24'),
+ ('indices[first+i]=ix[i]','indices[first+i]=0'),
+ ('bank[p+2]=m.base_b','bank[p+2]=m.base_g'),
+ ('m.pattern_scale=bank[p+23]','m.pattern_scale=bank[p+22]'),
 ]

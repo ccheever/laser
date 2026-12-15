@@ -1369,3 +1369,13 @@ now requires both names and 68 other distinct passing cases, including
 the seven numerical cases. The two overlapping cases are also recorded
 by their original groups. The 12:27 aggregate snapshot predates this
 fix and retains the original assertion.
+
+## Producer retention
+
+On 335a4d45 the standalone gate with K material rows, vertex and
+index banks, diagnostic counters and reserved part values passed 23
+batches. The optimized build, checked build, Pilot and Wasm all agreed.
+All 179 directed edits were rejected. Both targets recorded 593 Lean
+approvals and 287 residual checks. The joined gate will additionally
+compare the native setup example and cluster loss law for the two
+earlier rows that still have only direct evidence.

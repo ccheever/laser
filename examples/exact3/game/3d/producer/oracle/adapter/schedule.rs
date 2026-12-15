@@ -119,13 +119,12 @@ impl $($generic)* Producer for Solids<$mode>{
                 24=>{
                     let ranges=k::g3_solids_ranges(0,&self.control).unwrap();
                     assert_eq!(ranges.status,0);
-                    let mut vertices=Vec::with_capacity(ranges.completed as usize);
-                    let mut indices=vec![0;ranges.remaining as usize];
-                    for (shape,h) in &mut self.shapes{
+                    let mut vertices=std::mem::take(&mut self.vertices);
+                    let mut indices=std::mem::take(&mut self.indices);
+                    indices.resize(ranges.remaining as usize,0);
+                    for (_,h) in &mut self.shapes{
                         let q=k::g3_solids_ranges(h.first_index,&self.control).unwrap();
                         assert_eq!(q.status,0);h.reversed=q.detail;
-                        shape.bytes(&mut vertices);
-                        indices[h.first_index as usize..][..shape.indices.len()].copy_from_slice(&shape.indices);
                     }
                     vertices.resize(ranges.completed as usize,0);
                     let mut corners=vec![0;24];
@@ -236,7 +235,12 @@ impl $($generic)* Producer for Solids<$mode>{
                 15=>if k::g3_solids_sync_options(flags,0,changed).unwrap().status&4!=0{
                     out.update_payload(self.light.unwrap(),&self.lights());
                 }
-                16=>for (m,p) in &self.materials{if let Some(p)=p{out.update_payload(*p,&encode(m));}},
+                16=>for (id,p) in self.materials.iter().enumerate(){
+                    if let Some(p)=p{
+                        let m=crate::bridge::from_material(k::g3_solids_load(id as u32,&self.material_words).unwrap());
+                        out.update_payload(*p,&encode(&m));
+                    }
+                },
                 17=>{
                     let mut rows=Vec::new();
                     let (m,h)=self.models.as_ref().unwrap();

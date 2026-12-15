@@ -1,6 +1,9 @@
 include!("diagnostics.rs");
 fn main(){
     config();
+    let mut ids=exact_game_3d::RESERVED_PARTS.to_vec();
+    ids.push(exact_game_3d::MODEL_PARTS);
+    std::fs::write("parts.bin",ids.into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>()).unwrap();
     cores();
     integrals();
     let mut buf=vec![];

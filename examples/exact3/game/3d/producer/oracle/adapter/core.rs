@@ -106,9 +106,9 @@
         let flags=self.flags();
         let prev=k::g3_solids_previous(flags,had.map_or(0,|h|h.words[1]),had.is_some(),old.is_some(),solid.is_some(),self.effects.is_some()).unwrap();
         let own=if prev&2!=0{
-            let matches:Vec<_>=self.materials.iter().map(|(_,p)|(*p==old) as u8).collect();
+            let matches:Vec<_>=self.materials.iter().map(|p|(*p==old) as u8).collect();
             let q=k::g3_solids_scan(&matches).unwrap();
-            self.visits+=q.detail as u64;
+            assert!(k::g3_solids_work(1,q.detail as u64,cfg!(debug_assertions),&mut self.work).unwrap());
             old.filter(|_|q.status!=0)
         }else{old.filter(|_|prev&1!=0)};
         if prev&8!=0{
@@ -122,14 +122,14 @@
         let index=match owner{Owner::Entity(e)=>e.index,Owner::Instance{..}=>u32::MAX};
         let mat=solid.material.0 as usize;
         let shape=solid.shape.0;
-        let material=self.materials.get(mat).map(|(m,_)|crate::bridge::material(*m)).unwrap_or_else(||k::g3_material_new(0,0,0).unwrap());
+        let material=k::g3_solids_load(solid.material.0,&self.material_words).unwrap();
         let plan=|private,release,control:&[u32]|k::g3_solids_record(flags,key,shape,solid.material.0,index,control,&material,private,release).unwrap();
         assert_ne!(plan(false,false,&self.control).op,0,
             "a `Solid` names shape {} and material {}, and the producer was given {} and {}: name ones given to `Solids::shape` and `Solids::material`",
             shape,mat,self.shapes.len(),self.materials.len());
-        self.visits+=1;
+        assert!(k::g3_solids_work(2,0,cfg!(debug_assertions),&mut self.work).unwrap());
         let payload=self.payload(out,(owner,solid),own);
-        let q=plan(self.materials[mat].1!=Some(payload),own.is_some_and(|p|p!=payload),&self.control);
+        let q=plan(self.materials[mat]!=Some(payload),own.is_some_and(|p|p!=payload),&self.control);
         if let Some((e,h))=&mut self.effects{(h.note_record)(e,out.view(),owner,part,q.op&2!=0);}
         let pose=changes.pose(owner);
         let sort=(self.drawn.as_ref().expect("a registered producer").rule)(q.serial,&pose);
@@ -140,7 +140,8 @@
     fn payload(&mut self,out:&mut Records<'_>,(owner,solid):(&Owner,&Solid),own:Option<PayloadId>)->PayloadId{
         let flags=self.flags();
         let glows=self.glows.as_ref().filter(|g|g.has(owner));
-        let (m,shared)=&mut self.materials[solid.material.0 as usize];
+        let m=&crate::bridge::from_material(k::g3_solids_load(solid.material.0,&self.material_words).unwrap());
+        let shared=&mut self.materials[solid.material.0 as usize];
         let over=crate::bridge::over(solid.over);
         let op=k::g3_solids_payload(flags,over.mask,glows.is_some(),shared.is_some(),own.is_some()).unwrap();
         if op&1!=0{*shared=Some(out.payload(&encode(m)));}

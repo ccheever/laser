@@ -1,7 +1,6 @@
 # exact-game-3d in Laser K
 
-This is an experimental, split port. The interface below includes planned
-operations. [PLAN.md](PLAN.md) defines publication and release, and
+This is an experimental, split port. The table below maps the Rust interface to K. [PLAN.md](PLAN.md) defines publication and release, and
 [GROUPS.tsv](GROUPS.tsv) assigns the whole crate. Root [coverage.csv](coverage.csv)
 lists six values files. The lead also owns [sun](sun/README.md), with its
 own [seven rows](sun/coverage.csv), and the [clusters group](clusters/README.md)
@@ -67,7 +66,8 @@ compared exactly, including signed zeros. The game-data wire writer
 canonicalizes NaNs by specification. Payload copies preserve NaN bits.
 
 The typed adapter converts records, panic messages, trait types and
-compile-time constants. It removes the original components macro and
+compile-time constants. K selects the reserved part numbers and counts
+visits and fits. It writes the retained mesh buffers and material rows. It removes the original components macro and
 Override Data derive. Core still supplies its generic registration carriers.
 The game-data provider handles evolved saves with its own Cursor, Slot
 and step operations using K's declared schema. Its implementation remains
@@ -125,7 +125,7 @@ padding, pointers or TypeId values cross the boundary.
 | ModelArrival (bound, inject, wanted, written, record, step), ArrivalFault | g3_model_arrival_*, G3ArrivalFault | Arrival retains assets and pending bytes until completion or cancellation |
 | Animate (From<&FrameClips>), animation_list, AnimationState (assets, node, work, socket_retained, clear_work), AnimationWork | G3Animate, g3_animation_list, g3_animation_state_*, G3AnimationWork | Palette owner retains clips, instance slots, sampled matrices and counters |
 | AtJoint (new, offset, in_view), socket_list | g3_at_joint_*, g3_socket_list | Socket owner retains host edges, names, revisions and view rows |
-| Solids (new, default, shape, material, inject, fitted, kept, visits), SolidsFault, MODEL_PARTS, RESERVED_PARTS | g3_solids_*, G3SolidsFault, G3_MODEL_PARTS, G3_RESERVED_PARTS | Producer owns registrations, payloads, counters and part allocation |
+| Solids (new, default, shape, material, inject, fitted, kept, visits), SolidsFault, MODEL_PARTS, RESERVED_PARTS | g3_solids_*, G3SolidsFault, G3_MODEL_PARTS, g3_solids_part | Producer owns registrations, payloads, counters and part allocation |
 | Solids (shadows, inject_shadow_quality, panes, glows, effects, no_sky, diffuse_bounce, cloud_shadow, translucency, dither_discard, ibl, mip_lod_bias, anisotropy, cull, cull_cell) | g3_solids_* | Unregistered producer installs feature state |
 | Solids (models, animated_models, socket_models, lamps, socket_lamps, cluster_work, clear_cluster_work, cluster_seed, local_shadows, local_shadow_work, local_shadow_seed) | g3_solids_* | Producer owns feature handles and lends access to their counters |
 | lit3d_wasm::lit3d_frames | g3_solids_page, g3_map_frame | K writes each encoded frame and its enclosing length prefix before the caller publishes the page |
@@ -195,7 +195,7 @@ Use `G3_BATCHED_FAULTS=0 ./check.sh` for a separate compiler invocation per muta
 ## Scaffolding
 
 The shared schema has 705 lines. The values implementation has 586
-and the sun implementation has 348. Local lights currently add 1,088.
+and the sun implementation has 348. Local lights currently add 1,148.
 Effects currently add 922.
 Geometry currently adds 1,423.
 Visibility currently adds 101.
@@ -205,10 +205,10 @@ Sockets currently adds 398.
 Maps currently adds 385.
 Sky currently adds 525.
 Atlas currently adds 389.
-Producer currently adds 832.
-The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps, sky, atlas and producer oracles outside the adapters contain 8,264
-Rust, 3,224 Python, 5,640 K and 14 JavaScript lines. The adapters contain
-7,007 Rust and 1,557 Python lines including templates and observers.
+Producer currently adds 943.
+The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps, sky, atlas and producer oracles outside the adapters contain 8,274
+Rust, 3,247 Python, 5,701 K and 14 JavaScript lines. The adapters contain
+7,062 Rust and 1,573 Python lines including templates and observers.
 The thirteen shell drivers have 101 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

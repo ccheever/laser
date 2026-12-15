@@ -4,6 +4,15 @@ include!("source.rs");
 
 fn main() {
     let path = Path::new("overlay/game/3d/src");
+    let names = ["SOLID_PART", "STAND_PART", "LAMP_PART", "SPOT_PART", "SKY_PART", "MODEL_PARTS"];
+    let mut parts = String::new();
+    for (i, name) in names.iter().enumerate() {
+        let value = k::g3_solids_part(i as u32).unwrap();
+        let visibility = if i == 5 { "pub" } else { "pub(crate)" };
+        writeln!(parts, "{visibility} const {name}: u32 = {value};").unwrap();
+    }
+    parts.push_str("pub const RESERVED_PARTS: [u32;5] = [SOLID_PART,STAND_PART,LAMP_PART,SPOT_PART,SKY_PART];\n");
+    fs::write(path.join("solid_parts.rs"), parts).unwrap();
     let mut finishes = String::from("pub const FINISHES: &[(&str,Override)]=&[\n");
     for i in 0..k::g3_finish_count().unwrap() {
         let mut buf = [0; 64];

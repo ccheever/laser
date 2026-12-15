@@ -82,3 +82,34 @@ fn energy_grids(){
     }
     println!("energy {count}");
 }
+
+// Run the original browser acceptance entry as a native client of the
+// mixed catalogue reader, then check K's independent public export.
+#[path="examples/model_setup_wasm.rs"]
+mod setup_example;
+#[test]
+fn setup_digest(){
+    assert_eq!(k::g3_model_setup_verdicts().unwrap(),setup_example::model_setup_verdicts());
+}
+
+#[test]
+fn loss_envelope(){
+    let bytes=include_bytes!("loss.bin");
+    assert_eq!(bytes.len(),185*128);
+    let mut samples=0;
+    for (i,row) in bytes.chunks_exact(128).enumerate(){
+        let word=|j:usize|u32::from_le_bytes(row[j*4..j*4+4].try_into().unwrap());
+        let mut out=[0;22];
+        let n=k::g3_cluster_loss(&row[..28],i==184,&mut out).unwrap();
+        assert_eq!(out[0],word(7));
+        assert_eq!(n,if i==183{0}else{21});
+        for j in 0..word(8) as usize{
+            assert_eq!(out[1+j],word(9+j));
+            samples+=1;
+        }
+        if i==184{
+            assert!(f32::from_bits(out[1])>f32::from_bits(word(31)));
+        }
+    }
+    assert_eq!(samples,3844);
+}

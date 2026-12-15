@@ -46,4 +46,10 @@ fn check_producer(){
     assert_eq!(k::g3_solids_page(0,0,&[],&mut [0;4]).unwrap().completed,1);
     assert!(k::g3_solids_direct(&[0;9],&mut [0;2]).unwrap());
     assert!(k::g3_solids_glossy(0,0,&mut [0;2]).unwrap());
+    assert_eq!(k::g3_solids_part(1).unwrap(),65532);
+    assert!(k::g3_solids_work(2,0,true,&mut [0;2]).unwrap());
+    assert_eq!(k::g3_solids_capacity(&[0,0,0,1,0,0,0,0,0,0,0]).unwrap().detail,26);
+    assert!(k::g3_solids_mesh(&[0;11],&[],&[],&mut [],&mut []).unwrap());
+    assert!(k::g3_solids_store(0,&m,&mut [0;26]).unwrap());
+    assert_eq!(k::g3_solids_load(0,&[5;26]).unwrap().base_r,5);
 }
