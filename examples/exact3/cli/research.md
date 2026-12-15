@@ -1,10 +1,14 @@
 # The Exact command manual in K
 
-**Type:** Research  
-**Status:** Draft  
-**Systems:** Exact3, Language, Compiler, Interop  
-**Author:** Codex  
-**Date:** 2026-12-15  
+**Type:** Research
+
+**Status:** Draft
+
+**Systems:** Exact3, Language, Compiler, Interop
+
+**Author:** Codex
+
+**Date:** 2026-12-15
 
 This is the CLI lane's supplement to [LLP 0042](../../../llp/0042-parallel-exact3-port.research.md).
 Shipping Rust stays. The lane permits crate-local work only. Astra 6.3,
