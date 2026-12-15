@@ -930,3 +930,48 @@ On the seven alternating pairs of 500,000 Pascal slugs, median Rust
 elapsed time was 42,624,542 ns and peak RSS was 2,179,072 bytes. K
 through the binding took 25,203,625 ns and 2,162,688 bytes. This
 measures the naming operation alone.
+
+## ModuleSchema lease for contract/cli, compiler update 6
+
+The resolver needs a declaration string and the paths it consulted.
+Previously its adapter unpacked each K publication into Rust structures,
+then rebuilt the same rows to call K. The v1 shared record now retains
+offsets into a caller-owned byte slice. It occupies seven u32 fields.
+The complete schema and each parsed node or resolved workspace remain
+one typed row. Lookup checks the outer framing and the 15 field tags.
+Replacement preflights its output and copies a new schema plus the
+original trailing payloads into a disjoint slice. It does not allocate
+a second host object graph. Calls that return a Rust value still need
+the final typed copy. The adapter still allocates the request buffers
+and copies complete rows. This is not an end-to-end zero-copy path.
+
+The public record can cross a source file boundary on 335a4d45. A
+separate consumer imports it and the three operations without the
+schema join. An extra tag 7 tuple at the declaration boundary tells K
+that view defaults in a materialized workspace are JSON literal texts.
+The ordinary typed input can contain a string that looks like a JSON
+literal, so deciding from the spelling would be ambiguous. Shapes
+41 and 42 both have a tuple header. The caller retains the shape.
+See EXPORTS.md for the lifetime, offsets and caller obligations.
+
+The first build failed with LSR0107 on ms_string_map. The release
+writer still needed its original typed map signature. It now shares
+the writer through a typed entry. The first successful-case reference
+fixture failed with “view tags must be hyphenated slugs”, corrected
+to test-panel. New vector 857 failed add_sources because the package
+ID offset ignored the workspace header. The provider selection now
+uses the schema offset. All ten added Rust comparisons matched on
+the subsequent binding replay. The surface test disables typed unpack
+for pinned and local calls, including a dependency, view defaults and
+errors. No change or coverage promotion is claimed for the CLI crate.
+
+The first validate.lsrk sample survived because changing > to >=
+for local/ only adds the empty suffix, which ms_slug_valid rejects.
+See mutation-survivors.tsv. Removing the entire guard was incorrect.
+The first archive of e112bc762c passed 2,017 tests and failed vectors
+287 and 288 with “slice.eq_at(0, len=7) out of bounds (slice len=5)”.
+The validator now checks the selected prefix width before comparing
+either literal and taking the suffix. The current TOML reader is snapshot 007,
+with 16 words per event. The direct capacity test checks 31 and 32 words.
+The sweep ledger retains the earlier compiler pin and the exact source
+and replay fingerprints used to select files for another run.
