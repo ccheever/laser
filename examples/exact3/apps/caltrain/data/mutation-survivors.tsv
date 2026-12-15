@@ -2,3 +2,5 @@ file	line	was	became	reason
 map.lsrk	6	>=	>	At equality the fallback subtraction returns exactly 1.0 minus 1.0, positive zero.
 map.lsrk	95	<	<=	Chosen is the sentinel or an index captured before incrementing n. It cannot equal n for an encoded line, whose byte length fits u32.
 widget.lsrk	24	2	3	The only use of direction in ct_departures tests direction < 2. Both 2 and 3 include both directions in the same order.
+schedule.lsrk	61	>=	>	The only changed input would be code 1000. Today uses 100 through 307 and tomorrow adds 1000, so no train can have that code.
+schedule.lsrk	114	<=	<	This tie-breaker compares distinct trains within one direction and day. Their unshifted times are all distinct. Checked all 48 times in each direction for all nine station offsets, including 0 and 70.
