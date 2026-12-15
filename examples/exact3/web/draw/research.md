@@ -35,8 +35,8 @@ The signature reader permits empty and colliding record fields from a
 module, while checked calls reject them. Rust's Debug escapes differ from
 JSON. oracle/unicode.rs generates transition points from every Unicode
 scalar under the pinned compiler. The check compares that table to the
-committed K literal. Malformed record tuples still expose a difference
-in typed diagnostic selection. See [the witness](repro/drawing_layout.lsrk).
+committed K literal. Malformed record tuples inside untagged lists still
+expose a difference in typed diagnostic selection. See [the witness](repro/drawing_layout.lsrk).
 
 [Observed] The first combined mutation run stopped with AssertionError
 because the mode selector also appeared in the new comparison dispatcher.
@@ -125,8 +125,9 @@ list from each Cargo target, excluding nested browser processes. It compares
 names only. A matching name cannot prove the failure has the same cause.
 The remaining world-bundle assertion rejected the scratch symlink. The
 same linked binary passed the same test using the physical directory.
-See integration.json for commands and the rerun output, and oracle/failures
-for the failing targets. Nothing was subtracted from the original counts.
+The earlier commands and rerun are retained in integration.json as historical
+output only. The new comparison and per-target logs come from the full
+run in evidence.json.
 
 [Observed] That run used the first file dispatch bridge. It has a separate
 source digest and join order. The current bridge evaluates the stylesheet
@@ -163,12 +164,22 @@ subset errors. Runtime quoting and template selection share assets.lsrk,
 so both groups have to run for each of its mutants. The sweep samples
 only a fraction of the available edits. Unexamined branches remain a risk.
 
+[Observed] The first Update 4 sweep found two misses, one in the
+string type diagnostic and one in the enum field path. The next signature
+sample found a third. The outer decoder masked a successful item read
+on a non-pair. See [the recorded edits](oracle/failures/mutations-first.tsv).
+The new cases compare Rust's debug strings after JSON unescaping, include
+two records differing only in an enum field, and inspect the private
+item return. The string mismatch was real. K printed additional backticks.
+The new guard also checks the position of missing tuple elements. A
+short tuple nested in a list still reports the inner error too early.
+
 ## Differential results
 
-[Observed] The unmodified crate reproduced all 471 portable rows.
-There are 28 hook, 92 layout, 32 writer-set, 229 difference or seal,
+[Observed] The unmodified crate reproduced all 539 portable rows.
+There are 28 hook, 92 layout, 32 writer-set, 297 difference or seal,
 74 module, 6 carrier, 8 runtime and 2 child rows. The three-arm run adds
-16 tests for private state and misuse. All 487 passed on native O3,
+17 tests for private state and misuse. All 556 passed on native O3,
 ASan/UBSan and Pilot. See evidence.json for the native and wasm32 Lean
 counts and short-capacity calls.
 
@@ -177,7 +188,15 @@ the same input. A refusal here means equal error output. All comparisons
 matched. Several operations share inputs. The table counts calls.
 The generated valid modules vary a signed heap initializer, expected
 pages and the bytes of a discarded custom section. They exercise the
-drawer ABI under a narrow valid core grammar.
+drawer ABI under a narrow valid core grammar. The signature generator
+mixes valid descriptors, old versions, nested lists, missing fields,
+unknown variants, bad trailing bytes and truncated objects. The selection
+generator presents both a skipped name and two matching calls. Each
+successful generated layout also compares Rust declaration bytes.
+These are additional assertions on the layout input. They do not add
+a second case to the layout count. Carrier, projection and typed manifest
+framing have a smaller fixed corpus. There is no million-case validation
+of the full Wasm instruction grammar or arbitrary serde JSON.
 
 | Operation | Success | Refusal |
 |---|---:|---:|
@@ -196,7 +215,7 @@ Raw observations are in bench.json.
 [Observed] The corrected capture ran all 21 focused Rust tests and
 collected 435 calls from 20 tests. These comprised 281 layout reads,
 92 module checks and 62 turns. Replay used 113 distinct pairs plus the
-same 16 private checks and passed 129/129 on each arm. The second Wasm
+same 17 private checks and passed 130/130 on each arm. The second Wasm
 pass made 226 calls, including insufficient output space. Each regression
 and both commit-window cases supplied at least one captured call. The
 two fixture rows refer to their use in those tests, including their

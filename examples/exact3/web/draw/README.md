@@ -91,10 +91,10 @@ map-body.rs against generated declarations. K checks the resulting Wasm.
 | ./check.sh bench | Seven paired samples of 500 viewport turns on mutation.js |
 
 The handwritten adapter has 446 Rust lines including the wire encoder.
-The remaining oracle and benchmark programs have 1,562 lines of Rust,
+The remaining oracle and benchmark programs have 1,575 lines of Rust,
 Python and JavaScript. These totals exclude generated bindings, vectors,
 K tests, shell entry point and logs. None counts as ported Rust.
 
 See [open parity checks](repro/README.md) for three separately reproducible
-failures. The group has 1,939 production K lines, excluding base imports
+failures. The group has 1,949 production K lines, excluding base imports
 and tests. The 14 files in [order](order) form one unit.
