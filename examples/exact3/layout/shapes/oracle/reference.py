@@ -29,3 +29,13 @@ for command in ["test", "build"]:
                     "-p", "exact-layout-shapes", "-p", "exact-layout-unit"] if command == "build"
                    else ["cargo", command, "--offline", "--locked", "--release",
                          "-p", "exact-layout-shapes"], cwd=dst, check=True)
+
+# Replay every call from the original assertions with both implementations.
+import re
+tests = (src / "layout/shapes/tests/exclusions.rs").read_text()
+names = re.findall(r"#\[test\]\nfn (\w+)\(", tests)
+assert len(names) == 7
+(dst.parent / "fixtures.rs").write_text(
+    tests.replace("#[test]", "") + "\npub fn run() {\n"
+    + "".join(f"    {name}();\n" for name in names) + "}\n"
+)
