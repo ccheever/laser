@@ -44,3 +44,20 @@ heads	roots	if wrong or sw_same_generation	if false or sw_same_generation
 heads	durable	durable!=0 and found==SW_NONE	durable==0 and found==SW_NONE
 heads	oldest	g[i]<g[oldest]	g[i]>g[oldest]
 heads	ends	return SW_UNEQUAL_ENDS	return 0
+matrix	eight	SW_IEEE7.read_u32_le	SW_IEEE6.read_u32_le
+meter	meter	meter[0]=0	meter[0]=1
+recover	manifest_byte	return SW_TIED	return SW_FOREIGN
+recover	manifest_generation	state[36]>state[8]	state[36]<state[8]
+recover	manifest_order	state[1]=1	state[1]=0
+recover	manifest_missing	status!=0 and status!=SF_NOT_FOUND	status!=0
+recover	manifest_short	state[6]=length	state[6]=184
+recover	manifest_logs_limit	logs>2: return SW_UNSUPPORTED+1	logs>1: return SW_UNSUPPORTED+1
+recover	manifest_reserved	runs>most: return 0	runs>=most: return 0
+recover	manifest_checksum	if b.read_u32_le(end)!=sw_checksum(prior: 0, bytes: b.take(end)): return 0	if b.read_u32_le(end)==sw_checksum(prior: 0, bytes: b.take(end)): return 0
+recover	manifest_names	if m[7+i*3]==as_u64(file)	if m[7+i*3]!=as_u64(file)
+recover	destroyed	return first==0	return first!=0
+recover	manifest_write	pos: b, n: as_u32(m[2])	pos: b, n: as_u32(m[1])
+token	token	state[7]!=token	state[7]==token
+indices	indices	indices[n]=i	indices[n]=0
+words	word	dst.len>tail.len	dst.len>=tail.len
+prefix	native_version	kind==2 or kind==5 or kind==6: version=as_u8(SW_VERSION)	kind==2 or kind==6: version=as_u8(SW_VERSION)

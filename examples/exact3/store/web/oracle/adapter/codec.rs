@@ -33,6 +33,7 @@ pub(crate) mod k {
                     "the next file number cannot advance",
                     "a native head names a missing durable head",
                     "a native head class has unequal ends",
+                    "manifest generations are tied",
                 ][(code - 131073) as usize]
                     .into(),
             )),

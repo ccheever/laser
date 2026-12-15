@@ -70,3 +70,27 @@ projects fields. The original directory and jobs still run. The same
 350 web and 106 web-host checks passed before and after the first
 codec substitution. The 141 ignored cases include hourly workloads.
 These comparisons cannot certify the full store or production speed.
+
+## Slicing and manifest recovery
+
+[observed] The test join now checks 2,408 length and alignment pairs and
+two 1 MiB inputs, the three-part update and the byte meter. The large
+vectors generate the same seeded bytes in 1 KiB chunks. The native
+Rust tests also issue contiguous loans. The architecture detection
+check still uses Rust. On this x86-64 host IEEE CRC uses eight tables.
+The [new samples](oracle/bench-eight.txt) put K at median 4.13 ms
+(4.11–4.15), Rust at 4.04 ms (4.01–4.13) and Rust repeats at
+4.01–4.05 ms. The combined peak stayed at 10,752 KiB. Only the CRC
+workload changed implementation. This says little about end to end I/O.
+
+[observed] The private manifest oracle now uses the original source
+and the four format-1 fixture pairs. Checks compare requests, read
+lengths, refusal causes, generation, run order and the full emitted
+slot. Cases include failing either length or read, bad padding, repeated
+generations, absent slots, future headers and reserved counts. A private
+test submits an old token and a wrong reply length. In the first join
+Rust reported `could not find write_span in the crate root` and K
+reported `[LSR0105] binary operands have different integer types u64 and u32`.
+Reexporting the original macro and widening the absent index repaired
+the harness. All 331 cases passed on three arms and Wasm, 63 source
+edits were refused and 506 of 830 sites approved on each target.

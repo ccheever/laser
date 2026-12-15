@@ -28,6 +28,22 @@ def change_format(src):
             assert!(k::sw_header(kind, &mut dst).unwrap());
             dst""",
         "kind": "k::outcome(k::sw_kind(bytes).unwrap())",
+        "word": """let mut dst=[0;N];
+            k::sw_word(bytes,at as u64,&mut dst).unwrap().then_some(dst)""",
+        "file_error": """let (status,reason)=match error{
+            FileRefusal::NotFound=>(1,String::new()),
+            FileRefusal::ShortRead=>(2,String::new()),
+            FileRefusal::NoSpace=>(3,String::new()),
+            FileRefusal::Host(reason)=>(4,reason),
+            FileRefusal::AccessDenied(reason)=>(5,reason),
+        };
+        match k::sw_file_error(status).unwrap(){
+            6=>Refusal::Full,
+            7=>Refusal::HostFailure(reason),
+            8=>Refusal::AccessDenied(reason),
+            13=>damage("required file bytes are missing"),
+            _=>unreachable!()
+        }""",
         "boundary": """match k::sw_boundary(offset).unwrap() {
             u64::MAX => Err(Refusal::Full),
             n => Ok(n)
@@ -75,11 +91,27 @@ def change_native(src):
     path=src/"native/mod.rs"
     text=path.read_text()+"\nuse crate::k;\n"
     text=forward(text,{
+        "header":"""let mut b=vec![0;16];
+            assert!(k::sw_native_header(kind,&mut b).unwrap());
+            b""",
         "change_header":"k::outcome(k::sw_change_header(bytes,from,to).unwrap())",
         "header_version":"u16::try_from(k::sw_header_version(b).unwrap()).ok()",
+        "crc32_eight":"!k::sw_crc_eight(!c,bytes).unwrap()",
+        "take_crc32_bytes":"""CRC32_BYTES.with(|c|{
+            let mut m=[c.get()];
+            let n=k::sw_take_crc32_bytes(&mut m).unwrap();
+            c.set(m[0]);
+            n
+        })""",
         "crc32":"""#[cfg(any(test,feature="observe"))]
-            CRC32_BYTES.with(|c| c.set(c.get()+parts.iter().map(|p|p.len() as u64).sum::<u64>()));
-            parts.iter().fold(0,|c,p|k::sw_crc32(c,p).unwrap())""",
+            return CRC32_BYTES.with(|c|{
+                let mut m=[c.get()];
+                let sum=parts.iter().fold(0,|s,p|k::sw_metered(s,p,&mut m).unwrap());
+                c.set(m[0]);
+                sum
+            });
+            #[cfg(not(any(test,feature="observe")))]
+            parts.iter().fold(0,|c,p|k::sw_crc_eight(c,p).unwrap())""",
         "selector_bytes":"""let mut dst=vec![0;64];
             assert!(k::sw_selector_bytes(s.partition as u64,(s.partition>>64) as u64,s.store as u64,(s.store>>64) as u64,&mut dst).unwrap());
             dst""",
@@ -128,6 +160,29 @@ def change_native(src):
     path.write_text(text+"\n"+(here/"slot.rs").read_text())
 
 
+def change_journal(src):
+    path=src/"manifest.rs"
+    text=path.read_text()
+    # Leave only the public projections and two host shims.
+    text=text[:text.index("/// Where a slot")] + text[text.index("pub(crate) fn latest("):]
+    text=forward(text,{
+        "runs":"run_indices(self)",
+        "destroyed":"k::sw_manifest_destroyed(self.first).unwrap()",
+        "names":"k::sw_manifest_names(&loan(self),file).unwrap()",
+        "latest":"""#[cfg(test)]
+            let rule=match defect {
+                Defect::ReservedRunsTorn=>1, Defect::LaterHeaderTorn=>2, _=>0
+            };
+            #[cfg(not(test))]
+            let rule=0;
+            requests(files,rule)""",
+        "write":"""let mut b=[0;MAX_BYTES];
+            assert!(k::sw_manifest_write(&loan(manifest),&mut b).unwrap());
+            crate::write_span!(Write,b.len(),files.write(slot,0,&b)).map_err(file_error)""",
+    })
+    path.write_text(text+"\n"+(here/"journal.rs").read_text())
+
+
 def install(lane,work):
     tree=work/"overlay"
     if not (tree/"Cargo.lock").exists():
@@ -155,4 +210,5 @@ def install(lane,work):
     }\n''')
     change_format(src)
     change_native(src)
+    change_journal(src)
     return tree

@@ -162,9 +162,17 @@ valid descriptor. Only status zero publishes a selection.
 For public native readers and writers, K owns validation, field ordering,
 bounds, checksums and selection. Rust supplies result Vec storage,
 projects the return types, retains observation and handles actual file
-calls. The private word readers, CPU detection and instruction path,
+calls. the CPU detection and instruction path,
 and diagnostic integration remain Rust. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-Differential Rust harness 758 lines, benchmark 32, adapter 334 including the overlay script.
+Differential Rust harness 1,105 lines, benchmark 32, adapter 494 including the overlay script. The Python and JS runners add 187 lines.
+
+For the manifest pair K drives slot order, bounded length requests,
+authentication, error precedence, run decoding, selection and encoding.
+Each step takes a completion token and produces a file request or a
+terminal result. A zeroed loan of 64 u64 words holds eight control words
+and two candidates of 28 words each. An interrupted read drops this
+private loan. The file layer performs the requests and exposes the
+selected Rust record. It retains any error text across the ABI.

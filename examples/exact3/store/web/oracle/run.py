@@ -21,7 +21,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "C/manifest"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -52,6 +52,17 @@ layout=(rust/"tests/native_parts/layout.rs").read_text()
 env.update(SW_PRIVATE=str(d/"private.rs"), SW_HEADS=str(d/"heads.rs"), SW_LAYOUT=str(d/"layout.rs"))
 
 
+# The private manifest source refers to two run declarations. Take both
+# verbatim instead of creating a second Rust oracle.
+run_module=(rust/"src/run.rs").read_text()
+declarations=run_module[run_module.index("pub(crate) const HEADER"):run_module.index("/// A block's filter")]
+file_decl=run_module[run_module.index("#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub(crate) struct File"):run_module.index("pub(crate) struct Run {")]
+with (d/"private.rs").open("a") as f:
+    f.write('mod run { use exact_store_files::FileNumber;\n'+declarations+file_decl+'}\n')
+    f.write(f'#[path="{rust}/src/manifest.rs"] mod manifest;\n')
+    f.write(f'#[path="{rust}/tests/checks/upgrade_fixture.rs"] mod fixture;\n')
+
+
 def run(section, *args, mutant=False, **kwargs):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
     proof[section]["commands"].append(cmd)
@@ -71,8 +82,24 @@ def verify(target, section):
     assert p["ok"] and p["lean_certify_ok"]
     approved=p["lean_approved_sites"]
     proof[section].update(approved=approved,residual=p["lean_total_sites"]-approved,
-                          functions=p["verified_fns"])
+                          fully_discharged=p["verified_fns"],functions=p["total_fns"])
     print(target,approved,"approved of",p["lean_total_sites"],flush=True)
+
+
+def slice_for_mutation(program,cases):
+    # Keep every data declaration and the transitive callees of this suite.
+    # This avoids generating unrelated exported C entry points per seed.
+    chunks=re.split(r"(?m)(?=^(?:@export_abi\n)?(?:pub )?fn |^(?:const|record|sum) )",
+                    program.replace("@export_abi\n",""))
+    need=set(re.findall(r"\b(\w+)\(",cases))
+    kept=[]
+    for chunk in reversed(chunks):
+        fn=re.match(r"(?:pub )?fn (\w+)",chunk)
+        if fn and fn[1] not in need:
+            continue
+        kept.append(chunk)
+        need.update(re.findall(r"\b(\w+)\(",chunk))
+    return "".join(reversed(kept))+cases
 
 
 def check():
@@ -92,6 +119,8 @@ def check():
     assert result["ok"] and result["passed"]==count>0
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     info=proof["rung2"]
+    info["suite_counts"]={name:vectors.count("pub fn test_sw_"+name+"_")
+                          for name in sorted(set(re.findall(r"pub fn test_sw_(\w+)_\d+",vectors)))}
     info.update(tests=count,arms=result["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),rejected=[])
     print("Three arms",count,flush=True)
     for suite,name,old,new in csv.reader(Path("oracle/mutations.tsv").read_text().splitlines(),delimiter="\t"):
@@ -99,7 +128,9 @@ def check():
         cases=[t for t in vectors.split("@export_abi") if "pub fn test_sw_"+suite+"_" in t]
         assert cases,suite
         mutant=d/(name+".lsrk")
-        mutant.write_text(raw.replace(old,new,1)+"\n"+"".join("@export_abi"+t for t in cases))
+        subset=slice_for_mutation(raw,"".join("@export_abi"+t for t in cases))
+        assert old in subset,(name,old)
+        mutant.write_text(subset.replace(old,new,1))
         m=json.loads(run("rung2",laser,"test",mutant,"--json",mutant=True))
         assert m["failed"]>0,m
         info["rejected"].append({"name":name,"failed":m["failed"]})
@@ -118,7 +149,7 @@ def check():
         assert path.read_bytes()==(tree/"store/web"/path.relative_to(rust)).read_bytes()
     info=proof["rung3"]
     info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
-                scope="Partial codec forwarding only. All other Rust paths remain.")
+                scope="Manifest I/O loop, codecs, options and native slot selection. Other paths remain Rust.")
     log=run("rung3","cargo","test","--offline","--locked","--release","-p",
             "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
     (d/"integrated.log").write_text(log)
@@ -140,7 +171,6 @@ if bench:
     print(data,end="")
 else:
     path=Path("evidence.json")
-    path.unlink(missing_ok=True)
     check()
     assert proof["compiler_pin"]==pin.read_text().strip()
     path.write_text(json.dumps(proof,indent=2)+"\n")
