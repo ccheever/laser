@@ -90,3 +90,14 @@ edit_budget	if status==CORE_OK: changed=result	if true: changed=result
 edit_budget	code>2 and code<65536	code>3 and code<65536
 matrix	if tag==6 or tag==8: return a<=1	if false: return a<=1
 matrix	if tag==0: return true	if tag==0: return false
+writer_edges	as_u64(s.len)>max_bytes	as_u64(s.len)>=max_bytes
+writer_edges	n>dst.len-pos	n>=dst.len-pos
+writer_edges	pos>dst.len or n>dst.len-pos	false
+writer_edges	src.len!=11	false
+writer_edges	if not core_sir_rule_valid(r): return 0	if false: return 0
+writer_edges	if dst.len<8: return false	if true: return false
+sandbox_edges	n==0 or not rules.push(r)	n==1 or not rules.push(r)
+sandbox_edges	if status!=0: return status	if false: return status
+sandbox_edges	max_bytes: 16384, max_rules: 64	max_bytes: 16385, max_rules: 64
+sandbox_edges	max_bytes: 16384, max_rules: 64	max_bytes: 16383, max_rules: 64
+sandbox_edges	max_bytes: 16384, max_rules: 64	max_bytes: 16384, max_rules: 65
