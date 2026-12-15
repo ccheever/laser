@@ -18,7 +18,7 @@ zero u64 words and dispatch the returned effect until Done.
 History's gc_history_frame now decides the final tick, present and rig
 flags in around.lsrk. Standalone builds select that declaration and
 function from history/control.lsrk. The aggregate needs no extra source.
-The 170-source aggregate checked again with the current Views join.
+The 186-source aggregate checked again with the current Views join.
 The adapter borrows the unmodified Tree overlay and joins its dependencies
 once with Views in scratch. The separate render probe records native
 returns by case. Tree remains the only owner of propagation.
@@ -42,3 +42,8 @@ and release operations. See repro/view.lsrk for the open callback limit.
 The merged ledger now accepts the Views assignment with --groups.
 The integrated binding observes gc_tree_tick and gc_tree_report.
 The propagation planner is now an internal call by gc_tree_tick.
+
+The portable overlay needs two scratch index words per declaration
+through publication. Use the same index loan across declare and apply.
+The order loan remains the published order until commit. The admission
+and publication work does not change any shared record.
