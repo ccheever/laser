@@ -216,7 +216,7 @@
     "lead/shadows.lsrk": "b3b38ff13bdf14d716206c358624252b7cb599e6fc9eb1e986fbb082f0c3a48b",
     "oracle/shadows.tsv": "471cd084f3e1286fb157d287fafc30864d8ada198c36d9725986b3054304364f",
     "lead/strings.lsrk": "436b4b484fd412a20101d90ed361422e21d3519f269b6fa4651b51d6742af4d9",
-    "oracle/strings.tsv": "8feba4c8b5cf23f4f31f18e9dc20d8f837f21b055352431ee9526610f7def8b6",
+    "oracle/strings.tsv": "1b91a713dc51a138bf39e7e0d3b15cfb293f54884206a6814e032603841b034e",
     "lead/placeholder.lsrk": "826cc7344a9f8ae5641e83ba8f17afe8165facf21cbf2d59620f8057722e5f34",
     "oracle/placeholder.tsv": "80428457f13359ef8a67d2d0883fac81a93cfe1be472d8b30e00aef8954b7c60",
     "vendor/base/text.lsrk": "4214be60be35e992e01b32eb515a321d2302b6bcdbab353c0c5bdea8781bab3f",
@@ -491,7 +491,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 21,
+    "tests": 22,
     "vectors": 120,
     "operations": {
       "declare": 71,
@@ -526,9 +526,9 @@
       "(cd $WORK && $LASER build $WORK/shadows_cases.lsrk --lean --release --target=wasm32 -o shadows.wasm)",
       "(cd $WORK && node ./oracle/wasm.js shadows.wasm)"
     ],
-    "approved": 411,
+    "approved": 424,
     "residual": 247,
-    "passed": 21
+    "passed": 22
   },
   "strings_rung2": {
     "commands": [
@@ -557,13 +557,13 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 38,
-    "vectors": 295,
+    "tests": 41,
+    "vectors": 317,
     "operations": {
       "name": 36,
       "base": 3,
       "locale": 90,
-      "call": 166
+      "call": 188
     },
     "rejected": [
       "action",
@@ -600,9 +600,9 @@
       "(cd $WORK && $LASER build $WORK/strings_cases.lsrk --lean --release --target=wasm32 -o strings.wasm)",
       "(cd $WORK && node ./oracle/wasm.js strings.wasm)"
     ],
-    "approved": 540,
+    "approved": 566,
     "residual": 167,
-    "passed": 38
+    "passed": 41
   },
   "placeholder_rung2": {
     "commands": [
@@ -633,7 +633,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 26,
+    "tests": 27,
     "vectors": 119,
     "operations": {
       "zero": 32,
@@ -676,9 +676,9 @@
       "(cd $WORK && $LASER build $WORK/placeholder_cases.lsrk --lean --release --target=wasm32 -o placeholder.wasm)",
       "(cd $WORK && node ./oracle/wasm.js placeholder.wasm)"
     ],
-    "approved": 534,
+    "approved": 543,
     "residual": 447,
-    "passed": 26
+    "passed": 27
   },
   "rung3": {
     "commands": [

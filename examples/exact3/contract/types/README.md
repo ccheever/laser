@@ -280,7 +280,14 @@ offline Cargo cache and system ar with compiler 378c10b8. Run the script from an
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
+| `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders and check_all. |
+
+The audit needs kmutate on PATH. It checks native, sanitizer and Pilot
+for frames and diagnostics. The remaining audit runs each changed Wasm
+module with an eight-second execution budget. Timeouts are separate
+from ordinary rejections. The default check tests every unmodified
+module and all directed mutations on all three native arms.
 
 All modes print the scratch work directory first. Paths in evidence use
 $WORK for this directory. Sources, generated bindings, compiled objects
@@ -288,9 +295,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 1400 |
+| Rust harvesters | 1419 |
 | Rust adapter including 25 lines for constant extraction | 1193 |
 | Rust benchmarks and allocator meter | 683 |
-| Python runners | 960 |
-| K replay helpers and private state tests | 603 |
-| Shell entry and Node Wasm runner | 11 + 11 |
+| Python runners | 1030 |
+| K replay helpers and private state tests | 639 |
+| Shell entry and Node Wasm runner | 12 + 11 |

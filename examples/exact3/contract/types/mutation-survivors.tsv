@@ -4,3 +4,5 @@ lead/frame.lsrk	162	growing	true	Rebuilding an intact prepared index after appen
 lead/frames.lsrk	14	true	false	Both callers use the four written words and discard the returned flag. The write precedes the return.
 lead/frames.lsrk	66	<	<=	Exactly five remaining words fail the next check too. A frame needs at least eleven words and ct_frame_space returns either zero or at least eleven.
 lead/frames.lsrk	66	>	>=	When p equals the loan length the second clause already rejects zero remaining words.
+lead/literals.lsrk	124	got<0	false	base_display returns -1 only on short output. The caller supplies 350 bytes, the full size of base_display’s own rendering buffer.
+lead/strings.lsrk	67	>=	>	If the last character is the first mismatch then the preceding comparison of the two empty suffixes already accepts a substitution. The transposition branch only runs with another character available.

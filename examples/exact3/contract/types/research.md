@@ -475,3 +475,43 @@ with repeat −0.57% [−1.58, +5.83]. Allocations rose from 1,732 for
 scratch loans are likely expensive. Reuse the generation's existing
 declarations and size the stacks separately during the optimization
 pass. The current experiment retains the whole conversion cost.
+
+## Record measurement plan
+
+Use the Rust records test's own wide_record_source function. Compare
+a 128-field declaration, reverse-order construction, reverse-order
+postfix update and member read. Include the cost of publishing and
+dropping all check results. Measure a second section using the same
+128 field names and a borrowed position and type query on an already
+prepared index. Compare the full result of each query. Measure the
+32-slot action checker as an integration control. Run three warmups,
+21 rotating triples of the shipping optimized binary, its repeat and
+the overlay. Sample one independent allocation trace for each. Keep
+all materialization costs in the timed overlay arm.
+
+## Further mutation results
+
+[observed] The full nine-file replay now checks 1,473 vectors in 185
+tests on native, ASan/UBSan, Pilot and Wasm. It refuses 113 directed
+mutations. The separate audit added cases for shadow ordering, both
+bounds of a borrowed range, invalid UTF-8, short error buffers, a failed
+zero-stack expansion, mixed-case ambiguity, both transposition tests
+and the 64-byte edit limit. Additional spelling and ordering vectors
+come from the Rust oracle.
+
+[observed] The first native audit stalled in two seeded changes. The
+shadow binary search changed lo<hi to lo<=hi. The placeholder walk
+changed next==0 to next!=0. I stopped those two audit attempts by
+PID. For the remaining files the audit now replays each changed copy
+under Wasm with eight seconds allowed for execution after compilation.
+The unmutated three-arm check and all hand-seeded mutations still run.
+The nine-file audit seeded 360 changes. Two exceeded the Wasm budget
+(one each in literals and placeholders), seven are equivalent and 351
+were refused by the build or replay. This count excludes earlier runs.
+Each equivalent change has a reason in mutation-survivors.tsv.
+
+[observed] The route invariant fixes arrived at ff3c572c6. The
+engine/stdlib Unicode provider and the four updated route sources
+were copied unchanged. None of them is required by a lead call.
+The vendored base files match snapshot 004 byte for byte. The earlier
+ct_origin_space was replaced by base_whitespace at snapshot 003.

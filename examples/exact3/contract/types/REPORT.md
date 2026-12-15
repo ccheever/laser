@@ -14,7 +14,7 @@ checkpoint heading describes the original three-file slice.
 | 3 | 9 | 1,064 |
 | 4 | 0 | 0 |
 
-Nine providers passed 1,451 vectors in 180 tests per arm and Wasm.
+Nine providers passed 1,473 vectors in 185 tests per arm and Wasm.
 All 113 directed mutations were refused. Both joined targets approved
 956 Lean sites and retained 847 residual. The unmodified suites passed
 78 types, 2 analyze and 205 lower tests with three ignored. The
