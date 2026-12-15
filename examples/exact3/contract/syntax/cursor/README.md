@@ -208,7 +208,8 @@ style and uses the name group's separate pass.
 The installed lex_cst loans five words per possible leaf to K, then
 decodes the returned SyntaxKind and byte ranges. For edit geometry
 the parser still supplies the result of parsing the slipped program. The adapter lends the builder's published
-preorder rows directly to cs_measure_edit_geometry. The K result
+preorder rows and raw tokens to cs_measure_edit_geometry. A delimiter
+must occupy the full token at either end of the group. The K result
 reports changed lines, the slip result and balanced exact round-trip.
 The Wasm harness checks all three fields against the original Rust
 results. Hand-constructed trees use the query stream below.
@@ -885,7 +886,7 @@ An invalid closing cursor can yield CS_P_EXPECTED.
 
 ## Checking the installed calls
 
-Run `bash omissions.sh "$work"` from this directory after check.sh,
+`check.sh` runs the audit. To repeat it, run `bash omissions.sh "$work"` from this directory after check.sh,
 where work is the cursor scratch directory printed on its first line.
 In a root run this is the first line of cursor.log. Keep the Cargo
 target and checked workspace together. The audit uses the original
@@ -905,3 +906,16 @@ Controls must agree before the audit runs one binary at a time
 with the selected call returning its default value. A changed result
 or a Rust panic counts only after observing the selected binding.
 A timeout or a missing call fails the audit.
+
+## Generated trees
+
+The cursor check compares one million seeded sources against the
+unchanged Rust crate. For every input it compares the lossless
+leaves, all node fields including addresses, query results at a
+sampled byte offset, edit geometry and the Debug representation of
+the partial parse. The generation includes stray closers, lone
+controls, interrupted strings, slashdash, nested view elements,
+truncated declarations, properties, overloaded names and invalid
+numbers. The first difference prints its case index, source, offset,
+source identity and the two differing output windows. The parser
+still delegates several productions and normalization to Rust.
