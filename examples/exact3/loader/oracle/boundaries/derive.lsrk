@@ -99,11 +99,30 @@ fn probe_row(seed: u32) -> u32:
 	if seed==31: h[48]=4
 	if seed==32: h[48]=0
 	if seed==33: p[71]=1
+	if seed==34:
+		p[71]=3
+		p[76]=5
+		p[75]=4294967298
+	if seed==35: p[50]=12884901897
+	if seed==36:
+		return loader_derive(h: h.as_slice().take(137), p: p.as_slice(), s:, edit index: index.as_mut_slice(), edit t: t.as_mut_slice(), edit w: w.as_mut_slice())
+	if seed==37 or seed==38:
+		p[75]=4294967297
+		p[63]=0
+		t[3]=4084
+		if seed==38: t[3]+=1
+		if loader_launch_headers(h: h.as_slice(), p: p.as_slice(), s:, edit t: t.as_mut_slice(), fetch: 70):
+			if t[3]==4096: return 77
+			return 78
+		return 79
 	let result=loader_derive(h: h.as_slice(), p: p.as_slice(), s:, edit index: index.as_mut_slice(), edit t: t.as_mut_slice(), edit w: w.as_mut_slice())
 	if result!=1: return result
 	if index[1]!=1 or index[0]!=1 or index[2]!=1: return 90
 	if t[7]!=0 or t[8]!=0 or t[t[5]]!=1 or t[t[5]+1]!=1: return 91
-	if t[6]==1 and (t[t[16]]!=3 or t[t[16]+1]!=7): return 92
+	if seed==35:
+		if t[6]!=1 or t[t[16]]!=1: return 95
+	else:
+		if t[6]==1 and (t[t[16]]!=3 or t[t[16]+1]!=7): return 92
 	if t[556]!=65 or t[562]!=67 or t[574]!=97 or t[589]!=110: return 93
 	let done=loader_derive(h: h.as_slice(), p: p.as_slice(), s:, edit index: index.as_mut_slice(), edit t: t.as_mut_slice(), edit w: w.as_mut_slice())
 	if done!=0: return 94
@@ -166,3 +185,65 @@ pub fn test_loader_derive_30() -> bool:
 	if probe_row(seed: 32)!=0: return false
 	if probe_row(seed: 33)!=0: return false
 	return true
+
+pub fn test_loader_derive_headers() -> bool:
+	facets no_gc, fuel
+	if probe_row(seed: 34)!=11201 or probe_row(seed: 35)!=11010: return false
+	if probe_row(seed: 36)!=2 or probe_row(seed: 37)!=77: return false
+	return probe_row(seed: 38)==79
+
+// Both names hash to slot four. The second probe must wrap to zero.
+pub fn test_loader_derive_collision() -> bool:
+	facets no_gc, fuel
+	let s=b"\x01\x00\x00\x00e\x01\x00\x00\x00j"
+	var h: FixedArray[u64, 138]=fixed_new()
+	var p: FixedArray[u64, 22]=fixed_new()
+	var index: FixedArray[u32, 11]=fixed_new()
+	h[22]=2
+	h[61]=2
+	h[69]=2
+	p[0]=4
+	p[1]=9
+	p[5]=1
+	p[13]=1
+	if loader_by_name(h: h.as_slice(), p: p.as_slice(), s:, edit index: index.as_mut_slice(), id: 0, insert: 12)!=0: return false
+	if loader_by_name(h: h.as_slice(), p: p.as_slice(), s:, edit index: index.as_mut_slice(), id: 1, insert: 13)!=0: return false
+	if index[10]!=12 or index[6]!=13: return false
+	return loader_by_name(h: h.as_slice(), p: p.as_slice(), s:, edit index: index.as_mut_slice(), id: 1, insert: 0)==13
+
+fn probe_many(n: u32, same: bool) -> bool:
+	facets no_gc, fuel
+	let s=b"\x00\x00\x00\x00\x03\x00\x00\x00GET\x01\x00\x00\x001\x01\x00\x00\x002\x01\x00\x00\x003\x01\x00\x00\x004\x01\x00\x00\x005\x01\x00\x00\x006\x01\x00\x00\x007\x01\x00\x00\x008\x01\x00\x00\x009"
+	var h: FixedArray[u64, 138]=fixed_new()
+	var p: FixedArray[u64, 250]=fixed_new()
+	var index: FixedArray[u32, 43]=fixed_new()
+	var w: FixedArray[u32, 2060]=fixed_new()
+	var t: FixedArray[u32, 2656]=fixed_new()
+	h[22]=11
+	h[48]=as_u64(n)
+	h[49]=12
+	h[61]=140
+	h[69]=as_u64(n)
+	h[70]=168
+	p[0]=4
+	p[1]=8
+	for i in 0..<n:
+		p[2+i]=as_u64(15+5*i)
+		p[12+14*i]=as_u64(2+i)
+		p[13+14*i]=as_u64(2+i)
+		if same: p[13+14*i]=2
+		p[20+14*i]=4294967295
+		p[140+3*i]=as_u64(2+i)
+		p[168+9*i]=as_u64(i)
+		p[169+9*i]=1
+	for i in 0..<n:
+		let op=loader_derive(h: h.as_slice(), p: p.as_slice(), s:, edit index: index.as_mut_slice(), edit t: t.as_mut_slice(), edit w: w.as_mut_slice())
+		if same: return op==0 and index[1]==0
+		if i==8: return op==2
+		if op!=1 or t[7]!=i or t[8]!=i: return false
+	return loader_derive(h: h.as_slice(), p: p.as_slice(), s:, edit index: index.as_mut_slice(), edit t: t.as_mut_slice(), edit w: w.as_mut_slice())==0
+
+pub fn test_loader_derive_ninth() -> bool:
+	facets no_gc, fuel
+	if not probe_many(n: 5, same: true): return false
+	return probe_many(n: 8, same: false) and probe_many(n: 9, same: false)
