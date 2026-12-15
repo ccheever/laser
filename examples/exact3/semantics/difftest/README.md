@@ -203,7 +203,7 @@ done
 The ten groups have 3,024 implementation lines in K, plus 292 shared
 lines and 4,487 unchanged vendor lines. Excluded root scaffolding
 has 378 Rust adapter lines, another 929 Rust lines under oracle,
-1,172 Python lines including 91 for the solo groups' driver, 229 K,
+1,173 Python lines including 91 for the solo groups' driver, 229 K,
 16 JavaScript and 31 shell lines. The comparison scaffolding adds
 755 Rust adapter lines, another 976 Rust, 659 Python, 558 K and
 19 shell lines. Each solo group records its own adapter and probe
