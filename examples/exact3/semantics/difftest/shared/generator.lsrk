@@ -280,3 +280,31 @@ pub fn dt_gen_targets_set(edit rows: Arena[DtGenTargets], id: u32, value: DtGenT
 	if value.clock>1: return false
 	rows[id]=value
 	return true
+
+// gen::Writes. Borrow a slot list with independent send and navigation permissions.
+pub record DtGenWrites:
+	slots: u32
+	send: u8
+	nav: u8
+
+pub fn dt_gen_writes_find(rows: Arena[DtGenWrites], slots: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.slots==slots: return i
+	return 0xffffffff
+
+pub fn dt_gen_writes_add(edit rows: Arena[DtGenWrites], value: DtGenWrites, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.send>1 or value.nav>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_writes_set(edit rows: Arena[DtGenWrites], id: u32, value: DtGenWrites) -> bool:
+	requires id<rows.len
+	if value.send>1 or value.nav>1: return false
+	rows[id]=value
+	return true
