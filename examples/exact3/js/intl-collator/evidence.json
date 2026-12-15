@@ -1,9 +1,9 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "entry": "./check.sh",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "base_snapshot": "006",
   "setup": [
     "python3 ../../base/refresh.py vendor/base",
@@ -11,14 +11,14 @@
     "clang -dumpversion"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "7d9badc8b30f2711c61e2cbc5f0ce5d7f7dfcb92c7c865c0d3eff23cc39814cd",
+  "source_sha256": "536216d74e832699be664b9cffcc8ad292904be6d67b3219049dfd25ec25a9e8",
   "rung1": [
     "$LASER verify $WORK/jc.lsrk --lean --target=native64 --json",
     "$LASER build $WORK/jc.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjc.a"
   ],
   "native64": {
-    "approved": 892,
-    "residual": 842
+    "approved": 930,
+    "residual": 881
   },
   "rung2": [
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_native",
@@ -26,6 +26,8 @@
     "python3 oracle/compact.py $WORK/ref/js/intl-pack/all.blob",
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_generated",
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_entry",
+    "$WORK/cargo-ref/release/examples/jc_entry",
+    "$WORK/cargo-ref/release/examples/jc_entry",
     "$LASER test $WORK/jc_tests.lsrk --json",
     "$LASER verify $WORK/jc.lsrk --lean --target=wasm32 --json",
     "$LASER build $WORK/jc_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jc.wasm",
@@ -55,28 +57,38 @@
     "$LASER test $WORK/jc_bad.lsrk --json",
     "$LASER test $WORK/jc_bad.lsrk --json",
     "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
     "$LASER test $WORK/jc_bad.lsrk --json"
   ],
-  "native_sha256": "ad8015659f4d6df9b9e08b57d35c837ff5f6fa1ab24293fb01642ff79ca0a6e8",
-  "native_differential": 2272,
+  "native_sha256": "ac6511205e185a5ed7bdf086355a09126a073cb8c119c947238272a9e5c45894",
+  "native_differential": 2300,
   "generated": {
     "from_postcard": {
       "compared": 1000000,
       "accepted": 364687
     },
     "compare": {
-      "compared": 2225217,
-      "accepted": 2204514
+      "compared": 3235237,
+      "accepted": 2331978
     }
   },
-  "tests": 39,
+  "tests": 70,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "vectors_sha256": "7b2954ea0b0fe65c5439f943d956faf87706896a4c0ec621994176f01c08b547",
-  "assertions": 120,
+  "vectors_sha256": "648a08750d7738236584add878f7b2ead472347831f9c7859a7087b75d33159c",
+  "assertions": 169,
   "rejected": [
     "blob.len<8\tblob.len<=8",
     "blob[i]!=INTL_MAGIC[i]\tblob[i]==INTL_MAGIC[i]",
@@ -102,21 +114,31 @@
     "for j in 0..<63:\tfor j in 0..<62:",
     "value<10234\tvalue<10235",
     "(test>>32)>(best>>32)\t(test>>32)>=(best>>32)",
-    "if (v&1024)==0: return best\treturn best"
+    "if (v&1024)==0: return best\treturn best",
+    "return earlier\treturn boundary",
+    "blocked=rank\tblocked=blocked",
+    "index>=gap\tindex>gap",
+    "cp<55204\tcp<55203",
+    "p<=0x02000000\tp<0x02000000",
+    "if l<r: return 1\tif r<l: return 1",
+    "ext==120 or n<2 or n>8\text==120 or n<3 or n>8",
+    "if stop-start>chars.len-n:\tif stop-start>=chars.len-n:",
+    "if stop-start>16:\tif stop-start>=16:",
+    "if l!=0 and r!=0 and l!=r:\tif false:"
   ],
   "wasm32": {
-    "approved": 892,
-    "residual": 842,
-    "passed": 39,
-    "comparisons": 2272
+    "approved": 930,
+    "residual": 881,
+    "passed": 70,
+    "comparisons": 2300
   },
   "boundaries": [
     "$LASER test $WORK/jc_boundary.lsrk --json",
     "$LASER build $WORK/jc_boundary.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jc_boundary.wasm",
     "node $RUNNER/wasm.js $WORK/jc_boundary.wasm"
   ],
-  "extra_cases": 15,
-  "boundary_sha256": "e89347abb0cc98157b40102a12021124e95b988216fba1cb671c57f54205b9f4",
+  "extra_cases": 14,
+  "boundary_sha256": "9ba95451f742648f48cd62d844583f9687c6637078a481aaffb3aac639aed11e",
   "rung3": [
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-collator",
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack"
@@ -140,9 +162,216 @@
     "$WORK/cargo-integration/release/examples/audit_entry",
     "$WORK/cargo-integration/release/examples/audit_entry",
     "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
     "$WORK/cargo-integration/release/examples/audit_entry"
   ],
-  "entry_trace_sha256": "b9e6e9bb60902fa9beba7bdbc561573732760f1bb014032bdc85e5f02a65df19",
+  "entry_cases": [
+    {
+      "entry_trace_sha256": "57f15df607dd8477c6885e77616f7f04f8b3c4647840f6debfc0e9acaf5132dd",
+      "binding_calls": {
+        "jc_default_options": 1,
+        "from_status": 6,
+        "jc_open": 1,
+        "jc_prepare": 1,
+        "jc_attempt": 1,
+        "jc_length": 1,
+        "jc_builds": 1
+      },
+      "bypasses": {
+        "default": {
+          "symbol": "jc_default_options",
+          "remaining": 0,
+          "sha256": "cd6408398a08ea61862b2ab783009ff02ff8a1fd985f76f28f194aa08843df7b"
+        },
+        "from_postcard": {
+          "symbol": "jc_open",
+          "remaining": 0,
+          "sha256": "c772a2eaa99ae41f86d36b995dabd5588019f2b4949de0cd528023b1282e4c08"
+        },
+        "compare": {
+          "symbol": "jc_attempt",
+          "remaining": 0,
+          "sha256": "afc0780e14d7b1895d88051633240136ddcfaf59fea5ab29e3416347c56cd6de"
+        },
+        "cache_len": {
+          "symbol": "jc_length",
+          "remaining": 0,
+          "sha256": "0f734da10cbfc4a710a6ef922af109377cbfec24edcecab868d06d7b174e420d"
+        },
+        "formatter_builds": {
+          "symbol": "jc_builds",
+          "remaining": 0,
+          "sha256": "9a443e41f0419eb1d49da851064a61832e6d5fc987be6743e07c4cada9d71033"
+        }
+      },
+      "changed_results": {
+        "default": {
+          "symbol": "jc_default_options",
+          "sha256": "36871f0d1a3783e2ac4f43092c5f37d162a53caf47bdce6cf4e0f48bc12496da"
+        },
+        "from_postcard": {
+          "symbol": "jc_open",
+          "sha256": "6ecd7cb960836effc7ec72c79acf68c9ffaa9a8d419abba7457ce5532149bfc4"
+        },
+        "compare": {
+          "symbol": "jc_attempt",
+          "sha256": "dbd53cce17ac28774d9961be2265c7d96f879d0334b9df26ffa831f190a2e8be"
+        },
+        "cache_len": {
+          "symbol": "jc_length",
+          "sha256": "0f734da10cbfc4a710a6ef922af109377cbfec24edcecab868d06d7b174e420d"
+        },
+        "formatter_builds": {
+          "symbol": "jc_builds",
+          "sha256": "9a443e41f0419eb1d49da851064a61832e6d5fc987be6743e07c4cada9d71033"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "feebfb5723c0c04b36975122f6ccd7dee8c0e16c4b675d06152e7e4f4a49d293",
+      "binding_calls": {
+        "jc_default_options": 1,
+        "from_status": 6,
+        "jc_open": 1,
+        "jc_prepare": 1,
+        "jc_attempt": 1,
+        "jc_length": 1,
+        "jc_builds": 1
+      },
+      "bypasses": {
+        "default": {
+          "symbol": "jc_default_options",
+          "remaining": 0,
+          "sha256": "65b254b592892ccd790497b3ee57e35de4f9b195e79ab4d35e51d52d401a5949"
+        },
+        "from_postcard": {
+          "symbol": "jc_open",
+          "remaining": 0,
+          "sha256": "c772a2eaa99ae41f86d36b995dabd5588019f2b4949de0cd528023b1282e4c08"
+        },
+        "compare": {
+          "symbol": "jc_attempt",
+          "remaining": 0,
+          "sha256": "62e0c827798e098429baafa9b2b3accdf63e86e577927c50a938c049715659fc"
+        },
+        "cache_len": {
+          "symbol": "jc_length",
+          "remaining": 0,
+          "sha256": "104b8730ebd57a1a9590c796dd597217c225af63e856a28e9f9e6a139fe5cc65"
+        },
+        "formatter_builds": {
+          "symbol": "jc_builds",
+          "remaining": 0,
+          "sha256": "57e33841d36d9435e458e194048f757c61bbaba6d61d71235069e2ec1932d71e"
+        }
+      },
+      "changed_results": {
+        "default": {
+          "symbol": "jc_default_options",
+          "sha256": "ea259414e4447d6263a8a790e281f901f64760032e3d6fe78b860c0a6382e7ae"
+        },
+        "from_postcard": {
+          "symbol": "jc_open",
+          "sha256": "6ecd7cb960836effc7ec72c79acf68c9ffaa9a8d419abba7457ce5532149bfc4"
+        },
+        "compare": {
+          "symbol": "jc_attempt",
+          "sha256": "a3ff8601ad33ce28ce631e4b4d573ac7a607beb4dea25c1106c133e8442aeb2e"
+        },
+        "cache_len": {
+          "symbol": "jc_length",
+          "sha256": "104b8730ebd57a1a9590c796dd597217c225af63e856a28e9f9e6a139fe5cc65"
+        },
+        "formatter_builds": {
+          "symbol": "jc_builds",
+          "sha256": "57e33841d36d9435e458e194048f757c61bbaba6d61d71235069e2ec1932d71e"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "b03be17bd8ca2f4525be0c73f0b0651b09a39be14087299c9e8519ba0785ec24",
+      "binding_calls": {
+        "jc_default_options": 1,
+        "from_status": 6,
+        "jc_open": 1,
+        "jc_prepare": 1,
+        "jc_attempt": 1,
+        "jc_length": 1,
+        "jc_builds": 1
+      },
+      "bypasses": {
+        "default": {
+          "symbol": "jc_default_options",
+          "remaining": 0,
+          "sha256": "b6bac7fa023b184b0157a33a4ec6c5a175acd4b98bcafd51710a273ca2b84fe2"
+        },
+        "from_postcard": {
+          "symbol": "jc_open",
+          "remaining": 0,
+          "sha256": "c772a2eaa99ae41f86d36b995dabd5588019f2b4949de0cd528023b1282e4c08"
+        },
+        "compare": {
+          "symbol": "jc_attempt",
+          "remaining": 0,
+          "sha256": "b0500f3ef3270a3adc75cc4643aca63f1c84b059fa7b0c280ecbeb55b5a09473"
+        },
+        "cache_len": {
+          "symbol": "jc_length",
+          "remaining": 0,
+          "sha256": "28604190b4cf56b6a8dd4ce251029a4bf8752c27ef1f5ae813e0784973bcb545"
+        },
+        "formatter_builds": {
+          "symbol": "jc_builds",
+          "remaining": 0,
+          "sha256": "588aaf8ce7e4c93cff4d95343e6856539645bbb152857aac76c03ee37c26dbee"
+        }
+      },
+      "changed_results": {
+        "default": {
+          "symbol": "jc_default_options",
+          "sha256": "1fc1f8d59260e3269264c145fa849b5b899b8c0489a09a7a3b2a666ff449186a"
+        },
+        "from_postcard": {
+          "symbol": "jc_open",
+          "sha256": "6ecd7cb960836effc7ec72c79acf68c9ffaa9a8d419abba7457ce5532149bfc4"
+        },
+        "compare": {
+          "symbol": "jc_attempt",
+          "sha256": "b933b60f685f55b4684d8017d67d3bab956fd85d673f72510a54e148f683d4bf"
+        },
+        "cache_len": {
+          "symbol": "jc_length",
+          "sha256": "28604190b4cf56b6a8dd4ce251029a4bf8752c27ef1f5ae813e0784973bcb545"
+        },
+        "formatter_builds": {
+          "symbol": "jc_builds",
+          "sha256": "588aaf8ce7e4c93cff4d95343e6856539645bbb152857aac76c03ee37c26dbee"
+        }
+      }
+    }
+  ],
+  "entry_trace_sha256": "57f15df607dd8477c6885e77616f7f04f8b3c4647840f6debfc0e9acaf5132dd",
   "binding_calls": {
     "jc_default_options": 1,
     "from_status": 6,
@@ -156,7 +385,7 @@
     "default": {
       "symbol": "jc_default_options",
       "remaining": 0,
-      "sha256": "f69ef3b5966f4362cd9f3651f4eb049bf567ea0daefce4a031b6e4a26567de39"
+      "sha256": "cd6408398a08ea61862b2ab783009ff02ff8a1fd985f76f28f194aa08843df7b"
     },
     "from_postcard": {
       "symbol": "jc_open",
@@ -166,23 +395,23 @@
     "compare": {
       "symbol": "jc_attempt",
       "remaining": 0,
-      "sha256": "cb72fa8c3fb4f25e5bece02c5fc197029290a1d1b9aaa02b6950d8873a3014ac"
+      "sha256": "afc0780e14d7b1895d88051633240136ddcfaf59fea5ab29e3416347c56cd6de"
     },
     "cache_len": {
       "symbol": "jc_length",
       "remaining": 0,
-      "sha256": "def8949e2472d0e6df707d330b7b87856e35c1ece2a9c08337427a0ebf8e615b"
+      "sha256": "0f734da10cbfc4a710a6ef922af109377cbfec24edcecab868d06d7b174e420d"
     },
     "formatter_builds": {
       "symbol": "jc_builds",
       "remaining": 0,
-      "sha256": "278da92e054ad4bc4a82a2b2d6c1bb1bc16a2c86d2541586791d0bef897b16b4"
+      "sha256": "9a443e41f0419eb1d49da851064a61832e6d5fc987be6743e07c4cada9d71033"
     }
   },
   "changed_results": {
     "default": {
       "symbol": "jc_default_options",
-      "sha256": "b8d70ca777c75b53cdf3ff1bcdf35456eb618c4837ce68eadfba722d3fff2f12"
+      "sha256": "36871f0d1a3783e2ac4f43092c5f37d162a53caf47bdce6cf4e0f48bc12496da"
     },
     "from_postcard": {
       "symbol": "jc_open",
@@ -190,15 +419,15 @@
     },
     "compare": {
       "symbol": "jc_attempt",
-      "sha256": "e1961fa3ce85452590b78217b483e0fd6129796e036ceee29142f1b0b8961ed8"
+      "sha256": "dbd53cce17ac28774d9961be2265c7d96f879d0334b9df26ffa831f190a2e8be"
     },
     "cache_len": {
       "symbol": "jc_length",
-      "sha256": "def8949e2472d0e6df707d330b7b87856e35c1ece2a9c08337427a0ebf8e615b"
+      "sha256": "0f734da10cbfc4a710a6ef922af109377cbfec24edcecab868d06d7b174e420d"
     },
     "formatter_builds": {
       "symbol": "jc_builds",
-      "sha256": "278da92e054ad4bc4a82a2b2d6c1bb1bc16a2c86d2541586791d0bef897b16b4"
+      "sha256": "9a443e41f0419eb1d49da851064a61832e6d5fc987be6743e07c4cada9d71033"
     }
   },
   "asset_checks": [
@@ -228,39 +457,39 @@
     "refused": [
       {
         "mutation": "if perm.len!=256 or primary==0: return primary\tif perm.len!=256 or primary>=0: return primary",
-        "witness": "\"ru\" 0 false \"\u044f\" \"A\" Ok(Less) 208 64"
+        "witness": "\"ru\" 0 false \"\u044f\" \"A\" Ok(Less) 213 64"
       },
       {
         "mutation": "backwards: (data.flags&128)!=0\tbackwards: false",
-        "witness": "\"fr-CA\" 1 false \"c\u00f4te\" \"cot\u00e9\" Ok(Less) 201 64"
+        "witness": "\"fr-CA\" 2 true \"\ubc0a\u1ec1\u06a2\\u{fe21}\u3054\\u{90}\" \"\ubc0a\u1ec1\u06a2\\u{fe21}\u3054\\u{90}\\u{337}\\u{33f}\" Ok(Greater) 7 7"
       },
       {
         "mutation": "shifted=(d.flags&256)!=0\tshifted=(d.flags&256)==0",
-        "witness": "\"en\" 0 false \"a!\" \"a?\" Ok(Less) 128 64"
+        "witness": "\"en\" 0 false \"a!\" \"a?\" Ok(Less) 133 64"
       },
       {
         "mutation": "while rank!=0 and j!=0:\twhile rank==0 and j!=0:",
-        "witness": "\"fr-CA\" 3 false \"\u00e9\\u{fffe}e\" \"e\\u{fffe}\u00e9\" Ok(Greater) 49 49"
+        "witness": "\"en\" 3 true \"e\\u{301}\\u{327}\" \"e\\u{327}\\u{301}\" Ok(Equal) 168 64"
       },
       {
         "mutation": "if (v&255)==202: return (v>>8)&15\tif (v&255)==202: return 10",
-        "witness": "\"en\" 3 true \"\u0662\" \"10\" Ok(Less) 163 64"
+        "witness": "\"en\" 3 true \"\u0662\" \"10\" Ok(Less) 168 64"
       },
       {
         "mutation": "let count=len-1\tlet count=len",
-        "witness": "\"en\" 3 true \"\ud834\udd5e\" \"\ud834\udd57\\u{1d165}\" Ok(Equal) 163 64"
+        "witness": "\"en\" 3 true \"\ud834\udd5e\" \"\ud834\udd57\\u{1d165}\" Ok(Equal) 168 64"
       },
       {
         "mutation": "if next-end==3: result.numeric=true\tif next-end!=3: result.numeric=true",
-        "witness": "\"en-US-u-kn-false\" 0 false \"a2\" \"a10\" Ok(Greater) 154 64"
+        "witness": "\"en-US-u-kn-false\" 0 false \"a2\" \"a10\" Ok(Greater) 159 64"
       },
       {
         "mutation": "if not first: lower=lower&0xffff3fff\tif first: lower=lower&0xffff3fff",
-        "witness": "\"en\" 3 false \"\u1d43\" \"A\" Ok(Greater) 44 44"
+        "witness": "\"en\" 3 false \"\u1d43\" \"A\" Ok(Greater) 49 49"
       },
       {
         "mutation": "let skip=jc_prefix(b:, d: data, a:, other:, numeric:)\tlet skip: u32=0",
-        "witness": "\"fr-CA\" 1 false \"\\u{fb1b}\u305a\\u{fe06}\\u{92}\" \"\\u{fb1b}\u305a\\u{fe06}\\u{92}\\u{32c}\" Ok(Less) 38 38"
+        "witness": "\"fr-CA\" 1 false \"\\u{fb1b}\u305a\\u{fe06}\\u{92}\" \"\\u{fb1b}\u305a\\u{fe06}\\u{92}\\u{32c}\" Ok(Less) 43 43"
       }
     ]
   }
