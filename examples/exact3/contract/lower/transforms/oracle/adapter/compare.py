@@ -13,7 +13,14 @@ orig_src=Path(os.environ['RUST_TREE'])/'contract/lower/src'
 native=(orig_src/'native.rs').read_text()
 typed=(orig_src/'native_typed.rs').read_text()
 original='mod reference {\nuse crate::{tags,err,LowerError};\nuse super::*;\n'
-original+=native[native.index('const RESERVED'):native.index('/// The tag a module')]
+original+='use crate::tags::Tag; use exact_kernel_style::{NodeType, StyleId};\n'
+original+=native[native.index('const RESERVED'):native.index('/// Whether an attribute')]
+original+=native[native.index('pub(crate) fn declared('):native.index('/// `attrs`, written')]
+swipe=(orig_src/'swipe_rows.rs').read_text()
+original+='pub(super) '+swipe[swipe.index('fn untyped('):swipe.index('fn implied(')]
+shutil.copyfile(orig_src/'a11y_merge.rs',src/'reference_a11y.rs')
+adapter=Path(__file__).with_name('swipe_rows.rs').read_text()
+(src/'swipe_rows.rs').write_text(adapter+'\n#[cfg(test)] pub(crate) fn test_erase(e: &mut Expr, keep: bool) { untyped(e, keep) }\n')
 original+=native[native.index('pub(crate) fn check_command'):native.index('#[cfg(test)]')]
 original+=typed[typed.index('pub(crate) fn names_case'):typed.index('impl Lowerer')]
 (src/'stress.rs').write_text(original+'}\n'+(Path(__file__).resolve().parents[1]/'stress.rs').read_text())
@@ -23,9 +30,10 @@ trace=work/'extra.trace'
 trace.unlink(missing_ok=True)
 env=dict(os.environ,TRANSFORMS_LIB=str(work),TRANSFORMS_TRACE=str(trace),
          TRANSFORM_STRESS=str(work/'samples'),TRANSFORM_VECTORS=str(work/'integrated.tsv'),TRANSFORM_DETAILS=str(work/'integrated-trees.txt'))
-cmd=['cargo','test','--offline','--locked','-p','contract-lower','--lib','--','vectors::harvest_transforms','stress::generated_transforms']
+cmd=['cargo','test','--offline','--locked','-p','contract-lower','--lib','--','vectors::harvest_transforms','stress::generated_transforms','stress::direct_transforms']
 subprocess.run(cmd,cwd=dst,env=env,check=True)
 results={'generated_per_entry':int((work/'samples').read_text()),'command':' '.join(cmd),'reached':sorted(set(trace.read_text().splitlines()))}
+assert {'cl_native_tag','cl_native_declared','cl_a11y_merge_mark_merged_view','cl_swipe_rows_erase'} <= set(results['reached'])
 for orig,actual in [('vectors.tsv','integrated.tsv'),('reference-trees.txt','integrated-trees.txt')]:
     a=(work/orig).read_text().splitlines()
     b=(work/actual).read_text().splitlines()

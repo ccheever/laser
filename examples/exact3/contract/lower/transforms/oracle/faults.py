@@ -40,6 +40,8 @@ edits = [
     ('cl_swipe_rows_erase','return typed and','return typed or','context'),
     ('cl_tx_render','b", "','b" "','render'),
     ('cl_tx_close','if tree[p+11]!=CL_NONE:', 'if false:', 'template'),
+    ('cl_tx_render','if op==32:', 'if false:', 'render'),
+    ('cl_tx_tablist','tree[p+5]==0 and cl_tx_has(data:, tree:, attrs:, node: i, name: b"role", value: b"tablist")','true','projection'),
 ]
 
 def generate(body,tests):

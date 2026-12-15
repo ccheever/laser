@@ -89,23 +89,9 @@ def replay(raw):
     tests+='\n'+(oracle/'limits.lsrk').read_text()
     return tests,{k:len(v) for k,v in cases.items()}
 
-def main():
-    def pin(file,key):
-        path=Path(env.get('KPORT',''))/file
-        return path.read_text().strip() if path.is_file() else env[key]
-    def compiler_digest():
-        return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
-    digest=compiler_digest()
-    pins=dict(compiler=pin('compiler-pin','K_PIN'),exact3=pin('exact3-pin','EXACT3_PIN'))
-    print('pins',pins,flush=True)
-    source = joined()
-    (work/'transforms.lsrk').write_text(source)
-    raw = (oracle/'vectors.tsv').read_text() if sys.argv[1:]==['replay'] else harvest()
-    if sys.argv[1:]==['record']:
-        (oracle/'vectors.tsv').write_text(raw)
-    assert raw==(oracle/'vectors.tsv').read_text(), 'Rust answers drifted'
+def check_k(source,raw,replay_only=False):
     tests,counts = replay(raw)
-    if sys.argv[1:]==['replay']:
+    if replay_only:
         (work/'trial.lsrk').write_text(source+tests)
         print(run([laser,'test','trial.lsrk'],'trial'))
         return
@@ -132,6 +118,32 @@ def main():
     run(['node',oracle/'wasm.js',str(total)],'node')
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     print('Wasm',total,flush=True)
+    rung1=dict(commands=['laser '+' '.join(build),'laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_transforms_*'],
+                       approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa)
+    rung2=dict(commands=[' '.join(cargo)+' --lib vectors::harvest_transforms','laser test suite.lsrk','laser test fault.lsrk','node oracle/wasm.js '+str(total)],
+                       cases=counts,passed=passed,wasm=total,mutations_refused=len(killed),
+                       functions=[e[0] for e in faults.edits])
+    return rung1,rung2
+
+def main():
+    def pin(file,key):
+        path=Path(env.get('KPORT',''))/file
+        return path.read_text().strip() if path.is_file() else env[key]
+    def compiler_digest():
+        return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+    digest=compiler_digest()
+    pins=dict(compiler=pin('compiler-pin','K_PIN'),exact3=pin('exact3-pin','EXACT3_PIN'))
+    print('pins',pins,flush=True)
+    source = joined()
+    (work/'transforms.lsrk').write_text(source)
+    raw = (oracle/'vectors.tsv').read_text() if sys.argv[1:]==['replay'] else harvest()
+    if sys.argv[1:]==['record']:
+        (oracle/'vectors.tsv').write_text(raw)
+    assert raw==(oracle/'vectors.tsv').read_text(), 'Rust answers drifted'
+    replay_only = sys.argv[1:]==['replay']
+    checked = check_k(source,raw,replay_only)
+    if replay_only: return
+    rung1,rung2=checked
     for name in ('run','compare'):
         print(run([sys.executable,'-B',oracle/'adapter'/(name+'.py')],name)[-1600:],flush=True)
     results=json.loads((work/'integration.json').read_text())
@@ -145,11 +157,7 @@ def main():
             rust=run(['rustc','--version'],'rust',tree).strip(),host=platform.platform(),
             joined_sha256=hashlib.sha256(source.encode()).hexdigest(),
             vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
-            rung1=dict(commands=['laser '+' '.join(build),'laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_transforms_*'],
-                       approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa),
-            rung2=dict(commands=[' '.join(cargo)+' --lib vectors::harvest_transforms','laser test suite.lsrk','laser test fault.lsrk','node oracle/wasm.js '+str(total)],
-                       cases=counts,passed=passed,wasm=total,mutations_refused=len(killed),
-                       functions=[e[0] for e in faults.edits]),
+            rung1=rung1,rung2=rung2,
             rung3=dict(suites=results,supplementary=extra))
     (root/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 

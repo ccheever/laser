@@ -104,9 +104,9 @@ fail a comparison on all three arms. A compiler failure earns no credit.
 ### Line accounting
 
 The six files in sources.txt contain 1,736 K lines. The adapter has
-1,758 Rust lines plus 119 Python lines for installation and comparison.
-The remaining harness has 1,289 lines, counting check.sh, 632 lines
-of Rust fixtures and benchmark code, 335 lines of K replay and private
+1,758 Rust lines plus 127 Python lines for installation and comparison.
+The remaining harness has 1,347 lines, counting check.sh, 675 lines
+of Rust fixtures and benchmark code, 340 lines of K replay and private
 checks, and the Python, JavaScript and shell drivers. Counts exclude
 vectors, output logs and generated bindings. Scaffolding earns no
 coverage.

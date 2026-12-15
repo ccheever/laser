@@ -72,3 +72,46 @@ fn generated_transforms(){
     }
     std::fs::write(std::env::var("TRANSFORM_STRESS").unwrap(),count.to_string()).unwrap();
 }
+
+#[path="reference_a11y.rs"]
+mod reference_a11y;
+
+// Exercise adapter entry points that the stock callers can bypass via
+// another K operation. The reference functions are installed only here.
+#[test]
+fn direct_transforms() {
+    use contract_syntax::TypeExpr;
+    let span = Span::default();
+    let mut cx = crate::cx::LowerCx::default();
+    let mut view = crate::DeclaredView::default();
+    for key in ["name", "data-id", "gesture", "class"] {
+        view.props.insert(key.into(), "string".into());
+    }
+    cx.declared_views.insert("a-b".into(), view);
+    for tag in ["a-b", "a-c", "missing-glyph", "button", "a-", "b-☀"] {
+        assert_eq!(crate::native::tag(tag), reference::tag(tag));
+        for key in ["name", "data-id", "gesture", "class", "unknown"] {
+            let a = Attr { name: key.into(), value: Expr::Str("x".into(), span), span, written: true };
+            assert_eq!(crate::native::declared(&cx, tag, &a), reference::declared(&cx, tag, &a));
+        }
+    }
+    for value in [Expr::Str("name".into(), span), Expr::Ident("x".into(), span)] {
+        let mut nodes = [Node::Element { tag: "text".into(), positional: vec![value.clone()],
+            attrs: vec![], children: vec![], instance: 1, span }];
+        let mut want = nodes.clone();
+        crate::a11y_merge::mark_merged_view(&mut nodes, span).unwrap();
+        reference_a11y::mark_merged_view(&mut want, span).unwrap();
+        assert_eq!(format!("{nodes:?}"), format!("{want:?}"));
+        let plain = TypeExpr::Named("string".into(), span);
+        let cases = TypeExpr::Enum(vec!["name".into()], span);
+        for keep in [false, true] {
+            for ty in [plain.clone(), cases.clone()] {
+                let inner = Expr::Typed(Box::new(value.clone()), plain.clone(), span);
+                let mut actual = Expr::Typed(Box::new(inner), ty, span);
+                let expected = reference::untyped(&actual, keep);
+                crate::swipe_rows::test_erase(&mut actual, keep);
+                assert_eq!(format!("{actual:?}"), format!("{expected:?}"));
+            }
+        }
+    }
+}

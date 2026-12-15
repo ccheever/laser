@@ -15,6 +15,9 @@ pub fn test_cl_transforms_projection() -> bool:
   let tree=t.as_slice()
   let attrs=a.as_slice()
   if not cl_tx_check_tree(data:, tree:, attrs:): return false
+  d[0]=2
+  if cl_tx_tablist(data:, tree:, attrs:, hide: 1, edit dst: d.as_mut_slice()): return false
+  if d[0]!=2: return false
   if cl_tx_check_tree(data:, tree: tree.take(0), attrs:): return false
   if cl_tx_check_tree(data:, tree: tree.take(23), attrs:): return false
   if cl_tx_check_tree(data:, tree:, attrs: attrs.take(7)): return false
@@ -75,5 +78,7 @@ pub fn test_cl_transforms_render_0() -> bool:
   if not buf.as_slice().eq_at(0,b"A, B"): return false
   if cl_tx_render(op: 26, left: b"42", right: b"", edit dst: buf.as_mut_slice())!=9: return false
   if not buf.as_slice().eq_at(0,b"42-delete"): return false
+  if cl_tx_render(op: 32, left: b"", right: b"", edit dst: buf.as_mut_slice())!=4: return false
+  if not buf.as_slice().eq_at(0,b"head"): return false
   if cl_tx_render(op: 30, left: b"", right: b"", edit dst: buf.as_mut_slice().tail_mut(2))!=CL_NONE: return false
   return cl_tx_render(op: 26, left: b"\xff", right: b"", edit dst: buf.as_mut_slice())==CL_NONE

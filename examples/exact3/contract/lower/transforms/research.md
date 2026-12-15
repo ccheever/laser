@@ -166,3 +166,45 @@ I checked the stock tests before installing the supplementary probes.
 The two inline test sections with three tests each match the source
 suffixes byte for byte. The 20 files under contract/lower/tests and
 the 62 files under engine/origin also match the reference.
+
+## Second mutation sample
+
+I ran kmutate again on tree, chrome, accessibility and swipe after
+the template fix. The samples in oracle/faults/resample show six
+refusals out of eight, including both earlier swipe survivors and
+the malformed route bound. Sampling need not choose the same edits.
+Two edits got through this run. Removing the head token slipped past
+a replay which counted insertion instructions without checking that
+token. The second allowed an arbitrary root element to be wired as a
+tablist. An earlier sample listed that edit as refused. I counted
+the repeat as a miss and added a direct test of the private cursor
+after trying to wire a plain element. The render test now checks the
+four head bytes as well as their length. Both exact edits are in
+oracle/faults.py so a run requires a failed comparison on all arms
+for each one.
+
+## Integrated results
+
+The final library had 1,857 of 3,294 sites approved, with 1,437 checks
+retained. The updated Wasm suite had 2,575 approvals and 1,530 residual
+checks. All 493 Rust vectors and private checks passed in 52 groups on
+optimized native, ASan/UBSan, Pilot and Wasm. All 38 independent edits
+failed comparisons on the three arms. See [evidence.json](evidence.json)
+for both pins, commands, category counts and actual ABI calls.
+
+The linked contract-lower suite passed 205 tests with 3 ignored.
+The exact-engine-origin suite passed 177 with 2 ignored, including
+a successful documentation test in the pass count. Each suite used
+the default Cargo filters. Their traces reached 21 and 11 exports
+respectively. The supplementary Rust checks exercise paths absent
+from those callers. I reran the K checks after adding two regressions
+and reran the linked probes after adding direct entry comparisons.
+The production source, static library and generated Rust bindings
+were byte-identical across those runs.
+
+The direct probe compares tag descriptors, declaration exclusions,
+merged-view edits and type erasure against the original Rust functions.
+The three extra tests reached 43 exports. Together with the two stock
+suites they called all 47 exports. This measures function reach only.
+The linked output matched all 493 vectors and 87 syntax snapshots.
+Five entries also matched one million generated inputs each.
