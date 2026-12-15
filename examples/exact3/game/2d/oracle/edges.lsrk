@@ -7,8 +7,14 @@ fn g2_check_zerotext(s: Slice[u8]) -> bool:
 	var glyphs: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u32, 31]=fixed_new()
 	for i in 0..<16: glyphs[i]=g2_w(s:, i:)
+	var kern: FixedArray[u32, 3]=fixed_new()
+	kern[0]=65
+	kern[1]=66
+	kern[2]=glyphs[5]
+	var length: u32=0
+	if kern[2]==0x80000000: length=3
 	let one: u32=0x3f800000
-	if g2_layout(text: b"AB", size: one, gap: 0, align: 1, line_height: one, baseline: one, replacement: 0, glyphs: glyphs.as_slice(), pairs: glyphs.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return false
+	if g2_layout(text: b"AB", size: one, gap: 0, align: 1, line_height: one, baseline: one, replacement: 0, glyphs: glyphs.as_slice(), pairs: kern.as_slice().take(length), edit dst: dst.as_mut_slice())!=0: return false
 	for i in 0..<4:
 		if dst[i]!=g2_w(s:, i: 16+i): return false
 	return dst[16]==g2_w(s:, i: 20) and dst[28]==g2_w(s:, i: 21)
