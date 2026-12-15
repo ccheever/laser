@@ -249,3 +249,15 @@ error again inside Drop, causing a second panic on unwind. The corrected
 driver still performs all cleanup requests. It skips the obsolete error
 conversion only after the last release completion. Rerunning the bypass
 test in isolation then rejected all 23 entries, including failure_text.
+
+[observed] The lead check in the disposable joined tree used the
+earlier 97c891a5a process snapshot. Native and Wasm Lean each reported
+1,836 approved sites and 1,643 residual. The record probe passed on
+three arms. It covered 89 records and 503 fields. Five joined walks
+and four channel cases passed. The combined adapter passed 19/19
+cases and both contracts. The units group exited 0. The process group
+stopped at the inconclusive failure_text bypass described above, so
+the aggregate exited 1 with `Group checks incomplete: ['process']`.
+The full corrected process run at ede97c054 rejected all 23 bypasses
+and reached the matching Darwin assertion in both builds. The aggregate
+was not rerun after the Drop change.

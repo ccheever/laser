@@ -130,3 +130,8 @@ at process_tests.rs:314 on Darwin. The full command exits 1. The port
 retains the three test rows and both partial rows. The lease row has
 three-arm differential and mutation evidence again. No dependent was
 found by Cargo metadata, so there is no rung 3 claim.
+
+The separate lead check used the earlier 97c891a5a snapshot. The
+combined adapter passed 19/19 cases and both contracts. The aggregate
+exited 1 on the inconclusive process bypass. The corrected rerun
+covered the full process group only. See research.md for the results.
