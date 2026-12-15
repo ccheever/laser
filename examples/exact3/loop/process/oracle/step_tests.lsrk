@@ -11,3 +11,31 @@ pub fn test_lo_process_step_reentry() -> u32:
 	if lo_process_step(action: 0, operation: 1, input: b"", edit state: s, edit bytes: b, reply: r)!=0: return 2
 	if s[18]!=3 or s[15]!=60: return 3
 	return 0
+
+pub fn test_lo_process_initial_config_growth() -> u32:
+	facets no_gc, fuel
+	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00/"
+	for i in 0..<3:
+		var state: FixedArray[u64,48]=fixed_new()
+		var first: FixedArray[u8,128]=fixed_new()
+		var short: FixedArray[u8,255]=fixed_new()
+		var grown: FixedArray[u8,256]=fixed_new()
+		var reply: FixedArray[u64,6]=fixed_new()
+		let s=state.as_mut_slice()
+		let r=reply.as_mut_slice()
+		if lo_process_step(action: 0, operation: 5, input:, edit state: s, edit bytes: first.as_mut_slice(), reply: r)!=1: return 1
+		if s[4]!=88 or s[6]!=256: return 2
+		r[0]=s[1]
+		r[3]=s[2]
+		r[4]=s[3]
+		if i==1: r[2]=1
+		var op: u32=0
+		if i==2:
+			op=lo_process_step(action: 1, operation: 5, input:, edit state: s, edit bytes: short.as_mut_slice(), reply: r)
+		else:
+			op=lo_process_step(action: 1, operation: 5, input:, edit state: s, edit bytes: grown.as_mut_slice(), reply: r)
+		if i==0:
+			if op!=6 or s[4]!=80 or s[15]!=0: return 3
+		else:
+			if op!=0 or s[15]!=85: return 4
+	return 0

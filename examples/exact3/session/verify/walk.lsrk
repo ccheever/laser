@@ -1,0 +1,293 @@
+// Breadth-first walk. The admitted states themselves are the FIFO.
+// Job: root, head, offer cursor, events, timers, cut, deepest,
+// orbit k, max stored, admitted count, offered index, key count.
+@export_abi
+pub fn vfy_next(edit j: Slice[u64],roots,depth,bound,presses,scrolls: u64,timer,skip,extra: bool) -> u32:
+  if j.len<12: return 0
+  if j[0]<roots:
+    j[10]=j[0]
+    j[0]+=1
+    return 1
+  if j[1]>=j[9]: return 6
+  let i=j[2]
+  var action: u32=0
+  if depth<bound:
+    if i<presses:
+      j[10]=i
+      action=2
+    else if i<presses+scrolls:
+      j[10]=i-presses
+      action=3
+    else if i==presses+scrolls: action=4
+    else if timer and not skip:
+      let k=i-presses-scrolls
+      if k==1 or (extra and k==2):
+        j[4]+=1
+        action=5
+  if action==0:
+    j[1]+=1
+    j[2]=0
+    return 7
+  j[2]+=1
+  j[3]+=1
+  return action
+
+// Ordered key set over exact timestamp bit patterns. Request room
+// for a single additional tuple before mutating the sorted array.
+@export_abi
+pub fn vfy_walk_key(edit j: Slice[u64],edit rows: Slice[u64],key: u64,timer: bool,at,now: u64) -> u32:
+  if j.len<12 or j[11]>as_u64(rows.len/4): return 0
+  var needle: FixedArray[u64,4]=fixed_new()
+  needle[0]=key
+  if timer:
+    needle[1]=1
+    needle[2]=at
+    needle[3]=now
+  var lo: u32=0
+  var hi=as_u32(j[11])
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    var cmp: u32=0
+    for k in 0..<4:
+      if rows[mid*4+k]<needle[k]:
+        cmp=1
+        break
+      if rows[mid*4+k]>needle[k]:
+        cmp=2
+        break
+    if cmp==0: return 1
+    if cmp==1: lo=mid+1
+    else: hi=mid
+  if j[11]==as_u64(rows.len/4): return 2
+  var pos=as_u32(j[11])*4
+  while pos>lo*4:
+    pos-=1
+    rows[pos+4]=rows[pos]
+  for k in 0..<4: rows[lo*4+k]=needle[k]
+  j[11]+=1
+  return 3
+
+@export_abi
+pub fn vfy_walk(edit j: Slice[u64],op: u32,a,b,c: bool,n,m: u64,x,y: Slice[u8]) -> u64:
+  if j.len<12: return 0
+  if op==0:
+    if n==1: return 1
+    if n==2: return 2
+    if n==3: return 3
+    if n==4: return 4
+    if n==5: return 5
+    return 0
+  if op==1:
+    if a: return 1
+    if b: return 2
+    if c: return 3
+    return 4
+  if op==2:
+    if a: return 2
+    if b: return 3
+    if c: return 5
+    return 4
+  if op==3:
+    let d=f64_from_bits(n)-f64_from_bits(m)
+    if d>0.0: return f64_to_bits(d)
+    return 0
+  if op==4:
+    if a and b and n==m and vfy_same(a: x,b: y): return 1
+    return 2
+  if op==5:
+    if a: return 6
+    if b: return 7
+    return 8
+  if op==6:
+    if a and b: return 1
+    return 2
+  if op==7:
+    if n>j[7]: j[7]=n
+    if m>j[8]: j[8]=m
+    if a: return 1
+    return 2
+  if op==8:
+    if a or b or n<=8 or n%16==0: return 9
+    return 10
+  if op==9:
+    if j[9]>=n:
+      j[5]+=1
+      return 11
+    j[9]+=1
+    if m>j[6]: j[6]=m
+    if a: return 12
+    return 13
+  if op==10:
+    for k in 0..<x.len:
+      if x[x.len-1-k]==46: return as_u64(x.len-k)
+    return 0
+  if op==11:
+    if n==0: return 0xffffffffffffffff
+    return n-1
+  if op==12:
+    if a: j[5]=0
+    return 1
+  if op==13:
+    if vfy_same(a: x,b: b"time"): return 2
+    return 1
+  if op==14:
+    if a and b: return 14
+    if c: return 15
+    return 16
+  if op==15:
+    if a and not b:
+      if n==m: return 17
+      return 18
+    if n==m: return 19
+    return 20
+  if op==16:
+    if a: return 21
+    return 22
+  if op==17: return n+m
+  if op==18:
+    if n<m: return 1
+    return 2
+  if op==19:
+    if a: return 1
+    return 2
+  if op==20:
+    if n<3: return n+1
+    return 0
+  if op==21:
+    if n<4: return n+13
+    return 0
+  if op==22:
+    if a: return n
+    return 0
+  if op==23:
+    if a and b: return 1
+    if a: return 2
+    return 3
+  return 0
+
+@export_abi
+pub fn vfy_walk_text(op: u32,job: Slice[u64],x,y,z,u: Slice[u8],n,m: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if op==5:
+    var buf: FixedArray[u8,350]=fixed_new()
+    let k=base_display(bits: n,single: false,json: false,edit dst: buf.as_mut_slice())
+    if k<0: return 0
+    p=vfy_append(edit dst:,at: p,data: b"clock +")
+    return vfy_append(edit dst:,at: p,data: buf.as_slice().take(as_u32(k)))
+  if op==1:
+    p=vfy_append(edit dst:,at: p,data: b"open ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: b"press node ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: b"scroll node ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" to its end")
+    return p
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: b"back")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"the engine panicked (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==7:
+    p=vfy_append(edit dst:,at: p,data: b"the engine panicked")
+    return p
+  if op==8:
+    p=vfy_append(edit dst:,at: p,data: b"a panic without a message")
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"merge falsified: `")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"` vs `")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b"` diverged after `")
+    p=vfy_append(edit dst:,at: p,data: z)
+    p=vfy_append(edit dst:,at: p,data: b"`")
+    return p
+  if op==10:
+    p=vfy_append(edit dst:,at: p,data: b"opaque: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==11:
+    p=vfy_append(edit dst:,at: p,data: b"non-quiescent boundary: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==12:
+    p=vfy_append(edit dst:,at: p,data: b"unread scene part: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==13:
+    p=vfy_append(edit dst:,at: p,data: b"a press on each control that takes one")
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: b"a scroll to the end of each list and scroll view")
+    return p
+  if op==15:
+    p=vfy_append(edit dst:,at: p,data: b"Back")
+    return p
+  if op==16:
+    p=vfy_append(edit dst:,at: p,data: b"each declared route's URL, opened from launch")
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: b"process statics fixed across walk; read-only door journal (`Interim.turns`) excluded")
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: b"Id<")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b">")
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==20:
+    p=vfy_append(edit dst:,at: p,data: b"bounded; symmetric in ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" up to k=")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b", <= ")
+    p=vfy_decimal(edit dst:,at: p,value: m)
+    p=vfy_append(edit dst:,at: p,data: b" stored ids; assumes runner equivariance under Id<T> renaming")
+    return p
+  if op==21:
+    p=vfy_append(edit dst:,at: p,data: b"the clock moves only to the next deadline")
+    return p
+  if op==22:
+    p=vfy_append(edit dst:,at: p,data: b"advance to the next engine deadline for declared timers")
+    return p
+  if op==23:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==24:
+    p=vfy_append(edit dst:,at: p,data: b"an open after launch")
+    return p
+  if op==25:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", turn ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==26:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==27:
+    p=vfy_append(edit dst:,at: p,data: b"`")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"` was not accepted: ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==28:
+    p=vfy_append(edit dst:,at: p,data: b"the replay diverged: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  return 0

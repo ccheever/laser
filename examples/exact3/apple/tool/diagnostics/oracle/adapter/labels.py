@@ -18,34 +18,34 @@ def check():
     subprocess.run(command, cwd=root, env=dict(os.environ, AT_WORK=str(work)), check=True)
     shutil.copyfile(joined/"libat.a", joined/"libdiag.a")
     bindings = (joined/"abi/apple_join.rs").read_text()
-    names = ["style_requests", "stamp_answers", "style_rows"]
+    names = ["style_requests", "style_catalogue", "theme_words",
+             "presentation_flags", "stamp_answers", "style_rows"]
     for name in names:
         bindings, changed = re.subn(
             rf"(let st = unsafe .*laser_at_selection_{name}\(.*?;)",
             rf'\1 if st == 0 {{ eprintln!("K completed {name}"); }}', bindings)
         assert changed == 1
     (joined/"labels.rs").write_text(bindings)
-    adapter = root / "selection/oracle/adapter"
     tool = overlay.tool
     src = tool / "src"
     shutil.copyfile(root/"vendor/engine/core_plan/bytecode/oracle/adapter/tables.rs",
                     tool/"examples/at_core_tables.in")
-    shutil.copyfile(adapter/"views.rs", src/"selection/at_views.rs")
-    original = (overlay.reference/"selection.rs").read_text()
-    start = original.index("pub(crate) fn style_refusals_for_product(")
-    end = original.index("\n}", start)+2
-    functions = "\n".join((adapter/(m+".rs")).read_text()
-                          for m in ("conflicts","glyph","handles","rulings"))
+    install = [sys.executable, "-B", "-c",
+               'import sys; sys.path.insert(0,"oracle"); import linked; '
+               'linked.install_selection(linked.overlay.tool)']
+    files = ["selection.rs","selection/canvas.rs","selection/at_views.rs","selection/fields.rs","lib.rs"]
+    saved = {p:(src/p).read_bytes() if (src/p).exists() else None for p in files}
     lib = (src/"lib.rs").read_text()
     try:
-        (src/"selection.rs").write_text(original[:start]+"mod at_views;\n"+functions+original[end:])
+        subprocess.run(install,cwd=root,env=dict(os.environ,AT_WORK=str(work)),check=True)
         (src/"lib.rs").write_text(lib+"\nuse diag_k as at_bridge;\n")
         flags = ["--lib","--","--exact","tests::plain_label_styles_agree_in_per_app_and_stamped_hosts",
                  "--nocapture"]
         result = overlay.test("exact-apple-tool",flags,"labels.log",joined,joined/"labels.rs")
     finally:
-        (src/"lib.rs").write_text(lib)
-        (src/"selection.rs").write_text(original)
+        for p,data in saved.items():
+            if data is None: (src/p).unlink(missing_ok=True)
+            else: (src/p).write_bytes(data)
     log = (work/"labels.log").read_text()
     trace = re.findall(r"K completed (\w+)",log)
     assert result.get("passed")==1 and trace == names*6, trace

@@ -9,7 +9,7 @@ target=Path(env["CARGO_TARGET_DIR"])
 laser=env["LASER"]
 report=dict(host=platform.platform(),rust_pin=env["EXACT3_PIN"],compiler_pin=env["K_PIN"],commands=[])
 def run(*args,cwd=root,**options):
-    cmd=shlex.join(map(str,args)).replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR').replace(laser,'$LASER').replace(str(root),'.')
+    cmd=shlex.join(map(str,args)).replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR').replace(laser,'$LASER').replace(sys.executable,'python3').replace(str(root),'.')
     print(cmd,flush=True)
     report["commands"].append(cmd)
     p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,**options)
@@ -93,7 +93,7 @@ def mutate():
     for name in ["bridge","queues","snapshot","reorder"]:
         rows=(d/(name+".tsv")).read_text().splitlines()
         faults[name]=rows
-    assert all("SURVIVED" not in row and "TIMEOUT" not in row for rows in faults.values() for row in rows)
+    assert all(len(rows)==4 and all(row.split("\t")[5]=="refused" for row in rows[1:]) for rows in faults.values())
 
 def main():
     assert sys.argv[1:] in ([],["build"],["bench"],["record"],["differential"])

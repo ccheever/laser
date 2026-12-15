@@ -54,4 +54,12 @@ def install(dest,d):
     left=body.index('#[cfg(unix)]\nimpl Drop for Watch')
     right=body.index('\n}',left)+2
     body=body[:left]+body[right:]
+    body+="""
+pub(crate) fn lo_failure(code:u64) -> String {
+    let mut bytes=[0;128];
+    let n=k::ffi::lo_process_failure_text(code,&mut bytes).unwrap() as usize;
+    assert!(n>0);
+    std::str::from_utf8(&bytes[..n]).unwrap().to_owned()
+}
+"""
     p.write_text(body)

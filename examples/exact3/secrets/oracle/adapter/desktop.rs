@@ -80,7 +80,7 @@ fn slot(
     op: u32,
 ) -> Result<(u32, u64, Vec<u8>), SecretStoreError> {
     let n = s.len() + key.len() + value.len();
-    if n > (i32::MAX as usize - 128) / 6 {
+    if n > (u32::MAX as usize - 128) / 6 {
         return Err(trap("slot capacity"));
     }
     let mut scratch = vec![0; n];

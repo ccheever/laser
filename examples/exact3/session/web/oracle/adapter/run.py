@@ -5,7 +5,7 @@ from .install import install
 def prepare(work,src,run):
     overlay=work/'overlay'
     overlay.mkdir(exist_ok=True)
-    for name in ('build.rs','abi.rs','undo.rs'):
+    for name in ('build.rs','abi.rs','undo.rs','restore.rs'):
         shutil.copyfile('oracle/adapter/'+name,overlay/name)
     shutil.copyfile(work/'sw.rs',overlay/'sw.rs')
     run('rustc','--crate-name','sw_abi','--crate-type=rlib','--edition=2021','-O',overlay/'abi.rs','-L',work,'-o',work/'libsw_abi.rlib')
@@ -28,6 +28,9 @@ def compare(work,src,args,run,expected):
     overlay,code=prepare(work,src,run)
     for name in ('lookup.rs','pipe.rs','undo_cases.rs'):
         shutil.copyfile('oracle/'+name,overlay/name)
+    cases=Path('oracle/restore_cases.rs').read_text()
+    assert cases.count('exact_session::edit::restored_token_value(text, name)')==1
+    (overlay/'restore_cases.rs').write_text(cases.replace('exact_session::edit::restored_token_value(text, name)','undo::restore(text,name,&undo::role_bytes())'))
     (overlay/'trace.rs').write_text(code+'\n'+Path('oracle/stock.rs').read_text())
     run(*args,'--extern','sw_abi='+str(work/'libsw_abi.rlib'),overlay/'trace.rs','-o',work/'trace')
     got=run(work/'trace').stdout

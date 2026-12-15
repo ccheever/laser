@@ -38,12 +38,13 @@ fn web_chunks_insert(store: Slice[u8], edit names: Arena[WebChunksName], start, 
 
 // Mode 0 gathers session bindings and writes, 1 retains template points,
 // 2 intersects unresolved references with the supplied helper names.
-fn web_chunks_analyse(store: Slice[u8], start, count, mode: u32, edit names: Arena[WebChunksName], edit points: Arena[WebChunksPoint], edit detail: Slice[u32]) -> i64:
+fn web_chunks_analyse(source: Slice[u8], edit store: Slice[u8], start, count, mode: u32, edit names: Arena[WebChunksName], edit points: Arena[WebChunksPoint], edit detail: Slice[u32]) -> i64:
 	facets fuel
 	var tokens: Arena[WebChunksToken]=arena_new(0)
 	var bindings: Arena[WebChunksBinding]=arena_new(0)
-	let lex=web_chunks_lex(s: store.tail(start).take(count), offset: start, edit tokens:)
+	let lex=web_chunks_lex(s: source.tail(start).take(count), offset: start, edit tokens:)
 	if lex!=0: return lex
+	web_chunks_decode(source:, edit spelling: store, edit tokens:)
 	var session: u32=0
 	let rc=web_chunks_bindings(store:, tokens:, edit bindings:, edit session:)
 	if rc!=0: return rc
@@ -80,7 +81,10 @@ fn web_chunks_analyse(store: Slice[u8], start, count, mode: u32, edit names: Are
 			if next==44 or next==125:
 				if tokens.at(group.mate+1).kind==61 and mode==1:
 					detail[0]=item.start
-					detail[1]=item.count
+					var stop=item.start
+					for j in 0..<item.count:
+						let c=web_chunks_character(s: source, edit i: stop)
+					detail[1]=stop-item.start
 					return -11
 				if group.parent!=0 or item.parent>1: shorthand=1
 		if next==61 or next==4 or next==5 or prev==4: name.live=1
@@ -105,21 +109,25 @@ fn web_chunks_names(store: Slice[u8], names: Arena[WebChunksName], mode: u32, ed
 @export_abi
 pub fn web_session_names(session: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	var spelling: Arena[u8]=arena_new(0)
+	if not web_chunks_copy(source: session, edit spelling:): return -1
 	var names: Arena[WebChunksName]=arena_new(0)
 	var points: Arena[WebChunksPoint]=arena_new(0)
 	var detail: FixedArray[u32,2]=fixed_new()
-	let rc=web_chunks_analyse(store: session, start: 0, count: session.len, mode: 0, edit names:, edit points:, edit detail: detail.as_mut_slice())
+	let rc=web_chunks_analyse(source: session, edit store: spelling.as_mut_slice(), start: 0, count: session.len, mode: 0, edit names:, edit points:, edit detail: detail.as_mut_slice())
 	if rc!=0: return rc
 	var pos: u32=0
-	if not web_chunks_names(store: session, names:, mode: 0, edit dst:, edit pos:): return -1
+	if not web_chunks_names(store: spelling.as_slice(), names:, mode: 0, edit dst:, edit pos:): return -1
 	if not web_chunks_put(edit dst:, edit pos:, text: b"|"): return -1
-	if not web_chunks_names(store: session, names:, mode: 1, edit dst:, edit pos:): return -1
+	if not web_chunks_names(store: spelling.as_slice(), names:, mode: 1, edit dst:, edit pos:): return -1
 	return as_i64(pos)
 
 @export_abi
 pub fn web_missing_session_helpers(store: Slice[u8], length: u32, required: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if length>store.len or required.len%2!=0: return -3
+	var spelling: Arena[u8]=arena_new(0)
+	if not web_chunks_copy(source: store, edit spelling:): return -1
 	var names: Arena[WebChunksName]=arena_new(0)
 	var points: Arena[WebChunksPoint]=arena_new(0)
 	var detail: FixedArray[u32,2]=fixed_new()
@@ -129,10 +137,10 @@ pub fn web_missing_session_helpers(store: Slice[u8], length: u32, required: Slic
 		if not web_chunks_span(store:, start:, count:): return -3
 		if base_validate(store.tail(start).take(count))!=as_u64(count): return -2
 		if not web_chunks_insert(store:, edit names:, start:, count:): return -1
-	let rc=web_chunks_analyse(store:, start: 0, count: length, mode: 2, edit names:, edit points:, edit detail: detail.as_mut_slice())
+	let rc=web_chunks_analyse(source: store, edit store: spelling.as_mut_slice(), start: 0, count: length, mode: 2, edit names:, edit points:, edit detail: detail.as_mut_slice())
 	if rc!=0: return rc
 	var pos: u32=0
-	if not web_chunks_names(store:, names:, mode: 2, edit dst:, edit pos:): return -1
+	if not web_chunks_names(store: spelling.as_slice(), names:, mode: 2, edit dst:, edit pos:): return -1
 	return as_i64(pos)
 
 // Stable names use their identifier ordering. All generated getters begin
@@ -167,7 +175,7 @@ fn web_chunks_context(store: Slice[u8], names: Arena[WebChunksName], edit dst: S
 			if not web_chunks_put(edit dst:, edit pos:, text: b"=$v}"): return false
 	return web_chunks_put(edit dst:, edit pos:, text: b"}")
 
-fn web_chunks_close(store: Slice[u8], start, count: u32, names: Arena[WebChunksName], points: Arena[WebChunksPoint], begin, end: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+fn web_chunks_close(source, store: Slice[u8], start, count: u32, names: Arena[WebChunksName], points: Arena[WebChunksPoint], begin, end: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
 	facets fuel
 	if not web_chunks_put(edit dst:, edit pos:, text: b"export default $c=>"): return false
 	var stable=false
@@ -189,13 +197,13 @@ fn web_chunks_close(store: Slice[u8], start, count: u32, names: Arena[WebChunksN
 		let point=points.at(j)
 		let name=names.at(point.name)
 		if name.live==0: continue
-		if not web_chunks_put(edit dst:, edit pos:, text: store.take(point.start).tail(at)): return false
+		if not web_chunks_put(edit dst:, edit pos:, text: source.take(point.start).tail(at)): return false
 		if point.shorthand==1:
 			if not web_chunks_put(edit dst:, edit pos:, text: store.tail(name.start).take(name.count)): return false
 			if not web_chunks_put(edit dst:, edit pos:, text: b":"): return false
 		if not web_chunks_put(edit dst:, edit pos:, text: b"$c."): return false
 		at=point.start
-	if not web_chunks_put(edit dst:, edit pos:, text: store.take(start+count).tail(at)): return false
+	if not web_chunks_put(edit dst:, edit pos:, text: source.take(start+count).tail(at)): return false
 	if stable and not web_chunks_put(edit dst:, edit pos:, text: b"}"): return false
 	return true
 
@@ -208,6 +216,8 @@ pub fn web_close_templates(store: Slice[u8], rows: Slice[u32], edit dst: Slice[u
 	if rows.len<2 or rows.len%2!=0: return -3
 	let n=rows.len/2
 	if ends.len<n: return -1
+	var spelling: Arena[u8]=arena_new(0)
+	if not web_chunks_copy(source: store, edit spelling:): return -1
 	var names: Arena[WebChunksName]=arena_new(0)
 	var points: Arena[WebChunksPoint]=arena_new(0)
 	var detail: FixedArray[u32,2]=fixed_new()
@@ -220,7 +230,7 @@ pub fn web_close_templates(store: Slice[u8], rows: Slice[u32], edit dst: Slice[u
 		if i!=0:
 			mode=1
 			ends[0]+=1
-		let rc=web_chunks_analyse(store:, start:, count:, mode:, edit names:, edit points:, edit detail: detail.as_mut_slice())
+		let rc=web_chunks_analyse(source: store, edit store: spelling.as_mut_slice(), start:, count:, mode:, edit names:, edit points:, edit detail: detail.as_mut_slice())
 		if rc==-11:
 			ends[0]=detail[0]
 			ends[1]=detail[1]
@@ -230,14 +240,15 @@ pub fn web_close_templates(store: Slice[u8], rows: Slice[u32], edit dst: Slice[u
 	var pos: u32=0
 	for i in 1..<n:
 		let end=ends[i]
-		if not web_chunks_close(store:, start: rows[2*i], count: rows[2*i+1], names:, points:, begin:, end:, edit dst:, edit pos:): return -1
+		if not web_chunks_close(source: store, store: spelling.as_slice(), start: rows[2*i], count: rows[2*i+1], names:, points:, begin:, end:, edit dst:, edit pos:): return -1
 		begin=end
 		ends[i]=pos
-	if not web_chunks_context(store:, names:, edit dst:, edit pos:): return -1
+	if not web_chunks_context(store: spelling.as_slice(), names:, edit dst:, edit pos:): return -1
 	return as_i64(pos)
 
 @export_abi
 pub fn web_chunks_closure_message(code: i64, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
 	var pos: u32=0
 	if code==-9:
 		if not web_chunks_put(edit dst:, edit pos:, text: b"A session module needs a function"): return -1
@@ -246,7 +257,13 @@ pub fn web_chunks_closure_message(code: i64, name: Slice[u8], edit dst: Slice[u8
 	else if code==-11:
 		if base_validate(name)!=as_u64(name.len): return -2
 		if not web_chunks_put(edit dst:, edit pos:, text: b"A chunk destructures into the session name "): return -1
-		if not web_chunks_put(edit dst:, edit pos:, text: name): return -1
+		var i: u32=0
+		while i<name.len:
+			if pos>=dst.len: return -1
+			let c=web_chunks_character(s: name, edit i:)
+			if c==0: return -3
+			dst[pos]=c
+			pos+=1
 	else:
 		return -3
 	return as_i64(pos)
