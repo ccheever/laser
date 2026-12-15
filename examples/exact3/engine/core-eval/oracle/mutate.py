@@ -9,6 +9,15 @@ mutations=[
  ("amp;","amp!","escape"),
  ("i: cut)>=53","i: cut)>53","numbers"),
  ("return f64_to_bits(x)|sign","return f64_to_bits(x)","vec_rem"),
+ ("if c==9: b=116","if c==9: b=117","vec_record"),
+ ("if s[v]==3: continue","if s[v]==4: continue","vec_record"),
+ ("if fields==CE_BAD","if fields!=CE_BAD","vec_record"),
+ ("if desc: return x>y","if desc: return x<y","vec_lists"),
+ ("if a==b or (not strict","if a==b or (strict","vec_lists"),
+ ("count: z-a","count: z-a+1","vec_lists"),
+ ("total=total+f64_from_bits","total=total-f64_from_bits","vec_lists"),
+ ("size+=s.read_u32_le(p+1)","size+=1+s.read_u32_le(p+1)","vec_lists"),
+ ("as_u64(w.pos)>limit","as_u64(w.pos)>=limit","vec_lists"),
 ]
 for old,new,test in mutations:
     assert old in src,old
@@ -17,6 +26,9 @@ for old,new,test in mutations:
     if test.startswith("vec_"):
         subprocess.run(["python3","oracle/replay.py",test[4:]],check=True)
         body=(root/"replay.lsrk").read_text()
+        if test=="vec_record":
+            blocks=body.split("\npub fn test_ce_vec_")
+            body="\npub fn test_ce_vec_".join(blocks[:3]+blocks[-2:])
     path.write_text(body.replace(old,new,1))
     result=subprocess.run([os.environ["LASER"],"test",path],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(result.stdout[:500])

@@ -24,7 +24,7 @@ with dest.open('w') as f:
     while p<len(rows) and p-start<24000 and count-idx<128:
      p+=44+sum(struct.unpack_from('<IIII',rows,p+28))
      count+=1
-    size={'quadratic':2048,'record':65536}.get(group,2048)
+    size=32768 if group=="record" and idx==0 else 2048
     f.write(f'\npub fn test_ce_vec_{name}_{idx}() -> u32:\n\tvar dst: FixedArray[u8, {size}]=fixed_new()\n\treturn ce_replay(rows: {literal(rows[start:p])}, data: {extra}, edit dst: dst.as_mut_slice())\n')
    assert p==len(rows)
    counts[group]=count

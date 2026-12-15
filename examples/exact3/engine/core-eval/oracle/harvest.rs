@@ -410,8 +410,19 @@ fn observe_wire(p: &Plan, wire: &[u8], n: usize) {
 fn main() {
     strings::harvest();
     lists::harvest();
+    more_lists();
     expressions::harvest();
     record::harvest();
+    let s=Value::str;
+    for schema in [r#"{"r":[["x",null],["y",{"l":null}]]}"#,r#"{"r":[["\ud83d\ude00",true]]}"#, r#"{"r":[["\ud83d",true]]}"#, r#"{"r":0.1e-}"#, "bad",r#"{"r":[],"r":[["a",1]]}"#]{
+        let key=Value::list(vec![s("row"),s(schema)]);
+        let value=Value::record(vec![Value::Number(3.5),Value::list(vec![s("海"), Value::NONE])]);
+        native_props::serialize(&[key,value]);
+    }
+    for xs in [vec![s("key")],vec![s("b"),Value::Bool(true),s("hide"),Value::NONE],vec![s("x"),Value::Number(f64::INFINITY)]]{
+        native_props::serialize(&xs);
+        untyped(&Value::list(xs), &mut String::new());
+    }
     format_locales::harvest();
     untrusted::harvest();
     let mut seed = 41u64;
@@ -450,5 +461,36 @@ fn main() {
                 t.as_bytes(),
             )
         }
+    }
+}
+fn more_lists(){
+    use ce::lists::*;
+    for xs in [
+        vec![],vec![Value::Number(-3.),Value::Number(7.)],
+        vec![Value::str("海"),Value::Bool(false),Value::Number(-0.)],
+        vec![Value::str("A"),Value::Unit],
+        vec![Value::list(vec![Value::Bool(true)]),Value::list(vec![Value::NONE])],
+        vec![Value::list(vec![]),Value::Number(1.)]
+    ]{
+        let a=seq(&xs);
+        let v=sum(&xs).map(Value::Number);
+        vecrow("lists",17,0,0,v.is_none() as u64,&a,&[],&[],&v.as_ref().map(val).unwrap_or_default());
+        vecrow("lists",18,0,0,0,&a,&[],&[],&(flat_len(&xs).unwrap_or(usize::MAX) as u32).to_le_bytes());
+        vecrow("lists",19,0,0,0,&a,&[],&[],&seq(&flat(&xs)));
+        for limit in [0,4,100]{
+            let mut out=String::from("*");
+            let status=match join_into(&xs,"|",limit,&mut out){Ok(())=>0,Err(JoinError::Type)=>1,Err(JoinError::TooLong)=>2};
+            vecrow("lists",20,limit as u64,0,status,&a,b"|",b"*",out.as_bytes())
+        }
+    }
+    let mut seed=1u64;
+    for n in 0..32{
+        let mut keys=vec![];
+        for _ in 0..n{
+            seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            keys.push(Value::Number((seed%7) as f64));
+        }
+        let xs:Vec<_>=(0..n).map(|i|Value::Number(i as f64)).collect();
+        lists_observer::sort_by(&xs,&keys,n%2==0);
     }
 }
