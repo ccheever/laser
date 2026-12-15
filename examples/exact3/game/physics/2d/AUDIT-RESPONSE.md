@@ -32,7 +32,7 @@ compares the optimized native interface with the pinned Rust methods
 over 26,364 normal solves, 4,394 captures and 20,592 row updates. It
 produced 4,036 differences before the fixes and zero afterward. This
 matrix is a supplement to the fixed cases. It does not run on wasm.
-Only two NaN results compare equal by class. A NaN versus a number fails.
+NaNs compare equal regardless of payload. A NaN versus a number fails.
 
 ## 3. Accepted mutations
 
@@ -84,6 +84,12 @@ It changes only scratch compiler output. Ordinary Cargo results remain
 separate. The [case log](oracle/calls.jsonl) gives the successful K
 operations per test and the evidence separates direct calls from
 operations reached only inside K.
+
+The trace observed successful K returns in 249 of 279 cases. The 65
+directly observed entries and the nine reached only inside K cover
+all 74 exports. The nested calls were apply, query_point, record_contact,
+refresh, response, solve, speed, warm and wide_bytes. The two failing
+cases were the saved-world fixture and the ignored clamp control.
 
 ## Scope
 

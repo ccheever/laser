@@ -389,3 +389,50 @@ component checks passed separately. After merging the coordinator,
 271 LLP documents. The crate remains partial. Cross-target validation
 covers the numerical library, not a self-contained engine or the full
 architecture digest.
+
+## Independent audit on 9d7587d8
+
+This section supersedes the earlier scalar completion claim and the
+numbers above. The [audit response](AUDIT-RESPONSE.md) describes the
+regressions, branch changes and reproduction steps. The live row and
+body arrays, endpoint selection, velocity scatter and count conversion
+for the standalone refresh helper remain in Rust. No implementation
+file has a complete claim.
+
+The first solver regression run compared 2,262 Rust cases and four
+transport cases through the native ABI and failed on 20 answers. The
+generated cross product exposed 4,036 differences, comprising 3,650
+normal solves, 168 captures and 218 state transitions. After fixing
+the floor, minimum, warm start and response predicates, another case
+with a NaN position showed that the order of a maximum matters.
+Bounding each length separately preserves the finite operand. The
+result now agrees on all 51,350 generated inputs. The Rust code
+computes the expected answer for each invocation. This compares the
+actual scalar row methods in a scratch module, with no shared result
+table or K-generated answers.
+
+A fresh 40-change sample found two additional equality and state
+preservation gaps. A rounded equality and two mid-step refreshes
+now expose them. The repeated sample refused all 40 changes.
+The deterministic sample is limited and can miss other behaviors.
+
+The Rust-free build used a relocated archive with the checked-in
+planar sources, sibling game dependencies and base snapshot. With
+RUST_TREE empty the resulting joined program was byte-identical to
+the one used for integration. The live snapshot check also compares
+all vendored game sources, including declarations outside the joined
+dependency closure. There is no local replacement for those files.
+
+The trace builds an additional instrumented copy in scratch. It hooks
+successful returns in generated C and successful status checks in the
+Rust bindings separately. The first observation of an operation on
+each thread is sufficient. The case's captured output includes its
+worker threads. Rust called 65 entries directly and K reached another
+nine internally. The trace reached all 74 across 249 of 279 cases.
+Thirty cases have no observation. An operation returning a successful
+ABI status may still report a domain refusal as its value.
+
+Nine optimized triples on 200,000 square validations gave median
+times of 5.760 ms for Rust, 6.594 ms for K and 5.756 ms for the
+second Rust run. The combined peak was 12,136 KiB on Linux. The
+[raw timings](oracle/bench.txt) include both orders in each triple.
