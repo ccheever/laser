@@ -25,12 +25,11 @@ def join():
 def replay(raw):
     return raw+Path("oracle/private.lsrk").read_text()+"\n"+Path("oracle/vectors.lsrk").read_text()
 
-def focused(source, file):
+def focused(source, file=None, case=None):
     # Slice at whole declarations only. Include every test reaching a
     # declaration in the target file, even through other modules. Keep
     # a generated Rust case for files tested solely by private probes.
-    import re
-    assert file in Path("order").read_text().split()
+    assert (file is None)!=(case is None)
     decl=r"^(?:pub )?(?:fn|record|sum|const) (\w+)"
     parts={}
     for body in re.split(r"(?m)(?=^(?:pub )?(?:fn|record|sum|const) )",source.replace("@export_abi\n","")):
@@ -39,16 +38,20 @@ def focused(source, file):
             assert m[1] not in parts
             parts[m[1]]=body
     deps={name:set(re.findall(r"\b\w+\b",body)) & parts.keys() for name,body in parts.items()}
-    touched=set(re.findall(decl,Path(file).read_text(),re.M))
-    assert touched and touched<=parts.keys()
-    while True:
-        callers={name for name,uses in deps.items() if uses & touched}
-        if callers<=touched: break
-        touched.update(callers)
-    tests={name for name in touched if name.startswith("test_")}
-    assert tests,file
-    tests.add("test_cr_gates")
-    keep=set(re.findall(decl,Path(file).read_text(),re.M)) | tests
+    if case is not None:
+        keep={"test_cr_"+case}
+    else:
+        assert file in Path("order").read_text().split()
+        touched=set(re.findall(decl,Path(file).read_text(),re.M))
+        assert touched and touched<=parts.keys()
+        while True:
+            callers={name for name,uses in deps.items() if uses & touched}
+            if callers<=touched: break
+            touched.update(callers)
+        tests={name for name in touched if name.startswith("test_")}
+        assert tests,file
+        tests.add("test_cr_gates")
+        keep=set(re.findall(decl,Path(file).read_text(),re.M)) | tests
     while True:
         need=set().union(*(deps[name] for name in keep))
         if need<=keep: break

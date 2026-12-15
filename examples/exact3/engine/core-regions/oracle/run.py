@@ -51,7 +51,7 @@ def install(source, target):
     if not target.exists() or source.read_bytes()!=target.read_bytes():
         shutil.copyfile(source, target)
 
-from join import join, replay
+from join import join, replay, focused
 
 def build():
     abi.mkdir(exist_ok=True)
@@ -69,8 +69,8 @@ def reset():
 def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
 
-report["rustc"]=run("rustc","--version",cwd=rust).strip()
 reset()
+report["rustc"]=run("rustc","--version",cwd=ws).strip()
 original=(rust/"engine/core-regions/src/template/delivered.rs").read_text()
 body=original[original.index("    fn body("):original.index("    /// Each instruction")]
 install(Path("oracle/adapter/projection.rs"),crate/"examples/harvest/projection.rs")
@@ -106,13 +106,18 @@ assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
 def reject_mutant(pair):
     index,line=pair
-    case,old,new=line.split("\t")
-    assert old in raw,old
+    file,case,old,new=line.split("\t")
+    assert file in Path("order").read_text().split()
+    unit=Path(file).read_text()
+    assert unit.count(old)==1 and raw.count(unit)==1, (file,old)
+    changed=raw.replace(unit,unit.replace(old,new),1)
     mutant=work/f"mutant{index}.lsrk"
-    chunks = re.split(r"(?m)(?=^(?:pub )?fn )",suite)
-    subset="".join(f for f in chunks if not f.startswith("pub fn test_") or f.startswith("pub fn test_cr_"+case+"("))
+    # Retain the assigned test and its transitive declarations. A passing
+    # build of the entire unmodified suite is required above.
+    subset=focused(changed+suite,case=case)
+    assert subset!=focused(raw+suite,case=case), (file,case,old)
     assert subset.count("pub fn test_")==1
-    mutant.write_text(raw.replace(old,new,1)+subset)
+    mutant.write_text(subset)
     args=[laser,"test",str(mutant),"--json"]
     command=shlex.join(args).replace(str(lane),"$LANE_ROOT").replace(laser,"$LASER")
     print(command,flush=True)
@@ -146,6 +151,7 @@ section=report["rung3"]={"scope":"partial adapter"}
 ws=work/"exact"
 crate=ws/"engine/core-regions"
 reset()
+assert run("rustc","--version",cwd=ws).strip()==report["rustc"]
 integrate(run, section, abi, ws, work)
 report["scaffolding_lines"]={"check.sh":len(Path("check.sh").read_text().splitlines())}
 for f in sorted(Path("oracle").rglob("*")):
