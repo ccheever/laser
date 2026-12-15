@@ -22,9 +22,39 @@ macro_rules! make {
         }
     }};
 }
+macro_rules! merge {
+    ($lib:ident) => {{
+        use $lib::Ty;
+        let types = [
+            Ty::Number,
+            Ty::Enum(vec!["blue".into(), "rouge".into(), "茶".into()]),
+            Ty::from_roster("list<Entry>"),
+            Ty::Option(Box::new(Ty::from_roster("Geometry"))),
+        ]
+        .map(|t| Ty::BoundedList(Box::new(t), 9));
+        let rhs = Ty::BoundedList(Box::new(Ty::Unknown), 4);
+        move |j: usize| {
+            let t = black_box(&types[j % 4]);
+            let joined = t.concatenated(black_box(&rhs)).unwrap();
+            let flat = joined.flattened();
+            let yes = t.matches_roster(black_box("list<number>"));
+            let s = joined.to_string();
+            black_box(s).len() as u64 + u64::from(yes) + u64::from(black_box(flat).is_some())
+        }
+    }};
+}
 fn main() {
-    let stock = make!(contract_types);
-    let adapted = make!(adapted_types);
+    if std::env::args().nth(1).is_some() {
+        sample(
+            "list-and-roster",
+            merge!(contract_types),
+            merge!(adapted_types),
+        )
+    } else {
+        sample("depth", make!(contract_types), make!(adapted_types))
+    }
+}
+fn sample(_name: &str, stock: impl Fn(usize) -> u64, adapted: impl Fn(usize) -> u64) {
     let arms: [&dyn Fn(usize) -> u64; 3] = [&stock, &stock, &adapted];
     for j in 0..4 {
         assert_eq!(stock(j), adapted(j));
@@ -45,7 +75,7 @@ fn main() {
             {
                 let after = trace::snapshot();
                 println!(
-                    "depth arm {at} allocations {} bytes {} per four calls",
+                    "{_name} arm {at} allocations {} bytes {} per four calls",
                     after.0 - before.0,
                     after.1 - before.1
                 );

@@ -30,9 +30,9 @@ counts. Run `./check.sh audit` for the independent seeded mutations.
 No floating-point results cross the interface. The literal classifier
 consumes raw bits, including both zero signs, and refuses all NaNs.
 The group uses the parent oracle's runner, Wasm launcher, checker
-benchmark and allocation meter. Local scaffolding is 967 Rust oracle
-lines, 741 Rust adapter lines, 281 Rust lines of shared input projection,
-58 Rust benchmark lines, 234 Python lines, 265 K test lines and 24 shell
+benchmark and allocation meter. Local scaffolding is 1,689 Rust oracle
+lines, 1,537 Rust adapter lines, 323 Rust lines of shared input projection,
+88 Rust benchmark lines, 329 Python lines, 537 K test lines and 24 shell
 lines. Generated bindings and vectors are excluded.
 
 `Ty::fmt` delegates to `ct_ag_display`, `Ty::unify` to `ct_ag_unify`
@@ -49,3 +49,24 @@ projection of the existing declarations. K checks cycles in enum order,
 prepares the field resolution plan and requests constructor arguments.
 The driver retains the shape map. The check preserves the inline
 mixed-cycle test byte for byte in the replacement.
+
+
+`Shapes::resolve_value` uses the held-value gate in `ct_ag_hold` after
+resolution. `Ty::concatenated` and `Ty::flattened` use `ct_ag_combine`.
+`Shapes::reads_length_field` reads the field marks with `ct_ag_mark`.
+`ct_ag_observe` owns the two prefixes and rejects conflicting uses of
+a site. Rust retains the mutex and storage. K selects argument order,
+callback scope, literal-number interpretation, diagnostics and which
+inference service to call. The adapter still asks the surrounding
+checker for expression types, arity wording and captured bindings.
+
+`ct_ag_accept` chooses the next operand and expected type. `ct_ag_member`
+renders refusals using the vendored suggestion routine. `ct_ag_authored`
+handles the second comparison pass and decides when to restore the
+original error. The adapter projects syntax and executes requests.
+
+In addition to the vector run, `./check.sh generated` compares roster
+queries and type display directly with release Rust. `./check.sh skip`
+checks that removing each generated binding changes at least one
+observation. Both run in the default check. Standalone `./check.sh build`
+needs the parent K files and the compiler, with no reference tree.

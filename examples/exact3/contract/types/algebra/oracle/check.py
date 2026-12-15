@@ -32,6 +32,7 @@ def harvest():
     src=work/"reference"
     shutil.copytree(ctx.src,src)
     shutil.copy(oracle/"harvest.rs",src)
+    shutil.copy(oracle/"list_cases.rs",src)
     shutil.copy(oracle/"length_input.rs",src)
     shutil.copy(oracle/"ty_input.rs",src)
     shutil.copy(oracle/"tag_input.rs",src)
@@ -82,6 +83,7 @@ def replay(code):
     print(count,"vectors",n,"tests per arm")
     for line in (oracle/"mutations.tsv").read_text().splitlines():
         label,old,new=line.split("\t")
+        old,new=(s.replace("\\n","\n") for s in (old,new))
         assert code.count(old)==1,(label,old)
         path.write_text(code.replace(old,new)+tests)
         result=json.loads(ctx.run(ctx.laser,"test",path,"--json",reject=True))
@@ -111,32 +113,32 @@ def overlay():
     mirror(ctx.rust/"contract",tree/"contract",{"types"})
     types=tree/"contract/types"
     shutil.copytree(ctx.rust/"contract/types",types)
-    src=types/"src"
-    for p in (oracle/"adapter").glob("*.rs"):
-        shutil.copy(p,src/p.name)
-    shutil.copy(oracle/"length_input.rs",src)
-    shutil.copy(oracle/"ty_input.rs",src)
-    shutil.copy(oracle/"tag_input.rs",src)
-    shutil.copy(oracle/"enum_input.rs",src)
-    tagged="tagged_enums.rs"
-    original=(ctx.src/tagged).read_text()
-    marker="#[test]\nfn mixed_cycles_follow_resolved_field_types()"
-    assert original.count(marker)==1
-    with (src/tagged).open("a") as f:f.write("\n"+original[original.index(marker):])
-    lib=src/"lib.rs"
-    marks="id_prints: Arc<std::sync::Mutex<std::collections::BTreeSet<Span>>>"
-    assert lib.read_text().count(marks)==1
-    lib.write_text(lib.read_text().replace(marks,"id_prints: Arc<std::sync::Mutex<Vec<u32>>>"))
-    limit=re.search(r"const CT_AG_LIMIT: u32=(\d+)",(group/"bounds.lsrk").read_text())[1]
-    with (src/"bounds.rs").open("a") as f:f.write(f"\n/// Maximum nesting of a value.\npub const MAX_TYPE_DEPTH:u32={limit};\n")
-    with (src/"lib.rs").open("a") as f:f.write("\nmod ag;\n")
+    from install import install
+    install(types/"src",group,ctx.src)
     return tree
+
+def generated(tree):
+    stage=ctx.step("generated")
+    ctx.build_reference()
+    src=work/"generated"
+    shutil.copytree(tree/"contract/types/src",src)
+    shutil.copy(oracle/"generated.rs",src)
+    with (src/"lib.rs").open("a") as f:
+        f.write("\nmod generated; fn main(){generated::run()}\n")
+    args=[x for lib in ctx.REFERENCE for x in ("--extern",ctx.external(lib.replace("-","_")))]
+    ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),*args,
+            "--extern",f"algebra_ffi={work}/libalgebra_ffi.rlib","-o",work/"roster",cwd=ctx.rust)
+    stage["per_entry"]=int(ctx.run("./roster"))
+    stage["generator"]=ctx.sha(oracle/"generated.rs")
+    assert stage["per_entry"]>=1_000_000
+    print("Generated roster and display",stage["per_entry"])
 
 def integrated():
     tree=overlay()
     if not sys.argv[1:]:
         import bypass
         bypass.compare(ctx,oracle,tree)
+        generated(tree)
     stage=ctx.step("rung3")
     stage["bypassed"]=[p.name for p in sorted((oracle/"adapter").glob("*.rs")) if (ctx.src/p.name).is_file()]
     stage["adapter"]={p.name:ctx.sha(p) for p in sorted((oracle/"adapter").glob("*.rs"))}
@@ -164,6 +166,7 @@ def main():
         build(code)
         return bench.measure(ctx,overlay(),oracle)
     if mode==["build"]:return build(code)
+    if mode==["generated"]:build(code);return generated(overlay())
     if mode==["overlay"]:build(code);return integrated()
     if mode==["test"]:return replay(code)
     vectors=harvest()

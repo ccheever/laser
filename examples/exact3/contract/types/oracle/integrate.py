@@ -11,8 +11,8 @@ def mirror(path, dst, skip):
         if item.name not in skip and not link.is_symlink():
             link.symlink_to(item)
 
-def overlay(run, rust, root, work):
-    shadow = work/"integration"
+def overlay(run, rust, root, work, folder="integration"):
+    shadow = work/folder
     mirror(rust,shadow,{"contract","Cargo.lock","Cargo.toml","target"})
     for name in ["Cargo.lock","Cargo.toml"]:
         shutil.copy(rust/name,shadow/name)

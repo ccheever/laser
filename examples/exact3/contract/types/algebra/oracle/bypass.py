@@ -23,6 +23,7 @@ def compare(ctx,oracle,tree):
     for folder,name in [(work/"reference","before"),(src,"after")]:
         shutil.copy(oracle/"bypass.rs",folder)
         shutil.copy(oracle/"harvest.rs",folder)
+        shutil.copy(oracle/"list_cases.rs",folder)
         path=folder/"lib.rs"
         code=path.read_text().removesuffix("\nmod harvest;\nfn main(){harvest::run();}\n")
         path.write_text(code+"\nmod harvest;\nmod bypass;\nfn main(){harvest::run();bypass::run();}\n")

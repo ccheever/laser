@@ -335,6 +335,8 @@ pub fn test_ct_ag_accept_protocol() -> bool:
 	p[7]=0
 	p[9]=1
 	if ct_ag_accept(p.as_slice())!=6: return false
+	p[9]=2
+	if ct_ag_accept(p.as_slice())!=1: return false
 	p[9]=0
 	p[2]=6
 	if ct_ag_accept(p.as_slice())!=8: return false
@@ -355,6 +357,9 @@ pub fn test_ct_ag_accept_protocol() -> bool:
 	p[6]=8
 	p[1]=9
 	if ct_ag_accept(p.as_slice())!=14: return false
+	p[6]=3
+	if ct_ag_accept(p.as_slice())!=0: return false
+	p[6]=8
 	p[7]=6
 	if ct_ag_accept(p.as_slice())!=0: return false
 	p[8]=1
@@ -370,9 +375,14 @@ pub fn test_ct_ag_accept_protocol() -> bool:
 	p[0]=1
 	p[1]=7
 	if ct_ag_accept(p.as_slice())!=4: return false
+	p[9]=1
+	if ct_ag_accept(p.as_slice())!=1: return false
+	p[9]=0
 	p[0]=2
 	p[2]=6
 	if ct_ag_accept(p.as_slice())!=17: return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if ct_ag_member(p: p.as_slice().take(2), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
 	p[2]=1
 	p[1]=0
 	return ct_ag_accept(p.as_slice())==3
@@ -407,11 +417,11 @@ pub fn test_ct_ag_variant_loans() -> bool:
 	p[0]=4
 	if ct_ag_variant(p: p.as_slice().take(11), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
 	p[0]=1
+	p[2]=0
+	p[4]=0
 	p[1]=2
 	if ct_ag_cycles(p: p.as_slice().take(6), pool: b"", edit z: z.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
 	p[1]=0
-	p[2]=0
-	p[4]=0
 	p[5]=1
 	p[7]=2
 	p[9]=1
@@ -480,6 +490,11 @@ pub fn test_ct_ag_list_requests() -> bool:
 	if ct_ag_list(p: p.as_slice(), a: b"slice", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x5200000000: return false
 	if ct_ag_list(p: p.as_slice(), a: b"indexOf", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x5300000000: return false
 	p[0]=1
+	p[2]=3
+	p[6]=1
+	if ct_ag_list(p: p.as_slice(), a: b"range", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x1100000000: return false
+	p[6]=6
+	if ct_ag_list(p: p.as_slice(), a: b"range", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x1200000000: return false
 	p[2]=10
 	if ct_ag_list(p: p.as_slice(), a: b"length", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xd00000000: return false
 	p[0]=6

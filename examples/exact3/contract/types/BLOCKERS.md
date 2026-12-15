@@ -2,9 +2,13 @@
 
 ## Friction
 
-Compiler 378c10b8 imports integer layouts only. This works for CtTy
-projections. Native scalar and slice calls can import individual rows.
-Shared arena calls still need a join. Reproducer and evidence follow.
+Update 3 (2f0700f0) resolves the imported Pair example on native
+and wasm32. The earlier output below describes the original failure.
+A record result needs the explicit import in both files. Without it
+the reduction in result.lsrk now reports `LSR0203 missing type Pair`.
+Adding `from "pair.lsrk" import Pair` fixes it. Retesting key_use
+and choice_use still yields LSR0203. The public bool field remains
+unsupported. None of those signatures is needed by the current graph.
 
 ### Literal messages
 
@@ -351,9 +355,9 @@ No lead source needs a local copy of a shared type.
 
 ## Adoption
 
-Nine workloads regressed. Warm field positions and type lookups
-remain unresolved. The integrated checker took 40.46% longer, with
-a paired 95% interval of +35.28% to +41.68%. Requested bytes rose
-from 166,300 to 211,060 per check. See research.md for controls and
-limitations and [the raw samples](oracle/bench-syntax.txt). Keep Rust.
-The lane brief excludes reviewers. The coordinator owns rung 4.
+On compiler update 3 all ten [lead workloads](oracle/bench-update3.txt)
+regressed. The [joined checker](oracle/bench-joined.txt) took 54.33%
+longer, with a paired 95% interval of +52.59% to +56.40%. Requested
+bytes rose from 166,300 to 241,736 per check. Keep Rust. See research.md
+for controls and limitations. The lane brief excludes reviewers.
+The coordinator owns rung 4.

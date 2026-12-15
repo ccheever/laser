@@ -44,7 +44,7 @@ finite_contains	if p[i]==0: return 1	if p[i]==3: return 1
 finite_bound	want==9 and p[3]>p[4]: return 0	want==9 and p[3]>=p[4]: return 0
 finite_match	if reply!=7: return 0	if reply==7: return 0
 finite_operand	if form==2 and p[10]==2	if form==2 and p[10]!=2
-finite_member	if p[0]==2: return 0x200000000	if p[0]==2: return 0x100000000
+finite_member	if p[0]==2: return 0x200000000\n	if p[0]==2: return 0x100000000\n
 finite_assign	p[3]==9 and p[4]>max	p[3]==9 and p[4]>=max
 finite_initializer	if p[0]==1: pos=as_u32(ct_ag_msg	if p[0]==0: pos=as_u32(ct_ag_msg
 finite_suggest	if found<ends.len:	if found>ends.len:

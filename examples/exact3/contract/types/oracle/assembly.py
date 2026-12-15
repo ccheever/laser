@@ -95,7 +95,8 @@ def join(ctx):
     step["inputs"]={str(p):ctx.sha(p) for p in files+pieces.inputs()}
     step["landed"]=[n for n in names if production(n)]
     (ctx.work/"ct.lsrk").write_text(code)
-    for target,args,output in [("native",[],["--static-lib","libjoined.a"]),
+    (ctx.work/"combined").mkdir()
+    for target,args,output in [("native",[],["--static-lib","libjoined.a","--emit-abi","combined"]),
                                ("wasm32",["--target=wasm32"],["-o","ct.wasm"])]:
         step[target]=ctx.verify("ct.lsrk",*args)
         ctx.run(ctx.laser,"build","ct.lsrk","--lean","--release",*args,*output)
