@@ -5,3 +5,12 @@ pub fn test_web_styles_sticky() -> bool:
 	if web_styles_byte(edit dst: dst.as_mut_slice(), pos: -3, c: 10)!= -3: return false
 	if not web_styles_equal(a: b"ab", b: b"ab"): return false
 	return not web_styles_equal(a: b"ab", b: b"a")
+
+fn web_styles_match_offset(s, needle: Slice[u8]) -> bool:
+	return s.len>=2 and needle.len<=s.len-2 and s.eq_at(2,needle)
+
+pub fn test_web_styles_runtime_needle() -> bool:
+	if web_styles_equal(a: b"same", b: b"sale"): return false
+	if web_styles_match_offset(s: b"12aaab", needle: b"aaaa"): return false
+	if web_styles_match_offset(s: b"12aaab", needle: b"aaabz"): return false
+	return web_styles_match_offset(s: b"12aaab", needle: b"aaab")

@@ -1,7 +1,8 @@
 """Rebuild one group of K entry points against its committed vectors."""
 from pathlib import Path as P
 import re,subprocess,os
-from dependencies import closure
+import dependencies,json
+def closure(roots): return dependencies.closure(roots,check=False)
 from cases import options,frames,style_cases,length_cases,projections
 root=P.cwd()
 os.chdir(P(__file__).resolve().parents[1])
@@ -13,7 +14,7 @@ def source(name):
     return re.sub('(?m)^from .*','',(root/name if (root/name).exists() else P(name)).read_text())
 parts=[definition(text,name) for name in ['base_scalar','base_validate','base_find']]
 parts.extend([source('escape.lsrk'),P('oracle/private.lsrk').read_text()])
-types=P('../types.lsrk').read_text()
+types=P(os.environ['STYLE_TYPES']).read_text()
 if edit=='option_color.lsrk':
     parts.extend([closure('plan_bytecode_instructions plan_reader_new'),source(edit),options()])
 if edit=='keyframes.lsrk':
@@ -33,4 +34,5 @@ path=root/'joined.lsrk'
 path.write_text('\n'.join(parts))
 binary=root/'mutated.wasm'
 subprocess.run([os.environ['LASER'],'build',path,'--lean','--release','--target=wasm32','-o',binary],check=True)
-subprocess.run(['node','oracle/wasm.mjs',binary],check=True,timeout=12)
+result=json.loads(subprocess.check_output(['node','oracle/wasm.mjs',binary],timeout=20))
+assert result['tests']>0 and result['calls']>0

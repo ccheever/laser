@@ -35,10 +35,22 @@ def harvest():
     with (tree/'web/src/keyframes.rs').open('a') as f:
         f.write('\n#[cfg(test)]\ninclude!("frames.rs");\n')
     shutil.copyfile('oracle/frames.rs',tree/'web/src/frames.rs')
+    with (tree/'web/src/styles.rs').open('a') as f:
+        f.write('\n#[cfg(test)]\ninclude!("generate.rs");\n')
+    shutil.copyfile('oracle/generate.rs',tree/'web/src/generate.rs')
     log = run('cargo' ,'test','--offline','--locked','-p','exact-static-web','--lib',
               'harvest_styles_vectors',cwd=tree,
               env=dict(env,STYLE_FRAMES=str(work/'frames.jsonl'),STYLE_OPTIONS=str(work/'options.jsonl'),STYLE_VECTORS=str(work/'vectors.jsonl'),STYLE_TABLE=str(work/'table.jsonl')))
-    assert '2 passed' in log
+    stage['harvest_tests']=re.findall(r'(?m)^test (\S*harvest_styles_vectors\w*) \.\.\. ok$',log)
+    assert len(stage['harvest_tests'])==4 and '4 passed' in log, log[-1000:]
+    run('rustc','--edition=2021','-Awarnings','-O','oracle/readers.rs','-L',work,'-lstatic=webstyles','-o',work/'readers',
+        env=dict(env,BINDINGS=str(work/'webstyles.rs')))
+    stage['readers']={}
+    for name in ('lengths','options','frames'):
+        result=json.loads(run(work/'readers',name,cwd=work))
+        assert result['inputs']>=1000000 and result['differences']==0
+        stage['readers'][name]=result
+        print(name,result,flush=True)
     fixture=work/'stock-cases.json'
     log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib',
             'styles_cases_for_the_browser','--','--include-ignored',cwd=tree,
@@ -49,7 +61,7 @@ def harvest():
     if mode=='harvest': stock.write_text(digest+'\n')
     assert digest==stock.read_text().strip()
     stage['stock_browser_sha256']=digest
-    for name in ['vectors.jsonl','table.jsonl','options.jsonl','frames.jsonl','styles.jsonl','layout.jsonl','aux.jsonl','lengths.jsonl','fonts.jsonl','controls.jsonl']:
+    for name in ['names.jsonl','vectors.jsonl','table.jsonl','options.jsonl','frames.jsonl','styles.jsonl','layout.jsonl','aux.jsonl','lengths.jsonl','fonts.jsonl','controls.jsonl']:
         data = (work/name).read_bytes()
         dest = P('oracle')/name
         if mode=='harvest':
@@ -89,6 +101,11 @@ def stage_source():
 def verify(source):
     src=work/'webstyles.lsrk'
     src.write_text(source)
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|record|const|enum) (\w+)',source)
+    assert len(names)==len(set(names)) and 'Slice[i64]' not in source
+    stage['declarations']=len(names)
+    stage['runtime_needles']=len(re.findall(r'\.eq_at\([^,]+,\s*(?!b")\w+',source))
+    stage['largest_fixed_count']=max(map(int,re.findall(r'FixedArray\[\w+,\s*(\d+)\]',source)))
     for target in ['native64','wasm32']:
         result=json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
         assert result['ok'] and result['lean_certify_ok']
@@ -141,7 +158,7 @@ stage=evidence['rung1']=dict(commands=[])
 evidence['rustc']=run('rustc','--version').strip()
 source=stage_source()
 evidence['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
-if mode!='harvest': verify(source)
+verify(source)
 if mode in ('integrate','scoped'):
     prior=json.loads(P('evidence.json').read_text())
     for key in ('compiler_pin','rust_pin','rustc','source_sha256','host'):
