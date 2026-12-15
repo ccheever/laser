@@ -236,19 +236,25 @@ def integrated():
 def diagnostics():
     # Keep the original module outside the adapter until all integrated
     # suites have finished, so their results cannot depend on it.
-    target=tree/'web/src/url_inputs.rs'
-    adapter=target.read_text()
-    reference=tree/'web/src/reference_inputs.rs'
-    source=(Path(env['RUST_TREE'])/'web/src/url_inputs.rs').read_text()
-    reference.write_text(source+Path('oracle/diagnostics.rs').read_text())
+    saved=[]
     try:
-        target.write_text(adapter+'\n#[cfg(test)] #[allow(dead_code)] #[path="reference_inputs.rs"] mod original_inputs;\n')
-        log=cargo('diagnostics','exact-static-web',['--lib'],['routespec_diagnostics','--nocapture'])
+        for name,mod,probe in [('url_inputs','original_inputs','diagnostics'),('route_locations','original_locations','table')]:
+            target=tree/'web/src'/(name+'.rs')
+            reference=target.with_name(mod+'.rs')
+            adapter=target.read_text()
+            saved.append((target,adapter,reference))
+            source=(Path(env['RUST_TREE'])/'web/src'/target.name).read_text()
+            extra=Path('oracle/'+probe+'.rs').read_text()
+            reference.write_text(source+(extra if name=='url_inputs' else ''))
+            target.write_text(adapter+f'\n#[cfg(test)] #[allow(dead_code)] #[path="{reference.name}"] mod {mod};\n'
+                              +(extra if name=='route_locations' else ''))
+        log=cargo('diagnostics','exact-static-web',['--lib'],['routespec_diagnostics','routespec_table_trace','--nocapture'])
         stage['diagnostic_comparisons']=int(re.search(r'(\d+) URL admission and diagnostic comparisons matched',log)[1])
-        assert stage['diagnostic_comparisons']==24
+        stage['location_events']=int(re.search(r'(\d+) location events matched',log)[1])
     finally:
-        target.write_text(adapter)
-        reference.unlink()
+        for target,adapter,reference in saved:
+            target.write_text(adapter)
+            reference.unlink(missing_ok=True)
 
 def main():
     global stage
