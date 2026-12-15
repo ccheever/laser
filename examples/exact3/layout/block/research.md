@@ -894,3 +894,47 @@ Replaying the timed-out mutation and every matching location for each
 survivor with the expanded fixture rejected them all. The 48 named
 changes are enforced by the group check. The new trace matches both
 trees in the extra mixed-tree failure and the cancellation case passes.
+
+## Block frame integration
+
+The frame directory owns the transitions of the measured solver and its
+text-capable wrapper. The adapter borrows the host tree and arena, preserves
+the identity of typed callbacks and handles, and executes returned actions.
+The text wrapper can retain a scanner between calls. The measured version
+does not add that field. K chooses a factory and decides whether a previous
+spare child, shaping service or policy survives recycling. The release
+phase gives back one reference per turn and transfers an unfinished drain
+to the arena if the frame is cancelled.
+
+The first instrumented immutable tree exceeded its visit bound. The
+recorder had looked up the parent and child span again for a trace row.
+Taking the values already returned to the solver brought the stock trace
+back within the original bound. The three tree-store cases include one
+that starts directly at a measured leaf and refuses a content keyword
+before constructing any frame. That case needs the API's actual returned
+metrics and keyword decision. For that check, the layout API overlay calls
+the vendored fixed measurement and tree admission functions through
+operations 34 and 35. Both have independent skip controls. Test helpers
+for uncached recursion are reached by block_and_ifc as well as the
+separately reported ignored mixed-tree run.
+
+The oracle harvested 254,527 records including four supplemental tests.
+It deduplicates within a test before emission and across tests for the
+236,188-row fixture. Test attribution stays in the evidence. The extra
+inputs exercise the admission, margin, signed-unit, exclusion, placement,
+phase, registry, question, disposal and poll boundaries. The replay checks
+all 16 words, including cleared inactive payloads. The frame contract
+also feeds stale slots into the private transition functions.
+
+Forty independent edits per production file left five initial survivors.
+New cases distinguished unused intrinsic slots, the non-column basis,
+invalid configuration operations, missing extras on drop and adjoining
+margins on static placement. Rerunning each edit then failed the Wasm
+comparison. The group check additionally injects 42 named changes.
+
+The first complete run on 9d7587d8 passed 658 replay tests on each arm
+and 192 block and 161 parity tests natively. All 19 assigned cases had
+both recorded inputs and observed K calls. The five native skip probes
+failed the selected tests, while both executions of the stock code and
+the intact adapter passed. The full block run logged 34,181,534 calls
+to the frame adapter, apart from the two API hooks.
