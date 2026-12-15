@@ -114,3 +114,26 @@ cases passed. The aggregate now includes the four integrated tree rows.
 The lead's next standalone join includes signatures and literal rows.
 All 39 sources built for both targets, with 1,752 of 2,970 sites
 approved. See cursor/README.md for the child requests and error spans.
+
+## Seventh merge at 57ddbe47c
+
+The 44 sources built for native64 and wasm32. Lean approved 1,952
+of 3,286 sites. No shared type changes requested. The controls file
+is now in the tree manifest. Continue to follow GROUPS.tsv order.
+
+### members
+
+Accepted the R6 request. The only root rows are the ten lead files.
+The cursor copy has been removed. Keep your nine physical counts.
+The combined check validates ownership and creates the full 93-row
+coverage.csv in scratch. For groups awaiting a first ledger it
+records untouched paths. The lead brief counts the trailing empty
+split in the aggregate. Lexical replay stays in the test evidence
+independently of the owning groups' test claims.
+
+### decl
+
+The unassigned placeholder for contract/syntax/src/inline/routes.rs
+is still present in decl/coverage.csv. Delete that row. The join
+warns and excludes this placeholder, and fails on a positive claim
+from a writer outside the assignment. Keep contract/syntax/src/routes.rs.
