@@ -44,6 +44,9 @@ pub fn test_lc_inline_kept() -> bool:
 	if dst[41]!=1 or dst[42]!=0 or dst[43]!=1: return false
 	if lc_controls_inline_matches_kept(kept: b"a", current: b"aa", refresh: false, edit report: dst.as_mut_slice())!=1: return false
 	if dst[0]!=1 or dst[41]!=1: return false
+	// A single LF represents one empty row. An empty file has no rows.
+	if lc_controls_inline_matches_kept(kept: b"", current: b"\n", refresh: false, edit report: dst.as_mut_slice())!=1: return false
+	if dst[0]!=1 or dst[1]!=0 or dst[2]!=0 or dst[41]!=0: return false
 	let long=b"z\ny\nx\nw\nv\nu\nt\ns\nr\nq\np\no\nn\nm\nl\nk\nj\ni\nh\ng\nf\ne\nd\nc\nb\na\na\n"
 	if lc_controls_inline_matches_kept(kept: b"", current: long, refresh: false, edit report: dst.as_mut_slice())!=1: return false
 	if dst[0]!=26 or dst[41]!=0: return false

@@ -2,11 +2,11 @@
 
 ## Scope and evidence
 
-The lead group covers box_page, geometry, ranges and scroll_hosts. Its
-four files include 793 Rust lines. [scope.tsv](scope.tsv) and
-[GROUPS.tsv](GROUPS.tsv) also assign 98 files to the coordinator's other
-15 groups. Their bodies still run in Rust during these tests. The root
-coverage table claims only the four assigned files. The stock corpus is
+Frames covers box_page, geometry, ranges and scroll_hosts, or 793 Rust
+lines. The lead also owns the 13 [inline files](inline/coverage.csv)
+with 2,468 Rust lines. [scope.tsv](scope.tsv) and [GROUPS.tsv](GROUPS.tsv)
+reserve the remaining 85 files for 14 other writers. The root coverage
+table claims only frames. Each additional group records its own results. The stock corpus is
 a binary. The real cross-crate consumer includes box_page.rs by path
 in layout/parity. See [README.md](README.md) for the ownership boundary.
 
@@ -72,7 +72,7 @@ measurement owner uses the separate native owner build.
 
 ## Dependencies and authoring
 
-Base snapshot 005 supplies cursor, decimal, UTF-8 and JSON token routines.
+Base snapshot 006 supplies cursor, decimal, UTF-8 and JSON token routines.
 No Rust JSON parser runs on the forwarded path. The only local dependency
 projection is the overflow part of document::computed in
 frames/scroll_hosts.lsrk. It applies element defaults and the sorted
@@ -160,3 +160,21 @@ Repeating those layouts increased posts to 256 while lookups stayed at 128.
 All 26 named behavioral mutations in the gate produced a test failure.
 The full command exited 3 after writing [evidence.json](evidence.json).
 It preserves the upstream regression even when both diagnostics match.
+
+## Integration after the group split
+
+The native and Wasm probes import all 28 shared records as scratch siblings,
+pass each record to a different module and back, and check all 159 fields.
+Imports can replace concatenation for these declarations. The owner build
+requires a standalone module and the shared layout helpers reference private
+constants. Those boundaries still need a scratch join. The aggregate also
+joins the portable sources to expose duplicate definitions before integration.
+
+[Inline research](inline/research.md) describes the two independent
+tree projections, external job callbacks and omitted-rule comparisons.
+The additional debug-only failure concerns the same eight BreakSpaces
+cases. With every rule enabled they already differ from the capture.
+Consequently the omitted-rule witness excludes them and reports them
+gone from the kept list. Both diagnostics come from the unmodified tests.
+The base 006 SHA-256 implementation is used unchanged by inline. Only
+the temporary build normalizes indentation.

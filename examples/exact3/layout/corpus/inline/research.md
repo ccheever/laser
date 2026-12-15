@@ -27,3 +27,33 @@ and a public end-of-enumeration probe. A 12-fault sample per source using
 seed 1186 caught all 156 generator changes. This sample covers the generator
 and its helpers only. The fixed local storage is sized for this finite set.
 It is not a general-purpose document allocator.
+
+## Public tree and control checks
+
+The shared exchange layout is verified separately. A Rust traversal uses
+the actual Kind ordinals, layout enums, property payloads and child lists.
+The oracle compares every word to lc_inline_tree, including unused fields,
+offsets and lengths. It also checks short capacity on each output, one at
+a time. The biggest observed tree had ten nodes. Fixed local arrays can
+accommodate 16. The finite schedules make the 512-word draft sufficient.
+Neither an arbitrary tree nor an unbounded new generator can assume that
+limit. The separate span constructor validates the length algebra before
+writing the first word.
+
+The original two paragraph test modules drove 62 jobs and 128 polls, with
+191 tickets. One job refused. The seven original omitted-rule pairs
+produced 3,208 comparison decisions and 149 candidates. Removing controls
+which already differed left 114 ordered witness rows. No natural trace
+lost a previously published box. The separate private tests cover equal,
+disjoint and overlapping unpublished lists, loss before baseline exclusion,
+unreadable applied frames, and short buffers.
+
+The complete supplementary run covers 17 K files, 12 changes per file.
+All 204 changes were refused after adding tests for empty lines, prefix
+ordering, the largest encodable span, digest output and exact work buffers,
+the run cursor and exact witness capacity. The original mixed lost-box
+test had as many equal as unequal indices and accepted an inverted
+membership check. An equal-list case now distinguishes that change.
+The last-line loop uses a 64-bit cursor so an implicit delimiter beyond
+a maximum-length byte slice cannot wrap. The sample is recorded in
+[oracle/mutation-sample.tsv](oracle/mutation-sample.tsv).

@@ -35,6 +35,18 @@ cases.lsrk	17	1	<	<=	refused	2	if group==10 and index<144: n=lc_controls_wrappin
 cases.lsrk	21	1	group==14 and index<208	false	refused	2	if group==14 and index<208: n=lc_controls_paragraph_edges_placed(edit w: scratch.as_mut_slice(), i: as_i32(index))
 cases.lsrk	21	1	==	!=	refused	2	if group==14 and index<208: n=lc_controls_paragraph_edges_placed(edit w: scratch.as_mut_slice(), i: as_i32(index))
 cases.lsrk	25	1	<	<=	refused	0	for j in 0..<end: dst[j]=scratch[j]
+compare.lsrk	21	1	or	and	refused	4	return lci_same(a: family, b: LC_CONTROLS_PARAGRAPH_EDGES_FAMILY) or lci_same(a: family, b: LC_CONTROLS_PARAGRAPH_EDGES_PLACES)
+compare.lsrk	25	1	dst.len<32	false	refused	4	if dst.len<32: return false
+compare.lsrk	67	1	>	>=	refused	4	if stop<s.len and stop>begin and s[stop-1]==13: return stop-1
+compare.lsrk	82	1	<	<=	refused	0	for i in 0..<field.len:
+compare.lsrk	96	1	not	(removed)	refused	4	if split==end or not lci_field(data:, field: name, begin:, end: split): return 2
+compare.lsrk	102	1	third<end	false	refused	4	if third<end: row[1]+=1
+compare.lsrk	108	1	not frames	true	refused	4	if not frames: return 2
+compare.lsrk	119	1	a[start+j]>b[lo+j]	false	refused	4	if a[start+j]>b[lo+j]: return 1
+compare.lsrk	129	1	<	<=	refused	4	while cursor<as_u64(b.len):
+compare.lsrk	133	1	lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0	false	refused	4	if lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0: return true
+compare.lsrk	169	1	refresh	false	refused	4	if refresh: return 2
+compare.lsrk	179	1	as_u64(name.len)+as_u64(digest.len)+as_u64(reading.len)+3>as_u64(dst.len)	false	refused	4	if as_u64(name.len)+as_u64(digest.len)+as_u64(reading.len)+3>as_u64(dst.len): return -1
 inline.lsrk	3	1	<	<=	refused	1	if i<24:
 inline.lsrk	3	1	i<24	false	refused	1	if i<24:
 inline.lsrk	11	1	==	!=	refused	1	if r==1:
@@ -47,6 +59,18 @@ inline.lsrk	55	1	<	<=	refused	1	if i<32:
 inline.lsrk	60	1	i/2%2==0	false	refused	1	if i/2%2==0:
 inline.lsrk	75	1	decorated	true	refused	1	if decorated:
 inline.lsrk	83	1	==	!=	refused	1	if i%2==0:
+jobs.lsrk	6	1	>	>=	refused	5	if state.len<7 or kind>1: return false
+jobs.lsrk	6	1	state.len<7 or kind>1	true	refused	6	if state.len<7 or kind>1: return false
+jobs.lsrk	7	1	==	!=	refused	6	if kind==0 and (width< -33554432 or width>33554431): return false
+jobs.lsrk	7	1	kind==0 and (width< -33554432 or width>33554431)	false	refused	6	if kind==0 and (width< -33554432 or width>33554431): return false
+jobs.lsrk	25	1	state.len<7	true	refused	6	if state.len<7: return 0
+jobs.lsrk	27	1	state[0]!=2 or state[1]==0 or count!=0	false	refused	6	if state[0]!=2 or state[1]==0 or count!=0: return 0
+jobs.lsrk	27	1	==	!=	refused	6	if state[0]!=2 or state[1]==0 or count!=0: return 0
+jobs.lsrk	31	1	state[0]!=1 or event<1 or event>4	true	refused	6	if state[0]!=1 or event<1 or event>4: return 0
+jobs.lsrk	32	1	and	or	refused	7	if event!=2 and count!=0: return 0
+jobs.lsrk	35	1	count>0	false	refused	7	if count>0: state[0]=2
+jobs.lsrk	47	1	<	<=	refused	7	while at<data.len:
+jobs.lsrk	53	1	at<data.len	false	refused	6	if at<data.len: at+=1
 justify_spaces.lsrk	7	1	==	!=	refused	2	if f==1:
 justify_spaces.lsrk	7	1	f==1	false	refused	2	if f==1:
 justify_spaces.lsrk	7	1	f==1	true	refused	2	if f==1:
@@ -95,6 +119,18 @@ repairs.lsrk	194	1	style==7	false	refused	2	if style==7:
 repairs.lsrk	208	1	==	!=	refused	2	if k==50: mode=0
 repairs.lsrk	209	1	k<48	false	refused	2	if k<48:
 repairs.lsrk	270	1	k==52	false	refused	2	if k==52: outer=2
+seeds.lsrk	6	1	not	(removed)	refused	7	if not readable: return 0
+seeds.lsrk	9	1	<	<=	refused	0	for i in 0..<omitted.len:
+seeds.lsrk	11	1	j==applied.len or applied[j]!=omitted[i]	true	refused	7	if j==applied.len or applied[j]!=omitted[i]: lost+=1
+seeds.lsrk	21	1	not lci_same(a: name, b: target)	false	refused	5	if not lci_same(a: name, b: target): return 0
+seeds.lsrk	22	1	node!=expected or not lci_same(a: edge, b: wanted)	true	refused	8	if node!=expected or not lci_same(a: edge, b: wanted): return 2
+seeds.lsrk	22	1	!=	==	refused	7	if node!=expected or not lci_same(a: edge, b: wanted): return 2
+seeds.lsrk	22	1	or	and	refused	4	if node!=expected or not lci_same(a: edge, b: wanted): return 2
+seeds.lsrk	22	1	node!=expected or not lci_same(a: edge, b: wanted)	false	refused	5	if node!=expected or not lci_same(a: edge, b: wanted): return 2
+seeds.lsrk	38	1	unpublished>0	true	refused	4	if unpublished>0: return -3
+seeds.lsrk	39	1	==	!=	refused	6	if edge.len==0: return -4
+seeds.lsrk	39	1	edge.len==0	false	refused	5	if edge.len==0: return -4
+seeds.lsrk	40	1	>	>=	refused	4	if as_u64(family.len)+as_u64(name.len)+as_u64(edge.len)+3>as_u64(dst.len): return -1
 tags.lsrk	2	3	0	1	refused	2	const LCI_DISPLAY: i32=0
 tags.lsrk	6	3	4	5	refused	2	const LCI_UNITS: i32=4
 tags.lsrk	7	3	5	6	refused	2	const LCI_HEIGHT: i32=5
@@ -107,18 +143,18 @@ tags.lsrk	27	3	25	24	refused	2	const LCI_WS: i32=25
 tags.lsrk	27	3	25	26	refused	2	const LCI_WS: i32=25
 tags.lsrk	28	3	26	25	refused	2	const LCI_ALIGN: i32=26
 tags.lsrk	32	3	30	29	refused	2	const LCI_OFFSET: i32=30
-tape.lsrk	23	1	scale>0	false	refused	1	while scale>0:
-tape.lsrk	31	1	<	<=	refused	0	for k in 0..<s.len:
 tape.lsrk	33	1	==	!=	refused	2	if v==10 or v==9:
-tape.lsrk	33	1	or	and	refused	2	if v==10 or v==9:
-tape.lsrk	45	1	yes	false	refused	2	if yes: return lci_text(edit w:, s: b"true")
-tape.lsrk	45	1	yes	true	refused	2	if yes: return lci_text(edit w:, s: b"true")
-tape.lsrk	65	1	a==1	true	refused	2	if a==1: return lci_text(edit w:, s: b"Sub")
-tape.lsrk	69	1	==	!=	refused	2	if a==5: return lci_text(edit w:, s: b"Middle")
-tape.lsrk	70	1	a==6	true	refused	1	if a==6: return lci_text(edit w:, s: b"TextTop")
-tape.lsrk	71	1	a==7	false	refused	2	if a==7: return lci_text(edit w:, s: b"TextBottom")
-tape.lsrk	78	1	==	!=	refused	2	if w[1]==0: w[1]=h
-tape.lsrk	103	1	j>pos	false	refused	2	while j>pos:
+tape.lsrk	33	1	==	!=	refused	2	if v==10 or v==9:
+tape.lsrk	35	1	==	!=	refused	3	if v==10:
+tape.lsrk	45	1	yes	false	refused	3	if yes: return lci_text(edit w:, s: b"true")
+tape.lsrk	50	1	d==0	true	refused	2	if d==0: return lci_text(edit w:, s: b"Ltr")
+tape.lsrk	58	1	m==3	false	refused	3	if m==3: return lci_text(edit w:, s: b"Pre")
+tape.lsrk	64	1	a==0	false	refused	3	if a==0: return lci_text(edit w:, s: b"Baseline")
+tape.lsrk	67	1	a==3	false	refused	3	if a==3: return lci_text(edit w:, s: b"Top")
+tape.lsrk	72	1	==	!=	refused	3	if a==8: return lci_text(edit w:, s: b"Offset(-17)")
+tape.lsrk	99	1	<	<=	refused	3	while pos<end and w[pos]<key:
+tape.lsrk	114	1	i==0	false	refused	3	if i==0: return a
+tape.lsrk	114	1	==	!=	refused	3	if i==0: return a
 trailing_space.lsrk	3	3	24	25	refused	2	let d=i/24
 trailing_space.lsrk	6	3	4	5	refused	2	let r=i/2%4
 trailing_space.lsrk	9	2	+	-	refused	2	var padding=1+64*r
@@ -131,6 +167,18 @@ trailing_space.lsrk	39	3	1	0	refused	2	let _=lci_prop(edit w:, key: LCI_BR, valu
 trailing_space.lsrk	42	1	<	<=	refused	0	for j in 0..<n:
 trailing_space.lsrk	47	1	following	true	refused	2	if following:
 trailing_space.lsrk	47	1	following	false	refused	2	if following:
+tree.lsrk	7	1	==	!=	refused	4	if key==LCI_DISPLAY:
+tree.lsrk	10	1	==	!=	refused	3	if key==LCI_POSITION:
+tree.lsrk	18	1	==	!=	refused	3	if key==LCI_WIDTH or key==LCI_UNITS:
+tree.lsrk	24	1	and	or	refused	3	if key>=LCI_MT and key<=LCI_ML:
+tree.lsrk	24	1	<=	<	refused	3	if key>=LCI_MT and key<=LCI_ML:
+tree.lsrk	30	1	key>=LCI_PB and key<=LCI_TOP	true	refused	4	if key>=LCI_PB and key<=LCI_TOP:
+tree.lsrk	33	1	==	!=	refused	3	if key==LCI_LEFT:
+tree.lsrk	53	1	or	and	refused	3	if key==LCI_OFFSET or key==LCI_PERCENT:
+tree.lsrk	53	1	key==LCI_OFFSET or key==LCI_PERCENT	true	refused	3	if key==LCI_OFFSET or key==LCI_PERCENT:
+tree.lsrk	72	1	n<=0	true	refused	1	if n<=0: return n
+tree.lsrk	83	1	count>=16 or depth>=16	true	refused	3	if count>=16 or depth>=16: return -2
+tree.lsrk	95	1	text.len<bytes or sizes.len<5 or entry.len<3	false	refused	4	if text.len<bytes or sizes.len<5 or entry.len<3: return -1
 vertical_align.lsrk	3	1	<	<=	refused	2	if a<8:
 vertical_align.lsrk	3	1	a<8	false	refused	2	if a<8:
 vertical_align.lsrk	3	1	a<8	true	refused	2	if a<8:
