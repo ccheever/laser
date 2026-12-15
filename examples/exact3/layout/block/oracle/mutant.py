@@ -77,8 +77,8 @@ def geometry(name):
     elif name in ("metrics","resolution","style_input"):
         cases=[("metrics","sizing"),("metrics","values","value"),*cases]
     elif name in ("logical","geometry"):
-        files=[*files,"geometry/oracle/wire.lsrk"]
-        cases=[("wasm","geometry"),*cases]
+        files=[*files,"geometry/oracle/wire.lsrk","geometry/trim.lsrk","geometry/oracle/trim_check.lsrk"]
+        cases=[("wasm","geometry"),*cases,("trim","trim")]
     else:
         raise ValueError(name)
     source=join(files)

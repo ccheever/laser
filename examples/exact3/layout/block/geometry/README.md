@@ -93,5 +93,5 @@ the budget and the active answer fields. A seeded driver adds 800 iterations
 to stock coverage. Each of 15,113 distinct rows starts with its input byte
 count and ends with 25 reply words. The checks compare every word.
 
-The 2,635 lines of harness code and 435 adapter lines in oracle are
+The 2,639 lines of harness code and 435 adapter lines in oracle are
 excluded from ported source.
