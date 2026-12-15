@@ -1210,3 +1210,23 @@ saved game. Changing the page shift failed only on the large
 inputs. The first selector for Spin matched two multiplies. With
 the selector limited to the intended call all twelve edits failed
 at a comparison. The ledger awaits the full World check.
+
+## Roll workload on Update 4
+
+[observed] At abf69991a on 9d7587d8 I ran the bench entry in
+oracle/base/check.sh using the release target of the completed
+World check. The runner verified every checksum and measured one
+warmup and fifteen shuffled rounds. The [raw pairs](oracle/base/bench-9d7587d8.csv)
+give medians of 28.423 ms for Rust, 16.341 ms for K and 35.990 ms
+for the repeated Rust run. Process peak RSS medians were 2,304 KiB
+on all three arms. The checksum stayed 3377166750727705179.
+
+[observed] The middle half of paired K changes ran from −45.18%
+to −12.57%, with median −35.38%. The repeated Rust arm ranged
+from −3.81% to +48.74% in its middle half, with median +12.72%.
+That spread limits conclusions on this shared machine. These figures
+apply only to the addressed roll workload.
+
+[observed] The 16:58 snapshot abf69991a built 194 joined sources.
+Native and Wasm both approved 6,643 of 12,078 checks with 5,435
+residual. Wasm used 791,976 bytes. No group request changed.
