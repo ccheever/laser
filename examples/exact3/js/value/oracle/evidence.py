@@ -1,5 +1,7 @@
 """Publish only after Rust, all batches, both full replays and the adapter ran."""
 import ast
+import csv
+import gzip
 import hashlib
 import json
 import os
@@ -42,7 +44,6 @@ assert omitted=={'2':2,'7':800}
 assert counts['elements']==2949 and counts['widest_bytes']==38164
 assert (d/'shapes.lsrk').read_text().count('fn test_jv_batch_')>=400
 assert read('value.lsrk')==read('adapter-build/value.lsrk')
-import csv
 root = Path(os.environ['RUST_TREE'])
 pinned=root/'js/value'
 with open('coverage.csv') as table:
@@ -54,7 +55,7 @@ for row in rows:
         assert row['status']=='replayed'
 refusals = read('refusals.log').splitlines()
 assert len(refusals)==12
-installed=d/'integrated/js/value'
+installed=d/'adapter-src/js/value'
 for file in (pinned/'tests').rglob('*'):
     if file.is_file():
         assert file.read_bytes()==(installed/file.relative_to(pinned)).read_bytes(), file
@@ -83,6 +84,10 @@ evidence = dict(
     entry='./check.sh',
     silent_result_scan='python3 oracle/audit.py value.lsrk oracle/abi.lsrk',
     base_snapshot='003',
+    coverage_lines={kind:sum(int(r['rust_lines']) for r in rows if r['kind']==kind)
+                    for kind in ('src','test')},
+    unicode_regeneration='rustc --edition 2024 -O oracle/unicode.rs followed by byte comparison',
+    sample_sha256=hashlib.sha256(gzip.decompress(Path('oracle/vectors.gz').read_bytes())).hexdigest(),
     module_sha256=hashlib.sha256((d/'value.lsrk').read_bytes()).hexdigest(),
     opcode_names={1:'array index', 2:'JSON', 3:'number text', 4:'decode', 5:'reply',
                   6:'encode', 7:'reuse', 8:'slab write', 9:'slab read', 10:'plan',

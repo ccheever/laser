@@ -515,3 +515,80 @@ fn test_jv_insert_parent() -> bool:
 	var old=JV_END
 	let id=jv_insert(edit t:, edit pool:, root: 0, key: b"a", v: a, edit old:)
 	return id==2 and t[1].parent==2 and old==JV_END
+
+// Prefix names differ in length. The i64 column must be both aligned
+// and eight bytes wide even between two four-byte boolean cells.
+@export_abi
+fn test_jv_alignment() -> bool:
+	let spec=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x02\x00\x00\x00aa\x02\x00\x01\x00\x00\x00a\x04\x00\x01\x00\x00\x00b"
+	var cols: Arena[JvColumn]=arena_new(0)
+	var why: Arena[u8]=arena_new(0)
+	var layout=jv_layout_empty()
+	if jv_columns(s: b"", edit cols:, edit why:): return false
+	if not jv_layout(s: spec, compile: false, edit cols:, edit layout:, edit why:): return false
+	return why.len==0 and cols.len==3 and cols[1].offset==8 and cols[2].offset==16 and layout.stride==24
+
+@export_abi
+fn test_jv_decimal_edges() -> bool:
+	var dst: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: b"1", single: false, edit dst: dst.as_mut_slice().tail_mut(1))!=5: return false
+	if base_float(s: b"0.01", single: false, edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=f64_to_bits(0.01): return false
+	if base_integer(s: b"", is_signed: true, edit dst: dst.as_mut_slice())!=1: return false
+	if base_medium(d: 9007199254741474, scale: -4, single: false)!=0: return false
+	var text: FixedArray[u8, 350]=fixed_new()
+	let n=base_render(bits: f64_to_bits(1.0), single: false, json: false, edit dst: text)
+	if n!=1 or text[0]!=49: return false
+	return base_render(bits: 1, single: true, json: false, edit dst: text)==47
+
+@export_abi
+fn test_jv_text_helpers() -> bool:
+	if base_find(s: b"ab", needle: b"b", start: 0)!=1: return false
+	var b: FixedArray[u8, 4]=fixed_new()
+	b[0]=96
+	b[1]=97
+	b[2]=122
+	b[3]=123
+	if base_ascii(edit s: b.as_mut_slice(), upper: true)!=4: return false
+	if not jv_strings(a: b.as_slice(), b: b"`AZ{"): return false
+	if base_scalar(s: b"\xc2\x80", at: 0)!=0x200000080: return false
+	if base_scalar(s: b"\xc2x", at: 0)!=0x1ffffffff: return false
+	if base_scalar(s: b"\xe0\x9f\x80", at: 0)!=0x1ffffffff: return false
+	if base_scalar(s: b"\xf0\x90\x80\x80", at: 0)!=0x400010000: return false
+	if base_scalar(s: b"\xf0\x8f\x80\x80", at: 0)!=0x1ffffffff: return false
+	let bad=b"\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00"
+	return jv_project_source(spec: bad, body: b"", edit dst: b.as_mut_slice())==JV_END
+
+@export_abi
+fn test_jv_optional_window() -> bool:
+	let spec=b"\x03\x05\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a\x04\x01\x00\x00\x00\x08\x02\x00\x00\x00"
+	let s=b"{\x22value\x22:[{\x22a\x22:\x2212345678123456781234567812345678123456781234567812345678\x22}]}"
+	var rows: Arena[JvRow]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var tiny: Arena[u8]=arena_new(1)
+	var hits: u32=0
+	var buf: Arena[u8]=arena_new(0)
+	if jv_reuse(s: b"{}", spec: b"\x04\x00\x00\x00\x00", edit rows:, edit data:, edit hits:, collide: false, edit dst: buf): return false
+	if jv_reuse(s:, spec:, edit rows:, edit data: tiny, edit hits:, collide: false, edit dst: buf): return false
+	if not jv_reuse(s:, spec:, edit rows:, edit data:, edit hits:, collide: false, edit dst: buf): return false
+	return rows.len==1 and rows[0].size==64 and hits==0
+
+@export_abi
+fn test_jv_slab_edges() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	if jv_slab(op: 9, row: 0, col: 0, spec: b"\x01\x0d\xcde\x03#= /\x02\x00\x01\x00\x00\x00x", s: b"IBSL\x01\x00\x00\x00\x0d\xcde\x03#= /\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00X\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\xe0\xff", edit dst: buf.as_mut_slice())!=15: return false
+	if not jv_strings(a: buf.as_slice().take(15), b: b"\x00\x07\x01\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff?\xc3"): return false
+	if jv_slab(op: 9, row: 0, col: 0, spec: b"\x01\x0d\xcde\x03#= /\x02\x00\x01\x00\x00\x00x", s: b"IBSL\x01\x00\x00\x00\x0d\xcde\x03#= /\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00X\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\x1f\x00", edit dst: buf.as_mut_slice())!=15: return false
+	if not jv_strings(a: buf.as_slice().take(15), b: b"\x00\x07\x01\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff?C"): return false
+	if jv_slab(op: 9, row: 0, col: 0, spec: b"\x01&\xd6\x12\xedm\xe6\x1fp\x05\x00\x04\x00\x00\x00text", s: b"IBSL\x01\x00\x00\x00&\xd6\x12\xedm\xe6\x1fp\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00@\x00\x00\x00X\x00\x00\x00`\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00h\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00a\xf0\x9f\x8d\x82\x00\x00\x00", edit dst: buf.as_mut_slice())!=61: return false
+	if not jv_strings(a: buf.as_slice().take(61), b: b"\x01TypedSlab string span is out of bounds or splits a character"): return false
+	return true
+
+@export_abi
+fn test_jv_decimal_ties() -> bool:
+	var b: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s: b"42", is_signed: true, edit dst: b.as_mut_slice())!=0 or b[0]!=42: return false
+	if base_float(s: b"-1e-300", single: false, edit dst: b.as_mut_slice())!=0 or b[0]!=0x81a56e1fc2f8f359: return false
+	if base_float(s: b"7.00649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625E-46", single: true, edit dst: b.as_mut_slice())!=0 or b[0]!=0: return false
+	if base_float(s: b"9e-325", single: false, edit dst: b.as_mut_slice())!=0 or b[0]!=0: return false
+	return base_float(s: b"9007199254740992", single: false, edit dst: b.as_mut_slice())==0 and b[0]==0x4340000000000000

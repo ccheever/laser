@@ -2,6 +2,8 @@
 set -euo pipefail
 ulimit -c 0
 absolute() { python3 -c 'import sys, pathlib; print(pathlib.Path(sys.argv[1]).resolve())' "$1"; }
+if [[ $LASER == */* ]]; then export LASER="$(absolute "$LASER")"; fi
+if [[ $LASER_LEAN_CHECK == */* ]]; then export LASER_LEAN_CHECK="$(absolute "$LASER_LEAN_CHECK")"; fi
 export CARGO_TARGET_DIR="$(absolute "${CARGO_TARGET_DIR:?}")"
 export LASER_CACHE_DIR="$(absolute "${LASER_CACHE_DIR:?}")"
 if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE="$(absolute "$RUST_TREE")"; fi
