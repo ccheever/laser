@@ -20,6 +20,12 @@ mod layer {
     extern "C" {}
     include!(concat!(env!("TMPDIR"), "/layer-tracked.rs"));
 }
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod snapshot {
+    #[link(name = "snapshot", kind = "static")]
+    extern "C" {}
+    include!(concat!(env!("TMPDIR"), "/snapshot-tracked.rs"));
+}
 #[doc(hidden)]
 pub mod kv {
     pub use crate::tree_abi::*;
@@ -46,6 +52,8 @@ def sub(text,a,b):
 (src/'views_word.rs').write_text((here/'token.rs').read_text())
 with (src/'looks.rs').open('a') as f:
     f.write('\n'+(here/'layer.rs').read_text())
+from borrow import install
+install(dest/'game',here)
 p=src/'around.rs'
 p.write_text(method(p.read_text(),'pub fn advance_around(', 'around.rs'))
 # Lend only the raw revision and stale flag. Frames supplies the K decision.

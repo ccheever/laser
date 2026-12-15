@@ -27,3 +27,5 @@ hier.rs	gc_tree_tick	1
 hier.rs	gc_tree_report	1
 looks.rs	layer_put	1
 looks.rs	layer_finish	1
+looks.rs	snapshot_acquire	1
+looks.rs	snapshot_retire	1

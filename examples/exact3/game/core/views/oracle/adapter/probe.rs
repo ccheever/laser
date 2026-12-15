@@ -217,6 +217,9 @@ fn probe() {
     v.cut_rig();
     assert!(v.camera().is_none());
     assert!(!sim.copy_audit().columns.is_empty());
+    sim.present(&settings);
+    assert_eq!(sim.looks().instances::<Token>().next().unwrap().1.0,9);
+    assert!(sim.present_all(&settings).is_ok());
     let error = sim
         .present_all(&Settings {
             dark: true,

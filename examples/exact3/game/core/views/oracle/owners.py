@@ -18,3 +18,4 @@ def build(name, owner):
                     "--emit-abi",name+"-abi","--static-lib","lib"+name+".a"], check=True)
 
 build("layer","GcViewsLayer")
+build("snapshot","GcViewsSnapshot")

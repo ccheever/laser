@@ -1,0 +1,39 @@
+pub fn test_gc_views_snapshot() -> bool:
+	facets no_gc, fuel
+	var proof: GcViewsSnapshot=GcViewsSnapshot()
+	var result: FixedArray[u64, 2]=fixed_new()
+	if not proof.configure(countdown: 0, fail_drop: true, value: 0, serial: 0): return false
+	if proof.acquire(look: 3, word: 18446744073709551615, behavior: 0, edit projected: result.as_mut_slice())!=1: return false
+	if result[0]!=18446744073709551615 or result[1]!=0 or proof.outstanding()!=2: return false
+	if proof.configure(countdown: 0, fail_drop: false, value: 0, serial: 0): return false
+	if proof.acquire(look: 5, word: 0, behavior: 3, edit projected: result.as_mut_slice())!=1: return false
+	if result[0]!=0 or result[1]!=1: return false
+	if proof.acquire(look: 5, word: 12, behavior: 3, edit projected: result.as_mut_slice())!=1: return false
+	if result[0]!=12 or result[1]!=2: return false
+	if proof.retire()!=2 or proof.outstanding()!=5: return false
+	if proof.acquire(look: 5, word: 1, behavior: 0, edit projected: result.as_mut_slice())!=3: return false
+	if proof.retire()!=1 or proof.outstanding()!=0 or proof.retire()!=1: return false
+	return proof.dropped(index: 0)==2 and proof.dropped(index: 1)==0 and proof.dropped(index: 2)==1 and proof.dropped(index: 3)==0 and proof.dropped(index: 4)==18446744073709551615
+
+pub fn test_gc_views_snapshot_abort() -> bool:
+	facets no_gc, fuel
+	var proof: GcViewsSnapshot=GcViewsSnapshot()
+	var result: FixedArray[u64, 2]=fixed_new()
+	if not proof.configure(countdown: 2, fail_drop: true, value: 7, serial: 1): return false
+	if proof.acquire(look: 9, word: 7, behavior: 2, edit projected: result.as_mut_slice())!=1: return false
+	if result[0]!=7 or result[1]!=1: return false
+	if proof.acquire(look: 9, word: 8, behavior: 2, edit projected: result.as_mut_slice())!=2: return false
+	if proof.outstanding()!=3 or proof.retire()!=2 or proof.outstanding()!=1: return false
+	return proof.retire()==1 and proof.outstanding()==0
+
+pub fn test_gc_views_snapshot_edges() -> bool:
+	facets no_gc, fuel
+	var proof: GcViewsSnapshot=GcViewsSnapshot()
+	var r: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	if proof.acquire(look: 1, word: 0, behavior: 0, edit projected: short.as_mut_slice())!=3: return false
+	if proof.acquire(look: 1, word: 0, behavior: 4, edit projected: r.as_mut_slice())!=3: return false
+	if proof.outstanding()!=0: return false
+	if proof.acquire(look: 1, word: 0, behavior: 1, edit projected: r.as_mut_slice())!=2: return false
+	if proof.outstanding()!=1 or proof.retire()!=1 or proof.outstanding()!=0: return false
+	return not proof.configure(countdown: 1, fail_drop: true, value: 0, serial: 0)

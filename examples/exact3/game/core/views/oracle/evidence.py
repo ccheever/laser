@@ -68,7 +68,7 @@ graph_result = re.search(r"(\d+)/(\d+) passed", graph)
 assert graph_result and graph_result[1] == graph_result[2]
 assert Path("graph/wasm.log").read_text().strip() == "anchor imports passed on wasm32"
 owners = {}
-for name in ("layer",):
+for name in ("layer","snapshot"):
     run = Path("layers",name+".tests").read_text()
     match = re.search(r"(\d+)/(\d+) passed", run)
     assert match and match[1] == match[2] and int(match[1]) > 0

@@ -20,7 +20,8 @@ GcViewsIssuer per session. A session owner must supply distinct anchor
 revisions even for separately constructed views with the same ViewId.
 The live adapter still lends the Arc identity comparison.
 
-These requests concern open entries in [SEAMS.tsv](../SEAMS.tsv).
+The following requests concern general game support beyond the
+closed contracts in [SEAMS.tsv](../SEAMS.tsv).
 
 * Looks needs typed Declaration and Resolved rows, an instance owner
   key, and a LookRows loan with the producer's bake operation. The
@@ -40,16 +41,6 @@ These requests concern open entries in [SEAMS.tsv](../SEAMS.tsv).
   operation parameter works for closed bodies. A live slot can come
   from any consumer and must be retained for later calls. See
   [the slot probe](repro/view.lsrk).
-
-## Compiler 335a4d45
-
-World's two dense declarations are distinct again. Both participate
-in the integrated library. The merged 208-source baseline and the
-211-source join with Views changes checked with zero diagnostics.
-The Tree report probe now supplies a boolean current-node flag.
-The adapter traces gc_tree_tick and gc_tree_report. Tree still owns
-propagation. Views owns the proof order, the audit cursor and both
-finding payloads, and decides whether each visit steps a rig.
 
 ### Published look providers on 3dfd1fda9d
 
@@ -73,3 +64,27 @@ atomic step count must remain observable. Keep the existing private
 game type and that comparison on the open path. The current borrowed
 Rust index also supplies publication order, logs and restart state
 to consumers. Please expose those loans from the common Looks owner.
+
+* For sim/presentation.rs the live scalar snapshot now imports the
+  shared buffer and box providers in snapshot.lsrk. The K snapshot
+  takes one claim for the borrowed source projection and a second for
+  the proof via gc_box_clone. It unwinds through gc_box_clear in
+  reverse order. A caller lends current and previous occupied values
+  in physical order to preserve storage and holes. The open source,
+  the simulation's detached scope table, PendingBreaks, first_unlike
+  and the bake and LookRows loans still require a common provider.
+  Please expose physical row traversal, including before values and
+  holes, and an operation to construct the compatible projection at
+  the same slot and birth. The live adapter currently projects the
+  borrowed Indexed layout in scratch. Arbitrary Erased payloads need
+  a lossless conversion and their own clone, drop and equality rules.
+
+## Compiler 335a4d45
+
+World's two dense declarations are distinct again. Both participate
+in the integrated library. The merged 208-source baseline and the
+211-source join with Views changes checked with zero diagnostics.
+The Tree report probe now supplies a boolean current-node flag.
+The adapter traces gc_tree_tick and gc_tree_report. Tree still owns
+propagation. Views owns the proof order, the audit cursor and both
+finding payloads, and decides whether each visit steps a rig.

@@ -19,7 +19,7 @@ for row in contract:
 def locate(sources):
     found = {name: [] for name in expected}
     for path, text in sources.items():
-        for kind in ("layer",):
+        for kind in ("layer","snapshot"):
             for m in re.finditer(rf"\b{kind}\.(\w+)\(", text):
                 name = kind + "_" + m[1]
                 if name in expected:
@@ -58,7 +58,7 @@ for dim, first, last in [("height", "top", "bottom"), ("width", "left", "right")
         raise RuntimeError(f"accepted Rust fallback for {dim}")
 
 binding = Path("combined/combined.rs").read_text()
-owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer",)}
+owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot")}
 labels = []
 for index, (name, lines) in enumerate(sites.items()):
     path = expected[name][0]

@@ -8,6 +8,14 @@ impl Game for Palette {
     }
     fn setup(_: &mut World, _: &()) {}
     fn tick(_: &mut World, _: &Input, _: &()) {}
+    fn present(_: &Read, p: &mut Present, s: &Settings) {
+        p.global(|out| {
+            out.instance("slot").look(Token(if s.dark { 1 } else { u32::MAX }));
+            if s.increased_contrast {
+                out.instance("sometimes").look(Token(0));
+            }
+        });
+    }
     fn view(_: &Read, v: &mut ViewTick) {
         let n = v.size_points().width as u32;
         for i in 0..8 {
@@ -25,7 +33,7 @@ impl Game for Palette {
 }
 
 fn generated_turns() {
-    let sim = Sim::new::<Palette>((), 23, Identity::default()).unwrap();
+    let mut sim = Sim::new::<Palette>((), 23, Identity::default()).unwrap();
     let mut views = [View::default(), View::default()];
     let mut seed = 0x361a4a9bu32;
     for turn in 0..1024 {
@@ -47,6 +55,16 @@ fn generated_turns() {
         }
         for (owner, item) in looks.instances::<Token>() {
             print!(" {owner:?} {item:?}");
+        }
+        let options = Settings {
+            dark: seed & 0x4000 != 0,
+            increased_contrast: seed & 0x8000 != 0,
+            ..Settings::default()
+        };
+        let proof = sim.present_all(&options);
+        print!(" {:?} {}", proof.is_ok(), sim.looks().serial());
+        for (owner, _) in sim.looks().instances::<Token>() {
+            print!(" {owner:?} {:?}", sim.looks().row::<Token>(owner));
         }
         println!();
     }
