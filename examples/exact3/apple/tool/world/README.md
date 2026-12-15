@@ -1,9 +1,15 @@
 # Apple world build
 
-This group covers the six paths in coverage.csv. PLAN.md defines the shared
-job records. The following interface is the port plan. Coverage records
-which bodies have actually moved. All K names in the table take the prefix
-`at_world_` except the two full names starting with `at_` and the At type.
+The six assigned Rust paths total 2,780 lines. The three production
+modules are bypassed in the Cargo overlay. The test modules stay Rust.
+The default check records integration failures and returns nonzero.
+See [coverage.csv](coverage.csv) for row claims and [research.md](research.md)
+for their limits.
+
+## Interface
+
+The K column omits the `at_world_` prefix except on full names beginning
+with `at_`. PLAN.md defines the shared job layouts.
 
 | Rust item | K | State and lifetime |
 | --- | --- | --- |
@@ -11,25 +17,89 @@ which bodies have actually moved. All K names in the table take the prefix
 | swift_source, audio_swift_source, attach | attach | build owns the bridge and source list, appended in order |
 | contact_surfaces | contacts | manifest loan and ordered world map, temporary set until validation |
 | emit_view_hooks, emit_swift_hooks | hooks | exclusive output window, caller adopts the complete Swift prefix |
-| ENTRY | entry | immutable apple_world name |
+| ENTRY | source, refusal | immutable apple_world spelling inside both writers |
 | link_if_selected | link | job owns selected target and arguments through archive completion |
-| table_crate, table_crate_with_dirs, table_source, table_source_with_shaders | table, source | table job owns dependency paths, patches, lock choice and source |
+| table_crate, table_crate_with_dirs, table_source, table_source_with_shaders | stage, paths, lookup, resolve, table, source, assembled | table job owns dependency paths, patches, lock choice and source |
 | darwin_platform, ld_r_args | platform, ld | build owns tuple and argument bytes |
-| build_archive, build_archive_with_options | archive | build owns staging directory, bake results, tool requests and isolated product |
+| build_archive, build_archive_with_options | archive, cargo, artifact, bake, inspect, versions, declared, refusal | build owns staging directory, bake results, tool requests and isolated product |
 | build_target_world_archive, build_target_world_archive_with_options | at_build_target_world_archive | job reads app.json, retains ordered string entries, delegates to archive if nonempty |
-| WorldRendererPolicy::{Baked,None}, resolve_renderer_policy | AtWorldRendererPolicy, renderer | immutable tag after manifest validation |
-| world_requires_assets | assets | same TOML loan, independently validated flag |
-| bake_target_name | target | borrowed triple and constant selection |
+| WorldRendererPolicy::{Baked,None}, resolve_renderer_policy | metadata, renderer | AtWorldRendererPolicy tag 0 for Baked and 1 for None after manifest validation |
+| world_requires_assets | metadata, renderer | same TOML loan, independently validated flag |
+| bake_target_name | bake_target, target | borrowed triple and constant selection |
 | shader_bundle_filename, asset_bundle_filename | filename | caller adopts formatted index, independent of surface |
-| verify_asset_bundle_magic, require_verifier_success | magic, verifier | build holds unpublished bundles until accepted |
+| verify_asset_bundle_magic, require_verifier_success | bundle, magic, verifier | build holds unpublished bundles until accepted |
 | merged_encoded_rustflags | flags | borrow environment and extra arguments, output owned by command |
 | expected_world_exports, verify_isolated_exports | exports, verify | local sorted sets, publish only complete set or ordered refusal |
 | audit_archive_symbols | symbols | local count, ordered first eight violations |
-| derive_world_dev_markers | markers | job owns directory walk, unique sorted topics |
+| derive_world_dev_markers | walk, markers | job owns directory walk, unique sorted topics |
 | find_embedded_ranges, audit_object_bytes | ranges, at_world_audit | immutable object and verified blobs, local offset pairs, first unexcluded hit |
 
-The caller discards failed candidates. A trap invalidates all unpublished
-work. Filesystem and process primitives belong to the host. Build and test
-with `./check.sh` after setting RUST_TREE and sourcing the lane environment.
-The benchmark compares the same asset bundle admission inputs on optimized
-K and Rust, alternating order and retaining raw elapsed time and memory.
+## Ownership across calls
+
+K uses 17 u64 cells for AtJob followed by AtRequest, and eight for
+AtCompletion. Start with zeroed storage and a nonzero generation in cell
+0. Return the four request identity fields unchanged. Keep the original
+inputs, pending bytes, paths and per-world status storage alive until the
+job ends. A mismatched completion cannot advance the cursor. A short
+destination leaves the current completion available for retry. A trap
+discards unpublished work. The caller releases all loans when the job
+publishes or fails.
+
+K chooses the ordered dependencies, patch locations, lockfile source,
+bake phases, compiler options, fallback tools, export set, rejection
+messages and archive publication point. The verification byte per world
+is 0 for a skipped renderer, 1 for verified shaders and 3 with verified
+assets. The K source writer uses that table to generate include paths.
+The scanner excludes only matched ranges of verified bytes. A failed
+tool or audit leaves the product unpublished.
+
+The host performs file and process operations. The test adapter converts
+OS paths, preserves inherited Cargo output, lends file buffers, encodes
+the caller's already parsed JSON value, and materializes Rust collections
+for the original interfaces. It also holds the surface-to-directory map
+and the list of captured bundles across requests. These last two stores
+are why the world.rs row remains partial. No K body calls Rust. Native
+and Wasm builds need only the K files in order. No generated ABI files
+are checked in.
+
+For byte writers, a nonnegative result gives the output length in its low
+32 bits. Bit 32 marks an error string. A negative result requests an
+initialized window of that size in bytes, except that -4294967296 means
+invalid input or workspace. Framed values carry a u32 little-endian
+length followed by their bytes. The event and text loans used by the
+adapter are 16 u32 cells per input byte plus two rows, and one byte per
+input byte. The metadata and workspace jobs retain cursors across host
+effects. Stage, archive and lookup completion tags are documented beside
+their K entry points.
+
+## Reproduction
+
+Source the lane environment in the shell. In a standalone checkout supply
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
+EXACT3_PIN, RUSTUP_TOOLCHAIN and RUST_TREE. Use the pinned Rust checkout
+and offline Cargo cache. The full run needs macOS, Xcode, the simulator SDK,
+Node, Python 3, and the game toolchain. Run commands from this directory.
+Build products stay under CARGO_TARGET_DIR. WORLD_WORK selects a private
+subdirectory, defaulting to world.
+
+| Command | Result |
+| --- | --- |
+| `./check.sh` | Build the native library, harvest Rust again, compare committed vectors, check generated cases, run all four replay arms and seeded faults, overlay the crate, run focused and full integration, and write evidence.json. Propagate failed suites. |
+| `./check.sh build` | Build the native archive and generated ABI without reading any Rust source. |
+| `./check.sh replay` | Replay the committed vectors under laser test, including the private job cases. |
+| `./check.sh differential` | Run the full differential portion and save its result in scratch. |
+| `./check.sh sweep` | Sample up to four kmutate faults per K file at seed 17. Inspect the per-file TSVs and explain any survivor in mutation-survivors.tsv. |
+| `./check.sh controls` | Run the seven failing Apple tests in a stock scratch copy and check the Bun pin. This returns the failing control status. |
+| `./check.sh bench` | Record nine alternating optimized pairs and separate peak RSS readings for asset admission. |
+
+For a split run, use the same work directory for the differential run,
+`TMPDIR="$CARGO_TARGET_DIR/world" python3 -B oracle/integration.py full`
+and `./check.sh collect`. Export RUST_TREE first and adjust the directory
+if WORLD_WORK is set. Collection checks source, harness, adapter, compiler
+and reference identities and preserves the test exit status. The sweep
+and stock controls are separate, reproducible audit records.
+
+The group has 1,790 K implementation lines excluding vendors. Scaffolding
+has 1,010 Rust adapter lines, 1,108 Rust observation, fixture, generator and
+benchmark lines, 236 private K test lines and 381 Python, JavaScript and
+shell lines under oracle. All counts exclude generated code and vectors.

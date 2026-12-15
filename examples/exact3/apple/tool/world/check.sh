@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [[ -n ${LANE_ROOT:-} ]]; then
+    target=${CARGO_TARGET_DIR:-}
     source "$LANE_ROOT/lane-env.sh"
+    if [[ -n $target ]]; then export CARGO_TARGET_DIR="$target"; fi
     export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
 fi
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_NET_OFFLINE=true
@@ -16,5 +18,11 @@ if [[ $(uname) == Darwin ]]; then
     if [[ -n $rel && -d "${location%/}/$rel" ]]; then
         export AT_SDKROOT="${location%/}/$rel"
     fi
+fi
+if [[ ${1:-} == controls ]]; then exec python3 -B oracle/controls/stock.py; fi
+if [[ ${1:-} == sweep ]]; then
+    files=()
+    while read -r file; do [[ "$file" == vendor/* ]] || files+=("${file%.lsrk}"); done <order
+    exec ./oracle/sweep.sh "${files[@]}"
 fi
 exec python3 -B oracle/check.py "$@"

@@ -129,6 +129,7 @@ fn at_world_stage_case(sequence: Slice[u8],app, local, game, exists: bool, stop:
 		c[4]=0
 		if (j[2]==1 and app) or (j[2]==8 and local) or (j[2]==9 and game) or (j[2]==10 and exists): c[4]=1
 		if j[2]==11 and (j[16]==1)!=local: return false
+		if (j[2]==1 or (j[2]>=8 and j[2]<=10)) and j[3]!=4: return false
 		if j[2]==5 and j[3]!=6: return false
 		if (j[2]==6 or j[2]==7) and j[3]!=13: return false
 		if i+1==stop: c[5]=1
@@ -194,3 +195,42 @@ pub fn test_at_world_members() -> bool:
 		for k in 0..<4: c[k]=j[9+k]
 		c[4]=1
 	return false
+
+pub fn test_at_world_json_capacity() -> bool:
+	facets fuel
+	var e: FixedArray[u32,8]=fixed_new()
+	var t: FixedArray[u8,8]=fixed_new()
+	var d: FixedArray[u8,160]=fixed_new()
+	let valid=at_world_manifest(s: b"0",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())
+	if valid!=0: return false
+	let bare=at_world_manifest(s: b"{",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())
+	if bare<=AT_WORLD_ERROR or bare>AT_WORLD_ERROR+140: return false
+	let n=as_u32(bare-AT_WORLD_ERROR)
+	let short=at_world_app_contacts(s: b"{",keys: b"",path: b"p",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice().take_mut(n))
+	if short!= -as_i64(n+16): return false
+	let exact=at_world_app_contacts(s: b"{",keys: b"",path: b"p",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice().take_mut(n+16))
+	return exact==bare+16 and d.as_slice().eq_at(0,b"cannot parse p: ")
+
+pub fn test_at_world_diagnostic_capacity() -> bool:
+	facets fuel
+	var e: FixedArray[u32,256]=fixed_new()
+	var t: FixedArray[u8,16]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	let prefix=b"cannot parse world manifest Cargo.toml for pkg: "
+	let r=at_world_renderer(s: b"bad = [",package: b"pkg",path: b"Cargo.toml",example: false,assets: false,failed: false,edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())
+	if r<=AT_WORLD_ERROR or r>AT_WORLD_ERROR+512: return false
+	let short=at_world_renderer(s: b"bad = [",package: b"pkg",path: b"Cargo.toml",example: false,assets: false,failed: false,edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice().take_mut(prefix.len))
+	return short==AT_WORLD_ERROR-r and d.as_slice().eq_at(0,prefix)
+
+pub fn test_at_world_cancel() -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	var verified: FixedArray[u8,1]=fixed_new()
+	j[0]=1
+	let first=at_world_archive(edit j: j.as_mut_slice(),c: c.as_slice(),target: b"aarch64-apple-darwin",count: 1,darwin: true,debug: false,snapshot: false,edit verified: verified.as_mut_slice())
+	if first!=0 or j[11]!=19: return false
+	for k in 0..<4: c[k]=j[9+k]
+	j[5]=1
+	let cancel=at_world_archive(edit j: j.as_mut_slice(),c: c.as_slice(),target: b"",count: 1,darwin: true,debug: false,snapshot: false,edit verified: verified.as_mut_slice())
+	return cancel==2 and j[11]==0 and j[4]!=0 and j[8]==0 and not at_world_identity(j: j.as_slice(),c: c.as_slice())

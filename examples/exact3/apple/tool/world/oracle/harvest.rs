@@ -170,6 +170,8 @@ fn boundaries() {
     }
     for s in [
         "",
+        "example = [{name='bake_shaders'}]",
+        "[example.fake]\nname='bake_shaders'",
         "[[example]]\nname='bake_shaders'",
         "[package.metadata.exact.world]\nrenderer='baked'",
         "[package.metadata.exact.world]\nrenderer='weird'",

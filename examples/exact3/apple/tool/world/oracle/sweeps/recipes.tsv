@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-recipes.lsrk	109	1	==	!=	SURVIVED	11	if kind==0:
-recipes.lsrk	138	1	kind==1	false	SURVIVED	11	if kind==1:
-recipes.lsrk	147	1	==	!=	SURVIVED	12	if kind==3:
-recipes.lsrk	152	1	false	true	SURVIVED	11	return at_world_done(n:,limit: d.len,bad: false)
+recipes.lsrk	109	1	==	!=	refused	13	if kind==0:
+recipes.lsrk	138	1	kind==1	false	refused	11	if kind==1:
+recipes.lsrk	147	1	==	!=	refused	12	if kind==3:
+recipes.lsrk	152	1	false	true	refused	12	return at_world_done(n:,limit: d.len,bad: false)

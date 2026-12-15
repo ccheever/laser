@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-refusal.lsrk	6	1	stage==5	false	refused	11	if stage==5:
-refusal.lsrk	101	1	end!=0	true	SURVIVED	12	if end!=0: at_world_put(edit d:,edit n:,s: detail.take(end).tail(at_world_skip(s: detail,start: 0,spaces: true)))
-refusal.lsrk	101	1	!=	==	refused	12	if end!=0: at_world_put(edit d:,edit n:,s: detail.take(end).tail(at_world_skip(s: detail,start: 0,spaces: true)))
+refusal.lsrk	6	1	stage==5	false	refused	12	if stage==5:
+refusal.lsrk	101	1	end!=0	true	refused	13	if end!=0: at_world_put(edit d:,edit n:,s: detail.take(end).tail(at_world_skip(s: detail,start: 0,spaces: true)))
+refusal.lsrk	101	1	!=	==	refused	11	if end!=0: at_world_put(edit d:,edit n:,s: detail.take(end).tail(at_world_skip(s: detail,start: 0,spaces: true)))
 refusal.lsrk	102	1	stage==25	false	refused	12	if stage==25:
