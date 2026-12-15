@@ -144,3 +144,11 @@ Earlier timed-out runs remain relevant. Neither the tests nor the
 deadline changed. The wake pair medians on this pin were 28,682,542 ns
 for Rust and 75,842,625 ns for K. The raw samples in
 oracle/timing-335a4d45.txt show how sensitive this is to machine load.
+
+On 335a4d45 the channel sweep initially refused 34 of 40 changes.
+Five survivors weakened or narrowed slot checks. The expanded saved
+row case covers invalid and truncated slots, a leaf in the final
+four words and a short projection. Rerunning the same 40 edits refused
+39. The ignored return in ses_c_free remains equivalent. The wake
+sample still has only the two equivalent OR changes. The older ignored
+return in ses_c_replace is now on line 71.

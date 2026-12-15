@@ -53,6 +53,6 @@ these defaults. Run from this directory.
 The three implementation files total 487 lines, excluding the unchanged
 base text provider. Scaffolding includes 441 lines of Rust oracle code,
 585 of Rust adapter code, 177 of Python harness code, 408 of Python
-adapter and probe code, 283 of K test helpers and 15 of JavaScript.
+adapter and probe code, 304 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.
