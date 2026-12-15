@@ -104,13 +104,14 @@ def replay(rows):
 \tlet n=at_artifact(root: {binary(root)}, path: {binary(path)}, data: b"", edit display: d.as_mut_slice().take_mut({n}), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
 \treturn n=={n} and base_compare(a: d.as_slice().take(n), b: {literal(expected)})==0
 """
-        elif name == "artifact":
+        elif name in ("artifact","artifact_repeat"):
             _,raw,expected = row
+            if name=="artifact_repeat": raw=b"a"*raw
             assert len(raw)==expected["bytes"]
             path=expected["path"]
             body += f"""\tvar d: FixedArray[u8,{len(path)}]=fixed_new()
 \tvar hash: FixedArray[u8,71]=fixed_new()\n\tvar size: FixedArray[u64,1]=fixed_new()
-\tlet n=at_artifact(root: b"/tree", path: b"/tree/target/diagnostic-artifact", data: {binary(raw)}, edit display: d.as_mut_slice(), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
+\tlet n=at_artifact(root: b"/tree", path: b"/tree/target/diagnostic-artifact", data: {literal("a"*len(raw)) if name=="artifact_repeat" else binary(raw)}, edit display: d.as_mut_slice(), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
 \treturn size[0]=={expected["bytes"]} and n=={len(path)} and d.as_slice().eq_at(0,{literal(path)}) and hash.as_slice().eq_at(0,{literal(expected["revision"])})
 """
         else:

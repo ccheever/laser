@@ -58,6 +58,8 @@ def negative(source,tests,native):
         "catalog_title":("An Apple qualification check failed","An Apple qualification check ran"),
         "list_column":("x: rows[i+2]","x: rows[i+1]"),
         "clock_op":("task==4 or task==12: op=25","task==4 or task==12: op=24"),
+        "message_span":("if rows[i+3]>as_u64(bytes.len): return OP_BAD","if false: return OP_BAD"),
+        "artifact_wrap":("size[0]=as_u64(data.len)","size[0]=as_u64(data.len&0xffff)"),
         "artifact_size":("size[0]=as_u64(data.len)","size[0]=0"),
         "variable_root":("base_compare(a: x, b: y)!=0: return AtDiagnosticsPart","false: return AtDiagnosticsPart"),
         "argv":("ends:, skip: 1, start: p","ends:, skip: 0, start: p"),
