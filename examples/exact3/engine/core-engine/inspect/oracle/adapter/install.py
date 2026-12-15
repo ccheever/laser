@@ -1,3 +1,4 @@
+from .locations import locations
 from .selection import selection, compile_app
 from .publication import publication
 from .runtime import runtime
@@ -28,7 +29,7 @@ def install(rust,tree,abi):
         println!("cargo:rerun-if-changed={}/libinspect.a",env!("INSPECT_ABI"));
     }''')
     write(tree/pkg/'Cargo.toml',(rust/pkg/'Cargo.toml').read_text().replace('[dependencies]','[dependencies]\ninspect-k={path="inspect-k"}',1))
-    lock=(rust/'Cargo.lock').read_text()
+    lock=locations(rust,tree,(rust/"Cargo.lock").read_text())
     at=lock.index('dependencies = [',lock.index('name = "exact-core-engine"'))+len('dependencies = [')
     write(tree/'Cargo.lock',lock[:at]+'\n "inspect-k",'+lock[at:]+'\n[[package]]\nname = "inspect-k"\nversion = "0.1.0"\n')
     path=pkg/'src/canonical.rs'

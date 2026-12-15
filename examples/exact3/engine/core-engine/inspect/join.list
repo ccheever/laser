@@ -21,3 +21,6 @@ runtime.lsrk
 publication.lsrk
 selection.lsrk
 compile.lsrk
+vendor/locations/digest.lsrk
+support/location.lsrk
+vendor/locations/table.lsrk

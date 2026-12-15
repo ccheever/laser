@@ -70,6 +70,14 @@ def main():
     for file in P("vendor/observe").glob("*.lsrk"):
         original=P("../../../plan/observe")/file.name
         if original.exists(): assert file.read_bytes()==original.read_bytes()
+    loc=P("../../../contract/cli/locations")
+    if loc.exists():
+        for name in ['digest.lsrk','map/table.lsrk']:
+            assert (loc/name).read_bytes()==(P("vendor/locations")/P(name).name).read_bytes()
+        for name,fn in [('encode','cli_loc_copy'),('declarations','cli_loc_raw')]:
+            code=(loc/'map'/(name+'.lsrk')).read_text()
+            start=code.index('fn '+fn+'(')
+            assert code[start:code.index('\n\n',start)] in P('support/location.lsrk').read_text()
     base=(latest/'json.lsrk').read_text()
     assert P('support/unquote.lsrk').read_text()==base[base.index('fn base_unit'):base.index('fn base_escape')]+base[base.rindex('@export_abi'):]
     assert P('support/key_quote.lsrk').read_bytes()==P('../snapshot/support/key_quote.lsrk').read_bytes()
@@ -136,8 +144,8 @@ def main():
         files=['vendor/base/007/text']+modules.get(suite,['runtime'])
         subset=sources([name+'.lsrk' for name in files])
         if suite in ['keys','decl']:
-            subset=sources([p for p in P('join.list').read_text().splitlines() if 'observe' not in p and 'digest' not in p])
-        if 'runtime' in files: subset+=P('development.lsrk').read_text().split('@export_abi')[0]
+            subset=sources([p for p in P('join.list').read_text().splitlines() if 'observe' not in p and 'digest' not in p and 'location' not in p])
+        elif 'runtime' in files: subset+=P('development.lsrk').read_text().split('@export_abi')[0]
         assert subset.count(old)==1
         mutant.write_text(subset.replace(old,new)+'\n'.join(selected))
         run(laser,'test',mutant,fail=True)

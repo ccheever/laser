@@ -6,7 +6,7 @@ from workspace import pkg, write, capture
 def controls(tree,work,run,stage):
     bindings=tree/pkg/'inspect-k/lib.rs'
     code=bindings.read_text()
-    entries=['ce_compiled_new','ce_inspect_directory','ce_canonical','ce_inspect_plan_options','ce_place_fmt','ce_declared','ce_compiled_mapped',
+    entries=['cli_loc_table','cli_loc_rank','ce_compiled_new','ce_inspect_directory','ce_canonical','ce_inspect_plan_options','ce_place_fmt','ce_declared','ce_compiled_mapped',
              'ce_compiled','ce_screen','ce_walk','ce_scene','ce_inspect_push','ce_detail','ce_inspect_record',
              'ce_inspect_mask','ce_inspect_old','ce_excluded','ce_inspect_read','obs_encode','obs_schema','ce_inspect_roots','ce_inspect_handler','ce_inspect_paths']
     negative=code

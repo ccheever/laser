@@ -11,7 +11,7 @@ def reset(rust,work):
     tree=work/'tree'
     if not tree.is_dir():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
-    for path in [P('Cargo.lock'),pkg/'Cargo.toml',pkg/'src/development/mod.rs',pkg/'src/canonical.rs']:
+    for path in [P('Cargo.lock'),P('contract/cli/src/map.rs'),P('contract/cli/Cargo.toml'),pkg/'Cargo.toml',pkg/'src/development/mod.rs',pkg/'src/canonical.rs']:
         write(tree/path,(rust/path).read_text())
     return tree
 
