@@ -34,12 +34,14 @@ mod coverage {
 }
 fn main() {
     commands();
+    probe::cases();
     tickets::cases();
     private::changes();
     private::more();
     private::decisions();
     jobs::cases();
     space_cases();
+    visible_spaces();
     private::harvest();
     intervals();
     let mut ids = BTreeSet::from([0, 1, 255, 256, 65535, 65536, 0x80000000, u32::MAX]);
@@ -434,4 +436,70 @@ fn invariant(s: &str) -> ! {
 include!("covers.inc");
 mod tickets {
     include!("tickets.inc");
+}
+#[allow(dead_code)]
+mod probe {
+    include!("probe.inc");
+}
+fn visible_spaces() {
+    use exact_store_api::{Bound, Range, Store};
+    let id = 7;
+    let logical = [&collection_prefix(id)[..], &[1, b'k']].concat();
+    let hi = [&collection_prefix(id)[..], &[7]].concat();
+    let mut entries = reload::Entries::new();
+    for space in [0, 1, 2] {
+        let physical = space::physical(id, space, logical.clone());
+        entries.insert(physical, vec![space as u8]);
+    }
+    let log = reload::Log::from_entries(reload::Order::Served, reload::Seed::None, entries);
+    let view = space::Spaces::new(log, id);
+    for g in [0, 1, 2] {
+        view.show(g);
+        for within in [0, 1, 2] {
+            let mut seen = vec![];
+            view.within(within, |v| {
+                v.range(
+                    Range {
+                        lo: Bound::Included(&logical),
+                        hi: Bound::Excluded(&hi),
+                        reverse: false,
+                        limit: 10,
+                    },
+                    &mut |k, value| {
+                        seen.extend_from_slice(k);
+                        seen.extend_from_slice(value);
+                        true
+                    },
+                )
+                .unwrap()
+            });
+            let after = view.get(&logical).unwrap().unwrap();
+            let key = space::physical(id, within, logical.clone());
+            vector("visible", &[&[g as u8, within as u8], &after, &seen, &key]);
+        }
+    }
+    for space in [0, 1, 2] {
+        let key = space::physical(id, space, logical.clone());
+        let job = space::job_key(id, space);
+        for cursor in [vec![], key.clone(), vec![255]] {
+            let mut entries = reload::Entries::new();
+            entries.insert(key.clone(), vec![1]);
+            entries.insert(job.clone(), cursor.clone());
+            let log = reload::Log::from_entries(reload::Order::Served, reload::Seed::None, entries);
+            let (code, deletes) = match space::slice(&log, id, [1, 1], 512, false) {
+                Err(Refusal::DamagedStore) => (3, 0),
+                Ok(Some((batch, _))) => (2, batch.entries().count() - 1),
+                _ => panic!(),
+            };
+            vector(
+                "space_scan",
+                &[
+                    &[code, deletes as u8, cursor.len() as u8],
+                    &job,
+                    &cursor,
+                    &key,
+                ],
+            );
+        }
+    }
 }

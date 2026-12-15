@@ -206,3 +206,69 @@ path="lib.rs"
     change.write_text(change.read_text().split('pub(super) fn diff')[0]+
         Path('oracle/adapter/packet.rs').read_text()+Path('oracle/adapter/diff.rs').read_text())
     shutil.copyfile('oracle/adapter/tickets.rs',p/'tickets.rs')
+    host=root/'store/file-host/Cargo.toml'
+    host.write_text(host.read_text().replace('exact-collection = {','col-boundary={path="../col-boundary"}\nexact-collection = {'))
+    loc='name = "exact-store-file-host"\nversion = "0.1.0"\ndependencies = ['
+    lock.write_text(lock.read_text().replace(loc,loc+'\n "col-boundary",'))
+    probe=p.parent/'probe'
+    rows=probe/'rows.rs'
+    replace(rows,'body_size','col_boundary::col_probe_size(self as u32,id as u64).unwrap() as usize')
+    replace(rows,'chunk','col_boundary::col_probe_chunk(self as u32,pages).unwrap() as usize')
+    replace(rows,'edit','''let mut state=[self.number,self.body as u64,self.extra as u64];
+        assert!(col_boundary::col_probe_edit(&mut state,kind as u32,id as u64).unwrap());
+        self.number=state[0];
+        self.body=state[1] as u32;
+        self.extra=state[2] as usize;''')
+    replace(rows,'row','''let mut body=vec![0;shape.body_size(id)+self.extra];
+        assert!(col_boundary::col_probe_bytes(id as u64,self.body,0,&mut body).unwrap());
+        Row{shape:1,version:1,fields:vec![text(id),Value::Unsigned(self.number),Value::Bytes(body)]}''')
+    replace(rows,'text','''let mut dst=[0;20];
+        let n=col_boundary::col_probe_text(id as u64,&mut dst).unwrap();
+        Value::Text(String::from_utf8(dst[..n as usize].to_vec()).unwrap())''')
+    replace(rows,'span','''let mask=col_boundary::col_probe_cuts(ids.start as u64,ids.end as u64,rows as u64).unwrap();
+        Span{prefix:vec![],lo:if mask&1!=0 {Cut::Low}else{Cut::Before(position(ids.start))},
+             hi:if mask&2!=0 {Cut::High}else{Cut::Before(position(ids.end))}}''')
+    drive=probe/'drive.rs'
+    drive.write_text(drive.read_text().replace('((index * width + i) * 7_919) % rows','col_boundary::col_probe_id(index as u64,width as u64,i as u64,rows as u64).unwrap() as usize'))
+    replace(drive,'token','''let mut dst=[0;8];
+        let n=col_boundary::col_probe_token(cursor as u64,&mut dst).unwrap();
+        dst[..n as usize].to_vec()''')
+    replace(probe/'store.rs','count','''let mut words=[0;5];
+        for (key,value) in batch.entries(){
+            assert!(col_boundary::col_probe_given(&mut words,key,value.is_some(),value.map_or(0,|v|v.len() as u64)).unwrap());
+        }
+        let [puts,key_bytes,value_bytes,deletes,fields]=words;
+        Self{puts,key_bytes,value_bytes,deletes,fields}''')
+    replace(probe/'store.rs','ask','''let a=self.asked.get();
+        let mut state=[a.gets,a.ranges,a.keys];
+        assert!(col_boundary::col_probe_ask(&mut state,gets,ranges,keys).unwrap());
+        let [gets,ranges,keys]=state;
+        self.asked.set(Asked{gets,ranges,keys});''')
+    replace(probe/'output.rs','ns','col_boundary::col_probe_ns(duration.as_secs(),duration.subsec_nanos()).unwrap()')
+    replace(probe/'output.rs','add','''let pack=|g:Given|[g.puts,g.key_bytes,g.value_bytes,g.deletes,g.fields];
+        let mut totals=pack(self.given);
+        assert!(col_boundary::col_probe_totals(&mut totals,&pack(commit.given)).unwrap());
+        let [puts,key_bytes,value_bytes,deletes,fields]=totals;
+        self.given=Given{puts,key_bytes,value_bytes,deletes,fields};
+        count_io(&mut self.io,commit.totals().1);''')
+    segment('../probe/output','while first + 1 < worker.len()', '        fields.push','''let times=worker.iter().map(|t|ns(t.duration_since(origin))).collect::<Vec<_>>();
+        first=col_boundary::col_probe_first(first as u32,&times,ns(reply.arrival.duration_since(origin))).unwrap() as usize;
+''')
+    replace(spaces,'show','''let mut state=[self.space.get()];
+        col_boundary::col_space_switch(&mut state,space).unwrap();
+        self.space.set(state[0]);''')
+    replace(spaces,'within','''let mut state=[self.space.get()];
+        let saved=col_boundary::col_space_switch(&mut state,space).unwrap();
+        self.space.set(state[0]);
+        let value=read(self);
+        self.show(saved);
+        value''')
+    segment('served_page/space','let skip = self.prefix.len() + 5;', '    fn commit(','''let mut logical=Vec::new();
+        self.store.range(physical,&mut |key,value|{
+            logical.resize(key.len().max(6),0);
+            let n=col_boundary::col_logical(&self.prefix,key,&mut logical).unwrap();
+            visit(&logical[..n as usize],value)
+        })
+    }
+
+''')
