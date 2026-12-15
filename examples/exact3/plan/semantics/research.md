@@ -20,3 +20,20 @@ K uses its checked binding. Both consume all answers. K loses. The host
 boundary, forced UTF-8 validation and compiler are confounded. Keep Rust.
 No change to K syntax proposed. Independent Astra, Fable and Neon seats
 are open under the brief's review restriction.
+
+## Components
+
+[observed] The K adapter uses the schema group's generated typed readers.
+The original fixture constructors from query.rs run in a separate
+harness against stock Rust. The same errors include the failing row.
+The 20,000-definition case runs through the native ABI because Pilot
+limits a single test to five million steps. The 16 and 17 boundaries
+run on all three arms. An iterative DFS rechecks the finished child on
+return, preserving which parent exceeds depth. Dense region indices
+replace two ordered maps. Walk numbers avoid per-use set allocation.
+Each region needs three u32s of scratch, each definition four, each
+nested use two and the stack 64 bytes, excluding arena slack. These
+costs are inferred from layouts. Sparse plans may favor Rust. No
+component speedup is claimed. The portable path workload measured
+median 1.384 ms Rust and 6.848 ms K. Paired ratios were 3.43 to 6.05
+between quartiles with median 4.67. The repeat Rust median was 1.600 ms.

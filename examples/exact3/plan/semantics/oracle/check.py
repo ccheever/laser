@@ -17,7 +17,7 @@ result = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
               host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
 
 def clean(s):
-    for path,token in [(work,'$WORK'),(src,'$SRC'),(rust,'$RUST_TREE'),
+    for path,token in [(work,'$WORK'),(src,'$SRC'),(src.parent,'$PLAN'),(rust,'$RUST_TREE'),
                        (target,'$CARGO_TARGET_DIR'),(laser,'$LASER')]:
         s=s.replace(str(path),token)
     return s
@@ -75,6 +75,55 @@ def compile_rust(name,*flags):
         '--extern','exact_plan='+str(release/'libexact_plan.rlib'),
         *['-Ldependency='+str(d) for d in deps],*flags,'-o',work/name,cwd=rust)
 
+def prepare_tables():
+    from adapter.project import projection,layouts
+    tables=json.loads((rust/'plan/tables/format.json').read_text())['tables']
+    names=set('component_defs component_uses component_def_frames component_use_frames component_use_actions component_slots derives slots regions arms nodes'.split())
+    fields=[(i,t['name'],j,f['name']) for i,t in enumerate(tables) for j,f in enumerate(t['fields'])]
+    (work/'fields.rs').write_text('match (table,field){'+''.join(f'("{t}","{f}")=>({i},{j}),' for i,t,j,f in fields)+'_=>panic!()}')
+    field='fn sem_field(table:&str,field:u8)->&\'static str{match (table,field){'+''.join(f'("{t}",{j})=>"{f}",' for i,t,j,f in fields)+'_=>panic!()}}'
+    (work/'projection.rs').write_text(projection(tables,names)+field+'\n')
+    return layouts(tables,names)
+
+def component_tests(code):
+    query=(rust/'plan/tests/query.rs').read_text().split('fn component_slot_cycles')[1].split('#[test]')[0]
+    query=query[query.index('{'):query.rindex('}')]
+    query=re.sub(r'        assert(?:_eq)?!\([\s\S]*?\n        \)+;','        validate(&plan);',query)
+    assert query.count('validate(&plan)')==3
+    (work/'query.rs').write_text(query+(src/'oracle/more.rs').read_text()+'}')
+    shutil.copy(src/'oracle/components.rs',work)
+    compile_rust('components')
+    lines=run(2,'./components').splitlines()
+    vectors=''.join(f'pub fn test_plan_components_{i}() -> bool:\n\treturn {s}\n' for i,s in enumerate(lines))
+    result['components']=len(lines)
+    result['component_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
+    replay('components',code,vectors,[('top>=16','top>=15'),('u.args.len!=d.props.len','u.args.len<d.props.len'),('entry.visited==walk','entry.visited!=walk'),('action>=r.start','action>r.start'),('derive>=r.start','derive>r.start')])
+    shutil.copy(src/'oracle/chain.rs',work)
+    compile_rust('chain','-L'+str(work),'-lstatic=sem')
+    run(2,'./chain')
+    result['native_chain']=20000
+
+def integrated():
+    from adapter.overlay import prepare
+    tree=prepare(work,rust)
+    for path in [rust,tree]:
+        for crate in ['exact-plan','exact-plan-analysis']:
+            log=run(3,'cargo','test','--offline','--locked','-p',crate,cwd=path)
+            counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
+            passed,ignored=[sum(map(int,col)) for col in zip(*counts)]
+            assert (passed,ignored)==((164,3) if crate=='exact-plan' else (28,0))
+            result['rungs']['3'][-1].update(passed=passed,ignored=ignored)
+
+def full():
+    lead=join('../types','../entry','../vendor/base/text','../reader','../writer','../debug','../pool')
+    rows=join('../schema/rows','oracle/typed')
+    code=lead+rows+join('paths','components')+prepare_tables()+join('oracle/adapter/components')
+    build('sem',code)
+    run(1,'python3',src.parent/'oracle/records.py',work/'sem.lsrk')
+    run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a')
+    component_tests(code)
+    integrated()
+
 def main():
     narrow=join('../vendor/base/text','paths')
     build('narrow',narrow,True)
@@ -95,6 +144,7 @@ def main():
     result['paths']=vectors.count('pub fn')
     result['paths_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     replay('paths',narrow,vectors,[('b==37','b==1'),('source.len!=2','source.len!=1')])
+    full()
     result['ok']=True
 
 try:
