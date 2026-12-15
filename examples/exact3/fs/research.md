@@ -27,3 +27,17 @@ required 950000 operations per sample, Rust_ns K_ns RSS_KiB
 456445 2042183 2228
 464146 2033721 2228
 ```
+
+## Windows path semantics
+
+[observed] Vendored the used exact-grants files unchanged (text, paths
+and sha256). Base snapshot 001 lacks the corresponding path policy and
+streaming hash. Standalone name validation allows DEL and C1 while drive
+parsing refuses them. K uses the borrowed spelling as its component
+stack. The oracle imports the pinned private windows_path.rs by path on
+Linux. Initial drive mutation survived with "passed":134,"failed":0.
+Adding /unix and app:/data/f exposed it. Eight mutations now fail.
+Reopen is a request with the callback result forwarded by the host.
+Windows syscalls are untested. The initial Rust harness failed E0514
+(toolchain mismatch), then E0463 (missing transitive proc macros).
+Run rustc from Exact3 with Cargo's rlibs and shared objects in scope.

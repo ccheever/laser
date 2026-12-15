@@ -1,1 +1,5 @@
+vendor/grants/text.lsrk
+vendor/grants/sha256.lsrk
+vendor/grants/paths.lsrk
 fs.lsrk
+windows_path.lsrk

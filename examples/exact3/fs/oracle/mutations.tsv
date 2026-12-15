@@ -1,2 +1,8 @@
 operation mask	if op<18: return 2	if op<18: return 1
 second operand	return op==8 or op==9	return op==8
+surrogate	tag&536870912	tag&0
+reopen	attributes&1040	attributes&1024
+leaf ending	last==46 or last==32	last==46 or last==31
+drive stack	drive: true,edit dst:	drive: false,edit dst:
+grant spelling	b"win:"	b"win-"
+prefix count	return gr_windows_prefix(s:,count:)	return gr_windows_prefix(s:,count: 0)

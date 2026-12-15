@@ -1,3 +1,446 @@
+pub fn test_efs_leaf_0() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"")==1
+pub fn test_efs_leaf_1() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x2e")==1
+pub fn test_efs_leaf_2() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x2e\x2e")==1
+pub fn test_efs_leaf_3() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x43\x4f\x4e")==1
+pub fn test_efs_leaf_4() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x63\x6f\x6e\x2e\x70\x6e\x67")==1
+pub fn test_efs_leaf_5() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x50\x52\x4e\x2e\x74\x78\x74")==1
+pub fn test_efs_leaf_6() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x41\x55\x58")==1
+pub fn test_efs_leaf_7() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x4e\x55\x4c")==1
+pub fn test_efs_leaf_8() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x43\x4c\x4f\x43\x4b\x24")==1
+pub fn test_efs_leaf_9() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x43\x4f\x4d\x31")==1
+pub fn test_efs_leaf_10() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x4c\x50\x54\x39\x2e\x70\x6e\x67")==1
+pub fn test_efs_leaf_11() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x43\x4f\x4d\xc2\xb9\x2e\x70\x6e\x67")==1
+pub fn test_efs_leaf_12() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x4c\x50\x54\xc2\xb2")==1
+pub fn test_efs_leaf_13() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x43\x4f\x4d\xc2\xb3")==1
+pub fn test_efs_leaf_14() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x3a\x62")==1
+pub fn test_efs_leaf_15() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x2f\x62")==1
+pub fn test_efs_leaf_16() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x5c\x62")==1
+pub fn test_efs_leaf_17() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x2e")==1
+pub fn test_efs_leaf_18() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x20")==1
+pub fn test_efs_leaf_19() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x3f")==1
+pub fn test_efs_leaf_20() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x2a")==1
+pub fn test_efs_leaf_21() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x00")==1
+pub fn test_efs_leaf_22() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x0a")==1
+pub fn test_efs_leaf_23() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x53\x63\x72\x65\x65\x6e\x73\x68\x6f\x74\x20\x32\x30\x32\x36\x2d\x31\x31\x2d\x31\x37\x20\x31\x34\x32\x33\x30\x37\x2e\x70\x6e\x67")==0
+pub fn test_efs_leaf_24() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x43\x4f\x4d\x31\x30\x2e\x70\x6e\x67")==0
+pub fn test_efs_leaf_25() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\xe5\x86\x99\xe7\x9c\x9f\x2e\x70\x6e\x67")==0
+pub fn test_efs_leaf_26() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x7f")==0
+pub fn test_efs_leaf_27() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\xc2\x85")==0
+pub fn test_efs_leaf_28() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x3c")==1
+pub fn test_efs_leaf_29() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x7c\x62")==1
+pub fn test_efs_leaf_30() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x61\x22\x62")==1
+pub fn test_efs_leaf_31() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78")==2
+pub fn test_efs_leaf_32() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8\xf0\x9f\x93\xb8")==2
+pub fn test_efs_leaf_33() -> bool:
+	facets no_gc, fuel
+	return efs_validate_name(b"\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78")==0
+pub fn test_efs_recall_0() -> bool:
+	facets no_gc
+	if efs_open_known(attributes: 0,tag: 0)!=1: return false
+	if efs_open_known(attributes: 0,tag: 2684354572)!=1: return false
+	if efs_open_known(attributes: 1024,tag: 2684354563)!=0: return false
+	if efs_open_known(attributes: 1024,tag: 2684354572)!=0: return false
+	if efs_open_known(attributes: 1024,tag: 536870912)!=0: return false
+	if efs_open_known(attributes: 1024,tag: 2147483671)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415919130)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415923226)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415927322)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415931418)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415935514)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415939610)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415943706)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415947802)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415951898)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415955994)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415960090)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415964186)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415968282)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415972378)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415976474)!=2: return false
+	if efs_open_known(attributes: 1024,tag: 2415980570)!=2: return false
+	return true
+pub fn test_efs_recall_16() -> bool:
+	facets no_gc
+	if efs_open_known(attributes: 16,tag: 0)!=2: return false
+	if efs_open_known(attributes: 16,tag: 2684354572)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2684354563)!=0: return false
+	if efs_open_known(attributes: 1040,tag: 2684354572)!=0: return false
+	if efs_open_known(attributes: 1040,tag: 536870912)!=0: return false
+	if efs_open_known(attributes: 1040,tag: 2147483671)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415919130)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415923226)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415927322)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415931418)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415935514)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415939610)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415943706)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415947802)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415951898)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415955994)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415960090)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415964186)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415968282)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415972378)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415976474)!=2: return false
+	if efs_open_known(attributes: 1040,tag: 2415980570)!=2: return false
+	return true
+pub fn test_efs_recall_4096() -> bool:
+	facets no_gc
+	if efs_open_known(attributes: 4096,tag: 0)!=1: return false
+	if efs_open_known(attributes: 4096,tag: 2684354572)!=1: return false
+	if efs_open_known(attributes: 5120,tag: 2684354563)!=0: return false
+	if efs_open_known(attributes: 5120,tag: 2684354572)!=0: return false
+	if efs_open_known(attributes: 5120,tag: 536870912)!=0: return false
+	if efs_open_known(attributes: 5120,tag: 2147483671)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415919130)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415923226)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415927322)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415931418)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415935514)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415939610)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415943706)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415947802)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415951898)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415955994)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415960090)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415964186)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415968282)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415972378)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415976474)!=2: return false
+	if efs_open_known(attributes: 5120,tag: 2415980570)!=2: return false
+	return true
+pub fn test_efs_recall_262144() -> bool:
+	facets no_gc
+	if efs_open_known(attributes: 262144,tag: 0)!=1: return false
+	if efs_open_known(attributes: 262144,tag: 2684354572)!=1: return false
+	if efs_open_known(attributes: 263168,tag: 2684354563)!=0: return false
+	if efs_open_known(attributes: 263168,tag: 2684354572)!=0: return false
+	if efs_open_known(attributes: 263168,tag: 536870912)!=0: return false
+	if efs_open_known(attributes: 263168,tag: 2147483671)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415919130)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415923226)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415927322)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415931418)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415935514)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415939610)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415943706)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415947802)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415951898)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415955994)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415960090)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415964186)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415968282)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415972378)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415976474)!=2: return false
+	if efs_open_known(attributes: 263168,tag: 2415980570)!=2: return false
+	return true
+pub fn test_efs_recall_4194304() -> bool:
+	facets no_gc
+	if efs_open_known(attributes: 4194304,tag: 0)!=1: return false
+	if efs_open_known(attributes: 4194304,tag: 2684354572)!=1: return false
+	if efs_open_known(attributes: 4195328,tag: 2684354563)!=0: return false
+	if efs_open_known(attributes: 4195328,tag: 2684354572)!=0: return false
+	if efs_open_known(attributes: 4195328,tag: 536870912)!=0: return false
+	if efs_open_known(attributes: 4195328,tag: 2147483671)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415919130)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415923226)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415927322)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415931418)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415935514)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415939610)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415943706)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415947802)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415951898)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415955994)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415960090)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415964186)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415968282)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415972378)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415976474)!=2: return false
+	if efs_open_known(attributes: 4195328,tag: 2415980570)!=2: return false
+	return true
+pub fn test_efs_recall_128() -> bool:
+	facets no_gc
+	if efs_open_known(attributes: 128,tag: 0)!=1: return false
+	if efs_open_known(attributes: 128,tag: 2684354572)!=1: return false
+	if efs_open_known(attributes: 1152,tag: 2684354563)!=0: return false
+	if efs_open_known(attributes: 1152,tag: 2684354572)!=0: return false
+	if efs_open_known(attributes: 1152,tag: 536870912)!=0: return false
+	if efs_open_known(attributes: 1152,tag: 2147483671)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415919130)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415923226)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415927322)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415931418)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415935514)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415939610)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415943706)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415947802)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415951898)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415955994)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415960090)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415964186)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415968282)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415972378)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415976474)!=2: return false
+	if efs_open_known(attributes: 1152,tag: 2415980570)!=2: return false
+	return true
+pub fn test_efs_drive_0() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x63\x3a\x5c\x61\x5c\x2e\x5c\x2e\x2e\x5c\x78",normalize: false,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_1() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x63\x3a\x5c\x61\x5c\x2e\x5c\x2e\x2e\x5c\x78",normalize: true,edit dst: buf.as_mut_slice())
+	if n!=4 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x43\x3a\x2f\x78"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 1)!=4: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==7 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x43\x00\x78")
+pub fn test_efs_drive_2() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x43\x3a\x2f",normalize: false,edit dst: buf.as_mut_slice())
+	if n!=3 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x43\x3a\x2f"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==5 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x43")
+pub fn test_efs_drive_3() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x43\x3a\x2f",normalize: true,edit dst: buf.as_mut_slice())
+	if n!=3 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x43\x3a\x2f"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==5 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x43")
+pub fn test_efs_drive_4() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x63\x3a\x2f\x61\x2f\x62\x2f",normalize: false,edit dst: buf.as_mut_slice())
+	if n!=6 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x43\x3a\x2f\x61\x2f\x62"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 1)!=4: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 2)!=6: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==9 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x43\x00\x61\x00\x62")
+pub fn test_efs_drive_5() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x63\x3a\x2f\x61\x2f\x62\x2f",normalize: true,edit dst: buf.as_mut_slice())
+	if n!=6 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x43\x3a\x2f\x61\x2f\x62"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 1)!=4: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 2)!=6: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==9 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x43\x00\x61\x00\x62")
+pub fn test_efs_drive_6() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x7a\x3a\x2f\x61\x2f\x2f\x2f\x62\x2f\x63\x2f\x64",normalize: false,edit dst: buf.as_mut_slice())
+	if n!=10 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x5a\x3a\x2f\x61\x2f\x62\x2f\x63\x2f\x64"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 1)!=4: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 2)!=6: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 3)!=8: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 4)!=10: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==13 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x5a\x00\x61\x00\x62\x00\x63\x00\x64")
+pub fn test_efs_drive_7() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x7a\x3a\x2f\x61\x2f\x2f\x2f\x62\x2f\x63\x2f\x64",normalize: true,edit dst: buf.as_mut_slice())
+	if n!=10 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x5a\x3a\x2f\x61\x2f\x62\x2f\x63\x2f\x64"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 1)!=4: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 2)!=6: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 3)!=8: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 4)!=10: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==13 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x5a\x00\x61\x00\x62\x00\x63\x00\x64")
+pub fn test_efs_drive_8() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x5c\x5c\x3f\x5c\x64\x3a\x5c\x6f\x6b",normalize: false,edit dst: buf.as_mut_slice())
+	if n!=5 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x44\x3a\x2f\x6f\x6b"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 1)!=5: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==8 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x44\x00\x6f\x6b")
+pub fn test_efs_drive_9() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x5c\x5c\x3f\x5c\x64\x3a\x5c\x6f\x6b",normalize: true,edit dst: buf.as_mut_slice())
+	if n!=5 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x44\x3a\x2f\x6f\x6b"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 1)!=5: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==8 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x44\x00\x6f\x6b")
+pub fn test_efs_drive_10() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x44\x3a\x2f\x2e\x2e\x2f\x78",normalize: false,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_11() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x44\x3a\x2f\x2e\x2e\x2f\x78",normalize: true,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_12() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x44\x3a\x2f\x43\x4f\x4e",normalize: false,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_13() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x44\x3a\x2f\x43\x4f\x4e",normalize: true,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_14() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x61\x3a\x2f\x7f",normalize: false,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_15() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x61\x3a\x2f\x7f",normalize: true,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_16() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x63\x3a\x78",normalize: false,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_17() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x63\x3a\x78",normalize: true,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_18() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x2f\x75\x6e\x69\x78",normalize: false,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_19() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x2f\x75\x6e\x69\x78",normalize: true,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_20() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x61\x70\x70\x3a\x2f\x64\x61\x74\x61\x2f\x66",normalize: false,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_21() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x61\x70\x70\x3a\x2f\x64\x61\x74\x61\x2f\x66",normalize: true,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_22() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"",normalize: false,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_23() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"",normalize: true,edit dst: buf.as_mut_slice())
+	return (n>>32)!=0
+pub fn test_efs_drive_24() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x64\x3a\x2f\xe5\x86\x99\xe7\x9c\x9f",normalize: false,edit dst: buf.as_mut_slice())
+	if n!=9 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x44\x3a\x2f\xe5\x86\x99\xe7\x9c\x9f"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 1)!=9: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==12 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x44\x00\xe5\x86\x99\xe7\x9c\x9f")
+pub fn test_efs_drive_25() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=efs_windows_path(s: b"\x64\x3a\x2f\xe5\x86\x99\xe7\x9c\x9f",normalize: true,edit dst: buf.as_mut_slice())
+	if n!=9 or not gr_eq(a: buf.as_slice().take(as_u32(n)),b: b"\x44\x3a\x2f\xe5\x86\x99\xe7\x9c\x9f"): return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 0)!=3: return false
+	if efs_windows_prefix(s: buf.as_slice().take(as_u32(n)),count: 1)!=9: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let m=efs_grant_components(s: buf.as_slice().take(as_u32(n)),edit dst: dst.as_mut_slice())
+	return m==12 and gr_eq(a: dst.as_slice().take(m),b: b"\x77\x69\x6e\x3a\x44\x00\xe5\x86\x99\xe7\x9c\x9f")
 pub fn test_efs_op_0() -> bool:
 	return efs_required(0)==1 and efs_second(0)==false
 pub fn test_efs_op_1() -> bool:
