@@ -23,11 +23,13 @@ pub fn harvest(){
         let src=template.replace(old,new);
         let json=gltf_json::parse(src.as_bytes()).unwrap();
         let mut words=Vec::new();
+        let mut wire=Vec::new();
         let code=match read(&json,&bin,&nodes,12,0,&mut Budget::new(0)){
             Ok(mut list)=>{
                 let animation=list.pop().unwrap();
                 assert_eq!(animation.name,"play");
                 let clip=animation.simulation;
+                wire=exact_game_core::data::encode(&clip);
                 words.push(animation.length);
                 for c in &animation.curves{words.push(c.len()as u32);}
                 words.push(clip.root().map_or(0,|c|c.keys.len()as u32));
@@ -60,7 +62,7 @@ pub fn harvest(){
                 _=>panic!("{} {}",e.id,e.message),
             }
         };
-        println!("animation {code} {} {} {}",hex(src.as_bytes()),hex(&bin),
-            hex(&words.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>()));
+        println!("animation {code} {} {} {} {}",hex(src.as_bytes()),hex(&bin),
+            hex(&words.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>()),hex(&wire));
     }
 }

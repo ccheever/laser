@@ -151,6 +151,8 @@ def replay(line):
         return f'return ab_texture_key(src:{raw(args[3])}, encoding:{args[0]}, srgb:{args[1]})=={args[2]}'
     if kind=="sprite":
         return f'return ab_sprite_case(src:{raw(args[1])}, code:{args[0]}, data:{raw(args[2])}, names:{raw(args[3])})'
+    if kind=="tagclip":
+        return f'return ab_tagclip_case(dir:{args[0]}, last:{args[1]}, hz:{args[2]}, hit:{raw(args[3])}, lift:{raw(args[4])}, expected:{raw(args[5])})'
     if kind=="ticks":
         return f'return ab_ticks_case(dir:{args[0]}, last:{args[1]}, hz:{args[2]}, expected:{raw(args[3])})'
     if kind=="walk":
@@ -164,7 +166,7 @@ def replay(line):
     if kind=="normalize":
         return f'return ab_normalize_case(src:{raw(args[2])}, expected:{raw(args[3])}, bits:{args[0]}, code:{args[1]})'
     if kind=="animation":
-        return f'return ab_animation_case(code:{args[0]}, src:{raw(args[1])}, bin:{raw(args[2])}, expected:{raw(args[3])})'
+        return f'return ab_animation_case(code:{args[0]}, wire:{raw(args[4])}, src:{raw(args[1])}, bin:{raw(args[2])}, expected:{raw(args[3])})'
     if kind=="sources":
         keys=("names","spans","flags","first","last","imports","queue","marked","lengths","notes")
         return 'return ab_sources_case('+', '.join(f'{k}:{raw(v)}' for k,v in zip(keys,args))+')'
@@ -174,6 +176,10 @@ def replay(line):
         return f'return ab_makesheet_case(code:{args[0]}, header:{raw(args[1])}, names:{raw(args[2])}, rects:{raw(args[3])}, src:{raw(args[4])}, expected:{raw(args[5])})'
     if kind=="sheet":
         return 'return ab_sheet_case('+', '.join(f'{key}:{raw(v)}' for key,v in zip(('header','names','rects','src','result','pixels'),args))+')'
+    if kind=="directory":
+        return f'return ab_directory_case(publish:{args[0]}, failure:{args[1]}, written:{args[2]})'
+    if kind=="ioissue":
+        return f'return ab_ioissue_case(code:{args[0]}, path:{raw(args[1])}, expected:{raw(args[2])})'
     if kind=="disk":
         scenario,seed,trace,obs=args
         return f'return ab_disk_case(scenario:{scenario}, seed:{seed}, trace:{raw(trace)}, obs:{raw(obs)})'
@@ -257,6 +263,7 @@ def rust(name):
     timing=section('aseprite/timing','#[derive(Clone, Copy','    fn clip(')
     boundary=section("aseprite/timing","        let mut elapsed","        let mut draft")
     (d/"sprite.rs").write_text(Path("oracle/sprite.rs").read_text()+demo[demo.index("const SHEET:"):demo.index("fn inputs(")]+
+        "use exact_game_clips::{Clip,Key,Kind};\nimpl Tag {\n"+section("aseprite/timing","    fn clip(","fn join_track<")+
         timing+"    fn boundaries(&self,sheet:&Sheet,hz:u32)->Result<(u32,Vec<(u32,usize)>),String>{\n"+
         boundary+"Ok((end,starts))}}\n"+section("aseprite","type Rect","fn unsigned(")+
         read("aseprite")[read("aseprite").index("fn unsigned("):]+
@@ -505,6 +512,8 @@ for group, before, after in [
         ("material","pair[1]=s|(v<<2)","pair[1]=s|(v<<1)"),
         ("memo","if decode: return false","if decode: return true"),
         ("texturekey",'data:b"model-picture-2"', 'data:b"model-picture-3"'),
+        ("tagclip","if track<2: kind=5","if track<2: kind=0"),
+        ("animation","if channels!=0: p=ga_put(edit b:dst, p:, v:0)","if channels!=0: p=ga_put(edit b:dst, p:, v:1)"),
         ("ticks","elapsed: u64=500","elapsed: u64=0"),
         ("sprite","f[1]=as_u32(duration)","f[1]=as_u32(duration)+1"),
         ("walk","entry[0]==46","entry[0]==47"),
@@ -517,6 +526,7 @@ for group, before, after in [
         ("makepcm","if packed: delta=1","if packed: delta=0"),
         ("makesheet","if h[18]>dst.len: return 259","if h[18]>dst.len: return 255"),
         ("sheet","let v=(a/n)|","let v=(a/n+1)|"),
+        ("directory","s[0]==3 and s[1]==0: s[0]=5","s[0]==2 and s[1]==0: s[0]=5"),
         ("disk","s[2]+=1\n\t\t\ts[3]+=1","s[2]+=1\n\t\t\ts[3]+=2"),
         ("settings","h[10]=t[0]", "h[10]=t[0]+1"),
         ("manifest","h[3]>16384","h[3]>=16384"),
@@ -546,7 +556,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees

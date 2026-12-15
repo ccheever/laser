@@ -32,15 +32,11 @@
         let length=state[2];
         let curve=|start:u32,len:u32|keys[start as usize..(start+len)as usize].chunks_exact(14).map(unpack_key);
         let curves=spans.chunks_exact(2).map(|r|curve(r[0],r[1]).collect::<Vec<_>>()).collect::<Vec<_>>();
-        let mut sim=Clip::build(name,length);
-        if state[7]!=0{
-            sim=sim.channel("root",Kind::Vec3,curve(state[6],state[7]).map(named).collect()).root("root");
-        }
-        for &j in &order[..state[5]as usize]{
-            let k=j as usize;
-            sim=sim.marker(times[k]as u32,string(markers[k*2],markers[k*2+1]));
-        }
-        let simulation=sim.finish().map_err(|_|animation_fault(i,&state,24))?;
+        let write=|dst:&mut[u8]|ab_bridge::ab_motion_clip(text,&state,&keys,&markers,&times,&order,dst).unwrap() as usize;
+        let mut data=vec![0;write(&mut [])];
+        let n=write(&mut data);
+        data.truncate(n);
+        let simulation=exact_game_core::data::decode(&data).map_err(|_|animation_fault(i,&state,24))?;
         #[cfg(debug_assertions)]
         {
             budget.allocated+=name.len()+std::mem::size_of::<BakedAnimation>()

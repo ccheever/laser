@@ -57,6 +57,7 @@ fn main() {
     ktx::harvest();
     ktx::blocks();
     disk::harvest();
+    disk::directory();
     sprite::harvest();
     sprite::layers();
     sprite::timelines();

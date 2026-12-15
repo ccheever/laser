@@ -77,6 +77,10 @@ pub fn harvest(){
             match tag.boundaries(&sheet,hz){
                 Ok((end,starts))=>{
                     trace.extend([0,end]);
+                    let clip=tag.clip("group",&sheet,hz).unwrap();
+                    let hit=sheet.hitbox.iter().flatten().flatten().map(|v|*v as u32).collect::<Vec<_>>();
+                    let lift=sheet.lift.iter().flatten().map(|v|*v as u32).collect::<Vec<_>>();
+                    println!("tagclip {} {to} {hz} {} {} {}",dir as u32,words(&hit),words(&lift),hex(&exact_game_core::data::encode(&clip)));
                     for (tick,i) in starts{trace.extend([tick,i as u32,sheet.frames[i].cell]);}
                 }
                 Err(e)=>{

@@ -1,0 +1,113 @@
+// A Clip crosses into the external Rust type only after its wire
+// representation is complete. Both glTF and sheet tags use the same
+// field order as the simulation writer.
+fn ab_wire_text(s: Slice[u8], p: u32, edit dst: Slice[u8]) -> u32:
+	let start=ga_put(edit b:dst, p:, v:s.len)
+	return ga_copy(edit dst:, p:start, src:s)
+
+fn ab_track_name(i: u32, edit dst: Slice[u8], p: u32) -> u32:
+	if i==0: return ab_wire_text(s:b"frame", p:, edit dst:)
+	if i==1: return ab_wire_text(s:b"cell", p:, edit dst:)
+	if i==2: return ab_wire_text(s:b"hitbox-x", p:, edit dst:)
+	if i==3: return ab_wire_text(s:b"hitbox-y", p:, edit dst:)
+	if i==4: return ab_wire_text(s:b"hitbox-width", p:, edit dst:)
+	if i==5: return ab_wire_text(s:b"hitbox-height", p:, edit dst:)
+	return ab_wire_text(s:b"lift", p:, edit dst:)
+
+fn ab_write_steps(track: u32, ticks,hit,lift: Slice[u32], edit state: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var p=ab_track_name(i:track, edit dst:, p:state[5])
+	var kind: u32=0
+	if track<2: kind=5
+	p=ga_put(edit b:dst, p:, v:kind)
+	p=ga_put(edit b:dst, p:, v:state[0])
+	let n=state[0]
+	for i in 0..<n:
+		let k=3*i
+		let index=ticks[k+1]
+		var value=index
+		if track==1: value=ticks[k+2]
+		else if track==6: value=lift[index]
+		else if track>=2: value=hit[index*4+(track-2)]
+		let signed=as_i32(value)
+		let source=i32_to_f64(signed)
+		let scalar=f64_to_f32(source)
+		if f32_to_f64(scalar)!=source or (kind==5 and (signed< -16777216 or signed>16777216)):
+			state[2]=index
+			state[3]=track
+			state[4]=value
+			return 2
+		p=ga_put(edit b:dst, p:, v:ticks[k])
+		p=ga_put(edit b:dst, p:, v:f32_to_bits(scalar))
+		for j in 0..<4: p=ga_put(edit b:dst, p:, v:0)
+	state[5]=p
+	return 0
+
+@export_abi
+pub fn ab_tag_clip(group,name: Slice[u8], frames,hit,lift: Slice[u32], first,last,dir,hz: u32, edit state: Slice[u32], edit ticks: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if state.len<6: return 255
+	let status=ab_tag_ticks(frames:, first:, last:, dir:, hz:, edit ticks:, edit state:)
+	if status!=0: return status
+	var channels: u32=2
+	var letters: u32=9
+	if hit.len>0:
+		if hit.len/4!=frames.len/2: return 255
+		channels+=4
+		letters+=41
+	if lift.len>0:
+		if lift.len!=frames.len/2: return 255
+		channels+=1
+		letters+=4
+	let bytes=as_u64(group.len)+as_u64(name.len)+18+as_u64(letters)+as_u64(channels)*(12+24*as_u64(state[0]))
+	if bytes>4294967295: return 255
+	state[5]=as_u32(bytes)
+	if dst.len<state[5]: return 253
+	var p=ga_put(edit b:dst, p:0, v:group.len+1+name.len)
+	p=ga_copy(edit dst:, p:, src:group)
+	dst[p]=47
+	p=ga_copy(edit dst:, p:p+1, src:name)
+	p=ga_put(edit b:dst, p:, v:state[1])
+	state[5]=ga_put(edit b:dst, p:, v:channels)
+	for i in 0..<7:
+		if i>=2 and i<6 and hit.len==0: continue
+		if i==6 and lift.len==0: continue
+		let result=ab_write_steps(track:i, ticks:, hit:, lift:, edit state:, edit dst:)
+		if result!=0: return result
+	let end=ga_put(edit b:dst, p:state[5], v:0)
+	dst[end]=0
+	state[5]=end+1
+	return 0
+
+fn ab_wire_root(row: Slice[u32], start: u32, edit dst: Slice[u8]) -> u32:
+	var p=ab_wire_text(s:b"root", p:start, edit dst:)
+	p=ga_put(edit b:dst, p:, v:2)
+	let n=row.len/14
+	p=ga_put(edit b:dst, p:, v:n)
+	for i in 0..<n: p=ab_clip_key(row:row.tail(i*14), p:, edit dst:)
+	return p
+
+@export_abi
+pub fn ab_motion_clip(text: Slice[u8], s,keys,markers: Slice[u32], times: Slice[u64], order: Slice[u32], edit dst: Slice[u8]) -> u64:
+	let name=text.tail(s[0]).take(s[1]-s[0])
+	let count=s[5]
+	let root=keys.tail(s[6]).take(s[7])
+	var cap=17+as_u64(name.len)+8*as_u64(count)
+	var channels: u32=0
+	if root.len!=0:
+		channels=1
+		cap+=20+4*as_u64(root.len)
+	for i in 0..<count: cap+=as_u64(markers[2*i+1]-markers[2*i])
+	if as_u64(dst.len)<cap: return cap
+	var p=ab_wire_text(s:name, p:0, edit dst:)
+	p=ga_put(edit b:dst, p:, v:s[2])
+	p=ga_put(edit b:dst, p:, v:channels)
+	if channels!=0: p=ab_wire_root(row:root, start:p, edit dst:)
+	p=ga_put(edit b:dst, p:, v:count)
+	for i in 0..<count:
+		let j=order[i]
+		let a=markers[2*j]
+		p=ga_put(edit b:dst, p:, v:as_u32(times[j]))
+		p=ab_wire_text(s:text.tail(a).take(markers[2*j+1]-a), p:, edit dst:)
+	dst[p]=as_u8(channels)
+	p+=1
+	if channels!=0: p=ga_put(edit b:dst, p:, v:0)
+	return as_u64(p)

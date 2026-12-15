@@ -200,11 +200,11 @@
   },
   "mixed_asset_only": {
     "command": "cargo test --offline --locked --no-fail-fast -p exact-game-asset-bake",
-    "source_sha256": "aea7064f0626deae5a868f588f773d720792b59e017cc2c19210bcc71b6a48d3",
+    "source_sha256": "ed3b14dba952a362b709fc56c326625331940135923d59ef670e1285183ab5ae",
     "passed": 113,
     "failed": 0,
     "ignored": 3,
-    "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "through": "fit_text and direct RGBA"
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "through": "animation reader, geometry writer and file index"
   }
 }

@@ -124,7 +124,7 @@ replace('disk.rs','fn walk(', '/// The memo:',(here/'walk.rs').read_text())
 replace('aseprite.rs','fn unsigned(',None,(here/'aseprite.rs').read_text())
 replace('aseprite.rs','use std::collections::{BTreeMap, BTreeSet};','mod timing;', 'use std::collections::BTreeMap;')
 replace('aseprite/timing.rs','impl Direction {','#[derive(PartialEq)]','')
-replace('aseprite/timing.rs','    fn order(', '        if let Some(hit)',(here/'timing.rs').read_text())
+replace('aseprite/timing.rs','    fn order(', 'fn join_track<',(here/'timing.rs').read_text())
 replace('aseprite.rs','    pub(super) fn bind_cells(', '\n}\n',(here/'bind.rs').read_text())
 replace('aseprite.rs','use std::collections::BTreeMap;', 'mod timing;', '')
 replace('bake.rs','fn kind_of(', 'fn kind_name(', """
@@ -197,7 +197,7 @@ replace('lib.rs','        return self.0 == Some(_seed);','    }\n}', '''
         let selected=0;
         ab_bridge::ab_seeded(selected,_seed as u32+1).unwrap()
 ''')
-replace('gltf_animation.rs','    let mut out: Vec<BakedAnimation>', 'fn named(', (here/'read_animation.rs').read_text())
+replace('gltf_animation.rs','    let mut out: Vec<BakedAnimation>', 'fn output_kind(', (here/'read_animation.rs').read_text())
 replace('gltf_animation.rs','fn output_kind(', '#[cfg(all(test, debug_assertions))]', '')
 with (src/'gltf_animation.rs').open('a') as f:
     f.write('''
@@ -364,3 +364,10 @@ replace('bake.rs','    notes.sort_unstable();','        inputs.hz,','''
         sheets.values.into_iter().zip(selected).filter_map(|(s,flag)|s.filter(|_|flag!=0)),''')
 with (src/'bake.rs').open('a') as f:
     f.write((here/'sources.rs').read_text())
+
+replace('disk.rs','    let mut files = Vec::new();','/// Writes a prepared bake into',(here/'prepare.rs').read_text())
+replace('disk.rs','    write_dir(out, prepare_dir(',None,'    directory(assets,out,declared,named,hz,seeds,true)\n}')
+replace('settings.rs','    fn default() -> Manifest {','type Errors =','    fn default()->Manifest{manifest("").unwrap()}\n}\n')
+replace('bake.rs','        String::from_utf8(b.to_vec()).map_err(', '    };\n    let faults_at', '''
+        if !ab_bridge::gd_utf8(b).unwrap(){return Err(fault.at(at(p),0));}
+        Ok(String::from_utf8(b.to_vec()).unwrap())''')

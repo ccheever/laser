@@ -62,3 +62,45 @@ pub fn harvest() {
         println!("disk {i} {bit} {} {}",hex(&trace),hex(&observation));
     }
 }
+
+pub fn directory(){
+    use exact_game_asset_bake::bake_dir;
+    let root=PathBuf::from(std::env::var_os("S").unwrap()).join("preparation");
+    for publish in [false,true]{
+        for mode in 0..4{
+            let dir=root.join(format!("{publish}-{mode}"));
+            if dir.exists(){fs::remove_dir_all(&dir).unwrap();}
+            let assets=dir.join("assets");
+            let out=dir.join("out");
+            fs::create_dir_all(&assets).unwrap();
+            let mut seeds=Seeds::default();
+            if mode==1{seeds=Seeds::seeded(Seed::WalkEntryError);}
+            if mode==2{fs::write(assets.join("manifest"),[0xff]).unwrap();}
+            let lock=if mode==3{
+                fs::create_dir_all(&out).unwrap();
+                let f=fs::File::create(out.join(".lock")).unwrap();
+                f.try_lock().unwrap();
+                Some(f)
+            }else{None};
+            let result=if publish{
+                bake_dir(&assets,&out,vec![],vec![],60,seeds).map(|_|())
+            }else{
+                prepare_dir(&assets,&out,vec![],vec![],60,seeds).map(|_|())
+            };
+            drop(lock);
+            let mut failure=0;
+            if let Err(errors)=result{
+                assert_eq!(errors.len(),1);
+                let reason=&errors[0];
+                let (code,path)=if reason.contains("another bake"){failure=4;(2,out.join(".lock"))}
+                    else if reason.contains("seeded directory"){failure=1;(3,assets.clone())}
+                    else{assert!(reason.contains("UTF-8"));failure=3;(0,assets.clone())};
+                if code!=0{
+                    let suffix=reason.strip_prefix(&path.display().to_string()).unwrap();
+                    println!("ioissue {code} {} {}",hex(b"assets"),hex(format!("assets{suffix}").as_bytes()));
+                }
+            }
+            println!("directory {publish} {failure} {}",out.join("catalogue").exists());
+        }
+    }
+}

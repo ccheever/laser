@@ -399,3 +399,16 @@ the unencoded pyramid and every full PNG encoder including Z1. The
 newer 54-case diagnostic comparison covers the KTX2 refusals, format
 mismatches, invalid size, truncated chains and transcode failures.
 The 1680-vector development corpus includes those comparisons.
+
+The 1601-case wasm suite failed four test helper cutpoints after
+6101/11506 sites. The joined library itself passed on both targets.
+I split the byte loads and transaction search out of these replay
+helpers. The mixed 1626-vector generation passed all 113 active
+asset-bake tests with three ignored. The development corpus now has
+1707 cases. K requests the walk and preparation operations separately
+from publication, emits the simulation Clip bytes directly from
+the parsed channels or sprite timeline and handles the texture
+messages. 11 directory cases and a separate 95-case set including
+tag and motion wire comparisons passed all three arms. The Rust
+projection still handles storage, public Clip decoding and mapping
+some error payloads onto Rust strings.
