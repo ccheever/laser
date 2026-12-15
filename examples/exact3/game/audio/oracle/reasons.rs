@@ -42,6 +42,7 @@ fn emit(value: Refused) {
     println!("\treturn true");
 }
 fn main() {
+    debug_vectors();
     // The nested command case is harvested from Mixer::push in vectors.rs.
     emit(batch_bytes(29));
     emit(batch_rate(29, 36));
@@ -76,4 +77,43 @@ fn main() {
     emit(two_listeners(29, 36, 43, 50));
     emit(no_rate());
     emit(sound_heard_plain(29));
+}
+
+// The function pointer differs between processes. Substitute an explicit
+// callback address and compare every other byte of both Debug forms.
+fn debug_vectors() {
+    println!("@export_abi\npub fn test_ga_debug_layout() -> bool:\n\tfacets no_gc, fuel\n\tvar a: FixedArray[u64,4]=fixed_new()\n\tvar buf: FixedArray[u8,2048]=fixed_new()");
+    for (i, (r, code, why, x, y)) in [
+        (sounds_bytes(4), 472, 0, 4, 0),
+        (command(29, 36, unknown_sound(29)), 457, 464, 29, 36),
+        (ratio("gain", -4.25), 478, 0, 0, (-4.25f32).to_bits() as u64),
+        (no_rate(), 482, 0, 0, 0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(r.code(), format!("E0{code}"));
+        println!("\ta[0]={x}\n\ta[1]={y}");
+        for (j, (result, pretty)) in [(format!("{r:?}"), false), (format!("{r:#?}"), true)]
+            .into_iter()
+            .enumerate()
+        {
+            let mut expected = String::new();
+            for (k, part) in result.split("say: 0x").enumerate() {
+                if k == 0 {
+                    expected.push_str(part);
+                } else {
+                    expected.push_str(if pretty {
+                        "say: 0x00000000000001ac"
+                    } else {
+                        "say: 0x1ac"
+                    });
+                    expected.push_str(part.trim_start_matches(|c: char| c.is_ascii_hexdigit()));
+                }
+            }
+            let name = format!("expected_{i}_{j}");
+            println!("\tlet {name}={}\n\tif ga_debug(code: {code}, args: a.as_slice(), why: {why}, nested: a.as_slice(), text: b\"gain\", address: 428, pretty: {pretty}, edit dst: buf.as_mut_slice())!={name}.len: return false\n\tfor i in 0..<{name}.len:\n\t\tif buf[i]!={name}[i]: return false", literal(expected.as_bytes()));
+        }
+    }
+    println!("\treturn true");
 }

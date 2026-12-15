@@ -15,7 +15,7 @@ fn ring(i: usize, capacity: usize, input: &[f32]) {
     let mut rust = PcmReverseRing::new(capacity);
     let mut port = adapter::PcmReverseRing::new(capacity);
     println!("@export_abi\npub fn test_ga_ring_{i}() -> bool:\n\tfacets no_gc");
-    println!("\tvar m: FixedArray[u32, 3]=fixed_new()\n\tvar p: FixedArray[f32, 64]=fixed_new()\n\tvar d: FixedArray[f32, 64]=fixed_new()\n\tvar s: FixedArray[f32, 64]=fixed_new()");
+    println!("\tvar m: FixedArray[u64, 3]=fixed_new()\n\tvar p: FixedArray[f32, 64]=fixed_new()\n\tvar d: FixedArray[f32, 64]=fixed_new()\n\tvar s: FixedArray[f32, 64]=fixed_new()");
     println!(
         "\tif ga_ring_new(edit ring: m.as_mut_slice(), frames: {capacity})!={}: return false",
         rust.capacity_frames() * 8

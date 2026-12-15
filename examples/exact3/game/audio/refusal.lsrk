@@ -333,3 +333,95 @@ pub fn ga_refused_same(a, b: Slice[u64], x, y: Slice[u8]) -> bool:
 	for i in 0..<x.len:
 		if x[i]!=y[i]: return false
 	return true
+
+// Debug's leaf has four slots, including the unoccupied ones. The host
+// supplies the address of its Display callback. All Text arguments are
+// static audio labels and rejection reasons with no control characters.
+fn ga_debug_gap(edit dst: Slice[u8], at, indent: u32, pretty: bool) -> u32:
+	if not pretty: return at
+	var p=gd_copy(edit dst:, at:, src: b"\n")
+	for i in 0..<indent:
+		p=gd_copy(edit dst:, at: p, src: b"    ")
+	return p
+
+fn ga_debug_leaf(edit dst: Slice[u8], at: u32, code: u32, args: Slice[u64], text: Slice[u8], address: u64, indent: u32, pretty: bool) -> u32:
+	facets no_gc, fuel
+	var label: FixedArray[u8,5]=fixed_new()
+	let width=ga_label(code:, edit label: label.as_mut_slice())
+	var p=gd_copy(edit dst:, at:, src: b"Leaf {")
+	p=ga_debug_gap(edit dst:, at: p, indent: indent+1, pretty:)
+	if not pretty: p=gd_copy(edit dst:, at: p, src: b" ")
+	p=gd_copy(edit dst:, at: p, src: b"code: \"")
+	p=gd_copy(edit dst:, at: p, src: label.as_slice())
+	p=gd_copy(edit dst:, at: p, src: b"\",")
+	p=ga_debug_gap(edit dst:, at: p, indent: indent+1, pretty:)
+	if not pretty: p=gd_copy(edit dst:, at: p, src: b" ")
+	p=gd_copy(edit dst:, at: p, src: b"args: [")
+	for i in 0..<4:
+		p=ga_debug_gap(edit dst:, at: p, indent: indent+2, pretty:)
+		if not pretty and i>0: p=gd_copy(edit dst:, at: p, src: b" ")
+		let tag=ga_argument(code:, i:)
+		if tag==0: p=gd_copy(edit dst:, at: p, src: b"None")
+		if tag==5: p=gd_copy(edit dst:, at: p, src: b"Why")
+		if tag>0 and tag<5:
+			if tag==1: p=gd_copy(edit dst:, at: p, src: b"Unsigned(")
+			if tag==2: p=gd_copy(edit dst:, at: p, src: b"Float(")
+			if tag==3: p=gd_copy(edit dst:, at: p, src: b"Text(")
+			p=ga_debug_gap(edit dst:, at: p, indent: indent+3, pretty:)
+			if tag==3:
+				p=gd_copy(edit dst:, at: p, src: b"\"")
+				p=gd_copy(edit dst:, at: p, src: text)
+				p=gd_copy(edit dst:, at: p, src: b"\"")
+			else:
+				p=ga_number(edit dst:, pos: p, value: args[i], mode: 0)
+			if pretty: p=gd_copy(edit dst:, at: p, src: b",")
+			p=ga_debug_gap(edit dst:, at: p, indent: indent+2, pretty:)
+			p=gd_copy(edit dst:, at: p, src: b")")
+		if pretty or i<3: p=gd_copy(edit dst:, at: p, src: b",")
+	p=ga_debug_gap(edit dst:, at: p, indent: indent+1, pretty:)
+	p=gd_copy(edit dst:, at: p, src: b"],")
+	p=ga_debug_gap(edit dst:, at: p, indent: indent+1, pretty:)
+	if not pretty: p=gd_copy(edit dst:, at: p, src: b" ")
+	p=gd_copy(edit dst:, at: p, src: b"say: 0x")
+	var hex: FixedArray[u8,16]=fixed_new()
+	let n=gd_hex16(edit dst: hex.as_mut_slice(), n: address)
+	var started=pretty
+	for i in 0..<16:
+		if hex[i]!=48 or i==15: started=true
+		if started:
+			if p>=dst.len: return GD_NONE
+			dst[p]=hex[i]
+			p+=1
+	if pretty:
+		p=gd_copy(edit dst:, at: p, src: b",")
+	else:
+		p=gd_copy(edit dst:, at: p, src: b" ")
+	p=ga_debug_gap(edit dst:, at: p, indent:, pretty:)
+	return gd_copy(edit dst:, at: p, src: b"}")
+
+@export_abi
+pub fn ga_debug(code: u32, args: Slice[u64], why: u32, nested: Slice[u64], text: Slice[u8], address: u64, pretty: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=gd_copy(edit dst:, at: 0, src: b"Refused {")
+	p=ga_debug_gap(edit dst:, at: p, indent: 1, pretty:)
+	if not pretty: p=gd_copy(edit dst:, at: p, src: b" ")
+	p=gd_copy(edit dst:, at: p, src: b"leaf: ")
+	p=ga_debug_leaf(edit dst:, at: p, code:, args:, text:, address:, indent: 1, pretty:)
+	p=gd_copy(edit dst:, at: p, src: b",")
+	p=ga_debug_gap(edit dst:, at: p, indent: 1, pretty:)
+	if not pretty: p=gd_copy(edit dst:, at: p, src: b" ")
+	p=gd_copy(edit dst:, at: p, src: b"why: ")
+	if code==457:
+		p=gd_copy(edit dst:, at: p, src: b"Some(")
+		p=ga_debug_gap(edit dst:, at: p, indent: 2, pretty:)
+		p=ga_debug_leaf(edit dst:, at: p, code: why, args: nested, text:, address:, indent: 2, pretty:)
+		if pretty: p=gd_copy(edit dst:, at: p, src: b",")
+		p=ga_debug_gap(edit dst:, at: p, indent: 1, pretty:)
+		p=gd_copy(edit dst:, at: p, src: b")")
+	else:
+		p=gd_copy(edit dst:, at: p, src: b"None")
+	if pretty:
+		p=gd_copy(edit dst:, at: p, src: b",\n")
+	else:
+		p=gd_copy(edit dst:, at: p, src: b" ")
+	return gd_copy(edit dst:, at: p, src: b"}")

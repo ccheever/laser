@@ -10,6 +10,15 @@ from pathlib import Path
 # The two checked arithmetic mutants have a specified overflow result.
 # All others must return false on each of the three arms.
 cases = [
+    ('M1_tie','decimal_ties','ga_places','(rest==half and (n&1)!=0)','rest==half'),
+    ('M4_fcut','filter_ceiling','ga_filter_refusal','1000000.0','1000001.0'),
+    ('high_cutoff','filter_ceiling','ga_filter_refusal','high, hi: 1000000.0','high, hi: 1000001.0'),
+    ('N1_ledger_clear','ledger_clear_overflow','ga_ledger_clear','state[1]=0','state[0]=0'),
+    ('wide_request','wide_ring','ga_ring_request','1152921504606846975','2147483647'),
+    ('wide_loan','wide_ring','ga_ring_loan','span[0]=head*2','span[0]=head'),
+    ('wide_read','wide_ring','ga_ring_read','n>end','n>=end'),
+    ('narrow_limit','ring_loans','ga_ring_push','cap>GA_RING_CHUNK','cap>=GA_RING_CHUNK'),
+    ('debug_tag','debug_layout','ga_debug_leaf','Unsigned(','UnSigned('),
     ('negative_zero','dc_zero','ga_facts','f64_from_bits(0x8000000000000000)','0.0'),
     ('window','crossing_window','ga_crossings','if n==0: return -1.0','if n==0: return 0.0'),
     ('release_counts','rate_floors','ga_profile','if not debug:', 'if debug:'),
@@ -50,9 +59,9 @@ cases = [
     ('modal_limit','modal_storage','ga_impact','b: 96000','b: 95000'),
     ('finding_spans','findings_storage','ga_findings','spans[2*i]=used','spans[2*i]=0'),
     ('ledger_loan','ledger_storage','ga_ledger_apply','rows.len/5','rows.len/6'),
-    ('ring_storage','ring_storage','ga_ring_bind','pcm.len<need','pcm.len<=need'),
+    ('ring_storage','ring_storage','ga_ring_bind','available<need','available<=need'),
     ('retention','ring_0','ga_ring_push','if n<cap: n+=1','if n<cap: n+=0'),
-    ('wrap','ring_0','ga_ring_read','(back+i+1)','(back+i+0)'),
+    ('wrap','ring_0','ga_ring_read','(back+as_u64(i)+1)','(back+as_u64(i)+0)'),
     ('clear','ring_0','ga_ring_clear','ring[2]=0','ring[2]=1'),
     ('stereo','ring_0','ga_ring_push','src[i*2+1]','src[i*2]'),
     ('zero_divisor','domains','ga_div32','valid: 0','valid: 1'),
