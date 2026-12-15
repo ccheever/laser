@@ -379,3 +379,15 @@ and a disabled duplicate of a live timeline. The production request
 selects the next child without K recursion. The test driver supplies
 only the timeline and ungrouped import productions. The complete
 AST producer and deferred method resolution are still outstanding.
+
+[observed] The focused lex check passed 61/61. The sampled mutation
+audit now includes every file in lex/sources.txt. The generated
+debug_ranges table has no candidate operators. Its Rust generator
+and the committed bytes are compared by the full check. Two changes
+to literals that the earlier sample accepted failed the new string
+test. Of nine further survivors, eight failed dedicated tests for
+empty attribute prefixes, nested template exhaustion, invalid type
+roots or UTF-8 and query dispatch. One comparison at the vendor
+prefix boundary is equivalent, as recorded in mutation-survivors.tsv.
+Results are from seed 1 with at most five candidates per file. This
+sample does not establish exhaustive mutation coverage.

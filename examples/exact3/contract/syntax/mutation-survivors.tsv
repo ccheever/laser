@@ -1,2 +1,3 @@
 file	line	was	became	reason
 cursor/names.lsrk	28	<	<=	The only extra iteration reads the required final EOF. The first identifier check breaks immediately. Both paths return CS_NONE without advancing or writing.
+lex/queries.lsrk	20	>=	>	At the one extra position pos == src.len every vendor prefix needs at least two more bytes. cs_matches rejects them without a read. Both paths return zero even for invalid UTF-8.

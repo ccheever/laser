@@ -143,3 +143,51 @@ pub fn test_cs_string_trim_and_retry() -> bool:
   if short.status!=0 or short.value!=CS_NONE: return false
   let ok=cs_string(src:, rt:, start: 1, edit dst: dst.as_mut_slice())
   return ok.status==0 and ok.value==3 and dst[0]==0 and dst[1]==97 and dst[2]==98
+
+pub fn test_cs_attr_block_empty_prefix() -> bool:
+  var words: FixedArray[u32, 11]=fixed_new()
+  words[0]=CS_T_NEWLINE
+  if cs_is_attr_block(tokens: words.as_slice(), count: 0, text: b""): return false
+  return not cs_is_attr_block(tokens: words.as_slice(), count: 1, text: b"")
+
+pub fn test_cs_template_nested_quote_budget() -> bool:
+  var stack: FixedArray[u32, 2]=fixed_new()
+  let src=b"\x60hello\x60}"
+  let short=cs_template_expr_end(src:, edit stack: stack.as_mut_slice().take_mut(1))
+  if short.status!=CS_STACK_FULL or short.value!=src.len: return false
+  let ok=cs_template_expr_end(src:, edit stack: stack.as_mut_slice())
+  return ok.status==CS_OK and ok.value==7
+
+pub fn test_cs_type_root_guard() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 1]=fixed_new()
+  var words: FixedArray[u32, 1]=fixed_new()
+  var stack: FixedArray[u32, 2]=fixed_new()
+  var dst: FixedArray[u8, 1]=fixed_new()
+  rows[0]=37
+  rows[1]=7
+  rows[3]=1
+  let other=cs_type_expr_fmt(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: words.as_slice(), edges: words.as_slice(), text: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if other!=CS_NONE: return false
+  let missing=cs_type_expr_fmt(root: 1, rows: rows.as_slice(), cells: cells.as_slice(), ranges: words.as_slice(), edges: words.as_slice(), text: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return missing==CS_NONE
+
+pub fn test_cs_query_refusals() -> bool:
+  var stack: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u8, 192]=fixed_new()
+  let invalid=cs_template_query(src: b"\xff", start: 0, expr: false, edit stack: stack.as_mut_slice())
+  if invalid.status!=CS_UTF8 or invalid.value!=0: return false
+  let past=cs_template_query(src: b"x", start: 1, expr: false, edit stack: stack.as_mut_slice())
+  if past.status!=CS_OK or past.value!=1: return false
+  let literal=cs_template_query(src: b"\x60x}\x60", start: 0, expr: false, edit stack: stack.as_mut_slice())
+  if literal.status!=CS_OK or literal.value!=3: return false
+  let expr=cs_template_query(src: b"x}y", start: 0, expr: true, edit stack: stack.as_mut_slice())
+  if expr.status!=CS_OK or expr.value!=1: return false
+  let bad=cs_escape_query(src: b"\xff", edit dst: dst.as_mut_slice())
+  if bad.refusal!=5 or bad.code!=0 or bad.next!=0: return false
+  let ok=cs_escape_query(src: b"n", edit dst: dst.as_mut_slice())
+  if ok.refusal!=0 or ok.code!=10 or ok.next!=1: return false
+  let short=cs_escape_query(src: b"q", edit dst: dst.as_mut_slice().take_mut(3))
+  if short.refusal!=2 or short.code!=0 or short.next!=CS_NONE: return false
+  if cs_vendor_query(src: b"--ok=\xff", pos: 0)!=0 or cs_vendor_query(src: b"--ok=", pos: 6)!=0: return false
+  return cs_vendor_query(src: b"x--ok=", pos: 1)==2 and cs_trivia_query(CS_COMMENT) and not cs_trivia_query(CS_SLASHDASH)
