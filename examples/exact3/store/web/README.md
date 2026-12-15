@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 11,308 lines and the benchmark has 32. The adapter
+The Rust harness has 11,492 lines and the benchmark has 32. The adapter
 has 7,469 lines including its overlay scripts. Python and JS runners
-add 586 lines. K replay helpers use 2,350 lines. These counts exclude
+add 587 lines. K replay helpers use 2,350 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -729,3 +729,12 @@ copy handles from J/jobpins. I/fill keeps the part and cursor
 separate. It retries the part if opening fails and keeps an open
 cursor if a forward read runs out of credit. Rust lends file and
 page handles, stores pending job objects and performs callbacks.
+
+## Generated slot comparisons
+
+Each of the million seeded trials also constructs one root and one
+head. The trial compares both wire encodings, both layout readers,
+the slot and head decoders, version handling and a seven-unit file
+decision. The comparison includes the selected layout, root and
+head arrays, anchor, durable slot and class endpoints. A failed
+comparison prints the trial and stream state for reproduction.

@@ -920,3 +920,17 @@ including an early block release and a lost retry. The combined
 build verified 4,221 of 6,706 sites on both targets.
 The scratch integration passed 456 ordinary cases and 457 profiling
 cases, including the dependent host.
+
+## Generated slot files
+
+[observed] All 1,000,000 seeded comparisons passed in
+scratch/geprobe1.log on 9d7587d8. A separate stream derived from
+two trial words keeps the prior format inputs stable. The generator
+includes the last slot with and without a list root, three frozen
+log shapes, empty and full table arrays, mixed identities, duplicate
+generations, short files, truncations and byte damage. Some damaged
+fields receive a fresh CRC so the semantic checks run. The generator
+uses the ordinary sound rule. The diagnostic alternatives are still
+covered by the fixed and integrated tests. This run covers native
+slot and layout parsing. It does not generate a million complete
+log recoveries, table traversals or compactions.

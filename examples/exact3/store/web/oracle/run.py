@@ -281,7 +281,8 @@ def table_inputs():
 
 def generated():
     first=(d/"private.rs").read_text().splitlines()[0]
-    (d/"format.rs").write_text(first+"\n")
+    projections=Path("oracle/adapter/slot.rs").read_text().split("fn decode_slots(")[0]
+    (d/"format.rs").write_text(first+"\nuse exact_store_web::native::{Slot,runs,parts};\n"+projections)
     from adapter.observe import observers
     meters=d/"meters.rs"
     time=Path("oracle/meter.rs").read_text().split("pub fn cases()")[0]
@@ -305,7 +306,7 @@ def generated():
     seed,passed=map(int,run("rung2",exe/"web-generate").split())
     assert passed>=1_000_000
     proof["rung2"]["generated"]={"seed":seed,"trials":passed,
-        "scope":"Optimized native. Deterministic profiling trace plus format entries, headers, selectors, run files, manifests and split IEEE and Castagnoli checksums."}
+        "scope":"Optimized native. Deterministic profiling trace plus format entries, headers, selectors, run files, manifests, roots, heads, inline and overflow layouts and split IEEE and Castagnoli checksums."}
     print("Generated",passed,flush=True)
 
 
