@@ -1,0 +1,38 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "binary": "d29efbd9b67e7c8ca4df6b91ef1ce596d1ee1afebd48fdec9923db606d7cd157",
+  "rung1": {
+    "commands": [
+      "$LASER verify $WORK/native.lsrk --lean --json",
+      "$LASER build $WORK/native.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/libgn.a --json",
+      "$LASER build $WORK/native.lsrk --release --lean --target=wasm32 -o $WORK/native.wasm",
+      "rustc --version"
+    ],
+    "approved": 19,
+    "residual": 14,
+    "functions": 2,
+    "ir": "e2123dfb30168b3eb5fde5fc341e506cd30fac6ebcb1297f52b0b865ae593e88",
+    "source": "cc5ab4409ff3746f20c943f579cc20507b25b5e0771df39a182f95959344083f"
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/metrics.rs -o $WORK/metrics",
+      "$WORK/metrics",
+      "$LASER test $WORK/replay.lsrk",
+      "$LASER test $WORK/mutant0.lsrk",
+      "$LASER test $WORK/mutant1.lsrk",
+      "$LASER test $WORK/mutant2.lsrk"
+    ],
+    "vectors": {
+      "metrics": 23
+    },
+    "tests": 24,
+    "arms": 3,
+    "mutations_refused": 3,
+    "reference": "Original pinned function bodies in isolation"
+  },
+  "rung3": null
+}

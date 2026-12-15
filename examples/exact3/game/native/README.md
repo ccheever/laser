@@ -62,3 +62,5 @@ Run `./check.sh` with the tools in PORTING.md and RUST_TREE pointing at the
 Exact3 checkout. The planned paired workload is the eight frame metrics of
 a 256 by 128 seeded RGBA image. Compare every output bit, time equal batches
 in alternating order and record storage separately. No shipping speed claim.
+
+Initial scaffolding includes 66 Rust oracle and benchmark lines, 144 Python driver lines and zero adapter lines.
