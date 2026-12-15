@@ -8,10 +8,7 @@ All history-specific records are private to the ordered join.
 No shared declaration changes requested. History supplies wire once
 before Saves. The six group rows are unique after the lead cleanup.
 
-With compiler 9d7587d8, oracle/ledger.py --groups --newlines stops at
-Delivery's 2f0700f0 receipt. Please allow the previous pin in individual
-mode while groups regenerate. The same command accepted all 166 rows
-under the archived Update 3 compiler before the receipt refresh.
+Edges — The shared argument and resource owners now cover Signed and Keeper. For Drift and the migration fixtures, supply a typed decode/re-encode operation keyed by game and saved schema. The scalar argument record needs the decoded payload, the original type, and an owning reference for values wider than one word. Resource replacement also needs an observable failing Drop after the old hash is invalidated.
 
 ### Saves
 
