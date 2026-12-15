@@ -99,8 +99,8 @@ pub fn jc_compare(b: Slice[u8], table, state: Slice[u32], slot: u32, a, other: S
 	let upper=(state[at+3]&2)!=0
 	let ca=jc_decompose(b:, d: data, text: a, edit chars:)
 	if ca>chars.len: return 4
-	let na=jc_weights(b:, d: data, chars:, count: ca, numeric:, upper:, edit dst: left)
+	let na=jc_weights(b:, d: data, edit chars:, count: ca, numeric:, upper:, edit dst: left)
 	let cb=jc_decompose(b:, d: data, text: other, edit chars:)
 	if cb>chars.len: return 4
-	let nb=jc_weights(b:, d: data, chars:, count: cb, numeric:, upper:, edit dst: right)
+	let nb=jc_weights(b:, d: data, edit chars:, count: cb, numeric:, upper:, edit dst: right)
 	return jc_order(a: left, na:, b: right, nb:, strength: state[at+2]&3, backwards: (data.flags&128)!=0)
