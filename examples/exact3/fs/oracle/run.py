@@ -27,7 +27,7 @@ def run(*args, reject=False, **kw):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
     phase["commands"].append(cmd)
     p = sp.run(args, text=True, capture_output=True, **kw)
-    if bool(p.returncode) != reject:
+    if bool(p.returncode) != reject or (reject and not p.stdout.startswith("{")):
         raise RuntimeError(cmd+"\n"+p.stderr+"\n"+p.stdout[-4000:])
     return p.stdout
 
@@ -87,6 +87,25 @@ def integrate():
     phase["matched_vectors"] = other.count("pub fn test_efs_")
 
 
+def focused(program, roots):
+    # A mutation needs only the declarations reachable from the selected
+    # tests. Run every unmodified case on the full join before this pass.
+    pieces = re.split(r"(?m)(?=^(?:pub )?(?:fn|const|record) )", program)
+    table = {}
+    for part in pieces:
+        hit = re.match(r"(?:pub )?(?:fn|const|record) (\w+)", part)
+        if hit and not hit[1].startswith("test_"):
+            table[hit[1]] = part
+    seen = set()
+    todo = [roots]
+    while todo:
+        for name in re.findall(r"\b\w+\b",todo.pop()):
+            if name in table and name not in seen:
+                todo.append(table[name])
+                seen.add(name)
+    return "".join(part for name,part in table.items() if name in seen)+roots
+
+
 def check():
     global phase, libs
     stock = run("cargo", "test", "--offline", "--locked", "--release", "-p", "exact-fs",
@@ -140,7 +159,10 @@ def check():
         cases = [case for case in re.split(r"(?=^pub fn test_efs_)", vectors, flags=re.M)
                  if case.startswith("pub fn test_efs_"+suite)]
         assert cases, suite
-        mutant.write_text(body.replace(old,new,1)+"\n"+"".join(cases).expandtabs(2))
+        selected = "".join(cases).expandtabs(2)
+        if label=="publish before sync":
+            selected+=helpers[helpers.index("pub fn test_efs_private"):]
+        mutant.write_text(focused(body.replace(old,new,1),selected))
         result = json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"], label
         return label
@@ -159,7 +181,9 @@ def check():
         if key == "rung1":
             native()
         else:
-            run(laser,"build",replay,"--target=wasm32","--lean","--release","-o",s/"efs.wasm")
+            sysroot = Path(run("rustc","--print","sysroot",cwd=rust).strip())
+            rt = next((sysroot/"lib/rustlib/wasm32-unknown-unknown/lib").glob("libcompiler_builtins-*.rlib"))
+            run(laser,"build",replay,"--target=wasm32","--lean","--release","--wasm-ld-arg",rt,"-o",s/"efs.wasm")
             phase["passed"] = int(run("node","oracle/wasm.js",s/"efs.wasm").split()[-1])
             assert phase["passed"] == test["passed"]
     phase = steps["integration"]

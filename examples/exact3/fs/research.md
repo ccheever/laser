@@ -90,3 +90,17 @@ the private Windows path module through its own bridge. Rung 3 remains
 unavailable with no consumer at the pin. The bridge still has host
 policy and allocation (see coverage), so these results do not establish
 replacement. Compiler dc92ac9b approved 610 sites and left 241 checked.
+
+## General grant operations
+
+[observed] The adapter now passes a row per grant into K (finite
+native-module lists expand into one row per operation). Vendored the
+remaining exact-grants dependencies for gr_permits. Rust's GrantSet
+is still the input API. The caller marshals family and scheme IDs.
+The joined test had 319 vectors plus private cleanup. All four builds
+passed after linking the installed wasm32 compiler builtins for
+__multi3, with no fs Rust in Wasm. The full failing linker message
+is in the lane BLOCKERS.md. An early mutation selection printed
+"redefinition of 'laser_test_efs_private_cleanup'". The harness now
+excludes test functions from its helper closure. Compiler errors do
+not count as refused mutations.

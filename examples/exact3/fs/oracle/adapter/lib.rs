@@ -13,8 +13,10 @@ use std::time::{Duration, Instant};
 
 include!(env!("K_BINDINGS"));
 include!(env!("FS_DECLS"));
+mod grants;
 mod host;
 mod locks;
+pub use grants::admit;
 mod publish;
 use host::*;
 pub use locks::*;
@@ -71,7 +73,14 @@ impl FsError {
         error(9, s)
     }
     pub fn from_io(ctx: impl std::fmt::Display, e: io::Error) -> Self {
-        error(efs_io_error(code(&e)).unwrap(), format!("{ctx}: {e}"))
+        let (context, detail) = (ctx.to_string(), e.to_string());
+        let mut buf = vec![0; context.len() + 2 + detail.len()];
+        let n = efs_from_io(context.as_bytes(), detail.as_bytes(), &mut buf).unwrap();
+        buf.truncate(n as usize);
+        error(
+            efs_io_error(code(&e)).unwrap(),
+            String::from_utf8(buf).unwrap(),
+        )
     }
     pub fn message(&self) -> Option<&str> {
         use FsError::*;
@@ -85,7 +94,14 @@ impl FsError {
 impl std::fmt::Display for FsError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Denied { capability } => write!(f, "denied: {capability}"),
+            Self::Denied { capability } => {
+                let Some(family) = grants::CAPABILITIES.iter().position(|v| v == capability) else {
+                    return write!(f, "denied: {capability}");
+                };
+                let mut buf = [0; 64];
+                let n = efs_message(true, true, family as u32, b"", &mut buf).unwrap();
+                f.write_str(std::str::from_utf8(&buf[..n as usize]).unwrap())
+            }
             _ => f.write_str(self.message().unwrap()),
         }
     }
@@ -142,8 +158,7 @@ fn permissions(g: &GrantSet, path: &str) -> u32 {
             Grant::SqliteOpen(p) => (4, p),
             _ => continue,
         };
-        let parts = p.components();
-        let prefix = format!("{}/{}", parts[0], parts[1..].join("/"));
+        let prefix = grants::spelling(p);
         rows.push(family);
         rows.extend(u32::try_from(prefix.len()).unwrap().to_le_bytes());
         rows.extend(prefix.as_bytes());

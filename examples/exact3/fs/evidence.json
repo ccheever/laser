@@ -14,8 +14,8 @@
       "$LASER verify $LANE_ROOT/scratch/efs.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/efs.lsrk --lean --release --emit-abi $LANE_ROOT/scratch --static-lib $LANE_ROOT/scratch/libefs.a"
     ],
-    "approved": 610,
-    "residual": 241
+    "approved": 1007,
+    "residual": 483
   },
   "rung2": {
     "commands": [
@@ -53,15 +53,19 @@
       "$LASER test $LANE_ROOT/scratch/mutant28.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant29.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant30.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant31.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/mutant31.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant32.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant33.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant34.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant35.lsrk --json"
     ],
-    "vectors": 301,
+    "vectors": 319,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 302,
+    "passed": 320,
     "refused": [
       "operation mask",
       "second operand",
@@ -94,18 +98,23 @@
       "read bound",
       "envelope",
       "extension",
-      "native controls"
+      "native controls",
+      "denial text",
+      "IO context",
+      "finite module ops",
+      "method permission"
     ]
   },
   "wasm": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/efs.lsrk --target=wasm32 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/replay.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/efs.wasm",
+      "rustc --print sysroot",
+      "$LASER build $LANE_ROOT/scratch/replay.lsrk --target=wasm32 --lean --release --wasm-ld-arg /home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-6f232df4797f588d.rlib -o $LANE_ROOT/scratch/efs.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/efs.wasm"
     ],
-    "approved": 610,
-    "residual": 241,
-    "passed": 302
+    "approved": 1007,
+    "residual": 483,
+    "passed": 320
   },
   "integration": {
     "commands": [
@@ -133,7 +142,7 @@
     "rust_source_checks": 1,
     "dependent": null,
     "windows_path_unit": 3,
-    "matched_vectors": 301
+    "matched_vectors": 319
   },
-  "source_sha256": "d4e4febeb768575f3952bc6c1446c4426bebf3789dea568d5aa93ab536c1e200"
+  "source_sha256": "bca2bbc6d887d688c97aa4b147f03bb65ba9b152e0ec1d8872021bcf642f973e"
 }

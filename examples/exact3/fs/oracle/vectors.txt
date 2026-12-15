@@ -1205,6 +1205,145 @@ pub fn test_efs_extend() -> bool:
 	var buf: FixedArray[u8,64]=fixed_new()
 	let n=efs_extend(leaf: b"target",suffix: b"wal",edit dst: buf.as_mut_slice())
 	return n==10 and gr_eq(a: buf.as_slice().take(n),b: b"\x74\x61\x72\x67\x65\x74\x2e\x77\x61\x6c")
+pub fn test_efs_denied_0() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 1,detail: b"",edit dst: buf.as_mut_slice())
+	return n==17 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x65\x74\x2e\x66\x65\x74\x63\x68")
+pub fn test_efs_denied_1() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 2,detail: b"",edit dst: buf.as_mut_slice())
+	return n==21 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x65\x74\x2e\x77\x65\x62\x73\x6f\x63\x6b\x65\x74")
+pub fn test_efs_denied_2() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 3,detail: b"",edit dst: buf.as_mut_slice())
+	return n==15 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x66\x73\x2e\x72\x65\x61\x64")
+pub fn test_efs_denied_3() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 4,detail: b"",edit dst: buf.as_mut_slice())
+	return n==16 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x66\x73\x2e\x77\x72\x69\x74\x65")
+pub fn test_efs_denied_4() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 5,detail: b"",edit dst: buf.as_mut_slice())
+	return n==16 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x65\x6e\x76\x2e\x72\x65\x61\x64")
+pub fn test_efs_denied_5() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 6,detail: b"",edit dst: buf.as_mut_slice())
+	return n==19 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x73\x71\x6c\x69\x74\x65\x2e\x6f\x70\x65\x6e")
+pub fn test_efs_denied_6() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 7,detail: b"",edit dst: buf.as_mut_slice())
+	return n==19 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x73\x65\x63\x72\x65\x74\x2e\x6b\x65\x65\x70")
+pub fn test_efs_denied_7() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 8,detail: b"",edit dst: buf.as_mut_slice())
+	return n==18 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x73\x74\x6f\x72\x61\x67\x65\x2e\x6b\x76")
+pub fn test_efs_denied_8() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 9,detail: b"",edit dst: buf.as_mut_slice())
+	return n==21 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x61\x74\x69\x76\x65\x2e\x6d\x6f\x64\x75\x6c\x65")
+pub fn test_efs_denied_9() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 1,detail: b"",edit dst: buf.as_mut_slice())
+	return n==17 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x65\x74\x2e\x66\x65\x74\x63\x68")
+pub fn test_efs_general_0() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=1
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=128
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 0,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==true
+pub fn test_efs_general_1() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=1
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=128
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 1,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==true
+pub fn test_efs_general_2() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=2
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=128
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 0,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==false
+pub fn test_efs_general_3() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=1
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=1
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 0,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==false
+pub fn test_efs_general_4() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=1
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=1
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 1,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==true
+pub fn test_efs_general_5() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=9
+	r[1]=0
+	r[2]=2
+	r[3]=443
+	r[5]=7
+	r[6]=9
+	r[7]=0
+	return efs_admit_operation(rows: r.as_slice(),text: b"examplehi",family: 9,scheme: 2,port: 443,method: 0,name: b"example",op: b"hi",edit tmp: buf.as_mut_slice())==true
+pub fn test_efs_general_6() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=9
+	r[1]=0
+	r[2]=2
+	r[3]=443
+	r[5]=7
+	r[6]=9
+	r[7]=0
+	return efs_admit_operation(rows: r.as_slice(),text: b"exampleho",family: 9,scheme: 2,port: 443,method: 0,name: b"example",op: b"hi",edit tmp: buf.as_mut_slice())==false
+pub fn test_efs_message() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_from_io(context: b"filesystem",detail: b"detail",edit dst: buf.as_mut_slice())
+	return n==18 and gr_eq(a: buf.as_slice().take(n),b: b"\x66\x69\x6c\x65\x73\x79\x73\x74\x65\x6d\x3a\x20\x64\x65\x74\x61\x69\x6c")
 pub fn test_efs_op_0() -> bool:
 	return efs_required(0)==1 and efs_second(0)==false
 pub fn test_efs_op_1() -> bool:
