@@ -112,14 +112,42 @@ printed.
 
 ## Mutation sweep (STEER item 2)
 
-`kmutate` ran on every implementation file with no sample limit
-(`--max 100000`). The command was
-`python3 -B oracle/sample.py GROUP`: it joins the K in the copy with the
-committed vectors and tests, builds Lean-checked wasm and runs it. Each
-survivor was then run again through the full three-arm replay
-(`check.sh mutant`). Every survivor left after that has a new vector or test,
-or a line in `mutation-survivors.tsv` explaining why the program is the same.
-Reports are in `oracle/mutations/sweep/`.
+`kmutate` ran once per implementation file with no sample limit
+(`--max 100000 --jobs 3 --timeout 120`), on a frozen copy of this directory
+(`kmutate` copies the root for every fault, so a live tree under edit makes
+the unchanged copy fail). The run command is
+`python3 -B oracle/sample.py GROUP`. It joins the K in the copy with the
+committed vectors and K tests that reach the file, builds Lean-checked wasm32
+and runs every selected test with Node. A mutant that does not compile counts
+as refused, as `kmutate` defines it.
+
+The first pass showed that the focused driver (`oracle/focus.py`) picked only
+tests that name a function of the target file. DEX decoding is reached
+through the game vectors, so `dex.lsrk` had 149 survivors of 679. Selection is
+now transitive: a test is chosen when any chain of calls from it reaches the
+file.
+
+Survivors were then sorted into three kinds:
+
+- **Missing vectors**, now added:
+  - DEX tables (`oracle/dex.rs` `dex_tables`, `oracle/dex_table.lsrk`). These
+    check the error arguments Rust prints, not only the status. They cover
+    every fixture byte flipped twelve ways, a descriptor grammar (ULEB
+    lengths, MUTF-8 and surrogate edges, refused characters) and multi-class
+    files (duplicates, bad indices, hash probes that wrap).
+  - Export-list sort tables (`oracle/texts.rs` `sort_tables`).
+  - Needle first-byte snippets.
+  - Activity, Gradle and fixture ABI edges (`oracle/activity.lsrk`,
+    `oracle/gradle.lsrk`, `oracle/fixture_capacity.lsrk`,
+    `test_dex_abi_edges`).
+- **Equivalent programs**, listed in `mutation-survivors.tsv`, each with the
+  reason. Typical cases: a capacity larger than any write, a refusal that an
+  earlier guard makes unreachable, a loop bound whose extra pass is a no-op,
+  and hash constants (any hash gives the same answers).
+- **Refused outside the replay**: one row, the 3 GiB sparse signature case
+  in `oracle/parts.rs`, which runs natively on 64-bit hosts.
+
+Per-file reports are in `oracle/mutations/sweep/`.
 
 SWEEP-TABLE
 

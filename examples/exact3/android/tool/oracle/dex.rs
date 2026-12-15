@@ -364,15 +364,19 @@ fn dex_tables() {
         b"\xed\xa0\x80\xed\xa0", b"\xed\xb0\x80", b"\xed\xbf\xbf", b"\xed\xa0\x80\xee\x80\x80", b"\xed\xa0\x80\xed\x9f\xbf",
         b"\x80", b"\xbf", b"\xf0\x9f\x98\x80", b"\xf8", b"\xff",
         b"\x1f", b" ", b"\x7e", b"\x7f", b"/", b"a/b", b"a//b", b"/a", b"a/", b";", b"[", b".", b"a.b", b"\x00",
-        b"\xc3\xa9", b"\xe4\xb8\xad",
+        b"\xc3\xa9", b"\xe4\xb8\xad", b"\xed\xa0\x80\xef\xbf\xbf", b"\xed\xa0\x80\xef\xbf\xbe",
     ];
+    let long = [b'a'; 125];
+    let mut middles = middles;
+    middles.push(&long);
     for m in &middles {
         let mut b = b"L".to_vec();
         b.extend_from_slice(m);
         b.push(b';');
         bodies.push(b);
     }
-    for whole in [&b"La"[..], b"L", b";", b"a;", b"Xa;", b"La;b", b"[La;", b"La;;", b"\xc3\xa9a;", b"La\xc3\xa9"] {
+    for whole in [&b"La"[..], b"L", b";", b"a;", b"Xa;", b"La;b", b"[La;", b"La;;", b"\xc3\xa9a;", b"La\xc3\xa9",
+        b"L\xe2\x82", b"L\xe2", b"La\xe2\x82", b"L\xed\xa0\x80\xed\xb0", b"L\xed\xa0\x80\xed", b"L\xc3"] {
         bodies.push(whole.to_vec());
     }
     let mut dexes = Vec::new();
@@ -390,8 +394,58 @@ fn dex_tables() {
         b"\x80\x80\x80\x80\x0fLa;\x00", b"\x80\x80\x80\x80\x10La;\x00", b"\xff\xff\xff\xff\x0fLa;\x00",
         b"\xff\xff\xff\xff\x1fLa;\x00", b"\x80\x80\x80\x80\x80La;\x00", b"\x80\x00La;\x00", b"\x00\x00",
         b"\x80", b"\x80\x80", b"\x03La;", b"\x03", b"", b"\x83", b"\x03L\xe2", b"\x03L\xed\xa0\x80",
+        b"\x83\x01La;\x00", b"\xff\x00La;\x00", b"\x7fLa;\x00",
     ] {
         dexes.push(dex_build(&[raw.to_vec()], &[0], &[0]));
+    }
+    // Header lengths at 112, 041 containers and empty tables.
+    let fixture = fixtures::dex("a.b");
+    for n in [111usize, 112, 113, 119, 120, 121] {
+        let mut d = fixture.clone();
+        d.resize(n, 0);
+        dexes.push(d.clone());
+        d[32..36].copy_from_slice(&(n as u32).to_le_bytes());
+        dexes.push(d.clone());
+        d[36..40].copy_from_slice(&(n.min(112) as u32).to_le_bytes());
+        dexes.push(d);
+    }
+    let v41 = |d: &[u8], container: u32, offset: u32| {
+        let mut c = d.to_vec();
+        c[4..7].copy_from_slice(b"041");
+        c.splice(112..112, [0u8; 8]);
+        for (i, n) in [(32, c.len() as u32), (36, 120), (60, 120), (68, 124), (100, 128), (120, 160)] {
+            c[i..i + 4].copy_from_slice(&n.to_le_bytes());
+        }
+        c[112..116].copy_from_slice(&container.to_le_bytes());
+        c[116..120].copy_from_slice(&offset.to_le_bytes());
+        c
+    };
+    let len41 = fixture.len() as u32 + 8;
+    for (container, offset) in [(len41, 0), (len41, 1), (len41, 0x100), (len41 + 0x0100_0000, 0), (len41 + 0x0100_0000, 7), (0, 0)] {
+        dexes.push(v41(&fixture, container, offset));
+    }
+    for n in [112usize, 115, 116, 119, 120] {
+        let mut d = v41(&fixture, len41, 0);
+        d.truncate(n);
+        d[32..36].copy_from_slice(&(n as u32).to_le_bytes());
+        if n >= 116 {
+            d[112..116].copy_from_slice(&(n as u32).to_le_bytes());
+        }
+        dexes.push(d);
+    }
+    let mut empty = dex_build(&[], &[], &[]);
+    for at in [0x3c, 0x44, 0x64] {
+        empty[at..at + 4].copy_from_slice(&0u32.to_le_bytes());
+    }
+    dexes.push(empty.clone());
+    empty[0x3c] = 0x71;
+    dexes.push(empty.clone());
+    empty[0x64] = 0xff;
+    dexes.push(empty);
+    for off in [0x70u32, 0x71, 0x98, 0x99] {
+        let mut d = fixture.clone();
+        d[0x70..0x74].copy_from_slice(&off.to_le_bytes());
+        dexes.push(d);
     }
     dex_list_table(&dexes, "a", "p.N0");
 
@@ -419,6 +473,11 @@ fn dex_tables() {
                 same[n - 1] = strings[k].clone();
                 dexes.push(dex_build(&same, &ids, &ids));
             }
+        }
+        if n > 2 {
+            let mut bad = ids.clone();
+            bad[1] = n as u32;
+            dexes.push(dex_build(&strings, &bad, &rev));
         }
         for k in [0, n - 1] {
             let mut bad = ids.clone();
@@ -451,12 +510,25 @@ fn dex_tables() {
         }
         let strings: Vec<Vec<u8>> = names.iter().map(|s| descriptor(format!("L{};", s.replace('.', "/")).as_bytes(), 0)).collect();
         let ids: Vec<u32> = (0..n as u32).collect();
-        dexes.push(dex_build(&strings, &ids, &ids));
+        let mut wrap = vec![dex_build(&strings, &ids, &ids)];
         let mut dup = ids.clone();
         dup[n - 1] = 0;
-        dexes.push(dex_build(&strings, &ids, &dup));
+        wrap.push(dex_build(&strings, &ids, &dup));
         dup[n - 1] = n as u32 - 2;
-        dexes.push(dex_build(&strings, &ids, &dup));
+        wrap.push(dex_build(&strings, &ids, &dup));
+        // The same files with exactly 2n+1 slots: a probe past the last
+        // slot must wrap to the first.
+        for d in &wrap {
+            for target in [names[0].as_str(), "x"] {
+                let code = match game_ref::defines_checked(d, target) {
+                    Ok(true) => 0,
+                    Ok(false) => 28,
+                    Err(text) => dex_code(&text),
+                };
+                emit("dex", d, format!("var buffer: FixedArray[u8,1024]=fixed_new()|var slots: FixedArray[u32,{cap}]=fixed_new()|var info: FixedArray[u32,5]=fixed_new()|return at_defines(dex: s,target: b\"{target}\",edit buffer: buffer.as_mut_slice(),edit slots: slots.as_mut_slice(),edit info: info.as_mut_slice())=={code}"));
+            }
+        }
+        dexes.extend(wrap);
     }
     dex_list_table(&dexes, "p.N0", "p.N5");
 }
