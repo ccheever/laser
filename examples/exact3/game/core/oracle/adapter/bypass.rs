@@ -82,3 +82,9 @@ fn staging_keys() {
 fn scratch_epochs() {
     assert_eq!(exact_game_core::observe_epoch(), include_str!("epochs.txt"));
 }
+
+mod clone_failure;
+#[test]
+fn failed_clone() {
+    assert_eq!(clone_failure::observe(), include_str!("clone_failure.txt"));
+}

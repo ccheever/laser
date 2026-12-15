@@ -50,3 +50,4 @@ string_resources.lsrk
 propagation.lsrk
 staging_keys.lsrk
 epochs.lsrk
+clone_failure.lsrk

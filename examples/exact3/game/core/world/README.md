@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 16,546 lines of oracle code include the Rust observers, K replay driver,
+Its 16,790 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -1028,3 +1028,21 @@ epoch in a temporary copy of the scratch module. Each of seven
 starts has three calls. The six exhausted calls retain the
 maximum value. Only the private comparison and omission probe
 get the test accessor. Neither stock Cargo suite sees it.
+
+## Retry after a resource clone panics
+
+[gc_resource_write_claim](clone_failure.lsrk) checks uniqueness
+on each mutable dereference. The adapter publishes the returned
+guard state and marks the slot before calling a game's Clone
+implementation. If that callback panics, the guard stays written
+and the slot keeps its original shared value. A second request
+while still shared returns the diagnostic. The adapter raises an
+owned String as Rust's Option::expect does. If the last other
+owner drops, a written guard can use its now exclusive value.
+
+The [fixture](oracle/clone_failure/observe.rs) holds a checkpoint
+through a failing clone and two retries. A new guard copies once
+and makes three writes. Opening the checkpoint still yields the
+original value. The comparison records values, clone counts and
+both panic payload types over three rounds. Rust supplies the
+opaque allocation, Clone callback and unwind.

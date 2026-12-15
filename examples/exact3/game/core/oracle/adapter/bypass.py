@@ -70,6 +70,8 @@ shutil.copy(world/'propagation/observe.rs', 'propagation.rs')
 shutil.copy(world/'staging_keys/observe.rs', 'staging_keys.rs')
 shutil.copy(world/'staging_keys/observed.txt', 'staging_keys.txt')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
+shutil.copy(world/'clone_failure/observe.rs', 'clone_failure.rs')
+shutil.copy(world/'clone_failure/observed.txt', 'clone_failure.txt')
 # Reach u64::MAX in the private control binary without simulating
 # 2^64 ticks. Leave the stock Cargo suites and their inputs alone.
 probe = (world/'epochs/observe.rs').read_text()
@@ -126,6 +128,8 @@ for name in sorted(sites):
         test = 'staging_keys'
     if name == 'gc_scratch_epoch':
         test = 'scratch_epochs'
+    if name == 'gc_resource_write_claim':
+        test = 'failed_clone'
     assert test
     os.environ['GC_OMIT'] = name
     status = invoke(name, '--exact', test)

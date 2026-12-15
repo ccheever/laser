@@ -195,6 +195,9 @@ if proof['2'].get('staging_keys', {}).get('duplicates') == 384 and all(
 if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/scratch.rs']
     changes['src/scratch.rs'] = (paths + ' epochs.lsrk', notes + ' K refuses epoch exhaustion and emits the panic text.')
+if proof['2'].get('clone_failure', {}).get('retries') == 6 and 'gc_resource_write_claim' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' clone_failure.lsrk', notes + ' K refuses a still-shared guard after a clone panic.')
 if 'capability_errors_sha256' in proof['2']:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths, notes + ' K formats absent capability diagnostics.')

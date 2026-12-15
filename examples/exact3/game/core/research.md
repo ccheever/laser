@@ -1531,3 +1531,19 @@ The World vendors match their recorded providers. The manifest
 now names the source and revision of the gs_listed_slot excerpt
 already described above. The Store base directory is part of
 game/store, separate from the numbered Exact3 base snapshots.
+
+[observed] After a panicking resource clone the previous adapter
+refused a still-shared guard with a borrowed string. Rust's
+Option::expect produced an owned String. The original fixture
+with a lone u32 was rejected at E0080 because the derive requires
+inline rows to be Copy. A resource with an owned String and a
+manual Clone reproduces the failure. All six retries showed the
+payload discrepancy. See the [regression](world/oracle/clone_failure/observe.rs).
+
+[observed] The replacement guard publishes the written flag
+before the callback. Its refusal now carries K's reason as an
+owned String. The fresh guard copies once. Both tests passed on
+three arms, the 8,155-byte Wasm module matched 153 bytes and
+approved 41/68 sites. All ten targeted edits failed. The native
+World archive approved 1,017/1,930 sites. The adapted control
+passed 35 with one ignored and all 56 skips failed.
