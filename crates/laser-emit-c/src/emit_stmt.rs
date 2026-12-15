@@ -126,8 +126,11 @@ impl<'a> CEmitter<'a> {
                     unchecked,
                     ..
                 } => {
-                    let (idx_s, trap_code) = self.access_index(index, *site_id, *unchecked, f, indent);
-                    if let Ty::FixedArray { len, .. } = f.locals[slice.0 as usize].ty {
+                    let (idx_s, trap_code) =
+                        self.access_index(index, *site_id, *unchecked, f, indent);
+                    if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } =
+                        f.locals[slice.0 as usize].ty
+                    {
                         if let Some(trap) = trap_code {
                             if !*unchecked || self.opts.force_all_checks {
                                 self.checks_emitted += 1;
@@ -185,7 +188,9 @@ impl<'a> CEmitter<'a> {
                         let _ = writeln!(self.c, "{pad}}}");
                         continue;
                     }
-                    if let Ty::FixedArray { len, .. } = f.locals[slice.0 as usize].ty {
+                    if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } =
+                        f.locals[slice.0 as usize].ty
+                    {
                         if let Some(trap) = trap_code {
                             if !*unchecked || self.opts.force_all_checks {
                                 self.checks_emitted += 1;
@@ -294,7 +299,7 @@ impl<'a> CEmitter<'a> {
                 IrStmt::FixedAsSlice { dst, array, .. } => {
                     let dty = c_ty(f.locals[dst.0 as usize].ty, self.module);
                     let len = match f.locals[array.0 as usize].ty {
-                        Ty::FixedArray { len, .. } => len,
+                        Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => len,
                         _ => 0,
                     };
                     let ptr_expr = if self.is_ptr_param(*array, f) {

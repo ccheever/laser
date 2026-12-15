@@ -123,7 +123,7 @@ pub enum PureExpr {
     },
     /// Zero-initialized inline fixed array `fixed_new()` (`FixedArray[T, N]`).
     FixedZero {
-        elem: ScalarTy,
+        elem: Ty,
         len: u32,
         span: Span,
     },
@@ -165,9 +165,10 @@ impl PureExpr {
             Self::Cast { to, .. } => Ty::Scalar(*to),
             Self::RecordLit { record, .. } => Ty::Record(*record),
             Self::SumLit { sum, .. } => Ty::Sum(*sum),
-            Self::FixedZero { elem, len, .. } => Ty::FixedArray {
-                elem: *elem,
-                len: *len,
+            Self::FixedZero { elem, len, .. } => match *elem {
+                Ty::Scalar(elem) => Ty::FixedArray { elem, len: *len },
+                Ty::Record(row) => Ty::FixedRows { row, len: *len },
+                _ => Ty::Hole,
             },
             Self::Hole { expected, .. } => *expected,
             Self::ErrorWrap { .. } => Ty::Hole,

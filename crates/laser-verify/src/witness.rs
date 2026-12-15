@@ -543,7 +543,7 @@ impl<'a> FnWitnessBuilder<'a> {
 
     pub(crate) fn local_len_range(&self, lid: LocalId) -> (i128, i128) {
         match self.f.locals[lid.0 as usize].ty {
-            Ty::FixedArray { len, .. } => (len as i128, len as i128),
+            Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => (len as i128, len as i128),
             Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => (0, i32::MAX as i128),
             _ => (0, u32::MAX as i128),
         }
@@ -623,7 +623,7 @@ fn serialize_module(
             for (idx, &pid) in f.params.iter().enumerate() {
                 let ty = f.locals[pid.0 as usize].ty;
                 let max_len = match ty {
-                    Ty::FixedArray { len, .. } => Some(len as i128),
+                    Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => Some(len as i128),
                     Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                         Some(i32::MAX as i128)
                     }
@@ -704,14 +704,14 @@ fn serialize_module(
             let l = &f.locals[pid.0 as usize];
             if let Some(&lv) = vmap.len_var.get(&pid) {
                 let max_len = match l.ty {
-                    Ty::FixedArray { len, .. } => len as i128,
+                    Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => len as i128,
                     Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                         i32::MAX as i128
                     }
                     _ => u32::MAX as i128,
                 };
                 lparams_s.push(format!("({lv} {max_len})"));
-                if let Ty::FixedArray { len, .. } = l.ty {
+                if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
                     oct.add_range(lv, len as i128, len as i128);
                 } else {
                     oct.add_range(lv, 0, max_len);
@@ -781,7 +781,7 @@ fn serialize_module(
 
         let mut body_stmts = Vec::new();
         for l in &f.locals {
-            if let Ty::FixedArray { len, .. } = l.ty {
+            if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
                 if let Some(&lv) = b.vmap.len_var.get(&l.id) {
                     oct.add_range(lv, len as i128, len as i128);
                     body_stmts.push(format!("(flen {lv} {len})"));

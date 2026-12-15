@@ -80,6 +80,43 @@ fn invalid_path(m: &IrModule, shapes: &[Shape], mut id: RecordId) -> Option<Stri
 pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
     let mut checked = None;
     for f in &m.functions {
+        // @ref LLP 0040.002.001#revised-trial — charge the padded storage
+        // across all declarations, before either backend constructs values.
+        let mut remaining = 4096u64;
+        for l in &f.locals {
+            let Ty::FixedRows { row, len } = l.ty else {
+                continue;
+            };
+            let r = m.record(row);
+            let size = u64::from(r.size) * u64::from(len);
+            let reason = if r
+                .fields
+                .iter()
+                .any(|field| !matches!(field.ty, Ty::Scalar(_)))
+            {
+                Some("local record arrays require flat numeric fields".to_owned())
+            } else if let Some(reason) =
+                invalid_path(m, checked.get_or_insert_with(|| shapes(m)), row)
+            {
+                Some(reason)
+            } else if size > remaining {
+                Some(format!(
+                    "local record arrays exceed 4096 bytes in this function ({size} requested, {remaining} left)"
+                ))
+            } else {
+                remaining -= size;
+                None
+            };
+            if let Some(message) = reason {
+                diags.push(Diagnostic {
+                    code: "LSR1003",
+                    severity: Severity::Error,
+                    span: l.span,
+                    message,
+                    hint: None,
+                });
+            }
+        }
         for &pid in &f.params {
             let l = &f.locals[pid.0 as usize];
             let (Ty::SlabView(id) | Ty::RowEdit(id)) = l.ty else {

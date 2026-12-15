@@ -62,6 +62,7 @@ pub(crate) fn c_ty(ty: Ty, module: &IrModule) -> String {
         Ty::Handle(_) => "LaserHandle".into(),
         Ty::V128U8 => "LaserV128".into(),
         Ty::V256U8 => "LaserV256".into(),
+        Ty::FixedRows { row, len } => format!("struct LaserLocalRows_{}_{}", row.0, len),
         Ty::FixedArray { elem, len } => format!("LaserFixed_{}_{}", scalar_tag(elem), len),
         _ => "uint64_t".into(),
     }
@@ -222,8 +223,10 @@ fn record_views(m: &IrModule, public: bool, edits_only: bool) -> std::collection
     m.functions
         .iter()
         .filter(|f| !public || f.export_abi)
-        .flat_map(|f| f.params.iter().map(|id| f.locals[id.0 as usize].ty))
-        .filter_map(|ty| match ty {
+        // @ref LLP 0040.002.001#local-storage — a private view may
+        // only occur in the body. Keep local-only views out of the ABI.
+        .flat_map(|f| f.locals.iter().filter(move |l| !public || l.is_param))
+        .filter_map(|local| match local.ty {
             Ty::RowEdit(id) => Some(id),
             Ty::SlabView(id) if !edits_only && m.record(id).layout_kind != LayoutKind::SlabIbslV1 => Some(id),
             _ => None,

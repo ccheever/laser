@@ -318,6 +318,22 @@ pub(crate) fn check_stmts(
                 }
                 if let PureExpr::Local(src, sty, _) = value {
                     if matches!(sty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
+                        if matches!(sty, Ty::SlabView(_))
+                            && !f.locals[src.0 as usize].is_temp
+                            && locks.iter().any(|loan| {
+                                loan.view == Some(*src)
+                                    && matches!(
+                                        f.locals[loan.root.0 as usize].ty,
+                                        Ty::FixedRows { .. }
+                                    )
+                            })
+                        {
+                            reject(
+                                diags,
+                                *span,
+                                "cannot copy a named view of a local record array",
+                            );
+                        }
                         if matches!(sty, Ty::Slice { writable: true, .. })
                             && !f.locals[src.0 as usize].is_temp
                         {

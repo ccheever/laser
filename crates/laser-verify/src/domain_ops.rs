@@ -84,6 +84,7 @@ impl VarMap {
                     | Ty::ArenaHandle(_)
                     | Ty::Pool(_)
                     | Ty::FixedArray { .. }
+                    | Ty::FixedRows { .. }
             ) {
                 let idx = names.len();
                 len_var.insert(l.id, idx);
@@ -368,7 +369,9 @@ pub(crate) fn reseed_var_type_bounds(
         if idx == v {
             let ty = locals[lid.0 as usize].ty;
             match ty {
-                Ty::FixedArray { len, .. } => oct.add_range(v, len as i128, len as i128),
+                Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => {
+                    oct.add_range(v, len as i128, len as i128)
+                }
                 Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                     oct.add_range(v, 0, i32::MAX as i128);
                 }

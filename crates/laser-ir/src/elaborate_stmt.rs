@@ -198,7 +198,42 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 value,
                 span,
             } => {
-                let expected = ty.as_ref().map(|t| self.elab.resolve_type(t, ParamMode::In));
+                let expected = ty
+                    .as_ref()
+                    .map(|t| self.elab.resolve_binding_type(t, ParamMode::In, true));
+                // @ref LLP 0040.002.001#final-bounds-on-the-trial — no whole-array values.
+                if let Some(Ty::FixedRows { row, len }) = expected {
+                    if !matches!(value, Expr::Call { callee, args, .. }
+                        if matches!(callee.as_ref(), Expr::Ident(n, _) if n == "fixed_new") && args.is_empty())
+                    {
+                        self.elab.err(
+                            "LSR0105",
+                            *span,
+                            "a local record array requires fixed_new()",
+                            None,
+                        );
+                        return;
+                    }
+                    let dst = self.alloc_local(
+                        name.clone(),
+                        Ty::FixedRows { row, len },
+                        *is_mut,
+                        false,
+                        false,
+                        ParamMode::In,
+                        *span,
+                    );
+                    out.push(IrStmt::Let {
+                        dst,
+                        value: PureExpr::FixedZero {
+                            elem: Ty::Record(row),
+                            len,
+                            span: *span,
+                        },
+                        span: *span,
+                    });
+                    return;
+                }
                 // Special case: value-returning `with v = expr { ...; give val }`!
                 if let Expr::With {
                     binding,
@@ -321,6 +356,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             return;
                         };
                         let decl = self.locals[lid.0 as usize].clone();
+                        if matches!(decl.ty, Ty::FixedRows { .. }) {
+                            self.elab.err(
+                                "LSR0105",
+                                *span,
+                                "replace one record array element at a time",
+                                None,
+                            );
+                            return;
+                        }
                         if !decl.is_mut {
                             self.elab.err(
                                 "LSR0103",

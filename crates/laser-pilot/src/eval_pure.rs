@@ -230,15 +230,27 @@ pub(crate) fn eval_pure_expr_with_site(
             Ok(Val::Sum(*sum, *variant, vs))
         }
         PureExpr::FixedZero { elem, len, .. } => {
-            if *elem == ScalarTy::U8 {
+            if *elem == Ty::Scalar(ScalarTy::U8) {
                 Ok(Val::Bytes(vec![0u8; *len as usize]))
             } else {
-                let zero = match elem {
-                    ScalarTy::Bool => Val::Bool(false),
-                    ScalarTy::F32 | ScalarTy::F64 => Val::Float(0.0),
+                let zero = |ty| match ty {
+                    Ty::Scalar(ScalarTy::Bool) => Val::Bool(false),
+                    Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => Val::Float(0.0),
                     _ => Val::Int(0),
                 };
-                Ok(Val::Slice(vec![zero; *len as usize]))
+                let value = match *elem {
+                    Ty::Record(row) => Val::Record(
+                        row,
+                        module
+                            .record(row)
+                            .fields
+                            .iter()
+                            .map(|f| zero(f.ty))
+                            .collect(),
+                    ),
+                    ty => zero(ty),
+                };
+                Ok(Val::Slice(vec![value; *len as usize]))
             }
         }
         PureExpr::Unary {

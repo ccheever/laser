@@ -311,3 +311,184 @@ for(let [a,n] of [[0,1],[rows+1,1],[rows,67108864],[rows,134217728],[0xfffffff0,
         assert!(log.contains("Inner"), "{log}");
     }
 }
+
+// @ref LLP 0040.002.001#final-bounds-on-the-trial — evaluate the index,
+// then the replacement and finally the write. A view borrows its backing.
+const LOCAL: &str = r#"
+record Private:
+  value:u64
+pub fn test_private() -> bool:
+  var left:FixedArray[Private,4]=fixed_new()
+  var right:FixedArray[Private,4]=fixed_new()
+  left[2]=Private(value:77)
+  right[2]=left[2]
+  left[2]=Private(value:1)
+  let p=right.as_slice()
+  return p[2].value==77
+record Point:
+  x: u8
+  y: u64
+  z: f32
+fn read(p:Slice[Point],i:u32) -> Point:
+  return p[i]
+fn via(p:Slice[Point],i:u32) -> Point:
+  return read(p:,i:)
+@export_abi
+pub fn fetch(i:u32) -> u64:
+  var a:FixedArray[Point,4]=fixed_new()
+  let b=a[1]
+  a[1]=Point(x:7,y:11,z:2.0)
+  a[2]=via(p:a.as_slice(),i:1)
+  let view=a.as_slice()
+  let c=via(p:view,i:)
+  if b.y!=0 or b.x!=0 or f32_to_bits(b.z)!=0 or view.len!=4: return 999
+  return c.y
+pub fn test_local() -> bool:
+  return fetch(1)==11 and fetch(2)==11 and fetch(3)==0
+fn side(edit counter: Slice[u32], x:u32) -> Point:
+  counter[0]=1
+  return Point(x:1,y:as_u64(8/x),z:0.0)
+@export_abi
+pub fn replace_at(edit counter: Slice[u32], i:u32, x:u32) -> u64:
+  var data:FixedArray[Point,2]=fixed_new()
+  data[i+1]=side(edit counter:,x:)
+  return data[1].y
+pub fn test_reset() -> bool:
+  let empty: FixedArray[Point,1]=fixed_new()
+  for i in 0..<4:
+    var a: FixedArray[Point,2]=fixed_new()
+    if a[0].x!=0 or a.len!=2: return false
+    if i>0:
+      let r=a.as_slice()
+      if r[0].y!=0: return false
+    a[0]=Point(x:2,y:3,z:4.0)
+    a[0].x=8
+    if a[0].x!=8 or a[0].y!=3 or a[0].z!=4.0: return false
+  return empty[0].y==0
+"#;
+
+#[test]
+fn fixed_rows_zero_copy_borrow_and_check_in_order() {
+    use laser_pilot::PilotTrap;
+    let t = Trial::new("local-row");
+    t.build(LOCAL, true);
+    let header = std::fs::read_to_string(t.0.join("decision.h")).unwrap();
+    assert!(!header.contains("SlabView_Private"));
+    t.run(LASER, &["test", "decision.lsrk", "--json"], true);
+    let beam = laser_syntax::compact::lower(LOCAL).unwrap();
+    let m = laser_ir::elaborate_k("decision", &beam, &[], None).0;
+    let mut pilot = PilotState::new(&m, 1_000_000);
+    for (i, x, st) in [(0, 2, 0), (1, 1, 1), (u32::MAX, 0, 2), (1, 0, 3)] {
+        let mut args = [
+            Val::Slice(vec![Val::Int(0)]),
+            Val::Int(i.into()),
+            Val::Int(x),
+        ];
+        let got = pilot.eval_fn("replace_at", &mut args);
+        match st {
+            0 => assert_eq!(got, ExecOutcome::Return(Val::Int(4))),
+            1 => assert!(matches!(got, ExecOutcome::Trap(PilotTrap::Bounds { .. }))),
+            2 => assert!(matches!(got, ExecOutcome::Trap(PilotTrap::Overflow { .. }))),
+            _ => assert!(matches!(got, ExecOutcome::Trap(PilotTrap::DivByZero))),
+        }
+    }
+    t.write(
+        "local.c",
+        r#"#include "decision.h"
+#include <assert.h>
+int main(void){
+  uint64_t v=0;
+  uint32_t counter=0;
+  LaserMutSliceU32 c={&counter,1};
+  assert(laser_fetch(4,&v)==LASER_TRAP_BOUNDS);
+  assert(laser_replace_at(c,UINT32_MAX,0,&v)==LASER_TRAP_OVERFLOW && counter==0);
+  assert(laser_replace_at(c,1,0,&v)==LASER_TRAP_DIVZERO && counter==1);
+  counter=0;
+  assert(laser_replace_at(c,1,1,&v)==LASER_TRAP_BOUNDS && counter==1);
+  assert(laser_replace_at(c,0,2,&v)==0 && v==4);
+}"#,
+    );
+    t.run("cc", &["local.c", "libdecision.a", "-o", "local"], true);
+    t.run("./local", &[], true);
+    t.run(
+        LASER,
+        &[
+            "build",
+            "decision.lsrk",
+            "--target=wasm32",
+            "--release",
+            "--lean",
+            "-o",
+            "local.wasm",
+        ],
+        true,
+    );
+    t.write("local.cjs",r#"
+const assert=require("node:assert/strict")
+const e=new WebAssembly.Instance(new WebAssembly.Module(require("node:fs").readFileSync("local.wasm"))).exports
+const p=e.memory.grow(1)*65536,u=new Uint32Array(e.memory.buffer,p,6)
+u.set([p+8,1])
+for (const [i,x,st] of [[0,2,0],[1,1,1],[0xffffffff,0,2],[1,0,3]]) {
+ u[2]=0
+ assert.equal(e.laser_replace_at(p,i,x,p+16),st)
+ assert.equal(u[2],st===2?0:1)
+ if(!st)assert.equal(u[4],4)
+}
+for(const [i,n] of [0,11,11,0].entries()) {
+ assert.equal(e.laser_fetch(i,p+16),0)
+ assert.equal(u[4],n)
+}
+assert.equal(e.laser_fetch(4,p+16),1)
+assert.equal(e.laser_test_reset(p+16),0)
+assert.equal(new Uint8Array(e.memory.buffer)[p+16],1)
+"#);
+    t.run("node", &["local.cjs"], true);
+}
+
+#[test]
+fn fixed_rows_enforce_scope_shape_identity_and_padded_bytes() {
+    let t = Trial::new("row-limits");
+    let base = "record Row:\n  a:u64\n  b:u8\nrecord Twin:\n  a:u64\n  b:u8\n";
+    let decl = "var a:FixedArray[Row,256]=fixed_new()";
+    let source = |body: &str| format!("{base}pub fn probe()->u32:\n  {body}\n  return 0\n");
+    let valid = source(decl);
+    t.build(&valid, true);
+    for bad in [
+        "let b=a",
+        "a=a",
+        "a=fixed_new()",
+        "a[0]=Twin(a:0,b:0)",
+        "let x=a.as_mut_slice()",
+        "let x=a.as_slice(1)",
+        "let x=a.as_slice()\n  let y=x",
+        "let x=a.as_slice()\n  a[0]=a[1]",
+        "let x=a[true]",
+        "let x=as_u32(a.as_slice())",
+        "let x=a.other",
+        "var b:FixedArray[Row,1]=fixed_new()",
+    ] {
+        t.write("bad.lsrk", &source(&format!("{decl}\n  {bad}")));
+        t.run(LASER, &["check", "bad.lsrk"], false);
+    }
+    for bad in [
+        valid.replace("256", "0"),
+        valid.replace("256", "257"),
+        valid.replace("256", "1048576"),
+        valid.replace("fixed_new()", "fixed_new(1)"),
+        valid
+            .replace("var a:", "let a:")
+            .replace("return 0", "a[0]=a[1]\n  return 0"),
+        valid.replacen("b:u8", "b:bool", 1),
+        valid.replacen("b:u8", "b:Twin", 1),
+        valid
+            .replace("probe()->u32", "probe()->Slice[Row]")
+            .replace("return 0", "return a.as_slice()"),
+        format!("{base}pub fn f(a:FixedArray[Row,1]) -> u32:\n  return a.len\n"),
+    ] {
+        t.write("bad.lsrk", &bad);
+        t.run(LASER, &["check", "bad.lsrk"], false);
+    }
+    let bigger = valid.replacen("b:u8", "b:u8\n  c:u64", 1);
+    assert!(t.build(&bigger, false).contains("4096"));
+    t.build(&valid, true);
+}

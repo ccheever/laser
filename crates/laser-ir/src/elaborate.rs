@@ -647,6 +647,15 @@ impl<'a> Elaborator<'a> {
     }
 
     pub(crate) fn resolve_type(&mut self, te: &TypeExpr, mode: ParamMode) -> Ty {
+        self.resolve_binding_type(te, mode, false)
+    }
+
+    pub(crate) fn resolve_binding_type(
+        &mut self,
+        te: &TypeExpr,
+        mode: ParamMode,
+        local: bool,
+    ) -> Ty {
         if let TypeExpr::Named { args, span, .. } = te {
             if self.target.is_some() && args.iter().any(|arg| matches!(arg, TypeExpr::Named { name, .. } if name == "usize")) {
                 self.err("LSR0105", *span, "usize container elements are unsupported", None);
@@ -817,10 +826,11 @@ impl<'a> Elaborator<'a> {
                     // A fixed array promises the requested inline layout. Never silently
                     // clamp a named constant or replace a record with bytes.
                     let elem = match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
-                        Some(Ty::Scalar(s)) if args.len() == 2 => s,
+                        Some(t @ Ty::Scalar(_)) if args.len() == 2 => t,
+                        Some(t @ Ty::Record(_)) if local && self.k_imports && args.len() == 2 => t,
                         _ => {
                             self.err("LSR0102", *span, "FixedArray requires a scalar element type and a length", None);
-                            ScalarTy::U8
+                            Ty::Scalar(ScalarTy::U8)
                         }
                     };
                     let n = match args.get(1) {
@@ -837,7 +847,11 @@ impl<'a> Elaborator<'a> {
                         self.err("LSR0102", *span, "FixedArray[T, N] requires positive integer length N <= 1048576", None);
                         1
                     });
-                    Ty::FixedArray { elem, len }
+                    match elem {
+                        Ty::Scalar(elem) => Ty::FixedArray { elem, len },
+                        Ty::Record(row) => Ty::FixedRows { row, len },
+                        _ => Ty::Hole,
+                    }
                 }
                 "ViewBundle" => Ty::ViewBundle,
                 other => {

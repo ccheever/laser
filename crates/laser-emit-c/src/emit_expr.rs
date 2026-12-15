@@ -619,14 +619,8 @@ impl<'a> CEmitter<'a> {
                 }
                 format!("_sum_{tid}")
             }
-            PureExpr::FixedZero { elem, len, .. } => {
-                let ty_s = c_ty(
-                    Ty::FixedArray {
-                        elem: *elem,
-                        len: *len,
-                    },
-                    self.module,
-                );
+            PureExpr::FixedZero { .. } => {
+                let ty_s = c_ty(expr.ty(), self.module);
                 format!("(({ty_s}){{0}})")
             }
             _ => "0".to_string(),

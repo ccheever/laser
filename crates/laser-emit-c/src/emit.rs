@@ -710,12 +710,21 @@ impl<'a> CEmitter<'a> {
             self.c.push_str("    uint32_t _error_code = LASER_OK;\n");
         }
 
+        // @ref LLP 0040.002.001#revised-trial — keep backing types
+        // local even when two generated inline headers share a caller.
+        let mut row_arrays = std::collections::BTreeSet::new();
         // Zero-initialize non-param locals (Alive2 `undef`-free rule!).
         for l in &f.locals {
             if l.is_param {
                 continue;
             }
             let ty_s = c_ty(l.ty, self.module);
+            if let Ty::FixedRows { row, len } = l.ty
+                && row_arrays.insert((row, len))
+            {
+                let elem = &self.module.record(row).name;
+                let _ = writeln!(self.c, "    {ty_s} {{ {elem} data[{len}]; }};");
+            }
             if ty_s == "void" {
                 continue;
             }

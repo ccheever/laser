@@ -36,7 +36,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 }
             }
 
-            let base_p = self.lower_expr_to_pure(base, None, out);
+            let base_p = self.storage_receiver(base, out);
             if field == "eq_at" {
                 return self.lower_byte_window(base_p, args, span, out);
             }
@@ -57,10 +57,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
             };
             if let PureExpr::Local(blid, bty, _) = base_p {
                 // @ref LLP 0017.000#11-decision-1--sound-inoutout-lowering-ownership-rules-trap-semantics--byte-range-export-disjointness — setters require exclusive receiver access.
-                if matches!((bty,field.as_str()),
-                    (Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_), "set" | "push") |
-                    (Ty::FixedArray { .. }, "set" | "as_mut_slice") |
-                    (Ty::Pool(_), "insert" | "remove" | "set" | "update")) {
+                if matches!(
+                    (bty, field.as_str()),
+                    (
+                        Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_),
+                        "set" | "push"
+                    ) | (
+                        Ty::FixedArray { .. } | Ty::FixedRows { .. },
+                        "set" | "as_mut_slice"
+                    ) | (Ty::Pool(_), "insert" | "remove" | "set" | "update")
+                ) {
                     let loc = &self.locals[blid.0 as usize];
                     if (loc.is_param && loc.mode == ParamMode::In) || (!loc.is_param && !loc.is_mut) {
                         self.elab.err("LSR1003", span, format!("cannot call {field} on read-only storage {}", loc.name), None);
@@ -248,7 +254,18 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         });
                         return PureExpr::Local(dst, rty, span);
                     }
-                    (Ty::RowEdit(rid), op @ ("at" | "set")) => {
+                    (Ty::FixedRows { row, .. }, "as_slice") => {
+                        let ty = Ty::SlabView(row);
+                        let dst = self.fresh_tmp(ty, span);
+                        out.push(IrStmt::FixedAsSlice {
+                            dst,
+                            array: blid,
+                            writable: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, ty, span);
+                    }
+                    (Ty::RowEdit(rid) | Ty::FixedRows { row: rid, .. }, op @ ("at" | "set")) => {
                         let write = op == "set";
                         let arity = if write { 2 } else { 1 };
                         let row = Ty::Record(rid);
@@ -783,7 +800,11 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     Some(Ty::FixedArray { elem, len }) => (elem, len),
                     _ => (ScalarTy::U8, 1),
                 };
-                return PureExpr::FixedZero { elem, len, span };
+                return PureExpr::FixedZero {
+                    elem: Ty::Scalar(elem),
+                    len,
+                    span,
+                };
             }
             if name == "arena_new" {
                 let rty = expected.unwrap_or(Ty::ArenaScalar(ScalarTy::U32));
@@ -1276,6 +1297,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
 fn method_arity(receiver: Ty, field: &str) -> Option<usize> {
     use Ty::*;
     match (receiver, field) {
+        (FixedRows { .. }, "as_slice") => Some(0),
         (FixedArray { .. } | ArenaScalar(ScalarTy::U8), "as_slice" | "as_mut_slice")
         | (Arena(_) | ArenaScalar(_) | ArenaHandle(_), "clear" | "pop") => Some(0),
         (Slice { .. }, "tail" | "tail_mut" | "take" | "take_mut")

@@ -80,6 +80,7 @@ impl<'a> PilotState<'a> {
                 | Ty::ArenaHandle(_)
                 | Ty::Pool(_)
                 | Ty::FixedArray { .. }
+                | Ty::FixedRows { .. }
         )
     }
 

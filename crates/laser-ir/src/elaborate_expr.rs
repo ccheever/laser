@@ -319,6 +319,22 @@ impl<'a, 'b> FnElab<'a, 'b> {
         (value.ty() != Ty::Scalar(ScalarTy::Unit)).then_some(value)
     }
 
+    // Only a receiver may refer to the backing itself. Ordinary uses,
+    // including inferred copies, go through the expression check below.
+    pub(crate) fn storage_receiver(&mut self, base: &Expr, out: &mut Vec<IrStmt>) -> PureExpr {
+        let mut inner = base;
+        while let Expr::Paren(child, _) = inner {
+            inner = child;
+        }
+        if let Expr::Ident(name, span) = inner
+            && let Some(id) = self.lookup(name)
+            && let ty @ Ty::FixedRows { .. } = self.locals[id.0 as usize].ty
+        {
+            return PureExpr::Local(id, ty, *span);
+        }
+        self.lower_expr_to_pure(base, None, out)
+    }
+
     /// Lower an arbitrary AST expression into ANF: effectful sub-operations emit statements into
     /// `out` and return a pure `PureExpr::Local(tmp)` referencing the result.
     pub(crate) fn lower_expr_to_pure(
@@ -420,6 +436,18 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             span: *sp,
                         };
                     };
+                    if matches!(self.locals[lid.0 as usize].ty, Ty::FixedRows { .. }) {
+                        self.elab.err(
+                            "LSR0105",
+                            *sp,
+                            "read one record or use .as_slice() on a local record array",
+                            None,
+                        );
+                        return PureExpr::Hole {
+                            expected: Ty::Hole,
+                            span: *sp,
+                        };
+                    }
                     PureExpr::Local(lid, self.locals[lid.0 as usize].ty, *sp)
                 } else if let Some((def_mod, cty, cval, is_ext)) = self.elab.const_by_name.get(name).cloned() {
                     // Fold scalar `const` directly into a `TypedIR` immediate (`LLP 0015.000 §1`,
@@ -544,7 +572,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         }
                     }
                 }
-                let b = self.lower_expr_to_pure(base, None, out);
+                let b = self.storage_receiver(base, out);
                 match b.ty() {
                     Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) if field == "len" => {
                         if let PureExpr::Local(lid, _, _) = b {
@@ -573,7 +601,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span }
                         }
                     }
-                    Ty::FixedArray { len, .. } if field == "len" => {
+                    Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } if field == "len" => {
                         PureExpr::Int(len as i128, Ty::Scalar(ScalarTy::U32), *span)
                     }
                     Ty::FrameBuffer(_) if field == "cap" => {
