@@ -150,7 +150,11 @@ the ABI limit. No equivalence claim extends beyond these limits.
 ## Reproduction
 
 Run `./check.sh build` without Rust or `./check.sh` for the whole
-receipt. The check records development and release outcomes separately
+receipt. The check sets CARGO_PROFILE_RELEASE_LTO=false for mixed
+Cargo and rustc links. For a standalone replay of oracle/evidence.py
+from the results directory, export that same setting and preserve the
+original tool, pin and tree variables. The check records development
+and release outcomes separately
 and exits nonzero if either suite fails. The full run needs the reference
 Cargo cache, Node, and the Bun version named by Exact3 or a newer one. A scratch workspace holds
 the integration build. The harness fingerprints the ten source files

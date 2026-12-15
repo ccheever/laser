@@ -59,3 +59,10 @@ Please keep the two shared dependencies in sync at the core level.
 The Pages receipt now prefers K_PIN to a machine-wide compiler-pin.
 The parent check still reads the machine file first in pin(). Please
 prefer K_PIN there too when running a historical binary.
+
+At debdcaeed the two archives had 110 and 10 disjoint global
+definitions on macOS arm64. Both linked profiles ran with the
+separate projection prefix. All 56 assigned development cases and
+24 release cases passed. Both profiles of exact-game-physics-kinematic
+also passed. The combined 189-source build verified for native64 and
+Wasm32. The remaining suite failures are documented in REPORT.md.

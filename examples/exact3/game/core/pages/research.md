@@ -505,3 +505,21 @@ The seven [update 4 pairs](bench.csv) measure the same index workload.
 Median first-pass time was 3.66 ms stock and 17.62 ms in K. Median
 repeat time was 4.85 and 14.48 ms. Median peak RSS was 3,872 and
 4,688 KiB. This shared-host run still favors retaining the Rust path.
+
+### Linked checks on update 4
+
+In the clean archive the paging filter selected two internal tests
+and 55 suite tests. One suite name belongs to another group. The
+filter observed 56 distinct K returns. In the release client the
+two-edit hint_tail operation reached gc_pages_hint_live twice and
+then gc_pages_begin, gc_pages_commit and gc_pages_binding during
+keyed fallback. All 29 substitutions were refused separately. The
+typed pair walk reached gc_pages_changed_slot when comparing the
+edited map with its snapshot.
+
+The update4-stock and update4-linked rows in retained.csv are the
+new raw trials. At 64,000 initial entries, the median map edit took
+663 ns and requested 6,671 bytes on stock. The linked median took
+1,419 ns and requested 15,394 bytes. Set medians were 243 ns and
+1,941 bytes stock, 557 ns and 1,344 bytes linked. The allocation
+growth check passed for both types on both libraries.
