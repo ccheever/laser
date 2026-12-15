@@ -138,8 +138,8 @@ evidence = {
     'rungs': {
         '3': {'files': ['game/core/src/resources.rs', 'game/core/src/scratch.rs', 'game/core/tests/scratch.rs',
                         'game/core/tests/scratch_boundaries.rs'],
-              'scope': 'resource hash source, cache decisions, digest and byte charges, scratch metadata sizing, epochs, ticket admission and release, clear policy, proof comparison and key order',
-              'host': 'paged hash callbacks, encoding, cache cells, typed payloads, opaque type tokens, callback code, counter sink, unwinding and three history drivers',
+              'scope': 'resource hash source, cache decisions, digest and byte charges, capture seals, ordered restore writes, scratch metadata sizing, epochs, ticket admission and release, clear policy, proof comparison and key order',
+              'host': 'paged hash callbacks, encoding, cache cells, reference pinning and destruction, typed payloads, opaque type tokens, callback code, counter sink, unwinding and three history drivers',
               'commands': ['bash ../oracle/adapter/test.sh $out',
                            'cargo test --offline --locked -p exact-game-core',
                            'cargo test --offline --locked -p exact-game-drift'],
