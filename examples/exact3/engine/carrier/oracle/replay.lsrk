@@ -676,3 +676,62 @@ pub fn test_ec_path_full_bytes() -> bool:
 	if ec_path(op: 0, name: b"ab", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=1: return false
 	if ec_path(op: 0, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=2: return false
 	return ec_path(op: 0, name: b"c", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())==STYLE_BAD
+
+fn ec_arg_is(i: u32, drawing: bool, expected: Slice[u8]) -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	let n=ec_command(i:, drawing:, edit dst: d.as_mut_slice())
+	return n==expected.len and base_compare(a: d.as_slice().take(n), b: expected)==0
+
+fn ec_file_is(i: u32, expected: Slice[u8]) -> bool:
+	var d: FixedArray[u8, 32]=fixed_new()
+	let n=ec_file(i:, edit dst: d.as_mut_slice())
+	return n==expected.len and base_compare(a: d.as_slice().take(n), b: expected)==0
+
+// The whole cargo invocation of src/build.rs build(), in order, for both
+// modes. Codes 1..4 stand for the manifest path, target path and the two
+// removed keys (CARGO_TARGET_DIR, RUSTUP_TOOLCHAIN).
+pub fn test_ec_command_sequence() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	for k in 0..<2:
+		let drawing=k==1
+		if not ec_arg_is(i: 0, drawing:, expected: b"cargo") or not ec_arg_is(i: 1, drawing:, expected: b"build"): return false
+		if not ec_arg_is(i: 2, drawing:, expected: b"--offline") or not ec_arg_is(i: 3, drawing:, expected: b"--quiet"): return false
+		if not ec_arg_is(i: 4, drawing:, expected: b"--message-format=json-render-diagnostics"): return false
+		var i: u32=5
+		if drawing:
+			if not ec_arg_is(i: 5, drawing:, expected: b"--config"): return false
+			if not ec_arg_is(i: 6, drawing:, expected: b"build.rustflags=['--cfg','exact_canvas_draw']"): return false
+			i=7
+		if not ec_arg_is(i:, drawing:, expected: b"--manifest-path"): return false
+		if ec_command(i: i+1, drawing:, edit dst: d.as_mut_slice())!=1: return false
+		if not ec_arg_is(i: i+2, drawing:, expected: b"--target-dir"): return false
+		if ec_command(i: i+3, drawing:, edit dst: d.as_mut_slice())!=2: return false
+		if ec_command(i: i+4, drawing:, edit dst: d.as_mut_slice())!=3: return false
+		if ec_command(i: i+5, drawing:, edit dst: d.as_mut_slice())!=4: return false
+		if ec_command(i: i+6, drawing:, edit dst: d.as_mut_slice())!=0: return false
+	// Digest order: the kept workspace files, then the two config names.
+	if not ec_file_is(i: 0, expected: b"Cargo.toml") or not ec_file_is(i: 1, expected: b"Cargo.lock"): return false
+	if not ec_file_is(i: 2, expected: b"rust-toolchain.toml") or not ec_file_is(i: 3, expected: b"config"): return false
+	return ec_file_is(i: 4, expected: b"config.toml") and ec_file_is(i: 5, expected: b"")
+
+// Non-UTF-8 names are never forwarded (OsStr::to_str is None).
+pub fn test_ec_env_bytes() -> bool:
+	if ec_env(b"RUSTFLAGS\xff") or ec_env(b"CC\xc3"): return false
+	return ec_env(b"RUSTFLAGS") and ec_env(b"CC")
+
+// Short loans refuse; raw update (op 3) hashes bytes without a length frame.
+pub fn test_ec_hash_loans_raw() -> bool:
+	var h: FixedArray[u64, 9]=fixed_new()
+	var t: FixedArray[u8, 64]=fixed_new()
+	var d: FixedArray[u8, 32]=fixed_new()
+	var h8: FixedArray[u64, 8]=fixed_new()
+	var t63: FixedArray[u8, 63]=fixed_new()
+	var d31: FixedArray[u8, 31]=fixed_new()
+	if ec_hash(op: 0, s: b"", edit state: h8.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if ec_hash(op: 0, s: b"", edit state: h.as_mut_slice(), edit tail: t63.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if ec_hash(op: 0, s: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d31.as_mut_slice()): return false
+	if not ec_hash(op: 0, s: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_hash(op: 3, s: b"abc", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_hash(op: 2, s: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	// FIPS 180-2 SHA-256("abc").
+	return base_compare(a: d.as_slice(), b: b"\xba\x78\x16\xbf\x8f\x01\xcf\xea\x41\x41\x40\xde\x5d\xae\x22\x23\xb0\x03\x61\xa3\x96\x17\x7a\x9c\xb4\x10\xff\x61\xf2\x00\x15\xad")==0

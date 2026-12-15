@@ -14,3 +14,4 @@ value.lsrk	39	left[depth]==0	false	Unreachable block. Every path that leaves a f
 value.lsrk	40	!=	==	Inside the unreachable block at line 39.
 value.lsrk	40	and	or	Inside the unreachable block at line 39.
 graph.lsrk	62	kind==3	false	With kind 3 the next test (kind==1) fails and the function returns kind, which is 3.
+build.lsrk	26	<	<=	At start==s.len the line is empty: stop-p is 0, so nothing is counted, and end==s.len breaks the loop.
