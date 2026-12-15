@@ -47,10 +47,16 @@ impl RecordLoan {
     }
     pub(crate) fn row(row: &Row) -> Self {
         let mut loan = Self::default();
+        loan.load_row(row);
+        loan
+    }
+    pub(crate) fn load_row(&mut self, row: &Row) {
+        let loan = self;
+        loan.meta.clear();
+        loan.bytes.clear();
         loan.meta.reserve(3 + 2 * row.fields.len());
         loan.meta.extend([row.shape as u64, row.version as u64]);
         loan.values(&row.fields);
-        loan
     }
     pub(crate) fn primary(data: &PrimaryRecord) -> Self {
         let mut loan = Self::default();
