@@ -41,3 +41,16 @@ Run `./check.sh` with the compiler and scratch environment in
 The baseline workload will alternate optimized Rust and K on the same
 four combinations of scoped and journaled derive runtime emission. Compare
 all bytes before sampling and record raw wall times and buffer sizes.
+
+## Measurement protocol
+
+Run `./check.sh bench` for three matched workloads. Each of nine rounds
+alternates first position and adds a second Rust measurement as a noise
+control. The primary statistic is the median paired K/Rust elapsed-time
+ratio. Report the whole observed range. Check results before sampling.
+Include output allocation, ABI crossings and result conversion. Exclude
+input generation and compilation. The workloads are 10,000 runtime
+emissions across the four configurations, 256 leaf helper emissions
+across 64 flag settings and 10,000 closures of a two-store slot chain.
+Keep both implementations experimental pending integrated publication
+timings and memory evidence. An interval crossing one is inconclusive.

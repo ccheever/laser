@@ -79,3 +79,50 @@ memory use by those temporary tables are unresolved. The remaining
 scope and address providers belong to other web groups. Keep the
 caller and shipping implementation in place. There is no proposed
 language change from this section.
+
+## Timing and memory on 91ed8193
+
+[observed] The [paired runs](baseline.csv) and [process peaks](baseline.json)
+use the protocol in README.md. Columns below give the min, median and
+max K/Rust elapsed ratios and the median of three process peaks in bytes.
+The final column is the median ratio for a repeat Rust run.
+
+| Section | K/Rust | K peak | Rust peak | Rust/Rust |
+|---|---|---:|---:|---:|
+| Derive cache runtime | 0.075 / 0.101 / 0.124 | 2719744 | 2850816 | 1.07 |
+| Leaf helper | 1.82 / 2.62 / 5.87 | 2768896 | 3473408 | 1.21 |
+| Two-store graph | 0.36 / 0.49 / 0.73 | 2736128 | 2785280 | 1.00 |
+
+[observed] K loses every leaf pair. The fixed helper requires a 4096-byte
+scratch array plus the output. The reference uses String replacements.
+The runtime comparison includes fresh owned output on both sides. The
+graph fixture feeds K a prepared program. The Rust code walker takes
+an owned instruction sequence, which the fixture constructs each call.
+Both use private graph storage. These are section measurements. The
+resident peaks include the executable and allocator and the small plan
+fixtures. They cannot resolve individual allocations.
+
+[inferred] The leaf writer scans the same buffer for many hooks. In an
+integrated optimization pass, profile matching separately from shifting
+and the ABI. Preserve cardinality, failure order and the ability of
+a later hook to see earlier changes. Include expression lowering and
+program packing in the graph comparison. Full publication, sustained
+memory and production optimization settings remain unmeasured. No
+replacement or performance parity follows from these samples.
+
+## Author assessment
+
+[observed] Flat integer descriptors are sufficient at this boundary.
+The scratch join uses the expression group's dependency closure, with
+base_compare from snapshot 006 beside its existing validation functions.
+The standalone import of WebSpan from types.lsrk does not need source
+joining. The graph fixture's small call-arity table is local. This
+lane does not reimplement active, address_payloads, expression lowering,
+plan generation or publication. It borrows projected results and uses
+the reference providers for the linked trials.
+
+[inferred] Separate control-flow helpers and fixed-width checked cursors
+were sufficient. The missing work concerns provider interfaces and
+end-to-end evidence. No distinct language change merits a sub-RFC here.
+The lane brief excludes reviewers. Astra, Fable and Neon have no reviews
+in this handoff.
