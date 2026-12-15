@@ -7,7 +7,7 @@ web/src/focus.rs,200,src,partial,2,focus.lsrk diagnostic.lsrk,Rust enumerates si
 web/src/press_haptic.rs,54,src,complete,2,press_haptic.lsrk press.lsrk,"K owns cue scans, lazy cache and emission deltas, attributes and scripts. Facts and page owners apply the outputs."
 web/src/press_rows.rs,54,src,complete,2,press_rows.lsrk encoding.lsrk press.lsrk,"K owns template lookup, alias and fallback order, source slots, flags and manifest. Rust converts slots to the caller map."
 web/src/shortcuts.rs,33,src,partial,2,shortcuts.lsrk policy.lsrk encoding.lsrk,"Rust retains manifest shape, policy vectors and diagnostics."
-web/src/tooltip.rs,71,src,partial,2,tooltip.lsrk policy.lsrk,"Rust retains manifest shape, defaults, error text and rule insertion."
+web/src/tooltip.rs,71,src,complete,2,tooltip.lsrk policy.lsrk diagnostic.lsrk,"K owns the policy schema, defaults, refusals and script and rule bytes. Manifest and page owners transfer values and apply deltas."
 web/tests/dialog_commands.rs,85,test,replayed,0,oracle/integrate.py,Both original cases passed in the linked publisher.
 web/tests/draft.rs,64,test,partial,0,oracle/integrate.py,All three ran. Only the publication reached K. The engine and synthetic byte tests bypass this group. The publication exceeded the Rust byte bound.
 web/tests/dynamic_controls.rs,69,test,replayed,0,oracle/integrate.py,"Both original cases reached K, including the named refusal."

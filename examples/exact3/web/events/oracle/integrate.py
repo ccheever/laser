@@ -28,8 +28,9 @@ def install(work,root,run):
         original+='\nconst '+const+': &['+name+']=&['+','.join(name+'::'+x for x in variants)+'];\n'
     (src/'events.rs').write_text(original+(adapter/'events.rs').read_text())
     for path in adapter.glob('*.rs'):
-        if path.stem in ['lib','events']:continue
+        if path.stem in ['lib','events','value']:continue
         code=path.read_text()
+        if path.stem=='tooltip':code+='\n'+(adapter/'value.rs').read_text()
         if path.stem=='commands':
             code+='\n#[cfg(test)]\n#[path = "dialog_popover_tests.rs"]'+(base/path.name).read_text().split('#[path = "dialog_popover_tests.rs"]')[1]
         (src/path.name).write_text(code)
@@ -109,7 +110,7 @@ def compare_runs(work,root,report,clean):
         assert fresh[name]==old[name]==report[name]
     assert fresh['source_sha256']==report['source_sha256']
     for path in adapter.glob('*.rs'):
-        if path.stem!='lib':assert path.read_bytes() in (work/'linked/web/src'/path.name).read_bytes()
+        if path.stem not in ('lib','value'):assert path.read_bytes() in (work/'linked/web/src'/path.name).read_bytes()
     for part,labels in [(old,['web']),(fresh,['dependent','assigned','dialogs','hourly','press'])]:
         for label in labels:
             text=(work/(label+'.log')).read_text()

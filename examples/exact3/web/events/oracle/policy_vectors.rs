@@ -49,3 +49,58 @@ fn policies(rows: &mut Vec<serde_json::Value>) {
         rows.push(json!(["shortcuts",[data,{"words":ends},lists[0].len(),lists[0].len()+lists[1].len()],page.html]));
     }
 }
+
+fn policy_failures(rows: &mut Vec<serde_json::Value>) {
+    use serde_json::json;
+    let p = contract::compile("component App\n  view\n    text \"x\"\n").unwrap();
+    let plan = crate::plan::Plan::new(&p);
+    for v in [
+        json!({}),
+        json!([]),
+        json!(true),
+        json!(null),
+        json!(1.0),
+        json!(1.25),
+        json!(-1),
+        json!("☃\n"),
+        json!({"unknown":[]}),
+        json!({"placement":"left"}),
+        json!({"placement":null}),
+        json!({"placement":{"above":true}}),
+        json!({"placement":{}}),
+        json!({"placement":{"below":null}}),
+        json!({"placement":{"above":null,"below":null}}),
+        json!({"placement":{"what":null}}),
+        json!({"placement":[null]}),
+        json!({"in_editors":false}),
+        json!({"in_editors":[null]}),
+        json!({"repeat":[1]}),
+        json!({"repeat":[[""]]}),
+        json!({"when_hidden":[{}]}),
+        json!({"when_hidden":[true]}),
+        json!({"dismiss_on_keydown":1}),
+        json!({"follow_on_resize":"yes"}),
+        json!({"focus_delay_ms":null}),
+        json!({"hover_delay_ms":65536}),
+        json!({"viewport_inset":-1}),
+        json!({"viewport_inset":65535}),
+        json!({"viewport_inset":18446744073709551615u64}),
+        json!({"viewport_inset":0.1}),
+        json!([true, "below", 1, false, null, null, 0, true, 1, 2]),
+        json!([[], [], [], 1, 2]),
+        json!({"in_editors":["abc"],"repeat":["","🦀"]}),
+        json!({"placement":"below","show_shortcuts":true}),
+    ] {
+        let (data, table) = value_table(&v);
+        for which in [0u32, 1] {
+            let reason = if which == 1 {
+                crate::tooltip::Policy::from_manifest(&json!({"web_tooltips":v}))
+                    .err()
+                    .map(|e| e.message)
+            } else {
+                crate::shortcuts::read(&json!({"web_shortcuts":v}), &plan).err()
+            };
+            rows.push(json!(["policy",[which,data,{"words":table}],reason.unwrap_or_default()]));
+        }
+    }
+}

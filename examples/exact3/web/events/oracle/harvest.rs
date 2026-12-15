@@ -42,6 +42,7 @@ fn harvest_web_events() {
     crate::commands::command_vectors(&mut rows);
     crate::regions::press_vectors(&mut rows);
     policies(&mut rows);
+    policy_failures(&mut rows);
     focus_errors(&mut rows);
     markers(&mut rows);
     for flags in 0u32..16 {

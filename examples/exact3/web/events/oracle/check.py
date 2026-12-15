@@ -46,6 +46,7 @@ def harvest():
     for name,extra in [('commands','command_vectors'),('press_rows','press_vectors'),('regions',None),('event_oracle','policy_vectors')]:
         code=(P('oracle/harvest.rs') if name=='event_oracle' else root/('web/src/'+name+'.rs')).read_text()
         code+='\n'+(P('oracle/'+extra+'.rs').read_text() if extra else '#[cfg(test)] pub(crate) use press::press_vectors;\n')
+        if name=='event_oracle':code+='\n'+P('oracle/adapter/value.rs').read_text()
         path=src/(name+'.rs')
         if not path.exists() or path.read_text()!=code: path.write_text(code)
     env['EVENT_VECTORS']=str(work/'actual.jsonl')
@@ -83,6 +84,9 @@ def cases(rows):
             elif isinstance(value,str): val=literal(value)
             else: val=str(value)
             actual.append(name+': '+val)
+        if op=='policy':
+            tests+='\tvar state: FixedArray[u32, 8]=fixed_new()\n'
+            actual.append('edit state: state.as_mut_slice()')
         if op=='press_map':
             size=5*(len(row[3])-2)
             tests+=f'\tvar scratch: FixedArray[u32, {max(1,size)}]=fixed_new()\n'
