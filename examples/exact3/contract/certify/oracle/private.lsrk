@@ -295,3 +295,60 @@ pub fn test_cc_probe_space() -> bool:
 	h[90]=1
 	let n=cc_prove_all(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 92, expr: 80, prefix: 0)
 	return n==0 and h[2]==1 and h[3]==90 and h[1]==119
+
+pub fn test_cc_wide_division() -> bool:
+	facets no_gc, fuel
+	let x=cv_Wide(hi: 1, lo: 0, bad: false)
+	let q=cc_floor(x:, d: cv_small(2))
+	if q.hi!=0 or q.lo!=cv_SIGN or q.bad: return false
+	let a=cv_Wide(hi: 1, lo: 1, bad: false)
+	let b=cv_Wide(hi: 1, lo: 2, bad: false)
+	let r=cc_udiv(x: a, y: b, remainder: true)
+	return r.hi==1 and r.lo==1
+
+pub fn test_cc_weight_text() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 96]=fixed_new()
+	var d: FixedArray[u8, 48]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	h[1]=80
+	let terms=cc_term(edit h: h.as_mut_slice(), key: 1, x: cv_Wide(hi: cv_SIGN, lo: 0, bad: false))
+	let ok=cc_terms(h: h.as_slice(), edit d: d.as_mut_slice(), edit w:, terms:, weights: true)
+	let expected=b"[[1,170141183460469231731687303715884105728]]"
+	if w.n!=45: return false
+	for i in 0..<45:
+		if d[i]!=expected[i]: return false
+	return true
+
+// This empty Boolean certificate occupies 253 parsed words. At exactly
+// three times that size the checker can diagnose the empty header.
+pub fn test_cc_exact_check_space() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	var tmp: FixedArray[u8, 512]=fixed_new()
+	var errors: FixedArray[u8, 128]=fixed_new()
+	var w: FixedArray[u32, 759]=fixed_new()
+	h[1]=100
+	h[86]=90
+	h[90]=94
+	h[91]=92
+	h[92]=96
+	let n=cc_check(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 80, ob: 0, kind: 1, a: 0)
+	if n!=0 or h[3]==0 or h[2]!=0 or h[86]!=90 or w[6]!=253: return false
+	var short: FixedArray[u32, 758]=fixed_new()
+	h[3]=0
+	let bad=cc_check(edit h: h.as_mut_slice(), edit check: short.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 80, ob: 0, kind: 1, a: 0)
+	return bad==0 and h[2]==1 and h[3]==0
+
+pub fn test_cc_negative_coefficient() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=100
+	let key=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let d=cc_domain(edit h: h.as_mut_slice(), st: 80, name: key, finite: 1, integral: 1, bounds: 0)
+	let term=cc_term(edit h: h.as_mut_slice(), key:, x: cv_Wide(hi: cv_SIGN, lo: 1, bad: false))
+	let row=cc_triple(edit h: h.as_mut_slice(), a: 0, b: term, c: 0)
+	let list=cc_pair(edit h: h.as_mut_slice(), a: row, b: 0)
+	h[81]=list
+	let iv=cc_infer(edit h: h.as_mut_slice(), st: 80, name: key)
+	return h[iv]!=0 and h[iv+1]==0 and h[h[iv]]==0 and h[2]==0
