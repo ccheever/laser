@@ -23,3 +23,5 @@ if m[p+13]!=0: return 33	if m[p+13]!=0: return 34	actor_trace_6
 if not actor_equal(a: account	if actor_equal(a: account	actor_trace_5
 if q[11]!=q[3]: return 16	if q[11]!=q[3]: return 17	actor_trace_5
 bytes>m[p+10]	bytes>=m[p+10]	actor_trace_5
+if fields[i]!=0:	if fields[i]==0:	actor_ordered_predicates
+if n!=reply.read_u32_le(y)	if n==reply.read_u32_le(y)	actor_ordered_predicates

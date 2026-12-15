@@ -469,3 +469,71 @@ pub fn diagnostics() {
     }
     println!("\treturn true");
 }
+
+pub fn ordered_predicates() {
+    use std::collections::BTreeMap;
+    let door = rust::ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    fn string(v: &mut Vec<u8>, s: &str) {
+        v.extend((s.len() as u32).to_le_bytes());
+        v.extend(s.as_bytes());
+    }
+    fn table(map: &BTreeMap<String, String>) -> Vec<u8> {
+        let mut out = vec![];
+        for (k, v) in map {
+            string(&mut out, k);
+            string(&mut out, v)
+        }
+        out
+    }
+    let rules: Vec<_> = [
+        (false, "skip", "unused"),
+        (true, "a", "b"),
+        (true, "π", "copy"),
+        (true, "", ""),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (admission, key, reply))| ActorResponsePredicate {
+        name: i.to_string(),
+        admission,
+        request_field: key.into(),
+        reply_field: reply.into(),
+    })
+    .collect();
+    println!("pub fn test_actor_ordered_predicates() -> bool:\n\tfacets no_gc, fuel");
+    for (x, y) in [
+        (None, None),
+        (Some(""), None),
+        (None, Some("")),
+        (Some(""), Some("")),
+        (Some("a"), Some("ab")),
+        (Some("π"), Some("π")),
+        (Some("xy"), Some("xz")),
+    ] {
+        let mut a = BTreeMap::from([("a".to_string(), "42".to_string()), ("".into(), "q".into())]);
+        let mut b = BTreeMap::from([("b".to_string(), "42".to_string()), ("".into(), "q".into())]);
+        if let Some(v) = x {
+            a.insert("π".into(), v.into());
+        }
+        if let Some(v) = y {
+            b.insert("copy".into(), v.into());
+        }
+        for n in [0, 1, 4] {
+            let mut buf = vec![];
+            for item in &rules[..n] {
+                buf.push(item.admission as u8);
+                string(&mut buf, &item.request_field);
+                string(&mut buf, &item.reply_field);
+            }
+            let answer = match door.check_reply_admission(&rules[..n], &a, &b) {
+                Ok(()) => 0,
+                Err(ActorError::ProtocolViolation { predicate, .. }) => {
+                    predicate.parse::<usize>().unwrap() + 1
+                }
+                other => panic!("{other:?}"),
+            };
+            println!("\tif actor_predicate(fields: b\"{}\", request: b\"{}\", reply: b\"{}\")!={answer}: return false",bytes(&buf),bytes(&table(&a)),bytes(&table(&b)));
+        }
+    }
+    println!("\treturn true");
+}
