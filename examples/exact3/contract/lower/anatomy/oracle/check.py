@@ -30,7 +30,7 @@ def literal(data):
     return 'b"' + ''.join('\\x%02x'%b for b in data) + '"'
 
 def replay(raw):
-    tests = (here/'replay.lsrk').read_text()+(here/'read_test.lsrk').read_text()
+    tests = (here/'replay.lsrk').read_text()+(here/'read_test.lsrk').read_text()+(here/'provider_test.lsrk').read_text()
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
@@ -43,6 +43,9 @@ def replay(raw):
         elif kind=='snapshot':
             mask,want=xs
             body=f'cl_anatomy_test_snapshot(mask: {mask},want: {literal(bytes(json.loads(want)))})'
+        elif kind=='provider':
+            pkg,edges,providers,want=map(json.loads,xs)
+            body=f'cl_anatomy_test_provider(packages: {literal(pkg)},uses: {literal(edges)},provisions: {literal(providers)},want: {want})'
         elif kind=='reads':
             nodes,scope,inside,want=map(json.loads,xs)
             body=f'cl_anatomy_test_reads(data: {literal(nodes)},scope: {literal(scope)},inside: {str(inside).lower()},want: {literal(want)})'
@@ -82,10 +85,12 @@ def harvest(bench):
     cargo = run('cargo','build','--offline','--locked','--release','-p','contract-lower',
                 '--message-format=json',cwd=tree,log='cargo.log')
     libs={}
+    directories=set()
     for line in cargo.splitlines():
         if not line.startswith('{'): continue
         obj=json.loads(line)
         if obj['reason']!='compiler-artifact': continue
+        directories.update(Path(f).parent for f in obj['filenames'])
         if obj['target']['name']=='serde_json' and obj['profile']['opt_level']=='0': continue
         for path in obj['filenames']:
             if path.endswith('.rlib'): libs[obj['target']['name']]=Path(path)
@@ -94,7 +99,7 @@ def harvest(bench):
     rust=['rustc','--edition=2024','-O','-Cpanic=abort','vectors.rs','-o','vectors']
     for name in ['contract_lower','exact_forma','contract_syntax','exact_kernel_style','serde_json']:
         rust+=['--extern',name+'='+str(libs[name])]
-    for base in sorted(set(p.parent for p in libs.values())):
+    for base in sorted(directories):
         rust+=['-L','dependency='+str(base)]
     if bench:
         run('rustc','--crate-name','bindings','--crate-type=rlib','abi/anatomy.rs','-Cpanic=abort','-O','-L','.','-l','static=anatomy')

@@ -91,7 +91,7 @@ chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. JSON field extraction, candidate folds and generation
 of the old and new location candidates remain outside these functions.
 
-The oracle's Rust scaffolding has 592 lines including benchmark code.
+The oracle's Rust scaffolding has 636 lines including benchmark code.
 The adapter has 59 Rust and 83 Python lines. Neither is part of the
 ported line count.
 
@@ -107,3 +107,13 @@ free names retain their first qualifying position. The variant selector
 consumes this set and declaration-order prop kinds. The library state
 closure uses first-declaration derive edges and keeps plain and
 conditional visits distinct, including revisits through cycles.
+
+## Provider lookup
+
+cl_anatomy_provided takes a package ID per component, use edges in
+(writer, child) order and provisions in (writer, name, register) order.
+The held array supplies the current viewport facts. The seen buffer
+needs one byte per component. Only the first provision on each path
+can satisfy the request. A writer in a different package ends that
+path. Return one for a viewport, zero otherwise and five for invalid
+input. The caller must repeat after new inject facts become available.

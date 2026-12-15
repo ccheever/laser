@@ -62,3 +62,16 @@ flag alongside three visible candidate chains. The oracle uses the server
 diagnostic order to observe the selected chains. Each selected chain has
 one failing row. This leaves empty-chain publication and deduplication
 of several reasons at one source span outside that differential.
+
+## Scoped reads and providers
+
+The read corpus includes shadowing in the enclosing context, a let
+whose value sees the outer name, nested choices and repeated operands.
+A name bound in one arm remains visible in its sibling. The 64 provider
+graphs vary a second path, an intermediate provider of an ordinary
+value, a cycle, the name supplied, and two independent package bits.
+The oracle parses complete components and runs the pinned platform
+visitor. The projection supplies use edges, provision registers, and a
+single inject. It does not test expression compilation or multiple rounds
+of interdependent injects. The release harness initially lacked proc
+macro paths. Reading all target directories from Cargo fixed the link.

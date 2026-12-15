@@ -1,0 +1,38 @@
+// A use edge is (writer, used component). A provision is
+// (writer, name, viewport register). The first declaration of the
+// requested name blocks traversal, even if it carries ordinary data.
+fn cl_anatomy_nearest(provisions: Slice[u32], writer, name: u32) -> u32:
+  facets no_gc, fuel
+  for i in 0..<provisions.len/3:
+    if provisions[3*i]==writer and provisions[3*i+1]==name:
+      return provisions[3*i+2]
+  return CL_NONE
+
+// Compute the upstream frontier of an inject. One bit per component.
+// A provider encountered on a cycle can be the injecting component
+// itself. Test the provision before pruning previously visited writers.
+@export_abi
+pub fn cl_anatomy_provided(packages, uses, provisions: Slice[u32], component, name: u32, held: Slice[u8], edit seen: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if packages.len!=seen.len or component>=seen.len: return 5
+  if uses.len%2!=0 or provisions.len%3!=0: return 5
+  for i in 0..<provisions.len/3:
+    if provisions[3*i]>=packages.len or provisions[3*i+2]>=held.len: return 5
+  for i in 0..<uses.len:
+    if uses[i]>=packages.len: return 5
+  for i in 0..<seen.len: seen[i]=0
+  seen[component]=1
+  let package=packages[component]
+  var changed=true
+  while changed:
+    changed=false
+    for i in 0..<uses.len/2:
+      let writer=uses[2*i]
+      if seen[uses[2*i+1]]==0 or packages[writer]!=package: continue
+      let reg=cl_anatomy_nearest(provisions:,writer:,name:)
+      if reg!=CL_NONE:
+        if held[reg]!=0: return 1
+      else if seen[writer]==0:
+        seen[writer]=1
+        changed=true
+  return 0
