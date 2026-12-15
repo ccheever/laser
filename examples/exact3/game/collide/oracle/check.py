@@ -181,6 +181,8 @@ if wasm:
     run('node','oracle/wasm.mjs')
     e['wasm_passed']=len(vectors)
     e['wasm_total_passed']=r['passed']
+rust('contact_order',True)
+e['contact_rows']=int(run(s/'contact_order').strip())
 e['mutations']=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
     before,after=line.split('\t')
