@@ -67,6 +67,17 @@ fn emit_runtime_calls() {
     std::fs::write(&design, [255]).unwrap();
     compare!("cli_emit_utf8", crate::design_exports(&path));
     let source = "forma app\n\nexports\n  accent\n  other\n";
+    // The provider must observe the supplied sources despite conflicting bytes.
+    // OVERLAY
+    compare!("cli_emit_overlay+cli_emit_exports", from_overlay());
+    {
+        // DRIVE
+        compare!(
+            "cli_emit_driver+cli_emit_lease+cli_emit_records",
+            from_contract().map(|(plan, names)| (plan.encode(), names))
+        );
+        std::fs::write(&path, src).unwrap();
+    }
     std::fs::write(&design, source).unwrap();
     compare!("cli_emit_exports", crate::design_exports(&path));
     compare!(
@@ -116,6 +127,51 @@ fn emit_runtime_calls() {
         crate::typescript_exporting(&cli_plan, crate::design_exports(&path).as_deref(), &[])
     );
     compare!("cli_emit_alias", crate::typescript(&cli_plan));
+    std::fs::write(&path, "not a contract").unwrap();
+    compare!("cli_emit_driver+cli_typescript", {
+        let (plan, map) = crate::compile_path_source_all(&path, contract, false).unwrap();
+        assert!(map.is_none());
+        crate::typescript(&plan)
+    });
+    compare!(
+        "cli_emit_driver+cli_emit_batch",
+        crate::compile_path_source_all(&path, "not a contract", false)
+            .err()
+            .unwrap()
+    );
+    let timer = case
+        .split_once("fn unknown_handlers_continue_through_siblings_children_and_timer_targets() {")
+        .unwrap()
+        .1;
+    let literal = timer
+        .split_once("let source=")
+        .unwrap()
+        .1
+        .split_once(";\n")
+        .unwrap()
+        .0;
+    let timers = serde_json::from_str::<String>(literal)
+        .unwrap()
+        .replace("press=saev", "press=save")
+        .replace("press=svae", "press=save");
+    compare!("cli_emit_driver+cli_emit_batch", {
+        let errors =
+            crate::compile_path_source_all(std::path::Path::new("app.contract"), &timers, false)
+                .err()
+                .expect("unknown actions refuse");
+        let first = errors.first().unwrap();
+        assert_eq!(first.id, "analyze-unknown-action");
+        let unknown: Vec<_> = errors
+            .iter()
+            .filter(|e| e.id == "analyze-unknown-action")
+            .collect();
+        assert_eq!(unknown.len(), 2);
+        assert!(unknown.iter().all(
+            |e| e.message.contains("save") || e.related.iter().any(|r| r.note.contains("save"))
+        ));
+        (&first.id, &first.message, &errors)
+    });
+    std::fs::write(&path, contract).unwrap();
     let dts = crate::typescript(&cli_plan).unwrap();
     assert!(dts.contains(include_str!("../../../data/storage.d.ts")));
     p.types[0].name.0 = u32::MAX;

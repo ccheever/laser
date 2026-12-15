@@ -48,6 +48,16 @@ def live(work,tree,group):
         subprocess.run(['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O',
             'live.rs','-L','native=.','-lstatic=emit','-o','libcli_k.rlib'],cwd=work,check=True)
     body=Path('oracle/live.rs').read_text().replace('// AUDIT',ADAPTER if adapted else STOCK)
+    if adapted:
+        body=body.replace('// DRIVE', 'std::fs::write(&path, "not a contract").unwrap();').replace('// OVERLAY', """
+        let from_overlay=|| crate::typescript::design(Some(&path),None,Some(source));
+        let from_contract=|| crate::rust::driver::compile_with_input(&path,Some(src));
+        """)
+    else:
+        body=body.replace('// OVERLAY', """
+        let from_overlay=|| crate::typescript::design_exports_from(source);
+        let from_contract=|| crate::compile_path_for_rust(&path);
+        """)
     command=['cargo','test','--offline','--locked',*config,'-p','contract','--lib','--','emit_runtime_calls','--nocapture']
     path=work/(group+'-live.log')
     try:

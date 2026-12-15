@@ -73,6 +73,7 @@ def directed(work):
         (d/'trial.lsrk').write_text('\n'.join(trial.values()))
         p=subprocess.run(command,cwd=d,text=True,stdout=subprocess.PIPE)
         arm=json.loads(p.stdout)
+        assert arm['entry_errors']==0 and [(e['path'],e['status']) for e in arm['entries']]==[('trial.lsrk','complete')], (f,old,arm['entries'][0].get('error'))
         print(f or 'control',repr(old),arm['passed'],arm['failed'],flush=True)
         if not f:
             assert p.returncode==0 and arm['ok'] and arm['passed'] and not arm['fuel_exhausted']

@@ -19,6 +19,23 @@ holds five IDs per unit. Neither provides a handle to those additional
 loader products or invokes compile_loaded. The current standalone
 boundary retains them in the producer. No emitter code interprets them.
 
+For tests/it/typescript.rs the unmapped compile_path_source_all adapter
+passes the supplied entry as a contract overlay. Kind 3 stages read
+and compile (operations 21 and 31). The caller keeps the producer's
+complete diagnostic list through publication. The same path as the
+entry is the only key in this adapter. Request 27 checks the design
+overlay before disk. Mapped compilation stays with the driver group.
+
+The remaining gap is the command interface. To replay the two CLI
+tests completely, the join needs the parser for types and build,
+status 2 on missing operands or unknown flags, the stdout versus -o
+selection, unchanged-file comparisons for --check, last-good file
+retention on refusal, build --json and the changed-declaration notice.
+The published compile turn returns a plan or errors. It has no argv,
+file transaction, stdout, stderr or command exit status. The command
+group's src/main.rs and src/build.rs still own these. The shared
+declaration publisher alone cannot evaluate those cases.
+
 The emitter takes a synchronous view of a plan
 under an active lease. The first byte of a successful write discriminates
 Ok (0) from Err (1), followed by UTF-8 without a terminator. See order,

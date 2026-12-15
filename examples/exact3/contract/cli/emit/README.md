@@ -41,7 +41,10 @@ enum fields, owner metadata and whole JSON keys. Use the same sampling
 rule and include the projection, with no redecode on either side.
 
 For TypeScript use the Post plan, including tape allocation, the complete
-declaration output and the same alternating pairs.
+declaration output and the same alternating pairs. The snapshot comparison
+uses the two unknown timers. Its section compares borrowing and copying
+the diagnostic list on both sides. Its integrated baseline is the shipping
+Rust call with no added copy.
 
 ## Delivered boundary
 
@@ -105,7 +108,10 @@ checkout for RUST_TREE.
 The harness uses the lead's scratch-copy helper and compiler wrapper.
 It captures calls by aliasing the test crate in copies of the two direct
 test modules. The library stays unchanged during harvest. Integration
-uses the original test files and replaces writer bodies only in scratch.
+uses the original test files. In scratch only, it substitutes the three
+writer modules and routes unmapped compile_path_source_all through the
+K driver. The underlying compile_path_output producer stays unchanged.
+The docs replay imports both fixture texts only when testing.
 A second build after each suite compares private and public results,
 observes completed calls through the generated bindings and rejects
 matching stock text supplied with the call skipped and a changed answer
@@ -116,6 +122,6 @@ edited implementation filenames. Counts exclude retained trials. See [audit resp
 The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 2,620 lines of harness under oracle, 833 in oracle/adapter
+The check uses 3,134 lines of harness under oracle, 1,038 in oracle/adapter
 and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.

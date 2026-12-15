@@ -193,3 +193,51 @@ pub(crate) fn compile_with_input(
         ]);
     }
 }
+
+// The exact source snapshot is an overlay at the entry path. The opaque
+// lowering result stays live until the driver publishes its ID or batch.
+pub(crate) fn compile_source_all(path: &Path, input: &str) -> Result<Plan, Vec<CompileError>> {
+    let supplied = [input];
+    let mut history = Vec::new();
+    let mut errors = Vec::new();
+    let mut plans = Vec::new();
+    loop {
+        let mut req = [0; 9];
+        let status = cli_k::cli_emit_driver(3, 0, 0, &[0, 0, 0], &history, &mut req).unwrap();
+        match status {
+            0 => return Ok(plans.swap_remove(req[4] as usize)),
+            10 => {
+                assert_eq!(req[5] as usize, errors.len());
+                return Err(publish(&errors));
+            }
+            2 => (),
+            _ => panic!("invalid snapshot turn {status}"),
+        }
+        let mut value = 0;
+        match req[3] {
+            21 => value = req[4],
+            31 => {
+                let path = [path][req[6] as usize];
+                match crate::compile_path_output(path, supplied[req[8] as usize], false) {
+                    Ok((plan, _)) => {
+                        value = plans.len() as u64;
+                        plans.push(plan);
+                    }
+                    Err(e) => errors = e,
+                }
+            }
+            _ => unreachable!(),
+        }
+        history.extend([
+            req[0],
+            req[1],
+            req[2],
+            u64::from(!errors.is_empty()),
+            req[3],
+            value,
+            errors.len() as u64,
+            req[7],
+            req[6],
+        ]);
+    }
+}

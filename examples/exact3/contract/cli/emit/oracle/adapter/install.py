@@ -12,6 +12,19 @@ def install(work,tree,source):
                       RUSTC_WRAPPER=str(wrapper),CLI_WORK=str(work))
     src=source/'contract/cli/src'
     dest=tree/'contract/cli/src'
+    # Route only the unmodified test's unmapped snapshot entry through
+    # kind 3. Preserve the producer, map path and all Rust tests verbatim.
+    entry=dest/'lib.rs'
+    text=(src/'lib.rs').read_text()
+    start=text.index('pub fn compile_path_source_all(')
+    end=text.index('\n}',start)
+    call='    compile_path_output(path, src, mapped)'
+    assert text[start:end].endswith(call)
+    entry.write_text(text[:end-len(call)]+"""    if mapped {
+        compile_path_output(path, src, mapped)
+    } else {
+        rust::driver::compile_source_all(path, src).map(|plan| (plan, None))
+    }"""+text[end:])
     (dest/'rust').mkdir(exist_ok=True)
     shutil.copyfile(here/'view.rs',dest/'rust/view.rs')
     shutil.copyfile(here/'errors.rs',dest/'rust/errors.rs')

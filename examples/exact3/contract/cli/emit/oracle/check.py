@@ -89,6 +89,8 @@ def replay(code):
     arm=json.loads(s)
     assert arm['ok'] and arm['passed']==code.count('pub fn test_cli_') and arm['fuel_exhausted']==0
     assert set(arm['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    assert arm['entry_errors']==0 and [(e['path'],e['status']) for e in arm['entries']]==[('replay.lsrk','complete')]
+    assert all(t['status']=='passed' for t in arm['entries'][0]['tests'])
     report['laser_test']=arm
     shutil.copyfile('oracle/run.rs',work/'run.rs')
     run(2,['rustc','--edition=2024','-Awarnings','run.rs','-L','.','-lstatic=emit','-o','runner'])
