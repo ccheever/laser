@@ -264,11 +264,18 @@ fn starts() {
 
 fn states() {
     let sh = Shapes::default();
-    let scope = Scope::default();
+    let mut scope = Scope::default();
+    scope.push_region(Some((
+        "limited".into(),
+        Ref::Item(0),
+        Ty::BoundedList(Box::new(Ty::Bool), 3),
+    )));
     let state = "a$b☃";
     for e in [
         lit(),
         var("bad"),
+        var("limited"),
+        Expr::Some(Box::new(var("limited")), site(8)),
         Expr::List(vec![lit()], site(5)),
         Expr::None(site(4)),
         Expr::Some(Box::new(Expr::List(vec![lit()], site(3))), site(6)),

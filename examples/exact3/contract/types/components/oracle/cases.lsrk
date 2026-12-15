@@ -135,6 +135,12 @@ pub fn test_ct_components_handler_edges() -> bool:
 	p[0]=2
 	p[5]=1
 	if ct_components_control(p: p.as_slice(),a: b"x",b: b"bool",c: b"text",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x200000000: return false
+	p[2]=1
+	p[3]=1
+	let failure=ct_components_control(p: p.as_slice(),a: b"x",b: b"bool",c: b"text",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if failure<0x100000000 or failure>=0x200000000: return false
+	p[2]=0
+	p[3]=0
 	p[1]=2
 	p[4]=1
 	p[5]=0
@@ -142,3 +148,117 @@ pub fn test_ct_components_handler_edges() -> bool:
 	p[4]=0
 	p[1]=1
 	return ct_components_payload(p: p.as_slice(),a: b"navigate",b: b"a",c: b"framenavigate",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0x400000004
+
+// A successful final round revisits state initializers even though
+// there is no next round. Refresh only the written, changed slots,
+// with prop and inject offsets included.
+pub fn test_ct_components_refresh() -> bool:
+	var p: FixedArray[u32,7]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	p[0]=1
+	p[1]=1
+	p[2]=3
+	p[3]=2
+	if ct_components_probe(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x200000000: return false
+	p[0]=2
+	p[4]=1
+	p[5]=3
+	if ct_components_probe(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=7: return false
+	p[0]=3
+	if ct_components_probe(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x400000000: return false
+	p[0]=4
+	return ct_components_probe(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+// Two unknown captures of the same key share one error. A previous
+// arity refusal on the first action must leave the second eligible.
+pub fn test_ct_components_capture_diagnostics() -> bool:
+	var p: FixedArray[u32,18]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	p[0]=1
+	p[1]=3
+	for i in 0..<3:
+		p[4+i*5]=10
+		p[6+i*5]=1
+	p[13]=10
+	let names=b"@capture:x@capture:y"
+	if ct_components_captures(p: p.as_slice(),a: names,b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+	if dst[0]!=1 or dst[4]!=5: return false
+	p[7]=1
+	if ct_components_captures(p: p.as_slice(),a: names,b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+	if dst[0]!=3 or dst[4]!=5: return false
+	p[0]=3
+	let result=ct_components_captures(p: p.as_slice(),a: b"n",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	let expected=b"cannot infer the type of parameter `n`; write `n: <type>` or call the action from a handler"
+	if result!=ct_ag_result(code: 1,n: expected.len): return false
+	return ct_ag_eq(a: dst.as_slice().take(expected.len),b: expected)
+
+// A single declaration fits exactly two hash slots. Capitalization
+// of a renamed action prop has to reserve the next byte.
+pub fn test_ct_components_declaration_space() -> bool:
+	var p: FixedArray[u32,6]=fixed_new()
+	var h: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	p[0]=1
+	p[3]=1
+	if ct_components_duplicates(p: p.as_slice(),a: b"x",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if ct_components_duplicates(p: p.as_slice(),a: b"x",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	p[0]=3
+	p[1]=2
+	let prefix=b"rename the action prop `a` (as in `on"
+	if ct_components_hides(p: p.as_slice(),a: b"a",b: b"C",c: b"prop",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(256-prefix.len))!=0xffffffffffffffff: return false
+	let res=ct_components_hides(p: p.as_slice(),a: b"a",b: b"C",c: b"prop",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return res<0x300000000 and dst[prefix.len]==65
+
+// A curried argument in a match arm cannot borrow the base
+// scope when the arm has no scope. Both require a base.
+pub fn test_ct_components_argument_scope() -> bool:
+	var p: FixedArray[u32,4]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	p[0]=2
+	p[2]=2
+	p[3]=1
+	if ct_components_expanded(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[1]=1
+	if ct_components_expanded(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x200000000: return false
+	p[3]=0
+	if ct_components_expanded(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[2]=1
+	return ct_components_expanded(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0x100000000
+
+pub fn test_ct_components_incomplete_signature() -> bool:
+	var p: FixedArray[u32,4]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,192]=fixed_new()
+	p[0]=1
+	p[1]=7
+	let result=ct_components_signature(p: p.as_slice(),a: b"api",b: b"option<?>",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if result<0x200000000 or result>=0x300000000: return false
+	p[1]=12
+	if ct_components_signature(p: p.as_slice(),a: b"api",b: b"?",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[0]=3
+	p[1]=0
+	p[2]=1
+	p[3]=12
+	if ct_components_signature(p: p.as_slice(),a: b"s",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[3]=7
+	let problem=ct_components_signature(p: p.as_slice(),a: b"s",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if problem<0x700000000 or problem>=0x800000000: return false
+	p[0]=4
+	if ct_components_signature(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x800000000: return false
+	p[0]=5
+	if ct_components_signature(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[1]=1
+	return ct_components_signature(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0x900000000
+
+pub fn test_ct_components_hide_direct_calls() -> bool:
+	var p: FixedArray[u32,2]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	p[0]=2
+	if ct_components_hides(p: p.as_slice(),a: b"go",b: b"go",c: b"press",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[1]=1
+	return ct_components_hides(p: p.as_slice(),a: b"stop",b: b"go",c: b"press",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0

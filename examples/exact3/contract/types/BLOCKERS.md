@@ -403,9 +403,6 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| checks | 8 | 2,220 | Expression acceptance and specialized checks |
-| calls | 5 | 1,966 | Calls, actions, tasks and sequences |
-| patterns | 6 | 2,072 | Match, pattern and injection checks |
 | components | 4 | 2,926 | Component verification and derives |
 | facts | 3 | 2,077 | Refinement domains, evaluation and proofs |
 | holes | 2 | 2,466 | Hole collection and suggestions |
@@ -500,3 +497,15 @@ selection of complete types off the front was insufficient. See the
 separate `ct_cp_silent`, `ct_cp_said` and `ct_cp_handoff` in
 `components/captures.lsrk` for the passing version. I wanted to keep
 the nested traversal together and see the first failed loop invariant.
+
+### Concurrent Cargo publication
+
+Two overlapping checks in this lane used the same release target.
+After the group gates passed, the root check once failed the
+unique existing archive assertion for `libexact_num.rlib`. To
+exercise the race, run two copies of `./check.sh harvest` in
+`components` with the same `CARGO_TARGET_DIR`. The Cargo command
+succeeded in isolation. The root runner now holds an advisory lock
+from the start of the release build through copying the six selected
+archives to the invocation directory. The original cause remains
+unconfirmed. No K source or verification rule changed.

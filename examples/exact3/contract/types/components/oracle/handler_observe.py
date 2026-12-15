@@ -50,3 +50,17 @@ def observe(src):
     }
     Ok(())''')
     path.write_text(pre+body+post)
+    s=path.read_text()
+    i=s.index("let constrained = ct.actions[ai][i].contains_enum()")
+    j=s.index("log::dispatch(tag,a,names,ct,2+inferred",i)
+    body=s[i:j].replace("if constrained\n",'''let existing=&ct.actions[ai][i];
+                        let accepted=checks::accepts_expr(existing,arg,&t,scope,shapes);
+                        let flags=input::constraint(existing,c.actions[ai].params[i].ty.is_some(),accepted,existing.unify(&t).is_some());
+                        let actual=existing.to_string();
+                        let rejected=super::enums::rejection(existing,arg);
+                        let reply=|code,msg:&str|record("control",&flags,shown(name),&actual,&t.to_string(),&rejected,code,msg.as_bytes());
+                        if constrained
+''').replace("return err(","let failure=err(").replace("                            );","                            );reply(1,&failure.as_ref().unwrap_err().message);return failure;")
+    body=body.replace("if constrained {","if constrained {reply(0,\"\");")
+    body=body.replace("ct.actions[ai][i] = u;\n                        }","reply(2,\"\");ct.actions[ai][i] = u;\n                        }else{reply(0,\"\")}")
+    path.write_text(s[:i]+body+s[j:])

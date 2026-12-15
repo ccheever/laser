@@ -1061,3 +1061,50 @@ uncaught edits to frame capacity, action arity, initializer precedence
 and handler branches. Keep the group at rung 2 pending each replay and
 the group gate. The Rust adapter stores types at the absolute slots K
 selects in shared frames.
+
+## Eight-group aggregate retry on update 5
+
+The clean archive of 40f8ad4b7 passed every group through calls,
+both joined builds (6,305 approved and 5,162 residual), the joined
+Wasm observations and the 40-record, 153-field schema probe. The
+reference stage then stopped at `oracle/run.py` with
+`AssertionError: ('exact_num', PosixPath('$CARGO_TARGET_DIR/release/libexact_num.rlib'))`.
+The archive was present on inspection. Repeating the same offline,
+locked release build produced one exact_num archive. Two builds
+had shared Cargo's publication directory, so a relink is a possible
+explanation. The runner now locks the build and copies each archive
+Cargo names to a private directory before releasing the lock. No
+archive search or cached result substitutes for Cargo's selection.
+This failed run produced no aggregate evidence. The nine-group
+archive was already running with the earlier harness.
+
+The 11:15 merge reported `packfile ... index unavailable` during
+the local fetch and merge. Git completed the merge and the compiler
+tree comparison passed. The components generator compared one
+million iterations and verified all 31 entry bits on every iteration.
+The suppression run detected 31 skips in 1,936 observations. Further
+scope and constraint observations brought the Wasm replay to 8,135.
+Two substitutions in the same handler guard escaped the first
+replay. A test for an annotated list constraint now distinguishes
+those two substitutions. The directed edit changing the bounded
+list tag from 9 to 10 escaped that vector set (`unexpected exit 0`).
+The next fixture borrows a bounded list from an enclosing scope,
+both directly and inside an option.
+
+## Component verification and timing
+
+All 720 sampled edits have outcomes. After the added probes, 712
+failed checks, one timed out in Wasm and seven preserve behavior
+as documented. The new bounded-list fixture killed the previously
+undetected state tag substitution. The final 8,153 vectors produced
+1,375 tests per native, sanitizer and Pilot arm. See the
+[component research](components/research.md) and
+[ten-group comparison](research.md#ten-groups-through-components).
+Keep Rust on all eight public workloads.
+
+The coverage validator now checks test versus implementation rows,
+rung, completeness and membership in the actual production manifest
+of each completed group. It rejected six independent in-memory
+edits to checks/coverage.csv, including a duplicate, a missing row,
+the wrong kind, another group's source, a lowered rung and a test
+marked complete. The unchanged inventory passed.

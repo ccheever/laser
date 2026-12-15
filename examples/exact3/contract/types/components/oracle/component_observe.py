@@ -95,3 +95,41 @@ def observe(src):
     s=s.replace('log::schedule(c,owners,shapes,&schedule);','''record("captures",&late.p,&late.a,"","","",0,&ops.iter().flat_map(|&i|(i as u32).to_le_bytes()).collect::<Vec<_>>());
     log::schedule(c,owners,shapes,&schedule);''')
     p.write_text(s)
+    # Intercept the strings that the reference actually sends to
+    # resolve_value. Absent parameters never call that function.
+    for what,key,mode,tag in [
+        ("resource `{}`","r.name","3,r.pages.is_some()as u32","4+r.pages.is_some()as u32"),
+        ("mutation `{}`","m.name","4","6"),
+        ("parameter `{}` of action `{}`","p.name, a.name","5,1,inferred.get(ai).and_then(|v|v.get(params.len())).is_some()as u32","9")]:
+        old='format!("'+what+'", '+key+')'
+        assert s.count(old)==1,old
+        second='&a.name' if tag=="9" else '""'
+        s=s.replace(old,'{let label='+old+';record("declare",&['+mode+'],&'+key.split(',')[0]+','+second+',"","",'+tag+',label.as_bytes());label}')
+    s=s.replace("None => (inferred.get(ai))","""None => {
+                    let given=inferred.get(ai).and_then(|v|v.get(params.len()));
+                    record("declare",&[5,0,given.is_some()as u32],&p.name,&a.name,"","",if given.is_some(){8}else{7},&[]);
+                    (inferred.get(ai))""").replace(".cloned()\n                    .unwrap_or(Ty::Unknown),",".cloned()\n                    .unwrap_or(Ty::Unknown)},",1)
+    s=s.replace("let gate = if let Some(pages) = &r.pages {",'''log::decide("signature",&[5,r.pages.is_some()as u32],if r.pages.is_some(){9}else{0});
+            let gate = if let Some(pages) = &r.pages {''')
+    lo=s.index("if !ct.slots[i].is_complete() && !(failed")
+    hi=s.index("let (late,entries)",lo)
+    part=s[lo:hi].replace("sink.push(TypeError {","let failure=TypeError {").replace("            });","""            };
+            record("signature",&query,&s.name,"","","",7,failure.message.as_bytes());
+            sink.push(failure);
+        }else{
+            record("signature",&query,&s.name,"","","",0,&[]);
+""")
+    s=s[:lo]+'let query=[3,ct.slots[i].is_complete()as u32,failed as u32,input::tag(&ct.slots[i])];'+part+s[hi:]
+    p.write_text(s)
+    s=s.replace("self.push_name_at(last, name);",'''log::decide("probe",&[4,self.frames.len()as u32],last as u32);
+        self.push_name_at(last,name);''')
+    s=s.replace("fn retype_written(&mut self,","pub(crate) fn retype_written(&mut self,")
+    s=s.replace('let first = c.props.len() + c.injects.len();','''let first = c.props.len() + c.injects.len();
+        let wd=input::written(c,ct,written,self);
+        let mut changed=vec![];
+        log::decide("probe",&[3,c.props.len()as u32,c.injects.len()as u32],first as u32);''',1)
+    s=s.replace('self.retype(first + i,','changed.extend((first as u32+i as u32).to_le_bytes());self.retype(first + i,')
+    s=s.replace('        #[cfg(test)]\n        crate::scope_tests::all_slots_retyped','''        record("probe",&wd,"","","","",0,&changed);
+        #[cfg(test)]
+        crate::scope_tests::all_slots_retyped''')
+    p.write_text(s)

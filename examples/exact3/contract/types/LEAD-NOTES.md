@@ -278,3 +278,29 @@ lane. Its use-site adapters detected every individual suppression.
 The eight-group root run passed algebra, events and routes, then
 started collections. The nine-group run passed algebra and started
 events. No incoming implementation has replaced this claim.
+
+## 11:15 Pacific
+
+All four components rows have direct Wasm comparisons. Committed
+the scheduling and handler portion as b5c73c25f. Local origin at
+7ed7c602a merged as c0b9790e6. Git reported a pack index unavailable
+during the merge. The merge succeeded, the resulting compiler tree
+matches 91ed8193 and there were no changes to contract/types. No
+new group lane appeared. Snapshot 006 is still current. The two
+root replays are running calls and routes respectively.
+
+## 11:29 Pacific
+
+The eight-group run passed each group and the joined Wasm replay.
+Cargo reported a release archive whose existence check then failed.
+Rerunning the original build selected one archive as expected. The
+runner now serializes that build through taking private copies.
+Started the eight-group integrated comparison again in scratch from
+the archived sources with only that change. The nine-group run
+passed routes and entered collections.
+
+All 31 component suppressions failed, and the million generated
+iterations reached all exports. The full group check is running
+with 8,153 vectors after a bounded-list case was added. The ten-group
+benchmark used 8,135 component observations before that addition.
+Both runs use the same production K and adapter bytes.

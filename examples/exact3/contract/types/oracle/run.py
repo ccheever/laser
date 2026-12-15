@@ -1,5 +1,6 @@
 """Run from check.sh. All compiler output stays in scratch."""
 import csv
+import fcntl
 import hashlib
 import json
 import os
@@ -61,6 +62,16 @@ archives={}
 search_dirs=set()
 
 def build_reference():
+    # Cargo releases its target lock before the JSON consumer opens
+    # the published archives. Another check can relink them in between.
+    # Serialize publication and take private copies for this invocation.
+    with (target.parent/"contract-types-reference.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        collect_reference()
+
+def collect_reference():
+    destination=work/"stock-archives"
+    destination.mkdir(exist_ok=True)
     # Use only the artifacts Cargo selected for this invocation. Previous
     # compiler versions and profiles may coexist in the target directory.
     result=run("cargo","build","--release","--offline","--locked","--message-format=json",
@@ -78,7 +89,9 @@ def build_reference():
                 search_dirs.add(path.parent)
             if name in required and path.suffix==".rlib":
                 assert path.is_file() and name not in archives,(name,path)
-                archives[name]=path
+                private=destination/path.name
+                shutil.copyfile(path,private)
+                archives[name]=private
     assert set(archives)==required,required-set(archives)
 
 def external(name):
@@ -355,6 +368,16 @@ def integrated_bench(joined=False):
             "--cfg","joined",*args,*(["--cfg","trace"] if trace else []),"-o",work/"patterns_probe",cwd=rust)
         for mode in ("checker-patterns",):
             out=run("./patterns_probe",mode)
+            if trace:print(out,end="")
+            else:summarize("joined-"+mode,out,64)
+
+    shutil.copy(root/"components/oracle/bench.rs",work/"components_probe.rs")
+    for trace in (False,True):
+        run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",work/"components_probe.rs",
+            *dependencies(),"--extern",external("contract_types"),"--extern",f"adapted={lib}",
+            "--cfg","joined",*args,*(["--cfg","trace"] if trace else []),"-o",work/"components_probe",cwd=rust)
+        for mode in ("checker-components",):
+            out=run("./components_probe",mode)
             if trace:print(out,end="")
             else:summarize("joined-"+mode,out,64)
 

@@ -207,6 +207,8 @@ fn stages() {
     run_component(&c, &t, None, &[]);
 }
 pub fn run() {
+    #[cfg(record_vectors)]
+    refresh();
     stages();
     handlers();
     expansion();
@@ -322,6 +324,17 @@ fn handler(tag: &str, attrs: Vec<Attr>, types: Vec<Ty>, annotate: bool) {
     run_component(&c, &Types::default(), None, &[types]);
 }
 fn handlers() {
+    for types in [vec![Ty::Unknown], vec![Ty::Number], vec![Ty::Bool]] {
+        handler(
+            "button",
+            vec![attr(
+                "press",
+                Expr::Call("go".into(), vec![literal()], site(12)),
+            )],
+            types,
+            false,
+        );
+    }
     for name in crate::payload::HANDLERS
         .into_iter()
         .chain(["test", "press ", "", "雪"])
@@ -812,4 +825,22 @@ fn sources() {
     c.resources.clear();
     c.mutations.clear();
     run_component(&c, &t, Some(&[Owner::Root]), &[]);
+}
+
+#[cfg(record_vectors)]
+fn refresh() {
+    let mut c = root();
+    c.states = vec![bind("x", number(), 3), bind("y", number(), 4)];
+    c.props = vec![param("enabled", "bool")];
+    c.injects = vec![param("user", "string")];
+    let mut ct = ComponentTypes {
+        props: vec![Ty::Bool, Ty::String],
+        slots: vec![Ty::Unknown, Ty::Unknown],
+        ..Default::default()
+    };
+    let mut sc = Types::default().component_scope(&c, &ct);
+    ct.slots[1] = Ty::Number;
+    sc.retype_written(&c, &ct, &[1, 0]);
+    assert_eq!(sc.lookup("y").unwrap().1, &Ty::Number);
+    sc.retype_written(&c, &ct, &[0, 1]);
 }

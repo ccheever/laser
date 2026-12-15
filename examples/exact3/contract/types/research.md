@@ -8,11 +8,10 @@
 
 ## Current decision
 
-Keep shipping Rust. The first six groups cover 36 files at rung 3.
-Seven groups remain. The sections follow the work
-in time order. See [the latest paired measurements](#syntax-measurements),
-[mutation results](#final-mutation-audit) and [REPORT.md](REPORT.md)
-for the current results and limits.
+Keep shipping Rust. The first nine groups cover 55 files at rung 3.
+Four groups remain. The sections below follow the work in time
+order. See [the coverage report](REPORT.md) for current totals and
+each group's research file for the isolated comparisons.
 
 ## Context
 
@@ -991,3 +990,40 @@ It requested 205,552 bytes per check in the joined build and
 121,807 in isolation. The prior groups also affect this path.
 All seven intervals exclude parity. Keep shipping Rust and retain
 these baselines for a separate integrated profile.
+
+## Ten groups through components
+
+[observed] The public comparison uses the same parser, file, calls
+and allocation meter as [the isolated section](components/research.md).
+Both builds use compiler 91ed8193 for K and rustc 1.100.1 for Rust.
+The [raw samples](oracle/bench-joined-components.txt) cover all
+eight public workloads. The joined Wasm replay before these timings
+included 39,894 observations, of which 8,135 exercise components.
+The additional bounded-list cases came later. Production sources
+and the timed inputs are unchanged.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 47,856.8 | 181,903.7 | +234.06% | +191.22 to +321.19% | 166,300 / 1,732 | 629,313 / 5,182 |
+| checker-collections | 19,221.4 | 43,839.2 | +127.73% | +122.43 to +160.15% | 47,613 / 635 | 149,241 / 1,484 |
+| checker-json | 17,060.5 | 47,891.3 | +180.76% | +178.03 to +181.40% | 35,986 / 557 | 159,848 / 1,953 |
+| checker-inline | 15,282.5 | 45,469.4 | +199.28% | +196.89 to +215.32% | 33,820 / 522 | 162,304 / 1,961 |
+| checker-commands | 35,420.6 | 150,440.1 | +280.15% | +260.94 to +324.73% | 101,540 / 1,200 | 507,413 / 4,402 |
+| checker-calls | 43,960.9 | 183,543.6 | +289.50% | +260.42 to +314.03% | 118,420 / 1,488 | 653,637 / 5,701 |
+| checker-patterns | 25,349.6 | 50,071.6 | +97.54% | +95.78 to +103.08% | 101,231 / 878 | 263,620 / 2,190 |
+| checker-components | 22,321.0 | 41,766.3 | +82.43% | +77.53 to +94.75% | 57,902 / 751 | 169,003 / 1,426 |
+
+The largest absolute median shift in the duplicate Rust control
+was 1.70%. In the joined build the reverse-declared chain took
+82.43% longer and requested 169,003 bytes, compared with 57,902
+for Rust. The 46.93% isolated gap had a much wider interval.
+The absolute Rust medians across those separate runs differ
+substantially. Subtracting the two relative estimates would give
+an unreliable estimate of the other groups' cost. Every interval
+in the joined comparison favors Rust.
+
+[inferred] Repeated scratch allocation and projection are candidates
+for the separate profile, especially on the calls workload. Keep
+both refusal-heavy and ordinary inputs in that pass. Reuse buffers
+only after every borrower releases them. Repeat both integrated
+and private comparisons before any adoption decision.
