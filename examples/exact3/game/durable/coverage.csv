@@ -1,4 +1,4 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-game/durable/src/lib.rs,227,complete,name.lsrk store.lsrk bytes.lsrk,oracle/compare.rs,Hostless model with explicit storage loan
-game/durable/src/refusal.rs,15,complete,refusal.lsrk,oracle/compare.rs,Four codes and full templates
-game/durable/tests/store.rs,106,complete,names_test.lsrk store_test.lsrk,oracle/run via store/api,All eight tests including debug seeds
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/durable/src/lib.rs,227,src,complete,1,name.lsrk store.lsrk bytes.lsrk types.lsrk,Hostless model with explicit storage loan
+game/durable/src/refusal.rs,15,src,complete,1,refusal.lsrk,Four codes and full templates
+game/durable/tests/store.rs,106,test,complete,1,names_test.lsrk store_test.lsrk,All eight tests including debug seeds

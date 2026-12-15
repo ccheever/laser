@@ -53,15 +53,6 @@ fn sm_get_many(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, k
 	facets no_gc, fuel
 	return sm_read(reg:, db:, leases:, token:, keys:, single: false, edit dst:)
 
-record SmCursor:
-	status: u32
-	detail: u64
-	token: u64
-	begin: u32
-	end: u32
-	left: u32
-	reverse: bool
-
 fn sm_range(reg: SmRegistry, db: Slice[u8], edit leases: Slice[u64], token: u64, r: SaRange, lo, hi: Slice[u8]) -> SmCursor:
 	facets no_gc, fuel
 	let ok=sa_has_entries(r:, lo:, hi:)

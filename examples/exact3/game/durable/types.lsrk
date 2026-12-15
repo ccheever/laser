@@ -1,0 +1,20 @@
+record GdRow:
+	start: u32
+	key: u32
+	value: u32
+	next: u32
+	deleted: bool
+
+record GdStore:
+	used: u32
+	stop: u32
+	targeted: bool
+	target: u64
+	calls: u64
+	seed: u32
+
+record GdRead:
+	status: u32
+	found: bool
+	n: u32
+

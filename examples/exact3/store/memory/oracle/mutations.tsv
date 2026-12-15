@@ -1,0 +1,13 @@
+admission	if decision==SA_REJECT: return sm_error(0)	if decision==SA_ACCEPT: return sm_error(0)
+durable	r.durable=durable	r.durable=not durable
+exclusive	if exclusive or leases	if not exclusive or leases
+epoch	chosen=epoch+1	chosen=epoch
+stale	if leases[s+2]!=current:	if leases[s+2]==current:
+destroy	if sm_busy(leases:, id: db.read_u64_le(pos), exclusive: true)	if sm_busy(leases:, id: db.read_u64_le(pos), exclusive: false)
+delete	if not b.deleted:	if b.deleted:
+range	if r.lo==2:	if r.lo==1:
+reverse	if c.reverse:	if not c.reverse:
+missing	if row.deleted: code=4294967295	if row.deleted: code=0
+path	if start!=0 and p-start==1	if start==0 and p-start==1
+pins	if sm_pinned(leases:, id:): return sa_result(SA_BUSY)	if false: return sa_result(SA_BUSY)
+rollback	let erased=sm_destroy(edit reg:, edit db:, leases:, path:)	let erased=0
