@@ -22,6 +22,8 @@ def build():
         os.environ['PATH']=str(work)+os.pathsep+os.environ['PATH']
     prod=groups.production([group],Path('shared.lsrk').read_text(),distribution=False)
     prod+='\n'+(oracle/'boundary.lsrk').read_text()
+    for file in ('codec.lsrk','entry.lsrk'):
+        prod+='\n'+(oracle/'full'/file).read_text()
     src=work/'geo.lsrk'
     src.write_text(prod)
     abi=work/'abi'

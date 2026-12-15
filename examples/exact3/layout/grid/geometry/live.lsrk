@@ -1,0 +1,192 @@
+// Projection of LaBoxStyle. The caller lends one projection per style.
+record GdAlignStyle:
+	writing: LaWriting
+	justify: LaGridAlignment
+	align: LaGridAlignment
+	fallback: u32
+
+record GdGeometryStyle:
+	item: GdAlignStyle
+	display: u32
+	leaf: u32
+	box_sizing: u32
+	ratio_content: bool
+	has_ratio: bool
+	ratio: LaAspectRatio
+	physical: LaForwardStyle
+	trim: u32
+	justify_content: u32
+	align_content: u32
+	size: LaLengthPair
+	min_size: LaLengthPair
+	max_size: LaLengthPair
+	margin: LaLengthSides
+	padding: LaLengthSides
+
+// One draft is a frame-local set of typed slots. Geometry borrows writing
+// and ratio slot 0, sides 0/1 and offers 0/1 until the frame is released.
+record GdBoxDraft:
+	geometry: GdBoxGeometry
+	writing: LaWriting
+	padding: LaLayoutSides
+	border: LaLayoutSides
+	ratio: LaAspectRatio
+	available: LaOffer
+
+record GdBoxInput:
+	intrinsic: bool
+	writing: LaWriting
+	env: u64
+	available: LaOffer
+	fixed_inline: LaFixed
+	fixed_block: LaFixed
+	basis: LaBasis
+	ignore_size: LaAxes
+	ignore_bounds: LaAxes
+
+record GdItemDraft:
+	geometry: GdItemGeometry
+	space: LaConstraintSpace
+
+// Feed the same length and margin replies to the grid routines as the
+// joined solver. The calc loan starts with the comparison flag.
+fn gd_geo_table(calc: Slice[u32]) -> LaCalcTable:
+	return LaCalcTable(count: (calc.len-1)/7, compare: calc[0]!=0)
+
+fn gd_geo_resolve(value: LaLengthValue, basis: LaOptionalUnit, calc: Slice[u32]) -> LaResolvedLength:
+	facets fuel
+	let result=la_resolve_length(value:, basis:, table: gd_geo_table(calc), rows: calc.tail(1))
+	if not result.ok: return gd_error(gd_unit_error(result.diagnostic))
+	return result
+
+fn gd_geo_status(code: u32) -> LaResolvedLength:
+	if code!=0: return gd_error(gd_unit_error(code))
+	return gd_none()
+
+fn gd_geo_padding(style: GdGeometryStyle, basis: LaOptionalUnit, calc: Slice[u32]) -> LaResolvedSides:
+	facets fuel
+	return la_resolve_nonneg_edges(values: style.padding, basis:, table: gd_geo_table(calc), rows: calc.tail(1))
+
+fn gd_geo_edges(style: GdGeometryStyle, padding: LaResolvedSides) -> LaUnitPair:
+	return gd_box_edges(writing: style.item.writing, border: la_forward_padding(style.physical), padding: padding.values)
+
+fn gd_geo_gutter(style: GdGeometryStyle, axis: u32) -> i32:
+	let s=style.physical
+	return gd_gutter_extent(writing: s.writing, overflow: s.overflow, gutter: s.gutter, axis:)
+
+fn gd_geo_align(parent, child: GdAlignStyle, axis: u32) -> GdAlignment:
+	return gd_pick_alignment(parent: parent.writing, child: child.writing, axis:, items: parent.fallback, self_align: child.fallback, justify: child.justify, align: child.align, justify_default: parent.justify, align_default: parent.align)
+
+fn gd_geo_axis(pair: LaLengthPair, axis: u32) -> LaLengthValue:
+	if axis==0: return pair.first
+	return pair.second
+
+fn gd_geo_reads(v: LaLengthValue, calc: Slice[u32]) -> bool:
+	if v.tag==LA_LENGTH_VALUE_CALC:
+		if v.word>=calc.len/7: return false
+		return la_lengths_reads(la_lengths_read_expr(data: calc.tail(1), at: v.word*7))
+	return v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT
+
+fn gd_geo_cyclic(style: GdGeometryStyle, lines: LaBaselines, last: bool, calc: Slice[u32]) -> bool:
+	let mode=style.item.writing.mode
+	var axis: u32=1
+	if la_writing_mode_is_vertical(mode): axis=0
+	let size=gd_geo_axis(pair: style.size, axis:)
+	let minimum=gd_geo_axis(pair: style.min_size, axis:)
+	let maximum=gd_geo_axis(pair: style.max_size, axis:)
+	var reads: u32=0
+	if gd_geo_reads(v: size, calc:) or gd_geo_reads(v: minimum, calc:) or gd_geo_reads(v: maximum, calc:): reads=1
+	return gd_cyclic_baseline(mode:, lines:, last:, size:, minimum:, maximum:, reads:)
+
+fn gd_geo_fit(style: GdGeometryStyle, offer: i32, basis: LaOptionalUnit, sizes: LaMinMaxSizes, calc: Slice[u32]) -> LaResolvedLength:
+	facets fuel
+	let padding=gd_geo_padding(style:, basis:, calc:)
+	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+	let edges=gd_geo_edges(style:, padding:)
+	let preferred=style.size.first
+	let minimum=style.min_size.first
+	let maximum=style.max_size.first
+	let pref_reply=gd_geo_resolve(value: preferred, basis:, calc:)
+	let min_reply=gd_geo_resolve(value: minimum, basis:, calc:)
+	let max_reply=gd_geo_resolve(value: maximum, basis:, calc:)
+	return gd_resolve_fit_inline_width(preferred:, minimum:, maximum:, pref_reply:, min_reply:, max_reply:, sizing: style.box_sizing, edges: edges.first, gutter: gd_geo_gutter(style:, axis: 0), offer:, sizes:)
+
+fn gd_geo_clamp(style: GdGeometryStyle, axis: u32, size: i32, basis, inline: LaOptionalUnit, calc: Slice[u32]) -> LaResolvedLength:
+	facets fuel
+	let padding=gd_geo_padding(style:, basis: inline, calc:)
+	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+	let pair=gd_geo_edges(style:, padding:)
+	var edges=pair.first
+	if axis==1: edges=pair.second
+	let minimum=gd_geo_axis(pair: style.min_size, axis:)
+	let maximum=gd_geo_axis(pair: style.max_size, axis:)
+	let min_reply=gd_geo_resolve(value: minimum, basis:, calc:)
+	let max_reply=gd_geo_resolve(value: maximum, basis:, calc:)
+	return gd_clamp_stretch(minimum:, maximum:, min_reply:, max_reply:, sizing: style.box_sizing, edges:, gutter: gd_geo_gutter(style:, axis:), size:)
+
+fn gd_geo_box(style: GdGeometryStyle, kind: GdBoxInput, calc: Slice[u32], edit draft: GdBoxDraft) -> LaResolvedLength:
+	facets fuel
+	var space=gd_default_space(writing: kind.writing, env: kind.env)
+	space.available=kind.available
+	space.fixed_inline=kind.fixed_inline
+	space.fixed_block=kind.fixed_block
+	space.percent_basis=kind.basis
+	space.ignore_own_size=kind.ignore_size
+	space.ignore_own_bounds=kind.ignore_bounds
+	if kind.intrinsic:
+		let definite_block=LaOptionalUnit(present: kind.fixed_block.present, raw: kind.fixed_block.raw)
+		let input=LaIntrinsicInput(writing: kind.writing, epoch: 0, env: kind.env, percent_basis: kind.basis, definite_block:, ignore_preferred_inline_size: true, ignore_inline_bounds: kind.ignore_bounds.x)
+		let _=gd_box_intrinsic_space(edit space:, input:)
+	let i=space.percent_basis.first
+	let b=space.percent_basis.second
+	let padding=gd_geo_padding(style:, basis: i, calc:)
+	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+	let border=la_forward_padding(style.physical)
+	let margin=la_resolve_margins(margin: style.margin, trimmed: as_u8(style.trim), basis: i, table: gd_geo_table(calc), rows: calc.tail(1))
+	let pref_i=gd_geo_resolve(value: style.size.first, basis: i, calc:)
+	let min_i=gd_geo_resolve(value: style.min_size.first, basis: i, calc:)
+	let max_i=gd_geo_resolve(value: style.max_size.first, basis: i, calc:)
+	let pref_b=gd_geo_resolve(value: style.size.second, basis: b, calc:)
+	let min_b=gd_geo_resolve(value: style.min_size.second, basis: b, calc:)
+	let max_b=gd_geo_resolve(value: style.max_size.second, basis: b, calc:)
+	var geom=draft.geometry
+	var available=space.available
+	let result=gd_box_geometry_new(edit geom:, edit available:, space:, display: style.display, sizing: style.box_sizing, justify: style.justify_content, align: style.align_content, size: style.size, minimum: style.min_size, maximum: style.max_size, style_writing: style.item.writing, overflow: style.physical.overflow, padding: padding.values, border:, gutter: style.physical.gutter, margins: margin.values, margin_status: gd_geo_status(margin.diagnostic), has_ratio: style.has_ratio, ratio: style.ratio, content_box: style.ratio_content, pref_i:, min_i:, max_i:, pref_b:, min_b:, max_b:)
+	if result.ok: draft=GdBoxDraft(geometry: geom, writing: kind.writing, padding: padding.values, border:, ratio: style.ratio, available:)
+	return result
+
+fn gd_geo_item(parent: LaWriting, env: u64, parent_style: GdAlignStyle, style: GdGeometryStyle, measured: bool, inline, block: GdArea, measure: bool, calc: Slice[u32], edit draft: GdItemDraft) -> LaResolvedLength:
+	facets fuel
+	let child=style.item.writing
+	let orthogonal=la_writing_mode_is_vertical(parent.mode)!=la_writing_mode_is_vertical(child.mode)
+	let basis=gd_item_basis(orthogonal:, measure:, inline_size: inline.size, block_size: block.size)
+	let align_i=gd_geo_align(parent: parent_style, child: style.item, axis: 0)
+	let align_b=gd_geo_align(parent: parent_style, child: style.item, axis: 1)
+	let ib=LaOptionalUnit(present: true, raw: inline.size)
+	let margin_t=gd_geo_resolve(value: style.margin.top, basis: ib, calc:)
+	let margin_r=gd_geo_resolve(value: style.margin.right, basis: ib, calc:)
+	let margin_b=gd_geo_resolve(value: style.margin.bottom, basis: ib, calc:)
+	let margin_l=gd_geo_resolve(value: style.margin.left, basis: ib, calc:)
+	let padding=gd_geo_padding(style:, basis: basis.first, calc:)
+	let edges=gd_geo_edges(style:, padding:)
+	let gutters=LaUnitPair(first: gd_geo_gutter(style:, axis: 0), second: gd_geo_gutter(style:, axis: 1))
+	let block_calc=gd_geo_resolve(value: style.size.second, basis: basis.second, calc:)
+	let min_i=gd_geo_resolve(value: style.min_size.first, basis: basis.first, calc:)
+	let max_i=gd_geo_resolve(value: style.max_size.first, basis: basis.first, calc:)
+	let min_b=gd_geo_resolve(value: style.min_size.second, basis: basis.second, calc:)
+	let max_b=gd_geo_resolve(value: style.max_size.second, basis: basis.second, calc:)
+	var item=draft.geometry
+	var space=draft.space
+	let result=gd_item_geometry_new(edit item:, edit space:, parent:, child:, env:, inline_area: inline, block_area: block, align_i:, align_b:, measured:, measure:, replaced: style.leaf==LA_LEAF_SIZING_REPLACED, size: style.size, minimum: style.min_size, maximum: style.max_size, sizing: style.box_sizing, has_ratio: style.has_ratio, ratio: style.ratio, content_box: style.ratio_content, margin_t:, margin_r:, margin_b:, margin_l:, edge_status: gd_geo_status(padding.diagnostic), edges:, gutters:, block_calc:, min_i:, max_i:, min_b:, max_b:)
+	if result.ok: draft=GdItemDraft(geometry: item, space:)
+	return result
+
+fn gd_geo_ratio(item: GdItemGeometry, space: LaConstraintSpace, style: GdGeometryStyle, edges: i32, calc: Slice[u32]) -> LaResolvedLength:
+	facets fuel
+	let padding=gd_geo_padding(style:, basis: space.percent_basis.first, calc:)
+	let pair=gd_geo_edges(style:, padding:)
+	let basis=space.percent_basis.second
+	let size_calc=gd_geo_resolve(value: style.size.second, basis:, calc:)
+	let min_calc=gd_geo_resolve(value: style.min_size.second, basis:, calc:)
+	let max_calc=gd_geo_resolve(value: style.max_size.second, basis:, calc:)
+	return gd_item_geometry_ratio_block_size(item:, space:, size: style.size.second, minimum: style.min_size.second, maximum: style.max_size.second, sizing: style.box_sizing, edges:, clamp_edges: pair.second, gutter: gd_geo_gutter(style:, axis: 1), edge_status: gd_geo_status(padding.diagnostic), size_calc:, min_calc:, max_calc:)

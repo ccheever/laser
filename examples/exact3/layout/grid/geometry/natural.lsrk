@@ -31,7 +31,9 @@ fn gd_is_flow_box(display: u32) -> bool:
 
 // The low bit of the result is the decision. The remaining bits report
 // unused child credit. Reserve the full sibling list before its first visit.
-fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint: bool) -> u32:
+// In live mode rows are in visit order. Return bit 31 and the parent's
+// visit number plus sibling ordinal when another API loan is needed.
+fn gd_natural_decide(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint, live: bool) -> u32:
 	facets fuel
 	if depth>12 or budget>64 or nodes.len%GD_NATURAL_WORDS!=0: return 0
 	let node_count=nodes.len/GD_NATURAL_WORDS
@@ -47,7 +49,10 @@ fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint
 	for visit in 0..<65:
 		if used==0: return (left<<1)|1
 		used=used-1
-		let id=stack[used]
+		var id=stack[used]
+		if live:
+			if visit==node_count: return 0x80000000|id
+			id=visit
 		let level=levels[used]
 		let parent=parents[used]
 		let base=id*GD_NATURAL_WORDS
@@ -111,18 +116,23 @@ fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint
 			continue
 		if children>left: return left<<1
 		let first=nodes[base+33]
-		if first>node_count or children>node_count-first: return left<<1
+		if not live and (first>node_count or children>node_count-first): return left<<1
 		left=left-children
 		var flags: u32=0
 		if flex and not row: flags=1
 		if position==LA_POSITION_RELATIVE: flags=flags|2
 		for i in 0..<children:
 			stack[used]=first+children-1-i
+			if live: stack[used]=(visit<<8)|(children-1-i)
 			levels[used]=level-1
 			parents[used]=flags
 			used=used+1
 	if used==0: return (left<<1)|1
 	return left<<1
+
+fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint: bool) -> u32:
+	facets fuel
+	return gd_natural_decide(nodes:, rows:, root:, depth:, budget:, check_hint:, live: false)
 
 fn gd_natural_grid_item(nodes, rows: Slice[u32], root: u32) -> bool:
 	facets fuel

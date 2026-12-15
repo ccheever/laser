@@ -44,3 +44,5 @@ impl From<JustifyContent> for ContentAlign {
 impl From<AlignContent> for ContentAlign {
     fn from(v: AlignContent) -> Self { Self::decode(ffi::gd_align_content(v as u32).unwrap()) }
 }
+
+pub(crate) fn content(tag: u32) -> ContentAlign { ContentAlign::decode(tag) }

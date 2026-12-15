@@ -15,10 +15,17 @@ def native_flags():
     return ['--extern=gd_native='+str(native),'-Ldependency='+str(work)]
 
 def benchmark():
+    # Build the pinned Rust solver against the same API field readers as K.
+    # Both archives use the same release profile and layout dependency.
+    import check
+    from runpy import run_path
+    dst=work/'bench'
+    shutil.copytree(rust,dst,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    run_path('geometry/oracle/full/api.py')['access'](dst)
+    check.rust=dst
     flags=harness()
-    grid=work/'grid'
-    shutil.copytree(rust/'layout/grid/src',grid/'src')
-    install(grid)
+    grid=dst/'layout/grid'
+    install(grid,readers=True)
     shutil.copyfile('geometry/oracle/adapter/style.rs',grid/'src/style.rs')
     flags+=native_flags()
     lib=work/'libgrid_with_geometry.rlib'
