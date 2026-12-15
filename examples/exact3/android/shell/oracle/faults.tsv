@@ -15,3 +15,18 @@ post	q[0]+128-arg	q[0]+128+arg
 post	q[3]=1	q[3]=0
 post	32-ring[1]	31-ring[1]
 post	(first+i)&31	(first+i)&30
+input	part>=0.5	part>0.5
+input	first+%ash_square	first-%ash_square
+input	if spare<1+booked-freed	if spare<=1+booked-freed
+input	index>=32	index>32
+input	shift+=32	shift+=31
+input	used>=64	used>=66
+input	spare>=2	spare>2
+input	px)/f32_from_bits	px)*f32_from_bits
+lifecycle	q[0]<63	q[0]<62
+lifecycle	tag==4 or q[0]	tag==3 or q[0]
+lifecycle	q[2]=q[2]|loss	q[2]=q[2]&loss
+lifecycle	base+3]=input_ns	base+3]=wall
+lifecycle	if tag==5: w=false	if tag==5: w=true
+lifecycle	desired and n>=64	desired and n>64
+lifecycle	tag==1 or tag==4	tag==1 or tag==5

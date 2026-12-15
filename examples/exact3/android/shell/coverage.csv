@@ -14,10 +14,10 @@ android/shell/src/boundary/handlers/tests/events.rs,1278,test,untouched,0,,Pendi
 android/shell/src/boundary/handlers/tests/holders.rs,699,test,untouched,0,,Pending
 android/shell/src/clock.rs,52,src,complete,2,clock.lsrk,Offset and requests tested. Host reads clocks on Linux or Android.
 android/shell/src/clock/tests.rs,38,test,partial,2,clock.lsrk,Recreation and shared seed replayed. Linux clock test unavailable.
-android/shell/src/crossing.rs,890,src,untouched,0,,Pending
+android/shell/src/crossing.rs,890,src,partial,1,lifecycle.lsrk,Focus state and save gating. Rust retains snapshot and drain.
 android/shell/src/crossing/diagnostics.rs,130,src,untouched,0,,Pending
 android/shell/src/crossing/diagnostics/tests.rs,852,test,untouched,0,,Pending
-android/shell/src/crossing/lifecycle.rs,156,src,untouched,0,,Pending
+android/shell/src/crossing/lifecycle.rs,156,src,partial,1,lifecycle.lsrk,Pending queue is K. Applied Arc prefix retained.
 android/shell/src/crossing/lifecycle/tests.rs,127,test,untouched,0,,Pending
 android/shell/src/crossing/publication.rs,204,src,untouched,0,,Pending
 android/shell/src/crossing/tests.rs,1076,test,untouched,0,,Pending
@@ -25,7 +25,7 @@ android/shell/src/crossing/tests/publication.rs,607,test,untouched,0,,Pending
 android/shell/src/crossing/tests/queues.rs,1433,test,untouched,0,,Pending
 android/shell/src/crossing/tests/release_order.rs,221,test,untouched,0,,Pending
 android/shell/src/crossing/windows.rs,346,src,untouched,0,,Pending
-android/shell/src/input.rs,884,src,untouched,0,,Pending
+android/shell/src/input.rs,884,src,partial,1,input.lsrk,"K owns ranking, projections, credit, pad table and key decisions. Rust retains move storage and key contacts."
 android/shell/src/lib.rs,44,src,untouched,0,,Pending
 android/shell/src/post.rs,369,src,partial,2,post.lsrk,K controls rings and credit. Host holds text and callbacks.
 android/shell/src/view.rs,66,src,complete,2,view.lsrk,K owns all validation and projection. Mixed integration passed shell.

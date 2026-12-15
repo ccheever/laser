@@ -47,3 +47,80 @@ fn ash_check_fill(edit q: Slice[u64], n: u32, at: u64, code: u32) -> bool:
 
 pub fn test_ash_density() -> bool:
 	return ash_density(1) and not ash_density(0) and not ash_density(0x7f800000)
+
+pub fn test_ash_input_private() -> bool:
+	var t: FixedArray[u64, 2]=fixed_new()
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 1, index: 0, value: 1, spare: 3)!=2: return false
+	if t[0]!=0 or t[1]!=0: return false
+	if ash_spare(queued: 42, pointers: 3, keys: 4, pads: 5)!=10: return false
+	if ash_spare(queued: 65, pointers: 0, keys: 0, pads: 0)!=0: return false
+	if ash_key(phase: 0, held: false, same: false, repeats: 0, spare: 2)!=1: return false
+	if ash_key(phase: 0, held: false, same: false, repeats: 1, spare: 2)!=0: return false
+	if ash_key(phase: 0, held: false, same: false, repeats: 0, spare: 1)!=0: return false
+	if ash_key(phase: 0, held: true, same: true, repeats: 1, spare: 0)!=3: return false
+	if ash_key(phase: 1, held: true, same: true, repeats: 0, spare: 3)!=0: return false
+	if ash_key(phase: 2, held: true, same: true, repeats: 0, spare: 0)!=2: return false
+	if ash_key(phase: 3, held: true, same: true, repeats: 0, spare: 0)!=2: return false
+	if ash_key(phase: 2, held: true, same: false, repeats: 0, spare: 3)!=0: return false
+	if ash_projectable(x: 0, y: 0, d: 0): return false
+	if ash_projectable(x: 0x7f800000, y: 0, d: 1065353216): return false
+	if ash_projectable(x: 0, y: 0x7fc00000, d: 1065353216): return false
+	return ash_projectable(x: 1, y: 0, d: 1)
+
+pub fn test_ash_pad_exact_loan() -> bool:
+	var row: FixedArray[u64, 4]=fixed_new()
+	if ash_pad(edit t: row.as_mut_slice(), op: 1, device: 7, index: 0, value: 1, spare: 3)!=1: return false
+	return row[3]==4294967296
+
+fn ash_focus_trace(edges: u32) -> u32:
+	facets fuel
+	var state: u32=0
+	var observed: u32=0
+	for i in 0..<4:
+		let tag=(edges>>(4*i))&15
+		state=ash_apply(tag: tag, accepted: true, resumed: (state&1)!=0, window: (state&2)!=0)
+		if (state&4)!=0:
+			var value: u32=1
+			if (state&3)==3: value=2
+			observed=observed|(value<<(2*i))
+	return observed
+
+fn ash_fill_lifecycle(edit q: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<63:
+		let at=as_u64(i)+3
+		if ash_lifecycle(edit q: q, tag: 7, payload: 1, wall: at, input_ns: at)!=2: return false
+	return true
+
+fn ash_check_lifecycle(b: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<63:
+		let pos=1+4*i
+		if b[pos]!=23 or b[pos+1]!=1 or b[pos+2]!=as_u64(i)+3 or b[pos+3]!=b[pos+2]: return false
+	return true
+
+pub fn test_ash_lifecycle_private() -> bool:
+	var q: FixedArray[u64, 270]=fixed_new()
+	if ash_delivered(edit q: q.as_mut_slice(), count: 1): return false
+	q[0]=63
+	q[1]=0xffffffffffffffff
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 7, payload: 1, wall: 0, input_ns: 0)!=1: return false
+	if q[1]!=0xffffffffffffffff: return false
+	if ash_focus(current: false, desired: true, n: 64)!=0: return false
+	if ash_focus(current: true, desired: false, n: 64)!=3: return false
+	if ash_focus(current: false, desired: false, n: 64)!=1: return false
+	if ash_focus(current: false, desired: true, n: 63)!=2: return false
+	if ash_apply(tag: 3, accepted: false, resumed: false, window: true)!=2: return false
+	if ash_apply(tag: 6, accepted: false, resumed: true, window: false)!=1: return false
+	if ash_apply(tag: 4, accepted: true, resumed: true, window: true)!=6: return false
+	if not ash_save(tag: 4, waiting: true) or not ash_save(tag: 2, waiting: true): return false
+	if ash_save(tag: 1, waiting: false) or ash_save(tag: 3, waiting: true): return false
+	return ash_save(tag: 1, waiting: true)
+
+pub fn test_ash_seed_loss() -> bool:
+	var q: FixedArray[u64, 270]=fixed_new()
+	q[2]=3
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 3, payload: 0, wall: 67, input_ns: 67)!=2: return false
+	if q[2]!=2 or q[3]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 6, payload: 0, wall: 68, input_ns: 68)!=2: return false
+	return q[2]==0 and q[3]==0

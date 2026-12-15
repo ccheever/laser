@@ -768,3 +768,346 @@ pub fn test_ash_haptic() -> bool:
 	if c[90]!=1 or c[91]!=1061997773 or c[92]!=1056964608: return false
 	if c[93]!=2 or c[94]!=1061997773 or c[95]!=1056964608: return false
 	return true
+pub fn test_ash_distance() -> bool:
+	if base_hypot(x: 4622945017495814144, y: 4580160821035794432)!=4622945023222434778: return false
+	if base_hypot(x: 4622947832310005760, y: 0)!=4622947832310005760: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4622945017495814144), ay: f64_from_bits(4580160821035794432), bx: f64_from_bits(4622947832310005760), by: f64_from_bits(0))!=true: return false
+	if base_hypot(x: 4622947832310005760, y: 0)!=4622947832310005760: return false
+	if base_hypot(x: 4622945017495814144, y: 4580160821035794432)!=4622945023222434778: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4622947832310005760), ay: f64_from_bits(0), bx: f64_from_bits(4622945017495814144), by: f64_from_bits(4580160821035794432))!=false: return false
+	if base_hypot(x: 4910523509953789952, y: 0)!=4910523509953789952: return false
+	if base_hypot(x: 4906019910326419456, y: 0)!=4906019910326419456: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4910523509953789952), ay: f64_from_bits(0), bx: f64_from_bits(4906019910326419456), by: f64_from_bits(0))!=true: return false
+	if base_hypot(x: 4906019910326419456, y: 0)!=4906019910326419456: return false
+	if base_hypot(x: 4910523509953789952, y: 0)!=4910523509953789952: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4906019910326419456), ay: f64_from_bits(0), bx: f64_from_bits(4910523509953789952), by: f64_from_bits(0))!=false: return false
+	if base_hypot(x: 4622949415542325248, y: 0)!=4622949415542325248: return false
+	if base_hypot(x: 4622945016958943232, y: 0)!=4622945016958943232: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4622949415542325248), ay: f64_from_bits(0), bx: f64_from_bits(4622945016958943232), by: f64_from_bits(0))!=true: return false
+	if base_hypot(x: 4622945016958943232, y: 0)!=4622945016958943232: return false
+	if base_hypot(x: 4622949415542325248, y: 0)!=4622949415542325248: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4622945016958943232), ay: f64_from_bits(0), bx: f64_from_bits(4622949415542325248), by: f64_from_bits(0))!=false: return false
+	if base_hypot(x: 13799029258263199744, y: 0)!=4575657221408423936: return false
+	if base_hypot(x: 0, y: 0)!=0: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(13799029258263199744), ay: f64_from_bits(0), bx: f64_from_bits(0), by: f64_from_bits(0))!=false: return false
+	if base_hypot(x: 0, y: 0)!=0: return false
+	if base_hypot(x: 13799029258263199744, y: 0)!=4575657221408423936: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(0), ay: f64_from_bits(0), bx: f64_from_bits(13799029258263199744), by: f64_from_bits(0))!=false: return false
+	if base_hypot(x: 4575657221408423936, y: 0)!=4575657221408423936: return false
+	if base_hypot(x: 0, y: 0)!=0: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(4575657221408423936), ay: f64_from_bits(0), bx: f64_from_bits(0), by: f64_from_bits(0))!=true: return false
+	if base_hypot(x: 0, y: 0)!=0: return false
+	if base_hypot(x: 4575657221408423936, y: 0)!=4575657221408423936: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(0), ay: f64_from_bits(0), bx: f64_from_bits(4575657221408423936), by: f64_from_bits(0))!=false: return false
+	if base_hypot(x: 13799119330169847808, y: 0)!=4575747293315072000: return false
+	if base_hypot(x: 0, y: 0)!=0: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(13799119330169847808), ay: f64_from_bits(0), bx: f64_from_bits(0), by: f64_from_bits(0))!=true: return false
+	if base_hypot(x: 0, y: 0)!=0: return false
+	if base_hypot(x: 13799119330169847808, y: 0)!=4575747293315072000: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(0), ay: f64_from_bits(0), bx: f64_from_bits(13799119330169847808), by: f64_from_bits(0))!=false: return false
+	if base_hypot(x: 4724276008843214848, y: 4724276008843214848)!=4726141460966993049: return false
+	if base_hypot(x: 4724276008843214848, y: 0)!=4724276008843214848: return false
+	if ash_farther(ox: f64_from_bits(13943144446339055616), oy: f64_from_bits(13943144446339055616), ax: f64_from_bits(4719772408947408896), ay: f64_from_bits(4719772408947408896), bx: f64_from_bits(4719772408947408896), by: f64_from_bits(13943144446339055616))!=true: return false
+	if base_hypot(x: 4724276008843214848, y: 0)!=4724276008843214848: return false
+	if base_hypot(x: 4724276008843214848, y: 4724276008843214848)!=4726141460966993049: return false
+	if ash_farther(ox: f64_from_bits(13943144446339055616), oy: f64_from_bits(13943144446339055616), ax: f64_from_bits(4719772408947408896), ay: f64_from_bits(13943144446339055616), bx: f64_from_bits(4719772408947408896), by: f64_from_bits(4719772408947408896))!=false: return false
+	if base_hypot(x: 13947648045697990656, y: 13947648045697990656)!=4726141460966993049: return false
+	if base_hypot(x: 0, y: 13947648045697990656)!=4724276008843214848: return false
+	if ash_farther(ox: f64_from_bits(4719772408947408896), oy: f64_from_bits(4719772408947408896), ax: f64_from_bits(13943144446339055616), ay: f64_from_bits(13943144446339055616), bx: f64_from_bits(4719772408947408896), by: f64_from_bits(13943144446339055616))!=true: return false
+	if base_hypot(x: 0, y: 13947648045697990656)!=4724276008843214848: return false
+	if base_hypot(x: 13947648045697990656, y: 13947648045697990656)!=4726141460966993049: return false
+	if ash_farther(ox: f64_from_bits(4719772408947408896), oy: f64_from_bits(4719772408947408896), ax: f64_from_bits(4719772408947408896), ay: f64_from_bits(13943144446339055616), bx: f64_from_bits(13943144446339055616), by: f64_from_bits(13943144446339055616))!=false: return false
+	if base_hypot(x: 4607182418800017408, y: 0)!=4607182418800017408: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(4607182418800017408), ax: f64_from_bits(9221120237041090560), ay: f64_from_bits(4611686018427387904), bx: f64_from_bits(4607182418800017408), by: f64_from_bits(4607182418800017408))!=false: return false
+	if base_hypot(x: 4607182418800017408, y: 0)!=4607182418800017408: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(4607182418800017408), ax: f64_from_bits(4607182418800017408), ay: f64_from_bits(4607182418800017408), bx: f64_from_bits(9221120237041090560), by: f64_from_bits(4611686018427387904))!=false: return false
+	if base_hypot(x: 14411518807048716288, y: 4613937818241073152)!=5188146770193940480: return false
+	if base_hypot(x: 14407015207421345792, y: 0)!=5183643170566569984: return false
+	if ash_farther(ox: f64_from_bits(5183643170566569984), oy: f64_from_bits(0), ax: f64_from_bits(14407015207421345792), ay: f64_from_bits(4613937818241073152), bx: f64_from_bits(0), by: f64_from_bits(0))!=true: return false
+	if base_hypot(x: 14407015207421345792, y: 0)!=5183643170566569984: return false
+	if base_hypot(x: 14411518807048716288, y: 4613937818241073152)!=5188146770193940480: return false
+	if ash_farther(ox: f64_from_bits(5183643170566569984), oy: f64_from_bits(0), ax: f64_from_bits(0), ay: f64_from_bits(0), bx: f64_from_bits(14407015207421345792), by: f64_from_bits(4613937818241073152))!=false: return false
+	if base_hypot(x: 9218868437227405312, y: 0)!=9218868437227405312: return false
+	if base_hypot(x: 0, y: 0)!=0: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(9218868437227405312), ay: f64_from_bits(0), bx: f64_from_bits(0), by: f64_from_bits(0))!=true: return false
+	if base_hypot(x: 0, y: 0)!=0: return false
+	if base_hypot(x: 9218868437227405312, y: 0)!=9218868437227405312: return false
+	if ash_farther(ox: f64_from_bits(0), oy: f64_from_bits(0), ax: f64_from_bits(0), ay: f64_from_bits(0), bx: f64_from_bits(9218868437227405312), by: f64_from_bits(0))!=false: return false
+	if base_hypot(x: 13931745088678920192, y: 13938881222072598528)!=4715789174951685160: return false
+	if base_hypot(x: 4710426567761723392, y: 13936649531564228608)!=4714508343227813781: return false
+	if ash_farther(ox: f64_from_bits(13919726331504885760), oy: f64_from_bits(4710769962610851840), ax: f64_from_bits(13932758473998598144), ay: f64_from_bits(13934613245424828416), bx: f64_from_bits(4709413182442045440), by: f64_from_bits(13930145112026775552))!=true: return false
+	if base_hypot(x: 4717033956992614400, y: 4686044340546437120)!=4717034182381229625: return false
+	if base_hypot(x: 4715509194982162432, y: 4716058270479941632)!=4717873084605716245: return false
+	if ash_farther(ox: f64_from_bits(13938531900034383872), oy: f64_from_bits(13937236203964203008), ax: f64_from_bits(4709036492872220672), ay: f64_from_bits(13937129886343757824), bx: f64_from_bits(4697468547142516736), by: f64_from_bits(4707725138961891328))!=false: return false
+	if base_hypot(x: 4707988868677238784, y: 13906127257086197760)!=4707990128292318936: return false
+	if base_hypot(x: 4712542269859692544, y: 13936230429192355840)!=4715319444796779130: return false
+	if ash_farther(ox: f64_from_bits(13930826067280396288), oy: f64_from_bits(4711459096555945984), ax: f64_from_bits(4692301024491208704), ay: f64_from_bits(4711396449626095616), bx: f64_from_bits(4708623310039023616), by: f64_from_bits(13926223631328739328))!=false: return false
+	if base_hypot(x: 4698055435633033216, y: 13930206260415692800)!=4707004593090624013: return false
+	if base_hypot(x: 4717333251654418432, y: 13928510726646792192)!=4717406779849134150: return false
+	if ash_farther(ox: f64_from_bits(13936555800077008896), oy: f64_from_bits(4708088200063614976), ax: f64_from_bits(13935892722087886848), ay: f64_from_bits(4697766717730848768), bx: f64_from_bits(4712475540831862784), by: f64_from_bits(4702030511080472576))!=false: return false
+	if base_hypot(x: 4703505103812820992, y: 4714289585767579648)!=4714440261623273152: return false
+	if base_hypot(x: 13932993428573913088, y: 4715856305279991808)!=4716222663491674919: return false
+	if ash_farther(ox: f64_from_bits(13933333333359460352), oy: f64_from_bits(13935210421972631552), ax: f64_from_bits(13930207987126763520), ay: f64_from_bits(4706660412274245632), bx: f64_from_bits(13937666980594057216), by: f64_from_bits(4710867026187386880))!=false: return false
+	if base_hypot(x: 4714345634621030400, y: 4715679867218165760)!=4717128520248722575: return false
+	if base_hypot(x: 4718018272094584832, y: 13931638891451777024)!=4718198562215643631: return false
+	if ash_farther(ox: f64_from_bits(13938076367749906432), oy: f64_from_bits(13934159747881107456), ax: f64_from_bits(13917358389333065728), ay: f64_from_bits(4711564824155258880), bx: f64_from_bits(4712325014039298048), by: f64_from_bits(13937414169692209152))!=false: return false
+	if base_hypot(x: 4708939613979279360, y: 4712721709432569856)!=4713652600544459532: return false
+	if base_hypot(x: 4701048450165243904, y: 4710243077497815040)!=4710492971142736077: return false
+	if ash_farther(ox: f64_from_bits(4707130902319202304), oy: f64_from_bits(13937628328035876864), ax: f64_from_bits(4712538857776611328), ay: f64_from_bits(13926764775196327936), bx: f64_from_bits(4709205311930499072), by: f64_from_bits(13932634342464421888))!=true: return false
+	if base_hypot(x: 4703992762318454784, y: 13939492810114727936)!=4716186604361908412: return false
+	if base_hypot(x: 4711297875026378752, y: 13934341506333671424)!=4713155658364821813: return false
+	if ash_farther(ox: f64_from_bits(13928131181997457408), oy: f64_from_bits(4714800981081063424), ax: f64_from_bits(13913246711913906176), ay: f64_from_bits(13929313470529929216), bx: f64_from_bits(4708078172925591552), by: f64_from_bits(4709421034179133440))!=true: return false
+	if base_hypot(x: 13931891300774182912, y: 13936520847633154048)!=4713933778588626442: return false
+	if base_hypot(x: 13938965015676583936, y: 13931121694711218176)!=4715820018742494283: return false
+	if ash_farther(ox: f64_from_bits(4700625859743055872), oy: f64_from_bits(4715244359681835008), ax: f64_from_bits(13929922538768433152), ay: f64_from_bits(4705636606961254400), bx: f64_from_bits(13938304803638607872), by: f64_from_bits(4712248536241012736))!=false: return false
+	if base_hypot(x: 13931456171597627392, y: 13939266401853243392)!=4716132655503053083: return false
+	if base_hypot(x: 4713655715502227456, y: 4706438533726863360)!=4714017228603412921: return false
+	if ash_farther(ox: f64_from_bits(4699775339717459968), oy: f64_from_bits(4704785208077975552), ax: f64_from_bits(13929700039598276608), ay: f64_from_bits(13938009257812164608), bx: f64_from_bits(4714533781501902848), by: f64_from_bits(4710203932092137472))!=true: return false
+	if base_hypot(x: 4708912463343517696, y: 4704625708561858560)!=4709806004162677135: return false
+	if base_hypot(x: 4711284987641462784, y: 4712699492908924928)!=4714427432390240883: return false
+	if ash_farther(ox: f64_from_bits(13934965666818818048), oy: f64_from_bits(13923393417531883520), ax: f64_from_bits(13927645620912259072), ay: f64_from_bits(4700222837191868416), bx: f64_from_bits(13916557526108733440), by: f64_from_bits(4711790671789293568))!=false: return false
+	if base_hypot(x: 4689022986265559040, y: 4717029948580167680)!=4717030491646802892: return false
+	if base_hypot(x: 13935907860916469760, y: 4714183170168193024)!=4715817854598920311: return false
+	if ash_farther(ox: f64_from_bits(4712472829096886272), oy: f64_from_bits(13935055240509259776), ax: f64_from_bits(4712637809528143872), ay: f64_from_bits(4713369494251110400), bx: f64_from_bits(13906171805560733696), by: f64_from_bits(4706757944002215936))!=true: return false
+	if base_hypot(x: 4718355888199434240, y: 13935437759826100224)!=4718891729911487750: return false
+	if base_hypot(x: 4715597057564344320, y: 13935538475198578688)!=4716427674033525675: return false
+	if ash_farther(ox: f64_from_bits(13937057734651281408), oy: f64_from_bits(13925945192357036032), ax: f64_from_bits(4714018879347621888), ay: f64_from_bits(13936767445864808448), bx: f64_from_bits(4706212841248522240), by: f64_from_bits(13936868161237286912))!=true: return false
+	if base_hypot(x: 4718374127314927616, y: 13939219089567252480)!=4719843761830255961: return false
+	if base_hypot(x: 4711421319902658560, y: 13935703475091406848)!=4714228128510116107: return false
+	if ash_farther(ox: f64_from_bits(13938088909054410752), oy: f64_from_bits(4706528747367432192), ax: f64_from_bits(4713024183175479296), ay: f64_from_bits(13937411964226502656), bx: f64_from_bits(13931721152423526400), by: f64_from_bits(13932498966705864704))!=true: return false
+	if base_hypot(x: 4710289510389252096, y: 13936024983793827840)!=4713945737145626496: return false
+	if base_hypot(x: 13936999347523682304, y: 13939262764552814592)!=4717076653304476988: return false
+	if ash_farther(ox: f64_from_bits(4709385381118738432), oy: f64_from_bits(4712310185127837696), ax: f64_from_bits(4714341045381365760), ay: f64_from_bits(13917103437926891520), bx: f64_from_bits(13932234077819109376), by: f64_from_bits(13933534968652234752))!=false: return false
+	if base_hypot(x: 13932707682520662016, y: 13927841566983979008)!=4710150569122965156: return false
+	if base_hypot(x: 4714955710901780480, y: 13927078426457407488)!=4715104072447297657: return false
+	if ash_farther(ox: f64_from_bits(13924114381479608320), oy: f64_from_bits(13930936512364412928), ax: f64_from_bits(13934421406415585280), ay: f64_from_bits(13934340659419807744), bx: f64_from_bits(4713956769288683520), by: f64_from_bits(13934149874288164864))!=false: return false
+	if ash_points(px: 1107202253, density: 1076468122)!=1094721536: return false
+	if ash_points(px: 1107191398, density: 1076468122)!=1094713343: return false
+	if ash_points(px: 1120403456, density: 1073741824)!=1112014848: return false
+	if ash_points(px: 3240099840, density: 1082130432)!=3223322624: return false
+	if ash_points(px: 2139095039, density: 1056964608)!=2139095040: return false
+	return true
+pub fn test_ash_pad() -> bool:
+	var t: FixedArray[u64, 16]=fixed_new()
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: -1, index: 0, value: 1, spare: 5)!=0: return false
+	if t[0]!=0 or t[1]!=0: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 0, index: 32, value: 1, spare: 4)!=0: return false
+	if t[0]!=0 or t[1]!=0: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 19, index: 0, value: 1, spare: 2)!=0: return false
+	if t[0]!=0 or t[1]!=0: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 19, index: 0, value: 1, spare: 3)!=1: return false
+	if t[0]!=1 or t[1]!=2: return false
+	if t[2]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 19, index: 0, value: 1, spare: 0)!=0: return false
+	if t[0]!=1 or t[1]!=2: return false
+	if t[2]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 19, index: 0, value: 1, spare: 1)!=1: return false
+	if t[0]!=1 or t[1]!=2: return false
+	if t[2]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 19, index: 0, value: 0, spare: 0)!=1: return false
+	if t[0]!=1 or t[1]!=1: return false
+	if t[2]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 19, index: 0, value: 0, spare: 0)!=0: return false
+	if t[0]!=1 or t[1]!=1: return false
+	if t[2]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 1, device: 19, index: 31, value: 1065353216, spare: 2)!=1: return false
+	if t[0]!=1 or t[1]!=2: return false
+	if t[2]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 7, index: 31, value: 1, spare: 3)!=1: return false
+	if t[0]!=2 or t[1]!=4: return false
+	if t[2]!=7: return false
+	if t[4]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 2, index: 1, value: 0, spare: 2)!=1: return false
+	if t[0]!=3 or t[1]!=5: return false
+	if t[2]!=2: return false
+	if t[4]!=7: return false
+	if t[6]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 1, device: 19, index: 31, value: 2147483648, spare: 0)!=1: return false
+	if t[0]!=3 or t[1]!=4: return false
+	if t[2]!=2: return false
+	if t[4]!=7: return false
+	if t[6]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 1, device: 2, index: 32, value: 0, spare: 2)!=0: return false
+	if t[0]!=3 or t[1]!=4: return false
+	if t[2]!=2: return false
+	if t[4]!=7: return false
+	if t[6]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 1, device: 7, index: 0, value: 2143289344, spare: 2)!=0: return false
+	if t[0]!=3 or t[1]!=4: return false
+	if t[2]!=2: return false
+	if t[4]!=7: return false
+	if t[6]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 1, device: 7, index: 2, value: 2139095040, spare: 2)!=0: return false
+	if t[0]!=3 or t[1]!=4: return false
+	if t[2]!=2: return false
+	if t[4]!=7: return false
+	if t[6]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 1, device: 7, index: 0, value: 1065353216, spare: 2)!=1: return false
+	if t[0]!=3 or t[1]!=5: return false
+	if t[2]!=2: return false
+	if t[4]!=7: return false
+	if t[6]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 1, device: 7, index: 5, value: 3207803699, spare: 2)!=1: return false
+	if t[0]!=3 or t[1]!=6: return false
+	if t[2]!=2: return false
+	if t[4]!=7: return false
+	if t[6]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 2, device: 7, index: 0, value: 0, spare: 0)!=1: return false
+	if t[0]!=2 or t[1]!=2: return false
+	if t[2]!=2: return false
+	if t[4]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 2, device: 7, index: 0, value: 0, spare: 0)!=0: return false
+	if t[0]!=2 or t[1]!=2: return false
+	if t[2]!=2: return false
+	if t[4]!=19: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 2, device: 19, index: 0, value: 0, spare: 0)!=1: return false
+	if t[0]!=1 or t[1]!=1: return false
+	if t[2]!=2: return false
+	if ash_pad(edit t: t.as_mut_slice(), op: 2, device: 2, index: 0, value: 0, spare: 0)!=1: return false
+	if t[0]!=0 or t[1]!=0: return false
+	return true
+pub fn test_ash_focus() -> bool:
+	if ash_focus_trace(edges: 22051)!=0: return false
+	if ash_focus_trace(edges: 25891)!=0: return false
+	if ash_focus_trace(edges: 21091)!=24: return false
+	if ash_focus_trace(edges: 9571)!=24: return false
+	if ash_focus_trace(edges: 25171)!=0: return false
+	if ash_focus_trace(edges: 9811)!=96: return false
+	if ash_focus_trace(edges: 22066)!=96: return false
+	if ash_focus_trace(edges: 25906)!=128: return false
+	if ash_focus_trace(edges: 21346)!=96: return false
+	if ash_focus_trace(edges: 13666)!=0: return false
+	if ash_focus_trace(edges: 25426)!=128: return false
+	if ash_focus_trace(edges: 13906)!=128: return false
+	if ash_focus_trace(edges: 21046)!=24: return false
+	if ash_focus_trace(edges: 9526)!=24: return false
+	if ash_focus_trace(edges: 21286)!=96: return false
+	if ash_focus_trace(edges: 13606)!=0: return false
+	if ash_focus_trace(edges: 9046)!=0: return false
+	if ash_focus_trace(edges: 12886)!=0: return false
+	if ash_focus_trace(edges: 25141)!=0: return false
+	if ash_focus_trace(edges: 9781)!=96: return false
+	if ash_focus_trace(edges: 25381)!=128: return false
+	if ash_focus_trace(edges: 13861)!=128: return false
+	if ash_focus_trace(edges: 9061)!=96: return false
+	if ash_focus_trace(edges: 12901)!=128: return false
+	return true
+pub fn test_ash_lifecycle() -> bool:
+	var q: FixedArray[u64, 270]=fixed_new()
+	var b: FixedArray[u64, 265]=fixed_new()
+	if not ash_fill_lifecycle(edit q: q.as_mut_slice()): return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 2, payload: 0, wall: 6600, input_ns: 66)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=1: return false
+	if q[2]!=1: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 2, payload: 0, wall: 6601, input_ns: 67)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=2: return false
+	if q[2]!=1: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 2, payload: 0, wall: 6602, input_ns: 68)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=3: return false
+	if q[2]!=1: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 5, payload: 0, wall: 6603, input_ns: 69)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=4: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 3, payload: 0, wall: 6604, input_ns: 70)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=5: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 6, payload: 0, wall: 6605, input_ns: 71)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=6: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 8, payload: 0, wall: 6606, input_ns: 72)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=7: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_take_lifecycle(edit q: q.as_mut_slice(), edit batch: b.as_mut_slice())!=7 or b[0]!=65: return false
+	if not ash_check_lifecycle(b.as_slice()): return false
+	if b[253]!=2 or b[255]!=6600 or b[256]!=66: return false
+	if b[257]!=5 or b[259]!=6603 or b[260]!=69: return false
+	if not ash_delivered(edit q: q.as_mut_slice(), count: 63): return false
+	if not ash_fill_lifecycle(edit q: q.as_mut_slice()): return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 5, payload: 0, wall: 6600, input_ns: 66)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=1: return false
+	if q[2]!=2: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 5, payload: 0, wall: 6601, input_ns: 67)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=2: return false
+	if q[2]!=2: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 2, payload: 0, wall: 6602, input_ns: 68)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=3: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 5, payload: 0, wall: 6603, input_ns: 69)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=4: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 3, payload: 0, wall: 6604, input_ns: 70)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=5: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 6, payload: 0, wall: 6605, input_ns: 71)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=6: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 8, payload: 0, wall: 6606, input_ns: 72)!=1: return false
+	if q[0]!=63: return false
+	if q[1]!=7: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 4, payload: 0, wall: 6607, input_ns: 73)!=2: return false
+	if q[0]!=64: return false
+	if q[1]!=7: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=1: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 0, payload: 0, wall: 6608, input_ns: 74)!=0: return false
+	if q[0]!=64: return false
+	if q[1]!=7: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=1: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 4, payload: 0, wall: 6609, input_ns: 75)!=0: return false
+	if q[0]!=64: return false
+	if q[1]!=7: return false
+	if q[2]!=3: return false
+	if q[3]!=1: return false
+	if q[4]!=1: return false
+	if ash_take_lifecycle(edit q: q.as_mut_slice(), edit batch: b.as_mut_slice())!=7 or b[0]!=66: return false
+	if not ash_check_lifecycle(b.as_slice()): return false
+	if b[253]!=5 or b[255]!=6600 or b[256]!=66: return false
+	if b[257]!=2 or b[259]!=6602 or b[260]!=68: return false
+	if b[261]!=20 or b[263]!=6607 or b[264]!=73: return false
+	if not ash_delivered(edit q: q.as_mut_slice(), count: 64): return false
+	return q[0]==0 and q[4]==1

@@ -48,3 +48,24 @@ cases. All 16 were refused after adding private transition checks.
 Testing density as part of projection alone missed zero versus the
 smallest subnormal, since both can overflow projected coordinates.
 A separate density check now distinguishes them.
+
+## Input and lifecycle
+
+Vendored base snapshot 005 roots and license unchanged for the libm
+fallback. The harness compiles the original quantization operation twice,
+one with only its platform hypot call changed to libm. It compares the
+rank with the unmodified library and records the platform difference in
+the evidence. The 65th bit of the fixed-point sum is the unsigned carry.
+A two-word table header counts devices and bookings. Pairs are sorted
+by K and only a new device can request more storage. The host lends
+and grows the array and still owns shared lifetimes and the move chain.
+One of 16 sampled input faults accepted an exactly full new pair. An
+exact-size loan probe closed that gap. The first adapter compile caught
+a u32 to usize conversion in spare. The adapter now widens explicitly.
+
+K buffers ordered pending lifecycle edges, dual stamps, refused losses
+and overflow. A snapshot with a write can copy 270 u64 words. This
+differs from Rust's linked pending chain. The applied prefix remains
+Arc-linked so the original tests can inspect identity. Private
+lifecycle cases include the original injected sticky loss bits. The
+focus permutations are checked against the live stock crossing.

@@ -6,7 +6,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['clock','view','post']
+modules = ['vendor/base/roots','clock','view','post','input','lifecycle']
 vectors = Path('oracle/vectors.txt')
 records = []
 
@@ -46,12 +46,14 @@ def stock():
     tree = Path(env['RUST_TREE']).resolve()
     raw = run('cargo','build','-p','exact-android-shell','--release','--offline','--locked',
               '--message-format=json',cwd=tree/'game')
+    raw += run('cargo','build','-p','libm','--release','--offline','--locked','--message-format=json',cwd=tree/'game')
     args = ['rustc','--edition=2021','-O']
     for item in map(json.loads,raw.splitlines()):
         if item['reason']!='compiler-artifact': continue
         for f in item['filenames']:
             if f.endswith(('.rlib','.so','.dylib')):
                 args += ['-L','dependency='+str(Path(f).parent)]
+                if item['target']['name']=='libm': args += ['--extern','libm='+f]
                 if item['target']['name']=='exact_android_shell':
                     args += ['--extern','exact_android_shell='+f]
     return args
@@ -91,7 +93,12 @@ def main():
     env['ASH_ABI'] = str(work/'abi')
     fixture = (Path(env['RUST_TREE'])/'android/shell/tests/crossing.rs').read_text()
     (work/'abi/raw.rs').write_text(fixture[fixture.index('fn raw('):fixture.index('struct Owner')])
-    run(*args,'oracle/main.rs' ,'-o',work/'oracle')
+    inp = (Path(env['RUST_TREE'])/'android/shell/src/input.rs').read_text()
+    distance = inp[inp.index('fn units('):inp.index('#[derive',inp.index('fn units('))]
+    old = '(p[0] - anchor[0]).hypot(p[1] - anchor[1])'
+    assert distance.count(old)==1
+    (work/'abi/distance.rs').write_text(distance.replace(old,'libm::hypot(p[0] - anchor[0], p[1] - anchor[1])'))
+    run(*args,'oracle/main.rs'  ,'-o',work/'oracle')
     answer = run(work/'oracle')
     if mode=='capture':
         vectors.write_text(answer)
@@ -105,7 +112,7 @@ def main():
     assert count == result['passed']
     refused = faults()
     mixed = integrate(work,run)
-    evidence = dict(mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),
+    evidence = dict(hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,
                     commands=records)
     print(evidence)

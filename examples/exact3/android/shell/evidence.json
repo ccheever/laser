@@ -1,12 +1,16 @@
 {
-  "mutations_refused": 5,
+  "mixed_integration": {
+    "exact-android-shell": 242,
+    "exact-game-android": 80
+  },
+  "mutations_refused": 17,
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 2,
-    "residual": 2
+    "approved": 87,
+    "residual": 34
   },
   "rung2": {
     "arms": [
@@ -14,10 +18,10 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 2,
+    "passed": 8,
     "failed": 0
   },
-  "wasm": 2,
+  "wasm": 8,
   "commands": [
     "cargo build -p exact-android-shell --release --offline --locked --message-format=json",
     "$LASER build $OUT/shell.lsrk --lean --release --emit-abi $OUT/abi --static-lib $OUT/libash.a --json",
@@ -31,6 +35,20 @@
     "$LASER test $OUT/mutant.lsrk --json",
     "$LASER test $OUT/mutant.lsrk --json",
     "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "cargo test --offline --locked --no-fail-fast -p exact-android-shell -- --test-threads=2",
+    "cargo test --offline --locked --no-fail-fast -p exact-game-android -- --test-threads=2",
     "rustc --version"
   ]
 }
