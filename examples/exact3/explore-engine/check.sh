@@ -17,6 +17,5 @@ if ! command -v "wasm-ld-$major" >/dev/null; then
 fi
 python3 oracle/run.py "$@"
 if [[ "${1:-}" != bench ]]; then
-    python3 oracle/sample.py run
     exec python3 oracle/integration.py
 fi

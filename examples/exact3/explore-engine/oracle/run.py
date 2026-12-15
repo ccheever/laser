@@ -90,6 +90,11 @@ if 'record' in sys.argv: private_snapshot.write_text(extra)
 assert private_snapshot.read_text()==extra,'Private Rust output drift'
 vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+vectors+extra
 group.update(public_cases=snapshot.read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
+# After both immutable snapshots agree, run the two unfiltered Cargo
+# suites serially alongside the K replays. Wait even on a replay failure.
+import atexit
+suites=sp.Popen([sys.executable,'oracle/integration.py','suites'])
+atexit.register(suites.wait)
 group=report['rung2']=dict(commands=[],mutations=[])
 tests=work/'vectors.lsrk'
 tests.write_text(raw+'\n'+vectors)
@@ -106,3 +111,7 @@ group['passed']=int(run('node','oracle/wasm.js',work/'ee.wasm'))
 assert group['passed']==v['passed']
 assert tools==identity()
 (work/'differential.json').write_text(json.dumps(report,indent=2)+'\n')
+print('Wasm32',group['passed'],flush=True)
+sp.run([sys.executable,'oracle/sample.py','run'],check=True)
+if suites.wait()!=0: raise RuntimeError('Cargo suite driver failed')
+assert tools==identity()

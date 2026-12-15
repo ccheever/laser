@@ -23,7 +23,11 @@ if sys.argv[1]=='run':
         print('exit', result.returncode,flush=True)
         if result.returncode not in (0,1):
             status=1
-        results.classify(out/(name+'.tsv'),Path(name+'.lsrk'))
+        try:
+            results.classify(out/(name+'.tsv'),Path(name+'.lsrk'))
+        except (AssertionError,FileNotFoundError) as error:
+            print('Unresolved sample',str(error)[:180],flush=True)
+            status=1
     sys.exit(status)
 else:
     path=Path('selected.lsrk')
