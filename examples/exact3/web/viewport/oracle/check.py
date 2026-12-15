@@ -154,6 +154,8 @@ def main():
     if set(counts)!={'refused'}: report['failures'].append('surviving mutation or timeout')
     from refusals import sweep as tag_sweep
     stage['tag_changes_refused']=tag_sweep(work,body)
+    from recheck import replay as audit_replay
+    stage['audit']=audit_replay(work/'recheck',[])
     stage=report['rung3']=integrated(work)
     stage['control']=ignored(work)
     stage['repeated']=repeated(work)

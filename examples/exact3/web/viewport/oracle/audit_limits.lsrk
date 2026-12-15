@@ -1,3 +1,10 @@
+// Check the empty search before interior misses. An inclusive upper
+// bound should fail immediately, before it can loop on a missing key.
+pub fn test_web_viewport_empty_membership() -> bool:
+	facets fuel
+	var keys: FixedArray[u64,1]=fixed_new()
+	return not web_viewport_membership(rows: keys.as_slice().take(0),key: 0)
+
 pub fn test_web_viewport_row_edges() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,1024]=fixed_new()
@@ -77,3 +84,21 @@ pub fn test_web_viewport_clock_lifetime() -> bool:
 	var short: FixedArray[u8,512]=fixed_new()
 	if web_viewport_wire(op: 17,flags: 162,id: 0,source:,extra: b"WE",meta: m.as_slice(),edit dst: short.as_mut_slice())!=-1: return false
 	return web_viewport_find(s: short.as_slice(),anchor: b"forced.clear();!",start: 0)>=0
+
+pub fn test_web_viewport_pointer_edges() -> bool:
+	facets fuel
+	var owners: FixedArray[u32,2]=fixed_new()
+	if web_viewport_declared(flags: 3,fields: owners.as_slice(),evaluate: true)!=-1: return false
+	var nodes: FixedArray[u32,3]=fixed_new()
+	var regions: FixedArray[u32,6]=fixed_new()
+	var hidden: FixedArray[u32,1]=fixed_new()
+	var mount: FixedArray[u32,1]=fixed_new()
+	nodes[0]=2
+	regions[3]=2
+	regions[4]=2
+	regions[5]=7
+	if web_viewport_lower(nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit hidden: hidden.as_mut_slice(),edit mount: mount.as_mut_slice())!=0: return false
+	if mount[0]!=2 or hidden[0]!=7: return false
+	nodes[2]=1
+	if web_viewport_lower(nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit hidden: hidden.as_mut_slice(),edit mount: mount.as_mut_slice())!=0: return false
+	return mount[0]==0 and hidden[0]==0

@@ -12,7 +12,7 @@ def key(row):
 
 def tests():
     return '\n'.join(Path(p).read_text() for p in [
-        'oracle/private.lsrk','oracle/limits.lsrk','oracle/audit_limits.lsrk',
+        'oracle/audit_limits.lsrk','oracle/private.lsrk','oracle/limits.lsrk',
         'repro/list_inputs.lsrk','repro/row_inputs.lsrk','repro/pointer_style.lsrk'])
 
 def replay(work,files):
