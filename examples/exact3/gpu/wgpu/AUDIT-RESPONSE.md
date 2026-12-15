@@ -96,3 +96,12 @@ probe I passed an instance with no enabled backends into the original
 device-opening method. Its actual no-adapter error selected the skip
 branch and left a null suite verdict. The native Metal suite result
 is separate from portable verification.
+
+The full command exited 1. Stock Rust passed 103 tests, failed the
+pass-7 hardware timestamp assertion and ignored two. With both ignored
+workloads included, the observed Rust and mixed runs each passed 105
+and failed that same assertion. The split probe failed on both, and
+the empty frame passed on both. All 24 active dependent tests passed.
+The 110 early-return controls, 33 successful-answer controls and both
+example drivers behaved as expected. [The evidence](evidence.json)
+retains the failed suite verdict. Rung 3 remains open.

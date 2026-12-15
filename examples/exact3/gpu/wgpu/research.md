@@ -249,8 +249,8 @@ survivors exposed an unchecked reverse dequeue, the worker count between
 the clamps and a terminal dispatch cursor that could be overwritten.
 Additional assertions reject all three. Each of twelve independent K
 controls failed a test assertion. Per-binding checks inject an early error
-and require both its marker and failure of the selected case. All 108
-were refused, across 88 executor and 20 device bindings. The upload
+and require both its marker and failure of the selected case. All 110
+were refused, across 90 executor and 20 device bindings. The upload
 pool reached the reference high-water count of four. Its bypass failed.
 A separate capability bypass returns a plausible Rust value and fails
 the original capability assertion.
