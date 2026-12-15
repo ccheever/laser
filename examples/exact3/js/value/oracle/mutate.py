@@ -22,7 +22,7 @@ edits = [
     ('view', 'view.dir+row*JV_DIR_ENTRY_BYTES', 'view.dir+row*JV_DIR_ENTRY_BYTES+1', 15, b'Hello'),
     ('mask', 'cell.null=true', 'cell.null=false', 9, b'Hello'),
     ('projection', 'v.count>row.maximum', 'v.count<row.maximum', 17, b'1.25'),
-    ('graphql', 'b"the GraphQL operation failed"', 'b"unavailable"', 17, b'[{}]'),
+    ('graphql', 'b"the GraphQL operation failed"', 'b"unavailable"', 17, b'the GraphQL operation failed'),
     ('equality', 'if pair.ty==pair.id: continue', 'if pair.ty==pair.id: return false', 18, b''),
     ('clone', 'if not nodes.push(v)', 'if not nodes.push(jv_node(JV_NULL))', 11, b''),
     ('truncation', 'for i in 0..<40:', 'for i in 0..<39:', 17, b'cut'),

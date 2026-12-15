@@ -126,7 +126,7 @@ directory has no numbered snapshot for this interface.
 
 ## Compiler and proof
 
-At dc92ac9b the new public integer-only record import works for a subset
+At dc92ac9b the public integer-only record import worked for a subset
 of the declarations. Shared functions here also exchange records, arena
 loans, a target-sized value and booleans. An attempted import with
 `--target` gave `--target requires a standalone K or Beam source file`.
@@ -139,7 +139,12 @@ comparisons, single-precision arithmetic, signed 64-bit slices, nonzero
 arena budgets and large local arrays. The initial scan had no hits.
 The largest fixed arrays total 1,920 bytes in any one function.
 
-The native build approved 1,072 of 1,734 sites with 662 residual sites.
+The compiler changed to 378c10b8 during the first expanded run. The
+coordinator's silent findings report has no entry for js/value. The
+new checker rejects unresolved calls. The local preflight still checks
+the entire joined unit, including the ABI probes, before compilation.
+The module also built in a fresh output directory with an absent Rust
+tree. The native build approved 1,072 of 1,734 sites with 662 residual sites.
 These figures are compiler reports under entry assumptions. The full
 Wasm build still needs an arena runtime. The index-only driver in Node
 uses the address of the slice descriptor as its first argument.
@@ -159,6 +164,9 @@ native runs and the unchanged Rust suite over the adapter. The private
 handle test checks shape address changes, metadata preservation and
 failure reset. Mutation tests require a successful Lean build followed
 by an ordinary false result. Traps and compiler errors fail the harness.
+An earlier run reported `graphql False 0` because adding a missing-type
+case made the substring [ {} ] ambiguous. Selecting the expected
+GraphQL fallback message instead made that mutation observable again.
 
 ## Single timing observation
 One invocation of ./check.sh bench on the shared host parsed a fixed
