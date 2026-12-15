@@ -64,6 +64,12 @@ def stage(dest, rows, result):
         group = row['group']
         if group=='lead' or not Path(group).exists():
             continue
+        if group=='verification':
+            # Unmodified private Exact Num helpers precede the consumer.
+            for stem in 'records decimal writer digits text utf8 js'.split():
+                path=Path('vendor/num',stem+'.lsrk')
+                order.append(str(path))
+                bodies.append(path.read_text())
         files = units(group)
         if not files and any(Path(group).rglob('*.lsrk')):
             raise ValueError(f'{group}/order needed for nested K sources')
@@ -162,7 +168,8 @@ def main(mode):
         print(result['checks'], flush=True)
         return int(any(result['checks'].values()))
     if mode != 'joined':
-        for row in rows:
+        # Exercise independent groups before the expensive crate integration.
+        for row in sorted(rows,key=lambda row:row['group']=='lead'):
             name = row['group']
             if name=='lead':
                 cmd = [sys.executable,'-B','oracle/check.py'] + ([mode] if mode else [])
