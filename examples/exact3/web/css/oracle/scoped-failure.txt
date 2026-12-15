@@ -1,0 +1,245 @@
+   Compiling exact-static-web v0.1.0 ($WORK/reference/web)
+warning: function `fold_js_style_parts` is never used
+  --> web/src/css_sheet.rs:61:15
+   |
+61 | pub(crate) fn fold_js_style_parts(parts: Vec<String>) -> Vec<String> {
+   |               ^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated items `MARK`, `init`, `js_attr`, `js_prefix_attr`, `resolve`, and `rules_css` are never used
+   --> web/src/css_sheet.rs:205:22
+    |
+204 | impl Sheet {
+    | ---------- associated items in this implementation
+205 |     pub(crate) const MARK: char = '\x1d';
+    |                      ^^^^
+...
+216 |     pub(crate) fn init(&mut self, plan: &Plan, eligible: bool) {
+    |                   ^^^^
+...
+301 |     pub(crate) fn js_attr(&mut self, s: &str, used: Option<&mut BTreeSet<usize>>) -> String {
+    |                   ^^^^^^^
+...
+304 |     pub(crate) fn js_prefix_attr(&mut self, s: &str, used: Option<&mut BTreeSet<usize>>) -> String {
+    |                   ^^^^^^^^^^^^^^
+...
+379 |     pub(crate) fn resolve(
+    |                   ^^^^^^^
+...
+398 |     pub(crate) fn rules_css(&self, used: &BTreeSet<usize>) -> String {
+    |                   ^^^^^^^^^
+
+warning: field `enabled` is never read
+  --> web/src/motion.rs:11:16
+   |
+10 | pub(crate) struct Motion {
+   |                   ------ field in this struct
+11 |     pub(crate) enabled: bool,
+   |                ^^^^^^^
+   |
+   = note: `Motion` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: function `is_motion_event` is never used
+  --> web/src/motion.rs:27:15
+   |
+27 | pub(crate) fn is_motion_event(kind: EventKind) -> bool {
+   |               ^^^^^^^^^^^^^^^
+
+warning: `exact-static-web` (lib) generated 4 warnings
+    Finished `test` profile [unoptimized] target(s) in 8m 10s
+     Running tests/mode_pins.rs ($TARGET/debug/build/exact-static-web/462b3338d665b251/out/mode_pins-462b3338d665b251)
+
+running 41 tests
+test inherited_rows_awaiting_live_pin_projection_are_named ... FAILED
+test changing_modes_refuse_incompatible_binding_shapes_by_name ... FAILED
+test repairs::total_pin_publications ... FAILED
+test mode_delivery_is_selected_by_computed_pins_across_region_arms ... FAILED
+test seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check ... FAILED
+test static_mode_pins_fold_to_the_engines_css_without_release_script ... FAILED
+test window::window_mode_script_bytes ... FAILED
+
+failures:
+
+---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
+
+thread 'inherited_rows_awaiting_live_pin_projection_are_named' (11759761) panicked at web/tests/mode_pins.rs:1190:69:
+called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style.caret_color\": 1}"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- changing_modes_refuse_incompatible_binding_shapes_by_name stdout ----
+
+thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (11759760) panicked at web/tests/mode_pins.rs:749:5:
+0/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
+0/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
+1/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+1/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+2/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`height=\"size\"`: `size` is a colour token, and `height` takes no colour"]
+2/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`height=\"size\"`: `size` is a colour token, and `height` takes no colour"]
+3/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+3/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+4/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+4/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+
+---- repairs::total_pin_publications stdout ----
+
+thread 'repairs::total_pin_publications' (11759822) panicked at web/tests/mode-pins/repairs.rs:108:5:
+total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
+total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
+total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
+total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
+
+---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
+
+thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (11759767) panicked at web/tests/mode_pins.rs:1000:5:
+selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
+selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
+selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
+selection-literal-true: 38174 bytes, digest 6578e3b54757b9b41b138a723c7fab1f6840e9277754d08f414e6f88701e69e7, expected 1b7ce88f6141336bdbe16112c6569fdbc991239f1aa6fcbb7ec4d43fbdcd71be
+selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29b678ad359672a000729f8cc1e4, expected dcc77031865093a6a5667667ec1accc04593deee2fa918bc8d736d76e9c6e8b3
+
+---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
+
+thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (11759987) panicked at web/tests/mode_pins.rs:111:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
+
+---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
+
+thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (11759998) panicked at web/tests/mode_pins.rs:90:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
+
+---- window::window_mode_script_bytes stdout ----
+seeded literal script refused 570 more Brotli bytes
+window script fixture=static development=false literal=(0, 0) dynamic=(493, 257) brotli_delta=257
+window document fixture=static development=false brotli=[175, 454] delta=279
+window script fixture=static development=true literal=(35526, 10045) dynamic=(34163, 9347) brotli_delta=-698
+window document fixture=static development=true brotli=[10177, 9528] delta=-649
+window script fixture=controls development=false literal=(11876, 3596) dynamic=(13537, 4122) brotli_delta=526
+window document fixture=controls development=false brotli=[3788, 4353] delta=565
+window script fixture=controls development=true literal=(45359, 12571) dynamic=(43902, 11928) brotli_delta=-643
+window document fixture=controls development=true brotli=[12735, 12138] delta=-597
+window script fixture=changing-pin development=false literal=(6627, 2204) dynamic=(8174, 2671) brotli_delta=467
+window document fixture=changing-pin development=false brotli=[2426, 2939] delta=513
+window script fixture=changing-pin development=true literal=(43901, 11884) dynamic=(38861, 10493) brotli_delta=-1391
+window document fixture=changing-pin development=true brotli=[12102, 10714] delta=-1388
+
+thread 'window::window_mode_script_bytes' (11760027) panicked at web/tests/mode-pins/window.rs:120:5:
+window-mode script exceeds its Brotli allowance: [("static", false, "document", 279, 271), ("controls", false, "script", 526, 524), ("changing-pin", false, "document", 513, 505)]
+
+
+failures:
+    changing_modes_refuse_incompatible_binding_shapes_by_name
+    inherited_rows_awaiting_live_pin_projection_are_named
+    mode_delivery_is_selected_by_computed_pins_across_region_arms
+    repairs::total_pin_publications
+    seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check
+    static_mode_pins_fold_to_the_engines_css_without_release_script
+    window::window_mode_script_bytes
+
+test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 23.60s
+
+error: test failed, to rerun pass `-p exact-static-web --test mode_pins`
+     Running tests/omitted.rs ($TARGET/debug/build/exact-static-web/25af63d9ec716cd2/out/omitted-25af63d9ec716cd2)
+
+running 21 tests
+test release_publications_keep_every_byte has been running for over 60 seconds
+test release_publications_keep_every_byte ... FAILED
+
+failures:
+
+---- release_publications_keep_every_byte stdout ----
+apps/notebook-auth: not published, an origin collection: the web build carries no collection port
+apps/notebook: not published, an origin collection: the web build carries no collection port
+release publications: accepted 68/83 offered
+release window key selection: 215 documents
+release byte identity: 0 compared, 0 re-recorded, 70 failed
+
+thread 'release_publications_keep_every_byte' (11762377) panicked at web/tests/omitted.rs:495:9:
+apps/apple-alerts: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/apple-alerts' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/apple-gestures: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/apple-gestures' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/apple-list: stale release inputs (recorded 35969467, measured ee3518ae); run EXACT_OMITTED_RELEASE_RECORD='apps/apple-list' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/apple-tabs: stale release inputs (recorded 9a6bc0ec, measured d5cbf607); run EXACT_OMITTED_RELEASE_RECORD='apps/apple-tabs' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/chronobounce: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/chronobounce' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/forma-starter: stale release inputs (recorded f27e3a83, measured f84a8908); run EXACT_OMITTED_RELEASE_RECORD='apps/forma-starter' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/hello: stale release inputs (recorded 11ac10a4, measured d77a98cc); run EXACT_OMITTED_RELEASE_RECORD='apps/hello' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/navigation-forms: stale release inputs (recorded 723e94a1, measured 889a0332); run EXACT_OMITTED_RELEASE_RECORD='apps/navigation-forms' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/notes: stale release inputs (recorded a9b16d3c, measured d6224788); run EXACT_OMITTED_RELEASE_RECORD='apps/notes' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/plant-life: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/plant-life' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/sdui-demo: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/sdui-demo' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/studio: stale release inputs (recorded 18c5ea9b, measured 6c67b926); run EXACT_OMITTED_RELEASE_RECORD='apps/studio' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/vector-swarm: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/vector-swarm' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture: stale release inputs (recorded e057a06b, measured aade0aa4); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/back-hint: stale release inputs (recorded e8d70ee3, measured 8248639f); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/back-hint' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/clock: stale release inputs (recorded d54ab86c, measured 6f8eeec5); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/clock' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/counter: stale release inputs (recorded 380906b5, measured 8ef17424); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/counter' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/data: stale release inputs (recorded e73dc3ca, measured f7ced07a); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/data' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/delivery-mount: stale release inputs (recorded 05066c6d, measured 9efc3d23); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/delivery-mount' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/delivery-turn: stale release inputs (recorded 4b3c5c7c, measured 25c19d8f); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/delivery-turn' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/delivery-turn/startup: stale release inputs (recorded 82de7d99, measured 110fc2ef); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/delivery-turn/startup' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/dialog-command: stale release inputs (recorded 2350f1d5, measured db5df6ae); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/dialog-command' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/draft: stale release inputs (recorded 7bc7e093, measured 50a7061c); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/draft' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/dynamic-controls: stale release inputs (recorded 30c1e6d5, measured 2fe3a141); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/dynamic-controls' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/events: stale release inputs (recorded 981538aa, measured 88536504); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/events' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/expr: stale release inputs (recorded feb5fd3b, measured 39f3cd9d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/expr' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/feed: stale release inputs (recorded 58658957, measured b6fad5c8); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/feed' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/finite-values: stale release inputs (recorded 901d689b, measured 0b7c0d3d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/finite-values' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/form: stale release inputs (recorded 494876e0, measured 91404b8e); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/form' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/form/items: stale release inputs (recorded f524bb0b, measured 0b4ca435); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/form/items' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/layout-defaults: stale release inputs (recorded dae4da9d, measured 124c35dc); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/layout-defaults' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/list-default: stale release inputs (recorded 0b444797, measured 410008ac); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/list-default' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/list-window: stale release inputs (recorded 4c2656cf, measured c7636462); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/list-window' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/long-list: stale release inputs (recorded 033f0149, measured dcaa3eb9); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/long-list' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/navigation-shell: stale release inputs (recorded 038383f6, measured d61ddf1a); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/navigation-shell' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/nodes: stale release inputs (recorded 6bc7ced7, measured 1cf99e88); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/nodes' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/pages: stale release inputs (recorded 5a675279, measured 6c3173a3); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/pages' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/products: stale release inputs (recorded 56862302, measured 3a478b44); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/products' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/reach: stale release inputs (recorded 95c3b4dc, measured 8a84985a); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/reach' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/requests: stale release inputs (recorded fd9b1158, measured 4680777b); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/requests' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routed-items: stale release inputs (recorded 918fb7a2, measured 88bd45cf); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routed-items' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes: stale release inputs (recorded b164a55a, measured b82248d9); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes/appearance: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes/appearance' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes/gates: stale release inputs (recorded 040d3501, measured b4d76ca3); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes/gates' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes/links: stale release inputs (recorded e1e0097b, measured 6d2aee59); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes/links' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes/navigate: stale release inputs (recorded 890c0960, measured 008304b1); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes/navigate' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/saves: stale release inputs (recorded 817956fd, measured 2fc87965); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/saves' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/shadow: stale release inputs (recorded a0b7b1b1, measured 5b228577); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/shadow' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/sources: stale release inputs (recorded 7e678fa3, measured 4a981e80); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/sources' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/src3-constructors: stale release inputs (recorded 68d01972, measured 2014ca7d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/src3-constructors' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/src3-items: stale release inputs (recorded ab824229, measured 3deee390); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/src3-items' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/state-inputs: stale release inputs (recorded 754ef0d2, measured 81f5ad24); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/state-inputs' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/static-blog: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/static-blog' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/tabs: stale release inputs (recorded f382be86, measured d9aec5dd); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/tabs' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn: stale release inputs (recorded b83d5232, measured a8a8f375); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-journey: stale release inputs (recorded 9008ec42, measured d50d529f); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-journey' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-shop: stale release inputs (recorded 4ba34215, measured ae189c51); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-shop' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-shop/push-retained: stale release inputs (recorded 0a8209ae, measured 906173f0); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-shop/push-retained' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/64: stale release inputs (recorded a08f3a16, measured c5a9120d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/64' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/8: stale release inputs (recorded d416acd9, measured 623d31d8); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/8' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/independent: stale release inputs (recorded 22144afa, measured bc686e48); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/independent' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/owned-visit: stale release inputs (recorded 6b670bd3, measured 32e4b97d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/owned-visit' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/slots: stale release inputs (recorded ce2cbb6c, measured 5a2e286a); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/slots' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/value-projections: stale release inputs (recorded 983a4bfd, measured bdbe20b4); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/value-projections' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/viewport-pointer: stale release inputs (recorded 1069cd14, measured 38df19ab); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/viewport-pointer' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/viewport-pointer/style: stale release inputs (recorded 9c6aaa50, measured 047ca8c2); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/viewport-pointer/style' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/words-beside-live: stale release inputs (recorded d1181038, measured 1dc3d222); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/words-beside-live' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/wprops: stale release inputs (recorded 65dc9094, measured 27380aba); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/wprops' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/apple-appearance: release archive row has no accepted app; remove its record from web/tests/omitted-release
+apps/shop: release archive row has no accepted app; remove its record from web/tests/omitted-release
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    release_publications_keep_every_byte
+
+test result: FAILED. 20 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 224.86s
+
+error: test failed, to rerun pass `-p exact-static-web --test omitted`
+     Running tests/shadow.rs ($TARGET/debug/build/exact-static-web/a363685aa7db95e3/out/shadow-a363685aa7db95e3)
+
+running 19 tests
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.16s
+
+error: 2 targets failed:
+    `-p exact-static-web --test mode_pins`
+    `-p exact-static-web --test omitted`

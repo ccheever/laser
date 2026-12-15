@@ -222,3 +222,23 @@ and its own output mode. It covered 68 accepted applications and 309
 published files, totaling 5,787,206 bytes. Neither run modified the
 official expectations. This supplementary comparison tests the full
 generated files even for entries whose input hash has changed.
+
+On compiler 335a4d45 the scoped run reproduced all eight failures.
+The eight failure bodies matched after dropping Rust thread IDs and the
+one-time backtrace hint. The comparison against the fresh Rust control
+matched all 309 file records across 68 apps (5,787,206 bytes). See
+[the records](oracle/publications.jsonl) and [the linked failure log](oracle/scoped-failure.txt).
+The stock archive still fails. The comparison cannot qualify as a pass
+of the archived test.
+
+Test-thread observation established direct K use in 17 of 19 shadow
+cases, 13 of 21 omitted cases and seven of nine active mode_pins cases.
+The missing names include engine-only reads and validation failures.
+Other threads may reach K independently, so these are lower bounds.
+StyleSession is a test fixture without standalone cases. Do not mark any
+of these files replayed on this evidence.
+
+The latest partial join on 335a4d45 also passed laser check with 1,041
+of 2,368 checks deleted. The unheld set of 38 groups assembled into
+65,557 lines. The Node 24 repository gate repeated its timeout (60.83
+seconds, caps tests, issues and ref-check reported ETIMEDOUT).
