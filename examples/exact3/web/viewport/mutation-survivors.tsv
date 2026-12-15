@@ -12,3 +12,5 @@ list.lsrk	116	<=	<	At result equal to -4 the copy has zero iterations and the ne
 list.lsrk	147	>=	>	The runtime has a permanent nonempty journal prefix before every edited anchor. Success cannot leave cursor zero.
 list.lsrk	164	>=	>	The second search starts past an existing nonempty match. Zero is outside its range.
 wire.lsrk	66	<	<=	The first three successful hooks each leave nonempty text and failures are negative. Zero is impossible.
+api.lsrk	9	op<=7	true	For every op above seven the list dispatcher immediately returns -3 without writing. This is the initial result, overwritten by the correct dispatcher for every valid op.
+api.lsrk	14	<=	<	The sole difference would be -4, an empty diagnostic. Every diagnostic writer emits a nonempty fixed message or returns a capacity failure.

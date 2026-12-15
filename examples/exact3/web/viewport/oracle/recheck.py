@@ -58,20 +58,24 @@ def replay(work,files):
             before=lines[i]
             old=row['was']
             assert before.strip()==row['source'] and old in before,(before,row)
+            matched=False
             # Retry every position if the TSV did not distinguish equal tokens.
             for pos in range(len(before)):
                 if not before.startswith(old,pos): continue
                 if before[:pos].count('"')%2: continue
                 if old.isalpha() and (before[pos-1].isalnum() or before[pos+len(old)].isalnum()): continue
+                matched=True
                 lines[i]=before[:pos]+row['became']+before[pos+len(old):]
                 ok=run({**units,f:''.join(lines)}) is not None
                 outcome='equivalent' if ok and key(row) in equivalent else 'miss' if ok else 'refused'
                 entry=[*key(row),pos,outcome]
                 print(entry,flush=True)
                 report['retested'].append(entry)
+            assert matched,row
     if not files:
         Path('oracle/audit.json').write_text(json.dumps(report,indent=2)+'\n')
     assert all(t[-1]!='miss' for t in report['retested'])
+    return report
 
 if __name__=='__main__':
     replay(Path(os.environ['TMPDIR'])/'recheck',sys.argv[1:])
