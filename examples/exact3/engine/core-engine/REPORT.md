@@ -526,3 +526,14 @@ passed 279 tests and failed the three previously listed mirror cases.
 The unmodified reference under the same flags also failed those
 three cases, passing 12. The group exited 1. This run predates
 the latest native group revision.
+
+## Saved-image eligibility
+
+The new resource probe matched 960 traces from the original open
+methods. Both targets built with 241 approvals and 193 residuals.
+Three focused tests passed on every arm and Wasm, including one
+imported test. All eight targeted mutations were rejected. See
+engine/oracle/resources-comparison.json. The dependency is an
+unchanged copy of core-data/kept.lsrk. The aggregate and engine joins
+select its eligibility predicate. The fresh full run includes this
+change. The prior independent engine evidence precedes it.
