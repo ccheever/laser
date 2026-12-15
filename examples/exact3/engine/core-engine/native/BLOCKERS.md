@@ -110,31 +110,31 @@ failures:
 
 ---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----
 
-thread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' (4135799) panicked at semantics/difftest/src/mirror.rs:176:35:
+thread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' panicked at semantics/difftest/src/mirror.rs:176:35:
 insertion index (is 278848) should be <= len (is 0)
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch stdout ----
 
-thread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' (4135816) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:
+thread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:
 called `Result::unwrap()` on an `Err` value: "lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)"
 
 ---- oracle::programs_match_ledger stdout ----
 
-thread '<unnamed>' (4135824) panicked at semantics/difftest/src/mirror.rs:176:35:
+thread '<unnamed>' panicked at semantics/difftest/src/mirror.rs:176:35:
 insertion index (is 3670016) should be <= len (is 0)
 
-thread 'oracle::programs_match_ledger' (4135823) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:
+thread 'oracle::programs_match_ledger' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:
 called `Result::unwrap()` on an `Err` value: Any { .. }
 
 ---- oracle::seeded_observation stdout ----
 
-thread 'oracle::seeded_observation' (4135952) panicked at semantics/difftest/src/mirror.rs:176:35:
+thread 'oracle::seeded_observation' panicked at semantics/difftest/src/mirror.rs:176:35:
 insertion index (is 1094713344) should be <= len (is 0)
 
 ---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----
 
-thread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' (4135959) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:
+thread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:
 called `Result::unwrap()` on an `Err` value: "lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)"
 
 
@@ -145,7 +145,7 @@ failures:
     oracle::seeded_observation
     oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns
 
-test result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+test result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
 ```
 
 ## Combined source

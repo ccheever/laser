@@ -125,7 +125,8 @@ One sampled transfer fault allowed an empty suffix after x-exact/.
 The new Rust probe adds seven wires times three events. They include
 the exact prefix, a one-byte suffix, a shorter prefix, a wrong prefix
 and missing or empty fields. In total the Rust harness yields 128
-calls. The 99 distinct replay cases, 18 private tests and six vendor
+calls. After deduplicating navigation and tabs only, the 99 replay
+cases, 18 private tests and six vendor
 tests run together. A separate 33 tests cover the two encoders and
 invalid input. The Wasm build initially failed its Lean gate on the
 nested child lookup despite all 123 three-arm tests passing. Binding

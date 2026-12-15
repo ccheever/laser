@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/native.rs,1439,src,partial,2,navigation.lsrk spec.lsrk dialogs.lsrk packet.lsrk entries.lsrk transfer.lsrk presentation.lsrk field.lsrk retained.lsrk payload.lsrk,K owns numeric payloads and child lists. Final integration under test
+engine/core-engine/src/native.rs,1439,src,complete,2,navigation.lsrk spec.lsrk dialogs.lsrk packet.lsrk entries.lsrk transfer.lsrk presentation.lsrk field.lsrk retained.lsrk payload.lsrk,K owns retained payloads and child order. Pinned package and oracle fail on stock Rust
 engine/core-engine/src/native_dialog_tests.rs,74,test,replayed,2,oracle/dialogs.jsonl,Three calls replayed
 engine/core-engine/src/native_menu_tests.rs,189,test,replayed,2,oracle/dialogs.jsonl,Two host cases replayed
 engine/core-engine/src/native_menus.rs,173,src,complete,2,native_menus.lsrk packet.lsrk,Mounted ownership and resolution
