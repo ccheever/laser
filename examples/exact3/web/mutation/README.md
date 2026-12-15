@@ -9,20 +9,20 @@ call. The caller provides scratch capacity and releases it after the call.
 
 | Rust item | K counterpart | State and responsibility |
 |---|---|---|
-| mutation::script | web_mutation_local, web_mutation_startup, web_mutation_declare, web_mutation_slots, web_mutation_runtime, web_mutation_route_turn, web_mutation_route_hooks, web_mutation_release, web_mutation_emit | Choose local and startup paths, write JS slots, patch scripts and frame the bytes and offsets. Rust orchestrates the page and census. |
+| mutation::script | web_mutation_local, startup, layout, restore, label, slot_edit, slots, schedule, mount, release, route_hooks, tables, defaults, schema, assemble | K selects slot edits and request scheduling, serializes census tables and style defaults, assembles activation drafts and computes publication offsets. |
 | request | web_mutation_request | Build method, URL substitutions, body and headers. Sources owns carried requests. |
-| guarded | web_mutation_walk, web_mutation_guarded | Scan active instructions for arithmetic. Plan facts retain the whole-plan answer. |
+| guarded | web_mutation_walk, web_mutation_guarded | Resolve root mode and follow code ranges in a private worklist. Recompute the predicate per generation. |
 | can_cycle_gates | web_mutation_walk, web_mutation_can_cycle | Test resource input walks for resource operands. |
 | guard_gates | web_mutation_guard_gates | Install bounded retry and page hooks in a private script. |
 | resource_gate, keyed_gate | web_mutation_gate | Choose ordinary or family closure and reset on unmount. |
 | unread_router | web_mutation_walk, web_mutation_unread_router | Check reads and writes in the router-excluded walk. |
-| host::mutation_sends | web_mutation_actions, web_mutation_sends | Classify sends, reject mixed assignments in the same action. |
-| host_runtime | web_mutation_host_emit, web_mutation_omitted | Select development assets, stamp, selection, style, member and visit patches. |
+| host::mutation_sends | web_mutation_actions | Decode borrowed action spans, match exported names, find writes and preserve decode errors before mixed-action refusal. |
+| host_runtime | web_mutation_site_host, web_mutation_host_emit, web_mutation_omitted | K scans site keys and selects development assets, stamp, selection, style, member and visit patches. |
 | host_reply, reply_recovery | web_mutation_reply | Install reply observer or recovery and return the first anchor fault. |
 | checkpoint | web_mutation_checkpoint | Select paired late and instance save/restore operations. |
 | request_template | web_mutation_request_template | Select scheduled and writes alternatives in that order. |
 | local_request_rows | web_mutation_local_rows | Refuse the first fetch, resource or mutation in that order. |
-| DELIVERY_MARKERS, transaction_with_requests | web_mutation_delivery, web_mutation_transaction | Check marker counts before drawing and transport, then remove local gate end and choose delivery. |
+| DELIVERY_MARKERS, transaction_with_requests | web_mutation_wire | Validate marker counts, run web_draw_turn and web_route_requests_emit, then apply web_mutation_transaction. Preserve the first error. |
 | inspector_sites | web_mutation_inspector | Emit inline JSON or a quoted JSON.parse call. |
 | transaction_template, plan_transaction, full_transaction | test driver over request_template, reply, transaction | Test-only combinations of the same writers. |
 
@@ -31,32 +31,41 @@ plan, compiled, reply, trace and trace_with_plan, saves_product::Scenario
 (all fields), PROGRAMS, NEW_CASES, CASES, product, candidates, app, source
 and refusal. The runner owns reference scheduling and observations.
 
+The test-only K counterparts check blocking, saved_reply, product,
+refusal, digest and histories against Rust. They run alongside the
+unchanged support modules in a separate Cargo target. The SHA-256
+comparison checks all digest bytes before indexing. The shorter alias
+tests compare complete byte strings. The original Rust runner owns
+scenario generation, compilation, engine state and trace production.
+
 ## Ownership boundary
 
-The group emits JavaScript data. It has no host effects. It issues no
-browser request and retains no pointer into a caller after return. Rust
-loans the UTF-8 fields and the current plan's bytecode. The K walk uses
-a private stack and a mark byte per descriptor. A row carries a role,
-an owner index and a start and length in the bytecode. Controls, active,
-regions and the selected view still supply which rows exist. Plan facts
-caches the whole-plan guard decision. Repeated ranges are safe because
-the predicates only ask whether a matching instruction exists.
+K uses typed, per-call arenas for slot lookup, nested JSON containers,
+code traversal and history interning. It matches action bodies against
+the original code pool without concatenating them. A projection can
+repeat a slot id. The first write wins. Visited code is deduplicated
+by offset and length, including across root roles. The adapter no
+longer caches whole-plan arithmetic. It converts the current projection
+on each query. This may cost more than the original OnceCell.
 
-For actions the adapter lends action extents and the mutation slot and
-module source IDs. K decodes each instruction and decides whether the
-action is legal. A decode failure writes a private diagnostic of length
-n and returns -100-n. The generic writers return -1 for capacity, -2 for
-bad UTF-8, -3 for invalid choices and domain codes translated by
-web_mutation_error. All extents and indices are u32. Draft bytes have no
-meaning on refusal. The caller provisions buffers, discards failed drafts
-and retries only capacity. The successful view offsets travel with the
-bytes. UINT32_MAX denotes absence.
+Rust supplies borrowed page, census and plan data from sibling owners.
+The conversion of a serde_json value carries its tag, numeric bits or
+byte offsets and child count. K supplies punctuation, escaping and
+numeric formatting. The style merge uses the ordered StyleId input
+and the base JSON key sort. K stores the 256 immutable kernel defaults with their inheritance flags.
+The harness verifies every name, flag, default and conditional property
+id against the pinned style crate. The adapter only lends CSS descriptors,
+transition state and binding ids.
+The Rust bridge retains publication into private Edit and Page types,
+selection of the active view, binding and source inputs, authorization
+and the remaining script calls. See NOTES.md for the owner APIs needed.
 
-The scratch bridge runs K on each call. It still uses Rust for drawing,
-transport, request carriers, source selection, active inputs, page edits,
-controller state, authorization, census and much of script construction.
-These ownership gaps prevent any complete-source or integrated claim.
-The production Rust tree stays untouched.
+All extents use u32. UINT32_MAX represents absence. The writer returns
+-1 for short capacity, -2 for invalid UTF-8 and -3 for invalid descriptors.
+Named domain errors go through web_mutation_error. A code at or below
+-100 encodes a diagnostic of length -100 minus the code. Only successful
+drafts transfer their prefix. The caller owns the buffers and retries
+capacity errors. No reference into a caller escapes the call.
 
 ## Running
 
@@ -64,7 +73,9 @@ Use the lane environment or supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE, K_PIN and EXACT3_PIN with the pinned Rust
 toolchain selected. Run from this directory. All builds use scratch
 directories. K builds consume the order file, the checked-in browser
-bytes and the two shared inline-script helpers from sanitize.
+bytes and the shared inline-script functions from sanitize and the source owner's
+mount and splice functions. Projection, controls, request carriers and
+publication outside these functions still enter the upstream Rust owners.
 
 * `./check.sh k` runs the three-arm replay and both Lean builds without Rust.
 * `./check.sh focused` regenerates and checks the oracle, replays all
@@ -80,12 +91,39 @@ bytes and the two shared inline-script helpers from sanitize.
   product on both sides and the lead's join. It writes evidence.json and
   returns failure on the known integration failures. The command can take
   a long time. The failure baseline uses a separate untouched Rust workspace.
-  The six-group artifact builds with Lean for both targets. Two private
+  The combined artifact builds with Lean for both targets. Two private
   tests exercise ordering and activation with sibling outputs.
-* `./check.sh resume` is specific to the recorded split run. It uses
-  preserved Cargo and mutation logs in the scratch tree, requires the
-  same assembled K for the focused binary and reruns the direct checks.
+* `./check.sh resume` reruns the suites. It reuses the seeded mutation
+  sample when both pins, assembled source, cases, mutation runner,
+  orders, shared types and TSV digests agree. The initial Update 6
+  sample was collected by file, rerunning edited files with their
+  additional cases. The evidence records each file, vector and sample
+  hash. Resume also accepts a recorded untouched history run only when
+  its pin, fixture, test sources, log, alias and range digests match.
+  A regular run always seeds new faults and reruns both history tests.
 
-The adapter is 106 lines of Rust and 219 lines of Python. The remaining
-oracle harness and tests are 1,407 lines, excluding data, generated
-bindings and the shell launcher. None of this is ported implementation.
+The linked manifest tracks completed ABI calls by entry and test.
+The bypass check reruns one linked test per observed entry and requires
+that exact test to fail before the selected FFI call. A missing return
+also fails the manifest comparison, including an otherwise passing
+Rust-only answer. The alternate test target and the adapter are
+scaffolding and do not contribute ported lines.
+
+## Scaffolding and test scope
+
+The adapter has 486 physical source lines in 10 files, including 258
+lines of Python for scratch instrumentation. The rest of oracle has
+3,310 source lines across 54 Rust, Python, JavaScript and K files.
+These counts exclude fixture data, output, the shell launcher and
+generated bindings. The 17 production K files in this group contain
+1,220 lines excluding vendor. No harness, adapter or vendor lines
+contribute to the reference file sizes in coverage.csv.
+
+The mount vectors preserve all four altered templates and use
+web_sources_request_mount through the mutation error translation.
+The extra Cargo target checks the entire candidate stream independently
+of the fixture's selected product. The original ignored history test
+compares the computed ranges to a fixed table after K and Rust compare
+digests and representatives. A fixture mismatch keeps the run red.
+The hostless schedule test also keeps its original assertions. The
+check writes counts and diagnostics even when these comparisons fail.

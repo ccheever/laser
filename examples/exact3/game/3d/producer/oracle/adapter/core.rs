@@ -75,7 +75,7 @@
     pub(crate) fn batches(&self,(role,pass):(Role,&mut Pass<'_>),[sun,lit]:[usize;2],key:u64,pairs:impl Iterator<Item=(u64,usize)>)->u64{
         let drawn=self.drawn.as_ref().expect("a registered producer");
         let at=drawn.at.map(|a|a.map(|x|x as u32));
-        let mut given=0;
+        let mut delta=k::g3_model_work_new().unwrap();
         for (cls,shape) in pairs{
             let h=&self.shapes[shape].1;
             let q=k::g3_solids_batch(key,self.flags(),cls as u32,shape as u32,sun as u32,lit as u32,
@@ -84,9 +84,9 @@
             if q.op==0{continue}
             pass.draw(Batch::new(drawn.pipelines[q.target as usize],drawn.solids)
                 .range(q.first,q.count).base_vertex(q.generation as i32).keys(q.serial..q.offset));
-            given+=1;
+            assert!(k::g3_model_work_note(&mut delta,0,1).unwrap());
         }
-        given
+        delta.batches
     }
     pub(crate) fn place(&self,view:&ViewMath,posed:&Posed<'_>)->Option<Placed>{
         let mut tint=[0;4];

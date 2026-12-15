@@ -1,0 +1,75 @@
+from "strings.lsrk" import DtStrings, dt_strings_new, dt_strings_next, dt_strings_find, dt_strings_push, dt_strings_include, dt_strings_close
+
+pub fn test_dt_strings_append() -> u32:
+	var bytes: FixedArray[u8,16]=fixed_new()
+	var rows=dt_strings_new(1)
+	if not dt_strings_push(edit data: bytes.as_mut_slice(), edit rows:, value: b""): return 1
+	if not dt_strings_include(edit data: bytes.as_mut_slice(), edit rows:, value: b"a\x00b"): return 2
+	if not dt_strings_push(edit data: bytes.as_mut_slice(), edit rows:, value: b""): return 3
+	if not dt_strings_include(edit data: bytes.as_mut_slice(), edit rows:, value: b"a\x00b"): return 4
+	if dt_strings_push(edit data: bytes.as_mut_slice(), edit rows:, value: b""): return 5
+	if rows.start!=1 or rows.end!=16: return 6
+	if dt_strings_find(data: bytes.as_slice(), rows:, value: b"a\x00b")!=1: return 7
+	if dt_strings_find(data: bytes.as_slice(), rows:, value: b"")!=0: return 8
+	if dt_strings_find(data: bytes.as_slice(), rows:, value: b"a")!=0xffffffff: return 9
+	if dt_strings_find(data: bytes.as_slice(), rows:, value: b"x\x00b")!=0xffffffff: return 10
+	if not bytes.as_slice().eq_at(0,b"\x00\x00\x00\x00\x00\x03\x00\x00\x00a\x00b\x00\x00\x00\x00"): return 11
+	return 0
+
+pub fn test_dt_strings_nested() -> u32:
+	var bytes: FixedArray[u8,270]=fixed_new()
+	var rows=dt_strings_new(0)
+	var inner=dt_strings_new(0)
+	if dt_strings_close(edit data: bytes.as_mut_slice(), edit rows:, inner:): return 1
+	if not dt_strings_push(edit data: bytes.as_mut_slice(), edit rows:, value: b""): return 2
+	if dt_strings_close(edit data: bytes.as_mut_slice(), edit rows:, inner:): return 3
+	inner=dt_strings_new(rows.end)
+	if not dt_strings_push(edit data: bytes.as_mut_slice(), edit rows: inner, value: b"abc"): return 4
+	if not dt_strings_close(edit data: bytes.as_mut_slice(), edit rows:, inner:): return 5
+	let outer=dt_strings_next(data: bytes.as_slice(), edit rows:)
+	if outer.start!=4 or outer.end!=11 or rows.start!=11 or rows.end!=11: return 6
+	if dt_strings_next(data: bytes.as_slice(), edit rows:).start!=0xffffffff: return 7
+	if dt_strings_find(data: bytes.as_slice(), rows: outer, value: b"abc")!=0: return 8
+	rows=dt_strings_new(0)
+	inner=dt_strings_new(4)
+	rows.end=4
+	if dt_strings_close(edit data: bytes.as_mut_slice(), edit rows:, inner:): return 9
+	var long: FixedArray[u8,262]=fixed_new()
+	if not dt_strings_push(edit data: bytes.as_mut_slice(), edit rows:, value: long.as_slice()): return 10
+	if not bytes.as_slice().eq_at(4,b"\x06\x01\x00\x00"): return 11
+	return 0
+
+pub fn test_dt_strings_truncated() -> u32:
+	let data=b"\x03\x00\x00\x00xy"
+	for n in 0..<7:
+		var rows=DtStrings(start: 0, end: n)
+		let bad=dt_strings_next(data:, edit rows:)
+		if bad.start!=0xffffffff or bad.end!=0xffffffff or rows.start!=0 or rows.end!=n: return 1
+		if dt_strings_find(data:, rows:, value: b"xy")!=0xffffffff: return 2
+		var bytes: FixedArray[u8,6]=fixed_new()
+		var dst=dt_strings_new(0)
+		if dt_strings_push(edit data: bytes.as_mut_slice().take_mut(n), edit rows: dst, value: b"abc"): return 3
+		if dst.end!=0 or bytes[0]!=0: return 4
+	return 0
+
+pub fn test_dt_strings_offsets() -> u32:
+	var bytes: FixedArray[u8,10]=fixed_new()
+	bytes[9]=99
+	var rows=dt_strings_new(6)
+	if dt_strings_include(edit data: bytes.as_mut_slice(), edit rows:, value: b"a"): return 1
+	if rows.end!=6 or bytes[9]!=99: return 2
+	if not dt_strings_include(edit data: bytes.as_mut_slice(), edit rows:, value: b""): return 3
+	if bytes[9]!=0: return 4
+	let value=dt_strings_next(data: bytes.as_slice(), edit rows:)
+	if value.start!=10 or value.end!=10: return 5
+	if dt_strings_include(edit data: bytes.as_mut_slice(), edit rows:, value: b""): return 6
+	if dt_strings_close(edit data: bytes.as_mut_slice(), edit rows:, inner: value): return 7
+	rows.start=7
+	if dt_strings_close(edit data: bytes.as_mut_slice(), edit rows:, inner: value): return 8
+	rows.start=6
+	if not dt_strings_close(edit data: bytes.as_mut_slice(), edit rows:, inner: value): return 9
+	rows.start=5
+	bytes[5]=2
+	if dt_strings_next(data: bytes.as_slice(), edit rows:).start!=0xffffffff: return 10
+	if rows.start!=5: return 11
+	return 0

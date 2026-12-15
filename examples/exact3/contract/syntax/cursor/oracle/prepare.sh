@@ -6,6 +6,7 @@ source "$src/oracle/compile.sh"
 cp -R contract/syntax/src "$here/lib"
 cat "$group_src/oracle/expose.rs" >> "$here/lib/lib.rs"
 cat "$group_src/oracle/parser_expose.rs" >> "$here/lib/parser.rs"
+cat "$group_src/oracle/session_probe.rs" >> "$here/lib/parser.rs"
 cat "$group_src/oracle/edit_expose.rs" >> "$here/lib/migrate.rs"
 rustc --edition 2024 -O -C panic=abort --crate-name cs_capture --crate-type rlib \
     "$here/lib/lib.rs" --extern "exact_motion=$motion" "${deps[@]}" -o "$here/libcs_capture.rlib"

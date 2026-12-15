@@ -1,12 +1,13 @@
 // Folded input rows contain exact spelling IDs, two role-normalized keys,
 // the whole value key, conditional and fixed flags, then the value end.
-// A non-One value is all ones. One carries raw alpha bits.
+// Each value occupies two words: One tag, then the original alpha bits.
+// No floating-point payload doubles as a tag, including all-ones NaN.
 // The reverse alias list is consumed once per key. There is at most one
 // initial queue entry and one incoming alias edge per token.
 @export_abi
 pub fn cl_theme_one_scheme_tokens(app, keys: u32, rows: Slice[u32], values: Slice[u64], edit scratch, edit result: Slice[u32]) -> u32:
   facets fuel
-  if rows.len%8!=0: return CL_NONE
+  if rows.len%8!=0 or values.len%2!=0: return CL_NONE
   let n=rows.len/8
   if keys>scratch.len/2 or n>(scratch.len-2*keys)/3 or n>result.len/3: return CL_NONE
   let links=2*keys
@@ -20,7 +21,7 @@ pub fn cl_theme_one_scheme_tokens(app, keys: u32, rows: Slice[u32], values: Slic
     let p=8*i
     for j in 0..<5:
       if rows[p+j]>=keys: return CL_NONE
-    if rows[p+7]<cursor or rows[p+7]>values.len: return CL_NONE
+    if rows[p+7]<cursor or rows[p+7]>values.len/2: return CL_NONE
     cursor=rows[p+7]
     if i<app: scratch[keys+rows[p]]=1
     if rows[p+5]==0:
@@ -30,7 +31,7 @@ pub fn cl_theme_one_scheme_tokens(app, keys: u32, rows: Slice[u32], values: Slic
     if rows[p+6]!=0:
       scratch[stack+top]=i
       top+=1
-  if cursor!=values.len: return CL_NONE
+  if cursor!=values.len/2: return CL_NONE
   while top>0:
     top-=1
     let p=8*scratch[stack+top]
@@ -54,9 +55,10 @@ pub fn cl_theme_one_scheme_tokens(app, keys: u32, rows: Slice[u32], values: Slic
       var first=CL_NONE
       var every: u32=1
       for j in cursor..<end:
-        if values[j]==0xffffffffffffffff:
+        if values[2*j]>1: return CL_NONE
+        if values[2*j]==0:
           every=0
-        else if first==CL_NONE and f64_from_bits(values[j])>=0.999999999:
+        else if first==CL_NONE and f64_from_bits(values[2*j+1])>=0.999999999:
           first=j
       if first!=CL_NONE:
         result[count]=i

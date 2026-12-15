@@ -1,0 +1,68 @@
+from "rows.lsrk" import WebMutationScenario
+
+fn web_mutation_matches(text, want: Slice[u8]) -> bool:
+	return text.len==want.len and text.eq_at(0,want)
+
+@export_abi
+pub fn web_mutation_blocking(rows: Slice[WebMutationScenario], mode, name: Slice[u8]) -> i64:
+	if rows.len!=1: return -3
+	let s=rows[0]
+	if name.len!=0:
+		if s.automatic==0: return 1
+		if web_mutation_matches(text: name, want: b"then-state"): return 1
+		if web_mutation_matches(text: name, want: b"queue-batch"): return 1
+		if web_mutation_matches(text: name, want: b"refresh-recovery"): return 1
+		return 0
+	if s.refresh!=0 or s.input!=0: return 0
+	if s.hide!=0:
+		if s.bound==65 and s.separate==0 and web_mutation_matches(text: mode, want: b"parallel"): return 1
+		return 0
+	if s.trap!=0 or s.reverse!=0 or s.first!=200 or s.second!=200: return 0
+	if s.assign!=0 or s.deferred!=0 or s.gap!=0: return 0
+	if s.count==1 and s.sends==1 and s.bound==0: return 1
+	return 0
+
+fn web_mutation_ticket(ticket: u64, list: u8, edit dst: Slice[u8]) -> i64:
+	var n: i64=0
+	if list==1: n=web_mutation_put(edit dst:, pos: 0, text: b"[")
+	n=web_mutation_put(edit dst:, pos: n, text: b"{\"id\":\"a\",\"title\":\"Saved ")
+	if n<0: return n
+	let k=base_digits(bits: ticket, is_signed: false, edit dst: dst.tail_mut(as_u32(n)))
+	if k<0: return k
+	n=web_mutation_put(edit dst:, pos: n+k, text: b"\"}")
+	if list==1: n=web_mutation_put(edit dst:, pos: n, text: b"]")
+	return n
+
+fn web_mutation_body(status: u32, list: u8, ticket: u64, edit dst: Slice[u8]) -> i64:
+	if status==297 and list==1:
+		return web_mutation_put(edit dst:, pos: 0, text: b"[{\"id\":\"a\",\"title\":\"First\"},{\"id\":\"a\",\"title\":\"Second\"}]")
+	if status==200 or status==201 or status==297: return web_mutation_ticket(ticket:, list:, edit dst:)
+	if status==204: return 0
+	if status==298: return web_mutation_put(edit dst:, pos: 0, text: b"{}")
+	if status==299: return web_mutation_put(edit dst:, pos: 0, text: b"not JSON")
+	if status==290: return web_mutation_put(edit dst:, pos: 0, text: b"[")
+	if status==291: return web_mutation_put(edit dst:, pos: 0, text: b"{")
+	if status==292: return web_mutation_put(edit dst:, pos: 0, text: b"word")
+	if status==293: return web_mutation_put(edit dst:, pos: 0, text: b"{}x")
+	if status==294 or status==295: return web_mutation_put(edit dst:, pos: 0, text: b"[]")
+	return web_mutation_put(edit dst:, pos: 0, text: b"unavailable")
+
+@export_abi
+pub fn web_mutation_saved_reply(status: u32, list: u8, ticket: u64, edit dst: Slice[u8]) -> i64:
+	if status>65535 or list>1: return -3
+	if status<=2:
+		var n=web_mutation_put(edit dst:, pos: 0, text: b"{\"kind\":\"")
+		if status==0: n=web_mutation_put(edit dst:, pos: n, text: b"Network")
+		else if status==1: n=web_mutation_put(edit dst:, pos: n, text: b"Timeout")
+		else: n=web_mutation_put(edit dst:, pos: n, text: b"Refused")
+		return web_mutation_put(edit dst:, pos: n, text: b"\",\"message\":\"scheduled failure\"}")
+	var body: FixedArray[u8, 128]=fixed_new()
+	let size=web_mutation_body(status:, list:, ticket:, edit dst: body.as_mut_slice())
+	if size<0: return size
+	let first=web_mutation_put(edit dst:, pos: 0, text: b"{\"body\":")
+	if first<0: return first
+	let k=base_quote(s: body.as_slice().take(as_u32(size)), edit dst: dst.tail_mut(as_u32(first)))
+	if k<0: return k
+	let n=web_mutation_put(edit dst:, pos: first+k, text: b",\"status\":")
+	let last=web_mutation_decimal(edit dst:, pos: n, index: status)
+	return web_mutation_put(edit dst:, pos: last, text: b"}")

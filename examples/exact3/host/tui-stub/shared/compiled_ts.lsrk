@@ -1,0 +1,28 @@
+pub record TuiCompiledTsRow:
+	owner: u64
+	token: u64
+	bytecode: u32
+	profile: u32
+	exports: u32
+
+pub fn tui_compiled_ts_create(edit rows: Arena[TuiCompiledTsRow],item: TuiCompiledTsRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_compiled_ts_find(rows: Arena[TuiCompiledTsRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_compiled_ts_edit(edit rows: Arena[TuiCompiledTsRow],slot: u32,item: TuiCompiledTsRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

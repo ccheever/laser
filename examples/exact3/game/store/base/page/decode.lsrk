@@ -51,9 +51,4 @@ pub fn gs_table_covered(words: Slice[u64], row, count: u32) -> bool:
 // header. Only a zero-sized row may be exactly at the allocation end.
 @export_abi
 pub fn gs_page_address(row, rows: u32, offset, stride, size: u64) -> u64:
-	if row>=rows or (rows!=64 and rows!=512): return 18446744073709551615
-	if offset<64 or offset>size: return 18446744073709551615
-	var power: u32=6
-	if rows==512: power=9
-	if stride>((size-offset)>>power): return 18446744073709551615
-	return offset+as_u64(row)*%stride
+	return gs_slot_address(row:, rows:, offset:, stride:, size:)

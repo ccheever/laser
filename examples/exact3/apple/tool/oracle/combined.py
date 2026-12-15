@@ -11,6 +11,8 @@ import sys
 import tempfile
 
 import records
+import shared_checks
+import batch_probe
 import published
 from projections import declarations, selected
 
@@ -37,6 +39,17 @@ def sources(group):
                 yield path
     else:
         yield from sorted(folder.glob("*.lsrk"))
+
+
+def scoped_toml(path, text):
+    # The two frozen reader ABIs have different event strides (13 and 16).
+    # Give the older one a namespace in the scratch source, retaining every
+    # token inside literals and comments and the original vendored modules.
+    if path not in (ROOT/"catalogue_inputs/config.lsrk",
+                    ROOT/"catalogue_inputs/vendor/base/toml/reader.lsrk"):
+        return text
+    token = r'//[^\n]*|b?"(?:\\.|[^"\\])*"|\b(?:bt_\w+|base_toml\w*)\b'
+    return re.sub(token,lambda m: "at_ci13_"+m[0] if m[0].startswith(("bt_","base_toml")) else m[0],text)
 
 
 def graph(groups):
@@ -80,7 +93,7 @@ def graph(groups):
         projection = projections.get(digest)
         if projection is None:
             projection = declarations(path, data.decode())
-        for line in projection.splitlines():
+        for line in scoped_toml(path,projection).splitlines():
             match = IMPORT.fullmatch(line)
             if not match:
                 body.append(line)
@@ -129,6 +142,30 @@ def build(groups):
                 sha256=hashlib.sha256(source.encode()).hexdigest(), approved=ok, residual=total-ok)
 
 
+def wasm_build():
+    folder = WORK / "joined"
+    text = (folder / "apple_join.lsrk").read_text()
+    # Flattening module boundaries would accidentally export the internal
+    # arena loans to the Wasm host. Preserve every body, changing visibility
+    # for those K-only calls in the scratch entry module.
+    text = re.sub(r"^pub fn (at_[a-z0-9_]+\([^\n]*Arena\[.*)$",
+                  r"fn \1",text,flags=re.M)
+    (folder / "apple_join_wasm.lsrk").write_text(text)
+    cmd = [LASER,"build","apple_join_wasm.lsrk","--release","--lean",
+           "--target=wasm32","-o","joined.wasm"]
+    p = subprocess.run(cmd,cwd=folder,capture_output=True,text=True)
+    log = p.stdout + p.stderr
+    (folder / "wasm.log").write_text(log)
+    if p.returncode:
+        raise RuntimeError(log[:1600])
+    a,n = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
+    smoke = subprocess.check_output(["node",ROOT/"oracle/joined_wasm.js","joined.wasm"],
+                                    cwd=folder,text=True)
+    print(f"Joined Wasm Lean {a}/{n} {smoke.strip()}",flush=True)
+    return dict(command="laser " + " ".join(cmd[1:]), approved=a, residual=n-a,
+                sha256=hashlib.sha256(text.encode()).hexdigest(), **json.loads(smoke))
+
+
 def integration_failures(record):
     # Diagnostics records the stock and linked failures separately.
     # Keep the exact commands and test counts, without host-local paths
@@ -158,6 +195,12 @@ def run_group(group, arguments, details=None):
     with tempfile.TemporaryDirectory(prefix=group+"-", dir=WORK) as scratch:
         clone = Path(scratch) / "apple/tool"
         shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        # Some group checks open the original sibling path directly.
+        # Recreate that layout in the isolated tree for read-only comparisons.
+        snapshots = Path(os.environ.get("AT_BASE_SNAPSHOTS", ROOT.parents[1] / "base/snapshot"))
+        peer = Path(scratch) / "base"
+        peer.mkdir()
+        (peer/"snapshot").symlink_to(snapshots.resolve(), target_is_directory=True)
         env = os.environ.copy()
         env.pop("AT_WORK", None)
         # Pass AT_SDKROOT to the group. Only its native Laser calls
@@ -170,7 +213,13 @@ def run_group(group, arguments, details=None):
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
         evidence = clone / group / "evidence.json"
         previous = evidence.stat().st_mtime_ns if evidence.is_file() else None
-        status = subprocess.call(["bash", "check.sh", *arguments], cwd=clone / group, env=env)
+        # haptics/check.sh sources the lane environment again and loses
+        # the per-copy target. Cargo can then reuse an embedded manifest
+        # path from diagnostics. Run the identical Python entry point
+        # with this already-sourced environment and isolated Cargo root.
+        command = ([sys.executable,"-B","oracle/check.py"] if group=="haptics"
+                   else ["bash","check.sh"])
+        status = subprocess.call([*command, *arguments], cwd=clone / group, env=env)
         if status and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
             try:
                 failures = integration_failures(json.loads(evidence.read_text()))
@@ -234,7 +283,10 @@ def main():
     try:
         results["records"] = records.verify(WORK / "records")
         print("Cross-module record checks", results["records"], flush=True)
+        results["shared_interfaces"] = shared_checks.all_checks()
+        results["recipe_vectors"] = batch_probe.verify()
         results["joined"] = build(groups)
+        results["joined_wasm"] = wasm_build()
     except Exception as err:
         print("Joined graph:", err, file=sys.stderr, flush=True)
         failures.append("joined")
@@ -261,7 +313,8 @@ def main():
             print(f"Checking {group} failed to start: {err}", file=sys.stderr, flush=True)
             status = 1
         checks[group] = {"command": " ".join(
-            (["python3", "-B", "oracle/check.py"] if group == "controls" else [group+"/check.sh"]) + args),
+            (["python3", "-B", "oracle/check.py"] if group == "controls" else
+             ["cd haptics && python3 -B oracle/check.py"] if group=="haptics" else [group+"/check.sh"]) + args),
             "exit": status, **details}
         if status:
             failures.append(group)

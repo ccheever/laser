@@ -1,14 +1,14 @@
 seam	kind	rows waiting	lines waiting	state
-RootSettings load and save	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4818	open
-Image source selection and read set	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4767	open
-RunLink evaluator dispatch	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4767	open
+Image source selection and read set	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5282	adopted
+RunLink evaluator dispatch	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5282	adopted
+TimerSlot and pending TimerUpdate table	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5164	open
+RootSettings load and save	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4818	adopted
 BoundStyle application	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4649	open
 MountedRegion program and live row handles	object	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4649	open
-TimerSlot and pending TimerUpdate table	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4649	open
-PlanRef and IntoPlan ownership	object	engine/core-plan/src/links.rs,engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs	4515	open
+LiveTimes publication	storage	engine/core-plan/src/live_time.rs,engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	4641	open
+PlanRef and IntoPlan ownership	object	engine/core-plan/src/links.rs,engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs	4346	open
 ActionIntents batch	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	4317	open
 Settlement writes callback	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	4317	open
-LiveTimes publication	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	4083	open
 MountedState installation and selection	object	engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	4083	open
 Image executable and action step tables	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs	3798	open
 Image exceptional value loans	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/settlement.rs	3714	open
@@ -24,12 +24,13 @@ Turn before_settlement callback	callback	engine/core-plan/src/state.rs,engine/co
 Prepared candidate and effect storage	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	open
 RegionChange rows and reader set	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	open
 SizeIndex allocation refusal accounting	storage	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	1639	open
-Admitted links and construct counts	object	engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/mount.rs	1222	open
+Admitted links and construct counts	object	engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/mount.rs	1222	adopted
 Anchor survivor and resolve callbacks	callback	engine/core-plan/src/lists/index/geometry.rs	1177	open
 SizeIndex Debug view	object	engine/core-plan/src/lists/index/geometry.rs	1177	open
 SizeIndex borrowed ordered keys	payload	engine/core-plan/src/lists/index/geometry.rs	1177	open
-Scan branch identity and callback depth	object	engine/core-plan/src/code.rs	1000	open
-Scan instruction visitor	callback	engine/core-plan/src/code.rs	1000	open
+TimeContext carrier and comparisons	payload	engine/core-plan/src/live_time.rs,engine/core-plan/src/state/turns.rs	1161	open
+Live time core and name effects	callback	engine/core-plan/src/live_time.rs	558	open
 KeptLinks occurrence downcast	object	engine/core-plan/src/links.rs	548	open
 Repeated bound_edges dispatch	callback	engine/core-plan/src/links.rs	548	open
+Timer boot ActionError diagnostic	payload	engine/core-plan/src/state/timers.rs	515	open
 Thread-local work observer	storage	engine/core-plan/src/lists/index/work.rs	91	open

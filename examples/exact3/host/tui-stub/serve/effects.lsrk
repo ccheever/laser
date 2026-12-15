@@ -1,0 +1,109 @@
+// Named outcomes for the JS helper boundary. Zero is never success.
+// 1 return value, 2 absent, 3 propagate VM exception, 101..106 OOM.
+// State words hold the command, element count, cursor and root base.
+@export_abi
+pub fn tui_helper_literal(id: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if id==100: return gr_put(edit dst:,p: 0,s: b"Error")
+	if id==101: return gr_put(edit dst:,p: 0,s: b"out of memory allocating string")
+	if id==102: return gr_put(edit dst:,p: 0,s: b"out of memory setting property")
+	if id==103: return gr_put(edit dst:,p: 0,s: b"OOM allocating construct args")
+	if id==104: return gr_put(edit dst:,p: 0,s: b"OOM pushing construct arg")
+	if id==105: return gr_put(edit dst:,p: 0,s: b"out of memory allocating ArrayBuffer")
+	if id==106: return gr_put(edit dst:,p: 0,s: b"out of memory allocating Uint8Array")
+	if id==107: return gr_put(edit dst:,p: 0,s: b"Reflect")
+	if id==108: return gr_put(edit dst:,p: 0,s: b"construct")
+	return 0xffffffff
+
+// Operation 10 string, 11 set property, 20 Reflect.construct,
+// 30 Uint8Array, 40 string, 41 size, 42 boolean, 43 string array.
+// Successful root pushes return a handle. Only the VM uses raw pointers.
+@export_abi
+pub fn tui_helper_next(edit s: Slice[u64],kind: u32,ok: bool,value: u64) -> u32:
+	if s.len<4: return 0
+	let op=s[0]
+	if op==0:
+		s[1]=value
+		s[2]=0
+		if kind==10 or kind==11 or kind==20 or kind==30: return kind
+		if kind>=40 and kind<=43:
+			if ok: return 40
+			return 2
+		return 0
+	if op==10:
+		if ok: return 1
+		return 101
+	if op==11:
+		s[3]=value
+		return 12
+	if op==12:
+		if not ok: return 102
+		return 13
+	if op==102: return 13
+	if op==13:
+		if ok: return 1
+		return 3
+	if op==20:
+		s[3]=value
+		if s[1]==0: return 22
+		return 21
+	if op==21:
+		s[2]+=1
+		if s[2]<s[1]: return 21
+		s[2]=0
+		return 22
+	if op==22:
+		if not ok: return 103
+		if s[1]==0: return 24
+		return 23
+	if op==23:
+		if not ok: return 104
+		s[2]+=1
+		if s[2]<s[1]: return 23
+		return 24
+	if op==24: return 13
+	if op==30:
+		if not ok: return 105
+		return 31
+	if op==31:
+		if not ok: return 106
+		return 1
+	if op==40:
+		if kind==40:
+			if value==0: return 2
+			return 44
+		if kind==41 or kind==42:
+			if ok: return 1
+			return 2
+		if value!=2: return 2
+		return 45
+	if op==44:
+		if ok: return 1
+		return 3
+	if op==45:
+		s[3]=value
+		s[1]=0
+		return 46
+	if op==46:
+		s[1]=value
+		if value==0: return 13
+		return 47
+	if op==47 and value!=0: return 48
+	if op==47 or op==48:
+		if op==48 and not ok: return 3
+		s[2]+=1
+		if s[2]<s[1]: return 47
+		return 13
+	return 0
+
+// 1 typed view, 2 ArrayBuffer. Return zero for unsupported values.
+@export_abi
+pub fn tui_helper_view(kind: u32,detached: bool,offset,size: u64,edit span: Slice[u64]) -> u32:
+	if span.len<2: return 0
+	if kind==1:
+		if detached: return 0
+		span[0]=offset
+	else if kind==2: span[0]=0
+	else: return 0
+	span[1]=size
+	return kind

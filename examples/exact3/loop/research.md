@@ -547,3 +547,34 @@ are not part of snapshot 006, whose 13-word reader under
 vendor/base/toml stays with the process services archive. The two
 layouts never share a module. Replace with the snapshot that
 publishes the 16-word reader when it lands.
+
+## Unit declarations, validation and selection in K
+
+On compiler 335a4d45 the units group moved the remaining Rust bodies of
+unit loading into K, apart from file IO. lo_units_decode replaces
+parse_unit through the vendored TOML reader and projection. Unit
+validation, settings, pooled limits, the budget path projection,
+undeclared-path classification and selection each have their own K
+entry and LOOP_UNIT_BYPASS control. The Rust adapter now only lists and
+reads table files, interns the catalog and computes artifact keys. See
+units/README.md for the interfaces and units/research.md for the
+evidence.
+
+Two kinds of evidence changed the code this session:
+
+* Mutation ledgers. Retesting each survivor against the harness showed
+  four gaps: unknown message codes, subjects that are not UTF-8, a
+  dotted timing path, and an owner-less match on an empty package. New
+  Rust rows and replay checks close them. The decode sweep showed that
+  a generous dst precheck hid every capacity guard. The replay now
+  searches the least loan of each kind for every row.
+* A native differential test of one million mutated declarations. It
+  found that the vendored projection accepted `platform.linux = "p"`
+  and located an unknown variant given as a table at its value.
+  decode.lsrk now matches serde on both. It also found that the
+  vendored reader converts numbers while reading, while toml 1.x
+  converts them lazily. That is reported against base/toml in
+  BLOCKERS.md, and its 172 refusals are counted apart from passes.
+
+All 107 pinned files now have a coverage row. The lead's ledger holds
+untouched rows for the 89 files of groups that have not started.

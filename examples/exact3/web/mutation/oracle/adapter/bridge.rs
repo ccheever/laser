@@ -17,6 +17,10 @@ pub fn write(size: usize, mut call: impl FnMut(&mut [u8]) -> Result<i64,LaserErr
     let mut bytes=vec![0; size.max(32)];
     loop {
         let n=call(&mut bytes).unwrap();
+        if n<=-100 {
+            bytes.truncate((-100-n) as usize);
+            return Err(String::from_utf8(bytes).unwrap());
+        }
         if n != -1 {
             let len=checked(n)?;
             assert!(len<=bytes.len());
@@ -38,4 +42,12 @@ pub fn trace(name: &str) {
         std::fs::OpenOptions::new().append(true).open(path).unwrap()
             .write_all(line.as_bytes()).unwrap();
     }
+}
+
+pub fn bypass(name:&str)->bool {
+    if std::env::var("MUTATION_BYPASS").as_deref()==Ok(name) {
+        eprintln!("bypassed {name}");
+        return true;
+    }
+    false
 }

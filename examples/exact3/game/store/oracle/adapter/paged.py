@@ -1,4 +1,5 @@
 """Keep typed row codecs and reference-counted nodes in the host."""
+from pathlib import Path
 
 
 def paged(src, stock, replace, body):
@@ -46,15 +47,4 @@ def paged(src, stock, replace, body):
         }
 ''')
     (src/'paged.rs').write_text(p)
-    c = (stock/'paged_cursor.rs').read_text()
-    c = replace(c, '        let end = self.len.min(', '        // SAFETY: every row in the span', '''
-        let table = self.leaf(start).table.as_ref().unwrap();
-        // SAFETY: this initialized page is retained by the immutable vector.
-        let words = unsafe { Kind::mask(table.slot(0).ptr) }.each_ref().map(|word| word.get());
-        let span = crate::k::gs_paged_cursor(&words[..self.kind.rows / 64], start,
-                                             self.len, self.kind.rows as u32).unwrap();
-        let (row, len) = (span.first as usize, span.count as usize);
-        if len == 0 { return None; }
-        assert!(span.count != u32::MAX, "read a dense page span; use indexed reads for sparse rows");
-''')
-    (src/'paged_cursor.rs').write_text(c)
+    (src/'paged_cursor.rs').write_bytes(Path('paged/oracle/cursor.rs').read_bytes())

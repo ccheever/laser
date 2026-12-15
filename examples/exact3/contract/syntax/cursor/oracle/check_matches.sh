@@ -17,7 +17,7 @@ def function(file, signature):
 capture="".join("/// Capture the installed "+kind+" statement.\n"+function("parser_expose.rs","pub fn "+kind+"_capture(") for kind in ("match","branch","args","literal","declaration","resolve","signature","expectation","duplicates"))
 assert capture.count("blocks::CstSink::default()")==3
 with Path("lib/parser.rs").open("a") as out:
-    out.write("\n"+capture.replace("blocks::CstSink::default()","blocks::CstSink::with_tokens(&p.tokens)"))
+    out.write("\n"+capture.replace("blocks::CstSink::default()","blocks::CstSink::with_tokens(&p.tokens)").replace("p.expression_ranges)", "p.expression_ranges.publish())"))
     out.write("/// Installed expression occurrence.\n"+function("parser_expose.rs","pub fn arg_position("))
     out.write("/// Installed after else capture.\n"+function("parser_expose.rs","pub fn after_else_capture("))
 with Path("driver.rs").open("w") as out:
@@ -66,6 +66,8 @@ PY
     test "$(grep -c '^attribute ' stock/answers)" = 108
     test "$(grep -c '^unit ' stock/answers)" = 70
     test "$(grep -c '^element ' stock/answers)" = 64
+    test "$(grep -c '^session ' stock/answers)" = 16
+    echo "16 raw and normalized file sessions matched"
     echo "64 element lines matched"
     echo "70 numeric attribute results matched"
     echo "10 optional rewrites, 108 attribute ends matched"

@@ -1,0 +1,30 @@
+// One retained row per catalogue. A sync or draw builds a private delta.
+// Only a completed pass publishes its delta. A new animated catalogue
+// starts from zero even if the source catalogue has been used.
+pub record G3ModelWork:
+	batches: u64
+	visits: u64
+
+@export_abi
+pub fn g3_model_work_new() -> G3ModelWork:
+	return G3ModelWork(batches: 0, visits: 0)
+
+// Event 0 is a draw count, including a complete run of stand-ins.
+// Event 1 counts an owner examined by a sync, even if nothing changed.
+@export_abi
+pub fn g3_model_work_note(edit delta: G3ModelWork, event: u32, count: u64) -> bool:
+	requires event<=1
+	if event==0:
+		delta.batches=delta.batches+count
+	else:
+		delta.visits=delta.visits+count
+	return true
+
+@export_abi
+pub fn g3_model_work_publish(edit work: G3ModelWork, delta: G3ModelWork, development: bool) -> bool:
+	if development:
+		let batches=work.batches+delta.batches
+		let visits=work.visits+delta.visits
+		work.batches=batches
+		work.visits=visits
+	return true

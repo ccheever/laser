@@ -1,0 +1,4 @@
+from "types.lsrk" import WebPlan
+
+pub fn web_mutation_view_count(view: WebPlan) -> u32:
+	return view.plan.view_handlers.len

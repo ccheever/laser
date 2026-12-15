@@ -5,66 +5,66 @@
   "commands": [
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.189,
+      "seconds": 0.281,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 6.75,
+      "seconds": 8.012,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 4.353,
+      "seconds": 6.041,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.249,
+      "seconds": 0.194,
       "exit": 0
     },
     {
       "command": "cargo clean --offline --locked -p exact-apple-session",
-      "seconds": 0.407,
+      "seconds": 0.326,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 6.308,
+      "seconds": 7.35,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 6.103,
+      "seconds": 4.746,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.511,
+      "seconds": 0.196,
       "exit": 0
     },
     {
       "command": "$LASER test exercise.lsrk --json",
-      "seconds": 6.898,
+      "seconds": 8.89,
       "exit": 0
     },
     {
       "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o exercise.wasm",
-      "seconds": 2.78,
+      "seconds": 4.222,
       "exit": 0
     },
     {
       "command": "node $APPLE/oracle/wasm.js exercise.wasm",
-      "seconds": 0.088,
+      "seconds": 0.225,
       "exit": 0
     },
     {
       "command": "$LASER test faults.lsrk --json",
-      "seconds": 24.251,
+      "seconds": 30.212,
       "exit": 1
     }
   ],
-  "base": "006",
+  "base": "007",
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
@@ -117,7 +117,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 6878.351
+    "elapsed_ms": 8875.197
   },
   "wasm": 242,
   "faults": {

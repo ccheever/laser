@@ -1,0 +1,2 @@
+file	line	was	became	reason
+structure.lsrk	6	<	<=	The extra assignment on equality writes n back to itself when selecting the shorter length.

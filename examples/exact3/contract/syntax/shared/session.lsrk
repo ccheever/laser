@@ -1,0 +1,102 @@
+// One entry to the parser, including a suspended grammar call. Positions
+// index the original token loan. The file is a caller-local document ID.
+// Phase zero denotes a new session. A closed request cannot be reused.
+pub record CsParseSession:
+  source_id: u32
+  tokens: u32
+  pos: u32
+  phase: u32
+  lexical: u32
+  file: u32
+  margins: u32
+  edits: u32
+  failed: u32
+
+// Modes are stable even for clients that store a request between calls.
+// An attribute starts just beyond the key and equals sign.
+pub fn cs_session_open(mode, source_id, tokens, start, lexical: u32) -> CsParseSession:
+  requires mode<=4
+  var s=CsParseSession(source_id:, tokens:, pos: 0, phase: mode, lexical:, file: 4294967295, margins: 0, edits: 0, failed: 0)
+  if mode==4:
+    if start>=tokens or tokens-start<=2:
+      s.phase=11
+      s.failed=1
+    else:
+      s.pos=start+2
+  return s
+
+// Store an operation as a tag. Use a private sum for exhaustive dispatch.
+// A client returns a typed result handle after executing the requested
+// grammar. The session owns the order and which handles survive.
+sum CsSessionOp:
+  File
+  Raw
+  Canonical
+  Attribute
+  Closed
+
+fn cs_session_op(phase: u32) -> CsSessionOp:
+  if phase==1: return CsSessionOp.File
+  if phase==2: return CsSessionOp.Raw
+  if phase==3: return CsSessionOp.Canonical
+  if phase==4: return CsSessionOp.Attribute
+  return CsSessionOp.Closed
+
+pub fn cs_session_request(s: CsParseSession) -> u32:
+  requires s.phase<=11
+  let op=cs_session_op(s.phase)
+  match op:
+    CsSessionOp.File: return 1
+    CsSessionOp.Raw: return 2
+    CsSessionOp.Canonical: return 3
+    CsSessionOp.Attribute: return 4
+    CsSessionOp.Closed: return 0
+
+pub fn cs_session_resume(edit s: CsParseSession, request, pos, file, margins, edits: u32, failed: bool) -> bool:
+  requires s.phase<=11
+  if request==0 or request!=cs_session_request(s) or pos>s.tokens: return false
+  var next=s
+  next.pos=pos
+  if failed: next.failed=1
+  if request==4:
+    if failed:
+      next.phase=11
+    else:
+      if pos<=s.pos or pos>=s.tokens: return false
+      next.phase=10
+      next.pos=pos-1
+  else if request==3:
+    // The raw grammar may have recorded edits before its first error.
+    next.edits=edits
+    next.phase=9
+    if edits>0: next.phase=7
+  else:
+    next.file=file
+    if file!=4294967295: next.margins=margins
+    next.edits=edits
+    next.phase=8
+    if s.lexical>0:
+      next.phase=6
+      next.failed=1
+      next.file=4294967295
+  s=next
+  return true
+
+// The caller publishes this fixed-size loan only when the operation
+// succeeds. Keep the original token count across interpolation loans.
+pub fn cs_session_write(s: CsParseSession, edit dst: Slice[u32]) -> bool:
+  requires dst.len>=9
+  dst[0]=s.source_id
+  dst[1]=s.tokens
+  dst[2]=s.pos
+  dst[3]=s.phase
+  dst[4]=s.lexical
+  dst[5]=s.file
+  dst[6]=s.margins
+  dst[7]=s.edits
+  dst[8]=s.failed
+  return true
+
+pub fn cs_session_read(src: Slice[u32]) -> CsParseSession:
+  requires src.len>=9
+  return CsParseSession(source_id: src[0], tokens: src[1], pos: src[2], phase: src[3], lexical: src[4], file: src[5], margins: src[6], edits: src[7], failed: src[8])

@@ -1,0 +1,68 @@
+from "strings.lsrk" import DtStrings, dt_strings_new, dt_strings_next, dt_strings_find, dt_strings_push
+
+// Platform paths are raw bytes, including names with no UTF-8 spelling.
+pub record DtPaths:
+	rows: DtStrings
+	count: u32
+
+pub fn dt_paths_new() -> DtPaths:
+	return DtPaths(rows: dt_strings_new(0), count: 0)
+
+pub fn dt_paths_push(edit paths: DtPaths, edit data: Slice[u8], name: Slice[u8]) -> bool:
+	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+	var part=paths.rows
+	if not dt_strings_push(edit data:, edit rows: part, value: name): return false
+	paths.rows=part
+	paths.count+=1
+	return true
+
+pub fn dt_paths_find(paths: DtPaths, data: Slice[u8], name: Slice[u8]) -> u32:
+	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+	return dt_strings_find(data:, rows: paths.rows, value: name)
+
+pub fn dt_paths_next(edit paths: DtPaths, data: Slice[u8]) -> DtStrings:
+	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+	if paths.count==0: return dt_strings_new(0xffffffff)
+	var part=paths.rows
+	let next=dt_strings_next(data:, edit rows: part)
+	if next.start!=0xffffffff:
+		paths.rows=part
+		paths.count-=1
+	return next
+
+// A BTreeSet<String> in UTF-8 byte order. Return the rank, including
+// on repeated insertion. Check capacity before moving the suffix.
+fn dt_set_before(a: Slice[u8], b: Slice[u8]) -> bool:
+	for i in 0..<a.len:
+		if i>=b.len: return false
+		if a[i]!=b[i]: return a[i]<b[i]
+	return a.len<b.len
+
+pub fn dt_set_insert(edit rows: DtStrings, edit data: Slice[u8], value: Slice[u8]) -> u32:
+	requires rows.start<=rows.end and rows.end<=data.len
+	var scan=rows
+	var rank: u32=0
+	var at=rows.end
+	while scan.start<scan.end:
+		let pos=scan.start
+		let item=dt_strings_next(data:, edit rows: scan)
+		if item.start==0xffffffff: return 0xffffffff
+		let s=data.tail(item.start).take(item.end-item.start)
+		if s.len==value.len and s.eq_at(0,value): return rank
+		if dt_set_before(a: value, b: s):
+			at=pos
+			break
+		rank+=1
+	if data.len-rows.end<4 or value.len>data.len-rows.end-4: return 0xffffffff
+	let width=4+value.len
+	for i in 0..<rows.end-at:
+		let index=rows.end-i-1
+		data[index+width]=data[index]
+	var part=dt_strings_new(at)
+	if not dt_strings_push(edit data:, edit rows: part, value:): return 0xffffffff
+	rows.end+=width
+	return rank
+
+pub fn dt_set_rank(rows: DtStrings, data: Slice[u8], value: Slice[u8]) -> u32:
+	requires rows.start<=rows.end and rows.end<=data.len
+	return dt_strings_find(data:, rows:, value:)

@@ -56,3 +56,10 @@ geometry/points.lsrk	85	wrap<length	wrap<=length	At equality widest starts at le
 geometry/points.lsrk	86	widest>grid[3]	widest>=grid[3]	The extra write stores exactly the previous maximum.
 geometry/points.lsrk	108	lines>as_u64(clamp)	lines>=as_u64(clamp)	At equality the clamp value is already the number of lines.
 geometry/admission.lsrk	25	order>0	order>=0	Equality has returned the matching position before the ordering branch.
+fields/columns.lsrk	133	<	<=	The row equal to the ordinal has already returned on the line above, so `<=` takes the same branch for every row it reaches.
+demand/graph.lsrk	373	s!=0	false	The log holds one entry per cell for each stamp and a call touches fewer cells than the capacity, so the touch of a link's input never finds it full.
+demand/graph.lsrk	399	q==0	false	A reader list holds only ports whose edges exist; the neighbour lookup fails only on a table K did not write.
+demand/evaluate.lsrk	734	id>=g[CORE_DG_N]	false	The first pass over the same candidates has already returned on this id: both passes take the same candidates under the same revision test.
+demand/evaluate.lsrk	427	s!=CORE_OK	false	Not equivalent. A fault while evaluating a guarded reader's first operand during the live walk would be dropped; no test reaches a faulting guard in the live walk. Open gap.
+demand/evaluate.lsrk	743	s!=CORE_OK	true	Not equivalent. Reconcile would return after the first detached input's retirement; no test reconciles a turn that both detaches an input and releases another cell. Open gap.
+shared/style.lsrk	175	requires a.len>=232 and b.len>=232	requires a.len>=232 or b.len>=232	Every caller passes two full rows, so no test can tell. With a short row the changed program traps on the index of b instead of the precondition, and Lean still approves it because that index keeps its runtime check.

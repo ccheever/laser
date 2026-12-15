@@ -1,0 +1,23 @@
+First declaration probe on 335a4d45
+Traceback (most recent call last):
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/schemas.py", line 117, in <module>
+    print(json.dumps(run(Path(sys.argv[1]))))
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/schemas.py", line 84, in run
+    raise RuntimeError((name,target,diag))
+RuntimeError: ('MotionVelocityTracker', 'native64', 'missing type `MotionPointer` required by import from `schema`')
+
+First timeline test
+test_timeline_rows.lsrk: K line 40: [LSR0105] argument `rows` of `timeline_update`: expected `MutSlice[u64]`, found `Slice[u64]`
+test_timeline_rows.lsrk: K line 45: [LSR1003] aliasing conflict on `rows`: cannot acquire Exclusive access while Exclusive lock (from 3822..3844) is active (Law 1)
+test_timeline_rows.lsrk: K line 49: [LSR1003] aliasing conflict on `rows`: cannot acquire Exclusive access while Exclusive lock (from 3822..3844) is active (Law 1)
+test_timeline_rows.lsrk: K line 50: [LSR1003] aliasing conflict on `rows`: cannot acquire Shared access while Exclusive lock (from 3822..3844) is active (Law 1)
+test_timeline_rows.lsrk: K line 51: [LSR1003] aliasing conflict on `rows`: cannot acquire Exclusive access while Exclusive lock (from 3822..3844) is active (Law 1)
+test_timeline_rows.lsrk: K line 52: [LSR1003] aliasing conflict on `rows`: cannot acquire Shared access while Exclusive lock (from 3822..3844) is active (Law 1)
+test_timeline_rows.lsrk: K line 53: [LSR1003] aliasing conflict on `rows`: cannot acquire Shared access while Exclusive lock (from 3822..3844) is active (Law 1)
+test_timeline_rows.lsrk: K line 54: [LSR1003] aliasing conflict on `rows`: cannot acquire Exclusive access while Exclusive lock (from 3822..3844) is active (Law 1)
+test_timeline_rows.lsrk: K line 55: [LSR1003] aliasing conflict on `rows`: cannot acquire Shared access while Exclusive lock (from 3822..3844) is active (Law 1)
+test_timeline_rows.lsrk: K line 55: [LSR1003] aliasing conflict on `rows`: cannot acquire Shared access while Exclusive lock (from 3822..3844) is active (Law 1)
+test_timeline_rows.lsrk: K line 55: [LSR1003] aliasing conflict on `rows`: cannot acquire Shared access while Exclusive lock (from 3822..3844) is active (Law 1)
+
+First linked timeline check
+{"file":"$LANE_ROOT/scratch/seams/motion.lsrk","language":"k","roots":["motion.lsrk"],"omitted":[],"modules":3,"ok":false,"elapsed_ms":13668.523,"checks_deleted":1229,"checks_total":6113,"diagnostics":[{"file":"motion.lsrk","code":"LSR0202","severity":"Error","line":2,"col":1,"span":[619,764],"message":"unused import `timeline_row` from module `timeline_rows` (Go/Roc hygiene rule)","hint":"Remove `timeline_row` from the import of timeline_rows.lsrk."}]}

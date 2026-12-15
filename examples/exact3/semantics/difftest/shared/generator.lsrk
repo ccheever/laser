@@ -1,0 +1,453 @@
+from "shared.lsrk" import DtSize
+
+// gen::Size. Store the five generator bounds and scheduling flag. Use the original defaults.
+pub fn dt_size_row_find(rows: Arena[DtSize], depth: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.depth==depth: return i
+	return 0xffffffff
+
+pub fn dt_size_row_add(edit rows: Arena[DtSize], value: DtSize, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.schedule>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_size_row_set(edit rows: Arena[DtSize], id: u32, value: DtSize) -> bool:
+	requires id<rows.len
+	if value.schedule>1: return false
+	rows[id]=value
+	return true
+
+pub fn dt_size_row_default() -> DtSize:
+	return DtSize(states: 4, derives: 3, actions: 4, depth: 3, events: 12, schedule: 1)
+
+// gen::Gen. Hold separate normal and persistence RNG streams, declaration tables and branch state by handle.
+pub record DtGenState:
+	rng: u32
+	size: u32
+	shapes: u32
+	fns: u32
+	actions: u32
+	mutations: u32
+	children: u32
+	targets: u32
+	uses: u64
+	routes: u8
+	formats: u8
+	then_action: u32
+	callable: u32
+	calls: u8
+	called: u8
+	sent: u32
+	sending: u32
+	sends: u32
+	written: u32
+	snapshots: u32
+	reads: u32
+	writes: u32
+	next_name: u32
+	persist: u32
+
+pub fn dt_gen_row_find(rows: Arena[DtGenState], size: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.size==size: return i
+	return 0xffffffff
+
+pub fn dt_gen_row_add(edit rows: Arena[DtGenState], value: DtGenState, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.routes>1 or value.formats>1 or value.calls>1 or value.called>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_row_set(edit rows: Arena[DtGenState], id: u32, value: DtGenState) -> bool:
+	requires id<rows.len
+	if value.routes>1 or value.formats>1 or value.calls>1 or value.called>1: return false
+	rows[id]=value
+	return true
+
+// gen::Ty. Represent Num, Str, Bool, Opt, List and Rec. Child names an earlier type or a shape index.
+pub record DtGenTy:
+	tag: u32
+	child: u32
+
+pub fn dt_gen_ty_find(rows: Arena[DtGenTy], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_gen_ty_add(edit rows: Arena[DtGenTy], value: DtGenTy, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=6: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_ty_set(edit rows: Arena[DtGenTy], id: u32, value: DtGenTy) -> bool:
+	requires id<rows.len
+	if value.tag>=6: return false
+	rows[id]=value
+	return true
+
+pub fn dt_gen_ty_persistable(rows: Arena[DtGenTy], id: u32) -> bool:
+	requires id<rows.len
+	let ty=rows.at(id)
+	if ty.tag<3: return true
+	if ty.tag>4 or ty.child>=id: return false
+	return rows.at(ty.child).tag<3
+
+pub fn dt_gen_ty_needs_list(rows: Arena[DtGenTy], id: u32) -> bool:
+	requires id<rows.len
+	var cursor=id
+	while cursor<rows.len:
+		let ty=rows.at(cursor)
+		if ty.tag==4: return true
+		if ty.tag!=3 or ty.child>=cursor: return false
+		cursor=ty.child
+	return false
+
+// gen::Env. Store a scoped variable list, clock permission and count of callable functions.
+pub record DtGenEnv:
+	vars: u32
+	now: u8
+	fns: u32
+
+pub fn dt_gen_env_find(rows: Arena[DtGenEnv], vars: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.vars==vars: return i
+	return 0xffffffff
+
+pub fn dt_gen_env_add(edit rows: Arena[DtGenEnv], value: DtGenEnv, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.now>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_env_set(edit rows: Arena[DtGenEnv], id: u32, value: DtGenEnv) -> bool:
+	requires id<rows.len
+	if value.now>1: return false
+	rows[id]=value
+	return true
+
+// gen::FnSig. Resolve function parameter type lists and result types by interned name.
+pub record DtGenFn:
+	name: u32
+	params: u32
+	result_ty: u32
+
+pub fn dt_gen_fn_find(rows: Arena[DtGenFn], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_fn_add(edit rows: Arena[DtGenFn], value: DtGenFn, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_fn_set(edit rows: Arena[DtGenFn], id: u32, value: DtGenFn) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// gen::Shape. Resolve the ordered field list of a declared shape.
+pub record DtGenShape:
+	name: u32
+	fields: u32
+
+pub fn dt_gen_shape_find(rows: Arena[DtGenShape], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_shape_add(edit rows: Arena[DtGenShape], value: DtGenShape, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_shape_set(edit rows: Arena[DtGenShape], id: u32, value: DtGenShape) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// gen::ActionSig. Resolve names to ordered typed argument lists.
+pub record DtGenAction:
+	name: u32
+	params: u32
+
+pub fn dt_gen_action_find(rows: Arena[DtGenAction], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_action_add(edit rows: Arena[DtGenAction], value: DtGenAction, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_action_set(edit rows: Arena[DtGenAction], id: u32, value: DtGenAction) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// gen::Root. Keep each scope distinct when composing state, resource and view declarations.
+pub record DtGenRoot:
+	decls: u32
+	states: u32
+	untyped: u32
+	resources: u32
+	env: u32
+	states_env: u32
+
+pub fn dt_gen_root_find(rows: Arena[DtGenRoot], decls: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.decls==decls: return i
+	return 0xffffffff
+
+pub fn dt_gen_root_add(edit rows: Arena[DtGenRoot], value: DtGenRoot, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_root_set(edit rows: Arena[DtGenRoot], id: u32, value: DtGenRoot) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// gen::Targets. Separate press, input and inert IDs and the timer flag.
+pub record DtGenTargets:
+	press: u32
+	inputs: u32
+	inert: u32
+	clock: u8
+
+pub fn dt_gen_targets_find(rows: Arena[DtGenTargets], press: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.press==press: return i
+	return 0xffffffff
+
+pub fn dt_gen_targets_add(edit rows: Arena[DtGenTargets], value: DtGenTargets, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.clock>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_targets_set(edit rows: Arena[DtGenTargets], id: u32, value: DtGenTargets) -> bool:
+	requires id<rows.len
+	if value.clock>1: return false
+	rows[id]=value
+	return true
+
+// gen::Writes. Borrow a slot list with independent send and navigation permissions.
+pub record DtGenWrites:
+	slots: u32
+	send: u8
+	nav: u8
+
+pub fn dt_gen_writes_find(rows: Arena[DtGenWrites], slots: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.slots==slots: return i
+	return 0xffffffff
+
+pub fn dt_gen_writes_add(edit rows: Arena[DtGenWrites], value: DtGenWrites, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.send>1 or value.nav>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_writes_set(edit rows: Arena[DtGenWrites], id: u32, value: DtGenWrites) -> bool:
+	requires id<rows.len
+	if value.send>1 or value.nav>1: return false
+	rows[id]=value
+	return true
+
+// Gen.sends. Retain each action’s ordered mutation list by declaration index.
+pub record DtGenSends:
+	action_id: u32
+	mutations: u32
+
+pub fn dt_gen_sends_find(rows: Arena[DtGenSends], action_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.action_id==action_id: return i
+	return 0xffffffff
+
+pub fn dt_gen_sends_add(edit rows: Arena[DtGenSends], value: DtGenSends, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_sends_set(edit rows: Arena[DtGenSends], id: u32, value: DtGenSends) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// Gen.writes. Map action names to their ordered write lists by name rank.
+pub record DtGenWriteSet:
+	name: u32
+	slots: u32
+
+pub fn dt_gen_write_set_find(rows: Arena[DtGenWriteSet], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_write_set_put(edit rows: Arena[DtGenWriteSet], value: DtGenWriteSet, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.name==value.name:
+			rows[i]=value
+			return i
+		if (row.name>value.name):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at
+
+// gen::Mutation. Keep the slot, source name, argument types and queue permission.
+pub record DtGenMutation:
+	name: u32
+	source: u32
+	args: u32
+	queue: u8
+
+pub fn dt_gen_mutation_find(rows: Arena[DtGenMutation], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_mutation_add(edit rows: Arena[DtGenMutation], value: DtGenMutation, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.queue>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_mutation_set(edit rows: Arena[DtGenMutation], id: u32, value: DtGenMutation) -> bool:
+	requires id<rows.len
+	if value.queue>1: return false
+	rows[id]=value
+	return true
+
+// gen::Child. Retain ordered props, optional callback signature, initializer names and control suffixes.
+pub record DtGenChild:
+	name: u32
+	props: u32
+	cb: u32
+	inits: u32
+	press: u32
+	inert: u32
+
+pub fn dt_gen_child_find(rows: Arena[DtGenChild], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_child_add(edit rows: Arena[DtGenChild], value: DtGenChild, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_child_set(edit rows: Arena[DtGenChild], id: u32, value: DtGenChild) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// gen::Ctx. Keep all four view scopes, including the more restricted head scope and enclosing indices.
+pub record DtGenContext:
+	env: u32
+	heads: u32
+	ixs: u32
+	states: u32
+
+pub fn dt_gen_context_find(rows: Arena[DtGenContext], env: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.env==env: return i
+	return 0xffffffff
+
+pub fn dt_gen_context_add(edit rows: Arena[DtGenContext], value: DtGenContext, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_context_set(edit rows: Arena[DtGenContext], id: u32, value: DtGenContext) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

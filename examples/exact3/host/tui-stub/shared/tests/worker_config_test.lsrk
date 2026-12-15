@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiWorkerConfig
+
+from "worker_config.lsrk" import TuiWorkerConfigRow, tui_worker_config_create, tui_worker_config_find, tui_worker_config_edit
+
+pub fn test_tui_worker_config_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiWorkerConfigRow]=arena_new(0)
+	var full: Arena[TuiWorkerConfigRow]=arena_new(1)
+	var item=TuiWorkerConfigRow(owner: 1, token: 1, data: TuiWorkerConfig(plan: 1, ibc: 2, is_snapshot: 3, vfs: 4, argv: 5, web_fetch: 6, lockdown: 7, allow_piped_stdin: 8, hot_reload_enabled: 9, aot: 10))
+	if tui_worker_config_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_worker_config_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_worker_config_create(edit rows:,item:)!=0: return false
+	if tui_worker_config_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_worker_config_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_worker_config_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.data.plan=2
+	item.owner=2
+	if tui_worker_config_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_worker_config_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.plan!=1: return false
+	if tui_worker_config_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_worker_config_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.plan!=2: return false
+	if tui_worker_config_create(edit rows:,item:)!=2: return false
+	return tui_worker_config_find(rows:,owner: 1,token: 1)==2 and tui_worker_config_find(rows:,owner: 1,token: 2)==1

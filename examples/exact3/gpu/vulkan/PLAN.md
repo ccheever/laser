@@ -11,21 +11,24 @@ and adapters for the K owners, never a second implementation.
 
 ## Frozen interface
 
-[shared.lsrk](shared.lsrk) is the sole declaration site for shared records and
-tagged sums. Never fork it. Only plain integer records cross the schema import.
-Stage it unchanged beside native consumers and use, for example,
-`from "shared.lsrk" import GvPending`. Keep private invariants with their
-checked constructors. Use Gv, gv_, GV_ and test_gv_ prefixes and include
-the group name on private helpers. List production paths in join.txt in
-dependency order, relative to the group. Keep test and vendor code separate.
-Compiler 2f0700f0 supports sibling records in function calls and explicit
-targets. The core ABI and its replay import this schema directly. Owner
-builds still require a standalone module. Join once in scratch for owners,
-private helpers and arena edits that cross a module boundary. Put required vendor
-providers first, then shared.lsrk, then groups
-in table order, omitting their sibling import lines. Keep conflicting vendor
-graphs separate (manifest includes its own shader snapshot). Pass validated
-device wire tags or immutable bytes between them. Use scalar and slice exports for host calls.
+[shared.lsrk](shared.lsrk) remains the only definition of the original
+64 exchange records. Keep it byte-identical. Update 6 adds one defining
+module per new record in [shared/](shared/). The published field order,
+types and names are fixed. Add another record for any later variation.
+[EXPORTS.md](EXPORTS.md) names the stable operations. [NEEDS.md](NEEDS.md)
+lists the types to obtain from other crates.
+
+Stage each module and the schema beside its consumer and import the
+names it uses, including nested field types. Use Gv, gv_, GV_ and
+test_gv_ prefixes and include the group name on private helpers. List
+production files in join.txt in dependency order, relative to the
+group. The combined runner assembles the private group helpers and
+vendor providers in scratch and imports the frozen schema and adopted
+result module as siblings. Keep conflicting vendor graphs separate.
+Manifest includes its own shader snapshot. Pass validated device wire
+tags or immutable bytes between them. Scalar and slice exports carry
+host calls. The published storage and callback modules have a separate
+shared consumer that tests their imports together.
 See [the import trial](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
 
 A table reference is a u32 row in the owner's arena, 0xffffffff absent.
@@ -158,20 +161,20 @@ a chain that still owes replies.
 
 ## Verified imports and combined build
 
-On 2f0700f0, all 64 integer rows and 407 fields traversed two consumers of
-one sibling declaration file on native O3, native sanitizers and Pilot.
-The same graph built for explicit native64 with Lean. The probe in
-oracle/schema.py makes a distinct value for each field, including negative
-i32s and u64s above 32 bits, passes it to a sibling function, and verifies
-every field of the record returned. Reading a record field also worked.
+With 335a4d45 all 64 integer records and 407 fields pass through two
+consumers of the same declaration file on native O3, native sanitizers,
+Pilot and wasm32. The graph also builds for explicit native64 with Lean.
+The probe in oracle/schema.py supplies a distinct value for each field,
+including negative i32s and u64s above 32 bits, and checks the result.
 
-Use a schema import for a contract-free public function with read-only
-record inputs or results. The command line owner build still needs a
-standalone module. Passing a mutable record, a record under a function
-contract or an Arena across the module boundary failed with LSR0203.
-Keep the caller and callee together for those cases. Scalar and slice
-exports remain the host boundary. A schema-only sibling import works in
-the joined production build, so that build does not paste declarations.
+The old LSR0203 restriction on arena and record edits no longer applies
+to these ordinary imports. The calling K owner creates an arena, lends
+it to a sibling and retains its storage for the enclosing invocation.
+Use a private function parameter for a named local predicate. A retained
+choice uses a tag with a match. The existing standalone owner stays
+joined because executable helpers in sibling modules are unavailable in
+owner mode. See [the publication record](shared/checkpoints.tsv) for
+the per-module native and wasm32 checks.
 
 Run ./check.sh joined to check the shared rows and assemble the production
 archive without invoking each group's oracle. The default ./check.sh

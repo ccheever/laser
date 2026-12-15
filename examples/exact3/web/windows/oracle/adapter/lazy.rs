@@ -1,28 +1,31 @@
+pub(super) fn classify(plan:&Plan, arm:exact_plan::ArmsId, root:u32, region:&exact_plan::RegionsRow,
+        regions:&[u32], walk:&[u32], mask:u32) -> u32 {
     use crate::windows_k as k;
     let pages=crate::derive::page_view(plan,region.subject).is_some();
-    let own=pages&&exact_core_regions::template::delivered::own(plan.code(region.key));
-    let captures=[Opcode::LoadSlot,Opcode::LoadResource,Opcode::LoadDerive,Opcode::LoadBound]
-        .into_iter().any(|op|!crate::active::access(plan,region.key,op).is_empty());
-    let parent=Some(NodesId(root as u32));
-    let regions=plan.regions.iter().any(|r|r.parent==parent&&r.arm==row.arm);
-    let flags=k::flags(&[pages,own,captures,regions,fragments,patch_items]);
+    let access=[Opcode::LoadSlot,Opcode::LoadResource,Opcode::LoadDerive,Opcode::LoadBound]
+        .map(|op|crate::active::access(plan,region.key,op).len() as u32);
     let parents=plan.arms.iter().map(|a|plan.region(a.region).arm.map_or(0,|i|i.0+1)).collect::<Vec<_>>();
     let owners=plan.slots.iter().map(|s|s.owner.map_or(0,|i|i.0+1)).collect::<Vec<_>>();
-    let nodes=std::cell::RefCell::new(Vec::new());
-    let add=|n:&NodesRow,_:u32|{
-        let special=k::flags(&[n.handlers.len>1,n.handlers.iter().any(|h|plan.handler(h).event!=EventKind::Press),
-            crate::active::events::form(plan,n),plan.facts.drawings.admits(plan,n),plan.facts.worlds.admits(plan,n),
-            n.bindings.iter().any(|id|{let b=plan.binding(id);b.kind==BindingKind::Prop&&b.id==PropId::Autofocus as u16}),
-            n.bindings.iter().any(|id|{let b=plan.binding(id);b.kind==BindingKind::Prop&&b.id==PropId::Mode as u16})]);
-        nodes.borrow_mut().push(n.node_type as u32|(special<<8));
-        false
-    };
-    add(row,0);
-    descendants(plan,parent,row.arm,0,&add);
-    let mask=k::web_window_classify(arm.0+1,&parents,&owners,&nodes.into_inner(),flags).unwrap();
-    assert!(mask>=0);
+    let mut nodes=Vec::new();
+    let mut events=Vec::new();
+    let mut bindings=Vec::new();
+    for id in std::iter::once(root).chain(walk.chunks_exact(2).map(|v|v[0])) {
+        let n=plan.node(NodesId(id));
+        events.clear();
+        events.extend(n.handlers.iter().map(|h|plan.handler(h).event as u32));
+        bindings.clear();
+        bindings.extend(n.bindings.iter().map(|id|{
+            let b=plan.binding(id);
+            ((b.kind as u32)<<16)|b.id as u32
+        }));
+        let facts=k::flags(&[crate::active::events::form(plan,&n),plan.facts.drawings.admits(plan,&n),plan.facts.worlds.admits(plan,&n)]);
+        nodes.push(k::web_window_lazy_node(n.node_type as u32,facts,&events,&bindings).unwrap());
+    }
+    let owner=plan.node(NodesId(root)).arm.map_or(u32::MAX,|id|id.0);
+    let result=k::web_window_lazy_policy(arm.0+1,root,owner,regions,&parents,&owners,&nodes,pages,
+        plan.code(region.key),&access,mask).unwrap();
     k::observed("classify");
-    (mask&1!=0,mask&2!=0,mask&4!=0)
+    result.try_into().unwrap()
 }
 pub(super) fn lazy_parent(plan:&Plan,parent:Option<NodesId>,outlet:bool)->Option<Window>{
     let p=parent?;

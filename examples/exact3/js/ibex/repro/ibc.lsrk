@@ -1,0 +1,7 @@
+// This zero-filled input has a computable section end but no valid
+// bytecode header or executable code. ibx_ibc_end assumes header validation.
+@export_abi
+pub fn test_ibx_verification_gap() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8,68]=fixed_new()
+	return ibx_ibc_end(data.as_slice())==4

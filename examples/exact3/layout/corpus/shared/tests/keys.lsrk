@@ -1,0 +1,24 @@
+from "shared.lsrk" import LcSpan
+from "keys.lsrk" import lc_key_get, lc_key_see, lc_variety_add
+
+pub fn test_lc_key_set() -> bool:
+	facets fuel
+	let data=b"aaab"
+	var slots: FixedArray[u64,4]=fixed_new()
+	var counts: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3:
+		if not lc_variety_add(edit slots: slots.as_mut_slice(), data:, key: LcSpan(first: i, count: 2), projection: 2, edit counts: counts.as_mut_slice()): return false
+	if counts[2]!=2 or counts[0]!=0 or counts[1]!=0: return false
+	let other=LcSpan(first: 2, count: 2)
+	if lc_key_see(edit slots: slots.as_mut_slice(), data:, key: other, id: 99)!=1: return false
+	if lc_key_get(edit slots: slots.as_mut_slice(), data:, key: other)!=4294967297: return false
+	if lc_key_see(edit slots: slots.as_mut_slice(), data:, key: LcSpan(first: 2, count: 3), id: 3)!=4: return false
+	if lc_variety_add(edit slots: slots.as_mut_slice(), data:, key: LcSpan(first: 0, count: 1), projection: 2, edit counts: counts.as_mut_slice()): return false
+	if lc_variety_add(edit slots: slots.as_mut_slice(), data:, key: other, projection: 3, edit counts: counts.as_mut_slice()): return false
+	return counts[2]==2
+
+pub fn test_lc_empty_key() -> bool:
+	facets fuel
+	var slots: FixedArray[u64,2]=fixed_new()
+	if lc_key_see(edit slots: slots.as_mut_slice(), data: b"ab", key: LcSpan(first: 2, count: 0), id: 4294967295)!=2: return false
+	return lc_key_get(edit slots: slots.as_mut_slice(), data: b"ab", key: LcSpan(first: 0, count: 0))==8589934591

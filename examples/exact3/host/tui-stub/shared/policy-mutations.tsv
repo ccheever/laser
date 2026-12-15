@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+serve/policy.lsrk	14	1	not name.push(prefix[i])	false	refused
+serve/policy.lsrk	14	1	not	(removed)	refused
+serve/policy.lsrk	15	1	<	<=	refused
+serve/policy.lsrk	16	1	not name.push(gr_lower(s[i]))	true	refused
+serve/policy.lsrk	16	1	false	true	refused
+serve/policy.lsrk	17	1	or	and	refused
+serve/policy.lsrk	18	1	not tui_policy_add(edit bytes:,edit rows:,role: 0,s: name.as_slice().tail(7))	false	refused
+serve/policy.lsrk	19	1	not	(removed)	refused
+serve/policy.lsrk	19	1	not name.push(58)	true	refused
+serve/policy.lsrk	23	1	false	true	refused
+serve/policy.lsrk	25	1	false	true	refused
+serve/policy.lsrk	36	1	<	<=	refused
+serve/policy.lsrk	37	1	not folded.push(gr_lower(tail[i]))	false	refused
+serve/policy.lsrk	39	1	not	(removed)	refused
+serve/policy.lsrk	42	1	"gr_starts(s: name,p: b""https://"")"	true	refused
+serve/policy.lsrk	48	1	len!=0	true	refused
+serve/policy.lsrk	49	1	not tui_policy_add(edit bytes:,edit rows:,role: 0,s: raw.take(len))	false	refused
+serve/policy.lsrk	57	1	port>65535 or ends.len<2 or origins>ends.len-2	true	refused
+serve/policy.lsrk	57	1	or	and	refused
+serve/policy.lsrk	60	1	"not tui_policy_local(edit bytes:,edit rows:,s: b""127.0.0.1"",port:,short: true,limit: 0)"	true	refused
+serve/policy.lsrk	62	1	false	true	refused
+serve/policy.lsrk	66	1	or	and	refused
+serve/policy.lsrk	66	1	end<start or end>raw.len	true	refused
+serve/policy.lsrk	68	1	not gr_utf8(s)	false	refused
+serve/policy.lsrk	68	1	not gr_utf8(s)	true	refused
+serve/policy.lsrk	70	1	not tui_policy_local(edit bytes:,edit rows:,s:,port:,short: i==0,limit: 0)	true	refused
+serve/policy.lsrk	72	1	not tui_policy_extra(edit bytes:,edit rows:,s:,origin: i<origins+2)	false	refused
+serve/policy.lsrk	72	1	not tui_policy_extra(edit bytes:,edit rows:,s:,origin: i<origins+2)	true	refused
+serve/policy.lsrk	78	1	allow	true	refused
+serve/policy.lsrk	85	1	not tui_text_copy(row:,bytes:,edit dst: dst.tail_mut(at))	false	refused
+serve/policy.lsrk	92	1	false	true	refused
+serve/policy.lsrk	92	1	table.len==0	true	refused
+serve/policy.lsrk	95	1	false	true	refused
+serve/policy.lsrk	101	1	<	<=	SURVIVED
+serve/policy.lsrk	107	1	len>table.len-at	false	refused
+serve/policy.lsrk	108	1	==	!=	refused
+serve/policy.lsrk	108	1	origin==use_origin and n==len	false	refused
+serve/policy.lsrk	108	1	==	!=	refused
+serve/policy.lsrk	108	1	and	or	refused
+serve/policy.lsrk	109	1	gr_ci(a: name.take(n),b: table.tail(at).take(n))	true	refused
