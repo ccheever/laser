@@ -33,7 +33,7 @@ def aggregate(rows, groups):
                 local = Path(name)
                 if local.parts[0] != root.name:
                     local = root / local
-                assert local.is_file() and local.resolve().is_relative_to(Path.cwd()), local
+                assert (local.is_file() or (row['kind']=='test' and local.is_dir())) and local.resolve().is_relative_to(Path.cwd()), local
                 paths.append(str(local))
             row.update(status=claim['status'], rung=claim['rung'],
                        k_paths=' '.join(paths), notes=claim['notes'])

@@ -38,7 +38,9 @@ def inputs(root):
                 if line.strip() and not line.startswith('#')]
     orders = {
         'windows': 'vendor/base/text vendor/base/checksum wake registry digest snapshot bounds window',
-        'fields': 'vendor/base/004/digest vendor/base/004/text video sites publication_helpers',
+        'fields': ('vendor/base/004/digest vendor/base/004/text video sites publication_helpers '
+                   'carried controls effects projection markdown sides'),
+        'snapshot': 'index code helpers viewport builder harness snapshot',
         'state': 'refusal journal state clock_arm',
     }
     if root.name in orders:
@@ -107,16 +109,14 @@ def assemble(groups, order):
         if not root.is_dir():
             continue
         files = inputs(root)
-        if root.name == 'state':
-            # Reuse the evaluator's exact reachability and private span rename.
-            body = '\n'.join(p.read_text() for p in files if 'vendor' not in p.parts)
+        if root.name in ('fields', 'snapshot'):
+            # Both groups include selected declarations from much larger crates.
+            # Use their exact production selection without duplicating base 004.
             deps = subprocess.check_output(
-                [sys.executable, '-B', '-c',
-                 "import sys; sys.path.insert(0,'oracle'); import join; print(join.deps(sys.stdin.read()))"],
-                cwd=root, input=body, text=True)
-            append('state/oracle/join.py (dependency closure)', deps.splitlines())
+                [sys.executable, '-B', str(base / 'oracle/dependencies.py')], cwd=root, text=True)
+            append(f'{root.name}/oracle (selected dependencies)', deps.splitlines())
         for path in files:
-            if 'vendor' in path.parts:
+            if 'vendor' in path.parts or 'support' in path.parts:
                 add(path)
             elif path.resolve() != base / 'types.lsrk':
                 production.append(path)
@@ -164,13 +164,13 @@ def group_checks(c, groups, result):
             info['error'] = log.read_text()[-2500:]
             print(info['error'], flush=True)
         result[name] = info
+        # Long group checks can span several coordinator merges.
+        (c.scratch / 'group-results.json').write_text(json.dumps(result, indent=2) + '\n')
 
 
 def check(c, full):
     groups = manifest()
     result = c.report['combined'] = dict(order=[], groups={}, passed=False)
-    if full:
-        group_checks(c, groups, result['groups'])
     try:
         result['imports'] = records.probe(c.scratch / 'records')
         source = assemble(groups, result['order'])
@@ -180,8 +180,11 @@ def check(c, full):
         c.run(c.scratch / 'threshold')
         result['threshold'] = dict(command='rustc -O oracle/threshold.rs && ./threshold',
                                    colours=16777216, equal=0)
-        result['passed'] = all(g['passed'] for g in result['groups'].values())
+        result['passed'] = True
     except Exception:
         result['error'] = traceback.format_exc()[-2000:]
         print(result['error'], flush=True)
+    if full:
+        group_checks(c, groups, result['groups'])
+        result['passed'] &= all(g['passed'] for g in result['groups'].values())
     return result['passed']

@@ -80,3 +80,33 @@ The helper does not run group checks recursively or write your evidence.
 Look at the adapter to see what actually calls K. Rust still supplies
 publication, layout and other unported subjects. Claim replay only after
 every case in your file exercises the behavior in K.
+
+## state at d45a2a5d3
+
+The root now consumes join.list directly. The checked support file supplies
+the evaluator declarations, including the private span and UTF-8 names.
+Keep the existing ring as the FIFO owner. Carry positions relative to
+the carrier and return new grants on restore. No shared record change.
+
+## native at d45a2a5d3
+
+The lead join follows modules with location, schema and base included
+once. Keep one epoch's borrowed child order, rows and text pool alive
+through successful publication or refusal. Grow only the private loans
+on status 1. No change to the shared declarations.
+
+## windows at d45a2a5d3
+
+Keep the separate route projection ABI and the admission predicate
+pending a matching shared routine. The combined graph uses the window
+module order in NOTES.md. The aggregate retains the stock E0063 failure
+and the 1,182-line lead inventory for multi_window_1212.rs.
+
+## fields and snapshot at d45a2a5d3
+
+The root selects the same vendor declarations as your production joins.
+It keeps the two identical libm functions and two identical evaluator
+constants already present in state. I renamed the private paint map
+search to ce_stacking_lower to leave ce_lower for the evaluator. No
+group source change needed. The 16,653-line combined file passed
+laser check with zero diagnostics.
