@@ -185,7 +185,7 @@ impl View {
             Some(Surface|MediaMetadata)=>self.leaf(32,span,""),
             Some(Prop(p)|InvertedBoolProp(p))=>{
                 let pos=self.begin(33,span,p.name().as_bytes());
-                self.leaf(34,span,&(p as u32).to_string());
+                let id=self.begin(29,span,&(p as u32).to_le_bytes()); self.end(id);
                 self.end(pos)
             }
             Some(target @ (Styles(_)|Shorthand|Flex))=>{
@@ -193,7 +193,7 @@ impl View {
                 if let Styles(rows)=target {
                     for row in rows {
                         let id=self.begin(34,span,row.name().as_bytes());
-                        self.leaf(34,span,&row.bit().to_string());
+                        let bit=self.begin(29,span,&row.bit().to_le_bytes()); self.end(bit);
                         self.end(id)
                     }
                 }
@@ -201,7 +201,7 @@ impl View {
                     if let Ok(rows)=contract_lower::style_values(&a.name,&a.value) {
                         for (row,e) in rows {
                             let id=self.begin(36,span,row.name().as_bytes());
-                            self.leaf(34,span,&row.bit().to_string());
+                            let bit=self.begin(29,span,&row.bit().to_le_bytes()); self.end(bit);
                             self.expr(&e);
                             self.end(id)
                         }

@@ -44,3 +44,14 @@ The 142 captures include the inputs of the four orientation cases and
 both changed the replay. Initial harvesting failed because the terminal
 source's relative schema include resolved in scratch. The harness now uses
 that module at its original path. No shipping or compiler change proposed.
+
+## Terminal
+
+K reads the projected style IDs, stops at the first failed row per
+attribute and uses the vendored style cell parser and number conversion.
+The base scale names come from the pinned schema. The terminal port
+borrows completed collection and attribute classification from lowering.
+Its hot diagnostic path formats a nonzero number through base_display.
+The 25 terminal replays include the three inline source fixtures and
+refusals for all six tags. Changing tag, cell, number or row decisions
+failed the replay.

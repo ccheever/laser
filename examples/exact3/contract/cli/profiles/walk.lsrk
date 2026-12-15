@@ -47,6 +47,8 @@ fn cli_pr_valid(s: Slice[u8]) -> bool:
 		let data=s.tail(i+13).take(n)
 		if kind==CLI_PR_NUMBER:
 			if n!=8: return false
+		else if kind==29:
+			if n!=4: return false
 		else if base_validate(data)!=as_u64(n): return false
 		i=i+13+n
 		var j=i
@@ -125,3 +127,17 @@ fn cli_pr_finish(edit dst: Slice[u8], p, end: u32, unique: bool) -> u32:
 fn cli_pr_result(p: u32) -> i64:
 	if p==CLI_PR_FULL: return -1
 	return as_i64(p)
+
+// Lowering and snapshot return completed diagnostics in the same view.
+fn cli_pr_forward(s: Slice[u8], i: u32, edit dst: Slice[u8], p: u32) -> u32:
+	let id=s.tail(i+13).take(cli_pr_len(s:, i:))
+	let q=cli_pr_start(edit dst:, p:, span: cli_pr_span(s:, i:), id:)
+	let child=cli_pr_child(s:, i:)
+	if child==s.len: return CLI_PR_FULL
+	let end=cli_pr_copy(s:, i: child, edit dst:, p: q)
+	return cli_pr_finish(edit dst:, p:, end:, unique: true)
+
+fn cli_pr_bit(s: Slice[u8], i: u32) -> u32:
+	let id=cli_pr_child(s:, i:)
+	if cli_pr_kind(s:, i: id)!=29: return CLI_PR_FULL
+	return s.read_u32_le(id+13)

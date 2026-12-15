@@ -48,6 +48,13 @@ fn orient(src:&str,word:Option<&str>){
 include!("fixtures.rs");
 fn main(){
     fixtures();
+    for tag in ["canvas","audio","video","iframe","svg","picture","text"] {
+        check(3,&format!("component A\n  view\n    {tag} width=1.25 padding=\".5CH 2lh 3px\"\n"),Manifest::default());
+    }
+    for word in ["", "0", "auto", "100%", "   5e1ch", "1.ch", "space.md", "radius.full", "none", "min-content","fit-content","max-content", "1px", "2lh\u{2003}3px"] {
+        check(3,&format!("component A\n  view\n    column width=\"{word}\"\n"),Manifest::default());
+    }
+    check(3,"component A\n  view\n    column width=(true ? \"1lh\" : 2)\n", Manifest::default());
     let choices=["portrait","landscape","any","natural","portrait-primary","portrait-secondary","landscape-primary","landscape-secondary","current","none","invalid"];
     let mut seed=0x1069u32;
     for allowed in choices {

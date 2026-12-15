@@ -145,17 +145,21 @@ def main():
         return bench()
     from fixtures import prepare
     from replay import replay as vectors
-    prepare(rust,oracle,work,[1])
+    prepare(rust,oracle,work,[1,3])
     compile_rs('harvest')
     data=run(2,'harvest',['./harvest'])
-    record('vectors',data)
+    for kind in sorted(set(line[0] for line in data.splitlines())):
+        record('vectors' if kind=='1' else 'vectors'+kind,''.join(l for l in data.splitlines(True) if l.startswith(kind)))
     replay = columns()+vectors(data,lit)
     (work/'tests.lsrk').write_text(source+'\n'+replay)
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert steps['2'][-1]['passed']==replay.count('pub fn test_cli_')
+    if os.getenv('PROFILES_DEV')=='1': return
     for name,old,new in csv.reader((oracle/'faults.tsv').open(),delimiter='\t'):
         assert source.count(old)==1,name
-        (work/'fault.lsrk').write_text(source.replace(old,new)+'\n'+replay)
+        kind={'orientation':'1','terminal':'3','watch':'4','picker':'2'}[name.split('_')[0]]
+        subset=''.join(l for l in data.splitlines(True) if l.startswith(kind))
+        (work/'fault.lsrk').write_text(source.replace(old,new)+'\n'+vectors(subset,lit))
         run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
     for fn,old in [('terminal','as_u32(CLI_TERMINAL[row])'),
                    ('watch_style','as_u32(CLI_WATCH_STYLE[row])'),

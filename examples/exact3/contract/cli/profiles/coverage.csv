@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/orientationlock.rs,98,src,complete,2,profiles/orientationlock.lsrk profiles/walk.lsrk,Manifest string view and plan analysis masks
 contract/cli/src/picker.rs,242,src,untouched,0,,profiles
-contract/cli/src/terminal.rs,226,src,partial,2,profiles/columns.lsrk,Admission only
+contract/cli/src/terminal.rs,226,src,complete,2,profiles/columns.lsrk profiles/terminal.lsrk profiles/walk.lsrk,Lowering supplies completed attribute targets and collection errors
 contract/cli/src/watch.rs,502,src,partial,2,profiles/columns.lsrk,Style and property admission only
 contract/cli/tests/it/control_roles.rs,385,test,untouched,0,,profiles
 contract/cli/tests/it/orientationlock.rs,140,test,partial,2,profiles/orientationlock.lsrk,All bake inputs plus text projections. Runner and lowering assertions await integration
