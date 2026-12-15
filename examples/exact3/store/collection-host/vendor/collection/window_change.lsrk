@@ -86,3 +86,162 @@ pub fn col_diff(data: Slice[u8], old, next: u32, edit dst: Slice[u32]) -> u32:
 		if work[i]<old and col_compare_field(data:,a: fields[4*work[i]+3],b: fields[4*(old+i)+3])!=0:
 			cursor=col_emit_edit(edit dst:,cursor:,tag: 4,index: i,to: 0,row: i)
 	return cursor+1
+
+// A typed view borrows a bank of API values. K orders their byte keys,
+// assigns stable one-based handles and controls removal and reset.
+@export_abi
+pub fn col_view_slot(h: Slice[u64],data,key: Slice[u8]) -> u32:
+	let p=col_marks_bound(h:,data:,key:,upper: false)
+	if not col_marks_exact(h:,data:,key:,p:) or h[p+6]==0: return 0
+	return as_u32(h[p+2])
+
+@export_abi
+pub fn col_view_edit(edit h: Slice[u64],edit data: Slice[u8],key: Slice[u8],mode,used: u32) -> u32:
+	if mode==2:
+		if h.len>=2:
+			h[0]=0
+			h[1]=0
+		return 2
+	if mode==1:
+		let p=col_marks_bound(h:,data:,key:,upper: false)
+		if not col_marks_exact(h:,data:,key:,p:) or h[p+6]==0: return 2
+		let slot=as_u32(h[p+2])
+		h[0]-=1
+		let end=2+8*as_u32(h[0])
+		for i in p..<end:
+			h[i]=h[i+8]
+		return 2+slot
+	let p=col_marks_slot(edit h:,edit data:,key:)
+	if p<2: return p
+	if h[p+2]==0: h[p+2]=as_u64(used)+1
+	h[p+6]=1
+	return 2+as_u32(h[p+2])
+
+@export_abi
+pub fn col_view_range(h: Slice[u64],data,key: Slice[u8],bound: u32,upper: bool) -> u32:
+	if bound==0:
+		if upper and h.len>=2: return as_u32(h[0])
+		return 0
+	let after=(bound==1)==upper
+	return (col_marks_bound(h:,data:,key:,upper: after)-2)/8
+
+@export_abi
+pub fn col_view_index(h: Slice[u64],i: u32) -> u32:
+	if h.len<10 or as_u64(i)>=h[0]: return 0
+	let p=2+8*i
+	if h[p+6]==0: return 0
+	return as_u32(h[p+2])
+
+// Notices publish head changes only after binding to the selection.
+// Commands 1 tickets, 2 mark, 3 commit, 0 ignore.
+@export_abi
+pub fn col_notice(spec: Slice[u32],id,kind,value: u32,edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return 0
+	let d=ca_catalog(edit h:,spec:)
+	if d==0: return 0
+	let list=as_u32(h[d+1])
+	let n=as_u32(h[list])
+	for i in 0..<n:
+		if h[as_u32(h[list+1+i])]==as_u64(id):
+			h[5]=as_u64(i)
+			if kind==1: return 1
+			if kind==2 and value==id: return 2
+			if kind==3 and ca_bound(edit h:,d:,source: value,id:)!=0: return 3
+	return 0
+
+@export_abi
+pub fn col_notice_span(id,target: u32,kind: u32) -> bool:
+	return id==target and (kind==3 or kind==4)
+
+@export_abi
+pub fn col_notice_edge(state: u32,checked,covered: bool) -> u32:
+	if state>1: return 0
+	if not checked: return 1
+	if covered!=(state==1): return 2
+	return 0
+
+@export_abi
+pub fn col_notice_overlap(prefix,selection,lo,hi,left,right: Slice[u8]) -> bool:
+	if not col_eq(a: prefix,b: selection): return false
+	return base_compare(a: lo,b: right)<=0 and base_compare(a: left,b: hi)<=0
+
+@export_abi
+pub fn col_notice_enter(id: u32,prefix,key,low,high: Slice[u8],put: bool) -> u32:
+	if not put or key.len<19 or prefix.len>key.len-19: return 0
+	if key[0]!=67 or key[1]!=1 or col_u32(src: key,at: 2)!=id or key[6]!=2 or col_u32(src: key,at: 7)!=1: return 0
+	if not col_eq(a: prefix,b: key.tail(11).take(prefix.len)): return 0
+	let at=19+prefix.len
+	let pos=key.tail(at)
+	if base_compare(a: low,b: pos)<0 and base_compare(a: pos,b: high)<0: return at
+	return 0
+
+@export_abi
+pub fn col_notice_key(key,tracked: Slice[u8],held,entering,pending: bool) -> u32:
+	if tracked.len!=0 and col_eq(a: key,b: tracked): return 2
+	if held or entering or pending: return 1
+	return 0
+
+@export_abi
+pub fn col_notice_position(meta: Slice[u64],bytes: Slice[u8],edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:): return false
+	var cur: FixedArray[u32,2]=fixed_new()
+	let order=col_in_values(edit h:,meta:,bytes:,edit cursor: cur.as_mut_slice())
+	let prefix=col_in_values(edit h:,meta:,bytes:,edit cursor: cur.as_mut_slice())
+	if order==0 or prefix==0: return false
+	return ca_starts(h:,v: order,prefix:)
+
+// Prior body bytes are always released. A replacement that does not
+// include the apart field inherits the prior ready value. Over budget,
+// keep the position and issue a gather on the next read.
+@export_abi
+pub fn col_notice_body(edit bytes: Slice[u64],prior,size,field,older: u64,ready,present,supplied: bool) -> u32:
+	if bytes.len==0 or bytes[0]<prior: return 0
+	bytes[0]-=prior
+	if not present: return 1
+	var charge=field
+	var code: u32=2
+	if ready and not supplied:
+		charge=older
+		code=3
+	if bytes[0]>4194304 or size>4194304-bytes[0] or charge>4194304-bytes[0]-size: return 4
+	bytes[0]+=size+charge
+	return code
+
+@export_abi
+pub fn col_notice_bytes(ready: bool,size,field: u64) -> u64:
+	if not ready: return 0
+	return size+field
+
+@export_abi
+pub fn col_notice_end(has: bool,grant,current: u64) -> bool:
+	return not has or grant==current
+
+@export_abi
+pub fn col_notice_field(spec: Slice[u32],key: Slice[u8],edit h: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if not ca_init(edit h:): return 0
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return 0
+	let record=ca_bytes(edit h:,s: key)
+	if record==0: return 0
+	let list=ca_apart_keys(edit h:,c:,record:)
+	if list==0 or h[list]==0: return 0
+	let p=as_u32(h[list+1])
+	let n=as_u32(h[p])
+	if n>dst.len: return 0
+	for i in 0..<n:
+		dst[i]=ca_byte(h:,p:,i:)
+	return n
+
+@export_abi
+pub fn col_notice_field_put(id: u32,key: Slice[u8],present: bool) -> bool:
+	return present and key.len>=7 and key[6]==6 and key[0]==67 and key[1]==1 and col_u32(src: key,at: 2)==id
+
+@export_abi
+pub fn col_notice_actions(coverage,affected,commit: bool) -> u32:
+	if affected: return 1
+	if coverage or not commit: return 0
+	return 2
+
+@export_abi
+pub fn col_notice_track(id,target: u32,selected,anchor: bool) -> bool:
+	return target==id and selected and anchor

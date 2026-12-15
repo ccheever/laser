@@ -151,10 +151,11 @@ def overlay(src):
                 _=>"Recorded prefixes differ".into()
             });''')
     code=code.replace('if step_ticks > self.max_step_budget {','if pt::pt_held(step_ticks,self.max_step_budget,0,0,false).unwrap()==3 {')
-    code=splice(code,'        let (mut sim, outcome, refusal, identity_changed) =', '        let candidate_save = sim.save();','''        let (candidate,tag,why,changed)=match Sim::adopt_save::<G>(held_save,self.identity,None){
+    code=splice(code,'        let (mut sim, outcome, refusal, identity_changed) =', '        let candidate_save = sim.save();','''        let different=pt::pt_identity_changed(held_save,self.identity.logic,self.identity.content).unwrap();
+        let (candidate,tag,why,changed)=match Sim::adopt_save::<G>(held_save,self.identity,None){
             Ok((sim,AdoptOutcome::Continued))=>(Some(sim),0,None,false),
-            Ok((sim,AdoptOutcome::Restored(_)))=>(Some(sim),1,None,Sim::identity_of(held_save).ok().is_some_and(|id|id!=self.identity)),
-            Ok((sim,AdoptOutcome::Restarted(s)))=>(Some(sim),2,Some(s),Sim::identity_of(held_save).ok().is_some_and(|id|id!=self.identity)),
+            Ok((sim,AdoptOutcome::Restored(_)))=>(Some(sim),1,None,different),
+            Ok((sim,AdoptOutcome::Restarted(s)))=>(Some(sim),2,Some(s),different),
             Err(e)=>(None,3,Some(e.reason),e.identity_changed)
         };
         let status=pt::pt_reload(tag,changed).unwrap();

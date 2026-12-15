@@ -170,7 +170,7 @@ protocol_schema_from_toml	if code!=0: direct=true	if code!=0: direct=false
 protocol_schema_from_toml	if index!=0: child=e[child+11]	if index==0: child=e[child+11]
 protocol_schema_from_toml	if count>1:	if count>2:
 protocol_schema_from_toml	invalid length 0, expected struct variant PredicateTerm	invalid length 1, expected struct variant PredicateTerm
-protocol_schema_from_toml	and tape[parent+1]!=predicates: span=parent	and tape[parent+1]==predicates: span=parent
+protocol_schema_from_toml	if err[4]!=0 and err[1]!=7: span=err[4]	if err[4]!=0 and err[1]==7: span=err[4]
 parse_read	if depth>0 and kinds[depth-1]==6	if depth>0 and kinds[depth-1]==7
 parse_read	if old: opens[level]=pos+1	if old: opens[level]=pos
 parse_read	if cs_is_reserved(name):	if not cs_is_reserved(name):
@@ -179,3 +179,20 @@ parse_read	if s[start]>=128:	if s[start]>=127 and s[start]<128:
 parse_read	if mark>0 and s[mark-1]==44:	if mark>0 and s[mark-1]==45:
 parse_read	if level==128: return ms_type_depth	if level==127: return ms_type_depth
 parse_read	if depth==128: return ms_type_depth	if depth==127: return ms_type_depth
+valid_scheme	and c!=43 and c!=46 and c!=45	and c!=44 and c!=46 and c!=45
+valid_scheme	if v.len==0 or not ms_alpha(v[0]): return false	if v.len==0 or not ms_lower(v[0]): return false
+module_schema_from_toml	if tag==2 and value>4294967295: return 13	if tag==2 and value>=4294967295: return 13
+protocol_schema_from_toml	bits=f64_to_bits(half+half)	bits=f64_to_bits(half)
+module_schema_from_toml	if err[4]!=0 and kind>=16:	if err[4]!=0 and kind>16:
+preflight_offline	if ms_num(s:, p: size)>MS_MAX_SIGNED_HEAD_BYTES:	if ms_num(s:, p: size)>=MS_MAX_SIGNED_HEAD_BYTES:
+assemble_android_manifest	if close<op: return -2	if close<op: return -3
+parse_read	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):	if id.len<5 or (id.len>6 and id[6]>=128 and id[6]<192):
+parse_read	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):	if id.len<6:
+source_files	depth>=64	depth>64
+source_files	depth!=3 and depth!=4	depth!=3 or depth!=4
+source_files	if depth==4:	if depth==3:
+source_files	if ms_fs_kind(s:, p: as_u32(a))==5:	if ms_fs_kind(s:, p: as_u32(a))==6:
+source_files	let why=ms_fs_value(s:, p:)	let why=p+5
+module_schema_from_toml	while count<width and count<available:	while count+1<width and count<available:
+protocol_schema_from_toml	if status<=0: return status	if status<=14: return status
+module_schema_from_toml	if child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))<0:	if child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))>0:

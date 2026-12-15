@@ -1,30 +1,121 @@
 {
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+    "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
   },
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "96658d554e1eddb1706ee485098fcbfeba8eac84500a900748f31b7c29573174",
-  "vectors_sha256": "bc5fa0889e157030327fd9de904a602896760030659c7e3048ff00f94c0a05aa",
+  "k_sha256": "404432e7faacf120d616e229dc48df666dfeab276720d0680d8fa6ad622be20c",
+  "suite_sha256": "fa1ba5bc9823621b58ab34c1da4891a5f763799d797a0fca822e34ef7a6d434d",
+  "vectors_sha256": "64b6866976197d8aa3aecda68dc9e932a322186a2562ffc4ef101fcf3aa89edb",
   "rung1": {
     "commands": [
       "laser verify assets.lsrk --lean",
       "laser build assets.lsrk --lean --release --emit-abi abi --static-lib libassets.a"
     ],
-    "approved": 2984,
-    "residual": 1643
+    "approved": 2908,
+    "residual": 1625
   },
   "rung3": {
     "contract-lower": {
       "command": "cargo test --offline --locked -p contract-lower",
       "passed": 205,
-      "ignored": 3
+      "ignored": 3,
+      "entries": [
+        "cl_assets_bundled_arm",
+        "cl_assets_default_intent",
+        "cl_assets_file_begin",
+        "cl_assets_find",
+        "cl_assets_generic",
+        "cl_assets_icon_commit",
+        "cl_assets_manifest",
+        "cl_assets_request",
+        "cl_assets_root",
+        "cl_assets_sound_step",
+        "cl_assets_stack_step",
+        "cl_bundled_outside",
+        "cl_family_stacks",
+        "cl_font_axes_read",
+        "cl_font_use",
+        "cl_font_uses",
+        "cl_icon_svg_read",
+        "cl_icons_clear",
+        "cl_icons_named",
+        "cl_icons_non_apple_targets",
+        "cl_icons_read_confined",
+        "cl_icons_shipped",
+        "cl_images_check_tag",
+        "cl_images_check_value",
+        "cl_images_hint",
+        "cl_literal_arms",
+        "cl_literal_family_arms",
+        "cl_replace_family",
+        "cl_sounds_parse"
+      ]
     },
     "exact-core-eval": {
       "command": "cargo test --offline --locked -p exact-core-eval",
       "passed": 25,
-      "ignored": 0
+      "ignored": 0,
+      "entries": [
+        "cl_assets_default_intent",
+        "cl_assets_find",
+        "cl_assets_generic",
+        "cl_assets_manifest",
+        "cl_assets_root",
+        "cl_assets_sound_step",
+        "cl_icons_clear",
+        "cl_images_check_tag"
+      ]
+    },
+    "supplement": {
+      "command": "rustc --edition=2024 runtime.rs with each Cargo artifact set",
+      "observations": 23,
+      "entries": [
+        "cl_assets_bundled_arm",
+        "cl_assets_default_intent",
+        "cl_assets_dir",
+        "cl_assets_file_begin",
+        "cl_assets_find",
+        "cl_assets_font_error",
+        "cl_assets_font_step",
+        "cl_assets_generic",
+        "cl_assets_home_action",
+        "cl_assets_manifest",
+        "cl_assets_origin",
+        "cl_assets_request",
+        "cl_assets_root",
+        "cl_assets_sound_step",
+        "cl_assets_sources",
+        "cl_assets_stack_step",
+        "cl_assets_svg_message",
+        "cl_assets_svg_phase",
+        "cl_assets_visit",
+        "cl_bundled_check",
+        "cl_bundled_raster",
+        "cl_color_profile_error",
+        "cl_declare_color_profiles",
+        "cl_declare_fonts",
+        "cl_family_stacks",
+        "cl_font_use",
+        "cl_font_uses",
+        "cl_icon_svg_read",
+        "cl_icons_clear",
+        "cl_icons_draws",
+        "cl_icons_home_leaves",
+        "cl_icons_home_of",
+        "cl_icons_home_read",
+        "cl_icons_home_svg",
+        "cl_icons_read_confined",
+        "cl_icons_shipped",
+        "cl_icons_shipped_targets",
+        "cl_image_svg_paths",
+        "cl_images_check_tag",
+        "cl_images_hint",
+        "cl_literal_arms",
+        "cl_literal_family_arms",
+        "cl_replace_family"
+      ]
     }
   },
   "rung2": {
@@ -36,7 +127,7 @@
       "rustc --edition=2024 --test confined.rs && ./confined --nocapture",
       "laser test suite.lsrk",
       "laser build suite.lsrk --target=wasm32 --release --lean with each test exported",
-      "node wasm.js 235",
+      "node wasm.js 250",
       "laser test mut.lsrk with independent copies of each changed function and its callers"
     ],
     "vectors": {
@@ -54,16 +145,16 @@
       "targets": 8,
       "form": 2,
       "family": 21,
-      "faces": 8,
+      "faces": 12,
       "wav": 93,
       "raster": 21,
       "path": 48,
-      "svg": 97,
+      "svg": 101,
       "confined": 5
     },
-    "total": 1068,
-    "three_arm": 235,
-    "wasm": 235,
+    "total": 1076,
+    "three_arm": 250,
+    "wasm": 250,
     "refused": [
       [
         "publication",
@@ -123,13 +214,13 @@
         "svg_notes",
         "if id==12:",
         "if id==22:",
-        "test_cl_assets_svg_21_fault_9"
+        "test_cl_assets_svg_25_fault_9"
       ],
       [
         "svg_property",
         "if rule: return svg_ci",
         "if not rule: return svg_ci",
-        "test_cl_assets_svg_9_fault_10"
+        "test_cl_assets_svg_13_fault_10"
       ],
       [
         "confined",

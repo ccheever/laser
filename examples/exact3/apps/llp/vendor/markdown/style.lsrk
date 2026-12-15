@@ -24,7 +24,9 @@ fn md_notes(edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=MD_TEXT
 	while i<w.read_u32_le(4*MD_END):
-		if w.read_u32_le(4*(w.read_u32_le(4*MD_COL_R)+i))==7:
+		let slot=w.read_u32_le(4*MD_COL_R)+i
+		if w.read_u32_le(4*slot)==7 or w.read_u32_le(4*slot)==8:
+			if w.read_u32_le(4*slot)==8: let _=md_store(i: slot, x: 0, edit w:)
 			let p=md_note(a: i+2, b: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_REND)+i))-1, edit w:)
 			let last=w.read_u32_le(4*(p+3))
 			if last==0: let _=md_store(i: p+2, x: i, edit w:)
@@ -51,7 +53,22 @@ fn md_style(a: u32, b: u32, reveal: bool, scope: bool, edit w: Slice[u8]) -> u32
 		let k=w.read_u32_le(4*(p+2))
 		if (k>=5 and k<=7) or k==9: continue
 		if k==10 and w.read_u32_le(4*(p+15))==w.read_u32_le(4*(p+13)):
-			let _=md_paint(a: w.read_u32_le(4*p), b: w.read_u32_le(4*(p+1)), k: MD_LINK, h: w.read_u32_le(4*(p+14)), edit w:)
+			// Footnote discovery precedes replacing the inline marks of
+			// a bare embed with one link. Keep just the note references.
+			let first=w.read_u32_le(4*(p+6))
+			let last=w.read_u32_le(4*(p+1))
+			if md_find(a: first, b: last, c: 91, w:)<last:
+				let before=w.read_u32_le(4*MD_NC)
+				let _=md_scan(a: first, b: last, edit w:)
+				let _=md_store(i: MD_NC, x: before, edit w:)
+				for i in first..<last:
+					let slot=w.read_u32_le(4*MD_COL_R)+i
+					if w.read_u32_le(4*slot)==7: let _=md_store(i: slot, x: 8, edit w:)
+					let _=md_store(i: w.read_u32_le(4*MD_COL_H)+i, x: 0, edit w:)
+					let _=md_store(i: w.read_u32_le(4*MD_COL_F)+i, x: 0, edit w:)
+					let _=md_store(i: w.read_u32_le(4*MD_COL_BEST)+i, x: 0, edit w:)
+					let _=md_store(i: w.read_u32_le(4*MD_COL_LINKROW)+i, x: 0, edit w:)
+			let _=md_paint(a: first, b: last, k: MD_LINK, h: w.read_u32_le(4*(p+14)), edit w:)
 		else:
 			let _=md_scan(a: w.read_u32_le(4*(p+6)), b: w.read_u32_le(4*(p+1)), edit w:)
 	let _=md_notes(edit w:)
@@ -169,7 +186,7 @@ fn md_wire(extended: bool, edit w: Slice[u8]) -> u32:
 			r=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_RESUME)+r))
 		let _=md_put(c: 59, edit w:)
 		let def=w.read_u32_le(4*(p+4))
-		if def==0: let _=md_lit(s: b"0:0:", edit w:)
+		if def==0: let _=md_put(c: 45, edit w:)
 		else: let _=md_pair(a: w.read_u32_le(4*def), b: w.read_u32_le(4*(def+1)), edit w:)
 	let _=md_put(c: 59, edit w:)
 	i=MD_TEXT
@@ -194,7 +211,10 @@ fn md_plain(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 	let count=w.read_u32_le(4*MD_NB)
 	for j in 0..<count:
 		let p=w.read_u32_le(4*MD_BLOCK)+j*MD_BS
-		if w.read_u32_le(4*(p+2))==6: let _=md_hide(a: w.read_u32_le(4*p), b: md_after(b: w.read_u32_le(4*(p+1)), w:), edit w:)
+		if w.read_u32_le(4*(p+2))==6:
+			let end=w.read_u32_le(4*(p+1))
+			let next=md_after(b: end, w:)
+			if next>end and w.read_u32_le(4*(next-1))==10: let _=md_hide(a: end, b: next, edit w:)
 	var i=a
 	var r=MD_TEXT
 	while r<a:

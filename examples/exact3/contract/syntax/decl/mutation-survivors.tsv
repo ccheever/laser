@@ -1,0 +1,2 @@
+file	line	change	reason
+store.lsrk	168 (deeea0026)	pos==CS_NONE to false	The final guard after an atom was redundant. Every template ends there or continues with a literal. Returning pos preserves CS_NONE and the literal branch already checks the limit. The redundant guard has been deleted. All other initial survivors are now rejected.

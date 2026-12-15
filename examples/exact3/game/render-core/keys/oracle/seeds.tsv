@@ -1,0 +1,24 @@
+digest	return gd_fnv1a(text)	return gd_fnv(h: 1,data: text)
+translator	n: text.len,mode: 1	n: text.len,mode: 0
+stale	if dev and digest!=	if dev and digest==
+missing	if not present: return 1	if present: return 1
+bundle_magic	n=gd_copy(edit dst:,at: 0,src: b"EXGSKEY1")	n=gd_copy(edit dst:,at: 0,src: b"EXGSKEY2")
+bundle_name	n>s.len-pos-48	n>=s.len-pos-48
+bundle_words	return m<n	return m<=n
+key_write	bits: digest)	bits: digest^1)
+line	return whole-base	return whole-base+1
+clock	time: vec4u	time: vec4i
+suffix	if suffix.len>source.len	if suffix.len>=source.len
+commit	renderer==prepared	renderer!=prepared
+record	slots==0	slots!=0
+prepare	return not made	return made
+timed	dst[src.len+1]=0	dst[src.len+1]=1
+registration	if not record: return 1	if record: return 1
+pack_mask	if steps[i]!=0: mask	if steps[i]==0: mask
+step	if t<one: dst[i]=a	if t<=one: dst[i]=a
+blend	x+(y-x)*t	x+(x-y)*t
+token	x==8207	x==8208
+nested	var level: u32=1	var level: u32=0
+scope	if depth==0 or unscoped:	if depth==0 and unscoped:
+shadow	i==local or (depth	i!=local or (depth
+prefix	src: b"_")	src: b".")

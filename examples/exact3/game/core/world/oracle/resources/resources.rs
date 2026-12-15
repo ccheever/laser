@@ -100,3 +100,28 @@ fn rates() {
         sim.edit(|w| record(&[13, hz as u64, w.dt().to_bits() as u64, w.hz() as u64]));
     }
 }
+
+#[test]
+fn unwinding_releases_public_guards() {
+    let mut sim = Sim::new::<ResourceGame>((), 42, Identity::default()).unwrap();
+    sim.edit(|w| {
+        assert!(w.try_resource::<Counter>().is_none());
+        assert!(catch_unwind(AssertUnwindSafe(|| drop(w.resource_mut::<Counter>()))).is_err());
+        w.insert_resource(Counter { n: 9 });
+        let read = catch_unwind(AssertUnwindSafe(|| {
+            let _a = w.resource::<Counter>();
+            let _b = w.try_resource::<Counter>().unwrap();
+            panic!("two readers");
+        })).unwrap_err();
+        assert_eq!(read.downcast_ref::<&str>(), Some(&"two readers"));
+        let write = catch_unwind(AssertUnwindSafe(|| {
+            let mut r = w.resource_mut::<Counter>();
+            r.n += 1;
+            panic!("one writer");
+        })).unwrap_err();
+        assert_eq!(write.downcast_ref::<&str>(), Some(&"one writer"));
+        assert_eq!(w.resource::<Counter>().n, 10);
+        w.resource_mut::<Counter>().n += 2;
+        assert_eq!(w.try_resource::<Counter>().unwrap().n, 12);
+    });
+}

@@ -105,15 +105,15 @@ fn record(name: &str, plan: &Plan, sites: Option<&contract_lower::Sites>, render
         warnings = plain.clone()
     }
     for list in [&plain, &warnings] {
-        w.extend((list.len() as u32).to_le_bytes());
+        w.extend((projection::width(list.len())).to_le_bytes());
         for err in list {
             for n in [
                 err.span.line,
                 err.span.col,
                 err.span.end_col,
                 err.span.source_id,
-                err.id.len() as u32,
-                err.message.len() as u32,
+                projection::width(err.id.len()),
+                projection::width(err.message.len()),
             ] {
                 w.extend(n.to_le_bytes());
             }
@@ -225,6 +225,10 @@ fn repeated_target() -> Plan {
 }
 mod vectors;
 fn main() {
+    let limit = u32::MAX as usize;
+    assert_eq!(projection::checked_width(limit), Some(u32::MAX));
+    assert_eq!(projection::checked_width(limit + 1), None);
+    assert_eq!(projection::checked_width(usize::MAX), None);
     if std::env::args().nth(1).as_deref() == Some("--limits") {
         return vectors::limits();
     }

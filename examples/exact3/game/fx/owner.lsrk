@@ -9,7 +9,7 @@ fn fx_image(h: Arena[u32], edit image: Slice[u32]) -> bool:
 owner FxStore:
 	data: Arena[u32]=arena_new(0)
 
-	fn create_history(life, depth, points, spacing: u32, edit image: Slice[u32]) -> bool:
+	fn create_history(life: u64, depth, points, spacing: u32, edit image: Slice[u32]) -> bool:
 		facets no_gc, fuel
 		let n=fx_words(life:, depth:, points:, spacing: f32_from_bits(spacing))
 		if n==0 or n!=image.len or data.len!=0: return false

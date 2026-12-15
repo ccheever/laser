@@ -1,5 +1,4 @@
 file	line	was	became	reason
 catalogue.lsrk	33	<	<=	The only changed input length is 5. No carried name is empty so prop. cannot match in either program.
-columns.lsrk	114	<	<=	The accumulator already equals 1024 when the integer equals 1024.
-columns.lsrk	173	<	<=	Clamping at an equal endpoint preserves the fraction. Either sign of zero produces the same u32 millionths.
-columns.lsrk	174	>	>=	At the upper endpoint the numerator and denominator are unchanged. Equal signed zeros convert to the same u32 result.
+columns.lsrk	269	==	!=	Changing step==4 in has_rule cannot change the answer. A positive reply makes has_rule true. A zero reply makes both carried and dynamic false.
+columns.lsrk	307	false	true	The role request always passes zero deferred panels. Setting authored selects that same zero in the low word and leaves the high word unchanged.

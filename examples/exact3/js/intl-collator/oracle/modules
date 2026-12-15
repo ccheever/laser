@@ -11,6 +11,7 @@ types.lsrk
 blob.lsrk
 trie.lsrk
 context.lsrk
+numeric.lsrk
 elements.lsrk
 key.lsrk
 cache.lsrk

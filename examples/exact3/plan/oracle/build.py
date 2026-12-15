@@ -16,6 +16,6 @@ paths = groups.sources()
 subprocess.run([sys.executable,groups.src/'oracle/records.py',work/'all.lsrk'],cwd=work,check=True)
 imports = json.loads((work/'imports.json').read_text())
 print('Referenced integer records', len(imports['used']),flush=True)
-for name,args in [('imported',[]),('all',['--target=native64'])]:
+for name,args in [('imported',['--target=native64']),('all',['--target=native64'])]:
     subprocess.run([os.environ['LASER'],'build',name+'.lsrk',*args,'--lean','--release',
                     '--emit-abi',name+'abi','--static-lib','lib'+name+'.a'],cwd=work,check=True)

@@ -1,5 +1,5 @@
 from pathlib import Path
-import os
+import os, resource, subprocess, sys
 
 def measure(run, work, oracle):
     reference = (Path(os.environ['RUST_TREE'])/'contract/lower/src/sites.rs').read_text()
@@ -11,4 +11,10 @@ def measure(run, work, oracle):
         '-O','abi/sites.rs','-L','.','-l','static=sites')
     run('bench_build','rustc','--edition=2024','bench.rs','-O','-L','.',
         '--extern','cl_ffi=libcl_ffi.rlib')
-    print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
+    print(run('bench',sys.executable,'-B',oracle/'bench.py'))
+
+if __name__=='__main__':
+    # This interpreter has only the benchmark child, never the compiler.
+    subprocess.run(['./bench'],check=True)
+    rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    print('peak_rss_kib='+str(rss//1024 if sys.platform=='darwin' else rss))

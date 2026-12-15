@@ -1,10 +1,11 @@
 from pathlib import Path
 import shutil, os
-root = Path(os.environ["LANE_ROOT"])
+root = Path(os.environ["RUST_TREE"])
+s = Path(os.environ["S"])
 here = Path(__file__).parent
-work = root/"scratch/integrated"
+work = s/"integrated"
 work.mkdir(exist_ok=True)
-store=root/"rust/store"
+store=root/"store"
 members=["api","collection-api","collection","memory","files","web","sqlite"]
 for name in members:
     dest=work/name
@@ -28,7 +29,7 @@ version="0.1.0"
 license="MIT"
 edition="2021"
 ''')
-shutil.copyfile(root/"rust/Cargo.lock",work/"Cargo.lock")
+shutil.copyfile(root/"Cargo.lock",work/"Cargo.lock")
 boundary=work/"boundary"
 boundary.mkdir(exist_ok=True)
 (boundary/"Cargo.toml").write_text('''[package]
@@ -38,7 +39,7 @@ edition="2021"
 [lib]
 path="lib.rs"
 ''')
-shutil.copyfile(root/"scratch/native/collection.rs",boundary/"lib.rs")
+shutil.copyfile(s/"native/collection.rs",boundary/"lib.rs")
 (boundary/"build.rs").write_text('''fn main(){
  println!("cargo:rustc-link-search=native={}/native",std::env::var("S").unwrap());
  println!("cargo:rustc-link-lib=static=collection");

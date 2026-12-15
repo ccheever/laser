@@ -1,0 +1,23 @@
+pub fn test_gc_entities_limits() -> bool:
+	facets no_gc
+	var world: FixedArray[u32, 74]=fixed_new()
+	var rows: FixedArray[u64, 3]=fixed_new()
+	let w=world.as_mut_slice()
+	let live=rows.as_mut_slice()
+	live[0]=1
+	if gc_world_liveness(store: w.take(5), edit live:): return false
+	w[1]=3
+	if gc_world_liveness(store: w, edit live:): return false
+	w[1]=2
+	if gc_world_liveness(store: w, edit live: live.take_mut(1)): return false
+	if live[0]!=1: return false
+	live[1]=8
+	live[2]=9
+	w[6]=4294967294
+	w[7]=1
+	w[19]=12
+	if not gc_world_liveness(store: w, edit live:): return false
+	if live[0]!=8589934590 or live[1]!=0 or live[2]!=0: return false
+	w[1]=0
+	if not gc_world_liveness(store: w.take(6), edit live:): return false
+	return live[0]==0

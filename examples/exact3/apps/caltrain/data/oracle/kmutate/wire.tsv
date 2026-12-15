@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+wire.lsrk	6	1	>=	>	refused	6	if w.pos>=b.len:
+wire.lsrk	6	1	w.pos>=b.len	true	refused	12	if w.pos>=b.len:
+wire.lsrk	6	1	w.pos>=b.len	false	refused	13	if w.pos>=b.len:
+wire.lsrk	7	1	true	false	refused	18	w.failed=true
+wire.lsrk	8	1	false	true	refused	14	return false
+wire.lsrk	11	1	true	false	refused	17	return true
+wire.lsrk	14	1	<	<=	refused	1	for i in 0..<s.len:
+wire.lsrk	15	1	not ct_tag(edit b:, edit w:, v: s[i])	true	refused	22	if not ct_tag(edit b:, edit w:, v: s[i]): return false
+wire.lsrk	15	1	not	(removed)	refused	17	if not ct_tag(edit b:, edit w:, v: s[i]): return false
+wire.lsrk	15	1	not ct_tag(edit b:, edit w:, v: s[i])	false	refused	13	if not ct_tag(edit b:, edit w:, v: s[i]): return false
+wire.lsrk	15	1	false	true	refused	14	if not ct_tag(edit b:, edit w:, v: s[i]): return false
+wire.lsrk	16	1	true	false	refused	19	return true
+wire.lsrk	20	3	1	2	refused	14	var d: u32=1
+wire.lsrk	21	1	<=	<	refused	10	while d<=n/10:
+wire.lsrk	21	1	d<=n/10	false	refused	19	while d<=n/10:
+wire.lsrk	21	3	10	11	refused	12	while d<=n/10:
+wire.lsrk	23	1	d>0	false	refused	18	while d>0:
+wire.lsrk	23	1	>	>=	refused	11	while d>0:
+wire.lsrk	24	2	+	-	refused	14	let _=ct_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
+wire.lsrk	24	3	10	9	refused	10	let _=ct_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
+wire.lsrk	26	1	true	false	refused	20	return true
+wire.lsrk	31	1	<	<=	refused	1	for i in 0..<4:
+wire.lsrk	36	1	w.failed	true	refused	18	if w.failed: return false
+wire.lsrk	36	1	false	true	refused	19	if w.failed: return false
+wire.lsrk	36	1	w.failed	false	refused	14	if w.failed: return false
+wire.lsrk	37	2	-	+	refused	11	let n=w.pos-p-4
+wire.lsrk	37	2	-	+	refused	13	let n=w.pos-p-4
+wire.lsrk	37	3	4	5	refused	16	let n=w.pos-p-4
+wire.lsrk	38	1	<	<=	refused	1	for i in 0..<4:
+wire.lsrk	38	3	4	5	refused	11	for i in 0..<4:
+wire.lsrk	38	3	4	3	refused	12	for i in 0..<4:
+wire.lsrk	39	2	+	-	refused	9	b[p+i]=as_u8(n>>(8*i))
+wire.lsrk	39	2	>>	<<	refused	16	b[p+i]=as_u8(n>>(8*i))
+wire.lsrk	40	1	true	false	refused	7	return true
+wire.lsrk	50	1	<	<=	refused	1	for i in 0..<8:
+wire.lsrk	50	3	8	7	refused	6	for i in 0..<8:
+wire.lsrk	51	2	>>	<<	refused	19	let _=ct_tag(edit b:, edit w:, v: as_u8(bits>>as_u64(8*i)))
+wire.lsrk	52	1	true	false	SURVIVED	21	return true
+wire.lsrk	55	1	flag	true	refused	12	if flag: return ct_tag(edit b:, edit w:, v: 6)
+wire.lsrk	55	1	flag	false	refused	17	if flag: return ct_tag(edit b:, edit w:, v: 6)

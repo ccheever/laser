@@ -1,0 +1,36 @@
+// The host lends disjoint work and output storage. Refuse before publication.
+@export_abi
+pub fn ea_location_of(raw: Slice[u8], edit arena: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(raw)!=as_u64(raw.len): return -2
+	if arena.len<32: return -1
+	for i in 0..<32: arena[i]=0
+	arena[0]=32
+	let s=loc_lit(edit a: arena, b: raw)
+	if arena[1]!=0: return -1
+	let result=loc_location_of(edit a: arena, raw: s)
+	if arena[1]!=0: return -1
+	let n=loc_len(a: arena, s: result)
+	if dst.len<n: return -1
+	for i in 0..<n:
+		dst[i]=as_u8(loc_byte(a: arena, s: result, i: i))
+	return as_i64(n)
+
+// exact_collection_api::origin length-prefixes both UTF-8 strings, big endian.
+fn ea_hash_part(edit s: Slice[u32], part: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<4:
+		let prefix=op_byte(edit s:, v: part.len>>(24-i*8))
+	let content=op_update(edit s:, data: part, start: 0, n: part.len)
+
+@export_abi
+pub fn ea_collection_id(app, name: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(app)!=as_u64(app.len) or base_validate(name)!=as_u64(name.len): return -2
+	var s: FixedArray[u32,26]=fixed_new()
+	var digest: FixedArray[u8,32]=fixed_new()
+	let init=op_init(edit s: s.as_mut_slice())
+	let application=ea_hash_part(edit s: s.as_mut_slice(), part: app)
+	let collection=ea_hash_part(edit s: s.as_mut_slice(), part: name)
+	let done=op_final(edit s: s.as_mut_slice(), edit dst: digest.as_mut_slice())
+	return as_i64(s[0])

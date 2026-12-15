@@ -24,7 +24,7 @@ def run_tests(run,cargo,rust,work,env,harvest):
     log=run(target,'--test-threads=1','--nocapture')
     (work/(target.name+'.log')).write_text(log)
     print(log[-260:])
-    assert '13 passed; 0 failed; 0 ignored' in log
+    assert '18 passed; 0 failed; 0 ignored' in log
     return [r for s,r in sorted(re.findall('TRACE ([0-9]+) (.*)',log),key=lambda x:int(x[0]))]
 
 def trace(rows):

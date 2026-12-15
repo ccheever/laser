@@ -214,6 +214,12 @@ fn la_leaf_request_contract() -> u32:
 	w[5]=as_u64(LA_LEAF_SIZING_INTRINSIC)
 	w[19]=1
 	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=4 or d[0]!=2: return 92
+	// A fixed block and a min-content offer need a final, narrower read.
+	// Reuse the natural memo without asking the source for that baseline.
+	w[19]=0
+	w[44]=0
+	w[46]=as_u64(LA_AVAILABLE_MIN_CONTENT)
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=32 or d[2]!=2 or d[3]!=4 or d[11]!=0: return 95
 	return 0
 
 @export_abi

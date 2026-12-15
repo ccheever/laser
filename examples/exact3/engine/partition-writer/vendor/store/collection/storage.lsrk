@@ -1,0 +1,83 @@
+fn col_be32(edit dst: Slice[u8], at, value: u32) -> bool:
+	for i in 0..<4:
+		dst[at+i]=as_u8(value>>(24-i*8))
+	return true
+
+fn col_prefix(tag: u8, id: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<6: return 0
+	dst[0]=tag
+	dst[1]=1
+	let done=col_be32(edit dst:, at: 2, value: id)
+	return 6
+
+@export_abi
+pub fn col_collection_prefix(id: u32, edit dst: Slice[u8]) -> u32:
+	return col_prefix(tag: 67, id:, edit dst:)
+
+fn col_be64(edit dst: Slice[u8], at: u32, value: u64) -> bool:
+	for i in 0..<8:
+		dst[at+i]=as_u8(value>>as_u64(56-i*8))
+	return true
+
+fn col_u32(src: Slice[u8], at: u32) -> u32:
+	var v: u32=0
+	for i in 0..<4:
+		v=(v<<8)|as_u32(src[at+i])
+	return v
+
+fn col_u64(src: Slice[u8], at: u32) -> u64:
+	var v: u64=0
+	for i in 0..<8:
+		v=(v<<8)|as_u64(src[at+i])
+	return v
+
+fn col_copy(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> bool:
+	if at>dst.len or src.len>dst.len-at: return false
+	for i in 0..<src.len:
+		dst[at+i]=src[i]
+	return true
+
+fn col_eq(a,b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+@export_abi
+pub fn col_family_key(id: u32, family: u8, ordered: bool, edit dst: Slice[u8]) -> u32:
+	if dst.len<7 or (ordered and dst.len<11): return 0
+	let p=col_collection_prefix(id:, edit dst:)
+	dst[6]=family
+	if not ordered: return 7
+	let ok=col_be32(edit dst:, at: 7, value: 1)
+	return 11
+
+fn col_source(id: u32, suffix: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<6 or suffix.len>dst.len-6: return 0
+	let at=col_prefix(tag: 83, id:, edit dst:)
+	let ok=col_copy(edit dst:, at:, src: suffix)
+	return at+suffix.len
+
+@export_abi
+pub fn col_head_key(id: u32, edit dst: Slice[u8]) -> u32:
+	return col_source(id:, suffix: b"head", edit dst:)
+
+@export_abi
+pub fn col_state_key(id: u32, edit dst: Slice[u8]) -> u32:
+	return col_source(id:, suffix: b"state", edit dst:)
+
+@export_abi
+pub fn col_record_key(id: u32, name: Slice[u8], named: bool, edit dst: Slice[u8]) -> u32:
+	if name.len>1011 or (named and name.len==0): return 0
+	if dst.len<13+name.len: return 0
+	let at=col_source(id:, suffix: b"record/", edit dst:)
+	let ok=col_copy(edit dst:, at:, src: name)
+	return at+name.len
+
+@export_abi
+pub fn col_order_prefix(id: u32, prefix: Slice[u8], generation: u64, edit dst: Slice[u8]) -> u32:
+	if dst.len<19 or prefix.len>dst.len-19: return 0
+	let at=col_family_key(id:, family: 2, ordered: true, edit dst:)
+	let ok=col_copy(edit dst:, at:, src: prefix)
+	let saved=col_be64(edit dst:, at: at+prefix.len, value: generation)
+	return 19+prefix.len
