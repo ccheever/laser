@@ -81,11 +81,31 @@ def probe(root,work):
     for n,r in enumerate(rows):
         signature=f'(src: Slice[{r}],edit dst: Slice[{r}]) -> bool:\n\tfacets no_gc, fuel\n'
         copies+=f'\npub fn xtc_copy{n}'+signature+'\tif src.len==0 or dst.len==0: return false\n\tdst[0]=src[0]\n\treturn true\n'
-        tables+=f'\npub fn xtc_table{n}'+signature+f'\treturn xtc_copy{n}(src:,edit dst:)\n'
+        tables+=f'\n@export_abi\npub fn xtc_table{n}'+signature+f'\treturn xtc_copy{n}(src:,edit dst:)\n'
     (work/'copies.lsrk').write_text(copies)
     (work/'tables.lsrk').write_text(tables)
     call(laser,'check','tables.lsrk')
     result['row_signatures_checked']=len(rows)
+    call(laser,'build','tables.lsrk','--release','--lean','--emit-abi','.','--static-lib','libtables.a')
+    driver=['mod tables;', 'use tables::*;', 'fn main() {']
+    for n,(r,fields) in enumerate(rows.items()):
+        args=', '.join(f'{k}: {-(i+1) if kind.startswith("i") else i+1}'
+                       for i,(k,kind) in enumerate(fields))
+        driver.extend([
+            f'let row = {r} {{ {args} }};',
+            f'let blank = {r}::default();',
+            'let mut dst = [blank, blank];',
+            f'assert!(!xtc_table{n}(&[], &mut dst).unwrap());',
+            f'assert!(!xtc_table{n}(&[row], &mut []).unwrap());',
+            'assert_eq!(dst, [blank, blank]);',
+            f'assert!(xtc_table{n}(&[row, blank], &mut dst).unwrap());',
+            'assert_eq!(dst, [row, blank]);',
+        ])
+    (work/'loans.rs').write_text('\n'.join(driver+['}'])+'\n')
+    call('rustc','--edition=2021','loans.rs','-L','.','-l','static=tables','-o','loans')
+    call('./loans')
+    result['native_row_copies']=len(rows)
+    result['empty_row_refusals']=2*len(rows)
     call(laser,'build','consumer.lsrk','--release','--lean','--static-lib','records.a')
     if shutil.which('wasm-ld') and shutil.which('node'):
         call(laser,'build','consumer.lsrk','--release','--lean','--target=wasm32','-o','records.wasm')

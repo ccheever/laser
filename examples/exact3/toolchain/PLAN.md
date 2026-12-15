@@ -27,8 +27,9 @@ and import the declarations it uses directly. The executable probe
 in oracle/records.py initializes all 145 fields in two consumers,
 passes all 26 records by value, edits every field in the sibling and
 checks each result. The three test builds and Wasm agree. The check
-also type-checks paired read-only and mutable slice calls for all
-26 row types. These signatures require numeric fields. Passing
+also passes separate read-only and mutable slices through generated
+Rust bindings and two K modules. It checks a native copy, an untouched
+neighbor and both empty-slice refusals for all 26 row types. These signatures require numeric fields. Passing
 an individual public record also works with bool or nested fields.
 
 Keep the public host ABI on scalars and slices. Cross-file edits no

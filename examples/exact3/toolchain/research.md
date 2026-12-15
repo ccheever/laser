@@ -1353,7 +1353,9 @@ are still refused. The record test reads the declarations in the
 unchanged types.lsrk. It calls a sibling with each of the 26 record
 types, checks the original 145 fields, then edits and checks them all.
 It also checks signatures for immutable and mutable slices of each
-row type in separate modules. Those signatures have a compile check.
+row type in separate modules. A native Rust harness calls the generated
+bindings with empty inputs, empty outputs and two distinct rows. It
+checks every copied field, the unchanged neighbor and both refusals.
 The value and edit tests run under laser test and on Wasm.
 
 At e9af9bcb9 the seven alternating [process pairs](oracle/bench-335a4d45.txt)
