@@ -35,3 +35,37 @@ M3 disabled the refusal of a writes frame under `always`. The focused corpus inc
 ## Earlier 3. Vendored base
 
 The merged lead tree already contains the corrected 006 files. Each mode of check.sh runs the shared refresh tool in verification mode before the join. All four files matched 006 with zero copies. There is no private vendor directory in this group.
+
+## Additional mutations
+
+The full check uses `kmutate FILE.lsrk --root . --run 'python3 oracle/mutant.py' --max 1 --seed 1` for every file in sources.txt. oracle/mutate.sh sets the vector, shell and output paths. The supplemental sweep used `--max 2 --seed 20261215` on all 18 files. I replayed all 36 supplemental Wasm programs against the final committed frames, windows and capacity digest. The result was 35 refusals and one equivalent change. The sweeps can overlap and their totals are reported separately.
+
+| Surviving change during development | How the final checks distinguish it |
+|---|---|
+| store.lsrk line 70 accepts a colon before a nonterminal token | Component, routes and collection headers with and without a following token. The changed program failed at operation 68. |
+| entry.lsrk line 39 validates the text again on every step | An EOF-only property probe puts an invalid sentinel outside every token spelling. The standalone parser rejects the encoding. The trusted step reaches the dispatch refusal without scanning unused bytes. This is a private instrumentation probe. Production hosts still lend valid UTF-8. |
+| collections.lsrk line 391 combines two bad ranges with AND | The Wasm probe independently reverses the offsets and advances the split beyond the loan. It also checks both valid endpoints. |
+| route_path.lsrk line 40 treats any nonempty segment as a possible typed parameter | Six cases include `/docs:uint` and `/:docs:uint`. The previous mutant failed at call 2012, operation 105. |
+| collections.lsrk line 368 changes a flag supplied to query operation 0 | This operation returns the write lookahead before any use of that flag. Only operation 2 consults the flags. |
+
+mutation-survivors.tsv also records the reviewers' four equivalent changes, including A2. A2 swaps two references to the same identifier in an accepted `ended` option. None of those changes counts as a refused mutation.
+
+## Scale results
+
+The table gives one measurement at 4000 items in each workload on Linux x86-64. The work counters count tokens packed, cursor advances across calls including retries, and completed K ABI calls. All 35 comparisons passed. The full five-size series is in evidence.json.
+
+| Workload | Rust ms | Adapted ms | Packed tokens | Cursor advances | Calls |
+|---|---:|---:|---:|---:|---:|
+| `routes_decl` | 28.890 | 42.060 | 16007 | 57423 | 4009 |
+| `sequence` | 18.558 | 30.686 | 16013 | 80066 | 6 |
+| `task` | 12.946 | 11.528 | 16015 | 48458 | 4006 |
+| `resource` | 4.530 | 7.153 | 8010 | 15161 | 4007 |
+| `component` | 12.599 | 25.265 | 20007 | 82583 | 12006 |
+| `action_body` | 10.007 | 22.857 | 28005 | 30301 | 8004 |
+| `property_decl` | 13.090 | 11.210 | 12007 | 35045 | 4006 |
+
+## Verification
+
+I ran `./check.sh` from a fresh archive of b2bbf7778 with empty Cargo and Laser caches and compared SHA-256 snapshots of all 520 syntax files before and after the check. They agreed. The separate `./check.sh build` with RUST_TREE unset produced byte-identical joined K. The lead join of 105 sources also passed `laser check` in single-file and two-module forms.
+
+The full check passed 2262 three-arm tests, 18 file mutations, 37 targeted changes and 168 unmodified Cargo tests. It matched 4168 distinct harvested inputs, 521 focused sources, 14 direct regressions, three panic pairs, 20 million generated method inputs and one million byte cases. Wasm matched 2256 calls through each entry point, including 711 resumptions, 98 clause windows and 80970 short-loan checks. All 40 bypasses failed as intended. evidence.json records the exact pins, compiler checks, generated counts by method, host and scale series.

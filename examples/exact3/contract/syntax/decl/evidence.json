@@ -1,21 +1,26 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "module_sha256": "d5d5cd45d9310ec21b9f674f65e1d2757d67d61fd7d8265642ef2c3c9c443bdb",
+  "base": {
+    "files": 4,
+    "snapshot": "006"
+  },
+  "module_sha256": "54286471447e6ff92a49b8bfe4a874c8f724aa9a17e322700a31d10e53157f97",
   "rungs": {
     "1": {
       "commands": [
         "\"$LASER\" build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib \"$here/libdecl.a\" >build.log",
-        "\"$LASER\" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log"
+        "\"$LASER\" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_step --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log"
       ],
-      "approved": 3394,
-      "sites": 5602,
-      "residual": 2208
+      "approved": 3846,
+      "sites": 6276,
+      "residual": 2430
     },
     "2": {
       "commands": [
+        "export CARGO_PROFILE_RELEASE_LTO=off",
         "cargo build --offline --locked --release -p contract-syntax",
         "./clauses",
         "python3 oracle/harvest.py",
@@ -25,13 +30,17 @@
         "node oracle/wasm.js",
         "laser test tests.lsrk",
         "source oracle/generate.sh",
+        "./regressions",
+        "python3 oracle/bypasses.py",
+        "./scale",
+        "./generate 1000000",
         "source oracle/mutate.sh",
         "python3 oracle/semantic.py"
       ],
       "harvest_tests": 167,
       "parser_calls": 15141,
       "distinct_parser_sources": 4168,
-      "focused_sources": 470,
+      "focused_sources": 521,
       "byte_inputs": 1000000,
       "invalid_utf8": 786764,
       "panics": 3,
@@ -58,13 +67,314 @@
         "members_block": 1000000
       },
       "skips_rejected": 20,
-      "tests": 2115,
-      "trace_calls": 2109,
+      "fallbacks_rejected": 20,
+      "tool_stall_rejected": true,
+      "audit_regressions": 14,
+      "scale": {
+        "routes_decl": [
+          {
+            "n": 250,
+            "rust_us": 955,
+            "k_us": 1304,
+            "packed": 1007,
+            "steps": 3433,
+            "calls": 255
+          },
+          {
+            "n": 500,
+            "rust_us": 4949,
+            "k_us": 4306,
+            "packed": 2007,
+            "steps": 7069,
+            "calls": 506
+          },
+          {
+            "n": 1000,
+            "rust_us": 6842,
+            "k_us": 12461,
+            "packed": 4007,
+            "steps": 14327,
+            "calls": 1007
+          },
+          {
+            "n": 2000,
+            "rust_us": 11370,
+            "k_us": 24759,
+            "packed": 8007,
+            "steps": 28733,
+            "calls": 2008
+          },
+          {
+            "n": 4000,
+            "rust_us": 28890,
+            "k_us": 42060,
+            "packed": 16007,
+            "steps": 57423,
+            "calls": 4009
+          }
+        ],
+        "sequence": [
+          {
+            "n": 250,
+            "rust_us": 631,
+            "k_us": 744,
+            "packed": 1013,
+            "steps": 1018,
+            "calls": 2
+          },
+          {
+            "n": 500,
+            "rust_us": 1050,
+            "k_us": 5396,
+            "packed": 2013,
+            "steps": 4030,
+            "calls": 3
+          },
+          {
+            "n": 1000,
+            "rust_us": 2281,
+            "k_us": 8895,
+            "packed": 4013,
+            "steps": 12042,
+            "calls": 4
+          },
+          {
+            "n": 2000,
+            "rust_us": 9368,
+            "k_us": 14543,
+            "packed": 8013,
+            "steps": 32054,
+            "calls": 5
+          },
+          {
+            "n": 4000,
+            "rust_us": 18558,
+            "k_us": 30686,
+            "packed": 16013,
+            "steps": 80066,
+            "calls": 6
+          }
+        ],
+        "task": [
+          {
+            "n": 250,
+            "rust_us": 459,
+            "k_us": 629,
+            "packed": 1015,
+            "steps": 1772,
+            "calls": 252
+          },
+          {
+            "n": 500,
+            "rust_us": 3888,
+            "k_us": 1203,
+            "packed": 2015,
+            "steps": 4877,
+            "calls": 503
+          },
+          {
+            "n": 1000,
+            "rust_us": 4772,
+            "k_us": 2637,
+            "packed": 4015,
+            "steps": 11096,
+            "calls": 1004
+          },
+          {
+            "n": 2000,
+            "rust_us": 8712,
+            "k_us": 12438,
+            "packed": 8015,
+            "steps": 23547,
+            "calls": 2005
+          },
+          {
+            "n": 4000,
+            "rust_us": 12946,
+            "k_us": 11528,
+            "packed": 16015,
+            "steps": 48458,
+            "calls": 4006
+          }
+        ],
+        "resource": [
+          {
+            "n": 250,
+            "rust_us": 368,
+            "k_us": 476,
+            "packed": 510,
+            "steps": 517,
+            "calls": 254
+          },
+          {
+            "n": 500,
+            "rust_us": 586,
+            "k_us": 823,
+            "packed": 1010,
+            "steps": 1017,
+            "calls": 504
+          },
+          {
+            "n": 1000,
+            "rust_us": 1172,
+            "k_us": 1692,
+            "packed": 2010,
+            "steps": 3033,
+            "calls": 1005
+          },
+          {
+            "n": 2000,
+            "rust_us": 2310,
+            "k_us": 3335,
+            "packed": 4010,
+            "steps": 7073,
+            "calls": 2006
+          },
+          {
+            "n": 4000,
+            "rust_us": 4530,
+            "k_us": 7153,
+            "packed": 8010,
+            "steps": 15161,
+            "calls": 4007
+          }
+        ],
+        "component": [
+          {
+            "n": 250,
+            "rust_us": 698,
+            "k_us": 1310,
+            "packed": 1257,
+            "steps": 3258,
+            "calls": 752
+          },
+          {
+            "n": 500,
+            "rust_us": 1240,
+            "k_us": 2818,
+            "packed": 2507,
+            "steps": 8518,
+            "calls": 1503
+          },
+          {
+            "n": 1000,
+            "rust_us": 2652,
+            "k_us": 5982,
+            "packed": 5007,
+            "steps": 19078,
+            "calls": 3004
+          },
+          {
+            "n": 2000,
+            "rust_us": 5843,
+            "k_us": 11529,
+            "packed": 10007,
+            "steps": 40233,
+            "calls": 6005
+          },
+          {
+            "n": 4000,
+            "rust_us": 12599,
+            "k_us": 25265,
+            "packed": 20007,
+            "steps": 82583,
+            "calls": 12006
+          }
+        ],
+        "action_body": [
+          {
+            "n": 250,
+            "rust_us": 623,
+            "k_us": 1164,
+            "packed": 1755,
+            "steps": 1004,
+            "calls": 501
+          },
+          {
+            "n": 500,
+            "rust_us": 1203,
+            "k_us": 2174,
+            "packed": 3505,
+            "steps": 2004,
+            "calls": 1001
+          },
+          {
+            "n": 1000,
+            "rust_us": 2285,
+            "k_us": 4277,
+            "packed": 7005,
+            "steps": 6039,
+            "calls": 2002
+          },
+          {
+            "n": 2000,
+            "rust_us": 4713,
+            "k_us": 9319,
+            "packed": 14005,
+            "steps": 14122,
+            "calls": 4003
+          },
+          {
+            "n": 4000,
+            "rust_us": 10007,
+            "k_us": 22857,
+            "packed": 28005,
+            "steps": 30301,
+            "calls": 8004
+          }
+        ],
+        "property_decl": [
+          {
+            "n": 250,
+            "rust_us": 467,
+            "k_us": 674,
+            "packed": 757,
+            "steps": 1620,
+            "calls": 252
+          },
+          {
+            "n": 500,
+            "rust_us": 846,
+            "k_us": 4201,
+            "packed": 1507,
+            "steps": 3846,
+            "calls": 503
+          },
+          {
+            "n": 1000,
+            "rust_us": 1786,
+            "k_us": 4485,
+            "packed": 3007,
+            "steps": 8302,
+            "calls": 1004
+          },
+          {
+            "n": 2000,
+            "rust_us": 9864,
+            "k_us": 8590,
+            "packed": 6007,
+            "steps": 17215,
+            "calls": 2005
+          },
+          {
+            "n": 4000,
+            "rust_us": 13090,
+            "k_us": 11210,
+            "packed": 12007,
+            "steps": 35045,
+            "calls": 4006
+          }
+        ]
+      },
+      "wasm_step_calls": 2256,
+      "checkpoint_resumes": 711,
+      "tests": 2262,
+      "trace_calls": 2256,
       "clause_windows": 98,
-      "wasm_calls": 2207,
-      "wasm_capacity": 76075,
-      "mutations_refused": 52,
-      "semantic_seeds": 34,
+      "wasm_calls": 2354,
+      "wasm_capacity": 80970,
+      "mutations_refused": 55,
+      "semantic_seeds": 37,
       "kmutate_files": 18,
       "mutations": [
         {
@@ -75,9 +385,9 @@
         },
         {
           "file": "store.lsrk",
-          "line": "110",
-          "was": "==",
-          "became": "!="
+          "line": "155",
+          "was": "(code==119 or code==122) and cs_decl_is(tokens:, text:, idx: id, word: b\"modalOnCompact\")",
+          "became": "true"
         },
         {
           "file": "types.lsrk",
@@ -117,8 +427,8 @@
         },
         {
           "file": "task.lsrk",
-          "line": "80",
-          "was": "item==CS_NONE",
+          "line": "116",
+          "was": "a[root+7]!=CS_NONE",
           "became": "false"
         },
         {
@@ -129,15 +439,15 @@
         },
         {
           "file": "properties.lsrk",
-          "line": "247",
-          "was": "cs_p_at_punct(p:, tokens:, text:, word: b\"{\")",
-          "became": "true"
+          "line": "264",
+          "was": "cs_p_block_more(edit p:, tokens:)",
+          "became": "false"
         },
         {
           "file": "collections.lsrk",
-          "line": "256",
-          "was": "check201.status!=CS_OK",
-          "became": "false"
+          "line": "141",
+          "was": "check115.status!=CS_OK",
+          "became": "true"
         },
         {
           "file": "route_path.lsrk",
@@ -153,27 +463,27 @@
         },
         {
           "file": "routes.lsrk",
-          "line": "11",
-          "was": "name_result.status!=CS_OK",
+          "line": "7",
+          "was": "cs_p_at_ident(p:, tokens:, text:, word: b\"tab\")",
           "became": "false"
         },
         {
           "file": "binding.lsrk",
-          "line": "108",
-          "was": "v_result.status!=CS_OK",
-          "became": "false"
+          "line": "155",
+          "was": "not discard",
+          "became": "true"
         },
         {
           "file": "component.lsrk",
-          "line": "147",
-          "was": "res122.status!=CS_OK",
-          "became": "true"
+          "line": "66",
+          "was": "==",
+          "became": "!="
         },
         {
           "file": "entry.lsrk",
-          "line": "9",
-          "was": "op==42",
-          "became": "true"
+          "line": "39",
+          "was": "true",
+          "became": "false"
         }
       ]
     },
