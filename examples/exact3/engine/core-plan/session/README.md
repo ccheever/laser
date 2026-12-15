@@ -129,6 +129,24 @@ the output count in the low word. A short loan returns 6 in the
 high word. Rejected calls do not modify the loan. K owns the set
 for one call and drops it before the caller releases the input.
 
+The adapter passes the selected line lengths to op 49 in args. K
+reserves room for the headers and all packed bytes, returns the total
+word count and leaves the published sequence untouched. A capacity
+failure returns 6. Serialize other row changes with the interval from
+reservation through installation. A successful install calls op 9
+for each surviving line. A refused turn never publishes the batch.
+
+Op 50 reads the journal starting at the word offset supplied in word
+0. The output loan must have at least one word. On success word 0
+holds the total number of journal words. The remaining space receives
+as many consecutive words as fit. The offset may equal the total.
+An offset beyond the end returns 8. Each line starts with its UTF-8
+byte length in the high 32 bits of a header and zero in the low bits.
+Data words are little endian with zero padding in the last word.
+For a complete read, use a one-word sizing call, then a loan of the
+reported size plus one, with offset zero. The Rust adapter caches
+the decoded strings for the lifetime of the borrowed slice.
+
 ## Host geometry
 
 Op 27 replaces the complete geometry table. The key slice is the
@@ -224,8 +242,10 @@ no active timers. A malformed input returns 8.
 The mounted graph can call cp_session_armed with the same snapshot
 and an output buffer of one plus twice the timer count, skipping zero.
 The result then fits in one call. Rust retains the live slots, borrowed
-code and keys. The adapter initializes each slot through cp_clocks_init
-before the Rust gate step, which still processes key and gate effects.
+code and keys. The native overlay uses the clocks group's timer adapter with
+the same CpSession change key. K performs initialization, gate and
+key comparison, publication, due selection, stepping and completion.
+Rust supplies evaluator answers and runs the selected actions.
 
 Op 36 stores the optional change time on a mounted session. Word 0
 is presence (0 or 1) and word 1 holds the raw f64 bits. Op 37 reads
@@ -297,3 +317,48 @@ adapter keeps the Rust slice for the borrowed public view, with local
 argument indices as K tokens. It calls op 47 at restore and commit and
 op 48 for every mounted drain. The independent cp_session_command_order
 helper is still available to callers without a session.
+
+## Named resource views
+
+Op 33 also takes the resource declaration table in plan order. Asked
+parameters, value, snapshot and settled value all use the first match.
+Op 51 takes the pending and failed bits and a comparison tag. It returns
+0 to hide the value and 1 to expose it. With tag 0 it returns 2 if the
+caller must supply the stand-in for a pending value. A failed request
+always hides the value. For tag 1, words 3 and 4 carry f64 bits. For
+tag 2, the text loan concatenates two UTF-8 strings and word 3 gives
+the first byte length. Tag 4 takes two booleans. For any other Value
+pair use tag 3 and the host's structural equality bit in word 3.
+Only a pending value equal to its stand-in is hidden on this second
+call. The Rust graph still holds the cells and the borrowed results.
+
+## Pages, mutations and failure views
+
+Op 33 also searches the mutation table and the page table. For a page
+the caller supplies the name of the referenced resource. The result
+indexes that table, even when its row order differs from resource order.
+
+Op 52 takes five bits in words 0 through 4. They mark a failed head,
+a build with paging enabled, a declared paginated resource, a failed
+tail and a head-only snapshot. Word 0 returns 0 for no visible failure,
+1 for the head and 2 for the tail. Head failure takes precedence. A
+failed next page is visible to the failure list and read-target
+queries only when paging is enabled for that resource. The host still
+reads the graph cells and lends the selected message.
+
+## Live completion
+
+Op 53 takes ten input words. Word 0 selects ignored work (0), timer
+(1) or poll (2). Word 1 is its index. Word 2 is the number of timers
+or a bit indicating that the data book is present for polling.
+For timers, pack the five clock flags and the interval in word 3,
+interval in the upper half. Words 4 and 5 are armed and rearmed
+bits. Word 6 is the previous deadline. The final three words carry
+the nominal, done and cutoff timestamps. Use binary64 bits for times.
+
+Result 0 leaves state alone. Result 1 publishes the timer deadline
+from word 1. Result 2 forwards the completion to the mounted data
+book, which owns the polling schedule. The operation reads the
+currently committed timer slot after the action, including a change
+of key. The clocks group supplies cp_reschedule_live and the exact
+beat calculation.

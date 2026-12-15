@@ -1,4 +1,4 @@
-use crate::{abi, ct, fields::*, refusal::error, Compiled, Id, Refusal, Ring, Table, Tick};
+use crate::{abi, fields::*, refusal::error, Compiled, Id, Refusal, Ring, Table, Tick};
 use exact_game_core::math::{Pose, Vec3};
 use exact_game_core::{components, Owner};
 
@@ -51,66 +51,66 @@ pub struct Emit {
     pub earlier: Option<Generation>,
 }
 impl Emit {
-    const fn new(id: Id, burst: bool) -> Self {
+    fn new(id: Id, burst: bool) -> Self {
         let mut raw = [0; 19];
-        assert!(ct::fx_emit(id.0, burst, &mut raw));
+        assert!(abi::fx_emit(id.0, burst, &mut raw).unwrap());
         Self {
             now: unpack(raw),
             earlier: None,
         }
     }
-    pub const fn stream(id: Id) -> Self {
+    pub fn stream(id: Id) -> Self {
         Self::new(id, false)
     }
-    pub const fn burst(id: Id) -> Self {
+    pub fn burst(id: Id) -> Self {
         Self::new(id, true)
     }
-    const fn edit(mut self, op: u32, x: u32, y: u32) -> Self {
+    fn edit(mut self, op: u32, x: u32, y: u32) -> Self {
         let mut g = generation(&self.now, None);
-        assert!(ct::fx_generation_edit(&mut g, op, x, y));
+        assert!(abi::fx_generation_edit(&mut g, op, x, y).unwrap());
         self.now = unpack(g);
         self
     }
-    pub const fn at(self, tick: Tick) -> Self {
+    pub fn at(self, tick: Tick) -> Self {
         self.edit(1, tick.0 as u32, (tick.0 >> 32) as u32)
     }
-    pub const fn since(self, tick: Tick) -> Self {
+    pub fn since(self, tick: Tick) -> Self {
         self.at(tick)
     }
-    pub const fn until(self, tick: Tick) -> Self {
+    pub fn until(self, tick: Tick) -> Self {
         self.edit(2, tick.0 as u32, (tick.0 >> 32) as u32)
     }
-    pub const fn seed(self, seed: u32) -> Self {
+    pub fn seed(self, seed: u32) -> Self {
         self.edit(3, seed, 0)
     }
-    pub const fn earlier(mut self, earlier: Self) -> Self {
+    pub fn earlier(mut self, earlier: Self) -> Self {
         let mut prev = [0; 19];
-        assert!(ct::fx_earlier(&generation(&earlier.now, None), &mut prev));
+        assert!(abi::fx_earlier(&generation(&earlier.now, None), &mut prev).unwrap());
         self.earlier = Some(unpack(prev));
         self
     }
-    pub const fn phase(self, v: u8) -> Self {
+    pub fn phase(self, v: u8) -> Self {
         self.edit(4, v as u32, 0)
     }
-    pub const fn density(self, v: f32) -> Self {
+    pub fn density(self, v: f32) -> Self {
         self.edit(5, v.to_bits(), 0)
     }
-    pub const fn extent(self, v: f32) -> Self {
+    pub fn extent(self, v: f32) -> Self {
         self.edit(6, v.to_bits(), 0)
     }
-    pub const fn scale(self, v: f32) -> Self {
+    pub fn scale(self, v: f32) -> Self {
         self.edit(7, v.to_bits(), 0)
     }
-    pub const fn tint(self, v: [u8; 4]) -> Self {
+    pub fn tint(self, v: [u8; 4]) -> Self {
         self.edit(8, u32::from_le_bytes(v), 0)
     }
-    pub const fn layer(self, v: i32) -> Self {
+    pub fn layer(self, v: i32) -> Self {
         self.edit(9, v as u32, 0)
     }
-    pub const fn key(self, v: i32) -> Self {
+    pub fn key(self, v: i32) -> Self {
         self.edit(10, v as u32, 0)
     }
-    pub const fn order_y(self) -> Self {
+    pub fn order_y(self) -> Self {
         self.edit(11, 0, 0)
     }
 }
@@ -122,9 +122,9 @@ pub struct Trail {
     pub key: i32,
 }
 impl Trail {
-    pub const fn of(effect: Id) -> Self {
+    pub fn of(effect: Id) -> Self {
         let mut words = [0; 3];
-        assert!(ct::fx_trail_of(effect.0, &mut words));
+        assert!(abi::fx_trail_of(effect.0, &mut words).unwrap());
         Self {
             effect: Id(words[0]),
             layer: words[1] as i32,

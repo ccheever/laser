@@ -75,12 +75,12 @@ impl RecordView<'_> {
         let s = h[root + 5] as usize;
         PrimaryRecord {
             body: Row {
-                shape: h[r] as u32,
-                version: h[r + 1] as u32,
+                shape: u32::try_from(h[r]).expect("collection ABI range"),
+                version: u32::try_from(h[r + 1]).expect("collection ABI range"),
                 fields: self.values(h[r + 2]),
             },
             identity: Identity {
-                collection: h[i] as u32,
+                collection: u32::try_from(h[i]).expect("collection ABI range"),
                 key: self.values(h[i + 1]),
             },
             position: Position {
@@ -96,8 +96,8 @@ impl RecordView<'_> {
                     hash[..8].copy_from_slice(&h[a + 2].to_be_bytes());
                     hash[8..].copy_from_slice(&h[a + 3].to_be_bytes());
                     Summary {
-                        slot: h[a] as u32,
-                        length: h[a + 1] as u32,
+                        slot: u32::try_from(h[a]).expect("collection ABI range"),
+                        length: u32::try_from(h[a + 1]).expect("collection ABI range"),
                         hash,
                     }
                 })
@@ -123,6 +123,27 @@ impl PrimaryRecord {
                     return Ok(RecordView(&h).record());
                 }
                 13 => h.resize(h.len() * 2, 0),
+                code => return Err(invalid_status(code)),
+            }
+        }
+    }
+}
+impl RecordLoan {
+    pub(crate) fn frame(self, ticket: bool) -> Result<Vec<u8>, Invalid> {
+        let mut h = vec![0; 48 + 4 * self.meta.len() + self.bytes.len() / 8];
+        let mut dst = vec![0; 48 + 8 * self.meta.len() + self.bytes.len()];
+        loop {
+            match col_boundary::col_frame(&self.meta, &self.bytes, ticket, &mut h, &mut dst)
+                .map_err(|_| Invalid::Length)?
+            {
+                0 => {
+                    dst.truncate(h[6] as usize);
+                    return Ok(dst);
+                }
+                13 => {
+                    h.resize(2 * h.len(), 0);
+                    dst.resize(2 * dst.len(), 0)
+                }
                 code => return Err(invalid_status(code)),
             }
         }

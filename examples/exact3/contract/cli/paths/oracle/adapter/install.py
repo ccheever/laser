@@ -1,8 +1,9 @@
 """Install just the claimed bodies. Preserve the original inline tests."""
 from pathlib import Path
+import runpy
 
 here = Path(__file__).resolve().parent
-modules = ('root','workspace_policy','read','walk','exports')
+modules = ('root','workspace_policy','read','walk','exports','package')
 
 
 def install(tree, source, digest):
@@ -12,10 +13,7 @@ def install(tree, source, digest):
         assert (dest/name).read_text()==original
         if name=='resolve.rs':
             tests = original[original.index('#[cfg(test)]'):]
-            code = original[:original.index('pub(crate) fn lexical(')]
-            code += (here/'lexical.rs').read_text()
-            code += original[original.index('\n/// A `.contract` file'):original.index('pub(crate) fn package_entry(')]
-            code += (here/name).read_text()+'\n'+tests
+            code = runpy.run_path(str(here/'assemble.py'))['assemble'](original)
             assert code.endswith(tests)
         else:
             assert '#[cfg(test)]' not in original

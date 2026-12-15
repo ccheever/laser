@@ -110,7 +110,7 @@ without a key pool. The guard test now supplies an empty pool with a
 valid state and enough output space. The exact mutation is retained.
 
 
-The initial sample and the separate replay of each survivor are in
+The expanded sample and the separate replay of each survivor are in
 oracle/kmutate.tsv. The replay edits one line in a fresh source copy
 and runs `./check.sh mutate`. A dash means the initial check already
 refused the edit. The recheck refused every behavior-changing survivor.
@@ -132,3 +132,26 @@ and Wasm, a separate native guard case, 66 explicit mutation checks,
 cases and 1,007 enabled file-host tests. Nine additional paired samples
 are in oracle/paired-2f0700f0.csv. The generation medians were 22.735 ms
 Rust and 15.395 ms K. The allocation counts matched the first samples.
+
+## Archive audit
+
+The default sample now covers 40 faults per production file. Of 160
+changes, 144 failed initially and 13 more failed in the expanded replay.
+Three equivalent edits are explained in mutation-survivors.tsv. The
+new cases include invalid UTF-8 on either side of a comparison, exact
+and short message buffers, a key crossing 1,024 bytes, malformed registry
+and visitor loans, non-durable opens, refusal before publication and
+the first nested failure taking priority.
+
+The reference schedule generator and preview formatter come from the
+pinned source. The release comparison uses 1,000 seeds with 1,000 steps
+each, including the initial large commit and repeated takeovers. It
+compares complete step bytes. The formatting cases vary UTF-8 and
+lengths around byte 512. The private visitor tape has no stock Rust
+decoder, so a separate checked Rust cursor reads its three lengths.
+Valid commit packets go through stock Batch::new and the truncated
+packets must fail before publication. The runner also compares reply
+bytes, refusal text and Difference display. The adapter passes the
+visited row count at full width. For the private reference, even the
+unbounded range fits the offset loan. The generator has 277 initial
+keys and only the first takeover publishes two extra keys.

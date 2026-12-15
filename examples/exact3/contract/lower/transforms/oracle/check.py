@@ -57,7 +57,7 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*a=line.split('\t')
-        if tag=='command' and a[-1]=='-': a[-1]=''
+        if tag in ('command','admission') and a[-1]=='-': a[-1]=''
         if tag=='tag':
             test=f'cl_is_module_tag({lit(a[0])})=={a[1]}'
         elif tag in ('chrome','a11y','swipe'):
@@ -72,6 +72,9 @@ def replay(raw):
             test='cl_tx_replay_'+fn+'('+', '.join(k+': '+(x if k in ('chrome','changed','present') else lit(x)) for k,x in zip(labels.split(),a))+')'
         elif tag in ('vertical','loop'):
             test=f'cl_tx_replay_{tag}(data: {lit(a[0])}, expr: {lit(a[1])}, expected: {a[2]})'
+        elif tag=='admission':
+            labels='decl inferred compiled literal display schema code expected'
+            test='cl_tx_replay_admission('+', '.join(k+': '+(x if k in ('schema','code') else lit(x)) for k,x in zip(labels.split(),a))+')'
         elif tag=='bindings':
             labels='data rows attrs required supplied order written error'
             test='cl_tx_replay_bindings('+', '.join(k+': '+(x if k in ('supplied','written') else lit(x)) for k,x in zip(labels.split(),a))+')'

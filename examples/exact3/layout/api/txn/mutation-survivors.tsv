@@ -9,4 +9,4 @@ products.lsrk	139	status!=0 or result[0]!=stored	false	No edit intervenes betwee
 products.lsrk	184	and	or	For a single childless root with an empty base, successful diff always emits exactly one matching insert. Zero credit yields with zero ops. On that path both the finished flag and the matching-insert conjunction are false.
 products.lsrk	198	true	false	The fresh flag affects only the offset and exclusions in la_leaf_install. This product takes only result.size and both axes are independent of those two fields.
 undo.lsrk	80	>	>=	At equality live + 64 equals held. Both branches request append through that same index.
-publication.lsrk	54	false	true	Begin only reads the constructor action, determined entirely by root and question count. The inside bit is supplied anew on each answer.
+retirement.lsrk	74	>	>=	At first zero there is no pending children prefix. The first batch item overwrites the extra command with a fragment whose second word is unused. For an empty batch the slot lies above the published stack length. Neither path observes the scratch write.

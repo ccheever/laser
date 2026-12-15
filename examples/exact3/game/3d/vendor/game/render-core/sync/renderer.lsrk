@@ -1,0 +1,25 @@
+// Preserve refusal order. A confirmation fixes the format even after use.
+@export_abi
+pub fn rc_target_change(same,supported,fixed,used: bool) -> u32:
+	if same: return 0
+	if not supported: return 1
+	if fixed or used: return 2
+	return 3
+
+@export_abi
+pub fn rc_sample_change(same,used: bool) -> u32:
+	if same: return 0
+	if used: return 1
+	return 2
+
+@export_abi
+pub fn rc_admit_producer(named,pipeline: bool, payload: u64) -> u32:
+	if not named: return 1
+	if not pipeline: return 2
+	if payload%4!=0: return 3
+	return 0
+
+@export_abi
+pub fn rc_view_key(view: u32, shared: bool) -> u32:
+	if shared: return 0
+	return view

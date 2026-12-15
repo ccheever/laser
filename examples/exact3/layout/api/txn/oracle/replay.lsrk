@@ -5,7 +5,7 @@ fn la_txn_replay_turn(count: u32, commit: bool, polls: Slice[u32]) -> bool:
 	var m: FixedArray[u64, 256]=fixed_new()
 	var h: FixedArray[u64, 2048]=fixed_new()
 	var log: FixedArray[u64, 3072]=fixed_new()
-	var dirty: FixedArray[u64, 16]=fixed_new()
+	var dirty: FixedArray[u64, 32]=fixed_new()
 	var crossed: FixedArray[u64, 16]=fixed_new()
 	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
 	let style=la_box_style_default()
@@ -40,7 +40,7 @@ fn la_txn_fixed_roots(n: u32, roots: Slice[u64], edit receipts: Slice[u64], full
 	var m: FixedArray[u64, 3800]=fixed_new()
 	var h: FixedArray[u64, 1024]=fixed_new()
 	var crossed: FixedArray[u64, 66]=fixed_new()
-	var dirty: FixedArray[u64, 66]=fixed_new()
+	var dirty: FixedArray[u64, 132]=fixed_new()
 	var log: FixedArray[u64, 1056]=fixed_new()
 	var heap: FixedArray[u64, 132]=fixed_new()
 	var marks: FixedArray[u64, 768]=fixed_new()
@@ -51,11 +51,12 @@ fn la_txn_fixed_roots(n: u32, roots: Slice[u64], edit receipts: Slice[u64], full
 		if not root.present or root.node.index!=i: return false
 	let _=la_tree_drop(edit h: h.as_mut_slice(), id:)
 	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	var index: FixedArray[u64, 132]=fixed_new()
 	var v=la_txn_validation()
 	var totals=la_txn_result(LaSpan(start: 0, count: 0))
 	var b=la_budget_new(65535)
 	while true:
-		let action=la_txn_validate_step(edit t:, edit v:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), roots:, observed: roots.take(0), edit marks: marks.as_mut_slice(), edit heap: heap.as_mut_slice(), edit budget: b)
+		let action=la_txn_validate_step(edit t:, edit v:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), roots:, observed: roots.take(0), edit index: index.as_mut_slice(), edit marks: marks.as_mut_slice(), edit heap: heap.as_mut_slice(), edit budget: b)
 		if action==3: break
 		if action!=1 or v.target>=roots.len/4: return false
 		let key=v.node

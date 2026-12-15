@@ -127,6 +127,8 @@ def index(data):
     run(2,'env',f'OUT_DIR={WORK}/abi','rustc','--cfg','test','--edition=2024',
         '-Adead_code',ROOT/'oracle/anchor_probe.rs','-Lnative=abi','-lstatic=cpindex','-o','anchor_probe')
     output=run(2,'./anchor_probe')
+    displays,=re.findall(r"^(\d+) error displays matched$",output,re.M)
+    evidence['rungs']['2'][-1]['error_displays']=int(displays)
     cases,=re.findall(r'^(\d+) refused replacements matched$',output,re.M)
     evidence['rungs']['2'][-1]['cases']=int(cases)
     membership,=re.findall(r"^(\d+) membership operations matched$",output,re.M)

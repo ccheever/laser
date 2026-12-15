@@ -1,0 +1,379 @@
+// The largest deviation is 64*255. Even the four-term product of
+// covariance and a rescaled axis is below 4*64*(64*255)^2*1024.
+// Division rounded down implements arithmetic right shift on negatives.
+const AB_W2: Slice[u8]=b"\x00\x15\x2b\x40"
+const AB_W4: Slice[u8]=b"\x00\x04\x09\x0d\x11\x15\x1a\x1e\x22\x26\x2b\x2f\x33\x37\x3c\x40"
+
+fn ab_mag64(x: i64) -> i64:
+	if x<0: return 0-x
+	return x
+
+fn ab_scale(value, peak, bound: i64) -> i64:
+	if peak<=bound: return value
+	var m=peak
+	var v=value
+	for i in 0..<63:
+		if m<bound: break
+		m=m/2
+		if v<0: v=(v-1)/2
+		else: v=v/2
+	return v
+
+fn ab_scale_axis(edit axis: Slice[i64]) -> bool:
+	var peak: i64=0
+	for j in 0..<4:
+		let x=ab_mag64(axis[j])
+		if x>peak: peak=x
+	for j in 0..<4:
+		axis[j]=ab_scale(value:axis[j], peak:, bound:1024)
+	return peak!=0
+
+fn ab_principal(px: Slice[u8], stride,w,h: u32, edit ends: Slice[u32]) -> bool:
+	var sums: FixedArray[i64,4]=fixed_new()
+	var cov: FixedArray[i64,16]=fixed_new()
+	var axis: FixedArray[i64,4]=fixed_new()
+	let n=w*h
+	for j in 0..<n:
+		let at=(j/w*stride+j%w)*4
+		for c in 0..<4: sums[c]+=as_i64(px[at+c])
+	var far: i64= -1
+	for j in 0..<n:
+		let at=(j/w*stride+j%w)*4
+		var d: FixedArray[i64,4]=fixed_new()
+		var dist: i64=0
+		for c in 0..<4:
+			d[c]=as_i64(px[at+c])*as_i64(n)-sums[c]
+			dist+=d[c]*d[c]
+		if dist>far:
+			far=dist
+			for c in 0..<4: axis[c]=d[c]
+		for k in 0..<16:
+			cov[k]+=d[k/4]*d[k%4]
+	if not ab_scale_axis(edit axis:axis.as_mut_slice()):
+		for i in 0..<8: ends[i]=as_u32(px[i/2])
+		return false
+	for iter in 0..<6:
+		var next: FixedArray[i64,4]=fixed_new()
+		for a in 0..<4:
+			var acc: i64=0
+			for b in 0..<4: acc+=cov[4*a+b]*axis[b]
+			next[a]=ab_scale(value:acc, peak:ab_mag64(acc), bound:1099511627776)
+		if not ab_scale_axis(edit axis:next.as_mut_slice()): break
+		for c in 0..<4: axis[c]=next[c]
+	var low: i64=2000000
+	var high: i64= -2000000
+	for j in 0..<n:
+		let at=(j/w*stride+j%w)*4
+		var v: i64=0
+		for c in 0..<4: v+=as_i64(px[at+c])*axis[c]
+		if v<low:
+			low=v
+			for c in 0..<4: ends[2*c]=as_u32(px[at+c])
+		if v>high:
+			high=v
+			for c in 0..<4: ends[2*c+1]=as_u32(px[at+c])
+	return true
+
+fn ab_clamp_ratio(num, den: i64) -> u32:
+	if num<=0: return 0
+	let v=(num+den/2)/den
+	if v>255: return 255
+	return as_u32(v)
+
+// At most 64 rows with weights in 0..64. Matrix coefficients are
+// bounded by 2^18 and the right hand side by 2^20.
+fn ab_refine(px: Slice[u8], weights: Slice[u32], stride,w,h: u32, edit ends: Slice[u32]) -> bool:
+	var aa: i64=0
+	var bb: i64=0
+	var ab: i64=0
+	var left: FixedArray[i64,4]=fixed_new()
+	var right: FixedArray[i64,4]=fixed_new()
+	for j in 0..<w*h:
+		let i=j/w*stride+j%w
+		let b=as_i64(weights[i])
+		let a=64-b
+		aa+=a*a
+		bb+=b*b
+		ab+=a*b
+		for c in 0..<4:
+			let v=as_i64(px[i*4+c])
+			left[c]+=a*v
+			right[c]+=b*v
+	let det=aa*bb-ab*ab
+	if det<=0: return false
+	for c in 0..<4:
+		ends[c*2]=ab_clamp_ratio(num:(bb*left[c]-ab*right[c])*64, den:det)
+		ends[c*2+1]=ab_clamp_ratio(num:(aa*right[c]-ab*left[c])*64, den:det)
+	return true
+
+fn ab_error(px: Slice[u8], i: u32, ends: Slice[u32], weight: u32) -> u32:
+	var cost: u32=0
+	for c in 0..<4:
+		let v=((64-weight)*ends[2*c]+weight*ends[2*c+1]+32)>>6
+		let d=as_i32(v)-as_i32(px[4*i+c])
+		cost+=as_u32(d*d)
+	return cost
+
+fn ab_assign(px: Slice[u8], ends: Slice[u32], table: Slice[u8], w,h: u32, edit grid: Slice[u32]) -> u32:
+	var total: u32=0
+	for i in 0..<16:
+		var best: u32=4294967295
+		for q in 0..<table.len:
+			let cost=ab_error(px:, i:, ends:, weight:as_u32(table[q]))
+			if cost<best:
+				grid[i]=q
+				best=cost
+		if i%4<w and i/4<h: total+=best
+	return total
+
+fn ab_swap_pair(edit ends: Slice[u32]) -> bool:
+	for i in 0..<4:
+		let temp=ends[i*2]
+		ends[i*2]=ends[i*2+1]
+		ends[i*2+1]=temp
+	return true
+
+fn ab_order_grid(edit ends: Slice[u32], edit grid: Slice[u32]) -> bool:
+	if ends[1]+ends[3]+ends[5]>=ends[0]+ends[2]+ends[4]: return false
+	let _=ab_swap_pair(edit ends:)
+	for i in 0..<16: grid[i]=3-grid[i]
+	return true
+
+fn ab_pack_grid(ends, grid: Slice[u32], edit dst: Slice[u8]) -> bool:
+	for i in 0..<16: dst[i]=0
+	dst[0]=66
+	dst[1]=128
+	dst[2]=1
+	for i in 0..<8:
+		dst[2+i]=as_u8(as_u32(dst[2+i])|(ends[i]<<1))
+		dst[3+i]=as_u8(ends[i]>>7)
+	for i in 0..<16:
+		let q=((grid[i]&1)<<1)|(grid[i]>>1)
+		let at=15-i/4
+		dst[at]=as_u8(as_u32(dst[at])|(q<<(6-(i%4)*2)))
+	return true
+
+fn ab_pack_bc(ends, grid: Slice[u32], edit dst: Slice[u8]) -> bool:
+	for i in 0..<16: dst[i]=0
+	dst[0]=64
+	for i in 0..<8:
+		let value=ends[i]>>1
+		for j in 0..<7:
+			let p=7+i*7+j
+			dst[p/8]=as_u8(as_u32(dst[p/8])|(((value>>j)&1)<<(p%8)))
+	dst[7]=as_u8(as_u32(dst[7])|((ends[0]&1)<<7))
+	dst[8]=as_u8((ends[1]&1)|(grid[0]<<1))
+	for i in 1..<16:
+		let p=8+i/2
+		dst[p]=as_u8(as_u32(dst[p])|(grid[i]<<((i%2)*4)))
+	return true
+
+fn ab_bc(px: Slice[u8], ends: Slice[u32], w,h: u32, edit dst: Slice[u8]) -> bool:
+	var best: u32=4294967295
+	var colours: FixedArray[u32,8]=fixed_new()
+	var grid: FixedArray[u32,16]=fixed_new()
+	for k in 0..<4:
+		var trial: FixedArray[u32,8]=fixed_new()
+		for i in 0..<8:
+			var bit=k%2
+			if k>=2 and i%2==1: bit=1-bit
+			var q=(ends[i]+1-bit)>>1
+			if q>127: q=127
+			trial[i]=q*2+bit
+		var indices: FixedArray[u32,16]=fixed_new()
+		let cost=ab_assign(px:, ends:trial.as_slice(), table:AB_W4, w:, h:, edit grid:indices.as_mut_slice())
+		if cost<best:
+			best=cost
+			for i in 0..<8: colours[i]=trial[i]
+			for i in 0..<16: grid[i]=indices[i]
+	if grid[0]>=8:
+		let _=ab_swap_pair(edit ends:colours.as_mut_slice())
+		for i in 0..<16: grid[i]=15-grid[i]
+	return ab_pack_bc(ends:colours.as_slice(), grid:grid.as_slice(), edit dst:)
+
+fn ab_block4(px: Slice[u8], table: Slice[u8], w,h: u32, edit dst: Slice[u8]) -> bool:
+	var ends: FixedArray[u32,8]=fixed_new()
+	var grid: FixedArray[u32,16]=fixed_new()
+	if ab_principal(px:, stride:4, w:, h:, edit ends:ends.as_mut_slice()):
+		let cost=ab_assign(px:, ends:ends.as_slice(), table:, w:, h:, edit grid:grid.as_mut_slice())
+		var weights: FixedArray[u32,16]=fixed_new()
+		for i in 0..<16: weights[i]=as_u32(table[grid[i]])
+		var trial: FixedArray[u32,8]=fixed_new()
+		if ab_refine(px:, weights:weights.as_slice(), stride:4, w:, h:, edit ends:trial.as_mut_slice()):
+			let updated=ab_assign(px:, ends:trial.as_slice(), table:, w:, h:, edit grid:weights.as_mut_slice())
+			if updated<cost:
+				for i in 0..<8: ends[i]=trial[i]
+				for i in 0..<16: grid[i]=weights[i]
+	else if table.len==4:
+		return ab_encode_void_extent(rgba:px, edit dst:)
+	if table.len==16: return ab_bc(px:, ends:ends.as_slice(), w:, h:, edit dst:)
+	let _=ab_order_grid(edit ends:ends.as_mut_slice(), edit grid:grid.as_mut_slice())
+	return ab_pack_grid(ends:ends.as_slice(), grid:grid.as_slice(), edit dst:)
+
+// Each tap packs a 4-bit grid index and a weight in sixteenths.
+fn ab_taps(edit taps: Slice[u32]) -> bool:
+	for i in 0..<64:
+		let x=(438*(i%8)+32)>>6
+		let y=(438*(i/8)+32)>>6
+		let a=x&15
+		let b=y&15
+		let d=(a*b+8)>>4
+		let p=(x>>4)+4*(y>>4)
+		var right: u32=1
+		var down: u32=4
+		if p%4==3: right=0
+		if p>=12: down=0
+		taps[i*4]=p+16*(16+d-a-b)
+		taps[i*4+1]=p+right+16*(a-d)
+		taps[i*4+2]=p+down+16*(b-d)
+		taps[i*4+3]=p+right+down+16*d
+	return true
+
+fn ab_fill(taps, grid: Slice[u32], i: u32) -> u32:
+	var total: u32=8
+	for j in 0..<4:
+		let tap=taps[4*i+j]
+		total+=as_u32(AB_W2[grid[tap&15]])*(tap>>4)
+	return total>>4
+
+fn ab_grid_start(px: Slice[u8], ends, taps: Slice[u32], w,h: u32, edit grid: Slice[u32]) -> bool:
+	var num: FixedArray[u32,16]=fixed_new()
+	var den: FixedArray[u32,16]=fixed_new()
+	var dir: FixedArray[i32,4]=fixed_new()
+	var length: i32=0
+	for c in 0..<4:
+		dir[c]=as_i32(ends[2*c+1])-as_i32(ends[2*c])
+		length+=dir[c]*dir[c]
+	for j in 0..<w*h:
+		let i=j/w*8+j%w
+		var dot: i32=0
+		for c in 0..<4: dot+=(as_i32(px[i*4+c])-as_i32(ends[c*2]))*dir[c]
+		var ideal: u32=0
+		if dot>0 and length>0: ideal=as_u32((dot*64+length/2)/length)
+		if ideal>64: ideal=64
+		for k in 0..<4:
+			let entry=taps[i*4+k]
+			let index=entry&15
+			num[index]+=ideal*(entry>>4)
+			den[index]+=entry>>4
+	for i in 0..<16:
+		var target: u32=0
+		if den[i]>0: target=(num[i]+den[i]/2)/den[i]
+		var best: i64=65
+		for q in 0..<4:
+			let dist=ab_mag64(as_i64(target)-as_i64(AB_W2[q]))
+			if dist<best:
+				best=dist
+				grid[i]=q
+	return true
+
+fn ab_grid_cost(px: Slice[u8], ends, taps, grid: Slice[u32], w,h,node: u32) -> u32:
+	var total: u32=0
+	for j in 0..<w*h:
+		let i=j/w*8+j%w
+		var affected=node==16
+		if not affected:
+			for k in 0..<4:
+				let entry=taps[i*4+k]
+				if (entry&15)==node and entry>=16: affected=true
+		if affected:
+			let weight=ab_fill(taps:, grid:, i:)
+			total+=ab_error(px:, i:, ends:, weight:)
+	return total
+
+fn ab_grid_search(px: Slice[u8], ends, taps: Slice[u32], w,h: u32, edit grid: Slice[u32]) -> bool:
+	for round_index in 0..<2:
+		var changed=false
+		for node in 0..<16:
+			let original=grid[node]
+			var pick=original
+			var best: u32=4294967295
+			for q in 0..<4:
+				grid[node]=q
+				let e=ab_grid_cost(px:, ends:, taps:, grid:, w:, h:, node:)
+				if e<best:
+					best=e
+					pick=q
+			grid[node]=pick
+			if pick!=original: changed=true
+		if not changed: break
+	return true
+
+fn ab_block8(px: Slice[u8], w,h: u32, edit dst: Slice[u8]) -> bool:
+	var ends: FixedArray[u32,8]=fixed_new()
+	if not ab_principal(px:, stride:8, w:, h:, edit ends:ends.as_mut_slice()):
+		return ab_encode_void_extent(rgba:px, edit dst:)
+	var grid: FixedArray[u32,16]=fixed_new()
+	let _=ab_order_grid(edit ends:ends.as_mut_slice(), edit grid:grid.as_mut_slice())
+	var taps: FixedArray[u32,256]=fixed_new()
+	let _=ab_taps(edit taps:taps.as_mut_slice())
+	let _=ab_grid_start(px:, ends:ends.as_slice(), taps:taps.as_slice(), w:, h:, edit grid:grid.as_mut_slice())
+	var weights: FixedArray[u32,64]=fixed_new()
+	for i in 0..<64: weights[i]=ab_fill(taps:taps.as_slice(), grid:grid.as_slice(), i:)
+	var trial: FixedArray[u32,8]=fixed_new()
+	if ab_refine(px:, weights:weights.as_slice(), stride:8, w:, h:, edit ends:trial.as_mut_slice()):
+		let old=ab_grid_cost(px:, ends:ends.as_slice(), taps:taps.as_slice(), grid:grid.as_slice(), w:, h:, node:16)
+		var alt: FixedArray[u32,16]=fixed_new()
+		for j in 0..<16: alt[j]=grid[j]
+		let _=ab_order_grid(edit ends:trial.as_mut_slice(), edit grid:alt.as_mut_slice())
+		let new_cost=ab_grid_cost(px:, ends:trial.as_slice(), taps:taps.as_slice(), grid:alt.as_slice(), w:, h:, node:16)
+		if new_cost<old:
+			for j in 0..<8: ends[j]=trial[j]
+			for j in 0..<16: grid[j]=alt[j]
+	let _=ab_grid_search(px:, ends:ends.as_slice(), taps:taps.as_slice(), w:, h:, edit grid:grid.as_mut_slice())
+	return ab_pack_grid(ends:ends.as_slice(), grid:grid.as_slice(), edit dst:)
+
+@export_abi
+pub fn ab_compress_block(px: Slice[u8], enc,w,h: u32, edit dst: Slice[u8]) -> bool:
+	let size=ga_block(enc)
+	if dst.len<16 or px.len<size*size*4 or w>size or h>size: return false
+	if enc==1: return ab_block4(px:, table:AB_W2, w:, h:, edit dst:)
+	if enc==2: return ab_block8(px:, w:, h:, edit dst:)
+	if enc==3: return ab_block4(px:, table:AB_W4, w:, h:, edit dst:)
+	return false
+
+fn ab_extract_block(src: Slice[u8], side, x,y,bs: u32, edit px: Slice[u8]) -> bool:
+	for j in 0..<bs:
+		var row=y+j
+		if row>=side: row=side-1
+		for i in 0..<bs:
+			var col=x+i
+			if col>=side: col=side-1
+			for c in 0..<4: px[4*(j*bs+i)+c]=src[4*(row*side+col)+c]
+	return true
+
+fn ab_encode_level(src: Slice[u8], side,enc: u32, edit dst: Slice[u8]) -> u32:
+	let bs=ga_block(enc)
+	let count=(side+bs-1)/bs
+	var px: FixedArray[u8,256]=fixed_new()
+	for i in 0..<count*count:
+		let x=i%count*bs
+		let y=i/count*bs
+		let _=ab_extract_block(src:, side:, x:, y:, bs:, edit px:px.as_mut_slice())
+		var w=side-x
+		var h=side-y
+		if w>bs: w=bs
+		if h>bs: h=bs
+		let _=ab_compress_block(px:px.as_slice(), enc:, w:, h:, edit dst:dst.tail_mut(i*16))
+	return count*count*16
+
+@export_abi
+pub fn ab_encode_chain(src: Slice[u8], size,srgb,enc: u32, edit dst: Slice[u8]) -> i64:
+	if ga_class(size)==GA_NONE: return -1
+	if ga_chain_bytes(enc:0, side:size)!=as_u64(src.len): return -2
+	if enc>3 or srgb>1: return -4
+	let need=16+ga_chain_bytes(enc:, side:size)
+	if need>as_u64(dst.len): return as_i64(need)
+	if enc==0:
+		if ga_write_mips(enc:, size:, srgb:, src:, edit dst:)!=0: return -3
+		return as_i64(need)
+	var p: u32=16
+	var offset: u32=0
+	let n=ga_levels(size)
+	for i in 0..<n:
+		let side=size>>i
+		p+=ab_encode_level(src:src.tail(offset), side:, enc:, edit dst:dst.tail_mut(p))
+		offset+=side*side*4
+	if as_u64(p)!=need: return -4
+	let _=ga_mip_header(enc:, cls:ga_class(size), srgb:, edit dst:)
+	return as_i64(need)

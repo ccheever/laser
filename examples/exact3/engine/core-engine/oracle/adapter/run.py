@@ -112,9 +112,10 @@ def run_integrated(c, target):
             marker = 'error[E0063]: missing field `clipboard` in initializer of `Links`'
             assert marker in output and 'core-link/tests/fixtures/body.expr:1:1' in output, output[-2000:]
             stock_args = args + ['--test', 'contract']
-            stock = subprocess.run(stock_args, cwd=c.rust, capture_output=True, text=True)
+            stock_env = dict(os.environ, CARGO_TARGET_DIR=str(c.target / 'core-engine' / 'stock'))
+            stock = subprocess.run(stock_args, cwd=c.rust, capture_output=True, text=True, env=stock_env)
             assert stock.returncode and marker in stock.stderr
-            results['commands'].append('stock ' + ' '.join(stock_args))
+            results['commands'].append('stock CARGO_TARGET_DIR=$CARGO_TARGET_DIR/core-engine/stock ' + ' '.join(stock_args))
             assert re.findall(r'error\[E[0-9]+\]', output) == ['error[E0063]']
             assert 'core-link/tests/fixtures/body.expr:1:1' in stock.stderr
             results['stock_exit'] = stock.returncode

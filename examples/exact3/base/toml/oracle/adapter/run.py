@@ -46,7 +46,7 @@ serde_json="1"
     bridge=(src/"bridge.rs").read_text()
     for call,early in [("position","(0,0)"),("parse","Ok(Spanned::new(0..0,DeTable::new()))")]:
         offset=bridge.index("{", bridge.index("pub fn "+call+"("))+1
-        bridge=bridge[:offset]+f'\\n    if std::env::var_os("SKIP_TOML_{call}").is_some() {{ return {early}; }}'+bridge[offset:]
+        bridge=bridge[:offset]+f'\n    if std::env::var_os("SKIP_TOML_{call}").is_some() {{ return {early}; }}'+bridge[offset:]
     (dest/"src/bridge.rs").write_text(bridge)
     lib=dest/"src/lib.rs"
     lib.write_text(lib.read_text()+"\nmod bridge;\n")

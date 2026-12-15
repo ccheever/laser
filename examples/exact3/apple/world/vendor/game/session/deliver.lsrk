@@ -1,0 +1,120 @@
+const GS_KEPT: u64=64
+
+// The unit of retention is a delivery, even if it has zero or many entries.
+@export_abi
+pub fn gs_first(first, next: u64, readers: Slice[u64]) -> u64:
+	var low=next
+	for i in 0..<readers.len:
+		if readers[i]<low: low=readers[i]
+	if low<first: low=first
+	if next>GS_KEPT and next-GS_KEPT>low: low=next-GS_KEPT
+	return low
+
+@export_abi
+pub fn gs_partition(numbers: Slice[u64], first: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=numbers.len
+	// A u32 interval can be halved at most 32 times.
+	for step in 0..<32:
+		if lo==hi: return lo
+		let mid=lo+(hi-lo)/2
+		if numbers[mid]<first: lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn gs_unread(numbers, readers: Slice[u64], index: u32, first: u64, same, unowned, lost_only: bool) -> GsUnread:
+	facets fuel
+	if index>=readers.len and unowned: return GsUnread(lost: 0, start: 0, valid: 2)
+	if index>=readers.len or (not same and not unowned):
+		return GsUnread(lost: 0, start: 0, valid: 0)
+	let at=readers[index]
+	var lost: u64=0
+	if first>at: lost=first-at
+	var start=gs_partition(numbers:, first: at)
+	if lost>0 and lost_only: start=numbers.len
+	return GsUnread(lost:, start:, valid: 1)
+
+@export_abi
+pub fn gs_ack(edit readers: Slice[u64], index: u32, next: u64) -> bool:
+	if index>=readers.len: return false
+	readers[index]=next
+	return true
+
+// Each callback receives a borrowed owner and a range. A successful return
+// permits acknowledgement. Checkpoint and lifetime objects are core tokens.
+record GsReader:
+	owner: u32
+	index: u32
+
+record GsEntry:
+	tag: u32
+	history: u64
+	previous: u64
+	token: u32
+
+record GsDelivery:
+	history: u64
+	number: u64
+	next: u64
+	reset: u32
+	replace: u32
+	early: u32
+	clear: u32
+	retag: u32
+
+@export_abi
+pub fn gs_delivery(history, number: u64, installed, same, quiet, early, single, retag: bool) -> GsDelivery:
+	var d=GsDelivery(history:, number:, next: number+1, reset: 0, replace: 0, early: 0, clear: 0, retag: 0)
+	if not installed or not same:
+		d.reset=1
+		if installed:
+			d.history=history+1
+			if not quiet: d.replace=1
+	if early: d.early=1
+	if single: d.clear=1
+	if retag: d.retag=1
+	return d
+
+// Only Out entries participate in a retag. Replacement boundaries are fixed.
+@export_abi
+pub fn gs_entry_history(plan: GsDelivery, prior: u64, outbound: bool) -> u64:
+	if outbound and plan.retag!=0: return plan.history
+	return prior
+
+@export_abi
+pub fn gs_delivery_entry(plan: GsDelivery, index: u32, replacement: bool) -> GsEntry:
+	if replacement and plan.replace!=0:
+		return GsEntry(tag: 2, history: plan.history, previous: plan.history-1, token: 0)
+	return GsEntry(tag: 1, history: plan.history, previous: 0, token: index)
+
+@export_abi
+pub fn gs_confirm_before(tick: u64) -> u64:
+	if tick==0: return 0
+	return tick-1
+
+@export_abi
+pub fn gs_cue_eligible(cue: bool, tick, simulated: u64) -> bool:
+	return cue and tick>=simulated
+
+@export_abi
+pub fn gs_checkpoint(restore, world, held: bool) -> u32:
+	if not world: return 0
+	if not restore: return 1
+	if not held: return 0
+	return 2
+
+@export_abi
+pub fn gs_subscribe(edit readers: Slice[u64], count: u32, next: u64) -> u32:
+	if not gs_ack(edit readers:, index: count, next:): return 4294967295
+	return count
+
+// Deliver and take both require a queue and a world. A take with no
+// outstanding callback can only start. Its completion is the read barrier.
+@export_abi
+pub fn gs_reader_request(queue, world, take, returned: bool) -> u32:
+	if not queue or not world: return 0
+	if not take: return 1
+	if returned: return 3
+	return 2

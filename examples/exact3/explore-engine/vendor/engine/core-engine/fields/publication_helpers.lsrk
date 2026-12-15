@@ -61,8 +61,8 @@ fn ce_fields_keyed_change(edit rows: Slice[u64], node, set_bits, clear_bits: u32
 		if rows.len-end<3: return 1
 		var q=end
 		while q>p:
-			q-=1
-			rows[q+3]=rows[q]
+			q-=3
+			for k in 0..<3: rows[q+3+k]=rows[q+k]
 		rows[0]=as_u64(count+1)
 	rows[p]=(as_u64(node)<<32)|as_u64(flags)
 	if (set_bits&2)!=0:
@@ -176,3 +176,112 @@ pub fn ce_fault(tag, reason: u32, edit dst: Slice[u8]) -> u32:
 	var code=tag
 	if tag==20: code+=reason
 	return ce_fields_name(names:CE_FIELDS_ERRORS,code:,edit dst:)
+
+// Direct string bindings. High word identifies the field, low word the
+// string id. For type and semantic tag a computed last writer cancels
+// an earlier literal. Field sizing and cursor use any and first instead.
+@export_abi
+pub fn ce_fields_binding(prop, style: bool, field, type_id, semantic, sizing, cursor: u32, expr: Slice[u8], load, ret: u8) -> u64:
+	var tag: u64=0
+	if prop and field==type_id: tag=1
+	else if prop and field==semantic: tag=2
+	else if style and field==sizing: tag=3
+	else if style and field==cursor: tag=4
+	if tag==0: return 0
+	if expr.len!=6 or expr[0]!=load or expr[5]!=ret:
+		if tag<=2: return tag<<32
+		return 0
+	return ((tag+4)<<32)|as_u64(expr.read_u32_le(1))
+
+// Site::with_styles with no style link, the repeated-site mode. The
+// clip unit has returned its two axes. Colour is absent in this mode.
+@export_abi
+pub fn ce_fields_site_facts(parent, arm, horizontal, vertical, input, content: bool, events: Slice[u32], press: u32) -> u32:
+	var facts: u32=0
+	if not parent and not arm: facts=1
+	if horizontal and vertical: facts=facts|2
+	if input and content: facts=facts|4
+	for i in 0..<events.len:
+		if events[i]==press: facts=facts|8
+	return facts
+
+// The cursor starts at the declaration in phase 0. Consume one
+// plan row, requesting a node (1), an enclosing arm's region (2) or
+// finishing with a match (3) or a miss (0). Phase travels in bits 40..41.
+@export_abi
+pub fn ce_fields_section_step(phase: u32, region: bool, tag: Slice[u8], is_list, has_parent: bool, parent: u32, has_arm: bool, arm: u32) -> u64:
+	if phase>2: return 0
+	var stage=phase
+	if not region:
+		if phase==2:
+			if is_list: return as_u64(3)<<32
+			return 0
+		if phase==0 and (tag.len!=6 or not tag.eq_at(0,b"header")): return 0
+		if phase==1 and (tag.len!=7 or not tag.eq_at(0,b"section")): return 0
+		stage+=1
+	let next=as_u64(stage)<<40
+	if has_parent: return next|(as_u64(1)<<32)|as_u64(parent)
+	if has_arm: return next|(as_u64(2)<<32)|as_u64(arm)
+	return 0
+
+// Apply a point mutation to a borrowed row in the engine's public
+// Keyed maps. Emit the precise edits to mirror in the reader's native
+// representation. Bit 0 inserts a back, 1 unlinks a node, 2 drops the
+// empty reverse bucket, 3 inserts the new key and outlet.
+@export_abi
+pub fn ce_fields_keyed_patch(node: u32, walked, back, was_back, was_keyed: bool, previous: u64, old_outlet, members: u32, has_key: bool, key: u64, has_outlet: bool, outlet: u32, edit result: Slice[u64]) -> u32:
+	if result.len<4: return 1
+	if was_keyed and members==0: return 2
+	var row: FixedArray[u64,4]=fixed_new()
+	if was_keyed or was_back:
+		row[0]=1
+		row[1]=as_u64(node)<<32
+		if was_back: row[1]=row[1]|1
+		if was_keyed:
+			row[1]=row[1]|2
+			row[2]=previous
+			row[3]=as_u64(old_outlet)
+	var status: u32=0
+	if walked:
+		status=ce_keyed_walked_with_key(edit rows:row.as_mut_slice(),node:,back:,has_key:,key:,has_outlet:,outlet:)
+	else:
+		status=ce_keyed_put(edit rows:row.as_mut_slice(),node:,present:has_key,key:,outlet:)
+	if status!=0: return status
+	var op: u64=0
+	if row[0]!=0 and (row[1]&1)!=0 and not was_back: op=1
+	if not walked or (has_key and has_outlet):
+		if was_keyed:
+			op=op|2
+			if members==1: op=op|4
+		if row[0]!=0 and (row[1]&2)!=0: op=op|8
+	result[0]=op
+	result[1]=previous
+	result[2]=row[2]
+	result[3]=row[3]
+	return 0
+
+@export_abi
+pub fn ce_fields_keyed_present(node: u32, keyed, back: bool) -> bool:
+	var row: FixedArray[u64,4]=fixed_new()
+	if keyed or back:
+		row[0]=1
+		row[1]=as_u64(node)<<32
+	return ce_keyed_holds(rows:row.as_slice(),node:)
+
+// A property writer always replaces the previous value. Only the
+// first direct cursor is retained and any content size marks an input.
+@export_abi
+pub fn ce_fields_bind_step(parsed: u64, literal: Slice[u8], edit values: Slice[u64]) -> u32:
+	if values.len<4: return 1
+	let op=parsed>>32
+	let id=as_u64(as_u32(parsed))+1
+	if op==1: values[0]=0
+	else if op==2: values[1]=0
+	else if op==5: values[0]=id
+	else if op==6: values[1]=id
+	else if op==7:
+		if literal.len==7 and literal.eq_at(0,b"content"): values[2]=1
+	else if op==8:
+		if values[3]==0: values[3]=id
+	else if op!=0: return 2
+	return 0

@@ -1,0 +1,134 @@
+from "whitespace.lsrk" import te_flow_control
+from "shared.lsrk" import TeItem
+from "text.lsrk" import base_scalar
+
+fn te_flow_kind(cp: u32) -> u32:
+	if cp==13 or cp==10 or cp==11 or cp==12 or cp==0x85 or cp==0x2028 or cp==0x2029: return 5
+	if cp==9: return 6
+	if cp==0xad: return 7
+	if te_flow_control(cp): return 8
+	return 0
+
+// Consume one logical item. The byte interval is relative to this
+// immutable input batch. Kind 0xffffffff refuses malformed text or range.
+@export_abi
+pub fn te_items_push_text(text: Slice[u8], start, source, style: u32) -> TeItem:
+	facets no_gc, fuel
+	let bad=TeItem(kind: 0xffffffff, payload: 0, start:, end: start, source_start: 0, source_end: 0, style:)
+	if start>=text.len or source>0xffffffff-text.len: return bad
+	var i=start
+	var kind: u32=0
+	var payload: u32=0
+	while i<text.len:
+		let d=base_scalar(s: text, at: i)
+		let cp=as_u32(d)
+		if cp==0xffffffff: return bad
+		let tag=te_flow_kind(cp)
+		if tag!=0:
+			if i==start:
+				kind=tag
+				if tag==8: payload=cp
+				i=as_u32(d>>32)
+			break
+		i=as_u32(d>>32)
+	return TeItem(kind:, payload:, start:, end: i, source_start: source+start, source_end: source+i, style:)
+
+@export_abi
+pub fn te_items_push(kind, payload: u32) -> i64:
+	if kind==1 or kind==2: return -1
+	if kind==3: return 0x2060
+	if kind==4: return 0xfffc
+	if kind==5: return 0x2028
+	if kind==6: return 9
+	if kind==7: return 0xad
+	if kind==8 and payload<=0x10ffff and (payload<0xd800 or payload>0xdfff): return as_i64(payload)
+	return -2
+
+// Boundary pairs sort by byte. The sentinel includes the end of the input.
+@export_abi
+pub fn te_items_utf16_map(text: Slice[u8], edit pairs: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	var units: u32=0
+	while i<text.len:
+		let d=base_scalar(s: text, at: i)
+		let cp=as_u32(d)
+		if cp==0xffffffff: return -1
+		if n==pairs.len: return -2
+		pairs[n]=(as_u64(i)<<32)|as_u64(units)
+		n+=1
+		units+=1
+		if cp>=65536: units+=1
+		i=as_u32(d>>32)
+	if n==pairs.len: return -2
+	pairs[n]=(as_u64(i)<<32)|as_u64(units)
+	return as_i64(n)+1
+
+@export_abi
+pub fn te_items_utf16_offset(pairs: Slice[u64], byte: u32) -> i64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=pairs.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let entry=pairs[mid]
+		let at=as_u32(entry>>32)
+		if at==byte: return as_i64(as_u32(entry))
+		if at<byte: lo=mid+1
+		else: hi=mid
+	return -1
+
+@export_abi
+pub fn te_item_kind_glyphless_interval(kind, cp: u32) -> bool:
+	return kind==5 or kind==6 or (kind==8 and (cp==0x200e or cp==0x200f or cp==0x61c))
+
+@export_abi
+pub fn te_cell_ch(word: u32) -> u32:
+	return word&0x1fffff
+
+@export_abi
+pub fn te_cell_is_text(word: u32) -> bool:
+	return (word>>24)==0
+
+@export_abi
+pub fn te_cell_is_forced_break(word: u32) -> bool:
+	return (word>>24)==1
+
+@export_abi
+pub fn te_cell_is_tab(word: u32) -> bool:
+	return (word>>24)==2
+
+@export_abi
+pub fn te_cell_is_soft_hyphen(word: u32) -> bool:
+	return (word>>24)==3
+
+@export_abi
+pub fn te_cell_is_empty_inline(word: u32) -> bool:
+	let tag=word>>24
+	return tag==4 or tag==5
+
+@export_abi
+pub fn te_cell_is_undecorated_empty(word: u32) -> bool:
+	return (word>>24)==4
+
+@export_abi
+pub fn te_cell_is_bidi_control(word: u32) -> bool:
+	return (word>>24)==6
+
+@export_abi
+pub fn te_cell_is_atomic(word: u32) -> bool:
+	return (word>>24)>=7
+
+@export_abi
+pub fn te_cell_is_place(word: u32) -> bool:
+	return (word>>24)>=8
+
+@export_abi
+pub fn te_cell_is_outside_line_breaking(word: u32) -> bool:
+	return te_cell_is_empty_inline(word) or te_cell_is_place(word)
+
+@export_abi
+pub fn te_cell_is_glyphless_interval(word: u32) -> bool:
+	let cp=te_cell_ch(word)
+	return te_cell_is_tab(word) or te_cell_is_forced_break(word) or (te_cell_is_bidi_control(word) and (cp==0x200e or cp==0x200f or cp==0x61c))

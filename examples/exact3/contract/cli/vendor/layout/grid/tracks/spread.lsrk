@@ -18,6 +18,7 @@ record GdSpreadEntry:
 
 record GdSpreadDraft:
 	info: GdSpread
+	group: u64
 	first: u32
 	end: u32
 	cursor: u32
@@ -48,19 +49,19 @@ fn gd_spread_new(range: GdRange, stage: u32, target, gap: i32, flexible: bool, g
 	if range.end>range.start:
 		space=space-as_i64(gap)*as_i64(range.end-range.start-1)
 	let zero=gd_track_wide(0)
-	return GdSpreadDraft(info:, first: range.start, end: range.end, cursor: 0, flexible:, space:, affected: 0, factor_sum: zero, weight: zero, next_weight: zero, prefix: zero, distributed: 0, applied: 0, targets: GD_TARGET_AFFECTED, phase: GD_SPREAD_SCAN)
+	return GdSpreadDraft(info:, group: as_u64(group), first: range.start, end: range.end, cursor: 0, flexible:, space:, affected: 0, factor_sum: zero, weight: zero, next_weight: zero, prefix: zero, distributed: 0, applied: 0, targets: GD_TARGET_AFFECTED, phase: GD_SPREAD_SCAN)
 
 fn gd_spread_add(a,b: GdWide) -> GdWide:
 	return gd_track_limbs(lu_plus(a: gd_track_bits(a), b: gd_track_bits(b)))
 
-fn gd_spread_scan(s: GdSpreadDraft, t: GdTrack) -> GdSpreadEntry:
+fn gd_spread_scan(s: GdSpreadDraft, t: GdTrack, track_group: u64) -> GdSpreadEntry:
 	let info=s.info
 	let stage=info.stage
 	let spanning=s.end-s.first>1
 	let affected=gd_intrinsic_stage_affected(stage:, t:, flexible: s.flexible, spanning:)
 	let size=gd_intrinsic_stage_size(stage:, track: t)
 	var cap=gd_track_fit(t)
-	if gd_intrinsic_stage_grows_base(stage) or (spanning and t.growing_limit_group!=info.group):
+	if gd_intrinsic_stage_grows_base(stage) or (spanning and track_group!=s.group):
 		if t.has_limit!=0: cap=gd_track_min(a: cap, b: t.limit)
 	let beyond=gd_track_beyond(stage:, track: t)
 	var weight=gd_track_wide(1)
@@ -71,10 +72,14 @@ fn gd_spread_scan(s: GdSpreadDraft, t: GdTrack) -> GdSpreadEntry:
 fn gd_spread_weight_for(s: GdSpreadDraft, entry: GdSpreadEntry) -> GdWide:
 	let factors=s.factor_sum
 	let w=entry.weight
-	if s.flexible and factors.hi==0 and factors.lo<GD_ONE_FR:
-		// For eligible entries the product fits in 55 bits. Ineligible
-		// entries never receive room in a flexible pass.
-		return gd_track_wide(w.lo*as_u64(s.affected)+(GD_ONE_FR-factors.lo))
+	if s.flexible and (factors.hi<0 or (factors.hi==0 and factors.lo<GD_ONE_FR)):
+		// Signed i128 arithmetic. Carry the low product into the high
+		// limb before adding the deficit, even for a negative weight.
+		let n=as_u64(s.affected)
+		let low=lu_product(a: w.lo, b: n)
+		let product=LuWide(hi: low.hi+%(as_u64(w.hi)*%n), lo: low.lo)
+		let deficit=lu_minus(a: lu_wide(GD_ONE_FR), b: gd_track_bits(factors))
+		return gd_track_limbs(lu_plus(a: product, b: deficit))
 	return w
 
 fn gd_spread_prepare(edit s: GdSpreadDraft, edit e: GdSpreadEntry) -> void:
@@ -120,7 +125,7 @@ fn gd_spread_finish_round(edit s: GdSpreadDraft) -> bool:
 	if s.phase==GD_SPREAD_SCAN:
 		s.phase=GD_SPREAD_PREPARE
 		return false
-	if w.hi!=0 or w.lo!=0:
+	if w.hi>0 or (w.hi==0 and w.lo!=0):
 		s.phase=GD_SPREAD_DISTRIBUTE
 		return false
 	if s.targets==GD_TARGET_BEYOND: return true
@@ -133,7 +138,7 @@ fn gd_spread_needs_track(s: GdSpreadDraft) -> bool:
 	if s.phase!=GD_SPREAD_SCAN or s.first+s.cursor>=s.end: return false
 	return s.space>0 or not gd_intrinsic_stage_grows_base(info.stage)
 
-fn gd_spread_advance(edit s: GdSpreadDraft, t: GdTrack, edit entries: Arena[GdSpreadEntry], capacity: u32) -> GdSpreadAction:
+fn gd_spread_advance(edit s: GdSpreadDraft, t: GdTrack, track_group: u64, edit entries: Arena[GdSpreadEntry], capacity: u32) -> GdSpreadAction:
 	facets fuel
 	let info=s.info
 	let index=s.first+s.cursor
@@ -145,7 +150,7 @@ fn gd_spread_advance(edit s: GdSpreadDraft, t: GdTrack, edit entries: Arena[GdSp
 		return action
 	let pos=s.cursor
 	if s.phase==GD_SPREAD_SCAN:
-		let e=gd_spread_scan(s:, t:)
+		let e=gd_spread_scan(s:, t:, track_group:)
 		if pos>=capacity or not entries.push(e):
 			action.status=0
 			return action
@@ -180,6 +185,6 @@ fn gd_spread_step(edit s: GdSpreadDraft, tracks: Arena[GdTrack], edit plan: GdPl
 		return GdSpreadAction(status: 0, visits: 0, kind: 0, index: 0, value: 0)
 	var t=gd_track_collapsed()
 	if gd_spread_needs_track(s): t=tracks.at(s.first+s.cursor)
-	let action=gd_spread_advance(edit s:, t:, edit entries:, capacity: 4096)
+	let action=gd_spread_advance(edit s:, t:, track_group: as_u64(t.growing_limit_group), edit entries:, capacity: tracks.len)
 	let _=gd_spread_publish(a: action, edit plan:, edit cells:)
 	return action

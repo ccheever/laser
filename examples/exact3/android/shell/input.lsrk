@@ -83,7 +83,7 @@ pub fn ash_pad(edit t: Slice[u64], op: u32, device: i32, index, value: u32, spar
 		else: freed=1
 	if spare<1+booked-freed: return 0
 	if not found:
-		if end+2>t.len: return 2
+		if as_u64(end)+2>as_u64(t.len): return ash_pad_growth(end)
 		var at=end
 		while at>pos:
 			at-=1
@@ -105,12 +105,17 @@ pub fn ash_key(phase: u32, held, same: bool, repeats: i32, spare: u32) -> u32:
 
 @export_abi
 pub fn ash_spare(queued, pointers, keys, pads: u32) -> u32:
-	let used=queued+pointers+keys+pads
+	let used=as_u64(queued)+as_u64(pointers)+as_u64(keys)+as_u64(pads)
 	if used>=64: return 0
-	return 64-used
+	return 64-as_u32(used)
 
 @export_abi
 pub fn ash_projectable(x,y,d: u32) -> bool:
 	if not ash_density(d): return false
 	let density=f32_from_bits(d)
 	return ash_finite(f32_from_bits(x)/density) and ash_finite(f32_from_bits(y)/density)
+
+// A new pair must still fit the ABI after extending the loan.
+fn ash_pad_growth(end: u32) -> u32:
+	if end>0xfffffffd: return 0
+	return 2

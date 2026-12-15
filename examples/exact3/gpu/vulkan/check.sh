@@ -19,7 +19,16 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
+python3 oracle/inventory.py
 case "${1:-check}" in
-    check|joined) exec python3 oracle/combined.py "${1:-check}" ;;
+    check)
+        python3 oracle/combined.py check
+        python3 oracle/targeted.py
+        exec python3 oracle/linked.py ;;
+    targeted) exec python3 oracle/targeted.py ;;
+    joined) exec python3 oracle/combined.py joined ;;
+    linked)
+        python3 oracle/combined.py joined
+        exec python3 oracle/linked.py ;;
     *) exec python3 oracle/check.py "$@" ;;
 esac

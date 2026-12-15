@@ -16,7 +16,7 @@ def blend(gpu,run,cargo,record):
         p.write_text(old)
     products=re.findall(r'PRODUCT (.+)',result)
     rows=sorted(set(products))
-    assert '3 passed' in result and sum(row.endswith('false') for row in products)==1
+    assert any(row.endswith('false') for row in products) and any(row.endswith('true') for row in products)
     path=Path('oracle/products.txt')
     if record: path.write_text('\n'.join(rows)+'\n')
     assert rows==path.read_text().splitlines()

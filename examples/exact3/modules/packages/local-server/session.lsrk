@@ -88,3 +88,30 @@ pub fn ls_reduce(operation, host: Slice[u8], id, port: u64, edit result: Slice[u
 	result[1]=chosen&65535
 	result[2]=id+%1
 	return 1
+
+// The owner consumes both tables on close. An unlink error is ignored
+// after the Unix handle has gone, as it is during destroy.
+@export_abi
+pub fn ls_close(phase: u32, unix, tcp_removed, unix_removed: bool) -> u32:
+	if phase==0: return 1
+	if phase==1 and unix: return 2
+	if phase==2 and unix_removed: return 3
+	if tcp_removed or unix_removed: return 4
+	return 5
+
+// The caller's FnOnce is an open effect. Only a successful parse yields
+// request 1. Completion consumes that capability before emitting any part
+// of the response. Columns are phase and next header index.
+@export_abi
+pub fn ls_serve(edit state: Slice[u64], headers: u64, failed: bool) -> u32:
+	let p=state[0]
+	if p>=6: return 0
+	var next=p+1
+	if failed: next=7
+	else if p==2 or p==3:
+		next=4
+		if state[1]<headers:
+			state[1]+=1
+			next=3
+	state[0]=next
+	return as_u32(next)

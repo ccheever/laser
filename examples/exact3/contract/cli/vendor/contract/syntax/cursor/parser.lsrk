@@ -291,3 +291,28 @@ fn cs_p_call_resume(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], arg: 
   if end.status!=0: return end
   p.last=frame[1]
   return CsResult(status: CS_P_ARGS_DONE, value: end.value)
+
+// Trusted lexer rows. Return the next position after a match, or the
+// diagnostic length on refusal. A failed loan never advances the caller.
+@export_abi
+pub fn cs_p_consume(mode, start: u32, tokens: Slice[u32], text, word: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or mode>4: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  var token=invalid
+  if mode==0: token=cs_p_expect_punct(edit p:, tokens:, text:, word:)
+  else if mode==1: token=cs_p_expect_word(edit p:, tokens:, text:, word:)
+  else if mode==2: token=cs_p_case_word(edit p:, tokens:, text:, word:)
+  else if mode==3: token=cs_p_ident(edit p:, tokens:, text:)
+  else: token=cs_p_field_name(edit p:, tokens:)
+  if token.status==CS_OK: return CsResult(status: CS_OK, value: p.pos)
+  var size: u32=0
+  if mode<3:
+    size=cs_p_expected_message(tokens:, text:, word:, id: start, option_case: mode==2, edit dst:)
+  else:
+    size=cs_p_name_message(tokens:, text:, id: start, edit dst:)
+  if size==CS_NONE: return invalid
+  return CsResult(status: token.status, value: size)

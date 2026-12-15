@@ -2,6 +2,7 @@ import json, re
 import subprocess
 
 seeds=[
+    ('child debug','b"PlacedChild { offset: LayoutPoint { x: LayoutUnit("','b"PlacedChild { x: LayoutUnit("'),
     ('intern M1','v.available.first.tag==0','v.available.first.tag<=1'),
     ('lane M6',' or list.count==0xffffffff',''),
     ('lane M8',' or x.value.span!=y.value.span',''),
@@ -98,7 +99,7 @@ def reject(laser,folder,source):
     for name,old,new in seeds:
         prefix='intern'
         if name.startswith('lane '): prefix='lane|snapshot'
-        if name.startswith('child '): prefix='child_(0|1|4|5|32|33|65)$|inline_drop|writer|child_retry|child_drain|child_limits|child_order|child_inline_cursor|child_short|child_capacity'
+        if name.startswith('child '): prefix='child_(0|1|4|5|32|33|65)$|inline_drop|writer|child_retry|child_drain|child_limits|child_order|child_inline_cursor|child_short|child_capacity|child_debug'
         if name.startswith('hash ') or name in ['inline calc','block percent','fixed inline','block offer','clearance','inline proof']:
             prefix='spaces'
         if prefix not in groups:

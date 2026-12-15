@@ -154,3 +154,9 @@ bytes. Eight raw calls rejected these, including role and row projection
 with a malformed string. The generator prints the iteration and PRNG
 state on a mismatch. The tree and link protocols still have fixed
 fixtures and integration tests only.
+
+The aggregate's base 006 tag check regenerated identical Rust answers.
+Lean certified 877 of 1,507 sites. The default driver completed the
+six generated families, 228 native three-arm tests, 228 portable
+tests and all 76 targeted faults. The source hash in evidence.json
+includes the changed base prefix.

@@ -1,0 +1,84 @@
+// Positive finite IEEE-754 encodings have the same order as their values.
+// Compare bits to preserve subnormals and to reject every NaN payload.
+fn mac_dimension(bits: u64) -> bool:
+	facets no_gc
+	return bits!=0 and bits<0x7ff0000000000000
+
+@export_abi
+pub fn mac_window(width, height, min_width, min_height: u64) -> u32:
+	facets no_gc
+	if not mac_dimension(width): return 1
+	if not mac_dimension(height): return 2
+	if not mac_dimension(min_width): return 3
+	if not mac_dimension(min_height): return 4
+	if min_width>width or min_height>height: return 5
+	return 0
+
+fn mac_blank(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<s.len:
+		let item=base_scalar(s:, at:)
+		if as_u32(item)==0xffffffff: return true
+		if not base_whitespace(as_u32(item)): return false
+		at=as_u32(item>>32)
+	return true
+
+@export_abi
+pub fn mac_identity(name, identifier: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len) or mac_blank(name): return 1
+	if identifier.len==0: return 2
+	for i in 0..<identifier.len:
+		let c=identifier[i]
+		if not mac_alnum(c) and c!=45 and c!=46 and c!=95: return 2
+	return 0
+
+@export_abi
+pub fn mac_bundle_id(slug: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(slug)!=as_u64(slug.len): return 0xffffffffffffffff
+	let start=mac_append(edit dst:, n: 0, value: b"com.exact.")
+	var n=start
+	for i in 0..<slug.len:
+		let c=slug[i]
+		if mac_alnum(c) or c==45 or c==46:
+			if n<as_u64(dst.len): dst[as_u32(n)]=c
+			n+=1
+	if n==start: return mac_append(edit dst:, n:, value: b"app")
+	return n
+
+// Workspace identifiers allow interior spaces. Store sources forbid any
+// whitespace but otherwise permit controls. Compare the original spelling.
+fn mac_distinct(names: Slice[u8], workspace: bool) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<names.len:
+		let prev=at
+		if names.len-at<4: return false
+		let size=names.read_u32_le(at)
+		at+=4
+		if size==0 or size>names.len-at: return false
+		let name=names.tail(at).take(size)
+		var j: u32=0
+		var visible=false
+		while j<size:
+			let item=base_scalar(s: name, at: j)
+			let scalar=as_u32(item)
+			if scalar==0xffffffff: return false
+			if workspace and base_control(scalar): return false
+			if base_whitespace(scalar):
+				if not workspace: return false
+			else:
+				visible=true
+			j=as_u32(item>>32)
+		if not visible: return false
+		if mac_contains(names: names.take(prev), value: name): return false
+		at+=size
+	return true
+
+@export_abi
+pub fn mac_store(store: bool, names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not store and names.len!=0: return false
+	return mac_distinct(names:, workspace: false)

@@ -41,6 +41,23 @@ def revision(key,folder,path):
     if result.returncode==0: return result.stdout.strip()
     raise SystemExit(f'Set {key} to the commit used for this build')
 e=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform(),commands=[])
+# A standalone copy retains the published digests. In a checkout also
+# compare every borrowed base file directly with the snapshot bytes.
+def check_base():
+    published=here.parent.parent/'base/snapshot'
+    expected={'vendor/audio/vendor/base/003/fields.lsrk': '05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581', 'vendor/audio/vendor/base/003/number.lsrk': '19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee', 'vendor/base/text.lsrk': 'dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866'}
+    result={}
+    for rel,digest in expected.items():
+        path=Path(rel)
+        data=path.read_bytes()
+        editions=['006']
+        if published.is_dir():
+            editions=[d.name for d in sorted(published.iterdir()) if (d/path.name).is_file() and (d/path.name).read_bytes()==data]
+        assert editions and hashlib.sha256(data).hexdigest()==digest, (path,'unrecognized base snapshot',editions)
+        print(path,'matches base snapshot',','.join(editions))
+        result[rel]=editions
+    return result
+e['base_snapshots']=check_base()
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
@@ -59,7 +76,7 @@ def rust(source,link=False):
         cmd.extend(['-L','dependency='+str(folder)])
     for key in packages:
         cmd.extend(['--extern',f'{key}={libraries[key]}'])
-    if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
+    if link: cmd.extend(['-Clink-arg='+str(s/('joined_audio.o' if source=='generated' else 'port.o'))])
     run(*cmd,cwd=game)
 # Select whole, unchanged definitions from versioned snapshots. The
 # decimal formatter and the Unicode case table are unrelated to playback.
@@ -126,10 +143,10 @@ if sys.argv[1:]!=['bench']:
     e['audio_sha256']=hashlib.sha256(joined.encode()).hexdigest()
     run(laser,'build',joint,'--release','--lean','--target=native64','--emit-abi',s/'audioabi',cwd=s)
     run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'audioabi/joined_audio.c','-o',s/'joined_audio.o')
-    run(laser,'build',joint,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'joined_audio.wasm',cwd=s)
+    run(laser,'build',joint,'--release','--lean','--target=wasm32','--wasm-shim',here/'oracle/wasm.c','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'joined_audio.wasm',cwd=s)
     e['audio_wasm_bytes']=(s/'joined_audio.wasm').stat().st_size
 if sys.argv[1:]==['build']:
-    run(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'port.wasm',cwd=s)
+    run(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-shim',here/'oracle/wasm.c','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'port.wasm',cwd=s)
     sys.exit()
 # Resolve the complete dependency closure from this invocation. The
 # workspace can place rlibs in per-package build directories.
@@ -158,6 +175,16 @@ if sys.argv[1:]==['bench']:
     print(samples)
     (s/'bench.txt').write_text(samples)
     sys.exit()
+rust('generated',True)
+generated=run(s/'generated')
+print(generated,flush=True)
+lines=generated.splitlines()
+tag,*values=lines[0].split()
+assert tag=='generated' and int(values[0])>=1_000_000
+total,*accepted=map(int,values)
+entries=['ga_wire','ply_post','ga_bank_decode','ga_bank_decode_plain']
+assert len(entries)==len(accepted) and all(0<n<total for n in accepted)
+e['differential']={fn:dict(inputs=total,accepted=n,refused=total-n) for fn,n in zip(entries,accepted)}
 stock=['cargo','test','--offline','--locked','-p','exact-game-'+name]
 if name=='audio-player': stock+=['--features','music']
 result=run(*stock,cwd=game)
@@ -187,12 +214,13 @@ assert r['ok'] and r['passed']==len(vectors) and r['failed']==0
 assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 e['arms']=r['arms']
 e['three_arm_passed']=r['passed']
-run(laser,'build',tests,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm',cwd=s)
+run(laser,'build',tests,'--release','--lean','--target=wasm32','--wasm-shim',here/'oracle/wasm.c','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm',cwd=s)
 run('node','oracle/wasm.mjs')
 e['wasm_passed']=len(vectors)
 e['mutations']=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
     before,after=line.split('\t')
+    before,after=(x.replace(r'\n','\n').replace(r'\t','\t') for x in (before,after))
     assert before in body
     r=test(body.replace(before,after,1),True)
     assert r.get('failed',0)>0,(line,str(r)[:500])
