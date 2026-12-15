@@ -39,3 +39,19 @@ pub fn pt_decode64(src: Slice[u8], edit dst: Slice[u8]) -> i64:
 		dst[n]=as_u8((c<<6)|d)
 		n+=1
 	return as_i64(n)
+
+// Each invocation acknowledges exactly one read, dispatch, write or
+// flush. Only successful writes flush. Errors stop without another read.
+@export_abi
+pub fn pt_io(previous,line: u32, success: bool, bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not success: return 5
+	if previous==0:
+		if line==3: return 4
+		if line!=1: return 0
+		if pt_bytes_valid(bytes): return 1
+		let refusal=b"{\"ok\":false,\"refused\":\"invalid_json\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":\"request line is not valid UTF-8\"}"
+		if dst.len<refusal.len: return 6
+		return (pt_append(edit dst:,at: 0,data: refusal)<<8)|2
+	if previous==1: return 2
+	if previous==2: return 3
+	return 0

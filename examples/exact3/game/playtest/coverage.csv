@@ -9,7 +9,7 @@ game/playtest/src/session.rs,469,src,partial,3,session.lsrk observe.lsrk directo
 game/playtest/src/session/input.rs,676,src,partial,3,gestures.lsrk input.lsrk,Lease and pointer tables plus owner lookup drag and admission. Rust supplies Sim and G::Args Data encoding
 game/playtest/src/session/observe.rs,234,src,complete,3,observe.lsrk session.lsrk,Stop evaluation ring and baseline bytes plus ordered projections. Host supplies typed channels
 game/playtest/src/session_tests.rs,555,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls
-game/playtest/src/stdio.rs,535,src,partial,3,stdio.lsrk interop.lsrk vendor/base/codec.lsrk vendor/id-pass vendor/replay/search.lsrk vendor/core/saves/head.lsrk,Save identity and search ID raster and pick plus framing replay and reload decisions. Rust invokes dependencies and formats details
+game/playtest/src/stdio.rs,535,src,partial,3,stdio.lsrk interop.lsrk vendor/base/codec.lsrk vendor/id-pass vendor/replay/search.lsrk vendor/core/saves/head.lsrk,Framing IO requests save identity search ID raster replay and reload. Rust performs reads writes Sim and Capsule effects plus Debug
 game/playtest/src/types.rs,498,src,partial,3,types.lsrk session.lsrk request.lsrk,Validation errors names phases masks and probe slots. Rust const API and callbacks plus Data for RecordedDrive RecordedPin RecordedInput
 game/playtest/tests/playtest.rs,598,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls
 game/playtest/tests/stdio_and_interop.rs,447,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls

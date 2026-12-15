@@ -780,3 +780,15 @@ pub fn test_pt_schedule_admission() -> bool:
 		if op==2: result=18
 		if pt_commit(operation: op,admitted: true)!=result: return false
 	return true
+
+@export_abi
+pub fn test_pt_stream_completions() -> bool:
+	var buf: FixedArray[u8,160]=fixed_new()
+	for prev in 0..<4:
+		if pt_io(previous: prev,line: 1,success: false,bytes: b"x",edit dst: buf.as_mut_slice())!=5: return false
+		if pt_io(previous: prev,line: 1,success: true,bytes: b"x",edit dst: buf.as_mut_slice())!=(prev+1)%4: return false
+	if pt_io(previous: 0,line: 0,success: true,bytes: b"",edit dst: buf.as_mut_slice())!=0: return false
+	if pt_io(previous: 0,line: 2,success: true,bytes: b"",edit dst: buf.as_mut_slice())!=0: return false
+	if pt_io(previous: 0,line: 3,success: true,bytes: b"",edit dst: buf.as_mut_slice())!=4: return false
+	let invalid=pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: buf.as_mut_slice())
+	return (invalid&255)==2 and (invalid>>8)>0 and buf[0]==123
