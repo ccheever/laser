@@ -15,3 +15,7 @@ record	if op==DEL_RENAME: j[4]=1	if op==DEL_DATA_SYNC: j[4]=1
 record	if op==DEL_DIR_SYNC: error=DEL_SYNC_ERROR	if op==DEL_OPEN_DIR: error=DEL_SYNC_ERROR
 record	if j[1]<total: return DEL_APPEND	if j[1]<=total: return DEL_APPEND
 record	dst[i]=32	dst[i]=31
+store	if done==6 and a==1	if done==6 and a==0
+store	if b>epoch	if b<epoch
+store	if a!=0: next=DEL_MISSING	if a!=0: next=DEL_SUCCESS
+store	if done==16 and a!=b	if done==16 and a==b

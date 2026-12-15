@@ -231,6 +231,60 @@
         "vectors_sha256": "c8838d6baa6061985a0b20ad5a91999f43213e5bd1375feafaf024ebd6165296",
         "wasm32": 6
       }
+    },
+    "store": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/store.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libstore.a"
+        ],
+        "approved": 40,
+        "residual": 6,
+        "sha256": "56a0b7dc9b1ef9f32abe8de068ec1c266094be930f993a43d1665c693155f482"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors store",
+          "$LASER test $LANE_ROOT/scratch/delivery/store_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/store_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/store.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/store.wasm"
+        ],
+        "rejected": [
+          [
+            "if done==6 and a==1",
+            "if done==6 and a==0",
+            1
+          ],
+          [
+            "if b>epoch",
+            "if b<epoch",
+            2
+          ],
+          [
+            "if a!=0: next=DEL_MISSING",
+            "if a!=0: next=DEL_SUCCESS",
+            1
+          ],
+          [
+            "if done==16 and a!=b",
+            "if done==16 and a==b",
+            5
+          ]
+        ],
+        "vectors": 8,
+        "tests": 9,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "adb4085591089e8a632f78884d8569ce7b524bffc3a32ba38849e572d986a0bf",
+        "wasm32": 9
+      }
     }
   },
   "setup": [

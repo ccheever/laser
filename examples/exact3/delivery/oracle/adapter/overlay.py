@@ -68,3 +68,15 @@ def install(rust, dst):
         }
 '''+s[s.index("        #[cfg(test)]",s.index("        let mut bytes = serde_json::to_vec(boot)?;")):]
     write("store",s)
+    s=read("store")
+    s=s[:s.index("    pub fn stage_update(")]+(here/"stage.rs").read_text()+"\n"+s[s.index("    pub fn missing_blobs("):]
+    s=s[:s.index("    pub fn activate_at(")]+(here/"activate.rs").read_text()+"\n"+s[s.index("    pub(crate) fn transaction("):]
+    s=body(s,"    fn check_stage_trust(",'''
+        match delivery_k::store::del_stage_trust(trust.owner==self.owner,
+            trust.digest==stage.trust_sha256,trust.root_version,boot.root_floor,
+            self.bootstrap.root_version,trust.targets_floor,boot.targets_floor,
+            boot.active.map_or(0,|r|r.id.sequence),trust.time_floor,
+            boot.bootstrap_time_floor,self.bootstrap.time_floor).unwrap() {
+            0=>Ok(()),1=>Err(Error::StoreOwner),_=>Err(Error::StaleTrust),
+        }''')
+    write("store",s)

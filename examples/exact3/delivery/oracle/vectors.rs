@@ -1,3 +1,4 @@
+mod store;
 #[allow(dead_code)]
 mod common { include!(env!("COMMON")); }
 mod record;
@@ -41,6 +42,7 @@ fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
         "faults" => tags(),
         "record" => record::replay(),
+        "store" => store::replay(),
         "transfer" => transfer::replay(),
         "evolution" => evolution::replay(),
         _ => panic!(),

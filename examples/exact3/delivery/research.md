@@ -76,3 +76,13 @@ getdents64 cleanup failure left two transfers. Their observed directory
 orders differed across processes. The harness requires both builds to
 reproduce every observed full order before accepting that schedule.
 Five additional record vectors compare real boot and checkpoint frames.
+
+## Stage and activate
+
+[observed] The two K continuations drive the order of 40 staging and 26
+activation operations. Some requests still invoke Rust helpers. The adapter
+retains a root error through prefix publication. The stage epoch is computed
+only after revalidation. Eight projected Rust answers check floor consumption,
+retry epoch and installed stage. A first integrated comparison passed the
+Rust tests but failed the trace. The parent of blobs was closed before
+fsync. Keeping that handle until the clock request restored the order.
