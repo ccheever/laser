@@ -1,0 +1,6 @@
+// laser build 24-fmod-wasm32.lsrk --release --lean --target=wasm32 -o $OUT/f.wasm -> wasm32 clang failed: call to undeclared function 'laser_f64_fmod'. laser test passes natively.
+@export_abi
+pub fn fm_mod(x: f64) -> f64:
+	return f64_fmod(x,360.0)
+pub fn test_fm_mod() -> bool:
+	return fm_mod(725.0)==5.0

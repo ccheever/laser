@@ -1,0 +1,497 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "passed": false,
+  "groups_checked": false,
+  "replay": true,
+  "combined": {
+    "groups": {
+      "lengths": {
+        "files": 10
+      },
+      "text": {
+        "files": 7
+      },
+      "lists": {
+        "files": 4
+      },
+      "tree": {
+        "files": 15
+      },
+      "graph": {
+        "files": 7
+      },
+      "scene": {
+        "files": 5
+      },
+      "views": {
+        "files": 6
+      },
+      "leaf": {
+        "files": 5
+      },
+      "observe": {
+        "files": 6
+      },
+      "jobs": {
+        "files": 7
+      },
+      "txn": {
+        "files": 15
+      }
+    },
+    "sources": [
+      "shared.lsrk",
+      "vendor/layout/unit/lib.lsrk",
+      "vendor/base/table.lsrk",
+      "core/budget.lsrk",
+      "core/ratio.lsrk",
+      "core/types.lsrk",
+      "core/host.lsrk",
+      "core/lib.lsrk",
+      "core/pages.lsrk",
+      "core/marks.lsrk",
+      "core/radix.lsrk",
+      "core/dense.lsrk",
+      "core/slots.lsrk",
+      "core/retire.lsrk",
+      "core/loans.lsrk",
+      "core/map.lsrk",
+      "lengths/vendor/base/005/libm/selection.lsrk",
+      "lengths/vendor/base/005/libm/integral.lsrk",
+      "lengths/vendor/base/005/libm/fused.lsrk",
+      "lengths/vendor/base/005/libm/cube.lsrk",
+      "lengths/vendor/base/005/libm/power.lsrk",
+      "lengths/percentage.lsrk",
+      "lengths/calculation.lsrk",
+      "lengths/resolve.lsrk",
+      "lengths/positioned.lsrk",
+      "lengths/style_forms.lsrk",
+      "text/vendor/base/text.lsrk",
+      "text/paragraph.lsrk",
+      "text/debug.lsrk",
+      "text/shaper.lsrk",
+      "text/index.lsrk",
+      "text/lines.lsrk",
+      "text/intern.lsrk",
+      "lists/store.lsrk",
+      "lists/space.lsrk",
+      "lists/lanes.lsrk",
+      "lists/child_list.lsrk",
+      "tree/scan.lsrk",
+      "tree/children.lsrk",
+      "tree/storage.lsrk",
+      "tree/heap.lsrk",
+      "tree/job_tree.lsrk",
+      "tree/bitmap.lsrk",
+      "tree/order.lsrk",
+      "tree/style.lsrk",
+      "tree/admission.lsrk",
+      "tree/tree.lsrk",
+      "tree/proofs.lsrk",
+      "tree/edit.lsrk",
+      "tree/fields.lsrk",
+      "tree/undo.lsrk",
+      "tree/state.lsrk",
+      "graph/lifetime.lsrk",
+      "graph/values.lsrk",
+      "graph/payload.lsrk",
+      "graph/drain.lsrk",
+      "graph/cache.lsrk",
+      "graph/records.lsrk",
+      "graph/services.lsrk",
+      "scene/receipt.lsrk",
+      "scene/walk.lsrk",
+      "scene/interim.lsrk",
+      "scene/canonical_bytes.lsrk",
+      "scene/canonical.lsrk",
+      "views/scroll.lsrk",
+      "views/wire.lsrk",
+      "views/project.lsrk",
+      "views/paint.lsrk",
+      "views/sticky.lsrk",
+      "views/resume.lsrk",
+      "leaf/metrics.lsrk",
+      "leaf/memo.lsrk",
+      "leaf/table.lsrk",
+      "leaf/sizing.lsrk",
+      "leaf/frame.lsrk",
+      "observe/unfinished.lsrk",
+      "observe/observe.lsrk",
+      "observe/summary.lsrk",
+      "observe/children.lsrk",
+      "observe/compare.lsrk",
+      "observe/state.lsrk",
+      "jobs/checkpoint.lsrk",
+      "jobs/retirement.lsrk",
+      "jobs/scheduler.lsrk",
+      "jobs/cold.lsrk",
+      "jobs/shaping.lsrk",
+      "jobs/dispatch.lsrk",
+      "jobs/handoff.lsrk",
+      "txn/rollback.lsrk",
+      "txn/incremental.lsrk",
+      "txn/fields.lsrk",
+      "txn/restore.lsrk",
+      "txn/revalidate.lsrk",
+      "txn/common.lsrk",
+      "txn/products.lsrk",
+      "txn/retirement.lsrk",
+      "txn/validate.lsrk",
+      "txn/holds.lsrk",
+      "txn/isolated.lsrk",
+      "txn/snapshot.lsrk",
+      "txn/undo.lsrk",
+      "txn/publication.lsrk",
+      "txn/control.lsrk",
+      "projection.lsrk",
+      "boundary.lsrk",
+      "observation.lsrk"
+    ],
+    "targets": {
+      "native64": {
+        "approved": 6668,
+        "total": 11632,
+        "residual": 4964
+      },
+      "wasm32": {
+        "approved": 6668,
+        "total": 11632,
+        "residual": 4964
+      }
+    },
+    "reported_coverage": {
+      "inputs": [
+        "coverage.csv",
+        "lengths/coverage.csv",
+        "text/coverage.csv",
+        "lists/coverage.csv",
+        "tree/coverage.csv",
+        "graph/coverage.csv",
+        "scene/coverage.csv",
+        "views/coverage.csv",
+        "leaf/coverage.csv",
+        "observe/coverage.csv",
+        "jobs/coverage.csv",
+        "txn/coverage.csv"
+      ],
+      "by_rung": {
+        "0": {
+          "partial": {
+            "files": 4,
+            "lines": 1509
+          }
+        },
+        "2": {
+          "partial": {
+            "files": 3,
+            "lines": 2465
+          },
+          "replayed": {
+            "files": 2,
+            "lines": 674
+          }
+        },
+        "3": {
+          "complete": {
+            "files": 39,
+            "lines": 13463
+          },
+          "partial": {
+            "files": 6,
+            "lines": 6465
+          },
+          "replayed": {
+            "files": 7,
+            "lines": 1790
+          }
+        }
+      },
+      "by_path": {
+        "layout/api/examples/common/mod.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/examples/no_leaf.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/examples/seeded_leaf_storage.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/examples/with_leaf.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/calculation.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/canonical.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/canonical_bytes.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/child_list.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/fragment.rs": [
+          "partial",
+          3
+        ],
+        "layout/api/src/host.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/incremental.rs": [
+          "partial",
+          3
+        ],
+        "layout/api/src/incremental/children.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/incremental/observe.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/incremental/revalidate.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/incremental/rollback.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/incremental/state.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/incremental/state/compare.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/incremental/unfinished.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/interim.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/job.rs": [
+          "partial",
+          3
+        ],
+        "layout/api/src/job/cold.rs": [
+          "partial",
+          3
+        ],
+        "layout/api/src/job/shaping.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/job_tree.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/lanes.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/leaf.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/lib.rs": [
+          "partial",
+          3
+        ],
+        "layout/api/src/lines.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/pages.rs": [
+          "partial",
+          3
+        ],
+        "layout/api/src/paint.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/percentage.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/positioned.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/ratio.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/receipt.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/retirement.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/scroll.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/shaper.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/space.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/sticky.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/style.rs": [
+          "partial",
+          2
+        ],
+        "layout/api/src/style/admission.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/style/children.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/style/order.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/style/resolve.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/style/state.rs": [
+          "partial",
+          2
+        ],
+        "layout/api/src/style/tests.rs": [
+          "replayed",
+          2
+        ],
+        "layout/api/src/style/tree.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/style/undo.rs": [
+          "partial",
+          2
+        ],
+        "layout/api/src/style_forms.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/src/types.rs": [
+          "complete",
+          3
+        ],
+        "layout/api/tests/fields.rs": [
+          "replayed",
+          3
+        ],
+        "layout/api/tests/frame_stack.rs": [
+          "partial",
+          0
+        ],
+        "layout/api/tests/interim.rs": [
+          "replayed",
+          3
+        ],
+        "layout/api/tests/jobs.rs": [
+          "partial",
+          0
+        ],
+        "layout/api/tests/leaf.rs": [
+          "replayed",
+          3
+        ],
+        "layout/api/tests/line_records.rs": [
+          "replayed",
+          3
+        ],
+        "layout/api/tests/paid_by_use.rs": [
+          "replayed",
+          3
+        ],
+        "layout/api/tests/publication.rs": [
+          "partial",
+          0
+        ],
+        "layout/api/tests/receipts.rs": [
+          "replayed",
+          3
+        ],
+        "layout/api/tests/reuse.rs": [
+          "partial",
+          0
+        ],
+        "layout/api/tests/style_forms.rs": [
+          "replayed",
+          3
+        ],
+        "layout/api/tests/support/pair.rs": [
+          "replayed",
+          2
+        ]
+      }
+    },
+    "symbols": 2449,
+    "sha256": "0a32efb0e81b06b247675aaa4bce954b6bd4651d568c3e8b57cb5a4720609a58",
+    "commands": [
+      "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
+      "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
+      "laser build combined.lsrk --target=wasm32 --release --lean -o combined.wasm --json",
+      "inspect combined.wasm with WebAssembly.Module.imports and exports in Node",
+      "laser test peers.lsrk --target=native64 --json"
+    ],
+    "wasm": {
+      "exports": 1642,
+      "imports": 0,
+      "bytes": 737834,
+      "clang_flags": [
+        "-mbulk-memory"
+      ]
+    },
+    "failed_groups": [],
+    "calls": {
+      "host": 1024,
+      "forward": 480,
+      "batches": 24,
+      "private_session_tests": 14,
+      "projection_pairs": 205,
+      "projection_batches": 13,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  },
+  "joined_passed": true,
+  "source_revision": "9518a8f8a49574da55a698e3bcf8a3baafcc0557",
+  "host": {
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64"
+  },
+  "command": "./check.sh joined",
+  "scope": "All-group production builds and joined replay. Separate suites and core gate excluded."
+}

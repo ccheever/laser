@@ -1,0 +1,198 @@
+// The stand-in format searches for literal keys, even inside quoted text.
+// Keep that grammar distinct from the strict surface JSON parser.
+fn cd_skip_space(s: Slice[u8], start: u32) -> u32:
+	var p=start
+	while p<s.len:
+		let c=ce_scalar(s:, i: p)
+		if not cd_white(c): break
+		p+=ce_width(c)
+	return p
+
+fn cd_key(s, key: Slice[u8], start: u32) -> u32:
+	let found=base_find(s:, needle: key, start:)
+	if found<0: return CD_NONE
+	return as_u32(found)+key.len
+
+fn cd_colon(s: Slice[u8], start: u32) -> u32:
+	let p=cd_skip_space(s:, start:)
+	if p>=s.len or s[p]!=58: return CD_NONE
+	return cd_skip_space(s:, start: p+1)
+
+fn cd_section(s, key: Slice[u8]) -> u64:
+	let pos=cd_key(s:, key:, start: 0)
+	let p=cd_colon(s:, start: pos)
+	if p>=s.len or s[p]!=123: return 0
+	var depth: u32=1
+	let start=p+1
+	for i in start..<s.len:
+		if s[i]==123: depth+=1
+		if s[i]==125:
+			depth-=1
+			if depth==0: return (as_u64(start)<<32)|as_u64(i)
+	return 0
+
+fn cd_find_number(text, key: Slice[u8], section: u64) -> u64:
+	facets fuel
+	let s=text.take(as_u32(section))
+	var p=as_u32(section>>32)
+	while p<s.len:
+		p=cd_key(s:, key:, start: p)
+		if p==CD_NONE: break
+		let q=cd_colon(s:, start: p)
+		if q>=s.len: continue
+		var end=q
+		while end<s.len:
+			let c=s[end]
+			if (c<48 or c>57) and c!=46 and c!=45 and c!=43 and c!=69 and c!=101: break
+			end+=1
+		let tail=s.tail(q)
+		let word=tail.take(end-q)
+		let n=base_read_decimal(s: word, single: false)
+		if n.status==0 and (n.bits&CD_INF)!=CD_INF: return n.bits
+	return CD_INF
+
+fn cd_from_module(text: Slice[u8], resource, ty: u32, edit entries: Arena[CdPoll]) -> bool:
+	if not ce_valid(text): return false
+	let section=cd_section(s: text, key: b"\"poll\"")
+	let period=cd_find_number(text:, key: b"\"default\"", section:)
+	if period==CD_INF or f64_from_bits(period)<=0.0: return false
+	let defaults=cd_section(s: text, key: b"\"default\"")
+	var timestamp=cd_find_number(text:, key: b"\"timestamp\"", section: defaults)
+	if timestamp==CD_INF: timestamp=0
+	let marker=cd_find_number(text:, key: b"\"marker\"", section: defaults)
+	return entries.push(CdPoll(resource:, ty:, period:, next: period, seq: 0, marker:, timestamp:))
+
+fn cd_time_order(bits: u64) -> u64:
+	let sign: u64=9223372036854775808
+	if bits>=sign: return bits^18446744073709551615
+	return bits^sign
+
+fn cd_book_due(mutation: CdDue, entries: Arena[CdPoll]) -> CdDue:
+	var best=mutation
+	for i in 0..<entries.len:
+		let row=entries.at(i)
+		if (row.next&CD_INF)==CD_INF: continue
+		let a=cd_time_order(row.next)
+		let b=cd_time_order(best.at)
+		if best.tag==0 or a<b or (a==b and (best.tag>4 or (best.tag==4 and best.id>i))):
+			best=CdDue(at: row.next, tag: 4, id: i)
+	return best
+
+fn cd_poll_index(entries: Arena[CdPoll], resource: u32) -> u32:
+	for i in 0..<entries.len:
+		let row=entries.at(i)
+		if row.resource==resource: return i
+	return CD_NONE
+
+fn cd_poll_value(row: CdPoll, types, fields: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if row.ty>=types.len/6 or types[row.ty*6]!=6: return 0
+	let count=types[row.ty*6+4]
+	let first=types[row.ty*6+3]
+	var w=ce_writer(4294967295)
+	if not cd_record(edit dst:, edit w:, fields: count): return 0
+	var empty: Arena[CdJson]=arena_new(0)
+	for j in 0..<count:
+		let p=(first+j)*2
+		let id=fields[p]
+		let ty=fields[p+1]
+		let kind=types[ty*6]
+		let tail=names.tail(id+4)
+		let name=tail.take(names.read_u32_le(id))
+		if cd_eq(a: name, b: b"interrupted"):
+			if not cd_bool(edit dst:, edit w:, kind:, value: false): return 0
+			continue
+		if cd_eq(a: name, b: b"samples") and kind!=5: return 0
+		var value=0.0
+		if cd_eq(a: name, b: b"timestamp"):
+			value=f64_from_bits(row.timestamp)
+		else if cd_eq(a: name, b: b"marker"):
+			if row.marker!=CD_INF: value=f64_from_bits(row.marker)
+		else if cd_eq(a: name, b: b"sequence"):
+			value=cd_unsigned(row.seq)
+		else if not cd_eq(a: name, b: b"dropped"):
+			let n=cd_decode_tree(s: b"", tree: empty, types:, fields:, names:, root: ty, absent: true, strict: false, overlay: CD_NONE, offset: w.pos, edit dst:)
+			if n==0: return 0
+			w.pos=n
+			continue
+		if not cd_number(edit dst:, edit w:, kind:, value:): return 0
+	return w.pos
+
+fn cd_reschedule_poll(edit entries: Arena[CdPoll], index: u32, nominal, done, cutoff: u64) -> bool:
+	if index>=entries.len: return false
+	var row=entries.at(index)
+	var limit=done
+	if f64_from_bits(cutoff)>f64_from_bits(done) or f64_from_bits(done)!=f64_from_bits(done): limit=cutoff
+	row.next=cd_beat_after(start: nominal, period: row.period, cutoff: limit)
+	entries[index]=row
+	return true
+
+fn cd_step_poll(edit entries: Arena[CdPoll], index: u32, now, nominal, cutoff: u64, live: bool, types, fields: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if index>=entries.len: return 0
+	var row=entries.at(index)
+	if row.seq==18446744073709551615: return 0
+	row.seq+=1
+	// Rust commits the sequence before attempting schema conversion.
+	entries[index]=row
+	row.timestamp=now
+	let n=cd_poll_value(row:, types:, fields:, names:, edit dst:)
+	if n==0: return 0
+	row.next=f64_to_bits(f64_from_bits(nominal)+f64_from_bits(row.period))
+	entries[index]=row
+	if live:
+		if not cd_reschedule_poll(edit entries:, index:, nominal:, done: now, cutoff:): return 0
+	return n
+
+// Validate the initial typed sample before publishing a row. Materialize
+// values on demand from the immutable schema and clock instead of retaining
+// a second copy of each serialized record.
+fn cd_open_poll(text: Slice[u8], resource, ty: u32, edit entries: Arena[CdPoll], types, fields: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let i=entries.len
+	if not cd_from_module(text:, resource:, ty:, edit entries:): return 0
+	let n=cd_poll_value(row: entries.at(i), types:, fields:, names:, edit dst:)
+	if n==0: entries.pop()
+	return n
+
+// Public Entry handles identify borrowed Value slots. Each operation
+// re-reads the caller's editable period, deadline, sequence and marker.
+// The caller publishes the new wire value only on successful conversion.
+@export_abi
+pub fn cd_poll_find(resources: Slice[u32], resource: u32) -> u32:
+	for i in 0..<resources.len:
+		if resources[i]==resource: return i
+	return CD_NONE
+
+@export_abi
+pub fn cd_poll_next(times: Slice[u64]) -> u32:
+	var rows: Arena[CdPoll]=arena_new(0)
+	for i in 0..<times.len:
+		if not rows.push(CdPoll(resource: 0, ty: 0, period: 0, next: times[i], seq: 0, marker: CD_INF, timestamp: 0)): return CD_NONE
+	let due=cd_book_due(mutation: CdDue(at: 0, tag: 0, id: 0), entries: rows)
+	if due.tag==0: return CD_NONE
+	return due.id
+
+@export_abi
+pub fn cd_poll_event(action: u32, text: Slice[u8], resource, ty: u32, edit words: Slice[u64], now, nominal, cutoff: u64, live: bool, types, fields: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if words.len!=5: return 0
+	// Debug Rust panics before schema conversion when the sequence is full.
+	if action==1 and words[2]==18446744073709551615: return CD_NONE
+	var rows: Arena[CdPoll]=arena_new(0)
+	var n: u32=0
+	if action==0:
+		n=cd_open_poll(text:, resource:, ty:, edit entries: rows, types:, fields:, names:, edit dst:)
+		if n==0: return 0
+	else:
+		if not rows.push(CdPoll(resource:, ty:, period: words[0], next: words[1], seq: words[2], marker: words[3], timestamp: words[4])): return 0
+		if action==1:
+			n=cd_step_poll(edit entries: rows, index: 0, now:, nominal:, cutoff:, live:, types:, fields:, names:, edit dst:)
+		else if action==2:
+			if not cd_reschedule_poll(edit entries: rows, index: 0, nominal:, done: now, cutoff:): return 0
+			n=1
+		else:
+			return 0
+	let row=rows.at(0)
+	words[0]=row.period
+	words[1]=row.next
+	words[2]=row.seq
+	words[3]=row.marker
+	words[4]=row.timestamp
+	return n

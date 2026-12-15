@@ -1,0 +1,114 @@
+fn gi_error_arg(edit d: Slice[u8],at: u32,h: Slice[u32],idx: u32) -> u32:
+	var x=h[10]
+	for i in 0..<idx:
+		x+=2+h[x+1]
+	if h[x]==0: return gi_uint(edit d:,at:,v: gi_load(h:,at: x+2))
+	if h[x]==1: return gi_float(edit d:,at:,bits: h[x+2])
+	return gi_bytes(edit d:,at:,h:,x: x+2,n: h[x+1])
+
+fn gi_unknown(edit d: Slice[u8],h: Slice[u32],suppress: bool) -> u32:
+	let x=h[10]
+	let n=h[x+1]
+	if n==0: return gi_put(edit d:,at: 0,s: b"unknown physical control is empty; use a listed control name")
+	if n>128:
+		let a=gi_put(edit d:,at: 0,s: b"unknown physical control name is ")
+		let b=gi_uint(edit d:,at: a,v: as_u64(n))
+		return gi_put(edit d:,at: b,s: b" bytes; use at most 128 bytes")
+	var name: FixedArray[u8,128]=fixed_new()
+	let _=gi_bytes(edit d: name.as_mut_slice(),at: 0,h:,x: x+2,n:)
+	var pos=gi_put(edit d:,at: 0,s: b"unknown physical control `")
+	pos=gi_put(edit d:,at: pos,s: name.as_slice().take(n))
+	if suppress: return gi_put(edit d:,at: pos,s: b"`; use a listed control name")
+	let choices=gi_nearest(name.as_slice().take(n))
+	pos=gi_put(edit d:,at: pos,s: b"`; use one of `")
+	for i in 0..<3:
+		if i>0: pos=gi_put(edit d:,at: pos,s: b"`, `")
+		pos=gi_write_name(edit d:,at: pos,c: (choices>>(8*i))&255)
+	return gi_put(edit d:,at: pos,s: b"`")
+
+@export_abi
+pub fn gi_display(h: Slice[u32],edit d: Slice[u8],delivery: bool,fault: u32) -> u32:
+	let code=h[GI_ERROR]
+	if code==0: return 0
+	var p: u32=0
+	if delivery:
+		p=gi_put(edit d:,at: p,s: b"E0")
+		return gi_uint(edit d:,at: p,v: as_u64(code))
+	if code==402: return gi_unknown(edit d:,h:,suppress: fault==3)
+	if fault==1: p=gi_put(edit d:,at: p,s: b"refused: ")
+	if code==400:
+		p=gi_put(edit d:,at: p,s: b"raw: hub tick ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b" precedes ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 1)
+		p=gi_put(edit d:,at: p,s: b"; use a tick at or after ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 1)
+		return p
+	if code==401:
+		p=gi_put(edit d:,at: p,s: b"lost: hub tick ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b" precedes ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 1)
+		p=gi_put(edit d:,at: p,s: b"; use a tick at or after ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 1)
+		return p
+	if code==403:
+		p=gi_put(edit d:,at: p,s: b"invalid axis: dead_zone ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b"; use a finite value in [0, 1)")
+		return p
+	if code==404:
+		p=gi_put(edit d:,at: p,s: b"invalid axis: scale ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b"; use a nonzero finite scale in [-1024, 1024]")
+		return p
+	if code==405:
+		p=gi_put(edit d:,at: p,s: b"ambiguous binding for p")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b": `")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 1)
+		p=gi_put(edit d:,at: p,s: b"` (`")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 2)
+		p=gi_put(edit d:,at: p,s: b"`) vs `")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 3)
+		p=gi_put(edit d:,at: p,s: b"` (`")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 4)
+		p=gi_put(edit d:,at: p,s: b"`); remove one overlapping binding")
+		return p
+	if code==406:
+		p=gi_put(edit d:,at: p,s: b"invalid target `")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b"`; use nonempty ASCII graphic characters except #, with no spaces or newlines")
+		return p
+	if code==407:
+		p=gi_put(edit d:,at: p,s: b"bindings line ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b": ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 1)
+		return p
+	if code==410:
+		p=gi_put(edit d:,at: p,s: b"connection ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b" already joined; leave it before joining again")
+		return p
+	if code==411:
+		p=gi_put(edit d:,at: p,s: b"connection ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b" is not joined; join it first")
+		return p
+	if code==412:
+		p=gi_put(edit d:,at: p,s: b"hub tick ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 0)
+		p=gi_put(edit d:,at: p,s: b" precedes ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 1)
+		p=gi_put(edit d:,at: p,s: b"; use a tick at or after ")
+		p=gi_error_arg(edit d:,at: p,h:,idx: 1)
+		return p
+	return GI_NONE
+
+// Return a counted view of the typed argument block alongside display.
+@export_abi
+pub fn gi_fragment(h: Slice[u32],fault: u32) -> u32:
+	if fault==2: return 0
+	return gi_len(h:,section: 10)
+

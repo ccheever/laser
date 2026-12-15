@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/ast.rs,1424,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk tree/ast.lsrk tree/merge.lsrk,Spans and occurrences / attributes / effects / diagnostics / merge and panic translation
+contract/syntax/src/ast/collections.rs,259,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/collections.lsrk,Runtime form selectors and source-word visitor and metadata access
+contract/syntax/src/ast/controls.rs,242,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/controls.lsrk,Attribute and expression queries
+contract/syntax/src/ast/spelling.rs,54,src,complete,3,tree/spelling.lsrk,ASCII edits and ranked selection over finite candidate loans
+contract/syntax/src/ast/vnext.rs,520,src,complete,3,shared.lsrk tree/store.lsrk tree/vnext.lsrk tree/merge.lsrk,Metadata queries and ordered merge
+contract/syntax/src/ast_routes.rs,118,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk,Typed postorder storage and record round trips
+contract/syntax/src/colours.rs,54,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk,Typed postorder storage and record round trips
+contract/syntax/src/module_decl.rs,94,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk,Typed postorder storage and record round trips
+contract/syntax/src/part.rs,11,src,complete,3,tree/state.lsrk,Validated part formatting and placeholder color
+contract/syntax/src/state.rs,20,src,complete,3,tree/state.lsrk,State vocabulary and validated construction and splitting

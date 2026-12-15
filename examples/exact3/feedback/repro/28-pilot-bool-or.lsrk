@@ -1,0 +1,5 @@
+// laser test 28-pilot-bool-or.lsrk -> 0/1 passed: pilot=Err("Trap(Unsupported(\"bool op BitOr\"))") while both native arms return true. laser check passes.
+fn bo_either(a, b: bool) -> bool:
+	return a|b
+pub fn test_bo_either() -> bool:
+	return bo_either(a: false, b: true)

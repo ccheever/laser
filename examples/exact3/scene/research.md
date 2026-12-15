@@ -1,76 +1,336 @@
 # Scene experiment
 
-The first workload uses one million table numbers modulo 128 from the
-LCG in oracle/main.rs after the key comparison. Compare wrapping sums,
-alternate first position and discard pair zero. Nanoseconds per batch,
-Rust release then K release, on the shared native64 host.
+The pinned Rust source is fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+I started on compiler af0e038d40604495d1dd9d5f1d0fccee0baa4487 and
+tested update 1 at dc92ac9bdf9c69cb80b57c2959c232341494323a. The final
+run used 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe with rustc 1.100.1.
+The ledger distinguishes behavior in a file from completion of that file.
 
-```
-788793 1590635
-789513 1854231
-790385 1858217
-789764 1853670
-786099 1854301
-781101 1857846
-793691 1854340
-784376 1586028
-793610 1857826
-```
+## What the evidence covers
 
-Median 789513 vs 1854301. The input allocation is 4,000,000 bytes
-shared, both kernels use scalar temporaries and zero heap. K includes
-one ABI status check per value. Rust may inline. This measures a
-boundary cost and gives no integrated replacement evidence. The 10130
-mask and key pairs matched, both test functions passed on three arms
-and Wasm and Lean approved 12/12 sites. Four mutations failed the tests.
-The first driver link found rustc E0514, then E0463 and incompatible
-panic strategies. Resolving rustc in the oracle checkout, including
-Cargo's nested output directories and using panic=abort fixed the link.
+The recorder produces 27 groups with 2,937 records and 837,599 bytes.
+These are records, including resets, requests and operations in traces.
+They do not represent 2,937 distinct Rust test functions. Each generated
+K test reconstructs its inputs and checks the corresponding Rust results.
+The group hashes and command results are in evidence.json.
 
-## Reorder drop
+| Group | Records | Compared |
+|---|---:|---|
+| keys | 39 | Node key and saturated table mask |
+| payload | 74 | Reorder rejection, optional key and four strings |
+| roles | 99 | Core and image ordinal, absence and original error string |
+| styles | 64 | Presence and all 18 words of ImageStyle |
+| trace | 208 | Publication, take, refusal, base, content, effects and loan retries |
+| frames | 36 | Physical frame coordinates by bit pattern |
+| tabs | 4 | Native tab fixtures and pressable variants including 12 target results |
+| exgl | 94 | Versions 1 to 3, raw and Base64, full documents and error text |
+| layouts | 37 | 201 fields and four padding spans against rustc |
+| apply | 105 | 17 resets, 59 applies, 29 resolves and 34 refusals |
+| wire | 115 | 49 shadow and 66 motion operations, including 77 refusals |
+| pairs | 51 | 47 replacements, 19 lookup requests, four seeds and two work traces |
+| traits | 261 | Native commands and four UIKit input vocabularies |
+| tiers | 347 | Tier decisions, 34 raising scopes and seven Swift source checks |
+| catalogue | 24 | Ordered selection across original, permuted and empty catalogues |
+| measure | 32 | no_std run order, style, text, axis offers and raw metric bits |
+| image_pairs | 51 | Image catalogue with the same four seeds and two work traces |
+| positions | 4 | 360 stack selections and visit counts |
+| placements | 1,200 | 28 updates, 1,169 frames, two removals and a reset |
+| rich | 18 | Hosted paragraphs, styles, ordered runs and metric completion |
+| emit | 18 | Layout and catalogue source, padding names and two unknown-type errors |
+| features | 32 | Selection with and without Refresh for every feature mask |
+| refresh | 4 | Native flag validation including one refusal |
+| ui | 4 | Paired Rust and Swift source for native commands, fields and events |
+| motion_source | 4 | Two specifications, two targets |
+| shadow_source | 6 | Two specifications, three targets |
+| exgl_source | 6 | Two specifications, three targets |
 
-The four strings fit a 1024-byte fixed array because no escape expands
-beyond its source. K validates UTF-8, surrogate pairs and decoded
-self-before, then publishes bytes with four exclusive ends and a
-presence flag. Status 0 rejects, 1 succeeds and 2 requests more output
-space. No allocation or string decoding in the host is needed by K.
-The Rust driver checks results, unused capacity and sentinels. 20022
-matched cases, four joined tests, nine rejected mutations, Lean
-100/122 on both targets. The 22 residuals retain dynamic checks.
-Differential testing takes valid Rust str inputs, so invalid UTF-8 has
-a direct K test. No evidence yet on integrated event delivery.
+The pair recorder compiles the original private fault-injection functions
+from row_pairs.rs for the original assertions. It queries the public
+unmodified Rust rlib for the production answer on each input, including
+the inputs of the negative controls. The K mutants change field
+eligibility, focus promotion, fallback matching, role filtering and
+move detection. The live callback recorder supplies its observed sorted
+positions and expects the same number of lookups in order. K compares
+its held visits against the private Rust counter. The direct search can
+still do more work per reported visit. Resuming a lookup replays the
+prefix internally. The host sees only the next outstanding request. K scans arrays when comparing rows
+and uses bounded stacks. This trades the Rust bucket performance for
+a direct equality check. There is no claim of matching asymptotic work.
 
-## Pixel placement
+The supplementary native comparison checks 20,022 reorder cases, 400 grid
+updates and 13,200 frame projections, 600 role queries, 1,024 image
+styles, 10,000 producer transitions and 10,130 mask and node-key pairs.
+All matched. These are additional runs. Some inputs overlap the K vectors.
 
-The three pixel tests include the 96-node absolute edge comparison across
-three scales and four offsets. Rust matched changed order on 400 steps
-and all 13200 frame projections. A first combined loop produced
-`scene.scene_update (function 24), declared on K line 322: Lean cutpoint check failed. Function not proved.`
-Splitting rebuild, seed collection and invalidation preserved the tests
-and recovered Lean replay (238/364 approved, 126 checked). K walks
-reverse sibling links so dirty ancestors and descendants may overlap
-without duplicating a changed row. Capacity stays with K's caller. The
-slot representation still needs integration with arbitrary snapshot IDs.
+## Ownership and limits
 
-## Catalogue projections
+K validates reorder JSON including escapes and surrogate pairs. The
+decoded tuple cannot exceed its 1,024-byte source. It stages the result
+before copying bytes and publishing four ends and a before-key flag.
+Status 0 rejects, 1 succeeds and 2 requests more storage. Invalid UTF-8
+requires a direct K test because a Rust str cannot carry it.
 
-Both release rlibs matched all 600 role queries across the core and
-image catalogues. The role list is local to this port, tied to the pin.
-Unknown tokens return a status. Formatting a Rust error is still outside
-the parser. All 1024 ImageStyle cases matched, including palettes
-longer than three. The third swatch disappears in this case. Both
-operations need only scalar temporaries and the supplied image row.
-Nine tests, 16 rejected mutations and 304/443 Lean sites passed here.
+The grid uses stable slots and reverse sibling links. Invalidating
+overlapping dirty subtrees does not duplicate changed nodes. Calling
+code supplies storage. K maps sparse IDs, tracks removals and manages
+dirty seeds. The three early pixel tests include 96 absolute edges across
+three scales and four offsets. The placements recorder also exercises
+the private removals and the retained update paths.
 
-## Producer
+The producer owns a pending identity, an outbox and an acknowledged
+base. Nonzero identities in this experiment represent distinct text
+fixtures. Equality does not depend on hashing. The trace compares six
+words per step. The producer still needs storage for arbitrary tables
+and an incremental differ. The snapshot projection separately owns
+validation of session, generation, base, child and text ranges, UTF-8,
+replacement, parent uniqueness, movement and cycles. Only successful
+staging swaps the buffers. The oracle compares every held ID, generation,
+flag word, parent, sibling position and text after acceptance or refusal.
+It retains the original refusal text in the recording and checks the
+reason code in K. The snapshot ABI lacks full error text and most sides.
+A complete apply must account for growth, copies and the touched subset.
+The rebuilding implementation cannot meet those work bounds.
 
-K owns the outbox state machine for nonzero canonical table identities.
-The oracle compares current base, acknowledged content, taken content,
-publication number and error category after each of 10000 seeded
-operations. This includes duplicate acknowledgements, unaccepted
-identities, retries and cancelling a pending offer. All matched.
-No table hash or probability of equality is involved. Each identity
-corresponds to one distinct text fixture. The result excludes full
-table packing, live snapshot installation and arbitrary projection
-callbacks. Lean approved 347 of 499 joined sites. The trace uses fixed
-state and six result words per operation.
+K implements EXGL, shadow and motion binary and Base64 runtime behavior.
+K also emits the original readers for the typed wire specifications.
+Source templates are committed K byte literals. They are compared with
+the original code generators on both stock and modified inputs.
+A separate overlay removes the generated Rust codec implementations and
+calls K at run time, with the same flat document representation as the
+recorder. EXGL requires
+canonical padding. The effect formats allow unused low bits in the last
+quartet, so they reuse the base alphabet with a different final-quartet
+rule. A seeded negative zero exposed a real mismatch. K preserved the
+sign of the blur while Rust's max with zero cleared it. Clearing only
+the blur's sign on zero fixed the mismatch. Negative zero on offsets
+remains intact. All float payloads travel as raw words.
+
+The typed schema selector preserves input handles for untouched payloads.
+A returned suffix applies the declared typography fields. Rust still
+parses the source JSON, supplies interned names and materializes emitted
+artifacts. The record-layout comparison reads type declarations separately
+from rustc's offset and size answers. It checks offset and width of
+padding. An additional byte comparison covers the emitted padding names.
+The adapter supplies stored field types and references to prior layouts.
+A separate comparison of all 12 vector mode and flavor combinations
+matched the fully materialized Rust JSON values at the pin.
+The local role and native field lists come from scene/tables/scene.json
+at this pin. Changes to the schema require new comparisons. K formats
+the original authored-role diagnostic. Native command and field errors
+are compared by rejection only.
+
+The no_std measurement boundary represents loans with checked byte
+offsets. An observer in the Rust harness logs the request and returns
+supplied metric bits. It does no shaping. Cancellation, stale replies
+and a retry are K protocol checks. Hosted requests use the ScMeasure,
+ScRun and ScStyle declarations vendored from exact-schema at the
+revision in vendor/schema/SNAPSHOT. The ABI uses offsets for UTF-8,
+raw float bits, ordered tag pairs and a tagged inline box. The platform
+still measures. No shipping Rust file changed.
+
+## Compiler findings
+
+The port moved from an unnumbered base snapshot to 002 and then 003.
+Both vendored base files match snapshot 003. base_validate
+replaced the local UTF-8 validator. base_encode64 and base_decode64
+supply the shared standard codec. The JSON tuple reader, whitespace and
+token handling, array-based maps, field placement, checked byte cursors,
+shape matching and typed catalogue selection are local K.
+
+Update 1 permits importing public integer-only records on native builds.
+There was already a single declaration of each type. It cannot remove the
+join for SceneDelta passed into the side decoder, for checked private
+state, for bool and f64 fields or for the two targets together. Shared
+definitions remain in types.lsrk. The compiler team has reproducers in
+the lane BLOCKERS.md. In particular the field name `out` consumed memory
+during parsing. I terminated the affected tools and used `written`.
+Repeating a u64 field width caused a Wasm link failure for __multi3.
+Repeated checked addition respects the schema's maximum repeat of 32.
+Moving loop bounds from expressions or fields into local integers and
+separating token comparison restored Lean cutpoint checking. Residual
+sites keep dynamic checks. Lean approval concerns portable safety claims.
+It provides no functional equivalence proof.
+
+## One paired workload
+
+I ran `./check.sh bench` once after the rules changed. Each pair times
+one million numbers modulo 128 from a fixed LCG seeded at 41. The two
+implementations use the same four-million-byte u32 input and compare
+wrapping sums. They alternate first position. Both kernels use scalar
+temporaries and allocate zero heap inside the measured loop. K includes
+an ABI status check per value. Rust may inline. This measures a scalar
+boundary on a shared machine and gives no estimate of full apply cost.
+
+| Round | Rust ns | K ns |
+|---:|---:|---:|
+| 0 | 818307 | 1347931 |
+| 1 | 791768 | 1607721 |
+| 2 | 793440 | 1346699 |
+| 3 | 796284 | 1874561 |
+| 4 | 795502 | 1607722 |
+| 5 | 793390 | 1899038 |
+| 6 | 801121 | 1340851 |
+| 7 | 795032 | 1873049 |
+| 8 | 799529 | 1601152 |
+| 9 | 798577 | 1866880 |
+
+Excluding the first pair, medians were 795,502 ns in Rust and
+1,607,722 ns in K. An earlier thin-slice run predating the rule
+change had medians of 789,513 and 1,854,301 ns. I made no tuning
+decisions from the timing.
+
+## Audit and integration
+
+I checked all 46 paths against the reference using the brief's terminal
+newline convention and compared all 20 test files byte for byte with the
+scratch overlay. The unmodified adapter tests exercise several Rust
+bodies outside the bypass. A passing case there proves no additional
+row by itself. The platform build and private work-counter cases still
+depend on the Rust implementation. For the row-pair production path
+the ABI packer supplies parent and child arrays, removal IDs and
+role ordinals. The K collector decides eligibility and match order.
+Packing an entire held window may itself cost linear work.
+
+The joined replay passed 48 tests across optimized native, ASan/UBSan
+and Pilot. The Wasm replay ran all 45 exported scene tests including
+each of the 27 recorded groups. Verification on each target approved
+1,558 of 2,636 sites. The remaining 1,078 retain checks. The release
+archive was 293,610 bytes and production Wasm was 287,815 bytes. The
+replay Wasm including vectors was 1,175,278 bytes. These sizes include
+bundled checks and helpers and do not measure peak run-time memory.
+
+The stock scene unit suite yielded 53 passed, two failed and two
+ignored. AppKit switch presentation and the expected generated Swift
+switch spelling failed. The stock painted pixel target yielded three
+passed and one failed because both hidden cases no longer need their
+expected-failure entries. The iOS matrix explicitly refuses the missing
+aarch64-apple-ios target. The lane cannot install it. No Rust expectation
+or platform source was changed to obtain a pass. The shell check
+propagates the integration failure after saving the results.
+
+All 101 seeded changes failed their assigned checks. Each mutant was built
+in scratch from its own production module and dependencies. For vector
+mutants the runner reuses the recorded group and replay function. It
+requires a scene test failure with sanitizer output. The dedicated
+misuse tests can catch an out-of-bounds trap as well as a wrong value.
+The check driver validates the ledger and links each rung 2 row to
+its replay groups and tested modules before invoking Cargo integration.
+
+## Audit after the compiler update
+
+Scanned both joins for unknown calls, duplicate names, eq_at, f32, arena
+construction and Slice[i64]. The only f32 declarations are data fields
+in the vendored schema. There were no f32 computations or other hits. oracle/audit.py checks the
+restricted vocabulary on every run. The pair replay alone has a 28,000
+byte local plus two shape buffers and traversal scratch in callees. Reserve
+1 MiB in both Wasm builds. Run the entire recorded replay on Wasm including
+the large row-pair fixture. Snapshot 003 supplies codec, Unicode whitespace and scalar emission,
+with the earlier base smoke tests retained separately in the oracle.
+
+The sparse grid recorder uses stock Snapshot::apply and PixelGrid with
+all three pixel_grid_tests fixtures. A second instance of the original
+source observes the two private removals. An explicit reset separates
+the extra sparse fixture from the last 96-node trace. The first run
+omitted this boundary, so all three arms correctly refused it. Lean
+rejected the initial monolithic replay step even with local range ends.
+Moving the independent array reads to helpers restored certification.
+
+
+The local four-hex-digit reader remains because snapshot 003 radix and
+codec declare a colliding base_nibble in a single-file build. There was
+no snapshot 004 directory in the merged tree. The JSON string reader
+keeps the reorder tuple grammar and its fixed output buffer. Schema
+parsing and the complete generated row catalogue remain open. The typed
+emitters operate on schema identifiers and tokens from the catalogue.
+They have not been tested on arbitrary escaped JSON keys.
+
+Version 1 of native record imports cannot pass scene records with bool
+fields across files. The portable builds also require an explicit target.
+The join keeps private checked records in one unit. The audit checks
+270 production declarations and 336 in the replay. The early test
+filename base-role produced invalid C symbols. Using an underscore
+fixed the focused build. Renaming a field named short to too_small
+also avoided a generated C keyword collision.
+
+The retained consumer supports a narrower data model than Rust. Removing
+a Label stops at the unsupported-table status, and a covered input needs
+coverage that the core resolve packet cannot carry. The entry-aware reader handles that case.
+The producer trace now models loans, missing projections and restoration.
+It cannot validate a walked table set before publication because its
+input contains only identities.
+The ordered entry path still rebuilds all effects. Five small failing
+capability probes and the affected line ranges are in the lane report.
+
+The Kotlin layout test imports build.rs, and the core-plan build script
+imports vector_build.rs. Both also need the K library. The first
+attempts reported E0433. The next comparison exposed an adapter unwrap
+when a field referred to an unknown type. K now returns -3 and formats
+the original field-specific diagnostic. The two oracle cases run their
+invalid schema in a child because the release rlibs require panic=abort.
+The child must fail and name Header.session. The diagnostics match on
+both pointer-sized inputs. An earlier catch_unwind approach failed to
+link with the release panic strategy.
+
+The standalone K-only build omits the Rust tree input. Its production
+Wasm and static archive match the full run byte for byte. The runtime adapter uses
+the original Rust generated type declarations, a byte conversion in each
+direction and a static pool of K diagnostic literals. The native inert
+adapter materializes all current nodes and entry rows. This has a linear
+packing cost before the K coverage computation. Integration covers a
+subset of the runtime surface and earns no rung 3 credit.
+
+Compiler update 2 arrived before the final replay. The binary and
+compiler-pin file advanced before the shared K_PIN environment value.
+The check driver records the binary SHA-256, compiler revision and
+rustc version. Rechecking the undefined host names now produces LSR0102.
+The shared silent-findings list has no scene entry. The local scan
+continues to disallow eq_at and unknown calls throughout this join.
+
+Integration on the updated compiler passed 180 tests including the
+four selected native cases. Five were ignored and five failed. The
+five failures are the two switch assertions, the painted pixel
+expectation and the two iOS checks described above. All 20 test files
+matched the reference and all 27 vector files matched their recorded
+SHA-256 digests. The additional Kotlin layout failure on the earlier
+adapter is resolved. No test was removed.
+
+## Retained entry relations
+
+The retained index now uses a single ordered triple buffer in K. The
+first call consumes changes and records exactly which visits need a
+row lookup. The second consumes replies and emits external set changes.
+This supersedes the earlier entry_delta limitation. The Rust recorder
+compiles the original private index with a read-only key dump and an
+instrumented row lookup. Its 44 transitions include shared node IDs,
+equal stack orders, a maximum visit, unplaced rows, selected stacks,
+pending tops, changes across modal groups and the seeded stale top.
+The two builds produced different keys as expected. All key words and
+lookup orders agreed with K. Four seeded mutations changed the maximum
+visit boundary, selected modal range, top replacement and last-reference
+removal. All failed the new replay. A plain local for each quotient
+loop bound cleared two Lean cutpoint failures. Moves inside the ordered
+buffer and the adapter's staging copy remain linear in the retained size.
+
+## Independent fault sample
+
+I used kmutate on the 28 authored implementation modules. Each pass
+sampled four faults per selected file with seed 1 and one worker per
+file. The first run used two workers across files and the next runs
+used one. I retested affected files as guards and tests changed.
+The candidate set includes conditions inside tests. Its indices can
+therefore change when a test is added. I also replayed the original
+surviving changes against the new tests.
+
+The combined sample in mutation-sample.tsv has 130 distinct changes
+including three new changes on the updated version guard module. Of
+these, 102 failed immediately. Another 24 failed with the added tests.
+Three changes inside fixed tests and one equivalent length comparison
+remain in mutation-survivors.tsv with reasons. The line numbers refer
+to each sampled revision and the source column disambiguates edits.
+A refusal here includes a failed compilation or a trap. The fixed
+mutations in check.sh have their own stricter failure checks.
+
+Two first attempts to repeat a mutation substituted the first matching
+line in place of the second. Both copies now have a boundary check and
+both corresponding changes fail. Checking only the first matching line
+can miss a guard with the same spelling in a second function.

@@ -1,0 +1,353 @@
+const gp_solid: u32=4294967295
+const gp_STRIP_HEIGHT: u32=4
+
+fn gp_empty_stats() -> gp_Stats:
+	return gp_Stats(visits: 0, bytes: 0, solid: 0, masked: 0, steps: 0)
+
+fn gp_at(s: gp_Span,data: Arena[u8],x: u32) -> u8:
+	if s.offset==gp_solid: return 255
+	return data.at(s.offset+(x-s.x))
+
+fn gp_coverage(spans: Arena[gp_Span],data: Arena[u8],x,y: u32) -> u8:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=spans.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let s=spans.at(mid)
+		if s.y<y or (s.y==y and s.x+s.width<=x):
+			lo=mid+1
+		else:
+			hi=mid
+	if lo<spans.len:
+		let s=spans.at(lo)
+		if s.y==y and s.x<=x: return gp_at(s:, data:, x:)
+	return 0
+
+fn gp_run(edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats,x,y,width: u32,byte: u8) -> bool:
+	facets no_gc, fuel
+	if byte==0 or width==0: return true
+	var offset=gp_solid
+	if byte!=255:
+		offset=data.len
+		stats.bytes=stats.bytes+as_u64(width)
+		for j in 0..<width:
+			if not data.push(byte): return false
+	let n=spans.len
+	if n>0:
+		var s=spans.at(n-1)
+		if s.y==y and s.x+s.width==x and (s.offset==gp_solid)==(byte==255):
+			s.width=s.width+width
+			spans[n-1]=s
+			return true
+	if byte==255:
+		stats.solid=stats.solid+1
+	else:
+		stats.masked=stats.masked+1
+	return spans.push(gp_Span(x:, y:, width:, offset:))
+
+fn gp_x(e: gp_Edge,y: f32) -> f32:
+	return e.a.x+(y-e.a.y)/(e.b.y-e.a.y)*(e.b.x-e.a.x)
+
+fn gp_less(a,b: f32) -> bool:
+	if a==b: return f32_to_bits(a)>f32_to_bits(b)
+	return a<b
+
+// Stable insertion keeps tied edges in contour order, including signed zero.
+fn gp_insert_edge(edit edges: Arena[gp_Edge],e: gp_Edge,mid: f32,sweep: bool) -> bool:
+	facets no_gc, fuel
+	var i=edges.len
+	if not edges.push(e): return false
+	while i>0:
+		let prev=edges.at(i-1)
+		if sweep:
+			if not gp_less(a: gp_x(e:, y: mid), b: gp_x(e: prev, y: mid)): break
+		else:
+			if not gp_less(a: e.a.y, b: prev.a.y): break
+		edges[i]=prev
+		i-=1
+	edges[i]=e
+	return true
+
+fn gp_edges(pts: Arena[gp_P],cs: Arena[gp_Contour],edit edges: Arena[gp_Edge]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<cs.len:
+		let c=cs.at(i)
+		let start=c.start
+		let end=c.end
+		for j in start..<end:
+			let a=pts.at(j)
+			var next=j+1
+			if next==end: next=start
+			let b=pts.at(next)
+			if a.y<b.y:
+				if not gp_insert_edge(edit edges:, e: gp_Edge(a:, b:, dir: 1), mid: gp_zero, sweep: false): return false
+			if a.y>b.y:
+				if not gp_insert_edge(edit edges:, e: gp_Edge(a: b, b: a, dir: -1), mid: gp_zero, sweep: false): return false
+	return true
+
+fn gp_ramp(a,b: f32,pixel: u32) -> f32:
+	let scalar_one: f32=gp_one
+	let scalar_half: f32=gp_half
+	let lo=gp_lo(a:, b:)-gp_float(pixel)
+	let hi=gp_hi(a:, b:)-gp_float(pixel)
+	if lo>=scalar_one: return scalar_one
+	if hi<=gp_zero: return gp_zero
+	if lo>=gp_zero and hi<=scalar_one: return (lo+hi)*scalar_half
+	let l=gp_hi(a: lo, b: gp_zero)
+	let r=gp_lo(a: hi, b: scalar_one)
+	let area: f32=(r-l)*(r+l)*scalar_half
+	let total: f32=area+gp_hi(a: hi-scalar_one, b: gp_zero)
+	return total/(hi-lo)
+
+fn gp_partial(sign,u,v: f32,x: u32) -> f32:
+	let one: f32=gp_one
+	let rest: f32=one-gp_ramp(a: u,b: v,pixel: x)
+	return sign*rest
+
+fn gp_cut(edit cuts: Arena[f32],v: f32) -> bool:
+	facets no_gc, fuel
+	var i=cuts.len
+	while i>0:
+		let a=cuts.at(i-1)
+		if v==a: return true
+		if a<v: break
+		i-=1
+	var j=cuts.len
+	if not cuts.push(v): return false
+	while j>i:
+		let prior=cuts.at(j-1)
+		cuts[j]=prior
+		j-=1
+	cuts[i]=v
+	return true
+
+fn gp_intersections(strip: Arena[gp_Edge],top,bottom: f32,edit cuts: Arena[f32],edit edges: Arena[gp_Edge]) -> bool:
+	facets no_gc, fuel
+	if not cuts.push(top): return false
+	if not cuts.push(bottom): return false
+	for i in 0..<strip.len:
+		let e=strip.at(i)
+		if e.a.y>=bottom or e.b.y<=top: continue
+		let low=gp_hi(a: top, b: e.a.y)
+		let high=gp_lo(a: bottom, b: e.b.y)
+		if not gp_cut(edit cuts:, v: low): return false
+		if not gp_cut(edit cuts:, v: high): return false
+		for j in 0..<edges.len:
+			let f=edges.at(j)
+			let a=gp_hi(a: low, b: f.a.y)
+			let b=gp_lo(a: high, b: f.b.y)
+			if a>=b: continue
+			let u=gp_x(e:, y: a)-gp_x(e: f, y: a)
+			let v=gp_x(e:, y: b)-gp_x(e: f, y: b)
+			if (u<gp_zero and v>gp_zero) or (u>gp_zero and v<gp_zero):
+				if not gp_cut(edit cuts:, v: a+(b-a)*(u/(u-v))): return false
+		if not edges.push(e): return false
+	return true
+
+fn gp_events(edges: Arena[gp_Edge],cuts: Arena[f32],width,rule: u32,edit events: Arena[gp_Event]) -> bool:
+	facets no_gc, fuel
+	let scalar_half: f32=gp_half
+	var sweep: Arena[gp_Edge]=arena_new(0)
+	for i in 1..<cuts.len:
+		let a=cuts.at(i-1)
+		let b=cuts.at(i)
+		let mid=(a+b)*scalar_half
+		sweep.clear()
+		for j in 0..<edges.len:
+			let e=edges.at(j)
+			if e.a.y<=a and e.b.y>=b:
+				if not gp_insert_edge(edit edges: sweep, e:, mid:, sweep: true): return false
+		var winding: i32=0
+		var inside=false
+		for j in 0..<sweep.len:
+			let e=sweep.at(j)
+			winding=winding+e.dir
+			var fill=winding!=0
+			if rule==1: fill=(winding&1)!=0
+			if fill==inside: continue
+			inside=fill
+			var sign=a-b
+			if fill: sign=b-a
+			let u=gp_x(e:, y: a)
+			let v=gp_x(e:, y: b)
+			let start=gp_min(a: gp_uint(gp_lo(a: u, b: v)), b: width)
+			let high=gp_hi(a: u, b: v)
+			var end=gp_min(a: gp_uint(high), b: width)
+			if end<width and gp_float(end)<high: end+=1
+			for x in start..<end:
+				if not events.push(gp_Event(x:, delta: gp_zero, partial: gp_partial(sign:,u:,v:,x:))): return false
+			if not events.push(gp_Event(x: end, delta: sign, partial: gp_zero)): return false
+	return true
+
+// A stable bottom-up merge keeps contributions in their original addition order.
+fn gp_sort_events(edit events: Arena[gp_Event]) -> bool:
+	facets no_gc, fuel
+	let n=events.len
+	var step: u32=1
+	var buf: Arena[gp_Event]=arena_new(0)
+	while step<n:
+		buf.clear()
+		var base: u32=0
+		while base<n:
+			let mid=base+gp_min(a: step, b: n-base)
+			let end=mid+gp_min(a: step, b: n-mid)
+			var i=base
+			var j=mid
+			while i<mid or j<end:
+				var take_left=j==end
+				if not take_left and i<mid:
+					let l=events.at(i)
+					let r=events.at(j)
+					take_left=l.x<=r.x
+				if take_left:
+					if not buf.push(events.at(i)): return false
+					i+=1
+				else:
+					if not buf.push(events.at(j)): return false
+					j+=1
+			base=end
+		for k in 0..<n:
+			events[k]=buf.at(k)
+		step=step+gp_min(a: step, b: n-step)
+	return true
+
+fn gp_quant(a: f32) -> u8:
+	let clamped=gp_hi(a: gp_zero, b: gp_lo(a: gp_one, b: a))
+	return as_u8(f64_to_i32_sat(f64_round(f32_to_f64(clamped*gp_float(255)))))
+
+fn gp_row(strip: Arena[gp_Edge],dy,y,left,width,rule: u32,edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats) -> bool:
+	facets no_gc, fuel
+	let scalar_one: f32=gp_one
+	var edges: Arena[gp_Edge]=arena_new(0)
+	var cuts: Arena[f32]=arena_new(0)
+	var events: Arena[gp_Event]=arena_new(0)
+	let top=gp_float(dy)
+	if not gp_intersections(strip:, top:, bottom: top+scalar_one, edit cuts:, edit edges:): return false
+	if not gp_events(edges:, cuts:, width:, rule:, edit events:): return false
+	stats.visits=stats.visits+as_u64(events.len)
+	if not gp_sort_events(edit events:): return false
+	var base=gp_zero
+	var prev: u32=0
+	var i: u32=0
+	while i<events.len:
+		let e=events.at(i)
+		let x=e.x
+		var delta=gp_zero
+		var partial=gp_zero
+		while i<events.len:
+			let next=events.at(i)
+			if next.x!=x: break
+			delta=delta+next.delta
+			partial=partial+next.partial
+			i+=1
+		if x>prev:
+			if not gp_run(edit spans:, edit data:, edit stats:, x: left+prev, y:, width: x-prev, byte: gp_quant(base)): return false
+		base=base+delta
+		if x<width:
+			if not gp_run(edit spans:, edit data:, edit stats:, x: left+x, y:, width: 1, byte: gp_quant(base+partial)): return false
+			prev=x+1
+	return true
+
+fn gp_rasterize(pts: Arena[gp_P],cs: Arena[gp_Contour],rule,w,h: u32,edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats) -> bool:
+	facets no_gc, fuel
+	var edges: Arena[gp_Edge]=arena_new(0)
+	if not gp_edges(pts:, cs:, edit edges:): return false
+	var strip: Arena[gp_Edge]=arena_new(0)
+	var active: Arena[gp_Edge]=arena_new(0)
+	var next: u32=0
+	var y: u32=0
+	while y<h:
+		if active.len==0:
+			if next>=edges.len: break
+			let first=edges.at(next)
+			y=gp_max(a: y, b: gp_uint(first.a.y)/gp_STRIP_HEIGHT*gp_STRIP_HEIGHT)
+			if y>=h: break
+		let end=y+gp_min(a: gp_STRIP_HEIGHT, b: h-y)
+		while next<edges.len:
+			let e=edges.at(next)
+			if e.a.y>=gp_float(end): break
+			if not active.push(e): return false
+			next+=1
+		var left=w
+		var n: u32=0
+		let count=active.len
+		for j in 0..<count:
+			let e=active.at(j)
+			if e.b.y>gp_float(y):
+				left=gp_min(a: left, b: gp_uint(gp_lo(a: e.a.x, b: e.b.x)))
+				active[n]=e
+				n+=1
+		while active.len>n:
+			active.pop()
+		strip.clear()
+		let offset=gp_P(x: gp_float(left), y: gp_float(y))
+		for j in 0..<n:
+			let e=active.at(j)
+			if not strip.push(gp_Edge(a: gp_sub(a: e.a, b: offset), b: gp_sub(a: e.b, b: offset), dir: e.dir)): return false
+		if n>0:
+			for row in y..<end:
+				if not gp_row(strip:, dy: row-y, y: row, left:, width: w-left, rule:, edit spans:, edit data:, edit stats:): return false
+		y=end
+	return true
+
+fn gp_mask(spans: Arena[gp_Span],data: Arena[u8],stats: gp_Stats,edit dst: Slice[u32],debug: bool) -> u64:
+	facets no_gc, fuel
+	let size=10+as_u64(spans.len)*4+as_u64(data.len)
+	if size>as_u64(dst.len): return size
+	for i in 0..<10:
+		dst[i]=0
+	if debug:
+		dst[0]=as_u32(stats.visits)
+		dst[1]=as_u32(stats.visits>>32)
+		dst[2]=as_u32(stats.bytes)
+		dst[3]=as_u32(stats.bytes>>32)
+		dst[4]=as_u32(stats.solid)
+		dst[5]=as_u32(stats.solid>>32)
+		dst[6]=as_u32(stats.masked)
+		dst[7]=as_u32(stats.masked>>32)
+		dst[8]=as_u32(stats.steps)
+		dst[9]=as_u32(stats.steps>>32)
+	var pos: u32=10
+	for i in 0..<spans.len:
+		let s=spans.at(i)
+		dst[pos]=s.x
+		dst[pos+1]=s.y
+		dst[pos+2]=s.width
+		dst[pos+3]=0
+		pos+=4
+		if s.offset!=gp_solid:
+			dst[pos-1]=s.width
+			let width=s.width
+			for j in 0..<width:
+				dst[pos]=as_u32(data.at(s.offset+j))
+				pos+=1
+	return size
+
+fn gp_unpack(src: Slice[u32],edit pts: Arena[gp_P],edit cs: Arena[gp_Contour]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<src.len:
+		if src.len-pos<2: return false
+		let n=src[pos]
+		let closed=src[pos+1]!=0
+		pos+=2
+		if n>(src.len-pos)/2: return false
+		let mark=pts.len
+		for j in 0..<n:
+			if not pts.push(gp_read_p(src:, pos:)): return false
+			pos+=2
+		if not cs.push(gp_Contour(start: mark, end: pts.len, closed:)): return false
+	return true
+
+@export_abi
+pub fn gp_raster(src: Slice[u32],rule,w,h: u32,debug: bool,edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	if not gp_unpack(src:, edit pts:, edit cs:): return 18446744073709551615
+	if not gp_rasterize(pts:, cs:, rule:, w:, h:, edit spans:, edit data:, edit stats:): return 18446744073709551615
+	return gp_mask(spans:, data:, stats:, edit dst:, debug:)

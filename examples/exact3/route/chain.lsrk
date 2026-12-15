@@ -1,100 +1,102 @@
 fn rtDest(name, url, tab, params: u32, edit h: Slice[u32]) -> u32:
-	facets no_gc, fuel
-	let d=rtNew(kind: RT_MAP, edit h: h)
-	let ignored2=rtPut(a: d, key: b"name", v: name, edit h: h)
-	let ignored3=rtPut(a: d, key: b"url", v: url, edit h: h)
-	let ignored4=rtPut(a: d, key: b"tab", v: tab, edit h: h)
-	return rtPut(a: d, key: b"params", v: params, edit h: h)
+  facets no_gc, fuel
+  let d=rtNew(kind: RT_MAP, edit h: h)
+  let ignored2=rtPut(a: d, key: b"name", v: name, edit h: h)
+  let ignored3=rtPut(a: d, key: b"url", v: url, edit h: h)
+  let ignored4=rtPut(a: d, key: b"tab", v: tab, edit h: h)
+  return rtPut(a: d, key: b"params", v: params, edit h: h)
 
 fn rtRootFor(t, leaf: u32, h: Slice[u32]) -> u32:
-	facets no_gc, fuel
-	let first=rtAt(a: rtAt(a: t, i: 1, h: h), i: 0, h: h)
-	if rtFlag(a: rtRow(t: t, i: leaf, h: h), key: b"notfound", h: h): return first
-	var i=leaf
-	let limit11=rtCount(t: t, h: h)
-	for j in 0..<limit11:
-		if i==RT_NONE: break
-		if i>=rtCount(t: t, h: h): return RT_NONE
-		if i==first or rtFlag(a: rtRow(t: t, i: i, h: h), key: b"tab", h: h): return i
-		i=rtParent(t: t, i: i, h: h)
-	return first
+  facets no_gc, fuel
+  let first=rtAt(a: rtAt(a: t, i: 1, h: h), i: 0, h: h)
+  if rtFlag(a: rtRow(t: t, i: leaf, h: h), key: b"notfound", h: h): return first
+  var i=leaf
+  let limit11=rtCount(t: t, h: h)
+  for j in 0..<limit11:
+    if i==RT_NONE: break
+    if i>=rtCount(t: t, h: h): return RT_NONE
+    if i==first or rtFlag(a: rtRow(t: t, i: i, h: h), key: b"tab", h: h): return i
+    i=rtParent(t: t, i: i, h: h)
+  return first
 
 fn rtChain(t, url: u32, edit h: Slice[u32]) -> u32:
-	facets no_gc, fuel
-	let chain=rtNew(kind: RT_LIST, edit h: h)
-	let leaf=rtResolve(t: t, url: url, fallback: true, edit h: h)
-	if leaf==RT_NONE: return chain
-	let row=rtRow(t: t, i: leaf, h: h)
-	let params=rtBind(t: t, row: leaf, url: url, edit h: h)
-	let fallback=rtFlag(a: row, key: b"notfound", h: h)
-	if not fallback and not rtFlag(a: row, key: b"tab", h: h):
-		let ctx=rtSearch(a: url, key: rtStr(s: b"_context", edit h: h), edit h: h)
-		if rtLen(a: ctx, h: h)>0:
-			let path=rtCanonical(a: ctx, edit h: h)
-			let idx=rtResolve(t: t, url: path, fallback: true, edit h: h)
-			if idx!=RT_NONE and rtFlag(a: rtRow(t: t, i: idx, h: h), key: b"tab", h: h):
-				let name=rtName(row: rtRow(t: t, i: idx, h: h), h: h)
-				let ignored32=rtAdd(a: chain, v: rtDest(name: name, url: path, tab: name, params: rtBind(t: t, row: idx, url: path, edit h: h), edit h: h), edit h: h)
-				return rtAdd(a: chain, v: rtDest(name: rtName(row: row, h: h), url: url, tab: name, params: params, edit h: h), edit h: h)
-	let root=rtRootFor(t: t, leaf: leaf, h: h)
-	if root==RT_NONE: return chain
-	let tab=rtName(row: rtRow(t: t, i: root, h: h), h: h)
-	let ids=rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: leaf, edit h: h)
-	var current=leaf
-	while current!=root and not fallback:
-		invariant current>=0
-		let p=rtParent(t: t, i: current, h: h)
-		if p==RT_NONE: break
-		if p>=rtCount(t: t, h: h) or rtFind(a: ids, pos: 0, c: p, h: h)<rtLen(a: ids, h: h) or h[5]!=0: return chain
-		let ignored44=rtAdd(a: ids, v: p, edit h: h)
-		current=p
-	if current!=root:
-		let ignored47=rtAdd(a: ids, v: root, edit h: h)
-	let n=rtLen(a: ids, h: h)
-	for j in 0..<n:
-		let i=rtAt(a: ids, i: n-1-j, h: h)
-		let name=rtName(row: rtRow(t: t, i: i, h: h), h: h)
-		let own=rtCopy(a: rtAt(a: t, i: 3, h: h), edit h: h)
-		let keys=rtKeys(t: t, i: i, h: h)
-		let args=rtNew(kind: RT_LIST, edit h: h)
-		let limit55=rtLen(a: keys, h: h)
-		for k in 0..<limit55:
-			let key=rtAt(a: keys, i: k, h: h)
-			let value=rtParam(a: params, key: key, h: h)
-			let ignored58=rtInsert(a: own, key: key, v: value, edit h: h)
-			let ignored59=rtAdd(a: args, v: value, edit h: h)
-		var dest=url
-		if i!=leaf:
-			let path=rtPath(t: t, name: name, args: args, edit h: h)
-			if h[path]!=RT_TEXT: continue
-			dest=rtCanonical(a: path, edit h: h)
-			if rtLen(a: keys, h: h)>0 and rtResolve(t: t, url: dest, fallback: false, edit h: h)!=i: continue
-		let ignored66=rtAdd(a: chain, v: rtDest(name: name, url: dest, tab: tab, params: own, edit h: h), edit h: h)
-	return chain
+  facets no_gc, fuel
+  let chain=rtNew(kind: RT_LIST, edit h: h)
+  let leaf=rtResolve(t: t, url: url, fallback: true, edit h: h)
+  if leaf==RT_NONE: return chain
+  let row=rtRow(t: t, i: leaf, h: h)
+  let params=rtBind(t: t, row: leaf, url: url, edit h: h)
+  let fallback=rtFlag(a: row, key: b"notfound", h: h)
+  if not fallback and not rtFlag(a: row, key: b"tab", h: h):
+    let ctx=rtSearch(a: url, key: rtStr(s: b"_context", edit h: h), edit h: h)
+    if rtLen(a: ctx, h: h)>0:
+      let path=rtCanonical(a: ctx, edit h: h)
+      let idx=rtResolve(t: t, url: path, fallback: true, edit h: h)
+      if idx!=RT_NONE and rtFlag(a: rtRow(t: t, i: idx, h: h), key: b"tab", h: h):
+        let name=rtName(row: rtRow(t: t, i: idx, h: h), h: h)
+        let ignored32=rtAdd(a: chain, v: rtDest(name: name, url: path, tab: name, params: rtBind(t: t, row: idx, url: path, edit h: h), edit h: h), edit h: h)
+        return rtAdd(a: chain, v: rtDest(name: rtName(row: row, h: h), url: url, tab: name, params: params, edit h: h), edit h: h)
+  let root=rtRootFor(t: t, leaf: leaf, h: h)
+  if root==RT_NONE: return chain
+  let tab=rtName(row: rtRow(t: t, i: root, h: h), h: h)
+  let ids=rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: leaf, edit h: h)
+  var current=leaf
+  while current!=root and not fallback:
+    invariant current>=0
+    let p=rtParent(t: t, i: current, h: h)
+    if p==RT_NONE: break
+    if p>=rtCount(t: t, h: h) or rtFind(a: ids, pos: 0, c: p, h: h)<rtLen(a: ids, h: h) or h[5]!=0: return chain
+    let ignored44=rtAdd(a: ids, v: p, edit h: h)
+    current=p
+  if current!=root:
+    let ignored47=rtAdd(a: ids, v: root, edit h: h)
+  let n=rtLen(a: ids, h: h)
+  for j in 0..<n:
+    let i=rtAt(a: ids, i: n-1-j, h: h)
+    let name=rtName(row: rtRow(t: t, i: i, h: h), h: h)
+    let own=rtCopy(a: rtAt(a: t, i: 3, h: h), edit h: h)
+    let keys=rtKeys(t: t, i: i, h: h)
+    let args=rtNew(kind: RT_LIST, edit h: h)
+    let limit55=rtLen(a: keys, h: h)
+    for k in 0..<limit55:
+      let key=rtAt(a: keys, i: k, h: h)
+      let value=rtParam(a: params, key: key, h: h)
+      if value!=0:
+        let ignored58=rtInsert(a: own, key: key, v: value, edit h: h)
+      let ignored59=rtAdd(a: args, v: value, edit h: h)
+    var dest=url
+    if i!=leaf:
+      let path=rtPath(t: t, name: name, args: args, edit h: h)
+      if h[path]!=RT_TEXT: continue
+      dest=rtCanonical(a: path, edit h: h)
+      let raw=rtGet(a: rtRow(t: t, i: i, h: h), key: b"pattern", h: h)
+      if rtFind(a: raw, pos: 0, c: 58, h: h)<rtLen(a: raw, h: h) and rtResolve(t: t, url: dest, fallback: false, edit h: h)!=i: continue
+    let ignored66=rtAdd(a: chain, v: rtDest(name: name, url: dest, tab: tab, params: own, edit h: h), edit h: h)
+  return chain
 
 fn rtOptional(i: u32, edit h: Slice[u32]) -> u32:
-	facets no_gc, fuel
-	if i==RT_NONE: return 0
-	return rtN(n: i, edit h: h)
+  facets no_gc, fuel
+  if i==RT_NONE: return 0
+  return rtN(n: i, edit h: h)
 
 fn rtTableRequest(req, t, op, a: u32, edit h: Slice[u32]) -> u32:
-	facets no_gc, fuel
-	if rtIs(a: op, s: b"check", h: h): return rtCheck(t: t, edit h: h)
-	if rtIs(a: op, s: b"names", h: h): return rtAt(a: t, i: 2, h: h)
-	if rtIs(a: op, s: b"tabs", h: h): return rtTabNames(t: t, edit h: h)
-	if rtIs(a: op, s: b"path", h: h): return rtPath(t: t, name: rtName(row: req, h: h), args: a, edit h: h)
-	if rtIs(a: op, s: b"indices", h: h):
-		let ignored79=rtIndex(t: t, launch: false, edit h: h)
-		let answer=rtNew(kind: RT_MAP, edit h: h)
-		let indices=rtNew(kind: RT_LIST, edit h: h)
-		let limit82=rtLen(a: a, h: h)
-		for i in 0..<limit82:
-			let row=rtResolve(t: t, url: rtCanonical(a: rtAt(a: a, i: i, h: h), edit h: h), fallback: false, edit h: h)
-			let ignored84=rtAdd(a: indices, v: rtOptional(i: row, edit h: h), edit h: h)
-		let ignored85=rtPut(a: answer, key: b"indices", v: indices, edit h: h)
-		let ignored86=rtPut(a: answer, key: b"fallback", v: rtOptional(i: rtAt(a: t, i: 7, h: h), edit h: h), edit h: h)
-		return rtPut(a: answer, key: b"visits", v: rtN(n: rtAt(a: t, i: 10, h: h), edit h: h), edit h: h)
-	let url=rtCanonical(a: a, edit h: h)
-	if rtIs(a: op, s: b"chain", h: h): return rtChain(t: t, url: url, edit h: h)
-	if rtIs(a: op, s: b"named", h: h): return rtOptional(i: rtNamed(t: t, name: a, edit h: h), edit h: h)
-	return rtMatch(t: t, url: url, fallback: not rtIs(a: op, s: b"pattern", h: h), edit h: h)
+  facets no_gc, fuel
+  if rtIs(a: op, s: b"check", h: h): return rtCheck(t: t, edit h: h)
+  if rtIs(a: op, s: b"names", h: h): return rtAt(a: t, i: 2, h: h)
+  if rtIs(a: op, s: b"tabs", h: h): return rtTabNames(t: t, edit h: h)
+  if rtIs(a: op, s: b"path", h: h): return rtPath(t: t, name: rtName(row: req, h: h), args: a, edit h: h)
+  if rtIs(a: op, s: b"indices", h: h):
+    let ignored79=rtIndex(t: t, launch: false, edit h: h)
+    let answer=rtNew(kind: RT_MAP, edit h: h)
+    let indices=rtNew(kind: RT_LIST, edit h: h)
+    let limit82=rtLen(a: a, h: h)
+    for i in 0..<limit82:
+      let row=rtResolve(t: t, url: rtCanonical(a: rtAt(a: a, i: i, h: h), edit h: h), fallback: false, edit h: h)
+      let ignored84=rtAdd(a: indices, v: rtOptional(i: row, edit h: h), edit h: h)
+    let ignored85=rtPut(a: answer, key: b"indices", v: indices, edit h: h)
+    let ignored86=rtPut(a: answer, key: b"fallback", v: rtOptional(i: rtAt(a: t, i: 7, h: h), edit h: h), edit h: h)
+    return rtPut(a: answer, key: b"visits", v: rtN(n: rtAt(a: t, i: 10, h: h), edit h: h), edit h: h)
+  let url=rtCanonical(a: a, edit h: h)
+  if rtIs(a: op, s: b"chain", h: h): return rtChain(t: t, url: url, edit h: h)
+  if rtIs(a: op, s: b"named", h: h): return rtOptional(i: rtNamed(t: t, name: a, edit h: h), edit h: h)
+  return rtMatch(t: t, url: url, fallback: not rtIs(a: op, s: b"pattern", h: h), edit h: h)

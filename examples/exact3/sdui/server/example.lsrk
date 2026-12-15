@@ -1,0 +1,133 @@
+// URL form decoding writes into scratch first because a sequence of
+// percent escapes can create one UTF-8 scalar or a malformed prefix.
+fn ss_percent(s: Slice[u8],edit raw: Slice[u8],edit dst: Slice[u8],edit c: SwIO) -> u32:
+	facets no_gc, fuel
+	if raw.len<s.len: return 5
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		var x=as_u32(s[i])
+		if x==37 and s.len-i>=3:
+			var hi=base_nibble(as_u32(s[i+1]))
+			if s[i+1]==43: hi=0
+			let lo=base_nibble(as_u32(s[i+2]))
+			if hi<16 and lo<16:
+				x=hi*16+lo
+				i+=2
+		else if x==43: x=32
+		raw[n]=as_u8(x)
+		n+=1
+		i+=1
+	i=0
+	while i<n:
+		let step=base_scalar(s: raw.take(n),at: i)
+		let end=as_u32(step>>32)
+		if as_u32(step)==0xffffffff:
+			let _=sw_text(edit b: dst,edit c:,t: b"\xef\xbf\xbd")
+			if end==0: break
+			i+=end
+		else:
+			let _=sw_copy(edit b: dst,edit c:,src: raw,s: sw_span(p: i,n: end-i))
+			i=end
+	return c.err
+
+// Sorted key/value spans. A later duplicate overwrites just the value.
+@export_abi
+pub fn ss_parse_query(target: Slice[u8],edit raw: Slice[u8],edit dst: Slice[u8],edit entries: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if base_validate(target)!=as_u64(target.len): return 0xffffffffffffffff
+	var path: u32=0
+	while path<target.len and target[path]!=63:
+		path+=1
+	var i=path
+	var count: u32=0
+	var c=sw_io()
+	while i<target.len:
+		i+=1
+		let start=i
+		while i<target.len and target[i]!=38 and target[i]!=61:
+			i+=1
+		if i==target.len or target[i]==38: continue
+		let k=c.p
+		if ss_percent(s: target.tail(start).take(i-start),edit raw:,edit dst:,edit c:)!=0: return 0xffffffffffffffff
+		let key=sw_span(p: k,n: c.p-k)
+		i+=1
+		let val=i
+		while i<target.len and target[i]!=38:
+			i+=1
+		let v=c.p
+		if ss_percent(s: target.tail(val).take(i-val),edit raw:,edit dst:,edit c:)!=0: return 0xffffffffffffffff
+		let value=sw_span(p: v,n: c.p-v)
+		var at: u32=0
+		var replace=false
+		while at<count:
+			let old=entries[at]
+			let cmp=base_compare(a: dst.tail(as_u32(old)).take(sw_len(old)),b: dst.tail(k).take(sw_len(key)))
+			if cmp==0: replace=true
+			if cmp>=0: break
+			at+=2
+		if not replace:
+			if entries.len-count<2: return 0xffffffffffffffff
+			let shifted=count-at
+			for j in 0..<shifted:
+				entries[count+1-j]=entries[count-1-j]
+			count+=2
+			entries[at]=key
+		entries[at+1]=value
+	return (as_u64(count)<<32)|as_u64(path)
+
+@export_abi
+pub fn ss_request_host_name(host: Slice[u8],present: bool) -> u32:
+	if not present or base_validate(host)!=as_u64(host.len): return 0xffffffff
+	if host.len!=0 and host[0]==91:
+		for j in 1..<host.len:
+			if host[j]==93: return j+1
+	for i in 0..<host.len:
+		if host[i]==58: return i
+	return host.len
+
+@export_abi
+pub fn ss_site_file(path: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return 0xffffffff
+	let route=sw_lookup(t: b"/|/index.html|/widgets|/widgets/|/widgets/index.html|/artifacts|/artifacts/|/artifacts/index.html|",name: path)
+	var c=sw_io()
+	if route<2:
+		let _=sw_text(edit b: dst,edit c:,t: b"index.html")
+	else if route<5:
+		let _=sw_text(edit b: dst,edit c:,t: b"widgets/index.html")
+	else if route<8:
+		let _=sw_text(edit b: dst,edit c:,t: b"artifacts/index.html")
+	else if sw_eq(b: path,p: 0,text: b"/section/"):
+		let _=sw_text(edit b: dst,edit c:,t: b"routes/1.html")
+	else:
+		var i: u32=0
+		while i<path.len and path[i]==47:
+			i+=1
+		let _=sw_text(edit b: dst,edit c:,t: path.tail(i))
+	if c.err!=0: return 0xffffffff
+	return c.p
+
+// Return key/value spans for the policies object. Non-string values
+// still request HTML injection, but do not install a response header.
+@export_abi
+pub fn ss_site_policies(s: Slice[u8],edit links: Slice[u32],edit json: Slice[u8],edit pool: Slice[u8],edit tape: Slice[u64],edit pairs: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if links.len<s.len: return 8
+	let n=base_json(s:,edit tape: links,edit dst: json)
+	if n== -1: return 8
+	if n<0: return 1
+	let e=ss_json_tree(s: json.take(as_u32(n)),edit pool:,edit t: tape)
+	if e!=0: return as_u64(e)
+	let root=ss_key(t: tape,pool:,at: 0,name: b"policies")
+	if root==0 or tape[root+1]!=7: return 3
+	var i=root+3
+	var p: u32=0
+	while i<as_u32(tape[root]):
+		if pairs.len-p<2: return 8
+		pairs[p]=tape[i+2]
+		pairs[p+1]=SS_NONE
+		if tape[i+4]==2: pairs[p+1]=tape[i+5]
+		i=as_u32(tape[i+3])
+		p+=2
+	return as_u64(p)<<32

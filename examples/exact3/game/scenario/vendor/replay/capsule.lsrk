@@ -1,0 +1,165 @@
+const GR_HASH_INTERVAL_CEILING: u64=64
+
+@export_abi
+pub fn gr_digest(data: Slice[u8]) -> u64:
+	let v=gd_hash_bytes(v: gd_hasher(), data:, rounds: 1)
+	return gd_finish(v: v, rounds: 1, final_rounds: 3)
+
+// Frame wire bytes here are pairs of u16 tag and length-prefixed payload.
+// Hash the little-endian tick and frame span as one length-prefixed stream.
+@export_abi
+pub fn gr_chain(previous, tick: u64, frames: Slice[u8], hashed: bool, hash: u64, has_emitted: bool, emitted: u64) -> u64:
+	let size=as_u64(frames.len)+8
+	let prefix=gd_word(v: gd_hasher(), word: size, rounds: 1)
+	let stamped=gd_word(v: prefix, word: tick, rounds: 1)
+	let packet=gd_hash_raw(v: stamped, data: frames, rounds: 1)
+	let frame_hash=gd_finish(v: packet, rounds: 1, final_rounds: 3)
+	let a=gd_word(v: gd_hasher(), word: previous, rounds: 1)
+	let b=gd_word(v: a, word: frame_hash, rounds: 1)
+	var facts: FixedArray[u8, 18]=fixed_new()
+	var n: u32=1
+	if hashed:
+		facts[0]=1
+		n=gd_put(edit dst: facts.as_mut_slice(), at: 1, kind: 4, bits: hash)
+	if has_emitted:
+		facts[n]=1
+		n=gd_put(edit dst: facts.as_mut_slice(), at: n+1, kind: 4, bits: emitted)
+	else:
+		n=n+1
+	let bytes=facts.as_slice()
+	let v=gd_hash_bytes(v: b, data: bytes.take(n), rounds: 1)
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn gr_tick_range(start, end, every: u64) -> u32:
+	if every==0 or end<start: return 915
+	if every>GR_HASH_INTERVAL_CEILING: return 916
+	return 0
+
+@export_abi
+pub fn gr_interval_facts(start, tick, every: u64, frames, hash, emitted: bool, chain: u64) -> u32:
+	if tick<start or every==0: return 918
+	let due=(tick-start)%every==every-1
+	if hash!=due or emitted!=due: return 920
+	if not due and (not frames or chain!=0): return 920
+	return 0
+
+@export_abi
+pub fn gr_frame_validate(tick: u64, tag: u32, at: u64, category: u32) -> u32:
+	if at<tick or tag!=category: return 914
+	return 0
+
+@export_abi
+pub fn gr_frame_view(tick, ordinal: u64, kind: u32, player: u8, first, count: u32) -> GrFrameView:
+	let tag=gr_category(kind:, player:)
+	var name: u32=927
+	if tag==21: name=925
+	if tag==22: name=926
+	var code: u32=0
+	if count==0: code=913
+	return GrFrameView(tick:, ordinal:, tag:, name:, first:, count:, code:)
+
+@export_abi
+pub fn gr_frame_bytes(edit dst: Slice[u8], ordinal: u64, count: u32, events: Slice[u8]) -> u32:
+	if as_u64(events.len)+12>as_u64(dst.len): return GD_NONE
+	let pos=gd_put(edit dst:, at: 0, kind: 4, bits: ordinal)
+	let at=gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(count))
+	return gd_copy(edit dst:, at:, src: events)
+
+// Schema entries use the game's encoded Shape bytes, without the input
+// metadata marker. Only a non-empty content list is present on the wire.
+@export_abi
+pub fn gr_schema(edit dst: Slice[u8], args, columns, resources, content: Slice[u8], nc, nr, ni: u32) -> u32:
+	let a=gd_copy(edit dst:, at: 0, src: args)
+	let b=gd_len(edit dst:, at: a, size: as_u64(nc))
+	let c=gd_copy(edit dst:, at: b, src: columns)
+	let d=gd_len(edit dst:, at: c, size: as_u64(nr))
+	let e=gd_copy(edit dst:, at: d, src: resources)
+	if ni==0: return e
+	let f=gd_len(edit dst:, at: e, size: as_u64(ni))
+	return gd_copy(edit dst:, at: f, src: content)
+
+// Query an opaque record table without copying the entire key set.
+@export_abi
+pub fn gr_lookup(size: u32) -> GrLookup:
+	var s=GrLookup(low: 0, high: size, index: size/2, more: 1)
+	if size==0:
+		s.more=0
+		s.index=GD_NONE
+	return s
+
+@export_abi
+pub fn gr_lookup_answer(state: GrLookup, wanted, found: u64) -> GrLookup:
+	var q=state
+	if wanted==found:
+		q.more=0
+		return q
+	if wanted<found:
+		q.high=q.index
+	else:
+		q.low=q.index+1
+	q.index=q.low+(q.high-q.low)/2
+	if q.low==q.high:
+		q.index=GD_NONE
+		q.more=0
+	return q
+
+@export_abi
+pub fn gr_validation(start, end, every: u64, bounded: bool) -> GrValidation:
+	var code=gr_tick_range(start:, end:, every:)
+	if code==916 and not bounded: code=0
+	return GrValidation(code:, last: 0, count: 0, anchors: 0, tick: start, chain: 0, write: 0)
+
+// Check strict tick order before frame failures, even if a later record
+// contains the first duplicate. Then check ordinal order before contents.
+@export_abi
+pub fn gr_ordered(ticks: Slice[u64]) -> bool:
+	for i in 1..<ticks.len:
+		if ticks[i-1]>=ticks[i]: return false
+	return true
+
+@export_abi
+pub fn gr_record_order(start, end, tick: u64, ordinals: Slice[u64]) -> u32:
+	if tick<start or tick>=end or not gr_ordered(ordinals): return 918
+	return 0
+
+@export_abi
+pub fn gr_stamp(tick, recorded: u64) -> u32:
+	if tick!=recorded: return 919
+	return 0
+
+@export_abi
+pub fn gr_validate_record(state: GrValidation, tick, every: u64, frames, hashed, emitted: bool, chain: u64) -> GrValidation:
+	var q=state
+	if q.code!=0: return q
+	if q.count!=0 and tick<=q.last:
+		q.code=917
+		return q
+	q.code=gr_interval_facts(start: state.tick, tick:, every:, frames:, hash: hashed, emitted:, chain:)
+	q.count=state.count+1
+	q.last=tick
+	if hashed: q.anchors=state.anchors+1
+	return q
+
+@export_abi
+pub fn gr_validate_end(state: GrValidation, end, every: u64, pending: Slice[u64]) -> u32:
+	if state.code!=0: return state.code
+	for i in 0..<pending.len:
+		if pending[i]<end: return 918
+	if every==0 or end<state.tick: return 915
+	if state.anchors!=(end-state.tick)/every: return 921
+	return 0
+
+@export_abi
+pub fn gr_folded(state: GrValidation, value, expected: u64, boundary, rewrite, stopped: bool) -> GrValidation:
+	var q=state
+	q.chain=value
+	q.write=0
+	if boundary: q.write=value
+	if stopped:
+		q.code=922
+	else if not rewrite and boundary and expected!=value:
+		q.code=923
+	else:
+		q.tick=state.tick+1
+	return q

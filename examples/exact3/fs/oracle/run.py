@@ -1,0 +1,382 @@
+"""Use Cargo's actual release artifacts at the pin, including its transitive dependencies."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import subprocess as sp
+import sys
+import tempfile
+
+from audit import audit, joined, helper_source
+s = Path(os.environ["TMPDIR"]).resolve()
+# Keep scratch paths consistent with the physical paths returned for open files.
+os.environ["TMPDIR"] = str(s)
+rust = Path(os.environ.get("RUST_TREE",".")).resolve()
+laser = os.environ["LASER"]
+os.environ["CARGO_MANIFEST_DIR"] = str(rust / "fs")
+os.environ["K_BINDINGS"] = str(s / "efs.rs")
+report = {"host": platform.platform(), "entry": "./check.sh",
+          "rust_pin": os.environ["EXACT3_PIN"],
+          "compiler_pin": os.environ.get("LASER_PIN") or os.environ["K_PIN"],
+          "compiler_command": 'git -C "$(dirname "$(realpath "$LASER")")" rev-parse HEAD'}
+compiler_head = sp.check_output(["git", "-C", Path(laser).resolve().parent,
+                                 "rev-parse", "HEAD"], text=True).strip()
+assert report["compiler_pin"] == compiler_head, "compiler checkout and advertised pin differ"
+steps = {key: {"commands": []} for key in ["baseline", "rung1", "rung2", "wasm", "integration"]}
+report.update(steps)
+phase = steps["baseline"]
+
+
+def run(*args, reject=False, **kw):
+    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER")
+    for root,token in [(s,"$TMPDIR"),(Path.cwd(),"."),(rust,"$RUST_TREE"),(Path(os.environ["CARGO_TARGET_DIR"]),"$CARGO_TARGET_DIR")]:
+        cmd=cmd.replace(str(root),token)
+    if "RUST_SYSROOT" in report:
+        cmd=cmd.replace(report["RUST_SYSROOT"],"$RUST_SYSROOT")
+    cmd = cmd.replace(str(Path(os.environ["CARGO_TARGET_DIR"]).resolve()), "$CARGO_TARGET_DIR")
+    phase["commands"].append(cmd)
+    p = sp.run(args, text=True, capture_output=True, **kw)
+    if bool(p.returncode) != reject or (reject and "--json" in args and not p.stdout.startswith("{")):
+        raise RuntimeError(cmd+"\n"+p.stderr+"\n"+p.stdout[-4000:])
+    return p.stdout
+
+
+def compile_rs(src, name, *args, deps=("exact_fs", "exact_grants", "tempfile")):
+    extern = [v for lib in deps for v in ("--extern", lib+"="+libs[lib])]
+    run("rustc", "--edition=2021", "-O", Path(src).resolve(), "-Ldependency="+str(s/"deps"),
+        *extern, *args, "-o", s/name, cwd=rust)
+
+
+def native():
+    run(laser, "build", s/"efs.lsrk", "--lean", "--release", "--emit-abi", s,
+        "--static-lib", s/"libefs.a")
+
+
+def harvest():
+    observer = s/"libobserver.rlib"
+    compile_rs("oracle/harvest.rs",observer,"--crate-type=rlib","--crate-name","observer")
+    compile_rs(rust/"fs/tests/seeded.rs","observed","--test","--extern","exact_fs="+str(observer),
+               deps=("exact_grants","tempfile"))
+    records = s/"seeded.txt"
+    records.unlink(missing_ok=True)
+    stats = run(s/"observed","--test-threads=1",env=dict(os.environ,EFS_RECORD=str(records)))
+    assert passed(stats)==steps["baseline"]["tests"]
+    lines = records.read_text().splitlines()
+    phase["observed_calls"] = len(lines)
+    return "".join(f"pub fn test_efs_seed_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_seeded_case({line})\n"
+                   for i,line in enumerate(lines))
+
+
+def private_vectors():
+    # Keep every line of the inactive implementation, including its body.
+    src = (rust/"fs/src/app_fs.rs").read_text()
+    start = src.index("mod implementation {")
+    end = src.index("\n}",start)+2
+    modules = s/"modules.rs"
+    modules.write_text(f'#[path="{rust}/fs/src/lib.rs"] mod reference;\nuse reference::*;\n'+src[start:end])
+    os.environ["EFS_MODULES"] = str(modules)
+    compile_rs("oracle/private.rs","private_stock",deps=("exact_grants","tempfile","libc","sha2","getrandom","serde_json"))
+    cases = run(s/"private_stock")
+    Path("oracle/private.txt").write_text(cases)
+    phase["private_module_vectors"] = cases.count("pub fn test_efs_")
+    return cases
+
+
+def passed(stdout):
+    return sorted(re.findall(r"^test ([\w:]+) \.\.\. ok$",stdout,re.M))
+
+
+def bypass():
+    # Build another adapter with every K binding returning early. Do not
+    # link the library, so a call which escapes substitution fails to link.
+    real=Path(os.environ["K_BINDINGS"])
+    src=real.read_text()
+    code,count=re.subn(r"(?ms)^(pub fn efs_\w+\([^\n]*?\) -> Result<[^\n]+? \{).*?^\}",
+                       r"\1 Ok(Default::default()) }",src)
+    assert count==src.count("pub fn efs_")>0
+    fake=s/"bypass.rs"
+    fake.write_text(code)
+    bridge=s/"libbypass.rlib"
+    os.environ["K_BINDINGS"]=str(fake)
+    try:
+        compile_rs("oracle/adapter/lib.rs",bridge,"--crate-type=rlib","--crate-name","bypass",
+                   "-Aunused_variables",deps=("exact_grants","libc","getrandom"))
+    finally:
+        os.environ["K_BINDINGS"]=str(real)
+    compile_rs(rust/"fs/tests/seeded.rs","skipped","--test","--extern","exact_fs="+str(bridge),
+               deps=("exact_grants","tempfile"))
+    case="seeded_two_sessions_have_isolated_fs_roots"
+    failure=run(s/"skipped","--exact",case,reject=True,timeout=30)
+    assert f"test {case} ... FAILED" in failure, failure
+    phase["bypass"]={"entries":count,"failed_test":case}
+    print("Bypass rejected",count,case,flush=True)
+
+
+def generated():
+    # Keep the private Unix path parser and argument conversion verbatim.
+    src=(rust/"fs/src/app_fs_unix.rs").read_text()
+    parser=src[src.index("    pub(super) fn parse<'a>"):src.index("    pub(crate) fn open_parent")]
+    src=(rust/"fs/src/fs_more.rs").read_text()
+    arg=src[src.index("fn argument("):src.index("fn failed(")]
+    module=s/"parse.rs"
+    module.write_text("mod stock { use exact_fs::FsError; pub struct App; impl App {\n"
+                      +parser+"}\npub(super) "+arg+"}\n")
+    os.environ["FS_PARSE_MODULE"]=str(module)
+    win_module=s/"reference.rs"
+    win_module.write_text(f'#[path="{rust}/fs/src/windows_path.rs"] mod reference;\n')
+    os.environ["FS_WINDOWS_MODULE"]=str(win_module)
+    compile_rs("oracle/generated.rs","generated","-Lnative="+str(s),"-lstatic=efs",
+               deps=("exact_fs","tempfile","serde_json"))
+    result=run(s/"generated").strip()
+    print(result,flush=True)
+    seed,count=map(int,result.split()[1::2])
+    assert count>=1_000_000
+    phase["generated"]={"seed":seed,"cases_per_entry":count}
+
+
+def integrate():
+    if platform.system() != "Linux":
+        phase["skipped"] = "Linux host adapter requires procfs and Linux syscalls"
+        print(phase["skipped"], flush=True)
+        return
+    # Keep Rust value layouts and names, excluding all reference functions.
+    specs = {"lib":"FsError", "fs":"ResultLimits FsOp FsResult Stat FsContext",
+             "documents":"DocumentAccess DocumentErrorKind DocumentError",
+             "fs_roots":"KnownFolder FsRoots"}
+    declarations = []
+    for module, types in specs.items():
+        src = (rust/"fs/src"/(module+".rs")).read_text()
+        for name in types.split():
+            header = r"(?m)^(?:#\[derive\([^\n]*\)\]\n)?pub (?:struct|enum) "+name+r"\b.*?\n\}"
+            found = re.search(header, src, re.S)[0]
+            assert "fn " not in found
+            declarations.append(found)
+    assert "\n".join(declarations).strip()==Path("oracle/adapter/types.rs").read_text().strip()
+    bridge = s/"libadapter.rlib"
+    compile_rs("oracle/adapter/lib.rs",bridge,"--crate-type=rlib","--crate-name","efs_adapter",
+               deps=("exact_grants","libc","getrandom"))
+    compile_rs(rust/"fs/tests/seeded.rs","integrated","--test","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    result = run(s/"integrated")
+    print(result,flush=True)
+    phase["tests"] = sorted(re.findall(r"^test ([\w:]+) \.\.\. ok$",result,re.M))
+    assert phase["tests"] == steps["baseline"]["tests"]
+    phase["rust_source_checks"] = phase["tests"].count("windows_fs_sources_keep_cross_platform_contract")
+    phase["functional"] = len(phase["tests"]) - phase["rust_source_checks"]
+    phase["dependent"] = None
+    compile_rs("oracle/vectors.rs","adapter_vectors","--cfg","adapter","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    with tempfile.TemporaryDirectory(dir=s) as folder:
+        root=Path(folder)
+        (root/"src").mkdir()
+        other = run(s/"adapter_vectors",env=dict(os.environ,FIXTURE_ROOT=folder))
+        files = [p for p in root.rglob("*") if p.is_file()]
+        contract=(rust/"fs/tests/seeded.rs").read_text().split("fn windows_fs_sources_keep_cross_platform_contract()")[1]
+        fixtures=re.findall(r'"(src/[^"]+|Cargo.toml)"',contract)
+        assert fixtures and {str(path.relative_to(root)) for path in files} == set(fixtures)
+        assert other.count("pub fn test_efs_fixture_") == len(fixtures)
+        for path in files:
+            assert path.read_bytes()==(rust/"fs"/path.relative_to(root)).read_bytes()
+        os.environ["CARGO_MANIFEST_DIR"]=folder
+        try:
+            compile_rs(rust/"fs/tests/seeded.rs","source_contract","--test","--extern","exact_fs="+str(bridge),
+                       "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+            result=run(s/"source_contract","--exact","windows_fs_sources_keep_cross_platform_contract")
+            assert passed(result)==["windows_fs_sources_keep_cross_platform_contract"]
+        finally:
+            os.environ["CARGO_MANIFEST_DIR"]=str(rust/"fs")
+        phase["source_contract_replay"]={"files":len(files),"reads":other.count("pub fn test_efs_fixture_"),"passed":len(passed(result))}
+    (s/"adapter.txt").write_text(other)
+    assert other == Path("oracle/vectors.txt").read_text()+Path("oracle/operations.txt").read_text(), "mismatched adapter transcript"
+    win=(rust/"fs/src/windows_path.rs").read_text()
+    unit=s/"windows_tests.rs"
+    unit.write_text(win[win.index("#[cfg(test)]"):win.index("#[derive(Clone, Debug)]")])
+    os.environ["WIN_CASES"]=str(unit)
+    compile_rs("oracle/adapter/windows.rs","win_unit","--test","-Lnative="+str(s),"-lstatic=efs",deps=())
+    tests=run(s/"win_unit")
+    phase["windows_path_unit"]=len(passed(tests))
+    assert phase["windows_path_unit"] == unit.read_text().count("#[test]") > 0
+    phase["matched_vectors"] = other.count("pub fn test_efs_")
+    compile_rs("oracle/extra.rs","stock_extra")
+    compile_rs("oracle/extra.rs","k_extra","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    stock = run(s/"stock_extra")
+    replay = run(s/"k_extra")
+    (s/"extra.rust").write_text(stock)
+    (s/"extra.k").write_text(replay)
+    assert replay == stock, "extra IO transcript mismatch"
+    phase["extra_observations"] = len(stock.splitlines())
+    compile_rs("oracle/private.rs","k_create","--cfg","adapter","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    creates=run(s/"k_create")
+    assert creates==Path("oracle/private.txt").read_text()[Path("oracle/private.txt").read_text().index("pub fn test_efs_create_0"):]
+    phase["private_creates"]=creates.count("pub fn test_efs_")
+    bypass()
+
+
+def focused(program, roots):
+    # A mutation needs only the declarations reachable from the selected
+    # tests. Run every unmodified case on the full join before this pass.
+    program = program.replace("@export_abi\n","")
+    pieces = re.split(r"(?m)(?=^(?:pub )?(?:fn|const|record|sum) )", program)
+    table = {}
+    for part in pieces:
+        hit = re.match(r"(?:pub )?(?:fn|const|record|sum) (\w+)", part)
+        if hit and not hit[1].startswith("test_"):
+            table[hit[1]] = part
+    seen = set()
+    todo = [roots]
+    while todo:
+        for name in re.findall(r"\b\w+\b",todo.pop()):
+            if name in table and name not in seen:
+                todo.append(table[name])
+                seen.add(name)
+    return "".join(part for name,part in table.items() if name in seen)+roots
+
+
+def check():
+    global phase, libs
+    body = joined()
+    (s/"efs.lsrk").write_text(body)
+    report["source_sha256"] = hashlib.sha256(body.encode()).hexdigest()
+    report["audit"]=audit(body)
+    if sys.argv[1:]==["k"]:
+        native()
+        print(report["audit"])
+        return
+    report["rustc"] = run("rustc", "--version", cwd=rust).strip()
+    stock = run("cargo", "test", "--offline", "--locked", "--release", "-p", "exact-fs",
+                "--message-format=json", cwd=rust)
+    phase["passed"] = sum(map(int, re.findall(r"test result: ok. (\d+) passed", stock)))
+    phase["tests"]=passed(stock)
+    expected=sorted(re.findall(r"(?m)^#\[test\]\s*(?:#\[cfg\(unix\)\]\s*)?fn (\w+)",(rust/"fs/tests/seeded.rs").read_text()))
+    assert phase["tests"] == expected and len(expected)==phase["passed"]>0
+    libs = {}
+    (s/"deps").mkdir(exist_ok=True)
+    for name in (s/"deps").glob("*"):
+        if name.is_symlink():
+            name.unlink()
+    for line in stock.splitlines():
+        if line.startswith("{"):
+            row = json.loads(line)
+            for path in row.get("filenames", []):
+                if path.endswith((".rlib",".so",".dylib")):
+                    libs[row["target"]["name"]] = path
+                    link = s/"deps"/Path(path).name
+                    if not link.exists():
+                        link.symlink_to(path)
+    if sys.argv[1:] == ["generated"]:
+        native()
+        generated()
+        if platform.system()=="Linux":
+            bypass()
+        return
+    if sys.argv[1:] == ["adapter"]:
+        native()
+        integrate()
+        return
+    if sys.argv[1:] == ["bench"]:
+        native()
+        compile_rs("oracle/bench.rs", "bench", "--cfg", "bench", "-Lnative="+str(s), "-lstatic=efs")
+        print(run(s/"bench"), end="")
+        return
+    phase = steps["rung2"]
+    win_module=s/"reference.rs"
+    win_module.write_text(f'#[path="{rust}/fs/src/windows_path.rs"] mod reference;\n')
+    os.environ["FS_WINDOWS_MODULE"]=str(win_module)
+    compile_rs("oracle/vectors.rs", "vectors")
+    vectors = run(s/"vectors")+harvest()
+    helpers = helper_source()
+    body += "\n"+helpers
+    prefix,rest = vectors.split("pub fn test_efs_seed_0",1)
+    Path("oracle/vectors.txt").write_text(prefix.split("pub fn test_efs_resolve_0")[0])
+    Path("oracle/operations.txt").write_text("pub fn test_efs_resolve_0"+prefix.split("pub fn test_efs_resolve_0")[1])
+    Path("oracle/seeded.txt").write_text("pub fn test_efs_seed_0"+rest)
+    vectors += private_vectors()
+    phase["vectors"] = vectors.count("pub fn test_efs_")
+    replay = s/"replay.lsrk"
+    replay.write_text(body+"\n"+vectors.expandtabs(2))
+    phase["audit"]=audit(replay.read_text())
+    test = json.loads(run(laser,"test",replay,"--json"))
+    assert set(test["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
+    assert test["ok"] and test["passed"] == phase["vectors"] + helpers.count("pub fn test_efs_") > 0
+    phase.update(arms=test["arms"], passed=test["passed"], refused=[])
+    print("Three arms",test["passed"],flush=True)
+    if sys.argv[1:]==["quick"]:
+        native()
+        integrate()
+        return
+    def mutate(row):
+        suite, label, old, new = row.split("\t")
+        assert old in body, label
+        mutant = s/("mutant"+str(rows.index(row))+".lsrk")
+        tests = helpers if suite.startswith("private_") else vectors
+        cases = [case for case in re.split(r"(?=^pub fn test_efs_)", tests, flags=re.M)
+                 if case.startswith("pub fn test_efs_"+suite)]
+        assert cases, suite
+        selected = "".join(cases).expandtabs(2)
+        if label=="publish before sync":
+            selected+=re.search(r"(?m)^pub fn test_efs_private_cleanup.*\n(?:  .*\n)+",helpers)[0]
+        # Pin the function when several declarations contain a snippet.
+        scope = {"publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
+                 "regular source":"efs_create_step","guest redaction":"efs_guest",
+                 "IO context":"efs_from_io","extension":"efs_extend","grant diagnostic":"efs_line_error","document atomic":"efs_doc_atomic"}
+        if label in scope:
+            start = body.index("fn "+scope[label]+"(")
+            end = body.index("\n\n",start)
+            assert old in body[start:end], label
+            changed = body[:start]+body[start:end].replace(old,new,1)+body[end:]
+        else:
+            assert body.count(old)==1,label
+            changed = body.replace(old,new,1)
+        mutant.write_text(focused(changed,selected))
+        result = json.loads(run(laser,"test",mutant,"--json",reject=True))
+        assert result["failed"], label
+        return label
+    rows=Path("oracle/mutations.tsv").read_text().splitlines()
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        phase["refused"] = list(pool.map(mutate,rows))
+    print("Mutations refused",len(phase["refused"]),flush=True)
+    run("python3", "-B", "oracle/sweep.py", "all")
+    results = Path(os.environ["CARGO_TARGET_DIR"]) / "fs-sweep" / "summary.json"
+    phase["kmutate"] = json.loads(results.read_text())
+    print("kmutate", phase["kmutate"], flush=True)
+    for target, key in [("native64","rung1"), ("wasm32","wasm")]:
+        phase = steps[key]
+        proof = json.loads(run(laser,"verify",s/"efs.lsrk","--target="+target,"--lean","--json"))
+        assert proof["ok"] and proof["lean_certify_ok"]
+        a = proof["lean_approved_sites"]
+        phase.update(approved=a,residual=proof["lean_total_sites"]-a)
+        print(target, "Lean",a,"approved",phase["residual"],"residual",flush=True)
+        if key == "rung1":
+            native()
+        else:
+            sysroot = Path(run("rustc","--print","sysroot",cwd=rust).strip())
+            report["RUST_SYSROOT"]=str(sysroot)
+            rt = next((sysroot/"lib/rustlib/wasm32-unknown-unknown/lib").glob("libcompiler_builtins-*.rlib"))
+            run(laser,"build",replay,"--target=wasm32","--lean","--release","--wasm-ld-arg",rt,"--wasm-ld-arg=-zstack-size=1048576","-o",s/"efs.wasm")
+            phase["passed"] = int(run("node","oracle/wasm.js",s/"efs.wasm").split()[-1])
+            assert phase["passed"] == test["passed"]
+    phase = steps["integration"]
+    phase["tree"] = run("cargo","tree","--offline","--locked","-i","exact-fs",cwd=rust).strip().replace(str(rust),"$RUST_TREE")
+    phase["rung3"] = False
+    print(phase["tree"])
+    generated()
+    integrate()
+
+
+if sys.argv[1:] in (["generated"],["bench"],["adapter"],["k"],["quick"]):
+    check()
+else:
+    try:
+        check()
+    except Exception as e:
+        report["failure"] = str(e)
+        raise
+    finally:
+        report.pop("RUST_SYSROOT",None)
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

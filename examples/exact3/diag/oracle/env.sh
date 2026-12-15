@@ -1,17 +1,29 @@
-source /Users/ccheever/k-port/lanes/small-a/lane-env.sh
+if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 set -eu
-export TMPDIR="$LANE_ROOT/scratch"
+if [ -z "${CARGO_TARGET_DIR:-}" ]; then
+    export CARGO_TARGET_DIR=$(mktemp -d)
+fi
+mkdir -p "$CARGO_TARGET_DIR"
+export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd -P)
+export LASER_CACHE_DIR=${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}
+export TMPDIR="$CARGO_TARGET_DIR/tmp"
 s="$TMPDIR/$(basename "$PWD")"
 mkdir -p "$s/bin"
-# lld 21 rejects arm64e.x1 in the Xcode SDK. Keep all compiler flags.
-cat > "$s/bin/clang" <<'SH'
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/small-a/lane-env.sh
+compiler_commit() {
+    printf '%s\n' "${K_PIN:-${LASER_PIN:?Set K_PIN or LASER_PIN to the compiler revision}}"
+}
+# Select the SDK's native linker on macOS. LLVM clang drives Wasm.
+if [ "$(uname)" = Darwin ]; then
+    export NATIVE_SDK=$(xcrun --show-sdk-path) NATIVE_CC=$(xcrun --find clang) NATIVE_LD=$(xcrun --find ld)
+    export WASM_CC=${WASM_CC:-$(dirname "$(command -v llvm-ar)")/clang}
+    cat > "$s/bin/clang" <<'END'
+#!/usr/bin/env bash
+if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 case "$*" in
-  *wasm32*) exec /opt/homebrew/opt/llvm@21/bin/clang "$@" ;;
-  *) exec /usr/bin/clang "${@/-fuse-ld=lld/-fuse-ld=/usr/bin/ld}" ;;
+  *wasm32*) exec "$WASM_CC" "$@" ;;
+  *) exec "$NATIVE_CC" -isysroot "$NATIVE_SDK" "${@/-fuse-ld=lld/-fuse-ld=$NATIVE_LD}" ;;
 esac
-SH
-chmod +x "$s/bin/clang"
-ln -sf "$(command -v llvm-ar)" "$s/bin/ar"
-export PATH="$s/bin:$PATH"
+END
+    chmod +x "$s/bin/clang"
+    export PATH="$s/bin:$PATH"
+fi

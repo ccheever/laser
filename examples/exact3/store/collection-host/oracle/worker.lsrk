@@ -1,0 +1,174 @@
+fn ch_same(a, b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn ch_check_template(code: u32, text: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	let n=ch_refusal(code:, edit dst: dst.as_mut_slice())
+	return ch_same(a: dst.as_slice().take(n), b: text)
+
+fn ch_closed(proj: bool, op: u8, tail, data, rejected, reported: Slice[u8], status, step, ticket, result, preparation, receipt: u32) -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	let projected=proj and ch_slab()
+	if ch_input(projected:, op:, length: as_u64(tail.len))!=data.len: return false
+	let n=ch_header(projected:, op:, prefix: 0x9abcdef012345678, base: 0xfedcba9876543210, edit dst: buf.as_mut_slice())
+	if n+tail.len!=data.len: return false
+	for i in 0..<tail.len:
+		buf[n+i]=tail[i]
+	if not ch_same(a: buf.as_slice().take(data.len), b: data): return false
+	var state: FixedArray[u64, 24]=fixed_new()
+	var fields: FixedArray[u64, 3]=fixed_new()
+	var q: FixedArray[u64, 17]=fixed_new()
+	var nodes: FixedArray[u32, 25]=fixed_new()
+	var words: FixedArray[u64, 9]=fixed_new()
+	if not ch_reset(edit state: state.as_mut_slice()): return false
+	if not ch_reset_queue(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice()): return false
+	if ch_submit(projected:, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), ticket: 42, data:)!=status: return false
+	if status==7:
+		if ch_report(state: state.as_slice(), rejected: true, address: 99, edit text: buf.as_mut_slice(), edit fields: fields.as_mut_slice())!=7: return false
+		if fields[0]!=99 or fields[1]!=as_u64(rejected.len) or fields[2]!=0: return false
+		if true:
+			if not ch_same(a: buf.as_slice().take(rejected.len), b: rejected): return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=step: return false
+	if ch_ticket(state.as_slice())!=ticket: return false
+	if ch_result(state: state.as_slice(), edit fields: fields.as_mut_slice())!=result: return false
+	if ch_report(state: state.as_slice(), rejected: false, address: 100, edit text: buf.as_mut_slice(), edit fields: fields.as_mut_slice())!=result: return false
+	if fields[0]!=100 or fields[1]!=as_u64(reported.len) or fields[2]!=0: return false
+	if not ch_same(a: buf.as_slice().take(reported.len), b: reported): return false
+	if ch_preparation(edit state: state.as_mut_slice())!=preparation: return false
+	return as_u32(ch_receipt(edit state: state.as_mut_slice()))==receipt
+
+pub fn test_ch_credit() -> bool:
+	var state: FixedArray[u64, 24]=fixed_new()
+	var view: FixedArray[u64, 2]=fixed_new()
+	var fields: FixedArray[u64, 3]=fixed_new()
+	if ch_open(edit state: state.as_mut_slice(), status: 5, engine: true)!=5: return false
+	if ch_open(edit state: state.as_mut_slice(), status: 0, engine: false)!=7: return false
+	if ch_open(edit state: state.as_mut_slice(), status: 0, engine: true)!=0: return false
+	if ch_commit(edit state: state.as_mut_slice(), status: 5, packet: 7)!=2: return false
+	if not ch_refresh(edit state: state.as_mut_slice()): return false
+	if ch_refresh(edit state: state.as_mut_slice()): return false
+	if ch_commit(edit state: state.as_mut_slice(), status: 0, packet: 4097)!=1: return false
+	if not ch_take_commit(edit state: state.as_mut_slice(), edit dst: fields.as_mut_slice()): return false
+	if fields[0]!=1 or fields[1]!=4097: return false
+	if not ch_take_commit(edit state: state.as_mut_slice(), edit dst: fields.as_mut_slice()): return false
+	if fields[0]!=0 or fields[1]!=0: return false
+	if not ch_poll(edit state: state.as_mut_slice(), op: 2, served: 6, success: true, committed: true, uncertain: false): return false
+	let delta=ch_delta(op: 12, projected: true, prior: 3, lease: 9)
+	if not ch_stage(edit state: state.as_mut_slice(), receipt: false, status: 1, address: 55, length: 11, delta:): return false
+	if ch_step(edit state: state.as_mut_slice(), step: 11, ticket: 33)!=4: return false
+	if ch_ticket(state.as_slice())!=33: return false
+	if ch_result(state: state.as_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if fields[0]!=55 or fields[1]!=11 or fields[2]!=10: return false
+	if ch_preparation(edit state: state.as_mut_slice())!=6: return false
+	if ch_preparation(edit state: state.as_mut_slice())!=0: return false
+	if ch_step(edit state: state.as_mut_slice(), step: 1, ticket: 0)!=1: return false
+	if ch_step(edit state: state.as_mut_slice(), step: 13, ticket: 33)!=2: return false
+	if ch_result(state: state.as_slice(), edit fields: fields.as_mut_slice())!=7: return false
+	if not ch_stage(edit state: state.as_mut_slice(), receipt: true, status: 1, address: 56, length: 10, delta: 0): return false
+	if not ch_receipt(edit state: state.as_mut_slice()): return false
+	if ch_receipt(edit state: state.as_mut_slice()): return false
+	if ch_grant(edit state: state.as_mut_slice(), edit port: view.as_mut_slice(), op: 3, grant: 123)!=3: return false
+	view[1]=7
+	if ch_grant(edit state: state.as_mut_slice(), edit port: view.as_mut_slice(), op: 2, grant: 0)!=2: return false
+	if view[1]!=0 or state[1]!=123: return false
+	if ch_service(edit state: state.as_mut_slice(), reclaim: false, committed: false, more: true, error: 0, served: 7)!=0: return false
+	if ch_step(edit state: state.as_mut_slice(), step: 2, ticket: 0)!=5: return false
+	if ch_refresh(edit state: state.as_mut_slice()): return false
+	if ch_service(edit state: state.as_mut_slice(), reclaim: true, committed: true, more: false, error: 0, served: 0)!=2: return false
+	if ch_service(edit state: state.as_mut_slice(), reclaim: true, committed: true, more: false, error: 0, served: 0)!=0: return false
+	if not ch_poll(edit state: state.as_mut_slice(), op: 2, served: 0, success: true, committed: true, uncertain: false): return false
+	if ch_service(edit state: state.as_mut_slice(), reclaim: true, committed: false, more: false, error: 20, served: 0)!=1: return false
+	return ch_step(edit state: state.as_mut_slice(), step: 0, ticket: 0)==6
+
+pub fn test_ch_limits() -> bool:
+	if ch_input(projected: true, op: 10, length: 67108847)!=67108864: return false
+	if ch_input(projected: true, op: 10, length: 67108848)!=0: return false
+	if ch_input(projected: false, op: 0, length: 18446744073709551615)!=0: return false
+	if ch_projected(b"exact_collection_host") or ch_projected(b"projected_collection2"): return false
+	if ch_kind(projected: false, data: b"")!=7: return false
+	if ch_kind(projected: false, data: b"\x03\x00\x00\x00\x00")!=2: return false
+	if ch_kind(projected: true, data: b"\x02")!=1: return false
+	return ch_kind(projected: true, data: b"\x0c")==0
+
+pub fn test_ch_turns() -> bool:
+	var state: FixedArray[u64, 24]=fixed_new()
+	var port: FixedArray[u64, 2]=fixed_new()
+	var q: FixedArray[u64, 17]=fixed_new()
+	var nodes: FixedArray[u32, 29]=fixed_new()
+	var words: FixedArray[u64, 9]=fixed_new()
+	if ch_open(edit state: state.as_mut_slice(), status: 0, engine: true)!=0: return false
+	if ch_submit(projected: true, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), ticket: 6, data: b"\x02a")!=0: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=24: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=22: return false
+	if ch_finish(edit state: state.as_mut_slice(), projected: true, op: 2, action: 21, error: 0, served: 0, address: 12, length: 10, prior: 0, lease: 0)!=259: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 3, packet: 5000)!=24: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 1, packet: 0)!=4: return false
+	if ch_ticket(state.as_slice())!=6: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=24: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=2: return false
+	if state[12]!=0: return false
+	if ch_submit(projected: true, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), ticket: 8, data: b"\x03\x00\x00\x00\x00")!=0: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=21: return false
+	if ch_finish(edit state: state.as_mut_slice(), projected: false, op: 3, action: 0, error: 5, served: 0, address: 0, length: 0, prior: 0, lease: 0)!=1: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 1, packet: 0)!=24: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 1, packet: 0)!=1: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=25: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 1, packet: 0)!=24: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=1: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=21: return false
+	if ch_finish(edit state: state.as_mut_slice(), projected: false, op: 3, action: 0, error: 0, served: 0, address: 0, length: 0, prior: 0, lease: 0)!=0: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=2: return false
+	if ch_ticket(state.as_slice())!=8: return false
+	if ch_submit(projected: true, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), ticket: 9, data: b"\x01b")!=0: return false
+	if ch_control_session(edit state: state.as_mut_slice(), edit port: port.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), op: 2, grant: 0)!=26: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=24: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=26: return false
+	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=0: return false
+	return true
+
+pub fn test_ch_carrier() -> bool:
+	var state: FixedArray[u64, 24]=fixed_new()
+	var raw: FixedArray[u64, 5]=fixed_new()
+	var pairs: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 32, epoch: 123, pairs: pairs.as_slice())!=32: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 33, status: 0, handle: 92)!=14: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 32, status: 0, handle: 92)!=0: return false
+	if ch_raw(raw.as_slice())!=92: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 37, epoch: 123, pairs: pairs.as_slice())!=7: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 33, epoch: 123, pairs: pairs.as_slice())!=33: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 33, status: 5, handle: 92)!=5: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 33, epoch: 123, pairs: pairs.as_slice())!=33: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 33, status: 0, handle: 92)!=34: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 34, status: 0, handle: 92)!=0: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 36, epoch: 123, pairs: pairs.as_slice())!=36: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 36, status: 6, handle: 92)!=6: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 37, epoch: 123, pairs: pairs.as_slice())!=37: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 37, status: 6, handle: 92)!=6: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 38, epoch: 123, pairs: pairs.as_slice())!=38: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 38, status: 6, handle: 92)!=6: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 39, epoch: 123, pairs: pairs.as_slice())!=39: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 39, status: 6, handle: 92)!=6: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 41, epoch: 123, pairs: pairs.as_slice())!=41: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 41, status: 6, handle: 92)!=6: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 45, epoch: 123, pairs: pairs.as_slice())!=0: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 40, epoch: 123, pairs: pairs.as_slice())!=40: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 40, status: 5, handle: 92)!=43: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 43, status: 0, handle: 92)!=5: return false
+	if not ch_refresh(edit state: state.as_mut_slice()): return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 40, epoch: 123, pairs: pairs.as_slice())!=40: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 40, status: 0, handle: 92)!=42: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 42, status: 0, handle: 92)!=44: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 44, status: 6, handle: 92)!=0: return false
+	if not ch_take_commit(edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=1 or dst[1]!=12 or state[5]!=6: return false
+	pairs[0]=1048539
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 40, epoch: 123, pairs: pairs.as_slice())!=3: return false
+	if not ch_take_commit(edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=2 or dst[1]!=1048577: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 35, epoch: 123, pairs: pairs.as_slice())!=35: return false
+	if ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 35, status: 0, handle: 92)!=0: return false
+	return ch_raw(raw.as_slice())==0 and state[0]==0

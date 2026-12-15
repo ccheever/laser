@@ -1,0 +1,119 @@
+// The first four counters are step, epoch, visited rows and completed
+// handovers. A host failure ends the drive before the next request.
+@export_abi
+pub fn sc_drive(edit state: Slice[u64], steps: u64, scripted: bool, tag: u32, rows: u32) -> u32:
+	if state.len!=4: return 99
+	if tag==0:
+		state[0]=0
+		state[1]=42
+		state[2]=0
+		state[3]=0
+	else:
+		if tag==4: state[2]=state[2]+as_u64(rows)
+		if tag==7:
+			state[1]=state[1]+1
+			state[3]=state[3]+1
+		state[0]=state[0]+1
+	if state[0]<steps: return 1
+	if state[3]!=sc_takeovers(steps:): return 2
+	if state[2]<steps/16: return 3
+	if scripted: return 4
+	return 5
+
+// The first takeover probes stale reads after one successor write.
+// Subsequent handovers only prove supersession and absence of a prefix.
+@export_abi
+pub fn sc_handover(count: u64, index: u32) -> u32:
+	if index<7: return index+1
+	if count==0:
+		if index<10: return index+1
+		return 0
+	if index<9: return index+2
+	return 0
+
+@export_abi
+pub fn sc_view(changed, before, after: bool) -> u32:
+	if not changed: return 0
+	if after: return 2
+	if before: return 1
+	return 0
+
+@export_abi
+pub fn sc_maintain(before, after: u64, owed: bool, slices: u32) -> u32:
+	if after>before: return 2
+	if not owed: return 0
+	if slices>=10: return 3
+	return 1
+
+@export_abi
+pub fn sc_more(success: bool, seen, limit: u64) -> bool:
+	return success and seen<limit
+
+@export_abi
+pub fn sc_space(disk, reclaimable: u64) -> bool:
+	return reclaimable<=disk
+
+// Invalid batch probes, malformed reads, close/reopen, maximum epoch,
+// lower open, destruction and empty reads. Step offsets are stable even
+// when a callback refuses midway through a phase.
+@export_abi
+pub fn sc_script(edit phase: Slice[u64], steps: u64, index: u32) -> u32:
+	if phase.len!=1 or index>=10: return 0
+	var offset: u64=0
+	if index>=7: offset=as_u64(index)-6
+	let next=steps+%offset
+	phase[0]=next
+	if next<steps: phase[0]=18446744073709551615
+	return index+1
+
+@export_abi
+pub fn sc_interleave(edit data: Slice[u8]) -> bool:
+	if data.len!=7: return false
+	data[0]=1
+	data[1]=2
+	data[2]=1
+	data[3]=11
+	data[4]=12
+	data[5]=41
+	data[6]=42
+	return true
+
+@export_abi
+pub fn sc_preview(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not sa_utf8(text): return 4294967295
+	if text.len<=512: return text.len
+	var n: u32=512
+	while n>0:
+		if (text[n]&192)!=128: return n
+		n=n-1
+	return 0
+
+@export_abi
+pub fn sc_difference(expected, found: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<1060: return 0
+	let a=sc_preview(expected)
+	let b=sc_preview(found)
+	if a>512 or b>512: return 0
+	var pos=sa_copy(edit dst:, pos: 0, src: b"expected ")
+	pos=sa_copy(edit dst:, pos:, src: expected.take(a))
+	if a<expected.len: pos=sa_copy(edit dst:, pos:, src: b" \xe2\x80\xa6")
+	pos=sa_copy(edit dst:, pos:, src: b", found ")
+	pos=sa_copy(edit dst:, pos:, src: found.take(b))
+	if b<found.len: pos=sa_copy(edit dst:, pos:, src: b" \xe2\x80\xa6")
+	return pos
+
+@export_abi
+pub fn sc_display(seed, step: u64, operation, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(dst.len)<as_u64(operation.len)+as_u64(detail.len)+64: return 0
+	if not sa_utf8(operation) or not sa_utf8(detail): return 0
+	var p=sa_copy(edit dst:, pos: 0, src: b"seed ")
+	p=sa_decimal(edit dst:, pos: p, n: seed)
+	p=sa_copy(edit dst:, pos: p, src: b" step ")
+	p=sa_decimal(edit dst:, pos: p, n: step)
+	p=sa_copy(edit dst:, pos: p, src: b" (")
+	p=sa_copy(edit dst:, pos: p, src: operation)
+	p=sa_copy(edit dst:, pos: p, src: b"): ")
+	return sa_copy(edit dst:, pos: p, src: detail)

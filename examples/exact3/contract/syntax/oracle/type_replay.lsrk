@@ -1,0 +1,49 @@
+fn cs_verify_type(v: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let root=v.read_u32_le(0)
+  let r=v.read_u32_le(4)
+  let c=v.read_u32_le(8)
+  let q=v.read_u32_le(12)
+  let e=v.read_u32_le(16)
+  let b=v.read_u32_le(20)
+  let n=v.read_u32_le(24)
+  var rows: FixedArray[u32, 128]=fixed_new()
+  var cells: FixedArray[u64, 96]=fixed_new()
+  var ranges: FixedArray[u32, 64]=fixed_new()
+  var edges: FixedArray[u32, 64]=fixed_new()
+  var stack: FixedArray[u32, 64]=fixed_new()
+  var dst: FixedArray[u8, 1024]=fixed_new()
+  var pos: u32=28
+  for i in 0..<r:
+    rows[i]=v.read_u32_le(pos)
+    pos+=4
+  for i in 0..<c:
+    cells[i]=as_u64(v.read_u32_le(pos))
+    pos+=4
+  for i in 0..<q:
+    ranges[i]=v.read_u32_le(pos)
+    pos+=4
+  for i in 0..<e:
+    edges[i]=v.read_u32_le(pos)
+    pos+=4
+  let rest=v.tail(pos)
+  let text=rest.take(b)
+  let expected=rest.tail(b)
+  let rs=rows.as_slice()
+  let cs=cells.as_slice()
+  let qs=ranges.as_slice()
+  let es=edges.as_slice()
+  let end=cs_type_expr_fmt(root:, rows: rs.take(r), cells: cs.take(c), ranges: qs.take(q), edges: es.take(e), text:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))
+  if end!=n or not cs_matches(data: dst.as_slice(), pos: 0, word: expected): return false
+  let short=cs_type_expr_fmt(root:, rows: rs.take(r), cells: cs.take(c), ranges: qs.take(q), edges: es.take(e), text:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n-1))
+  return short==CS_NONE
+
+fn cs_type_batch(blob: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<blob.len:
+    let width=blob.read_u32_le(i)
+    let rest=blob.tail(i+4)
+    if not cs_verify_type(rest.take(width)): return false
+    i+=width+4
+  return true

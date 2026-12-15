@@ -1,0 +1,4 @@
+x>>12	x>>11
+0x55555555	0x55555554
+return 4094	return 4093
+i+3==count	i+2==count

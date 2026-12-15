@@ -1,0 +1,85 @@
+pub fn test_gc_looks_copy_bounds() -> bool:
+	var a: FixedArray[u64, 1]=fixed_new()
+	var b: FixedArray[u64, 2]=fixed_new()
+	var x: FixedArray[u32, 1]=fixed_new()
+	var y: FixedArray[u32, 2]=fixed_new()
+	if gc_looks_copy_words(src: a.as_slice(), edit dst: b.as_mut_slice(), count: 2): return false
+	if gc_looks_copy_words(src: b.as_slice(), edit dst: a.as_mut_slice(), count: 2): return false
+	if gc_looks_copy_indices(src: x.as_slice(), edit dst: y.as_mut_slice(), count: 2): return false
+	if gc_looks_copy_indices(src: y.as_slice(), edit dst: x.as_mut_slice(), count: 2): return false
+	return gc_looks_copy_indices(src: y.as_slice(), edit dst: x.as_mut_slice(), count: 1) and gc_looks_copy_words(src: b.as_slice(), edit dst: a.as_mut_slice(), count: 1)
+
+pub fn test_gc_looks_diff_bounds() -> bool:
+	var a=gc_looks_default()
+	var b=gc_looks_default()
+	var left: FixedArray[u64, 10]=fixed_new()
+	var right: FixedArray[u64, 10]=fixed_new()
+	var x: FixedArray[u32, 1]=fixed_new()
+	var y: FixedArray[u32, 1]=fixed_new()
+	var entities: FixedArray[u64, 2]=fixed_new()
+	left[3]=11
+	right[3]=7
+	b.live=1
+	let future=gc_looks_first_unlike(a:, b:, left: left.as_slice(), right: right.as_slice(), x: x.as_slice(), y: y.as_slice(), first: left.as_slice(), second: right.as_slice(), keys: b"", entities: entities.as_slice())
+	if not future.found or future.key.look!=7: return false
+	if gc_looks_unlike_row(a: b, b: a, left: right.as_slice(), right: left.as_slice(), x: y.as_slice(), y: x.as_slice(), keys: b"", proof: false)!=0: return false
+	b.live=0
+	b.logged=1
+	let logged=gc_looks_first_unlike(a:, b:, left: left.as_slice(), right: right.as_slice(), x: x.as_slice(), y: y.as_slice(), first: left.as_slice(), second: right.as_slice(), keys: b"", entities: entities.as_slice())
+	if not logged.found or logged.key.look!=7: return false
+	if gc_looks_unlike_log(a: b, b: a, first: right.as_slice(), second: left.as_slice(), keys: b"")!=0: return false
+	let first=GcSpan(first: 0, count: 1)
+	let second=GcSpan(first: 1, count: 1)
+	if not gc_looks_breaks_equal(a: first, b: second, entities: entities.as_slice()): return false
+	entities[1]=1
+	return not gc_looks_breaks_equal(a: first, b: second, entities: entities.as_slice())
+
+pub fn test_gc_looks_clear_bounds() -> bool:
+	var a=gc_looks_default()
+	var left: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var claims: FixedArray[u64, 1]=fixed_new()
+	a.ready=true
+	if gc_looks_clear(edit s: a, rows: left.as_slice(), order: order.as_slice(), edit retired: claims.as_mut_slice()): return false
+	a.ready=false
+	a.live=1
+	left[7]=19
+	left[9]=1
+	if gc_looks_clear(edit s: a, rows: left.as_slice(), order: order.as_slice(), edit retired: claims.as_mut_slice()): return false
+	left[9]=0
+	if not gc_looks_clear(edit s: a, rows: left.as_slice(), order: order.as_slice(), edit retired: claims.as_mut_slice()): return false
+	return claims[0]==19 and a.releases==1 and a.live==0
+
+pub fn test_gc_looks_proof_busy() -> bool:
+	var s=gc_looks_default()
+	var dst=gc_looks_default()
+	var src: FixedArray[u64, 10]=fixed_new()
+	var values: FixedArray[u64, 10]=fixed_new()
+	var events: FixedArray[u64, 8]=fixed_new()
+	var indices: FixedArray[u32, 1]=fixed_new()
+	var sorted: FixedArray[u32, 1]=fixed_new()
+	var holes: FixedArray[u32, 1]=fixed_new()
+	s.ready=true
+	if gc_looks_clone(s:, rows: src.as_slice(), log: src.as_slice(), order: indices.as_slice(), holes: indices.as_slice(), edit dst:, edit values: values.as_mut_slice(), edit events: events.as_mut_slice(), edit sorted: sorted.as_mut_slice(), edit free_slots: holes.as_mut_slice()): return false
+	s.ready=false
+	s.releases=1
+	if gc_looks_clone(s:, rows: src.as_slice(), log: src.as_slice(), order: indices.as_slice(), holes: indices.as_slice(), edit dst:, edit values: values.as_mut_slice(), edit events: events.as_mut_slice(), edit sorted: sorted.as_mut_slice(), edit free_slots: holes.as_mut_slice()): return false
+	s.live=1
+	s.logged=1
+	let empty=values.as_slice().take(0)
+	if gc_looks_unlike_log(a: s, b: dst, first: src.as_slice(), second: empty, keys: b"")!=0: return false
+	if gc_looks_unlike_row(a: s, b: dst, left: src.as_slice(), right: empty, x: indices.as_slice(), y: sorted.as_slice(), keys: b"", proof: true)!=0: return false
+	return true
+
+pub fn test_gc_looks_proof_stamp() -> bool:
+	var s=gc_looks_default()
+	var a: FixedArray[u64, 10]=fixed_new()
+	var b: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	s.live=1
+	s.slots=1
+	a[4]=1
+	b[4]=1
+	b[5]=1
+	if gc_looks_unlike_row(a: s, b: s, left: a.as_slice(), right: b.as_slice(), x: order.as_slice(), y: order.as_slice(), keys: b"", proof: false)!=GC_LOOKS_NONE: return false
+	return gc_looks_unlike_row(a: s, b: s, left: a.as_slice(), right: b.as_slice(), x: order.as_slice(), y: order.as_slice(), keys: b"", proof: true)==0

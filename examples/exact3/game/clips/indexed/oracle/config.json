@@ -1,0 +1,11 @@
+{
+  "name": "clips-indexed",
+  "dir": "clips/indexed",
+  "libs": [
+    "exact-game-core",
+    "exact-game-clips",
+    "exact-game-asset",
+    "exact-game-math"
+  ],
+  "dependent": "exact-game-clips"
+}

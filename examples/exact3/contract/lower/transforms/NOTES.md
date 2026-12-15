@@ -1,0 +1,37 @@
+# Transforms
+
+## For the lead
+
+Use sources.txt after foundation, base 005 number, pull, json and tags.
+The ClDeclaredView declaration comes from the frozen types file. No
+layout change requested. The check joins once through the lead prefix
+for the shared vocabulary and record results. No body needs Rust for
+code generation.
+
+The functions are synchronous. Tree ordinals include list frames,
+including empty arms. Every job needs its own writable frame and edit
+slices. Replay from the original generation on capacity failure. The
+first two output words of the a11y and chrome tapes are the end offset
+in words and the result expression. Keep the original attribute and
+expression tables alive until publication. See README.md for the recipe
+families and oracle/adapter for Rust publication examples.
+
+Supply the substituted expression and optional literal handle before
+op 17. Apply resolved derives when returning a component template.
+Supply route stack facts and vertical overflow on the last two tree
+words for chrome. Resolve grouped::row before cl_swipe_rows_swiped, and split and
+resolve classes before cl_swipe_rows_order. Native props use the
+expression compiler and Plan builder. The K schema is already serialized.
+Use its bytes directly for the second member of a schema key.
+
+The root check can continue to consume the K in isolation. The test
+adapter replaces the five assigned Rust modules together. It is local
+to this group's check. Avoid also injecting a second is_module_tag.
+
+## Accessibility template publication
+
+For a Use node, the syntax producer resolves arguments once. Put the
+resulting expression ordinal in tree word 10. For a literal string,
+put its pool ID in word 11, otherwise use CL_NONE. K uses that string
+to decide whether the join has a separator and whether to emit a
+static literal, then op 17 publishes the substituted expression.

@@ -1,0 +1,296 @@
+# Game core integration
+
+Keep all changes under your GROUPS.tsv directory. Provide a check.sh
+and a join file listing production K paths relative to that directory
+in build order, one path per line. The lead supplies types.lsrk and
+base/join once. Put shared declaration requests under `## For the lead`
+in your NOTES.md. The lead records decisions here on each merge.
+
+## delivery
+
+The three former base paths are complete in the root ledger. Leave their
+code in place. Your remaining files are src/outbox.rs, tests/cues.rs
+and tests/hash.rs. Reuse gc_clock_draw and the section entries unchanged.
+
+## pose
+
+Publish affine operations on borrowed GcPose values, with the caller
+supplying parent values. Tree owns hierarchy traversal and publication.
+
+## world
+
+The lead owns this group. The four chance projections are in base and
+already included by the root join.
+
+## Delivery dependency decision at a4758abd
+
+Keep reader.lsrk and the vendored data codec and shape files in
+delivery/join for now. Delivery is their only production user in this
+merge. World uses a test-only codec in an isolated replay. The combined
+build includes each declaration once on native64 and wasm32. If another
+production user lands, the lead will move those entries into base and
+coordinate removal of the delivery entries before the next join.
+No change to the frozen shared records.
+
+## events
+
+The existing tags and explicit two-contact option remain in place.
+No shared type request at a4758abd.
+
+## Merge ff3c572c
+
+### delivery, schema, events and tree
+
+The aggregate build now includes [base/data.join](base/data.join)
+immediately after base/join. This adds GDReader, codec and shape once,
+using the existing Delivery paths. Keep those files in Delivery and
+its standalone manifest. Standalone consumers may append base/data.join
+to base/join and omit their own copies. The integrated Events build
+uses the production configuration. Tree remains the sole provider of
+GDTree. World callers own the companion relation and derived storage
+and must clear both on reuse. Subtrees go through gc_tree_retire.
+
+### schema and content
+
+Keep the checked hook indices. Each closed game owns its dispatch.
+World must pass effective presence, live identity and the merged marks
+including restore and fallback to the filter. Keep Content's borrowed
+stores and typed missing-row result. No frozen layout changes.
+
+### looks, frames and content
+
+Use the immutable value specialization with one retained u64 token per
+declaration. Frames owns interning and releases the token returned by
+each retirement. Values with mutable equality require a comparison by
+their producer. Content assigns shape ids by Data equality independent
+of capacity. These are interface obligations for the future integration,
+not a claim of a working Frames implementation.
+
+### delivery, motion and pose
+
+All assigned paths have complete or replayed receipts at rung 3 in
+this merge. Marked done in GROUPS.tsv. The ignored Pose mid-tick probe
+still fails on both sides. The combined rerun uses the new compiler.
+
+### delivery standalone adapter
+
+The first combined run of ff3c572c hit E0425 in the lead overlay for
+gc_resource_digest, gc_world_tick, gc_world_hz and gc_world_dt.
+Delivery supplies libgc.a with the base and Delivery functions. I fixed
+the lead overlay to select this archive by default. The combined
+check explicitly passes --joined for libjoined.a with World's clock
+and resource hashing. Keep Delivery's adapter invocation unchanged.
+
+### pages
+
+In the first 103-source run numeric.rs:3:5 reported
+``error[E0463]: can't find crate for `exact_game_core```.
+A standalone World run shared the top-level debug archive with
+Pages. Pages had captured the dependency paths for debuginfo 2 and
+World rebuilt the archive with debuginfo 0. The root check now uses
+a separate Cargo target directory per combined run. No change to
+Pages is required. Standalone invocations sharing a target directory
+must finish before another debug profile can replace the archive.
+
+The Delivery retry on 378c10b8 passed 887 default core tests with 19
+ignored and all 16 Drift tests. The additional 15 fixture cases,
+including the ignored measurement, passed and their integrated traces
+matched the stock traces. This verifies the archive selection fix.
+
+The same Pages numeric probe with matched archive paths passed
+34,815 operations and the signed boundary round trip. Keep the current
+tests. The next full run uses the isolated target.
+
+## Merge d45a2a5d3
+
+### saves, archives and delivery
+
+Archives alone implements gc_compact_save and gc_assemble_autosave.
+Saves may re-export them. Neither symbol is defined in this production
+snapshot. [base/data.join](base/data.join) supplies reader, codec and
+shape in that order after base/join. [The joiner](oracle/join.py)
+excludes these three exact paths from the Delivery portion. Delivery
+keeps the entries in its own manifest so standalone checks still work.
+No consumer should append a second copy to the combined join.
+
+### queue, history and events
+
+Queue follows Events and Content. Keep recording guards and packed log
+layout private. Preserve the low insertion word and high argument rank
+from gc_events_insertion. Lend gc_input_admit detached candidate storage
+and the decoded argument count. Commit both only on status zero. Keep
+development commands confined to the separate development join.
+
+### frames, history and looks
+
+No type changes. Keep the immutable token contract from ff3c572c with
+one retention per declaration. Frames owns retirement. History can
+target the frozen interface while Frames is in progress.
+
+### schema, content, tree and world
+
+The combined order supplies the existing six Content sources after
+Delivery, Schema and World. Use the established checked hook indices
+and effective presence and liveness inputs. Tree supplies GDTree once.
+Keep the 5-word relation and 24-word derived companions per World
+slot and clear both on reuse. The lead's staged writes now use the
+registered saved id order and the physical slots, including gaps,
+without changing a shared record.
+
+### pose, queue, views and archives
+
+The lead aggregate initially stopped at hier/affine.rs with 278 lines
+against 279 in the assignment. Your four directories consistently use
+newline counts. Keep that convention within each directory. The lead
+now validates either convention against the pinned Rust paths and uses
+the brief's counts for the combined totals. Planning-only ledgers with
+no executable claims do not need an evidence file.
+
+## Build failure at d45a2a5d3
+
+### tree
+
+The 112-source native64 join stopped in Lean verification at
+joined.lsrk:11242:4, from tree/batch.lsrk:114.
+
+```text
+LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+Pose changed gc_pose_compositions to return a record. In
+gc_tree_propagate_roots bind the result, return a refused batch if
+its overflow bit is set, and assign its count field to r.compositions.
+In tree/frames.lsrk:57 bind the result too and convert its count field
+to u32. That caller starts at zero, so the charge is zero or one.
+Please check both library targets and the standalone Tree replay with
+the new Pose sources. No change to the frozen declarations.
+
+### pose
+
+Keep GcPoseCount and the overflow control tests. Please update the
+Tree handoff in pose/NOTES.md. It still describes the old scalar
+counter result. Readers need to honor overflow before publication.
+
+### tree follow-up
+
+I tried both call-site edits together in a scratch copy of the
+d45a2a5d3 join. Native64 and Wasm verification and release builds
+passed with 4,213 of 7,831 sites approved per target. This isolates
+the production build failure. The committed Tree sources still need
+the two changes and the group replay.
+
+## Merge 57ddbe47c
+
+### tree and pose
+
+The 118-source join still fails verification on 378c10b8.
+
+```text
+tree/batch.lsrk:114:4 (joined.lsrk:11624) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+The two required Tree edits from [the previous failure](#build-failure-at-d45a2a5d3)
+still apply. Check overflow before charging the batch and use the count
+field for the single frame at tree/frames.lsrk:57. Keep Pose's checked
+return type. Delivery and Pages reproduced the same error independently.
+
+### delivery
+
+Keep GDSeq and fixed.lsrk in Delivery's standalone manifest. No
+second production definition landed. The combined join includes
+these once and keeps base/data.join in its existing position. Use
+the caps loan after the payload in value calls. The aggregate counts
+each of the six paths once, retaining the original three base claims.
+
+### pages
+
+The aggregate now takes all 13 rows from the new rung 2 receipt. The
+root script selects the installed Bun 1.4.5 for the registration test.
+Keep reporting the release failure and propagating the failed exit
+status. The receipt gives the following assertion on the adapter,
+also reported on the stock build by Pages.
+
+```text
+core/tests/cow_paging_020.rs:101:5:
+assertion `left == right` failed
+  left: 0
+ right: 16
+```
+
+The 16 comes from the development copy audit. Keep this failure
+separate from the two Tree callers. Neither requires a shared type edit.
+
+## Production check at 7a9ce618a
+
+### tree
+
+At 11:18 UTC the local integration branch still pointed to 57ddbe47c.
+The 120-source verification on 378c10b8 again stopped at
+
+```text
+tree/batch.lsrk:114:4 (joined.lsrk:11689) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+Please apply the two edits in [the earlier handoff](#build-failure-at-d45a2a5d3).
+The line numbers in Tree have stayed the same.
+
+### pages and world
+
+World now supplies gc_world_liveness, a u64 word per slot for the
+existing gc_prune_dead_entities call. Entries beyond the current
+high-water index are zeroed. The live bit is bit 32. The six-world
+replay in World joins Pages unchanged and checks map bytes and
+generation-aware pruning on both targets. No shared layout change.
+
+## Merge 9a723f226
+
+### tree, pose and reads
+
+Both GcPoseCount callers now compile in the 143-source native library.
+Keep the overflow check before publication. Leave GDTree with Tree
+and the read effects with Reads. The root join includes the Store
+allocator, World staging and Tree API once, ahead of Reads.
+
+### pages
+
+The thirteen authoritative rows stay in pages/coverage.csv. The root
+table is a generated aggregate. Both oracle/join.py and oracle/ledger.py
+now derive their inventory from PLAN.md. I removed the root CSV from
+a scratch copy, regenerated the join and the aggregate independently
+and compared both byte for byte. All thirteen Pages claims use rung 2.
+Keep the typed block owner local while Store settles its retained API.
+
+### archives and saves
+
+Use gc_compact_save and gc_assemble_autosave in Archives only. Saves
+re-exports them. The root supplies reader, codec and shape definitions
+once via base/data.join. The aggregate accepts the Archives differential
+section for rung 2 after checking the Rust recordings, laser test,
+mutation count and Wasm prefix coverage.
+
+### views and history
+
+Keep the World Store types and column_stats before Views. Use one
+gc_sim_advance_around implementation in Views with the five-word loan.
+History may use it in the combined library. Keep the two groups'
+standalone build order acyclic.
+
+### looks, frames and content
+
+Keep one claim on an interned token per declaration, released at
+retirement by Frames. Keep shape ids tied to Data equality. Content's
+unassigned slot and codec markers must be resolved by the closed plan
+before invoking a specialized initializer. No frozen changes.
+
+### motion
+
+All six rows now give rung 1. Reopened Motion in GROUPS.tsv. Keep the
+current lower claims until a fresh check with Rust 1.100.1 supplies
+the replacement receipt. The previous receipt names Rust 1.93.1.
+
+### delivery
+
+The 10:59 run reached 27 public runtime comparisons and 15 filtered
+integrated cases, then failed at the compiler pin comparison during
+Update 3. The 11:38 run started with the new shell environment.
+There is no Delivery code request for that interruption.

@@ -1,0 +1,85 @@
+pub fn test_la_txn_control_chunk() -> bool:
+	if la_txn_chunk(op: 0, top: 63, full: 1, capacity: 64)!=1: return false
+	if la_txn_chunk(op: 0, top: 64, full: 1, capacity: 64)!=3: return false
+	if la_txn_chunk(op: 1, top: 0, full: 0, capacity: 64)!=0: return false
+	if la_txn_chunk(op: 1, top: 1, full: 0, capacity: 64)!=1: return false
+	if la_txn_chunk(op: 1, top: 0, full: 1, capacity: 64)!=2: return false
+	if la_txn_chunk(op: 2, top: 0, full: 0, capacity: 64)!=0: return false
+	if la_txn_chunk(op: 2, top: 0, full: 0, capacity: 65)!=4: return false
+	if la_txn_chunk_length(top: 17, full: 2)!=145: return false
+	if la_txn_receipt_reserve(length: 1, capacity: 2, queued: 10)!=0: return false
+	return la_txn_receipt_reserve(length: 2, capacity: 2, queued: 10)==11
+
+pub fn test_la_txn_control_capture() -> bool:
+	if la_txn_capture(tag: 7, active: false, inserted: false, saved: true, present: true)!=0: return false
+	if la_txn_capture(tag: 7, active: true, inserted: false, saved: true, present: true)!=1: return false
+	if la_txn_capture(tag: 2, active: true, inserted: true, saved: false, present: true)!=0: return false
+	if la_txn_capture(tag: 2, active: true, inserted: false, saved: true, present: true)!=1: return false
+	if la_txn_capture(tag: 6, active: true, inserted: true, saved: false, present: true)!=0: return false
+	if la_txn_capture(tag: 6, active: true, inserted: false, saved: false, present: true)!=3: return false
+	if la_txn_capture(tag: 8, active: true, inserted: true, saved: false, present: true)!=13: return false
+	if la_txn_capture(tag: 9, active: true, inserted: true, saved: false, present: true)!=25: return false
+	if la_txn_capture(tag: 11, active: true, inserted: false, saved: true, present: true)!=0: return false
+	if la_txn_capture(tag: 11, active: true, inserted: false, saved: false, present: false)!=1: return false
+	if la_txn_capture(tag: 11, active: true, inserted: false, saved: false, present: true)!=9: return false
+	if la_txn_release_record(tag: 5, observed: true, held: true)!=7: return false
+	if la_txn_release_record(tag: 6, observed: true, held: false)!=1: return false
+	if la_txn_release_record(tag: 8, observed: false, held: true)!=6: return false
+	if la_txn_release_record(tag: 9, observed: false, held: true)!=4: return false
+	if la_txn_release_record(tag: 11, observed: true, held: true)!=4: return false
+	return la_txn_release_record(tag: 5, observed: false, held: false)==0
+
+pub fn test_la_txn_control_movement() -> bool:
+	var bounds: FixedArray[u64, 2]=fixed_new()
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	if la_txn_changed_range(old: 5, index: 6, same: true, edit range: tiny.as_mut_slice()): return false
+	if not la_txn_changed_range(old: 5, index: 6, same: true, edit range: bounds.as_mut_slice()) or bounds[0]!=5 or bounds[1]!=7: return false
+	if not la_txn_changed_range(old: 6, index: 5, same: true, edit range: bounds.as_mut_slice()) or bounds[0]!=5 or bounds[1]!=7: return false
+	if not la_txn_changed_range(old: 6, index: 5, same: false, edit range: bounds.as_mut_slice()) or bounds[0]!=6 or bounds[1]!=LA_TXN_NONE: return false
+	if not la_txn_changed_range(old: 0, index: LA_TXN_NONE, same: false, edit range: bounds.as_mut_slice()) or bounds[1]!=LA_TXN_NONE: return false
+	if not la_txn_changed_range(old: 1, index: LA_TXN_NONE-1, same: true, edit range: bounds.as_mut_slice()) or bounds[1]!=LA_TXN_NONE: return false
+	if la_txn_changed_range(old: 0, index: LA_TXN_NONE, same: true, edit range: bounds.as_mut_slice()): return false
+	if la_txn_changed_range(old: LA_TXN_NONE, index: 0, same: true, edit range: bounds.as_mut_slice()): return false
+	if bounds[0]!=1 or bounds[1]!=LA_TXN_NONE: return false
+	if la_txn_move_effects(attached: false, same: false, accepted: true, active: true)!=11: return false
+	if la_txn_move_effects(attached: true, same: false, accepted: false, active: false)!=5: return false
+	if la_txn_move_effects(attached: true, same: true, accepted: false, active: true)!=8: return false
+	if la_txn_removal(present: false, orphaned: true, active: true, abandon: true)!=0: return false
+	if la_txn_removal(present: true, orphaned: false, active: true, abandon: false)!=1: return false
+	if la_txn_removal(present: true, orphaned: true, active: true, abandon: false)!=2: return false
+	if la_txn_removal(present: true, orphaned: true, active: false, abandon: false)!=3: return false
+	return la_txn_removal(present: true, orphaned: false, active: true, abandon: true)==4
+
+pub fn test_la_txn_control_frame() -> bool:
+	if la_txn_leaf_effect(local: false, changed: true, parent: true)!=1 or la_txn_leaf_effect(local: true, changed: true, parent: true)!=2: return false
+	if la_txn_leaf_effect(local: true, changed: true, parent: false)!=0 or la_txn_leaf_effect(local: true, changed: false, parent: true)!=0: return false
+	if la_txn_turn_needed(begun: true, flushed: false) or not la_txn_turn_needed(begun: true, flushed: true) or not la_txn_turn_needed(begun: false, flushed: false): return false
+	if la_txn_touch_effect(epoch: 3, turn: 3, active: true)!=0 or la_txn_touch_effect(epoch: 3, turn: 4, active: true)!=3 or la_txn_touch_effect(epoch: 3, turn: 4, active: false)!=1: return false
+	if la_txn_walk_charge(count: 63, consumed: false) or not la_txn_walk_charge(count: 64, consumed: false): return false
+	if la_txn_walk_charge(count: 31, consumed: true) or not la_txn_walk_charge(count: 32, consumed: true): return false
+	var r: FixedArray[u64, 1]=fixed_new()
+	if la_txn_frame_handoff(root: false, standard: true, inherited: 8, child: 7, parent_present: true, child_present: true, edit revision: r.as_mut_slice().take_mut(0))!=0: return false
+	if la_txn_frame_handoff(root: false, standard: true, inherited: 8, child: 7, parent_present: true, child_present: true, edit revision: r.as_mut_slice())!=11 or r[0]!=8: return false
+	if la_txn_frame_handoff(root: false, standard: false, inherited: 8, child: 9, parent_present: true, child_present: true, edit revision: r.as_mut_slice())!=9 or r[0]!=9: return false
+	if la_txn_frame_handoff(root: false, standard: false, inherited: 0, child: 0, parent_present: false, child_present: false, edit revision: r.as_mut_slice())!=1: return false
+	return la_txn_frame_handoff(root: true, standard: true, inherited: 1, child: 2, parent_present: true, child_present: true, edit revision: r.as_mut_slice())==7 and r[0]==9
+
+pub fn test_la_txn_control_events() -> bool:
+	if la_txn_work_event(event: 0, remaining: 0, empty: false, ok: true)!=0: return false
+	if la_txn_work_event(event: 1, remaining: 0, empty: false, ok: true)!=1: return false
+	if la_txn_work_event(event: 1, remaining: 1, empty: false, ok: true)!=2: return false
+	if la_txn_work_event(event: 2, remaining: 1, empty: false, ok: true)!=3: return false
+	if la_txn_work_event(event: 3, remaining: 1, empty: false, ok: true)!=4: return false
+	if la_txn_work_event(event: 4, remaining: 1, empty: false, ok: true)!=5: return false
+	if la_txn_work_event(event: 5, remaining: 0, empty: true, ok: true)!=6: return false
+	if la_txn_work_event(event: 5, remaining: 0, empty: true, ok: false)!=5: return false
+	if la_txn_work_event(event: 6, remaining: 0, empty: true, ok: false)!=5: return false
+	if la_txn_work_event(event: 6, remaining: 0, empty: true, ok: true)!=0: return false
+	if la_txn_work_event(event: 7, remaining: 0, empty: true, ok: true)!=7: return false
+	var totals: FixedArray[u32, 4]=fixed_new()
+	var short_row: FixedArray[u32, 3]=fixed_new()
+	if la_txn_work_counts(spent: 0, children: 1, leaves: 1, edit totals: short_row.as_mut_slice()): return false
+	totals[0]=0xfffffffe
+	if not la_txn_work_counts(spent: 2, children: 0, leaves: 9, edit totals: totals.as_mut_slice()): return false
+	if not la_txn_work_counts(spent: 1, children: 5, leaves: 3, edit totals: totals.as_mut_slice()): return false
+	return totals[0]==0xffffffff and totals[1]==5 and totals[2]==3 and totals[3]==5

@@ -1,0 +1,458 @@
+# Render core limits
+
+## Friction
+
+* macOS ar rejected the library archive step with
+  `ar: illegal option -- D` and `ar rcsD failed (exit status: 1)`.
+  The scratch bin directory selects the existing llvm-ar. K is unchanged.
+* The Rust development suite requires Bun 1.4.5 and the other test
+  programs built together. See REPORT.md for the original failures.
+
+### Shared arguments on dc92ac9
+
+The Rust `schedule.rs` builder accepts a rectangle and `depth_fit.rs`
+publishes tiles. A single shared layout is possible but a record-valued
+call to another native module still fails. Minimal sibling files follow.
+
+```text
+// fields.lsrk
+pub record RcTile:
+	x: u32
+
+// fit.lsrk
+from "fields.lsrk" import RcTile
+pub fn rc_x(tile: RcTile) -> u32:
+	return tile.x
+
+// use.lsrk
+from "fields.lsrk" import RcTile
+from "fit.lsrk" import rc_x
+pub fn rc_first() -> u32:
+	return rc_x(RcTile(x: 1))
+```
+
+`"$LASER" build use.lsrk --lean --release --emit-abi abi` returned
+
+```text
+use.lsrk: K line 2: [LSR0203] public symbol fit.rc_x cannot be imported into K because argument 1 is neither a scalar nor a slice
+```
+
+The native port uses scalar rc_validate_tile_rect across files and
+constructs RcTile locally. The test and ABI builds join the shared schema
+once. A checked by-value record parameter with one declaring module would
+allow direct calls. This limit leaves a workaround in K.
+
+### Index proof friction
+
+Rust writes `self.cameras[n] = Some(matrix)` in depth_fit.rs.
+The K version writes a presence word and sixteen raw words per camera.
+The smallest example I used is stride.lsrk.
+
+```text
+pub fn rc_place(n: u32, edit cameras: Slice[u32]) -> u32:
+	facets no_gc
+	if n>=4: return 4
+	let at=n*17
+	if cameras.len<at+17: return 3
+	cameras[at]=1
+	return 0
+```
+
+`"$LASER" verify stride.lsrk --lean --json` at dc92ac9 approved two
+of three sites and reported the following residual at line 5.
+
+```text
+cannot prove `at <= 4294967278` from cutpoint facts: at - 17*n <= 0, cameras.len >= 0, n >= 0, n <= 3, at >= 0
+```
+
+I wrote `if at>51 or matrix.len!=16 or cameras.len<at+17: return 3`.
+I want to omit the repeated `at>51` proof guard when the non-wrapping
+multiply and the original `n<4` bound suffice. The first joined build
+approved 56/75 sites. Local upper bounds raised this to 75/75. With
+the composed builder the current result is 81/81.
+
+
+### Provider node bounds
+
+On 378c10b8 the game-data gd_height helper expects its caller to
+supply a valid six-word node or GD_NONE. The smallest version of
+this in the render-core pose directory is below.
+
+```text
+pub fn rc_height(nodes: Slice[u64], p: u32) -> u64:
+	if p==0xffffffff: return 0
+	return nodes[p+4]
+```
+
+The Lean run approved zero of two sites. It could not prove
+`-nodes.len + p <= -5` or `p <= 4294967291`. A checked loan of
+a six-word node could carry its extent to the field access. The
+unchanged provider in the production join retains runtime checks
+at all 77 residual sites, including the non-linear pack and casts.
+Do not remove them. The render-core side guards the returned node
+before reading a payload id.
+
+## Integration dependencies
+
+The steering now assigns unstaffed work to the lead in dependency order.
+Pending groups are work in progress. The values build shares the
+schedule projection depth constant.
+The order fixture directly constructs Rust chunks and mutates
+entries in tests/unit/span_bounds.rs. Observer callbacks accept
+borrowed slices of the real owner values. K selects their locations,
+while the adapter retains and moves the Rust payloads. The pose
+adapter retains physical owner values and encoder callbacks. The K tree from
+game-data owns all three map indexes. The records group owns Users.
+The live provider subsets for pose math and indexes are joined. The maximum backing loan remains u32::MAX bytes.
+
+## Compile-time Rust builders
+
+Rust exposes most ScheduledPass builders as const fn. The runtime
+adapter forwards to K. A native library cannot be invoked in Rust constant
+evaluation. The pinned tests and dependent use the builders at runtime.
+Generate the existing SCHEDULE constant from rc_schedule only. A caller
+that builds its own const pass still needs a const-compatible binding.
+
+## Adoption
+
+The shared-host runs show a builder and a fit regression versus shipping
+Rust. The frame integration still pays for representation changes and
+calls across the ABI. Leave production Rust in place. The assignment
+also rules out independent reviewers, so the Astra 6.3, Fable and Neon
+seats remain open and no rung 4 is claimed.
+
+### Native result, explicit targets and record tests
+
+At dc92ac9 the schema probe imported all 98 records and round-tripped
+484 fields with native compilation and three-arm tests. Keep the schema
+unchanged. The restrictions below still affect scheduled passes and
+storage. Each example uses the tiny fields.lsrk above.
+
+A Rust constructor such as ScheduledPass::color returns a value. I want
+to call an equivalent constructor in a sibling module.
+
+```text
+// value.lsrk
+from "fields.lsrk" import RcTile
+pub fn rc_value(x: u32) -> RcTile:
+	return RcTile(x:)
+
+// ret.lsrk
+from "value.lsrk" import rc_value
+pub fn rc_result() -> u32:
+	let t=rc_value(1)
+	return t.x
+```
+
+`"$LASER" build ret.lsrk --lean --release --emit-abi returned` printed
+
+```text
+ret.lsrk: K line 1: [LSR0203] public symbol value.rc_value cannot be imported into K because its result is not scalar
+```
+
+For the frame's tile metadata I want the native import to work on
+both explicit targets. The following file passes `laser test app.lsrk`
+in all three arms.
+
+```text
+// app.lsrk
+from "fields.lsrk" import RcTile
+pub fn test_import() -> bool:
+	let t=RcTile(x: 1)
+	return t.x==1
+```
+
+Both `laser build app.lsrk --lean --release --target=native64 --emit-abi native`
+and `laser build app.lsrk --lean --release --target=wasm32 -o app.wasm`
+printed `--target requires a standalone K or Beam source file`. The root
+build resolves imports in the ordered standalone source for these targets.
+
+For value fields such as FrameAt.phase I would like to share a float.
+
+```text
+// wrong.lsrk
+pub record RcFloat:
+	x: f32
+
+// float.lsrk
+from "wrong.lsrk" import RcFloat
+pub fn rc_read(row: RcFloat) -> f32:
+	return row.x
+```
+
+`laser build float.lsrk --lean --release --emit-abi bad` printed the
+following message with the scratch directory elided.
+
+```text
+float.lsrk: K line 1: wrong.lsrk: K line 2: public record fields require a fixed-width integer
+```
+
+Use the existing u32 phase bits. Sums use the frozen tag and payload.
+No shared record in this crate currently needs the float exception.
+
+### Sparse page and directory loans
+
+The compiler at 378c10b8 accepts the system ar. The previous ar
+workaround has been removed. SILENT-FINDINGS.md flags dormant copies
+in vendor. No production unit in the current join reaches those files.
+
+A minimal pattern from rc_runs_take is a mutable loan indexed after
+a loop with two conditions.
+
+```text
+pub fn rc_first(edit holes: Slice[u64], used: u32) -> u64:
+	facets no_gc, fuel
+	if used>holes.len or used>0x7fffffff: return 0
+	for i in 0..<used:
+		if i>=holes.len: return 0
+		if holes[i]!=0: return holes[i]
+	return 0
+```
+
+The larger loop without the repeated guard left two holes.len bounds
+and the final write after removal left one more. Lean reported
+`cannot prove -holes.len + i <= -1`. The explicit guard at the loan
+site and another after the helper call take the allocator from 426/429
+to 429/429 with the rest of storage. Desired form uses the prefix
+bound once and retains the slice length across calls.
+
+### Endpoint and counter checks
+
+The K parser refuses a local named out with
+`[LSR0002] expected binding name; found out`. The replay uses output.
+
+```text
+pub fn rc_increment(users: u32) -> u32:
+	facets no_gc
+	if users>=0xffffffff: return 0
+	return users+1
+```
+
+In rc_pose_use and rc_pose_next, an equality guard against the unsigned
+maximum left `cannot prove users <= 4294967294` and
+`cannot prove generation <= 4294967294`. Using >= instead of ==
+closes both sites. The desired form recognizes that excluding the
+maximum of u32 proves room for the increment.
+
+### Copy of proven subranges
+
+In mirror.rs, filling the distant range before the first pose should
+permit copying an already initialized prefix. K's slice copy accepts
+the syntax below. The full optimization left seven residual sites.
+
+```text
+pub fn rc_repeat(edit data: Slice[u8], old, cursor, n: u32) -> bool:
+	facets no_gc, fuel
+	if cursor>data.len or old>cursor: return false
+	if n>data.len-cursor or n>data.len-old: return false
+	data.copy(cursor,old,n)
+	return true
+```
+
+In the guarded doubling loop the exact failed obligation included
+`cannot prove -data.len + __k1115_b + __k1115_r <= -1`. The desired
+operation preserves the source and destination bounds in the lowering.
+The implemented loop checks each index and copies one stride behind.
+The hole shift likewise uses bounded loops.
+
+## Friction on 378c10b8
+
+### Native record loans and the order observer
+
+All 98 layouts can enter an exported operation through a read-only
+SlabView and an editable Slice. Importing that operation in another
+native K file still fails. With fields.lsrk declaring the unchanged
+RcOrderEntry from types.lsrk, the reproducer is below.
+
+```text
+// helper.lsrk
+from "fields.lsrk" import RcOrderEntry
+@export_abi
+pub fn rc_touch(rows: SlabView[RcOrderEntry]) -> u32:
+	facets no_gc
+	if rows.len==0: return 0
+	return rows[0].slot
+
+// use.lsrk
+from "fields.lsrk" import RcOrderEntry
+from "helper.lsrk" import rc_touch
+
+pub fn rc_read(rows: SlabView[RcOrderEntry]) -> u32:
+	return rc_touch(rows:)
+```
+
+The command `laser build use.lsrk --lean --release --emit-abi bridge`
+gave both messages below. A control with Slice[u32] and the two
+unused type imports removed built and approved 1/1 site.
+
+```text
+use.lsrk: K line 5: [LSR0102] unknown K function `rc_touch`
+use.lsrk: K line 2: [LSR0203] public symbol helper.rc_touch cannot be imported into K because argument 1 is neither a scalar nor a slice
+```
+
+Inside one module, replacing SlabView with a read-only Slice produced
+`[LSR0102] a record element type needs edit rows: Slice[Row] or a read-only SlabView[Row]`.
+Use SlabView at the exported boundary and join the helper and caller.
+It would be useful to import a checked SlabView signature directly.
+
+The Rust observer in order.rs takes &[Entry]. Each Entry includes a
+live game-core Owner, whose instance variant retains reference-counted
+key bytes. A frozen RcOrderEntry has a numeric handle. The records and
+spatial writers still need to supply the live handle owners and consume
+the changes. In the meantime Rust retains the full payloads for callbacks
+and the unmodified fixture which mutates the chunk vectors directly.
+A local K chunk following the declaration of RcOrderEntry also fails.
+
+```text
+pub fn rc_chunk() -> u32:
+	facets no_gc
+	var entries: FixedArray[RcOrderEntry,512]=fixed_new()
+	return entries[0].slot
+```
+
+The Wasm build reports `[LSR0102] FixedArray requires a scalar element type and a length`.
+K uses scalar loans for the published ids. A fixed array of records
+would help when the complete owning handle directory is available.
+
+### Scoped keys and encoder callbacks
+
+The Rust Instances::taken operation returns retained owner values.
+A private record storing their borrowed bytes fails as follows.
+
+```text
+record RcTaken:
+	scope: u64
+	key: Slice[u8]
+
+pub fn rc_key_size(t: RcTaken) -> u32:
+	facets no_gc
+	return t.key.len
+```
+
+``[LSR1001] record `RcTaken` field `key` stores a second-class view type (violates Law 1/2)``.
+Preserve that restriction. Store stable handles to the owner table
+when the producer and records groups can transfer those values. The
+current adapter retains the actual Rust key for the output vector.
+
+The original Generations::write_entity_run lends bytes to a Rust
+FnOnce. The smallest attempted K callback fails in the parser.
+
+```text
+pub fn rc_writing(edit row: Slice[u8], encode: fn(Slice[u8]) -> u32) -> u32:
+	return encode(row)
+```
+
+```text
+setter.lsrk: K line 1: [LSR0005] expected type; found `fn`
+```
+
+Use a K write plan followed by an exact loan and a K commit. The host
+calls the encoder between them. No publication follows a failed writer.
+A synchronous callback with a nonescaping edit loan would remove this
+piece of adapter code.
+
+### Derived page bounds
+
+```text
+pub fn rc_tail(data: Slice[u64], base: u32) -> u64:
+	facets no_gc
+	if base>=data.len or data.len-base<65: return 0
+	let loan=data.tail(base).take(64)
+	return loan[0]
+```
+
+This verified at 3/4 with `cannot prove __t0.len >= 64`. Binding
+`let page=data.tail(base)` and checking `if page.len<64: return 0`
+before taking 64 words verified at 4/4. For an editable page, write
+the population through that same loan. A separate access to the
+parent triggers LSR1003. See [the proposal](tail-length.rfc.md).
+
+## Values boundaries
+
+* Compile the disposable overlay with the literal construction
+  `Camera { pose, lens }` in the camera adapter. Rust gives E0639,
+  `cannot create non-exhaustive struct using struct expression`.
+  Copying the input and assigning both fields fixes that compile failure.
+  The public camera and the listed Place witness remain host types.
+  An independent `impl Component for Place` must supply `const LISTED:
+  Listed`. The witness is defined by the Rust components macro. Compare
+  `game/store/src/component.rs` and the single-list invocation in looks.rs.
+* The refusal sidecar still discovers format strings from the declarations
+  in src/refusal.rs. The minimal consumer in tests/refusal_wire.rs also
+  calls Refusal::write with a closure that returns its own error type.
+  K writes the chunks and boundaries. The host executes that fallible
+  closure, traverses the public Rust enum and renders development panics.
+  To reproduce the boundary, run the refusal_wire case with a one-byte
+  short sink as in the unmodified test. The wire writer must propagate
+  its exact error and stop. This does not establish a K panic runtime.
+* The first overlay still applied the mirrored development view in Rust.
+  rc_mirrored now owns that operation. The native replay of view.rs needs cfg(test) fault
+  dispatch and a non-exhaustive host camera. The original zero-shift
+  cases call new::<2> and new::<3> and distinguish the signs of zero.
+  Preserve the explicit f32 zero in rc_view_build.
+
+## Shader table and snippets
+
+* The public ShaderKeys field is a Rust BTreeMap. The fixture
+  tests/key_refusals.rs removes a selection through keys.0 directly,
+  with no method on the containing type. To reproduce, construct
+  ShaderKeys::default(), call keys.0.insert(selection, row) and then
+  keys.0.clear(). Neither mutation reaches a K call. K decodes and
+  validates the wire table and checks stale keys. Rust retains the
+  map, provenance, resident renderer slots and callback errors. A new
+  resident table needs an opaque owner at that public boundary.
+* Call ShaderSnippet::new on a Data record with two fields and pass
+  the fields reversed. T::shape() supplies the reflected Rust names and
+  order. Those type witnesses are still provided by the registry.
+  The 32-bit field mask cannot represent a 33rd independent flag.
+  rc_snippet_pack refuses that request before writes.
+* Lean failed with `unit.function 39 failed Lean cutpoint check`
+  for the loop `for i in 0..<slots*4:` in rc_snippet_pack. Binding
+  the product to lanes first passed. The sibling blend function and
+  the Wasm bundle replay showed the same symptom. The desired form
+  is the direct bounded product after the widened capacity check.
+
+## Spatial observer and store
+
+The native and Wasm builds accept RcBox3. The remaining boundary is
+the live order observer. Reproduce by reading the entry.key owner in
+src/order.rs and running the unchanged tests/unit/cull_edits.rs
+mixed_chunks_emit_forward_with_linear_span_copies and
+narrow_batches_seek_the_first_overlapping_band. Both construct the
+Rust ChunkBox and Band layouts directly. The latter switches seek
+strategy to catch a scan of every prefix. Serializing an entire chunk
+for each query loses that bound. The current adapter calls K for each
+visited band, its box and its run transition. The Rust observer still
+owns the binary seek, entries, callbacks and publishing the spans.
+Store::sync_spatial also passes mutable chunks, order and the observer
+into List::rekey. The same &[Entry] ownership reproducer above applies.
+Until the order observer can lend a stable K directory across these
+callbacks, spatial.rs and spatial/store.rs stay partial.
+
+The spatial replay also tried to pass dst.as_mut_slice().take(20) to
+an edit Slice[u32] argument. The compiler reports LSR0105, expected
+MutSlice[u32], found Slice[u32]. Separate arrays of length 20 and 21
+test both sides. I would like a checked mutable prefix with the same
+exclusive loan.
+
+## Geometry users and producer layers
+
+Reproduce the remaining geometry boundary with tests/unit/reaches.rs
+and src/records/geometry.rs WorldUsers::Many. The existing renderer
+stores a KeySet of ViewKey and exposes iterators borrowing the live
+set. Its keys and cached reach values still need a K owner shared
+with the records and frame groups. The native ABI cannot return a
+Rust iterator over the live keys. The current K reach is computed
+on a cache miss, with the map retained in Rust.
+
+For layers run the mips::narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty
+case. Producer::layer(&mut self, binding, layer) returns a mutable
+slice whose lifetime is tied to a dynamically dispatched producer.
+The upload calls it again after every possible intervening write.
+A cached loan or an enqueue-time snapshot would return stale pixels.
+The adapter lends the current bytes per operation. The host still owns
+the queue, registration lookup and command handles. rc_layers_write
+and the existing mirror ABI reject loans longer than u32::MAX. The
+binding reproducer is u32::try_from(src.len()) on a larger slice,
+which returns LaserError::OverflowTrap. Splitting that loan while
+keeping a single dirty publication remains open.

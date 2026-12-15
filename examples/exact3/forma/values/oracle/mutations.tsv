@@ -1,0 +1,59 @@
+css	size	s.len>FORMA_VALUE_BYTES	s.len>=FORMA_VALUE_BYTES
+css	depth	if high>FORMA_VALUE_DEPTH:	if high>=FORMA_VALUE_DEPTH:
+css	numeric	if i>unit: tag=4	if i>unit: tag=2
+css	keyword	c<=90: return as_u8	c<90: return as_u8
+css	empty	if p==first[d]: tag=11	if p==first[d]: tag=10
+css	platform	let close=forma_vclose(s: src, start: i)	let close=stop
+motion	seconds	*1000.0	*100.0
+motion	request	answer==0: return	answer==1: return
+motion	infer	if time: return forma_write	if not time: return forma_write
+motion	spring	or forma_motion_reads(prefix: b"opacity ", value: text	and forma_motion_reads(prefix: b"opacity ", value: text
+family	balanced	count==64	count==63
+family	generic	generic and quoted	generic and not quoted
+family	invalid	name[i]==59	name[i]==58
+shadow	nest	s[i]==44 and depth==0	s[i]==44 and depth==1
+measure	shortest	(bits<<1)==0	bits==0
+measure	order	if kind==i:	if kind!=i:
+residual	subtract	v=f64_from_bits(work[j*2+1])+v	v=f64_from_bits(work[j*2+1])-v
+residual	cancel	if f64_from_bits(work[j*2+1])!=0.0:	if true:
+residual	divide	v=v/factor	v=v*factor
+residual	compare	if max and b>a:	if max and b<a:
+residual	term	if tag!=0: count+=1	if tag==0: count+=1
+residual	not_finite	finite=0	finite=1
+residual	base_order	if op==12:	if op==11:
+residual	censor	if value!=value: value=0.0	if value!=value: value=1.0
+residual	parentheses	s: b"calc("	s: b"calx("
+tokens	marker	kind>=4	kind>4
+tokens	font_weight	weight>65535	weight>=65535
+typeface	font_size	v>0.0 and v<	v>=0.0 and v<
+typeface	weight	n>1000	n>=1000
+typeface	italic	italic=true	italic=false
+typeface	line_height	reason: b"`: a line height is not negative"	reason: b"negative"
+typeface	weight_key	b"font-weight"	b"font-width"
+typeface	named_style	valid=x.read_u32_le(at)!=0	valid=x.read_u32_le(at)==0
+quantity	precedence	value=v*w	value=v+w
+quantity	opposite	value=v-w	value=v+w
+quantity	zero_division	value=v/w	value=v*w
+quantity	elements	if count==1: return forma_add	if count==2: return forma_add
+quantity	clamp	func==3 and count!=3	func==3 and count!=2
+quantity	nested	if d==0 or (tag==6	if d==0 or (tag==16
+quantity	number_tag	tag: 2-tag	tag: 1
+quantity	relative	tag==7: return done	tag==77: return done
+quantity	mix	if left!=right:	if left==right:
+quantity	unknown_length	b"` is no token, dial or named length"	b"unknown"
+quantity	subtype	if name.len==0: return 4	if name.len==0: return 5
+value	inherit	b"inherit"	b"initial"
+value	shadow_kind	v: 3+aux	v: 3
+value	duration	s: b"ms"	s: b"s"
+value	color_projection	if tag==1: return forma_write	if tag==0: return forma_write
+shadow_fold	negative_blur	if negative:	if not negative:
+shadow_fold	box_limit	if count>8:	if count>=8:
+shadow_fold	tuple	if lengths<2 or lengths>4:	if lengths<=2 or lengths>4:
+shadow_fold	infer_shadow	inset or lengths>=2	inset or lengths>2
+shadow_fold	float_limit	>0x47efffffe0000000	>=0x47efffffe0000000
+shadow_fold	current	word: b"currentcolor"	word: b"missing"
+shadow_fold	shadow_type	if text==(answer==11)	if text!=(answer==11)
+shadow_view	shadow_space	s: b", "	s: b","
+shadow_view	shadow_name	if not forma_sprior	if forma_sprior
+shadow_view	column	if x.read_u32_le(at)==0	if x.read_u32_le(at)==1
+quantity	frame_room	f.len<260	f.len<=260

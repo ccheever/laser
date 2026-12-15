@@ -1,0 +1,18 @@
+file	line	was	became	reason
+lib.lsrk	9	>	>=	Assigning remaining to need when equal preserves the quota.
+modal.lsrk	9	>	>=	Clamping an exact i32 maximum leaves it unchanged.
+modal.lsrk	10	<	<=	Clamping an exact i32 minimum leaves it unchanged.
+observations.lsrk	10	>=	>	At equal gap and units the subtraction gives zero.
+observations.lsrk	10	<=	<	Zero units returns zero for both positive and nonpositive gaps.
+observations.lsrk	11	<=	<	At zero gap subtracting zero returns the original units.
+state.lsrk	6	not space and not viewport	false	With neither option present both writes are skipped and mask remains zero.
+table.lsrk	5	>	>=	If span equals u32::MAX minus x the checked sum is u32::MAX.
+table.lsrk	42	>	>=	At equality assigning end to x leaves x unchanged.
+table.lsrk	45	>	>=	At equality assigning rows minus row to covers leaves covers unchanged.
+table.lsrk	54	>	>=	The assignment at exactly 4096 keeps the same count.
+table.lsrk	77	>	>=	The assignment at exactly 4095 keeps the same start.
+text_edit.lsrk	84	block[at]<128	false	For ASCII base_scalar returns at plus one in its high word. Its low word cannot be the failure sentinel.
+unmount.lsrk	6	>	>=	At eight the return value already equals the cap. For integral left greater than seven is at least eight.
+unmount.lsrk	6	8	7	At eight the return value already equals the cap. For integral left greater than seven is at least eight.
+leaf/reservation.lsrk	29	>	>=	Only the second comparison survives. The previous line returned for equal slot and generation. The other mutation (id>=slot) is rejected by the same-slot next-generation lookup.
+leaf/reservation.lsrk	38	true	false	The private header writer's return is discarded at every call. Its four stores are unchanged.

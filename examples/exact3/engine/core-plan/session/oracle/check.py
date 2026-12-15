@@ -1,0 +1,91 @@
+"""Rebuild the session group and compare it with real Exact3 sessions."""
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from inputs import harvest
+from mutations import EDITS
+from source import implementation, tests, portable
+sys.path.insert(0, str(Path("../oracle").resolve()))
+from pins import pins
+
+ROOT = Path.cwd()
+RUST = Path(os.environ["RUST_TREE"]).resolve()
+TARGET = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+TARGET.mkdir(parents=True, exist_ok=True)
+WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_session_"))
+os.environ.update(TMPDIR=str(WORK), CP_FIXTURES=str(WORK))
+LASER = os.environ["LASER"]
+evidence = dict(**pins(RUST, LASER), rungs={"1": [], "2": [], "3": []})
+
+
+def run(rung, *cmd, cwd=WORK, seed=None, **details):
+    proc = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    description = shlex.join(list(map(str, cmd))).replace(os.environ["CARGO_TARGET_DIR"], str(TARGET))
+    for src, name in [(LASER, "LASER"), (WORK, "BUILD"), (TARGET, "CARGO_TARGET_DIR"), (RUST, "RUST_TREE")]:
+        description = description.replace(str(src), "$" + name)
+    entry = dict(command=description, cwd="$BUILD" if cwd == WORK else "$RUST_TREE",
+                 exit=proc.returncode, **details)
+    evidence["rungs"][str(rung)].append(entry)
+    output = proc.stdout
+    lean = re.search(r"(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)", output)
+    if lean:
+        good, total = [int(x) for x in lean.groups() if x]
+        entry.update(lean_approved=good, lean_residual=total-good)
+    result = re.search(r"(\d+)/(\d+) passed", output)
+    if result:
+        entry.update(passed=int(result[1]), tests=int(result[2]))
+        print(output.strip().splitlines()[-1], flush=True)
+    if seed:
+        entry.update(seed=seed, mutation_refused=bool(proc.returncode and result and int(result[1])<int(result[2])))
+    if not (entry["mutation_refused"] if seed else proc.returncode == 0):
+        print(output[:1600], output[-800:] if len(output) > 1600 else "")
+        raise RuntimeError(description)
+    return output
+
+
+def main():
+    data = harvest(run, RUST, WORK)
+    if data != Path("oracle/vectors.tsv").read_text():
+        raise ValueError("pinned session vectors changed")
+    source = implementation()
+    suite, count = tests(data)
+    for name in ["types.lsrk", "clock.lsrk", "turns.lsrk"]:
+        shutil.copyfile(Path(".." if name == "types.lsrk" else ".") / name, WORK / name)
+    run(1, LASER, "build", "clock.lsrk", "--release", "--lean", "--emit-abi", "clock", "--static-lib", "clock/libclock.a")
+    (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
+    run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
+        "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
+    (WORK / "trace.lsrk").write_text(source + suite)
+    run(1, LASER, "verify", "trace.lsrk", "--lean")
+    run(2, LASER, "test", "trace.lsrk", traces=count, operations=len(data.splitlines()))
+    wasm, vectors = portable(data)
+    (WORK / "portable.lsrk").write_text(wasm)
+    shutil.copyfile("../oracle/wasm.js", WORK / "wasm.js")
+    run(1, LASER, "build", "portable.lsrk", "--release", "--lean", "--target=wasm32", "-o", "portable.wasm")
+    run(2, "node", "wasm.js", "portable.wasm", "test_cp_portable", vectors=vectors)
+    for seed, (original, mutated) in EDITS.items():
+        if source.count(original) != 1:
+            raise ValueError(seed)
+        path = WORK / f"mut_{seed}.lsrk"
+        path.write_text(source.replace(original, mutated) + suite)
+        run(2, LASER, "test", path.name, seed=seed)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print("Build retained at", WORK)
+        evidence["failure"] = str(exc)
+        raise
+    else:
+        shutil.rmtree(WORK)
+    finally:
+        Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")

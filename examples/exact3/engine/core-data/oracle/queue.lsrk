@@ -1,0 +1,26 @@
+fn cd_queue_case(mode, n: u32, accepted: bool, active, waiting, released, cancelled, writers, after: u32) -> bool:
+	var row=cd_mutation(mode)
+	var journal: Arena[CdPending]=arena_new(0)
+	var tickets: Arena[CdTicket]=arena_new(0)
+	var count: u32=0
+	for i in 0..<n:
+		let seq=as_u64(i)+1
+		let action=cd_send(edit row:, edit journal:, edit tickets:, index: 0, source: 1, seq:, work: seq, target: 1, record_id: seq, failure: 0, http: false)
+		if action==3:
+			if not cd_discard(edit tickets:, published: 0): return false
+			return not accepted and tickets.len==0
+		if action==1: count+=1
+		if action==0 or action==4: return false
+	if not accepted or count!=writers or row.active!=active or row.waiting!=waiting: return false
+	if cd_install_tickets(edit tickets:)!=released: return false
+	var drops: u32=0
+	var first: u64=0
+	for i in 0..<released:
+		let id=as_u64(i)+1
+		let state=cd_ticket_state(tickets:, published: released, ticket: id, record_id: id)
+		if state==3: drops+=1
+		if state==1 and first==0: first=id
+	if drops!=cancelled or first==0: return false
+	if cd_reply_send(edit row:, edit journal:, index: 0, ticket: first, record_id: first, failure: 0, follow: false)!=1: return false
+	let due=cd_arm(edit row:, index: 0, now: f64_to_bits(6.0))
+	return due.tag==after

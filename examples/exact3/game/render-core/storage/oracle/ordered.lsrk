@@ -1,0 +1,253 @@
+fn rc_replay_compare(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<68: return false
+		let a=r.tail(28).take(r.read_u32_le(24))
+		let b=r.tail(60).take(r.read_u32_le(56))
+		let cmp=rc_order_cmp(a_sort: r.read_u64_le(0), a_kind: r.read_u32_le(12), a_first: r.read_u32_le(16), a_second: r.read_u32_le(20), a_key: a, a_part: r.read_u32_le(8), b_sort: r.read_u64_le(32), b_kind: r.read_u32_le(44), b_first: r.read_u32_le(48), b_second: r.read_u32_le(52), b_key: b, b_part: r.read_u32_le(40))
+		if cmp+1!=as_i32(r.read_u32_le(64)): return false
+		offset+=68
+	return true
+
+fn rc_replay_pool(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var used: FixedArray[u8,8]=fixed_new()
+	var high: u32=0
+	var held: u32=0
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<16: return false
+		let request=r.read_u32_le(0)
+		if request==9:
+			let pair=rc_chunks_take(edit used: used.as_mut_slice(), high:)
+			if (pair&0xffffffff)!=as_u64(r.read_u32_le(4)): return false
+			high=as_u32(pair>>32)
+			if held<high: held=high
+		else:
+			high=rc_chunks_give(edit used: used.as_mut_slice(), high:, id: request)
+		if high!=r.read_u32_le(8) or (held<<9)!=r.read_u32_le(12): return false
+		offset+=16
+	return true
+
+fn rc_edit_plan(r: Slice[u8], edit p: Slice[u32]) -> bool:
+	facets no_gc
+	if r.len<52 or p.len<30: return false
+	let op=r[0]
+	let rest=r[4]!=0
+	let size=r.read_u32_le(8)
+	let following=r.read_u32_le(12)
+	let place=r.read_u32_le(16)
+	var n: u32=0
+	if size>0: n=1
+	if following>0: n=2
+	if size>512 or following>512: return false
+	let len=size+following
+	var status: u32=7
+	if op==1:
+		status=rc_list_insert(edit p:, chunks: n, len:, at: 0, size:, place:, found: false, to_end: rest)
+	if op==2:
+		status=rc_list_remove(edit p:, chunks: n, len:, at: 0, size:, place:, following:, found: true, to_end: rest)
+	if op==3:
+		status=rc_list_rekey(edit p:, chunks: n, len:, at: 0, size:, place:, following:, previous: -1, next: 1, found: true, to_end: rest)
+	if status!=0 or p.len<30: return false
+	return p[1]==r.read_u32_le(20) and p[2]==r.read_u32_le(28)
+
+// Apply the event stream to lengths and physical ids. Compare every
+// observer callback in order and every suffix charge with the Rust trace.
+fn rc_edit_events(r: Slice[u8], p: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if p.len<30 or r.len<52: return false
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	sizes[0]=r.read_u32_le(8)
+	sizes[1]=r.read_u32_le(12)
+	ids[1]=1
+	var marked: u32=0
+	var seen: u32=0
+	let n=p[0]
+	if n>9: return false
+	for j in 0..<n:
+		let i=j*3
+		let verb=p[i+3]
+		let at=p[i+4]
+		let slot=p[i+5]
+		if at>2: return false
+		if verb==2:
+			ids[2]=ids[1]
+			sizes[2]=sizes[1]
+			ids[1]=1
+			if sizes[2]>0: ids[1]=2
+			sizes[1]=sizes[0]-slot
+			sizes[0]=slot
+		if verb==3: sizes[at]=sizes[at]+1
+		if verb==5: marked+=(sizes[at]-slot)*4
+		if verb==6:
+			for b in 0..<3:
+				if b>=at: marked+=sizes[b]*4
+		if verb==7: sizes[at]=sizes[at]-1
+		if verb==4 or verb==8 or verb==9:
+			var id=ids[at]
+			var count=sizes[at]
+			if verb==8:
+				sizes[0]=sizes[1]
+				sizes[1]=0
+			if verb==9:
+				sizes[0]=sizes[0]+sizes[1]
+				sizes[1]=0
+				id=ids[1]
+				count=0
+			if seen>=2: return false
+			if id!=r.read_u32_le(36+8*seen) or count!=r.read_u32_le(40+8*seen): return false
+			seen+=1
+	return marked==r.read_u32_le(24) and seen==r.read_u32_le(32)
+
+fn rc_replay_edits(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32,30]=fixed_new()
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if not rc_edit_plan(r:, edit p: p.as_mut_slice()): return false
+		if not rc_edit_events(r:, p: p.as_slice()): return false
+		offset+=52
+	return true
+
+pub fn test_rc_order_guards() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,8]=fixed_new()
+	if rc_order_seek(edit s: s.as_mut_slice(), chunks: 2, bucket: false)!=1 or s[1]!=1: return false
+	if rc_order_probe(edit s: s.as_mut_slice(), compare: 1, count: 4)!=1 or s[1]!=0: return false
+	if rc_order_probe(edit s: s.as_mut_slice(), compare: -1, count: 4)!=2 or s[1]!=0: return false
+	if rc_order_probe(edit s: s.as_mut_slice(), compare: 0, count: 4)!=3 or s[2]!=2: return false
+	if rc_order_probe(edit s: s.as_mut_slice(), compare: 1, count: 4)!=3 or s[2]!=1: return false
+	if rc_order_probe(edit s: s.as_mut_slice(), compare: 0, count: 4)!=3 or s[2]!=1: return false
+	if rc_order_probe(edit s: s.as_mut_slice(), compare: 0, count: 4)!=0 or s[2]!=1 or s[6]!=1: return false
+	if s[5]!=5: return false
+	if rc_order_seek(edit s: s.as_mut_slice(), chunks: 1, bucket: true)!=1: return false
+	if rc_order_probe(edit s: s.as_mut_slice(), compare: 1, count: 4)!=0: return false
+	if rc_order_seek(edit s: s.as_mut_slice(), chunks: 0, bucket: false)!=0: return false
+	if rc_order_probe(edit s: s.as_mut_slice(), compare: 2, count: 4)!=7: return false
+	if rc_order_seek(edit s: s.as_mut_slice().take_mut(7), chunks: 1, bucket: false)!=7: return false
+	var used: FixedArray[u8,1]=fixed_new()
+	if rc_chunks_give(edit used: used.as_mut_slice(), high: 1, id: 0)!=0xffffffff: return false
+	used[0]=1
+	if rc_chunks_take(edit used: used.as_mut_slice(), high: 1)!=0xffffffffffffffff: return false
+	if rc_order_position(id: 1, place: 512)!=0xffffffff: return false
+	if rc_order_position(id: 17, place: 3)!=8707: return false
+	if rc_order_cmp(a_sort: 0, a_kind: 2, a_first: 0, a_second: 0, a_key: b"", a_part: 0, b_sort: 0, b_kind: 0, b_first: 0, b_second: 0, b_key: b"", b_part: 0)!=2: return false
+	var slots: FixedArray[u32,2]=fixed_new()
+	slots[0]=0x12345678
+	slots[1]=0xdeadbeef
+	var dst: FixedArray[u8,8]=fixed_new()
+	if rc_order_bytes(slots: slots.as_slice(), edit dst: dst.as_mut_slice().take_mut(7)): return false
+	if not rc_order_bytes(slots: slots.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst.as_slice().read_u32_le(0)!=slots[0] or dst.as_slice().read_u32_le(4)!=slots[1]: return false
+	var p: FixedArray[u32,30]=fixed_new()
+	if rc_list_insert(edit p: p.as_mut_slice(), chunks: 1, len: 2, at: 0, size: 2, place: 0, found: true, to_end: false)!=1: return false
+	if rc_list_insert(edit p: p.as_mut_slice().take_mut(29), chunks: 1, len: 2, at: 0, size: 2, place: 0, found: false, to_end: false)!=7: return false
+	if rc_list_remove(edit p: p.as_mut_slice(), chunks: 1, len: 2, at: 0, size: 2, place: 0, following: 0, found: false, to_end: false)!=2: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(), chunks: 1, len: 2, at: 0, size: 2, place: 0, following: 0, previous: -1, next: 0, found: true, to_end: false)!=0: return false
+	if p[0]!=4 or p[12]!=11: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(), chunks: 1, len: 2, at: 0, size: 2, place: 0, following: 0, previous: -1, next: 1, found: true, to_end: true)!=0: return false
+	return p[0]==5 and p[15]==11
+
+pub fn test_rc_directory_edges() -> bool:
+	facets no_gc, fuel
+	var used: FixedArray[u8,2]=fixed_new()
+	used[0]=1
+	if rc_chunks_take(edit used: used.as_mut_slice(),high: 2)!=0x200000001: return false
+	used[0]=0
+	if rc_chunks_take(edit used: used.as_mut_slice(),high: 3)!=0xffffffffffffffff: return false
+	if rc_order_cmp(a_sort: 0,a_kind: 0,a_first: 0,a_second: 0,a_key: b"",a_part: 0,b_sort: 0,b_kind: 2,b_first: 0,b_second: 0,b_key: b"",b_part: 0)!=2: return false
+	if rc_order_cmp(a_sort: 0,a_kind: 0,a_first: 0,a_second: 0,a_key: b"",a_part: 65536,b_sort: 0,b_kind: 0,b_first: 0,b_second: 0,b_key: b"",b_part: 0)!=2: return false
+	var s: FixedArray[u32,8]=fixed_new()
+	if rc_order_seek(edit s: s.as_mut_slice(),chunks: 8388607,bucket: false)!=1: return false
+	s[4]=0
+	if rc_order_probe(edit s: s.as_mut_slice(),compare: 0,count: 2)!=7: return false
+	s[0]=3
+	s[1]=3
+	s[4]=8
+	if rc_order_probe(edit s: s.as_mut_slice(),compare: -1,count: 8)!=3: return false
+	return s[1]==3 and s[2]==6
+
+pub fn test_rc_edit_boundaries() -> bool:
+	facets no_gc
+	var p: FixedArray[u32,30]=fixed_new()
+	if rc_list_insert(edit p: p.as_mut_slice(),chunks: 1,len: 3,at: 0,size: 3,place: 3,found: false,to_end: false)!=0: return false
+	if p[0]!=3 or p[3]!=3 or p[5]!=3: return false
+	if rc_list_insert(edit p: p.as_mut_slice(),chunks: 0,len: 0,at: 0,size: 0,place: 0,found: false,to_end: false)!=0: return false
+	if p[0]!=4 or p[3]!=1: return false
+	if rc_list_insert(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 1,size: 2,place: 1,found: false,to_end: false)!=7: return false
+	if rc_list_insert(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 0,size: 2,place: 3,found: false,to_end: false)!=7: return false
+	if rc_list_insert(edit p: p.as_mut_slice(),chunks: 1,len: 1,at: 0,size: 2,place: 1,found: false,to_end: false)!=7: return false
+	if rc_list_insert(edit p: p.as_mut_slice(),chunks: 1,len: 0xffffffff,at: 0,size: 1,place: 1,found: false,to_end: false)!=7: return false
+	if rc_list_insert(edit p: p.as_mut_slice(),chunks: 8388607,len: 4294967294,at: 8388606,size: 1,place: 1,found: false,to_end: false)!=0: return false
+	if rc_list_insert(edit p: p.as_mut_slice(),chunks: 8388607,len: 4294966784,at: 0,size: 512,place: 0,found: false,to_end: false)!=7: return false
+	if rc_list_remove(edit p: p.as_mut_slice(),chunks: 2,len: 2,at: 0,size: 1,place: 0,following: 0,found: true,to_end: false)!=7: return false
+	if rc_list_remove(edit p: p.as_mut_slice(),chunks: 2,len: 2,at: 0,size: 1,place: 1,following: 1,found: true,to_end: false)!=7: return false
+	if rc_list_remove(edit p: p.as_mut_slice(),chunks: 2,len: 2,at: 0,size: 1,place: 0,following: 513,found: true,to_end: false)!=7: return false
+	if rc_list_remove(edit p: p.as_mut_slice(),chunks: 2,len: 1,at: 0,size: 2,place: 0,following: 1,found: true,to_end: false)!=7: return false
+	return rc_list_remove(edit p: p.as_mut_slice().take_mut(29),chunks: 1,len: 1,at: 0,size: 1,place: 0,following: 0,found: true,to_end: false)==7
+
+pub fn test_rc_rekey_limits() -> bool:
+	facets no_gc
+	var p: FixedArray[u32,30]=fixed_new()
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 0,len: 2,at: 0,size: 2,place: 0,following: 0,previous: -1,next: 1,found: true,to_end: false)!=7: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 0,at: 0,size: 0,place: 0,following: 0,previous: -1,next: 1,found: true,to_end: false)!=7: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 513,at: 0,size: 513,place: 0,following: 0,previous: -1,next: 1,found: true,to_end: false)!=7: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 0,size: 2,place: 2,following: 0,previous: -1,next: 1,found: true,to_end: false)!=7: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 1,at: 0,size: 2,place: 0,following: 0,previous: -1,next: 1,found: true,to_end: false)!=7: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 0,size: 2,place: 0,following: 0,previous: -2,next: 1,found: true,to_end: false)!=7: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 0,size: 2,place: 0,following: 0,previous: 2,next: 1,found: true,to_end: false)!=7: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 0,size: 2,place: 0,following: 0,previous: -1,next: -2,found: true,to_end: false)!=7: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 0,size: 2,place: 0,following: 0,previous: -1,next: 2,found: true,to_end: false)!=7: return false
+	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 0,size: 2,place: 0,following: 3,previous: 1,next: 1,found: true,to_end: false)!=7: return false
+	return rc_list_rekey(edit p: p.as_mut_slice().take_mut(29),chunks: 1,len: 2,at: 0,size: 2,place: 0,following: 0,previous: -1,next: 1,found: true,to_end: false)==7
+
+pub fn test_rc_order_walk() -> bool:
+	facets no_gc
+	var s: FixedArray[u32,3]=fixed_new()
+	if rc_order_walk(edit cursor: s.as_mut_slice(),chunks: 0,width: 0)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(1),chunks: 0,width: 0)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 0,width: 0)!=0: return false
+	s[1]=514
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 513)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 0)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 1,width: 512)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 0,width: 512)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 512)!=512: return false
+	if s[0]!=1 or s[1]!=2: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 3)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 3,width: 2)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 2)!=0x100000002: return false
+	if s[0]!=2 or s[1]!=0: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 1)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 0)!=0: return false
+	s[0]=8388606
+	s[1]=2
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 8388608,width: 1)!=0xffffffffffffffff: return false
+	return rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 8388607,width: 2)==0x7ffffe00000002
+
+pub fn test_rc_order_sides() -> bool:
+	facets no_gc
+	var s: FixedArray[u32,2]=fixed_new()
+	if not rc_order_sides(edit sides: s.as_mut_slice(),at: 0,size: 1,place: 0,previous: 0,following: 0): return false
+	if s[0]!=0xffffffff or s[1]!=0xffffffff: return false
+	if not rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 2,place: 0,previous: 512,following: 2): return false
+	if s[0]!=511 or s[1]!=513: return false
+	if not rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 2,place: 1,previous: 512,following: 512): return false
+	if s[0]!=512 or s[1]!=1024: return false
+	if not rc_order_sides(edit sides: s.as_mut_slice(),at: 8388606,size: 512,place: 510,previous: 1,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice().take_mut(1),at: 0,size: 1,place: 0,previous: 0,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 0,size: 1,place: 1,previous: 0,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 1,place: 0,previous: 0,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 0,size: 1,place: 0,previous: 2,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 8388606,size: 1,place: 0,previous: 1,following: 1): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 8388607,size: 1,place: 0,previous: 1,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 513,place: 0,previous: 1,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 1,place: 0,previous: 513,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 1,place: 0,previous: 1,following: 513): return false
+	return s[0]==0xfffffdfd and s[1]==0xfffffdff

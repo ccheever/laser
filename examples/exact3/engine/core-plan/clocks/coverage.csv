@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/live_time.rs,558,src,partial,2,clocks/timers.lsrk;clocks/format.lsrk;clocks/live_time.lsrk,"K stages live slots, text, widths, deadlines and core effects. The Rust session supplies backing storage, liveness and publication."
+engine/core-plan/src/state/timers.rs,515,src,partial,2,clocks/timers.lsrk,"K owns slot and key transitions, phase and due order. The Rust session lends storage, dispatches evaluator and action calls and restores the session change key."

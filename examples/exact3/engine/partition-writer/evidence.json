@@ -1,0 +1,35 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "$LASER build $BUILD/writer.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libpw.a",
+    "cargo test --locked --offline -p exact-partition-writer --lib -- --test-threads=2",
+    "$LASER test $BUILD/replay.lsrk",
+    "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/pw.wasm",
+    "node oracle/wasm.js $BUILD/pw.wasm",
+    "$LASER test $BUILD/fault.lsrk",
+    "$LASER test $BUILD/fault.lsrk",
+    "$LASER test $BUILD/fault.lsrk",
+    "$LASER test $BUILD/fault.lsrk",
+    "$LASER test $BUILD/fault.lsrk",
+    "$LASER test $BUILD/fault.lsrk",
+    "rustc --version"
+  ],
+  "rung1": {
+    "approved": 116,
+    "residual": 143
+  },
+  "rung2": {
+    "vectors": {
+      "load": 934,
+      "admit": 30,
+      "door": 7,
+      "queue": 92
+    },
+    "tests": 20,
+    "wasm": 20,
+    "refused": 6
+  }
+}

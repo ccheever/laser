@@ -1,0 +1,218 @@
+// The first failed or refused line stops dispatch. Unverified does not.
+@export_abi
+pub fn sc_stop(stopped,position,status: u32) -> u32:
+	if stopped!=0: return stopped
+	if status==1 or status==2: return position
+	return 0
+
+@export_abi
+pub fn sc_wait(holds: bool, elapsed,limit: u64) -> u32:
+	if holds: return 0
+	if elapsed==limit: return 1
+	return 2
+
+@export_abi
+pub fn sc_advance(before,after: u64, paused: bool) -> u32:
+	if after>before: return 0
+	if paused: return 1
+	return 2
+
+fn sc_finite(bits: u32) -> bool:
+	return (bits&0x7fffffff)<0x7f800000
+
+@export_abi
+pub fn sc_dimensions(values: Slice[u32], width,height: u32) -> u32:
+	if values.len!=7: return SC_NONE
+	for i in 0..<7:
+		if not sc_finite(values[i]) or f32_from_bits(values[i])<0.0: return 1
+	if f32_from_bits(values[2])==0.0: return 1
+	if width==0 or height==0: return 2
+	return 0
+
+@export_abi
+pub fn sc_point(present: bool, x,y,w,h: u32) -> u32:
+	if not present: return 1
+	if not sc_finite(x) or not sc_finite(y): return 2
+	let a=f32_from_bits(x)
+	let b=f32_from_bits(y)
+	if a<0.0 or b<0.0 or a>=f32_from_bits(w) or b>=f32_from_bits(h): return 3
+	return 0
+
+@export_abi
+pub fn sc_run_text(code: u32, fields: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if code==0: return sc_slots(pattern: b"preflight found \x01 refusal(s); correct every listed line",fields:,edit dst:)
+	if code==1: return sc_slots(pattern: b"start view \x01 has invalid dimensions; give it finite positive size and scale and finite non-negative safe insets",fields:,edit dst:)
+	if code==2: return sc_slots(pattern: b"start view \x01 is \x01x\x01 pixels (zero pixels); increase its size or scale",fields:,edit dst:)
+	if code==3: return sc_slots(pattern: b"start view \x01 appears more than once; give every view a distinct id",fields:,edit dst:)
+	if code==4: return sc_slots(pattern: b"line \x01: p\x01 action `\x01` has no binding; add it to the start's player",fields:,edit dst:)
+	if code==5: return sc_slots(pattern: b"line \x01: view \x01 is absent; add it to the start",fields:,edit dst:)
+	if code==6: return sc_slots(pattern: b"line \x01: pointer coordinate is not finite; give a finite point in view \x01",fields:,edit dst:)
+	if code==7: return sc_slots(pattern: b"line \x01: pointer \x01,\x01 is outside view \x01; give a point from 0 up to its width and height",fields:,edit dst:)
+	if code==8: return sc_slots(pattern: b"line \x01: a wait waits zero ticks; give it at least one tick",fields:,edit dst:)
+	if code==9: return sc_slots(pattern: b"line \x01: view \x01 has no camera; set one in `Game::view`",fields:,edit dst:)
+	if code==10: return sc_slots(pattern: b"not run after line \x01 failed",fields:,edit dst:)
+	if code==11: return sc_slots(pattern: b"loaded \x01 save bytes at tick \x01",fields:,edit dst:)
+	if code==12: return sc_slots(pattern: b"capsule \x01 bytes; no divergence; messages and cues agree",fields:,edit dst:)
+	if code==13: return sc_slots(pattern: b"tick \x01 -> \x01",fields:,edit dst:)
+	if code==14: return sc_slots(pattern: b"held at tick \x01 after \x01 ticks: \x01",fields:,edit dst:)
+	if code==15: return sc_slots(pattern: b"last saw `\x01` at tick \x01; gave up at tick \x01",fields:,edit dst:)
+	if code==16: return sc_slots(pattern: b"\x01; wait stopped after \x01 ticks",fields:,edit dst:)
+	if code==17: return sc_slots(pattern: b"save/load diverged at tick \x01: first difference: \x01",fields:,edit dst:)
+	if code==18: return sc_slots(pattern: b"view transfer changed a view id",fields:,edit dst:)
+	if code==19: return sc_slots(pattern: b"world is paused at tick \x01; resume it by setting the game's declared pause argument to false before advancing",fields:,edit dst:)
+	if code==20: return sc_slots(pattern: b"world did not advance from tick \x01; correct the game clock before advancing",fields:,edit dst:)
+	if code==21: return sc_slots(pattern: b"emitted output differs",fields:,edit dst:)
+	if code==22: return sc_slots(pattern: b"start arguments were refused: \x01",fields:,edit dst:)
+	if code==23: return sc_slots(pattern: b"recording refused (\x01): \x01",fields:,edit dst:)
+	return SC_NONE
+
+// The line tag has the same meaning here as in the caption table.
+// Return a refusal index, not a rendered string, so callers can gather
+// every preflight error before starting the first step.
+@export_abi
+pub fn sc_validate(tag: u32, bound,present: bool, point: u32, ticks: u64, camera_pass,camera: bool) -> u32:
+	if camera_pass:
+		if tag==15 and present and not camera: return 9
+		return 0
+	if sc_action(tag) and not bound: return 4
+	if tag==3 and point>=1 and point<=3: return point+4
+	if tag==7 and ticks==0: return 8
+	if tag==15 and not present: return 5
+	return 0
+
+// Ordered effects for a save/load. The first reference survives later
+// loads. No view may be transferred until its identity has been checked.
+@export_abi
+pub fn sc_transfer(edit st: Slice[u32], n: u32, ok,diff,same,skip,reference,replace: bool) -> u32:
+	if st.len!=2: return SC_NONE
+	let phase=st[0]
+	if not ok: return 12
+	if phase==0: st[1]=0
+	if phase==3 and diff: return 13
+	if phase==5:
+		if not same: return 14
+		if not skip:
+			st[0]=6
+			return 6
+	if phase==5 or phase==6: st[1]=st[1]+1
+	if phase==4 or phase==5 or phase==6:
+		st[0]=7
+		if st[1]<n: st[0]=5
+	else if phase==7:
+		st[0]=9
+		if not reference or replace: st[0]=8
+	else if phase==10:
+		st[0]=11
+		return 0
+	else if phase<10: st[0]=phase+1
+	else: return SC_NONE
+	return st[0]
+
+// Reference, confirmation, comparison and recorder effects after a tick.
+// The host reports the hash pair comparison before K allows recording.
+@export_abi
+pub fn sc_after(phase: u32, committed,follow,reference,recording,ok: bool, world,emitted,want_world,want_emitted: u64) -> u32:
+	if not ok: return 7
+	if phase==4 and (world!=want_world or want_emitted!=emitted): return 8
+	if phase<1 and follow and reference: return 1
+	if phase<2 and committed: return 2
+	if phase<3 and committed and reference: return 3
+	if phase<4 and follow and reference: return 4
+	if phase<5 and committed and recording: return 5
+	if phase<6: return 6
+	return 0
+
+@export_abi
+pub fn sc_wants_record(tags: Slice[u32]) -> bool:
+	for i in 0..<tags.len:
+		if tags[i]==11: return true
+	return false
+
+// Hold, optionally record, deliver, register, journal, optionally restart
+// the recorder for the debug fault, instantiate views, construct renderer.
+// st is the outstanding request, next delivery and next view.
+@export_abi
+pub fn sc_initialize(edit st: Slice[u32], record,restart,ok: bool, delivered,views: u32) -> u32:
+	if st.len!=3 or st[0]>8: return SC_NONE
+	if not ok:
+		st[0]=10
+		return 10
+	let p=st[0]
+	var next: u32=0
+	if p==0:
+		st[1]=0
+		st[2]=0
+		next=1
+	else if p==1:
+		next=3
+		if record: next=2
+	else if p==2 or p==3: next=p+1
+	else if p<8:
+		if p==5: st[1]=st[1]+1
+		if p==7: st[2]=st[2]+1
+		next=8
+		if st[2]<views: next=7
+		if p<=5 and record and restart: next=6
+		if p<=5 and st[1]<delivered: next=5
+	else:
+		st[0]=9
+		return 0
+	st[0]=next
+	return next
+
+// Preflight, picture, camera checks, refused/open report, drive/observe,
+// skipped line, publish row, capture final clock, save and journal.
+// Progress is committed only on a row completion. Stop at the first
+// failed or refused line, preserving all subsequent authored captions.
+@export_abi
+pub fn sc_execute(edit st: Slice[u32], rows: Slice[u32], valid: bool, refusals,status: u32) -> u32:
+	if st.len!=3 or rows.len%2!=0: return SC_NONE
+	let phase=st[0]
+	if phase>10: return SC_NONE
+	if phase==0:
+		st[1]=0
+		st[2]=0
+		st[0]=1
+	else if phase==1 and valid: st[0]=2
+	else if phase==2: st[0]=3
+	else if phase==1 or phase==3:
+		st[0]=5
+		if refusals!=0: st[0]=4
+	else if phase==4: st[0]=10
+	else if phase==5 or phase==9:
+		if phase==9: st[1]=st[1]+1
+		if st[1]>rows.len/2: return SC_NONE
+		st[0]=10
+		if st[1]<rows.len/2:
+			let tag=rows[2*st[1]]
+			if tag>18: return SC_NONE
+			st[0]=6
+			if tag>=12: st[0]=7
+			if st[2]!=0: st[0]=8
+	else if phase<9:
+		if status>3: return SC_NONE
+		st[2]=sc_stop(stopped: st[2],position: st[1]+1,status:)
+		st[0]=9
+	else:
+		st[0]=11
+		return 0
+	return st[0]
+
+@export_abi
+pub fn sc_cue_name(ids: Slice[u64], kind: u64, edit fallback: Slice[u8]) -> u32:
+	for i in 0..<ids.len:
+		if ids[i]==kind: return i
+	if fallback.len<18: return SC_NONE
+	fallback[0]=48
+	fallback[1]=120
+	let n=gd_hex16(edit dst: fallback.tail_mut(2),n: kind)
+	return ids.len
+
+// Admit an event to the live world before sending it to the reference.
+@export_abi
+pub fn sc_enqueue(phase: u32, reference,ok: bool) -> u32:
+	if phase>2: return SC_NONE
+	if not ok: return 3
+	if phase==0: return 1
+	if phase==1 and reference: return 2
+	return 0

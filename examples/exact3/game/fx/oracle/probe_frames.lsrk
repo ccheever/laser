@@ -1,0 +1,74 @@
+pub fn test_fx_region_protocol() -> bool:
+	var runs: FixedArray[u32, 3]=fixed_new()
+	var state: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 576]=fixed_new()
+	var reply: FixedArray[u8, 48]=fixed_new()
+	var source: FixedArray[u8, 48]=fixed_new()
+	source[47]=241
+	runs[0]=2
+	runs[2]=1
+	if fx_complete(edit cursor: state.as_mut_slice(), records: 0, source: source.as_slice(), edit dst: reply.as_mut_slice()): return false
+	if fx_request(runs: runs.as_slice(), records: 11, edit cursor: state.as_mut_slice(), edit payloads: dst.as_mut_slice())!=99: return false
+	for i in 0..<3:
+		let n=12+i
+		if fx_request(runs: runs.as_slice(), records: n, edit cursor: state.as_mut_slice(), edit payloads: dst.as_mut_slice())!=1: return false
+		if i<2:
+			if state[0]!=0 or state[1]!=i: return false
+		else:
+			if state[0]!=2 or state[1]!=0: return false
+		if fx_request(runs: runs.as_slice(), records: n, edit cursor: state.as_mut_slice(), edit payloads: dst.as_mut_slice())!=99: return false
+		if fx_complete(edit cursor: state.as_mut_slice(), records: n+1, source: source.as_slice(), edit dst: reply.as_mut_slice()): return false
+		if not fx_complete(edit cursor: state.as_mut_slice(), records: n, source: source.as_slice(), edit dst: reply.as_mut_slice()): return false
+		if reply[47]!=241: return false
+	if dst[140]!=12 or dst[524]!=6: return false
+	return fx_request(runs: runs.as_slice(), records: 15, edit cursor: state.as_mut_slice(), edit payloads: dst.as_mut_slice())==0
+
+pub fn test_fx_region_limits() -> bool:
+	if fx_run_valid(0) or fx_run_valid(4294967296) or not fx_run_valid(4294967295): return false
+	var tags: FixedArray[u32, 3]=fixed_new()
+	tags[0]=0x10000
+	tags[1]=0x20000
+	tags[2]=1
+	if fx_validate_frames(tags: tags.as_slice(), cells: 1): return false
+	if not fx_validate_frames(tags: tags.as_slice(), cells: 2): return false
+	let data=tags.as_slice()
+	if fx_validate_frames(tags: data.take(0), cells: 0): return false
+	var small: FixedArray[u8, 47]=fixed_new()
+	var full: FixedArray[u8, 48]=fixed_new()
+	var state: FixedArray[u32, 3]=fixed_new()
+	state[2]=1
+	if fx_complete(edit cursor: state.as_mut_slice(), records: 1, source: b"", edit dst: full.as_mut_slice()): return false
+	if fx_complete(edit cursor: state.as_mut_slice(), records: 1, source: full.as_slice(), edit dst: small.as_mut_slice()): return false
+	if fx_region(row: 0, records: 4, frames: 1, base: 0, edit payload: small.as_mut_slice())!=0: return false
+	if fx_region(row: 0, records: 4, frames: 0, base: 0, edit payload: full.as_mut_slice())!=0: return false
+	if fx_region(row: 0, records: 2, frames: 1, base: 0, edit payload: full.as_mut_slice())!=0: return false
+	if fx_region(row: 0, records: 3, frames: 1, base: 0, edit payload: full.as_mut_slice())!=1: return false
+	if fx_region(row: 3, records: 4, frames: 1, base: 0, edit payload: full.as_mut_slice())!=0: return false
+	return fx_region(row: 0, records: 4, frames: 1, base: 49, edit payload: full.as_mut_slice())==0
+
+fn fx_check_region_span(n: u32, edit buffer: Slice[u8]) -> bool:
+	let v=FX_REGIONS
+	let pos=16*n
+	var runs: FixedArray[u32, 1]=fixed_new()
+	var cursor: FixedArray[u32, 3]=fixed_new()
+	var record: FixedArray[u8, 48]=fixed_new()
+	runs[0]=1
+	let code=fx_request(runs: runs.as_slice(), records: n, edit cursor: cursor.as_mut_slice(), edit payloads: buffer)
+	if v.read_u32_le(pos)==0:
+		return code==99 and cursor[2]==0 and v.read_u32_le(pos+4)==0 and v.read_u32_le(pos+8)==n
+	if code!=1 or v.read_u32_le(pos+4)!=1 or buffer[140]!=as_u8(v.read_u32_le(pos+12)): return false
+	var source: FixedArray[u8, 48]=fixed_new()
+	if not fx_complete(edit cursor: cursor.as_mut_slice(), records: n, source: source.as_slice(), edit dst: record.as_mut_slice()): return false
+	return n+cursor[1]==v.read_u32_le(pos+8)
+
+pub fn test_fx_region_span() -> bool:
+	var a: FixedArray[u8, 1]=fixed_new()
+	var b: FixedArray[u8, 48]=fixed_new()
+	var c: FixedArray[u8, 96]=fixed_new()
+	var d: FixedArray[u8, 144]=fixed_new()
+	var e: FixedArray[u8, 192]=fixed_new()
+	if not fx_check_region_span(n: 0, edit buffer: a.as_mut_slice()): return false
+	if not fx_check_region_span(n: 1, edit buffer: b.as_mut_slice()): return false
+	if not fx_check_region_span(n: 2, edit buffer: c.as_mut_slice()): return false
+	if not fx_check_region_span(n: 3, edit buffer: d.as_mut_slice()): return false
+	return fx_check_region_span(n: 4, edit buffer: e.as_mut_slice())

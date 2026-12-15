@@ -1,17 +1,41 @@
-source /Users/ccheever/k-port/lanes/crypto/lane-env.sh
-here="$LANE_ROOT/laser/examples/exact3/trust"
+#!/bin/sh
+# Replays the vectors in K on the three builds, verifies with Lean, compares
+# the native K library with the Rust crate and with ring, and runs wasm32.
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+shared="$here/../data/crypto/oracle"
+CHECK_CRATE=trust
+export CHECK_CRATE
+. "$shared/env.sh"
 cd "$here"
-shared=../data/crypto/oracle
-source "$shared/env.sh"
-cat lib.lsrk origin.lsrk ../data/crypto/sha512.lsrk field.lsrk ed25519.lsrk parse.lsrk serialize.lsrk tests.lsrk rfc.lsrk >"$s/trust.lsrk"
-bash "$shared/join.sh" "$s/trust"
-cat oracle/check.rs oracle/parse.rs > "$s/tcheck.rs"
+if [ "${1:-}" != bench ]; then
+  sh oracle/record.sh
+  python3 oracle/replay.py "$s/trust.vectors" "$s/verifytests.lsrk"
+fi
+cat lib.lsrk origin.lsrk ../data/crypto/sha512.lsrk field.lsrk ed25519.lsrk parse.lsrk serialize.lsrk threshold.lsrk epoch.lsrk release.lsrk verify.lsrk tests.lsrk >"$s/trust.lsrk"
+sh "$shared/join.sh" "$s/trust"
+if [ "${1:-}" != bench ]; then
+  cat "$s/trust.lsrk" oracle/replay.lsrk "$s/verifytests.lsrk" >"$s/replaytrust.lsrk"
+  sh "$shared/join.sh" "$s/replaytrust"
+  "$LASER" test "$s/replaytrust.lsr"
+  "$LASER" verify "$s/trust.lsr" --lean >"$s/trust.verify"
+fi
 cd "$s"
-"$LASER" test trust.lsr
-"$LASER" verify trust.lsr --lean >trust.verify
+# A cache per source: an object cached before a function became exported
+# lacks its symbol.
+LASER_CACHE_DIR="$LASER_CACHE_DIR/trust-$(cksum <trust.lsr | tr ' ' -)"
+export LASER_CACHE_DIR
+rm -f libtrust_k.a
 "$LASER" build trust.lsr --target=native64 --lean --release --emit-abi trustabi --static-lib libtrust_k.a
-ring=$(cargo build --manifest-path ref/Cargo.toml --offline --locked --release --message-format=json | python3 -c 'import sys,json; print(next(a["filenames"][0] for a in map(json.loads,sys.stdin) if a.get("target",{}).get("name")=="ring"))')
-rustc -O -C lto=thin -C panic=abort --edition=2021 -L dependency="$deps" --extern ring="$ring" --extern exact_trust="$CARGO_TARGET_DIR/release/libexact_trust.rlib" tcheck.rs -L . -lstatic=trust_k -o trust-check
-./trust-check
-"$LASER" build trust.lsr --target=wasm32 --release --lean -o trust.wasm
-node "$here/../data/crypto/oracle/wasm.js" trust.wasm trust
+rm -rf ref/kcheck/trustabi
+cp -R trustabi ref/kcheck/trustabi
+cat "$here/oracle/check.rs" "$here/oracle/parse.rs" "$here/oracle/packet.rs" "$here/oracle/direct.rs" "$here/oracle/bench.rs" >ref/kcheck/main.rs
+K_LIB_DIR="$s"
+K_LIB_NAME=trust_k
+export K_LIB_DIR K_LIB_NAME
+if [ "${1:-}" = bench ]; then
+  python3 "$shared/pairs.py" "$(kcheck_bin)"
+  exit
+fi
+oracle_cargo run -p exact3-k-kcheck
+"$LASER" build replaytrust.lsr --target=wasm32 --release --lean -o trust.wasm
+node "$shared/wasm.js" trust.wasm trust

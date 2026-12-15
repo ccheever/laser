@@ -9,10 +9,68 @@ request before asking for the next one.
 | Rust | K | Owner |
 |---|---|---|
 | FileNumber | u32 | provider |
-| Refusal NotFound, ShortRead, NoSpace, Host, AccessDenied | SfReply with status, optional validated UTF-8 reason loan, length for successful len | provider retains reason during response |
-| FileLayer len, read, write, truncate, flush | sf_len, sf_read, sf_write, sf_truncate, sf_flush returning SfRequest with file and u64 position or length | caller lends read destination or write source for that request, provider executes |
-| FileRequests needed, finished | two borrowed Slice[u32] lists, sf_needed, sf_finished | store, host opens or removes between calls |
-| FileInventory present, kept | sf_present copies list, sf_kept default false or provider override | host inventory, caller owns copy |
+| Refusal NotFound, ShortRead, NoSpace, Host, AccessDenied | SflReply with status, optional validated UTF-8 reason loan, length for successful len | provider retains reason during response |
+| FileLayer len, read, write, truncate, flush | sfl_len, sfl_read, sfl_write, sfl_truncate, sfl_flush returning SflRequest with file and u64 position or length | caller lends read destination or write source for that request, provider executes |
+| FileRequests needed, finished | two borrowed Slice[u32] lists, sfl_needed, sfl_finished | store, host opens or removes between calls |
+| FileInventory present, kept | sfl_present copies list, sfl_kept default false or provider override | host inventory, caller owns copy |
 | NativeNames Name, Error | opaque u64 tokens | host |
-| NativeNames sync_file, rename, sync_parent, unlink | SfAction with operation tag and name tokens | host performs one action and returns first error unchanged |
-| publish_name, retire_name | sf_publish_name, sf_retire_name and sf_resume | K owns continuation, stops at first error |
+| NativeNames sync_file, rename, sync_parent, unlink | SflAction with operation tag and name tokens | host performs one action and returns first error unchanged |
+| publish_name, retire_name | sfl_publish_name, sfl_retire_name and sfl_resume | K owns continuation, stops at first error |
+
+## Calling convention
+
+Use file tags 1 through 5 for len, read, write, truncate and flush.
+The file provider supplies buffers matching the request and must return
+a complete response or a refusal. A write may leave partial bytes.
+sfl_reply rejects malformed UTF-8 with boundary status 6. sfl_equal compares
+both the refusal variant and the reason. Use the lengths of the provider
+lists to bound sfl_needed and sfl_finished. For names, perform the current
+action and pass its completion to sfl_resume until op is zero. A failed
+action is terminal, even when the opaque error token is zero.
+
+The no_std adapter retains the host trait signatures. It forwards
+refusal equality, default kept, publication and retirement to K. The
+dependent is exact-store-faults. The open_law group from exact-store-web
+also runs. The Rust test host supplies actual FileLayer and FileRequests
+methods. Those dependents do not call the name helpers. A separate Rust test
+replays every name trace through the public adapter, checking each
+argument, the stopping point and the original error token.
+
+## Using the K interface
+
+Join **types.lsrk**, **utf8.lsrk** and **files.lsrk** in this directory.
+For a byte-store consumer also join **../api/store.lsrk** once. The file
+provider alone has no dependency on the byte-store API. Supply a concrete
+handler of SflRequest returning SflReply, plus inventory and request lists.
+For opaque native names, handle each SflAction and return its completion.
+interface_test.lsrk contains a test provider. The four Rust trait
+declarations stay in the adapter. K has no dynamic trait implementation.
+The portable interface retains the native AccessDenied tag on Wasm.
+
+## Reproduce
+
+Run `./check.sh` here or invoke it by path. Set LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Export K_PIN and
+EXACT3_PIN for the compiler and source tree in use. The check records
+both values and the output of `rustc --version` in [evidence.json](evidence.json).
+Use Bash, Python 3.9+, Node, Clang, ar, lld and an offline Cargo cache. A Linux host without
+wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
+macOS if the default SDK is incompatible with lld.
+
+`./check.sh k` tests and builds the committed K with no Rust tree.
+Each seeded mutation has a 60-second deadline. A timeout fails the
+check. Direct Laser calls have 180 seconds and each reference or integration
+stage has 600 seconds, including its child processes.
+The full check also reharvests Rust, compares both frozen vectors and
+their K encoding, rejects mutations, compares native and Wasm outputs
+and runs Cargo integration. Results go to
+`$CARGO_TARGET_DIR/exact3-sfl/evidence.json`. The checked-in copy
+records the last measured run. `./check.sh bench` adds three alternating
+pairs after a warmup. A trap invalidates unpublished work. Keep all
+editable storage disjoint.
+
+The differential harness has 134 local lines and 441 shared lines
+in store/api/oracle. The adapter has 109 local lines and 19
+shared lines. Counts exclude the entry script, mutation data, generated
+vectors and bindings, and original Rust declarations and tests copied
+during the run. None count as ported source.

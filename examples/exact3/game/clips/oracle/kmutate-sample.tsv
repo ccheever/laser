@@ -1,0 +1,32 @@
+file	line	class	was	became	result	seconds	source
+sample.lsrk	3	2	<<	>>	refused	1	let end=as_u64(length)<<16
+sample.lsrk	3	3	16	17	refused	1	let end=as_u64(length)<<16
+sample.lsrk	3	3	16	15	refused	1	let end=as_u64(length)<<16
+sample.lsrk	4	2	+	-	refused	1	let pos=(as_u64(tick)<<16)+gcx_fraction(phase)
+sample.lsrk	4	2	<<	>>	refused	2	let pos=(as_u64(tick)<<16)+gcx_fraction(phase)
+sample.lsrk	4	3	16	17	refused	1	let pos=(as_u64(tick)<<16)+gcx_fraction(phase)
+sample.lsrk	4	3	16	15	refused	1	let pos=(as_u64(tick)<<16)+gcx_fraction(phase)
+sample.lsrk	5	1	pos>end	false	refused	1	if pos>end: return end
+sample.lsrk	5	1	pos>end	true	refused	2	if pos>end: return end
+sample.lsrk	5	1	>	>=	SURVIVED	1	if pos>end: return end
+sample.lsrk	10	1	now<start	true	refused	2	if now<start: return GcxWide(lo: 0, hi: 0)
+sample.lsrk	10	1	<	<=	refused	1	if now<start: return GcxWide(lo: 0, hi: 0)
+sample.lsrk	10	1	now<start	false	refused	1	if now<start: return GcxWide(lo: 0, hi: 0)
+sample.lsrk	10	3	0	1	refused	1	if now<start: return GcxWide(lo: 0, hi: 0)
+sample.lsrk	10	3	0	1	refused	1	if now<start: return GcxWide(lo: 0, hi: 0)
+sample.lsrk	12	2	>>	<<	refused	1	let sub=(gcx_fraction(phase)*%speed)>>16
+sample.lsrk	12	3	16	17	refused	1	let sub=(gcx_fraction(phase)*%speed)>>16
+sample.lsrk	12	3	16	15	refused	1	let sub=(gcx_fraction(phase)*%speed)>>16
+sample.lsrk	13	2	-	+	refused	1	return gcx_add(a: gcx_product(a: now-start, b: speed), b: sub)
+sample.lsrk	17	2	<<	>>	refused	1	let end=as_u64(length)<<16
+sample.lsrk	17	3	16	15	refused	1	let end=as_u64(length)<<16
+sample.lsrk	17	3	16	17	refused	1	let end=as_u64(length)<<16
+sample.lsrk	18	3	0	1	refused	1	var pos: u64=0
+sample.lsrk	19	1	rate<0	false	refused	1	if rate<0: pos=end
+sample.lsrk	19	1	rate<0	true	refused	1	if rate<0: pos=end
+sample.lsrk	19	1	<	<=	refused	2	if rate<0: pos=end
+sample.lsrk	19	3	0	1	refused	1	if rate<0: pos=end
+sample.lsrk	21	1	>=	>	SURVIVED	1	return gcx_after(pos:, end:, mode:, ahead: rate>=0, back: false, crossed: false, lo: d.lo, hi: d.hi)
+sample.lsrk	21	1	false	true	refused	1	return gcx_after(pos:, end:, mode:, ahead: rate>=0, back: false, crossed: false, lo: d.lo, hi: d.hi)
+sample.lsrk	21	1	false	true	refused	1	return gcx_after(pos:, end:, mode:, ahead: rate>=0, back: false, crossed: false, lo: d.lo, hi: d.hi)
+sample.lsrk	21	3	0	1	SURVIVED	1	return gcx_after(pos:, end:, mode:, ahead: rate>=0, back: false, crossed: false, lo: d.lo, hi: d.hi)

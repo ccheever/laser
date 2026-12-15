@@ -1,0 +1,90 @@
+// @ref LLP 0040#grid-placement — keep coordinates signed through implicit tracks.
+const GD_MAX_GRID_TRACKS: u32=4096
+const GD_CELLS_PER_CHARGE: u32=64
+
+record GdResolvedAxis:
+	start: i64
+	stop: i64
+	span: i64
+	left: bool
+	right: bool
+
+fn gd_line_index(line, explicit: i64) -> i64:
+	if line<0: return explicit+1+line
+	return line-1
+
+fn gd_positive_span(tag: u32, n: i64) -> i64:
+	if tag==2 and n>0: return n
+	return 1
+
+// In flow, either definite edge fixes the start. Absolute placement
+// retains separate presence flags, including for two identical lines.
+fn gd_placement(pair: GdPair, explicit: i64) -> GdResolvedAxis:
+	let a=pair.first_tag
+	let b=pair.last_tag
+	if a==1:
+		let x=gd_line_index(line: pair.first, explicit:)
+		if b==1:
+			let y=gd_line_index(line: pair.last, explicit:)
+			if x>y: return GdResolvedAxis(start: y, stop: x, span: x-y, left: true, right: true)
+			let width=gd_positive_span(tag: 2, n: y-x)
+			return GdResolvedAxis(start: x, stop: y, span: width, left: true, right: x!=y)
+		let n=gd_positive_span(tag: b, n: pair.last)
+		return GdResolvedAxis(start: x, stop: x+n, span: n, left: true, right: b==2)
+	let n=gd_positive_span(tag: a, n: pair.first)
+	if b==1:
+		let y=gd_line_index(line: pair.last, explicit:)
+		return GdResolvedAxis(start: y-n, stop: y, span: n, left: a==2, right: true)
+	var width=n
+	if a!=2: width=gd_positive_span(tag: b, n: pair.last)
+	return GdResolvedAxis(start: 0, stop: 0, span: width, left: false, right: false)
+
+fn gd_placement_positioned_lines(explicit, first, end: i64, pair: GdPair) -> GdPair:
+	let v=gd_placement(pair:, explicit:)
+	var lines=GdPair(first_tag: 0, first: 0, last_tag: 0, last: 0)
+	if v.left and v.start>=first and v.start<=end:
+		lines.first_tag=1
+		lines.first=v.start
+	if v.right and v.stop>=first and v.stop<=end:
+		lines.last_tag=1
+		lines.last=v.stop
+	return lines
+
+@export_abi
+pub fn gd_absolute_edges(explicit, first, end: i64, a: u32, x: i64, b: u32, y: i64, edit dst: Slice[u64]) -> u32:
+	let pair=GdPair(first_tag: a, first: x, last_tag: b, last: y)
+	let lines=gd_placement_positioned_lines(explicit:, first:, end:, pair:)
+	dst[0]=as_u64(lines.first)
+	dst[1]=as_u64(lines.last)
+	return lines.first_tag+2*lines.last_tag
+
+@export_abi
+pub fn gd_in_flow_pair(explicit: i64, a: u32, x: i64, b: u32, y: i64) -> GdPair:
+	let v=gd_placement(pair: GdPair(first_tag: a, first: x, last_tag: b, last: y), explicit:)
+	var definite: u32=0
+	if v.left or v.right: definite=1
+	return GdPair(first_tag: definite, first: v.start, last_tag: 2, last: v.span)
+
+// The active limit is the u32 override or GD_MAX_GRID_TRACKS. Preserve
+// checked_add and checked_sub refusals before comparing to that limit.
+const GD_COORD_MIN: i64=-9223372036854775808
+const GD_COORD_MAX: i64=9223372036854775807
+
+@export_abi
+pub fn gd_extent_after(first, end, start, span: i64, maximum: u32) -> GdLine:
+	let refusal=GdLine(tag: 3, value: as_i64(maximum))
+	if span>0 and start>GD_COORD_MAX-span: return refusal
+	if span<0 and start<GD_COORD_MIN-span: return refusal
+	var high=start+span
+	if end>high: high=end
+	var low=start
+	if first<low: low=first
+	if low<0 and high>GD_COORD_MAX+low: return refusal
+	if low>0 and high<GD_COORD_MIN+low: return refusal
+	if high-low>as_i64(maximum): return refusal
+	return GdLine(tag: 1, value: high)
+
+@export_abi
+pub fn gd_item_range(start,span,first: i64) -> GdRange:
+	let offset=as_u32(start-first)
+	return GdRange(start: offset, end: offset+as_u32(span))

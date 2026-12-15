@@ -1,0 +1,160 @@
+# Display group
+
+## Rung 3 blocked on the reference census
+
+In the unmodified Exact3 fa6a2bcc workspace with Rust 1.100.1, run
+
+```sh
+EXACT_CORE_PLAN_CENSUS_OUTPUT="$CARGO_TARGET_DIR/display-stock.tsv" \
+  cargo test --offline --locked --no-fail-fast -p exact-core-plan --test census
+```
+
+Cargo exits 101. The failure occurs before installing any replacement.
+The observer and the K adapter reproduce it.
+
+```
+engine/core-plan/tests/census.rs:344:9
+census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
+engine/core-plan/tests/census.rs:355:10
+called `Result::unwrap()` on an `Err` value: Any { .. }
+test app_and_declared_fixture_plans ... FAILED
+```
+
+The default tests/census.tsv has 81 apps, 101 plans and 16 fixtures.
+The emitted census has 83 apps, 103 plans and 16 fixtures. The extra plans
+are frame and web-fixture/routes/appearance. There are also count changes
+including scroll margins and padding for apple-appearance. All three
+candidate files have the same SHA-256 digest.
+
+```
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904
+```
+
+The reference owner needs to reconcile the ledger and inputs at the pin.
+The port leaves the ledger, app set and tests unchanged.
+
+## Other integration findings
+
+The old `duplicate Lean function 198` error at 57ddbe47c came from
+bytecode and links. The merged graph at 9a723f226 now stops on a
+different pair of providers. The first diagnostic is
+
+    ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk
+
+Supplying SC_NONE and sc_flag once in scratch revealed
+
+    [LSR0102] Error line 6730:2 (286334..286375): unknown K function `base_read_decimal`
+    [LSR0102] Error line 9785:2 (400806..400845): unknown K function `base_read_decimal`
+    [LSR0102] Error line 9872:2 (403126..403204): unknown K function `base_read_decimal`
+    [LSR0105] Error line 9875:2 (403264..403322): integer literal 9218868437227405312 does not fit `u32`
+
+The scratch join passed all seven steps after using the full links
+number and fields providers and the system linker. The shared ledger
+duplicates three display rows. See display/NOTES.md for both lead
+requests. The display checkout contains only group changes.
+
+Two candidates for the dependent check already failed on stock Rust.
+The direct dependent exact-engine-origin passed and is used by check.sh.
+The stock command prefix for the trials was
+`cargo test --offline --locked -p exact-core-plan`.
+
+- `-p exact-core-link` failed compiling example product_textgrid.
+  Adding `--lib --tests --no-fail-fast` failed compiling test unread.
+
+```
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-link/examples/../tests/fixtures/products/textgrid.expr:1:1
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-link/tests/fixtures/products/unread.expr:1:1
+```
+
+- `-p exact-core-layout --no-fail-fast` failed the plan census and
+  three layout tests.
+
+```
+table::every_site_names_a_call at engine/core-layout/tests/growth/table.rs:661:9
+assertion `left == right` failed: layout/api/src/style.rs:800
+  left: Some("}")
+ right: Some("let end = (self.offset + TEXT_PART_BYTES).min(text.len());")
+a_long_ascii_run_keeps_one_grapheme_table at engine/core-layout/tests/turns.rs:576:9
+assertion `left == right` failed: 65544-byte allocations
+  left: 2
+ right: 3
+census::every_public_call_has_a_place at engine/core-layout/tests/turns/census.rs:311:9
+LayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs
+```
+
+## Friction
+
+On macOS 27, even the following test needs the system linker.
+
+    pub fn test_small() -> bool:
+        return true
+
+The carried-style test in tier2.rs hit the same failure under laser test.
+
+    ld64.lld: error: could not load TAPI file at /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd: malformed file
+    /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd:4:20: error: unknown architecture
+
+Used CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld for laser test. Prefer automatic
+selection of the system linker for SDKs lld cannot parse. No K change.
+
+The stock release crate also requires -Clto=thin for the oracle on macOS.
+Initial rustc output included "Unknown attribute kind (105) (Producer:
+'LLVM23.1.5-rust-1.100.1-stable' Reader: 'LLVM APPLE_1_2100.4.1.1_0')".
+
+DisplayScope and OffsetBases use a caller loan such as
+`edit w: Slice[u32]` plus explicit offsets and request codes. The same
+source must build for wasm32 and native. I would use a scoped growable
+arena with typed rows and borrowed views on both targets if available.
+Shared integer record imports help native declarations. They still cannot
+express the borrowed plan and mutable loans in a shared record. The group
+uses the prescribed join for the ABI and wasm32 replay. No additional
+compiler defect is needed to explain the census.
+
+Two local harness errors were corrected before collecting evidence.
+The first harvest got
+
+    error[E0689]: can't call method `checked_sub` on ambiguous numeric type `{integer}`
+
+An explicit integer width fixed it. A first fault selector failed
+`assert base.count(old)==1` because typography also tested 204. The selector
+now includes the next comparison. The first full mutation run reported
+
+    SURVIVED frames.lsrk:60  `mode==0` -> `false`
+    RuntimeError: mutation check incomplete
+
+A duplicate-caller case now
+requires rejection even when both caller IDs match. The research note
+describes other cases added during development.
+
+## Steering audit
+
+All 1,450 source lines have K implementations. No missing compiler
+capability holds back any source lines. The rung 3 failure reproduces
+with the Rust-only command above, before compiling K.
+
+Growing the test dispatch encountered the following Lean failure.
+
+    Lean certify gate failed on `probe` (724 residual site(s)): function 99 failed Lean cutpoint check, function 100 failed Lean cutpoint check, function 101 failed Lean cutpoint check
+
+I split the direct helper tests into cp_display_private and kept the
+packet decoder in cp_display_case. I would prefer a diagnostic naming
+the failed function and loop. The same test inputs then passed the
+Lean build and both target replays.
+
+An initial standalone build using bare mktemp on macOS allocated outside
+the explicit TMPDIR. I moved those files into scratch and changed the
+launcher to pass a template rooted at TMPDIR. A new clean export built
+with no Rust directory and all outputs under the requested scratch root.
+
+The first 503-change run after adding boundary cases found one more
+observable change beyond the five equivalent substitutions.
+
+    SURVIVED blocks.lsrk:47  `and` -> `or`   if a[i+3]!=2 and picked==CP_DISPLAY_NONE:
+    RuntimeError: mutation check incomplete or survivor ledger differs
+
+The old panel was safe even with the erroneous choice. Two new cases
+supply an unsafe panel with no block candidate. Repeating the substitution
+in scratch now fails with `packet 410 rejected (status 0)`. The correct K
+passes both cases. No ledger exception was added for this mutation.

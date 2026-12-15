@@ -1,0 +1,123 @@
+"""Build in an isolated workspace. Leave every test path and Cargo lock intact."""
+from pathlib import Path
+import os, re, shutil
+
+def body(text,name,replacement):
+    start=text.index('fn '+name+'(')
+    end=text.index('\n}',start)
+    return text[:text.index('{',start)+1]+'\n    '+replacement+text[end:]
+
+def prepare(root,rust,work):
+    dest=work/'workspace'
+    if not dest.exists():
+        shutil.copytree(rust,dest,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    src=dest/'engine/core-link/src'
+    base=rust/'engine/core-link/src'
+    adapter=root/'oracle/adapter'
+    lib=(base/'lib.rs').read_text()
+    start=lib.index('fn driver(')
+    end=lib.index('\n}',start)+2
+    lib=lib[:start]+(adapter/'driver.rs').read_text()+lib[end:]
+    from .product import product
+    lib=product(lib)
+    (src/'lib.rs').write_text(lib+'\nmod bridge;\n')
+    shutil.copyfile(adapter/'development.rs',src/'development.rs')
+    (src/'bridge.rs').write_text('pub(crate) use cl_abi::ffi;\n'+(root/'oracle/projection.rs').read_text()+(adapter/'caps.rs').read_text())
+    shutil.copyfile(adapter/'tier2.rs',src/'tier2.rs')
+    pred=(base/'predicates.rs').read_text()
+    for suffix,fields in [('images','kinds'),('vectors','kinds'),('native_views','kinds'),
+                          ('paragraphs','kinds parents'),('color_scheme','styles'),('accent_color','styles')]:
+        name='plan_uses_'+suffix
+        args=', '.join('&crate::bridge::'+f+'(p)' for f in fields.split())
+        pred=body(pred,name,'crate::bridge::ffi::cl_'+name+'('+args+').unwrap()')
+    tagged='let q=crate::bridge::Query::tier2(p,&Default::default()); crate::bridge::ffi::cl_plan_uses_{}(&q.a,&q.text).unwrap()'
+    pred=body(pred,'plan_uses_video',tagged.format('video'))
+    for bit,suffix in enumerate(['element_scroll','field_commands','window_commands','host_commands','set_scheme','open_window']):
+        pred=body(pred,'plan_uses_'+suffix,f'crate::bridge::command(p,{1<<bit})')
+    pred=pred[:pred.index('fn window_command')]+pred[pred.index('/// Only a bare focus'):]
+    pred=body(pred,'plan_uses_native_tab_bar','crate::bridge::nodes(p)&1!=0')
+    pred=body(pred,'plan_uses_standalone_translate','crate::bridge::nodes(p)&2!=0')
+    pred=body(pred,'refresh_sites','crate::bridge::refresh(p).into_iter()')
+    pred=pred[:pred.index('fn dataset_has_unconditional_gesture')]+pred[pred.index('/// Whether `p` declares any non-'): ]
+    (src/'predicates.rs').write_text(pred)
+    paint=(base/'paint_values.rs').read_text()
+    for bit,suffix in enumerate(['box_shadow','gradient','translate','animations']):
+        paint=body(paint,'plan_uses_'+suffix,f'crate::bridge::paints(p).0 & {1<<bit} != 0')
+    paint=body(paint,'press_feedback_bindings','crate::bridge::presses(p).into_iter()')
+    paint=paint.replace('press_opacity_active, press_scale_active, ','')
+    paint=body(paint,'animation_bindings','crate::bridge::paints(p).1.into_iter()')
+    paint=paint[:paint.index('fn uses_layers')]+paint[paint.index('/// Whether `p` declares any `translate`'):]
+    (src/'paint_values.rs').write_text(paint)
+    native=body((base/'native.rs').read_text(),'clipboard_writer','crate::bridge::clipboard(plan,manifest)')
+    native=body(native,'clipboard_admission_link','crate::bridge::clipboard_link(plan)')
+    native=body(native,'body_links','crate::bridge::bodies(p,session,development)')
+    (src/'native.rs').write_text(native)
+    fonts=(base/'fonts.rs').read_text()
+    counts='p.faces.len() as u32,p.families.len() as u32,p.stacks.len() as u32'
+    for suffix,more in [('custom_fonts',''),('font_typography',',&crate::bridge::styles(p)'),
+                        ('android_typography',',&crate::bridge::styles(p),&crate::bridge::kinds(p),&crate::bridge::parents(p)')]:
+        name='plan_uses_'+suffix
+        fonts=body(fonts,name,'crate::bridge::ffi::cl_'+name+'('+counts+more+').unwrap()')
+    fonts=body(fonts,'plan_uses_select',tagged.format('select'))
+    fonts=body(fonts,'serialize_custom_font_stacks','''
+    let q=crate::bridge::font_rows(plan);
+    let mut buf=vec![0;128];
+    loop {
+        let n=crate::bridge::ffi::cl_serialize_custom_font_stacks(&q.a,&q.text,&mut buf).unwrap();
+        match n {
+            0=>return None,
+            u32::MAX=>buf.resize(buf.len().checked_mul(2).unwrap(),0),
+            _=>{buf.truncate(n as usize);return Some(buf)}
+        }
+    }''')
+    (src/'fonts.rs').write_text(fonts.replace('use std::fmt::Write;',''))
+    (src/'bridge.rs').open('a').write((adapter/'values.rs').read_text())
+    box=body((base/'box_values.rs').read_text(),'units',"""
+    let v=crate::bridge::ffi::cl_units(n.to_bits(),scale as u32).unwrap();
+    u32::try_from(v).ok().map(|r|r as i32)""")
+    (src/'box_values.rs').write_text(box)
+    style=body((base/'style.rs').read_text(),'pack_grid_placement',"""
+    let p=exact_kernel_style::style::grid::GridPlacement::parse(text)?;
+    let (s,a)=crate::bridge::line(&p.start);
+    let (e,b)=crate::bridge::line(&p.end);
+    let r=crate::bridge::ffi::cl_grid_placement(s,a,e,b).unwrap();
+    (r!=u64::MAX).then_some([r as u32,(r>>32) as u32])""")
+    (src/'style.rs').write_text(style)
+    grid=body((base/'grid.rs').read_text(),'tracks',"""
+    let parsed=exact_kernel_style::style::GridTracks::parse(text)?;
+    crate::bridge::tracks(parsed.css())""")
+    grid=grid[:grid.index('fn lower(')]+grid[grid.index('pub const LINK:'):]
+    (src/'grid.rs').write_text(grid.replace('{LayoutDriver, GRID_TRACK_LIMIT}','LayoutDriver').replace('{install, Breadth, Track}','{install, Track}'))
+    with (src/'bridge.rs').open('a') as f:
+        f.write('pub(crate) mod product {\n'+(root/'oracle/product.rs').read_text()+'}\n')
+        f.write((root/'oracle/math_words.rs').read_text()+(adapter/'math.rs').read_text())
+    math=(base/'math.rs').read_text()
+    for name,arg in [('reads_env','ops'),('format_op','op')]:
+        math=body(math,name,f'crate::bridge::{name}({arg})')
+    start=math.index('        if usize::from(fixed)')
+    math=math[:start]+'        crate::bridge::combine(self as u32,ops,fixed)'+math[math.index('\n    }',start):]
+    (src/'math.rs').write_text(math)
+    shutil.copyfile(adapter/'cli.rs',src/'bin/exact-core-link.rs')
+    return dest
+
+def integrate(root,rust,work,run,evidence):
+    dest=prepare(root,rust,work)
+    abi=work/'abi'
+    run(3,'rustc','--edition=2021','--crate-type=rlib','--crate-name=cl_abi','-O','abi/cl.rs',
+        '-Lnative=abi','-lstatic=cl','-o','abi/libcl_abi.rlib')
+    os.environ.update(CL_ABI=str(abi),RUSTC_WORKSPACE_WRAPPER=str(root/'oracle/adapter/compiler.py'))
+    run(3,'cargo','test','--offline','--locked','-p','exact-core-link','--no-run',
+        cwd=dest,fixture_probe=True,scope='full mixed workspace')
+    def suite(pkg,args):
+        log=run(3,'cargo','test','--offline','--locked','--no-fail-fast','-p',pkg,
+                *args,cwd=dest,scope='mixed adapter, no whole-crate bypass')
+        counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+        assert counts
+        evidence['rungs']['3'][-1].update(zip(('passed','failed','ignored'),map(sum,zip(*[map(int,c) for c in counts]))))
+    suite('exact-core-link',['--lib','--bins']+sum([['--test',t] for t in
+            ['colour_roles_admission','column','components','link_map','product_native','tier2_selected']],[]))
+    from cli import compare
+    run(3,'cargo','build','--offline','--locked','-p','exact-core-link','--bin','exact-core-link',cwd=dest)
+    count=compare(root,work,Path(os.environ['CARGO_TARGET_DIR'])/'debug/exact-core-link')
+    evidence['rungs']['3'][-1].update(cli_comparisons=count)
+    suite('exact-core-products',[])

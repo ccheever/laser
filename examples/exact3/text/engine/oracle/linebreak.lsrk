@@ -1,0 +1,101 @@
+fn te_replay_lines(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 8192]=fixed_new()
+	let dst: MutSlice[u32]=slots.as_mut_slice()
+	var p: u32=0
+	for i in 0..<count:
+		let bytes=data.read_u32_le(p)
+		let n=data.read_u32_le(p+4)
+		let seed=te_lb_restore(last: data.read_u32_le(p+8), before: data.read_u32_le(p+12), flags: data.read_u32_le(p+16))
+		p+=20
+		let tail=data.tail(p)
+		let text=tail.take(bytes)
+		p+=bytes
+		if te_opportunities(text:, seed:, edit dst:)!=as_i64(n): return false
+		let words=n*8
+		for j in 0..<words:
+			if dst[j]!=data.read_u32_le(p+j*4): return false
+		if seed.last_cls==TE_ABSENT:
+			if te_linebreak_boundaries(text:, edit dst:)!=as_i64(n): return false
+			for j in 0..<n:
+				if dst[j]!=data.read_u32_le(p+j*32): return false
+		p+=n*32
+	return p==data.len
+
+fn te_replay_ascii(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for cp in 0..<128:
+		let cls=tt_line_break_class(cp)
+		if as_u8(cls)!=data[cp*2]: return false
+		if te_flag(te_mandatory(cls))!=data[cp*2+1]: return false
+		if te_lb_east(cp) or tt_is_pi_or_pf(cp): return false
+	return data.len==256
+
+@export_abi
+fn test_te_lb_retry() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 8]=fixed_new()
+	let dst: MutSlice[u32]=slots.as_mut_slice()
+	let seed=te_break_new()
+	dst[0]=99
+	if te_opportunities(text: b"\xc0\x80", seed:, edit dst:)!=-1: return false
+	if dst[0]!=99: return false
+	if te_opportunities(text: b"x y", seed:, edit dst:)!=-2: return false
+	var short: FixedArray[u32, 7]=fixed_new()
+	if te_opportunities(text: b"xy", seed:, edit dst: short.as_mut_slice())!=-2: return false
+	if te_opportunities(text: b"xy", seed:, edit dst:)!=1: return false
+	if dst[0]!=2 or dst[1]!=0 or dst[2]!=dst[5]: return false
+	let strict=te_token(byte: 0, cp: 0x3041, strict: true)
+	let loose=te_token(byte: 0, cp: 0x3041, strict: false)
+	return strict.cls==TT_LB_NS and loose.cls==TT_LB_ID
+
+fn te_replay_tokens(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 2048]=fixed_new()
+	let dst: MutSlice[u32]=slots.as_mut_slice()
+	var pos: u32=0
+	for i in 0..<count:
+		var cursor=TeTokenCursor(byte: 0, count: 0, phase: 0, gathered: 0)
+		var work=TeWork(steps: as_u8(data.read_u32_le(pos)), scheduled: 1, releases: 12)
+		let final_steps=data.read_u32_le(pos+4)
+		let bytes=data.read_u32_le(pos+8)
+		let events=data.read_u32_le(pos+12)
+		let n=data.read_u32_le(pos+16)
+		pos+=20
+		let tail=data.tail(pos)
+		let text=tail.take(bytes)
+		pos+=bytes
+		var answer=false
+		for event in 0..<events:
+			let reply=te_tokens_step(text:, strict: answer, edit cursor:, edit work:, edit dst:)
+			let expected=data.read_u32_le(pos)
+			pos+=4
+			if expected==TE_ABSENT:
+				if reply!=1: return false
+			else:
+				if reply!=2 or cursor.byte!=expected: return false
+				answer=cursor.byte%2==0
+		if te_tokens_step(text:, strict: answer, edit cursor:, edit work:, edit dst:)!=0: return false
+		if cursor.count!=n or as_u32(work.steps)!=final_steps: return false
+		let words=n*2
+		for j in 0..<words:
+			if dst[j]!=data.read_u32_le(pos): return false
+			pos+=4
+	return pos==data.len
+
+@export_abi
+fn test_te_token_refusal() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u32, 1]=fixed_new()
+	var big: FixedArray[u32, 2]=fixed_new()
+	var work=TeWork(steps: 7, scheduled: 1, releases: 0)
+	var cursor=TeTokenCursor(byte: 0, count: 0, phase: 0, gathered: 0)
+	if te_tokens_step(text: b"\xed\xa0\x80", strict: false, edit cursor:, edit work:, edit dst: small.as_mut_slice())!=-1: return false
+	if work.steps!=7 or cursor.phase!=0: return false
+	let text=b"\xe3\x81\x81"
+	if te_tokens_step(text:, strict: false, edit cursor:, edit work:, edit dst: small.as_mut_slice())!=2: return false
+	if te_tokens_step(text:, strict: true, edit cursor:, edit work:, edit dst: small.as_mut_slice())!=-2: return false
+	if work.steps!=8 or cursor.count!=0 or cursor.phase!=2: return false
+	if te_tokens_step(text:, strict: true, edit cursor:, edit work:, edit dst: big.as_mut_slice())!=0: return false
+	if te_tokens_step(text:, strict: true, edit cursor:, edit work:, edit dst: big.as_mut_slice())!=0: return false
+	return work.steps==9 and cursor.count==1 and te_lb_unpack(big[1]).cls==TT_LB_NS

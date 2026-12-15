@@ -1,0 +1,5 @@
+// laser check 10-std-import.lsrk -> K line 2: unexpected token in K.
+use std.sha256.{sha256_digest}
+pub fn si_first(msg: Slice[u8]) -> u8:
+	let d: FixedArray[u8, 32]=sha256_digest(msg)
+	return d[0]

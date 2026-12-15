@@ -1,0 +1,80 @@
+// Adapt the slot to the shared Engine transaction. Running and declared
+// curves have independent 141-cell rows including their linear stops.
+// The current declaration can change while the earlier curve still runs.
+fn wm_load_curve(s: Slice[u64],at: u32,edit curve: Slice[f64],edit stops: Slice[f64]) -> unit:
+	for i in 0..<8:
+		curve[i]=wm_f(s:,i: at+3+i)
+	let n=2*as_u32(f64_to_i32_sat(curve[7]))
+	for i in 0..<n:
+		stops[i]=wm_f(s:,i: at+11+i)
+
+fn wm_read_run(s: Slice[u64],q: u32,edit tx: Slice[f64],edit stops: Slice[f64]) -> unit:
+	for c in 0..<4:
+		tx[c]=wm_f(s:,i: q+1+c)
+		tx[5+c]=wm_f(s:,i: q+5+c)
+		tx[20+c]=wm_f(s:,i: q+17+c)
+		tx[25+c]=tx[c]
+		tx[30+c]=wm_f(s:,i: q+394+c)
+		tx[35+c]=wm_f(s:,i: q+21+c)
+	tx[40]=wm_f(s:,i: q+12)
+	tx[41]=wm_f(s:,i: q+13)
+	tx[42]=wm_f(s:,i: q+398)
+	tx[43]=f64_from_bits(0x7ff8000000000000)
+	let _=wm_load_curve(s:,at: q+253,edit curve: tx.tail_mut(45),edit stops:)
+	tx[44]=tx[45]
+
+fn wm_read_decl(s: Slice[u64],q: u32,fallback: bool,edit tx: Slice[f64],edit stops: Slice[f64]) -> bool:
+	if s[q+31]>=2:
+		if s[q+31]==2:
+			tx[55]=wm_f(s:,i: q+35)
+			tx[56]=8.0
+			for c in 0..<3:
+				tx[59+c]=wm_f(s:,i: q+32+c)
+		else:
+			for i in 0..<3:
+				tx[53+i]=wm_f(s:,i: q+112+i)
+			let _=wm_load_curve(s:,at: q+112,edit curve: tx.tail_mut(56),edit stops:)
+		let decl=MotionTransition(property: motion_anim_index(tx[53]),duration: tx[54],delay: tx[55],timing: motion_anim_index(tx[56]))
+		if motion_transition_starts(decl): return true
+	if not fallback: return false
+	let config=motion_spring_config_default()
+	tx[55]=0.0
+	tx[56]=8.0
+	tx[59]=config.stiffness
+	tx[60]=config.damping
+	tx[61]=config.mass
+	tx[63]=0.0
+	return true
+
+fn wm_publish(edit s: Slice[u64],q,mask: u32,tx,dst,stops: Slice[f64]) -> bool:
+	if (mask&MOTION_ENGINE_NEW)!=0:
+		s[q]=1
+		for i in 0..<4:
+			s[q+1+i]=f64_to_bits(tx[10+i])
+			s[q+5+i]=s[q+1+i]
+		return false
+	if (mask&MOTION_ENGINE_TARGET)!=0:
+		for i in 0..<4:
+			s[q+1+i]=f64_to_bits(tx[10+i])
+	if (mask&MOTION_ENGINE_PRESENT)!=0:
+		for i in 0..<4:
+			s[q+5+i]=f64_to_bits(dst[i])
+	if (mask&MOTION_ENGINE_STOP)!=0: s[q+11]=0
+	if (mask&MOTION_ENGINE_RUN)==0: return false
+	s[q+11]=2
+	if dst[29]==8.0: s[q+11]=1
+	s[q+12]=f64_to_bits(dst[25])
+	s[q+13]=f64_to_bits(dst[26])
+	s[q+398]=f64_to_bits(dst[27])
+	for i in 0..<4:
+		s[q+17+i]=f64_to_bits(dst[5+i])
+		s[q+394+i]=f64_to_bits(dst[15+i])
+		s[q+21+i]=f64_to_bits(dst[20+i])
+	for i in 0..<3:
+		s[q+14+i]=f64_to_bits(tx[59+i])
+	for i in 0..<11:
+		s[q+253+i]=f64_to_bits(tx[53+i])
+	let n=2*motion_anim_index(tx[63])
+	for i in 0..<n:
+		s[q+264+i]=f64_to_bits(stops[i])
+	return true

@@ -3,7 +3,9 @@ use exact_game_core::{Game, Identity, Input, Registration, Sim, Tick, World};
 use std::io::{BufWriter, Write};
 
 mod addresses;
+#[cfg(with_k)]
 mod bench;
+#[cfg(with_k)]
 mod k {
     include!(env!("GC_ABI"));
 }
@@ -29,6 +31,7 @@ fn growth(out: &mut impl Write) {
                     if at == now {
                         assert_eq!(expected, world.roll_n(at, "growth", index));
                     }
+                    #[cfg(with_k)]
                     assert_eq!(k::gc_growth(seed, now, at, index).unwrap(), expected);
                     writeln!(out, "g {seed} {now} {at} {index} {expected}").unwrap();
                 };
@@ -48,7 +51,9 @@ fn growth(out: &mut impl Write) {
 }
 
 fn main() {
+    #[cfg(with_k)]
     let args: Vec<_> = std::env::args().collect();
+    #[cfg(with_k)]
     if args.len() == 3 {
         return bench::measure(&args[1], &args[2]);
     }

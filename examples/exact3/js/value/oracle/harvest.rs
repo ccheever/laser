@@ -11,7 +11,7 @@ use std::io::{BufWriter, Write};
 use std::sync::Mutex;
 use std::sync::OnceLock;
 
-include!(concat!(env!("LANE_ROOT"), "/scratch/fixtures.rs"));
+include!(concat!(env!("JV_OUT"), "/fixtures.rs"));
 
 static VECTORS: OnceLock<Mutex<BufWriter<File>>> = OnceLock::new();
 
@@ -119,35 +119,26 @@ fn shape(s: &Shape) -> Vec<u8> {
     b
 }
 fn dag(p: &Plan, root: TypesId) {
-    let mut b = vec![];
-    for ty in &p.types {
-        match ty.kind {
-            TypeKind::Unit => b.push(0),
-            TypeKind::Bool => b.push(1),
-            TypeKind::Number => b.push(2),
-            TypeKind::String => b.push(3),
-            TypeKind::Option | TypeKind::List => {
-                b.push(if ty.kind == TypeKind::Option { 8 } else { 4 });
-                put(&mut b, ty.elem.unwrap().0 as usize);
-            }
-            TypeKind::Record => {
-                b.push(5);
-                put(&mut b, ty.fields.len as usize);
-                for f in ty.fields.iter() {
-                    let field = p.field(f);
-                    put(&mut b, field.ty.0 as usize);
-                    blob(&mut b, p.str(field.name).as_bytes());
-                }
-            }
-        }
-    }
+    let b = plan::table(p);
     let mut memo = js::PlanShapes::new(p);
     let r = memo.shape(root);
+    for i in 0..p.types.len() {
+        if let (Ok(a), Ok(b)) = (&r, Shape::from_plan(p, TypesId(u32::try_from(i).unwrap()))) {
+            let mut q = root.0.to_le_bytes().to_vec();
+            put(&mut q, i);
+            save(18, &plan::table(p), &q, &[u8::from(a == &b)]);
+        }
+    }
     save(
         10,
         &b,
         &root.0.to_le_bytes(),
-        &result(&r, |_| (memo.constructions() as u32).to_le_bytes().to_vec()),
+        &result(&r, |_| {
+            u32::try_from(memo.constructions())
+                .unwrap()
+                .to_le_bytes()
+                .to_vec()
+        }),
     );
 }
 fn decode(s: &str, ty: &Shape) -> Result<Value, String> {
@@ -322,7 +313,317 @@ fn open<'a>(bytes: &'a [u8], l: &'a SlabLayout) -> Result<SlabView<'a>, String> 
     Ok(v)
 }
 
+mod plan;
+fn projects() {
+    use exact_plan::builder::PlanBuilder;
+    use js::declared::Error;
+    case("declared-projection");
+    for mode in ["graphql", "json"] {
+        let mut builder = PlanBuilder::new(0, 0);
+        let num = builder.primitive(TypeKind::Number);
+        let flag = builder.primitive(TypeKind::Bool);
+        let opt = builder.option(flag);
+        let tags = builder.string_enum(&["ok".to_string(), "new".to_string()]);
+        let list = builder.list_with_maximum(tags, std::num::NonZeroU32::new(2));
+        let ty = builder.record("Sample", &[("n", num), ("tags", list), ("flag", opt)]);
+        let source = builder.source("demo", &[], ty);
+        builder.fetch(
+            source,
+            "GET",
+            "https://example.org",
+            "https://example.org",
+            &[],
+            &[],
+            mode,
+            "",
+            "/result/0",
+        );
+        let p = builder.plan();
+        let row = &p.fetches[0];
+        dag(p, TypesId(u32::try_from(p.types.len()).unwrap()));
+        let mut bad = p.clone();
+        bad.types[list.0 as usize].elem = Some(list);
+        dag(&bad, list);
+        bad.types[list.0 as usize].elem = None;
+        dag(&bad, list);
+        bad.types[list.0 as usize].elem = Some(TypesId(u32::MAX));
+        dag(&bad, list);
+        let mut invalid_enum = p.clone();
+        invalid_enum.types[tags.0 as usize].fields.start = u32::MAX;
+        dag(&invalid_enum, tags);
+        let mut missing = p.clone();
+        missing.types[ty.0 as usize].fields.start = u32::MAX;
+        dag(&missing, ty);
+        let mut name = p.clone();
+        name.fields[p.type_(ty).fields.start as usize].name.0 = u32::MAX;
+        dag(&name, ty);
+        name.fields[p.type_(ty).fields.start as usize].ty = TypesId(u32::MAX);
+        dag(&name, ty);
+        let missing_ty = TypesId(123456);
+        let body = br#"{"result":[{}]}"#;
+        let Err(Error::Unavailable(message)) = js::declared::project(p, row, missing_ty, body)
+        else {
+            panic!("expected missing row diagnostic")
+        };
+        let mut want = vec![3];
+        want.extend(message.bytes());
+        save(17, &plan::source(p, row, missing_ty), body, &want);
+        let numbers = [
+            "-0",
+            "-0.0",
+            "0.1",
+            "-0.00001",
+            "1.2345678912345678923456",
+            "1e+22",
+            "1e23",
+            "1e-308",
+            "1e-309",
+            "1e-650",
+            "-1e-651",
+            "5e-324",
+            "1e308",
+            "1e309",
+            "1e-4294967296",
+            "18446744073709551615",
+            "18446744073709551616",
+            "184467440737095516151111e-22",
+        ];
+        let docs = numbers.map(|n| format!(r#"{{"result":[{{"n":{n},"tags":[]}}]}}"#));
+        // Probe each Unicode interval group on both sides through Rust Debug.
+        let boundaries = [
+            1969, 1984, 2524, 2527, 2821, 2831, 3090, 3114, 3458, 3461, 3967, 3973, 4808, 6435,
+            7220, 8336, 8448, 12593, 12645, 43471, 43486, 63744, 64112, 65616, 65664, 67072, 67392,
+            68440, 68472, 69762, 69819, 70415, 70442, 70843, 70849, 71945, 71957, 72768, 72816,
+            77712, 78913, 101760, 110581, 119379, 119808, 121600, 123536, 125264, 126505, 126592,
+            127153, 129632, 129792, 1114112,
+        ];
+        let chars = boundaries
+            .into_iter()
+            .flat_map(|n| [n - 1, n])
+            .filter_map(char::from_u32)
+            .map(|c| format!(r#"{{"result":[{{"n":1,"tags":["{c}"]}}]}}"#))
+            .collect::<Vec<_>>();
+        for s in [
+            r#"{"result":[{"n":2,"tags":["unknown"],"flag":"bad"}]}"#,
+            r#"{"result":[{"n":2,"tags":["ok","ok"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["abcdefghijklmnopqrstuvwxyz0123456789abcd"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["✶✶✶✶✶✶✶✶✶✶✶✶✶✶"]}]}"#,
+            r#"{"result":[{"n":1.25,"tags":["ok"],"extra":false}]}"#,
+            r#"{"result":[{"n":53502.14512882624,"tags":[]}]}"#,
+            r#"{"result":[{"n":1.7976931348623158e308,"tags":[]}]}"#,
+            r#"{"result":[{"n":2,"tags":["unknown"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["\u0000\b\f\u001b\u007f\u00a0\u2028\u0301🚀"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["012345678901234567890123456789012345678🚀cut"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["ok","new","ok"]}]}"#,
+            r#"{"result":[{"n":"no"}]}"#,
+            r#"{"errors":[{"message":"denied","extensions":{"code":"bad"}}]}"#,
+            r#"{"errors":[{}]}"#,
+            r#"{"result":[]}"#,
+            "[1,]",
+        ]
+        .into_iter()
+        .chain(docs.iter().chain(chars.iter()).map(String::as_str))
+        {
+            let mut w = vec![];
+            match js::declared::project(p, row, ty, s.as_bytes()) {
+                Ok(v) => {
+                    w.push(0);
+                    w.extend(v.to_bytes());
+                }
+                Err(Error::Shape(m)) => {
+                    w.push(1);
+                    w.extend(m.as_bytes());
+                }
+                Err(Error::Data(m, c)) => {
+                    w.push(2);
+                    blob(&mut w, c.as_bytes());
+                    w.extend(m.as_bytes());
+                }
+                Err(Error::Unavailable(m)) => {
+                    w.push(3);
+                    w.extend(m.as_bytes());
+                }
+            }
+            save(17, &plan::source(p, row, ty), s.as_bytes(), &w);
+        }
+    }
+}
+
+fn limits() {
+    use ColumnKind::*;
+    case("limits");
+    for n in [0, 12, -1, i64::MIN, i64::MAX] {
+        number(&Number::NegInt(n));
+    }
+    for n in [
+        0.0,
+        -0.0,
+        f64::MIN_POSITIVE,
+        f64::from_bits(1),
+        f64::MAX,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::NAN,
+    ] {
+        number(&Number::Float(n));
+    }
+    for s in [
+        "18446744073709551615",
+        "18446744073709551616",
+        "-9223372036854775808",
+        "-9223372036854775809",
+        "1e2147483647",
+        "1e2147483648",
+        "0e2147483648",
+        "1e-2147483649",
+        "0.1e2147483648",
+        "1e+",
+        "0E-",
+        "0.!",
+        "4e0!",
+        "[true,]",
+        "{",
+        "[",
+        "[[",
+        "null\n1",
+        "-a",
+        "0.00",
+        "0.0e99999999999",
+    ] {
+        let _ = parse(s.as_bytes());
+    }
+    for depth in [126, 127, 128, 129] {
+        let _ = parse(format!("{}0{}", "[".repeat(depth), "]".repeat(depth)).as_bytes());
+    }
+    for byte in 0..=255 {
+        let _ = parse(&[34, byte, 34]);
+    }
+    let _ = encode(&Value::Unit, &Shape::Bool);
+    let _ = encode(
+        &Value::record(vec![]),
+        &Shape::record(vec![("a".into(), Shape::String)]),
+    );
+    let _ = encode(&Value::Option(None), &Shape::option(Shape::Bool));
+    let _ = encode(
+        &Value::Option(Some(std::rc::Rc::new(Value::Bool(false)))),
+        &Shape::option(Shape::Bool),
+    );
+    let _ = compile(&Shape::Bool);
+    let _ = layout(None, vec![("same".into(), Bool, false); 2]);
+    let _ = layout(None, vec![("same".into(), Bool, false); 65]);
+    let _ = compile(&Shape::record(vec![
+        ("bad".into(), Shape::list(Shape::Unit));
+        65
+    ]));
+    let _ = compile(&Shape::record(vec![(
+        "nested".into(),
+        Shape::option(Shape::option(Shape::Bool)),
+    )]));
+    for n in [0, 1, 63, 64, 65] {
+        let _ = layout(
+            None,
+            (0..n).map(|i| (format!("k{i}"), Bool, i == 63)).collect(),
+        );
+    }
+    for kind in [F64, I64, U32, Bool, String, Unit] {
+        let l = layout(None, vec![("x".into(), kind, false)]).unwrap();
+        for v in [
+            Value::Bool(true),
+            Value::str("a"),
+            Value::Number(f64::INFINITY),
+            Value::Number(-1.),
+            Value::Number(0.5),
+            Value::Number(4294967295.),
+            Value::Number(4294967296.),
+            Value::Number(-9007199254740991.),
+            Value::Number(-9007199254740992.),
+            Value::Number(9007199254740991.),
+            Value::Number(9007199254740992.),
+        ] {
+            let _ = encode_rows(&[Value::record(vec![v])], &l, crate::Unit::Utf8Bytes);
+        }
+        let l = layout(None, vec![("x".into(), kind, true)]).unwrap();
+        let _ = encode_rows(
+            &[Value::record(vec![Value::Unit])],
+            &l,
+            crate::Unit::Utf8Bytes,
+        );
+    }
+    let l = layout(None, vec![("text".into(), String, false)]).unwrap();
+    let rows = vec![Value::record(vec![Value::str("a🍂")])];
+    let _ = encode_rows_with_meta(&rows, Some(&[]), 0, &l, crate::Unit::Utf8Bytes);
+    let _ = encode_rows(&[Value::Unit], &l, crate::Unit::Utf8Bytes);
+    let _ = encode_rows_with_meta(&[Value::Unit], Some(&[]), 0, &l, crate::Unit::Utf8Bytes);
+    for u in [crate::Unit::Utf8Bytes, crate::Unit::Utf16CodeUnits] {
+        let bytes = encode_rows(&rows, &l, u).unwrap();
+        let view = open(&bytes, &l).unwrap();
+        assert_eq!(view.str_at(usize::MAX, usize::MAX), view.str_at(1, 1));
+        for end in [0, 1, 63, 64, 65, 87, 88, 95] {
+            let _ = open(&bytes[..end], &l);
+        }
+        let mut damaged = bytes.clone();
+        for i in [96, 56, 48, 44, 40, 36, 32, 8, 4, 0] {
+            damaged[i] = 255;
+            let _ = open(&damaged, &l);
+        }
+        for (at, x) in [
+            (4, 0u32),
+            (32, 1),
+            (32, 8),
+            (36, 63),
+            (36, 65),
+            (40, 87),
+            (44, 89),
+            (48, u32::MAX),
+            (52, 1),
+            (56, 64),
+            (88, 2),
+            (88, u32::MAX),
+            (92, 2),
+            (92, 4),
+            (92, u32::MAX),
+        ] {
+            let mut b = bytes.clone();
+            b[at..at + 4].copy_from_slice(&x.to_le_bytes());
+            let _ = open(&b, &l);
+        }
+    }
+    let mut builder = exact_plan::builder::PlanBuilder::new(0, 0);
+    let mut root = builder.primitive(TypeKind::Bool);
+    for _ in 0..64 {
+        root = builder.option(root);
+    }
+    dag(builder.plan(), root);
+    let outer = builder.option(root);
+    dag(builder.plan(), outer);
+    let mut beyond = builder.plan().clone();
+    let first = beyond
+        .types
+        .iter_mut()
+        .find(|t| t.kind == TypeKind::Option)
+        .unwrap();
+    first.elem = Some(TypesId(u32::MAX));
+    dag(&beyond, root);
+    dag(&beyond, outer);
+    let mut memo = js::PlanShapes::new(builder.plan());
+    assert!(memo.shape(root).is_ok());
+    assert!(memo.shape(outer).is_err());
+    assert_eq!(memo.constructions(), 65);
+}
+
+// Preserve each byte-distinct generated row for a bounded replay.
+static ROWS: Mutex<std::collections::BTreeSet<String>> =
+    Mutex::new(std::collections::BTreeSet::new());
+fn remember(body: &[String]) -> String {
+    ROWS.lock().unwrap().extend(body.iter().cloned());
+    body.join(",")
+}
+
+mod refusals;
 fn main() {
+    if let Some(case) = std::env::args().nth(2) {
+        return refusals::probe(&case);
+    }
     VECTORS
         .set(Mutex::new(BufWriter::new(
             File::create(std::env::args().nth(1).unwrap()).unwrap(),
@@ -419,9 +720,29 @@ fn main() {
         let body=(0..20).map(|i|format!(r#"{{"id":"r{i} a row long enough to be kept, well past the 64 bytes","n":{}}}"#, i+n)).collect::<Vec<_>>().join(",");
         let _ = reuse(&format!(r#"{{"tag":0,"value":[{body}]}}"#), &sh, &cache).unwrap();
     }
+    case("cache-boundaries");
+    let cache = fresh();
+    let row = format!(r#"{{"id":"{}","n":-0}}"#, "x".repeat(64));
+    let a = format!(r#"{{"value":[{row}]}}"#);
+    let dup = format!(r#"{{"value":[{row}],"value":[]}}"#);
+    for x in [&a[..], &a, &dup, "{}", &a, "{", &a, &a] {
+        let _ = reuse(x, &sh, &cache);
+    }
+    limits();
+    projects();
     json::run();
     decode::run();
     rows::run();
+    case("window-elements");
+    let Shape::Record(fields) = rows::window() else {
+        unreachable!()
+    };
+    let Shape::List(ty) = &fields[0].1 else {
+        unreachable!()
+    };
+    for s in ROWS.lock().unwrap().iter() {
+        decode(s, ty).unwrap();
+    }
     slab::run();
     VECTORS.get().unwrap().lock().unwrap().flush().unwrap();
 }

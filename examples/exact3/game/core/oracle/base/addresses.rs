@@ -1,4 +1,6 @@
-use super::{k, Garden};
+#[cfg(with_k)]
+use super::k;
+use super::Garden;
 use exact_game_core::{Entity, Identity, RollKey, Sim, Tick, CHANCE_ID};
 use std::io::Write;
 
@@ -26,6 +28,7 @@ pub fn hex(bytes: &[u8]) -> String {
 }
 
 pub fn addresses(out: &mut impl Write) {
+    #[cfg(with_k)]
     assert_eq!(k::gc_chance_id().unwrap(), CHANCE_ID);
     writeln!(out, "i {CHANCE_ID}").unwrap();
     let mut state = 0x7d36_f439_1f2c_cd50;
@@ -72,21 +75,24 @@ pub fn addresses(out: &mut impl Write) {
                     _ => name.words(),
                 };
                 let draw = w.roll_n_at(Tick(tick), Words(key[0], key[1]), purpose, index);
-                let result = k::gc_draw(
-                    seed,
-                    tick,
-                    index,
-                    selector as u32,
-                    kind,
-                    value,
-                    name.as_bytes(),
-                    purpose.as_bytes(),
-                )
-                .unwrap();
-                assert_eq!(
-                    (result.kind, result.value, result.draw, result.status),
-                    (key[0], key[1], draw, 0)
-                );
+                #[cfg(with_k)]
+                {
+                    let result = k::gc_draw(
+                        seed,
+                        tick,
+                        index,
+                        selector as u32,
+                        kind,
+                        value,
+                        name.as_bytes(),
+                        purpose.as_bytes(),
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        (result.kind, result.value, result.draw, result.status),
+                        (key[0], key[1], draw, 0)
+                    );
+                }
                 writeln!(
                     out,
                     "a {seed} {tick} {index} {selector} {kind} {value} {} {} {} {} {draw}",
@@ -99,18 +105,21 @@ pub fn addresses(out: &mut impl Write) {
             }
         });
     }
-    for j in 0..=65535_u32 {
-        let pair = (j as u16).to_be_bytes();
-        let bytes = &pair[..];
-        let valid = std::str::from_utf8(bytes).is_ok();
-        assert_eq!(
-            k::gc_draw(0, 0, 0, 3, 0, 0, bytes, b"").unwrap().status,
-            if valid { 0 } else { 2 }
-        );
-        assert_eq!(
-            k::gc_draw(0, 0, 0, 3, 0, 0, b"", bytes).unwrap().status,
-            if valid { 0 } else { 1 }
-        );
+    #[cfg(with_k)]
+    {
+        for j in 0..=65535_u32 {
+            let pair = (j as u16).to_be_bytes();
+            let bytes = &pair[..];
+            let valid = std::str::from_utf8(bytes).is_ok();
+            assert_eq!(
+                k::gc_draw(0, 0, 0, 3, 0, 0, bytes, b"").unwrap().status,
+                if valid { 0 } else { 2 }
+            );
+            assert_eq!(
+                k::gc_draw(0, 0, 0, 3, 0, 0, b"", bytes).unwrap().status,
+                if valid { 0 } else { 1 }
+            );
+        }
+        eprintln!("checked 131072 two-byte name and purpose admissions natively");
     }
-    eprintln!("checked 131072 two-byte name and purpose admissions natively");
 }

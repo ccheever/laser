@@ -1,0 +1,46 @@
+// Freestanding target storage. These tables are borrowed for one batch.
+// Word zero of the short buffer is its count. Only state.used nodes are live.
+fn lb_fixed_read(small: Slice[u64], index: u32) -> LbBandRect:
+	facets no_gc
+	let p=index*4+1
+	return LbBandRect(top: as_i32(small[p]),bottom: as_i32(small[p+1]),left: as_i32(small[p+2]),right: as_i32(small[p+3]))
+
+fn lb_fixed_push(edit small: Slice[u64], rect: LbBandRect) -> bool:
+	facets no_gc
+	let i=as_u32(small[0])
+	let p=i*4+1
+	if p+3>=small.len: return false
+	small[p]=as_u64(as_i64(rect.top))
+	small[p+1]=as_u64(as_i64(rect.bottom))
+	small[p+2]=as_u64(as_i64(rect.left))
+	small[p+3]=as_u64(as_i64(rect.right))
+	small[0]=as_u64(as_i64(i+1))
+	return true
+
+fn lb_fixed_load(nodes: Slice[u64], index: u32) -> LbBandNode:
+	facets no_gc
+	let p=index*10
+	return LbBandNode(start: as_i64(nodes[p]),end: as_i64(nodes[p+1]),lo: as_u32(nodes[p+2]),hi: as_u32(nodes[p+3]),cover_l: as_i32(nodes[p+4]),cover_r: as_i32(nodes[p+5]),subtree_l: as_i32(nodes[p+6]),subtree_r: as_i32(nodes[p+7]),min_bottom: as_i64(nodes[p+8]),ends_here: as_u8(nodes[p+9]))
+
+fn lb_fixed_store(edit nodes: Slice[u64], index: u32, n: LbBandNode) -> bool:
+	facets no_gc
+	let p=index*10
+	nodes[p]=as_u64(n.start)
+	nodes[p+1]=as_u64(n.end)
+	nodes[p+2]=as_u64(as_i64(n.lo))
+	nodes[p+3]=as_u64(as_i64(n.hi))
+	nodes[p+4]=as_u64(as_i64(n.cover_l))
+	nodes[p+5]=as_u64(as_i64(n.cover_r))
+	nodes[p+6]=as_u64(as_i64(n.subtree_l))
+	nodes[p+7]=as_u64(as_i64(n.subtree_r))
+	nodes[p+8]=as_u64(n.min_bottom)
+	nodes[p+9]=as_u64(as_i64(n.ends_here))
+	return true
+
+fn lb_band_reserve(edit nodes: Slice[u64], used: u32) -> bool:
+	facets no_gc
+	if (nodes.len/10)<used+129: return false
+	if used==0:
+		let root=lb_band_node(start: -2147483648,end: LB_NO_BOTTOM)
+		return lb_fixed_store(edit nodes:,index: 0,n: root)
+	return true

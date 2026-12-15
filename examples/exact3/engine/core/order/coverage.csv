@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/order_tree.rs,622,src,partial,2,../types.lsrk base.lsrk tree.lsrk balance.lsrk rank.lsrk oracle/tree_tests.lsrk oracle/contribution_tests.lsrk,K counted B+ edits and contributions and cursor and ranks and selection. Debug counters and Rust allocation sweep integration pending.
+engine/core/src/order_tree/storage.rs,700,src,partial,2,storage.lsrk ../storage/directory.lsrk oracle/tree_tests.lsrk,K directory paths and block ownership and release. Free blocks recycle. Rust page byte accounting and full internal storage tests pending.
+engine/core/src/splices.rs,533,src,partial,2,../types.lsrk base.lsrk rope.lsrk splices.lsrk oracle/base_tests.lsrk oracle/rope_tests.lsrk oracle/splices_tests.lsrk,K persistent AVL roots and coalescing and output records. Session lifetime and asynchronous root retirement remain pending.

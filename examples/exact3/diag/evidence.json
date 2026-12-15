@@ -1,0 +1,137 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser build port.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libport.a --json",
+        "laser verify port.lsrk --lean --target={native64,wasm32} --json",
+        "laser build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o port.wasm"
+      ],
+      "targets_verified": 2,
+      "verified_port": {
+        "native64": {
+          "approved": 1215,
+          "total": 2454,
+          "residual": 1239
+        },
+        "wasm32": {
+          "approved": 1215,
+          "total": 2454,
+          "residual": 1239
+        }
+      },
+      "native_port": {
+        "approved": 1215,
+        "total": 2454,
+        "residual": 1239
+      },
+      "wasm_replay": {
+        "approved": 1731,
+        "total": 2998,
+        "residual": 1267
+      }
+    },
+    "2": {
+      "commands": [
+        "(cd oracle && bash rust.sh)",
+        "bash oracle/harvest.sh",
+        "python3 oracle/join.py \"$s\"",
+        "laser test replay.lsrk --target=native64 --json",
+        "python3 oracle/mutate.py \"$s\"",
+        "bash oracle/run.sh",
+        "node oracle/wasm.js port.wasm"
+      ],
+      "reference": {
+        "suites": [
+          {
+            "passed": 10,
+            "failed": 0
+          },
+          {
+            "passed": 5,
+            "failed": 0
+          },
+          {
+            "passed": 1,
+            "failed": 0
+          }
+        ],
+        "passed": 16,
+        "failed": 0,
+        "failures": []
+      },
+      "vectors": 240,
+      "passed": 274,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_passed": 274,
+      "additional_native": [
+        "427 diagnostic JSON outcomes matched",
+        "1000 revisions matched"
+      ],
+      "refused": 27,
+      "mutations": [
+        "sha256",
+        "argv",
+        "clamp",
+        "stale",
+        "overlap",
+        "boundary",
+        "insert",
+        "unreadable",
+        "edit",
+        "render",
+        "json",
+        "fixture",
+        "header",
+        "catalog",
+        "reference",
+        "ids",
+        "default",
+        "builder",
+        "command",
+        "single",
+        "trees",
+        "lossy",
+        "custom",
+        "read_order",
+        "schema",
+        "lookup",
+        "entry"
+      ]
+    },
+    "3": {
+      "suites": [
+        {
+          "passed": 10,
+          "failed": 0
+        },
+        {
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "passed": 4,
+          "failed": 0
+        }
+      ],
+      "passed": 20,
+      "failed": 0,
+      "failures": [],
+      "command": "bash oracle/adapter/run.sh",
+      "dependent": "exact-op",
+      "exit_code": 0
+    }
+  }
+}

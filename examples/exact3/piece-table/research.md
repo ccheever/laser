@@ -1,4 +1,109 @@
-1000 file names matched. The scanner and table parser are next. Baseline will alternate nine paired optimized runs of Rust and K counting the same source, checking results and measuring peak process RSS separately.
-K stores nested depth and quote state in one call-local record. Both token adjacency examples and Java paths pass. A seeded stream of partial tokens including vertical tabs and character literals matched 5000 Rust counts.
-The pinned pieces.toml matched in full. The local parser handles the tables and inline values used here. Full TOML (for example dates and dotted keys) and arbitrary toml::de error wording remain outside this claim. I hoisted call bounds and rewrote diagnostic loops as while loops after Lean reported failed cutpoints. The two-word accumulator retains signed intermediate sums.
-602 revision traces including split, merger, reason, retirement, unchecked exceptions and wide sums matched ordered results. Wasm initially lacked __multi3. The preceding bound in pt_integer already guarantees safe multiplication, so explicit wrapping avoids that helper. Six Wasm tests passed.
+# Piece-table port study
+
+## Ownership and scope
+
+K scans physical lines with a call-local Rust lexer. It distinguishes nested
+comments, quotes, raw-string hashes, lifetimes and adjacent tokens. The table
+reader builds a parent-linked tree and a byte pool, then links rows in path
+order. Growth validation retains signed intermediate sums in two words.
+A revision first tests retention and retirement, then checks nested transfers,
+combined allowances and splits. It answers the whole query batch before
+releasing the index. Rust owns the interface values needed by consumers.
+
+Shared snapshot 004 supplies UTF-8, radix and decimal operations. The
+TOML reader comes from base/toml at e1c90be60. K copies decoded values
+into persistent nodes before reusing the reader buffers. Fold checks
+compare packed dates and times, normalized signed zero, IEEE binary64
+values and nested tables by key. NaN compares unequal. Local helpers
+implement blank text, path framing, output formatting, pools and ordering.
+The 374,730-byte table and the Rust error seeds are covered. Arbitrary
+TOML syntax errors can have different messages and highlight extents.
+No Exact3 workspace dependency was reimplemented.
+
+The batch format escapes control bytes in paths. The Rust adapter replays
+a revision per separate query, so a large number of queries can cost much
+more than retaining a Rust map.
+
+## Evidence
+
+With both 378c10b8 and 2f0700f0, Rust 1.100.1 and both targets, Lean
+approved 793 of 1,467 sites with 674 residual. The Wasm replay approved
+1,045 of 1,721. All 141 Rust vectors and 18 K tests passed on optimized
+native, ASan/UBSan, Pilot and Wasm. All 19 named mutations caused an
+assertion failure. Additional optimized calls matched 5,000 source counts,
+1,000 classifications, 419 maps or exact errors, three single rows,
+400 transitions and 602 revision results with 4,816 owner queries.
+
+Kmutate sampled each implementation file through an independent
+Wasm build and the committed vectors. The searches recorded in
+`oracle/faults.tsv` include 303 seeds, 242 refusals, one timeout and
+60 survivors. These figures precede the final private tests. Coverage
+added after the searches includes path escaping, Unicode whitespace,
+scanner cursor positions, short storage, event links, numeric fold
+metadata and failure attribution. Equivalent changes are explained in
+`mutation-survivors.tsv`. On recheck the expanded suite refused 53 of the 60 survivors and
+seven were equivalent. The non-advancing scanner mutation still timed
+out. Timeouts earn no refusal credit. For entries with multiple instances
+of one operator on a line, the recheck tried each matching position.
+
+Both clean archive checks ran on arm64 macOS. The evidence summaries
+differ only in the compiler pin. Reharvesting all six Rust
+tests and extra cases reproduced the committed vectors byte for byte. The
+new cases exercise opposite old/new failure precedence for transitions and
+revisions, duplicate rows with invalid growth, and sums on either side of the
+64-bit limit. Native assertions cover individual length, event count and
+allocation arithmetic limits without making large allocations. The separate
+Wasm trace reached all 65 pt_ functions, including the pt_case test helper.
+The check left source bytes and timestamps unchanged.
+
+The audit reran the default fault sample per local implementation file.
+See `oracle/audit-faults.tsv`. The replay refused 295 of 303. Seven
+equivalent changes are in `mutation-survivors.tsv`. One mutation in
+source.lsrk at line 70 changed the progress check and timed out. The
+timeout earns no refusal credit.
+
+The Rust workspace needs an offline-unavailable ibex Git dependency.
+The harness isolates pinned crate copies under scratch, prunes the lock with
+offline metadata and checks locked registry versions before release builds.
+The integration runner compiles both stock and K-backed suites, then restores
+the full pinned repository as test data. Each ran 48 tests. Six piece-table,
+20 governs unit and 18 governs pieces tests passed. One of four design-record
+tests passed. The same three failed with unchanged Rust. The failures concern
+the check resolver, header syntax and ungoverned paths. Rung 2 is the limit.
+The separate exact-loop probe is recorded in the lane report.
+
+## Authoring
+
+A field named short survived the K front end and failed in C. The writer now
+uses full. The Lean gate accepted computed loop bounds after hoisting the
+bound or writing an explicit while loop. Wasm needed guarded wrapping
+multiplication to avoid a missing __multi3. Native linking uses the Apple
+linker for this SDK. Update 1 imports public integer record declarations.
+The private revision and writer carry booleans and cross function boundaries,
+so the deterministic join remains necessary. All types live in types.lsrk.
+
+## Timing check at 378c10b8
+
+The archive benchmark ran 2,000 counts of source.rs per implementation
+per sample in one optimized process. Both implementations returned 276,000
+lines each time. Combined peak RSS was 2,179,072 bytes. The shared host
+also ran other jobs. These are raw observations for this workload.
+
+| Rust ns | K ns |
+|---:|---:|
+| 77691791 | 107280125 |
+| 43652542 | 116698542 |
+| 47244750 | 109821292 |
+
+## Single timing run on the earlier dc92ac9b compiler
+
+`bash check.sh bench` counted source.rs 2,000 times per sample in one
+optimized process. Order alternated, starting with Rust. Peak RSS for the
+pair was 2,228,224 bytes. The K call also validates UTF-8. It was slower on
+all three pairs. This shared-host observation does not measure table parsing.
+
+| Rust ns | K ns | Lines on both |
+|---:|---:|---:|
+| 21378291 | 28899709 | 276000 |
+| 25911166 | 27233375 | 276000 |
+| 20567291 | 29247250 | 276000 |

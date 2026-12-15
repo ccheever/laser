@@ -1,13 +1,15 @@
 // A command names a range in a borrowed bank. No borrow survives a call.
 // A physical ring stays at its slot even when logical order changes.
-fn game_music_layer(s: MusicScheduler, i: u32) -> MusicLayer:
+@export_abi
+pub fn game_music_layer(s: MusicScheduler, i: u32) -> MusicLayer:
 	facets no_gc
 	if i==0: return s.a
 	if i==1: return s.b
 	if i==2: return s.c
 	return s.d
 
-fn game_music_store(s: MusicScheduler, i: u32, layer: MusicLayer) -> MusicScheduler:
+@export_abi
+pub fn game_music_store(s: MusicScheduler, i: u32, layer: MusicLayer) -> MusicScheduler:
 	facets no_gc
 	var r=s
 	if i==0: r.a=layer
@@ -53,7 +55,10 @@ pub fn game_music_refill(s: MusicScheduler, bank: Slice[u8], edit tags: Slice[u6
 		r=game_music_store(s: r, i:, layer: filled)
 	return r
 
-fn game_music_activate(s: MusicScheduler, cmd: MusicCommand, bank: Slice[u8], edit tags: Slice[u64], edit pcm: Slice[f32]) -> MusicScheduler:
+// A queue callback completes this request with a fresh ring. Eviction
+// and all gain changes are delayed until the callback succeeds.
+@export_abi
+pub fn game_music_accept(s: MusicScheduler, cmd: MusicCommand, header: MusicHeader, queue: MusicQueue) -> MusicScheduler:
 	facets no_gc
 	var r=s
 	r.error=0
@@ -79,19 +84,8 @@ fn game_music_activate(s: MusicScheduler, cmd: MusicCommand, bank: Slice[u8], ed
 			quiet=i
 	r.waiting=false
 	if cmd.stop: return r
-	if cmd.offset>bank.len or cmd.bytes>bank.len-cmd.offset:
-		r=s
-		r.error=1
-		return r
-	let data: Slice[u8]=bank.tail(cmd.offset)
-	let header=game_music_parse(src: data.take(cmd.bytes))
-	if header.error!=0:
-		r=s
-		r.error=header.error
-		return r
-	if tags.len<4 or tags.len>376 or tags.len%4!=0 or pcm.len<tags.len*2048:
-		r=s
-		r.error=7
+	if r.fired==0xffffffff:
+		r.error=10
 		return r
 	var kept: u32=0
 	var occupied: u32=0
@@ -107,18 +101,47 @@ fn game_music_activate(s: MusicScheduler, cmd: MusicCommand, bank: Slice[u8], ed
 			slot=i
 			break
 	let target=game_music_gain(g: cmd.gain)
-	let fresh=MusicLayer(cmd:, header:, queue: game_music_new(), slot:, start: 0, target:, elapsed: 0, duration:)
-	let filled=game_music_fill_layer(l: fresh, bank:, edit tags:, edit pcm:)
-	r=game_music_store(s: r, i: kept, layer: filled)
+	let fresh=MusicLayer(cmd:, header:, queue: queue, slot:, start: 0, target:, elapsed: 0, duration:)
+	r=game_music_store(s: r, i: kept, layer: fresh)
 	r.count=kept+1
 	r.fired+=1
 	return r
 
+fn game_music_activate(s: MusicScheduler, cmd: MusicCommand, bank: Slice[u8], edit tags: Slice[u64], edit pcm: Slice[f32]) -> MusicScheduler:
+	facets no_gc
+	var r=s
+	r.error=0
+	if cmd.stop: return game_music_accept(s:, cmd:, header: s.a.header, queue: s.a.queue)
+	if cmd.offset>bank.len or cmd.bytes>bank.len-cmd.offset:
+		r=s
+		r.error=1
+		return r
+	let data: Slice[u8]=bank.tail(cmd.offset)
+	let header=game_music_parse(src: data.take(cmd.bytes))
+	if header.error!=0:
+		r=s
+		r.error=header.error
+		return r
+	if tags.len<4 or tags.len>376 or tags.len%4!=0 or pcm.len<tags.len*2048:
+		r=s
+		r.error=7
+		return r
+	r=game_music_accept(s:, cmd:, header:, queue: game_music_new())
+	if r.error!=0: return r
+	let i=r.count-1
+	let fresh=game_music_layer(s: r, i:)
+	let filled=game_music_fill_layer(l: fresh, bank:, edit tags:, edit pcm:)
+	return game_music_store(s: r, i:, layer: filled)
+
 @export_abi
-pub fn game_music_schedule(s: MusicScheduler, cmd: MusicCommand, bank: Slice[u8], edit tags: Slice[u64], edit pcm: Slice[f32]) -> MusicScheduler:
+pub fn game_music_request(s: MusicScheduler, cmd: MusicCommand) -> MusicScheduler:
 	facets no_gc
 	if not cmd.stop and s.count!=0:
 		let lead=game_music_layer(s:, i: s.count-1)
+		if cmd.transition==1 and lead.header.bar==0:
+			var bad=s
+			bad.error=11
+			return bad
 		let delay=game_music_trigger(cursor: lead.queue.cursor, end: lead.header.end, bar: lead.header.bar, transition: cmd.transition)
 		if delay>0:
 			var r=s
@@ -128,7 +151,21 @@ pub fn game_music_schedule(s: MusicScheduler, cmd: MusicCommand, bank: Slice[u8]
 			r.trigger=0xffffffffffffffff
 			if delay<=0xffffffffffffffff-s.now: r.trigger=s.now+delay
 			return r
-	return game_music_activate(s:, cmd:, bank:, edit tags:, edit pcm:)
+	if cmd.stop: return game_music_accept(s:, cmd:, header: s.a.header, queue: s.a.queue)
+	var next=s
+	next.pending=cmd
+	next.trigger=s.now
+	next.waiting=true
+	next.error=0
+	return next
+
+@export_abi
+pub fn game_music_schedule(s: MusicScheduler, cmd: MusicCommand, bank: Slice[u8], edit tags: Slice[u64], edit pcm: Slice[f32]) -> MusicScheduler:
+	facets no_gc
+	let r=game_music_request(s:, cmd:)
+	if r.error!=0: return r
+	if r.waiting and r.trigger<=r.now: return game_music_activate(s: r, cmd:, bank:, edit tags:, edit pcm:)
+	return r
 
 fn game_music_play(l: MusicLayer, tags: Slice[u64], pcm: Slice[f32], edit dst: Slice[f32], frames: u32) -> MusicLayer:
 	facets no_gc
@@ -136,19 +173,16 @@ fn game_music_play(l: MusicLayer, tags: Slice[u64], pcm: Slice[f32], edit dst: S
 	let at=cap*l.slot
 	let t: Slice[u64]=tags.tail(at)
 	let p: Slice[f32]=pcm.tail(at*2048)
-	let gain=f64_to_f32(u32_to_f64(game_music_level(l:))/65536.0)
-	var r=l
-	r.queue=game_music_render(q: l.queue, tags: t.take(cap), pcm: p.take(cap*2048), edit dst:, frames:, gain:, start: l.header.start, end: l.header.end)
-	r.elapsed=game_music_advance(elapsed: l.elapsed, total: l.duration, frames: as_u64(frames))
-	return r
+	return game_music_render_one(l:, tags: t.take(cap), pcm: p.take(cap*2048), edit dst:, frames:)
 
 @export_abi
 pub fn game_music_render_tick(s: MusicScheduler, tick: u64, bank: Slice[u8], edit tags: Slice[u64], edit pcm: Slice[f32], edit dst: Slice[f32]) -> MusicScheduler:
 	facets no_gc
-	let frames=game_music_tick(tick:, rate: s.rate, hz: s.hz)
+	let clock=game_music_checked_tick(tick:, rate: s.rate, hz: s.hz)
+	let frames=clock.frames
 	var r=s
 	r.error=0
-	if frames>dst.len/2 or tick==0xffffffffffffffff or as_u64(frames)>0xffffffffffffffff-s.now:
+	if clock.error!=0 or frames>dst.len/2 or as_u64(frames)>0xffffffffffffffff-s.now:
 		r.error=7
 		return r
 	let samples=frames*2
@@ -180,3 +214,60 @@ pub fn game_music_render_tick(s: MusicScheduler, tick: u64, bank: Slice[u8], edi
 		r.now+=as_u64(chunk)
 		done+=chunk
 	return r
+
+// The callback ABI lends one ring at a time. A zero chunk asks for a
+// queue before any more PCM is published.
+@export_abi
+pub fn game_music_until(s: MusicScheduler, remaining: u32) -> u32:
+	facets no_gc
+	if not s.waiting: return remaining
+	return game_music_chunk(now: s.now, trigger: s.trigger, remaining:, narrow: false)
+
+@export_abi
+pub fn game_music_render_one(l: MusicLayer, tags: Slice[u64], pcm: Slice[f32], edit dst: Slice[f32], frames: u32) -> MusicLayer:
+	facets no_gc
+	let level=game_music_level(l:)
+	var r=l
+	if level>65536:
+		var failed=l.queue
+		failed.error=level
+		r.queue=failed
+		return r
+	let gain=f64_to_f32(u32_to_f64(level)/65536.0)
+	r.queue=game_music_render(q: l.queue, tags:, pcm:, edit dst:, frames:, gain:, start: l.header.start, end: l.header.end)
+	r.elapsed=game_music_advance(elapsed: l.elapsed, total: l.duration, frames: as_u64(frames))
+	return r
+
+@export_abi
+pub fn game_music_finish(s: MusicScheduler, frames: u32) -> MusicScheduler:
+	facets no_gc
+	var r=s
+	var kept: u32=0
+	let n=s.count
+	for i in 0..<n:
+		let l=game_music_layer(s:, i:)
+		if l.target!=0 or l.elapsed<l.duration:
+			r=game_music_store(s: r, i: kept, layer: l)
+			kept+=1
+	r.count=kept
+	if as_u64(frames)>0xffffffffffffffff-r.now:
+		r.error=12
+		return r
+	r.now+=as_u64(frames)
+	return r
+
+@export_abi
+pub fn game_music_need(s: MusicScheduler) -> bool:
+	facets no_gc
+	return s.waiting and s.trigger<=s.now
+
+@export_abi
+pub fn game_music_bytes(count, channels: u32) -> u64:
+	facets no_gc
+	return 40+as_u64(count)*as_u64(game_music_stride(channels:))
+
+@export_abi
+pub fn game_music_mix_count(a, b: u32) -> u32:
+	facets no_gc
+	if a<b: return a
+	return b

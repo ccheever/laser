@@ -1,0 +1,66 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-link/examples/product_branch.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_calls.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_carried.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_colour.rs,18,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_fetch.rs,21,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_field.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_flex.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_grid.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_keyed.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_link.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_panel.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_queued.rs,22,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_scroll.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_send.rs,24,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_source.rs,19,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_state.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_style.rs,35,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_textgrid.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/product_unread.rs,6,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_branch_keyed.rs,10,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_calls_ceil.rs,13,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_calls_filter.rs,13,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_calls_resolver.rs,10,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_flex_columns.rs,11,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_source_fetch.rs,10,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_state_clips.rs,10,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_state_columns.rs,9,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_state_filter.rs,14,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_state_lines.rs,7,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_state_source.rs,8,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_state_unread.rs,12,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_style_guards.rs,11,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/examples/seed_style_session.rs,9,example,untouched,0,,Unmodified link-map target includes a stale Links expression (E0063). Requires typed Rust const callbacks.
+engine/core-link/src/bin/exact-core-link.rs,109,src,partial,1,cli.lsrk,"K requests reads, decode, queries, emission and writes, owns answers, diagnostics and exit status. Library requests still enter mixed Rust and K code."
+engine/core-link/src/box_values.rs,125,src,partial,1,box_values.lsrk,Exact point and percent conversion with refusal. Property and dimension lowering still Rust.
+engine/core-link/src/development.rs,26,src,partial,1,development.lsrk,Mask and source selector. Constant callback records and dynamic constructors remain Rust.
+engine/core-link/src/fonts.rs,158,src,complete,1,fonts.lsrk predicates.lsrk,"Custom stacks, typography, select and byte-exact JSON for validated plans. Caller lends projection and output."
+engine/core-link/src/grid.rs,187,src,partial,1,grid.lsrk box_values.lsrk,"Canonical CSS to ordered tracks. Kernel parser, installer, drivers and const callbacks remain Rust."
+engine/core-link/src/lib.rs,1492,src,partial,1,links.lsrk product.lsrk,"Driver, property and row masks, data source selection. Rust retains admission, boot, style and other generation."
+engine/core-link/src/math.rs,460,src,partial,1,math.lsrk,"Operation serialization, environment reads and live input combination. Rust still owns expression lowering, driver wiring and global interning."
+engine/core-link/src/native.rs,229,src,partial,1,native.lsrk bodies.lsrk,"Body ordering and emission plus clipboard decisions. Rust retains plan projection, app manifest IO and target configuration."
+engine/core-link/src/paint_values.rs,756,src,partial,1,paint_values.lsrk scan.lsrk press.lsrk,"Layer usage, bytecode classification and animation indices. K selects press feedback. Rust retains filter and paint lowering."
+engine/core-link/src/predicates.rs,736,src,partial,1,predicates.lsrk commands.lsrk scan.lsrk nodes.lsrk,"Commands, tabs, gestures, refresh sites, images, vectors, native views, paragraphs, video, scheme and accent. Material, roles, hrefs, dialogs, scroll edge and rotation still use Rust."
+engine/core-link/src/style.rs,1097,src,partial,1,style.lsrk,"Grid placement packing and refusal. Rust retains CSS parser, column state, declarations, roles and guards."
+engine/core-link/src/tier2.rs,53,src,complete,1,tier2.lsrk predicates.lsrk,"Automatic SVG ancestry or explicit exclusion, ordered promotions and presence. Delegates to vendored core-plan K."
+engine/core-link/tests/colour_roles_admission.rs,155,test,untouched,0,,Captured compiler outputs for node scans. Mixed adapter ran this target. Other assertions depend on remaining Rust paths.
+engine/core-link/tests/column.rs,61,test,untouched,0,,Captured compiler outputs for node scans. Mixed adapter ran this target. Other assertions depend on remaining Rust paths.
+engine/core-link/tests/components.rs,423,test,untouched,0,,Captured compiler outputs for node scans. Mixed adapter ran this target. Other assertions depend on remaining Rust paths.
+engine/core-link/tests/fixtures/products/call_steps.rs,124,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
+engine/core-link/tests/fixtures/products/run.rs,56,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
+engine/core-link/tests/guards.rs,366,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
+engine/core-link/tests/link_map.rs,1368,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
+engine/core-link/tests/link_map/engine.rs,274,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
+engine/core-link/tests/link_map/guards.rs,49,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
+engine/core-link/tests/link_map/reader.rs,308,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
+engine/core-link/tests/link_map/resolved.rs,274,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
+engine/core-link/tests/link_map/served.rs,410,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
+engine/core-link/tests/link_map/steps.rs,112,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
+engine/core-link/tests/link_map/unread.rs,37,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
+engine/core-link/tests/product_native.rs,1487,test,untouched,0,,Captured compiler outputs for node scans. Mixed adapter ran this target. Other assertions depend on remaining Rust paths.
+engine/core-link/tests/product_native/filters.rs,72,test,untouched,0,,Captured compiler outputs for node scans. Mixed adapter ran this target. Other assertions depend on remaining Rust paths.
+engine/core-link/tests/selected.rs,1457,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
+engine/core-link/tests/selected/resources.rs,134,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
+engine/core-link/tests/tier2_selected.rs,743,test,untouched,0,,Captured compiler outputs for node scans. Mixed adapter ran this target. Other assertions depend on remaining Rust paths.
+engine/core-link/tests/unread.rs,206,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.

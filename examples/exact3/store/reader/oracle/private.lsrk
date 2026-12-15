@@ -1,0 +1,52 @@
+// Wire entry points for the original private native test module.
+@export_abi
+pub fn sr_check_ranges(files,ranges: Slice[u64], keys: Slice[u8], lengths: Slice[u32], values,skip: bool) -> bool:
+	facets no_gc, fuel
+	if files.len%3!=0 or ranges.len%4!=0 or lengths.len%3!=0: return false
+	var list: Arena[srResource]=arena_new(0)
+	var spans: Arena[srRange]=arena_new(0)
+	var parts: Arena[srPart]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	if not sr_load(edit b: b, input: keys): return false
+	let nf=files.len/3
+	for i in 0..<nf:
+		if not list.push(srResource(id: as_u32(files[i*3]),identity: 0,end: files[i*3+1],referenced: files[i*3+2],base: 0,size: 0)): return false
+	let nr=ranges.len/4
+	for i in 0..<nr:
+		if not spans.push(srRange(id: as_u32(ranges[i*4]),offset: ranges[i*4+1],size: ranges[i*4+2],kind: as_u32(ranges[i*4+3]))): return false
+	var p: u32=0
+	let count=lengths.len/3
+	for i in 0..<count:
+		let n=lengths[3*i+1]
+		let m=lengths[3*i+2]
+		if n>keys.len-p or m>keys.len-p-n: return false
+		if not parts.push(srPart(run: lengths[3*i],first: p,n: n,last: p+n,m: m,file: 0,offset: 0,size: 0,sum: 0,rows: 0,deletes: 0,values: 0,named: 0)): return false
+		p+=n+m
+	if p!=keys.len or not sr_intervals(b: b, parts: parts): return false
+	if skip: return sr_without_overlap(list: list,ranges: spans,values: values)
+	return sr_apart(list: list, ranges: spans, values: values)
+
+@export_abi
+pub fn sr_test_chain(input,owner: Slice[u8], from,until: u32, any: bool, edit info: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if info.len<2 or owner.len!=24: return SR_INVALID
+	var b: Arena[u8]=arena_new(0)
+	if not sr_load(edit b: b, input: input): return SR_SPACE
+	for j in 0..<24:
+		if not b.push(owner[j]): return SR_SPACE
+	var place=srPlace(base: 0,end: input.len,owner: input.len,at: from,origin: from,fresh: true,session: 0)
+	var segments: Arena[srSegment]=arena_new(0)
+	var view: Arena[u8]=arena_new(0)
+	let status=sr_test_unpack(any: any,edit b: b,edit s: place,until: until,edit segments: segments,edit view: view)
+	if status!=0: return status
+	if view.len>dst.len or segments.len>(info.len-2)/3: return SR_SPACE
+	info[0]=place.at
+	info[1]=segments.len
+	for i in 0..<segments.len:
+		let a=segments.at(i)
+		info[2+3*i]=a.log
+		info[3+3*i]=a.frame
+		info[4+3*i]=a.size
+	for i in 0..<view.len:
+		dst[i]=view.at(i)
+	return 0

@@ -1,0 +1,116 @@
+## First differential
+
+The pinned release Rust tests passed (85 cases, 10 ignored in the two
+packages together). The first replay uses explicit u32 lengths, borrowed
+bytes and fixed-width wrapping arithmetic. See evidence.json for counts.
+No replacement timing claim follows from scalar tests. Shipping Rust stays.
+
+## Generated operations
+
+202 schedules of 400 steps include every seed in the reference test,
+the maximum seed and a fixed additional seed. The unmodified generator is
+included by path in the oracle. Six ordered prefix lengths and rolling
+FNV-1a digests per seed cover all encoded bytes. A digest collision is
+possible. The adapter replaces generate.rs in a scratch copy, including
+the module used directly by the dependent. The Wasm replay explicitly
+requests 8-byte takeover suffixes to match the native Rust oracle.
+The production encoder allows both 4 and 8. The record import update
+does not cover passing an edited ScStream to sc_pick.
+
+The bench alternates nine 32-seed pairs after a warmup. Medians were
+10.36 ms Rust and 10.05 ms K. Requested allocation totals were 10,754,811
+and 3,715,072 bytes, including one output buffer per seed. The allocator
+counts Rust heap requests, including the loans, with no tracking of stack,
+peak RSS or allocator reuse. K uses no heap internally. Both hash the same
+encoded bytes. The encoding cost and instrumentation favor no conclusion
+about trait-level throughput. Raw samples are in oracle/baseline.csv.
+
+## Driver and reference model
+
+The driver uses the store/api and store/memory files copied unchanged
+from the starting checkout. No changes were made to the original examples
+or other lanes. The reference is a private single-directory registry.
+The handle slots hold at most one current and one new writer. A step
+submits up to 279 initial writes, including the duplicate single-byte
+keys. Later writes cannot introduce more than two fresh keys, because
+only the first takeover commits the successor batch. The fixed 280-row
+index and 128 KiB per model loan cover those inputs. The adapter supplies
+the backing loans, and K owns cursors, batch charging, last-write resolution,
+merge staging, publication and lease state. A refusal discards the stage.
+The first stale commit must fail before publication, and a second refusal
+is checked on the actual handle.
+
+The reference lookup borrows offsets until the next registry edit. It
+runs on a private immutable reference view during nested reads. It cannot
+replace an unrestricted Store with arbitrarily many keys. The driver
+always drops the private registry at exit. The integrated workspace
+replaces generate.rs and lib.rs in full. A tagged request table
+covers each closed set of operations. K chooses the next call for
+stale reads, interleaved snapshots, invalid probes, reverse lookups,
+reopen and destroy. The host moves a writer through the caller's
+FnOnce and invokes arbitrary implementations while the Rust loans are
+valid. The compiler cannot express the callback type directly. The
+request interface keeps this an external effect.
+
+K records offsets and bytes in caller-supplied buffers for the nested
+keys, stale projection and visitor results. The host can grow a loan
+between calls. Equality compares complete typed packets in K before
+the adapter renders a failed pair with Rust Debug. The diagnostic
+includes a UTF-8 preview of each side. A mutation capitalizing the
+delimiter was initially accepted by the length and ellipsis check.
+The updated test compares the suffix through the final byte.
+The tests also cover refusal variants, zero-length values versus
+absence, invalid spans, capacity exhaustion and competing errors.
+
+The private harness runs the defects in src/tests.rs and records the
+seed, first failing step, operation and complete rendered detail. A
+second harness runs those same inputs with the adapter. Laser replays
+the formatting from the observed fields, plus the generator, a stale
+commit and a successor commit. The three-arm tests alone do not exercise
+the Rust closures. The real directory, races, snapshots and failure
+propagation run at the integration boundary.
+
+The extra memory test links the vendored registry for seven cases from
+answers.rs and the interface-only unit test, using the original case
+bodies. The fixtures use explicit close. The ordinary suite still runs
+against the stock dependencies. The subsidiary SQLite check exercises
+the same Rust test modules with the adapted native store, including the
+five file-host schedules and crash cuts. The driver, file-host and
+supplementary counts overlap. They are separate executions.
+
+## Audit on the second compiler update
+
+The joined sources contain no dynamic eq_at needles, duplicate names,
+f32 arithmetic, i64 slices or exported arenas. The compiler checks
+unresolved calls. Record-valued helpers still need a fixed source join.
+The Wasm test build has two separate linker arguments for a 2 MiB
+stack. The 112,000-byte output scratch array is confined to the replay.
+
+The kmutate sample uses seed 1 and 12 faults per implementation file.
+It exposed missing cases for a short interleave loan, exact preview
+length, disk equality, missing takeover and invalid output widths.
+The drive cases were added to the main replay. A smaller three-arm
+guard test also runs on every full check. It requires valid commit,
+lookup and space result shapes and a two-word cursor. Each of the four
+corresponding guard mutations was rejected. The independent native
+mutation runner includes both groups.
+
+One changed comparison in sc_commit produces the same result. If a
+key fills the rest of the packet, the next four-byte value length is
+missing. Either check refuses before any state can be published.
+The exact edit is in mutation-survivors.tsv. Nine malformed prefixes
+exercise both length fields and the missing value. The original loop
+over these prefixes failed the Lean cutpoint check. Using nine constant
+prefixes avoids that failure without dropping an input.
+
+Repeating the generator sample on a stable copy after the new tests
+compiled found one additional fault. Combining the short pool and
+invalid state checks with AND allowed the maintenance step to succeed
+without a key pool. The guard test now supplies an empty pool with a
+valid state and enough output space. The exact mutation is retained.
+
+
+The initial sample and the separate replay of each survivor are in
+oracle/kmutate.tsv. The replay edits one line in a fresh source copy
+and runs `./check.sh mutate`. A dash means the initial check already
+refused the edit. The recheck refused every behavior-changing survivor.

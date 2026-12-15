@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/build.rs,452,build,partial,3,build_input.lsrk build_skip.lsrk build_value.lsrk build_shape.lsrk build_host.lsrk build_sections.lsrk build_driver.lsrk build_dynamic.lsrk build_storage.lsrk build_codec.lsrk vendor/kernel/schema,K reads JSON and emits the complete module and directs host requests. Rust executes file requests. K skips unknown fields iteratively. K validates retained scale and default values. Refusals lack serde detail.
+kernel/style/build/codec.rs,285,src,complete,3,build_codec.lsrk build_sections.lsrk build_defaults.lsrk debug.lsrk debug_data.lsrk vendor/kernel/schema vendor/num,K emits all expressions and the header path and selects grid dispatch.
+kernel/style/build/cold.rs,314,src,complete,3,build_storage.lsrk build_templates.lsrk build_codec.lsrk build_validate.lsrk build_defaults.lsrk vendor/kernel/schema,K emits cold and ordinary storage with separate declarations and inherited colors.
+kernel/style/build/rare.rs,116,src,complete,3,build_storage.lsrk build_templates.lsrk build_codec.lsrk build_validate.lsrk build_defaults.lsrk vendor/kernel/schema,K selects storage paths and emits rare storage and copy clauses.
+kernel/style/build/validate.rs,53,src,complete,3,build_validate.lsrk,Generates validation guards and refusals in K. The generated runtime method remains Rust.
+kernel/style/src/error.rs,423,src,complete,3,error.lsrk error_traits.lsrk error_names.lsrk debug.lsrk debug_data.lsrk,KsError by value with borrowed static payload. K owns conversions and equality and requests primitive formatting for Debug. Display uses the compact K writer.
+kernel/style/src/generated.rs,32,src,partial,3,generated.lsrk masks.lsrk transfer.lsrk diff.lsrk blocks.lsrk vendor/kernel/schema,SafeArea::bits and patch clear copy and changed-mask decisions run in K. Block storage tested separately at rung 2. Rust holds typed payloads and relative rows. Other methods and reexports pending.
+kernel/style/src/lib.rs,67,src,partial,2,lib.lsrk,Diagnostic request lifecycle. Host provides formatting and stderr operations. Root exports await the other writers.
+kernel/style/src/position_try.rs,118,src,complete,3,position_try.lsrk words.lsrk,Attempt order and side checks in K. Both Rust suites passed with this file replaced.
+kernel/style/src/ratio.rs,165,src,complete,3,ratio.lsrk words.lsrk vendor/num,AspectRatio including authored float bits and canonical CSS.
+kernel/style/src/style/viewport.rs,79,src,complete,3,style_viewport.lsrk words.lsrk vendor/num,Viewport parsing and screen basis through runtime K calls.
+kernel/style/tests/grammar_and_recursion.rs,139,test,untouched,0,,Group storage

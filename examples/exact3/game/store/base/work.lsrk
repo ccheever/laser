@@ -1,0 +1,64 @@
+fn gs_charge_overflows(old, n: u64) -> bool:
+	return n>18446744073709551615-old
+
+// A development session lends exactly GS_COUNT_SIZE slots. A release
+// session has no slots. Never change a counter after overflow refusal.
+@export_abi
+pub fn gs_work_add(edit values: Slice[u64], count: u32, n: u64) -> bool:
+	if values.len==0: return true
+	if values.len!=GS_COUNT_SIZE or count>=values.len: return false
+	let old=values[count]
+	if gs_charge_overflows(old:, n:): return false
+	values[count]=old+n
+	return true
+
+@export_abi
+pub fn gs_work_counters(values: Slice[u64], edit snapshot: Slice[u64]) -> bool:
+	if values.len!=0 and values.len!=GS_COUNT_SIZE: return false
+	if snapshot.len!=values.len: return false
+	for i in 0..<values.len:
+		snapshot[i]=values[i]
+	return true
+
+@export_abi
+pub fn gs_counters_get(snapshot: Slice[u64], count: u32) -> u64:
+	if count>=snapshot.len: return 0
+	return snapshot[count]
+
+@export_abi
+pub fn gs_work_reset(edit values: Slice[u64]) -> bool:
+	for i in 0..<values.len:
+		values[i]=0
+	return true
+
+@export_abi
+pub fn gs_work_fault(low, high: u64, fault: u32) -> bool:
+	if fault>=GS_FAULT_SIZE: return false
+	if fault<64: return ((low>>fault)&1)!=0
+	return ((high>>(fault-64))&1)!=0
+
+fn gs_work_unsound(fault: u32) -> bool:
+	if fault==GS_FAULT_READ_CURRENT_ROW or fault==GS_FAULT_NO_HOLD_CHECK: return true
+	if fault==GS_FAULT_NO_QUERY_HOLD_CHECK or fault==GS_FAULT_KEEP_PARTIAL_HOLDS: return true
+	if fault==GS_FAULT_FORGET_POISON or fault==GS_FAULT_NO_FILTER_HOLD: return true
+	if fault==GS_FAULT_REFINE_KEEPS_HOLDS or fault==GS_FAULT_DENSE_SHAPE_HOLD: return true
+	return fault==GS_FAULT_DENSE_LEND_SHARED or fault==GS_FAULT_DERIVE_PRESENCE_FIRST
+
+// Only the unsafe test boundary may set privileged. Refusal preserves
+// both limbs and the permutation seed.
+@export_abi
+pub fn gs_work_inject(edit mask: Slice[u64], fault: u32, privileged: bool) -> bool:
+	if mask.len!=2 or fault>=GS_FAULT_SIZE: return false
+	if not privileged and gs_work_unsound(fault): return false
+	let limb=fault>>6
+	mask[limb]=mask[limb]|(as_u64(1)<<(fault&63))
+	return true
+
+@export_abi
+pub fn gs_work_permute(low, high, seed: u64, enabled: bool) -> GsMode:
+	if enabled: return GsMode(low:, high:, seed:, permuted: 1)
+	return GsMode(low:, high:, seed: 0, permuted: 0)
+
+@export_abi
+pub fn gs_work_copy_mode(low, high, seed: u64, permuted: u32) -> GsMode:
+	return gs_work_permute(low:, high:, seed:, enabled: permuted!=0)

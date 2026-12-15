@@ -1,0 +1,127 @@
+# exact-layout-grid handoff
+
+Freeze v1 covers grid at fa6a2bcc. The lead owns the root, shared definitions,
+vendor copies, combined evidence and adapter assembly. Each other writer owns
+only its group directory, including oracle code, row updates and adapter
+fragments. No edits to a sibling or to the Rust pin. Keep the stock Rust tests
+intact. Use a private K fixture for an absent producer, document it and exclude
+it when linking. Exercise both refusal and successful handoffs.
+
+[GROUPS.tsv](GROUPS.tsv) gives the coordinator the same assignments by
+full Rust path. Needs lists production dependencies. The lead's test
+also consumes the repeat count from place. Each directory keeps its
+own check.sh, oracle, evidence and coverage for the assigned rows.
+The lead runs the names group from the crate root. Its production work
+is done. The repeat-count assertion in repeated_lines.rs uses the
+place implementation in the root overlay. The first published file assignments are fixed.
+The lead owns geometry, place and support. Tracks and sizing delivered
+their native adapters and handoff reports. Names, tracks, place, sizing
+and support have passed the joined native tests. A new writer needs a state
+change before starting work.
+
+## Frozen values and linking
+
+`shared.lsrk` is the only grid exchange schema, SHA-256
+`2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c`.
+It has no functions. With compiler 2f0700f0 stage it as a sibling and
+import the records in both the caller and the implementation. Use
+direct imports for read-only arguments and results in contract-free K
+functions. The same graph works on native and Wasm. See names/edge.lsrk
+and oracle/imports.lsrk for a GdLine example. The combined check passes
+all 30 records across files in both directions and checks all 198 fields
+on optimized native, sanitized native, Pilot and Wasm.
+
+Keep each declaration unique. Imports of records with nested or bool
+fields still fail. Edited records, imported signatures with contracts
+and generated owner libraries still need a join. For these targets,
+remove imports that the join resolves and concatenate once in this order.
+
+1. `vendor/layout/api/shared.lsrk` unchanged (La types), layout/unit and API
+   implementation files needed by the group, each once. This snapshot
+   includes vendor/layout/unit/{types,lib,distribution}.lsrk and
+   vendor/layout/api/core/{types,ratio,host,budget}.lsrk, followed by
+   vendor/layout/api/lengths/{core_power,percentage,calculation,resolve,style_forms}.lsrk
+   then vendor/layout/api/views/scroll.lsrk.
+   Do not duplicate them in group sources.
+2. Required base snapshot files once, then grid `shared.lsrk`.
+3. Production groups in table order, then the adapter entry points or tests.
+   List production files in each group’s SOURCES in dependency order.
+   Keep standalone owner declarations out of ordinary test joins. Their methods
+   should call the same K functions the replay exercises.
+
+Use Gd types, gd_ functions, GD_ constants and test_gd_ tests. Group-private
+cursors, storage and constructors stay local. Use Rust declaration order from
+zero for sum tags in shared records. Zero is a valid ID. Separate presence
+flags are 0 or 1. Ranges are half open, with inline before block and physical
+sides TRBL. Units are i32 raw 1/64 px, origins and sums i64, indices u32,
+byte totals u64. Margin mask order is inline start/end then block start/end.
+Preserve both limbs of wide weights. GdAlignment uses La AlignSelf order.
+ContentAlign is Start, End, Center, Between, Around, Evenly, Stretch.
+GdLine is Auto 0, Line 1, Span 2 or grid-line error 3. Convert to LaGridLine
+only after checking tag and range. Fields naming La values or collections
+by ID borrow a slot in the frame's typed tables. A slot is relative to one
+owner. Carry the frame generation through suspension and check it on reentry.
+
+## Assignments in dependency order
+
+Paths are relative to layout/grid/src with .rs omitted unless marked tests/.
+One writer per row. Standalone differential work can begin in parallel.
+The Needs column gives direct integration dependencies in addition to the
+layout/api plan. Rust free functions take the gd_ prefix. Methods use
+gd_receiver_method in snake case. Keep Rust parameter order, replace a
+mutable receiver by edit and pass borrowed vectors by slice or arena.
+Use LaRefusal for solver errors. The table names the exchange values.
+
+| Writer | Files | Needs | K interface to other groups |
+|---|---|---|---|
+| names | named_lines, tests/grid_solver/repeated_lines.rs | place for the test's repeat count | GdNames owns UTF-8 names, occurrences and extracted sizes. gd_valid_name, split, from_areas, merge, resolve calls return GdLine or GdPair. |
+| geometry (lead) | style, geometry | API core and lengths | gd_as_self, gd_resolve_alignment and gd_item_alignment return alignment tags or GdAlignment. gd_box_geometry_new and gd_item_geometry_new build GdBoxGeometry and GdItemGeometry. Supply physical/logical conversion, union, edges, ratio, baseline, natural sizing, stretch and keyword helpers. |
+| tracks | tracks | API lengths and unit | gd_counting_breadth, gd_unit, gd_share, gd_add_fr_weight, gd_fr_remainder_expand, GdBreadth and GdTrack constructors, GdContribution, intrinsic stage methods, GdPlannedTracks and GdSpread step over track arenas. |
+| place (lead) | repeat, placement | geometry, tracks | GD_MAX_GRID_TRACKS=4096. gd_auto_repeat_count, GdRepeatPlan step/count/fit_range/track returning GdTrackIndex. GdPlacement new/step/retire, gd_item_range, positioned_lines. Publish bounds, GdItem order, OOF keys and coverage. |
+| sizing | sizing, tests/grid_solver/fractional_tracks.rs | tracks, place, geometry | GdAxisSizing new/step returns GdProgress, contribution_need (None, MinOnly, Full), contribution, area returning GdArea, track_span, positioned_edge, definite-pass checks and gd_finalize_simple_tracks. |
+| position | position | geometry | GdPositioned new, needs_intrinsic, shrink, static_entry returning LaOutOfFlow, offset returning LaLayoutPoint. |
+| lanes (lead) | lanes, tests/grid_lanes.rs | geometry, tracks, place | GdLanesFrame new/step/can_bookmark. Supply gd_pick_lane returning GdLanePick, tolerance, span, cursor, bitset, extent, geometry, child_solver and definite tracks helpers to lane_updates. Test incremental paths when linked. |
+| support (lead) | simple_inline/support, tests/grid_solver/empty_baseline.rs | geometry | GdPrebuilt and GdChildFragments guard operations, GdColPlace parsing, GdPlacedGridItem, edge/min/intrinsic helpers, empty and leaf solve, pool reset on GdFrame. |
+| lane_updates | lanes/incremental | lanes, support | gd_try_answer_cold_grid_lanes returns GdColdResult. Read LaLanesRecord, stage checkpoints, observations and child replacements, publish after a complete append, patch or cold solve. |
+| patch | simple_inline/patch_env, simple_inline/patch, tests/grid_solver/incremental_patch.rs | geometry, tracks, sizing, support | GdCell placement, gd_try_patch_prev_grid returns GdColdResult. Own validation, dense/sparse patch and rollback. |
+| simple | simple_inline | support, sizing, lane_updates, patch | gd_try_answer_cold_grid takes question, context, cold state and edited LaBudget. Return GdColdResult with observation rollback on decline/refusal. |
+| frame | lib, oof, tests/grid_solver.rs | all solver groups | GdFrame, gd_register_grid, gd_register_measured_grid, gd_frame_new, step returning LaStepResult, finished_children, pooling, release and cold hooks. Own OOF queue, position_next, ask_positioned, place_child and publish. |
+
+The repeat count case consumes place but no solver depends on names. The
+support writer implements reset against the shared frame slot. Frame exposes
+a reset action for its private fields. Avoid linking a second solver to test
+a leaf. Supply concrete traces in each directory for combined tests.
+
+## Ownership and failure
+
+* One independent GdNames per axis owns name bytes, unique sorted lines
+  and explicit extent. Construct into fresh storage. Release it on refusal,
+  clone by value and merge into a fresh draft before replacing the old table.
+  Text loans end at return. No solver hold is attached to a resolved edge.
+* API owns tree, style and calculation tables, spaces, arena, child lists,
+  observed runs, job queue and publication. Grid borrows through a validated
+  step context. Frame owns the question, phase and pending discriminant
+  (none, contribution, fit inline, layout, positioned intrinsic, positioned
+  layout), geometry and all subproblem slots. Only the current step charges
+  LaBudget before work. Report remaining credit and progress on normal
+  refusal. Discard unpublished work after traps, charge unknown.
+* Place owns collection, stable ordering, cursors, sparse occupancy and
+  coverage until retirement. Preserve partial first-axis progress if axis
+  two fails. Probe and mark have separate 64-cell charges. Transfer retired
+  maps to the arena for bounded cleanup. Sizing owns per-axis tracks,
+  prefix tables, groups, baseline buckets and flex state. Tracks owns
+  spread and planned updates within that axis. Geometry and position retain
+  no fragments. Release these drafts with their enclosing frame.
+* Frame owns row measurements, untransferred laid-out holds, pending
+  children, baselines, scroll and OOF queues. Transfer each child hold once
+  into the list or release through the arena. On cancellation retire the
+  held suffix, measured IDs and placement maps. GdChildFragments drains
+  retained and root holds. Reset all repeat flags before reuse. Lanes
+  owns its own child walk, running positions, records and checkpoints.
+  Keep completed children only when bookmarking is valid.
+* Cold dispatch keeps an observation mark. Support owns prebuilt holds up
+  to explicit transfer. Patch and lane_updates stage edits under the API
+  transaction. Restore marks and release drafts on decline, cancellation
+  or refusal. Only a completed answer transfers one root hold to the job.
+  Never replace the previous publication on a failed step. Recheck rollback,
+  retry and one-credit schedules with the real arena before integration.

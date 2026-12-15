@@ -1,0 +1,136 @@
+# Game core content
+
+This is the content group's interface in the ordered game core join.
+
+## Build and evidence
+
+Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. A clean run builds the
+joined library for native64 and wasm32, checks Lean, rebuilds the Rust
+oracle offline, compares the committed vectors and runs the Cargo suites
+on a scratch copy. The first output line names the directory with the logs.
+The tests in the copy remain unchanged. The four harvest modules append
+accessors to additional copies for fixture access. Each committed vector
+line ends in a vertical bar, including lines with empty byte fields.
+The adapter and native reference streams are also compared byte for byte.
+
+Use `./check.sh build` without a Rust tree. Use `./check.sh bench` to print
+the nine raw pairs for 20,000 content hashes per sample. Use
+`oracle/sample.sh` for the additional kmutate sweep, default six seeded
+edits per implementation file with two workers. Set SAMPLE_SIZE and
+SAMPLE_JOBS to change those bounds. The sweep writes TSV logs under
+CARGO_TARGET_DIR and checks the unmodified copy first. It reuses the
+production provider definitions needed by content. The main check tests
+each targeted edit in a separate copy of the affected K functions.
+
+## Ownership and scope
+
+K owns the following work at the adapter boundary. The remaining Rust
+work is excluded from the ported behavior.
+
+| File | K called at run time | Rust or other owner |
+|---|---|---|
+| authoring | Listing eligibility, numeric wrapper classification, extent and default validation, duplicate command checks, column sort selection, node equality and interning index, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph, outer command tool iteration and extent error prefix |
+| authoring/command_value | Complete byte walk, path and offset, integer bounds, real comparison, shortest decimal output and exact error text | Adapter packs borrowed descriptions and returns the UTF-8 bytes as a String |
+| content | Computed and supplied registration descriptors, initialization gates, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, reuse and due prefix, seeded registration flag | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world, debug work counters, fault effects and queue payloads |
+| look_read | Bake validation, provider choice, declaration and identity, lookup, dependency flags and read result | Listing constants, type-specific decode, actual dependency recorder and scope error delivery |
+| look_rows | Directory insertion, replacement and spelling collisions, change comparison, transport validation, digest, header, duplicate readers, row order, key, reader lookup and canonical comparison | Generic materialization and serialization, typed Rc table, decoder functions, counters and publication in the simulation |
+
+The standalone K session additionally supports detached initialization,
+reuse on restore, stable admission, work counters, the Blob makers and
+resolver variants, and u32 publication to the world pool. The K look part
+reader supports the primitive codecs, byte vectors, the low-bit fixture and
+text. Those specializations have direct K tests. The adapter does not
+replace arbitrary game functions with fixture-specific implementations.
+A per-thread trace in the generated bindings records the first content
+entry reached by each Cargo test. A passed case without a call is reported
+separately. This evidence does not establish that all paths use K.
+
+The caller supplies exclusive storage for the call. K lays out the
+directory, canonical bytes, scratch stack and session table and selects
+the live prefix. Scratch belongs to the operation, including on failure.
+Discard a detached candidate on failure or trap. The host owns allocation,
+retention and release of its backing buffers. See NOTES.md for the handoff.
+
+## Interface by source
+
+A description consists of the header and the word arrays below. Text
+spans carry a low u32 offset and high u32 length. The command reader
+projects the same nodes into six-word rows and tag/child pairs. Traits
+are specialized as data and plans. The last four rows are re-exports
+whose generic implementation belongs to game data.
+
+| Rust item | K counterpart | Owner | Definition |
+|---|---|---|---|
+| module `authoring` | `gc_authoring_*` | Description | src/authoring.rs#1 |
+| trait `authoring::LookRow` | `GcAuthoringLookRow (specialize)` | Description | src/authoring.rs#16 |
+| assoc const `authoring::LookRow::BAKE` | `gc_authoring_look_row_BAKE` | Description | src/authoring.rs#18 |
+| trait `authoring::Authored` | `GcAuthoringAuthored (specialize)` | Description | src/authoring.rs#26 |
+| function `authoring::Authored::list` | `gc_authoring_authored_list` | Description | src/authoring.rs#28 |
+| assoc const `authoring::Authored::BAKE` | `gc_authoring_authored_BAKE` | Description | src/authoring.rs#30 |
+| function `authoring::Authored::bake` | `gc_authoring_authored_bake` | Description | src/authoring.rs#32 |
+| trait `authoring::Listing` | `ordered listing rows and gc_authoring_listing_*` | Description | src/authoring.rs#38 |
+| function `authoring::Listing::params` | `gc_authoring_listing_params` | Description | src/authoring.rs#43 |
+| function `authoring::Listing::rows` | `gc_authoring_listing_rows` | Description | src/authoring.rs#45 |
+| function `authoring::Listing::looks` | `gc_authoring_listing_looks` | Description | src/authoring.rs#47 |
+| struct `authoring::Declared` (name, kind, code, path, facts, file, line) | `assets, 7 words per declaration` | Description | src/authoring.rs#61 |
+| function `authoring::describe` | `gc_authoring_describe` | Description | src/authoring.rs#80 |
+| constant `authoring::FORMAT` | `GC_AUTHORING_FORMAT` | Description | src/authoring.rs#97 |
+| struct `authoring::Description` (format, hz, chance, lists, columns, tools, nodes, assets) | `GcAuthoringDescription` | Description | src/authoring.rs#104 |
+| struct `authoring::Asset` (name, kind, code, path, facts, file, line) | `assets, 7 words per asset` | Description | src/authoring.rs#124 |
+| struct `authoring::Listed` (id, path) | `lists, 2 words per entry` | Description | src/authoring.rs#140 |
+| struct `authoring::Column` (id, list, name, short, sort, node) | `columns, 6 words per entry` | Description | src/authoring.rs#150 |
+| enum `authoring::Sort` &nbsp; Saved, SavedByEngine, Derived, DerivedByEngine, Look, Resource, Content | `gc_content_sort, column word 4` | Description | src/authoring.rs#164 |
+| struct `authoring::Tool` (role, node, path) | `tools, 3 words per entry` | Description | src/authoring.rs#178 |
+| enum `authoring::Role` &nbsp; Args, Input, Params, Row, Look, LookKey, Commands | `tools word 0` | Description | src/authoring.rs#186 |
+| enum `authoring::Node` &nbsp; Leaf (0), Str (0), Seq (item, cap), Array (item, n), Option (0), Record (0, 1, 2, 3), Enum (0, 1, 2), Hint (node, extent, step, group, kind) | `nodes, 9 words per entry` | Description | src/authoring.rs#200 |
+| enum `authoring::Form` &nbsp; Named, Positional, Unit | `record node word 3` | Description | src/authoring.rs#240 |
+| struct `authoring::Member` (tag, name, node, defaulted, default, unit) | `members, 6 words per entry` | Description | src/authoring.rs#259 |
+| function `authoring::Description::numeric_kind` | `gc_authoring_description_numeric_kind` | Description | src/authoring.rs#404 |
+| function `authoring::Description::check_command_extents` | `gc_authoring_description_check_command_extents` | Description | src/authoring.rs#419 |
+| function `authoring::Description::commands` | `gc_authoring_description_commands` | Description | src/authoring.rs#466 |
+| function `authoring::Description::declare` | `gc_authoring_description_declare` | Description | src/authoring.rs#481 |
+| function `authoring::Description::digest` | `gc_authoring_description_digest` | Description | src/authoring.rs#498 |
+| function `authoring::Description::export` | `gc_authoring_description_export` | Description | src/authoring.rs#505 |
+| function `authoring::Description::unchecked` | `gc_authoring_description_unchecked` | Description | src/authoring.rs#515 |
+| function `authoring::Description::digest_without_names` | `gc_authoring_description_digest_without_names` | Description | src/authoring.rs#524 |
+| function `authoring::Description::check_command_value` | `gc_authoring_description_check_command_value` | Description | src/authoring/command_value.rs#42 |
+| struct `Content` | `GcContent` | Source or session | src/content.rs#11 |
+| function `Content::seed_duplicate_resolutions` | `gc_content_seed_duplicate_resolutions` | Source or session | src/content.rs#36 |
+| function `Content::world_constructions` | `gc_content_world_constructions` | Source or session | src/content.rs#42 |
+| function `Content::add` | `gc_content_add` | Source or session | src/content.rs#46 |
+| function `Content::each` | `gc_content_each` | Source or session | src/content.rs#53 |
+| function `Content::add_seeded` | `gc_content_add_seeded` | Source or session | src/content.rs#71 |
+| struct `ContentWork` (setups, makers, resolutions, decoded, hashed, encoded) | `GcContentWork` | Source or session | src/content.rs#79 |
+| function `Registration::computed` | `gc_registration_computed` | Source or session | src/content.rs#270 |
+| function `Registration::supplied` | `gc_registration_supplied` | Source or session | src/content.rs#285 |
+| function `Registration::content_seeded` | `gc_registration_content_seeded` | Source or session | src/content.rs#367 |
+| function `Sim::content` | `gc_sim_content` | Source or session | src/content.rs#522 |
+| function `Sim::content_work` | `gc_sim_content_work` | Source or session | src/content.rs#592 |
+| struct `authoring::LookBake` | `GcAuthoringLookBake` | Bake | src/look_read.rs#6 |
+| function `authoring::LookBake::new` | `gc_authoring_look_bake_new` | Bake | src/look_read.rs#14 |
+| function `authoring::LookBake::description` | `gc_authoring_look_bake_description` | Bake | src/look_read.rs#24 |
+| function `authoring::look_bake` | `gc_authoring_look_bake` | Bake | src/look_read.rs#29 |
+| function `GlobalOut::look_row` | `gc_global_out_look_row` | Bake | src/look_read.rs#80 |
+| function `Out::look_row` | `gc_out_look_row` | Bake | src/look_read.rs#97 |
+| function `ViewTick::look_row` | `gc_view_tick_look_row` | Bake | src/look_read.rs#103 |
+| struct `LookRows` | `GcLookRows` | Session rows | src/look_rows.rs#11 |
+| function `LookRows::work` | `gc_look_rows_work` | Session rows | src/look_rows.rs#27 |
+| function `LookRows::set` | `gc_look_rows_set` | Session rows | src/look_rows.rs#32 |
+| function `Sim::lend_look_rows` | `gc_sim_lend_look_rows` | Session rows | src/look_rows.rs#76 |
+| struct `LookPart` | `GcLookPart` | Session rows | src/look_rows.rs#112 |
+| function `LookPart::decode` | `gc_look_part_decode` | Session rows | src/look_rows.rs#169 |
+| function `LookPart::digest` | `gc_look_part_digest` | Session rows | src/look_rows.rs#173 |
+| function `LookPart::read` | `gc_look_part_read` | Session rows | src/look_rows.rs#181 |
+| `authoring::LookKind` | `game look descriptor` | Game data | src/authoring.rs |
+| `authoring::Row` | `specialized row codec` | Game data | src/authoring.rs |
+| `authoring::TableKind` | `game table descriptor` | Game data | src/authoring.rs |
+| `authoring::TableRow` | `specialized table row codec` | Game data | src/authoring.rs |
+
+## Size accounting
+
+The six files in join total 1,659 lines of production K. The oracle
+harness is 1,449 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 907 lines including its overlay
+and test script. These counts exclude vectors, logs, the group check
+driver and generated bindings. Neither harness nor adapter is ported code.

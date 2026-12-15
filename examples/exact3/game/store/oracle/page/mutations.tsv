@@ -1,0 +1,12 @@
+slab_retain	slots[id]=refs+1	slots[id]=refs
+slab_release	slots[id]=refs-1	slots[id]=refs
+slab_shared	return refs>1 and	return refs>2 and
+slab_reuse	return as_u64(id)	return GS_NEW_BYTES|as_u64(id)
+slab_limit	if pooled<GS_POOL:	if pooled<=GS_POOL:
+slab_drain	spare=id	spare=GS_NONE
+slab_drop_pending	if refs==0 or refs>=4294967295:	if refs>=4294967295:
+slab_reserve	if id>=limit or not slots.push(1):	if id>=limit or not slots.push(2):
+slab_capacity	id>=limit or not slots.push(1)	id>limit or not slots.push(1)
+slab_snapshot_hole	if next==GS_NONE: continue	if next==0: continue
+slab_snapshot_undo	slots[id]=slots.at(id)-1	slots[id]=slots.at(id)
+slab_snapshot_prefix	for j in 0..<i:	for j in 0..<1:

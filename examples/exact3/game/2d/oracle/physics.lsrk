@@ -1,0 +1,91 @@
+fn g2_check_layerbytes(s: Slice[u8]) -> bool:
+	return g2_layer_bytes(count: g2_w(s:, i: 0), w: g2_w(s:, i: 1), h: g2_w(s:, i: 2))==as_u64(g2_w(s:, i: 3))
+
+fn g2_check_layer(s: Slice[u8]) -> bool:
+	var words: FixedArray[u32, 6]=fixed_new()
+	let linear=g2_w(s:, i: 1)
+	let code=g2_layer_region(layer: g2_w(s:, i: 0), count: 2, aw: 3, ah: 2, x: g2_w(s:, i: 4), y: g2_w(s:, i: 5), w: g2_w(s:, i: 6), h: g2_w(s:, i: 7), linear:, flip: g2_w(s:, i: 2), edit words: words.as_mut_slice())
+	if g2_w(s:, i: 3)==1: return code==279
+	if code!=0: return false
+	for i in 0..<6:
+		if words[i]!=g2_w(s:, i: 8+i): return false
+	var pixels: FixedArray[u8, 48]=fixed_new()
+	for i in 0..<48: pixels[i]=as_u8(i+linear)
+	if g2_layer_sample(meta: words[5], sample: words[4], w: 3, h: 2, pixels: pixels.as_slice())!=g2_w(s:, i: 14): return false
+	return g2_layer_sample(meta: 1, sample: words[4], w: 3, h: 2, pixels: pixels.as_slice())==g2_w(s:, i: 15)
+
+fn g2_check_defaults(s: Slice[u8]) -> bool:
+	var settings: FixedArray[u32, 3]=fixed_new()
+	if not g2_defaults(edit settings: settings.as_mut_slice()): return false
+	for i in 0..<3:
+		if settings[i]!=g2_w(s:, i:): return false
+	return true
+
+fn g2_check_credit(s: Slice[u8]) -> bool:
+	var c: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<3: c[i]=g2_w(s:, i:)
+	if g2_admit(edit credit: c.as_mut_slice(), slots: g2_w(s:, i: 3), entries: g2_w(s:, i: 4))!=(g2_w(s:, i: 7)!=0): return false
+	for i in 0..<3:
+		if c[i]!=g2_w(s:, i: i+5): return false
+	return true
+
+fn g2_check_entries(s: Slice[u8]) -> bool:
+	return g2_entries(has_ring: g2_w(s:, i: 0), capacity: g2_w(s:, i: 1), blocked: g2_w(s:, i: 2))==g2_w(s:, i: 3)
+
+fn g2_check_generation(s: Slice[u8]) -> bool:
+	var a: FixedArray[u32, 7]=fixed_new()
+	var b: FixedArray[u32, 7]=fixed_new()
+	for i in 0..<7:
+		a[i]=g2_w(s:, i:)
+		b[i]=g2_w(s:, i: i+7)
+	return g2_generation(a: a.as_slice(), b: b.as_slice())==(g2_w(s:, i: 14)!=0)
+
+fn g2_check_clock(s: Slice[u8]) -> bool:
+	let tick=g2_wide(s:, i: 0)
+	let phase=g2_w(s:, i: 2)
+	return g2_display_tick(tick:, phase:)==g2_wide(s:, i: 3) and g2_display_phase(tick:, phase:)==g2_w(s:, i: 5)
+
+fn g2_check_pixel(s: Slice[u8]) -> bool:
+	var table: FixedArray[u32, 4]=fixed_new()
+	table[0]=1
+	table[2]=65529
+	table[3]=0x3f000000
+	let layer=g2_w(s:, i: 0)
+	var pair: FixedArray[u32, 2]=fixed_new()
+	let code=g2_parallax_add(layer:, factor: g2_w(s:, i: 1), table: table.as_slice(), edit pair: pair.as_mut_slice())
+	if code==0 and (pair[0]!=layer or pair[1]!=g2_w(s:, i: 1)): return false
+	if (code!=0)!=(g2_w(s:, i: 2)!=0): return false
+	if g2_parallax(layer:, table: table.as_slice(), ignore: true)!=0x3f800000: return false
+	return g2_parallax(layer:, table: table.as_slice(), ignore: false)==g2_w(s:, i: 3)
+
+fn g2_check_arrived(s: Slice[u8]) -> bool:
+	var a: FixedArray[u32, 7]=fixed_new()
+	var bytes: FixedArray[u8, 48]=fixed_new()
+	for i in 0..<7: a[i]=g2_w(s:, i:)
+	for i in 0..<48: bytes[i]=s[i+28]
+	if not g2_arrived(edit bytes: bytes.as_mut_slice(), placement: a.as_slice()): return false
+	for i in 0..<48:
+		if bytes[i]!=s[i+76]: return false
+	return true
+
+fn g2_check_lib(s: Slice[u8]) -> bool:
+	let enabled=g2_w(s:, i: 0)!=0
+	if g2_fault(debug: enabled, flags: g2_w(s:, i: 1), bit: g2_w(s:, i: 2))!=(g2_w(s:, i: 3)!=0): return false
+	var rgba: FixedArray[u8, 12]=fixed_new()
+	for i in 0..<12: rgba[i]=255
+	rgba[g2_w(s:, i: 5)]=0
+	return g2_cutout(enabled:, rgba: rgba.as_slice())==(g2_w(s:, i: 4)!=0)
+
+fn g2_check_view(s: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 20]=fixed_new()
+	dst[16]=99
+	if not g2_pixel_view(x: g2_w(s:, i: 0), y: g2_w(s:, i: 1), z: g2_w(s:, i: 2), snap: g2_w(s:, i: 3)!=0, seed: g2_w(s:, i: 4)!=0, edit dst: dst.as_mut_slice().take_mut(16)): return false
+	for i in 0..<16:
+		if dst[i]!=s[20+i]: return false
+	return dst[16]==99
+
+@export_abi
+pub fn test_g2_short_view() -> bool:
+	var dst: FixedArray[u8, 15]=fixed_new()
+	if g2_pixel_view(x: 9, y: 7, z: 8, snap: true, seed: true, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0

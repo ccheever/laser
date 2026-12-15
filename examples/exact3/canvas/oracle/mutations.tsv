@@ -1,1 +1,88 @@
 text-scan	code==62	code==63
+magic	0x44324345	0x44324344
+operand-limit	limit: 26	limit: 0
+object	ids[used]=canvas_id(x)	ids[used]=0
+append	at: pos,v: code	at: pos,v: 0
+padding	bits==6	bits==4
+surrogate	return 65533	return 63
+pair	lo>=56320	lo>=57344
+array	write+=4+size	write+=4
+frame	frame=1	frame=0
+causes	c&other	c|other
+composite	k==9	k==8
+message	dst[pos]=58	dst[pos]=59
+matrix	t.c*m.f	t.c*m.e
+inverse	1.0/canvas_matrix_det	2.0/canvas_matrix_det
+baseline	(raw[7]-raw[8])	(raw[7]+raw[8])
+estimate	n*size*0.5	n*size*0.25
+squeeze	scale=max_width/width	scale=width/max_width
+pixels	pixels*4	pixels*3
+rectangle	if ok: return true	if ok: return false
+through	u=(x*a+y*c)+e	u=(x*a+y*c)-e
+opposite	dst[0]=t.d/det	dst[0]=t.a/det
+save	frame+=12	frame+=0
+style	k<8 and v<=0.0	k<8 and v<0.0
+dash	n%2==1	n%2==0
+transform	step.d=a[1]	step.d=a[0]
+path	code: code+39	code: code+38
+rect	i==1 or i==2	i==1 or i==3
+pending	if tag==3: state=1	if tag==3: state=0
+release	op==6 and tag==2	op==6 and tag==3
+subscription	rows[p]==1 and canvas_bits	rows[p]==2 and canvas_bits
+zero-image	the image is zero-sized	the image is ready
+units	4.0/3.0	3.0/4.0
+family	if quoted: return 0	if quoted: return 1
+bold	b"bold "	b"BOLD "
+font-size	k< -6 or k>20	k< -6 or k>0
+sweep-angles	e=s-canvas_TAU	e=s+canvas_TAU
+tangent	4.0/3.0*base_m_tan	2.0/3.0*base_m_tan
+collinear	1.0/4096.0*l1*l2	0.0*l1*l2
+corner	0.5522847498307934	0.55
+mirror	mirror=mirror^3	mirror=mirror^2
+reflect	path.x+(path.x-cx)	path.x-(path.x-cx)
+arc-end	dst[n-2]=px	dst[n-2]=py+1.0
+svg-number	if not any: return bad	if not any: return 0.0
+array-empty	bytes==0 or bytes%4!=0	bytes==1 or bytes%4!=0
+array-width	pixels%as_u64(w)!=0	pixels%as_u64(w)==0
+array-height	has_height and rows!=as_u64(h)	has_height and rows==as_u64(h)
+draw-target	target+(low-start)*scale	target-(low-start)*scale
+draw-negative	start+=span	start-=span
+pixel-order	as_u32(pixels[pos])<<24	as_u32(pixels[pos])<<16
+pixel-dirty	if size>limit-x: size=limit-x	if size>limit-x: size=0.0
+host-position	x-width*canvas_align_fraction	x+width*canvas_align_fraction
+extent	k==7 or k==9	k==7 or k==8
+alpha-byte	if not exact: alpha=f64_round(alpha*255.0)/255.0	if exact: alpha=f64_round(alpha*255.0)/255.0
+hex-digit	return as_u8(87+n)	return as_u8(86+n)
+alpha-places	byte/255.0*scale	byte/254.0*scale
+wide-link	if not linked or color_is_hdr	if linked or color_is_hdr
+to-p3	let out_pixel=color_srgb8_to_p3(c)	let out_pixel=color_p3_8_to_srgb(c)
+to-srgb	let converted=color_p3_8_to_srgb(c)	let converted=color_srgb8_to_p3(c)
+list-version	this host reads 1	this host reads 2
+list-name	b"unknown opcode "	b"unknown op "
+list-count	b" operands"	b" operand"
+list-object	 before it was created	 after it was created
+list-index	offsets[count]=bad	offsets[count]=bad+1
+list-arity	if a==255 or dst.len==0	if a==254 or dst.len==0
+list-display	b"malformed canvas list: "	b"malformed list: "
+list-scalar	dst[n]=u32_to_f64(as_u32(pair))	dst[n]=u32_to_f64(0)
+layout-lines	i+1>=lines	i+1>lines
+layout-bytes	used+length>bytes	used+length>=bytes
+layout-round	mode: 3,frac: 3	mode: 3,frac: 2
+layout-escape	return lo%2==1	return lo%2==0
+layout-pixels	 pixels)	 px)
+writer-ops	((count+1)<<32)	((count+2)<<32)
+writer-capacity	if requested<8: return 8	if requested<8: return 7
+spacing-ex	em=value/2.0	em=value/3.0
+text-word	optimizeLegibility	optimizeLegibilitY
+raw-finite	i<values.len and canvas_finite(values[i])	i<values.len
+measure-letter	letter_px+letter_em*size	letter_px+letter_em
+font-dedupe	if same: return 0	if same: return -1
+iterator	canvas_record_word(raw:,index:)	canvas_record_word(raw:,index: 0)
+path-append	if not canvas_finite(m[j]): return (as_u64(1)<<32)|as_u64(pos)	if not canvas_finite(m[j]): return as_u64(pos)
+path-radius	if a[4]<0.0: return (as_u64(4)<<32)|as_u64(at)	if a[4]<0.0: return as_u64(at)
+rotation-sine	s: SvgDD(h: pair.y,l: 0.0)	s: SvgDD(h: pair.x,l: 0.0)
+radius-sign	side/sum<=scale	side/sum<scale
+image-resume	next[0]=used	next[0]=0
+seal	as_u64(operands)*8+8>canvas_SEAL_BYTES	as_u64(operands)*8+8>=canvas_SEAL_BYTES
+pattern	b"repeat-x")==0: return 1	b"repeat-x")==0: return 2
+gradient	if a[5]<0.0: return 3	if a[5]<0.0: return 2

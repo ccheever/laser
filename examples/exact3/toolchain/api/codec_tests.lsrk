@@ -13,3 +13,226 @@ pub fn test_tc_codec() -> bool:
 	if tc_parse(t: b"[1,]", edit s: s.as_mut_slice())!=0: return false
 	if tc_parse(t: b"\"\\udc00\"", edit s: s.as_mut_slice())!=0: return false
 	return tc_parse(t: b"\"\xc0\x80\"", edit s: s.as_mut_slice())==0
+
+fn tc_observation(request, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 512]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	let n=tc_run(t: request, edit s: cells.as_mut_slice(), edit tmp: scratch.as_mut_slice(), edit d: dst.as_mut_slice())
+	if n!=as_u64(expected.len)+1: return false
+	for i in 0..<expected.len:
+		if dst.at(i)!=expected.at(i): return false
+	return true
+
+pub fn test_tc_sdk_requests() -> bool:
+	facets no_gc, fuel
+	if not tc_observation(request: b"{\"op\":\"root\"}", expected: b"?ANDROID_HOME"): return false
+	if not tc_observation(request: b"{\"op\":\"root\",\"ANDROID_HOME\":null}", expected: b"?ANDROID_SDK_ROOT"): return false
+	if not tc_observation(request: b"{\"op\":\"jar\",\"allow\":true}", expected: b"?platforms/android-36/android.jar"): return false
+	if not tc_observation(request: b"{\"op\":\"jar\",\"allow\":true,\"exact\":false}", expected: b"?platforms"): return false
+	if not tc_observation(request: b"{\"op\":\"jar\",\"allow\":true,\"value\":[[\"android-37\",null]]}", expected: b"?platforms/android-37/android.jar"): return false
+	// Dropping the outstanding request is cancellation. A fresh call starts
+	// without an inherited candidate, including on an unreadable directory.
+	return tc_observation(request: b"{\"op\":\"jar\",\"allow\":true,\"value\":[]}", expected: b"Android SDK platform 36 is missing; run sdkmanager 'platforms;android-36'")
+
+// Invalid byte sequences and incomplete tokens cannot pass through a Rust str.
+pub fn test_tc_syntax() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 96]=fixed_new()
+	if tc_parse(t: b"\"\xed\xa0\x80\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\xe0\x9f\xbf\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\xf0\x8f\xbf\xbf\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\xf4\x90\x80\x80\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\xf5\x80\x80\x80\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\xe1\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\xc2\x7f\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\xe2\x80\xc0\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\xff\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"01", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"1e+", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"-", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"1.", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"0x", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"null 1", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"{\"a\",1}", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"{\"a\":}", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"[0,]", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"[0 1]", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"[\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"trux", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"fal", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\x0c", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\x1f\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\\q\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\\u00z0\"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"{1:1}", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"{]", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b"", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b" ", edit s: cells.as_mut_slice())!=0: return false
+	if tc_parse(t: b" \x09\x0d\x0a[-12.0e+3,0E-1,false,true,null,{},[]] ", edit s: cells.as_mut_slice())!=5: return false
+	if tc_parse(t: b"\"\xc2\x80\xe0\xa0\x80\xed\x9f\xbf\xf4\x8f\xbf\xbf\"", edit s: cells.as_mut_slice())!=5: return false
+	if tc_parse(t: b"\"\\/\\b\\r\\t\\f\\u00Af\\uD800\\uDC00\"", edit s: cells.as_mut_slice())!=5: return false
+	return true
+
+// The public request format admits misuse that Rust's types exclude.
+fn tc_refused(t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 768]=fixed_new()
+	var tmp: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	return tc_run(t:, edit s: cells.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: dst.as_mut_slice())==0
+
+pub fn test_tc_parser_edges() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 32]=fixed_new()
+	if tc_parse(t: b"\"\\", edit s: s.as_mut_slice())!=0: return false
+	if tc_parse(t: b"\"\\udbff\\udfff\"", edit s: s.as_mut_slice())!=5: return false
+	if tc_parse(t: b"\"\"", edit s: s.as_mut_slice())!=5: return false
+	var shortbuf: FixedArray[u32, 13]=fixed_new()
+	if tc_parse(t: b"\"\\u0000\"", edit s: shortbuf.as_mut_slice())!=1: return false
+	if tc_parse(t: b"[true,null]", edit s: s.as_mut_slice())!=5: return false
+	if tc_same(s: s.as_slice(), a: 10, b: 15): return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var w=tc_Writer(n: 0, escape: false)
+	if not tc_json(edit d: buf.as_mut_slice(), edit w:, s: s.as_slice(), a: 0): return false
+	if w.n!=4 or buf.at(0)!=110: return false
+	w.n=0
+	if tc_parse(t: b"[]", edit s: s.as_mut_slice())!=5: return false
+	if not tc_json(edit d: buf.as_mut_slice(), edit w:, s: s.as_slice(), a: 5): return false
+	if w.n!=2 or buf.at(1)!=93: return false
+	if tc_parse(t: b"256", edit s: s.as_mut_slice())!=5: return false
+	if tc_uint(s: s.as_slice(), a: 5, limit: 255): return false
+	if tc_parse(t: b"255", edit s: s.as_mut_slice())!=5: return false
+	return tc_uint(s: s.as_slice(), a: 5, limit: 255)
+
+pub fn test_tc_host_edges() -> bool:
+	facets no_gc, fuel
+	if not tc_observation(request: b"{\"op\":\"native\",\"os\":\"linux\",\"arch\":\"aarch64\"}", expected: b"aarch64-unknown-linux-gnu"): return false
+	if not tc_observation(request: b"{\"op\":\"native\",\"os\":\"windows\",\"arch\":\"x86_64\"}", expected: b"x86_64-pc-windows-msvc"): return false
+	if not tc_observation(request: b"{\"op\":\"native\",\"os\":\"macos\",\"arch\":\"aarch64\"}", expected: b"aarch64-apple-darwin"): return false
+	if not tc_observation(request: b"{\"op\":\"native\",\"os\":\"windows\",\"arch\":\"aarch64\"}", expected: b""): return false
+	if not tc_observation(request: b"{\"op\":\"native\",\"os\":\"linux\",\"arch\":\"arm\"}", expected: b""): return false
+	if not tc_observation(request: b"{\"op\":\"native\",\"os\":\"unknown\",\"arch\":\"x86_64\"}", expected: b""): return false
+	if not tc_observation(request: b"{\"op\":\"root\",\"ANDROID_HOME\":null,\"ANDROID_SDK_ROOT\":null,\"home\":null}", expected: b"null"): return false
+	if not tc_observation(request: b"{\"op\":\"root\",\"os\":\"windows\",\"ANDROID_HOME\":null,\"ANDROID_SDK_ROOT\":null,\"LOCALAPPDATA\":null,\"home\":\"a\"}", expected: b"\"a\\\\AppData/Local\\\\Android/Sdk\""): return false
+	if not tc_observation(request: b"{\"op\":\"root\",\"os\":\"linux\",\"ANDROID_HOME\":null,\"ANDROID_SDK_ROOT\":null,\"home\":[]}", expected: b"[65,110,100,114,111,105,100,47,83,100,107]"): return false
+	if not tc_observation(request: b"{\"op\":\"jar\",\"exact\":true,\"sdk\":\"x\"}", expected: b"x/platforms/android-36/android.jar"): return false
+	return true
+
+pub fn test_tc_host_and_request() -> bool:
+	facets no_gc, fuel
+	if not tc_refused(b"{\"op\":\"root\",\"ANDROID_HOME\":[65536]}"): return false
+	if not tc_refused(b"{\"op\":\"platform\",\"host\":\"x86_64-unknown-linux-gnu\",\"target\":\"unknown\"}"): return false
+	if not tc_refused(b"{\"op\":\"ota\",\"value\":[],\"rows\":[{}]}"): return false
+	if not tc_refused(b"{\"op\":\"resolve\",\"value\":\"x\",\"rows\":[{}]}"): return false
+	if not tc_refused(b"{\"op\":\"ota\",\"value\":[0],\"rows\":[]}"): return false
+	if not tc_refused(b"{\"op\":\"ota\",\"value\":1,\"rows\":[]}"): return false
+	if not tc_refused(b"{\"op\":\"update\",\"value\":[],\"sources\":[],\"from\":\"1.0.0\",\"to\":\"2.0.0\"}"): return false
+	if not tc_refused(b"{\"op\":\"update\",\"value\":\"\",\"sources\":[[\"x\"]],\"from\":\"1.0.0\",\"to\":\"2.0.0\"}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"File\",\"value\":[\"sha256\",\"x\",\"bytes\",0,\"executable\",false]}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"CatalogReleasePin\",\"value\":[\"sequence\",1,\"signed_at\",0,\"commit\",\"x\",\"status\",\"active\",\"record_sha256\",\"r\",\"core_sha256\",\"c\",\"core_bytes\",0]}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"Fetch\",\"value\":{\"origin\":\"a\",\"hash\":\"b\",\"cache\":\"c\",\"target\":0}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"Packed\",\"value\":{\"hash\":\"a\",\"raw_bytes\":2,\"archive_bytes\":-1,\"files\":{}}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"OsSupportPolicy\",\"value\":{\"required_ga_platforms\":[],\"conditional_ga_platforms\":[],\"post_1_0_platforms\":[],\"prior_minor_overlap_months\":1,\"deprecation_min_minors\":256,\"deprecation_min_months\":1}}"): return false
+	return true
+
+pub fn test_tc_private_shapes() -> bool:
+	facets no_gc, fuel
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"Pack\",\"value\":{\"directory\":\"a\",\"commit\":\"b\",\"target\":\"c\",\"origin\":\"d\"}}", expected: b"{\"directory\":\"a\",\"commit\":\"b\",\"target\":\"c\",\"origin\":\"d\"}"): return false
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"Fetch\",\"value\":{\"hash\":\"a\",\"origin\":\"b\",\"cache\":\"c\",\"target\":\"d\"}}", expected: b"{\"hash\":\"a\",\"origin\":\"b\",\"cache\":\"c\",\"target\":\"d\"}"): return false
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"OsSupportPolicy\",\"value\":{\"required_ga_platforms\":[],\"conditional_ga_platforms\":[],\"post_1_0_platforms\":[],\"prior_minor_overlap_months\":1,\"deprecation_min_minors\":255,\"deprecation_min_months\":1}}", expected: b"{\"required_ga_platforms\":[],\"conditional_ga_platforms\":[],\"post_1_0_platforms\":[],\"prior_minor_overlap_months\":1,\"deprecation_min_minors\":255,\"deprecation_min_months\":1}"): return false
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"Use\",\"value\":\"Hostless\"}", expected: b"\"Hostless\""): return false
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"Use\",\"value\":\"WebBuild\"}", expected: b"\"WebBuild\""): return false
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"Use\",\"value\":\"WebMotion\"}", expected: b"\"WebMotion\""): return false
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"Use\",\"value\":\"WebBake\"}", expected: b"\"WebBake\""): return false
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"Use\",\"value\":\"Browser\"}", expected: b"\"Browser\""): return false
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"Use\",\"value\":\"IosDeviceStamp\"}", expected: b"\"IosDeviceStamp\""): return false
+	if not tc_observation(request: b"{\"op\":\"wire\",\"type\":\"Use\",\"value\":\"IosSimStamp\"}", expected: b"\"IosSimStamp\""): return false
+	return true
+
+pub fn test_tc_duplicate_fields() -> bool:
+	facets no_gc, fuel
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"ReleaseHead\",\"value\":{\"sequence\":1,\"signed_at\":0,\"target\":\"x\",\"commit\":\"c\",\"record_sha256\":\"r\",\"core_sha256\":\"c\",\"core_sha256\":\"c\",\"signature\":\"s\"}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"Packed\",\"value\":{\"hash\":\"a\",\"raw_bytes\":2,\"raw_bytes\":2,\"archive_bytes\":1,\"files\":{}}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"CohortBuildPlan\",\"value\":{\"binary_version\":\"1\",\"toolchain_release\":\"2\",\"toolchain_release\":\"2\",\"toolchain_sha256\":\"c\",\"bundle_id\":\"d\"}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"ManualStep\",\"value\":{\"file\":\"f\",\"line\":42,\"line\":42,\"reason\":\"test\"}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"HostEnvironment\",\"value\":{\"has_xcode\":true,\"has_android_sdk\":false,\"has_remote_ios_host\":true,\"game_module\":true,\"game_module\":true}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"StabilityRow\",\"value\":{\"id\":\"x\",\"family\":\"x\",\"owner_llp\":\"x\",\"status\":\"frozen\",\"status\":\"frozen\",\"freeze_gate\":\"x\"}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"OsSupportPolicy\",\"value\":{\"required_ga_platforms\":[],\"conditional_ga_platforms\":[],\"post_1_0_platforms\":[],\"prior_minor_overlap_months\":1,\"prior_minor_overlap_months\":1,\"deprecation_min_minors\":255,\"deprecation_min_months\":1}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"CohortRefusal\",\"value\":{\"ReleaseNotFound\":{\"selector\":\"x\",\"selector\":\"x\"}}}"): return false
+	return true
+
+pub fn test_tc_exact_spans() -> bool:
+	facets no_gc, fuel
+	var version: FixedArray[u32, 12]=fixed_new()
+	if tc_parse(t: b"\"36\"", edit s: version.as_mut_slice())!=5: return false
+	let n=tc_number_part(s: version.as_slice(), a: 5, pos: 0)
+	if n.end!=2 or n.value!=36: return false
+	var s: FixedArray[u32, 21]=fixed_new()
+	if tc_parse(t: b"\"ManagedRust\"", edit s: s.as_mut_slice())!=5: return false
+	if tc_component_id(s: s.as_slice(), a: 5)!=10: return false
+	return not tc_escaped(127)
+
+pub fn test_tc_join() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 22]=fixed_new()
+	if tc_parse(t: b"[\"x\",\"y\"]", edit s: cells.as_mut_slice())!=5: return false
+	var d: FixedArray[u8, 3]=fixed_new()
+	var w=tc_Writer(n: 0, escape: false)
+	if not tc_join(edit d: d.as_mut_slice(), edit w:, s: cells.as_slice(), a: 5, sep: b","): return false
+	return w.n==3 and d.at(1)==44
+
+pub fn test_tc_exact_source_buffer() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 113]=fixed_new()
+	var d: FixedArray[u8, 256]=fixed_new()
+	var tmp: FixedArray[u8, 1]=fixed_new()
+	let n=tc_run(t: b"{\"op\":\"update\",\"value\":\"\",\"from\":\"1.0.0\",\"to\":\"2.0.0\",\"sources\":[[\"a\",\"x\"]]}", edit s: cells.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: d.as_mut_slice())
+	return n>1 and n<256
+
+// Nested type mismatches can survive equality of the outer container.
+pub fn test_tc_nested_types() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 48]=fixed_new()
+	if tc_parse(t: b"[[true],[null]]", edit s: s.as_mut_slice())!=5: return false
+	if tc_same(s: s.as_slice(), a: 10, b: 20): return false
+	if tc_parse(t: b"[1]", edit s: s.as_mut_slice())!=5: return false
+	if tc_strings(s: s.as_slice(), a: 5): return false
+	if not tc_uint(s: s.as_slice(), a: 10, limit: 1): return false
+	var empty: FixedArray[u32, 1]=fixed_new()
+	// Invalid UTF-8 must stop before an old object header is read.
+	empty[0]=7
+	var tmp: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return tc_run(t: b"\xff", edit s: empty.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: dst.as_mut_slice())==0
+
+pub fn test_tc_platform_end() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 32]=fixed_new()
+	var w=tc_Writer(n: 0, escape: false)
+	return not tc_ReleasePlatform(edit d: d.as_mut_slice(), edit w:, i: 5)
+
+// These inputs cannot be represented by the Value-based oracle. It
+// merges duplicate fields before a Rust struct visitor would see them.
+pub fn test_tc_record_rejections() -> bool:
+	facets no_gc, fuel
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"Fetch\",\"value\":null}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"Packed\",\"value\":false}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"CodemodEdit\",\"value\":{\"file\":\"x\",\"description\":\"a\",\"description\":\"b\",\"updated_content\":\"\"}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"CohortRefusal\",\"value\":{\"UnsupportedLinkedSurface\":{\"binary_version\":\"a\",\"surface\":\"x\",\"surface\":\"y\"}}}"): return false
+	return tc_refused(b"{\"op\":\"wire\",\"type\":\"OsSupportPolicy\",\"value\":{\"required_ga_platforms\":[],\"conditional_ga_platforms\":[],\"post_1_0_platforms\":[],\"prior_minor_overlap_months\":1,\"deprecation_min_minors\":1,\"deprecation_min_minors\":2,\"deprecation_min_months\":1}}")
+
+// Unknown unit names are refused before opening a quoted string.
+pub fn test_tc_enum_cursor() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 80]=fixed_new()
+	var d: FixedArray[u8, 1]=fixed_new()
+	var w=tc_Writer(n: 0, escape: false)
+	if tc_parse(t: b"[\"HostBuildMode\",\"StabilityStatus\",\"invalid\"]", edit s: cells.as_mut_slice())!=5: return false
+	let value=tc_at(s: cells.as_slice(), a: 5, i: 2)
+	for i in 0..<2:
+		let ty=tc_at(s: cells.as_slice(), a: 5, i:)
+		if tc_wire(edit d: d.as_mut_slice(), edit w:, s: cells.as_slice(), a: value, ty:): return false
+		if w.n!=0 or w.escape: return false
+	return true

@@ -1,0 +1,128 @@
+// Expand the schema with a LIFO of type, name, punctuation and tag tokens.
+// Even a full command choice fits. Only its selected branch expands further.
+fn gd_json(edit dst: Slice[u8], pos, root: u32) -> u32:
+	facets no_gc, fuel
+	var tokens: FixedArray[u32, 2048]=fixed_new()
+	tokens[0]=root
+	var top: u32=1
+	var p=pos
+	while top>0:
+		invariant top<=2048
+		top-=1
+		let t=tokens[top]
+		if t>=100000:
+			p=gd_name(edit dst: dst, pos: p, at: t-100000)
+		else if t>=1000:
+			p=gd_dec(edit dst: dst, pos: p, x: t-1000)
+		else if t>=100:
+			if p<dst.len: dst[p]=as_u8(t-100)
+			p+=1
+		else:
+			let k=as_u32(gd_meta[t*10])
+			let n=as_u32(gd_meta[t*10+1])
+			let base=gd_meta.read_u16_le(t*10+2)
+			if k<=4 or k==11:
+				p=gd_append(edit dst: dst, pos: p, text: b"\x22")
+				p=gd_name(edit dst: dst, pos: p, at: gd_meta.read_u16_le(t*10+8))
+				p=gd_append(edit dst: dst, pos: p, text: b"\x22")
+			else:
+				tokens[top]=225
+				top+=1
+				if k==8 or k==9 or k==10:
+					if k==8: p=gd_append(edit dst: dst, pos: p, text: b"{\x22vec\x22:")
+					if k==9: p=gd_append(edit dst: dst, pos: p, text: b"{\x22option\x22:")
+					if k==10:
+						p=gd_append(edit dst: dst, pos: p, text: b"{\x22array\x22:[")
+						p=gd_dec(edit dst: dst, pos: p, x: n)
+						p=gd_append(edit dst: dst, pos: p, text: b",")
+						tokens[top]=193
+						top+=1
+					tokens[top]=base
+					top+=1
+				else:
+					if k==6:
+						p=gd_append(edit dst: dst, pos: p, text: b"{\x22record\x22:[")
+					else:
+						p=gd_append(edit dst: dst, pos: p, text: b"{\x22variants\x22:[")
+					tokens[top]=193
+					top+=1
+					var comma=false
+					var branches=n
+					if k==6: branches=1
+					for i in 0..<branches:
+						let a=base+(branches-1-i)*7
+						if k!=6 and gd_cases[a+1]!=0: continue
+						if comma:
+							tokens[top]=144
+							top+=1
+						comma=true
+						var count=n
+						var first=base
+						if k!=6:
+							tokens[top]=193
+							tokens[top+1]=193
+							top+=2
+							count=as_u32(gd_cases[a+2])
+							first=gd_cases.read_u16_le(a+3)
+						for j in 0..<count:
+							let f=first+(count-1-j)*3
+							if j>0:
+								tokens[top]=144
+								top+=1
+							tokens[top]=193
+							tokens[top+1]=as_u32(gd_fields[f])
+							tokens[top+2]=144
+							tokens[top+3]=134
+							tokens[top+4]=100000+gd_fields.read_u16_le(f+1)
+							tokens[top+5]=134
+							tokens[top+6]=191
+							top+=7
+						if k!=6:
+							tokens[top]=191
+							tokens[top+1]=132
+							tokens[top+2]=144
+							tokens[top+3]=134
+							tokens[top+4]=100000+gd_cases.read_u16_le(a+5)
+							tokens[top+5]=134
+							tokens[top+6]=132
+							tokens[top+7]=144
+							tokens[top+8]=1000+as_u32(gd_cases[a])
+							tokens[top+9]=191
+							top+=10
+	return p
+
+pub fn gd_schema(edit dst: Slice[u8], replies: bool) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	if not replies:
+		p=gd_append(edit dst: dst, pos: p, text: b"// Generated from Rust wire declarations; run the frames generator.\x0aexport const frameSchema = {magic:\x22EGPU\x22,version:5,record:")
+		p=gd_json(edit dst: dst, pos: p, root: gd_Frame)
+		p=gd_append(edit dst: dst, pos: p, text: b"};\x0a")
+	p=gd_append(edit dst: dst, pos: p, text: b"// Generated from the Rust wire declarations; regenerate with the fixture generator.\x0aexport const replySchema = {magic:\x22EGRP\x22,version:1,record:")
+	p=gd_json(edit dst: dst, pos: p, root: gd_Reply)
+	return gd_append(edit dst: dst, pos: p, text: b"};\x0a")
+
+const gd_hex: Slice[u8]=b"0123456789abcdef"
+
+pub fn gd_corpus(edit w: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=gd_examples(t: gd_Command, web: true)
+	var p: u32=0
+	for i in 0..<n:
+		if gd_example(edit w: w, ordinal: i, mode: 0, web: true)!=0: return 0
+		if gd_encode(edit w: w, edit dst: buf, mode: 0, web: true)!=0: return 0
+		let len=w[2]
+		let end=len+4
+		if end*2>=dst.len-p: return 0
+		for j in 0..<end:
+			var x: u32=0
+			if j<4:
+				x=(len>>(8*j))&255
+			else:
+				x=as_u32(buf[j-4])
+			dst[p]=gd_hex[x>>4]
+			dst[p+1]=gd_hex[x&15]
+			p+=2
+		dst[p]=10
+		p+=1
+	return p

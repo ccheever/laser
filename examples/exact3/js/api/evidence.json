@@ -1,0 +1,113 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "entry": "./check.sh",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "setup": [
+    "rustc --version",
+    "clang -dumpversion"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "ad4250079346514497bcbde6e23c02d0963522488bbcdf28bed9a0cc65aa88b6",
+  "rung1": [
+    "$LASER verify $WORK/ja.lsrk --lean --target=native64 --json",
+    "$LASER build $WORK/ja.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libja.a"
+  ],
+  "native64": {
+    "approved": 305,
+    "residual": 209
+  },
+  "rung2": [
+    "cargo run --offline --locked --release -p exact-js-api --example ja_vectors",
+    "$LASER test $WORK/ja_tests.lsrk --json",
+    "$LASER verify $WORK/ja.lsrk --lean --target=wasm32 --json",
+    "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja.wasm",
+    "node $RUNNER/wasm.js $WORK/ja.wasm",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER verify $WORK/ja_plan.lsrk --lean --target=native64 --json",
+    "$LASER test $WORK/ja_tests.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json"
+  ],
+  "tests": 85,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "vectors_sha256": "4f2e189dcd668b93044f3f71b2d7d22e0e20bb39994fb67922b440727d1f8ebf",
+  "assertions": 947,
+  "rejected": [
+    "mode==3 and actor\tmode==3 and not actor",
+    "0x0304040304\t0x0304040404",
+    "index-=1\tindex-=0",
+    "return 67108864\treturn 67108865",
+    "tag==2 or tag==6\ttag==2 or tag==7",
+    "if tag==8: return 0\tif tag==7: return 0",
+    "[js:timeout]\t[js:late]",
+    " bytes)\t byte)",
+    "if depth==64\tif depth==63",
+    "r.pos!=data.len\tr.pos>data.len",
+    "if fault!=9: s.crossings=1\tif fault!=8: s.crossings=1",
+    "s.replacements+=1\ts.replacements+=2",
+    "s.draws=draws\ts.draws=0",
+    "args[0]!=6\targs[0]!=7",
+    "if tag>=6:\tif tag>=7:",
+    "plan_value_tag(root)!=6\tplan_value_tag(root)!=7",
+    "bits=as_u64(span.len)\tbits=0"
+  ],
+  "wasm32": {
+    "approved": 305,
+    "residual": 209,
+    "passed": 85
+  },
+  "native_plan": {
+    "approved": 603,
+    "residual": 306,
+    "tests": 85,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "boundaries": [
+    "$LASER test $WORK/ja_boundary.lsrk --json",
+    "$LASER build $WORK/ja_boundary.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja_boundary.wasm",
+    "node $RUNNER/wasm.js $WORK/ja_boundary.wasm"
+  ],
+  "extra_cases": 1,
+  "boundary_sha256": "a3dacbfa3f80b18dac5eb6506234c0c5212acefb96c89f546a571f39736d8d17",
+  "bridge_sha256": "2cd42db635ce75ffc62ad3578df8b2895f53d1e079706153f45cecabe03c5b85",
+  "rung3": [
+    "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a",
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-api",
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl",
+    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-api --example session",
+    "python3 oracle/mutate.py limited"
+  ],
+  "exact-js-api": {
+    "passed": 6,
+    "ignored": 0
+  },
+  "exact-js-ibex": {
+    "passed": 170,
+    "ignored": 1
+  },
+  "owner_traces": 2
+}

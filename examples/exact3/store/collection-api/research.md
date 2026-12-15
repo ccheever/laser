@@ -48,3 +48,226 @@ has decoded, at a cost of two extra words per item. Byte strings use a
 packed length and eight bytes per word. Refusal tags 24 and 25 remain
 retired. The oracle fixtures also run Rust's seeded failures, whose
 messages such as "decoder accepted a trailing byte" are expected.
+
+## Revised evidence rules
+
+[observed] After merging ede7efbc the lane compiler pin remained
+af0e038d40604495d1dd9d5f1d0fccee0baa4487. The merged base directory
+has no numbered release yet. The vector harvester compiles copies of the
+Rust test drivers with observation points, linking unmodified libraries.
+Source allocation metering excludes the observer. The origin observer
+records calls either side of the Rust tests' mutations, with the original
+port's response as the reference. The 1,440-case run observed 237 commits,
+124 committed sets and 126 missing-key refusals.
+
+[observed] The first revised check passed all 31 laser tests, 17 Wasm
+tests and ten mutations. Lean approved 896/1622 sites on both targets.
+The harness stores one little-endian operation byte, three u32 words
+(input length, error, answer length) and both payloads. Equal stateless
+vectors can share one replay. Generated fixture inputs and actual replay
+counts are separate fields in evidence.json.
+
+[observed] The adapter makes a separate scratch workspace, forwards through
+generated K bindings and keeps tests unchanged. The first run replaced
+digest_id, source::number::convert and Descriptor::validate_owners.
+All 69 API tests and 313 exact-collection tests passed, with 18 ignored.
+The dependent count includes one compile-fail doctest. Its SQLite, web,
+file and memory backends remain Rust. The adapter concatenates string
+parts for FFI and therefore bounds their total to a single slice.
+
+The descriptor and validation replay passed 74 three-arm tests. Native K
+matched 9,152 vectors after adding source conversion. Source plans hold
+resolved slots and field metadata. A counted input supplies arity before
+field decoding, so this representation has different visitation behavior
+from a callback iterator. Refusal rewinds staged words. At present, 256
+hash buckets cap initial storage and make collision chains linear in the
+worst case. The ordered-key encoder shrinks each reservation on success.
+
+[observed] Freestanding Wasm failed to link "__multi3" for checked u64
+text charges. Widening the two known-u32 lengths and multiplying them
+with explicit wrapping semantics fixed that failure. Both targets approved
+1,210 of 2,542 sites in this build. The 17 Wasm tests passed. Compiler
+update 1 adds flat integer record imports. Calls sharing CaReader across
+records and wire still pass editable records. The join remains necessary.
+The compiler changed during a long vector run. A subsequent full run
+must certify the new pin.
+
+## Current implementation
+
+[observed] The compiler moved to dc92ac9bdf9c69cb80b57c2959c232341494323a.
+Flat integer record declarations can now be imported. Editable record
+arguments still cannot cross the module boundary. For example, wire and
+records pass CaReader and CaWriter in both directions. The directory
+cursor contains records and the map contains a flag. Keep the one types
+file and ordered join. There is no numbered base snapshot or store API
+implementation in this merge.
+
+K supplies the functions normally provided by Vec, a collision-checked
+key table, ordered leaves, packed UTF-8 comparison and storage, decimal
+conversion, SHA-256, formatting, and bounded byte readers and writers.
+store.lsrk mirrors the needed exact-store-api limits and refusal mapping.
+Layout requests replace calls to the Rust Access trait. A host returns
+the result of a multi-key read or a single-entry range probe. A request
+has no callback continuation after an I/O failure. The Rust trait has
+no separate cancellation event. Discarding an unpublished session drops
+its pending writes.
+
+[observed] The Unicode Debug range boundaries in messages.lsrk are data
+from the reference Rust toolchain. Starting at U+0080, record the scalar
+when the predicate char::escape_debug().count() != 1 changes. K uses a
+binary search on those little-endian u32 boundaries and handles ASCII
+escapes directly. ProductLinks diagnostics include combining characters,
+controls and quotes. OtherApp prints raw strings. The table depends on
+the Unicode version of the reference compiler.
+
+[observed] K stages edits in statement order and combines repeated keys.
+A missing key, stale expected operation, duplicate Add and failed Set
+are different results. A fence persists until successful reopen. A
+projected origin uses primary-to-position and position-to-row indexes.
+The original tests predominantly use primary order. The private work
+driver counts a head read, four visits per staged point and a head plus
+one visit per committed key. There is no evidence for concurrent use.
+A successful edit keeps earlier row storage in the session. Empty leaves
+are recycled but old arena prefixes are only reclaimed at session reset.
+This can use more retained memory than Rust in a long-lived origin.
+The ordered implementation uses one comparator for byte handles and
+another for u32. Equality of opaque payloads means identity of handles.
+
+[observed] Forward source requests distinguish an absent next item from
+a null option. The first field refusal is saved until the arity check,
+which stops at the first extra field. The oracle captured the original
+visits for eight counted inputs. The largest duplicate input is over
+16 MiB. Both implementations stop after two records. Rust's global
+allocator meter covers Rust allocations only. It cannot certify the K
+lease high-water mark. K also accepts a counted snapshot when the caller
+already has one. The two forms share field conversion and key checks.
+
+## Replay limits and failures
+
+[observed] The initial 131072-word Pilot probe of the full generated
+origin trace was stopped after more than 15 CPU minutes with no result.
+Pilot copies slices across calls. Full unfenced Rust windows make useful
+checkpoints for the next chunk. The previous window and returned head
+are compared before each checkpoint. The private ascending setup adds
+eight distinct keys per call. For Pilot, use independent consecutive
+batches with the preceding Rust head and the three batches bracketing
+the middle seek for the final operations. This replays their inputs but
+does not measure storage work at 8,000 simultaneous rows. Both native
+and Wasm run the original uninterrupted histories. Their tests also
+check missing and malformed heads and compare visit counts. The work
+seed that scans retained rows in Rust stays in the Rust driver.
+
+[observed] The first Wasm link of source metering failed with undefined
+symbol __multi3. Widening the two u32 operands before the wrapping u64
+product avoids overflow and links on both targets. A nested forward
+fixture loop failed Lean cutpoint checking. Moving the inner traversal
+to ca_feed_record certified it. A hyphenated module stem produced an
+invalid C symbol. The long fixture runner now uses plain identifiers.
+
+[observed] The default fixed-array bound rejected a 16 MiB buffer. Raw
+literal slices worked. The separate scalar UTF-8 and copy loops on a
+4 MiB row exceed the test driver's 5,000,000 fuel. The wide profile
+uses groups of four ASCII bytes and eight-byte packed copies. The scalar
+suffix still checks all non-ASCII data. A large stack probe returned
+an empty sanitizer result on the default stack. Raising the test
+process soft stack limit to 64 MiB allowed the complete batch case,
+including the unchanged read after refusal, to run on all arms.
+Reproducers and the exact diagnostics are in the lane BLOCKERS.md.
+
+[observed] A repost guard mutation survived the stale-head history
+because the expected head was already wrong. The current-head repost
+history isolates the last operation comparison. It killed that mutant.
+The first layout mutation lookup raised StopIteration because the
+selector tested the answer suffix. Restricting it to the input locates
+the intended ownership refusal. Mutation runs require the named K test
+to fail. Compilation errors are never counted as killed mutations.
+
+## One baseline
+
+The single check.sh bench run used 10,000 calls per sample on the same
+two ASCII strings of 16 and 240 bytes. Both implementations returned
+2808521681. Samples alternate which implementation runs first. The
+combined process reached 3,456 KiB maximum RSS under /usr/bin/time -v.
+This includes the launcher and both implementations. There is no
+per-language peak estimate.
+
+| Rust ns | K ns |
+|---:|---:|
+| 1990643 | 21327140 |
+| 1988379 | 20581437 |
+| 1978690 | 21066687 |
+| 1987266 | 21105370 |
+| 1980754 | 21608944 |
+
+K was slower in all five pairs. The K boundary checks two borrowed
+slices and the scalar SHA-256 implementation feeds bytes individually.
+The measurements do not separate those costs. Other lanes were active.
+
+## Reproducibility and process
+
+The inventory counts fields split on LF, including the final empty field
+in each file. The evidence writer checks all 22 paths, all 7,283 inventory
+lines and all referenced K paths against the lane. The private lease suite
+tests exhaustion, retry and first-error retention. One mutation overwrote
+the first error. A second published the primary map before reserving space
+for the projected map. All three builds rejected both.
+
+An earlier repository check ran npm without disabling its update notifier.
+It made one metadata request outside the permitted network scope. The log
+records `http fetch GET 200 https://registry.npmjs.org/npm 105ms`.
+The crate check uses offline Cargo and does not invoke npm. Further
+repository checks used explicit npm offline mode with updates disabled.
+
+## Compiler update 2
+
+The coordinator changed the pin to
+378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe while Pilot was still running
+the source pages. I stopped the old run after 60 CPU minutes. Its log
+was empty. The new compiler resolves calls strictly. It accepted the
+joined program. The corrected variable-needle eq_at is now used after
+length checks for packet and source answers. The K byte copy, comparison,
+key hash and writer access packed words directly to avoid passing the
+whole lease through a call for every byte in Pilot.
+
+Cargo output directories for the previous Rust toolchain were set aside.
+Fresh stock tests and harvesting with rustc 1.100.1 produced the same
+vector file byte for byte. The single baseline was recorded before this
+toolchain update, on the previous Rust nightly and dc92ac9b. Keep it as
+historical timing only, outside the new correctness evidence. The timing
+instruction permits one run.
+
+## Compiler update 3 and shared code
+
+The pin moved to 2f0700f0 while Pilot was still running the previous
+source page test after 99 CPU minutes. The test log was empty when
+stopped. The previous toolchain's hash stamps cannot be reused. The new
+generated suites test the forward and counted entry points separately.
+They keep every row live. The comparison serializes into a small reusable
+buffer with the same K row writer and compares the count and every byte
+against the complete Rust wire reply. Both full ABI runs still serialize
+all rows to one output. Only the test process requests that glibc reuse
+large heap allocations for Pilot.
+
+The update fixes link failures for checked u64 products in Wasm.
+Source text charges now multiply the lengths directly. The new record
+imports do not provide a complete module boundary for these mutually
+dependent files. The wire dispatcher calls the record decoders and those
+decoders call the wire primitives. Shared nested and private state remains
+in one join, including the two mutable cursors. No duplicate record
+declarations are needed.
+
+The merged checkout has a store API and numbered base snapshot 005.
+The port now takes the store limits and refusal numbers from the former
+and multibyte validation from the latter. The ASCII prefix avoids making
+a Pilot call for each byte. The collection SHA-256 state is incremental
+over separate length headers and borrowed parts. Base's digest takes a
+single contiguous message, which would require materializing the stream.
+The strict exact decimal grammar and integer precision checks also differ
+from a general FromStr parser. Both local implementations remain K.
+
+[observed] The first kmutate baseline on update 3 stopped at the Wasm
+stack check. Clang reported `stack frame size (135232) exceeds limit
+(65536) in 'laser_ca_wide_test'`. The suggested 131072 bytes would not
+fit the frame. The build and audit now request 524288. The unchanged
+module then passed 18 Wasm tests and 19,589 reference comparisons.
+The K-only check also passed without RUST_TREE on both targets.

@@ -1,0 +1,53 @@
+from pathlib import Path
+
+
+def literal(data):
+    return 'b"' + ''.join(f'\\x{x:02x}' for x in data) + '"'
+
+
+def headers():
+    for i, line in enumerate(Path('heads.tsv').read_text().splitlines()):
+        raw, expected = line.split('\t')
+        print(f'pub fn test_gc_saves_head_{i}() -> bool:')
+        print(f'\tlet h=gc_saves_head({literal(bytes.fromhex(raw))})')
+        fields = ['code', 'version', 'logic', 'content', 'at']
+        print('\treturn ' + ' and '.join(f'h.{k}=={v}' for k, v in zip(fields, expected.split(), strict=True)))
+
+
+def inspect():
+    print(Path(__file__).with_name('inspect.lsrk').read_text())
+    for i, line in enumerate(dict.fromkeys(Path('cases.tsv').read_text().splitlines())):
+        raw, code, want = line.split('\t')
+        print(f'pub fn test_gc_saves_case_{i}() -> bool:')
+        print(f'\treturn gc_saves_case(src: {literal(bytes.fromhex(raw))}, code: {code}, meta: {literal(bytes.fromhex(want))})')
+
+
+if __name__ == '__main__':
+    import sys
+    group = sys.argv[1] if len(sys.argv)>1 else 'all'
+    if group in ('all','head'):
+        headers()
+    if group in ('all','parse','inspect'):
+        inspect()
+    if group in ('all','routes','adopt'):
+        from routes import routes
+        routes()
+    if group in ('all','write'):
+        from writers import write
+        write(literal)
+    if group in ('all','digest'):
+        from writers import digest
+        digest(literal)
+    if group in ('all','plan'):
+        print(Path(__file__).with_name('plan_tests.lsrk').read_text())
+    for name in ('digest','write'):
+        if group in ('all',name):
+            from writers import capability_tests
+            capability_tests(literal,name)
+    if group in ('all','report'):
+        print(Path(__file__).with_name('report_tests.lsrk').read_text())
+        for line in Path('work.tsv').read_text().splitlines():
+            n,scan,work=line.split()
+            if int(n)<=256:
+                print(f'pub fn test_gc_saves_work_{n}_{scan}() -> bool:')
+                print(f'\treturn gc_saves_test_work(n: {n}, scan: {scan}, work: {work})')

@@ -1,17 +1,5 @@
 use exact_vector::record::{Dynamic, Row};
-use std::io::Write;
-fn literal(bytes: &[u8]) -> String {
-    let mut s = String::from("b\"");
-    for c in bytes {
-        s.push_str(&format!("\\x{c:02x}"))
-    }
-    s.push('"');
-    s
-}
-fn emit(kind: &str, data: &[u8], answer: &[u8]) {
-    let mut file = std::io::stdout().lock();
-    writeln!(file, "{kind}\t{}\t{}", literal(data), literal(answer)).unwrap();
-}
+include!("output.rs");
 include!(env!("CASES"));
 fn capture(b: &[u8]) -> Result<(), &'static str> {
     let result = exact_vector::record::decode_runtime(b);
@@ -27,6 +15,22 @@ fn capture(b: &[u8]) -> Result<(), &'static str> {
     result.map(drop)
 }
 fn main() {
+    let guards = ["nonFinite", "invalidParent", "invalidRow", "budgetExceeded", "minDashPeriod", "maxComputedDashes"];
+    let check = |bytes: &[u8]| {
+        let present = std::str::from_utf8(bytes)
+            .is_ok_and(|s| guards.iter().all(|g| s.contains(g)));
+        emit("swift", bytes, &[present as u8]);
+    };
+    let full = guards.join(" ");
+    check(full.as_bytes());
+    check(&[full.as_bytes(), &[0xff]].concat());
+    for i in 0..full.len() {
+        let mut changed = full.as_bytes().to_vec();
+        changed[i] = b'?';
+        check(&changed);
+    }
+    check(b"");
+    paths();
     seeded_dash_expansion_bomb_1e7_refused();
     seeded_non_finite_and_invalid_parent_refused();
     seeded_invalid_row_and_node_limit_refused();
@@ -45,3 +49,31 @@ fn main() {
     }
 }
 include!("fixture.rs");
+mod seed {
+    include!(env!("SEEDS"));
+}
+fn paths() {
+    let s = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/corpus/app.contract"
+    ));
+    for d in s
+        .split(" d=\"")
+        .skip(1)
+        .map(|r| r.split('"').next().unwrap())
+        .chain(["", "M0 0z", "m-1.2e2.1a2,3,45,0112-5z", "M.5 5L1e+02 4"])
+    {
+        for (id, mode) in [
+            seed::Seed::SweepInverted,
+            seed::Seed::RelativeAsAbsolute,
+            seed::Seed::MissingClose,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut bytes = vec![id as u8];
+            bytes.extend(d.as_bytes());
+            emit("seed", &bytes, seed::rewrite(d, mode).as_bytes());
+        }
+    }
+}

@@ -6,3 +6,33 @@ pub fn test_base_codec() -> bool:
 	if base_encode64(s: b"f", edit dst: buf.as_mut_slice())!=4 or buf[1]!=103 or buf[3]!=61: return false
 	if base_decode64(s: b"Zh==", edit dst: buf.as_mut_slice())!=-2: return false
 	return base_decode64(s: b"Zg==", edit dst: buf.as_mut_slice())==1 and buf[0]==102
+
+@export_abi
+pub fn test_base_codec_capacity() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 2]=fixed_new()
+	if base_hex(s: b"x", edit dst: a.as_mut_slice())!=2: return false
+	if base_unhex(s: b"00ff", edit dst: a.as_mut_slice())!=2: return false
+	if base_unhex(s: b"0g", edit dst: a.as_mut_slice())!=-2: return false
+	if base_unhex(s: b"!F", edit dst: a.as_mut_slice())!=-2: return false
+	if base_encode64(s: b"x", edit dst: a.as_mut_slice())!=-1: return false
+	if base_decode64(s: b"aaA=", edit dst: a.as_mut_slice())!=2 or a[0]!=105: return false
+	return base_decode64(s: b"YQ==", edit dst: a.as_mut_slice().take_mut(1))==1 and a[0]==97
+
+@export_abi
+pub fn test_base_pair_plus() -> bool:
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if base_unhex(s: b"+0+f", edit dst: buf.as_mut_slice())!=2: return false
+	if buf[0]!=0 or buf[1]!=15: return false
+	if base_unhex(s: b"0+", edit dst: buf.as_mut_slice())!=-2: return false
+	if base_unhex(s: b"++", edit dst: buf.as_mut_slice())!=-2: return false
+	return base_unhex(s: b"+", edit dst: buf.as_mut_slice())==-2
+
+@export_abi
+pub fn test_base_codec_short() -> bool:
+	var d: FixedArray[u8, 4]=fixed_new()
+	if base_hex(s: b"a", edit dst: d.as_mut_slice().take_mut(1))!=-1: return false
+	if base_unhex(s: b"FF00", edit dst: d.as_mut_slice().take_mut(1))!=-1: return false
+	if base_decode64(s: b"?AAA", edit dst: d.as_mut_slice())!=-2: return false
+	if base_decode64(s: b"AAAA", edit dst: d.as_mut_slice().take_mut(2))!=-1: return false
+	return base_decode64(s: b"AAAA", edit dst: d.as_mut_slice().take_mut(3))==3

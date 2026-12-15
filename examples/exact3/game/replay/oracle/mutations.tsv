@@ -1,0 +1,120 @@
+envelope	p.code=903	p.code=902
+envelope	!=gr_digest(src.take(at))	==gr_digest(src.take(at))
+digest	return gd_finish(v: v, rounds: 1, final_rounds: 3)	return gd_finish(v: v, rounds: 1, final_rounds: 2)
+pins	state.spacing=state.spacing*2	state.spacing=state.spacing*3
+pins	return at-1	return 0
+chain	word: frame_hash	word: previous
+event	if kind==4: return 21	if kind==4: return 22
+search	q.low=mid+1	q.low=mid
+search	q.comparisons=1+q.comparisons	q.comparisons=q.comparisons+2
+structure	if unordered: return 917	if unordered: return 918
+structure	if count>4294967295 or count>left/least: return 929	if count>4294967295 or count>left/least: return 901
+encode	pos: end, tag: 255	pos: end, tag: 254
+structure	if required or frame or	if frame or
+grow	cost=45	cost=44
+grow	cost=cost+7+save_bytes	cost=cost+6+save_bytes
+request	if target<now: return 981	if target<now: return 979
+request	if not seek and halted!=0: return halted	if not seek and halted!=0: return 980
+policy	if policy==2:	if policy==3:
+supply	s.fed!=tick	s.fed==tick
+sink	dst[i]=src[pos+i]	dst[i]=src[i]
+spill	h.spilled=h.spilled+length	h.spilled=length+1
+spill	h.code=515	h.code=516
+window	p.oldest=after-window	p.oldest=oldest
+receive	if tick>frontier: return 996	if tick>frontier: return 995
+cause	if kind==1: return 953	if kind==1: return 500
+refusal	if ch==2 or ch==5: value=b	if ch==2 or ch==5: value=a
+token	if gr_plain(ch):	if not gr_plain(ch):
+pins	if old.tick==tick: return 4294967295	if old.tick!=tick: return 4294967295
+line	if body.len==0:	if body.len!=0:
+line	if tag==30: p.required=0	if tag==30: p.required=1
+line	p.code=948	p.code=947
+declaration	GrDeclaration(code: 901, args: 4)	GrDeclaration(code: 901, args: 3)
+nested	if kind==5: return 175	if kind==5: return 164
+nested	if kind==16: return 158	if kind==16: return 159
+nested	if incomplete: return 955	if incomplete: return 954
+sequence	if empty and p.written!=0:	if empty and p.written==0:
+example	if size>GR_MAX_CAPSULE_BYTES: return 900	if size>GR_MAX_CAPSULE_BYTES: return 901
+legacy	if error!=0 or end!=3:	if error!=0 or end!=4:
+limit	return as_i64(accepted)	return as_i64(accepted)+1
+start	return as_u32(n[0])	return as_u32(n[0])+1
+slots	index: free, pin: old	index: free, pin: pin
+slots	return 4294967296+as_u64(at)	return as_u64(at)
+slots	if not thins: return state	if thins: return state
+pause	if i!=pause:	if i==pause:
+pause	return a.pos==was.len and b.pos==now.len	return a.pos==was.len
+attempt	a.clock=a.original	a.clock=a.begin
+attempt	a.frontier=a.old_frontier	a.frontier=a.original
+attempt	a.undo_frame=1	a.undo_frame=0
+attempt	a.steps=a.clock-a.begin	a.steps=0
+slots	state.need=(size+1)*3	state.need=(size+1)*2
+receipt	dst[pos]=5	dst[pos]=3
+receipt	if result.size>dst.len: return result	if result.size>=6: return result
+descriptor	if kind==13: d.slots=0x4321	if kind==13: d.slots=0x4231
+descriptor	d.code=140+kind	d.code=141+kind
+frames	if same: return 3	if same: return 15
+probe	p.code=987	p.code=986
+legacy	if state.request==5 and n==3	if state.request==5 and n==4
+cursor	state.request==1 and not stale_fault	state.request==2 and not stale_fault
+field	if fields[at-1]==0	if fields[at-1]!=0
+noted	if q.code==0 and kind==4 and note	if q.code==0 and kind==4 and not note
+supply	if index<counts[i]	if index<=counts[i]
+schema	if ni==0: return e	if ni==0: return d
+lookup	q.low=q.index+1	q.low=q.index
+lookup	if hashed: q.anchors=state.anchors+1	if hashed: q.anchors=state.anchors+2
+chain	q.code=923	q.code=922
+event	bits: ordinal)	bits: ordinal+1)
+printed	pos=gr_label(edit dst:, pos:, tag:)	pos=gr_label(edit dst:, pos:, tag: 30)
+identity	pair.code=949	pair.code=945
+identity	if base_compare(a: version, b: b"exact3-capsule-4")!=0	if base_compare(a: version, b: b"exact3-capsule-5")!=0
+emit	q.tag=41	q.tag=40
+checkpoint	q.code=910	q.code=909
+checkpoint	take=ticks[order[a]]<=ticks[order[b]]	take=ticks[order[a]]>=ticks[order[b]]
+archive	if tag==22: return 2	if tag==22: return 0
+archive	chunks[1]=offset	chunks[1]=offset+1
+play	q.steps=state.steps+1	q.steps=state.steps+2
+archive	if not success or read!=as_u64(data.len)	if not success or read==as_u64(data.len)
+queued	state.tag!=tag	state.tag==tag
+log	if not world: return 3	if world: return 3
+grow	if keep: q.publish=1	if not keep: q.publish=1
+confirm	q.tick=q.tick+1	q.tick=q.tick+2
+confirm	if through>=now: return 998	if through>now: return 998
+shape	if left[u+3]!=right[v+3]	if left[u+3]==right[v+3]
+request	s.steps=state.steps+1	s.steps=state.steps+2
+walk	if nodes[parent+7]>1	if nodes[parent+7]>2
+atom	if word>=limit/2: word=word|(0-%limit)	if word>=limit/2: word=word
+variant	if printed: return 16	if printed: return 8
+fault	testing and selected==requested	testing or selected==requested
+slots	if size==0 or size>store.len/3: return next	if false: return next
+log	if not attached: return 514	if attached: return 514
+grow	if every==0 or every>GR_HASH_INTERVAL_CEILING: return false	if every!=0 or every>GR_HASH_INTERVAL_CEILING: return false
+request	if target>now: return 2	if false: return 2
+confirm	(q.flags&1)!=0 and (q.flags&4)!=0 and q.tick<=q.through	(q.flags&1)!=0 or (q.flags&4)!=0 and q.tick<=q.through
+supply	else if s.started==0 or s.fed!=tick:	else if false:
+structure	if tag==30 and not required: return p	if tag==30 or not required: return p
+structure	if required or frame or	if required and frame or
+structure	if required or frame or	if required or frame and
+enumdir	if not known: return p	if known: return p
+named	if a<id or (a==id and b<tag)	if a>id or (a==id and b<tag)
+named	return prints[3*i+2]	return 0
+grow	return tick>=start	return tick>start
+attempt	if t.found: nodes[t.free+1]=t.old	if t.found: nodes[t.free+1]=1
+attempt	if key>tick or (op==3 and key==tick): return t	if key>tick: return t
+event	if message: tag=5	if message: tag=4
+event	if step==0: return GD_NONE-1	if step==0: return GD_NONE
+request	if poisoned: return 5	if poisoned: return 7
+request	if refused and not forget: return 1	if refused: return 1
+fingerprint	if contacts and tag==7: return 12236532558014769719	if tag==7: return 12236532558014769719
+fingerprint	if tag==0: return 8234578009042223665	if tag==0: return 8234578009042223664
+publiclimit	if index==2: return as_u64(GR_HISTORY_CAP)	if index==2: return as_u64(GR_CHECKPOINT_CAP)
+archive	if gr_history_retain(tick: ticks[i], from_tick:): return i	if gr_history_retain(tick: ticks[i], from_tick:): return i+1
+structure	if length>4294967295: return GrToken	if length>=4294967295: return GrToken
+structure	if length>GR_MAX_CAPSULE_BYTES: return 900	if length>=GR_MAX_CAPSULE_BYTES: return 900
+field	if not is_record: return 4294967296	if is_record: return 4294967296
+attempt	return window!=0	return window==0
+grow	if every==0: return 1	if every==0: return 2
+structure	if last!=255 and not trailing: return 905	if last!=255 or not trailing: return 905
+search	steps: steps_a+steps_b-initial_steps	steps: steps_a+steps_b+initial_steps
+line	if used>GR_MAX_CAPSULE_BYTES-7: return 900	if used>=GR_MAX_CAPSULE_BYTES-7: return 900
+envelope	p.detail=3	p.detail=0
+event	if status!=761: return status	if status==761: return status

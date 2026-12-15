@@ -1,0 +1,127 @@
+fn ca_is_isolated(x: Slice[u8], fp: u32) -> bool:
+	facets no_gc, fuel
+	return ca_first(x:, root: fp, tag: CA_SHARED)==0
+
+fn ca_subset(x: Slice[u8], c,from,to: u32) -> bool:
+	facets no_gc, fuel
+	var i=ca_child(x:, i: 1)
+	while i!=0:
+		if ca_tag(x:, i:)==from and ca_find(x:, root: c, tag: to, key: i)==0: return false
+		i=ca_next(x:, i:)
+	return true
+
+fn ca_check_locality(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	if ca_first(x:, root: 1, tag: CA_READ)==0:
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_text(edit d:, p:, s: b"property reads no component-owned slot")
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	var matches: u32=0
+	var last: u32=0
+	var i=ca_child(x:, i: 1)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_FP and ca_is_isolated(x:, fp: i) and ca_subset(x:, c: i, from: CA_READ, to: CA_OWN):
+			matches+=1
+			last=i
+		w[i]=last
+		i=ca_next(x:, i:)
+	if matches==1:
+		p=ca_byte(edit d:, p:, v: 1)
+		p=ca_name(edit d:, p:, x:, i: last)
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	if matches==0:
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_text(edit d:, p:, s: b"property read cone {")
+	else:
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_text(edit d:, p:, s: b"multiple isolated components match slot names [")
+	i=ca_child(x:, i: 1)
+	var first=true
+	while i!=0:
+		if (matches==0 and ca_tag(x:, i:)==CA_READ) or (matches!=0 and w[i]==i):
+			if not first:
+				p=ca_text(edit d:, p:, s: b", ")
+			first=false
+			p=ca_byte(edit d:, p:, v: 34)
+			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_byte(edit d:, p:, v: 34)
+		i=ca_next(x:, i:)
+	if matches==0:
+		p=ca_text(edit d:, p:, s: b"} spans multiple components or shared state")
+		p=ca_byte(edit d:, p:, v: 0)
+	else:
+		p=ca_text(edit d:, p:, s: b"]")
+		p=ca_byte(edit d:, p:, v: 0)
+	return p
+
+fn ca_check_only_writes(x: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	let kind=ca_child(x:, i: 1)
+	var fp=ca_first(x:, root: 1, tag: CA_FP)
+	if ca_tag(x:, i: kind)==CA_AFTER:
+		fp=ca_find(x:, root: 1, tag: CA_ACTION, key: kind)
+		if fp==0:
+			p=ca_byte(edit d:, p:, v: 0)
+			p=ca_byte(edit d:, p:, v: 0)
+			p=ca_name(edit d:, p:, x:, i: kind)
+			p=ca_byte(edit d:, p:, v: 0)
+			p=ca_byte(edit d:, p:, v: 0)
+			p=ca_text(edit d:, p:, s: b"unknown action `")
+			p=ca_name(edit d:, p:, x:, i: kind)
+			p=ca_text(edit d:, p:, s: b"` in frame check")
+			p=ca_byte(edit d:, p:, v: 0)
+			return p
+	else if ca_tag(x:, i: kind)!=CA_CLOCK:
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_text(edit d:, p:, s: b"`only writes` requires `after <action>` or `after clock`")
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	let reason=ca_first(x:, root: fp, tag: CA_UNKNOWN)
+	if reason!=0:
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_name(edit d:, p:, x:, i: reason)
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	var i=ca_child(x:, i: fp)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_WRITE and ca_find(x:, root: 1, tag: CA_ALLOW, key: i)==0:
+			p=ca_byte(edit d:, p:, v: 0)
+			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_byte(edit d:, p:, v: 0)
+			var j=ca_child(x:, i:)
+			while j!=0:
+				p=ca_name(edit d:, p:, x:, i: j)
+				p=ca_byte(edit d:, p:, v: 0)
+				j=ca_next(x:, i: j)
+			p=ca_byte(edit d:, p:, v: 0)
+			p=ca_text(edit d:, p:, s: b"static footprint writes `")
+			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_text(edit d:, p:, s: b"` outside allowlist via ")
+			j=ca_child(x:, i:)
+			while j!=0:
+				p=ca_name(edit d:, p:, x:, i: j)
+				j=ca_next(x:, i: j)
+				if j!=0:
+					p=ca_text(edit d:, p:, s: b" -> ")
+			p=ca_byte(edit d:, p:, v: 0)
+			return p
+		i=ca_next(x:, i:)
+	p=ca_byte(edit d:, p:, v: 1)
+	p=ca_word(edit d:, p:, v: ca_line(x:, i: fp))
+	p=ca_word(edit d:, p:, v: ca_col(x:, i: fp))
+	i=ca_child(x:, i: fp)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_WRITE:
+			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_byte(edit d:, p:, v: 0)
+		i=ca_next(x:, i:)
+	p=ca_byte(edit d:, p:, v: 0)
+	return p

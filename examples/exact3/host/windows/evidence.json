@@ -1,0 +1,227 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    [
+      "cargo test --offline --locked -p exact-windows",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-windows --test harvest -- --nocapture --test-threads=1",
+      0
+    ],
+    [
+      "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/exact-windows",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup one two",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup missing.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup malformed.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      0
+    ],
+    [
+      "laser build $TMPDIR/win.lsrk --static-lib $TMPDIR/libwin.a --release --lean --emit-abi $TMPDIR --json",
+      0
+    ],
+    [
+      "laser build $TMPDIR/cases.lsrk --release --lean --target=wasm32 -o $TMPDIR/win.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js $TMPDIR/win.wasm",
+      0
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/exact-windows",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup one two",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup missing.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup malformed.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      1
+    ],
+    [
+      "cargo test --offline --locked -p exact-windows",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-windows --test window",
+      101
+    ],
+    [
+      "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/exact-windows",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup one two",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup missing.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup malformed.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      1
+    ]
+  ],
+  "vectors": 53,
+  "startup": 7,
+  "rung2": {
+    "ok": true,
+    "passed": 65,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "elapsed_ms": 3977.154
+  },
+  "rung1": {
+    "approved": 12,
+    "residual": 7
+  },
+  "wasm": 65,
+  "mutations": 14,
+  "integration": 4,
+  "bypass": {
+    "dispatch": [
+      "editable_pages_are_refused_before_presentation",
+      "pointer_and_keyboard_reach_the_visible_controls",
+      "seeded_lost_capture_and_failed_present",
+      "wheel_retargets_the_same_pixel_and_expose_replays_the_last_frame"
+    ],
+    "startup": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  }
+}

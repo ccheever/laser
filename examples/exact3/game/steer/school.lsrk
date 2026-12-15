@@ -1,0 +1,157 @@
+// The sorting key is index first. The mixer consumes generation first.
+fn st_coincident(a,b: u64,p: u32) -> GMV3:
+	let st_one: f32=ST_ONE
+	let st_zero: f32=ST_ZERO
+	var lo=(a<<32)|(a>>32)
+	var hi=(b<<32)|(b>>32)
+	var sign=st_one
+	if a>=b:
+		let tmp=lo
+		lo=hi
+		hi=tmp
+		sign= -st_one
+	var h=(lo*%0x9e3779b97f4a7c15)^(hi*%0xbf58476d1ce4e5b9)
+	h=(h^(h>>30))*%0xbf58476d1ce4e5b9
+	h=(h^(h>>27))*%0x94d049bb133111eb
+	h=h^(h>>31)
+	let u=f64_to_f32(u32_to_f64(as_u32(h>>40))/16777216.0)
+	let tau: f32=6.283185307179586
+	let pi: f32=3.141592653589793
+	let angle=u*tau-pi
+	if p!=0: return st_project(v: gm_v3_scale(a: st_dir(a: angle,p:),k: sign),p:)
+	let z=f64_to_f32(u32_to_f64(as_u32((h>>16)&0xffffff))/8388608.0-1.0)
+	let r=gm_sqrt(st_clamp(x: st_one-z*z,lo: st_zero,hi: st_one))
+	let t=gm_sin_cos(angle)
+	return gm_v3_scale(a: GMV3(x: r*t.cosine,y: z,z: r*t.sine),k: sign)
+
+fn st_sum(edit buf: MutSlice[u64],at: u32,v: StWide,k: f64) -> bool:
+	buf[at]=f64_to_bits(f64_from_bits(buf[at])+v.x*k)
+	buf[at+1]=f64_to_bits(f64_from_bits(buf[at+1])+v.y*k)
+	buf[at+2]=f64_to_bits(f64_from_bits(buf[at+2])+v.z*k)
+	return true
+
+fn st_total(buf: Slice[u64],at: u32) -> StWide:
+	return StWide(x: f64_from_bits(buf[at]),y: f64_from_bits(buf[at+1]),z: f64_from_bits(buf[at+2]))
+
+@export_abi
+pub fn st_neighbour(edit buf: MutSlice[u64],a,b: u64,points: Slice[u32],radius,p: u32) -> bool:
+	if buf.len!=10 or points.len!=9: return false
+	let start=st_wp(v: st_read(a: points,i: 0),p:)
+	let other=st_wp(v: st_read(a: points,i: 3),p:)
+	let ahead=st_wp(v: st_read(a: points,i: 6),p:)
+	let away=st_sub(a: start,b: other)
+	let d=st_len(away)
+	let r=f32_to_f64(f32_from_bits(radius))
+	if d<r:
+		if d>0.0:
+			let apart=st_sum(edit buf:,at: 0,v: away,k: (1.0-d/r)/d)
+		else:
+			let apart=st_sum(edit buf:,at: 0,v: st_wp(v: st_coincident(a:,b:,p:),p:),k: 1.0)
+	let direction=st_sum(edit buf:,at: 3,v: ahead,k: 1.0)
+	let centre=st_sum(edit buf:,at: 6,v: st_sub(a: other,b: start),k: 1.0)
+	buf[9]=buf[9]+1
+	return true
+
+fn st_narrow(w: StWide) -> GMV3:
+	return GMV3(x: f64_to_f32(w.x),y: f64_to_f32(w.y),z: f64_to_f32(w.z))
+
+fn st_resolved(length,scale: f64) -> bool:
+	return length>1.0e-6 and length>1.0e-12*scale
+
+@export_abi
+pub fn st_school_direction(buf: Slice[u64],args: Slice[u32],p: u32,narrow: bool,edit dst: MutSlice[u32]) -> bool:
+	if buf.len!=10 or args.len!=6 or dst.len!=3: return false
+	let ahead=st_read(a: args,i: 0)
+	let apart=st_total(buf:,at: 0)
+	let heading=st_total(buf:,at: 3)
+	let centre=st_total(buf:,at: 6)
+	let sep=f32_from_bits(args[3])
+	let ali=f32_from_bits(args[4])
+	let coh=f32_from_bits(args[5])
+	var dir=ahead
+	if narrow:
+		var v=gm_v3_add(a: ahead,b: gm_v3_scale(a: st_narrow(apart),k: sep))
+		if buf[9]!=0:
+			v=gm_v3_add(a: v,b: gm_v3_scale(a: st_or(v: st_narrow(heading),fallback: gm_v3_zero()),k: ali))
+			v=gm_v3_add(a: v,b: gm_v3_scale(a: st_or(v: st_narrow(centre),fallback: gm_v3_zero()),k: coh))
+		dir=st_or(v: st_project(v:,p:),fallback: ahead)
+	else:
+		var want=st_add(a: st_wp(v: ahead,p:),b: apart,k: f32_to_f64(sep))
+		let hl=st_len(heading)
+		let cl=st_len(centre)
+		if hl>1.0e-6: want=st_add(a: want,b: heading,k: f32_to_f64(ali)/hl)
+		if cl>0.0: want=st_add(a: want,b: centre,k: f32_to_f64(coh)/cl)
+		let length=st_len(want)
+		let scale=1.0+st_len(apart)*f32_to_f64(sep)+f32_to_f64(ali)+f32_to_f64(coh)
+		if st_resolved(length:,scale:): dir=st_unit(v: want,p:)
+	dst[0]=f32_to_bits(dir.x)
+	dst[1]=f32_to_bits(dir.y)
+	dst[2]=f32_to_bits(dir.z)
+	return true
+
+@export_abi
+pub fn st_school_k(limit: u64,excludes: bool) -> u64:
+	if limit==0 or excludes or limit==0xffffffffffffffff: return limit
+	return limit+1
+
+@export_abi
+pub fn st_forward(q: Slice[u32],p: u32,edit dst: MutSlice[u32]) -> bool:
+	if q.len!=4 or dst.len!=3: return false
+	let v=st_ahead(q: st_quat(a: q,i: 0),p:)
+	dst[0]=f32_to_bits(v.x)
+	dst[1]=f32_to_bits(v.y)
+	dst[2]=f32_to_bits(v.z)
+	return true
+
+// Select in nearest order before the index sort. Discarded rows have the
+// last possible key and never precede a retained row, even at u32::MAX.
+@export_abi
+pub fn st_selection(me,limit: u64,keep_order: bool,edit keys: MutSlice[u64],edit order: MutSlice[u32]) -> u32:
+	if keys.len!=order.len: return 0xffffffff
+	var count: u32=0
+	for i in 0..<keys.len:
+		if keys[i]==me or as_u64(count)>=limit:
+			keys[i]=0xffffffffffffffff
+		else:
+			keys[i]=(keys[i]&0xffffffff00000000)|as_u64(i)
+			if keep_order: keys[i]=as_u64(i)
+			count+=1
+	if count==0: return 0
+	if not base_sort64(keys:,edit p: order): return 0xffffffff
+	return count
+
+@export_abi
+pub fn st_distance(points: Slice[u32]) -> u64:
+	if points.len!=6: return 0
+	let d=st_sub(a: st_w(st_read(a: points,i: 0)),b: st_w(st_read(a: points,i: 3)))
+	return f64_to_bits(st_dot(a: d,b: d))
+
+@export_abi
+pub fn st_school_check(movers,results: u64) -> u32:
+	if movers!=results: return 356
+	return 0
+
+// One decision before borrowing either column. The five slots follow
+// SchoolRule declaration order. The returned sizes refer to host leases.
+@export_abi
+pub fn st_school_plan(movers,results,limit,retained: u64,all: bool,fault: u32,values: Slice[u32]) -> StSchoolPlan:
+	var code=st_school_check(movers:,results:)
+	if values.len!=5: code=99
+	if code==0:
+		for i in 0..<5:
+			if st_scalar(values[i])!=0:
+				code=i+1
+				break
+	var plan=StSchoolPlan(code:,exclude: 0,k: st_school_k(limit:,excludes: all or fault==6),lists: retained,reset: 0,keep: 0,scan: 0,check_all: 0,in_order: 0)
+	if fault==6 or all: plan.exclude=1
+	if movers>retained or fault==22: plan.lists=movers
+	if fault==20: plan.reset=1
+	if fault==23: plan.keep=1
+	if fault==4: plan.scan=1
+	if fault==21: plan.check_all=1
+	if fault==5: plan.in_order=1
+	return plan
+
+@export_abi
+pub fn st_slot(present: bool,stored,required: u32) -> bool:
+	return present and stored==required

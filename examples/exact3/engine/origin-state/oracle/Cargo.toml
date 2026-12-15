@@ -1,0 +1,24 @@
+[package]
+name = "origin-oracle"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+exact-origin-state = { path = "../rust/engine/origin-state" }
+exact-core-eval = { path = "../rust/engine/core-eval" }
+exact-plan = { path = "../rust/plan" }
+exact-num = { path = "../rust/num" }
+[[bin]]
+name = "harvest"
+path = "harvest.rs"
+[lib]
+name = "origin_private"
+path = "../rust/engine/origin-state/src/lib.rs"
+[[bin]]
+name="bench"
+path="bench.rs"
+[[bin]]
+name="state"
+path="state.rs"
+[[bin]]
+name="time_vectors"
+path="time.rs"

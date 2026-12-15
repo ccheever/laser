@@ -1,0 +1,122 @@
+"""Report only observed results. Failed commands and absent logs cannot promote a row."""
+import ast, collections, csv, hashlib, json, os, platform, re, sys
+from pathlib import Path
+
+s = Path(os.environ['S'])
+def log(name):
+    p = s / (name + '.log')
+    return p.read_text(errors='replace') if p.exists() else ''
+
+def result(name, pattern):
+    m = re.search(pattern, log(name))
+    return list(map(int,m.groups())) if m else []
+
+def tests(name):
+    return list(map(int,re.findall(r'test result: ok. (\d+) passed',log(name))))
+
+def lean(name):
+    nums = (result(name,r'(\d+)/(\d+) CheckIr sites approved by Lean') or
+            result(name,r'LEAN (\d+)/(\d+)') or result(name,r'(\d+)/(\d+) sites Lean-certified'))
+    if nums:
+        return {'approved': nums[0], 'residual': nums[1]-nums[0]}
+
+def parity(name):
+    rows = re.findall(r': (\d+)/(\d+) passed',log(name))
+    return {'passed':sum(int(x) for x,y in rows), 'total':sum(int(y) for x,y in rows),
+            'batches':len(rows)}
+
+def replay(name):
+    pair = result(name,r'vectors (\d+) matched (\d+) failed')
+    if pair:return {'matched':pair[0],'failed':pair[1]}
+
+def checksum(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
+
+def observed(name):
+    return {int(k):int(n) for k,n in re.findall(r'^op (\d+) (\d+) matched 0 failed',log(name),re.M)}
+
+def selected(name):
+    # Only accept completed laser test batches. Inspect the generated vector IDs.
+    ids=set()
+    for file,n,m in re.findall(r'3-arm parity test (.+?): (\d+)/(\d+) passed',log(name)):
+        p=Path(file)
+        if p.parent!=s or not p.exists() or n!=m:continue
+        text=p.read_text()
+        tests=re.findall(r'^pub fn test_loc_vector_(\d+)\(',text,re.M)
+        found=re.findall(r'^  if loc_compare\(.*\)!=0: return (\d+)$',text,re.M)
+        if len(tests)==int(m):
+            ids.update(int(i)-1 for i in found)
+    return ids
+
+def loans(name):
+    return {'replay':replay(name+'-loans'), 'retries':result(name+'-loans',r'capacity retries (\d+)')}
+
+pin = os.environ.get('K_PIN')
+if not pin and os.environ.get('KPORT') and (Path(os.environ['KPORT'])/'compiler-pin').is_file():
+    pin = (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+if not pin:
+    raise SystemExit('Set K_PIN to the compiler revision')
+source = s/'location.lsrk'
+r1 = {'commands':['bash oracle/build.sh','laser verify location.lsrk --target=native64 --lean',
+                  'laser build location.lsrk --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean'],
+      'native64':lean('build'),'verify':lean('verify'),'wasm32':lean('wasm'),'forced':lean('forced')}
+r2 = {'commands':['bash oracle/harvest.sh','python3 oracle/corpus.py','./replay vectors.bin all',
+                  'laser build location.lsrk --target=native64 --release --lean --force-all-checks --emit-abi forced',
+                  'clang -O0 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all + forced-check vectors.bin',
+                  'node oracle/wasm.js location.wasm vectors.bin','laser test location.lsrk --target=native64',
+                  'python3 oracle/three.py focused','python3 oracle/three.py url','python3 oracle/mutate.py',
+                  'bash oracle/link.sh probe && ./probe','./replay loans.bin',
+                  './forced-check loans.bin','node oracle/wasm.js location.wasm loans.bin'],
+      'committed_vectors':result('corpus',r'(\d+) committed mutation vectors'),
+      'committed_vectors_sha256':checksum(Path('oracle/mutation-vectors.gz')),
+      'workspace_probes':{name:loans(name) for name in ('native','forced','wasm')},
+      'native':replay('native-replay'),'forced':replay('forced-replay'),'wasm':replay('wasm-run'),
+      'by_operation':observed('native-replay'),'wasm_tests':result('wasm-run',r'(\d+) Wasm tests passed'),
+      'existing_k_tests':parity('test'),'focused':parity('three'),'url':parity('url'),
+      'probes':log('probe').splitlines(),'mutations_refused':re.findall('^REFUSED (\\S+)',log('mutations'),re.M)}
+r3 = {'commands':['bash oracle/adapter/check.sh','cargo test --offline --locked --release -p exact-location -p exact-route',
+                  'cargo test --offline --locked -p exact-location'],
+      'positive_suite_counts':[n for n in tests('adapter') if n],
+      'scope':'Public runtime operations in a scratch copy. Rust representations, const policy conversion, derive glue, test generators and custom trait implementations remain Rust.'}
+r3['passed']=r3['positive_suite_counts']==[32,4,14,24,2,35,4] and 'test result: FAILED' not in log('adapter')
+counts=r2['by_operation']
+from three import vectors
+focused_ids=selected('three')
+url_ids=selected('url')
+focused=collections.Counter()
+pilot=collections.Counter()
+url_expected=set()
+if counts:
+    for i,v in enumerate(vectors()):
+        if v[0]<=10: url_expected.add(i)
+        if i in focused_ids: focused[v[0]]+=1
+        if i in focused_ids or i in url_ids: pilot[v[0]]+=1
+r2['focused_by_operation']=focused
+r2['url']['vectors']=len(url_ids)
+r2['url']['complete']=bool(url_expected) and url_expected==url_ids
+complete_ops={op for op,n in counts.items() if pilot[op]==n}
+r2['operations_with_complete_pilot_replay']=sorted(complete_ops)
+r2['distinct_pilot_vectors']=sum(pilot.values())
+r2['full_three_arm']=bool(counts) and len(complete_ops)==len(counts)
+r2['limit']='Pilot has 5,000,000 fuel per test. Only the operation sets listed above have complete Pilot replay.'
+expected = ast.literal_eval(Path('oracle/mutate.py').read_text().split('changes=')[1].split('def subset')[0].strip())
+r2['mutation_count']=len(expected)
+checks=bool(counts) and all(r2[k]=={'matched':sum(counts.values()),'failed':0} for k in ['native','wasm','forced'])
+checks=checks and all(x['replay']=={'matched':4,'failed':0} and x['retries'] and x['retries'][0]>0
+                      for x in r2['workspace_probes'].values())
+checks=checks and set(r2['mutations_refused'])=={m[0] for m in expected}
+build_ok=all(r1[k] for k in ['native64','verify','wasm32'])
+data={'rust_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f','compiler_pin':pin,
+      'rustc':log('rustc').strip(),'host':platform.platform(),'machine':platform.machine(),'check_exit':int(sys.argv[1]),
+      'rust_commands':['rustc --version','cargo test --offline --locked --release -p exact-location','cargo test --offline --locked -p exact-location'],
+      'rust_release':tests('rust'),'rust_debug':tests('debug'),'vectors_sha256':checksum(s/'vectors.bin'),
+      'workspace_probes_sha256':checksum(s/'loans.bin'),'joined_k_sha256':checksum(source),'rungs':{'1':r1,'2':r2,'3':r3},'coverage':{}}
+eligible={'url':set(range(11)), 'entity':{31,33,34,35,36},'redirect':{23,24}}
+for row in csv.DictReader(open('coverage.csv')):
+    path=row['rust_path']
+    level=int(build_ok)
+    ops=eligible.get(Path(path).stem)
+    if level and checks and ops and ops<=complete_ops and data['check_exit']==0:
+        level=3 if r3['passed'] and Path(path).stem!='entity' else 2
+    data['coverage'][path]=min(level,int(row['rung']))
+Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

@@ -1,0 +1,110 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "cargo run --offline --locked --release -p exact-store-conformance --example vectors",
+    "cargo run --offline --locked --release -p exact-store-conformance --example defects",
+    "$LASER test tests.lsrk --json",
+    "$LASER build tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o tests.wasm",
+    "node $LANE_ROOT/laser/examples/exact3/store/conformance/oracle/wasm.js",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER verify store.lsrk --lean --target=native64 --json",
+    "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi",
+    "$LASER verify store.lsrk --lean --target=wasm32 --json",
+    "$LASER build store.lsrk --release --lean --target=wasm32 -o store.wasm",
+    "clang -std=c11 -O3 -ffp-contract=off -c abi/store.c -o store.o",
+    "ar rcs libstore.a store.o",
+    "cargo run --offline --locked --release -p exact-store-conformance --example defects",
+    "cargo test --offline --locked --release -p exact-store-conformance",
+    "cargo test --offline --locked --release -p exact-store-conformance -- --ignored --test-threads=1",
+    "cargo test --offline --locked --release -p exact-store-file-host",
+    "$LASER build fixture.lsrk --release --lean --emit-abi fixture",
+    "clang -std=c11 -O3 -ffp-contract=off -c fixture/fixture.c -o fixture.o",
+    "cargo rustc --offline --locked --release --message-format=json -p exact-store-conformance --test lane_memory -- -C link-arg=$LANE_ROOT/scratch/conformance/fixture.o",
+    "$LANE_ROOT/scratch/target/release/build/exact-store-conformance/d3c429b2d05b9959/out/lane_memory-d3c429b2d05b9959"
+  ],
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 295,
+    "mutations": [
+      "stream",
+      "initial long value",
+      "many order",
+      "takeover",
+      "maintenance",
+      "range limit",
+      "duplicate",
+      "durability",
+      "opening epoch",
+      "visit progress",
+      "handover accounting",
+      "first stale probe",
+      "view",
+      "maintenance",
+      "reclaimable",
+      "space",
+      "visitor",
+      "script offsets",
+      "writer",
+      "difference",
+      "stale reference",
+      "reference values"
+    ]
+  },
+  "wasm_tests": 295,
+  "rung1": {
+    "native64": {
+      "approved": 374,
+      "residual": 252
+    },
+    "wasm32": {
+      "approved": 374,
+      "residual": 252
+    }
+  },
+  "defect_and_model_traces": 14,
+  "rung3": {
+    "own": {
+      "passed": 29,
+      "ignored": 3
+    },
+    "hourly": {
+      "passed": 3,
+      "ignored": 0
+    },
+    "dependent": {
+      "passed": 1007,
+      "ignored": 117
+    },
+    "memory_fixture": {
+      "passed": 8,
+      "ignored": 0
+    }
+  }
+}

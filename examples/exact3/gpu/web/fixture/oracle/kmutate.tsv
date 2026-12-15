@@ -1,0 +1,81 @@
+file	line	class	was	became	first_result	followup	source
+frame.lsrk	53	1	i==1	true	refused		if i==1:
+frame.lsrk	56	1	i==2	true	refused		if i==2:
+frame.lsrk	159	1	<	<=	refused		for layer in 0..<2:
+frame.lsrk	164	1	layer==0	false	refused		if layer==0:
+frame.lsrk	177	1	>	>=	refused		if slot>42949672: return 0xfffffffffffffffe
+frame.lsrk	181	1	kind==1	false	refused		if kind==1: count=9
+frame.lsrk	182	1	==	!=	refused		if kind==2 or kind==3:
+frame.lsrk	182	1	==	!=	refused		if kind==2 or kind==3:
+frame.lsrk	182	1	kind==2 or kind==3	false	refused		if kind==2 or kind==3:
+frame.lsrk	182	1	kind==2 or kind==3	true	refused		if kind==2 or kind==3:
+frame.lsrk	185	1	kind==3	true	SURVIVED	retested	if kind==3: size=k
+frame.lsrk	185	1	==	!=	refused		if kind==3: size=k
+frame.lsrk	186	1	or	and	refused		else if kind==6 or kind==7:
+frame.lsrk	186	1	==	!=	refused		else if kind==6 or kind==7:
+frame.lsrk	189	1	!=	==	refused		else if kind!=0 and kind!=1 and kind!=5:
+frame.lsrk	189	1	kind!=0 and kind!=1 and kind!=5	false	refused		else if kind!=0 and kind!=1 and kind!=5:
+frame.lsrk	189	1	!=	==	refused		else if kind!=0 and kind!=1 and kind!=5:
+frame.lsrk	193	1	true	false	refused		if true:
+frame.lsrk	196	1	==	!=	refused		if kind==2:
+frame.lsrk	200	1	kind==3	true	refused		else if kind==3:
+frame.lsrk	200	1	==	!=	refused		else if kind==3:
+frame.lsrk	200	1	kind==3	false	refused		else if kind==3:
+frame.lsrk	207	1	==	!=	refused		if kind==5: blue=wf_one
+frame.lsrk	208	1	or	and	refused		if kind==0 or kind==5:
+frame.lsrk	208	1	kind==0 or kind==5	false	refused		if kind==0 or kind==5:
+frame.lsrk	210	1	kind==6 or kind==7	false	refused		if kind==6 or kind==7:
+frame.lsrk	210	1	or	and	refused		if kind==6 or kind==7:
+frame.lsrk	219	1	need>as_u64(dst.len)	false	refused		if need>as_u64(dst.len): return need
+frame.lsrk	222	1	==	!=	refused		if kind==3:
+frame.lsrk	222	1	kind==3	true	refused		if kind==3:
+frame.lsrk	226	1	or	and	refused		else if kind==6 or kind==7:
+frame.lsrk	226	1	kind==6 or kind==7	true	refused		else if kind==6 or kind==7:
+frame.lsrk	228	1	==	!=	refused		if kind==7: x=wf_one
+frame.lsrk	228	1	kind==7	true	refused		if kind==7: x=wf_one
+frame.lsrk	228	1	kind==7	false	refused		if kind==7: x=wf_one
+frame.lsrk	230	1	kind!=2	false	refused		else if kind!=2:
+frame.lsrk	230	1	!=	==	refused		else if kind!=2:
+frame.lsrk	230	1	kind!=2	true	refused		else if kind!=2:
+frame.lsrk	233	1	not gd_put(edit dst:, p:, n: 8, x: hash)	false	refused		if not gd_put(edit dst:, p:, n: 8, x: hash): return 0
+frame.lsrk	233	1	not gd_put(edit dst:, p:, n: 8, x: hash)	true	refused		if not gd_put(edit dst:, p:, n: 8, x: hash): return 0
+replies.lsrk	2	1	<=	<	refused		return as_u64(n)*2+1<=as_u64(capacity)
+replies.lsrk	2	2	+	-	refused		return as_u64(n)*2+1<=as_u64(capacity)
+replies.lsrk	2	3	1	2	refused		return as_u64(n)*2+1<=as_u64(capacity)
+replies.lsrk	6	1	not wf_hex_fits(n: src.len, capacity: dst.len)	false	refused		if not wf_hex_fits(n: src.len, capacity: dst.len): return 0
+replies.lsrk	6	1	not	(removed)	refused		if not wf_hex_fits(n: src.len, capacity: dst.len): return 0
+replies.lsrk	6	1	not wf_hex_fits(n: src.len, capacity: dst.len)	true	refused		if not wf_hex_fits(n: src.len, capacity: dst.len): return 0
+replies.lsrk	6	3	0	1	refused		if not wf_hex_fits(n: src.len, capacity: dst.len): return 0
+replies.lsrk	8	3	10	9	refused		dst[as_u32(end)]=10
+replies.lsrk	9	2	+	-	refused		return as_u32(end)+1
+replies.lsrk	9	3	1	0	refused		return as_u32(end)+1
+replies.lsrk	15	1	==	!=	refused		if which==0:
+replies.lsrk	15	1	which==0	true	refused		if which==0:
+replies.lsrk	15	1	which==0	false	refused		if which==0:
+replies.lsrk	16	1	true	false	refused		let n=gd_schema(edit dst: dst, replies: true)
+replies.lsrk	17	1	n>dst.len	false	refused		if n>dst.len: return 0
+replies.lsrk	17	1	>	>=	refused		if n>dst.len: return 0
+replies.lsrk	17	1	n>dst.len	true	refused		if n>dst.len: return 0
+replies.lsrk	17	3	0	1	refused		if n>dst.len: return 0
+replies.lsrk	19	1	!=	==	refused		if which!=1: return 0
+replies.lsrk	19	1	which!=1	false	refused		if which!=1: return 0
+replies.lsrk	19	1	which!=1	true	refused		if which!=1: return 0
+replies.lsrk	19	3	1	0	refused		if which!=1: return 0
+replies.lsrk	22	1	true	false	refused		let count=gd_examples(t: gd_Reply, web: true)
+replies.lsrk	23	2	+	-	refused		w[0]=129+count
+replies.lsrk	23	3	129	128	refused		w[0]=129+count
+replies.lsrk	23	3	0	1	refused		w[0]=129+count
+replies.lsrk	23	3	129	130	SURVIVED	equivalent	w[0]=129+count
+replies.lsrk	24	3	1	0	refused		w[1]=128
+replies.lsrk	24	3	128	129	refused		w[1]=128
+replies.lsrk	26	1	<	<=	refused		for i in 0..<count:
+replies.lsrk	27	1	"gd_tree(edit w: w.as_mut_slice(), src: b"""", edit dst: bin.as_mut_slice(), root: gd_Reply, cell: 129+i, op: 2, ordinal: i, start: 0, end: 0, web: true)!=0"	true	refused		"if gd_tree(edit w: w.as_mut_slice(), src: b"""", edit dst: bin.as_mut_slice(), root: gd_Reply, cell: 129+i, op: 2, ordinal: i, start: 0, end: 0, web: true)!=0: return 0"
+replies.lsrk	27	1	"gd_tree(edit w: w.as_mut_slice(), src: b"""", edit dst: bin.as_mut_slice(), root: gd_Reply, cell: 129+i, op: 2, ordinal: i, start: 0, end: 0, web: true)!=0"	false	refused		"if gd_tree(edit w: w.as_mut_slice(), src: b"""", edit dst: bin.as_mut_slice(), root: gd_Reply, cell: 129+i, op: 2, ordinal: i, start: 0, end: 0, web: true)!=0: return 0"
+replies.lsrk	27	1	true	false	refused		"if gd_tree(edit w: w.as_mut_slice(), src: b"""", edit dst: bin.as_mut_slice(), root: gd_Reply, cell: 129+i, op: 2, ordinal: i, start: 0, end: 0, web: true)!=0: return 0"
+replies.lsrk	27	1	!=	==	refused		"if gd_tree(edit w: w.as_mut_slice(), src: b"""", edit dst: bin.as_mut_slice(), root: gd_Reply, cell: 129+i, op: 2, ordinal: i, start: 0, end: 0, web: true)!=0: return 0"
+replies.lsrk	27	2	+	-	refused		"if gd_tree(edit w: w.as_mut_slice(), src: b"""", edit dst: bin.as_mut_slice(), root: gd_Reply, cell: 129+i, op: 2, ordinal: i, start: 0, end: 0, web: true)!=0: return 0"
+replies.lsrk	27	3	2	3	refused		"if gd_tree(edit w: w.as_mut_slice(), src: b"""", edit dst: bin.as_mut_slice(), root: gd_Reply, cell: 129+i, op: 2, ordinal: i, start: 0, end: 0, web: true)!=0: return 0"
+replies.lsrk	28	1	true	false	SURVIVED	equivalent	if gd_encode(edit w: w.as_mut_slice(), edit dst: bin.as_mut_slice(), mode: 2, web: true)!=0: return 0
+replies.lsrk	28	1	gd_encode(edit w: w.as_mut_slice(), edit dst: bin.as_mut_slice(), mode: 2, web: true)!=0	false	refused		if gd_encode(edit w: w.as_mut_slice(), edit dst: bin.as_mut_slice(), mode: 2, web: true)!=0: return 0
+replies.lsrk	28	1	gd_encode(edit w: w.as_mut_slice(), edit dst: bin.as_mut_slice(), mode: 2, web: true)!=0	true	refused		if gd_encode(edit w: w.as_mut_slice(), edit dst: bin.as_mut_slice(), mode: 2, web: true)!=0: return 0
+replies.lsrk	28	1	!=	==	refused		if gd_encode(edit w: w.as_mut_slice(), edit dst: bin.as_mut_slice(), mode: 2, web: true)!=0: return 0

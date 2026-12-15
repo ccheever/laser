@@ -1,0 +1,200 @@
+fn sr_engine(edit view: Arena[u8], epoch,first: u64) -> bool:
+	facets no_gc, fuel
+	let p=view.len
+	if not sr_addword(edit b: view, v: SR_MAGIC, n: 8) or not sr_addword(edit b: view, v: 0x0c020001, n: 4): return false
+	let head=sr_crc(b: view, p: p, end: p+12, poly: SR_C)
+	if not sr_addword(edit b: view, v: as_u64(head), n: 4) or not sr_addword(edit b: view, v: epoch, n: 8) or not sr_addword(edit b: view, v: first, n: 8): return false
+	let tail=sr_crc(b: view, p: p+16, end: p+32, poly: SR_C)
+	return sr_addword(edit b: view, v: as_u64(tail), n: 4) and sr_zeros(edit view: view, n: 4060)
+
+fn sr_limit(b: Arena[u8], h,p: u32, minimum: u64) -> u64:
+	facets no_gc, fuel
+	if h==SR_NONE: return minimum
+	for j in 0..<2:
+		let q=h+56+j*40
+		if sr_cmp(b: b, p: p+4, n: 12, q: q+4, m: 12)==1: return sr64(b: b, p: h+160+j*8)
+	return minimum
+
+fn sr_logs(edit b: Arena[u8], files: Arena[srFile], root,h: u32, synced: bool, edit state: srStore, edit ids: Arena[u32], edit rows: Arena[srRow]) -> u32:
+	facets no_gc, fuel
+	let live=root+96
+	let file=sr32(b: b, p: live+4)
+	let frame=sr64(b: b, p: live+16)
+	let frozen=sr32(b: b, p: root+56)!=0
+	let apart=frozen and sr32(b: b, p: root+60)!=file
+	var segments: Arena[srSegment]=arena_new(0)
+	var view: Arena[u8]=arena_new(0)
+	for i in 0..<2:
+		if i==0 and not frozen: continue
+		if i==1 and frozen and not apart: continue
+		let p=root+56+i*40
+		let id=sr32(b: b, p: p+4)
+		let f=sr_file(files: files, id: id, kind: 108)
+		if f.kind==SR_NONE: return SR_MISSING
+		let from=sr64(b: b, p: p+16)
+		var minimum=frame
+		var until=SR_NONE
+		if apart and i==0:
+			minimum=sr64(b: b, p: root+136)
+			until=as_u32(minimum)
+		var n=f.size
+		if synced:
+			let limit=sr_limit(b: b, h: h, p: p, minimum: minimum)
+			if limit<as_u64(n): n=as_u32(limit)
+		if n>SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE
+		let owner=b.len
+		if not sr_copy(edit b: b, p: root+16, n: 16) or not sr_copy(edit b: b, p: p+8, n: 8): return SR_SPACE
+		let at=as_u32(from)
+		var place=srPlace(base: f.base,end: n,owner: owner,at: at,origin: at,fresh: true,session: 0)
+		let before=segments.len
+		let status=sr_unpack(edit b: b, edit s: place, until: until, edit segments: segments, edit view: view)
+		if status!=0: return status
+		if id==file and as_u64(place.at)==frame:
+			var absent=true
+			let total=segments.len
+			for j in before..<total:
+				let segment=segments.at(j)
+				if as_u64(segment.frame)==frame: absent=false
+			if absent:
+				if not segments.push(srSegment(log: sr32(b: b, p: live),frame: place.at,start: view.len,size: 4096)): return SR_SPACE
+				if not sr_engine(edit view: view, epoch: sr64(b: b, p: live+32), first: sr64(b: b, p: live+24)): return SR_SPACE
+	var named: u32=1
+	if frozen: named=2
+	if segments.len<named or segments.len>2: return SR_SEQUENCE
+	for i in 0..<named:
+		let seg=segments.at(i)
+		let p=live-(named-1-i)*40
+		if seg.log!=sr32(b: b, p: p) or as_u64(seg.frame)!=sr64(b: b, p: p+16): return SR_SEQUENCE
+		if sr64(b: view, p: seg.start+16)!=sr64(b: b, p: p+32) or sr64(b: view, p: seg.start+24)!=sr64(b: b, p: p+24): return SR_SEQUENCE
+	let start=b.len
+	if not sr_extend(edit view: b, b: view, p: 0, n: view.len): return SR_SPACE
+	state.logs=segments.len
+	let count=segments.len
+	for i in 0..<count:
+		var seg=segments.at(i)
+		let last=segments.at(count-1)
+		if seg.log==last.log: seg=last
+		if not ids.push(seg.log): return SR_SPACE
+		let f=srFile(id: seg.log,base: start+seg.start,size: seg.size,kind: 2)
+		if state.last==SR_MAX: return SR_SEQUENCE
+		let status=sr_log(edit b: b, f: f, reserved: false, frozen: i+1<count, edit rows: rows, edit state: state)
+		if status!=0: return status
+	return 0
+
+fn sr_version(b: Arena[u8], f: srFile) -> u32:
+	facets no_gc, fuel
+	if f.kind==SR_NONE: return SR_MISSING
+	let count=f.size/4096
+	for i in 0..<count:
+		let p=f.base+i*4096
+		if sr64(b: b, p: p)==SR_MAGIC and sr_sealed(b: b, p: p, end: p+16):
+			let version=sr16(b: b, p: p+8)
+			if version!=4: return SR_UNSUPPORTED+version
+	if f.size==24576: return SR_UNSUPPORTED+4
+	if f.size!=28672: return SR_MANIFEST
+	return 0
+
+fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64, partition,synced,durable: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	// Under a head, the slots snapshot is examined before opening the
+	// directory. A malformed slots length instead falls back to raw decode.
+	let under=synced and slots.size==28672
+	if not under and not partition: return SR_MISSING
+	let version=sr_version(b: b, f: slots)
+	if not under and version!=0: return version
+	let base=slots.base
+	var sel=sr_blank()
+	let heads=sr_heads(b: b, base: base, lo: lo, hi: hi, edit sel: sel)
+	if heads!=0: return heads
+	var h=sel.head
+	if durable:
+		if sel.prior==SR_NONE or sr64(b: b, p: sel.prior+152)==sr64(b: b, p: h+152): return SR_MISSING
+		h=sel.prior
+	var wanted: u64=0
+	if synced and h!=SR_NONE: wanted=sr64(b: b, p: h+152)
+	let status=sr_roots(b: b, base: base, lo: lo, hi: hi, wanted: wanted, edit sel: sel)
+	if wanted!=0 and sel.under==SR_NONE:
+		// The synced path looks for the requested generation before full validation.
+		var newest: u64=0
+		var found=false
+		for i in 0..<3:
+			let g=sr_generation(b: b, p: base+i*4096, head: false)
+			if g==wanted: found=true
+			if g>newest: newest=g
+		if not found and newest>=wanted: return SR_MISSING
+	if not partition: return SR_MISSING
+	if version!=0: return version
+	if status!=0: return status
+	var root=sel.root
+	if wanted!=0 and sel.under!=SR_NONE:
+		root=sel.under
+		if not sr_counters(b: b, p: root): return SR_SEQUENCE
+	var rows: Arena[srRow]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	let parts=sr_parts(b: b, files: files, root: root, edit rows: rows, edit ids: ids)
+	if parts!=0: return parts
+	var state=srStore(epoch: sr64(b: b, p: root+40),last: sr64(b: b, p: root+144),reserved: 0,runs: ids.len,logs: 0)
+	let logs=sr_logs(edit b: b, files: files, root: root, h: h, synced: synced, edit state: state, edit ids: ids, edit rows: rows)
+	if logs!=0: return logs
+	return sr_publish(b: b, state: state, ids: ids, rows: rows, edit dst: dst)
+
+@export_abi
+pub fn sr_native(partition_lo,partition_hi: u64, selector,input,names: Slice[u8], sizes: Slice[u32], mode: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not sr_selector(selector): return SR_MISSING
+	let partition=sr_word(b: selector,p: 16)==partition_lo and sr_word(b: selector,p: 24)==partition_hi
+	let lo=sr_word(b: selector, p: 32)
+	let hi=sr_word(b: selector, p: 40)
+	var files: Arena[srFile]=arena_new(0)
+	let status=sr_catalog(input: input, names: names, sizes: sizes, native: true, edit files: files)
+	if status!=0: return status
+	var b: Arena[u8]=arena_new(0)
+	if not sr_load(edit b: b, input: input): return SR_SPACE
+	let slots=sr_file(files: files, id: 0, kind: 0)
+	let result=sr_decode(edit b: b, files: files, slots: slots, lo: lo, hi: hi, partition: partition, synced: mode!=0, durable: false, edit dst: dst)
+	if mode==0 or result!=SR_MISSING or slots.size!=28672: return result
+	return sr_decode(edit b: b, files: files, slots: slots, lo: lo, hi: hi, partition: partition, synced: true, durable: true, edit dst: dst)
+
+// Advance the moving reader one host completion at a time. The caller retains
+// the previous slots until SR_REPLACE. Only the requested images are opened.
+const SR_REFRESH: u32=23
+const SR_REPLACE: u32=24
+
+@export_abi
+pub fn sr_moving(partition_lo,partition_hi: u64, selector,previous,input,names: Slice[u8], sizes: Slice[u32], attempts: u32, edit progress: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if progress.len<2 or progress[1]>1: return SR_INVALID
+	let again=progress[1]==1
+	let valid=sr_selector(selector)
+	var files: Arena[srFile]=arena_new(0)
+	let status=sr_catalog(input: input,names: names,sizes: sizes,native: true,edit files: files)
+	if status!=0: return status
+	let current=sr_file(files: files,id: 0,kind: 0)
+	if again and valid:
+		var left: FixedArray[u64, 16]=fixed_new()
+		var right: FixedArray[u64, 16]=fixed_new()
+		let data=input.tail(current.base)
+		let before=sr_native_head(selector: selector,slots: previous,edit dst: left.as_mut_slice())
+		let after=sr_native_head(selector: selector,slots: data.take(current.size),edit dst: right.as_mut_slice())
+		if before!=after or (before and left[0]!=right[0]):
+			progress[1]=0
+			return SR_REPLACE
+	var result=SR_MISSING
+	if valid:
+		let partition=sr_word(b: selector,p: 16)==partition_lo and sr_word(b: selector,p: 24)==partition_hi
+		var b: Arena[u8]=arena_new(0)
+		if not sr_load(edit b: b,input: input): return SR_SPACE
+		var slots=current
+		let synced=previous.len==28672
+		if synced:
+			slots=srFile(id: 0,base: b.len,size: previous.len,kind: 0)
+			for i in 0..<previous.len:
+				if not b.push(previous[i]): return SR_SPACE
+		result=sr_decode(edit b: b,files: files,slots: slots,lo: sr_word(b: selector,p: 32),hi: sr_word(b: selector,p: 40),partition: partition,synced: synced,durable: again and synced,edit dst: dst)
+	if again: return result
+	if progress[0]==SR_NONE: return SR_INVALID
+	progress[0]+=1
+	if result==SR_MISSING and progress[0]<attempts:
+		progress[1]=1
+		return SR_REFRESH
+	return result

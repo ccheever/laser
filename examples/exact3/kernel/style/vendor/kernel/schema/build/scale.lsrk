@@ -1,0 +1,68 @@
+fn sc_scale_node(id,col: u32) -> u32:
+	if col>=5: return 0
+	return sc_child(p:sc_row(key:b"scale",i:id),i:col+1)
+
+fn sc_scale_origin(p: u32) -> u32:
+	if sc_kind(p)==34: return p
+	let stretch=sc_field(p:,key:b"stretch")
+	if stretch!=0: return stretch
+	let measured=sc_field(p:,key:b"measured")
+	if measured!=0: return measured
+	return sc_field(p:,key:b"guideline")
+
+// Same order as ScaleSource. dst receives the resolved px/cells or zero for Full.
+@export_abi
+fn sc_scale(id,col: u32,edit dst: Slice[f64]) -> u32:
+	return sc_scale_value(p:sc_scale_node(id:,col:),id:,col:,edit dst:)
+
+fn sc_scale_value(p,id,col: u32,edit dst: Slice[f64]) -> u32:
+	if p==0 or dst.len==0: return SC_NONE
+	if col==4:
+		if id>=5:
+			if sc_num(p)!=0.0: return SC_NONE
+			dst[0]=0.0
+			return 5
+		if not sc_cells_shape(p): return SC_NONE
+		let n=sc_num(sc_field(p:,key:b"cells"))
+		if not (n>=0.0): return SC_NONE
+		dst[0]=n
+		return 5
+	if sc_is(p:,s:b"full") and id==8:
+		dst[0]=0.0
+		return 4
+	let origin=sc_scale_origin(p)
+	if sc_kind(origin)!=34 or sc_len(origin)==0: return SC_NONE
+	let key=SC_ROM.tail(origin+5).take(sc_len(origin))
+	if sc_kind(p)==123 and sc_len(p)!=4: return SC_NONE
+	if sc_kind(p)==34 or sc_field(p:,key:b"stretch")!=0:
+		if key[0]!=61 or key.len<2: return SC_NONE
+		let rows=sc_group(b"metrics")
+		let row=sc_child(p:rows,i:sc_locate(rows:,key:key.tail(1),col:0))
+		let cell=sc_scale_length(row:,col:)
+		if cell==0: return SC_NONE
+		if sc_kind(cell)==34: return SC_NONE
+		let n=sc_num(cell)
+		if not (n>=0.0): return SC_NONE
+		dst[0]=n
+		return sc_flag(on:sc_kind(p)==123,mask:1)
+	let n=sc_num(sc_field(p:,key:b"px"))
+	if not (n>=0.0): return SC_NONE
+	dst[0]=n
+	return 2+sc_flag(on:sc_field(p:,key:b"guideline")!=0,mask:1)
+
+fn sc_scale_length(row,col: u32) -> u32:
+	if row==0 or (sc_metric_kind(row)&4)==0: return 0
+	return sc_cell(p:row,column:col+1)
+
+@export_abi
+fn sc_scale_text(id,col: u32,why: bool,edit dst: Slice[u8]) -> u32:
+	let p=sc_scale_node(id:,col:)
+	if why: return sc_output(p:sc_field(p:,key:b"why"),edit dst:)
+	let name=sc_scale_origin(p)
+	if name==0 or sc_is(p:name,s:b"full"): return SC_NONE
+	if SC_ROM[name+5]==61: return sc_copy(edit dst:,pos:0,s:SC_ROM.tail(name+6).take(sc_len(name)-1))
+	return sc_output(p:name,edit dst:)
+
+fn sc_cells_shape(p: u32) -> bool:
+	if sc_kind(p)!=123 or sc_len(p)!=2: return false
+	return true

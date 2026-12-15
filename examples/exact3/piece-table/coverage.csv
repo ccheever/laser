@@ -1,5 +1,5 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-piece-table/src/lib.rs,145,partial,api.lsrk parse.lsrk pool.lsrk rows.lsrk,pieces.lsrk oracle/check.rs,K reads pinned table and growth rules. Rust retains general TOML syntax and diagnostics
-piece-table/src/revision.rs,141,complete,revision.lsrk api.lsrk,oracle/check.rs,602 parsed revision pairs and 4816 queries. TOML limits in lib row
-piece-table/src/source.rs,155,complete,source.lsrk text.lsrk,tests.lsrk oracle/check.rs,3 cases and 6000 comparisons
-piece-table/tests/pieces.rs,90,complete,tests.lsrk pieces.lsrk,laser test,all five tests including every seed
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+piece-table/src/lib.rs,144,src,partial,2,api.lsrk parse.lsrk pool.lsrk rows.lsrk vendor/toml/reader.lsrk types.lsrk paths.lsrk,Shared K TOML reader and typed metadata. Arbitrary TOML error messages remain partial
+piece-table/src/revision.rs,140,src,complete,2,revision.lsrk api.lsrk paths.lsrk,602 parsed revision pairs and 4816 queries. TOML limits in lib row
+piece-table/src/source.rs,154,src,complete,2,source.lsrk text.lsrk,1 unit test and 6000 extra comparisons
+piece-table/tests/pieces.rs,89,test,replayed,2,tests.lsrk pieces.lsrk,all five tests including every seed

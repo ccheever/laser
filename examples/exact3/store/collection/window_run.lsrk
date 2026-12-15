@@ -1,0 +1,221 @@
+// Fallback chooses the longest contiguous run around the anchor. The
+// direction only breaks ties. A visible overflow never accepts overscan.
+const COL_BYTE_CAP: u64=4194304
+const COL_ROW_CAP: u32=256
+
+fn col_largest(left,right: Slice[u64], before,after: u32, center: u64, forward: bool, edit result: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var r=after
+	var bytes=center+4
+	for i in 0..<after:
+		bytes+=right[i]
+	var a: u32=0
+	var b: u32=0
+	let end=before+1
+	for l in 0..<end:
+		if l!=0: bytes+=left[l-1]
+		while r>0 and (l+r>=COL_ROW_CAP or bytes>COL_BYTE_CAP):
+			r-=1
+			bytes-=right[r]
+		if l>=COL_ROW_CAP or bytes>COL_BYTE_CAP: break
+		let tie=l+r==a+b
+		if l+r>a+b or (tie and ((forward and r>b) or (not forward and l>a))):
+			a=l
+			b=r
+	result[0]=as_u64(a)
+	result[1]=as_u64(b)
+	return true
+
+fn col_extend(sizes: Slice[u64], visible, side: u32, edit result: Slice[u64]) -> bool:
+	for i in visible..<sizes.len:
+		if result[0]+result[1]>=255 or sizes[i]>COL_BYTE_CAP-result[2]: break
+		result[side]=result[side]+1
+		result[2]=result[2]+sizes[i]
+	return true
+
+fn col_trim_overflow(before,after: u32,center: u64) -> bool:
+	return after>4294967294 or before>4294967294-after or center>18446744073709551611
+
+// Result words are kept or suggested counts, actual and limit.
+@export_abi
+pub fn col_trim(left,right: Slice[u64], before,after: u32, center: u64, forward: bool, edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if result.len<4 or before>left.len or after>right.len: return 0
+	if col_trim_overflow(before:,after:,center:): return 0
+	let count=before+after+1
+	var bytes=center+4
+	for i in 0..<before:
+		if left[i]>18446744073709551615-bytes: return 0
+		bytes+=left[i]
+	for i in 0..<after:
+		if right[i]>18446744073709551615-bytes: return 0
+		bytes+=right[i]
+	if count>COL_ROW_CAP or bytes>COL_BYTE_CAP:
+		let ok=col_largest(left:, right:, before:, after:, center:, forward:, edit result:)
+		result[2]=bytes
+		result[3]=COL_BYTE_CAP
+		if count>COL_ROW_CAP:
+			result[2]=as_u64(count)
+			result[3]=as_u64(COL_ROW_CAP)
+		return 2
+	result[0]=as_u64(before)
+	result[1]=as_u64(after)
+	result[2]=bytes
+	result[3]=0
+	if forward:
+		let a=col_extend(sizes: right, visible: after, side: 1, edit result:)
+		let b=col_extend(sizes: left, visible: before, side: 0, edit result:)
+	else:
+		let a=col_extend(sizes: left, visible: before, side: 0, edit result:)
+		let b=col_extend(sizes: right, visible: after, side: 1, edit result:)
+	return 1
+
+// Measure the exact Presented wire encoding, excluding the live
+// generation, stamp and summary journal retained beside it.
+@export_abi
+pub fn col_held_size(meta: Slice[u64],bytes: Slice[u8],edit h: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if not ca_init(edit h:): return 0
+	let p=col_primary_inputs(edit h:,meta:,bytes:,only_row: false)
+	if p==0: return 0
+	var w=CaWriter(pos: 0,error: 0)
+	if not ca_write_identity(h:,edit dst:,edit w:,v: h[p+1]): return 0
+	if not ca_write_position(h:,edit dst:,edit w:,v: h[p+2]): return 0
+	if not ca_write_row(h:,edit dst:,edit w:,v: h[p]): return 0
+	return w.pos
+
+@export_abi
+pub fn col_run_equal(anchor,low,high: bool,left,right: u32) -> bool:
+	return anchor and low and high and left==right
+
+@export_abi
+pub fn col_run_forward(bits: u64) -> bool:
+	return bits<=9223372036854775808
+
+@export_abi
+pub fn col_run_reuse(count,index,before,after: u32,was,forward,low_open,high_open: bool) -> bool:
+	if forward!=was or index>=count or before>index or after>count-index-1: return false
+	if forward: return not high_open or count-index-1-after>64
+	return not low_open or index-before>64
+
+@export_abi
+pub fn col_run_cache(lease,coverage,stationary: bool) -> u32:
+	if not lease or coverage: return 0
+	if stationary: return 2
+	return 1
+
+// Select local rows by index. Identity wins over lower bound. When
+// the high edge is closed a miss past the end falls back to the last.
+@export_abi
+pub fn col_run_local(kind,count,identity,lower: u32,low_end,high_end: bool,lo,cut,hi: Slice[u8]) -> u32:
+	if count==0: return 0
+	if kind==0:
+		if low_end: return 1
+		return 0
+	if kind==1:
+		if high_end: return count
+		return 0
+	if not col_patch_inside(lo:,hi:,position: cut): return 0
+	if identity<count: return identity+1
+	if lower<count: return lower+1
+	if high_end: return count
+	return 0
+
+// Select a local center, seek from a boundary, issue a point lookup
+// or fall back to the nearest successor (then predecessor).
+@export_abi
+pub fn col_run_center(kind: u32,local,held,located,checked: bool) -> u32:
+	if local: return 1
+	if kind==0: return 2
+	if kind==1: return 3
+	if held: return 4
+	if not checked: return 5
+	if located: return 6
+	return 7
+
+@export_abi
+pub fn col_run_seek(found,gap,fallback: bool) -> u32:
+	if found: return 1
+	if gap: return 2
+	if fallback: return 3
+	return 0
+
+@export_abi
+pub fn col_run_near(edit position: Slice[u8],forward: bool) -> bool:
+	if position.len==0: return false
+	position[position.len-1]=0
+	if forward: position[position.len-1]=2
+	return true
+
+fn col_run_cap(n: u64) -> u32:
+	if n>256: return 256
+	return as_u32(n)
+
+@export_abi
+pub fn col_run_target(before,after: u32,forward,side: bool) -> u32:
+	var extra=col_run_cap(n: as_u64(before)+as_u64(after)+1)
+	if forward==side: extra=128
+	if side: return col_run_cap(n: as_u64(after)+as_u64(extra))
+	return col_run_cap(n: as_u64(before)+as_u64(extra))
+
+// Extend the existing side of a stationary run. If the prior result
+// was limited, preserve the retained count up to the visible demand.
+@export_abi
+pub fn col_run_extend(open,limited: bool,visible,target,retained,available: u32,edit result: Slice[u32]) -> u32:
+	if result.len<3: return 0
+	var aim=target
+	var action: u32=1
+	if open:
+		action=2
+		if limited:
+			aim=col_run_cap(n: as_u64(visible))
+			if retained>aim: aim=retained
+			action=3
+	result[0]=aim
+	if aim==4294967295: return 0
+	result[1]=available
+	if available>aim: result[1]=aim+1
+	result[2]=0
+	if open and available<aim: result[2]=aim+1-available
+	return action
+
+@export_abi
+pub fn col_run_counts(before,after,left,right,left_target,right_target: u32,forward: bool,edit counts: Slice[u32]) -> bool:
+	if counts.len<4: return false
+	counts[0]=before
+	if left<before: counts[0]=left
+	counts[1]=after
+	if right<after: counts[1]=right
+	let total=as_u64(counts[0])+as_u64(counts[1])+1
+	for i in 0..<2:
+		var extra=total
+		if i==as_u32(forward): extra=128
+		var requested=left_target
+		var available=left
+		if i==1:
+			requested=right_target
+			available=right
+		var n=col_run_cap(n: as_u64(counts[i])+extra)
+		if requested!=4294967295: n=col_run_cap(n: as_u64(requested))
+		if n<counts[i]: n=counts[i]
+		if n>available: n=available
+		counts[2+i]=n
+	return true
+
+// One traversal order for gather, byte trimming and publication.
+// 0 selects center. Odd selectors index the left, even the right.
+@export_abi
+pub fn col_run_slot(left,right,i: u32) -> u32:
+	if i==0: return 0
+	if i<=left: return 2*i-1
+	if i-left<=right: return 2*(i-left)
+	return CA_NONE
+
+@export_abi
+pub fn col_run_edge(count,length: u32,stopped,forward: bool) -> u32:
+	if count==length and stopped: return 0
+	if forward: return 2
+	return 1
+
+@export_abi
+pub fn col_run_limited(counts: Slice[u32],left,right: u32,local,prior: bool) -> bool:
+	return counts.len<4 or left!=counts[2] or right!=counts[3] or (local and prior)

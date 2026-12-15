@@ -185,4 +185,3 @@ fn tc_StabilityStatus_id(s: Slice[u32], a: u32) -> u32:
 	if tc_eq(s:, a: a, t: b"frozen"): return 0
 	if tc_eq(s:, a: a, t: b"experimental"): return 1
 	return 2
-

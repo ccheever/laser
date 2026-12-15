@@ -1,11 +1,105 @@
-local.lsrk	return letter and not dash	return not dash	test_gr_service_type
-local.lsrk	if cloud: return false	if cloud: return true	test_gr_local_0
-local.lsrk	(v>>24)==127	(v>>24)==126	test_gr_local_1
-sha256.lsrk	if p>=56:	if p>56:	test_gr_nist
-sha256.lsrk	0123456789abcdef	0123456789abcdfe	test_gr_nist
-paths.lsrk	units>255	units>=255	test_gr_native_names
-paths.lsrk	if c==10: return 110	if c==10: return 116	test_gr_display
-process.lsrk	gr_eq(a: s,b: program)	false	test_gr_spawn
-process.lsrk	i==0 or not gr_digit(s[i])	not gr_digit(s[i])	test_gr_process_lines
-process.lsrk	if mode==4 and not gr_kept	if mode==4 and gr_kept	test_gr_process_lists
-presence.lsrk	value=value|8	value=value|0	test_gr_presence_words
+local	return letter and not dash	return not dash	service
+local	if cloud: return false	if cloud: return true	local
+local	(v>>24)==127	(v>>24)==126	local
+local	if metadata: return v==0xa9fea9fe	if metadata: return false	metadata
+sha256	if p>=56:	if p>56:	sha
+sha256	0123456789abcdef	0123456789abcdfe	sha
+paths	units>255	units>=255	windows
+paths	if c==10: return 110	if c==10: return 116	path
+paths	gr_ci(a: s,b: b"nul")	false	component
+process	gr_eq(a: s,b: program)	false	admit
+process	i==0 or not gr_digit(s[i])	not gr_digit(s[i])	validate
+process	if mode==4 and not gr_kept	if mode==4 and gr_kept	twice
+process	if mode==0 and not gr_admits	if mode==0 and gr_admits	process
+presence	value=value|8	value=value|0	presence
+presence	old==tag or (old<=2	old==tag or (old<=0	presence
+text	s.len>64	s.len>63	name
+subsumes	return i>1 and host	return i>2 and host	permit
+subsumes	if w.f!=n.f: return false	if w.f!=n.f: return true	single
+subsumes	covered=covered|bits	covered=bits	sub
+subsumes	if w.f==9 and gr_eq	if w.f==8 and gr_eq	sub
+parse	raw[lo]==35	raw[lo]==36	parse
+parse	if gr_control(tmp.take(size))	if false	parse
+parse	if n!=gr_NONE: end=start+n	if false: end=start+n	map
+origin	port=443	port=444	origin
+origin	longest: u32=1	longest: u32=8	origin
+policy_parse	if version!=1:	if version!=2:	policy
+policy_parse	f==4 and gr_field	f==3 and gr_field	policy
+sets	return g.f+7	return g.f+6	policy
+json	if depth>=128:	if depth>=3:	policy
+resolve	if dep!=0 and (j[dep+10]&bit)==0:	if false:	resolve
+resolve	if gr_eq(a: principal,b: b"app"):	if not gr_eq(a: principal,b: b"app"):	binding
+policy_parse	or x>y: return false	or x>=y: return false	ota
+digest	exact-grants:compile-policy:v1	exact-grants:compile-policy:v2	resolve
+digest	exact-grants:resolved-policy:v1	exact-grants:resolved-policy:v2	resolve
+digest	if not gr_eq(a: actual.as_slice().take(32)	if gr_eq(a: actual.as_slice().take(32)	load
+ota	if not gr_has_entitlement	if gr_has_entitlement	ota
+ota	if gr_set_covers_grant	if not gr_set_covers_grant	ota
+diff	(v&8)>=(w&8)	(v&8)<=(w&8)	diff
+diff	not right or (left and w>v)	not right or (left and w<v)	diff
+diff	integrity:$->%	integrity:%->$	diff
+diff	allowImporters:+$	allowImporters:-$	diff
+diff	if cat==2 and n>0	if cat==3 and n>0	diff
+parse	if f==g.f: return i	if f!=g.f: return i	projection
+digest	compile_policy_digest mismatch	compile_policy_digest invalid	load
+resolve	missing non-empty content integrity	missing content integrity	resolve
+diff	privilegedEdge:$->%	privilegedEdge:%->$	diff
+diff	entitlement $ %	entitlement % $	diff
+ota	OTA package	OTA dependency	ota
+json	1844674407370955161 and x>5	1844674407370955161 and x>4	policy
+origin	c=as_u8(a*16+b)	c=as_u8(b*16+a)	origin
+origin	c=v-96	c=v-95	origin
+json	doc.line+=1	doc.line+=2	policy
+origin	point<160	point<300	origin
+origin	not grant and o.scheme!=0	grant and o.scheme!=0	origin
+json	scale>drop+308	scale>drop+9999	policy
+json	expected ident	expected literal	policy
+json	invalid number	bad number	policy
+codec	if cp==gr_NONE: return 3	if cp==gr_NONE: return 1	policy
+json	exp>2147483647	exp>21474836470	policy
+json	if power==292:	if power==0:	policy
+policy_parse	4294967295: return gr_put	4294967294: return gr_put	policy
+policy_parse	if mode>2 and j[i+2]==0:	if mode>4 and j[i+2]==0:	policy
+policy_parse	runner entitlement `$` cannot	runner entitlement `$` must not	policy
+policy_parse	if gr_control(key):	if not gr_control(key):	policy
+policy_parse	.optional must be a boolean	.optional is a bool	policy
+policy_parse	loopback must be a boolean	loopback is a bool	policy
+policy_parse	if method==0:	if method<=1:	policy
+policy_parse	if s.len==0 or s.len>64:	if s.len==0 or s.len>65:	policy
+json	depth>=128	depth>=127	policy
+unicode	if pair!=0:	if pair==1114112:	origin
+unicode	(first&256)!=0	(first&256)==256 and false	origin
+unicode	if bidi==3:	if bidi==5:	origin
+unicode	if offset==2: continue	if offset==2: return gr_NONE	origin
+unicode	if label[i]==8205: return false	if label[i]==8205: return true	origin
+typed	optional	optional!	typed
+typed	narrow!=(cat==3)	narrow!=(cat==1)	typed
+subsumes	if g.mask!=256:	if g.mask!=256 or g.mask==256:	rawop
+origin	b"localhost"	b"localhosx"	origin
+origin	if file and status==0	if not file and status==0	origin
+origin	if gr_empty_label(host): return 5	if false: return 5	origin
+origin	if result==10: return 16	if result==10: return 10	origin
+parse	dst[n]=gr_lower(s[i])	dst[n]=s[i]	origin
+executor	state[0]=1	state[0]=2	executor
+executor	state[3]=reported	state[3]=reported+1	executor
+executor	port=port*10	port=port*9	executor
+typed	values[i]>limits[i]	values[i]>=limits[i]	ceiling
+typed	i<3	i<4	diffhas
+sets	if cmp==1: return gr_NONE	if cmp==2: return gr_NONE	position
+sets	if cmp!=1: return cmp	if cmp!=1: return 1	position
+presence	if gr_eq(a: word,b: query): found=1	if gr_eq(a: word,b: query): found=0	publicwords
+presence	n=gr_put(edit dst:,p: n,s: word)	n=gr_put(edit dst:,p: n,s: b"")	publicwords
+paths	if count>4294967295: return gr_NONE	if count>4294967295: return 0	prefix
+paths	if p>=parts.len: return gr_NONE	if p>=parts.len: return n	prefix
+process	if is_name: return gr_starts	if not is_name: return gr_starts	target
+unicode	(props&2097152)==0 or (k+1==len and (props&524288)==0)	(props&4194304)==0 or (k+1==len and (props&1048576)==0)	origin
+process	if at<end: return at+1	if at<end: return end	process
+subsumes	plain&secure	plain|secure	sub
+local	(v>>20)==0xac1	(v>>21)==0x560	local
+subsumes	if gr_eq(a: name,b: t.tail(g.a).take(g.b-g.a)) and gr_in_ops	if gr_in_ops	permit
+subsumes	if method!=0: n.mask=1<<(method-1)	n.mask=(1<<method)>>1	permit
+unicode	or x==65533	or x==65534	origin
+unicode	if ace:	if false:	parse
+resolve	if not gr_eq(a: imp,b: b"app"): j[importer+10]	if false: j[importer+10]	resolve
+json	if comma: return gr_syntax(s:,at: p,code: 1,edit doc:)	if false: return gr_syntax(s:,at: p,code: 1,edit doc:)	policy
+origin	start==scan_start+1 and end==s.len	start==scan_start+1	origin

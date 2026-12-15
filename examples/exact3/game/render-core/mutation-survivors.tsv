@@ -1,0 +1,79 @@
+file	line	was	became	result	reason
+schedule/depth_fit.lsrk	18	>=	>	SURVIVED	The preceding length check requires exactly three words per target and the loop stops before names.
+schedule/depth_fit.lsrk	39	>=	>	SURVIVED	The index is also checked against the declared count, which cannot exceed four.
+schedule/depth_fit.lsrk	66	offset>1323	false	SURVIVED	The preceding count check limits offset to 63 times 21.
+schedule/projection.lsrk	29	>	>=	SURVIVED	Both dimensions are positive. Equality leaves zero available space and the final width or height check rejects it.
+schedule/projection.lsrk	29	>	>=	SURVIVED	Both dimensions are positive. Equality leaves zero available space and the final width or height check rejects it.
+schedule/projection.lsrk	47	or	and	SURVIVED	The downstream positive finite test rejects a zero dimension, nonpositive scale, infinity or NaN after division. Division is IEEE binary32.
+schedule/projection.lsrk	47	or	and	SURVIVED	The downstream positive finite test rejects a zero dimension, nonpositive scale, infinity or NaN after division. Division is IEEE binary32.
+schedule/projection.lsrk	47	width==0 or height==0 or not rc_positive_finite(scale)	false	SURVIVED	The downstream positive finite test rejects a zero dimension, nonpositive scale, infinity or NaN after division. Division is IEEE binary32.
+storage/directory.lsrk	130	or	and	SURVIVED	At most 512 slots and an exact four-byte destination per slot imply both bounds for every iteration.
+storage/dirty.lsrk	8	or	and	SURVIVED	A leaf that falls through has no left child and stops at the next child bound. size never exceeds the loan.
+storage/dirty.lsrk	8	at>=size/2 or at>=runs.len	false	SURVIVED	A leaf that falls through has no left child and stops at the next child bound. size never exceeds the loan.
+storage/dirty.lsrk	8	>=	>	SURVIVED	A leaf that falls through has no left child and stops at the next child bound. size never exceeds the loan.
+storage/dirty.lsrk	9	at>=2147483647	false	SURVIVED	The preceding internal-node bound requires at strictly below floor(size / 2), at most 2147483647.
+storage/dirty.lsrk	9	>=	>	SURVIVED	The preceding internal-node bound requires at strictly below floor(size / 2), at most 2147483647.
+storage/dirty.lsrk	11	>=	>	SURVIVED	An internal node has its left child below size, which is no larger than the loan.
+storage/dirty.lsrk	11	or	and	SURVIVED	An internal node has its left child below size, which is no larger than the loan.
+storage/dirty.lsrk	13	>=	>	SURVIVED	Equal packed words are indistinguishable. Descending into an already ordered child does not change the heap.
+storage/dirty.lsrk	30	end>=runs.len or runs.len==0	false	SURVIVED	The loop starts at one, and count is at most the backing length. end is strictly below both.
+storage/dirty.lsrk	30	or	and	SURVIVED	The loop starts at one, and count is at most the backing length. end is strictly below both.
+storage/dirty.lsrk	37	or	and	SURVIVED	The write cursor starts at one and advances at most once per prior iteration. It cannot exceed the current read index.
+storage/dirty.lsrk	37	kept==0 or kept>j or j>=runs.len or kept>=runs.len	false	SURVIVED	The write cursor starts at one and advances at most once per prior iteration. It cannot exceed the current read index.
+storage/dirty.lsrk	43	>	>=	SURVIVED	With equal endpoints the replacement writes the same packed word.
+storage/dirty.lsrk	60	<	<=	SURVIVED	The tie assigns the same low endpoint.
+storage/dirty.lsrk	64	>=	>	SURVIVED	At count 0xfffffffe a further mark returns the same all-ones refusal. No committed prefix changes. The extra word is outside the published prefix and not observable through the owner.
+storage/edits.lsrk	11	n>=9	false	SURVIVED	Private event calls use at most nine positions. A ninth occupied slot also trips the computed offset bound at 27.
+storage/edits.lsrk	38	>=	>	SURVIVED	The prior nonempty-directory guard requires at below chunks and chunks is capped at 8388607. The separate full-directory split refusal still applies.
+storage/edits.lsrk	38	>=	>	SURVIVED	The prior nonempty-directory guard requires at below chunks and chunks is capped at 8388607. The separate full-directory split refusal still applies.
+storage/edits.lsrk	51	>=	>	SURVIVED	The original address is below the chunk count, and a split can increment it only when that count is below the cap.
+storage/edits.lsrk	73	p.len<30	false	SURVIVED	The entry guard checked the same fixed-length loan before the event writes.
+storage/edits.lsrk	79	at+1>=chunks	false	SURVIVED	A positive successor size already excludes the final chunk. The entry guard excludes indexes past it.
+storage/endpoints.lsrk	45	>	>=	SURVIVED	When both pose counts agree the clamp is an identity.
+storage/endpoints.lsrk	49	>=	>	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	or	and	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	i>=src.len or at>0xfffffffc or at+3>=dst.len	false	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	>	>=	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	>=	>	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	or	and	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/index.lsrk	64	>=	>	SURVIVED	Successful removal frees a complete six-word node in the checked backing. Therefore both the first and second word are present.
+storage/index.lsrk	64	or	and	SURVIVED	Successful removal frees a complete six-word node in the checked backing. Therefore both the first and second word are present.
+storage/index.lsrk	64	p>=nodes.len or p+1>=nodes.len	false	SURVIVED	Successful removal frees a complete six-word node in the checked backing. Therefore both the first and second word are present.
+storage/index.lsrk	64	>=	>	SURVIVED	Successful removal frees a complete six-word node in the checked backing. Therefore both the first and second word are present.
+storage/mirror.lsrk	33	n>0x40000000	false	SURVIVED	The input cap is 2^31 and the loop returns when it reaches that power, before the next doubling.
+storage/mirror.lsrk	50	<	<=	SURVIVED	Both branches return the same byte count on equality.
+storage/mirror.lsrk	63	or	and	SURVIVED	rc_mirror_required already rejects overflow and returns at least m.bytes. need was checked against the loan.
+storage/mirror.lsrk	67	<	<=	SURVIVED	On equality first already equals m.elements.
+storage/mirror.lsrk	77	<	<=	SURVIVED	On equality limit is already old.
+storage/mirror.lsrk	93	i>=data.len	false	SURVIVED	The preceding checked need bounds last and the iteration is exclusive.
+storage/mirror.lsrk	107	begin>end	false	SURVIVED	The initial ticket validation already rejects an inverted interval.
+storage/mirror.lsrk	110	or	and	SURVIVED	The earlier successful size query requires positive stride and validates the larger full end product.
+storage/mirror.lsrk	179	>	>=	SURVIVED	Clipping an end equal to the logical limit preserves it.
+storage/pages.lsrk	29	w>=words.len	false	SURVIVED	hi is at most 4096, so the exclusive word stop is at most 64. The loan has exactly 64 words.
+storage/pages.lsrk	52	bit>=64	false	SURVIVED	The loop skips zero words. The first one bit of any remaining word is in positions zero through 63.
+storage/pages.lsrk	52	>=	>	SURVIVED	The loop skips zero words. The first one bit of any remaining word is in positions zero through 63.
+storage/pages.lsrk	73	<	<=	SURVIVED	An exact page boundary computes the same 4096 stop in either branch.
+storage/query.lsrk	55	half>size	false	SURVIVED	An unsigned value shifted right by one never exceeds the value.
+storage/query.lsrk	118	s.len<20	false	SURVIVED	The twenty-word guard at entry dominates this point. The partition helper cannot resize a slice.
+storage/query.lsrk	125	s.len<20	false	SURVIVED	The twenty-word guard at entry dominates both partition branches.
+storage/routing.lsrk	34	>	>=	SURVIVED	On equality high already equals the second mirror length.
+storage/runs.lsrk	89	>=	>	SURVIVED	Binary search uses a midpoint strictly below hi, bounded by used and the loan length.
+storage/runs.lsrk	104	at>used or at>=holes.len	false	SURVIVED	The lower-bound result lies in the closed interval zero through used, with one spare word guaranteed at entry.
+storage/runs.lsrk	128	>	>=	SURVIVED	pos is at most used, strictly below the loan length because of the spare word.
+storage/sparse.lsrk	33	<	<=	SURVIVED	The base guard already requires 65 remaining words. The derived slice therefore has more than 64 words.
+storage/sparse.lsrk	33	page.len<64	false	SURVIVED	The base guard already requires 65 remaining words. The derived slice therefore has more than 64 words.
+storage/sparse.lsrk	41	>=	>	SURVIVED	A valid base has 65 remaining words. The invalid sentinel is rejected by the second check even at maximum slice length.
+storage/sparse.lsrk	67	>	>=	SURVIVED	At zero remaining the span helper immediately returns zero and the loop breaks before any access or counter change.
+storage/sparse.lsrk	133	>=	>	SURVIVED	A valid base has 65 remaining words. The invalid sentinel is rejected by the second check even at maximum slice length.
+storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.
+storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.
+keys/shader.lsrk	9	<	<=	SURVIVED	At equality whole minus base is exactly zero, identical to the saturated result.
+keys/shader.lsrk	22	timed	true	SURVIVED	Without a time field the prefix and remainder are copied consecutively. The split location cannot change any byte or length.
+keys/shader.lsrk	24	>=	>	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
+keys/shader.lsrk	24	-	+	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
+keys/tokens.lsrk	21	<	<=	SURVIVED	At EOF base_scalar returns the invalid-scalar sentinel. That path and falling out of the comment scan both return token zero without advancing.
+spatial/planes.lsrk	53	>=	>	SURVIVED	Only zero coefficients select a different corner. Multiplying by either finite coordinate gives zero. The sign of zero cannot affect the strict rejection test.
+spatial/planes.lsrk	56	>	>=	SURVIVED	The replacement chooses the other equal absolute magnitude. Both magnitudes are nonnegative with a cleared sign bit.
+spatial/cell.lsrk	94	false	true	SURVIVED	rc_place_cell already proved at least 21 output words. Writing six words starting at 4 cannot fail.
+assets/geometry.lsrk	58	<	<=	SURVIVED	Equal unsigned words have identical bits. Reassigning the same low endpoint cannot change the returned pair.
+assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.

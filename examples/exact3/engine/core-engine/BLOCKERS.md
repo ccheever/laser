@@ -1,0 +1,237 @@
+# Core engine
+
+## Rung 3 fails on stock Exact3 at fa6a2bcc
+
+Run `cargo test --offline --locked -p exact-core-engine --test contract`.
+Stock and the scratch adapter both report this diagnostic.
+
+```text
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
+  |
+1 | exact_core_plan::Links {
+  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`
+```
+
+Links in engine/core-plan/src/lib.rs now has a clipboard field. The pinned
+fixture in core-link lacks it. The lane cannot repair that pin. The diagnostic
+run calls exact_core_link::emit in scratch and replaces only the external
+fixture there. This is separate from results with the unmodified fixture.
+
+## Limits on full replacement
+
+The lead holds paint and engine. The coordinator owns assignment of
+the other eighteen groups, all now ready against the frozen interface or
+the partial runtime. At 95645d51d state, windows, fields, native and snapshot
+had landed. Their requests need no shared declaration changes. The file assignments are frozen. Their boundaries
+are listed in PLAN.md and GROUPS.tsv.
+
+* build.rs uses base_pull with serde_json's default depth limit.
+  Rust panic text and the full serde_json input domain remain outside
+  the comparison. The adapter reserves 16 times the input length plus
+  1,024 bytes each for output and image. The u32 capacity formula
+  rejects files larger than 268,435,391 bytes. K decides requests, completion, capacity,
+  configuration, emission and whether the file can be written.
+* border.rs needs the actual core-plan paint reader and lookup of parent
+  sites and strings. K reads plan literals. The remaining lookups and writes to the Rust scene
+  container remain in the adapter. The vector side constructor is not
+  selected in the default Cargo product. A compiled probe exercises
+  resolution, raster tint and development diagnostics.
+* stacking.rs needs the same live reader. The K index borrows physical
+  storage. Rust still supplies the backing Vec, Rc counter identity and
+  map conversion into scene sides. At 9a723f226 core-plan provides
+  cp_reader_paint for prepared K rows. The live Rust Reader hides the
+  PaintRows store and its scalar operations contain function pointers.
+  Supplying equivalent prepared K operations, property rows and dynamic
+  stores from the session still needs an interface. The reader bridge
+  continues to lend the observed paint facts. Retained slot edits and the
+  actual reverse traversal have independent oracle comparisons.
+
+* lib.rs still needs the plan admission and boot implementations, router,
+  persistent session and generation, event payloads, due work, reply
+  authorities, publication, scene and turn log. The new K scheduler calls
+  the corresponding Rust operations in the scratch overlay. The saved-image
+  state machine leaves decoding and resource conformance to core-plan.
+  The cold and repeated takes in the adapter also require its real store.
+* lifecycle.rs schedules approved event and resize operations. K now checks posted
+  viewport dimensions and font size. The bridge supplies the concrete publisher, clock turn
+  scanning, typed SessionRecord projection and reply stamps. The state, viewport, input,
+  data and publication groups supply the missing interfaces.
+* Of the five engine test rows, initial_tests.rs still needs measurement
+  and unnamed-control defaults, projection and command publication.
+  failure_tests.rs and work_tests.rs compare scenes and reader counters
+  on the real session. tests/oracle.rs imports core-difftest's Lean ledger
+  comparisons. Executing these with a partial bridge leaves Rust subjects.
+  tests/targets.rs is ignored at the pin and requires aarch64-apple-ios.
+  That target is absent from rustup target list --installed. The assignment
+  forbids installing it.
+
+These are coverage limits. The pinned fixture is the observed failure
+of the integrated check. Publication, caller lifetimes and unported
+test subjects need their assigned writers before crate-wide replay.
+
+## Friction
+
+### Resolved at 2f0700f0
+
+Every frozen record now passes into and returns from a sibling function.
+Two consumers check all 323 fields in 68 records on all three arms and
+Wasm. The two explicit target builds both pass. The former errors
+below are historical. The compiler also fixes f32 literal intermediates.
+Keep the existing typed locals and require the exhaustive colour check.
+
+### Private dependency helpers
+
+A joined owner still calls private functions from unchanged dependencies.
+For example, native/vendor/schema/rows.lsrk defines sc_locate without
+pub. A sibling test for this boundary is below. Making the provider public
+would require changing a vendored file. The lead joins the provider once
+and keeps sc_locate private. A package-private import would remove this
+part of the join.
+
+```text
+// provider.lsrk
+fn lookup(key: u32) -> u32:
+	return key
+
+// caller.lsrk
+from "provider.lsrk" import lookup
+
+@export_abi
+fn test_ce_lookup() -> bool:
+	return lookup(3)==3
+```
+
+Running `laser test caller.lsrk` at 2f0700f0 gives
+
+```text
+caller.lsrk: K line 5: [LSR0102] unknown K function `lookup`
+caller.lsrk: K line 1: [LSR0203] module `provider` does not export public symbol `lookup`
+```
+
+### Rust bindings
+
+The engine forbids unsafe code. Generated Rust bindings necessarily contain
+unsafe calls. A scratch path dependency holds the compiler output and static
+link directives, preserving the engine's prohibition. The initial Rust
+probe failed with E0514. Resolve rustc from the Exact3 checkout.
+
+### Passing stacking inputs to visit
+
+Rust passes a whole Inputs to Stacking::visit in src/stacking.rs.
+The smaller equivalent below fails at dc92ac9b. The tested implementation
+uses ce_stack_pack(flags, z) with scalar fields of the shared record and
+joins private helpers for the end-to-end build. An imported function
+taking an imported row would preserve its type.
+
+```text
+// test.lsrk
+pub record Row:
+	value: u32
+
+// add.lsrk
+from "test.lsrk" import Row
+
+pub fn get(row: Row) -> u32:
+	return row.value
+
+// use.lsrk
+from "test.lsrk" import Row
+from "add.lsrk" import get
+
+@export_abi
+fn test_ce_row() -> bool:
+	return get(Row(value:7))==7
+```
+
+```text
+$ laser test use.lsrk
+use.lsrk: K line 2: [LSR0203] public symbol add.get cannot be imported into K because argument 1 is neither a scalar nor a slice
+```
+
+### Target builds and whole-record results at 378c10b8
+
+In addition to the parameter restriction above, a reader returning an
+Inputs row cannot expose a record result between files. The following
+uses test.lsrk from the previous example.
+
+```text
+// make.lsrk
+from "test.lsrk" import Row
+
+pub fn make(value: u32) -> Row:
+	return Row(value:)
+
+// caller.lsrk
+from "make.lsrk" import make
+
+@export_abi
+fn test_ce_make() -> bool:
+	let r=make(3)
+	return r.value==3
+```
+
+```text
+$ laser test caller.lsrk
+caller.lsrk: K line 5: [LSR0102] unknown K function `make`
+caller.lsrk: K line 1: [LSR0203] public symbol make.make cannot be imported into K because its result is not scalar
+```
+
+ce_stack_read returns a packed scalar. A record result preserving
+the field types would remove the encoding. On the new compiler the
+earlier argument probe gives the following full diagnostic.
+
+```text
+use.lsrk: K line 6: [LSR0102] unknown K function `get`
+use.lsrk: K line 2: [LSR0203] public symbol add.get cannot be imported into K because argument 1 is neither a scalar nor a slice
+use.lsrk: K line 1: [LSR0202] unused import `Row` from module `test` (Go/Roc hygiene rule)
+```
+
+Even a row used only within one consumer needs the standalone join
+for explicit target builds. The desired behavior is the same import
+graph as the default native build.
+
+```text
+// view.lsrk
+from "test.lsrk" import Row
+
+@export_abi
+fn test_ce_row() -> bool:
+	let r=Row(value:7)
+	return r.value==7
+```
+
+```text
+$ laser build view.lsrk --lean --release --target=native64
+--target requires a standalone K or Beam source file
+$ laser build view.lsrk --lean --release --target=wasm32
+--target requires a standalone K or Beam source file
+```
+
+### Single-precision arithmetic
+
+The shared silent-findings audit identified the subtraction and division
+in src/border.rs. The direct K expression was (v-0.33)/v. The native
+intermediate can stay double. paint/inset.lsrk now binds cut as f32 and
+over as f32 before dividing. Literals in the other arithmetic expressions
+are typed locals too. The desired behavior is binary32 for all operations
+in a typed f32 expression.
+
+
+### Joined dependency and mutation anchors
+
+At 57ddbe47c windows/join.list still refers to the removed
+vendor/base/002/text.lsrk. The lead substitutes the exact text.lsrk
+used by the window oracle and includes it once by content. The native
+and fields lists repeat SC_SHORT and base_whitespace. The lead checks
+their agreement with shared sources before omitting them. The group
+decisions are in LEAD-NOTES.md.
+
+The viewport replay originally used the K expression
+`valid:width!=2143289344`, which classified only one invalid width.
+It now reads all three raw words and applies the windows point predicate
+and font bounds. Sharing only the point predicate by native import would
+require making it public. Explicit target builds would still need a join.
+Joining all of bounds.lsrk made the mutation anchor
+`if not opened: return 0` ambiguous. The replay now targets the nested
+branch in the revision controller.

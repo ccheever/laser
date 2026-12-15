@@ -1,0 +1,5 @@
+// cp 32-cache-exported.lsrk $OUT/visibility.lsrk; laser build $OUT/visibility.lsrk --lean --target=native64 --release --emit-abi $OUT/abi2 --static-lib $OUT/libvis2.a -> after the build of 32-cache-private.lsrk at the same path and cache: "CAS HIT" with the earlier object; the header declares laser_vs_value and nm -g libvis2.a lists no symbol.
+@export_abi
+pub fn vs_value(x: u32) -> u32:
+	facets no_gc
+	return x

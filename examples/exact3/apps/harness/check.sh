@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+export CARGO_PROFILE_DEV_DEBUG=0
+export TMPDIR="$CARGO_TARGET_DIR/app-tmp"
+mkdir -p "$TMPDIR"
+python3 oracle/run.py "$@"
+if [[ $# -eq 0 ]]; then python3 oracle/edges.py; fi

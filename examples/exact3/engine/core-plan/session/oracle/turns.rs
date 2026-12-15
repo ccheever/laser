@@ -1,0 +1,532 @@
+use exact_plan::{ActionsId, SlotsId};
+
+fn modal_bounds(trace: &str, p: &Plan) {
+    let mut s = launch(trace, p, 0., true).unwrap();
+    for (group, dimensions, refuse) in [
+        (0, Some((0., 1.)), false),
+        (1, None, false),
+        (2, Some((0., 1.)), false),
+        (2, Some((-1., 1.)), false),
+        (1, Some((f32::NAN, 1.)), false),
+        (1, Some((1., f32::INFINITY)), false),
+        (1, Some((1., 33554432.)), false),
+        (2, Some((1., 0.0078124)), false),
+        (2, Some((1., 0.0078125)), false),
+        (2, Some((1., 0.015625)), false),
+        (1, Some((22., 12.)), false),
+        (1, Some((22.001, 12.)), false),
+        (1, Some((22.5, 12.)), true),
+        (1, Some((22.5, 12.)), false),
+        (1, Some((22.5, 12.)), false),
+        (2, None, true),
+        (2, None, false),
+        (2, None, false),
+        (1, None, false),
+    ] {
+        let cap = s.limits().outcome_records;
+        if refuse {
+            s.limits().outcome_records = s.core().outcomes().len();
+        }
+        let answer = s.set_modal_container_bounds(group, dimensions);
+        s.limits().outcome_records = cap;
+        let (status, changed) = match answer {
+            Ok(b) => (0, b),
+            Err(exact_core::CoreVerdict::Refused(exact_core::RefusalCause::Fault(
+                exact_core::CoreFault::InvalidPlan,
+            ))) => (5, false),
+            Err(exact_core::CoreVerdict::ResourceExhausted) if refuse => (7, false),
+            Err(e) => panic!("{e:?}"),
+        };
+        let (w, h) = dimensions.unwrap_or_default();
+        record(
+            trace,
+            18,
+            "",
+            &[],
+            &[
+                group as u64,
+                p.router.is_some() as u64,
+                dimensions.is_some() as u64,
+                w.to_bits() as u64,
+                h.to_bits() as u64,
+                u64::from(!refuse),
+            ],
+            status,
+            &[changed as u64],
+        );
+    }
+}
+
+fn slots(trace: &str, s: &Session, n: usize) {
+    for id in 0..n {
+        let slot = SlotsId(id as u32);
+        let v = s.slot(slot).unwrap().as_number().unwrap();
+        let pc = s.last_write_pc(slot).unwrap_or(u64::MAX);
+        record(trace, 23, "", &[], &[id as u64], 0, &[v.to_bits(), pc]);
+    }
+}
+
+fn scalar_turns() {
+    let p = contract::compile("component App\n  state a = 1\n  state b = 2\n  action set(v: number)\n    b = a\n    a = v\n  action reset\n    a = 3\n    b = 4\n  view\n    text \"ok\"\n").unwrap();
+    let trace = "scalar";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let initial = [1f64.to_bits(), 2f64.to_bits()];
+    record(trace, 20, "", &initial, &[], 0, &[]);
+    slots(trace, &s, initial.len());
+    for (direct, refuse, rows) in [
+        (true, false, vec![(0, 5.), (0, 6.), (1, 9.)]),
+        (false, false, vec![(0, 0.), (1, f64::NAN)]),
+        (false, true, vec![(0, 4.)]),
+        (false, false, vec![(0, 3.), (0, 7.)]),
+        (false, false, vec![(1, 0.), (0, -0.)]),
+        (false, false, vec![(1, -0.), (0, 0.)]),
+        (true, false, vec![(0, 12.)]),
+    ] {
+        let args: Vec<_> = rows
+            .iter()
+            .flat_map(|&(i, v)| [i as u64, v.to_bits()])
+            .collect();
+        let writes: Vec<_> = rows
+            .iter()
+            .map(|&(i, v)| (SlotsId(i), Value::Number(v)))
+            .collect();
+        if direct {
+            s.set_slots_direct(&writes);
+            record(trace, 21, "", &args, &[], 0, &[]);
+        } else {
+            let cap = s.limits().outcome_records;
+            if refuse {
+                s.limits().outcome_records = s.core().outcomes().len();
+            }
+            let result = s.write_slots(writes, Vec::new());
+            s.limits().outcome_records = cap;
+            let (status, result) = match result {
+                Ok(written) => (
+                    0,
+                    std::iter::once(written.len() as u64)
+                        .chain(written.iter().map(|x| x.0 as u64))
+                        .collect::<Vec<_>>(),
+                ),
+                Err(ActionError::NonFiniteValue { name }) => {
+                    (10, vec![if name == "a" { 0 } else { 1 }])
+                }
+                Err(ActionError::Core(exact_core::CoreVerdict::ResourceExhausted)) if refuse => {
+                    (7, vec![])
+                }
+                Err(e) => panic!("{e:?}"),
+            };
+            record(trace, 22, "", &args, &[u64::from(!refuse)], status, &result);
+        }
+        slots(trace, &s, initial.len());
+    }
+    for (id, values) in [
+        (2, vec![]),
+        (0, vec![]),
+        (0, vec![1., 2.]),
+        (1, vec![1.]),
+        (0, vec![f64::INFINITY]),
+        (0, vec![15.]),
+        (0, vec![17.]),
+        (1, vec![]),
+    ] {
+        invoke_numbers(trace, &p, &mut s, id, &values);
+    }
+}
+
+fn invoke_numbers(trace: &str, p: &Plan, s: &mut Session, id: u32, values: &[f64]) {
+    let params: Vec<_> = values.iter().copied().map(Value::Number).collect();
+    let mut args: Vec<_> = values.iter().map(|v| v.to_bits()).collect();
+    let mut code = &[][..];
+    let mut expected = 0;
+    if let Some(row) = p.actions.get(id as usize) {
+        expected = row.params.len;
+        code = p.code(row.body);
+        args.extend(row.writes.iter().map(|i| p.write(i).slot.0 as u64));
+    }
+    let (status, out) = match s.action(ActionsId(id), &params) {
+        Ok(()) => (0, vec![]),
+        Err(ActionError::UnknownAction(i)) => (9, vec![i.0 as u64]),
+        Err(ActionError::Arity {
+            expected, actual, ..
+        }) => (11, vec![expected as u64, actual as u64]),
+        Err(ActionError::NonFiniteValue { name }) => {
+            let index = if name == "b" || name == "y" { 1 } else { 0 };
+            (10, vec![index])
+        }
+        Err(e) => panic!("{e:?}"),
+    };
+    let bytes = code.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    println!(
+        "{trace}\t24\t{bytes}\t{}\t{id},{},{expected},{}\t{status}\t{}",
+        words(&args),
+        p.actions.len(),
+        params.len(),
+        words(&out)
+    );
+    slots(trace, s, 2);
+}
+
+fn arithmetic_turns() {
+    let p = contract::compile(
+        r#"component App
+  state a = 7
+  state b = 2
+  action fold(x: number, y: number)
+    let old = a
+    a = (a + x) * (b - y)
+    b = old % b
+  action choose(x: number)
+    let old = a
+    a = x > 0 ? -x : b
+    b = old == x ? 12 : old / 2
+  action divide(x: number)
+    a = x
+    b = b / x
+  action reset
+    a = 7
+    b = 2
+  view
+    text "ok"
+"#,
+    )
+    .unwrap();
+    let trace = "arithmetic";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let initial = [7f64.to_bits(), 2f64.to_bits()];
+    record(trace, 20, "", &initial, &[], 0, &[]);
+    slots(trace, &s, initial.len());
+    for (id, values) in [
+        (0, vec![1., 4.]),
+        (1, vec![3.]),
+        (1, vec![-3.]),
+        (2, vec![0.]),
+        (2, vec![4.]),
+        (0, vec![1., f64::NAN]),
+        (0, vec![f64::MAX, 7.]),
+        (3, vec![]),
+        (1, vec![7.]),
+        (2, vec![-0.]),
+        (3, vec![]),
+    ] {
+        invoke_numbers(trace, &p, &mut s, id, &values);
+    }
+}
+
+fn division_turns() {
+    let source = include_str!(concat!(env!("CP_FIXTURES"), "/division.contract"));
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "division";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let initial = [7.0f64.to_bits(), 2.0f64.to_bits()];
+    record(trace, 20, "", &initial, &[], 0, &[]);
+    let derive = exact_plan::DerivesId(0);
+    let formula = p.code(p.derive(derive).body);
+    for id in [0, 1, 0, 1] {
+        let row = &p.actions[id as usize];
+        let body = p.code(row.body);
+        let code = body
+            .iter()
+            .chain(formula)
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>();
+        let slots_written = row
+            .writes
+            .iter()
+            .map(|i| p.write(i).slot.0 as u64)
+            .collect::<Vec<_>>();
+        let (status, answer) = match s.action(ActionsId(id), &[]) {
+            Ok(()) => (0, s.derive(derive).unwrap().as_number().unwrap().to_bits()),
+            Err(ActionError::NonFiniteDerive { name }) => {
+                assert_eq!(name, p.str(p.derive(derive).name));
+                (14, u64::from(derive.0))
+            }
+            Err(e) => panic!("{e:?}"),
+        };
+        println!(
+            "{trace}\t25\t{code}\t{}\t{id},{},0,0,{},{}\t{status}\t{answer}",
+            words(&slots_written),
+            p.actions.len(),
+            body.len(),
+            derive.0
+        );
+        slots(trace, &s, initial.len());
+    }
+}
+
+fn geometry_turns() {
+    let source = r#"component App
+  state left = 0
+  state top = 0
+  state wide = 0
+  state high = 0
+  state provisional = false
+  state unavailable = false
+  action snapshot(id: string)
+    let box = frame(id)
+    left = box.x
+    top = box.y
+    wide = box.width
+    high = box.height
+    provisional = box.provisional
+    unavailable = box.unavailable
+  action measureBox
+    let box = measure("box")
+    left = box.x
+    top = box.y
+    wide = box.width
+    high = box.height
+    provisional = box.provisional
+    unavailable = box.unavailable
+  view
+    view id="box" width=30 height=42
+"#;
+    let plan = contract::compile(source).unwrap();
+    let trace = "geometry";
+    let mut s = launch(trace, &plan, 0., true).unwrap();
+    s.push_log("before".into());
+    record(trace, 9, "before", &[], &[], 0, &[]);
+    s.open_modal("dialog");
+    record(trace, 6, "dialog", &[], &[], 0, &[]);
+    s.restore_commands(vec![("run".into(), vec![Value::Number(12.)])]);
+    record(trace, 11, "run", &[12f64.to_bits()], &[], 0, &[]);
+    for entries in [
+        vec![],
+        vec![
+            ("box", [-1.25, 2.5, 3.75, 4.]),
+            ("", [7., 8., 9., 10.]),
+            ("boxx", [11., 12., 13., 14.]),
+            ("longer🙂", [0.125, 1., 123.5, 99.]),
+            ("水", [33., -3., 6., 0.]),
+        ],
+        vec![("box", [1., 2., 3., 4.])],
+        vec![("abc", [5., 6., 7., 8.])],
+        vec![],
+    ] {
+        let map: std::collections::BTreeMap<String, [f64; 4]> =
+            entries.into_iter().map(|(k, v)| (k.into(), v)).collect();
+        let mut keys = String::new();
+        let mut args = Vec::new();
+        for (k, frame) in &map {
+            keys.push_str(k);
+            args.push(keys.len() as u64);
+            args.extend(frame.map(f64::to_bits));
+        }
+        s.set_geometry_frames(map);
+        record(trace, 27, &keys, &args, &[], 0, &[]);
+        for key in [
+            "box",
+            "boxx",
+            "bo",
+            "",
+            "水",
+            "longer🙂",
+            "abc",
+            "absent",
+            "box",
+        ] {
+            s.action(ActionsId(0), &[Value::str(key)]).unwrap();
+            geometry_reply(trace, &s, key, 0);
+        }
+        s.action(ActionsId(1), &[]).unwrap();
+        geometry_reply(trace, &s, "box", 1);
+        read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+        read_rows(
+            trace,
+            8,
+            s.open_modals()
+                .unwrap()
+                .iter()
+                .map(|l| (l.as_str(), &[][..])),
+        );
+        read_rows(
+            trace,
+            13,
+            s.commands().iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+    }
+}
+
+fn geometry_reply(trace: &str, s: &Session, key: &str, op: u64) {
+    let mut result = Vec::new();
+    for field in ["left", "top", "wide", "high"] {
+        result.push(
+            s.slot_by_name(field)
+                .unwrap()
+                .as_number()
+                .unwrap()
+                .to_bits(),
+        );
+    }
+    for field in ["provisional", "unavailable"] {
+        result.push(s.slot_by_name(field).unwrap().as_bool().unwrap() as u64);
+    }
+    record(trace, 28, key, &[], &[op, 1], 0, &result);
+}
+
+fn direct_turns() {
+    let p = contract::compile("component App\n  state a = 1\n  state b = true\n  state c = 2\n  view\n    text \"direct\"\n").unwrap();
+    let trace = "direct";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let token = |value: &Value| match value {
+        Value::Bool(v) => u64::MAX - u64::from(*v),
+        Value::Number(v) => v.to_bits(),
+        _ => unreachable!(),
+    };
+    let read = |s: &Session, graph: &[Value]| {
+        for (i, fallback) in graph.iter().enumerate() {
+            let value = token(s.slot(SlotsId(i as u32)).unwrap());
+            let prior = token(fallback);
+            // Every pending value here is distinct from its committed value.
+            record(
+                trace,
+                31,
+                "",
+                &[],
+                &[i as u64, prior],
+                0,
+                &[u64::from(value != prior), value],
+            );
+        }
+    };
+    let graph = [Value::Number(1.), Value::Bool(true), Value::Number(2.)];
+    read(&s, &graph);
+    for batch in [
+        vec![
+            (SlotsId(2), Value::Number(-0.)),
+            (SlotsId(1), Value::Bool(false)),
+        ],
+        vec![
+            (SlotsId(0), Value::Number(8.)),
+            (SlotsId(2), Value::Number(4.)),
+            (SlotsId(0), Value::Number(9.)),
+        ],
+    ] {
+        s.set_slots_direct(&batch);
+        for (id, value) in batch {
+            record(trace, 30, "", &[], &[id.0 as u64, token(&value)], 0, &[]);
+        }
+        read(&s, &graph);
+    }
+    let cap = s.limits().outcome_records;
+    s.limits().outcome_records = s.core().outcomes().len();
+    assert!(matches!(
+        s.write_slots(Vec::new(), Vec::new()),
+        Err(ActionError::Core(
+            exact_core::CoreVerdict::ResourceExhausted
+        ))
+    ));
+    s.limits().outcome_records = cap;
+    read(&s, &graph);
+    // Overwrite all pending values so a stale direct fact is observable.
+    let next = [Value::Number(3.), Value::Bool(true), Value::Number(6.)];
+    let writes = next
+        .iter()
+        .enumerate()
+        .map(|(i, v)| (SlotsId(i as u32), v.clone()))
+        .collect();
+    s.write_slots(writes, Vec::new()).unwrap();
+    record(trace, 32, "", &[], &[], 0, &[]);
+    read(&s, &next);
+}
+
+fn named_root_turns() {
+    let source = include_str!(concat!(env!("CP_FIXTURES"), "/division.contract"));
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "root_names";
+    let s = launch(trace, &p, 0., true).unwrap();
+    for query in ["a", "b", "q", "aa", "", "Q", "é", "a\0"] {
+        for derives in [false, true] {
+            let mut text = String::from(query);
+            let mut ends = Vec::new();
+            let mut add = |name: &str, owned: bool| {
+                text.push_str(name);
+                ends.push(text.len() as u64 | (u64::from(owned) << 32));
+            };
+            let answer = if derives {
+                for row in p.derives.iter() {
+                    add(p.str(row.name), row.owner.is_some());
+                }
+                s.derive_by_name(query).map(|value| {
+                    (0..p.derives.len())
+                        .find(|&i| {
+                            s.derive(exact_plan::DerivesId(i as u32))
+                                .is_some_and(|v| std::ptr::eq(v, value))
+                        })
+                        .unwrap()
+                })
+            } else {
+                for row in p.slots.iter() {
+                    add(p.str(row.name), row.owner.is_some());
+                }
+                s.slot_by_name(query).map(|value| {
+                    (0..p.slots.len())
+                        .find(|&i| {
+                            s.slot(SlotsId(i as u32))
+                                .is_some_and(|v| std::ptr::eq(v, value))
+                        })
+                        .unwrap()
+                })
+            };
+            record(
+                trace,
+                33,
+                &text,
+                &ends,
+                &[query.len() as u64],
+                0,
+                &[answer.map_or(u32::MAX as u64, |i| i as u64)],
+            );
+        }
+    }
+}
+
+fn timer_views() {
+    for active in [false, true] {
+        let source = r#"component App
+  state ticks = 0
+  state active = ENABLE
+  action tick
+    ticks = ticks + 1
+  task pulse mount
+    every(100, tick)
+  task delayed mount
+    after(30, tick)
+  task gated when active
+    every(250, tick)
+  task slow mount
+    every(500, tick)
+  task redraw mount
+    every(frame, tick)
+  task repeat mount
+    every(100, tick)
+  view
+    text `${ticks.toString()}`
+"#
+        .replace("ENABLE", if active { "true" } else { "false" });
+        let p = Plan::decode(&contract::compile(&source).unwrap().encode()).unwrap();
+        let trace = if active { "timer_on" } else { "timer_off" };
+        let s = launch(trace, &p, 1024.5, true).unwrap();
+        let facts: Vec<_> = p
+            .timers
+            .iter()
+            .map(|row| {
+                assert!(!row.keyed);
+                u64::from(row.frame)
+                    | u64::from(row.once) << 1
+                    | u64::from(row.change) << 2
+                    | u64::from(row.gated) << 3
+                    | u64::from(active && row.gated) << 8
+                    | (row.interval_ms as u64) << 32
+            })
+            .collect();
+        let armed = s.armed_timers();
+        assert_eq!(armed.len(), 5 + usize::from(active));
+        for skip in [0, 4, armed.len(), armed.len() + 1] {
+            let mut answer = vec![armed.len() as u64];
+            for &(i, deadline) in armed.iter().skip(skip).take(4) {
+                answer.extend([i as u64, deadline.to_bits()]);
+            }
+            record(trace, 34, "", &facts, &[skip as u64], 0, &answer);
+        }
+    }
+}

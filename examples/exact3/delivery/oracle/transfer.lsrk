@@ -1,0 +1,83 @@
+fn del_expect_stream(data,digest: Slice[u8],length: u64,trace: Slice[u8],code: u32) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,5]=fixed_new()
+  var h: FixedArray[u32,8]=fixed_new()
+  var b: FixedArray[u8,64]=fixed_new()
+  var op=del_transfer(edit job: j.as_mut_slice(),edit words: h.as_mut_slice(),edit block: b.as_mut_slice(),digest:,length:,data: b"",status: 0,n: 0)
+  var pos: u32=0
+  let steps=trace.len/4
+  for i in 0..<steps:
+    if op!=1 and op!=3: return false
+    let at=i*4
+    if j[4]!=as_u64(trace.read_u16_le(at)): return false
+    let n=as_u32(trace[at+3])
+    let chunk=data.tail(pos)
+    op=del_transfer(edit job: j.as_mut_slice(),edit words: h.as_mut_slice(),edit block: b.as_mut_slice(),digest:,length:,data: chunk.take(n),status: as_u32(trace[at+2]),n:)
+    if op==2:
+      if j[3]!=0 or j[4]!=as_u64(n): return false
+      op=del_transfer(edit job: j.as_mut_slice(),edit words: h.as_mut_slice(),edit block: b.as_mut_slice(),digest:,length:,data: b"",status: 0,n:)
+    pos+=n
+  return op==code
+
+fn del_expect_hex(raw,hex,input: Slice[u8],ok: bool) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  if del_hex(s: raw,edit dst: dst.as_mut_slice())!=64: return false
+  for i in 0..<64:
+    if dst[i]!=hex[i]: return false
+  var parsed: FixedArray[u8,32]=fixed_new()
+  if del_unhex(s: input,edit dst: parsed.as_mut_slice())!=ok: return false
+  if ok:
+    for i in 0..<32:
+      if parsed[i]!=raw[i]: return false
+  return true
+
+fn del_io_probe(phase,status,n: u32,limit: u64,data: Slice[u8],expected: u32) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,5]=fixed_new()
+  var h: FixedArray[u32,8]=fixed_new()
+  var b: FixedArray[u8,64]=fixed_new()
+  var d: FixedArray[u8,32]=fixed_new()
+  j[0]=as_u64(phase)
+  j[1]=7
+  j[4]=limit
+  let code=del_transfer(edit job: j.as_mut_slice(),edit words: h.as_mut_slice(),edit block: b.as_mut_slice(),digest: d.as_slice(),length: 7,data:,status:,n:)
+  if code!=expected: return false
+  if code==2 and phase==2 and status==0:
+    return j[2]==as_u64(n) and j[3]==as_u64(n) and j[4]==limit-as_u64(n)
+  return true
+
+@export_abi
+pub fn test_del_transfer_replies() -> bool:
+  facets no_gc, fuel
+  if not del_io_probe(phase: 0,status: 1,n: 0,limit: 0,data: b"",expected: 7): return false
+  if not del_io_probe(phase: 0,status: 0,n: 1,limit: 0,data: b"",expected: 7): return false
+  if not del_io_probe(phase: 1,status: 0,n: 2,limit: 2,data: b"1",expected: 7): return false
+  if not del_io_probe(phase: 1,status: 0,n: 2,limit: 1,data: b"12",expected: 7): return false
+  if not del_io_probe(phase: 4,status: 0,n: 0,limit: 1,data: b"",expected: 7): return false
+  if not del_io_probe(phase: 2,status: 0,n: 1,limit: 2,data: b"",expected: 2): return false
+  if not del_io_probe(phase: 2,status: 0,n: 0,limit: 2,data: b"",expected: 8): return false
+  if not del_io_probe(phase: 2,status: 0,n: 2,limit: 2,data: b"",expected: 1): return false
+  if not del_io_probe(phase: 2,status: 1,n: 0,limit: 2,data: b"",expected: 2): return false
+  if not del_io_probe(phase: 2,status: 3,n: 0,limit: 2,data: b"",expected: 6): return false
+  if not del_io_probe(phase: 1,status: 4,n: 0,limit: 2,data: b"",expected: 9): return false
+  if not del_io_probe(phase: 3,status: 4,n: 0,limit: 1,data: b"",expected: 9): return false
+  var j: FixedArray[u64,5]=fixed_new()
+  j[1]=16384
+  if del_more(edit job: j.as_mut_slice())!=1 or j[4]!=16384: return false
+  j[1]=16385
+  if del_more(edit job: j.as_mut_slice())!=1 or j[4]!=16384: return false
+  var dst: FixedArray[u8,31]=fixed_new()
+  if del_unhex(s: b"0000000000000000000000000000000000000000000000000000000000000000",edit dst: dst.as_mut_slice()): return false
+  if del_hex(s: b"",edit dst: dst.as_mut_slice())!=0: return false
+  if del_hash_ok(s: b"",digest: b""): return false
+  let expected: Slice[u8]=b"\xe3\xb0\xc4\x42\x98\xfc\x1c\x14\x9a\xfb\xf4\xc8\x99\x6f\xb9\x24\x27\xae\x41\xe4\x64\x9b\x93\x4c\xa4\x95\x99\x1b\x78\x52\xb8\x55"
+  return del_hash_ok(s: b"",digest: expected) and not del_hash_ok(s: b"x",digest: expected)
+
+@export_abi
+pub fn test_del_transfer_shape() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,5]=fixed_new()
+  var h: FixedArray[u32,8]=fixed_new()
+  var b: FixedArray[u8,64]=fixed_new()
+  return del_transfer(edit job: j.as_mut_slice(),edit words: h.as_mut_slice(),edit block: b.as_mut_slice(),digest: b"bad",length: 1,data: b"",status: 0,n: 0)==7

@@ -1,0 +1,58 @@
+// The evaluator keeps this byte arena alive through consumption of all
+// outstanding faults. A failed append leaves earlier spans unchanged.
+fn core_action_copy(edit names: Arena[u8], bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=bytes.len
+	for i in 0..<n:
+		if not names.push(bytes[i]): return false
+	return true
+
+fn core_action_boundary(edit names: Arena[u8], err: CoreValueError, argument: bool, action, name: Slice[u8]) -> CoreActionFault:
+	facets no_gc, fuel
+	let empty=CoreSpan(offset: 0, count: 0)
+	let refused=CoreVerdict(kind: CoreVerdictKind.ResourceExhausted, door: CoreDoorVerdict.Busy, fault: core_allocation_refused())
+	var fault=CoreActionFault(kind: CoreActionKind.Core, payload: 0, verdict: refused, action: empty, name: empty, expected: 0, actual: 0)
+	if base_validate(action)!=as_u64(action.len) or base_validate(name)!=as_u64(name.len):
+		fault.verdict=CoreVerdict(kind: CoreVerdictKind.Refused, door: CoreDoorVerdict.Busy, fault: core_fault(CORE_TYPE_MISMATCH))
+		return fault
+	let kind=core_action_kind(err:, argument:)
+	let start=names.len
+	var a=empty
+	var ok=true
+	if core_action_tag(kind)==5:
+		a=CoreSpan(offset: start, count: action.len)
+		ok=core_action_copy(edit names:, bytes: action)
+	let n=CoreSpan(offset: names.len, count: name.len)
+	if ok: ok=core_action_copy(edit names:, bytes: name)
+	if not ok:
+		while names.len>start:
+			names.pop()
+		return fault
+	fault.kind=kind
+	fault.action=a
+	fault.name=n
+	return fault
+
+fn core_action_argument(edit names: Arena[u8], err: CoreValueError, action, name: Slice[u8]) -> CoreActionFault:
+	facets no_gc, fuel
+	return core_action_boundary(edit names:, err:, argument: true, action:, name:)
+
+fn core_action_write(edit names: Arena[u8], err: CoreValueError, name: Slice[u8]) -> CoreActionFault:
+	facets no_gc, fuel
+	return core_action_boundary(edit names:, err:, argument: false, action: b"", name:)
+
+// Copy the result into the caller's ABI buffer. The high word is the
+// action length, then the returned bytes are the name. Tag 3 is refusal.
+@export_abi
+pub fn core_action_export(error: u32, argument: bool, action, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if error>2: return 3
+	let err=core_action_error(error)
+	var names: Arena[u8]=arena_new(0)
+	var result=core_action_boundary(edit names:, err:, argument:, action:, name:)
+	let n=names.len
+	if n>dst.len: return 3
+	for i in 0..<n:
+		dst[i]=names.at(i)
+	let a=result.action
+	return (as_u64(a.count)<<32)|as_u64(core_action_tag(result.kind))

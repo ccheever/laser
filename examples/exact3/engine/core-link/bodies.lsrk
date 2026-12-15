@@ -1,0 +1,84 @@
+// Build a sorted set of code ranges. A repeated body need not share an
+// offset. Compare the bytes, even for bodies with a common prefix.
+fn cl_body_order(rows: Slice[u32], pool: Slice[u8], edit order: Slice[u32]) -> u32:
+	facets fuel
+	if rows.len%2!=0 or rows.len/2>order.len: return CE_BAD
+	var count: u32=0
+	for i in 0..<rows.len/2:
+		let at=rows[i*2]
+		let size=rows[i*2+1]
+		if size==0: continue
+		if at>pool.len or size>pool.len-at: return CE_BAD
+		let body=pool.tail(at).take(size)
+		var lo: u32=0
+		var hi=count
+		var found=false
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let id=order[mid]*2
+			let before=pool.tail(rows[id]).take(rows[id+1])
+			let cmp=base_compare(a: before,b: body)
+			if cmp==0:
+				found=true
+				break
+			if cmp<0: lo=mid+1
+			else: hi=mid
+		if found: continue
+		var j=count
+		while j>lo:
+			order[j]=order[j-1]
+			j-=1
+		order[lo]=i
+		count+=1
+	return count
+
+fn cl_body_pattern(body: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	facets fuel
+	if not ce_put(edit dst:, edit w:, s: b"        ["): return false
+	for i in 0..<body.len:
+		if i!=0:
+			if not ce_put(edit dst:,edit w:,s: b", "): return false
+		if not ce_uint(edit dst:,edit w:,value: as_u64(body[i]), width: 1): return false
+	return ce_put(edit dst:, edit w:, s: b"] => Ok((")
+
+// High word 0 success, 1 evaluator refusal, 2 short output, 3 bad
+// projection or short work loan. A refusal discards any earlier text.
+@export_abi
+pub fn cl_body_links(rows: Slice[u32], pool: Slice[u8], session, development: bool, edit order: Slice[u32], edit steps: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var count: u32=0
+	if session: count=cl_body_order(rows:,pool:,edit order:)
+	if count==CE_BAD: return 12884901888
+	var w=ce_writer(4294967295)
+	if not ce_put(edit dst:,edit w:,s: b"exact_core_plan::Links {\n"): return 8589934592
+	let dynamic=session and development
+	if not dynamic:
+		if not ce_put(edit dst:,edit w:,s: b"    body: |wire| match wire {\n"): return 8589934592
+	for i in 0..<count:
+		let id=2*order[i]
+		let n=rows[id+1]
+		if n>steps.len/2: return 12884901888
+		let body=pool.tail(rows[id]).take(n)
+		if dynamic:
+			let status=ce_lower(s: body, edit steps:)
+			if (status>>32)!=0:
+				var err=ce_writer(4294967295)
+				if not ce_link_error(result: status, edit dst:, edit w: err): return 8589934592
+				return 4294967296+as_u64(err.pos)
+		else:
+			if not cl_body_pattern(body:,edit dst:, edit w:): return 8589934592
+			let status=ce_linked_body(s: body,edit steps:,edit dst: dst.tail_mut(w.pos))
+			if (status>>32)==1:
+				let len=as_u32(status)
+				for j in 0..<len:
+					dst[j]=dst[w.pos+j]
+				return status
+			if (status>>32)!=0: return 8589934592
+			// The evaluator writer ends the expression with one LF.
+			w.pos+=as_u32(status)-1
+			if not ce_put(edit dst:,edit w:,s: b").to_vec()),\n"): return 8589934592
+	if dynamic:
+		if not ce_put(edit dst:,edit w:,s: b"    body: exact_core_eval::lower,\n    opcodes: exact_core_eval::supports,\n"): return 8589934592
+	else:
+		if not ce_put(edit dst:,edit w:,s: b"        _ => Err(\"unlinked Contract body; regenerate the evaluator links\".into()),\n    },\n    opcodes: |_| true,\n"): return 8589934592
+	return as_u64(w.pos)

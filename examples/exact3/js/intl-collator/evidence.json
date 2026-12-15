@@ -1,0 +1,136 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "entry": "./check.sh",
+  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "setup": [
+    "clang -dumpversion"
+  ],
+  "source_sha256": "5ce2fa408723f5992ff1291893c4f75d0142a23fdcd58be9036a67886caeec0e",
+  "rung1": [
+    "$LASER verify $WORK/jc.lsrk --lean --target=native64 --json",
+    "$LASER build $WORK/jc.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjc.a"
+  ],
+  "native64": {
+    "approved": 694,
+    "residual": 566
+  },
+  "rung2": [
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_native",
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_vectors",
+    "python3 oracle/compact.py $WORK/ref/js/intl-pack/all.blob",
+    "$LASER test $WORK/jc_tests.lsrk --json",
+    "$LASER verify $WORK/jc.lsrk --lean --target=wasm32 --json",
+    "$LASER build $WORK/jc_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jc.wasm",
+    "node $RUNNER/wasm.js $WORK/jc.wasm",
+    "node oracle/full.js $WORK/jc.wasm $WORK/ref/js/intl-pack",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json"
+  ],
+  "native_differential": 1479,
+  "tests": 34,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "vectors_sha256": "98be11ea33e62310ba76374f3499be83ae396c38b0e4511ce3071652fdd5ff8c",
+  "assertions": 65,
+  "rejected": [
+    "blob.len<8\tblob.len<=8",
+    "blob[i]!=INTL_MAGIC[i]\tblob[i]==INTL_MAGIC[i]",
+    "JC_CAP: u32=64\tJC_CAP: u32=63",
+    "if has>1\tif has>2",
+    "if state[2]==JC_CAP: room\tif state[2]>JC_CAP: room",
+    "numeric and jc_digit\tnot numeric and jc_digit",
+    "unit=chars[start+consumed]\tunit=0",
+    "let levels=strength+1\tlet levels=strength",
+    "if left<right: return 1\tif left<right: return 3",
+    "if v<65536\tif v<33554432",
+    "k==2 and (flags&8)==0\tk==2 and (flags&8)!=0",
+    "CollationRootV1\tCollationRootsV1",
+    "Hit the end of buffer\tEnd of buffer",
+    "upper=true\tupper=false",
+    "if word!=0x65757274: size\tif word==0x65757274: size"
+  ],
+  "wasm32": {
+    "approved": 694,
+    "residual": 566,
+    "passed": 34,
+    "comparisons": 1479
+  },
+  "rung3": [
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-collator",
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack"
+  ],
+  "exact-js-intl-collator": {
+    "passed": 1,
+    "ignored": 0
+  },
+  "exact-js-intl-pack": {
+    "passed": 3,
+    "ignored": 0
+  },
+  "rung2_assets": {
+    "commands": [
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack"
+    ],
+    "refused": [
+      {
+        "mutation": "if perm.len!=256 or primary==0: return primary\tif perm.len!=256 or primary>=0: return primary",
+        "witness": "\"ru\" 0 false \"\u044f\" \"A\" Ok(Less) 154 64"
+      },
+      {
+        "mutation": "backwards: (data.flags&128)!=0\tbackwards: false",
+        "witness": "\"fr-CA\" 1 false \"c\u00f4te\" \"cot\u00e9\" Ok(Less) 147 64"
+      },
+      {
+        "mutation": "shifted=(d.flags&256)!=0\tshifted=(d.flags&256)==0",
+        "witness": "\"en\" 0 false \"a!\" \"a?\" Ok(Less) 74 64"
+      },
+      {
+        "mutation": "while rank!=0 and j!=0:\twhile rank==0 and j!=0:",
+        "witness": "\"en\" 3 true \"e\\u{301}\\u{327}\" \"e\\u{327}\\u{301}\" Ok(Equal) 109 64"
+      },
+      {
+        "mutation": "if (v&255)==202: return (v>>8)&15\tif (v&255)==202: return 10",
+        "witness": "\"en\" 3 true \"\u0662\" \"10\" Ok(Less) 109 64"
+      },
+      {
+        "mutation": "let count=len-1\tlet count=len",
+        "witness": "\"en\" 3 true \"\ud834\udd5e\" \"\ud834\udd57\\u{1d165}\" Ok(Equal) 109 64"
+      },
+      {
+        "mutation": "if ext==117 and len==2 and keys==tag.len: keys=pos\tif ext==117 and len==2 and keys==tag.len: keys=tag.len",
+        "witness": "\"en-US-u-kn-false\" 0 false \"a2\" \"a10\" Ok(Greater) 100 64"
+      }
+    ]
+  }
+}

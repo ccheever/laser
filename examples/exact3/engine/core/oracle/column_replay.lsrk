@@ -1,0 +1,103 @@
+fn core_replay_columns(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var column: CorePagedColumn=CorePagedColumn()
+	let n=data.len/36
+	for i in 0..<n:
+		let p=i*36
+		let id=CoreSlotId(slot: data.read_u32_le(p+4), generation: data.read_u32_le(p+8))
+		let op=data[p]
+		var status: u32=0
+		var got=CoreColumnRead(value: 0, present: false)
+		if op==0: got=column.get(id:)
+		if op==1: status=column.insert(id:, value: data.read_u64_le(p+12))
+		if op==2: got=column.remove(id:)
+		if status!=as_u32(data[p+1]): return false
+		if got.present!=(data[p+2]!=0) or got.value!=data.read_u64_le(p+20): return false
+		let now=column.get(id:)
+		if now.present!=(data[p+3]!=0) or now.value!=data.read_u64_le(p+28): return false
+	return n==2064
+
+fn test_core_column_vectors() -> bool:
+	facets no_gc, fuel
+	return core_replay_columns(CORE_VEC_COLUMNS)
+
+fn test_core_discarded_page_reuse() -> bool:
+	facets no_gc, fuel
+	var directory: Arena[u32]=arena_new(0)
+	var cells: Arena[CoreColumnCell]=arena_new(0)
+	let id=core_slot_id_initial(3)
+	if core_paged_column_insert(edit directory:, edit cells:, id:, value: 9)!=0: return false
+	let index=core_pages_get(directory:, slot: 3)
+	if core_pages_ensure(edit directory:, edit cells:, slot: 65535)!=0: return false
+	if core_pages_get(directory:, slot: 3)!=index: return false
+	if core_pages_discard_page(edit directory:, edit cells:, slot: 1)!=0: return false
+	if core_pages_discard_page(edit directory:, edit cells:, slot: 3)!=CORE_OUT_OF_BOUNDS: return false
+	if core_pages_ensure(edit directory:, edit cells:, slot: 67)!=0: return false
+	let read=core_paged_column_get(directory:, cells:, id: core_slot_id_initial(67))
+	return cells.len==128 and not read.present and core_pages_get(directory:, slot: 67)==index
+
+fn test_core_column_budget() -> bool:
+	facets no_gc, fuel
+	// Fail after a populated page and require rollback to preserve its last row.
+	var existing: Arena[u32]=arena_new(0)
+	var bounded: Arena[CoreColumnCell]=arena_new(1600)
+	let id=core_slot_id_initial(63)
+	if core_paged_column_insert(edit directory: existing, edit cells: bounded, id:, value: 42)!=0: return false
+	if core_pages_ensure(edit directory: existing, edit cells: bounded, slot: 64)!=CORE_ALLOCATION_REFUSED: return false
+	if bounded.len!=64 or core_pages_get(directory: existing, slot: 64)!=CORE_NO_SLOT: return false
+	let last=core_paged_column_get(directory: existing, cells: bounded, id:)
+	if not last.present or last.value!=42: return false
+	var one: Arena[u32]=arena_new(4)
+	var cells: Arena[CoreColumnCell]=arena_new(120)
+	if core_pages_ensure(edit directory: one, edit cells:, slot: 0)!=CORE_ALLOCATION_REFUSED: return false
+	if one.len!=1 or cells.len!=0: return false
+	var directory: Arena[u32]=arena_new(0)
+	if core_pages_ensure(edit directory:, edit cells:, slot: 64)!=CORE_ALLOCATION_REFUSED: return false
+	if directory.len!=3 or cells.len!=0 or core_pages_get(directory:, slot: 64)!=CORE_NO_SLOT: return false
+	if core_pages_ensure(edit directory:, edit cells:, slot: 65536)!=CORE_ALLOCATION_REFUSED: return false
+	return cells.len==0 and directory.len==3 and core_pages_get(directory:, slot: 65536)==65536
+
+fn test_core_column_directory_edges() -> bool:
+	facets no_gc, fuel
+	var directory: Arena[u32]=arena_new(0)
+	var cells: Arena[CoreColumnCell]=arena_new(0)
+	if core_pages_ensure(edit directory:, edit cells:, slot: 0)!=0: return false
+	if core_pages_get(directory:, slot: 64)!=CORE_NO_SLOT: return false
+	if core_pages_discard_page(edit directory:, edit cells:, slot: 63)!=0: return false
+	let freed=cells.at(0)
+	if freed.present or freed.value!=0 or freed.generation!=CORE_NO_SLOT: return false
+	// Even an extra directory entry cannot extend the session's slot range.
+	for i in 2..<1026:
+		if not directory.push(0): return false
+	return core_pages_get(directory:, slot: 65536)==65536 and core_pages_get(directory:, slot: 65537)==65536
+
+fn test_core_page_rows() -> bool:
+	facets no_gc, fuel
+	var directory: Arena[u32]=arena_new(0)
+	var cells: Arena[CoreColumnCell]=arena_new(0)
+	let data=CORE_VEC_PAGES
+	var p: u32=0
+	var seen: u32=0
+	while p<data.len:
+		let op=data.read_u32_le(p)
+		let id=CoreSlotId(slot: data.read_u32_le(p+4), generation: data.read_u32_le(p+8))
+		var status: u32=0
+		if op==1: status=core_paged_column_insert(edit directory:, edit cells:, id:, value: data.read_u64_le(p+20))
+		if op==2: status=core_pages_discard_page(edit directory:, edit cells:, slot: id.slot)
+		if status!=data.read_u32_le(p+12): return false
+		let n=data.read_u32_le(p+16)
+		p+=28
+		var next: u32=0
+		for i in 0..<n:
+			let slot=core_pages_next(directory:, start: next)
+			if slot!=data.read_u32_le(p): return false
+			let index=core_pages_get(directory:, slot:)
+			if index==CORE_NO_SLOT: return false
+			let cell=cells.at(index)
+			if cell.present!=(data.read_u32_le(p+4)!=0): return false
+			if cell.generation!=data.read_u32_le(p+8) or cell.value!=data.read_u64_le(p+12): return false
+			next=slot+1
+			p+=20
+		if core_pages_next(directory:, start: next)!=CORE_NO_SLOT: return false
+		seen+=n
+	return p==data.len and seen==1344

@@ -1,15 +1,38 @@
 # Contract syntax lane plan
 
 Pin Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Join at build time
-in the order below. K sibling imports cannot share nominal types yet.
+in the order below. K sibling imports support flat integer records. The shared rows also
+use nested records and sum tags, so the join is still necessary.
 The lead alone writes the frozen `shared.lsrk`, plus the root README, coverage table and research. Each group
 has one writer under its own named directory, including its own tests,
-oracle cases, evidence and proposed coverage rows. The coordinator can
-merge these rows without parallel edits to the root table. Start groups
+oracle cases, evidence and coverage rows. Per R6 the root coverage.csv
+holds only lex and cursor. The other writers publish their own coverage.csv
+in their group. The root check generates the full inventory in scratch,
+including untouched entries for groups whose ledgers have yet to land. Start groups
 against constructed rows before all producers land. Within the parser
 the order is interface availability, with mutually recursive productions
 resolved in the final join. Use work stacks for recursive descent where
 K disallows recursion. No placeholder behavior counts toward coverage.
+
+With compiler 2f0700f0 the production build uses two modules.
+Run ./check.sh build to generate graph.lsrk and syntax_fields.lsrk
+under the printed scratch directory. The latter holds the 100 of
+123 records that passed oracle/imports.py unchanged. The graph imports
+only referenced records, since importing an unused declaration fails
+LSR0202. A three-module experiment passed both record arguments and
+results, including native64 and wasm32 builds. Twenty records with
+boolean fields and three with nested fields still need local
+declarations. Sum imports fail LSR0203. Keep these declarations and
+the consuming functions together in graph.lsrk.
+
+A group can run python3 ../oracle/join.py "$work" lex tree from
+its directory, replacing tree with its prerequisites and its own
+group in plan order. Compile graph.lsrk from that output directory.
+Use the generated joined.lsrk for self-contained tests, mutations
+and tools that depend on the single-module ABI name or log format.
+Both forms come from the same unmodified shared.lsrk. The combined
+build checks both forms for equal Lean counts and the full check
+replays the Rust lexical corpus through both Wasm binaries.
 
 ## Representation and ownership
 
@@ -61,6 +84,95 @@ K disallows recursion. No placeholder behavior counts toward coverage.
   The public first-error and all-error calls suppress recovered tokens.
   Only the recovering interface publishes them alongside errors.
 
+## Group handoff
+
+The launcher reads GROUPS.tsv. The lead finished lex and owns cursor,
+including the CST builder. Five groups use cursor directly. The parse_cases
+writer owns both parser and Slate test suites. The dependency column
+records which interfaces a writer consumes. Each open group can begin
+against constructed rows, spans, tokens and range loans while waiting
+for other implementations. Do not copy production definitions into
+a second group. Keep private fixtures under oracle/ and out of the join.
+A group supplies a check.sh and a sources.txt with one relative production
+.lsrk file per line in order. The lead joins base fields, text, radix and number, then
+shared.lsrk and each group's production files in GROUPS.tsv order.
+Use the unchanged snapshot 004 files under vendor/base. For a
+standalone target the scratch join makes the base fields private
+and omits the corresponding import in number. The shared declaration
+names and layouts stay fixed. Groups can select lex plus their own
+directory with oracle/join.py. Use a prefix specific to the group
+for private names. Send shared
+schema requests in the group's NOTES.md under “For the lead”.
+
+## Document builder and parser side tables
+
+At the boundary between two grammar owners use these named arguments.
+Keep source bytes and decoded token text separate from the output buf.
+
+```text
+edit p: CsParser, tokens: Slice[u32], text: Slice[u8],
+edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64],
+edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32],
+edit buf: Slice[u8], edit side: Slice[u32], edit logs: u32,
+edit events: Slice[u32], edit msg: Slice[u8]
+```
+
+Append any production-specific arguments or scratch loans by name.
+For a child that already has a private state record, copy t and logs
+into that record before the call and take its updated lengths on
+success. Use local variables for edited record fields. The expression
+owner already carries these as x.tree and x.logs. Retain the current
+group-specific entry points for standalone checks. A suspended parent
+takes CsResult(status: 0, value: child row ID) on success. Never
+publish a token index as an AST row. The parent owns any token-indexed
+staging rows until it has resolved every child.
+
+Use cs_tree_new once per document. The disjoint live prefixes are
+rows[0..4*t.doc.rows], cells[0..t.doc.cells], ranges[0..2*t.ranges],
+kinds[0..t.ranges], edges[0..t.doc.edges] and buf[0..t.doc.bytes].
+Use cs_tree_text with text bound to buf, cs_tree_list with ids and
+cs_tree_put with kind, tag and a separate u64 payload in field order.
+All return CS_NONE on refusal. Save t, p and logs before building a
+child. Restore unpublished allocation counters on refusal. Preserve
+grammar progress and completed events on a syntax error as directed
+by the production. Discard the whole attempt on a trap.
+
+Tuple and map entries are ordinary rows, tag zero. Use the complete
+[type table](tree/schema.lsrk) at IDs 172 through 201. For example
+172 is (text range, Span row), 173 is (Span row, Span row), 182
+is (text range, statement-list range), 184 is (text range, Expr row,
+Span row) and 197 is (text range, text range). Build each child
+first, then the entry, then a list of entry IDs in order. An absent
+optional handle is CS_NONE. A present empty list has a real range.
+Only the file owner calls cs_tree_publish on a complete File row.
+
+Use four u32 words per side record. The caller owns logs, the number
+of initialized records, independently of p.names and the other
+per-kind counts. Token IDs are absolute within the current loan.
+These first entries preserve expr/store.lsrk and expr/enums.lsrk.
+
+| Kind | Word 1 | Word 2 | Word 3 | Count in p |
+| --- | --- | --- | --- | --- |
+| 0 expression | one-based occurrence | first token | last token inclusive | expression_ranges |
+| 1 typed hole | token | 0 | 0 | names |
+| 2 name | owner token | name token | 0 | names |
+| 3 retired else | else token | 0 | 0 | retired and edits |
+| 4 source | owner token | source token | 0 | names |
+| 5 extent | owner token | first token | last token inclusive | names |
+| 6 margin | owner token | first token | last token inclusive | margin_ranges |
+
+Append after checking logs < side.len/4. Parentheses may widen a
+pending expression range. When building NameSpans, resolve token IDs
+to spans, apply insertions in encounter order with the last value
+for a repeated map key, then emit the maps in key order. Dedicated
+cursor loans remain separate. CST events use p.cst rows of four words,
+hidden uses p.hidden keyword/name pairs, retired holds keyword IDs,
+edits holds start token, end token and replacement text ID. The
+five-word free and method call inputs are in cursor/resolution.lsrk.
+Preserve existing error and edit loans when dispatching siblings.
+For disabled items use a separate side loan and discard its lengths
+with the saved cursor. Keep token progress and the shared CST events.
+
 ## Work in dependency order
 
 The file lists include inline tests. Keep all Rust suites as oracles.
@@ -75,12 +187,20 @@ lead. Neither change the frozen file nor introduce a second definition.
 
 ### lex (1,638 lines)
 
-Needs only the shared types. The scanner owns this work. Lead. Span coordinates, HOST_COMMANDS and typed_event, raw and logical token streams, UTF-8, numeric conversion, escape and template scanners. TypeExpr display waits for tree handles. See the lexer calls above.
+Needs only the shared types. The scanner owns this work. Lead. Span coordinates, HOST_COMMANDS and typed_event, raw and logical token streams, UTF-8, numeric conversion, escape and template scanners. TypeExpr display borrows postorder tree handles. See the packed row layout below. See the lexer calls above.
 
 - `src/lib.rs`
 - `src/grammar_table.rs`
 - `src/lex_raw.rs`
 - `src/lexer.rs`
+
+Pass a TypeExpr root ID and packed rows (type, variant, cell start,
+cell end), u64 cells, range pairs, edges and UTF-8 bytes to
+`cs_type_expr_fmt`. Each child precedes its parent. Field types
+distinguish byte and edge range IDs. Action's first cell is CS_NONE
+for a bare action, otherwise a range ID. A span ID occupies the last
+cell and has no effect on spelling. The printer loans two stack words
+per level. CS_NONE discards all output on invalid input or exhaustion.
 
 ### tree (2,806 lines)
 
@@ -118,14 +238,71 @@ Needs tree, members. The cursor owns this work. Supply forward and reverse bound
 - `src/spans.rs`
 - `src/walk.rs`
 
-### cursor (2,508 lines)
+### cursor (3,003 lines)
 
-Needs lex, tree. The parser owns this work. Own CsParser, token lookahead and advance, CST marks, recovery, retirement edits and declaration dispatch. Supply cs_p_peek, cs_p_next, cs_p_expect_word, cs_p_finish and cs_parse_tokens. Link dispatch after the grammar groups.
+Needs lex, tree. The lead owns the parser cursor and concrete tree. Own CsParser, token lookahead and advance, CST marks, recovery, retirement edits and declaration dispatch. Supply cs_p_peek, cs_p_next, cs_p_expect_word, cs_p_finish and cs_parse_tokens. Link dispatch after the grammar groups.
 
 - `src/parser.rs`
 - `src/parser/blocks.rs`
 - `src/parser/names.rs`
 - `src/parser/migration.rs`
+
+The concrete tree owns this work. cs_lex_cst and cs_parse_cst consume raw intervals and completed CsCstEvent rows. Return CsCstNode IDs and geometry reports. Keep all trivia on lexical failure.
+
+- `src/cst.rs`
+- `src/cst_build.rs`
+
+The cursor accepts only published packed token words trimmed to
+count times eleven, with an EOF row at the end. Pass the corresponding
+decoded text prefix separately. The following calls are the common
+interface. A fresh p comes from cs_p_init(count), with recovery and
+event capture initially disabled. Set p.cst to zero to enable events.
+The event buffer uses four u32 words (start_raw, end_raw, kind, seq).
+
+```text
+cs_p_peek(p: CsParser, tokens: Slice[u32]) -> CsToken
+cs_p_peek_kind(p: CsParser, tokens: Slice[u32]) -> u32
+cs_p_peek2(p: CsParser, tokens: Slice[u32]) -> u32
+cs_p_next(edit p: CsParser, tokens: Slice[u32]) -> CsToken
+cs_p_at_ident(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool
+cs_p_at_punct(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool
+cs_p_eat_punct(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool
+cs_p_expect_word(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult
+cs_p_mark(p: CsParser, tokens: Slice[u32]) -> u32
+cs_p_finish(edit p: CsParser, tokens: Slice[u32], mark, kind: u32, edit events: Slice[u32]) -> bool
+```
+
+Expect returns the original token index on success and the offending
+index on failure. Refusal leaves the cursor still. Mark returns CS_NONE
+if disabled or no raw token follows. Finish returns false only on
+insufficient event capacity. Cancel the enclosing unpublished branch
+on capacity failure. The event count resides in p.cst.
+
+For an indented body loan a fresh five-word frame to cs_p_block_open.
+On success call cs_p_block_next repeatedly. CS_P_ITEM runs one child
+production and CS_P_DISCARD first calls cs_p_discard_begin, then runs
+the same production on temporary side tables. Always pass the saved p
+and child CsResult to cs_p_block_resume, including on error. Use the
+unmodified parent snapshot as saved for CS_P_ITEM. On CS_P_DONE call
+cs_p_block_close. If it succeeds, publish that many item IDs. Drop the
+frame on error. Event and item buffers are separate. See cursor/blocks.lsrk
+for argument order.
+
+An ungrouped use goes through cs_p_use_decl. A CS_P_GROUPED result
+hands the opening brace and head token to the grouped names production.
+It writes name/alias token pairs starting at word three. Resume at
+cs_p_use_tail for the path and terminator. Leave diagnostic messages
+attached to their row IDs. Merge lexical and parser refusals using
+cs_p_merge_refusals with the lexical prefix length, triples of line,
+column and retirement flag, and a disjoint order buffer.
+
+Top-level productions receive a CS_D_* request from cs_p_declaration
+with the cursor on their keyword. Return a CsResult and leave the
+cursor on the first unconsumed token. Only the declaration driver
+consumes separators and slashdash prefixes at file scope. The enum
+production selects Slate or vocabulary syntax after dispatch checks
+for `=` two tokens ahead. For the saved state and error publication
+rules see [the cursor interface](cursor/README.md#declaration-loop).
 
 ### expr (2,703 lines)
 
@@ -175,13 +352,6 @@ Needs cursor, members. The parser owns this work. Supply cs_p_step, cs_p_font_de
 - `src/parser/midi.rs`
 - `src/parser/sounds.rs`
 
-### cst (495 lines)
-
-Needs cursor. The concrete tree owns this work. cs_lex_cst and cs_parse_cst consume raw intervals and completed CsCstEvent rows. Return CsCstNode IDs and geometry reports. Keep all trivia on lexical failure.
-
-- `src/cst.rs`
-- `src/cst_build.rs`
-
 ### scope (2,588 lines)
 
 Needs walk. The scope pass owns this work. cs_summary reads a file. cs_rescope and clock resolution publish changed rows on success. Port exact_motion animation Roles, Slots and is_easing locally until a K interface is available.
@@ -222,7 +392,7 @@ Needs substitute, normalize. The expansion owns this work. cs_expand and selecti
 
 ### format (3,413 lines)
 
-Needs cst, normalize. The printer owns this work. cs_format, cs_format_checked, cs_format_slate and cs_semantic_eq consume parse results. Return a UTF-8 range or ordered diagnostics. Include formatter fixtures and call the lexer fixture from lex.
+Needs cursor, normalize. The printer owns this work. cs_format, cs_format_checked, cs_format_slate and cs_semantic_eq consume parse results. Return a UTF-8 range or ordered diagnostics. Include formatter fixtures and call the lexer fixture from lex.
 
 - `src/fmt.rs`
 - `src/fmt_slate.rs`
@@ -237,9 +407,9 @@ Needs format. The migration owns this work. cs_migrate and cs_retired_edits retu
 - `src/migrate/press.rs`
 - `tests/it/migrate.rs`
 
-### parse_cases (1,860 lines)
+### parse_cases (2,447 lines)
 
-Needs expr, decl, view, steps, normalize. The test fixture owns this work. Replay AST and parser assertions, partial results, span and collection oracles. Reuse lex origin and character fixtures. Exercise recovery and source remapping.
+Needs expr, decl, view, steps, normalize, format, migrate, inline. The test fixture owns this work. Replay AST and parser assertions, partial results, span and collection oracles. Reuse lex origin and character fixtures. Exercise recovery and source remapping.
 
 - `src/ast/extent_tests.rs`
 - `src/parser/collections_tests.rs`
@@ -247,9 +417,7 @@ Needs expr, decl, view, steps, normalize. The test fixture owns this work. Repla
 - `tests/it/parse.rs`
 - `tests/origin_collections.rs`
 
-### slate_cases (587 lines)
-
-Needs parse_cases, format, migrate, inline. The test fixture owns this work. Join suite entry and full app, semantics and repository round trips. Check lexer continuation, hygienic lowering and format stability.
+Join suite entry and full app, semantics and repository round trips. Check lexer continuation, hygienic lowering and format stability.
 
 - `tests/it/main.rs`
 - `tests/llp1248_slate.rs`

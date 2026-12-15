@@ -1,4 +1,4 @@
-fn gr_policy(s: Slice[u8]) -> u32:
+pub fn gr_policy(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if gr_eq(a: s,b: b"user-presence"): return 1
 	if gr_eq(a: s,b: b"biometry-any"): return 2
@@ -6,7 +6,7 @@ fn gr_policy(s: Slice[u8]) -> u32:
 	if gr_eq(a: s,b: b"device-credential"): return 4
 	return 0
 
-fn gr_policy_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
+pub fn gr_policy_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
 	if id==1: return gr_put(edit dst:,p:,s: b"user-presence")
 	if id==2: return gr_put(edit dst:,p:,s: b"biometry-any")
@@ -14,7 +14,7 @@ fn gr_policy_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
 	if id==4: return gr_put(edit dst:,p:,s: b"device-credential")
 	return gr_NONE
 
-fn gr_platform(s: Slice[u8]) -> u32:
+pub fn gr_platform(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if gr_eq(a: s,b: b"apple.accessible=whenPasscodeSetThisDeviceOnly"): return 1
 	if gr_eq(a: s,b: b"apple.accessible=whenUnlockedThisDeviceOnly"): return 2
@@ -119,3 +119,40 @@ pub fn gr_line_presence(s: Slice[u8],edit name: Slice[u8]) -> u64:
 	if value==0 or (value>>32)!=0: return 0
 	let n=gr_put(edit dst: name,p: 0,s: s.tail(w.c).take(w.d-w.c))
 	return (as_u64(n)<<32)|value
+
+// A typed array element is a single token, including whitespace and NULs.
+pub fn gr_presence_push(value: u32,word: Slice[u8],edit error: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(word): return 18446744073709551615
+	var next=value
+	let code=gr_presence_step(s: word,edit value: next)
+	if code!=0: return as_u64(gr_presence_error(s: word,code:,edit dst: error))<<32
+	return as_u64(next)
+
+pub fn gr_presence_name(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let w=gr_words(s)
+	return w.c
+
+// A public Presence may contain words outside the compact parser table.
+// Each UTF-8 word ends in FF. This preserves empty and repeated words.
+// The high word reports membership, the low word is the rendered length.
+pub fn gr_presence_public(code: u32,words,query: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let refused=as_u64(gr_NONE)
+	if code>15 or not gr_utf8(query): return refused
+	var n=gr_line_words(value: code,edit dst:)
+	var p: u32=0
+	var found: u64=0
+	while p<words.len:
+		let rest=words.tail(p)
+		let len=gr_find(s: rest,c: 255)
+		if len==rest.len: return refused
+		let word=rest.take(len)
+		if not gr_utf8(word): return refused
+		if gr_eq(a: word,b: query): found=1
+		n=gr_put(edit dst:,p: n,s: b" ")
+		n=gr_put(edit dst:,p: n,s: word)
+		if n==gr_NONE: return refused
+		p+=len+1
+	return (found<<32)|as_u64(n)

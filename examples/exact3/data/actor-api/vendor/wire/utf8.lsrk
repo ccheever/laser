@@ -1,0 +1,35 @@
+// Code point and width. Zero width denotes invalid UTF-8.
+record WirePoint:
+	cp: u32
+	width: u32
+
+fn wire_point(s: Slice[u8], i: u32) -> WirePoint:
+	let bad=WirePoint(cp: 0, width: 0)
+	if i>=s.len: return bad
+	let c=as_u32(s[i])
+	if c<128: return WirePoint(cp: c, width: 1)
+	if c<194 or c>244: return bad
+	var width: u32=2
+	if c>=224: width=3
+	if c>=240: width=4
+	if width>s.len-i: return bad
+	var cp=c&(127>>width)
+	for j in 1..<width:
+		let u=as_u32(s[i+j])
+		if (u&192)!=128: return bad
+		cp=(cp<<6)|(u&63)
+	if width==3 and cp<2048: return bad
+	if width==4 and cp<65536: return bad
+	if cp>1114111 or (cp>=55296 and cp<=57343): return bad
+	return WirePoint(cp:, width:)
+
+fn wire_valid(s: Slice[u8], start,n: u32) -> bool:
+	if start>s.len or n>s.len-start: return false
+	let end=start+n
+	var next=start
+	for i in start..<end:
+		if i<next: continue
+		let c=wire_point(s:, i:)
+		if c.width==0: return false
+		next=i+c.width
+	return next==end

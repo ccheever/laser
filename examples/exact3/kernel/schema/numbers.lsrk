@@ -26,7 +26,7 @@ fn sc_css_number(s: Slice[u8]) -> bool:
 
 fn sc_float(s: Slice[u8], css: bool) -> f32:
 	if css and not sc_css_number(s): return f32_from_bits(0x7fc00000)
-	let d=sc_read_decimal(s:,single:true)
+	let d=base_read_decimal(s:,single:true)
 	if d.status!=0: return f32_from_bits(0x7fc00000)
 	return f32_from_bits(as_u32(d.bits))
 

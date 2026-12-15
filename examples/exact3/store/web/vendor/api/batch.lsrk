@@ -1,0 +1,40 @@
+record SaBatch:
+	used: u32
+	remaining: u64
+	status: u32
+	detail: u64
+
+fn sa_batch() -> SaBatch:
+	return SaBatch(used: 0, remaining: SA_MAX_BATCH_BYTES, status: 0, detail: 0)
+
+fn sa_charge(remaining: u64, key: Slice[u8], bytes: u64) -> SaResult:
+	facets no_gc, fuel
+	let check=sa_validate_key(key)
+	if check.status!=0: return check
+	let overhead=SA_ENTRY_HEADER_BYTES+as_u64(key.len)
+	if overhead>remaining: return sa_result(SA_BATCH)
+	let left=remaining-overhead
+	if bytes>left: return sa_result(SA_BATCH)
+	return SaResult(status: 0, detail: left-bytes, recorded: 0)
+
+// A failed constructor discards the entire prefix. Reuse the loan only
+// with a fresh batch. Duplicate entries still spend full input credit.
+fn sa_submit(edit batch: SaBatch, edit data: Slice[u8], key, value: Slice[u8], deleted: bool) -> u32:
+	facets no_gc, fuel
+	if batch.status!=0: return batch.status
+	var bytes=as_u64(value.len)
+	if deleted: bytes=0
+	let cost=sa_charge(remaining: batch.remaining, key:, bytes:)
+	if cost.status!=0:
+		batch.status=cost.status
+		batch.detail=cost.detail
+		batch.used=0
+		return cost.status
+	let used=sa_replace(edit data:, used: batch.used, key:, bytes: value.take(as_u32(bytes)), deleted:)
+	if used==0:
+		batch.status=SA_FULL
+		batch.used=0
+		return SA_FULL
+	batch.used=used
+	batch.remaining=cost.detail
+	return 0

@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/a11y_merge.rs,512,src,partial,2,transforms/tree.lsrk transforms/a11y_merge.lsrk,K merge recipes and messages. Rust syntax substitution and edit publication
+contract/lower/src/chrome.rs,470,src,partial,2,transforms/tree.lsrk transforms/chrome.lsrk,K route wiring and error selection. Rust route and overflow producers plus syntax publication
+contract/lower/src/native.rs,668,src,partial,2,transforms/native.lsrk,admission and attribute corpus. Plan assembly remains in Rust
+contract/lower/src/native_typed.rs,294,src,partial,2,transforms/native_typed.lsrk,K declaration queries schema walk and handler checks. Rust projects type and action handles
+contract/lower/src/swipe_rows.rs,835,src,partial,2,transforms/tree.lsrk transforms/swipe_rows.lsrk,K placement and recipes. Rust grouping and class producers and syntax publication

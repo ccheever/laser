@@ -1,0 +1,124 @@
+fn ga_mode(material, index: u32) -> GaMode:
+	if material==0 and index==0: return GaMode(hz: 310.0, decay: 0.055, gain: 0.55)
+	if material==0 and index==1: return GaMode(hz: 685.0, decay: 0.038, gain: 0.35)
+	if material==0 and index==2: return GaMode(hz: 1180.0, decay: 0.022, gain: 0.22)
+	if material==0 and index==3: return GaMode(hz: 1940.0, decay: 0.014, gain: 0.12)
+	if material==1 and index==0: return GaMode(hz: 220.0, decay: 0.045, gain: 0.60)
+	if material==1 and index==1: return GaMode(hz: 510.0, decay: 0.028, gain: 0.35)
+	if material==1 and index==2: return GaMode(hz: 960.0, decay: 0.015, gain: 0.18)
+	if material==2 and index==0: return GaMode(hz: 440.0, decay: 0.040, gain: 0.45)
+	if material==2 and index==1: return GaMode(hz: 1120.0, decay: 0.026, gain: 0.38)
+	if material==2 and index==2: return GaMode(hz: 2380.0, decay: 0.016, gain: 0.25)
+	if material==2 and index==3: return GaMode(hz: 3820.0, decay: 0.009, gain: 0.14)
+	if material==3 and index==0: return GaMode(hz: 1240.0, decay: 0.180, gain: 0.48)
+	if material==3 and index==1: return GaMode(hz: 2610.0, decay: 0.130, gain: 0.34)
+	if material==3 and index==2: return GaMode(hz: 4190.0, decay: 0.085, gain: 0.22)
+	if material==3 and index==3: return GaMode(hz: 6150.0, decay: 0.050, gain: 0.12)
+	if material==4 and index==0: return GaMode(hz: 580.0, decay: 0.260, gain: 0.46)
+	if material==4 and index==1: return GaMode(hz: 1590.0, decay: 0.200, gain: 0.36)
+	if material==4 and index==2: return GaMode(hz: 2940.0, decay: 0.140, gain: 0.25)
+	if material==4 and index==3: return GaMode(hz: 4710.0, decay: 0.090, gain: 0.16)
+	return GaMode(hz: 0.0, decay: 0.0, gain: 0.0)
+
+// The low byte is the live prefix in this material's immutable bank.
+@export_abi
+pub fn ga_mode_bank(material: u32) -> u32:
+	if material>4: return GD_NONE
+	let zero: f32=0.0
+	for i in 0..<4:
+		let mode=ga_mode(material:, index: i)
+		if mode.hz==zero: return (material<<8)|i
+	return (material<<8)|4
+
+@export_abi
+pub fn ga_impact(rate: u32, duration: f32) -> u64:
+	let r=as_u32(ga_min(a: ga_max(a: as_u64(rate), b: 8000), b: 96000))
+	let d=ga_clamp(x: duration, lo: 0.02, hi: 2.0)
+	let n=ga_max(a: ga_trunc(f32_to_f64(ga_real(r)*d)), b: 16)
+	return (as_u64(r)<<32)|n
+
+@export_abi
+pub fn ga_synthesize(material, rate: u32, size_scale, force: f32, edit mix: Slice[f32], edit pcm: Slice[i32]) -> u32:
+	let ga_tau: f32=6.283185307179586
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
+	let frames=mix.len
+	if frames<16 or pcm.len<frames or material>4 or rate<8000 or rate>96000: return 0
+	let size=ga_clamp(x: size_scale, lo: 0.15, hi: 8.0)
+	let impulse=ga_clamp(x: force, lo: 0.05, hi: 1.0)
+	let dt=ga_one/ga_real(rate)
+	let limit: f32=0.45
+	let nyquist=ga_real(rate)*limit
+	for i in 0..<frames:
+		mix[i]=ga_nil
+	let count=ga_mode_bank(material)&255
+	for j in 0..<count:
+		let mode=ga_mode(material:, index: j)
+		var freq=mode.hz/size
+		if not (freq<nyquist): freq=nyquist
+		let floor: f32=20.0
+		if freq<floor: continue
+		let shortest: f32=0.004
+		var decay=mode.decay*f32_sqrt(size)
+		if not (decay>shortest): decay=shortest
+		let r=gm_exp(-dt/decay)
+		let turn=gm_sin_cos(ga_tau*freq*dt)
+		let two: f32=2.0
+		let a1=two*r*turn.cosine
+		let a2=r*r
+		var y1=r*turn.sine*(mode.gain*impulse)
+		var y2=ga_nil
+		mix[1]=mix[1]+y1
+		for i in 2..<frames:
+			let y=a1*y1-a2*y2
+			mix[i]=mix[i]+y
+			y2=y1
+			y1=y
+	let fade=as_u32(ga_min(a: as_u64(rate*3/1000), b: as_u64(frames/4)))
+	for i in 0..<fade:
+		let at=frames-fade+i
+		mix[at]=mix[at]*(ga_one-(ga_real(i)+ga_one)/ga_real(fade))
+	var peak=ga_nil
+	for i in 0..<frames:
+		let mag=gm_abs(mix[i])
+		if mag>peak: peak=mag
+	let threshold: f32=0.000001
+	let target: f32=0.85
+	let scale: f32=32767.0
+	var norm=ga_nil
+	if peak>threshold: norm=target*impulse/peak
+	for i in 0..<frames:
+		let sample=ga_clamp(x: mix[i]*norm, lo: -1.0, hi: 1.0)
+		pcm[i]=f64_to_i32_sat(f32_to_f64(sample*scale))
+	return frames
+
+@export_abi
+pub fn ga_crossings(rate: u32, pcm: Slice[i32]) -> f32:
+	let ga_half: f32=0.5
+	let ga_nil: f32=0.0
+	if rate==0 or pcm.len<32: return ga_nil
+	let n=as_u32(ga_min(a: as_u64(pcm.len), b: as_u64(rate/10)))
+	// Rust forms pcm[1..n] after the short-input guard. Negative Hz
+	// is reserved for this invalid range and never a frequency.
+	if n==0: return -1.0
+	var count: u32=0
+	for i in 1..<n:
+		let a=pcm[i-1]
+		let b=pcm[i]
+		if (a<0 and b>=0) or (a>0 and b<=0): count+=1
+	return ga_real(count)*ga_half/(ga_real(n)/ga_real(rate))
+
+@export_abi
+pub fn ga_impact_defaults(edit params: Slice[u64]) -> u32:
+	params[0]=ga_bits(0.25)
+	params[1]=48000
+	return 2
+
+@export_abi
+pub fn ga_modal_finish(material, requested: u32, duration, size, force: f32, edit mix: Slice[f32], edit pcm: Slice[i32]) -> u64:
+	let shape=ga_impact(rate: requested, duration:)
+	let frames=as_u32(shape)
+	if mix.len!=frames or pcm.len<frames: return 0
+	let made=ga_synthesize(material:, rate: as_u32(shape>>32), size_scale: size, force:, edit mix:, edit pcm:)
+	if made!=frames: return 0
+	return shape

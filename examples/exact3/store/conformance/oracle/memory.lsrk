@@ -1,0 +1,23 @@
+// Expose the vendored registry to tests that invoke only the memory
+// dependency. These exports do not enter the conformance library.
+@export_abi
+pub fn sc_fixture_open(edit reg: Slice[u64], edit leases: Slice[u64], edit db: Slice[u8], path: Slice[u8], requested: u64, next: bool, edit reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reg.len!=2 or reply.len!=3: return SA_FULL
+	var r=SmRegistry(used: as_u32(reg[0]), serial: reg[1], durable: false)
+	let h=sm_acquire(edit reg: r, edit db:, edit leases:, path:, requested:, next:, pending: false)
+	reg[0]=as_u64(r.used)
+	reg[1]=r.serial
+	reply[0]=h.token
+	reply[1]=h.epoch
+	reply[2]=h.recorded
+	return h.status
+
+@export_abi
+pub fn sc_fixture_destroy(edit reg: Slice[u64], leases: Slice[u64], edit db: Slice[u8], path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if reg.len!=2: return SA_FULL
+	var r=SmRegistry(used: as_u32(reg[0]), serial: reg[1], durable: false)
+	let status=sm_destroy(edit reg: r, edit db:, leases:, path:)
+	reg[0]=as_u64(r.used)
+	return status

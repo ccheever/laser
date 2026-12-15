@@ -1,0 +1,5 @@
+// laser test 10-records/app.lsrk -> af0e038d: fields.lsrk: K line 2: expected fn or pub fn (no record can be imported). dc92ac9b: fields.lsrk: K line 3: public record fields require a fixed-width integer.
+from "fields.lsrk" import MdPoint
+pub fn test_md_point() -> bool:
+	let p=MdPoint(x: 1.0, y: 2.0)
+	return p.y>1.0

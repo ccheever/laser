@@ -1,0 +1,53 @@
+x^0x80000000	x^0x40000000
+bits^0x8000000080000000	bits^0x8000000080000001
+as_u64(i)	as_u64(i)^1
+as_u32(bits)	as_u32(bits)^1
+n.d<=x.radius+y.radius	n.d<x.radius+y.radius
+state: u32=2	state: u32=1
+d.x*s.x	d.x*s.x*2.0
+return raw-1	return raw-2
+if a==b: return 311	if a==b: return 0
+return by_phase and phase>next	return phase>next
+rows[j-1]==rows[j+2]	rows[j-1]!=rows[j+2]
+if excluded: return false	if excluded: return true
+if has_b: return 0	if has_b: return 2
+return 309	return 308
+if same: return 2	if same: return 0
+if bits==0: y=0	if bits==0: y=1
+-co_floor(-x)-1.0	-co_floor(-x)
+if v>=2: w=w+1.0	if v>=2: w=w+0.25
+result=result|2	result=result|0
+on!=prior	on==prior
+h.normal=co_zero()	h.normal=co_basis(0)
+h.point=x.core.p	h.point=co_zero()
+return x*x+y*y+z*z+w*w	return x*x+y*y+z*z
+pos: p,tag:,bits:,data: b""	pos: p,tag:,bits: 0,data: b""
+slot==0 and arity==	slot==99 and arity==
+if kind!=1: return 2	if kind==1: return 2
+if kind==0: return 1	if kind==0: return 0
+if index>=3: return false	if index>=2: return false
+co_mul(v: a,k: b.x)	co_mul(v: a,k: b.y)
+a==3 and b==3	a==3 or b==3
+return left|right	return left^right
+kind: 3,bits: high>>32	kind: 3,bits: low>>32
+at: end,src: scale	at: end,src: value
+if corner>=2: at.z	if corner==2: at.z
+prior!=digest	prior==digest
+return nx<=65536/nz	return nx<65536/nz
+count==0 or prev!=key	count==0 or prev==key
+mask=mask|8	mask=mask|4
+cmp==1 and a<b	cmp==1 and a>b
+co_at(v: lo,i:)-pad	co_at(v: lo,i:)+pad
+if a!=a or b>a: return b	if b>a: return b
+if a!=a or b<a: return b	if b<a: return b
+if m!=m or m==0.0	if m==0.0
+u>=0.0 and u<=1.0	u>0.0 and u<=1.0
+v>=0.0 and v<=1.0	v>=0.0 and v<1.0
+if t>0.0 and t<1.0: return t	if t>0.0 and t<=1.0: return t
+return m>h or m< -h	return m>=h or m< -h
+if qa>0.0: star	if false: star
+return d-radius<=tol	return d-radius<tol
+if n.d>tol*(1.0/256.0)	if true
+token>=16 and token<26	token>16 and token<26
+start=ends[j-1]	start=0
+b: n)<0.0	b: n)<=0.0

@@ -1,0 +1,4 @@
+pub fn test_route_large() -> bool:
+  facets no_gc
+  var cells: FixedArray[u32, 1048577]=fixed_new()
+  return cells.len==1048577

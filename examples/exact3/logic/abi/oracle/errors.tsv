@@ -1,0 +1,61 @@
+20	logic ABI message too large
+21	logic ABI version differs
+22	expected metadata reply
+23	expected unit reply
+24	expected call reply
+25	expected overlay reply
+26	expected a draw reply
+27	arguments must be a list
+28	invalid grant scope tag
+29	invalid independent HTTP response limit
+30	exactProtocols: only a WebSocket stream takes protocols
+31	invalid WebSocket protocol
+32	duplicate WebSocket protocol
+33	invalid long poll terms
+34	invalid held HTTP result tag
+35	invalid prefetch HTTP result tag
+36	invalid preload HTTP result tag
+37	invalid cache mode:
+38	invalid cached HTTP result tag
+39	invalid result tag
+40	invalid canvas quality tag
+41	invalid outcome tag
+42	invalid close
+43	invalid socket call
+44	invalid reply tag
+45	unknown logic operation
+46	invalid call target tag
+47	invalid read flag
+48	module wrote ungranted secret
+49	invalid write tag
+50	invalid socket operation
+51	invalid socket overload
+52	invalid overlay tag
+53	expected a draw request
+55	logic ABI trailing bytes
+56	logic ABI: TryFromIntError(PosOverflow)
+57	invalid field loan
+58	a source parses a stream's messages one at a time
+59	a module draw answers now
+60	exactPrefetch requires a plain HTTP read
+61	exactPreload must match ^[a-z][a-z0-9-]*$
+62	exactLongPoll: a long poll is an HTTP request's, not other host work's
+63	exactLongPoll asks again for an answer that keeps coming: it is a stream's
+64	exactLongPoll: a long poll is HTTP, not a WebSocket
+65	exactLongPoll: a long poll is a GET with no body
+66	exactLongPoll.cursor is the query parameter the cursor goes in, a name of 1 to 256 characters
+67	exactLongPoll.from is the reply's field the cursor comes from: a name, or two joined by one `.`, of 1 to 256 characters
+68	exactLongPoll: a long poll is a stream's independent HTTP request
+69	independent scheduling is HTTP-only
+70	a request timeout cannot cross the Rust module seam
+71	an idle timeout cannot cross the Rust module seam
+72	a held mark is HTTP-only at the Rust module seam
+73	an upload's progress cannot cross the Rust module seam yet
+74	exactBodyFrom cannot cross the Rust module seam
+75	exactBodyTo cannot cross the Rust module seam
+76	a listener's or a child's socket cannot cross the Rust module seam
+77	a byte stream cannot cross the Rust module seam yet
+78	a redirect mode cannot cross the Rust module seam yet
+79	executor-local continuations cannot cross the Rust module seam
+80	request combines multiple host-work kinds
+81	a Rust module's socket operation is text, binary or a close

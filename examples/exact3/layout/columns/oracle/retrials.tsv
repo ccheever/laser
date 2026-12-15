@@ -1,0 +1,85 @@
+file	sample_index_zero_based	line	was	became	replay
+balance.lsrk	29	36	frame.single and lc_can_place(f: c,root:)	true	test_lc_trial_bounds
+balance.lsrk	7	81	n==1	true	test_lc_trial_bounds
+balance.lsrk	0	96	frame.left==0 and frame.right==1 and lc_leaf(boxes)	true	test_lc_trial_bounds
+balance.lsrk	2	98	f.y>=low	true	test_lc_trial_bounds
+balance.lsrk	33	152	and	or	test_lc_trial_bounds
+cut.lsrk	20	37	c.at.forced or best==LC_NONE or c.appeal>pick.appeal or (c.appeal==pick.appeal and c.pos>=pick.pos)	true	test_lc_cut_fallback
+cut.lsrk	33	42	==	!=	test_lc_cut_fallback
+cut.lsrk	27	90	or	and	test_lc_cut_fallback
+cut.lsrk	39	111	cut.left==0 and cut.right==1	true	test_lc_cut_fallback
+edges.lsrk	4	72	or	and	test_lc_margin_stops
+edges.lsrk	7	87	f.y<=0 or f.display!=1 or lc_beside(f) or lc_monolithic(f) or f.columns or f.n!=0 or f.lines	false	test_lc_margin_stops
+edges.lsrk	11	87	or	and	test_lc_margin_stops
+frame.lsrk	6	41	or	and	test_lc_end_rows
+frame.lsrk	38	99	q.index>0 and lc_same(a: f.node,b: boxes.at(q.source).node)	true	test_lc_frame_requests
+frame.lsrk	29	107	error!=0	false	test_lc_frame_requests
+frame.lsrk	19	135	frame.rtl	false	test_lc_frame_requests
+frame.lsrk	5	150	true	false	test_lc_frame_requests
+frame.lsrk	35	162	==	!=	test_lc_frame_purpose
+frame.lsrk	0	163	and	or	test_lc_frame_purpose
+frame.lsrk	2	163	not root.auto_fill and frame.count>1	false	test_lc_frame_purpose
+frame.lsrk	14	163	not	(removed)	test_lc_frame_purpose
+owner.lsrk	21	60	f.columns	true	equivalent
+owner.lsrk	23	73	and	or	retained_credit_and_record
+owner.lsrk	31	86	==	!=	retained_credit_and_record
+owner.lsrk	34	86	==	!=	retained_credit_and_record
+owner.lsrk	39	86	code==0 and prior!=4 and frame.phase==4	true	rejected_prefix_stays_closed
+owner.lsrk	38	110	<=	<	trial_pieces_are_discarded
+owner.lsrk	20	142	==	!=	first_and_continuing_pieces
+owner.lsrk	22	142	>	>=	first_and_continuing_pieces
+owner.lsrk	27	142	and	or	first_and_continuing_pieces
+owner.lsrk	29	143	==	!=	first_and_continuing_pieces
+owner.lsrk	32	195	not	(removed)	first_and_continuing_pieces
+owner.lsrk	17	229	refs.len>0	false	first_and_continuing_pieces
+owner.lsrk	4	239	i<refs.len	false	retained_credit_and_record
+pieces.lsrk	38	27	not later and flex and f.direction>=2 and not lc_monolithic(f) and not lc_stacked(boxes:,f:)	true	test_lc_piece_checks
+pieces.lsrk	8	53	continues and f.display==1	true	test_lc_piece_checks
+pieces.lsrk	2	59	and	or	test_lc_piece_checks
+pieces.lsrk	25	114	<=	<	test_lc_piece_checks
+pieces.lsrk	5	115	not lc_link(edit pieces:,edit parent:,child: piece)	true	test_lc_piece_checks
+pieces.lsrk	10	115	not lc_link(edit pieces:,edit parent:,child: piece)	false	test_lc_piece_checks
+pieces.lsrk	37	118	and	or	test_lc_piece_checks
+pieces.lsrk	21	123	<=	<	test_lc_piece_range
+pieces.lsrk	20	126	not	(removed)	test_lc_piece_range
+pieces.lsrk	23	142	whole and before	false	test_lc_piece_range
+pieces.lsrk	15	143	and	or	test_lc_piece_range
+pieces.lsrk	0	226	not cut.first	false	test_lc_piece_range
+pieces.lsrk	3	239	not	(removed)	test_lc_piece_range
+positioned_flow.lsrk	21	60	not lc_link(edit pieces:,edit parent:,child: piece)	true	test_lc_flow_replacement
+positioned_flow.lsrk	16	121	frame.block>used	true	test_lc_flow_replacement
+positioned_flow.lsrk	26	144	original.kind==1	true	test_lc_flow_replacement
+positioned_flow.lsrk	19	162	not	(removed)	test_lc_flow_replacement
+positioned_flow.lsrk	7	167	boxes.at(id).position<2	false	test_lc_flow_replacement
+positioned_flow.lsrk	29	176	j!=LC_NONE	false	test_lc_flow_replacement
+positioned_flow.lsrk	11	186	or	and	test_lc_flow_replacement
+positioned_flow.lsrk	0	196	not	(removed)	test_lc_static_fallback
+positioned_flow.lsrk	6	196	and	or	test_lc_static_fallback
+positioned_flow.lsrk	12	196	==	!=	test_lc_static_fallback
+positioned_flow.lsrk	8	221	not	(removed)	test_lc_static_fallback
+positioned_flow.lsrk	25	225	and	or	test_lc_static_fallback
+positioned_flow.lsrk	35	225	>	>=	test_lc_static_fallback
+record.lsrk	29	60	k==0	true	equivalent
+record.lsrk	17	120	!=	==	test_lc_reuse_edges
+scan.lsrk	13	63	false	true	test_lc_scan_limits
+scan.lsrk	4	75	s.box!=0 or f.floating or top<=s.top or cut.at.after.valid or f.lines or not lc_monolithic(f)	true	test_lc_scan_limits
+scan.lsrk	38	76	(s.i==0 and f.n==0 and not f.oof) or (cut.left==0 and f.h==0 and not p.auto_fill)	false	test_lc_scan_limits
+scan.lsrk	30	79	false	true	test_lc_scan_limits
+scan.lsrk	29	130	p.h==edges	false	test_lc_scan_limits
+scan.lsrk	15	150	boundary!=0 or cut.done	false	test_lc_scan_limits
+scan.lsrk	33	159	not	(removed)	test_lc_frame_purpose
+scan.lsrk	18	163	nested!=0	true	test_lc_scan_limits
+scope.lsrk	31	9	and	or	test_lc_nested_boundaries
+scope.lsrk	30	44	and	or	test_lc_nested_boundaries
+scope.lsrk	24	45	or	and	test_lc_nested_boundaries
+scope.lsrk	19	86	>=	>	test_lc_nested_boundaries
+tracks.lsrk	12	34	>=	>	test_lc_gap_saturation
+tracks.lsrk	36	40	>=	>	equivalent
+tracks.lsrk	14	53	>=	>	test_lc_gap_saturation
+tracks.lsrk	35	56	>=	>	equivalent
+tracks.lsrk	18	68	<	<=	equivalent
+tree.lsrk	9	34	and	or	test_lc_clamp_and_text
+tree.lsrk	35	90	or	and	test_lc_clamp_and_text
+types.lsrk	3	3	64	63	test_lc_last_trial
+types.lsrk	1	4	999	1000	test_lc_last_trial
+types.lsrk	4	4	999	998	test_lc_last_trial

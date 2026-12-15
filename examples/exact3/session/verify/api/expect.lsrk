@@ -9,9 +9,9 @@ fn sv_compare(t, expected: Slice[u8], contains: bool) -> bool:
 
 fn sv_expect(t, expected: Slice[u8], contains: bool) -> bool:
 	facets no_gc, fuel
-	var s: FixedArray[u32, 65536]=fixed_new()
-	var tmp: FixedArray[u8, 16384]=fixed_new()
-	var d: FixedArray[u8, 16384]=fixed_new()
+	var s: FixedArray[u32, 7200]=fixed_new()
+	var tmp: FixedArray[u8, 6200]=fixed_new()
+	var d: FixedArray[u8, 6200]=fixed_new()
 	let n=sv_run(t:, edit s: s.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: d.as_mut_slice())
 	if n==0: return expected.len==0
 	if n>as_u64(d.len)+1: return false

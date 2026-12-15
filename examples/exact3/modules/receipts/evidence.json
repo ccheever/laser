@@ -1,0 +1,117 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "rustc --version",
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-module-receipts --example vectors"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "source_sha256": "b857a571d9941cf7faee6810962544b6fc48e71ce8f8d504e009d23ff58c42b1",
+  "rung2": {
+    "vectors": 47,
+    "private": 2,
+    "sha256": "662d34d733b1f564661c86a47f5c5283a091df9996d8ac8b7863202d8f5abd4c",
+    "commands": [
+      "$LASER test $SCRATCH/receipts/replay.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json"
+    ],
+    "refused": [
+      "s.len!=64|s.len!=63",
+      "if base_compare(a: pin, b: actual)!=0: return 2|if base_compare(a: pin, b: actual)!=0: return 0",
+      "if why==2: p=|if why==1: p=",
+      "word: b\"\\x1f\"|word: b\"\\x1e\"",
+      "if not seen:|if seen:",
+      "if i<4 or|if i<3 or",
+      "if p!=1: dst|if p==1: dst",
+      "i>=12|i>=13",
+      "word: b\"U\")==unattended|word: b\"U\")!=unattended",
+      "if not rc_is(s:, at: 0, word: b\"1\") or|if not rc_is(s:, at: 0, word: b\"1\") and",
+      "if (rows&mask)==0: end|if (rows&mask)!=0: end",
+      "if refusal and (supported&mask)==0|if refusal and (supported&mask)!=0",
+      "if size<0: return s.len|if size>0: return s.len"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 49
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $SCRATCH/receipts/port.lsrk --lean --target=native64 --json",
+      "$LASER build $SCRATCH/receipts/port.lsrk --target=native64 --lean --release --emit-abi $SCRATCH/receipts --static-lib $SCRATCH/receipts/libport.a",
+      "$LASER verify $SCRATCH/receipts/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $SCRATCH/receipts/replay.lsrk --target=wasm32 --lean --release -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 333,
+      "residual": 190
+    },
+    "wasm32": {
+      "approved": 333,
+      "residual": 190
+    },
+    "wasm_tests": 49
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --lib -p exact-module-receipts",
+      "cargo test --offline --locked --lib -p exact-pkg-notifications"
+    ],
+    "tests": {
+      "beta_roster_tests.rs": "8ca7e612cfb7af76965157ea9c7577c6cbd80c0f190627dcde5cf9bd17989130",
+      "tests.rs": "202369bf5ef4b59304a6ec378b9706a0a3778f1c31fdcf59c9b565e45d15197e"
+    },
+    "adapter": {
+      "lib.rs": "88c7a8614650143a115de04da39cbf718c11f4830c107a8b3123d918875c4bd5",
+      "beta_roster.rs": "5b0866c366765aef5b6a2379af9c717931e8f3b44a5bb303f254842572e09e5a",
+      "packing.rs": "2005894a6554190cc128a3c41188d7ba9f75a35f29a6849c0923d20619e44a35"
+    },
+    "crate": [
+      "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
+      "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
+      "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
+      "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
+      "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion",
+      "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table"
+    ],
+    "crate_passed": 6,
+    "crate_ignored": [],
+    "dependent": [
+      "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
+      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
+      "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
+      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
+      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
+      "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
+      "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
+      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
+      "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
+      "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
+      "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
+      "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice"
+    ],
+    "dependent_passed": 12,
+    "dependent_ignored": [
+      "swift_tests::ios_tap_reaches_a_session_delivered_right_after_initialization",
+      "tests::swift_adapter_typechecks_against_generated_stub"
+    ]
+  }
+}

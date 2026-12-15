@@ -1,0 +1,475 @@
+# Render core port study
+
+**Type:** Research
+
+**Status:** Draft
+
+**Systems:** Exact3, Language, Compiler, Interop
+
+**Author:** Codex
+
+**Date:** 2026-12-15
+
+**Related:** LLP 0042, LLP 0041, LLP 0040.001.000
+
+## Experimental rule
+
+[inferred] Keep shipping Rust. Compare optimized equivalent Rust, shipping
+Rust and release K on identical input and output. Collect 21 rotated pairs
+after warmup with a duplicate Rust control. Compare paired time ratios and
+a deterministic bootstrap interval on the median. A range crossing parity
+does not establish adoption. Rerun integrated paths after profiling.
+
+## Builder defaults
+
+[observed] The first slice uses the actual scheduled_pass_builder_example
+expression from tests/suite.rs and both constructors, with seeded raw color
+words, optional clears and reads of lengths 0 through 5. The Rust oracle
+links the stock crate. The caller owns the static strings and matrix data.
+K owns the new pass and the two edits. Test output includes every word of
+the value layout. The first suite does not inspect private post data through
+the Rust public interface. No full test file is covered by this slice.
+
+[inferred] Measure construction, clear and reads at the section boundary,
+with a checksum over the returned fields. Record type sizes and allocations
+alongside raw times. This leaves frame validation, dispatch, allocation and
+GPU command ownership to the integrated measurement.
+
+## Dependencies and reviews
+
+[observed] The vendor tree is a byte copy of provider K sources selected at
+471fed02. No local dependency function was needed for the builder slice.
+A native consumer imports RcScheduledPass from types.lsrk without a join.
+The replay test and record-valued calls between modules still need a join.
+
+[observed] Astra 6.3, Fable and Neon seats remain open. The lane brief
+forbids reviewers, agents and remote execution. Assessments here are
+author-only. No compiler modifications or shipping changes.
+
+[observed] [Initial samples](oracle/schedule/defaults.csv) on Apple arm64,
+250,000 passes per arm, 21 rounds after three warmups. K made three ABI
+calls per pass. The shipping inline API and equivalent compact Rust builder
+produced equal checksums. K was 691.2% slower than shipping Rust (95%
+percentile bootstrap range +649.4% to +717.2%) and 215.4% slower than
+compact Rust (+208.9% to +218.0%). The duplicate shipping control moved
+−1.55% (−9.20% to +0.09%). The inline Rust row was 224 bytes. K and
+the equivalent Rust row were 116 bytes each, excluding the lookup tables
+for referenced names and matrices. No heap operations in timed loops.
+The rows have different representation costs and optimization visibility.
+A section baseline cannot predict integrated time.
+
+[inferred] Keep the value operations for composition in K. Profile one
+crossing per batch in a later integrated optimization pass. No syntax
+change for the builder itself follows from a slow exported call.
+
+## Schedule
+
+[observed] The remaining builders, target and camera selectors, step
+refusals, overflow-safe tile bounds and projection now live in K.
+The joined 24 functions passed Lean at 20/20 sites. All 311 vectors
+matched in three native test arms and on Wasm. One extra admission test
+checks fabricated tags and short output storage. All 28 individual edits
+failed an output test. The private harness imports the pinned schedule.rs
+by path. Its Pass and PipelineId carriers expose the fields needed to
+reach private methods. The refusal sink records E0258 and the offending
+dimensions. The actual assertion messages for step selection determine
+the two distinct rejection codes. The screen denominator mirrors
+view.rs ORTHOGRAPHIC_DEPTH while the values group is pending.
+
+[observed] [Screen samples](oracle/schedule/projection.csv) use the same
+250,000 finite, positive inputs in each arm, 64 output bytes per call and
+no allocation. The Rust comparison imports the shipping private function.
+The second Rust arm writes bit patterns into a caller slice. K was −24.08%
+relative to shipping (bootstrap interval −24.43% to −0.25%) and −26.50%
+relative to the slice arm (−26.80% to −17.91%). Control −0.02%
+(−0.09% to +4.59%). No adoption decision follows from this short run
+or a shared host. Refusals are compared outside timing.
+
+[inferred] Static methods translate cleanly to explicit K edits. Integer
+tags and matrix indices retain the caller's borrow without copying
+matrices. Field lists in a 31-field constructor are unwieldy. Keep the
+checked constructor local. The existing shared layout importer suffices
+for native consumers. Prefer the existing record-signature proposal in
+LLP 0040.001.000 to a new language extension for this example.
+
+## Depth fitting
+
+[observed] The declaration table has 13 words. A fit borrows at most
+68 camera words and 1,345 tile words. K publishes the count last and
+owns admission, placement and failure order. The original vector may grow
+dynamically. This trial uses a fixed 5,652-byte maximum for cameras and
+tiles in a frame loan, even with no tiles. The declaration costs 52 more
+bytes plus external names. The change moves allocation to bounded frame
+storage. No successful mutation or refusal requires heap work within K.
+
+[observed] 189 declarations, 78 ordered updates and a final comparison
+of all 64 published tiles passed on all three arms and Wasm. Rejected
+declarations keep sentinel memory. Invalid targets precede capacity and
+capacity precedes rectangle validation. A short loan can be retried.
+Private tests exercise short storage and invalid caller tags separately.
+Lean approved 75/75 sites after explicit stride bounds. Reproducers of
+the initial residuals are in the lane BLOCKERS.md.
+
+[observed] The c1d03708 merge updated the providers. Refreshed game/core,
+gpu/manifest and gpu/device byte copies. No runtime calls to a provider are
+needed by either module. The scratch check can build only K with its build
+argument and an empty RUST_TREE.
+
+## Integrated workload and measurement rule
+
+[inferred] Compare 1,000 steady hostless frames per sample with a depth
+camera, four atlas tiles, a linear pass and a screen pass. Use the original
+renderer and the adapter build with the same optimized Rust toolchain,
+overflow checks and codegen units. Compare the encoded first and next
+ten frames by digest and length and the sum of command and byte counts in
+the timed loop. Rotate Rust, adapter and duplicate Rust processes for
+three warmups and 21 samples. Collect child peak RSS with wait4. Include
+startup in RSS only. The five depth fits do no vertex work, so these
+measurements cannot predict full-game throughput or GPU time.
+
+[inferred] For the fit-only measurement run 20,000 frames with one camera
+and eight tiles into newly initialized storage. Use equivalent Rust with
+the same bounds, word copies and fixed capacity, the K ABI, the original
+Rust Vec and a second stock run. The measured loops include initialization
+and drop. Compare the last two sections with the same paired bootstrap
+rule as the first. Keep all regressions.
+
+[observed] In the [first frame pairs](oracle/schedule/baseline/frame.csv)
+the integrated adapter cost +36.0% versus shipping (+28.1% to +39.5%).
+The duplicate stock control moved +10.1% (−0.8% to +18.7%). The first
+runs overlapped the adapter test job. Median peak resident bytes are
+reported with the follow-up. The [fit](oracle/schedule/baseline/fit.csv)
+cost +138.4% versus shipping (+118.5% to +183.1%) and +0.20% versus
+matched Rust (−0.62% to +1.68%). Stock allocated a Vec for eight
+88-byte tiles, with two camera rows of 136 bytes together. Preclearing
+5,652 bytes for every frame is a candidate cost even at low occupancy.
+The matched fixed-buffer comparison does not establish parity.
+The [builder](oracle/schedule/baseline/builder.csv) and
+[screen](oracle/schedule/baseline/screen.csv) repeats keep the same
+directions, with the screen interval now spanning zero. Retain Rust.
+
+## Separate integration pass
+
+[observed] The [repeat](oracle/schedule/repeat/frame.csv) followed test
+completion. Its median paired frame delta was +32.16% (95% bootstrap
+interval +25.53% to +47.36%). The duplicate control was −0.31%
+(−6.74% to +2.12%). All three median process peaks were 3,522,560 bytes.
+The [builder](oracle/schedule/repeat/builder.csv) cost +705.10% versus
+shipping and +210.77% versus compact Rust. The [projection](oracle/schedule/repeat/screen.csv)
+cost −24.16% and −26.69%. The [fit](oracle/schedule/repeat/fit.csv)
+cost +136.50% and +0.48%. The latter interval spanned −2.18% to +5.13%.
+
+[observed] The [profile](oracle/schedule/calls.csv) counts entries in
+the generated bindings, separately from timed binaries. For 1,011
+frames including warmup and encoding it found 65,716 calls. There
+was one registration call and 65 per frame. Four tile chains with
+six calls each and one camera chain with four account for 28. Target
+extent alone accounted for eleven more. The counter does
+not measure time spent in each function.
+
+[observed] I tried inline hints on the fourteen frequently used Rust
+conversions and builder wrappers. The [frame delta](oracle/schedule/inline/frame.csv)
+was +35.84% (+24.81% to +43.00%). Control +4.04% (−10.23% to
++10.36%). I removed the hints. The [screen result](oracle/schedule/inline/screen.csv)
+swung to +1.55% versus shipping, even though the conversion hints only
+affected the frame build. Single short runs on this host are weak
+evidence for a win.
+
+[observed] rc_fitted_pass now composes the original K builders locally.
+The scratch phases adapter forwards grouped arguments. The caller still
+chooses names, order, clear policy and fault injection. A plain camera
+or tiled pass takes one crossing. The [new profile](oracle/schedule/composed-calls.csv)
+found 42,463 calls, one at registration and 42 per frame. It includes
+5,055 entries to the new operation. All twelve extra Rust chains use
+the same private schedule source at the pin. They compare every field,
+including a non-clearing tile, a clearing tile and raw rectangle values
+whose validation belongs to a later operation. No additional allocation,
+shared declaration or validation shortcut is needed.
+
+[inferred] The compact builder comparison fuses writes into a single
+non-inlined Rust call. The shipping builder permits the optimizer to
+eliminate intermediate values. Each K edit in that microbenchmark
+still crosses the ABI. The fixed-buffer Rust fit intentionally uses
+non-inlined functions. The Vec comparison includes growth and drop.
+Both are useful costs. Neither isolates instruction throughput. For
+the integrated workload the stock implementation is also the equivalent
+Rust renderer. Both use the same public producer, fitting inputs and
+frame workload. An independently optimized renderer using the compact
+ABI for the entire scene does not exist. Capture it when the remaining
+owners join. Do not extrapolate this hostless case to GPU rendering.
+
+## Interfaces and proof cost
+
+[observed] At dc92ac9 the native units import the same RcTile and other
+plain integer declarations. Passing rc_validate_tile_rect across files
+uses scalar arguments. An imported function with an RcTile argument
+still gives LSR0203. Joins for the ABI, tests and Wasm use one schema
+and the ordered bodies with the local imports resolved. The trial uses
+no external helper implementation. RC_SCREEN_DEPTH now supplies both the schedule and the values group. All 57 vendor files were compared byte for byte with
+the four providers after merging 4c2a6677. No provider K code enters
+the measured section.
+
+[inferred] The small [stride proof proposal](stride-bounds.rfc.md)
+would eliminate redundant upper-bound branches. A compiler change
+should first pass the stated negative cases. The existing record
+imports proposal covers the other limitation. Keep both documents
+local to this study under the lane's write fence. Neither change is a
+condition of the experiment.
+
+## Final correctness and ownership check
+
+[observed] The [recorded run](evidence.json) verified 28 functions
+with 81/81 sites approved and zero residuals. The nine tests agreed on
+native release, sanitizer with forced checks and Pilot. All nine ran in
+Node on Wasm. The oracle compared 27 default constructions, 76 pass
+chains, 136 tile checks, 84 projections, 189 declarations and 78 ordered
+fit operations. A separate comparison checks all 64 final tile rows.
+Each of 54 seeded changes caused an output test failure. Short loans,
+invalid tags, unchanged sentinels and retry behavior are checked in K.
+The replay checks the branch result and visible state. It does not
+prove that every unexpected caller representation is impossible.
+
+[observed] The original Cargo suites passed 500 render-core tests and
+236 game-2d tests through the two replaced files, with eight and two
+ignored respectively. The selected post suite case exercised effect
+steps. All four lit_scheduled cases ran unchanged through the runtime
+adapter. Rust still owns frame ordering, view lifetimes and scene
+execution. The source-file claim is limited to the schedule and
+depth_fit bodies. None of the other 51 sources or 74 test and fixture
+files receive credit from these runs. A missing compile-time binding
+for user-defined Rust const expressions limits adoption.
+
+[inferred] The bounded loan makes publication and retirement visible.
+It also increases per-frame reserved capacity when few tiles are fit.
+Keep ownership in K. For the full join, consider reusing frame storage
+and resetting presence bits and count only. Prove stale rows invisible
+on refusal, cancellation and producer changes before timing that option.
+
+## Decision after composition
+
+[observed] The final samples below use the composed adapter. Each cell
+gives the median of within-round time deltas in percent and the 95%
+percentile bootstrap range from 10,000 resamples. Negative is faster.
+The section rounds rotate four arms. Frames rotate three processes.
+They run on a shared arm64 Mac with the pins in evidence.json.
+
+| Raw samples | K vs shipping | K vs equivalent | Duplicate shipping vs shipping |
+|---|---:|---:|---:|
+| [250,000 builders](oracle/schedule/composed/builder.csv) | +705.68 [702.32, 709.09] | +211.01 [209.80, 211.86] | +0.02 [−0.12, 0.27] |
+| [250,000 projections](oracle/schedule/composed/screen.csv) | −10.51 [−24.01, 0.06] | −26.50 [−26.82, −11.01] | −0.16 [−3.67, −0.03] |
+| [20,000 fits](oracle/schedule/composed/fit.csv) | +194.43 [177.36, 207.41] | −0.31 [−1.40, 0.19] | −0.27 [−0.72, 0.00] |
+| [1,000 hostless frames](oracle/schedule/composed/frame.csv) | +25.15 [19.92, 32.51] | Same stock workload | −1.17 [−3.84, 0.90] |
+
+[observed] Median sample times for the frame were 1,364,458 ns stock
+and 1,702,292 ns integrated. Median process peaks were 3,522,560 bytes
+in all three arms. RSS includes the runtime and allocator and cannot
+distinguish small changes in scratch use. The eleven encodes produced
+41,247 bytes and digest 17904556783322249201. The timed loop checksum
+was 2,382,000 in every arm. A digest and command counts give weaker
+evidence than full byte equality across all 1,000 frames.
+
+[inferred] Keep the composition in the experimental adapter. Its
+measured call count fell by 23 per frame. The independent timing runs
+have overlapping intervals, so they cannot attribute a speedup to
+composition. Builders, fits and the integrated path regress versus
+shipping. The projection interval crosses zero. The close matched fit
+result also crosses zero. No adoption or parity claim follows. Retain
+shipping Rust and repeat the full measurement when the other eleven
+owners have joined.
+
+## Shared import experiment after dispatch
+
+[observed] At dc92ac9 the generated native consumer in oracle/imports.py
+imports the complete types.lsrk unchanged. It constructs each record
+with distinct field values, echoes it through a locally defined exported
+function and checks every result field. The native release Lean build and
+98/98 three-arm tests passed for all 484 fields. The test exercises a
+local function with an imported type. A cross-file function that itself
+takes or returns a record still triggers LSR0203. Explicit native64 and
+Wasm targets require standalone sources. See BLOCKERS.md for reproducers.
+
+[inferred] Use the frozen declaration directly for native record imports
+and scalar or slice calls. Keep the ordered join for record arguments,
+record results and both explicit targets. The root check compiles a
+single schema and production bodies in manifest order. Group checks run
+in disposable copies to leave each group's evidence under its writer.
+
+## Whole frame with storage
+
+[observed] The 378c10b8 production join includes the list, mirror and
+the first pose units. The frame harness has no moving instances and no
+draw-list edits. Its K binding profile (oracle/schedule/with-storage-profile.csv)
+recorded 7,077 drains and 7,077 acknowledgements in setup plus 1,011
+frames, with zero uploads. Skip borrowing an empty prefix when the K
+descriptor publishes zero dirty entries. Nonempty drains still require
+K acknowledgement after the callback returns.
+
+[observed] oracle/schedule/with-storage-base and after-drain retain
+raw samples and the builder, screen and fit reruns. Before the change
+the frame estimate was +29.14% [−35.56%, +78.48%] with the duplicate
+Rust arm at +31.72% [−24.54%, +82.59%]. After the change, +14.72%
+[+12.37%, +19.53%] and control +4.39% [−1.15%, +9.27%]. Median peak
+RSS was 3,522,560 bytes for shipping and 3,604,480 for the integrated
+run. All checksums and command bytes matched.
+
+[inferred] Baseline noise precludes attributing a specific percentage
+improvement to the change. The post-change regression still rules out
+adoption. The storage group study measures actual list edits separately.
+
+## Pose provider at e1c90be60
+
+[observed] The provider's vector, mix, scalar, shader helpers and
+generated definitions supply all 27 functions reached from the
+two pose math calls. The vendor files remain byte copies. The join
+uses the transitive closure so the unrelated shader parser and its
+data dependency stay out. All selected names resolve under 378c10b8.
+No stand-in is used. Record-bearing and nested floating-point values
+remain local to the joined source. The designated Rust toolchain
+is 1.100.1. The oracle compares all ten words after admission and
+interpolation, including signed zero, negative quaternion signs and
+differences which would overflow ordinary interpolation.
+
+## Mutation audit at 378c10b8
+
+[observed] The coordinator's kmutate sampled 40 changes in each of
+17 implementation files. Each command rebuilt the changed K with
+--release --lean for WebAssembly and ran the checked-in vector replay
+through Node. The 680 results in oracle/kmutate.tsv include compile
+refusals. Of these, 612 were refused and 68 survived. Each remaining
+change has an explanation in mutation-survivors.tsv. The private
+0xfffffffe dirty limit is equivalent at the publication boundary
+only. An extra word in uncommitted scratch is never consumed.
+The handwritten mutations require an actual failed test and are
+counted separately.
+
+[observed] Additional checks now cover a two-element heap, nested
+intervals, a single changed pose buffer, partial strides, malformed
+edit plans, allocation conversion, stale slots, a full directory,
+a zero-length write at the logical end, and the last camera. The
+maximum valid directory needs an eight MiB loan. The extra check runs
+directly through the generated Wasm export in storage/oracle/wasm.js.
+The first combined run after changing mirror fill failed because the
+new_cells mutation still referenced the removed loop variable i.
+Its replacement now uses cursor and must fail by replay.
+
+## Joined tree and owner measurements
+
+[observed] See [the storage results](storage/research.md#indexed-poses-and-full-walks)
+for independent list, mirror, slot and settlement workloads. The
+[joined frame](oracle/schedule/with-index-frame/frame.csv) regressed
+44.34% against shipping with a 95% paired interval of +17.94% to
++47.39%. The duplicate Rust control shifted by +1.55% with interval
+−11.92% to +15.50%. Median peak RSS was 3,522,560 bytes for both
+Rust arms and 3,571,712 for K. The frame has no live owner churn.
+The [builder](oracle/schedule/with-index-frame/builder.csv),
+[projection](oracle/schedule/with-index-frame/screen.csv) and
+[fit](oracle/schedule/with-index-frame/fit.csv) runs preserve all
+21 pairs as well. Keep shipping Rust.
+
+[inferred] Passing descriptors by value and editing the backing by
+loan preserves the provider's layout. The index provider is the only
+source of residual checks. A checked six-word node view would make
+the offsets explicit and let the verifier reuse one bounds proof.
+The existing stride proposal covers checked offsets. Requiring every
+adapter to hand-code the same split creates an additional opportunity
+to lose a guard on the second word. No compiler change was made.
+
+
+[observed] The index audit first left a short-loan mutation in place.
+The callee also refused the short loan, but changed the old payload
+id and comparisons on the return path. The revised test requires the
+header to be unchanged apart from code 12. The rerun rejected both
+edits. Four surviving checks at index.lsrk line 64 follow successful
+removal of a full six-word node. Two at walk.lsrk line 31 follow a
+guard requiring the chunk and predecessor width to be zero together.
+No generated change to owners.lsrk survived.
+
+## Full sparse ownership and scoped routing
+
+[observed] The final join on 95645d51d contains the sparse directory
+transaction and view-key routing. The [frame pairs](oracle/schedule/routing-frame/frame.csv)
+show a +28.50% median time change against shipping with 95% interval
++15.80% to +30.95%. The repeated Rust control moved −5.68% [−12.12,
+−1.25]. Median peak RSS was 3,522,560 bytes for shipping and the
+control, 3,538,944 for the adapter. The raw builder, screen and fit
+samples are in the same directory. [Storage measurements](storage/research.md#page-ownership-and-boundary-call-profile)
+include matched and shipping Rust, profile and reruns. Keep shipping
+Rust for this experiment.
+
+[observed] Native unchanged record imports supported all 98 exported
+read-only SlabViews and editable record slices. The harness copied
+every field and rejected 196 empty loans. Both the native and joined
+Wasm probes proved 392/392 sites. A helper import with a SlabView
+argument failed LSR0203. A Slice[u32] control compiled. The limitation
+and remedies are in BLOCKERS.md. The [derived length proposal](tail-length.rfc.md)
+addresses the repeated bounds tests in sparse storage.
+
+[observed] The updated generated audit covers 680 changes across 17
+files. It rejected 612 with 68 equivalent survivors. The sparse tests
+now require refusal before mutation with a short loan and preservation
+of surviving instance pages. Deleting an absent page while another
+page is present has its own vector. The routing survivor assigns the
+same length when the two lengths are equal.
+
+## Supplemental native readbacks
+
+[observed] The [six additional tests](oracle/adapter/readbacks.json)
+used the same archive as the [routing overlay](oracle/adapter/routing-integration.json).
+The four-event sprite and tile check visited 28,561 paths, or
+114,244 events. Both counted GPU paths ran on Metal. The unmodified
+Rust and overlay runs emitted identical target frames and counted
+frames for the ordinary and seeded exporter, plus 2D packets at
+zero and 16,384 particle slots. All 64,236 bytes matched. These
+are additional integration checks. The ledger gives no new file
+credit for these cases and the default ignored counts remain unchanged.
+
+[observed] The update to WORKAROUNDS through R8 was checked against the
+production join. It contains no Unicode lookup and no platform C math
+calls. The active game-math dependency uses the correctly rounded IEEE
+binary32 square root instruction, matching the Rust game-math sqrt
+entry. The unused manifest copy of base 001 text flagged by ADOPT-005
+is outside the joined subset. Revisit it before enabling a text consumer.
+
+
+## Shared record array ABI
+
+[observed] The exact 13,317-byte standalone Wasm probe built by the
+combined check also ran in Node. It copied all 484 fields of 98
+records. Empty input and output were independently refused for each
+record. The script checked the destination guards and compared the
+field bytes with their source. Padding has no contract. The independent
+rebuild and replay generated identical Wasm bytes. See
+[results and hashes](oracle/record-loans.json) and
+[the probe](oracle/record-loans.js). This validates the exported
+record rows on this layout. It does not unblock imported K functions
+with SlabView arguments or a callback that expects owned Rust keys.
+
+
+## Camera and value integration
+
+The [values study](values/research.md) records the camera baseline,
+footprint and adapter limits. The shared provider now supplies gm_tan,
+gm_q_rotate and the scalar helpers directly. The UTF-8 decoder comes
+from base 005. Reuse gd_refusal and gd_argument for receipts. The
+generated binding overhead continues to matter for one point per call.
+
+## Shader selection and assembly
+
+See the [keys study](keys/research.md) for the decoder corpus and the
+three-arm timing. A faster precomputed assembly path than the shipping
+builder still trails allocation-matched Rust. The provider implementations
+of SHA-256 and FNV-1a are used unchanged.
+
+## Spatial geometry and cells
+
+[Spatial results](spatial/research.md) include both Rust baselines,
+the halo needed for clip cancellation, cost of retaining a cell and
+a proposed fixed-extent borrow experiment. The observer and backing
+store remain on the Rust side of the seam.
+
+## Asset transfers
+
+[Asset results](assets/research.md) compare both index widths with
+shipping and specialized Rust and record the memory costs of promotion
+and layer replay. Keep the specialized Rust gap in the integrated
+profile plan.

@@ -1,0 +1,30 @@
+state[0]=frames	state[0]=0
+state[0]>0	state[0]>1
+dx= -dx	dx=dx
+one-duck	one+duck
+0xedb88320	0xedb88321
+b+a	b+1
+not inserted:	inserted:
+a!=logic	a==logic
+if requested==0: return 1	if requested==0: return 2
+ticks[n]<=target	ticks[n]<target
+tag==expected	tag!=expected
+if limit<candidates	if limit>candidates
+if parallel: return copied<max_pages	if parallel: return copied<=max_pages
+prior+delta	prior+delta+1
+keys[j]<key	keys[j]>key
+found=i	found=0
+if v!=1: return fs_result	if v==1: return fs_result
+if offsets[order[i]]>step	if offsets[order[i]]>=step
+return base_sort32(keys: offsets,edit p: order)	return true
+dst[i]=src[start+i]	dst[i]=src[start]
+r.size>as_u64(dst.len)	r.size>=as_u64(dst.len)
+if request==3: return 4	if request==3: return 5
+request==4 and not ok	request==4 and ok
+request==2 and not ok	request==2 and ok
+state[0]=6	state[0]=4
+if ok: state[3]+=1	if not ok: state[3]+=1
+count>FS_MAX-header	count>=FS_MAX-header
+count>FS_MAX-header	false
+if code==9: head	if code==7: head
+if buf[i]==48 and i==start	if buf[i]!=48 and i==start

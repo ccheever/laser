@@ -1,0 +1,52 @@
+pub fn test_ch_more_and_preparation() -> bool:
+	var state: FixedArray[u64, 24]=fixed_new()
+	if ch_service(edit state: state.as_mut_slice(), reclaim: false, committed: false, more: true, error: 0, served: 0)!=2: return false
+	if ch_service(edit state: state.as_mut_slice(), reclaim: false, committed: false, more: false, error: 0, served: 0)!=1: return false
+	if ch_record(edit state: state.as_mut_slice(), served: 5): return false
+	if not ch_stage(edit state: state.as_mut_slice(), receipt: true, status: 1, address: 41, length: 1, delta: 0): return false
+	if not ch_receipt(edit state: state.as_mut_slice()): return false
+	if ch_preparation(edit state: state.as_mut_slice())!=0: return false
+	if not ch_stage(edit state: state.as_mut_slice(), receipt: false, status: 1, address: 42, length: 2, delta: 0): return false
+	if ch_step(edit state: state.as_mut_slice(), step: 3, ticket: 2)!=2: return false
+	return ch_preparation(edit state: state.as_mut_slice())==5
+
+pub fn test_ch_carrier_order() -> bool:
+	var raw: FixedArray[u64, 5]=fixed_new()
+	var state: FixedArray[u64, 24]=fixed_new()
+	var pairs: FixedArray[u64, 2]=fixed_new()
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 33, epoch: 5, pairs: pairs.as_slice())!=14: return false
+	if ch_store(edit raw: raw.as_mut_slice().take_mut(4), edit state: state.as_mut_slice(), op: 32, epoch: 0, pairs: pairs.as_slice())!=14: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice().take_mut(23), op: 32, epoch: 0, pairs: pairs.as_slice())!=14: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 32, epoch: 0, pairs: pairs.as_slice())!=32: return false
+	if ch_store(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), op: 32, epoch: 0, pairs: pairs.as_slice())!=14: return false
+	return ch_store_done(edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), effect: 32, status: 0, handle: 1)==0
+
+pub fn test_ch_replace_grant() -> bool:
+	var state: FixedArray[u64, 24]=fixed_new()
+	var port: FixedArray[u64, 2]=fixed_new()
+	var q: FixedArray[u64, 17]=fixed_new()
+	var nodes: FixedArray[u32, 25]=fixed_new()
+	var words: FixedArray[u64, 5]=fixed_new()
+	if ch_control_session(edit state: state.as_mut_slice(), edit port: port.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), op: 3, grant: 92)!=0: return false
+	return state[1]==92 and q[10]==0 and q[12]==0
+
+pub fn test_ch_short_headers() -> bool:
+	var dst: FixedArray[u8, 17]=fixed_new()
+	if ch_header(projected: false, op: 10, prefix: 0, base: 1, edit dst: dst.as_mut_slice().take_mut(16))!=0: return false
+	if ch_header(projected: false, op: 10, prefix: 0, base: 1, edit dst: dst.as_mut_slice())!=17: return false
+	if ch_kind(projected: true, data: b"")!=7: return false
+	if ch_refusal(code: 5, edit dst: dst.as_mut_slice().take_mut(14))!=0: return false
+	return ch_refusal(code: 5, edit dst: dst.as_mut_slice().take_mut(15))==15
+
+pub fn test_ch_closed_controls() -> bool:
+	var state: FixedArray[u64, 24]=fixed_new()
+	var port: FixedArray[u64, 2]=fixed_new()
+	var q: FixedArray[u64, 17]=fixed_new()
+	var nodes: FixedArray[u32, 25]=fixed_new()
+	var words: FixedArray[u64, 5]=fixed_new()
+	var fields: FixedArray[u64, 3]=fixed_new()
+	var text: FixedArray[u8, 26]=fixed_new()
+	if ch_control_session(edit state: state.as_mut_slice(), edit port: port.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), op: 2, grant: 0)!=0: return false
+	if ch_report(state: state.as_slice(), rejected: true, address: 55, edit text: text.as_mut_slice().take_mut(25), edit fields: fields.as_mut_slice())!=14: return false
+	if ch_report(state: state.as_slice(), rejected: true, address: 55, edit text: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=7: return false
+	return fields[0]==55 and fields[1]==26 and fields[2]==0

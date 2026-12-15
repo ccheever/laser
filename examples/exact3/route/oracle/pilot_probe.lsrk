@@ -1,0 +1,10 @@
+fn rtProbeRead(h: Slice[u32], i: u32) -> u32:
+  facets no_gc
+  return h[i]
+
+pub fn test_route_probe() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 524288]=fixed_new()
+  for i in 0..<16384:
+    if rtProbeRead(h: h.as_slice(), i: i)!=0: return false
+  return true

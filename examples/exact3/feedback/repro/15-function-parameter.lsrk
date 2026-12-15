@@ -1,0 +1,3 @@
+// laser check 15-function-parameter.lsrk -> K line 2: [LSR0005] expected type; found `fn`.
+fn cb_apply(f: fn(u32) -> u32, x: u32) -> u32:
+	return f(x)

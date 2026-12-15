@@ -1,0 +1,233 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify clocks.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "approved": 364,
+        "residual": 250
+      },
+      {
+        "command": "$LASER build clocks.lsrk --release --lean --emit-abi abi --static-lib abi/libclocks.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "approved": 364,
+        "residual": 250
+      },
+      {
+        "command": "$LASER test schema.lsrk",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "expected": 1,
+        "passed": 1,
+        "total": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "approved": 934,
+        "residual": 260
+      }
+    ],
+    "2": [
+      {
+        "command": "$LASER test loans.lsrk",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "expected": 2,
+        "passed": 2,
+        "total": 2
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-core-plan --lib cp_clock_ -- --nocapture --test-threads=1",
+        "cwd": "$TREE",
+        "exit": 0,
+        "passed": 5,
+        "vectors": 380
+      },
+      {
+        "command": "$LASER test replay.lsrk",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 380,
+        "expected": 40,
+        "passed": 40,
+        "total": 40
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js replay.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 380,
+        "expected": 40,
+        "passed": 40,
+        "total": 40
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "frame order",
+        "expected": 40,
+        "passed": 36,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "key zero",
+        "expected": 40,
+        "passed": 39,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "rearm phase",
+        "expected": 40,
+        "passed": 33,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "wait priority",
+        "expected": 40,
+        "passed": 39,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "gate change",
+        "expected": 40,
+        "passed": 39,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "instant bound",
+        "expected": 40,
+        "passed": 35,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "midnight",
+        "expected": 40,
+        "passed": 39,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "width",
+        "expected": 40,
+        "passed": 32,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "relative deadline",
+        "expected": 40,
+        "passed": 31,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "due equality",
+        "expected": 40,
+        "passed": 39,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "tag loss",
+        "expected": 40,
+        "passed": 37,
+        "total": 40,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "presence",
+        "expected": 40,
+        "passed": 39,
+        "total": 40,
+        "refused": true
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test census -- --test-threads=2",
+        "mode": "stock",
+        "exit": 101,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "diagnostic": "thread '<unnamed>' (3477821) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (3477819) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.82s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "mode": "overlay",
+        "exit": 0,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "failures": []
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "mode": "overlay",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "matches_stock": true,
+        "diagnostic": "thread '<unnamed>' (4028730) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (4028728) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.96s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+// Borrowed ABI storage, malformed UTF-8 and retry have no &str/String
+// equivalents among the Rust input vectors.
+@export_abi
+fn test_color_storage() -> bool:
+	var small: FixedArray[u8,3]=fixed_new()
+	var full: FixedArray[u8,160]=fixed_new()
+	let input=b"color(--Brand 1 2 3)"
+	if color_parse_profiled(input:,edit name: small.as_mut_slice()).count!=0: return false
+	if small[0]!=0: return false
+	if color_parse_profiled(input:,edit name: full.as_mut_slice()).count!=3: return false
+	if color_parse_profiled(input: b"color(--\xed\xa0\x80 1 2 3)",edit name: full.as_mut_slice()).count!=0: return false
+	let w=color_written(color_parse(b"lab(50 0 0)"))
+	if color_css(v: w,edit output: small.as_mut_slice())!=0: return false
+	if color_css(v: w,edit output: full.as_mut_slice())!=11: return false
+	if color_refusal(input: b"rgb (0 0 0)",edit scratch: small.as_mut_slice())!=COLOR_FULL: return false
+	if color_refusal(input: b"rgb (0 0 0)",edit scratch: full.as_mut_slice())!=1: return false
+	let how=color_oklab()
+	if how.space!=COLOR_OKLAB or how.hue!=COLOR_SHORTER: return false
+	if color_interpolation_css(how:,edit output: small.as_mut_slice())!=0: return false
+	if color_interpolation(first: b"in",space: b"srgb",method: b"\xff",last: b"")==0: return color_own(COLOR_HLG)==COLOR_INVALID
+	return false

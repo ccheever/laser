@@ -1,0 +1,335 @@
+crc	IEEE	table: SW_IEEE)	table: SW_CAST)
+crc	Castagnoli	table: SW_CAST)	table: SW_IEEE)
+crc	reset	var c=~prior	var c: u32=4294967295
+header	foreign	b[i]!=SW_MAGIC[i]	b[i]==SW_MAGIC[i]
+header	version	return b.read_u16_le(8)	return 1
+header	tear	kind==3 and b[11]==12	kind==3 and b[11]==13
+header	change	b[8]=after	b[8]=before
+header	short	if b.len<12: return SW_SHORT	if b.len<12: return SW_BAD_SUM
+entry	delete	if deleted: n=SW_NONE	if deleted: n=0
+entry	key	if valid.status!=0: return 0	if valid.status==99: return 0
+entry	body	pos:, src: value.take(n)	pos:, src: value.take(0)
+bounds	boundary	offset+4095	offset+4094
+bounds	files	return SA_DENIED	return SA_FULL
+bounds	options	list_runs<4	list_runs<5
+wide	stride	(15-j)*256	(14+1-j)*255
+wide	extend	let count=sa_copy(edit dst:, pos: 0, src: bytes)	let count=sa_copy(edit dst:, pos: 0, src: bytes.take(0))
+identity	selector	pos: d, n: 2	pos: d, n: 1
+identity	partition	ids[i]=sw_u64_at(b:, pos: 16+i*8)	ids[i]=sw_u64_at(b:, pos: 8+i*8)
+identity	run_kind	if values: dst[16]=1	if values: dst[16]=0
+identity	run_file	pos: 52)!=id	pos: 52)==id
+manifest	shown	first: 1, epoch:	first: 2, epoch:
+manifest	manifest_logs	next: b.read_u32_le(32)	next: b.read_u32_le(28)
+manifest	manifest_with	n: epoch)	n: first)
+manifest	manifest_files	fields[5-logs+i]	fields[4-logs+i]
+limits	fits	files<=as_u64(SW_SLOT_FILES)	files<as_u64(SW_SLOT_FILES)
+limits	length	length==24576	length==24575
+limits	log_name	dst[0]=108	dst[0]=109
+limits	slots_version	version!=SW_VERSION	version==SW_VERSION
+layout	values	stated|SW_VALUES	stated|as_u64(0)
+layout	file_id	fields[j+1]=sw_u64_at(b:, pos: p+4)	fields[j+1]=sw_u64_at(b:, pos: p+8)
+layout	overflow	if fields[7]==0: return SW_NONE	if fields[7]!=0: return SW_NONE
+layout	frame	r.frame%4096==0	r.frame%1==0
+layout	flags	b.read_u32_le(52)>allowed	b.read_u32_le(52)>99
+layout	count	n>SW_SLOT_FILES: return 0	n>=SW_SLOT_FILES: return 0
+layout	counters	r.log>=next or r.file>=next	r.log>next or r.file>next
+heads	twins	rule!=1 and sw_same_generation	rule==1 and sw_same_generation
+heads	third	rule==2 and i!=3	rule==0 and i!=3
+heads	above	newest!=SW_NONE and rule!=3	newest!=SW_NONE and rule==3
+heads	anchor	g[i]<=best	g[i]>=best
+heads	epoch	epoch==SW_MAX	epoch==0
+heads	max_commit	pos: 144)==SW_MAX	pos: 144)==0
+heads	max_file	b.read_u32_le(48)==SW_NONE	b.read_u32_le(48)==0
+heads	roots	if wrong or sw_same_generation	if false or sw_same_generation
+heads	durable	durable!=0 and found==SW_NONE	durable==0 and found==SW_NONE
+heads	oldest	g[i]<g[oldest]	g[i]>g[oldest]
+heads	ends	return SW_UNEQUAL_ENDS	return 0
+matrix	eight	SW_IEEE7.read_u32_le	SW_IEEE6.read_u32_le
+meter	meter	meter[0]=0	meter[0]=1
+recover	manifest_byte	return SW_TIED	return SW_FOREIGN
+recover	manifest_generation	state[36]>state[8]	state[36]<state[8]
+recover	manifest_order	state[1]=1	state[1]=0
+recover	manifest_missing	status!=0 and status!=SF_NOT_FOUND	status!=0
+recover	manifest_short	state[6]=length	state[6]=184
+recover	manifest_logs_limit	logs>2: return SW_UNSUPPORTED+1	logs>1: return SW_UNSUPPORTED+1
+recover	manifest_reserved	runs>most: return 0	runs>=most: return 0
+recover	manifest_checksum	if b.read_u32_le(end)!=sw_checksum(prior: 0, bytes: b.take(end)): return 0	if b.read_u32_le(end)==sw_checksum(prior: 0, bytes: b.take(end)): return 0
+recover	manifest_names	if m[7+i*3]==as_u64(file)	if m[7+i*3]!=as_u64(file)
+recover	destroyed	return first==0	return first!=0
+recover	manifest_write	pos: b, n: as_u32(m[2])	pos: b, n: as_u32(m[1])
+token	token	state[7]!=token	state[7]==token
+indices	indices	indices[n]=i	indices[n]=0
+words	word	dst.len>tail.len	dst.len>=tail.len
+prefix	native_version	kind==2 or kind==5 or kind==6: version=as_u8(SW_VERSION)	kind==2 or kind==6: version=as_u8(SW_VERSION)
+arch	ieee_cpu	return arm and available	return not arm
+loghead	reserved_missing	reserved and status==SF_NOT_FOUND	not reserved and status==SF_NOT_FOUND
+loghead	head_extent	not reserved and extent<4096	not reserved and extent<=4096
+loghead	head_identity	state[0]=sw_u64_at(b:, pos: 16)	state[0]=sw_u64_at(b:, pos: 24)
+loghead	head_padding	pos: 36, end: b.len	pos: 36, end: 36
+loghead	head_sum	b.read_u32_le(32)!=sw_checksum	b.read_u32_le(32)==sw_checksum
+initialize	init_page	pos: 16, n: epoch)	pos: 16, n: number)
+initialize	init_wrap	if number==SW_LIMIT: return SA_FULL	if number==0: return SA_FULL
+initialize	init_sync	if token==1: return sw_log_request(edit state:, op: 4	if token==2: return sw_log_request(edit state:, op: 4
+repair	certify	prior!=4 and not	prior==4 and not
+repair	read_only	prior!=5 and status==SF_NO_SPACE	prior==5 and status==SF_NO_SPACE
+repair	repair_durable	if rule!=3: state[3]=state[2]	if rule==3: state[3]=state[2]
+repair	cut	if extent>keep: return sw_log_request	if extent<keep: return sw_log_request
+frame	continuation	let extra=1+(bytes-first-1)/4088	let extra=2+(bytes-first-1)/4088
+frame	measure	total[0]=32	total[0]=31
+frame	prefix	pos: a, n: n^SW_NONE	pos: a, n: n
+frame	frame_crc	if not sealed: cursor[2]=	if sealed: cursor[2]=
+frame	frame_key	bytes: key, sealed: false	bytes: value, sealed: false
+frame	frame_tail	pos: 0, n: cursor[2]	pos: 0, n: cursor[1]
+scan	read_offset	s[12]=from	s[12]=from+1
+scan	replay_length	fields.read_u32_le(4)!=~n	fields.read_u32_le(4)==~n
+scan	replay_checksum	as_u64(fields.read_u32_le(0))!=s[25]	as_u64(fields.read_u32_le(0))==s[25]
+scan	replay_padding	if s[26]!=0 or s[21]	if s[26]==0 or s[21]
+scan	replay_chain	s[24]==s[4]	s[24]!=s[4]
+scan	replay_number	s[22]==s[2]+1	s[22]==s[2]
+scan	replay_near	if s[15]==2 and end!=aligned:	if s[15]==0 and end!=aligned:
+scan	replay_probe	if s[26]==0: return SW_LOST_LOG	if s[26]!=0: return SW_LOST_LOG
+scan	replay_entry	if size>s[20]-6	if size>=s[20]-6
+scan	replay_copy	return valid.status==0	return valid.status!=0
+scan	replay_keep	end: as_u32(keep-s[7])): s[5]=end	end: as_u32(keep-s[7])): s[5]=keep
+scan	replay_progress	s[1]+=32+s[21]	s[1]+=31+s[21]
+scan	replay_io	if status==12: return SW_BAD_ENTRIES	if status==1: return SW_BAD_ENTRIES
+window	read_span	var span: u64=262144	var span: u64=4096
+window	carry_length	carried=end-base	carried=0
+window	grow_window	var cap=2*s[9]	var cap=s[9]
+charge	charge_seal	if event==1: n=60	if event==1: n=64
+charge	charge_selector	if event==3 and sw_covered	if event==4 and sw_covered
+charge	charge_run	if event==4 and sw_run_covered	if event==3 and sw_run_covered
+charge	charge_root	if event==5 or event==6	if event==6
+charge	charge_all	n+=sw_slot_charge(b: b.tail(i*4096)	n+=sw_slot_charge(b: b.tail(i*0)
+readwork	read_work	totals[form]+=bytes	totals[form]+=bytes+1
+corrupt	bad_table	tables[at]=tables[at]^1	tables[at]=tables[at]^2
+finish	finish_sum	return ~raw	return raw
+room	room_floor	if full<4096: full=4096	if full<4096: full=2048
+room	room_own	if as_u64(size)>=full/8	if as_u64(size)>=full/2
+room	room_keep	size<=available	size>available
+puts	put_bytes	return 6+as_u64(key)+as_u64(value)	return 5+as_u64(key)+as_u64(value)
+puts	put_key	counts[key]+=1	counts[key]+=2
+puts	max_key	return length-1	return length
+split	seek	cmp<0 or (cmp==0 and after)	cmp>0 or (cmp==0 and after)
+split	match_key	return sa_compare(a: key, b: found)==0	return sa_compare(a: key, b: found)!=0
+split	split_leaf	handles[4*dst+i]=handles[4*src+i]	handles[4*dst+i]=handles[4*src]
+split	insert_at	handles[4*index+i]=row[i]	handles[4*index+i]=row[0]
+split	front	if ends[1]==leaves[2*ends[0]+1]	if ends[1]>leaves[2*ends[0]+1]
+split	back	ends[3]=leaves[2*ends[2]+1]	ends[3]=1
+order	apply_key	let at=sa_copy(edit dst:, pos: 0, src: key)	let at=sa_copy(edit dst:, pos: 0, src: key.take(0))
+order	handle_offset	row[1]=pos	row[1]=0
+order	gather_prefix	prefix=prefix<<8	prefix=prefix<<7
+order	run_order	if cmp>=0:	if cmp>0:
+order	newer	if cmp==0 and not stale: continue	if cmp==0 and stale: continue
+order	tie_key	return sa_compare(a:, b:)	return sa_compare(a: b, b: a)
+order	put_histogram	counts[key]+=1	counts[key]+=0
+order	ordered_charge	bytes+=sw_rows_charge(key: row[2], value: row[3])	bytes+=sw_rows_charge(key: row[2], value: 0)
+limits_default	part_cap	limits[0]=262144	limits[0]=262145
+limits_default	part_floor	limits[1]=54272	limits[1]=54271
+family	family_edge	sa_compare(a: start, b: key)<=0	sa_compare(a: start, b: key)<0
+plan	component_touch	s[2]==2 and cmp==0	s[2]==0 and cmp==0
+plan	component_high	if s[2]==1: endpoint=0	if s[2]==0: endpoint=0
+plan	gap_split	if cmp<0: s[16]=1	if cmp>0: s[16]=1
+plan	family_split	if s[13]!=reply: return sw_plan_close_log	if s[13]==reply: return sw_plan_close_log
+plan	fixed_part	meta[1]==meta[2*i+2]	meta[1]!=meta[2*i+2]
+plan	remain	if s[27]==13 and reply!=0	if s[27]==13 and reply==0
+plan	move	if s[9]==1 and s[12]==1:	if s[9]==1 and s[12]==3:
+cut	cut_cap	units[pos]+bytes<=s[0]	units[pos]+bytes<s[0]
+cut	cut_charge	units[pos]+=bytes	units[pos]+=bytes+1
+cut	cut_family	units[pos+1]==family and s[14]==0	units[pos+1]!=family and s[14]==0
+cut	cut_gap	if state[6]==6: state[14]=0	if state[6]==0: state[14]=0
+cut	cut_small	units[6*i]<floor	units[6*i]<floor/2
+cut	cut_smaller	units[at+6]<units[at-6]	units[at+6]>units[at-6]
+cut	cut_cross	let cross=kept or s[6]==8	let cross=kept or s[6]==0
+cut	cut_wait	if not done: return SW_NONE	if done: return SW_NONE
+cut	cut_split	s[10]=units[0]/2	s[10]=units[0]/3
+cut	cut_rows	src[2*used-1]+=src[2*i+1]	src[2*used-1]+=0
+cut	cut_move	if units[3]!=0: return 1	if units[3]!=0: return 2
+cut	cut_kept	kept[count]=family	kept[count]=family+1
+table	page_fanout	let pages=1+(bytes-1)/4032	let pages=1+(bytes-1)/8192
+table	page_width	return 80+as_u64(first)	return 160+as_u64(first)
+table	page_key	dst[pos+1]=as_u8(key.len>>8)	dst[pos+1]=as_u8(key.len)
+table	page_identity	f[5]=sw_u64_at(b: page, pos: p+4)	f[5]=sw_u64_at(b: page, pos: p)
+table	page_seal	let end=sw_seal(edit dst:, end: 4092, enclosing: false)	let end=sw_seal(edit dst:, end: 4092, enclosing: true)
+table	page_level	dst[0]=as_u8(h[0])	dst[0]=0
+table	page_sum	p=sw_put64(edit dst:, pos: p, n: f[i])	p=sw_put64(edit dst:, pos: p, n: f[7])
+pagerefusal	invalid_level	page[0]>32	page[0]>33
+pagerefusal	torn	sum==expected and page.read_u32_le(4092)==sum	sum==expected or page.read_u32_le(4092)==sum
+level	child_level	or level==expected	or level!=expected
+search	exclusive	cmp==0 and inclusive	cmp==0 and not inclusive
+search	reverse	if reverse: return n-below	if reverse: return below
+covers	at_edge	sa_compare(a: key, b: last)<=0	sa_compare(a: key, b: last)<0
+stretch	across	let across=sums[5]+other[4]	let across=sums[5]+other[5]
+stretch	leading	if sums[1]==sums[2]: sums[4]=across	if sums[1]!=sums[2]: sums[4]=across
+stretch	trailing	if other[1]==other[2]: sums[5]=across	if other[1]!=other[2]: sums[5]=across
+logfirst	group_header	sw_make_header(edit dst:, version: 4, kind: 2, tear: 12)	sw_make_header(edit dst:, version: 4, kind: 2, tear: 0)
+logview	group_short	if b.len<4096: return SW_MISSING_LOG	if b.len<4096: return SW_INVALID_LOG
+logview	group_identity	pos: 52)!=file: return SW_OTHER_LOG	pos: 52)==file: return SW_OTHER_LOG
+logview	group_zero	sw_zero(b:, pos: 60, end: 4092)	sw_zero(b:, pos: 61, end: 4092)
+logview	group_kind	if kind!=2: return SW_EXPECT_LOG	if kind==2: return SW_EXPECT_LOG
+engine	engine_size	if engine.len<36: return SW_SHORT_ENGINE	if engine.len<37: return SW_SHORT_ENGINE
+engine	engine_extra	pos: 36, end: engine.len	pos: engine.len, end: engine.len
+engine	engine_name	pos: 24, n: number	pos: 25, n: number
+segment	segment_epoch	pos: 16, n: epoch	pos: 17, n: epoch
+segment	segment_number	if number: pos=24	if number: pos=16
+group	group_tag	if not floor and s[4]!=s[5]:	if not floor and s[4]==s[5]:
+group	group_crc	sw_crc_eight(prior: sum, bytes: data)	sw_crc_eight(prior: 0, bytes: data)
+group	group_logical	pos: 48, n: logical	pos: 48, n: physical
+group	group_boundary	cursor[1]=as_u32(4096-physical%4096)	cursor[1]=4096
+group	group_copy	pos: as_u32(s[6]), src: bytes	pos: 0, src: bytes
+group	group_cover	sw_boundary(sw_boundary(s[5])+s[6])	sw_boundary(s[5]+s[6])
+group	group_barrier	s[4]=sw_boundary(at+s[6])	s[4]=at
+host	replica	b[1]=1	b[1]=0
+host	before	n: primary-s[4]	n: primary-s[5]
+host	empty_space	pos: as_u32(s[6]), end: n	pos: n, end: n
+floor	debt	s[8]=s[7]-1	s[8]=0
+floor	copy_limit	if n>65536: return 0	if n>=65536: return 0
+floor	floor_pad	dst[4096+i]=dst[i]	dst[4096+i]=0
+floor	open_floor	mode>2 or s[4]!=s[5]	mode>2
+floor	forget	s[4]+=8192	s[4]+=4096
+floor	after	if after: s[9]=1	if after: s[9]=0
+reservation	reserved_bytes	written-s[4]>65536	written-s[4]>0
+reservation	reserved_copy	s[6]+prefix+size	s[6]+size
+reservation	reserved_extent	let have=sw_boundary(extent)	let have=extent
+packet	packet_tag	if tag==0: return false	if tag!=0: return false
+packet	packet_foreign	if not any:	if any:
+packet	packet_marker	if not sw_zero(b:, pos:, end: pos+8): return SW_NONE	if false: return SW_NONE
+packet	packet_verify	header.read_u32_le(60): return false	header.read_u32_le(56): return false
+packet	packet_length	32+as_u64(n))==as_u64(data.len)	33+as_u64(n))==as_u64(data.len)
+packet	packet_complement	prefix.as_slice().read_u32_le(4)!=~n	prefix.as_slice().read_u32_le(4)==~n
+packet	packet_host	data[1]>1	data[1]>3
+packet	packet_reserved	sw_zero(b: data, pos: 2, end: 8)	sw_zero(b: data, pos: 4, end: 8)
+packet	packet_truncate	s[5]=68	s[5]=69
+packet	packet_work	s[7]=60+s[5]	s[7]=64+s[5]
+groupwork	frame_work	meter[0]+=60+n	meter[0]+=64+n
+groupwork	host_work	meter[0]+=8184	meter[0]+=4092
+groupwork	group_read_work	n>=4096: meter[0]+=4092	n>=4095: meter[0]+=4092
+sessions	chain_session	if c[17]!=0 or c[3]==1: c[7]=0	if true: c[7]=0
+sessions	chain_kept	if c[3]!=5: c[10]=as_u64(used)	if false: c[10]=as_u64(used)
+sessions	chain_start	rows[pos+3]=1	rows[pos+3]=0
+sessions	chain_advance	c[11]=sw_boundary(at+span)	c[11]=at
+frozen	chain_cut	place!=until: return SW_FROZEN_SHORT	place!=until: return 0
+frozen	chain_seed	return SW_ORIGIN_UNREACHED	return SW_COPY_CONFLICT
+frozen	chain_segment	head[0]=as_u64(b.read_u32_le(at+24))	head[0]=as_u64(b.read_u32_le(at+25))
+frozen	chain_named	c[6]=p[3]	c[6]=from_pos
+frozen	chain_host_lookup	cache[slot]==c[5]+1	cache[slot]==SW_LIMIT
+mirror	chain_payload	return sa_compare(a: b.tail(as_u32(one[0])).take(n), b: b.tail(as_u32(two[0])).take(n))==0	return true
+mirror	chain_disagree	d.as_slice()): return SW_COPY_CONFLICT	d.as_slice()): return SW_FROZEN_SHORT
+mirror	chain_copied	c[25]=1	c[25]=0
+mirror	chain_fallback	let use_copy=sw_chain_keep(edit dst: a.as_mut_slice(), p: d.as_slice())	return SW_COPY_CONFLICT
+mirror	chain_record	start: 0, at: as_u32(row[0]), edit dst:	start: 0, at: as_u32(row[0])-1, edit dst:
+witness	chain_floor	if c[20]==0: c[20]=c[5]	if c[20]==0: c[20]=0
+witness	chain_floor_copy	return p[1]==3 and p[3]==place	return i==0 and p[1]==3 and p[3]==place
+witness	chain_evidence	if c[3]==2 or until!=SW_LIMIT: return 0	if true: return 0
+witness	chain_read_cost	c[4]+=p[7]	c[4]+=60
+chainerror	chain_break	return SW_LOGICAL_BREAK	return SW_COPY_CONFLICT
+chainerror	chain_absent	if c[15]==0: return SW_NO_SEGMENT	if c[15]==0: return SW_COPY_CONFLICT
+flatten	chain_project	cursor[2]=cursor[1]	cursor[2]=0
+stored	family_length	as_u64(before)+as_u64(bytes)	as_u64(before)+as_u64(bytes)+1
+stored	family_order	b: key)>=0: return false	b: key)>0: return false
+stored	family_prefix	ends[i]=sa_copy(edit dst: all, pos:, src: key)	ends[i]=sa_copy(edit dst: all, pos: 0, src: key)
+stored	family_lookup	start: all.tail(pos).take(end-pos)	start: all.take(end-pos)
+resume	resume_key	return sa_copy(edit dst:, pos: 0, src: last)==last.len	return true
+resume	resume_kept	saved[i]=kept[i]	saved[i]=kept[0]
+queue	output_size	return live+need	return need
+queue	output_compact	tape[i]=tape[i+q[0]]	tape[i]=tape[i]
+queue	output_origin	tape[pos+4+j]=src[j]	tape[pos+4+j]=src[0]
+queue	output_take	q[0]+=4+2*as_u32(tape[pos+1])	q[0]+=4
+walkparts	walk_step	path[pos+2]+=1	path[pos+2]+=2
+walkpages	walk_reverse	if reverse: c[2]=n-1-next	if reverse: c[2]=next
+walkpages	walk_leaf	if pages and level==0: path[at+2]=count	if pages and level==0: path[at+2]=0
+walkrefusal	walk_level	if c[3]!=SW_NONE and level!=c[3]: return 5	if c[3]!=SW_NONE and level!=c[3]: return 4
+leafmerge	leaf_keep	if cmp==0:	if cmp==1:
+leafmerge	leaf_drop	if c[3]!=removed: return 4	if c[3]!=removed: return 0
+leafmerge	leaf_order	sa_compare(a: old, b: insert)<=0	sa_compare(a: old, b: insert)>=0
+treeedit	edit_fence	sa_compare(a: drop_key, b: fence)<0	sa_compare(a: drop_key, b: fence)<=0
+treeedit	edit_move	c[5]==2 and not reaches and not whole	c[5]==2 and not whole
+treeedit	edit_seed	c[5]==2 and not reaches and not whole	c[5]==2 and not reaches
+treeedit	edit_insert	sa_compare(a: insert, b: fence)<0	sa_compare(a: insert, b: fence)<=0
+treepoint	point_scan	if scan and c[2]<below-1:	if scan and c[2]>below-1:
+treepoint	point_edge	return inner or not boundary	return inner or boundary
+treepoint	point_level	c[1]=level-1	c[1]=level
+leafgroups	group_request	c[3]=c[1]	c[3]=0
+leafgroups	group_count	if answer!=0: return 5	if answer==0: return 5
+innergroups	group_index	if inner: c[2]-=1	if inner: c[2]-=0
+resident	resident_counts	base+2*word+cap*%width+keys	base+word+cap*%width+keys
+resident	child_push	return count-i-1	return i
+resident	page_matches	return sum==expected	return sum!=expected
+raise	raise_level	if pages==1: return 0	if pages==1: return 1
+moving	moving_file	if as_u64(file)==moving: return 1	if as_u64(file)!=moving: return 1
+search	start_mode	return inner or not included	return inner or included
+runfilter	filter_stride	(hash>>16)|1	(hash>>16)|3
+runfilter	filter_marks	filter[pos]=filter[pos]|as_u8(1<<(bit&7))	filter[pos]=0
+runfilter	filter_admit	if pos>=filter.len or (as_u32(filter[pos])&(1<<(bit&7)))==0: return false	if pos>=filter.len: return false
+runseek	key_order	return sa_compare(a:, b:)	return 0
+runseek	run_upper	if (level&63)>1: return 18	if (level&63)>1: return 19
+runseek	run_lift	if level>64: return 34	if level>64: return 30
+runseek	run_named_sum	f[2]=as_u64(page.read_u32_le(at+30))	f[2]=0
+runseek	run_forward	if after==page.len: return SW_NONE	if after==page.len: return after
+runseek	run_reverse	if mode==4 and pos>=at: return found	if mode==4 and pos>=at: return pos
+runseek	run_key	if mode==2 and sa_compare(a: page.tail(k).take(after-k), b: key)>0	if mode==2 and sa_compare(a: page.tail(k).take(after-k), b: key)>=0
+runpage	run_payload_sum	if checked and page.read_u32_le(end)!=sum: return SW_NONE	if checked and page.read_u32_le(end)==sum: return SW_NONE
+runpage	run_page_min	size>=11 and size<=SA_MAX_BATCH_BYTES+4	size>=12 and size<=SA_MAX_BATCH_BYTES+4
+runpage	run_child_min	sw_run_head(level: level-1))+5	sw_run_head(level: level-1))+6
+runpage	run_bracket	if has_next and sa_compare(a: key, b: next)>=0: return false	if has_next and sa_compare(a: key, b: next)>0: return false
+runpage	run_separator	if has_first and sa_compare(a: first, b: key)!=0: return false	if has_first and sa_compare(a: first, b: key)==0: return false
+runpage	run_adjacent	if end!=f[0] or sa_compare(a: page.tail(prev)	if end==f[0] or sa_compare(a: page.tail(prev)
+runpage	run_keys	if key.len>longest: longest=key.len	if key.len>longest: longest=0
+runpage	run_nonempty	(has_first and page.len==0)	(has_first and page.len!=0)
+runopen	run_length	if length!=measured: return SW_RUN_LENGTH	if length==measured: return SW_RUN_LENGTH
+runopen	run_header_kind	if kind!=3: return SW_RUN_TYPE	if kind==3: return SW_RUN_TYPE
+runopen	run_end	s[1]=length-40	s[1]=length-39
+runopen	run_footer_check	b.read_u32_le(36)!=expected	b.read_u32_le(36)==expected
+runopen	run_footer_crc	sw_checksum(prior: 0, bytes: b.take(36))!=expected	sw_checksum(prior: 0, bytes: b.take(36))==expected
+runopen	run_extent	root>size or depth==0	root>=size or depth==0
+runopen	run_depth	depth>32: return SW_RUN_FOOT	depth>33: return SW_RUN_FOOT
+runopen	run_deletes	if deletes>rows: return SW_RUN_DELETES	if deletes>=rows: return SW_RUN_DELETES
+runopen	run_oldest	if oldest and deletes!=0	if oldest and deletes==0
+runopen	run_first	if newer==0 or last!=newer-1	if newer==0 or last==newer-1
+runopen	run_newer	if last>=newer: return SW_RUN_ORDER	if last>newer: return SW_RUN_ORDER
+runopen	run_actual_sum	if sum!=b.read_u32_le(b.len-4) or as_u64(sum)!=s[5]	if sum!=b.read_u32_le(b.len-4)
+runopen	run_root_span	r[2]!=16 or r[3]!=s[3]	r[2]!=16 or r[3]==s[3]
+runopen	run_max_key	s[6]>SA_MAX_KEY_BYTES	s[6]>=SA_MAX_KEY_BYTES
+runopen	run_empty	s[1]!=16 or s[9]!=0	s[1]!=16 or s[9]==0
+runpoints	point_path	if found:	if not found:
+runpoints	point_limit	size<=4096 or (c[3]==at	size<=4097 or (c[3]==at
+runpoints	point_group	sa_compare(a: key, b: next)<0	sa_compare(a: key, b: next)<=0
+runpoints	point_match	if hit: c[5]=1	if not hit: c[5]=1
+runpoints	point_duplicate	c[3]==at and sa_compare(a: key, b: first)==0	c[3]==at and sa_compare(a: key, b: first)!=0
+runcache	cache_hit	rows[at+2]=1	rows[at+2]=0
+runcache	cache_size	if insert: size=as_u64(length)+4	if insert: size=as_u64(length)+3
+runcache	cache_order	if rows[at]<offset:	if rows[at]>offset:
+runcache	cache_hand	if as_u64(index)<=s[1]: s[1]+=1	if as_u64(index)<s[1]: s[1]+=1
+runcache	cache_drop	if rows[at+2]==0:	if rows[at+2]!=0:
+runcache	cache_limit	s[4]=limit	s[4]=limit+1
+runbound	index_growth	width=18+key	width=19+key
+runbound	index_minimum	if entries%fit!=0 or pages==0: pages+=1	if entries%fit!=0 or pages==0: pages+=2
+runfits	block_limit	as_u64(value)+10<=4096	as_u64(value)+10<4096
+runbuild	build_split	if end-s[0]+4>4096: return 0	if end-s[0]+4>8192: return 0
+runbuild	build_entry	let p=sw_put64(edit dst:, pos: 2, n: offset)	let p=sw_put64(edit dst:, pos: 2, n: offset+1)
+runbuild	build_leaf	relative=s[0]	relative=0
+runbuild	build_page	pos: used+2, n: s[2]+f[0]	pos: used+2, n: f[0]
+runbuild	build_depth	s[7]+=1	s[7]+=2
+runbuild	build_shape	rows|(max_key<<48)	rows|(max_key<<47)
+runbuild	build_crc	let sum=sw_checksum(prior: 0, bytes: dst.take(36))	let sum=sw_checksum(prior: 1, bytes: dst.take(36))
+runbuild	build_root	length-as_u64(payload)-44	length-as_u64(payload)-43
+ptranswer	ptr_position	if cmp==0: return at+k	if cmp==0: return at
+ptranswer	ptr_mark	return pointed-position	return pointed
+ptrmatch	ptr_filter	if sa_compare(a: filter, b: saved)!=0	if sa_compare(a: filter, b: saved)==0
+ptrmatch	ptr_checksum	b.read_u32_le(b.len-4)==sum	b.read_u32_le(b.len-4)!=sum
+ptrmatch	ptr_first	if sa_compare(a: first, b: b.tail(6).take(k))!=0	if sa_compare(a: first, b: b.tail(6).take(k))==0
+ptrmatch	ptr_last	if has_next and sa_compare(a: b.tail(last).take(k), b: next)>=0	if has_next and sa_compare(a: b.tail(last).take(k), b: next)>0
+ptrmatch	ptr_max	or k>max_key or b.len<30+k	or k>=max_key or b.len<30+k
+ptrlayout	ptr_equal	b.read_u16_le(pos)!=k	b.read_u16_le(pos)==k
+ptrlayout	ptr_kind	b.read_u32_le(pos+2)!=2147483668	b.read_u32_le(pos+2)==2147483668
+ptrlayout	ptr_length	if end%width!=0: return 0	if end%width==0: return 0
+ptrlayout	ptr_flag	n!=SW_NONE and (n&2147483648)!=0	n!=SW_NONE and (n&2147483648)==0
+ptrlayout	ptr_start	return row*width+6	return row*width+5
+ptrlayout	ptr_decode	f[1]=20	f[1]=21
+ptrpack	ptr_pack	dst[5]=dst[5]|128	dst[5]=dst[5]|64
+ptrbound	ptr_limit	if opening: return 4152	if opening: return 4096
+ptrbound	ptr_pages	return as_u64((level&63)-1)*4096	return as_u64(level&63)*4096
+ptrinterval	interval_lower	var equal=lower==2	var equal=lower==1
+ptrinterval	interval_upper	equal=upper==1	equal=upper==2
+ptrinterval	interval_reverse	if reverse: c[6]=c[5]-1	if reverse: c[6]=c[4]
+ptrinterval	interval_terminal	(reverse and c[4]!=0)	(reverse and c[4]==0)

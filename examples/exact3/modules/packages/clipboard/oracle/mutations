@@ -1,0 +1,43 @@
+crc	castagnoli: false	castagnoli: true
+png	size>chunk.len-12	size>=chunk.len-12
+png	chunk[4]<=90	chunk[4]<65
+png	p==8 and not	p!=8 and not
+png	0x500000000	0x400000000
+identity	@exact/clipboard	@exact/clipboarD
+limit	size<=CLIP_LIMIT	size<CLIP_LIMIT
+schema	ClipboardText	ClipboardTexT
+html	depth>=CLIP_DEPTH	depth>CLIP_DEPTH
+html	if not safe: return true	if safe: return true
+html	v>0x10ffff	v>=0x10ffff
+html	tag.href==0	tag.href!=0
+html	n>0 and dst[n-1]!=10	n>0 and dst[n-1]==10
+html	b"<!--"	b"<!xx"
+invalid	0x900000000	0x800000000
+writer	state[3]+=1	state[3]+=2
+writer	request!=state[4]	request==state[4]
+apple	text or size==0	text and size==0
+code	index==11	index==10
+buffer	not input and size!=0	not input and size==0
+tracker	rows[at+1]<=time	rows[at+1]<time
+tracker	rows[at+1]=time	rows[at+1]=0
+reduce	if op<=1: return op	if op<=1: return 0
+reduce	if not array: return 6	if not array: return 4
+initial	\x22session\x22	\x22SESSION\x22
+queue	generation!=current	generation==current
+queue	expected!=actual	expected==actual
+queue	queue[0]+=2	queue[0]+=1
+edge	edge[1]=as_u64(event)	edge[1]=0
+retry	last==1 and completion!=0	last==1 and completion==0
+spill	edge[3]>=16	edge[3]>=15
+spill	if last==8: next=7	if last==8: next=6
+host	size>cap	size>=cap
+host	if status==0: return 7	if status==0: return 8
+scenario	hello exact	hello Exact
+publication	capacity>0x7fffffff	capacity>=0x7fffffff
+reduce	fields[2]=2	fields[2]=1
+publication	if take: counts[i]=0	if not take: counts[i]=0
+bridge	if phase==0 and java	if phase==0 or java
+bridge	if variant<8	if variant<7
+host	if op==4: packet.expiry=expires	if op==3: packet.expiry=expires
+host	b"spill open: "	b"spill file: "
+host	if kind==3: return true	if kind==2: return true

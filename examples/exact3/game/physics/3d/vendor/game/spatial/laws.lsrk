@@ -1,0 +1,31 @@
+// A row has a length in bytes and the ordered entity, near or hit
+// fields. Both operands are independently produced by the test caller.
+// Return the first disagreement plus one. The high codes are a count
+// failure, a work failure and malformed framing, respectively.
+@export_abi
+pub fn game_space_compare_answers(a, b: Slice[u8], alone, batch: u64, charge: bool) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var q: u32=0
+	var i: u32=0
+	while p<a.len and q<b.len:
+		if a.len-p<4 or b.len-q<4: return 0xffffffff
+		let x=a.read_u32_le(p)
+		let y=b.read_u32_le(q)
+		p+=4
+		q+=4
+		if x>a.len-p or y>b.len-q: return 0xffffffff
+		if x!=y: return i+1
+		for j in 0..<x:
+			if a[p+j]!=b[q+j]: return i+1
+		p+=x
+		q+=y
+		i+=1
+	if p!=a.len or q!=b.len: return 0xfffffffd
+	if charge and batch>=alone: return 0xfffffffe
+	return 0
+
+@export_abi
+pub fn game_space_expected_fallback(sparse: bool, cells: u64) -> bool:
+	facets no_gc
+	return (cells!=0)==sparse

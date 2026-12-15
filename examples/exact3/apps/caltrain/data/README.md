@@ -1,0 +1,55 @@
+# caltrain/data in Laser K
+
+Target interface at the Exact3 pin. See coverage.csv for what is implemented and verified.
+
+| Rust surface | K counterpart and owner |
+|---|---|
+| Station (id, name, zone, lat, lon, offset_min), STATIONS | ct_station and immutable string table |
+| DAY_START_MS, DEFAULT_LOCATION | CT_DAY_START and station 6 coordinates |
+| distance_m | ct_distance, synchronous scalar result |
+| Caltrain, Default, DataSource::app_id, canvas_surfaces, draw_2d, query | stateless ct_query and ct_draw own validation, sorting, schedule, widget, metadata and reply publication |
+| map::train_progress, draw | ct_progress and ct_draw issue ordered commands to the caller's canvas |
+
+Calls borrow inputs synchronously. A caller lends storage, publishes only successful
+output and discards unpublished work on a trap. The host owns OS handles and closes them.
+Indices are u32 and portable byte totals are u64.
+
+Set RUST_TREE to the pinned workspace and supply LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR and CARGO_TARGET_DIR. Run ./check.sh for evidence or
+./check.sh bench for raw paired samples. Run ./check.sh build to build K
+without RUST_TREE. The integration gate additionally uses Cargo, rustup,
+Python 3 and Node.js. The generated inputs are in oracle/vectors.txt.
+
+## Scaffolding
+
+The adapter includes the station constant declarations. The check rebuilds
+the original caltrain app against the adapter and executes its ten tests.
+
+The Rust reference and benchmark total 511 lines. The adapter totals 276 Rust
+lines. The shell, Python, Node and K test helpers total 378 lines. All of
+these counts exclude generated vectors and bindings.
+
+## Portable math
+
+The Rust math oracle in oracle/math uses libm 0.2.16 offline. The platform
+comparison is separate in evidence.json. Finite test outputs use exact
+bits including signed zero. The platform probe treats two NaNs as equal.
+The nonfinite application inputs exercise the original validation paths.
+
+## Mutation replay
+
+Run the following from the crate root for each implementation file,
+substituting its name for FILE. The command builds the joined K and runs
+the committed vectors and private tests in the temporary copy. The full
+check also regenerates the vectors and runs three native arms.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 oracle/replay.py' --out "$TMPDIR/FILE.tsv"
+```
+
+Original samples are kept under oracle/kmutate. To reapply the sampled
+survivors and timeouts with the expanded tests, run
+`python3 oracle/recheck.py oracle/kmutate/*.tsv`. The script requires the
+same kmutate seed and tool. A Node time limit bounds a nonterminating
+mutant separately from compilation. Read mutation-survivors.tsv where
+present for equivalent changes.

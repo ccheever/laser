@@ -1,0 +1,94 @@
+# Contract certification findings
+
+The named primary workload is 1,000 fresh certifications of bounded
+multiplication from soundness_regressions.rs. Check every answer against
+the full first result and compare that result between binaries. Seven
+alternating pairs time the release entry including projection and output
+conversion. Peak RSS includes setup and the process image.
+
+K joins snapshot 002 (digest, number, text), contract-certify-validator,
+contract-analyze and the syntax helpers. The latest merge included the
+complete analyze walk. I replaced the local footprint implementation
+with ca_read_set for scoped reads, ca_action for transitive effects,
+ca_chain for witnesses and ca_check_only_writes for the frame verdict.
+frame.lsrk projects an internal frame request from those K results.
+The source and expanded syntax projections remain distinct. The former
+carries derives and lexical bindings. The latter carries calls, tasks,
+sequences and mutation callbacks. store.lsrk owns local allocation, strings and persistent lists.
+Wide operations reuse the validator's two limbs and add unsigned division,
+gcd and multiplication. The checker uses explicit stacks for recursive
+expressions, execution blocks, caller search and footprint traversal.
+
+The first nonlinear diagnostic mutation survived. It changed only the
+defensive second guard in arithmetic. The recursive syntax gate had
+already refused both variable operands with the original diagnostic.
+I moved the diagnostic to cc_nonlinear and used it at both sites. The
+mutation still changes the same literal. The public x * x case now
+exercises it. The defensive branch cannot independently be reached by
+this syntax. See the seed log for the first vector that detects it.
+
+## Ownership and boundaries
+
+The typed syntax boundary supplies Debug spellings used as key material,
+view attributes and scoped child edges. The dependency snapshot has no
+complete component Debug printer. K validates UTF-8 and owns the hash,
+the key comparisons and ordered append log. The Rust adapter converts
+published certificate JSON to upstream values. K emits the JSON and
+calls the vendored K validator before committing. The independent bogus
+certificate fixture is also replayed directly through that checker.
+The syntax lexer in analyze's dependency snapshot used an earlier
+spelling of a parameter in the number helper. Using the source syntax
+lexer unchanged resolves that mismatch. The vendored base text is used
+for UTF-8 validation. No case-conversion tables are queried.
+
+The plain-record import does not cover the validator's boolean and
+nested records and record-valued functions. A fixed source order and
+tab expansion allow a single join. A u32 subtraction guard for cache
+append hit a Lean cutpoint failure. A widened byte count and early returns
+worked. Residual guards still run at execution time.
+
+An extra native probe with very short word loans found a trap and a
+stall in the first version. Several failed allocations could alias the
+same placeholder. The allocator now latches failure and each allocation
+or clone is checked before use. After the change, sweeping the first
+1,600 working capacities on each of 100 inputs found no wrong result or
+trap. Ten sizes per vector remain in the runner, including a check that
+refusals leave the published cache length at zero.
+
+## Evidence and limits
+
+The fixtures cover every original regression, cache hits for both
+verdicts, strict inequality boundaries, symbolic equality, split goals,
+capture parameters, frame failures and branch costs. The raw solver
+oracle uses the original private Rust module in the harvest example.
+It compares optional signed bounds, remaining credit and every ordered
+u128 witness, including repeated terms, a checked product overflow,
+wide division and both sides of the 128-row frontier. The 14 raw solver cases and one
+independent dependency case use the K entry directly. Additional
+vectors exercise shadowed reads, persistence, queued mutation replies,
+clock and missing actions, both match statements, symbolic branches
+and the entire unsupported function list.
+
+Untrusted word graphs and offsets beyond the portable u32 limit are
+outside the interface. The randomized cases sample small components.
+Long call graphs, queue and clock interactions, host allocation failure
+and Rust overflow panics on arbitrary private solver inputs have weaker
+coverage. The maximum portable counter for visits is u32. The step
+limit is u64.
+
+## Compiler and mutation audit
+
+Laser 378c10b8 verified 2,188 of 4,620 sites on each target, leaving
+2,432 residual checks. The join has 653 distinct declarations and no
+duplicate top-level names. Neither library uses eq_at, arena_new or
+Slice[i64]. The base number helper converts each f32 operand into a
+local before arithmetic. No f32 literal enters arithmetic directly.
+The largest fixed array in this library occupies 640 bytes. Larger
+workspace arrays occur only in the native test generator.
+
+The original nonlinear literal and equality split mutations remain
+in the release gate. It took more than identity examples to detect a
+reversed equality branch. The corpus now compares x equal to 1 and
+negative 1 at boot with x initially zero, and equality over separate
+columns. The private tests cover unbound domains, cancellation with
+an unsafe operand, exact parser capacity and negative intervals.

@@ -1,3 +1,8 @@
+	// Appended inside CoreWindow2D in test joins only.
+	fn initial_state_for_test() -> CoreViewport:
+		facets no_gc
+		return state
+
 fn test_core_window_bounds() -> bool:
 	facets no_gc
 	if core_window_bounds(total_rows: 10, total_cols: 5, sticky_rows: 11, sticky_cols: 0, r0: 0, r1: 0, c0: 0, c1: 0)!=10: return false
@@ -58,3 +63,165 @@ fn test_core_window_refusal_and_retry() -> bool:
 	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1, c0: 0, c1: 1)!=0: return false
 	w.version=18446744073709551615
 	return core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 2, c0: 0, c1: 1)==12
+
+fn test_core_window_independent_storage() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	var copy=core_view_empty()
+	var live: Arena[u64]=arena_new(0)
+	var stage: Arena[u64]=arena_new(0)
+	var saved: Arena[u64]=arena_new(0)
+	var short: Arena[u64]=arena_new(1)
+	var cells: Arena[u64]=arena_new(0)
+	if core_view_open(edit w:, rows: 4, cols: 128, sticky_rows: 0, sticky_cols: 0)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1, c0: 0, c1: 128)!=0: return false
+	if core_window_copy_delta(w:, stage:, edit saved:, capacity: 1)!=CORE_ALLOCATION_REFUSED or saved.len!=0: return false
+	if core_window_copy_delta(w:, stage:, edit saved: short, capacity: 256)!=CORE_ALLOCATION_REFUSED: return false
+	if core_window_copy_delta(w:, stage:, edit saved:, capacity: 256)!=0: return false
+	if core_window_copy(w:, live:, edit dest: copy, edit cells:)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 1, r1: 2, c0: 0, c1: 128)!=0: return false
+	if saved.at(0)!=0 or saved.at(1)!=1 or saved.at(2)!=1 or saved.at(3)!=2: return false
+	if core_view_cell(w: copy, live: cells, row: 0, col: 1)!=2: return false
+	return copy.version==1 and w.version==2 and live.at(1)==130
+
+fn test_core_window_delta_edges() -> bool:
+	facets no_gc, fuel
+	var win: CoreWindow2D=CoreWindow2D()
+	if win.open(rows: 5, cols: 4, sticky_rows: 0, sticky_cols: 0)!=0: return false
+	if win.change(index: 0, departed: false, identity: true)!=0: return false
+	if win.scroll_step(r0: 1, r1: 2, c0: 2, c1: 4)!=0: return false
+	if win.change(index: 0, departed: false, identity: false)!=4294967298: return false
+	if win.change(index: 2, departed: false, identity: true)!=0: return false
+	if win.change(index: 0, departed: true, identity: false)!=0: return false
+	if win.scroll_step(r0: 2, r1: 3, c0: 1, c1: 2)!=0: return false
+	let changed=win.changes()
+	if changed.left!=2 or changed.entered!=1 or not changed.woke_engine: return false
+	if win.change(index: 0, departed: false, identity: false)!=8589934593: return false
+	if win.change(index: 0, departed: false, identity: true)!=3: return false
+	if win.change(index: 1, departed: false, identity: true)!=0: return false
+	if win.change(index: 1, departed: true, identity: false)!=4294967299: return false
+	if win.change(index: 1, departed: true, identity: true)!=2: return false
+	if win.change(index: 2, departed: true, identity: true)!=0: return false
+	return win.change(index: 4294967295, departed: true, identity: true)==0
+
+fn test_core_window_copy_limits() -> bool:
+	facets no_gc, fuel
+	var source=core_view_empty()
+	var target=core_view_empty()
+	var stage: Arena[u64]=arena_new(0)
+	var live: Arena[u64]=arena_new(0)
+	var small: Arena[u64]=arena_new(8)
+	var saved: Arena[u64]=arena_new(32)
+	if core_view_open(edit w: source, rows: 3, cols: 2, sticky_rows: 0, sticky_cols: 0)!=0: return false
+	if core_view_step(edit w: source, edit live:, edit stage:, r0: 1, r1: 2, c0: 0, c1: 2)!=0: return false
+	if not small.push(42): return false
+	if core_window_copy(w: source, live:, edit dest: target, edit cells: small)!=CORE_ALLOCATION_REFUSED: return false
+	if small.len!=1 or small.at(0)!=42 or target.ready: return false
+	if core_window_copy_delta(w: source, stage:, edit saved:, capacity: 4)!=0: return false
+	if saved.len!=4 or saved.at(0)!=4294967296 or saved.at(1)!=1 or saved.at(3)!=2: return false
+	if core_window_copy(w: source, live:, edit dest: target, edit cells: saved)!=0: return false
+	return target.entered==0 and target.left==0 and target.count==2 and saved.at(0)==1 and saved.at(1)==2
+
+fn core_window_check_empty(w: CoreViewport) -> bool:
+	facets no_gc
+	if w.ready or w.version!=0 or w.next_id!=1 or w.count!=0: return false
+	if w.total_rows!=0 or w.total_cols!=0 or w.sticky_rows!=0 or w.sticky_cols!=0: return false
+	if w.r0!=0 or w.r1!=0 or w.c0!=0 or w.c1!=0: return false
+	return w.height==0 and w.width==0 and w.entered==0 and w.left==0
+
+fn test_core_window_initial_state() -> bool:
+	facets no_gc, fuel
+	var win: CoreWindow2D=CoreWindow2D()
+	if win.scroll_step(r0: 0, r1: 0, c0: 0, c1: 0)!=CORE_INVALID_PHASE: return false
+	let delta=win.changes()
+	if delta.woke_engine or delta.entered!=0 or delta.left!=0: return false
+	let rows=win.visible_rows()
+	let cols=win.visible_cols()
+	if rows.start!=0 or rows.end!=0 or cols.start!=0 or cols.end!=0: return false
+	if not core_window_check_empty(win.initial_state_for_test()): return false
+	return core_window_check_empty(core_view_empty()) and win.realized_count()==0 and win.version()==0
+
+fn test_core_window_copy_departures() -> bool:
+	facets no_gc, fuel
+	var source=core_view_empty()
+	var stage: Arena[u64]=arena_new(0)
+	var live: Arena[u64]=arena_new(0)
+	var saved: Arena[u64]=arena_new(0)
+	if core_view_open(edit w: source, rows: 4, cols: 2, sticky_rows: 0, sticky_cols: 0)!=0: return false
+	if core_view_step(edit w: source, edit live:, edit stage:, r0: 1, r1: 2, c0: 0, c1: 2)!=0: return false
+	if core_view_step(edit w: source, edit live:, edit stage:, r0: 2, r1: 3, c0: 0, c1: 1)!=0: return false
+	if core_window_copy_delta(w: source, stage:, edit saved:, capacity: 5)!=CORE_ALLOCATION_REFUSED or saved.len!=0: return false
+	if core_window_copy_delta(w: source, stage:, edit saved:, capacity: 6)!=0 or saved.len!=6: return false
+	if saved.at(0)!=8589934592 or saved.at(1)!=3 or saved.at(2)!=4294967296 or saved.at(3)!=1: return false
+	return saved.at(4)==4294967297 and saved.at(5)==2
+
+fn test_core_window_sparse_reserve() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	if core_view_open(edit w:, rows: 1, cols: 2, sticky_rows: 0, sticky_cols: 0)!=0: return false
+	w.next_id=18446744073709551614
+	var live: Arena[u64]=arena_new(32)
+	var short: Arena[u64]=arena_new(8)
+	var stage: Arena[u64]=arena_new(32)
+	let refused=core_view_step(edit w:, edit live:, edit stage: short, r0: 0, r1: 1, c0: 0, c1: 2)
+	if refused!=CORE_ALLOCATION_REFUSED or w.next_id!=18446744073709551614 or w.count!=0 or w.version!=0: return false
+	let retry=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1, c0: 0, c1: 2)
+	if retry!=CORE_RESOURCE_EXHAUSTED or w.count!=1 or not core_view_sparse(w): return false
+	return core_view_cell(w:, live:, row: 0, col: 0)==18446744073709551614 and core_view_cell(w:, live:, row: 0, col: 1)==0
+
+fn test_core_window_capacity_limit() -> bool:
+	facets no_gc, fuel
+	if core_view_ids_exhausted(count: 2, next_id: 18446744073709551613): return false
+	if not core_view_ids_exhausted(count: 2, next_id: 18446744073709551614): return false
+	var w=core_view_empty()
+	var live: Arena[u64]=arena_new(8)
+	var stage: Arena[u64]=arena_new(8)
+	if core_view_open(edit w:, rows: 4294967295, cols: 2, sticky_rows: 0, sticky_cols: 0)!=0: return false
+	let large=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 2147483648, c0: 0, c1: 2)
+	if large!=CORE_RESOURCE_EXHAUSTED or live.len!=0: return false
+	let maximal=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 4294967295, c0: 0, c1: 1)
+	if maximal!=CORE_ALLOCATION_REFUSED or live.len!=0: return false
+	let too_many=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1431655766, c0: 0, c1: 1)
+	if too_many!=CORE_ALLOCATION_REFUSED or live.len!=0: return false
+	// Three words per cell fit exactly. Now the arena budget decides.
+	let fits=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1431655765, c0: 0, c1: 1)
+	return fits==CORE_ALLOCATION_REFUSED and live.len==1 and stage.len==0 and w.count==0 and w.version==0
+
+
+fn test_core_window_overlap_capacity() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	var live: Arena[u64]=arena_new(0)
+	var initial: Arena[u64]=arena_new(216)
+	var short: Arena[u64]=arena_new(160)
+	var stage: Arena[u64]=arena_new(168)
+	if core_view_open(edit w:, rows: 10, cols: 10, sticky_rows: 1, sticky_cols: 1)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage: initial, r0: 1, r1: 3, c0: 2, c1: 4)!=0: return false
+	if w.count!=9 or initial.len!=27: return false
+	// Only three cells arrive and three depart. The new stage
+	// must fit exactly twelve change words and nine IDs.
+	w.next_id=18446744073709551612
+	if core_view_step(edit w:, edit live:, edit stage: short, r0: 0, r1: 3, c0: 3, c1: 5)!=CORE_ALLOCATION_REFUSED: return false
+	if w.version!=1 or w.count!=9 or w.next_id!=18446744073709551612 or live.at(4)!=5: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 3, c0: 3, c1: 5)!=0: return false
+	if w.count!=9 or w.entered!=3 or w.left!=3 or w.version!=2 or stage.len!=21: return false
+	if w.next_id!=18446744073709551615 or live.at(4)!=6: return false
+	if stage.at(9)!=4 or stage.at(10)!=18446744073709551612 or stage.at(16)!=2: return false
+	// Changing just the range under the sticky prefix requires no IDs.
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 1, r1: 3, c0: 3, c1: 5)!=0: return false
+	return w.entered==0 and w.left==0 and w.version==3 and w.count==9
+
+fn test_core_window_sparse_word_limit() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	var next=core_view_empty()
+	var live: Arena[u64]=arena_new(8)
+	var stage: Arena[u64]=arena_new(8)
+	// The sparse representation takes two words per potential key.
+	// Both limits must refuse before examining any existing map.
+	next.count=2147483648
+	if core_view_exhaust(edit w:, edit live:, edit stage:, next:)!=CORE_ALLOCATION_REFUSED: return false
+	if live.len!=0 or stage.len!=0: return false
+	next.count=2147483647
+	if core_view_exhaust(edit w:, edit live:, edit stage:, next:)!=CORE_ALLOCATION_REFUSED: return false
+	return live.len==1 and stage.len==0 and w.count==0 and w.next_id==1

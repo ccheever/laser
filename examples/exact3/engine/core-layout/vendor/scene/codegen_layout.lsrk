@@ -1,0 +1,56 @@
+// Field descriptors are pairs (type, repeat). Type 0 is a four-byte
+// scalar, 1 an eight-byte scalar, 2+n a previously placed record n.
+// Each output field is preceded by its padding width. The final triple
+// carries extent, stride and alignment. Publish only on true.
+fn scene_place(kind: u32, count: u64, i: u32, prior: Slice[u64], edit dst: Slice[u64], edit state: ScenePlacement) -> bool:
+	var end=state.end
+	var align=state.align
+	var width: u64=4
+	var boundary: u64=4
+	if kind==1:
+		width=8
+		boundary=8
+	if kind>=2:
+		if kind-2>=prior.len/2: return false
+		width=prior[(kind-2)*2]
+		boundary=prior[(kind-2)*2+1]
+		if boundary!=1 and boundary!=4 and boundary!=8: return false
+		if width%boundary!=0: return false
+	var bytes: u64=0
+	let copies=as_u32(count)
+	for j in 0..<copies:
+		if width>18446744073709551615-bytes: return false
+		bytes+=width
+	if boundary>align: align=boundary
+	let pad=(boundary-end%boundary)%boundary
+	if pad>18446744073709551615-end: return false
+	dst[i*3]=pad
+	end+=pad
+	dst[i*3+1]=end
+	dst[i*3+2]=bytes
+	if bytes>18446744073709551615-end: return false
+	end+=bytes
+	state.end=end
+	state.align=align
+	return true
+
+@export_abi
+fn scene_layout(decl: Slice[u32], prior: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if decl.len%2!=0 or prior.len%2!=0 or dst.len/3<=decl.len/2: return false
+	var state=ScenePlacement(end: 0, align: 1)
+	let n=decl.len/2
+	for i in 0..<n:
+		let kind=decl[i*2]
+		let count=as_u64(decl[i*2+1])
+		if count==0 or count>32: return false
+		if not scene_place(kind:, count:, i:, prior:, edit dst:, edit state:): return false
+	let end=state.end
+	let align=state.align
+	let tail=(align-end%align)%align
+	if tail>18446744073709551615-end: return false
+	let pos=(decl.len/2)*3
+	dst[pos]=end
+	dst[pos+1]=end+tail
+	dst[pos+2]=align
+	return true

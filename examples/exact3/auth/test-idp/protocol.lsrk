@@ -1,0 +1,300 @@
+// Header words 0..4 are the four counters and last error. 5..8 hold
+// storage end, lifetimes and inspections. 14..16 describe the last return.
+// Fault bits follow FaultConfig in declaration order.
+fn id_message(edit outbuf: Slice[u8], p: u32, code: u64) -> u32:
+	facets no_gc, fuel
+	if code==0: return id_put(edit d: outbuf, p:, s: b"null")
+	if code==1: return id_put(edit d: outbuf, p:, s: b"\x22invalid_request\x22")
+	if code==2: return id_put(edit d: outbuf, p:, s: b"\x22invalid_grant\x22")
+	if code==3: return id_put(edit d: outbuf, p:, s: b"\x22unsupported_grant_type\x22")
+	if code==4: return id_put(edit d: outbuf, p:, s: b"\x22invalid_token\x22")
+	if code==5: return id_put(edit d: outbuf, p:, s: b"\x22access_denied\x22")
+	if code==6: return id_put(edit d: outbuf, p:, s: b"\x22server_error\x22")
+	if code==7: return id_put(edit d: outbuf, p:, s: b"\x22malformed_token_json\x22")
+	return id_put(edit d: outbuf, p:, s: b"\x22not_found\x22")
+
+fn id_error(edit m: Slice[u64], edit outbuf: Slice[u8], code: u64) -> u32:
+	facets no_gc, fuel
+	m[4]=code
+	m[15]=400
+	if code==4: m[15]=401
+	if code==6: m[15]=500
+	if code==8: m[15]=404
+	var p=id_put(edit d: outbuf, p: 0, s: b"{\x22error\x22:")
+	p=id_message(edit outbuf:, p:, code:)
+	outbuf[p]=125
+	return p+1
+
+fn id_log(m: Slice[u64], edit outbuf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=id_put(edit d: outbuf, p: 0, s: b"{\x22authorize_count\x22:")
+	p=id_num(edit d: outbuf, p:, x: m[0])
+	p=id_put(edit d: outbuf, p:, s: b",\x22token_count\x22:")
+	p=id_num(edit d: outbuf, p:, x: m[1])
+	p=id_put(edit d: outbuf, p:, s: b",\x22refresh_count\x22:")
+	p=id_num(edit d: outbuf, p:, x: m[2])
+	p=id_put(edit d: outbuf, p:, s: b",\x22me_count\x22:")
+	p=id_num(edit d: outbuf, p:, x: m[3])
+	p=id_put(edit d: outbuf, p:, s: b",\x22last_error\x22:")
+	p=id_message(edit outbuf:, p:, code: m[4])
+	outbuf[p]=125
+	return p+1
+
+fn id_until(now, lifetime: u64) -> u64:
+	if lifetime>0xffffffffffffffff-now: return 0xffffffffffffffff
+	return now+lifetime
+
+fn id_grant(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], cfg, client, uri, challenge, state, account, random: Slice[u8], flags, start: u32, now: u64) -> u32:
+	facets no_gc, fuel
+	var p=start
+	if (flags&4)!=0 or id_equal(s: account, value: b"deny"):
+		m[4]=5
+		p=id_put(edit d: outbuf, p:, s: b"error=access_denied")
+	else:
+		if not id_account(cfg:, s: account): return id_error(edit m:, edit outbuf:, code: 1)
+		if random.len<32: return id_error(edit m:, edit outbuf:, code: 6)
+		var code: FixedArray[u8, 43]=fixed_new()
+		let made=id_opaque(src: random.take(32), edit dst: code.as_mut_slice())
+		let until=id_until(now:, lifetime: m[6])
+		if not id_insert(edit m:, edit d:, kind: 1, until:, key: code.as_slice(), client:, subject: account, uri:, challenge:): return 0
+		p=id_put(edit d: outbuf, p:, s: b"code=")
+		p=id_put(edit d: outbuf, p:, s: code.as_slice())
+	p=id_put(edit d: outbuf, p:, s: b"&state=")
+	if (flags&1)!=0:
+		p=id_put(edit d: outbuf, p:, s: b"incorrect-state")
+	else:
+		p=id_encode(edit d: outbuf, start: p, s: state)
+	p=id_put(edit d: outbuf, p:, s: b"&iss=")
+	if (flags&2)!=0:
+		p=id_encode(edit d: outbuf, start: p, s: b"https://wrong-issuer.test")
+	else:
+		p=id_encode(edit d: outbuf, start: p, s: cfg.tail(5).take(cfg.read_u32_le(1)))
+	m[15]=302
+	m[16]=2
+	return p
+
+fn id_authorize(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], cfg, buf: Slice[u8], ix: Slice[u32], random: Slice[u8], flags: u32, now: u64) -> u32:
+	facets no_gc, fuel
+	if not id_is(buf:, ix:, key: b"response_type", want: b"code") or not id_is(buf:, ix:, key: b"code_challenge_method", want: b"S256"): return id_error(edit m:, edit outbuf:, code: 1)
+	let uri_ix=id_lookup(buf:, ix:, key: b"redirect_uri")
+	let uri=buf.tail(ix[uri_ix]).take(ix[uri_ix+1]-ix[uri_ix])
+	let client_ix=id_lookup(buf:, ix:, key: b"client_id")
+	let client=buf.tail(ix[client_ix]).take(ix[client_ix+1]-ix[client_ix])
+	let state_ix=id_lookup(buf:, ix:, key: b"state")
+	let state=buf.tail(ix[state_ix]).take(ix[state_ix+1]-ix[state_ix])
+	let challenge_ix=id_lookup(buf:, ix:, key: b"code_challenge")
+	let challenge=buf.tail(ix[challenge_ix]).take(ix[challenge_ix+1]-ix[challenge_ix])
+	if client.len==0 or state.len==0 or not id_valid_challenge(challenge): return id_error(edit m:, edit outbuf:, code: 1)
+	let start=id_redirect(uri:, cfg:, edit dst: outbuf)
+	if start==0: return id_error(edit m:, edit outbuf:, code: 1)
+	let account_ix=id_lookup(buf:, ix:, key: b"account")
+	let account=buf.tail(ix[account_ix]).take(ix[account_ix+1]-ix[account_ix])
+	if account_ix!=ix.len-2 or (flags&4)!=0:
+		return id_grant(edit m:, edit d:, edit outbuf:, cfg:, client:, uri:, challenge:, state:, account:, random:, flags:, start:, now:)
+	let a=id_match(cfg:, tag: 2, value: b"", any: true)
+	if a!=0:
+		return id_grant(edit m:, edit d:, edit outbuf:, cfg:, client:, uri:, challenge:, state:, account: cfg.tail(a+4).take(cfg.read_u32_le(a)), random:, flags:, start:, now:)
+	m[16]=1
+	return id_chooser(buf:, ix:, edit d: outbuf)
+
+fn id_same(d: Slice[u8], row, i: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let p=id_field(d:, row:, i:)
+	return d.read_u32_le(p)==s.len and id_equal(s: d.tail(p+4).take(s.len), value: s)
+
+fn id_redeem(d: Slice[u8], client, buf: Slice[u8], ix: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let uri_ix=id_lookup(buf:, ix:, key: b"redirect_uri")
+	let uri=buf.tail(ix[uri_ix]).take(ix[uri_ix+1]-ix[uri_ix])
+	let verifier_ix=id_lookup(buf:, ix:, key: b"code_verifier")
+	let verifier=buf.tail(ix[verifier_ix]).take(ix[verifier_ix+1]-ix[verifier_ix])
+	if not id_valid_verifier(verifier): return false
+	if not id_same(d:, row: 0, i: 1, s: client) or not id_same(d:, row: 0, i: 3, s: uri): return false
+	var hash: FixedArray[u8, 43]=fixed_new()
+	let ok=id_challenge(verifier:, edit dst: hash.as_mut_slice())
+	return ok and id_same(d:, row: 0, i: 4, s: hash.as_slice())
+
+fn id_tokens(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], record_bytes, cfg, random: Slice[u8], flags: u32, now: u64) -> u32:
+	facets no_gc, fuel
+	let a=id_field(d: record_bytes, row: 0, i: 1)
+	let client=record_bytes.tail(a+4).take(record_bytes.read_u32_le(a))
+	let b=id_field(d: record_bytes, row: 0, i: 2)
+	let subject=record_bytes.tail(b+4).take(record_bytes.read_u32_le(b))
+	var access: FixedArray[u8, 43]=fixed_new()
+	var refresh: FixedArray[u8, 43]=fixed_new()
+	let first=id_opaque(src: random.take(32), edit dst: access.as_mut_slice())
+	let second=id_opaque(src: random.tail(32).take(32), edit dst: refresh.as_mut_slice())
+	var seconds=m[7]
+	if (flags&32)!=0: seconds=0
+	// Host bit 13 reports Instant::checked_add failure on its clock.
+	if seconds!=0 and (seconds>=0x8000000000000000 or (flags&8192)!=0):
+		m[16]=5
+		return 0
+	var until: u64=0xffffffffffffffff
+	if seconds<=18446744073: until=id_until(now:, lifetime: seconds*1000000000)
+	if not id_insert(edit m:, edit d:, kind: 2, until:, key: access.as_slice(), client: b"", subject:, uri: b"", challenge: b""): return 0
+	if not id_insert(edit m:, edit d:, kind: 3, until: 0, key: refresh.as_slice(), client:, subject:, uri: b"", challenge: b""): return 0
+	var p=id_put(edit d: outbuf, p: 0, s: b"{\x22access_token\x22:")
+	p=id_quote(edit d: outbuf, p:, s: access.as_slice())
+	p=id_put(edit d: outbuf, p:, s: b",\x22expires_in\x22:")
+	p=id_num(edit d: outbuf, p:, x: seconds)
+	p=id_put(edit d: outbuf, p:, s: b",\x22issuer\x22:")
+	p=id_quote(edit d: outbuf, p:, s: cfg.tail(5).take(cfg.read_u32_le(1)))
+	p=id_put(edit d: outbuf, p:, s: b",\x22refresh_token\x22:")
+	p=id_quote(edit d: outbuf, p:, s: refresh.as_slice())
+	p=id_put(edit d: outbuf, p:, s: b",\x22subject\x22:")
+	if (flags&64)!=0:
+		p=id_quote(edit d: outbuf, p:, s: refresh.as_slice())
+	else:
+		p=id_quote(edit d: outbuf, p:, s: subject)
+	return id_put(edit d: outbuf, p:, s: b",\x22token_type\x22:\x22Bearer\x22}")
+
+pub fn id_status(status: Slice[u8]) -> u32:
+	var result: u32=0
+	if status.len<3: return 0
+	var start: u32=0
+	if status[0]==43: start=1
+	for i in start..<3:
+		if status[i]<48 or status[i]>57: return 0
+		result=result*10+as_u32(status[i])-48
+	return result
+
+fn id_token(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], edit saved: Slice[u8], cfg, buf: Slice[u8], ix: Slice[u32], random, status, body: Slice[u8], flags: u32, now: u64) -> u32:
+	facets no_gc, fuel
+	let rotate=id_is(buf:, ix:, key: b"grant_type", want: b"refresh_token")
+	if rotate:
+		m[2]+=1
+		m[14]=1
+	if (flags&512)!=0:
+		if status.len<3 or (status.len>3 and status[3]>=128 and status[3]<192):
+			m[16]=4
+			return 0
+		if status.eq_at(0,b"302"):
+			m[15]=302
+			m[16]=2
+			let p=id_put(edit d: outbuf, p: 0, s: cfg.tail(5).take(cfg.read_u32_le(1)))
+			return id_put(edit d: outbuf, p:, s: b"/oauth/moved")
+		m[16]=3
+		var n: u32=0
+		if (flags&1024)!=0:
+			n=id_put(edit d: outbuf, p: 0, s: body)
+		else:
+			n=id_error(edit m:, edit outbuf:, code: 2)
+		m[15]=as_u64(id_status(status))
+		return n
+	let client_ix=id_lookup(buf:, ix:, key: b"client_id")
+	let client=buf.tail(ix[client_ix]).take(ix[client_ix+1]-ix[client_ix])
+	var at=as_u32(m[5])
+	if rotate:
+		let token_ix=id_lookup(buf:, ix:, key: b"refresh_token")
+		let token=buf.tail(ix[token_ix]).take(ix[token_ix+1]-ix[token_ix])
+		at=id_find(m:, d:, kind: 3, key: token)
+		if at==as_u32(m[5]): return id_error(edit m:, edit outbuf:, code: 2)
+		if client_ix!=ix.len-2 and not id_same(d:, row: at, i: 1, s: client): return id_error(edit m:, edit outbuf:, code: 2)
+	else:
+		if not id_is(buf:, ix:, key: b"grant_type", want: b"authorization_code"): return id_error(edit m:, edit outbuf:, code: 3)
+		let name_ix=id_lookup(buf:, ix:, key: b"code")
+		let name=buf.tail(ix[name_ix]).take(ix[name_ix+1]-ix[name_ix])
+		at=id_find(m:, d:, kind: 1, key: name)
+		if at==as_u32(m[5]) or id_deadline(d:, row: at)<=now: return id_error(edit m:, edit outbuf:, code: 2)
+	let n=id_put(edit d: saved, p: 0, s: d.tail(at).take(d.read_u32_le(at)))
+	if n==0: return 0
+	if not rotate:
+		let spent=id_remove(edit m:, edit d:, at:)
+		if not id_redeem(d: saved.take(n), client:, buf:, ix:): return id_error(edit m:, edit outbuf:, code: 2)
+	if (flags&8)!=0: return id_error(edit m:, edit outbuf:, code: 6)
+	if (flags&16)!=0:
+		m[4]=7
+		outbuf[0]=123
+		return 1
+	if random.len<64: return id_error(edit m:, edit outbuf:, code: 6)
+	if rotate:
+		let spent=id_remove(edit m:, edit d:, at:)
+	return id_tokens(edit m:, edit d:, edit outbuf:, record_bytes: saved.take(n), cfg:, random:, flags:, now:)
+
+fn id_route(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], edit saved: Slice[u8], cfg, method, path, query, bearer, form, random, status, body: Slice[u8], flags: u32, now: u64) -> u32:
+	facets no_gc, fuel
+	let get=id_equal(s: method, value: b"GET")
+	if get and id_equal(s: path, value: b"/api/me"):
+		m[3]+=1
+		let at=id_find(m:, d:, kind: 2, key: bearer)
+		if (flags&128)!=0 or at==as_u32(m[5]) or id_deadline(d:, row: at)<=now: return id_error(edit m:, edit outbuf:, code: 4)
+		let a=id_field(d:, row: at, i: 2)
+		var p=id_put(edit d: outbuf, p: 0, s: b"{\x22subject\x22:")
+		p=id_quote(edit d: outbuf, p:, s: d.tail(a+4).take(d.read_u32_le(a)))
+		outbuf[p]=125
+		return p+1
+	var buf: FixedArray[u8, 49152]=fixed_new()
+	var ix: FixedArray[u32, 24580]=fixed_new()
+	if get and id_equal(s: path, value: b"/oauth/authorize"):
+		m[0]+=1
+		if id_fields(s: query, edit buf: buf.as_mut_slice(), edit ix: ix.as_mut_slice())==0: return id_error(edit m:, edit outbuf:, code: 1)
+		return id_authorize(edit m:, edit d:, edit outbuf:, cfg:, buf: buf.as_slice(), ix: ix.as_slice(), random:, flags:, now:)
+	if id_equal(s: method, value: b"POST") and id_equal(s: path, value: b"/oauth/token"):
+		m[1]+=1
+		if (flags&256)==0 or id_fields(s: form, edit buf: buf.as_mut_slice(), edit ix: ix.as_mut_slice())==0: return id_error(edit m:, edit outbuf:, code: 1)
+		return id_token(edit m:, edit d:, edit outbuf:, edit saved:, cfg:, buf: buf.as_slice(), ix: ix.as_slice(), random:, status:, body:, flags:, now:)
+	return id_error(edit m:, edit outbuf:, code: 8)
+
+// Refuse short loans before pruning or spending. m[17] bounds any
+// previously saved client and subject. m[18] tracks the number of rows served.
+pub fn id_space(m: Slice[u64], cfg, method, target, form, body: Slice[u8], which: u32) -> u64:
+	let value=as_u64(cfg.len)+as_u64(target.len)*3+as_u64(form.len)*3+as_u64(method.len)+256
+	if which==0: return m[5]+value*3+m[17]*2
+	if which==1: return value*10+m[17]*6+as_u64(body.len)
+	return m[17]+256
+
+pub fn id_respond(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], edit saved: Slice[u8], cfg, method, target, bearer, form, random, status, body: Slice[u8], flags: u32, now: u64) -> i64:
+	facets no_gc, fuel
+	if m.len<20 or cfg.len<5 or target.len>id_max or form.len>id_max: return -2
+	if base_validate(method)!=as_u64(method.len) or base_validate(target)!=as_u64(target.len): return -2
+	if base_validate(status)!=as_u64(status.len) or base_validate(body)!=as_u64(body.len): return -2
+	if as_u64(d.len)<id_space(m:, cfg:, method:, target:, form:, body:, which: 0): return -1
+	if as_u64(outbuf.len)<id_space(m:, cfg:, method:, target:, form:, body:, which: 1): return -1
+	if as_u64(saved.len)<id_space(m:, cfg:, method:, target:, form:, body:, which: 2): return -1
+	let q=id_at(s: target, start: 0, c: 63)
+	var start=q
+	if start<target.len: start+=1
+	let path=target.take(q)
+	m[14]=0
+	m[15]=200
+	m[16]=0
+	let direct=(flags&2048)!=0
+	if not direct:
+		let removed=id_prune(edit m:, edit d:, now:, scan: (flags&4096)!=0)
+	if id_equal(s: method, value: b"GET") and id_equal(s: path, value: b"/fixture/log"): return as_i64(id_log(m:, edit outbuf:))
+	let count=id_route(edit m:, edit d:, edit outbuf:, edit saved:, cfg:, method:, path:, query: target.tail(start), bearer:, form:, random:, status:, body:, flags:, now:)
+	if m[16]==4: return -3
+	if m[16]==5: return -4
+	let longest=as_u64(cfg.len)+as_u64(target.len)*3+256
+	if longest>m[17]: m[17]=longest
+	if not direct:
+		let status_code=m[15]
+		if not id_insert(edit m:, edit d:, kind: 4, until: status_code, key: method, client: path, subject: b"", uri: b"", challenge: b""): return -1
+		m[18]+=1
+	return as_i64(count)
+
+// Project selected rows in insertion order. Each row carries the status
+// or deadline followed by the first two length-prefixed strings.
+pub fn id_snapshot(m: Slice[u64], d: Slice[u8], kind: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if as_u64(dst.len)<m[5]: return -1
+	var p: u32=0
+	var n: u32=0
+	while p<as_u32(m[5]):
+		if d.read_u32_le(p+4)==kind:
+			let end=id_field(d:, row: p, i: 2)
+			n=id_put(edit d: dst, p: n, s: d.tail(p+8).take(end-p-8))
+		p+=d.read_u32_le(p)
+	return as_i64(n)
+
+// Populate a provider from a retained grant. The integration tests use
+// this same path for preexisting codes and refresh grants.
+pub fn id_restore(edit m: Slice[u64], edit d: Slice[u8], kind: u32, issued: u64, key, client, subject, uri, challenge: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let bound=as_u64(client.len)+as_u64(subject.len)+as_u64(uri.len)+as_u64(challenge.len)+as_u64(key.len)+36
+	if kind!=1 and kind!=3: return false
+	let until=id_until(now: issued, lifetime: m[6])
+	if not id_insert(edit m:, edit d:, kind:, until:, key:, client:, subject:, uri:, challenge:): return false
+	if bound>m[17]: m[17]=bound
+	return true

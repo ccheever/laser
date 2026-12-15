@@ -1,0 +1,27 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/camera/examples/camera_digest.rs,8,example,complete,2,script.lsrk,K digest and 13 full native and wasm checkpoints. First three prefixes on all three builds
+game/camera/examples/camera_digest_wasm.rs,9,example,complete,2,script.lsrk,K digest and 13 full native and wasm checkpoints. First three prefixes on all three builds
+game/camera/src/blend.rs,240,src,complete,3,blend.lsrk config.lsrk,K schedules live source and destination and requests moves and drops of child handles
+game/camera/src/director.rs,293,src,complete,3,director.lsrk config.lsrk,K selects and interrupts one transition and advances indexed children
+game/camera/src/follow.rs,328,src,complete,3,follow.lsrk config.lsrk,K owns constraint and motion state. Core admits world poses
+game/camera/src/frame.rs,474,src,complete,3,frame.lsrk config.lsrk,K controls target batching and caching and computes both fits and outside counts
+game/camera/src/lib.rs,272,src,complete,3,api.lsrk rig.lsrk types.lsrk codec.lsrk config.lsrk,K owns framed child and fault state. Host dispatches callbacks and clones handles
+game/camera/src/math.rs,386,src,complete,3,math.lsrk config.lsrk,K geometry and smoothing use unchanged game math
+game/camera/src/orbit.rs,392,src,complete,3,orbit.lsrk config.lsrk,K determines sweeps and cache lifetime. Host calls supplied clearance and aim
+game/camera/src/reframing_tests.rs,1088,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/src/refusal.rs,130,src,complete,3,refusal.lsrk api.lsrk,K selects refusal and argument fields. Host raises native panic or typed payload
+game/camera/src/shake.rs,267,src,complete,3,shake.lsrk config.lsrk,K controls sampling and computes trauma maximum and noise
+game/camera/tests/bounds.rs,413,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/camera.rs,1289,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/clamp_bounds.rs,113,test,replayed,3,oracle/adapter,Follow NaN cases through K. Two game-data-only tests unchanged
+game/camera/tests/common/mod.rs,238,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/common/script.rs,351,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/director_copies.rs,613,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/fixes.rs,1438,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/framing_report.rs,151,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/lens_shift.rs,50,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/resolution.rs,304,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/restore_state.rs,195,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/round2.rs,955,test,replayed,3,oracle/adapter,unmodified through K
+game/camera/tests/send.rs,13,test,replayed,3,oracle/adapter,Send assertions compile with the K adapter. No runtime inputs
+game/camera/tests/view_hook.rs,231,test,replayed,3,oracle/adapter,unmodified through K

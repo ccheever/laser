@@ -1,0 +1,88 @@
+// Boundary helpers for enums, constructors and private validation probes.
+@export_abi
+pub fn gi_key_code(s: Slice[u8]) -> u32:
+	let c=gi_parse_control(s)
+	if c>=GI_BUTTON: return GI_NONE
+	return c
+
+@export_abi
+pub fn gi_control(s: Slice[u8]) -> u32:
+	let c=gi_parse_control(s)
+	if not gi_digital(c): return GI_NONE
+	return c
+
+@export_abi
+pub fn gi_configure(edit h: Slice[u32],dz,scale,limit: u32,normalize: bool) -> u32:
+	if gi_init(edit h:)!=0: return GI_FULL
+	var cfg=gi_Config(dz:,scale:)
+	if normalize: cfg=gi_config(dz:,scale:)
+	h[20]=cfg.dz
+	h[21]=cfg.scale
+	return gi_config_error(edit h:,cfg:,limit:)
+
+@export_abi
+pub fn gi_test_insert(edit h: Slice[u32],p,c: u32,s: Slice[u8],check: bool) -> u32:
+	if not gi_utf8(s) or not gi_digital(c): return GI_INVALID
+	var keys: FixedArray[u32,4]=fixed_new()
+	keys[0]=c
+	return gi_insert_row(edit h:,p:,tag: 0,s:,keys:,cfg: gi_default(),check:,now: true)
+
+@export_abi
+pub fn gi_test_round(bits: u32,guard: bool) -> u32:
+	return f32_to_bits(gi_quantize_checked(v: f32_from_bits(bits),guard:))
+
+@export_abi
+pub fn gi_equal_bindings(h,b: Slice[u32]) -> bool:
+	let count=gi_count(h)
+	if count!=gi_count(b): return false
+	for i in 0..<count:
+		if not gi_same_row(h:,r: gi_row(i),b:,t: gi_row(i)): return false
+	return true
+
+// The Rust boundary can receive public error variants constructed by
+// callers. Reconstruct the same typed payload as internal validation.
+@export_abi
+pub fn gi_refuse(edit h: Slice[u32],code: u32,x,y: u64,a,b,c,d: Slice[u8]) -> u32:
+	if gi_init(edit h:)!=0: return GI_FULL
+	if not gi_utf8(a) or not gi_utf8(b) or not gi_utf8(c) or not gi_utf8(d): return GI_INVALID
+	if as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+12>as_u64(gi_space(h)): return GI_FULL
+	if code==402 or code==406: return gi_bad_name(edit h:,code:,s: a)
+	if code==403 or code==404: return gi_bad_config(edit h:,code:,bits: as_u32(x))
+	if code==407: return gi_syntax(edit h:,line: as_u32(x),prefix: b"",s: a,quote: false)
+	if code==405:
+		let _=gi_number(edit h:,v: x)
+		let _=gi_string(edit h:,s: a)
+		let _=gi_string(edit h:,s: b)
+		let _=gi_string(edit h:,s: c)
+		let _=gi_string(edit h:,s: d)
+		return gi_fail(edit h:,code:)
+	return gi_clock_error(edit h:,code:,v: x,last: y)
+
+// The device owns a validated copy of the name in its caller's buffer.
+@export_abi
+pub fn gi_device(kind: u32,s: Slice[u8],edit name: Slice[u8]) -> u32:
+	if kind>2 or not gi_utf8(s) or gi_put(edit d: name,at: 0,s:)==GI_NONE: return GI_NONE
+	return kind
+
+// Return a borrowed spelling by index, or a raw key loan for Key.
+// Bits 32..63 select the device. Keys may have arbitrary spellings.
+@export_abi
+pub fn gi_control_info(group,ordinal: u32) -> u64:
+	if group==6: return as_u64(GI_NONE)
+	let c=gi_member(group:,ordinal:)
+	if not gi_digital(c): return 0xffffffffffffffff
+	return (as_u64(gi_kind(c))<<32)|as_u64(c)
+
+@export_abi
+pub fn gi_default_bits() -> u64:
+	let cfg=gi_default()
+	return (as_u64(cfg.scale)<<32)|as_u64(cfg.dz)
+
+@export_abi
+pub fn gi_each(h: Slice[u32],i: u32) -> u32:
+	if i>=gi_count(h): return GI_NONE
+	return gi_row(i)
+
+@export_abi
+pub fn gi_overflow_message(edit d: Slice[u8]) -> u32:
+	return gi_put(edit d:,at: 0,s: b"attempt to add with overflow")

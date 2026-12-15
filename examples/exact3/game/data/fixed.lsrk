@@ -22,9 +22,6 @@ fn gd_seq_length(edit r: GDReader, src: Slice[u8], cap: u32) -> u32:
 		return 0
 	return n
 
-record GDSeq:
-	len: u32
-	empty: u64
 
 fn gd_seq(edit items: Slice[u64], empty: u64) -> GDSeq:
 	for i in 0..<items.len:
@@ -84,3 +81,33 @@ fn gd_release(edit pool: Slice[u64], token: u64) -> bool:
 	pool[p]-=1
 	if pool[p]==0: pool[p+2]=0
 	return true
+
+// The adapter holds typed storage. K chooses the range of slots to move,
+// the next length and the precise TooLong fields before any write.
+@export_abi
+pub fn gd_capacity(len, cap: u32) -> GDReader:
+	var r=gd_reader()
+	if len>cap:
+		let bad=gd_error(edit r:, code: 6, at: cap, why: len)
+	return r
+
+@export_abi
+pub fn gd_seq_op(len, cap, op: u32) -> GDReader:
+	var r=gd_capacity(len:, cap:)
+	r.pos=len
+	if r.code!=0: return r
+	if op==1:
+		if len==cap:
+			let bad=gd_error(edit r:, code: 6, at: cap, why: len+%1)
+			return r
+		r.reads=len
+		r.pos=len+1
+		r.written=1
+	if op==0 and len!=0:
+		r.reads=len-1
+		r.pos=len-1
+		r.written=1
+	if op==2:
+		r.pos=0
+		r.written=len
+	return r

@@ -1,0 +1,237 @@
+// One writer per reply. Lengths and progress are committed only on success.
+record DuoWriter:
+	pos: u32
+	seed: u32
+	draws: u32
+	factor: u32
+	full: bool
+
+fn duo_draw(edit w: DuoWriter, limit: u32) -> u32:
+	w.seed=(w.seed*%w.factor)+%1013904223
+	w.draws+=1
+	return as_u32((as_u64(w.seed)*%as_u64(limit))>>32)
+
+fn duo_put(edit w: DuoWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let p=w.pos
+	if s.len>dst.len-p:
+		w.full=true
+		return false
+	for i in 0..<s.len: dst[p+i]=s[i]
+	w.pos+=s.len
+	return true
+
+fn duo_tag(edit w: DuoWriter, edit dst: Slice[u8], tag: u8, n: u32) -> u32:
+	facets no_gc, fuel
+	let p=w.pos
+	if dst.len-p<5:
+		w.full=true
+		return p
+	dst[p]=tag
+	w.pos=labi_word(edit dst:, pos: p+1, bits: as_u64(n), width: 4)
+	return p
+
+fn duo_finish(edit w: DuoWriter, edit dst: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	if w.full: return false
+	let _=labi_word(edit dst:, pos: p+1, bits: as_u64(w.pos-p-5), width: 4)
+	return true
+
+fn duo_row(edit w: DuoWriter, edit dst: Slice[u8], fields, id: u32) -> bool:
+	facets no_gc, fuel
+	let _=duo_tag(edit w:, edit dst:, tag: 7, n: fields)
+	let p=w.pos
+	if dst.len-p<9:
+		w.full=true
+		return false
+	dst[p]=0
+	w.pos=labi_word(edit dst:, pos: p+1, bits: f64_to_bits(u32_to_f64(id)), width: 8)
+	return true
+
+fn duo_label(edit w: DuoWriter, edit dst: Slice[u8], data, offsets: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	let p=offsets.read_u32_le(i*4)
+	let n=as_u32(data[p])
+	let _=duo_tag(edit w:, edit dst:, tag: 2, n:)
+	return duo_put(edit w:, edit dst:, s: data.tail(p+1).take(n))
+
+fn duo_sentence(edit w: DuoWriter, edit dst: Slice[u8], words: u32, dot: bool) -> bool:
+	facets no_gc, fuel
+	for j in 0..<words:
+		let k=duo_draw(edit w:, limit: 67)
+		let at=DUO_WORDS_AT.read_u32_le(4*k)
+		let n=as_u32(DUO_WORDS[at])
+		let p=w.pos
+		if dst.len-p<n+1:
+			w.full=true
+			return false
+		if j!=0:
+			dst[p]=32
+			w.pos+=1
+		let start=w.pos
+		for i in 0..<n: dst[start+i]=DUO_WORDS[at+1+i]
+		if j==0: dst[start]=dst[start]-32
+		w.pos+=n
+	if dot: return duo_put(edit w:, edit dst:, s: b".")
+	return true
+
+fn duo_paragraph(edit w: DuoWriter, edit dst: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	let p=duo_tag(edit w:, edit dst:, tag: 2, n: 0)
+	for j in 0..<count:
+		if j>0:
+			let _=duo_put(edit w:, edit dst:, s: b" ")
+		let words=8+duo_draw(edit w:, limit: 10)
+		let _=duo_sentence(edit w:, edit dst:, words:, dot: true)
+	return duo_finish(edit w:, edit dst:, p:)
+
+fn duo_items(edit w: DuoWriter, edit dst: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	let _=duo_row(edit w:, edit dst:, fields: 4, id: i+1)
+	let _=duo_label(edit w:, edit dst:, data: DUO_TITLES, offsets: DUO_TITLES_AT, i:)
+	let p=duo_tag(edit w:, edit dst:, tag: 2, n: 0)
+	let words=6+duo_draw(edit w:, limit: 6)
+	let _=duo_sentence(edit w:, edit dst:, words:, dot: true)
+	let _=duo_finish(edit w:, edit dst:, p:)
+	let _=duo_tag(edit w:, edit dst:, tag: 6, n: 3)
+	let _=duo_paragraph(edit w:, edit dst:, count: 4)
+	let _=duo_paragraph(edit w:, edit dst:, count: 5)
+	return duo_paragraph(edit w:, edit dst:, count: 3)
+
+fn duo_feed(edit w: DuoWriter, edit dst: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	let _=duo_row(edit w:, edit dst:, fields: 3, id: i+1)
+	let _=duo_label(edit w:, edit dst:, data: DUO_HANDLES, offsets: DUO_HANDLES_AT, i: i%10)
+	let count=1+duo_draw(edit w:, limit: 3)
+	return duo_paragraph(edit w:, edit dst:, count:)
+
+fn duo_section(edit w: DuoWriter, edit dst: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	let end=base_padded(x: as_u64(n), hex: false, upper: false, width: 0, at: w.pos, edit dst:)
+	if end<0:
+		w.full=true
+		return false
+	w.pos=as_u32(end)
+	return true
+
+fn duo_document(edit w: DuoWriter, edit dst: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	let _=duo_row(edit w:, edit dst:, fields: 2, id:)
+	if id==0:
+		let intro=b"A long document for the text caches: headings, paragraphs, lists and code, laid out at 951 points and again at 466."
+		let _=duo_tag(edit w:, edit dst:, tag: 2, n: intro.len)
+		return duo_put(edit w:, edit dst:, s: intro)
+	let part=(id-1)%11
+	let section=1+(id-1)/11
+	if part>=1 and part<=4:
+		let count=5+duo_draw(edit w:, limit: 4)
+		return duo_paragraph(edit w:, edit dst:, count:)
+	if part==8 or part==9:
+		let count=4+duo_draw(edit w:, limit: 4)
+		return duo_paragraph(edit w:, edit dst:, count:)
+	let p=duo_tag(edit w:, edit dst:, tag: 2, n: 0)
+	if part==0:
+		let _=duo_put(edit w:, edit dst:, s: b"## ")
+		let _=duo_section(edit w:, edit dst:, n: section)
+		let _=duo_put(edit w:, edit dst:, s: b". ")
+		let _=duo_sentence(edit w:, edit dst:, words: 3, dot: false)
+	else if part==5:
+		let _=duo_put(edit w:, edit dst:, s: b"### ")
+		let _=duo_sentence(edit w:, edit dst:, words: 2, dot: false)
+	else if part==6:
+		for j in 0..<5:
+			if j>0:
+				let _=duo_put(edit w:, edit dst:, s: b"\x0a")
+			let _=duo_put(edit w:, edit dst:, s: b"- ")
+			let words=6+duo_draw(edit w:, limit: 8)
+			let _=duo_sentence(edit w:, edit dst:, words:, dot: true)
+	else if part==7:
+		let _=duo_put(edit w:, edit dst:, s: b"\x60\x60\x60\x0afn segment(x: u8, y: u8) -> Rect { grid[y * cols + x] } // ")
+		let _=duo_section(edit w:, edit dst:, n: section)
+		let _=duo_put(edit w:, edit dst:, s: b"\x0alet posture = if any_division_active { \x22folded\x22 } else { \x22continuous\x22 };\x0a\x60\x60\x60")
+	else:
+		let _=duo_put(edit w:, edit dst:, s: b"> ")
+		let _=duo_sentence(edit w:, edit dst:, words: 12, dot: true)
+	return duo_finish(edit w:, edit dst:, p:)
+
+fn duo_kind(s: Slice[u8]) -> u32:
+	if s.len==18 and s.eq_at(0,b"arrangementSupport"): return 1
+	if s.len==5 and s.eq_at(0,b"items"): return 2
+	if s.len==9 and s.eq_at(0,b"imageRows"): return 3
+	if s.len==8 and s.eq_at(0,b"document"): return 4
+	if s.len==4 and s.eq_at(0,b"feed"): return 5
+	if s.len==12 and s.eq_at(0,b"keyboardRows"): return 6
+	return 0
+
+// A batch begins at a row boundary. Replay can resume from a recorded seed.
+fn duo_rows(edit w: DuoWriter, edit dst: Slice[u8], kind, start, end: u32) -> bool:
+	facets no_gc, fuel
+	for i in start..<end:
+		if kind==2:
+			let _=duo_items(edit w:, edit dst:, i:)
+		else if kind==4:
+			let _=duo_document(edit w:, edit dst:, id: i)
+		else if kind==5:
+			let _=duo_feed(edit w:, edit dst:, i:)
+		else:
+			let _=duo_row(edit w:, edit dst:, fields: 1, id: i)
+		if w.full: return false
+	return true
+
+// Low word is exact length, high word is draws. Negative statuses are
+// full loan, unknown query, unexpected arguments, invalid size or UTF-8.
+@export_abi
+pub fn duo_query(s: Slice[u8], argc, size, factor: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -5
+	let kind=duo_kind(s)
+	if kind==0: return -2
+	if argc!=0: return -3
+	var w=DuoWriter(pos: 0, seed: 0, draws: 0, factor:, full: false)
+	var count=size
+	if kind==1:
+		let _=duo_put(edit w:, edit dst:, s: DUO_ORDER_1)
+		let _=duo_put(edit w:, edit dst:, s: b"\x07\x01\x00\x00\x00\x01\x00")
+		count=0
+	else if kind==2:
+		if size==0xffffffff: count=24
+		if count>24: return -4
+		w.seed=1076
+		let _=duo_put(edit w:, edit dst:, s: DUO_ORDER_2)
+	else if kind==3:
+		count=0
+		let _=duo_put(edit w:, edit dst:, s: DUO_ORDER_3)
+	else if kind==4:
+		if size==0xffffffff: count=14
+		if count>14: return -4
+		count=1+count*11
+		w.seed=951
+		let _=duo_put(edit w:, edit dst:, s: DUO_ORDER_4)
+		let _=duo_tag(edit w:, edit dst:, tag: 7, n: 1)
+	else if kind==5:
+		if size==0xffffffff: count=200
+		if count>200: return -4
+		w.seed=669
+		let _=duo_put(edit w:, edit dst:, s: DUO_ORDER_5)
+	else:
+		if size==0xffffffff: count=40
+		if count>40: return -4
+		let _=duo_put(edit w:, edit dst:, s: DUO_ORDER_6)
+	if kind!=1:
+		let _=duo_tag(edit w:, edit dst:, tag: 6, n: count)
+	if not duo_rows(edit w:, edit dst:, kind:, start: 0, end: count) or w.full: return -1
+	return as_i64((as_u64(w.draws)<<32)|as_u64(w.pos))
+
+// The production query has no seed, size or factor knobs.
+@export_abi
+pub fn duo_answer(s: Slice[u8], argc: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return duo_query(s:, argc:, size: 0xffffffff, factor: 1664525, edit dst:)
+
+@export_abi
+pub fn duo_bad_arguments(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let message=b"expected no arguments"
+	if dst.len<message.len: return 0
+	for i in 0..<message.len: dst[i]=message[i]
+	return message.len

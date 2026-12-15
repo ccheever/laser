@@ -1,0 +1,103 @@
+// Inputs are padded to 17 words. Status 1 success, 0 absent, 2..5 engine
+// errors. A zero length is a storage request with required sizes in b[0..2].
+@export_abi
+fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64]) -> u32:
+	if a.len<17 or b.len<2: return MOTION_NONE
+	let op=as_u32(a[0])
+	var required=WM_HEADER
+	if s.len>=WM_HEADER and op!=0: required+=as_u32(s[0])*WM_ROW
+	var memory=required
+	if op!=0 and s.len>=required:
+		memory+=as_u32(s[58])*WM_PROGRAM+as_u32(s[77])
+		if op==30 or op==31 or op==33 or op==34:
+			if s[77]==0: memory+=MOTION_ARENA_BASE
+		if op==33 and a[3]==0: memory+=2*a.len
+		if op==30 or op==31:
+			var need=1
+			if op==31:
+				need=as_u32(motion_dsl_capacity(text)>>32)
+				if need>256: need=256
+			memory+=need*(WM_PROGRAM+320)
+			let n=wm_find(s:,id: a[1])
+			if n==required or s[n]!=a[1]: memory+=WM_ROW
+	var space=256
+	// A batch of timer firings can publish three event rows per program.
+	if op==31: space=257
+	if s.len>=required and (op==5 or (op>=33 and op<=37)):
+		let batch=1+as_u32(s[59])*720
+		if batch>space: space=batch
+	if op==18 and s.len>=required:
+		let n=as_u32(s[0])
+		for i in 0..<n:
+			for p in 0..<5:
+				let q=wm_slot(node: WM_HEADER+i*WM_ROW,p:)
+				if s[q+11]==1 and not wm_cached(s:,q:): space+=15375
+				else if s[q+25]!=0: space+=3
+	if s.len<memory or b.len<space:
+		b[0]=as_u64(memory)
+		b[1]=as_u64(space)
+		return 0
+	b[0]=1
+	if op==0:
+		for i in 0..<WM_HEADER:
+			s[i]=0
+		s[1]=1
+		return 1
+	if op==20 or op==21: return wm_pan(edit s:,a:,edit b:)
+	let id=a[1]
+	let now=f64_from_bits(a[2])
+	if op==18: return wm_lower(edit s:,now:,edit b:)
+	if op==19:
+		b[1]=f64_to_bits(wm_settle(s))
+		return 2
+	let index=wm_find(s:,id:)
+	var node=index
+	if index==required or s[index]!=id:
+		node=0
+		if op==1 or op==2 or op==3 or op==6 or op==30 or op==31:
+			if not wm_insert(edit s:,node: index,id:):
+				b[0]=as_u64(memory+WM_ROW)
+				b[1]=as_u64(space)
+				return 0
+			node=index
+	if op==1: b[0]=wm_flag(wm_transitions(edit s:,node:,text:))
+	else if op==2 or op==3: b[0]=wm_observe(edit s:,node:,a:)
+	else if op==4:
+		b[0]=0
+		if node!=0:
+			let q=wm_slot(node:,p: 4)
+			b[0]=s[q]
+			for i in 0..<WM_SLOT:
+				if (i<31 or i>35) and (i<112 or i>=253): s[q+i]=0
+	else if op==5:
+		if node!=0:
+			let detached=wm_gesture(edit s:,node:,a:,text:,edit b:)
+			let erased=wm_erase(edit s:,node:)
+	else if op==6: s[node+1]=wm_flag(a[3]==0)
+	else if op==7: b[0]=wm_flag(node==0 or s[node+1]==0)
+	else if op==8: s[3]=wm_flag(a[3]!=0)
+	else if op==9: b[0]=s[3]
+	else if op>=10 and op<=17: return wm_hold(edit s:,node:,a:,edit b:)
+	else if op==22 or op==23:
+		b[0]=0
+		if node==0 or a[3]>4: return 1
+		let q=wm_slot(node:,p: as_u32(a[3]))
+		if s[q]==0: return 1
+		if op==22:
+			b[0]=1
+			for i in 0..<4:
+				b[1+i]=s[q+5+i]
+			return 5
+		if s[q+11]!=1: return 1
+		b[0]=1
+		b[1]=s[q+12]
+		for i in 0..<4:
+			b[2+i]=s[q+17+i]
+			b[6+i]=s[q+1+i]
+			b[10+i]=s[q+21+i]
+		for i in 0..<3:
+			b[14+i]=s[q+14+i]
+		return 17
+	else if op>=30 and op<=37: return wm_gesture(edit s:,node:,a:,text:,edit b:)
+	else: b[0]=0
+	return 1

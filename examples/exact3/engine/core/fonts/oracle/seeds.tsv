@@ -1,0 +1,76 @@
+range	points>=0.0	points>0.0
+range	points<=CORE_FONT_SIZE_END	points<CORE_FONT_SIZE_END
+range	points*64.0+0.5	points*64.0
+range	if precise!=0:	if false:
+em	abs)*64.0	abs)*63.0
+em	f32_from_bits(size)*	f32_from_bits(size)+
+face	family>65535	family>=65535
+face	mask=mask|2	mask=mask|1
+face	n>dst.len: return 0xffffffff	n>=dst.len: return 0xffffffff
+face	family>>8	family>>7
+face	dark>>(i*8)	dark>>(i*7)
+schema	CORE_IOS_COLUMN: u32=1	CORE_IOS_COLUMN: u32=0
+named	id>=CORE_FONT_COUNT	id>CORE_FONT_COUNT
+named	id<CORE_RAMP_COUNT	id<=CORE_RAMP_COUNT
+named	(second-first)*t	(second-first)*1.0
+named	body/lo	lo/lo
+named	body/hi	hi/hi
+leading	kind==3	kind==2
+caps	cap<0x7f800000	cap<=0x7f800000
+transform	first=not word	first=false
+transform	upper: transform==1	upper: transform==2
+transform	if transform!=3:	if transform==3:
+rows	box_bits>>2	box_bits>>1
+rows	byte)))/255.0	byte)))/256.0
+words	let neg=s[0]==45	let neg=s[0]==43
+words	if digits==0:	if false:
+words	if value==0: return 0	if false: return 0
+words	(2147483647-d)/10	(2147483646-d)/10
+words	shift<0 or shift>9	shift<=0 or shift>9
+words	if axis<1:	if axis<2:
+words	fold: false)	fold: true)
+snap	index=15	index=14
+snap	code<=3: bits	code<3: bits
+values	if i==start: i+=1	if false: i+=1
+values	value.tag!=0	value.tag==0
+values	if tag==24: return core_style_none()	if false: return core_style_none()
+values	largest*scale<=	largest*scale<0.0 and largest*scale<=
+values	(color<<8)|255	(color<<8)|254
+values	if h==16: return CORE_FONT_REFUSED	if false: return CORE_FONT_REFUSED
+values	core_style_keyword(700)	core_style_keyword(701)
+values	p==18 and bits<=1	p==18 and bits<1
+values	if p>=80 and p<=83: p=49	if p>=80 and p<=83: p=28
+fraction	not core_style_signed(p) and f32_from_bits(bits)<0.0	f32_from_bits(bits)<0.0
+marks	slot%64	slot%63
+marks	pages.at(mid)<page	pages.at(mid)>page
+marks	undo.push(slot)	undo.push(0)
+mark_budget	while pages.len>start:	while pages.len>start+1:
+mark_budget	if held.link==0:	if false:
+visit	visit.root_checks+=1	visit.root_checks+=0
+visit	marked=marked&~masks[page]	marked=marked
+visit	word&(word-1)	word&0
+start	if fields.len<9	if fields.len<=9
+start	if fields[4]!=0:	if true:
+start	(shorthand or fields[8]==0)	(shorthand and fields[8]==0)
+start	pitch/size	pitch/capped
+start	fields[2]&0xff9f	fields[2]&0xffdf
+column	return column<4	return column<=4
+column	kind==4: return 18	kind==4: return 2
+column	if tag==13: return (as_u64(2)	if tag==13: return (as_u64(1)
+extensions	entry.id&0x7fff	entry.id&0xffff
+extensions	r.hyphens=n+1	r.hyphens=n
+extensions	if v.tag!=12: continue	if v.tag==12: continue
+extensions	p==62 and not measure	p==62 and measure
+extensions	v.tag!=0 and core_extension	v.tag==0 and core_extension
+extensions	tokens[i]=tokens.at(i-1)	tokens[i]=entry
+extension_budget	if not tokens.push(entry): return CORE_ALLOCATION_REFUSED	if not tokens.push(entry): return CORE_OK
+extension_budget	&~core_typography_keyword(tokens:, p: 62)	|core_typography_keyword(tokens:, p: 62)
+mark_budget	while marks.len>start:	while marks.len>=start:
+mark_budget	while pages.len>start:	while pages.len>=start:
+visit	while visit.remaining==0:	while visit.remaining!=0:
+mark_budget	while j<held.listed:	while j<=held.listed:
+extension_budget	if decorate:	if true:
+extension_budget	if ancestor!=0:	if true:
+extension_budget	a.tag!=b.tag or a.a!=b.a	a.tag!=b.tag and a.a!=b.a
+extension_budget	a.a!=b.a or a.b!=b.b	a.a!=b.a and a.b!=b.b
+extension_budget	a.b!=b.b or a.c!=b.c	a.b!=b.b and a.c!=b.c

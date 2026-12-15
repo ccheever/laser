@@ -1,0 +1,94 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "sha256": {
+    "saves.lsrk": "0db2c52dbfe798a8a6cda6dd9263709166672dd60908228f53c73101a9c8eea5",
+    "libsaves.a": "eb3466610c93dfff5262cf38ef957f4b011f31532256662882ff11bf430fa9c1",
+    "abi/saves.rs": "e700aaa688d315a0beb57606981cc9f3a1067ac3e8588d5859fb4623d91eace7",
+    "routes.tsv": "8681a5442c9c8dbb17be7cb7bcc7bf556f8d50d279f546475c42e77b2b0aeb72",
+    "saves.wasm": "2d61031b7cef3547fde38a1a08cc7a8ce7174c9556c479af97ed45c816329691",
+    "vectors.lsrk": "b25f7e2d0ebafb34a5886d76d2edda4f71c454b7cc86447185a57db1e0200e53"
+  },
+  "rung1": {
+    "commands": [
+      "laser verify saves.lsrk --lean --target=TARGET --json",
+      "laser build saves.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsaves.a",
+      "laser build saves.lsrk --release --lean --target=wasm32 -o saves.wasm"
+    ],
+    "native64": {
+      "approved": 1212,
+      "residual": 910
+    },
+    "wasm32": {
+      "approved": 1212,
+      "residual": 910
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-game-core -p exact-game-drift",
+      "cargo build --offline --locked -p exact-game-data",
+      "rustc record.rs, routes.rs, work.rs and --test suite.rs as in check.sh",
+      "./fixtures --test-threads=1 and cmp all seven tables",
+      "laser test replay.lsrk",
+      "node oracle/wasm.mjs",
+      "python3 oracle/seeds.py $LASER"
+    ],
+    "fixtures": {
+      "passed": 17,
+      "ignored": 0
+    },
+    "tables": {
+      "heads": 70,
+      "cases": 92,
+      "cuts": 1918,
+      "routes": 122,
+      "write": 4,
+      "digest": 10,
+      "work": 10
+    },
+    "distinct_inspections": 56,
+    "passed": 191,
+    "wasm": {
+      "heads": 70,
+      "cases": 92,
+      "cuts": 1918,
+      "work": 10
+    },
+    "mutations_refused": 28
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-game-core",
+      "cargo test --offline --locked -p exact-game-drift",
+      "cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption",
+      "cmp adoption.tsv routes.tsv",
+      "bash oracle/adapter/extra.sh OUT"
+    ],
+    "bun": "1.4.5",
+    "core": {
+      "passed": 887,
+      "ignored": 19
+    },
+    "dependent": {
+      "passed": 16,
+      "ignored": 0
+    },
+    "extra_save_check_files": 11,
+    "extra_save_check": {
+      "passed": 45,
+      "ignored": 0
+    },
+    "assigned": {
+      "inspect.rs": 2,
+      "save/resource_work.rs": 4,
+      "save_evolution_017.rs": 4,
+      "save_loading.rs": 10
+    },
+    "adoption_rows": 122,
+    "scope": "Partial source paths only. Typed game hooks, world construction and publication remain Rust."
+  }
+}

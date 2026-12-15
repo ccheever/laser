@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+execution_mode.lsrk	7	1	row<10	true	refused	4	if row<10: return 0
+execution_mode.lsrk	7	1	<	<=	refused	6	if row<10: return 0
+execution_mode.lsrk	7	1	row<10	false	refused	3	if row<10: return 0
+execution_mode.lsrk	8	1	<	<=	refused	6	if row<13: return 0x0000010101
+execution_mode.lsrk	8	1	row<13	true	refused	6	if row<13: return 0x0000010101
+execution_mode.lsrk	9	1	row==13	true	refused	5	if row==13: return 0x0202020202
+execution_mode.lsrk	9	1	==	!=	refused	5	if row==13: return 0x0202020202
+execution_mode.lsrk	10	1	or	and	refused	6	if row==14 or row==22 or row==23: return 0x0304040304
+execution_mode.lsrk	10	1	==	!=	refused	7	if row==14 or row==22 or row==23: return 0x0304040304
+execution_mode.lsrk	10	1	==	!=	refused	5	if row==14 or row==22 or row==23: return 0x0304040304
+execution_mode.lsrk	10	1	or	and	refused	4	if row==14 or row==22 or row==23: return 0x0304040304
+execution_mode.lsrk	10	1	row==14 or row==22 or row==23	false	refused	7	if row==14 or row==22 or row==23: return 0x0304040304
+execution_mode.lsrk	11	1	row<28	false	refused	6	if row<28: return 0x0004040004
+execution_mode.lsrk	11	1	row<28	true	refused	6	if row<28: return 0x0004040004
+execution_mode.lsrk	17	1	>	>=	refused	4	if mode>3: return 4
+execution_mode.lsrk	17	1	mode>3	true	refused	6	if mode>3: return 4
+execution_mode.lsrk	18	1	mode==3 and actor	false	refused	4	if mode==3 and actor: column+=1
+execution_mode.lsrk	18	1	mode==3 and actor	true	refused	6	if mode==3 and actor: column+=1
+execution_mode.lsrk	18	1	and	or	refused	6	if mode==3 and actor: column+=1
+execution_mode.lsrk	25	1	scrub	true	refused	5	if scrub:
+execution_mode.lsrk	25	1	scrub	false	refused	7	if scrub:
+execution_mode.lsrk	26	1	>=	>	refused	7	if row>=JA_SCRUB.len: return 0
+execution_mode.lsrk	26	1	row>=JA_SCRUB.len	false	refused	4	if row>=JA_SCRUB.len: return 0
+execution_mode.lsrk	29	1	<	<=	refused	1	for i in 0..<JA_NAMES.len:
+execution_mode.lsrk	30	1	JA_NAMES[i]!=0	true	refused	5	if JA_NAMES[i]!=0: continue
+execution_mode.lsrk	30	1	JA_NAMES[i]!=0	false	refused	2	if JA_NAMES[i]!=0: continue
+execution_mode.lsrk	31	1	==	!=	refused	4	if index==0:
+execution_mode.lsrk	31	1	index==0	true	refused	3	if index==0:
+execution_mode.lsrk	31	1	index==0	false	refused	6	if index==0:
+execution_mode.lsrk	33	1	>	>=	refused	6	if n>dst.len: return 0
+execution_mode.lsrk	33	1	n>dst.len	true	refused	4	if n>dst.len: return 0
+execution_mode.lsrk	34	1	<	<=	refused	1	for j in 0..<n:
+execution_mode.lsrk	44	1	name[j]!=JA_NAMES[start+j]	true	refused	5	if name[j]!=JA_NAMES[start+j]: return false
+execution_mode.lsrk	44	1	name[j]!=JA_NAMES[start+j]	false	refused	4	if name[j]!=JA_NAMES[start+j]: return false
+execution_mode.lsrk	45	1	true	false	refused	6	return true
+execution_mode.lsrk	52	1	<	<=	refused	1	for i in 0..<JA_NAMES.len:
+execution_mode.lsrk	53	1	!=	==	refused	7	if JA_NAMES[i]!=0: continue
+execution_mode.lsrk	54	1	i-start==name.len	true	refused	7	if i-start==name.len:
+execution_mode.lsrk	55	1	ja_equal(name:, start:)	false	refused	6	if ja_equal(name:, start:): return ja_access(policy: ja_policy(row), mode:, actor:)
+execution_mode.lsrk	55	1	ja_equal(name:, start:)	true	refused	6	if ja_equal(name:, start:): return ja_access(policy: ja_policy(row), mode:, actor:)

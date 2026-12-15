@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+src=$(cd "$(dirname "$BASH_SOURCE")" && pwd)
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
+export LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
+export TMPDIR="$CARGO_TARGET_DIR/contract-syntax"
+mkdir -p "$TMPDIR"
+here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
+echo "$here"
+cd "$here"
+if [[ ${1:-} != build ]]; then
+    if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+        cp "$KPORT/compiler-pin" compiler-pin
+        cp "$KPORT/exact3-pin" exact3-pin
+    else
+        printf '%s\n' "${K_PIN:?set K_PIN to the compiler commit}" > compiler-pin
+        printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN to the reference commit}" > exact3-pin
+    fi
+fi
+python3 "$src/oracle/join.py" "$here"
+"$LASER" verify joined.lsrk --lean --target=native64 > joined.verify.log || { tail -30 joined.verify.log; exit 1; }
+grep "LEAN " joined.verify.log
+"$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$here/all_abi" --static-lib "$here/libjoined.a" > joined.native.log
+"$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex > joined.wasm.log
+# Run the production graph as well as the standalone mutation input.
+"$LASER" verify graph.lsrk --lean --target=native64 > graph.verify.log || { tail -30 graph.verify.log; exit 1; }
+grep "LEAN " graph.verify.log
+"$LASER" build graph.lsrk --release --lean --target=native64 --emit-abi "$here/graph_abi" --static-lib "$here/libgraph.a" > graph.native.log
+"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex > graph.wasm.log
+python3 -B "$src/oracle/graph.py"
+if [[ ${1:-} == build ]]; then exit 0; fi
+: "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
+if [[ $# == 0 ]]; then
+    python3 -B "$src/oracle/evidence.py" --ledger
+    python3 -B "$src/oracle/groups.py"
+    export K_PIN=$(cat compiler-pin) EXACT3_PIN=$(cat exact3-pin)
+    failed=()
+    cat graph.lsrk "$src/oracle/assembly.lsrk" > assembled.lsrk
+    echo "Checking cursor, tree and expression integration"
+    if "$LASER" test assembled.lsrk 2>&1 | tee assembled.log; then
+        python3 -B "$src/oracle/assembly.py" | tee assembly.negative.log || failed+=(assembly_mutations)
+    else
+        failed+=(assembly)
+    fi
+    while read -r group; do
+        if [[ $group == lex ]]; then continue; fi
+        if [[ ! -f $src/$group/check.sh ]]; then
+            echo "Missing $group/check.sh" >&2
+            failed+=("$group")
+            continue
+        fi
+        echo "Checking $group"
+        set +e
+        # Different scratch workspaces instrument the same Rust package
+        # with different capture formats. Cargo can reuse test executables
+        # across them if they share a target directory.
+        (
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
+            mkdir -p "$CARGO_TARGET_DIR" && cd "$here/sources/$group" && exec bash ./check.sh
+        ) </dev/null > "$here/$group.log" 2>&1
+        status=$?
+        set -e
+        printf '%s\n' "$status" > "$here/$group.status"
+        if [[ $status != 0 ]]; then
+            tail -30 "$here/$group.log" | cut -c1-300
+            failed+=("$group")
+        fi
+    done < "$here/groups.txt"
+    echo "Checking lex"
+fi
+cd "$RUST_TREE"
+source "$src/oracle/lexer.sh"

@@ -1,0 +1,602 @@
+{
+  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $S/port.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $S/port.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/port.lsrk --release --lean --target=native64 --emit-abi $S/abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c $S/abi/port.c -o $S/port.o",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/joined_audio.lsrk --release --lean --target=native64 --emit-abi $S/audioabi",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c $S/audioabi/joined_audio.c -o $S/joined_audio.o",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/joined_audio.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/joined_audio.wasm",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-audio-player -p exact-game-core -p exact-game-audio -p exact-game-host",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-audio-player --features music",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio/ada236f892c5e67b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio-player/cbcbfd6b546c52e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-host/bbc64f223cc11f71/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_audio_player=$CARGO_TARGET_DIR/release/libexact_game_audio_player.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/release/libexact_game_audio.rlib --extern exact_game_host=$CARGO_TARGET_DIR/release/libexact_game_host.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$S/vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "python3 oracle/adapter/run.py",
+      "exit": 0
+    }
+  ],
+  "audit": {
+    "declarations": 135,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 0,
+    "wasm_stack_bytes": 1048576
+  },
+  "source_sha256": "830b82972ae5b24386e4f4a8d5f25194099668010aedeb495c211ec3bc63e60a",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "native64": {
+    "lean_approved_sites": 213,
+    "lean_total_sites": 329,
+    "lean_certify_ok": true,
+    "residual": 116
+  },
+  "wasm32": {
+    "lean_approved_sites": 213,
+    "lean_total_sites": 329,
+    "lean_certify_ok": true,
+    "residual": 116
+  },
+  "audio_audit": {
+    "declarations": 725,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 1940,
+    "wasm_stack_bytes": 1048576
+  },
+  "audio_sha256": "fa2f6702385b34a001a24004c695014959076386b18410344cad8d527ee7c669",
+  "audio_wasm_bytes": 230588,
+  "cargo_artifacts": {
+    "exact_game_host": "release/libexact_game_host.rlib",
+    "exact_game_core": "release/libexact_game_core.rlib",
+    "exact_game_audio": "release/libexact_game_audio.rlib",
+    "exact_game_audio_player": "release/libexact_game_audio_player.rlib"
+  },
+  "reference_passed": 32,
+  "vectors": 166,
+  "private_cases": [
+    "audit_handoff",
+    "audit_packet_limits",
+    "audit_music_requests",
+    "audit_destination",
+    "audit_clock_edges",
+    "audit_gain",
+    "audit_command_edges",
+    "audit_gain_and_stride",
+    "audit_player_limits",
+    "audit_queue_saturation",
+    "audit_gain_modes",
+    "audit_storage_refusals",
+    "audit_skip_and_mix"
+  ],
+  "replay_audit": {
+    "declarations": 338,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 4220,
+    "wasm_stack_bytes": 1048576
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "three_arm_passed": 179,
+  "wasm_passed": 179,
+  "mutations": [
+    [
+      "rate/1000",
+      "rate/999",
+      18
+    ],
+    [
+      "q.count>=q.capacity",
+      "q.count>q.capacity",
+      10
+    ],
+    [
+      "level>1000",
+      "level>=1000",
+      1
+    ],
+    [
+      "previous+%1",
+      "previous+%2",
+      7
+    ],
+    [
+      "counts.at(12)+%1",
+      "counts.at(12)+%2",
+      3
+    ],
+    [
+      "lead<delay",
+      "lead<=delay",
+      6
+    ],
+    [
+      "error< -ply_resync",
+      "error<= -ply_resync",
+      3
+    ],
+    [
+      "ply_skip: u64=8",
+      "ply_skip: u64=7",
+      10
+    ],
+    [
+      "lead+8",
+      "lead+7",
+      19
+    ],
+    [
+      "current==expected",
+      "current!=expected",
+      4
+    ],
+    [
+      "rate!=active",
+      "rate==active",
+      4
+    ],
+    [
+      "if remaining>512",
+      "if remaining>514",
+      1
+    ],
+    [
+      "if not gd_utf8(data): return v",
+      "if true: return v",
+      3
+    ],
+    [
+      "if cap<32",
+      "if cap<31",
+      1
+    ],
+    [
+      "bytes>r.maximum",
+      "bytes>=r.maximum",
+      1
+    ],
+    [
+      "result==0: d.applied",
+      "result!=0: d.applied",
+      8
+    ],
+    [
+      "meta[at]=arrived",
+      "meta[at]=0",
+      6
+    ],
+    [
+      "if not ready or refused: return 6",
+      "if ready or refused: return 6",
+      4
+    ],
+    [
+      "if first==0 and history: return 4",
+      "if first!=0 and history: return 4",
+      3
+    ],
+    [
+      "if plain: return 2",
+      "if not plain: return 2",
+      9
+    ],
+    [
+      "second: bit^0xffffffff",
+      "second: bit^0xfffffffe",
+      2
+    ],
+    [
+      "if left<right: return left",
+      "if left>right: return left",
+      4
+    ],
+    [
+      "else if phase==3: c.action=4",
+      "else if phase==3: c.action=3",
+      3
+    ],
+    [
+      "if n<=src.len-32: commands=n",
+      "if n<src.len-32: commands=n",
+      1
+    ],
+    [
+      "if not gd_utf8(name) or not gd_utf8(variant): return 0",
+      "if not gd_utf8(name): return 0",
+      1
+    ]
+  ],
+  "integration": {
+    "audio-player": {
+      "k_bodies": [
+        "ga_bank_bytes",
+        "ga_bank_capacity",
+        "ga_bank_decode",
+        "ga_bank_encode",
+        "ga_bank_new",
+        "ga_bank_room",
+        "ga_batch_finish",
+        "ga_builder",
+        "ga_changes",
+        "ga_command_at",
+        "ga_count",
+        "ga_declare",
+        "ga_delivery",
+        "ga_digest",
+        "ga_display",
+        "ga_fixed",
+        "ga_keys_extent",
+        "ga_ledger_apply",
+        "ga_ledger_beyond",
+        "ga_ledger_clear",
+        "ga_ledger_init",
+        "ga_mark",
+        "ga_mixer",
+        "ga_named",
+        "ga_placed_extent",
+        "ga_push",
+        "ga_query_listener",
+        "ga_query_next",
+        "ga_queue_room",
+        "ga_receipt",
+        "ga_refused",
+        "ga_register",
+        "ga_render_finish",
+        "ga_reserve",
+        "ga_room",
+        "ga_shift",
+        "ga_shot_end",
+        "ga_source_defaults",
+        "ga_stream_begin",
+        "ga_stream_room",
+        "ga_wire",
+        "ga_wire_room",
+        "game_music_mix",
+        "ply_admit",
+        "ply_all",
+        "ply_apply",
+        "ply_bank",
+        "ply_batch",
+        "ply_begin",
+        "ply_callback",
+        "ply_channel",
+        "ply_clear",
+        "ply_consume",
+        "ply_control",
+        "ply_decode_words",
+        "ply_drain",
+        "ply_empty",
+        "ply_envelope",
+        "ply_gain_new",
+        "ply_generation",
+        "ply_held",
+        "ply_interleave",
+        "ply_layout",
+        "ply_ledger",
+        "ply_mix",
+        "ply_mix_begin",
+        "ply_mix_new",
+        "ply_music_new",
+        "ply_music_step",
+        "ply_node",
+        "ply_packet_write",
+        "ply_pause",
+        "ply_plan",
+        "ply_player_new",
+        "ply_player_push",
+        "ply_post",
+        "ply_produce",
+        "ply_queue",
+        "ply_ramp",
+        "ply_ready",
+        "ply_refuse",
+        "ply_sample_count",
+        "ply_set_volume",
+        "ply_silence_tail",
+        "ply_slot_capacity",
+        "ply_stereo",
+        "ply_stopped",
+        "ply_storage",
+        "ply_tail",
+        "ply_tick",
+        "ply_unmute",
+        "ply_unpack",
+        "ply_volume"
+      ],
+      "k_threads": [
+        "a_burst_past_the_resync_bound_is_skipped_unheard",
+        "a_history_begun_late_or_anew_plays_from_its_first_tick",
+        "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "a_pause_is_silence_that_resumes_from_where_it_was",
+        "a_repeated_first_batch_does_not_reset_the_clock",
+        "a_skip_fades_out_and_in",
+        "a_stall_holds_and_resynchronizes_and_late_batches_are_counted",
+        "a_steady_worker_is_followed_without_stretching",
+        "catching_up_is_bounded_a_quantum",
+        "dropped_voices_are_counted_by_key",
+        "dynamic_sample_rate_reconfigure_and_pause_interrupt_fade_work_cleanly",
+        "exm1_music_scheduler_mixes_pre_clamp_beside_player_output",
+        "handoff_queue_enforces_capacity_and_size_bounds_without_blocking",
+        "held_output_is_the_offline_render",
+        "hosted_world_sound_sink_hands_off_batches_to_player_without_frame_thread_mixing",
+        "live_player_resync_at_large_tick_does_not_overflow",
+        "live_startup_shrink_does_not_mark_tick_zero_command_late",
+        "master_reaches_buffered_hits_and_loops_without_a_tick_or_a_digest_change",
+        "master_volume_survives_silent_interruptions_and_route_changes",
+        "music_bridge_renders_combined_player_and_exm1_stream",
+        "realtime_planar_and_interleaved_render_are_zero_alloc_and_bit_identical",
+        "same_rate_reconnect_ring_full_recovery_and_burst_drain_stay_zero_alloc_and_refusal_free",
+        "seeded_drop_uncounted_is_refused",
+        "seeded_first_batch_restarting_the_clock_is_refused",
+        "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "seeded_ledger_aliasing_a_source_is_refused",
+        "seeded_ledger_kept_across_histories_is_refused",
+        "seeded_skip_that_cuts_is_refused",
+        "seeded_stale_gain_on_buffered_samples_is_refused",
+        "seeded_whole_gap_in_one_call_is_refused",
+        "sounds_cross_as_bytes_and_bad_ones_are_refused",
+        "substituted_sources_are_told_apart"
+      ],
+      "command": "cargo test --offline --locked -p exact-game-audio-player --features music -- --nocapture",
+      "passed": 32,
+      "ignored": 0
+    },
+    "web-sounding": {
+      "k_bodies": [
+        "ga_argument",
+        "ga_arity",
+        "ga_bank_bytes",
+        "ga_bank_capacity",
+        "ga_bank_decode",
+        "ga_bank_encode",
+        "ga_bank_new",
+        "ga_bank_room",
+        "ga_batch_finish",
+        "ga_builder",
+        "ga_changes",
+        "ga_declare",
+        "ga_delivery",
+        "ga_digest",
+        "ga_fixed",
+        "ga_keys_extent",
+        "ga_label",
+        "ga_ledger_apply",
+        "ga_ledger_beyond",
+        "ga_ledger_clear",
+        "ga_ledger_init",
+        "ga_look",
+        "ga_mark",
+        "ga_mixer",
+        "ga_named",
+        "ga_offset",
+        "ga_placed_extent",
+        "ga_push",
+        "ga_query_listener",
+        "ga_query_next",
+        "ga_query_place",
+        "ga_queue_room",
+        "ga_receipt",
+        "ga_refused",
+        "ga_register",
+        "ga_render_finish",
+        "ga_reserve",
+        "ga_room",
+        "ga_scan_row",
+        "ga_shift",
+        "ga_shot_begin",
+        "ga_shot_end",
+        "ga_shot_reply",
+        "ga_source_defaults",
+        "ga_stream_begin",
+        "ga_stream_room",
+        "ga_voice_key",
+        "ga_wire",
+        "ga_wire_room",
+        "ply_all",
+        "ply_apply",
+        "ply_bank",
+        "ply_batch",
+        "ply_begin",
+        "ply_decode_words",
+        "ply_gain_new",
+        "ply_held",
+        "ply_ledger",
+        "ply_mix",
+        "ply_mix_begin",
+        "ply_mix_new",
+        "ply_player_new",
+        "ply_player_push",
+        "ply_produce",
+        "ply_ramp",
+        "ply_ready",
+        "ply_refuse",
+        "ply_sample_count",
+        "ply_set_volume",
+        "ply_stopped",
+        "ply_tick",
+        "ply_volume"
+      ],
+      "k_threads": [
+        "a_live_run_with_shifts_a_skip_and_refusals_allocates_nothing",
+        "seeded_a_refusal_that_allocates_is_refused",
+        "seeded_allocation_each_render_is_refused",
+        "ten_steady_seconds_with_volume_changes_allocate_nothing",
+        "the_script_renders_to_the_pinned_digest_both_ways"
+      ],
+      "command": "cargo test --offline --locked -p exact-game-web-sounding -- --nocapture",
+      "passed": 17,
+      "ignored": 0
+    },
+    "test_files": {
+      "tests/handoff_and_music.rs": {
+        "cases": 4,
+        "unobserved": []
+      },
+      "tests/player.rs": {
+        "cases": 23,
+        "unobserved": []
+      },
+      "tests/realtime_output.rs": {
+        "cases": 5,
+        "unobserved": []
+      }
+    }
+  }
+}

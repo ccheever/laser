@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/clipboard/src/apple_writer.rs,77,src,complete,3,apple_writer.lsrk writer.lsrk,K checks presence size and target. Host transports raw pointers
+modules/packages/clipboard/src/apple_writer_tests.rs,72,test,replayed,3,oracle/vectors.jsonl oracle/private.lsrk,One unchanged serial writer case
+modules/packages/clipboard/src/ffi.rs,264,src,complete,3,ffi.lsrk html.lsrk png.lsrk,K controls C and JNI requests including errors. Rust performs pointer and VM operations
+modules/packages/clipboard/src/identity.rs,3,src,complete,3,identity.lsrk,Constant projection for the Rust API
+modules/packages/clipboard/src/lib.rs,356,src,complete,3,schema.lsrk declaration.lsrk tracker.lsrk reducer.lsrk publication.lsrk,K decodes declarations and selects publication and eviction. Rust projects typed values and performs requested unlink
+modules/packages/clipboard/src/native.rs,560,src,complete,3,types.lsrk native.lsrk spill.lsrk publication.lsrk tracker.lsrk,K owns descriptors and slot order and errors. Rust executes trait and OS requests and holds backing
+modules/packages/clipboard/src/native_tests.rs,811,test,replayed,3,oracle/vectors.jsonl oracle/private.lsrk,20 unchanged cases including 64 MiB and the original adverse host seeds
+modules/packages/clipboard/src/sanitize.rs,526,src,complete,3,crc.lsrk png.lsrk html.lsrk entities.lsrk tags.lsrk types.lsrk ffi.lsrk identity.lsrk,Sanitizers and projection plus error detail and names
+modules/packages/clipboard/src/tests.rs,521,test,replayed,3,oracle/vectors.jsonl oracle/private.lsrk,12 unchanged cases with shared fixtures and Rust-only negative controls
+modules/packages/clipboard/src/writer.rs,81,src,complete,3,writer.lsrk,Isolated serial door specialization

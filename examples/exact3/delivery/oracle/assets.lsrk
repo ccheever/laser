@@ -1,0 +1,113 @@
+fn del_expect_cursor(start: u64,mode: u32,distance: u64,negative,ok: bool,end: u64,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var pos: FixedArray[u64,1]=fixed_new()
+  pos[0]=start
+  if del_seek(edit position: pos.as_mut_slice(),length: 6,mode:,distance:,negative:)!=ok: return false
+  var buf: FixedArray[u8,3]=fixed_new()
+  let n=del_read_asset(edit position: pos.as_mut_slice(),data: b"abcdef",edit dst: buf.as_mut_slice())
+  if end!=pos[0] or n!=expected.len: return false
+  for i in 0..<n:
+    if buf[i]!=expected[i]: return false
+  return true
+
+@export_abi
+pub fn test_del_staging_guards() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,2]=fixed_new()
+  j[0]=4
+  for i in 0..<63:
+    if del_reserve(edit j: j.as_mut_slice(),done: 4,status: 1)!=4: return false
+  if del_reserve(edit j: j.as_mut_slice(),done: 4,status: 1)!=10: return false
+  j[0]=8
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 8,failed: false,value: false)!=14: return false
+  j[0]=9
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 9,failed: false,value: false)!=15: return false
+  return del_snapshot(op: 4,status: 1,length: 0,actual: 0)==5 and del_snapshot(op: 4,status: 0,length: 0,actual: 0)==7
+
+fn del_expect_name(pid,attempt: u32,seconds: u64,nanos: u32,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,53]=fixed_new()
+  let n=del_temp_name(edit dst: dst.as_mut_slice(),pid:,attempt:,seconds:,nanos:)
+  if n!=expected.len: return false
+  for i in 0..<n:
+    if dst[i]!=expected[i]: return false
+  return true
+
+@export_abi
+pub fn test_del_asset_requests() -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=3
+  ends[1]=6
+  if del_asset_lookup(names: b"abcabd",ends: ends.as_slice(),name: b"abd")!=1: return false
+  if del_asset_lookup(names: b"abcabd",ends: ends.as_slice(),name: b"abc")!=0: return false
+  if del_asset_lookup(names: b"abcabd",ends: ends.as_slice(),name: b"abe")!=2: return false
+  if del_asset_lookup(names: b"abcabd",ends: ends.as_slice(),name: b"ab")!=2: return false
+  if del_asset_lookup(names: b"abc",ends: ends.as_slice(),name: b"abd")!=2: return false
+  ends[1]=1
+  if del_asset_lookup(names: b"abc",ends: ends.as_slice(),name: b"abd")!=2: return false
+  if del_source_handle(true)!=0 or del_source_handle(false)!=1: return false
+  for i in 0..<7:
+    if del_asset_open(handle: 1,done: i,failed: true,present: false)!=10: return false
+    if del_locate(done: i,failed: true,present: true,directory: false)!=8: return false
+    if del_receipt(kind: 0,done: i,failed: true,present: true,length: 8)!=7: return false
+  let yes: Slice[u8]=b"\x01\x03\x05\x04\x06\x06\x07"
+  let no: Slice[u8]=b"\x02\x08\x08\x04\x09\x09\x07"
+  for i in 0..<7:
+    if del_asset_open(handle: 0,done: i,failed: false,present: true)!=as_u32(yes[i]): return false
+    if del_asset_open(handle: 1,done: i,failed: false,present: false)!=as_u32(no[i]): return false
+  if del_locate(done: 3,failed: false,present: false,directory: true)!=7: return false
+  if del_locate(done: 3,failed: false,present: true,directory: true)!=4: return false
+  if del_locate(done: 3,failed: false,present: true,directory: false)!=5: return false
+  if del_locate(done: 4,failed: false,present: true,directory: true)!=6: return false
+  for i in 0..<3:
+    if del_locate(done: i,failed: false,present: true,directory: true)!=i+1: return false
+    if del_receipt(kind: i,done: 0,failed: false,present: false,length: 0)!=1: return false
+    if del_receipt(kind: i,done: 1,failed: false,present: true,length: 0)!=2: return false
+    var missing: u32=6
+    if i==0: missing=5
+    if del_receipt(kind: i,done: 1,failed: false,present: false,length: 0)!=missing: return false
+  if del_receipt(kind: 1,done: 2,failed: false,present: false,length: 8)!=6: return false
+  if del_receipt(kind: 1,done: 2,failed: false,present: true,length: 8)!=4: return false
+  if del_receipt(kind: 2,done: 2,failed: false,present: true,length: 0)!=4: return false
+  if del_receipt(kind: 0,done: 2,failed: false,present: true,length: 7)!=5: return false
+  if del_receipt(kind: 0,done: 2,failed: false,present: true,length: 8)!=3: return false
+  if del_receipt(kind: 0,done: 2,failed: false,present: true,length: 9)!=5: return false
+  return del_length(b"\x01\x00\x00\x00\x00\x00\x00\x01")==72057594037927937
+
+fn del_expect_asset(present: bool) -> u32:
+  facets no_gc, fuel
+  var op: u32=0
+  for i in 0..<4:
+    op=del_asset_open(handle: 1,done: op,failed: false,present:)
+    if op>=7: return op
+  return 0
+
+@export_abi
+pub fn test_del_asset_windows() -> bool:
+  facets no_gc, fuel
+  if del_asset_window(position: 4294967296,length: 4294967299,remaining: 99)!=3: return false
+  if del_asset_window(position: 0,length: 16777217,remaining: 4294967296)!=16777216: return false
+  if del_asset_window(position: 1,length: 16777217,remaining: 4294967296)!=16777216: return false
+  if del_asset_window(position: 4,length: 4,remaining: 1)!=0: return false
+  if del_asset_window(position: 5,length: 4,remaining: 1)!=0: return false
+  if del_asset_window(position: 3,length: 7,remaining: 1)!=1: return false
+  var pos: FixedArray[u64,1]=fixed_new()
+  var dst: FixedArray[u8,2]=fixed_new()
+  pos[0]=4294967296
+  if del_asset_chunk(edit pos: pos.as_mut_slice(),src: b"xyz",edit dst: dst.as_mut_slice())!=2: return false
+  return pos[0]==4294967298 and dst[0]==120 and dst[1]==121
+
+@export_abi
+pub fn test_del_short_snapshot() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,2]=fixed_new()
+  for i in 5..<8:
+    j[0]=i
+    var expected: u32=11
+    if i==6: expected=9
+    if del_reserve(edit j: j.as_mut_slice(),done: i,status: 2)!=expected: return false
+  if del_snapshot(op: 3,status: 1,length: 2,actual: 2)!=7: return false
+  if del_snapshot(op: 3,status: 0,length: 2,actual: 2)!=4: return false
+  var dst: FixedArray[u8,2]=fixed_new()
+  return del_digits(edit dst: dst.as_mut_slice(),pos: 0,value: 100,width: 1)==0

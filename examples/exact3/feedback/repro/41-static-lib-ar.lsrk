@@ -1,0 +1,4 @@
+// PATH=/usr/bin:/bin laser build 41-static-lib-ar.lsrk --release --lean --target=native64 --emit-abi $OUT/abi --static-lib $OUT/libid.a -> "ar: illegal option -- D", "ar rcsD failed (exit status: 1)" with the macOS system ar. With LLVM's ar first on PATH the archive is written.
+@export_abi
+fn sl_id(x: u32) -> u32:
+	return x

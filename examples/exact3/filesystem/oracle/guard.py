@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 scratch = pathlib.Path(os.environ["LANE_ROOT"]) / "scratch"
-rust = scratch / "target/release/exact-filesystem"
+rust = scratch / "rust-filesystem"
 
 
 class Slice(c.Structure):

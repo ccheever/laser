@@ -1,0 +1,292 @@
+include!("paths.rs");
+include!("capture.rs");
+use exact_piece_table as rust;
+fn is_counted(path: &str) -> bool {
+    let value = rust::is_counted(path);
+    vector(format!("pt_counted({})=={value}", blob(path.as_bytes())));
+    value
+}
+fn source_lines(file: &str, text: &str) -> usize {
+    let n = rust::source_lines(file, text);
+    vector(format!(
+        "pt_lines(file: {}, text: {})=={n}",
+        blob(file.as_bytes()),
+        blob(text.as_bytes())
+    ));
+    n
+}
+fn emit(
+    op: u32,
+    old: &str,
+    new: &str,
+    msg: &str,
+    ret: &str,
+    paths: &str,
+    result: Result<String, String>,
+) {
+    let failed = result.is_err();
+    let bytes = result.unwrap_or_else(|err| err);
+    let status = u64::from(u32::try_from(bytes.len()).unwrap()) + (u64::from(failed) << 32);
+    let [a, z, m, r, f, want] = [old, new, msg, ret, paths, &bytes].map(|s| blob(s.as_bytes()));
+    vector(format!("pt_replay(op: {op}, a: {a}, z: {z}, msg: {m}, ret: {r}, files: {f}, status: {status}, want: {want})"));
+}
+fn validate(s: &str) -> Result<(), String> {
+    let r = rust::validate(s);
+    emit(1, "", s, "", "", "", r.clone().map(|_| String::new()));
+    r
+}
+fn ceilings(s: &str) -> Result<std::collections::BTreeMap<String, usize>, String> {
+    let r = rust::ceilings(s);
+    emit(
+        2,
+        "",
+        s,
+        "",
+        "",
+        "",
+        r.clone().map(|m| {
+            m.into_iter()
+                .map(|(k, v)| format!("{}\0{v}\0", escape(&k)))
+                .collect()
+        }),
+    );
+    r
+}
+fn transition(a: &str, z: &str) -> Result<(), String> {
+    let r = rust::transition(a, z);
+    emit(3, a, z, "", "", "", r.clone().map(|_| String::new()));
+    r
+}
+fn extra() {
+    let mut x = 314159u32;
+    for path in [
+        ".rs",
+        "f.test.ts",
+        "a/x_tests.rs",
+        "f.mjs",
+        "f.h",
+        "a/b/c.swift",
+        "tests.rs",
+        "a.rs",
+    ] {
+        is_counted(path);
+    }
+    let files = "a\0a/b/f\0a/c/x\0ab";
+    for i in 0..16 {
+        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let a = format!(
+            "[[piece]]\npath='a'\nceiling={}\n[[piece]]\npath='a/b'\nceiling=12\n",
+            x % 25
+        );
+        let z = format!(
+            "[[piece]]\npath='a'\nceiling={}\n[[piece]]\npath='a/c'\nceiling=10\n",
+            x % 32
+        );
+        let msg = if i % 2 == 0 { "Ceiling-Reason: ok" } else { "" };
+        let ret = if i % 3 == 0 { "a/b" } else { "" };
+        let r =
+            rust::revision_transition_retiring(&a, &z, msg, &ret.split_terminator('\0').collect())
+                .unwrap();
+        let mut out = String::new();
+        for f in &r.failures {
+            out += f;
+            out.push('\0');
+        }
+        out.push('\x01');
+        for (k, v) in &r.checked_ceilings {
+            out += &format!("{}\0{v}\0", escape(&k));
+        }
+        out.push('\x01');
+        for path in files.split('\0') {
+            out += r.source_owner(path).unwrap_or("\x01");
+            out.push('\0');
+        }
+        emit(4, &a, &z, msg, ret, files, Ok(out));
+        source_lines("a.rs", &format!("/*{}*/\n\"a\n//x\n\"\n'😀'", x));
+    }
+    let _=ceilings("[[piece]]\npath='p'\nceiling=9223372036854775807\ngrow=[[9223372036854775807,'a'],[1,'b']]\n");
+    for v in [
+        "",
+        "01",
+        "9223372036854775808",
+        "-9223372036854775809",
+        "18446744073709551616",
+        "3.5",
+        "1979-05-27",
+        "1e-9",
+        "nan",
+        "inf",
+    ] {
+        let _ = ceilings(&format!("[[piece]]\npath='p'\nceiling={v}\n"));
+    }
+    for v in [
+        "1.0",
+        "-3e-7",
+        "1979-05-27T07:32:00Z",
+        "2024-02-29",
+        "07:32:00.1",
+    ] {
+        let _ = ceilings(&format!("piece=[{{path='p',ceiling=4,metadata={v}}}]"));
+    }
+    let a = "[[piece]]\npath='p'\nceiling=1\ngrow=[[2,'extra']]\nmeta.name='k'\nmeta.flags=[1,2]\n";
+    let b = "[['piece']]\npath='p'\nceiling=3\ngrow=[]\n[piece.meta]\nflags=[1,2]\nname='k'\n";
+    let _ = transition(a, b);
+    let _ = transition(a, &b.replace("'k'", "'z'"));
+    let _ = ceilings("piece=[{path='a',ceiling=3,foo.a=[1,2],foo.b=true}]");
+    let _ =
+        ceilings("[[piece]]\npath='a'\nceiling=2\n[[piece.info]]\nb=true\n[[piece.info]]\nb=false");
+    let path = "root\0\x01\x022";
+    let table = r#"[[piece]]
+path="root\u0000\u0001\u00022"
+ceiling=5"#;
+    let _ = ceilings(table);
+    let rev = rust::revision_transition("", table, "").unwrap();
+    let file = format!("{path}/child");
+    let wire = format!("{}\0", escape(&file));
+    let owner = rev.source_owner(&file).unwrap();
+    let limit = rev.checked_ceilings[path];
+    emit(
+        4,
+        "",
+        table,
+        "",
+        "",
+        &wire,
+        Ok(format!(
+            "\x01{}\0{limit}\0\x01{}\0",
+            escape(path),
+            escape(owner)
+        )),
+    );
+    let missing = rust::revision_transition(table, "", "").unwrap();
+    emit(
+        4,
+        table,
+        "",
+        "",
+        "",
+        "",
+        Ok(format!("{}\0\x01\x01", escape(&missing.failures[0]))),
+    );
+    let retired =
+        rust::revision_transition_retiring(table, "", "", &[path].into_iter().collect()).unwrap();
+    assert!(retired.failures.is_empty() && retired.checked_ceilings.is_empty());
+    emit(
+        4,
+        table,
+        "",
+        "",
+        &escape(path),
+        "",
+        Ok("\x01\x01".to_string()),
+    );
+    assert_eq!(unescape(&escape(path)), path);
+    for (x, y) in [
+        ("1.20", "12e-1"),
+        ("1.0", "1.00000000000000001"),
+        ("1.0", "1.0000000000000002"),
+        ("9007199254740992.0", "9007199254740993.0"),
+        ("9007199254740994.0", "9007199254740995.0"),
+        ("+0.0", "-0e2"),
+        ("-13.5", "1.35e1"),
+        ("1.0", "1.1"),
+        ("nan", "nan"),
+        ("1_000.1", "10001e-1"),
+    ] {
+        let a = format!("[[piece]]\npath='p'\nceiling=1\ngrow=[[2,'a']]\nmeta={x}");
+        let b = format!("[[piece]]\npath='p'\nceiling=3\ngrow=[]\nmeta={y}");
+        let _ = transition(&a, &b);
+    }
+    let _ = validate("[[piece]]\npath='p'\nceiling=[\n");
+    edges();
+}
+
+fn edges() {
+    let growing = "[[piece]]\npath='x'\nceiling=3\ngrow=[[1,'a']]";
+    let edited = "[[piece]]\npath='x'\nceiling=3\ngrow=[[1,'b']]";
+    let smaller = "[[piece]]\npath='x'\nceiling=2";
+    let same = "[[piece]]\npath='x'\nceiling=4";
+    let why = "Ceiling-Reason: ok";
+    for (a, z, msg) in [
+        ("", growing, ""),
+        (growing, same, ""),
+        (growing, smaller, why),
+        (growing, same, why),
+        (growing, edited, ""),
+        (same, growing, ""),
+        (growing, growing, ""),
+        ("piece=1", "", ""),
+        ("", "piece=1", ""),
+    ] {
+        let result = rust::revision_transition(a, z, msg).map(|r| {
+            let mut wire = String::new();
+            for e in r.failures {
+                wire += &format!("{}\0", escape(&e));
+            }
+            wire.push('\x01');
+            for (k, v) in r.checked_ceilings {
+                wire += &format!("{}\0{v}\0", escape(&k));
+            }
+            wire.push('\x01');
+            wire
+        });
+        emit(4, a, z, msg, "", "", result);
+    }
+    for s in [
+        "[[piece]]\npath='x'",
+        "[[piece]]\npath=2",
+        "[[piece]]",
+        "[[piece]]\npath='x'\ngrow=[]",
+        "\n\n\n\n\n\n\n[[piece]]\n path = 'x' \nceiling=\n",
+        "piece=[{path='x',ceiling=2, meta={key='v'}}]",
+    ] {
+        let _ = validate(s);
+    }
+    for s in ["ceiling=3", "", "ceiling=-1", "ceiling=0\ngrow=[[-1,'a']]"] {
+        let result = rust::ceiling(s.parse().unwrap())
+            .map(|n| n.map(|v| v.to_string()).unwrap_or_default())
+            .map_err(str::to_owned);
+        emit(0, "", s, "", "", "", result);
+    }
+    let a = format!("{growing}\nmeta.key=2");
+    for tail in ["other.key=2", "meta.key=3", "meta.key=2"] {
+        let _ = transition(&a, &format!("{same}\ngrow=[]\n{tail}"));
+    }
+    // transition reads after first. The revision API reads before first.
+    let malformed = "[[piece]]\npath=2";
+    for (a, z) in [("piece=1", malformed), (malformed, "piece=1")] {
+        let _ = transition(a, z);
+        emit(
+            4,
+            a,
+            z,
+            "",
+            "",
+            "",
+            rust::revision_transition(a, z, "").map(|_| String::new()),
+        );
+    }
+    for tail in [
+        "",
+        "ceiling=-1",
+        "ceiling=0\ngrow=[[-1,'x']]",
+        "ceiling=0\ngrow=[[-1,' ']]",
+    ] {
+        let _ = validate(&format!("{same}\n[[piece]]\npath='x'\n{tail}"));
+    }
+    for growth in [
+        "[[9223372036854775807,'x'],[1,'y']]",
+        "[[9223372036854775807,'x'],[2,'y']]",
+        "[[9223372036854775807,'x'],[2,'y'],[-1,'z']]",
+        "[[9223372036854775807,'x'],[2,' ']]",
+        "[[9223372036854775807,'x'],[9223372036854775807,'x']]",
+        "[[-9223372036854775808,'x']]",
+        "[[-9223372036854775808,'x'],[1,'y']]",
+    ] {
+        let s = format!("ceiling=9223372036854775807\ngrow={growth}");
+        let result = rust::ceiling(s.parse().unwrap())
+            .map(|n| n.unwrap().to_string())
+            .map_err(str::to_owned);
+        emit(0, "", &s, "", "", "", result);
+    }
+}

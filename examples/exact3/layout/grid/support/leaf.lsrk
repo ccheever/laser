@@ -1,0 +1,93 @@
+// A caller appends a six-word API reply for every request. Replay the
+// bounded prefix to resume. At most three requests are needed for a leaf.
+fn gd_leaf_request(edit dst: Slice[u32], w: i32, known: bool, y: GdColdAxis) -> u32:
+	dst[0]=as_u32(w)
+	dst[1]=as_u32(y.size)
+	dst[2]=0
+	if known: dst[2]=1
+	if y.has_size: dst[2]=dst[2]|2
+	return 2
+
+fn gd_leaf_stretch(v: Slice[u32], width: i32) -> LaResolvedLength:
+	let edges=as_i32(v[32])
+	let gutter=as_i32(v[21])
+	let lo=v[15]
+	let hi=v[17]
+	if (v[1]&1)!=0 or lo>1 or hi>1: return gd_error(0)
+	var low=edges
+	var high=LU_MAX
+	if lo==1 and (v[14]&32)==0:
+		low=gd_specified_border_size(sizing: v[0], length: as_i32(v[16]), edges:, gutter:)
+	if hi==1: high=gd_specified_border_size(sizing: v[0], length: as_i32(v[18]), edges:, gutter:)
+	return gd_some(gd_clamp_unit(value: width, low:, high:))
+
+@export_abi
+fn gd_solve_leaf_grid_item(v: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if v.len<33 or v.len>51 or (v.len-33)%6!=0 or dst.len<7: return 0
+	for i in 0..<7: dst[i]=0
+	let opt=v[1]
+	if (opt&65)!=0: return 0
+	let fit=(opt&8)!=0
+	let offer=as_i32(v[13])
+	if (opt&56)==16 and (v[14]&6)==0 and v[12]!=0:
+		if v[19]>1: return 0
+		if v[19]==0:
+			let fixed=gd_leaf_stretch(v:, width: offer)
+			if not fixed.ok: return 0
+			dst[5]=1
+			dst[6]=as_u32(fixed.value.raw)
+	var x=gd_cold_axis(v:, p: 14, edges: gd_cold_edges(v:, a: 3, b: 1), leaf: true)
+	if not x.ok: return 0
+	var y=gd_cold_axis(v:, p: 23, edges: gd_cold_edges(v:, a: 0, b: 2), leaf: true)
+	if not y.ok: return 0
+	if dst[5]!=0:
+		x.has_size=true
+		x.size=gd_box_inner(raw: as_i32(dst[6]), edges: x.edges)
+	var at: u32=33
+	if not x.has_size and fit:
+		if v[12]==0: return 0
+		if at==v.len: return 2
+		if v[at]!=1: return 0
+		let low=lu_add(a: gd_cold_clamp(s: x, raw: as_i32(v[at+1])), b: x.edges)
+		let high=lu_add(a: gd_cold_clamp(s: x, raw: as_i32(v[at+2])), b: x.edges)
+		let fitted=gd_clamp_unit(value: offer, low:, high:)
+		let fixed=gd_leaf_stretch(v:, width: fitted)
+		if not fixed.ok: return 0
+		dst[5]=1
+		dst[6]=as_u32(fixed.value.raw)
+		x.size=gd_box_inner(raw: fixed.value.raw, edges: x.edges)
+		x.has_size=true
+		at=at+6
+	if at==v.len: return gd_leaf_request(edit dst:, w: x.size, known: x.has_size, y:)
+	if v[at]!=1: return 0
+	var w=x.size
+	if not x.has_size:
+		let maximum=as_i32(v[at+2])
+		w=gd_cold_clamp(s: x, raw: maximum)
+		if w!=maximum:
+			at=at+6
+			if at==v.len: return gd_leaf_request(edit dst:, w:, known: true, y:)
+			if v[at]!=1: return 0
+	var h=y.size
+	if not y.has_size:
+		let natural=as_i32(v[at+3])
+		h=gd_cold_clamp(s: y, raw: natural)
+		if h!=natural:
+			at=at+6
+			if at==v.len:
+				y.has_size=true
+				y.size=h
+				return gd_leaf_request(edit dst:, w:, known: true, y:)
+			if v[at]!=1: return 0
+	if at+6!=v.len: return 0
+	dst[0]=as_u32(lu_add(a: w, b: x.edges))
+	dst[1]=as_u32(lu_add(a: h, b: y.edges))
+	dst[2]=LA_HEIGHT_PROOF_MEASURED
+	if y.definite: dst[2]=LA_HEIGHT_PROOF_DEFINITE
+	dst[3]=v[at+4]
+	dst[4]=0
+	if v[at+4]!=0:
+		let from_pad=lu_add(a: as_i32(v[at+5]), b: as_i32(v[4]))
+		dst[4]=as_u32(lu_add(a: from_pad, b: as_i32(v[8])))
+	return 1

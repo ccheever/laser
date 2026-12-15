@@ -1,0 +1,297 @@
+fn la_lengths_bit(b: bool) -> u32:
+	if b: return 1
+	return 0
+
+fn la_lengths_u64(src: Slice[u32], i: u32) -> u64:
+	return as_u64(src[i])|(as_u64(src[i+1])<<32)
+
+fn la_lengths_percent(src: Slice[u32], i: u32) -> LaAuthoredPercentage:
+	return LaAuthoredPercentage(coeff_lo: src[i], coeff_hi: src[i+1], exponent: as_i32(src[i+2]))
+
+fn la_lengths_arithmetic(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	let p=la_lengths_percent(src:, i: 1)
+	let b=as_i32(src[4])
+	let v=la_authored_percentage_sum_against(p:, basis: b, count: as_i64(la_lengths_u64(src:, i: 5)))
+	let f=f64_to_bits(v.fraction)
+	let scale=f64_to_bits(la_authored_percentage_fraction(p))
+	let sum=la_authored_percentage_checked_add(a: p, b: la_lengths_percent(src:, i: 7))
+	let neg=la_authored_percentage_negated(p)
+	let points=la_authored_percentage_from_basis_points(b)
+	dst[0]=as_u32(v.whole.lo)
+	dst[1]=as_u32(v.whole.lo>>32)
+	dst[2]=as_u32(v.whole.hi)
+	dst[3]=as_u32(v.whole.hi>>32)
+	dst[4]=as_u32(f)
+	dst[5]=as_u32(f>>32)
+	dst[6]=as_u32(scale)
+	dst[7]=as_u32(scale>>32)
+	dst[8]=la_lengths_bit(la_authored_percentage_is_zero(p))
+	dst[9]=la_lengths_bit(sum.error==0)
+	dst[10]=sum.value.coeff_lo
+	dst[11]=sum.value.coeff_hi
+	dst[12]=as_u32(sum.value.exponent)
+	dst[13]=neg.coeff_lo
+	dst[14]=neg.coeff_hi
+	dst[15]=as_u32(neg.exponent)
+	dst[16]=points.coeff_lo
+	dst[17]=points.coeff_hi
+	dst[18]=as_u32(points.exponent)
+	dst[19]=as_u32(la_authored_percentage_against(p:, basis: b))
+	let raw=f64_to_bits(la_authored_percentage_raw_units(p:, basis: b))
+	dst[20]=as_u32(raw)
+	dst[21]=as_u32(raw>>32)
+	return 22
+
+fn la_lengths_pair(edit dst: Slice[u32], at: u32, v: LaOptionalUnit) -> bool:
+	dst[at]=la_lengths_bit(v.present)
+	dst[at+1]=as_u32(v.raw)
+	return true
+
+fn la_lengths_opt(src: Slice[u32], i: u32) -> LaOptionalUnit:
+	return LaOptionalUnit(present: src[i]!=0, raw: as_i32(src[i+1]))
+
+fn la_lengths_calc_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	if src[0]==16: return la_lengths_visits(src:, edit dst:)
+	if src[0]==10:
+		let info=la_calc_validate(src.tail(1))
+		dst[0]=info.error
+		if info.error!=0: return 1
+		dst[1]=as_u32(info.power)
+		dst[2]=info.nodes
+		dst[3]=la_lengths_bit(la_calc_value_reads_basis(src.tail(1)))
+		return 4
+	if src[0]==11:
+		var table=LaCalcTable(count: 0, compare: false)
+		var r=LaCalcResult(error: 0, id: 0)
+		if src[1]!=0:
+			r=la_calc_table_insert_length(edit table:, edit rows: dst.tail_mut(3), program: src.tail(2))
+		else:
+			r=la_calc_table_insert_value(edit table:, edit rows: dst.tail_mut(3), program: src.tail(2))
+		dst[0]=r.error
+		dst[1]=table.count
+		dst[2]=la_lengths_bit(table.compare)
+		return 3+(table.count*7)
+	var v: f64=0.0
+	var visits: u32=0
+	if src[0]==12:
+		let bound=la_calc_table_upper_bound(rows: src.tail(4), id: src[1], largest: la_lengths_float(data: src, at: 2))
+		visits=bound.diagnostic
+		v=bound.value
+	if src[0]==13: v=la_resolve_comparison(rows: src.tail(3), id: src[1], basis: as_i32(src[2]))
+	if src[0]==14:
+		let answer=la_calc_walk(rows: src.tail(2), id: src[1], mode: 0, basis: 0, largest: 0.0, edit visits:)
+		v=answer.low
+	if src[0]==15 and src.len==9 and src[1]==0:
+		let term=la_calc_value_from_calc_expression(la_lengths_read_expr(data: src, at: 2))
+		let _=la_lengths_write_expr(edit data: dst, at: 0, expr: term.linear)
+		return 7
+	if src[0]==15: return la_calc_flatten(program: src.tail(1), edit rows: dst)*7
+	let bits=f64_to_bits(v)
+	dst[0]=as_u32(bits)
+	dst[1]=as_u32(bits>>32)
+	dst[2]=visits
+	return 3
+
+fn la_lengths_align(src: Slice[u32], at: u32) -> LaGridAlignment:
+	return LaGridAlignment(tag: src[at], align_self: src[at+1], safe: src[at+2]!=0)
+
+fn la_lengths_geometry(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	let tag=src[0]
+	if tag==26:
+		let v=la_abspos_self_alignment(justify: la_lengths_align(src:, at: 1), align: la_lengths_align(src:, at: 4), fallback: src[7], axis: src[8])
+		dst[0]=v.tag
+		dst[1]=v.align_self
+		dst[2]=la_lengths_bit(v.safe)
+		return 3
+	if tag==20:
+		let n=src[2]
+		let rows=src.tail(3+(n*7))
+		let table=LaCalcTable(count: rows.len/7, compare: src[1]!=0)
+		let code=la_resolve_lengths(values: src.tail(3).take(n*7), table:, rows:, edit pairs: dst.tail_mut(1))
+		dst[0]=code
+		if code!=0: return 1
+		return 1+(n*2)
+	let first=la_lengths_opt(src:, i: 2)
+	let second=la_lengths_opt(src:, i: 4)
+	let writing=LaWriting(mode: src[6], direction: src[7])
+	let s=LaLengthSides(top: la_lengths_unpack(data: src, at: 11), right: la_lengths_unpack(data: src, at: 16), bottom: la_lengths_unpack(data: src, at: 21), left: la_lengths_unpack(data: src, at: 26))
+	let rows=src.tail(31)
+	let table=LaCalcTable(count: rows.len/7, compare: src[1]!=0)
+	if tag==25:
+		let v=la_relative_offset(inset: s, basis: LaBasis(first:, second:), writing:, table:, rows:)
+		dst[0]=v.diagnostic
+		if not (v.diagnostic==0): return 1
+		dst[1]=as_u32(v.point.x)
+		dst[2]=as_u32(v.point.y)
+		return 3
+	if tag==24:
+		let v=la_resolve_stretch(margin: s, trimmed: as_u8(src[9]), writing:, axis: src[8], basis: first, inline_basis: second, edges: as_i32(src[10]), table:, rows:)
+		dst[0]=v.diagnostic
+		if not v.ok: return 1
+		let _=la_lengths_pair(edit dst:, at: 1, v: v.value)
+		return 3
+	var v=LaResolvedSides(diagnostic: 0, values: LaLayoutSides(top: 0, right: 0, bottom: 0, left: 0))
+	if tag==21: v=la_resolve_signed_edges(values: s, basis: first, table:, rows:)
+	if tag==22: v=la_resolve_nonneg_edges(values: s, basis: first, table:, rows:)
+	if tag==23: v=la_resolve_margins(margin: s, trimmed: as_u8(src[9]), basis: first, table:, rows:)
+	dst[0]=v.diagnostic
+	if v.diagnostic!=0: return 1
+	dst[1]=as_u32(v.values.top)
+	dst[2]=as_u32(v.values.right)
+	dst[3]=as_u32(v.values.bottom)
+	dst[4]=as_u32(v.values.left)
+	return 5
+
+fn la_lengths_props(src: Slice[u32], at: u32) -> LaTextProperties:
+	let indent=LaTextIndent(amount: la_lengths_unpack(data: src, at:), hanging: src[at+5]!=0, each_line: src[at+6]!=0)
+	let tab=LaTabSize(tag: src[at+8], spaces: f32_from_bits(src[at+9]), length: as_i32(src[at+9]))
+	let transform=LaTextTransform(text_case: src[at+10], full_width: src[at+11]!=0, full_size_kana: src[at+12]!=0)
+	return LaTextProperties(indent:, has_tab_size: src[at+7]!=0, tab_size: tab, transform:, has_line_height_number: src[at+13]!=0, line_height_number: f32_from_bits(src[at+14]))
+
+fn la_lengths_put_props(edit dst: Slice[u32], p: LaTextProperties) -> u32:
+	let v=p.indent.amount
+	dst[0]=v.tag
+	dst[1]=v.word
+	dst[2]=v.percent.coeff_lo
+	dst[3]=v.percent.coeff_hi
+	dst[4]=as_u32(v.percent.exponent)
+	dst[5]=la_lengths_bit(p.indent.hanging)
+	dst[6]=la_lengths_bit(p.indent.each_line)
+	dst[7]=la_lengths_bit(p.has_tab_size)
+	dst[8]=0
+	dst[9]=0
+	if p.has_tab_size:
+		dst[8]=p.tab_size.tag
+		dst[9]=as_u32(p.tab_size.length)
+		if p.tab_size.tag==0: dst[9]=f32_to_bits(p.tab_size.spaces)
+	dst[10]=p.transform.text_case
+	dst[11]=la_lengths_bit(p.transform.full_width)
+	dst[12]=la_lengths_bit(p.transform.full_size_kana)
+	dst[13]=la_lengths_bit(p.has_line_height_number)
+	dst[14]=0
+	if p.has_line_height_number: dst[14]=f32_to_bits(p.line_height_number)
+	return 15
+
+fn la_lengths_text(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let tag=src[0]
+	if tag==30:
+		var name: FixedArray[u8, 12]=fixed_new()
+		let n=la_size_keyword_name(keyword: src[1], edit dst: name.as_mut_slice())
+		dst[0]=la_lengths_bit(la_size_keyword_is_intrinsic(src[1]))
+		let sizes=LaMinMaxSizes(min_content: as_i32(src[2]), max_content: as_i32(src[3]))
+		let v=la_size_keyword_evaluate(keyword: src[1], sizes:, available: la_lengths_opt(src:, i: 4))
+		let _=la_lengths_pair(edit dst:, at: 1, v:)
+		for i in 0..<n:
+			dst[i+3]=as_u32(name[i])
+		return n+3
+	if tag==31:
+		var p=la_text_properties_default()
+		p.has_tab_size=true
+		return la_lengths_put_props(edit dst:, p:)
+	if tag==32:
+		let font=la_text_style_font_size_unit(f32_from_bits(src[1]))
+		dst[0]=font.diagnostic
+		dst[1]=as_u32(font.raw)
+		return 2
+	let p=la_lengths_props(src:, at: 1)
+	let shared=la_shared_text_properties_from_text_properties(p)
+	if tag==41:
+		let w=LaWriting(mode: src[18], direction: src[19])
+		dst[0]=la_lengths_text_refusal(p:, has_height: src[16]!=0, rtl: src[17]!=0 and w.direction==LA_DIRECTION_RTL, measured: src[20]!=0)
+		return 1
+	if tag==33:
+		let w=LaWriting(mode: src[18], direction: src[19])
+		dst[0]=la_shared_text_properties_unsupported(shared:, has_height: src[16]!=0, paragraph: src[17]!=0, writing: w)
+		dst[1]=la_shared_text_properties_unsupported_measurement(shared:, has_height: src[16]!=0, writing: w)
+		return 2
+	if tag==34:
+		let rows=src.tail(19)
+		let v=la_text_properties_resolve_indent(properties: p, basis: la_lengths_opt(src:, i: 16), table: LaCalcTable(count: rows.len/7, compare: src[18]!=0), rows:)
+		dst[0]=v.property
+		dst[1]=v.diagnostic
+		dst[2]=as_u32(v.raw)
+		return 3
+	if tag==35:
+		let other=la_shared_text_properties_from_text_properties(la_lengths_props(src:, at: 16))
+		dst[0]=la_lengths_bit(la_shared_text_properties_partial_eq(a: shared, b: other))
+		return 1
+	if tag==36: return la_lengths_put_props(edit dst:, p: la_shared_text_properties_deref(shared))
+	if tag==37: return la_lengths_put_props(edit dst:, p: la_shared_text_properties_debug_fmt(shared))
+	var style=LaTextHeight(font_size: f32_from_bits(src[16]), line_height: la_lengths_opt(src:, i: 17), has_properties: src[19]!=0, properties: p)
+	if tag==38:
+		let _=la_lengths_pair(edit dst:, at: 0, v: la_text_style_used_line_height(style))
+		return 2
+	if tag==39:
+		let detached=la_text_style_properties_mut(edit style:)
+		return la_lengths_put_props(edit dst:, p: detached)
+	let rows=src.tail(28)
+	let value=LaLineHeightValue(tag: src[20], number: f32_from_bits(src[21]), length: la_lengths_unpack(data: src, at: 22))
+	let v=la_text_style_set_line_height(edit style:, value:, table: LaCalcTable(count: rows.len/7, compare: src[27]!=0), rows:)
+	dst[0]=v.property
+	dst[1]=v.diagnostic
+	let _=la_lengths_pair(edit dst:, at: 2, v: style.line_height)
+	dst[4]=la_lengths_bit(style.has_properties)
+	let n=la_lengths_put_props(edit dst: dst.tail_mut(5), p: style.properties)
+	return n+5
+
+// Callback schedule for the private Rust evaluation test. The fixture
+// provides its own leaf callback, including deliberate duplicate work.
+fn la_lengths_visits(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var pending: u32=1
+	var at=src[1]
+	var n: u32=1
+	for i in 0..<64:
+		let row=la_lengths_read_expr(data: src, at: 2+(at*7))
+		pending-=1
+		if la_lengths_infinite(row.fraction) and row.px>=1.0:
+			pending+=as_u32(f64_to_i32_sat(row.px))>>3
+		else:
+			dst[n]=at
+			n+=1
+		at+=1
+		if pending==0:
+			dst[0]=at
+			return n
+	return 0
+
+fn la_lengths_append(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var table=LaCalcTable(count: src[2], compare: src[3]!=0)
+	let prefix=table.count*7
+	for i in 0..<prefix:
+		dst[i+4]=src[i+4]
+	let program=src.tail(4+prefix)
+	let size=dst.len-4
+	var result=LaCalcResult(error: 0, id: 0)
+	if src[1]!=0:
+		result=la_calc_table_insert_length(edit table:, edit rows: dst.tail_mut(4), program:)
+	else:
+		result=la_calc_table_insert_value(edit table:, edit rows: dst.tail_mut(4), program:)
+	dst[0]=result.error
+	dst[1]=table.count
+	dst[2]=la_lengths_bit(table.compare)
+	dst[3]=result.id
+	return 4+(table.count*7)
+
+fn la_lengths_root_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	let auto_value=la_host_length(tag: LA_LENGTH_VALUE_AUTO, word: 0)
+	let unspecified=LaLengthPair(first: auto_value, second: auto_value)
+	let empty=LaLengthSides(top: auto_value, right: auto_value, bottom: auto_value, left: auto_value)
+	let border=LaLayoutSides(top: 0, right: 0, bottom: 0, left: 0)
+	let padding=LaLengthSides(top: la_lengths_unpack(data: src, at: 2), right: la_lengths_unpack(data: src, at: 7), bottom: la_lengths_unpack(data: src, at: 12), left: la_lengths_unpack(data: src, at: 17))
+	let inset=LaLengthSides(top: la_lengths_unpack(data: src, at: 22), right: auto_value, bottom: la_lengths_unpack(data: src, at: 27), left: auto_value)
+	let caps=LaLengthPair(first: la_lengths_unpack(data: src, at: 32), second: la_lengths_unpack(data: src, at: 37))
+	var style=LaHostStyle(position: LA_POSITION_RELATIVE, box_sizing: LA_BOX_SIZING_CONTENT_BOX, size: unspecified, max_size: caps, margin: empty, padding:, border:, inset:)
+	let block=LaHostBlock(axes: LaIndexPair(first: LA_HOST_AXIS_MAXIMUM, second: src[1]), extent: LaUnitPair(first: 6400, second: 3200))
+	let reply=la_lengths_host_root(block:, edit style:, table: LaCalcTable(count: 0, compare: false), rows: src.tail(42))
+	dst[0]=reply.diagnostic
+	dst[1]=style.position
+	dst[2]=style.inset.top.tag
+	dst[3]=style.inset.top.word
+	dst[4]=style.max_size.first.tag
+	dst[5]=style.max_size.first.word
+	dst[6]=style.max_size.second.tag
+	dst[7]=style.max_size.second.word
+	return 8

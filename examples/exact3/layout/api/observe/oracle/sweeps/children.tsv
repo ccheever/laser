@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+children.lsrk	48	1	old!=LA_OBS_NONE	false	refused	5	if old!=LA_OBS_NONE: return old
+children.lsrk	70	1	>	>=	refused	5	if cursor[1]>0:
+children.lsrk	73	1	cursor[0]>=counts.len	true	refused	5	if cursor[0]>=counts.len: return 0
+children.lsrk	84	1	values[mid]<needle	false	refused	4	if values[mid]<needle: lo=mid+1
+children.lsrk	92	1	or	and	refused	4	if count>values.len or child==LA_OBS_NONE: return LA_OBS_NONE
+children.lsrk	126	1	row.len<14 or row[0]==0 or row[1]!=parent or row[3]!=serial	true	refused	5	if row.len<14 or row[0]==0 or row[1]!=parent or row[3]!=serial: return 0
+children.lsrk	127	1	or	and	refused	4	if row[9]!=0 or row[8]!=0 or row[11]!=0 or fragment_epoch!=epoch: return 0
+children.lsrk	131	1	<	<=	SURVIVED	4	if a<b: return a
+children.lsrk	138	1	or	and	refused	4	if c.len<8 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_NONE: return false
+children.lsrk	138	1	or	and	refused	4	if c.len<8 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_NONE: return false
+children.lsrk	143	1	not la_obs_clone_list(len:, old:)	false	refused	3	if not la_obs_clone_list(len:, old:):
+children.lsrk	159	1	and	or	refused	5	if at<values.len and values[at]>=c[0] and values[at]<c[3]:
+children.lsrk	159	1	<	<=	SURVIVED	4	if at<values.len and values[at]>=c[0] and values[at]<c[3]:
+children.lsrk	170	1	c[7]!=chunk	false	refused	4	if c[7]!=chunk: cost=5
+children.lsrk	172	1	cost>c[6]	false	refused	5	if cost>c[6]: c[6]=0
+children.lsrk	180	1	!=	==	refused	5	if not placed or actual!=expected: return 8589934592
+children.lsrk	180	1	not	(removed)	refused	6	if not placed or actual!=expected: return 8589934592
+children.lsrk	180	1	not placed or actual!=expected	true	refused	5	if not placed or actual!=expected: return 8589934592
+children.lsrk	181	1	patched!=0	true	refused	5	if patched!=0: return patched
+children.lsrk	189	1	state.len<2	false	refused	5	if state.len<2: return 4
+children.lsrk	190	1	not recording or not layout	false	refused	5	if not recording or not layout: return 1
+children.lsrk	190	1	not	(removed)	refused	4	if not recording or not layout: return 1
+children.lsrk	191	1	not	(removed)	refused	4	if marked and not polled: return 2
+children.lsrk	192	1	waiting	false	refused	4	if waiting: return 0
+children.lsrk	192	1	waiting	true	refused	4	if waiting: return 0
+children.lsrk	202	1	waiting	true	refused	5	if waiting: return 2
+children.lsrk	202	1	waiting	false	refused	4	if waiting: return 2
+children.lsrk	212	1	!=	==	refused	4	if row[p+1]==0 and (LA_OBS_SOME|row[p+9])!=row[13]: return false
+children.lsrk	213	1	true	false	refused	5	return true
+children.lsrk	220	1	row.len<74 or row[10]>6	false	refused	4	if row.len<74 or row[10]>6: return 0
+children.lsrk	226	1	==	!=	refused	4	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
+children.lsrk	226	1	or	and	refused	5	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
+children.lsrk	232	1	==	!=	refused	4	if walked.len==0 or walked[0]>=64: return 0
+children.lsrk	250	1	not parent	true	refused	4	if not parent: return 0
+children.lsrk	251	1	==	!=	refused	5	if available==la_obs_flag(added): return 3
+children.lsrk	256	1	and	or	refused	5	return not empty and live and parent and marked
+children.lsrk	270	1	==	!=	refused	4	return len==old
+children.lsrk	287	1	value>4294967295 or (mode!=0 and value==4294967295)	false	refused	5	if value>4294967295 or (mode!=0 and value==4294967295): return 0
+children.lsrk	287	1	or	and	refused	4	if value>4294967295 or (mode!=0 and value==4294967295): return 0
+children.lsrk	296	1	waiting	false	refused	5	if waiting: return 2

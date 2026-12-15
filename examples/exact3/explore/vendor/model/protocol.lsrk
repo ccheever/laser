@@ -1,0 +1,123 @@
+// Lists contain writes (key, value, source triple), effects (intent link)
+// and completions (sequence, answer tag, payload). Intents are immutable
+// eight-word values shared between the proposal, held list and work.
+
+fn model_source(edit m: Slice[u64], p: u32) -> u32:
+	facets no_gc, fuel
+	m[p]=model_take(edit m:, width: 32)
+	m[p+1]=model_take(edit m:, width: 32)
+	m[p+2]=model_take(edit m:, width: 32)
+	if m[p+2]<m[p+1]: return model_error(edit m:, code: 10)
+	return p
+
+fn model_source_text(edit m: Slice[u64], p: u32) -> u32:
+	facets no_gc, fuel
+	let wrote10=model_space(edit m:, v: m[p])
+	let wrote11=model_space(edit m:, v: m[p+1])
+	return model_space(edit m:, v: m[p+2])
+
+fn model_completion(edit m: Slice[u64], p: u32) -> u32:
+	facets no_gc, fuel
+	m[p]=model_take(edit m:, width: 64)
+	let s=model_word(edit m:)
+	let k=model_named(edit m:, s:, table: MODEL_ANSWERS, bad: 11)
+	m[p+1]=as_u64(k)
+	if k==0:
+		m[p+2]=model_take(edit m:, width: 63)
+	else:
+		m[p+2]=model_take(edit m:, width: 16)
+	return p
+
+fn model_completion_text(edit m: Slice[u64], seq: u64, k: u32, v: u64) -> u32:
+	facets no_gc, fuel
+	let wrote24=model_space(edit m:, v: seq)
+	let wrote25=model_put(edit m:, c: 32)
+	let wrote26=model_name(edit m:, k:, table: MODEL_ANSWERS)
+	let wrote27=model_put(edit m:, c: 32)
+	if k==0: return model_signed(edit m:, v:)
+	return model_num(edit m:, v:)
+
+fn model_durable(m: Slice[u64], intent: u32) -> bool:
+	facets no_gc, fuel
+	return m[intent+1]>=2
+
+fn model_intent(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let p=model_alloc(edit m:, n: 8)
+	if p==0: return 0
+	m[p]=model_take(edit m:, width: 64)
+	let kind=model_word(edit m:)
+	m[p+1]=as_u64(model_named(edit m:, s: kind, table: MODEL_KINDS, bad: 9))
+	m[p+2]=model_take(edit m:, width: 16)
+	let order=model_word(edit m:)
+	m[p+4]=model_take(edit m:, width: 16)
+	m[p+3]=as_u64(model_named(edit m:, s: order, table: MODEL_ORDERS, bad: 13))
+	if m[p+3]==0 and m[p+4]!=0: return model_error(edit m:, code: 13)
+	let wrote43=model_source(edit m:, p: p+5)
+	return p
+
+fn model_intent_text(edit m: Slice[u64], p: u32) -> u32:
+	facets no_gc, fuel
+	let wrote46=model_space(edit m:, v: m[p])
+	let wrote47=model_put(edit m:, c: 32)
+	let wrote48=model_name(edit m:, k: model_ptr(m:, i: p+1), table: MODEL_KINDS)
+	let wrote49=model_space(edit m:, v: m[p+2])
+	let wrote50=model_put(edit m:, c: 32)
+	let wrote51=model_name(edit m:, k: model_ptr(m:, i: p+3), table: MODEL_ORDERS)
+	let wrote52=model_space(edit m:, v: m[p+4])
+	return model_source_text(edit m:, p: p+5)
+
+fn model_proposal(edit m: Slice[u64], writes: u32, effects: u32) -> u32:
+	facets no_gc, fuel
+	var n=model_take(edit m:, width: 64)
+	while n!=0 and m[1]==0:
+		let p=model_row(edit m:, head: writes, n: 5)
+		if p==0: return 0
+		m[p+1]=model_take(edit m:, width: 16)
+		m[p+2]=model_take(edit m:, width: 63)
+		let wrote61=model_source(edit m:, p: p+3)
+		n-=1
+	n=model_take(edit m:, width: 64)
+	while n!=0 and m[1]==0:
+		let e=model_intent(edit m:)
+		let wrote66=model_append(edit m:, head: effects, value: as_u64(e))
+		n-=1
+	return model_finish(edit m:)
+
+fn model_proposal_text(edit m: Slice[u64], writes: u32, effects: u32) -> u32:
+	facets no_gc, fuel
+	let wrote70=model_num(edit m:, v: as_u64(model_count(m:, head: writes)))
+	var p=model_ptr(m:, i: writes)
+	while p!=0:
+		let wrote73=model_space(edit m:, v: m[p+1])
+		let wrote74=model_put(edit m:, c: 32)
+		let wrote75=model_signed(edit m:, v: m[p+2])
+		let wrote76=model_source_text(edit m:, p: p+3)
+		p=model_ptr(m:, i: p)
+	let wrote78=model_space(edit m:, v: as_u64(model_count(m:, head: effects)))
+	p=model_ptr(m:, i: effects)
+	while p!=0:
+		let wrote81=model_intent_text(edit m:, p: model_ptr(m:, i: p+1))
+		p=model_ptr(m:, i: p)
+	return 0
+
+fn model_pairs_text(edit m: Slice[u64], head: u32) -> u32:
+	facets no_gc, fuel
+	var p=model_ptr(m:, i: head)
+	while p!=0:
+		if p!=model_ptr(m:, i: head):
+			let wrote88=model_put(edit m:, c: 32)
+		let wrote89=model_num(edit m:, v: m[p+1])
+		let wrote90=model_put(edit m:, c: 32)
+		let wrote91=model_signed(edit m:, v: m[p+2])
+		p=model_ptr(m:, i: p)
+	return 0
+
+fn model_list_text(edit m: Slice[u64], head: u32) -> u32:
+	facets no_gc, fuel
+	let wrote95=model_num(edit m:, v: as_u64(model_count(m:, head:)))
+	var p=model_ptr(m:, i: head)
+	while p!=0:
+		let wrote98=model_space(edit m:, v: m[p+1])
+		p=model_ptr(m:, i: p)
+	return 0

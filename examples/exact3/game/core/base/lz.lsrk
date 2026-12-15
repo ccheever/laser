@@ -4,6 +4,14 @@ const GC_LZ_MIN_BYTES: u32=512
 const GC_LZ_MAX_DECODED: u32=268435456
 const GC_LZ_EMPTY: u32=4294967295
 
+// The Rust interface can receive a slice wider than a wire length.
+// Decide eligibility before converting the host loan to K's u32 length.
+@export_abi
+pub fn gc_lz_candidate(raw_bytes: u64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return raw_bytes>=as_u64(GC_LZ_MIN_BYTES) and raw_bytes<=4294967295
+
 fn gc_lz_success(length: u32) -> GcBlockResult:
 	facets no_gc
 	return GcBlockResult(status: GC_BLOCK_OK, at: 0, length:)
@@ -76,7 +84,7 @@ pub fn gc_lz_compress(src: Slice[u8], edit dst: Slice[u8]) -> GcBlockResult:
 	facets no_gc, fuel
 	certify no_alloc
 	let size=src.len
-	if size<GC_LZ_MIN_BYTES: return gc_lz_raw()
+	if not gc_lz_candidate(as_u64(size)): return gc_lz_raw()
 	let limit=size-(size>>3)
 	if dst.len<4: return gc_lz_full()
 	for j in 0..<4:

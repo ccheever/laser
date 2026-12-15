@@ -1,0 +1,84 @@
+turn<=zero	turn<zero	validate	7 25 26
+n<4	n<3	validate	42 43
+a.x*b.y-a.y*b.x	a.x*b.y+a.y*b.x	validate	0 6
+if kind!=2: return vel	if kind==2: return vel	accelerate	2
+spin: angular*i	spin: angular*m	sync	1
+if swept:	if not swept:	drift	0 1 2 3 4 5
+gm_abs(gm_q_length(q)-one)>tolerance	gm_abs(gm_q_length(q)-one)<tolerance	planar	0
+radius+gm_v2_length(centre)	radius-gm_v2_length(centre)	sweep_motion	1 2
+mass+a.x*u.y+b.x*v.y	mass+a.x*u.y-b.x*v.y	refresh	0
+xx*yy-xy*xy	xx*yy+xy*xy	normal	0
+vn < -threshold	vn > -threshold	capture	3 4
+if gap>next-scale	if gap>=next-scale	bounce	2
+seed-s.mass*(v+s.bias)	seed-s.mass*(v-s.bias)	solve	5 10 11 12 13 15
+spin: b.spin+sign*b.inertia*torque	spin: b.spin-sign*b.inertia*torque	apply	0 1
+held=held+(b-a)/k	held=held-(b-a)/k	resist	1 2
+as_u64(rows)*572	as_u64(rows)*571	wide_bytes	1
+as_u64(count)*2	as_u64(count)*3	width	0
+if not swept or joint	if swept or joint	bears_load	0
+t.y=t.y*zero	t.y=t.y+zero	warm	1
+c*x-s*y	c*x+s*y	query_point	0
+on_a&mask_b	on_a&mask_a	allows	2
+angle, b: two	angle, b: zero	predict	1 2 3
+lo, b: margin	hi, b: margin	bounds	2
+disk+rect	disk-rect	moment	6
+polar/twelve	polar/three	moment	9
+start: i+1	start: i+2	part	4
+if t>one	if t<one	closest	1 2
+if d>best	if d<best	turn	1
+if x.closing: gap.x=geom.x	if not x.closing: gap.x=geom.x	record_contact	0 1 8
+rate.x=inf	rate.x=threshold	response	0
+own+weight*(d.x*d.x+d.y*d.y)	own+weight*(d.x*d.x-d.y*d.y)	mass	3 4
+area=f64_to_f32(f32_to_f64(density)*	area=f64_to_f32(f32_to_f64(density)/	mass	4
+inverse>=zero	inverse>zero	validate_mass	0 1
+one/inverse	inverse*one	inertia	0 1 2 3
+127-exponent	127+exponent	mass_scale	0 1 2
+v: p2_zero(linear)	v: linear	velocity	0
+gm_abs(angle)<	gm_abs(angle)<=	integrate	0 4
+raw==1	raw==2	feature	1
+gm_abs(dist-old)>eps	gm_abs(dist-old)>=eps	merge_choice	2
+if u<low	if u>low	extremes	1 2
+stride: 192	stride: 191	charge	9 12 15 18
+if b!=0: return P2Charge	if b==0: return P2Charge	charge	15 18
+if next>limit	if next>=limit	cardinality	0 4
+was and present and discontinuous	was and present and not discontinuous	observation	6 7
+moving_a or moving_b	moving_a and moving_b	pair_flags	4 5
+if swept and radius	if not swept and radius	anchor	2 3
+limit=mu*x	limit=mu+x	seed	1 2 3 4
+b: tangent, h: spin	b: tangent, h: -spin	carrier	0
+gm_abs(spin)*h	gm_abs(spin)+h	displacement	1
+left: 24	left: 23	bracket	0
+left: 7	left: 6	bracket	25 26 27 28 29 30 31 32 33 34
+error<=a+b	error<a+b	clearance	2 4
+room<p2_positive(beta)*left	room<=p2_positive(beta)*left	clear_path	0 1
+sigma<=zero and not floor	sigma<=zero and floor	search_step	0 3 4 7 8
+advances==budget	advances!=budget	search_step	2 5 6 9 13
+if not active: return	if active: return	lane	0 2 4
+one-two*q.z*q.z	one+two*q.z*q.z	basis	1 2
+target or (kind	target and (kind	awake	0 1 2
+target and (spin	target or (spin	moving	0 1 2 3 4 5 6 7
+return pc_canonical_quat(q)	return GMQuat(x: q.x, y: q.y, z: q.z, w: -q.w)	canonical	1
+a.x*b.y-a.y*b.x	a.x*b.y+a.y*b.x	cross	1 2
+r.x*v.x-r.y*v.y	r.x*v.x+r.y*v.y	rotate	1 2
+y: -r.y	y: r.y	unrotate	1 2
+count-3	count-2	parts	0 1 2 3 4 5
+gm_v2_add(a: origin, b: p2_rotate	gm_v2_add(a: rot, b: p2_rotate	place	1 2 3
+mass+a.x*u.x+b.x*v.x	mass+a.x*u.x-b.x*v.x	axis	0
+dv+axis.b.x*b.spin	dv-axis.b.x*b.spin	speed	0 1 2
+axis.diag.x*j.x+j.y*axis.off	axis.diag.x*j.x-j.y*axis.off	product	0
+if score>best:	if score>=best:	support	5 6 7 8 9
+if gap>best.gap:	if gap<best.gap:	patch	0 1 2
+if hi>lo:	if hi<lo:	patch	20 21 22
+normal, b: gm_v2_sub(a: v	normal, b: gm_v2_add(a: v	patch	8 10 11 15
+edge*2	edge*3	patch	72 73 78 79 80 81 82 83
+if front.gap==zero	if front.gap!=zero	patch	108 109 110
+result.bounded=true	result.bounded=false	sweep_patch	2 6
+if p.count>0: p.first	if p.count==0: p.first	obstacle	0 4 7 8 11 16 20 24 25 26 27
+if clipped.count>0	if clipped.count==0	obstacle	24 25 26 27 30 34
+if x<y: roots[y]=x	if x>y: roots[y]=x	schedule	16 19
+if open.count==4:	if open.count==3:	schedule	34
+if rows[id*12+9]!=0	if rows[id*12+9]==0	schedule	16
+span<=4096	span<=1	schedule	16 25
+plan.charge=used	plan.charge=0	schedule	16
+if forced or rolls	if forced or not rolls	schedule	16
+if open.count==1: groups	if open.count==2: groups	schedule	16

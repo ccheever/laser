@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/looks.rs,1222,src,partial,2,looks/decisions.lsrk looks/tracks.lsrk looks/rows.lsrk looks/transaction.lsrk looks/proof.lsrk,Token rows and K track requests for scalar and colour fields. Rust owns open Lerp and frame storage
+game/core/src/publish.rs,509,src,partial,2,looks/limit.lsrk looks/name_work.lsrk looks/publish.lsrk,Shape limit and K projection edits including moved slots and births. Rust owns Data codecs and host handles
+game/core/src/publish/name_work.rs,123,src,complete,3,looks/name_work.lsrk,Runtime K search and work including both diagnostic seeds
+game/core/src/restarts.rs,218,src,complete,3,looks/restarts.lsrk,Runtime K lazy activation and restore window including separate diagnostic seed
+game/core/src/tests/look_proof.rs,189,test,replayed,2,looks/proof.lsrk looks/oracle/proof_tests.lsrk looks/oracle/fixtures.lsrk,Ten proof seeds plus clone and repack using immediate storage edits
+game/core/src/tests/present_publication.rs,245,test,replayed,2,looks/oracle/incremental.lsrk looks/transaction.lsrk,Both birth traces and all eight counter cases. ProbeScene specialization uses captured deltas. Frame dependencies remain Rust
+game/core/src/tests/present_retirement.rs,160,test,replayed,2,looks/transaction.lsrk looks/oracle/retirement.lsrk looks/oracle/proof_tests.lsrk,All sizes and removal paths including bulk seed. K models each failed Drop by status
+game/core/src/tests/present_values.rs,71,test,replayed,2,looks/transaction.lsrk looks/oracle/fixtures.lsrk,Counted field claims at both sizes including copy seed
+game/core/tests/hints.rs,124,test,replayed,2,looks/oracle/row_tests.lsrk looks/rows.lsrk looks/transaction.lsrk,Original game and extended two-present windows
+game/core/tests/publications.rs,102,test,replayed,2,looks/publish.lsrk looks/oracle/fixtures.lsrk,HUD typed shape and byte reads including missing name and both mismatch diagnostics
+game/core/tests/spare.rs,191,test,replayed,2,looks/oracle/spare.lsrk,Held range specialization for every batch and measurement input. Compares counts and seeded refusal. General index remains Rust

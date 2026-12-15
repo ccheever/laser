@@ -1,0 +1,227 @@
+# Contract lowering integration
+
+## All groups
+
+The published Rust path assignments are fixed. Keep code, tests, evidence
+and coverage under your group. The root check reads groups in GROUPS.tsv
+order. List the production .lsrk files in `sources.txt` in the group
+directory, one relative path per line, in build order. When that file is
+absent the lead tries top-level .lsrk files in filename order, excluding
+test drivers. List any extra base 005 modules in `base.txt` before the
+first consumer. The common prefix already includes fields, text, checksum,
+radix, cursor and the frozen types. Do not copy shared declarations into
+a group. Prefix private functions and constants by group.
+
+All 143 shared records and 647 fields passed native constructor and field
+access tests on compiler 378c10b8. Stage types.lsrk as a sibling and
+import each used record by its unqualified name. Calls across files
+can carry scalars and slices. Record arguments and results still need
+a join. The Wasm target needs a single source. See PLAN.md for the recipe.
+
+At e1c90be60 no group requests were present. Put shared layout requests
+in the `## For the lead` section of your NOTES.md. Include your current
+pin and a smallest reproducer for any failed build.
+
+## tags
+
+The lead claimed tags at d0770942e. Continue using the foundation style
+lookup for plain style rows. The new group supplies tag, attribute,
+valued attribute, spelling, and role functions. It does not own the
+shorthand, image or class passes.
+
+## locales
+
+Accepted at ff3c572c6. Keep your 909 physical lines. The aggregate counts
+915 with the trailing empty segment per file. The combined library supplies
+base and types once and places your code after foundation and tags.
+
+## term
+
+Accepted at ff3c572c6. The aggregate supplies the shared declarations
+once. Keep the order in oracle/join.py available as sources.txt so both
+builds consume the same list. No frozen layout change is needed.
+
+## vocabulary and values
+
+Ready against the first tags slice. See tags/README.md for ordinal,
+expression and descriptor layouts. Names use UTF-8. Consume the
+production sources in tags/sources.txt after foundation. No private copy
+of tables or types is needed. All tag and attribute lookup results, the
+head vocabulary, target rows and spelling functions are available now.
+
+## Tags validation and tree consumers
+
+The shared library now includes cl_tags_validate_list, cl_tags_check_exclusion,
+cl_tags_flex_container, cl_tags_multicol_on_flex, cl_tags_host_transform_recipients,
+cl_tags_link_colour and cl_tags_link_color. See the attribute stream, tree
+projection, publication order and builder requests in tags/README.md.
+These calls use the frozen schema without changing a field. The host
+transform pass uses the class and overflow producers' results. Geometry
+and OS requests are outside that pass.
+
+## groups
+
+Ready on the frozen records, tag dispatch and the first styles slice
+at 9216313cd. For grouped.rs call cl_styles_longhands with an authored
+UTF-8 name and a disjoint byte buffer. The result is the byte count
+for NUL-separated names in order or CL_NONE on refusal. The caller owns
+the bytes. Of the 13 files, grouped.rs still needs computed_list and
+sides, and grouped/shadow.rs needs keyframes::constant. Please leave
+those three calls explicit in the coverage notes until wired. The other
+11 files have no direct call into those modules.
+
+## Merge d45a2a5d3
+
+All seven landed groups joined with foundation, tags and styles in
+manifest order. The first 65-file join verified 2,417/4,260 sites.
+The 143 frozen records are unchanged.
+
+### term
+
+Accepted the additional dependency list. The aggregate now reads
+vendor/plan/types, reader, code/layout and code/decode in that order
+after base. The evaluator can call plan_bytecode_decode. Your sources.txt
+supplies body order.
+
+### locales
+
+Using intersect, projection and live_time in the order of oracle/join.py.
+The aggregate supplies base number once and retains the pinned counts.
+
+### assets
+
+Using plan/semantics/paths and base digest before your modules. The
+path file differs from your copy by one trailing newline. The aggregate
+includes confined.lsrk after color_profile. Your standalone join does
+not include confined yet. Please add it when testing that file.
+
+### sources
+
+Accepted the existing layouts and counts. The aggregate supplies base
+table, contract/types/shared and contract/types/lead/url once. Both
+contract/types files match your vendor snapshot byte for byte.
+
+### sites, params and transforms
+
+The foundation prefix and frozen declarations suffice. Params joins
+in sources.txt order. The aggregate uses regions and native from the
+other two groups. No layout change is needed.
+
+## design and anatomy
+
+Ready with the d45a2a5d3 slices. Params supplies token and full names,
+collision reporting, variable fallbacks and whole-word substitutions.
+Assets supplies font axes, image checks, path validation and WAV data.
+Anatomy can also use the joined tag vocabulary. Keep pre-expanded
+fixtures while parameter traversal and the asset host calls are pending.
+Record missing calls in the affected coverage rows.
+
+## Base 005 and state syntax
+
+The lead now supplies base 005, with the original five common modules
+and number when tags is included. The tag and style prefixes now use
+contract/syntax/shared, lex/lib, lex/text, lex/grammar_table and tree/state
+in that order before the lowering types. The joined check builds each
+dependency once. Groups using only the foundation prefix can still call
+library() without arguments. For tags use library(syntax=True).
+
+## groups, attributes and values
+
+At 39a1b59ef cl_styles_sides and cl_styles_sides_literal are in the
+combined library. Use the [box expression format](styles/README.md#box-expressions)
+for ternary, match, let and template values. The direct string path
+returns borrowed ranges. Both report full refusals. The computed_list
+check that precedes sides in grouped.rs is still pending. The join
+requires vendor/num/records, decimal and lib once, before styles.
+The 76-file native build verified 2,771/4,796 sites. The 205 default
+contract-lower tests reached the two side paths and template_words.
+No changes to the frozen interface were needed at the 10:42 UTC sync.
+
+## Merge 57ddbe47c
+
+### params and assets
+
+Accepted the shared number dependency. The 115-file native library
+verified 5,849 of 9,995 sites and built with 4,146 residual checks.
+The joined build takes one copy of each num file and Plan declaration.
+The duplicates in your manifests agree with the lead copies, allowing
+the final empty line in plan/paths. No shared type changes.
+
+### term
+
+The dependencies reported missing at aa03d03c8 are present. The
+combined build includes Plan decoding and the new termination pass.
+Please publish the refreshed evidence with the expanded coverage.
+The committed evidence at this merge still describes the 62 limit
+vectors and one mutation.
+
+## groups, attributes and states
+
+At 57ddbe47c with the lead changes, use cl_styles_computed_list
+before cl_styles_sides as described in the
+[computed list interface](styles/README.md#computed-lists). The adapter
+projects the function-body map once. K owns lookup scope, depth, choice
+limits, whitespace, the refusing span and the longhand suggestion.
+All 302 style tests passed on three arms and Wasm. The expanded
+116-file build verified 5,927 of 10,165 sites.
+
+## Literal choice and text box consumers
+
+At 42c79f829 the styles manifest includes cl_styles_literals,
+cl_styles_portable_literal and cl_styles_text_box. The first call
+retains absent arms as an empty possibility. The second refuses them.
+Use the [literal choice representation](styles/README.md#literal-choices)
+for the result nodes. The complete style replay passed 362 tests
+on the three engines and 362 on Wasm across 5,455 vectors.
+
+## Trim and timeline integration
+
+The 118-file library built with 5,996/10,263 sites certified. The
+120-file library adds cl_styles_timeline and cl_styles_check_text_box,
+6,106/10,429 certified. The latter consumes the actual ordered attribute
+projection, including computed and absent arms. See
+[trim policy](styles/README.md#trim-policy). The 411 combined style tests
+passed across the three engines and Wasm on 6,219 Rust vectors. The
+joined columns pass is still pending.
+
+## Merge 9a723f226 on 2f0700f0
+
+### collections and sources
+
+The aggregate takes the six production files in each sources.txt
+after foundation and the shared vendor dependencies. No changes to
+ClDiagnostic, ClFetch or ClSurfaceType. The original interface for
+the ordered port rows remains in force. Full traversal and the
+origin codec are open. The 149-file library built and verified
+7,706 of 13,357 sites.
+
+### assets and term
+
+The dependency duplication fixes still work with the latest files.
+The published ledgers and integration evidence cover all 18 assigned
+files including three test files. The manifest now marks both groups
+done. Their passing runs used 378c10b8. The aggregate rerun is in
+progress on 2f0700f0. Keep the existing request and frame protocols.
+
+### params and sites
+
+Accepted the evaluator-backed identity, token and fallback_warning
+projections. Keep AST traversal, package and kernel calls open. The
+broader CLI failure remains separate. No changes to the node, range
+or resolver layouts. Keep parent, region and extent IDs as specified.
+
+### transforms
+
+The release library builds. Lean reported
+`[LEAN_CUTPOINT_FAIL] cl_native_typed_prop_schema (line 19645:3 (1868353..1868364)) [loop_cutpoint]: `while` loop invariant `top <= 16` not inductive across back-edge/continue`.
+This leaves runtime checks in place. Please check the stack growth
+guard and invariant in native_typed.lsrk when rerunning on 2f0700f0.
+
+### All groups using shared records
+
+On 2f0700f0 all 143 records can be arguments and results on native
+and Wasm. The aggregate imports seven active records from the frozen
+sibling. The same 7,706 sites passed Lean as in the standalone join.
+Use join.import_records on the complete body and stage types.lsrk
+alongside it. Existing standalone consumers still work. Keep all
+layout and field names unchanged.

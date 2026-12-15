@@ -1,0 +1,194 @@
+// Canonical serde field order. The independent validator reads exactly
+// these bytes before any certificate can enter a result or the cache.
+fn cc_quote(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,a: u32) -> u32:
+	facets no_gc, fuel
+	let done3=cv_quote(edit d:, edit w:)
+	let limit4=h[a]
+	for i in 0..<limit4:
+		let done5=cv_char(edit d:, edit w:, b: h[a+1+i])
+	let done6=cv_quote(edit d:, edit w:)
+	return 1
+
+fn cc_truth(edit d: Slice[u8],edit w: cv_Writer,v: u32) -> bool:
+	facets no_gc, fuel
+	if v!=0: return cv_put(edit d:, edit w:, t: b"true")
+	return cv_put(edit d:, edit w:, t: b"false")
+
+fn cc_interval(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,a: u32) -> bool:
+	facets no_gc, fuel
+	if a==0: return cv_put(edit d:, edit w:, t: b"null")
+	let done15=cv_put(edit d:, edit w:, t: b"[")
+	let done16=cv_print(edit d:, edit w:, v: cc_w(h:, a: h[a]))
+	let done17=cv_put(edit d:, edit w:, t: b",")
+	let done18=cv_print(edit d:, edit w:, v: cc_w(h:, a: h[a+1]))
+	return cv_put(edit d:, edit w:, t: b"]")
+
+fn cc_write_domain(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,a: u32) -> bool:
+	facets no_gc, fuel
+	let done22=cv_put(edit d:, edit w:, t: b"{\"name\":")
+	let done23=cc_quote(h:, edit d:, edit w:, a: h[a])
+	let done24=cv_put(edit d:, edit w:, t: b",\"proven_finite\":")
+	let done25=cc_truth(edit d:, edit w:, v: h[a+1])
+	let done26=cv_put(edit d:, edit w:, t: b",\"proven_integral\":")
+	let done27=cc_truth(edit d:, edit w:, v: h[a+2])
+	let done28=cv_put(edit d:, edit w:, t: b",\"bounds\":")
+	let done29=cc_interval(h:, edit d:, edit w:, a: h[a+3])
+	return cv_put(edit d:, edit w:, t: b"}")
+
+fn cc_write_safe(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,a: u32) -> bool:
+	facets no_gc, fuel
+	let done33=cv_put(edit d:, edit w:, t: b"{\"op\":")
+	if h[a]==0: let done34=cv_put(edit d:, edit w:, t: b"\"Add\"")
+	if h[a]==1: let done35=cv_put(edit d:, edit w:, t: b"\"Sub\"")
+	if h[a]==2:
+		let done37=cv_put(edit d:, edit w:, t: b"{\"MulConst\":")
+		let done38=cv_print(edit d:, edit w:, v: cc_w(h:, a: h[a+6]))
+		let done39=cv_put(edit d:, edit w:, t: b"}")
+	let done40=cv_put(edit d:, edit w:, t: b",\"lhs_var\":")
+	let done41=cc_quote(h:, edit d:, edit w:, a: h[a+1])
+	let done42=cv_put(edit d:, edit w:, t: b",\"rhs_var\":")
+	if h[a+2]==0: let done43=cv_put(edit d:, edit w:, t: b"null")
+	else: let done44=cc_quote(h:, edit d:, edit w:, a: h[a+2])
+	let done45=cv_put(edit d:, edit w:, t: b",\"lhs\":")
+	let done46=cc_interval(h:, edit d:, edit w:, a: h[a+3])
+	let done47=cv_put(edit d:, edit w:, t: b",\"rhs\":")
+	let done48=cc_interval(h:, edit d:, edit w:, a: h[a+4])
+	let done49=cv_put(edit d:, edit w:, t: b",\"out\":")
+	let done50=cc_interval(h:, edit d:, edit w:, a: h[a+5])
+	return cv_put(edit d:, edit w:, t: b"}")
+
+fn cc_unsigned(edit d: Slice[u8],edit w: cv_Writer,x: cv_Wide) -> bool:
+	facets no_gc, fuel
+	if x.hi<cv_SIGN: return cv_print(edit d:, edit w:, v: x)
+	var a=x
+	var digits: FixedArray[u8, 39]=fixed_new()
+	var i: u32=0
+	while not cv_zero(a):
+		let r=cc_udiv(x: a, y: cv_small(10), remainder: true)
+		digits[i]=as_u8(48+as_u32(r.lo))
+		a=cc_udiv(x: a, y: cv_small(10), remainder: false)
+		i+=1
+	while i!=0:
+		i-=1
+		let done65=cv_byte(edit d:, edit w:, b: as_u32(digits[i]))
+	return true
+
+fn cc_terms(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,terms: u32,weights: bool) -> bool:
+	facets no_gc, fuel
+	var p=terms
+	let done70=cv_put(edit d:, edit w:, t: b"[")
+	while p!=0:
+		if p!=terms: let done72=cv_put(edit d:, edit w:, t: b",")
+		let done73=cv_put(edit d:, edit w:, t: b"[")
+		if weights: let done74=cv_dec(edit d:, edit w:, v: as_u64(h[p]))
+		else: let done75=cc_quote(h:, edit d:, edit w:, a: h[p])
+		let done76=cv_put(edit d:, edit w:, t: b",")
+		let x=cc_w(h:, a: h[p+1])
+		if weights: let done78=cc_unsigned(edit d:, edit w:, x:)
+		else: let done79=cv_print(edit d:, edit w:, v: x)
+		let done80=cv_put(edit d:, edit w:, t: b"]")
+		p=h[p+2]
+	return cv_put(edit d:, edit w:, t: b"]")
+
+fn cc_list(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,rows,kind: u32) -> bool:
+	facets no_gc, fuel
+	var p=rows
+	let done86=cv_put(edit d:, edit w:, t: b"[")
+	while p!=0:
+		if p!=rows: let done88=cv_put(edit d:, edit w:, t: b",")
+		let a=h[p]
+		if kind==0: let done90=cc_write_domain(h:, edit d:, edit w:, a:)
+		if kind==1:
+			let done92=cv_put(edit d:, edit w:, t: b"{\"terms\":")
+			let done93=cc_terms(h:, edit d:, edit w:, terms: h[a+1], weights: false)
+			let done94=cv_put(edit d:, edit w:, t: b",\"rhs\":")
+			let done95=cv_print(edit d:, edit w:, v: cc_w(h:, a: h[a]))
+			let done96=cv_put(edit d:, edit w:, t: b"}")
+		if kind>=2 and kind<=4:
+			let done98=cv_put(edit d:, edit w:, t: b"[")
+			let done99=cc_quote(h:, edit d:, edit w:, a: h[a])
+			let done100=cv_put(edit d:, edit w:, t: b",")
+			if kind==2: let done101=cc_truth(edit d:, edit w:, v: h[a+1])
+			else: let done102=cc_quote(h:, edit d:, edit w:, a: h[a+1])
+			let done103=cv_put(edit d:, edit w:, t: b"]")
+		if kind==5: let done104=cc_write_safe(h:, edit d:, edit w:, a:)
+		if kind==6: let done105=cc_quote(h:, edit d:, edit w:, a:)
+		p=h[p+1]
+	return cv_put(edit d:, edit w:, t: b"]")
+
+fn cc_serialize(h: Slice[u32],edit d: Slice[u8],edit w: cv_Writer,st,ob,kind,a: u32) -> bool:
+	facets no_gc, fuel
+	let done110=cv_put(edit d:, edit w:, t: b"{\"obligation\":")
+	let done111=cc_quote(h:, edit d:, edit w:, a: ob)
+	let done112=cv_put(edit d:, edit w:, t: b",\"ir_digest\":")
+	let done113=cc_quote(h:, edit d:, edit w:, a: h[8])
+	let done114=cv_put(edit d:, edit w:, t: b",\"claim_digest\":")
+	let done115=cc_quote(h:, edit d:, edit w:, a: h[9])
+	let done116=cv_put(edit d:, edit w:, t: b",\"step_limit\":")
+	let done117=cv_dec(edit d:, edit w:, v: cc_u64(h:, a: 10))
+	let done118=cv_put(edit d:, edit w:, t: b",\"checker_version\":")
+	let done119=cv_dec(edit d:, edit w:, v: as_u64(cc_VERSION))
+	let done120=cv_put(edit d:, edit w:, t: b",\"domains\":")
+	let done121=cc_list(h:, edit d:, edit w:, rows: h[st], kind: 0)
+	let done122=cv_put(edit d:, edit w:, t: b",\"base_ineqs\":")
+	let done123=cc_list(h:, edit d:, edit w:, rows: h[st+1], kind: 1)
+	let done124=cv_put(edit d:, edit w:, t: b",\"base_bools\":")
+	let done125=cc_list(h:, edit d:, edit w:, rows: h[st+2], kind: 2)
+	let done126=cv_put(edit d:, edit w:, t: b",\"base_eqs\":")
+	let done127=cc_list(h:, edit d:, edit w:, rows: h[st+3], kind: 3)
+	let done128=cv_put(edit d:, edit w:, t: b",\"base_neqs\":")
+	let done129=cc_list(h:, edit d:, edit w:, rows: h[st+4], kind: 4)
+	let done130=cv_put(edit d:, edit w:, t: b",\"root\":")
+	if h[st+5]!=0:
+		let done132=cv_put(edit d:, edit w:, t: b"{\"SafeArith\":[")
+		let done133=cc_list(h:, edit d:, edit w:, rows: h[st+5], kind: 5)
+		let done134=cv_put(edit d:, edit w:, t: b",")
+	if kind==0:
+		let done136=cv_put(edit d:, edit w:, t: b"{\"Farkas\":")
+		let done137=cc_terms(h:, edit d:, edit w:, terms: a, weights: true)
+	if kind==1:
+		let done139=cv_put(edit d:, edit w:, t: b"{\"BoolContradiction\":")
+		let done140=cc_quote(h:, edit d:, edit w:, a:)
+	if kind==2:
+		let done142=cv_put(edit d:, edit w:, t: b"{\"Equality\":[")
+		let done143=cc_quote(h:, edit d:, edit w:, a: h[a])
+		let done144=cv_put(edit d:, edit w:, t: b",")
+		let done145=cc_quote(h:, edit d:, edit w:, a: h[a+1])
+		let done146=cv_put(edit d:, edit w:, t: b"]")
+	if kind==3:
+		let done148=cv_put(edit d:, edit w:, t: b"{\"FrameOnlyWrites\":{\"allowed\":")
+		let done149=cc_list(h:, edit d:, edit w:, rows: h[a], kind: 6)
+		let done150=cv_put(edit d:, edit w:, t: b",\"writes\":")
+		let done151=cc_list(h:, edit d:, edit w:, rows: h[a+1], kind: 6)
+		let done152=cv_put(edit d:, edit w:, t: b"}")
+	let done153=cv_put(edit d:, edit w:, t: b"}")
+	if h[st+5]!=0: let done154=cv_put(edit d:, edit w:, t: b"]}")
+	return cv_put(edit d:, edit w:, t: b"}")
+
+fn cc_check(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],st,ob,kind,a: u32) -> u32:
+	facets no_gc, fuel
+	for i in 1..<6:
+		h[st+i]=cc_reverse(edit h:, x: h[st+i])
+	if h[2]!=0: return 0
+	var w=cv_Writer(n: 0,escape: false)
+	let done162=cc_serialize(h:, edit d: tmp, edit w:, st:, ob:, kind:, a:)
+	if w.n>as_u64(tmp.len):
+		h[2]=1
+		return 0
+	let bytes=tmp.take(as_u32(w.n))
+	let parsed=cv_parse(t: bytes, edit s: check)
+	if parsed==0: return cc_error(edit h:, t: b"invalid certificate encoding")
+	if parsed==1 or check[6]>check.len/3:
+		h[2]=1
+		return 0
+	var ew=cv_Writer(n: 0,escape: false)
+	if not cv_validate(edit d: errors, edit w: ew, edit s: check):
+		if ew.n>as_u64(errors.len):
+			h[2]=1
+			return 0
+		let msg=cc_str(edit h:, t: errors.take(as_u32(ew.n)))
+		if kind==3: h[3]=msg
+		else: h[3]=cc_wrap(edit h:, left: b"validator: ", a: msg, right: b"")
+		return 0
+	if h[12]==0: h[7]=cc_pair(edit h:, a: cc_str(edit h:, t: bytes), b: h[7])
+	return 1

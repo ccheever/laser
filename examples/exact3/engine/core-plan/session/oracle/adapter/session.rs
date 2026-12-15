@@ -1,0 +1,384 @@
+// The Session still exposes the clock to Rust's unported graph. The
+// corresponding Rust fields cache the K result after each publication.
+use super::SlotId;
+use alloc::rc::Rc;
+use core::cell::RefCell;
+
+#[allow(unused_imports, dead_code)]
+pub(super) mod native {
+    include!(concat!(env!("OUT_DIR"), "/session.rs"));
+}
+
+#[derive(Clone)]
+pub(super) struct Port(Rc<RefCell<native::host::Session>>);
+
+impl Port {
+    pub(super) fn new() -> Self {
+        let mut host = native::host::Session::new(1).unwrap();
+        host.create(0).unwrap();
+        Self(Rc::new(RefCell::new(host)))
+    }
+    pub(super) fn call(&self, op: u32, msg: &mut [u64; 10]) -> u32 {
+        self.0.borrow_mut().send(0, op, &[], &[], msg).unwrap()
+    }
+    pub(super) fn launch(&self, now: f64, column: bool, needs: bool, selection: u32) -> bool {
+        let mut msg = [0; 10];
+        msg[..4].copy_from_slice(&[now.to_bits(), column as u64, needs as u64, selection as u64]);
+        assert_eq!(self.call(0, &mut msg), 0);
+        msg[1] != 0
+    }
+    pub(super) fn time(&self) -> f64 {
+        let mut msg = [0; 10];
+        assert_eq!(self.call(1, &mut msg), 0);
+        f64::from_bits(msg[0])
+    }
+    pub(super) fn anchor(&self, op: u32, parent: SlotId, child: u32) -> Option<u32> {
+        let mut msg = [0; 10];
+        msg[0] = (parent.generation as u64) << 32 | parent.slot as u64;
+        msg[1] = child as u64;
+        assert_eq!(self.call(op, &mut msg), 0);
+        (msg[0] != 0).then_some(msg[1] as u32)
+    }
+}
+
+// The state cache provides Rust's borrowed &[String]. Only CpSession
+// decides membership, order, duplicate handling and the close result.
+impl Port {
+    pub(super) fn modal(&self, id: &str, show: bool, cache: &mut Vec<String>) -> bool {
+        let mut msg = [0; 10];
+        let op = if show { 6 } else { 7 };
+        let code = self
+            .0
+            .borrow_mut()
+            .send(0, op, id.as_bytes(), &[], &mut msg)
+            .unwrap();
+        assert_eq!(code, 0);
+        let found = msg[0] != 0;
+        let mut rows = Vec::new();
+        loop {
+            let mut words = Vec::new();
+            loop {
+                msg = [0; 10];
+                msg[0] = rows.len() as u64;
+                msg[1] = words.len() as u64;
+                assert_eq!(self.call(8, &mut msg), 0);
+                let width = msg[1] as usize;
+                if width == 0 {
+                    assert_eq!(rows.len() as u64, msg[0]);
+                    *cache = rows;
+                    return found;
+                }
+                let take = (width - words.len()).min(8);
+                words.extend_from_slice(&msg[2..2 + take]);
+                if words.len() == width {
+                    break;
+                }
+            }
+            let size = (words[0] >> 32) as usize;
+            let mut bytes: Vec<u8> = words[1..].iter().flat_map(|w| w.to_le_bytes()).collect();
+            bytes.truncate(size);
+            rows.push(String::from_utf8(bytes).unwrap());
+        }
+    }
+}
+
+// The graph remains the owner of publication. Offer the K writer a
+// synchronous snapshot only when every slot and parameter is numeric.
+#[cfg(not(exact_core_no_std))]
+pub(super) fn number_action(
+    plan: &super::Plan,
+    state: &super::State,
+    id: super::ActionsId,
+    params: &[super::Value],
+    writes: &mut Vec<(super::SlotsId, super::Value)>,
+) -> bool {
+    use super::{SlotsId, Value};
+    let action = &plan.actions[id.0 as usize];
+    let mut initial = [0u64; 256];
+    let mut args = [0u64; 512];
+    let n = plan.slots.len();
+    if n == 0 || n > initial.len() || params.len() + action.writes.len as usize > args.len() {
+        return false;
+    }
+    for (i, bits) in initial[..n].iter_mut().enumerate() {
+        let slot = &state.graph.slots[i];
+        if slot.cell.is_none() {
+            return false;
+        }
+        let Some(value) = slot.value.as_number() else {
+            return false;
+        };
+        *bits = value.to_bits();
+    }
+    for (slot, value) in &state.pending_direct_slots {
+        let Some(bits) = initial[..n].get_mut(slot.0 as usize) else {
+            return false;
+        };
+        let Some(value) = value.as_number() else {
+            return false;
+        };
+        *bits = value.to_bits();
+    }
+    for (i, value) in params.iter().enumerate() {
+        let Some(value) = value.as_number() else {
+            return false;
+        };
+        args[i] = value.to_bits();
+    }
+    let mut used = params.len();
+    for i in action.writes.iter() {
+        args[used] = plan.write(i).slot.0.into();
+        used += 1;
+    }
+    let mut msg = [
+        id.0.into(),
+        plan.actions.len() as u64,
+        action.params.len.into(),
+        params.len() as u64,
+    ];
+    let mut stores = [0u64; 768];
+    let status = native::ffi::cp_session_intents(
+        plan.code(action.body),
+        &initial[..n],
+        &args[..used],
+        &mut msg,
+        &mut stores,
+    )
+    .unwrap();
+    if status != 0 {
+        return false;
+    }
+    let mut pcs = state.last_write_pcs.borrow_mut();
+    for row in stores[..msg[0] as usize * 3].chunks_exact(3) {
+        let slot = SlotsId(row[0] as u32);
+        writes.push((slot, Value::Number(f64::from_bits(row[1]))));
+        pcs.push((slot, row[2]));
+    }
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K action {} stores {}", id.0, msg[0]);
+    }
+    true
+}
+
+// Marshal the borrowed UTF-8 pool. Only K decides which source
+// indices survive this commit. Move the original strings into order.
+pub(super) fn journal(mut lines: Vec<String>) -> Result<Vec<String>, super::CoreFault> {
+    use super::CoreFault::AllocationRefused;
+    let mut text = Vec::new();
+    let mut ends = Vec::new();
+    let mut ids = Vec::new();
+    ends.try_reserve_exact(lines.len())
+        .map_err(|_| AllocationRefused)?;
+    ids.try_reserve_exact(lines.len())
+        .map_err(|_| AllocationRefused)?;
+    ids.resize(lines.len(), 0);
+    for line in &lines {
+        text.try_reserve(line.len())
+            .map_err(|_| AllocationRefused)?;
+        text.extend_from_slice(line.as_bytes());
+        ends.push(text.len() as u64);
+    }
+    let answer =
+        native::ffi::cp_session_once(&text, &ends, &mut ids).map_err(|_| AllocationRefused)?;
+    match answer >> 32 {
+        0 => (),
+        6 => return Err(AllocationRefused),
+        code => panic!("journal status {code}"),
+    }
+    let count = answer as usize;
+    #[cfg(not(exact_core_no_std))]
+    if !lines.is_empty() && std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K journal {} lines {}", lines.len(), count);
+    }
+    for (dst, &src) in ids[..count].iter().enumerate() {
+        lines.swap(dst, src as usize);
+    }
+    lines.truncate(count);
+    Ok(lines)
+}
+
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn set_frames(&self, frames: super::BTreeMap<String, [f64; 4]>) {
+        let mut keys = String::new();
+        let mut data = Vec::new();
+        for (key, coords) in frames {
+            keys.push_str(&key);
+            data.push(keys.len() as u64);
+            data.extend(coords.map(f64::to_bits));
+        }
+        let status = self
+            .0
+            .borrow_mut()
+            .send(0, 27, keys.as_bytes(), &data, &mut [0; 10])
+            .unwrap();
+        assert_eq!(status, 0);
+    }
+
+    pub(super) fn geometry(
+        &self,
+        op: exact_plan::Stdlib,
+        args: &[super::Value],
+        pc: usize,
+    ) -> Result<super::Value, super::Trap> {
+        use super::{Opcode, Trap, Value};
+        let key = args.first().and_then(Value::as_str);
+        let mut msg = [0; 10];
+        msg[0] = match op {
+            exact_plan::Stdlib::Frame => 0,
+            exact_plan::Stdlib::Measure => 1,
+            _ => 2,
+        };
+        msg[1] = key.is_some() as u64;
+        let status = self
+            .0
+            .borrow_mut()
+            .send(0, 28, key.unwrap_or_default().as_bytes(), &[], &mut msg)
+            .unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K geometry {status} missing {}", msg[5]);
+        }
+        match status {
+            0 => Ok(Value::record(vec![
+                Value::Number(f64::from_bits(msg[0])),
+                Value::Number(f64::from_bits(msg[1])),
+                Value::Number(f64::from_bits(msg[2])),
+                Value::Number(f64::from_bits(msg[3])),
+                Value::Bool(msg[4] != 0),
+                Value::Bool(msg[5] != 0),
+            ])),
+            15 => Err(Trap::TypeMismatch {
+                pc,
+                op: Opcode::Call,
+            }),
+            16 => Err(Trap::MissingCapability {
+                pc,
+                capability: "geometry",
+            }),
+            code => panic!("geometry status {code}"),
+        }
+    }
+}
+
+// Host callbacks can depend on earlier calls. Invoke each exactly once
+// and transfer its answer. K returns the stable order and split point.
+type Command = (String, Vec<super::Value>);
+
+pub(super) fn drain(
+    commands: &mut Vec<Command>,
+    mut pred: impl FnMut(&str, usize) -> bool,
+) -> Vec<Command> {
+    let mut source = core::mem::take(commands);
+    let answers = source
+        .iter()
+        .map(|(key, args)| pred(key, args.len()) as u64)
+        .collect::<Vec<_>>();
+    let mut ids = vec![0; answers.len()];
+    let answer = native::ffi::cp_session_command_order(&answers, &mut ids).unwrap();
+    assert_eq!(answer >> 32, 0);
+    #[cfg(not(exact_core_no_std))]
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K drain {} selected {answer}", answers.len());
+    }
+    let mut project = |indices: &[u32]| {
+        indices
+            .iter()
+            .map(|&i| core::mem::take(&mut source[i as usize]))
+            .collect::<Vec<_>>()
+    };
+    let (selected, kept) = ids.split_at(answer as usize);
+    *commands = project(kept);
+    project(selected)
+}
+
+// The graph owns each borrowed Value. K decides its position and
+// lifetime in the pending table. The slot id serves as its opaque key.
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn set_direct(&self, slot: super::SlotsId) -> usize {
+        let mut msg = [0; 10];
+        msg[0] = slot.0.into();
+        msg[1] = msg[0];
+        assert_eq!(self.call(30, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K direct {} at {}", slot.0, msg[0]);
+        }
+        msg[0] as usize
+    }
+
+    pub(super) fn direct<'a>(
+        &self,
+        id: super::SlotsId,
+        values: &'a [(super::SlotsId, super::Value)],
+    ) -> Option<&'a super::Value> {
+        let mut msg = [0; 10];
+        msg[0] = id.0.into();
+        assert_eq!(self.call(31, &mut msg), 0);
+        if msg[0] == 0 {
+            return None;
+        }
+        let (slot, value) = &values[msg[2] as usize];
+        assert_eq!(*slot, id);
+        Some(value)
+    }
+}
+
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn named<'a>(
+        &self,
+        query: &str,
+        rows: impl Iterator<Item = (&'a str, bool)>,
+    ) -> Option<u32> {
+        let mut bytes = String::from(query);
+        let mut ends = Vec::new();
+        for (name, scoped) in rows {
+            bytes.push_str(name);
+            let end = u32::try_from(bytes.len()).expect("plan name offset");
+            ends.push(u64::from(end) | (u64::from(scoped) << 32));
+        }
+        let mut msg = [0; 10];
+        msg[0] = query.len() as u64;
+        let status = self
+            .0
+            .borrow_mut()
+            .send(0, 33, bytes.as_bytes(), &ends, &mut msg)
+            .unwrap();
+        assert_eq!(status, 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K name {} result {}", ends.len(), msg[0]);
+        }
+        (msg[0] != u64::from(u32::MAX)).then_some(msg[0] as u32)
+    }
+}
+
+pub(super) fn timer_initial(row: &exact_plan::TimersRow, now: f64) -> [u64; 7] {
+    let flags = u32::from(row.frame)
+        | (u32::from(row.once) << 1)
+        | (u32::from(row.change) << 2)
+        | (u32::from(row.gated) << 3)
+        | (u32::from(row.keyed) << 4);
+    let mut slot = [0; 7];
+    let status = native::ffi::cp_clocks_init(flags, row.interval_ms, now, &mut slot).unwrap();
+    assert_eq!(status, 0);
+    slot
+}
+
+#[cfg(not(exact_core_no_std))]
+pub(super) fn armed(timers: &[super::timers::TimerSlot]) -> Vec<(usize, f64)> {
+    let mut rows = Vec::with_capacity(timers.len() * 2);
+    for slot in timers {
+        rows.extend([u64::from(slot.armed), slot.next_ms.to_bits()]);
+    }
+    let mut out = vec![0; rows.len() + 1];
+    let status = native::ffi::cp_session_armed(true, &rows, &mut out).unwrap();
+    assert_eq!(status, 0);
+    let total = out[0] as usize;
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K timers {} armed {total}", timers.len());
+    }
+    out[1..1 + total * 2]
+        .chunks_exact(2)
+        .map(|pair| (pair[0] as usize, f64::from_bits(pair[1])))
+        .collect()
+}

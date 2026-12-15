@@ -1,0 +1,226 @@
+// These are private decisions and boundaries of the store effect adapter.
+pub fn test_gc_tree_masks() -> bool:
+	if gc_tree_dependency(0)!=1 or gc_tree_dependency(1)!=2 or gc_tree_dependency(2)!=2: return false
+	if gc_tree_dependency(3)!=12 or gc_tree_dependency(4)!=16 or gc_tree_dependency(5)!=96: return false
+	let bypass=gc_world_set_parent_keep_world(child: 1, parent: 0, invertible: false, inverse_finite: false, local_finite: false, unchecked_root: false, unchecked: true)
+	if bypass.code!=0: return false
+	let muted=gc_tree_patch(i: 1, child: 2, old: 1, prev: 3, next: GC_TREE_NONE, parent: 4, last: 5, keep_last: true)
+	if muted.entity!=GC_TREE_NONE: return false
+	let first=gc_tree_patch(i: 0, child: 2, old: GC_TREE_NONE, prev: GC_TREE_NONE, next: GC_TREE_NONE, parent: 4, last: 5, keep_last: false)
+	if first.entity!=GC_TREE_NONE: return false
+	var a: FixedArray[u64, 5]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<5:
+		a[i]=GC_TREE_NONE
+		b[i]=GC_TREE_NONE
+	b[1]=0
+	let write=gc_world_forge_links(old: a.as_slice(), fresh: b.as_slice(), before: 0, after: 2)
+	let clear=gc_world_forge_links(old: b.as_slice(), fresh: a.as_slice(), before: 2, after: 0)
+	return write==2 and clear==1
+
+// A sibling above a leaf requires both branches of the inner climb.
+pub fn test_gc_tree_climb() -> bool:
+	var rows: FixedArray[u64, 28]=fixed_new()
+	var seen: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		rows[i*7]=as_u64(i)
+		for j in 0..<5: rows[i*7+1+j]=GC_TREE_NONE
+		rows[i*7+6]=0
+	rows[4]=1
+	rows[5]=3
+	rows[8]=0
+	rows[10]=3
+	rows[11]=2
+	rows[12]=2
+	rows[15]=1
+	rows[22]=0
+	rows[23]=1
+	let all=rows.as_slice()
+	let ok=gc_tree_check(rows: all, edit seen: seen.as_mut_slice(), faults: 0, pages: 1)
+	if ok.rule!=0: return false
+	let empty=gc_tree_check(rows: all.take(0), edit seen: seen.as_mut_slice(), faults: 0x4000000, pages: 7)
+	return empty.checked==7 and empty.rule==0
+
+pub fn test_gc_tree_roots() -> bool:
+	var state: FixedArray[u64, 6]=fixed_new()
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var path: FixedArray[u64, 4]=fixed_new()
+	var set: FixedArray[u32, 2]=fixed_new()
+	set[0]=1
+	set[1]=5
+	if not gc_tree_begin(edit state: state.as_mut_slice(), faults: 0): return false
+	let none=GC_TREE_NONE
+	if true:
+		let short=nodes.as_mut_slice()
+		let r=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: short.take_mut(5), edit path: path.as_mut_slice(), previous: none, parent: 3, has_local: true, posed: true, faults: 0)
+		if r.status!=2 or state[3]!=0 or state[4]!=0: return false
+	let first=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: none, parent: 3, has_local: false, posed: true, faults: 0)
+	if first.request!=3 or first.status!=1 or state[3]!=1: return false
+	let second=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 3, parent: 5, has_local: true, posed: true, faults: 0)
+	if second.status!=3 or state[1]!=1 or state[2]!=0 or state[3]!=2: return false
+	let hit=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: none, parent: 3, has_local: true, posed: true, faults: 0)
+	if hit.status!=3 or state[3]!=3: return false
+	if not gc_tree_begin(edit state: state.as_mut_slice(), faults: 0): return false
+	return state[4]==1 and state[1]==0
+
+pub fn test_gc_tree_members() -> bool:
+	var a: FixedArray[u32, 1]=fixed_new()
+	var b: FixedArray[u32, 1]=fixed_new()
+	a[0]=5
+	b[0]=5
+	let roots=a.as_slice()
+	let moved=b.as_slice()
+	let p=gc_tree_place(roots:, moved:, root_at: 0, moved_at: 0, index: 5, alive: true, parented: true, member: true, faults: 0)
+	if p.action!=1 or p.moved_at!=0 or p.roots_at!=0: return false
+	let q=gc_tree_place(roots:, moved:, root_at: 0, moved_at: 0, index: 5, alive: true, parented: false, member: false, faults: 0)
+	if q.action!=0: return false
+	let dead=gc_tree_place(roots:, moved:, root_at: 0, moved_at: 0, index: 6, alive: false, parented: false, member: false, faults: 0)
+	if dead.action!=0 or dead.moved_at!=1 or dead.roots_at!=1: return false
+	let mark=gc_read_poses_marked(entity: 5, present: true)
+	let gone=gc_read_poses_marked(entity: GC_TREE_NONE, present: false)
+	if gc_world_pose_now(local: false, entity: 5)!=GC_TREE_NONE: return false
+	return mark.entity==5 and mark.present==1 and gone.present==0 and gone.entity==GC_TREE_NONE
+
+pub fn test_gc_tree_transport() -> bool:
+	var words: FixedArray[u32, 23]=fixed_new()
+	var dst: FixedArray[f32, 23]=fixed_new()
+	var local: FixedArray[u32, 10]=fixed_new()
+	let _=gc_tree_frame_write(edit data: words.as_mut_slice(), frame: gc_pose_frame_identity())
+	let _=gc_tree_pose_write(edit data: local.as_mut_slice(), p: gc_pose_math_pose_identity())
+	local[0]=0x40000000
+	let pose=local.as_slice()
+	let data=words.as_slice()
+	let charge=gc_tree_compose(data:, local: pose, root: true, faults: 0, edit dst: dst.as_mut_slice())
+	if charge!=1 or f32_to_bits(dst[0])!=0x40000000 or f32_to_bits(dst[10])!=0: return false
+	let pass=gc_tree_compose(data:, local: pose.take(0), root: false, faults: 0x8000000, edit dst: dst.as_mut_slice())
+	if pass!=0 or f32_to_bits(dst[0])!=0: return false
+	if true:
+		let low=dst.as_mut_slice()
+		let small=gc_tree_compose(data:, local: pose, root: true, faults: 0, edit dst: low.take_mut(22))
+		if small!=2: return false
+	let short=gc_tree_compose(data:, local: pose.take(9), root: false, faults: 0, edit dst: dst.as_mut_slice())
+	if short!=2: return false
+	let partial=gc_tree_compose(data: data.take(22), local: pose, root: false, faults: 0, edit dst: dst.as_mut_slice())
+	if partial!=2: return false
+	let output=dst.as_mut_slice()
+	let missing=gc_tree_compose(data:, local: pose, root: false, faults: 0, edit dst: output.take_mut(22))
+	return missing==2
+
+pub fn test_gc_tree_flags() -> bool:
+	var w=gc_tree_reset()
+	w.placed=1
+	let read=gc_tree_work(work: w, debug: false)
+	if read.placed!=0: return false
+	let clear=gc_tree_write(parented: false, local: true, matrix: false, owns_pose: true, owns_matrix: true, faults: 0)
+	let bare=gc_tree_write(parented: true, local: false, matrix: false, owns_pose: true, owns_matrix: true, faults: 0)
+	if clear!=5 or bare!=5: return false
+	let matrix=gc_tree_rebuild(parented: true, children: true, local: true, matrix: true, poses: false)
+	let root=gc_tree_rebuild(parented: false, children: true, local: true, matrix: false, poses: true)
+	if root!=1 or matrix!=10: return false
+	return gc_tree_changed_subtrees(0x4040)==3
+
+pub fn test_gc_tree_memo_capacity() -> bool:
+	var state: FixedArray[u64, 6]=fixed_new()
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var path: FixedArray[u64, 2]=fixed_new()
+	var set: FixedArray[u32, 1]=fixed_new()
+	set[0]=16
+	if true:
+		let short=state.as_mut_slice()
+		if gc_tree_begin(edit state: short.take_mut(5), faults: 0): return false
+	if not gc_tree_begin(edit state: state.as_mut_slice(), faults: 0): return false
+	if true:
+		let short=path.as_mut_slice()
+		let retry=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: short.take_mut(0), previous: GC_TREE_NONE, parent: 2, has_local: false, posed: true, faults: 0)
+		if retry.status!=2 or state[3]!=0: return false
+	let first=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 2, parent: 7, has_local: true, posed: true, faults: 0)
+	if first.request!=7 or first.status!=1 or state[2]!=1: return false
+	let next=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 7, parent: GC_TREE_NONE, has_local: true, posed: true, faults: 0)
+	return next.status==2 and next.request==7 and state[2]==1 and state[3]==1
+
+pub fn test_gc_tree_bare_memo() -> bool:
+	var state: FixedArray[u64, 6]=fixed_new()
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var path: FixedArray[u64, 4]=fixed_new()
+	var set: FixedArray[u32, 1]=fixed_new()
+	let mask: u64=0x100000000
+	set[0]=16
+	if not gc_tree_begin(edit state: state.as_mut_slice(), faults: mask): return false
+	let r=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: 6, parent: GC_TREE_NONE, has_local: false, posed: true, faults: mask)
+	if r.status!=0 or r.above!=GC_TREE_NONE or state[4]!=14 or state[5]!=7: return false
+	let n=gc_tree_sorted(edit keys: set.as_mut_slice(), edit pairs: path.as_mut_slice(), edit scratch: nodes.as_mut_slice())
+	return n==GD_NONE
+
+pub fn test_gc_tree_spare() -> bool:
+	var a: FixedArray[u32, 23]=fixed_new()
+	var b: FixedArray[u32, 23]=fixed_new()
+	var local: FixedArray[u32, 10]=fixed_new()
+	if not gc_tree_vec_write(edit data: a.as_mut_slice(), at: 0, v: gc_pose_math_v3_zero()): return false
+	let _=gc_tree_frame_write(edit data: a.as_mut_slice(), frame: gc_pose_frame_identity())
+	let _=gc_tree_frame_write(edit data: b.as_mut_slice(), frame: gc_pose_frame_identity())
+	b[7]=0
+	local[0]=42
+	let status=gc_tree_keep(child: 1, parent: 2, world: a.as_slice(), above: b.as_slice(), edit local: local.as_mut_slice(), faults: 0)
+	return status==4 and local[0]==42
+
+pub fn test_gc_tree_empty() -> bool:
+	var store: FixedArray[u32, 6]=fixed_new()
+	var moved: FixedArray[u32, 1]=fixed_new()
+	var links: FixedArray[u64, 4]=fixed_new()
+	var order: FixedArray[u64, 1]=fixed_new()
+	if not gc_world_new(edit store: store.as_mut_slice()): return false
+	moved[0]=42
+	if gc_tree_new(edit links: links.as_mut_slice(), edit moved: moved.as_mut_slice(), capacity: 1): return false
+	if moved[0]!=42: return false
+	if not gc_tree_new(edit links: links.as_mut_slice(), edit moved: moved.as_mut_slice(), capacity: 0): return false
+	let n=gc_tree_retire(edit store: store.as_mut_slice(), edit links: links.as_mut_slice(), edit order: order.as_mut_slice(), id: 0, faults: 0)
+	return n==0 and moved[0]==0
+
+pub fn test_gc_tree_batch_bounds() -> bool:
+	var store: FixedArray[u32, 74]=fixed_new()
+	var links: FixedArray[u64, 10]=fixed_new()
+	var moved: FixedArray[u32, 3]=fixed_new()
+	var chain: FixedArray[u32, 2]=fixed_new()
+	var roots: FixedArray[u32, 1]=fixed_new()
+	var above: FixedArray[u64, 1]=fixed_new()
+	var stack: FixedArray[u64, 2]=fixed_new()
+	var epochs: FixedArray[u32, 2]=fixed_new()
+	var derived: FixedArray[u32, 48]=fixed_new()
+	var frames: FixedArray[u32, 46]=fixed_new()
+	if not gc_world_new(edit store: store.as_mut_slice()): return false
+	if not gc_tree_new(edit links: links.as_mut_slice(), edit moved: moved.as_mut_slice(), capacity: 2): return false
+	for i in 0..<2:
+		let e=gc_world_spawn(edit store: store.as_mut_slice(), bytes: b"")
+		if e.index!=i: return false
+	let change=gc_tree_change(edit store: store.as_mut_slice(), edit links: links.as_mut_slice(), edit moved: moved.as_mut_slice(), edit chain: chain.as_mut_slice(), child: 1, parent: 0, keep: false, faults: 0)
+	if change.code!=0: return false
+	roots[0]=0
+	above[0]=GC_TREE_NONE
+	let st=store.as_slice()
+	let rel=links.as_slice()
+	let set=roots.as_slice()
+	if gc_tree_current(store: st, i: 2)!=GC_TREE_NONE: return false
+	let full=gc_tree_break_roots(store: st, links: rel, roots: set, edit epochs: epochs.as_mut_slice(), edit reports: stack.as_mut_slice(), serial: 3, offset: 1, faults: 0)
+	if full.status!=1 or full.rows!=0 or full.serial!=3 or epochs[0]!=0: return false
+	let blocked=gc_tree_break_roots(store: st, links: rel, roots: set, edit epochs: epochs.as_mut_slice(), edit reports: stack.as_mut_slice(), serial: 3, offset: 3, faults: 0)
+	if blocked.status!=1: return false
+	let ok=gc_tree_break_roots(store: st, links: rel, roots: set, edit epochs: epochs.as_mut_slice(), edit reports: stack.as_mut_slice(), serial: 3, offset: 0, faults: 0)
+	if ok.status!=0 or ok.rows!=2 or epochs[1]!=4 or stack[1]!=1: return false
+	let root_only=gc_tree_break_roots(store: st, links: rel, roots: set, edit epochs: epochs.as_mut_slice(), edit reports: stack.as_mut_slice(), serial: 4, offset: 1, faults: 32)
+	if root_only.status!=0 or root_only.rows!=1 or epochs[0]!=5 or epochs[1]!=4 or stack[1]!=0: return false
+	if true:
+		let small=derived.as_mut_slice()
+		let short=gc_tree_propagate_roots(store: st, links: rel, roots: set, above: above.as_slice(), edit derived: small.take_mut(47), edit stack: stack.as_mut_slice(), edit frames: frames.as_mut_slice(), faults: 0)
+		if short.status==0 or short.rows!=0: return false
+	let walk=gc_tree_propagate_roots(store: st, links: rel, roots: set, above: above.as_slice(), edit derived: derived.as_mut_slice(), edit stack: stack.as_mut_slice(), edit frames: frames.as_mut_slice(), faults: 0)
+	if walk.rows!=2 or walk.compositions!=2 or derived[24]!=0: return false
+	let skip=gc_tree_propagate_roots(store: st, links: rel, roots: set, above: above.as_slice(), edit derived: derived.as_mut_slice(), edit stack: stack.as_mut_slice(), edit frames: frames.as_mut_slice(), faults: 0x8000000)
+	return skip.status==0 and skip.compositions==0
+
+pub fn test_gc_tree_text_capacity() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	dst[0]=42
+	let bad=gc_tree_message(code: 11, child: 2, parent: 8, edit dst: dst.as_mut_slice())
+	if bad!=GD_NONE or dst[0]!=42: return false
+	let short=gc_tree_message(code: 4, child: 2, parent: 8, edit dst: dst.as_mut_slice())
+	return short==GD_NONE and dst[0]==42

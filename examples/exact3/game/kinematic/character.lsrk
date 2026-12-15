@@ -1,0 +1,214 @@
+const kin_zero: f32=0.0
+const kin_one: f32=1.0
+const kin_half: f32=0.5
+const kin_slack: f32=0.00000095367431640625
+const kin_loose: f32=0.0001
+const kin_eighth: f32=0.125
+const kin_steps: f32=0.6
+const kin_skin: f32=0.02
+const kin_slope: f32=0.7853981633974483
+const kin_right: f32=1.5707963267948966
+const kin_min_cos: f32=0.0009765625
+const kin_round: f32=0.0000002384185791015625
+
+@export_abi
+pub fn kin_character_new(radius, height: f32) -> KinCharacter:
+	let v_kin_steps: f32=kin_steps
+	let v_kin_skin: f32=kin_skin
+	let v_kin_slope: f32=kin_slope
+	return KinCharacter(radius:, height:, slope: v_kin_slope, step: radius*v_kin_steps, snap: radius*v_kin_steps, skin: radius*v_kin_skin, touches: 4294967295, plane: gm_v3_zero(), planar: 0)
+
+@export_abi
+pub fn kin_character_in_plane(c: KinCharacter, normal: GMV3) -> KinCharacter:
+	var result=c
+	result.plane=normal
+	result.planar=1
+	return result
+
+fn kin_max(a, b: f32) -> f32:
+	if a>b: return a
+	return b
+
+@export_abi
+pub fn kin_far(v: GMV3) -> f32:
+	return kin_max(a: kin_max(a: gm_abs(v.x), b: gm_abs(v.y)), b: gm_abs(v.z))
+
+@export_abi
+pub fn kin_level(v: GMV3) -> GMV3:
+	let v_kin_zero: f32=kin_zero
+	return GMV3(x: v.x, y: v_kin_zero, z: v.z)
+
+@export_abi
+pub fn kin_toward(x, to: f32) -> f32:
+	let v_kin_zero: f32=kin_zero
+	if not (x<to or x>to): return x
+	if x==v_kin_zero:
+		if to>v_kin_zero: return f32_from_bits(1)
+		return f32_from_bits(0x80000001)
+	let bits=f32_to_bits(x)
+	if (x<to)==(x>v_kin_zero): return f32_from_bits(bits+%1)
+	return f32_from_bits(bits-%1)
+
+@export_abi
+pub fn kin_flat(v, plane: GMV3) -> GMV3:
+	if gm_v3_eq(a: plane, b: gm_v3_zero()): return v
+	return gm_v3_sub(a: v, b: gm_v3_scale(a: plane, k: gm_v3_dot(a: v, b: plane)))
+
+@export_abi
+pub fn kin_turned(v, n, plane: GMV3) -> GMV3:
+	let v_kin_zero: f32=kin_zero
+	if gm_v3_eq(a: plane, b: gm_v3_zero()):
+		let h=kin_level(v)
+		if n.y<=v_kin_zero or gm_v3_eq(a: h, b: gm_v3_zero()): return v
+		let lifted=GMV3(x: h.x, y: -(h.x*n.x+h.z*n.z)/n.y, z: h.z)
+		return gm_v3_scale(a: gm_v3_unit(lifted), k: gm_v3_length(v))
+	var line=gm_v3_unit(gm_cross(a: plane, b: n))
+	if gm_v3_eq(a: line, b: gm_v3_zero()): return kin_flat(v:, plane:)
+	if gm_v3_dot(a: line, b: v)<v_kin_zero: line=gm_v3_neg(line)
+	return gm_v3_scale(a: line, k: gm_v3_length(v))
+
+@export_abi
+pub fn kin_blocking(dir, normal: GMV3, length, distance, skin, depth, room: f32) -> KinBlock:
+	let v_kin_zero: f32=kin_zero
+	let v_kin_slack: f32=kin_slack
+	let closing= -gm_v3_dot(a: dir, b: normal)
+	if distance>v_kin_zero or closing>v_kin_slack: return KinBlock(room:, stop: 1)
+	let other=skin-depth-length*kin_max(a: closing, b: v_kin_zero)
+	if other<room: return KinBlock(room: other, stop: 0)
+	return KinBlock(room:, stop: 0)
+
+@export_abi
+pub fn kin_push(push, normal, plane: GMV3, depth, off: f32) -> GMV3:
+	let v_kin_zero: f32=kin_zero
+	let v_kin_min_cos: f32=kin_min_cos
+	let u=gm_v3_unit(kin_flat(v: normal, plane:))
+	let c=gm_v3_dot(a: u, b: normal)
+	if c<v_kin_min_cos: return push
+	let left=(depth-off-gm_v3_dot(a: push, b: normal))/c
+	if left>v_kin_zero: return gm_v3_add(a: push, b: gm_v3_scale(a: u, k: left))
+	return push
+
+@export_abi
+pub fn kin_round_push(p, push: GMV3) -> GMV3:
+	let v_kin_slack: f32=kin_slack
+	let v_kin_round: f32=kin_round
+	let round=kin_far(p)*v_kin_round+gm_v3_length(push)*v_kin_slack
+	return gm_v3_add(a: push, b: gm_v3_scale(a: gm_v3_unit(push), k: round))
+
+@export_abi
+pub fn kin_walkable(y, cosine: f32, loose: bool) -> bool:
+	let v_kin_slack: f32=kin_slack
+	let v_kin_loose: f32=kin_loose
+	if loose: return y>=cosine-v_kin_loose
+	return y>=cosine-v_kin_slack
+
+@export_abi
+pub fn kin_makes(distance, least: f32, unrest: bool) -> bool:
+	let v_kin_zero: f32=kin_zero
+	return distance>least or (unrest and distance>v_kin_zero)
+
+@export_abi
+pub fn kin_commit_direct(start, end: GMV3, room: f32, unrounded: bool) -> bool:
+	let v_kin_half: f32=kin_half
+	let v_kin_slack: f32=kin_slack
+	let far=kin_max(a: kin_far(start), b: kin_far(end))
+	let rounding=(far+gm_v3_length(gm_v3_sub(a: end, b: start)))*(v_kin_slack*v_kin_half)
+	return rounding+rounding<room or unrounded
+
+// A slide yields requests for a sweep, a rounded commit, a support ray
+// or a step attempt. Preserve all three prior planes between requests.
+@export_abi
+pub fn kin_slide_new(start, motion, plane: GMV3, across: bool) -> KinSlide:
+	let z=gm_v3_zero()
+	let zero: f32=kin_zero
+	var s=KinSlide(position: start, left: kin_flat(v: motion, plane:), dir: z, length: zero, rest: z, normal: z, a: z, b: z, c: z, met: 0, iteration: 0, across: 0, stage: 0, action: 0, to: z, room: zero, hit: 0)
+	if across: s.across=1
+	return s
+
+fn kin_crease(v, m, n: GMV3) -> GMV3:
+	let zero: f32=kin_zero
+	if gm_v3_dot(a: v, b: m)>=zero: return v
+	let crease=gm_v3_unit(gm_cross(a: m, b: n))
+	return gm_v3_scale(a: crease, k: gm_v3_dot(a: v, b: crease))
+
+@export_abi
+pub fn kin_slide(state: KinSlide, plane, answer: GMV3, distance, room, least, cosine: f32, found, step, loose, unrest, no_slide: bool) -> KinSlide:
+	let zero: f32=kin_zero
+	let one: f32=kin_one
+	var s=state
+	s.hit=0
+	s.action=0
+	if s.stage==1:
+		s.room=room
+		if not found or distance>=s.length:
+			s.to=gm_v3_add(a: s.position, b: s.left)
+			s.action=2
+			s.stage=5
+			return s
+		s.normal=answer
+		s.rest=gm_v3_scale(a: s.dir, k: s.length-distance)
+		s.stage=2
+		if kin_makes(distance:, least:, unrest:):
+			s.to=gm_v3_add(a: s.position, b: gm_v3_scale(a: s.dir, k: distance))
+			s.action=2
+			return s
+	if state.action==2:
+		s.position=answer
+		if state.stage==5: return s
+	if s.stage==2:
+		if kin_walkable(y: s.normal.y, cosine:, loose:):
+			if s.across==0: return s
+			s.left=kin_turned(v: s.rest, n: s.normal, plane:)
+			s.stage=0
+		else if s.across==0:
+			s.stage=3
+			s.action=3
+			return s
+		else: s.stage=3
+	if s.stage==3:
+		if state.action==3 and found: return s
+		s.hit=1
+		s.stage=4
+		if step and s.across!=0:
+			s.to=kin_level(s.rest)
+			s.action=4
+			return s
+	if s.stage==4:
+		if state.action==4 and found:
+			s.position=answer
+			return s
+		var n=s.normal
+		if s.across!=0 and n.y>=zero: n=kin_level(n)
+		n=gm_v3_unit(kin_flat(v: n, plane:))
+		var v=s.rest
+		let dot=gm_v3_dot(a: v, b: n)
+		if dot<zero: v=gm_v3_sub(a: v, b: gm_v3_scale(a: n, k: dot))
+		if s.met>0: v=kin_crease(v:, m: s.a, n:)
+		if s.met>1: v=kin_crease(v:, m: s.b, n:)
+		if s.met>2: v=kin_crease(v:, m: s.c, n:)
+		if s.met==0: s.a=n
+		else if s.met==1: s.b=n
+		else if s.met==2: s.c=n
+		s.met=s.met+1
+		if no_slide: return s
+		s.left=kin_flat(v:, plane:)
+	if s.iteration>=4: return s
+	s.length=gm_v3_length(s.left)
+	if s.length==zero or (s.iteration>0 and not kin_makes(distance: s.length, least:, unrest:)): return s
+	s.dir=gm_v3_scale(a: s.left, k: one/s.length)
+	s.iteration=s.iteration+1
+	s.stage=1
+	s.action=1
+	return s
+
+// Sort only the indices. The host copies opaque (Entity, Vec3) records
+// in the returned order, retaining the same buffers across walks.
+@export_abi
+pub fn kin_walk_each(keys: Slice[u64], edit order: Slice[u32], given: bool) -> bool:
+	facets no_gc, fuel
+	if given:
+		if order.len<keys.len: return false
+		for i in 0..<keys.len:
+			order[i]=i
+		return true
+	return base_sort64(keys:, edit p: order)

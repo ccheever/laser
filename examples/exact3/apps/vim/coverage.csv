@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apps/vim/build.rs,26,build,untouched,0,,Cargo and Contract and Ibex build host
+apps/vim/src/buffer.rs,970,src,complete,2,buffer.lsrk message.lsrk,K imports public lines and hits and controls history and file completion. Rust does OS calls. No dependent
+apps/vim/src/lib.rs,762,src,partial,2,lib.lsrk wire.lsrk message.lsrk,K reducer requests and faults. Host binds Ibex and generated terminal links
+apps/vim/src/main.rs,29,src,untouched,0,,Terminal boot host
+apps/vim/tests/vim.rs,414,test,replayed,2,buffer.lsrk lib.lsrk,6 integrated cases. No dependent

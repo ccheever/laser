@@ -1,0 +1,186 @@
+// No corresponding host trace can force a failed unlink while the test
+// process owns the temporary directory. Check the completion protocol.
+pub fn test_host_unlink_retry() -> bool:
+	facets no_gc, fuel
+	if host_release(released: false, exists: true, token: b"t", stored: b"t", attempted: true, removed: false)!=2: return false
+	if host_release(released: false, exists: true, token: b"t", stored: b"t", attempted: false, removed: false)!=1: return false
+	return host_release(released: true, exists: true, token: b"t", stored: b"t", attempted: false, removed: false)==0
+
+pub fn test_host_stage_abort() -> bool:
+	if host_stage(op: 0, previous: 2, ok: false)!=7: return false
+	return host_stage(op: 0, previous: 4, ok: false)==7
+
+pub fn test_host_process_trim() -> bool:
+	facets no_gc, fuel
+	var pair: FixedArray[u32, 2]=fixed_new()
+	if host_process(exit: 0, text: b"  mon \n", edit bounds: pair.as_mut_slice())!=1: return false
+	return pair[0]==2 and pair[1]==5 and host_expiry(taken: 3, ttl: 5)==8 and host_expiry(taken: 18446744073709551614, ttl: 100)==18446744073709551615
+
+pub fn test_host_carrier_flags() -> bool:
+	if host_carrier(0)!=24 or host_carrier(1)!=0 or host_carrier(2)!=10: return false
+	return host_carrier(3)==2 and host_carrier(4)==3 and host_carrier(5)==7
+
+pub fn test_host_edit_sentinel() -> bool:
+	var at: FixedArray[u64, 2]=fixed_new()
+	if host_reload(style: false, token: false, applied: 7, presented: 5, edit at: at.as_mut_slice()): return false
+	if at[0]!=0 or at[1]!=0: return false
+	if not host_reload(style: true, token: false, applied: 7, presented: 5, edit at: at.as_mut_slice()): return false
+	return at[0]==7 and at[1]==5
+
+pub fn test_host_work_retry() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if host_work(src: b"\x01", edit dst: dst.as_mut_slice())!=-1: return false
+	if host_work(src: b"\x05", edit dst: dst.as_mut_slice())!=-2: return false
+	if host_work(src: b"\x07\x0a", edit dst: dst.as_mut_slice())!=-2: return false
+	return host_work(src: b"\x02", edit dst: dst.as_mut_slice())==4
+
+pub fn test_host_io_trace() -> bool:
+	if host_stage(op: 3, previous: 1, ok: true)!=8: return false
+	if host_stage(op: 0, previous: 0, ok: true)!=8: return false
+	if host_stage(op: 0, previous: 8, ok: true)!=2: return false
+	if host_stage(op: 0, previous: 2, ok: true)!=3: return false
+	if host_stage(op: 0, previous: 4, ok: true)!=0: return false
+	if host_stage(op: 2, previous: 6, ok: false)!=0: return false
+	for i in 0..<6:
+		if i!=4 and host_timing(enabled: true, previous: i, ok: true)!=i+1: return false
+		if host_timing(enabled: true, previous: i, ok: false)!=7: return false
+	if host_timing(enabled: true, previous: 4, ok: true)!=8: return false
+	if host_timing(enabled: true, previous: 8, ok: true)!=5: return false
+	if host_timing(enabled: true, previous: 6, ok: false)!=7: return false
+	return host_timing(enabled: true, previous: 6, ok: true)==0
+
+pub fn test_host_replacement() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32, 5]=fixed_new()
+	var names: FixedArray[u8, 2]=fixed_new()
+	if host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b"ab", tag: 0)!=0: return false
+	if host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b"cd", tag: 0)!= -1: return false
+	if host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b"ab", tag: 1)!=0: return false
+	if table[0]!=1 or table[1]!=2: return false
+	return host_carries(table: table.as_slice(), names: names.as_slice(), key: b"ab", in_place: true)
+
+pub fn test_host_timing_bounds() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	var src: FixedArray[u8, 321]=fixed_new()
+	for i in 0..<160:
+		src[i]=7
+		src[320-i]=9
+	if host_work(src: src.as_slice(), edit dst: buf.as_mut_slice())!=324: return false
+	if host_work(src: b"\x08\x0b\x00\x00\x00\x00\x0a", edit dst: buf.as_mut_slice())!= -2: return false
+	if host_work(src: b"\x08\x00\x0a", edit dst: buf.as_mut_slice())!= -2: return false
+	if host_work(src: b"\x0b", edit dst: buf.as_mut_slice())!= -2: return false
+	if host_work(src: b"\x05\x00\x00\x00\x00\x00\x00\xf0\x7f", edit dst: buf.as_mut_slice())!= -2: return false
+	if host_work(src: b"\x00\x00", edit dst: buf.as_mut_slice())!= -2: return false
+	if host_work(src: b"\x07", edit dst: buf.as_mut_slice())!= -2: return false
+	if host_work(src: b"\x06\x01\x00\x00\x00\xff", edit dst: buf.as_mut_slice())!= -2: return false
+	if host_work(src: b"\x07\x09", edit dst: buf.as_mut_slice().take_mut(1))!= -1: return false
+	if host_work(src: b"\x07\x09", edit dst: buf.as_mut_slice().take_mut(2))!=2: return false
+	if host_timing_json(stage: b"x", work: b"{}", elapsed: 1.0, epoch: 1.0, edit dst: buf.as_mut_slice().take_mut(4))!= -1: return false
+	if host_timing(enabled: true, previous: 7, ok: true)!=7: return false
+	if host_timing_label(request: 7, edit dst: buf.as_mut_slice())!= -2: return false
+	if host_work(src: b"", edit dst: buf.as_mut_slice())!= -2: return false
+	return host_work(src: b"\xff", edit dst: buf.as_mut_slice())== -2
+
+pub fn test_host_timing_names() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if host_timing_label(request: 0, edit dst: buf.as_mut_slice())!=21: return false
+	if not host_equal(a: buf.as_slice().take(21), b: b"EXACT_WEB_EDIT_TIMING"): return false
+	if host_timing_label(request: 3, edit dst: buf.as_mut_slice())!=16: return false
+	if not host_equal(a: buf.as_slice().take(16), b: b"edit timing path"): return false
+	if host_timing_label(request: 4, edit dst: buf.as_mut_slice())!=12: return false
+	if not host_equal(a: buf.as_slice().take(12), b: b"system clock"): return false
+	if host_timing_label(request: 5, edit dst: buf.as_mut_slice())!=23: return false
+	if not host_equal(a: buf.as_slice().take(23), b: b"open edit timing output"): return false
+	if host_timing_label(request: 6, edit dst: buf.as_mut_slice())!=21: return false
+	if not host_equal(a: buf.as_slice().take(21), b: b"write edit timing row"): return false
+	return true
+
+pub fn test_host_manifest_requests() -> bool:
+	facets no_gc, fuel
+	if host_revision_request(previous: 0, found: false, ok: true)!=1: return false
+	if host_revision_request(previous: 1, found: true, ok: true)!=3: return false
+	if host_revision_request(previous: 1, found: false, ok: false)!=2: return false
+	if host_revision_request(previous: 2, found: true, ok: true)!=3: return false
+	if host_revision_request(previous: 2, found: false, ok: true)!=4: return false
+	if host_revision_request(previous: 3, found: false, ok: true)!=4: return false
+	if host_revision_request(previous: 3, found: false, ok: false)!=5: return false
+	if host_revision_request(previous: 4, found: false, ok: false)!=5: return false
+	if host_revision_request(previous: 4, found: false, ok: true)!=0: return false
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=host_read_failure(path: b"x", error: b"missing", edit dst: buf.as_mut_slice())
+	return n>0 and host_equal(a: buf.as_slice().take(as_u32(n)), b: b"Cannot read x (missing). Restore it.")
+
+pub fn test_host_receive_retry() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if host_receive(previous: 0, status: 1, chunk: b"abc", edit dst: dst.as_mut_slice())!=12884901888: return false
+	if host_receive(previous: 0, status: 2, chunk: b"x", edit dst: dst.as_mut_slice())!=17179869184: return false
+	if host_receive(previous: 16777216, status: 0, chunk: b"x", edit dst: dst.as_mut_slice())!=8589934592: return false
+	if host_receive(previous: 0, status: 0, chunk: b"x\nz", edit dst: dst.as_mut_slice().take_mut(1))!=21474836482: return false
+	if dst[0]!=0: return false
+	if host_receive(previous: 0, status: 0, chunk: b"x\nz", edit dst: dst.as_mut_slice().take_mut(2))!=4294967298: return false
+	if dst[0]!=120 or dst[1]!=10 or dst[2]!=0: return false
+	let n=host_problem(schema: false, edit dst: dst.as_mut_slice())
+	if n<=0 or not host_equal(a: dst.as_slice().take(as_u32(n)), b: b"Host reply exceeds 16 MiB."): return false
+	let m=host_problem(schema: true, edit dst: dst.as_mut_slice())
+	return m>0 and host_equal(a: dst.as_slice().take(as_u32(m)), b: b"state schema mismatch. Close and open the app on the current source.")
+
+pub fn test_host_build_wire_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let empty=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if host_build_json(src: empty, clear: true, edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if host_build_json(src: empty.take(13), clear: true, edit dst: dst.as_mut_slice())!=-2: return false
+	if host_build_json(src: b"\xff\xff\xff\xff", clear: true, edit dst: dst.as_mut_slice())!=-2: return false
+	return host_build_json(src: empty, clear: false, edit dst: dst.as_mut_slice())>0
+
+pub fn test_host_registry_requests() -> bool:
+	facets no_gc, fuel
+	for i in 0..<17:
+		if host_registry(op: 0, prev: i, code: 0, ok: false)!=90: return false
+	if host_registry(op: 0, prev: 0, code: 0, ok: true)!=1: return false
+	if host_registry(op: 0, prev: 1, code: 0, ok: true)!=2: return false
+	if host_registry(op: 0, prev: 2, code: 0, ok: true)!=3: return false
+	if host_registry(op: 0, prev: 3, code: 0, ok: true)!=4: return false
+	if host_registry(op: 0, prev: 4, code: 0, ok: true)!=8: return false
+	if host_registry(op: 0, prev: 4, code: 1, ok: true)!=5: return false
+	if host_registry(op: 0, prev: 5, code: 0, ok: true)!=6: return false
+	if host_registry(op: 0, prev: 6, code: 0, ok: true)!=7: return false
+	if host_registry(op: 0, prev: 7, code: 1, ok: true)!=8: return false
+	if host_registry(op: 0, prev: 7, code: 2, ok: true)!=91: return false
+	if host_registry(op: 0, prev: 7, code: 3, ok: true)!=92: return false
+	if host_registry(op: 0, prev: 8, code: 0, ok: true)!=9: return false
+	if host_registry(op: 0, prev: 9, code: 0, ok: true)!=10: return false
+	if host_registry(op: 0, prev: 10, code: 0, ok: true)!=0: return false
+	if host_registry(op: 1, prev: 0, code: 1, ok: true)!=0: return false
+	if host_registry(op: 1, prev: 4, code: 0, ok: true)!=0: return false
+	if host_registry(op: 1, prev: 5, code: 0, ok: true)!=7: return false
+	if host_registry(op: 1, prev: 7, code: 0, ok: true)!=0: return false
+	if host_registry(op: 1, prev: 7, code: 1, ok: true)!=11: return false
+	return host_registry(op: 1, prev: 11, code: 0, ok: true)==0
+
+pub fn test_host_lease_listing() -> bool:
+	facets no_gc, fuel
+	if host_registry(op: 2, prev: 3, code: 0, ok: true)!=12: return false
+	if host_registry(op: 2, prev: 12, code: 0, ok: true)!=13: return false
+	if host_registry(op: 2, prev: 13, code: 0, ok: true)!=16: return false
+	if host_registry(op: 2, prev: 13, code: 1, ok: true)!=14: return false
+	if host_registry(op: 2, prev: 13, code: 2, ok: true)!=13: return false
+	if host_registry(op: 2, prev: 14, code: 0, ok: true)!=15: return false
+	if host_registry(op: 2, prev: 15, code: 0, ok: true)!=13: return false
+	if host_registry(op: 2, prev: 16, code: 0, ok: true)!=0: return false
+	if host_lease_entry(b"json")!=1 or host_lease_entry(b"next")!=2: return false
+	if not host_alive(found: true, actual: b"pid", expected: b"pid"): return false
+	if host_alive(found: false, actual: b"", expected: b""): return false
+	if host_alive(found: true, actual: b"a", expected: b"b"): return false
+	var order: FixedArray[u32, 3]=fixed_new()
+	var bounds: FixedArray[u32, 4]=fixed_new()
+	bounds[1]=1
+	bounds[2]=2
+	bounds[3]=3
+	if host_lease_order(keys: b"za", offsets: bounds.as_slice(), edit order: order.as_mut_slice()): return false
+	if not host_lease_order(keys: b"zaa", offsets: bounds.as_slice(), edit order: order.as_mut_slice()): return false
+	return order[0]==1 and order[1]==2 and order[2]==0

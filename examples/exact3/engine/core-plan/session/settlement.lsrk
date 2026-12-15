@@ -1,0 +1,130 @@
+// Numeric root slots. Pending host facts survive refusal. Candidate
+// values are private to this writer until the entire batch validates.
+record CpSessionNumber:
+	value: u64
+	pending: u64
+	has_pending: bool
+	sparse: bool
+	id: u32
+	candidate: u64
+	last_pc: u64
+
+fn cp_session_snapshot(slot: CpSessionNumber) -> u64:
+	facets no_gc
+	if slot.has_pending: return slot.pending
+	return slot.value
+
+fn cp_session_roots(edit roots: Arena[CpSessionNumber], initial: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if roots.len!=0 or initial.len==0: return 8
+	for i in 0..<initial.len:
+		if not cp_session_finite(initial[i]): return 10
+	for i in 0..<initial.len:
+		let slot=CpSessionNumber(value: initial[i], pending: 0, has_pending: false, sparse: false, id: i, candidate: 0, last_pc: 0xffffffffffffffff)
+		if not roots.push(slot):
+			while roots.len>0: roots.pop()
+			return 6
+	return 0
+
+fn cp_session_stage(edit roots: Arena[CpSessionNumber], action: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=roots.len
+	for i in 0..<n:
+		var slot=roots.at(i)
+		slot.candidate=cp_session_snapshot(slot)
+		if action: slot.last_pc=0xffffffffffffffff
+		if not cp_session_finite(slot.candidate):
+			msg[0]=as_u64(i)
+			return 10
+		roots[i]=slot
+	return 0
+
+fn cp_session_publish(edit roots: Arena[CpSessionNumber], report: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=roots.len
+	var count: u32=0
+	if report:
+		for i in 0..<n:
+			let slot=roots.at(i)
+			// Zero sign matters to readers, but is absent from written.
+			if f64_from_bits(slot.candidate)!=f64_from_bits(slot.value):
+				count+=1
+				if count>=msg.len: return 6
+				msg[count]=as_u64(i)
+		msg[0]=as_u64(count)
+	for i in 0..<n:
+		var slot=roots.at(i)
+		slot.value=slot.candidate
+		slot.has_pending=false
+		roots[i]=slot
+	return 0
+
+fn cp_session_writes(edit roots: Arena[CpSessionNumber], direct: bool, args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if args.len%2!=0: return 8
+	let n=args.len/2
+	for i in 0..<n:
+		if args[2*i]>=as_u64(roots.len): return 8
+	if not direct:
+		if msg[0]==0: return 7
+		let status=cp_session_stage(edit roots:, action: false, edit msg:)
+		if status!=0: return status
+	for i in 0..<n:
+		let id=as_u32(args[2*i])
+		let value=args[2*i+1]
+		var slot=roots.at(id)
+		if direct:
+			slot.has_pending=true
+			slot.pending=value
+		else:
+			if not cp_session_finite(value):
+				msg[0]=as_u64(id)
+				return 10
+			slot.candidate=value
+		roots[id]=slot
+	if direct: return 0
+	return cp_session_publish(edit roots:, report: true, edit msg:)
+
+// One admitted numeric root derive, evaluated on candidate values.
+// Neither the slot table nor its pending bits change on a refused turn.
+fn cp_session_derive_turn(edit roots: Arena[CpSessionNumber], code: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg[4]==0 or msg[4]>=as_u64(code.len) or msg[5]>0xffffffff: return 8
+	let split=as_u32(msg[4])
+	var unused: FixedArray[u64,1]=fixed_new()
+	let staged=cp_session_execute(edit roots:, code: code.take(split), args:, edit msg:, mode: CP_ACTION_STAGE, edit intents: unused.as_mut_slice())
+	if staged!=0: return staged
+	let derived=cp_session_execute(edit roots:, code: code.tail(split), args:, edit msg:, mode: CP_ACTION_DERIVE, edit intents: unused.as_mut_slice())
+	if derived!=0: return derived
+	return cp_session_publish(edit roots:, report: false, edit msg:)
+
+// A mounted graph lends opaque values instead of installing dense
+// numeric roots. The index of a pending slot is stable until commit.
+// The graph keeps its Value loans in that order. Readers can use
+// either the stable position or the last submitted value token.
+fn cp_session_direct(edit roots: Arena[CpSessionNumber], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=roots.len
+	if n>0 and not roots.at(0).sparse: return 8
+	if op==32:
+		while roots.len>0: roots.pop()
+		return 0
+	if msg[0]>0xffffffff: return 8
+	let id=as_u32(msg[0])
+	var pos: u32=0
+	while pos<n:
+		if roots.at(pos).id==id: break
+		pos+=1
+	if op==31:
+		msg[0]=0
+		if pos<n:
+			msg[0]=1
+			msg[1]=roots.at(pos).pending
+			msg[2]=as_u64(pos)
+		return 0
+	let next=CpSessionNumber(value: 0, pending: msg[1], has_pending: true, sparse: true, id:, candidate: 0, last_pc: 0xffffffffffffffff)
+	if pos<n: roots[pos]=next
+	else:
+		if not roots.push(next): return 6
+	msg[0]=as_u64(pos)
+	return 0

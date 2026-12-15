@@ -1,0 +1,30 @@
+kin_pair_of_100000,rust_ns,k_ns,checksum
+0,45375,86875,834587232626
+1,45375,77667,834587232626
+2,45292,77750,834587232626
+3,45292,77875,834587232626
+4,45583,77750,834587232626
+5,45167,77791,834587232626
+6,45292,77709,834587232626
+7,45459,77625,834587232626
+8,45334,77791,834587232626
+9,45459,77791,834587232626
+10,45333,77792,834587232626
+        0.11 real         0.00 user         0.00 sys
+             1966080  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 296  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                   9  involuntary context switches
+            52921206  instructions retired
+            12926728  cycles elapsed
+             1278384  peak memory footprint

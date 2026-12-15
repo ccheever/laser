@@ -1,0 +1,26 @@
+guard	20	parts!=4	parts!=3
+name-limit	names_bounded_stops_early_and_flags_truncation	names.len-start>=limit	names.len-start>limit
+utf8	json	cp=65536+	cp=65537+
+sha256	66	h[0]=0x6a09e667	h[0]=0x6a09e666
+padding	codecs	(x&15)!=0	(x&0)!=0
+encoding	28	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz	ABCDEFGHIJKLMNOPQRSTUVWXYZaycdefghijklmnopqrstuvwxzb
+copy	0	if io.err!=0 or not copy: return obj	if io.err!=0 or copy: return obj
+special	6	io.err=10027	io.err=10029
+page	8	return left-size	return left
+relative	10	if stop-i==2 and b[i]==46	if stop-i==3 and b[i]==46
+metadata	64	b".DS_Store"	b".DS_Stora"
+quota	1	reserve.num>quota.num-total	reserve.num>quota.num
+digest	35	x: hash, y: item.key	x: hash, y: hash
+release	159	if keep: continue	if not keep: continue
+index	5	io.err=10039	io.err=10040
+envelope	37	code: 10034	code: 10033
+retained-total	50	total+=20	total+=19
+completion	47	n.num<68	n.num<1000
+generation	57	code: 10032	code: 10033
+lock	41	io.err=10016	io.err=10017
+head	27	x: plan.digest, y: digest)!=0	x: plan.digest, y: digest)==0
+resident	30	if reads and not get: io.err=10049	if reads and not get: io.err=10048
+token	150	code: 10025	code: 10026
+immutable	148	present=fs_cmp(b:, x: old, y: body)==0	present=fs_cmp(b:, x: old, y: body)!=0
+missing-head	160	io.err=10024	io.err=10023
+fatal	173	if not reads and (io.err==10048	if not reads and (io.err==10049

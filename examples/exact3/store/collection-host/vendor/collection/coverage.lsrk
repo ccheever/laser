@@ -1,0 +1,297 @@
+// One byte of load state followed by a big-endian generation.
+// A bad input leaves the output loan untouched.
+@export_abi
+pub fn col_cover_read(src: Slice[u8], edit dst: Slice[u64]) -> u32:
+	if src.len!=9 or dst.len==0 or src[0]>1: return 0
+	dst[0]=col_u64(src:, at: 1)
+	return as_u32(src[0])+1
+
+@export_abi
+pub fn col_cover_write(generation: u64, loaded: bool, edit dst: Slice[u8]) -> bool:
+	if dst.len<9: return false
+	dst[0]=0
+	if loaded: dst[0]=1
+	return col_be64(edit dst:, at: 1, value: generation)
+
+@export_abi
+pub fn col_version(src: Slice[u8], split: bool, edit value: Slice[u64]) -> bool:
+	if value.len==0: return false
+	if split:
+		if src.len<=8: return false
+	else if src.len!=8: return false
+	value[0]=col_u64(src:, at: src.len-8)
+	return true
+
+@export_abi
+pub fn col_covers(prefix, lo, hi, wanted, cut: Slice[u8], before: bool) -> bool:
+	if not col_eq(a: prefix, b: wanted): return false
+	let left=base_compare(a: lo, b: cut)
+	let right=base_compare(a: cut, b: hi)
+	if before: return left<0 and right<=0
+	return left<=0 and right<0
+
+// Modes 0 and 1 encode one cut or a pair, 2 encodes a row position.
+// The result consists of byte handles at words 5, 6 and optionally 7.
+@export_abi
+pub fn col_span_keys(spec: Slice[u32],meta: Slice[u64],bytes: Slice[u8],mode: u32,edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:) or mode>2: return false
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return false
+	var cur: FixedArray[u32,2]=fixed_new()
+	let first=col_in_values(edit h:,meta:,bytes:,edit cursor: cur.as_mut_slice())
+	if first==0: return false
+	if mode==2:
+		let key=col_in_values(edit h:,meta:,bytes:,edit cursor: cur.as_mut_slice())
+		if key==0 or h[first]<h[c+7]: return false
+		let pos=ca_pair(edit h:,a: as_u64(first),b: as_u64(key))
+		if pos==0: return false
+		let at=ca_position_key(edit h:,c:,pos:)
+		if at==0: return false
+		h[6]=as_u64(at)
+		h[5]=as_u64(ca_parts(edit h:,c:,values: first,start: 0,count: as_u32(h[c+7]),limit: 1004,primary: false))
+	else:
+		for i in 0..<(mode+1):
+			if cur[0]>=meta.len: return false
+			let tag=meta[cur[0]]
+			cur[0]+=1
+			if tag>3: return false
+			var pos: u32=0
+			if tag==1 or tag==2:
+				let order=col_in_values(edit h:,meta:,bytes:,edit cursor: cur.as_mut_slice())
+				let key=col_in_values(edit h:,meta:,bytes:,edit cursor: cur.as_mut_slice())
+				if order==0 or key==0: return false
+				pos=ca_pair(edit h:,a: as_u64(order),b: as_u64(key))
+				if pos==0: return false
+			let cut=ca_pair(edit h:,a: tag,b: as_u64(pos))
+			if cut==0: return false
+			let v=ca_cut_key(edit h:,c:,prefix: first,cut:)
+			if v==0: return false
+			h[6+i]=as_u64(v)
+		if mode==1 and ca_cmp(h:,a: as_u32(h[6]),b: as_u32(h[7]))>=0: return false
+		h[5]=as_u64(ca_prefix_key(edit h:,c:,prefix: first))
+	return h[5]!=0 and cur[0]==meta.len and cur[1]==bytes.len
+
+@export_abi
+pub fn col_cut_prefix(id: u32,prefix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let n=col_family_key(id:,family: 3,ordered: true,edit dst:)
+	if n==0 or not col_copy(edit dst:,at: n,src: prefix): return 0
+	return n+prefix.len
+
+@export_abi
+pub fn col_mark_key(prefix,cut: Slice[u8],version: u64,numbered: bool,edit dst: Slice[u8]) -> u32:
+	if not col_copy(edit dst:,at: 0,src: prefix): return 0
+	if not col_copy(edit dst:,at: prefix.len,src: cut): return 0
+	let n=prefix.len+cut.len
+	if not numbered: return n
+	if dst.len-n<8 or not col_be64(edit dst:,at: n,value: version): return 0
+	return n+8
+
+// Sorted by full physical key. The header holds count and byte frontier.
+// Each slot is [offset,length,generation,loaded,stored,retired,live,drop].
+// Retired and live are independent, so a reinserted key can still be
+// removed durably if a later mark retires it again in the same batch.
+fn col_marks_bound(h: Slice[u64],data,key: Slice[u8],upper: bool) -> u32:
+	facets no_gc, fuel
+	var a: u32=0
+	var b: u32=0
+	if h.len>=2: b=as_u32(h[0])
+	while a<b:
+		let i=a+(b-a)/2
+		let p=2+8*i
+		let cmp=base_compare(a: data.tail(as_u32(h[p])).take(as_u32(h[p+1])),b: key)
+		if cmp<0 or (cmp==0 and upper):
+			a=i+1
+		else:
+			b=i
+	return 2+8*a
+
+fn col_marks_exact(h: Slice[u64],data,key: Slice[u8],p: u32) -> bool:
+	if h.len<2 or p>=2+8*as_u32(h[0]): return false
+	return col_eq(a: data.tail(as_u32(h[p])).take(as_u32(h[p+1])),b: key)
+
+// Return a slot or a request for additional words (1) or bytes (0).
+fn col_marks_slot(edit h: Slice[u64],edit data: Slice[u8],key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if h.len<2: return 1
+	let p=col_marks_bound(h:,data:,key:,upper: false)
+	if col_marks_exact(h:,data:,key:,p:): return p
+	let end=2+8*as_u32(h[0])
+	if end>h.len or h.len-end<8: return 1
+	let at=as_u32(h[1])
+	if not col_copy(edit dst: data,at:,src: key): return 0
+	var i=end
+	while i>p:
+		i-=1
+		h[i+8]=h[i]
+	h[p]=as_u64(at)
+	h[p+1]=as_u64(key.len)
+	for j in 2..<8:
+		h[p+j]=0
+	h[0]+=1
+	h[1]+=as_u64(key.len)
+	return p
+
+// 0 stage, 1 durable scan, 2 staged overlay, 3 retirement, 4 forget.
+@export_abi
+pub fn col_marks_put(edit h: Slice[u64],edit data: Slice[u8],key: Slice[u8],generation: u64,loaded: bool,mode: u32) -> u32:
+	let p=col_marks_slot(edit h:,edit data:,key:)
+	if p<2: return p
+	if mode>=3:
+		h[p+6]=0
+		if mode==3: h[p+5]=1
+	else:
+		h[p+2]=generation
+		h[p+3]=as_u64(loaded)
+		if mode==1: h[p+4]=1
+		h[p+6]=1
+	return 2
+
+@export_abi
+pub fn col_marks_retired(h: Slice[u64],data,key: Slice[u8]) -> bool:
+	let p=col_marks_bound(h:,data:,key:,upper: false)
+	return col_marks_exact(h:,data:,key:,p:) and h[p+5]!=0
+
+@export_abi
+pub fn col_marks_next(h: Slice[u64],data,lo,hi: Slice[u8],last,mode: u32) -> u32:
+	facets no_gc, fuel
+	if h.len<2: return 0
+	var p=last+8
+	if last==0: p=col_marks_bound(h:,data:,key: lo,upper: false)
+	var end=2+8*as_u32(h[0])
+	if hi.len!=0: end=col_marks_bound(h:,data:,key: hi,upper: true)
+	while p<end:
+		if h[p+6]!=0 and (mode==0 or h[p+7]!=0): return p
+		p+=8
+	return 0
+
+// Query one predecessor. A staged point wins ties, even if the
+// overridden stored payload is malformed. Decode only the winner.
+@export_abi
+pub fn col_mark_limit(prefix,cut: Slice[u8],before: bool,edit dst: Slice[u8]) -> u32:
+	if prefix.len<11 or prefix.len>1016 or cut.len>1016-prefix.len: return 0
+	return col_mark_key(prefix:,cut:,version: 18446744073709551615,numbered: not before,edit dst:)
+
+@export_abi
+pub fn col_mark_prior(h: Slice[u64],data,lo,hi: Slice[u8],before,found: bool,key,value: Slice[u8],edit answer: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if answer.len<3: return false
+	var p=col_marks_bound(h:,data:,key: hi,upper: not before)
+	let first=col_marks_bound(h:,data:,key: lo,upper: false)
+	while p>first:
+		p-=8
+		if h[p+6]!=0:
+			let k=data.tail(as_u32(h[p])).take(as_u32(h[p+1]))
+			if not found or base_compare(a: k,b: key)>=0:
+				if not col_version(src: k,split: true,edit value: answer): return false
+				answer[1]=h[p+2]
+				answer[2]=h[p+3]
+				return true
+			break
+	if found:
+		if not col_version(src: key,split: true,edit value: answer): return false
+		if value.len!=9 or value[0]>1: return false
+		answer[1]=col_u64(src: value,at: 1)
+		answer[2]=as_u64(value[0])
+	else:
+		answer[0]=0
+		answer[1]=0
+		answer[2]=0
+	return true
+
+// Counter slots index the separate interval arenas. Zero asks for a
+// new arena or reports a miss on a read. Writeback follows the high key.
+@export_abi
+pub fn col_marks_id(ids: Slice[u64],id: u32) -> u32:
+	if ids.len<1: return 0
+	let count=as_u32(ids[0])
+	for i in 0..<count:
+		if ids[1+2*i]==as_u64(id): return i+1
+	return 0
+
+// Phase 1 reads the counter, 2 and 3 read both endpoints. Commands
+// 4..7 stage a hole. Commands 8..14 materialize a load. 15 publishes
+// the saved high endpoint. 16 refuses generation wrap, 17 grows ids.
+@export_abi
+pub fn col_marks_stage(edit ids: Slice[u64],id: u32,hole,runs: bool,edit state: Slice[u64]) -> u32:
+	if state.len<5: return 18
+	let step=state[0]
+	if step==0:
+		let slot=col_marks_id(ids:,id:)
+		if slot==0:
+			if ids.len==0 or ids[0]*2+3>as_u64(ids.len): return 17
+			ids[0]+=1
+			state[1]=ids[0]
+			ids[2*as_u32(ids[0])-1]=as_u64(id)
+			state[0]=1
+			return 1
+		state[1]=as_u64(slot)
+		state[2]=ids[2*slot]
+		state[0]=2
+	else if step==3:
+		if hole:
+			if state[2]==18446744073709551615: return 16
+			state[2]+=1
+			state[0]=4
+		else:
+			state[0]=8
+	else if step==7 or step==14:
+		state[0]=15
+	else if step==10 and not runs:
+		state[0]=12
+	else if step==15:
+		ids[2*as_u32(state[1])]=state[2]
+		state[0]=0
+	else:
+		state[0]+=1
+	return as_u32(state[0])
+
+// Only strict interior points split a loaded range. An open job masks
+// the old point without retiring it. Insertions into the effective
+// table share one version, so a later version at a cut wins.
+@export_abi
+pub fn col_mark_split(edit h: Slice[u64],data,prefix: Slice[u8],p: u32,edit pair: Slice[u64]) -> bool:
+	if pair.len<2 or p<2 or p+7>=h.len: return false
+	let key=data.tail(as_u32(h[p])).take(as_u32(h[p+1]))
+	if key.len<prefix.len or not col_eq(a: key.take(prefix.len),b: prefix): return false
+	let suffix=key.tail(prefix.len)
+	if not col_version(src: suffix,split: true,edit value: pair): return false
+	pair[1]=as_u64(suffix.len-8)
+	return true
+
+@export_abi
+pub fn col_mark_edit(edit h: Slice[u64],p: u32,lo,hi,cut: Slice[u8],version,current: u64,covered: bool) -> bool:
+	if p<2 or p+7>=h.len: return false
+	h[p+7]=as_u64(version<current and not covered)
+	return base_compare(a: lo,b: cut)<0 and base_compare(a: cut,b: hi)<0
+
+@export_abi
+pub fn col_mark_retire(h: Slice[u64],data,key: Slice[u8],stored: bool) -> u32:
+	if stored or col_marks_retired(h:,data:,key:): return 3
+	return 4
+
+@export_abi
+pub fn col_mark_run(edit state: Slice[u64],generation: u64) -> bool:
+	if state.len<5 or (state[3]!=0 and state[4]==generation): return false
+	state[3]=1
+	state[4]=generation
+	return true
+
+@export_abi
+pub fn col_mark_loaded(state: bool) -> u32:
+	if state: return 1
+	return 2
+
+@export_abi
+pub fn col_mark_request(row,before: bool,limit: u32) -> u32:
+	if limit==0:
+		if row: return 4
+		return 3
+	if before: return 2
+	return 1
+
+// Error priority is store failure, then visit budget, then bytes.
+@export_abi
+pub fn col_mark_scan(host,budget: bool,value: Slice[u8],edit result: Slice[u64]) -> u32:
+	if host: return 3
+	if budget: return 4
+	return col_cover_read(src: value,edit dst: result)

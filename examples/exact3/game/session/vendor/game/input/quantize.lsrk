@@ -1,0 +1,22 @@
+const GI_AXIS_STEP: f32=0.00390625
+
+// Round the scaled magnitude to nearest, breaking ties away from zero.
+// Once the exponent reaches 23 the significand contains no fraction.
+fn gi_quantize_checked(v: f32, guard: bool) -> f32:
+	let raw=f32_to_bits(v)
+	let mag=raw&0x7fffffff
+	if mag>=0x7f800000: return 0.0
+	if guard and mag>=0x47800000: return v
+	let quantum: f32=GI_AXIS_STEP
+	let scaled=f32_to_bits(v/quantum)
+	let exp=(scaled>>23)&255
+	if exp<126: return 0.0
+	if exp==126: return f32_from_bits((raw&0x80000000)|0x3b800000)
+	if exp>=150: return f32_from_bits(scaled)*quantum
+	let step=as_u32(1)<<(150-exp)
+	let rounded=(scaled+%(step>>1)) & ~(step-1)
+	return f32_from_bits(rounded)*quantum
+
+@export_abi
+pub fn gi_quantize(bits: u32) -> u32:
+	return f32_to_bits(gi_quantize_checked(v: f32_from_bits(bits), guard: true))

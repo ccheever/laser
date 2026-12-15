@@ -1,0 +1,4 @@
+// laser build n17_host_call_asm.lsrk --check-asm --emit-abi $OUT -> native K build: K line 3: expected a named register or shift below 64, got #0x80. (This build path refuses a file name that starts with a digit or holds a hyphen, hence the name.)
+pub fn hc_id(n: u64) -> u64:
+	unsafe asm arm64 "svc #0x80"
+	return n

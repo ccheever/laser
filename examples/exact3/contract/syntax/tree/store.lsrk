@@ -1,0 +1,120 @@
+// Allocation counters name the live prefixes. Restore a saved cursor to
+// discard a suffix. The extra byte per range prevents text/list confusion.
+record CsTree:
+  doc: CsDocument
+  ranges: u32
+
+fn cs_tree_new() -> CsTree:
+  return CsTree(doc: CsDocument(rows: 0, cells: 0, edges: 0, bytes: 0, root: CS_NONE), ranges: 0)
+
+fn cs_tree_text(edit t: CsTree, edit ranges: Slice[u32], edit kinds: Slice[u8], edit text: Slice[u8], value: Slice[u8]) -> u32:
+  let id=t.ranges
+  var d=t.doc
+  if id>=ranges.len/2 or id>=kinds.len or cs_invalid_utf8(value)!=CS_NONE: return CS_NONE
+  if d.bytes>text.len or value.len>text.len-d.bytes: return CS_NONE
+  let end=cs_bytes(edit dst: text, pos: d.bytes, src: value)
+  ranges[id*2]=d.bytes
+  ranges[id*2+1]=end
+  kinds[id]=0
+  d.bytes=end
+  t.doc=d
+  t.ranges=id+1
+  return id
+
+fn cs_tree_list(edit t: CsTree, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], ids: Slice[u32]) -> u32:
+  let id=t.ranges
+  var d=t.doc
+  if id>=ranges.len/2 or id>=kinds.len: return CS_NONE
+  if d.edges>edges.len or ids.len>edges.len-d.edges: return CS_NONE
+  for i in 0..<ids.len: edges[d.edges+i]=ids[i]
+  ranges[id*2]=d.edges
+  d.edges+=ids.len
+  ranges[id*2+1]=d.edges
+  kinds[id]=1
+  t.doc=d
+  t.ranges=id+1
+  return id
+
+fn cs_tree_range(id: u32, ranges: Slice[u32]) -> CsRange:
+  if id>=ranges.len/2: return CsRange(start: 0, end: 0)
+  return CsRange(start: ranges[id*2], end: ranges[id*2+1])
+
+fn cs_tree_shape(kind, tag: u32) -> CsRange:
+  let types=CS_TREE_TYPES
+  let variants=CS_TREE_VARIANTS
+  if kind>=types.len/3 or tag>=as_u32(types[kind*3+2]): return CsRange(start: CS_NONE, end: CS_NONE)
+  let v=(as_u32(types.read_u16_le(kind*3))+tag)*3
+  let start=as_u32(variants.read_u16_le(v))
+  return CsRange(start:, end: start+as_u32(variants[v+2]))
+
+// Readers receive only published prefixes. Type zero denotes a bad ID.
+fn cs_tree_read(id: u32, rows: Slice[u32]) -> CsRow:
+  if id>=rows.len/4: return CsRow(type_id: 0, variant: CS_NONE, cells: CsRange(start: 0, end: 0))
+  let at=id*4
+  return CsRow(type_id: rows[at], variant: rows[at+1], cells: CsRange(start: rows[at+2], end: rows[at+3]))
+
+fn cs_tree_cell(id, field: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let r=cs_tree_read(id:, rows:)
+  let p=r.cells
+  if p.end>cells.len or p.start>=p.end or field>=p.end-p.start: return CS_NONE
+  let value=cells[p.start+field]
+  if value>4294967295: return CS_NONE
+  return as_u32(value)
+
+fn cs_tree_tag(id: u32, rows: Slice[u32]) -> u32:
+  if id>=rows.len/4: return CS_NONE
+  return rows[id*4+1]
+
+fn cs_tree_ref(t: CsTree, kind, id: u32, rows: Slice[u32], kinds: Slice[u8]) -> bool:
+  if kind==0: return true
+  if kind==1: return id<=65535
+  if kind==3: return id<=255
+  if kind==4: return id<=1
+  if kind==5: return id!=0
+  if kind==7: return id<t.ranges and id<kinds.len and kinds[id]==0
+  if kind>220: return id<kind-220
+  let d=t.doc
+  return id<d.rows and id<rows.len/4 and rows[id*4]==kind
+
+fn cs_tree_check_field(t: CsTree, index: u32, value: u64, rows, ranges, edges: Slice[u32], kinds: Slice[u8]) -> bool:
+  let schema=CS_TREE_FIELDS
+  let kind=as_u32(schema[index*2])
+  let flags=schema[index*2+1]
+  if kind==6: return true
+  if value>4294967295: return false
+  let id=as_u32(value)
+  if (flags&1)!=0 and id==CS_NONE: return true
+  if flags<2: return cs_tree_ref(t:, kind:, id:, rows:, kinds:)
+  if id>=t.ranges or id>=kinds.len or kinds[id]!=1 or id>=ranges.len/2: return false
+  let r=cs_tree_range(id:, ranges:)
+  let d=t.doc
+  if r.start>r.end or r.end>d.edges or r.end>edges.len: return false
+  let end=r.end
+  for i in r.start..<end:
+    if not cs_tree_ref(t:, kind:, id: edges[i], rows:, kinds:): return false
+  return true
+
+fn cs_tree_put(edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], ranges, edges: Slice[u32], kinds: Slice[u8], kind, tag: u32, payload: Slice[u64]) -> u32:
+  var d=t.doc
+  let id=d.rows
+  let shape=cs_tree_shape(kind:, tag:)
+  if shape.start==CS_NONE or shape.end-shape.start!=payload.len: return CS_NONE
+  if id>=rows.len/4 or d.cells>cells.len or payload.len>cells.len-d.cells: return CS_NONE
+  for i in 0..<payload.len:
+    if not cs_tree_check_field(t:, index: shape.start+i, value: payload[i], rows:, ranges:, edges:, kinds:): return CS_NONE
+  for i in 0..<payload.len: cells[d.cells+i]=payload[i]
+  rows[id*4]=kind
+  rows[id*4+1]=tag
+  rows[id*4+2]=d.cells
+  d.cells+=payload.len
+  rows[id*4+3]=d.cells
+  d.rows=id+1
+  t.doc=d
+  return id
+
+fn cs_tree_publish(edit t: CsTree, rows: Slice[u32], root: u32) -> bool:
+  var d=t.doc
+  if root>=d.rows or root>=rows.len/4 or rows[root*4]!=20: return false
+  d.root=root
+  t.doc=d
+  return true

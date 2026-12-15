@@ -1,0 +1,186 @@
+include!(concat!(env!("K_ABI"), "/term.rs"));
+fn bytes(s: &str) -> Vec<u8> {
+    s.as_bytes()
+        .chunks_exact(2)
+        .map(|v| u8::from_str_radix(std::str::from_utf8(v).unwrap(), 16).unwrap())
+        .collect()
+}
+fn words(b: &[u8]) -> Vec<u32> {
+    b.chunks_exact(4)
+        .map(|s| u32::from_le_bytes(s.try_into().unwrap()))
+        .collect()
+}
+fn main() {
+    let mut total = 0;
+    for line in std::fs::read_to_string("plans.txt").unwrap().lines() {
+        let mut it = line.split(' ');
+        let name = it.next().unwrap();
+        let mode = it.next().unwrap().parse().unwrap();
+        let mut take = || bytes(it.next().unwrap());
+        let p = words(&take());
+        let text = take();
+        let code = take();
+        let expected: Vec<_> = take()
+            .chunks_exact(8)
+            .map(|b| u64::from_le_bytes(b.try_into().unwrap()))
+            .collect();
+        let spans = words(&take());
+        let warnings = take();
+        let mut m = vec![0; 256];
+        loop {
+            let status = cl_termination_check(&mut m, &p, &text, &code, mode, 0)
+                .unwrap_or_else(|e| panic!("{name}: {e:?} capacity {}", m.len()));
+            if status == 0 {
+                break;
+            }
+            assert_eq!(status, 2, "{name}");
+            assert!(m.len() < 1 << 24);
+            m.resize(m.len() * 2, 0);
+        }
+        let mut direct = vec![0; m.len()];
+        assert_eq!(
+            cl_termination_check_with_render_bindings(&mut direct, &p, &text, &code, mode == 1)
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            direct[..m[20] as usize],
+            m[..m[20] as usize],
+            "render mode {name}"
+        );
+        if mode == 1 {
+            direct.fill(0);
+            assert_eq!(
+                cl_termination_check_new(&mut direct, &p, &text, &code).unwrap(),
+                0
+            );
+            assert_eq!(
+                direct[..m[20] as usize],
+                m[..m[20] as usize],
+                "Check::new {name}"
+            );
+        }
+        let mut d = vec![m[38], m[50], m[33]];
+        for i in 0..14 {
+            d.extend([m[64 + i], m[80 + i]]);
+        }
+        let mut s = m[31] as usize;
+        while s != 0 {
+            d.extend(&m[s + 1..s + 4]);
+            for j in 4..6 {
+                let q = m[s + j] as usize;
+                let root = m[q + 6] as usize;
+                if root == 0 {
+                    d.extend([0, m[q + 5]])
+                } else if m[root] == 0 {
+                    d.extend([1, m[root + 2]])
+                } else {
+                    let start = m[root + 4] as usize;
+                    d.extend([2, m[root + 5]]);
+                    d.extend(&m[start..start + m[root + 5] as usize])
+                }
+            }
+            s = m[s] as usize;
+        }
+        if d != expected {
+            let i = d
+                .iter()
+                .zip(&expected)
+                .position(|(a, b)| a != b)
+                .unwrap_or(d.len().min(expected.len()));
+            panic!(
+                "{name} at {i} K {:?} Rust {:?}",
+                &d[i..d.len().min(i + 10)],
+                &expected[i..expected.len().min(i + 10)]
+            );
+        }
+        let mut got = Vec::new();
+        for rows in [false, !spans.is_empty()] {
+            let mut a = m.clone();
+            let mut b = vec![0; warnings.len() * 2 + 256];
+            a.resize(m.len() + warnings.len() + 1024, 0);
+            assert_eq!(
+                cl_termination_check_warnings(&mut a, &mut b, &p, &text, &spans, rows, 0).unwrap(),
+                0
+            );
+            if got.is_empty() && mode == 1 {
+                let mut scratch = vec![0; a.len()];
+                let mut out = vec![0; b.len()];
+                let status = if spans.is_empty() {
+                    cl_termination_plan_warnings(&mut scratch, &mut out, &p, &text, &code)
+                } else {
+                    cl_termination_plan_warnings_mapped(
+                        &mut scratch,
+                        &mut out,
+                        &p,
+                        &text,
+                        &code,
+                        &spans,
+                    )
+                };
+                assert_eq!(status.unwrap(), 0);
+                assert_eq!(scratch[55], a[55]);
+                assert_eq!(out, b, "plan warnings {name}");
+                scratch.fill(0);
+                out.fill(0);
+                assert_eq!(
+                    cl_termination_append_warnings(
+                        &mut scratch,
+                        &mut out,
+                        &p,
+                        &text,
+                        &code,
+                        &spans,
+                        true
+                    )
+                    .unwrap(),
+                    0
+                );
+                assert_eq!(scratch[55], a[55]);
+                assert_eq!(out, b, "append warnings {name}");
+            }
+            got.extend(u32::try_from(a[55]).unwrap().to_le_bytes());
+            let mut s = a[53] as usize;
+            while s != 0 {
+                let span = a[s + 3] as usize;
+                let id = if a[s + 2] == 0 {
+                    "lower-termination-bound"
+                } else {
+                    "unbounded-render-rows"
+                };
+                for i in 0..4 {
+                    got.extend(if span == 0 { 0 } else { spans[span + i] }.to_le_bytes())
+                }
+                let msg = a[s + 4];
+                got.extend(u32::try_from(id.len()).unwrap().to_le_bytes());
+                got.extend((msg as u32).to_le_bytes());
+                got.extend(id.as_bytes());
+                let start = (msg >> 32) as usize;
+                got.extend(&b[start..start + (msg as u32) as usize]);
+                s = a[s] as usize;
+            }
+        }
+        if got != warnings {
+            let j = got
+                .iter()
+                .zip(&warnings)
+                .position(|(a, b)| a != b)
+                .unwrap_or(got.len().min(warnings.len()));
+            panic!(
+                "{name} warnings {j} K {:?} Rust {:?}",
+                String::from_utf8_lossy(&got[j..got.len().min(j + 250)]),
+                String::from_utf8_lossy(&warnings[j..warnings.len().min(j + 250)])
+            );
+        }
+        println!(
+            "{name} {} {} {} {} {}",
+            m[33],
+            m[20],
+            m[22],
+            warnings.len(),
+            spans.len()
+        );
+        total += m[33];
+    }
+    println!("{total} sites");
+}

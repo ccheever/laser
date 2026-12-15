@@ -1,17 +1,17 @@
 // Internal byte loans have u32 cursors. Count and preflight before editing.
-fn gd_copy(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
+fn gdur_copy(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	for i in 0..<src.len:
 		dst[pos+i]=src[i]
 	return pos+src.len
 
-fn gd_word(edit dst: Slice[u8], pos, n: u32) -> u32:
+fn gdur_word(edit dst: Slice[u8], pos, n: u32) -> u32:
 	facets no_gc, fuel
 	for i in 0..<4:
 		dst[pos+i]=as_u8(n>>(i*8))
 	return pos+4
 
-fn gd_decimal(edit dst: Slice[u8], pos: u32, n: u64) -> u32:
+fn gdur_decimal(edit dst: Slice[u8], pos: u32, n: u64) -> u32:
 	facets no_gc, fuel
 	var digits: FixedArray[u8, 20]=fixed_new()
 	var v=n
@@ -25,7 +25,7 @@ fn gd_decimal(edit dst: Slice[u8], pos: u32, n: u64) -> u32:
 		dst[pos+i]=digits.at(count-1-i)
 	return pos+count
 
-fn gd_compare(a, b: Slice[u8]) -> i32:
+fn gdur_compare(a, b: Slice[u8]) -> i32:
 	facets no_gc, fuel
 	for i in 0..<a.len:
 		if i>=b.len: return 1
@@ -36,33 +36,26 @@ fn gd_compare(a, b: Slice[u8]) -> i32:
 
 // Only the store constructs rows. A row carries its successor offset,
 // so an empty value is distinguishable from absence.
-record GdRow:
-	start: u32
-	key: u32
-	value: u32
-	next: u32
-	deleted: bool
-
-fn gd_entry(data: Slice[u8], pos: u32) -> GdRow:
+fn gdur_entry(data: Slice[u8], pos: u32) -> GdurRow:
 	let value=pos+6+data.read_u16_le(pos)
 	let n=data.read_u32_le(pos+2)
-	if n==4294967295: return GdRow(start: pos, key: pos+6, value:, next: value, deleted: true)
-	return GdRow(start: pos, key: pos+6, value:, next: value+n, deleted: false)
+	if n==4294967295: return GdurRow(start: pos, key: pos+6, value:, next: value, deleted: true)
+	return GdurRow(start: pos, key: pos+6, value:, next: value+n, deleted: false)
 
-fn gd_find(data: Slice[u8], used: u32, key: Slice[u8]) -> GdRow:
+fn gdur_find(data: Slice[u8], used: u32, key: Slice[u8]) -> GdurRow:
 	facets no_gc, fuel
 	var pos: u32=0
 	while pos<used:
-		let row=gd_entry(data:, pos:)
+		let row=gdur_entry(data:, pos:)
 		let tail=data.tail(row.key)
-		let order=gd_compare(a: tail.take(row.value-row.key), b: key)
+		let order=gdur_compare(a: tail.take(row.value-row.key), b: key)
 		if order==0: return row
 		if order>0: break
 		pos=row.next
-	return GdRow(start: pos, key: pos, value: pos, next: pos, deleted: true)
+	return GdurRow(start: pos, key: pos, value: pos, next: pos, deleted: true)
 
 // Move the suffix in overlap-safe order, then fill the gap.
-fn gd_resize(edit data: Slice[u8], used, start, end, size: u32) -> u32:
+fn gdur_resize(edit data: Slice[u8], used, start, end, size: u32) -> u32:
 	facets no_gc, fuel
 	let after=start+size
 	let count=used-end
@@ -74,19 +67,19 @@ fn gd_resize(edit data: Slice[u8], used, start, end, size: u32) -> u32:
 			data[after+i]=data[end+i]
 	return after+count
 
-fn gd_replace(edit data: Slice[u8], used: u32, key, bytes: Slice[u8], deleted: bool) -> u32:
+fn gdur_replace(edit data: Slice[u8], used: u32, key, bytes: Slice[u8], deleted: bool) -> u32:
 	facets no_gc, fuel
-	let row=gd_find(data:, used:, key:)
+	let row=gdur_find(data:, used:, key:)
 	let keep=used-(row.next-row.start)
 	let need=as_u64(key.len)+6+as_u64(bytes.len)
 	if need>as_u64(data.len-keep): return 0
 	let pos=row.start
-	let n=gd_resize(edit data:, used:, start: pos, end: row.next, size: as_u32(need))
+	let n=gdur_resize(edit data:, used:, start: pos, end: row.next, size: as_u32(need))
 	data[pos]=as_u8(key.len)
 	data[pos+1]=as_u8(key.len>>8)
 	var len=bytes.len
 	if deleted: len=4294967295
-	let k=gd_word(edit dst: data, pos: pos+2, n: len)
-	let v=gd_copy(edit dst: data, pos: k, src: key)
-	let last=gd_copy(edit dst: data, pos: v, src: bytes)
+	let k=gdur_word(edit dst: data, pos: pos+2, n: len)
+	let v=gdur_copy(edit dst: data, pos: k, src: key)
+	let last=gdur_copy(edit dst: data, pos: v, src: bytes)
 	return n

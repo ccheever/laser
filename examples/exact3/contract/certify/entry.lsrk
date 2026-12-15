@@ -1,0 +1,198 @@
+fn cc_action(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],comp,action,inv,goal,prefix: u32) -> u32:
+	facets no_gc, fuel
+	let st=cc_pre(edit h:, comp:, action:)
+	if h[2]!=0: return 0
+	let assume_reqs=cc_requires(edit h:, edit check:, edit tmp:, edit errors:, comp:, action:)
+	if inv!=0 and cc_assume(edit h:, st:, expr: inv, negated: 0)==0: return 0
+	if assume_reqs!=0:
+		let reqs=h[action+3]
+		let limit6=h[reqs]
+		for j in 0..<limit6:
+			if cc_assume(edit h:, st:, expr: cc_item(h:, a: reqs, i: j), negated: 0)==0: return 0
+	var posts=cc_exec(edit h:, edit check:, edit tmp:, edit errors:, body: h[action+2], initial: st)
+	if posts==0: return 0
+	var i: u32=0
+	while posts!=0 and h[2]==0:
+		let pre=cc_index(edit h:, prefix:, sep: b"::b", i:)
+		if cc_prove_all(edit h:, edit check:, edit tmp:, edit errors:, st: h[posts], expr: goal, prefix: pre)==0: return 0
+		posts=h[posts+1]
+		i+=1
+	return 1
+
+fn cc_always(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],x: Slice[u8],root,comp,inv,name: u32) -> u32:
+	facets no_gc, fuel
+	let reads=cc_reads(edit h:, x:, root:, edit w: check)
+	let persist=h[comp+3]
+	let limit21=h[persist]
+	for i in 0..<limit21:
+		let key=cc_item(h:, a: persist, i:)
+		if cc_find(h:, rows: reads, name: key)!=0: return cc_named(edit h:, left: b"persisted `", a: key, right: b"` needs restoration proof")
+	let mutations=h[comp+4]
+	let limit25=h[mutations]
+	for i in 0..<limit25:
+		let key=h[cc_item(h:, a: mutations, i:)]
+		if cc_find(h:, rows: reads, name: key)!=0: return cc_named(edit h:, left: b"mutation `", a: key, right: b"` receives external replies")
+	let st=cc_alloc(edit h:, n: 8)
+	if h[2]!=0: return 0
+	let states=h[comp]
+	let limit30=h[states]
+	for i in 0..<limit30:
+		let row=cc_item(h:, a: states, i:)
+		var v=cc_eval(edit h:, st:, expr: h[row+1])
+		if v==0:
+			h[3]=0
+			v=cc_symbol(edit h:, name: cc_wrap(edit h:, left: b"boot_", a: h[row], right: b""))
+		let done36=cc_bind(edit h:, st:, name: h[row], v:)
+	h[st+7]=h[st+6]
+	if cc_prove_all(edit h:, edit check:, edit tmp:, edit errors:, st:, expr: inv, prefix: cc_wrap(edit h:, left: b"", a: name, right: b"::boot"))==0: return 0
+	let actions=h[comp+1]
+	let limit40=h[actions]
+	for i in 0..<limit40:
+		let a=cc_item(h:, a: actions, i:)
+		let prefix=cc_cat(edit h:, a: cc_wrap(edit h:, left: b"", a: name, right: b"::"), b: h[a])
+		if cc_action(edit h:, edit check:, edit tmp:, edit errors:, comp:, action: a, inv:, goal: inv, prefix:)==0: return 0
+	return 1
+
+fn cc_lines(x: Slice[u8],edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let comp=h[65]
+	let name=h[67]
+	let kind=h[68]
+	let act=h[69]
+	let lines=h[70]
+	let limit52=h[lines]
+	for i in 0..<limit52:
+		if h[2]!=0: return 0
+		let line=cc_item(h:, a: lines, i:)
+		let expr=h[line+1]
+		if h[line]==1:
+			if cc_only(edit h:, edit check:, edit tmp:, edit errors:, x:, kind:, allowed: expr, name:)==0: return 0
+		else if h[line]==2:
+			if cc_supported(edit h:, expr:)==0: return 0
+			if kind==0:
+				if cc_always(edit h:, edit check:, edit tmp:, edit errors:, x:, root: h[line+2], comp:, inv: expr, name:)==0: return 0
+			else if kind==1:
+				let action=cc_lookup(h:, rows: h[comp+1], name: act)
+				if action==0: return cc_named(edit h:, left: b"unknown action `", a: act, right: b"`")
+				let prefix=cc_cat(edit h:, a: cc_wrap(edit h:, left: b"", a: name, right: b"::"), b: act)
+				if cc_action(edit h:, edit check:, edit tmp:, edit errors:, comp:, action:, inv: 0, goal: expr, prefix:)==0: return 0
+			else: return cc_error(edit h:, t: b"property kind requires walk or frame")
+		else: return cc_error(edit h:, t: b"legacy form checked via obsEq walk")
+	return 1
+
+fn cc_digest(edit h: Slice[u32],t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if not cc_key(text: t, edit dst: dst.as_mut_slice()): return 0
+	return cc_str(edit h:, t: dst.as_slice())
+
+// Cache records are [size, version, limit lo/hi, two hex digests, verdict].
+// Commit the used length last. A refused operation leaves prior hits intact.
+fn cc_session(h: Slice[u32],cache: Slice[u8],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=cache.read_u32_le(0)
+	var i: u32=4
+	while i<end:
+		let n=cache.read_u32_le(i)
+		var hit=cache.read_u32_le(i+4)==cc_VERSION and cache.read_u32_le(i+8)==h[10] and cache.read_u32_le(i+12)==h[11]
+		for j in 0..<64:
+			if as_u32(cache[i+16+j])!=h[h[8]+1+j] or as_u32(cache[i+80+j])!=h[h[9]+1+j]: hit=false
+		if hit:
+			if n>d.len: return 4294967295
+			for j in 0..<n:
+				d[j]=cache[i+144+j]
+			for j in 4..<16:
+				d[j]=0
+			if d[0]==0: d[0]=2
+			return n
+		i+=144+n
+	return 0
+
+fn cc_publish(h: Slice[u32],edit cache: Slice[u8],d: Slice[u8],n: u32) -> u32:
+	facets no_gc, fuel
+	var i=cache.read_u32_le(0)
+	if i==0: i=4
+	if as_u64(i)+144+as_u64(n)>as_u64(cache.len): return 4294967295
+	let p=cc_word(edit d: cache, pos: i, x: n)
+	let q=cc_word(edit d: cache, pos: p, x: cc_VERSION)
+	let r=cc_word(edit d: cache, pos: q, x: h[10])
+	let s=cc_word(edit d: cache, pos: r, x: h[11])
+	for j in 0..<64:
+		cache[s+j]=as_u8(h[h[8]+1+j])
+		cache[s+64+j]=as_u8(h[h[9]+1+j])
+	for j in 0..<n:
+		cache[i+144+j]=d[j]
+	let done110=cc_word(edit d: cache, pos: 0, x: i+144+n)
+	return n
+
+fn cc_verdict(x: Slice[u8],edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	h[5]=h[10]
+	h[6]=h[11]
+	h[14]=h[71]
+	let ok=cc_lines(x:, edit h:, edit check:, edit tmp:, edit errors:)
+	if h[2]!=0: return 4294967295
+	var n=cc_word(edit d:, pos: 0, x: 1-ok)
+	n=cc_word(edit d:, pos: n, x: h[4])
+	let used=cc_u64(h:, a: 10)-cc_u64(h:, a: 5)
+	n=cc_word(edit d:, pos: n, x: as_u32(used))
+	n=cc_word(edit d:, pos: n, x: as_u32(used>>32))
+	if ok==0: return cc_text(h:, edit d:, pos: n, a: h[3])
+	var certs=cc_reverse(edit h:, x: h[7])
+	while certs!=0 and h[2]==0:
+		n=cc_text(h:, edit d:, pos: n, a: h[certs])
+		certs=h[certs+1]
+	if h[2]!=0: return 4294967295
+	return n
+
+pub fn cc_run(t: Slice[u8],edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],edit cache: Slice[u8],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not cc_load(t:, edit h:) or cache.len<4: return 4294967295
+	let raw=t.tail(h[63])
+	if h[64]==4: return cc_linear(edit h:, edit d:)
+	if h[64]==1:
+		let v=cc_requires(edit h:, edit check:, edit tmp:, edit errors:, comp: h[65], action: h[66])
+		if h[2]!=0: return 4294967295
+		return cc_word(edit d:, pos: 0, x: v)
+	if h[64]==2:
+		let size=cv_run(t: raw, edit s: check, edit tmp:, edit d:)
+		if size==0 or size>as_u64(d.len)+1: return 4294967295
+		return as_u32(size-1)
+	let x=raw.tail(h[75])
+	if x.len>check.len or not ca_valid(x): return 4294967295
+	h[8]=cc_digest(edit h:, t: raw.take(h[72]))
+	h[9]=cc_digest(edit h:, t: raw.take(h[75]).tail(h[72]))
+	if h[8]==0 or h[9]==0: return 4294967295
+	h[10]=h[73]
+	h[11]=h[74]
+	let hit=cc_session(h:, cache:, edit d:)
+	if hit!=0: return hit
+	let n=cc_verdict(x:, edit h:, edit check:, edit tmp:, edit errors:, edit d:)
+	if n==4294967295: return n
+	let saved=cc_publish(h:, edit cache:, d:, n:)
+	if saved!=n: return 4294967295
+	if h[64]==3: return cc_session(h:, cache:, edit d:)
+	return n
+
+// A failed append cannot change the visible prefix or invalidate a prior hit.
+pub fn test_cc_publication() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 160]=fixed_new()
+	var cache: FixedArray[u8, 164]=fixed_new()
+	var result: FixedArray[u8, 16]=fixed_new()
+	h[8]=16
+	h[9]=85
+	h[10]=7
+	result[4]=42
+	if cc_publish(h: h.as_slice(), edit cache: cache.as_mut_slice(), d: result.as_slice(), n: 16)!=16: return false
+	h[10]=8
+	if cc_publish(h: h.as_slice(), edit cache: cache.as_mut_slice(), d: result.as_slice(), n: 16)!=4294967295: return false
+	if cc_session(h: h.as_slice(), cache: cache.as_slice(), edit d: result.as_mut_slice())!=0: return false
+	h[10]=7
+	if cc_session(h: h.as_slice(), cache: cache.as_slice(), edit d: result.as_mut_slice())!=16: return false
+	return result[0]==2 and result[4]==0
+
+pub fn test_cc_invalid_text() -> bool:
+	facets no_gc, fuel
+	var dest: FixedArray[u8, 64]=fixed_new()
+	return not cc_key(text: b"\xc0\x80", edit dst: dest.as_mut_slice())

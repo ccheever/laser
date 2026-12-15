@@ -13,11 +13,14 @@ use crate::types::*;
 use crate::constants::magnitude;
 
 // Only a literal, optionally negated or complemented, can be lowered
-// after its peer. A named constant already has an integer type.
+// after its peer. A named constant already has a declared width.
+// @ref LLP 0041#exact3-correctness-reports — in a comparison there is
+// no outer expected width. A left literal takes it from its typed peer.
 fn literal_operand(expr: &Expr) -> bool {
     match expr {
-        Expr::Int(..) => true,
+        Expr::Int(..) | Expr::Float(..) => true,
         Expr::Paren(inner, _) => literal_operand(inner),
+        Expr::Unary { op: UnaryOp::Neg, expr, .. } if matches!(**expr, Expr::Float(..)) => true,
         Expr::Unary {
             op: UnaryOp::Neg | UnaryOp::BitNot,
             expr,
@@ -376,6 +379,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         if let PureExpr::Local(lid, _, _) = b {
                             PureExpr::SliceLen { slice: lid, span: *span }
                         } else {
+                            if self.elab.k_imports {
+                                self.elab.err("LSR0107", *span, "nested frame capacity requires an explicit binding", None);
+                                return PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span };
+                            }
                             // Keep nested `t.writer.cap` rooted through a `BuiltinCall` so Tier-0
                             // `check_expr_reads` checks liveness of `t` (preventing silent `Ty::Hole`
                             // bypass of use-after-move on nested owned fields!).
@@ -446,6 +453,19 @@ impl<'a, 'b> FnElab<'a, 'b> {
         }
     }
 
+    // @ref LLP 0041#invariants-on-dynamic-loops — every K clause
+    // denotes a predicate. A decreases expression is a measure instead.
+    pub(crate) fn lower_predicate(&mut self, expr: &Expr, allow_result: bool) -> PureExpr {
+        let value = self.lower_contract_expr(expr, allow_result);
+        if self.elab.k_imports {
+            self.check_type_at(value, Ty::Scalar(ScalarTy::Bool), || {
+                "contract condition".into()
+            })
+        } else {
+            value
+        }
+    }
+
     pub(crate) fn lower_contract_expr(&mut self, expr: &Expr, allow_result: bool) -> PureExpr {
         // Contract builtins also lower arguments via ordinary expressions.
         let previous = std::mem::replace(&mut self.in_contract, true);
@@ -458,6 +478,11 @@ impl<'a, 'b> FnElab<'a, 'b> {
         match expr {
             Expr::Ident(name, sp) if allow_result && name == "result" => {
                 PureExpr::ResultVal(self.ret_ty, *sp)
+            }
+            // Only a real quantified variable can use the symbolic
+            // representation. Ordinary references need normal lookup.
+            Expr::Ident(name, _) if self.elab.k_imports && !self.quantified.contains(name) => {
+                self.lower_expr_to_pure(expr, None, &mut Vec::new())
             }
             Expr::Ident(name, sp) => {
                 if let Some(lid) = self.lookup(name) {
@@ -516,7 +541,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 for (bname, bty) in &bindings {
                     self.alloc_local(bname.clone(), *bty, false, false, false, ParamMode::In, *span);
                 }
-                let b = self.lower_contract_expr(body, allow_result);
+                let b = self.lower_predicate(body, allow_result);
                 self.scopes.pop();
                 PureExpr::WhenIs {
                     scrutinee: Box::new(sc),
@@ -533,8 +558,11 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 body,
                 span,
             } => {
-                let g = self.lower_contract_expr(guard, allow_result);
-                let b = self.lower_contract_expr(body, allow_result);
+                let outer = self.quantified.len();
+                self.quantified.extend(vars.iter().cloned());
+                let g = self.lower_predicate(guard, allow_result);
+                let b = self.lower_predicate(body, allow_result);
+                self.quantified.truncate(outer);
                 PureExpr::Forall {
                     vars: vars.clone(),
                     guard: Box::new(g),
@@ -545,7 +573,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
             Expr::Paren(inner, _) => self.lower_contract_expr(inner, allow_result),
             Expr::Binary { op, lhs, rhs, span } => {
                 let (l, r) = self.binary_operands(*op, lhs, rhs, None, |this, e, ty| {
-                    if literal_operand(e) {
+                    if matches!(op, BinOp::And | BinOp::Or) {
+                        this.lower_predicate(e, allow_result)
+                    } else if literal_operand(e) {
                         this.lower_expr_to_pure(e, ty, &mut Vec::new())
                     } else {
                         this.lower_contract_expr(e, allow_result)
@@ -577,7 +607,11 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 }
             }
             Expr::Unary { op, expr, span } => {
-                let e = self.lower_contract_expr(expr, allow_result);
+                let e = if *op == UnaryOp::Not {
+                    self.lower_predicate(expr, allow_result)
+                } else {
+                    self.lower_contract_expr(expr, allow_result)
+                };
                 if e.ty().is_size() && *op != UnaryOp::BitNot {
                     self.elab.err("LSR0105", *span, "invalid unary operator on usize", None);
                 }
@@ -599,18 +633,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 // Allow pure `a.at(i)` reads in `forall` contracts while preserving BMS structure.
                 let mut dummy = Vec::new();
                 if let Expr::Field { field, .. } = callee.as_ref() {
-                    if field == "at" {
+                    if !self.elab.k_imports && field == "at" {
                         if let Some(a0) = args.first() {
                             return self.lower_contract_expr(&a0.value, allow_result);
                         }
                     }
                 }
-                self.lower_expr_to_pure(expr, None, &mut dummy)
-                    .into_span_fallback(*span)
+                let value = self.lower_expr_to_pure(expr, None, &mut dummy);
+                if self.elab.k_imports && !dummy.is_empty() {
+                    self.elab.err("LSR0107", *span, "contract expression cannot discard a call or checked read", None);
+                }
+                value.into_span_fallback(*span)
             }
             _ => {
                 let mut dummy = Vec::new();
-                self.lower_expr_to_pure(expr, None, &mut dummy)
+                let value = self.lower_expr_to_pure(expr, None, &mut dummy);
+                if self.elab.k_imports && !dummy.is_empty() {
+                    self.elab.err("LSR0107", expr.span(), "contract expression cannot discard a call or checked read", None);
+                }
+                value
             }
         }
     }

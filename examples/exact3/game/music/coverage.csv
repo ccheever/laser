@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/music/src/codec.rs,387,src,partial,1,exm1.lsrk track.lsrk,Full track and block codec into caller storage
-game/music/src/lib.rs,20,src,partial,1,track.lsrk layers.lsrk,Joined interface
-game/music/src/scheduler.rs,319,src,partial,1,tick.lsrk schedule.lsrk layers.lsrk,K drives clock and layers. Callback integration pending
-game/music/src/stream.rs,233,src,partial,1,stream.lsrk track.lsrk,K ring with storage supplied by caller
-game/music/tests/music.rs,384,test,partial,1,music_tests.lsrk clock_tests.lsrk sine.lsrk,Four cases. Real SFX integration pending
+game/music/src/codec.rs,386,src,complete,3,types.lsrk exm1.lsrk track.lsrk owned.lsrk,K sizes and encodes. Rust ABI materializes return Vec
+game/music/src/lib.rs,19,src,complete,3,types.lsrk track.lsrk layers.lsrk,Joined declarations and exports
+game/music/src/scheduler.rs,318,src,complete,3,tick.lsrk schedule.lsrk layers.lsrk session.lsrk,K owns transition state and layers. Adapter supplies caller callbacks
+game/music/src/stream.rs,232,src,complete,3,stream.lsrk track.lsrk session.lsrk,K ring and credits. Bounded session owns PCM. Callback ABI borrows storage
+game/music/tests/music.rs,383,test,replayed,3,oracle/harvest.py oracle/replay.py music_tests.lsrk clock_tests.lsrk sine.lsrk,Four original cases including real SFX. Early K checks retained

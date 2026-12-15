@@ -1,0 +1,192 @@
+"""Replace the selected bodies in an isolated copy. Keep test sources intact."""
+from pathlib import Path
+import shutil
+
+
+def replace(path, start, end, code):
+    text = path.read_text()
+    assert text.count(start) == 1, start
+    left = text.index(start)
+    right = text.index(end, left)
+    path.write_text(text[:left] + code + text[right:])
+
+
+def install(root):
+    state = root / "src/state.rs"
+    directory = state.with_suffix("")
+    shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
+    replace(state, "mod mount;", "mod root_font;", "mod mount;\nmod port;\n")
+    replace(state, "    anchored_sub_arenas: BTreeMap<SlotId, u32>,", "\n", "")
+    replace(state, "    core: CoreSession,", "\n", "    core: CoreSession,\n    port: port::Port,")
+    for name, body in [
+        ("anchor_sub_arena", "self.port.anchor(3, parent, sub_arena_id).is_some()"),
+        ("anchored_sub_arena", "self.port.anchor(4, parent, 0)"),
+        ("unanchor_sub_arena", "self.port.anchor(5, parent, 0)"),
+        ("now", "self.port.time()"),
+        ("advance", """let mut msg = [0; 10];
+        msg[0] = delta.to_bits();
+        match self.port.call(2, &mut msg) {
+            0 => (),
+            3 => return Err(ActionError::NonFiniteClock),
+            4 => return Err(ActionError::ClockOutOfRange),
+            code => panic!("session status {code}"),
+        }
+        self.now_ms = f64::from_bits(msg[0]);
+        if let Some(state) = self.state.as_mut() {
+            state.now_ms = self.now_ms;
+        }
+        Ok(())"""),
+    ]:
+        signature, = [line for line in state.read_text().splitlines() if line.startswith(f"    pub fn {name}(")]
+        replace(state, signature, "\n    }", signature + "\n        " + body)
+    replace(state, "        let old = self.now_ms;\n        let sampled =", "\n        result\n", """        let mut msg = [0; 10];
+        msg[0] = now.is_some() as u64;
+        msg[1] = now.unwrap_or_default().to_bits();
+        self.state.as_mut().ok_or(missing)?;
+        assert_eq!(self.port.call(16, &mut msg), 0);
+        self.state.as_mut().unwrap().now_ms = f64::from_bits(msg[0]);
+        let result = turn(self);
+        msg[1] = result.is_ok() as u64;
+        assert_eq!(self.port.call(17, &mut msg), 0);
+        self.now_ms = f64::from_bits(msg[0]);
+        self.state.as_mut().unwrap().now_ms = self.now_ms;""")
+    replace(directory / "boot.rs", "    if !(0. ..=MAX_CLOCK)", "\n}", """    match port::native::ffi::cp_session_launchable(now_ms.to_bits(), links.style_column.is_some()).unwrap() {
+        0 => Ok(()),
+        1 => Err("launch clock must fit the exact nonnegative millisecond range".into()),
+        2 => Err("supply the host metric column before boot".into()),
+        code => panic!("launch status {code}"),
+    }""")
+    mount = directory / "mount.rs"
+    replace(mount, "    let mut session = Session {", "\n", """    let mut session = Session {
+        port: port::Port::new(),""")
+    replace(mount, "    if SELECT & crate::STATEFUL == 0 || !stateful_flag {", "\n", """    if !session.port.launch(now_ms, links.style_column.is_some(), stateful_flag, SELECT) {""")
+    hooks = directory / "hooks.rs"
+    replace(hooks, "        let hooked = self.state.as_ref()", "\n    }", """        let mut msg = [0; 10];
+        msg[0] = used.contains_key("stdlib.frame") as u64;
+        msg[1] = used.contains_key("stdlib.measure") as u64;
+        msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
+        assert_eq!(self.port.call(15, &mut msg), 0);
+        msg[0] != 0""")
+    replace(directory / "actions.rs", "        let row = plan\n            .actions", "        for (id, value)", """        let maybe = plan.actions.get(id.0 as usize);
+        let expected = maybe.map_or(0, |r| r.params.len as usize);
+        match port::native::ffi::cp_session_preflight(
+            id.0.into(), plan.actions.len() as u64, expected as u64, params.len() as u64
+        ).unwrap() {
+            0 => (),
+            9 => return Err(ActionError::UnknownAction(id)),
+            11 => return Err(ActionError::Arity {
+                action: plan.str(maybe.unwrap().name).into(),
+                expected,
+                actual: params.len(),
+            }),
+            code => panic!("action status {code}"),
+        }
+        let row = maybe.unwrap();
+""")
+    replace(directory / "turns.rs", "        if modal_group == 0", "        let snapshot = state.split_saved_styles.clone();", """        let state = self.state.as_mut();
+        let prior = state.as_ref().and_then(|s| s.split_saved_styles.modal_bounds.get(&modal_group).copied());
+        let (w, h) = bounds.unwrap_or_default();
+        let mut msg = [
+            modal_group as u64, self.plan.router.is_some() as u64, bounds.is_some() as u64,
+            w.to_bits() as u64, h.to_bits() as u64, 1,
+            prior.map_or(0, |(w,h)| (w as u64) << 32 | h as u64),
+        ];
+        match super::port::native::ffi::cp_session_bounds(state.is_some(), &mut msg).unwrap() {
+            0 if msg[0] == 0 => return Ok(false),
+            0 => (),
+            5 => return Err(exact_core::CoreVerdict::Refused(
+                exact_core::RefusalCause::Fault(exact_core::CoreFault::InvalidPlan),
+            )),
+            code => panic!("modal status {code}"),
+        }
+        let next = (msg[1] != 0).then_some(((msg[1] >> 32) as i32, msg[1] as i32));
+        let state = state.unwrap();
+""")
+    replace(hooks, "            state.open_modals.retain(|m| m != id);", "\n        }",
+            "            self.port.modal(id, true, &mut state.open_modals);")
+    replace(state, "        let before = state.open_modals.len();", "\n    }",
+            "        self.port.modal(id, false, &mut state.open_modals)")
+    replace(mount, "            state.open_modals = terminal_reload::filter_open_modals", "\n",
+            """            for id in terminal_reload::filter_open_modals(p, &seed.carry.open_modals) {
+                session.port.modal(&id, true, &mut state.open_modals);
+            }""")
+    # The unmodified unit tests call install directly. Lend the mounted
+    # state's handle to that function without changing its signature.
+    replace(state, "    open_modals: Vec<String>,", "\n",
+            "    open_modals: Vec<String>,\n    session_port: Option<port::Port>,")
+    replace(mount, "    let mut state = State {", "\n",
+            "    let mut state = State {\n        session_port: Some(session.port.clone()),")
+    replace(state, '        if name == "showModal" {\n            if let Some(id)', '\n        state.commands.push',
+            """        if name == "showModal" || name == "close" {
+            if let Some(id) = args.first().and_then(Value::as_str) {
+                state.session_port.as_ref().unwrap().modal(id, name == "showModal", &mut state.open_modals);
+            }
+        }""")
+    # Leave hooks and actions outside the numeric subset on their own
+    # evaluation path. Both successful paths lend intents to settlement.
+    replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
+            } else if port::number_action(plan, state, id, params, &mut scope.writes) {
+                Ok(())
+            } else {
+""")
+    replace(state, "fn once(mut lines: Vec<String>)", "\n#[cfg(test)]", "")
+    replace(mount, "    session.journal = once(journal);", "\n",
+            '    session.journal = port::journal(journal).map_err(|e| format!("{e:?}"))?;')
+    replace(directory / "settlement.rs", "            let lines = once(journal);", "\n",
+            "            let lines = port::journal(journal)?;")
+    replace(state, "    #[cfg(not(exact_core_no_std))]\n    geometry_frames:", "\n    #[cfg(", "")
+    replace(state, "        hooks::eval_geometry(", "\n",
+            "        self.state.session_port.as_ref().unwrap().geometry(op, args, pc)")
+    replace(hooks, "            state.geometry_frames = frames;", "\n",
+            "            state.session_port.as_ref().unwrap().set_frames(frames);")
+    replace(hooks, "pub(super) fn eval_geometry(", "/// Seed options", "")
+    replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::with_capacity(state.commands.len());",
+            "\n    }", "        port::drain(&mut state.commands, pred)")
+    replace(state, "        mut pred: impl FnMut(&str, usize)", "\n",
+            "        pred: impl FnMut(&str, usize) -> bool,")
+    replace(directory / "list/feedback.rs", "                    let journal = once(journal);", "\n",
+            "                    let journal = super::super::port::journal(journal)?;")
+    replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
+            let at = self.port.set_direct(*slot);
+            let pending = &mut state.pending_direct_slots;
+            if at == pending.len() {
+                pending.push((*slot, value.clone()));
+            } else {
+                assert_eq!(pending[at].0, *slot);
+                pending[at].1 = value.clone();
+            }
+        }""")
+    replace(state, "        if let Some((_, value)) = state\n            .pending_direct_slots", "\n        Some(&state.graph",
+            """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
+            return Some(value);
+        }""")
+    replace(state, "            if let Some((_, direct)) = self\n                .state\n                .pending_direct_slots",
+            "\n        }", """            if let Some(direct) = self.state.session_port.as_ref().unwrap()
+                .direct(id, &self.state.pending_direct_slots) {
+                return Ok(direct.clone());
+            }""")
+    replace(directory / "settlement.rs", "            state.pending_direct_slots.clear();", "\n",
+            """            assert_eq!(state.session_port.as_ref().unwrap().call(32, &mut [0; 10]), 0);
+            state.pending_direct_slots.clear();""")
+    for table, read in [
+        ("slots", "self.slot(SlotsId(index))"),
+        ("derives", "self.derive(exact_plan::DerivesId(index))"),
+    ]:
+        replace(hooks, "        let (index, _) = self\n            .plan\n            ." + table,
+                "\n    }", f"""        let index = self.port.named(name,
+            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), row.owner.is_some())))?;
+        {read}""")
+    replace(directory / "timers.rs", "        let immediate = !(row.gated || row.keyed || row.change);",
+            "\n    }\n    state.timers = slots;", """        let initial = port::timer_initial(row, now);
+        slots.push(TimerSlot {
+            gate,
+            key,
+            armed: initial[0] != 0,
+            current_key: None,
+            next_ms: f64::from_bits(initial[3]),
+            frame_base: f64::from_bits(initial[4]),
+            frame_k: initial[5],
+            rearmed_live: initial[6] != 0,
+        });""")
+    replace(hooks, "        state\n            .timers\n            .iter()", "\n    }",
+            "        port::armed(&state.timers)")

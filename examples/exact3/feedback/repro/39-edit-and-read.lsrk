@@ -1,0 +1,10 @@
+// laser check 39-edit-and-read.lsrk -> [LSR1003] aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock is active (Law 1). Reading c.pos into a local before the call is accepted.
+record LnCur:
+	pos: u32
+fn ln_step(edit c: LnCur, by: u32) -> bool:
+	c.pos=c.pos+%by
+	return true
+pub fn test_ln_alias() -> bool:
+	var c=LnCur(pos: 1)
+	let ok=ln_step(edit c:, by: c.pos)
+	return ok and c.pos==2

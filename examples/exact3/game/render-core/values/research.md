@@ -1,0 +1,38 @@
+# Renderer values experiment
+
+The oracle includes the pinned view source by path and the original pixel
+viewport methods. It checks public still views against the linked crate,
+and takes the nested receipt input from refusal_wire.rs. The private
+harness catches pixel fit and perspective errors at the call boundary.
+The full integration retains the actual panic and receipt paths. Its
+first build failed with E0639 constructing a non-exhaustive Camera.
+The adapter now fills a caller-provided camera value. This preserves
+the host type without repeating projection or validation in the adapter.
+
+The native and Wasm verification each approved 318 of 349 sites.
+The 31 remaining guards still execute. All 21 tests passed with 1,271
+vectors, including each of the 125 discriminants, every element of a
+pose, both viewport axes and boundaries of the lens domain. Adding a
+half-pixel tie across zero and fractional anchors caught two sign
+mutations that integral translations hid. The code uses game/math
+for explicit libm tangent and pose operations and game/data for the
+wire format, with UTF-8 validation from base snapshot 005.
+
+K places the affine matrix, viewport and pixel camera in a 104-byte
+loan. Building uses a 156-byte request and a 60-byte mixed pose/lens
+array. Projection adds 36 query bytes and a 24-byte output. No heap
+allocation is needed there. The shipping Rust projection takes a Vec3
+and borrows its view. On this arm64 host the generated ABI took 26.78%
+longer for 200,000 projections (paired-median 95% bootstrap interval
++26.57 to +26.85%, 21 pairs after three warmups). This isolates the
+public Rust path and one native call per point, with matching checksums.
+It omits rebuilding the input view for each call. A batched comparison
+and equivalent flat Rust control are still needed before adoption.
+Keep shipping Rust. A panel could not run under the lane's restriction
+on reviewers and remote calls. Astra 6.3, Fable and Neon remain open.
+
+All 191 generated mutations were rejected on the final pass. The
+[per-site results](oracle/kmutate.tsv) exclude the 18 explicit faults
+in seeds.tsv. Use kmutate on each implementation file from the crate
+root with `--root . --run 'python3 oracle/mutate.py values WORK'`,
+substituting an absolute smoke work directory for WORK.

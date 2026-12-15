@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/device/src/lib.rs,404,src,complete,3,lib.lsrk schema.lsrk reducer.lsrk wire.lsrk,Monitor and both clock windows. Host supplies OS facts and storage
+modules/packages/device/src/native.rs,368,src,partial,3,native.lsrk queue.lsrk,Rust invokes Door and edge callbacks and retains borrowed event and reply values
+modules/packages/device/src/tests.rs,561,test,replayed,3,oracle/vectors.txt oracle/private.lsrk,All 11 Linux cases

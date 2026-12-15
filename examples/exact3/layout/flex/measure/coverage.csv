@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/flex/src/intrinsic.rs,338,src,complete,3,contribution.lsrk intrinsic.lsrk,K owns the frame and all sizing and child request decisions. The API supplies each BoxChildren event and borrowed answers.
+layout/flex/tests/support/questions.rs,728,test,replayed,3,contribution.lsrk intrinsic.lsrk,All fifteen cases including the debug-only work test. Layout-only inputs also submitted to the stock intrinsic solver with controlled answers.

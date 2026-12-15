@@ -1,0 +1,4 @@
+// laser check 17-host-call-extern.lsrk -> K line 2: expected fn or pub fn.
+extern fn getpid() -> i32
+pub fn hc_pid() -> i32:
+	return getpid()

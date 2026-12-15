@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/doubles/src/lib.rs,909,src,partial,3,defaults.lsrk schedules.lsrk session.lsrk snapshot.lsrk table.lsrk wire.lsrk,K default synthesis and stream selection and effect sequencing and replay decisions and trace projection and snapshot encoding and digest and schedules. Adapter retains typed reducer and public collections
+modules/doubles/src/tests.rs,386,test,partial,2,oracle/harvest.py oracle/vectors.rs,All four cases instrumented. Full reducer and door schedules run through adapter only

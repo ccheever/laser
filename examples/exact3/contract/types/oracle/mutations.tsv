@@ -1,0 +1,21 @@
+blocked	ct_url_eq(a: s, b: b"javascript")	ct_url_eq(a: s, b: b"unused")
+relative	if first+1<raw.len and ct_url_slash(raw[first+1]):	if false:
+control	c==194 and raw[i+1]<=159	c==194 and raw[i+1]<159
+raster	sink.tag==1 and ct_url_raster	sink.tag==2 and ct_url_raster
+custom	if not ct_url_scheme(s): return false	if false: return false
+scheme	if sink.tag==1 or sink.tag==2: return false	if sink.tag==1: return false
+payload	dst[i]=ct_url_lower(raw[result.start+i])	dst[i]=raw[result.start+i]
+list	b"http,https"	b"https,http"
+pattern	c==43 or c==46	c==43
+dedup	if ct_url_declared(s:, custom:, ends: ends.take(i)): continue	if false: continue
+js	b"'http','https','mailto','tel'"	b"'http','https','tel'"
+origin	port.eq_at(0, b"443")	port.eq_at(0, b"444")
+space	or base_whitespace(c)	or (base_whitespace(c) and c!=8287)
+origin_error	b"the URL names no host"	b"no host"
+regex	png|jpeg|webp|gif	png|jpg|webp|gif
+protocol	if sink>3 or not ct_url_custom_valid	if sink>4 or not ct_url_custom_valid
+unconsumed	return start==custom.len	return true
+capacity	if text.len>dst.len: return ct_url_result(tag: 7, n: 0)	if text.len>dst.len: return ct_url_result(tag: 0, n: 0)
+origin_size	if stop>dst.len: return ct_url_result(tag: 7, n: 0)	if stop>=dst.len: return ct_url_result(tag: 7, n: 0)
+roster_size	let need=ct_url_roster(mode:, sink: kind, custom:, ends:, writing: false, edit dst:)	let need=ct_url_roster(mode:, sink: kind, custom:, ends:, writing: false, edit dst:)+1
+scheme_size	let need=as_u64(head.len)+as_u64(s.len)+1	let need=as_u64(head.len)+as_u64(s.len)+1+1

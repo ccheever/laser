@@ -1,0 +1,218 @@
+{
+  "package": "exact-game-save-check",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 125,
+        "residual": 67
+      },
+      "wasm32": {
+        "approved": 125,
+        "residual": 67
+      }
+    },
+    "2": {
+      "vectors": {
+        "gsc_trace": 18
+      },
+      "three_arm": 1,
+      "wasm": 1,
+      "rejected": [
+        "missing",
+        "report",
+        "hash",
+        "target",
+        "empty",
+        "identity",
+        "load",
+        "source",
+        "next",
+        "plain",
+        "format",
+        "repeat",
+        "equal",
+        "reloaded",
+        "detail-capacity",
+        "detail-text",
+        "unknown-code"
+      ],
+      "sha256": "ef0572bf7ad7682e6e8e684ed29e862b960dc936ca4d9ab84de521b2bc5d3271"
+    },
+    "3": {
+      "exact-game-save-check": {
+        "passed": 46,
+        "failed": 0,
+        "ignored": 1
+      },
+      "exact-game-belfry": {
+        "passed": 5,
+        "failed": 1,
+        "ignored": 0,
+        "error": "128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n\nthread 'kept_second_bell_reaches_the_pinned_summit' (3734062) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nassertion `left == right` failed\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    kept_second_bell_reaches_the_pinned_summit\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\n     Running tests/smoke.rs ($CARGO_TARGET_DIR/debug/build/exact-game-belfry/bac05990946c82c1/out/smoke-bac05990946c82c1)\n\nrunning 3 tests\ntest physical_wasd_axes_move_the_climber_in_their_named_directions ... ok\ntest jump_through_one_way_platform_and_land ... ok\ntest first_tick_and_picture ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests exact_game_belfry\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-belfry --test save_migration`\n"
+      }
+    }
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "code": 0
+    },
+    {
+      "command": "cat $KPORT/exact3-pin",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=native64 --json",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=wasm32 --json",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --emit-abi abi",
+      "code": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c abi/port.c -o port.o",
+      "code": 0
+    },
+    {
+      "command": "/usr/bin/llvm-ar rcs libport.a port.o",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --target=wasm32 -o port.wasm",
+      "code": 0
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked -p exact-game-save-check -p exact-game-core",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/d3bb236c3dc068fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/8c80f8555d43f898/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/9562f670c7a19f2f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/ad1a1c53f2221203/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/ec5cecc325fa50f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ce6a695304463de3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/7942b6fb4008c360/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/96a7c73066689595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e61e71f27155eada/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/1f556a046c37a163/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/cec36ab5f9f8dbc5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/a87265b5078f5dd7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/c0ac62279483d120/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/a066f6ad54f39b4b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/03f14fdd51376d49/out --extern exact_game_save_check=$CARGO_TARGET_DIR/debug/libexact_game_save_check.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib $HERE/oracle/vectors.rs -o $OUT/record",
+      "code": 0
+    },
+    {
+      "command": "./record",
+      "code": 0
+    },
+    {
+      "command": "laser test suite.lsrk",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_gsc_trace",
+      "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-save-check",
+      "code": 0
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-belfry",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-save-check",
+      "code": 0
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-belfry",
+      "code": 101
+    },
+    {
+      "command": "cat $LASER_PIN_FILE",
+      "code": 0
+    }
+  ],
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "fd6fdb1ad177cd1e8d9b3f80f28697b1e50f1dea76ee59da4d810b2b11169ce3",
+  "stock": {
+    "passed": 46,
+    "failed": 0,
+    "ignored": 1
+  },
+  "stock_dependent": {
+    "passed": 5,
+    "failed": 1,
+    "ignored": 0,
+    "error": "128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n\nthread 'kept_second_bell_reaches_the_pinned_summit' (3344741) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nassertion `left == right` failed\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    kept_second_bell_reaches_the_pinned_summit\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\n     Running tests/smoke.rs ($CARGO_TARGET_DIR/debug/build/exact-game-belfry/527499decc42a9c8/out/smoke-527499decc42a9c8)\n\nrunning 3 tests\ntest first_tick_and_picture ... ok\ntest physical_wasd_axes_move_the_climber_in_their_named_directions ... ok\ntest jump_through_one_way_platform_and_land ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests exact_game_belfry\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-belfry --test save_migration`\n"
+  }
+}

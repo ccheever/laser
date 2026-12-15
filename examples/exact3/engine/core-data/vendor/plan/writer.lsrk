@@ -1,0 +1,109 @@
+// An edit publishes a whole field or leaves the previous prefix intact.
+// The scope creating dst owns the buffer until extraction or cancellation.
+fn plan_writer_len(dst: Arena[u8]) -> u32:
+	facets no_gc
+	return dst.len
+
+fn plan_writer_is_empty(dst: Arena[u8]) -> bool:
+	facets no_gc
+	return dst.len==0
+
+fn plan_writer_rollback(edit dst: Arena[u8], mark: u32) -> bool:
+	facets no_gc, fuel
+	while dst.len>mark:
+		dst.pop()
+	return false
+
+fn plan_writer_fits(mark, width, limit: u32) -> bool:
+	facets no_gc
+	return mark<=limit and width<=limit-mark
+
+// A caller may reserve a suffix for a later field. Never start a copy
+// that would cross the caller's end offset or the u32 address limit.
+fn plan_writer_bytes_within(edit dst: Arena[u8], b: Slice[u8], limit: u32) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not plan_writer_fits(mark:, width: b.len, limit:): return false
+	for i in 0..<b.len:
+		if not dst.push(b[i]):
+			return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+fn plan_writer_bytes(edit dst: Arena[u8], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_writer_bytes_within(edit dst:, b:, limit: PLAN_NONE)
+
+fn plan_writer_word(edit dst: Arena[u8], v: u64, width: u32) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not plan_writer_fits(mark:, width:, limit: PLAN_NONE): return false
+	for i in 0..<width:
+		if not dst.push(as_u8(v>>(i*8))):
+			return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+fn plan_writer_u8(edit dst: Arena[u8], v: u8) -> bool:
+	facets no_gc
+	return dst.push(v)
+
+fn plan_writer_u16(edit dst: Arena[u8], v: u32) -> bool:
+	facets no_gc, fuel
+	if v>65535: return false
+	return plan_writer_word(edit dst:, v: as_u64(v), width: 2)
+
+fn plan_writer_u32(edit dst: Arena[u8], v: u32) -> bool:
+	facets no_gc, fuel
+	return plan_writer_word(edit dst:, v: as_u64(v), width: 4)
+
+fn plan_writer_i32(edit dst: Arena[u8], v: i32) -> bool:
+	facets no_gc, fuel
+	return plan_writer_u32(edit dst:, v: as_u32(v))
+
+fn plan_writer_u64(edit dst: Arena[u8], v: u64) -> bool:
+	facets no_gc, fuel
+	return plan_writer_word(edit dst:, v:, width: 8)
+
+fn plan_writer_f64(edit dst: Arena[u8], v: u64) -> bool:
+	facets no_gc, fuel
+	return plan_writer_u64(edit dst:, v:)
+
+fn plan_writer_string(edit dst: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not plan_utf8(data: s, offset: 0, len: s.len): return false
+	let mark=dst.len
+	if not plan_writer_u32(edit dst:, v: s.len): return false
+	if plan_writer_bytes(edit dst:, b: s): return true
+	return plan_writer_rollback(edit dst:, mark:)
+
+fn plan_writer_clone(src: Arena[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=0: return false
+	for i in 0..<src.len:
+		if not dst.push(src.at(i)):
+			return plan_writer_rollback(edit dst:, mark: 0)
+	return true
+
+// The caller can keep using the arena directly in K. Crossing the ABI
+// consumes the bytes only after a successful copy to a measured slice.
+fn plan_writer_into_vec(edit dst: Arena[u8], edit result: Slice[u8]) -> bool:
+	facets no_gc
+	let n=dst.len
+	if n>result.len: return false
+	for i in 0..<n:
+		result[i]=dst.at(i)
+	dst.clear()
+	return true
+
+fn plan_reader_string(edit r: PlanReader, data: Slice[u8], edit dst: Arena[u8]) -> PlanBytes:
+	facets no_gc, fuel
+	let start=r.pos
+	let mark=dst.len
+	let span=plan_reader_str(edit r:, data:)
+	let empty=PlanBytes(offset: mark, len: 0)
+	if plan_sticky_failed(r): return empty
+	let tail=data.tail(span.offset)
+	if not plan_writer_bytes(edit dst:, b: tail.take(span.len)):
+		r.pos=start
+		r.error=plan_error(tag: PLAN_CAPACITY, x: as_u64(span.len), y: 0)
+		return empty
+	return PlanBytes(offset: mark, len: span.len)

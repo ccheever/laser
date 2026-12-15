@@ -1,0 +1,77 @@
+# Development entries for the origin engine
+
+Experimental port of `exact-engine-origin-development`. The development
+crate owns two synchronous operations. It has no state between calls.
+
+| Public Rust item | K counterpart | Ownership |
+| --- | --- | --- |
+| `Development: Sized` and its impl for `Collecting` | Closed open and trace request protocols in `development.lsrk` | K selects the operation. The caller owns the app and the collecting engine. |
+| `Development::compiled` | `eod_compiled`, `eod_open_next` | K requests open admission of the envelope, resolution of admitted links, selection and a normal selected open in order. Origin owns the admitted plan and links, including paging. |
+| `Development::compiled_selected` | `eod_compiled_selected` | K consumes the caller's existing selection without another admission and selects an ordinary development open. |
+| `compiled_with_application` | `eod_compiled_with_application`, `eod_open_next` | K requests a directory copy, the default viewport and a mapped inner engine. K selects ordinary, account or authored construction from the opened plan's classification. Origin takes the selection, session and origin, checks the resulting engine and publishes it. |
+| `Development::style_trace` | `eod_style_trace` | K starts the same trace protocol as the free function. The caller lends the engine exclusively for one call. |
+| `application_style_trace` | `eod_application_style_trace`, `eod_trace_next`, `eod_compare` | K requests the development read, names the source, requests recompilation and compares encoded running plans. It owns the changed-source refusal and authorizes selection and the final style read only on equality. Origin publishes owed work after that read. |
+
+The adapter carries typed dependency values between requests. Core engine
+owns the plan and directory loan. Contract supplies the compiled map and
+selection bytes. Style supplies ordered trace rows. K stops on dependency
+failure and returns the original error. The adapter releases temporaries on
+return and discards unpublished results on a trap. No retry cursor, work
+budget or asynchronous storage belongs to this crate.
+
+The first differential slice compares the encoded plans, including empty,
+unequal-length and single-byte changes. The baseline workload compares
+pairs of equal and changed encodings with optimized Rust and K, alternating
+order and retaining raw samples and process peak memory.
+
+## Reproduce
+
+Set `RUST_TREE` to the Exact3 checkout and use the pinned environment with
+`EXACT3_PIN`, `RUSTUP_TOOLCHAIN`, `K_PIN`, `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR` and `CARGO_TARGET_DIR`. Run `./check.sh` with offline
+Cargo dependencies, Python 3, Clang, Node and kmutate available. It rebuilds
+a private workspace under the target directory, leaving the reference
+untouched. It compares freshly harvested TSV with the checked-in oracle
+before accepting the replay and writing `evidence.json`.
+
+* `./check.sh build` builds K alone on both targets.
+* `./check.sh replay` runs committed vectors on all three Laser test arms.
+* `./check.sh discover` checks single faults with kmutate.
+* `./check.sh record` leaves a candidate oracle under the target directory.
+* `./check.sh bench` prints paired timing samples and peak resident sizes.
+
+## Scope and counts
+
+[Development](development.lsrk) has 117 K lines. The 12 lines in
+[origin](origin.lsrk) supply the temporary origin link selection and
+a session check for the one direct dependency test. Unchanged snapshots
+under vendor total 3,638 lines, of which 883 join the executable. The
+[research notes](research.md) identify the remaining dependency calls.
+
+The following scaffolding earns no port coverage.
+
+| Scaffolding | Lines |
+| --- | ---: |
+| Rust capture | 278 |
+| Adapter and link script | 243 + 7 |
+| K protocol tests | 102 |
+| Python check and integration drivers | 240 + 80 |
+| Shell and Node launchers | 4 + 13 |
+| Rust and Python benchmark | 38 + 37 |
+| Captured TSV and targeted edits | 59 + 23 |
+
+The driver derives the Rust request constants from the K declarations and
+uses compiler-generated FFI wrappers. It records which wrappers completed
+after native calls. The overlay replaces the entire library source and
+builds the session CLI in the same private tree. The unmodified Rust tests
+still exercise real filesystem, compiler, engine, collection and style calls.
+The direct session mismatch case remains an origin test in that suite.
+Two replay inputs cover its guard independently. The only hand-written
+Rust outside the harness and adapter is in the pinned dependencies.
+
+The default run also needs the Rust wasm32-unknown-unknown standard library
+for the session CLI and the platform tools used by the Exact3 session suite.
+Session tests create short Unix socket paths in the system temporary
+directory. The lane uses a private mount for those paths via Cargo's
+target runner. All generated files, including candidate records and detailed
+logs, live under `CARGO_TARGET_DIR/origin_development`.

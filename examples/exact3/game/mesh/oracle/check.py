@@ -1,0 +1,174 @@
+from join import join
+"""One isolated build per run. Only the scratch workspace gets the adapter."""
+import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+here=Path.cwd()
+cfg=json.loads(Path("oracle/config.json").read_text())
+package="exact-game-"+cfg["name"]
+target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+target.mkdir(parents=True,exist_ok=True)
+work=Path(tempfile.mkdtemp(dir=target.parent,prefix=cfg["name"]+"-"))
+print(work,flush=True)
+os.environ["TMPDIR"]=str(work)
+tree=Path(os.environ.get("RUST_TREE") or Path(os.environ["LANE_ROOT"])/"rust").resolve()
+game=tree/"game"
+laser=os.environ["LASER"]
+bench=sys.argv[1:]==["bench"]
+pin=Path(os.environ.get("LASER_PIN_FILE",Path(os.environ.get("KPORT","."))/"compiler-pin"))
+info=dict(package=package,
+          compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+          host=platform.platform(),rungs={},commands=[])
+if (here/"oracle/audio.py").exists() and sys.platform=="linux":
+    from audio import audio
+    audio(target.parent/"alsa")
+
+def clean(s):
+    for a,b in [(str(pin),"$LASER_PIN_FILE"),(str(Path(os.environ.get("KPORT","."))/"exact3-pin"),"$KPORT/exact3-pin"),(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"),(laser,"laser"),(str(work),"$OUT"),(str(tree),"$RUST_TREE"),(str(here),"$HERE"),(str(target),"$CARGO_TARGET_DIR")]:
+        s=s.replace(a,b)
+    return s
+
+def run(*args,cwd=work,allow=False):
+    args=list(map(str,args))
+    r=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    label=clean(" ".join(args))
+    (work/f'{len(info["commands"])}.log').write_text(r.stdout)
+    info["commands"].append(dict(command=label,code=r.returncode))
+    if r.returncode and not allow:
+        print(label,r.stdout[-3000:],flush=True)
+        sys.exit(1)
+    return r
+
+def revisions():
+    if os.getenv("K_PIN") or os.getenv("LASER_PIN"):
+        info["compiler_pin"]=os.getenv("K_PIN") or os.getenv("LASER_PIN")
+    elif pin.exists():
+        info["compiler_pin"]=run("cat",pin).stdout.strip()
+    else:
+        info["compiler_pin"]=run("git","rev-parse","HEAD",cwd=Path(laser).resolve().parents[2]).stdout.strip()
+    assert re.fullmatch("[0-9a-f]{40}",info["compiler_pin"])
+    info["rustc"]=run("rustc","--version",cwd=game).stdout.strip()
+    reference=Path(os.environ.get("KPORT","."))/"exact3-pin"
+    info["exact3_pin"]=(run("cat",reference).stdout.strip() if reference.exists()
+                        else os.environ.get("EXACT3_PIN") or run("git","rev-parse","HEAD",cwd=tree).stdout.strip())
+    assert re.fullmatch("[0-9a-f]{40}",info["exact3_pin"])
+
+def build():
+    code=join(Path("modules").read_text().split())+"\n"
+    names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",code,re.M)
+    assert len(set(names))==len(names), "duplicate declarations in joined K"
+    info["source_sha256"]=hashlib.sha256(code.encode()).hexdigest()
+    (work/"port.lsrk").write_text(code)
+    lean={}
+    for t in ["native64","wasm32"]:
+        v=json.loads(run(laser,"verify","port.lsrk","--lean","--target="+t,"--json").stdout)
+        assert v["ok"] and v["lean_certify_ok"] and v["verification_mode"]=="lean4"
+        n=v["lean_approved_sites"]
+        lean[t]=dict(approved=n,residual=v["lean_total_sites"]-n)
+    run(laser,"build","port.lsrk","--release","--lean","--emit-abi","abi")
+    run("clang","-O3","-std=c11","-ffp-contract=off","-c","abi/port.c","-o","port.o")
+    run(shutil.which("llvm-ar") or "ar","rcs","libport.a","port.o")
+    run(laser,"build","port.lsrk","--release","--lean","--target=wasm32","-o","port.wasm")
+    info["rungs"][1]=lean
+    os.environ["PORT_ABI"]=str(work/"abi/port.rs")
+    return code
+
+def oracle():
+    os.environ["CARGO_PKG_NAME"]=package
+    for name,file in [("MODELS","mesh/tests/meshes.rs"),("REFUSAL","mesh/src/refusal.rs")]:
+        body=(game/file).read_text()
+        dest=work/(name+".rs")
+        dest.write_text(body.replace("//!","//"))
+        os.environ[name]=str(dest)
+    names=[package]+cfg["libs"]
+    flags=["--release"] if bench else []
+    result=run("cargo","build","--message-format=json","--offline","--locked",*flags,*sum((["-p",p] for p in names),[]),cwd=game)
+    lib=target/("release" if bench else "debug")
+    dirs={Path(f).resolve().parent for line in result.stdout.splitlines() if line.startswith("{")
+          for f in json.loads(line).get("filenames",[])}
+    args=["rustc","--edition=2021"]+["-Ldependency="+str(d) for d in sorted(dirs)]
+    for p in names:
+        name=p.replace("-","_")
+        args+=["--extern",name+"="+str(lib/f"lib{name}.rlib")]
+    os.environ["GAME_SRC"]=str(game)
+    if bench:
+        args+=["-O","-C","overflow-checks=yes","-C","link-arg="+str(work/"port.o")]
+    run(*args,here/"oracle"/("bench.rs" if bench else "vectors.rs"),"-o",work/"record",cwd=game)
+
+def replay(code):
+    data=run("./record").stdout
+    assert data.strip()
+    assert Path("oracle/vectors.txt").read_text()==data, "stock answers differ from committed vectors"
+    tests=code+Path("oracle/replay.lsrk").read_text()+"\n"
+    groups={}
+    for row in data.splitlines():
+        tag,count,encoded=row.split()
+        assert tag not in groups
+        groups[tag]=int(count)
+        literal="".join(f"\\x{b:02x}" for b in bytes.fromhex(encoded))
+        tests+=f'\n@export_abi\npub fn test_{tag}() -> bool:\n\treturn replay_{tag}(b"{literal}")\n'
+    (work/"suite.lsrk").write_text(tests)
+    msg=run(laser,"test","suite.lsrk").stdout
+    assert f"{len(groups)}/{len(groups)} passed" in msg,msg
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
+    run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
+    killed=[]
+    for line in Path("oracle/mutations.tsv").read_text().splitlines():
+        tag,a,b=line.split("\t")
+        assert code.count(a)==1,a
+        (work/"mutant.lsrk").write_text(tests.replace(a,b,1))
+        m=run(laser,"test","mutant.lsrk",allow=True)
+        assert m.returncode and "FAIL test_" in m.stdout,(tag,m.stdout[-800:])
+        killed.append(tag)
+    info["rungs"][2]=dict(vectors=groups,three_arm=len(groups),wasm=len(groups),rejected=killed,
+        sha256=hashlib.sha256(data.encode()).hexdigest())
+
+def cargo_tests(root,pkg):
+    r=run("cargo","test","--offline","--locked","-p",pkg,cwd=root,allow=True)
+    counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",r.stdout)
+    result=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*counts)]))
+    if r.returncode or not counts:
+        result["error"]=clean(r.stdout)[-2700:]
+    print(pkg,result,flush=True)
+    return result
+
+def integrated():
+    info["stock"]=cargo_tests(game,package)
+    info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
+    if not Path("oracle/adapter/lib.rs").exists(): return
+    root=work/"copy"
+    shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    crate=root/"game"/cfg["dir"]
+    src=crate/"src"
+    shutil.copytree(here/"oracle/adapter",src,dirs_exist_ok=True)
+    (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("PORT_DIR"));println!("cargo:rustc-link-lib=static=port");}')
+    os.environ["PORT_DIR"]=str(work)
+    info["rungs"][3]={pkg:cargo_tests(root/"game",pkg) for pkg in (package,cfg["dependent"])}
+
+def measure():
+    rows=["pair,engine,ns,checksum,peak_rss_kib"]
+    for i in range(6):
+        checks=[]
+        for side in (["Rust","K"] if i%2 else ["K","Rust"]):
+            line=run("/usr/bin/time","-f","%M","./record",side).stdout
+            ns,h,rss=line.split()
+            rows.append(f"{i},{side},{ns},{h},{rss}")
+            checks.append(h)
+        assert checks[0]==checks[1]
+    print("\n".join(rows))
+    Path("oracle/bench.csv").write_text("\n".join(rows)+"\n")
+
+revisions()
+source=build()
+oracle()
+if bench:
+    measure()
+else:
+    replay(source)
+    integrated()
+    print(info["rungs"],flush=True)
+    if pin.exists():
+        assert run("cat",pin).stdout.strip()==info["compiler_pin"], "compiler changed during build"
+    assert info["compiler_sha256"]==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    Path("evidence.json").write_text(json.dumps(info,indent=2)+"\n")
+    sys.exit(int("error" in info["stock"] or "error" in info["stock_dependent"] or any("error" in v for v in info["rungs"].get(3,{}).values())))

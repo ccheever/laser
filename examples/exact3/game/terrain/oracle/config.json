@@ -1,0 +1,14 @@
+{
+  "name": "terrain",
+  "dir": "terrain",
+  "dependent": "exact-game-foliage",
+  "libs": [
+    "exact-game-core",
+    "exact-game-3d",
+    "exact-game-render-core",
+    "exact-gpu-device"
+  ],
+  "unit_tests": {
+    "lib.rs": "#[cfg(all(test, not(exact_baked_shaders)))]"
+  }
+}

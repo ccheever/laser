@@ -1,0 +1,29 @@
+@export_abi
+pub fn test_wm_trace() -> u32:
+	facets no_gc, fuel
+	let data=WM_TRACE
+	var s: FixedArray[u64, 16384]=fixed_new()
+	var a: FixedArray[u64, 192]=fixed_new()
+	var b: FixedArray[u64, 32768]=fixed_new()
+	var pos=0
+	var row=0
+	var serial: u64=1
+	while pos<data.len:
+		row+=1
+		let n=data.read_u32_le(pos)
+		let m=data.read_u32_le(pos+4)
+		let size=data.read_u32_le(pos+8)
+		pos+=12
+		let txt=data.tail(pos).take(size)
+		pos+=size
+		for i in 0..<n:
+			a[i]=data.read_u64_le(pos)
+			pos+=8
+		let got=wm_call(edit s: s.as_mut_slice(),a: a.as_slice().take(n),text: txt,edit b: b.as_mut_slice())
+		if a[0]==0: s[1]=serial
+		serial=s[1]
+		if got!=m: return row
+		for j in 0..<m:
+			if b[j]!=data.read_u64_le(pos): return row
+			pos+=8
+	return 0

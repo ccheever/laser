@@ -1,0 +1,150 @@
+fn model_clone_row(edit m: Slice[u64], head: u32, p: u32, n: u32) -> u32:
+	facets no_gc, fuel
+	let a=model_row(edit m:, head:, n:)
+	if a==0: return 0
+	for i in 0..<n:
+		m[a+1+i]=m[p+1+i]
+	return a
+
+fn model_has_work(m: Slice[u64], head: u32, op: u64) -> bool:
+	facets no_gc, fuel
+	var p=as_u32(m[head])
+	while p!=0:
+		if m[p+4]==op: return true
+		p=as_u32(m[p])
+	return false
+
+fn model_end(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let d=model_alloc(edit m:, n: 7)
+	if d==0: return 0
+	m[d]=m[MODEL_SESSION]
+	m[d+1]=m[MODEL_NEXT_TICKET]
+	m[d+2]=m[MODEL_NEXT_OP]
+	var p=as_u32(m[MODEL_STATE])
+	while p!=0:
+		if model_kept(m:, key: m[p+1]):
+			let wrote21=model_clone_row(edit m:, head: d+3, p:, n: 2)
+		p=as_u32(m[p])
+	p=as_u32(m[MODEL_CAPS])
+	while p!=0:
+		if model_durable(m:, intent: as_u32(m[p+8])):
+			let wrote26=model_clone_row(edit m:, head: d+4, p:, n: 8)
+		else:
+			if m[p+5]==0:
+				m[p+5]=2
+				m[p+6]=0
+			m[p+7]=0
+			let wrote32=model_unknown(edit m:, op: m[p+4])
+		p=as_u32(m[p])
+	let wrote34=model_cancel_held(edit m:, id: 0, r: 0)
+	m[d+6]=m[MODEL_HELD]
+	p=as_u32(m[MODEL_REQUESTS])
+	while p!=0:
+		let op=m[p+1]
+		if model_has_work(m:, head: d+4, op:) or model_find(m:, head: d+6, key: op)!=0:
+			let wrote40=model_clone_row(edit m:, head: d+5, p:, n: 10)
+		p=as_u32(m[p])
+	let start=as_u32(m[0])
+	let wrote43=model_checkpoint_text(edit m:, d:)
+	m[MODEL_IMAGE]=model_since(m:, start:)
+	m[MODEL_SAVED]=as_u64(d)
+	m[MODEL_QUEUE]=0
+	m[MODEL_DEAD]=1
+	return MODEL_ACCEPTED
+// Rebuild ordered maps without disturbing checkpoint order in the
+// release ledger. The restored model edits a private decoded copy.
+
+fn model_ordered(edit m: Slice[u64], head: u32, p: u32) -> u32:
+	facets no_gc, fuel
+	var link=head
+	while m[link]!=0:
+		let a=as_u32(m[link])
+		if m[a+1]>m[p+1]: break
+		link=a
+	m[p]=m[link]
+	m[link]=as_u64(p)
+	return p
+
+fn model_adopt(edit m: Slice[u64], d: u32, r: u32) -> u32:
+	facets no_gc, fuel
+	m[MODEL_SESSION]=m[d]
+	m[MODEL_NEXT_TICKET]=m[d+1]
+	m[MODEL_NEXT_OP]=m[d+2]
+	m[MODEL_NEXT_OWNER]=1
+	m[MODEL_REV]=0
+	m[MODEL_QUEUE]=0
+	m[MODEL_CAPS]=0
+	m[MODEL_REQUESTS]=0
+	m[MODEL_OUTBOX]=0
+	var p=as_u32(m[d+4])
+	while p!=0:
+		let next=as_u32(m[p])
+		let wrote72=model_ordered(edit m:, head: MODEL_CAPS, p:)
+		let wrote73=model_append(edit m:, head: MODEL_OUTBOX, value: as_u64(p))
+		let wrote74=model_append(edit m:, head: r+6, value: m[p+1])
+		p=next
+	p=as_u32(m[d+5])
+	while p!=0:
+		let next=as_u32(m[p])
+		let wrote79=model_ordered(edit m:, head: MODEL_REQUESTS, p:)
+		m[p+2]=m[MODEL_TURN]
+		p=next
+	return 0
+
+fn model_restore(edit m: Slice[u64], r: u32, image: u32) -> u32:
+	facets no_gc, fuel
+	if image==0 and m[MODEL_DEAD]==0: return MODEL_NOT_ENDED
+	if image!=0:
+		let start=as_u32(m[0])
+		let wrote87=model_checkpoint_text(edit m:, d: image)
+		m[MODEL_IMAGE]=model_since(m:, start:)
+	if m[1]!=0: return 0
+	var d=as_u32(m[MODEL_SAVED])
+	if image!=0: d=model_checkpoint(edit m:, s: m[MODEL_IMAGE])
+	if d==0: return 0
+	if image!=0:
+		let wrote93=model_adopt(edit m:, d:, r:)
+	m[MODEL_SESSION]=m[MODEL_SESSION]+%1
+	m[MODEL_GEN]=0
+	m[MODEL_PAUSED]=0
+	m[MODEL_DEAD]=0
+	m[MODEL_REFUSE]=0
+	let root=as_u32(m[MODEL_PEOPLE])
+	m[root]=0
+	let wrote101=model_initial(edit m:)
+	var p=as_u32(m[d+3])
+	while p!=0:
+		let wrote104=model_set(edit m:, head: MODEL_STATE, key: m[p+1], value: m[p+2], duplicate: 0)
+		p=as_u32(m[p])
+	m[MODEL_HELD]=0
+// Gather by operation before releasing. Cancel every superseded attempt.
+	p=as_u32(m[MODEL_OUTBOX])
+	while p!=0:
+		let a=as_u32(m[p+1])
+		let op=m[a+4]
+		let q=model_find(m:, head: MODEL_REQUESTS, key: op)
+		if model_durable(m:, intent: as_u32(m[a+8])) and m[q+8]==0:
+			m[a+5]=2
+			m[a+6]=0
+			m[a+7]=0
+			if model_find(m:, head: MODEL_HELD, key: op)==0:
+				let wrote118=model_set(edit m:, head: MODEL_HELD, key: op, value: m[a+8], duplicate: 0)
+		p=as_u32(m[p])
+	p=as_u32(m[d+6])
+	while p!=0:
+		if model_find(m:, head: MODEL_HELD, key: m[p+1])==0:
+			let wrote123=model_set(edit m:, head: MODEL_HELD, key: m[p+1], value: m[p+2], duplicate: 0)
+		p=as_u32(m[p])
+	var link: u32=MODEL_HELD
+	while m[link]!=0:
+		let h=as_u32(m[link])
+		let e=as_u32(m[h+2])
+		if m[e+1]==3:
+			let q=model_find(m:, head: MODEL_REQUESTS, key: m[h+1])
+			m[q+8]=1
+			m[link]=m[h]
+		else:
+			link=h
+	let wrote135=model_ready(edit m:, r:)
+	return MODEL_ACCEPTED

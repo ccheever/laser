@@ -1,0 +1,118 @@
+fn cd_producer(roots: Arena[CdRoot], bindings, pages, failures: Slice[u32], slots, mutations, cell: u32) -> u32:
+	if cell<slots: return CD_NONE
+	let offset=cell-slots
+	let scalar=bindings.len*4
+	let boundary=scalar+pages.len*CD_PAGE_CELLS
+	if offset<scalar: return bindings[offset/4]
+	if offset<boundary: return bindings[pages[(offset-scalar)/CD_PAGE_CELLS]]
+	if offset-boundary<failures.len: return bindings[failures[offset-boundary]]
+	if offset<boundary+failures.len+mutations*2: return CD_NONE
+	var result=CD_NONE
+	for i in 0..<roots.len:
+		let r=roots.at(i)
+		if r.kind==0 and r.cell==cell: result=i
+	return result
+
+fn cd_earliest(roots: Arena[CdRoot], sweeps: Arena[CdSweep], producers: Arena[u32], first, count, kind, index: u32) -> u32:
+	var result: u32=0
+	for i in 0..<count:
+		let p=producers.at(first+i)
+		if p==CD_NONE: continue
+		let row=roots.at(p)
+		let source=sweeps.at(p)
+		var at=source.settled
+		if row.kind>kind or (row.kind==kind and row.index>=index): at+=1
+		if at>result: result=at
+	return result
+
+// Candidate roots include edited family read sets. Resolve producer IDs
+// once, close dependencies backwards, settle forwards, then publish order.
+fn cd_sweep_order(roots: Arena[CdRoot], bindings, pages, failures, reads: Slice[u32], slots, mutations: u32, edit edits: Slice[u32]) -> bool:
+	facets fuel
+	var n: u32=0
+	for j in 0..<edits.len:
+		let r=roots.at(bindings[edits[j]])
+		if r.appends: n+=1
+	if n<2: return true
+	var producers: Arena[u32]=arena_new(0)
+	for i in 0..<reads.len:
+		let p=cd_producer(roots:, bindings:, pages:, failures:, slots:, mutations:, cell: reads[i])
+		if not producers.push(p): return false
+	var sweeps: Arena[CdSweep]=arena_new(0)
+	if not sweeps.fill(roots.len, CdSweep(needed: false, join: 0, settled: 0)): return false
+	var has_join=false
+	for j in 0..<edits.len:
+		let b=bindings[edits[j]]
+		let r=roots.at(b)
+		if not r.appends: continue
+		sweeps[b]=CdSweep(needed: true, join: 0, settled: 0)
+		let count=r.join_count
+		for k in 0..<count:
+			if producers.at(r.join_first+k)!=CD_NONE: has_join=true
+	if not has_join: return true
+	for j in 0..<roots.len:
+		let i=roots.len-1-j
+		let node=sweeps.at(i)
+		if not node.needed: continue
+		let r=roots.at(i)
+		let count=r.count
+		for k in 0..<count:
+			let b=producers.at(r.first+k)
+			if b==CD_NONE: continue
+			if b>=i: return false
+			sweeps[b]=CdSweep(needed: true, join: 0, settled: 0)
+	for i in 0..<roots.len:
+		let node=sweeps.at(i)
+		if not node.needed: continue
+		let r=roots.at(i)
+		var kind=r.kind
+		if r.family: kind=2
+		var settled=cd_earliest(roots:, sweeps:, producers:, first: r.first, count: r.count, kind:, index: r.index)
+		var join: u32=0
+		if r.family:
+			join=cd_earliest(roots:, sweeps:, producers:, first: r.join_first, count: r.join_count, kind: r.kind, index: r.index)
+			var first=join
+			if r.appends: first+=1
+			if first>settled: settled=first
+			settled+=1
+		else:
+			if r.after_alias and settled==0: settled=1
+		sweeps[i]=CdSweep(needed: true, join:, settled:)
+	for i in 1..<edits.len:
+		let id=edits[i]
+		let next=sweeps.at(bindings[id])
+		var j=i
+		while j>0:
+			let prev=edits[j-1]
+			let prior=sweeps.at(bindings[prev])
+			if prior.join<next.join or (prior.join==next.join and prev<=id): break
+			edits[j]=prev
+			j-=1
+		edits[j]=id
+	return true
+
+// Flat root rows carry the binding's reads, optional derive, and live
+// candidate counts. Resource bindings are explicit even for scalar rows.
+@export_abi
+pub fn cd_order(table, bindings, pages, failures, reads: Slice[u32], slots, mutations: u32, edit edits: Slice[u32]) -> bool:
+	if table.len%10!=0: return false
+	var roots: Arena[CdRoot]=arena_new(0)
+	let count=table.len/10
+	for i in 0..<count:
+		let p=i*10
+		if not roots.push(CdRoot(kind: table[p], index: table[p+1], cell: table[p+2], first: table[p+3], count: table[p+4], join_first: table[p+5], join_count: table[p+6], after_alias: table[p+7]!=0, family: table[p+8]!=CD_NONE, appends: table[p+8]>table[p+9])): return false
+	return cd_sweep_order(roots:, bindings:, pages:, failures:, reads:, slots:, mutations:, edit edits:)
+
+// Request root reads only after two growing families and a nonempty join.
+@export_abi
+pub fn cd_need_roots(candidates: Slice[u32]) -> bool:
+	if candidates.len%3!=0: return false
+	var adding: u32=0
+	var joined=false
+	let count=candidates.len/3
+	for i in 0..<count:
+		let p=i*3
+		if candidates[p]>candidates[p+1]:
+			adding+=1
+			if candidates[p+2]!=0: joined=true
+	return adding>=2 and joined

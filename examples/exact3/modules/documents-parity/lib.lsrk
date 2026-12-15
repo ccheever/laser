@@ -1,0 +1,13 @@
+@export_abi
+pub fn doc_saf(uri: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if base_validate(uri)!=as_u64(uri.len) or uri.len<21 or not uri.eq_at(0,b"content://"): return 0
+  var slash=uri.len
+  for i in 10..<uri.len:
+    if uri[i]==0: return 0
+    if uri[i]==46 and uri[i-1]==46: return 0
+    if slash==uri.len and uri[i]==47: slash=i
+  if slash==uri.len or slash<20 or not uri.eq_at(slash-10,b".documents"): return 0
+  if uri.len-slash>=6 and uri.eq_at(slash+1,b"tree/"): return 2
+  if uri.len-slash>=10 and uri.eq_at(slash+1,b"document/"): return 1
+  return 0

@@ -1,19 +1,19 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-markdown/src/atoms.rs,557,untouched,,,Rust only
-markdown/src/atoms_tests.rs,354,untouched,,,Rust only
-markdown/src/block.rs,428,complete,block.lsrk;segment.lsrk,oracle/check.py,Marker and grouping differential
-markdown/src/edit.rs,869,untouched,,,Rust only
-markdown/src/inline.rs,1172,partial,dest.lsrk;inline.lsrk;url.lsrk;unicode.lsrk,oracle/check.py,Non-atom reader differential
-markdown/src/lib.rs,89,partial,base.lsrk,oracle/check.py,Missing public entries
-markdown/src/offsets.rs,58,complete,offsets.lsrk;base.lsrk,reader_test.lsrk,UTF16 differential and refusal
-markdown/src/pieces.rs,498,untouched,,,Rust only
-markdown/src/reply.rs,124,untouched,,,Rust only
-markdown/src/segment.rs,547,partial,segment.lsrk;video.lsrk;style.lsrk,oracle/check.py,Atom labels pending
-markdown/src/selection.rs,159,untouched,,,Rust only
-markdown/src/style.rs,519,partial,style.lsrk,oracle/check.py,Atom recognition pending
-markdown/src/wire.rs,194,partial,wire.lsrk;style.lsrk,oracle/check.py,Edits and selection pending
-markdown/tests/autolinks/mod.rs,1026,partial,inline.lsrk;url.lsrk,oracle/check.py,Native captured outputs only
-markdown/tests/code_spans/mod.rs,124,partial,inline.lsrk,oracle/check.py,Reading only
-markdown/tests/commands/mod.rs,333,untouched,,,Rust only
-markdown/tests/markdown.rs,1493,partial,video_test.lsrk,oracle/video.sh,video assertion only
-markdown/tests/titles/mod.rs,72,partial,inline.lsrk;dest.lsrk,oracle/check.py,Native captured outputs only
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+markdown/src/atoms.rs,556,src,partial,3,atoms.lsrk;json.lsrk,Face table and gating - audit K
+markdown/src/atoms_tests.rs,353,test,replayed,3,atoms.lsrk;json.lsrk,All 91 in Pilot plus mutation and integration
+markdown/src/block.rs,427,src,partial,3,block.lsrk;segment.lsrk,Marker and grouping differential - audit C
+markdown/src/edit.rs,868,src,partial,3,edit.lsrk;newline.lsrk,All seventeen commands plus application - audit D
+markdown/src/inline.rs,1171,src,partial,3,inline.lsrk;dest.lsrk;url.lsrk;unicode.lsrk,Reader stress and nested scopes - audit A F G I
+markdown/src/lib.rs,88,src,complete,3,base.lsrk;entry.lsrk,Public request and range values
+markdown/src/offsets.rs,57,src,complete,3,offsets.lsrk;base.lsrk;vendor/base/text.lsrk,UTF-16 table and Unicode boundaries with snapshot 002 validation
+markdown/src/pieces.rs,497,src,complete,3,pieces.lsrk;values.lsrk,Presentation and materialized speech
+markdown/src/reply.rs,123,src,complete,3,reply.lsrk,Replies and limits
+markdown/src/segment.rs,546,src,partial,3,segment.lsrk;style.lsrk;video.lsrk,Includes atom labels - audit B C J
+markdown/src/selection.rs,158,src,complete,3,selection.lsrk,Common and mixed toolbar state
+markdown/src/style.rs,518,src,partial,3,style.lsrk;inline.lsrk,Includes atom recognition - audit B B2
+markdown/src/wire.rs,193,src,partial,3,wire.lsrk;values.lsrk;selection.lsrk;edit.lsrk,JSON and materialized style - audit E
+markdown/tests/autolinks/mod.rs,1025,test,replayed,3,inline.lsrk;url.lsrk,All 374 including 39 smaller Pilot stress inputs
+markdown/tests/code_spans/mod.rs,123,test,replayed,3,inline.lsrk;edit.lsrk,All 59 in Pilot plus mutation and integration
+markdown/tests/commands/mod.rs,332,test,replayed,3,edit.lsrk;newline.lsrk,All 175 in Pilot plus mutation and integration
+markdown/tests/markdown.rs,1492,test,replayed,3,entry.lsrk;video.lsrk,Full document and stress calls plus smaller Pilot equivalents when oversize
+markdown/tests/titles/mod.rs,71,test,replayed,3,dest.lsrk,All 67 including 8 smaller Pilot stress inputs

@@ -1,0 +1,97 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "commands": [
+        "source oracle/check.sh",
+        "laser verify --lean",
+        "laser build --release --lean",
+        "node oracle/wasm.js"
+      ],
+      "lean": {
+        "native64": {
+          "approved": 896,
+          "residual": 726,
+          "functions": 173
+        },
+        "wasm32": {
+          "approved": 896,
+          "residual": 726,
+          "functions": 173
+        }
+      },
+      "wasm_tests": 17
+    },
+    "2": {
+      "commands": [
+        "source oracle/stock.sh",
+        "source oracle/harvest.sh",
+        "python3 oracle/replay.py",
+        "laser test replay.lsrk --target=native64",
+        "python3 oracle/mutate.py"
+      ],
+      "stock": 69,
+      "harvested": {
+        "1": 131,
+        "2": 69,
+        "3": 38,
+        "8": 307,
+        "29": 49,
+        "13": 129,
+        "23": 256,
+        "14": 73,
+        "24": 144,
+        "15": 133,
+        "25": 263,
+        "12": 270,
+        "22": 541,
+        "11": 230,
+        "21": 458,
+        "17": 264,
+        "27": 474,
+        "20": 348,
+        "30": 638,
+        "16": 40,
+        "26": 78,
+        "19": 22,
+        "6": 3,
+        "7": 3,
+        "31": 297,
+        "32": 3774,
+        "4": 120,
+        "40": 22,
+        "42": 88,
+        "43": 1596,
+        "44": 1739,
+        "45": 1649,
+        "41": 4
+      },
+      "distinct_replayed": {
+        "1": 131,
+        "2": 69,
+        "3": 38,
+        "13": 129,
+        "14": 73,
+        "15": 120,
+        "12": 256,
+        "11": 230,
+        "17": 186,
+        "20": 238,
+        "16": 40,
+        "19": 22,
+        "6": 3,
+        "7": 3,
+        "4": 120
+      },
+      "vector_sha256": "18dbd855250718e9ce47396425a969b64b8595ad333cf6bb8f55baf79d3aa387",
+      "three_arm_tests": 31,
+      "mutations": 10
+    },
+    "3": {
+      "commands": [],
+      "integrated": false
+    }
+  }
+}

@@ -1,0 +1,10 @@
+file	line	was	became	reason
+descriptors.lsrk	69	<=	<	At given == min the alternate branch computes the same zero start and full length, including an empty range.
+descriptors.lsrk	70	>=	>	At equality the subtraction yields start n and length zero, just like the early return.
+descriptors.lsrk	91	<	<=	A one-past ordinal returns the missing token. Its codec has tag zero and cannot match. The cursor resets before the next table. Valid field counts are below u32::MAX.
+digest.lsrk	101	and	or	Only numbers can be strict prefixes of other complete canonical values. The next byte after a name or extension is a comma or closing brace. Neither continues a number, so the extra iteration still returns false.
+generate.lsrk	7	<	<=	The shortest canonical JSON token has one byte. Even a stripped object keeps both braces. No successful read returns zero.
+hash.lsrk	5	32	33	SHA-256 writes 32 bytes and the caller observes only the first eight. The extra byte stays unused.
+runtime.lsrk	42	>=	>	At given == params, given minus the minimum arity equals the default count.
+validate.lsrk	145	>=	>	With exactly three bytes left a matching range delimiter would leave the upper bound empty. Parsing that bound and falling off the loop both reject it.
+wire.lsrk	96	>=	>	At equality back minus front is exactly the zero that the early return supplies.

@@ -1,0 +1,101 @@
+{
+  "workload": "one million finite rounded keys compared to zero",
+  "order": "K first on even pairs, after two warmups",
+  "columns": [
+    "rust_ns",
+    "k_ns",
+    "rust_repeat_ns",
+    "checksum"
+  ],
+  "samples": [
+    [
+      1808708,
+      2027125,
+      1815041,
+      999062
+    ],
+    [
+      1813667,
+      1440666,
+      1810708,
+      999062
+    ],
+    [
+      1813792,
+      1738625,
+      1805041,
+      999062
+    ],
+    [
+      1813834,
+      1443125,
+      1808042,
+      999062
+    ],
+    [
+      2288125,
+      1432917,
+      1655292,
+      999062
+    ],
+    [
+      1603833,
+      2192583,
+      1607750,
+      999062
+    ],
+    [
+      1813208,
+      2011667,
+      1807125,
+      999062
+    ],
+    [
+      1812708,
+      1442834,
+      1808209,
+      999062
+    ],
+    [
+      1813416,
+      1438917,
+      1806083,
+      999062
+    ],
+    [
+      1814833,
+      1437958,
+      1808750,
+      999062
+    ],
+    [
+      1598125,
+      1724042,
+      1604875,
+      999062
+    ]
+  ],
+  "paired_percent": -20.4,
+  "control_percent": -0.32,
+  "peak_rss_bytes": {
+    "rust": 1998848,
+    "k": 1998848
+  },
+  "commands": {
+    "setup": [
+      "rustc --version"
+    ],
+    "bench": [
+      "$LASER build $LANE_ROOT/scratch/store-benchmark/native/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-benchmark/abi --static-lib $LANE_ROOT/scratch/store-benchmark/libgs.a --json",
+      "cargo rustc --manifest-path oracle/Cargo.toml --locked --offline --release --bin rounded-bench -- -L native=$LANE_ROOT/scratch/store-benchmark -l static=gs",
+      "$LANE_ROOT/scratch/target/release/rounded-bench pair",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/rounded-bench rust",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/rounded-bench k"
+    ]
+  },
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "source_sha256": "9353ce584937a783266eccdf22298891cc4b926ad6582674ce88f1a0c2ab5eb9"
+}

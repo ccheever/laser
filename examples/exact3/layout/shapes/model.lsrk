@@ -1,3 +1,20 @@
+record ShCorners:
+	ax: f64
+	ay: f64
+	bx: f64
+	by: f64
+	cx: f64
+	cy: f64
+	dx: f64
+	dy: f64
+
+record ShEdge:
+	x: f64
+	y: f64
+	dx: f64
+	dy: f64
+	winding: i32
+
 const SH_INSET: i32=0
 const SH_CIRCLE: i32=1
 const SH_ELLIPSE: i32=2
@@ -33,6 +50,7 @@ record ShPlacedShape:
 	dx: i32
 	dy: i32
 
+@export_abi
 fn sh_new(kind: i32) -> ShPlacedShape:
 	facets no_gc
 	return ShPlacedShape(kind:,ox: 0,oy: 0,margin: 0,flow: SH_BOTH,x: 0,y: 0,w: 0,h: 0,ax: 0,ay: 0,bx: 0,by: 0,cx: 0,cy: 0,dx: 0,dy: 0)

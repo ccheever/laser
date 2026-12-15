@@ -1,0 +1,7 @@
+if perm.len!=256 or primary==0: return primary	if perm.len!=256 or primary>=0: return primary
+backwards: (data.flags&128)!=0	backwards: false
+shifted=(d.flags&256)!=0	shifted=(d.flags&256)==0
+while rank!=0 and j!=0:	while rank==0 and j!=0:
+if (v&255)==202: return (v>>8)&15	if (v&255)==202: return 10
+let count=len-1	let count=len
+if next-end==3: result.numeric=true	if next-end!=3: result.numeric=true

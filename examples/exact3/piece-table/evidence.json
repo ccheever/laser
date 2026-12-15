@@ -1,0 +1,167 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser build port.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libport.a --json",
+        "laser verify port.lsrk --lean --target={native64,wasm32} --json",
+        "laser build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o port.wasm"
+      ],
+      "targets_verified": 2,
+      "verified_port": {
+        "native64": {
+          "approved": 793,
+          "total": 1467,
+          "residual": 674
+        },
+        "wasm32": {
+          "approved": 793,
+          "total": 1467,
+          "residual": 674
+        }
+      },
+      "native_port": {
+        "approved": 793,
+        "total": 1467,
+        "residual": 674
+      },
+      "wasm_replay": {
+        "approved": 1045,
+        "total": 1721,
+        "residual": 676
+      }
+    },
+    "2": {
+      "commands": [
+        "(cd oracle && bash rust.sh)",
+        "bash oracle/harvest.sh",
+        "python3 oracle/join.py \"$s\"",
+        "laser test replay.lsrk --target=native64 --json",
+        "python3 oracle/mutate.py \"$s\"",
+        "bash oracle/run.sh",
+        "node oracle/wasm.js port.wasm"
+      ],
+      "reference": {
+        "suites": [
+          {
+            "passed": 1,
+            "failed": 0
+          },
+          {
+            "passed": 5,
+            "failed": 0
+          }
+        ],
+        "passed": 6,
+        "failed": 0,
+        "failures": []
+      },
+      "vectors": 141,
+      "passed": 159,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_passed": 159,
+      "additional_native": [
+        "5000 source counts matched",
+        "419 ceiling maps or exact errors, 3 single rows and 400 transitions matched",
+        "602 revisions matched failures, checked limits and 4816 owners",
+        "1000 classifications matched"
+      ],
+      "refused": 19,
+      "mutations": [
+        "extension",
+        "lexical",
+        "growth",
+        "sum",
+        "retention",
+        "fold",
+        "ownership",
+        "checked",
+        "absorb",
+        "reason",
+        "retire",
+        "datetime",
+        "float",
+        "overflow",
+        "dotted",
+        "framing",
+        "scale",
+        "rounding",
+        "array"
+      ]
+    },
+    "3": {
+      "suites": [
+        {
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "passed": 20,
+          "failed": 0
+        },
+        {
+          "passed": 1,
+          "failed": 3
+        },
+        {
+          "passed": 18,
+          "failed": 0
+        }
+      ],
+      "passed": 45,
+      "failed": 3,
+      "failures": [
+        "a_check_that_names_nothing_is_refused",
+        "every_tracked_path_is_governed",
+        "every_header_parses"
+      ],
+      "command": "bash oracle/adapter/governs.sh",
+      "dependent": "exact-governs",
+      "exit_code": 1,
+      "stock": {
+        "suites": [
+          {
+            "passed": 1,
+            "failed": 0
+          },
+          {
+            "passed": 5,
+            "failed": 0
+          },
+          {
+            "passed": 20,
+            "failed": 0
+          },
+          {
+            "passed": 1,
+            "failed": 3
+          },
+          {
+            "passed": 18,
+            "failed": 0
+          }
+        ],
+        "passed": 45,
+        "failed": 3,
+        "failures": [
+          "a_check_that_names_nothing_is_refused",
+          "every_tracked_path_is_governed",
+          "every_header_parses"
+        ]
+      },
+      "control": "bash oracle/adapter/governs.sh stock"
+    }
+  }
+}

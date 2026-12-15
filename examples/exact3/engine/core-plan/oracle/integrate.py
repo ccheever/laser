@@ -1,0 +1,175 @@
+"""Install the geometry and session adapters in a disposable copy of Exact3."""
+from collections import Counter
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import shlex
+import subprocess
+
+
+def overlay(rust, dest, target):
+    excludes = shutil.ignore_patterns(".git", "target", "node_modules")
+
+    def ignore(root, names):
+        skip = excludes(root, names)
+        for name in names:
+            if (Path(root) / name).resolve() == target:
+                skip.add(name)
+        return skip
+
+    shutil.copytree(rust, dest, symlinks=True, ignore=ignore)
+    module = Path("engine/core-plan/src/lists/index/geometry.rs")
+    original = (rust / module).read_bytes()
+    assert original.count(b"#[test]") == 1
+    tests = original[original.index(b"#[test]"):]
+    (dest / module).write_bytes(Path("oracle/adapter/index.rs").read_bytes() + b"\n" + tests)
+    for name in ["sum_tree.rs", "work.rs"]:
+        (dest / module.parent / name).unlink()
+    from session.oracle.adapter.overlay import install
+    install(dest / "engine/core-plan")
+    build = dest / "engine/core-plan/build.rs"
+    source = build.read_text()
+    assert source.count("fn main() {") == 1
+    build.write_text(source.replace("fn main() {", '''fn main() {
+    println!("cargo:rustc-link-search=native={}",env!("INDEX_ABI"));
+    println!("cargo:rustc-link-lib=static=cpindex");
+    println!("cargo:rustc-link-search=native={}",env!("SESSION_ABI"));
+    println!("cargo:rustc-link-lib=static=session");
+    std::fs::copy(concat!(env!("SESSION_ABI"),"/session.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("session.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/libsession.a", env!("SESSION_ABI"));
+    std::fs::copy(concat!(env!("INDEX_ABI"),"/idx.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("idx.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/libcpindex.a", env!("INDEX_ABI"));'''))
+
+
+def adapted_session(work, dest, env, records):
+    """Run the same public calls against the native overlay and compare every byte."""
+    from session.oracle.inputs import harvest
+    build = work / "adapted_session"
+    build.mkdir()
+    env = dict(env, CP_FIXTURES=str(build), CP_TRACE_NUMBERS="1")
+    target = Path(env["CARGO_TARGET_DIR"])
+    expected = Path("session/oracle/vectors.tsv").read_text()
+    commands = []
+
+    def run(rung, *cmd, cwd=build):
+        proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True)
+        label = shlex.join(list(map(str, cmd)))
+        for src, name in [(target, "$CARGO_TARGET_DIR/cp_integration"), (work, "$BUILD")]:
+            label = label.replace(str(src), name)
+        commands.append(dict(command=label, cwd="$BUILD/overlay" if cwd == dest
+                             else "$BUILD/adapted_session", exit=proc.returncode))
+        with (work / "adapted-session.log").open("a") as log:
+            log.write(label + "\n" + proc.stderr)
+        if proc.returncode:
+            print(proc.stderr[-1500:], flush=True)
+            raise RuntimeError("adapted session harvest failed")
+        return proc.stdout
+
+    item = dict(command="adapted_session", steps=commands, exit=1)
+    records.append(item)
+    actual = harvest(run, dest, build)
+    (build / "actual.tsv").write_text(actual)
+    calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
+    # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
+    # Division by zero and overflow still send their intents to settlement.
+    if len(calls) != 17 or item["numeric_stores"] != 30:
+        raise RuntimeError("expected seventeen numeric actions and thirty stores in K")
+    batches = re.findall(r"^K journal (\d+) lines (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["journal_batches"] = [[int(before), int(after)] for before, after in batches]
+    # The refused turn and empty batch do not submit any lines.
+    if item["journal_batches"] != [[8, 4], [3, 2], [3, 2], [9, 9], [2, 1], [1, 1]]:
+        raise RuntimeError(f"unexpected K journal batches {item['journal_batches']}")
+    lookups = re.findall(r"^K geometry (\d+) missing (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    expected_flags = [line.split("\t")[-1].split(",")[-1] for line in expected.splitlines()
+                      if line.startswith("geometry\t28\t")]
+    item.update(geometry_calls=len(lookups), geometry_misses=lookups.count(("0", "1")))
+    if not expected_flags or lookups != [("0", missing) for missing in expected_flags]:
+        raise RuntimeError("geometry calls or availability differ from Rust")
+    drains = re.findall(r"^K drain (\d+) selected (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["command_drains"] = [[int(before), int(after)] for before, after in drains]
+    if item["command_drains"] != [[7, 0], [7, 3], [4, 1], [3, 3], [0, 0], [8, 2], [6, 0], [6, 2], [4, 1]]:
+        raise RuntimeError(f"unexpected K command drains {item['command_drains']}")
+    writes = re.findall(r"^K direct (\d+) at (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
+    if item["direct_writes"] != [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]:
+        raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
+    names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    requested = [line.split("\t") for line in expected.splitlines() if line.startswith("root_names\t33\t")]
+    wanted = [(str(len(row[3].split(","))), row[6]) for row in requested]
+    wanted.extend(("6", str(i)) for _ in lookups for i in range(6))
+    item["named_lookups"] = len(names)
+    if len(requested) != 16 or names != wanted:
+        raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")
+    timers = re.findall(r"^K timers (\d+) armed (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["timer_views"] = [[int(n), int(active)] for n, active in timers]
+    if item["timer_views"] != [[6, 5], [6, 6]]:
+        raise RuntimeError(f"unexpected K timer snapshots {item['timer_views']}")
+    item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
+                sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
+    if actual != expected:
+        raise RuntimeError("adapted session vectors diverged")
+
+
+def integrated(work, rust, target, records):
+    dest = work / "overlay"
+    overlay(rust, dest, target)
+    outcomes = {}
+    totals = 0
+    for mode, cwd in [("stock", rust), ("overlay", dest)]:
+        env = os.environ.copy()
+        env["SESSION_ABI"] = str(work / "session_abi")
+        env["INDEX_ABI"] = str(work / "abi")
+        if mode == "overlay":
+            env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
+        census = work / (mode + ".tsv")
+        env["EXACT_CORE_PLAN_CENSUS_OUTPUT"] = str(census)
+        for package in ["exact-core-plan", "exact-core-cost"]:
+            cmd = ["cargo", "test", "--offline", "--locked", "--no-fail-fast",
+                   "-p", package, "--", "--test-threads=2"]
+            if package == "exact-core-cost":
+                cmd.append("--show-output")
+            log = work / f"{mode}-{package}.log"
+            print(mode, package, flush=True)
+            with log.open("w") as stream:
+                proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
+            output = log.read_text()
+            counts = re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;", output, re.M)
+            passed, failed, ignored = (sum(int(v[i]) for v in counts) for i in range(3))
+            tests = Counter(re.findall(r"^test (.*?) \.\.\. (ok|FAILED|ignored)", output, re.M))
+            entry = dict(command=" ".join(cmd), cwd="$RUST_TREE" if mode == "stock" else "$BUILD/overlay",
+                         exit=proc.returncode, passed=passed, failed=failed, ignored=ignored,
+                         failures=[name for name, result in tests if result == "FAILED"])
+            held = re.search(r"HELD first revision: one row (\d+) bytes, 10,000 rows (\d+), (\d+) a row", output)
+            if held:
+                entry["first_revision_bytes"] = dict(zip(("one", "ten_thousand", "per_row"), map(int, held.groups())))
+            if proc.returncode:
+                errors = [line for line in output.splitlines() if line.startswith("error[") or "panicked at" in line]
+                if errors:
+                    entry["errors"] = errors[:8]
+            if package == "exact-core-plan" and census.is_file():
+                entry["census_sha256"] = hashlib.sha256(census.read_bytes()).hexdigest()
+                for line in output.splitlines():
+                    if line.startswith("census differs at line"):
+                        entry["diagnostic"] = line
+            if mode == "stock":
+                outcomes[package] = tests
+            else:
+                entry["same_outcomes_as_stock"] = tests == outcomes[package]
+                if package == "exact-core-plan":
+                    stock = work / "stock.tsv"
+                    entry["same_census_as_stock"] = (stock.exists() and census.exists()
+                                                       and stock.read_bytes() == census.read_bytes())
+            print(entry, flush=True)
+            records.append(entry)
+            if (proc.returncode or failed or not passed or not entry.get("same_outcomes_as_stock", True)
+                    or not entry.get("same_census_as_stock", True)):
+                totals += 1
+                print(output[-1200:], flush=True)
+    if all(r["passed"] for r in records):
+        adapted_session(work, dest, env, records)
+    if totals:
+        raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

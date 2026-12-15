@@ -1,0 +1,70 @@
+const DASH_LIMIT: u32=262144
+const DASH_EXHAUSTED: u32=2
+const DASH_TRANSITIONS: u32=1
+const DASH_INVALID: u32=3
+const DASH_NO_PIECE: u32=4
+
+// The generated Rust session accepts at most i32::MAX words per loan.
+// Check before packing any path, reserving storage or narrowing its count.
+@export_abi
+pub fn dash_fits(n: u64,verbs: bool) -> bool:
+	if verbs: return n<=(2147483647-14)/4
+	return n<=2147483647
+
+fn dash_reply_fits(n: u32) -> bool:
+	return n<=2147483645
+
+fn dash_meter(left: u64) -> DashMeter:
+	return DashMeter(left:,work: 0,visits: 0,remaining: DASH_LIMIT,error: 0)
+
+fn dash_pay(edit m: DashMeter,n: u64) -> bool:
+	if m.left<n:
+		m.error=DASH_EXHAUSTED
+		return false
+	m.left=m.left-n
+	return true
+
+fn dash_step(edit m: DashMeter) -> bool:
+	if not dash_pay(edit m:,n: 1): return false
+	m.work+=1
+	return true
+
+// The cursor is one past the paid item. Reading it again is free.
+fn dash_next(edit m: DashMeter,edit pos: u32,end: u32,around: bool) -> bool:
+	if pos==end and around: pos=0
+	if pos>=end: return false
+	if not dash_step(edit m:): return false
+	pos+=1
+	return true
+
+fn dash_transition(edit m: DashMeter) -> bool:
+	if m.remaining==0:
+		m.error=DASH_TRANSITIONS
+		return false
+	m.remaining-=1
+	return true
+
+// cp_cut gives each verb a tag and three packed pairs. The request
+// can be a tail loan from a larger context, so q[13] governs the end.
+fn dash_verb(q: Slice[u64],pos: u32) -> gp_Verb:
+	let i=14+(pos-1)*4
+	var tag: u32=6
+	if q[i]<=5: tag=as_u32(q[i])
+	return gp_Verb(tag:,a: cp_point(q[i+1]),b: cp_point(q[i+2]),c: cp_point(q[i+3]))
+
+fn dash_gap(gaps: Arena[u32],pos: u32) -> f32:
+	return f32_from_bits(gaps.at(pos-1))
+
+fn dash_path(paths: Arena[DashMeasured],pos: u32) -> DashMeasured:
+	return paths.at(pos-1)
+
+fn dash_here(chords: Arena[DashChord],pos: u32) -> DashChord:
+	return chords.at(pos-1)
+
+fn dash_current(pieces: Arena[DashPiece],w: DashWalk) -> DashPiece:
+	return pieces.at(w.piece-1)
+
+// These two positions are already paid for during construction.
+fn dash_endpoint(pieces: Arena[DashPiece],c: DashMeasured,first: bool) -> DashPiece:
+	if first: return pieces.at(c.first)
+	return pieces.at(c.past-1)

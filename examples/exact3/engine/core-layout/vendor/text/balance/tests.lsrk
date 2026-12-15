@@ -1,0 +1,13 @@
+// Private seed state is invisible to an external measurement callback.
+@export_abi
+fn test_balance_seed() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 200]=fixed_new()
+	var b: FixedArray[f64, 198]=fixed_new()
+	var g: FixedArray[u32, 2]=fixed_new()
+	g[0]=50
+	g[1]=100
+	let words: MutSlice[u32]=a.as_mut_slice()
+	let costs: MutSlice[f64]=b.as_mut_slice()
+	let job=balance_new(count: 101, greedy: g.as_slice(), raw: 3200, limit: 2, edit words:, edit costs:)
+	return job.previous==1 and job.current==0 and costs[0]==0.0 and job.chunk==0 and not job.measuring

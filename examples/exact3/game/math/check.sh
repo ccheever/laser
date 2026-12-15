@@ -1,30 +1,53 @@
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/game-math/lane-env.sh
+#!/usr/bin/env bash
 set -euo pipefail
-export O="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch/"
-here="$LANE_ROOT/laser/examples/exact3/game/math"
-cd "$here"
-cat turn.lsrk scalar.lsrk power.lsrk mix.lsrk vector.lsrk array.lsrk data.lsrk tests/lib.lsrk tests/ends.lsrk tests/bits.lsrk oracle/probe.lsrk > "$O/math.lsrk"
-if [[ ${QUICK:-0} == 0 ]]; then python3 tests/blocks.py >> "$O/math.lsrk"; fi
-cd "$LANE_ROOT/rust/game"
-cargo build --offline --locked --release -p exact-game-math
-cd "$O"
-"$LASER" test math.lsrk --target=native64 --json
+here=$(cd "$(dirname "$0")" && pwd)
+: "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 root}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
+export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
+export O="$CARGO_TARGET_DIR/game-math-check"
+mkdir -p "$O"
+export TMPDIR="$O/" PYTHONDONTWRITEBYTECODE=1
+export GM_PIN="${K_PIN:-${LASER_PIN:?Set K_PIN or LASER_PIN}}"
+rustc --version | grep '^rustc 1\.100\.1 '
+if [[ ${1:-} != bench ]]; then
+    cd "$RUST_TREE/game"
+    cargo test --offline --locked -p exact-game-math 2>&1 | tee "$O/reference-dev.log"
+    cargo test --offline --locked --release -p exact-game-math 2>&1 | tee "$O/reference-release.log"
+fi
+source "$here/oracle/prepare.sh"
+source "$here/oracle/adapter/tokens.sh"
+source "$here/oracle/build.sh"
+build_native() {
+    "$LASER" build math.lsrk --target=native64 --lean --release --emit-abi native > native.log
+    clang -O3 -std=c11 -ffp-contract=off -c native/math.c -o math.o
+}
+if [[ ${1:-} == bench ]]; then
+    build_native
+    compile_oracle bench -C link-arg="$O/math.o"
+    python3 "$here/oracle/bench.py" | tee bench.log
+    exit
+fi
+python3 "$here/oracle/replay.py" | tee replay.log
+cat suite.lsrk > legacy.lsrk
+python3 "$here/tests/blocks.py" >> legacy.lsrk
+"$LASER" test legacy.lsrk --target=native64 --json | tee legacy.log
 for target in native64 wasm32; do
+    "$LASER" verify core.lsrk --lean --target="$target" --json > "core-$target.json"
     "$LASER" verify math.lsrk --lean --target="$target" --json > "$target.json"
 done
-"$LASER" build math.lsrk --target=native64 --lean --release --emit-abi native > native.log
+build_native
 "$LASER" build math.lsrk --target=wasm32 --lean --release -o math.wasm
-clang -O3 -std=c11 -ffp-contract=off -c native/math.c -o math.o
-cd "$LANE_ROOT/rust/game"
-deps=()
-for dir in "$CARGO_TARGET_DIR"/release/build/*/*/out "$CARGO_TARGET_DIR"/release/deps; do
-    if [[ -d $dir ]]; then deps+=(-L "dependency=$dir"); fi
-done
-data=$(find "$CARGO_TARGET_DIR/release" -name "libexact_game_data-*.rlib" | head -1)
-rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 "${deps[@]}" \
-    --extern exact_game_data="$data" --extern exact_game_math="$CARGO_TARGET_DIR/release/libexact_game_math.rlib" \
-    "$here/oracle/diff.rs" -C link-arg="$O/math.o" -o "$O/diff"
-cd "$O"
-./diff
-node "$here/oracle/wasm.mjs"
+compile_oracle diff -C link-arg="$O/math.o"
+./diff | tee differential.log
+node "$here/oracle/wasm.mjs" | tee wasm.log
+python3 "$here/oracle/mutate.py" | tee mutations.log
+bash "$here/oracle/exhaustive.sh" | tee exhaustive.log
+bash "$here/oracle/adapter/run.sh" 2>&1 | tee integrated.log
+if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then
+    test "$GM_PIN" = "$(cat "$KPORT/compiler-pin")"
+fi
+cat core.lsrk "$here/tests/guards.lsrk" > guards.lsrk
+"$LASER" test guards.lsrk --target=native64 --json | tee guards.log
+python3 "$here/oracle/evidence.py"

@@ -1,0 +1,141 @@
+// Two's-complement i128 with an explicit overflow bit. Parsing also accepts
+// unsigned magnitudes up to 2^128-1 for Farkas weights.
+const cv_MAX: u64=9007199254740991
+const cv_SIGN: u64=9223372036854775808
+
+fn cv_small(n: u64) -> cv_Wide:
+	facets no_gc, fuel
+	return cv_Wide(hi: 0, lo: n, bad: false)
+
+fn cv_bad() -> cv_Wide:
+	facets no_gc, fuel
+	return cv_Wide(hi: 0, lo: 0, bad: true)
+
+fn cv_zero(x: cv_Wide) -> bool:
+	facets no_gc, fuel
+	return x.lo==0 and x.hi==0
+
+fn cv_neg(x: cv_Wide) -> cv_Wide:
+	facets no_gc, fuel
+	var upper=~x.hi
+	if x.lo==0: upper=upper+%1
+	return cv_Wide(hi: upper, lo: as_u64(0)-%x.lo, bad: x.bad)
+
+fn cv_abs(x: cv_Wide) -> cv_Wide:
+	facets no_gc, fuel
+	if x.hi>=cv_SIGN: return cv_neg(x)
+	return x
+
+fn cv_less(l, r: cv_Wide) -> bool:
+	facets no_gc, fuel
+	if l.hi==r.hi: return l.lo<r.lo
+	return (l.hi^cv_SIGN)<(r.hi^cv_SIGN)
+
+fn cv_plus(l, r: cv_Wide, signed: bool) -> cv_Wide:
+	facets no_gc, fuel
+	let lo=l.lo+%r.lo
+	var hi=l.hi+%r.hi
+	if lo<l.lo: hi=hi+%1
+	var overflow=hi<l.hi or (hi==l.hi and lo<l.lo)
+	if signed: overflow=((l.hi^hi)&(r.hi^hi))>=cv_SIGN
+	return cv_Wide(hi:, lo:, bad: overflow or l.bad or r.bad)
+
+fn cv_add(l, r: cv_Wide) -> cv_Wide:
+	facets no_gc, fuel
+	return cv_plus(l:, r:, signed: true)
+
+fn cv_signed(m: cv_Wide, negative: bool) -> cv_Wide:
+	facets no_gc, fuel
+	if negative:
+		if m.hi>cv_SIGN or (m.hi==cv_SIGN and m.lo>0): return cv_bad()
+		return cv_neg(m)
+	if m.hi>=cv_SIGN: return cv_bad()
+	return m
+
+fn cv_times(l, r: cv_Wide) -> cv_Wide:
+	facets no_gc, fuel
+	var a=cv_abs(l)
+	var b=cv_abs(r)
+	var product=cv_small(0)
+	for i in 0..<128:
+		if cv_zero(b): break
+		if (b.lo&as_u64(1))!=0:
+			product=cv_plus(l: product, r: a, signed: false)
+			if product.bad: return product
+		b=cv_Wide(hi: b.hi>>1, lo: (b.lo>>1)|(b.hi<<63), bad: false)
+		a=cv_plus(l: a, r: a, signed: false)
+	return cv_signed(m: product, negative: (l.hi^r.hi)>=cv_SIGN)
+
+fn cv_read(s: Slice[u32], a: u32, unsigned: bool) -> cv_Wide:
+	facets no_gc, fuel
+	if s.at(a)!=4: return cv_bad()
+	let negative=s.at(a+5)==45
+	if negative and unsigned: return cv_bad()
+	var i=a+5
+	if negative: i+=1
+	var v=cv_small(0)
+	while i<s.at(a+1):
+		let c=s.at(i)
+		if c<48 or c>57: return cv_bad()
+		let two=cv_plus(l: v, r: v, signed: false)
+		let four=cv_plus(l: two, r: two, signed: false)
+		let eight=cv_plus(l: four, r: four, signed: false)
+		let ten=cv_plus(l: eight, r: two, signed: false)
+		v=cv_plus(l: ten, r: cv_small(as_u64(c-48)), signed: false)
+		if v.bad: return v
+		i+=1
+	if unsigned: return v
+	return cv_signed(m: v, negative:)
+
+fn cv_integer(s: Slice[u32], a: u32) -> cv_Wide:
+	facets no_gc, fuel
+	return cv_read(s:, a:, unsigned: false)
+
+fn cv_is_int(s: Slice[u32], a: u32, unsigned: bool) -> bool:
+	facets no_gc, fuel
+	let v=cv_read(s:, a:, unsigned:)
+	return not v.bad
+
+// Long division for the reference's div_euclid with positive divisor.
+// Magnitudes of signed operands fit in 128 bits, including abs(MIN).
+fn cv_floor(x, divisor: cv_Wide) -> cv_Wide:
+	facets no_gc, fuel
+	let mag=cv_abs(x)
+	var rem=cv_small(0)
+	var q=cv_small(0)
+	for i in 0..<128:
+		let bit: u32=127-i
+		var b=mag.lo
+		if bit>=64: b=mag.hi
+		let nextbit=(b>>bit)&as_u64(1)
+		rem=cv_Wide(hi: (rem.hi<<1)|(rem.lo>>63), lo: (rem.lo<<1)|nextbit, bad: false)
+		q=cv_Wide(hi: (q.hi<<1)|(q.lo>>63), lo: q.lo<<1, bad: false)
+		if rem.hi>divisor.hi or (rem.hi==divisor.hi and rem.lo>=divisor.lo):
+			let diff=cv_add(l: rem, r: cv_neg(divisor))
+			rem=cv_Wide(hi: diff.hi, lo: diff.lo, bad: false)
+			q.lo=q.lo|as_u64(1)
+	if x.hi>=cv_SIGN:
+		if not cv_zero(rem): q=cv_plus(l: q, r: cv_small(1), signed: false)
+		return cv_neg(q)
+	return q
+
+fn cv_print(edit d: Slice[u8], edit w: cv_Writer, v: cv_Wide) -> bool:
+	facets no_gc, fuel
+	var a=cv_abs(v)
+	if v.hi>=cv_SIGN:
+		let wrote116=cv_put(edit d:, edit w:, t: b"-")
+	if a.hi==0: return cv_dec(edit d:, edit w:, v: a.lo)
+	var digits: FixedArray[u8, 39]=fixed_new()
+	var n: u32=0
+	while not cv_zero(a):
+		// Dividing 32-bit limbs keeps each carry below ten.
+		let top=a.hi/10
+		let mid=((a.hi%10)<<32)|(a.lo>>32)
+		let bottom=((mid%10)<<32)|(a.lo&as_u64(4294967295))
+		digits[n]=as_u8(48+as_u32(bottom%10))
+		n+=1
+		a=cv_Wide(hi: top, lo: ((mid/10)<<32)|(bottom/10), bad: false)
+	while n>0:
+		n-=1
+		let wrote130=cv_byte(edit d:, edit w:, b: as_u32(digits.at(n)))
+	return true

@@ -1,9 +1,9 @@
 @export_abi
 pub fn ja_lex_probe(s: Slice[u8], edit t: Slice[u32], edit buf: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if s.len>238609292 or buf.len<s.len or t.len/9<s.len*2+4: return JA_BAD
+  if s.len==JA_BAD or buf.len<s.len or t.len/9<ja_initial_rows(s.len): return JA_BAD
   if not ja_utf8(s): return JA_BAD
-  var cur=JaCursor(pos:0,line:1,used:0,count:0)
+  var cur=JaCursor(pos:0,line:1,used:0,count:0,templates:0,parens:0,chunk:false)
   let err=ja_tokenize(s:,edit cur:,edit buf:,edit t:)
   if err!=0: return JA_BAD
   return cur.count

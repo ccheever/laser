@@ -6,20 +6,48 @@ K names use the `tc_` prefix. Schema names denote checked values in the local do
 
 | Rust | K counterpart | Owner |
 |---|---|---|
-| android_sdk::TARGET_SDK, root, resolve_platform_jar | tc_TARGET_SDK, root, jar | K ranks SDK entries and joins paths from OS observations |
-| Target, ALL, tag, parse, TARGET | target, tag, parse, native | K host table and caller platform selection |
-| ArtifactTarget, tag, parse | target, tag, parse with mobile and any | K tag table |
-| Component, from_part_name, validate_pack_target, accepts_host_target | Component schema, component, pack, accepts | K compatibility and refusal logic |
+| android_sdk::TARGET_SDK, root, resolve_platform_jar | tc_TARGET_SDK, tc_root, tc_jar | K ranks SDK entries and joins paths from OS observations |
+| Target, ALL, tag, parse, TARGET | tc_tag, tc_tag_id and native in tc_dispatch | K host table and caller platform selection |
+| ArtifactTarget, tag, parse | tc_tag and tc_tag_id with mobile and any | K tag table |
+| Component, from_part_name, validate_pack_target, accepts_host_target | tc_Component_id, tc_pack, tc_accepts | K compatibility and refusal logic |
 | File, Manifest, Part, ReleaseHead, ReleaseReceipt | same named schemas | K typed fields and ordered file and part maps |
 | Use, Pack, Fetch, Packed, Installed | same named schemas | K record values including paths and byte counts |
-| Refusal, new, with_remedy, Display, Error, Result | refuse and display, success or refusal | K code, reason, optional remedy and fallback |
+| Refusal, new, with_remedy, Display, Error, Result | tc_refuse and typed operation results | K code, reason, optional remedy and fallback |
 | cohort::CohortReceipt, CohortBuildPlan, CohortRefusal | same named schemas | K receipt list, ordered plans and tagged errors |
 | CatalogReleaseStatus, as_str, CatalogPartPin, CatalogReleasePin | same named schemas and status strings | K defaults and pins |
-| resolve_cohort_release, plan_per_cohort_ota | resolve, ota | K selection and containment checks |
-| CodemodEdit, ManualStep, UpdatePlan, plan_exact_update | same named schemas, update | K edit and line lists |
-| release_matrix::DistributionProfile, ALL, as_str, parse, permits_native_code_ota | DistributionProfile, profile, permits_native | K table and alias matching |
-| ReleasePlatform, HostEnvironment, HostBuildMode, plan_host_target, plan_ios_build_mode | same named schemas, host, ios | K flags, modes and setup errors |
-| generate_privacy_manifest | privacy | K grant scan and XML |
-| StabilityRow, StabilityStatus, STABILITY_INVENTORY, OsSupportPolicy, BETA_OS_SUPPORT_POLICY | same named schemas, inventory, policy | K static rows and platform arrays |
+| resolve_cohort_release, plan_per_cohort_ota | tc_resolve, tc_ota | K selection and containment checks |
+| CodemodEdit, ManualStep, UpdatePlan, plan_exact_update | same named schemas, tc_update | K edit and line lists |
+| release_matrix::DistributionProfile, ALL, as_str, parse, permits_native_code_ota | tc_DistributionProfile, tc_profile | K table and alias matching |
+| ReleasePlatform, HostEnvironment, HostBuildMode, plan_host_target, plan_ios_build_mode | same named schemas and tc_host | K flags, modes and setup errors |
+| generate_privacy_manifest | tc_privacy | K grant scan and XML |
+| StabilityRow, StabilityStatus, STABILITY_INVENTORY, OsSupportPolicy, BETA_OS_SUPPORT_POLICY | same named schemas, tc_inventory, tc_policy | K static rows and platform arrays |
 
-K allocates temporary nodes in an exclusive workspace loan and publishes only the returned output prefix. The caller supplies input bytes, workspace capacity and output storage and releases them after the call. A refusal publishes an error or a status. Retry with fresh loans after a capacity failure. Nothing persists across calls. Rust in `oracle/` is test scaffolding only.
+## Calling K
+
+`tc_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8]) -> u64`
+
+The caller lends UTF-8 JSON bytes in `t` and three disjoint, exclusive buffers. K validates UTF-8, allocates a flat tree in `s`, runs the operation and counts output bytes even after `d` fills. A zero return rejects the input. All one bits mean the workspace ran out. Otherwise subtract one for the required byte count, including for domain errors. Publish that many bytes of `d` only if they fit. On shortage discard the entire attempt and retry with larger buffers. On a trap discard the attempt with unknown charge. The caller accounts for the call and releases all buffers. K retains no references or heap state.
+
+The JSON object selects an `op`. Use `wire` with `type` and `value` for the named records in schema.lsrk. Other operations include `target`, `artifact`, `native`, `component`, `pack`, `accepts`, `profile`, `platform`, `ios`, `privacy`, `inventory`, `policy`, `resolve`, `ota` and `update`. The output follows the selected operation. For example, `{"op":"profile","value":"app-store"}` returns the canonical name and OTA permission as a JSON pair. A Refusal carries code, reason, optional remedy and display text. This crate leaves `tmp` unused.
+
+For `root` and `jar`, K asks for missing observations with a leading question mark. The caller repeats the request with the named environment or home value, the pinned jar's `exact` flag, or directory entries in `value` as name and file-status pairs. A null environment value means absent. A null file status requests a probe. K picks the path or emits a missing-platform error. The host owns environment reads, directory enumeration, file probes and the SDK base path. It can drop an outstanding request to cancel. Native paths can travel as Unix bytes or Windows UTF-16 units.
+
+## Integration scope
+
+Target and artifact tags, catalog status text, profile names and native OTA permission call K on every invocation. In the disposable adapter four methods lose Rust's const qualifier so they can call the ABI. A bounded interner keeps the returned static string views alive. The adapter also passes both Refusal constructors through K after converting generic arguments to strings. The only values generated by querying K at build time are TARGET, TARGET_SDK, STABILITY_INVENTORY and BETA_OS_SUPPORT_POLICY. The adapter maps a selected cohort release back to a borrowed Rust row.
+
+The wire examples cover the named API record fields, tags and canonical JSON used for calls. They do not define a general Rust deserializer. In particular this protocol uses object records and canonical unit strings. The Rust Value harness can merge duplicate object keys before a typed conversion. K checks the supplied fields directly. The Android request tests exercise the order of environment and file probes separately from the real SDK fixtures.
+
+## Reproduction
+
+Set `RUSTUP_TOOLCHAIN=1.100.1`, `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `RUST_TREE` and `CARGO_TARGET_DIR` in the environment. Use the pinned Rust toolchain and a populated offline Cargo cache. The check obtains the compiler revision from its checkout and records the binary hash and rustc version. Provide the reference pin via `KPORT/exact3-pin` or `EXACT3_PIN`. A standalone compiler also needs `KPORT/compiler-pin` or `K_PIN`. Wasm execution needs wasm-ld and Node.
+
+```bash
+cd examples/exact3/toolchain/api
+./check.sh
+./check.sh bench
+```
+
+The check regenerates 418 stock input and answer pairs, compares their bytes to `oracle/vectors.jsonl`, joins the committed K, and writes [evidence.json](evidence.json). Build and integration outputs live under `CARGO_TARGET_DIR`. The independent bench command times the first vector without rewriting evidence. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for regression cases and the Rust-free K probe.
+
+The harness has 772 source lines directly in `oracle/`. The integration adapter has 340 in `oracle/adapter/`. These physical counts include Python, JavaScript and Rust, excluding manifests, lockfiles, generated bindings, data and the 14-line shell launcher. None count toward coverage.

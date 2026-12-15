@@ -1,0 +1,93 @@
+fn sa_display(kind: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var row: FixedArray[u8, 2048]=fixed_new()
+	return sa_render(kind:, s:, edit row: row.as_mut_slice(), edit dst:)
+
+fn sa_wire(kind: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var tape: FixedArray[u32, 512]=fixed_new()
+	var nodes: FixedArray[u64, 768]=fixed_new()
+	var text: FixedArray[u8, 1024]=fixed_new()
+	return sa_encode(kind:, s:, edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: text.as_mut_slice(), edit dst:)
+
+pub fn test_sa_capacity() -> bool:
+	var dst: FixedArray[u8, 18]=fixed_new()
+	if sa_checkpoint(turns: 10, digest: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if sa_checkpoint(turns: 1, digest: 0, edit dst: dst.as_mut_slice())!=18: return false
+	if sa_checkpoint(turns: 1, digest: 0, edit dst: dst.as_mut_slice().take_mut(17))!=0: return false
+	if sa_wire(kind: 10, s: b"{\x22seq\x22:1,\x22op\x22:\x22run\x22}", edit dst: dst.as_mut_slice())!=-1: return false
+	if sa_send(value: b"0", edit line: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if sa_send(value: b"[", edit line: dst.as_mut_slice())!=-2: return false
+	if sa_display(kind: 0, s: b"\x22back\x22", edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	return sa_next(held: 16777216, chunk: b"")==0 and sa_next(held: 16777216, chunk: b"\n")==-1
+
+pub fn test_sa_rejection() -> bool:
+	var dst: FixedArray[u8, 6]=fixed_new()
+	if sa_refused(code: 0, message: b"\xff", edit dst: dst.as_mut_slice())!=9: return false
+	if sa_refused(code: 9, message: b"", edit dst: dst.as_mut_slice())!=9: return false
+	if sa_refused(code: 0, message: b"abcdefg", edit dst: dst.as_mut_slice())!=9: return false
+	var result: FixedArray[u64, 2]=fixed_new()
+	result[0]=53
+	result[1]=91
+	if sa_parse(id: b"1.!", edit pair: result.as_mut_slice()): return false
+	return result[0]==53 and result[1]==91
+
+pub fn test_sa_verdict_loans() -> bool:
+	var tape: FixedArray[u32, 4]=fixed_new()
+	var nodes: FixedArray[u64, 32]=fixed_new()
+	var bytes: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if sa_payload(kind: 6, value: b"false", edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if sa_payload(kind: 6, value: b"null", edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if sa_payload(kind: 8, value: b"{}", edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(15), edit text: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if sa_payload(kind: 8, value: b"{\"a\":[]}", edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	return sa_payload(kind: 8, value: b"null", edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_sa_short_finding() -> bool:
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let value=b"{\"message\":\"oops\",\"class\":\"usage\",\"severity\":\"error\",\"id\":\"abc\",\"related\":[],\"fixes\":[],\"doc\":\"help\",\"consequences\":[]}"
+	return sa_payload(kind: 8, value:, edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())==-1
+
+pub fn test_sa_io_progress() -> bool:
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if sa_fill(held: 0, status: 1, chunk: b"", edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if sa_fill(held: 0, status: 2, chunk: b"", edit dst: dst.as_mut_slice())!=0x400000000: return false
+	if sa_fill(held: 0, status: 0, chunk: b"text", edit dst: dst.as_mut_slice())!=0x500000004: return false
+	if sa_fill(held: 16777214, status: 0, chunk: b"ok\nx", edit dst: dst.as_mut_slice())!=0x200000000: return false
+	if dst[0]!=0: return false
+	if sa_fill(held: 16777213, status: 0, chunk: b"ok\nx", edit dst: dst.as_mut_slice())!=0x100000003: return false
+	if not dst.as_slice().eq_at(0, b"ok\n"): return false
+	if sa_write(total: 5, previous: 0, status: 0, count: 2)!=2: return false
+	if sa_write(total: 5, previous: 2, status: 1, count: 0)!=2: return false
+	if sa_write(total: 5, previous: 2, status: 0, count: 0)!=0x400000002: return false
+	if sa_write(total: 5, previous: 2, status: 2, count: 0)!=0x300000002: return false
+	if sa_write(total: 5, previous: 2, status: 0, count: 3)!=0x100000005: return false
+	if sa_write(total: 5, previous: 0x100000005, status: 1, count: 0)!=0x300000005: return false
+	return sa_write(total: 5, previous: 0x100000005, status: 0, count: 0)==0x200000005
+
+pub fn test_sa_build_loan() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	var row: FixedArray[u8, 16]=fixed_new()
+	let s=b"{\"target\":\"x\",\"key\":\"y\",\"steps\":[]}"
+	if sa_build(s:, obj: 0, edit row: row.as_mut_slice().take_mut(15), edit dst: dst.as_mut_slice())!=SA_FAIL: return false
+	return sa_build(s:, obj: 0, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!=SA_FAIL
+
+pub fn test_sa_reused_pool() -> bool:
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u64, 64]=fixed_new()
+	var bytes: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	// The zero node is reserved, even after a previous user of these loans.
+	nodes[15]=55
+	if sa_payload(kind: 8, value: b"null", edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return nodes[15]==0
+
+pub fn test_sa_bad_studio_type() -> bool:
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var v=SaVisit(cursor: 0, child: 0, kind: 0, written: 0)
+	if sa_studio(s: b"{}", p: 0, t: 0, edit v:, edit dst: dst.as_mut_slice())!=2: return false
+	if sa_studio_type(edit row: dst.as_mut_slice(), pos: 23, child: 0)!=SA_FAIL: return false
+	return sa_studio_type(edit row: dst.as_mut_slice(), pos: 22, child: 0)==24

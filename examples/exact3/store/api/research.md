@@ -1,34 +1,67 @@
 # Byte-store interface study
 
-[observed] 4 tests pass. The initial key test failed on all three arms
-because eq_at treated a constant name as an empty needle. The explicit
-comparison handles the 1,024-byte accepted key. An intermediate count
-binding cleared a Lean cutpoint failure. See lane BLOCKERS.md.
-Both builds approved 106/203 sites, leaving 97 checked, and matched
-2,140 frames with 4,214,607 output bytes. Pilot tests charge by length,
-with full-size payloads in the differential test. Files supplies the
-copied UTF-8 predicate. The packed row utilities in bytes.lsrk have a
-prefixed copy in game/durable. Both are consolidation candidates.
+[observed] K charges submissions before replacing a row. A 6-byte header makes
+the sorted representation fit the very budget being checked, including
+empty puts and deletes. Full discards the prefix. The EmptyStore validates
+both bounds even for zero limit. Text formatting takes the validated
+reason separately because a record cannot retain the loan.
 
-Baseline 100 replays of 128 batches, varying sizes, overwrites and deletes.
-Compare median K/Rust elapsed ratio and range across nine alternating
-pairs after warmup. Both publish the same serialized entries.
-Peak RSS includes the test process.
+The first key test failed in all three arms. Passing a named constant
+to eq_at emitted an empty needle. Comparing a 13-byte prefix explicitly
+fixed it. A let binding for the count also cleared a Lean cutpoint
+failure on the direct cast. The first capacity mutant returned Full but
+saved Busy. The test now inspects both. See lane BLOCKERS.md.
+
+The compressed zero runs check logical charge and outcomes in Pilot.
+The separate native and Wasm replays and the unmodified Rust tests
+exercise complete 4 MiB buffers. The packed rows are also used in
+store/memory. game/durable has a prefixed copy. sapi_utf8 is a local copy
+of the numbered-file validator.
+
+## Audit rerun
+
+[Audit response](AUDIT-RESPONSE.md) lists the new failure cases and
+ownership boundaries. The portable Lean counts below exclude the
+separate native owner build. The timings measure the portable replay,
+including observation. They do not measure the integrated Rust adapter
+or establish performance for large stores.
+
+## Checks
+
+[observed] [Evidence](evidence.json) records 11 K tests with
+2,146 commands in the frozen Rust trace. Optimized native,
+ASan/UBSan with forced checks and Pilot agreed. The separate native
+and Wasm runs each matched 2,146 debug and
+2,146 release commands. Tests rejected 21 source mutations.
+The Rust adapter runs passed 7 tests with 0 ignored.
+These counts include dependent tests.
+
+On compiler 378c10b8 Lean approved 168/323 sites on
+each target, leaving 155 checked. The joined module includes the
+trace entry and adapter ABI. Lean does not establish output equality.
+Update 1 supports public integer record declarations. The functions
+here exchange records by value and some records have boolean fields.
+The update removes no join or duplicated type. See the LSR0203 probe
+in lane BLOCKERS.md. Shared declarations live in store.lsrk. The base
+directory at the merge had no numbered snapshot for vendoring.
+
+## One bench run before round 2
+
+100 replays of 128 variable-size batches with replacement and deletion.
+Three alternating pairs follow one warmup. Each process runs the same
+release harness and checks its final digest against the other arm.
+Elapsed time excludes process startup. Peak RSS includes it. The printed
+range is the smallest and largest paired ratio on this shared arm64
+machine. Use ./check.sh bench to repeat after ./check.sh.
 
 Pair | Rust ms | K ms | Rust peak B | K peak B
 ---|---:|---:|---:|---:
-1 | 7.2407 | 4.2392 | 2572288 | 2392064
-2 | 8.6304 | 3.9143 | 2572288 | 2392064
-3 | 7.5062 | 4.2310 | 2572288 | 2392064
-4 | 7.2795 | 4.0768 | 2572288 | 2392064
-5 | 8.7426 | 5.5487 | 2572288 | 2392064
-6 | 8.3057 | 5.4327 | 2605056 | 2392064
-7 | 8.2370 | 4.2730 | 2588672 | 2392064
-8 | 8.3009 | 4.5451 | 2572288 | 2392064
-9 | 9.0314 | 4.1620 | 2572288 | 2392064
+1 | 12.0596 | 5.3994 | 2572288 | 2392064
+2 | 9.3902 | 5.8625 | 2588672 | 2392064
+3 | 11.8553 | 6.0428 | 2588672 | 2392064
 
-1664 frames per replay. K/Rust median 0.560, range 0.454 to 0.654.
+1664 frames per replay. K/Rust median 0.510, range 0.448 to 0.624.
 
-[inferred] Input decoding creates owned Rust operations and K uses
-borrowed operands until insertion. The replay includes that cost.
-These small batches cannot predict scaling under long sorted insertions.
+[inferred] Rust builds owned operations before insertion. K borrows the operands
+and copies the winning rows. Small batches do not predict the cost of
+moving a long sorted suffix. The sample is too small for a shipping decision.

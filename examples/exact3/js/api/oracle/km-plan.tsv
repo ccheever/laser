@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+plan.lsrk	10	1	!=	==	refused	2	if plan_sticky_failed(r) or plan_value_tag(root)!=6: return 0
+plan.lsrk	10	1	or	and	refused	2	if plan_sticky_failed(r) or plan_value_tag(root)!=6: return 0
+plan.lsrk	10	1	plan_sticky_failed(r) or plan_value_tag(root)!=6	true	refused	3	if plan_sticky_failed(r) or plan_value_tag(root)!=6: return 0
+plan.lsrk	10	1	plan_sticky_failed(r) or plan_value_tag(root)!=6	false	refused	3	if plan_sticky_failed(r) or plan_value_tag(root)!=6: return 0
+plan.lsrk	15	1	true	false	refused	2	while true:
+plan.lsrk	15	1	true	false	refused	3	while true:
+plan.lsrk	16	1	n>=nodes.len/2	true	refused	2	if n>=nodes.len/2: return 0
+plan.lsrk	16	1	n>=nodes.len/2	false	refused	2	if n>=nodes.len/2: return 0
+plan.lsrk	16	1	>=	>	refused	3	if n>=nodes.len/2: return 0
+plan.lsrk	20	1	tag==0	true	refused	2	if tag==0:
+plan.lsrk	20	1	==	!=	refused	3	if tag==0:
+plan.lsrk	20	1	tag==0	false	refused	2	if tag==0:
+plan.lsrk	23	1	==	!=	refused	2	if tag==1:
+plan.lsrk	23	1	tag==1	false	refused	1	if tag==1:
+plan.lsrk	23	1	tag==1	true	refused	3	if tag==1:
+plan.lsrk	26	1	==	!=	refused	2	if tag==2:
+plan.lsrk	26	1	tag==2	true	refused	2	if tag==2:
+plan.lsrk	26	1	tag==2	false	refused	2	if tag==2:
+plan.lsrk	29	2	<<	>>	refused	2	bits=as_u64(at)|(as_u64(size)<<32)
+plan.lsrk	31	1	tag>=5	false	refused	2	if tag>=5:
+plan.lsrk	31	1	tag>=5	true	SURVIVED	1	if tag>=5:
+plan.lsrk	31	1	>=	>	refused	2	if tag>=5:
+plan.lsrk	33	1	>=	>	refused	2	if tag>=6:
+plan.lsrk	33	1	tag>=6	true	refused	2	if tag>=6:
+plan.lsrk	33	1	tag>=6	false	refused	2	if tag>=6:
+plan.lsrk	36	1	span.len!=0	true	refused	2	if span.len!=0:
+plan.lsrk	36	1	!=	==	refused	3	if span.len!=0:
+plan.lsrk	36	1	span.len!=0	false	refused	2	if span.len!=0:
+plan.lsrk	37	1	not	(removed)	refused	3	if not walk.push(plan_items_iter(slots:, v:)): return 0
+plan.lsrk	37	1	not walk.push(plan_items_iter(slots:, v:))	false	refused	2	if not walk.push(plan_items_iter(slots:, v:)): return 0
+plan.lsrk	37	1	not walk.push(plan_items_iter(slots:, v:))	true	refused	2	if not walk.push(plan_items_iter(slots:, v:)): return 0
+plan.lsrk	41	1	walk.len==0	true	refused	4	if walk.len==0: break
+plan.lsrk	41	1	walk.len==0	false	refused	2	if walk.len==0: break
+plan.lsrk	41	1	==	!=	refused	2	if walk.len==0: break
+plan.lsrk	45	1	frame.front==frame.back	true	refused	2	if frame.front==frame.back:
+plan.lsrk	45	1	==	!=	refused	3	if frame.front==frame.back:
+plan.lsrk	45	1	frame.front==frame.back	false	refused	2	if frame.front==frame.back:
+plan.lsrk	50	1	not plan_value_release(edit slots:, cells:, v: root)	true	refused	2	if not plan_value_release(edit slots:, cells:, v: root): return 0
+plan.lsrk	50	1	not plan_value_release(edit slots:, cells:, v: root)	false	SURVIVED	2	if not plan_value_release(edit slots:, cells:, v: root): return 0
+plan.lsrk	50	1	not	(removed)	refused	5	if not plan_value_release(edit slots:, cells:, v: root): return 0

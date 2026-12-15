@@ -1,0 +1,10 @@
+file	line	was	became	reason
+restarts.lsrk	45	<	<=	When the ticks are equal the previous tick and the newly written tick have identical bits.
+restarts.lsrk	75	false	true	Only a clear (op 1) reads separate. This function always issues an observation (op 3).
+limit.lsrk	29	>	>=	At pos equal to length the second guard rejects every size since all scalar widths are positive.
+limit.lsrk	35	>=	>	With high word 0x80000000 either magnitude exceeds the exact integer limit. Both branches return unit 3.
+tracks.lsrk	76	whole==0 and gc_sampling_u32(phase*scale)<bits	false	Before the start phase the sampling function already gave zero. The zero-duration fault also returns zero and the float-boundary fault cannot see a nonnegative elapsed time here.
+decisions.lsrk	4	<	<=	At equality with serial (second comparison) the difference is zero. It can never exceed two and the emptied check is unchanged.
+rows.lsrk	100	and	or	Entity keys always have span zero. Equal instance spans refer to the same immutable bytes so comparing them cannot change the result.
+rows.lsrk	165	>=	>	At equality the loop range is empty and the next return also yields end.
+transaction.lsrk	172	>	>=	At zero count the expire helper copies zero words and its return is unused.

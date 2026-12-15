@@ -1,0 +1,111 @@
+use crate::{
+    authoring::{Authored, LookRow},
+    content_k as k, data, GlobalOut, Out, ViewTick,
+};
+#[derive(Clone, Copy)]
+pub struct LookBake {
+    pub(crate) description: u64,
+    pub(crate) rows: &'static [(u64, u64, &'static [u8])],
+}
+impl LookBake {
+    // const construction is a literal projection, including in generated listings.
+    pub const fn new(description: u64, rows: &'static [(u64, u64, &'static [u8])]) -> Self {
+        Self { description, rows }
+    }
+    pub fn description(self) -> u64 {
+        let b =
+            k::gc_authoring_look_bake_new(self.description, self.rows.len().try_into().unwrap())
+                .unwrap();
+        k::gc_authoring_look_bake_description(b).unwrap()
+    }
+}
+pub fn look_bake<G: crate::Game, A: Authored>() -> Result<Option<LookBake>, data::refusal::Fragment>
+{
+    let bake = A::bake();
+    if k::gc_content_describe_request(bake.is_some(), false).unwrap() {
+        let b = bake.unwrap();
+        let expected = crate::authoring::describe::<G, A>()
+            .unwrap_or_else(|e| panic!("{e}"))
+            .digest();
+        if k::gc_authoring_look_bake(b.description(), expected, true, false).unwrap() != 0 {
+            return Err(crate::present::scopes::description(b.description, expected));
+        }
+    }
+    Ok(bake)
+}
+pub(crate) fn directory(bake: Option<LookBake>) -> (Vec<u64>, Vec<u8>) {
+    let mut words = vec![];
+    let mut bytes = vec![];
+    for &(row, key, payload) in bake.map_or(&[][..], |b| b.rows) {
+        words.extend([row, key, bytes.len() as u64, 0, payload.len() as u64, 0]);
+        bytes.extend(payload);
+    }
+    (words, bytes)
+}
+pub(crate) fn read<T: LookRow>(
+    rows: Option<&crate::LookRows>,
+    bake: Option<LookBake>,
+    key: &str,
+    mode: u32,
+    record: impl FnOnce(crate::read::Dependency),
+) -> T {
+    let mut keys = Vec::new();
+    for key in T::KEYS {
+        keys.extend(u32::try_from(key.len()).unwrap().to_le_bytes());
+        keys.extend(key.as_bytes());
+    }
+    let delivery = cfg!(all(target_arch = "wasm32", not(debug_assertions)));
+    let provider =
+        k::gc_content_provider(delivery, rows.is_some(), bake.is_some(), T::BAKE.is_some())
+            .unwrap();
+    let baked;
+    let (directory, data): (&[u64], &[u8]) = match provider {
+        3 => (rows.unwrap().directory(), &[]),
+        1 | 2 => {
+            baked = directory(if provider == 1 { bake } else { T::BAKE });
+            (&baked.0, &baked.1)
+        }
+        _ => (&[], &[]),
+    };
+    let (name, spelling, keys) = (T::NAME.as_bytes(), key.as_bytes(), keys.as_slice());
+    let read = match mode {
+        0 => k::gc_global_out_look_row(directory, name, spelling, keys, delivery),
+        1 => k::gc_out_look_row(directory, name, spelling, keys, delivery),
+        _ => k::gc_view_tick_look_row(directory, name, spelling, keys),
+    }
+    .unwrap();
+    if read.dependency != 0 {
+        record(crate::read::Dependency::Look(read.row, read.key));
+    }
+    if provider == 3 {
+        rows.unwrap().probes(read.probes);
+    }
+    let value = match k::gc_content_read_request(provider, &read, data).unwrap() {
+        1 => data::decode(&data[read.first as usize..][..read.count as usize]).ok(),
+        2 => rows.unwrap().payload(read.slot),
+        _ => None,
+    };
+    if k::gc_content_read_complete(read.code, value.is_some()).unwrap() != 0 {
+        crate::present::scopes::missing(T::NAME, key.into());
+    }
+    value.unwrap()
+}
+impl GlobalOut<'_> {
+    pub fn look_row<T: LookRow>(&self, key: &str) -> T {
+        read(self.look_rows, self.bake, key, 0, |d| {
+            self.recorder.record(d)
+        })
+    }
+}
+impl Out<'_> {
+    pub fn look_row<T: LookRow>(&self, key: &str) -> T {
+        read(self.global.look_rows, self.global.bake, key, 1, |d| {
+            self.global.recorder.record(d)
+        })
+    }
+}
+impl ViewTick<'_> {
+    pub fn look_row<T: LookRow>(&self, key: &str) -> T {
+        read(self.look_rows, self.bake, key, 2, |_| unreachable!())
+    }
+}

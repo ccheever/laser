@@ -1,0 +1,26 @@
+record SsScene:
+	used: u32
+	labels: u32
+	fill: u32
+	dark: u32
+	stroke: u32
+	night: u32
+
+record SsTex:
+	pc: u32
+	nodes: u32
+	sp: u32
+	used: u32
+	flat: u32
+	bytes: u32
+
+record SsExpr:
+	detail: u32
+	other: u64
+	offset: u32
+	limit: u32
+	pos: u32
+	tag: u32
+	word: u64
+	n: u32
+	sp: u32

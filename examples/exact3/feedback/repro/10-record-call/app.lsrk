@@ -1,0 +1,5 @@
+// laser test 10-record-call/app.lsrk -> af0e038d: fields.lsrk: K line 2: expected fn or pub fn. dc92ac9b: [LSR0203] public symbol provider.md_pos cannot be imported into K because argument 1 is neither a scalar nor a slice.
+from "fields.lsrk" import MdCur
+from "provider.lsrk" import md_pos
+pub fn test_md_pos() -> bool:
+	return md_pos(MdCur(pos: 3))==3

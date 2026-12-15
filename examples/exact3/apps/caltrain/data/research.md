@@ -1,0 +1,105 @@
+# Single train progress
+
+The first slice uses base snapshot 002 for UTF-8 where needed. Check the Rust
+answer first, then time 10,000 calls per arm in alternating order. Pair zero
+warms the code. Record elapsed nanoseconds and joint process peak RSS on Linux.
+Storage is borrowed and the K function allocates no heap. This comparison
+includes the ABI but excludes setup and cannot establish integrated parity.
+
+## Whole schedule
+
+The vendored seam includes canvas transport but does not bind the Rust
+DataSource and Context2d interfaces. The local
+value.lsrk and wire.lsrk provide a typed
+value transport. The host converts Value trees and invokes canvas methods.
+K validates fields, assigns all reply storage, owns error precedence and
+computes train ordering in a fixed 192-slot workspace. A short output is
+unpublished. The adapter exposes the original station constants as Rust
+constants. No build reads production Rust to generate the schedule.
+
+The oracle hashes typed query bytes including nested order and compares
+the complete map trace. A digest collision is possible. The first draw
+comparison failed 3 of 109 because the oracle scaled already byte-valued
+colors by 255. Reading the raw operands fixed it. An early Wasm build failed on laser_f64_fmod. The joined unit now
+uses the shared libm kernels for truncation, remainder, sine, cosine
+and inverse sine. The previous series implementation was removed.
+The oracle compares primitive results and distance bits with locked
+libm 0.2.16. Integrated queries and draws still use the unchanged app.
+The platform probe reports sample count, different answers and maximum
+ULP distance for each function in evidence.json. On Linux 1,118 of 18,001
+distance results differed from portable libm by one to five ULPs. At
+(-19.9, -121) to (37.3947, -122.0763) the native Rust result ended in
+df90 and the portable result in df91. This difference is measured
+separately as PORTING requires. No tolerance is used in the K tests.
+
+The timeline has separate cursors for unique refresh times and visible
+departures. A one millisecond increment may round to the same value.
+A private test supplies an exhausted train list. Rust div_euclid vectors
+cover negative fractions and exact days, where the original timeline
+projection could conceal a day calculation error.
+
+For the final baseline the Rust arm receives a one-row board and the K arm
+receives the same board encoded in the adapter's input format. The timed
+call includes board traversal on both sides. Encoding and construction
+are outside the sample. Compare median paired costs after the warmup and
+the observed range of ratios. There is no shipping replacement decision.
+
+## Integration boundary
+
+The gate regenerates every vector through the native adapter. The typed
+wire format carries the subset of plan values consumed by this app.
+Its string lengths and collection offsets must fit u32. Values the app
+cannot consume are represented by a nonmatching tag. Raw library inputs
+are internal encodings from the adapter. The stand-alone build only
+uses K and includes the unmodified snapshot 002 text helper.
+
+The pinned compiler can import integer-only records. The private writer
+has a boolean failure latch and crosses internal function boundaries.
+The joined order keeps those calls private and avoids duplicate types.
+A failed attempt publishes no output. See evidence.json for Lean totals
+and benchmark samples in bench.csv. The speed data covers a single
+operation, excludes setup and uses the joint process high-water mark.
+
+## Additional checks
+
+The generated Rust oracle compares one million nested boards with
+malformed records, typed values, nonfinite numbers and time boundaries.
+It additionally checks portable distance bits at 18,001 latitudes. The
+first map run missed a malformed station, now in the vectors. A wire
+writer returning false after a successful number emission now fails a
+private test. The timeline tests exercise negative dates, exhausted
+pairs and simultaneous departures. Equivalent mutations are documented
+in mutation-survivors.tsv.
+
+A separate compiled adapter copy can return early from each method in
+oracle/early.tsv. Its inactive control must match every reference vector.
+One return is activated per process. A changed vector or a failed Rust
+assertion rejects the fault. The check records the individual outcomes.
+This checks the listed entry points. Other adapter branches may still
+escape. The generated inputs sample the named operations only.
+
+## Results at the pin
+
+The three native arms and Wasm each passed 238 tests. All 12 seeded
+mutations failed parity. The adapter matched 233 reference vectors.
+The main K unit has 435 sites approved by Lean and 183 residual sites.
+
+In pairs 1 through 9 the Rust median was 49,604 ns per batch
+and the K median was 611,608 ns. The median paired K/Rust
+ratio was 11.77, with observed range 11.25 to 104.17. The joint peak
+was 2,392 KiB. Timings include FFI and shared-machine noise. This small
+sample has no independent noise control or per-arm memory breakdown.
+K was slower. Shipping Rust remains in place.
+
+## Sampled mutations
+
+The original kmutate logs in oracle/kmutate cover 7 K files. Of 243
+sampled changes, 236 were refused immediately, 7 survived and
+0 timed out. The expanded checks rejected 2 on replay. See
+oracle/rechecked.tsv for the individual outcomes. The remaining 5
+changes preserve behavior for the reasons in mutation-survivors.tsv.
+These are samples. They cannot establish full branch coverage.
+
+A strict comparison preserves input order on ties. The nine-station
+query at (16.505399501226634, -180) places San Francisco before 22nd
+Street at exactly the same distance. The changed comparator reversed them.

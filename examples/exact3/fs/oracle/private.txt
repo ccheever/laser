@@ -1,0 +1,144 @@
+pub fn test_efs_fallback_0() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 0,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_1() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 1,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_2() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 2,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_3() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 3,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_4() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 4,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_5() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 5,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_6() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 6,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_7() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 7,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_8() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 8,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_9() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 9,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_10() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 10,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_11() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 11,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_12() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 12,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_13() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 13,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_14() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 14,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_15() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 15,edit detail: buf.as_mut_slice())
+	return e==7 and gr_eq(a: buf.as_slice().take(53),b: b"app filesystem requires native directory capabilities")
+pub fn test_efs_fallback_16() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 16,edit detail: buf.as_mut_slice())
+	return e==5 and gr_eq(a: buf.as_slice().take(31),b: b"document filesystem unsupported")
+pub fn test_efs_fallback_17() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	if efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false
+	let e=efs_fallback(item: 17,edit detail: buf.as_mut_slice())
+	return e==5 and gr_eq(a: buf.as_slice().take(31),b: b"document filesystem unsupported")
+pub fn test_efs_create_0() -> bool:
+	facets no_gc, fuel
+	return efs_create_case(path: b"a/b",op: 5,count: 2,exists: false,kind: 0,ok: true,present: true,bytes: 0)
+// Published bytes []
+pub fn test_efs_create_1() -> bool:
+	facets no_gc, fuel
+	return efs_create_case(path: b"a/b",op: 5,count: 2,exists: true,kind: 0,ok: false,present: true,bytes: 0)
+// Published bytes []
+pub fn test_efs_create_2() -> bool:
+	facets no_gc, fuel
+	return efs_create_case(path: b"a/f",op: 1,count: 2,exists: false,kind: 0,ok: true,present: true,bytes: 4)
+// Published bytes [115, 97, 109, 101]
+pub fn test_efs_create_3() -> bool:
+	facets no_gc, fuel
+	return efs_create_case(path: b"a/f",op: 1,count: 2,exists: true,kind: 0,ok: false,present: true,bytes: 4)
+// Published bytes [115, 97, 109, 101]
+pub fn test_efs_create_4() -> bool:
+	facets no_gc, fuel
+	return efs_create_case(path: b"copy",op: 9,count: 1,exists: false,kind: 1,ok: true,present: true,bytes: 6)
+// Published bytes [115, 101, 99, 111, 110, 100]
+pub fn test_efs_create_5() -> bool:
+	facets no_gc, fuel
+	return efs_create_case(path: b"copy",op: 9,count: 1,exists: true,kind: 1,ok: false,present: true,bytes: 6)
+// Published bytes [115, 101, 99, 111, 110, 100]
+pub fn test_efs_create_6() -> bool:
+	facets no_gc, fuel
+	return efs_create_case(path: b"bad",op: 9,count: 1,exists: false,kind: 2,ok: false,present: false,bytes: 0)
+// Published bytes []
+pub fn test_efs_create_7() -> bool:
+	facets no_gc, fuel
+	return efs_create_case(path: b"atom",op: 3,count: 1,exists: false,kind: 0,ok: true,present: true,bytes: 3)
+// Published bytes [110, 101, 119]
+pub fn test_efs_create_8() -> bool:
+	facets no_gc, fuel
+	return efs_create_case(path: b"atom",op: 3,count: 1,exists: true,kind: 0,ok: false,present: true,bytes: 3)
+// Published bytes [110, 101, 119]

@@ -1,0 +1,78 @@
+"""Derive counts from this run. Never promote a failed or missing arm."""
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+
+
+s=Path(os.environ['S'])
+def log(file):
+    return (s/file).read_text()
+def first(pattern,file):
+    return re.search(pattern, log(file))[1]
+def tests(file):
+    return sum(map(int,re.findall(r'test result: ok\. (\d+) passed',log(file))))
+def arm(file):
+    r=json.loads(log(file).splitlines()[0])
+    assert r['ok'] and r['failed']==0 and r['arms']==['native-o3','native-asan-ubsan','pilot']
+    return r['passed']
+verified=json.loads(log('verify.json'))
+assert verified['ok'] and verified['certify_ok'] and verified['verification_mode']=='lean4'
+approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',log('build.log')).groups())
+assert f'LEAN {approved}/{total}' in log('wasm.log')
+groups=[arm(f'v{i}.log') for i in range(3)]
+counts={k:len(log(k+'.cases').splitlines()) for k in ['turns','json','codec']}
+wasm=int(first(r'wasm matched (\d+)','wasm-run.log'))
+assert sum(groups)==sum(counts.values())==wasm
+mutants=int(first(r'MUTANTS_FOUND (\d+)','integrated.log'))
+assert mutants==int(first(r'MUTANTS_FOUND (\d+)','tests.log'))==48
+seeds=log('seed.log').count('refused ')
+assert all(f'refused audit {c} ' in log('seed.log') for c in 'ABCDEFGHIJKL')
+assert seeds==37 and '"failed":1' in log('spend.log')
+assert tests('tests.log')==tests('integrated.log')==58 and tests('dependent.log')==2
+states,edges=map(int,re.search(r'matched (\d+) states (\d+) transitions',log('search.log')).groups())
+assert f'GATE_STATES {states} TRANSITIONS {edges}' in log('integrated.log')
+echo=arm('echo/results.log')
+assert echo==8 and f'wasm matched {echo} vectors' in log('echo.log')
+caps=log('reference-cap.log').splitlines()
+assert Path('oracle/carrier.txt').read_text().splitlines()==[line.split(' Observation ')[0] for line in caps[:11]]
+assert gzip.decompress(Path('oracle/vectors.json.gz').read_bytes())==(s/'vectors.json').read_bytes()
+assert len(caps)==52 and caps==log('integrated-cap.log').splitlines()
+assert 'UnknownCapability' in caps[0]
+assert verified['lean_certify_ok'] and approved==verified['lean_approved_sites'] and total==verified['lean_total_sites']
+sessions,steps=map(int,re.search(r'incremental matched (\d+) sessions (\d+) steps',log('wasm-run.log')).groups())
+assert sessions==sum(line.startswith('7 ') for line in log('turns.cases').splitlines())
+assert log('start.json')==log('end.json')
+assert 'laser_model_session(' in log('abi/model.h')
+assert 'laser_model_fault_session(' in log('faultabi/faults.h')
+assert 'laser_model_session(' not in log('faultabi/faults.h')+log('packabi/packed.h')
+result={
+ **json.loads(log('start.json')),
+ 'host':platform.platform(),
+ 'source_sha256':hashlib.sha256((s/'model.lsrk').read_bytes()).hexdigest(),
+ 'vectors_sha256':hashlib.sha256((s/'vectors.json').read_bytes()).hexdigest(),
+ 'entry':'bash check.sh',
+ 'rungs':{
+  '1':{'commands':['python3 oracle/identity.py','bash oracle/join.sh','laser verify model.lsrk --lean --target=native64 --json',
+                   'bash oracle/native.sh vectors codec loans search cap','laser build model.lsrk --release --lean --target=wasm32 -o model.wasm'],
+       'lean_approved':approved,'lean_residual':total-approved,'verified':verified['lean_certify_ok'],'verified_fns':verified['verified_fns'],'total_fns':verified['total_fns'],'targets':['native64','wasm32']},
+  '2':{'commands':['bash oracle/reference.sh','python3 oracle/harvest.py','bash oracle/json.sh','bash oracle/slice.sh','bash oracle/echo.sh','vectors','codec','loans',
+                   'python3 oracle/cases.py turns json codec','node oracle/wasm.js','laser test loans.lsrk --json',
+                   'laser test v{0,1,2}.lsrk --json (separately)','search','python3 oracle/mutate.py','bash oracle/adapter/run.sh'],
+       'reference_tests':tests('tests.log'),'prefixes':int(first(r'harvested (\d+)','harvest.log')),
+       'three_arm_vectors':counts,'three_arm_groups':groups,'echo_app_vectors':echo,'three_arm_total':echo+sum(groups)+arm('loantest.log')+arm('slice.log'),
+       'wasm_vectors':wasm+echo,'incremental_sessions':sessions,'incremental_steps':steps,'native_codec_cases':int(first(r'matched (\d+)','codec.log')),
+       'native_verdicts':int(first(r'matched all (\d+)','slice.log')),'loan_checks':log('loans.log').strip(),
+       'explorer':log('search.log').splitlines()[-1],'refused_mutations':{'wasm':seeds,'verdict':1,'explorer':mutants}},
+  '3':{'commands':['cap','bash oracle/adapter/run.sh','diff -u reference-cap.log integrated-cap.log',
+          'cargo test --release --offline --locked -p exact-model -- --test-threads=1 --nocapture',
+          'cargo test --release --offline --locked -p exact-explore'],
+       'carrier_comparisons':len(caps),'model_object_sha256':hashlib.sha256((s/'model.o').read_bytes()).hexdigest(),
+       'model_tests':tests('integrated.log'),'exact_explore_tests':tests('dependent.log'),
+       'states':states,'transitions':edges,'test_faults_found':mutants}
+ }}
+Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+print('wrote evidence.json')

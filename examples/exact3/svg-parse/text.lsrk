@@ -1,25 +1,5 @@
 const SVG_BAD: u32=0xffffffff
 
-fn svg_utf8(s: Slice[u8]) -> bool:
-	facets fuel
-	var i: u32=0
-	while i<s.len:
-		let c=as_u32(s[i])
-		i+=1
-		if c<128: continue
-		if c<194 or c>244: return false
-		var n: u32=1
-		if c>=224: n=2
-		if c>=240: n=3
-		if n>s.len-i: return false
-		let b=as_u32(s[i])
-		if (c==224 and b<160) or (c==237 and b>=160): return false
-		if (c==240 and b<144) or (c==244 and b>=144): return false
-		for j in 0..<n:
-			if (as_u32(s[i])&192)!=128: return false
-			i+=1
-	return true
-
 fn svg_space(b: u8) -> bool:
 	return b==32 or b==9 or b==10 or b==12 or b==13
 
@@ -38,10 +18,6 @@ fn svg_ws(s: Slice[u8], i: u32) -> u32:
 		if c==226 and b==129 and a==159: return 3
 		if c==227 and b==128 and a==128: return 3
 	return 0
-
-record SvgSpan:
-	lo: u32
-	hi: u32
 
 fn svg_trim(s: Slice[u8], lo,hi: u32) -> SvgSpan:
 	facets fuel
@@ -68,7 +44,6 @@ fn svg_put(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
 	for i in 0..<text.len:
 		dst[pos+i]=text[i]
 	return pos+text.len
-
 
 fn svg_equal(s: Slice[u8], i: u32, word: Slice[u8]) -> bool:
 	if i>s.len or word.len>s.len-i: return false

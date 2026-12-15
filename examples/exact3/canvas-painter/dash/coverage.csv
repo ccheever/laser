@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+canvas-painter/dash/src/cursor.rs,187,src,complete,3,cursor.lsrk types.lsrk pattern.lsrk vendor/canvas-painter/types.lsrk,Forward cursor positions and K arenas with shared point and transition meter
+canvas-painter/dash/src/dash.rs,287,src,complete,3,accept.lsrk pattern.lsrk dash.lsrk vendor/base/libm/remainder.lsrk,Acceptance phase seam and ordered cuts with ordinary refusal
+canvas-painter/dash/src/dash_drawn_tests.rs,304,test,replayed,3,unit.lsrk dash.lsrk,7 unmodified recording and outline tests
+canvas-painter/dash/src/dash_tests.rs,700,test,replayed,3,dash.lsrk walk.lsrk cursor.lsrk,17 unmodified tests including the 360 draws and private measured inputs
+canvas-painter/dash/src/lib.rs,41,src,complete,3,unit.lsrk accept.lsrk dash.lsrk vendor/canvas-painter/types.lsrk,DashUnit owns pattern and cut output until publication or drop
+canvas-painter/dash/src/measure.rs,559,src,complete,3,measure.lsrk walk.lsrk types.lsrk vendor/gpu/painter/path.lsrk vendor/base/libm/roots.lsrk,Chords and forward walks with painter flattening
+canvas-painter/dash/src/measure_tests.rs,304,test,replayed,3,measure.lsrk walk.lsrk,6 unmodified tests including both passes over 72 fixture rows
+canvas-painter/dash/src/seam_tests.rs,279,test,replayed,3,unit.lsrk dash.lsrk,1 unmodified test with 216 matches and 10 expected differences
+canvas-painter/dash/src/source_tests.rs,187,test,replayed,3,oracle/adapter cursor.lsrk oracle/check.py,1 unmodified static test scans the Rust facade and seeds. A separate K scan checks direct arena reads

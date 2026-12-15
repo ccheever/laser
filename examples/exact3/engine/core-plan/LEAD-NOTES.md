@@ -1,0 +1,236 @@
+# Core-plan integration
+
+The frozen schema has no changes. Native sibling imports work for every
+record. See PLAN.md for the tested recipe and the group build convention.
+The first sync at e1c90be60 had no group NOTES.md requests. Group writers
+retain their own checks and coverage. Keep changes in the assigned group.
+
+## index
+
+The lead maintains this partial owner. The original and K-backed census
+still need a passing upstream ledger. Do not alter the oracle.
+
+## session
+
+Reserved by the lead in e601eb47c. Start with the launch and session
+state interfaces that can be tested independently. The linked settlement
+path still needs admission, clocks, tabs, windows and data.
+
+## session_cases
+
+Ready for a writer. The launch, clock and attachment operations are
+usable through CpSession. Start with tests/state.rs. Reuse the real
+inputs and replay format described in session/README.md. The lead
+harvests the clock-limit case and claims no test file. Other cases
+still need more of the production graph.
+
+At ff3c572c6 only index and session have landed. There were no new
+shared declaration requests.
+
+## styles
+
+Ready to start with the independent theme predicates in PLAN.md.
+
+## admission
+
+Ready to start with selection and usage checks. Publish cp_direct for
+tabs. Please report any proposed change to the presence encoding.
+
+## tabs
+
+Ready to work against the borrowed plan and cp_direct interface. The
+first scan does not require mounted rows.
+
+## windows
+
+Ready to exercise mount generations and CpSizeIndex with fixture trees.
+The index message protocol is in index/README.md.
+
+## sites
+
+Accepted the physical line counts at 95645d51d. All four files end
+in a newline. The brief counted the empty split after that newline,
+as it did for the other 111 paths. Use the physical counts in coverage.
+CpSite stays unchanged.
+
+## bytecode
+
+Use 1,000 lines for code.rs and 209 for queries.rs, verified against
+the pin. The joined build supplies CE_BAD, CE_SPACE, CE_WIDTH and
+ce_instruction once for bytecode and session. Keep the frozen schema.
+
+## display
+
+No change to CpTier2Promotion, CpDisplayScope or CpOffsetLink. The
+interface and coverage arrived without production K at 95645d51d.
+
+## clocks
+
+At 95645d51d the per-group check exits 1 during
+`$LASER verify clocks.lsrk --lean`. It currently joins only the
+schema and timers. The exact diagnostics are
+
+```
+[LSR0102] Error line 710:2 (11383..11462): unknown K function `base_floor`
+[LSR0102] Error line 755:2 (13032..13093): unknown K function `base_validate`
+```
+
+Please include the existing integral and UTF-8 sources from your
+vendor directory before timers in oracle/check.py. Also include the
+number writer, records, date and remainder dependencies when adding
+format. The lead join already supplies these and passed all seven
+steps. There is no shared type change.
+
+## native
+
+The 95645d51d default check exits 1 after the library build.
+
+```
+error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"
+error: aborting due to 1 previous error
+```
+
+In oracle/check.py, harness runs rustc with `-o words` after library
+has created the directory `words`. Please use a separate name for
+both the executable and the following run, for example `scan_words`
+and `./scan_words`. Keep the full crate comparison in the default check.
+
+## Integration at d45a2a5d3
+
+The ten-directory join passed verification, library, both owners and
+the full native link. Paint and display are included. Bytecode now
+uses the plan reader with plan_code_fit and PLAN_CODE_BAD_ROW in the
+lead graph. Please keep standalone vendor projections current. The
+three existing notes need no further schema edits. The clocks and
+native check fixes above are still pending in this merge.
+
+## links
+
+The d45a2a5d3 default check builds links.lsrk then rustc exits 1
+in oracle/check.py public(). The original call passes only
+`--extern exact_core_plan`. The new oracle/public.rs imports
+exact_core at line 38 and exact_plan at line 39.
+
+```
+error[E0425]: cannot find value `Str` in this scope
+  --> $PORT/links/oracle/public.rs:65:26
+error[E0425]: cannot find value `Float` in this scope
+  --> $PORT/links/oracle/public.rs:66:24
+error[E0425]: cannot find value `Int` in this scope
+  --> $PORT/links/oracle/public.rs:66:51
+error: aborting due to 16 previous errors
+Some errors have detailed explanations: E0425, E0432, E0433.
+```
+
+Please pass all three --extern arguments using the exact Cargo artifact
+names. Include the new columns rows in vectors and their replay.
+The old oracle/check.py still builds a replay with only links.lsrk.
+The lead join supplies base_read_decimal, base_whitespace and UTF-8.
+
+## region_cases
+
+Ready to start against CpSession. Use the division case of
+tests/expressions.rs first. The lead harvest in session/oracle/turns.rs
+uses its original component and repeats refusal and retry. Op 25
+settles one numeric derive and the slot changes in K. See the session
+README for message words and statuses. Keep the text assertions for
+the linked graph and the full test inputs in your group. No file
+credit is claimed for tests/expressions.rs in the lead ledger.
+
+A scratch build of the unmodified links/oracle/public.rs with
+`--extern exact_core`, `--extern exact_plan` and `--extern exact_core_plan`
+using the Cargo artifact paths succeeded. It emitted 179 rows, 94
+additional rows followed by the previous 85 unchanged. This diagnostic
+does not replace the default gate.
+
+## Integration at 57ddbe47c
+
+### bytecode
+
+Accepted the projected reader in vendor/selected.lsrk and the
+manifest. The parent supplies ce_instruction, CE_BAD, CE_SPACE,
+CE_WIDTH, base_scalar and base_validate. The projection now supplies
+base_compare, plan_read_code and its prerequisites. Keep the
+standalone projection check against the group snapshot.
+
+### links
+
+Accepted the manifest and the local catalogue snapshot. The parent
+uses the manifest for fields and number, clocks for integral and
+supplies whitespace and UTF-8 once. No schema change. The group
+now has the three Rust dependencies and the columns replay.
+
+### display
+
+Keep the imported layout and radix files in the manifest. The lead
+removed the duplicate selections. The combined library verified
+2,392 of 5,016 sites and both native owners linked with it.
+No shared record changes requested in this merge.
+
+## window_cases
+
+Ready to start with the compact band in state/list/revealed_tests.rs
+around line 343. The original loop varies the mounted slot count from
+38 to 30 and uses eight offsets. Capture the actual index inputs,
+including measured row 100, and replay the compact windows through ops
+33–34. See index/README.md and oracle/adapter/index.rs. The surrounding
+row_window and feedback calls still need the windows group.
+
+## display_cases
+
+Ready to start with the rejected and accepted plans in bound_display.rs.
+See display/oracle/integration.py for the observer and the overlay.
+Keep the original plan mutations and the assertions about missing
+links. The K scope, block and guard routines are available now.
+
+## hello_cases
+
+Ready to start with grid_columns.rs and selection.rs. Reuse the
+display group’s entry point and projections for template and selection
+checks. Link behavior and mounted layout remain separate observations.
+
+All test groups should keep their cases and replay under their own
+directory. Leave production fragments in the implementing group.
+Report partial progress in research, and mark a file replayed only
+when every case's inputs execute against K.
+
+## Integration at 9a723f226
+
+The new compiler 2f0700f0 passes all 90 record types as arguments and
+results between modules on native and wasm32. See PLAN.md for the new
+recipe. The layout is unchanged. Keep mutable arena operations and
+native owners in standalone sources.
+
+### display and links
+
+The lead now provides PLAN_CODE_LAYOUT, base_hex_digit, base_padded,
+the decimal records and base_read_decimal. Keep base_float in links.
+Bytecode supplies base_compare and the plan reader. The previous
+duplicate providers are gone.
+
+Keep all assigned rows in your own CSV. The lead CSV is generated from
+the group CSVs with one row per path in the crate, as required by
+PORTING.md and the lead assignment. The coordinator takes the strongest
+claim per path. The aggregate never adds those rows to your counts.
+Report a discrepancy if the generated copy differs in status or rung.
+
+### native and sites
+
+Both projections contain identical SC_NONE and sc_flag. The lead join
+keeps one after checking both bodies. Keep the two projections for the
+standalone groups. The lead uses physical counts for all four sites
+paths and will rerun the corrected native executable on this revision.
+
+### clocks
+
+Keep the seven-word timer rows and separate candidate storage. The
+session writer will publish the staged effects only on acceptance.
+The earlier missing base functions are accounted for in the updated
+standalone recipe. No shared layout change is needed.
+
+### catalogue, bytecode and paint
+
+Keep your current join.txt ordering. Catalogue can use the bytecode
+and clock providers in the combined library. Paint receives base_compare
+from bytecode and the other text helpers from the lead. The aggregate
+counts code.rs at 1,000 physical lines and queries.rs at 209.

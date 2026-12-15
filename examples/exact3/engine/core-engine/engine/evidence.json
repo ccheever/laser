@@ -1,0 +1,157 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "lifecycle": {
+        "commands": [
+          "laser verify lifecycle.lsrk --lean --target=native64 --json",
+          "laser build lifecycle.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liblifecycle.a",
+          "laser verify lifecycle.lsrk --lean --target=wasm32 --json",
+          "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
+        ],
+        "native64": {
+          "approved": 200,
+          "residual": 167
+        },
+        "wasm32": {
+          "approved": 200,
+          "residual": 167
+        }
+      }
+    },
+    "2": {
+      "lifecycle": {
+        "commands": [
+          "laser test lifecycle_test.lsrk",
+          "repeat for each source mutation",
+          "laser build lifecycle_test.lsrk --lean --target=wasm32 --release -o lifecycle_test.wasm",
+          "node oracle/wasm_test.js lifecycle_test.wasm",
+          "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json",
+          "rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts"
+        ],
+        "tests": 17,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "session cursor",
+          "session turn",
+          "session verdict",
+          "session payload",
+          "session short loan",
+          "session growth",
+          "missing links",
+          "unlinked routes",
+          "inspect plan",
+          "negative zero",
+          "dimension before font",
+          "last font",
+          "location",
+          "folding",
+          "viewport resource",
+          "epoch",
+          "held reveal",
+          "probe after reveal",
+          "closed revision",
+          "dialog override",
+          "blocked walk",
+          "expire inspector",
+          "native walk",
+          "freeze frame",
+          "return revision",
+          "idle",
+          "ended clock",
+          "due precedence",
+          "redaction order",
+          "query drain",
+          "development",
+          "no decode on empty",
+          "fresh image",
+          "root byte",
+          "routed session",
+          "unscoped",
+          "decoded launch",
+          "account refusal",
+          "one shot",
+          "queue bound",
+          "FIFO wrap",
+          "FIFO read",
+          "slot grant",
+          "submit bypass",
+          "presented storage",
+          "regions",
+          "router",
+          "tab selection",
+          "retirement detaches",
+          "poll yield",
+          "captured",
+          "nested submit",
+          "fence",
+          "admission",
+          "duplicate",
+          "suspension",
+          "limit",
+          "invalid sample",
+          "height bound",
+          "zero font",
+          "font bound",
+          "minimum dimension",
+          "events ahead",
+          "dequeue",
+          "progress",
+          "wake owner",
+          "scheduled",
+          "commit refusal"
+        ],
+        "wasm_tests": 17,
+        "wakes": 5,
+        "products": 12,
+        "tabs": 4,
+        "samples": 48,
+        "operations": 119,
+        "queue": 99,
+        "revisions": 3,
+        "opens": 6,
+        "kept": 6,
+        "selections": 4,
+        "retirement": "observed public trace and private order tests"
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "coverage": {
+    "0": {
+      "files": 90,
+      "lines": 48571
+    },
+    "1": {
+      "files": 2,
+      "lines": 761
+    },
+    "2": {
+      "files": 24,
+      "lines": 12068
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116
+}

@@ -1,0 +1,88 @@
+# Forma integration
+
+The [manifest](GROUPS.tsv) is authoritative for the current split.
+Core includes grammar. Color includes parameters and icons. Every
+group may start from the [frozen schema](types.lsrk). Current ABI
+details and the source selection rules are in [PLAN.md](PLAN.md).
+Use the caller's environment in check.sh. Run checks and write build
+artifacts in a group-specific directory below CARGO_TARGET_DIR.
+Keep test-only functions out of the production join.
+
+At the first merge, a4758abd, no group checks or requests had landed.
+The native import probe passed for all 104 records. Only import the
+ones a file uses. Layout revision 1a stands.
+
+## Core
+
+The lead runner includes the grammar after conditions and the formatter
+after grammar. The [parser wire format](README.md#parsing-and-formatting)
+and [Rust reader](oracle/adapter/syntax.rs) describe the transfer of a
+complete design or diagnostics. The K formatter takes a scratch tape
+loan in addition to its output. Use the K sources once in this order
+for joined consumers.
+
+```text
+types.lsrk
+base_scalar, base_validate and base_whitespace with its two flag tables from vendor/base/text.lsrk (005)
+base_digits from vendor/base/number.lsrk
+core/name.lsrk
+core/selectors.lsrk
+core/lex.lsrk
+core/budget.lsrk
+core/conditions.lsrk
+core/grammar.lsrk
+core/fmt.lsrk
+```
+
+The function `library()` in oracle/check.py returns that exact source
+from the crate root. Keep conditional key comparisons pair-based.
+Missing and empty exports and kinds are distinct.
+
+## Compiler 378c10b8
+
+Both sibling consumers still import every shared declaration. Retain
+the explicit length guard before any eq_at comparison. The updated
+compiler checks undefined calls. Test the full joined closure when a
+file uses private helpers from another provider. System ar now works.
+The lead's six production substitutions passed the original suites.
+
+## Portable checks
+
+The integration branch now requires RUST_TREE, CARGO_TARGET_DIR,
+LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR from the environment.
+Use the supplied paths. The root check has a compatibility path for
+a sourced lane. Standalone K production assembly lives in
+oracle/production.py. The latest PORTING.md also requires kmutate on
+each implementation file. Keep reasons for equivalent mutations in
+mutation-survivors.tsv in your own directory.
+
+## Platform math
+
+The merge of ff3c572c6 added a [platform math rule](../PORTING.md#proving-a-port).
+For folding, see the luminance power and contrast floor in src/lib.rs.
+Use [base/libm](../base/libm/README.md) for those operations. Its
+binary64 entries base_pow and base_floor take and return u64 bit
+patterns. Compare with libm exactly. Record platform differences
+separately by function, platform, count and units in the last place.
+Apply the same rule to any platform calls in color, dtcg and export.
+
+No additional group sources, checks or layout requests were present
+at ff3c572c6. Both record consumers and the joined archive passed.
+
+## Values
+
+The lead owns the active group when its state is lead. Keep the other
+nine directories available to their recorded writers. A group check
+uses the production modules in JOIN.txt and the provider roots in
+PROVIDERS. The production join uses the same closure as the library
+built by the combined runner. A group adapter is applied after the
+preceding adapters, so it can reuse their Rust signatures. No schema
+change was needed for the typed value packets.
+
+## Compiler update 3
+
+The root probe now also passes each record through a sibling function
+on native and wasm32 and reads every field after the call. The joined
+source is still convenient for private dependencies and the exported
+library. Keep one definition per global name. For the 1 MiB replay
+stack use `--wasm-ld-arg -zstack-size=1048576` as a single argument.

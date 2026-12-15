@@ -1,0 +1,279 @@
+// Check private state independently of the public answer replay.
+pub fn test_space_dense_state() -> u32:
+	facets no_gc
+	var index=game_space_register(size: 1.0, coarse: 8, offsets: true)
+	var cells: Arena[SpaceCell]=arena_new(0)
+	var buckets: Arena[u32]=arena_new(0)
+	var dense: Arena[u32]=arena_new(0)
+	if not game_space_prepare(edit buckets:, edit cells:, expected: 2): return 1
+	let a=SpaceGridKey(x: 1, y: -1, z: 1)
+	let b=SpaceGridKey(x: 1, y: 0, z: 0)
+	if not cells.push(SpaceCell(key: b, first: 0, count: 1, mask: 1, next: 0)): return 2
+	if not cells.push(SpaceCell(key: a, first: 0, count: 1, mask: 1, next: 0)): return 3
+	index.held=2
+	if not game_space_settle(edit index:, cells:, edit dense:): return 4
+	if not game_space_same_key(a: index.crowded_cell, b: a): return 5
+	if index.laid!=4 or dense.len!=4 or index.dirty: return 6
+	if game_space_slot(edit index:, key: a, dense:, buckets:, cells:)!=2 or index.probes!=0: return 7
+	return 0
+
+pub fn test_space_component_boundaries() -> u32:
+	facets no_gc
+	let zero=game_space_zero()
+	let shift=SpacePoint3(x: 8.0, y: 4.0, z: 6.0)
+	let axes=SpaceColumns(x: zero, y: zero, z: zero)
+	var c=SpaceComponents(t: zero, xyz: zero, scalar: 1.0, scale: zero, half: zero, offset: zero, columns: axes, position: shift, matrix: true, layers: true)
+	let entry=game_space_project(id: 1, generation: 0, mask: 0, offsets: false, c:)
+	if entry.error!=0 or entry.mask!=0: return 1
+	if not game_space_equal_point(a: entry.bounds.lo, b: shift): return 2
+	c.half=SpacePoint3(x: -1.0, y: 0.0, z: 0.0)
+	let invalid=game_space_project(id: 1, generation: 0, mask: 2, offsets: true, c:)
+	if invalid.error!=12: return 3
+	c.half=SpacePoint3(x: 0.0, y: -1.0, z: 0.0)
+	let bad_y=game_space_project(id: 1, generation: 0, mask: 2, offsets: true, c:)
+	if bad_y.error!=12: return 4
+	c.half=SpacePoint3(x: 0.0, y: 0.0, z: -1.0)
+	let bad_z=game_space_project(id: 1, generation: 0, mask: 2, offsets: true, c:)
+	if bad_z.error!=12: return 5
+	return 0
+
+pub fn test_space_exact_neighbours() -> u32:
+	facets no_gc
+	// In units of 2^-149 the first positive subnormal is 1.
+	var square: FixedArray[u32, 20]=fixed_new()
+	square[0]=1
+	if game_space_big_rounds(d: 0.0, square: square.as_slice())!=1: return 1
+	square[0]=2
+	if game_space_big_rounds(d: 0.0, square: square.as_slice())!=0: return 2
+	return 0
+
+pub fn test_space_reading_zero() -> bool:
+	facets no_gc
+	let r=game_space_reading(src: b"x 0.000 0.000\n", cell: b"x", ms: 1.0)
+	return r.found and r.slower and f64_to_bits(r.base_ratio)==0x7ff0000000000000 and f64_to_bits(r.last_ratio)==0x7ff0000000000000
+
+pub fn test_space_open_budget() -> bool:
+	facets no_gc
+	let p=SpaceWide3(x: 0.0, y: 0.0, z: 0.0)
+	let f=game_space_front(p:, size: 1.0, max: 12.0, k: 1, occupied: true)
+	let bounds=SpaceCellSpan(lo: f.c, hi: f.c, ok: 1)
+	let plan=game_space_nearest_round(bounds:, c: f.c, radius: 0, size: 1.0, budget: 1, scan_all: false, unbudgeted: false)
+	let r=game_space_open(f:, plan:, radius: 0, closed: false)
+	return r.open and not r.last and plan.remaining==0 and plan.keys==1
+
+pub fn test_space_unchanged_span() -> u32:
+	facets no_gc
+	var data: FixedArray[u8, 72]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	// Two writes to the same entity in one cell need only one insertion.
+	let r=game_space_batch(data: data.as_slice(), requests: b"", size: 1.0, coarse: 8, edit dst: dst.as_mut_slice())
+	if r.error!=0 or r.index.moved!=1 or r.index.rows!=2: return 1
+	data[44]=1
+	let m=game_space_batch(data: data.as_slice(), requests: b"", size: 1.0, coarse: 8, edit dst: dst.as_mut_slice())
+	if m.error!=0 or m.index.moved!=2: return 2
+	return 0
+
+pub fn test_space_truncated_side() -> bool:
+	facets no_gc
+	let empty=b"\x00\x00\x00\x00"
+	let short=b"\x01\x00\x00\x00"
+	if game_space_compare_answers(a: short, b: empty, alone: 1, batch: 0, charge: false)!=0xffffffff: return false
+	return game_space_compare_answers(a: empty, b: short, alone: 1, batch: 0, charge: false)==0xffffffff
+
+pub fn test_space_selection_limit() -> u32:
+	facets no_gc
+	let z=game_space_zero()
+	let w=game_space_point64(v: z)
+	let q=SpaceRequest(kind: 2, a: z, b: z, origin: w, direction: w, ball: SpaceBox3(lo: z, hi: z), maximum: 5.0, k: 1, every: true, mask: 0, except: 0, generation: 0)
+	var picks: Arena[SpacePick]=arena_new(0)
+	if game_space_limit(q:, picks:)!=25.0: return 1
+	if not picks.push(SpacePick(id: 3, generation: 1, near: 9.0, far: 16.0, face: 0)): return 2
+	if game_space_limit(q:, picks:)!=9.0: return 3
+	return 0
+
+pub fn test_space_offset_overflow() -> bool:
+	facets no_gc
+	var ends: FixedArray[u64, 2]=fixed_new()
+	ends[0]=0xffffffffffffffff
+	ends[1]=1
+	return not game_space_starts(edit ends: ends.as_mut_slice(), narrow: false)
+
+pub fn test_space_axis_bits() -> bool:
+	facets no_gc
+	let origin=game_space_zero()
+	let n=f32_from_bits(0x80000000)
+	let x=SpacePoint3(x: n, y: 0.0, z: 0.0)
+	let y=SpacePoint3(x: 0.0, y: n, z: 0.0)
+	let z=SpacePoint3(x: 0.0, y: 0.0, z: n)
+	return not game_space_equal_point(a: origin, b: x) and not game_space_equal_point(a: origin, b: y) and not game_space_equal_point(a: origin, b: z)
+
+pub fn test_space_zero_radius() -> bool:
+	facets no_gc
+	var data: FixedArray[u8, 52]=fixed_new()
+	data[7]=0x40
+	let q=game_space_request(data: data.as_slice(), at: 0)
+	return q.maximum==0.0 and q.ball.hi.x>=2.0 and q.ball.lo.x<=2.0
+
+pub fn test_space_skip_range() -> u32:
+	facets no_gc
+	let c=SpaceGridKey(x: 4, y: 2, z: -1)
+	let edge=SpaceGridKey(x: 4, y: 2, z: 0)
+	let bounds=SpaceCellSpan(lo: c, hi: edge, ok: 1)
+	let first=game_space_ring(bounds:, c:, radius: 0)
+	if first.skip.ok!=0 or not game_space_same_key(a: first.skip.lo, b: c): return 1
+	if not game_space_in_range(key: c, range: first.span, skip: first.skip): return 2
+	let next=game_space_ring(bounds:, c:, radius: 1)
+	if game_space_in_range(key: c, range: next.span, skip: next.skip): return 3
+	if not game_space_in_range(key: edge, range: next.span, skip: next.skip): return 4
+	return 0
+
+pub fn test_space_sparse_remove() -> u32:
+	facets no_gc
+	var slots: FixedArray[u64, 32]=fixed_new()
+	var dense: FixedArray[u64, 1]=fixed_new()
+	let c=SpaceGridKey(x: -5, y: 8, z: 11)
+	let window=SpaceCellSpan(lo: c, hi: c, ok: 0)
+	if not game_space_rehash(old: dense.as_slice().take(0), edit slots: slots.as_mut_slice()): return 1
+	let action=game_space_table_open(edit slots: slots.as_mut_slice(), key: c, held: 0, free: 0xffffffff, window:)
+	if not action.made or not action.stale: return 2
+	if not game_space_tables_match(slots: slots.as_slice(), dense: dense.as_slice().take(0), live: 1, rebuilt: false, stale: true): return 3
+	if game_space_table_remove(edit slots: slots.as_mut_slice(), edit dense: dense.as_mut_slice().take_mut(0), window:, key: c, forget: false)!=0: return 4
+	return 0
+
+pub fn test_space_ball_high() -> bool:
+	facets no_gc
+	let c=SpaceWide3(x: 1.0, y: 1.0, z: 1.0)
+	let b=game_space_ball(c:, radius: 0.0, tight: false)
+	return f32_to_bits(b.hi.x)==0x3f800001 and f32_to_bits(b.hi.y)==0x3f800001 and f32_to_bits(b.hi.z)==0x3f800001
+
+pub fn test_space_generation_loan() -> u32:
+	facets no_gc
+	var rows: Arena[SpaceRow]=arena_new(0)
+	var directory: Arena[u32]=arena_new(0)
+	let index=game_space_register(size: 1.0, coarse: 1, offsets: false)
+	let z=game_space_zero()
+	var r=game_space_row(id: 4, generation: 3, mask: 7, box: SpaceBox3(lo: z, hi: z), index:)
+	if not rows.push(r) or not directory.push(1): return 1
+	if game_space_bounds(rows:, directory:, id: 4, generation: 3)!=1: return 2
+	if game_space_bounds(rows:, directory:, id: 4, generation: 2)!=0: return 3
+	r.live=false
+	rows[0]=r
+	if game_space_bounds(rows:, directory:, id: 4, generation: 3)!=0: return 4
+	return 0
+
+pub fn test_space_root_schedule() -> u32:
+	facets no_gc
+	return game_space_roots(seed: 1, first: 0, limit: 5)
+
+pub fn test_space_link_removal() -> u32:
+	facets no_gc
+	var index=game_space_register(size: 1.0, coarse: 8, offsets: false)
+	var rows: Arena[SpaceRow]=arena_new(0)
+	var cells: Arena[SpaceCell]=arena_new(0)
+	var buckets: Arena[u32]=arena_new(0)
+	var links: Arena[SpaceMember]=arena_new(0)
+	if not game_space_prepare(edit buckets:, edit cells:, expected: 1): return 1
+	let c=SpaceGridKey(x: 0, y: 0, z: 0)
+	if game_space_cell_for(key: c, edit buckets:, edit cells:)!=1: return 6
+	let z=game_space_zero()
+	var row=game_space_row(id: 3, generation: 1, mask: 1, box: SpaceBox3(lo: z, hi: z), index:)
+	if not rows.push(row): return 2
+	if game_space_add(edit index:, edit cells:, edit links:, row:, slot: 1, sides: 0)!=1: return 3
+	row.id=4
+	row.slot=1
+	row.mask=2
+	row.first=game_space_add(edit index:, edit cells:, edit links:, row:, slot: 1, sides: 0)
+	if row.first!=2 or not rows.push(row): return 4
+	let removed=game_space_take(edit index:, rows:, edit cells:, edit links:, row:)
+	let earlier=links.at(0)
+	let head=cells.at(1)
+	if earlier.prev!=0 or head.first!=1 or head.count!=1 or head.mask!=1: return 5
+	if index.held!=1: return 7
+	var last=rows.at(0)
+	last.first=1
+	let done=game_space_take(edit index:, rows:, edit cells:, edit links:, row: last)
+	if index.held!=0: return 8
+	return 0
+
+// Public status precedence is observable even when several fields are bad.
+pub fn test_space_query_refusals() -> u32:
+	facets no_gc
+	var raw: FixedArray[u8, 52]=fixed_new()
+	let z=game_space_zero()
+	let bad=SpacePoint3(x: f32_from_bits(0x7fc00001), y: 0.0, z: 0.0)
+	var r=game_space_request(data: raw.as_slice(), at: 0)
+	r.kind=11
+	r.a=bad
+	r.b=bad
+	r.maximum=-1.0
+	if game_space_validate(q: r)!=2: return 1
+	r.kind=6
+	if game_space_validate(q: r)!=3: return 2
+	r.a=z
+	if game_space_validate(q: r)!=4: return 3
+	r.b=z
+	if game_space_validate(q: r)!=6: return 4
+	r.kind=1
+	r.a=SpacePoint3(x: 1.0, y: 0.0, z: 0.0)
+	if game_space_validate(q: r)!=5: return 5
+	r.a=z
+	if game_space_validate(q: r)!=7: return 6
+	r.maximum=f64_from_bits(0x7ff8000000000000)
+	if game_space_validate(q: r)!=7: return 7
+	r.maximum=0.0
+	if game_space_validate(q: r)!=0: return 8
+	return 0
+
+pub fn test_space_batch_refusals() -> u32:
+	facets no_gc
+	var dst: FixedArray[u32, 1]=fixed_new()
+	var commands: FixedArray[u8, 104]=fixed_new()
+	dst[0]=41
+	let a=game_space_batch(data: b"x", requests: b"x", size: 0.0, coarse: 0, edit dst: dst.as_mut_slice())
+	if a.error!=1 or a.done!=0 or a.written!=0: return 1
+	let b=game_space_batch(data: b"x", requests: b"", size: 1.0, coarse: 1, edit dst: dst.as_mut_slice())
+	if b.error!=2 or dst[0]!=41: return 2
+	let c=game_space_batch(data: b"", requests: commands.as_slice().take(51), size: 1.0, coarse: 1, edit dst: dst.as_mut_slice())
+	if c.error!=2 or dst[0]!=41: return 3
+	let d=game_space_batch(data: b"", requests: commands.as_slice(), size: 1.0, coarse: 1, edit dst: dst.as_mut_slice())
+	if d.error!=10 or d.done!=1 or d.written!=1 or d.remaining!=0 or dst[0]!=0: return 4
+	commands[52]=11
+	let e=game_space_batch(data: b"", requests: commands.as_slice(), size: 1.0, coarse: 1, edit dst: dst.as_mut_slice())
+	if e.error!=2 or e.done!=1 or e.written!=1: return 5
+	return 0
+
+pub fn test_space_turn_carries() -> u32:
+	facets no_gc
+	// These are the high 24-bit significands at exponent 176. The
+	// product of 0xb44240 and the leading four 2/pi limbs has residual
+	// 0x1fffff, the last value below the midpoint at a 22-bit cut.
+	let below=gm_fraction(m: 0xb44240, start: 0, shift: 23, extra: 0)
+	if below.index!=2 or below.negative or below.b!=0x1fffff: return 1
+	let up=gm_fraction(m: 0x800001, start: 0, shift: 23, extra: 0)
+	if up.index!=2 or not up.negative or up.e!=0 or up.f!=0: return 2
+	if up.c!=0xd72a1b or up.d!=0x58a82f: return 3
+	return 0
+
+pub fn test_space_utf8_limits() -> u32:
+	facets no_gc
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if not gd_utf8(src: b"\xc2\x80") or gd_utf8(src: b"\xc2"): return 1
+	let bad=gd_replacen(edit dst: buf.as_mut_slice(), src: b"\xff", pat: b"x", to: b"y", count: 1)
+	if bad!=0xffffffff or buf[0]!=0: return 2
+	let exact=gd_replace(edit dst: buf.as_mut_slice(), src: b"ab", pat: b"x", to: b"")
+	if exact!=2 or buf[0]!=97 or buf[1]!=98: return 3
+	let short=gd_replace(edit dst: buf.as_mut_slice(), src: b"xyz", pat: b"a", to: b"")
+	if short!=0xffffffff or buf[0]!=120 or buf[1]!=121: return 4
+	return 0
+
+pub fn test_space_digest_tail() -> u32:
+	facets no_gc
+	let v=gd_keyed(lo: 0, hi: 0)
+	let first=gd_hash_raw(v:, data: b"a", rounds: 1)
+	let word=gd_word(v: first, word: 0x0807060504030201, rounds: 1)
+	if word.count!=9 or word.tail!=8: return 1
+	let valid=gd_hash_str(v:, data: b"abc", rounds: 1)
+	if valid.count!=11 or valid.tail!=0x636261: return 2
+	let bad=gd_hash_str(v:, data: b"\xff", rounds: 1)
+	if bad.count!=0 or bad.tail!=0: return 3
+	return 0

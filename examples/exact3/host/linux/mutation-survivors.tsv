@@ -1,0 +1,3 @@
+file	line	was	became	reason
+font.lsrk	14	>	>=	Row 18 already returned the advance on line 13. Both guards handle exactly rows 19 and up here.
+keys.lsrk	54	base_validate(chord)!=as_u64(chord.len)	false	Malformed bytes cannot equal an ASCII modifier, alias or named key. For a scalar candidate base_case repeats validation and returns -2. A negative result never matches.

@@ -1,0 +1,8 @@
+types.lsrk
+vendor/game/data/text.lsrk
+vendor/game/data/digest.lsrk
+base/chance.lsrk
+base/world_chance.lsrk
+base/lz.lsrk
+base/lz_decode.lsrk
+base/sections.lsrk

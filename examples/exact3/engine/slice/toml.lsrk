@@ -1,0 +1,303 @@
+// The fixture dialect uses [[step]], one assignment per line, arrays,
+// inline tables, basic, literal and multiline strings. The output is a
+// little-endian token stream. A scalar has a byte length followed by UTF-8.
+// The parser publishes only after all containers and assignments close.
+fn slice_word(edit w: SliceWriter, edit dst: Slice[u8], x: u32) -> bool:
+	if dst.len-w.at<4:
+		w.full=true
+		return false
+	dst[w.at]=as_u8(x)
+	dst[w.at+1]=as_u8(x>>8)
+	dst[w.at+2]=as_u8(x>>16)
+	dst[w.at+3]=as_u8(x>>24)
+	w.at+=4
+	return true
+
+fn slice_digit(c: u8) -> u32:
+	if c>=48 and c<=57: return as_u32(c)-48
+	if c>=65 and c<=70: return as_u32(c)-55
+	if c>=97 and c<=102: return as_u32(c)-87
+	return 16
+
+fn slice_radix(atom: Slice[u8], edit w: SliceWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var radix: u64=16
+	if atom[1]==111: radix=8
+	if atom[1]==98: radix=2
+	var value: u64=0
+	var digit=false
+	for j in 2..<atom.len:
+		if atom[j]==95:
+			if not digit: return false
+			digit=false
+		else:
+			let d=as_u64(slice_digit(atom[j]))
+			if d>=radix or value>(9223372036854775807-d)/radix: return false
+			value=(value*%radix)+%d
+			digit=true
+	if not digit: return false
+	var bytes: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: value, is_signed: false, edit dst: bytes.as_mut_slice())
+	if n<0: return false
+	let header=slice_word(edit w:, edit dst:, x: as_u32(n))
+	return slice_append(edit w:, edit dst:, text: bytes.as_slice().take(as_u32(n)))
+
+fn slice_key(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==95 or c==45
+
+fn slice_string(src: Slice[u8], start: u32, edit w: SliceWriter, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let quote=src[start]
+	let triple=src.len-start>=3 and src[start+1]==quote and src[start+2]==quote
+	let mark=w.at
+	if not slice_word(edit w:, edit dst:, x: 0): return 0
+	var p=start+1
+	if triple:
+		p+=2
+		if src.len-p>=2 and src[p]==13 and src[p+1]==10: p+=1
+		if p<src.len and src[p]==10: p+=1
+	while p<src.len:
+		var c=src[p]
+		p+=1
+		if c==quote:
+			if not triple or (src.len-p>=2 and src[p]==quote and src[p+1]==quote):
+				if triple: p+=2
+				let end=w.at
+				w.at=mark
+				let stored=slice_word(edit w:, edit dst:, x: end-mark-4)
+				w.at=end
+				return p
+		if c==13 and triple and p<src.len and src[p]==10:
+			if not slice_byte(edit w:, edit dst:, x: c): return 0
+			continue
+		if c==10 and not triple: return 0
+		if (c<32 and c!=10 and c!=9) or c==127: return 0
+		if c==92 and quote==34:
+			if p==src.len: return 0
+			c=src[p]
+			p+=1
+			if c==117 or c==85:
+				var width: u32=4
+				if c==85: width=8
+				if src.len-p<width: return 0
+				var cp: u32=0
+				for j in 0..<width:
+					let d=slice_digit(src[p+j])
+					if d>=16: return 0
+					cp=(cp<<4)|d
+				if cp>1114111 or (cp>=55296 and cp<=57343): return 0
+				let next=base_emit(edit dst:, at: w.at, x: cp)
+				if next==w.at:
+					w.full=true
+					return 0
+				w.at=next
+				p+=width
+				continue
+			if triple and (c==10 or c==13 or c==9 or c==32):
+				var newline=false
+				p-=1
+				while p<src.len and (src[p]==10 or src[p]==13 or src[p]==32 or src[p]==9):
+					if src[p]==10: newline=true
+					p+=1
+				if not newline: return 0
+				continue
+			if c!=92 and c!=34:
+				if c!=110 and c!=114 and c!=116 and c!=98 and c!=102: return 0
+				if c==110: c=10
+				if c==114: c=13
+				if c==116: c=9
+				if c==98: c=8
+				if c==102: c=12
+		if not slice_byte(edit w:, edit dst:, x: c): return 0
+	return 0
+
+fn slice_field(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_compare(a: key, b: b"name")==0: return 1
+	if base_compare(a: key, b: b"construction")==0: return 2
+	if base_compare(a: key, b: b"awaits_engine")==0: return 3
+	if base_compare(a: key, b: b"holds")==0: return 4
+	if base_compare(a: key, b: b"awaits")==0: return 5
+	if base_compare(a: key, b: b"fails")==0: return 6
+	if base_compare(a: key, b: b"open")==0: return 7
+	if base_compare(a: key, b: b"events")==0: return 8
+	if base_compare(a: key, b: b"reply")==0: return 9
+	if base_compare(a: key, b: b"inspect")==0: return 10
+	if base_compare(a: key, b: b"set_token")==0: return 11
+	if base_compare(a: key, b: b"verdict")==0: return 12
+	if base_compare(a: key, b: b"url")==0: return 13
+	if base_compare(a: key, b: b"work")==0: return 14
+	if base_compare(a: key, b: b"cancelled")==0: return 15
+	if base_compare(a: key, b: b"shows")==0: return 16
+	if base_compare(a: key, b: b"writes")==0: return 17
+	if base_compare(a: key, b: b"reads")==0: return 18
+	if base_compare(a: key, b: b"site")==0: return 19
+	if base_compare(a: key, b: b"diff")==0: return 20
+	if base_compare(a: key, b: b"restored")==0: return 21
+	if base_compare(a: key, b: b"revision")==0: return 22
+	if base_compare(a: key, b: b"posted")==0: return 23
+	if base_compare(a: key, b: b"resize")==0: return 24
+	if base_compare(a: key, b: b"acknowledge")==0: return 25
+	if base_compare(a: key, b: b"refuse")==0: return 26
+	if base_compare(a: key, b: b"whole")==0: return 27
+	if base_compare(a: key, b: b"withhold")==0: return 28
+	if base_compare(a: key, b: b"shown")==0: return 29
+	if base_compare(a: key, b: b"root_width")==0: return 30
+	return 0
+
+fn slice_quoted_field(dst: Slice[u8], start, end: u32) -> u32:
+	facets no_gc, fuel
+	let tail=dst.tail(start)
+	return slice_field(tail.take(end-start))
+
+// Tag 1 opens a step, 2 and 3 open array and table, 4 closes.
+// 5 identifies an inline key, 6 a string, 7 a boolean, 8 a number.
+// Step field tags start at 17 and are assigned in Step declaration order.
+pub fn slice_parse(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return -2
+	var w=SliceWriter(at: 0, full: false)
+	var p: u32=0
+	var started=false
+	var depth: u32=0
+	var stack: FixedArray[u8, 64]=fixed_new()
+	var seen: u32=0
+	// 0 key or step, 1 equals, 2 value, 3 separator, 4 inline key
+	var phase: u32=0
+	var empty=false
+	while p<src.len:
+		let c=src[p]
+		if c==32 or c==9 or c==13:
+			p+=1
+			continue
+		if c==35:
+			while p<src.len and src[p]!=10:
+				p+=1
+			continue
+		if c==10:
+			if depth==0:
+				if phase!=3 and phase!=0: return -2
+				phase=0
+			p+=1
+			continue
+		if phase==0 and c==91:
+			if src.len-p<8 or not src.eq_at(p, b"[[step]]"): return -2
+			if not slice_byte(edit w:, edit dst:, x: 1): return -1
+			started=true
+			seen=0
+			p+=8
+			phase=3
+			continue
+		if not started: return -2
+		if c==93 or c==125:
+			if depth==0 or (phase!=3 and not empty): return -2
+			depth-=1
+			if stack[depth]!=c: return -2
+			if not slice_byte(edit w:, edit dst:, x: 4): return -1
+			phase=3
+			empty=false
+			p+=1
+			continue
+		if phase==3:
+			if depth==0 or c!=44: return -2
+			phase=2
+			if stack[depth-1]==125: phase=4
+			empty=true
+			p+=1
+			continue
+		if phase==0 or phase==4:
+			if c==34 or c==39:
+				if src.len-p>=3 and src[p+1]==c and src[p+2]==c: return -2
+				if phase==4:
+					let tag=slice_byte(edit w:, edit dst:, x: 5)
+				let mark=w.at
+				p=slice_string(src:, start: p, edit w:, edit dst:)
+				if w.full: return -1
+				if p==0: return -2
+				if phase==0:
+					let field=slice_quoted_field(dst:, start: mark+4, end: w.at)
+					if field==0 or (seen&(1<<field))!=0: return -2
+					seen=seen|(1<<field)
+					w.at=mark
+					let tag=slice_byte(edit w:, edit dst:, x: as_u8(16+field))
+				empty=false
+				phase=1
+				continue
+			let start=p
+			while p<src.len and slice_key(src[p]):
+				p+=1
+			if p==start: return -2
+			let tail=src.tail(start)
+			let key=tail.take(p-start)
+			if phase==0:
+				let field=slice_field(key)
+				if field==0 or (seen&(1<<field))!=0: return -2
+				seen=seen|(1<<field)
+				let tag=slice_byte(edit w:, edit dst:, x: as_u8(16+field))
+			else:
+				let tag=slice_byte(edit w:, edit dst:, x: 5)
+				let length=slice_word(edit w:, edit dst:, x: key.len)
+				let copied=slice_append(edit w:, edit dst:, text: key)
+			empty=false
+			phase=1
+			continue
+		if phase==1:
+			if c!=61: return -2
+			phase=2
+			p+=1
+			continue
+		if c==91 or c==123:
+			if depth==64: return -2
+			var tag: u8=2
+			phase=2
+			if c==123:
+				tag=3
+				phase=4
+			let open=slice_byte(edit w:, edit dst:, x: tag)
+			stack[depth]=c+2
+			depth+=1
+			empty=true
+			p+=1
+			continue
+		if c==34 or c==39:
+			let tag=slice_byte(edit w:, edit dst:, x: 6)
+			p=slice_string(src:, start: p, edit w:, edit dst:)
+			if w.full: return -1
+			if p==0: return -2
+		else:
+			let start=p
+			while p<src.len and (slice_key(src[p]) or src[p]==46 or src[p]==43):
+				p+=1
+			if start==p: return -2
+			let tail=src.tail(start)
+			let atom=tail.take(p-start)
+			if base_compare(a: atom, b: b"true")==0 or base_compare(a: atom, b: b"false")==0:
+				let tag=slice_byte(edit w:, edit dst:, x: 7)
+				let value=slice_byte(edit w:, edit dst:, x: c)
+			else:
+				if (c<48 or c>57) and c!=43 and c!=45: return -2
+				let tag=slice_byte(edit w:, edit dst:, x: 8)
+				if atom.len>=2 and c==48 and (atom[1]==120 or atom[1]==111 or atom[1]==98):
+					if not slice_radix(atom:, edit w:, edit dst:):
+						if w.full: return -1
+						return -2
+				else:
+					let mark=w.at
+					let size=slice_word(edit w:, edit dst:, x: 0)
+					if w.full: return -1
+					for j in 0..<atom.len:
+						if atom[j]==95:
+							if j==0 or j+1==atom.len or slice_digit(atom[j-1])>9 or slice_digit(atom[j+1])>9: return -2
+						else:
+							if j!=0 or c!=43:
+								let copied=slice_byte(edit w:, edit dst:, x: atom[j])
+					if w.full: return -1
+					let end=w.at
+					w.at=mark
+					let length=slice_word(edit w:, edit dst:, x: end-mark-4)
+					w.at=end
+		empty=false
+		phase=3
+	if w.full: return -1
+	if not started or depth!=0 or (phase!=0 and phase!=3): return -2
+	return as_i64(w.at)

@@ -1,0 +1,78 @@
+// Commands 20..26 are the seven store effects, in queue order. A turn
+// starts with value and packet zero. The host reenters with exactly one
+// completion until it sees a terminal step 0..6. Code 14 is misuse.
+pub fn ch_turn(edit state: Slice[u64], edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], value: u32, packet: u64) -> u32:
+	if state.len!=24 or not ch_fits(q:, nodes:, words:): return 14
+	if q[2]==0:
+		if ch_refresh(edit state:): return 3
+	var v=value
+	var charge=packet
+	// A closed session can satisfy debt, the closed response and the
+	// service tail without host access. No retry loop crosses a turn.
+	for i in 0..<8:
+		let cmd=ch_dispatch(edit q:, edit nodes:, edit words:, value: v, packet: charge)
+		if cmd==14: return 14
+		if cmd<4 or cmd>10:
+			if cmd==12: state[20]=0
+			return ch_step(edit state:, step: cmd, ticket: as_u32(q[4]))
+		if state[CH_OPENED]!=0:
+			if cmd!=10 or state[CH_DUE]!=0: return 16+cmd
+		v=0
+		charge=0
+		if cmd<=7:
+			let closed=ch_stage(edit state:, receipt: false, status: 8, address: 0, length: 0, delta: as_u64(cmd))
+	return 14
+
+pub fn ch_submit(projected: bool, edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], ticket: u32, data: Slice[u8]) -> u32:
+	let kind=ch_kind(projected:, data:)
+	if kind==7: return 7
+	if not ch_enqueue(edit q:, edit nodes:, edit words:, lane: kind, ticket:, data:): return 63
+	return 0
+
+pub fn ch_control_session(edit state: Slice[u64], edit port: Slice[u64], edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], op: u32, grant: u64) -> u32:
+	if state.len!=24 or port.len!=2 or q.len!=17 or q[2]!=0: return 14
+	if op<3:
+		if not ch_queue_control(edit q:, edit nodes:, edit words:, op:): return 14
+	let action=ch_grant(edit state:, edit port:, op:, grant:)
+	if action==2 and state[CH_OPENED]!=0: return 26
+	return 0
+
+// The provider reports a success payload or a raw error status.
+// Bit 8 requests a receipt poll before resuming the queue. Bits 0..7
+// carry its completion. Addresses are handles valid across suspension.
+pub fn ch_finish(edit state: Slice[u64], projected: bool, op, action, error, served: u32, address, length, prior, lease: u64) -> u32:
+	if state.len!=24: return 14
+	if op==2 and action==17: return 2
+	let committed=op==2 and action==21
+	let poll=ch_poll(edit state:, op:, served:, success: error==0, committed:, uncertain: op==2 and action==20)
+	let delta=ch_delta(op:, projected:, prior:, lease:)
+	let staged=ch_stage(edit state:, receipt: false, status: 1+error, address:, length:, delta:)
+	var v: u32=0
+	if (op==2 and action==18) or (op==3 and error==5): v=1
+	if committed: v=3
+	if poll: return 256+v
+	return v
+
+// A locally generated closed-store error has no borrowed payload.
+// Its last word identifies the command which produced the refusal.
+// The host supplies the address corresponding to the text loan.
+// For an external error it keeps the original provider's details.
+pub fn ch_report(state: Slice[u64], rejected: bool, address: u64, edit text: Slice[u8], edit fields: Slice[u64]) -> u32:
+	if state.len!=24 or fields.len<3: return 14
+	var command: u64=0
+	if not rejected and state[12]!=0:
+		if state[12]!=8 or state[13]!=0 or state[14]!=0 or state[15]==0:
+			return ch_result(state:, edit fields:)
+		command=state[15]
+	var n: u32=0
+	if command==0:
+		n=ch_invalid(edit dst: text)
+	if command==4:
+		n=ch_template(edit dst: text, text: b"open the collection store first")
+	if command!=0 and command!=4:
+		n=ch_template(edit dst: text, text: b"open the byte store first")
+	if n==0: return 14
+	fields[0]=address
+	fields[1]=as_u64(n)
+	fields[2]=0
+	return 7

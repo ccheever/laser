@@ -1,0 +1,104 @@
+{
+  "rust": {
+    "revision": null,
+    "declared": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "sha256": {
+      "text/typeset/src/lib.rs": "d199288c66cdb656bbd74886d24f5f7aa6e5ba0f77359a5b55d38929e0c5ab1b",
+      "text/typeset/tests/boundary.rs": "f6c3fa8d25c8e0ce601538379f2a81f3dabc461b2650deff6c59059619a9cfcc"
+    }
+  },
+  "laser": {
+    "declared": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+    "lean_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+  },
+  "rustc": [
+    "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "binary: rustc",
+    "commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+    "commit-date: 2026-11-25",
+    "host: aarch64-apple-darwin",
+    "release: 1.100.1",
+    "LLVM version: 23.1.5"
+  ],
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify typeset.lsrk --target=native64 --lean",
+        "laser verify typeset.lsrk --target=wasm32 --lean",
+        "laser build typeset.lsrk --target=native64 --release --lean --emit-abi \"$K_ABI\" --static-lib \"$K_ABI/libtypeset.a\""
+      ],
+      "production": {
+        "native64": {
+          "approved": 263,
+          "residual": 310
+        },
+        "wasm32": {
+          "approved": 263,
+          "residual": 310
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash oracle/workspace.sh typeset",
+        "cargo run --offline --locked --release --bin record",
+        "laser test replay.lsrk --target=native64 --json",
+        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "node oracle/wasm.cjs replay.wasm",
+        "cargo rustc --offline --locked --release --bin typeset-oracle -- --extern laser_typeset=\"$K_ABI/liblaser_typeset.rlib\"",
+        "$CARGO_TARGET_DIR/release/typeset-oracle",
+        "python3 oracle/mutate.py"
+      ],
+      "rust_tests": 12,
+      "tests": 12,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 12,
+      "vectors": "12 tests, 357 laws, 178 preparations, 615 reads, 6 rewinds, 173 lines, 4 rest, 177 collections, 301 distinct line objects",
+      "sha256": "1d11bd10135782f1c0f52975279243625aa2068a9a72591fe3a552d0d1446b46",
+      "mutations": 80,
+      "differential": [
+        "5 missing-style outcomes matched",
+        "7 pinned diagnostic checks, 0 host differences, Rust Unicode (18, 0, 0)",
+        "20000 \u05d0 glyphs matched",
+        "60000 \u05d0 glyphs matched",
+        "20000 a glyphs matched",
+        "23 audit records matched",
+        "2 reader cancellations and 65 blocked-band callbacks matched",
+        "512 paragraphs, 141 refusals, 1849 first or rewound line comparisons, 575 exclusion calls, 734 law comparisons"
+      ]
+    },
+    "3": {
+      "commands": [
+        "cargo test --offline --locked --release -p exact-text-typeset --test boundary",
+        "cargo test --offline --locked --release -p exact-text-coretext --test adapter",
+        "cargo test --offline --locked --release -p exact-text-coretext --test law"
+      ],
+      "results": [
+        {
+          "passed": 12,
+          "ignored": 0
+        },
+        {
+          "passed": 25,
+          "ignored": 0
+        },
+        {
+          "passed": 6,
+          "ignored": 0
+        }
+      ],
+      "not_run": []
+    }
+  },
+  "unicode": [
+    "K escape data from rustc 1.100.1, comparison built by rustc 1.100.1",
+    "full table matches"
+  ]
+}

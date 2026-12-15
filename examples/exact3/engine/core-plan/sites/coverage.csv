@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/panels.rs,60,src,complete,1,panels.lsrk;facts.lsrk;query.lsrk,all bindings and nearest navigation key
+engine/core-plan/src/sites.rs,812,src,partial,1,clock.lsrk;facts.lsrk;sites.lsrk;overflow.lsrk;query.lsrk,link completions pending integration
+engine/core-plan/src/tags.rs,224,src,partial,1,tags.lsrk;facts.lsrk;query.lsrk,inspection and mount requests pending integration
+engine/core-plan/src/visibility.rs,68,src,complete,1,visibility.lsrk;facts.lsrk;query.lsrk,hidden labels and census keys

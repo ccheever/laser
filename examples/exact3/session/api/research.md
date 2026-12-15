@@ -1,0 +1,123 @@
+# Session wire study
+
+The first five cases use Cursor on the pinned receive implementation.
+They compare the unconsumed oversize slice and the exact boundary using
+a count and the last two lines. The unmodified integration test uses
+complete 16 MiB buffers. K calls host_receive, host_reply and host_problem
+from the copied session host. The write cursor handles short writes,
+interrupts, zero progress, failure and flush. Rust loans the current buffer,
+performs stream calls and maps error values to and from io::Error.
+
+## Typed data and display
+
+The join uses base snapshot 004 for UTF-8, numeric conversion, JSON,
+escaping and Value order. All vendored sources used for the API are
+unchanged copies from e1c90be60. We strip imports from the temporary join
+only. Private records with mutable views, record arguments and Wasm
+compilation still need the join. Importing integer-only fields by name
+would leave those dependencies. The directory and layout graph examples
+informed the publication rules. No code from them was necessary.
+
+A typed record has a schema ID and canonical bytes. The base Value
+encoder sorts object keys. A record instead has declaration order, so
+sa_field, sa_value and sa_end locate the next typed field and sa_member
+visits it in that order. The cursor stores either a schema offset or an
+array position. The explicit stack can hold 128 nested calls. Digits
+0–9 encode the first hundred IDs and letters A–X extend the tens place.
+The stack retains offsets only. A second owner may reuse every temporary
+buffer after publication. The committed K tests exercise exact and short
+output, invalid input, previous contents and refusal without publication.
+
+The two work records are defined in handles.lsrk. The installer generates
+the consumer-facing Rust structs from these rows in the scratch workspace.
+A result uses the base Value encoder, including repeated object keys and
+nested values. Findings go through the diagnostic pool, parser and encoder.
+The pool requires a fresh zero node on each call even if the caller reuses
+its allocation. K owns the choice to reject an invalid record or request
+more output or temporary space.
+
+The record module uses the same schema visitor. For a clock reading it
+decodes the compact or paired representation using the engine codec.
+For a Studio operation it projects the upstream st_member table into
+temporary field rows. The published Studio codec calls the base 003
+version of base_string with a write flag, incompatible with this unit.
+Using its field table avoids duplicating the variants. Selection uses
+the sorted Value codec after checking string values. Publication, steps,
+file ranges and mounts are typed records. K packs the rows used by
+host_mount and host_build_text. The K projection owns Cited::of and
+the text paths include Change and Stated::lines. The display caller
+loans a canonical record and copies the completed text to Formatter.
+The Rust adapter retains public type declarations and generated trait
+implementations for Rust callers. It has no original formatter bodies.
+
+## Limits
+
+The original API includes open generic send and receive functions.
+Serde implementations can be user-defined. The adapter still calls
+Serde for conversion of consumer types. For a recognized local type
+K traverses the schema at run time, normalizes fields and checks the
+frame. Unmodeled external payloads in the main API, including engine
+questions, host commands and scene revisions, keep their supplied JSON.
+K cannot supply arbitrary foreign constructors or reproduce custom trait
+errors. These remain gaps in src/lib.rs. See the lane reproducers.
+The wire tests cover canonical typed values, selected positional and
+object encodings and invalid forms. They cannot establish equivalence
+on every possible noncanonical input, error string or allocation failure.
+
+## Verification
+
+The runner reharvests 202 answers from the pinned Rust implementation.
+The generated source must match oracle/vectors.lsrk before replay.
+Eight private K checks exercise behavior invisible at the Rust interface.
+The installed adapter reproduced all 202 answers and passed the original
+reply-limit test and the 14 engine tests. The engine is an actual
+consumer through the exact-session re-export. The K build has no Rust
+source dependency. See evidence.json for the commands and counts.
+
+## Mutation results
+
+The external tool copies this directory before each change. Its command
+`python3 -B oracle/replay.py` joins the files listed in order and runs
+the committed cases with all three arms. See oracle/km for raw results.
+The default seed was 1. The initial handle run tried 40 changes. Reusing
+dirty diagnostic storage exposed the only survivor. The replay with
+--seed 8 --max 1 rejected it. The directed check now also removes the
+same initialization and requires a failed test. The external tool reports
+any nonzero exit as refused, including syntax errors from unary plus.
+The directed check requires actual test failures.
+
+The first schema run preceded the added Studio and publication rows.
+Its two survivors lacked EditPlace and Recorded.writes cases. The
+expanded run found a missing StyleSet test. Replaying these same changes
+with seeds 468, 874 and 133 rejected all three. An invalid Studio tag
+test also rejected the missing row guard with seed 40. Two equivalent
+cursor and schema mutations are explained in mutation-survivors.tsv.
+The build mutation changing the second step loop to include the end
+sentinel timed out. At that cursor sa_next_item repeats the sentinel.
+The timeout is recorded separately from refusals.
+
+## Timing and memory
+
+The declared workload allocates a returned string for each of 100,000
+checkpoint pairs. The Rust comparator is the pinned function compiled at
+opt-level 3. The K arm includes the generated slice call, a 37-byte
+vector and UTF-8 conversion. Each of nine pairs checks the sum of all
+output bytes and alternates execution order. The median took
+45.870 ms in Rust and 22.047 ms in K. The median paired change was
+-49.3%, ranging from -77.1% to -41.3%. Both single-arm processes
+peaked at 1,536 KiB RSS. These process high-water marks
+include runtime and executable pages. See oracle/bench.csv for raw samples.
+An earlier shared-machine run had substantially lower absolute times.
+Neither this noisy microbenchmark nor the correctness runs establish
+production parity. Full transport timings and heap profiles are missing.
+
+## Wider consumer
+
+The engine imports this API via exact-session. In addition to its 14
+passing tests, the engine pair run passes all 51 tests across the API,
+engine and conformance packages with both K libraries installed.
+The direct exact-session library suite has eight failures on the Rust
+pin. With both adapters it again produced 265 passes, the same eight
+failures and 17 ignored tests. Five need playwright-core, two fail on
+ambiguous selection and one expects three notes tests where four ran.
+This suite remains a failed check. The lane blockers file has both outputs.

@@ -1,0 +1,137 @@
+fn cl_tx_replay_schema(data, words: Slice[u8], depth: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,1024]=fixed_new()
+  let n=words.len/4
+  for i in 0..<n:
+    nodes[i]=words.read_u32_le(i*4)
+  var buf: FixedArray[u8,256]=fixed_new()
+  let m=cl_native_typed_prop_schema(data:, nodes: nodes.as_slice().take(n), depth:, edit dst: buf.as_mut_slice())
+  if m!=expected.len: return false
+  return cl_same(a: buf.as_slice().take(m), b: expected)
+
+fn cl_tx_words(bytes: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=bytes.len/4
+  for i in 0..<n:
+    dst[i]=bytes.read_u32_le(i*4)
+  return n
+
+fn cl_tx_replay_event(data, args, params, name: Slice[u8], action: u32, code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,16]=fixed_new()
+  var p: FixedArray[u32,16]=fixed_new()
+  var buf: FixedArray[u8,256]=fixed_new()
+  let na=cl_tx_words(bytes: args, edit dst: a.as_mut_slice())
+  let np=cl_tx_words(bytes: params, edit dst: p.as_mut_slice())
+  var names: FixedArray[u32,10]=fixed_new()
+  names[0]=0
+  names[1]=0
+  names[2]=6
+  names[3]=1
+  names[4]=15
+  names[5]=2
+  names[6]=26
+  names[7]=3
+  names[8]=34
+  names[9]=4
+  let resolved=cl_native_typed_action(data: b"\x02\x00\x00\x00\x6f\x6b\x05\x00\x00\x00\x77\x72\x6f\x6e\x67\x07\x00\x00\x00\x75\x6e\x6b\x6e\x6f\x77\x6e\x04\x00\x00\x00\x6c\x6f\x6e\x67\x04\x00\x00\x00\x7a\x65\x72\x6f", name:, names: names.as_slice(), ident: name.len!=0)
+  if as_u32(resolved>>32)!=action: return false
+  let r=cl_native_typed_view_event(data:, args: a.as_slice().take(na), params: p.as_slice().take(np), tag: b"a-b", event: b"moveend", name:, action:, edit dst: buf.as_mut_slice())
+  if (r>>32)!=code or as_u32(r)!=expected.len: return false
+  return cl_same(a: buf.as_slice().take(expected.len), b: expected)
+
+fn cl_tx_replay_prop(data, rows, tag, name: Slice[u8], index: u32, yes: bool) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,32]=fixed_new()
+  let n=cl_tx_words(bytes: rows, edit dst: a.as_mut_slice())
+  let r=a.as_slice().take(n)
+  if cl_native_typed_declared(data:, rows: r, tag:)!=index: return false
+  return cl_native_typed_declares_prop(data:, rows: r, tag:, name:)==yes
+
+fn cl_tx_replay_used(data, rows, tags, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,32]=fixed_new()
+  var t: FixedArray[u32,32]=fixed_new()
+  var dst: FixedArray[u32,32]=fixed_new()
+  let n=cl_tx_words(bytes: rows, edit dst: a.as_mut_slice())
+  let m=cl_tx_words(bytes: tags, edit dst: t.as_mut_slice())
+  let r=a.as_slice().take(n)
+  if cl_native_typed_declarations(rows: r, edit dst: dst.as_mut_slice())!=n/6: return false
+  for i in 0..<n:
+    if dst[i]!=r[i]: return false
+  let size=cl_native_typed_used_extensions(data:, rows: r, tags: t.as_slice().take(m), edit dst: dst.as_mut_slice())
+  if size!=expected.len/4: return false
+  for i in 0..<size:
+    if dst[i]!=expected.read_u32_le(i*4): return false
+  return true
+
+fn cl_tx_replay_attr(tag, name: Slice[u8], left: bool, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var rows: FixedArray[u32,1]=fixed_new()
+  if cl_native_leftover(tag:, name:)!=left: return false
+  let n=cl_native_refused(data: b"", rows: rows.as_slice().take(0), tag:, name:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)
+
+fn cl_tx_replay_command(data, json, fields, nodes, attrs: Slice[u8], declared, call: bool, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var f: FixedArray[u32,16]=fixed_new()
+  var t: FixedArray[u32,32]=fixed_new()
+  var a: FixedArray[u32,32]=fixed_new()
+  var scratch: FixedArray[u8,256]=fixed_new()
+  var tag: FixedArray[u8,256]=fixed_new()
+  var buf: FixedArray[u8,256]=fixed_new()
+  let nf=cl_tx_words(bytes: fields, edit dst: f.as_mut_slice())
+  let nt=cl_tx_words(bytes: nodes, edit dst: t.as_mut_slice())
+  let na=cl_tx_words(bytes: attrs, edit dst: a.as_mut_slice())
+  let n=cl_native_check_command(data:, json:, fields: f.as_slice().take(nf), nodes: t.as_slice().take(nt), attrs: a.as_slice().take(na), declared:, call:, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: buf.as_mut_slice())
+  return n==expected.len and cl_same(a: buf.as_slice().take(n), b: expected)
+
+fn cl_tx_replay_bindings(data, rows, attrs, required: Slice[u8], supplied: u32, order: Slice[u8], written: u32, error: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u32,16]=fixed_new()
+  var a: FixedArray[u32,16]=fixed_new()
+  var q: FixedArray[u32,16]=fixed_new()
+  var dst: FixedArray[u32,16]=fixed_new()
+  var buf: FixedArray[u8,256]=fixed_new()
+  let nr=cl_tx_words(bytes: rows, edit dst: r.as_mut_slice())
+  let na=cl_tx_words(bytes: attrs, edit dst: a.as_mut_slice())
+  let nq=cl_tx_words(bytes: required, edit dst: q.as_mut_slice())
+  let status=cl_native_bindings(data:, rows: r.as_slice().take(nr), tag: b"a-b", attrs: a.as_slice().take(na), supplied:, required: q.as_slice().take(nq), edit dst: dst.as_mut_slice())
+  if dst[0]!=0: return false
+  if status!=0:
+    if status<10 or status>12: return false
+    var key: u32=0
+    if status==11:
+      key=q[dst[3]]
+    else:
+      key=a[dst[3]*2]
+    let name=data.tail(key+4).take(cl_tx_size(data:, id: key))
+    let size=cl_native_binding_error(code: status, tag: b"a-b", key: name, decl: b"", ty: b"", edit dst: buf.as_mut_slice())
+    return size==error.len and cl_same(a: buf.as_slice().take(size), b: error)
+  let count=order.len/4
+  if error.len!=0 or dst[1]!=count or dst[2]!=written: return false
+  return cl_tx_check_counts(counts: dst.as_slice().tail(4), expected: order)
+
+fn cl_tx_replay_split(data, rows, tag, props, result: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u32,16]=fixed_new()
+  var a: FixedArray[u32,32]=fixed_new()
+  var dst: FixedArray[u32,32]=fixed_new()
+  let nr=cl_tx_words(bytes: rows, edit dst: r.as_mut_slice())
+  let n=cl_tx_words(bytes: props, edit dst: a.as_mut_slice())
+  let k=cl_native_split_declared(data:, rows: r.as_slice().take(nr), tag:, attrs: a.as_slice().take(n), edit dst: dst.as_mut_slice())
+  if result.len==0: return k==0
+  if k!=result.read_u32_le(0): return false
+  return cl_tx_check_counts(counts: dst.as_slice(), expected: result.tail(4))
+
+fn cl_tx_replay_tags(data, words, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u32,32]=fixed_new()
+  var dst: FixedArray[u32,32]=fixed_new()
+  let n=cl_tx_words(bytes: words, edit dst: ids.as_mut_slice())
+  let tags=ids.as_slice().take(n)
+  let k=cl_module_tags_in(data:, tags:, edit dst: dst.as_mut_slice())
+  if k!=expected.len/4 or not cl_tx_check_counts(counts: dst.as_slice(), expected:): return false
+  if cl_module_tags(data:, tags:, edit dst: dst.as_mut_slice())!=k: return false
+  return cl_tx_check_counts(counts: dst.as_slice(), expected:)

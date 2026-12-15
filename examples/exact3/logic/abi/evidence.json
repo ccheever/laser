@@ -1,0 +1,783 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify arena.lsrk --lean --json",
+        "cwd": ".",
+        "exit": 0,
+        "approved": 6,
+        "sites": 19,
+        "residual": 13
+      },
+      {
+        "command": "$LASER build state.lsrk --owner LabiRecorders --lean --release --emit-abi owner --static-lib libstate.a",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify logic.lsrk --lean --json",
+        "cwd": ".",
+        "exit": 0,
+        "approved": 1156,
+        "sites": 1405,
+        "residual": 249
+      },
+      {
+        "command": "$LASER build logic.lsrk --lean --release --emit-abi bindings --static-lib liblogic.a",
+        "cwd": ".",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked -p exact-logic-abi",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 31,
+        "ignored": 0
+      },
+      {
+        "command": "cargo run --quiet --offline --locked -p exact-logic-abi --example simple",
+        "cwd": "tree",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-logic-abi --lib -- --test-threads=1",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 46,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-logic-abi --lib -- --test-threads=1",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 46,
+        "ignored": 0
+      },
+      {
+        "command": "$LASER test test.lsrk --json",
+        "cwd": ".",
+        "exit": 0,
+        "passed": 45,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 $SRC/oracle/boundary.rs -L . -l static=logic -o boundary-probe",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/boundary-probe",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $SRC/oracle/owner.rs -L . -l static=state -o owner-probe",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/owner-probe",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build logic.lsrk --target=wasm32 --release --lean --wasm-export laser_labi_encode --wasm-export laser_labi_decode -o logic.wasm",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "node $SRC/oracle/wasm.js",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test mutant0.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant1.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant2.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant3.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant4.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant5.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant6.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant7.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant8.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant9.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant10.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant11.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant12.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant13.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant14.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant15.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant16.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant17.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant18.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant19.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant20.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant21.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant22.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant23.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant24.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant25.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant26.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant27.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant28.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant29.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant30.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant31.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant32.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant33.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant34.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant35.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant36.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant37.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant38.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant39.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant40.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant41.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant42.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant43.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant44.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant45.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant46.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant47.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant48.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant49.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant50.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant51.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant52.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant53.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant54.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant55.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant56.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant57.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant58.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant59.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant60.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant61.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant62.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant63.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant64.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant65.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant66.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant67.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant68.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant69.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant70.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant71.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant72.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant73.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant74.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant75.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant76.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant77.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant78.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant79.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant80.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant81.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant82.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant83.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant84.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant85.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant86.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant87.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant88.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant89.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant90.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant91.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant92.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant93.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant94.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant95.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked -p exact-logic-abi",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 31,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked --config 'build.rustflags=['\"'\"'--cfg'\"'\"','\"'\"'exact_canvas_draw'\"'\"']' -p exact-engine-carrier",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 22,
+        "ignored": 2
+      }
+    ]
+  },
+  "ok": true,
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "test_cases": {
+    "tests": 26,
+    "socket_tests": 5
+  },
+  "paired_trace_rows": 2163,
+  "completions": 70,
+  "vectors": {
+    "simple": 15,
+    "codec": 1234,
+    "large_native": 3
+  },
+  "wasm_vectors": 1234,
+  "mutations": 96,
+  "survived": [],
+  "coverage_lines": 2830,
+  "rust_source_sha256": {
+    "draw.rs": "9860668377a7bca2851572ea6b80bbdcd1669162dfe06c0551d1eaabe7e02e01",
+    "lib.rs": "bbaa26e58eb71c7d86c127ba8d33e5a66229984decb83f557d5ac425164a7826",
+    "socket_tests.rs": "73eaf0fd3511d83adfa910ec0e074b20fa54f43ee81fdd789ae2793b636b6e1a",
+    "tests.rs": "0f0590a02216193d320a2ad5c1bff7a786697262f7b4d5295cd92ede800d09e6"
+  },
+  "source_sha256": {
+    "check.sh": "5926980ffbe818318f4ff68b11ff41542d45ac31b6ad662f6fc52d8d13b340e0",
+    "coverage.csv": "4b58788eec70f66fc966936990f793627e42425997d5b4ea3b753e08fcdfd86c",
+    "decode.lsrk": "770946355c85ea7141bab076673e34c020bd11024478cc48d42bf76a8b177e26",
+    "dispatch.lsrk": "370d671b901613b076371194b4bd9b89629f7eb7ebb1c5e9a23cc7eebe2d393e",
+    "draw.lsrk": "f28dfbcd17055c99eaba6fc86c7b37dfd07c0822592d10ef4bc83513f2273047",
+    "encode.lsrk": "3386129424e5fd800fd9d524d72f40c723fbb0b8394753e2e8a7ed313141244a",
+    "header.lsrk": "2468f2145c47e2e62b9da3a4ec4723b3c6ab7b6918e38fa17e61ea23435f1cec",
+    "mutation-survivors.tsv": "32408ddaa717e5f454d93aabd1fc4bfbd6632aaed4bd818114996569015aafc6",
+    "oracle/adapter/build.rs": "2452aaa3b81a9d6bcfd346f909ed4285e614c772ae957e19c4bd148e6b5fdb11",
+    "oracle/adapter/draw.rs": "835df1abf2b351a68c9fb6e4b3fbd7b8635ca407de1b1c0bc6f0298d93f615ad",
+    "oracle/adapter/exports.rs": "832817b87bebe8c6e92e7a83f71a9a47f56dc54bf9a3c4f48ef24bf44c10f4d2",
+    "oracle/adapter/fields.rs": "20e856fc7750aeab783ccf46b5162c9e1155a2dbe1a5f60bbe3f4de78340aa21",
+    "oracle/adapter/lib.rs": "041e2a233eb32a9a944a222ed1879408beeed0e56b7104363432665de800602b",
+    "oracle/adapter/private.rs": "90da7678b3afc2a5eead25c19aff7436af950017686e85548c6555111d1a85bc",
+    "oracle/adapter/projection.rs": "8884387c6508d42f1adfddefb815d637841af6c24ed1206947c4b7cdc2f92ef8",
+    "oracle/bench.rs": "aadeaa21cade876c0c6855ef79673142372d653fd0905ce64d01db2131970449",
+    "oracle/boundary.rs": "04e78f40f93d56991dec37df241892c54767a68c93516e47bc872c5cd060074d",
+    "oracle/check.py": "95a61554dcdfe72ed198cf59143b695add6cfd35d516d4efc232d68015259c56",
+    "oracle/edges.lsrk": "96ab613e828575bda9beb3137eb3dfdfc49d133d5e94755b076b2a7585b2e55c",
+    "oracle/embed.py": "857851ce30036f3f747e8f8d22a7715a529d5b3bec24ee0cf63871307257a120",
+    "oracle/errors.tsv": "5d4114e060ce20661b83b677c9204acfce4a29df34204daec3c88de2bf1b892b",
+    "oracle/expected.rs": "22ed6a16ac1a6fadf941819e951026ff2331e4d7f6805dd4e7cabab8a0ae52bd",
+    "oracle/extra.rs": "81a93df4d97b5d0ca05f1a1ea0b862272baeafad7b1d554a396af6e5f40d1c56",
+    "oracle/harvest.rs": "2d563425197260faea8509d883ffc69c3d2d3dfafa9bc606c633482484ef290c",
+    "oracle/mutate.py": "e39f645575db03762c0c6dc89a9692ea4374550207c6498c6dc0d791335e4257",
+    "oracle/mutations.tsv": "24dca69015823cf569af35093f21fedb1fab770c3b224770a71ff6cd68d22b25",
+    "oracle/owner.rs": "7384489b18b431006c329fa66137a56bbfccc49baf8563e91390e747d5150ce7",
+    "oracle/prepare.py": "34862ef3b85d46268b6df5d0e2f277e44881531f6a71e4be643a585e4fa7830f",
+    "oracle/replay.lsrk": "88e43a61b0bda66445afb44a93b63fad34db499480e47f5bb50a42591973d234",
+    "oracle/rescan.py": "d51fb4f2c1097aeec4a2a571cd2e6243f9f00d159b49d2c82d699903d3aa3e4a",
+    "oracle/results.txt": "737ca2cc64b990c68384bc0cafa92eebba924ddc3ae5b37420788fc9dc271cba",
+    "oracle/retest.tsv": "0a549000edc7eb0e2b8999c64528ccd0afbf520d19b30f412ca0bd8659f90503",
+    "oracle/scan.tsv": "7078253326f797578012ac9d05fd008b0d6319d2874037165245a20a8b8be732",
+    "oracle/simple.rs": "0802d17b01495aff5137417446cd75f6d11afdcabcfdde33610484a37a88c3c0",
+    "oracle/simple.txt": "156c405909cc8e54c1251f99bbf99efb17a0de64988642953e6071d345cf7bc7",
+    "oracle/vectors.py": "73e58568961fd05732afc1137e0aff023413ee4f5043b4e7eabf9b58a6d56a0a",
+    "oracle/vectors.txt": "b339173c97e1a4d6c1558ca0d24fe71d6bedd248bedbdec356725778770a02f0",
+    "oracle/wasm.js": "013df57e8210bbad97dc4a90770fa25c141e678d9c506966bbd620a0069d4d6b",
+    "order": "707de40aeb00fd2ef96b25a88968939c9b4fd3407f66b3c5373eddfeb7727ca3",
+    "owner.lsrk": "ead90070af30adff56645268ca341536b0d5dfa79b46613b34ffb8220cabbd57",
+    "read.lsrk": "9d0f64596bdc20d15ffd1ccf6f2894e9b09a71a10b5f9da7f6ca632fab40e0ad",
+    "seam.lsrk": "b6dc3b140374025100b3e2035620ef3fc23d3604f2ed09db822545d04ebbbd9d",
+    "session.lsrk": "e049ee304ace8db06cf79f89ea34f46b7c51011c3887a268621d8ad735091309",
+    "snapshot.lsrk": "899d8967f175b3d4bc5ac77d4e225b32519d6fb46ee2e3ea5923520d82207f58",
+    "types.lsrk": "6b7ede14163675fd727845789728cda40ce4289d5fff44830403862d3d7b1bd0",
+    "vendor/base/snapshot": "d80d8cbe93b25f543d84244c32174508a462942403977893ab7f4494e289262b",
+    "vendor/base/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+    "vendor/plan/reader.lsrk": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
+    "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+    "vendor/plan/writer.lsrk": "eaf4c2248176225fd283882e07878f150fcdddcc4a3f713156c2785039bbf2b5",
+    "vendor/seam/request.lsrk": "ae08768f6b32884df2d49492e1d6fad511d268a19c6edec58e92729f20b11c96",
+    "vendor/seam/request_http.lsrk": "b94e08dec01c7f2bc33dd29d4041bcdb2ee33dcb0bc7b3973a81d6fdf6f03e76",
+    "vendor/seam/request_socket.lsrk": "4ca9424e4dda05a4b7c8ff29c1adfdb5249f08f0b0192017fb2fb9b4a156a464",
+    "vendor/seam/text.lsrk": "ec35236e140b4e53352bd3dbceaa8f1b951bac4daa6e3178065b2a9ee88a5205",
+    "vendor/seam/types.lsrk": "4ed90d122a242967b8aa39a844063034a5c3c59b07489bb4d95e8835ab44aac5",
+    "vendor/seam/vendor/grants/codec.lsrk": "45b286312ccbeb02b61e4d65e824ee0785516516fcacc035d0d0c1f08735c25f",
+    "vendor/seam/vendor/grants/sha256.lsrk": "c08e6bf5de82c4ba3744e725b4993273838630200dd3f0a80345049dc11af84e",
+    "vendor/seam/vendor/grants/text.lsrk": "e9f053b29ce9807fcb1b7fe4358ecf571f83da2addf70942e3c2e755062df368",
+    "vendor/seam/vendor/grants/types.lsrk": "7dd5162374d50b8cb4a74ec5455018d63d602133f9e70be396ca1d85959a154f",
+    "write.lsrk": "0b60135e5f8cc6e42139503206a70271c6816a66e901fb784419bc145291bcfb"
+  },
+  "projected_answers": 272
+}

@@ -1,6 +1,6 @@
 import csv
 import os
-from run import API, OUT, ROOT, build, join, run, rust
+from run import API, OUT, RUST, build, join, run, rust
 
 src = OUT / "bench.lsrk"
 src.write_text(join(["oracle/bench.lsrk"]))
@@ -9,7 +9,7 @@ build(src, "native64", ["--emit-abi", OUT, "--static-lib", lib])
 print("K library unresolved symbols", run("nm", "-u", lib, capture=True))
 os.environ["LA_BINDING"] = str(OUT / "bench.rs")
 run("rustc", *rust(), "-Clto=thin", f"-Lnative={OUT}", "-lstatic=bench",
-    API / "oracle/bench.rs", "-o", OUT / "bench", cwd=ROOT / "rust")
+    API / "oracle/bench.rs", "-o", OUT / "bench", cwd=RUST)
 run("uptime")
 data = run(OUT / "bench", capture=True)
 (OUT / "samples.csv").write_text(data)

@@ -1,0 +1,107 @@
+// The report walks the interval ending at the current tick. The end
+// point itself is the start of a new interval.
+@export_abi
+pub fn g2_display_tick(tick: u64, phase: u32) -> u64:
+	if phase==0x3f800000 or tick==0: return tick
+	return tick-1
+
+@export_abi
+pub fn g2_display_phase(tick: u64, phase: u32) -> u32:
+	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+	if phase>0x3f800000: return 255
+	let units: f32=256.0
+	return as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(phase)*units)))
+
+// A framed particle looks up the frame relative to its effect header.
+// 0 rejects a malformed range, 1 suppresses a pending frame, 2 places.
+@export_abi
+pub fn g2_frame_style(framed: bool, effect, frame, colour: u32, data: Slice[u8], edit style: Slice[u32]) -> u32:
+	if style.len!=3: return 0
+	var x: u32=0x3f000000
+	var y: u32=0x3f000000
+	var tint=colour
+	if framed:
+		let count=data.len/48
+		if count<3 or effect>(count-3)/4: return 0
+		let base=effect*4
+		let offset=data.read_u32_le((base+2)*48+44)
+		if offset>=count-base or frame>=count-base-offset: return 0
+		let start=(base+offset+frame)*48
+		let tag=data.read_u32_le(start+44)&15
+		if tag==15: return 1
+		if tag==13: tint=(tint&0xff000000)|0xff00ff
+		x=data.read_u32_le(start+8)
+		y=data.read_u32_le(start+12)
+	style[0]=x
+	style[1]=y
+	style[2]=tint
+	return 2
+
+// Input is world XY, velocity XY, spin, stretch, size and pivot XY.
+@export_abi
+pub fn g2_particle_quad(p: Slice[u32], edit points: Slice[u32]) -> bool:
+	if p.len!=9 or points.len!=10: return false
+	let vx=f32_from_bits(p[2])
+	let vy=f32_from_bits(p[3])
+	let speed=gm_sqrt(vx*vx+vy*vy)
+	let stretch=f32_from_bits(p[5])
+	let size=f32_from_bits(p[6])
+	let zero: f32=0.0
+	let one: f32=1.0
+	var delta: f32=0.0
+	if speed>zero and stretch>zero:
+		delta=gm_atan2(y: vy, x: vx)-f32_from_bits(0x3fc90fdb)
+	let turn=gm_sin_cos(f32_from_bits(p[4])+delta)
+	for i in 0..<4:
+		var u=zero
+		var v=zero
+		if i==1 or i==2: u=one
+		if i>=2: v=one
+		let x=(u-f32_from_bits(p[7]))*size
+		let y=(v-f32_from_bits(p[8]))*size*(one+stretch*speed)
+		points[2*i]=f32_to_bits(f32_from_bits(p[0])+(x*turn.cosine-y*turn.sine))
+		points[2*i+1]=f32_to_bits(f32_from_bits(p[1])+(x*turn.sine+y*turn.cosine))
+	points[8]=p[0]
+	points[9]=p[1]
+	return true
+
+// Seek the first owner, then walk only its generations. The host answers
+// comparisons over full opaque owners and payloads. Replies are less,
+// greater, equal with different payload, equal with equal payload.
+// Requests are 1 compare, 2 found, 3 missing. Zero rejects a bad cursor.
+@export_abi
+pub fn g2_report_seek(count, reply: u32, edit cursor: Slice[u32]) -> u32:
+	if cursor.len!=4 or reply>4: return 0
+	if reply==0:
+		cursor[0]=0
+		cursor[1]=count
+		cursor[3]=0
+	else:
+		let at=cursor[2]
+		if at>=count or cursor[3]>1: return 0
+		if cursor[3]==1:
+			if reply==4: return 2
+			if reply!=3: return 3
+			if at+1==count: return 3
+			cursor[2]=at+1
+			return 1
+		if cursor[1]>count or cursor[0]>at or at>=cursor[1]: return 0
+		if reply==1: cursor[0]=at+1
+		else: cursor[1]=at
+	let lo=cursor[0]
+	if lo==count: return 3
+	if lo==cursor[1]: cursor[3]=1
+	cursor[2]=lo+(cursor[1]-lo)/2
+	return 1
+
+@export_abi
+pub fn g2_report_route(word: u32, pixel, scope: bool) -> u32:
+	if (word&15)==14:
+		if scope: return 3
+		return 0
+	if pixel: return 2
+	return 1
+
+@export_abi
+pub fn g2_report_reject(present: bool, part: u32) -> bool:
+	return not present and part==65532

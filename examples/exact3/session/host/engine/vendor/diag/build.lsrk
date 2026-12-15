@@ -1,0 +1,127 @@
+fn dg_trim(b: Slice[u8], a: u64, left: bool) -> u64:
+	facets no_gc, fuel
+	var i=as_u32(a)
+	let end=i+dg_len(a)
+	var lo=i
+	var hi=i
+	var blank=true
+	while i<end:
+		let x=b[i]
+		var space=x==32 or x>=9 and x<=13
+		let size=dg_width(s: b, i:)
+		if size==0: return a
+		if size==2 and x==194 and (b[i+1]==133 or b[i+1]==160): space=true
+		if size==3:
+			let y=b[i+1]
+			let z=b[i+2]
+			if x==225 and y==154 and z==128 or x==227 and y==128 and z==128: space=true
+			if x==226 and (y==128 and (z<=138 or z==168 or z==169 or z==175) or y==129 and z==159): space=true
+		if not space:
+			if blank and left: lo=i
+			blank=false
+			hi=i+size
+		i+=size
+	return dg_span(lo:, hi:)
+
+fn dg_id(b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let size=dg_len(a)
+	var dash=size
+	var dot=size
+	for i in 0..<size:
+		let x=b[as_u32(a)+i]
+		if x==45:
+			if dash==size: dash=i
+		else if x==46:
+			if dot==size: dot=i
+		else if not (x>=97 and x<=122 or x>=48 and x<=57): return false
+	if dot==size: dot=dash
+	return dot>0 and dot<size and size-dot>1
+
+fn dg_count(t: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	var j=dg_first(t:, n:)
+	var total: u32=0
+	while j!=0:
+		total+=1
+		j=dg_next(t:, n: j)
+	return total
+
+fn dg_text(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let j=dg_get(t:, b:, n:, key:)
+	if t[j]!=1: return 0
+	return t[j+2]
+
+// Slots 7..12 cache validated id, class, severity, title, layer and rule.
+// Slots 13..15 link the input tree, original record and repaired tree.
+fn dg_find(t: Slice[u64], b: Slice[u8], list: u32, id: u64) -> u32:
+	facets no_gc, fuel
+	var j=dg_first(t:, n: list)
+	while j!=0:
+		if dg_cmp(b:, a: t[j+7], z: id)==1: return j
+		j=dg_next(t:, n: j)
+	return 0
+
+fn dg_shape(edit t: Slice[u64], b: Slice[u8], root: u32) -> u32:
+	facets no_gc, fuel
+	if root==0 or dg_count(t:, n: root)!=2: return 0
+	let budget=dg_get(t:, b:, n: root, key: b"budget")
+	let ids=dg_get(t:, b:, n: budget, key: b"ids")
+	let list=dg_get(t:, b:, n: root, key: b"diagnostic")
+	if t[budget]!=4 or dg_count(t:, n: budget)!=1 or t[ids]!=2 or (t[ids+2]>>63)!=0 or t[list]!=3: return 0
+	t[list+7]=t[ids+2]
+	var n=dg_first(t:, n: list)
+	while n!=0:
+		if t[n]!=4 or dg_count(t:, n:)!=6: return 0
+		t[n+7]=dg_text(t:, b:, n:, key: b"id")
+		t[n+8]=dg_text(t:, b:, n:, key: b"class")
+		t[n+9]=dg_text(t:, b:, n:, key: b"severity")
+		t[n+10]=dg_text(t:, b:, n:, key: b"title")
+		t[n+11]=dg_text(t:, b:, n:, key: b"layer")
+		t[n+12]=dg_text(t:, b:, n:, key: b"rule")
+		for slot in 7..<13:
+			if t[n+slot]==0: return 0
+		t[n+12]=dg_trim(b:, a: t[n+12], left: true)
+		n=dg_next(t:, n:)
+	return list
+
+// Serde validates the whole shape before check_row visits rows in order.
+fn dg_row_issue(t: Slice[u64], b: Slice[u8], list, n: u32) -> u32:
+	facets no_gc, fuel
+	if not dg_id(b:, a: t[n+7]): return 1
+	if dg_find(t:, b:, list:, id: t[n+7])!=n: return 2
+	let level=dg_class(b:, a: t[n+8])
+	if level==0: return 3
+	let severity=dg_severity(b:, a: t[n+9])
+	if severity==0: return 4
+	if severity==2 and level!=1: return 5
+	if dg_len(t[n+12])==0 or dg_len(t[n+11])==0 or dg_len(dg_trim(b:, a: t[n+10], left: true))==0: return 6
+	return 0
+
+fn dg_rows(edit t: Slice[u64], b: Slice[u8], root: u32) -> u32:
+	facets no_gc, fuel
+	let list=dg_shape(edit t:, b:, root:)
+	if list==0: return 0
+	var n=dg_first(t:, n: list)
+	while n!=0:
+		if dg_row_issue(t:, b:, list:, n:)!=0: return 0
+		n=dg_next(t:, n:)
+	return list
+
+fn dg_ids(t: Slice[u64], b: Slice[u8], list: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=dg_first(t:, n: list)
+	var ordinal: u64=0
+	while n!=0:
+		let ok3228=dg_put(edit w:, edit dst:, v: b"const DG_")
+		if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
+		let ok3440=dg_put(edit w:, edit dst:, v: b": u32=")
+		let ok3483=dg_number(edit w:, edit dst:, high: 0, low: ordinal)
+		let ok3538=dg_put(edit w:, edit dst:, v: b"\n")
+		ordinal+=1
+		n=dg_next(t:, n:)
+	let ok3610=dg_put(edit w:, edit dst:, v: b"const DG_ID_BUDGET: u64=")
+	let ok3670=dg_number(edit w:, edit dst:, high: 0, low: t[list+7])
+	let ok3726=dg_put(edit w:, edit dst:, v: b"\n")
+	return not w.full

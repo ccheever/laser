@@ -1,0 +1,9 @@
+file	line	was	became	reason
+paint/inset.lsrk	12	>=	>	The full value is 255.0. Its integer conversion is exactly the same 255 as the clamp.
+paint/inset.lsrk	21	>	>=	The extra assignment sets the maximum to its existing value on a tie.
+paint/inset.lsrk	22	>	>=	The extra assignment sets the maximum to its existing value on a tie.
+paint/inset.lsrk	32	>	>=	The extra assignment replaces exactly one with one.
+paint/inset.lsrk	36	>	>=	At equality the difference is zero. Division by the positive cut yields the existing zero factor.
+paint/inset.lsrk	59	>	>=	None of the 16777216 binary32 RGB luminances equals the high threshold. See oracle/threshold.rs.
+engine/lifecycle.lsrk	48	left==0	false	Once left is zero every remaining subtraction is zero. The bounded scan leaves every word and the return value unchanged.
+engine/lifecycle.lsrk	58	<	<=	At equal pending counts ce_life_remove receives zero and succeeds without changing any word.

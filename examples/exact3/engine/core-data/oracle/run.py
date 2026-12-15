@@ -1,0 +1,221 @@
+from adapter.install import integrated
+from harvest import harvest
+from focus import focused
+from join import join
+import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+scratch=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"core-data-oracle"
+work=scratch/"work"
+crate=work/"engine/core-data"
+examples=crate/"examples"
+laser = shutil.which(os.environ["LASER"])
+assert laser, "LASER must name an executable"
+abi = scratch/"bindings"
+lib = scratch/"libcd.a"
+os.environ["CD_HARNESS"]=str(Path("oracle").resolve())
+os.environ["CD_ABI"] = str(abi/"data.rs")
+cargo = ["--offline","--locked","-p","exact-core-data"]
+report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN"),
+              compiler_pin=os.getenv("K_PIN") or os.getenv("LASER_PIN"),
+              compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
+commands = []
+def run(*args, reject=False, cwd=None):
+    cmd = shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(scratch.parent),"$CARGO_TARGET_DIR").replace(str(Path.cwd()),".")
+    if cwd: cmd = 'ROOT="$PWD" && cd "$CARGO_TARGET_DIR/core-data-oracle/'+cwd.name+'" && '+cmd.replace("./oracle/","$ROOT/oracle/")
+    commands.append(cmd)
+    print(cmd, flush=True)
+    p = subprocess.run(args, text=True, stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
+    if bool(p.returncode)!=reject:
+        raise RuntimeError(p.stdout[-4000:])
+    return p.stdout
+
+def example(source,name):
+    shutil.copyfile("oracle/"+source+".rs", examples/(name+".rs"))
+
+def digest(s):
+    return hashlib.sha256(s.encode()).hexdigest()
+
+def build():
+    proof=json.loads(run(laser,"verify",src,"--lean","--json"))
+    assert proof["ok"] and proof["lean_certify_ok"]
+    approved=proof["lean_approved_sites"]
+    run(laser,"build",src,"--release","--lean","--static-lib",lib,"--emit-abi",abi)
+    owner=scratch/"owner.lsrk"
+    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("tickets.lsrk").read_text()+Path("charges.lsrk").read_text()+Path("owner.lsrk").read_text())
+    audit(owner.read_text())
+    own=json.loads(run(laser,"verify",owner,"--lean","--json"))
+    assert own["ok"] and own["lean_certify_ok"]
+    report["owner"]=dict(source_sha256=digest(owner.read_text()),approved=own["lean_approved_sites"],
+                         residual=own["lean_total_sites"]-own["lean_approved_sites"])
+    run(laser,"build",owner,"--owner","CdBook","--release","--lean","--emit-abi",scratch/"ownerabi","--static-lib",scratch/"libowner.a")
+    os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    if sys.argv[1:]==["build"]: return
+    run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
+    run(scratch/"session")
+    report["rung1"]=dict(commands=commands.copy(),owner_sessions=2,approved=approved,
+                         residual=proof["lean_total_sites"]-approved)
+    commands.clear()
+
+def record(path,data):
+    if sys.argv[1:]==["refresh"]:
+        (scratch/Path(path).name).write_text(data)
+    elif Path(path).read_text()!=data:
+        (scratch/Path(path).name).write_text(data)
+        raise ValueError(f"{path} differs from Rust, see {scratch}")
+
+def coverage(calls):
+    # These are Rust-facing entries. The tagged dispatchers call their
+    # internal K projections. Root, poll and owner probes run separately.
+    required={
+      "mutations/due.rs":"owner_open owner_set owner_first_at owner_first_kind",
+      "members/sweeps.rs":"cd_order cd_need_roots",
+      "polls.rs":"cd_beat_after cd_poll_event cd_poll_next cd_poll_find",
+      "terminal_reload.rs":"cd_reload_flags cd_reload_snapshot cd_extract_settled_resources cd_drain_live_tickets cd_set_initial_terminal_surface cd_queued_work_count",
+      "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default",
+      "viewport.rs":"cd_viewport_dispatch cd_viewport_from_points cd_viewport_from_env cd_viewport_resize cd_viewport_with_host_body",
+      "host_facts.rs":"cd_host_default_text cd_host_route cd_host_is_host_resource cd_host_surface_name cd_host_reads_window cd_project_time cd_project_delivery cd_project_activities cd_project_surface cd_project_page cd_surface_slot cd_plan_reads_surface cd_validate_surface_record",
+    }
+    seen=set().union(*calls.values())
+    assert all(set(v.split())<=seen for v in required.values()), required
+    src=reference/"src"
+    with Path("coverage.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    actual=set()
+    for row in rows:
+        path=tree/row["rust_path"]
+        assert path not in actual and int(row["rust_lines"])==path.read_bytes().count(b"\n"),path
+        assert path.read_bytes()==(work/row["rust_path"]).read_bytes(),path
+        actual.add(path)
+        if path.name=="tests.rs":
+            assert (row["kind"],row["status"],row["rung"])==("test","replayed","2")
+        elif str(path.relative_to(src)) in required:
+            assert (row["status"],row["rung"])==("complete","3")
+        else:
+            assert row["status"]=="partial" and row["rung"] in ("1","2")
+    assert actual==set(src.rglob("*.rs"))
+    return {k:v.split() for k,v in required.items()}
+
+def platform_checks():
+    example_path=work/"motion/examples/core_data_platform.rs"
+    example_path.parent.mkdir(exist_ok=True)
+    assert not example_path.exists()
+    shutil.copyfile("oracle/platform.rs",example_path)
+    try:
+        run("cargo","rustc","--offline","--locked","-p","exact-motion","--example","core_data_platform","--","-L",scratch,"-l","static=cd",cwd=work)
+        result=run(scratch.parent/"debug/examples/core_data_platform")
+        scalars,n,diffs,ulp=map(int,re.search(r"CD_PLATFORM (\d+) (\d+) (\d+) (\d+)",result).groups())
+        assert scalars==0x110000-0x800 and n==8206
+        report["platform"]=dict(commands=commands.copy(),whitespace_scalars=scalars,
+                                floor_libm_cases=n,floor_native_differences=diffs,max_ulp=ulp)
+        commands.clear()
+    finally:
+        example_path.unlink()
+
+def check():
+    platform_checks()
+    example("vectors","core_vectors")
+    vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
+    at=vectors.index("pub fn test_cd_surface_0")
+    for file,data in [("vectors",vectors[:at]),("schemas",vectors[at:])]:
+        assert len(data.splitlines())<=1500
+        record("oracle/"+file+".lsrk",data)
+    hosted_vectors=harvest(run,work,crate,reference,record)
+    if sys.argv[1:]==["refresh"]: return
+    portable_vectors,question_vectors=vectors.split("pub fn test_cd_question_0",1)
+    vectors+=hosted_vectors
+    test=scratch/"replay.lsrk"
+    test.write_text(raw+vectors)
+    verdict=json.loads(run(laser,"test",test,"--json"))
+    assert verdict["ok"] and verdict["passed"]==(raw+vectors).count("pub fn test_")>0
+    assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    refused=[]
+    for line in reversed(Path("oracle/mutations.tsv").read_text().splitlines()):
+        old,new=line.split("\t")
+        assert old in raw,old
+        print("Rejecting",old,"=>",new,flush=True)
+        mutant=scratch/"mutant.lsrk"
+        # The full test above covers every vector. For each fault run
+        # every case reachable from the changed declaration on all arms.
+        offset=raw.index(old)
+        target=re.findall(r"(?m)^(?:pub )?fn (\w+)",raw[:offset])[-1]
+        subset=focused(raw+vectors,{target})
+        assert old in subset
+        mutant.write_text(subset.replace(old,new,1))
+        output=run(laser,"test",mutant,"--json",reject=True)
+        result=json.loads(output)
+        assert result["failed"]>0,output
+        refused.append([old,new,result["failed"],target])
+    report["rung2"]=dict(commands=commands.copy(),vectors_sha256=digest(vectors),
+                          passed=verdict["passed"],arms=verdict["arms"],mutations=refused)
+    commands.clear()
+    wasm=scratch/"cd.wasm"
+    test=scratch/"portable.lsrk"
+    test.write_text(portable+portable_vectors)
+    run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
+    n=int(run("node","oracle/wasm.js",wasm))
+    assert n==portable_vectors.count("pub fn test_cd_")
+    report["wasm32"]=dict(commands=commands.copy(),passed=n)
+    commands.clear()
+    counts,calls=integrated(run,work,crate,reference,scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
+    report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
+    (scratch/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    print("Evidence written to",scratch/"evidence.json")
+
+def bench():
+    example("bench","core_clocks")
+    run("cargo","rustc","--release",*cargo,"--example","core_clocks","--","-L",scratch,"-l","static=cd",cwd=work)
+    samples=run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/core_clocks")
+    print(samples)
+    (scratch/"bench.csv").write_text(samples)
+    generated=Path(os.environ["CD_OWNER"]).read_text()
+    measured=scratch/"measured.rs"
+    measured.write_text(generated.replace("impl Session {","impl Session { pub fn owner_bytes(&self)->usize {self.layout.size()}"))
+    os.environ["CD_MEASURE_OWNER"]=str(measured)
+    example("tree","core_tree")
+    try:
+        run("cargo","rustc","--release",*cargo,"--example","core_tree","--","-L",scratch,"-l","static=owner",cwd=work)
+        samples=run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/core_tree")
+        print(samples)
+        (scratch/"tree.csv").write_text(samples)
+    finally:
+        (examples/"core_tree.rs").unlink(missing_ok=True)
+
+portable=join(Path("order").read_text().split())
+raw=portable+join(Path("hosted").read_text().split())
+def audit(program):
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",program)
+    assert len(set(names))==len(names)
+    assert "Slice[i64]" not in program
+    for line in program.splitlines():
+        if ".eq_at(" in line: assert re.search(r'\.eq_at\([^,]+,\s*b"',line),line
+        assert not re.search(r'\bf32\b.*\d+\.\d+\s*[-+*/]',line),line
+    assert max(map(int,re.findall(r'FixedArray\[\w+, *(\d+)',program)),default=0)<=16384
+    return set(names)
+declared=audit(raw)
+called=set(re.findall(r"\b((?:cd_|ce_|base_|plan_|num_)\w+)\(",raw))
+assert not called-declared, sorted(called-declared)
+src=scratch/"data.lsrk"
+src.write_text(raw)
+report["source_sha256"]=digest(raw)
+if sys.argv[1:]==["build"]:
+    build()
+    sys.exit()
+assert sys.argv[1:] in ([],["refresh"],["bench"],["all"])
+assert report["compiler_pin"] and report["rust_pin"], "set K_PIN (or LASER_PIN) and EXACT3_PIN"
+tree=Path(os.environ["RUST_TREE"]).resolve()
+reference=tree/"engine/core-data"
+assert (reference/"src/lib.rs").exists()
+if work.exists(): shutil.rmtree(work)
+shutil.copytree(tree,work,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+examples.mkdir(exist_ok=True)
+report["rustc"]=run("rustc","--version",cwd=work).strip()
+toolchain=re.search(r'channel\s*=\s*"([^"]+)"',(work/"rust-toolchain.toml").read_text())
+assert toolchain and report["rustc"].split()[1]==toolchain[1], report["rustc"]
+build()
+if sys.argv[1:] in (["bench"],["all"]):
+    bench()
+    report["bench"]=dict(commands=commands.copy(),files=["bench.csv","tree.csv"])
+    commands.clear()
+if sys.argv[1:]!=["bench"]: check()

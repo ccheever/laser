@@ -1,0 +1,205 @@
+// The session lends these arenas to the allocator. Every turn and every
+// nested savepoint supplies a fresh nonzero stamp. Save undo.len before
+// editing and rewind on refusal. Acknowledgement belongs to the publisher.
+fn core_slots_stamp(turn: u64, watermark: u32) -> CoreTouchStamp:
+	facets no_gc
+	return CoreTouchStamp(turn: CoreDedupStamp(value: turn), watermark:)
+
+fn core_slots_same(a, b: CoreTouchStamp) -> bool:
+	facets no_gc
+	let x=a.turn
+	let y=b.turn
+	return x.value==y.value and a.watermark==b.watermark
+
+fn core_slots_new() -> CoreSlotAllocator:
+	facets no_gc
+	let heads=CoreHeads(next: 0, issued: 0, released_mounts: 0, free: CORE_NO_SLOT, first: CORE_NO_SLOT, last: CORE_NO_SLOT)
+	return CoreSlotAllocator(heads:, acknowledged: 0, mark: core_slots_stamp(turn: 0, watermark: 0))
+
+fn core_slots_empty() -> CoreMeta:
+	facets no_gc
+	return CoreMeta(generation: 0, mount: 0, number: 0, released_mount: 0, membership: CoreMembership.Retired, epoch: 0, next: CORE_NO_SLOT, mark: core_slots_stamp(turn: 0, watermark: 0))
+
+fn core_slots_contains(rows: Arena[CoreMeta], id: CoreSlotId) -> bool:
+	facets no_gc
+	if id.slot>=rows.len: return false
+	let m=rows.at(id.slot)
+	let kind=m.membership
+	match kind:
+		CoreMembership.Retired: return false
+		CoreMembership.Live: return m.generation==id.generation
+		CoreMembership.Free: return false
+		CoreMembership.Waiting: return false
+
+fn core_slots_mount(rows: Arena[CoreMeta], id: CoreSlotId) -> u32:
+	facets no_gc
+	let m=rows.at(id.slot)
+	return m.mount
+
+fn core_slots_number(rows: Arena[CoreMeta], id: CoreSlotId) -> u32:
+	facets no_gc
+	let m=rows.at(id.slot)
+	return m.number
+
+fn core_slots_advance_ack(edit state: CoreSlotAllocator, epoch: u64) -> unit:
+	facets no_gc
+	if epoch>state.acknowledged: state.acknowledged=epoch
+
+fn core_slots_before_heads(edit state: CoreSlotAllocator, edit undo: Arena[CoreSlotUndo], stamp: CoreTouchStamp) -> bool:
+	facets no_gc
+	if core_slots_same(a: stamp, b: state.mark): return true
+	let item=CoreSlotUndo(kind: CoreSlotUndoKind.Heads, index: 0, old: core_slots_empty(), heads: state.heads, mark: state.mark)
+	if not undo.push(item): return false
+	state.mark=stamp
+	return true
+
+fn core_slots_write(edit rows: Arena[CoreMeta], edit undo: Arena[CoreSlotUndo], stamp: CoreTouchStamp, slot: u32, value: CoreMeta) -> u32:
+	facets no_gc, fuel
+	if slot>=CORE_SLOT_LIMIT: return CORE_ALLOCATION_REFUSED
+	let init=core_slots_new()
+	if slot>=rows.len:
+		// Fresh slots are consecutive. The page record precedes its
+		// first preimage, including when a partial page push fails.
+		let base=rows.len
+		if slot!=base: return CORE_OUT_OF_BOUNDS
+		let empty=core_slots_empty()
+		let page=CoreSlotUndo(kind: CoreSlotUndoKind.MetaPage, index: base, old: empty, heads: init.heads, mark: stamp)
+		if not undo.push(page): return CORE_ALLOCATION_REFUSED
+		for i in 0..<CORE_PAGE_SIZE:
+			if not rows.push(empty): return CORE_ALLOCATION_REFUSED
+	let old=rows.at(slot)
+	if not core_slots_same(a: old.mark, b: stamp):
+		let item=CoreSlotUndo(kind: CoreSlotUndoKind.Meta, index: slot, old:, heads: init.heads, mark: old.mark)
+		if not undo.push(item): return CORE_ALLOCATION_REFUSED
+	var m=value
+	m.mark=stamp
+	rows[slot]=m
+	return CORE_OK
+
+fn core_slots_rewind(edit state: CoreSlotAllocator, edit rows: Arena[CoreMeta], edit undo: Arena[CoreSlotUndo], mark: u32) -> bool:
+	facets no_gc, fuel
+	if mark>undo.len: return false
+	while undo.len>mark:
+		let item=undo.at(undo.len-1)
+		let kind=item.kind
+		match kind:
+			CoreSlotUndoKind.Heads:
+				state.heads=item.heads
+				state.mark=item.mark
+			CoreSlotUndoKind.MetaPage:
+				while rows.len>item.index:
+					rows.pop()
+			CoreSlotUndoKind.Meta:
+				rows[item.index]=item.old
+		undo.pop()
+	return true
+
+fn core_slots_commit(edit undo: Arena[CoreSlotUndo]) -> unit:
+	facets no_gc, fuel
+	while undo.len>0:
+		undo.pop()
+
+fn core_slots_failed(status: u32) -> CoreSlotResult:
+	facets no_gc
+	return CoreSlotResult(status:, id: core_slot_id_initial(CORE_NO_SLOT))
+
+fn core_slots_free(m: CoreMeta) -> bool:
+	facets no_gc
+	let kind=m.membership
+	match kind:
+		CoreMembership.Retired: return false
+		CoreMembership.Live: return false
+		CoreMembership.Free: return true
+		CoreMembership.Waiting: return false
+
+fn core_slots_waiting(m: CoreMeta) -> bool:
+	facets no_gc
+	let kind=m.membership
+	match kind:
+		CoreMembership.Retired: return false
+		CoreMembership.Live: return false
+		CoreMembership.Free: return false
+		CoreMembership.Waiting: return true
+
+fn core_slots_allocate(edit state: CoreSlotAllocator, edit rows: Arena[CoreMeta], edit undo: Arena[CoreSlotUndo], stamp: CoreTouchStamp) -> CoreSlotResult:
+	facets no_gc, fuel
+	if not core_slots_before_heads(edit state:, edit undo:, stamp:): return core_slots_failed(CORE_ALLOCATION_REFUSED)
+	var h=state.heads
+	var slot=h.free
+	if slot!=CORE_NO_SLOT:
+		if slot>=rows.len: return core_slots_failed(CORE_STALE_SLOT)
+		let free=rows.at(slot)
+		if not core_slots_free(free): return core_slots_failed(CORE_STALE_SLOT)
+		h.free=free.next
+	else:
+		if h.first<rows.len:
+			let waiting=rows.at(h.first)
+			if core_slots_waiting(waiting) and waiting.epoch<=state.acknowledged:
+				slot=h.first
+				h.first=waiting.next
+				if h.first==CORE_NO_SLOT: h.last=CORE_NO_SLOT
+		if slot==CORE_NO_SLOT:
+			slot=h.next
+			if slot>=CORE_SLOT_LIMIT: return core_slots_failed(CORE_ALLOCATION_REFUSED)
+			h.next+=1
+	var m=core_slots_empty()
+	if slot<rows.len: m=rows.at(slot)
+	m.mount=1
+	if h.released_mounts>0:
+		h.released_mounts-=1
+		if h.released_mounts>=rows.len: return core_slots_failed(CORE_STALE_SLOT)
+		let top=rows.at(h.released_mounts)
+		m.mount=top.released_mount
+	m.number=slot+1
+	if m.generation!=0:
+		if h.issued>=4294967295-CORE_SLOT_LIMIT: return core_slots_failed(CORE_INTEGER_OVERFLOW)
+		h.issued+=1
+		m.number=CORE_SLOT_LIMIT+h.issued
+	m.membership=CoreMembership.Live
+	m.next=CORE_NO_SLOT
+	m.epoch=0
+	let code=core_slots_write(edit rows:, edit undo:, stamp:, slot:, value: m)
+	if code!=0: return core_slots_failed(code)
+	state.heads=h
+	return CoreSlotResult(status: CORE_OK, id: CoreSlotId(slot:, generation: m.generation))
+
+fn core_slots_release(edit state: CoreSlotAllocator, edit rows: Arena[CoreMeta], edit undo: Arena[CoreSlotUndo], stamp: CoreTouchStamp, id: CoreSlotId, waiting: bool, epoch: u64) -> u32:
+	facets no_gc, fuel
+	if not core_slots_contains(rows:, id:): return CORE_STALE_SLOT
+	if not core_slots_before_heads(edit state:, edit undo:, stamp:): return CORE_ALLOCATION_REFUSED
+	var h=state.heads
+	let mount=core_slots_mount(rows:, id:)
+	if mount<4294967295:
+		let top=h.released_mounts
+		if top>=rows.len: return CORE_STALE_SLOT
+		var cell=rows.at(top)
+		cell.released_mount=mount+1
+		let saved=core_slots_write(edit rows:, edit undo:, stamp:, slot: top, value: cell)
+		if saved!=0: return saved
+		h.released_mounts+=1
+	// Read after the stack push. The stack cell can be this very row.
+	var m=rows.at(id.slot)
+	m.membership=CoreMembership.Retired
+	if id.generation<4294967295:
+		m.generation+=1
+		if waiting:
+			if h.last!=CORE_NO_SLOT:
+				if h.last>=rows.len: return CORE_STALE_SLOT
+				var prev=rows.at(h.last)
+				if not core_slots_waiting(prev): return CORE_STALE_SLOT
+				prev.next=id.slot
+				let linked=core_slots_write(edit rows:, edit undo:, stamp:, slot: h.last, value: prev)
+				if linked!=0: return linked
+			else:
+				h.first=id.slot
+			h.last=id.slot
+			m.membership=CoreMembership.Waiting
+			m.epoch=epoch
+			m.next=CORE_NO_SLOT
+		else:
+			m.membership=CoreMembership.Free
+			m.next=h.free
+			h.free=id.slot
+	let status=core_slots_write(edit rows:, edit undo:, stamp:, slot: id.slot, value: m)
+	if status==0: state.heads=h
+	return status

@@ -1,0 +1,77 @@
+// These failures concern borrowed storage and handles that safe Rust
+// normally prevents a caller from retaining.
+pub fn test_sm_pins_and_stale_leases() -> bool:
+	facets no_gc, fuel
+	var db: FixedArray[u8, 64]=fixed_new()
+	var slots: FixedArray[u64, 5]=fixed_new()
+	var stage: FixedArray[u8, 4]=fixed_new()
+	var reg=sm_registry(edit leases: slots.as_mut_slice())
+	let h=sm_open_next(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"x")
+	if h.status!=0: return false
+	let r=SapiRange(lo: 0, hi: 0, limit: 1, reverse: false)
+	var c=sm_range(reg:, db: db.as_slice(), edit leases: slots.as_mut_slice(), token: h.token, r:, lo: b"", hi: b"")
+	if sm_close(edit leases: slots.as_mut_slice(), token: h.token)!=SAPI_BUSY: return false
+	let busy=sm_commit(edit reg:, edit db: db.as_mut_slice(), leases: slots.as_slice(), token: h.token, batch: sapi_batch(), changes: b"", durability: SAPI_STRICT, edit stage: stage.as_mut_slice())
+	if busy.status!=SAPI_BUSY: return false
+	if not sm_end(edit leases: slots.as_mut_slice(), edit c:): return false
+	if sm_close(edit leases: slots.as_mut_slice(), token: h.token)!=0: return false
+	let next=sm_open_next(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"x")
+	if next.status!=0 or next.epoch!=2: return false
+	if sm_close(edit leases: slots.as_mut_slice(), token: h.token)!=SAPI_BUSY: return false
+	return sm_close(edit leases: slots.as_mut_slice(), token: next.token)==0
+
+pub fn test_sm_failed_admission_rolls_back() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64, 5]=fixed_new()
+	var db: FixedArray[u8, 30]=fixed_new()
+	var reg=sm_registry(edit leases: slots.as_mut_slice())
+	let h=sm_begin(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a")
+	var batch=sapi_batch()
+	var changes: FixedArray[u8, 8]=fixed_new()
+	var stage: FixedArray[u8, 8]=fixed_new()
+	if sapi_submit(edit batch:, edit data: changes.as_mut_slice(), key: b"k", value: b"v", deleted: false)!=0: return false
+	let full=sm_finish(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a", pending: h, decision: SAPI_COMMIT, batch:, changes: changes.as_slice(), edit stage: stage.as_mut_slice())
+	if full.status!=SAPI_FULL or reg.used!=0: return false
+	let retry=sm_open_next(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a")
+	return retry.status==0 and retry.epoch==1
+
+pub fn test_sm_nested_opens() -> bool:
+	facets no_gc, fuel
+	if sm_same(a: b"/a", b: b"a") or sm_same(a: b"./a", b: b"a"): return false
+	if not sm_same(a: b"//a/./", b: b"/a"): return false
+	var db: FixedArray[u8, 64]=fixed_new()
+	var slots: FixedArray[u64, 10]=fixed_new()
+	var stage: FixedArray[u8, 4]=fixed_new()
+	var reg=sm_registry(edit leases: slots.as_mut_slice())
+	let bad=sm_get_many(reg:, db: db.as_slice(), leases: slots.as_slice(), token: 999, keys: b"\x00\x00\x00\x00", edit dst: stage.as_mut_slice())
+	if bad.status!=SAPI_KEY: return false
+	let h=sm_open(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a", epoch: 1)
+	if h.status!=0: return false
+	let r=SapiRange(lo: 0, hi: 0, limit: 1, reverse: false)
+	var c=sm_range(reg:, db: db.as_slice(), edit leases: slots.as_mut_slice(), token: h.token, r:, lo: b"", hi: b"")
+	let pinned=sm_open(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a", epoch: 2)
+	if pinned.status!=SAPI_BUSY or not sm_end(edit leases: slots.as_mut_slice(), edit c:): return false
+	if sm_close(edit leases: slots.as_mut_slice(), token: h.token)!=0: return false
+	let pending=sm_begin(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a")
+	if pending.phase!=2: return false
+	let nested=sm_open(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a", epoch: 1)
+	if nested.status!=SAPI_BUSY: return false
+	let done=sm_finish(edit reg:, edit db: db.as_mut_slice(), edit leases: slots.as_mut_slice(), path: b"a", pending:, decision: SAPI_ACCEPT, batch: sapi_batch(), changes: b"", edit stage: stage.as_mut_slice())
+	return done.status==0 and done.epoch==2 and sm_close(edit leases: slots.as_mut_slice(), token: done.token)==0
+
+pub fn test_sm_growth() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 5]=fixed_new()
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	if sm_plan(meta: meta.as_slice(), op: 1, x: 1, y: 0, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes.at(0)!=25 or sizes.at(1)!=5 or sizes.at(2)!=32: return false
+	meta[0]=25
+	meta[3]=10
+	if sm_plan(meta: meta.as_slice(), op: 6, x: 1, y: 70, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes.at(0)!=120 or sizes.at(1)!=10 or sizes.at(2)!=120: return false
+	meta[0]=4294967271
+	if sm_plan(meta: meta.as_slice(), op: 1, x: 1, y: 0, edit sizes: sizes.as_mut_slice())!=SAPI_FULL: return false
+	meta[0]=4294967295
+	if sm_plan(meta: meta.as_slice(), op: 7, x: 0, y: 1, edit sizes: sizes.as_mut_slice())!=SAPI_FULL: return false
+	meta[4]=4294967296
+	return sm_plan(meta: meta.as_slice(), op: 9, x: 8, y: 0, edit sizes: sizes.as_mut_slice())==SAPI_FULL

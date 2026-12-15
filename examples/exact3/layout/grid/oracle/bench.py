@@ -1,0 +1,62 @@
+import csv, json, re, sys
+from pathlib import Path
+
+def benchmark(run, flags, root, rust, abi, work):
+    library = work/'libgd_native.rlib'
+    run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-type=rlib','--crate-name=gd_native',
+        abi/'names.rs','-Lnative='+str(abi),'-lstatic=gd','-o',library,cwd=rust)
+    exe=work/'bench'
+    run('rustc',root/'oracle/bench.rs',*flags,'--extern=gd_native='+str(library),'-o',exe,cwd=rust)
+    for mode in ("repeat-template","block"):
+        measure(run,exe,mode)
+
+def measure(run,exe,mode):
+    data=run(exe,mode)
+    print(data,end='')
+    rows=list(csv.DictReader(data.splitlines()))
+    summary=dict(workload=mode,pairs=len(rows))
+    for arm in ('k','rust_control'):
+        ratios=sorted(100*(int(r[arm+'_ns'])/int(r['rust_ns'])-1) for r in rows)
+        summary[arm+'_change_percent']=[round(ratios[i],2) for i in (3,7,11)]
+    for arm in ('rust','k'):
+        rss=[]
+        for _ in range(3):
+            args = ['-l'] if sys.platform == 'darwin' else ['-f', '%M maximum resident set size']
+            result=run('time', *args,exe,mode,arm)
+            assert rows[0]['checksum'] in result
+            rss.append(int(re.search(r'(\d+)\s+maximum resident set size',result)[1]) * (1 if sys.platform == 'darwin' else 1024))
+        summary[arm+'_rss_bytes']=rss
+    print(summary)
+    Path('oracle/'+mode+'.csv').write_text(data)
+    Path('oracle/'+mode+'.json').write_text(json.dumps(summary,indent=2)+'\n')
+
+def joined_benchmark(run,root,rust,abi,work):
+    """Both solver builds use a single layout API with the same two field readers."""
+    import os
+    from integration import overlay
+    dst=overlay(rust,abi,work)
+    log=run('cargo','build','--offline','--locked','--release','--target-dir',work/'joined-release',
+            '-p','exact-layout-grid','--message-format=json',cwd=dst)
+    libs={}
+    for line in log.splitlines():
+        if line.startswith('{'):
+            for name in json.loads(line).get('filenames',[]):
+                if name.endswith('.rlib'):
+                    libs[Path(name).stem[3:].split('-')[0]]=Path(name)
+    flags=['--edition=2021','-O','-Cpanic=abort','-Clto=thin']
+    flags+=['-Ldependency='+str(d) for d in sorted({p.parent for p in libs.values()})]
+    flags+=['--extern=exact_layout='+str(libs['exact_layout'])]
+    # Compile the pinned Rust source and the adapter copy with identical flags.
+    for label,tree in [('exact_layout_grid',rust),('grid_with_geometry',dst)]:
+        extra=[] if tree==rust else ['--extern=gd_native='+str(libs['gd_native'])]
+        run('rustc',tree/'layout/grid/src/lib.rs',*flags,'--crate-type=rlib',
+            '--crate-name='+label,*extra,'-o',work/('lib'+label+'.rlib'),cwd=tree)
+    flags+=['-Ldependency='+str(work),'--extern=gd_native='+str(libs['gd_native'])]
+    for label in ('exact_layout_grid','grid_with_geometry'):
+        flags+=['--extern='+label+'='+str(work/('lib'+label+'.rlib'))]
+    fixture=(rust/'layout/grid/tests/grid_solver.rs').read_text().split('fn run_frame(')[0]
+    (work/'fixture.rs').write_text(fixture)
+    os.environ['GEOMETRY_WORK']=str(work)
+    exe=work/'timing'
+    run('rustc',root/'geometry/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
+    measure(run,exe,'joined-solve')

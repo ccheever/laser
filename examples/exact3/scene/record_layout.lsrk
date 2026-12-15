@@ -1,0 +1,39 @@
+fn scene_layout_name(names: Slice[u8], start, len: u32) -> bool:
+	facets no_gc, fuel
+	if start>names.len or len>names.len-start: return false
+	let tail=names.tail(start)
+	let text=tail.take(len)
+	return scene_utf8(text)
+
+// Store offsets in bytes, counts in slots. The emitters keep all three
+// backing arrays alive for the lifetime of the resulting catalogue.
+fn scene_layout_field(edit field: SceneFieldLayout, names: Slice[u8], start, len: u32, offset, width: u64) -> bool:
+	facets no_gc, fuel
+	if not scene_layout_name(names:, start:, len:): return false
+	if width>18446744073709551615-offset: return false
+	field.name=start
+	field.name_len=len
+	field.offset=offset
+	field.width=width
+	return true
+
+fn scene_layout_record(edit row: SceneRecordLayout, names: Slice[u8], start, len, fields, count, padding, pads: u32, stride, align: u64) -> bool:
+	facets no_gc, fuel
+	if not scene_layout_name(names:, start:, len:): return false
+	if count>4294967295-fields or pads>4294967295-padding: return false
+	if align==0 or stride%align!=0: return false
+	row.name=start
+	row.name_len=len
+	row.stride=stride
+	row.align=align
+	row.fields=fields
+	row.field_count=count
+	row.padding=padding
+	row.padding_count=pads
+	return true
+
+@export_abi
+fn test_scene_bad_record_name() -> bool:
+	facets no_gc, fuel
+	var row=SceneRecordLayout(name: 0, name_len: 0, stride: 0, align: 0, fields: 0, field_count: 0, padding: 0, padding_count: 0)
+	return not scene_layout_record(edit row:, names: b"A", start: 1, len: 1, fields: 0, count: 0, padding: 0, pads: 0, stride: 8, align: 8)

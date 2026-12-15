@@ -1,0 +1,113 @@
+fn typeset_replay(v: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var packet: FixedArray[u32, 512]=fixed_new()
+	var arena: FixedArray[u32, 512]=fixed_new()
+	var msg: FixedArray[u8, 512]=fixed_new()
+	let work: MutSlice[u32]=arena.as_mut_slice()
+	let dst: MutSlice[u8]=msg.as_mut_slice()
+	var ids: FixedArray[u32, 128]=fixed_new()
+	let slots: MutSlice[u32]=ids.as_mut_slice()
+	let engine=typeset_new(shaper: 1)
+	var reader=engine
+	var kind=0
+	var bits=0
+	var collection=typeset_rest(reason: 1)
+	var p=0
+	while p<v.len:
+		let tag=v.read_u32_le(p)
+		p+=4
+		if tag==0:
+			let size=v.read_u32_le(p)
+			p+=4
+			let bytes=v.tail(p)
+			let text=bytes.take(size)
+			p+=size
+			let count=v.read_u32_le(p)
+			p+=4
+			for i in 0..<count:
+				packet[i]=v.read_u32_le(p)
+				p+=4
+			let words: Slice[u32]=packet.as_slice()
+			let n=typeset_law(text:, v: words.take(count), edit work:, edit dst:)
+			let expected=v.read_u32_le(p)
+			if n!=expected: return p
+			p+=4
+			if n==0xfffffffd: continue
+			for j in 0..<n:
+				if dst[j]!=v[p+j]: return p+j
+			p+=n
+		else if tag==1:
+			let width=as_i32(v.read_u32_le(p))
+			let indent=as_i32(v.read_u32_le(p+4))
+			kind=v.read_u32_le(p+8)
+			bits=v.read_u32_le(p+12)
+			p+=16
+			let err=v.read_u32_le(p)
+			p+=4
+			reader=typeset_paragraph(engine:, settings: p, width:, indent:)
+			if reader.action!=TYPESET_PREPARE or reader.settings!=p or reader.width!=width or reader.indent!=indent: return p
+			var failure=0
+			if err>0: failure=1
+			reader=typeset_prepared(state: reader, handle: p, failure:, solver: p, indent:)
+			if err>0:
+				if reader.action!=TYPESET_REFUSED or reader.reason!=p: return p
+			else:
+				if reader.action!=TYPESET_CREATE_JOB: return p
+				reader=typeset_started(state: reader, handle: p)
+			if collection.action==TYPESET_OPEN: collection=typeset_rest(reason: reader.reason)
+			p+=err
+		else if tag==2:
+			let exclusions=v.read_u32_le(p)
+			let handle=v.read_u32_le(p+4)
+			let origin=as_i32(v.read_u32_le(p+8))
+			p+=12
+			let err=v.read_u32_le(p)
+			p+=4
+			reader=typeset_next_line(state: reader, exclusions:)
+			if err==0:
+				if reader.action!=TYPESET_POLL or reader.budget!=0xffffffff or reader.exclusions!=exclusions: return p
+				reader=typeset_reply(state: reader, pending: false, handle:)
+				if reader.line!=handle: return p
+				if handle==0 and reader.action!=TYPESET_END: return p
+				if handle!=0 and reader.action!=TYPESET_LINE: return p
+				if kind==2 and reader.read==1 and reader.indent!=origin: return p
+			else if reader.action!=TYPESET_REFUSED: return p
+			if collection.action==TYPESET_READ:
+				collection=typeset_collect(state: collection, handle: reader.line, reason: reader.reason, edit slots:)
+			p+=err
+		else if tag==3:
+			let width=as_i32(v.read_u32_le(p))
+			let indent=as_i32(v.read_u32_le(p+4))
+			let prepared=reader.prepared
+			reader=typeset_rewind(state: reader, settings: p, width:, indent:, kind:, bits:)
+			if reader.action!=TYPESET_CREATE_JOB or reader.prepared!=prepared or reader.read!=0 or reader.width!=width: return p
+			reader=typeset_started(state: reader, handle: p)
+			p+=8
+		else if tag==4:
+			collection=typeset_lines()
+			if collection.action!=TYPESET_OPEN: return p
+		else if tag==5:
+			let err=v.read_u32_le(p)
+			p+=4
+			if err!=0:
+				if collection.action!=TYPESET_DISCARD or collection.reason==0: return p
+				for j in 0..<err:
+					if v[p+j]!=v[collection.reason+j]: return p
+			else if collection.action!=TYPESET_PUBLISH: return p
+			p+=err
+			let n=v.read_u32_le(p)
+			p+=4
+			if n!=collection.count: return p
+			for j in 0..<n:
+				if v.read_u32_le(p)!=slots[j]: return p
+				p+=4
+		else if tag==6:
+			collection=typeset_rest(reason: 0)
+		else:
+			return p
+	return 0
+
+@export_abi
+fn test_typeset_vectors() -> bool:
+	facets no_gc, fuel
+	return typeset_replay(v: TYPESET_VECTORS)==0

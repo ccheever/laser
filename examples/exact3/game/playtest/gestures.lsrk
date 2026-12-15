@@ -1,0 +1,148 @@
+fn pt_u64_double(v: u64) -> f64:
+	return u32_to_f64(as_u32(v>>32))*4294967296.0+u32_to_f64(as_u32(v))
+
+fn pt_millis(ms,hz: f64) -> u64:
+	let ticks=pt_round((ms/1000.0)*hz)
+	if ticks<=1.0: return 1
+	if ticks>=18446744073709551616.0: return 18446744073709551615
+	if ticks>=9223372036854775808.0:
+		return 0x8000000000000000+as_u64(f64_to_i64_sat(ticks-9223372036854775808.0))
+	return as_u64(f64_to_i64_sat(ticks))
+
+fn pt_finite64(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7fffffffffffffff)<0x7ff0000000000000
+
+// Flags indicate destination, velocity, explicit steps and duration.
+// Publish only after validating both coordinates.
+@export_abi
+pub fn pt_flick(flags,x,y,a,b: u32, steps,ms_bits,hz_bits: u64, edit dst: Slice[u64]) -> u32:
+	if dst.len<3: return 9
+	let hz=f64_from_bits(hz_bits)
+	if not pt_finite64(hz) or hz<=0.0: return 1
+	var n: u64=4
+	if (flags&12)==12: return 2
+	if (flags&4)!=0: n=steps
+	if (flags&8)!=0:
+		let ms=f64_from_bits(ms_bits)
+		if not pt_finite64(ms) or ms<=0.0: return 3
+		n=pt_millis(ms:,hz:)
+	if (flags&3)==3: return 4
+	if (flags&3)==0: return 5
+	let dx=f32_from_bits(a)
+	let dy=f32_from_bits(b)
+	var tx=dx
+	var ty=dy
+	if (flags&2)!=0:
+		if not pt_finite(dx) or not pt_finite(dy): return 6
+		let dt=pt_u64_double(n)/hz
+		let ex=f32_to_f64(f32_from_bits(x))+f32_to_f64(dx)*dt
+		let ey=f32_to_f64(f32_from_bits(y))+f32_to_f64(dy)*dt
+		if not pt_finite64(ex) or not pt_finite64(ey): return 7
+		tx=f64_to_f32(ex)
+		ty=f64_to_f32(ey)
+	else:
+		if not pt_finite(tx) or not pt_finite(ty): return 7
+	dst[0]=n
+	dst[1]=as_u64(f32_to_bits(tx))
+	dst[2]=as_u64(f32_to_bits(ty))
+	return 0
+
+fn pt_add(a,b: u64) -> u64:
+	let s=a+%b
+	if s<a: return 18446744073709551615
+	return s
+
+fn pt_between(a,b: f32, t: f64) -> f32:
+	let x=f32_to_f64(a)
+	return f64_to_f32(x+(f32_to_f64(b)-x)*t)
+
+// Six words per event. The first two words keep failed coordinates
+// until the entire plan has succeeded.
+fn pt_pointer(x,y: f32, w,h: u32, scale: f32, tick: u64, phase,p: u32, edit dst: Slice[u64]) -> u32:
+	if not pt_finite(x) or not pt_finite(y): return 2
+	if not pt_finite(scale) or scale<=0.0: return 3
+	let d=f32_to_f64(scale)
+	let sx=pt_round((f32_to_f64(x)/d)*64.0)
+	let sy=pt_round((f32_to_f64(y)/d)*64.0)
+	if sx< -2147483648.0 or sx>2147483647.0 or sy< -2147483648.0 or sy>2147483647.0:
+		dst[0]=as_u64(f32_to_bits(x))
+		dst[1]=as_u64(f32_to_bits(y))
+		return 4
+	let vw=pt_round((u32_to_f64(w)/d)*64.0)
+	let vh=pt_round((u32_to_f64(h)/d)*64.0)
+	if vw>4294967295.0 or vh>4294967295.0: return 5
+	dst[p]=tick
+	dst[p+1]=as_u64(phase)
+	dst[p+2]=as_u64(as_u32(f64_to_i32_sat(sx)))
+	dst[p+3]=as_u64(as_u32(f64_to_i32_sat(sy)))
+	dst[p+4]=as_u64(f64_to_i64_sat(vw))
+	dst[p+5]=as_u64(f64_to_i64_sat(vh))
+	return 0
+
+// kind 0..3 sends one pointer, 4 drag/flick, 5 detent, 6 dwell.
+// Status 8 asks for a larger loan. Status 1 reports requested ticks.
+// No input has been admitted in either case.
+@export_abi
+pub fn pt_gesture(kind,x,y,a,b,w,h,scale: u32, now,steps,hold,limit: u64, release: bool, edit dst: Slice[u64]) -> u32:
+	if dst.len<2: return 9
+	let fx=f32_from_bits(x)
+	let fy=f32_from_bits(y)
+	let tx=f32_from_bits(a)
+	let ty=f32_from_bits(b)
+	let d=f32_from_bits(scale)
+	var n: u64=1
+	var total=steps
+	if kind==5 and steps!=0: total=pt_add(a: steps,b: hold)
+	if kind>=4:
+		if total==0 or total>limit:
+			dst[0]=total
+			return 1
+		n=pt_add(a: steps,b: 1)
+		if kind==5 and hold>0: n=pt_add(a: n,b: 1)
+		if kind==6:
+			n=1
+			if release: n=2
+	dst[0]=n
+	dst[1]=0
+	if kind>=4 and not release: dst[1]=5
+	if n>as_u64((dst.len-2)/6): return 8
+	var first: u32=0
+	if kind<4: first=kind
+	let status=pt_pointer(x: fx,y: fy,w:,h:,scale: d,tick: now,phase: first,p: 2,edit dst:)
+	if status!=0 or n==1: return status
+	let last=as_u32(n)-1
+	var final_phase: u32=1
+	if release: final_phase=2
+	// Drag and flick validate the exact endpoint before interpolating.
+	if kind==4 or kind==6:
+		let end=pt_pointer(x: tx,y: ty,w:,h:,scale: d,tick: pt_add(a: now,b: total),phase: final_phase,p: 2+last*6,edit dst:)
+		if end!=0 or kind==6: return end
+	let count=as_u32(n)
+	for i in 1..<count:
+		if i==last and kind==4: break
+		let t=u32_to_f64(i)/pt_u64_double(steps)
+		var px=pt_between(a: fx,b: tx,t:)
+		var py=pt_between(a: fy,b: ty,t:)
+		var phase: u32=1
+		var offset=as_u64(i)
+		if i==last:
+			phase=final_phase
+			if hold!=0:
+				offset=total
+				px=tx
+				py=ty
+		let code=pt_pointer(x: px,y: py,w:,h:,scale: d,tick: pt_add(a: now,b: offset),phase:,p: 2+i*6,edit dst:)
+		if code!=0: return code
+	return 0
+
+// Both click and longpress use the resolver's first actionable row.
+// Occlusion has priority over an empty clipped rectangle.
+@export_abi
+pub fn pt_target(found,occluded,point: bool) -> u32:
+	if not found: return 1
+	if occluded: return 2
+	if not point: return 3
+	return 0
+
+fn pt_round(x: f64) -> f64:
+	return f64_from_bits(base_round(f64_to_bits(x)))

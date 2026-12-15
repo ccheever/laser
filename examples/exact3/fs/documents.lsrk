@@ -1,0 +1,168 @@
+const efs_DOCUMENT_PREFIX: Slice[u8]=b"doc:/"
+
+// Target 0 root, 1 directory, 2 selected file. InvalidPath is index 2.
+pub fn efs_lease(target: u32,relative,name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(relative) or not gr_utf8(name): return false
+	if target==1: return relative.len==0 or efs_parts(s: relative,strict: true)
+	if not efs_parts(s: relative,strict: true) or gr_find(s: relative,c: 47)!=relative.len: return false
+	if target==0: return true
+	return target==2 and efs_parts(s: name,strict: true) and gr_find(s: name,c: 47)==name.len
+
+// Only Other with the exact quota marker becomes ResultLimit.
+pub fn efs_document_error(kind: u32,detail: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==1: return 0
+	if kind==3: return 1
+	if kind==5: return 3
+	if kind==2: return 4
+	if kind>=7 and kind<=9: return kind-2
+	if kind==10 and gr_eq(a: detail,b: efs_RESULT_LIMIT): return 8
+	return 9
+
+pub fn efs_guest(kind: u32,path: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(path): return gr_NONE
+	if kind==8: return gr_put(edit dst:,p: 0,s: efs_RESULT_LIMIT)
+	var n=gr_put(edit dst:,p: 0,s: b"document ")
+	if kind==0: n=gr_put(edit dst:,p: n,s: b"ENOENT")
+	if kind==1: n=gr_put(edit dst:,p: n,s: b"EACCES")
+	if kind==2: n=gr_put(edit dst:,p: n,s: b"EINVAL")
+	if kind==3: n=gr_put(edit dst:,p: n,s: b"ENOTSUP")
+	if kind==4: n=gr_put(edit dst:,p: n,s: b"EISDIR")
+	if kind==5: n=gr_put(edit dst:,p: n,s: b"ENOTDIR")
+	if kind==6: n=gr_put(edit dst:,p: n,s: b"ENOTEMPTY")
+	if kind==7: n=gr_put(edit dst:,p: n,s: b"EEXIST")
+	if kind>=9: n=gr_put(edit dst:,p: n,s: b"EIO")
+	n=gr_put(edit dst:,p: n,s: b": ")
+	return gr_put(edit dst:,p: n,s: path)
+
+fn efs_doc_end(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_starts(s:,p: efs_DOCUMENT_PREFIX): return 0
+	var n=s.len
+	if n>5 and s[n-1]==47: n-=1
+	if not efs_parts(s: s.take(n).tail(5),strict: true): return 0
+	return n
+
+// 0 continues to the held directory. 20 and 21 synthesize root
+// listing and stat. 100+kind is a redacted document refusal.
+pub fn efs_document(op,target: u32,path,relative,name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(path) or not efs_lease(target:,relative:,name:): return 102
+	let n=efs_doc_end(path)
+	if n==0: return 102
+	if target==0:
+		if op==4: return 20
+		if op==7: return 21
+		return 101
+	let parts=path.take(n).tail(5)
+	let first=gr_find(s: parts,c: 47)
+	if target==2:
+		if first>=parts.len or not gr_eq(a: parts.tail(first+1),b: name) or op==6: return 101
+		if op==4: return 105
+		if op==5: return 107
+	if target==1 and op==6:
+		if relative.len==0 or first>=parts.len: return 101
+		let tail=parts.tail(first+1)
+		if gr_find(s: tail,c: 47)==tail.len: return 101
+	if op==10: return 22
+	if op>7 and op!=9: return 109
+	if relative.len==0 and op>=1 and op<=3: return 104
+	return 0
+
+pub fn efs_guest_status(kind: u32) -> u32:
+	facets no_gc
+	if kind==0: return 2
+	if kind==1: return 4
+	if kind==2: return 8
+	if kind==3: return 7
+	if kind==4: return 3
+	return 9
+
+pub fn efs_document_display(kind: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==0: return gr_put(edit dst:,p: 0,s: b"document NotFound")
+	if kind==1: return gr_put(edit dst:,p: 0,s: b"document PermissionDenied")
+	if kind==2: return gr_put(edit dst:,p: 0,s: b"document InvalidPath")
+	if kind==3: return gr_put(edit dst:,p: 0,s: b"document Unsupported")
+	if kind==4: return gr_put(edit dst:,p: 0,s: b"document IsDirectory")
+	if kind==5: return gr_put(edit dst:,p: 0,s: b"document NotDirectory")
+	if kind==6: return gr_put(edit dst:,p: 0,s: b"document DirectoryNotEmpty")
+	if kind==7: return gr_put(edit dst:,p: 0,s: b"document AlreadyExists")
+	if kind==8: return gr_put(edit dst:,p: 0,s: b"document ResultLimit")
+	return gr_put(edit dst:,p: 0,s: b"document Io")
+
+// The held directory must still name the same inode when the location
+// is published. Only the guest-visible path appears on failure.
+pub fn efs_located(dev,ino,held_dev,held_ino: u64,base,relative: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dev!=held_dev or ino!=held_ino: return 0
+	if not gr_utf8(base) or base.len==0 or not gr_utf8(relative): return gr_NONE
+	let n=gr_put(edit dst:,p: 0,s: base)
+	if relative.len==0 or n==gr_NONE: return n
+	if base[base.len-1]==47: return gr_put(edit dst:,p: n,s: relative)
+	if n>=dst.len: return gr_NONE
+	dst[n]=47
+	return gr_put(edit dst:,p: n+1,s: relative)
+
+// Lease layout [target, relative_end, name_end, descriptor slot]. The
+// backing bytes and guard remain in the session until the final release.
+pub fn efs_lease_store(target: u32,relative,name: Slice[u8],edit layout: Slice[u32],edit storage: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if layout.len!=4 or not efs_lease(target:,relative:,name:): return false
+	if name.len>storage.len or relative.len>storage.len-name.len: return false
+	let end=gr_put(edit dst: storage,p: 0,s: relative)
+	let n=gr_put(edit dst: storage,p: end,s: name)
+	layout[0]=target
+	layout[1]=end
+	layout[2]=n
+	layout[3]=0
+	if target!=0: layout[3]=1
+	return true
+
+pub fn efs_provider(op: u32,copy: bool) -> u32:
+	facets no_gc
+	if not copy and (efs_required(op)&2)!=0: return 2
+	return 1
+
+pub fn efs_lease_request(op: u32,path: Slice[u8],layout: Slice[u32],storage: Slice[u8],limit: u64) -> u32:
+	facets no_gc, fuel
+	if layout.len!=4 or layout[1]>layout[2] or layout[2]>storage.len: return 102
+	if (layout[0]==0)!=(layout[3]==0): return 102
+	let relative=storage.take(layout[1])
+	let name=storage.take(layout[2]).tail(layout[1])
+	let action=efs_document(op:,target: layout[0],path:,relative:,name:)
+	if action==20 and efs_name_budget(used: 0,limit:,s: relative)==efs_MAX: return 108
+	return action
+
+// Resolve a Linux/macOS physical document name only after a no-follow
+// metadata check. The host can return errors without leaking the path.
+// 1 metadata, 2 descriptor location, 3 held identity, 4 named identity,
+// 5 publish using efs_located. A symlink is an EIO at the guest boundary.
+pub fn efs_locate_next(event,kind,err: u32) -> u32:
+	facets no_gc
+	if err!=0: return 100+err
+	if event==1 and kind==3: return 109
+	if event>=5: return 109
+	return event+1
+
+pub fn efs_doc_failure(status: u32,detail: Slice[u8],copy: bool) -> u32:
+	facets no_gc, fuel
+	if copy or gr_starts(s: detail,p: b"document ") or gr_eq(a: detail,b: efs_RESULT_LIMIT): return gr_NONE
+	if status==2: return 0
+	if status==3: return 4
+	if status==4: return 1
+	return 9
+
+pub fn efs_doc_kind(kind: u32) -> u32:
+	facets no_gc
+	if kind>9: return 9
+	return kind
+
+pub fn efs_doc_platform(op: u32,native: bool,path: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op!=10 or native: return 0
+	if not gr_utf8(path): return gr_NONE
+	let n=gr_put(edit dst:,p: 0,s: b"NotSupportedError: realpath: this host has no native path for a document: ")
+	return gr_put(edit dst:,p: n,s: path)

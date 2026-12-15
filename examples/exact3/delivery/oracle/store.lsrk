@@ -1,0 +1,132 @@
+fn del_expect_update(mode,status: u32,installed,floor: u64) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,6]=fixed_new()
+  var op: u32=0
+  var accepted: u64=0
+  var epoch: u64=0
+  var stages: u32=1
+  if mode==4: stages=2
+  for pass in 0..<stages:
+    for k in 0..<6:
+      j[k]=0
+    op=0
+    for step in 0..<50:
+      var a: u64=0
+      var b: u64=0
+      let failed=(mode==3 and op==9) or ((mode==1 or mode==2) and op==11)
+      if op==10: accepted=1
+      if op==15 and pass>0: a=1
+      if op==19: a=1
+      if op==20 or op==28 or op==29:
+        a=1
+        b=1
+      if op==30: b=epoch
+      op=del_stage(edit job: j.as_mut_slice(),done: op,failed:,a:,b:)
+      if op>=100: break
+    if op!=100: return op==status and accepted==floor and installed==0
+    epoch=j[4]
+  var active: u64=0
+  var runs: u32=1
+  if mode==7: runs=2
+  for run in 0..<runs:
+    for k in 0..<6:
+      j[k]=0
+    op=0
+    for step in 0..<32:
+      var a: u64=1
+      var b: u64=1
+      if op==3 and run==0: b=0
+      if op==4 and run==1: a=0
+      if op==11 and mode!=5: a=0
+      if op==26: active=epoch
+      let failed=op==21 and mode==6
+      op=del_activate(edit job: j.as_mut_slice(),done: op,failed:,a:,b:)
+      if op>=100: break
+  return op==status and active==installed and floor==accepted
+
+@export_abi
+pub fn test_del_prefix_and_late() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,6]=fixed_new()
+  j[0]=6
+  if del_stage(edit job: j.as_mut_slice(),done: 5,failed: false,a: 0,b: 0)!=106: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 6,failed: true,a: 1,b: 0)!=7: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 7,failed: false,a: 0,b: 0)!=101: return false
+  j[0]=30
+  if del_stage(edit job: j.as_mut_slice(),done: 30,failed: false,a: 18446744073709551615,b: 0)!=104: return false
+  j[0]=16
+  return del_activate(edit job: j.as_mut_slice(),done: 16,failed: false,a: 2,b: 1)==103
+
+@export_abi
+pub fn test_del_store_guards() -> bool:
+  facets no_gc, fuel
+  for i in 0..<5:
+    if del_commit_trust(done: i,failed: false,same: true)!=i+1: return false
+    if del_commit_trust(done: i,failed: true,same: false)!=7: return false
+  if del_commit_trust(done: 3,failed: false,same: false)!=6: return false
+  if del_presence(done: 0,status: 0)!=1: return false
+  for i in 1..<3:
+    if del_presence(done: i,status: 1)!=4: return false
+    if del_presence(done: i,status: 2)!=5: return false
+    if del_presence(done: i,status: 0)!=i+1: return false
+    if del_receipt_error(compat: true,status: i)!=4 or del_receipt_error(compat: false,status: i)!=i: return false
+  if del_receipt_error(compat: true,status: 3)!=3: return false
+  if del_stage_visible(present: false,epoch: 0,installed: 1): return false
+  if del_stage_visible(present: true,epoch: 1,installed: 1): return false
+  return del_stage_visible(present: true,epoch: 1,installed: 2)
+
+@export_abi
+pub fn test_del_repair_cursor() -> bool:
+  facets no_gc
+  var j: FixedArray[u64,6]=fixed_new()
+  j[0]=6
+  if del_stage(edit job: j.as_mut_slice(),done: 6,failed: true,a: 0,b: 0)!=101: return false
+  j[0]=19
+  j[1]=1
+  if del_stage(edit job: j.as_mut_slice(),done: 19,failed: false,a: 2,b: 0)!=20: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 20,failed: false,a: 0,b: 2)!=20: return false
+  if j[3]!=1 or j[2]!=1 or j[5]!=0: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 20,failed: false,a: 0,b: 2)!=21: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 21,failed: false,a: 0,b: 0)!=22 or j[3]!=0: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 22,failed: false,a: 0,b: 0)!=22: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 22,failed: false,a: 0,b: 0)!=24: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 24,failed: false,a: 1,b: 0)!=25 or j[5]!=1: return false
+  j[0]=30
+  if del_stage(edit job: j.as_mut_slice(),done: 30,failed: false,a: 2,b: 3)!=31: return false
+  if j[3]!=0 or j[4]!=4: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 31,failed: false,a: 0,b: 0)!=31: return false
+  if del_stage(edit job: j.as_mut_slice(),done: 31,failed: false,a: 0,b: 0)!=32: return false
+  return j[3]==2 and j[5]==1
+
+@export_abi
+pub fn test_del_activation_rechecks() -> bool:
+  facets no_gc
+  var j: FixedArray[u64,6]=fixed_new()
+  j[0]=3
+  if del_activate(edit job: j.as_mut_slice(),done: 3,failed: false,a: 1,b: 1)!=4 or j[1]!=1: return false
+  j[0]=11
+  if del_activate(edit job: j.as_mut_slice(),done: 11,failed: false,a: 0,b: 0)!=13: return false
+  j[0]=15
+  if del_activate(edit job: j.as_mut_slice(),done: 15,failed: false,a: 0,b: 0)!=102: return false
+  j[0]=23
+  if del_activate(edit job: j.as_mut_slice(),done: 23,failed: false,a: 1,b: 1)!=25: return false
+  if del_activate(edit job: j.as_mut_slice(),done: 25,failed: false,a: 0,b: 0)!=26: return false
+  j[0]=23
+  if del_activate(edit job: j.as_mut_slice(),done: 23,failed: false,a: 1,b: 0)!=103: return false
+  j[0]=23
+  j[1]=0
+  return del_activate(edit job: j.as_mut_slice(),done: 23,failed: false,a: 1,b: 1)==24
+
+fn del_probe_floor(owner,digest: bool,root,floor,time: u64) -> u32:
+  facets no_gc
+  return del_stage_trust(owner:,digest:,root:,boot_root: 3,embedded_root: 4,floor:,boot_floor: 5,active: 6,time:,boot_time: 7,embedded_time: 8)
+
+@export_abi
+pub fn test_del_floor_order() -> bool:
+  facets no_gc
+  if del_probe_floor(owner: false,digest: false,root: 0,floor: 0,time: 0)!=1: return false
+  if del_probe_floor(owner: true,digest: false,root: 4,floor: 6,time: 8)!=2: return false
+  if del_probe_floor(owner: true,digest: true,root: 3,floor: 6,time: 8)!=2: return false
+  if del_probe_floor(owner: true,digest: true,root: 4,floor: 5,time: 8)!=2: return false
+  if del_probe_floor(owner: true,digest: true,root: 4,floor: 6,time: 7)!=2: return false
+  return del_probe_floor(owner: true,digest: true,root: 4,floor: 6,time: 8)==0

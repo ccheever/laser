@@ -1,0 +1,149 @@
+// Feed a one-entry directory, optionally containing a nested file.
+// The oracle provides bytes and the observed decision, never the requests.
+fn sq_replay(name, inner, bytes: Slice[u8], slot, staged: u32) -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	var op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")
+	var listed=false
+	var inside=false
+	for i in 0..<40:
+		if op<4: return op
+		if op==12 and not listed:
+			listed=true
+			op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: name)
+			continue
+		if op==15 and not inside:
+			inside=true
+			op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: inner)
+			continue
+		var status: u32=0
+		if op==10 and staged==1: status=1
+		if op==12 or op==15: status=5
+		if op==16:
+			status=6
+			if inner.len!=0 and not inside: status=7
+		if op==19:
+			if s.at(5)<slot:
+				op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"0000000000000000")
+				continue
+			if s.at(5)==slot and bytes.len>=16:
+				op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: bytes.take(16))
+				continue
+			status=5
+		if op==20:
+			if bytes.len>=64:
+				op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: bytes.take(64))
+				continue
+			status=5
+		if op==21 and bytes.len==64: status=5
+		op=sq_kind(edit s: s.as_mut_slice(), status:, data: b"")
+	return 99
+
+fn sq_stamp_test(epoch: u64, stamp: u8, expected: Slice[u8], actual: u32) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 9]=fixed_new()
+	var n: FixedArray[u64, 1]=fixed_new()
+	if not sq_write_epoch(epoch:, stamp:, edit dst: b.as_mut_slice()): return false
+	if sa_compare(a: b.as_slice(), b: expected)!=0: return false
+	return sq_read_epoch(bytes: expected, edit epoch: n.as_mut_slice())==actual and n.at(0)==epoch
+
+fn sq_header_test(b: Slice[u8], version: u32) -> bool:
+	var v: FixedArray[u32, 1]=fixed_new()
+	return sq_header(b:, edit version: v.as_mut_slice())==0 and v.at(0)==version
+
+fn sq_write_test(n: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var action: u32=0
+	var answer=false
+	for i in 0..<expected.len:
+		action=sq_write(action:, key: 1, value: n, local: 1002, answer:)
+		var sql=action
+		if sql==4: sql=3
+		if sql==9: sql=5
+		if sql!=as_u32(expected[i]): return false
+		answer=true
+		if action==1: answer=expected.len==1
+		if action==2: answer=expected.len==2
+		if action==3: answer=expected[1]==7
+	return sq_write(action:, key: 1, value: n, local: 1002, answer:)==0
+
+// A missing completion must never publish an epoch or an accepted body.
+fn sq_misuse() -> bool:
+	facets no_gc, fuel
+	var n: FixedArray[u64, 1]=fixed_new()
+	n[0]=77
+	if sq_read_epoch(bytes: b"abcdefgh\x02", edit epoch: n.as_mut_slice())!=2 or n.at(0)!=77: return false
+	if sq_write(action: 7, key: 1, value: 1024, local: 1002, answer: false)!=11: return false
+	if sq_limit(18446744073709551615)!=9223372036854775807: return false
+	return sq_space(wal: 18446744073709551615, db: 1, shm: 0, journal: 1)==18446744073709551615
+
+fn sq_denied() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=10: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 3, data: b"")!=13: return false
+	if s.at(4)!=1: return false
+	for i in 0..<3:
+		if sq_kind(edit s: s.as_mut_slice(), status: 1, data: b"")!=13: return false
+		if s.at(4)!=i+2: return false
+	return sq_kind(edit s: s.as_mut_slice(), status: 4, data: b"")==3
+
+// An entry can disappear between reading its name and fetching its type.
+// Only a loss in the original directory permits a sibling inspection.
+fn sq_disappeared() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=10: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=12: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"0")!=16: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 1, data: b"")!=11: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=12: return false
+	return sq_kind(edit s: s.as_mut_slice(), status: 1, data: b"")==0
+
+// NotADirectory on the original path propagates. The staged sibling
+// only gets a probe on NotFound.
+fn sq_not_directory() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=10: return false
+	return sq_kind(edit s: s.as_mut_slice(), status: 2, data: b"")==3
+
+fn sq_query_test(id: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sq_sql(id:, edit dst: buf.as_mut_slice())
+	let b=buf.as_slice()
+	return sa_compare(a: b.take(n), b: expected)==0
+
+fn sq_query_edges() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u8, 255]=fixed_new()
+	if sq_sql(id: 1, edit dst: short.as_mut_slice())!=0: return false
+	if not sq_query_test(id: 28, expected: b""): return false
+	if not sq_query_test(id: 14, expected: b"SELECT count(*)=2 AND count(CASE WHEN type='table' AND\x0a        ((name='kv' AND sql=?1) OR (name='bodies' AND sql=?2)) THEN 1 END)=2 FROM sqlite_schema"): return false
+	if not sq_query_test(id: 15, expected: b"PRAGMA synchronous=FULL; PRAGMA fullfsync=ON; PRAGMA checkpoint_fullfsync=ON; PRAGMA wal_autocheckpoint=0; PRAGMA journal_size_limit=-1"): return false
+	if not sq_query_test(id: 18, expected: b"PRAGMA locking_mode=EXCLUSIVE"): return false
+	if not sq_query_test(id: 19, expected: b"PRAGMA journal_mode=DELETE"): return false
+	if not sq_query_test(id: 20, expected: b"PRAGMA journal_mode=WAL"): return false
+	if not sq_query_test(id: 21, expected: b"PRAGMA application_id"): return false
+	if not sq_query_test(id: 22, expected: b"PRAGMA user_version"): return false
+	if not sq_query_test(id: 23, expected: b"PRAGMA page_size"): return false
+	if not sq_query_test(id: 24, expected: b"PRAGMA synchronous=FULL"): return false
+	if not sq_query_test(id: 25, expected: b"PRAGMA synchronous=NORMAL"): return false
+	if not sq_query_test(id: 26, expected: b"PRAGMA application_id=1163416404"): return false
+	return sq_query_test(id: 27, expected: b"PRAGMA user_version=2")
+
+fn sq_native_edges() -> bool:
+	facets no_gc, fuel
+	if sq_checkpoint(wal: 32, limit: 33)!=0: return false
+	if sq_checkpoint(wal: 33, limit: 33)!=1: return false
+	if sq_checkpoint(wal: 34, limit: 33)!=2: return false
+	if not sq_staged(b: b"", journal: false): return false
+	var header: FixedArray[u8, 72]=fixed_new()
+	header[68]=69
+	header[69]=88
+	header[70]=83
+	header[71]=84
+	let b=header.as_slice()
+	if sq_staged(b: b.take(71), journal: false): return false
+	return sq_staged(b:, journal: false)

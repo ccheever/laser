@@ -1,0 +1,79 @@
+# Contract validation findings
+
+## Ownership and dependencies
+
+The typed host projects the Plan tables and syntax nodes and lends backing
+storage. The K graph uses stable offsets, an insertion log, 257 hash buckets
+and persistent ordered writes. K executes the AST and VM independently,
+accounts for DAG and instruction counts, and selects errors. The host mirrors
+nodes to implement the Rust reference lifetime of node(). This mirror and
+the input copy are real costs. An isolated public arena call copies the
+prior image, while whole-plan validation stays in K across bodies.
+
+The join uses unchanged plan types, reader and the Format 7 layout from
+plan/code. The Rust validator has its own decoder and tests membership
+of the supported subset before reading operands. Using the full plan
+decoder would change the first diagnostic for truncated unsupported
+operations. vm.lsrk keeps that order and calls the shared byte reader.
+The local roster supplies the missing Stdlib name, arity and unsupported
+opcode display tables. No plan source is read during the K build.
+
+The vendored syntax helpers provide text and Debug escaping. Their number
+helper is the matching upstream version because of a signed flag rename.
+Snapshot 002 provides text validation. The word allocator, list operations,
+ordered map, hashing and debug rendering for DAG-specific variants are
+local. The new plain-record import does not carry the nested PlanError,
+booleans or record-valued functions in this join. Joining and normalizing
+indentation in scratch works for both targets. A range ending at h[a]
+failed the Lean cutpoint check. Binding the end before the loop worked.
+
+## Checks and limitations
+
+The original injected-store case runs in both modes. Cases include malformed
+control flow, every truncation of the three-operand send, unknown opcodes,
+AST failures, report filtering and seeded changes to floating point payloads.
+Arena transcripts compare ID, count and every appended node after each
+operation. A shared forward reference exposed a problem with hashing
+by pointer. The hash and equality now use public child IDs. Doubling a
+subtree crosses both unshared weight caps. The expanded corpus includes all 63 standard-library
+names, unsupported opcodes, duplicate declarations, shared forward
+references, string hash collisions and differing effect lists. The
+private tests probe failed allocations, ordered comparisons, instruction
+guards, exact-fit loans and the image used for arena resumption.
+
+## Audit on Laser 378c10b8
+
+Both targets had 999 sites approved by Lean and 981 residual dynamic
+checks. The 174 Rust vectors passed on Wasm and all three native test
+arms, with 16 more K tests in the native run. The separate table check
+reconstructed every Unicode escape boundary from Rust 1.100.1. The
+joined library has unique declarations. It uses no eq_at, f32 literal
+arithmetic, Slice[i64] or arena_new. Large work arrays belong to the
+host. The native test harness allocates its own fixed arrays.
+
+kmutate sampled 328 faults across all nine implementation files. The
+initial sample refused 254 without a timeout. We replayed the remaining
+74 using the retained mutated binaries for the full-size Rust vectors
+and rebuilding with the new private tests where needed. The expanded
+vectors detected 38 and the tests detected 32. Four changes are
+equivalent, including one in a test. The TSVs retain each result.
+The full-size vector number is one-based. The first leading equality
+test for allocation failure missed a write to reserved storage because
+a subsequent child operation overwrote the same word. A zero-child
+case with a nonzero sentinel now isolates that guard.
+
+The projection assumes valid Rust table relationships, u32-sized offsets
+and lengths and typed AST children. There is no exhaustive generator for
+arbitrary AST and bytecode pairs. Malformed graphs fabricated outside the
+typed boundary, resource exhaustion of the host and Rust panics from
+out-of-contract table indices are outside this evidence.
+
+## Integration on Rust 1.100.1
+
+The release gate rejected all 36 explicit source mutations and checked
+1,740 smaller native workspaces. The original crate test and all 174
+public transcripts passed through the adapter. The unchanged dependent
+exact-session-verify reported 114 passed, 6 failed and 16 ignored. The
+stock run had identical counts and all six panic excerpts matched after
+normalizing process IDs. This is the only direct dependent at the pin.
+The gate exits nonzero and the three coverage rows remain at rung 2.

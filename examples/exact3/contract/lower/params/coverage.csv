@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/motion.rs,506,src,partial,2,motion.lsrk text.lsrk tokens.lsrk,Row folded text template edits hole policy and site order plus fold selection. Rust walks expressions and calls Forma. Only lower in passing suites.
+contract/lower/src/params.rs,1043,src,partial,3,params.lsrk text.lsrk resolve.lsrk index.lsrk entries.lsrk shown.lsrk declared.lsrk tokens.lsrk vendor/num,Names collisions declarations indexed display and resolver fold origins entry errors number range. Rust owns design and probe folds. Evaluator traced identities and tokens.
+contract/lower/src/params/rewrite.rs,950,src,partial,2,rewrite.lsrk text.lsrk uses.lsrk owners.lsrk,Word spans substitution default closure source policy scope messages and owner sets. Rust owns AST and class extraction. Only lower in passing suites.
+contract/lower/src/scale.rs,209,src,partial,2,scale.lsrk columns.lsrk text.lsrk vendor/num,Base sizes values px request gating expansion placement first failure and refusal. Rust owns kernel evaluation and shadow codec. Only lower in passing suites.
+contract/lower/src/var_tokens.rs,1013,src,partial,3,var_tokens.lsrk text.lsrk tokens.lsrk refusal.lsrk,Declaration zip template var host fallback and refusal messages. Rust owns AST cache role and row kind lookup. Evaluator traced fallback_warning.

@@ -1,0 +1,149 @@
+grant:0	mask=mask|(as_u64(1)<<23)	mask=mask
+grant:0	mask=mask|(as_u64(1)<<36)	mask=mask
+grant:13	mask=mask|(as_u64(1)<<29)	mask=mask
+grant:14	mask=mask|(as_u64(1)<<26)	mask=mask
+panel:18	arm=kh_get(p:,t:5,i:r*2+1)	arm=KH_NO
+panel:18	p.read_u32_le(next+8)==0	p.read_u32_le(next+8)!=0
+panel:2	a:kh_literal(p:,at:role),text:b"tabpanel"	a:kh_literal(p:,at:role),text:b"tabpAnel"
+panel:5	prop:KH_PropId_Wakelock	prop:KH_PropId_Accept
+panel:1	id:KH_PropId_NavigationBack	id:KH_PropId_NavigationKey
+cap:0	return bits|(as_u64(1)<<cap)	return bits
+cap:1	if kh_has(bits:,cap:i): return i	if kh_has(bits:,cap:i): return 0
+beyond	bits&(~linked)	bits|linked
+units	kh_units(p:,t:13)	kh_units(p:,t:12)
+scan:2	i:i*3+2)!=0: bits=bits|KH_Io	i:i*3+2)==2: bits=bits|KH_Io
+scan:3	b"exactViewport,exactDelivery"	b"exactDelivery"
+scan:10	j[doors]!=2	j[doors]==2
+scan:17	b"web"	b"app"
+scan:19	b"markdown"	b"Markdown"
+styles:2	j[value+3]!=0: return 3	j[value+3]!=0: return 2
+styles:3	index>=256	index>65535
+styles:0	return slot	return KH_NO
+decode:1	exponent<1023	exponent<1025
+decode:10	exponent>=1055: return KH_NO	exponent>=1055: return 0
+decode:0	key:b"spans"	key:b"span"
+decode:2	kh_bad_float(start): return 0x500000000	kh_bad_float(start): return 0x600000000
+decode:9	return 0x600000000	return 0x500000000
+value:3	kh_bad_float(start) or kh_bad_float(end)	kh_bad_float(end)
+value:1	if not kh_record(p:,a:,n:2): return 0x100000000	if not kh_record(p:,a:,n:2): return 0x200000000
+encode:0	s:b"{\"end\":"	s:b"{\"End\":"
+faces:0	b"source,label,icon,title,color,backgroundColor,direction,ariaLabel"	b"source,label,icon,title,color,backgroundColor,direction,ariaLABEL"
+color:0	dst[1]=as_u32(b)	dst[1]=as_u32(a)
+color:1	dst[0]=as_u32(fixed)	dst[0]=0
+color:18	dst[0]=role	dst[0]=0
+icon:2	return sc_icon_rule(path)	return 1
+icon:3	return sc_icon_rule(path)	return 2
+symbol:10	id==KH_PropId_ImageSource	id!=KH_PropId_ImageSource
+pins:12	narrow and i>=64	narrow and i>=0
+pins:23	narrow and i>=64	narrow and i>64
+pairs:11	narrow and i>=64	i>=64
+pairs:6	digits[i*2+1]!=0	digits[i*2+1]>1
+pins:9	if not seen: return 0	if seen: return 0
+tuples:1	total=total*kh_radix	total=total+1*kh_radix
+tokens:1	i:at+2),edit dst:,pos:)	i:at+1),edit dst:,pos:)
+shape:2	b:italic)	b:false)
+digest:1	v:p.read_u32_le(at))	v:0)
+snapshot:1	if changed:	if not changed:
+batch:3,batch:1	if not kh_same_blob(p:old	if kh_same_blob(p:old
+batch:2	if old.read_u32_le(0)!=rows: return 0	if old.read_u32_le(0)!=rows: return 1
+batch:1	if mode == 2:	if mode==2 or mode==0:
+older:3	p.read_u32_le(run+4)==KH_NO	p.read_u32_le(run+4)!=KH_NO
+older:2	q:p,b:at): return true	q:p,b:at): return false
+json:0	s:b"null")	s:b"NULL")
+parse:0	j[tokens]!=2	j[tokens]==2
+parse:11	b"forma-snapshot"	b"forma-snap"
+head:1	depth>=depths[i]	depth>depths[i]
+head:1	edited-1	edited
+head:4	status<=65535	status<65535
+head:6	if skip: continue	if not skip: continue
+inactive:1	if not shown and not kh_beside	if not shown and kh_beside
+inactive:5	return block!=0 and p.read_u32_le(block+16)!=0	return block!=0 and p.read_u32_le(block+16)==0
+tabs:13	text:b"tablist"	text:b"list"
+tabs:13	q[6*m+used]=q[9*m+k]	q[6*m+used]=q[9*m]
+members:36	if start+end==s.len: return i+1	if start+end==s.len and i<63: return i+1
+members:7	if runtime and c==92:	if not runtime and c==92:
+members:17	not gr_digit(s[i]) and s[i]!=45	not gr_digit(s[i]) and s[i]==45
+members:21	b"serif") or gr_ci(a:,b:b"sans-serif"	b"SeriFf") or gr_ci(a:,b:b"sans-serif"
+intern:0	if same: return rows[2*i+2]	if same: return 0
+intern:0	as_u64(n)+compiled>65535	as_u64(n)+compiled>=65535
+intern:0	if n>rows[0]: return KH_NO	if n<rows[0]: return KH_NO
+intern:0	names[i]<names[j]	names[i]>names[j]
+stack:2	b"-apple-system"	b"-other"
+stack:4	family!=kh_generic(s)	family==kh_generic(s)
+binding:0	if varying and p.read_u32_le(at+20)==0	if varying and p.read_u32_le(at+20)!=0
+binding:7	return unwrap+2	return unwrap
+binding:2	id>=64 and id<=67	id>=66 and id<=67
+prop:0	b"screen") or gr_eq(a:s,b:b"none"	b"screens") or gr_eq(a:s,b:b"none"
+prop:3	b"portrait") or gr_eq(a:,b:b"landscape"	b"portraits") or gr_eq(a:,b:b"landscape"
+prop:15	id==KH_PropId_BackgroundMaterial and	id!=KH_PropId_BackgroundMaterial and
+prop:33	b"cm") or gr_ci(a:,b:b"mm"	b"cm") or gr_ci(a:,b:b"mmm"
+prop:19	if spec!=1: return kh_length(s)	if spec==1: return kh_length(s)
+prop:24	spec==2 or spec==4	spec==4
+prop:44	if flags==SC_NONE: return 0x100000000	if flags==SC_NONE: return 0x200000000
+prop:86	x>=9223372036854775808.0	x>9223372036854775808.0
+prop:93,prop:94	while id==KH_PropId_Popover	while id!=KH_PropId_Popover
+prop:99	if n>64: return KH_NO	if n>=64: return KH_NO
+prop:103	if kh_bad_float(bits): return KH_NO	if not kh_bad_float(bits): return KH_NO
+prop:104	if bits==0x8000000000000000: bits=0	if bits==0: bits=0
+wake:1	id>=pa_count(s:, t: 4)	id<=pa_count(s:, t: 4)
+wake:4	b"(height "	b"(width "
+wake:2	var negate=op==22	var negate=op==21
+wake:7	b"(prefers-reduced-motion: reduce)"	b"(motion: reduce)"
+wake:10	b"(prefers-reduced-transparency: reduce)"	b"(transparency: reduce)"
+wake:13	b"(prefers-color-scheme: dark)"	b"(prefers-color-scheme: light)"
+wake:16	b"(prefers-contrast: "	b"(contrast: "
+wake:19	b"(display-mode: "	b"(display: "
+wake:22	b"(hover: "	b"(hover "
+wake:25	b"(pointer: "	b"(pointer "
+unset:4	b"revert") or gr_ci(a:b,b:b"revert-layer"	b"reverter") or gr_ci(a:b,b:b"revert-layer"
+unset:3	(flags&4096)!=0 and gr_ci	(flags&4096)==0 and gr_ci
+style:3	if index>=stacks:	if index>stacks:
+style:5	x<4503599627370496.0	x<0.0
+style:7	and kh_auto(s): return 5	and kh_auto(s): return 4
+style:8	payload[0]=num.bits	payload[0]=0
+style:11	column:): return 7	column:): return 1
+mode:0	as_u64(as_u32(result))+1	as_u64(as_u32(result))+2
+mode:1	if written: return bits|mask	if not written: return bits|mask
+theme:2	k=n-1	k=0
+theme:1	if kind==0 and s.len!=0: flags=3	if kind==0 and s.len!=0: flags=1
+theme:0	a=kh_type_family(trimmed)	a=KH_NO
+theme:0	(KH_FLAGS[id])-48)&4	(KH_FLAGS[id])-48)&0
+edits:0	if not found: same=kh_original	if found: same=kh_original
+edits:0	if same or boot: return as_u64(pos)	if boot: return as_u64(pos)
+edits:0	if tuple<n:	if tuple>n:
+edits:0	if slots[i]==tuple: return i+2	if slots[i]!=tuple: return i+2
+frames:0	state[done]=as_u8(parsed)	state[done]=1
+frames:1	state[i]!=2 and kh_is	state[i]==2 and kh_is
+frames:1	matches no keyframes: no animation	matches no keyframes: none
+structure:1	whole and q[n+i]==1	whole and q[n+i]==2
+structure:2	pos:start+arg,v:q[3*n+id]	pos:start+arg,v:id
+structure:4	needle:b"(--"	needle:b"(--!"
+structure:2	if not kh_mark_tables(p:	if kh_mark_tables(p:
+structure:6	id>=code or q[4*n+id]==0	id>=code or q[4*n+id]!=0
+structure:2	used=kh_le(edit dst:,pos:used,v:q[3*n+id])	used=kh_le(edit dst:,pos:used,v:id)
+shape:5	if cp<127: return cp<32	if cp<127: return false
+paint:5	c>>(28-i*4)	c>>(27-i*3)
+paint:6	field==1: entry=gr_field	field==0: entry=gr_field
+paint:7	n=kh_hex_color(c:color[1]	n=kh_hex_color(c:color[0]
+paint:8	j[parent+2]!=i	j[parent+2]==i
+paint:9	kh_face_color(raw:buf.take(as_u32(result))	kh_face_color(raw:buf.take(0)
+syntax:0	s: b"EOF while parsing a value"	s: b"EOF at value"
+syntax:8	s: b"number out of range"	s: b"bad number"
+wake:28	if query and fact==22: continue	if query and fact==21: continue
+wake:38	d[v-1]=2	d[v-1]=0
+wake:40	op==24: return op+2	op==24: return op
+wake:41	v=w[state.returns+x]	v=0
+wake:43	w[params+i]=v	w[params+i]=0
+wake:46	and pa_same(s:, v:, d:, p: i)	and not pa_same(s:, v:, d:, p: i)
+wake:47	if as_u32(d[i])==id:	if as_u32(d[i])!=id:
+events	\x00\x01\x25\x0d	\x00\x01\x26\x0d
+events	KH_WOKEN: Slice[u8]=b"\x3c"	KH_WOKEN: Slice[u8]=b"\x3b"
+events	exactViewport,exactDelivery	exactViewport,exactDeliveryX
+unset:12	if m.tag==1:	if m.tag==3:
+paint:10	kh_fallback(row:,col:col+1)	kh_fallback(row:,col:col)
+field:3	image,canonical,robots	image,robots,canonical
+frames:1	motion_keyframes_parse(s:,linked:true	motion_keyframes_parse(s:,linked:false
+frames:2	frames[j]=offset	frames[j]=0.0
+frames:5	if not sel.present: return motion_parse_reason(code: 35	if false: return motion_parse_reason(code: 35
+styles:7	if reply==2: return 8	if reply==2: return 6
+map_error:0	if s[at]==91:	if s[at]==90:

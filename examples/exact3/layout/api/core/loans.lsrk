@@ -1,0 +1,131 @@
+// Handle ownership for generic payloads. Low half is a one-based free
+// list head, high half is the number of handles issued since the last drain.
+const LA_PG_HANDLES: u32=7
+
+fn la_pg_reserve(current, minimum: u32) -> u64:
+	facets no_gc
+	if current<=0x7fffffff and (current<<1)>minimum: return as_u64(current<<1)
+	return as_u64(minimum)
+
+fn la_pg_index_size(current, minimum: u32) -> u64:
+	facets no_gc
+	let grown=la_pg_reserve(current: current-LA_PG_HEADER, minimum: minimum-LA_PG_HEADER)+as_u64(LA_PG_HEADER)
+	if grown>0xffffffff: return as_u64(minimum)
+	return grown
+
+// Insert, fresh insert, removal or pop. A nonzero reply requests a new
+// loan (1 index, 2 slots, 3 handles) of reply[0] words, or reports failure
+// (4). A successful reply gives the value token and a possible trim size.
+@export_abi
+fn la_table_change(edit meta: Slice[u64], edit pool: Slice[u64], edit spare: Slice[u32], op: u32, lo, hi: u64, edit reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reply.len<2: return 4
+	let key=la_page_key_slot(lo:, hi:)
+	reply[1]=0
+	if op==20 or op==22:
+		if meta.len<LA_PG_HEADER:
+			reply[0]=as_u64(LA_PG_HEADER+32)
+			return 1
+		let old=la_pages_get(meta:, pool:, key:)
+		if old!=0:
+			reply[0]=old
+			return 0
+		let head=as_u32(meta[LA_PG_HANDLES])
+		let count=as_u32(meta[LA_PG_HANDLES]>>32)
+		var handle=count
+		if head!=0: handle=head-1
+		if handle==0xffffffff: return 4
+		if handle>=spare.len:
+			reply[0]=la_pg_reserve(current: spare.len, minimum: handle+1)
+			return 3
+		let status=la_pages_insert(edit meta:, edit pool:, key:, value: handle)
+		if (status>>32)==2:
+			reply[0]=la_pg_index_size(current: meta.len, minimum: as_u32(status))
+			return 1
+		if (status>>32)==3:
+			reply[0]=la_pg_reserve(current: pool.len, minimum: as_u32(status))
+			return 2
+		if status!=0: return 4
+		if head==0: meta[LA_PG_HANDLES]=as_u64(count+1)<<32
+		else: meta[LA_PG_HANDLES]=(as_u64(count)<<32)|as_u64(spare[handle])
+		reply[0]=LA_PAGE_SOME|as_u64(handle)
+		return 0
+	var old: u64=0
+	if op==23: old=la_pages_remove(edit meta:, edit pool:, key:)
+	else:
+		if op!=26: return 4
+		old=la_pages_pop(edit meta:, edit pool:)
+	reply[0]=old
+	if old!=0:
+		let handle=as_u32(old)
+		spare[handle]=as_u32(meta[LA_PG_HANDLES])
+		meta[LA_PG_HANDLES]=(meta[LA_PG_HANDLES]&0xffffffff00000000)|as_u64(handle+1)
+		let capacity=as_u64((meta.len-LA_PG_HEADER)>>3)
+		let live=meta[LA_PG_PAGES]
+		if capacity>8 and (live<<2)<capacity:
+			reply[1]=as_u64(LA_PG_HEADER)+((live+2)<<4)
+	return 0
+
+@export_abi
+fn la_table_read(meta, pool: Slice[u64], op: u32, lo, hi: u64) -> u64:
+	facets no_gc, fuel
+	let key=la_page_key_slot(lo:, hi:)
+	if op==21: return la_pages_get_or_insert_with(meta:, pool:, key:)
+	if op==24: return la_pages_get(meta:, pool:, key:)
+	if op==25: return la_pages_get_mut(meta:, pool:, key:)
+	if op==27: return as_u64(la_pages_len(meta))
+	if op==28:
+		if la_pages_is_empty(meta): return 1
+		return 0
+	if op==31: return la_pages_find(meta:, pool:, key:)
+	if op==32: return la_pages_find_mut(meta:, pool:, key:)
+	if op==33:
+		if la_pages_contains_key(meta:, pool:, key:): return 1
+		return 0
+	return LA_PAGE_LIMIT
+
+@export_abi
+fn la_table_next(meta, pool: Slice[u64], edit reply: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if reply.len<3: return LA_PAGE_LIMIT
+	var cursor=LaIndexPair(first: as_u32(reply[0]), second: as_u32(reply[0]>>32))
+	var key=la_page_key_slot(lo: 0, hi: 0)
+	let answer=la_pages_iter(meta:, pool:, edit cursor:, edit key:)
+	reply[0]=as_u64(cursor.first)|(as_u64(cursor.second)<<32)
+	reply[1]=key.lo
+	reply[2]=key.hi
+	return answer
+
+// Call after lending the last removed value back to its owner. No token
+// remains live. Release both handle loans and all pool storage except the
+// one partial dense chunk that allows the next page to keep appending.
+// Keep the original base and end so a lower insertion stays sparse.
+@export_abi
+fn la_table_drain(edit meta: Slice[u64], edit pool: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if meta.len<LA_PG_HEADER or meta[LA_PG_PAGES]!=0: return 0
+	let dense=la_pg_dense_count(meta)
+	if dense>1 or (dense==1 and pool.len<257): return LA_PAGE_LIMIT
+	for i in 0..<9:
+		meta[LA_PG_FREE+i]=0
+	meta[LA_PG_HANDLES]=0
+	meta[LA_PG_TOP]=0
+	if dense==0: return LA_PAGE_SOME
+	let at=LA_PG_RING+as_u32(meta[LA_PG_BASE]&63)
+	for i in 0..<256:
+		pool[i+1]=0
+	meta[at]=1
+	meta[LA_PG_TOP]=257
+	return LA_PAGE_SOME|257
+
+// Pages::nodes uses only the two low words of the slot. Keep the
+// full iteration cursor so a caller can switch projections between rows.
+@export_abi
+fn la_pages_nodes(meta, pool: Slice[u64], edit reply: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let value=la_table_next(meta:, pool:, edit reply:)
+	if (value>>32)!=1: return value
+	let low=reply[1]
+	reply[1]=low&0xffffffff
+	reply[2]=low>>32
+	return value

@@ -1,0 +1,182 @@
+// Canonical order is signed (chunk x, chunk y). Keys precede 64 cell words.
+@export_abi
+pub fn gt_chunk(v: i32) -> i32:
+	return shr_arith(v,3)
+
+fn gt_at(x,y: i32) -> u32:
+	return as_u32((y&7)*GT_CHUNK+(x&7))+2
+
+fn gt_less(x,y,u,v: i32) -> bool:
+	return x<u or (x==u and y<v)
+
+@export_abi
+pub fn gt_count(rows: Slice[i32]) -> u32:
+	return rows.len/GT_ROW
+
+@export_abi
+pub fn gt_find(rows: Slice[i32],x,y: i32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=gt_count(rows)
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=mid*GT_ROW
+		if gt_less(x: rows[at],y: rows[at+1],u: x,v: y): lo=mid+1
+		else: hi=mid
+	return lo*GT_ROW
+
+fn gt_lookup(rows: Slice[i32],x,y: i32) -> u32:
+	let at=gt_find(rows:,x:,y:)
+	if at>=rows.len or rows[at]!=x or rows[at+1]!=y: return GT_NONE
+	return at
+
+@export_abi
+pub fn gt_get(rows: Slice[i32],x,y: i32) -> i32:
+	let at=gt_lookup(rows:,x: gt_chunk(x),y: gt_chunk(y))
+	if at==GT_NONE: return GT_EMPTY
+	return rows[at+gt_at(x:,y:)]
+
+// The caller obtains pos from gt_find. Code 1 requests a spare row.
+// Code 2 inserted, 3 replaced, 0 unchanged. Never publish on refusal.
+@export_abi
+pub fn gt_set(edit rows: Slice[i32],used,pos: u32,x,y,value: i32) -> u32:
+	facets fuel
+	if value<0 or value>0xfffff: return 402
+	if used>rows.len or pos>used or used%GT_ROW!=0 or pos%GT_ROW!=0: return 400
+	let a=gt_chunk(x)
+	let b=gt_chunk(y)
+	if pos>0 and not gt_less(x: rows[pos-66],y: rows[pos-65],u: a,v: b): return 400
+	let cell=gt_at(x:,y:)
+	if pos<used:
+		if rows[pos]==a and rows[pos+1]==b:
+			if rows[pos+cell]==value: return 0
+			rows[pos+cell]=value
+			return 3
+		if gt_less(x: rows[pos],y: rows[pos+1],u: a,v: b): return 400
+	if value==0: return 0
+	if rows.len-used<GT_ROW: return 1
+	var cursor=used
+	while cursor>pos:
+		cursor=cursor-1
+		rows[cursor+GT_ROW]=rows[cursor]
+	rows[pos]=a
+	rows[pos+1]=b
+	for i in 2..<66: rows[pos+i]=0
+	rows[pos+cell]=value
+	return 2
+
+@export_abi
+pub fn gt_solid(cell: i32) -> bool:
+	return ((shr_arith(cell,16))&3)==GT_SOLID
+
+@export_abi
+pub fn gt_platform(cell: i32) -> bool:
+	return ((shr_arith(cell,16))&GT_ONE_WAY)!=0
+
+@export_abi
+pub fn gt_rect(x,y,right,top: i32) -> u32:
+	if x>right or y>top: return GT_NONE
+	if x==right or y==top: return 0
+	return as_u32(gt_chunk(right-1)-gt_chunk(x))+1
+
+// [left, bottom, right, top, x, y, published x, published y]
+@export_abi
+pub fn gt_next(edit state: Slice[i32]) -> bool:
+	if state.len<8: return false
+	let x=state[4]
+	let y=state[5]
+	if x>=state[2] or y>=state[3]: return false
+	state[6]=x
+	state[7]=y
+	if x+1==state[2]:
+		state[4]=state[0]
+		state[5]=y+1
+	else: state[4]=x+1
+	return true
+
+// The high word charges a lookup on first use in this chunk band.
+@export_abi
+pub fn gt_rectangle(rows,state: Slice[i32],repeat: bool,edit band: Slice[u32]) -> u64:
+	let x=state[6]
+	let y=state[7]
+	let column=as_u32(gt_chunk(x)-gt_chunk(state[0]))
+	var charge: u64=0
+	if repeat or ((y==state[1] or (y&7)==0) and (x==state[0] or (x&7)==0)):
+		band[column]=gt_lookup(rows:,x: gt_chunk(x),y: gt_chunk(y))
+		charge=4294967296
+	let at=band[column]
+	if at==GT_NONE: return charge
+	return charge+as_u64(rows[at+gt_at(x:,y:)])
+
+fn gt_same(a,b: Slice[i32],i,j: u32) -> bool:
+	for k in 0..<66:
+		if a[i+k]!=b[j+k]: return false
+	return true
+
+@export_abi
+pub fn gt_equal(a,b: Slice[i32],seed,identity: bool) -> bool:
+	facets fuel
+	if seed or identity: return identity
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+// Merge two retained snapshots. A negative result discards the partial list.
+@export_abi
+pub fn gt_changes(a,b: Slice[i32],edit keys: Slice[i32]) -> i32:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	var n: u32=0
+	while i<a.len or j<b.len:
+		let left=j>=b.len or (i<a.len and gt_less(x: a[i],y: a[i+1],u: b[j],v: b[j+1]))
+		let right=i>=a.len or (j<b.len and gt_less(x: b[j],y: b[j+1],u: a[i],v: a[i+1]))
+		if left or right or not gt_same(a:,b:,i:,j:):
+			if keys.len-n<2: return -1
+			if right:
+				keys[n]=b[j]
+				keys[n+1]=b[j+1]
+			else:
+				keys[n]=a[i]
+				keys[n+1]=a[i+1]
+			n+=2
+		if not right: i+=66
+		if not left: j+=66
+	return as_i32(n/2)
+
+// When a core PagedMap is present, let its retained directory prune
+// shared subtrees. Compare the indicated chunk in the two K snapshots.
+@export_abi
+pub fn gt_changed(a,b: Slice[i32],x,y: i32) -> bool:
+	let i=gt_lookup(rows: a,x:,y:)
+	let j=gt_lookup(rows: b,x:,y:)
+	if i==GT_NONE or j==GT_NONE: return i!=j
+	return not gt_same(a:,b:,i:,j:)
+
+// Decide the size and position before detaching a shared save. Zero means
+// unchanged. The high word is the requested initialized storage size.
+@export_abi
+pub fn gt_prepare(rows: Slice[i32],x,y,value: i32) -> u64:
+	if value<0 or value>0xfffff: return 402
+	if rows.len%GT_ROW!=0: return 400
+	let a=gt_chunk(x)
+	let b=gt_chunk(y)
+	let pos=gt_find(rows:,x: a,y: b)
+	var need=rows.len
+	if pos<rows.len and rows[pos]==a and rows[pos+1]==b:
+		if rows[pos+gt_at(x:,y:)]==value: return 0
+	else:
+		if value==0: return 0
+		if not gt_room(used: need,more: GT_ROW): return 400
+		need+=GT_ROW
+	return (as_u64(need)<<32)|as_u64(pos)
+
+// A rectangle reader lends its cache a column at a time. Traversal
+// never charges an unvisited column in a very wide lazy rectangle.
+@export_abi
+pub fn gt_band(state: Slice[i32]) -> u32:
+	return as_u32(gt_chunk(state[6])-gt_chunk(state[0]))+1
+
+fn gt_room(used,more: u32) -> bool:
+	return more<=GT_NONE-used

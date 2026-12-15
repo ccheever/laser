@@ -1,0 +1,61 @@
+fn g2_check_metrics(s: Slice[u8]) -> bool:
+	for i in 0..<7:
+		if g2_font_metric(i)!=g2_w(s:, i:): return false
+	for j in 0..<15:
+		if g2_char(j)!=g2_w(s:, i: j+7): return false
+	return true
+
+fn g2_check_bitmap(s: Slice[u8]) -> bool:
+	let ch=g2_w(s:, i: 0)
+	if g2_bitmap(ch:, numbers: 0)!=g2_wide(s:, i: 1): return false
+	if g2_bitmap(ch:, numbers: 1)!=g2_wide(s:, i: 3): return false
+	var glyph: FixedArray[u32, 8]=fixed_new()
+	if not g2_builtin_glyph(ch:, seed: 0, advance: 0, edit glyph: glyph.as_mut_slice()): return s.len==20
+	if s.len==20: return false
+	for i in 0..<8:
+		if glyph[i]!=g2_w(s:, i: i+5): return false
+	return true
+
+fn g2_check_raster(s: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 13300]=fixed_new()
+	let len=s.len-4
+	if g2_raster_bytes(g2_w(s:, i: 0))!=len: return false
+	if not g2_raster(numbers: g2_w(s:, i: 0), edit dst: dst.as_mut_slice().take_mut(len)): return false
+	for i in 0..<len:
+		if dst[i]!=s[i+4]: return false
+	return true
+
+fn g2_check_format(s: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u32, 513]=fixed_new()
+	let n=g2_columns(raw: g2_wide(s:, i: 0), digits: g2_w(s:, i: 2), decimals: g2_w(s:, i: 3), pad: g2_w(s:, i: 4), percent: g2_w(s:, i: 5), clock: g2_w(s:, i: 6), ignore: g2_w(s:, i: 7), edit rows: dst.as_mut_slice())
+	if n*4+32!=s.len: return false
+	for i in 0..<n:
+		if dst[i]!=g2_w(s:, i: 8+i): return false
+	return true
+
+fn g2_check_place(s: Slice[u8]) -> bool:
+	return g2_place(scale: g2_w(s:, i: 0), baseline: g2_w(s:, i: 1), x: g2_w(s:, i: 2), y: g2_w(s:, i: 3), dx: g2_w(s:, i: 4), dy: g2_w(s:, i: 5), height: 7)==g2_wide(s:, i: 6)
+
+@export_abi
+pub fn test_g2_font_guards() -> bool:
+	var words: FixedArray[u32, 760]=fixed_new()
+	if g2_ascii_set(edit words: words.as_mut_slice())!=95: return false
+	if words[0]!=32 or words[752]!=126 or words[753]!=470: return false
+	if g2_advance(original: 0, seed: 1, advance: 7)!=7: return false
+	var short: FixedArray[u8, 512]=fixed_new()
+	short[0]=99
+	if g2_format(raw: 1, digits: 0, decimals: 0, pad: 0, percent: 0, clock: 0, ignore: 0, edit dst: short.as_mut_slice())!=0: return false
+	if g2_raster(numbers: 1, edit dst: short.as_mut_slice()): return false
+	return short[0]==99
+
+@export_abi
+pub fn test_g2_column_window() -> bool:
+	facets fuel
+	var dst: FixedArray[u32, 2]=fixed_new()
+	dst[0]=91
+	if g2_columns(raw: 42, digits: 0, decimals: 0, pad: 0, percent: 0, clock: 0, ignore: 0, edit rows: dst.as_mut_slice().take_mut(1))!=2: return false
+	if dst[0]!=91: return false
+	if g2_columns(raw: 42, digits: 0, decimals: 0, pad: 0, percent: 0, clock: 0, ignore: 0, edit rows: dst.as_mut_slice())!=2: return false
+	return dst[0]==2 and dst[1]==260

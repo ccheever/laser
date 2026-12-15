@@ -1,0 +1,44 @@
+// Trusted test ABI. Only the typed adapter constructs these row links.
+// No untrusted text or carrier can submit a packed region.
+pub fn model_encode(edit m: Slice[u64], edit dst: Slice[u8], mode: u32) -> u64:
+	facets no_gc, fuel
+	let start=as_u32(m[0])
+	if mode==1:
+		let schedule=model_schedule_text(edit m:)
+	if mode==2:
+		let trace=model_trace_text(edit m:, head: MODEL_HISTORY)
+	if mode==3:
+		let requests=model_request_text(edit m:, head: MODEL_REQUESTS, key: false)
+	if mode==4:
+		let durable=model_checkpoint_text(edit m:, d: 44)
+	if mode==5:
+		let command=model_command_text(edit m:, c: as_u32(m[37]))
+	if mode==16:
+		let key=model_object_text(edit m:, p: 44, schema: 16, fields: MODEL_FIELDS, n: 4)
+	if mode==17:
+		let slots=model_strings_text(edit m:, head: 46)
+	if mode==22:
+		let initial=model_initial(edit m:)
+	if mode==23:
+		let keys=model_keys(edit m:, head: 44)
+	if mode==24:
+		let code=model_laws(edit m:)
+	if mode==25:
+		let c=as_u32(m[37])
+		let r=model_alloc(edit m:, n: 13)
+		if r==0: return 4294967296
+		m[44]=as_u64(r)
+		var completion: u32=0
+		if m[c+1]==2: completion=c
+		m[r+5]=as_u64(model_propose(edit m:, r:, owner: m[c+2], action: as_u32(m[c+4]), c: completion))
+	if mode==26:
+		m[44]=model_read(edit m:, r: 44, key: m[43])
+	if mode==28:
+		let e=as_u32(m[43])
+		if model_durable(m:, intent: e): m[44]=1
+	if mode>=22: return m[1]<<32
+	let n=as_u32(m[0])-start
+	if m[1]!=0 or n>dst.len: return 4294967296
+	for i in 0..<n:
+		dst[i]=as_u8(m[start+i])
+	return as_u64(n)

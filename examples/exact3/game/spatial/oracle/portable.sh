@@ -1,0 +1,6 @@
+cat types.lsrk shape.lsrk order.lsrk points.lsrk components.lsrk order_tests.lsrk roots.lsrk oracle/placement.lsrk >"$dir/portable.lsrk"
+python3 oracle/roots.py >>"$dir/portable.lsrk"
+python3 oracle/replay.py "$dir/vectors" boxes >>"$dir/portable.lsrk"
+"$LASER" build "$dir/portable.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o "$dir/spatial.wasm" --json >"$dir/wasm.json"
+node oracle/wasm.mjs "$dir/spatial.wasm" | tee "$dir/wasm.log"
+"$LASER" test "$dir/portable.lsrk" --target=native64 2>&1 | tee "$dir/portable.log"

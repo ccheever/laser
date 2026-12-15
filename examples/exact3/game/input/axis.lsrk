@@ -1,0 +1,133 @@
+fn gi_absent() -> gi_Vector:
+	return gi_Vector(x: 0.0,y: 0.0)
+
+fn gi_sq(v: gi_Vector) -> f32:
+	return v.x*v.x+v.y*v.y
+
+fn gi_clamp(bits: u32,positive: bool) -> f32:
+	if (bits&0x7fffffff)>=0x7f800000: return 0.0
+	let v=f32_from_bits(bits)
+	if positive and v<0.0: return 0.0
+	if v< -1.0: return -1.0
+	if v>1.0: return 1.0
+	return v
+
+fn gi_pad(h: Slice[u32],x,c: u32) -> gi_Vector:
+	if c==149:
+		let left=gi_clamp(bits: h[x+8],positive: true)
+		let right=gi_clamp(bits: h[x+9],positive: true)
+		return gi_Vector(x: right-left,y: 0.0)
+	if c>=GI_STICK:
+		let i=x+4+(c-GI_STICK)*2
+		return gi_Vector(x: f32_from_bits(h[i]),y: f32_from_bits(h[i+1]))
+	return gi_Vector(x: gi_clamp(bits: h[x+4+(c-GI_AXIS)],positive: c>=139),y: 0.0)
+
+fn gi_shape(v: gi_Vector,dz,scale: f32) -> gi_Vector:
+	let m=f32_sqrt(gi_sq(v))
+	if m<=dz or m==0.0: return gi_absent()
+	var limited=m
+	if m>1.0: limited=1.0
+	let one: f32=1.0
+	let factor=(limited-dz)/(one-dz)/m*scale
+	return gi_Vector(x: v.x*factor,y: v.y*factor)
+
+fn gi_component(v: f32,fault: u32) -> u32:
+	if fault==5: return f32_to_bits(v)
+	if fault==11:
+		let two: f32=2.0
+		let q=gi_quantize_checked(v: v/two,guard: true)
+		if q==0.0: return f32_to_bits(v)&0x80000000
+		return f32_to_bits(q*two)
+	return gi_quantize(f32_to_bits(v))
+
+fn gi_visit(edit h: Slice[u32]) -> unit:
+	if h[GI_FAULT]==12:
+		let n=gi_count(h)
+		h[GI_VISITS]+=n
+	h[GI_VISITS]+=1
+
+fn gi_update(edit h: Slice[u32],r: u32) -> u32:
+	let _=gi_visit(edit h:)
+	let p=h[r]
+	let c=h[r+2]
+	let tag=h[r+1]
+	if tag==0:
+		let bits=f32_to_bits(gi_pressed(h:,p:,c:))
+		return gi_update_heap(edit h:,r:,x: bits,y: 0)
+	let fault=h[GI_FAULT]
+	var dz=f32_from_bits(h[r+6])
+	if fault==6: dz=0.0
+	let scale=f32_from_bits(h[r+7])
+	var best=gi_absent()
+	if tag==2:
+		let x=gi_pressed(h:,p:,c: h[r+5])-gi_pressed(h:,p:,c: h[r+4])
+		let y=gi_pressed(h:,p:,c: c)-gi_pressed(h:,p:,c: h[r+3])
+		let v=gi_shape(v: gi_Vector(x:,y:),dz:,scale:)
+		if gi_sq(v)>0.0: best=v
+	else:
+		if c!=GI_MOTION and c!=GI_TRAVEL:
+			var i=h[5]
+			let end=h[6]
+			for j in i..<end:
+				if i>=end: break
+				if h[i+3]==p and h[i+2]==1:
+					let v=gi_shape(v: gi_pad(h:,x: i,c:),dz:,scale:)
+					if gi_sq(v)>gi_sq(best): best=v
+				i+=11+h[i+10]
+	return gi_update_heap(edit h:,r:,x: gi_component(v: best.x,fault:),y: gi_component(v: best.y,fault:))
+
+fn gi_sync(edit h: Slice[u32],p: u32,at: u64,silent: bool) -> unit:
+	let n=gi_count(h)
+	for i in 0..<n:
+		let r=gi_row(i)
+		if h[r]==p:
+			let _=gi_update(edit h:,r:)
+	let count=gi_len(h:,section: 3)/5
+	for i in 0..<count:
+		let target=h[3]+i*5
+		if h[h[target]]==p:
+			let _=gi_emit(edit h:,target:,at:,device: GI_NONE,silent:)
+
+// Plan both events before publishing either. A suppressed pulse has
+// the original value and never needs a following tick.
+fn gi_pulse(h: Slice[u32],r: u32,v,base: gi_Vector) -> gi_Vector:
+	let dz=f32_from_bits(h[r+6])
+	if gi_sq(v)<=dz*dz: return base
+	let scale=f32_from_bits(h[r+7])
+	let x=base.x+v.x*scale
+	let y=base.y+v.y*scale
+	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000 or (f32_to_bits(y)&0x7fffffff)>=0x7f800000: return base
+	return gi_Vector(x:,y:)
+
+fn gi_relative(edit h: Slice[u32],p,c: u32,v: gi_Vector,at: u64) -> u32:
+	// Rust records the attempted tick, preferred device and lookup
+	// before checking the second tick. No event is appended on overflow.
+	let _=gi_store(edit h:,at: GI_CLOCK,v: at)
+	h[32+p]=3
+	let r=gi_binding(h:,p:,c:)
+	if r!=GI_NONE:
+		let _=gi_visit(edit h:)
+		let target=h[gi_slot(h:,r:)+2]
+		let a=h[target+3]
+		let b=h[target+4]
+		let base=gi_Vector(x: f32_from_bits(a),y: f32_from_bits(b))
+		let next=gi_pulse(h:,r:,v:,base:)
+		if next.x!=base.x or next.y!=base.y:
+			if at==0xffffffffffffffff: return GI_OVERFLOW
+			let _=gi_event(edit h:,r:,kind: 3,x: f32_to_bits(next.x),y: f32_to_bits(next.y),at:,device: GI_NONE)
+			let _=gi_event(edit h:,r:,kind: 3,x: a,y: b,at: at+1,device: GI_NONE)
+	let _=gi_reset(edit h:)
+	return 0
+
+fn gi_wheel(edit h: Slice[u32],p,base,bits: u32,at: u64) -> unit:
+	if bits==0: return
+	var c=base
+	if as_i32(bits)>0: c+=1
+	let r=gi_binding(h:,p:,c:)
+	if r==GI_NONE: return
+	let _=gi_visit(edit h:)
+	let target=h[gi_slot(h:,r:)+2]
+	if h[target+3]!=0: return
+	let _=gi_event(edit h:,r:,kind: 1,x: 0,y: 0,at:,device: GI_NONE)
+	let _=gi_event(edit h:,r:,kind: 2,x: 0,y: 0,at:,device: GI_NONE)
+

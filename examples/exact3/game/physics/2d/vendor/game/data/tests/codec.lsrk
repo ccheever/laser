@@ -1,0 +1,54 @@
+fn gd_compare_list(src: Slice[u8], code, at, why: u32) -> bool:
+	var a: FixedArray[u8, 255]=fixed_new()
+	var b: FixedArray[u8, 255]=fixed_new()
+	let x=gd_list(edit dst: a.as_mut_slice(), src:, signed: false)
+	let y=gd_list(edit dst: b.as_mut_slice(), src:, signed: true)
+	if x.code!=code or x.at!=at or x.why!=why: return false
+	if y.code!=code or y.at!=at or y.why!=why: return false
+	if x.pos!=y.pos or x.tag!=y.tag: return false
+	if code==0 and x.tag+4!=src.len: return false
+	let count=x.tag
+	for i in 0..<count:
+		if a.at(i)!=b.at(i) or a.at(i)!=as_u8(i): return false
+	return true
+
+@export_abi
+pub fn test_gd_byte_list() -> bool:
+	if not gd_compare_list(src: b"", code: 1, at: 0, why: 0): return false
+	if not gd_compare_list(src: b"\x01\x00", code: 1, at: 2, why: 0): return false
+	if not gd_compare_list(src: b"\x00\x00\x00\x00", code: 0, at: 0, why: 0): return false
+	if not gd_compare_list(src: b"\x03\x00\x00\x00\x00\x01\x02", code: 0, at: 0, why: 0): return false
+	if not gd_compare_list(src: b"\x03\x00\x00\x00\x00\x01", code: 2, at: 0, why: 3): return false
+	if not gd_compare_list(src: b"\x03\x00\x00\x00\x00\x01\x02\x03", code: 2, at: 7, why: 5): return false
+	if not gd_compare_list(src: b"\xff\xff\xff\xff\x00\x01\x02\x03\x04", code: 2, at: 0, why: 3): return false
+	var buf: FixedArray[u8, 259]=fixed_new()
+	buf[0]=255
+	for i in 0..<255:
+		buf[4+i]=as_u8(i)
+	return gd_compare_list(src: buf.as_slice(), code: 0, at: 0, why: 0)
+
+@export_abi
+pub fn test_gd_unbounded_list() -> bool:
+	let src=b"\x03\x00\x00\x00\x00\x01"
+	var r=gd_reader()
+	let n=gd_read(edit r:, src:, kind: 3)
+	if gd_take(edit r:, limit: src.len, size: n): return false
+	return r.code==1 and r.at==6 and gd_compare_list(src:, code: 2, at: 0, why: 3)
+
+@export_abi
+pub fn test_gd_section() -> bool:
+	var b: FixedArray[u8, 16]=fixed_new()
+	let a=gd_open(edit dst: b.as_mut_slice(), at: 0)
+	let end=gd_bytes(edit dst: b.as_mut_slice(), at: a, src: b"hello", text: true)
+	if end!=13 or not gd_close(edit dst: b.as_mut_slice(), marker: 0, end: end): return false
+	let src=b.as_slice()
+	var r=gd_reader()
+	var child=gd_section(edit r:, src:)
+	if r.pos!=13 or child.pos!=0: return false
+	let body=src.tail(4)
+	if gd_blob(edit r: child, src: body.take(9), text: true)!=5: return false
+	if not gd_end(edit r: child, limit: 9): return false
+	let bad=gd_inspect(src: b"\x02", kind: 0, pos: 0)
+	if bad.code!=2 or bad.pos!=1: return false
+	if gd_canonical32(0xffffffff)!=0x7fc00000: return false
+	return gd_canonical64(0xffffffffffffffff)==0x7ff8000000000000

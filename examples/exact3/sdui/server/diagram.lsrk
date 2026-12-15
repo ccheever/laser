@@ -1,0 +1,365 @@
+const SS_MAX_DIAGRAM_NODES: u32=64
+const SS_MAX_DIAGRAM_EDGES: u32=128
+
+@export_abi
+pub fn ss_diagram_kind_from_name(name: Slice[u8]) -> u32:
+	if base_compare(a: name,b: b"flowchart")==0 or base_compare(a: name,b: b"flow")==0: return 0
+	if base_compare(a: name,b: b"sequence")==0 or base_compare(a: name,b: b"seq")==0: return 1
+	if base_compare(a: name,b: b"state")==0: return 2
+	return 255
+
+fn ss_string(s: Slice[u8], edit c: SwIO, optional: bool) -> u64:
+	let n=sw_get(b: s, edit c:, n: 4)
+	if optional and n==0xffffffff: return 0
+	let span=sw_span(p: c.p,n:)
+	if not sw_utf8(b: s,s: span):
+		c.err=13
+		return 0
+	c.p+=n
+	return span
+
+fn ss_label(edit t: Slice[u64], edit scene: SsScene, x,y,w,h: f32, text: u64) -> unit:
+	let i=3+scene.labels*5
+	t[i]=as_u64(f32_to_bits(x))
+	t[i+1]=as_u64(f32_to_bits(y))
+	t[i+2]=as_u64(f32_to_bits(w))
+	t[i+3]=as_u64(f32_to_bits(h))
+	t[i+4]=text
+	scene.labels+=1
+	return
+
+// Record tape of exact-vector. Space is reserved for the whole bounded scene.
+fn ss_shape(edit r: Slice[u32], edit scene: SsScene, rect,dash: bool, width: f32) -> u32:
+	let p=scene.used
+	r[2]+=1
+	r[p]=65535
+	r[p+1]=1
+	r[p+3]=0x3f800000
+	if rect:
+		r[p+1]=3
+		r[p+4]=3
+		r[p+5]=scene.fill
+		r[p+6]=scene.dark
+	r[p+7]=0x3f800000
+	r[p+9]=3
+	r[p+10]=scene.stroke
+	r[p+11]=scene.night
+	r[p+12]=f32_to_bits(width)
+	r[p+13]=1
+	r[p+14]=1
+	r[p+15]=0x40800000
+	var i=p+18
+	if dash:
+		r[p+16]=2
+		r[p+17]=0x40c00000
+		r[p+18]=0x40800000
+		i+=2
+	r[i]=0x3f800000
+	scene.used=i+1
+	return i+1
+
+fn ss_pt(edit r: Slice[u32], edit scene: SsScene, verb: u32,x,y: f32) -> unit:
+	let p=scene.used
+	r[p]=verb
+	r[p+1]=f32_to_bits(x)
+	r[p+2]=f32_to_bits(y)
+	scene.used=p+3
+	return
+
+fn ss_box(edit r: Slice[u32], edit scene: SsScene,x,y,w,h,radius: f32) -> unit:
+	let i=ss_shape(edit r:,edit scene:,rect: true,dash: false,width: 1.5)
+	r[i]=f32_to_bits(x)
+	r[i+1]=f32_to_bits(y)
+	r[i+2]=f32_to_bits(w)
+	r[i+3]=f32_to_bits(h)
+	r[i+4]=f32_to_bits(radius)
+	r[i+5]=f32_to_bits(radius)
+	scene.used=i+6
+	return
+
+fn ss_begin_path(edit r: Slice[u32],edit scene: SsScene,dash: bool,n: u32) -> unit:
+	var width: f32=1.5
+	if dash: width=1.0
+	let i=ss_shape(edit r:,edit scene:,rect: false,dash:,width:)
+	r[i]=n
+	scene.used=i+1
+	return
+
+fn ss_title(edit r: Slice[u32],edit scene: SsScene,title: Slice[u8]) -> unit:
+	r[0]=5
+	r[1]=5
+	r[8]=title.len
+	for i in 0..<title.len:
+		r[9+i]=as_u32(title[i])
+	scene.used=9+title.len
+	return
+
+// Settle all acyclic vertices first, then propagate only forward cyclic edges.
+fn ss_ranks(n,m: u32, edges: Slice[u32],edit rank: Slice[u32]) -> u32:
+	var deg: FixedArray[u32,64]=fixed_new()
+	var q: FixedArray[u32,64]=fixed_new()
+	for j in 0..<m:
+		let v=edges[2*j+1]
+		if edges[2*j]!=v: deg[v]+=1
+	var end: u32=0
+	for i in 0..<n:
+		if deg[i]==0:
+			q[end]=i
+			end+=1
+	for i in 0..<n:
+		if i>=end: break
+		let u=q[i]
+		for j in 0..<m:
+			let v=edges[2*j+1]
+			if edges[2*j]!=u or u==v: continue
+			if rank[v]<=rank[u]: rank[v]=rank[u]+1
+			deg[v]-=1
+			if deg[v]==0:
+				q[end]=v
+				end+=1
+	var rows: u32=1
+	for u in 0..<n:
+		if deg[u]>0:
+			for j in 0..<m:
+				let v=edges[2*j+1]
+				if edges[2*j]==u and v>u and rank[v]<=rank[u]: rank[v]=rank[u]+1
+		if rows<=rank[u]: rows=rank[u]+1
+	return rows
+
+fn ss_float(n: u32) -> f32:
+	return f64_to_f32(u32_to_f64(n))
+
+// Typed operands force binary32 arithmetic in native builds.
+fn ss_angle(i,n: u32) -> u64:
+	return f64_to_bits((0.0-1.5707963267948966)+u32_to_f64(i)/u32_to_f64(n)*6.283185307179586)
+
+fn ss_grid_width(cols: u32) -> f32:
+	let margin: f32=8.0
+	let step: f32=160.0
+	return margin+ss_float(cols)*step
+
+fn ss_grid_left(w: f32,count: u32) -> f32:
+	let inset: f32=32.0
+	let step: f32=160.0
+	let half: f32=0.5
+	return (w+inset-ss_float(count)*step)*half
+
+fn ss_nodes(k,n,m: u32, edges: Slice[u32], texts: Slice[u64], edit pos: Slice[f32], edit r: Slice[u32],edit scene: SsScene,edit t: Slice[u64]) -> unit:
+	let pt_0: f32=0.0
+	let half: f32=0.5
+	let pt_2: f32=2.0
+	let pt_4: f32=4.0
+	let pt_6: f32=6.0
+	let pt_8: f32=8.0
+	let pt_18: f32=18.0
+	let pt_20: f32=20.0
+	let pt_24: f32=24.0
+	let pt_34: f32=34.0
+	let pt_36: f32=36.0
+	let pt_42: f32=42.0
+	let pt_54: f32=54.0
+	let pt_55: f32=55.0
+	let pt_56: f32=56.0
+	let pt_64: f32=64.0
+	let pt_80: f32=80.0
+	let pt_90: f32=90.0
+	let pt_110: f32=110.0
+	let pt_112: f32=112.0
+	let pt_116: f32=116.0
+	let pt_128: f32=128.0
+	let pt_148: f32=148.0
+	let pt_158: f32=158.0
+	let pt_160: f32=160.0
+	let pt_190: f32=190.0
+	let pt_220: f32=220.0
+	var w: f32=pt_0
+	var h: f32=pt_0
+	if k==0:
+		let _=ss_title(edit r:,edit scene:,title: b"Flowchart diagram")
+		scene.fill=0xeff6ffff
+		scene.dark=0x1e3a8aff
+		scene.stroke=0x2563ebff
+		scene.night=0x60a5faff
+		var rank: FixedArray[u32,64]=fixed_new()
+		let rows=ss_ranks(n:,m:,edges:,edit rank: rank.as_mut_slice())
+		var counts: FixedArray[u32,64]=fixed_new()
+		var cols: u32=0
+		for i in 0..<n:
+			let row=rank[i]
+			counts[row]+=1
+			if counts[row]>cols: cols=counts[row]
+		w=ss_grid_width(cols)
+		h=ss_float(rows)*pt_90-pt_8
+		for row in 0..<rows:
+			var x=ss_grid_left(w:,count: counts[row])
+			let y: f32=pt_20+ss_float(row)*pt_90
+			for i in 0..<n:
+				if rank[i]!=row: continue
+				pos[i*2]=x+pt_64
+				pos[i*2+1]=y
+				let _=ss_box(edit r:,edit scene:,x:,y:,w: pt_128,h: pt_42,radius: pt_8)
+				let _=ss_label(edit t:,edit scene:,x:,y:,w: pt_128,h: pt_42,text: texts[i])
+				x+=pt_160
+	else if k==1:
+		let _=ss_title(edit r:,edit scene:,title: b"Sequence diagram")
+		scene.fill=0xf0fdfaff
+		scene.dark=0x134e4aff
+		scene.stroke=0x0d9488ff
+		scene.night=0x2dd4bfff
+		w=pt_4+pt_148*ss_float(n)
+		h=pt_116+pt_42*ss_float(m)
+		if m==0: h=pt_158
+		for i in 0..<n:
+			let x: f32=pt_20+pt_148*ss_float(i)
+			pos[2*i]=x+pt_56
+			let _=ss_box(edit r:,edit scene:,x:,y: pt_20,w: pt_112,h: pt_34,radius: pt_6)
+			let _=ss_begin_path(edit r:,edit scene:,dash: true,n: 2)
+			let _=ss_pt(edit r:,edit scene:,verb: 0,x: x+pt_56,y: pt_54)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: x+pt_56,y: h-pt_20)
+			let _=ss_label(edit t:,edit scene:,x:,y: pt_20,w: pt_112,h: pt_34,text: texts[i])
+	else:
+		let _=ss_title(edit r:,edit scene:,title: b"State diagram")
+		scene.fill=0xfef3c7ff
+		scene.dark=0x78350fff
+		scene.stroke=0xd97706ff
+		scene.night=0xfbbf24ff
+		var radius: f32=pt_24*ss_float(n)
+		if radius<pt_80: radius=pt_80
+		if radius>pt_220: radius=pt_220
+		w=radius*pt_2+pt_190
+		h=radius*pt_2+pt_116
+		for i in 0..<n:
+			let theta=ss_angle(i:,n:)
+			let x: f32=w*half+radius*f64_to_f32(f64_from_bits(base_cos(theta)))
+			let y: f32=h*half+radius*f64_to_f32(f64_from_bits(base_sin(theta)))
+			pos[2*i]=x
+			pos[2*i+1]=y
+			let _=ss_box(edit r:,edit scene:,x: x-pt_55,y: y-pt_18,w: pt_110,h: pt_36,radius: pt_18)
+			let _=ss_label(edit t:,edit scene:,x: x-pt_55,y: y-pt_18,w: pt_110,h: pt_36,text: texts[i])
+	r[6]=f32_to_bits(w)
+	r[7]=f32_to_bits(h)
+	t[0]=as_u64(r[6])
+	t[1]=as_u64(r[7])
+	return
+
+fn ss_edge(k,j: u32, sx,sy,ex,ey: f32, text: u64, edit r: Slice[u32],edit scene: SsScene,edit t: Slice[u64]) -> unit:
+	let pt_0: f32=0.0
+	let half: f32=0.5
+	let pt_4: f32=4.0
+	let pt_6: f32=6.0
+	let pt_8: f32=8.0
+	let pt_10: f32=10.0
+	let pt_16: f32=16.0
+	let pt_18: f32=18.0
+	let pt_28: f32=28.0
+	let pt_30: f32=30.0
+	let pt_42: f32=42.0
+	let pt_60: f32=60.0
+	let pt_64: f32=64.0
+	let pt_96: f32=96.0
+	if k==1:
+		let y: f32=pt_96+pt_42*ss_float(j)
+		if sx==ex:
+			let _=ss_begin_path(edit r:,edit scene:,dash: false,n: 4)
+			let _=ss_pt(edit r:,edit scene:,verb: 0,x: sx,y: y-pt_8)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: sx+pt_28,y: y-pt_8)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: sx+pt_28,y: y+pt_8)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: sx,y: y+pt_8)
+		else:
+			var d: f32=pt_6
+			if ex<sx: d=pt_0-pt_6
+			let _=ss_begin_path(edit r:,edit scene:,dash: false,n: 5)
+			let _=ss_pt(edit r:,edit scene:,verb: 0,x: sx,y:)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex,y:)
+			let _=ss_pt(edit r:,edit scene:,verb: 0,x: ex-d,y: y-pt_4)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex,y:)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex-d,y: y+pt_4)
+		if text!=0:
+			var x=sx
+			var w=ex-sx
+			if ex<sx:
+				x=ex
+				w=sx-ex
+			if w<pt_64: w=pt_64
+			let _=ss_label(edit t:,edit scene:,x:,y: y-pt_18,w:,h: pt_16,text:)
+		return
+	var from_y=sy
+	if k==0: from_y+=pt_42
+	let mid=(from_y+ey)*half
+	if k==0:
+		let _=ss_begin_path(edit r:,edit scene:,dash: false,n: 5)
+		let _=ss_pt(edit r:,edit scene:,verb: 0,x: sx,y: from_y)
+		let _=ss_pt(edit r:,edit scene:,verb: 2,x: sx,y: mid)
+		let p=scene.used
+		r[p]=f32_to_bits(ex)
+		r[p+1]=f32_to_bits(mid)
+		r[p+2]=f32_to_bits(ex)
+		r[p+3]=f32_to_bits(ey)
+		scene.used=p+4
+		let _=ss_pt(edit r:,edit scene:,verb: 0,x: ex-pt_4,y: ey-pt_6)
+		let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex,y: ey)
+		let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex+pt_4,y: ey-pt_6)
+	else:
+		let _=ss_begin_path(edit r:,edit scene:,dash: false,n: 2)
+		let _=ss_pt(edit r:,edit scene:,verb: 0,x: sx,y: sy)
+		let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex,y: ey)
+	if text!=0:
+		let _=ss_label(edit t:,edit scene:,x: (sx+ex)*half-pt_30,y: mid-pt_10,w: pt_60,h: pt_18,text:)
+	return
+
+// Node ID and label pairs, followed by edge source, target, optional label.
+// Strings carry little endian u32 lengths. All ones means absent edge label.
+// Low word is status. High word carries encoded size or failing input index.
+@export_abi
+pub fn ss_layout_diagram(k,n,m: u32,s: Slice[u8],edit labels: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if n==0: return 1
+	if n>SS_MAX_DIAGRAM_NODES: return 2
+	if m>SS_MAX_DIAGRAM_EDGES: return 3
+	if k>2 or labels.len<3+5*(n+m): return 6
+	var ids: FixedArray[u64,64]=fixed_new()
+	var texts: FixedArray[u64,192]=fixed_new()
+	var edges: FixedArray[u32,256]=fixed_new()
+	var c=sw_io()
+	for i in 0..<n:
+		let id=ss_string(s:,edit c:,optional: false)
+		texts[i]=ss_string(s:,edit c:,optional: false)
+		if c.err!=0: return 6
+		if sw_len(id)==0: return (as_u64(i)<<32)|4
+		for j in 0..<i:
+			if sw_same(b: s,a: id,d: ids[j]): return (as_u64(i)<<32)|4
+		ids[i]=id
+	for i in 0..<m:
+		for side in 0..<2:
+			let id=ss_string(s:,edit c:,optional: false)
+			if c.err!=0: return 6
+			var found=false
+			for j in 0..<n:
+				if sw_same(b: s,a: id,d: ids[j]):
+					edges[2*i+side]=j
+					found=true
+					break
+			if not found: return (as_u64(i)<<32)|5
+		texts[n+i]=ss_string(s:,edit c:,optional: true)
+		if c.err!=0: return 6
+	if c.p!=s.len: return 6
+	var scene=SsScene(used: 0,labels: 0,fill: 0,dark: 0,stroke: 0,night: 0)
+	var pos: FixedArray[f32,128]=fixed_new()
+	// Up to 64 rectangles, 64 dashed lines and 128 cubic arrows.
+	var r: FixedArray[u32,9000]=fixed_new()
+	let _=ss_nodes(k:,n:,m:,edges: edges.as_slice(),texts: texts.as_slice(),edit pos: pos.as_mut_slice(),edit r: r.as_mut_slice(),edit scene:,edit t: labels)
+	for j in 0..<m:
+		let a=edges[2*j]*2
+		let b=edges[2*j+1]*2
+		let _=ss_edge(k:,j:,sx: pos[a],sy: pos[a+1],ex: pos[b],ey: pos[b+1],text: texts[n+j],edit r: r.as_mut_slice(),edit scene:,edit t: labels)
+	labels[2]=as_u64(scene.labels)
+	let result=vector_try_encode(r: r.as_slice().take(scene.used),edit dst:)
+	if as_u32(result)!=0: return result
+	let err=vector_validate_runtime_wire(dst.take(as_u32(result>>32)))
+	if err!=0: return 100+as_u64(err)
+	return result
+
+@export_abi
+pub fn ss_diagram_lowering_encode_labels_wire(s: Slice[u8],edit labels: Slice[u64],edit dst: Slice[u8]) -> u64:
+	let c=sw_math_codec(src: s,edit t: labels,edit dst:,mode: 1,diagram: true)
+	return (as_u64(c.p)<<32)|as_u64(c.err)

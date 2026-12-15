@@ -1,0 +1,83 @@
+fn replay_gci_pair(d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=d.len/32
+	for i in 0..<n:
+		let r=d.tail(i*32)
+		let code=gci_pair(clip: r.read_u64_le(0), ticks: r.read_u32_le(8), id: r.read_u64_le(12), length: r.read_u32_le(20), weight: f32_from_bits(r.read_u32_le(24)))
+		if code!=r.read_u32_le(28): return false
+	return true
+
+fn gci_min3(n: u32) -> u32:
+	if n>3: return 3
+	return n
+
+fn gci_case(d: Slice[u8], base: u32, row: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let i=base
+	var meta: FixedArray[u64,9]=fixed_new()
+	var poses: FixedArray[u32,20]=fixed_new()
+	var work: FixedArray[u64,3]=fixed_new()
+	let nodes=d.tail(i)
+	let joints=d.tail(i+112)
+	let a=d.tail(i+224)
+	let b=d.tail(i+272)
+	let c=d.tail(i+320)
+	let keys=d.tail(i+368)
+	let blob=keys.take(4032)
+	let n=as_u32(row[i])
+	let count=as_u32(row[i+1])
+	let palette=(row[i+2]&1)!=0
+	var width: u32=48
+	if row[i+2]>=2: width=24
+	let first=row.read_u32_le(i+3)
+	for e in 0..<3:
+		work[e]=0
+		if e<n:
+			meta[e*3]=row.read_u64_le(7+16*e)
+			meta[e*3+1]=as_u64(row.read_u32_le(15+16*e))
+			meta[e*3+2]=as_u64(row.read_u32_le(19+16*e))
+	let at=7+16*gci_min3(n)
+	let size=count*10
+	for k in 0..<20:
+		if k>=size: break
+		poses[k]=0
+		if k%10>=6: poses[k]=0x3f800000
+	let dst=poses.as_mut_slice()
+	let result=gci_sample(nodes: nodes.take(112), joints: joints.take(112), d0: a.take(48), k0: blob, d1: b.take(48), k1: blob, d2: c.take(width), k2: blob, entries: meta.as_slice(), n:, first:, palette:, edit poses: dst.take_mut(size), edit work: work.as_mut_slice())
+	if result!=as_u32(row[at]): return 0
+	for k in 0..<3:
+		if work[k]!=row.read_u64_le(at+1+8*k): return 0
+	for k in 0..<20:
+		if k>=size: break
+		if dst[k]!=row.read_u32_le(at+25+4*k): return 0
+	return at+25+4*size
+
+fn gci_short_inputs(d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64,2]=fixed_new()
+	var poses: FixedArray[u32,10]=fixed_new()
+	var work: FixedArray[u64,3]=fixed_new()
+	poses[0]=42
+	let none=d.take(0)
+	let nodes=d.take(56)
+	let dir=d.tail(224)
+	// The first joint names node one, just past a one-node skeleton.
+	var joint: FixedArray[u8,56]=fixed_new()
+	joint[0]=1
+	for i in 0..<2:
+		let code=gci_sample(nodes:, joints: joint.as_slice(), d0: dir.take(24), k0: none, d1: none, k1: none, d2: none, k2: none, entries: meta.as_slice(), n: i, first: 0, palette: i==0, edit poses: poses.as_mut_slice(), edit work: work.as_mut_slice())
+		if code!=3-i or poses[0]!=42: return false
+	return true
+
+fn replay_gci_samples(d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gci_short_inputs(d): return false
+	var i: u32=0
+	for interp in 0..<3:
+		let group=d.tail(i)
+		i+=4400
+		for j in 0..<23:
+			let size=gci_case(d: group, base: 0, row: d.tail(i))
+			if size==0: return false
+			i+=size
+	return i==d.len

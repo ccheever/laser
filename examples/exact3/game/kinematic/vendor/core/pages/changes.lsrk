@@ -1,0 +1,71 @@
+// Merge ordered cursors. A map with rows may skip a shared directory
+// only when it also shares its row root. A set has no such constraint.
+// max_keys=1 suffices for equality and first difference. The count is
+// the number emitted. A short output loan returns a full status.
+record GcPagesDelta:
+	count: u32
+	status: u32
+	visits: u64
+	probes: u64
+
+@export_abi
+pub fn gc_paged_map_changes(p: Slice[u64], now, was: GcPagedMap, edit keys: Slice[u64], max_keys: u32) -> GcPagesDelta:
+	facets fuel
+	var x: FixedArray[u32, 40]=fixed_new()
+	var y: FixedArray[u32, 40]=fixed_new()
+	var delta=GcPagesDelta(count: 0, status: 0, visits: 0, probes: 0)
+	if (now.rows==0)!=(was.rows==0) or gc_paged_map_len(p:, h: now.index)>4294967295 or gc_paged_map_len(p:, h: was.index)>4294967295:
+		delta.status=3
+		return delta
+	let share=now.rows==0 or gc_pages_same(left: p, right: p, a: now.rows, b: was.rows, shared: true)
+	if gc_pages_same(left: p, right: p, a: now.index, b: was.index, shared: share): return delta
+	let first=gc_paged_map_iter(p:, m: now, edit path: x.as_mut_slice())
+	let other=gc_paged_map_iter(p:, m: was, edit path: y.as_mut_slice())
+	delta.visits=as_u64(first.visits)+as_u64(other.visits)
+	let empty=GcPagesRead(key: 0, slot: 0, kind: 0, visits: 0)
+	while delta.count<max_keys:
+		let l=gc_pages_head(p:, path: x.as_slice())
+		let r=gc_pages_head(p:, path: y.as_slice())
+		let order=gc_pages_order(x: l.key, y: r.key)
+		let action=gc_pages_merge(left: p, right: p, x: x.as_slice(), y: y.as_slice(), shared: share, order:)
+		if action==0: break
+		if action==4:
+			let _=gc_pages_step(p:, edit path: x.as_mut_slice(), action: 2, reseek: false)
+			let _=gc_pages_step(p:, edit path: y.as_mut_slice(), action: 2, reseek: false)
+			continue
+		var a=empty
+		var b=empty
+		if (action&1)!=0: a=gc_pages_step(p:, edit path: x.as_mut_slice(), action: 1, reseek: false)
+		if (action&2)!=0: b=gc_pages_step(p:, edit path: y.as_mut_slice(), action: 1, reseek: false)
+		delta.visits=delta.visits+as_u64(a.visits)+as_u64(b.visits)
+		if a.kind!=1 and b.kind!=1: continue
+		delta.probes=delta.probes+1
+		var key=a.key
+		if a.kind!=1: key=b.key
+		if a.kind==1 and b.kind==1:
+			let va=gc_pages_at(p:, m: now, r: a)
+			let vb=gc_pages_at(p:, m: was, r: b)
+			if va.slot==vb.slot and va.key==vb.key: continue
+		if delta.count>=keys.len:
+			delta.status=2
+			return delta
+		keys[delta.count]=key
+		delta.count=delta.count+1
+	return delta
+
+fn gc_paged_map_first_difference(p: Slice[u64], now, was: GcPagedMap) -> GcPagesRead:
+	var key: FixedArray[u64, 1]=fixed_new()
+	let r=gc_paged_map_changes(p:, now:, was:, edit keys: key.as_mut_slice(), max_keys: 1)
+	if r.status!=0: return GcPagesRead(key: 0, slot: 0, kind: 3, visits: 0)
+	return GcPagesRead(key: key[0], slot: 0, kind: r.count, visits: 0)
+
+fn gc_paged_map_equal(p: Slice[u64], now, was: GcPagedMap) -> bool:
+	if gc_paged_map_len(p:, h: now.index)!=gc_paged_map_len(p:, h: was.index): return false
+	let first=gc_paged_map_first_difference(p:, now:, was:)
+	return first.kind==0
+
+fn gc_paged_resource_paged_hash(edit p: Slice[u64], m: GcPagedMap, layout: u32, cached: bool) -> GcPagesRead:
+	return gc_paged_map_digest(edit p:, m:, layout:, cached:)
+
+fn gc_paged_resource_paged_difference(p: Slice[u64], now, was: GcPagedMap) -> GcPagesRead:
+	return gc_paged_map_first_difference(p:, now:, was:)

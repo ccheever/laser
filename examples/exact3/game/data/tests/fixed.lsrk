@@ -41,3 +41,20 @@ pub fn test_gd_raise() -> bool:
 	let x=gd_clamp32(x: 0x80000000, lo: 0, hi: 0)
 	let y=gd_clamp64(x: 0, lo: 1, hi: 0)
 	return x.bits==0x80000000 and x.code==0 and y.code==11
+
+@export_abi
+pub fn test_gd_last() -> bool:
+	var slot: FixedArray[u8, 1024]=fixed_new()
+	var data: FixedArray[u8, 1024]=fixed_new()
+	let lock=gd_last(state: gd_reader(), event: 0, data: b"", edit slot: slot.as_mut_slice())
+	let denied=gd_last(state: lock, event: 2, data: b"", edit slot: slot.as_mut_slice())
+	if denied.tag!=4 or denied.written!=0: return false
+	let start=gd_last(state: lock, event: 1, data: b"", edit slot: slot.as_mut_slice())
+	let full=gd_last(state: start, event: 3, data: data.as_slice(), edit slot: slot.as_mut_slice())
+	if full.pos!=1024 or full.written!=0 or full.tag!=2: return false
+	let done=gd_last(state: full, event: 4, data: b"", edit slot: slot.as_mut_slice())
+	if done.written!=1024 or done.tag!=3: return false
+	let over=gd_last(state: full, event: 3, data: b"x", edit slot: slot.as_mut_slice())
+	if over.written!=5 or over.tag!=3 or not slot.eq_at(0,b"E0002"): return false
+	let trap=gd_last(state: over, event: 5, data: b"", edit slot: slot.as_mut_slice())
+	return trap.tag==4 and trap.written==5

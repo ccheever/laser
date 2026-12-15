@@ -1,0 +1,233 @@
+const SR_VALUES: u64=9223372036854775808
+
+fn sr_resource(list: Arena[srResource], id: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<list.len:
+		let item=list.at(i)
+		if item.id==id: return i
+	return SR_NONE
+
+fn sr_apart(list: Arena[srResource], ranges: Arena[srRange], values: bool) -> bool:
+	facets no_gc, fuel
+	for i in 0..<ranges.len:
+		let a=ranges.at(i)
+		let index=sr_resource(list: list, id: a.id)
+		if index==SR_NONE: return false
+		let f=list.at(index)
+		if (f.end>=SR_VALUES)!=values: return false
+		if values and (a.size==0 or a.size>4194304): return false
+		let limit=f.end&(~SR_VALUES)
+		if a.kind!=1:
+			if a.offset<4096 or a.offset>limit or a.size>limit-a.offset: return false
+		for j in 0..<i:
+			let d=ranges.at(j)
+			if a.id==d.id and a.offset<d.offset+d.size and d.offset<a.offset+a.size: return false
+	for i in 0..<list.len:
+		let f=list.at(i)
+		if not values and i!=0:
+			let prev=list.at(i-1)
+			if prev.id>=f.id: return false
+		if (f.end>=SR_VALUES)==values:
+			var total: u64=0
+			for j in 0..<ranges.len:
+				let r=ranges.at(j)
+				if r.id==f.id and r.kind!=2: total+=r.size
+			if total!=f.referenced: return false
+	return true
+
+fn sr_intervals(b: Arena[u8], parts: Arena[srPart]) -> bool:
+	facets no_gc, fuel
+	let length=parts.len
+	for i in 0..<length:
+		let a=parts.at(i)
+		if sr_cmp(b: b, p: a.first, n: a.n, q: a.last, m: a.m)==2: return false
+		if i!=0:
+			let prev=parts.at(i-1)
+			if prev.run==a.run and sr_cmp(b: b, p: prev.last, n: prev.m, q: a.first, m: a.n)!=0: return false
+	return true
+
+fn sr_resource_at(b: Arena[u8], p: u32) -> srResource:
+	facets no_gc
+	return srResource(id: sr32(b: b, p: p),identity: sr64(b: b, p: p+4),end: sr64(b: b, p: p+12),referenced: sr64(b: b, p: p+20),base: 0,size: 0)
+
+fn sr_task(b: Arena[u8], p,level,first: u32, check: bool) -> srTask:
+	facets no_gc
+	return srTask(file: sr32(b: b, p: p),offset: sr64(b: b, p: p+4),sum: sr32(b: b, p: p+12),level: level,first: first,check: check)
+
+// DFS with reverse child push preserves the reference's traversal order.
+// List pages precede header validation. Table pages require a listed file.
+fn sr_tree(b: Arena[u8], files: Arena[srFile], root, at, run: u32, overflow: bool, edit list: Arena[srResource], edit ranges: Arena[srRange], edit parts: Arena[srPart]) -> u32:
+	facets no_gc, fuel
+	var stack: Arena[srTask]=arena_new(0)
+	if not stack.push(sr_task(b: b, p: at, level: SR_NONE, first: 0, check: false)): return SR_SPACE
+	while stack.len>0:
+		let top=stack.len-1
+		let t=stack.at(top)
+		stack.pop()
+		let f=sr_file(files: files, id: t.file, kind: 114)
+		if f.size<4096 or t.offset>as_u64(f.size-4096): return SR_INDEX
+		let page=f.base+as_u32(t.offset)
+		if sr32(b: b, p: page+4092)!=t.sum or not sr_sealed(b: b, p: page, end: page+4096): return SR_INDEX
+		var level=as_u32(b.at(page))
+		let count=sr16(b: b, p: page+2)
+		var kind: u32=1
+		var p=page+60
+		if overflow:
+			if level<64 or level>72 or b.at(page+1)!=0 or count==0: return SR_INDEX
+			if sr_cmp(b: b, p: page+4, n: 16, q: root+16, m: 16)!=1: return SR_INDEX
+			level-=64
+			kind=2
+			p=page+20
+		else:
+			let index=sr_resource(list: list, id: t.file)
+			if index==SR_NONE or t.offset<4096 or level>32: return SR_INDEX
+			let info=list.at(index)
+			if t.offset+4096>(info.end&(~SR_VALUES)): return SR_INDEX
+		if t.level!=SR_NONE and t.level!=level: return SR_INDEX
+		if not ranges.push(srRange(id: t.file,offset: t.offset,size: 4096,kind: kind)): return SR_SPACE
+		let end=page+4092
+		let start=stack.len
+		for i in 0..<count:
+			if overflow:
+				if end-p<20: return SR_INDEX
+				let first=sr32(b: b, p: p)
+				if i==0 and t.check and t.first!=first: return SR_INDEX
+				if level==0:
+					if end-p<28: return SR_INDEX
+					if not list.push(sr_resource_at(b: b, p: p)): return SR_SPACE
+					p+=28
+				else:
+					if not stack.push(sr_task(b: b, p: p+4, level: level-1, first: first, check: true)): return SR_SPACE
+					p+=20
+			else:
+				if end-p<2: return SR_INDEX
+				let n=sr16(b: b, p: p)
+				let first=p+2
+				if n>end-first: return SR_INDEX
+				p=first+n
+				if level==0:
+					if end-p<2: return SR_INDEX
+					let m=sr16(b: b, p: p)
+					let last=p+2
+					if m>end-last or end-last-m<76: return SR_INDEX
+					p=last+m
+					let a=srPart(run: run,first: first,n: n,last: last,m: m,file: sr32(b: b, p: p),offset: sr64(b: b, p: p+4),size: sr32(b: b, p: p+12),sum: sr32(b: b, p: p+16),rows: sr64(b: b, p: p+20),deletes: sr64(b: b, p: p+28),values: sr64(b: b, p: p+60),named: sr64(b: b, p: p+68))
+					if not parts.push(a) or not ranges.push(srRange(id: a.file,offset: a.offset,size: as_u64(a.size),kind: 0)): return SR_SPACE
+					p+=76
+				else:
+					if end-p<72: return SR_INDEX
+					if not stack.push(sr_task(b: b, p: p, level: level-1, first: 0, check: false)): return SR_SPACE
+					p+=72
+		if overflow and not sr_zero(b: b, p: p, end: end): return SR_INDEX
+		let finish=stack.len
+		let amount=(finish-start)/2
+		for j in 0..<amount:
+			let x=start+j
+			let y=finish-1-j
+			let a=stack.at(x)
+			let d=stack.at(y)
+			stack[x]=d
+			stack[y]=a
+	return 0
+
+fn sr_take_part(b: Arena[u8], list: Arena[srResource], a: srPart, commit: u64, edit values: Arena[srRange], edit rows: Arena[srRow]) -> u32:
+	facets no_gc, fuel
+	let i=sr_resource(list: list, id: a.file)
+	if i==SR_NONE or a.size<60: return SR_FOOTER
+	let file=list.at(i)
+	let p=file.base+as_u32(a.offset)
+	let end=p+a.size
+	if sr32(b: b, p: end-4)!=a.sum or not sr_sealed(b: b, p: end-40, end: end): return SR_FOOTER
+	var own: Arena[srRow]=arena_new(0)
+	var bound=commit
+	let f=srFile(id: a.file,base: p,size: a.size,kind: 114)
+	let status=sr_run(b: b, f: f, stated: a.sum, place: 0, oldest: false, summed: true, edit bound: bound, edit rows: own)
+	if status!=0: return status
+	var n: u64=0
+	var dead: u64=0
+	var total: u64=0
+	var named: u64=0
+	var last=false
+	for j in 0..<own.len:
+		let r=own.at(j)
+		let lo=sr_cmp(b: b, p: r.key, n: r.n, q: a.first, m: a.n)
+		let hi=sr_cmp(b: b, p: r.key, n: r.n, q: a.last, m: a.m)
+		if lo==0 or hi==2: continue
+		if n==0 and lo!=1: return SR_FOOTER
+		last=hi==1
+		n+=1
+		if r.size==SR_NONE: dead+=1
+	if not last or n!=a.rows or dead!=a.deletes: return SR_FOOTER
+	for j in 0..<own.len:
+		var r=own.at(j)
+		if sr_cmp(b: b, p: r.key, n: r.n, q: a.first, m: a.n)==0 or sr_cmp(b: b, p: r.key, n: r.n, q: a.last, m: a.m)==2: continue
+		if r.pointer:
+			let id=sr32(b: b, p: r.value)
+			let at=sr64(b: b, p: r.value+4)
+			let length=sr32(b: b, p: r.value+12)
+			let sum=sr32(b: b, p: r.value+16)
+			let idx=sr_resource(list: list, id: id)
+			if idx==SR_NONE or length==0 or length>SR_BATCH: return SR_BLOCK
+			let v=list.at(idx)
+			if at>as_u64(v.size) or length>v.size-as_u32(at): return SR_BLOCK
+			r.value=v.base+as_u32(at)
+			r.size=length
+			if sr_crc(b: b, p: r.value, end: r.value+length, poly: SR_C)!=sum: return SR_BLOCK
+			if not values.push(srRange(id: id,offset: at,size: as_u64(length),kind: 0)): return SR_SPACE
+			total+=as_u64(length)
+			named=named|(as_u64(1)<<as_u64(id%64))
+		if not sr_put(b: b, edit rows: rows, r: r, replace: false): return SR_SPACE
+	if total!=a.values or named!=a.named: return SR_FOOTER
+	return 0
+
+fn sr_parts(b: Arena[u8], files: Arena[srFile], root: u32, edit rows: Arena[srRow], edit ids: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	var list: Arena[srResource]=arena_new(0)
+	var parts: Arena[srPart]=arena_new(0)
+	var ranges: Arena[srRange]=arena_new(0)
+	var values: Arena[srRange]=arena_new(0)
+	let count=sr32(b: b, p: root+248)
+	for i in 0..<count:
+		if not list.push(sr_resource_at(b: b, p: root+252+i*28)): return SR_SPACE
+	let used=root+252+count*28
+	if not sr_zero(b: b, p: used, end: root+4092):
+		let status=sr_tree(b: b, files: files, root: root, at: used, run: 0, overflow: true, edit list: list, edit ranges: ranges, edit parts: parts)
+		if status!=0: return status
+		if list.len-count!=sr32(b: b, p: used+16): return SR_INDEX
+		let n=list.len
+		for i in 1..<n:
+			var j=i
+			let r=list.at(i)
+			while j>0:
+				let old=list.at(j-1)
+				if old.id<=r.id: break
+				list[j]=old
+				j-=1
+			list[j]=r
+	let total=list.len
+	for i in 0..<total:
+		var info=list.at(i)
+		let f=sr_file(files: files, id: info.id, kind: 114)
+		if f.kind==SR_NONE: return SR_MISSING
+		let p=f.base
+		if f.size<64 or as_u64(f.size)<(info.end&(~SR_VALUES)): return SR_HEADER
+		if not sr_checked_header(b: b, p: p, signature: 0x0c030002) or not sr_closed(b: b, p: p, end: p+64): return SR_HEADER
+		if as_u64(b.at(p+16))!=(info.end>>63) or not sr_zero(b: b, p: p+17, end: p+36): return SR_HEADER
+		if sr_cmp(b: b, p: p+36, n: 16, q: root+16, m: 16)!=1 or sr64(b: b, p: p+52)!=info.identity: return SR_HEADER
+		info.base=p
+		info.size=f.size
+		list[i]=info
+	for i in 0..<6:
+		let at=root+152+i*16
+		let id=sr32(b: b, p: at)
+		if id==0: break
+		if not ids.push(id): return SR_SPACE
+		let status=sr_tree(b: b, files: files, root: root, at: at, run: i, overflow: false, edit list: list, edit ranges: ranges, edit parts: parts)
+		if status!=0: return status
+	if not sr_intervals(b: b, parts: parts) or not sr_apart(list: list, ranges: ranges, values: false): return SR_FOOTER
+	let length=parts.len
+	for i in 0..<length:
+		let status=sr_take_part(b: b, list: list, a: parts.at(i), commit: sr64(b: b, p: root+144), edit values: values, edit rows: rows)
+		if status!=0: return status
+	if not sr_apart(list: list, ranges: values, values: true): return SR_FOOTER
+	return 0

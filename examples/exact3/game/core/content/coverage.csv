@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/authoring.rs,660,src,partial,3,authoring.lsrk command_value.lsrk,Eligibility and node matching and command checks and encoding with both name modes. Rust reflects game types and assembles the object graph.
+game/core/src/authoring/command_value.rs,149,src,complete,3,command_value.lsrk display.lsrk,All shape and byte checks plus exact field paths and real and integer diagnostics. Adapter supplies descriptions and buffer loans.
+game/core/src/content.rs,671,src,partial,3,content.lsrk look_rows.lsrk,Registration descriptors and source storage and checks and reuse and queue selection. Standalone Blob session and u32 publication at rung 2. Rust retains game callbacks and typed roots.
+game/core/src/look_read.rs,113,src,partial,3,look_read.lsrk look_rows.lsrk,Bake and declaration checks plus provider and row selection and dependency decisions. Rust supplies generic Data decoding and scope delivery.
+game/core/src/look_rows.rs,313,src,partial,3,look_rows.lsrk,Sorted byte directory and change set and part decoding checks and reader lookup. Rust retains typed rows and arbitrary reader codecs.
+game/core/tests/content.rs,530,test,partial,3,content.lsrk oracle/content.rs,All 19 passed. 18 reached K. Opening the no-content game checkpoint stays entirely in Rust.
+game/core/tests/content_initialisers.rs,859,test,replayed,3,content.lsrk oracle/content_initialisers.rs,All 27 passed with runtime K calls. Includes refusal and restore and shared-digest workload. Callbacks and histories remain Rust.
+game/core/tests/look_bake.rs,230,test,replayed,3,look_read.lsrk authoring.lsrk oracle/look_bake.rs,All 4 passed with runtime K calls including omitted assets and undeclared keys.
+game/core/tests/look_rows.rs,195,test,replayed,3,look_rows.lsrk look_read.lsrk oracle/look_rows.rs,All 5 passed with runtime K calls including replacement and collision and retained scopes.

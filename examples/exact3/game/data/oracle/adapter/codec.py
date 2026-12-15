@@ -1,0 +1,74 @@
+# Run in the overlay builder. Only the scratch paths are writable here.
+p=source/'codec.rs'
+s=p.read_text()
+s=body(s,'pub fn take(&mut self, n:', '''let span=self.gd_span(0,n)?;
+    Ok(span)''')
+for name,op in [('len',1),('count',2)]:
+    s=body(s,f'pub fn {name}(&mut self) -> Result<usize,',f'''let value=gd_ffi::gd_boundary(self.bytes,self.at as u32,{op},0).unwrap();
+    self.at=value.pos as usize;
+    status(value)?;
+    Ok(value.written as usize)''')
+s=body(s,'pub fn bool(&mut self) -> Result<bool,','''let result=gd_ffi::gd_inspect(self.bytes,0,self.at as u32).unwrap();
+    self.at=result.pos as usize;
+    status(result)?;
+    Ok(result.ty!=0)''')
+s=body(s,'pub fn bytes(&mut self) -> Result<','self.gd_span(3,0)')
+s=body(s,'pub fn str(&mut self) -> Result<','Ok(std::str::from_utf8(self.gd_span(4,0)?).unwrap())')
+s=body(s,'pub fn finish(&self) -> Result<(),','status(gd_ffi::gd_boundary(self.bytes,self.at as u32,6,0).unwrap())')
+s=s.replace('bytes: self.bytes()?,','bytes: self.gd_span(5,0)?,')
+s+="""
+impl<'a> Reader<'a>{
+    fn gd_span(&mut self,op:u32,n:usize)->Result<&'a[u8],DecodeError>{
+        let span=gd_ffi::gd_boundary(self.bytes,self.at as u32,op,n as u64).unwrap();
+        self.at=span.pos as usize;
+        status(span)?;
+        Ok(&self.bytes[self.at-span.written as usize..self.at])
+    }
+}
+"""
+for name,kind,arg in [('raw',0,'bytes'),('bytes',1,'bytes'),('str',2,'s.as_bytes()')]:
+    s=body(s,f'pub fn {name}(&mut self, ',f'''let data={arg};
+    let start=self.bytes.len();
+    self.bytes.resize(start+data.len()+{0 if kind==0 else 4},0);
+    let n=gd_ffi::gd_append(&mut self.bytes[start..],data,{kind}).unwrap();
+    assert_eq!(n as usize,self.bytes.len()-start);''')
+s=body(s,'fn close_section(&mut self, at:', '''let end=self.bytes.len() as u32;
+    assert!(gd_ffi::gd_section_size(&mut self.bytes,at as u32,end).unwrap());''')
+s=body(s,'fn fmt(&self, f:', '''use DecodeError::*;
+    let mut r=gd_ffi::GDReader::default();
+    let mut reason="";
+    r.code=match *self{
+      End{at}=>{r.at=at as u32;1},
+      Invalid{at,what}=>{r.at=at as u32;reason=what;2},
+      UnknownField{ty,tag}=>{r.ty=ty;r.tag=tag;3},
+      MissingField{ty,tag}=>{r.ty=ty;r.tag=tag;4},
+      UnknownVariant{ty,tag}=>{r.ty=ty;r.tag=tag;5},
+      TooLong{capacity,len}=>{r.at=capacity as u32;r.why=len as u32;6},
+      Reshaped{ty}=>{r.ty=ty;7},
+    };
+    let mut buf=vec![0;256+reason.len()];
+    let len=gd_ffi::gd_describe(&r,reason.as_bytes(),&mut buf).unwrap();
+    f.write_str(std::str::from_utf8(&buf[..len as usize]).unwrap())''')
+s=s.replace('pub struct Wire {','pub struct Wire {\n    table:Vec<u64>,\n    skips:Vec<crate::Shape>,')
+s=body(s,'pub fn record_fields(','''let mut ids=Vec::with_capacity(fields.len()*2);
+    for field in fields{
+        ids.push(field.tag as u64);
+        let id=field.skip.as_ref().map_or(0,|shape|{
+            let slot=self.skips.iter().position(|x|x==shape).unwrap_or_else(||{
+                self.skips.push(shape.clone());self.skips.len()-1
+            });
+            slot as u64+1
+        });
+        ids.push(id);
+    }
+    let n=self.table.len();
+    self.table.resize(n+2+ids.len(),0);
+    let r=gd_ffi::gd_wire_add(&mut self.table,n as u32,ty,&ids).unwrap();
+    self.table.truncate(r.written as usize);
+    status(r)?;
+    if self.table.len()!=n{self.records.push((ty,fields.into()));}
+    Ok(())''')
+s=body(s,'pub fn saved_fields(','''let wire=self.wire?;
+    let i=gd_ffi::gd_wire_lookup(&wire.table,ty).unwrap();
+    wire.records.get(i as usize).map(|entry|entry.1.clone())''')
+p.write_text(s)

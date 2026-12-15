@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-source /Users/ccheever/k-port/lanes/base/lane-env.sh
 cd "$(dirname "$0")"
-export TMPDIR="$LANE_ROOT/scratch"
-exec python3 oracle/run.py "$@"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+export PYTHONOPTIMIZE=0
+exec python3 -B oracle/run.py "$@"

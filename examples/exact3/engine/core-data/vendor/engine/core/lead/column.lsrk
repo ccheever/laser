@@ -1,0 +1,96 @@
+// Directory word zero is the discarded-page chain. Remaining entries
+// map logical pages to stable arena indices. T is a u64 value or pool ID.
+// Never borrow an address across growth. An absent row uses CORE_NO_SLOT.
+fn core_paged_column_default() -> CoreColumnCell:
+	facets no_gc
+	return CoreColumnCell(generation: 0, value: 0, present: false)
+
+fn core_pages_get(directory: Arena[u32], slot: u32) -> u32:
+	facets no_gc
+	if slot>=CORE_SLOT_LIMIT: return CORE_NO_SLOT
+	let p=1+slot/CORE_PAGE_SIZE
+	if p>=directory.len: return CORE_NO_SLOT
+	let base=directory.at(p)
+	if base==CORE_NO_SLOT: return CORE_NO_SLOT
+	return base+slot%CORE_PAGE_SIZE
+
+fn core_pages_ensure(edit directory: Arena[u32], edit cells: Arena[CoreColumnCell], slot: u32) -> u32:
+	facets no_gc, fuel
+	if slot>=CORE_SLOT_LIMIT: return CORE_ALLOCATION_REFUSED
+	let p=1+slot/CORE_PAGE_SIZE
+	let start=directory.len
+	let end=p+1
+	for i in start..<end:
+		if not directory.push(CORE_NO_SLOT): return CORE_ALLOCATION_REFUSED
+	if directory.at(p)!=CORE_NO_SLOT: return CORE_OK
+	let empty=core_paged_column_default()
+	let free=directory.at(0)
+	if free!=CORE_NO_SLOT:
+		let head=cells.at(free)
+		directory[0]=head.generation
+		for i in 0..<CORE_PAGE_SIZE:
+			cells[free+i]=empty
+		directory[p]=free
+		return CORE_OK
+	let base=cells.len
+	for i in 0..<CORE_PAGE_SIZE:
+		if not cells.push(empty):
+			while cells.len>base:
+				cells.pop()
+			return CORE_ALLOCATION_REFUSED
+	directory[p]=base
+	return CORE_OK
+
+fn core_pages_discard_page(edit directory: Arena[u32], edit cells: Arena[CoreColumnCell], slot: u32) -> u32:
+	facets no_gc
+	let index=core_pages_get(directory:, slot:)
+	if index==CORE_NO_SLOT: return CORE_OUT_OF_BOUNDS
+	let base=index-slot%CORE_PAGE_SIZE
+	cells[base]=CoreColumnCell(generation: directory.at(0), value: 0, present: false)
+	directory[0]=base
+	directory[1+slot/CORE_PAGE_SIZE]=CORE_NO_SLOT
+	return CORE_OK
+
+fn core_paged_column_get(directory: Arena[u32], cells: Arena[CoreColumnCell], id: CoreSlotId) -> CoreColumnRead:
+	facets no_gc
+	let i=core_pages_get(directory:, slot: id.slot)
+	if i!=CORE_NO_SLOT:
+		let cell=cells.at(i)
+		if cell.present and cell.generation==id.generation:
+			return CoreColumnRead(value: cell.value, present: true)
+	return CoreColumnRead(value: 0, present: false)
+
+fn core_paged_column_insert(edit directory: Arena[u32], edit cells: Arena[CoreColumnCell], id: CoreSlotId, value: u64) -> u32:
+	facets no_gc, fuel
+	let status=core_pages_ensure(edit directory:, edit cells:, slot: id.slot)
+	if status!=0: return status
+	let i=core_pages_get(directory:, slot: id.slot)
+	if i==CORE_NO_SLOT: return CORE_OUT_OF_BOUNDS
+	let old=cells.at(i)
+	if old.present and old.generation!=id.generation: return CORE_STALE_SLOT
+	cells[i]=CoreColumnCell(generation: id.generation, value:, present: true)
+	return CORE_OK
+
+fn core_paged_column_remove(directory: Arena[u32], edit cells: Arena[CoreColumnCell], id: CoreSlotId) -> CoreColumnRead:
+	facets no_gc
+	let old=core_paged_column_get(directory:, cells:, id:)
+	if old.present:
+		let i=core_pages_get(directory:, slot: id.slot)
+		cells[i]=core_paged_column_default()
+	return old
+
+owner CorePagedColumn:
+	directory: Arena[u32]=arena_new(0)
+	cells: Arena[CoreColumnCell]=arena_new(0)
+
+	fn get(id: CoreSlotId) -> CoreColumnRead:
+		facets no_gc
+		return core_paged_column_get(directory:, cells:, id:)
+
+	fn insert(id: CoreSlotId, value: u64) -> u32:
+		facets no_gc, fuel
+		return core_paged_column_insert(edit directory:, edit cells:, id:, value:)
+
+	fn remove(id: CoreSlotId) -> CoreColumnRead:
+		facets no_gc
+		return core_paged_column_remove(directory:, edit cells:, id:)

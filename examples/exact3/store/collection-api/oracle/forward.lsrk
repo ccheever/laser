@@ -1,0 +1,72 @@
+fn ca_feed_record(edit h: Slice[u64], state: u32, s: Slice[u8], width: u32, edit at: u32, edit fields: u32) -> bool:
+	for j in 0..<width:
+		let start=at
+		if s[at]==4: at+=1
+		if s[at]==5: at+=4+s.read_u32_le(at+1)
+		at+=1
+		fields+=1
+		let data=s.tail(start)
+		if ca_view_field(edit h:, state:, present: true, input: data.take(at-start))==0: return false
+	if h[1]!=0: return false
+	if ca_view_field(edit h:, state:, present: false, input: s)==0: return false
+	return true
+
+fn ca_forward_case(x, y: Slice[u8], e: u32, edit h: Slice[u64], edit dst: Slice[u8]) -> bool:
+	if not ca_init(edit h:): return false
+	var a: FixedArray[u32, 256]=fixed_new()
+	let n=x.read_u32_le(0)
+	for j in 0..<n: a[j]=x.read_u32_le(4+j*4)
+	let all=a.as_slice()
+	let d=ca_catalog(edit h:, spec: all.take(n))
+	let c=as_u32(h[as_u32(h[d+1])+1])
+	let input=x.tail(4+n*4)
+	let plan=ca_plan(edit h:, c:, served: input.read_u32_le(0)!=0, number: input.read_u32_le(4))
+	let s=input.tail(8)
+	let mark=h[0]
+	let state=ca_view_start(edit h:, plan:, flat: false, list: s[0]==1)
+	var rows: u32=0
+	var fields: u32=0
+	var at: u32=5
+	let count=s.read_u32_le(1)
+	for i in 0..<count:
+		rows+=1
+		if ca_view_row(edit h:, state:, present: true, record: s[at]==2)==0: break
+		let width=s.read_u32_le(at+1)
+		at+=5
+		if not ca_feed_record(edit h:, state:, s:, width:, edit at:, edit fields:): break
+	if h[1]==0:
+		let end=ca_view_row(edit h:, state:, present: false, record: false)
+	if h[1]!=as_u64(e) or rows!=y.read_u32_le(0) or fields!=y.read_u32_le(4): return false
+	if e!=0: return h[0]==mark and h[2]==as_u64(y.read_u32_le(8)) and h[3]==as_u64(y.read_u32_le(12))
+	var w=CaWriter(pos: 0, error: 0)
+	if not ca_write_rows(h:, edit dst:, edit w:, v: h[state+11]): return false
+	if w.pos+8!=y.len: return false
+	return dst.len>=w.pos and dst.eq_at(0, y.tail(8))
+
+pub fn test_ca_shared_bucket_keeps_distinct_second_fields() -> bool:
+	var heap: FixedArray[u64, 128]=fixed_new()
+	let h=heap.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let table=ca_table_empty(edit h:, count: 1)
+	let slots=ca_vec(edit h:, n: 2)
+	h[slots+1]=0
+	h[slots+2]=1
+	for i in 0..<3:
+		let fields=ca_vec(edit h:, n: 2)
+		let x=ca_pair(edit h:, a: 2, b: 1)
+		let y=ca_pair(edit h:, a: 4, b: as_u64(i!=0))
+		h[fields+1]=as_u64(x)
+		h[fields+2]=as_u64(y)
+		if ca_remember(edit h:, table:, slots:, fields:)!=(i!=2): return false
+	return true
+
+fn ca_message_case(x, y: Slice[u8], edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:): return false
+	var r=CaReader(pos: 28, end: x.len)
+	let app=ca_get_blob(edit h:, s: x, edit r:, text: true)
+	let name=ca_get_blob(edit h:, s: x, edit r:, text: true)
+	let p=ca_message(edit h:, code: x.read_u32_le(0), a: ca_word(s: x, i: 4), b: ca_word(s: x, i: 12), c: ca_word(s: x, i: 20), app: as_u32(app), name: as_u32(name))
+	if p==0 or h[p]!=as_u64(y.len): return false
+	for i in 0..<y.len:
+		if ca_byte(h:, p:, i:)!=y[i]: return false
+	return true

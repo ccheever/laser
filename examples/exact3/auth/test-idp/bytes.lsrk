@@ -1,0 +1,70 @@
+const id_max: u32=16384
+const id_alphabet: Slice[u8]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+const id_hex: Slice[u8]=b"0123456789ABCDEF"
+
+fn id_equal(s, value: Slice[u8]) -> bool:
+	return base_compare(a: s, b: value)==0
+
+fn id_ci(s, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=value.len: return false
+	for i in 0..<s.len:
+		var a=s[i]
+		var b=value[i]
+		if a>=65 and a<=90: a+=32
+		if b>=65 and b<=90: b+=32
+		if a!=b: return false
+	return true
+
+fn id_at(s: Slice[u8], start: u32, c: u8) -> u32:
+	facets no_gc, fuel
+	for i in start..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+fn id_alpha(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn id_alnum(c: u8) -> bool:
+	return id_alpha(c) or (c>=48 and c<=57)
+
+fn id_put(edit d: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p>d.len or s.len>d.len-p: return 0
+	for i in 0..<s.len:
+		d[p+i]=s[i]
+	return p+s.len
+
+fn id_word(edit d: Slice[u8], p, x: u32) -> u32:
+	for i in 0..<4:
+		d[p+i]=as_u8(x>>(8*i))
+	return p+4
+
+fn id_num(edit d: Slice[u8], p: u32, x: u64) -> u32:
+	facets no_gc, fuel
+	let n=base_digits(bits: x, is_signed: false, edit dst: d.tail_mut(p))
+	if n<0: return 0
+	return p+as_u32(n)
+
+fn id_quote(edit d: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=base_quote(s:, edit dst: d.tail_mut(p))
+	if n<0: return 0
+	return p+as_u32(n)
+
+fn id_encode(edit d: Slice[u8], start: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=start
+	for i in 0..<s.len:
+		let c=s[i]
+		if id_alnum(c) or c==42 or c==45 or c==46 or c==95:
+			d[p]=c
+		else if c==32:
+			d[p]=43
+		else:
+			d[p]=37
+			d[p+1]=id_hex[as_u32(c)>>4]
+			d[p+2]=id_hex[as_u32(c)&15]
+			p+=2
+		p+=1
+	return p

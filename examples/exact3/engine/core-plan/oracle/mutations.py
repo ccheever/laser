@@ -1,0 +1,106 @@
+# Each edit must compile, then lose a three-arm parity test.
+EDITS={
+    'generation_start':('s.estimate=estimate','s.estimate=0'),
+    'duplicate':('msg[8]=as_u64(i)\n\t\t\treturn 3','msg[8]=as_u64(i)\n\t\t\treturn 4'),
+    'existing':('hash:)!=CP_MISS: return 3','hash:)!=CP_MISS: return 4'),
+    'position':('return p-s.base-s.head','return p-s.base'),
+    'swap_end':('key:, front: op==6','key:, front: op==5'),
+    'empty_pop':('msg[0]=0\n\tif (front','msg[0]=1\n\tif (front'),
+    'retire':('s.active_bytes-=leaf.count','s.active_bytes-=leaf.count\n\ts.generation+=1'),
+    'preserve':('leaf=nodes.at(s.start+s.base+s.head+old)','leaf=cp_index_vacant()'),
+    'rebuild':('return cp_index_finite(f64_from_bits(root.bits))','return true'),
+    'row_undo':('nodes[p]=entry.old','let ignored=entry.old'),
+    'membership_undo':('s=saved\n','s=saved\n\ts.epoch=42\n'),
+    'commit':('s.armed=false\n\ts.journal_work','s.generation=7\n\ts.armed=false\n\ts.journal_work'),
+    'prefix':('if remaining>=span:','if remaining>span:'),
+    'find':('if not inclusive and after==offset:','if inclusive and after==offset:'),
+    'min_epoch':('if min_epoch>=s.epoch:', 'if min_epoch>s.epoch:'),
+    'stale':('if not cp_index_token_matches','if cp_index_token_matches'),
+    'measure_overflow':('at:, value: height): return 5\n\t\tif','at:, value: height): return 4\n\t\tif'),
+    'row_epoch':('row.measured=s.epoch','row.measured=0'),
+    'missing_key':('if i==CP_MISS: return 4','if i==CP_MISS: return 3'),
+    'invalidate':('row.generation=s.generation','row.generation=0'),
+    'all_epoch':('s.epoch+=1','s.epoch+=2'),
+    'noise':('d<=0.01','d<=0.001'),
+    'zero_noise':('if (h==0.0)!=(size==0.0): return false','if (h==0.0)!=(size==0.0): return true'),
+    'spread':('let part=delta/u32_to_f64(count)','let part=delta'),
+    'resize':('row.bits=next.estimate','row.bits=0'),
+    'padding':('s.leading=size','s.leading=0'),
+    'max_offset':('total+trailing-viewport','total-viewport'),
+    'anchor':('maximum-at<1.0','maximum-at<=1.0'),
+    'survivor':('let within=f64_from_bits(msg[2])+(f64_from_bits(msg[1])-prefix)','let within=f64_from_bits(msg[2])'),
+    'restore':('shift=prefix-f64_from_bits(msg[1])','shift=1.0'),
+    'zero_band':('if s.zeros==0: return ranges.push(band)','if s.zeros>=0: return ranges.push(band)'),
+    'pin':('for i in 4..<6:', 'for i in 4..<5:'),
+    'visible':('msg[1]=visible', 'msg[1]=overscan'),
+    'overscan':('end+f64_from_bits(msg[3])','end'),
+    'merge':('if as_u32(item)<lo: break','if as_u32(item)<=lo: break'),
+    'splice_fresh':('row.generation=next.generation','row.generation=0'),
+    'splice_reuse':('row=nodes.at(s.start+s.base+s.head+old)','row=nodes.at(s.start+s.base+s.head+old)\n\t\t\t\trow.bits=0'),
+    'splice_duplicate':('msg[8]=as_u64(j)\n\t\t\t\treturn 3', 'msg[8]=as_u64(j)\n\t\t\t\treturn 4'),
+    'preview_leaf':('view[leaf].bits=value','view[leaf].bits=0'),
+    'preview_cleanup':('while view.len>mark: view.pop()', 'if view.len<mark: view.pop()'),
+    'preview_work':('s.entries+=2\n\t\tbranch.bits', 's.entries+=1\n\t\tbranch.bits'),
+    'preview_total':('return view.at(0).bits', 'return nodes.at(s.start+1).bits'),
+    'preview_skip':('if f64_from_bits(value)==f64_from_bits(old): return 0','if false: return 0'),
+    'tree_visits':('msg[8]=s.visits','msg[8]=0'),
+    'negative_zero':('if height==0.0: msg[3]=0','if height==0.0: msg[3]=msg[3]'),
+    'read_work':('s.entries+=1\n\treturn nodes.at(s.start+at)','s.entries+=2\n\treturn nodes.at(s.start+at)'),
+    'work_output':('msg[9]=s.entries','msg[9]=0'),
+    'keyed_token':('if row.measured==s.epoch: msg[3]=1','if row.measured==s.epoch: msg[3]=0'),
+    'keyed_measure':('if op==29: return cp_index_measure','if op==29 and at!=CP_MISS: return cp_index_measure'),
+    'order':('ends[i]=offset','ends[i]=0'),
+    'copy':('dst[j]=bytes.at(row.first+j)','dst[j]=0'),
+    'diagnostic':('unknown collection key:', 'missing collection key:'),
+    'capacity':('n>1073741824: return false','n>1073741824: return true'),
+    'utf8':('if base_validate(key)!=as_u64(key.len): return 8\n\tlet hash=cp_index_hash(key)','if base_validate(key)!=as_u64(key.len): return 3\n\tlet hash=cp_index_hash(key)'),
+    'generation_limit':('if s.generation==CP_UNUSED: return 7\n\tif (front','if s.generation==CP_UNUSED: return 6\n\tif (front'),
+    'epoch_limit':('if s.epoch==CP_UNUSED: return 7','if s.epoch==CP_UNUSED: return 6'),
+}
+
+EDITS.update({
+    "copy_charge": ("as_u64(rows)+as_u64(s.base)*4", "as_u64(rows)+as_u64(s.base)*2"),
+    "copy_bytes": ("if not text.push(byte):", "if not text.push(0):"),
+    "copy_busy": ("s.base==0 or s.armed or s.start", "s.base==0 or s.start"),
+    "copy_undo": ("while tree.len>0: tree.pop()", "while tree.len>1: tree.pop()"),
+    "copy_trim": ("let empty=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0, m: 0", "let empty=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0, m: 1"),
+})
+
+EDITS.update({
+    "span_exact": ("if first>CP_MISS-cap:", "if first>=CP_MISS-cap:"),
+    "span_overflow": ("if first>CP_MISS-cap:", "if false:"),
+})
+
+EDITS.update({
+    "arm_copy_saved": ("checkpoint=saved", "checkpoint=s"),
+    "arm_copy_log": ("for i in 0..<undo.len:", "for i in 0..<undo.len/2:"),
+    "arm_copy_charge": ("cp_index_copy_cost(s)+s.journal_work", "cp_index_copy_cost(s)"),
+    "arm_copy_tree": ("as_u64(old.base)*4", "as_u64(old.base)*2"),
+    "arm_copy_rows": ("next.journal_work+=cp_index_copy_cost(s)", "next.journal_work+=0"),
+    "arm_copy_refusal": ("while log.len>0: log.pop()", "while log.len>1: log.pop()"),
+    "arm_copy_cleanup": ("let clear=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0", "let clear=cp_index_trim(edit nodes: tree, edit bytes: text, n: 1"),
+})
+
+EDITS.update({
+    "collision": ("if bytes.at(first+i)!=key[i]: return false", "if false: return false"),
+    "collision_anchor": ("if bytes.at(row.first+i)!=bytes.at(prior.first+i):", "if false:"),
+})
+
+EDITS.update({
+    "range_spread": ("if n>s.length: n=s.length", "if true: n=s.length"),
+    "splice_unused": ("if first!=keys.len: return 8", "if false: return 8"),
+    "splice_reversed": ("if msg[0]>msg[1] or msg[1]>as_u64(s.length)", "if msg[1]>as_u64(s.length)"),
+    "splice_odd": ("or (moves.len&1)!=0: return 8", ": return 8"),
+})
+
+EDITS.update({
+    'map_order': ('inverse[pos]=i', 'inverse[pos]=pos'),
+    'map_short': ('if ends.len%2!=0: return 8', 'if false: return 8'),
+    'map_duplicate': ('pos>=n or inverse.at(pos)!=CP_MISS', 'pos>=n'),
+    'map_stride': ('stride=2\n', 'stride=1\n'),
+    'map_total': ('next.entries+=as_u64(n)*2+1', 'next.entries+=as_u64(n)*2'),
+    'map_end_rows': ('old>=s.front and old<s.length-s.back', 'old<s.length'),
+    'map_prefix': ('if not indexed: s.entries+=as_u64(i)+1', 'if false: s.entries+=as_u64(i)+1'),
+    'splice_slices': ('as_u64(kept_total)*2+as_u64(n)+1', 'as_u64(kept_total)+as_u64(n)+1'),
+    'splice_copy': ('s.entries+=cost\n', 's.entries+=0\n'),
+})

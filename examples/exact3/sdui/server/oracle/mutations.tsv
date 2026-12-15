@@ -1,0 +1,173 @@
+sdk	n>65535	n>65534	url_20
+sdk	fields<8	fields<1	url_5
+sdk	n>255	n>254	url_22
+sdk	x==92	x==93	url_13
+sdk	dev and loopback	loopback	url_3
+diagram	return 255	return 2	kind_5
+diagram	n>SS_MAX_DIAGRAM_NODES	n>=SS_MAX_DIAGRAM_NODES	diagram_19
+diagram	v>u and rank	v<u and rank	diagram_0
+diagram	y-pt_8	y-pt_6	diagram_1
+diagram	radius>pt_220	radius>pt_190	diagram_24
+diagram	h: pt_18	h: pt_16	diagram_0
+diagnostics	!=by or ss_fold	==by or ss_fold	edit_1
+diagnostics	return fallback	return 0	closest_3
+diagnostics	onClick|	onMiss|	field_0
+diagnostics	op|id|cols|	op|id|rows|	fields_2
+diagnostics	style.tone:	style.tones:	schema_0
+diagnostics	did you mean	did we mean	fix_0
+math	s.len>SS_MAX_TEX_INPUT_BYTES	s.len>8192	tex_4
+math	n>1024	n>4096	tex_36
+math	f[i+1]>12	f[i+1]>60	tex_3
+math	p.nodes>256	p.nodes>260	tex_35
+math	t[p.used]=5	t[p.used]=8	tex_0
+math	t[p.used]=6	t[p.used]=5	tex_0
+math	tag: 6+flags	tag: 5+flags	tex_1
+math	t[start]=4	t[start]=1	tex_14
+math	t[start]=10	t[start]=5	tex_13
+math	t[p.used]=11	t[p.used]=0	tex_2
+math	r[start+9]=1	r[start+9]=0	rule_0
+demo	Server revision: v	Server revision: x	demo_1
+demo	Orbital Pendulum Artifact	Orbital Pendulum Art	artifact_0
+template	sw_with(preset:,field: i,v:)	sw_with(preset:,field: i,v: 0)	preset_0
+template	if include_skeleton:	if not include_skeleton:	stream_1
+template	tape[3]=digest	tape[3]=0	init_0
+template	tape[2]=seq	tape[2]=0	session_0
+template	state[1]=seq	state[1]=seq+1	session_0
+template	chunks=1	chunks=0	session_0
+push	if epoch==0: return 1	if epoch==0: return 2	ring_0
+push	latest-1	latest-2	snapshot_2
+push	if history[i]>last:	if history[i]>=last:	resume_1
+push	if ring[1]==64:	if ring[1]==63:	ring_0
+push	tape[2]==seq	tape[2]!=seq	publish_3
+push	queued<SS_MAX_SUBSCRIBER_QUEUE	queued<=SS_MAX_SUBSCRIBER_QUEUE	ring_0
+template	return c.p	return c.p+1	session_0
+expr_parser	if tag>=12: return 6	if tag>=12: return 4	formula_0
+expr_parser	if p.tag==33: t[a+1]=1	if p.tag==33: t[a+1]=0	formula_2
+expr_parser	t[start]=6	t[start]=3	formula_3
+expr_parser	t[a+1]=as_u64(fmt)	t[a+1]=0	formula_4
+expr_parser	t[a+3]=as_u64(p.tag-10)	t[a+3]=0	formula_5
+expr_parser	5+t[a+1]	5	formula_6
+expr_parser	t[a+2]+=1	t[a+2]+=2	formula_7
+expr_parser	if d>=16: return 3	if d>=17: return 3	formula_13
+expr_parser	t[0]=p.word	t[0]=0	formula_22
+expr_parser	t[p.n]=1	t[p.n]=0	formula_30
+expr_parser	if c==110: c=10	if c==110: c=11	formula_27
+jsonl	if start==s.len: return 9	if start==s.len: return 1	line_0
+jsonl	if size<0: return 1	if size<0: return 2	line_1
+jsonl	if t[1]!=7: return 2	if t[1]!=7: return 4	line_2
+jsonl	if at==0 or t[at+1]!=2: return 3	if at==0 or t[at+1]!=2: return 1	line_3
+jsonl	if op==255: return 4	if op==255: return 1	line_5
+jsonl	if rank<bad:	if rank>bad:	line_6
+jsonl	t[i+4]!=7	t[i+4]==7	line_7
+jsonl	if unknown==0 and	if unknown!=0 and	line_8
+jsonl	if done and op!=7:	if done and op==7:	line_14
+jsonl	counts[6]>=512	counts[6]>512	line_16
+jsonl	if value_tag==5: scalar[1]=value	if value_tag==5: scalar[1]=0	cell_0
+jsonl	if value_tag==1 and value!=0:	if value_tag==1 and value==0:	cell_3
+jsonl	if value_tag==2:	if value_tag==3:	cell_5
+example	hi*16+lo	hi*15+lo	query_9
+example	if cmp==0: replace=true	if cmp<0: replace=true	query_7
+example	if route<2:	if route<3:	query_2
+example	if host[j]==93: return j+1	if host[j]==93: return j	host_2
+manifest	b"P:"	b"Q:"	manifest_0
+manifest	sw_put(edit b: dst,edit c:,x: m[i],n: 8)	sw_put(edit b: dst,edit c:,x: m[i],n: 7)	manifest_0
+manifest	if kind<4:	if kind<3:	manifest_2
+manifest	if mode==1 and x>=97	if mode==0 and x>=97	manifest_1
+manifest	if k!=0:	if k>1:	manifest_1
+manifest	b"; align?: "	b"; alig?: "	manifest_3
+lower	sink: 0,text: row[4]	sink: 1,text: row[4]	tree_0
+lower	if d>32: return 1	if d>33: return 1	tree_7
+lower	t[1]=row[3]	t[1]=row[4]	tree_3
+lower	if rule>=512:	if rule>520:	tree_4
+lower	t[at+3]=fallback	t[at+3]=65535	tree_2
+lower	t[at+2]=digest	t[at+2]=0	tree_1
+lower	t[1]=hash	t[1]=0	tree_0
+lower	t[0]=7	t[0]=3	tree_0
+contract_screen	if island: continue	if not island: continue	plan_4
+contract_screen	if p[a+7]!=0: return 3	if p[a+7]!=0: return 4	plan_2
+contract_screen	if action==SS_NONE: return 5	if action==SS_NONE: return 4	plan_3
+contract_screen	if hint==SS_NONE: return 6	if hint==SS_NONE: return 4	plan_5
+contract_screen	x<=12.0: return ss_append	x<=10.0: return ss_append	plan_1
+contract_screen	if id==6: row[9]	if id==6: row[10]	plan_1
+contract_screen	t: b"_slot"	t: b"_lost"	plan_1
+contract_screen	if tag!=6 and tag!=7	if tag!=6 or tag!=7	plan_1
+push	previous+%1	previous+%2	ring_0
+push	let start=(64+as_u32(ring[0])-n)%64	let start=(65+as_u32(ring[0])-n)%64	ring_0
+push	sorted[as_u32(writes[at])]=at+1	sorted[as_u32(writes[at])]=0	override_0
+push	latest-as_u64(chunks)+1	latest-as_u64(chunks)	override_1
+demo_screen	m[20]=0x534455490001	m[20]=0x534455490002	showcase_0
+demo_screen	b"Hide Unknown Component"	b"Show Unknown Component"	showcase_1
+demo_screen	if next==0: next=1	if next==0: next=2	showcase_1
+demo_screen	if full: next=1	if full: next=2	showcase_2
+demo_screen	if not full or revision!=1	if full or revision!=1	showcase_3
+capabilities	id: as_u32(key),edit dst: buf	id: 0,edit dst: buf	caps_0
+capabilities	n+=stride	n+=1	caps_0
+capabilities	t: b"COMP:"	t: b"CAMP:"	caps_0
+capabilities	skip=sw_len(key)+2	skip=sw_len(key)+1	caps_0
+capabilities	58+(i%2)	58+(i%1)	caps_0
+capabilities	if order>0: break	if order<0: break	caps_0
+widget	d[11]+=1	d[11]+=2	doc_4
+widget	if cap==0 or cap>120	if cap==0 or cap>65537	doc_13
+widget	n+=size	n+=size+1	doc_0
+widget	ctx[n]=as_u64(5+id)	ctx[n]=as_u64(6+id)	doc_15
+stream	if op==8 and d[12]==0	if op==8 and d[12]==1	doc_16
+stream	tmp[0]=4	tmp[0]=3	doc_0
+stream	tmp[0]=5	tmp[0]=4	doc_15
+stream	dst[2]=d[9]	dst[2]=d[9]+1	doc_0
+stream	dir[13]+=1	dir[13]+=2	doc_0
+stream	if d[row]!=as_u64(j): continue	if d[row]==as_u64(j): continue	doc_15
+patch	if d[9]<4294967295: d[9]+=1	if d[9]<4294967295: d[9]+=2	doc_9
+patch	if a[n+1]!=a[old+1]: return 12	if a[n+1]!=a[old+1]: return 11	doc_9
+patch	if j>=2: sink=j+1	if j>=2: sink=j	doc_16
+patch	a[start+3]=as_u64(sr)	a[start+3]=0	doc_9
+node	if kind!=16: return 0	if kind==16: return 0	doc_8
+node	if kind==15:	if kind==14:	doc_8
+node	data[2]=as_u64(kind)	data[2]=0	doc_0
+node	if j==1: key=ss_get	if j==0: key=ss_get	doc_0
+node	data[2]=8	data[2]=7	doc_0
+node	data[n]=as_u64(id)	data[n]=as_u64(id)+1	doc_15
+node	if fmt==255: return 15	if fmt==255: return 11	doc_16
+node	if style>64: return 14	if style>64: return 15	doc_10
+node	if v>5: return false	if v>2: return false	doc_11
+hints	t: b"]."	t: b"]_"	doc_12
+hints	if field==0: return ss_hint	if field==3: return ss_hint	doc_10
+builder	row[3]=second	row[3]=first	builder_0
+builder	deferred[1]=id	deferred[1]=id+1	builder_0
+builder	t[2]=as_u64(version)	t[2]=0	builder_3
+lower	if check.err!=0: return as_u64(check.err)	if check.err!=0: return 5	builder_2
+preview	parent>=i or flags[parent]==0	parent>=i or flags[parent]!=0	doc_11
+preview	if not show: continue	if show: continue	doc_0
+preview	a[attr+1]>2	a[attr+1]>0	doc_0
+preview	if errors!=0: return 1	if errors==0: return 1	doc_9
+preview	result[2]=d[11]	result[2]=0	doc_4
+demo_widgets	doc: SS_MORTGAGE	doc: SS_QUIZ	payload_0
+demo_widgets	doc: SS_QUIZ	doc: SS_MORTGAGE	payload_1
+demo_widgets	return sizes[0]	return sizes[1]	payload_1
+demo_payload	k: 0,n: 5,m: 4	k: 1,n: 5,m: 4	payload_2
+demo_payload	v: rules)	v: rules+1)	payload_2
+demo_payload	t: b"mi"	t: b"mo"	payload_2
+lib	frames[n]=pos	frames[n]=pos+1	batch_1
+lib	frames[n+1]=as_u32(d[11])	frames[n+1]=0	batch_2
+lib	if r!=0: return r	if r!=0: return 0	batch_3
+diagram	1.5707963267948966	1.5707963267948968	angle_1
+diagram	return (w+inset-ss_float(count)*step)*half	return (w+inset-ss_float(count)*step)	scale_0
+demo_screen	if mode!=0:	if mode==0:	frames_8
+demo_screen	if mode==2:	if mode==3:	frames_6
+demo_widgets	if r!=0 or d[11]!=0:	if r!=0 and d[11]!=0:	widgetguard_0
+demo_widgets	if sizes[1]==0: return 0	if false: return 0	widgetguard_0
+demo_payload	return top==0 and c.err==0	return top==0 or c.err==0	payloadguard_0
+math	else if ss_alpha(as_u32(s[i])):	else if true:	mathguard_0
+math	if err==0 and nodes<=256:	if err!=0 and nodes<=256:	mathguard_0
+contract_screen	var horizontal=false	var horizontal=true	planguard_0
+contract_screen	names.len<n: return 7	names.len<=n: return 7	planguard_0
+contract_screen	word: b"deferred-slot"	word: b"defer-slot"	planguard_1
+builder	if deferred[0]!=SS_NONE:	if false:	builderguard_0
+builder	title): return false	title): return true	builderguard_0
+sdk	if gap or i+1	if gap and i+1	urlguard_0
+capabilities	if k==6 and sw_len(p[a+2])!=0:	if true:	typeguard_0
+template	if idx==0: return ss_hint	if true: return ss_hint	presetguard_1
+demo_screen	if mode>3 or meta.len<9	if mode>3 and meta.len<9	frameguard_0
+demo_screen	if as_u32(size)!=0: return size	if false: return size	frameguard_0
+example	root==0 or tape	root==0 and tape	policies_3
+example	tape[i+4]==2	tape[i+4]!=2	policies_5
+example	i<as_u32(tape[root])	i>as_u32(tape[root])	policies_6

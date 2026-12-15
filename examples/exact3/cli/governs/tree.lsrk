@@ -1,0 +1,191 @@
+fn gv_parent(b: Slice[u8], path: u64) -> u64:
+	facets no_gc, fuel
+	let slash=gv_last(b:, a: path, x: 47)
+	if slash==gv_end(a: path): return 0
+	if slash==as_u32(path): return gv_view(lo: slash, hi: slash+1)
+	return gv_view(lo: as_u32(path), hi: slash)
+
+fn gv_normal(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], path: u64) -> u64:
+	facets no_gc, fuel
+	let parts=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+	let wrote8=gv_split(edit p:, edit t:, b:, n: parts, a: path, x: b"/", clean: false)
+	var i=gv_first(t:, n: parts)
+	var stack: u32=0
+	var size: u32=0
+	while i!=0:
+		let a=t[i+2]
+		if gv_eq(b:, a:, x: b".."):
+			if size>1:
+				stack=as_u32(t[stack+7])
+				size-=1
+		else if not gv_eq(b:, a:, x: b".") and (dg_len(a:)!=0 or i==gv_first(t:, n: parts) and gv_starts(b:, a: path, x: b"/")):
+			t[i+7]=as_u64(stack)
+			if stack!=0: t[stack+8]=as_u64(i)
+			stack=i
+			size+=1
+		i=gv_next(t:, n: i)
+	let lo=p.used
+	if stack!=0:
+		t[stack+8]=0
+		while t[stack+7]!=0:
+			stack=as_u32(t[stack+7])
+		if size==1 and dg_len(a: t[stack+2])==0: let wrote29=gv_str(edit p:, edit b:, v: b"/")
+		while stack!=0:
+			let wrote31=gv_append(edit p:, edit b:, a: t[stack+2])
+			stack=as_u32(t[stack+8])
+			if stack!=0: let wrote33=gv_str(edit p:, edit b:, v: b"/")
+	return gv_view(lo:, hi: p.used)
+
+fn gv_relative(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], root: u64, cwd: u64, target: u64) -> u32:
+	facets no_gc, fuel
+	let combined=gv_path_join(edit p:, edit b:, a: cwd, z: target)
+	let a=gv_normal(edit p:, edit t:, edit b:, path: combined)
+	let x=gv_normal(edit p:, edit t:, edit b:, path: root)
+	if gv_same(b:, a:, z: x): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: 0)
+	if gv_eq(b:, a: x, x: b"/") and gv_starts(b:, a:, x: b"/"): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_view(lo: as_u32(a)+1, hi: gv_end(a:)))
+	if gv_under(b:, a:, x:): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_view(lo: as_u32(a)+dg_len(a: x)+1, hi: gv_end(a:)))
+	if dg_len(a: x)==0:
+		if gv_starts(b:, a:, x: b"/"): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_view(lo: as_u32(a)+1, hi: gv_end(a:)))
+		return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: a)
+	return gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0)
+
+fn gv_root(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32) -> u32:
+	facets no_gc, fuel
+	var path=t[f+2]
+	if stage!=0:
+		if rc!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: path))
+		if dg_len(a: path)==0 or gv_eq(b:, a: path, x: b"/"): return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
+		path=gv_parent(b:, path:)
+		t[f+2]=path
+	let name=gv_path_join(edit p:, edit b:, a: path, z: gv_str(edit p:, edit b:, v: b"llp"))
+	return gv_ask(edit t:, f:, stage: 1, op: 3, path: name)
+
+fn gv_kind(edit p: DgState, edit b: Slice[u8], rc: u32) -> u64:
+	facets no_gc, fuel
+	if rc==2: return gv_str(edit p:, edit b:, v: b"directory")
+	if rc==0: return gv_str(edit p:, edit b:, v: b"absent")
+	return gv_str(edit p:, edit b:, v: b"file")
+
+fn gv_source(edit p: DgState, edit b: Slice[u8], git: bool) -> u64:
+	facets no_gc, fuel
+	if git: return gv_str(edit p:, edit b:, v: b"git")
+	return gv_str(edit p:, edit b:, v: b"walk")
+
+fn gv_ignore(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], text: u64) -> u32:
+	facets no_gc, fuel
+	let obj=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: 0)
+	let names=gv_field(edit p:, edit t:, edit b:, n: obj, key: b"names", kind: 3, val: 0)
+	let suffixes=gv_field(edit p:, edit t:, edit b:, n: obj, key: b"suffixes", kind: 3, val: 0)
+	let lines=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+	let wrote72=gv_split(edit p:, edit t:, b:, n: lines, a: text, x: b"\n", clean: true)
+	var i=gv_first(t:, n: lines)
+	while i!=0:
+		var a=t[i+2]
+		if gv_ends(b:, a:, x: b"/"): a=gv_view(lo: as_u32(a), hi: gv_end(a:)-1)
+		let star=gv_starts(b:, a:, x: b"*")
+		if star: a=gv_view(lo: as_u32(a)+1, hi: gv_end(a:))
+		var ok=star or dg_len(a:)>0
+		let hi=gv_end(a:)
+		for j in as_u32(a)..<hi:
+			let c=b[j]
+			if c==42 or c==47 or c==63 or c==91 or (not star and (c==33 or c==35)): ok=false
+		if ok:
+			if star: let wrote85=gv_node(edit p:, edit t:, parent: suffixes, kind: 1, val: a)
+			else: let wrote86=gv_node(edit p:, edit t:, parent: names, kind: 1, val: a)
+		i=gv_next(t:, n: i)
+	return obj
+
+fn gv_skips(t: Slice[u64], b: Slice[u8], obj: u32, name: u64) -> bool:
+	facets no_gc, fuel
+	if gv_starts(b:, a: name, x: b".") or gv_contains(t:, b:, n: gv_get(t:, b:, n: obj, key: b"names"), a: name): return true
+	var i=gv_first(t:, n: gv_get(t:, b:, n: obj, key: b"suffixes"))
+	while i!=0:
+		if gv_suffix(b:, a: name, x: t[i+2]): return true
+		i=gv_next(t:, n: i)
+	return false
+
+fn gv_files(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let path=t[f+2]
+	if stage==0:
+		let obj=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: 0)
+		let list=gv_field(edit p:, edit t:, edit b:, n: obj, key: b"files", kind: 3, val: 0)
+		t[f+8]=as_u64(list)
+		return gv_ask(edit t:, f:, stage: 1, op: 3, path: gv_str(edit p:, edit b:, v: b".git"))
+	if stage==1 and rc==0: return gv_ask(edit t:, f:, stage: 2, op: 4, path: 0)
+	if stage==2 and rc==0 and dg_len(a: gv_trim(b:, a: gv_lossy(edit p:, edit b:, s:)))!=0: return gv_ask(edit t:, f:, stage: 3, op: 5, path: 0)
+	if stage<=3:
+		if stage==1 or stage==2 and rc==0 or stage==3 and rc==1: t[f+9]=1
+		return gv_ask(edit t:, f:, stage: 4, op: 3, path:)
+	let list=as_u32(t[f+8])
+	if stage==4:
+		if rc==2:
+			if t[f+9]!=0: return gv_ask(edit t:, f:, stage: 5, op: 6, path:)
+			return gv_ask(edit t:, f:, stage: 7, op: 1, path: gv_str(edit p:, edit b:, v: b".gitignore"))
+		if rc!=0: let wrote115=gv_node(edit p:, edit t:, parent: list, kind: 1, val: path)
+	if stage==5 or stage==6:
+		if stage==5:
+			if rc!=0:
+				t[f+9]=0
+				return gv_ask(edit t:, f:, stage: 7, op: 1, path: gv_str(edit p:, edit b:, v: b".gitignore"))
+			let names=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+			let text=gv_lossy(edit p:, edit b:, s:)
+			let wrote123=gv_split(edit p:, edit t:, b:, n: names, a: text, x: b"\x00", clean: false)
+			t[f+10]=as_u64(gv_first(t:, n: names))
+		else if rc==1: let wrote125=gv_node(edit p:, edit t:, parent: list, kind: 1, val: t[f+11])
+		var i=as_u32(t[f+10])
+		while i!=0:
+			let name=t[i+2]
+			if dg_len(a: name)>0:
+				t[f+10]=as_u64(gv_next(t:, n: i))
+				t[f+11]=name
+				return gv_ask(edit t:, f:, stage: 6, op: 3, path: name)
+			i=gv_next(t:, n: i)
+	if stage>=7:
+		if stage==7:
+			var text: u64=0
+			if rc==0 and dg_utf(s:): text=gv_str(edit p:, edit b:, v: s)
+			t[f+10]=as_u64(gv_ignore(edit p:, edit t:, edit b:, text:))
+			t[f+11]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 1, val: path))
+		else if rc==0:
+			let dir=gv_directory(edit p:, edit t:, edit b:, s:)
+			var i=gv_first(t:, n: dir)
+			while i!=0:
+				let name=t[i+2]
+				if not gv_skips(t:, b:, obj: as_u32(t[f+10]), name:):
+					let child=gv_path_join(edit p:, edit b:, a: t[f+12], z: name)
+					if t[i+7]==1: let wrote147=gv_node(edit p:, edit t:, parent: list, kind: 1, val: child)
+					else if t[i+7]==2:
+						t[i+8]=t[f+11]
+						t[i+2]=child
+						t[f+11]=as_u64(i)
+				i=gv_next(t:, n: i)
+		let top=as_u32(t[f+11])
+		if top!=0:
+			t[f+11]=t[top+8]
+			t[f+12]=t[top+2]
+			return gv_ask(edit t:, f:, stage: 8, op: 2, path: t[top+2])
+	let wrote158=gv_sort(edit t:, b:, n: list)
+	let obj=as_u32(t[list+6])
+	let wrote160=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"source", a: gv_source(edit p:, edit b:, git: t[f+9]!=0))
+	return gv_done(edit t:, f:, result: obj)
+
+fn gv_tree(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, op: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==3:
+		let a=gv_first(t:, n: gv_arg(t:, f:))
+		return gv_done(edit t:, f:, result: gv_relative(edit p:, edit t:, edit b:, root: t[a+2], cwd: t[gv_next(t:, n: a)+2], target: t[gv_next(t:, n: gv_next(t:, n: a))+2]))
+	if op==4: return gv_root(edit p:, edit t:, edit b:, f:, stage:, rc:)
+	if op==5: return gv_files(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==6:
+		if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_str(edit p:, edit b:, v: b".gitignore"))
+		var text: u64=0
+		if rc==0 and dg_utf(s:): text=gv_str(edit p:, edit b:, v: s)
+		return gv_done(edit t:, f:, result: gv_ignore(edit p:, edit t:, edit b:, text:))
+	if op==7:
+		let a=gv_first(t:, n: gv_arg(t:, f:))
+		var flag: u64=0
+		if gv_skips(t:, b:, obj: a, name: t[gv_next(t:, n: a)+2]): flag=1
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 6, val: flag))
+	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 3, path: t[f+2])
+	return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_kind(edit p:, edit b:, rc:)))

@@ -1,0 +1,6 @@
+file	line	was	became	reason
+app_fs.lsrk	70	>	>=	The equality case item 18 returns identity on the preceding line. Both predicates are identical for the remaining items.
+documents.lsrk	160	>	>=	At kind 9 the original returns kind and the changed branch returns the same integer 9.
+fs_more.lsrk	96	dst.len==0 or not gr_utf8(s)	false	base_integer rejects a zero-length destination before writing and only accepts ASCII digits and an optional plus. Trimming consumes only complete UTF-8 whitespace sequences. Any invalid byte remains and fails conversion without writing.
+fs_roots.lsrk	30	<	<=	At the end of the last part only the local cursor differs. Both positions terminate the loop. The cursor is neither returned nor used again for any supported path length.
+fs_roots.lsrk	117	<	<=	Equal keys already returned their existing row on the preceding line. Only nonzero comparisons reach this branch.

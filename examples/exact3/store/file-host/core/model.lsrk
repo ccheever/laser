@@ -1,0 +1,44 @@
+// Replay the ordered model calls made by the file-host fault observer.
+// Each six-word entry is (op, file, at, length, input start, reserved).
+// Only the final observed result is returned. A failed call still belongs
+// to the prefix. In particular a torn write may have changed the image.
+fn fh_model_reply_size(length: u32) -> u32:
+	if length>=4294967294: return SF_NONE
+	return length+1
+
+@export_abi
+pub fn fh_fault_model(calls: Slice[u64], data: Slice[u8], edit reply: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if calls.len==0 or calls.len%6!=0: return SF_NONE
+	var bytes: Arena[u8]=arena_new(0)
+	var files: Arena[sfFile]=arena_new(0)
+	var ops: Arena[sfOp]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var disk=sfDisk(call: 0, edits: 0, fault: 0, status: 0, next: 0)
+	var code: u32=0
+	let count=calls.len/6
+	for i in 0..<count:
+		let k=i*6
+		let tag=calls[k]
+		let id=calls[k+1]
+		let at=calls[k+2]
+		let length=calls[k+3]
+		let pos=calls[k+4]
+		if tag<1 or tag>10 or calls[k+5]!=0: return SF_NONE
+		if id>4294967295 or length>4294967295: return SF_NONE
+		let p=bytes.len
+		let size=as_u32(length)
+		if tag==3 or tag==9:
+			if pos>as_u64(data.len) or length>as_u64(data.len)-pos: return SF_NONE
+			for offset in 0..<size:
+				if not bytes.push(data[as_u32(pos)+offset]): return SF_NONE
+		dst.clear()
+		let q=sfRequest(op: as_u32(tag), id: as_u32(id), at:, n: size, p:)
+		code=sf_step(edit d: disk, edit b: bytes, edit files:, edit ops:, q:, edit dst:)
+		if code==SF_CAP: return SF_NONE
+	let need=fh_model_reply_size(dst.len)
+	if need==SF_NONE or reply.len<need: return need
+	reply[0]=as_u8(code)
+	for i in 0..<dst.len:
+		reply[1+i]=dst.at(i)
+	return need

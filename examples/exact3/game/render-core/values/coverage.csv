@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/faults.rs,238,src,complete,3,values/faults.lsrk,K tests all 125 tag bits and handles runtime membership. Rust keeps public discriminant names
+game/render-core/src/looks.rs,16,src,partial,3,values/looks.lsrk,K owns Place identity and equality. Component macro supplies the listed type witness
+game/render-core/src/refusal.rs,181,src,partial,3,values/refusal.lsrk,K owns receipt bytes and names. Host dispatches callback and renders panic formats
+game/render-core/src/view.rs,613,src,complete,3,values/view.lsrk values/project.lsrk values/mirrored.lsrk,K builds cameras and projections and mirrors the y row. Getters borrow K output
+game/render-core/tests/fallback_contract.rs,809,test,replayed,3,values/view.lsrk,All 17 fallback cases ran including confirmed device output and earlier pose K changes
+game/render-core/tests/refusal_wire.rs,52,test,replayed,3,values/refusal.lsrk,Nested receipt and callback exhaustion through game data overlay
+game/render-core/tests/rig.rs,119,test,replayed,3,values/view.lsrk values/project.lsrk,All three original rig cases including shifts at two depths
+game/render-core/tests/rig_fixes.rs,54,test,replayed,3,values/view.lsrk,One case through renderer and K membership checks. Sim ticks stay Rust

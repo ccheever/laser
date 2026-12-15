@@ -1,0 +1,187 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/build.rs,312,build,untouched,0,,vocabulary
+contract/lower/src/a11y_merge.rs,512,src,partial,1,transforms/tree.lsrk transforms/a11y_merge.lsrk,syntax substitutions by producer and edits pending integration
+contract/lower/src/alert_parts.rs,223,src,untouched,0,,controls
+contract/lower/src/anatomy.rs,797,src,untouched,0,,anatomy
+contract/lower/src/anatomy/library.rs,1142,src,untouched,0,,anatomy
+contract/lower/src/anatomy/platform.rs,598,src,untouched,0,,anatomy
+contract/lower/src/anatomy/slot.rs,664,src,untouched,0,,anatomy
+contract/lower/src/asserts.rs,344,src,untouched,0,,expressions
+contract/lower/src/atoms.rs,265,src,partial,2,styles/fields.lsrk,Field admission and scheme only. Rust owns declarations and bindings.
+contract/lower/src/atoms/style.rs,346,src,partial,2,styles/words.lsrk styles/lengths.lsrk,"Unicode word ranges at rung 2. Pixel, em and line widths verified separately. Rust owns paint and geometry."
+contract/lower/src/attrs.rs,691,src,untouched,0,,attributes
+contract/lower/src/box_transform.rs,238,src,untouched,0,,values
+contract/lower/src/bundled.rs,291,src,complete,3,assets/bundled.lsrk,DFS on projected syntax and deduplication with raster and SVG checks via vendored provider
+contract/lower/src/buttons.rs,301,src,untouched,0,,controls
+contract/lower/src/cells.rs,75,src,untouched,0,,groups
+contract/lower/src/chrome.rs,470,src,partial,1,transforms/tree.lsrk transforms/chrome.lsrk,route and overflow inputs and edits pending integration
+contract/lower/src/class.rs,437,src,partial,2,styles/class.lsrk,Default axes only. Rust owns class lookup and row merging.
+contract/lower/src/collection.rs,913,src,partial,2,collections/port.lsrk,Declaration count and no-port diagnostic
+contract/lower/src/color_profile.rs,55,src,complete,3,assets/color_profile.lsrk,Profile descriptors and defaults plus ordered diagnostic ordinals for the builder
+contract/lower/src/components.rs,1456,src,untouched,0,,components
+contract/lower/src/components_frames.rs,773,src,untouched,0,,components
+contract/lower/src/components_tests.rs,142,test,untouched,0,,components
+contract/lower/src/contain.rs,159,src,untouched,0,,values
+contract/lower/src/containment.rs,334,src,untouched,0,,values
+contract/lower/src/control_roles.rs,576,src,untouched,0,,design_rows
+contract/lower/src/controls.rs,1434,src,untouched,0,,controls
+contract/lower/src/cx.rs,154,src,untouched,0,,entry
+contract/lower/src/dataset.rs,762,src,untouched,0,,vocabulary
+contract/lower/src/decorations.rs,161,src,partial,2,styles/fields.lsrk,Field admission only. Rust owns declarations and bindings.
+contract/lower/src/disabled_look.rs,70,src,untouched,0,,groups
+contract/lower/src/editor_grammar.rs,311,src,untouched,0,,vocabulary
+contract/lower/src/edits.rs,388,src,untouched,0,,values
+contract/lower/src/entry.rs,618,src,untouched,0,,entry
+contract/lower/src/error.rs,128,src,complete,3,foundation/operand.lsrk foundation/error.lsrk foundation/bytes.lsrk,Diagnostics and unsigned operand checks
+contract/lower/src/expr.rs,1353,src,untouched,0,,expressions
+contract/lower/src/fetches.rs,689,src,partial,2,sources/fetches.lsrk,Pointer plus grants and template and send projections. Request assembly pending
+contract/lower/src/fields.rs,197,src,untouched,0,,controls
+contract/lower/src/font_axes.rs,120,src,complete,3,assets/font_axes.lsrk,61 bitwise sfnt observations
+contract/lower/src/fonts.rs,527,src,complete,3,assets/fonts.lsrk assets/families.lsrk assets/publication.lsrk,File request phases and face merge plus family parsing and stack actions against borrowed plan IDs
+contract/lower/src/formats.rs,177,src,untouched,0,,locales
+contract/lower/src/frames.rs,209,src,complete,2,locales/frames.lsrk locales/unicode.lsrk locales/projection.lsrk,Source preorder and first refusal
+contract/lower/src/grouped.rs,1501,src,untouched,0,,groups
+contract/lower/src/grouped/actions.rs,136,src,untouched,0,,groups
+contract/lower/src/grouped/cell.rs,338,src,untouched,0,,groups
+contract/lower/src/grouped/inputs.rs,87,src,untouched,0,,groups
+contract/lower/src/grouped/lines.rs,187,src,untouched,0,,groups
+contract/lower/src/grouped/messages.rs,221,src,untouched,0,,groups
+contract/lower/src/grouped/native.rs,94,src,untouched,0,,groups
+contract/lower/src/grouped/shadow.rs,192,src,untouched,0,,groups
+contract/lower/src/grouped/title.rs,87,src,untouched,0,,groups
+contract/lower/src/grouped/value.rs,177,src,untouched,0,,groups
+contract/lower/src/handlers.rs,173,src,untouched,0,,attributes
+contract/lower/src/headings.rs,124,src,untouched,0,,controls
+contract/lower/src/icon_svg.rs,839,src,complete,3,assets/svg_property.lsrk assets/svg_notes.lsrk assets/icon_svg.lsrk,97 SVG observations with paths reasons and fixes
+contract/lower/src/icons.rs,514,src,complete,3,assets/icons.lsrk assets/targets.lsrk assets/roles.lsrk assets/publication.lsrk,Home resolution and manifest fallback plus source decisions and context publication via typed callbacks
+contract/lower/src/icons/confined.rs,112,src,complete,3,assets/confined.lsrk,Descriptor-checked requests and cleanup with five filesystem observations
+contract/lower/src/identity.rs,11,src,complete,3,foundation/identity.lsrk,Package version 0.1.0 at pin
+contract/lower/src/images.rs,207,src,complete,3,assets/images.lsrk,Hint and expression validation with work counters
+contract/lower/src/intersect.rs,40,src,complete,2,locales/intersect.lsrk,89 CSS and 27 margin vectors
+contract/lower/src/keyframes.rs,532,src,partial,1,styles/keyframes.lsrk styles/fold_budget.lsrk,"Theme name and role replacement, visit and string-budget arithmetic, and SVG limit diagnostics replayed. Rust still walks and evaluates constant expressions."
+contract/lower/src/lib.rs,1274,src,untouched,0,,entry
+contract/lower/src/lint.rs,967,src,untouched,0,,diagnostics
+contract/lower/src/live_time.rs,83,src,complete,2,locales/live_time.lsrk locales/projection.lsrk,First literal and ordered refusals
+contract/lower/src/match_view.rs,832,src,untouched,0,,attributes
+contract/lower/src/media.rs,268,src,complete,2,locales/media.lsrk locales/projection.lsrk,Typed code and expression requests forwarded to producer
+contract/lower/src/menu_rows.rs,157,src,untouched,0,,controls
+contract/lower/src/menus.rs,716,src,untouched,0,,controls
+contract/lower/src/metrics.rs,47,src,untouched,0,,values
+contract/lower/src/module_sources.rs,163,src,untouched,0,,sources
+contract/lower/src/motion.rs,507,src,partial,2,params/motion.lsrk params/text.lsrk params/tokens.lsrk,Row and text sites plus fold selection. Rust owns AST and calls Forma. Only lower in passing suites.
+contract/lower/src/native.rs,668,src,partial,2,transforms/native.lsrk,module tag admission only
+contract/lower/src/native_typed.rs,294,src,partial,1,transforms/native_typed.lsrk,typed declarations schema and events pending integration
+contract/lower/src/nodes.rs,1499,src,untouched,0,,elements
+contract/lower/src/origin.rs,782,src,partial,1,collections/port.lsrk collections/actions.lsrk collections/served.lsrk collections/writes.lsrk collections/origin.lsrk,Descriptor decisions and writes. Plan builder and codec still external
+contract/lower/src/origin/work.rs,216,src,partial,1,collections/work.lsrk,Descriptor and admission bounds. Rust drives fixtures and seeds
+contract/lower/src/overflow.rs,243,src,untouched,0,,values
+contract/lower/src/pages.rs,39,src,partial,1,sources/pages.lsrk,Private projection verified. Integration in progress
+contract/lower/src/params.rs,1044,src,partial,3,params/params.lsrk params/text.lsrk params/resolve.lsrk params/index.lsrk params/entries.lsrk params/declared.lsrk params/tokens.lsrk params/vendor/num/records.lsrk params/vendor/num/decimal.lsrk params/vendor/num/writer.lsrk params/vendor/num/lib.lsrk params/vendor/num/digits.lsrk params/vendor/num/text.lsrk,Names collisions declarations indexed resolver entry errors number range. Rust owns design and probe folds. Evaluator traced identities and tokens.
+contract/lower/src/params/rewrite.rs,951,src,partial,2,params/rewrite.lsrk params/text.lsrk params/uses.lsrk,Word spans substitution and default closure. Rust owns AST and owner sets. Only lower in passing suites.
+contract/lower/src/part_colors.rs,81,src,untouched,0,,vocabulary
+contract/lower/src/popover_surface.rs,84,src,untouched,0,,controls
+contract/lower/src/resource_args.rs,397,src,untouched,0,,sources
+contract/lower/src/roles.rs,63,src,complete,3,tags/roles.lsrk tags/valued.lsrk tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,Literal result tree and ARIA checks
+contract/lower/src/root_names.rs,27,src,complete,2,sources/root_names.lsrk,First positions and state precedence
+contract/lower/src/routes.rs,1328,src,untouched,0,,attributes
+contract/lower/src/row_look.rs,51,src,untouched,0,,groups
+contract/lower/src/scale.rs,210,src,partial,2,params/scale.lsrk params/columns.lsrk params/text.lsrk params/vendor/num/records.lsrk params/vendor/num/decimal.lsrk params/vendor/num/writer.lsrk params/vendor/num/lib.lsrk params/vendor/num/digits.lsrk params/vendor/num/text.lsrk,Base sizes undeclared values px column expansion and placement. Rust owns calc and shadows. Only lower in passing suites.
+contract/lower/src/scroll_bounds.rs,164,src,untouched,0,,attributes
+contract/lower/src/selection.rs,649,src,untouched,0,,sites
+contract/lower/src/shape_types.rs,32,src,untouched,0,,expressions
+contract/lower/src/sharing.rs,807,src,untouched,0,,components
+contract/lower/src/shorthands.rs,1190,src,partial,2,styles/words.lsrk styles/shorthands.lsrk styles/sides.lsrk styles/template.lsrk styles/branches.lsrk styles/computed.lsrk styles/literals.lsrk styles/text_box.lsrk styles/timeline.lsrk styles/trim_policy.lsrk styles/columns.lsrk styles/lengths.lsrk styles/font.lsrk styles/decoration.lsrk,"Row IDs, words, names, trim, box expressions, computed lists, literal choices, text-box, trim policy, timeline, columns, fonts and text decorations replayed. Rust owns remaining component grammars."
+contract/lower/src/sites.rs,484,src,partial,2,sites/regions.lsrk sites/sites.lsrk,Counts replayed. New site and binding operations verified pending differential.
+contract/lower/src/sites/region_tests.rs,195,test,untouched,0,,sites
+contract/lower/src/sounds.rs,229,src,complete,3,assets/sounds.lsrk,File requests and WAV validations with base 004 SHA-256
+contract/lower/src/spelling.rs,86,src,complete,3,tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,All admission predicates used by lowering
+contract/lower/src/states.rs,807,src,partial,2,styles/states.lsrk styles/state_choices.lsrk,"Paint admission, state names and refusals, metric lookup and unset-arm detection. Rust still chooses branches and folds rows."
+contract/lower/src/static_data.rs,192,src,untouched,0,,expressions
+contract/lower/src/stmts.rs,643,src,untouched,0,,expressions
+contract/lower/src/strings.rs,138,src,untouched,0,,locales
+contract/lower/src/style_hosts.rs,156,src,untouched,0,,vocabulary
+contract/lower/src/style_names.rs,489,src,complete,3,foundation/style_names.lsrk foundation/style_table.lsrk foundation/bytes.lsrk,292 style targets and 19 renames plus press checks
+contract/lower/src/surface_signatures.rs,137,src,partial,1,sources/surface_signatures.lsrk,Private projection verified. Integration in progress
+contract/lower/src/svg.rs,1491,src,untouched,0,,graphics
+contract/lower/src/svg/hoist.rs,174,src,untouched,0,,graphics
+contract/lower/src/swipe_rows.rs,835,src,untouched,0,,transforms
+contract/lower/src/symbols.rs,259,src,untouched,0,,graphics
+contract/lower/src/symbols/ink.rs,100,src,untouched,0,,graphics
+contract/lower/src/symbols/tint.rs,225,src,untouched,0,,graphics
+contract/lower/src/tables.rs,339,src,untouched,0,,attributes
+contract/lower/src/tagged_enums.rs,243,src,untouched,0,,expressions
+contract/lower/src/tags.rs,1501,src,complete,3,tags/tables.lsrk tags/lookup.lsrk tags/validation.lsrk tags/tree.lsrk tags/link.lsrk,Lookup and validation plus ordered recipient keys and link binding requests
+contract/lower/src/tags/valued.rs,67,src,complete,3,tags/valued.lsrk tags/lookup.lsrk tags/tables.lsrk,Admission and full row order
+contract/lower/src/termination.rs,1107,src,complete,3,term/limit.lsrk term/tables.lsrk term/analysis.lsrk term/render.lsrk term/pass.lsrk,ordered pass and bound projections
+contract/lower/src/termination/code.rs,814,src,complete,3,term/code.lsrk term/calls.lsrk,bytecode and scoped evaluation under replay
+contract/lower/src/termination/coverage.rs,95,src,complete,3,term/coverage.lsrk term/tables.lsrk,body counts and schema rows
+contract/lower/src/termination/coverage_tests.rs,57,test,replayed,3,term/oracle/adapter/bridge.rs,live schema and seeded missing column
+contract/lower/src/termination/inputs.rs,101,src,complete,3,term/inputs.lsrk,panel and navigation walks
+contract/lower/src/termination/tests.rs,509,test,replayed,3,term/oracle/adapter/bridge.rs,unchanged tests including work and fault seeds
+contract/lower/src/termination/values.rs,494,src,complete,3,term/values.lsrk term/graph.lsrk,graph estimates and shapes with ordered causes
+contract/lower/src/termination/warnings.rs,440,src,complete,3,term/warnings.lsrk term/names.lsrk,formatted step and row findings
+contract/lower/src/theme.rs,1228,src,untouched,0,,design
+contract/lower/src/theme/bind.rs,460,src,untouched,0,,design
+contract/lower/src/theme/inherit.rs,552,src,untouched,0,,design_rows
+contract/lower/src/theme/packages.rs,493,src,untouched,0,,design
+contract/lower/src/theme/retained.rs,68,src,untouched,0,,design
+contract/lower/src/theme/rows.rs,1212,src,untouched,0,,design_rows
+contract/lower/src/theme/scan.rs,1304,src,untouched,0,,design
+contract/lower/src/theme/scheme.rs,92,src,untouched,0,,design
+contract/lower/src/timers.rs,187,src,partial,1,sources/timers.lsrk,Private projection verified. Integration in progress
+contract/lower/src/tips.rs,52,src,untouched,0,,controls
+contract/lower/src/tools.rs,195,src,partial,1,sources/tools.lsrk,Command closure in K. Registration adapter pending
+contract/lower/src/type_tokens.rs,322,src,partial,1,styles/type_tokens.lsrk,Typeface row presence and order. Rust owns theme stacks and token resolution.
+contract/lower/src/values.rs,1451,src,untouched,0,,values
+contract/lower/src/values/prop_syntax.rs,68,src,untouched,0,,values
+contract/lower/src/values/style_syntax.rs,146,src,untouched,0,,values
+contract/lower/src/values/tests.rs,157,test,untouched,0,,values
+contract/lower/src/var_tokens.rs,1014,src,partial,3,params/var_tokens.lsrk params/text.lsrk params/tokens.lsrk,Declaration zip template var host and fallback. Rust owns AST cache and row refusals. Evaluator traced fallback_warning.
+contract/lower/src/vocab.rs,539,src,untouched,0,,vocabulary
+contract/lower/src/warning_rank.rs,171,src,complete,3,foundation/warning_rank.lsrk foundation/error.lsrk foundation/bytes.lsrk,Stable rank and one-scheme formatting
+contract/lower/src/warnings.rs,1410,src,untouched,0,,diagnostics
+contract/lower/src/warnings/container.rs,191,src,untouched,0,,warnings_layout
+contract/lower/src/warnings/contrast.rs,109,src,untouched,0,,warnings_content
+contract/lower/src/warnings/counts.rs,482,src,untouched,0,,warnings_content
+contract/lower/src/warnings/fixed_beside.rs,263,src,untouched,0,,warnings_layout
+contract/lower/src/warnings/geometry.rs,111,src,untouched,0,,warnings_layout
+contract/lower/src/warnings/header_bar.rs,352,src,untouched,0,,warnings_navigation
+contract/lower/src/warnings/launch.rs,340,src,untouched,0,,warnings_navigation
+contract/lower/src/warnings/line_height.rs,40,src,untouched,0,,warnings_layout
+contract/lower/src/warnings/miswiring.rs,459,src,untouched,0,,warnings_content
+contract/lower/src/warnings/names.rs,239,src,untouched,0,,warnings_content
+contract/lower/src/warnings/navigation_back.rs,62,src,untouched,0,,warnings_navigation
+contract/lower/src/warnings/nested_header.rs,78,src,untouched,0,,warnings_navigation
+contract/lower/src/warnings/own_list.rs,243,src,untouched,0,,warnings_layout
+contract/lower/src/warnings/parts.rs,167,src,untouched,0,,warnings_content
+contract/lower/src/warnings/roles.rs,275,src,untouched,0,,warnings_content
+contract/lower/src/warnings/root_replace.rs,827,src,untouched,0,,warnings_navigation
+contract/lower/src/warnings/routeless_header.rs,141,src,untouched,0,,warnings_navigation
+contract/lower/src/warnings/rows.rs,490,src,untouched,0,,warnings_layout
+contract/lower/src/warnings/screens.rs,635,src,untouched,0,,warnings_navigation
+contract/lower/src/warnings/scroll_bound.rs,502,src,untouched,0,,warnings_layout
+contract/lower/src/warnings/sounds.rs,386,src,untouched,0,,warnings_content
+contract/lower/src/warnings/states.rs,71,src,untouched,0,,warnings_content
+contract/lower/src/warnings/svg.rs,89,src,untouched,0,,warnings_content
+contract/lower/src/warnings/tabs.rs,93,src,untouched,0,,warnings_navigation
+contract/lower/src/warnings/text_styles.rs,16,src,untouched,0,,warnings_content
+contract/lower/src/warnings/title.rs,152,src,untouched,0,,warnings_navigation
+contract/lower/src/warnings/transform.rs,663,src,untouched,0,,warnings_layout
+contract/lower/src/warnings/transform_drag.rs,403,src,untouched,0,,warnings_layout
+contract/lower/src/warnings/width.rs,638,src,untouched,0,,warnings_layout
+contract/lower/tests/attr_cuts.rs,549,test,untouched,0,,entry
+contract/lower/tests/attr_cuts/legacy.rs,191,test,untouched,0,,entry
+contract/lower/tests/attr_cuts/press.rs,173,test,untouched,0,,entry
+contract/lower/tests/authoring_diagnostics.rs,194,test,untouched,0,,diagnostics
+contract/lower/tests/llp1245_regressions.rs,545,test,untouched,0,,entry
+contract/lower/tests/llp1254_001_data_and_svg.rs,126,test,untouched,0,,entry
+contract/lower/tests/llp1254_termination_remedy.rs,81,test,replayed,3,term/oracle/adapter/bridge.rs,two mapped remedy inputs
+contract/lower/tests/operand_limits.rs,142,test,untouched,0,,expressions
+contract/lower/tests/origin_lowering.rs,479,test,untouched,0,,collections
+contract/lower/tests/origin_row_kinds.rs,56,test,untouched,0,,collections
+contract/lower/tests/origin_set.rs,158,test,untouched,0,,collections
+contract/lower/tests/served_lowering.rs,983,test,untouched,0,,collections
+contract/lower/tests/support/constant_compatibility.rs,51,test,untouched,0,,entry
+contract/lower/tests/support/fold_cases.rs,63,test,untouched,0,,entry
+contract/lower/tests/support/main_constant.rs,124,test,untouched,0,,entry
+contract/lower/tests/svg_conditions.rs,172,test,untouched,0,,graphics

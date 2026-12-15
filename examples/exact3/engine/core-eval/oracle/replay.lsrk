@@ -1,0 +1,104 @@
+// Trusted test records. The verifier still guards every vector read.
+fn ce_row(op: u32, x, y, z: u64, a, b, c, want, data: Slice[u8], fields: FixedArray[u32, 39], edit dst: Slice[u8]) -> bool:
+	if op==0: return as_u8(ce_order(a:, b:))==want[0]
+	if op==1: return as_u64(ce_index_of(s: a, t: b))==want.read_u64_le(0)
+	if op==2:
+		var ends: FixedArray[u32, 256]=fixed_new()
+		let n=ce_split(s: a, t: b, edit dst:, edit ends: ends.as_mut_slice())
+		var pos: u32=0
+		var off: u32=0
+		for i in 0..<n:
+			let size=want.read_u32_le(pos)
+			if ends[i]!=off+size: return false
+			pos+=4
+			for j in 0..<size:
+				if dst[off+j]!=want[pos+j]: return false
+			off+=size
+			pos+=size
+		return pos==want.len
+	if op==3: return ce_pieces(s: a, t: b)==want.read_u32_le(0)
+	if op==7: return ce_rem(a: x, b: y)==ce_held_bits(want.read_u64_le(0))
+	var n: u32=0
+	if op==4: n=ce_slice(s: a, start: f64_from_bits(x), end: f64_from_bits(y), edit dst:)
+	if op==5: n=ce_replace_all(s: a, t: b, repl: c, limit: x, edit dst:)
+	if op==6: n=ce_escape(s: a, limit: x, edit dst:)
+	if op==5 or op==6:
+		if z==1: return n==CE_LONG
+		if z==2: return n==CE_UNCHANGED
+	if op==8: n=ce_untyped(s: a, prefix: b, edit dst:)
+	if op==9:
+		var text: FixedArray[u8, 512]=fixed_new()
+		var tmp: FixedArray[u8, 512]=fixed_new()
+		n=ce_serialize(s: a, edit dst:, edit text: text.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+		if z==1: return n==CE_BAD
+	if (op>=10 and op<=13) or (op>=17 and op<=19):
+		var idx: FixedArray[u32, 256]=fixed_new()
+		n=ce_list(op:, s: a, t: b, x:, y:, edit idx: idx.as_mut_slice(), edit dst:)
+		if op==13 or op==18: return n==want.read_u32_le(0)
+		if z==1: return n==CE_BAD
+	if op==20:
+		var progress: FixedArray[u32, 1]=fixed_new()
+		for j in 0..<c.len:
+			dst[j]=c[j]
+		let status=ce_join(s: a, sep: b, initial: c.len, limit: x, edit dst:, edit progress: progress.as_mut_slice())
+		if (z==0 and status!=0) or (z==1 and status!=CE_BAD) or (z==2 and status!=CE_LONG): return false
+		n=progress[0]
+	if op==14:
+		if data.len==0:
+			n=ce_format(f: as_u32(x), args: a, data:, edit dst:)
+		else:
+			n=ce_format_indexed(f: as_u32(x), args: a, s: data, index: fields, edit dst:)
+		if z==1: return n==CE_BAD
+	if op==15: n=ce_trace(wire: a, plan: b, slots: c, initial: z, reads: y, edit dst:)
+	if op==21:
+		var steps: FixedArray[u64, 512]=fixed_new()
+		let r=ce_linked_body(s: a, edit steps: steps.as_mut_slice(), edit dst:)
+		if (r>>32)!=z: return false
+		n=as_u32(r)
+	if op==22:
+		var rem: FixedArray[u64, 2]=fixed_new()
+		let code=ce_extent(s: a, edit remaining: rem.as_mut_slice())
+		return code==as_u32(z) and (code!=0 or (rem[0]==x and rem[1]==y))
+	if op==23:
+		var err: FixedArray[u32, 8]=fixed_new()
+		for i in 0..<8:
+			err[i]=a.read_u32_le(i*4)
+		if ce_refused(err[0])!=(z!=0): return false
+		n=ce_message(err: err.as_slice(), name: b, text: c, request: x!=0, edit dst:)
+	if op==16: n=ce_numeric(raw: x, mode: as_u32(y), places: as_u32(z), edit dst:)
+	if n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn ce_replay(rows, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	var count: u32=0
+	var fields: FixedArray[u32, 39]=fixed_new()
+	if not ce_fields(s: data, edit index: fields): return CE_BAD
+	while p<rows.len:
+		let op=rows.read_u32_le(p)
+		let x=rows.read_u64_le(p+4)
+		let y=rows.read_u64_le(p+12)
+		let z=rows.read_u64_le(p+20)
+		let na=rows.read_u32_le(p+28)
+		let nb=rows.read_u32_le(p+32)
+		let nc=rows.read_u32_le(p+36)
+		let nw=rows.read_u32_le(p+40)
+		p+=44
+		let sa=rows.tail(p)
+		let a=sa.take(na)
+		p+=na
+		let sb=rows.tail(p)
+		let b=sb.take(nb)
+		p+=nb
+		let sc=rows.tail(p)
+		let c=sc.take(nc)
+		p+=nc
+		let sw=rows.tail(p)
+		let want=sw.take(nw)
+		p+=nw
+		count+=1
+		if not ce_row(op:, x:, y:, z:, a:, b:, c:, want:, data:, fields:, edit dst:): return count
+	return 0

@@ -1,7 +1,4 @@
 // Deliberate floating storage in the negative example. Keep it out of the library.
-record LuStored:
-	width: f32
-
 fn lu_scaled(gap: f64, n: i64) -> f64:
 	return gap*i64_to_f64(n)
 
@@ -21,3 +18,10 @@ fn test_lu_seeded_float_sum() -> bool:
 	let second=LuStored(width: f64_to_f32(2.25))
 	let sum=first.width+second.width
 	return f64_to_i32_sat(f32_to_f64(sum))==3 and lu_inferred(first)
+
+// Adjacent gap counts straddle the integer conversion in the private closure.
+fn test_lu_seed_gap_threshold() -> bool:
+	let below=LuStored(width: f64_to_f32(0.125))
+	let above=LuStored(width: f64_to_f32(0.25))
+	let negative=LuStored(width: f64_to_f32(-1.0))
+	return not lu_inferred(below) and lu_inferred(above) and not lu_inferred(negative)

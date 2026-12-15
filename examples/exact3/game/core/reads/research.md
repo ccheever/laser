@@ -1,0 +1,251 @@
+# Presentation reads experiment
+
+## Clock slice
+
+[observed] The unmodified release crate and the Waiting setup in
+tests/before.rs supplied two first deadlines and a shared second deadline.
+The six steps include a repeat. Additional thresholds exercise zero,
+the 32-bit boundary, u64 maximum and a deterministic generator. All 252
+predicate results matched under the native ABI and in 16 three-arm tests.
+Changing strict comparison to include equality failed. This isolated
+measurement excludes scheduling and recorder cost. A scalar predicate owns
+no heap. The initial paired process peaked at 2304 KiB including simulation.
+See [raw pairs](clock.csv). The spread on this host precludes a speed claim.
+
+[observed] The first harness build reported E0463. Cargo placed artifacts
+under build subdirectories. Reading the JSON artifact paths fixed linkage.
+The components macro also required CARGO_PKG_NAME in the rustc environment.
+
+## Dependency recorder
+
+[observed] The test-only unit beside read_routes.rs drives private Recorder
+and Read in a scratch copy. Its 11 batches contain 537 operations and
+ordered snapshots of both banks. A query builder alone left the dependency
+list unchanged. Acquiring its iterator added the Value then Filter columns.
+Seven fault masks suppress observations independently. Stale generations
+stay outside the inline mask. The remaining batches include sparse masks
+and deterministic mixed operations. The replay uses the landed World
+allocator and a Transform as the presence carrier for the two-entity
+fixture. The store supplies type-specific values in integration.
+
+[observed] Matching the recorder snapshots alone missed one boundary.
+Changing the spill limit from > to >= passed six tests because slot 4095
+needs 63 spill words and the test loan had 64. The private exact-spill
+case exercises two words with slot 191, then refuses 192 without changes.
+The first integration run passed 186 unit tests but the suite returned
+`558 passed; 1 failed; 17 ignored`. The registration test printed
+`error: Bun 1.3.14 is older than the pinned Bun 1.4.5`. The adapter check
+now selects the installed packageManager pin from the Exact3 checkout.
+
+## Loan sequencing
+
+[observed] The first complete adapter trial passed 887 core tests and
+16 Drift tests. The two ignored measurements also ran in development
+mode. The 64,000 owner rerun median of 39,197,244 ns missed the 7,680,000
+ns release bar. Rest and unread medians were 411 and 1,663 ns. This run
+used debug assertions. The final adapter check runs these two cases in
+release mode separately.
+
+[inferred] The first adapter still selected when to observe a resource
+relative to the borrowed value. Moving acquisition order to gc_read_access
+makes that choice testable in K. The callback-free K interface gives the
+provider an operation and a phase. A failed resource loan never reaches
+the success phase. Direct track_caller calls retain the original Rust
+caller's diagnostics. The first attempt to return an observer closure
+failed with E0700. Capturing a copy of the lightweight Read handle fixes
+the lifetime without changing the guard's lifetime.
+
+## Local dependencies and joins
+
+[observed] No external library is needed. The gc_read_contract rule is
+a local port of game/store/src/staging.rs contract for u32 capacities.
+The merged game/store has no K implementation of this function. Its marks
+and query kernels implement store concerns below this interface. The
+read group calls neither directly. Within core the build uses shared
+types once, World and staged, then the reads manifest. The World fixture
+uses live entities and raw Transform words for the optional row and
+generation checks. The rest of the Rust data is borrowed via the original
+provider interfaces in the adapter.
+
+[observed] Native sibling declarations on dc92ac9b admit GcEntity and
+GcLifetime alone. They do not cover the nested GcReadRecorder or
+GcProgress, or the explicit wasm32 target, so the common ordered join
+is still needed. The directory and layout graph experiments informed
+the reservation discipline. No source was copied from them. The
+standalone recorder owns logical storage in explicit loans. It reports
+a full bank before touching the refused entry. This avoids an arena on
+Wasm and leaves physical reclamation with the lender. The integrated
+adapter instead presents the same K operations with the existing Rust
+frame layout. No benchmark isolates the cost of translating that layout.
+
+## Paired baseline and joined build
+
+[observed] The [dc92ac9b paired sample](clock-final.csv) used the same
+Rust Waiting simulation and 42 thresholds at tick 201 for both arms.
+The release binary alternated execution order. Each arm counted 90,000
+true values in 420,000 calls over nine rounds. Median round times were
+950,256 ns for Rust and 1,172,920 ns for K including the binding.
+The median paired increase was 23.43%, with sample quartiles at 23.11%
+and 24.19%. Both arms ran in one process with peak RSS 2,304 KiB.
+The memory number includes the harness. It cannot attribute a difference
+to either predicate. The first run's wider variation and contention on
+this machine also limit the timing comparison. Keep the shipping Rust.
+
+[observed] The lead's ./check.sh build joined 31 production sources
+including all five reads files. The native64 and wasm32 builds each
+approved 857 of 1,453 Lean sites and kept 596 checks. The group check
+uses the smaller join described above so that this receipt remains
+independent of changes in the other groups.
+
+[observed] The recorder-only receipt before moving the access phase into
+K covered 33 three-arm tests and 78 rejected mutations. The unmodified
+core ran 887 tests with 19 ignored. Drift ran 16. The two assigned ignored
+measurements were run separately, bringing the reads fixtures to 26 cases.
+The second pass checks the expanded interface and supersedes this receipt.
+
+## Integrated evidence
+
+[observed] The final K code runs 34 tests on the three native arms.
+All 83 mutations failed named tests. The mutation script exercises one
+recording batch and all private tests per mutation and rejects any edit
+that merely fails to compile. It caught the exact-spill case on the rerun.
+The initial debug text mutation matched both a production string and a
+test string. Restricting the edit to the binding made it unambiguous.
+
+[observed] All 887 active core tests passed, including 74 doctests. The
+default run ignored 19. All 16 Drift tests passed. A second filtered
+run of the unchanged assigned tests matched all 113 lines of normalized
+stock output including owner diagnostics, refusal text, counters and
+order. It covers 24 active tests and lists two measurements. Full-size
+games and fault seeds run through the native adapter. The three-arm
+recording batches compare the observable read operations using small
+loans. They do not execute general Rust games in Pilot or Wasm. The
+private tests add misuse, cancellation, retry and capacity checks to
+the Rust observations. Each script builds only under its scratch directory.
+
+## Compiler change during verification
+
+[observed] The first release run with access ordering in K ended after
+the compiler changed from dc92ac9b to 378c10b8. Its final output was
+
+```
+  File "oracle/run.py", line 141, in <module>
+    assert compiler == pin('compiler', digest(laser))
+AssertionError
+```
+
+The check retained the previous receipt. I started a fresh build and
+replay on 378c10b8 with rustc 1.100.1. The group and full joins kept the
+same Lean counts. The small record import probe still failed with
+`public record fields require a fixed-width integer` for a boolean
+and `--target requires a standalone K or Beam source file` on wasm32.
+
+[observed] The [378c10b8 paired sample](clock-378c10b8.csv) has medians
+of 936,426 ns for Rust and 1,164,057 ns for K including the binding.
+Across nine pairs the median increase was 24.44%. The same count of
+90,000 held for both arms each round. Peak RSS was 2,304 KiB.
+
+[observed] A separate scratch probe of the adapter linked the generated
+native binding with its actual enum conversion, apply and lookup code.
+Starting with zero through 96 distinct rows, I repeated them in reverse,
+then appended and reduced four deadlines to 19. I also looked up the first
+match in two concatenated runs of IDs from zero through the starting size.
+All 97 lengths passed, crossing the eight-dependency and 32-ID windows.
+This spot check is outside the automated test counts.
+
+## Integration merge at 57ddbe47c
+
+[observed] The 378c10b8 rerun on the earlier branch passed the active
+core and Drift suites. The session ended during the release build,
+before a new receipt was written. On resumption the integration branch
+had added three store sources to World's allocator and staging inputs.
+The new standalone check follows the World manifest through staged.lsrk.
+Tree now publishes its observation mask in api.lsrk. The K recorder
+accepts one bit at a time through gc_read_tree_effect. A private test
+passes all six operations into a bank with exactly six entries and one
+spill word. The Links column from two iterators takes one entry.
+
+[observed] The original 31-source result above predates the new groups.
+The expanded parent build with 118 sources stopped during native64
+verification with the following diagnostic.
+
+```
+tree/batch.lsrk:114:4 (joined.lsrk:11624) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+The lead identifies two callers in Tree. The reads group uses neither.
+The failure occurred before the aggregate wasm32 build. The independent
+group check verifies both targets with the landed providers.
+
+[observed] The [merged clock sample](clock-merged.csv) ran the same
+420,000 calls per arm. Every count remained 90,000. Median elapsed
+times were 7,658,246 ns for Rust and 8,206,569 ns for K including the
+binding. The median paired difference was +45.85%, with a range from
+-74.61% to +579.02%. The one-minute system load average exceeded 290
+at the end. Peak process RSS remained 2,304 KiB. These timings are too
+variable to estimate the cost of the new join. The earlier 378c10b8
+measurement used the same predicate before the provider update.
+
+## Compiler update 3
+
+[observed] The coordinator published 2f0700f0 during the 378c10b8
+mutation pass. I stopped that pass before evidence publication. The
+driver reported `oracle/mutate.py ... died with <Signals.SIGTERM: 15>`.
+The old candidate is excluded from the counts. I merged 9a723f226,
+which includes the two Tree caller changes, and restarted the full check.
+The independent integration and reference workspaces can now run
+concurrently after the binding and native comparison succeed. Each
+uses its own Cargo target with two build jobs in this lane. Both must
+finish successfully before comparing the transcripts.
+
+[observed] With update 3 the import probe accepts the target option.
+The boolean field in the private recorder still precludes using
+native shared declarations for its layout on both targets. The
+production sources continue to use the lead's ordered join.
+
+[observed] On 2f0700f0 the standalone group verified on native64 and
+wasm32 with 186 of 313 Lean sites approved and 127 residual. All 35
+K tests passed on all three arms. The Wasm replay matched 11 recorder
+batches and 252 thresholds. The 140-source parent build at 9a723f226
+passed both targets with 4,870 of 8,962 sites approved and 4,092
+residual per target. The two Tree changes fixed the aggregate failure.
+
+## Final integration and measurements
+
+[observed] All 90 mutations compiled and failed named tests on 2f0700f0.
+The K adapter passed 887 active core tests including 74 doctests and all
+16 Drift tests. The 24 active assigned cases reproduced the normalized
+113-line transcript. The two ignored cases passed in release. The rerun
+bar is informational. In the automated run the test printed
+
+```
+N=64000 cell=rerun median=30979214ns per_scope=484ns bar=7680000ns MISSED
+N=64000 cell=rest median=400ns per_scope=0ns bar=2000ns met
+N=64000 cell=unread median=1472ns per_scope=0ns bar=2000ns met
+```
+
+[observed] For process memory I ran the two release suite executables
+directly under /usr/bin/time with the same ignored filters and one test
+thread. This excludes compilation. The adapter ran first. Each process
+includes the game, provider storage and harness.
+
+| Measurement | Rust | K adapter |
+|---|---:|---:|
+| Marks at 8,000 entities, µs | 46.6 | 54.6 |
+| Marks at 64,000 entities, µs | 534.2 | 493.8 |
+| Marks at 512,000 entities, µs | 8,274.5 | 18,067.0 |
+| Rerun median, ns | 63,642,634 | 34,932,047 |
+| Rest median, ns | 380 | 461 |
+| Unread median, ns | 1,542 | 1,402 |
+| Peak RSS, KiB | 721,480 | 723,288 |
+
+Both missed 7,680,000 ns for rerun and met 2,000 ns for rest and
+unread. Marks at the largest size took more than twice as long with
+the adapter in this sample. Earlier stock medians included 21,748,131 ns
+for rerun on this host. Load and variation preclude a speed claim.
+
+[observed] The [final paired sample](clock-2f0700f0.csv) again counted
+90,000 hits for each 420,000-call arm in all nine rounds. Peak RSS was
+2,304 KiB combined. Median paired increase was 4.60%, ranging from
+-82.64% to +934.03%. The back-to-back release runs and the predicate
+samples are baselines for a repeat on an isolated machine.

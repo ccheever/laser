@@ -1,0 +1,242 @@
+# exact-module-schema in Laser K
+
+This is an experimental implementation at Exact3 fa6a2bcc. The table maps the
+public interface. See coverage.csv and evidence.json for the tested scope.
+Run `./check.sh` from this directory to harvest Rust fixtures, compare
+three K builds, test seeded faults, verify with Lean, execute Wasm and
+link the original schema and receipts suites. Use `./check.sh bench`
+for seven alternating pairs after warmup. The workload constructs
+500,000 Pascal slugs. RSS covers the entire process.
+
+Set `LASER`, `LASER_LEAN_CHECK` and `K_PIN` from the compiler environment.
+`./check.sh k` builds and verifies both targets from the committed K
+alone. The full check and benchmark also require `EXACT3_PIN`,
+`RUSTUP_TOOLCHAIN=1.100.1` and `RUST_TREE` (or `EXACT3_BASE`). Cargo
+runs locked and offline. Put Python 3, Node, kmutate and clang on PATH.
+The diagnostic native trace accepts a C compiler override in `CC`.
+On macOS, set `SDKROOT` to choose an SDK explicitly. Otherwise the runner
+probes installed SDKs if the default linker rejects the TAPI format.
+
+Outputs go to `SCHEMA_SCRATCH` or a new temporary directory printed at
+startup. The full run writes `evidence.json` and `vectors.jsonl` there,
+the standalone build writes `k-build.json` and the benchmark writes
+`baseline.json`. Set `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to reuse
+build caches. Integration replaces bodies only in a fresh scratch
+workspace. The fixture writer rebases three filesystem roots to
+`/fixtures` before framing strings. The linked adapter retains real paths.
+
+The driver compares the committed corpus and extra host directory
+orders with K. A Rust executable replays every committed row through
+the generated native bindings. A second replay counts entries into
+each schema function in a separate instrumented copy of the emitted C.
+Both compare status and output bytes. The Rust suites use the original
+uninstrumented K library.
+
+The check also runs one deterministic kmutate sample per implementation
+file with a candidate, using seed 1. The constant Unicode escape table
+has no candidates. To repeat an individual sample use
+`./oracle/faults.sh apple.lsrk` from this directory. The runner first
+checks the full comparison on a clean copy and caches the successful
+baseline by inputs, sources and compiler contents. Each changed copy
+must fail a test, and the main driver checks this separately from the
+exit code. The independent sample and the named seeds are finite checks.
+
+## Interface and ownership
+
+The caller lends disjoint buffers for one call. K checks UTF-8 and allocates
+within the loan, owns scratch, ordering, validation and diagnostic selection,
+and publishes only a completed result. A negative capacity status permits
+retry with a larger buffer. Discard unpublished work on a trap. Indices
+are u32 and byte totals are u64. No slice escapes. No global mutable state.
+
+Record names below identify logical rows. Public fields and enum variants
+retain their Rust names and declaration order. Text uses byte ranges,
+collections use ordered child ranges and references use document-local IDs.
+A reader borrows rows from the named owner. Return values belong to the caller
+after publication. Only the host performs filesystem operations. The local
+workspace owns traversal, request order, completion checks and cache lifetime.
+The adapter lends schema data, decodes published output, converts returned
+indices into Rust references and carries the Rust error types. It dispatches
+filesystem requests, including metadata, directory iteration, reads and
+canonicalization. Public algorithms call K at runtime. The named Ms records
+below describe logical layouts encoded as spans. `fields.lsrk` gives their
+field order and variant spellings. `rows.lsrk` validates loan framing.
+Callers must supply the typed shape for the selected function. Only entry
+points taking raw text accept untrusted syntax directly.
+
+## Representation and limits
+
+A loan row starts with a little-endian u32 byte count including its tag.
+Tag 0 is absent. Scalar rows carry UTF-8, 64-bit payloads or a boolean.
+Products and lists contain complete child rows. Tag 99 is raw input for
+JSON readers, including invalid UTF-8. Output status -1 requests more
+capacity, -2 signals an invalid ABI input and -3 minus the diagnostic
+length represents a domain error or an explicit host request. Requests
+are resumed with a completion log. Public return values never borrow the
+temporary arenas. A Rust panic on an invalid package ID slice or
+reversed manifest bounds becomes -2 in K. The adapter raises a panic
+on that status. The comparison measures the panic outcome, without
+requiring Rust's panic message.
+
+The module declaration reader uses Contract's published raw lexer,
+string decoder and reserved-name table. It reads the type expressions
+accepted by the module schema into a bounded stack of wrapper tags and
+indices. A separate local walker implements Plan's package extension
+selection over slices. The published Plan implementation requires an
+arena interface unavailable on Wasm. See `repro/plan_arena.lsrk`.
+
+The shared TOML reader produces an event tape and decoded text.
+K handles wide integer conversion, field types, defaults, enum maps,
+flattened fields, predicate payloads and source spans. K reconstructs
+syntax errors from the source and the reader's first error offset.
+The port implements the schema entry points. It does not expose general
+Contract or serde APIs. Wording and spans for untested malformed documents
+remain a risk. Host paths must be UTF-8. Mutation results cover a finite
+sample. See research.md for scope and earlier failures.
+
+## Public mapping
+
+| Rust item | K counterpart | State owner |
+|---|---|---|
+| `android::assemble_android_manifest` | `ms_assemble_android_manifest` | manifest writer |
+| `closure::MAX_SIGNED_HEAD_BYTES` | `MS_MAX_SIGNED_HEAD_BYTES` | read-only data |
+| `closure::SymbolRef` | `MsSymbolRef` | closure job |
+| `closure::SymbolRef::package_id` | `ms_symbol_ref_package_id` | closure job |
+| `closure::SymbolRef::symbol_name` | `ms_symbol_ref_symbol_name` | closure job |
+| `closure::SymbolRef::kind_tag` | `ms_symbol_ref_kind_tag` | closure job |
+| `closure::EmbedMode` | `MsEmbedMode` | closure job |
+| `closure::EmbedMode::swift_module_alias` | `ms_embed_mode_swift_module_alias` | closure job |
+| `closure::EmbedMode::xcframework_name` | `ms_embed_mode_xcframework_name` | closure job |
+| `closure::ArtifactKind` | `MsArtifactKind` | closure job |
+| `closure::ArtifactKind::as_str` | `ms_artifact_kind_as_str` | closure job |
+| `closure::ArtifactPlan` | `MsArtifactPlan` | closure job |
+| `closure::AppModulePlan` | `MsAppModulePlan` | closure job |
+| `closure::LinkedSlice` | `MsLinkedSlice` | closure job |
+| `closure::SurfaceEntry` | `MsSurfaceEntry` | closure job |
+| `closure::ArtifactSurfaceSet` | `MsArtifactSurfaceSet` | closure job |
+| `closure::ResolvedActivation` | `MsResolvedActivation` | closure job |
+| `closure::EmbedClosure` | `MsEmbedClosure` | closure job |
+| `closure::ResolvedClosure` | `MsResolvedClosure` | closure job |
+| `closure::ClosureError` | `MsClosureError` | closure job |
+| `closure::solve_closure` | `ms_solve_closure` | closure job |
+| `closure::ContainmentViolation` | `MsContainmentViolation` | closure job |
+| `closure::check_ota_containment` | `ms_check_ota_containment` | closure job |
+| `closure::OfflinePreflightInputs` | `MsOfflinePreflightInputs` | closure job |
+| `closure::PreflightError` | `MsPreflightError` | closure job |
+| `closure::preflight_offline` | `ms_preflight_offline` | closure job |
+| `codegen::GeneratedFile` | `MsGeneratedFile` | generator |
+| `codegen::VocabEntry` | `MsVocabEntry` | generator |
+| `codegen::ReachableTypes` | `MsReachableTypes` | generator |
+| `codegen::ReachableTypes::is_empty` | `ms_reachable_types_is_empty` | generator |
+| `codegen::reachable_types` | `ms_reachable_types` | generator |
+| `codegen::generate_swift6` | `ms_generate_swift6` | generator |
+| `codegen::generate_swift6_package` | `ms_generate_swift6_package` | generator |
+| `codegen::swift_type` | `ms_swift_type` | generator |
+| `codegen::generate_kotlin` | `ms_generate_kotlin` | generator |
+| `codegen::generate_kotlin_package` | `ms_generate_kotlin_package` | generator |
+| `codegen::generate_rust` | `ms_generate_rust` | generator |
+| `codegen::generate_typescript_dts` | `ms_generate_typescript_dts` | generator |
+| `codegen::generate_js_mock_harness` | `ms_generate_js_mock_harness` | generator |
+| `codegen::generate_vocab_and_docs` | `ms_generate_vocab_and_docs` | generator |
+| `codegen::generate_build_server_json` | `ms_generate_build_server_json` | generator |
+| `codegen::pascal_slug` | `ms_pascal_slug` | generator |
+| `digest::target_schema_digest` | `ms_target_schema_digest` | digest job |
+| `digest::TargetImplInputs` | `MsTargetImplInputs` | digest job |
+| `digest::target_impl_digest` | `ms_target_impl_digest` | digest job |
+| `digest::sha256_hex` | `ms_sha256_hex` | digest job |
+| `export::DECLARATION_KIND` | `MS_DECLARATION_KIND` | read-only data |
+| `export::DECLARATION_SCHEMA_VERSION` | `MS_DECLARATION_SCHEMA_VERSION` | read-only data |
+| `export::package_short_name` | `ms_package_short_name` | declaration writer |
+| `export::export_declaration_json` | `ms_export_declaration_json` | declaration writer |
+| `export::type_string` | `ms_type_string` | declaration writer |
+| `android` | `android.lsrk` | module namespace |
+| `closure` | `closure.lsrk` | module namespace |
+| `codegen` | `codegen.lsrk` | module namespace |
+| `digest` | `digest.lsrk` | module namespace |
+| `export` | `export.lsrk` | module namespace |
+| `local` | `local.lsrk` | module namespace |
+| `predicates` | `predicates.lsrk` | module namespace |
+| `support` | `support.lsrk` | module namespace |
+| `ModuleKind` | `MsModuleKind` | schema document |
+| `Target` | `MsTarget` | schema document |
+| `Target::ALL` | `MS_TARGET_ALL` | read-only data |
+| `Target::as_str` | `ms_target_as_str` | schema document |
+| `Target::is_apple` | `ms_target_is_apple` | schema document |
+| `DistributionProfile` | `MsDistributionProfile` | schema document |
+| `DistributionProfile::as_str` | `ms_distribution_profile_as_str` | schema document |
+| `ExecutionAffinity` | `MsExecutionAffinity` | schema document |
+| `ContentionPolicy` | `MsContentionPolicy` | schema document |
+| `CoordinatorPolicy` | `MsCoordinatorPolicy` | schema document |
+| `StreamContract` | `MsStreamContract` | schema document |
+| `ViewReplayPolicy` | `MsViewReplayPolicy` | schema document |
+| `RecoveryKind` | `MsRecoveryKind` | schema document |
+| `ReceiptClass` | `MsReceiptClass` | schema document |
+| `ResourceKey` | `MsResourceKey` | schema document |
+| `ResourceKey::new` | `ms_resource_key_new` | schema document |
+| `TypeRef` | `MsTypeRef` | schema document |
+| `FieldDecl` | `MsFieldDecl` | schema document |
+| `ShapeDecl` | `MsShapeDecl` | schema document |
+| `EnumDecl` | `MsEnumDecl` | schema document |
+| `CallbackDecl` | `MsCallbackDecl` | schema document |
+| `OperationDecl` | `MsOperationDecl` | schema document |
+| `PublishedValueDecl` | `MsPublishedValueDecl` | schema document |
+| `StreamDecl` | `MsStreamDecl` | schema document |
+| `ViewCommandDecl` | `MsViewCommandDecl` | schema document |
+| `ViewEventDecl` | `MsViewEventDecl` | schema document |
+| `ViewDecl` | `MsViewDecl` | schema document |
+| `GrantSpec` | `MsGrantSpec` | schema document |
+| `ActivationKind` | `MsActivationKind` | schema document |
+| `ActivationRoot` | `MsActivationRoot` | schema document |
+| `BundleContribution` | `MsBundleContribution` | schema document |
+| `SupportPredicate` | `MsSupportPredicate` | schema document |
+| `TargetSupport` | `MsTargetSupport` | schema document |
+| `SLICE_PREDICATE` | `MS_SLICE_PREDICATE` | read-only data |
+| `TargetSupport::refusal_for_slice` | `ms_target_support_refusal_for_slice` | schema document |
+| `CoordinatorDecl` | `MsCoordinatorDecl` | schema document |
+| `SliceDecl` | `MsSliceDecl` | schema document |
+| `SliceDecl::adapter_sources` | `ms_slice_decl_adapter_sources` | schema document |
+| `ProviderDecl` | `MsProviderDecl` | schema document |
+| `ModuleSchema` | `MsModuleSchema` | schema document |
+| `SchemaError` | `MsSchemaError` | schema document |
+| `ModuleSchema::from_toml` | `ms_module_schema_from_toml` | schema document |
+| `ModuleSchema::validate` | `ms_module_schema_validate` | schema document |
+| `ModuleSchema::provider` | `ms_module_schema_provider` | schema document |
+| `ModuleSchema::default_provider` | `ms_module_schema_default_provider` | schema document |
+| `ModuleSchema::slice` | `ms_module_schema_slice` | schema document |
+| `effective_resources` | `ms_effective_resources` | schema document |
+| `local::kotlin_package` | `ms_kotlin_package` | local workspace |
+| `local::view_tag` | `ms_view_tag` | local workspace |
+| `local::slug` | `ms_slug` | local workspace |
+| `local::mac_framework_alias` | `ms_mac_framework_alias` | local workspace |
+| `local::interface` | `ms_interface` | local workspace |
+| `local::declaration` | `ms_declaration` | local workspace |
+| `local::inputs` | `ms_inputs` | local workspace |
+| `local::android_permissions` | `ms_android_permissions` | local workspace |
+| `local::load` | `ms_load` | local workspace |
+| `local::AppleAccess` | `MsAppleAccess` | access result |
+| `local::apple_access` | `ms_apple_access` | access result |
+| `local::Release` | `MsRelease` | release snapshot |
+| `local::Release::check` | `ms_release_check` | release snapshot |
+| `local::protocol_routes` | `ms_protocol_routes` | release snapshot |
+| `local::release` | `ms_release` | release snapshot |
+| `local::inspect` | `ms_inspect` | release snapshot |
+| `predicates::PredicateOp` | `MsPredicateOp` | protocol document |
+| `predicates::PredicateTerm` | `MsPredicateTerm` | protocol document |
+| `predicates::ResponsePredicate` | `MsResponsePredicate` | protocol document |
+| `predicates::ProtocolSchema` | `MsProtocolSchema` | protocol document |
+| `predicates::ProtocolSchema::from_toml` | `ms_protocol_schema_from_toml` | protocol document |
+| `predicates::ProtocolSchema::predicates_for` | `ms_protocol_schema_predicates_for` | protocol document |
+| `predicates::ProtocolSchema::validate` | `ms_protocol_schema_validate` | protocol document |
+| `predicates::evaluate_response_predicate` | `ms_evaluate_response_predicate` | protocol document |
+| `support::DeclaredSupportStatus` | `MsDeclaredSupportStatus` | support table |
+| `support::SupportRow` | `MsSupportRow` | support table |
+| `support::HostSupportTable` | `MsHostSupportTable` | support table |
+| `support::HostSupportTable::generate` | `ms_host_support_table_generate` | support table |
+| `support::HostSupportTable::lookup` | `ms_host_support_table_lookup` | support table |
+| `support::HostSupportTable::evaluate_declared_support` | `ms_host_support_table_evaluate_declared_support` | support table |
+
+The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
+
+The differential and benchmark harness has 2,272 source lines. The
+adapter has 873 lines including its overlay installer. These counts exclude
+data, K sources, generated bindings and the unmodified Rust test files.

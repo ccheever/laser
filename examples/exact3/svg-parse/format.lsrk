@@ -1,105 +1,8 @@
-// Shortest decimal for a binary32 value widened to binary64.
-// Build exact decimal digits backwards, then test rounded prefixes
-// against the binary64 reader. Rust chooses the larger decimal on a tie.
-fn svg_digits(v: f32,edit a: FixedArray[u8,160]) -> i32:
-	facets fuel
-	let bits=f32_to_bits(v)&0x7fffffff
-	var e=as_i32(bits>>23)-150
-	var m=bits&0x7fffff
-	if e== -150: e= -149
-	else: m=m|0x800000
-	var n: u32=0
-	while m!=0:
-		a[n]=as_u8(m%10)
-		m=m/10
-		n+=1
-	var times=e
-	var factor: u32=2
-	if e<0:
-		times= -e
-		factor=5
-	let count=as_u32(times)
-	for i in 0..<count:
-		var carry: u32=0
-		let end=n
-		for j in 0..<end:
-			let d=as_u32(a[j])*factor+carry
-			a[j]=as_u8(d%10)
-			carry=d/10
-		if carry>0:
-			a[n]=as_u8(carry)
-			n+=1
-	var point=as_i32(n)
-	if e<0: point=point+e
-	// Place a count byte above the most significant digit.
-	a[159]=as_u8(n)
-	return point
-
-fn svg_prefix(edit a: FixedArray[u8,20],d: u64) -> u32:
-	facets fuel
-	var x=d
-	var n: u32=0
-	while x!=0:
-		n+=1
-		x=x/10
-	x=d
-	for i in 0..<n:
-		a[n-i-1]=as_u8(x%10)+48
-		x=x/10
-	return n
-
-fn svg_render(digits: FixedArray[u8,20],used: u32,k: i32,edit dst: Slice[u8],pos: u32) -> u32:
-	var p=pos
-	if k<=0:
-		p=svg_put(edit dst:,pos: p,text: b"0.")
-		let count=as_u32(0-k)
-		for i in 0..<count: p=svg_put(edit dst:,pos: p,text: b"0")
-	for i in 0..<used:
-		if i>0 and as_i32(i)==k: p=svg_put(edit dst:,pos: p,text: b".")
-		if p>=dst.len: return SVG_BAD
-		dst[p]=digits[i]
-		p+=1
-	if k>as_i32(used):
-		let end=as_u32(k)
-		let pad=end-used
-		for j in 0..<pad: p=svg_put(edit dst:,pos: p,text: b"0")
-	return p
-
 fn svg_print(v: f32,edit dst: Slice[u8],pos: u32) -> u32:
-	facets fuel
-	var p=pos
-	if v!=v: return svg_put(edit dst:,pos: p,text: b"NaN")
-	if (f32_to_bits(v)>>31)!=0: p=svg_put(edit dst:,pos: p,text: b"-")
-	if v==SVG_ZERO: return svg_put(edit dst:,pos: p,text: b"0")
-	if not svg_valid(v): return svg_put(edit dst:,pos: p,text: b"inf")
-	var a: FixedArray[u8,160]=fixed_new()
-	let point=svg_digits(v:,edit a:)
-	let n=as_u32(a[159])
-	var digits: FixedArray[u8,20]=fixed_new()
-	let target=f64_to_bits(f32_to_f64(v))&0x7fffffffffffffff
-	var d: u64=0
-	var used: u32=0
-	var k=point
-	for i in 0..<17:
-		d=d*10+as_u64(a[n-i-1])
-		if i+1==n:
-			k=point
-			used=svg_prefix(edit a: digits,d:)
-			break
-		let up=a[n-i-2]>=5
-		for j in 0..<2:
-			var candidate=d
-			if up==(j==0): candidate+=1
-			let count=svg_prefix(edit a: digits,d: candidate)
-			k=point+as_i32(count)-as_i32(i+1)
-			let got=svg_decimal_slow(s: digits.as_slice(),start: 0,end: count,k: as_i64(k),f: svg_format_width(false))
-			if got==target:
-				used=count
-				break
-		if used>0: break
-	if used==0: return SVG_BAD
-	while used>1 and digits[used-1]==48: used-=1
-	return svg_render(digits:,used:,k:,edit dst:,pos: p)
+	if pos>dst.len: return SVG_BAD
+	let end=num_float(edit dst:,pos: as_u64(pos),bits: f64_to_bits(f32_to_f64(v)),mode: 0,frac: 0)
+	if end>as_u64(dst.len): return SVG_BAD
+	return as_u32(end)
 
 fn svg_pair(edit dst: Slice[u8],pos: u32,head,sep,last: Slice[u8],x,y: f32) -> u32:
 	var p=svg_put(edit dst:,pos:,text: head)
@@ -142,6 +45,7 @@ fn svg_format_fn(t: SvgTransform,edit dst: Slice[u8],pos: u32) -> u32:
 
 @export_abi
 fn svg_css(rows: Slice[u32],n: u32,edit dst: Slice[u8]) -> u32:
+	certify no_alloc
 	if n>rows.len/7: return SVG_BAD
 	if n==0: return svg_put(edit dst:,pos: 0,text: b"none")
 	var p: u32=0

@@ -1,0 +1,76 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "hashes": {
+    "joined.lsrk": "3a145699d018085730e2e327e5efac73ca4ab78bf35ab122f4be45e15ba095d3",
+    "tests.lsrk": "2766a38868cc55d09ee8c3d34194fa9ec05cb310bda2d182151f243745c753f2",
+    "vectors.txt": "46d8c1fbc5046ef8a44a8c484629313b1c865624d92fee5c8b406c8703f58261",
+    "grammar.out": "1551f8f431e3b4bff4d8219119868fed929fb62ec59f2d7f0f10035178cce685",
+    "surface.out": "0bfc6c69a18fc7733eb490167ed9cc33ae7fb141b8ad0df1a34097cc1ba27fbd",
+    "seeded.out": "2ff4a38795a9b51eaf4905ac722d9609c3255d5a98f23035d1d9a14e930e2800"
+  },
+  "command": "./check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify joined.lsrk --lean --target=native64",
+        "laser build joined.lsrk --release --lean --target=native64 --emit-abi \"abi\" --static-lib \"libjoined.a\"",
+        "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex --wasm-export laser_cs_ex_look --wasm-export laser_cs_ex_parse --wasm-export laser_cs_ex_expand --wasm-export laser_cs_ex_next --wasm-export laser_cs_p_canonical_html_tag --wasm-export laser_cs_ex_bound"
+      ],
+      "approved": 3170,
+      "sites": 4960,
+      "residual": 1790
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax",
+        "./grammar < oracle/grammar.txt",
+        "./grammar < oracle/surface.txt",
+        "python3 oracle/inputs.py | ./vectors",
+        "laser test tests.lsrk",
+        "node oracle/wasm.js",
+        "python3 oracle/mutate.py"
+      ],
+      "tests": 280,
+      "lookahead_inputs": 75,
+      "unique_streams": 55,
+      "wasm_observations": 2165,
+      "wasm_extra": 1016,
+      "grammar": 140,
+      "surface": 74,
+      "private_tests": 11,
+      "batched_faults": [
+        "arrow lookahead refused by look_0",
+        "boolean literal refused by ast_3",
+        "numeric carrier refused by ast_111",
+        "duration conversion refused by ast_115",
+        "template text refused by ast_49",
+        "marker limit refused by template_capacity",
+        "deferred method refused by ast_134",
+        "match bindings refused by ast_39",
+        "source depth refused by source_limits",
+        "tree depth refused by build_limits",
+        "empty Slate enum refused by surface_15",
+        "tag adjacency refused by surface_19",
+        "optional type refused by surface_28",
+        "signed bound refused by surface_32",
+        "vocabulary default refused by surface_41",
+        "positional slot refused by positional_request",
+        "slot lowering refused by surface_70",
+        "empty loop branches refused by constructor_capacity"
+      ]
+    },
+    "3": {
+      "commands": [
+        "python3 oracle/adapter/install.py",
+        "cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate"
+      ],
+      "passed": {
+        "contract-syntax": 167,
+        "contract-validate": 1
+      }
+    }
+  }
+}

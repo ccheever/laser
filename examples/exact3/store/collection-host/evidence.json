@@ -1,0 +1,436 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "roots": {
+      "canonical": {
+        "approved": 1165,
+        "residual": 1109
+      },
+      "slab": {
+        "approved": 1166,
+        "residual": 1109
+      }
+    },
+    "packed": {
+      "approved": 118,
+      "residual": 78
+    },
+    "admission": {
+      "approved": 805,
+      "residual": 874
+    },
+    "worker": {
+      "approved": 276,
+      "residual": 113
+    },
+    "source_and_view": {
+      "approved": 879,
+      "residual": 993
+    },
+    "queue": {
+      "approved": 73,
+      "residual": 30
+    },
+    "price": {
+      "approved": 6,
+      "residual": 4
+    }
+  },
+  "rung2": {
+    "roots": {
+      "tests": 4,
+      "mutations_rejected": 6,
+      "canonical": {
+        "rows": 32,
+        "opened_receipts": 1
+      },
+      "slab": {
+        "rows": 32,
+        "opened_receipts": 1
+      }
+    },
+    "packed": {
+      "traces": 19,
+      "steps": 633,
+      "commands": 1423,
+      "requests": 9365,
+      "mutations_rejected": 7
+    },
+    "admission_mutations_rejected": 2,
+    "worker": {
+      "rows": 64,
+      "details": 38,
+      "mutations_rejected": 24,
+      "wasm": {
+        "worker": 10,
+        "messages": 10
+      }
+    },
+    "source_and_view": {
+      "packet_rows": 42,
+      "mutations_rejected": 26
+    },
+    "queue": {
+      "traces": 19,
+      "steps": 633,
+      "commands": 1423,
+      "mutations_rejected": 21
+    },
+    "price_vectors": 24,
+    "price_mutations_rejected": 5,
+    "arms": [
+      "optimized",
+      "forced ASan/UBSan",
+      "Pilot"
+    ],
+    "mutation_total": 91,
+    "laser_tests": {
+      "gate": 2,
+      "bad_binding": 1,
+      "replay": 23,
+      "messages": 10,
+      "portable_queue": 1,
+      "worker": 10,
+      "canonical_test": 2,
+      "slab_test": 2,
+      "prices": 1
+    }
+  },
+  "stock": {
+    "passed": 16,
+    "ignored": 1,
+    "ignored_run_separately": 1
+  },
+  "rung3": {
+    "met": false,
+    "schedule_steps": 1132,
+    "adapted_source": 5,
+    "adapted_queue": 10,
+    "dependents": 0
+  },
+  "commands": [
+    "cargo test --release --locked --offline -p exact-collection-host --no-run --message-format=json",
+    "rustup show active-toolchain",
+    "$LASER build price.lsrk --release --lean --emit-abi $WORK/price --static-lib $WORK/libprice.a",
+    "cargo test --release --locked --offline -p exact-collection-host",
+    "cargo test --release --locked --offline -p exact-collection-host --test seeds -- --ignored",
+    "$LASER verify $WORK/admission.lsrk --lean --json",
+    "$LASER build $WORK/admission.lsrk --lean --release --emit-abi $WORK/admit --static-lib $WORK/libadmit.a",
+    "$LASER test $WORK/gate.lsrk",
+    "$LASER test $WORK/gate.lsrk",
+    "$LASER test $WORK/bad_binding.lsrk",
+    "$LASER test $WORK/bad_binding.lsrk",
+    "rustc -O --edition=2021 --test oracle/trace.rs --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -o $WORK/trace_test",
+    "$WORK/trace_test --test-threads=1",
+    "$LASER verify $WORK/queue.lsrk --lean --json",
+    "$LASER build $WORK/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/q --static-lib $WORK/libq.a",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
+    "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK -lstatic=q oracle/adapter/lib.rs -o $WORK/libadapted.rlib",
+    "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/aq",
+    "$WORK/aq",
+    "rustc -O --edition=2021 oracle/packets.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -o $WORK/packets",
+    "$WORK/packets",
+    "$LASER verify $WORK/source.lsrk --lean --json",
+    "$LASER build $WORK/source.lsrk --lean --release --emit-abi $WORK/so --static-lib $WORK/libsource.a",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "rustc -O --edition=2021 --test oracle/adapter/native.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK -lstatic=q -lstatic=source -o $WORK/native",
+    "$WORK/native",
+    "cargo run --release --offline --locked --quiet -p exact-collection-host --example collection-browser-schedules",
+    "rustc -O --edition=2021 oracle/adapter/schedules.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -o $WORK/schedule",
+    "$WORK/schedule $WORK/plan",
+    "rustc -O --edition=2021 oracle/adapter/schedules.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg adapted -L $WORK -lstatic=q -lstatic=source -o $WORK/schedule",
+    "$WORK/schedule $WORK/plan",
+    "$LASER verify $WORK/packed.lsrk --lean --json",
+    "$LASER build $WORK/packed.lsrk --target=wasm32 --lean --release -o $WORK/packed.wasm",
+    "node oracle/packed.mjs $WORK/packed.wasm",
+    "$LASER test $WORK/portable_queue.lsrk",
+    "$LASER test $WORK/portable_queue.lsrk",
+    "$LASER test $WORK/portable_queue.lsrk",
+    "$LASER test $WORK/portable_queue.lsrk",
+    "$LASER test $WORK/portable_queue.lsrk",
+    "$LASER test $WORK/portable_queue.lsrk",
+    "$LASER test $WORK/portable_queue.lsrk",
+    "$LASER test $WORK/portable_queue.lsrk",
+    "cargo build --offline --locked --release --target wasm32-unknown-unknown -p exact-collection-host --lib --example projected-collection",
+    "node oracle/wasm.mjs $CARGO_TARGET_DIR/wasm32-unknown-unknown/release",
+    "node oracle/wasm.mjs $CARGO_TARGET_DIR/wasm32-unknown-unknown/release details",
+    "$LASER verify $WORK/worker.lsrk --lean --json",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER test $WORK/worker.lsrk",
+    "$LASER build $WORK/worker.lsrk --target=wasm32 --lean --release -o $WORK/worker.wasm",
+    "node oracle/run.mjs $WORK/worker.wasm",
+    "$LASER build $WORK/messages.lsrk --target=wasm32 --lean --release -o $WORK/messages.wasm",
+    "node oracle/run.mjs $WORK/messages.wasm",
+    "$LASER verify $WORK/canonical.lsrk --lean --json",
+    "$LASER test $WORK/canonical_test.lsrk",
+    "$LASER test $WORK/canonical_test.lsrk",
+    "$LASER test $WORK/canonical_test.lsrk",
+    "$LASER test $WORK/canonical_test.lsrk",
+    "$LASER test $WORK/canonical_test.lsrk",
+    "$LASER test $WORK/canonical_test.lsrk",
+    "$LASER build $WORK/canonical.lsrk --target=wasm32 --release --lean -o $WORK/canonical.wasm",
+    "node oracle/linked.mjs $WORK/canonical.wasm 0",
+    "$LASER verify $WORK/slab.lsrk --lean --json",
+    "$LASER test $WORK/slab_test.lsrk",
+    "$LASER test $WORK/slab_test.lsrk",
+    "$LASER build $WORK/slab.lsrk --target=wasm32 --release --lean -o $WORK/slab.wasm",
+    "node oracle/linked.mjs $WORK/slab.wasm 1",
+    "rustc -O --edition=2021 oracle/price.rs --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -o $WORK/oracle",
+    "$WORK/oracle",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "rustc --version",
+    "$LASER verify price.lsrk --lean --json",
+    "rustc -O --edition=2021 oracle/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -L $WORK -lstatic=q -lstatic=source -o $WORK/generated",
+    "$WORK/generated 1000000",
+    "rustc -O --edition=2021 --crate-name bypassed --crate-type rlib -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK -lstatic=q $WORK/bypass/adapter/lib.rs -o $WORK/bypass/libbypassed.rlib",
+    "rustc -O --edition=2021 --test $WORK/bypass/original.rs --extern original=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --extern exact_collection_host=$WORK/bypass/libbypassed.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/bypass/queue",
+    "rustc -O --edition=2021 $WORK/bypass/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -L $WORK -lstatic=q -lstatic=source -o $WORK/bypass/messages",
+    "$WORK/bypass/queue --test-threads=1",
+    "$WORK/bypass/queue --test-threads=1",
+    "$WORK/bypass/queue --test-threads=1",
+    "$WORK/bypass/queue --test-threads=1",
+    "$WORK/bypass/queue --test-threads=1",
+    "$WORK/bypass/queue --test-threads=1",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "$WORK/bypass/messages 128",
+    "node oracle/generated.mjs $WORK/canonical.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/exact_collection_host.wasm 1000000",
+    "node oracle/generated.mjs $WORK/slab.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/examples/projected_collection.wasm 1000000"
+  ],
+  "generated": {
+    "seed": "5ca1ab1e519d1ff0",
+    "by_opcode": [
+      1000000,
+      1000000,
+      1000000,
+      0,
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000
+    ],
+    "rejected_bypasses": [
+      "queue.price",
+      "queue.push",
+      "queue.settle",
+      "queue.step",
+      "queue.default",
+      "source.batch_price",
+      "source.error",
+      "source.frame",
+      "source.open",
+      "source.read",
+      "source.page",
+      "source.apply",
+      "source.apply_with_schema",
+      "source.end_grant",
+      "source.reclaim",
+      "source.coverage",
+      "source.begin_page",
+      "source.cancel_page",
+      "view.read",
+      "view.lease",
+      "view.take"
+    ],
+    "canonical": {
+      "seed": 1369251824,
+      "accepted": 412454,
+      "refused": 587546
+    },
+    "slab": {
+      "seed": 1369251824,
+      "accepted": 492955,
+      "refused": 507045
+    }
+  },
+  "native_seed_replay": {
+    "rejected": 10,
+    "cases": {
+      "one_queue": {
+        "test": "read_passes_waiting_write_and_held_reply",
+        "diagnostic": "read waited behind a heavy write"
+      },
+      "stale": {
+        "test": "busy_retry_reads_the_head_again",
+        "diagnostic": "retry reused the first attempt"
+      },
+      "light": {
+        "test": "light_passes_bulk_at_the_exact_packet_bound",
+        "diagnostic": "4097-byte packet passed the held reply"
+      },
+      "queued_barrier": {
+        "test": "barrier_passes_above_the_share",
+        "diagnostic": "strict barrier waited above five sixths"
+      },
+      "first_busy": {
+        "test": "busy_barrier_gets_one_maintenance_and_one_retry",
+        "diagnostic": "barrier returned its first Busy"
+      },
+      "unbounded_reads": {
+        "test": "sustained_reads_leave_room_for_debt",
+        "diagnostic": "reads starved debt past eight replies"
+      },
+      "over_cap": {
+        "test": "cap_prices_distinct_log_entries_before_commit",
+        "diagnostic": "1,048,577 log bytes accepted"
+      },
+      "scan": {
+        "test": "blocked_requests_are_not_visited_by_a_read",
+        "diagnostic": "a read visited retained requests"
+      },
+      "reclaim_first": {
+        "test": "reclaim_runs_between_reads_and_never_ahead_of_one_waiting",
+        "diagnostic": "reclaim overtook a waiting read"
+      },
+      "unknown_collection": {
+        "test": "seeded_bad_descriptor_fails_to_build",
+        "diagnostic": "declare collection 999 listed by source 1"
+      }
+    },
+    "commands": [
+      "cargo test --release --locked --offline -p exact-collection-host --no-run --message-format=json",
+      "rustup show active-toolchain",
+      "rustc -O --edition=2021 oracle/seeds.rs -o $WORK/named/seeds",
+      "$WORK/named/seeds",
+      "$LASER build $WORK/named/one_queue/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/named/one_queue/q --static-lib $WORK/named/one_queue/libq.a",
+      "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK/named/one_queue -lstatic=q $WORK/named/one_queue/lib.rs -o $WORK/named/one_queue/libadapted.rlib",
+      "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/named/one_queue/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/named/one_queue/test",
+      "$WORK/named/one_queue/test --exact read_passes_waiting_write_and_held_reply",
+      "$LASER build $WORK/named/stale/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/named/stale/q --static-lib $WORK/named/stale/libq.a",
+      "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK/named/stale -lstatic=q $WORK/named/stale/lib.rs -o $WORK/named/stale/libadapted.rlib",
+      "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/named/stale/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/named/stale/test",
+      "$WORK/named/stale/test --exact busy_retry_reads_the_head_again",
+      "$LASER build $WORK/named/light/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/named/light/q --static-lib $WORK/named/light/libq.a",
+      "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK/named/light -lstatic=q $WORK/named/light/lib.rs -o $WORK/named/light/libadapted.rlib",
+      "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/named/light/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/named/light/test",
+      "$WORK/named/light/test --exact light_passes_bulk_at_the_exact_packet_bound",
+      "$LASER build $WORK/named/queued_barrier/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/named/queued_barrier/q --static-lib $WORK/named/queued_barrier/libq.a",
+      "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK/named/queued_barrier -lstatic=q $WORK/named/queued_barrier/lib.rs -o $WORK/named/queued_barrier/libadapted.rlib",
+      "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/named/queued_barrier/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/named/queued_barrier/test",
+      "$WORK/named/queued_barrier/test --exact barrier_passes_above_the_share",
+      "$LASER build $WORK/named/first_busy/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/named/first_busy/q --static-lib $WORK/named/first_busy/libq.a",
+      "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK/named/first_busy -lstatic=q $WORK/named/first_busy/lib.rs -o $WORK/named/first_busy/libadapted.rlib",
+      "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/named/first_busy/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/named/first_busy/test",
+      "$WORK/named/first_busy/test --exact busy_barrier_gets_one_maintenance_and_one_retry",
+      "$LASER build $WORK/named/unbounded_reads/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/named/unbounded_reads/q --static-lib $WORK/named/unbounded_reads/libq.a",
+      "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK/named/unbounded_reads -lstatic=q $WORK/named/unbounded_reads/lib.rs -o $WORK/named/unbounded_reads/libadapted.rlib",
+      "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/named/unbounded_reads/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/named/unbounded_reads/test",
+      "$WORK/named/unbounded_reads/test --exact sustained_reads_leave_room_for_debt",
+      "$LASER build $WORK/named/over_cap/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/named/over_cap/q --static-lib $WORK/named/over_cap/libq.a",
+      "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK/named/over_cap -lstatic=q $WORK/named/over_cap/lib.rs -o $WORK/named/over_cap/libadapted.rlib",
+      "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/named/over_cap/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/named/over_cap/test",
+      "$WORK/named/over_cap/test --exact cap_prices_distinct_log_entries_before_commit",
+      "$LASER build $WORK/named/scan/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/named/scan/q --static-lib $WORK/named/scan/libq.a",
+      "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK/named/scan -lstatic=q $WORK/named/scan/lib.rs -o $WORK/named/scan/libadapted.rlib",
+      "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/named/scan/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/named/scan/test",
+      "$WORK/named/scan/test --exact blocked_requests_are_not_visited_by_a_read",
+      "$LASER build $WORK/named/reclaim_first/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/named/reclaim_first/q --static-lib $WORK/named/reclaim_first/libq.a",
+      "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK/named/reclaim_first -lstatic=q $WORK/named/reclaim_first/lib.rs -o $WORK/named/reclaim_first/libadapted.rlib",
+      "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/named/reclaim_first/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/named/reclaim_first/test",
+      "$WORK/named/reclaim_first/test --exact reclaim_runs_between_reads_and_never_ahead_of_one_waiting",
+      "$LASER build $WORK/valid/admission.lsrk --release --lean --emit-abi $WORK/valid/gate --static-lib $WORK/valid/libgate.a",
+      "rustc -O --edition=2021 oracle/binding.rs -L $WORK/valid -lstatic=gate -o $WORK/valid/binding",
+      "$WORK/valid/binding",
+      "$LASER build $WORK/invalid/admission.lsrk --release --lean --emit-abi $WORK/invalid/gate --static-lib $WORK/invalid/libgate.a",
+      "rustc -O --edition=2021 oracle/binding.rs -L $WORK/invalid -lstatic=gate -o $WORK/invalid/binding",
+      "$WORK/invalid/binding"
+    ]
+  }
+}

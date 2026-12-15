@@ -3,30 +3,40 @@
 //! number, and `text` joins parts as `concat` does, so text built from them (a
 //! shader's names, a hash for a host) is the same bytes either way.
 
-use super::{k,r};
-fn rendered(f:impl FnOnce(&mut [u8])->Result<u32,k::LaserError>)->String{
-    let mut b=[0;256];
-    let n=f(&mut b).unwrap();
+use super::{k, r};
+fn rendered(f: impl FnOnce(&mut [u8]) -> Result<u32, k::LaserError>) -> String {
+    let mut b = [0; 256];
+    let n = f(&mut b).unwrap();
     String::from_utf8(b[..n as usize].to_vec()).unwrap()
 }
-fn decimal(n:u64)->String{rendered(|b|k::gd_decimal(b,n))}
-fn signed(n:i64)->String{rendered(|b|k::gd_signed(b,n))}
-fn hex16(n:u64)->String{rendered(|b|k::gd_hex16(b,n))}
-fn text(parts:&[&str])->String{
-    rendered(|buf| parts.iter().try_fold(0,|at,p|k::gd_text(buf,at,p.as_bytes())))
+fn decimal(n: u64) -> String {
+    rendered(|b| k::gd_decimal(b, n))
 }
-fn find(s:&str,p:&str)->Option<usize>{
-    let i=k::gd_find(s.as_bytes(),p.as_bytes()).unwrap();
-    (i!=u32::MAX).then_some(i as usize)
+fn signed(n: i64) -> String {
+    rendered(|b| k::gd_signed(b, n))
 }
-fn replace(s:&str,p:&str,t:&str)->String{
-    let out=rendered(|b|k::gd_replace(b,s.as_bytes(),p.as_bytes(),t.as_bytes()));
-    assert_eq!(out,r::replace(s,p,t));
+fn hex16(n: u64) -> String {
+    rendered(|b| k::gd_hex16(b, n))
+}
+fn text(parts: &[&str]) -> String {
+    rendered(|buf| {
+        parts
+            .iter()
+            .try_fold(0, |at, p| k::gd_text(buf, at, p.as_bytes()))
+    })
+}
+fn find(s: &str, p: &str) -> Option<usize> {
+    let i = k::gd_find(s.as_bytes(), p.as_bytes()).unwrap();
+    (i != u32::MAX).then_some(i as usize)
+}
+fn replace(s: &str, p: &str, t: &str) -> String {
+    let out = rendered(|b| k::gd_replace(b, s.as_bytes(), p.as_bytes(), t.as_bytes()));
+    assert_eq!(out, r::replace(s, p, t));
     out
 }
-fn replacen(s:&str,p:&str,t:&str,n:usize)->String{
-    let out=rendered(|b|k::gd_replacen(b,s.as_bytes(),p.as_bytes(),t.as_bytes(),n as u64));
-    assert_eq!(out,r::replacen(s,p,t,n));
+fn replacen(s: &str, p: &str, t: &str, n: usize) -> String {
+    let out = rendered(|b| k::gd_replacen(b, s.as_bytes(), p.as_bytes(), t.as_bytes(), n as u64));
+    assert_eq!(out, r::replacen(s, p, t, n));
     out
 }
 

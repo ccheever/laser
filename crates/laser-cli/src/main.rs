@@ -42,6 +42,16 @@ use laser_pilot::{ExecOutcome, PilotState, Val};
 use laser_syntax::format_source;
 use laser_verify::{audit_spec_vacuity, verify_module};
 
+// @ref LLP 0041.005#closed-calls — the target and origin map are
+// independent. Even a Wasm build without a map must resolve every K call.
+fn elaborate_input(path: &str, name: &str, src: &str, target: Target) -> IrModule {
+    if path.ends_with(".lsrk") {
+        elaborate_k(name, src, &[], target.width()).0
+    } else {
+        elaborate_for_width(name, src, target.width())
+    }
+}
+
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     if args.is_empty() || matches!(args[0].as_str(), "-h" | "--help" | "help") {
@@ -150,7 +160,7 @@ fn print_help() {
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
            laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\
            laser build <file.lsrk> [--owner <Name> [--paged]] --emit-abi <dir> [--guard-loops] [--guard-sums] [--static-lib <lib.a>] [--release] [--lean|--tier1-only] [--json]\n\
-           laser build <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
+           laser build <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-ld-arg <arg> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
            laser test <file.lsr> [--std-dir <dir>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser lower-k <file.lsrk>    (experimental single-file K to Beam)\n\
@@ -449,7 +459,7 @@ fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
             return 2;
         }
     };
-    let mut m = elaborate_for_width(&name, &src, target.width());
+    let mut m = crate::elaborate_input(path, &name, &src, target);
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
@@ -544,7 +554,7 @@ fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
                 return 2;
             }
         };
-        let m = elaborate_for_width(&name, &src, target.width());
+        let m = crate::elaborate_input(path, &name, &src, target);
         if m.has_errors() {
             for d in &m.diagnostics {
                 eprintln!("[{}] {}", d.code, d.message);

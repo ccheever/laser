@@ -1,0 +1,5 @@
+// laser check 08-keyword-field-hang.lsrk -> never returns and its memory grows by more than a gigabyte a second; run it only under a bound that kills it.
+record KwRow:
+	out: u32
+pub fn kw_ok() -> bool:
+	return true

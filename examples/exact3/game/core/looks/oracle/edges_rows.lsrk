@@ -1,0 +1,87 @@
+pub fn test_gc_looks_row_order() -> bool:
+	let keys=b"abac"
+	let a=GcLooksKey(instance: true, pair: 1, span: 1, look: 1)
+	var b=a
+	b.span=2
+	if gc_looks_cmp(a:, b:, keys:)!=-1 or gc_looks_cmp(a: b, b: a, keys:)!=1: return false
+	b.span=gc_looks_pair(a: 2, b: 1)
+	if gc_looks_cmp(a:, b:, keys:)!=0: return false
+	b.look=2
+	if gc_looks_cmp(a:, b:, keys:)!=-1 or gc_looks_cmp(a: b, b: a, keys:)!=1: return false
+	b.pair=0
+	if gc_looks_cmp(a:, b:, keys:)!=1: return false
+	b.instance=false
+	b.pair=2
+	if gc_looks_cmp(a:, b:, keys:)!=1 or gc_looks_cmp(a: b, b: a, keys:)!=-1: return false
+	b.instance=true
+	b.pair=1
+	b.span=gc_looks_pair(a: 1, b: 1)
+	b.look=0
+	return gc_looks_cmp(a:, b:, keys:)==-1 and gc_looks_cmp(a: b, b: a, keys:)==1
+
+pub fn test_gc_looks_row_probe() -> bool:
+	var s=gc_looks_default()
+	var words: FixedArray[u64, 20]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	let entity=GcEntity(index: 0, generation: 0)
+	let key=gc_looks_entity(entity:, look: 7)
+	let _=gc_looks_write_key(edit data: words.as_mut_slice(), at: 0, key:)
+	words[4]=8
+	words[7]=19
+	words[8]=16
+	words[9]=1
+	let outside=gc_looks_probe(s:, rows: words.as_slice(), slot: 0)
+	if outside.found or not gc_looks_is_empty(s): return false
+	s.slots=2
+	s.live=1
+	let hole=gc_looks_probe(s:, rows: words.as_slice(), slot: 1)
+	if hole.found or gc_looks_len(s)!=1: return false
+	let before=gc_looks_before(edit s:, rows: words.as_slice(), order: order.as_slice(), entity:, look: 7)
+	if not before.found or before.before!=16 or gc_looks_searches(s)!=1: return false
+	s.serial=1
+	s.searches=18446744073709551615
+	let hidden=gc_looks_before(edit s:, rows: words.as_slice(), order: order.as_slice(), entity:, look: 7)
+	if hidden.found or s.searches!=18446744073709551615: return false
+	var other=key
+	other.span=1
+	if gc_looks_search(edit s:, rows: words.as_slice(), order: order.as_slice(), keys: b"", key: other)!=GC_LOOKS_NONE: return false
+	if gc_looks_instances(s:, rows: words.as_slice(), order: order.as_slice(), look: 7, start: 0)!=1: return false
+	words[0]=1
+	if gc_looks_instances(s:, rows: words.as_slice(), order: order.as_slice(), look: 7, start: 0)!=0: return false
+	if gc_looks_instances(s:, rows: words.as_slice(), order: order.as_slice(), look: 8, start: 0)!=1: return false
+	return gc_looks_instances(s:, rows: words.as_slice(), order: order.as_slice(), look: 7, start: 2)==1
+
+fn gc_looks_kind_number(change: GcLookChange) -> u32:
+	match gc_look_change_change(change):
+		GcChange.Added: return 1
+		GcChange.Changed: return 2
+		GcChange.Removed: return 3
+
+pub fn test_gc_looks_row_stale() -> bool:
+	var a=gc_looks_default()
+	var left: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	let owner=GcOwner(kind: GcOwnerKind.Instance, entity: GcEntity(index: 0, generation: 0), scope_namespace: 2, scope_index: 7, key: GcSpan(first: 0, count: 1))
+	let key=gc_looks_key(owner:, look: 1)
+	if not key.instance or key.pair!=8589934599 or key.span!=1: return false
+	let _=gc_looks_write_key(edit data: left.as_mut_slice(), at: 0, key:)
+	a.live=1
+	a.slots=1
+	a.serial=2
+	left[4]=3
+	left[5]=1
+	left[7]=19
+	left[8]=21
+	left[9]=1
+	let row=gc_looks_probe(s: a, rows: left.as_slice(), slot: 0)
+	if row.before!=0 or row.has_before: return false
+	var other=key
+	other.look=2
+	let miss=gc_looks_row(edit s: a, rows: left.as_slice(), order: order.as_slice(), keys: b"x", key: other)
+	if miss.found: return false
+	for i in 1..<4:
+		let change=GcLookChange(key:, kind: i, slot: 0, born: 2)
+		if gc_looks_kind_number(change)!=i: return false
+		let stale=gc_look_change_value(edit s: a, rows: left.as_slice(), order: order.as_slice(), keys: b"x", change:, look: 1)
+		if stale.found: return false
+	return true

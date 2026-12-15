@@ -1,0 +1,133 @@
+fn gp_normal(p: gp_P) -> gp_P:
+	return gp_P(x: -p.y, y: p.x)
+
+fn gp_cross(a,b: gp_P) -> f32:
+	return a.x*b.y-a.y*b.x
+
+fn gp_patch(ps: Arena[gp_P],t: gp_T,edit left: u64,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour]) -> bool:
+	facets no_gc, fuel
+	let origin=ps.at(0)
+	var area=gp_zero
+	for j in 1..<ps.len:
+		let a=gp_sub(a: ps.at(j-1), b: origin)
+		let b=gp_sub(a: ps.at(j), b: origin)
+		area=area+gp_cross(a:, b:)
+	let mark=pts.len
+	if not gp_clip_to_device(src: ps, start: 0, end: ps.len, t:, edit dst: pts, edit left:, reverse: area<gp_zero): return false
+	return cs.push(gp_Contour(start: mark, end: pts.len, closed: true))
+
+fn gp_expand(line: Arena[gp_P],closed: bool,t: gp_T,half: f32,cap,join: u32,miter: f32,edit left: u64,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour]) -> bool:
+	facets no_gc, fuel
+	let scalar_one=gp_one
+	let scalar_two=gp_two
+	let n=line.len
+	if n<2: return true
+	var segments=n
+	if not closed: segments=n-1
+	var dirs: Arena[gp_P]=arena_new(0)
+	var ps: Arena[gp_P]=arena_new(0)
+	for i in 0..<segments:
+		var a=line.at(i)
+		var b=line.at((i+1)%n)
+		let delta=gp_sub(a: b, b: a)
+		let dir=gp_times(p: delta, k: scalar_one/f32_sqrt(gp_norm(delta)))
+		if not dirs.push(dir): return false
+		let v=gp_times(p: gp_normal(dir), k: half)
+		if not closed and cap==2:
+			if i==0: a=gp_sub(a:, b: gp_times(p: dir, k: half))
+			if i+1==segments: b=gp_add(a: b, b: gp_times(p: dir, k: half))
+		if not gp_take(edit left:, n: 4): return false
+		ps.clear()
+		if not ps.push(gp_add(a:, b: v)): return false
+		if not ps.push(gp_add(a: b, b: v)): return false
+		if not ps.push(gp_sub(a: b, b: v)): return false
+		if not ps.push(gp_sub(a:, b: v)): return false
+		if not gp_patch(ps:, t:, edit left:, edit pts:, edit cs:): return false
+		if not closed and cap==1:
+			for k in 0..<2:
+				var o=a
+				var h=-half
+				if k==0 and i!=0: continue
+				if k==1:
+					if i+1!=segments: continue
+					o=b
+					h=half
+				if not gp_take(edit left:, n: 2): return false
+				let ahead=gp_times(p: dir, k: h)
+				ps.clear()
+				if not ps.push(o): return false
+				if not ps.push(gp_add(a: o, b: v)): return false
+				if not gp_arc(edit pts: ps, o:, a: v, b: ahead, t:, edit left:): return false
+				if not gp_arc(edit pts: ps, o:, a: ahead, b: gp_times(p: v, k: -scalar_one), t:, edit left:): return false
+				if not gp_patch(ps:, t:, edit left:, edit pts:, edit cs:): return false
+	for i in 0..<segments:
+		if i==0 and not closed: continue
+		var prev=segments-1
+		if i>0: prev=i-1
+		let before=dirs.at(prev)
+		let after=dirs.at(i)
+		let turn=gp_cross(a: before, b: after)
+		if turn==gp_zero and gp_dot(a: before, b: after)>gp_zero: continue
+		let o=line.at(i)
+		var side=half
+		if turn>gp_zero: side=-half
+		let a=gp_times(p: gp_normal(before), k: side)
+		let b=gp_times(p: gp_normal(after), k: side)
+		if not gp_take(edit left:, n: 4): return false
+		ps.clear()
+		if not ps.push(o): return false
+		if not ps.push(gp_add(a: o, b: a)): return false
+		let sum=gp_add(a:, b:)
+		let denom=gp_norm(sum)
+		if join==1:
+			if denom>gp_zero:
+				if not gp_arc(edit pts: ps, o:, a:, b:, t:, edit left:): return false
+			else:
+				let tip=gp_times(p: before, k: half)
+				if not gp_arc(edit pts: ps, o:, a:, b: tip, t:, edit left:): return false
+				if not gp_arc(edit pts: ps, o:, a: tip, b:, t:, edit left:): return false
+		else:
+			if join==0 and denom>gp_zero:
+				let m=gp_times(p: sum, k: scalar_two*half*half/denom)
+				let limit=half*miter
+				if gp_norm(m)<=limit*limit:
+					if not ps.push(gp_add(a: o, b: m)): return false
+			if not ps.push(gp_add(a: o, b:)): return false
+		if not gp_patch(ps:, t:, edit left:, edit pts:, edit cs:): return false
+	return true
+
+@export_abi
+pub fn gp_stroke(src: Slice[u32],edit credit: Slice[u64],edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let scalar_half=gp_half
+	if credit.len!=1 or src.len<10: return 18446744073709551615
+	let t=gp_transform(src)
+	let half=f32_from_bits(src[6])*scalar_half
+	if not gp_finite(half) or half<=gp_zero: return 0
+	var left=credit[0]
+	var line: Arena[gp_P]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var pos: u32=10
+	while pos<src.len:
+		if src.len-pos<2: return 18446744073709551615
+		let n=src[pos]
+		let closed=src[pos+1]!=0
+		pos+=2
+		if n>(src.len-pos)/2: return 18446744073709551615
+		line.clear()
+		for i in 0..<n:
+			let p=gp_read_p(src:, pos:)
+			pos+=2
+			let count=line.len
+			if count>0 and gp_eq(a: line.at(count-1), b: p): continue
+			if not line.push(p): return 18446744073709551615
+		let count=line.len
+		if closed and count>0 and gp_eq(a: line.at(0), b: line.at(count-1)):
+			line.pop()
+		if not gp_expand(line:, closed:, t:, half:, cap: src[7], join: src[8], miter: f32_from_bits(src[9]), edit left:, edit pts:, edit cs:):
+			credit[0]=left
+			return 18446744073709551615
+	let size=gp_publish(pts:, cs:, edit dst:)
+	if size<=as_u64(dst.len): credit[0]=left
+	return size

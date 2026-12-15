@@ -1,0 +1,577 @@
+{
+  "crate": "exact-game-clips",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+  "host": [
+    "macOS-27.2.1-arm64-arm-64bit",
+    "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  ],
+  "source_sha256": "b20595a9b050c3afbeb08f9a55ed7cb8a9632a17d9fdbf74b63ffb60b2a02578",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 994,
+        "residual": 392
+      },
+      "wasm32": {
+        "approved": 994,
+        "residual": 392
+      }
+    },
+    "2": {
+      "vectors": {
+        "receipts": 45,
+        "mixed": 240,
+        "components": 4,
+        "digest": 962,
+        "indexed": 5,
+        "hex": 9,
+        "segments": 216,
+        "requests": 112,
+        "anchors": 45,
+        "limits": 31,
+        "names": 78,
+        "cursor": 990,
+        "sample": 175,
+        "frames": 720,
+        "markers": 144,
+        "fades": 120,
+        "spring": 213,
+        "curves": 384,
+        "invalid": 17,
+        "spaces": 273,
+        "packed": 10,
+        "flip": 30,
+        "keys": 210,
+        "bounds": 48
+      },
+      "sha256": "2b6c381f8637eff5a328aa3b3a7e892b8092fc4d1ab1380acbc5f4cecab1998c",
+      "three_arm": 24,
+      "wasm": 24,
+      "mutations_rejected": [
+        "length",
+        "seam",
+        "high",
+        "prestart",
+        "clamp",
+        "reverse",
+        "phase",
+        "moving",
+        "fade",
+        "angle",
+        "critical",
+        "swing",
+        "start",
+        "decay",
+        "linear",
+        "cubic",
+        "hold",
+        "weight",
+        "dominant",
+        "average",
+        "zero",
+        "triangles",
+        "segment",
+        "parameter",
+        "pack",
+        "overflow",
+        "book",
+        "tick",
+        "padding",
+        "unit",
+        "whole",
+        "limit",
+        "quaternion",
+        "receipt",
+        "receipt_text",
+        "nested",
+        "carry",
+        "scale",
+        "place",
+        "reflect",
+        "mode",
+        "register",
+        "hexline",
+        "prefix",
+        "sampled",
+        "position",
+        "rotations",
+        "snapshot",
+        "ease",
+        "requests",
+        "anchor",
+        "spring_decode",
+        "absent_step",
+        "half_series"
+      ]
+    },
+    "3": {
+      "claimed": true,
+      "whole_crate": false,
+      "required": [
+        "exact-game-clips",
+        "exact-game-guide"
+      ],
+      "files": {
+        "game/clips/src/interpolation.rs": "Both named and callback readers call gcx_interpolate. The Rust macro is removed.",
+        "game/clips/src/curves.rs": "The complete Rust module is replaced. K owns search requests, endpoint selection, weight checks and blending.",
+        "game/clips/src/motion.rs": "Spring constructors, evaluation, error selection and retargeting run in K. Rust retains the generic Data derive and Fragment conversion."
+      },
+      "additional_failures": [
+        "exact-game-asset-bake",
+        "exact-game-belfry"
+      ]
+    }
+  },
+  "commands": [
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-clips -p exact-game-core -p exact-game-asset -p exact-game-clips-indexed",
+      "code": 0
+    },
+    {
+      "command": "laser build $OUT/gcx.lsrk --release --lean --target=native64 --emit-abi abi",
+      "code": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c abi/gcx.c -o native.o",
+      "code": 0
+    },
+    {
+      "command": "ar rcs libgcx.a native.o",
+      "code": 0
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "code": 0
+    },
+    {
+      "command": "rustc --version",
+      "code": 0
+    },
+    {
+      "command": "laser verify $OUT/gcx.lsrk --lean --target=native64 --json",
+      "code": 0
+    },
+    {
+      "command": "laser verify $OUT/gcx.lsrk --lean --target=wasm32 --json",
+      "code": 0
+    },
+    {
+      "command": "laser build $OUT/gcx.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o library.wasm",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/01d1db54d863e7af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/569d82e7e929bacc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/cbeaccca0f8612c8/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_clips=$CARGO_TARGET_DIR/release/libexact_game_clips.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/libexact_game_asset.rlib --extern exact_game_clips_indexed=$CARGO_TARGET_DIR/release/libexact_game_clips_indexed.rlib ./oracle/vectors.rs -o $OUT/record --cfg exact_clips_delivery_refusals",
+      "code": 0
+    },
+    {
+      "command": "$OUT/record",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/01d1db54d863e7af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/569d82e7e929bacc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/cbeaccca0f8612c8/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_clips=$CARGO_TARGET_DIR/release/libexact_game_clips.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/libexact_game_asset.rlib --extern exact_game_clips_indexed=$CARGO_TARGET_DIR/release/libexact_game_clips_indexed.rlib ./oracle/full.rs -o $OUT/full -C link-arg=$OUT/native.o",
+      "code": 0
+    },
+    {
+      "command": "$OUT/full",
+      "code": 0
+    },
+    {
+      "command": "node ./oracle/full.mjs",
+      "code": 0
+    },
+    {
+      "command": "laser test $OUT/suite.lsrk --target=native64",
+      "code": 0
+    },
+    {
+      "command": "laser build $OUT/suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
+      "code": 0
+    },
+    {
+      "command": "node ./oracle/wasm.mjs laser_test_gcx_receipts laser_test_gcx_mixed laser_test_gcx_components laser_test_gcx_digest laser_test_gcx_indexed laser_test_gcx_hex laser_test_gcx_segments laser_test_gcx_requests laser_test_gcx_anchors laser_test_gcx_limits laser_test_gcx_names laser_test_gcx_cursor laser_test_gcx_sample laser_test_gcx_frames laser_test_gcx_markers laser_test_gcx_fades laser_test_gcx_spring laser_test_gcx_curves laser_test_gcx_invalid laser_test_gcx_spaces laser_test_gcx_packed laser_test_gcx_flip laser_test_gcx_keys laser_test_gcx_bounds",
+      "code": 0
+    },
+    {
+      "command": "laser test $OUT/length.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/seam.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/high.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/prestart.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/clamp.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/reverse.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/phase.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/moving.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/fade.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/angle.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/critical.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/swing.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/start.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/decay.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/linear.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/cubic.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/hold.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/weight.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/dominant.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/average.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/zero.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/triangles.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/segment.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/parameter.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/pack.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/overflow.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/book.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/tick.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/padding.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/unit.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/whole.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/limit.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/quaternion.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/receipt.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/receipt_text.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/nested.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/carry.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/scale.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/place.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/reflect.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/mode.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/register.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/hexline.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/prefix.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/sampled.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/position.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/rotations.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/snapshot.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/ease.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/requests.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/anchor.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/spring_decode.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/absent_step.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/half_series.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser verify $OUT/indexed_port.lsrk --lean --target=native64 --json",
+      "code": 0
+    },
+    {
+      "command": "laser verify $OUT/indexed_port.lsrk --lean --target=wasm32 --json",
+      "code": 0
+    },
+    {
+      "command": "laser test $OUT/indexed_tests.lsrk --target=native64",
+      "code": 0
+    },
+    {
+      "command": "laser build $OUT/indexed_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
+      "code": 0
+    },
+    {
+      "command": "node ./oracle/wasm.mjs laser_test_gcx_model_0 laser_test_gcx_model_1 laser_test_gcx_model_2 laser_test_gcx_model_3 laser_test_gcx_model_4 laser_test_gcx_model_5 laser_test_gcx_model_6 laser_test_gcx_bad_model laser_test_gcx_reading",
+      "code": 0
+    },
+    {
+      "command": "laser test $OUT/model_per_frame.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/model_component.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/model_clock.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/model_blend.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/model_refused.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-game-clips",
+      "code": 0
+    },
+    {
+      "command": "cargo test --no-fail-fast --locked --offline -p exact-game-clips",
+      "code": 0
+    },
+    {
+      "command": "cargo test --no-fail-fast --locked --offline -p exact-game-asset-bake",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-fail-fast --locked --offline -p exact-game-belfry",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-fail-fast --locked --offline -p exact-game-guide",
+      "code": 0
+    }
+  ],
+  "sample_table": {
+    "words": 7867269,
+    "digest": "ee26d99778b8f5b2",
+    "native": true,
+    "wasm": true,
+    "sha256": "c4e6165a2ffc24f10fa3f6c6a375001a485bce05b9785cdd376c2c10aafe5b7a"
+  },
+  "indexed_example": {
+    "source_sha256": "f66682c0aff2ab23e66a79eba1dfdde257a1b34887882b90fc70ee517aa5f02c",
+    "model_sha256": "6eb8450126c391232da9913d43bac7d4e6240c1464ce5ed5b6f29f4c0d4ab707",
+    "lean": {
+      "native64": {
+        "approved": 759,
+        "residual": 511
+      },
+      "wasm32": {
+        "approved": 759,
+        "residual": 511
+      }
+    },
+    "three_arm": 9,
+    "wasm": 9,
+    "mutations_rejected": [
+      "per_frame",
+      "component",
+      "clock",
+      "blend",
+      "refused"
+    ],
+    "cases": [
+      [
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        12,
+        1,
+        1,
+        813068397476
+      ],
+      [
+        3,
+        3,
+        0,
+        606414219255
+      ],
+      [
+        2,
+        4,
+        1,
+        542033592832
+      ],
+      [
+        1,
+        1,
+        0,
+        66732446778
+      ],
+      [
+        1,
+        1,
+        1,
+        67754049007
+      ]
+    ]
+  },
+  "stock": {
+    "passed": 99,
+    "failed": 0,
+    "ignored": 4
+  },
+  "adapter": {
+    "exact-game-clips": {
+      "passed": 99,
+      "failed": 0,
+      "ignored": 4
+    },
+    "exact-game-asset-bake": {
+      "passed": 112,
+      "failed": 1,
+      "ignored": 3,
+      "output": "test facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization ... FAILED\nfailures:\nthread 'facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization' (thread) panicked at asset-bake/src/facts.rs:429:9:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\nerror: test failed, to rerun pass `-p exact-game-asset-bake --lib`\nerror: 1 target failed:"
+    },
+    "exact-game-belfry": {
+      "passed": 5,
+      "failed": 1,
+      "ignored": 0,
+      "output": "test kept_second_bell_reaches_the_pinned_summit ... FAILED\nfailures:\nthread 'kept_second_bell_reaches_the_pinned_summit' (thread) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nfailures:\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\nerror: 1 target failed:"
+    },
+    "exact-game-guide": {
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "adapter_code": 101
+}

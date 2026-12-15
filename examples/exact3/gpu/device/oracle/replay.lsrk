@@ -1,0 +1,52 @@
+fn gd_equal(a, b: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	if n!=b.len or n>a.len: return false
+	for i in 0..<n:
+		if a[i]!=b[i]: return false
+	return true
+
+fn gd_replay_one(edit w: Slice[u32], edit buf: Slice[u8], k: u32, src, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if k==3 or k==6 or k==7: return gd_replay_table(edit w: w, edit buf: buf, src: src, want: want, reuse: k==6, native: k==7)
+	if k<3:
+		w[0]=0
+		let err=gd_decode(edit w: w, src: src, mode: k, web: false)
+		if err!=0:
+			let n=gd_error(edit dst: buf, code: err, mode: k)
+			return n>0 and gd_equal(a: buf, b: want, n: n)
+		if want.len!=0 or gd_encode(edit w: w, edit dst: buf, mode: k, web: false)!=0: return false
+		return gd_equal(a: buf, b: src, n: w[2])
+	if k==4:
+		for i in 0..<5:
+			w[i]=src.read_u32_le(i*4)
+		let code=gd_event(edit state: w, event: src.read_u32_le(20), w: src.read_u32_le(24), h: src.read_u32_le(28), scale: src.read_u32_le(32), edit reason: buf)
+		for j in 0..<5:
+			if w[j]!=want.read_u32_le(j*4): return false
+		if code<5: return code==want.read_u32_le(20)
+		return want.read_u32_le(20)==5 and gd_equal(a: buf, b: want.tail(24), n: w[5])
+	if k==5:
+		let f=src.read_u32_le(0)
+		let n=src.read_u32_le(4)
+		if gd_block(f)!=want.read_u32_le(0) or gd_bytes(f)!=want.read_u32_le(4): return false
+		if gd_pixel(f)!=want.read_u32_le(8) or gd_cap(f)!=want.read_u32_le(12): return false
+		return gd_rows(fmt: f, n: n)==want.read_u32_le(16) and gd_row(fmt: f, n: n)==gd_word(src: want, p: 20)
+	return false
+
+pub fn gd_replay(edit w: Slice[u32], edit buf: Slice[u8], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var count: u32=0
+	while p<data.len:
+		let k=data.read_u32_le(p)
+		let n=data.read_u32_le(p+4)
+		let m=data.read_u32_le(p+8)
+		p+=12
+		let rest=data.tail(p)
+		let src=rest.take(n)
+		let ans=rest.tail(n)
+		let want=ans.take(m)
+		if not gd_replay_one(edit w: w, edit buf: buf, k: k, src: src, want: want): return count+1
+		p+=n+m
+		count+=1
+		if p>data.len: return count
+	return 0

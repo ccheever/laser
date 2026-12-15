@@ -1,0 +1,30 @@
+ply_stretch_100000,rust_ns,k_ns,checksum
+0,50500,87333,835980693
+1,50459,77833,835980693
+2,50459,77791,835980693
+3,50458,77833,835980693
+4,50417,77750,835980693
+5,50500,77709,835980693
+6,50500,77791,835980693
+7,50375,77834,835980693
+8,50542,77792,835980693
+9,50500,77750,835980693
+10,50417,77750,835980693
+        0.11 real         0.00 user         0.00 sys
+             1949696  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 295  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  10  involuntary context switches
+            59525947  instructions retired
+            13332146  cycles elapsed
+             1262000  peak memory footprint

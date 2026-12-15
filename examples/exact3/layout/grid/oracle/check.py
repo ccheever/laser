@@ -1,0 +1,270 @@
+import shutil, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
+from pathlib import Path
+
+root = Path.cwd()
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
+laser = os.environ["LASER"]
+work = Path(tempfile.mkdtemp(dir=target, prefix="grid-"))
+os.environ["GRID_REF"] = str(rust / "layout/grid")
+evidence = dict(rust=os.environ.get("EXACT3_PIN"), compiler=os.environ.get("K_PIN"),
+                host=platform.platform(), commands=[], rung3=None)
+
+def run(*args, cwd=root, reject=False, **kw):
+    args = list(map(str, args))
+    cmd = shlex.join(args).replace(str(work), "$WORK").replace(laser, "$LASER").replace(str(target), "$CARGO_TARGET_DIR").replace(str(root), "$GRID").replace(str(rust), "$RUST_TREE")
+    evidence["commands"].append(cmd)
+    print(cmd, flush=True)
+    p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
+    if (p.returncode != 0) != reject:
+        print(p.stdout[-3000:])
+        raise RuntimeError(cmd)
+    return p.stdout
+
+def harness(bench=False):
+    crates=["exact-layout-grid"]
+    if bench:
+        crates.append("exact-layout-block")
+    packages=[arg for crate in crates for arg in ("-p",crate)]
+    evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
+    pin="GRID_COMPILER_COMMIT" if os.environ.get("GRID_COMPILER_COMMIT") else "K_PIN"
+    if os.environ.get(pin):
+        evidence["compiler"]=run("printenv",pin).strip()
+        assert re.fullmatch("[a-f0-9]{40}",evidence["compiler"])
+    if os.environ.get("EXACT3_PIN"):
+        evidence["rust"]=run("printenv","EXACT3_PIN").strip()
+    raw = run("cargo", "build", "--offline", "--locked", "--release", *packages,
+              "--message-format=json", cwd=rust)
+    deps = {}
+    for line in raw.splitlines():
+        if line.startswith("{"):
+            for f in json.loads(line).get("filenames", []):
+                if f.endswith(".rlib"):
+                    deps[Path(f).stem[3:].split("-")[0]] = Path(f)
+    return ["--edition=2021", "-O", "-Cpanic=abort", "-Clto=thin", *["-Ldependency="+str(d) for d in sorted({f.parent for f in deps.values()})],
+            *["--extern="+n+"="+str(deps[n]) for n in ["exact_layout"]+[c.replace("-","_") for c in crates]]]
+
+
+from replay import fixtures, replay
+
+def source():
+    base=Path('vendor/base/002')
+    text=(base/'text.lsrk').read_text().split('// Case data')[0]
+    num=(base/'number.lsrk').read_text()
+    text+='\n@export_abi\npub fn base_integer'+num.split('pub fn base_integer')[1].split('@export_abi')[0]
+    text+=Path('shared.lsrk').read_text()
+    for name in ['identifier','table','template','area','resolve','edge','query','debug']:
+        text+='\n'+Path('names',name+'.lsrk').read_text().replace('from "shared.lsrk" import GdLine','')
+    return text
+
+def harvest(flags):
+    fixtures(work)
+    run("rustc", root/"oracle/harvest.rs", *flags, "-o", work/"harvest", cwd=rust)
+    raw = run(work/"harvest")
+    (root/"oracle/vectors.tsv").write_text(raw)
+    rows = raw.splitlines()
+    suite = list(replay(rows))
+    print(len(rows),len(suite),flush=True)
+    return rows,suite
+
+def differentials(rows, suite):
+    src = work/"replay.lsrk"
+    src.write_text(source()+Path("oracle/private.lsrk").read_text()+"\n".join(suite))
+    result = json.loads(run(laser, "test", src, "--json"))
+    assert result["ok"] and result["passed"] == len(suite)+Path("oracle/private.lsrk").read_text().count("pub fn test_gd_")
+    print(result, flush=True)
+    return dict(vectors=sum(not row.startswith("case\t") for row in rows),
+                fixtures=7, tests=result["passed"], arms=result["arms"],
+                vector_sha256=hashlib.sha256(Path('oracle/vectors.tsv').read_bytes()).hexdigest())
+
+def mutations(suite):
+    rejected=[]
+    src=work/"mutant.lsrk"
+    prod=source()
+    helpers=Path("oracle/private.lsrk").read_text().replace("pub fn test_gd_", "fn gd_private_")
+    for row in Path("oracle/mutations.tsv").read_text().splitlines():
+        name,old,new=row.split("\t")
+        test=next(code for code in suite if "_"+name in code.splitlines()[0])
+        assert prod.count(old)==1,old
+        src.write_text(prod.replace(old,new)+helpers+test)
+        raw=run(laser,"test",src,"--json",reject=True)
+        assert json.loads(raw)["failed"]==1,raw
+        print("Rejected",name,old,flush=True)
+        rejected.append(row)
+    return rejected
+
+def build():
+    abi=work/"abi"
+    src=work/"names.lsrk"
+    src.write_text(source()+Path("names/owner.lsrk").read_text())
+    if shutil.which("llvm-ar"):
+        (work/"ar").symlink_to(shutil.which("llvm-ar"))
+        os.environ["PATH"]=str(work)+os.pathsep+os.environ["PATH"]
+    proof=json.loads(run(laser,"build",src,"--owner","GdNames","--lean","--release",
+                         "--emit-abi",abi,"--static-lib",abi/"libgd.a","--json"))
+    assert proof["verification_mode"]=="lean4"
+    sites=proof["lean_ir"]
+    evidence["rung1"]=dict(approved=sites["approved"],residual=sites["total"]-sites["approved"],
+                           owner=proof["owner"],source_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+    print(evidence["rung1"],flush=True)
+    return abi
+
+def native_checks(abi,flags):
+    for f in ["shared.lsrk","names/edge.lsrk","oracle/imports.lsrk"]:
+        shutil.copy(f,work)
+    imports=json.loads(run(laser,"test",work/"imports.lsrk","--json"))
+    assert imports["ok"] and imports["passed"]==1
+    lib=work/"libgd_native.rlib"
+    run("rustc","--edition=2021","-O","-Cpanic=abort","--crate-type=rlib","--crate-name=gd_native",
+        abi/"names.rs","-Lnative="+str(abi),"-lstatic=gd","-o",lib,cwd=rust)
+    info=dict(native_imports=imports["passed"])
+    for name in ["owner","probe"]:
+        exe=work/name
+        run("rustc",root/"oracle"/(name+".rs"),*flags,"--extern=gd_native="+str(lib),"-o",exe,cwd=rust)
+        info[name]=int(run(exe).strip())
+        assert info[name]>0
+    exe=work/"stress"
+    run("rustc",root/"oracle/stress.rs",*flags,"--extern=gd_native="+str(lib),"-o",exe,cwd=rust)
+    count=int(run(exe).strip())
+    assert count==23800
+    details=dict(compiler=evidence["compiler"],rust=evidence["rust"],rustc=evidence["rustc"],host=evidence["host"],
+                 source_sha256=evidence["rung1"]["source_sha256"],
+                 commands=evidence["commands"][-2:],comparisons=count)
+    Path("oracle/stress.json").write_text(json.dumps(details,indent=2)+"\n")
+    print(count, "native comparisons passed",flush=True)
+    return info
+
+def targets(rows):
+    wasm=work/"valid.wasm"
+    run(laser,"build","names/identifier.lsrk","--target=wasm32","--lean","--release","-o",wasm)
+    count=int(run("node","oracle/wasm.js",wasm).strip())
+    assert count==sum(r.startswith("valid\t") for r in rows)
+    src=work/"table.lsrk"
+    src.write_text(source()+Path("oracle/private.lsrk").read_text())
+    proof=json.loads(run(laser,"verify",src,"--target=wasm32","--lean","--json"))
+    assert proof["lean_certify_ok"]
+    blocked=run(laser,"build",src,"--target=wasm32","--lean","--release","-o",work/"table.wasm",reject=True)
+    assert "LaserArena" in blocked
+    arena=json.loads(run(laser,"test","oracle/arena-limit.lsrk","--json"))
+    assert arena["ok"] and arena["passed"]==1
+    return dict(wasm_identifiers=count,wasm_table_error=blocked.splitlines()[:2],
+                arena_limit_passed=arena["passed"],arena_limit_arms=arena["arms"])
+
+def integration(abi):
+    from integration import overlay
+    dst=overlay(rust,abi,work)
+    info={"bypassed":["layout/grid/src/named_lines.rs"]}
+    if (abi/'geo.rs').exists():
+        info["bypassed"].append("layout/grid/src/style.rs")
+        assert 'gd_item_bits' in (abi/'geo.rs').read_text()
+        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset","box_edges","row_dependent_ratio","non_scrolling_overflow","apply_container_inline_keywords","cyclic_baseline","resolve_fit_inline_width","clamp_stretch"]}
+    if (abi/'place.rs').exists():
+        assert 'gd_repeat_plan_step' in (abi/'place.rs').read_text()
+        info["bypassed"].append("layout/grid/src/repeat.rs")
+        assert 'gd_item_range' in (abi/'place.rs').read_text() and (abi/'cells.rs').exists()
+        info['bypassed'].append('layout/grid/src/placement.rs')
+    for group in ('tracks','sizing'):
+        if (abi/(group+'.rs')).exists():
+            info['bypassed'].append('layout/grid/src/'+group+'.rs')
+    if (abi/'lanes.rs').exists():
+        info["partial"]["layout/grid/src/lanes.rs"]=["grid_axis_for","resolve_tolerance","resolve_lane_span","pick_lane","advance_cursor","has_item_bit","set_item_bit","span_extent","lanes_item_geometry","child_solver","try_resolve_definite_tracks"]
+    if (abi/'support.rs').exists():
+        assert (abi/'holds.rs').exists()
+        info['bypassed'].append('layout/grid/src/simple_inline/support.rs')
+    for crate in ["exact-layout-grid","exact-layout-block"]:
+        extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
+        # Keep generated crate fingerprints specific to this adapter assembly.
+        log=run("cargo","test","--offline","--locked","--target-dir",work/"integrated","-p",crate,*extra,cwd=dst)
+        (work/(crate+".log")).write_text(log)
+        cases=re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored",log)
+        passed,failed,ignored=map(sum,zip(*(map(int,x) for x in cases)))
+        assert passed and not failed
+        if crate=="exact-layout-block":
+            assert "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement ... ok" in log
+        else:
+            assert not ignored and "repeated_lines::repeated_names_follow_the_count_before_collapse ... ok" in log
+            if (abi/'lanes.rs').exists():
+                cases=re.findall(r'#\[test\]\nfn (\w+)\(',(rust/'layout/grid/tests/grid_lanes.rs').read_text())
+                assert len(cases)==8 and all('test '+name+' ... ok' in log for name in cases)
+                info['lanes_cases']=cases
+            assert log.count("test repeated_lines::")==2
+            assert log.count("test fractional_tracks::")==2
+            assert log.count("test empty_baseline::")==3
+        info[crate]=dict(passed=passed,failed=failed,ignored=ignored)
+        print(crate,info[crate],flush=True)
+    if (abi/'support.rs').exists():
+        from runpy import run_path
+        info['support_adapter_rows']=run_path('support/oracle/install.py')['compare_adapter'](run,dst,work)
+        print('Native support adapter rows',info['support_adapter_rows'],flush=True)
+    return info
+
+def provider_checks():
+    counts = {}
+    for group in ('tracks', 'sizing'):
+        counts[group] = {}
+        for mode in ('replay', 'owner'):
+            raw = run('python3', 'oracle/provider_check.py', group, mode)
+            result = raw.splitlines()[-1]
+            name, kind, count = result.split()
+            assert (name, kind) == (group, mode) and int(count) > 0
+            counts[group][mode] = int(count)
+            print(result, flush=True)
+    return counts
+
+def main():
+    if sys.argv[1:] == ["audit"]:
+        import audit
+        audit.validate(rust, source())
+        return
+    if sys.argv[1:] == ["providers"]:
+        provider_checks()
+        return
+    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["handoffs"],["build"],["stress"]):
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|handoffs|stress|providers|audit]")
+    abi=build()
+    if sys.argv[1:] in ([],["build"]):
+        import groups
+        landed=groups.inventory(rust if not sys.argv[1:] else None)
+        evidence["schema"]=groups.imports(run,laser,work)
+        evidence["joined"]=groups.joined(run,laser,work,landed,source())
+        evidence["providers"]=groups.provider_libraries(run,laser,work,abi)
+    if sys.argv[1:]==["build"]:
+        print(abi)
+        return
+    flags=harness(sys.argv[1:]==["bench"])
+    if sys.argv[1:] in (["joined-bench"],["handoffs"]):
+        import groups
+        from bench import joined_benchmark
+        os.environ["GRID_STAGE"]=str(abi)
+        groups.provider_libraries(run,laser,work,abi)
+        for group in ("geometry","place","lanes","support"):
+            run("bash",group+"/check.sh","build")
+        if sys.argv[1:]==["handoffs"]:
+            import handoffs
+            evidence['rung3']=integration(abi)
+            return handoffs.additional_checks(run,rust,work,evidence)
+        joined_benchmark(run,root,rust,abi,work)
+        return
+    if sys.argv[1:]==["bench"]:
+        from bench import benchmark
+        benchmark(run,flags,root,rust,abi,work)
+        return
+    if sys.argv[1:]==["stress"]:
+        print(native_checks(abi,flags))
+        return
+    os.environ["GRID_STAGE"]=str(abi)
+    evidence["group_evidence"]={}
+    evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"])
+    assert (abi/"geo.rs").exists() and (abi/"place.rs").exists()
+    evidence["provider_checks"]=provider_checks()
+    rows,suite=harvest(flags)
+    evidence["targets"]=targets(rows)
+    evidence["native"]=native_checks(abi,flags)
+    evidence["rung2"]=differentials(rows,suite)
+    evidence["rung2"]["rejected"]=mutations(suite)
+    evidence["rung3"]=integration(abi)
+    assert not any(evidence["groups"].values()),evidence["groups"]
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+if __name__=="__main__":
+    main()

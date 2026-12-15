@@ -1,0 +1,16 @@
+blob.len<8	blob.len<=8
+blob[i]!=INTL_MAGIC[i]	blob[i]==INTL_MAGIC[i]
+JC_CAP: u32=64	JC_CAP: u32=63
+if has>1	if has>2
+if state[2]==JC_CAP: room	if state[2]>JC_CAP: room
+numeric and jc_digit	not numeric and jc_digit
+unit=chars[start+consumed]	unit=0
+let levels=strength+1	let levels=strength
+if left<right: return 1	if left<right: return 3
+if v<65536	if v<33554432
+k==2 and (flags&8)==0	k==2 and (flags&8)!=0
+CollationRootV1	CollationRootsV1
+Hit the end of buffer	End of buffer
+upper=true	upper=false
+if keywords and size==8	if keywords and size==9
+if kind>1 or index.len%2!=0 or data.len%4!=0:	if kind>1 or data.len%4!=0:

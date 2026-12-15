@@ -1,0 +1,543 @@
+@export_abi
+pub fn test_fetch_link_306() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,12]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=22
+	spans[4]=26
+	spans[5]=4
+	spans[6]=30
+	spans[7]=325
+	spans[8]=355
+	spans[9]=4
+	spans[10]=359
+	spans[11]=5
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,620]=fixed_new()
+	var base: FixedArray[u8,620]=fixed_new()
+	var tmp: FixedArray[u8,620]=fixed_new()
+	var output: FixedArray[u8,620]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</items?p=0>; rel=prevLINK</items?p=2>; rel=next; anchor=\x22./two?filter=recent\x22; note=\x22\xc3\xa9\x5c\x22,b;cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\x22Dateother", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==2 and t[1]==347 and t[2]==29 and output.as_slice().eq_at(0,b"https://example.com/items?p=2")
+
+@export_abi
+pub fn test_fetch_link_308() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,12]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=22
+	spans[4]=26
+	spans[5]=4
+	spans[6]=30
+	spans[7]=4165
+	spans[8]=4195
+	spans[9]=4
+	spans[10]=4199
+	spans[11]=5
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,4460]=fixed_new()
+	var base: FixedArray[u8,4460]=fixed_new()
+	var tmp: FixedArray[u8,4460]=fixed_new()
+	var output: FixedArray[u8,4460]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</items?p=0>; rel=prevLINK</items?p=2>; rel=next; anchor=\x22./two?filter=recent\x22; note=\x22\xc3\xa9\x5c\x22,b;cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\x22Dateother", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==2 and t[1]==4187 and t[2]==29 and output.as_slice().eq_at(0,b"https://example.com/items?p=2")
+
+@export_abi
+pub fn test_fetch_link_310() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,12]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=22
+	spans[4]=26
+	spans[5]=4
+	spans[6]=30
+	spans[7]=325
+	spans[8]=355
+	spans[9]=4
+	spans[10]=359
+	spans[11]=5
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,620]=fixed_new()
+	var base: FixedArray[u8,620]=fixed_new()
+	var tmp: FixedArray[u8,620]=fixed_new()
+	var output: FixedArray[u8,620]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</items?p=0>; rel=prevLINK</items?p=2>; rel=next; anchor=\x22./two?filter=recent\x22; note=\x22\xc3\xa9\x5c\x22,b;cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\x22Dateother", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==2 and t[1]==347 and t[2]==29 and output.as_slice().eq_at(0,b"https://example.com/items?p=2")
+
+@export_abi
+pub fn test_fetch_link_312() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,12]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=22
+	spans[4]=26
+	spans[5]=4
+	spans[6]=30
+	spans[7]=4165
+	spans[8]=4195
+	spans[9]=4
+	spans[10]=4199
+	spans[11]=5
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,4460]=fixed_new()
+	var base: FixedArray[u8,4460]=fixed_new()
+	var tmp: FixedArray[u8,4460]=fixed_new()
+	var output: FixedArray[u8,4460]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</items?p=0>; rel=prevLINK</items?p=2>; rel=next; anchor=\x22./two?filter=recent\x22; note=\x22\xc3\xa9\x5c\x22,b;cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\x22Dateother", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==2 and t[1]==4187 and t[2]==29 and output.as_slice().eq_at(0,b"https://example.com/items?p=2")
+
+@export_abi
+pub fn test_fetch_link_313() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=60
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,320]=fixed_new()
+	var base: FixedArray[u8,320]=fixed_new()
+	var tmp: FixedArray[u8,320]=fixed_new()
+	var output: FixedArray[u8,320]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<https://other.example/other/2>; rel=next; anchor=\x22/other/1\x22", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==0 and t[0]==1 and t[1]==60
+
+@export_abi
+pub fn test_fetch_link_314() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,8]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=60
+	spans[4]=64
+	spans[5]=4
+	spans[6]=68
+	spans[7]=47
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,371]=fixed_new()
+	var base: FixedArray[u8,371]=fixed_new()
+	var tmp: FixedArray[u8,371]=fixed_new()
+	var output: FixedArray[u8,371]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<https://other.example/other/2>; rel=next; anchor=\x22/other/1\x22Link<three>; rel=next; anchor=\x22./two?filter=recent\x22", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==2 and t[1]==107 and t[2]==36 and output.as_slice().eq_at(0,b"https://example.com/feed/pages/three")
+
+@export_abi
+pub fn test_fetch_link_315() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,8]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=47
+	spans[4]=51
+	spans[5]=4
+	spans[6]=55
+	spans[7]=60
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,371]=fixed_new()
+	var base: FixedArray[u8,371]=fixed_new()
+	var tmp: FixedArray[u8,371]=fixed_new()
+	var output: FixedArray[u8,371]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<three>; rel=next; anchor=\x22./two?filter=recent\x22Link<https://other.example/other/2>; rel=next; anchor=\x22/other/1\x22", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==2 and t[1]==107 and t[2]==36 and output.as_slice().eq_at(0,b"https://example.com/feed/pages/three")
+
+@export_abi
+pub fn test_fetch_link_316() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,8]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=16
+	spans[4]=20
+	spans[5]=4
+	spans[6]=24
+	spans[7]=57
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,337]=fixed_new()
+	var base: FixedArray[u8,337]=fixed_new()
+	var tmp: FixedArray[u8,337]=fixed_new()
+	var output: FixedArray[u8,337]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"link</old>; rel=prevLink<three>; title=\x22a,b;c\x22; rel=\x22LAST NeXt\x22, </end>; rel=last", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==2 and t[1]==73 and t[2]==36 and output.as_slice().eq_at(0,b"https://example.com/feed/pages/three")
+
+@export_abi
+pub fn test_fetch_link_317() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=16
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,276]=fixed_new()
+	var base: FixedArray[u8,276]=fixed_new()
+	var tmp: FixedArray[u8,276]=fixed_new()
+	var output: FixedArray[u8,276]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"link</old>; rel=prev", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==0 and t[0]==1 and t[1]==16
+
+@export_abi
+pub fn test_fetch_link_318() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=40
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,300]=fixed_new()
+	var base: FixedArray[u8,300]=fixed_new()
+	var tmp: FixedArray[u8,300]=fixed_new()
+	var output: FixedArray[u8,300]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<https://EXAMPLE.com:443/next>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==1 and t[1]==40 and t[2]==24 and output.as_slice().eq_at(0,b"https://example.com/next")
+
+@export_abi
+pub fn test_fetch_link_319() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=38
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,298]=fixed_new()
+	var base: FixedArray[u8,298]=fixed_new()
+	var tmp: FixedArray[u8,298]=fixed_new()
+	var output: FixedArray[u8,298]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<https://%65Xample.com/next>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==1 and t[1]==38 and t[2]==24 and output.as_slice().eq_at(0,b"https://example.com/next")
+
+@export_abi
+pub fn test_fetch_link_320() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=16
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,276]=fixed_new()
+	var base: FixedArray[u8,276]=fixed_new()
+	var tmp: FixedArray[u8,276]=fixed_new()
+	var output: FixedArray[u8,276]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<?p=3>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==1 and t[1]==16 and t[2]==38 and output.as_slice().eq_at(0,b"https://example.com/feed/pages/two?p=3")
+
+@export_abi
+pub fn test_fetch_link_321() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=20
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,280]=fixed_new()
+	var base: FixedArray[u8,280]=fixed_new()
+	var tmp: FixedArray[u8,280]=fixed_new()
+	var output: FixedArray[u8,280]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<../other>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==1 and t[1]==20 and t[2]==30 and output.as_slice().eq_at(0,b"https://example.com/feed/other")
+
+@export_abi
+pub fn test_fetch_link_322() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=31
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,291]=fixed_new()
+	var base: FixedArray[u8,291]=fixed_new()
+	var tmp: FixedArray[u8,291]=fixed_new()
+	var output: FixedArray[u8,291]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<//example.com/other>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==1 and t[1]==31 and t[2]==25 and output.as_slice().eq_at(0,b"https://example.com/other")
+
+@export_abi
+pub fn test_fetch_link_323() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=35
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,295]=fixed_new()
+	var base: FixedArray[u8,295]=fixed_new()
+	var tmp: FixedArray[u8,295]=fixed_new()
+	var output: FixedArray[u8,295]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<http://example.com/next>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==4 and t[0]==1 and t[1]==35 and t[2]==19 and buf.as_slice().eq_at(0,b"https://example.com") and t[3]==18 and output.as_slice().eq_at(0,b"http://example.com")
+
+@export_abi
+pub fn test_fetch_link_324() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=34
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,294]=fixed_new()
+	var base: FixedArray[u8,294]=fixed_new()
+	var tmp: FixedArray[u8,294]=fixed_new()
+	var output: FixedArray[u8,294]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<ftp://example.com/next>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==4 and t[0]==1 and t[1]==34 and t[2]==19 and buf.as_slice().eq_at(0,b"https://example.com") and t[3]==17 and output.as_slice().eq_at(0,b"ftp://example.com")
+
+@export_abi
+pub fn test_fetch_link_325() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=40
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,300]=fixed_new()
+	var base: FixedArray[u8,300]=fixed_new()
+	var tmp: FixedArray[u8,300]=fixed_new()
+	var output: FixedArray[u8,300]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<https://sub.example.com/next>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==4 and t[0]==1 and t[1]==40 and t[2]==19 and buf.as_slice().eq_at(0,b"https://example.com") and t[3]==23 and output.as_slice().eq_at(0,b"https://sub.example.com")
+
+@export_abi
+pub fn test_fetch_link_326() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=40
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,300]=fixed_new()
+	var base: FixedArray[u8,300]=fixed_new()
+	var tmp: FixedArray[u8,300]=fixed_new()
+	var output: FixedArray[u8,300]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<https://example.com:444/next>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==4 and t[0]==1 and t[1]==40 and t[2]==19 and buf.as_slice().eq_at(0,b"https://example.com") and t[3]==23 and output.as_slice().eq_at(0,b"https://example.com:444")
+
+@export_abi
+pub fn test_fetch_link_327() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=17
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,277]=fixed_new()
+	var base: FixedArray[u8,277]=fixed_new()
+	var tmp: FixedArray[u8,277]=fixed_new()
+	var output: FixedArray[u8,277]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://other.example/path/two", data: b"Link<three>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==4 and t[0]==1 and t[1]==17 and t[2]==19 and buf.as_slice().eq_at(0,b"https://example.com") and t[3]==21 and output.as_slice().eq_at(0,b"https://other.example")
+
+@export_abi
+pub fn test_fetch_link_328() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=17
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,277]=fixed_new()
+	var base: FixedArray[u8,277]=fixed_new()
+	var tmp: FixedArray[u8,277]=fixed_new()
+	var output: FixedArray[u8,277]=fixed_new()
+	let code=fetch_link(first: b"https://other.example/path/two", current: b"https://other.example/path/two", data: b"Link<three>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==6 and t[0]==1 and t[1]==17 and t[2]==32 and output.as_slice().eq_at(0,b"https://other.example/path/three")
+
+@export_abi
+pub fn test_fetch_link_329() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,8]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=14
+	spans[4]=18
+	spans[5]=4
+	spans[6]=22
+	spans[7]=14
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,292]=fixed_new()
+	var base: FixedArray[u8,292]=fixed_new()
+	var tmp: FixedArray[u8,292]=fixed_new()
+	var output: FixedArray[u8,292]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</a>; rel=nextlink</b>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==2 and t[0]==2 and t[1]==28
+
+@export_abi
+pub fn test_fetch_link_330() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=30
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,290]=fixed_new()
+	var base: FixedArray[u8,290]=fixed_new()
+	var tmp: FixedArray[u8,290]=fixed_new()
+	var output: FixedArray[u8,290]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</a>; rel=next, </b>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==2 and t[0]==1 and t[1]==30
+
+@export_abi
+pub fn test_fetch_link_331() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=23
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,283]=fixed_new()
+	var base: FixedArray[u8,283]=fixed_new()
+	var tmp: FixedArray[u8,283]=fixed_new()
+	var output: FixedArray[u8,283]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</a#fragment>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==3 and t[0]==1 and t[1]==23
+
+@export_abi
+pub fn test_fetch_link_332() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=13
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,273]=fixed_new()
+	var base: FixedArray[u8,273]=fixed_new()
+	var tmp: FixedArray[u8,273]=fixed_new()
+	var output: FixedArray[u8,273]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</a; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==1 and t[0]==1 and t[1]==4
+
+@export_abi
+pub fn test_fetch_link_333() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=15
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,275]=fixed_new()
+	var base: FixedArray[u8,275]=fixed_new()
+	var tmp: FixedArray[u8,275]=fixed_new()
+	var output: FixedArray[u8,275]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</a>; rel=\x22next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==1 and t[0]==1 and t[1]==15
+
+@export_abi
+pub fn test_fetch_link_334() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=10
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,270]=fixed_new()
+	var base: FixedArray[u8,270]=fixed_new()
+	var tmp: FixedArray[u8,270]=fixed_new()
+	var output: FixedArray[u8,270]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</a>; rel=", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==1 and t[0]==1 and t[1]==10
+
+@export_abi
+pub fn test_fetch_link_335() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=17
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,277]=fixed_new()
+	var base: FixedArray[u8,277]=fixed_new()
+	var tmp: FixedArray[u8,277]=fixed_new()
+	var output: FixedArray[u8,277]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</a%XZ>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==1 and t[0]==1 and t[1]==4
+
+@export_abi
+pub fn test_fetch_link_336() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=13
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,273]=fixed_new()
+	var base: FixedArray[u8,273]=fixed_new()
+	var tmp: FixedArray[u8,273]=fixed_new()
+	var output: FixedArray[u8,273]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link</a> rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==1 and t[0]==1 and t[1]==5
+
+@export_abi
+pub fn test_fetch_link_337() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=41
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,301]=fixed_new()
+	var base: FixedArray[u8,301]=fixed_new()
+	var tmp: FixedArray[u8,301]=fixed_new()
+	var output: FixedArray[u8,301]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<https://example.com:+443/next>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==1 and t[0]==1 and t[1]==41
+
+@export_abi
+pub fn test_fetch_link_338() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=37
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,297]=fixed_new()
+	var base: FixedArray[u8,297]=fixed_new()
+	var tmp: FixedArray[u8,297]=fixed_new()
+	var output: FixedArray[u8,297]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<https://example.com:/next>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==1 and t[0]==1 and t[1]==37
+
+@export_abi
+pub fn test_fetch_link_339() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=37
+	var t: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,297]=fixed_new()
+	var base: FixedArray[u8,297]=fixed_new()
+	var tmp: FixedArray[u8,297]=fixed_new()
+	var output: FixedArray[u8,297]=fixed_new()
+	let code=fetch_link(first: b"https://example.com/feed/items?filter=recent", current: b"https://example.com/feed/pages/two?filter=recent", data: b"Link<https://@example.com/next>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())
+	return code==1 and t[0]==1 and t[1]==37

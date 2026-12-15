@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/notifications/src/lib.rs,720,src,partial,3,schema.lsrk table.lsrk lib.lsrk wire.lsrk,K schema and channel/trigger/push decisions and map/stream storage and action encoding and reducer updates. Adapter converts payloads and projects typed results
+modules/packages/notifications/src/native.rs,515,src,partial,3,native.lsrk lib.lsrk table.lsrk wire.lsrk,K route validation and queue state and wake classification. Host drives door and keeps typed routed slice
+modules/packages/notifications/src/swift_tests.rs,162,test,untouched,0,,Ignored upstream. Fails stock and integrated Swift compilation
+modules/packages/notifications/src/tests.rs,1259,test,partial,2,oracle/vectors.rs oracle/harvest.py,All 12 enabled cases run integrated. Probed URLs and queue decisions. External codegen and platform files remain host checks

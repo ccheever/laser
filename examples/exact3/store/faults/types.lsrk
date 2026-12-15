@@ -1,0 +1,99 @@
+record sfFile:
+	id: u32
+	live: u32
+	size: u32
+	base: u32
+	durable: u32
+	flushed: bool
+	removed: bool
+
+record sfOp:
+	id: u32
+	kind: u32
+	at: u32
+	bytes: u32
+	n: u32
+	mode: u32
+	units: u32
+
+record sfDisk:
+	call: u64
+	edits: u64
+	fault: u64
+	status: u32
+	next: u32
+
+record sfChoice:
+	op: u32
+	swap: u32
+
+record sfImage:
+	first: u32
+	count: u32
+	path: u32
+	n: u32
+
+record sfRequest:
+	op: u32
+	id: u32
+	at: u64
+	n: u32
+	p: u32
+
+record sfName:
+	p: u32
+	n: u32
+	id: u32
+
+record sfEntry:
+	kind: u32
+	p: u32
+	n: u32
+	id: u32
+	old: u32
+	m: u32
+
+record sfInode:
+	key: u64
+	id: u32
+
+record sfChange:
+	tag: u32
+	inode: u64
+	at: u32
+	path: u32
+	n: u32
+	data: u32
+	m: u32
+
+record sfRow:
+	key: u32
+	n: u32
+	value: u32
+	m: u32
+
+record sfComponent:
+	kind: u32
+	first: u32
+	end: u32
+
+// Step payloads arrive together with the discriminator. The step index
+// identifies the opaque edit list or file location held by the caller.
+sum sfAction:
+	Commit
+	Refuse
+	Takeover
+	Stale
+	Corrupt
+	Witness
+	Invalid
+
+record sfStep:
+	action: sfAction
+	strict: bool
+	call: u32
+	epoch: u64
+	commit: u64
+	offset: u64
+	start: u64
+	end: u64

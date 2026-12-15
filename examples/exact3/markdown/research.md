@@ -1,11 +1,12 @@
 # Markdown port observations
 
-Measure the median elapsed loop time across three alternating pairs and retain
-per-process peak RSS. Video workload uses 256 passes over 4,096 validated
+## Initial slice before the revised instructions
+
+The original video workload used 256 passes over 4,096 validated
 strings with Unicode prefixes and nine suffixes. Both programs first check
 all results. K includes UTF-8 validation and a generated binding, Rust has
 a typed str. This is a boundary baseline on a shared machine. It cannot
-establish shipping parity. Repeat on whole calls after the reader lands.
+establish shipping parity.
 
 Video samples in execution order (milliseconds, maximum RSS bytes)
 
@@ -24,7 +25,7 @@ The workspace command failed before compilation with
 The dependency is outside markdown. The isolated manifest links the pinned
 sources, tests and document corpus, with the pinned workspace version and
 edition. Release Cargo passed 20 units, 68 integration tests and one
-doctest, with one ignored wall-clock test to run separately.
+doctest, with one ignored wall-clock test subsequently included in capture and integration.
 
 The block and segment checkpoint matches 1,431 recorded calls (12 embeds,
 1,418 ordinary and one split-fence call). The compiler rejected computed
@@ -37,3 +38,338 @@ refusal/retry tests passed all three arms. The checked-in Unicode boundary
 table stores transitions in char::is_alphanumeric for non-ASCII scalars.
 The scanner stores partial code runs and pairs before resolving emphasis.
 Lean approved 797/2045 sites including all reader outputs.
+
+Toolbar samples matched 525 recorded calls. Before implementing newline,
+the 28 seeded wire calls for that command failed with empty replacement
+lists. After the split and renumber logic landed all 6,474 edit results
+matched, including direct apply and the wire error strings. The byte
+draft is sorted before mapping the final caret through the new text.
+
+The initial literal fallback returned its write cursor as status. This
+failed 447 reply vectors (first case expected 0:0:0: and got status 1493).
+Returning the publication status fixed all of them. All 19,229 calls then
+matched optimized native, forced-check ASan/UBSan and Wasm32. The full
+Pilot run is limited by fixed storage and fuel (lane BLOCKERS.md). This
+checkpoint does not claim rung 2.
+
+## First gate before the independent audit
+
+The new [gate](check.sh) records the pins, host, commands and counts in
+[evidence.json](evidence.json). It follows the updated [port rules](../PORTING.md).
+All counters below are observations of this lane on the shared host.
+No part of this experiment replaces shipping Rust.
+
+The single permitted Cargo fetch populated scratch/cargo for the full
+pinned workspace after the offline failure above. The isolated reference
+uses stock markdown/src and markdown/tests with links to the same corpus.
+The observer builds a second test binary. Only that binary redirects calls
+through logging functions, preserving the assertions and linking the stock
+rlib. Its worker threads have no test names, so their requests use the tag
+documents. The original private style test uses the K selection rows in
+the overlay. The doctest runs through Cargo there as well.
+
+The capture binary ran 92 tests, with 88 public test bodies and four
+additional boundary and random generators. Seeds 1045 and 777 generate
+512 and 8,192 strings respectively, each checked in eight operations.
+The larger seed initially reported
+
+    matched 65532 ... failed 4 Counter({1: 1, 2: 1, 3: 1, 7: 1})
+
+One quote continuation added emphasis in both styles, removed an underscore
+from plain text and changed piece weights. The first differing span included
+[60,62,2,""]. The preceding character of a continuation is a logical newline
+even when a quote marker immediately precedes its first byte. The scanner
+and URL checks now use the content column at that boundary.
+
+The initial mutation run reported
+
+    widget replayed 84838 vectors on Wasm32
+    refused 34/35 mutations
+
+The corpus did not distinguish one of the widget aliases. The observer now
+includes that fence between identical text runs. It records offsets and
+lengths for nonempty segment borrows and distinguishes owned from borrowed
+image targets. Comparing text alone would miss an adapter that borrowed
+the first duplicate every time. Wire command names also use byte lengths,
+so embedded NULs reach command validation.
+
+The first complete native library and K replay driver were checked with Lean.
+1,660 of 4,184 CheckIr sites were approved and 2,524 retained dynamic checks.
+There are no entry postconditions. Lean checks eligible safety obligations,
+while behavioral evidence comes from the oracle. Optimized native, the
+forced-check ASan/UBSan executable and freestanding Wasm32 each matched
+84,849 operations. The stream contains input bytes, configuration,
+selection, ordered outputs, literal errors and bit patterns for floating
+fields. Counts can change when an upstream stress test retries. Mutation
+indices are local to the captured stream because thread order varies.
+
+## Ownership and compiler limits
+
+The crate has no host work or workspace dependencies. K handles line
+grouping, emphasis and link pairing, UTF-16 offsets, JSON strings, atom
+configuration, the face index, rendering, selection and editing. The
+adapter copies declarations and test bodies into a scratch workspace and
+marshals the concrete Rust types. It does not call the pinned parser.
+Rust still allocates returned Rust vectors, strings and maps. One K call
+validates the input and partitions a caller-owned region, with a directory,
+per-byte columns, row tables and an append cursor. Region reuse releases
+all temporary values. No in-flight work survives a failed call.
+
+Local helpers include UTF-8 validation and scalar decoding in offsets,
+Unicode whitespace and byte search in base, alphanumeric boundaries in
+unicode, decimal output in base, JSON escaping in wire and string decoding
+in json. Regenerating the Unicode table with oracle/unicode.rs matched
+byte for byte. There was no numbered base snapshot in the merged tree.
+The updated compiler pin dc92ac9bdf9c69cb80b57c2959c232341494323a permits
+native declaration-only integer records. The only record here is MdScalar,
+private to offsets. No duplicate declaration or record-driven join could
+be removed. The portable build joins helpers and shared constants in a
+fixed order for test, native and Wasm.
+
+Flat storage simplifies lending, but even ASCII inputs allocate a full
+UTF-16 column. The maximum replay region was 53,646,336 u32 words, about
+205 MiB, before the vector buffer or Rust materialization. Large faces
+use a sorted linked index with linear search. The adapter re-encodes
+materialized Atoms for each call. These are costs to revisit for adoption.
+The adapter expects well-formed public values such as sorted disjoint
+replacements and valid atom declarations. Arbitrary inconsistent structs,
+all pathological sizes and a memory exhaustion trap are outside the evidence.
+
+## Single baseline after the rule change
+
+One invocation of check.sh bench, video-suffix, 4,096 strings times 256.
+Both optimized programs checked 4,096 results and counted 466,176 hits.
+Loop times exclude setup. Process peak RSS includes it.
+
+| Arm | ms | peak RSS bytes |
+|---|---:|---:|
+| Rust | 24.973125 | 2,834,432 |
+| K | 34.815750 | 2,785,280 |
+
+K took longer on this run. Both programs include the two implementations
+for the equality check. The sample overlapped gate work on a shared host.
+It says little about full reader or editor cost. No timing gate was used.
+
+## Initial sampled Pilot gate
+
+The 48 three-arm tests passed in 283,426.52 ms, including 45 batches
+of 1,580 requests, private selection scope, admission refusal and retry,
+and short output and retry. The test program includes every ordinary
+fixture request through 512 source bytes. For random and document calls
+it includes the first request per operation and 24-byte length bucket
+through that cutoff, separately per pool. audit.py checks the multiset
+decoded from the test literals against the selected captured requests.
+This is sampling. For example, 335 of 374 autolink requests and 59 of
+67 title requests went through Pilot. The full suites went through all
+other runners.
+
+A document reached 419,048 bytes. The current test runner cannot accept
+the region for that input. With FixedArray[u32,1048577] it reports
+
+    [LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576
+
+The runner also gives each test 5,000,000 fuel. Initializing the
+per-byte tables alone takes more iterations on that document. A bulk
+test driver with borrowed storage, explicit fuel and external fixture
+data would allow the same md_replay call in Pilot. No Rust replacement
+was added for this gap. Tests on generated native code and Wasm use
+the full stream and dynamically allocated input and scratch slices.
+
+The ledger preserves the exact scope counts in BRIEF.md. A cross-check
+with newline counts initially failed on atoms.rs (556 versus 557). All
+18 totals match splitting on newline including the trailing empty line.
+Scaffolding counts in the README use wc -l. No generated binding is counted.
+
+During the run the interactive zsh wrapper used to print the tail of a
+log said `read-only variable: status` after the benchmark had printed
+both samples. That variable is special in zsh. The same outer wrapper
+was used to launch the gate. The scripts use bash and Python. Check the
+retained samples above and the per-command exit codes written by run.py.
+The benchmark was run once.
+
+## First sensitivity and integration run
+
+All 42 seeded K edits were rejected. The runner builds each changed
+module with Lean, replays the full stream until the first difference
+and requires a one-based failing case with successful ABI status.
+Traps and build errors do not qualify. The widget seed now differs at
+case 70,932 in this capture.
+
+The integrated overlay passed 20 unit tests, 69 integration tests
+including the normally ignored stress case and one doctest. A filtered
+child process of the stress test repeats an existing case and adds no
+new test to that count. The real dependent llp-terminal passed three
+reader tests. Its reader uses segments, pieces and plain. All gate
+commands have zero exit status in evidence.json.
+
+The first ledger advanced only atoms_tests.rs (91/91 requests),
+code_spans/mod.rs (59/59) and commands/mod.rs (175/175) to rung 3.
+Their captured inputs are fully represented on Pilot, their behaviors
+have refused mutations and the adapter passed both suites. Other rows
+stayed at rung 1 pending full three-arm replay. This conservative accounting
+keeps the untested portion of the Pilot stream visible despite the
+successful integrated run.
+
+## Independent audit revision
+
+This section supersedes the sampled gate above. At the updated porting
+merge the active compiler pin remained dc92ac9bdf9c69cb80b57c2959c232341494323a.
+Snapshot 002 had appeared. The UTF-8 decoder in offsets was replaced by a
+length check on base_validate, with vendor/base/text.lsrk copied unchanged.
+The other local helpers differ from the snapshot interfaces. For example
+the atom parser accepts the original restricted JSON dialect, stores only
+fields of interest and keeps first-field semantics. Wire strings must
+escape control characters with the exact spelling of the Rust crate.
+Character classes are stored as committed alphanumeric boundaries, distinct
+from case maps.
+
+### K storage and the test limits
+
+Pilot copies a Val::Slice of interpreter values at function calls and
+copies back edited parameters. A 32-bit integer therefore occupies a
+whole interpreter value. Val::Bytes uses one byte per element. The K port
+now reads the same word layout from bytes with read_u32_le and writes
+four bytes in md_store. The same source runs on every arm and through
+the Rust adapter. The old 45-batch sample took 17.46 seconds in a
+development check with the packed layout. The earlier word-array test
+took 283.43 seconds including three additional private tests. These
+are test-driver observations on a shared machine. The single paired
+video-suffix sample above remains the timing baseline for the earlier
+predicate implementation.
+
+The trade-off is more explicit field accesses and more residual checks.
+Lean approved 1,493 of 5,708 sites, leaving 4,215 dynamic checks.
+The native scratch footprint for the largest full run remains about
+205 MiB. The byte slice also imposes a 32-bit byte length on the region.
+A standalone build with RUST_TREE and KPORT unset produced a byte-identical
+joined K source to the one used by the full gate.
+
+The minimal fixed-array and fuel probes produced the following failures.
+
+    [LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576
+    FAIL test_md_loop: pilot=Err("Trap(FuelExhausted)") arm1=`test_md_loop 0 0` arm2=`test_md_loop 0 0`
+
+A second edit-loan probe failed with
+
+    [LSR1003] aliasing conflict on `w`: cannot acquire Shared access while Exclusive lock (from 204..223) is active (Law 1)
+
+Declare scalar operands first. The small computed-bound example now
+builds with two residuals. Reproducers are in the lane root under repro.
+
+### One Pilot request per original call
+
+The observer ran 93 tests. It retained every request, including repeated
+ones and 69,632 seeded random operations. All 84,872 original requests
+matched through optimized native, forced-check ASan/UBSan and Wasm.
+Each original is paired with exactly one Pilot request. The fixed allocation
+is 4 times (4,096 + 96 times the source length + argument bytes + 12
+times the combined configuration bytes). Consequently 2,688 plain source
+bytes fit exactly. No in-limit input was reduced. Of 3,596 oversize
+inputs, 3,528 came from the repository corpus and 68 from stress families.
+All remaining 81,276 run unchanged, including the UTF-8 reply size edges.
+
+[small.rs](oracle/small.rs) asks the stock Rust functions to evaluate
+each smaller input. It contracts long periodic runs, retaining 33 levels
+where crossing the depth-32 limit matters. Distinct, repeated and unused
+footnotes keep their relative roles. Corpus read operations use compact
+examples of the block kinds and span flags in that document. A segment
+limit scales down if the input originally exceeded it. Edit and reveal
+requests retain local line text and UTF-16 position, with fence context
+for code. This preserves the operation and the targeted syntax path.
+It does not establish identical internal branch traces, full-document
+interactions, linear-time behavior or stresses at the original size in
+Pilot. The two native arms and Wasm cover those full input values.
+
+The gate splits the Pilot stream into 2,215 batches in 32 source files.
+Each invocation is checked for its exit status and exact three-arm count.
+The second audit decodes the actual literals, checks their multiset against
+the individual request pairs, compares the full input file with the
+original calls, and checks the passing program hashes. Zero tests or a
+missing command prevents a complete result. Evidence records the sizes,
+per-module breakdown, source hashes and program outcomes.
+
+### Boundary checks and adapter dispatch
+
+An additional 95 calls from [edges.rs](oracle/edges.rs) cover malformed
+JSON and UTF-16 surrogate pairs, depth limits, command names and heading
+levels, edit refusals in code, nested links, and the 2,048-byte and
+32-run limits. These ran as nine three-arm batches, a forced-check replay
+and Wasm. Five additional misuse tests passed alongside them, plus four
+tests of private state, retry and invalid fields in reader_test. The
+malformed UTF-8 inputs and partial work regions have no safe Rust str
+equivalent. Mutation case numbers refer to the extra 95 cases followed
+by the original stream, checked first on the unmutated Wasm build.
+
+The current adapter dispatches even the range constructors, kind-count
+predicate, provider name and face position to K at runtime. The lookup
+index maps back to a borrowed Rust value. The provider name is matched
+against static Rust strings for the return lifetime. The overlay script
+extracts Rust type declarations and intact tests from the pinned sources.
+It computes no Markdown answers at build time. The integrated suite
+exercises the public API and a private selection row view. The real
+dependent is apps/llp, whose reader calls segments, pieces and plain.
+
+All 52 edited K programs built successfully and produced concrete
+differing requests. The result list in evidence.json records the index
+of each first difference. Nine private tests and 2,224 vector batches
+passed on all three arms. Of the combined 84,967 differential cases,
+81,371 used the original request on Pilot and 3,596 used the paired
+smaller request there. No fixture was omitted.
+
+The refreshed K overlay passed 20 unit tests, 69 integration tests and
+one doctest, including the ignored stress test. A byte comparison
+against the pinned Rust tree confirmed the three embedded unit-test
+bodies in reply, segment and style, plus 11 test, fixture and dependent
+files. The filtered subprocess belongs to the nesting test and is
+counted once.
+
+All three llp-terminal reader tests passed on the fresh workspace.
+The complete check.sh invocation exited zero. Under the updated rule
+allowing a smaller same-operation witness for an individually oversized
+input, all 12 source and six test rows now have rung 3 evidence. Rung 4
+belongs to the coordinator.
+
+## Clean-checkout audit preparation
+
+The compiler update did not flag any Markdown sites in the silent-findings
+list. Scale and indentation use typed f32 locals in pieces.lsrk. On the
+first rerun with Rust 1.100.1, reference compilation passed but the
+observer picked a library left in an old Cargo output directory.
+
+    error[E0514]: found crate exact_markdown compiled by an incompatible version of rustc
+    error[E0432]: unresolved import Command
+    error: aborting due to 2 previous errors
+
+The harness now takes the rlib named by that run's Cargo artifact message.
+The gate records rustc output, the compiler pin supplied with the binary
+and its SHA-256. Evidence and logs go into the build directory. The
+committed evidence is a copy taken after success.
+
+The integrated adapter formerly converted public atom fields back to
+parse inputs. That was lossy if a caller edited a record. For example,
+Rust retains a face at the empty key in a manually constructed map, but
+parsing its serialization drops the row. An explicit materialized-record
+flag now preserves empty keys, names, prefixes, noncanonical directions
+and the case of a supplied scheme. Scheme and Relative have different
+field names in this mode. The extra tests use both Rust constructions
+and the K adapter. The adapter probe writes a marker only after successful
+K dispatch in each suite, with separate paths in a fresh overlay.
+
+Input lengths and segment limits must fit u32. The region estimate uses
+wider arithmetic with a checked conversion to the slice width. Growth is
+checked before allocation. The overlong-reply path needs only a directory.
+Misordered replacements panic in the original slice expression. The K
+entry returns 3 and the adapter tests inspect the resulting panic payload.
+A reversed range by itself is legal and clips its end to the start.
+The precedence tests combine invalid text, short storage, invalid
+configuration and malformed fields. Source and argument validation precede
+admission, then configuration encoding, configuration space and tag checks.
+The special reply path validates just the source before its directory check.
+
+The ledger counts newline bytes at the Rust pin. The 18-file manifest
+counted an extra line per file. The resulting totals are 5,202 source
+lines and 3,396 test lines. A separate native replay instruments a copy
+of emitted C at function entry and fails for a missing definition or
+unvisited local function. It excludes the oracle, tests and shared base
+snapshot. Only base_scalar and base_validate serve Markdown. Additional
+snapshot tests exercise the rest of that file separately.

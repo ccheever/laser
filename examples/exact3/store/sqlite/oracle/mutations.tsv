@@ -1,0 +1,79 @@
+boundary	<=local	<local
+empty	value==0 or sq_record	sq_record
+header CRC	0x82f63b78	0x82f63b79
+selector CRC	0xedb88320	0xedb88321
+incarnation	name.len!=38	name.len!=37
+canonical log	n<=4294967295	n<4294967295
+slot count	s[5]<6	s[5]<5
+sibling	op==10 and status==1	op==10 and status==2
+selector end	if status==5: return 2	if status==0: return 2
+payload	usable-12	usable-16
+reserved metadata	reserve<0	reserve< -1
+WAL frame	as_u64(page)+24	as_u64(page)+25
+reserve count	count<=32	count<32
+reserve bytes	bytes<=65536	bytes<65536
+ordinary credit	wal<=limit	wal<limit
+pending work	log>done	log>=done
+disk accounting	total: partial, bytes: journal	total: partial, bytes: wal
+epoch exhaustion	recorded+%1	recorded+%2
+same epoch	requested<recorded	requested<=recorded
+epoch order	n=(n<<8)|as_u64(bytes[i])	n=(n<<7)|as_u64(bytes[i])
+strict stamp	stamp^1	stamp^0
+header version	index: 60	index: 59
+staged journal	sector-1	sector+1
+format	version!=2: return SA_FORMAT	version!=3: return SA_FORMAT
+retry	primary==9	primary==99
+unknown outcome	if status==SA_FULL: return SA_HOST	if status==SA_FULL: return SA_FULL
+key prefix	SA_RESERVED_PREFIX: Slice[u8]=b"\x00exact-store	SA_RESERVED_PREFIX: Slice[u8]=b"\x00exact-stork
+range order	r.lo!=1 or r.hi!=1	r.lo!=2 or r.hi!=1
+install reference	if action==8: return 9	if action==8: return 0
+retire old	if action==5: return 6	if action==5: return 0
+update body	if answer: return 7	if answer: return 8
+delete body	if action==2 and answer	if action==2 and not answer
+truncate	wal>limit: return 2	wal>limit: return 1
+maintenance idle	wal<=32	wal<0
+missing body	action==7) and not answer	action==77) and not answer
+invalid stamp	bytes[8]>1	bytes[8]>2
+limit	return 9223372036854775807	return 9223372036854775806
+saturation	if sum64<total	if sum64==total
+fixed fallback	if status==3:	if status==333:
+entry disappears	if s[0]==3 and s[1]==1	if action==3 and s[1]==1
+saved rejection	if saved!=0: return sq_decided	if saved==10: return sq_decided
+lease contention	s[0]==0 and failure==SA_BUSY	s[0]==1 and failure==SA_BUSY
+shared cleanup	if s[10]==0: return result	if s[10]!=0: return result
+sidecars	s[7]<3: return 19	s[7]<2: return 19
+stage count	s[7]<4: return 20	s[7]<3: return 20
+existing admission	if s[5]!=0: return 21	if s[5]==0: return 21
+absent lease	if answer==1: return 14	if answer==2: return 14
+next writer	s[2]=sq_epoch(answer)	s[2]=answer
+stale writer	advance==SA_SUPERSEDED	advance==0
+attach publication	op>=34 and s[6]!=0	op>=35 and s[6]!=0
+missing database	if answer==0: return 6	if answer==1: return 6
+advance transaction	s[8]==0: return 44	s[8]!=0: return 44
+layout commit	if decision==3: s[9]=1	if decision==2: s[9]=1
+damaged destroy	failure==SA_RECOVERY and	failure==SA_BUSY and
+destroy legacy	value==1 or value==2	value==2 or value==3
+destroy ordering	s[0]<4: return 17	s[0]<3: return 17
+close precedence	if first!=0: return 1	if first==0: return 1
+connect timeout	if op==2: return 3	if op==2: return 6
+lease release	if released: return false	if released: return true
+header regular	if not regular: return 3	if regular: return 3
+required file	missing and kind!=2	missing and kind==2
+access denied	if kind==4: return SA_DENIED	if kind==4: return SA_HOST
+journal mode	b"wal"	b"Wal"
+statement body	SELECT v FROM bodies WHERE id = ?1	SELECT k FROM bodies WHERE id = ?1
+create layout	op==7 and not layout	op==7 and layout
+transaction failure	op>=5 and op<=7	op>=5 and op<7
+sticky latch	failure==SA_HOST and not advance	failure==SA_BUSY and not advance
+sticky retry	if sticky: return 10	if sticky: return 3
+write fence	if requested!=recorded: return 12	if requested==recorded: return 12
+durability transition	strict!=previous	strict==previous
+strict write	if op==6 and strict: return 7	if op==6 and not strict: return 7
+edit grant	if advance and not layout and edit>wal	if advance and layout and edit>wal
+credit progress	state[1]=state[1]+bytes	state[1]=bytes
+snapshot lease	if not nested: return 3	if nested: return 3
+visitor continuation	if reply==0: return 0	if reply==0: return 1
+body fetch	if reply==2: return 3	if reply==1: return 3
+empty WAL boundary	if wal<=32: return 0	if wal<32: return 0
+short identity	b.len>=72	b.len>72
+staged identity	b.len==0 or sq_identified(b)	false

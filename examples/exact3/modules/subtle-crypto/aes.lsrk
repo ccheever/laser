@@ -1,0 +1,167 @@
+// Rijndael substitution table. Experimental, data-dependent reads.
+const SC_BOX: Slice[u8]=b"\x63\x7c\x77\x7b\xf2\x6b\x6f\xc5\x30\x01\x67\x2b\xfe\xd7\xab\x76\xca\x82\xc9\x7d\xfa\x59\x47\xf0\xad\xd4\xa2\xaf\x9c\xa4\x72\xc0\xb7\xfd\x93\x26\x36\x3f\xf7\xcc\x34\xa5\xe5\xf1\x71\xd8\x31\x15\x04\xc7\x23\xc3\x18\x96\x05\x9a\x07\x12\x80\xe2\xeb\x27\xb2\x75\x09\x83\x2c\x1a\x1b\x6e\x5a\xa0\x52\x3b\xd6\xb3\x29\xe3\x2f\x84\x53\xd1\x00\xed\x20\xfc\xb1\x5b\x6a\xcb\xbe\x39\x4a\x4c\x58\xcf\xd0\xef\xaa\xfb\x43\x4d\x33\x85\x45\xf9\x02\x7f\x50\x3c\x9f\xa8\x51\xa3\x40\x8f\x92\x9d\x38\xf5\xbc\xb6\xda\x21\x10\xff\xf3\xd2\xcd\x0c\x13\xec\x5f\x97\x44\x17\xc4\xa7\x7e\x3d\x64\x5d\x19\x73\x60\x81\x4f\xdc\x22\x2a\x90\x88\x46\xee\xb8\x14\xde\x5e\x0b\xdb\xe0\x32\x3a\x0a\x49\x06\x24\x5c\xc2\xd3\xac\x62\x91\x95\xe4\x79\xe7\xc8\x37\x6d\x8d\xd5\x4e\xa9\x6c\x56\xf4\xea\x65\x7a\xae\x08\xba\x78\x25\x2e\x1c\xa6\xb4\xc6\xe8\xdd\x74\x1f\x4b\xbd\x8b\x8a\x70\x3e\xb5\x66\x48\x03\xf6\x0e\x61\x35\x57\xb9\x86\xc1\x1d\x9e\xe1\xf8\x98\x11\x69\xd9\x8e\x94\x9b\x1e\x87\xe9\xce\x55\x28\xdf\x8c\xa1\x89\x0d\xbf\xe6\x42\x68\x41\x99\x2d\x0f\xb0\x54\xbb\x16"
+
+fn sc_xtime(a: u8) -> u8:
+  return as_u8((as_u32(a)<<1)^((as_u32(a)>>7)*27))
+
+fn sc_expand(key: Slice[u8],edit keys: FixedArray[u8,240]) -> u32:
+  facets no_gc, fuel
+  let n=key.len
+  let rounds=6+n/4
+  let end=16*(rounds+1)
+  for i in 0..<n:
+    keys[i]=key[i]
+  var rcon: u8=1
+  var p=n
+  while p<end:
+    for i in 0..<4:
+      var x=keys[p-4+i]
+      if p%n==0:
+        x=SC_BOX[as_u32(keys[p-4+((i+1)&3)])]
+        if i==0: x=x^rcon
+      else if n==32 and p%n==16:
+        x=SC_BOX[as_u32(x)]
+      keys[p+i]=keys[p+i-n]^x
+    if p%n==0: rcon=sc_xtime(rcon)
+    p+=4
+  return rounds
+
+fn sc_block(keys: FixedArray[u8,240],rounds: u32,edit block: FixedArray[u8,16]) -> unit:
+  facets no_gc, fuel
+  for i in 0..<16:
+    block[i]=block[i]^keys[i]
+  var t: FixedArray[u8,16]=fixed_new()
+  for r in 0..<rounds:
+    for j in 0..<16:
+      t[j]=SC_BOX[as_u32(block[(j+4*(j&3))&15])]
+    for c in 0..<4:
+      let p=c*4
+      let sum=t[p]^t[p+1]^t[p+2]^t[p+3]
+      for i in 0..<4:
+        var x=t[p+i]
+        if r+1<rounds: x=x^sum^sc_xtime(x^t[p+((i+1)&3)])
+        block[p+i]=x^keys[16*(r+1)+p+i]
+
+record ScPair:
+  hi: u64
+  lo: u64
+
+fn sc_pair(s: FixedArray[u8,16]) -> ScPair:
+  var hi: u64=0
+  var lo: u64=0
+  for i in 0..<8:
+    hi=(hi<<8)|as_u64(s[i])
+    lo=(lo<<8)|as_u64(s[8+i])
+  return ScPair(hi:,lo:)
+
+fn sc_mul(x,h: ScPair) -> ScPair:
+  facets no_gc, fuel
+  var a=x.hi
+  var r=h
+  var z=ScPair(hi: 0,lo: 0)
+  for bit in 0..<128:
+    if bit==64: a=x.lo
+    let mask=as_u64(0)-%(a>>63)
+    z.hi=z.hi^(r.hi&mask)
+    z.lo=z.lo^(r.lo&mask)
+    a=a<<1
+    let poly=(as_u64(0)-%(r.lo&1))&0xe100000000000000
+    r.lo=(r.lo>>1)|(r.hi<<63)
+    r.hi=(r.hi>>1)^poly
+  return z
+
+fn sc_auth(s: Slice[u8],start,h: ScPair) -> ScPair:
+  facets no_gc, fuel
+  var z=start
+  var p: u32=0
+  while p<s.len:
+    for i in 0..<16:
+      if p==s.len: break
+      let x=as_u64(s[p])<<((as_u32(7)-(i&7))*8)
+      if i<8:
+        z.hi=z.hi^x
+      else:
+        z.lo=z.lo^x
+      p+=1
+    z=sc_mul(x: z,h:)
+  return z
+
+fn sc_tag(aad,cipher: Slice[u8],edit state: Slice[u64],last: bool,keys: FixedArray[u8,240],rounds: u32,iv: Slice[u8],edit tag: FixedArray[u8,16]) -> unit:
+  facets no_gc, fuel
+  var zero: FixedArray[u8,16]=fixed_new()
+  let _=sc_block(keys:,rounds:,edit block: zero)
+  let h=sc_pair(zero)
+  var z=ScPair(hi: state[0],lo: state[1])
+  if state[2]==0: z=sc_auth(s: aad,start: ScPair(hi: 0,lo: 0),h:)
+  z=sc_auth(s: cipher,start: z,h:)
+  state[0]=z.hi
+  state[1]=z.lo
+  state[2]+=as_u64(cipher.len)
+  if not last: return
+  z.hi=z.hi^(as_u64(aad.len)<<3)
+  z.lo=z.lo^(state[2]<<3)
+  z=sc_mul(x: z,h:)
+  for j in 0..<12:
+    tag[j]=iv[j]
+  tag[15]=1
+  let _=sc_block(keys:,rounds:,edit block: tag)
+  for j in 0..<8:
+    tag[j]=tag[j]^as_u8(z.hi>>((as_u32(7)-j)*8))
+    tag[j+8]=tag[j+8]^as_u8(z.lo>>((as_u32(7)-j)*8))
+
+fn sc_same(a,b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if a.len!=b.len: return false
+  var diff: u8=0
+  for i in 0..<a.len:
+    diff=diff|(a[i]^b[i])
+  return diff==0
+
+@export_abi
+pub fn sc_gcm(opening: bool,key,iv,aad,data: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var state: FixedArray[u64,3]=fixed_new()
+  return sc_gcm_part(opening:,key:,iv:,aad:,data:,last: true,edit state: state.as_mut_slice(),edit dst:)
+
+// Start from zero. Carry GHASH and the byte count across aligned loans.
+// Hold every chunk private until the final call verifies the tag.
+@export_abi
+pub fn sc_gcm_part(opening: bool,key,iv,aad,data: Slice[u8],last: bool,edit state: Slice[u64],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let err=sc_check(opening: opening and last,k: key.len,iv: iv.len,n: data.len)
+  if err!=0: return err
+  var size=data.len
+  if opening and last: size-=16
+  if state.len<3 or (state[2]&15)!=0: return 99
+  if not last and (size==0 or (size&15)!=0): return 99
+  // A 96-bit nonce permits 2^32-2 counter blocks.
+  let offset=state[2]
+  if offset>68719476704-as_u64(size):
+    if opening: return 4
+    return 13
+  if size>dst.len or (not opening and last and dst.len-size<16): return 99
+  var keys: FixedArray[u8,240]=fixed_new()
+  let rounds=sc_expand(key:,edit keys:)
+  var tag: FixedArray[u8,16]=fixed_new()
+  if opening:
+    let _=sc_tag(aad:,cipher: data.take(size),edit state:,last:,keys:,rounds:,iv:,edit tag:)
+    if last and not sc_same(a: tag.as_slice(),b: data.tail(size)): return 4
+  var p: u32=0
+  while p<size:
+    var block: FixedArray[u8,16]=fixed_new()
+    for i in 0..<12:
+      block[i]=iv[i]
+    let counter=as_u32(offset>>4)+(p>>4)+2
+    for byte in 0..<4:
+      block[15-byte]=as_u8(counter>>(8*byte))
+    let _=sc_block(keys:,rounds:,edit block:)
+    for i in 0..<16:
+      if p==size: break
+      dst[p]=data[p]^block[i]
+      p+=1
+  if not opening:
+    let _=sc_tag(aad:,cipher: dst.take(size),edit state:,last:,keys:,rounds:,iv:,edit tag:)
+    if last:
+      for i in 0..<16:
+        dst[size+i]=tag[i]
+  return 0

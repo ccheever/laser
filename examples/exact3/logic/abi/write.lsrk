@@ -1,0 +1,323 @@
+// Count and write follow the same path. On a short loan only the count
+// is usable. The caller must discard the unpublished scratch prefix.
+fn labi_next(edit w: LabiWriter, f: Slice[u64]) -> u64:
+	facets no_gc
+	if w.error!=0: return 0
+	if w.index>=f.len:
+		w.error=57
+		return 0
+	let v=f[w.index]
+	w.index+=1
+	return v
+
+// A count is checked even when it is only used to traverse the
+// descriptor loan and never written (filtered slots and socket ops).
+fn labi_amount(edit w: LabiWriter, n: u64) -> u32:
+	facets no_gc
+	if w.error!=0: return 0
+	if n>4294967295:
+		w.error=20
+		return 0
+	return as_u32(n)
+
+fn labi_put(edit w: LabiWriter, edit dst: Slice[u8], width: u32, v: u64) -> bool:
+	facets no_gc, fuel
+	if w.error!=0: return false
+	if width==4 and v>4294967295:
+		w.error=20
+		return false
+	if (width==1 and v>255) or (width==2 and v>65535):
+		w.error=57
+		return false
+	let pos=w.pos
+	if width>PLAN_NONE-pos:
+		w.error=20
+		return false
+	w.pos+=width
+	if w.pos<=dst.len:
+		let _=labi_word(edit dst:,pos:,bits: v,width:)
+	return true
+
+fn labi_valid(b: Slice[u8], s: u64) -> bool:
+	facets no_gc
+	if as_u32(s)>b.len: return false
+	return labi_len(s)<=b.len-as_u32(s)
+
+fn labi_send(edit w: LabiWriter, edit dst: Slice[u8], b: Slice[u8], s: u64, kind: u32) -> bool:
+	facets no_gc, fuel
+	if w.error!=0: return false
+	let n=labi_len(s)
+	let start=as_u32(s)
+	if not labi_valid(b:,s:) or (kind==1 and not plan_utf8(data: b,offset: start,len: n)):
+		w.error=57
+		return false
+	if kind!=2:
+		let _=labi_put(edit w:, edit dst:, width: 4, v: as_u64(n))
+	let p=w.pos
+	if n>PLAN_NONE-p:
+		w.error=20
+		return false
+	w.pos+=n
+	if w.pos<=dst.len:
+		for i in 0..<n:
+			dst[p+i]=b[start+i]
+	return true
+
+fn labi_field(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8], kind: u32) -> bool:
+	facets no_gc, fuel
+	let v=labi_next(edit w:, f:)
+	if kind>=10: return labi_send(edit w:,edit dst:,b:,s: v,kind: kind-10)
+	return labi_put(edit w:,edit dst:,width: kind,v:)
+
+fn labi_text(edit w: LabiWriter, edit dst: Slice[u8], text: Slice[u8], raw: bool) -> bool:
+	facets no_gc, fuel
+	var kind: u32=1
+	if raw: kind=2
+	return labi_send(edit w:,edit dst:,b: text,s: labi_span(start: 0,size: text.len),kind:)
+
+fn labi_reason(edit w: LabiWriter, edit dst: Slice[u8], code: u32, raw: bool) -> bool:
+	facets no_gc, fuel
+	if code==20: return labi_text(edit w:,edit dst:,text: b"logic ABI message too large",raw:)
+	if code==21: return labi_text(edit w:,edit dst:,text: b"logic ABI version differs",raw:)
+	if code==22: return labi_text(edit w:,edit dst:,text: b"expected metadata reply",raw:)
+	if code==23: return labi_text(edit w:,edit dst:,text: b"expected unit reply",raw:)
+	if code==24: return labi_text(edit w:,edit dst:,text: b"expected call reply",raw:)
+	if code==25: return labi_text(edit w:,edit dst:,text: b"expected overlay reply",raw:)
+	if code==26: return labi_text(edit w:,edit dst:,text: b"expected a draw reply",raw:)
+	if code==27: return labi_text(edit w:,edit dst:,text: b"arguments must be a list",raw:)
+	if code==28: return labi_text(edit w:,edit dst:,text: b"invalid grant scope tag",raw:)
+	if code==29: return labi_text(edit w:,edit dst:,text: b"invalid independent HTTP response limit",raw:)
+	if code==30: return labi_text(edit w:,edit dst:,text: b"exactProtocols: only a WebSocket stream takes protocols",raw:)
+	if code==31: return labi_text(edit w:,edit dst:,text: b"invalid WebSocket protocol ",raw:)
+	if code==32: return labi_text(edit w:,edit dst:,text: b"duplicate WebSocket protocol ",raw:)
+	if code==33: return labi_text(edit w:,edit dst:,text: b"invalid long poll terms",raw:)
+	if code==34: return labi_text(edit w:,edit dst:,text: b"invalid held HTTP result tag",raw:)
+	if code==35: return labi_text(edit w:,edit dst:,text: b"invalid prefetch HTTP result tag",raw:)
+	if code==36: return labi_text(edit w:,edit dst:,text: b"invalid preload HTTP result tag",raw:)
+	if code==37: return labi_text(edit w:,edit dst:,text: b"invalid cache mode: ",raw:)
+	if code==38: return labi_text(edit w:,edit dst:,text: b"invalid cached HTTP result tag",raw:)
+	if code==39: return labi_text(edit w:,edit dst:,text: b"invalid result tag",raw:)
+	if code==40: return labi_text(edit w:,edit dst:,text: b"invalid canvas quality tag",raw:)
+	if code==41: return labi_text(edit w:,edit dst:,text: b"invalid outcome tag",raw:)
+	if code==42: return labi_text(edit w:,edit dst:,text: b"invalid close",raw:)
+	if code==43: return labi_text(edit w:,edit dst:,text: b"invalid socket call",raw:)
+	if code==44: return labi_text(edit w:,edit dst:,text: b"invalid reply tag",raw:)
+	if code==45: return labi_text(edit w:,edit dst:,text: b"unknown logic operation",raw:)
+	if code==46: return labi_text(edit w:,edit dst:,text: b"invalid call target tag",raw:)
+	if code==47: return labi_text(edit w:,edit dst:,text: b"invalid read flag",raw:)
+	if code==48: return labi_text(edit w:,edit dst:,text: b"module wrote ungranted secret ",raw:)
+	if code==49: return labi_text(edit w:,edit dst:,text: b"invalid write tag",raw:)
+	if code==50: return labi_text(edit w:,edit dst:,text: b"invalid socket operation",raw:)
+	if code==51: return labi_text(edit w:,edit dst:,text: b"invalid socket overload",raw:)
+	if code==52: return labi_text(edit w:,edit dst:,text: b"invalid overlay tag",raw:)
+	if code==53: return labi_text(edit w:,edit dst:,text: b"expected a draw request",raw:)
+	if code==55: return labi_text(edit w:,edit dst:,text: b"logic ABI trailing bytes",raw:)
+	if code==56: return labi_text(edit w:,edit dst:,text: b"logic ABI: TryFromIntError(PosOverflow)",raw:)
+	if code==57: return labi_text(edit w:,edit dst:,text: b"invalid field loan",raw:)
+	if code==58: return labi_text(edit w:,edit dst:,text: b"a source parses a stream's messages one at a time",raw:)
+	if code==59: return labi_text(edit w:,edit dst:,text: b"a module draw answers now",raw:)
+	if code==60: return labi_text(edit w:,edit dst:,text: b"exactPrefetch requires a plain HTTP read",raw:)
+	if code==61: return labi_text(edit w:,edit dst:,text: b"exactPreload must match ^[a-z][a-z0-9-]*$",raw:)
+	if code==62: return labi_text(edit w:,edit dst:,text: b"exactLongPoll: a long poll is an HTTP request's, not other host work's",raw:)
+	if code==63: return labi_text(edit w:,edit dst:,text: b"exactLongPoll asks again for an answer that keeps coming: it is a stream's",raw:)
+	if code==64: return labi_text(edit w:,edit dst:,text: b"exactLongPoll: a long poll is HTTP, not a WebSocket",raw:)
+	if code==65: return labi_text(edit w:,edit dst:,text: b"exactLongPoll: a long poll is a GET with no body",raw:)
+	if code==66: return labi_text(edit w:,edit dst:,text: b"exactLongPoll.cursor is the query parameter the cursor goes in, a name of 1 to 256 characters",raw:)
+	if code==67: return labi_text(edit w:,edit dst:,text: b"exactLongPoll.from is the reply's field the cursor comes from: a name, or two joined by one `.`, of 1 to 256 characters",raw:)
+	if code==68: return labi_text(edit w:,edit dst:,text: b"exactLongPoll: a long poll is a stream's independent HTTP request",raw:)
+	if code==69: return labi_text(edit w:,edit dst:,text: b"independent scheduling is HTTP-only",raw:)
+	if code==70: return labi_text(edit w:,edit dst:,text: b"a request timeout cannot cross the Rust module seam",raw:)
+	if code==71: return labi_text(edit w:,edit dst:,text: b"an idle timeout cannot cross the Rust module seam",raw:)
+	if code==72: return labi_text(edit w:,edit dst:,text: b"a held mark is HTTP-only at the Rust module seam",raw:)
+	if code==73: return labi_text(edit w:,edit dst:,text: b"an upload's progress cannot cross the Rust module seam yet",raw:)
+	if code==74: return labi_text(edit w:,edit dst:,text: b"exactBodyFrom cannot cross the Rust module seam",raw:)
+	if code==75: return labi_text(edit w:,edit dst:,text: b"exactBodyTo cannot cross the Rust module seam",raw:)
+	if code==76: return labi_text(edit w:,edit dst:,text: b"a listener's or a child's socket cannot cross the Rust module seam",raw:)
+	if code==77: return labi_text(edit w:,edit dst:,text: b"a byte stream cannot cross the Rust module seam yet",raw:)
+	if code==78: return labi_text(edit w:,edit dst:,text: b"a redirect mode cannot cross the Rust module seam yet",raw:)
+	if code==79: return labi_text(edit w:,edit dst:,text: b"executor-local continuations cannot cross the Rust module seam",raw:)
+	if code==80: return labi_text(edit w:,edit dst:,text: b"request combines multiple host-work kinds",raw:)
+	if code==81: return labi_text(edit w:,edit dst:,text: b"a Rust module's socket operation is text, binary or a close",raw:)
+	return false
+
+@export_abi
+pub fn labi_message(code: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	let _=labi_reason(edit w:,edit dst:,code:,raw: true)
+	return w.pos
+
+fn labi_option(edit w: LabiWriter, edit dst: Slice[u8], b: Slice[u8], s: u64) -> bool:
+	facets no_gc, fuel
+	if s==LABI_ABSENT:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+		let _=labi_put(edit w:, edit dst:, width: 4, v: 0)
+	else:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 1)
+		let _=labi_send(edit w:, edit dst:, b:, s: s, kind: 1)
+	return w.error==0
+
+fn labi_sequence(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8], kind: u32) -> bool:
+	facets no_gc, fuel
+	let count=labi_next(edit w:, f:)
+	let _=labi_put(edit w:, edit dst:, width: 4, v: count)
+	let n=labi_amount(edit w:,n: count)
+	for i in 0..<n:
+		if w.error!=0: return false
+		if kind==3:
+			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+			continue
+		if kind==4:
+			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 10)
+			continue
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		if kind==1:
+			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		if kind==2:
+			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 10)
+	return w.error==0
+
+// Each callback supplies flags independently. The precedence of the
+// refusal reasons and the HTTP wrapper order belong to this codec.
+fn labi_later(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let limit=labi_next(edit w:, f:)
+	let continuation=labi_next(edit w:, f:)!=0
+	let storage=labi_next(edit w:, f:)
+	let surface=labi_next(edit w:, f:)
+	let name=labi_next(edit w:, f:)
+	let payload=labi_next(edit w:, f:)
+	let media=labi_next(edit w:, f:)
+	let quality=labi_next(edit w:, f:)
+	let alpha=labi_next(edit w:, f:)
+	let grants=labi_next(edit w:, f:)
+	let method=labi_next(edit w:, f:)
+	let url=labi_next(edit w:, f:)
+	let body=labi_next(edit w:, f:)
+	let stream=labi_next(edit w:, f:)!=0
+	let socket=labi_next(edit w:, f:)!=0
+	let bytes=labi_next(edit w:, f:)!=0
+	let upload=labi_next(edit w:, f:)!=0
+	let cursor=labi_next(edit w:, f:)
+	let origin=labi_next(edit w:, f:)
+	let same=labi_next(edit w:, f:)
+	let timeout=labi_next(edit w:, f:)!=0
+	let idle=labi_next(edit w:, f:)!=0
+	let from_file=labi_next(edit w:, f:)!=0
+	let to_file=labi_next(edit w:, f:)!=0
+	let redirect=labi_next(edit w:, f:)!=0
+	let cache=labi_next(edit w:, f:)
+	let preload=labi_next(edit w:, f:)
+	let prefetch=labi_next(edit w:, f:)!=0
+	let held=labi_next(edit w:, f:)!=0
+	let listen=labi_next(edit w:, f:)!=0
+	if w.index>=f.len or not labi_valid(b:,s: url) or not labi_valid(b:,s: method):
+		w.error=57
+		return false
+	let headers=f[w.index]
+	let ordered=limit==LABI_ABSENT
+	let other=continuation or storage!=LABI_ABSENT or surface!=0
+	let process=not other and labi_is(b:,s: url,word: b"exact-process:")
+	let poll=cursor!=LABI_ABSENT
+	var why: u32=0
+	if prefetch and (not ordered or other or stream or socket or listen or process or poll or upload or labi_special(b:,url:) or from_file or to_file): why=60
+	if why==0 and preload!=LABI_ABSENT:
+		if not labi_valid(b:,s: preload) or not labi_preload(b:,name: preload): why=61
+	if why==0 and poll:
+		if not labi_valid(b:,s: cursor) or not labi_valid(b:,s: origin):
+			w.error=57
+			return false
+		why=labi_poll(b:,other:,stream:,url:,method:,body: labi_len(body)!=0 or from_file or to_file,cursor:,origin:)
+		if why==0 and ordered: why=68
+	if why==0 and other and not ordered: why=69
+	if why==0 and timeout: why=70
+	if why==0 and idle: why=71
+	if why==0 and held and other: why=72
+	if why==0 and upload: why=73
+	if why==0 and from_file: why=74
+	if why==0 and to_file: why=75
+	if why==0 and (listen or (socket and (not stream or process))): why=76
+	if why==0 and bytes: why=77
+	let capture=not continuation and storage==LABI_ABSENT and surface!=0 and labi_is(b:,s: method,word: b"GET") and labi_len(url)==0 and headers==0 and labi_len(body)==0
+	let store=not continuation and surface==0 and storage!=LABI_ABSENT
+	if why==0 and not capture and not store:
+		if redirect: why=78
+		if why==0 and continuation: why=79
+		if why==0 and other: why=80
+	if why!=0:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 4)
+		return labi_reason(edit w:,edit dst:,code: why,raw: false)
+	if store:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 5)
+		let _=labi_send(edit w:, edit dst:, b:, s: storage, kind: 0)
+		return labi_option(edit w:,edit dst:,b:,s: grants)
+	if capture:
+		if surface==1:
+			let _=labi_put(edit w:, edit dst:, width: 1, v: 7)
+			let _=labi_send(edit w:, edit dst:, b:, s: name, kind: 1)
+		if surface==2:
+			let _=labi_put(edit w:, edit dst:, width: 1, v: 8)
+			let _=labi_send(edit w:, edit dst:, b:, s: name, kind: 1)
+			let _=labi_send(edit w:, edit dst:, b:, s: payload, kind: 0)
+		if surface==3:
+			if not labi_valid(b:,s: media):
+				w.error=57
+				return false
+			let png=quality==0 and labi_is(b:,s: media,word: b"image/png")
+			if png:
+				let _=labi_put(edit w:, edit dst:, width: 1, v: 16)
+			else:
+				let _=labi_put(edit w:, edit dst:, width: 1, v: 17)
+			let _=labi_send(edit w:, edit dst:, b:, s: name, kind: 1)
+			let _=labi_send(edit w:, edit dst:, b:, s: payload, kind: 1)
+			if not png:
+				let _=labi_send(edit w:, edit dst:, b:, s: media, kind: 1)
+				let _=labi_put(edit w:, edit dst:, width: 1, v: quality)
+				let _=labi_put(edit w:, edit dst:, width: 8, v: alpha)
+		return labi_option(edit w:,edit dst:,b:,s: grants)
+	if held:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 15)
+	if prefetch:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 14)
+	if preload!=LABI_ABSENT:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 13)
+		let _=labi_send(edit w:, edit dst:, b:, s: preload, kind: 1)
+	if not socket and cache!=LABI_ABSENT:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 12)
+		let _=labi_send(edit w:, edit dst:, b:, s: cache, kind: 1)
+	if ordered:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 1)
+	else:
+		var tag: u64=6
+		if stream:
+			tag=9
+			if socket: tag=11
+			if poll: tag=10
+		let _=labi_put(edit w:, edit dst:, width: 1, v: tag)
+		let _=labi_put(edit w:, edit dst:, width: 4, v: limit)
+	let _=labi_option(edit w:,edit dst:,b:,s: grants)
+	let _=labi_send(edit w:, edit dst:, b:, s: method, kind: 1)
+	let _=labi_send(edit w:, edit dst:, b:, s: url, kind: 1)
+	let _=labi_sequence(edit w:,edit dst:,f:,b:,kind: 1)
+	let _=labi_send(edit w:, edit dst:, b:, s: body, kind: 0)
+	if stream:
+		let _=labi_sequence(edit w:,edit dst:,f:,b:,kind: 0)
+	if poll:
+		let _=labi_send(edit w:, edit dst:, b:, s: cursor, kind: 1)
+		let _=labi_send(edit w:, edit dst:, b:, s: origin, kind: 1)
+		let _=labi_put(edit w:, edit dst:, width: 1, v: same)
+	return w.error==0
+
+fn labi_answer(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let kind=labi_next(edit w:, f:)
+	if kind==0:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 12)
+		return w.error==0
+	if kind==1: return labi_later(edit w:,edit dst:,f:,b:)
+	var tag: u64=4
+	if kind==2 or kind==3: tag=kind
+	let _=labi_put(edit w:, edit dst:, width: 1, v: tag)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+	return w.error==0

@@ -1,0 +1,146 @@
+// The same Rust min/max tie policy applies to bounds and colour extrema.
+fn svg_extend(edit b: SvgExtent,x,y: f64) -> bool:
+	if b.ok:
+		b.left=color_smaller(a: b.left,b: x)
+		b.right=color_larger(a: b.right,b: x)
+		b.top=color_smaller(a: b.top,b: y)
+		b.bottom=color_larger(a: b.bottom,b: y)
+	else:
+		b.left=x
+		b.right=x
+		b.top=y
+		b.bottom=y
+	b.ok=true
+	return true
+
+fn svg_curve(x,y: f64,v: SvgSeg) -> SvgCurve:
+	return SvgCurve(x0: x,y0: y,x1: f32_to_f64(v.x1),y1: f32_to_f64(v.y1),x2: f32_to_f64(v.x2),y2: f32_to_f64(v.y2),x3: f32_to_f64(v.x),y3: f32_to_f64(v.y))
+
+fn svg_extrema(p,q,r,s: f64) -> SvgRoots:
+	let a= -p+3.0*q-3.0*r+s
+	let b=2.0*(p-2.0*q+r)
+	let c=q-p
+	let none=SvgRoots(a: 0.0,b: 0.0)
+	if color_magnitude(a)<1.0e-12:
+		if color_magnitude(b)<1.0e-12: return none
+		return SvgRoots(a: -c/b,b: 0.0)
+	let disc=b*b-4.0*a*c
+	if disc<0.0: return none
+	let d=f64_sqrt(disc)
+	return SvgRoots(a: ( -b+d)/(2.0*a),b: ( -b-d)/(2.0*a))
+
+fn svg_bezier(a,b,c,d,t: f64) -> f64:
+	let u=1.0-t
+	return u*u*u*a+3.0*u*u*t*b+3.0*u*t*t*c+t*t*t*d
+
+fn svg_include(edit b: SvgExtent,p: SvgCurve,t: f64) -> bool:
+	if not (t>0.0 and t<1.0): return false
+	let x=svg_bezier(a: p.x0,b: p.x1,c: p.x2,d: p.x3,t:)
+	let y=svg_bezier(a: p.y0,b: p.y1,c: p.y2,d: p.y3,t:)
+	return svg_extend(edit b:,x:,y:)
+
+@export_abi
+fn svg_bounds(rows: Slice[u32],n: u32) -> SvgBox:
+	certify no_alloc
+	if n>rows.len/7: return svg_no_box()
+	var b=SvgExtent(left: 0.0,top: 0.0,right: 0.0,bottom: 0.0,ok: false)
+	var x=0.0
+	var y=0.0
+	for i in 0..<n:
+		let v=svg_segment(rows:,i: i*7)
+		if v.kind==4: continue
+		let p=svg_curve(x:,y:,v:)
+		x=p.x3
+		y=p.y3
+		let added=svg_extend(edit b:,x:,y:)
+		if v.kind==3:
+			let h=svg_extrema(p: p.x0,q: p.x1,r: p.x2,s: p.x3)
+			let k=svg_extrema(p: p.y0,q: p.y1,r: p.y2,s: p.y3)
+			let xa=svg_include(edit b:,p:,t: h.a)
+			let xb=svg_include(edit b:,p:,t: h.b)
+			let ya=svg_include(edit b:,p:,t: k.a)
+			let yb=svg_include(edit b:,p:,t: k.b)
+	return SvgBox(x: f64_to_f32(b.left),y: f64_to_f32(b.top),width: f64_to_f32(b.right-b.left),height: f64_to_f32(b.bottom-b.top),ok: b.ok)
+
+fn svg_distance(x,y,u,v: f64) -> f64:
+	let a=u-x
+	let b=v-y
+	return f64_sqrt(a*a+b*b)
+
+// Each open frame holds the right child until the left has returned,
+// then reuses that slot for its length. Preserve the reference grouping
+// of floating-point additions instead of summing every leaf into total.
+fn svg_cubic_length(curve: SvgCurve) -> f64:
+	facets fuel
+	var right: FixedArray[f64,128]=fixed_new()
+	var done: FixedArray[u8,16]=fixed_new()
+	var depth: u32=0
+	var p=curve
+	while true:
+		let chord=svg_distance(x: p.x0,y: p.y0,u: p.x3,v: p.y3)
+		let ab=svg_distance(x: p.x0,y: p.y0,u: p.x1,v: p.y1)
+		let bc=svg_distance(x: p.x1,y: p.y1,u: p.x2,v: p.y2)
+		let cd=svg_distance(x: p.x2,y: p.y2,u: p.x3,v: p.y3)
+		let poly=ab+bc+cd
+		if depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0):
+			var length=(chord+poly)/2.0
+			while depth>0 and done[depth-1]!=0:
+				depth-=1
+				length=right[depth*8]+length
+			if depth==0: return length
+			let at=(depth-1)*8
+			p=SvgCurve(x0: right[at],y0: right[at+1],x1: right[at+2],y1: right[at+3],x2: right[at+4],y2: right[at+5],x3: right[at+6],y3: right[at+7])
+			right[at]=length
+			done[depth-1]=1
+			continue
+		let ax=(p.x0+p.x1)/2.0
+		let ay=(p.y0+p.y1)/2.0
+		let bx=(p.x1+p.x2)/2.0
+		let by=(p.y1+p.y2)/2.0
+		let cx=(p.x2+p.x3)/2.0
+		let cy=(p.y2+p.y3)/2.0
+		let dx=(ax+bx)/2.0
+		let dy=(ay+by)/2.0
+		let ex=(bx+cx)/2.0
+		let ey=(by+cy)/2.0
+		let x=(dx+ex)/2.0
+		let y=(dy+ey)/2.0
+		let i=depth*8
+		right[i]=x
+		right[i+1]=y
+		right[i+2]=ex
+		right[i+3]=ey
+		right[i+4]=cx
+		right[i+5]=cy
+		right[i+6]=p.x3
+		right[i+7]=p.y3
+		done[depth]=0
+		depth+=1
+		p=SvgCurve(x0: p.x0,y0: p.y0,x1: ax,y1: ay,x2: dx,y2: dy,x3: x,y3: y)
+	return 0.0
+
+@export_abi
+fn svg_length(rows: Slice[u32],n: u32) -> f64:
+	certify no_alloc
+	if n>rows.len/7: return f64_from_bits(0x7ff8000000000000)
+	var total=0.0
+	var x=0.0
+	var y=0.0
+	var sx=0.0
+	var sy=0.0
+	for i in 0..<n:
+		let v=svg_segment(rows:,i: i*7)
+		let p=svg_curve(x:,y:,v:)
+		if v.kind==1:
+			sx=p.x3
+			sy=p.y3
+		if v.kind==2: total=total+svg_distance(x:,y:,u: p.x3,v: p.y3)
+		if v.kind==3: total=total+svg_cubic_length(p)
+		if v.kind==4:
+			total=total+svg_distance(x:,y:,u: sx,v: sy)
+			x=sx
+			y=sy
+		else:
+			x=p.x3
+			y=p.y3
+	return total

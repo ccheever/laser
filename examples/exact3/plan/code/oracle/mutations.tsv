@@ -1,0 +1,72 @@
+roster	f==22	f==23
+roster	f==21	f==22
+roster	f==24	f==23
+roster	15678	15676
+steps	ins.arg2=bits	ins.arg2=0
+steps	ins.number=bits	ins.number=0
+steps	dst[0]=as_u64(r.pos)	dst[0]=as_u64(pos)
+checks	if last!=40:	if last!=41:
+checks	jump.target<=jump.pc	jump.target>jump.pc
+checks	inside and branch.target>body.target	inside and branch.target>=body.target
+checks	body.pc<branch.target	body.pc>branch.target
+checks	==2047:	==2046:
+checks	index>=lengths[name]	index>lengths[name]
+checks	index>=PLAN_CODE_LAYOUT.read_u16_le	index<PLAN_CODE_LAYOUT.read_u16_le
+checks	requires_page and (not admitted	false and (not admitted
+checks	tag: PLAN_CODE_UNKNOWN_OPCODE	tag: PLAN_CODE_TRUNCATED
+checks	tag: PLAN_CODE_EMPTY	tag: PLAN_CODE_TRUNCATED
+generate	dst[at+1]=as_u8(id)	dst[at+1]=0
+generate	limit=data.read_u16_le	limit=1+data.read_u16_le
+emit	v: arg.bits, width:	v: 0, width:
+capacity	kind!=arg.kind	kind==arg.kind
+capacity	if width<8 and	if width<1 and
+labels	patch.at+j	patch.at+0
+labels	op: 30, label:	op: 31, label:
+labels	if state.finished or base	if false or base
+reads	for i in 0..<64:	for i in 0..<63:
+reads	cursor[2]>=64	cursor[2]>=65
+reads	region==as_u64(arms[owner])	region!=as_u64(arms[owner])
+reads	body.len!=6	body.len!=5
+cuts	cut+=1	cut+=2
+orders	dep>=i	dep>i
+orders	e.field=3	e.field=2
+walks	ins.op>5 and	ins.op>6 and
+walks	if (old&mask)!=0: return 0	if (old&mask)!=0: return 2
+walks	ins.op=255	ins.op=254
+walks	let index=stack.at(n-1)	let index=stack.at(0)
+views	local.arg0!=0	local.arg0!=1
+views	map.arg0!=as_u64(call.pc)	map.arg0==as_u64(call.pc)
+views	types[ty*4+1]!=view.item	types[ty*4+1]==view.item
+views	or r.pos!=body.len	or r.pos>body.len
+keys	if f==60: return not direct	if f==60: return direct
+keys	f==59: return false	f==58: return false
+keys	op==9 and	op==19 and
+keys	if direct:	if not direct:
+keys	if seen.at(i)==pair:	if seen.at(i)!=pair:
+keys	value: seen.len	value: 0
+paged	as_u64(1)<<PLAN_CODE_PAGES	as_u64(2)<<PLAN_CODE_PAGES
+numbers	dst[0]=40	dst[0]=41
+numbers	if (bits<<12)!=0	if (bits<<12)==0
+numbers	b"(-Infinity)"	b"(+Infinity)"
+sugar	op: 47, kind: 2	op: 10, kind: 2
+sugar	op: 31, label:	op: 29, label:
+sugar	op!=48 and op!=49	op!=48 or op!=49
+retry	if label.index>=state.labels:	if label.index<=state.labels:
+schema	if n==3:	if true:
+schema	if n>4 and data.eq_at(at,b"idx:")	if n>=4 and data.eq_at(at,b"idx:")
+pages	if list>=limit:	if list>limit:
+pages	if types[page*4]!=6 or types[list*4]!=5:	if types[page*4]!=6 and types[list*4]!=5:
+pages	if view.item==PLAN_NONE: return view	if false: return view
+pages	if f>=63 or f==0	if f>63 or f==0
+pages	if first>=available or j>=available-first:	if false:
+writer	if not plan_code_one(state:, edit dst:, op:, kind: 3, bits: 0): return false	if not plan_code_one(state:, edit dst:, op:, kind: 3, bits: 0): return true
+writer	if state.finished or state.labels!=labels.len or state.patches!=patches.len:	if false:
+checks	body.pc<branch.target	body.pc<=branch.target
+checks	branch.pc<body.target	branch.pc<=body.target
+numeric	if a[i]!=b[i]:	if true:
+numeric	let inclusive=(m&1)==0	let inclusive=(m&1)!=0
+frames	if reader>=as_u64(arms.len):	if true:
+frames	if owner<=as_u64(PLAN_NONE):	if owner<as_u64(PLAN_NONE):
+orders	if e.tag==PLAN_TRUNCATED:	if true:
+frames	if visit==2: return PLAN_CAPACITY	if false: return PLAN_CAPACITY
+checks	jump.target<=jump.pc	jump.target<jump.pc

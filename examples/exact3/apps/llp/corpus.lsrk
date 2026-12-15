@@ -1,0 +1,240 @@
+fn llp_lower(x: u8) -> u8:
+	if x>=65 and x<=90: return x+32
+	return x
+
+@export_abi
+pub fn llp_count(s, q: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
+	if q.len==0: return 0
+	var i: u32=0
+	var n: u32=0
+	while i<=s.len:
+		if q.len>s.len-i: break
+		var j: u32=0
+		while j<q.len:
+			if llp_lower(s[i+j])!=llp_lower(q[j]): break
+			j+=1
+		if j==q.len:
+			n+=1
+			i+=j
+		else:
+			i+=1
+	return n
+
+@export_abi
+pub fn llp_number(s: Slice[u8], edit keys: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 0
+	let n=llp_until(s:, start: 0, c: 45)
+	var count: u32=0
+	var a: u32=0
+	while a<n:
+		var x: u32=0
+		var i=a
+		while i<n:
+			let c=s[i]
+			if c==46: break
+			if c<48 or c>57: return 0
+			let digit=as_u32(c)-48
+			if x>(0xffffffff-digit)/10: return 0
+			x=x*10+digit
+			i+=1
+		if i==a or count>=keys.len: return 0
+		keys[count]=x
+		count+=1
+		if i==n: return (as_u64(n)<<32)|as_u64(count)
+		a=i+1
+	return 0
+
+@export_abi
+pub fn llp_scan(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
+	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
+	return s.len!=9 or llp_count(s:, q: b"agents.md")==0
+
+fn llp_fold(edit b: Slice[u8], edit w: LlpWriter, s: Slice[u8]) -> bool:
+	let p=llp_begin(edit b:, edit w:)
+	for i in 0..<s.len:
+		let _=llp_tag(edit b:, edit w:, v: llp_lower(x: s[i]))
+	return llp_end(edit b:, w:, p:)
+
+@export_abi
+pub fn llp_entry(name,s: Slice[u8], edit keys: Slice[u32], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+	let value=llp_number(s: name, edit keys:)
+	let n=as_u32(value>>32)
+	let k=as_u32(value)
+	var a: u32=0
+	var ta: u32=0
+	var tz: u32=0
+	var ka: u32=0
+	var kz: u32=0
+	var sa: u32=0
+	var sz: u32=0
+	for i in 0..<20:
+		if a>=s.len: break
+		let end=llp_until(s:, start: a, c: 10)
+		let p=llp_left(s:, start: a, end:)
+		let z=llp_right(s:, start: p, end:)
+		if ta==tz and llp_starts(s:, a: p, z:, t: b"# "):
+			ta=llp_left(s:, start: p+2, end: z)
+			tz=z
+		else if llp_starts(s:, a: p, z:, t: b"**Type:**"):
+			ka=llp_left(s:, start: p+9, end: z)
+			kz=z
+		else if llp_starts(s:, a: p, z:, t: b"**Status:**"):
+			sa=llp_left(s:, start: p+11, end: z)
+			sz=z
+		a=end+1
+	var w=LlpWriter(pos: 0, failed: false)
+	let _=llp_tag(edit b:, edit w:, v: 3)
+	let id=llp_begin(edit b:, edit w:)
+	var depth: u32=0
+	if n==0:
+		var end=name.len
+		while end>=3:
+			if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
+			end-=3
+		let _=llp_raw(edit b:, edit w:, s: name.take(end))
+	else:
+		depth=k-1
+		for i in 0..<n:
+			var c=name[i]
+			if c==46: c=45
+			let _=llp_tag(edit b:, edit w:, v: c)
+	let _=llp_end(edit b:, w:, p: id)
+	let _=llp_str(edit b:, edit w:, s: name.take(n))
+	let _=llp_num(edit b:, edit w:, n: i64_to_f64(as_i64(k)))
+	let _=llp_num(edit b:, edit w:, n: i64_to_f64(as_i64(depth)))
+	if ta==tz:
+		let _=llp_str(edit b:, edit w:, s: name)
+		let _=llp_fold(edit b:, edit w:, s: name)
+	else:
+		let _=llp_str(edit b:, edit w:, s: s.tail(ta).take(tz-ta))
+		let _=llp_fold(edit b:, edit w:, s: s.tail(ta).take(tz-ta))
+	let _=llp_str(edit b:, edit w:, s: s.tail(ka).take(kz-ka))
+	let _=llp_str(edit b:, edit w:, s: s.tail(sa).take(sz-sa))
+	let _=llp_fold(edit b:, edit w:, s:)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos
+
+// Each sort row contains the offset and length of a numeric key then
+// the offset and length of a path. Empty numeric keys sort last.
+fn llp_before(index,keys: Slice[u32], names: Slice[u8], x,y: u32) -> bool:
+	facets no_gc, fuel
+	let a=index[x*4]
+	let b=index[y*4]
+	let n=index[x*4+1]
+	let m=index[y*4+1]
+	if (n==0)!=(m==0): return n!=0
+	for i in 0..<n:
+		if i>=m: return false
+		if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+	if n<m: return true
+	return base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))<0
+
+@export_abi
+pub fn llp_order(index,keys: Slice[u32], names: Slice[u8], edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=index.len/4
+	if n>order.len: return false
+	for i in 0..<n:
+		var lo: u32=0
+		var hi=i
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let y=order[mid]
+			if llp_before(index:, keys:, names:, x: i, y:): hi=mid
+			else: lo=mid+1
+		for j in lo..<i:
+			order[i-(j-lo)]=order[i-(j-lo)-1]
+		order[lo]=i
+	return true
+
+@export_abi
+pub fn llp_rank(number,title,body,filter: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let a=llp_left(s: filter, start: 0, end: filter.len)
+	let z=llp_right(s: filter, start: a, end: filter.len)
+	if a==z: return 0
+	let needle=filter.tail(a).take(z-a)
+	let num=llp_count(s: number, q: needle)
+	let head=llp_count(s: title, q: needle)
+	let text=llp_count(s: body, q: needle)
+	let hits=as_u64(num)+as_u64(head)+as_u64(text)
+	if hits==0: return 0xffffffffffffffff
+	if num>0:
+		if number.len==needle.len: return hits
+		return 0x100000000+hits
+	if head>0: return 0x200000000+hits
+	return 0x300000000+hits
+
+@export_abi
+pub fn llp_index(rank: Slice[u64], edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for bucket in 0..<4:
+		for i in 0..<rank.len:
+			if as_u32(rank[i]>>32)==bucket:
+				if n>=120: return n
+				if n>=order.len: return 0xffffffff
+				order[n]=i
+				n+=1
+	return n
+
+@export_abi
+pub fn llp_root(found: bool, parent: bool) -> u32:
+	if found: return 1
+	if parent: return 2
+	return 0
+
+// Scan driver. The caller retains the directory handle until close.
+// Completion 0 means EOF, 1 means success, 2 means an I/O failure.
+// Requests 1 open, 2 next, 3 stat, 4 read, 5 accept, 6 accept empty,
+// 7 close, 8 sort and publish, 9 close on cancellation, 10 discard.
+@export_abi
+pub fn llp_directory(step,result: u32, name: Slice[u8], cancel: bool) -> u32:
+	facets no_gc, fuel
+	if step==9 or step==10: return 10
+	if cancel:
+		if (step==1 and result==1) or (step>=2 and step<=6): return 9
+		return 10
+	if step==0: return 1
+	if step==1:
+		if result!=1: return 8
+		return 2
+	if step==2:
+		if result==0: return 7
+		if result!=1: return 2
+		return 3
+	if step==3:
+		if result==1 and llp_scan(s: name): return 4
+		return 2
+	if step==4:
+		if result==1: return 5
+		return 6
+	if step==5 or step==6: return 2
+	if step==7 or step==8: return 8
+	return 10
+
+// Append one accepted file to the sort table. Only the four words
+// of a complete row publish the supplied offsets and lengths.
+@export_abi
+pub fn llp_append(name: Slice[u8], key: Slice[u32], rp,kp,np: u32, edit row: Slice[u32], edit keys: Slice[u32], edit names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if rp>row.len or row.len-rp<4: return false
+	if kp>keys.len or np>names.len: return false
+	if key.len>keys.len-kp or name.len>names.len-np: return false
+	for i in 0..<key.len:
+		keys[kp+i]=key[i]
+	for i in 0..<name.len:
+		names[np+i]=name[i]
+	row[rp+0]=kp
+	row[rp+1]=key.len
+	row[rp+2]=np
+	row[rp+3]=name.len
+	return true

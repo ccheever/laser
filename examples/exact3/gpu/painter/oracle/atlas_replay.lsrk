@@ -1,0 +1,46 @@
+fn gp_bank_case(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u64,512]=fixed_new()
+	var f: FixedArray[u64,1]=fixed_new()
+	let dim=as_u32(gp_expected(v:,i: 0))
+	if not gp_bank_init(edit b: b.as_mut_slice(),dim:): return false
+	for i in 0..<52:
+		if i==4:
+			if not gp_bank_rebind(edit b: b.as_mut_slice(),old: 1,fresh: 99): return false
+		if i==18:
+			if not gp_bank_init(edit b: b.as_mut_slice(),dim:): return false
+		let at=1+27*i
+		let key=gp_expected(v:,i: at)
+		let w=gp_expected(v:,i: at+1)
+		let h=gp_expected(v:,i: at+2)
+		let sub=gp_expected(v:,i: at+3)
+		f[0]=gp_expected(v:,i: at+4)
+		var upload: u64=0
+		if gp_find(b: b.as_slice(),key:,size: 1098907648)==0: upload=gp_staging(w: as_u32(w),h: as_u32(h),rgba: false)
+		if upload!=gp_expected(v:,i: at+5): return false
+		let p=gp_place(edit b: b.as_mut_slice(),key:,size: 1098907648,shape: w|(h<<32),bearing: 1376255,sub:,flight: f.as_slice(),lookup: false)
+		if p<5:
+			if as_u64(p)!=gp_expected(v:,i: at+6): return false
+		else:
+			if gp_expected(v:,i: at+6)!=0: return false
+			if b[p+4]!=(gp_expected(v:,i: at+7)|(gp_expected(v:,i: at+8)<<32)): return false
+			if b[p+3]!=1376255 or upload!=gp_expected(v:,i: at+9): return false
+		if (p>=5 and upload>0)!=(gp_expected(v:,i: at+10)==1): return false
+		if b[4]!=gp_expected(v:,i: at+11) or b[2]!=gp_expected(v:,i: at+12): return false
+		if b[1]!=gp_expected(v:,i: at+13) or b[3]!=gp_expected(v:,i: at+14): return false
+		for j in 0..<12:
+			let q=gp_find(b: b.as_slice(),key: as_u64(j+1),size: 1098907648)
+			let xy=gp_expected(v:,i: at+15+j)
+			if q==0:
+				if xy!=0: return false
+			else:
+				if xy!=b[q+4]: return false
+	return true
+
+fn gp_pad_case(rgba: bool,pixels,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var padded: FixedArray[u8,48]=fixed_new()
+	if not gp_pad(w: 3,h: 2,rgba:,pixels:,edit dst: padded.as_mut_slice()): return false
+	for j in 0..<expected.len:
+		if padded[j]!=expected[j]: return false
+	return true

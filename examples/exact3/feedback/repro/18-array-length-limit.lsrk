@@ -1,0 +1,4 @@
+// laser check 18-array-length-limit.lsrk -> [LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576.
+pub fn test_ba_big() -> bool:
+	var data: FixedArray[u8, 1048577]=fixed_new()
+	return data[0]==0

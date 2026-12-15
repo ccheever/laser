@@ -4,7 +4,7 @@ e.memory.grow(1);
 const out = new Uint8Array(e.memory.buffer, at, 4);
 let count = 0;
 for (const [key, fn] of Object.entries(e)) {
-    if (!key.startsWith("laser_test_gi_")) continue;
+    if (!key.startsWith("laser_test_")) continue;
     out.fill(0);
     const status = fn(at);
     if (status || out[0] !== 1) throw Error(key+" status "+status+" result "+out[0]);

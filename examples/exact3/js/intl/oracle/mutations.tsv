@@ -1,0 +1,90 @@
+catalogue	limit=3	limit=4
+catalogue	limit=0	limit=1
+catalogue	notation==0	notation<=1
+catalogue	if a!=b or code_a.len	if false or code_a.len
+catalogue	if code_a[i]!=code_b[i]	if code_a[i]==code_b[i]
+catalogue	if digits[end]>=5	if digits[end]>5
+catalogue	319-k)-scale	319-k)-0
+catalogue	end=padded	end=end
+catalogue	if exp==2047: return -2	if exp==2047: return -1
+blob	if src.len<8	if src.len<11
+blob	if has>1	if has>2
+blob	if singleton>1	if singleton>2
+blob	if text and base_validate	if false and base_validate
+blob	if slot==count: count+=1	if slot==count: count+=0
+blob	not found and prefix	not found and false
+blob	if (m.flags&2)!=0: return e.id	if (m.flags&2)==4: return e.id
+blob	locale: b"und", attr:, prefix:)	locale: b"de", attr:, prefix:)
+blob	seen[e.id]=i+1	seen[e.id]=0
+blob	if row.hash>hash	if row.hash<hash
+blob	if cmp==0: cmp=	if cmp==1: cmp=
+blob	if (m.flags&1)==0 and has	if (m.flags&1)!=0 and has
+blob	if c.at-pos==data.len	if false and c.at-pos==data.len
+blob	if priority==2:	if priority==4:
+blob	if priority==1 and tag.lang	if priority==4 and tag.lang
+blob	tag.lang=intl_part(src:, at: p, n: 3)	tag.lang=INTL_UND
+blob	let n=t.regions	let n: u32=0
+blob	chain.variant=tag.variant	chain.variant=0
+format	if modulo>0: value	if modulo>1000: value
+format	if n<0: return 5	if n<0: return 1
+format	if r==1 and selected==5	if r==0 and selected==5
+format	if n==2: join=pair	if n==1: join=pair
+format	if matches:	if not matches:
+format	if j+1==n:	if j==n:
+format	let grouped=grouping	let grouped=false
+format	secondary==0: secondary	secondary!=0: secondary
+format	let j=as_u32(value[i]-48)*2	let j=as_u32(value[i]-48)*0
+format	scale: style*2, minimum:, maximum: fraction	scale: style*1, minimum:, maximum: fraction
+format	if style==0: return intl_token	if style==1: return intl_token
+format	minus=(code&1)!=0	minus=(code&1)==0
+format	if auto and n==1	if false and n==1
+format	if negative: return intl_interpolate	if not negative: return intl_interpolate
+format	if next_pattern!=0	if next_pattern==2
+format	var round=a[keep]>5	var round=a[keep]>=5
+format	if style==1: return intl_percent	if style==0: return intl_percent
+format	tmp[point+1+precision]>=53	tmp[point+1+precision]>53
+format	if i<start: start=i	if i>start: start=i
+format	if (i==1)==alpha:	if (i==0)==alpha:
+format	if upper and cp==105	if upper and cp==106
+format	if turkic and cp==73	if turkic and cp==74
+format	if hit!=0: return as_i64(hit)	if hit==99: return as_i64(hit)
+format	state[first+j+INTL_STRIDE]	state[first+j]
+format	if n==1 and ext!=120:	if n==1 and ext==120:
+format	state[0]=state[0]+1	state[0]=state[0]+2
+format	first+next_power==319	first+next_exp==319
+blob	hash>>(24-i*8)	hash>>(i*8)
+blob	return intl_valid_values(src:, t:, default_at:)	return true
+format	epoch%1000<0	epoch%1000>0
+format	if seconds<as_i64(db.read_u64_le	if seconds<=as_i64(db.read_u64_le
+format	fields[5]=(days+4)	fields[5]=(days+3)
+format	if d!=0 and t==4: variant=1	if d==0 and t==4: variant=1
+format	if fields[1]<1950 or fields[1]>2049	if fields[1]<1950 or fields[1]>2449
+format	if mz==0 or	if mz!=0 or
+format	if minutes%60!=0:	if minutes%60==0:
+format	if at==0: return -6	if at==0: return -7
+format	if lang==0x746c:	if lang==0x746d:
+format	if lang==0x7968:	if lang==0x7969:
+format	if cp==931 and before	if cp==932 and before
+format	if upper and lang==0x6c65:	if upper and lang==0x6c66:
+format	if (slots&128)!=0:	if (slots&128)==0:
+format	+(cp&63)	+(cp&62)
+format	if ids.len==0 or ids[0]!=8:	if ids.len==0 or ids[0]!=7:
+catalogue	if date: return 3	if date: return 2
+catalogue	return 64|(as_u64(256)	return 32|(as_u64(256)
+format	if kind==4: return INTL_KOREA	if kind==4: return INTL_CHINA
+format	if kind==7: return intl_jan(year+78)+80	if kind==7: return intl_jan(year+78)+81
+format	var ny=days-1373427	var ny=days-1373426
+format	var epoch: i64=103605	var epoch: i64=103606
+format	var d=226895	var d=226896
+format	if kind==13: epoch-=1	if kind==13: epoch-=2
+format	iso=as_i64(INTL_UMM_YEARS	iso=1+as_i64(INTL_UMM_YEARS
+format	var y=iso+543	var y=iso+544
+format	y=iso-1911	y=iso-1912
+format	if stamp>day: break	if stamp>=day: break
+format	if code==21 and value==1	if code==21 and value==2
+format	if code==19 and value>0	if code==19 and value>20
+format	if duplicate and not unicode:	if duplicate and unicode:
+format	hash: 3297959133)==INTL_NONE: return 4	hash: 3297959133)==INTL_NONE: return 5
+format	if intl_category(data: rules, digits: b"0")==6:	if intl_category(data: rules, digits: b"0")==7:
+format	ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:	ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())>0:
+format	if code==20 and value<5000:	if code==20 and value<4000:

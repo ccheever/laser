@@ -1,0 +1,46 @@
+length	n!=raw.len-20	n>raw.len-20
+format	raw[16]>1	raw[16]>0
+width	w>GOT_MAX_GLYPH_DIM	w>=GOT_MAX_GLYPH_DIM
+height	h>GOT_MAX_GLYPH_DIM	h>=GOT_MAX_GLYPH_DIM
+bearing	meta[2]=raw.read_u16_le(12)	meta[2]=0
+metrics	bits<=0x80000000	bits<0x80000000
+glyph	not got_finite(raw.read_u32_le(at))	false
+advance	not got_metric(raw.read_u32_le(at+8))	false
+font	4-col	3-%col
+scale	size>=medium	size>medium
+fire	0xff188cff	0xff189cff
+bolt	0xff44e8ff	0xff44eaff
+shield	0xfffff02d	0xfffff12d
+star	0xff2ac6ff	0xff2ac7ff
+alpha	color*a+127	color*a+1
+selector	end+=3	end+=2
+space	adv*space	adv
+bridge	GOT_GLYPH_FLAG_COLOR: u32=1	GOT_GLYPH_FLAG_COLOR: u32=2
+cache	s[2]+=1	s[2]+=2
+eviction	n>=GOT_MAX_MEMO	n>GOT_MAX_MEMO
+retry	written>262144	written>=262144
+line-limit	n<=GOT_MAX_LINE_GLYPHS	n<GOT_MAX_LINE_GLYPHS
+gap	delta: f32=4.0	delta: f32=3.0
+rebase	spans[p]=start+lo	spans[p]=lo
+newline	source[start-1]=10	source[start-1]=13
+scratch	if locked: return 0	if locked: return 1
+calls	s[1]!=1 or written	s[1]!=2 or written
+dispatch	size[0]=got_size(bits)	size[0]=bits
+capacity	if pool.len<at+len: return at+len	if pool.len<at+len: return 0
+saturate	s[2]!=0xffffffffffffffff	s[2]!=0xfffffffffffffffe
+fallback	if got_line_words(raw)!=0:	if raw.len!=0:
+format-size	if raw[16]>1: return 0	if false: return 0
+empty-line	if raw.len<24	if raw.len<=24
+line-output	if n>dst.len: return 0	if false: return 0
+bitmap-pixels	n==0 or n>pixels.len	n==0 and n>pixels.len
+bitmap-meta	meta.len<5 or dst.len<20	meta.len<5 and dst.len<20
+badge-buffer	pixels.len<1024	false
+letter-buffer	pixels.len<n: return 0	pixels.len<=n: return 0
+release	slots[0]=old.slot	slots[0]=fresh.slot
+android	GotBackend.Android: return 2	GotBackend.Android: return 1
+face	if got_route(s)==4: return 2	if got_route(s)!=4: return 2
+resume	if raster: s[2]=3	if raster: s[2]=2
+discard-empty	if written==0: return 0	if false: return 0
+locked-once	if s[2]==1:	if true:
+badge-limit	if badge>maximum:	if false:
+exact-cache	pool.len<at+len	pool.len<=at+len

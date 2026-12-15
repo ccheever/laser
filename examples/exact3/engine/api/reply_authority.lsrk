@@ -3,23 +3,6 @@ const EA_COMPARE_GENERATION: u32=2
 const EA_COMPARE_STAMP: u32=4
 const EA_COMPARE_OWNER: u32=8
 
-record EaIssuer:
-	serial: u64
-	salt: u64
-
-record EaReplyEpoch:
-	stamp: u64
-	generation: u64
-
-record EaConstruction:
-	session: u64
-	generation: u64
-	stamp: u64
-
-record EaCapability:
-	info: EaCapabilityInfo
-	stamp: u64
-
 fn ea_epoch() -> EaReplyEpoch:
 	facets no_gc
 	return EaReplyEpoch(stamp: 0, generation: 0)
@@ -106,3 +89,98 @@ fn ea_admit_durable(epoch: EaReplyEpoch, session: u64, cap: EaCapability, first:
 	facets no_gc
 	if cap.info.kind!=EA_DURABLE: return EA_COMMIT_REFUSED
 	return ea_admit(epoch:, session:, cap:, first:, owners:, statuses:, edit reads:)
+
+// std's default single-u64 hasher, SipHash-1-3. Keys are supplied as entropy.
+fn ea_sip_round(x: EaSip) -> EaSip:
+	facets no_gc
+	let ab=x.a+%x.b
+	let cd=x.c+%x.d
+	let b=((x.b<<13)|(x.b>>51))^ab
+	let d=((x.d<<16)|(x.d>>48))^cd
+	let a=((ab<<32)|(ab>>32))+%d
+	let c=cd+%b
+	return EaSip(a:, b: ((b<<17)|(b>>47))^c, c: (c<<32)|(c>>32), d: ((d<<21)|(d>>43))^a)
+
+@export_abi
+pub fn ea_generation_std(previous, k0, k1: u64) -> u64:
+	facets no_gc
+	var v=ea_sip_round(EaSip(a: k0^0x736f6d6570736575, b: k1^0x646f72616e646f6d, c: k0^0x6c7967656e657261, d: k1^0x7465646279746573^previous))
+	v.a=v.a^previous
+	v.d=v.d^0x0800000000000000
+	v=ea_sip_round(v)
+	v.a=v.a^0x0800000000000000
+	v.c=v.c^255
+	v=ea_sip_round(ea_sip_round(ea_sip_round(v)))
+	return ((v.a^v.b^v.c^v.d)&0xfffffffffffff)|0x10000000000000
+
+// 1 acquire serial, 2 obtain keys, 3 commit and release, 4 release
+// unchanged, 0 done, 5 exhausted. Never acquire for an existing epoch.
+fn ea_mint_transition(step: EaMintStep, edit state: Slice[u64]) -> u32:
+	facets no_gc
+	match step:
+		EaMintStep.Begin:
+			if state[1]!=0: return 0
+			return 1
+		EaMintStep.Locked:
+			if state[0]==0xffffffffffffffff: return 4
+			return 2
+		EaMintStep.Seeded:
+			if state[0]==0xffffffffffffffff: return 4
+			state[2]=ea_generation_std(previous: state[0], k0: state[3], k1: state[4])
+			state[0]+=1
+			state[1]=state[0]
+			return 3
+		EaMintStep.Released: return 0
+		EaMintStep.Failed: return 5
+
+@export_abi
+pub fn ea_mint_step(done: u32, edit state: Slice[u64]) -> u32:
+	facets no_gc
+	if state.len!=5: return 5
+	if done==0: return ea_mint_transition(step: EaMintStep.Begin, edit state:)
+	if done==1: return ea_mint_transition(step: EaMintStep.Locked, edit state:)
+	if done==2: return ea_mint_transition(step: EaMintStep.Seeded, edit state:)
+	if done==3: return ea_mint_transition(step: EaMintStep.Released, edit state:)
+	return ea_mint_transition(step: EaMintStep.Failed, edit state:)
+
+@export_abi
+pub fn ea_issue_words(session, generation, stamp, ticket, owner: u64, kind, recovery: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc
+	if dst.len!=7 or stamp==0: return false
+	if kind!=EA_ONE_SHOT and kind!=EA_DURABLE: return false
+	if recovery>1 or (kind==EA_ONE_SHOT and recovery!=0): return false
+	var epoch=EaReplyEpoch(stamp:, generation:)
+	var issuer=EaIssuer(serial: 0, salt: 0)
+	var cap=ea_issue_for_owner(edit issuer:, edit epoch:, session:, ticket:, owner:)
+	if kind==EA_DURABLE: cap=ea_issue_durable(edit issuer:, edit epoch:, session:, ticket:, owner:, recovery:)
+	dst[0]=cap.info.session
+	dst[1]=cap.info.generation
+	dst[2]=cap.stamp
+	dst[3]=cap.info.ticket
+	dst[4]=cap.info.owner
+	dst[5]=as_u64(cap.info.kind)
+	dst[6]=as_u64(cap.info.recovery)
+	return true
+
+// Values 256..258 request one comparison callback. Lower values are final verdicts.
+@export_abi
+pub fn ea_compare_step(session, generation, stamp, asked, candidate, token: u64, done: u32, enabled: bool) -> u32:
+	facets no_gc
+	if done==0: return 256
+	if done>3: return EA_APP_REFUSED
+	var mask: u32=0
+	if enabled: mask=1<<(done-1)
+	let code=ea_check(session:, generation:, stamp:, asked:, candidate:, token:, mask:)
+	if code!=EA_ACCEPTED or done==3: return code
+	return 256+done
+
+// The caller only performs the ticket read if the preflight returns 256.
+@export_abi
+pub fn ea_ticket_request(session, generation, stamp, asked, candidate, token, ticket, owner: u64, kind: u32, durable: bool) -> u32:
+	facets no_gc
+	let epoch=EaReplyEpoch(stamp:, generation:)
+	let c=EaConstruction(session: asked, generation: candidate, stamp: token)
+	let cap=ea_issue(c:, ticket:, owner:, kind:, recovery: 0)
+	let code=ea_preflight(epoch:, session:, cap:, durable:)
+	if code!=EA_ACCEPTED: return code
+	return 256

@@ -1,0 +1,97 @@
+fn wire_page(table,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 20000]=fixed_new()
+	let n=wire_generate(s: table, js: true, edit dst: dst.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if dst[i]!=expected[i]: return false
+	return true
+
+pub fn test_wire_table_bounds() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	// A truncated final scalar reports its byte offset, below the input length.
+	if wire_normalize(s: b"v=2#\xc3", edit buf: buf.as_mut_slice())!=0: return false
+	if wire_normalize(s: b"v=2#\xc3\xa9", edit buf: buf.as_mut_slice())!=3: return false
+	if wire_normalize(s: b"\x80", edit buf: buf.as_mut_slice())!=0: return false
+	if wire_normalize(s: b"#\xc3\xa9\n[abc]\na='b'", edit buf: buf.as_mut_slice())!=12: return false
+	if wire_normalize(s: b"abc", edit buf: buf.as_mut_slice().take_mut(2))!=0: return false
+	if wire_normalize(s: b"'abc", edit buf: buf.as_mut_slice())!=0: return false
+	if wire_decimal(edit dst: buf.as_mut_slice(), at: 1, n: 1023)!=5 or buf[4]!=51: return false
+	return wire_decimal(edit dst: buf.as_mut_slice(), at: 32, n: 0)==32
+
+pub fn test_wire_lexemes() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if wire_decimal(edit dst: buf.as_mut_slice(), at: 33, n: 1)!=32: return false
+	if wire_decimal(edit dst: buf.as_mut_slice(), at: 31, n: 20)!=32: return false
+	if wire_normalize(s: b"[a]", edit buf: buf.as_mut_slice().take_mut(1))!=0: return false
+	if wire_normalize(s: b"\"a\\\"b\"", edit buf: buf.as_mut_slice())!=5: return false
+	return buf[2]==34
+
+pub fn test_wire_table_numbers() -> bool:
+	var buf: FixedArray[u8, 24]=fixed_new()
+	if wire_digit(47)!=16 or wire_digit(48)!=0 or wire_digit(57)!=9 or wire_digit(58)!=16: return false
+	if wire_digit(64)!=16 or wire_digit(65)!=10 or wire_digit(70)!=15 or wire_digit(71)!=16: return false
+	if wire_digit(96)!=16 or wire_digit(97)!=10 or wire_digit(102)!=15 or wire_digit(103)!=16: return false
+	if wire_unsigned(s: b"+1_003", lo: 0, hi: 6)!=1003: return false
+	if wire_unsigned(s: b"-0", lo: 0, hi: 2)!=0: return false
+	if wire_unsigned(s: b"0b12", lo: 0, hi: 4)!=1: return false
+	if wire_unsigned(s: b"0xff", lo: 0, hi: 4)!=255: return false
+	if wire_integer(edit dst: buf.as_mut_slice(), at: 23, value: 100)!=24: return false
+	if wire_integer(edit dst: buf.as_mut_slice(), at: 25, value: 1)!=24: return false
+	if wire_normalize(s: b"\"\\u", edit buf: buf.as_mut_slice())!=0: return false
+	if wire_normalize(s: b"\"\\ug100\"", edit buf: buf.as_mut_slice())!=0: return false
+	if wire_normalize(s: b"\"\\U00000041\\x42\"", edit buf: buf.as_mut_slice())!=4: return false
+	if buf[1]!=65 or buf[2]!=66: return false
+	let id=wire_after(s: b"[message.A]id=9", group: 2, start: 0, end: 15, prev: WireSpan(lo: 0, hi: 0))
+	return id.id==9
+
+pub fn test_wire_table_storage() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if wire_paths(s: b"bad}", edit dst: buf.as_mut_slice())!=0: return false
+	if wire_paths(s: b"x={a=3", edit dst: buf.as_mut_slice())!=0: return false
+	if wire_paths(s: b"x=\"abc", edit dst: buf.as_mut_slice())!=0: return false
+	if wire_paths(s: b"[x]\ny=1", edit dst: buf.as_mut_slice().take_mut(6))!=0: return false
+	if wire_paths(s: b"[x]\ny=1", edit dst: buf.as_mut_slice().take_mut(2))!=0: return false
+	if wire_project(s: b"message.Y.id=4\n", edit dst: buf.as_mut_slice())!=0: return false
+	if wire_part(s: b"a", lo: 1, hi: 0, edit dst: buf.as_mut_slice(), p: 0)!=32: return false
+	return wire_part(s: b"a", lo: 0, hi: 2, edit dst: buf.as_mut_slice(), p: 0)==32
+
+pub fn test_wire_normalize_capacity() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if wire_normalize(s: b"\"\\u2603\"", edit buf: buf.as_mut_slice().take_mut(2))!=0: return false
+	return wire_normalize(s: b"x={[\n", edit buf: buf.as_mut_slice())==5
+
+pub fn test_wire_flat_paths() -> bool:
+	var buf: FixedArray[u8, 512]=fixed_new()
+	if wire_paths(s: b"x=\",\"", edit dst: buf.as_mut_slice())!=6 or buf[3]!=44: return false
+	if wire_paths(s: b"x=]", edit dst: buf.as_mut_slice())!=4: return false
+	let n=wire_project(s: b"enum.X\n", edit dst: buf.as_mut_slice())
+	if n!=wire_project(s: b"", edit dst: buf.as_mut_slice()): return false
+	if wire_message_fields(s: b"message.A.fields=\n", start: 0, key: WireSpan(lo: 8, hi: 9), edit dst: buf.as_mut_slice(), p: 0)!=512: return false
+	var nested: FixedArray[u8, 384]=fixed_new()
+	for i in 0..<128:
+		nested[i*3]=97
+		nested[i*3+1]=61
+		nested[i*3+2]=123
+	return wire_paths(s: nested.as_slice(), edit dst: buf.as_mut_slice())==0
+
+pub fn test_wire_invalid_fields() -> bool:
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	if wire_fields(edit dst: dst.as_mut_slice(), at: 0, s: b"[\"f/u64\"]", start: 0, env: false, phase: 0)!=8192: return false
+	if wire_fields(edit dst: dst.as_mut_slice(), at: 0, s: b"[\"f: u64\"]", start: 0, env: false, phase: 0)!=8192: return false
+	if wire_fields(edit dst: dst.as_mut_slice(), at: 0, s: b"[\"f:u64!\"]", start: 0, env: false, phase: 0)!=8192: return false
+	return wire_render(s: b"\n[envelope]fields=[]\n[enum]", js: true, edit dst: dst.as_mut_slice())==0
+
+pub fn test_wire_table_delimiters() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if wire_normalize(s: b"[x]", edit buf: buf.as_mut_slice())!=4 or buf[0]!=10: return false
+	if wire_normalize(s: b"x=3\n[\n", edit buf: buf.as_mut_slice())!=6: return false
+	if wire_normalize(s: b"x=1,[\n", edit buf: buf.as_mut_slice())!=6: return false
+	return not wire_equal(s: b"u64x", w: WireSpan(lo: 0, hi: 4), name: b"u64")
+
+pub fn test_wire_projection_edges() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	if wire_paths(s: b"", edit dst: buf.as_mut_slice())!=0: return false
+	if wire_paths(s: b"x=1\n", edit dst: buf.as_mut_slice())!=4: return false
+	if wire_project(s: b"protocol.version=\n", edit dst: buf.as_mut_slice())!=0: return false
+	let n=wire_project(s: b"enum-X=[]\n", edit dst: buf.as_mut_slice())
+	return n==wire_project(s: b"", edit dst: buf.as_mut_slice())

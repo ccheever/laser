@@ -1,0 +1,74 @@
+confirmation	actions<=2	actions<=1
+confirmation	if title==0:	if title==1:
+control	kind,b:b"range"	kind,b:b"rAnge"
+detents	if not h.valid:	if h.valid:
+gradient	let cx=w/2.0	let cx=w/3.0
+paint_order	return as_i64(z)*2	return as_i64(z)*3
+rotation	k=360.0	k=36.0
+safe_area	if edges==0: edges=15	if edges==0: edges=7
+node	id==3 or id==4,mask:64	id==3 or id==5,mask:64
+metrics	return sizes[0]*root/low	return sizes[0]*root/high
+font_features	if index==n: n+=1	if index!=n: n+=1
+font_features	if x<32 or x>126	if x<32 or x>127
+font_variations	if not sc_finite(f): return false	if sc_finite(f): return false
+symbols	s.eq_at(0,b"icon|")	s.eq_at(0,b"Icon|")
+symbols	mask:3+sc_flag(on:rule==2,mask:4)	mask:3+sc_flag(on:rule==1,mask:4)
+metrics	if value==0: return 3	if value==0: return 2
+bars	if pushed and back: return 1	if pushed and back: return 2
+enums	if value==18: return 1	if value==18: return 2
+keywords	if id==0: return 0	if id==0: return 1
+scroll_edge	(soft<<2)|(hard<<8)	(soft<<3)|(hard<<8)
+text	return top+shift	return top-shift
+trees	let level=facts>>18	let level=facts>>19
+schema	return SC_DIGEST	return SC_DIGEST^1
+scale	return 2+sc_flag(on:sc_field(p:,key:b"guideline")	return 1+sc_flag(on:sc_field(p:,key:b"guideline")
+roles	key:b"wraps"),mask:16	key:b"wraps"),mask:128
+hosts	list:b"exact best-effort none"	list:b"none best-effort exact"
+colors	if s.len==7: rgba=rgba*256+255	if s.len==7: rgba=rgba*256+254
+codec	s.eq_at(0,b"enum:"): return 42	s.eq_at(0,b"enum:"): return 41
+names	ends[id]=used	ends[id]=0
+facts	f=f|(as_u32(level)<<18)	f=f|(as_u32(level)<<17)
+validity	m.width<0.0	m.width<=0.0
+style	v.line=style.line*scale	v.line=style.line
+buttons	(f.present&8)==0	(f.present&16)==0
+buttons	if selected==0: return f.mini	if selected==0: return f.small
+trim_edge	not sc_finite(top) or not sc_finite(bottom)	not sc_finite(top) and not sc_finite(bottom)
+hash	*%0x517cc1b727220a95	*%0x517cc1b727220a94
+shown	dst[i]=143	dst[i]=142
+along	at==name.len or vertical	at==name.len or not vertical
+axes	if n>8: n=8	if n>8: n=7
+number	if m.tag!=0: return false	if m.tag==1: return false
+labels	b"relative timer countdown	b"timer relative countdown
+invalid_tree	if ends[i]<=i or ends[i]>last:	if ends[i]>last:
+node_edge	if id>=38: return SC_NONE	if id>=39: return SC_NONE
+symbol_fields	d.len==0 and op==6: return sc_copy(edit dst:,pos:0,s:svg)	d.len==0 and op==6: return sc_copy(edit dst:,pos:0,s:sf)
+short_alert	if title>dst.len or title==SC_NONE:	if title==SC_NONE:
+scroll_edge	((soft|hard)&10)	((soft|hard)&5)
+paint_order	(flags&19)!=0	(flags&3)!=0
+detents	number<=100.0	number<100.0
+font_features	for i in 0..<6:	for i in 0..<5:
+symbol_fields	if op==7: return sc_output(p:role,	if op==7: return sc_output(p:row,
+duplicate_id	if ends[id]!=0: return false	if ends[id]==SC_NONE: return false
+paint	if style.len>=5 and style.eq_at(style.len-5,b"glass")	if style.len>=5 and style.eq_at(style.len-5,b"glasz")
+symbols	path.eq_at(0,b"evenodd:")	path.eq_at(0,b"evenodx:")
+symbols	s.eq_at(0,b"sf/")	s.eq_at(0,b"sx/")
+named	s.eq_at(0,b"-exact-")	s.eq_at(0,b"-exacx-")
+keywords	SC_ROM.eq_at(p+5,b"no-")	SC_ROM.eq_at(p+5,b"nx-")
+alert_text	dst.as_slice().eq_at(0,b"This cannot be undone.")	dst.as_slice().eq_at(0,b"That cannot be undone.")
+clear	words[id/64]&(~bit)	words[id/64]|bit
+trim_edge	if x>0.0: return x	if x>=0.0: return x
+short_symbol	not sc_fits(pos:,limit:dst.len,size:s.len): return SC_SHORT	not sc_fits(pos:,limit:dst.len,size:s.len): return SC_NONE
+descriptor	if field==0: return sc_nth(list:SC_CODEC_VARIANT,index:code,	if field==0: return sc_nth(list:SC_CODEC_VARIANT,index:code+1,
+offer	height:ScAxis(kind:0,value:h)	height:ScAxis(kind:0,value:w)
+markup	b"markdown"),mask:1	b"Markdown"),mask:1
+role_of	return sc_row(key:b"colors",i:id)	return sc_row(key:b"colors",i:id+1)
+node_fields	dst[0]=300.0	dst[0]=301.0
+boxes	if subtitle and sc_has(words:,id:3)	if subtitle and sc_has(words:,id:2)
+weights	if column>3: return 0	if column>3: return 2
+axis_css_limit	(axes and n>8)	(axes and n>9)
+font_variations	if c<32 or c>126: return false	if c<32 or c>127: return false
+asset	if op>=4 and op<=6: return SC_NONE	if op>=4 and op<=5: return SC_NONE
+named	(sc_metric_kind(sc_child(p:rows,i:id))&3)	(sc_metric_kind(sc_child(p:rows,i:id))&1)
+metric_value	return m.tag|(sc_metric_kind(p)<<8)|(size<<16)	return m.tag|(sc_metric_kind(p)<<8)|(size<<15)
+length_keyword	list:b"left center right"	list:b"left center left"
+keyword_css	if pos>0: pos=sc_byte(edit dst:,pos:,c:32)	if pos>0: pos=sc_byte(edit dst:,pos:,c:44)

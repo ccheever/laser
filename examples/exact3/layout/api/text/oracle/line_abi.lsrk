@@ -1,0 +1,137 @@
+fn la_text_hash_load(s: Slice[u32], p: u32) -> LaLinesHash:
+	return LaLinesHash(hash: la_text_wide(lo: s[p], hi: s[p+1]), lines: s[p+2], glyphs: s[p+3], rest: s[p+4])
+
+fn la_text_hash_save(edit s: Slice[u32], p: u32, state: LaLinesHash) -> bool:
+	s[p]=as_u32(state.hash)
+	s[p+1]=as_u32(state.hash>>32)
+	s[p+2]=state.lines
+	s[p+3]=state.glyphs
+	s[p+4]=state.rest
+	return true
+
+@export_abi
+pub fn la_text_hash(op: u32, edit s: Slice[u32], data: Slice[u32]) -> u64:
+	var h=la_text_hash_load(s:, p: 0)
+	var left=s[5]
+	if op==0: h=la_lines_hash_default()
+	if op==1: h=la_lines_hash_of(data:, start: 0, count: left)
+	if op==5: return as_u64(la_lines_hash_lines(h))
+	if op==6:
+		if not la_line_valid(data:, count: left): return 0
+		let expected=la_lines_hash_of(data:, start: 0, count: left)
+		return as_u64(la_text_bit(la_line_intern_hash_matches(hash: h, expected:)))
+	if op==2 or op==3:
+		s[6]=la_lines_hash_refusal(state: h, glyphs: data[16], part: op==3)
+		if s[6]!=0: return la_lines_hash_finish(h)
+	if op==2:
+		let added=la_lines_hash_add_glyphs(edit state: h, data:, at: 0, edit left:)
+	if op==3:
+		let added=la_lines_hash_add_part(edit state: h, data:, at: 0, edit left:)
+		s[6]=la_text_bit(added)
+	s[5]=left
+	s[7]=la_text_bit(la_lines_hash_is_empty(h))
+	let saved=la_text_hash_save(edit s:, p: 0, state: h)
+	return la_lines_hash_finish(h)
+
+fn la_text_lookup(s: Slice[u32]) -> LaLineIntern:
+	return LaLineIntern(block: s[0], hash: la_text_wide(lo: s[1], hi: s[2]), hashing: s[3]!=0, state: la_text_hash_load(s:, p: 4), bound: s[9]!=0, arena: la_text_wide(lo: s[10], hi: s[11]), first: s[12], candidate: s[13], line: s[14], field: s[15], at: s[16], other: s[17], done: s[18]!=0)
+
+fn la_text_save_lookup(edit s: Slice[u32], q: LaLineIntern) -> bool:
+	s[0]=q.block
+	s[1]=as_u32(q.hash)
+	s[2]=as_u32(q.hash>>32)
+	s[3]=la_text_bit(q.hashing)
+	let saved=la_text_hash_save(edit s:, p: 4, state: q.state)
+	s[9]=la_text_bit(q.bound)
+	s[10]=as_u32(q.arena)
+	s[11]=as_u32(q.arena>>32)
+	s[12]=q.first
+	s[13]=q.candidate
+	s[14]=q.line
+	s[15]=q.field
+	s[16]=q.at
+	s[17]=q.other
+	s[18]=la_text_bit(q.done)
+	return true
+
+@export_abi
+pub fn la_text_offer(edit store: Slice[u32], data: Slice[u32], n: u32, hash: u64, supplied: bool, edit s: Slice[u32]) -> bool:
+	let block=la_line_offer(edit store:, data:, count: n)
+	if block==0: return false
+	var q=la_line_intern_of(block)
+	if supplied:
+		q.hashing=false
+		q.hash=hash
+	return la_text_save_lookup(edit s:, q:)
+
+@export_abi
+pub fn la_text_poll(edit tree: Slice[u32], edit store: Slice[u32], edit s: Slice[u32], arena: u64) -> u32:
+	var job=la_text_lookup(s)
+	var budget=LaBudget(remaining: s[19], spent: s[20])
+	let r=la_interned_lines_poll(edit tree:, edit store:, edit job:, arena:, edit budget:)
+	s[19]=budget.remaining
+	s[20]=budget.spent
+	s[21]=r.id
+	let saved=la_text_save_lookup(edit s:, q: job)
+	return r.status
+
+@export_abi
+pub fn la_text_line_op(op, id: u32, edit tree: Slice[u32], edit store: Slice[u32], edit s: Slice[u32]) -> u32:
+	if op==1:
+		let result=la_interned_lines_records(tree:, store:, id:)
+		if not result.present: return 0
+		return result.value.start
+	if op==2: return la_text_bit(la_interned_lines_retain(tree:, edit store:, id:))
+	if op==3: return la_interned_lines_release(edit tree:, edit store:, id:)
+	if op==4: return la_text_bit(la_line_retire_step(edit store:, p: id))
+	if op==5:
+		var job=la_text_lookup(s)
+		let arena=job.arena
+		let retired=la_line_intern_drop(edit job:, edit store:, arena:)
+		let saved=la_text_save_lookup(edit s:, q: job)
+		return retired
+	if op==8:
+		let job=la_line_intern_of(0)
+		let saved=la_text_save_lookup(edit s:, q: job)
+		return 0
+	if op==6: return la_interned_lines_read(tree:, edit store:, id:)
+	if op==7: return la_text_bit(la_interned_lines_end_read(edit store:, p: id))
+	return 0
+
+fn la_text_line_glyph(v: Slice[u32]) -> LaLineGlyph:
+	let glyph=LaGlyph(id: v[0], advance: v[1], x_offset: v[2], y_offset: v[3], cluster: v[4])
+	return LaLineGlyph(glyph:, face: v[5], source: LaRange(start: v[6], end: v[7]), position: LaLayoutPoint(x: as_i32(v[8]), y: as_i32(v[9])))
+
+@export_abi
+pub fn la_text_line_value(op: u32, v: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if op==0:
+		let r=LaRange(start: 0, end: 0)
+		let empty=LaSpan(start: 0, count: 0)
+		let line=LaLineRecord(bytes: r, source: r, origin: LaLayoutPoint(x: as_i32(v[0]), y: as_i32(v[1])), height: as_i32(v[2]), baseline: 0, used: as_i32(v[3]), forced: false, glyphs: empty, text_ranges: empty, has_selection_extension: false, selection_extension: LaLineSelectionExtension(source: r, advance: 0), inline_extent: LaUnitPair(first: 0, second: 0), atomics: empty)
+		let b=la_line_record_bounds(line)
+		dst[0]=as_u32(b.x)
+		dst[1]=as_u32(b.y)
+		dst[2]=as_u32(b.width)
+		dst[3]=as_u32(b.height)
+		return true
+	if op==1: return la_line_glyph_words(g: la_text_line_glyph(v), edit dst:)
+	if op==2: return la_line_glyph_partial_eq(a: la_text_line_glyph(v), b: la_text_line_glyph(v.tail(10)))
+	if op==3:
+		var job=la_line_intern_of(1)
+		job.bound=v[0]!=0
+		job.arena=la_text_wide(lo: v[1], hi: v[2])
+		return la_line_intern_began_in(edit job:, arena: la_text_wide(lo: v[3], hi: v[4]))
+	if op==5:
+		var job=la_line_intern_of(v[0])
+		return la_line_intern_into_records(edit job:)!=0
+	if op==4:
+		var slot=LaInlineCacheSlot(present: v[0]!=0, table: LaInlineCacheTable(kind: as_u64(v[1]), handle: 1))
+		if v[2]==0:
+			let found=la_inline_cache_slot_with_if_present(slot:, kind: 1)
+			return found.present
+		if v[2]==1:
+			let init=la_inline_cache_slot_with_or_init(edit slot:, table: LaInlineCacheTable(kind: 1, handle: 1))
+			return init.present
+		let closed=la_inline_cache_table_close(edit slot:)
+		return closed.present
+	return false

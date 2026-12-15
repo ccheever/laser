@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+studio/api/src/lib.rs,230,src,complete,3,board.lsrk codec.lsrk,Portable JSON documents. Session client and all 69 vectors via adapter

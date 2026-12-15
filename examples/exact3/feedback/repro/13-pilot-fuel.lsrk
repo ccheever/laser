@@ -1,0 +1,8 @@
+// laser test 13-pilot-fuel.lsrk -> 0/1 passed: pilot=Err("Trap(FuelExhausted)") while both native arms return true. laser test takes no option that raises the Pilot's fuel.
+pub fn test_pf_large() -> bool:
+	facets no_gc, fuel
+	var x: u32=0
+	for i in 0..<4194304:
+		for j in 0..<8:
+			x+=1
+	return x==33554432

@@ -1,0 +1,30 @@
+idp_encode_id_100000,rust_ns,k_ns,checksum
+0,55375,99333,428655055418960
+1,55167,88375,428655055418960
+2,55292,84167,428655055418960
+3,55291,88000,428655055418960
+4,55209,93834,428655055418960
+5,55208,92000,428655055418960
+6,55125,84209,428655055418960
+7,55166,93084,428655055418960
+8,55292,96166,428655055418960
+9,55167,90167,428655055418960
+10,55250,84375,428655055418960
+        0.11 real         0.00 user         0.00 sys
+             1966080  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 296  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  12  involuntary context switches
+            65030621  instructions retired
+            14231373  cycles elapsed
+             1278384  peak memory footprint

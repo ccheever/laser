@@ -1,0 +1,524 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "sources": [
+    "shared.lsrk",
+    "vendor/layout/unit/lib.lsrk",
+    "vendor/base/table.lsrk",
+    "core/budget.lsrk",
+    "core/ratio.lsrk",
+    "core/types.lsrk",
+    "core/host.lsrk",
+    "core/lib.lsrk",
+    "core/pages.lsrk",
+    "core/marks.lsrk",
+    "core/radix.lsrk",
+    "core/dense.lsrk",
+    "core/slots.lsrk",
+    "core/retire.lsrk",
+    "core/loans.lsrk",
+    "core/map.lsrk",
+    "lists/store.lsrk",
+    "lists/space.lsrk",
+    "lists/lanes.lsrk",
+    "lists/child_list.lsrk",
+    "graph/lifetime.lsrk",
+    "graph/values.lsrk",
+    "graph/payload.lsrk",
+    "graph/drain.lsrk",
+    "graph/cache.lsrk",
+    "graph/records.lsrk",
+    "graph/services.lsrk",
+    "scene/receipt.lsrk",
+    "scene/walk.lsrk",
+    "scene/interim.lsrk",
+    "scene/canonical_bytes.lsrk",
+    "scene/canonical.lsrk"
+  ],
+  "joined_sha256": "fedf14659c953500bd8ba336ad073ded19866579747c7a481be9a9e3dc191228",
+  "complete": true,
+  "rung1": {
+    "commands": [
+      "laser verify scene.lsrk --target={native64,wasm32} --lean --json",
+      "laser build scene.lsrk --target=native64 --release --lean --static-lib libscene.a --emit-abi . --json",
+      "laser build scene.lsrk --target=wasm32 --release --lean -o scene.wasm --json"
+    ],
+    "native64": {
+      "approved": 2129,
+      "total": 4015,
+      "residual": 1886
+    },
+    "wasm32": {
+      "approved": 2129,
+      "total": 4015,
+      "residual": 1886
+    }
+  },
+  "scope": {
+    "layout/api/src/canonical.rs": "4e10729ae92efa1fa7f125ff6b7bc379f20c86a0b6d85c1645ed6367205a201d",
+    "layout/api/src/canonical_bytes.rs": "f0899ae2885604b2394031db66319830a6278b50b250f2555cbb895f06d996e3",
+    "layout/api/src/interim.rs": "6a70583b910986630544acb8a83acefe7e32a457b537cda7be4129fcd1f92d12",
+    "layout/api/src/receipt.rs": "b0f282cdb6db31694384636b411c82aabc9f594f321155a5751744d2abf9f4c7",
+    "layout/api/tests/fields.rs": "149ff4caa396314152b773285cc8ed0b0d1137b6b10f5d0225536c5b5836d669",
+    "layout/api/tests/interim.rs": "d02b401b2d46000a7d9a6ef9d596e99bddb3473a902d133e222e66f5922dcbdf",
+    "layout/api/tests/receipts.rs": "6f208208f9b3c1844c9436074399a4f2fa27a238af2774a42793f8db1e708ee8"
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout --message-format=json",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> observe.rs -o observe",
+      "./observe",
+      "node oracle/wasm.mjs scene.wasm wasm-input.json",
+      "laser test replay.lsrk --json",
+      "laser test mutated.lsrk (each seeded copy must return false on every arm)"
+    ],
+    "vectors_sha256": "7a13fdcfafb347aaf87dd56b7e17973974b9d5876e23d7e17287266e16f12d4e",
+    "vectors": {
+      "canonical": 75,
+      "receipt": 106,
+      "line": 7,
+      "space": 46,
+      "publication": 1
+    },
+    "roots": 5,
+    "wasm32": 188,
+    "vector_tests": 195,
+    "private_tests": 14,
+    "test": {
+      "ok": true,
+      "passed": 209,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 336027.353
+    },
+    "mutations": {
+      "rejected": 66,
+      "seeds": [
+        [
+          "root_0",
+          "constraint_space_root",
+          "a.tag==LA_AVAILABLE_DEFINITE",
+          "a.tag!=LA_AVAILABLE_DEFINITE"
+        ],
+        [
+          198,
+          "interim_job_new",
+          "live!=node",
+          "live==node"
+        ],
+        [
+          198,
+          "interim_job_new",
+          "expected[i]!=space[i]",
+          "false"
+        ],
+        [
+          198,
+          "interim_job_step",
+          "units: 1",
+          "units: 0"
+        ],
+        [
+          198,
+          "interim_plan",
+          "plan[at+3]=la_graph_xy(x:, y:)",
+          "plan[at+3]=la_graph_xy(x: y, y: x)"
+        ],
+        [
+          198,
+          "interim_job_drop",
+          "releases[1]=state[3]",
+          "releases[1]=0"
+        ],
+        [
+          "cancel",
+          "interim_job_cancel",
+          "state[2]=0",
+          "state[2]=1"
+        ],
+        [
+          "cancel",
+          "interim_reuse",
+          "if (candidate[24]&1)!=0",
+          "if false"
+        ],
+        [
+          "cancel",
+          "scene_delta",
+          "return LU_MIN",
+          "return LU_MAX"
+        ],
+        [
+          "cancel",
+          "interim_job_job_deliver_shaping",
+          "return false",
+          "return true"
+        ],
+        [
+          227,
+          "scene_intern",
+          "if la_scene_content_equal",
+          "if false and la_scene_content_equal"
+        ],
+        [
+          108,
+          "scene_finish_fragment",
+          "mapped[child]-1",
+          "mapped[child]"
+        ],
+        [
+          108,
+          "scene_finish_fragment",
+          "data[space+35]=as_u64(token)",
+          "data[space+35]=as_u64(token)+1"
+        ],
+        [
+          108,
+          "scene_finish_fragment",
+          "data[f+21]=as_u64(ex)|4294967296",
+          "data[f+21]=as_u64(ex)"
+        ],
+        [
+          108,
+          "scene_finish_fragment",
+          "data[f+5]=as_u64(lines)|4294967296",
+          "data[f+5]=as_u64(lines)"
+        ],
+        [
+          46,
+          "scene_space_bytes",
+          "if i==14 or i==16",
+          "if i==14"
+        ],
+        [
+          108,
+          "canonical_tree_to_bytes",
+          "w.pos-length-8",
+          "w.pos-length"
+        ],
+        [
+          108,
+          "scene_fragment_bytes",
+          "flags>>32",
+          "flags>>31"
+        ],
+        [
+          201,
+          "scene_line",
+          "selection<<2",
+          "selection<<1"
+        ],
+        [
+          202,
+          "scene_line",
+          "flags=flags|2",
+          "flags=flags|1"
+        ],
+        [
+          226,
+          "scene_line",
+          "v: data[p+k], n: 4",
+          "v: data[p+k]^1, n: 4"
+        ],
+        [
+          109,
+          "layout_receipt_to_bytes",
+          "v: as_u64(root)",
+          "v: as_u64(root)+1"
+        ],
+        [
+          110,
+          "scene_compare",
+          "tag: LA_SCENE_REORDER",
+          "tag: LA_SCENE_REMOVE"
+        ],
+        [
+          110,
+          "scene_compare",
+          "tag: LA_SCENE_UPDATE",
+          "tag: LA_SCENE_REMOVE"
+        ],
+        [
+          110,
+          "scene_compare",
+          "tag: LA_SCENE_REMOVE",
+          "tag: LA_SCENE_INSERT"
+        ],
+        [
+          113,
+          "scene_compare",
+          "tag: LA_SCENE_REPLACE",
+          "tag: LA_SCENE_REMOVE"
+        ],
+        [
+          229,
+          "scene_emit",
+          "j.tail==128",
+          "j.tail==129"
+        ],
+        [
+          115,
+          "receipt_diff_job_step",
+          "0..<256",
+          "0..<257"
+        ],
+        [
+          "apply",
+          "apply_receipt",
+          "state[0]!=state[1]",
+          "false"
+        ],
+        [
+          "apply",
+          "scene_edit",
+          "(pass==0)",
+          "(pass==1)"
+        ],
+        [
+          "apply",
+          "scene_edit",
+          "records[at+6]=ops[src+6]",
+          "records[at+6]=0"
+        ],
+        [
+          "walk",
+          "fresh_walk",
+          "a: px, b: la_graph_x(xy), subtract: false",
+          "a: px, b: la_graph_x(xy), subtract: true"
+        ],
+        [
+          "patches",
+          "layout_job_published_child",
+          "if index!=0",
+          "if index==0"
+        ],
+        [
+          "patches",
+          "scene_advance",
+          "j.consumed=j.consumed+1",
+          "j.consumed=j.consumed"
+        ],
+        [
+          "patches",
+          "receipt_diff_job_kept",
+          "j.finished=true",
+          "j.finished=false"
+        ],
+        [
+          "capacity",
+          "scene_retire",
+          "s[20]=reply[3]",
+          "s[20]=0"
+        ],
+        [
+          "capacity",
+          "receipt_diff_job_drop",
+          "s[17]=as_u64(j.depth)",
+          "s[17]=0"
+        ],
+        [
+          "capacity",
+          "scene_put",
+          "if w.pos>as_u64(dst.len)",
+          "if w.pos>0"
+        ],
+        [
+          "collision",
+          "scene_content_equal",
+          "if data[x+1]!=data[y+1]",
+          "if false"
+        ],
+        [
+          "collision",
+          "scene_content_equal",
+          "if data[x+2+i]!=data[y+2+i]: return false",
+          "if data[x+2+i]!=data[y+2+i]: return true"
+        ],
+        [
+          "collision",
+          "scene_intern",
+          "if la_scene_content_equal(data:, x: as_u32(table[start+id]), y: at)",
+          "if true"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "n>stack.len",
+          "n>=stack.len"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "n>mapped.len",
+          "n>=mapped.len"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "n>buckets.len/20",
+          "n>=buckets.len/20"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "n>(table.len-6)/10",
+          "n>=(table.len-6)/10"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "if depth>=n: return false",
+          "if depth>=n: return true"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "if child>=n: return false",
+          "if child>=n: return true"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "if mapped[child]==0",
+          "if true"
+        ],
+        [
+          "interim_loans",
+          "scene_root",
+          "words.len<37",
+          "words.len<=37"
+        ],
+        [
+          "interim_loans",
+          "scene_root",
+          "if words.len<37: return false",
+          "if words.len<37: return true"
+        ],
+        [
+          "interim_loans",
+          "interim_plan",
+          "parent.id>=i",
+          "parent.id>i"
+        ],
+        [
+          "interim_loans",
+          "interim_plan",
+          "if map.len>0",
+          "if false"
+        ],
+        [
+          "interim_loans",
+          "interim_reuse",
+          "candidate.len<26 or",
+          "candidate.len<26 and"
+        ],
+        [
+          "compact",
+          "apply_receipt",
+          "if records[i*LA_SCENE_ROW]==LA_SCENE_REMOVE",
+          "if false"
+        ],
+        [
+          "compact",
+          "apply_receipt",
+          "start+n>records.len",
+          "start+n>=records.len"
+        ],
+        [
+          "compact",
+          "apply_receipt",
+          "start+n>map.len",
+          "start+n>=map.len"
+        ],
+        [
+          "priority",
+          "scene_emit",
+          "if not j.direct and",
+          "if not j.direct or"
+        ],
+        [
+          "priority",
+          "scene_pop",
+          "heap[child+1]>heap[child]",
+          "heap[child+1]<heap[child]"
+        ],
+        [
+          "refusal",
+          "receipt_diff_job_step",
+          "if j.finished or j.refused",
+          "if j.finished and j.refused"
+        ],
+        [
+          109,
+          "layout_receipt_to_bytes",
+          "if present!=0",
+          "if true"
+        ],
+        [
+          96,
+          "scene_flow_bytes",
+          "if data[p+4]!=0",
+          "if data[p+4]==0"
+        ],
+        [
+          96,
+          "scene_flow_bytes",
+          "if data[p+8]!=0",
+          "if data[p+8]==0"
+        ],
+        [
+          234,
+          "scene_space_bytes",
+          "if data[p]==0",
+          "if false"
+        ],
+        [
+          234,
+          "scene_space_bytes",
+          "if width==3",
+          "if false"
+        ],
+        [
+          234,
+          "scene_space_bytes",
+          "let p=at+4+i*3\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif data[p]!=0",
+          "let p=at+4+i*3\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif false"
+        ],
+        [
+          234,
+          "scene_space_bytes",
+          "let p=at+10+i*2\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif data[p]!=0",
+          "let p=at+10+i*2\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif false"
+        ]
+      ]
+    }
+  },
+  "rung3": {
+    "commands": [
+      "rustc --edition=2024 --crate-type=rlib --crate-name=scene_k -Copt-level=3 scene.rs -Lnative=. -lstatic=scene",
+      "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c scene.c -o wasm/scene.o",
+      "llvm-ar rcs wasm/libscene.a wasm/scene.o",
+      "repeat binding build for wasm32-unknown-unknown using wasm/libscene.a"
+    ],
+    "suites": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+        "passed": 112,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout-flex -- --include-ignored",
+        "passed": 67,
+        "ignored": 0,
+        "failed": 0
+      }
+    ]
+  }
+}

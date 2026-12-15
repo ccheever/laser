@@ -1,0 +1,118 @@
+fn loader_publish(edit book: Slice[u64], p: u32, generation: u64, code: u32, flags, fresh, stale, age, bytes: u64, edit retired: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var d: FixedArray[u64, 5]=fixed_new()
+	d[0]=flags
+	d[1]=fresh
+	d[2]=stale
+	d[3]=age
+	return loader_store(edit book:, p:, generation:, at: 5, body: bytes, code:, post: false, d: d.as_slice(), seed: 0, edit retired:)
+
+pub fn test_loader_lru_edges() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u64, 32]=fixed_new()
+	var r: FixedArray[u32, 3]=fixed_new()
+	var keys: FixedArray[u8, 21]=fixed_new()
+	b[1]=4
+	let a=loader_intern(edit book: b.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"\x01\x00\x00\x00a")
+	let z=loader_intern(edit book: b.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"\x01\x00\x00\x00z")
+	if a!=8 or z!=20 or b[0]!=2 or b[7]!=10: return false
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"\x01\x00\x00\x00a")!=8: return false
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"x")!=0: return false
+	if loader_lookup(edit book: b.as_mut_slice(), p: a, now: 5, seed: 0)!=0: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: a, generation: 1, code: 200, flags: 144, fresh: 3, stale: 2, age: 1, bytes: 2, edit retired: r.as_mut_slice())!=2: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: z, generation: 2, code: 203, flags: 16, fresh: 3, stale: 0, age: 0, bytes: 2, edit retired: r.as_mut_slice())!=2: return false
+	if b[4]!=8 or b[5]!=20 or b[2]!=4 or not loader_cache_ok(b.as_slice()): return false
+	if loader_lookup(edit book: b.as_mut_slice(), p: a, now: 4, seed: 0)!=3: return false
+	if loader_lookup(edit book: b.as_mut_slice(), p: a, now: 5, seed: 0)!=1: return false
+	if b[4]!=20 or b[5]!=8 or not loader_cache_ok(b.as_slice()): return false
+	if loader_lookup(edit book: b.as_mut_slice(), p: a, now: 7, seed: 0)!=2: return false
+	if loader_lookup(edit book: b.as_mut_slice(), p: a, now: 9, seed: 0)!=3: return false
+	b[a+8]=148
+	if loader_lookup(edit book: b.as_mut_slice(), p: a, now: 7, seed: 0)!=3: return false
+	b[a+8]=146
+	if loader_lookup(edit book: b.as_mut_slice(), p: a, now: 5, seed: 0)!=3: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: a, generation: 0, code: 200, flags: 16, fresh: 1, stale: 0, age: 0, bytes: 4, edit retired: r.as_mut_slice())!=0: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: a, generation: 1, code: 200, flags: 16, fresh: 1, stale: 0, age: 0, bytes: 4, edit retired: r.as_mut_slice())!=2: return false
+	if r[0]!=2 or r[1]!=a or r[2]!=z or b[6]!=1 or not loader_cache_ok(b.as_slice()): return false
+	var buf: FixedArray[u8, 26]=fixed_new()
+	if loader_invalidate(edit book: b.as_mut_slice(), keys: keys.as_slice(), url: b"a", normalized: b"", edit scratch: buf.as_mut_slice(), edit retired: r.as_mut_slice())!=1: return false
+	return r[0]==1 and r[1]==a and b[3]==0 and loader_cache_ok(b.as_slice())
+
+pub fn test_loader_cache_policy() -> bool:
+	facets no_gc, fuel
+	for code in 199..<503:
+		let both=code==200 or code==203
+		let other=code==204 or code==300 or code==301 or code==404 or code==405 or code==410 or code==414 or code==501
+		if loader_status(code:, post: true)!=both or loader_status(code:, post: false)!=(both or other): return false
+	var b: FixedArray[u64, 20]=fixed_new()
+	var r: FixedArray[u32, 2]=fixed_new()
+	var k: FixedArray[u8, 1]=fixed_new()
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"aa")!=0: return false
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"a")!=8: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 16, fresh: 1, stale: 0, age: 0, bytes: 0, edit retired: r.as_mut_slice())!=1: return false
+	b[1]=1
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 16, fresh: 0, stale: 9, age: 0, bytes: 1, edit retired: r.as_mut_slice())!=1: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 16, fresh: 1, stale: 0, age: 1, bytes: 1, edit retired: r.as_mut_slice())!=1: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 202, flags: 16, fresh: 1, stale: 0, age: 0, bytes: 1, edit retired: r.as_mut_slice())!=1: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 24, fresh: 1, stale: 0, age: 0, bytes: 1, edit retired: r.as_mut_slice())!=1: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 17, fresh: 1, stale: 0, age: 0, bytes: 1, edit retired: r.as_mut_slice())!=1: return false
+	return loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 128, fresh: 0, stale: 0, age: 0, bytes: 1, edit retired: r.as_mut_slice())==2
+
+pub fn test_loader_cache_reuse() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u64, 32]=fixed_new()
+	var k: FixedArray[u8, 8]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	var buf: FixedArray[u8, 24]=fixed_new()
+	var r: FixedArray[u32, 2]=fixed_new()
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"aa")!=8: return false
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"a")!=20: return false
+	b[9]=0
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"ab")!=8: return false
+	b[1]=1
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 18, fresh: 5, stale: 0, age: 0, bytes: 1, edit retired: r.as_mut_slice())!=1: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 16, fresh: 5, stale: 0, age: 0, bytes: 1, edit retired: r.as_mut_slice())!=2: return false
+	if loader_invalidate(edit book: b.as_mut_slice(), keys: k.as_slice(), url: b"a", normalized: b"", edit scratch: buf.as_mut_slice(), edit retired: short.as_mut_slice())!=0: return false
+	b[17]=20
+	if loader_cache_ok(b.as_slice()): return false
+	b[17]=0
+	b[2]=0
+	if loader_cache_ok(b.as_slice()): return false
+	b[2]=1
+	b[5]=20
+	return not loader_cache_ok(b.as_slice())
+
+pub fn test_loader_cache_refusals() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u64, 20]=fixed_new()
+	b[2]=1
+	b[3]=1
+	if loader_cache_check(b.as_slice())!=1: return false
+	b[4]=8
+	if loader_cache_check(b.as_slice())!=2: return false
+	b[11]=1
+	b[5]=8
+	if loader_cache_check(b.as_slice())!=3: return false
+	b[12]=1
+	if loader_cache_check(b.as_slice())!=0: return false
+	b[4]=4294967304
+	return loader_cache_check(b.as_slice())==2
+
+pub fn test_loader_invalidation_forms() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u64, 32]=fixed_new()
+	var k: FixedArray[u8, 17]=fixed_new()
+	var r: FixedArray[u32, 3]=fixed_new()
+	var tmp: FixedArray[u8, 33]=fixed_new()
+	b[1]=5
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"\x08\x00\x00\x00HTTP://X")!=8: return false
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"\x01\x00\x00\x00z")!=20: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 144, fresh: 3, stale: 0, age: 0, bytes: 2, edit retired: r.as_mut_slice())!=2 or b[15]!=5: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 20, generation: 2, code: 200, flags: 16, fresh: 1, stale: 0, age: 0, bytes: 1, edit retired: r.as_mut_slice())!=2: return false
+	if loader_lookup(edit book: b.as_mut_slice(), p: 8, now: 15, seed: 0)!=3 or b[4]!=8: return false
+	if loader_invalidate(edit book: b.as_mut_slice(), keys: k.as_slice(), url: b"bad", normalized: b"", edit scratch: tmp.as_mut_slice(), edit retired: r.as_mut_slice())!=1 or r[0]!=0: return false
+	if loader_invalidate(edit book: b.as_mut_slice(), keys: k.as_slice(), url: b"http://x/", normalized: b"http://x/", edit scratch: tmp.as_mut_slice(), edit retired: r.as_mut_slice())!=1 or r[0]!=1 or r[1]!=8: return false
+	b[4]=32
+	if loader_cache_check(b.as_slice())!=2: return false
+	b[0]=1
+	return loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"")==20

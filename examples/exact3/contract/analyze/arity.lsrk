@@ -1,0 +1,325 @@
+// Interfaces own their requirement interval, record, two origin pairs
+// and declaration. Allocate links after the table, then grow a FIFO.
+fn ca_interface(x: Slice[u8], w: Slice[u32], c,key,t: u32) -> u32:
+	facets no_gc, fuel
+	var j: u32=3
+	while j<w[0]:
+		if w[j]==c and ca_tag(x:, i: w[j+1])==t and ca_same(x:, a: w[j+1], b: key): return j
+		j+=10
+	return 0
+
+fn ca_create(edit w: Slice[u32], c,key,decl: u32) -> bool:
+	facets no_gc, fuel
+	let i=w[0]
+	if w.len-i<10: return false
+	w[i]=c
+	w[i+1]=key
+	w[i+2]=decl
+	w[i+3]=CA_FULL
+	w[0]=i+10
+	return true
+
+fn ca_carried(x: Slice[u8], edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	w[0]=3
+	var c=ca_child(x:, i: 1)
+	while c!=0:
+		if ca_tag(x:, i: c)==CA_COMPONENT:
+			var a=ca_child(x:, i: c)
+			while a!=0:
+				if ca_tag(x:, i: a)==CA_PROP or ca_tag(x:, i: a)==CA_INJECT:
+					if ca_parameter(x:, c:, key: a)!=0:
+						if not ca_create(edit w:, c:, key: a, decl: a): return false
+				a=ca_next(x:, i: a)
+		c=ca_next(x:, i: c)
+	var j: u32=3
+	while j<w[0]:
+		let key=w[j+1]
+		if ca_tag(x:, i: key)==CA_INJECT:
+			c=ca_child(x:, i: 1)
+			while c!=0:
+				if ca_tag(x:, i: c)==CA_COMPONENT and ca_find(x:, root: c, tag: CA_PROVIDE, key:)==0 and ca_interface(x:, w:, c:, key:, t: CA_INJECT)==0:
+					var node=ca_start(x:, i: c)
+					while node<ca_end(x:, i: c):
+						if ca_tag(x:, i: node)==CA_USE and ca_same(x:, a: node, b: w[j]):
+							if not ca_create(edit w:, c:, key:, decl: 0): return false
+							break
+						node=ca_start(x:, i: node)
+				c=ca_next(x:, i: c)
+		j+=10
+	w[1]=w[0]
+	return true
+
+fn ca_desc(edit d: Slice[u8], pos,lo,hi,r: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	p=ca_num(edit d:, pos: p, n: lo)
+	if lo!=hi:
+		if r==0:
+			p=ca_text(edit d:, p:, s: b" or ")
+			p=ca_num(edit d:, pos: p, n: hi)
+		else:
+			p=ca_text(edit d:, p:, s: b" (or ")
+			p=ca_num(edit d:, pos: p, n: hi)
+			p=ca_text(edit d:, p:, s: b", the last its `")
+			p=ca_record_name(edit d:, p:, r:)
+			p=ca_text(edit d:, p:, s: b"`)")
+	return p
+
+fn ca_declaration(x: Slice[u8], i: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=ca_related(edit d:, pos:, span: ca_span(x:, i:))
+	p=ca_text(edit d:, p:, s: b"action interface declared here")
+	return p
+
+fn ca_require(x: Slice[u8], edit w: Slice[u32], id,low,high,r,l,ld,h,hd,edge: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let old=w[id+3]
+	if old==CA_FULL:
+		w[id+3]=low
+		w[id+4]=high
+		w[id+5]=r
+		w[id+6]=l
+		w[id+7]=ld
+		w[id+8]=h
+		w[id+9]=hd
+	else:
+		let top=w[id+4]
+		var lo: u32=CA_FULL
+		var hi: u32=0
+		var n=low
+		while n<=high:
+			if n>=old and n<=top:
+				var a: u32=0
+				var b: u32=0
+				if n==high and low<high: a=r
+				if n==top and old<top: b=w[id+5]
+				if a==b:
+					if lo==CA_FULL: lo=n
+					hi=n
+			n+=1
+		if lo==CA_FULL:
+			var p=pos
+			var at=h
+			var decl=hd
+			var other=w[id+6]
+			if low>top:
+				at=l
+				decl=ld
+				other=w[id+8]
+			if w[id+2]!=0: decl=w[id+2]
+			p=ca_error(edit d:, pos: p, span: ca_span(x:, i: at), id: b"analyze-action-arity")
+			p=ca_text(edit d:, p:, s: b"`")
+			p=ca_name(edit d:, p:, x:, i: w[id])
+			p=ca_text(edit d:, p:, s: b".")
+			p=ca_name(edit d:, p:, x:, i: w[id+1])
+			p=ca_text(edit d:, p:, s: b"` has incompatible action requirements: ")
+			p=ca_desc(edit d:, pos: p, lo: old, hi: top, r: w[id+5])
+			p=ca_text(edit d:, p:, s: b" and ")
+			p=ca_desc(edit d:, pos: p, lo: low, hi: high, r:)
+			p=ca_text(edit d:, p:, s: b" parameter(s)")
+			p=ca_declaration(x:, i: decl, edit d:, pos: p)
+			p=ca_related(edit d:, pos: p, span: ca_span(x:, i: other))
+			p=ca_text(edit d:, p:, s: b"incompatible invocation required here")
+			if edge!=0:
+				p=ca_related(edit d:, pos: p, span: ca_span(x:, i: edge))
+				p=ca_text(edit d:, p:, s: b"forwarded through this binding")
+			p=ca_byte(edit d:, p:, v: 0)
+			return p
+		if lo==old and hi==top: return pos
+		if lo>old:
+			w[id+3]=lo
+			w[id+6]=l
+			w[id+7]=ld
+		if hi<top:
+			if top>w[id+3] and w[id+5]!=0: w[id+5]=r
+			w[id+4]=hi
+			w[id+8]=h
+			w[id+9]=hd
+	let end=w[2]
+	if end>=w.len: return CA_FULL
+	w[end]=id
+	w[2]=end+1
+	return pos
+
+fn ca_connect(x: Slice[u8], c,scoped,node,id: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let target=ca_find(x:, root: 1, tag: CA_COMPONENT, key: node)
+	if target!=w[id]: return true
+	let key=w[id+1]
+	var site=ca_find(x:, root: node, tag: CA_ATTR, key:)
+	var to: u32=0
+	var action: u32=0
+	var bound: u32=0
+	if ca_tag(x:, i: key)==CA_INJECT:
+		site=ca_find(x:, root: c, tag: CA_PROVIDE, key:)
+		if site==0:
+			to=ca_interface(x:, w:, c:, key:, t: CA_INJECT)
+			site=node
+	if site==0: return true
+	if site!=node:
+		let e=ca_child(x:, i: site)
+		if ca_tag(x:, i: e)==CA_INVOKE:
+			if ca_find(x:, root: 1, tag: CA_FUNCTION, key: e)!=0: return true
+			bound=ca_count(x:, root: e, tag: 0)
+		else if ca_tag(x:, i: e)!=CA_IDENT: return true
+		if ca_bound(x:, i: e, stop: c, mode: 0)!=0: return true
+		action=ca_find(x:, root: scoped, tag: CA_ACTION, key: e)
+		if action==0:
+			let param=ca_parameter(x:, c:, key: e)
+			if param==0: return true
+			to=ca_interface(x:, w:, c:, key: param, t: ca_tag(x:, i: param))
+	if to==0 and action==0: return true
+	let j=w[1]
+	if w.len-j<5: return false
+	w[j]=id
+	w[j+1]=to
+	w[j+2]=action
+	w[j+3]=bound
+	w[j+4]=site
+	w[1]=j+5
+	return true
+
+fn ca_concrete(x: Slice[u8], w: Slice[u32], j: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let id=w[j]
+	let a=w[j+2]
+	let bound=w[j+3]
+	let site=w[j+4]
+	let lo=w[id+3]
+	if a==0 or lo==CA_FULL: return pos
+	let hi=w[id+4]
+	let r=w[id+5]
+	let sig=ca_signature(x:, c: ca_parent(x:, i: a), a:)
+	let n=ca_count(x:, root: sig, tag: CA_PARAM)
+	var at=w[id+8]
+	var decl=w[id+9]
+	if n>=bound:
+		let remaining=n-bound
+		if remaining>=lo and remaining<=hi:
+			if r==0 or remaining!=hi or lo==hi: return pos
+			if ca_accept_record(x:, i: ca_nth(x:, root: sig, t: CA_PARAM, index: n-1), r:): return pos
+		if remaining<lo:
+			at=w[id+6]
+			decl=w[id+7]
+	var p=pos
+	p=ca_error(edit d:, pos: p, span: ca_span(x:, i: at), id: b"analyze-action-arity")
+	p=ca_text(edit d:, p:, s: b"`")
+	p=ca_name(edit d:, p:, x:, i: w[id])
+	p=ca_text(edit d:, p:, s: b".")
+	p=ca_name(edit d:, p:, x:, i: w[id+1])
+	p=ca_text(edit d:, p:, s: b"` requires ")
+	p=ca_desc(edit d:, pos: p, lo:, hi:, r:)
+	p=ca_text(edit d:, p:, s: b" action parameter(s), but this binding to `")
+	p=ca_name(edit d:, p:, x:, i: a)
+	p=ca_text(edit d:, p:, s: b"` supplies ")
+	p=ca_num(edit d:, pos: p, n: bound)
+	p=ca_text(edit d:, p:, s: b" of its ")
+	p=ca_num(edit d:, pos: p, n:)
+	p=ca_declaration(x:, i: decl, edit d:, pos: p)
+	p=ca_related(edit d:, pos: p, span: ca_span(x:, i: site))
+	if n<bound:
+		p=ca_text(edit d:, p:, s: b"binding to `")
+		p=ca_name(edit d:, p:, x:, i: a)
+		p=ca_text(edit d:, p:, s: b"` supplies more arguments than it accepts")
+	else:
+		p=ca_text(edit d:, p:, s: b"bound to `")
+		p=ca_name(edit d:, p:, x:, i: a)
+		p=ca_text(edit d:, p:, s: b"` here; ")
+		p=ca_num(edit d:, pos: p, n: n-bound)
+		p=ca_text(edit d:, p:, s: b" parameter(s) remain")
+	if w[id+2]!=0 and ca_span(x:, i: w[id+2])!=ca_span(x:, i: decl):
+		p=ca_related(edit d:, pos: p, span: ca_span(x:, i: w[id+2]))
+		p=ca_text(edit d:, p:, s: b"forwarded action interface declared here")
+	p=ca_byte(edit d:, p:, v: 0)
+	return p
+
+fn ca_arity(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if not ca_carried(x:, edit w:): return CA_FULL
+	if w[0]==3: return pos
+	let first=ca_first(x:, root: 1, tag: CA_COMPONENT)
+	var c=first
+	while c!=0 and ca_tag(x:, i: c)==CA_COMPONENT:
+		var scoped=c
+		if c==first: scoped=ca_first(x:, root: 1, tag: CA_ROOT)
+		let view=ca_first(x:, root: c, tag: CA_VIEW)
+		var i=ca_child(x:, i: view)
+		while i!=0:
+			let child=ca_child(x:, i:)
+			if child!=0:
+				i=child
+				continue
+			while i!=0 and i!=view:
+				if ca_tag(x:, i:)==CA_USE:
+					// Explicit arguments follow the callee declaration order.
+					// Ambient channels follow the provider map's byte order.
+					let target=ca_find(x:, root: 1, tag: CA_COMPONENT, key: i)
+					if target==0: return CA_FULL-3
+					var j: u32=3
+					while j<w[0]:
+						if w[j]==target and ca_tag(x:, i: w[j+1])==CA_PROP:
+							if not ca_connect(x:, c:, scoped:, node: i, id: j, edit w:): return CA_FULL
+						j+=10
+					var last: u32=0
+					while true:
+						var selected: u32=0
+						j=3
+						while j<w[0]:
+							let key=w[j+1]
+							if w[j]==target and ca_tag(x:, i: key)==CA_INJECT and (last==0 or ca_before(x:, a: last, b: key)):
+								if selected==0 or ca_before(x:, a: key, b: w[selected+1]): selected=j
+							j+=10
+						if selected==0: break
+						if not ca_connect(x:, c:, scoped:, node: i, id: selected, edit w:): return CA_FULL
+						last=w[selected+1]
+				if ca_next(x:, i:)!=0: break
+				i=ca_parent(x:, i:)
+			if i==view: break
+			i=ca_next(x:, i:)
+		c=ca_next(x:, i: c)
+	w[2]=w[1]
+	c=first
+	while c!=0 and ca_tag(x:, i: c)==CA_COMPONENT:
+		let view=ca_first(x:, root: c, tag: CA_VIEW)
+		var i=ca_start(x:, i: view)
+		while i<ca_end(x:, i: view):
+			if ca_tag(x:, i:)==CA_ATTR and ca_tag(x:, i: ca_parent(x:, i:))==CA_ELT and ca_in(x:, i:, names: CA_HANDLERS):
+				let e=ca_child(x:, i:)
+				let param=ca_parameter(x:, c:, key: e)
+				if param!=0 and ca_bound(x:, i: e, stop: c, mode: 0)==0 and (ca_tag(x:, i: e)==CA_IDENT or ca_tag(x:, i: e)==CA_INVOKE):
+					let id=ca_interface(x:, w:, c:, key: param, t: ca_tag(x:, i: param))
+					let low=ca_handler_min(x:, i:, given: ca_count(x:, root: e, tag: 0))
+					if low==CA_FULL:
+						var p=pos
+						p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-action-arity")
+						p=ca_text(edit d:, p:, s: b"`")
+						p=ca_name(edit d:, p:, x:, i:)
+						p=ca_text(edit d:, p:, s: b"=` does not accept explicitly bound arguments")
+						p=ca_declaration(x:, i: param, edit d:, pos: p)
+						p=ca_related(edit d:, pos: p, span: ca_span(x:, i: e))
+						p=ca_text(edit d:, p:, s: b"remove the explicit arguments here")
+						p=ca_byte(edit d:, p:, v: 0)
+						return p
+					let result=ca_require(x:, edit w:, id:, low:, high: ca_handler_max(x:, i:, minimal: low), r: ca_record(x:, i:), l: e, ld: param, h: e, hd: param, edge: 0, edit d:, pos:)
+					if result!=pos: return result
+			i=ca_start(x:, i:)
+		c=ca_next(x:, i: c)
+	var q=w[1]
+	while q<w[2]:
+		let id=w[q]
+		var edge=w[0]
+		while edge<w[1]:
+			if w[edge]==id and w[edge+1]!=0:
+				let shift=w[edge+3]
+				let result=ca_require(x:, edit w:, id: w[edge+1], low: w[id+3]+shift, high: w[id+4]+shift, r: w[id+5], l: w[id+6], ld: w[id+7], h: w[id+8], hd: w[id+9], edge: w[edge+4], edit d:, pos:)
+				if result!=pos: return result
+			edge+=5
+		q+=1
+	var j=w[0]
+	while j<w[1]:
+		let result=ca_concrete(x:, w:, j:, edit d:, pos:)
+		if result!=pos: return result
+		j+=5
+	return pos
+

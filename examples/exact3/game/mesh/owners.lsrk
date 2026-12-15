@@ -1,0 +1,57 @@
+// Canonical owner bytes sort in the same order as Rust Owner. A key is
+// length-prefixed. The host appends typed inputs to the previous live
+// prefix. Only part claims retain offsets after the transaction.
+fn gmsh_compare(pool: Slice[u8], a,b: u32) -> i32:
+	facets no_gc, fuel
+	let x=pool.tail(a+4)
+	let y=pool.tail(b+4)
+	return base_compare(a: x.take(pool.read_u32_le(a)), b: y.take(pool.read_u32_le(b)))
+
+@export_abi
+pub fn gmsh_tokens(pool: Slice[u8], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/6
+	for i in 0..<n:
+		let at=rows[6*i]
+		var j: u32=0
+		while j<at:
+			if gmsh_compare(pool:, a: at, b: j)==0: break
+			j+=4+pool.read_u32_le(j)
+		rows[6*i]=j+1
+	for i in 0..<n:
+		var rank: u32=0
+		for j in 0..<n:
+			if gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0: rank+=1
+		rows[6*i+4]=rank
+	return n
+
+fn gmsh_relocate(edit p: Slice[u32], old, fresh: u32) -> bool:
+	facets no_gc, fuel
+	let count=p.len/GMSH_PART
+	var live=false
+	for j in 0..<count:
+		let slot=j*GMSH_PART+14
+		if p[slot]==old:
+			p[slot]=fresh
+			live=true
+	return live
+
+fn gmsh_move(edit pool: Slice[u8], size, at, n: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<n:
+		pool[size+i]=pool[at+i]
+	return size+n
+
+// Remove every unclaimed token, including newly proposed names refused
+// during preflight. Moving forward cannot overwrite a later source.
+@export_abi
+pub fn gmsh_collect(edit pool: Slice[u8], edit p: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var size: u32=0
+	while at<pool.len:
+		let n=pool.read_u32_le(at)+4
+		if gmsh_relocate(edit p:, old: at+1, fresh: size+1):
+			size=gmsh_move(edit pool:, size:, at:, n:)
+		at+=n
+	return size

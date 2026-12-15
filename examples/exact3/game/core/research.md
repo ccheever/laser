@@ -71,3 +71,526 @@ with the purpose literal in its body against the public Rust method.
 Inlining, constant propagation, ABI costs and World access may differ.
 The measurements include neither simulation setup time nor a full game.
 They do not establish replacement parity.
+
+## Transition to recorded replay
+
+[observed] At the ede7efbc integration snapshot, game/data provides
+gd_fnv1a and gd_utf8. Vendored text and digest replace both local
+implementations. Earlier timing and verification numbers describe
+the previous join. Keep their source revision fbc43a51 for comparison.
+
+[observed] The reference harvest runs all default test binaries with
+three input logging calls inserted into a private copy. It records
+per-thread order and interns exact repeats of these pure calls only.
+No Rust test is edited. A separate program links the untouched release
+library and includes the original private save/lz.rs by path to obtain
+answers. It checks Invalid's message as well as recording the offset.
+Rust source and inputs stay outside the generated K implementation.
+The initial vector reader failed to compile with E0599 for
+`split_off_first_chunk`. Taking a checked prefix with split_off fixed it.
+
+[observed] The compressor join initially failed with
+`Lean certify gate failed on \`lz\` (72 residual site(s)): function 8 failed Lean cutpoint check, function 9 failed Lean cutpoint check, function 10 failed Lean cutpoint check`.
+Binding the division before the loop fixed it. The resulting isolated
+encoder approved 36/75 sites. The decoder uses forward copying for both
+overlapping and disjoint matches. It validates even with no space for
+output, so the first malformed offset still wins. The section prefix
+stays committed through a failed write. The discarded suffix may have
+changed. The next call can reuse it.
+
+[observed] The largest decoded fixture, 1,048,581 bytes, exceeded
+`FixedArray[T, N] requires positive integer length N <= 1048576`.
+One replay instantiates the same decoder over a K byte arena. It does
+not change any operations in the loop. The original slice version runs
+on that fixture in Wasm and the adapter. See lane BLOCKERS.md for the
+arena and Wasm limitations. The adapter allocates a Vec of K's selected
+capacity for returning bytes to Rust. K owns the logical allocation,
+hash table, format, validation, rejection and publication. There is no
+Rust algorithm fallback. The adapter and reference byte loans must fit
+the u32 slice ABI. Portable offsets are independent of host usize.
+
+## Compiler change during replay
+
+[observed] The compiler moved from af0e038d to dc92ac9b during the
+first clean check. I stopped its replay (exit 143, `Terminated`) and
+started a fresh run. The script now captures the compiler pin immediately
+before the first K command after harvesting and checks it again before
+writing evidence. Native integer-only record imports do not replace the
+join. A public GcEvent with a GcTick field produced
+`public record fields require a fixed-width integer`. We also pass
+records across the joined source boundaries. No two K files duplicate a
+shared declaration.
+
+[observed] Two independent harvests had identical call sets and different
+raw file order because process ids affect traversal. The updated harvest
+sorts by test name and content hash, keeping each thread's operations in
+order. A separate K size admission checks the raw byte count before an
+oversized native input would be narrowed to the wire width.
+
+## Bench smoke run
+
+[observed] One invocation of [check.sh bench](oracle/base/bench.csv)
+on af0e038d measured the same growth workload as the original sample.
+Median Rust 11.925 ms, K 7.921 ms, repeat Rust 11.919 ms. All three
+median peaks were 2,304 KiB. Checksum 3377166750727705179 on every
+arm. This run predates the compiler rollout. The workload and full raw
+pairs are available for the coordinator. No performance gate was applied.
+
+## Trace scope
+
+[observed] The retained vectors cover all 480 calls in the two roll_at
+cases, including duplicates and the intentional bad world tick, plus
+166 small codec examples. Inputs for this group are harvested after
+trait dispatch at the chance fold and at the two private LZ entries.
+Selector vectors separately compare the constructors with Rust. Other
+test files exercise many additional paths still in Rust. Passing through
+the harvested operations does not establish that an entire such file
+has been replayed. Keep those test files untouched until their assigned
+writer has compared every relevant behavior.
+
+## Replay on dc92ac9b
+
+[observed] The default core test run produced 238 test-thread traces,
+1,585,385 roll calls, 60,658 compression calls and 11,956 decode calls.
+Of 217,327 distinct input vectors, 209,624 were rolls. The recorder added
+584 distinct boundary and seeded block inputs and 1,528 decodes of
+compression results. Another 18,545 comparisons included constructed
+keys, late and on-time draws and the chance id. Native optimized,
+ASan/UBSan and Pilot matched the 237,984 answers in 46 replay tests.
+Twelve other tests passed, including the two previously restated
+Garden cases and a replay subset for mutation checks. All 29 source
+mutations failed tests. The native call boundary additionally checked
+both roles for every two-byte string against Rust UTF-8 validation.
+
+[observed] Lean approved 171/245 sites on both library targets. The
+74 remaining checks include 48 overflow sites and 26 bounds sites.
+Of these, 59 are in section handling and 15 in the vendored data files.
+The native test join has 247/335 approved, 88 residual. This verifies
+the requested claims under entry assumptions. It does not prove that
+every decoded byte is correct. The encoder's 4,096 u32 hash slots use
+16 KiB of local storage. The Rust adapter returns an owned Vec. It
+zeroes the K-selected capacity up front, unlike Rust's original growable
+output. Malformed high-length headers within the decode cap can therefore
+cost more backing memory in this experiment. Keep capacity limits at
+the K caller and do not infer a production allocation win.
+
+[observed] The [clean run](evidence.json) on dc92ac9b passed 887
+unmodified core tests, including 74 doctests, with 19 ignored. The
+same adapter passed 16 tests in the real dependent exact-game-drift.
+The freestanding Wasm binary matched all 237,984 vectors, including
+the largest decode with a slice destination. The adapter replaces the
+chance and compact codec bodies and four World roll methods. The other
+World and Sim operations remain in Rust. Of the 166 rows in
+[coverage.csv](coverage.csv), three are complete and one is partial at
+rung 3. No other row earns credit from the integration run.
+
+## Joining parallel groups
+
+[observed] On dc92ac9b [the importer experiment](oracle/imports.py)
+checked each of the 49 unchanged record layouts with public visibility
+in isolation and a real field read. An initial unused import probe
+returned LSR0202 and was discarded. Seventeen layouts passed. GcPhase
+remains private to enforce admission. With a public projection of the
+five plain chance records, all four chance tests passed using a sibling
+module. The native roll and address replays now import those declarations.
+No second copy is maintained. The source of truth stays frozen.
+
+[observed] Even the single-record two-module probe failed explicit
+target builds with `--target requires a standalone K or Beam source file`.
+LSR0203 also ruled out record inputs and results crossing modules.
+See lane BLOCKERS.md for the other reduced cases. The joined production
+library without test-only growth code built from outside the checkout
+with RUST_TREE unset. Both targets approved 169/243 sites with 74 residual
+checks in the eight-source join. This is the first merge at c1d03708,
+before additional group implementations.
+
+[observed] The first combined run after c1d03708 passed the eight-source
+production build, the full lead check including all 237,984 answers per
+arm, 29 mutations and the integrated Rust suites. The earlier receipt
+reported the default rustc 1.93.1 from the scratch working directory.
+That toolchain could not link the game library (E0514). The workspace
+actually builds with rustc 1.100.1. The updated receipt reads the
+version in the workspace. An attempted standalone link with only
+release/deps also failed with E0463. Use Cargo's artifact directories
+for the procedural macros. No change to the test or measured program.
+
+[observed] The newly available WORKAROUNDS.md warned about duplicate
+constants silently overriding one another. The production join now
+rejects duplicate declarations with both source locations. No variable
+eq_at needles occur in the lead sources.
+
+[observed] The join also guards unbound gc_ and gd_ helper calls. Scratch
+probes with duplicate GC_WORLD_SLOT and a missing gc_missing condition
+both failed before reaching the compiler. This scan covers these two
+prefixes. It cannot catch unknown builtins or all errors in other modules.
+
+[observed] At 4c2a6677 the eleven-source production join passed both
+targets, approving 256/493 sites with 237 checks retained. The World
+check matched 3,153 events and rejected 43 edits. The base harness
+reached 887 passing integrated core tests, 19 ignored, and 16 passing
+Drift tests. I edited the adapter script during that run. Bash then
+reported the following while reading more of the file.
+
+```text
+oracle/adapter/test.sh: line 15: unexpected EOF while looking for matching `"'
+```
+
+[observed] Both stored script versions passed bash -n. Running the
+remaining Wasm step separately matched 209,624 rolls, 9,815 blocks and
+18,545 other calls. No aggregate receipt was issued for that run.
+Subsequent checks use a fixed copy so a merge or a script change cannot
+alter an active test.
+
+[observed] At a4758abd six new groups joined World. Delivery is the sole
+production user of GDReader and its vendored codec and shape. Each of the
+29 source files joined once. Both target builds approved 834/1,468
+sites and retained 634 checks. The group checks run in manifest order.
+
+[observed] The a4758abd group checks passed for delivery, schema,
+pages, events, motion, World and pose. The pages and pose scripts log
+a negative run after their clean one. Those are intentional mutations.
+The World [observations](world/NOTES.md) give the refusal, rollback,
+scratch and resource coverage. The seven-path receipt matched 4,206
+events per arm and rejected 89 edits. The base suite runs separately.
+
+[observed] The following production build adds the dense example and
+the a4758abd store operations. It joins 36 sources with no Rust tree,
+approving 1,013/1,748 sites per target. Native emission reported 732
+checks and Lean left 735 residual. Use the verification JSON for site
+counts. See [the snapshot](world/vendor/game/SNAPSHOT) for game/store
+and game/math. World implements the missing game/store column row hash
+and root locally in dense/digest.lsrk using the published game/data
+SipHash. It implements the game/core save digest only for the closed
+Twins schema. No generic save coverage follows from that example.
+
+[observed] A scratch copy with a duplicate GC_WORLD_HEAD and one
+deliberately failing group command exercised the combined runner.
+All seven command markers appeared in order. The runner reported
+`Checks failed: joined pages` and returned failure before the adapter
+or aggregate evidence writer. The unchanged 36-source production build
+then passed both targets again. Group logs now separate a command
+failure from output generated by a deliberately failing mutation.
+
+[observed] The clean aggregate check at 5c4aae5d succeeded at 09:22
+UTC. The 29-source join passed all seven groups, 887 integrated core
+tests (19 ignored) and 16 Drift tests. The new adapter used the joined
+library for the clock and ordinary resource hashing too. The rung 3
+file list remains conservative. The original 237,984 answers per arm,
+131,072 extra native admissions and 29 refused base edits all passed.
+The World receipt from that run is committed at e853767d. Its successor
+adds the dense example and store operations. The 09:20 fetch was up
+to date at a4758abd and started a clean 36-source run at 67758244.
+
+[observed] The Hot specialization in world/column.lsrk uses two
+exclusive row banks and a per-page directory. It supplies the missing
+game/store behavior for one checkpoint and one ten-word Copy type.
+World vendored the published a4758abd column_stats.lsrk unchanged.
+The audit comparison is test scaffolding. Sim.copy_audit and general
+paged maps stay with their assigned groups.
+
+## Compiler change during the 36-source run
+
+[observed] The 09:20 check began on dc92ac9b. After World matched
+all four Wasm streams it stopped with `compiler-pin /dev/fd/63 differ:
+byte 1, line 1`. The current compiler had become 378c10b8. I stopped
+the obsolete base harvest, so the final line was `Checks failed:
+world base`. The runner issued no aggregate receipt. The previous
+29-source result remains specific to dc92ac9b.
+
+[observed] The silent-results report identifies only unused declarations
+in the projected pose math subset for this crate. The new dense math
+projection also takes a closed set of dependencies. No leading group
+uses a variable eq_at needle. With 378c10b8, all 38 production sources
+including the Hot column built without unknown names. Native64 and
+wasm32 approved 1,030/1,815 sites, leaving 785 residual. The native
+record experiment still accepts 17 of 49 layouts.
+
+[observed] For game/store holds the World guard implementation uses
+the published bounded projection from a4758abd. It rewrites arena
+accessors to loaned slices for Wasm. The join checks the projection
+against the vendored original during the group check. Forty production
+sources built with RUST_TREE unset on 378c10b8. Both targets approved
+1,115/1,960 sites and left 845 residual.
+
+## Eleven group manifests at ff3c572c
+
+[observed] Delivery, Motion and Pose now cover all their assigned
+paths at rung 3 in their individual ledgers. Pose reports one ignored
+mid-tick diagnostic that fails on both sides. The aggregate counts
+include ten dc92ac9b group receipts and World on 378c10b8. The 09:27
+run has no receipt. Its last line is `Checking world`.
+
+[observed] On 378c10b8, the 103-source native and Wasm production
+builds approved 4,060/7,566 sites, leaving 3,506 residual. Moving the
+three shared reader dependencies into [base/data.join](base/data.join)
+preserved the joined source byte for byte. Delivery and Events still
+use local manifest entries when built alone. A base/join addition
+would duplicate their declarations in those builds. The new extension
+is shared only by builds that need the additional data operations.
+All 49 shared record probes gave the same results on this pin.
+
+[observed] Delivery passed its 23 initial replay tests, 129,318 folds,
+Wasm and 49 mutants before the first new adapter build stopped with
+``error[E0425]: cannot find function `gc_resource_digest` in module
+`crate::gc``` and the same error for gc_world_tick, gc_world_hz and
+gc_world_dt. The lead overlay assumed every caller supplied libjoined.a.
+Delivery supplies libgc.a. The root runner now requests --joined and
+keeps those extra four calls specific to the combined production build.
+
+[observed] World now implements the missing game/store sort for a
+dense development walk in [dense/order.lsrk](world/dense/order.lsrk).
+The page and row comparison is the unchanged store/query/mask.lsrk.
+K owns ordering and the temporary banks in a caller loan. The count
+observer and its limits are in [the World notes](world/NOTES.md).
+The 35 traces matched 244 tick folds and all 18 mutations failed tests.
+This provides no general order script or sort work accounting.
+
+[observed] The first scratch bridge preserved the original trait,
+typed Rust payloads, histories, formatted diagnostics and refusal text.
+Nine tests selected by the scratch filter passed with one ignored.
+The follow-up exports the required metadata size from K. The full
+group check now links the base and World library and runs both original
+Rust packages. Keep the preceding receipt until those runs pass. Each
+ticket, epoch, first-use decision, retry and mismatch key is selected
+by K. The callback and ownership of the arbitrary typed S stay in Rust.
+The extra host token table and metadata loan have no measured cost yet.
+
+[observed] The 103-source Pages run passed 54 Rust tests, 672 Wasm
+edits, 25 three-arm tests and its initial mutations before numeric.rs
+reported Rust E0463 for exact_game_core. The saved Pages dependency
+path identified d3bb236c3dc068fb (debuginfo 2). The top-level
+libexact_game_core.rlib had the same inode as 4cebd7e7b9c95802,
+built by a simultaneous standalone World check (debuginfo 0).
+The combined runner now isolates Cargo artifacts by run. Its groups
+still share the cache in sequence. This consumes more build space.
+
+[observed] Replaying the Delivery adapter stage against the original
+libgc.a passed the 887 default core and 16 Drift tests. The 15
+additional cue, hash and roll fixture cases passed with native trace
+equality. Schema passed 151 three-arm tests, Wasm, 120 refused edits
+and 887 core and 16 Drift tests. Neither result converts the failed
+combined run into a passing receipt.
+
+[observed] The exact Pages numeric probe, retried with the archives
+identified by Cargo's saved metadata, passed all 34,815 operations
+and the signed boundary round trip on 378c10b8. This isolates the
+failure to library selection. The first failed run skipped the
+following store and adapter steps in Pages. A complete combined
+rerun is still needed.
+
+[observed] The two-call plan for Resources::hash leaves typed data in
+the application. K can reuse a sealed or cached digest without borrowing
+that data. An absent paged value returns to the planner without the
+page callback. The actual byte path calls the existing K digest. The
+new recorder covers 194 actions, including the rehash fault at both
+content sizes, and 16 rejected mutations. See [World](world/NOTES.md)
+for the distinction between supplied callback results and byte hashing.
+
+[observed] At 72514729b the 106-source production join passed with
+RUST_TREE unset. Native and freestanding Wasm each approved 4,087 of
+7,630 Lean sites, leaving 3,543 residual. This measurement predates
+the resource restore work. The 54 automatic edits of hash_plan.lsrk
+included one equivalent survivor, explained in the [World
+list](world/mutation-survivors.tsv). The automatic tool cannot by
+itself distinguish a compiler rejection from a behavioral failure.
+
+[observed] Resource checkpoint traces cover five original cases and
+one seed. The 33 captures and 35 restore lists agree on all three K
+test arms and Wasm, including all 42 deferred references. Four tests
+passed and 19 targeted mutations failed. The new adapter supplies
+identity tokens only while both owners are pinned. K compacts a loan
+of five words per resource into ordered writes of four words per changed
+slot. The temporary host Vec adds an allocation on nonempty worlds.
+K chooses the writes, marks and digest options. Rust still owns type
+erasure, the Rc lifetimes and invoking destructors. Integration of this
+version needs a new check.
+
+[observed] The first small map replay calls the existing Pages
+numeric implementation. Its two tests compare old values, iteration
+and release as well as contents. All 242 operations matched in three
+arms and Wasm. Twelve mutations changed results on Wasm. No interpreter
+for Rust unsafe code was involved. The [World notes](world/NOTES.md)
+describe the remaining miri.rs scope.
+
+[observed] Saved column selection is separate from decoding. The new
+selector finds physical slots in a sorted id directory, rejects an
+engine writer, and handles the default and custom schemas in 92 Rust
+observations. Two tests passed all three arms, Wasm matched and 11
+edits failed tests. The bridge adds one lazy metadata allocation to
+the immutable Rust schema on the first staged write. A registered
+payload still uses its real Rust decoder and store. Full integration
+of these additions is pending.
+
+## Seventeen group directories at d45a2a5d3
+
+[observed] The earlier 108-source join on 378c10b8 passed native and
+freestanding Wasm with 4,100 of 7,666 sites approved per target. The
+next merge adds two runnable groups and four planning directories.
+Reader, codec and shape appear once. The record probe still accepts
+17 of 49 layouts. The shared file digest has not changed.
+
+[observed] The first ledger refresh stopped at the Pose file
+hier/affine.rs. All 166 Rust files at fa6a2bcc end in a newline and
+each wc -l value is one below the corresponding brief count. Pose,
+Queue, Views and Archives used these newline counts throughout.
+The aggregate checks for a uniform convention within each group and
+can verify all lengths directly with RUST_TREE. Views names the Exact3
+pin rust. Planning-only groups must have only untouched rows and no
+check.sh until they include evidence. None receives a nonzero rung.
+
+[observed] Verification of the 112-source production join stopped at
+tree/batch.lsrk:114 with LSR0105, expected u64 and found GcPoseCount.
+A second caller in tree/frames.lsrk:57 converted the entire record.
+In a disposable joined source I checked the batch overflow flag before
+using count and projected count for the zero-based frame charge.
+Both targets verified on 378c10b8 with 4,213 of 7,831 sites approved
+and 3,618 residual. Both release builds passed, with 504,604 Wasm
+bytes. The group owns these changes. No test or coverage claim uses
+the scratch build. The new diagnostic helper mapped the failed JSON
+back to the correct path and line in the manifest.
+
+[observed] The registered write bridge at 68cf10553 switches Rust
+Slot from two independent mark and hash cells to a single generated
+GcResourceStamp. K chooses when to copy on first write and when to
+publish relative to release, including the deliberate early-drop
+control. A focused 28-test native adapter run and a 151-event Rust
+replay in four three-arm tests and Wasm passed. The replacement test
+caught the real destructor panic and checked the next cache lookup.
+Sixteen targeted mutations failed. The additional kmutate pass
+refused 40 of 41 and accepted an unused argument change documented
+in world/mutation-survivors.tsv. The full root rerun is outstanding.
+
+[observed] World now uses gs_listed_slot from game/store at 887c49379.
+The [vendored excerpt](world/vendor/game/store/base/listed_slot.lsrk)
+copies that function with its declaration and contract unchanged.
+The rest of base/component.lsrk includes an unrelated entity codec.
+The new K resource directory uses a slot for content membership and
+a type id for paged callbacks, preserving registration order. The
+adapter builds two temporary vectors of widened numbers at construction
+and retains one list/base vector per Resources instance. Rust retains
+typed names and callbacks. The original content allocation tests passed
+in a focused integrated run. The cost of those extra arrays is unmeasured.
+
+[observed] Five Rust fixtures including the seed gave 23 bindings and
+75 slot queries. Three three-arm tests and Wasm matched, with 13
+targeted changes refused. The focused runtime adapter passed 18 paged
+and scratch tests (one ignore), 21 content tests and three seeded cases.
+Lean approved 670/1,229 sites for the World library on both targets.
+The complete crate and Drift run remains pending.
+
+## Merge 57ddbe47c
+
+[observed] The lead launched a clean 118-source check on 378c10b8.
+The native import experiment still accepts 17 of 49 shared records.
+The production verification stopped at tree/batch.lsrk:114:4 with
+LSR0105, expected u64 and found GcPoseCount. The generated offset moved
+to line 11624. The prelude and two new sequence sources introduce
+no duplicate declarations. The independent checks still run after
+this failure. The seven-group combined receipt remains historical.
+
+[observed] The new Pages receipt withdraws eleven rung 3 claims. Its
+development suite reports Bun 1.4.2 below 1.4.5 in the registration
+test. Release reports zero copies against 16 at cow_paging_020.rs:101
+on the integrated build, also reproduced on stock Rust by Pages.
+These results lower the aggregate to 39 highest-rung-3 rows.
+
+[observed] The test-only [owned row model](world/owned.lsrk) matched
+372 events on the 378c10b8 compiler. All three native tests passed,
+the Wasm loop matched, and 19 targeted edits failed. The Rust observer
+retains a pointer comparison as a boolean while both rows are live.
+The replay compares row locations after detach and accounts for every
+cloned or inserted value through either explicit removal or final
+release. This bounded case uses 4 KiB of payload pages and 36 bytes
+of metadata. Allocation behavior for longer strings, unbounded stores
+and general Rust destructors is outside the experiment. No production
+join changes. The miri.rs row stays partial.
+
+[observed] The new [scratch proof driver](world/proof.lsrk) takes
+six u64 words and requests each action from the caller. Rust keeps
+the histories, callback bodies and unwind guards. K now controls the
+order of capture, reset, stepping and hashing, the first divergent
+tick and the release of both shadows. The fixed trace is 509 events
+across 14 proof calls, including two empty calls and seven mismatches.
+Both three-arm tests and the Wasm replay passed. Twenty-one targeted
+mutations failed tests. The integrated adapter passed 19 focused
+tests, one ignored. This is a new round trip for each operation and a
+48-byte control loan. Its cost has not been measured. The full World
+receipt predates this change.
+
+[observed] The new [liveness projection](world/liveness.lsrk) supplies
+Pages with tagged generations. The EntityMap test joins the two actual
+owners. It compares all 104 operations on the original reused-index
+case and five generated worlds. Seven tests passed all native arms.
+Wasm matched the bytes, digests and removals. Each map load is separate
+from the live map, and all K pages return to the pool. The original
+test still relies on the Rust Sim to verify the whole save.
+
+[observed] All ten EntityMap edits failed a K test. In particular,
+comparing just the live bit retained a stale key, and omitting the
+out-of-range branch admitted an invalid index.
+
+[observed] Three existing K operations in [boundary.lsrk](world/boundary.lsrk)
+now have generated native entry points. The edit parameter passes
+GcBoundary by exclusive reference. The adapter lends a per-schema hook
+presence table on each request. The no-hook fast path stays unchanged.
+The previous resource trace still passes five three-arm tests. The
+World library built on both targets with 697/1,262 sites approved
+on Wasm. The hook table costs a byte per capability plus the vector
+header and its lazy initialization cell. Rust owns typed access,
+store freezing, payload execution and propagation of a panic.
+
+[observed] The boundary adapter passed 19 tests with one upstream
+ignore. Each of the three original boundary cases ran. The write
+refusal preserved its panic text and the armed destructor observed
+zero releases during unwind. These tests run against the World
+library by itself. The 120-source root build on 378c10b8 still fails
+at tree/batch.lsrk:114:4 with LSR0105, expected u64 and found GcPoseCount.
+
+[observed] A capability can expose effects through as_any.
+Precomputing the type table visits entries that Rust never visits.
+The [K search](world/capabilities.lsrk) therefore asks for one
+comparison at a time and stops on the first match. A writer uses
+shared probes before the final exclusive downcast. Rust retains
+the typed objects, downcasts and panic. The registration count
+must fit u32. Four cases gave 102 searches with 62 misses.
+The isolated adapter emitted the same probe and access sequence,
+including repeated types. The library compiled for native and
+Wasm with 698 of 1,264 sites approved on Wasm.
+
+[observed] The [resource word](world/access.lsrk) adds eight bytes to
+each typed slot. The K open and close transitions serve the bounded
+Counter pool and the typed adapter. The backing RefCell still protects
+Rust references and reports conflicts with non-game borrows. Reading
+takes one K call, writing two including a preflight before slot lookup.
+Each successful guard makes a final K call on release. The world
+restriction takes precedence even for an unregistered resource. On
+2f0700f0 the focused World build produced 87,217 Wasm bytes, 697
+of 1,264 sites approved. Unwinding two shared readers then a writer
+left the last value visible and allowed another writer to enter.
+
+[observed] On 2f0700f0 the layout probe still admitted 17 of 49
+records. A Tick passed to and returned from a second module now
+passed a native three-arm test and both explicit target builds.
+Each consumer imports the type directly. The shared source hash
+stayed fixed. The [base replay](oracle/base/replay.py) now uses six
+shared layouts including GcBlockResult. The initial block check
+reported LSR0102 for GC_BLOCK_OK, GC_BLOCK_RAW, GC_BLOCK_INVALID
+and GC_BLOCK_FULL. Projecting the four original constants alongside
+the type import fixed it. One Rust roll, three block vectors and all
+18,545 supplementary addresses passed across five three-arm tests.
+The first 8,903-address consumer also built on Wasm with 118 of 161
+sites approved. Its calls to gc_draw now return a record across
+files. The full crate still needs a join for 32 other layouts and
+sums. See [the build instructions](PLAN.md#native-imports-and-portable-builds).
+
+[observed] Merge 9a723f226 replaced the two stale Tree composition
+callers. On 2f0700f0 the 143-source join verified with Lean on both
+targets, approving 4,875 of 8,973 sites on each. There are 17 group
+checks. The aggregate derives its counts from the plan and the
+authoritative group rows. Removing coverage.csv from a scratch copy
+reproduced both the combined source and the 166 rows byte for byte.
+Archives calls its second rung differential. Its receipt records
+three tests, 32 recorded observations, 177 Wasm prefix cases and
+four mutations. The initial ledger reader rejected that alternate
+key. The new reader checks all four counts and the replay command.
+Motion's six claims now use rung 1. The combined check is pending.

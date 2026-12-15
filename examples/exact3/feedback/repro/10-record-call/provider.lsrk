@@ -1,0 +1,4 @@
+// Imported by app.lsrk in this directory.
+from "fields.lsrk" import MdCur
+pub fn md_pos(c: MdCur) -> u32:
+	return c.pos

@@ -1,0 +1,131 @@
+// One browser instance. m[0..4] scratch, [4..7] published lengths of
+// number input, events and text. Requests [7..10] give slot, copy count
+// and new capacity in elements. Unpublished host storage can be retried.
+fn wm_grow(edit m: Slice[u64], slot,old,need: u32) -> u64:
+	m[7]=as_u64(slot)
+	m[8]=as_u64(old)
+	m[9]=as_u64(need)
+	if old<0x40000000 and old*2>need: m[9]=as_u64(old)*2
+	return WM_INVALID
+
+fn wm_cast(raw: u64) -> u64:
+	let x=f64_from_bits(raw)
+	if not (x>0.0): return 0
+	if x>=18446744073709551616.0: return WM_INVALID
+	if x>=9223372036854775808.0: return 0x8000000000000000|as_u64(f64_to_i64_sat(x-9223372036854775808.0))
+	return as_u64(f64_to_i64_sat(x))
+
+fn wm_constant(i: u64) -> u64:
+	return f64_to_bits(motion_gesture_constants(as_u32(i)))
+
+fn wm_reply(edit m: Slice[u64],op: u32,b: Slice[u64],n: u32,edit events: Slice[u64]) -> u64:
+	let ok=b[0]==1
+	if op==10 or op==11:
+		if not ok: return 0
+		if op==10:
+			m[0]=b[2]
+			m[1]=b[3]
+		else:
+			m[0]=b[3]
+			m[1]=b[4]
+			m[2]=b[5]
+			m[3]=f64_to_bits(wm_unsigned(b[2]))
+		return f64_to_bits(wm_unsigned(b[1]))
+	if op==15 or op==21:
+		m[0]=b[1]
+		m[1]=b[2]
+		return 0
+	if op==16 and b[0]>1: return 2
+	if op==17:
+		if not ok: return 0
+		m[0]=wm_number(as_u32(b[2]))
+		return f64_to_bits(wm_unsigned(b[1]))
+	if op==18:
+		if not ok: return 0
+		return as_u64(n-1)
+	if op==19 or op==32 or op==35: return b[1]
+	if op==30 or op==31:
+		if not ok or n<2: return 0
+		return b[1]
+	if op>=33 and op<=37:
+		m[5]=0
+		if not ok: return 0
+		let rows=b.tail(1).take(n-1)
+		let size=wm_encode(events: rows,edit dst: events)
+		if size==MOTION_NONE: return 0
+		m[5]=as_u64(size)
+		return as_u64(wm_status(rows))
+	return wm_flag(ok)
+
+@export_abi
+fn wm_abi(edit s: Slice[u64],edit m: Slice[u64],raw: Slice[u64],edit text: Slice[u8],edit hits: Slice[u64],edit events: Slice[u64],edit ops: Slice[u64],edit reply: Slice[u64]) -> u64:
+	let op=as_u32(raw[0])
+	let id=raw[1]
+	if op==40:
+		if id>as_u64(text.len): return wm_grow(edit m:,slot: 1,old: text.len,need: as_u32(id))
+		let count=as_u32(id)
+		for j in 0..<count:
+			text[j]=0
+		m[6]=id
+		return 1
+	if op==41:
+		if id>64: return 0
+		let count=as_u32(id)
+		for j in 0..<count:
+			hits[j]=0
+		m[4]=id
+		return 1
+	if op==42: return m[as_u32(id&3)]
+	if op==43: return m[5]
+	if op==44: return wm_constant(id)
+	if s.len<WM_HEADER: return wm_grow(edit m:,slot: 0,old: s.len,need: WM_HEADER)
+	if s[1]==0: s[1]=1
+	var a: FixedArray[u64, 80]=fixed_new()
+	for i in 0..<17:
+		a[i]=raw[i]
+	if (op>=1 and op<=7) or (op>=10 and op<=17): a[1]=wm_cast(id)
+	if op==30 or op==31 or op==32 or op==37:
+		let node=wm_node_from_f64(f64_from_bits(id))
+		if node==WM_INVALID:
+			if op==32: return 63
+			if op==37: m[5]=0
+			return 0
+		a[1]=node
+	if op==30:
+		if a[3]==1:
+			if wm_property(as_u32(a[4]))==MOTION_NONE or a[6]==0 or a[6]>m[4]: return 0
+			let n=as_u32(a[6])
+			for i in 0..<n:
+				a[7+i]=hits[i]
+		if a[3]==2 and wm_direction(as_u32(a[4]))==MOTION_NONE: return 0
+	if op==33:
+		m[5]=0
+		if wm_phase(as_u32(a[3]))==MOTION_NONE: return 0
+		if a[3]==0:
+			if a[8]>m[4]: return 0
+			let n=as_u32(a[8])
+			if not wm_decode_hit_chain(a: hits.take(n),edit dst: a.as_mut_slice().tail_mut(9)): return 0
+		else: a[8]=0
+	if op==38:
+		a[0]=33
+		a[2]=s[57]
+		a[3]=3
+		a[6]=0x7ff0000000000000
+		a[7]=a[6]
+	if op==36 and id==0: return 0
+	var len=0
+	if op==1 or op==31:
+		if op==31 and a[2]>m[6]: return 0
+		len=as_u32(a[2])
+	if op==18:
+		if ops.len<2: return wm_grow(edit m:,slot: 2,old: ops.len,need: 256)
+		let n=wm_call(edit s:,a: a.as_slice(),text: text.take(0),edit b: ops)
+		if n==0: return wm_grow(edit m:,slot: 2,old: ops.len,need: as_u32(ops[1]))
+		return wm_reply(edit m:,op:,b: ops,n:,edit events:)
+	if reply.len<2: return wm_grow(edit m:,slot: 3,old: reply.len,need: 256)
+	// Rust slices IO directly for transitions. A length past the loan traps.
+	let n=wm_call(edit s:,a: a.as_slice(),text: text.take(as_u32(m[6])).take(len),edit b: reply)
+	if n==0:
+		if reply[1]>as_u64(reply.len): return wm_grow(edit m:,slot: 3,old: reply.len,need: as_u32(reply[1]))
+		return wm_grow(edit m:,slot: 0,old: s.len,need: as_u32(reply[0]))
+	return wm_reply(edit m:,op: as_u32(a[0]),b: reply,n:,edit events:)

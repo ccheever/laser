@@ -1,0 +1,70 @@
+"""Summarize successful gates and preserve failed integration checks."""
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import sys
+
+s = Path(sys.argv[1])
+piece = Path.cwd().name == 'piece-table'
+
+
+def read(name):
+    return (s / name).read_text()
+
+
+def load(name):
+    return json.loads(read(name))
+
+
+def suites(name):
+    log = read(name)
+    counts = re.findall(r'^test result: \S+ (\d+) passed; (\d+) failed;', log, re.M)
+    assert counts, log[-500:]
+    return dict(suites=[dict(passed=int(p), failed=int(f)) for p, f in counts if int(p)+int(f)],
+                passed=sum(int(p) for p, _ in counts),
+                failed=sum(int(f) for _, f in counts),
+                failures=re.findall(r'^test (.*?) \.\.\. FAILED$', log, re.M))
+
+
+def sites(approved, total):
+    return dict(approved=approved, total=total, residual=total-approved)
+
+
+build = load('build.json')
+assert build['ok'] and build['verification_mode'] == 'lean4'
+verified = {}
+for target in ['native64', 'wasm32']:
+    v = load(target+'.json')
+    verified[target] = dict(approved=v['lean_approved_sites'], total=v['lean_total_sites'],
+                            residual=v['lean_total_sites']-v['lean_approved_sites'])
+    assert v['ok'] and v['certify_ok'] and v['verification_mode'] == 'lean4'
+wasm = re.search(r'LEAN\s+(\d+)/(\d+)', read('wasm-build.log'), re.I)
+test = load('replay.log')
+assert test['ok'] and not test['failed'] and len(test['arms']) == 3
+count = int(read('wasm.log').split()[0])
+assert count == test['passed']
+mutations = load('mutations.json')
+assert mutations and all(m['refused'] for m in mutations)
+integrated = suites('integrated.log')
+integrated.update(command='bash oracle/adapter/'+('governs.sh' if piece else 'run.sh'),
+                  dependent='exact-governs' if piece else 'exact-op', exit_code=int(sys.argv[2]))
+if piece:
+    integrated.update(stock=suites('stock.log'), control='bash oracle/adapter/governs.sh stock')
+data = dict(rustc=os.environ['RUSTC_VERSION'], compiler_pin=os.environ['COMPILER_PIN'], exact3_pin=os.environ['EXACT_PIN'],
+            host=platform.platform(), command='bash check.sh', rungs={
+    '1': dict(commands=['laser build port.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libport.a --json',
+                         'laser verify port.lsrk --lean --target={native64,wasm32} --json',
+                         'laser build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o port.wasm'],
+              targets_verified=2, verified_port=verified, native_port=sites(build['lean_approved'], build['lean_total']),
+              wasm_replay=sites(*map(int, wasm.groups()))),
+    '2': dict(commands=['(cd oracle && bash rust.sh)', 'bash oracle/harvest.sh', 'python3 oracle/join.py "$s"',
+                         'laser test replay.lsrk --target=native64 --json', 'python3 oracle/mutate.py "$s"',
+                         'bash oracle/run.sh', 'node oracle/wasm.js port.wasm'],
+              reference=suites('reference.log'), vectors=len(read('vectors').splitlines()),
+              passed=test['passed'], arms=test['arms'], wasm_passed=count,
+              additional_native=read('native.log').splitlines(), refused=len(mutations),
+              mutations=[m['name'] for m in mutations]),
+    '3': integrated})
+(s/'evidence.json').write_text(json.dumps(data, indent=2)+'\n')

@@ -67,38 +67,98 @@ fn jv_write(edit buf: Arena[u8], t: Arena[JvNode], pool: Arena[u8], root: u32) -
 
 // A one-byte discriminator before the payload distinguishes JSON from
 // diagnostics even for callers which cannot accept a K record result.
-@export_abi
-fn jv_json(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+fn jv_json_to(s: Slice[u8], edit buf: Arena[u8]) -> bool:
 	var t: Arena[JvNode]=arena_new(0)
 	var pool: Arena[u8]=arena_new(0)
-	var buf: Arena[u8]=arena_new(0)
-	var c=JvCursor(at: 0, back: 0)
+	var c=JvCursor(native: false, at: 0, back: 0)
 	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
-	if e==JV_END: return JV_END
+	if e==JV_END: return false
 	if e!=0:
-		if not buf.push(1): return JV_END
-		if not jv_error_text(edit buf:, s:, c:, code: e): return JV_END
+		if not buf.push(1): return false
+		if not jv_error_text(edit buf:, s:, c:, code: e): return false
 	else:
-		if not buf.push(0): return JV_END
-		if not jv_write(edit buf:, t:, pool:, root: 0): return JV_END
-	return jv_flush(buf:, edit dst:)
-
-fn jv_check_json(s, want: Slice[u8]) -> bool:
-	var dst: FixedArray[u8, 512]=fixed_new()
-	let n=jv_json(s:, edit dst: dst.as_mut_slice())
-	if n!=want.len: return false
-	for i in 0..<n:
-		if dst[i]!=want[i]: return false
+		if not buf.push(0): return false
+		if not jv_write(edit buf:, t:, pool:, root: 0): return false
 	return true
 
 @export_abi
-fn test_jv_members() -> bool:
-	return jv_check_json(s: b"{\"b\":1,\"a\":2,\"b\":3,\"c\":{\"z\":1,\"y\":2,\"z\":3},\"a\":4}", want: b"\x00{\"a\":4,\"b\":3,\"c\":{\"y\":2,\"z\":3}}")
+fn jv_json(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_json_to(s:, edit buf:): return JV_END
+	return jv_flush(buf:, edit dst:)
 
-@export_abi
-fn test_jv_damage() -> bool:
-	return jv_check_json(s: b"[1,]", want: b"\x01trailing comma at line 1 column 4")
 
-@export_abi
-fn test_jv_document() -> bool:
-	return jv_check_json(s: b" [ true, null, \"\\ud83d\\ude00\", -0,1.25 ]", want: b"\x00[true,null,\"\xf0\x9f\x98\x80\",-0.0,1.25]")
+fn jv_or_null(t: Arena[JvNode], id: u32) -> JvNode:
+	if id==JV_END: return jv_node(JV_NULL)
+	return t[id]
+
+fn jv_as_i64(v: JvNode) -> bool:
+	return v.tag==JV_NEG or (v.tag==JV_POS and v.bits<=0x7fffffffffffffff)
+
+fn jv_as_u64(v: JvNode) -> bool:
+	return v.tag==JV_POS
+
+fn jv_as_f64(v: JvNode) -> bool:
+	return v.tag==JV_POS or v.tag==JV_NEG or v.tag==JV_FLOAT
+
+fn jv_string_node(edit pool: Arena[u8], s: Slice[u8]) -> JvNode:
+	var v=jv_node(JV_STR)
+	v.off=pool.len
+	v.count=s.len
+	if not jv_valid(s:, start: 0, n: s.len) or not jv_append(edit buf: pool, s:): v.tag=JV_END
+	return v
+
+// New nodes are detached. Replacing one returns the old handle, so a
+// caller can still read the removed subtree until the store is released.
+fn jv_insert(edit t: Arena[JvNode], edit pool: Arena[u8], root: u32, key: Slice[u8], v: JvNode, edit old: u32) -> u32:
+	var obj=t[root]
+	if obj.tag==JV_NULL: obj.tag=JV_OBJECT
+	if obj.tag!=JV_OBJECT or v.tag==JV_END: return JV_END
+	var child=v
+	child.key=pool.len
+	child.size=key.len
+	child.parent=root
+	if not jv_valid(s: key, start: 0, n: key.len) or not jv_append(edit buf: pool, s: key): return JV_END
+	var prev=JV_END
+	var p=obj.first
+	let count=obj.count
+	old=JV_END
+	for i in 0..<count:
+		let x=t[p]
+		let order=jv_key(pool:, a: x, b: child)
+		if order==0:
+			old=p
+			p=x.next
+			break
+		if order>0: break
+		prev=p
+		p=x.next
+	child.next=p
+	let id=t.len
+	if not t.push(child): return JV_END
+	if child.tag==JV_OBJECT or child.tag==JV_ARRAY:
+		var item=child.first
+		let n=child.count
+		for i in 0..<n:
+			let member=t[item]
+			t[item].parent=id
+			item=member.next
+	if old==JV_END:
+		obj.count=obj.count+1
+	else:
+		let removed=old
+		t[removed].next=JV_END
+		t[removed].parent=JV_END
+	if p==JV_END: obj.last=id
+	if prev==JV_END:
+		obj.first=id
+	else:
+		t[prev].next=id
+	t[root]=obj
+	return id
+
+fn jv_ensure(edit t: Arena[JvNode], edit pool: Arena[u8], root: u32, key: Slice[u8]) -> u32:
+	let found=jv_get(t:, pool:, id: root, key:)
+	if found!=JV_END: return found
+	var old=JV_END
+	return jv_insert(edit t:, edit pool:, root:, key:, v: jv_node(JV_NULL), edit old:)

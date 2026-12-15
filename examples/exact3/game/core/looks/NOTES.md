@@ -1,0 +1,35 @@
+# Looks integration
+
+Append join after base, motion, content and their dependencies.
+The frozen GcOwner has a
+key range into canonical bytes. The view and frame owners must keep that
+range alive while the row or log entry is visible. GcPhase is constructed
+from checked 16-bit phase words. Content supplies a sorted typed bake
+directory. Its payload slots do not identify projection shapes or hold
+runtime claims.
+
+## Joining the session
+
+Use gc_looks_default for each store. Lend persistent u64 rows (10 words
+per slot), log (8 per entry), u32 sorted slot indices and a u32 free
+stack. A GcLooksKey span refers to immutable canonical bytes. Keep the
+same loans and their contents through the batch. Supply a distinct
+ten-word scratch entry for each staged edit. Values must be interned by
+the game's equality rule. Each occurrence transfers a claim. Use
+gc_looks_prepare, gc_looks_stage for declarations then removals, and
+gc_looks_publish. If preparation fails, gc_looks_abort yields those claims
+in reverse order. gc_looks_retire transfers one at a time and advances
+before drop. Retry after a failed drop. Reserve at least two releases per
+edit. The frame must reserve its projection, deadline, dependency and
+break deltas first. Publish the detached projection together with the
+row root. Call gc_looks_restart_step on begin, clear and restore.
+
+## For the lead
+
+The ff3c572c and d45a2a5d3 handoffs accept this contract. No shared
+record changes requested. Frames needs to supply a stable
+interned u64 token with one claim per declaration and release the
+returned token after each gc_looks_retire. The current specialization
+compares tokens. A producer whose equality can change under a shared
+reference must supply the comparison instead. Content must assign unique
+shape IDs under Data shape equality, independent of capacity.

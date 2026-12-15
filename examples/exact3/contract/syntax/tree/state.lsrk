@@ -1,0 +1,28 @@
+// States admitted by state_of differ from the lexer pseudo vocabulary.
+const CS_STATES: Slice[u8]=b"active\x00hover\x00focus-visible\x00disabled\x00checked\x00"
+const CS_PLACEHOLDER_COLOR: Slice[u8]=b"::placeholder color"
+
+@export_abi
+pub fn cs_part_attr(part, property: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if cs_invalid_utf8(part)!=CS_NONE or cs_invalid_utf8(property)!=CS_NONE: return CS_NONE
+  if part.len>=dst.len or property.len>=dst.len-part.len: return CS_NONE
+  let pos=cs_bytes(edit dst:, pos: 0, src: part)
+  dst[pos]=32
+  return cs_bytes(edit dst:, pos: pos+1, src: property)
+
+@export_abi
+pub fn cs_state_attr(state, property: Slice[u8], edit dst: Slice[u8]) -> u32:
+  return cs_part_attr(part: state, property:, edit dst:)
+
+// Return the separator index. The row can be empty or contain spaces.
+@export_abi
+pub fn cs_state_of(attr: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if attr.len==0 or attr[0]!=58 or cs_invalid_utf8(attr)!=CS_NONE: return CS_NONE
+  for i in 1..<attr.len:
+    if attr[i]==32:
+      let rest=attr.tail(1)
+      let state=rest.take(i-1)
+      if cs_table_index(table: CS_STATES, word: state)!=CS_NONE: return i
+      return CS_NONE
+  return CS_NONE

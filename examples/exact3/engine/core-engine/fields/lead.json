@@ -1,0 +1,79 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "commands": [
+    "laser verify $TMPDIR/lead_fields.lsrk --lean --target=native64 --json",
+    "laser verify $TMPDIR/lead_fields.lsrk --lean --target=wasm32 --json",
+    "laser test $TMPDIR/lead_fields_tests.lsrk",
+    "laser build $TMPDIR/lead_fields_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/lead_fields_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/lead_fields_tests.wasm"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 3748,
+        "residual": 5397
+      },
+      "wasm32": {
+        "approved": 3748,
+        "residual": 5397
+      }
+    },
+    "2": {
+      "lead_fields": {
+        "tests": 220,
+        "wasm_tests": 220,
+        "vectors": 357,
+        "refused": []
+      }
+    }
+  },
+  "passed": true,
+  "order": [
+    "vendor/kernel/schema/types.lsrk",
+    "vendor/base/004/text.lsrk",
+    "vendor/kernel/schema/common.lsrk",
+    "vendor/base/004/fields.lsrk",
+    "vendor/base/004/radix.lsrk",
+    "vendor/base/004/number.lsrk",
+    "vendor/kernel/schema/numbers.lsrk",
+    "vendor/kernel/schema/build/json.lsrk",
+    "vendor/kernel/schema/node.lsrk",
+    "vendor/kernel/schema/paint_order.lsrk",
+    "state/support/prerequisites.lsrk",
+    "state/support/escapes.lsrk",
+    "fields/oracle (selected dependencies)",
+    "fields/vendor/base/004/digest.lsrk",
+    "fields/vendor/engine/core-plan/sites/clock.lsrk",
+    "fields/vendor/engine/core-plan/native/words.lsrk",
+    "types.lsrk",
+    "paint/sides.lsrk",
+    "paint/packing.lsrk",
+    "paint/stacking.lsrk",
+    "paint/stacking_absent.lsrk",
+    "paint/linear.lsrk",
+    "paint/inset.lsrk",
+    "paint/border.lsrk",
+    "state/refusal.lsrk",
+    "state/journal.lsrk",
+    "state/state.lsrk",
+    "state/clock_arm.lsrk",
+    "fields/video.lsrk",
+    "fields/sites.lsrk",
+    "fields/publication_helpers.lsrk",
+    "fields/carried.lsrk",
+    "fields/controls.lsrk",
+    "fields/effects.lsrk",
+    "fields/projection.lsrk",
+    "fields/markdown.lsrk",
+    "fields/sides.lsrk",
+    "engine/lib.lsrk",
+    "engine/lifecycle.lsrk",
+    "engine/queue.lsrk",
+    "engine/launch.lsrk",
+    "engine/run.lsrk",
+    "engine/revision.lsrk"
+  ],
+  "sha256": "f6b2d44a0c8438ee9ebc187ff62cd8d517de429699085ccc47987ba4fd953aa0",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395"
+}

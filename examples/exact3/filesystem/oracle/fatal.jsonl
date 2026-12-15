@@ -1,0 +1,5 @@
+{"op":"get"}
+{"op":"lock","root":"$fixture"}
+{"op":"lock","root":"$fixture","path":"x"}
+{}
+{"op":"names","root":null}

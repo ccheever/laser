@@ -1,0 +1,130 @@
+# Hierarchy
+
+The [group ledger](coverage.csv) distinguishes implemented behavior from the target interface below. The simulation owns the World and the arena loans for one hierarchy. Only tree changes relation rows. Only the store publishes a component write or retires a live generation. A tree operation returns its decision and ordered effects before the caller releases the loans. Unpublished work is disposable on trap.
+
+| Rust in game/core | K interface | State and publication |
+|---|---|---|
+| Links, InHierarchy | GcTreeLinks, gc_tree_place | Tree keeps parent, previous, next, first and last in attachment order. An empty row is absent. Derived membership marks follow placement. |
+| WorldMatrix, Rebuild for WorldPose, WorldMatrix, InHierarchy | GcPoseAffine, gc_pose_affine_columns, gc_tree_rebuild | Tree walks from roots. Pose provides value arithmetic. The store holds only parented derived poses and matrices for shear. |
+| ParentRefused (Dead, ItsOwnParent, Cycle, Singular, NotFinite) | GcParentRefused, gc_tree_message | Caller gets reason and offending handles. Rejection publishes no transform, links or break. |
+| LinkRule (Dead, NotReciprocal, NotAnEnd, NotInItsParentsList, Cycle) | GcLinkRule, gc_tree_message | Validation reports the first offending row and any dead handle before load commits. |
+| HierFault, HierWork | GcHierFault, GcHierWork | Simulation owns the development bit mask in declaration order and eight u64 counters. |
+| Hier, fault, inject, count, work, reset, resume | gc_tree_fault, gc_tree_inject, gc_tree_count, gc_tree_work, gc_tree_reset, gc_tree_resume | Tree owns requests and reusable scratch. Resume releases pending changes. |
+| Epochs, start_over | gc_tree_start_over, gc_tree_apply_breaks | Presentation keeps per-index serials, reset revision and pending breaks outside saves. |
+| World::set_parent, set_parent_keep_world | gc_world_set_parent, gc_world_set_parent_keep_world | Tree checks life, cycle and unchanged parent before any inverse, then publishes edits and queues a break. |
+| World::parent, children, descendants | gc_world_parent, gc_world_children, gc_world_descendants | Borrowed link reads. Depth first excludes the starting entity. |
+| Children, Iterator::next, DoubleEndedIterator::next_back | GcChildren, gc_tree_next, gc_tree_next_back | Cursor owns both remaining ends. Neither operation retains a loan. |
+| World::forge_links | gc_world_forge_links | Development replacement through the same row writer. |
+| Read::parent, children, descendants | gc_read_parent, gc_read_children, gc_read_descendants | Reads records a row dependency for parent and a column dependency for iteration. |
+| Read::pose_epoch, epochs_start_over | gc_read_pose_epoch, gc_read_epochs_start_over | Epoch and life dependencies for an index, reset for the strict revision test. |
+| World::pose_now | gc_world_pose_now | Tree folds current local transforms up to the root. No value without a local. |
+| Read::poses_marked | gc_read_poses_marked | Store lends ordered presence marks. Reads observes WorldPose and lives. |
+| collect, seeded_exit, place, union | gc_tree_collect, gc_tree_seeded_exit, gc_tree_place, gc_tree_union | Tree owns dirty indices, sorted merge cursors, comparison charges and placement effects. |
+| links, propagate, despawn, changed_subtrees | gc_tree_links, gc_tree_propagate, gc_tree_despawn, gc_tree_changed_subtrees | Tree reduces dirty roots and break roots independently. Despawn retires in reverse preorder. |
+| relation, check | gc_tree_relation, gc_tree_decode, gc_tree_check | Detached run and row storage belongs to the load. Validation scratch is proportional to the saved rows. |
+
+## Ownership and limits
+
+Tree has two consumers. In the joined World specialization,
+`gc_tree_change` reserves moved and break capacity before splicing the
+links or committing a Transform. Status 9 requests a bigger loan or the
+end of staging. The owner lends five u64s per relation, one u32 epoch,
+24 u32s per derived row, and scratch. A derived row starts with pose,
+matrix, membership and two mark flags, then holds ten pose words, one
+matrix flag and twelve matrix words. A discarded subtree releases its
+descendants before their parent. Caller storage is reusable. The step
+consumes sorted sets and reserves scratch before writing. A failed
+reservation leaves the uncommitted prefix disposable.
+
+The second consumer is the Rust World with the real generic store.
+The [adapter](oracle/adapter) passes typed observations into K at run
+time and applies the returned effects. K holds the operation, progress,
+charge, growth request and next index. It chooses the order of work
+and publication. Each completed request resumes the K driver. A caller
+that stops before publication discards its candidate and its loans.
+
+| Request | K decision | Rust effect |
+|---|---|---|
+| gc_tree_scan, gc_tree_placement | Stop at the last relevant page, request masks by word, advance both merge positions, charge, place or remove | Lend marked Transform words and masks, observe life and membership, publish the requested component |
+| gc_tree_presence, gc_read_poses_marked | Stop or resolve an index and emit the presence bit | Pull the typed revision stream and resolve the current generation |
+| gc_tree_tick | Probe, release early, sort, collect, merge, reduce, walk, charge, write, place and release | Execute each request with the simulation's scratch loans and column handles |
+| gc_tree_report | Select serial, reduction, subtree order and report position | Resolve live handles and pass each report to presentation |
+| gc_tree_restore | Select the sink and roots, complete walks before publication, recompose if requested | Query Links, stage rows and insert the requested typed values |
+| gc_tree_feed, gc_tree_chain | Select revision streams, reduce roots, follow parents and fold transforms root first | Supply marked indices and requested parent or local values |
+
+The generic store owns column iteration, component lifetimes, publication,
+revisions and borrows. Rust lends growable memory, converts entity and
+pose records and supplies the presentation sink. The old-step comparison
+remains under cfg(test). K's standalone World specialization covers empty
+and Transform bundles. It owns companion storage on caller loans.
+The complete integrated port still depends on the other groups for those
+typed World and store services in an all-K application.
+
+For differential floating point comparisons, any two NaNs agree.
+Every other value, including signed zero, must have identical bits.
+Packed World words canonicalize NaNs. Live pose output uses an f32 loan
+so that the unchanged Rust tests can examine the arithmetic result.
+
+## Reproduction
+
+Use the environment in [PORTING](../../../PORTING.md) and the pinned
+Exact3 tree as RUST_TREE. Its game subdirectory is the workspace.
+K_PIN supplies the actual compiler commit. The script prints a new
+work directory under CARGO_TARGET_DIR. Python, Node, the pinned Rust
+toolchain, a populated offline registry and the workspace version of
+Bun are needed for the full check.
+
+* `./check.sh build` needs no Rust checkout. It verifies and builds the
+  production join on native64 and wasm32. The order is base/join,
+  base/data.join, world/join, pose/join, then [join](join).
+* `./check.sh` regenerates the vectors, checks the committed bytes,
+  compares the complete hierarchy test list in both runs and exercises
+  the native library via the unchanged core and camera tests. It writes
+  [evidence.json](evidence.json) after success. The separate hierarchy
+  run includes normally ignored cases and overlaps the core count.
+  The check also generates one million single-row and one million
+  multi-run inputs, comparing result, error, reader progress and work.
+  It runs the public read probe against both crates. Each ABI entry
+  needs a successful call and a separate test that skips it. The
+  receipt distinguishes a changed result from a missing call.
+* `./check.sh replay` stops after writing replay.json in the printed
+  work directory. It omits the integration overlay and leaves the
+  checked-in receipt alone.
+* `./check.sh bench` measures alternating child reads over the same
+  Forest, including each ABI crossing. The optimized processes run in
+  alternating order. One warmup pair precedes seven recorded pairs.
+  The command checks each checksum and reports nanoseconds and peak KiB.
+* For the separate randomized mutation sweep, use the directory printed
+  by the full check as WORK. Run
+  `oracle/faults.sh "$WORK" api.lsrk validate.lsrk copy.lsrk hier.lsrk roots.lsrk frames.lsrk world.lsrk batch.lsrk error.lsrk`.
+  This invokes kmutate on each implementation with seed 1 and eight
+  edits per file. The private type projection and unchanged upstream
+  index are excluded. Results go to WORK. The ordinary check reproduces
+  the formerly surviving changes using the recorded lines from both sweeps.
+
+## Size and evidence
+
+The 15 rows in the ledger cover 4,885 Rust lines. The four source files
+account for 1,394 lines.
+All 11 test files have replays. Three of them require separate vectors
+for computations that bypass hierarchy code in the integrated tests.
+
+The following counts use physical lines, including comments and blanks.
+Only the top-level implementation is Tree's production code. The adapter,
+oracle, checks and unchanged dependency snapshots earn no coverage.
+
+| Files | Lines |
+|---|---:|
+| Tree K including the private index declaration | 1,502 |
+| Vendored game/data and game/math snapshots | 1,395 |
+| Rust harness and benchmark in oracle | 562 |
+| Private K probes and vector drivers in oracle | 721 |
+| Python, Node and shell harness including check.sh | 486 |
+| Rust transport and generic store drivers in oracle/adapter | 814 |
+| Python overlay and integration runner in oracle/adapter | 424 |
+
+[Research](research.md) records the cases, mutation sample, failures
+and limits of the timing comparison. The raw sample in
+[oracle/sample.tsv](oracle/sample.tsv) predates the initial private
+probes. [oracle/sample3.tsv](oracle/sample3.tsv) records the new sweep. Two equivalent edits are listed in
+[mutation-survivors.tsv](mutation-survivors.tsv).

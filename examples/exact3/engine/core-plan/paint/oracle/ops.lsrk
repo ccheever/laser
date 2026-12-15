@@ -1,0 +1,79 @@
+fn cp_paint_check_op(code,a,b,sub,field,tag,x,y,mask: u32) -> bool:
+	var op: FixedArray[u32,6]=fixed_new()
+	if cp_paint_op(code:, a:, b:, sub:, edit op: op.as_mut_slice())!=0: return false
+	if op[0]!=field or op[1]!=tag or op[2]!=x or op[3]!=y or op[4]!=mask or op[5]!=code: return false
+	var dst: FixedArray[u32,144]=fixed_new()
+	return cp_paint_apply_scalar(edit dst: dst.as_mut_slice(), op: op.as_slice(), width: 0x42c80000, height: 0x43480000, font: 0x41800000)
+
+@export_abi
+pub fn test_cp_paint_geometry() -> bool:
+	var dst: FixedArray[u32,144]=fixed_new()
+	var op: FixedArray[u32,6]=fixed_new()
+	if cp_paint_op(code: 13, a: 0x41200000, b: 0, sub: 4, edit op: op.as_mut_slice())!=1: return false
+	if cp_paint_op(code: 13, a: 0x41200000, b: 0, sub: 1, edit op: op.as_mut_slice())!=0: return false
+	if not cp_paint_apply_scalar(edit dst: dst.as_mut_slice(), op: op.as_slice(), width: 0x42c80000, height: 0x43480000, font: 0): return false
+	if dst[115]!=0x41200000 or dst[116]!=0x41a00000: return false
+	if cp_paint_op(code: 12, a: 0x40000000, b: 0, sub: 0, edit op: op.as_mut_slice())!=0: return false
+	if not cp_paint_apply_scalar(edit dst: dst.as_mut_slice(), op: op.as_slice(), width: 0, height: 0, font: 0x41800000): return false
+	if dst[112]!=0x42000000 or dst[113]!=0x42000000: return false
+	if cp_paint_op(code: 17, a: 0x42480000, b: 0x41200000, sub: 1, edit op: op.as_mut_slice())!=0: return false
+	if not cp_paint_apply_scalar(edit dst: dst.as_mut_slice(), op: op.as_slice(), width: 0x42c80000, height: 0x43480000, font: 0): return false
+	return dst[61]==0 and dst[62]==0xc2b40000
+
+@export_abi
+pub fn test_cp_paint_presence() -> bool:
+	var change: FixedArray[u32,4]=fixed_new()
+	var op: FixedArray[u32,6]=fixed_new()
+	if cp_paint_op(code: 0, a: 12, b: 0, sub: 0, edit op: op.as_mut_slice())!=0: return false
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=0: return false
+	if change[0]!=7 or change[1]!=0: return false
+	if cp_paint_op(code: 5, a: 5, b: 0, sub: 3, edit op: op.as_mut_slice())!=0: return false
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=0: return false
+	return change[0]==11 and change[1]==4 and change[2]==5
+
+@export_abi
+pub fn test_cp_paint_projection() -> bool:
+	var change: FixedArray[u32,4]=fixed_new()
+	var op: FixedArray[u32,6]=fixed_new()
+	if cp_paint_op(code: 3, a: 10, b: 42, sub: 3, edit op: op.as_mut_slice())!=0: return false
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=0: return false
+	if change[0]!=34 or change[3]!=42: return false
+	if cp_paint_op(code: 22, a: 257, b: 0, sub: 0, edit op: op.as_mut_slice())!=0: return false
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=0: return false
+	if change[0]!=19 or change[2]!=1: return false
+	if cp_paint_op(code: 27, a: 511, b: 0, sub: 0, edit op: op.as_mut_slice())!=0: return false
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=0: return false
+	if change[0]!=30 or change[2]!=255: return false
+	op[0]=33
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=1: return false
+	op[0]=30
+	op[5]=33
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=1: return false
+	op[5]=27
+	op[1]=11
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=1: return false
+	return cp_paint_pivot(extent: 0x43480000, bits: 0x42480000, relative: true)==0
+
+@export_abi
+pub fn test_cp_paint_role_slots() -> bool:
+	var op: FixedArray[u32,6]=fixed_new()
+	var change: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4:
+		if cp_paint_op(code: 7, a: 42, b: 0, sub: 31|(i<<8), edit op: op.as_mut_slice())!=0: return false
+		if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=0: return false
+		if change[0]!=40+i or change[2]!=42: return false
+	op[0]=45
+	op[1]=2
+	op[2]=42
+	op[3]=37
+	op[5]=32
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=0: return false
+	if change[0]!=45 or change[1]!=1 or change[2]!=42 or change[3]!=37: return false
+	op[0]=0
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=1: return false
+	op[0]=45
+	op[1]=0
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=1: return false
+	op[1]=2
+	op[5]=0
+	return cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())==1

@@ -3,9 +3,9 @@ import os
 import re
 from pathlib import Path
 
-root = Path(os.environ["LANE_ROOT"])
-src = root / "rust/num/src"
-out = root / "scratch"
+root = Path(os.environ["RUST_TREE"])
+src = root / "num/src"
+out = Path(os.environ["d"])
 
 def instrument(name, hooks):
     text = (src / (name + ".rs")).read_text()
@@ -23,6 +23,14 @@ instrument("tests", [
     ('assert_eq!(css_percent(text), Some(ratio), "{text}");', "crate::css(text);"),
     ('assert_eq!(css_percent(text), None, "{text}");', "crate::css(text);"),
 ])
+
+# Tap the exact failing inputs and widths from the diagnostic assertions.
+path = out / "tests.rs"
+text, body = path.read_text().split("fn errors_display_and_debug_as_std() {")
+body, tail = body.split("\n}", 1)
+body, count = re.subn(r'parse_f(32|64)\((.*?)\).unwrap_err\(\)', r'crate::diagnostic(\2, \1)', body)
+assert count == 2
+path.write_text(text + "fn errors_display_and_debug_as_std() {" + body + "\n}" + tail)
 
 instrument("text_tests", [
     ("fn check64(v: f64) {", """

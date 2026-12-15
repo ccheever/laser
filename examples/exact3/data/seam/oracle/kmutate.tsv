@@ -1,0 +1,1178 @@
+file	line	class	was	became	result	seconds	source
+auth.lsrk	15	1	rest.len==0 or rest[0]!=47	false	refused	2	if rest.len==0 or rest[0]!=47: return invalid
+auth.lsrk	53	1	end!=SEAM_NONE	false	refused	2	if end!=SEAM_NONE:
+auth.lsrk	53	1	!=	==	refused	2	if end!=SEAM_NONE:
+auth.lsrk	54	1	<	<=	refused	0	for i in 0..<end: dst[i]=gr_lower(dst[i])
+auth.lsrk	60	1	false	true	refused	2	if a.len!=b.len: return false
+auth.lsrk	69	1	or	and	refused	2	if tmp.len<s.len or not gr_utf8(s): return SEAM_NONE
+auth.lsrk	69	1	<	<=	refused	2	if tmp.len<s.len or not gr_utf8(s): return SEAM_NONE
+auth.lsrk	79	1	and	or	refused	2	if a<16 and z<16:
+auth.lsrk	105	1	cursor<s.len	false	refused	2	if cursor<s.len: cursor+=1
+auth.lsrk	111	1	m==SEAM_NONE or n==SEAM_NONE	true	refused	2	if m==SEAM_NONE or n==SEAM_NONE: return 18446744073709551614
+auth.lsrk	120	1	not code	false	refused	2	if not code:
+auth.lsrk	131	1	i<u.fragment	false	refused	2	while i<u.fragment:
+auth.lsrk	137	1	"gr_eq(a: name,b: b""code"") or gr_eq(a: name,b: b""error"")"	false	refused	2	"if gr_eq(a: name,b: b""code"") or gr_eq(a: name,b: b""error""):"
+auth.lsrk	145	1	code	true	refused	2	"if code: return gr_put(edit dst:,p: 0,s: b""the callback does not carry exactly one code or error"")"
+auth.lsrk	146	1	count==0	false	refused	2	"if count==0: return gr_put(edit dst:,p: 0,s: b""the callback carries no state"")"
+auth.lsrk	147	1	count==1	true	refused	2	"if count==1: return gr_put(edit dst:,p: 0,s: b""the callback's state is not the request's"")"
+auth.lsrk	165	1	or	and	refused	2	"if agent and (ip4 or ip6 or gr_eq(a: h,b: b""localhost"")): return 1"
+auth.lsrk	167	1	and	or	refused	2	if not ip4 and not ip6: return 0
+auth.lsrk	168	1	or	and	refused	2	"if not gr_ci(a: s.take(u.colon),b: b""http"") or u.query!=s.len or s.len-u.path<=1 or end>=host.len: return 0"
+auth.lsrk	179	1	or	and	refused	2	if s[i]==92 or s[i]==9 or s[i]==10 or s[i]==13: return true
+auth.lsrk	192	1	==	!=	refused	2	"if a==0 or a==SEAM_NONE or b==0 or b==SEAM_NONE or c==0 or c==SEAM_NONE: return gr_put(edit dst:,p: 0,s: b""an auth session needs url, callback and a non-empty state"")"
+auth.lsrk	201	1	seam_auth_user(s: raw,u:)	true	refused	2	"if seam_auth_user(s: raw,u:): return gr_put(edit dst:,p: 0,s: b""the authorization URL carries userinfo"")"
+auth.lsrk	203	1	!=	==	refused	2	if v.query!=b or (seam_auth_http(s: back,u: v) and v.path==v.host): return gr_put(edit dst:,p: 0,s: bad)
+auth.lsrk	206	1	==	!=	refused	2	if m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m))):
+auth.lsrk	206	1	m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m)))	false	refused	2	if m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m))):
+auth.lsrk	206	1	m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m)))	true	refused	2	if m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m))):
+auth.lsrk	242	1	==	!=	refused	2	if a==SEAM_NONE:
+auth.lsrk	260	1	"pass==1 and not gr_eq(a: k,b: b""client_id"") and not gr_eq(a: k,b: b""request_uri"")"	true	refused	2	"if pass==1 and not gr_eq(a: k,b: b""client_id"") and not gr_eq(a: k,b: b""request_uri""): continue"
+auth.lsrk	281	1	==	!=	refused	2	while end>0 and web[end-1]==47: end-=1
+auth.lsrk	286	1	i<spec.len	false	refused	2	while i<spec.len:
+auth.lsrk	307	1	v.colon==0	true	refused	2	"if v.colon==0: return gr_put(edit dst:,p: 0,s: b""the callback is not an absolute URL"")"
+auth.lsrk	323	1	seam_grants_admitting(spec: spec.take(length),scope: spec.take(length),url: origin.take(n),scoped: false,sun_path: 0,edit host:,edit t:,edit tmp:,edit error:)!=0	false	refused	2	if seam_grants_admitting(spec: spec.take(length),scope: spec.take(length),url: origin.take(n),scoped: false,sun_path: 0,edit host:,edit t:,edit tmp:,edit error:)!=0: auth=true
+auth.lsrk	327	1	!=	==	refused	2	if looped!=0:
+auth.lsrk	329	1	"x.query==g.len and gr_ci(a: g.take(x.colon),b: b""http"") and gr_eq(a: g.take(x.path).tail(x.host),b: callback.tail(v.host).take(as_u32(looped>>16)&65535)) and gr_eq(a: g.tail(x.path),b: callback.tail(v.path))"	false	refused	2	"if x.query==g.len and gr_ci(a: g.take(x.colon),b: b""http"") and gr_eq(a: g.take(x.path).tail(x.host),b: callback.tail(v.host).take(as_u32(looped>>16)&65535)) and gr_eq(a: g.tail(x.path),b: callback.tail(v.path)): back=true"
+auth.lsrk	334	1	true	false	refused	2	if browser and seam_auth_loopback(s: web,fixture: true,agent: true)!=0:
+auth.lsrk	334	1	browser and seam_auth_loopback(s: web,fixture: true,agent: true)!=0	true	refused	2	if browser and seam_auth_loopback(s: web,fixture: true,agent: true)!=0:
+auth.lsrk	348	1	i==12 and line.len!=12	false	refused	2	if i==12 and line.len!=12: continue
+auth.lsrk	348	1	!=	==	refused	2	if i==12 and line.len!=12: continue
+auth.lsrk	357	1	==	!=	refused	2	if length==SEAM_NONE: return SEAM_NONE
+auth.lsrk	399	1	==	!=	refused	2	if authority[i]==64: start=i+1
+canvas.lsrk	3	1	false	true	refused	1	if fields.len<3: return false
+canvas.lsrk	3	1	<	<=	refused	1	if fields.len<3: return false
+canvas.lsrk	7	1	not web	true	refused	2	if not web:
+canvas.lsrk	8	1	ios	true	refused	1	if ios: fields[1]=67108864
+canvas.lsrk	18	1	n==0	false	refused	1	if n==0: return SEAM_NONE
+canvas.lsrk	19	1	wire[0]==0	true	refused	1	if wire[0]==0: return gr_put(edit dst:,p: 0,s: wire.take(n))
+canvas.lsrk	19	1	wire[0]==0	false	refused	1	if wire[0]==0: return gr_put(edit dst:,p: 0,s: wire.take(n))
+canvas.lsrk	20	1	dst.len<14 or n-1>dst.len-14	true	refused	1	if dst.len<14 or n-1>dst.len-14: return SEAM_NONE
+canvas.lsrk	20	1	dst.len<14 or n-1>dst.len-14	false	refused	1	if dst.len<14 or n-1>dst.len-14: return SEAM_NONE
+canvas.lsrk	20	1	>	>=	refused	1	if dst.len<14 or n-1>dst.len-14: return SEAM_NONE
+canvas.lsrk	20	1	<	<=	SURVIVED	1	if dst.len<14 or n-1>dst.len-14: return SEAM_NONE
+canvas.lsrk	33	1	and	or	refused	1	if frame.len<8 or (color.len!=0 and color.len<4) or not base_accept(args): return SEAM_NONE
+canvas.lsrk	33	1	not	(removed)	refused	1	if frame.len<8 or (color.len!=0 and color.len<4) or not base_accept(args): return SEAM_NONE
+canvas.lsrk	41	1	false	true	refused	1	n=seam_quote(s: surface,js: false,edit dst:,at: n)
+canvas.lsrk	48	1	true	false	refused	1	let first=canvas_causes_names(c: cause,primary: true,edit dst: names.as_mut_slice())
+canvas.lsrk	53	1	!=	==	refused	2	"if pos!=0: n=gr_put(edit dst:,p: n,s: b"","")"
+canvas.lsrk	53	1	pos!=0	true	refused	1	"if pos!=0: n=gr_put(edit dst:,p: n,s: b"","")"
+canvas.lsrk	56	1	false	true	SURVIVED	1	n=seam_quote(s: rest.take(length),js: false,edit dst:,at: n)
+canvas.lsrk	69	1	!=	==	refused	1	if color.len!=0:
+canvas.lsrk	69	1	color.len!=0	false	refused	1	if color.len!=0:
+canvas.lsrk	85	1	<	<=	refused	1	if dst.len<2: return SEAM_NONE
+canvas.lsrk	87	1	named and name_ends.len<ends.len	true	refused	1	if named and name_ends.len<ends.len: return SEAM_NONE
+canvas.lsrk	87	1	named and name_ends.len<ends.len	false	refused	2	if named and name_ends.len<ends.len: return SEAM_NONE
+canvas.lsrk	89	1	named	true	refused	1	if named: dst[0]=6
+canvas.lsrk	89	1	named	false	refused	1	if named: dst[0]=6
+canvas.lsrk	93	1	<	<=	refused	0	for i in 0..<ends.len:
+canvas.lsrk	94	1	named	false	refused	1	if named:
+canvas.lsrk	96	1	<	<=	refused	1	if x<a or x>names.len or p>dst.len or dst.len-p<5: return SEAM_NONE
+canvas.lsrk	96	1	or	and	refused	1	if x<a or x>names.len or p>dst.len or dst.len-p<5: return SEAM_NONE
+canvas.lsrk	96	1	>	>=	SURVIVED	1	if x<a or x>names.len or p>dst.len or dst.len-p<5: return SEAM_NONE
+canvas.lsrk	96	1	>	>=	refused	1	if x<a or x>names.len or p>dst.len or dst.len-p<5: return SEAM_NONE
+canvas.lsrk	102	1	end<=b or end>values.len	false	refused	1	if end<=b or end>values.len: return SEAM_NONE
+canvas.lsrk	102	1	end<=b or end>values.len	true	refused	1	if end<=b or end>values.len: return SEAM_NONE
+canvas.lsrk	104	1	==	!=	refused	2	if p==SEAM_NONE: return SEAM_NONE
+canvas.lsrk	104	1	p==SEAM_NONE	false	SURVIVED	1	if p==SEAM_NONE: return SEAM_NONE
+canvas.lsrk	104	1	p==SEAM_NONE	true	refused	1	if p==SEAM_NONE: return SEAM_NONE
+canvas.lsrk	106	1	!=	==	refused	1	if p>=dst.len or b!=values.len: return SEAM_NONE
+canvas.lsrk	106	1	p>=dst.len or b!=values.len	false	refused	2	if p>=dst.len or b!=values.len: return SEAM_NONE
+canvas.lsrk	106	1	>=	>	refused	1	if p>=dst.len or b!=values.len: return SEAM_NONE
+canvas.lsrk	106	1	p>=dst.len or b!=values.len	true	refused	1	if p>=dst.len or b!=values.len: return SEAM_NONE
+canvas_capture.lsrk	10	1	"gr_eq(a: s,b: b""image/bmp"")"	true	refused	1	"if gr_eq(a: s,b: b""image/bmp""): return 6"
+canvas_capture.lsrk	19	1	id==2	false	refused	1	"if id==2: return gr_put(edit dst:,p: 0,s: b""image/jpeg"")"
+canvas_capture.lsrk	21	1	id==4	false	refused	1	"if id==4: return gr_put(edit dst:,p: 0,s: b""image/gif"")"
+canvas_capture.lsrk	36	1	"not gr_utf8(path) or not gr_starts(s: path,p: b""app:/"") or path[path.len-1]==47"	false	refused	1	"if not gr_utf8(path) or not gr_starts(s: path,p: b""app:/"") or path[path.len-1]==47: return 2"
+canvas_capture.lsrk	36	1	not	(removed)	refused	1	"if not gr_utf8(path) or not gr_starts(s: path,p: b""app:/"") or path[path.len-1]==47: return 2"
+canvas_capture.lsrk	38	1	and	or	refused	1	while i<path.len and path[i]==47:
+canvas_capture.lsrk	44	1	or	and	refused	1	"if gr_eq(a: root,b: b""tmp"") or gr_eq(a: root,b: b""data"") or gr_eq(a: root,b: b""cache""): return 0"
+canvas_capture.lsrk	51	1	"gr_starts(s:,p: b""\xff\xd8\xff"")"	false	refused	1	"if gr_starts(s:,p: b""\xff\xd8\xff""): return 2"
+canvas_capture.lsrk	56	1	"s.len>=12 and gr_starts(s: s.tail(4),p: b""ftyp"")"	false	refused	1	"if s.len>=12 and gr_starts(s: s.tail(4),p: b""ftyp""):"
+canvas_capture.lsrk	58	1	"gr_eq(a: brand,b: b""avif"")"	false	refused	1	"if gr_eq(a: brand,b: b""avif""): return 7"
+canvas_capture.lsrk	59	1	"gr_eq(a: brand,b: b""heic"") or gr_eq(a: brand,b: b""heix"") or gr_eq(a: brand,b: b""mif1"")"	false	refused	1	"if gr_eq(a: brand,b: b""heic"") or gr_eq(a: brand,b: b""heix"") or gr_eq(a: brand,b: b""mif1""): return 8"
+canvas_capture.lsrk	59	1	or	and	refused	1	"if gr_eq(a: brand,b: b""heic"") or gr_eq(a: brand,b: b""heix"") or gr_eq(a: brand,b: b""mif1""): return 8"
+canvas_capture.lsrk	65	1	s.len==0	false	refused	1	"if s.len==0: return gr_put(edit dst:,p: 0,s: b""image/png"")"
+canvas_capture.lsrk	80	1	or	and	refused	1	if event==0 or event==1:
+canvas_capture.lsrk	80	1	==	!=	refused	1	if event==0 or event==1:
+canvas_capture.lsrk	80	1	event==0 or event==1	false	refused	1	if event==0 or event==1:
+canvas_capture.lsrk	81	1	state>2 or (not target and state!=0)	true	refused	1	if state>2 or (not target and state!=0): return as_u64(state)
+canvas_capture.lsrk	82	1	event==1	true	refused	1	if event==1: return 2
+canvas_capture.lsrk	85	1	and	or	refused	1	if event==2 and target and state<=2 and not owner: return 5
+canvas_capture.lsrk	85	1	event==2 and target and state<=2 and not owner	true	refused	1	if event==2 and target and state<=2 and not owner: return 5
+canvas_capture.lsrk	85	1	==	!=	refused	1	if event==2 and target and state<=2 and not owner: return 5
+canvas_capture.lsrk	85	1	<=	<	refused	1	if event==2 and target and state<=2 and not owner: return 5
+canvas_capture.lsrk	86	1	==	!=	refused	1	if event==3:
+canvas_capture.lsrk	87	1	not owner	false	refused	1	if not owner: return 12884901893
+canvas_capture.lsrk	88	1	==	!=	refused	1	if state==1: return 4294967297
+canvas_capture.lsrk	88	1	state==1	true	refused	1	if state==1: return 4294967297
+canvas_capture.lsrk	89	1	state==2	true	refused	1	if state==2: return 8589934596
+canvas_capture.lsrk	92	1	event>=3	true	refused	1	if event>=3: return 12884901888+as_u64(state)
+canvas_capture.lsrk	113	1	false	true	refused	1	n=seam_quote(s: media,js: false,edit dst:,at: n)
+canvas_capture.lsrk	122	1	or	and	refused	1	if fields.len<5 or tmp.len<body.len or name.len<body.len or path.len<body.len or media.len<body.len or media.len<9: return SEAM_NONE
+canvas_capture.lsrk	151	1	<	<=	refused	1	while end<s.len and gr_digit(s[end]): end+=1
+canvas_capture.lsrk	152	1	and	or	refused	1	if end<s.len and (s[end]==46 or s[end]==69 or s[end]==101): return 4294967296
+canvas_capture.lsrk	152	1	or	and	refused	1	if end<s.len and (s[end]==46 or s[end]==69 or s[end]==101): return 4294967296
+canvas_capture.lsrk	160	1	<	<=	refused	1	if fields.len<5 or tmp.len<s.len or path.len<s.len or media.len<s.len: return SEAM_NONE
+canvas_capture.lsrk	160	1	or	and	refused	1	if fields.len<5 or tmp.len<s.len or path.len<s.len or media.len<s.len: return SEAM_NONE
+canvas_capture.lsrk	160	1	fields.len<5 or tmp.len<s.len or path.len<s.len or media.len<s.len	false	refused	1	if fields.len<5 or tmp.len<s.len or path.len<s.len or media.len<s.len: return SEAM_NONE
+canvas_capture.lsrk	160	1	or	and	refused	1	if fields.len<5 or tmp.len<s.len or path.len<s.len or media.len<s.len: return SEAM_NONE
+canvas_capture.lsrk	162	1	!=	==	refused	1	if status!=200:
+canvas_capture.lsrk	167	1	name==SEAM_NONE	false	refused	1	"if name==SEAM_NONE: p=gr_put(edit dst: error,p:,s: b""EncodingError"")"
+canvas_capture.lsrk	178	1	and	or	refused	1	if a!=SEAM_NONE and b!=SEAM_NONE and w<=4294967295 and h<=4294967295 and at<s.len and seam_numeric(s: s.tail(at),edit bits: fields.tail_mut(4)):
+encoding.lsrk	7	1	s.len%4==1 or gr_find(s:,c: 61)<s.len	true	refused	2	if s.len%4==1 or gr_find(s:,c: 61)<s.len: return -2
+encoding.lsrk	18	1	m<0	true	refused	2	if m<0: return m
+encoding.lsrk	31	1	>=	>	refused	3	if js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169):
+encoding.lsrk	48	1	c==9	false	refused	3	if c==9: escaped=116
+encoding.lsrk	49	1	js and c==8	false	refused	3	if js and c==8: escaped=98
+encoding.lsrk	51	1	<	<=	SURVIVED	3	if escaped<32:
+encoding.lsrk	53	1	or	and	refused	3	if n>dst.len or dst.len-n<2: return SEAM_NONE
+encoding.lsrk	69	1	<	<=	refused	3	while i<s.len:
+encoding.lsrk	70	1	==	!=	refused	3	if s[i]==34: return i
+encoding.lsrk	70	1	s[i]==34	false	refused	2	if s[i]==34: return i
+encoding.lsrk	85	1	<	<=	refused	3	while i<s.len:
+encoding.lsrk	88	1	==	!=	refused	2	if c==123 or c==91: depth+=1
+encoding.lsrk	88	1	==	!=	refused	3	if c==123 or c==91: depth+=1
+encoding.lsrk	88	1	or	and	refused	3	if c==123 or c==91: depth+=1
+encoding.lsrk	89	1	==	!=	refused	3	if c==125 or c==93: depth-=1
+encoding.lsrk	89	1	==	!=	refused	2	if c==125 or c==93: depth-=1
+encoding.lsrk	93	1	==	!=	refused	2	if end==s.len: return SEAM_NONE
+encoding.lsrk	95	1	depth!=1	false	refused	3	if depth!=1: continue
+encoding.lsrk	95	1	depth!=1	true	refused	2	if depth!=1: continue
+encoding.lsrk	100	1	found!=SEAM_NONE	false	refused	2	if found!=SEAM_NONE: return SEAM_NONE
+encoding.lsrk	104	1	gr_unquote(s:,edit cursor: p,edit dst: a,edit size: n)!=0	false	refused	2	if gr_unquote(s:,edit cursor: p,edit dst: a,edit size: n)!=0: return SEAM_NONE
+encoding.lsrk	104	1	gr_unquote(s:,edit cursor: p,edit dst: a,edit size: n)!=0	true	refused	2	if gr_unquote(s:,edit cursor: p,edit dst: a,edit size: n)!=0: return SEAM_NONE
+encoding.lsrk	113	1	ch!=34	false	refused	2	if ch!=34: continue
+encoding.lsrk	117	1	!=	==	refused	2	if level!=1 or cut>=s.len or s[cut]!=58: continue
+encoding.lsrk	119	1	gr_unquote(s:,edit cursor: prev,edit dst: b,edit size: m)!=0	true	refused	3	if gr_unquote(s:,edit cursor: prev,edit dst: b,edit size: m)!=0: return SEAM_NONE
+encoding.lsrk	119	1	gr_unquote(s:,edit cursor: prev,edit dst: b,edit size: m)!=0	false	refused	2	if gr_unquote(s:,edit cursor: prev,edit dst: b,edit size: m)!=0: return SEAM_NONE
+encoding.lsrk	150	1	!=	==	refused	3	if not gr_digit(c) and c!=43 and c!=45 and c!=46 and c!=69 and c!=101: break
+encoding.lsrk	150	1	and	or	refused	2	if not gr_digit(c) and c!=43 and c!=45 and c!=46 and c!=69 and c!=101: break
+encoding.lsrk	158	1	<	<=	SURVIVED	3	return p<s.len and seam_numeric(s: s.tail(p),edit bits:)
+encoding.lsrk	165	1	i>=s.len or s[i]!=34	true	refused	2	if i>=s.len or s[i]!=34: return SEAM_NONE
+encoding.lsrk	172	1	c==92	false	refused	2	if c==92:
+encoding.lsrk	180	1	and	or	refused	3	if s.len-i>=4 and s[i]==43:
+encoding.lsrk	180	1	s.len-i>=4 and s[i]==43	true	refused	3	if s.len-i>=4 and s[i]==43:
+encoding.lsrk	184	1	and	or	refused	2	if hi<16 and mid<16 and lo<16: cp=hi*256+mid*16+lo
+encoding.lsrk	188	1	cp>=55296 and cp<56320	false	refused	3	if cp>=55296 and cp<56320:
+encoding.lsrk	197	1	c==110	false	refused	2	if c==110: c=10
+encoding.lsrk	197	1	==	!=	refused	2	if c==110: c=10
+encoding.lsrk	199	1	==	!=	refused	3	if c==116: c=9
+encoding.lsrk	200	1	c==98	false	refused	3	if c==98: c=8
+encoding.lsrk	202	1	>=	>	refused	3	if n>=dst.len: return SEAM_NONE
+failure.lsrk	5	1	"gr_eq(a: s,b: b""offline"")"	false	refused	2	"if gr_eq(a: s,b: b""offline""): return 1"
+failure.lsrk	5	1	"gr_eq(a: s,b: b""offline"")"	true	refused	1	"if gr_eq(a: s,b: b""offline""): return 1"
+failure.lsrk	6	1	"gr_eq(a: s,b: b""timeout"")"	false	refused	2	"if gr_eq(a: s,b: b""timeout""): return 2"
+failure.lsrk	6	1	"gr_eq(a: s,b: b""timeout"")"	true	refused	3	"if gr_eq(a: s,b: b""timeout""): return 2"
+failure.lsrk	7	1	"gr_eq(a: s,b: b""refused"")"	false	refused	2	"if gr_eq(a: s,b: b""refused""): return 3"
+failure.lsrk	8	1	"gr_eq(a: s,b: b""shape"")"	true	refused	2	"if gr_eq(a: s,b: b""shape""): return 4"
+failure.lsrk	9	1	"gr_eq(a: s,b: b""storage"")"	false	refused	2	"if gr_eq(a: s,b: b""storage""): return 5"
+failure.lsrk	16	1	id==1	false	refused	1	"if id==1: return gr_put(edit dst:,p: 0,s: b""offline"")"
+failure.lsrk	16	1	id==1	true	refused	2	"if id==1: return gr_put(edit dst:,p: 0,s: b""offline"")"
+failure.lsrk	16	1	==	!=	refused	2	"if id==1: return gr_put(edit dst:,p: 0,s: b""offline"")"
+failure.lsrk	17	1	id==2	false	refused	2	"if id==2: return gr_put(edit dst:,p: 0,s: b""timeout"")"
+failure.lsrk	17	1	id==2	true	refused	2	"if id==2: return gr_put(edit dst:,p: 0,s: b""timeout"")"
+failure.lsrk	18	1	==	!=	refused	2	"if id==3: return gr_put(edit dst:,p: 0,s: b""refused"")"
+failure.lsrk	18	1	id==3	false	refused	2	"if id==3: return gr_put(edit dst:,p: 0,s: b""refused"")"
+failure.lsrk	19	1	==	!=	refused	2	"if id==4: return gr_put(edit dst:,p: 0,s: b""shape"")"
+failure.lsrk	19	1	id==4	false	refused	2	"if id==4: return gr_put(edit dst:,p: 0,s: b""shape"")"
+failure.lsrk	19	1	id==4	true	refused	2	"if id==4: return gr_put(edit dst:,p: 0,s: b""shape"")"
+failure.lsrk	20	1	id==5	true	refused	2	"if id==5: return gr_put(edit dst:,p: 0,s: b""storage"")"
+failure.lsrk	21	1	==	!=	refused	2	"if id==6: return gr_put(edit dst:,p: 0,s: b""error"")"
+failure.lsrk	21	1	id==6	false	refused	2	"if id==6: return gr_put(edit dst:,p: 0,s: b""error"")"
+failure.lsrk	21	1	id==6	true	refused	2	"if id==6: return gr_put(edit dst:,p: 0,s: b""error"")"
+failure.lsrk	27	1	kind==0	false	refused	2	if kind==0: return 1
+failure.lsrk	27	1	kind==0	true	refused	2	if kind==0: return 1
+failure.lsrk	28	1	kind==4	false	refused	2	if kind==4: return 2
+failure.lsrk	29	1	kind==1	false	refused	2	if kind==1: return 3
+failure.lsrk	37	1	!=	==	refused	2	if code!=0 and code!=6: return code
+failure.lsrk	37	1	!=	==	refused	2	if code!=0 and code!=6: return code
+failure.lsrk	37	1	code!=0 and code!=6	true	refused	1	if code!=0 and code!=6: return code
+failure.lsrk	37	1	and	or	refused	2	if code!=0 and code!=6: return code
+failure.lsrk	38	1	==	!=	refused	2	if reason.len==0: return 0
+failure.lsrk	38	1	reason.len==0	true	refused	1	if reason.len==0: return 0
+failure.lsrk	38	1	reason.len==0	false	refused	2	if reason.len==0: return 0
+failure.lsrk	48	1	reason.len!=0	false	refused	2	if reason.len!=0: return gr_put(edit dst:,p: 0,s: reason)
+failure.lsrk	48	1	!=	==	refused	2	if reason.len!=0: return gr_put(edit dst:,p: 0,s: reason)
+failure.lsrk	54	1	not gr_utf8(message) or fields.len<3	false	refused	2	if not gr_utf8(message) or fields.len<3: return false
+failure.lsrk	54	1	false	true	refused	2	if not gr_utf8(message) or fields.len<3: return false
+failure.lsrk	54	1	or	and	refused	2	if not gr_utf8(message) or fields.len<3: return false
+failure.lsrk	54	1	not gr_utf8(message) or fields.len<3	true	refused	1	if not gr_utf8(message) or fields.len<3: return false
+failure.lsrk	54	1	not	(removed)	refused	2	if not gr_utf8(message) or fields.len<3: return false
+failure.lsrk	59	1	true	false	refused	2	return true
+fetch_template.lsrk	4	1	not gr_utf8(text)	false	refused	2	if not gr_utf8(text): return SEAM_NONE
+fetch_template.lsrk	9	1	n>=dst.len	true	refused	2	if n>=dst.len: return SEAM_NONE
+fetch_template.lsrk	14	1	dst.len-n<3	true	refused	2	if dst.len-n<3: return SEAM_NONE
+fetch_template.lsrk	27	1	cursor.len<4 or cursor[0]>s.len or not gr_utf8(answer)	true	refused	2	if cursor.len<4 or cursor[0]>s.len or not gr_utf8(answer): return SEAM_NONE
+fetch_template.lsrk	29	1	==	!=	refused	2	if i==0 and not gr_utf8(s): return SEAM_NONE
+fetch_template.lsrk	36	1	open==rest.len	true	refused	2	if open==rest.len:
+fetch_template.lsrk	57	1	gr_eq(a: names.take(end).tail(p),b: name)	false	refused	2	if gr_eq(a: names.take(end).tail(p),b: name): return i
+fetch_template.lsrk	68	1	==	!=	refused	2	if mode==0 or mode==3: fmt=5
+fetch_template.lsrk	69	1	==	!=	refused	2	"if fmt==0 and (bits&0x7ff0000000000000)==0x7ff0000000000000: return gr_put(edit dst:,p: at,s: b""null"")"
+fetch_template.lsrk	69	1	fmt==0 and (bits&0x7ff0000000000000)==0x7ff0000000000000	true	refused	2	"if fmt==0 and (bits&0x7ff0000000000000)==0x7ff0000000000000: return gr_put(edit dst:,p: at,s: b""null"")"
+fetch_template.lsrk	70	1	mode==2 and (bits<<1)==0	true	refused	2	"if mode==2 and (bits<<1)==0: return gr_put(edit dst:,p: at,s: b""0"")"
+fetch_template.lsrk	86	1	==	!=	refused	2	if mode==3 and (tag==0 or tag>4): return bad
+fetch_template.lsrk	88	1	==	!=	refused	2	if depth==0: return bad
+fetch_template.lsrk	90	1	==	!=	refused	2	if stack[depth]==4: return bad
+fetch_template.lsrk	91	1	stack[depth]>=2	false	refused	2	"if stack[depth]>=2: p=gr_put(edit dst:,p:,s: b""}"")"
+fetch_template.lsrk	91	1	stack[depth]>=2	true	refused	2	"if stack[depth]>=2: p=gr_put(edit dst:,p:,s: b""}"")"
+fetch_template.lsrk	93	1	==	!=	refused	2	if p==SEAM_NONE: return bad
+fetch_template.lsrk	93	1	p==SEAM_NONE	true	refused	2	if p==SEAM_NONE: return bad
+fetch_template.lsrk	97	1	(tag==8)!=(k==2 or k==3)	true	refused	2	if (tag==8)!=(k==2 or k==3): return bad
+fetch_template.lsrk	97	1	or	and	refused	2	if (tag==8)!=(k==2 or k==3): return bad
+fetch_template.lsrk	97	1	!=	==	refused	2	if (tag==8)!=(k==2 or k==3): return bad
+fetch_template.lsrk	103	1	!=	==	refused	2	if visited!=0 or tag==8: return bad
+fetch_template.lsrk	103	1	visited!=0 or tag==8	false	refused	2	if visited!=0 or tag==8: return bad
+fetch_template.lsrk	104	1	!=	==	refused	2	if tag!=8: visited+=1
+fetch_template.lsrk	105	1	tag==0	true	refused	2	"if tag==0: p=gr_put(edit dst:,p:,s: b""null"")"
+fetch_template.lsrk	105	1	==	!=	refused	2	"if tag==0: p=gr_put(edit dst:,p:,s: b""null"")"
+fetch_template.lsrk	106	1	==	!=	refused	2	"else if tag==1: p=gr_put(edit dst:,p:,s: b""false"")"
+fetch_template.lsrk	107	1	tag==2	true	refused	2	"else if tag==2: p=gr_put(edit dst:,p:,s: b""true"")"
+fetch_template.lsrk	109	1	tape.len-i<8	true	refused	2	if tape.len-i<8: return bad
+fetch_template.lsrk	109	1	tape.len-i<8	false	refused	2	if tape.len-i<8: return bad
+fetch_template.lsrk	113	1	tag==4 or tag==8	false	refused	2	else if tag==4 or tag==8:
+fetch_template.lsrk	117	1	>	>=	refused	2	if n>tape.len-i: return bad
+fetch_template.lsrk	119	1	==	!=	refused	2	if mode==3:
+fetch_template.lsrk	120	1	not gr_utf8(s)	true	refused	2	if not gr_utf8(s): return bad
+fetch_template.lsrk	123	1	p>dst.len	true	refused	2	if p>dst.len: return bad
+fetch_template.lsrk	125	1	<	<=	SURVIVED	2	if m<0: return bad
+fetch_template.lsrk	128	1	tag==8	true	refused	2	"if tag==8: p=gr_put(edit dst:,p:,s: b"":"")"
+fetch_template.lsrk	130	1	or	and	refused	2	else if tag==5 or tag==6:
+fetch_template.lsrk	130	1	==	!=	refused	2	else if tag==5 or tag==6:
+fetch_template.lsrk	131	1	depth>=stack.len	false	refused	2	if depth>=stack.len: return bad
+fetch_template_native.lsrk	7	3	18446744073709551615	18446744073709551614	refused	3	let absent: u64=18446744073709551615
+fetch_template_native.lsrk	8	3	0	1	refused	3	var t: Arena[JvNode]=arena_new(0)
+fetch_template_native.lsrk	9	3	0	1	refused	3	var pool: Arena[u8]=arena_new(0)
+fetch_template_native.lsrk	10	1	true	false	SURVIVED	3	var c=JvCursor(native: true,at: 0,back: 0)
+fetch_template_native.lsrk	10	3	0	1	refused	3	var c=JvCursor(native: true,at: 0,back: 0)
+fetch_template_native.lsrk	10	3	0	1	SURVIVED	3	var c=JvCursor(native: true,at: 0,back: 0)
+fetch_template_native.lsrk	11	1	jv_parse(s: raw,edit t:,edit pool:,edit c:)!=0	true	refused	3	if jv_parse(s: raw,edit t:,edit pool:,edit c:)!=0: return absent
+fetch_template_native.lsrk	11	1	jv_parse(s: raw,edit t:,edit pool:,edit c:)!=0	false	refused	3	if jv_parse(s: raw,edit t:,edit pool:,edit c:)!=0: return absent
+fetch_template_native.lsrk	11	1	!=	==	refused	3	if jv_parse(s: raw,edit t:,edit pool:,edit c:)!=0: return absent
+fetch_template_native.lsrk	11	3	0	1	refused	3	if jv_parse(s: raw,edit t:,edit pool:,edit c:)!=0: return absent
+fetch_template_native.lsrk	12	1	not graphql	true	refused	3	if not graphql:
+fetch_template_native.lsrk	12	1	not graphql	false	refused	3	if not graphql:
+fetch_template_native.lsrk	12	1	not	(removed)	refused	3	if not graphql:
+fetch_template_native.lsrk	13	3	0	1	refused	3	let index=jv_pointer(t:,pool:,root: 0,path:)
+fetch_template_native.lsrk	14	1	index==JV_END	false	refused	3	if index==JV_END: return absent
+fetch_template_native.lsrk	14	1	==	!=	refused	3	if index==JV_END: return absent
+fetch_template_native.lsrk	14	1	index==JV_END	true	refused	3	if index==JV_END: return absent
+fetch_template_native.lsrk	16	3	0	1	refused	3	"let errors=jv_get(t:,pool:,id: 0,key: b""errors"")"
+fetch_template_native.lsrk	17	1	==	!=	refused	3	if jv_item(t:,id: errors,index: 0)==JV_END: return absent
+fetch_template_native.lsrk	17	1	jv_item(t:,id: errors,index: 0)==JV_END	true	refused	3	if jv_item(t:,id: errors,index: 0)==JV_END: return absent
+fetch_template_native.lsrk	17	1	jv_item(t:,id: errors,index: 0)==JV_END	false	refused	3	if jv_item(t:,id: errors,index: 0)==JV_END: return absent
+fetch_template_native.lsrk	17	3	0	1	refused	3	if jv_item(t:,id: errors,index: 0)==JV_END: return absent
+fetch_template_native.lsrk	18	3	0	1	refused	3	var m: Arena[u8]=arena_new(0)
+fetch_template_native.lsrk	19	3	0	1	refused	3	var code: Arena[u8]=arena_new(0)
+fetch_template_native.lsrk	20	1	not jv_graphql_error(t:,pool:,edit message: m,edit code:)	false	refused	3	if not jv_graphql_error(t:,pool:,edit message: m,edit code:): return absent
+fetch_template_native.lsrk	20	1	not	(removed)	refused	3	if not jv_graphql_error(t:,pool:,edit message: m,edit code:): return absent
+fetch_template_native.lsrk	20	1	not jv_graphql_error(t:,pool:,edit message: m,edit code:)	true	refused	3	if not jv_graphql_error(t:,pool:,edit message: m,edit code:): return absent
+fetch_template_native.lsrk	21	1	>	>=	refused	3	if m.len>dst.len or code.len>dst.len-m.len: return absent
+fetch_template_native.lsrk	21	1	m.len>dst.len or code.len>dst.len-m.len	false	refused	4	if m.len>dst.len or code.len>dst.len-m.len: return absent
+fetch_template_native.lsrk	21	1	or	and	refused	4	if m.len>dst.len or code.len>dst.len-m.len: return absent
+fetch_template_native.lsrk	21	1	m.len>dst.len or code.len>dst.len-m.len	true	refused	3	if m.len>dst.len or code.len>dst.len-m.len: return absent
+fetch_template_native.lsrk	21	1	>	>=	refused	3	if m.len>dst.len or code.len>dst.len-m.len: return absent
+fetch_template_native.lsrk	21	2	-	+	refused	3	if m.len>dst.len or code.len>dst.len-m.len: return absent
+fetch_template_native.lsrk	22	1	<	<=	refused	0	for i in 0..<m.len: dst[i]=m[i]
+fetch_template_native.lsrk	23	1	<	<=	refused	0	for i in 0..<code.len: dst[m.len+i]=code[i]
+fetch_template_native.lsrk	23	2	+	-	refused	3	for i in 0..<code.len: dst[m.len+i]=code[i]
+fetch_template_native.lsrk	24	2	<<	>>	refused	3	return (as_u64(m.len)<<32)|as_u64(m.len+code.len)
+fetch_template_native.lsrk	24	2	+	-	refused	3	return (as_u64(m.len)<<32)|as_u64(m.len+code.len)
+fetch_template_native.lsrk	24	2	|	&	refused	3	return (as_u64(m.len)<<32)|as_u64(m.len+code.len)
+fetch_template_native.lsrk	24	3	32	33	refused	3	return (as_u64(m.len)<<32)|as_u64(m.len+code.len)
+fetches.lsrk	6	3	6	5	refused	1	var code: u32=6
+fetches.lsrk	7	3	0	1	refused	1	var p: u32=0
+fetches.lsrk	8	1	==	!=	refused	1	if kind==0:
+fetches.lsrk	8	1	kind==0	true	refused	1	if kind==0:
+fetches.lsrk	8	1	kind==0	false	refused	1	if kind==0:
+fetches.lsrk	9	1	>=	>	refused	1	if status>=200 and status<300: return 0
+fetches.lsrk	9	1	status>=200 and status<300	false	refused	1	if status>=200 and status<300: return 0
+fetches.lsrk	9	1	status>=200 and status<300	true	refused	1	if status>=200 and status<300: return 0
+fetches.lsrk	9	1	<	<=	refused	1	if status>=200 and status<300: return 0
+fetches.lsrk	9	1	and	or	refused	1	if status>=200 and status<300: return 0
+fetches.lsrk	9	3	200	201	refused	1	if status>=200 and status<300: return 0
+fetches.lsrk	13	1	==	!=	refused	1	else if kind==1:
+fetches.lsrk	13	1	kind==1	false	refused	1	else if kind==1:
+fetches.lsrk	13	1	kind==1	true	refused	1	else if kind==1:
+fetches.lsrk	13	3	1	2	refused	1	else if kind==1:
+fetches.lsrk	18	2	|	&	refused	1	return (as_u64(code)<<32)|as_u64(p)
+fetches.lsrk	18	2	<<	>>	refused	1	return (as_u64(code)<<32)|as_u64(p)
+fetches.lsrk	18	3	32	33	refused	1	return (as_u64(code)<<32)|as_u64(p)
+fetches.lsrk	23	1	not	(removed)	refused	1	if not gr_utf8(name) or not gr_utf8(value): return SEAM_NONE
+fetches.lsrk	23	1	or	and	refused	1	if not gr_utf8(name) or not gr_utf8(value): return SEAM_NONE
+fetches.lsrk	23	1	not gr_utf8(name) or not gr_utf8(value)	false	refused	1	if not gr_utf8(name) or not gr_utf8(value): return SEAM_NONE
+fetches.lsrk	23	1	not	(removed)	refused	1	if not gr_utf8(name) or not gr_utf8(value): return SEAM_NONE
+fetches.lsrk	23	1	not gr_utf8(name) or not gr_utf8(value)	true	refused	1	if not gr_utf8(name) or not gr_utf8(value): return SEAM_NONE
+fetches.lsrk	24	1	<	<=	refused	0	for i in 0..<value.len:
+fetches.lsrk	25	1	value[i]==13 or value[i]==10 or value[i]==0	false	refused	1	if value[i]==13 or value[i]==10 or value[i]==0: return SEAM_NONE
+fetches.lsrk	25	1	or	and	refused	1	if value[i]==13 or value[i]==10 or value[i]==0: return SEAM_NONE
+fetches.lsrk	25	1	or	and	refused	1	if value[i]==13 or value[i]==10 or value[i]==0: return SEAM_NONE
+fetches.lsrk	25	1	value[i]==13 or value[i]==10 or value[i]==0	true	refused	1	if value[i]==13 or value[i]==10 or value[i]==0: return SEAM_NONE
+fetches.lsrk	25	1	==	!=	refused	1	if value[i]==13 or value[i]==10 or value[i]==0: return SEAM_NONE
+fetches.lsrk	25	1	==	!=	refused	1	if value[i]==13 or value[i]==10 or value[i]==0: return SEAM_NONE
+fetches.lsrk	25	1	==	!=	refused	1	if value[i]==13 or value[i]==10 or value[i]==0: return SEAM_NONE
+fetches.lsrk	26	1	"gr_ci(a: name,b: b""accept"")"	true	refused	1	"if gr_ci(a: name,b: b""accept""): return flags|1"
+fetches.lsrk	26	1	"gr_ci(a: name,b: b""accept"")"	false	refused	1	"if gr_ci(a: name,b: b""accept""): return flags|1"
+fetches.lsrk	26	2	|	&	refused	1	"if gr_ci(a: name,b: b""accept""): return flags|1"
+fetches.lsrk	26	3	1	0	refused	1	"if gr_ci(a: name,b: b""accept""): return flags|1"
+fetches.lsrk	26	3	1	2	refused	1	"if gr_ci(a: name,b: b""accept""): return flags|1"
+fetches.lsrk	27	1	"gr_ci(a: name,b: b""content-type"")"	true	refused	1	"if gr_ci(a: name,b: b""content-type""): return flags|2"
+fetches.lsrk	27	1	"gr_ci(a: name,b: b""content-type"")"	false	refused	1	"if gr_ci(a: name,b: b""content-type""): return flags|2"
+fetches.lsrk	27	2	|	&	refused	1	"if gr_ci(a: name,b: b""content-type""): return flags|2"
+fetches.lsrk	27	3	2	3	refused	1	"if gr_ci(a: name,b: b""content-type""): return flags|2"
+fetches_native.lsrk	8	1	not	(removed)	refused	1	if not jv_encode(spec:,s: values,edit buf: encoded): return SEAM_NONE
+fetches_native.lsrk	8	1	not jv_encode(spec:,s: values,edit buf: encoded)	true	refused	1	if not jv_encode(spec:,s: values,edit buf: encoded): return SEAM_NONE
+fetches_native.lsrk	8	1	not jv_encode(spec:,s: values,edit buf: encoded)	false	refused	1	if not jv_encode(spec:,s: values,edit buf: encoded): return SEAM_NONE
+fetches_native.lsrk	10	1	n>tmp.len or n==0	false	refused	1	if n>tmp.len or n==0: return SEAM_NONE
+fetches_native.lsrk	10	1	or	and	refused	1	if n>tmp.len or n==0: return SEAM_NONE
+fetches_native.lsrk	10	1	>	>=	refused	1	if n>tmp.len or n==0: return SEAM_NONE
+fetches_native.lsrk	10	1	==	!=	refused	1	if n>tmp.len or n==0: return SEAM_NONE
+fetches_native.lsrk	13	1	graphql	true	refused	1	if graphql:
+fetches_native.lsrk	13	1	graphql	false	refused	1	if graphql:
+fetches_native.lsrk	15	1	p>dst.len	false	refused	1	if p>dst.len: return SEAM_NONE
+fetches_native.lsrk	15	1	>	>=	SURVIVED	1	if p>dst.len: return SEAM_NONE
+fetches_native.lsrk	15	1	p>dst.len	true	refused	1	if p>dst.len: return SEAM_NONE
+fetches_native.lsrk	17	1	length<0	false	refused	1	if length<0: return SEAM_NONE
+fetches_native.lsrk	17	1	<	<=	SURVIVED	1	if length<0: return SEAM_NONE
+fetches_native.lsrk	21	1	i<n	false	refused	1	while i<n:
+fetches_native.lsrk	21	1	<	<=	refused	1	while i<n:
+fetches_native.lsrk	25	1	c==34	false	refused	1	if c==34:
+fetches_native.lsrk	25	1	c==34	true	refused	1	if c==34:
+fetches_native.lsrk	25	1	==	!=	refused	1	if c==34:
+fetches_native.lsrk	27	1	==	!=	refused	1	if i==n: return SEAM_NONE
+fetches_native.lsrk	27	1	i==n	false	SURVIVED	1	if i==n: return SEAM_NONE
+fetches_native.lsrk	29	1	or	and	refused	1	else if c==45 or gr_digit(c):
+fetches_native.lsrk	29	1	c==45 or gr_digit(c)	true	refused	1	else if c==45 or gr_digit(c):
+fetches_native.lsrk	29	1	==	!=	refused	1	else if c==45 or gr_digit(c):
+fetches_native.lsrk	29	1	c==45 or gr_digit(c)	false	refused	1	else if c==45 or gr_digit(c):
+fetches_native.lsrk	30	1	i<n	false	refused	1	while i<n:
+fetches_native.lsrk	32	1	!=	==	refused	1	if not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69: break
+fetches_native.lsrk	32	1	and	or	refused	1	if not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69: break
+fetches_native.lsrk	32	1	!=	==	refused	1	if not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69: break
+fetches_native.lsrk	32	1	not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69	true	refused	1	if not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69: break
+fetches_native.lsrk	32	1	not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69	false	refused	1	if not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69: break
+fetches_native.lsrk	32	1	and	or	refused	1	if not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69: break
+fetches_native.lsrk	32	1	and	or	refused	1	if not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69: break
+fetches_native.lsrk	32	1	and	or	refused	1	if not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69: break
+fetches_native.lsrk	32	1	!=	==	refused	1	if not gr_digit(b) and b!=46 and b!=43 and b!=45 and b!=101 and b!=69: break
+fetches_native.lsrk	34	1	false	true	refused	1	let number=num_read_decimal(s: tmp.take(i).tail(start),single: false)
+fetches_native.lsrk	35	1	number.status!=0	false	SURVIVED	1	if number.status!=0: return SEAM_NONE
+fetches_native.lsrk	35	1	!=	==	refused	1	if number.status!=0: return SEAM_NONE
+fetches_native.lsrk	39	1	graphql	false	refused	1	"if graphql: p=gr_put(edit dst:,p:,s: b""}"")"
+fetches_native.lsrk	39	1	graphql	true	refused	2	"if graphql: p=gr_put(edit dst:,p:,s: b""}"")"
+grants.lsrk	10	1	or	and	refused	2	"if gr_starts(s: line,p: b""net.dns-sd "") or gr_eq(a: cap,b: b""net.listen""): return true"
+grants.lsrk	27	1	n!=0	true	refused	2	"if n!=0: n=gr_put(edit dst:,p: n,s: b""\x0a"")"
+grants.lsrk	34	1	not	(removed)	refused	2	if not gr_utf8(url) or dst.len<url.len: return 18446744073709551615
+grants.lsrk	34	1	not gr_utf8(url) or dst.len<url.len	false	refused	2	if not gr_utf8(url) or dst.len<url.len: return 18446744073709551615
+grants.lsrk	34	1	not gr_utf8(url) or dst.len<url.len	true	refused	2	if not gr_utf8(url) or dst.len<url.len: return 18446744073709551615
+grants.lsrk	40	1	false	true	refused	2	var removed=false
+grants.lsrk	44	1	==	!=	refused	2	if c==63 or c==35: break
+grants.lsrk	50	1	true	false	refused	2	if c==47: stopped=true
+grants.lsrk	51	1	c==64	true	refused	2	if c==64:
+grants.lsrk	55	1	not scheme and c==58	false	refused	2	if not scheme and c==58:
+grants.lsrk	69	1	or	and	refused	2	if line.len==0 or line[0]==35: return 0
+grants.lsrk	74	1	"gr_eq(a: cap,b: b""net.listen"") and seam_listen_grant_refusal(line)"	false	refused	2	"if gr_eq(a: cap,b: b""net.listen"") and seam_listen_grant_refusal(line):"
+grants.lsrk	88	1	pos<spec.len	false	refused	3	while pos<spec.len:
+grants.lsrk	96	1	not seam_grants_valid(spec:,edit t:,edit tmp:,edit error:)	false	refused	3	if not seam_grants_valid(spec:,edit t:,edit tmp:,edit error:): return 0
+grants.lsrk	96	1	not seam_grants_valid(spec:,edit t:,edit tmp:,edit error:)	true	refused	2	if not seam_grants_valid(spec:,edit t:,edit tmp:,edit error:): return 0
+grants.lsrk	97	1	not	(removed)	refused	2	if scoped and not seam_grants_valid(spec: scope,edit t:,edit tmp:,edit error:): return 0
+grants.lsrk	97	1	scoped and not seam_grants_valid(spec: scope,edit t:,edit tmp:,edit error:)	true	refused	3	if scoped and not seam_grants_valid(spec: scope,edit t:,edit tmp:,edit error:): return 0
+grants.lsrk	99	1	and	or	refused	2	if unix and scoped and not seam_subset(admitted: spec,scope:): return 0
+grants.lsrk	99	1	unix and scoped and not seam_subset(admitted: spec,scope:)	false	refused	3	if unix and scoped and not seam_subset(admitted: spec,scope:): return 0
+grants.lsrk	101	1	not unix and origin==0	true	refused	2	if not unix and origin==0: return 0
+grants.lsrk	110	1	==	!=	refused	2	if line.len==0 or line[0]==35: continue
+grants.lsrk	112	1	found!=0	true	refused	2	if found!=0: continue
+grants.lsrk	114	1	unix	true	refused	2	if unix:
+grants.lsrk	130	1	and	or	refused	2	if scoped and not seam_subset(admitted:,scope:): return 3
+grants.lsrk	132	1	restore	true	refused	2	if restore:
+grants.lsrk	137	1	n==SEAM_NONE	false	refused	2	if n==SEAM_NONE: return SEAM_NONE
+grants.lsrk	148	1	or	and	refused	2	if state.len<7 or state[0]>spec.len: return SEAM_NONE
+grants.lsrk	153	1	"gr_starts(s: reply,p: b""line 1: "")"	true	refused	2	"if gr_starts(s: reply,p: b""line 1: ""): skip=8"
+grants.lsrk	155	1	==	!=	refused	3	if n==SEAM_NONE: return SEAM_NONE
+grants.lsrk	155	1	n==SEAM_NONE	true	refused	2	if n==SEAM_NONE: return SEAM_NONE
+grants.lsrk	172	1	err==SEAM_NONE	true	refused	3	if err==SEAM_NONE: return SEAM_NONE
+grants.lsrk	175	1	==	!=	refused	2	if n==SEAM_NONE: return SEAM_NONE
+grants.lsrk	179	1	state[4]==0	false	refused	3	if state[4]==0:
+grants.lsrk	179	1	==	!=	refused	2	if state[4]==0:
+grants.lsrk	211	1	launch	true	refused	2	if launch:
+grants.lsrk	220	1	scratch.len<line.len	true	refused	2	if scratch.len<line.len: return 0
+grants.lsrk	226	1	not	(removed)	refused	2	if scoped and not seam_subset(admitted: spec,scope:): return 0
+grants.lsrk	236	1	mode==0	true	refused	2	"if mode==0: p=gr_put(edit dst:,p: 0,s: b""the app's grants did not parse: "")"
+grants.lsrk	241	1	or	and	refused	2	if end<start or end>items.len or p==SEAM_NONE: return SEAM_NONE
+grants.lsrk	248	1	seam_fetch_template_argument(names: items,ends: ends.take(i),name: item)!=SEAM_NONE	false	refused	2	if seam_fetch_template_argument(names: items,ends: ends.take(i),name: item)!=SEAM_NONE: continue
+launch_env.lsrk	4	1	"name.len==0 or gr_starts(s: name,p: b""EXACT_"")"	false	refused	3	"if name.len==0 or gr_starts(s: name,p: b""EXACT_""): return false"
+launch_env.lsrk	4	1	false	true	refused	2	"if name.len==0 or gr_starts(s: name,p: b""EXACT_""): return false"
+launch_env.lsrk	4	1	or	and	refused	3	"if name.len==0 or gr_starts(s: name,p: b""EXACT_""): return false"
+launch_env.lsrk	4	1	"name.len==0 or gr_starts(s: name,p: b""EXACT_"")"	true	refused	2	"if name.len==0 or gr_starts(s: name,p: b""EXACT_""): return false"
+launch_env.lsrk	7	1	c>=65 and c<=90	false	refused	2	if c>=65 and c<=90: continue
+launch_env.lsrk	7	1	and	or	refused	2	if c>=65 and c<=90: continue
+launch_env.lsrk	8	1	!=	==	refused	3	if i==0 or (c!=95 and not gr_digit(c)): return false
+launch_env.lsrk	8	1	not	(removed)	refused	2	if i==0 or (c!=95 and not gr_digit(c)): return false
+launch_env.lsrk	8	1	and	or	refused	2	if i==0 or (c!=95 and not gr_digit(c)): return false
+launch_env.lsrk	8	1	i==0 or (c!=95 and not gr_digit(c))	false	refused	2	if i==0 or (c!=95 and not gr_digit(c)): return false
+launch_env.lsrk	8	1	false	true	refused	3	if i==0 or (c!=95 and not gr_digit(c)): return false
+launch_env.lsrk	8	1	or	and	refused	2	if i==0 or (c!=95 and not gr_digit(c)): return false
+launch_env.lsrk	17	1	<	<=	refused	2	if state.len<4 or not gr_utf8(name): return 4
+launch_env.lsrk	17	1	or	and	refused	2	if state.len<4 or not gr_utf8(name): return 4
+launch_env.lsrk	17	1	state.len<4 or not gr_utf8(name)	true	refused	3	if state.len<4 or not gr_utf8(name): return 4
+launch_env.lsrk	18	1	or	and	refused	2	if disabled or not seam_launch_env_setting(name): return 0
+launch_env.lsrk	18	1	disabled or not seam_launch_env_setting(name)	false	refused	2	if disabled or not seam_launch_env_setting(name): return 0
+launch_env.lsrk	18	1	disabled or not seam_launch_env_setting(name)	true	refused	2	if disabled or not seam_launch_env_setting(name): return 0
+launch_env.lsrk	21	1	>	>=	refused	2	if count>rows.len/4 or used>data.len: return 4
+launch_env.lsrk	21	1	count>rows.len/4 or used>data.len	false	refused	2	if count>rows.len/4 or used>data.len: return 4
+launch_env.lsrk	21	1	or	and	refused	2	if count>rows.len/4 or used>data.len: return 4
+launch_env.lsrk	21	1	>	>=	refused	2	if count>rows.len/4 or used>data.len: return 4
+launch_env.lsrk	21	1	count>rows.len/4 or used>data.len	true	refused	2	if count>rows.len/4 or used>data.len: return 4
+launch_env.lsrk	22	1	<	<=	refused	0	for i in 0..<count:
+launch_env.lsrk	25	1	a>used or rows[p+1]>used-a	false	refused	2	if a>used or rows[p+1]>used-a: return 4
+launch_env.lsrk	25	1	a>used or rows[p+1]>used-a	true	refused	2	if a>used or rows[p+1]>used-a: return 4
+launch_env.lsrk	25	1	>	>=	refused	2	if a>used or rows[p+1]>used-a: return 4
+launch_env.lsrk	26	1	gr_eq(a: data.tail(a).take(rows[p+1]),b: name)	false	refused	2	if gr_eq(a: data.tail(a).take(rows[p+1]),b: name):
+launch_env.lsrk	27	1	==	!=	refused	3	if rows[p+3]==0: return 0
+launch_env.lsrk	27	1	rows[p+3]==0	true	refused	3	if rows[p+3]==0: return 0
+launch_env.lsrk	31	1	not	(removed)	refused	2	if not completed: return 1
+launch_env.lsrk	32	1	or	and	refused	2	if count==rows.len/4 or name.len>data.len-used: return 3
+launch_env.lsrk	32	1	==	!=	refused	2	if count==rows.len/4 or name.len>data.len-used: return 3
+launch_env.lsrk	32	1	>	>=	refused	2	if count==rows.len/4 or name.len>data.len-used: return 3
+launch_env.lsrk	32	1	count==rows.len/4 or name.len>data.len-used	false	refused	2	if count==rows.len/4 or name.len>data.len-used: return 3
+launch_env.lsrk	35	1	not gr_utf8(value)	true	refused	2	if not gr_utf8(value): n=0
+launch_env.lsrk	36	1	n>data.len-start	false	refused	2	if n>data.len-start: return 3
+launch_env.lsrk	36	1	n>data.len-start	true	refused	2	if n>data.len-start: return 3
+launch_env.lsrk	46	1	n==0	false	refused	3	if n==0: return 0
+launch_env.lsrk	46	1	n==0	true	refused	2	if n==0: return 0
+lib.lsrk	6	3	0	1	refused	3	var slots: Arena[PlanValuesSlot]=arena_new(0)
+lib.lsrk	7	3	0	1	refused	3	var cells: Arena[PlanValue]=arena_new(0)
+lib.lsrk	8	3	0	1	refused	3	var dst: Arena[u8]=arena_new(0)
+lib.lsrk	10	1	plan_value_tag(v)==255	false	SURVIVED	3	if plan_value_tag(v)==255: return SEAM_NONE
+lib.lsrk	10	1	==	!=	refused	3	if plan_value_tag(v)==255: return SEAM_NONE
+lib.lsrk	10	1	plan_value_tag(v)==255	true	refused	3	if plan_value_tag(v)==255: return SEAM_NONE
+lib.lsrk	10	3	255	254	SURVIVED	3	if plan_value_tag(v)==255: return SEAM_NONE
+lib.lsrk	10	3	255	256	SURVIVED	3	if plan_value_tag(v)==255: return SEAM_NONE
+lib.lsrk	12	1	not plan_value_release(edit slots:,cells:,v:) or not ok	true	refused	3	if not plan_value_release(edit slots:,cells:,v:) or not ok: return SEAM_NONE
+lib.lsrk	12	1	not	(removed)	refused	3	if not plan_value_release(edit slots:,cells:,v:) or not ok: return SEAM_NONE
+lib.lsrk	12	1	or	and	refused	3	if not plan_value_release(edit slots:,cells:,v:) or not ok: return SEAM_NONE
+lib.lsrk	12	1	not	(removed)	refused	3	if not plan_value_release(edit slots:,cells:,v:) or not ok: return SEAM_NONE
+lib.lsrk	12	1	not plan_value_release(edit slots:,cells:,v:) or not ok	false	refused	3	if not plan_value_release(edit slots:,cells:,v:) or not ok: return SEAM_NONE
+lib.lsrk	13	1	dst.len>output.len	false	refused	3	if dst.len>output.len: return SEAM_NONE
+lib.lsrk	13	1	dst.len>output.len	true	refused	3	if dst.len>output.len: return SEAM_NONE
+lib.lsrk	13	1	>	>=	refused	3	if dst.len>output.len: return SEAM_NONE
+lib.lsrk	15	1	<	<=	refused	0	for i in 0..<n: output[i]=dst[i]
+listen.lsrk	6	1	"gr_eq(a: s,b: b""app"")"	false	refused	3	"if gr_eq(a: s,b: b""app""): return 2"
+listen.lsrk	8	1	"gr_eq(a: s,b: b""overflow"")"	false	refused	2	"if gr_eq(a: s,b: b""overflow""): return 4"
+listen.lsrk	8	1	"gr_eq(a: s,b: b""overflow"")"	true	refused	2	"if gr_eq(a: s,b: b""overflow""): return 4"
+listen.lsrk	17	1	id==4	true	refused	2	"if id==4: return gr_put(edit dst:,p: 0,s: b""overflow"")"
+listen.lsrk	23	1	"gr_eq(a: s,b: b""binding"")"	false	refused	2	"if gr_eq(a: s,b: b""binding""): return 1"
+listen.lsrk	24	1	"gr_eq(a: s,b: b""waiting"")"	false	refused	2	"if gr_eq(a: s,b: b""waiting""): return 2"
+listen.lsrk	44	1	>	>=	refused	2	if timed and (ms==0 or ms>600000): return 1
+listen.lsrk	44	1	or	and	refused	2	if timed and (ms==0 or ms>600000): return 1
+listen.lsrk	44	1	==	!=	refused	2	if timed and (ms==0 or ms>600000): return 1
+listen.lsrk	44	1	timed and (ms==0 or ms>600000)	true	refused	3	if timed and (ms==0 or ms>600000): return 1
+listen.lsrk	45	1	>	>=	refused	2	if bytes==0 or bytes>1048576: return 2
+listen.lsrk	45	1	==	!=	refused	2	if bytes==0 or bytes>1048576: return 2
+listen.lsrk	46	1	==	!=	refused	2	if connections==0 or connections>64: return 3
+listen.lsrk	52	1	not	(removed)	refused	2	"if not gr_utf8(address) or not gr_starts(s: address,p: b""unix:""): return 1"
+listen.lsrk	52	1	"not gr_utf8(address) or not gr_starts(s: address,p: b""unix:"")"	false	refused	2	"if not gr_utf8(address) or not gr_starts(s: address,p: b""unix:""): return 1"
+listen.lsrk	55	1	gr_find(s: path,c: 0)<path.len	false	refused	2	if gr_find(s: path,c: 0)<path.len: return 3
+listen.lsrk	57	1	path[path.len-1]==47 or not seam_segments(path)	true	refused	2	if path[path.len-1]==47 or not seam_segments(path): return 5
+listen.lsrk	57	1	not	(removed)	refused	2	if path[path.len-1]==47 or not seam_segments(path): return 5
+listen.lsrk	76	1	<	<=	refused	3	return prefix.len>0 and (prefix[0]!=47 or gr_find(s: prefix,c: 0)<prefix.len)
+listen.lsrk	82	1	==	!=	refused	2	while n>0 and prefix[n-1]==47:
+listen.lsrk	84	1	==	!=	refused	2	if n==0: return true
+listen.lsrk	84	1	true	false	refused	2	if n==0: return true
+listen.lsrk	85	1	==	!=	refused	2	return gr_starts(s: path,p: prefix.take(n)) and (n==path.len or path[n]==47)
+listen.lsrk	94	1	and	or	refused	2	if scoped and not seam_subset(admitted: spec,scope:): return 0
+listen.lsrk	94	1	scoped and not seam_subset(admitted: spec,scope:)	false	refused	2	if scoped and not seam_subset(admitted: spec,scope:): return 0
+listen.lsrk	100	1	==	!=	refused	2	if p==0: continue
+listen.lsrk	100	1	p==0	false	refused	3	if p==0: continue
+listen.lsrk	106	1	==	!=	refused	3	if as_u32(p)==0: return 1
+listen.lsrk	113	1	fields.len<5	true	refused	3	if fields.len<5: return false
+listen.lsrk	113	1	<	<=	refused	2	if fields.len<5: return false
+listen.lsrk	113	1	fields.len<5	false	refused	2	if fields.len<5: return false
+listen.lsrk	129	1	code==2	false	refused	2	"if code==2: return gr_put(edit dst:,p: 0,s: b""exactListen: a unix: path is absolute"")"
+listen.lsrk	129	1	code==2	true	refused	2	"if code==2: return gr_put(edit dst:,p: 0,s: b""exactListen: a unix: path is absolute"")"
+listen.lsrk	130	1	code==3	false	refused	2	"if code==3: return gr_put(edit dst:,p: 0,s: b""exactListen: a unix: path has no NUL byte"")"
+listen.lsrk	136	1	code==6	true	refused	2	"if code==6: return gr_format(edit dst:,p: 0,fmt: b""\x60$\x60: net.listen admits unix: or unix:<absolute path prefix>"",a: s,b: b"""")"
+listen.lsrk	138	1	==	!=	refused	2	"if code==8: return gr_put(edit dst:,p: 0,s: b""exactListen: maxLineBytes is 1 to 1048576"")"
+listen.lsrk	138	1	code==8	false	refused	2	"if code==8: return gr_put(edit dst:,p: 0,s: b""exactListen: maxLineBytes is 1 to 1048576"")"
+listen.lsrk	147	1	!=	==	refused	2	if ticket!=reply or not found: return 0
+listen.lsrk	147	1	not	(removed)	refused	2	if ticket!=reply or not found: return 0
+listen.lsrk	150	1	<	<=	refused	0	for i in 0..<rows.len:
+local_network.lsrk	4	1	id==1	false	refused	1	"if id==1: return gr_put(edit dst:,p: 0,s: b""device"")"
+local_network.lsrk	5	1	id==2	false	refused	1	"if id==2: return gr_put(edit dst:,p: 0,s: b""wake"")"
+local_network.lsrk	8	1	==	!=	refused	1	"if id==5: return gr_put(edit dst:,p: 0,s: b""app"")"
+local_network.lsrk	14	1	"gr_eq(a: s,b: b""granted"")"	true	refused	1	"if gr_eq(a: s,b: b""granted""): return 1"
+local_network.lsrk	17	1	"gr_eq(a: s,b: b""unknown"")"	false	refused	1	"if gr_eq(a: s,b: b""unknown""): return 4"
+local_network.lsrk	23	1	id==1	false	refused	1	"if id==1: return gr_put(edit dst:,p: 0,s: b""granted"")"
+local_network.lsrk	23	1	==	!=	refused	1	"if id==1: return gr_put(edit dst:,p: 0,s: b""granted"")"
+local_network.lsrk	24	1	id==2	false	refused	1	"if id==2: return gr_put(edit dst:,p: 0,s: b""prompt"")"
+local_network.lsrk	25	1	id==3	true	refused	1	"if id==3: return gr_put(edit dst:,p: 0,s: b""denied"")"
+local_network.lsrk	26	1	id==4	true	refused	1	"if id==4: return gr_put(edit dst:,p: 0,s: b""unknown"")"
+local_network.lsrk	26	1	id==4	false	refused	1	"if id==4: return gr_put(edit dst:,p: 0,s: b""unknown"")"
+local_network.lsrk	40	1	==	!=	refused	1	if op==1 and phase==0: return 256
+local_network.lsrk	40	1	==	!=	refused	1	if op==1 and phase==0: return 256
+local_network.lsrk	40	1	op==1 and phase==0	false	refused	1	if op==1 and phase==0: return 256
+local_network.lsrk	40	1	and	or	refused	1	if op==1 and phase==0: return 256
+local_network.lsrk	42	1	and	or	refused	1	if op==0 and phase==0: return 512|(value&1)
+local_network.lsrk	42	1	==	!=	refused	1	if op==0 and phase==0: return 512|(value&1)
+local_network.lsrk	43	1	(op==0 and phase==1) or (op==1 and phase==2)	false	refused	1	if (op==0 and phase==1) or (op==1 and phase==2):
+local_network.lsrk	43	1	or	and	refused	1	if (op==0 and phase==1) or (op==1 and phase==2):
+local_network.lsrk	43	1	==	!=	refused	1	if (op==0 and phase==1) or (op==1 and phase==2):
+local_network.lsrk	43	1	and	or	refused	1	if (op==0 and phase==1) or (op==1 and phase==2):
+local_network.lsrk	46	1	op==0 or op==1	false	refused	1	if op==0 or op==1: return 0
+local_network.lsrk	46	1	op==0 or op==1	true	refused	1	if op==0 or op==1: return 0
+local_network.lsrk	46	1	==	!=	refused	1	if op==0 or op==1: return 0
+local_network.lsrk	47	1	op==2	true	refused	1	if op==2:
+local_network.lsrk	47	1	==	!=	refused	1	if op==2:
+local_network.lsrk	47	1	op==2	false	refused	1	if op==2:
+local_network.lsrk	48	1	phase==0	false	refused	1	if phase==0: return 1024
+local_network.lsrk	48	1	==	!=	refused	1	if phase==0: return 1024
+local_network.lsrk	48	1	phase==0	true	refused	1	if phase==0: return 1024
+local_network.lsrk	50	1	==	!=	refused	1	if op==3:
+local_network.lsrk	50	1	op==3	false	refused	1	if op==3:
+local_network.lsrk	51	1	==	!=	refused	1	if phase==0: return 1280
+local_network.lsrk	53	1	<=	<	refused	1	if op==4 and value>=1 and value<=4:
+local_network.lsrk	54	1	phase==0	true	refused	1	if phase==0: return 768|(value-1)
+local_network.lsrk	61	1	origin==5 or not risk	true	refused	1	if origin==5 or not risk: return 0
+local_network.lsrk	63	1	state==0	true	refused	1	if state==0: state=launch&7
+local_network.lsrk	64	1	==	!=	refused	1	if state==1: return 0
+local_network.lsrk	65	1	state==3	false	refused	1	if state==3: return 2
+local_network.lsrk	65	1	==	!=	refused	1	if state==3: return 2
+normalized.lsrk	6	1	g.f<=2	false	refused	2	if g.f<=2:
+normalized.lsrk	9	1	g.kind==4	true	refused	1	if g.kind==4:
+normalized.lsrk	9	1	g.kind==4	false	refused	1	if g.kind==4:
+normalized.lsrk	11	1	g.port!=0	true	refused	1	if g.port!=0:
+normalized.lsrk	11	1	!=	==	refused	2	if g.port!=0:
+normalized.lsrk	13	1	true	false	SURVIVED	2	p=seam_quote(s: gr_DEVELOPMENT,js: true,edit dst:,at: p)
+normalized.lsrk	20	1	!=	==	refused	2	if g.kind!=3:
+normalized.lsrk	20	1	g.kind!=3	false	refused	1	if g.kind!=3:
+normalized.lsrk	20	1	g.kind!=3	true	refused	1	if g.kind!=3:
+normalized.lsrk	22	1	true	false	refused	1	p=seam_quote(s:,js: true,edit dst:,at: p)
+normalized.lsrk	26	1	==	!=	refused	2	"if g.f==3: p=gr_put(edit dst:,p:,s: b""fs-read\x22"")"
+normalized.lsrk	27	1	==	!=	refused	1	"if g.f==4: p=gr_put(edit dst:,p:,s: b""fs-write\x22"")"
+normalized.lsrk	28	1	g.f==6	true	refused	1	"if g.f==6: p=gr_put(edit dst:,p:,s: b""sqlite-open\x22"")"
+normalized.lsrk	30	1	pos<s.len	false	refused	1	while pos<s.len:
+normalized.lsrk	30	1	<	<=	refused	50	while pos<s.len:
+normalized.lsrk	34	1	and	or	refused	1	if pos==0 and gr_drive(s)!=0:
+normalized.lsrk	36	1	true	false	refused	2	else: p=seam_quote(s: part,js: true,edit dst:,at: p)
+normalized.lsrk	38	1	<	<=	SURVIVED	1	if pos<s.len: pos+=1
+normalized.lsrk	40	1	g.f==5	true	refused	1	"if g.f==5: p=gr_put(edit dst:,p:,s: b""env-read\x22,"")"
+normalized.lsrk	41	1	==	!=	refused	2	"if g.f==7: p=gr_put(edit dst:,p:,s: b""secret-keep\x22,"")"
+normalized.lsrk	42	1	==	!=	refused	2	"if g.f==8: p=gr_put(edit dst:,p:,s: b""storage-kv\x22,"")"
+normalized.lsrk	42	1	g.f==8	false	refused	2	"if g.f==8: p=gr_put(edit dst:,p:,s: b""storage-kv\x22,"")"
+normalized.lsrk	48	1	n==0 or n>dst.len	true	refused	1	if n==0 or n>dst.len: return SEAM_NONE
+normalized.lsrk	50	1	<	<=	refused	0	for i in 0..<n:
+normalized.lsrk	53	1	p>dst.len or dst.len-p<18	false	refused	1	if p>dst.len or dst.len-p<18: return SEAM_NONE
+normalized.lsrk	53	1	or	and	refused	1	if p>dst.len or dst.len-p<18: return SEAM_NONE
+normalized.lsrk	53	1	p>dst.len or dst.len-p<18	true	refused	1	if p>dst.len or dst.len-p<18: return SEAM_NONE
+normalized.lsrk	53	1	>	>=	SURVIVED	1	if p>dst.len or dst.len-p<18: return SEAM_NONE
+normalized.lsrk	68	1	pos<spec.len	false	refused	1	while pos<spec.len:
+normalized.lsrk	71	1	r.start==r.end	true	refused	1	if r.start==r.end: continue
+normalized.lsrk	73	1	not	(removed)	refused	1	"if not first: p=gr_put(edit dst:,p:,s: b"","")"
+normalized.lsrk	73	1	not first	true	refused	2	"if not first: p=gr_put(edit dst:,p:,s: b"","")"
+normalized.lsrk	74	1	false	true	refused	2	first=false
+normalized.lsrk	78	1	true	false	refused	1	p=seam_quote(s: line,js: true,edit dst:,at: p)
+normalized.lsrk	84	1	count==SEAM_NONE	true	refused	2	if count==SEAM_NONE: return SEAM_NONE
+normalized.lsrk	93	1	==	!=	refused	1	"if errors==0: errors=gr_put(edit dst: reasons,p: 0,s: b""the app's grants did not parse: "")"
+normalized.lsrk	93	1	errors==0	true	refused	1	"if errors==0: errors=gr_put(edit dst: reasons,p: 0,s: b""the app's grants did not parse: "")"
+normalized.lsrk	98	1	errors==SEAM_NONE	true	refused	1	if errors==SEAM_NONE: return SEAM_NONE
+normalized.lsrk	100	1	errors==0	false	refused	2	"if errors==0: p=gr_put(edit dst:,p:,s: b""null"")"
+normalized.lsrk	101	1	true	false	refused	1	else: p=seam_quote(s: reasons.take(errors),js: true,edit dst:,at: p)
+presence.lsrk	5	1	"gr_eq(a: s,b: b""absent"")"	true	refused	8	"if gr_eq(a: s,b: b""absent""): return 1"
+presence.lsrk	5	1	"gr_eq(a: s,b: b""absent"")"	false	refused	8	"if gr_eq(a: s,b: b""absent""): return 1"
+presence.lsrk	5	3	1	0	refused	7	"if gr_eq(a: s,b: b""absent""): return 1"
+presence.lsrk	6	1	"gr_eq(a: s,b: b""plain"")"	true	refused	9	"if gr_eq(a: s,b: b""plain""): return 2"
+presence.lsrk	6	1	"gr_eq(a: s,b: b""plain"")"	false	refused	9	"if gr_eq(a: s,b: b""plain""): return 2"
+presence.lsrk	6	3	2	3	refused	8	"if gr_eq(a: s,b: b""plain""): return 2"
+presence.lsrk	7	1	"gr_eq(a: s,b: b""pending"")"	true	refused	9	"if gr_eq(a: s,b: b""pending""): return 3"
+presence.lsrk	7	1	"gr_eq(a: s,b: b""pending"")"	false	refused	8	"if gr_eq(a: s,b: b""pending""): return 3"
+presence.lsrk	7	3	3	4	refused	8	"if gr_eq(a: s,b: b""pending""): return 3"
+presence.lsrk	7	3	3	2	refused	7	"if gr_eq(a: s,b: b""pending""): return 3"
+presence.lsrk	8	1	"gr_eq(a: s,b: b""locked"")"	true	refused	7	"if gr_eq(a: s,b: b""locked""): return 4"
+presence.lsrk	8	1	"gr_eq(a: s,b: b""locked"")"	false	refused	7	"if gr_eq(a: s,b: b""locked""): return 4"
+presence.lsrk	8	3	4	3	refused	9	"if gr_eq(a: s,b: b""locked""): return 4"
+presence.lsrk	8	3	4	5	refused	7	"if gr_eq(a: s,b: b""locked""): return 4"
+presence.lsrk	9	3	0	1	refused	8	return 0
+presence.lsrk	14	1	id==1	false	refused	10	"if id==1: return gr_put(edit dst:,p: 0,s: b""absent"")"
+presence.lsrk	14	1	==	!=	refused	8	"if id==1: return gr_put(edit dst:,p: 0,s: b""absent"")"
+presence.lsrk	14	1	id==1	true	refused	7	"if id==1: return gr_put(edit dst:,p: 0,s: b""absent"")"
+presence.lsrk	14	3	1	2	refused	9	"if id==1: return gr_put(edit dst:,p: 0,s: b""absent"")"
+presence.lsrk	14	3	0	1	refused	10	"if id==1: return gr_put(edit dst:,p: 0,s: b""absent"")"
+presence.lsrk	15	1	==	!=	refused	7	"if id==2: return gr_put(edit dst:,p: 0,s: b""plain"")"
+presence.lsrk	15	1	id==2	true	refused	7	"if id==2: return gr_put(edit dst:,p: 0,s: b""plain"")"
+presence.lsrk	15	1	id==2	false	refused	9	"if id==2: return gr_put(edit dst:,p: 0,s: b""plain"")"
+presence.lsrk	15	3	0	1	refused	10	"if id==2: return gr_put(edit dst:,p: 0,s: b""plain"")"
+presence.lsrk	15	3	2	1	refused	8	"if id==2: return gr_put(edit dst:,p: 0,s: b""plain"")"
+presence.lsrk	15	3	2	3	refused	7	"if id==2: return gr_put(edit dst:,p: 0,s: b""plain"")"
+presence.lsrk	16	1	id==3	false	refused	8	"if id==3: return gr_put(edit dst:,p: 0,s: b""pending"")"
+presence.lsrk	16	1	id==3	true	refused	9	"if id==3: return gr_put(edit dst:,p: 0,s: b""pending"")"
+presence.lsrk	16	1	==	!=	refused	8	"if id==3: return gr_put(edit dst:,p: 0,s: b""pending"")"
+presence.lsrk	16	3	3	2	refused	8	"if id==3: return gr_put(edit dst:,p: 0,s: b""pending"")"
+presence.lsrk	16	3	3	4	refused	9	"if id==3: return gr_put(edit dst:,p: 0,s: b""pending"")"
+presence.lsrk	17	1	id==4	false	refused	10	"if id==4: return gr_put(edit dst:,p: 0,s: b""locked"")"
+presence.lsrk	17	1	id==4	true	refused	6	"if id==4: return gr_put(edit dst:,p: 0,s: b""locked"")"
+presence.lsrk	17	1	==	!=	refused	7	"if id==4: return gr_put(edit dst:,p: 0,s: b""locked"")"
+presence.lsrk	22	1	==	!=	refused	9	return id==3 or id==4
+presence.lsrk	22	1	or	and	refused	8	return id==3 or id==4
+presence.lsrk	22	1	==	!=	refused	9	return id==3 or id==4
+presence.lsrk	22	3	3	2	refused	7	return id==3 or id==4
+presence.lsrk	22	3	4	5	refused	9	return id==3 or id==4
+presence.lsrk	22	3	4	3	refused	9	return id==3 or id==4
+process.lsrk	7	1	"gr_eq(a: s,b: b""execPath"")"	true	refused	1	"if gr_eq(a: s,b: b""execPath""): return 3"
+process.lsrk	15	1	id==1	false	refused	1	"if id==1: return gr_put(edit dst:,p: 0,s: b""spawn"")"
+process.lsrk	15	1	id==1	true	refused	1	"if id==1: return gr_put(edit dst:,p: 0,s: b""spawn"")"
+process.lsrk	16	1	id==2	true	refused	1	"if id==2: return gr_put(edit dst:,p: 0,s: b""execFile"")"
+process.lsrk	16	1	id==2	false	refused	1	"if id==2: return gr_put(edit dst:,p: 0,s: b""execFile"")"
+process.lsrk	17	1	id==3	false	refused	1	"if id==3: return gr_put(edit dst:,p: 0,s: b""execPath"")"
+process.lsrk	18	1	id==4	true	refused	1	"if id==4: return gr_put(edit dst:,p: 0,s: b""loginEnv"")"
+process.lsrk	19	1	==	!=	refused	1	"if id==5: return gr_put(edit dst:,p: 0,s: b""appEnv"")"
+process.lsrk	19	1	id==5	false	refused	1	"if id==5: return gr_put(edit dst:,p: 0,s: b""appEnv"")"
+process.lsrk	19	1	id==5	true	refused	1	"if id==5: return gr_put(edit dst:,p: 0,s: b""appEnv"")"
+process.lsrk	26	1	k==4	false	refused	1	"if k==4: return gr_put(edit dst:,p: 0,s: b""loginShellEnvironment"")"
+process.lsrk	26	1	==	!=	refused	1	"if k==4: return gr_put(edit dst:,p: 0,s: b""loginShellEnvironment"")"
+process.lsrk	27	1	==	!=	refused	1	"if k==5: return gr_put(edit dst:,p: 0,s: b""appEnvironment"")"
+process.lsrk	34	1	declared	false	refused	1	"if declared: p=gr_put(edit dst:,p: 0,s: b""child."")"
+process.lsrk	34	1	declared	true	refused	1	"if declared: p=gr_put(edit dst:,p: 0,s: b""child."")"
+process.lsrk	35	1	==	!=	refused	1	"if op==0: return gr_put(edit dst:,p:,s: b""write"")"
+process.lsrk	36	1	op==1	true	refused	1	"if op==1: return gr_put(edit dst:,p:,s: b""end"")"
+process.lsrk	37	1	==	!=	refused	1	"if op==2: return gr_put(edit dst:,p:,s: b""kill"")"
+process.lsrk	42	1	==	!=	refused	1	if op==0: return bytes
+process.lsrk	42	1	op==0	true	refused	1	if op==0: return bytes
+process.lsrk	48	1	>	>=	refused	1	if body.len>tmp.len or body.len>dst.len: return SEAM_NONE
+process.lsrk	48	1	or	and	refused	1	if body.len>tmp.len or body.len>dst.len: return SEAM_NONE
+process.lsrk	48	1	>	>=	refused	1	if body.len>tmp.len or body.len>dst.len: return SEAM_NONE
+process.lsrk	50	1	program	true	refused	1	"if program: return seam_json_string(s: body,key: b""program"",edit tmp:,edit dst:)"
+process.lsrk	50	1	program	false	refused	1	"if program: return seam_json_string(s: body,key: b""program"",edit tmp:,edit dst:)"
+process.lsrk	52	1	n!=SEAM_NONE	false	refused	1	if n!=SEAM_NONE: return n
+process.lsrk	61	1	fields.len<4	true	refused	1	if fields.len<4: return SEAM_NONE
+process.lsrk	61	1	fields.len<4	false	refused	1	if fields.len<4: return SEAM_NONE
+process.lsrk	65	1	==	!=	refused	2	if end==SEAM_NONE: return SEAM_NONE
+process.lsrk	67	1	stream	true	refused	1	if stream: flags=flags|SEAM_STREAM|SEAM_SOCKET
+process.lsrk	68	1	body.len!=0	true	refused	1	if body.len!=0: flags=flags|SEAM_BODY
+process.lsrk	68	1	body.len!=0	false	refused	1	if body.len!=0: flags=flags|SEAM_BODY
+process.lsrk	81	1	<	<=	refused	1	if state.len<4 or clock==0: return SEAM_NONE
+process.lsrk	83	1	or	and	refused	1	if op>3 or state[0]!=0: return SEAM_NONE
+process.lsrk	83	1	!=	==	refused	1	if op>3 or state[0]!=0: return SEAM_NONE
+process.lsrk	83	1	op>3 or state[0]!=0	false	refused	1	if op>3 or state[0]!=0: return SEAM_NONE
+process.lsrk	89	1	state[0]!=clock	false	refused	1	if state[0]!=clock: return SEAM_NONE
+process.lsrk	89	1	state[0]!=clock	true	refused	1	if state[0]!=clock: return SEAM_NONE
+process.lsrk	92	1	present	true	refused	1	if present: state[3]=1
+process.lsrk	92	1	present	false	refused	1	if present: state[3]=1
+request.lsrk	12	1	id==1	false	refused	3	"if id==1: return gr_put(edit dst:,p: 0,s: b""main"")"
+request.lsrk	65	1	not gr_utf8(url) or not gr_utf8(method)	false	refused	2	if not gr_utf8(url) or not gr_utf8(method): return SEAM_NONE
+request.lsrk	67	1	(f&SEAM_INDEPENDENT)==0 or (f&(SEAM_CONT|SEAM_STORAGE))!=0	false	refused	3	if (f&SEAM_INDEPENDENT)==0 or (f&(SEAM_CONT|SEAM_STORAGE))!=0: result=1
+request.lsrk	67	1	(f&SEAM_INDEPENDENT)==0 or (f&(SEAM_CONT|SEAM_STORAGE))!=0	true	refused	2	if (f&SEAM_INDEPENDENT)==0 or (f&(SEAM_CONT|SEAM_STORAGE))!=0: result=1
+request.lsrk	68	1	(f&SEAM_OTHER)!=0	false	refused	2	if (f&SEAM_OTHER)!=0: return result
+request.lsrk	70	1	gr_eq(a: url,b: SEAM_AUTH_URL)	true	refused	3	if gr_eq(a: url,b: SEAM_AUTH_URL): return result|32
+request.lsrk	73	1	(f&special)==0 and (result&64)==0	false	refused	2	if (f&special)==0 and (result&64)==0: result=result|2
+request.lsrk	74	1	and	or	refused	2	if (f&SEAM_HELD)!=0 and (f&(SEAM_STREAM|SEAM_FROM|SEAM_TO))==0: return result|8
+request.lsrk	76	1	or	and	refused	2	"if seam_request_read(method) or gr_ci(a: method,b: b""OPTIONS"") or gr_ci(a: method,b: b""TRACE""): return result"
+request.lsrk	81	1	(f&SEAM_INDEPENDENT)==0	false	refused	2	if (f&SEAM_INDEPENDENT)==0: return 1048576
+request.lsrk	89	1	"not gr_utf8(path) or not gr_starts(s: path,p: b""app:/"")"	true	refused	2	"if not gr_utf8(path) or not gr_starts(s: path,p: b""app:/""): return 1"
+request.lsrk	89	1	not	(removed)	refused	2	"if not gr_utf8(path) or not gr_starts(s: path,p: b""app:/""): return 1"
+request.lsrk	92	1	writing	true	refused	2	if writing:
+request.lsrk	99	1	seam_request_other(f:,url:)	false	refused	2	if seam_request_other(f:,url:): return 7
+request.lsrk	105	1	!=	==	refused	2	if (f&SEAM_TO)!=0:
+request.lsrk	106	1	limit==0 or limit>1073741824	false	refused	2	if limit==0 or limit>1073741824: return 2
+request.lsrk	119	1	idle==0 or idle>SEAM_MAX_TIMEOUT_MS	false	refused	2	if idle==0 or idle>SEAM_MAX_TIMEOUT_MS: return 1
+request.lsrk	133	1	not seam_request_http(url)	true	refused	2	if not seam_request_http(url): return 3
+request.lsrk	134	1	!=	==	refused	2	"if not gr_ci(a: method,b: b""GET"") or (f&(SEAM_BODY|SEAM_FROM|SEAM_TO))!=0: return 4"
+request.lsrk	135	1	==	!=	refused	3	if cursor.len==0 or not gr_utf8(cursor) or seam_chars(cursor)>256: return 5
+request.lsrk	136	1	or	and	refused	2	if field.len==0 or not gr_utf8(field) or seam_chars(field)>256: return 6
+request.lsrk	159	1	true	false	refused	2	return true
+request.lsrk	164	1	kind==0	false	refused	2	"if kind==0: return gr_put(edit dst:,p: 0,s: b""network"")"
+request.lsrk	165	1	==	!=	refused	3	"if kind==1: return gr_put(edit dst:,p: 0,s: b""refused"")"
+request.lsrk	166	1	kind==2	true	refused	2	"if kind==2: return gr_put(edit dst:,p: 0,s: b""unsupported"")"
+request.lsrk	166	1	==	!=	refused	2	"if kind==2: return gr_put(edit dst:,p: 0,s: b""unsupported"")"
+request.lsrk	169	1	kind==5	true	refused	2	"if kind==5: return gr_put(edit dst:,p: 0,s: b""notfound"")"
+request.lsrk	179	1	==	!=	refused	2	"if kind==0: p=gr_put(edit dst:,p:,s: b""storage, "")"
+request.lsrk	182	1	kind==3	false	refused	3	if kind==3:
+request.lsrk	193	1	text.len!=0	true	refused	2	if text.len!=0:
+request.lsrk	201	1	<	<=	refused	0	for i in 0..<text.len:
+request.lsrk	202	1	(text[i]&192)==128	true	refused	2	if (text[i]&192)==128: continue
+request.lsrk	202	1	(text[i]&192)==128	false	refused	2	if (text[i]&192)==128: continue
+request.lsrk	211	1	kind==4 and a!=0	true	refused	3	if kind==4 and a!=0:
+request.lsrk	211	1	kind==4 and a!=0	false	refused	2	if kind==4 and a!=0:
+request.lsrk	224	1	>	>=	refused	2	if fields.len<9 or tag>9: return SEAM_NONE
+request.lsrk	234	1	==	!=	refused	3	if tag==2: n=gr_put(edit dst:,p: n,s: SEAM_AUTH_URL)
+request.lsrk	235	1	tag==0 or tag==3 or tag==4 or tag==8	false	refused	2	if tag==0 or tag==3 or tag==4 or tag==8: n=gr_put(edit dst:,p: n,s: url)
+request.lsrk	237	1	tag>=1 and tag<=3	false	refused	2	if tag>=1 and tag<=3:
+request.lsrk	255	1	tag==8	false	refused	2	if tag==8: f=SEAM_LISTEN|SEAM_SOCKET
+request_http.lsrk	4	1	name.len==0	false	refused	1	if name.len==0: return false
+request_http.lsrk	4	1	name.len==0	true	refused	1	if name.len==0: return false
+request_http.lsrk	5	1	<	<=	refused	0	for i in 0..<name.len:
+request_http.lsrk	7	1	c>=97 and c<=122	true	refused	1	if c>=97 and c<=122: continue
+request_http.lsrk	7	1	c>=97 and c<=122	false	refused	1	if c>=97 and c<=122: continue
+request_http.lsrk	9	1	c!=45 and (c<48 or c>57)	true	refused	1	if c!=45 and (c<48 or c>57): return false
+request_http.lsrk	9	1	<	<=	refused	1	if c!=45 and (c<48 or c>57): return false
+request_http.lsrk	9	1	and	or	refused	1	if c!=45 and (c<48 or c>57): return false
+request_http.lsrk	9	1	>	>=	refused	1	if c!=45 and (c<48 or c>57): return false
+request_http.lsrk	15	1	"gr_eq(a: s,b: b""default"")"	false	refused	1	"if gr_eq(a: s,b: b""default""): return 1"
+request_http.lsrk	15	1	"gr_eq(a: s,b: b""default"")"	true	refused	1	"if gr_eq(a: s,b: b""default""): return 1"
+request_http.lsrk	16	1	"gr_eq(a: s,b: b""no-store"")"	false	refused	1	"if gr_eq(a: s,b: b""no-store""): return 2"
+request_http.lsrk	18	1	"gr_eq(a: s,b: b""no-cache"")"	true	refused	1	"if gr_eq(a: s,b: b""no-cache""): return 4"
+request_http.lsrk	18	1	"gr_eq(a: s,b: b""no-cache"")"	false	refused	1	"if gr_eq(a: s,b: b""no-cache""): return 4"
+request_http.lsrk	19	1	"gr_eq(a: s,b: b""force-cache"")"	false	refused	1	"if gr_eq(a: s,b: b""force-cache""): return 5"
+request_http.lsrk	26	1	id==0 or id==1	true	refused	1	"if id==0 or id==1: return gr_put(edit dst:,p: 0,s: b""default"")"
+request_http.lsrk	27	1	==	!=	refused	1	"if id==2: return gr_put(edit dst:,p: 0,s: b""no-store"")"
+request_http.lsrk	28	1	==	!=	refused	1	"if id==3: return gr_put(edit dst:,p: 0,s: b""reload"")"
+request_http.lsrk	30	1	id==5	true	refused	1	"if id==5: return gr_put(edit dst:,p: 0,s: b""force-cache"")"
+request_http.lsrk	30	1	==	!=	refused	1	"if id==5: return gr_put(edit dst:,p: 0,s: b""force-cache"")"
+request_http.lsrk	31	1	id==6	false	refused	1	"if id==6: return gr_put(edit dst:,p: 0,s: b""only-if-cached"")"
+request_http.lsrk	37	1	"gr_eq(a: s,b: b""follow"")"	true	refused	1	"if gr_eq(a: s,b: b""follow""): return 0"
+request_http.lsrk	38	1	"gr_eq(a: s,b: b""manual"")"	false	refused	1	"if gr_eq(a: s,b: b""manual""): return 1"
+request_http.lsrk	39	1	"gr_eq(a: s,b: b""error"")"	false	refused	1	"if gr_eq(a: s,b: b""error""): return 2"
+request_http.lsrk	45	1	==	!=	refused	1	"if id==0: return gr_put(edit dst:,p: 0,s: b""follow"")"
+request_http.lsrk	45	1	id==0	false	refused	1	"if id==0: return gr_put(edit dst:,p: 0,s: b""follow"")"
+request_http.lsrk	45	1	id==0	true	refused	1	"if id==0: return gr_put(edit dst:,p: 0,s: b""follow"")"
+request_http.lsrk	46	1	==	!=	refused	1	"if id==1: return gr_put(edit dst:,p: 0,s: b""manual"")"
+request_http.lsrk	46	1	id==1	false	refused	1	"if id==1: return gr_put(edit dst:,p: 0,s: b""manual"")"
+request_http.lsrk	47	1	id==2	false	refused	1	"if id==2: return gr_put(edit dst:,p: 0,s: b""error"")"
+request_http.lsrk	53	1	and	or	refused	1	return (f&SEAM_PREFETCH)!=0 and (seam_request_class(f:,method:,url:)&2)==0
+request_http.lsrk	53	1	!=	==	refused	1	return (f&SEAM_PREFETCH)!=0 and (seam_request_class(f:,method:,url:)&2)==0
+request_http.lsrk	58	1	not seam_request_http_preload(name)	true	refused	1	if not seam_request_http_preload(name): return SEAM_NONE
+request_http.lsrk	69	1	not	(removed)	refused	1	if not present: return 0
+request_http.lsrk	70	1	cache	true	refused	1	if cache: return seam_request_http_cache_parse(s)
+request_http.lsrk	76	1	not gr_utf8(s)	false	refused	1	if not gr_utf8(s): return SEAM_NONE
+request_http.lsrk	77	1	cache	false	refused	1	"if cache: return gr_format(edit dst:,p: 0,fmt: b""invalid cache mode: $"",a: s,b: b"""")"
+request_http.lsrk	77	1	cache	true	refused	1	"if cache: return gr_format(edit dst:,p: 0,fmt: b""invalid cache mode: $"",a: s,b: b"""")"
+request_http.lsrk	85	1	and	or	refused	1	return cache==other and prefetch==prefetched and gr_eq(a: name,b: preload)
+request_http.lsrk	91	1	preload	false	refused	1	"if preload: return gr_put(edit dst:,p: 0,s: b""exactPreload must match ^[a-z][a-z0-9-]*$"")"
+request_preload.lsrk	5	1	or	and	refused	1	if not gr_utf8(target) or not gr_utf8(prefix) or not gr_starts(s: target,p: prefix): return SEAM_NONE
+request_preload.lsrk	5	1	not gr_utf8(target) or not gr_utf8(prefix) or not gr_starts(s: target,p: prefix)	false	refused	1	if not gr_utf8(target) or not gr_utf8(prefix) or not gr_starts(s: target,p: prefix): return SEAM_NONE
+request_preload.lsrk	12	1	state.len<2	false	refused	2	if state.len<2: return SEAM_NONE
+request_preload.lsrk	20	1	phase==3	true	refused	1	if phase==3: return 5
+request_preload.lsrk	26	1	<	<=	refused	1	if state[1]<count:
+request_preload.lsrk	26	1	state[1]<count	false	refused	1	if state[1]<count:
+request_preload.lsrk	38	1	slot.len<2 or name.len>dst.len	false	refused	1	if slot.len<2 or name.len>dst.len: return SEAM_NONE
+request_preload.lsrk	38	1	or	and	refused	1	if slot.len<2 or name.len>dst.len: return SEAM_NONE
+request_preload.lsrk	48	1	<	<=	refused	1	if slot.len<3 or op>5: return SEAM_NONE
+request_preload.lsrk	48	1	or	and	refused	1	if slot.len<3 or op>5: return SEAM_NONE
+request_preload.lsrk	48	1	slot.len<3 or op>5	false	refused	1	if slot.len<3 or op>5: return SEAM_NONE
+request_preload.lsrk	49	1	!=	==	refused	1	if op!=0:
+request_preload.lsrk	49	1	op!=0	true	refused	1	if op!=0:
+request_preload.lsrk	50	1	slot[0]!=0	true	refused	1	if slot[0]!=0: return SEAM_NONE
+request_preload.lsrk	50	1	slot[0]!=0	false	refused	1	if slot[0]!=0: return SEAM_NONE
+request_preload.lsrk	55	1	==	!=	refused	1	if slot[0]==0: return SEAM_NONE
+request_preload.lsrk	58	1	success	false	refused	1	if success: slot[2]=1
+request_preload.lsrk	68	1	<	<=	refused	1	if cursor.len<2 or cursor[0]>dst.len: return SEAM_NONE
+request_preload.lsrk	71	1	==	!=	refused	1	if tag==0:
+request_preload.lsrk	73	1	tag==2	false	refused	1	if tag==2:
+request_preload.lsrk	75	1	found	false	refused	1	if found: n=gr_put(edit dst:,p:,s: env)
+request_preload.lsrk	75	1	found	true	refused	1	if found: n=gr_put(edit dst:,p:,s: env)
+request_preload.lsrk	77	1	tag==1	false	refused	1	if tag==1:
+request_preload.lsrk	78	1	safe	false	refused	1	if safe:
+request_preload.lsrk	78	1	safe	true	refused	1	if safe:
+request_preload.lsrk	81	1	ends.len%2!=0	true	refused	1	if ends.len%2!=0: return SEAM_NONE
+request_preload.lsrk	81	1	!=	==	refused	1	if ends.len%2!=0: return SEAM_NONE
+request_preload.lsrk	87	1	<	<=	refused	1	while i<ends.len:
+request_preload.lsrk	87	1	i<ends.len	false	refused	1	while i<ends.len:
+request_preload.lsrk	90	1	or	and	refused	1	if x<a or x>names.len or y<b or y>values.len: return SEAM_NONE
+request_preload.lsrk	90	1	>	>=	refused	1	if x<a or x>names.len or y<b or y>values.len: return SEAM_NONE
+request_preload.lsrk	90	1	<	<=	refused	1	if x<a or x>names.len or y<b or y>values.len: return SEAM_NONE
+request_preload.lsrk	90	1	>	>=	refused	1	if x<a or x>names.len or y<b or y>values.len: return SEAM_NONE
+request_preload.lsrk	97	1	end==SEAM_NONE	true	refused	1	if end==SEAM_NONE: return 5
+request_preload.lsrk	99	1	==	!=	refused	1	if n==SEAM_NONE: return SEAM_NONE
+request_preload.lsrk	100	1	==	!=	refused	1	if safe and tag==1 and cursor[1]==0: cursor[1]=p+1
+request_preload.lsrk	100	1	and	or	refused	1	if safe and tag==1 and cursor[1]==0: cursor[1]=p+1
+request_preload.lsrk	100	1	safe and tag==1 and cursor[1]==0	true	refused	1	if safe and tag==1 and cursor[1]==0: cursor[1]=p+1
+request_preload.lsrk	108	1	i==0	true	refused	2	if i==0: return 1
+request_preload.lsrk	110	1	body and i-1==headers	false	refused	1	if body and i-1==headers: return 3
+request_socket.lsrk	5	1	>	>=	refused	1	if ends.len>0 and not seam_request_ws(url): return 1
+request_socket.lsrk	5	1	ends.len>0 and not seam_request_ws(url)	true	refused	0	if ends.len>0 and not seam_request_ws(url): return 1
+request_socket.lsrk	5	1	not	(removed)	refused	1	if ends.len>0 and not seam_request_ws(url): return 1
+request_socket.lsrk	5	1	ends.len>0 and not seam_request_ws(url)	false	refused	1	if ends.len>0 and not seam_request_ws(url): return 1
+request_socket.lsrk	5	1	and	or	refused	1	if ends.len>0 and not seam_request_ws(url): return 1
+request_socket.lsrk	7	1	<	<=	refused	0	for i in 0..<ends.len:
+request_socket.lsrk	9	1	end<pos or end>names.len	true	refused	0	if end<pos or end>names.len: return 4
+request_socket.lsrk	9	1	<	<=	refused	1	if end<pos or end>names.len: return 4
+request_socket.lsrk	9	1	or	and	refused	1	if end<pos or end>names.len: return 4
+request_socket.lsrk	9	1	>	>=	refused	1	if end<pos or end>names.len: return 4
+request_socket.lsrk	9	1	end<pos or end>names.len	false	refused	1	if end<pos or end>names.len: return 4
+request_socket.lsrk	12	1	name.len==0	true	refused	0	if name.len==0: return error|2
+request_socket.lsrk	12	1	==	!=	refused	1	if name.len==0: return error|2
+request_socket.lsrk	12	1	name.len==0	false	refused	1	if name.len==0: return error|2
+request_socket.lsrk	13	1	<	<=	refused	0	for j in 0..<name.len:
+request_socket.lsrk	15	1	"not gr_alpha(c) and not gr_digit(c) and gr_find(s: b""!#$%&'*+-.^_\x60|~"",c: c)==15"	false	refused	1	"if not gr_alpha(c) and not gr_digit(c) and gr_find(s: b""!#$%&'*+-.^_\x60|~"",c: c)==15: return error|2"
+request_socket.lsrk	15	1	==	!=	refused	1	"if not gr_alpha(c) and not gr_digit(c) and gr_find(s: b""!#$%&'*+-.^_\x60|~"",c: c)==15: return error|2"
+request_socket.lsrk	15	1	and	or	refused	1	"if not gr_alpha(c) and not gr_digit(c) and gr_find(s: b""!#$%&'*+-.^_\x60|~"",c: c)==15: return error|2"
+request_socket.lsrk	15	1	not	(removed)	refused	1	"if not gr_alpha(c) and not gr_digit(c) and gr_find(s: b""!#$%&'*+-.^_\x60|~"",c: c)==15: return error|2"
+request_socket.lsrk	15	1	not	(removed)	refused	1	"if not gr_alpha(c) and not gr_digit(c) and gr_find(s: b""!#$%&'*+-.^_\x60|~"",c: c)==15: return error|2"
+request_socket.lsrk	15	1	"not gr_alpha(c) and not gr_digit(c) and gr_find(s: b""!#$%&'*+-.^_\x60|~"",c: c)==15"	true	refused	1	"if not gr_alpha(c) and not gr_digit(c) and gr_find(s: b""!#$%&'*+-.^_\x60|~"",c: c)==15: return error|2"
+request_socket.lsrk	15	1	and	or	refused	1	"if not gr_alpha(c) and not gr_digit(c) and gr_find(s: b""!#$%&'*+-.^_\x60|~"",c: c)==15: return error|2"
+request_socket.lsrk	18	1	gr_eq(a: names.take(ends[j]).tail(start),b: name)	true	refused	1	if gr_eq(a: names.take(ends[j]).tail(start),b: name): return error|3
+request_socket.lsrk	18	1	gr_eq(a: names.take(ends[j]).tail(start),b: name)	false	refused	1	if gr_eq(a: names.take(ends[j]).tail(start),b: name): return error|3
+request_socket.lsrk	21	1	!=	==	refused	1	if pos!=names.len: return 4
+request_socket.lsrk	21	1	pos!=names.len	true	refused	1	if pos!=names.len: return 4
+request_socket.lsrk	21	1	pos!=names.len	false	refused	1	if pos!=names.len: return 4
+request_socket.lsrk	27	1	and	or	refused	1	return count!=0 and not seam_request_socket_stream(f:,url:)
+request_socket.lsrk	27	1	!=	==	refused	1	return count!=0 and not seam_request_socket_stream(f:,url:)
+request_socket.lsrk	27	1	not	(removed)	refused	1	return count!=0 and not seam_request_socket_stream(f:,url:)
+request_socket.lsrk	35	1	status!=0	false	refused	1	if status!=0: return status
+request_socket.lsrk	35	1	status!=0	true	refused	0	if status!=0: return status
+request_socket.lsrk	35	1	!=	==	refused	1	if status!=0: return status
+request_socket.lsrk	36	1	or	and	refused	1	if ends.len>offsets.len or names.len>bytes.len: return 5
+request_socket.lsrk	36	1	ends.len>offsets.len or names.len>bytes.len	true	refused	0	if ends.len>offsets.len or names.len>bytes.len: return 5
+request_socket.lsrk	36	1	ends.len>offsets.len or names.len>bytes.len	false	refused	1	if ends.len>offsets.len or names.len>bytes.len: return 5
+request_socket.lsrk	36	1	>	>=	refused	1	if ends.len>offsets.len or names.len>bytes.len: return 5
+request_socket.lsrk	36	1	>	>=	refused	1	if ends.len>offsets.len or names.len>bytes.len: return 5
+request_socket.lsrk	37	1	<	<=	refused	0	for i in 0..<ends.len: offsets[i]=ends[i]
+request_socket.lsrk	38	1	<	<=	refused	0	for i in 0..<names.len: bytes[i]=names[i]
+request_socket_native.lsrk	5	1	==	!=	refused	1	"if status==1: return gr_put(edit dst:,p: 0,s: b""exactProtocols: only a WebSocket stream takes protocols"")"
+request_socket_native.lsrk	5	1	status==1	true	refused	1	"if status==1: return gr_put(edit dst:,p: 0,s: b""exactProtocols: only a WebSocket stream takes protocols"")"
+request_socket_native.lsrk	5	1	status==1	false	refused	1	"if status==1: return gr_put(edit dst:,p: 0,s: b""exactProtocols: only a WebSocket stream takes protocols"")"
+request_socket_native.lsrk	5	3	1	0	refused	1	"if status==1: return gr_put(edit dst:,p: 0,s: b""exactProtocols: only a WebSocket stream takes protocols"")"
+request_socket_native.lsrk	5	3	0	1	refused	1	"if status==1: return gr_put(edit dst:,p: 0,s: b""exactProtocols: only a WebSocket stream takes protocols"")"
+request_socket_native.lsrk	6	1	not	(removed)	refused	1	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+request_socket_native.lsrk	6	1	or	and	refused	1	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+request_socket_native.lsrk	6	1	(status!=2 and status!=3) or not gr_utf8(name)	false	refused	1	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+request_socket_native.lsrk	6	1	(status!=2 and status!=3) or not gr_utf8(name)	true	refused	1	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+request_socket_native.lsrk	6	1	!=	==	refused	1	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+request_socket_native.lsrk	6	1	and	or	refused	1	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+request_socket_native.lsrk	6	1	!=	==	refused	1	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+request_socket_native.lsrk	6	3	2	1	refused	1	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+request_socket_native.lsrk	6	3	3	4	refused	1	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+request_socket_native.lsrk	7	3	0	1	refused	1	var quoted: Arena[u8]=arena_new(0)
+request_socket_native.lsrk	9	1	true	false	refused	1	let text=PlanText(offset: 0,len: name.len,lent: true)
+request_socket_native.lsrk	9	3	0	1	refused	1	let text=PlanText(offset: 0,len: name.len,lent: true)
+request_socket_native.lsrk	10	1	not plan_strings_quote(edit dst: quoted,text:,owned:,data: name)	false	refused	1	if not plan_strings_quote(edit dst: quoted,text:,owned:,data: name): return SEAM_NONE
+request_socket_native.lsrk	10	1	not	(removed)	refused	1	if not plan_strings_quote(edit dst: quoted,text:,owned:,data: name): return SEAM_NONE
+request_socket_native.lsrk	10	1	not plan_strings_quote(edit dst: quoted,text:,owned:,data: name)	true	refused	1	if not plan_strings_quote(edit dst: quoted,text:,owned:,data: name): return SEAM_NONE
+request_socket_native.lsrk	11	3	0	1	SURVIVED	1	var n: u32=0
+request_socket_native.lsrk	12	1	==	!=	refused	1	"if status==2: n=gr_put(edit dst:,p: 0,s: b""invalid WebSocket protocol "")"
+request_socket_native.lsrk	12	1	status==2	false	refused	1	"if status==2: n=gr_put(edit dst:,p: 0,s: b""invalid WebSocket protocol "")"
+request_socket_native.lsrk	12	1	status==2	true	refused	1	"if status==2: n=gr_put(edit dst:,p: 0,s: b""invalid WebSocket protocol "")"
+request_socket_native.lsrk	12	3	0	1	refused	1	"if status==2: n=gr_put(edit dst:,p: 0,s: b""invalid WebSocket protocol "")"
+request_socket_native.lsrk	13	3	0	1	refused	1	"else: n=gr_put(edit dst:,p: 0,s: b""duplicate WebSocket protocol "")"
+request_socket_native.lsrk	14	1	n>dst.len or quoted.len>dst.len-n	false	refused	1	if n>dst.len or quoted.len>dst.len-n: return SEAM_NONE
+request_socket_native.lsrk	14	1	or	and	refused	1	if n>dst.len or quoted.len>dst.len-n: return SEAM_NONE
+request_socket_native.lsrk	14	1	n>dst.len or quoted.len>dst.len-n	true	refused	1	if n>dst.len or quoted.len>dst.len-n: return SEAM_NONE
+request_socket_native.lsrk	14	1	>	>=	refused	1	if n>dst.len or quoted.len>dst.len-n: return SEAM_NONE
+request_socket_native.lsrk	14	1	>	>=	SURVIVED	1	if n>dst.len or quoted.len>dst.len-n: return SEAM_NONE
+request_socket_native.lsrk	14	2	-	+	refused	1	if n>dst.len or quoted.len>dst.len-n: return SEAM_NONE
+request_socket_native.lsrk	16	1	<	<=	refused	0	for i in 0..<length: dst[n+i]=quoted[i]
+request_socket_native.lsrk	16	2	+	-	refused	1	for i in 0..<length: dst[n+i]=quoted[i]
+request_socket_native.lsrk	17	1	status==3	true	refused	1	if status==3: return n+length
+request_socket_native.lsrk	17	1	status==3	false	refused	1	if status==3: return n+length
+request_socket_native.lsrk	17	1	==	!=	refused	1	if status==3: return n+length
+request_socket_native.lsrk	17	2	+	-	refused	1	if status==3: return n+length
+request_socket_native.lsrk	17	3	3	2	refused	1	if status==3: return n+length
+request_socket_native.lsrk	18	2	+	-	refused	1	"return gr_put(edit dst:,p: n+length,s: b"": expected a non-empty RFC 7230 token"")"
+retirement.lsrk	9	1	<	<=	refused	1	if capacity<2: return SEAM_NONE
+retirement.lsrk	9	1	capacity<2	false	refused	1	if capacity<2: return SEAM_NONE
+retirement.lsrk	10	1	op==0	true	refused	1	if op==0:
+retirement.lsrk	10	1	op==0	false	refused	1	if op==0:
+retirement.lsrk	16	1	>=	>	refused	1	if live==0 or live>=capacity: return SEAM_NONE
+retirement.lsrk	16	1	or	and	refused	1	if live==0 or live>=capacity: return SEAM_NONE
+retirement.lsrk	18	1	==	!=	refused	1	if op==1 or op==3: key=live
+retirement.lsrk	18	1	op==1 or op==3	false	refused	1	if op==1 or op==3: key=live
+retirement.lsrk	18	1	==	!=	refused	1	if op==1 or op==3: key=live
+retirement.lsrk	18	1	or	and	refused	1	if op==1 or op==3: key=live
+retirement.lsrk	19	1	==	!=	refused	1	if key==0 or key>live: return SEAM_NONE
+retirement.lsrk	19	1	key==0 or key>live	false	refused	1	if key==0 or key>live: return SEAM_NONE
+retirement.lsrk	22	1	==	!=	refused	1	if refs==0: return SEAM_NONE
+retirement.lsrk	23	1	op==1 or op==2	false	refused	1	if op==1 or op==2:
+retirement.lsrk	23	1	==	!=	refused	1	if op==1 or op==2:
+retirement.lsrk	23	1	op==1 or op==2	true	refused	1	if op==1 or op==2:
+retirement.lsrk	24	1	refs==SEAM_NONE	true	refused	1	if refs==SEAM_NONE: return SEAM_NONE
+retirement.lsrk	27	1	op==3	true	refused	1	if op==3:
+retirement.lsrk	27	1	==	!=	refused	1	if op==3:
+retirement.lsrk	27	1	op==3	false	refused	1	if op==3:
+retirement.lsrk	29	1	or	and	refused	1	if live+1>=capacity or start>data.len or message.len>data.len-start or not gr_utf8(message): return SEAM_NONE
+retirement.lsrk	29	1	>	>=	refused	1	if live+1>=capacity or start>data.len or message.len>data.len-start or not gr_utf8(message): return SEAM_NONE
+retirement.lsrk	29	1	>=	>	refused	1	if live+1>=capacity or start>data.len or message.len>data.len-start or not gr_utf8(message): return SEAM_NONE
+retirement.lsrk	29	1	or	and	refused	2	if live+1>=capacity or start>data.len or message.len>data.len-start or not gr_utf8(message): return SEAM_NONE
+retirement.lsrk	29	1	live+1>=capacity or start>data.len or message.len>data.len-start or not gr_utf8(message)	true	refused	1	if live+1>=capacity or start>data.len or message.len>data.len-start or not gr_utf8(message): return SEAM_NONE
+retirement.lsrk	39	1	==	!=	refused	1	if op==4 or op==7:
+retirement.lsrk	39	1	or	and	refused	1	if op==4 or op==7:
+retirement.lsrk	39	1	==	!=	refused	1	if op==4 or op==7:
+retirement.lsrk	39	1	op==4 or op==7	true	refused	1	if op==4 or op==7:
+retirement.lsrk	39	1	op==4 or op==7	false	refused	1	if op==4 or op==7:
+retirement.lsrk	40	1	==	!=	refused	1	if op==4 and key==live and refs==1: return SEAM_NONE
+retirement.lsrk	40	1	op==4 and key==live and refs==1	false	refused	1	if op==4 and key==live and refs==1: return SEAM_NONE
+retirement.lsrk	40	1	==	!=	refused	1	if op==4 and key==live and refs==1: return SEAM_NONE
+retirement.lsrk	44	1	==	!=	refused	1	if key==live: return SEAM_NONE
+retirement.lsrk	46	1	op==6	false	refused	1	if op==6: return refs
+retirement.lsrk	48	1	op==8	true	refused	1	if op==8:
+retirement.lsrk	48	1	op==8	false	refused	1	if op==8:
+retirement.lsrk	48	1	==	!=	refused	1	if op==8:
+retirement.lsrk	49	1	key==live	true	refused	1	if key==live: return SEAM_NONE
+retirement.lsrk	49	1	==	!=	refused	1	if key==live: return SEAM_NONE
+secrets.lsrk	8	1	or	and	refused	1	if state.len<2 or ticket==0: return SEAM_NONE
+secrets.lsrk	8	1	<	<=	refused	1	if state.len<2 or ticket==0: return SEAM_NONE
+secrets.lsrk	8	1	==	!=	refused	2	if state.len<2 or ticket==0: return SEAM_NONE
+secrets.lsrk	9	1	event==0	false	refused	1	if event==0:
+secrets.lsrk	9	1	event==0	true	refused	1	if event==0:
+secrets.lsrk	10	1	and	or	refused	1	if state[0]!=0 and state[1]!=4: return SEAM_NONE
+secrets.lsrk	10	1	state[0]!=0 and state[1]!=4	true	refused	1	if state[0]!=0 and state[1]!=4: return SEAM_NONE
+secrets.lsrk	10	1	state[0]!=0 and state[1]!=4	false	refused	1	if state[0]!=0 and state[1]!=4: return SEAM_NONE
+secrets.lsrk	10	1	!=	==	refused	1	if state[0]!=0 and state[1]!=4: return SEAM_NONE
+secrets.lsrk	15	1	==	!=	refused	1	if state[0]!=ticket or old==4:
+secrets.lsrk	15	1	!=	==	refused	1	if state[0]!=ticket or old==4:
+secrets.lsrk	15	1	state[0]!=ticket or old==4	false	refused	1	if state[0]!=ticket or old==4:
+secrets.lsrk	15	1	or	and	refused	1	if state[0]!=ticket or old==4:
+secrets.lsrk	16	1	event==1	true	refused	1	if event==1: return 6
+secrets.lsrk	16	1	event==1	false	refused	1	if event==1: return 6
+secrets.lsrk	16	1	==	!=	refused	1	if event==1: return 6
+secrets.lsrk	18	1	==	!=	refused	1	if old==0 and (event==1 or event==2):
+secrets.lsrk	18	1	and	or	refused	1	if old==0 and (event==1 or event==2):
+secrets.lsrk	18	1	old==0 and (event==1 or event==2)	true	refused	1	if old==0 and (event==1 or event==2):
+secrets.lsrk	21	1	event==3	false	refused	1	if event==3:
+secrets.lsrk	21	1	event==3	true	refused	1	if event==3:
+secrets.lsrk	22	1	old==1	false	refused	1	if old==1:
+secrets.lsrk	22	1	old==1	true	refused	1	if old==1:
+secrets.lsrk	25	1	==	!=	refused	1	if old==2:
+secrets.lsrk	25	1	old==2	true	refused	1	if old==2:
+secrets.lsrk	25	1	old==2	false	refused	1	if old==2:
+secrets.lsrk	29	1	==	!=	refused	1	if event==4:
+secrets.lsrk	29	1	event==4	false	refused	1	if event==4:
+secrets.lsrk	31	1	==	!=	refused	1	if old==0: return 5
+secrets.lsrk	31	1	old==0	true	refused	1	if old==0: return 5
+secrets.lsrk	32	1	old==2	false	refused	1	if old==2: return 0
+secrets.lsrk	32	1	==	!=	refused	2	if old==2: return 0
+secrets.lsrk	34	1	and	or	refused	1	if old==3 and event>=5 and event<=8: return event+2
+secrets.lsrk	34	1	old==3 and event>=5 and event<=8	false	refused	1	if old==3 and event>=5 and event<=8: return event+2
+secrets.lsrk	34	1	old==3 and event>=5 and event<=8	true	refused	1	if old==3 and event>=5 and event<=8: return event+2
+secrets.lsrk	34	1	<=	<	refused	1	if old==3 and event>=5 and event<=8: return event+2
+secrets.lsrk	34	1	>=	>	refused	1	if old==3 and event>=5 and event<=8: return event+2
+secrets.lsrk	41	1	==	!=	refused	1	return action==9 or action==10
+secrets.lsrk	41	1	or	and	refused	1	return action==9 or action==10
+secrets.lsrk	41	1	==	!=	refused	1	return action==9 or action==10
+source.lsrk	7	1	kind==0	false	refused	1	"if kind==0: p=gr_put(edit dst:,p:,s: b""Resource("")"
+source.lsrk	8	1	kind==1	true	refused	1	"if kind==1: p=gr_put(edit dst:,p:,s: b""Mutation("")"
+source.lsrk	9	1	==	!=	refused	2	"if kind==2: p=gr_put(edit dst:,p:,s: b""Sent("")"
+source.lsrk	9	1	kind==2	false	refused	2	"if kind==2: p=gr_put(edit dst:,p:,s: b""Sent("")"
+source.lsrk	12	1	==	!=	refused	2	if kind==2:
+source.lsrk	12	1	kind==2	false	refused	2	if kind==2:
+source.lsrk	21	1	latch.len<2	false	refused	2	if latch.len<2: return 0
+source.lsrk	21	1	<	<=	refused	2	if latch.len<2: return 0
+source.lsrk	21	1	latch.len<2	true	refused	2	if latch.len<2: return 0
+source.lsrk	22	1	==	!=	refused	1	if event==0:
+source.lsrk	22	1	event==0	true	refused	1	if event==0:
+source.lsrk	26	1	and	or	refused	1	if event==1 and latch[0]!=0 and latch[1]==0:
+source.lsrk	26	1	and	or	refused	1	if event==1 and latch[0]!=0 and latch[1]==0:
+source.lsrk	26	1	!=	==	refused	1	if event==1 and latch[0]!=0 and latch[1]==0:
+source.lsrk	26	1	==	!=	refused	1	if event==1 and latch[0]!=0 and latch[1]==0:
+source.lsrk	26	1	event==1 and latch[0]!=0 and latch[1]==0	false	refused	1	if event==1 and latch[0]!=0 and latch[1]==0:
+source.lsrk	29	1	event==2	true	refused	1	if event==2:
+source.lsrk	30	1	token==latch[0]	false	refused	2	if token==latch[0]: latch[1]=0
+source.lsrk	30	1	token==latch[0]	true	refused	2	if token==latch[0]: latch[1]=0
+source.lsrk	36	1	own!=0	false	refused	1	if own!=0: return own
+source.lsrk	44	1	not base_accept(body)	true	refused	1	if not base_accept(body): return SEAM_NONE
+source.lsrk	44	1	not base_accept(body)	false	refused	1	if not base_accept(body): return SEAM_NONE
+source.lsrk	46	1	p>=dst.len	false	refused	1	if p>=dst.len: return SEAM_NONE
+source.lsrk	49	1	==	!=	refused	2	if op==SEAM_NONE: return SEAM_NONE
+source.lsrk	49	1	op==SEAM_NONE	false	refused	1	if op==SEAM_NONE: return SEAM_NONE
+source.lsrk	51	1	p>=dst.len	true	refused	1	if p>=dst.len: return SEAM_NONE
+source.lsrk	51	1	>=	>	refused	1	if p>=dst.len: return SEAM_NONE
+source.lsrk	53	1	==	!=	refused	2	if owner==SEAM_NONE: return p
+source.lsrk	53	1	owner==SEAM_NONE	true	refused	2	if owner==SEAM_NONE: return p
+source.lsrk	53	1	owner==SEAM_NONE	false	refused	2	if owner==SEAM_NONE: return p
+source.lsrk	59	1	not named	false	refused	1	if not named: return 1
+source.lsrk	59	1	not	(removed)	refused	1	if not named: return 1
+source.lsrk	60	1	not exists	true	refused	1	if not exists: return 2
+source.lsrk	60	1	not	(removed)	refused	1	if not exists: return 2
+source.lsrk	61	1	cached	true	refused	1	if cached: return 3
+source.lsrk	67	1	not	(removed)	refused	1	if not gr_utf8(text): return SEAM_NONE
+source.lsrk	67	1	not gr_utf8(text)	false	refused	2	if not gr_utf8(text): return SEAM_NONE
+source.lsrk	67	1	not gr_utf8(text)	true	refused	1	if not gr_utf8(text): return SEAM_NONE
+source.lsrk	69	1	kind==0	true	refused	1	"if kind==0: p=gr_put(edit dst:,p:,s: b""unknown source: "")"
+source.lsrk	69	1	==	!=	refused	2	"if kind==0: p=gr_put(edit dst:,p:,s: b""unknown source: "")"
+store.lsrk	10	1	or	and	refused	2	return gr_starts(s: name,p: SEAM_KEPT) or gr_starts(s: name,p: SEAM_STATE) or gr_starts(s: name,p: gr_PRESENCE_PREFIX)
+store.lsrk	17	1	not	(removed)	refused	2	if seam_store_runner_owned(name) or not gr_valid_name(name): return 0
+store.lsrk	18	1	not	(removed)	refused	1	if not mirror and not seam_grants_valid(spec:,edit t:,edit tmp:,edit error:): return 0
+store.lsrk	21	1	<	<=	refused	40	while p<spec.len:
+store.lsrk	25	1	"not gr_eq(a: s.take(w.b),b: b""secret.keep"") or not gr_eq(a: s.take(w.d).tail(w.c),b: name)"	true	refused	1	"if not gr_eq(a: s.take(w.b),b: b""secret.keep"") or not gr_eq(a: s.take(w.d).tail(w.c),b: name): continue"
+store.lsrk	25	1	not	(removed)	refused	1	"if not gr_eq(a: s.take(w.b),b: b""secret.keep"") or not gr_eq(a: s.take(w.d).tail(w.c),b: name): continue"
+store.lsrk	28	1	policy==0	true	refused	1	if policy==0:
+store.lsrk	44	1	forget	false	refused	2	if forget:
+store.lsrk	53	1	durable	false	refused	1	if durable: return old|4
+store.lsrk	55	1	occ==1	true	refused	1	if occ==1: return 543
+store.lsrk	68	1	state.len<9 or state[0]>as_u64(data.len) or state[1]>as_u64(writes.len/4) or state[2]>as_u64(undo.len/4)	false	refused	1	if state.len<9 or state[0]>as_u64(data.len) or state[1]>as_u64(writes.len/4) or state[2]>as_u64(undo.len/4): return 9
+store.lsrk	68	1	or	and	refused	1	if state.len<9 or state[0]>as_u64(data.len) or state[1]>as_u64(writes.len/4) or state[2]>as_u64(undo.len/4): return 9
+store.lsrk	68	1	<	<=	refused	1	if state.len<9 or state[0]>as_u64(data.len) or state[1]>as_u64(writes.len/4) or state[2]>as_u64(undo.len/4): return 9
+store.lsrk	78	1	op==6	true	refused	1	if op==6:
+store.lsrk	79	1	>	>=	refused	1	if state[5]>state[0] or state[6]>state[1]: return 9
+store.lsrk	86	1	<	<=	refused	0	for j in as_u32(state[5])..<used:
+store.lsrk	93	1	key>=slots.len/4 or not gr_utf8(name)	false	refused	1	if key>=slots.len/4 or not gr_utf8(name): return 1
+store.lsrk	99	1	!=	==	refused	2	let bytes=offset!=0
+store.lsrk	100	1	bytes and (offset-1>used or size>used-(offset-1))	true	refused	2	if bytes and (offset-1>used or size>used-(offset-1)): return 9
+store.lsrk	105	1	not	(removed)	refused	2	if not bytes: return 1
+store.lsrk	107	1	not gr_utf8(old)	false	refused	2	if not gr_utf8(old): return 1
+store.lsrk	112	1	!=	==	refused	1	let raw=(arg&256)!=0
+store.lsrk	115	1	and	or	refused	1	if keep and (used==SEAM_NONE or value.len>data.len-used): return 4
+store.lsrk	118	1	keep	false	refused	1	if keep:
+store.lsrk	127	1	==	!=	refused	1	let forget=op==2 or op==4
+store.lsrk	127	1	==	!=	refused	1	let forget=op==2 or op==4
+store.lsrk	128	1	>=	>	refused	1	let durable=op>=3
+store.lsrk	134	1	count==writes.len/4 or (change and log==undo.len/4)	false	refused	2	if count==writes.len/4 or (change and log==undo.len/4): return 4
+store.lsrk	134	1	==	!=	refused	2	if count==writes.len/4 or (change and log==undo.len/4): return 4
+store.lsrk	138	1	(action&8)!=0	true	refused	1	if (action&8)!=0:
+store.lsrk	138	1	!=	==	refused	2	if (action&8)!=0:
+store.lsrk	142	1	cost>18446744073709551615-state[4] or ((action&16)!=0 and state[3]==18446744073709551615)	true	refused	2	if cost>18446744073709551615-state[4] or ((action&16)!=0 and state[3]==18446744073709551615): return 4
+store.lsrk	142	1	or	and	refused	1	if cost>18446744073709551615-state[4] or ((action&16)!=0 and state[3]==18446744073709551615): return 4
+store.lsrk	149	1	change	false	refused	2	if change:
+store.lsrk	167	1	durable	true	refused	1	if durable: writes[entry+3]=1
+store.lsrk	167	1	durable	false	refused	2	if durable: writes[entry+3]=1
+store.lsrk	178	1	seam_store_runner_owned(name)	false	refused	1	if seam_store_runner_owned(name): return 0
+store.lsrk	179	1	not granted	true	refused	2	if not granted: return 1
+store.lsrk	187	1	seam_store_runner_owned(name) or not gr_utf8(name)	true	refused	1	if seam_store_runner_owned(name) or not gr_utf8(name): return false
+store.lsrk	188	1	!=	==	refused	2	return seam_fetch_template_argument(names:,ends:,name:)!=SEAM_NONE
+store/presence.lsrk	5	1	policy==0	true	refused	2	if policy==0: return 0
+store/presence.lsrk	6	1	>=	>	refused	2	if said>=1 and said<=4: return said
+store/presence.lsrk	6	1	<=	<	refused	2	if said>=1 and said<=4: return said
+store/presence.lsrk	6	1	and	or	refused	2	if said>=1 and said<=4: return said
+store/presence.lsrk	6	1	said>=1 and said<=4	true	refused	2	if said>=1 and said<=4: return said
+store/presence.lsrk	7	1	not bytes	false	refused	2	if not bytes: return 1
+store/presence.lsrk	7	1	not	(removed)	refused	2	if not bytes: return 1
+store/presence.lsrk	8	1	policy==1	true	refused	2	if policy==1: return 3
+store/presence.lsrk	17	1	not admitted	true	refused	2	if not admitted: return false
+store/presence.lsrk	17	1	false	true	refused	2	if not admitted: return false
+store/presence.lsrk	17	1	not	(removed)	refused	2	if not admitted: return false
+store/presence.lsrk	18	1	==	!=	refused	2	if occ==0: return bytes
+store/presence.lsrk	18	1	occ==0	false	refused	2	if occ==0: return bytes
+store/presence.lsrk	25	1	==	!=	refused	3	if before==0 or (before==after and (after!=2 or bytes)): return 0
+store/presence.lsrk	25	1	!=	==	refused	2	if before==0 or (before==after and (after!=2 or bytes)): return 0
+store/presence.lsrk	25	1	or	and	refused	2	if before==0 or (before==after and (after!=2 or bytes)): return 0
+store/presence.lsrk	26	1	==	!=	refused	2	if after==2:
+store/presence.lsrk	29	1	!=	==	refused	2	if before!=1 and after==1: return 11
+store/presence.lsrk	29	1	before!=1 and after==1	false	refused	2	if before!=1 and after==1: return 11
+store/presence.lsrk	35	1	==	!=	refused	2	return gr_starts(s: name,p: gr_PRESENCE_PREFIX) and (name.len==gr_PRESENCE_PREFIX.len or known)
+store/presence.lsrk	35	1	or	and	refused	2	return gr_starts(s: name,p: gr_PRESENCE_PREFIX) and (name.len==gr_PRESENCE_PREFIX.len or known)
+store/presence.lsrk	54	1	mode==0	true	refused	2	if mode==0: return seam_fetch_template_argument(names:,ends:,name:)
+store/presence.lsrk	54	1	==	!=	refused	2	if mode==0: return seam_fetch_template_argument(names:,ends:,name:)
+store/presence.lsrk	54	1	mode==0	false	refused	2	if mode==0: return seam_fetch_template_argument(names:,ends:,name:)
+store/presence.lsrk	57	1	seam_store_presence_entry(name:,known: id!=SEAM_NONE)	true	refused	3	if seam_store_presence_entry(name:,known: id!=SEAM_NONE): return 1
+store/presence.lsrk	57	1	!=	==	refused	2	if seam_store_presence_entry(name:,known: id!=SEAM_NONE): return 1
+store/presence.lsrk	59	1	mode==2	true	refused	2	if mode==2: return 1
+store/presence.lsrk	59	1	mode==2	false	refused	2	if mode==2: return 1
+store/presence.lsrk	60	1	mode==3 and seam_store_membership(name:,names:,ends:)	true	refused	2	if mode==3 and seam_store_membership(name:,names:,ends:): return 1
+store/presence.lsrk	60	1	and	or	refused	1	if mode==3 and seam_store_membership(name:,names:,ends:): return 1
+store/presence.lsrk	71	1	not enabled	true	refused	2	if not enabled: return 0
+store/presence.lsrk	79	1	action==1	true	refused	2	if action==1:
+store/presence.lsrk	79	1	action==1	false	refused	2	if action==1:
+store/presence.lsrk	80	1	not	(removed)	refused	2	if not capable: return SEAM_NONE
+store/presence.lsrk	81	1	occ==1	true	refused	2	if occ==1: return 28
+store/presence.lsrk	83	1	==	!=	refused	2	if action==2 and occ==1: return 2
+store/presence.lsrk	83	1	action==2 and occ==1	false	refused	2	if action==2 and occ==1: return 2
+store/presence.lsrk	84	1	action==3 and occ!=0	false	refused	2	if action==3 and occ!=0: return 1
+store/presence.lsrk	84	1	action==3 and occ!=0	true	refused	2	if action==3 and occ!=0: return 1
+store/presence.lsrk	94	1	not present	false	refused	2	if not present: return SEAM_NONE
+store/socket.lsrk	15	1	not	(removed)	refused	1	if not seam_store_socket_open(opened:,resource:,ticket:): return 0
+store/socket.lsrk	15	1	not seam_store_socket_open(opened:,resource:,ticket:)	true	refused	1	if not seam_store_socket_open(opened:,resource:,ticket:): return 0
+store/socket.lsrk	19	1	transport[i*2]==resource	false	refused	2	if transport[i*2]==resource:
+store/socket.lsrk	24	1	staged[i*3]==resource	true	refused	1	if staged[i*3]==resource:
+store/socket.lsrk	33	1	>	>=	refused	1	if call.len<5 or call[4]>as_u64(staged.len/3): return 10
+store/socket.lsrk	35	1	>	>=	refused	1	if code!=1000 and (code<3000 or code>4999): return 1
+store/socket.lsrk	37	1	kind>2	true	refused	1	if kind>2: return 3
+store/socket.lsrk	39	1	call[0]==0	false	refused	1	if call[0]==0: return 5
+store/socket.lsrk	45	1	<	<=	refused	1	for i in 0..<count:
+store/socket.lsrk	47	1	==	!=	refused	1	if staged[p]==resource and staged[p+1]==2: return 6
+store/socket.lsrk	47	1	staged[p]==resource and staged[p+1]==2	true	refused	1	if staged[p]==resource and staged[p+1]==2: return 6
+store/socket.lsrk	48	1	used<=1048576 and staged[p+2]<=1048576	false	refused	1	if used<=1048576 and staged[p+2]<=1048576:
+store/socket.lsrk	54	1	>	>=	refused	2	if n>1048576 or amount>1048576-n: over=9
+store/socket.lsrk	54	1	or	and	refused	1	if n>1048576 or amount>1048576-n: over=9
+store/socket.lsrk	55	1	n>1048576 or used>1048576-n	false	refused	1	if n>1048576 or used>1048576-n: over=8
+store/socket.lsrk	58	1	call[0]==2	false	refused	1	if call[0]==2: call[3]=as_u64(over)
+store/socket.lsrk	58	1	==	!=	refused	1	if call[0]==2: call[3]=as_u64(over)
+store/socket.lsrk	60	1	count>=staged.len/3	true	refused	1	if count>=staged.len/3: return 10
+store/socket.lsrk	70	1	call.len<4	false	refused	1	if call.len<4: return 10
+store/socket.lsrk	70	1	<	<=	refused	1	if call.len<4: return 10
+store/socket.lsrk	82	1	mode>2 or call.len<4	true	refused	1	if mode>2 or call.len<4: return false
+store/socket.lsrk	87	1	true	false	refused	1	return true
+store/socket.lsrk	98	1	>	>=	refused	1	if pairs.len%2!=0 or pairs.len>dst.len: return false
+store/socket.lsrk	99	1	<	<=	refused	0	for i in 0..<pairs.len:
+store/socket.lsrk	108	1	<	<=	refused	1	if row.len<3 or header.len<3 or row[1]>2 or payload.len>dst.len: return SEAM_NONE
+store/socket.lsrk	108	1	row.len<3 or header.len<3 or row[1]>2 or payload.len>dst.len	false	refused	1	if row.len<3 or header.len<3 or row[1]>2 or payload.len>dst.len: return SEAM_NONE
+store/socket.lsrk	108	1	<	<=	refused	1	if row.len<3 or header.len<3 or row[1]>2 or payload.len>dst.len: return SEAM_NONE
+store/socket.lsrk	109	1	row[1]<2 and row[2]!=as_u64(payload.len)	true	refused	2	if row[1]<2 and row[2]!=as_u64(payload.len): return SEAM_NONE
+store/socket.lsrk	119	1	status==1	true	refused	1	"if status==1: return gr_put(edit dst:,p: 0,s: b""InvalidAccessError: invalid socket close code"")"
+store/socket.lsrk	119	1	status==1	false	refused	1	"if status==1: return gr_put(edit dst:,p: 0,s: b""InvalidAccessError: invalid socket close code"")"
+store/socket.lsrk	120	1	status==2	true	refused	1	"if status==2: return gr_put(edit dst:,p: 0,s: b""SyntaxError: socket close reason exceeds 123 UTF-8 bytes"")"
+store/socket.lsrk	121	1	==	!=	refused	1	"if status==3: return gr_put(edit dst:,p: 0,s: b""a socket handle sends text, binary or a close"")"
+store/socket.lsrk	125	1	==	!=	refused	1	"if status==9: return gr_put(edit dst:,p: 0,s: b""QuotaExceededError: socket buffer exceeds 1 MiB"")"
+store/socket.lsrk	125	1	status==9	true	refused	1	"if status==9: return gr_put(edit dst:,p: 0,s: b""QuotaExceededError: socket buffer exceeds 1 MiB"")"
+store/socket.lsrk	125	1	status==9	false	refused	1	"if status==9: return gr_put(edit dst:,p: 0,s: b""QuotaExceededError: socket buffer exceeds 1 MiB"")"
+store/socket.lsrk	126	1	!=	==	refused	1	if status!=7 and status!=8: return SEAM_NONE
+store/socket.lsrk	128	1	mapper	false	refused	2	"if mapper: n=gr_put(edit dst:,p: n,s: b""mapper call"")"
+store/socket.lsrk	130	1	status==7	true	refused	2	"if status==7: return gr_put(edit dst:,p: n,s: b"" exceeds 256 operations"")"
+store/socket.lsrk	130	1	==	!=	refused	1	"if status==7: return gr_put(edit dst:,p: n,s: b"" exceeds 256 operations"")"
+store/socket.lsrk	130	1	status==7	false	refused	1	"if status==7: return gr_put(edit dst:,p: n,s: b"" exceeds 256 operations"")"
+text.lsrk	5	1	and	or	refused	4	return s.len>=p.len and gr_ci(a: s.take(p.len),b: p)
+text.lsrk	9	1	<	<=	refused	0	for i in 0..<s.len:
+text.lsrk	10	1	gr_starts(s: s.tail(i),p: key)	false	refused	4	if gr_starts(s: s.tail(i),p: key): return i
+text.lsrk	10	1	gr_starts(s: s.tail(i),p: key)	true	refused	4	if gr_starts(s: s.tail(i),p: key): return i
+text.lsrk	15	1	s.len==0	false	refused	4	if s.len==0: return false
+text.lsrk	15	1	s.len==0	true	refused	4	if s.len==0: return false
+text.lsrk	17	1	<	<=	refused	0	for i in 0..<s.len:
+text.lsrk	18	1	false	true	refused	5	if not gr_digit(s[i]): return false
+text.lsrk	18	1	not gr_digit(s[i])	true	refused	4	if not gr_digit(s[i]): return false
+text.lsrk	20	1	>	>=	refused	4	if n>(18446744073709551615-digit)/10: return false
+text.lsrk	23	1	true	false	refused	5	return true
+text.lsrk	29	1	>=	>	refused	4	while v>=10:
+text.lsrk	29	1	v>=10	false	refused	4	while v>=10:
+text.lsrk	32	1	>	>=	SURVIVED	4	if p>dst.len or size>dst.len-p: return SEAM_NONE
+text.lsrk	44	1	!=	==	refused	3	if (s[i]&192)!=128: n+=1
+text.lsrk	44	1	(s[i]&192)!=128	true	refused	3	if (s[i]&192)!=128: n+=1
+text.lsrk	49	1	not	(removed)	refused	4	if s.len==0 or not gr_alpha(s[0]): return 0
+text.lsrk	52	1	==	!=	refused	4	if c==58: return i
+text.lsrk	53	1	!=	==	refused	3	if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
+text.lsrk	53	1	!=	==	refused	4	if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
+text.lsrk	53	1	not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46	false	refused	4	if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
+text.lsrk	53	1	not	(removed)	refused	4	if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
+text.lsrk	59	1	start<s.len	false	refused	3	while start<s.len:
+text.lsrk	63	1	"gr_eq(a: part,b: b""."") or gr_eq(a: part,b: b"".."") or gr_find(s: part,c: 0)<part.len"	true	refused	4	"if gr_eq(a: part,b: b""."") or gr_eq(a: part,b: b"".."") or gr_find(s: part,c: 0)<part.len: return false"
+text.lsrk	63	1	"gr_eq(a: part,b: b""."") or gr_eq(a: part,b: b"".."") or gr_find(s: part,c: 0)<part.len"	false	refused	5	"if gr_eq(a: part,b: b""."") or gr_eq(a: part,b: b"".."") or gr_find(s: part,c: 0)<part.len: return false"
+text.lsrk	63	1	<	<=	refused	3	"if gr_eq(a: part,b: b""."") or gr_eq(a: part,b: b"".."") or gr_find(s: part,c: 0)<part.len: return false"
+text.lsrk	63	1	false	true	refused	3	"if gr_eq(a: part,b: b""."") or gr_eq(a: part,b: b"".."") or gr_find(s: part,c: 0)<part.len: return false"
+text.lsrk	64	1	length==rest.len	false	SURVIVED	4	if length==rest.len: break
+text.lsrk	81	1	<	<=	refused	43	while pos<s.len:
+text.lsrk	81	1	pos<s.len	false	refused	5	while pos<s.len:
+text.lsrk	83	1	true	false	refused	4	if gr_eq(a: s.take(r.end).tail(r.start),b: line): return true
+text.lsrk	83	1	gr_eq(a: s.take(r.end).tail(r.start),b: line)	true	refused	4	if gr_eq(a: s.take(r.end).tail(r.start),b: line): return true
+text.lsrk	83	1	gr_eq(a: s.take(r.end).tail(r.start),b: line)	false	refused	4	if gr_eq(a: s.take(r.end).tail(r.start),b: line): return true
+text.lsrk	89	1	<	<=	refused	46	while pos<scope.len:
+text.lsrk	89	1	pos<scope.len	false	refused	4	while pos<scope.len:
+text.lsrk	91	1	and	or	refused	4	if r.start<r.end and not seam_member(s: admitted,line: scope.take(r.end).tail(r.start)): return false
+text.lsrk	91	1	r.start<r.end and not seam_member(s: admitted,line: scope.take(r.end).tail(r.start))	false	refused	4	if r.start<r.end and not seam_member(s: admitted,line: scope.take(r.end).tail(r.start)): return false
+text.lsrk	91	1	not	(removed)	refused	4	if r.start<r.end and not seam_member(s: admitted,line: scope.take(r.end).tail(r.start)): return false
+text.lsrk	91	1	r.start<r.end and not seam_member(s: admitted,line: scope.take(r.end).tail(r.start))	true	refused	3	if r.start<r.end and not seam_member(s: admitted,line: scope.take(r.end).tail(r.start)): return false
+text.lsrk	97	1	<	<=	refused	3	return n<4294967295
+upload.lsrk	8	1	(f&SEAM_UPLOAD)==0	true	refused	1	if (f&SEAM_UPLOAD)==0: return 0
+upload.lsrk	8	1	(f&SEAM_UPLOAD)==0	false	refused	1	if (f&SEAM_UPLOAD)==0: return 0
+upload.lsrk	9	1	(f&SEAM_STREAM)==0 or (f&SEAM_LISTEN)!=0	false	refused	1	if (f&SEAM_STREAM)==0 or (f&SEAM_LISTEN)!=0: return 1
+upload.lsrk	9	1	or	and	refused	1	if (f&SEAM_STREAM)==0 or (f&SEAM_LISTEN)!=0: return 1
+upload.lsrk	9	1	(f&SEAM_STREAM)==0 or (f&SEAM_LISTEN)!=0	true	refused	1	if (f&SEAM_STREAM)==0 or (f&SEAM_LISTEN)!=0: return 1
+upload.lsrk	12	1	"n!=0 and not gr_ci(a: url.take(n),b: b""http"") and not gr_ci(a: url.take(n),b: b""https"")"	true	refused	1	"if n!=0 and not gr_ci(a: url.take(n),b: b""http"") and not gr_ci(a: url.take(n),b: b""https""): return 3"
+upload.lsrk	12	1	and	or	refused	1	"if n!=0 and not gr_ci(a: url.take(n),b: b""http"") and not gr_ci(a: url.take(n),b: b""https""): return 3"
+upload.lsrk	12	1	"n!=0 and not gr_ci(a: url.take(n),b: b""http"") and not gr_ci(a: url.take(n),b: b""https"")"	false	refused	1	"if n!=0 and not gr_ci(a: url.take(n),b: b""http"") and not gr_ci(a: url.take(n),b: b""https""): return 3"
+upload.lsrk	12	1	and	or	refused	1	"if n!=0 and not gr_ci(a: url.take(n),b: b""http"") and not gr_ci(a: url.take(n),b: b""https""): return 3"
+upload.lsrk	13	1	(f&SEAM_POLL)!=0	true	refused	1	if (f&SEAM_POLL)!=0: return 4
+upload.lsrk	13	1	(f&SEAM_POLL)!=0	false	refused	1	if (f&SEAM_POLL)!=0: return 4
+upload.lsrk	15	1	!=	==	refused	1	if redirect!=0: return 6
+upload.lsrk	35	1	i==data.len	false	refused	1	if i==data.len: return false
+upload.lsrk	35	1	false	true	refused	1	if i==data.len: return false
+upload.lsrk	35	1	i==data.len	true	refused	1	if i==data.len: return false
+upload.lsrk	38	1	and	or	refused	1	while end<tail.len and gr_digit(tail[end]):
+upload.lsrk	45	1	not	(removed)	refused	1	if pair.len<2 or not gr_eq(a: event,b: SEAM_UPLOAD_PROGRESS) or not gr_eq(a: id,b: SEAM_UPLOAD_ID): return false
+upload.lsrk	45	1	false	true	refused	1	if pair.len<2 or not gr_eq(a: event,b: SEAM_UPLOAD_PROGRESS) or not gr_eq(a: id,b: SEAM_UPLOAD_ID): return false
+upload.lsrk	45	1	or	and	refused	0	if pair.len<2 or not gr_eq(a: event,b: SEAM_UPLOAD_PROGRESS) or not gr_eq(a: id,b: SEAM_UPLOAD_ID): return false
+upload.lsrk	48	1	false	true	refused	1	"if not seam_upload_field(data:,key: b""\x22loaded\x22:"",edit n: a): return false"
+upload.lsrk	49	1	false	true	refused	1	"if not seam_upload_field(data:,key: b""\x22total\x22:"",edit n: b): return false"
+upload.lsrk	49	1	"not seam_upload_field(data:,key: b""\x22total\x22:"",edit n: b)"	true	refused	1	"if not seam_upload_field(data:,key: b""\x22total\x22:"",edit n: b): return false"
+upload.lsrk	62	1	<	<=	refused	0	if sizes.len<3: return false
+upload.lsrk	64	1	start	true	refused	1	if start: n=gr_put(edit dst:,p: 0,s: SEAM_UPLOAD_SENDING)
+upload.lsrk	68	1	==	!=	refused	1	if p==SEAM_NONE: return false
+upload.lsrk	68	1	p==SEAM_NONE	false	refused	1	if p==SEAM_NONE: return false
+upload.lsrk	68	1	false	true	refused	1	if p==SEAM_NONE: return false
+upload.lsrk	70	1	not start	false	refused	1	if not start:
+upload.lsrk	72	1	written==SEAM_NONE	true	refused	1	if written==SEAM_NONE: return false
+upload.lsrk	72	1	==	!=	refused	0	if written==SEAM_NONE: return false
+upload.lsrk	81	1	status==0	false	refused	1	if status==0: return 0
+upload.lsrk	82	1	status==1	true	refused	1	"if status==1: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress reports an upload's progress to its stream: give exactStream too"")"
+upload.lsrk	84	1	==	!=	refused	1	"if status==3: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: an upload is an http: or https: request"")"
+upload.lsrk	85	1	==	!=	refused	1	"if status==4: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: a long poll sends no body"")"
+upload.lsrk	85	1	status==4	true	refused	1	"if status==4: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: a long poll sends no body"")"
+upload.lsrk	85	1	status==4	false	refused	1	"if status==4: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: a long poll sends no body"")"
+upload.lsrk	86	1	status==5	false	refused	1	"if status==5: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: a GET or HEAD request sends no body"")"
+upload.lsrk	86	1	status==5	true	refused	1	"if status==5: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: a GET or HEAD request sends no body"")"
+upload.lsrk	87	1	status==6	false	refused	1	"if status==6: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: an upload follows its redirects"")"
+upload.lsrk	87	1	status==6	true	refused	1	"if status==6: return gr_put(edit dst:,p: 0,s: b""exactUploadProgress: an upload follows its redirects"")"

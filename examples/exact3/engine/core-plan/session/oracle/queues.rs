@@ -1,0 +1,285 @@
+use exact_plan::Value;
+
+fn read_rows<'a>(trace: &str, op: u32, rows: impl Iterator<Item = (&'a str, &'a [Value])>) {
+    let rows: Vec<_> = rows.collect();
+    let count = rows.len() as u64;
+    for (index, (name, args)) in rows.into_iter().enumerate() {
+        let mut data = vec![(name.len() as u64) << 32 | args.len() as u64];
+        for chunk in name.as_bytes().chunks(8) {
+            let mut bytes = [0; 8];
+            bytes[..chunk.len()].copy_from_slice(chunk);
+            data.push(u64::from_le_bytes(bytes));
+        }
+        for value in args {
+            let Value::Number(n) = value else { panic!() };
+            data.push(n.to_bits());
+        }
+        for (i, chunk) in data.chunks(8).enumerate() {
+            let mut out = vec![count, data.len() as u64];
+            out.extend_from_slice(chunk);
+            record(trace, op, "", &[], &[index as u64, i as u64 * 8], 0, &out);
+        }
+    }
+    record(trace, op, "", &[], &[count, 0], 0, &[count, 0]);
+}
+
+fn effects(trace: &str, s: &mut Session) {
+    let long = "01234567🙂αβγ abcdefghijklmnopqrstuvwxyz\0ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (show, id) in [
+        (true, "dialog"),
+        (true, "12345678"),
+        (true, "dialog"),
+        (true, ""),
+        (true, long),
+        (false, "12345679"),
+        (false, "12345678"),
+        (false, "dialog"),
+        (false, "dialog"),
+        (false, ""),
+    ] {
+        if show {
+            s.open_modal(id);
+            record(trace, 6, id, &[], &[], 0, &[]);
+        } else {
+            let closed = s.close_modal(id);
+            record(trace, 7, id, &[], &[], 0, &[closed as u64]);
+        }
+        read_rows(
+            trace,
+            8,
+            s.open_modals()
+                .unwrap_or_default()
+                .iter()
+                .map(|m| (m.as_str(), &[][..])),
+        );
+    }
+    for line in ["", long, "水", "water", "水"] {
+        s.push_log(line.to_owned());
+        record(trace, 9, line, &[], &[], 0, &[]);
+        assert_eq!(s.journal(), s.journal_lines());
+        read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+    }
+    for flags in 0..4 {
+        let mut used = exact_core_plan::Counts::new();
+        if flags & 1 != 0 {
+            used.insert("stdlib.frame".into(), 0);
+        }
+        if flags & 2 != 0 {
+            used.insert("stdlib.measure".into(), 1);
+        }
+        record(
+            trace,
+            15,
+            "",
+            &[],
+            &[flags & 1, flags >> 1, 0],
+            0,
+            &[s.needs_geometry(&used) as u64],
+        );
+    }
+    let commands = |rows: &[(String, Vec<Value>)]| {
+        read_rows(
+            trace,
+            13,
+            rows.iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+    };
+    for (name, values) in [
+        ("reveal", vec![1., 2.]),
+        ("close", vec![]),
+        ("reveal", vec![3.]),
+        ("reveal", vec![4., -0.]),
+        ("reveal!", vec![5.]),
+        ("", vec![]),
+        (long, vec![7.; 13]),
+        ("reveal", vec![6.]),
+    ] {
+        let args = values.iter().copied().map(Value::Number).collect();
+        s.restore_commands(vec![(name.into(), args)]);
+        let payload: Vec<_> = values.iter().map(|n| n.to_bits()).collect();
+        record(trace, 11, name, &payload, &[], 0, &[]);
+        commands(s.commands());
+    }
+    // Edits to the earlier queues must preserve commands and arguments.
+    s.push_log("while queued".into());
+    record(trace, 9, "while queued", &[], &[], 0, &[]);
+    s.open_modal("dialog");
+    record(trace, 6, "dialog", &[], &[], 0, &[]);
+    let closed = s.close_modal(long);
+    record(trace, 7, long, &[], &[], 0, &[closed as u64]);
+    read_rows(
+        trace,
+        8,
+        s.open_modals()
+            .unwrap_or_default()
+            .iter()
+            .map(|m| (m.as_str(), &[][..])),
+    );
+    read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+    commands(s.commands());
+    for (mode, key, arity) in [
+        (2, "reveal", 1),
+        (1, "missing", 0),
+        (1, "reveal", 0),
+        (2, long, 13),
+        (0, "", 0),
+        (0, "", 0),
+    ] {
+        let rows = match mode {
+            0 => s.drain_commands(),
+            1 => s.drain_matching_commands(|n| n == key),
+            _ => s.drain_command_overloads(|n, a| n == key && a == arity),
+        };
+        record(
+            trace,
+            12,
+            key,
+            &[],
+            &[mode, arity as u64],
+            0,
+            &[rows.len() as u64],
+        );
+        read_rows(
+            trace,
+            14,
+            rows.iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+        commands(s.commands());
+        read_rows(
+            trace,
+            8,
+            s.open_modals()
+                .unwrap_or_default()
+                .iter()
+                .map(|m| (m.as_str(), &[][..])),
+        );
+        read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+    }
+}
+
+// once() keeps the first copy of a line within a single commit. Run
+// against the public turn so credit refusal also exercises publication.
+fn journal_turns(plan: &Plan) {
+    let name = "journal";
+    let mut s = launch(name, plan, 0., true).unwrap();
+    s.open_modal("waiting");
+    record(name, 6, "waiting", &[], &[], 0, &[]);
+    s.restore_commands(vec![("run".into(), vec![Value::Number(3.)])]);
+    record(name, 11, "run", &[3f64.to_bits()], &[], 0, &[]);
+    for (refuse, lines) in [
+        (false, vec![]),
+        (false, vec!["", "", "a", "水", "a", "a\0", "", "水"]),
+        (true, vec!["retry", "retry", "a"]),
+        (false, vec!["retry", "retry", "a"]),
+        (false, vec!["300f3c06c656", "2957ab39b58d", "300f3c06c656"]),
+        (false, vec!["a", "b", "c", "d", "e", "f", "g", "h", "i"]),
+        (false, vec!["a", "a"]),
+        (false, vec![""]),
+    ] {
+        let cap = s.limits().outcome_records;
+        if refuse {
+            s.limits().outcome_records = s.core().outcomes().len();
+        }
+        let before = s.journal().len();
+        let result = s.write_slots(Vec::new(), lines.iter().map(|s| s.to_string()).collect());
+        s.limits().outcome_records = cap;
+        let status = match result {
+            Ok(_) if !refuse => 0,
+            Err(ActionError::Core(exact_core::CoreVerdict::ResourceExhausted)) if refuse => 7,
+            other => panic!("{other:?}"),
+        };
+        let mut text = String::new();
+        let mut ends = Vec::new();
+        for line in lines {
+            text.push_str(line);
+            ends.push(text.len() as u64);
+        }
+        let added = s.journal().len() - before;
+        record(
+            name,
+            26,
+            &text,
+            &ends,
+            &[u64::from(!refuse)],
+            status,
+            &[added as u64],
+        );
+        read_rows(name, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+        read_rows(
+            name,
+            8,
+            s.open_modals()
+                .unwrap()
+                .iter()
+                .map(|l| (l.as_str(), &[][..])),
+        );
+        read_rows(
+            name,
+            13,
+            s.commands().iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+    }
+}
+
+fn callback_drains(plan: &Plan) {
+    let trace = "callback";
+    let mut s = launch(trace, plan, 0., true).unwrap();
+    s.push_log("kept".into());
+    record(trace, 9, "kept", &[], &[], 0, &[]);
+    s.open_modal("also kept");
+    record(trace, 6, "also kept", &[], &[], 0, &[]);
+    for (name, nums) in [
+        ("open", vec![4., 5.]),
+        ("close", vec![]),
+        ("open", vec![1.]),
+        ("open", vec![2.]),
+        ("close", vec![3.]),
+        ("", vec![]),
+        ("longer🙂", vec![6.; 10]),
+    ] {
+        let args = nums.iter().copied().map(Value::Number).collect();
+        s.restore_commands(vec![(name.into(), args)]);
+        let payload = nums.iter().map(|n| n.to_bits()).collect::<Vec<_>>();
+        record(trace, 11, name, &payload, &[], 0, &[]);
+    }
+    for pass in 0..5 {
+        let mut answers = Vec::new();
+        let before: Vec<_> = s
+            .commands()
+            .iter()
+            .map(|(n, v)| (n.clone(), v.len()))
+            .collect();
+        let selected = s.drain_command_overloads(|name, arity| {
+            assert_eq!(before[answers.len()], (name.to_owned(), arity));
+            let take = match pass {
+                0 => false,
+                1 => answers.len() % 3 == 0,
+                2 => name == "open" && arity == 1,
+                _ => true,
+            };
+            answers.push(take as u64);
+            take
+        });
+        assert_eq!(answers.len(), before.len());
+        record(trace, 29, "", &answers, &[], 0, &[selected.len() as u64]);
+        read_rows(
+            trace,
+            14,
+            selected.iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+        read_rows(
+            trace,
+            13,
+            s.commands().iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+        read_rows(
+            trace,
+            8,
+            s.open_modals()
+                .unwrap()
+                .iter()
+                .map(|l| (l.as_str(), &[][..])),
+        );
+        read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+    }
+}

@@ -1,0 +1,57 @@
+// Each low nibble is the next delivery tag. A final 15 ends the list.
+// Text and nested bodies borrow a range in payload, encoded as (len<<32)|at.
+// The nested body is a previously encoded receipt with the leading zero removed.
+fn gs_signature(code: u32) -> u32:
+	if code==700: return 0xf11 // format
+	if code==701: return 0xf11 // rate
+	if code==702: return 0xf1 // unknown
+	if code==703: return 0xf31 // evolve
+	if code==704: return 0xf11 // params
+	if code==705: return 0xf3111 // row
+	if code==706: return 0xf3111 // hole
+	if code==707: return 0xf111 // capacity
+	if code==708: return 0xf311 // table
+	if code==709: return 0xf3 // malformed
+	if code==710: return 0xf31 // spawn_part
+	if code==711: return 0xf111 // spawn_params
+	if code==712: return 0xf3 // spawn_key
+	if code==713: return 0xf11 // spawn_key_used
+	if code==714: return 0xf11 // spawn_room
+	if code==715: return 0xf11 // spawn_column
+	if code==716: return 0xf3111 // spawn_row
+	if code==717: return 0xf333 // missing
+	return 0
+
+@export_abi
+pub fn gs_receipt(code: u32, fields: Slice[u64], payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var sig=gs_signature(code)
+	if sig==0 or dst.len<6: return GD_NONE
+	dst[0]=0
+	dst[1]=69
+	dst[2]=48
+	dst[3]=as_u8(48+code/100)
+	dst[4]=as_u8(48+(code/10)%10)
+	dst[5]=as_u8(48+code%10)
+	var pos: u32=6
+	for i in 0..<fields.len:
+		let tag=sig&15
+		if tag==15: return GD_NONE
+		sig=sig>>4
+		let bits=fields[i]
+		if tag==3 or tag==5:
+			let at=as_u32(bits)
+			let n=as_u32(bits>>32)
+			if at>payload.len or n>payload.len-at: return GD_NONE
+			let v=payload.tail(at).take(n)
+			if tag==3:
+				pos=gd_argument(edit dst:, pos:, tag:, bits: 0, data: v)
+			else:
+				if n<5 or v[0]!=69: return GD_NONE
+				let begin=gd_put(edit dst:, at: pos, kind: 1, bits: 5)
+				pos=gd_copy(edit dst:, at: begin, src: v)
+		else:
+			pos=gd_argument(edit dst:, pos:, tag:, bits:, data: b"")
+		if pos==GD_NONE: return GD_NONE
+	if sig!=15: return GD_NONE
+	return pos

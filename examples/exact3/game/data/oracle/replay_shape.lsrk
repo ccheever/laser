@@ -1,0 +1,49 @@
+
+fn gd_replay_schema(v: Slice[u8]) -> bool:
+	var nodes: FixedArray[u64, 2048]=fixed_new()
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let r=gd_shape_decode(src: data.take(n), edit nodes: nodes.as_mut_slice())
+	if not gd_outcome(r:, v: data, p: n): return false
+	if r.code!=0: return true
+	if nodes.at(5)!=data.read_u64_le(n+28): return false
+	let measured=gd_measure(edit nodes: nodes.as_mut_slice())
+	if measured!=data.read_u64_le(n+28): return false
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let size=gd_shape_encode(nodes: nodes.as_slice(), root: 0, edit dst: dst.as_mut_slice())
+	return size==data.read_u32_le(n+36) and gd_match(src: dst.as_slice(), pat: data.tail(n+40), at: 0)
+
+fn gd_replay_skip(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 2048]=fixed_new()
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let parsed=gd_shape_decode(src: data.take(n), edit nodes: nodes.as_mut_slice())
+	if parsed.code!=0: return false
+	let m=data.read_u32_le(n)
+	let x=data.tail(n+4)
+	let r=gd_skip_value(nodes: nodes.as_slice(), src: x.take(m), fault: x.read_u32_le(m))
+	return gd_outcome(r:, v: x, p: m+4) and r.steps==x.read_u64_le(m+32)
+
+fn gd_replay_evolve(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(1)
+	let x=v.tail(5)
+	let m=x.read_u32_le(n)
+	let y=x.tail(n+4)
+	var old: FixedArray[u64, 64]=fixed_new()
+	var now: FixedArray[u64, 64]=fixed_new()
+	var mapping: FixedArray[u32, 8]=fixed_new()
+	var retired: FixedArray[u64, 1]=fixed_new()
+	var entries: FixedArray[u32, 8]=fixed_new()
+	let a=gd_shape_decode(src: x.take(n), edit nodes: old.as_mut_slice())
+	let b=gd_shape_decode(src: y.take(m), edit nodes: now.as_mut_slice())
+	if a.code!=0 or b.code!=0: return false
+	now[15]=as_u64(v[0])
+	let lhs=old.as_slice()
+	let rhs=now.as_slice()
+	let r=gd_evolved(old: lhs, now: rhs, retired: retired.as_slice(), edit mapping: mapping.as_mut_slice(), ty: 0)
+	if r.code!=0: return gd_outcome(r:, v: y, p: m)
+	var plan=gd_wire_plan(old: lhs, now: rhs, mapping: mapping.as_slice(), p: 8, edit entries: entries.as_mut_slice())
+	if plan.written!=as_u32(y[m+28]): return false
+	if plan.code==0: plan.ty=0
+	return gd_outcome(r: plan, v: y, p: m)

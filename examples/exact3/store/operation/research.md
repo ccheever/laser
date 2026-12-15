@@ -11,20 +11,15 @@ The macOS system archive tool rejected the static library flag with
 `ar: illegal option -- D` and `ar rcsD failed (exit status: 1)`.
 Link the emitted C object directly. The pinned ABI includes safe Rust slice wrappers.
 
-[inferred] Measure integrated decode and receipt generation for the rename fixture
-against release Rust, alternating paired timings and a Rust repeat as noise control.
-Use median paired changes and report the spread with memory. No adoption on a noisy tie.
-No language change proposed for hex. Review seats remain open under the lane fence.
 [observed] Initial harness link failed with `error[E0514]: found crate exact_operation compiled by an incompatible version of rustc`. Use the toolchain selected in the Exact3 checkout for the harness too.
 [observed] The system linker then reported `ld: could not parse bitcode object file` (LLVM 23 producer, Apple 21 reader). Thin LTO in the matching Rust compiler resolved it. All 1,280 hex comparisons passed.
 [observed] Streaming SHA uses 26 u32 words and no heap. The three FIPS cases pass including split padding. K requires explicit bindings for unit calls and u64 counts on shifts of u64.
-[observed] The manifest lists build-only serde_json and sha2. K accepts the concrete ordered JSON grammar at the pin, checks all scalar layouts and tag sets and emits 32 constants. Digest 17923411978058691225 agrees. The codec is specialized to this grammar. A new layout needs a codec edit.
+[observed] The manifest lists build-only serde_json and sha2. K accepts the concrete ordered JSON grammar at the pin, checks all scalar layouts and tag sets and emits 32 Rust-equivalent constants and 13 instruction widths. Digest 17923411978058691225 agrees. The codec is specialized to this grammar. A new layout needs a codec edit.
 
 [observed] Decode and re-encode passed the Rust generator with all 100,000 seeds.
 The first three-arm replay passed 29 entries. Validation precedes publication of the
 offset count. The checked copy and borrowed form share the checker, so the Rust
-refusal comparison is important. The generated replay is a sample, while the
-native differential traverses the full loops. No language change needed for wire reads.
+refusal comparison is important. This first replay sampled the generator. The full stream below supersedes it. No language change needed for wire reads.
 
 [observed] The full native evaluation differential includes the Rust tree oracle,
 lazy retries and 2,048 UTF-8 cases. K uses a snapshot table rather than a stored
@@ -40,3 +35,266 @@ and output loops and failed Lean cutpoint 56. Splitting the loops into
 op_matches kept all assertions. A first oracle edit inverted the nonce and
 evaluation parameters on probe (E0308, expected Option<u64>). Correcting the
 argument order passed the Rust tests.
+
+[observed] The callback ABI issues explicit requests and consumes completed
+answers. Each new call recomputes a prefix using the saved answers, including
+receipt hashing. Each snapshot operation is issued once. Rust retains its
+public value types and loans. The initial overlay compile reported
+`error[E0432]: unresolved import Instruction` from work.rs. Restoring the
+type import under cfg(test) was enough. No changes to the tests.
+
+## Reassessment after the steering change
+
+[observed] The round 1 environment specified dc92ac9b. It can import an integer
+record declaration. The only shared record here crosses the helper
+boundary as a value. op_value returns OpValue and op_compare takes two.
+The new import capability cannot remove that join. There is still just
+one private definition, in snapshot.lsrk. There was no numbered base
+snapshot available. Local helpers cover UTF-8 validation, hex, little
+endian fields and limits, ordered key comparison, the build-time JSON
+subset and the bytewise SHA-256 transcript. No other workspace crate
+was needed. No new language proposal or sub-RFC. The lane excludes
+reviewers, leaving Astra, Fable and Neon seats open.
+
+[observed] The scratch harness replaces calls in copies of the reference
+integration tests. The linked library stays original. The three cases
+without operation inputs check the Cargo manifest twice and calibrate
+the Rust global allocator once. The latter cannot see native K allocations.
+The allocation mutation yielded `op_finish failed certify no_alloc`.
+The harness suspends allocation accounting for its own vector writes.
+The independent integration run preserves the original tests, allocator,
+manifest and assertions. The adapter's Cargo build warns about unused
+build dependencies sha2 and serde_json because K performs that work.
+
+[observed] Reversing signed less-than initially survived the small
+replay with `signed 0` and `{"ok":true,"passed":32,"failed":0}`.
+The full generator had no guarantee of reaching that operation in
+the focused subset. Added 18 Rust programs using the six comparisons
+on signed extrema, a negative value and equality. These contribute
+18 decodes and 18 executions. Other additions include prefix truncations,
+seeded corruption, UTF-8 overlongs, surrogates and out-of-range scalars.
+A K-only suspension test checks request identity, no publication, error
+and successful reuse. The generator suite checks 32 constants against
+the Rust output and the two generated artifacts across three backends.
+A new schema needs a review of the fixed header, field offsets, numeric
+tag ranges, and array sizes even if the table parser accepts it.
+
+[observed] The full stream retains duplicate trials and retries. Frame
+counts measure calls, not distinct inputs. It covers the 100,000 byte
+generator seeds, 20,000 model seeds and 2,048 note cases. The stream
+compares observable state and ordered outputs. It does not prove every
+possible interleaving of field callbacks. The request test, Rust work
+bounds and unmodified integration tests check ordering and work directly.
+The original fault injection corrupts the decoded Rust view's count.
+K rejects the mismatch with its cache. The separate K test corrupts a
+private offset to reach the interpreter's fault path.
+
+[inferred] Passing the functional gate leaves integration costs open.
+The native API consumes a contiguous blob and validates the snapshot
+on entry. The Rust callback path packs unrelated strings and recomputes
+prefixes, including SHA work, for each suspension. The work bounds
+count logical steps and observable calls. They exclude recomputed
+steps. Preserving a continuation would avoid that repeated work.
+A future comparison should isolate snapshot packing, validation,
+callback replay and hashing before optimizing any one component.
+There is no adoption decision in this lane.
+
+## Timing rule
+
+Run `./check.sh bench` once. Alternate the order of optimized K and
+shipping release Rust in five pairs of 10,000 rename decodes and dry
+runs. Both check verdict, changed counts and all receipt bytes. Use
+the paired ratios and their range as a smoke test. No inference of
+parity or stable regression from one run on the shared machine.
+The Rust provider branches over one immutable row. K scans the same
+prepacked row and checks the byte view. Neither arm includes staging,
+the Rust compatibility overlay or transport. The interface differences
+and shared host limit any conclusion about service performance.
+
+## Pre-audit checks
+
+[observed] An accounting check using Python splitlines stopped at
+`AssertionError: .../rust/store/operation/build.rs`. Each assigned
+file has one final newline. Splitting on LF and counting the trailing
+entry reproduces every brief row, 5,197 in total. wc -l counts 5,183.
+Coverage uses the brief's numbers.
+
+[observed] The full three-arm run passed 611,982 decode cases and
+368,512 executions in 28,135 chunks across 115 batches. The focused
+suite passed 36 tests including the callback retry, also on wasm32.
+The 215,255-byte wasm test module includes fixtures. Its size is not
+a library footprint. Nine generator checks passed. The focused suite
+caught the revised signed mutant with 35 passes and one failure.
+See evidence.json for per-case call counts and mutation outcomes.
+
+[observed] All 37 runtime mutations failed an assertion, the retired
+tag edit failed a generator test and the allocation edit failed at
+compile time. The Lean gate reported 232 approved and 97 residual
+sites for the generator, 602 and 619 for the testable core and 633
+and 664 for the core with the ABI bridge. Those are overlapping
+builds. Residual checks remain in place. The integrated build passed
+22 no_alloc certifications. The overlay passed the unmodified 33
+exact-operation and 19 exact-agent-mcp tests. No reviewer rung claimed.
+
+## Pre-audit rename sample
+
+[observed] One invocation on macOS arm64 with compiler dc92ac9b and
+Exact3 fa6a2bcc produced the following times in ns per 10,000 calls.
+
+```csv
+sample,rust_ns,k_ns
+0,10112541,9176375
+1,10290750,8654666
+2,10527709,8541917
+3,10189666,7907833
+4,10108459,7840375
+```
+
+[observed] The median paired K/Rust ratio was 0.811, range 0.776–0.907.
+Separate medians were 854 ns per call in K and 1,019 ns in Rust. K
+times fell over successive pairs. The range is descriptive, with no
+independent-run uncertainty estimate. This result cannot establish
+parity on the other workloads. Keep shipping Rust.
+
+[observed] Evaluation<u32> and the 452-word K output each occupied
+3,616 bytes, exclusive of the 32-byte receipt. K also uses a 388-byte
+instruction cache, a 192-byte operand stack and 104-byte SHA state,
+among other locals. These are layout sizes, not measured peak stack.
+The integration shim reserves 98,304 bytes inline for copying form and
+text bytes and up to 320 words for replies, plus loan and policy
+staging. It can allocate on larger input. The output-buffer tie
+does not imply equal total memory use.
+
+## Independent audit follow-up, 2026-12-15
+
+[observed] The preceding results describe the pre-audit port. The
+[audit response](AUDIT-RESPONSE.md) records what changed. After
+merging 4c2a6677, snapshot 002 supplied the shared byte validation
+and hex routines. The files in vendor/base are unchanged. The join
+drops only standalone export markers. Base SHA is one-shot. The
+crate still needs incremental updates for its transcript and the
+Exact3 SHA tests. The build grammar emits two languages and checks
+retired tags, work outside the base JSON interface.
+
+[observed] The original layout generator emitted OP_MAX_STACK=13
+on the audit edit. The thirteenth push yielded
+`slice.set(12) out of bounds (len=12)` in Pilot and status 1 in
+both native arms. The nine new capacity cases initially gave
+`{"ok":false,"passed":9,"failed":9}`. The generator now refuses
+mismatched capacities before publishing either output. This guards
+the overlap between reads and groups as well as array bounds.
+Reader and writer generation is still partial. The K packet codecs
+specialize the pinned layout by hand. The committed constants allow
+a K-only build. Changing the table requires explicit regeneration
+and review.
+
+[observed] The old probe effect and diff field tests were unable to
+establish that the adapter reached K. The adapter now services
+requests from op_probe and op_diff. K decides prefix length and
+publication, selects proposals and returns borrowed handles. The
+shim consumes the K entry to construct Rust enums. Checked::new
+allocates destination storage and calls op_checked. Describing the
+copy incurs another validation. The diff iterator stages a 452-word
+view with opaque references. Both are extra integration costs.
+
+[observed] A trial inversion of the candidate ID produced
+`test agent::seeded_affordance_probe_separates_ready_and_refused ... ok`.
+The original test checks affordances. The new probe_id_and_prefix
+test compares IDs and verifies fail-stop output and the callback
+count. Its negative control fails with the same edit. The integration
+controls for effect, old field and checked bytes use the original
+Rust tests unchanged.
+
+[observed] The first translation of a10 into the base codec yielded
+`AssertionError: a10_hex survived full native replay`. Widening the
+upper bound made G produce 16, the existing invalid sentinel. The
+outer check rejected it. The corrected edit returns a valid nibble
+for G. It preserves the audit's observable defect. The native replay
+also validates both the original and the collection and byte-zero
+mutations on all recorded files, regardless of their focused results.
+
+[observed] The audit reported a Homebrew linker failure,
+`unknown target arm64e.x1-macos`. The macOS setup now resolves native
+Clang via xcrun. The first relocation command ran git archive from
+the crate subdirectory and extracted an empty tree, yielding
+`no such file or directory: ./operation/join.sh`. Running git archive
+at the checkout root extracted the intended tree. The relocated
+K-only build passed with RUST_TREE and the lane variables unset.
+The compiler update on this merge still limits record arguments
+and returns across files. Joining remains necessary.
+
+### Revised smoke sample
+
+[observed] After changing the shared UTF-8 path, one invocation
+of the same rename benchmark on a fresh archive gave these raw
+nanoseconds per 10,000 calls. The concurrent build and shared host
+make this a functional check of the comparison only.
+
+```csv
+sample,rust_ns,k_ns
+0,13306125,10070875
+1,12504041,10574916
+2,9972292,7950417
+3,12937459,7759791
+4,12333625,8045917
+```
+
+[observed] Median paired ratio 0.757, range 0.600–0.846. Individual
+medians were 805 ns per K call and 1,250 ns per Rust call. Both
+evaluation outputs were 3,616 bytes. The packed snapshot omits
+callback replay, copies and the 98,304-byte inline transport storage.
+Larger pools can allocate and the adapter explicitly rejects overflow
+at the u32 ABI limit. No adoption or service-level inference follows.
+
+[observed] On the revised build, Lean approved 233 generator sites
+with 106 residual, 692 core sites with 705 residual and 723 bridge
+build sites with 750 residual. The integrated module passed 24
+no_alloc certifications. The wasm32 test module included all 42
+focused tests. The original 30 public cases plus four extra Rust cases
+produced 611,988 decodes and 368,516 execution frames across 115
+batches. The large native cases and negative integration checks are
+counted separately in evidence.json.
+
+[observed] All 20 audit edits and 41 other runtime edits failed the
+focused suite. Two schema edits and one allocation edit bring the K
+total to 64. Four additional integration controls failed the expected
+Rust assertions. The unmodified 33 crate and 19 dependent tests
+passed on the adapter. The flagged build file is partial at rung 3,
+as the integrated adapter consumes the generated declarations but
+the pinned reader and writer bodies remain handwritten K.
+
+## Round 2 verification
+
+[observed] Rust and K agreed on the new inputs. The first draft of
+the eight-row test got Stored at field 4 because the fixture supplied
+no old value. Supplying integer zero at fields 5 through 12 produced
+Changed with eight rows and 64 fields before denial. A wrong approval
+takes precedence over both zero budgets. The raw request path can
+carry invalid values that the typed Rust trait cannot produce.
+
+[observed] The wasm32 ABI passes the address of a slice descriptor.
+One page reserved above the initial memory holds the descriptor, a
+24,900-byte workspace and a disjoint result byte. The harness fills
+the workspace with 0xa5 before each loan. All 32 generated tests and
+23 other focused tests passed on wasm32 and the three native test arms.
+A new receipt case initially attempted to mutate a still-borrowed
+input and failed LSR1003. The test uses a separate destination. I
+discarded the affected sweep attempts and repeated them on fixed copies.
+
+[observed] Cargo's default release library produced “requires panic
+strategy `abort` which is incompatible with this crate's strategy of
+`unwind`”. The test build's JSON identifies the compatible library,
+even when a target directory contains multiple builds. The schema
+mutation once failed nine tests. With the added unknown limit name
+it fails ten. The K compiler provides no version subcommand. The gate
+checks the deployment revision when available and records executable
+digests before and after the run. The earlier timing sample remains
+historical. This audit adds no adoption or timing claim.
+
+[observed] The final run passed 611,993 decodes and 368,517
+executions in 28,137 chunks. All four Round 2 mutations failed
+one focused test each. The mandatory gate rejected 65 runtime edits,
+two generator edits, an inserted allocation and four extra integration
+controls. The crate passed 33 tests on both surfaces and the dependent
+passed 19 on the adapter. The separate source sweep and the four
+equivalence arguments are recorded in AUDIT-RESPONSE.md.

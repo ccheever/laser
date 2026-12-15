@@ -1,0 +1,137 @@
+// Round an unsigned count directly to binary32. Going through f64 first
+// can lose the low bit just above a halfway point for a large byte count.
+fn gs_count_float(n: u64) -> f32:
+	if n==0: return 0.0
+	let high=63-clz64(n)
+	var significand: u32=0
+	if high<=23:
+		significand=as_u32(n)<<(23-high)
+	else:
+		let shift=high-23
+		significand=as_u32(n>>shift)
+		let rest=n-(as_u64(significand)<<shift)
+		let half=as_u64(1)<<(shift-1)
+		if rest>half or (rest==half and (significand&1)!=0): significand+=1
+	// Carry out of the significand advances the biased exponent.
+	return f32_from_bits(((high+126)<<23)+significand)
+
+// A product of exactly u64::MAX is representable. A saturated result of
+// the same value needs a separate bit for occupancy's checked multiply.
+fn gs_stats_product(a, b: u64) -> GsProjection:
+	let overflow=GsProjection(value: 18446744073709551615, present: 0)
+	// Split into 32-bit limbs. Clang lowers MAX/a to __multi3 on Wasm.
+	let ah=a>>32
+	let bh=b>>32
+	let al=a&0xffffffff
+	let bl=b&0xffffffff
+	if ah!=0 and bh!=0: return overflow
+	let low=al*%bl
+	let cross=(ah*%bl)+%(al*%bh)
+	if cross>0xffffffff-(low>>32): return overflow
+	return GsProjection(value: low+%(cross<<32), present: 1)
+
+fn gs_saturating_bytes(a, b: u64) -> u64:
+	return gs_stats_product(a:, b:).value
+
+// Public literals can exceed the store's u32 row space. The caller
+// supplies the target usize limit. No valid nonnegative ratio is NaN.
+@export_abi
+pub fn gs_stats_occupancy(live, allocated, rows, limit: u64) -> u32:
+	let product=gs_stats_product(a: allocated, b: rows)
+	if product.present==0 or product.value>limit: return GS_NONE
+	let capacity=product.value
+	if capacity==0: return 0x3f800000
+	return f32_to_bits(gs_count_float(live)/gs_count_float(capacity))
+
+@export_abi
+pub fn gs_column_stats_occupancy(live, allocated, rows: u32) -> u32:
+	return gs_stats_occupancy(live: as_u64(live), allocated: as_u64(allocated), rows: as_u64(rows), limit: 18446744073709551615)
+
+@export_abi
+pub fn gs_column_stats_copy_amplification(writes, width, copied: u64) -> u32:
+	let written=gs_saturating_bytes(a: writes, b: width)
+	if written==0 or copied==0: return 0
+	return f32_to_bits(gs_count_float(copied)/gs_count_float(written))
+
+@export_abi
+pub fn gs_column_stats_projected_64_row_bytes(rows: u32, pages, subpages, width: u64) -> GsProjection:
+	return gs_stats_projected(rows: as_u64(rows), pages:, subpages:, width:)
+
+@export_abi
+pub fn gs_stats_projected(rows, pages, subpages, width: u64) -> GsProjection:
+	if rows!=512 or pages==0 or subpages==0: return GsProjection(value: 0, present: 0)
+	let slots=gs_saturating_bytes(a: subpages, b: 64)
+	return GsProjection(value: gs_saturating_bytes(a: slots, b: width), present: 1)
+
+// Development counters live in the same value as a published snapshot.
+// The name is a borrowed span in the kind's registered name.
+@export_abi
+pub fn gs_stats_empty() -> GsColumnStats:
+	return GsColumnStats(id: 0, name: GsSpan(first: 0, count: 0), class: 0, row_bytes: 0, page_rows: 0, live_rows: 0, allocated_pages: 0, page_slots: 0, pages_copied: 0, bytes_copied: 0, rows_written: 0, copied_subpages_64: 0)
+
+@export_abi
+pub fn gs_stats_snapshot(charges: GsColumnStats, id: u64, name_len, kind: u32, stride: u64, rows, live, allocated, slots: u32) -> GsColumnStats:
+	var result=charges
+	result.id=id
+	result.name=GsSpan(first: 0, count: name_len)
+	result.class=kind
+	result.row_bytes=stride
+	result.page_rows=rows
+	result.live_rows=live
+	result.allocated_pages=allocated
+	result.page_slots=slots
+	return result
+
+@export_abi
+pub fn gs_stats_copy(edit charges: GsColumnStats, bytes: u64) -> bool:
+	if charges.pages_copied==18446744073709551615: return false
+	charges.pages_copied+=1
+	if bytes>18446744073709551615-charges.bytes_copied: return false
+	charges.bytes_copied+=bytes
+	return true
+
+@export_abi
+pub fn gs_stats_written(edit charges: GsColumnStats, rows: u64) -> bool:
+	if rows>18446744073709551615-charges.rows_written: return false
+	charges.rows_written+=rows
+	return true
+
+// Count a 64-row subpage at most once in the epoch of the copy. Even
+// repeated edits of a row still count as writes.
+@export_abi
+pub fn gs_stats_touch(edit charges: GsColumnStats, copied, epoch: u64, mask, row: u32) -> u32:
+	if row>=512 or mask>255: return GS_NONE
+	if copied!=epoch: return mask
+	let bit=as_u32(1)<<(row>>6)
+	if (mask&bit)!=0: return mask
+	if charges.copied_subpages_64==18446744073709551615: return GS_NONE
+	charges.copied_subpages_64+=1
+	return mask|bit
+
+@export_abi
+pub fn gs_stats_batch(edit charges: GsColumnStats, words: Slice[u64], copied, epoch: u64, mask: u32) -> u32:
+	if words.len>8 or mask>255: return GS_NONE
+	var touched: u64=0
+	var result=mask
+	for i in 0..<words.len:
+		var bits=words[i]
+		while bits!=0:
+			bits=bits&(bits-1)
+			touched+=1
+	if not gs_stats_written(edit charges:, rows: touched): return GS_NONE
+	for i in 0..<words.len:
+		if words[i]!=0:
+			result=gs_stats_touch(edit charges:, copied:, epoch:, mask: result, row: i<<6)
+			if result==GS_NONE: return GS_NONE
+	return result
+
+
+// The eleven public numeric fields cross together in declaration order.
+// The name is compared by its UTF-8 bytes, independently of interning.
+@export_abi
+pub fn gs_stats_equal(a, b: Slice[u64], left, right: Slice[u8]) -> bool:
+	if a.len!=11 or b.len!=11: return false
+	for i in 0..<11:
+		if a[i]!=b[i]: return false
+	if left.len!=right.len: return false
+	return left.eq_at(0, right)

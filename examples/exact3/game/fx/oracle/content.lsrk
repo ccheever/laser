@@ -1,0 +1,39 @@
+fn fx_hash(buf: Slice[u8]) -> u32:
+	var h: u32=0x811c9dc5
+	for i in 0..<buf.len:
+		h=(h^as_u32(buf[i]))*%0x01000193
+	return h
+
+fn fx_cases(data: Slice[u8]) -> bool:
+	let count=data.len/224
+	var raw: FixedArray[u32, 32]=fixed_new()
+	var meta: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u8, 192]=fixed_new()
+	for i in 0..<count:
+		let row=data.tail(i*224)
+		for j in 0..<32:
+			raw[j]=row.read_u32_le(j*4)
+		let hz=row.read_u32_le(128)
+		for j in 0..<4:
+			var cells=j
+			if j==2: cells=4
+			if j==3: cells=8
+			var valid=true
+			for f in 0..<3:
+				let cell=row.read_u32_le(132+f*4)
+				var tag: u32=0
+				if cell==0xffffffff: tag=1
+				if not fx_frame_valid(tag:, cell:, cells:): valid=false
+			let result=row.tail(144+j*20)
+			let got=fx_compile(e: raw.as_slice(), hz:, cells:, valid:, edit dst: meta.as_mut_slice())
+			if got!=result.read_u32_le(0): return false
+			if got==0:
+				if not fx_payload(e: raw.as_slice(), meta: meta.as_slice(), edit dst: dst.as_mut_slice()): return false
+				if fx_hash(dst.as_slice())!=result.read_u32_le(4): return false
+				for axis in 0..<3:
+					let limit=fx_reach(e: raw.as_slice(), hz:, extent: -8.0, axis:)
+					if f32_to_bits(limit)!=result.read_u32_le(8+axis*4): return false
+	return count>0
+
+pub fn test_fx_content() -> bool:
+	return fx_cases(FX_CONTENT)

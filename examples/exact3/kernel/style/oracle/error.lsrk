@@ -1,0 +1,133 @@
+// Rust reserves lower and upper hex modes for the primitive Debug
+// callback. Exercise K's choices against both complete Rust outputs.
+fn ks_hex_callbacks(program, expected: Slice[u8], error: KsError, upper: bool) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	for i in 0..<program.len:
+		let c=program[i]
+		if c>3:
+			if at>=expected.len or c!=expected[at]: return false
+			at+=1
+			continue
+		if c==0: return false
+		var value=error.needed
+		if c==2: value=error.available
+		if c==3: value=as_u64(error.row)
+		if upper:
+			if at+2>expected.len or not expected.eq_at(at,b"0x"): return false
+			at+=2
+		var shift: u64=60
+		while shift>0 and (value>>shift)==0: shift-=4
+		while true:
+			let digit=as_u32((value>>shift)&15)
+			var glyph=48+digit
+			if digit>=10:
+				glyph=87+digit
+				if upper: glyph=55+digit
+			if at>=expected.len or as_u32(expected[at])!=glyph: return false
+			at+=1
+			if shift==0: break
+			shift-=4
+	return at==expected.len
+
+fn ks_oracle_error(data: Slice[u8], p: u32) -> KsError:
+	return KsError(domain: data.read_u32_le(p), tag: data.read_u32_le(p+4), row: data.read_u32_le(p+8), detail: data.read_u32_le(p+12), needed: data.read_u64_le(p+16), available: data.read_u64_le(p+24))
+
+fn ks_replay_error(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var scratch: FixedArray[u8,512]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let error=ks_oracle_error(data:, p:)
+		p+=32
+		if error.domain==1:
+			let expected=ks_oracle_error(data:, p:)
+			p+=32
+			let got=ks_decode_error_from_style_domain_error(error)
+			if got.domain!=expected.domain or got.tag!=expected.tag: return false
+			if got.row!=expected.row or got.detail!=expected.detail: return false
+			if got.needed!=expected.needed or got.available!=expected.available: return false
+		let width=data.read_u32_le(p)
+		let debug=data.read_u32_le(p+4)
+		let display=data.read_u32_le(p+8)
+		let pretty=data.read_u32_le(p+12)
+		let lower=data.read_u32_le(p+16)
+		let upper=data.read_u32_le(p+20)
+		p+=24
+		let tail=data.tail(p)
+		let text=tail.take(width)
+		p+=width
+		for phase in 0..<2:
+			var n=debug
+			if phase==1: n=display
+			if n==0: continue
+			if n>512: return false
+			let result=ks_error_format(error:, text:, display: phase==1, edit dst: dst.as_mut_slice().take_mut(n))
+			if result!=as_i64(n): return false
+			for i in 0..<n:
+				if dst[i]!=data[p+i]: return false
+			p+=n
+		let rest=data.tail(p)
+		let size=ks_error_debug(error:, text:, pretty: true, callbacks: false, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if size!=as_i64(pretty): return false
+		if not dst.as_slice().eq_at(0,rest.take(pretty)): return false
+		p+=pretty
+		for mode in 0..<2:
+			let count=ks_error_debug(error:, text:, pretty: mode==1, callbacks: true, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+			if count<=0 or count>512: return false
+			var chars=lower
+			if mode==1: chars=upper
+			let hex=data.tail(p)
+			if not ks_hex_callbacks(program: dst.as_slice().take(as_u32(count)), expected: hex.take(chars), error:, upper: mode==1): return false
+			p+=chars
+	return p!=0
+
+@export_abi
+fn test_ks_invalid_error() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let bad=KsError(domain: 0, tag: 0, row: 0, detail: 0, needed: 0, available: 0)
+	if ks_decode_error_from_style_domain_error(bad).tag!=SC_NONE: return false
+	if ks_error_format(error: bad, text: b"", display: true, edit dst: dst.as_mut_slice())!= -1: return false
+	let badtag=KsError(domain: 3, tag: 40, row: 0, detail: 0, needed: 0, available: 0)
+	if ks_error_format(error: badtag, text: b"", display: true, edit dst: dst.as_mut_slice())!= -1: return false
+	let badrow=KsError(domain: 2, tag: 71, row: 256, detail: 0, needed: 0, available: 0)
+	if ks_error_format(error: badrow, text: b"", display: true, edit dst: dst.as_mut_slice())!= -1: return false
+	let valid=KsError(domain: 2, tag: 1, row: 0, detail: 0, needed: 0, available: 0)
+	if ks_error_format(error: valid, text: b"\xff", display: true, edit dst: dst.as_mut_slice())!= -1: return false
+	let count=ks_error_format(error: valid, text: b"", display: true, edit dst: dst.as_mut_slice())
+	if count<1 or count>64: return false
+	return ks_error_format(error: valid, text: b"", display: true, edit dst: dst.as_mut_slice().take_mut(as_u32(count)-1))== -2-count
+
+@export_abi
+fn test_ks_error_fields_capacity() -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	let error=KsError(domain: 1,tag: 0,row: 0,detail: 0,needed: 0,available: 0)
+	let bad=KsError(domain: 4,tag: 0,row: 0,detail: 0,needed: 0,available: 0)
+	let stale=KsError(domain: 2,tag: 86,row: 0,detail: 0,needed: 0,available: 0)
+	let wrong=KsError(domain: 2,tag: 71,row: 256,detail: 0,needed: 0,available: 0)
+	if ks_error_debug(error: bad,text: b"",pretty: true,callbacks: true,edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_error_debug(error: stale,text: b"",pretty: false,callbacks: true,edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_error_debug(error: wrong,text: b"",pretty: true,callbacks: true,edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_error_debug(error:,text: b"\xff",pretty: false,callbacks: true,edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	let name=b"InvalidLineHeight"
+	let n=name.len
+	for i in 0..<4:
+		let pretty=i>=2
+		let requests=(i&1)!=0
+		if ks_error_debug(error:,text: b"",pretty:,callbacks: requests,edit scratch: scratch.as_mut_slice().take_mut(n-1),edit dst: dst.as_mut_slice())!=4294967296+as_i64(n): return false
+		if ks_error_debug(error:,text: b"",pretty:,callbacks: requests,edit scratch: scratch.as_mut_slice().take_mut(n),edit dst: dst.as_mut_slice().take_mut(n-1))!= -2-as_i64(n): return false
+		if ks_error_debug(error:,text: b"",pretty:,callbacks: requests,edit scratch: scratch.as_mut_slice().take_mut(n),edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+		if not dst.as_slice().eq_at(0,name): return false
+	if ks_error_pretty(compact: b")",edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_error_pretty(compact: b"(",edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_error_pretty(compact: b"\x22",edit dst: dst.as_mut_slice())!= -1: return false
+	return ks_error_pretty(compact: b"\x22\x5c",edit dst: dst.as_mut_slice())== -1
+
+@export_abi
+fn test_ks_error_length_limit() -> bool:
+	if ks_error_too_large(4294967295): return false
+	return ks_error_too_large(4294967296)

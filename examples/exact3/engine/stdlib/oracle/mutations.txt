@@ -2,17 +2,32 @@ x-t>=0.5 => x-t>0.5
 a<STDLIB_SIGN => a>STDLIB_SIGN
 a>=STDLIB_SIGN => a<STDLIB_SIGN
 if exp<1125899906842624 => if exp<65536
-if bits==0: return stdlib_bad_decimal() => if bits==1: return stdlib_bad_decimal()
+if c>=49 and c<=57: return none => if c>=50 and c<=57: return none
 if i<0.0: i=size+i => if i<0.0: i=size-i
 if (bits&~STDLIB_SIGN)>=STDLIB_INF: return StdlibCount(value: 0, status: 2) => if (bits&~STDLIB_SIGN)>=STDLIB_INF: return StdlibCount(value: 0, status: 1)
 cp==65279 => cp==65278
 b>=240: units+=1 => b>=241: units+=1
 if start==s.len: start=i => if start==s.len: start=0
-dst[pos+1]=130 => dst[pos+1]=131
-n+as_u64(size)>max_bytes => n+as_u64(size)>=max_bytes
-as_u32(upper) => as_u32(not upper)
+x=962 => x=963
+n>max_bytes => n>=max_bytes
+if upper: row+=9 => if not upper: row+=9
 year%400==0 => year%400!=0
 d.day-719469 => d.day-719468
 rest<0 => rest<1
 minutes>1080.0 => minutes>1081.0
 hour>=12 => hour>12
+or (b&~STDLIB_SIGN)>STDLIB_INF => or false
+if n>=STDLIB_SIGN => if n>STDLIB_SIGN
+cp<=8202 => cp<=8203
+if n>as_u64(dst.len) => if n>=as_u64(dst.len)
+month==11 => month==10
+s[7]!=45 => false
+and rest>0 => and rest>=0
+minutes< -1080.0 => minutes< -1081.0
+wall< -62135596800000.0 => wall<= -62135596800000.0
+wall>253402300799999.0 => wall>=253402300799999.0
+two or h>=10 => two or h>10
+rem>=86400000.0 => rem>=86400001.0
+dst.len<7+p => dst.len<6+p
+s[i]>57 => s[i]>58
+length!=0 and k<=f.min_k => length!=0 and k<f.min_k

@@ -1,0 +1,453 @@
+# Forma core study
+
+## Matched workload
+
+Before timing, require agreement on the name vectors. The workload
+`corpus_names` passes the validated UTF-8 names from the fixture and
+seeded corpus through the public is_name call. Each sample visits the
+same list 2,048 times, consuming each result in a rolling checksum.
+Use release Cargo with LTO off on each arm and K release with Lean.
+Rotate stock, K and a second stock control over nine rounds. Record
+elapsed nanoseconds around the loop and process peak RSS from Darwin
+time. Report the median of paired K/stock ratios and range. RSS includes
+the harness and input ownership. No threshold, optimization or adoption
+decision. This baseline measures one public predicate including the ABI.
+
+## Dependencies
+
+Snapshot 002 provides base/text.lsrk and base/number.lsrk. Vendor trees preserve the available
+K implementation files from color, motion, num and plan at Laser checkout
+310118cac0b526775eb0c4bbd4d859c0060eb896. They are inputs for
+other groups. Name recognition needs only an ASCII grammar.
+
+## First slice
+
+The unmodified public Rust parser supplied the declared names and export
+spellings. Raw assignment left sides include invalid declarations. The
+boundary and seeded cases bring this to 716 distinct names. All three
+laser test arms and Node Wasm agreed, including empty segments. Four
+source mutations failed replay. Lean approved 8 of 8 sites in the small
+library. The subsequent lexer replay covers the private identifier separately.
+Stock Rust passed 279 Forma and 205 contract-lower tests, with three
+upstream operand-width cases ignored. No adapter was used in that run.
+
+[First measurement](oracle/first-baseline.json) covered 1,466,368 calls per sample.
+K/stock median 0.567, range 0.535–0.578. Stock control/stock median
+0.995, range 0.961–1.024. All three median peak RSS values were
+2,162,688 bytes. Each predicate uses scalar state and a borrowed slice.
+This narrow result says nothing about the cost of a full design.
+
+## Selector cursor
+
+K validates each continuation before moving the rightmost available
+position. Exhaustion and refusal keep the cursor unchanged. Rust owns
+the iterator loan and converts each published pick to usize. The 81
+Rust traces include the five exact calls in selectors.rs. The unmodified
+suite keeps its lazy first-pick assertion. Seven selector mutations
+failed the three-arm replay. The initial --extern adapter failed with
+E0463 in consuming tests. The binding crate now declares the native
+library as a Cargo dependency. Integration remains separate evidence.
+
+The scratch path dependency fixed E0463. With selectors.rs and is_name
+bypassed, 279 Forma and 205 contract-lower cases passed, matching stock.
+The same three operand-width tests remained ignored by upstream.
+This only establishes integration of the named paths.
+
+## Lexical rows
+
+The Rust example links exact-forma, imports the original private lexer by
+path and includes its Diagnostic definition verbatim. It extracts the ten
+calls from both embedded tests, visits fixture lines, and adds separators,
+mixed whitespace, escaped quotes, URLs, contractions and seeded strings.
+739 input rows compare identifier acceptance, both split offsets, every
+word and line in order, refusal locations, equality spacing, decoded text,
+error bytes and the sequence of rewrite requests and answers. Some inputs
+are multiline. Offset rows avoid copying text while scanning. A sizing
+call for lines means the Rust adapter can scan the source twice.
+
+Native modules import FormaScan once per consumer. The separate smoke
+entry and lexer use the same sibling schema. The budget imports FormaWork.
+No repeated declaration or join is needed for that graph. A record-valued
+call still fails with LSR0203. The standalone replay, ABI and Wasm builds
+join the schema, the unchanged UTF-8 and decimal digit functions from
+snapshot 002 and core sources. The first full join exposed a C keyword
+in a field that passed K check. The field is now short_id.
+
+## Import work
+
+K enters and leaves the outer budget, shares its remaining units with
+nested jobs, computes tree, member and copy charges, and latches refusal.
+It formats the error and decides whether the tree may be published.
+A four-cell loan is per thread only in the Rust adapter. The Rust guard
+forwards entry and Drop so an unwind leaves the active scope. The JSON
+adapter still walks the existing serde values to marshal their structure
+into a temporary Vec. That allocation can be substantial. The remaining
+importers still parse JSON in Rust. In a joined port, pass the ordered
+K node sequence directly.
+
+The stock module's measured closure and spent observation supply 273
+operations. Traces include the original two tests, nested scopes, last
+unit, zero charge after refusal, fresh budget after refusal, maximum
+credit, Unicode keys, empty containers and rejected export trees.
+The standalone budget and lexical replays each passed two test functions
+on the three laser test arms. The native module build first rejected
+the caller's no_alloc claim. Explicitly requesting the proof on the
+staged base_digits as well as its caller fixed it. Vendor files stay
+byte-identical. No new numeric conversion, JSON parser or collection
+was implemented locally. The whitespace predicate implements Rust
+White_Space and the JSON projection is specific to this adapter.
+
+## Integration at the three-file checkpoint
+
+The checker and editor still determine the designs, values, ops and
+callback answers. Calling either suite therefore tests the substitutions
+inside existing Rust consumers. It cannot establish port coverage for
+the other 50 source files or replay of their 23 test files. Integrating
+the other [groups](PLAN.md#dependency-order) requires their bodies,
+private-to-public conversions and vectors. In particular, the proposed
+request sequence for file publication has no implementation here.
+No independent reviewer was invoked and no shipping change follows.
+
+## Three-file core result
+
+The first combined run covered 36 functions on native64 and wasm32.
+Lean approved 147 of 218 sites on each target. The other 71 retain
+runtime checks. The native sibling smoke test loads seven modules.
+The Wasm library occupied 14,234 bytes. The replay module, including
+its vectors, occupied 276,116 bytes. Node ran all seven checks.
+
+All seven checks passed on optimized native, forced-check ASan/UBSan
+and Pilot over 1,809 Rust rows across the four streams. A row may be
+one operation within a trace. These are not 1,809 Rust unit tests.
+Replay refused all 44 mutations at that checkpoint. With
+all three production modules bypassed, the unmodified suites passed
+279 Forma and 205 contract-lower tests. Upstream ignores three
+operand_limits cases in both runs. The suite retains 46 Forma unit
+tests, four file tests, four inheritance tests and 225 integration
+tests. Passing them does not establish that every operation they
+exercise has a K implementation.
+
+## Timing with all three substitutions available
+
+The [second measurement](oracle/core-baseline.json) uses the same K library digest
+as the combined verification run at 1fab8c3a. Each of its 27
+processes returned checksum 3011914679949512704 for 1,466,368 calls to
+`is_name`. Nine paired rounds gave the following results.
+
+| Arm | Median time (ms) | Median peak RSS (bytes) | Median paired time / stock | Range |
+|---|---:|---:|---:|---:|
+| Rust | 17.431 | 2,162,688 | 1.000 | 1.000–1.000 |
+| K through the ABI | 9.744 | 2,162,688 | 0.558 | 0.541–0.594 |
+| Rust control | 17.530 | 2,162,688 | 0.998 | 0.956–1.037 |
+
+The K call was faster in all nine rounds on this machine. The equal
+median RSS values include process startup and inputs. The loop omits
+line materialization, JSON projection and every other pipeline stage.
+It cannot measure their cost or predict whole-crate performance.
+
+## Sibling imports in the integrated build
+
+On compiler dc92ac9b the [combined runner](oracle/aggregate.py)
+generated two independent consumers of the same sibling types file.
+Each constructs 104 records, checks 377 fields and reports a scalar
+status. Both passed in one release graph. Importing names without using
+them first produced LSR0202 unused import diagnostics. Import exactly
+the needed names. The shared declarations and layouts are unchanged.
+
+A minimal two-module graph also emitted a static library and per-module
+Rust bindings. A separate three-module scalar call passed all three
+test arms including Pilot. Native imports therefore work for those
+uses. Record and arena parameters still fail at a module boundary.
+An explicit native64 or wasm32 target still requires one file. The
+combined build uses the same flattened providers for target verification,
+mutation replay and ABI generation. It checks for duplicate definitions
+and absent Forma helpers before invoking the compiler.
+
+## Condition keys and names
+
+The lead's expanded core begins with four private syntax helpers.
+The stock pairs on either side may be in any order. Equal lengths
+and equal sets suffice, even with different numbers of repetitions.
+K sorts borrowed indices by key, value and position with a heap,
+compares runs of equal pairs and publishes the stable order on request.
+Rust lends a flattened UTF-8 buffer and three offsets per pair. The
+extra copies matter for short conditions. No speedup was measured.
+
+All 63 rows passed the three arms and Wasm. Scoped mutations were
+necessary after the new file also matched the first dotted-name edit.
+The original check stopped at `AssertionError: dotted`. Each mutation
+now identifies one module and still must match exactly once there.
+All 48 mutations were rejected, and both integrated suites retained
+their 279 and 205 passes with three upstream ignores. The parser and
+formatter were still Rust at this checkpoint.
+
+## Design grammar and layout
+
+The parser writes the order, names, values, locations, ranges,
+metadata, component relationships and refusals into one caller loan.
+It tracks block repetition, matching indentation and component names.
+It compacts diagnostics in source order, preserving the original early
+return for a missing header. On short storage K publishes no result.
+The adapter owns the growth loop and reconstructs public Rust values.
+Most lines require a shallow scan, while duplicate components and
+params can still take a quadratic number of comparisons. Both the
+transfer tape and Rust copies are live during conversion.
+
+The formatter classifies comments independently, carries blank and
+group state forward, and validates the complete candidate before
+returning text. An indented comment preceding the first entry always
+resolves to one level. The next code is a first entry or a top-level
+line, whose minimum level for that rule is one. An absent next line
+also gives one. Thus this case needs no reverse pass. Value replacement
+shares the token and dial writer. The Rust edit path still chooses the
+line and replacement. Its full decisions belong to the edit group.
+
+The oracle uses every .forma fixture in the three formatter directories
+and all 17 distinct newline-containing literals from tests/it/fmt.rs.
+It adds malformed blocks, ranges, labels, Unicode, names, repeated
+declarations, seed-derived designs and the reference formatter's
+outputs. Replaying 132 parse rows initially trapped on 38 short literal
+windows. Explicit bounds before eq_at fixed all 38. Nine parser tests
+passed on all three arms. Seven layout tests matched 132 format calls
+and 40 single-line replacements. All 19 parser and 11 formatter
+mutations failed their respective suites. The formatter's first
+standalone Rust harvest encountered E0277 from distinct Diagnostic
+types. The private reader now includes its original syntax provider.
+
+The [grammar build baseline](oracle/grammar-baseline.json) retains the original public
+predicate workload to isolate the effect of linking the larger library.
+Nine paired rounds of 1,466,368 calls each gave median times of
+10.802 ms in K, 21.139 ms in Rust and 20.683 ms in the repeat Rust
+control. Median paired ratios were 0.545 for K (0.449–0.595) and
+0.947 for the control (0.818–1.158). All three median process RSS
+values were 2,162,688 bytes. The control variation limits comparisons
+across runs. No grammar timing claim follows from these numbers.
+
+A separate [native stress test](oracle/stress.rs) makes one to three
+seeded edits to each of 18,000 variants across six small designs. For
+each input it compares the K parse stream and formatter bytes against
+the public Rust crate, including exact refusals. All 36,000 comparisons
+passed in the first run. This is native ABI evidence only. The seed
+and input count are fixed so that a mismatch prints a reproducer. It
+does not exercise a Rust checker bypass or allocator exhaustion.
+
+The first six-module integration passed all 279 Forma tests, including
+the nine formatting cases, and 205 contract-lower tests with three
+upstream ignores. The 2,176 rows split into 24 replay tests. All 78
+mutations were rejected. The compiler changed during Cargo integration
+after building the core archive and Wasm on dc92ac9b. The separate
+sibling probe and joined archive ran on 378c10b8. The runner now checks
+the pin at completion, records rustc, uses the system archiver and runs
+the three full-width operand cases explicitly after each regular suite.
+
+## Compiler update 2
+
+The coordinator's SILENT-FINDINGS.md records two false alarms and no
+real or unchecked findings in Forma as of its scan. On 378c10b8, both
+sibling consumers still import all 104 records and read all 377 fields.
+The system archiver works. The native record and Arena parameter
+probes still fail with LSR0203, now also producing LSR0102 at the
+rejected call site. Explicit targets still require standalone source.
+
+The [pre-audit benchmark](oracle/pre-audit-baseline.json) keeps the same inputs and
+checksum on rustc 1.100.1. Nine rounds gave median K 12.879 ms,
+stock 19.621 ms and repeat stock 21.321 ms. K/stock had paired median
+0.597 and range 0.474–0.678. Control/stock had median 1.005 and range
+0.849–1.241. All three process peak RSS medians were 2,162,688 bytes.
+The controls varied enough that the measurements cannot isolate the
+compiler change from host load.
+
+## Mutation audit after the third integration pull
+
+The new port instructions require a native kmutate campaign alongside
+the three-arm checks. The [driver](oracle/mutate.py) joins the relevant
+production closure and the committed vector readers, adds a scalar entry
+and runs optimized K. The [audit runner](oracle/audit.py) compares its
+results with the explicit [equivalences](mutation-survivors.tsv).
+
+The first campaign exposed untested cursor continuations, malformed
+budget loans and JSON triples, missing equalities at buffer boundaries,
+and invalid row fallbacks. It also found a missing case in the Rust
+condition corpus where one list repeats a pair and drops another.
+The additional parser cases cover a bad header on its own, Unicode
+trimming, malformed when clauses and a component param called when.
+The formatter now uses the lexer's tested end cursor helper. It trims
+trailing CR as part of the final Unicode whitespace trim of either
+code or comments. The guard round the formatter's short diagnostic loan
+now has a test for whether an unpublished tag was written.
+
+The [280 sampled faults](oracle/mutation-audit.tsv) include 275 direct
+refusals. Four changes preserve behavior. One mutation changes the
+layout loop from less-than to less-than-or-equal. At end of input the
+empty line leaves the cursor at the same offset forever. The mutated
+program hit the 25-second timeout, recorded separately. The unchanged
+control passed for all seven files. These default samples are a subset
+of all possible faults. They do not imply exhaustive mutation coverage.
+
+One development run stopped at `AssertionError: replace_value` because
+I edited the formatter between building the library and applying its
+mutations. The root runner now takes a snapshot before it builds. The
+new refusal test first hit LSR1003 when it held the borrowed rows over
+a second edit of the tape. Limiting the lifetime to the comparison
+block fixed it. The production join now runs independently of Rust.
+The regular runner also verifies reference file hashes before harvesting.
+
+The [post-audit name workload](baseline.json) had median K time
+15.314 ms, Rust 25.062 ms and Rust control 23.743 ms. Nine paired
+rounds gave K/stock median 0.596 (0.326–1.118) and control/stock
+0.947 (0.729–1.141). One K sample was slower than stock. Each median
+peak RSS was 2,162,688 bytes. The control variation and narrow workload
+preclude an adoption decision.
+
+## Verified six-file integration
+
+The [combined check](evidence.json) on 378c10b8 and rustc 1.100.1
+ran the same 33 checks on optimized native, forced-check ASan/UBSan,
+Pilot and Node Wasm. The 2,189 Rust rows include 716 names, 81
+selector traces, 739 lexical rows, 273 budget operations, 64 condition
+cases, 138 designs and 178 layout or replacement cases. Replay rejected
+all 78 targeted mutations. The native stress loop again matched all
+36,000 results. The second native audit reproduced the sampled outcomes
+above, including the single timeout.
+
+Lean approved 515 of 932 sites across 83 functions on each target.
+The 417 remaining checks stay in place. The Wasm library used 61,047
+bytes and replay used 550,836 bytes. Joining production code without
+a Rust tree, running the combined build after merging ff3c572c6 and
+running the benchmark all yielded the same K source digest.
+
+Stock and integrated runs each passed 279 Forma tests and 205
+contract-lower tests. Both also passed all three ignored operand
+limit cases when run separately. The adapter bypasses six of 53
+source files. All nine cases of tests/it/fmt.rs run against K.
+The other 47 source and 22 test files belong to ten open groups.
+No group checks or requests had arrived at this merge. Passing the
+suites with remaining Rust bodies only supports the [listed rows](core/coverage.csv).
+
+## Values and provider selection
+
+The expanded library selects a closed set of declarations from unchanged
+vendor copies. The numeric reader and shortest writer come from num.
+Family validation uses plan's CSS family-name predicate. Transition
+validation uses motion's parser and its word tables, with the 95645d51
+snapshot kept separately from earlier vendor copies. The stock motion
+path already uses libm 0.2.16. No new platform trigonometry was needed.
+The standalone assembly command produced the same bytes as the library
+in the group check. The combined runner compares the core and vendored
+base whitespace predicates with the pinned Rust char predicate over
+1,112,064 Unicode scalar values, including all 25 accepted values.
+
+The CSS and motion integrations exposed the cost of re-encoding a parsed
+tree. A flat input with absolute subtree ends permits K to advance over
+one argument or scan a nested function without recursion. The typed
+adapter preserves argument order, unit spelling and the original text.
+The quantity machine keeps running sum and product slots separate, so
+a nested expression can replace the previous operand without copying
+the rest of the frame. Rust callbacks run in response to K requests.
+The resolver test emits both the next request and the final result,
+so a lookup in the wrong order is observable even when values coincide.
+
+The residual checkpoint ran 2,301 vectors in 22 tests, including signed
+zero, nonfinite refusal, cancellation, scale, selection, CSS and folded
+columns. Optimized native, sanitizer, Pilot and Node Wasm agreed. All
+27 targeted faults failed replay. The two Cargo suites passed with the
+same counts as core. The next replay widened to 6,358 rows over 76 tests,
+including the shadow tuple grammar, the 256-atom limit and guard entry at
+reference depths 511 and 512. See the [group evidence](values/evidence.json)
+for the exact integration reached.
+
+## Compiler update 3
+
+The 03:21 merge included the new compiler revision. The checker
+now tests shared arguments directly. One sibling creates each record
+and another reads every field, in addition to both constructing and
+reading the 104 records locally. This also works on wasm32. The earlier
+record-argument and explicit-target limitations no longer apply. The
+production assembly remains flat to select private provider closures
+and to expose a single ABI for the scratch Rust bindings.
+
+Recompiling the immutable vectors dominated the values mutation run.
+The group check now shares constants and unaltered functions within
+a batch. For each fault the generator copies the changed function and
+its transitive callers under a unique prefix. It preserves string
+literals, comments and the vector inputs. Each exported fault test
+requires a disagreement with the Rust oracle. The control must first
+pass every test. Each fault must then be detected separately on the
+optimized, sanitized and Pilot builds. The native kmutate sweep still
+alters one K file at a time in independent copies.
+
+### Shared whitespace provider
+
+The original scanner's local predicate is gone. The text provider in
+`vendor/base/text.lsrk` is a byte copy of snapshot 005. The joined build
+includes its scalar and validation code, page index, flag pages and
+whitespace lookup. Case conversion is outside that closure. The combined
+test regenerates the Rust whitespace set and compares snapshot 004,
+snapshot 005 and the lexer on every scalar. All three give exactly the
+same 25 characters. The updated native values archive verifies with
+1,755 approved sites and 1,591 residual checks across 268 functions.
+
+### Repeatability after the provider change
+
+The old whitespace fault changed an inline test for U+3000. The
+corresponding new fault suppresses the shared result at U+3000.
+The scanner also checks the u32 sum limit before appending two spans
+and backs up to a scalar boundary when resuming a rewrite. The new
+capacity and previous-scalar mutations both failed the three-arm
+comparison. The native audit totals across the seven core modules
+are 276 refusals, three equivalent changes and one diagnosed timeout
+in the mutated formatter. Across 12 values modules the seed-1 samples
+gave 460 refusals, five equivalent changes and no timeouts. Values
+sampling was incremental over the update 2 and 3 compiler builds.
+The regular group check uses one compiler from start to finish.
+
+The update 3 name benchmark ran 1,466,368 operations in each of nine
+rounds. Median times were 14.844 ms K, 29.878 ms Rust and 31.088 ms
+for the Rust control, with a median peak of 2,162,688 bytes for each.
+The median paired K/Rust ratio was 0.493, range 0.339 to 0.702. The
+control/Rust ratio ranged from 0.508 to 1.637. Shared machine load
+makes the ratios noisy. They describe the name predicate only.
+
+### Wide sums and callback progress
+
+The first integration with the entire values adapter returned the
+expected size refusal, but the original two-second wide-sum test
+measured 2.667265709 seconds. It generates 200 tokens with 60 min
+expressions per token, then sums their names. Replaying the prefix
+at each nested request repeatedly combined the same residual terms.
+The K quantity entry now retains its 32 operator frames, input offset,
+reply offset, pool cursor and stack depth. After the final addition
+of an argument it clears the pending operator before requesting guard
+release. A short loan restarts with the known replies, without repeating
+external calls. The unchanged isolated test passed three times at 0.12,
+0.13 and 0.11 seconds. This is a regression check on a shared machine.
+The suite still enforces its original limit.
+
+### Generated comparisons
+
+The seed-1773 grammar test exercises both parse and format on each
+mutated design. It stops at the first disagreement, including location
+and diagnostic bytes. After adding line breaks, Unicode and control
+characters, all 2,000,004 comparisons on 1,000,002 inputs matched.
+The seed-6907 values test compiles the stock CSS and lex modules in a
+Cargo example and compares the K item tape, including f64 bits, or the
+full rejection tag and text. It composes nested calls, empty arguments,
+quotes, operators, exponents, control characters and multibyte text.
+The generator also exercises 4095–4097 bytes and 31–33 nested calls.
+All 1,000,000 CSS comparisons matched. Both Rust inputs are str, so the
+generators produce valid UTF-8. The K-only buffer tests are separate.
+
+## Values integration after the continuation repair
+
+The [values evidence](values/evidence.json) records 12 files
+bypassed, including six core files. The 6,377 rows passed in
+79 tests per arm and under Node Wasm. The targeted campaign refused
+59 faults. Lean approved 1,772 sites on native with 1,593 residual,
+and 1,772 on Wasm with 1,593 residual. Production Wasm occupies
+258,611 bytes and replay 1,164,750 bytes. Each of stock and
+integrated passed the original 279 Forma tests, 205 contract-lower
+tests and three separately enabled operand-limit tests. This includes
+the wide-sum case under its original time limit and the four parity
+tests. These exercise value inputs with the downstream checker and
+colour algebra still supplied by Rust. The million-input CSS campaign
+ran separately on this same library and now runs inside the group check.

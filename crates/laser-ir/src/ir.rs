@@ -21,6 +21,8 @@ pub struct LocalDecl {
     pub is_mut: bool,
     pub is_param: bool,
     pub is_project: bool,
+    /// @ref LLP 0041.005#checked-windows — a spelling cannot end a named loan.
+    pub is_temp: bool,
     /// A compiler-generated integer field read uses only spare proof slots.
     pub field_snapshot: bool,
     pub mode: ParamMode,
@@ -456,6 +458,9 @@ pub enum IrStmt {
     },
     While {
         cond: PureExpr,
+        /// For a lowered condition, the body prefix through the exit
+        /// branch. Pilot checks invariants only when this guard passes.
+        guard_len: usize,
         invariants: Vec<PureExpr>,
         decreases: Option<PureExpr>,
         body: Vec<IrStmt>,
@@ -591,6 +596,8 @@ pub struct ImportedFnMeta {
 /// Complete checked `TypedIR` module produced by total elaboration (`laser-ir`).
 #[derive(Clone, Debug)]
 pub struct IrModule {
+    /// K modules permit declared imports and typed operations only.
+    pub closed_calls: bool,
     /// Concrete only when this module actually depends on the target.
     pub pointer_width: Option<crate::PointerWidth>,
     pub name: String,
@@ -611,6 +618,30 @@ impl IrModule {
         self.diagnostics
             .iter()
             .any(|d| d.severity == crate::types::Severity::Error)
+    }
+
+    pub fn validate_record_slots(&self) -> Result<(), String> {
+        let check = |ty| {
+            if let Ty::Record(id) = ty {
+                if RecordDef::resolved(&self.records, id).is_none() {
+                    return Err(format!("{}: unresolved record layout {}", self.name, id.0));
+                }
+            }
+            Ok(())
+        };
+        for f in &self.functions {
+            check(f.ret_ty)?;
+            for l in &f.locals {
+                check(l.ty)?;
+            }
+        }
+        for f in &self.imported_fns {
+            check(f.ret_ty)?;
+            for (_, _, ty, _) in &f.params {
+                check(*ty)?;
+            }
+        }
+        Ok(())
     }
 
     pub fn record(&self, id: RecordId) -> &RecordDef {

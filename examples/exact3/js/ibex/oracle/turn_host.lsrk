@@ -1,0 +1,33 @@
+fn ibx_check_name(name: Slice[u8]) -> bool:
+	return name.eq_at(0,b"__exact_turn_host")
+
+// Private transitions that require deterministic VM fault injection.
+@export_abi
+pub fn test_ibx_install_cleanup() -> bool:
+	facets no_gc, fuel
+	var name: FixedArray[u8, 17]=fixed_new()
+	if ibx_turn_text(key: 0,edit dst: name.as_mut_slice())!=17: return false
+	if not ibx_check_name(name.as_slice()): return false
+	if ibx_install(stage: 0,fault: false)!=1 or ibx_install(stage: 1,fault: true)!=6: return false
+	if ibx_install(stage: 1,fault: false)!=2 or ibx_install(stage: 2,fault: false)!=3: return false
+	if ibx_install(stage: 3,fault: true)!=4 or ibx_install(stage: 3,fault: false)!=4: return false
+	if ibx_install(stage: 4,fault: true)!=6 or ibx_install(stage: 4,fault: false)!=5: return false
+	if ibx_callback(stage: 4,ok: false)!=10 or ibx_callback(stage: 7,ok: true)!=11: return false
+	if ibx_turn_text(key: 8,edit dst: name.as_mut_slice())!=0: return false
+	if ibx_turn_text(key: 10,edit dst: name.as_mut_slice())!=13: return false
+	return name.as_slice().eq_at(0,b"out of memory")
+
+@export_abi
+pub fn test_ibx_stop() -> bool:
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if not ibx_pending(budget: false,memory: false,promise: true,pending: true): return false
+	if ibx_pending(budget: true,memory: false,promise: true,pending: true): return false
+	if ibx_pending(budget: false,memory: true,promise: true,pending: true): return false
+	if ibx_pending(budget: false,memory: false,promise: false,pending: true): return false
+	if ibx_pending(budget: false,memory: false,promise: true,pending: false): return false
+	steps[0]=1
+	if ibx_pump(edit steps: steps.as_mut_slice(),answer: 2)!=6: return false
+	steps[0]=3
+	if ibx_pump(edit steps: steps.as_mut_slice(),answer: 2)!=6: return false
+	steps[0]=4
+	return ibx_pump(edit steps: steps.as_mut_slice(),answer: 2)==7 and steps[1]==0

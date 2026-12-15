@@ -1,0 +1,281 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "$LASER build $WORK/place.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libplace.a --json",
+    "$LASER build $WORK/cells.lsrk --owner GdPlacementCells --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libcells.a --json",
+    "rustc --version",
+    "printenv K_PIN",
+    "printenv EXACT3_PIN",
+    "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+    "rustc $PLACE/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "$WORK/harvest",
+    "rustc --edition=2021 -O $PLACE/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
+    "$WORK/cell-owner",
+    "$LASER build $WORK/portable.lsrk --target=wasm32 --release --lean -o $WORK/place.wasm",
+    "node oracle/wasm.js $WORK/place.wasm",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid -- --test-threads=2 --include-ignored",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block -- --test-threads=2"
+  ],
+  "rung3": {
+    "bypassed": [
+      "layout/grid/src/repeat.rs",
+      "layout/grid/src/placement.rs"
+    ],
+    "exact-layout-grid": {
+      "passed": 65,
+      "failed": 0,
+      "ignored": 0
+    },
+    "exact-layout-block": {
+      "passed": 192,
+      "failed": 0,
+      "ignored": 21
+    }
+  },
+  "rung1": {
+    "approved": 16,
+    "residual": 36,
+    "source_sha256": "fd77bfd0aaa77d87182b27026d7624139cbd0531e9aacd96f30ec7d7f27e8418",
+    "cells": {
+      "approved": 204,
+      "residual": 111,
+      "source_sha256": "033ac9965bd3d624883c3a85d2bb02b6110d4d22769c0d717c0459584dc2b6ae"
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "owner_cycles": 243,
+  "supplemental": {
+    "phase_sequences": 69,
+    "steps": 5492
+  },
+  "wasm": 227,
+  "rung2": {
+    "tests": 472,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "v.start>=first",
+        "v.start>first",
+        25
+      ],
+      [
+        "x!=y",
+        "x==y",
+        24
+      ],
+      [
+        "axis.tracks==0",
+        "axis.tracks==1",
+        15
+      ],
+      [
+        "axis.maximum!=2147483647",
+        "axis.maximum==2147483647",
+        6
+      ],
+      [
+        "if gap<0",
+        "if gap>0",
+        37
+      ],
+      [
+        "breadth<64",
+        "breadth<32",
+        1
+      ],
+      [
+        "copies=(free+size-1)/size",
+        "copies=free/size",
+        1
+      ],
+      [
+        "if copies<1",
+        "if copies<0",
+        1
+      ],
+      [
+        "if copies>as_i64",
+        "if copies>=as_i64",
+        1
+      ],
+      [
+        "if not valid:",
+        "if valid:",
+        49
+      ],
+      [
+        "plan.expanded/tracks",
+        "plan.expanded",
+        31
+      ],
+      [
+        "if not fit:",
+        "if fit:",
+        54
+      ],
+      [
+        "i=i-as_i64(plan.expanded)",
+        "i=i",
+        29
+      ],
+      [
+        "high-low>as_i64(maximum)",
+        "high-low>=as_i64(maximum)",
+        8
+      ],
+      [
+        "if end>high: high=end",
+        "if end<high: high=end",
+        13
+      ],
+      [
+        "if first<low: low=first",
+        "if first>low: low=first",
+        3
+      ],
+      [
+        "start>GD_COORD_MAX-span",
+        "start>=GD_COORD_MAX-span",
+        1
+      ],
+      [
+        "if low<0 and high>GD_COORD_MAX+low: return refusal",
+        "if low<0 and high>GD_COORD_MAX+low: return GdLine(tag: 1, value: high)",
+        1
+      ],
+      [
+        "if v.left or v.right: definite=1",
+        "if v.left and v.right: definite=1",
+        25
+      ],
+      [
+        "s.auto_group and s.locked",
+        "s.auto_group or s.locked",
+        48
+      ],
+      [
+        "if p.x==p.col+i:",
+        "if p.x>p.col+i:",
+        14
+      ],
+      [
+        "if group!=0: store.wide+=1",
+        "if group==0: store.wide+=1",
+        144
+      ],
+      [
+        "\t\t\tif i.tag==3: return 2",
+        "\t\t\tif i.tag==3: return 1",
+        41
+      ],
+      [
+        "\t\t\tif b.tag==3: return 2",
+        "\t\t\tif b.tag==3: return 1",
+        13
+      ],
+      [
+        "const GD_CELLS_PER_CHARGE: u32=64",
+        "const GD_CELLS_PER_CHARGE: u32=63",
+        25
+      ],
+      [
+        "a.order==b.order and a.id<b.id",
+        "a.order==b.order and a.id>b.id",
+        34
+      ],
+      [
+        "negative=top.order<0",
+        "negative=top.order>0",
+        25
+      ],
+      [
+        "if data[4]==1 or data[4]==2:",
+        "if data[4]==1 and data[4]==2:",
+        44
+      ],
+      [
+        "if b.last>as_i64(s.maximum): return 2",
+        "if b.last>=as_i64(s.maximum): return 2",
+        2
+      ],
+      [
+        "if s.head1==0 and s.head2==0:",
+        "if s.head1==0 or s.head2==0:",
+        5
+      ],
+      [
+        "if at<minor: major+=1",
+        "if at<=minor: major+=1",
+        2
+      ],
+      [
+        "s.lock_row+=1",
+        "s.lock_row+=2",
+        22
+      ],
+      [
+        "v.minor+=minor",
+        "v.minor-=minor",
+        44
+      ],
+      [
+        "minor+=gd_minor(column: s.column, i: item.span_inline, b: item.span_block)",
+        "minor+=1",
+        2
+      ],
+      [
+        "if s.cursors==0:",
+        "if s.cursors<=1:",
+        1
+      ],
+      [
+        "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false",
+        "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return true",
+        2
+      ]
+    ]
+  }
+}

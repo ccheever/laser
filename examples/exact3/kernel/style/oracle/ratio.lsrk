@@ -1,0 +1,54 @@
+@export_abi
+pub fn test_ks_ratio() -> bool:
+	facets no_gc, fuel
+	let data=KS_RATIO
+	var p: u32=0
+	var dst: FixedArray[u8,128]=fixed_new()
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		let m=data.read_u32_le(p+4)
+		let flags=data.read_u32_le(p+8)
+		let w=data.read_u32_le(p+12)
+		let h=data.read_u32_le(p+16)
+		let preferred=data.read_u32_le(p+20)
+		let natural=data.read_u32_le(p+24)
+		let content=data.read_u32_le(p+28)
+		var v=KsAspectRatio(flags:, widthBits: w, heightBits: h)
+		if p==0: v=ks_aspect_ratio_default()
+		p+=32
+		if n!=0xffffffff:
+			let rest=data.tail(p)
+			v=ks_aspect_ratio_parse(rest.take(n))
+			p+=n
+		if flags!=v.flags or w!=v.widthBits or h!=v.heightBits: return false
+		if flags!=0:
+			if ks_aspect_ratio_preferred(v)!=preferred: return false
+			if ks_aspect_ratio_defers_to_natural(v)!=(natural==1): return false
+			if ks_aspect_ratio_content_box(v)!=(content==1): return false
+			let size=ks_aspect_ratio_css(value: v, edit dst: dst.as_mut_slice())
+			if size!=as_i64(m): return false
+			for j in 0..<m:
+				if dst[j]!=data[p+j]: return false
+		p+=m
+	return p!=0
+
+@export_abi
+pub fn test_ks_ratio_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	let ratio=ks_aspect_ratio_parse(b"auto 1/2")
+	let short=ks_aspect_ratio_css(value: ratio, edit dst: buf.as_mut_slice().take_mut(9))
+	if short!= -12: return false
+	return ks_aspect_ratio_css(value: ratio, edit dst: buf.as_mut_slice())==10
+
+@export_abi
+pub fn test_ks_invalid_ratio() -> bool:
+	facets no_gc, fuel
+	let bad=KsAspectRatio(flags: 4, widthBits: 0, heightBits: 0)
+	var buf: FixedArray[u8,8]=fixed_new()
+	return ks_aspect_ratio_css(value: bad, edit dst: buf.as_mut_slice())== -1
+
+@export_abi
+fn test_ks_absent_ratio_ignores_payload() -> bool:
+	let empty=KsAspectRatio(flags: 1, widthBits: 0x3f800000, heightBits: 0x3f800000)
+	return ks_aspect_ratio_preferred(empty)==0

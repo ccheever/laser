@@ -1,0 +1,106 @@
+fn del_expect_change(action: u32,now: u64,code: u32,crash,stable: bool) -> bool:
+  facets no_gc
+  var s: FixedArray[u64,6]=fixed_new()
+  s[0]=2
+  s[3]=10
+  let r=del_boot_change(edit state: s.as_mut_slice(),action:,now:,checked: true,marked: false)
+  return code==r and crash==(s[2]!=0) and stable==(s[5]!=0)
+
+fn del_expect_prior(mode,pass: u32,embedded: bool,streak,epoch,last: u64) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,16]=fixed_new()
+  j[3]=1
+  j[6]=1
+  j[7]=1
+  j[9]=1
+  j[10]=1
+  var stage: u32=1
+  if mode==4: stage=0
+  let stop=pass+1
+  for run in 0..<stop:
+    var op: u32=0
+    j[0]=0
+    for step in 0..<9:
+      var reply: u32=1
+      if op==2:
+        reply=del_abnormal(stage:,armed: mode<2,crash: mode==3,os: mode==1,read: true,present: false,first: 0,stamp: 0)
+      op=del_begin(edit s: j.as_mut_slice(),done: op,failed: false,reply:)
+      if op>=8: break
+    if op!=8: return false
+  return embedded==(j[3]==0) and streak==j[8] and epoch==1+j[13] and last==j[9]
+
+@export_abi
+pub fn test_del_stamp_and_expiry() -> bool:
+  facets no_gc, fuel
+  var record_bytes: FixedArray[u8,17]=fixed_new()
+  record_bytes[0]=5
+  let t: u64=0xfedcba9876543210
+  if not del_stamp(post: false,first: 0,now: t,edit stamp: record_bytes.as_mut_slice().tail_mut(8)): return false
+  var time: FixedArray[u64,1]=fixed_new()
+  if del_marker(bytes: record_bytes.as_slice(),id: 4,edit now: time.as_mut_slice())!=0: return false
+  if del_marker(bytes: record_bytes.as_slice(),id: 5,edit now: time.as_mut_slice())!=2 or time[0]!=t: return false
+  if del_demote(active: true,different: true,reads: true,verified: false,embedded: false,quarantines: 0,epoch: 0)!=1: return false
+  return del_demote(active: true,different: false,reads: false,verified: false,embedded: false,quarantines: 0,epoch: 0)==0
+
+@export_abi
+pub fn test_del_boot_marker_limits() -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,17]=fixed_new()
+  var t: FixedArray[u64,1]=fixed_new()
+  if del_marker(bytes: bytes.as_slice(),id: 0,edit now: t.as_mut_slice())!=1: return false
+  if del_stamp(post: true,first: 7,now: 30007,edit stamp: bytes.as_mut_slice().tail_mut(8)): return false
+  if del_stamp(post: false,first: 0,now: 1,edit stamp: bytes.as_mut_slice()): return false
+  if not del_stamp(post: true,first: 7,now: 30006,edit stamp: bytes.as_mut_slice().tail_mut(8)): return false
+  if del_abnormal(stage: 2,armed: false,crash: false,os: false,read: true,present: true,first: 8,stamp: 7)!=1: return false
+  if del_abnormal(stage: 1,armed: false,crash: false,os: true,read: true,present: true,first: 0,stamp: 30000)!=1: return false
+  if del_abnormal(stage: 2,armed: false,crash: false,os: false,read: true,present: true,first: 0,stamp: 30000)!=0: return false
+  if del_schema_reads(lo: 1,hi: 2,value: 0) or del_schema_reads(lo: 1,hi: 2,value: 3): return false
+  return del_schema_reads(lo: 1,hi: 2,value: 1) and del_schema_reads(lo: 1,hi: 2,value: 2)
+
+@export_abi
+pub fn test_del_attempt_changes() -> bool:
+  facets no_gc
+  var a: FixedArray[u64,6]=fixed_new()
+  a[0]=1
+  if del_boot_change(edit state: a.as_mut_slice(),action: 7,now: 0,checked: false,marked: false)!=0 or a[1]!=1: return false
+  if del_boot_change(edit state: a.as_mut_slice(),action: 4,now: 0,checked: false,marked: false)!=0 or a[1]!=0: return false
+  if del_boot_change(edit state: a.as_mut_slice(),action: 1,now: 8,checked: false,marked: false)!=0: return false
+  if a[0]!=2 or a[3]!=8: return false
+  if del_boot_change(edit state: a.as_mut_slice(),action: 1,now: 9,checked: false,marked: false)!=1: return false
+  if del_boot_change(edit state: a.as_mut_slice(),action: 5,now: 30008,checked: false,marked: false)!=3: return false
+  if del_boot_change(edit state: a.as_mut_slice(),action: 5,now: 30008,checked: true,marked: true)!=1: return false
+  return a[0]==2 and a[3]==8 and a[5]==0
+
+@export_abi
+pub fn test_del_begin_leases() -> bool:
+  facets no_gc
+  var j: FixedArray[u64,16]=fixed_new()
+  j[1]=1
+  j[3]=1
+  if del_begin(edit s: j.as_mut_slice(),done: 0,failed: false,reply: 0)!=9 or j[3]!=0: return false
+  j[0]=0
+  j[1]=0
+  if del_begin(edit s: j.as_mut_slice(),done: 0,failed: false,reply: 0)!=2: return false
+  if del_begin(edit s: j.as_mut_slice(),done: 2,failed: true,reply: 1)!=13: return false
+  j[0]=0
+  j[3]=1
+  if del_begin(edit s: j.as_mut_slice(),done: 0,failed: false,reply: 0)!=1: return false
+  j[0]=0
+  j[4]=1
+  j[5]=1
+  if del_begin(edit s: j.as_mut_slice(),done: 0,failed: false,reply: 0)!=10: return false
+  j[0]=0
+  j[7]=1
+  if del_begin(edit s: j.as_mut_slice(),done: 0,failed: false,reply: 0)!=8 or j[12]!=1: return false
+  j[0]=3
+  j[8]=2
+  if del_begin(edit s: j.as_mut_slice(),done: 3,failed: false,reply: 0)!=5: return false
+  return j[14]==1 and j[8]==0 and j[9]==1
+
+@export_abi
+pub fn test_del_demotion_counters() -> bool:
+  facets no_gc
+  let top: u64=18446744073709551615
+  if del_demote(active: true,different: false,reads: false,verified: false,embedded: true,quarantines: top,epoch: 0)!=5: return false
+  if del_demote(active: true,different: false,reads: false,verified: false,embedded: true,quarantines: 0,epoch: top)!=5: return false
+  return del_demote(active: true,different: false,reads: false,verified: false,embedded: true,quarantines: top-1,epoch: top-1)==3

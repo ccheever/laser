@@ -1,0 +1,958 @@
+pub fn test_cs_tree_failed_attribute() -> bool:
+  var dst: FixedArray[u8, 3]=fixed_new()
+  dst[0]=42
+  if cs_part_attr(part: b"aa", property: b"b", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_state_attr(state: b"abc", property: b"", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_part_attr(part: b"\xff", property: b"a", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_state_attr(state: b"a", property: b"\xff", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_state_of(b":hover \xff")!=CS_NONE or dst[0]!=42: return false
+  return cs_part_attr(part: b"a", property: b"b", edit dst: dst.as_mut_slice())==3 and dst[0]==97 and dst[1]==32 and dst[2]==98
+
+fn cs_tree_test_attr(mode: u32, a, b, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8, 512]=fixed_new()
+  var n: u32=0
+  if mode==0:
+    n=cs_part_attr(part: a, property: b, edit dst: dst.as_mut_slice())
+  else:
+    n=cs_state_attr(state: a, property: b, edit dst: dst.as_mut_slice())
+  return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_suggestion(name, text, lengths: Slice[u8], expected: u32) -> bool:
+  var ends: FixedArray[u32, 8]=fixed_new()
+  var n: u32=0
+  for i in 0..<lengths.len:
+    n+=as_u32(lengths[i])
+    ends[i]=n
+  let all=ends.as_slice()
+  return cs_suggestion(name:, text:, ends: all.take(lengths.len))==expected
+
+pub fn test_cs_tree_malformed_candidates() -> bool:
+  var ends: FixedArray[u32, 3]=fixed_new()
+  ends[0]=1
+  ends[1]=0
+  ends[2]=1
+  if cs_suggestion(name: b"x", text: b"X", ends: ends.as_slice())!=CS_NONE: return false
+  ends[1]=2
+  if cs_suggestion(name: b"x", text: b"X", ends: ends.as_slice())!=CS_NONE: return false
+  ends[1]=1
+  if cs_suggestion(name: b"x", text: b"XX", ends: ends.as_slice())!=CS_NONE: return false
+  if cs_suggestion(name: b"\xff", text: b"X", ends: ends.as_slice())!=CS_NONE: return false
+  ends[2]=2
+  return cs_suggestion(name: b"x", text: b"X\xff", ends: ends.as_slice())==CS_NONE
+
+fn cs_tree_unpack(src: Slice[u8], edit dst: Slice[u32]) -> bool:
+  if src.len!=dst.len*4: return false
+  for i in 0..<dst.len: dst[i]=src.read_u32_le(i*4)
+  return true
+
+fn cs_tree_test_controls(tag, data, fields: Slice[u8], a, b: u32) -> bool:
+  var buf: FixedArray[u32, 24]=fixed_new()
+  let n=fields.len/4
+  if n>24: return false
+  if true:
+    let dst=buf.as_mut_slice()
+    if not cs_tree_unpack(src: fields, edit dst: dst.take_mut(n)): return false
+  let all=buf.as_slice()
+  let attrs=all.take(n)
+  return cs_input_control(tag:, data:, attrs:)==a and cs_payload_control(tag:, data:, attrs:)==b
+
+fn cs_tree_test_type(r, c, p, e, text: Slice[u8], a, b: u32) -> bool:
+  var rs: FixedArray[u32, 128]=fixed_new()
+  var cs: FixedArray[u64, 128]=fixed_new()
+  var ps: FixedArray[u32, 64]=fixed_new()
+  var es: FixedArray[u32, 64]=fixed_new()
+  var buf: FixedArray[u32, 32]=fixed_new()
+  let nr=r.len/4
+  let nc=c.len/4
+  let np=p.len/4
+  let ne=e.len/4
+  for i in 0..<nr: rs[i]=r.read_u32_le(i*4)
+  for i in 0..<nc: cs[i]=as_u64(c.read_u32_le(i*4))
+  for i in 0..<np: ps[i]=p.read_u32_le(i*4)
+  for i in 0..<ne: es[i]=e.read_u32_le(i*4)
+  let root=nr/4-1
+  let got=cs_unsupported_input_type(root:, rows: rs.as_slice(), cells: cs.as_slice(), ranges: ps.as_slice(), edges: es.as_slice(), text:, edit scratch: buf.as_mut_slice())
+  let is_text=cs_text_input_type(root:, rows: rs.as_slice(), cells: cs.as_slice(), ranges: ps.as_slice(), edges: es.as_slice(), text:, edit scratch: buf.as_mut_slice())
+  return got==a and is_text==b
+
+pub fn test_cs_tree_store() -> bool:
+  var t=cs_tree_new()
+  var rows: FixedArray[u32, 16]=fixed_new()
+  var cells: FixedArray[u64, 10]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var kinds: FixedArray[u8, 2]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var text: FixedArray[u8, 2]=fixed_new()
+  var span: FixedArray[u64, 5]=fixed_new()
+  var item: FixedArray[u64, 2]=fixed_new()
+  if cs_tree_text(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit text: text.as_mut_slice(), value: b"\x80")!=CS_NONE: return false
+  if cs_tree_text(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit text: text.as_mut_slice(), value: b"xyz")!=CS_NONE: return false
+  if cs_tree_text(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit text: text.as_mut_slice(), value: b"ab")!=0: return false
+  if text[0]!=97 or text[1]!=98 or ranges[0]!=0 or ranges[1]!=2 or kinds[0]!=0: return false
+  span[1]=9
+  span[4]=4294967295
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 2, tag: 0, payload: span.as_slice())!=0: return false
+  if cs_tree_list(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), ids: ids.as_slice())!=1: return false
+  if cs_tree_list(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), ids: ids.as_slice())!=CS_NONE: return false
+  if kinds[1]!=1 or ranges[2]!=0 or ranges[3]!=1 or edges[0]!=0: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 108, tag: 0, payload: item.as_slice())!=CS_NONE: return false
+  item[0]=1
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 108, tag: 0, payload: item.as_slice())!=CS_NONE: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 38, tag: 0, payload: item.as_slice())!=1: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 38, tag: 4, payload: item.as_slice())!=2: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 38, tag: 4, payload: item.as_slice())!=CS_NONE: return false
+  if cs_tree_publish(edit t:, rows: rows.as_slice(), root: 1): return false
+  let d=t.doc
+  if d.rows!=3 or d.cells!=9 or d.bytes!=2 or d.edges!=1 or t.ranges!=2 or d.root!=CS_NONE: return false
+  let r=cs_tree_read(id: 2, rows: rows.as_slice())
+  let c=r.cells
+  return r.type_id==38 and r.variant==4 and c.start==7 and c.end==9 and cells[7]==1 and cells[1]==9 and cells[4]==4294967295
+
+fn cs_tree_test_word(op, tag: u32, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8, 160]=fixed_new()
+  var n=CS_NONE
+  if op==0: n=cs_collection_form_word(tag:, edit dst: dst.as_mut_slice())
+  if op==1: n=cs_collection_form_tail(tag:, edit dst: dst.as_mut_slice())
+  if op==2: n=cs_collection_form_example(tag:, edit dst: dst.as_mut_slice())
+  if op==3: n=cs_source_form_word(tag:, edit dst: dst.as_mut_slice())
+  if op==4: n=cs_source_form_example(tag:, edit dst: dst.as_mut_slice())
+  if op==5: n=cs_outcome_variant_as_str(tag:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_forms(second: u32, served: bool, paths, partition: u32, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8, 4]=fixed_new()
+  let n=cs_collection_decl_forms(second:, served:, paths:, partition:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_target(tag: u32, a, b, c, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8, 100]=fixed_new()
+  let n=cs_refinement_target_describe(tag:, a:, b:, c:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_merge(field, left, right: u32, keys, stops, expected: Slice[u8]) -> bool:
+  var ends: FixedArray[u32, 12]=fixed_new()
+  var order: FixedArray[u32, 12]=fixed_new()
+  for i in 0..<stops.len: ends[i]=as_u32(stops[i])
+  let all=ends.as_slice()
+  let n=cs_v_next_syntax_extend(field:, left:, right:, keys:, ends: all.take(stops.len), edit order: order.as_mut_slice())
+  if n!=expected.len: return false
+  for i in 0..<n:
+    if order[i]!=as_u32(expected[i]): return false
+  return true
+
+pub fn test_cs_tree_meta() -> bool:
+  var meta: FixedArray[u64, 15]=fixed_new()
+  var rows: FixedArray[u32, 16]=fixed_new()
+  var cells: FixedArray[u64, 26]=fixed_new()
+  if cs_name_spans_vnext_mut(current: CS_NONE, fresh: 0, empty: 42, edit fields: meta.as_mut_slice())!=0: return false
+  if cs_name_spans_vnext_mut(current: 3, fresh: 0, empty: 4, edit fields: meta.as_mut_slice())!=3: return false
+  for i in 0..<15:
+    if i==9:
+      if meta[i]!=4294967295: return false
+    else if meta[i]!=42: return false
+    cells[i]=as_u64(i)
+  rows[0]=84
+  rows[3]=15
+  rows[4]=60
+  rows[6]=15
+  rows[7]=18
+  rows[8]=16
+  rows[10]=18
+  rows[11]=25
+  rows[12]=20
+  rows[14]=25
+  rows[15]=26
+  cells[15]=31
+  cells[16]=32
+  cells[17]=33
+  cells[23]=1
+  cells[24]=0
+  cells[25]=2
+  let r=rows.as_slice()
+  let v=cells.as_slice()
+  if cs_name_spans_collection_reads(id: 2, rows: r, cells: v)!=33: return false
+  if cs_name_spans_collection_writes(id: 2, rows: r, cells: v)!=32: return false
+  if cs_file_collections(id: 3, rows: r, cells: v)!=31: return false
+  if cs_file_asserts(id: 3, rows: r, cells: v)!=6 or cs_file_assert_scenarios(id: 3, rows: r, cells: v)!=7: return false
+  if cs_file_previews(id: 3, rows: r, cells: v)!=8 or cs_file_app_decl(id: 3, rows: r, cells: v)!=9: return false
+  if cs_file_typed_holes(id: 3, rows: r, cells: v)!=10 or cs_file_data_decls(id: 3, rows: r, cells: v)!=13: return false
+  if cs_file_vnext(id: 3, rows: r, cells: v)!=0: return false
+  return cs_tree_clear_vnext()==CS_NONE and cs_file_vnext(id: CS_NONE, rows: r, cells: v)==CS_NONE
+
+pub fn test_cs_tree_keys() -> bool:
+  var ends: FixedArray[u32, 4]=fixed_new()
+  ends[0]=1
+  ends[1]=3
+  ends[2]=5
+  ends[3]=6
+  if cs_file_prop_default(keys: b"abcabc", ends: ends.as_slice(), component: b"ab", prop: b"c")!=1: return false
+  if cs_file_prop_default(keys: b"abcabc", ends: ends.as_slice(), component: b"a", prop: b"bc")!=0: return false
+  if cs_file_prop_default(keys: b"abcabc", ends: ends.as_slice(), component: b"a", prop: b"b")!=CS_NONE: return false
+  ends[1]=1
+  ends[2]=2
+  ends[3]=2
+  if cs_file_route_static_pages(keys: b"xy", ends: ends.as_slice(), route: b"y")!=1: return false
+  var short: FixedArray[u8, 1]=fixed_new()
+  if cs_collection_form_word(tag: 1, edit dst: short.as_mut_slice())!=CS_NONE: return false
+  if cs_source_form_word(tag: 1, edit dst: short.as_mut_slice())!=CS_NONE: return false
+  if cs_collection_decl_forms(second: 0, served: true, paths: 0, partition: CS_NONE, edit dst: short.as_mut_slice())!=CS_NONE: return false
+  return cs_refinement_target_describe(tag: 1, a: b"A", b: b"B", c: b"", edit dst: short.as_mut_slice())==CS_NONE
+
+fn cs_tree_test_ast(r, c, p, e, text: Slice[u8], a: u32, expected: Slice[u8]) -> bool:
+  var rs: FixedArray[u32, 128]=fixed_new()
+  var cs: FixedArray[u64, 128]=fixed_new()
+  var ps: FixedArray[u32, 64]=fixed_new()
+  var es: FixedArray[u32, 64]=fixed_new()
+  var buf: FixedArray[u32, 32]=fixed_new()
+  let nr=r.len/4
+  let nc=c.len/4
+  let np=p.len/4
+  let ne=e.len/4
+  for i in 0..<nr: rs[i]=r.read_u32_le(i*4)
+  for i in 0..<nc: cs[i]=as_u64(c.read_u32_le(i*4))
+  for i in 0..<np: ps[i]=p.read_u32_le(i*4)
+  for i in 0..<ne: es[i]=e.read_u32_le(i*4)
+  let root=nr/4-1
+  if expected.len==0:
+    var bits: FixedArray[u8, 32]=fixed_new()
+    return cs_type_expr_contains_enum(root:, rows: rs.as_slice(), cells: cs.as_slice(), ranges: ps.as_slice(), edges: es.as_slice(), edit bits: bits.as_mut_slice())==a
+  var dst: FixedArray[u32, 90]=fixed_new()
+  var stack: FixedArray[u32, 96]=fixed_new()
+  let n=cs_action_effects(body: a, rows: rs.as_slice(), cells: cs.as_slice(), ranges: ps.as_slice(), edges: es.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=expected.len/12: return false
+  return cs_tree_check_effects(dst: dst.as_slice(), expected:)
+
+fn cs_tree_check_effects(dst: Slice[u32], expected: Slice[u8]) -> bool:
+  let end=expected.len/4
+  for j in 0..<end:
+    if dst[j]!=expected.read_u32_le(j*4): return false
+  return true
+
+fn cs_tree_test_message(name, data, stops: Slice[u8], props: u32, expected: Slice[u8]) -> bool:
+  var ends: FixedArray[u32, 12]=fixed_new()
+  var dst: FixedArray[u8, 512]=fixed_new()
+  for i in 0..<stops.len: ends[i]=as_u32(stops[i])
+  let words=ends.as_slice()
+  let input=words.take(stops.len)
+  if props==4294967294: return cs_component_persists(name:, data:, ends: input)==(expected.len>0)
+  var n=CS_NONE
+  if props==CS_NONE:
+    n=cs_file_unknown_component_message(name:, data:, ends: input, edit dst: dst.as_mut_slice())
+  else:
+    n=cs_component_missing_props_message(name:, data:, ends: input, props:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_conflict(left, right: u32, expected: u64) -> bool:
+  var a: FixedArray[u32, 1]=fixed_new()
+  var b: FixedArray[u32, 1]=fixed_new()
+  a[0]=left
+  b[0]=right
+  return cs_name_spans_extend(left: a.as_slice(), right: b.as_slice())==expected
+
+fn cs_tree_test_carrier(tag: u32, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8, 6]=fixed_new()
+  return cs_id_carrier_fmt(carrier: tag, edit dst: dst.as_mut_slice())==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+pub fn test_cs_tree_span() -> bool:
+  var words: FixedArray[u32, 5]=fixed_new()
+  var list: FixedArray[u32, 8]=fixed_new()
+  var lengths: FixedArray[u32, 2]=fixed_new()
+  var sources: FixedArray[u32, 2]=fixed_new()
+  words[0]=4
+  words[1]=3
+  words[2]=9
+  words[3]=12
+  words[4]=41
+  for i in 0..<4: list[i+4]=words[i]
+  if cs_name_spans_name(keys: list.as_slice(), span: words.as_slice())!=1: return false
+  if not cs_file_remap_source_id(source_id: 99, edit spans: words.as_mut_slice()): return false
+  if words[3]!=99 or words[4]!=41 or words[2]!=9: return false
+  if cs_name_spans_name(keys: list.as_slice(), span: words.as_slice())!=CS_NONE: return false
+  sources[1]=99
+  lengths[1]=2
+  if cs_name_spans_expression(sources: sources.as_slice(), lengths: lengths.as_slice(), source: 99, occurrence: 2)!=4294967297: return false
+  if cs_name_spans_expression(sources: sources.as_slice(), lengths: lengths.as_slice(), source: 99, occurrence: 3)!=18446744073709551615: return false
+  if cs_name_spans_expression(sources: sources.as_slice(), lengths: lengths.as_slice(), source: 12, occurrence: 1)!=18446744073709551615: return false
+  if cs_name_spans_expression(sources: sources.as_slice(), lengths: lengths.as_slice(), source: 99, occurrence: 0)!=18446744073709551615: return false
+  if cs_authored_attribute_condition_range(tag: 14, condition: 3)!=3 or cs_authored_attribute_condition_range(tag: 13, condition: 3)!=CS_NONE: return false
+  let slots=b"\x01\x01\x01\x01\x00\x01\x01\x01\x02\x02\x02\x02\x02\x03\x03\x04\x03\x03\x03\x00\x02\x02\x03\x02"
+  for tag in 0..<24:
+    if cs_expr_mark_expression(tag:, occurrence: 0, edit site: words.as_mut_slice()): return false
+    if cs_expr_mark_expression(tag:, occurrence: 17, edit site: words.as_mut_slice())!=(tag<22): return false
+    if tag<22 and words[4]!=17: return false
+    if cs_expr_span(tag:, edit site: words.as_mut_slice())!=as_u32(slots[tag]) or words[4]!=0: return false
+  let nodes=b"\x04\x03\x00\x04\x06\x04\x04\x00\x00\x03\x02\x04\x01"
+  for tag in 0..<13:
+    if cs_node_span(tag)!=as_u32(nodes[tag]): return false
+  let stmts=b"\x02\x02\x02\x03\x01\x01\x01\x03\x03\x03\x06"
+  for tag in 0..<11:
+    if cs_stmt_span(tag)!=as_u32(stmts[tag]) or cs_stmt_rename_resource(tag)!=(tag>=4 and tag<=6): return false
+  let types=b"\x01\x02\x01\x01\x01\x02\x01\x00"
+  for tag in 0..<8:
+    if cs_type_expr_span(tag)!=as_u32(types[tag]): return false
+  return cs_expr_site(24)==CS_NONE
+
+pub fn test_cs_tree_authored() -> bool:
+  var tags: FixedArray[u32, 3]=fixed_new()
+  var counts: FixedArray[u32, 3]=fixed_new()
+  var dst: FixedArray[u32, 6]=fixed_new()
+  tags[1]=1
+  counts[0]=1
+  counts[1]=2
+  counts[2]=3
+  if cs_file_authored_attributes(tags: tags.as_slice(), counts: counts.as_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  counts[2]=2
+  if cs_file_authored_attributes(tags: tags.as_slice(), counts: counts.as_slice(), edit dst: dst.as_mut_slice())!=3: return false
+  return dst[0]==0 and dst[1]==0 and dst[2]==2 and dst[3]==0 and dst[4]==2 and dst[5]==1 and cs_authored_attribute_attribute(7)==7
+
+pub fn test_cs_tree_invalid() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 1]=fixed_new()
+  var limits: FixedArray[u32, 2]=fixed_new()
+  var buf: FixedArray[u32, 1]=fixed_new()
+  var bytes: FixedArray[u8, 20]=fixed_new()
+  if cs_text_input_type(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: limits.as_slice(), edges: limits.as_slice(), text: b"", edit scratch: buf.as_mut_slice())!=CS_NONE: return false
+  if cs_refinement_target_describe(tag: 2, a: b"a", b: b"\xff", c: b"", edit dst: bytes.as_mut_slice())!=CS_NONE: return false
+  if cs_refinement_target_describe(tag: 7, a: b"a", b: b"b", c: b"", edit dst: bytes.as_mut_slice())!=CS_NONE: return false
+  limits[0]=1
+  limits[1]=1
+  if cs_file_prop_default(keys: b"\xff", ends: limits.as_slice(), component: b"\xff", prop: b"")!=CS_NONE: return false
+  if cs_tree_concat(left: 1, right: 0, edit order: buf.as_mut_slice())!=1: return false
+  if cs_tree_concat(left: 0, right: 2, edit order: buf.as_mut_slice())!=CS_NONE: return false
+  limits[1]=0
+  if cs_tree_merge_map(keys: b"x", ends: limits.as_slice(), split: 1, edit order: rows.as_mut_slice())!=CS_NONE: return false
+  return cs_tree_merge_map(keys: b"", ends: limits.as_slice(), split: 0, edit order: rows.as_mut_slice())==CS_NONE
+
+pub fn test_cs_tree_rebase() -> bool:
+  var payload: FixedArray[u64, 3]=fixed_new()
+  var dst: FixedArray[u64, 3]=fixed_new()
+  var short: FixedArray[u64, 2]=fixed_new()
+  if cs_tree_rebase_payload(kind: 28, tag: 1, base_rows: 4, base_ranges: 7, payload: payload.as_slice(), edit dst: dst.as_mut_slice()): return false
+  if cs_tree_rebase_payload(kind: 28, tag: 0, base_rows: 4, base_ranges: 7, payload: short.as_slice(), edit dst: dst.as_mut_slice()): return false
+  var small: FixedArray[u64, 2]=fixed_new()
+  if cs_tree_rebase_payload(kind: 28, tag: 0, base_rows: 4, base_ranges: 7, payload: payload.as_slice(), edit dst: small.as_mut_slice()): return false
+  payload[0]=5
+  payload[1]=4294967295
+  payload[2]=2
+  if not cs_tree_rebase_payload(kind: 28, tag: 0, base_rows: 4, base_ranges: 7, payload: payload.as_slice(), edit dst: dst.as_mut_slice()): return false
+  if dst[0]!=12 or dst[1]!=4294967295 or dst[2]!=6: return false
+  payload[0]=4294967288
+  if cs_tree_rebase_payload(kind: 28, tag: 0, base_rows: 4, base_ranges: 7, payload: payload.as_slice(), edit dst: dst.as_mut_slice()): return false
+  payload[0]=4294967289
+  if cs_tree_rebase_payload(kind: 28, tag: 0, base_rows: 4, base_ranges: 7, payload: payload.as_slice(), edit dst: dst.as_mut_slice()): return false
+  return cs_tree_rebase(kind: 6, flags: 0, base_rows: 2, base_ranges: 1, value: 18446744073709551615)==18446744073709551615
+
+pub fn test_cs_tree_store_exact() -> bool:
+  var rows: FixedArray[u32, 8]=fixed_new()
+  var cells: FixedArray[u64, 1]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var kinds: FixedArray[u8, 2]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var val: FixedArray[u64, 1]=fixed_new()
+  var t=cs_tree_new()
+  if cs_tree_list(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), ids: ids.as_slice())!=0: return false
+  let all=ids.as_slice()
+  if cs_tree_list(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), ids: all.take(0))!=1: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 2, tag: 0, payload: val.as_slice())!=CS_NONE: return false
+  val[0]=1
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 76, tag: 2, payload: val.as_slice())!=0: return false
+  let values=val.as_slice()
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 76, tag: 3, payload: values.take(0))!=1: return false
+  if cs_tree_ref(t:, kind: 4, id: 2, rows: rows.as_slice(), kinds: kinds.as_slice()): return false
+  if cs_tree_ref(t:, kind: 223, id: 3, rows: rows.as_slice(), kinds: kinds.as_slice()): return false
+  let shape=cs_tree_shape(kind: 28, tag: 0)
+  if cs_tree_check_field(t:, index: shape.start+1, value: 99, rows: rows.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice()): return false
+  return cs_tree_check_field(t:, index: shape.start+1, value: 4294967295, rows: rows.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice())
+
+// Compare every cell, list entry, byte, descriptor, range and length
+// against the Rust instruction stream.
+fn cs_tree_unpack_fixture(ops, values, ids: Slice[u8], edit program: Slice[u32], edit payload: Slice[u64], edit items: Slice[u32]) -> bool:
+  let n=ops.len/4
+  let c=values.len/8
+  let e=ids.len/4
+  for i in 0..<n: program[i]=ops.read_u32_le(i*4)
+  for i in 0..<c: payload[i]=as_u64(values.read_u32_le(i*8))|(as_u64(values.read_u32_le(i*8+4))<<32)
+  for i in 0..<e: items[i]=ids.read_u32_le(i*4)
+  return true
+
+fn cs_tree_test_wire(ops, values, ids, src: Slice[u8]) -> bool:
+  var program: FixedArray[u32, 256]=fixed_new()
+  var payload: FixedArray[u64, 256]=fixed_new()
+  var items: FixedArray[u32, 64]=fixed_new()
+  var rows: FixedArray[u32, 256]=fixed_new()
+  var cells: FixedArray[u64, 256]=fixed_new()
+  var ranges: FixedArray[u32, 128]=fixed_new()
+  var kinds: FixedArray[u8, 64]=fixed_new()
+  var edges: FixedArray[u32, 64]=fixed_new()
+  var text: FixedArray[u8, 256]=fixed_new()
+  var lengths: FixedArray[u32, 5]=fixed_new()
+  let n=ops.len/4
+  let c=values.len/8
+  let e=ids.len/4
+  if not cs_tree_unpack_fixture(ops:, values:, ids:, edit program: program.as_mut_slice(), edit payload: payload.as_mut_slice(), edit items: items.as_mut_slice()): return false
+  let pr=program.as_slice()
+  let v=payload.as_slice()
+  let list=items.as_slice()
+  if not cs_tree_load(program: pr.take(n), payload: v.take(c), items: list.take(e), src:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit text: text.as_mut_slice(), edit lengths: lengths.as_mut_slice()): return false
+  return cs_tree_check_wire(pr: pr.take(n), v: v.take(c), list: list.take(e), src:, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: text.as_slice(), lengths: lengths.as_slice())
+
+fn cs_tree_check_wire(pr: Slice[u32], v: Slice[u64], list: Slice[u32], src: Slice[u8], rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], lengths: Slice[u32]) -> bool:
+  let n=pr.len
+  let c=v.len
+  let e=list.len
+  var nr: u32=0
+  var np: u32=0
+  var pos: u32=0
+  var bytepos: u32=0
+  var edgepos: u32=0
+  let end=n/3
+  for i in 0..<end:
+    let kind=pr[i*3]
+    let size=pr[i*3+2]
+    if kind>=2:
+      if rows[nr*4]!=kind or rows[nr*4+1]!=pr[i*3+1] or rows[nr*4+2]!=pos or rows[nr*4+3]!=pos+size: return false
+      pos+=size
+      nr+=1
+    else:
+      var start=bytepos
+      if kind==1:
+        start=edgepos
+        edgepos+=size
+      else:
+        bytepos+=size
+      if ranges[np*2]!=start or ranges[np*2+1]!=start+size or as_u32(kinds[np])!=kind: return false
+      np+=1
+  if lengths[0]!=nr or lengths[1]!=c or lengths[2]!=np or lengths[3]!=e or lengths[4]!=src.len: return false
+  for i in 0..<c:
+    if v[i]!=cells[i]: return false
+  for i in 0..<e:
+    if list[i]!=edges[i]: return false
+  return cs_matches(data: text, pos: 0, word: src)
+
+pub fn test_cs_tree_action_refusal() -> bool:
+  var r: FixedArray[u32, 4]=fixed_new()
+  var c: FixedArray[u64, 1]=fixed_new()
+  var p: FixedArray[u32, 2]=fixed_new()
+  var e: FixedArray[u32, 1]=fixed_new()
+  var stack: FixedArray[u32, 3]=fixed_new()
+  var dst: FixedArray[u32, 3]=fixed_new()
+  p[1]=1
+  e[0]=1
+  if cs_action_effects(body: 0, rows: r.as_slice(), cells: c.as_slice(), ranges: p.as_slice(), edges: e.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  e[0]=0
+  r[0]=51
+  r[1]=1
+  if true:
+    let d=dst.as_mut_slice()
+    if cs_action_effects(body: 0, rows: r.as_slice(), cells: c.as_slice(), ranges: p.as_slice(), edges: e.as_slice(), edit stack: stack.as_mut_slice(), edit dst: d.take_mut(2))!=CS_NONE: return false
+  return cs_action_effects(body: 0, rows: r.as_slice(), cells: c.as_slice(), ranges: p.as_slice(), edges: e.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==1 and dst[1]==CS_NONE
+
+pub fn test_cs_tree_publish() -> bool:
+  var t=cs_tree_new()
+  var rows: FixedArray[u32, 12]=fixed_new()
+  var cells: FixedArray[u64, 37]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var kinds: FixedArray[u8, 1]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var expressions: FixedArray[u64, 1]=fixed_new()
+  var names: FixedArray[u64, 7]=fixed_new()
+  var file: FixedArray[u64, 29]=fixed_new()
+  let all=ids.as_slice()
+  if cs_tree_list(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), ids: all.take(0))!=0: return false
+  names[5]=4294967295
+  names[6]=4294967295
+  file[0]=1
+  file[1]=4294967295
+  file[15]=4294967295
+  file[16]=4294967295
+  file[27]=4294967295
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 17, tag: 0, payload: expressions.as_slice())!=0: return false
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 16, tag: 0, payload: names.as_slice())!=1: return false
+  let saved=t
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 20, tag: 0, payload: file.as_slice())!=2: return false
+  t=saved
+  if cs_tree_publish(edit t:, rows: rows.as_slice(), root: 2): return false
+  file[1]=2
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 20, tag: 0, payload: file.as_slice())!=CS_NONE: return false
+  file[1]=4294967295
+  if cs_tree_put(edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), kinds: kinds.as_slice(), kind: 20, tag: 0, payload: file.as_slice())!=2: return false
+  if not cs_tree_publish(edit t:, rows: rows.as_slice(), root: 2): return false
+  if cs_tree_publish(edit t:, rows: rows.as_slice(), root: 1): return false
+  let d=t.doc
+  return d.root==2 and d.rows==3 and d.cells==37
+
+pub fn test_cs_tree_transfer_refusal() -> bool:
+  var program: FixedArray[u32, 3]=fixed_new()
+  var payload: FixedArray[u64, 1]=fixed_new()
+  var items: FixedArray[u32, 1]=fixed_new()
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 1]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var kinds: FixedArray[u8, 1]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var text: FixedArray[u8, 1]=fixed_new()
+  var lengths: FixedArray[u32, 5]=fixed_new()
+  lengths[0]=77
+  let p=payload.as_slice()
+  let list=items.as_slice()
+  if cs_tree_load(program: program.as_slice(), payload: p, items: list, src: b"x", edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit text: text.as_mut_slice(), edit lengths: lengths.as_mut_slice()): return false
+  program[2]=1
+  if cs_tree_load(program: program.as_slice(), payload: p.take(0), items: list.take(0), src: b"\xff", edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit text: text.as_mut_slice(), edit lengths: lengths.as_mut_slice()): return false
+  if lengths[0]!=77: return false
+  if not cs_tree_load(program: program.as_slice(), payload: p.take(0), items: list.take(0), src: b"x", edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit text: text.as_mut_slice(), edit lengths: lengths.as_mut_slice()): return false
+  return lengths[0]==0 and lengths[2]==1 and lengths[4]==1 and text[0]==120
+
+fn cs_tree_test_range(source, count, occurrence: u32, expected: u64) -> bool:
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var lengths: FixedArray[u32, 1]=fixed_new()
+  ids[0]=source
+  lengths[0]=count
+  return cs_name_spans_expression(sources: ids.as_slice(), lengths: lengths.as_slice(), source:, occurrence:)==expected
+
+fn cs_tree_test_ranges(data: Slice[u8]) -> bool:
+  let n=data.len/16
+  for i in 0..<n:
+    let p=i*16
+    let v=data.read_u32_le(p+12)
+    var expected=as_u64(v)
+    if v==CS_NONE: expected=18446744073709551615
+    if not cs_tree_test_range(source: data.read_u32_le(p), count: data.read_u32_le(p+4), occurrence: data.read_u32_le(p+8), expected:): return false
+  return data.len==n*16
+
+pub fn test_cs_tree_word_visitor() -> bool:
+  for i in 0..<3:
+    if cs_source_word_visit_spans(tag: i)!=0: return false
+  return cs_source_word_visit_spans(tag: 3)==CS_NONE
+
+pub fn test_cs_tree_rebase_lists() -> bool:
+  var ids: FixedArray[u32, 2]=fixed_new()
+  var result: FixedArray[u32, 2]=fixed_new()
+  ids[1]=2
+  if not cs_tree_rebase_edges(kind: 27, tag: 0, field: 0, base_rows: 4, base_ranges: 7, items: ids.as_slice(), edit dst: result.as_mut_slice()): return false
+  if result[0]!=4 or result[1]!=6: return false
+  if not cs_tree_rebase_edges(kind: 38, tag: 0, field: 0, base_rows: 4, base_ranges: 7, items: ids.as_slice(), edit dst: result.as_mut_slice()): return false
+  if result[0]!=7 or result[1]!=9: return false
+  if cs_tree_rebase_edges(kind: 27, tag: 0, field: 1, base_rows: 4, base_ranges: 7, items: ids.as_slice(), edit dst: result.as_mut_slice()): return false
+  if cs_tree_rebase_edges(kind: 27, tag: 0, field: 3, base_rows: 4, base_ranges: 7, items: ids.as_slice(), edit dst: result.as_mut_slice()): return false
+  ids[0]=4294967291
+  return not cs_tree_rebase_edges(kind: 27, tag: 0, field: 0, base_rows: 4, base_ranges: 7, items: ids.as_slice(), edit dst: result.as_mut_slice())
+
+// A valid input with no admitted type is a field. A malformed loan is refused.
+pub fn test_cs_tree_control_limits() -> bool:
+  var f: FixedArray[u32, 6]=fixed_new()
+  f[0]=1
+  f[1]=1
+  f[2]=1
+  f[3]=5
+  f[4]=1
+  f[5]=9
+  if cs_payload_control(tag: b"input", data: b"xtypefile", attrs: f.as_slice())!=2: return false
+  if cs_payload_control(tag: b"input", data: b"xtypetext", attrs: f.as_slice())!=9: return false
+  if cs_payload_control(tag: b"input", data: b"xtypefil", attrs: f.as_slice())!=CS_NONE: return false
+  if cs_payload_control(tag: b"input", data: b"xtypefil\xff", attrs: f.as_slice())!=CS_NONE: return false
+  if cs_payload_control(tag: b"input", data: b"\x80typefile", attrs: f.as_slice())!=CS_NONE: return false
+  if cs_payload_control(tag: b"textarea", data: b"xtypefile!", attrs: f.as_slice())!=CS_NONE: return false
+  if cs_payload_control(tag: b"textarea", data: b"xtypefile", attrs: f.as_slice())!=9: return false
+  f[3]=0
+  if cs_payload_control(tag: b"textarea", data: b"xtypefile", attrs: f.as_slice())!=CS_NONE: return false
+  f[3]=10
+  if cs_payload_control(tag: b"input", data: b"xtypefile", attrs: f.as_slice())!=CS_NONE: return false
+  let fields=f.as_slice()
+  return cs_payload_control(tag: b"input", data: b"x", attrs: fields.take(2))==CS_NONE
+
+pub fn test_cs_tree_descriptor_limits() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var values: FixedArray[u64, 1]=fixed_new()
+  rows[0]=38
+  rows[1]=7
+  rows[3]=1
+  if cs_tree_tag(id: 0, rows: rows.as_slice())!=7 or cs_tree_tag(id: 1, rows: rows.as_slice())!=CS_NONE: return false
+  values[0]=4294967294
+  if cs_tree_cell(id: 0, field: 0, rows: rows.as_slice(), cells: values.as_slice())!=4294967294: return false
+  if cs_tree_cell(id: 0, field: 1, rows: rows.as_slice(), cells: values.as_slice())!=CS_NONE: return false
+  values[0]=4294967296
+  if cs_tree_cell(id: 0, field: 0, rows: rows.as_slice(), cells: values.as_slice())!=CS_NONE: return false
+  values[0]=5
+  rows[3]=2
+  if cs_tree_cell(id: 0, field: 0, rows: rows.as_slice(), cells: values.as_slice())!=CS_NONE: return false
+  rows[3]=0
+  return cs_tree_cell(id: 0, field: 0, rows: rows.as_slice(), cells: values.as_slice())==CS_NONE
+
+fn cs_tree_single_transfer(kind, tag, count, words, cap, n, m: u32, value: u64, src: Slice[u8], expect: bool) -> bool:
+  var op: FixedArray[u32, 3]=fixed_new()
+  var payload: FixedArray[u64, 2]=fixed_new()
+  var items: FixedArray[u32, 2]=fixed_new()
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 1]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var kinds: FixedArray[u8, 1]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var text: FixedArray[u8, 1]=fixed_new()
+  var lengths: FixedArray[u32, 5]=fixed_new()
+  op[0]=kind
+  op[1]=tag
+  op[2]=count
+  payload[0]=value
+  items[0]=3
+  for j in 0..<5: lengths[j]=19
+  let program=op.as_slice()
+  let p=payload.as_slice()
+  let ids=items.as_slice()
+  if true:
+    let lens=lengths.as_mut_slice()
+    if cs_tree_load(program: program.take(words), payload: p.take(n), items: ids.take(m), src:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit text: text.as_mut_slice(), edit lengths: lens.take_mut(cap))!=expect: return false
+  if not expect:
+    for j in 0..<5:
+      if lengths[j]!=19: return false
+    return true
+  if lengths[1]!=n or lengths[3]!=m or lengths[4]!=src.len: return false
+  if kind==0: return lengths[0]==0 and lengths[2]==1 and text[0]==src[0]
+  if kind==1: return lengths[0]==0 and lengths[2]==1 and edges[0]==items[0]
+  return lengths[0]==1 and lengths[2]==0 and rows[0]==kind and cells[0]==value
+
+pub fn test_cs_tree_transfer_limits() -> bool:
+  if not cs_tree_single_transfer(kind: 0, tag: 0, count: 1, words: 3, cap: 5, n: 0, m: 0, value: 0, src: b"a", expect: true): return false
+  if not cs_tree_single_transfer(kind: 0, tag: 0, count: 1, words: 2, cap: 5, n: 0, m: 0, value: 0, src: b"a", expect: false): return false
+  if not cs_tree_single_transfer(kind: 0, tag: 0, count: 1, words: 3, cap: 4, n: 0, m: 0, value: 0, src: b"a", expect: false): return false
+  if not cs_tree_single_transfer(kind: 0, tag: 1, count: 1, words: 3, cap: 5, n: 0, m: 0, value: 0, src: b"a", expect: false): return false
+  if not cs_tree_single_transfer(kind: 0, tag: 0, count: 2, words: 3, cap: 5, n: 0, m: 0, value: 0, src: b"a", expect: false): return false
+  if not cs_tree_single_transfer(kind: 0, tag: 0, count: 2, words: 3, cap: 5, n: 0, m: 0, value: 0, src: b"ab", expect: false): return false
+  if not cs_tree_single_transfer(kind: 0, tag: 0, count: 1, words: 3, cap: 5, n: 0, m: 0, value: 0, src: b"ab", expect: false): return false
+  if not cs_tree_single_transfer(kind: 1, tag: 0, count: 1, words: 3, cap: 5, n: 0, m: 1, value: 0, src: b"", expect: true): return false
+  if not cs_tree_single_transfer(kind: 1, tag: 1, count: 1, words: 3, cap: 5, n: 0, m: 1, value: 0, src: b"", expect: false): return false
+  if not cs_tree_single_transfer(kind: 1, tag: 0, count: 2, words: 3, cap: 5, n: 0, m: 1, value: 0, src: b"", expect: false): return false
+  if not cs_tree_single_transfer(kind: 1, tag: 0, count: 2, words: 3, cap: 5, n: 0, m: 2, value: 0, src: b"", expect: false): return false
+  if not cs_tree_single_transfer(kind: 1, tag: 0, count: 1, words: 3, cap: 5, n: 0, m: 2, value: 0, src: b"", expect: false): return false
+  if not cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 4294967295, src: b"", expect: true): return false
+  if not cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 4294967296, src: b"", expect: false): return false
+  if not cs_tree_single_transfer(kind: 180, tag: 1, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 1, src: b"", expect: false): return false
+  if not cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 0, m: 0, value: 0, src: b"", expect: false): return false
+  if not cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 2, m: 0, value: 0, src: b"", expect: false): return false
+  if not cs_tree_single_transfer(kind: 179, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 9223372036854775808, src: b"", expect: true): return false
+  return cs_tree_single_transfer(kind: 179, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 9221120237041090561, src: b"", expect: true)
+
+pub fn test_cs_tree_metadata_limits() -> bool:
+  var ends: FixedArray[u32, 2]=fixed_new()
+  var order: FixedArray[u32, 2]=fixed_new()
+  var meta: FixedArray[u64, 14]=fixed_new()
+  var full: FixedArray[u64, 15]=fixed_new()
+  if cs_name_spans_vnext_mut(current: 1, fresh: CS_NONE, empty: CS_NONE, edit fields: meta.as_mut_slice())!=1: return false
+  if cs_name_spans_vnext_mut(current: CS_NONE, fresh: 1, empty: 0, edit fields: meta.as_mut_slice())!=CS_NONE: return false
+  if cs_name_spans_vnext_mut(current: CS_NONE, fresh: CS_NONE, empty: 1, edit fields: full.as_mut_slice())!=CS_NONE or full[0]!=0: return false
+  if cs_name_spans_vnext_mut(current: CS_NONE, fresh: 1, empty: CS_NONE, edit fields: full.as_mut_slice())!=CS_NONE or full[0]!=0: return false
+  ends[0]=1
+  ends[1]=2
+  let e=ends.as_slice()
+  if cs_v_next_syntax_extend(field: 15, left: 1, right: 1, keys: b"ab", ends: e, edit order: order.as_mut_slice())!=CS_NONE: return false
+  if cs_v_next_syntax_extend(field: 14, left: 3, right: 0, keys: b"ab", ends: e, edit order: order.as_mut_slice())!=CS_NONE: return false
+  if cs_v_next_syntax_extend(field: 14, left: 2, right: 1, keys: b"ab", ends: e, edit order: order.as_mut_slice())!=CS_NONE: return false
+  if cs_v_next_syntax_extend(field: 9, left: 2, right: 0, keys: b"", ends: e, edit order: order.as_mut_slice())!=CS_NONE: return false
+  if cs_v_next_syntax_extend(field: 9, left: 0, right: 2, keys: b"", ends: e, edit order: order.as_mut_slice())!=CS_NONE: return false
+  if cs_v_next_syntax_extend(field: 9, left: 0, right: 0, keys: b"", ends: e, edit order: order.as_mut_slice())!=0: return false
+  if cs_tree_merge_map(keys: b"ab", ends: e, split: 3, edit order: order.as_mut_slice())!=CS_NONE: return false
+  if cs_tree_merge_map(keys: b"ab", ends: e, split: 2, edit order: order.as_mut_slice())!=2: return false
+  if cs_tree_merge_map(keys: b"a", ends: e, split: 2, edit order: order.as_mut_slice())!=CS_NONE: return false
+  if cs_tree_concat(left: 3, right: 0, edit order: order.as_mut_slice())!=CS_NONE: return false
+  if cs_tree_concat(left: 2, right: 0, edit order: order.as_mut_slice())!=2: return false
+  let d=order.as_mut_slice()
+  if cs_v_next_syntax_extend(field: 9, left: 1, right: 1, keys: b"", ends: e, edit order: d.take_mut(0))!=CS_NONE: return false
+  return cs_tree_merge_map(keys: b"ab", ends: e, split: 1, edit order: d.take_mut(1))==CS_NONE
+
+pub fn test_cs_tree_bad_pairs() -> bool:
+  var e: FixedArray[u32, 4]=fixed_new()
+  e[0]=1
+  e[1]=2
+  e[2]=1
+  e[3]=2
+  if cs_file_prop_default(keys: b"ab", ends: e.as_slice(), component: b"", prop: b"b")!=CS_NONE: return false
+  e[2]=3
+  if cs_file_prop_default(keys: b"abc", ends: e.as_slice(), component: b"c", prop: b"")!=CS_NONE: return false
+  e[3]=4
+  if cs_file_prop_default(keys: b"abc", ends: e.as_slice(), component: b"a", prop: b"a")!=CS_NONE: return false
+  let ends=e.as_slice()
+  if cs_file_prop_default(keys: b"abcd", ends: ends.take(3), component: b"a", prop: b"b")!=CS_NONE: return false
+  if cs_file_prop_default(keys: b"a\xff", ends: ends.take(2), component: b"a", prop: b"\xff")!=CS_NONE: return false
+  return cs_file_prop_default(keys: b"abcd", ends:, component: b"c", prop: b"d")==1
+
+pub fn test_cs_tree_diagnostic_limits() -> bool:
+  var e: FixedArray[u32, 2]=fixed_new()
+  var data: FixedArray[u8, 64]=fixed_new()
+  e[0]=1
+  e[1]=2
+  if cs_component_missing_props_message(name: b"x", data: b"ab", ends: e.as_slice(), props: 3, edit dst: data.as_mut_slice())!=CS_NONE: return false
+  if cs_component_missing_props_message(name: b"x", data: b"ab", ends: e.as_slice(), props: 2, edit dst: data.as_mut_slice())!=18: return false
+  if cs_component_missing_props_message(name: b"x", data: b"a\xff", ends: e.as_slice(), props: 1, edit dst: data.as_mut_slice())!=CS_NONE: return false
+  if cs_file_unknown_component_message(name: b"\xff", data: b"ab", ends: e.as_slice(), edit dst: data.as_mut_slice())!=CS_NONE: return false
+  if cs_file_unknown_component_message(name: b"x", data: b"a", ends: e.as_slice(), edit dst: data.as_mut_slice())!=CS_NONE: return false
+  if cs_component_persists(name: b"\xff", data: b"\xffb", ends: e.as_slice()): return false
+  if cs_component_persists(name: b"b", data: b"a", ends: e.as_slice()): return false
+  e[1]=0
+  if cs_component_persists(name: b"b", data: b"ab", ends: e.as_slice()): return false
+  if cs_component_missing_props_message(name: b"x", data: b"ab", ends: e.as_slice(), props: 1, edit dst: data.as_mut_slice())!=CS_NONE: return false
+  if cs_file_unknown_component_message(name: b"x", data: b"ab", ends: e.as_slice(), edit dst: data.as_mut_slice())!=CS_NONE: return false
+  e[1]=3
+  if cs_component_missing_props_message(name: b"x", data: b"ab", ends: e.as_slice(), props: 1, edit dst: data.as_mut_slice())!=CS_NONE: return false
+  let d=data.as_mut_slice()
+  if cs_id_carrier_fmt(carrier: 2, edit dst: d.take_mut(6))!=CS_NONE: return false
+  if cs_id_carrier_fmt(carrier: 1, edit dst: d.take_mut(5))!=CS_NONE: return false
+  if cs_refinement_target_describe(tag: 6, a: b"\xff", b: b"", c: b"", edit dst: d.take_mut(8))!=CS_NONE: return false
+  if cs_refinement_target_describe(tag: 5, a: b"", b: b"", c: b"\xff", edit dst: d.take_mut(8))!=CS_NONE: return false
+  if cs_component_missing_props_message(name: b"x", data: b"abc", ends: e.as_slice(), props: 2, edit dst: d.take_mut(18))!=CS_NONE: return false
+  return cs_component_missing_props_message(name: b"x", data: b"abc", ends: e.as_slice(), props: 2, edit dst: d.take_mut(19))==19
+
+pub fn test_cs_tree_empty_key() -> bool:
+  var e: FixedArray[u32, 4]=fixed_new()
+  if cs_file_prop_default(keys: b"", ends: e.as_slice(), component: b"", prop: b"")!=0: return false
+  e[0]=1
+  e[1]=0
+  e[2]=1
+  e[3]=2
+  if cs_file_prop_default(keys: b"ab", ends: e.as_slice(), component: b"a", prop: b"b")!=CS_NONE: return false
+  e[1]=3
+  e[2]=3
+  e[3]=3
+  if cs_file_prop_default(keys: b"ab", ends: e.as_slice(), component: b"", prop: b"")!=CS_NONE: return false
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var dst: FixedArray[u32, 1]=fixed_new()
+  if cs_tree_rebase_edges(kind: 26, tag: 0, field: 3, base_rows: 0, base_ranges: 0, items: ids.as_slice(), edit dst: dst.as_mut_slice()): return false
+  let d=dst.as_mut_slice()
+  return not cs_tree_rebase_edges(kind: 27, tag: 0, field: 0, base_rows: 0, base_ranges: 0, items: ids.as_slice(), edit dst: d.take_mut(0))
+
+pub fn test_cs_tree_scalar_limits() -> bool:
+  var t=cs_tree_new()
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var kinds: FixedArray[u8, 1]=fixed_new()
+  let r=rows.as_slice()
+  let k=kinds.as_slice()
+  if not cs_tree_ref(t:, kind: 0, id: CS_NONE, rows: r, kinds: k): return false
+  if not cs_tree_ref(t:, kind: 1, id: 65535, rows: r, kinds: k): return false
+  if cs_tree_ref(t:, kind: 1, id: 65536, rows: r, kinds: k): return false
+  if not cs_tree_ref(t:, kind: 3, id: 255, rows: r, kinds: k): return false
+  if cs_tree_ref(t:, kind: 3, id: 256, rows: r, kinds: k): return false
+  if not cs_tree_ref(t:, kind: 4, id: 1, rows: r, kinds: k): return false
+  if cs_tree_ref(t:, kind: 4, id: 2, rows: r, kinds: k): return false
+  if cs_tree_ref(t:, kind: 5, id: 0, rows: r, kinds: k): return false
+  if not cs_tree_ref(t:, kind: 5, id: 1, rows: r, kinds: k): return false
+  if not cs_tree_ref(t:, kind: 222, id: 1, rows: r, kinds: k): return false
+  if cs_tree_ref(t:, kind: 222, id: 2, rows: r, kinds: k): return false
+  if cs_tree_ref(t:, kind: 7, id: 0, rows: r, kinds: k): return false
+  t.ranges=1
+  if not cs_tree_ref(t:, kind: 7, id: 0, rows: r, kinds: k): return false
+  return not cs_tree_ref(t:, kind: 7, id: 0, rows: r, kinds: k.take(0))
+
+pub fn test_cs_tree_shape_limits() -> bool:
+  let absent=cs_tree_shape(kind: 202, tag: 0)
+  let last=cs_tree_shape(kind: 201, tag: 0)
+  let bad=cs_tree_shape(kind: 201, tag: 1)
+  if last.end-last.start!=2 or absent.start!=CS_NONE or bad.start!=CS_NONE: return false
+  var list: FixedArray[u32, 2]=fixed_new()
+  let r=cs_tree_range(id: 1, ranges: list.as_slice())
+  if r.start!=0 or r.end!=0: return false
+  var keys: FixedArray[u32, 5]=fixed_new()
+  let v=keys.as_slice()
+  if cs_name_spans_name(keys: v.take(4), span: v.take(3))!=CS_NONE: return false
+  if cs_name_spans_name(keys: v, span: v)!=CS_NONE: return false
+  if cs_name_spans_expression(sources: v, lengths: v.take(4), source: 0, occurrence: 1)!=18446744073709551615: return false
+  let w=list.as_slice()
+  var dst: FixedArray[u32, 4]=fixed_new()
+  if cs_file_authored_attributes(tags: w, counts: v, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_file_remap_source_id(source_id: 3, edit spans: dst.as_mut_slice()): return false
+  if cs_expr_span(tag: 0, edit site: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_expr_mark_expression(tag: 0, occurrence: 1, edit site: dst.as_mut_slice()): return false
+  return cs_expr_expression_id(tag: 22, occurrence: 1)==0 and cs_expr_expression_id(tag: 21, occurrence: 1)==1
+
+pub fn test_cs_tree_type_limits() -> bool:
+  var rows: FixedArray[u32, 8]=fixed_new()
+  var cells: FixedArray[u64, 1]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var bits: FixedArray[u8, 2]=fixed_new()
+  rows[0]=38
+  rows[4]=38
+  rows[5]=6
+  rows[7]=1
+  ranges[1]=1
+  let r=rows.as_slice()
+  if cs_type_expr_contains_enum(root: 1, rows: r, cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit bits: bits.as_mut_slice())!=1: return false
+  if cs_type_expr_contains_enum(root: 2, rows: r, cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit bits: bits.as_mut_slice())!=CS_NONE: return false
+  if true:
+    let work=bits.as_mut_slice()
+    if cs_type_expr_contains_enum(root: 1, rows: r, cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit bits: work.take_mut(1))!=CS_NONE: return false
+  edges[0]=1
+  if cs_type_expr_contains_enum(root: 1, rows: r, cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit bits: bits.as_mut_slice())!=CS_NONE: return false
+  edges[0]=0
+  ranges[1]=2
+  if cs_type_expr_contains_enum(root: 1, rows: r, cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit bits: bits.as_mut_slice())!=CS_NONE: return false
+  ranges[1]=0
+  ranges[0]=1
+  if cs_type_expr_contains_enum(root: 1, rows: r, cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit bits: bits.as_mut_slice())!=CS_NONE: return false
+  cells[0]=1
+  return cs_type_expr_contains_enum(root: 1, rows: r, cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit bits: bits.as_mut_slice())==CS_NONE
+
+fn cs_tree_try_type(r: Slice[u32], c: Slice[u64], p, e: Slice[u32], text: Slice[u8], root, cap: u32) -> u32:
+  var scratch: FixedArray[u32, 3]=fixed_new()
+  let s=scratch.as_mut_slice()
+  return cs_unsupported_input_type(root:, rows: r, cells: c, ranges: p, edges: e, text:, edit scratch: s.take_mut(cap))
+
+pub fn test_cs_tree_arm_limits() -> bool:
+  var rows: FixedArray[u32, 12]=fixed_new()
+  var cells: FixedArray[u64, 6]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  rows[0]=58
+  rows[1]=1
+  rows[3]=1
+  rows[4]=81
+  rows[6]=1
+  rows[7]=3
+  rows[8]=58
+  rows[9]=18
+  rows[10]=3
+  rows[11]=6
+  ranges[1]=5
+  ranges[3]=1
+  edges[0]=1
+  cells[5]=1
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=0: return false
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 2)!=CS_NONE: return false
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 3, cap: 3)!=CS_NONE: return false
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 1, cap: 3)!=CS_NONE: return false
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"rese", root: 2, cap: 3)!=CS_NONE: return false
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"rese\xff", root: 2, cap: 3)!=CS_NONE: return false
+  edges[0]=2
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  edges[0]=1
+  rows[4]=82
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  rows[4]=81
+  cells[2]=1
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  cells[2]=0
+  cells[5]=2
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  cells[5]=1
+  ranges[3]=2
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  ranges[3]=1
+  ranges[2]=2
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  ranges[2]=0
+  ranges[0]=6
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  ranges[0]=0
+  cells[0]=2
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  cells[0]=0
+  rows[9]=22
+  cells[5]=2
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  rows[9]=14
+  cells[5]=0
+  cells[4]=2
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  cells[4]=0
+  cells[5]=2
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  cells[5]=0
+  if cs_tree_try_type(r: rows.as_slice(), c: cells.as_slice(), p: ranges.as_slice(), e: edges.as_slice(), text: b"reset", root: 2, cap: 3)!=0: return false
+  return true
+
+pub fn test_cs_tree_invalid_control_rows() -> bool:
+  var row: FixedArray[u32, 4]=fixed_new()
+  var c: FixedArray[u64, 3]=fixed_new()
+  var e: FixedArray[u32, 1]=fixed_new()
+  var p: FixedArray[u32, 2]=fixed_new()
+  var s: FixedArray[u32, 1]=fixed_new()
+  if cs_payload_control(tag: b"textarea", data: b"", attrs: e.as_slice())!=CS_NONE: return false
+  row[0]=58
+  row[1]=1
+  row[3]=3
+  c[0]=1
+  if cs_text_input_type(root: 0, rows: row.as_slice(), cells: c.as_slice(), ranges: p.as_slice(), edges: e.as_slice(), text: b"", edit scratch: s.as_mut_slice())!=CS_NONE: return false
+  row[1]=22
+  if cs_text_input_type(root: 0, rows: row.as_slice(), cells: c.as_slice(), ranges: p.as_slice(), edges: e.as_slice(), text: b"", edit scratch: s.as_mut_slice())!=CS_NONE: return false
+  return s[0]==0
+
+// An earlier empty EnumMatch is valid. An invalid range must prevent even
+// a later literal result from being returned.
+pub fn test_cs_tree_earlier_arm() -> bool:
+  var rows: FixedArray[u32, 12]=fixed_new()
+  var c: FixedArray[u64, 6]=fixed_new()
+  var e: FixedArray[u32, 1]=fixed_new()
+  var p: FixedArray[u32, 4]=fixed_new()
+  rows[0]=81
+  rows[3]=2
+  rows[4]=58
+  rows[5]=18
+  rows[6]=2
+  rows[7]=5
+  rows[8]=58
+  rows[9]=1
+  rows[10]=5
+  rows[11]=6
+  c[5]=1
+  p[3]=5
+  let r=rows.as_slice()
+  let cells=c.as_slice()
+  let edges=e.as_slice()
+  if cs_tree_try_type(r:, c: cells, p: p.as_slice(), e: edges, text: b"reset", root: 2, cap: 3)!=1: return false
+  p[0]=1
+  if cs_tree_try_type(r:, c: cells, p: p.as_slice(), e: edges, text: b"reset", root: 2, cap: 3)!=CS_NONE: return false
+  p[0]=0
+  p[1]=1
+  return cs_tree_try_type(r:, c: cells, p: p.as_slice(), e: edges, text: b"reset", root: 2, cap: 3)==CS_NONE
+
+pub fn test_cs_tree_range_capacity() -> bool:
+  var t=cs_tree_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var kinds: FixedArray[u8, 1]=fixed_new()
+  var text: FixedArray[u8, 1]=fixed_new()
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  if true:
+    let pairs=ranges.as_mut_slice()
+    if cs_tree_text(edit t:, edit ranges: pairs.take_mut(1), edit kinds: kinds.as_mut_slice(), edit text: text.as_mut_slice(), value: b"a")!=CS_NONE: return false
+  if true:
+    let tags=kinds.as_mut_slice()
+    if cs_tree_text(edit t:, edit ranges: ranges.as_mut_slice(), edit kinds: tags.take_mut(0), edit text: text.as_mut_slice(), value: b"a")!=CS_NONE: return false
+  let d=t.doc
+  if t.ranges!=0 or d.bytes!=0 or text[0]!=0: return false
+  // TypeExpr::Enum starts with Vec<String>. Test the list's range ID
+  // separately against the published count and the lengths of both loans.
+  let shape=cs_tree_shape(kind: 38, tag: 0)
+  kinds[0]=1
+  let k=kinds.as_slice()
+  let r=ranges.as_slice()
+  let a=rows.as_slice()
+  let e=edges.as_slice()
+  if cs_tree_check_field(t:, index: shape.start, value: 0, rows: a, ranges: r, edges: e, kinds: k): return false
+  t.ranges=1
+  if not cs_tree_check_field(t:, index: shape.start, value: 0, rows: a, ranges: r, edges: e, kinds: k): return false
+  if cs_tree_check_field(t:, index: shape.start, value: 0, rows: a, ranges: r, edges: e, kinds: k.take(0)): return false
+  if cs_tree_ref(t:, kind: 7, id: 0, rows: a, kinds: k): return false
+  return not cs_tree_check_field(t:, index: shape.start, value: 0, rows: a, ranges: r.take(1), edges: e, kinds: k)
+
+pub fn test_cs_tree_action_limits() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 1]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var stack: FixedArray[u32, 3]=fixed_new()
+  var dst: FixedArray[u32, 3]=fixed_new()
+  let r=rows.as_slice()
+  let c=cells.as_slice()
+  let e=edges.as_slice()
+  if cs_action_effects(body: 1, rows: r, cells: c, ranges: ranges.as_slice(), edges: e, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if true:
+    let s=stack.as_mut_slice()
+    if cs_action_effects(body: 0, rows: r, cells: c, ranges: ranges.as_slice(), edges: e, edit stack: s.take_mut(2), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  ranges[0]=1
+  ranges[1]=1
+  if cs_action_effects(body: 0, rows: r, cells: c, ranges: ranges.as_slice(), edges: e, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  ranges[0]=2
+  if cs_action_effects(body: 0, rows: r, cells: c, ranges: ranges.as_slice(), edges: e, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  ranges[1]=2
+  return cs_action_effects(body: 0, rows: r, cells: c, ranges: ranges.as_slice(), edges: e, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==CS_NONE

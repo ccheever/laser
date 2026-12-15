@@ -1,0 +1,217 @@
+{
+  "package": "exact-game-clips-indexed",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 736,
+        "residual": 494
+      },
+      "wasm32": {
+        "approved": 736,
+        "residual": 494
+      }
+    },
+    "2": {
+      "vectors": {
+        "gci_pair": 48,
+        "gci_samples": 69
+      },
+      "three_arm": 2,
+      "wasm": 2,
+      "rejected": [
+        "id",
+        "length",
+        "weight",
+        "range",
+        "entry",
+        "joint",
+        "clamp",
+        "search",
+        "cubic",
+        "rotation",
+        "step",
+        "mean",
+        "rest",
+        "nodes",
+        "missing",
+        "short-entry",
+        "joint-end"
+      ],
+      "sha256": "7b3f3fabe6639da6cdb0eb31d7aefe88d542d08cdd7cfc7638014e92c6c74776"
+    },
+    "3": {
+      "exact-game-clips-indexed": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-game-clips": {
+        "passed": 99,
+        "failed": 0,
+        "ignored": 4
+      }
+    }
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "code": 0
+    },
+    {
+      "command": "cat $KPORT/exact3-pin",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=native64 --json",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=wasm32 --json",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --emit-abi abi",
+      "code": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c abi/port.c -o port.o",
+      "code": 0
+    },
+    {
+      "command": "/usr/bin/llvm-ar rcs libport.a port.o",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --target=wasm32 -o port.wasm",
+      "code": 0
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked -p exact-game-clips-indexed -p exact-game-core -p exact-game-clips -p exact-game-asset -p exact-game-math",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/eeaa4ae7d43edbbe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips/2f5e831d5fbbda15/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips-indexed/4d3029d086503fd7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/d3bb236c3dc068fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/8c80f8555d43f898/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/9562f670c7a19f2f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/ad1a1c53f2221203/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/ec5cecc325fa50f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/7942b6fb4008c360/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/cab8c50684452c45/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/96a7c73066689595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e61e71f27155eada/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/1f556a046c37a163/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/cec36ab5f9f8dbc5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/a87265b5078f5dd7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/c0ac62279483d120/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/a066f6ad54f39b4b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/03f14fdd51376d49/out --extern exact_game_clips_indexed=$CARGO_TARGET_DIR/debug/libexact_game_clips_indexed.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_clips=$CARGO_TARGET_DIR/debug/libexact_game_clips.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/debug/libexact_game_asset.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib $HERE/oracle/vectors.rs -o $OUT/record",
+      "code": 0
+    },
+    {
+      "command": "./record",
+      "code": 0
+    },
+    {
+      "command": "laser test suite.lsrk",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_gci_pair laser_test_gci_samples",
+      "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-clips-indexed",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-clips",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-clips-indexed",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-clips",
+      "code": 0
+    },
+    {
+      "command": "cat $LASER_PIN_FILE",
+      "code": 0
+    }
+  ],
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "67a8f215d066f8ea0af6c8a6a895a1a221cf48a6b607d2ce9b34949c10a223f9",
+  "stock": {
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0
+  },
+  "stock_dependent": {
+    "passed": 99,
+    "failed": 0,
+    "ignored": 4
+  }
+}

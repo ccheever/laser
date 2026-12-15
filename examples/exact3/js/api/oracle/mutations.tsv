@@ -1,0 +1,15 @@
+mode==3 and actor	mode==3 and not actor
+0x0304040304	0x0304040404
+index-=1	index-=0
+return 67108864	return 67108865
+tag==2 or tag==6	tag==2 or tag==7
+if tag==8: return 0	if tag==7: return 0
+[js:timeout]	[js:late]
+ bytes)	 byte)
+if depth==64	if depth==63
+r.pos!=data.len	r.pos>data.len
+if fault!=9: s.crossings=1	if fault!=8: s.crossings=1
+s.replacements+=1	s.replacements+=2
+s.draws=draws	s.draws=0
+args[0]!=6	args[0]!=7
+if tag>=6:	if tag>=7:

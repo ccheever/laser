@@ -1,0 +1,25 @@
+// Admit the actual catalog before producing the worker. A successful
+// check returns its link flags. Error results carry the descriptor
+// code in the low word and the diagnostic byte count in the high word.
+const CH_DIAGNOSTIC: Slice[u8]=b"collection descriptor: "
+
+fn ch_diagnostic(code: u32, a, b, c: u64, edit dst: Slice[u8]) -> u64:
+	var scratch: FixedArray[u64, 128]=fixed_new()
+	let ready=ca_init(edit h: scratch.as_mut_slice())
+	let p=ca_message(edit h: scratch.as_mut_slice(), code:, a:, b:, c:, app: 0, name: 0)
+	if p==0: return as_u64(code)
+	let n=as_u32(scratch[p])
+	let prefix=CH_DIAGNOSTIC.len
+	if dst.len<prefix+n: return as_u64(code)
+	let copied=ch_line(edit dst:, text: CH_DIAGNOSTIC)
+	for i in 0..<n:
+		dst[prefix+i]=ca_byte(h: scratch.as_slice(), p:, i:)
+	return (as_u64(prefix+n)<<32)|as_u64(code)
+
+pub fn ch_admit(target: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var h: FixedArray[u64, 128]=fixed_new()
+	let binding=as_u32(CH_SCHEMA[CH_SCHEMA.len-1])
+	let answer=ch_build(target:, binding:, edit h: h.as_mut_slice())
+	let code=as_u32(answer)
+	if code==0: return answer
+	return ch_diagnostic(code:, a: h[2], b: h[3], c: h[4], edit dst:)

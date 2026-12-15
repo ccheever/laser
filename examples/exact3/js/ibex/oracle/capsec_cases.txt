@@ -1,0 +1,623 @@
+@export_abi
+pub fn test_ibx_epochs_0() -> bool:
+	facets no_gc, fuel
+	var clock: FixedArray[u64, 3]=fixed_new()
+	clock[0]=4
+	clock[1]=4
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=4 or clock[1]!=5 or clock[2]!=0: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 3)!=3: return false
+	if clock[0]!=5 or clock[1]!=5 or clock[2]!=1: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=5 or clock[1]!=6 or clock[2]!=1: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 2)!=2: return false
+	if clock[0]!=6 or clock[1]!=1 or clock[2]!=0: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=6 or clock[1]!=2 or clock[2]!=0: return false
+	return true
+@export_abi
+pub fn test_ibx_epochs_1() -> bool:
+	facets no_gc, fuel
+	var clock: FixedArray[u64, 3]=fixed_new()
+	clock[0]=18446744073709551615
+	clock[1]=18446744073709551615
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=18446744073709551615 or clock[2]!=0: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 3)!=3: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=18446744073709551615 or clock[2]!=1: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=18446744073709551615 or clock[2]!=1: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 2)!=2: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=1 or clock[2]!=0: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=2 or clock[2]!=0: return false
+	return true
+@export_abi
+pub fn test_ibx_atomic() -> bool:
+	return ibx_live(current: 2,expected: 1,check: false,revoked: false) and not ibx_live(current: 2,expected: 1,check: true,revoked: false) and not ibx_live(current: 2,expected: 2,check: true,revoked: true) and ibx_live(current: 2,expected: 2,check: true,revoked: false) and not ibx_commit(app: true,package: false) and not ibx_commit(app: false,package: true) and ibx_commit(app: true,package: true)
+@export_abi
+pub fn test_ibx_budget_0() -> bool:
+	facets no_gc, fuel
+	var usage: FixedArray[u64, 5]=fixed_new()
+	var limits: FixedArray[u64, 5]=fixed_new()
+	var debit: FixedArray[u64, 5]=fixed_new()
+	for j in 0..<4:
+		limits[j]=0
+	limits[4]=0
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok0=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok0!=false: return false
+	if ok0:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=0: return false
+	debit[0]=0
+	debit[1]=1
+	debit[2]=4
+	debit[3]=3
+	debit[4]=1
+	let ok1=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok1!=false: return false
+	if ok1:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=0: return false
+	if not ibx_turn_reset(edit usage: usage.as_mut_slice()): return false
+	if usage[4]!=0 or usage[0]!=0: return false
+	debit[0]=1
+	debit[1]=3
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok2=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok2!=false: return false
+	if ok2:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=0: return false
+	debit[0]=0
+	debit[1]=0
+	debit[2]=7
+	debit[3]=0
+	debit[4]=0
+	let ok3=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok3!=false: return false
+	if ok3:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=0: return false
+	debit[0]=1
+	debit[1]=2
+	debit[2]=1
+	debit[3]=2
+	debit[4]=1
+	let ok4=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok4!=false: return false
+	if ok4:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=0: return false
+	debit[0]=18446744073709551615
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok5=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok5!=false: return false
+	if ok5:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=0: return false
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok6=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok6!=false: return false
+	if ok6:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=0: return false
+	return true
+@export_abi
+pub fn test_ibx_budget_1() -> bool:
+	facets no_gc, fuel
+	var usage: FixedArray[u64, 5]=fixed_new()
+	var limits: FixedArray[u64, 5]=fixed_new()
+	var debit: FixedArray[u64, 5]=fixed_new()
+	for j in 0..<4:
+		limits[j]=1
+	limits[4]=1
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok0=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok0!=true: return false
+	if ok0:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=0
+	debit[1]=1
+	debit[2]=4
+	debit[3]=3
+	debit[4]=1
+	let ok1=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok1!=false: return false
+	if ok1:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	if not ibx_turn_reset(edit usage: usage.as_mut_slice()): return false
+	if usage[4]!=1 or usage[0]!=0: return false
+	debit[0]=1
+	debit[1]=3
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok2=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok2!=false: return false
+	if ok2:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=0
+	debit[1]=0
+	debit[2]=7
+	debit[3]=0
+	debit[4]=0
+	let ok3=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok3!=false: return false
+	if ok3:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=1
+	debit[1]=2
+	debit[2]=1
+	debit[3]=2
+	debit[4]=1
+	let ok4=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok4!=false: return false
+	if ok4:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=18446744073709551615
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok5=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok5!=false: return false
+	if ok5:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok6=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok6!=false: return false
+	if ok6:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=0 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	return true
+@export_abi
+pub fn test_ibx_budget_2() -> bool:
+	facets no_gc, fuel
+	var usage: FixedArray[u64, 5]=fixed_new()
+	var limits: FixedArray[u64, 5]=fixed_new()
+	var debit: FixedArray[u64, 5]=fixed_new()
+	for j in 0..<4:
+		limits[j]=4
+	limits[4]=4
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok0=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok0!=true: return false
+	if ok0:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=0
+	debit[1]=1
+	debit[2]=4
+	debit[3]=3
+	debit[4]=1
+	let ok1=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok1!=true: return false
+	if ok1:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=1 or usage[2]!=4 or usage[3]!=3 or usage[4]!=2: return false
+	if not ibx_turn_reset(edit usage: usage.as_mut_slice()): return false
+	if usage[4]!=2 or usage[0]!=0: return false
+	debit[0]=1
+	debit[1]=3
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok2=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok2!=true: return false
+	if ok2:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=0 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=0
+	debit[1]=0
+	debit[2]=7
+	debit[3]=0
+	debit[4]=0
+	let ok3=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok3!=false: return false
+	if ok3:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=0 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=1
+	debit[1]=2
+	debit[2]=1
+	debit[3]=2
+	debit[4]=1
+	let ok4=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok4!=false: return false
+	if ok4:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=0 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=18446744073709551615
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok5=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok5!=false: return false
+	if ok5:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=0 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok6=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok6!=true: return false
+	if ok6:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=2 or usage[1]!=3 or usage[2]!=0 or usage[3]!=0 or usage[4]!=3: return false
+	return true
+@export_abi
+pub fn test_ibx_budget_3() -> bool:
+	facets no_gc, fuel
+	var usage: FixedArray[u64, 5]=fixed_new()
+	var limits: FixedArray[u64, 5]=fixed_new()
+	var debit: FixedArray[u64, 5]=fixed_new()
+	for j in 0..<4:
+		limits[j]=8
+	limits[4]=8
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok0=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok0!=true: return false
+	if ok0:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=0
+	debit[1]=1
+	debit[2]=4
+	debit[3]=3
+	debit[4]=1
+	let ok1=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok1!=true: return false
+	if ok1:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=1 or usage[2]!=4 or usage[3]!=3 or usage[4]!=2: return false
+	if not ibx_turn_reset(edit usage: usage.as_mut_slice()): return false
+	if usage[4]!=2 or usage[0]!=0: return false
+	debit[0]=1
+	debit[1]=3
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok2=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok2!=true: return false
+	if ok2:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=0 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=0
+	debit[1]=0
+	debit[2]=7
+	debit[3]=0
+	debit[4]=0
+	let ok3=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok3!=true: return false
+	if ok3:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=7 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=1
+	debit[1]=2
+	debit[2]=1
+	debit[3]=2
+	debit[4]=1
+	let ok4=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok4!=true: return false
+	if ok4:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=2 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=3: return false
+	debit[0]=18446744073709551615
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok5=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok5!=false: return false
+	if ok5:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=2 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=3: return false
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok6=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok6!=true: return false
+	if ok6:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=3 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=4: return false
+	return true
+@export_abi
+pub fn test_ibx_budget_4() -> bool:
+	facets no_gc, fuel
+	var usage: FixedArray[u64, 5]=fixed_new()
+	var limits: FixedArray[u64, 5]=fixed_new()
+	var debit: FixedArray[u64, 5]=fixed_new()
+	for j in 0..<4:
+		limits[j]=12
+	limits[4]=12
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok0=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok0!=true: return false
+	if ok0:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=0
+	debit[1]=1
+	debit[2]=4
+	debit[3]=3
+	debit[4]=1
+	let ok1=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok1!=true: return false
+	if ok1:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=1 or usage[2]!=4 or usage[3]!=3 or usage[4]!=2: return false
+	if not ibx_turn_reset(edit usage: usage.as_mut_slice()): return false
+	if usage[4]!=2 or usage[0]!=0: return false
+	debit[0]=1
+	debit[1]=3
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok2=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok2!=true: return false
+	if ok2:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=0 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=0
+	debit[1]=0
+	debit[2]=7
+	debit[3]=0
+	debit[4]=0
+	let ok3=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok3!=true: return false
+	if ok3:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=7 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=1
+	debit[1]=2
+	debit[2]=1
+	debit[3]=2
+	debit[4]=1
+	let ok4=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok4!=true: return false
+	if ok4:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=2 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=3: return false
+	debit[0]=18446744073709551615
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok5=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok5!=false: return false
+	if ok5:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=2 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=3: return false
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok6=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok6!=true: return false
+	if ok6:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=3 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=4: return false
+	return true
+@export_abi
+pub fn test_ibx_budget_5() -> bool:
+	facets no_gc, fuel
+	var usage: FixedArray[u64, 5]=fixed_new()
+	var limits: FixedArray[u64, 5]=fixed_new()
+	var debit: FixedArray[u64, 5]=fixed_new()
+	for j in 0..<4:
+		limits[j]=100
+	limits[4]=100
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok0=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok0!=true: return false
+	if ok0:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=0
+	debit[1]=1
+	debit[2]=4
+	debit[3]=3
+	debit[4]=1
+	let ok1=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok1!=true: return false
+	if ok1:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=1 or usage[2]!=4 or usage[3]!=3 or usage[4]!=2: return false
+	if not ibx_turn_reset(edit usage: usage.as_mut_slice()): return false
+	if usage[4]!=2 or usage[0]!=0: return false
+	debit[0]=1
+	debit[1]=3
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok2=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok2!=true: return false
+	if ok2:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=0 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=0
+	debit[1]=0
+	debit[2]=7
+	debit[3]=0
+	debit[4]=0
+	let ok3=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok3!=true: return false
+	if ok3:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=7 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=1
+	debit[1]=2
+	debit[2]=1
+	debit[3]=2
+	debit[4]=1
+	let ok4=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok4!=true: return false
+	if ok4:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=2 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=3: return false
+	debit[0]=18446744073709551615
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok5=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok5!=false: return false
+	if ok5:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=2 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=3: return false
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok6=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok6!=true: return false
+	if ok6:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=3 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=4: return false
+	return true
+@export_abi
+pub fn test_ibx_budget_6() -> bool:
+	facets no_gc, fuel
+	var usage: FixedArray[u64, 5]=fixed_new()
+	var limits: FixedArray[u64, 5]=fixed_new()
+	var debit: FixedArray[u64, 5]=fixed_new()
+	for j in 0..<4:
+		limits[j]=18446744073709551615
+	limits[4]=4294967295
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok0=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok0!=true: return false
+	if ok0:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=0 or usage[2]!=0 or usage[3]!=0 or usage[4]!=1: return false
+	debit[0]=0
+	debit[1]=1
+	debit[2]=4
+	debit[3]=3
+	debit[4]=1
+	let ok1=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok1!=true: return false
+	if ok1:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=1 or usage[2]!=4 or usage[3]!=3 or usage[4]!=2: return false
+	if not ibx_turn_reset(edit usage: usage.as_mut_slice()): return false
+	if usage[4]!=2 or usage[0]!=0: return false
+	debit[0]=1
+	debit[1]=3
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok2=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok2!=true: return false
+	if ok2:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=0 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=0
+	debit[1]=0
+	debit[2]=7
+	debit[3]=0
+	debit[4]=0
+	let ok3=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok3!=true: return false
+	if ok3:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=1 or usage[1]!=3 or usage[2]!=7 or usage[3]!=0 or usage[4]!=2: return false
+	debit[0]=1
+	debit[1]=2
+	debit[2]=1
+	debit[3]=2
+	debit[4]=1
+	let ok4=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok4!=true: return false
+	if ok4:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=2 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=3: return false
+	debit[0]=18446744073709551615
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=0
+	let ok5=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok5!=true: return false
+	if ok5:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=18446744073709551615 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=3: return false
+	debit[0]=1
+	debit[1]=0
+	debit[2]=0
+	debit[3]=0
+	debit[4]=1
+	let ok6=ibx_admit(usage: usage.as_slice(), limits: limits.as_slice(), debit: debit.as_slice())
+	if ok6!=true: return false
+	if ok6:
+		if not ibx_apply(edit usage: usage.as_mut_slice(), debit: debit.as_slice()): return false
+	if usage[0]!=18446744073709551615 or usage[1]!=5 or usage[2]!=8 or usage[3]!=2 or usage[4]!=4: return false
+	return true
+@export_abi
+pub fn test_ibx_release_0() -> bool:
+	return ibx_release(epoch: 7, current: 7, held: true, active: 2)==1
+@export_abi
+pub fn test_ibx_release_1() -> bool:
+	return ibx_release(epoch: 6, current: 7, held: true, active: 2)==2
+@export_abi
+pub fn test_ibx_release_2() -> bool:
+	return ibx_release(epoch: 7, current: 7, held: false, active: 2)==2
+@export_abi
+pub fn test_ibx_release_3() -> bool:
+	return ibx_release(epoch: 7, current: 7, held: true, active: 0)==0

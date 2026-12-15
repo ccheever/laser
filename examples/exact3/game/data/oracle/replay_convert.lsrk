@@ -1,0 +1,66 @@
+
+fn gd_unpack_holes(w: Slice[u8], d, n: u32, edit holes, edit steps: Slice[u32]) -> u32:
+	var count: u32=0
+	var at=d+16
+	for i in 0..<n:
+		let len=w.read_u32_le(at+4)
+		holes[3*i]=w.read_u32_le(at)
+		holes[3*i+1]=len
+		holes[3*i+2]=count
+		at+=8
+		for j in 0..<len:
+			steps[count]=w.read_u32_le(at)
+			count+=1
+			at+=4
+	return at
+
+fn gd_compare_placed(nodes: Slice[u64], placed: Slice[u32], body: Slice[u8], size: u32) -> bool:
+	let marks=body.read_u32_le(size)
+	if placed[0]!=marks: return false
+	var pos=size+4
+	var shape: FixedArray[u8, 512]=fixed_new()
+	for i in 0..<marks:
+		for j in 0..<4:
+			if placed[1+5*i+j]!=body.read_u32_le(pos): return false
+			pos+=4
+		let len=gd_shape_encode(nodes:, root: placed[5+5*i], edit dst: shape.as_mut_slice())
+		let expected=body.tail(pos+4)
+		if len!=body.read_u32_le(pos) or not gd_match(src: shape.as_slice(), pat: expected.take(len), at: 0): return false
+		pos+=4+len
+	return pos==body.len
+
+fn gd_replay_convert(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let a=v.read_u32_le(0)
+	let x=v.tail(4)
+	let b=x.read_u32_le(a)
+	let y=x.tail(a+4)
+	let c=y.read_u32_le(b)
+	let z=y.tail(b+4)
+	let d=z.read_u32_le(c)
+	let w=z.tail(c+4)
+	var old: FixedArray[u64, 256]=fixed_new()
+	var now: FixedArray[u64, 256]=fixed_new()
+	let saved=gd_shape_decode(src: x.take(a), edit nodes: old.as_mut_slice())
+	let current=gd_shape_decode(src: y.take(b), edit nodes: now.as_mut_slice())
+	if saved.code!=0 or current.code!=0: return false
+	let mode=w.read_u32_le(d)
+	now[7]=as_u64(w.read_u32_le(d+4))
+	let fault=w.read_u32_le(d+8)
+	let n=w.read_u32_le(d+12)
+	var holes: FixedArray[u32, 30]=fixed_new()
+	var steps: FixedArray[u32, 64]=fixed_new()
+	let at=gd_unpack_holes(w:, d:, n:, edit holes: holes.as_mut_slice(), edit steps: steps.as_mut_slice())
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var retired: FixedArray[u64, 1]=fixed_new()
+	var placed: FixedArray[u32, 64]=fixed_new()
+	var work: FixedArray[u32, 512]=fixed_new()
+	let paths=holes.as_slice()
+	let nodes=now.as_slice()
+	let got=gd_convert(old: old.as_slice(), now: nodes, retired: retired.as_slice(), src: z.take(c), defaults: w.take(d), holes: paths.take(3*n), steps: steps.as_slice(), edit dst: dst.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode:, fault:)
+	if not gd_outcome(r: got, v: w, p: at): return false
+	if got.steps!=w.read_u64_le(at+28): return false
+	let size=w.read_u32_le(at+36)
+	let body=w.tail(at+40)
+	if size!=got.written or not gd_match(src: dst.as_slice(), pat: body.take(size), at: 0): return false
+	return gd_compare_placed(nodes:, placed: placed.as_slice(), body:, size:)

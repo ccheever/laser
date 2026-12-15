@@ -1,40 +1,10 @@
-record EaViewport:
-	width: f32
-	height: f32
-	font: f32
-
 fn ea_default_viewport() -> EaViewport:
 	facets no_gc
 	return EaViewport(width: 390.0, height: 844.0, font: 17.0)
 
-record EaSafeAreaInsets:
-	top: f32
-	right: f32
-	bottom: f32
-	left: f32
-
 fn ea_zero_edges() -> EaSafeAreaInsets:
 	facets no_gc
 	return EaSafeAreaInsets(top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
-
-record EaContentOwnerId:
-	node: u32
-	generation: u32
-
-record EaOwnerSample:
-	width: f32
-	height: f32
-	safe_area: EaSafeAreaInsets
-	cover: u32
-
-record EaScrollTerms:
-	reach: EaSafeAreaInsets
-	overlap: EaSafeAreaInsets
-	keyboard: EaSafeAreaInsets
-
-record EaScrollClearance:
-	padding: EaSafeAreaInsets
-	credit: EaSafeAreaInsets
 
 fn ea_owner_sample() -> EaOwnerSample:
 	facets no_gc
@@ -49,12 +19,6 @@ fn ea_scroll_clearance() -> EaScrollClearance:
 	facets no_gc
 	let z=ea_zero_edges()
 	return EaScrollClearance(padding: z, credit: z)
-
-record EaSegmentRect:
-	x: f32
-	y: f32
-	width: f32
-	height: f32
 
 fn ea_rect(x, y, width, height: f32) -> EaSegmentRect:
 	facets no_gc
@@ -75,21 +39,6 @@ fn ea_nonnegative(v: f32) -> bool:
 fn ea_valid_rect(rect: EaSegmentRect) -> bool:
 	facets no_gc
 	return ea_finite(rect.x) and ea_finite(rect.y) and ea_nonnegative(rect.width) and ea_nonnegative(rect.height)
-
-record EaViewportFold:
-	posture: u8
-	cols: u8
-	rows: u8
-	separating: bool
-	hinge_x: f32
-	hinge_w: f32
-	hinge_y: f32
-	hinge_h: f32
-	segment_count: u8
-	a: EaSegmentRect
-	b: EaSegmentRect
-	c: EaSegmentRect
-	d: EaSegmentRect
 
 fn ea_continuous() -> EaViewportFold:
 	facets no_gc
@@ -124,14 +73,6 @@ fn ea_segment(f: EaViewportFold, x, y: u8, edit rect: EaSegmentRect) -> bool:
 	if i==3: rect=f.d
 	return true
 
-record EaLayoutRegions:
-	present: bool
-	a: EaSafeAreaInsets
-	b: EaSafeAreaInsets
-	c: EaSafeAreaInsets
-	d: EaSafeAreaInsets
-	e: EaSafeAreaInsets
-
 fn ea_no_regions() -> EaLayoutRegions:
 	facets no_gc
 	let z=ea_zero_edges()
@@ -160,24 +101,6 @@ fn ea_validate_regions(r: EaLayoutRegions) -> u32:
 	if not r.present: return 0
 	if ea_finite_edges(r.a) and ea_finite_edges(r.b) and ea_finite_edges(r.c) and ea_finite_edges(r.d) and ea_finite_edges(r.e): return 0
 	return 4
-
-record EaLayoutEnv:
-	safe_area: EaSafeAreaInsets
-	width: f32
-	height: f32
-	regions: EaLayoutRegions
-	fold: EaViewportFold
-	keyboard_height: f32
-
-record EaViewportSample:
-	width: f32
-	height: f32
-	font: f32
-	safe_area: EaSafeAreaInsets
-	regions: EaLayoutRegions
-	keyboard_height: f32
-	fold: EaViewportFold
-	preferences: u32
 
 fn ea_sample(v: EaViewport) -> EaViewportSample:
 	facets no_gc
@@ -212,3 +135,128 @@ fn ea_resize_with_sample(edit staged: EaViewportSample, sample: EaViewportSample
 	let err=ea_validate_sample(sample)
 	if err==0: staged=sample
 	return err
+
+// Portable transport of f32 payloads avoids C struct padding.
+fn ea_edge_words(w: Slice[u32], i: u32) -> EaSafeAreaInsets:
+	facets no_gc
+	return EaSafeAreaInsets(top: f32_from_bits(w[i]), right: f32_from_bits(w[i+1]), bottom: f32_from_bits(w[i+2]), left: f32_from_bits(w[i+3]))
+
+fn ea_rect_words(w: Slice[u32], i: u32) -> EaSegmentRect:
+	facets no_gc
+	return ea_rect(x: f32_from_bits(w[i]), y: f32_from_bits(w[i+1]), width: f32_from_bits(w[i+2]), height: f32_from_bits(w[i+3]))
+
+fn ea_fold_words(w: Slice[u32]) -> EaViewportFold:
+	facets no_gc
+	return EaViewportFold(posture: as_u8(w[0]), cols: as_u8(w[1]), rows: as_u8(w[2]), separating: w[5]!=0, hinge_x: f32_from_bits(w[35]), hinge_w: f32_from_bits(w[36]), hinge_y: f32_from_bits(w[37]), hinge_h: f32_from_bits(w[38]), segment_count: as_u8(w[3]), a: ea_rect_words(w:, i: 39), b: ea_rect_words(w:, i: 43), c: ea_rect_words(w:, i: 47), d: ea_rect_words(w:, i: 51))
+
+fn ea_region_words(w: Slice[u32]) -> EaLayoutRegions:
+	facets no_gc
+	if w[4]==0: return ea_no_regions()
+	return ea_regions(a: ea_edge_words(w:, i: 15), b: ea_edge_words(w:, i: 19), c: ea_edge_words(w:, i: 23), d: ea_edge_words(w:, i: 27), e: ea_edge_words(w:, i: 31))
+
+@export_abi
+pub fn ea_sample_status(w: Slice[u32], part: u32) -> u32:
+	facets no_gc
+	if not ea_view_words_valid(w) or part>2: return 12
+	let fold=ea_fold_words(w)
+	if part==1: return ea_validate_fold(fold)
+	let regions=ea_region_words(w)
+	if part==2: return ea_validate_regions(regions)
+	let s=EaViewportSample(width: f32_from_bits(w[7]), height: f32_from_bits(w[8]), font: f32_from_bits(w[9]), safe_area: ea_edge_words(w:, i: 10), regions:, keyboard_height: f32_from_bits(w[14]), fold:, preferences: w[6])
+	return ea_validate_sample(s)
+
+@export_abi
+pub fn ea_lookup_segment(w: Slice[u32], x, y: u8, edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	if not ea_view_words_valid(w) or dst.len!=4: return false
+	var r=ea_zero_rect()
+	if not ea_segment(f: ea_fold_words(w), x:, y:, edit rect: r): return false
+	dst[0]=f32_to_bits(r.x)
+	dst[1]=f32_to_bits(r.y)
+	dst[2]=f32_to_bits(r.width)
+	dst[3]=f32_to_bits(r.height)
+	return true
+
+// Project an initialized sample into the same fixed-width transport used
+// by validation. Rust can retain const aggregate literals in const contexts.
+fn ea_put_edge(edit w: Slice[u32], at: u32, e: EaSafeAreaInsets) -> unit:
+	facets no_gc
+	w[at]=f32_to_bits(e.top)
+	w[at+1]=f32_to_bits(e.right)
+	w[at+2]=f32_to_bits(e.bottom)
+	w[at+3]=f32_to_bits(e.left)
+
+fn ea_put_rect(edit w: Slice[u32], at: u32, r: EaSegmentRect) -> unit:
+	facets no_gc
+	w[at]=f32_to_bits(r.x)
+	w[at+1]=f32_to_bits(r.y)
+	w[at+2]=f32_to_bits(r.width)
+	w[at+3]=f32_to_bits(r.height)
+
+@export_abi
+pub fn ea_view_default(empty: bool, edit w: Slice[u32]) -> bool:
+	facets no_gc
+	if w.len!=55: return false
+	let s=ea_sample(ea_default_viewport())
+	var env=ea_layout_env(s)
+	if empty: env=ea_default_env()
+	return ea_write_view(env:, font: s.font, preferences: s.preferences, edit w:)
+
+fn ea_write_view(env: EaLayoutEnv, font: f32, preferences: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc
+	let f=env.fold
+	let r=env.regions
+	w[0]=as_u32(f.posture)
+	w[1]=as_u32(f.cols)
+	w[2]=as_u32(f.rows)
+	w[3]=as_u32(f.segment_count)
+	w[4]=0
+	if r.present: w[4]=1
+	w[5]=0
+	if f.separating: w[5]=1
+	w[6]=preferences
+	w[7]=f32_to_bits(env.width)
+	w[8]=f32_to_bits(env.height)
+	w[9]=f32_to_bits(font)
+	let edge=ea_put_edge(edit w:, at: 10, e: env.safe_area)
+	w[14]=f32_to_bits(env.keyboard_height)
+	let a=ea_put_edge(edit w:, at: 15, e: r.a)
+	let b=ea_put_edge(edit w:, at: 19, e: r.b)
+	let c=ea_put_edge(edit w:, at: 23, e: r.c)
+	let d=ea_put_edge(edit w:, at: 27, e: r.d)
+	let e=ea_put_edge(edit w:, at: 31, e: r.e)
+	w[35]=f32_to_bits(f.hinge_x)
+	w[36]=f32_to_bits(f.hinge_w)
+	w[37]=f32_to_bits(f.hinge_y)
+	w[38]=f32_to_bits(f.hinge_h)
+	let ra=ea_put_rect(edit w:, at: 39, r: f.a)
+	let rb=ea_put_rect(edit w:, at: 43, r: f.b)
+	let rc=ea_put_rect(edit w:, at: 47, r: f.c)
+	let rd=ea_put_rect(edit w:, at: 51, r: f.d)
+	return true
+
+fn ea_view_words_valid(w: Slice[u32]) -> bool:
+	facets no_gc
+	if w.len!=55: return false
+	return w[0]<=255 and w[1]<=255 and w[2]<=255 and w[3]<=255
+
+// Runtime projections for the native overlay. Keep inactive region values
+// in a layout copy, even though validation ignores them.
+@export_abi
+pub fn ea_view_project(op: u32, w: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	if not ea_view_words_valid(w) or dst.len!=55: return false
+	if op==0:
+		let r=ea_rect_words(w:, i: 39)
+		let rect=ea_put_rect(edit w: dst, at: 39, r:)
+		return true
+	let v=EaViewport(width: f32_from_bits(w[7]), height: f32_from_bits(w[8]), font: f32_from_bits(w[9]))
+	var s=ea_sample(v)
+	if op==1:
+		s.regions=ea_regions(a: ea_edge_words(w:, i: 15), b: ea_edge_words(w:, i: 19), c: ea_edge_words(w:, i: 23), d: ea_edge_words(w:, i: 27), e: ea_edge_words(w:, i: 31))
+	else if op==3 or op==4:
+		let regions=EaLayoutRegions(present: w[4]!=0, a: ea_edge_words(w:, i: 15), b: ea_edge_words(w:, i: 19), c: ea_edge_words(w:, i: 23), d: ea_edge_words(w:, i: 27), e: ea_edge_words(w:, i: 31))
+		s=EaViewportSample(width: v.width, height: v.height, font: v.font, safe_area: ea_edge_words(w:, i: 10), regions:, keyboard_height: f32_from_bits(w[14]), fold: ea_fold_words(w), preferences: w[6])
+		if op==3: s=ea_sample(ea_viewport(s))
+	else if op!=2: return false
+	return ea_write_view(env: ea_layout_env(s), font: s.font, preferences: s.preferences, edit w: dst)

@@ -1,0 +1,168 @@
+// Scalar probes cover oversized requests without allocating large buffers.
+@export_abi
+pub fn test_ga_extents() -> bool:
+	var m: FixedArray[u64,40]=fixed_new()
+	var s: FixedArray[u64,9]=fixed_new()
+	if ga_room(buses: 0, commands: 0, ticks: 0, frames: 2147483648, edit sizes: s.as_mut_slice())!=0: return false
+	if ga_room(buses: 2, commands: 0, ticks: 536870912, frames: 0, edit sizes: s.as_mut_slice())!=0: return false
+	if ga_room(buses: GD_NONE, commands: 0, ticks: GD_NONE, frames: 0, edit sizes: s.as_mut_slice())!=0: return false
+	if ga_room(buses: 1, commands: 134217728, ticks: 1, frames: 1, edit sizes: s.as_mut_slice())!=0: return false
+	if ga_room(buses: 1, commands: 134217727, ticks: 1, frames: 2147483647, edit sizes: s.as_mut_slice())!=9: return false
+	if s[0]!=16460 or s[1]!=512 or s[2]!=4294967264 or s[3]!=4294967294: return false
+	if ga_queue_room(m: m.as_slice(), count: 134217727)!=4294967264: return false
+	m[15]=1
+	if ga_queue_room(m: m.as_slice(), count: 134217727)!=GA_MAX: return false
+	if ga_stream_room(state: m.as_slice(), count: 134217728, edit request: s.as_mut_slice()): return false
+	if ga_wire_room(n: GD_NONE, writing: true)!=GA_MAX or ga_wire_room(n: GD_NONE, writing: false)!=GA_MAX: return false
+	if ga_wire_room(n: 13, writing: false)!=64 or ga_wire_room(n: 1, writing: true)!=144: return false
+	if ga_bank_bytes(buses: 24, sounds: 24, bytes: 8)!=144 or ga_bank_bytes(buses: 0, sounds: 0, bytes: GD_NONE)!=GA_MAX: return false
+	if ga_bank_room(op: 1, used: 0, size: 0, name: 0, samples: 2147483648, edit request: s.as_mut_slice()): return false
+	if ga_bank_room(op: 0, used: 4294967272, size: 0, name: 0, samples: 0, edit request: s.as_mut_slice()): return false
+	if not ga_bank_room(op: 2, used: 24, size: 8, name: 9, samples: 1, edit request: s.as_mut_slice()): return false
+	if s[0]!=24 or s[1]!=8: return false
+	if ga_bank_capacity(0)!=384 or ga_bank_capacity(384)!=768 or ga_bank_capacity(2147483648)!=0: return false
+	if ga_ring_request(2147483647)!=4294967294: return false
+	if ga_bus_query(id: 5, target: 5, index: 0, count: 0)!=463: return false
+	if ga_bus_query(id: 5, target: 5, index: 0, count: 1)!=1: return false
+	return ga_bus_query(id: 5, target: 0, index: 0, count: 1)==0
+
+@export_abi
+pub fn test_ga_command_reasons() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64,16460]=fixed_new()
+	var w: FixedArray[u64,32]=fixed_new()
+	var bank: FixedArray[u64,24]=fixed_new()
+	var e: FixedArray[u64,8]=fixed_new()
+	m[0]=8000
+	m[28]=1
+	m[16448]=60
+	bank[0]=48
+	bank[3]=8000
+	w[1]=160
+	w[2]=8
+	if ga_check_command(m: m.as_slice(), bank: bank.as_slice(), w: w.as_slice(), p: 0, hz: 50, opens: false, edit err: e.as_mut_slice())!=458: return false
+	w[1]=159
+	if ga_check_command(m: m.as_slice(), bank: bank.as_slice(), w: w.as_slice(), p: 0, hz: 50, opens: false, edit err: e.as_mut_slice())!=459: return false
+	w[2]=6
+	w[30]=0x7fc00000
+	if ga_check_command(m: m.as_slice(), bank: bank.as_slice(), w: w.as_slice(), p: 0, hz: 50, opens: false, edit err: e.as_mut_slice())!=483: return false
+	w[2]=0
+	w[23]=1
+	w[24]=0x7f800000
+	if ga_check_command(m: m.as_slice(), bank: bank.as_slice(), w: w.as_slice(), p: 0, hz: 50, opens: false, edit err: e.as_mut_slice())!=464: return false
+	w[9]=48
+	if ga_check_command(m: m.as_slice(), bank: bank.as_slice(), w: w.as_slice(), p: 0, hz: 50, opens: false, edit err: e.as_mut_slice())!=463: return false
+	w[10]=60
+	if ga_check_command(m: m.as_slice(), bank: bank.as_slice(), w: w.as_slice(), p: 0, hz: 50, opens: false, edit err: e.as_mut_slice())!=484: return false
+	w[17]=65536
+	if ga_check_command(m: m.as_slice(), bank: bank.as_slice(), w: w.as_slice(), p: 0, hz: 50, opens: false, edit err: e.as_mut_slice())!=465: return false
+	w[2]=2
+	w[18]=ga_bits(256.0)
+	if ga_check_command(m: m.as_slice(), bank: bank.as_slice(), w: w.as_slice(), p: 0, hz: 50, opens: false, edit err: e.as_mut_slice())!=462: return false
+	w[18]=ga_bits(255.0)
+	w[23]=0
+	return ga_check_command(m: m.as_slice(), bank: bank.as_slice(), w: w.as_slice(), p: 0, hz: 50, opens: false, edit err: e.as_mut_slice())==0
+
+@export_abi
+pub fn test_ga_source_reasons() -> bool:
+	var a: FixedArray[u64,24]=fixed_new()
+	var bytes: FixedArray[u8,160]=fixed_new()
+	for i in 1..<11:
+		let n=ga_sound_reason(code: i, edit dst: bytes.as_mut_slice())
+		if n==0 or n>128: return false
+	if ga_sound_reason(code: 0, edit dst: bytes.as_mut_slice())!=0: return false
+	a[2]=1
+	a[5]=1
+	if ga_source_refusal(a: a.as_slice(), p: 0)!=1: return false
+	a[3]=1
+	if ga_source_refusal(a: a.as_slice(), p: 0)!=2: return false
+	a[5]=3
+	if ga_source_refusal(a: a.as_slice(), p: 0)!=3: return false
+	a[5]=4294967296
+	if ga_source_refusal(a: a.as_slice(), p: 0)!=4: return false
+	a[5]=4294967294
+	if ga_source_refusal(a: a.as_slice(), p: 0)!=0: return false
+	a[1]=1
+	a[10]=ga_bits(2.0)
+	if ga_source_refusal(a: a.as_slice(), p: 0)!=5: return false
+	a[6]=ga_bits(1.0)
+	if ga_source_refusal(a: a.as_slice(), p: 0)!=6: return false
+	a[7]=ga_bits(300.0)
+	if ga_source_refusal(a: a.as_slice(), p: 0)!=7: return false
+	a[10]=ga_bits(1.0)
+	if ga_source_refusal(a: a.as_slice(), p: 0)!=0: return false
+	a[12]=ga_bits(-1.0)
+	if ga_heard_refusal(a: a.as_slice(), p: 0)!=8: return false
+	a[12]=ga_bits(1000000.0)
+	if ga_heard_refusal(a: a.as_slice(), p: 0)!=9: return false
+	a[14]=1
+	if ga_heard_refusal(a: a.as_slice(), p: 0)!=10: return false
+	a[16]=ga_bits(1000000000.0)
+	a[17]=ga_bits(1.0)
+	return ga_heard_refusal(a: a.as_slice(), p: 0)==0
+
+@export_abi
+pub fn test_ga_refusal_order() -> bool:
+	var state: FixedArray[u64,12]=fixed_new()
+	var a: FixedArray[u64,24]=fixed_new()
+	var p: FixedArray[u64,24]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	var pcm: FixedArray[i32,1]=fixed_new()
+	let id=gd_fnv1a(b"x")
+	a[0]=id
+	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 1, used: 24, size: 0, edit err: state.as_mut_slice())!=475: return false
+	p[3]=1
+	p[5]=1
+	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 1, used: 24, size: 0, edit err: state.as_mut_slice())!=477: return false
+	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 0, used: 24, size: 0, edit err: state.as_mut_slice())!=476: return false
+	p[12]=ga_bits(-1.0)
+	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"y", params: p.as_slice(), pcm: pcm.as_slice(), op: 2, used: 24, size: 0, edit err: state.as_mut_slice())!=475: return false
+	p[12]=0
+	p[15]=ga_bits(1.0)
+	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"y", params: p.as_slice(), pcm: pcm.as_slice(), op: 2, used: 24, size: 0, edit err: state.as_mut_slice())!=464: return false
+	p[15]=0
+	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"y", params: p.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: state.as_mut_slice())!=475: return false
+	p[15]=ga_bits(1.0)
+	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: state.as_mut_slice())!=0: return false
+	let init=ga_changes(edit state: state.as_mut_slice(), tick: 0, seed: 0, over: false)
+	if ga_listener(edit state: state.as_mut_slice(), listener: true, instance: false, entity: 4)!=0: return false
+	if ga_listener(edit state: state.as_mut_slice(), listener: true, instance: true, entity: 9)!=480: return false
+	if ga_listener(edit state: state.as_mut_slice(), listener: true, instance: false, entity: 9)!=481: return false
+	return state[6]==4 and state[7]==9
+
+@export_abi
+pub fn test_ga_views() -> bool:
+	var s: FixedArray[u64,12]=fixed_new()
+	var pair: FixedArray[u64,3]=fixed_new()
+	var row: FixedArray[u64,32]=fixed_new()
+	if ga_impact_defaults(edit params: pair.as_mut_slice())!=2 or pair[0]!=ga_bits(0.25) or pair[1]!=48000: return false
+	if ga_command_at(tick: 791, edit stamp: pair.as_mut_slice())!=2 or pair[0]!=791 or pair[1]!=0: return false
+	if ga_offset(known: false, at: 4)!=GA_MAX or ga_offset(known: true, at: 8)!=8: return false
+	s[0]=2
+	s[1]=9
+	s[6]=4
+	if ga_ledger_beyond(s.as_slice())!=9: return false
+	if ga_keys_extent(state: s.as_slice(), available: 2)!=2 or ga_keys_extent(state: s.as_slice(), available: 1)!=GD_NONE: return false
+	if ga_placed_extent(state: s.as_slice(), available: 4)!=4 or ga_placed_extent(state: s.as_slice(), available: 3)!=GD_NONE: return false
+	if ga_seed_stream(edit state: s.as_mut_slice(), seed: 31)!=31 or s[8]!=31: return false
+	if ga_voice_key(instance: false, id: 90, scope: 0, serial: 0, key: b"", edit pair: pair.as_mut_slice())!=0 or pair[0]!=0 or pair[1]!=90: return false
+	if ga_voice_key(instance: true, id: 0, scope: 1, serial: 2, key: b"v", edit pair: pair.as_mut_slice())!=0 or pair[0]!=1 or pair[1]==0: return false
+	if ga_changes(edit state: s.as_mut_slice(), tick: 3, seed: 0, over: true)!=4: return false
+	if ga_look(edit state: s.as_mut_slice(), look: 8, voice: 8, listener: 7, change: 0, exists: true)!=1: return false
+	if ga_query_listener(s: s.as_slice(), edit result: pair.as_mut_slice())!=6 or pair[0]!=1 or pair[1]!=0: return false
+	if not ga_query_place(tag: 1, entity: true) or ga_query_place(tag: 3, entity: true) or ga_query_place(tag: 6, entity: false): return false
+	if ga_declare(edit row: row.as_mut_slice(), tick: s[0], tag: 1, owner: 0, id: 43, pose: pair.as_slice())!=1: return false
+	return row[0]==2 and row[2]==1 and row[4]==43 and row[23]==1 and row[24]==1
+
+@export_abi
+pub fn test_ga_shader_helpers() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let mix=gm_mix_text(edit dst: dst.as_mut_slice())
+	let pose=gm_pose_text(edit dst: dst.as_mut_slice())
+	let ramp=gm_ramp_text(edit dst: dst.as_mut_slice())
+	if mix.status!=0 or pose.status!=0 or ramp.status!=0: return false
+	if ga_bits(gm_ramp_height(rise: 2.0, x: 0.25))!=ga_bits(0.5): return false
+	if ga_bits(gm_exact_lerp(a: 0.0, b: 2.0, t: 0.25))!=ga_bits(0.5): return false
+	if ga_bits(gm_exact_pose_mix(a: 4.0, b: 8.0, t: 0.5))!=ga_bits(6.0): return false
+	return gm_exact_colour(a: 0, b: GD_NONE, t: 0.5)==0x80808080

@@ -1,0 +1,125 @@
+// Fields are opcode, argument, completion, reply, digest, packet.
+// Push uses lane, ticket, logical length, explicit bytes and repeat count.
+fn ch_replay(events: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var nodes: Arena[ChNode]=arena_new(0)
+	var words: Arena[ChWord]=arena_new(0)
+	var s=ch_init()
+	var buf: FixedArray[u8, 4200]=fixed_new()
+	var pos: u32=0
+	var cmd: u32=0
+	var active=false
+	var held: u32=0
+	var reply: u32=0
+	while pos<events.len:
+		let at=pos+1
+		let op=events.read_u32_le(pos)
+		let arg=events.read_u32_le(pos+4)
+		let value=events.read_u32_le(pos+8)
+		let v=events.read_u32_le(pos+12)
+		let hash=events.read_u32_le(pos+16)
+		let packet=events.read_u32_le(pos+20)
+		pos+=24
+		if op==20:
+			for i in 0..<packet:
+				if not ch_push(edit nodes:, edit words:, edit s:, lane: arg, ticket: value+i, length: v, data: events.tail(pos).take(hash)): return at
+			pos+=hash
+			continue
+		if op==21:
+			if not ch_control(edit nodes:, edit words:, edit s:, op: arg): return at
+			continue
+		if not active:
+			cmd=ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)
+			active=true
+		if op>=4:
+			if cmd!=op: return at
+			if op<=8 and s.packet!=as_u64(arg): return at
+			if op<=7:
+				if not ch_copy(nodes:, words:, s:, edit dst: buf.as_mut_slice().take_mut(arg)): return at
+				var h: u32=0
+				for i in 0..<arg:
+					h=(h*%31)+%as_u32(buf[i])
+				if h!=hash: return at
+				reply=v
+			cmd=ch_drive(edit nodes:, edit words:, edit s:, value:, packet: as_u64(packet))
+			continue
+		active=false
+		if cmd==11:
+			held=reply
+			cmd=1
+		if cmd==12: cmd=1
+		if cmd==13:
+			reply=held
+			cmd=3
+		if cmd!=op: return at
+		if cmd==3 and (arg!=s.ticket or value!=reply): return at
+	if active: return 1
+	return 0
+
+pub fn test_ch_private() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[ChNode]=arena_new(0)
+	var words: Arena[ChWord]=arena_new(0)
+	var big: FixedArray[u8, 4096]=fixed_new()
+	var s=ch_init()
+	if ch_push_limit(edit nodes:, edit words:, edit s:, lane: 0, ticket: 1, length: 4096, data: big.as_slice(), limit: 16): return false
+	if ch_count(nodes:, lane: 0)!=0: return false
+	if not ch_push(edit nodes:, edit words:, edit s:, lane: 0, ticket: 1, length: 0, data: b""): return false
+	if not ch_push(edit nodes:, edit words:, edit s:, lane: 2, ticket: 2, length: 0, data: b""): return false
+	if not ch_control(edit nodes:, edit words:, edit s:, op: 2): return false
+	if ch_count(nodes:, lane: 0)!=0 or ch_count(nodes:, lane: 2)!=1: return false
+	if not ch_control(edit nodes:, edit words:, edit s:, op: 1): return false
+	if not s.closing or s.settling: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=5: return false
+	if ch_control(edit nodes:, edit words:, edit s:, op: 0): return false
+	return ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)==3 and s.ticket==2
+
+pub fn test_ch_closing() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[ChNode]=arena_new(0)
+	var words: Arena[ChWord]=arena_new(0)
+	var s=ch_init()
+	if ch_held(s)!=0: return false
+	if not ch_push(edit nodes:, edit words:, edit s:, lane: 1, ticket: 4294967295, length: 1, data: b"q"): return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=6: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 3, packet: 4097)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=11: return false
+	if ch_held(s)!=8589934591: return false
+	if not ch_control(edit nodes:, edit words:, edit s:, op: 1): return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=13: return false
+	if s.ticket!=4294967295 or ch_held(s)!=0: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	return ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)==0
+
+pub fn test_ch_misuse() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[ChNode]=arena_new(0)
+	var words: Arena[ChWord]=arena_new(0)
+	var s=ch_init()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if ch_copy(nodes:, words:, s:, edit dst: dst.as_mut_slice()): return false
+	if ch_push(edit nodes:, edit words:, edit s:, lane: 3, ticket: 1, length: 1, data: b"q"): return false
+	if ch_push(edit nodes:, edit words:, edit s:, lane: 1, ticket: 1, length: 0, data: b"q"): return false
+	if not ch_push(edit nodes:, edit words:, edit s:, lane: 1, ticket: 1, length: 1, data: b"q"): return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=6: return false
+	if ch_copy(nodes:, words:, s:, edit dst: dst.as_mut_slice()): return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=12: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=9: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=2: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=6: return false
+	return ch_drive(edit nodes:, edit words:, edit s:, value: 2, packet: 0)==14
+
+pub fn test_ch_inline_limit() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[ChNode]=arena_new(0)
+	var words: Arena[ChWord]=arena_new(0)
+	var s=ch_init()
+	if ch_push_limit(edit nodes:, edit words:, edit s:, lane: 0, ticket: 1, length: 9, data: b"abcdefghi", limit: 1): return false
+	if words.len!=1 or s.spare!=1 or ch_count(nodes:, lane: 0)!=0: return false
+	if not ch_push_limit(edit nodes:, edit words:, edit s:, lane: 0, ticket: 2, length: 8, data: b"abcdefgh", limit: 1): return false
+	return words.len==1 and s.spare==0 and ch_count(nodes:, lane: 0)==1

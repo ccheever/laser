@@ -1,0 +1,9 @@
+{
+  "name": "mesh-gen",
+  "dir": "mesh-gen",
+  "dependent": "exact-game-storm",
+  "libs": [
+    "exact-game-3d",
+    "exact-game-core"
+  ]
+}

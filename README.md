@@ -141,6 +141,32 @@ parameters with scalar results. The launcher requires Lean and retains runtime
 checks. It needs neither a TypeScript toolchain nor Ibex. Use separate closed
 K modules for script imports.
 
+[observed] Two native K files can [share a plain record](llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
+Put the declaration in a sibling file, even one with no functions.
+
+```text
+// fields.lsrk
+pub record Pair:
+	left: u32
+	right: u32
+```
+
+```text
+// app.lsrk
+from "fields.lsrk" import Pair
+
+pub fn value() -> u32:
+	let p=Pair(left: 1, right: 2)
+	return p.left
+```
+
+Running `laser run app.lsrk --entry value` prints `1`.
+Fields are public, independently constructible, fixed-width integers
+(`u8`, `u32`, `u64`, `i32` or `i64`). Import the type directly in each
+consumer. Keep one declaration of that name in the graph. Keep record
+arguments and results local to the file that implements the call.
+Use private records when values require a checked constructor.
+
 [observed] For large native projects, try [batched proof replay](llp/0034.004-k-frontend-and-incrementality.rfc.md#parallel-source-processing).
 `--batch-lean` allows up to eight simultaneous Lean processes.
 `--batch-lean=N` sets a limit of 1–24, capped by the available CPUs.

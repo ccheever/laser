@@ -1,0 +1,27 @@
+record ChNode:
+	ticket: u32
+	next: u32
+	first: u32
+	length: u32
+
+record ChWord:
+	bits: u64
+	next: u32
+
+record ChState:
+	free: u32
+	spare: u32
+	phase: u32
+	lane: u32
+	ticket: u32
+	packet: u64
+	held: u32
+	holds: bool
+	paid: u32
+	sized: bool
+	settling: bool
+	stopped: bool
+	closing: bool
+	run: u32
+	barrier: u32
+	debt: u32

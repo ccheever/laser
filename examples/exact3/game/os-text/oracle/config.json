@@ -1,0 +1,9 @@
+{
+  "name": "os-text",
+  "dir": "os-text",
+  "libs": [
+    "exact-gpu-painter",
+    "exact-game-host"
+  ],
+  "dependent": "chronobounce"
+}

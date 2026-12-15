@@ -1,3 +1,3 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-store/files/src/lib.rs,73,complete,files.lsrk utf8.lsrk,oracle/compare.rs,Explicit provider contract and name continuations
-store/files/tests/interface.rs,59,complete,interface_test.lsrk,oracle/replay.lsrk,Truthful and hidden flush refusals
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/files/src/lib.rs,72,src,complete,3,types.lsrk files.lsrk utf8.lsrk,K request and response protocols plus both name helpers. Rust keeps host trait declarations and performs host calls.
+store/files/tests/interface.rs,58,test,replayed,3,interface_test.lsrk,Truthful and hidden flush refusals

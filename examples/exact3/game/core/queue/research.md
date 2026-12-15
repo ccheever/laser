@@ -1,0 +1,175 @@
+# Queue findings
+
+The first slice checks eight detach and reattach cycles with a busy
+candidate against a harness linked to stock core. The first generation
+and the failed cross-recording restore are observable. The high water
+mark also has a private check. The initial result leaves root movement,
+prefix release and capsule admission open. See evidence.json for Lean
+and replay counts. The ABI uses a flat value for a move request. Shared
+declarations and both explicit build targets still require the ordered
+join (LLP 0041, Parallel handoff).
+
+## Admission and packed log
+
+The observer in oracle/harvest.rs surrounds the pinned input method in
+a scratch tree. On the first run the 25 selected cases yielded 190
+admissions and 51 distinct before and after frames. The check compares
+these with the committed bytes. The unmodified crate also supplies the
+guard and seeded trace streams. The Rust test games decide which opaque
+argument value decodes and whether it requests pause. K orders argument
+handles separately from events. The trace stores a serial and length
+alongside the enqueue tick and event, so the byte usage exposed by the
+API excludes 12 physical bytes per row. Prefix release depends on
+monotone enqueue ticks within one history. Checkpoint restore installs
+the previous prefix before recording resumes.
+
+An initial attempt to include every Content function in a standalone
+queue build failed with LSR0101 unknown type GcResourceSlot and LSR0102
+unknown K function gc_world_new. The group build projects the actual
+declarations it calls from the shared providers. The aggregate uses the
+lead join without projections. No vendor copy or replacement definition
+is needed here.
+
+## Timing and memory
+
+[The paired samples](oracle/paired.csv) measure 256 fresh batches of
+32 pressed events, reading back every row, checking the cursor, dropping
+the guard and checking empty. Simulation setup is outside the timer.
+Both release programs use the same Rust harness and counting allocator.
+After one warmup, nine alternating pairs gave median times of
+14,620,554 ns stock and 36,666,998 ns with the adapter. The median paired
+ratio was 2.57. A second stock invocation had median ratio 0.50, with
+substantial scheduling noise. Both returned 8192. The Rust allocator saw
+52,736 calls requesting 4,581,376 bytes stock and 113,408 requesting
+12,734,976 bytes through the adapter. These are cumulative requests.
+They exclude stack space and distinguish neither live memory nor peak
+RSS. Encoding the pending press list and materializing tick and tag
+arrays on each insertion are extra costs of this boundary. There is
+no evidence of performance parity.
+
+## Misses
+
+A one-tick mutation of the insertion position survived the initial
+rank check because both ticks landed in the same gap. The added
+adjacent-tick case rejects it. A first Wasm replay failed the Lean
+cutpoint check in the argument reader. The split pause reader and all
+production paths now pass the gate. The first adapter run reported
+`error: Bun 1.3.14 is older than the pinned Bun 1.4.5` and
+`test result: FAILED. 558 passed; 1 failed; 17 ignored` for suite.
+The only failure was every_test_file_is_registered. The runner now
+selects the installed workspace Bun before running Cargo.
+
+The log mutation at line 96 changed the minimum header check from
+`<20` to `<=20`. A torn payload could already be detected, but the
+suite also has to accept a complete 20-byte row when the private
+writer receives an empty payload. The new boundary test and an exact
+copy of the mutation are part of the 32 targeted changes in check.sh.
+A receipt check run during that edit expected 32 while the previous
+suite had 31. The subsequent full replay refused 32 with 75 unchanged
+tests passing. Compiler 2f0700f0 produced identical native archive
+and binding hashes to 378c10b8. Its Wasm output changed and was rebuilt
+and executed separately. Each production target has 136 approved and
+75 residual sites.
+
+## Ownership and scope
+
+The implementation writes the packed rows into a mutable byte loan.
+A row may use the last byte in a loan. The writer reserves space and
+the serial increment before any store. The cursor is a 64-bit high
+water mark shared across leases, including detach and restore. The
+backing loan can hold at most 4,294,967,295 bytes. A native Rust log
+can grow beyond this. Only the arithmetic at this limit was tested.
+Cursor lookup now scans the packed rows, including for the last cursor.
+
+The recording guard has K state and a K transition for every move.
+The physical history pins remain Rust Rc values in the integrated
+test. The adapter is responsible for a move or a drop only on K's
+instruction. The inline test observes both the retained pointer and
+the reference counts through eight detach cycles. The pending vector
+and game values are the larger gap. The open Rust registration can
+decode arguments into Rc<dyn Any> and call an arbitrary content editor.
+A closed game needs schema-specific dispatch and a typed value store
+before this part of sim/inputs.rs can leave Rust. See the lane's
+BLOCKERS.md. The test game codec in replay.lsrk checks the two-field
+normalization rule only. The reader's observed pause values are loans
+from that provider. Poison, game tick, checkpoint, conversion and
+restore outside the queue are exercised by the Rust integration.
+
+The per-case observer surrounds the original Rust method, so it
+cannot independently detect a bad observation of private fields.
+Unmodified Rust linked to the trace and guard programs supplies
+an independent public view. The normalization probe includes the
+eight unmodified input_current tests and an additional case covering
+all four pairs of field values. It includes calls that bypass input.
+The default integrated tests use the stock game registrations, with
+a second held run enabling the opt-in contact tag.
+
+The shared data provider supplies the writer, spans and text checks.
+Events supplies wire reading, press limits, reserved topics, supersession
+and stable insertion. Content supplies the registration check. No local
+substitute for another crate was needed. The ordered join remains part
+of the lead's build contract on 2f0700f0. Record imports would not
+eliminate the aggregate join or any duplicate definition here.
+
+The separate automatic sweep on inputs.lsrk first reported
+`40 seeded, 29 refused, 0 timed out, 11 SURVIVED`. In particular,
+the original observer had two-contact samples without a matching
+held row at that exact tick. The anchors replay now pairs a release
+with both possible held rows from the observed game, and checks torn
+loans on each side. Four new targeted changes cover the sample readers,
+invalid kind and held slot. The five equivalent changes are listed in
+[mutation-survivors.tsv](mutation-survivors.tsv). The supplied-content
+path skips both flags in that file. Changing the other true flags
+would produce a missing-source, missing-start, missing-row or
+missing-content error instead of success.
+
+## Automatic mutation results
+
+The sweep used kmutate's default seed, one job, up to 40 faults per
+file and a Wasm replay built with Lean. The lease policy rejected 40
+of 40 and its state owner 24 of 24. These two runs predate the final
+test additions. The first log sweep rejected 39 of 40. Repeating the
+affected files with all 76 tests rejected 40 of 40 log mutations and
+35 of 40 input mutations. There were no timeouts. The inputs sweep
+exited nonzero with `40 seeded, 35 refused, 0 timed out, 5 SURVIVED`.
+All five matched the documented equivalent changes. Each implementation
+file was checked against its observed source lines. This sample leaves
+other possible mutations untested.
+
+The repository gate passed 22 tests, issue format, and reference checks.
+The separate combined source check passed. The aggregate receipt script
+failed on the Delivery compiler pin before reaching queue, as recorded
+in NOTES.md. The queue evidence script validates the assigned paths,
+line counts, local source links and rung independently.
+
+## Integrated results
+
+On the scratch overlay the unmodified core tests passed 887 with 19
+ignored. This includes 24 assigned cases, including the inline guard
+case. The extra configuration passed all seven held cases and adds
+the one case absent by default. The real replay dependent passed 142
+unit and five integration cases, including long confirmed-log retention
+and rollback. The overlay bypasses both assigned Rust implementations.
+The earlier registration failure occurred in both invocations that had
+already started with Bun 1.3.14. A fresh full invocation on Bun 1.4.5
+passed the registration check and every other enabled case.
+
+The final receipt combines separately run check.sh stages. The Rust
+tests used a cached Cargo target with the identical native archive,
+generated bindings and adapter source verified by byte comparison.
+The replay, stock comparison and observer were rerun, including the
+Wasm execution. A fresh invocation of check.sh creates a new scratch
+directory and runs all stages in sequence. The benchmark and automatic
+mutation sweep are separate commands.
+
+## Compiler audit on 2f0700f0
+
+The production projection checked with zero diagnostics. The duplicate
+scan was empty. There are no f32 expressions, signed 64-bit slices,
+arena budgets or oversized local frames. The largest production array
+is the Events press index with 256 u32 values. The test suite uses
+variable byte needles. The new comparison helper checks the bounds
+before calling eq_at and a private case checks equal, unequal, short
+and out-of-range windows. Calling tail directly on a byte-string literal
+reported LSR0107 unsupported call target in K. Binding the literal first
+worked. The 77 cases passed on all three test arms and Wasm.

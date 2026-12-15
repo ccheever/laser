@@ -1,0 +1,89 @@
+// Return positions for the Rust adapter's borrowed views. No references
+// into an input or an old workspace survive the synchronous call.
+fn rtBorrow(r, key: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let tab=rtFindTab(r: r, name: rtTab(r: r, h: h), h: h)
+  let tabs=rtTabs(r: r, h: h)
+  let s=rtStack(tab: tab, h: h)
+  let positions=rtNew(kind: RT_LIST, edit h: h)
+  let limit7=rtLen(a: s, h: h)
+  for i in 0..<limit7:
+    let p=rtParams(e: rtAt(a: s, i: i, h: h), h: h)
+    if rtLen(a: rtParam(a: p, key: key, h: h), h: h)>0:
+      let ignored10=rtAdd(a: positions, v: rtN(n: i, edit h: h), edit h: h)
+  let a=rtNew(kind: RT_LIST, edit h: h)
+  let ignored12=rtAdd(a: a, v: rtN(n: rtFind(a: tabs, pos: 0, c: tab, h: h), edit h: h), edit h: h)
+  return rtPair(a: a, k: rtN(n: rtLen(a: s, h: h), edit h: h), v: positions, edit h: h)
+
+fn rtNameRefs(t: u32, tabs: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let answer=rtNew(kind: RT_LIST, edit h: h)
+  if tabs:
+    let roots=rtAt(a: t, i: 1, h: h)
+    let limit19=rtLen(a: roots, h: h)
+    for i in 0..<limit19:
+      let ignored20=rtAdd(a: answer, v: rtN(n: rtAt(a: roots, i: i, h: h), edit h: h), edit h: h)
+    return answer
+  let seen=rtNew(kind: RT_LIST, edit h: h)
+  let limit23=rtCount(t: t, h: h)
+  for i in 0..<limit23:
+    let row=rtRow(t: t, i: i, h: h)
+    if rtFlag(a: row, key: b"notfound", h: h): continue
+    let raw=rtGet(a: row, key: b"pattern", h: h)
+    let limit27=rtLen(a: raw, h: h)
+    for j in 0..<limit27:
+      if rtAt(a: raw, i: j, h: h)!=58: continue
+      if j!=0 and rtAt(a: raw, i: j-1, h: h)!=47: continue
+      let end=rtFind(a: raw, pos: j, c: 47, h: h)
+      let name=rtSub(a: raw, lo: j+1, hi: end, edit h: h)
+      if rtHas(a: seen, v: name, h: h): continue
+      let ignored33=rtAdd(a: seen, v: name, edit h: h)
+      let span=rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: rtN(n: i, edit h: h), edit h: h)
+      let ignored35=rtAdd(a: answer, v: rtPair(a: span, k: rtN(n: j+1, edit h: h), v: rtN(n: end, edit h: h), edit h: h), edit h: h)
+  return answer
+
+fn rtExecute(t, req, op, a: u32, checked: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rtIs(a: op, s: b"tab_refs", h: h): return rtNameRefs(t: t, tabs: true, edit h: h)
+  if rtIs(a: op, s: b"name_refs", h: h): return rtNameRefs(t: t, tabs: false, edit h: h)
+  if rtIs(a: op, s: b"lookup", h: h): return rtOptional(i: rtResolve(t: t, url: rtCanonical(a: a, edit h: h), fallback: false, edit h: h), edit h: h)
+  if rtIs(a: op, s: b"publish", h: h):
+    h[6]=t
+    return rtOptional(i: rtAt(a: t, i: 7, h: h), edit h: h)
+  let r=rtRestore(r: rtGet(a: req, key: b"router", h: h), edit h: h)
+  if rtIs(a: op, s: b"borrow", h: h): return rtBorrow(r: r, key: a, edit h: h)
+  if rtIs(a: op, s: b"rects", h: h): return rtRects(req: req, specs: rtGet(a: req, key: b"specs", h: h), edit h: h)
+  if rtIs(a: op, s: b"project", h: h): return rtLayout(req: req, r: r, projected: rtProject(t: t, r: r, req: req, edit h: h), edit h: h)
+  if rtIs(a: op, s: b"layout", h: h): return rtLayout(req: req, r: r, projected: rtGet(a: req, key: b"projected", h: h), edit h: h)
+  if rtIs(a: op, s: b"run", h: h): return rtRun(t: t, req: req, r: r, checked: checked, edit h: h)
+  if rtIs(a: op, s: b"read", h: h): return rtRead(r: r, key: a, edit h: h)
+  if rtIs(a: op, s: b"validate", h: h):
+    let msg=rtValidate(t: t, r: r, edit h: h)
+    if msg==0: return 0
+    return rtError(code: b"", row: RT_NONE, msg: msg, edit h: h)
+  return rtTableRequest(req: req, t: t, op: op, a: a, edit h: h)
+
+fn rtFinish(value: u32, edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if h[5]!=0: return 0
+  let result=rtJson(root: value, edit h: h)
+  let n=rtLen(a: result, h: h)
+  if h[5]!=0 or n>dst.len or result==0: return 0
+  for i in 0..<n:
+    dst[i]=as_u8(rtAt(a: result, i: i, h: h))
+  return n
+
+// Only accept a private, unmodified region from a successful publication.
+// The caller lends a disposable copy. Counts are per request.
+@export_abi
+pub fn route_again(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if h.len<16 or h[6]==0 or h[4]>h.len: return 0
+  let t=h[6]
+  h[8]=0
+  let ignored73=rtSet(a: t, i: 10, v: 0, edit h: h)
+  let req=rtParse(src: src, edit h: h)
+  if h[5]!=0 or h[req]!=RT_MAP: return 0
+  let value=rtExecute(t: t, req: req, op: rtGet(a: req, key: b"op", h: h), a: rtGet(a: req, key: b"arg", h: h), checked: true, edit h: h)
+  h[7]=rtAt(a: t, i: 10, h: h)
+  return rtFinish(value: value, edit dst: dst, edit h: h)

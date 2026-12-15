@@ -1,0 +1,286 @@
+{
+  "package": "exact-game-sound",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 57,
+        "residual": 78
+      },
+      "wasm32": {
+        "approved": 57,
+        "residual": 78
+      }
+    },
+    "2": {
+      "vectors": [
+        "cursor_and_refusal",
+        "stream_loan",
+        "command_capacity",
+        "bank",
+        "history"
+      ],
+      "three_arm": 5,
+      "wasm": 5,
+      "rejected": [
+        "bank",
+        "lost",
+        "world",
+        "drop",
+        "cursor",
+        "ledger",
+        "history",
+        "order",
+        "accept",
+        "pause",
+        "count",
+        "close",
+        "begin",
+        "room"
+      ],
+      "sha256": "04c06826071e89ac30fa639820e189ef5d2ef26f89a736d692f3eb5d159dea3a"
+    },
+    "3": {
+      "exact-game-sound": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-game-audio-player": {
+        "passed": 31,
+        "failed": 0,
+        "ignored": 0
+      }
+    }
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=native64 --json",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=wasm32 --json",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --emit-abi abi",
+      "code": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c abi/port.c -o port.o",
+      "code": 0
+    },
+    {
+      "command": "ar rcs libport.a port.o",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --target=wasm32 -o port.wasm",
+      "code": 0
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked -p exact-game-sound -p exact-game-core -p exact-game-audio -p exact-game-session",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/5a7079ddecbc094b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/14d1bac18f4fefb4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/0a89b301d48b085d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/4fa56ab71df720a8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/debug/libexact_game_audio.rlib --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib --crate-type=rlib --crate-name exact_game_sound $HERE/oracle/adapter/lib.rs -o $OUT/libexact_game_sound.rlib",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/5a7079ddecbc094b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/14d1bac18f4fefb4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/0a89b301d48b085d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/4fa56ab71df720a8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/debug/libexact_game_audio.rlib --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib --extern exact_game_sound=$OUT/libexact_game_sound.rlib -Lnative=$OUT -lstatic=port $HERE/oracle/vectors.rs -o $OUT/through",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/5a7079ddecbc094b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/14d1bac18f4fefb4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/0a89b301d48b085d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/4fa56ab71df720a8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_sound=$CARGO_TARGET_DIR/debug/libexact_game_sound.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/debug/libexact_game_audio.rlib --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib $HERE/oracle/vectors.rs -o $OUT/record",
+      "code": 0
+    },
+    {
+      "command": "./record",
+      "code": 0
+    },
+    {
+      "command": "./through",
+      "code": 0
+    },
+    {
+      "command": "laser test suite.lsrk",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --emit-abi trace",
+      "code": 0
+    },
+    {
+      "command": "clang -O0 -std=c11 -ffp-contract=off trace/count.c -lm -o count",
+      "code": 0
+    },
+    {
+      "command": "./count",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-sound",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-sound",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-audio-player",
+      "code": 0
+    }
+  ],
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "unique_declarations": 48,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "b3ad6183b5849f44a332b5137234f2229f6d7d2a0dfcd933581aac795b38733e",
+  "adapter_vectors_equal": true,
+  "unique_suite_declarations": 53,
+  "runtime_entries": [
+    "snd_copy",
+    "snd_init",
+    "snd_reader",
+    "snd_open",
+    "snd_close",
+    "snd_take",
+    "snd_entry",
+    "snd_accept",
+    "snd_record",
+    "snd_finish",
+    "snd_begin",
+    "snd_room",
+    "snd_batch"
+  ],
+  "stock": {
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0
+  }
+}

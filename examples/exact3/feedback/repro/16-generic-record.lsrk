@@ -1,0 +1,3 @@
+// laser check 16-generic-record.lsrk -> K line 2: expected fn or pub fn.
+record GnShared[T]:
+	value: T

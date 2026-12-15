@@ -20,3 +20,14 @@ for (let p=0; p<cases.length; count++) {
     p+=n;
 }
 console.log('wasm', count, 'cases');
+const stream=readFileSync('scalars.bin');
+assert.equal(stream.length,76000000);
+const rows=new Uint32Array(stream.buffer,stream.byteOffset,stream.length/4);
+mem.set([base+32,3,base+2048,16,0xffffffff]);
+for (let i=0;i<rows.length;i+=19) {
+    mem.set(rows.subarray(i,i+3),8);
+    assert.equal(w.laser_gm_scalars(base,base+8,base+16),0);
+    assert.equal(mem[4],16);
+    for(let j=0;j<16;j++) assert.equal(mem[512+j],rows[i+3+j]);
+}
+console.log('wasm',rows.length/19,'scalar rows');

@@ -1,0 +1,192 @@
+"""Reharvest from the reference, then test only joined K and frozen data."""
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+from replay import replay
+from join import production
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+here = Path(__file__).resolve().parent
+group = here.parent
+core = Path(os.environ.get('HISTORY_CORE', group.parent)).resolve()
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+work = Path(tempfile.mkdtemp(prefix='history', dir=target))
+laser = os.environ['LASER']
+mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
+print(work, flush=True)
+
+
+def run(*cmd, cwd=work, **kwargs):
+    p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, **kwargs)
+    if p.returncode:
+        print(p.stdout[:1200], p.stdout[-500:])
+        raise RuntimeError(cmd)
+    return p.stdout
+
+
+def record():
+    game = Path(os.environ['RUST_TREE']).resolve() / 'game'
+    report = run('cargo', 'build', '--offline', '--locked', '--release', '-p',
+                 'exact-game-core', '--message-format=json', cwd=game)
+    artifacts = [json.loads(row) for row in report.splitlines() if row.startswith('{')]
+    deps = sorted({str(Path(f).parent) for a in artifacts for f in a.get('filenames', [])})
+    shutil.copy(game / 'core/examples/physics_baseline.rs', work)
+    shutil.copy(here / 'record.rs', work)
+    flags = ['--edition=2021', '-O', '-C', 'overflow-checks=yes', '--extern',
+             f'exact_game_core={target}/release/libexact_game_core.rlib',
+             *['-Ldependency=' + d for d in deps]]
+    if mode == 'bench':
+        shutil.copy(here / 'bench.rs', work)
+        run('rustc', *flags, '-Lnative=.', '-lstatic=history', 'bench.rs')
+        print(run('./bench'), end='')
+        sys.exit()
+    if mode != 'record':
+        shutil.copy(here / 'generated.rs', work)
+        run('rustc', *flags, '-Lnative=.', '-lstatic=history', 'generated.rs')
+        generated = int(run('./generated'))
+        assert generated >= 1_000_000
+        (work / 'generated-count').write_text(str(generated))
+        print('Seeded Identity and diagnostic comparisons per entry', generated, flush=True)
+    (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
+                                    (here / 'interruptions.rs').read_text() +
+                                    (here / 'adapter/scenario.rs').read_text())
+    run('rustc', *flags, 'record.rs', '-o', 'record',
+        env=dict(os.environ, CARGO_PKG_NAME='exact-game-core'))
+    (work / 'scenario.txt').write_text(run('./record', 'scenario'))
+    return run('./record')
+
+
+def parity(src):
+    (work / 'tests.lsrk').write_text(src)
+    log = run(laser, 'test', 'tests.lsrk', '--target=native64')
+    print(log[-300:])
+    a, b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed', log).groups()
+    assert a == b and int(a) > 0
+    return int(a)
+
+
+def pin(name):
+    if name == 'compiler' and 'K_PIN' in os.environ:
+        return os.environ['K_PIN']
+    if 'KPORT' in os.environ:
+        f = Path(os.environ['KPORT']) / (name + '-pin')
+        if f.exists():
+            return f.read_text().strip()
+    return os.environ[name.upper() + '_PIN']
+
+
+src = production(core, group)
+compiler_hash = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+(work / 'history.lsrk').write_text(src)
+frozen = here / 'vectors.txt'
+if mode == 'replay':
+    parity(src + replay(frozen.read_text()))
+    sys.exit()
+if mode == 'record':
+    frozen.write_text(record())
+    sys.exit()
+assert mode in ('check', 'build', 'bench', 'differential')
+lean = {}
+for arch in ('native64', 'wasm32'):
+    args = ['history.lsrk', '--lean', '--target=' + arch]
+    data = json.loads(run(laser, 'verify', *args, '--json'))
+    assert data['ok'] and data['verification_mode'] == 'lean4' and data['lean_certify_ok']
+    approved = data['lean_approved_sites']
+    lean[arch] = dict(approved=approved, residual=data['lean_total_sites'] - approved)
+    output = ['--emit-abi', 'abi', '--static-lib', 'libhistory.a'] if arch == 'native64' else ['-o', 'history.wasm']
+    run(laser, 'build', *args, '--release', *output)
+print(lean)
+if mode == 'build':
+    sys.exit()
+vectors = record()
+assert vectors == frozen.read_text()
+(work / 'vectors.txt').write_text(vectors)
+wasm = int(run('node', here / 'wasm.mjs'))
+tests = replay(vectors)
+count = parity(src + tests)
+run(laser, 'build', 'tests.lsrk', '--lean', '--release', '--target=wasm32', '-o', 'tests.wasm')
+wasm_replay = int(run('node', here / 'wasm-replay.mjs'))
+assert wasm_replay == count
+print('Wasm replay', wasm_replay, 'production ABI', wasm)
+if mode == 'check':
+    print('Running unmodified core and Drift tests alongside the mutation suite', flush=True)
+    pool = ThreadPoolExecutor(max_workers=1)
+    adapter = pool.submit(run, 'bash', here / 'adapter/test.sh', work)
+mutations = [('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
+             ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
+             ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),
+             ('tag==7: return gd_copy', 'tag==12: return gd_copy'),
+             ('saved==edits', 'saved!=edits'), ('left<=2', 'left<2'),
+             ('if store: return 2', 'if store: return 1'),
+             ('if staged or sealed', 'if staged and sealed'),
+             ('s.edit_serial+=1', 's.edit_serial+=2'),
+             ('job.old.next!=13', 'job.old.next!=12'),
+             ('pins[old.slot]-1', 'pins[old.slot]-0'),
+             ('s.poison=3', 's.poison=0'),
+             ('delivery.through=plan.through', 'delivery.through=0'),
+             ('job.published+=1', 'job.published+=2'),
+             ('folded=folded or paused', 'folded=paused'),
+             ('job.quarantined or h.generation==0', 'job.quarantined and h.generation==0'),
+             ('s.quarantined or s.poison!=1', 's.quarantined and s.poison!=1'),
+             ('if s.fork: return true', 'if true: return true'),
+             ('if i==2: return c.args', 'if i==2: return c.queued'),
+             ('if phase==5 and not recording', 'if phase==5 and recording'),
+             ('if phase==8: return 9', 'if phase==8: return 10'),
+             ('prior: u64) -> u64:\n\tvar serial=prior', 'prior: u64) -> u64:\n\tvar serial: u64=0'),
+             ('if src.len>16: return GcHistoryIdentityRead', 'if src.len>=16: return GcHistoryIdentityRead'),
+             ('if code!=7: r.tag=', 'if code==7: r.tag='),
+             ('if backlog>GC_HISTORY_NONE-n', 'if backlog>=GC_HISTORY_NONE-n'),
+             ('if tick==GC_HISTORY_NONE: return GcHistoryClock', 'if tick!=GC_HISTORY_NONE: return GcHistoryClock')]
+for old, new in mutations:
+    body = src
+    checks = tests
+    assert body.count(old) == 1, old
+    print('Mutating', old, flush=True)
+    (work / 'mutant.lsrk').write_text(body.replace(old, new) + checks)
+    p = subprocess.run([laser, 'test', 'mutant.lsrk'], cwd=work, text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    (work / ('fault' + str(mutations.index((old, new))) + '.log')).write_text(p.stdout)
+    assert p.returncode and 'FAIL test_gc_' in p.stdout, p.stdout[-500:]
+evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc', '--version').strip(),
+                host=platform.platform(), laser_sha256=compiler_hash, source=hashlib.sha256(src.encode()).hexdigest(),
+                rung1=dict(command='laser verify --lean and laser build --lean --release', targets=lean),
+                rung2=dict(command='./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)',
+                           tests=count, vectors=len(vectors.splitlines()), wasm=wasm_replay,
+                           wasm_physics=wasm, mutants=len(mutations),
+                           generated_per_entry=int((work / 'generated-count').read_text())))
+if mode == 'check':
+    integration_log = adapter.result()
+    pool.shutdown()
+    print(integration_log)
+    assert 'adapter physics ' + str(wasm) in integration_log
+    integration = {'physics': wasm, 'command': 'cargo test --offline --locked -p <package> in adapter scratch copy'}
+    entries = (work / 'entries').read_text().splitlines() + ['gc_physics_baseline']
+    rejected = re.findall(r'^Rejected native bypass (\w+)$', integration_log, re.M)
+    assert sorted(entries) == sorted(rejected)
+    integration['bypasses_rejected'] = rejected
+    for package in ('exact-game-core', 'exact-game-drift'):
+        log = (work / (package + '.log')).read_text()
+        totals = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;', log)
+        assert totals
+        integration[package] = dict(passed=sum(int(a) for a, _ in totals),
+                                    ignored=sum(int(b) for _, b in totals))
+    log = (work / 'exact-game-core.log').read_text()
+    integration['edges'] = len(re.findall(r'^test edges::.* \.\.\. ok$', log, re.M))
+    poison = log.split('Running tests/poison.rs', 1)[1].split('test result: ok.', 1)[1]
+    integration['poison'] = int(poison.split()[0])
+    assert integration['edges'] and integration['poison']
+    assert integration['exact-game-core']['passed'] and integration['exact-game-drift']['passed']
+    integration['bun'] = (work / 'bun-version').read_text().strip()
+    evidence['rung3'] = integration
+assert hashlib.sha256(Path(laser).read_bytes()).hexdigest() == compiler_hash
+assert src == production(core, group)
+out = group if mode == 'check' else work
+(out / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')

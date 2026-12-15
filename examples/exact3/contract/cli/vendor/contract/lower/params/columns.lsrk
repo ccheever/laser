@@ -1,0 +1,68 @@
+// Each tuple starts with ("", authored value) for a plain value or
+// ("+", authored value) followed by zero or more (column, CSS) pairs.
+// Dropped shadow lengths produce no column. Retain distinct first uses,
+// including the terminal when present. Results are byte ranges in data.
+@export_abi
+pub fn cl_scale_expanded(data: Slice[u8], edit rows: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(data): return CL_NONE
+  var pos: u32=0
+  var n: u32=0
+  var active=false
+  while pos<data.len:
+    let p=cl_params_pair(data:, pos:)
+    pos=p.end
+    if p.value==p.key:
+      active=false
+    else if p.value-p.key==1 and data[p.key]==43:
+      active=true
+      continue
+    else if not active:
+      return CL_NONE
+    let s=data.tail(p.value).take(p.end-p.value)
+    var duplicate=false
+    let count=n/2
+    for i in 0..<count:
+      let start=rows[i*2]
+      if rows[i*2+1]-start==s.len and data.eq_at(start,s):
+        duplicate=true
+        break
+    if duplicate: continue
+    if rows.len-n<2: return CL_NONE
+    rows[n]=p.value
+    rows[n+1]=p.end
+    n=n+2
+  return n/2
+
+// Keep all matching host names for the first matching tuple. Zero bytes
+// denotes no location. A bare unexpanded value has no host position.
+@export_abi
+pub fn cl_scale_place(data, px: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(data) or not cl_text(px): return CL_NONE
+  var pos: u32=0
+  var tuple=ClRange(start: 0, length: 0)
+  var n: u32=0
+  while pos<data.len:
+    let p=cl_params_pair(data:, pos:)
+    pos=p.end
+    let value=data.tail(p.value).take(p.end-p.value)
+    if p.value==p.key or (p.value-p.key==1 and data[p.key]==43):
+      if n!=0: break
+      tuple=ClRange(start: 0, length: 0)
+      if p.value!=p.key:
+        let r=cl_params_trim(value)
+        tuple=ClRange(start: p.value+r.start, length: r.length)
+      continue
+    if tuple.start==0: return CL_NONE
+    if not cl_same(a: value, b: px): continue
+    if n==0:
+      n=cl_put(edit dst:, pos: n, part: b"on ")
+    else:
+      n=cl_put(edit dst:, pos: n, part: b", ")
+    n=cl_put(edit dst:, pos: n, part: data.tail(p.key).take(p.value-p.key))
+    if n==CL_NONE: return n
+  if n==0: return 0
+  n=cl_put(edit dst:, pos: n, part: b" (`")
+  n=cl_put(edit dst:, pos: n, part: data.tail(tuple.start).take(tuple.length))
+  return cl_put(edit dst:, pos: n, part: b"`)")

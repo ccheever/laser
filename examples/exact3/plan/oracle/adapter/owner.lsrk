@@ -1,0 +1,113 @@
+owner PlanBridge:
+	buf: Arena[u8]=arena_new(0)
+	state: PlanStrings=PlanStrings(id: 1, epoch: 0, pooled: 0, count: 0)
+	spans: Arena[PlanText]=arena_new(0)
+	owned: Arena[u8]=arena_new(0)
+
+	fn size() -> u32:
+		facets no_gc
+		return plan_writer_len(buf)
+
+	fn empty() -> bool:
+		facets no_gc
+		return plan_writer_is_empty(buf)
+
+	fn append(op: u32, v: u64) -> bool:
+		facets no_gc, fuel
+		if op==1: return plan_writer_u8(edit dst: buf, v: as_u8(v))
+		if op==2: return plan_writer_u16(edit dst: buf, v: as_u32(v))
+		if op==3: return plan_writer_u32(edit dst: buf, v: as_u32(v))
+		if op==4: return plan_writer_i32(edit dst: buf, v: as_i32(as_u32(v)))
+		if op==5: return plan_writer_u64(edit dst: buf, v:)
+		if op==6: return plan_writer_f64(edit dst: buf, v:)
+		return false
+
+	fn write(b: Slice[u8], text: bool) -> bool:
+		facets no_gc, fuel
+		if text: return plan_writer_string(edit dst: buf, s: b)
+		return plan_writer_bytes(edit dst: buf, b:)
+
+	fn extract(edit result: Slice[u8], consume: bool) -> bool:
+		facets no_gc, fuel
+		if consume: return plan_writer_into_vec(edit dst: buf, edit result:)
+		var tmp: Arena[u8]=arena_new(0)
+		if not plan_writer_clone(src: buf, edit dst: tmp): return false
+		return plan_writer_into_vec(edit dst: tmp, edit result:)
+
+	fn decode(data: Slice[u8], pos: u32, lent, nonempty: bool, edit trace: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if trace.len<4: return false
+		var r=plan_reader_new()
+		r.pos=pos
+		let ok=plan_strings_decode(edit pool: state, edit spans:, edit owned:, edit r:, data:, lent:, nonempty:)
+		let error=r.error
+		trace[0]=as_u64(r.pos)
+		trace[1]=as_u64(error.tag)
+		trace[2]=error.x
+		trace[3]=error.y
+		return ok
+
+	fn count() -> u32:
+		facets no_gc
+		return plan_strings_len(state)
+
+	fn none() -> bool:
+		facets no_gc
+		return plan_strings_is_empty(state)
+
+	fn token(namespace: u32) -> u64:
+		facets no_gc
+		var key=state
+		key.id=namespace
+		return plan_strings_identity(key)
+
+	fn byte_count() -> u32:
+		facets no_gc
+		return owned.len
+
+	fn locate(id: u32, edit trace: Slice[u32]) -> bool:
+		facets no_gc
+		if trace.len<3: return false
+		let text=plan_strings_get(pool: state, spans:, id:)
+		if text.len==PLAN_NONE: return false
+		trace[0]=text.offset
+		trace[1]=text.len
+		trace[2]=0
+		if text.lent: trace[2]=1
+		return true
+
+	fn publish(edit payload: Slice[u8]) -> bool:
+		facets no_gc
+		if payload.len!=owned.len: return false
+		for i in 0..<payload.len:
+			payload[i]=owned.at(i)
+		return true
+
+	fn intern(s: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return plan_strings_push(edit pool: state, edit spans:, edit owned:, s:)
+
+	fn replace(data: Slice[u8], id: u32, s: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return plan_strings_set(edit pool: state, edit spans:, edit owned:, data:, id:, s:)
+
+	fn render(data: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		buf.clear()
+		return plan_strings_debug(pool: state, spans:, owned:, data:, edit dst: buf)
+
+	fn pack(edit meta: Slice[u32], edit payload: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return plan_bridge_pack(state:, spans:, owned:, edit meta:, edit payload:)
+
+	fn unpack(data: Slice[u8], meta: Slice[u32], payload: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return plan_bridge_unpack(edit state:, edit spans:, edit owned:, data:, meta:, payload:)
+
+	fn equal(data, loan: Slice[u8], meta: Slice[u32], payload: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		var other=PlanStrings(id: 1, epoch: 0, pooled: 0, count: 0)
+		var ids: Arena[PlanText]=arena_new(0)
+		var bytes: Arena[u8]=arena_new(0)
+		if not plan_bridge_unpack(edit state: other, edit spans: ids, edit owned: bytes, data: loan, meta:, payload:): return false
+		return plan_strings_eq(pool: state, spans:, owned:, data:, other:, src: ids, bytes:, loan:)

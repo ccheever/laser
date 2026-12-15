@@ -1,0 +1,401 @@
+file	line	class	was	became	result	source
+texts/api.lsrk	4	1	op==1	true	refused	if op==1:
+texts/api.lsrk	4	1	op==1	false	refused	if op==1:
+texts/api.lsrk	5	1	not	(removed)	refused	if not plan_utf8(data:, offset: 0, len: data.len): return false
+texts/api.lsrk	5	1	false	true	refused	if not plan_utf8(data:, offset: 0, len: data.len): return false
+texts/api.lsrk	7	1	op==24	true	refused	if op==24: return plan_writer_bytes(edit dst:, b: PLAN_TEXTS_WORDS)
+texts/api.lsrk	7	1	op==24	false	refused	if op==24: return plan_writer_bytes(edit dst:, b: PLAN_TEXTS_WORDS)
+texts/api.lsrk	8	1	op>=18 and op<=23	false	refused	if op>=18 and op<=23: return plan_texts_surface_call(op:, data:, edit r:, edit dst:)
+texts/api.lsrk	9	1	==	!=	refused	if op==17: return plan_texts_audit_call(data:, edit r:, edit dst:)
+texts/api.lsrk	10	1	(op>=10 and op<=16) or op==26	true	refused	if (op>=10 and op<=16) or op==26: return plan_texts_messages(op:, data:, edit r:, edit dst:)
+texts/api.lsrk	10	1	and	or	refused	if (op>=10 and op<=16) or op==26: return plan_texts_messages(op:, data:, edit r:, edit dst:)
+texts/api.lsrk	10	1	==	!=	refused	if (op>=10 and op<=16) or op==26: return plan_texts_messages(op:, data:, edit r:, edit dst:)
+texts/api.lsrk	10	1	<=	<	refused	if (op>=10 and op<=16) or op==26: return plan_texts_messages(op:, data:, edit r:, edit dst:)
+texts/api.lsrk	10	1	>=	>	refused	if (op>=10 and op<=16) or op==26: return plan_texts_messages(op:, data:, edit r:, edit dst:)
+texts/api.lsrk	11	1	<=	<	refused	if op>=6 and op<=9: return plan_texts_locale_call(op:, data:, edit r:, edit dst:)
+texts/api.lsrk	11	1	and	or	refused	if op>=6 and op<=9: return plan_texts_locale_call(op:, data:, edit r:, edit dst:)
+texts/api.lsrk	11	1	op>=6 and op<=9	true	refused	if op>=6 and op<=9: return plan_texts_locale_call(op:, data:, edit r:, edit dst:)
+texts/api.lsrk	13	1	false	true	refused	if plan_sticky_failed(r): return false
+texts/api.lsrk	13	1	plan_sticky_failed(r)	false	refused	if plan_sticky_failed(r): return false
+texts/api.lsrk	14	1	==	!=	refused	if op==2:
+texts/api.lsrk	14	1	op==2	true	refused	if op==2:
+texts/api.lsrk	16	1	>	>=	refused	return valid or dst.len>0
+texts/api.lsrk	16	1	or	and	refused	return valid or dst.len>0
+texts/api.lsrk	17	1	op==3	false	refused	if op==3:
+texts/api.lsrk	17	1	==	!=	refused	if op==3:
+texts/api.lsrk	19	1	not	(removed)	refused	if not plan_placeholders(data:, text:, edit names:): return false
+texts/api.lsrk	19	1	not plan_placeholders(data:, text:, edit names:)	false	refused	if not plan_placeholders(data:, text:, edit names:): return false
+texts/api.lsrk	19	1	not plan_placeholders(data:, text:, edit names:)	true	refused	if not plan_placeholders(data:, text:, edit names:): return false
+texts/api.lsrk	22	1	not plan_writer_u32(edit dst:, v: x.offset-text.offset)	false	refused	if not plan_writer_u32(edit dst:, v: x.offset-text.offset): return false
+texts/api.lsrk	23	1	not	(removed)	refused	if not plan_writer_u32(edit dst:, v: x.len): return false
+texts/api.lsrk	23	1	false	true	refused	if not plan_writer_u32(edit dst:, v: x.len): return false
+texts/api.lsrk	23	1	not plan_writer_u32(edit dst:, v: x.len)	true	refused	if not plan_writer_u32(edit dst:, v: x.len): return false
+texts/api.lsrk	25	1	op==4	false	refused	if op==4:
+texts/api.lsrk	28	1	op==5	false	refused	if op==5:
+texts/api.lsrk	28	1	==	!=	refused	if op==5:
+texts/api.lsrk	38	1	not plan_texts_dispatch(op:, data:, edit r:, edit dst:)	false	refused	if not plan_texts_dispatch(op:, data:, edit r:, edit dst:): return PLAN_NONE
+texts/api.lsrk	39	1	plan_sticky_failed(r)	false	refused	if plan_sticky_failed(r): return PLAN_NONE
+texts/api.lsrk	41	1	n<=result.len	true	refused	if n<=result.len:
+texts/api.lsrk	41	1	n<=result.len	false	refused	if n<=result.len:
+texts/api.lsrk	41	1	<=	<	refused	if n<=result.len:
+texts/api.lsrk	42	1	not plan_writer_into_vec(edit dst:, edit result:)	true	refused	if not plan_writer_into_vec(edit dst:, edit result:): return PLAN_NONE
+texts/audit.lsrk	5	1	<	<=	refused	for i in 0..<n:
+texts/audit.lsrk	7	1	or	and	refused	if plan_sticky_failed(r) or not keys.push(x): return false
+texts/audit.lsrk	16	1	c==0	true	refused	if c==0: return true
+texts/audit.lsrk	17	1	<	<=	SURVIVED	if c<0:
+texts/audit.lsrk	24	1	not	(removed)	refused	if not dst.push(kind): return false
+texts/audit.lsrk	25	1	not	(removed)	refused	if not plan_texts_string(edit dst:, data:, x: locale): return false
+texts/audit.lsrk	29	1	not	(removed)	refused	if not plan_texts_issue(edit dst:, data:, kind: 2, locale:, key:): return false
+texts/audit.lsrk	29	1	not plan_texts_issue(edit dst:, data:, kind: 2, locale:, key:)	true	refused	if not plan_texts_issue(edit dst:, data:, kind: 2, locale:, key:): return false
+texts/audit.lsrk	30	1	not plan_writer_u32(edit dst:, v: err.len)	false	refused	if not plan_writer_u32(edit dst:, v: err.len): return false
+texts/audit.lsrk	31	1	<	<=	refused	for i in 0..<err.len:
+texts/audit.lsrk	32	1	not dst.push(err.at(i))	false	refused	if not dst.push(err.at(i)): return false
+texts/audit.lsrk	41	1	<	<=	refused	for j in 0..<n:
+texts/audit.lsrk	43	1	not	(removed)	refused	if not plan_texts_contains(data:, keys: refs, x: entry.key):
+texts/audit.lsrk	47	1	err.len!=0	true	refused	if err.len!=0:
+texts/audit.lsrk	48	1	false	true	refused	if not plan_texts_invalid(edit dst:, data:, locale: base.name, key: entry.key, err:): return false
+texts/audit.lsrk	49	1	not cache.push(PlanRange(start: PLAN_NONE, len: 0))	false	refused	if not cache.push(PlanRange(start: PLAN_NONE, len: 0)): return false
+texts/audit.lsrk	51	1	not	(removed)	refused	if not plan_compiled_message_referenced_placeholders(data:, msg:, arms:, edit names:): return false
+texts/audit.lsrk	52	1	not cache.push(PlanRange(start: saved.len, len: names.len))	true	refused	if not cache.push(PlanRange(start: saved.len, len: names.len)): return false
+texts/audit.lsrk	52	1	not	(removed)	refused	if not cache.push(PlanRange(start: saved.len, len: names.len)): return false
+texts/audit.lsrk	52	1	not cache.push(PlanRange(start: saved.len, len: names.len))	false	refused	if not cache.push(PlanRange(start: saved.len, len: names.len)): return false
+texts/audit.lsrk	54	1	not	(removed)	refused	if not saved.push(names.at(k)): return false
+texts/audit.lsrk	55	1	true	false	refused	return true
+texts/audit.lsrk	61	1	same	false	refused	if same:
+texts/audit.lsrk	63	1	!=	==	refused	if plan_texts_cmp(data:, x: saved.at(expected.start+i), y: found.at(i))!=0:
+texts/audit.lsrk	68	1	false	true	refused	if not plan_writer_u32(edit dst:, v: count): return false
+texts/audit.lsrk	69	1	<	<=	refused	for i in 0..<count:
+texts/audit.lsrk	79	1	!=	==	refused	if err.len!=0:
+texts/audit.lsrk	80	1	not plan_texts_invalid(edit dst:, data:, locale:, key:, err:)	false	refused	if not plan_texts_invalid(edit dst:, data:, locale:, key:, err:): return false
+texts/audit.lsrk	86	1	and	or	refused	if has_base and plan_texts_contains(data:, keys: labels, x: key):
+texts/audit.lsrk	89	1	plan_texts_cmp(data:, x: a, y: b)==0	true	refused	if plan_texts_cmp(data:, x: a, y: b)==0:
+texts/audit.lsrk	95	1	<	<=	refused	for i in 0..<refs.len:
+texts/audit.lsrk	99	1	not plan_texts_issue(edit dst:, data:, kind: 0, locale: row.name, key:)	false	refused	if not plan_texts_issue(edit dst:, data:, kind: 0, locale: row.name, key:): return false
+texts/audit.lsrk	105	1	!=	==	refused	if b!=PLAN_NONE:
+texts/audit.lsrk	108	1	not plan_texts_translation(data:, base: original, locale: row.name, entry:, has_base: b!=PLAN_NONE, labels:, saved:, expected:, edit dst:)	true	refused	if not plan_texts_translation(data:, base: original, locale: row.name, entry:, has_base: b!=PLAN_NONE, labels:, saved:, expected:, edit dst:): return false
+texts/audit.lsrk	113	1	not plan_texts_issue(edit dst:, data:, kind: 1, locale: row.name, key: entry.key)	true	refused	if not plan_texts_issue(edit dst:, data:, kind: 1, locale: row.name, key: entry.key): return false
+texts/audit.lsrk	124	1	false	true	refused	if not plan_texts_base_entries(data:, base:, entries:, refs:, edit cache:, edit saved:, edit dst:): return false
+texts/audit.lsrk	128	1	not plan_texts_issue(edit dst:, data:, kind: 0, locale:, key:)	false	refused	if not plan_texts_issue(edit dst:, data:, kind: 0, locale:, key:): return false
+texts/audit.lsrk	131	1	j==index	false	refused	if j==index: continue
+texts/audit.lsrk	132	1	not	(removed)	refused	if not plan_texts_catalog(data:, base: texts, row: rows.at(j), entries:, refs:, labels:, cache:, saved:, edit dst:): return false
+texts/audit.lsrk	143	1	not plan_texts_set(data:, edit r:, edit keys: labels)	true	refused	if not plan_texts_set(data:, edit r:, edit keys: labels): return false
+texts/common.lsrk	4	1	true	false	refused	return PlanText(offset: a, len: b-a, lent: true)
+texts/common.lsrk	12	1	not	(removed)	refused	if not plan_sticky_failed(r) and not plan_utf8(data:, offset: x.offset, len: x.len):
+texts/common.lsrk	12	1	not plan_sticky_failed(r) and not plan_utf8(data:, offset: x.offset, len: x.len)	true	refused	if not plan_sticky_failed(r) and not plan_utf8(data:, offset: x.offset, len: x.len):
+texts/common.lsrk	12	1	and	or	refused	if not plan_sticky_failed(r) and not plan_utf8(data:, offset: x.offset, len: x.len):
+texts/common.lsrk	12	1	not plan_sticky_failed(r) and not plan_utf8(data:, offset: x.offset, len: x.len)	false	refused	if not plan_sticky_failed(r) and not plan_utf8(data:, offset: x.offset, len: x.len):
+texts/common.lsrk	21	1	not plan_writer_u32(edit dst:, v: x.len)	false	refused	if not plan_writer_u32(edit dst:, v: x.len): return false
+texts/common.lsrk	21	1	false	true	refused	if not plan_writer_u32(edit dst:, v: x.len): return false
+texts/common.lsrk	21	1	not plan_writer_u32(edit dst:, v: x.len)	true	refused	if not plan_writer_u32(edit dst:, v: x.len): return false
+texts/common.lsrk	30	1	!=	==	refused	if x.len!=s.len: return false
+texts/common.lsrk	30	1	x.len!=s.len	false	SURVIVED	if x.len!=s.len: return false
+texts/common.lsrk	36	1	<=	<	refused	if c>=9 and c<=13: return true
+texts/common.lsrk	36	1	and	or	refused	if c>=9 and c<=13: return true
+texts/common.lsrk	36	1	true	false	refused	if c>=9 and c<=13: return true
+texts/common.lsrk	36	1	>=	>	refused	if c>=9 and c<=13: return true
+texts/common.lsrk	37	1	c>=8192 and c<=8202	true	refused	if c>=8192 and c<=8202: return true
+texts/common.lsrk	37	1	>=	>	refused	if c>=8192 and c<=8202: return true
+texts/common.lsrk	37	1	and	or	refused	if c>=8192 and c<=8202: return true
+texts/common.lsrk	38	1	or	and	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	38	1	==	!=	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	38	1	==	!=	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	38	1	==	!=	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	38	1	==	!=	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	38	1	or	and	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	38	1	or	and	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	38	1	==	!=	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	38	1	or	and	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	38	1	or	and	refused	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+texts/common.lsrk	44	1	!=	==	refused	if plan_texts_space(as_u32(v))!=spaces: break
+texts/common.lsrk	44	1	plan_texts_space(as_u32(v))!=spaces	false	refused	if plan_texts_space(as_u32(v))!=spaces: break
+texts/common.lsrk	50	1	true	false	refused	let start=plan_texts_skip(data:, start: x.offset, end:, spaces: true)
+texts/common.lsrk	53	1	p<end	false	refused	while p<end:
+texts/common.lsrk	56	1	not plan_texts_space(as_u32(v))	true	refused	if not plan_texts_space(as_u32(v)): stop=p
+texts/common.lsrk	56	1	not	(removed)	refused	if not plan_texts_space(as_u32(v)): stop=p
+texts/common.lsrk	60	1	not plan_writer_bytes(edit dst:, b: before)	true	refused	if not plan_writer_bytes(edit dst:, b: before): return false
+texts/common.lsrk	60	1	not	(removed)	refused	if not plan_writer_bytes(edit dst:, b: before): return false
+texts/common.lsrk	60	1	false	true	refused	if not plan_writer_bytes(edit dst:, b: before): return false
+texts/common.lsrk	60	1	not plan_writer_bytes(edit dst:, b: before)	false	refused	if not plan_writer_bytes(edit dst:, b: before): return false
+texts/common.lsrk	61	1	not plan_texts_put(edit dst:, data:, x:)	true	refused	if not plan_texts_put(edit dst:, data:, x:): return false
+texts/common.lsrk	61	1	false	true	refused	if not plan_texts_put(edit dst:, data:, x:): return false
+texts/common.lsrk	61	1	not	(removed)	refused	if not plan_texts_put(edit dst:, data:, x:): return false
+texts/hour.lsrk	3	1	<=	<	refused	if c>=65 and c<=90: return c+32
+texts/hour.lsrk	3	1	c>=65 and c<=90	true	refused	if c>=65 and c<=90: return c+32
+texts/hour.lsrk	3	1	>=	>	refused	if c>=65 and c<=90: return c+32
+texts/hour.lsrk	3	1	c>=65 and c<=90	false	refused	if c>=65 and c<=90: return c+32
+texts/hour.lsrk	3	1	and	or	refused	if c>=65 and c<=90: return c+32
+texts/hour.lsrk	10	1	start<s.len	false	refused	while start<s.len:
+texts/hour.lsrk	10	1	<	<=	SURVIVED	while start<s.len:
+texts/hour.lsrk	12	1	true	false	refused	while true:
+texts/hour.lsrk	12	1	true	false	refused	while true:
+texts/hour.lsrk	13	1	p==s.len	true	refused	if p==s.len: return 0
+texts/hour.lsrk	13	1	==	!=	refused	if p==s.len: return 0
+texts/hour.lsrk	13	1	p==s.len	false	refused	if p==s.len: return 0
+texts/hour.lsrk	14	1	==	!=	refused	if s[p]==45: break
+texts/hour.lsrk	14	1	s[p]==45	true	refused	if s[p]==45: break
+texts/hour.lsrk	14	1	s[p]==45	false	refused	if s[p]==45: break
+texts/hour.lsrk	16	1	==	!=	refused	if p-start==2 and plan_texts_lower(s[start])==104 and plan_texts_lower(s[start+1])==99:
+texts/hour.lsrk	16	1	and	or	refused	if p-start==2 and plan_texts_lower(s[start])==104 and plan_texts_lower(s[start+1])==99:
+texts/hour.lsrk	16	1	p-start==2 and plan_texts_lower(s[start])==104 and plan_texts_lower(s[start+1])==99	false	refused	if p-start==2 and plan_texts_lower(s[start])==104 and plan_texts_lower(s[start+1])==99:
+texts/hour.lsrk	16	1	==	!=	refused	if p-start==2 and plan_texts_lower(s[start])==104 and plan_texts_lower(s[start+1])==99:
+texts/hour.lsrk	16	1	and	or	refused	if p-start==2 and plan_texts_lower(s[start])==104 and plan_texts_lower(s[start+1])==99:
+texts/hour.lsrk	16	1	p-start==2 and plan_texts_lower(s[start])==104 and plan_texts_lower(s[start+1])==99	true	refused	if p-start==2 and plan_texts_lower(s[start])==104 and plan_texts_lower(s[start+1])==99:
+texts/hour.lsrk	17	1	<	<=	refused	if s.len-p<4: return 0
+texts/hour.lsrk	17	1	s.len-p<4	false	refused	if s.len-p<4: return 0
+texts/hour.lsrk	17	1	s.len-p<4	true	refused	if s.len-p<4: return 0
+texts/hour.lsrk	18	1	!=	==	refused	if s.len-p>4 and s[p+4]!=45: return 0
+texts/hour.lsrk	18	1	>	>=	refused	if s.len-p>4 and s[p+4]!=45: return 0
+texts/hour.lsrk	18	1	s.len-p>4 and s[p+4]!=45	true	refused	if s.len-p>4 and s[p+4]!=45: return 0
+texts/hour.lsrk	18	1	and	or	refused	if s.len-p>4 and s[p+4]!=45: return 0
+texts/hour.lsrk	19	1	!=	==	refused	if plan_texts_lower(s[p+1])!=104: return 0
+texts/hour.lsrk	19	1	plan_texts_lower(s[p+1])!=104	false	refused	if plan_texts_lower(s[p+1])!=104: return 0
+texts/hour.lsrk	19	1	plan_texts_lower(s[p+1])!=104	true	refused	if plan_texts_lower(s[p+1])!=104: return 0
+texts/hour.lsrk	20	1	s[p+2]==49 and s[p+3]==50	false	refused	if s[p+2]==49 and s[p+3]==50: return 12
+texts/hour.lsrk	20	1	==	!=	refused	if s[p+2]==49 and s[p+3]==50: return 12
+texts/hour.lsrk	20	1	and	or	refused	if s[p+2]==49 and s[p+3]==50: return 12
+texts/hour.lsrk	20	1	s[p+2]==49 and s[p+3]==50	true	refused	if s[p+2]==49 and s[p+3]==50: return 12
+texts/hour.lsrk	20	1	==	!=	refused	if s[p+2]==49 and s[p+3]==50: return 12
+texts/hour.lsrk	21	1	and	or	refused	if s[p+2]==50 and s[p+3]==51: return 23
+texts/hour.lsrk	21	1	s[p+2]==50 and s[p+3]==51	false	refused	if s[p+2]==50 and s[p+3]==51: return 23
+texts/hour.lsrk	21	1	s[p+2]==50 and s[p+3]==51	true	refused	if s[p+2]==50 and s[p+3]==51: return 23
+texts/hour.lsrk	21	1	==	!=	refused	if s[p+2]==50 and s[p+3]==51: return 23
+texts/locales.lsrk	38	1	not entries.push(PlanTextsEntry(key:, value:))	false	refused	if not entries.push(PlanTextsEntry(key:, value:)): return false
+texts/locales.lsrk	38	1	false	true	refused	if not entries.push(PlanTextsEntry(key:, value:)): return false
+texts/locales.lsrk	43	1	!=	==	refused	if a.len!=b.len: return false
+texts/locales.lsrk	43	1	a.len!=b.len	true	refused	if a.len!=b.len: return false
+texts/locales.lsrk	51	1	fold	true	refused	if fold:
+texts/locales.lsrk	52	1	plan_texts_equal_ci(data:, a: tag, b: row.name)	true	refused	if plan_texts_equal_ci(data:, a: tag, b: row.name): return i
+texts/locales.lsrk	54	1	plan_texts_cmp(data:, x: tag, y: row.name)==0	true	refused	if plan_texts_cmp(data:, x: tag, y: row.name)==0: return i
+texts/locales.lsrk	60	1	true	false	refused	while true:
+texts/locales.lsrk	60	1	true	false	refused	while true:
+texts/locales.lsrk	81	1	<=	<	refused	if plan_texts_cmp(data:, x: row.key, y: key)<=0: base=mid
+texts/locales.lsrk	84	1	==	!=	refused	if plan_texts_cmp(data:, x: candidate.key, y: key)==0: return base
+texts/locales.lsrk	90	1	!=	==	refused	if i!=PLAN_NONE:
+texts/locales.lsrk	93	1	found!=PLAN_NONE	false	refused	if found!=PLAN_NONE: return found
+texts/locales.lsrk	93	1	!=	==	refused	if found!=PLAN_NONE: return found
+texts/locales.lsrk	102	1	data[p]==32	false	refused	if data[p]==32:
+texts/locales.lsrk	106	1	plan_texts_is(data:, x: word, s: b"h12")	true	refused	if plan_texts_is(data:, x: word, s: b"h12"): cycle=12
+texts/locales.lsrk	107	1	plan_texts_is(data:, x: word, s: b"h23")	false	refused	if plan_texts_is(data:, x: word, s: b"h23"): cycle=23
+texts/locales.lsrk	110	1	i==PLAN_NONE	false	refused	if i==PLAN_NONE: return PLAN_NONE
+texts/locales.lsrk	120	1	and	or	refused	if field!=1 and field!=3: e.table=44
+texts/locales.lsrk	130	1	not plan_validate_message(data:, text: entry.value, edit error:)	true	refused	if not plan_validate_message(data:, text: entry.value, edit error:):
+texts/locales.lsrk	131	1	==	!=	refused	if error.len==0: return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+texts/locales.lsrk	133	1	j!=0	false	refused	if j!=0:
+texts/locales.lsrk	142	1	==	!=	refused	if name.len==0 or plan_texts_table(data:, rows:, tag: name, fold: true, count: i)!=PLAN_NONE:
+texts/locales.lsrk	145	1	!=	==	refused	if e.tag!=PLAN_OK: return e
+texts/locales.lsrk	152	1	rows.len!=0	false	refused	if rows.len!=0: return plan_texts_reference(field: 2, row: 0)
+texts/locales.lsrk	152	1	rows.len!=0	true	refused	if rows.len!=0: return plan_texts_reference(field: 2, row: 0)
+texts/locales.lsrk	157	1	fmt.len>0	false	refused	if fmt.len>0: formats+=1
+texts/locales.lsrk	158	1	!=	==	refused	if format.id!=PLAN_NONE:
+texts/locales.lsrk	159	1	or	and	refused	if format.kind!=2 or format.owned or format.late or format.persist or format.id==locale.id or formats!=rows.len or formats==0:
+texts/locales.lsrk	168	1	not plan_texts_tables(edit r:, data:, edit rows:, edit entries:)	true	refused	if not plan_texts_tables(edit r:, data:, edit rows:, edit entries:): return false
+texts/locales.lsrk	173	1	==	!=	refused	if e.tag==PLAN_OK: return true
+texts/locales.lsrk	173	1	e.tag==PLAN_OK	true	refused	if e.tag==PLAN_OK: return true
+texts/locales.lsrk	174	1	e.tag!=PLAN_BAD_REFERENCE	false	refused	if e.tag!=PLAN_BAD_REFERENCE: return false
+texts/locales.lsrk	174	1	!=	==	refused	if e.tag!=PLAN_BAD_REFERENCE: return false
+texts/locales.lsrk	175	1	false	true	refused	if not dst.push(as_u8(e.field)): return false
+texts/locales.lsrk	175	1	not dst.push(as_u8(e.field))	true	refused	if not dst.push(as_u8(e.field)): return false
+texts/locales.lsrk	181	1	==	!=	refused	if op==8:
+texts/locales.lsrk	184	1	==	!=	refused	if op==9: index=plan_format_data(data:, rows:, locale:, edit cycle:)
+texts/locales.lsrk	186	1	==	!=	refused	if op==9 and index!=PLAN_NONE: return dst.push(as_u8(cycle))
+texts/locales.lsrk	186	1	!=	==	refused	if op==9 and index!=PLAN_NONE: return dst.push(as_u8(cycle))
+texts/message.lsrk	24	1	<	<=	refused	if rest.len<2 or data[rest.offset]!=123 or data[stop-1]!=125:
+texts/message.lsrk	29	1	false	true	refused	let b=plan_texts_skip(data:, start: a, end:, spaces: false)
+texts/message.lsrk	30	1	!=	==	refused	if b-a<2 or data[a]!=36:
+texts/message.lsrk	50	1	or	and	refused	if raw.len<2 or data[raw.offset]!=36 or plan_texts_skip(data:, start: raw.offset, end: stop, spaces: false)!=stop:
+texts/message.lsrk	65	1	!=	==	refused	if base_integer(s: t.take(x.len), is_signed: true, edit dst: buf.as_mut_slice())!=0: return false
+texts/message.lsrk	73	1	plan_texts_cmp(data:, x:, y: key.exact)==0	false	refused	if plan_texts_cmp(data:, x:, y: key.exact)==0: return true
+texts/message.lsrk	74	1	false	true	refused	return false
+texts/message.lsrk	92	1	not plan_validate_message(data:, text: pattern, edit error: err)	false	refused	if not plan_validate_message(data:, text: pattern, edit error: err): return err.len!=0
+texts/message.lsrk	92	1	not plan_validate_message(data:, text: pattern, edit error: err)	true	refused	if not plan_validate_message(data:, text: pattern, edit error: err): return err.len!=0
+texts/message.lsrk	94	1	plan_texts_is(data:, x:, s: b"*")	true	refused	if plan_texts_is(data:, x:, s: b"*"):
+texts/message.lsrk	96	1	true	false	refused	wildcard=true
+texts/message.lsrk	123	1	false	true	refused	if not plan_texts_header(data:, edit p:, end:, edit msg:, edit err:): return false
+texts/message.lsrk	123	1	not	(removed)	refused	if not plan_texts_header(data:, edit p:, end:, edit msg:, edit err:): return false
+texts/message.lsrk	130	1	true	false	refused	if err.len!=0: return true
+texts/message.lsrk	139	1	err.len!=0	false	refused	if err.len!=0:
+texts/message.lsrk	142	1	not dst.push(err.at(i))	true	refused	if not dst.push(err.at(i)): return false
+texts/message.lsrk	148	1	not plan_texts_string(edit dst:, data:, x: msg.text_or_selector)	false	refused	if not plan_texts_string(edit dst:, data:, x: msg.text_or_selector): return false
+texts/message.lsrk	152	1	not plan_writer_u32(edit dst:, v: arms.len)	true	refused	if not plan_writer_u32(edit dst:, v: arms.len): return false
+texts/message.lsrk	153	1	<	<=	refused	for i in 0..<arms.len:
+texts/message.lsrk	157	1	and	or	refused	if key.kind==0 and not plan_texts_string(edit dst:, data:, x: key.exact): return false
+texts/message.lsrk	157	1	key.kind==0 and not plan_texts_string(edit dst:, data:, x: key.exact)	true	refused	if key.kind==0 and not plan_texts_string(edit dst:, data:, x: key.exact): return false
+texts/message.lsrk	166	1	tag!=2	false	refused	if tag!=2: return false
+texts/message.lsrk	166	1	tag!=2	true	refused	if tag!=2: return false
+texts/message.lsrk	187	1	plan_texts_number(data:, x:, edit bits:)	true	refused	if plan_texts_number(data:, x:, edit bits:): cat=plan_plural_category(data:, locale:, bits:)
+texts/message.lsrk	193	1	key.kind==0 and plan_texts_cmp(data:, x:, y: key.exact)==0	true	refused	if key.kind==0 and plan_texts_cmp(data:, x:, y: key.exact)==0: return i
+texts/message.lsrk	194	1	key.kind==1 and cat!=255 and key.plural==cat and plural==PLAN_NONE	true	refused	if key.kind==1 and cat!=255 and key.plural==cat and plural==PLAN_NONE: plural=i
+texts/message.lsrk	195	1	==	!=	refused	if key.kind==2 and fallback==PLAN_NONE: fallback=i
+texts/message.lsrk	196	1	plural!=PLAN_NONE	false	refused	if plural!=PLAN_NONE: return plural
+texts/message.lsrk	201	1	msg.is_match	false	refused	if msg.is_match:
+texts/message.lsrk	204	1	plan_reader_u8(edit r:, data:)!=0	false	refused	if plan_reader_u8(edit r:, data:)!=0: raw=plan_texts_input_string(edit r:, data:)
+texts/message.lsrk	207	1	k==PLAN_NONE	true	refused	if k==PLAN_NONE: return dst.push(0)
+texts/message.lsrk	212	1	not	(removed)	refused	if not dst.push(1): return false
+texts/message.lsrk	233	1	<	<=	refused	if j<count and plan_texts_cmp(data:, x:, y: names.at(j))==0: continue
+texts/message.lsrk	235	1	>	>=	refused	while k>j:
+texts/message.lsrk	255	1	op<=14	true	refused	if op<=14:
+texts/message.lsrk	257	1	plan_sticky_failed(r)	false	refused	if plan_sticky_failed(r): return false
+texts/message.lsrk	257	1	false	true	refused	if plan_sticky_failed(r): return false
+texts/message.lsrk	258	1	op==10	false	refused	if op==10:
+texts/message.lsrk	264	1	not plan_compile_message(data:, text:, edit msg:, edit arms:, edit err:)	true	refused	if not plan_compile_message(data:, text:, edit msg:, edit arms:, edit err:): return false
+texts/message.lsrk	273	1	==	!=	refused	return plan_compiled_message_evaluate(select_only: op==26, data:, msg:, arms:, locale:, limit:, edit r:, edit dst:)
+texts/plural.lsrk	8	1	and	or	refused	if locale.len==2 or (locale.len>2 and (data[a+2]==45 or data[a+2]==95)):
+texts/plural.lsrk	11	1	lang==0x6172	true	refused	if lang==0x6172:
+texts/plural.lsrk	12	1	n<=2	false	refused	if n<=2: return as_u32(n)
+texts/plural.lsrk	13	1	hundred>=3 and hundred<=10	true	refused	if hundred>=3 and hundred<=10: return 3
+texts/plural.lsrk	16	1	==	!=	refused	if lang==0x6a61 or lang==0x7a68 or lang==0x6b6f or lang==0x7669 or lang==0x7468 or lang==0x6964 or lang==0x6d73: return 5
+texts/plural.lsrk	16	1	==	!=	refused	if lang==0x6a61 or lang==0x7a68 or lang==0x6b6f or lang==0x7669 or lang==0x7468 or lang==0x6964 or lang==0x6d73: return 5
+texts/plural.lsrk	16	1	or	and	refused	if lang==0x6a61 or lang==0x7a68 or lang==0x6b6f or lang==0x7669 or lang==0x7468 or lang==0x6964 or lang==0x6d73: return 5
+texts/plural.lsrk	20	1	==	!=	refused	if ten==1 and hundred!=11: return 1
+texts/plural.lsrk	20	1	and	or	refused	if ten==1 and hundred!=11: return 1
+texts/plural.lsrk	21	1	>	>=	refused	if ten>=2 and ten<=4 and (hundred<12 or hundred>14): return 3
+texts/plural.lsrk	21	1	and	or	refused	if ten>=2 and ten<=4 and (hundred<12 or hundred>14): return 3
+texts/plural.lsrk	21	1	ten>=2 and ten<=4 and (hundred<12 or hundred>14)	true	refused	if ten>=2 and ten<=4 and (hundred<12 or hundred>14): return 3
+texts/plural.lsrk	27	1	plan_texts_is(data:, x:, s: b"zero")	false	refused	if plan_texts_is(data:, x:, s: b"zero"): return 0
+texts/plural.lsrk	30	1	plan_texts_is(data:, x:, s: b"few")	true	refused	if plan_texts_is(data:, x:, s: b"few"): return 3
+texts/plural.lsrk	31	1	plan_texts_is(data:, x:, s: b"many")	false	refused	if plan_texts_is(data:, x:, s: b"many"): return 4
+texts/plural.lsrk	37	1	span==0	false	refused	if span==0: return false
+texts/plural.lsrk	45	1	==	!=	refused	if x==101: b=169
+texts/plural.lsrk	46	1	x==105	false	refused	if x==105: b=173
+texts/plural.lsrk	46	1	==	!=	refused	if x==105: b=173
+texts/plural.lsrk	47	1	x==111	true	refused	if x==111: b=179
+texts/plural.lsrk	48	1	x==117	false	refused	if x==117: b=186
+texts/plural.lsrk	49	1	!=	==	refused	if b!=0 and c!=x: b-=32
+texts/plural.lsrk	53	1	not dst.push(91)	true	refused	if not dst.push(91): return false
+texts/plural.lsrk	60	1	inside	false	refused	if inside:
+texts/plural.lsrk	61	1	not dst.push(c)	true	refused	if not dst.push(c): return false
+texts/plural.lsrk	64	1	<	<=	refused	if c<128 or c>=192: literal+=1
+texts/plural.lsrk	64	1	c<128 or c>=192	true	refused	if c<128 or c>=192: literal+=1
+texts/plural.lsrk	64	1	c<128 or c>=192	false	refused	if c<128 or c>=192: literal+=1
+texts/plural.lsrk	66	1	accent==0	true	refused	if accent==0:
+texts/plural.lsrk	67	1	false	true	refused	if not dst.push(c): return false
+texts/plural.lsrk	72	1	and	or	refused	if extra>0 and not dst.push(32): return false
+texts/plural.lsrk	72	1	>	>=	refused	if extra>0 and not dst.push(32): return false
+texts/plural.lsrk	73	1	<	<=	refused	for j in 0..<extra:
+texts/plural.lsrk	74	1	j%2==0	true	refused	if j%2==0:
+texts/plural.lsrk	74	1	j%2==0	false	refused	if j%2==0:
+texts/plural.lsrk	75	1	false	true	refused	if not dst.push(194): return false
+texts/plural.lsrk	76	1	not dst.push(183)	false	refused	if not dst.push(183): return false
+texts/plural.lsrk	78	1	not dst.push(120)	true	refused	if not dst.push(120): return false
+texts/plural.lsrk	78	1	not	(removed)	refused	if not dst.push(120): return false
+texts/plural.lsrk	78	1	not dst.push(120)	false	refused	if not dst.push(120): return false
+texts/requests.lsrk	10	1	>	>=	refused	if count>0x7ffffffffffffffd: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	10	1	count>0x7ffffffffffffffd	false	refused	if count>0x7ffffffffffffffd: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	10	1	count>0x7ffffffffffffffd	true	refused	if count>0x7ffffffffffffffd: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	11	1	pc==0	true	refused	if pc==0: return 1
+texts/requests.lsrk	11	1	pc==0	false	refused	if pc==0: return 1
+texts/requests.lsrk	11	1	==	!=	refused	if pc==0: return 1
+texts/requests.lsrk	12	1	pc==1	true	refused	if pc==1: return 2
+texts/requests.lsrk	12	1	==	!=	refused	if pc==1: return 2
+texts/requests.lsrk	12	1	pc==1	false	refused	if pc==1: return 2
+texts/requests.lsrk	13	1	pc>count*2+3	true	refused	if pc>count*2+3:
+texts/requests.lsrk	13	1	pc>count*2+3	false	refused	if pc>count*2+3:
+texts/requests.lsrk	13	1	>	>=	refused	if pc>count*2+3:
+texts/requests.lsrk	14	1	!=	==	refused	if at!=limit and limit!=PLAN_TEXTS_UNSIZED: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	14	1	at!=limit and limit!=PLAN_TEXTS_UNSIZED	true	refused	if at!=limit and limit!=PLAN_TEXTS_UNSIZED: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	14	1	!=	==	refused	if at!=limit and limit!=PLAN_TEXTS_UNSIZED: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	14	1	at!=limit and limit!=PLAN_TEXTS_UNSIZED	false	refused	if at!=limit and limit!=PLAN_TEXTS_UNSIZED: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	16	1	==	!=	refused	if pc%2==0 or pc==count*2+3: return 3
+texts/requests.lsrk	16	1	pc%2==0 or pc==count*2+3	true	refused	if pc%2==0 or pc==count*2+3: return 3
+texts/requests.lsrk	16	1	or	and	refused	if pc%2==0 or pc==count*2+3: return 3
+texts/requests.lsrk	16	1	==	!=	refused	if pc%2==0 or pc==count*2+3: return 3
+texts/requests.lsrk	16	1	pc%2==0 or pc==count*2+3	false	refused	if pc%2==0 or pc==count*2+3: return 3
+texts/requests.lsrk	21	1	at>limit or n>limit-at	false	refused	if at>limit or n>limit-at: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	21	1	>	>=	refused	if at>limit or n>limit-at: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	21	1	or	and	refused	if at>limit or n>limit-at: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	21	1	>	>=	refused	if at>limit or n>limit-at: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	21	1	at>limit or n>limit-at	true	refused	if at>limit or n>limit-at: return PLAN_TEXTS_UNSIZED
+texts/requests.lsrk	30	1	category==0	false	refused	if category==0: return 4
+texts/requests.lsrk	30	1	category==0	true	refused	if category==0: return 4
+texts/requests.lsrk	31	1	==	!=	refused	if category==1: return (4<<32)+7
+texts/requests.lsrk	31	1	category==1	true	refused	if category==1: return (4<<32)+7
+texts/requests.lsrk	32	1	category==2	true	refused	if category==2: return (7<<32)+10
+texts/requests.lsrk	32	1	category==2	false	refused	if category==2: return (7<<32)+10
+texts/requests.lsrk	32	1	==	!=	refused	if category==2: return (7<<32)+10
+texts/requests.lsrk	33	1	category==3	false	refused	if category==3: return (10<<32)+13
+texts/requests.lsrk	33	1	category==3	true	refused	if category==3: return (10<<32)+13
+texts/requests.lsrk	34	1	category==4	false	refused	if category==4: return (13<<32)+17
+texts/requests.lsrk	34	1	category==4	true	refused	if category==4: return (13<<32)+17
+texts/requests.lsrk	35	1	==	!=	refused	if category==5: return (17<<32)+22
+texts/requests.lsrk	35	1	category==5	false	refused	if category==5: return (17<<32)+22
+texts/requests.lsrk	35	1	category==5	true	refused	if category==5: return (17<<32)+22
+texts/strings.lsrk	35	1	data[j]==44	false	refused	if data[j]==44: issue=8
+texts/strings.lsrk	35	1	==	!=	refused	if data[j]==44: issue=8
+texts/strings.lsrk	36	1	data[j]==64 and issue==0	true	refused	if data[j]==64 and issue==0: issue=9
+texts/strings.lsrk	36	1	==	!=	refused	if data[j]==64 and issue==0: issue=9
+texts/strings.lsrk	36	1	==	!=	refused	if data[j]==64 and issue==0: issue=9
+texts/strings.lsrk	37	1	issue!=0	true	refused	if issue!=0: return plan_texts_bad(error: issue, token: empty)
+texts/strings.lsrk	43	1	i>a and (v==45 or (v>=48 and v<=57))	true	refused	if i>a and (v==45 or (v>=48 and v<=57)): continue
+texts/strings.lsrk	43	1	or	and	refused	if i>a and (v==45 or (v>=48 and v<=57)): continue
+texts/strings.lsrk	50	1	==	!=	refused	if at==text.offset:
+texts/strings.lsrk	51	1	true	false	refused	let first=plan_texts_skip(data:, start: at, end:, spaces: true)
+texts/strings.lsrk	53	1	false	true	refused	let stop=plan_texts_skip(data:, start: first, end:, spaces: false)
+texts/strings.lsrk	58	1	or	and	refused	if c==123 or c==125 or c==92 or c==0: break
+texts/strings.lsrk	58	1	==	!=	refused	if c==123 or c==125 or c==92 or c==0: break
+texts/strings.lsrk	62	1	at+1==end	true	refused	if at+1==end: return plan_texts_bad(error: 2, token: empty)
+texts/strings.lsrk	64	1	and	or	refused	if esc!=123 and esc!=125 and esc!=92: return plan_texts_bad(error: 2, token: empty)
+texts/strings.lsrk	64	1	esc!=123 and esc!=125 and esc!=92	false	refused	if esc!=123 and esc!=125 and esc!=92: return plan_texts_bad(error: 2, token: empty)
+texts/strings.lsrk	64	1	!=	==	refused	if esc!=123 and esc!=125 and esc!=92: return plan_texts_bad(error: 2, token: empty)
+texts/strings.lsrk	64	1	!=	==	refused	if esc!=123 and esc!=125 and esc!=92: return plan_texts_bad(error: 2, token: empty)
+texts/strings.lsrk	64	1	!=	==	refused	if esc!=123 and esc!=125 and esc!=92: return plan_texts_bad(error: 2, token: empty)
+texts/strings.lsrk	66	1	!=	==	refused	if data[at]!=123: return plan_texts_bad(error: 3, token: empty)
+texts/strings.lsrk	70	1	==	!=	refused	if p==end: return plan_texts_bad(error: 5, token: empty)
+texts/strings.lsrk	78	1	piece.error!=0	false	refused	if piece.error!=0:
+texts/strings.lsrk	78	1	!=	==	refused	if piece.error!=0:
+texts/strings.lsrk	78	1	piece.error!=0	true	refused	if piece.error!=0:
+texts/strings.lsrk	91	1	<	<=	refused	while at<text.offset+text.len:
+texts/strings.lsrk	95	1	and	or	refused	if name.len!=0 and not names.push(name): return false
+texts/strings.lsrk	112	1	piece.error!=0	false	refused	if piece.error!=0: return dst.push(0)
+texts/strings.lsrk	112	1	piece.error!=0	true	refused	if piece.error!=0: return dst.push(0)
+texts/strings.lsrk	116	1	name.len!=0	true	refused	if name.len!=0:
+texts/strings.lsrk	118	1	plan_reader_u8(edit r:, data:)!=0	true	refused	if plan_reader_u8(edit r:, data:)!=0: x=plan_texts_input_string(edit r:, data:)
+texts/strings.lsrk	120	1	as_u64(x.len)>remaining	false	refused	if as_u64(x.len)>remaining: return dst.push(0)
+texts/strings.lsrk	122	1	false	true	refused	if not pieces.push(x): return false
+texts/strings.lsrk	122	1	not pieces.push(x)	false	refused	if not pieces.push(x): return false
+texts/strings.lsrk	125	1	not plan_texts_put(edit dst:, data:, x: pieces.at(i))	true	refused	if not plan_texts_put(edit dst:, data:, x: pieces.at(i)): return false
+texts/strings.lsrk	132	1	i<0	true	refused	if i<0: return 0
+texts/strings.lsrk	140	1	c==23	true	refused	if c==23: return plan_writer_bytes(edit dst:, b: b" h23")
+texts/strings.lsrk	140	1	==	!=	refused	if c==23: return plan_writer_bytes(edit dst:, b: b" h23")
+texts/strings.lsrk	141	1	true	false	refused	return true
+texts/strings.lsrk	152	1	and	or	refused	if at==0 and not plan_utf8(data:, offset: 0, len: data.len): return 0
+texts/strings.lsrk	159	1	<	<=	refused	while at<data.len:
+texts/surface.lsrk	13	1	not dst.push(0)	true	refused	if not dst.push(0): return false
+texts/surface.lsrk	24	1	slot==0 or slot==PLAN_TEXTS_UNSIZED	true	refused	if slot==0 or slot==PLAN_TEXTS_UNSIZED: return at
+texts/surface.lsrk	38	1	limit>as_u64(PLAN_NONE-mark)	true	refused	if limit>as_u64(PLAN_NONE-mark): return false
+texts/surface.lsrk	44	1	slot==1	true	refused	if slot==1: ok=plan_texts_marker(edit dst:)
+texts/surface.lsrk	47	1	slot>=4 and slot!=PLAN_TEXTS_UNSIZED	false	refused	if slot>=4 and slot!=PLAN_TEXTS_UNSIZED:
+texts/surface.lsrk	54	1	or	and	refused	if x.len==0 or not plan_utf8(data:, offset: x.offset, len: x.len): return false
+texts/surface.lsrk	54	1	x.len==0 or not plan_utf8(data:, offset: x.offset, len: x.len)	false	refused	if x.len==0 or not plan_utf8(data:, offset: x.offset, len: x.len): return false
+texts/surface.lsrk	72	1	n<0	false	SURVIVED	if n<0: return false
+texts/surface.lsrk	88	1	not	(removed)	refused	if not plan_texts_valid_name(data:, x: name, argument:):
+texts/surface.lsrk	94	1	true	false	refused	argument=true
+texts/surface.lsrk	100	1	<	<=	refused	while lo<hi:
+texts/surface.lsrk	113	1	false	true	refused	if plan_texts_cmp(data:, x: fields.at(x.start+j), y: fields.at(y.start+j))!=0: return false
+texts/surface.lsrk	129	1	not rows.push(row)	true	refused	if not rows.push(row): return false
+texts/surface.lsrk	129	1	not rows.push(row)	false	refused	if not rows.push(row): return false
+texts/surface.lsrk	154	1	err.len!=0	false	refused	if err.len!=0: return true
+texts/surface.lsrk	154	1	!=	==	refused	if err.len!=0: return true
+texts/surface.lsrk	156	1	err.len!=0	true	refused	if err.len!=0: return true
+texts/surface.lsrk	156	1	!=	==	refused	if err.len!=0: return true
+texts/surface.lsrk	177	1	other.by_name!=issue.by_name or other.passed!=issue.passed	false	refused	if other.by_name!=issue.by_name or other.passed!=issue.passed: continue
+texts/surface.lsrk	178	1	plan_texts_cmp(data:, x: other.surface, y: issue.surface)!=0	false	refused	if plan_texts_cmp(data:, x: other.surface, y: issue.surface)!=0: continue
+texts/surface.lsrk	178	1	!=	==	refused	if plan_texts_cmp(data:, x: other.surface, y: issue.surface)!=0: continue
+texts/surface.lsrk	208	1	false	true	refused	if not plan_texts_report(data:, edit issues:, issue:): return false
+texts/surface.lsrk	220	1	not	(removed)	refused	return not plan_sticky_failed(r)
+texts/surface.lsrk	226	1	not plan_declared(data:, edit rows:, edit fields:, edit err:)	false	refused	if not plan_declared(data:, edit rows:, edit fields:, edit err:): return false
+texts/surface.lsrk	228	1	not	(removed)	refused	if not dst.push(0): return false
+texts/surface.lsrk	230	1	not dst.push(err.at(i))	false	refused	if not dst.push(err.at(i)): return false
+texts/surface.lsrk	230	1	not dst.push(err.at(i))	true	refused	if not dst.push(err.at(i)): return false
+texts/surface.lsrk	231	1	true	false	refused	return true
+texts/surface.lsrk	237	1	not plan_texts_string(edit dst:, data:, x: row.name)	false	refused	if not plan_texts_string(edit dst:, data:, x: row.name): return false
+texts/surface.lsrk	238	1	false	true	refused	if not plan_writer_u32(edit dst:, v: n): return false
+texts/surface.lsrk	248	1	or	and	refused	if op==18 or op==19:
+texts/surface.lsrk	248	1	==	!=	refused	if op==18 or op==19:
+texts/surface.lsrk	250	1	not plan_texts_set(data:, edit r:, edit keys: fields)	true	refused	if not plan_texts_set(data:, edit r:, edit keys: fields): return false
+texts/surface.lsrk	251	1	op==18	true	refused	if op==18: return plan_writer_u64(edit dst:, v: plan_record_len(surface:, fields:))
+texts/surface.lsrk	257	1	false	true	refused	if not plan_texts_surface_rows(data:, edit r:, edit rows: surfaces, edit fields:): return false
+texts/surface.lsrk	258	1	false	true	refused	if not plan_undeclared(data:, rows:, surfaces:, fields:, edit issues:): return false
+texts/surface.lsrk	261	1	false	true	refused	if not plan_texts_string(edit dst:, data:, x: plan_undeclared_surface(issue)): return false
+texts/surface.lsrk	264	1	false	true	refused	if not plan_texts_string(edit dst:, data:, x: issue.argument): return false
+texts/surface.lsrk	264	1	not plan_texts_string(edit dst:, data:, x: issue.argument)	false	refused	if not plan_texts_string(edit dst:, data:, x: issue.argument): return false
+texts/surface.lsrk	267	1	not plan_writer_u32(edit dst:, v: issue.passed)	true	refused	if not plan_writer_u32(edit dst:, v: issue.passed): return false

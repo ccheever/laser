@@ -8,15 +8,55 @@ use laser_ir::*;
 /// Hash aggregate layouts AND compositional ownership kinds so any payload/ownership edit
 /// invalidates Sunfish CAS even when byte size is unchanged (`LLP 0031.000` Step 16.2).
 pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut String) {
-    for r in &module.records {
-        if public_only && !r.is_pub && !r.export_abi {
+    // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+    // A public signature can depend on a record imported from a third
+    // module. Its declaration and layout are dependencies of every caller.
+    let mut exposed = std::collections::BTreeSet::new();
+    if public_only && module.records.iter().any(|r| r.defining_mod.is_some()) {
+        for f in module.functions.iter().filter(|f| f.is_pub || f.export_abi) {
+            for ty in f
+                .params
+                .iter()
+                .map(|id| f.locals[id.0 as usize].ty)
+                .chain([f.ret_ty])
+            {
+                if let Ty::Record(id) = ty {
+                    exposed.insert(id);
+                }
+            }
+        }
+    }
+    // The provider may list the same direct imports in any order.
+    // Keep private IR in slot order since its instructions use those IDs.
+    let mut records = module.records.iter();
+    let mut shared = Vec::new();
+    if !exposed.is_empty() {
+        shared.extend(
+            module
+                .records
+                .iter()
+                .take_while(|r| r.defining_mod.is_some()),
+        );
+        shared.sort_by_key(|r| (&r.defining_mod, &r.name));
+        records = module.records[shared.len()..].iter();
+    }
+    for r in shared.into_iter().chain(records) {
+        if public_only && !r.is_pub && !r.export_abi && !exposed.contains(&r.id) {
             continue;
+        }
+        if let Some(origin) = &r.defining_mod {
+            let _ = writeln!(out, "from:{origin:?}");
         }
         let _ = writeln!(
             out,
             "rec:{}:{:?}:sz={}:al={}:{:?}",
             r.name, r.layout_kind, r.size, r.align, r.ownership
         );
+        // @ref LLP 0040.001.000#schema-only-revision — the module header
+        // names the provider. ABI visibility alone grants no K imports.
+        if r.is_pub {
+            out.push_str("  public-record\n");
+        }
         for f in &r.fields {
             let _ = writeln!(out, "  f:{}:{:?}:off={}", f.name, f.ty, f.offset);
         }
@@ -147,12 +187,16 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
         }
         IrStmt::While {
             cond,
+            guard_len,
             invariants,
             decreases,
             body,
             ..
         } => {
             out.push_str("while(");
+            if *guard_len != 0 {
+                let _ = write!(out, "guard={guard_len},");
+            }
             hash_pure_canonical(cond, out);
             out.push_str(",inv[");
             for inv in invariants {
@@ -626,3 +670,15 @@ pub(crate) fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
     }
 }
 
+// Numeric slots are internal to a module. The shared K declaration is
+// identified by its defining sibling and the exported name.
+pub(crate) fn public_type(module: &IrModule, ty: Ty, out: &mut String) {
+    if let Ty::Record(id) = ty {
+        let r = module.record(id);
+        if module.closed_calls && (r.is_pub || r.defining_mod.is_some()) {
+            let _ = write!(out, "record({:?},{:?})", r.origin(&module.name), r.name);
+            return;
+        }
+    }
+    let _ = write!(out, "{ty:?}");
+}

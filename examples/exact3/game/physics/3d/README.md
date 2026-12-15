@@ -1,0 +1,111 @@
+# exact-game-physics-3d
+
+Experimental K port. [PLAN](PLAN.md) specifies publication, refusal and
+release. [GROUPS](GROUPS.tsv) names the single writer for each Rust path.
+The table below specifies the intended public surface. Only rows in
+[coverage](coverage.csv) or a group's own coverage with matching evidence
+are implemented. Rust still executes every other body.
+
+## Interface
+
+Function lists in a row use the indicated K prefix plus the unchanged
+Rust name. Fields keep their names unless stated. The generic parameters
+of the Rust tier select the 3D specialization. A returned value belongs
+to the caller. A span, iterator or table view expires with its loan.
+
+| Public Rust item | K counterpart | Owner |
+|---|---|---|
+| Physics3D, Physics3D::owed | P3Physics, p3_owed | World owns one capability, debt and retained workspace per session |
+| Physics3D::take_profile, seed_skip_solver_group (physics_profile) | p3_take_profile, p3_seed_skip_solver_group | Solver counters reset on take, seed local to solver |
+| Tier::{NAME,initialised,reopen,owe}, Capability::{name,checkpoint,checkpoint_cost,restore,save,load,as_any,as_any_mut} | P3_NAME, p3_ tier and capability functions using pc_owed, checked capability handles for Any | Session retains marks and debt, checkpoints retain saved rows, derived caches invalidated on restore |
+| list, register, register_rolling | p3_list, p3_register, p3_register_rolling | Registration owns schema and constructor, rolling adds its own column |
+| initialize, set | p3_initialize, p3_set | World owns resources and keyed rows |
+| StepReport (active_bodies, manifolds, points, support_manifolds, support_points, scalar_visits, changed_manifold_rows, uncertified_prescribed) | P3StepReport | Step returns accepted counts by value |
+| ToolReport (report, work, indices, impacts_over_capacity, batch_setups), tool_report | P3ToolReport, p3_tool_report | Capability retains last accepted tool counters outside saves |
+| step, begin_cold_rebuild, rebuilt_equals | p3_step, p3_begin_cold_rebuild, p3_rebuilt_equals | Step owns attempt, commit writes world, rebuild owns baseline until reconciliation |
+| Mat3Sym, Inertia | P3Sym | Body owns inverse tensor, getter returns central moments |
+| integrate_quat, tangent_basis_3d, mul_vec, world_inv_inertia, solve_2x2_friction | p3_ functions in rotation | Caller values, quaternion refusal before output |
+| ConvexHull3D::seal, TriMesh3D::seal, Shapes3D::seal | P3Hull and p3_hull_seal, P3Mesh and p3_mesh_seal, P3Shapes and p3_shapes_seal | Builder releases rejected vertices and topology, sealed tables retained by resource |
+| TriMesh3D::{topology,triangle_clusters} | p3_mesh_topology, p3_mesh_triangle_clusters | Borrow topology, copy cluster ids into caller buffer |
+| Data::{shape,about,encode,decode}, Named and SavedField for shape types where derived | p3_hull_, p3_mesh_, p3_shapes_ codecs and descriptors | Writer or reader holds cursor. Decode reseals topology. |
+| BodyDef, JointDef, MassProperties (mass, centre, inertia) | PcBodyDefinition, PcJointDefinition, P3MassProperties | Caller values, validated by bodies |
+| spawn_body, body_parts, replace_shape, set_motion, remove_body, apply_force, apply_torque, apply_impulse, mass_properties_of, is_asleep, set_damping, body_of, spawn_joint, set_rolling_resistance | p3_ functions using pc_ tier_authoring | World owns root, child and joint rows, caller borrows part sequence |
+| KinematicMotion, move_kinematic, step_with_pushes | PcPrescription, p3_move_kinematic, p3_step_with_pushes | World owns targets, solver stages pushes through acceptance |
+| query, ray_first, query_counted (debug) | p3_query, p3_ray_first, p3_query_counted using pc_query_ | Caller owns hits and counters, broad borrows index plus edits |
+| mesh_windows::Index::{read,clusters}, mesh_windows::{register,register_rolling} | p3_index_read, p3_index_clusters, p3_windows_register, p3_windows_register_rolling | Window capability owns optional sealed index and per-attempt selection |
+| sources::Kind for TileReceipt, HeightReceipt and Receipt, sources::{register,register_tiles,register_kind,step} | P3Kernel.Sources with receipt tag, p3_sources_ functions | Terrain owns candidate receipts, caller keeps inputs and credit on refusal |
+| sources::* from physics-sources including rigid, tiles, Binding, Budget, Heights, SourceError, SourceMotion, TileEdits, TileWatch, Input, Refusal, HeightObstacles, Kept, LastBinding, Obstacles, Receipt, Records, TileObstacles, SourceKind, Names, Slots, check_binding, Attempt, Revision, at_end, union, windows, FaceQuery, Faces, MaterialPiece, MaterialShape, Scratch, Triangle | Re-export the provider's K surface without renaming when available | Source store owns receipts. Borrowed input and output follow source contracts. |
+| exact_game_physics_core::* including its modules, public macros, constants, types, methods, functions and re-exports | Identity re-export of each mapping in the [physics-core interface table](../core/README.md#interface-and-ownership) | Same provider ownership. No second copy of physics-core state. |
+| physics_spatial example run | p3_run | Example session owns simulation until digest returned |
+
+Clone and Copy of values preserve bits. Default yields the Rust default.
+Equality and Debug on public views compare or render fields in Rust order.
+The Rust reference remains the oracle. The test and adapter line counts
+are separate from ported lines.
+
+## Reproduction
+
+Use the pinned environment from [PORTING](../../../PORTING.md), including
+RUST_TREE pointing to Exact3, CARGO_TARGET_DIR, LASER_CACHE_DIR, LASER,
+LASER_LEAN_CHECK, EXACT3_PIN and K_PIN or LASER_PIN. Run `./check.sh`
+for evidence and `./check.sh bench` for paired samples. The first workload
+is a 2×2 friction solve over a repeated mix of coupled and singular inputs.
+Compare optimized implementations with identical output checks, alternate
+order, report raw nanoseconds and memory per pair. These are baselines
+on a shared host. No production performance decision follows.
+
+The Rust oracle has 506 lines. This includes 325 in vectors.rs and
+turn.rs, 28 in capture.rs, 111 in forward.rs, 7 for the save diagnostic
+and 35 for timing. The two forwarding adapters contain 160 more lines.
+The harness also uses 115 lines of K, 26 of JavaScript and 756 of Python.
+Generated bindings, copied tests and all scaffolding are excluded from
+the port count.
+
+* `./check.sh differential` checks the partition and header import, verifies
+  the library on native64 and Wasm32, harvests and compares the committed
+  Rust vectors, runs the three-arm and Wasm replays, and rejects the
+  specific edits in oracle/mutations.tsv. A separate probe replays every
+  adapter operation with the same vectors and demands a mismatch on an
+  early return from each of the 11 entries. The remaining six inputs
+  target two physics-core functions directly in K.
+* `./check.sh audit` runs just the committed vectors on a fresh Wasm build.
+  `./check.sh mutations` uses that command to evaluate kmutate edits.
+* `./check.sh` runs the full sequence including the original and adapted
+  Cargo suites. Failed assertions stay in evidence and make the command
+  fail even when both outputs agree. The integration workspace replaces
+  just the two source modules in rotation and retains their inline tests.
+  The other groups still execute Rust and receive no integration credit.
+
+Vectors are named, little-endian u32 words in hexadecimal. Float payloads
+match bit for bit including signed zero. NaN is compared by class. A
+quaternion refusal has numeric status 2 and publishes no quaternion.
+The eight original tests in tests/tumble.rs run twice in the comparison.
+For sampling, only the callers in a scratch build redirect Turn::new to
+a recorder. Each case contributes its first two calls and calls 7, 64,
+1,024 and 100,000 where reached. The original tumble.rs computes the
+answers. The independent integration run sends every rotation call to
+K, including those between samples. The unmodified architecture/free.rs
+family is shared by the scenario and inline tests.
+
+Two stock save assertions block rung 3. Both fail in the same way with
+K. The reported compact_save comparison is diagnostic only. It cannot
+turn a failed byte assertion into a pass. See [research](research.md).
+
+The runtime production join is independent of Rust. To print it, run
+`python3 -B oracle/join.py` from this directory.
+
+## Whole-crate integration
+
+Run `./check.sh` at the crate root. It discovers groups in GROUPS.tsv
+order, builds one release module for native and Wasm, tests every
+importable declaration across module boundaries, then runs the rotation
+suite and each landed group's check.sh. A failed group keeps its exit
+status and diagnostic tail in combined.json. Other groups still run.
+A directory missing its production join or check is reported.
+
+`./check.sh joined` runs the same build and group checks with just the
+differential stage for rotation. The independent build and interface
+experiments are available as `./check.sh build-joined` and
+`./check.sh imports`. See [PLAN](PLAN.md) for the integer-only recipe
+and [LEAD-NOTES](LEAD-NOTES.md) for group decisions. These scripts
+do not alter assignments or substitute implementations for absent groups.

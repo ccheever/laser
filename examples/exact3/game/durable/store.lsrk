@@ -1,32 +1,24 @@
-const GD_PARENT_DIRECTORY_FLUSH: u32=1
-const GD_TEMPORARY_WRITE: u32=2
-const GD_FILE_FLUSH: u32=3
-const GD_RENAME: u32=4
-const GD_DIRECTORY_FLUSH: u32=5
-const GD_TRANSACTION_COMPLETE: u32=6
-const GD_DROP: u32=7
-const GD_WRITE_IN_PLACE: u32=1
-const GD_DONE_AT_WRITE: u32=2
-const GD_COMMIT_BUT_ERROR: u32=3
+const GDUR_PARENT_DIRECTORY_FLUSH: u32=1
+const GDUR_TEMPORARY_WRITE: u32=2
+const GDUR_FILE_FLUSH: u32=3
+const GDUR_RENAME: u32=4
+const GDUR_DIRECTORY_FLUSH: u32=5
+const GDUR_TRANSACTION_COMPLETE: u32=6
+const GDUR_DROP: u32=7
+const GDUR_WRITE_IN_PLACE: u32=1
+const GDUR_DONE_AT_WRITE: u32=2
+const GDUR_COMMIT_BUT_ERROR: u32=3
 
-record GdStore:
-	used: u32
-	stop: u32
-	targeted: bool
-	target: u64
-	calls: u64
-	seed: u32
+fn gdur_store() -> GdurStore:
+	return GdurStore(used: 0, stop: 0, targeted: false, target: 0, calls: 0, seed: 0)
 
-fn gd_store() -> GdStore:
-	return GdStore(used: 0, stop: 0, targeted: false, target: 0, calls: 0, seed: 0)
-
-fn gd_stopping(s: GdStore, step: u32) -> GdStore:
+fn gdur_stopping(s: GdurStore, step: u32) -> GdurStore:
 	var r=s
 	r.stop=step
 	r.targeted=false
 	return r
 
-fn gd_stopping_on_call(s: GdStore, step: u32, index: u64) -> GdStore:
+fn gdur_stopping_on_call(s: GdurStore, step: u32, index: u64) -> GdurStore:
 	var r=s
 	r.stop=step
 	r.targeted=true
@@ -34,102 +26,97 @@ fn gd_stopping_on_call(s: GdStore, step: u32, index: u64) -> GdStore:
 	r.calls=0
 	return r
 
-fn gd_seeded(s: GdStore, seed: u32) -> GdStore:
+fn gdur_seeded(s: GdurStore, seed: u32) -> GdurStore:
 	var r=s
 	r.seed=seed
 	return r
 
-fn gd_clone(s: GdStore, data: Slice[u8], edit dst: Slice[u8], edit result: GdStore) -> bool:
+fn gdur_clone(s: GdurStore, data: Slice[u8], edit dst: Slice[u8], edit result: GdurStore) -> bool:
 	facets no_gc, fuel
 	if dst.len<s.used: return false
-	let end=gd_copy(edit dst:, pos: 0, src: data.take(s.used))
+	let end=gdur_copy(edit dst:, pos: 0, src: data.take(s.used))
 	result=s
 	return true
 
-fn gd_reopen(s: GdStore, data: Slice[u8], edit dst: Slice[u8], edit result: GdStore) -> bool:
+fn gdur_reopen(s: GdurStore, data: Slice[u8], edit dst: Slice[u8], edit result: GdurStore) -> bool:
 	facets no_gc, fuel
-	var r=gd_store()
+	var r=gdur_store()
 	r.used=s.used
 	r.seed=s.seed
-	return gd_clone(s: r, data:, edit dst:, edit result:)
+	return gdur_clone(s: r, data:, edit dst:, edit result:)
 
-fn gd_matches(s: GdStore, call: u64) -> bool:
+fn gdur_matches(s: GdurStore, call: u64) -> bool:
 	return not s.targeted or s.target==call
 
-fn gd_save(edit s: GdStore, edit data: Slice[u8], name, bytes: Slice[u8], page: bool) -> u32:
+fn gdur_save(edit s: GdurStore, edit data: Slice[u8], name, bytes: Slice[u8], page: bool) -> u32:
 	facets no_gc, fuel
-	if gd_valid_name(name)!=0: return GD_NAME
+	if gdur_valid_name(name)!=0: return GDUR_NAME
 	let call=s.calls
 	s.calls+=1
-	let active=gd_matches(s:, call:)
+	let active=gdur_matches(s:, call:)
 	var uncertain=false
 	if page:
-		if active and s.stop==GD_TRANSACTION_COMPLETE: return GD_FAULT
+		if active and s.stop==GDUR_TRANSACTION_COMPLETE: return GDUR_FAULT
 	else:
-		if active and s.stop==GD_TEMPORARY_WRITE: return GD_FAULT
-		if s.seed==GD_DONE_AT_WRITE: return 0
-		if s.seed==GD_WRITE_IN_PLACE:
-			let row=gd_find(data:, used: s.used, key: name)
+		if active and s.stop==GDUR_TEMPORARY_WRITE: return GDUR_FAULT
+		if s.seed==GDUR_DONE_AT_WRITE: return 0
+		if s.seed==GDUR_WRITE_IN_PLACE:
+			let row=gdur_find(data:, used: s.used, key: name)
 			var n=row.next-row.value
 			if bytes.len<n: n=bytes.len
-			let end=gd_copy(edit dst: data, pos: row.value, src: bytes.take(n/2))
-		if active and (s.stop==GD_FILE_FLUSH or s.stop==GD_RENAME): return GD_FAULT
-		uncertain=active and s.seed==GD_COMMIT_BUT_ERROR
-		if active and s.stop==GD_DIRECTORY_FLUSH and not uncertain: return GD_FAULT
-	let used=gd_replace(edit data:, used: s.used, key: name, bytes:, deleted: false)
-	if used==0: return GD_QUOTA
+			let end=gdur_copy(edit dst: data, pos: row.value, src: bytes.take(n/2))
+		if active and (s.stop==GDUR_FILE_FLUSH or s.stop==GDUR_RENAME): return GDUR_FAULT
+		uncertain=active and s.seed==GDUR_COMMIT_BUT_ERROR
+		if active and s.stop==GDUR_DIRECTORY_FLUSH and not uncertain: return GDUR_FAULT
+	let used=gdur_replace(edit data:, used: s.used, key: name, bytes:, deleted: false)
+	if used==0: return GDUR_QUOTA
 	s.used=used
-	if uncertain: return GD_FAULT
+	if uncertain: return GDUR_FAULT
 	return 0
 
-fn gd_put(edit s: GdStore, edit data: Slice[u8], name, bytes: Slice[u8]) -> u32:
+fn gdur_put(edit s: GdurStore, edit data: Slice[u8], name, bytes: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	return gd_save(edit s:, edit data:, name:, bytes:, page: false)
+	return gdur_save(edit s:, edit data:, name:, bytes:, page: false)
 
-fn gd_put_page(edit s: GdStore, edit data: Slice[u8], name, bytes: Slice[u8]) -> u32:
+fn gdur_put_page(edit s: GdurStore, edit data: Slice[u8], name, bytes: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	return gd_save(edit s:, edit data:, name:, bytes:, page: true)
+	return gdur_save(edit s:, edit data:, name:, bytes:, page: true)
 
-fn gd_drop(edit s: GdStore, edit data: Slice[u8], name: Slice[u8]) -> u32:
+fn gdur_drop(edit s: GdurStore, edit data: Slice[u8], name: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if gd_valid_name(name)!=0: return GD_NAME
+	if gdur_valid_name(name)!=0: return GDUR_NAME
 	let call=s.calls
 	s.calls+=1
-	if s.stop==GD_DROP and gd_matches(s:, call:): return GD_FAULT
-	let row=gd_find(data:, used: s.used, key: name)
-	s.used=gd_resize(edit data:, used: s.used, start: row.start, end: row.next, size: 0)
+	if s.stop==GDUR_DROP and gdur_matches(s:, call:): return GDUR_FAULT
+	let row=gdur_find(data:, used: s.used, key: name)
+	s.used=gdur_resize(edit data:, used: s.used, start: row.start, end: row.next, size: 0)
 	return 0
 
-record GdRead:
-	status: u32
-	found: bool
-	n: u32
-
-fn gd_get(s: GdStore, data, name: Slice[u8], edit dst: Slice[u8]) -> GdRead:
+fn gdur_get(s: GdurStore, data, name: Slice[u8], edit dst: Slice[u8]) -> GdurRead:
 	facets no_gc, fuel
-	if gd_valid_name(name)!=0: return GdRead(status: GD_NAME, found: false, n: 0)
-	let row=gd_find(data:, used: s.used, key: name)
+	if gdur_valid_name(name)!=0: return GdurRead(status: GDUR_NAME, found: false, n: 0)
+	let row=gdur_find(data:, used: s.used, key: name)
 	let n=row.next-row.value
-	if n>dst.len: return GdRead(status: GD_QUOTA, found: true, n:)
+	if n>dst.len: return GdurRead(status: GDUR_QUOTA, found: true, n:)
 	let tail=data.tail(row.value)
-	let end=gd_copy(edit dst:, pos: 0, src: tail.take(n))
-	return GdRead(status: 0, found: not row.deleted, n:)
+	let end=gdur_copy(edit dst:, pos: 0, src: tail.take(n))
+	return GdurRead(status: 0, found: not row.deleted, n:)
 
 // One byte of length followed by each name. Preflight before publication.
-fn gd_names(s: GdStore, data: Slice[u8], edit dst: Slice[u8]) -> GdRead:
+fn gdur_names(s: GdurStore, data: Slice[u8], edit dst: Slice[u8]) -> GdurRead:
 	facets no_gc, fuel
 	var n: u32=0
 	for pass in 0..<2:
 		var pos: u32=0
 		n=0
 		while pos<s.used:
-			let row=gd_entry(data:, pos:)
+			let row=gdur_entry(data:, pos:)
 			let size=row.value-row.key
 			if pass==1:
 				dst[n]=as_u8(size)
 				let tail=data.tail(row.key)
-				let end=gd_copy(edit dst:, pos: n+1, src: tail.take(size))
+				let end=gdur_copy(edit dst:, pos: n+1, src: tail.take(size))
 			n+=size+1
 			pos=row.next
-		if n>dst.len: return GdRead(status: GD_QUOTA, found: false, n:)
-	return GdRead(status: 0, found: true, n:)
+		if n>dst.len: return GdurRead(status: GDUR_QUOTA, found: false, n:)
+	return GdurRead(status: 0, found: true, n:)

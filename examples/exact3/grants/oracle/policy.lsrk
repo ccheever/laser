@@ -1,0 +1,80 @@
+fn gr_graph_matches(j: Slice[u32],d: Slice[u8],root: u32,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let edges=gr_allowed_imports(j:,root:)
+	var edge=j[edges+2]
+	var p: u32=0
+	while edge!=0:
+		var v=j[edge+2]
+		while v!=0:
+			let name=d.tail(j[edge+4]).take(j[edge+5])
+			let target=d.tail(j[v+6]).take(j[v+7])
+			if p>s.len or s.len-p<name.len+target.len+2: return false
+			if not gr_eq(a: name,b: s.tail(p).take(name.len)): return false
+			p+=name.len+1
+			if not gr_eq(a: target,b: s.tail(p).take(target.len)): return false
+			p+=target.len+1
+			v=j[v+3]
+		edge=j[edge+3]
+	return p==s.len
+
+fn gr_policy_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,2048]=fixed_new()
+	var decoded: FixedArray[u8,2048]=fixed_new()
+	var table: FixedArray[u32,512]=fixed_new()
+	var text: FixedArray[u8,2048]=fixed_new()
+	var result: FixedArray[u8,2048]=fixed_new()
+	let j=nodes.as_mut_slice()
+	let d=decoded.as_mut_slice()
+	let rows=table.as_mut_slice()
+	let t=text.as_mut_slice()
+	let dst=result.as_mut_slice()
+	var state: FixedArray[u32,4]=fixed_new()
+	var work: FixedArray[u8,2048]=fixed_new()
+	var doc=gr_doc()
+	var r: u64=0
+	if id==34:
+		var cursor: FixedArray[u32,3]=fixed_new()
+		let left=gr_typed(source: a,graph: b"[{},{}]",rows:,t:,edit state: cursor.as_mut_slice(),edit j:,edit d:,edit buf: work.as_mut_slice(),edit dst:)
+		if (left>>32)!=0 or not gr_eq(a: z.take(64),b: dst.take(64)): return false
+		let right=gr_typed(source: b,graph: b"[{},{}]",rows:,t:,edit state: cursor.as_mut_slice(),edit j:,edit d:,edit buf: work.as_mut_slice(),edit dst:)
+		if (right>>32)!=0 or not gr_eq(a: z.tail(64).take(64),b: dst.take(64)): return false
+		let delta=gr_diff(j:,d:,before: as_u32(left),after: as_u32(right),rows:,t:,edit dst:)
+		return as_u32(delta>>32)==num and gr_eq(a: z.tail(128),b: dst.take(as_u32(delta)))
+	if id==28:
+		if a.len>=7 and gr_eq(a: a.take(7),b: b"manual:"):
+			let manual=gr_json(s: a.tail(7),edit j:,edit d:,edit doc:)
+			let graph=gr_json(s: b,edit j:,edit d:,edit doc:)
+			let v=gr_resolve(edit j:,d:,root: manual,graph:,edit doc:,rows:,t:,edit dst:)
+			return gr_answer(z:,ok: v==0,s: dst.take(v))
+		r=gr_resolve_policy(source: a,graph_data: b,edit state: state.as_mut_slice(),edit j:,edit d:,edit rows:,edit t:,edit buf: work.as_mut_slice(),edit dst:)
+	else:
+		let split=gr_find(s: a,c: 0)
+		r=gr_resolve_policy(source: a.take(split),graph_data: a.tail(split+1),edit state: state.as_mut_slice(),edit j:,edit d:,edit rows:,edit t:,edit buf: work.as_mut_slice(),edit dst:)
+	if (r>>32)!=0: return id==28 and gr_answer(z:,ok: false,s: dst.take(as_u32(r>>32)))
+	let root=as_u32(r)
+	if id==29:
+		let k=gr_find(s: b,c: 0)
+		return gr_binding(j:,d:,root:,rows:,t:,principal: b.take(k),cap: b.tail(k+1))==(z[0]==1)
+	if id==32:
+		let k=gr_find(s: b,c: 0)
+		let other=gr_resolve_policy(source: b.take(k),graph_data: b.tail(k+1),edit state: state.as_mut_slice(),edit j:,edit d:,edit rows:,edit t:,edit buf: work.as_mut_slice(),edit dst:)
+		if (other>>32)!=0: return false
+		let result_diff=gr_diff(j:,d:,before: root,after: as_u32(other),rows:,t:,edit dst:)
+		return as_u32(result_diff>>32)==num and gr_answer(z:,ok: true,s: dst.take(as_u32(result_diff)))
+	if id==31:
+		var store: FixedArray[u32,256]=fixed_new()
+		let size=b.read_u32_le(0)
+		let count=gr_read_rows(s: b.tail(4),edit rows: store.as_mut_slice())
+		doc=gr_Doc(next: state[0],used: state[1],used_rows: state[2],used_text: state[3],syntax: 0,line: 1,column: 0)
+		let ceiling=gr_json(s: b.tail(4+size),edit j:,edit d:,edit doc:)
+		if ceiling==0: return false
+		let wt=b.tail(4).take(size).tail(4+32*count)
+		let n=gr_ota(j:,d:,root:,ceiling:,rows:,t:,store: store.as_slice(),count:,wt:,edit dst:)
+		return gr_answer(z:,ok: n==0,s: dst.take(n))
+	let digest=dst.take(64)
+	if id==30:
+		let n=gr_verify_load(ibc: b.tail(96),digests: digest,record_bytes: b.take(96),edit dst: work.as_mut_slice())
+		return gr_answer(z:,ok: n==0,s: work.as_slice().take(n))
+	return z.len>=65 and z[0]==1 and gr_eq(a: digest,b: z.tail(1).take(64)) and gr_graph_matches(j:,d:,root:,s: z.tail(65))
+

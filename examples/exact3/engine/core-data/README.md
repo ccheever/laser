@@ -1,0 +1,169 @@
+# Exact core data in K
+
+This is an experimental interface for Exact3 fa6a2bcc. Shipping Rust remains
+the reference. The table specifies destinations, including outstanding work.
+See coverage.csv for implemented behavior and evidence. Names in groups
+expand individually with the stated prefix. Module reexports retain the
+same destination as the original.
+
+| Rust interface | K counterpart | State owner and publication |
+|---|---|---|
+| Lower, Run, DataLink, SOURCES, MEMBER_SOURCES, READS, MEMBER_READS, HTTP_SENDS, MEMBER_HTTP_SENDS, paginated | cd_lower with sends, calls, members and pages bits, cd_paginated | Book owns lowered programs and validated rows. Plan and evaluator lend input and return scope effects. |
+| Demand | evaluator demand tag | Caller lends one observation. |
+| RootReads (cells, derive, after_alias) | CdRoot | Scope lends root dependencies during prepare. |
+| Failure (page_limit, new, unspecified, option, message), Answer | CdFailure, cd_failure_ methods and CdAnswer | Candidate owns report until install. Page limit refuses staging. |
+| FetchRequest, FetchReply, PageReply, FetchLink (request, page, reply, failure) | CdFetchLink with request and completion tags | Fetch provider owns external work. Book owns admission and decode choice. |
+| HttpRequest (method, url, headers, body), HttpWork (target, request, forced, cacheable), IssuedHttp, Call (target, source, args), Issued, Work (Call, Http) | CdHttpRequest, CdHttpWork, CdIssuedHttp, CdCall, CdIssued, CdWork | Book queues immutable payloads and transfers on take. Issued pairs work with capability. |
+| Capability (ticket, record), Target (Resource, Member, Mutation), TicketState (Live, Consumed, Cancelled, Unknown), Events (released, cancelled) | CdCapability, CdTarget, cd_state, CdEvents | Core turn mints records. Book maps tickets and retires them once. |
+| ListChange, Question (Sample, Baked, Family, Pages, Close, Unmount, Reuse, Rejected, Ask), pending, failed, list_changed, page_flags, appended_page, page_lengths | CdChange, CdQuestion, cd_question_ accessors | Question owns a draft until prepare consumes it. |
+| finite, cell, PAGE_CELLS, TYPE_DEPTH, STAND_IN_VALUES, stand_in_fits, same_type | cd_finite, cd_cell, CD_PAGE_CELLS, CD_TYPE_DEPTH, CD_STAND_IN_VALUES, cd_stand_in_fits, cd_same_type | Borrow plan and values. Temporary traversal stacks die on return. |
+| Book, ResourceRows, stand_ins, stand_in, resources, retained_work, member_work | CdBook, CdRows, cd_ methods | Session owns rows and debug counters. Stand-ins are borrowed. |
+| Book.sampled_rows, viewport_sample_mut, surface_rows, replace_terminal_surface, host_fact_rows, replace_window_page, host_facts, replace_host_facts | cd_ methods | Book retains each snapshot until replacement or drop. |
+| Book.enable_accounts, account_seal, note_account_answer | cd_ methods | Session owns seal and last answer. Entropy is external. |
+| Book.due, step_poll, reschedule_poll, set_follow, defer, waiting | cd_ methods | Book combines mutation and poll clocks. |
+| Book.binding, bind, cell, is_current, question_current, failure_readers, failure_message, cause, ask, state, target, is_http, resource_asked, reply_type, decode, body_failure | cd_ methods | Book owns bindings and held arguments. Caller owns the scope and question. |
+| Book.member_answer, indexed_changes, aggregate, failed_family, member_value, members.Edit, Land | cd_ methods, CdEdit, CdLand | Family owns IDs, positions, failure order and lazy aggregate. Settlement owns sparse updates until install. |
+| Book.page_budget, page_answer, page_projections, page_materialized, projected | cd_ methods | Pages owns chunks, cursor generation, outstanding request and lazy aggregate. Charge before continuation. |
+| Book.take_calls, take_http, take_cancelled, take_events, reserve_failure, pending_failures, settled_failures, spent | cd_ methods | Book releases work in issue order and retains refused replies through settlement. |
+| Book.mutations, prepare, install, canonical_encode | cd_ methods | Prepared turn reserves all outputs before publishing. Book discards failed drafts. Encoder owns temporary ticket IDs. |
+| Send (pc, index, source, args), check_arguments, Due (Then, Queue, Timer, Poll, LiveTime), MutationEffects (flags, value, refresh), MutationChanges, flags | CdSend, cd_check_arguments, CdDue, CdEffects, CdMutations, cd_flags | Mutation row owns active and waiting work. Candidate owns deltas and refresh counts. |
+| projection.Costs, length_index, Cache, full_reads, keys, committed, resource_at, KeyCharges, get, record, Landing (cell, keys, append), landing | CdCosts, cd_length_index, CdCache, cd_full_reads, cd_keys, cd_committed, cd_resource_at, CdCharges, cd_charge_get, cd_charge_record, CdLanding, cd_landing | Cache owns committed and deferred views. Landing borrows staged costs. |
+| polls.Entry (resource, ty, period, next_ms, seq, marker, value), Samples (entries), value, due, step, reschedule_live | CdPoll, CdPolls, cd_poll_ methods and cd_beat_after | Sample table owns phase, sequence and replacement values. |
+| terminal_reload.SettledResourceArgs (index, source, args), extract_settled_resources, drain_live_tickets, queued_work_count, set_initial_terminal_surface | CdSettled, cd_ methods | Terminal book lends snapshot and live ticket IDs. Reload owns copies. |
+| terminal_surface.Sample (mode, images, colors, log, printed, seq), Project, project | CdTerminal, cd_terminal_project | Book owns strings. Projection builds a fresh value. |
+| viewport.Sample (points, safe_area, keyboard_height, preferences, fold, ios_accessibility_text_size), with_host_body, resize, from_points, from_env, Project, project | CdViewport, cd_viewport_ methods | Book retains geometry and preference bits. Host lends layout sample. |
+| host_facts.MAX_SURFACE_BYTES, DeliveryFacts, HostFacts, Project, plan_reads_surface, validate_surface_record, is_host_resource, surface_name, project, reads_window, project_with_page, project_page | CD_MAX_SURFACE_BYTES, CdDelivery, CdFacts, cd_host_ methods | Book owns delivery, locales, clocks, activities, page and named surface text. Decoder owns temporary JSON storage. |
+| kept.KEPT_ENTRY_BYTES, KEPT_IMAGE_BYTES, KEPT_VALIDATOR_BYTES, kept_declared, has_kept_declared, fetch_uses_secret, request_key, request_key_scoped, valid_validator, extract_validators, says_no_store, says_vary_star, forbids_keep | CD_ constants, cd_ functions | Borrow plan and headers. Return owned key or validated ranges. |
+| kept.KeptEntry (key, value, etag, last_modified), KeptImage (account_key, entries), for_account, match_resource, match_entry, entry_by_key, remove_resource, update_validators, record, record_with_validators, encode, decode, decode_for_account | CdKeptEntry, CdKeptImage, cd_kept_ methods | Account image owns sorted entries. Decode publishes only after checking the full image. |
+
+Use u32 indices and lengths, u64 byte charges, tickets and generations.
+A trap discards unpublished work with unknown charge. The host never retains
+a slice across a turn. See the reproduction steps below. Harness and adapter lines are excluded from coverage.
+
+## What runs
+
+The table above is the interface plan. Several grouped method names
+describe destinations that still lack a callable K equivalent. Consult
+[coverage.csv](coverage.csv) before using one. Seven sources have a K replacement in the test overlay. Seven
+remain partial. Three Rust test files supply differential inputs.
+The shipping implementation remains Rust. The full crate has no
+rung 3 claim.
+
+| Actual path | What is owned here | What still crosses the boundary |
+|---|---|---|
+| owner.lsrk, due.lsrk, charges.lsrk | A CdBook session allocates deadline nodes and an ordered charge table. K controls growth, mutation and teardown of each arena. | The generated Session allocates the native owner shell. The Rust overlay creates independent sessions for trees and charge tables. |
+| tickets.lsrk, book.lsrk | K indexes sample rows, formats account seals and holds ticket history, a private suffix for staging, cancellation marks, event flags, work IDs and pending refusal rows. install exposes a prefix. discard reverts staged marks and releases the suffix. | An issuing record ID must identify the entire immutable capability, including scope and session. The caller owns this ID mapping and payloads. Drain cancellations between batches. |
+| mutations.lsrk, queue.lsrk | Candidate rows, bounded journal, queued work, correlated request and completion IDs, supersession, deadlines, conclusions and refresh counts. | The caller supplies resolved work and owns the common transaction. On refusal discard the journal, row drafts and staged tickets. Rust still combines rows and invokes FetchLink. |
+| family.lsrk, members.lsrk, sweeps.lsrk | A caller-owned K draft retains stable ordinals, duplicate positions, sparse updates and aggregate handles. K resolves parameters, forwards outer reads by tag and computes producer order. | Scope supplies argument reads and interned scalar keys. The replay uses numeric keys. K has no mutable reference to a Rust family. |
+| pages.lsrk, page_store.lsrk, views.lsrk, projection.lsrk | K resumes gate and query results, tracks cursor generations and charges, recognizes projections and flattens Plan values with retained handles. | Arbitrary item trees, root execution, lazy borrowed views and the common commit remain with Rust. |
+| polls.lsrk, modules.lsrk | A CdPoll arena retains time, marker, period, resource and sequence. K parses substitutes, selects deadlines and regenerates typed values. | The binding packs current editable Entry fields, applies returned mutations and lends the caller’s stored Value at the K-selected index. |
+| fields.lsrk, terminal_surface.lsrk, terminal_reload.lsrk, viewport.lsrk | K builds records from resolved schema loans, handles geometry and old-snapshot replacement, and selects settled resources by ID. | The Book owns external source strings, layout conversion, callback slots and live reload downcasts. |
+| host_facts.lsrk, surface.lsrk | K owns record selection, JSON tree, string and number validation, strict activity projection and default expansion. | Host-supplied facts and the live surface map remain external. Selectors, fields and names must come from a validated plan. |
+| kept.lsrk, image.lsrk, store.lsrk | A K index and byte arena own sorted keys, serialized values and validators. K validates account, membership and types, prints type graphs, hashes declarations and emits images. | K assembles request declarations from Plan tables, names and argument bytes. Typed decode returns an index into the input. It does not restore a public mutable BTreeMap. Old spans survive until arena drop. |
+| lib.lsrk, evaluation.lsrk, plan.lsrk | Failure reports, argument validation, gate and mount transitions, scalar ask choices and type checks. | Rust still owns full lowering, scoped reads, account state, canonical book traversal and the common prepare and install transaction. |
+
+The generated scalar ABI is an internal boundary. The caller must
+validate plan indices, shape ranges, counts and name offsets first.
+Input and edited output must be disjoint. A returned zero size or
+sentinel discards uncommitted bytes. Only consume the returned prefix.
+Keep the borrowed input alive for every span derived from it. A native
+trap discards the draft. No queue or owner loan is exported as an arena.
+
+## Reproduction
+
+Run in this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR set. The lane provides these in lane-env.sh.
+Supply RUST_TREE pointing to the pinned Exact3 checkout for the oracle,
+set EXACT3_PIN and K_PIN (or LASER_PIN) to the corresponding revisions,
+and select Rust 1.100.1. The lane example runs the full check and timings.
+
+```sh
+source "$LANE_ROOT/lane-env.sh"
+export RUST_TREE="$LANE_ROOT/rust"
+./check.sh all
+python3 -B oracle/ratios.py "$CARGO_TARGET_DIR/core-data-oracle"
+```
+
+- `./check.sh build` verifies and builds both release libraries from
+  committed K alone. It does not require a Rust tree or lane variables.
+- `./check.sh` compares regenerated outputs to the committed vectors,
+  checks both libraries, runs the three test arms, seeded mutations,
+  portable Wasm and Rust integration, and writes evidence.json.
+- `./check.sh bench` writes the two paired CSVs. The `all` mode runs
+  benchmarks and checks in one copy. All modes write generated outputs
+  under `$CARGO_TARGET_DIR/core-data-oracle`. The `refresh` mode stages
+  regenerated vectors there for comparison. Copy desired results into
+  the checkout explicitly after reviewing them. Run ratios.py without
+  arguments to analyze the committed CSVs.
+- The scratch tree under CARGO_TARGET_DIR/core-data-oracle is private
+  to one invocation. Cargo runs offline and locked. The check uses
+  temporary Rust probes in a copy, restores the originals before
+  integration, checks test bytes and restores the source on exit.
+
+oracle/join.py concatenates order then hosted. The manifest suffix
+`#ce_rem` selects a whole unmodified evaluator function. The other
+expression handlers require the complete evaluator. The owner joins
+types, due, tickets, charges and owner separately. The portable Wasm
+run uses only the portable test prefix. The vector digest covers all
+text appended to the joined module, including private observations.
+
+The Rust platform probe uses the workspace's locked libm. It checks
+the whitespace predicate for every Unicode scalar and compares floor
+by NaN class or exact bits, including the sign of zero. It also records
+the native math difference in ULP. An empty writable output buffer
+is tested at the generated binding. The test-only budget variants in
+harvest.py constrain one arena at a time and inspect a projection's
+last reference before destruction. They are absent from the libraries.
+
+The integration overlay logs entries to generated bindings at runtime.
+The two original suites, public example replay and private probes have
+separate traces in evidence.json. The dependent only calls cd_failure_new.
+Public examples check generated bytes and private probes check the same
+observations as Rust for tree updates, sweep order, reload and polling.
+The generated session test checks two independently created owner slots.
+The tagged snapshot interfaces assume a validated Plan and the pinned
+native platform. See [research.md](research.md) for the measurement
+limits and open integration work.
+
+## Mutation audit
+
+The check includes the 63 hand-seeded edits in oracle/mutations.tsv.
+The separate kmutate sample uses the copied working directory and the
+committed inputs. Run this in a sourced lane with a scratch TMPDIR.
+
+```sh
+source "$LANE_ROOT/lane-env.sh"
+export TMPDIR="$LANE_ROOT/scratch"
+for f in *.lsrk
+do
+  run='source "$LANE_ROOT/lane-env.sh" && python3 -B oracle/focus.py '"$f"
+  if [ "$f" = owner.lsrk ]; then
+    run='source "$LANE_ROOT/lane-env.sh" && python3 -B oracle/owner_probe.py'
+  fi
+  if [ "$f" = types.lsrk ]; then run="$run due.lsrk"; fi
+  kmutate "$f" --root . --run "$run" --out "$TMPDIR/${f%.lsrk}.tsv"
+done
+python3 -B oracle/recheck.py oracle/mutations/*.tsv
+```
+
+focus.py retains every test calling a function in the file, including
+transitive calls, and its dependencies. A broken clock loop can prevent
+progress. Child processes have a 12-second soft CPU limit and a 16-second
+hard limit. owner_probe.py uses the generated owner binding and checks
+the committed deadline trace. See oracle/mutations/ for the raw rows
+collected while tests were being added. Rerunning kmutate with the
+expanded suite can reject more changes immediately. The recheck command
+applies each initially surviving edit at every matching token position.
+Its output corresponds to oracle/mutation-replay.tsv without the header.
+See mutation-survivors.tsv for the remaining equivalence arguments.
+The owner sample left no survivors. Types contains declarations only.
+
+## Inventory
+
+There are 3,222 lines in 29 local implementation and shared type files.
+The 178 vendored K files are separate. Scaffolding includes 1,203 Rust,
+653 Python and 11 JavaScript lines directly in oracle/, plus 872 Rust
+and 229 Python lines under oracle/adapter/. The 12-line shell driver,
+3,750 K test and helper lines (including 1,890 generated public vector
+lines), and 96 private trace lines also earn no port credit. Counts use
+wc -l and exclude generated bindings.

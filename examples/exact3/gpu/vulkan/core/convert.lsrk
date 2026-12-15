@@ -1,0 +1,53 @@
+// Vulkan image usage. Wire formats and usage bits follow gpu/device.
+@export_abi
+pub fn gv_texture_usage(fmt, samples, usage, presentation: u32) -> u32:
+	var attachment: u32=16
+	if fmt==4: attachment=32
+	if (usage&16)!=0: return attachment|64
+	var flags: u32=2
+	if (fmt==0 or fmt==2) and samples==1:
+		if presentation!=0 and (usage&8)!=0:
+			flags=flags|5
+		else:
+			if (usage&1)!=0: flags=flags|4
+	if (usage&1)!=0: flags=flags|1
+	if (usage&4)!=0: flags=flags|4
+	if (usage&32)!=0: flags=flags|8
+	if (usage&8)!=0: flags=flags|attachment
+	return flags
+
+// Tables are in device wire order. VkFormat and the other raw values here
+// all fit in one byte. UINT32_MAX denotes an invalid wire discriminant.
+fn gv_core_lookup(values: Slice[u8], value: u32) -> u32:
+	if value>=values.len: return 4294967295
+	return as_u32(values[value])
+
+@export_abi
+pub fn gv_convert(kind, value: u32) -> u32:
+	if kind==0: return gv_core_lookup(values: b"\x25\x2b\x2c\x32\x7e\x09\x61\x53\x62\x64\x9d\x9e\xab\xac\x91\x92", value:)
+	if kind==1:
+		if value==1 or value==2 or value==4: return value
+		return 4294967295
+	if kind==2: return gv_core_lookup(values: b"\x64\x67\x6a\x6d\x62\x25", value:)
+	if kind==3 or kind==6 or kind==7 or kind==12 or kind==13 or kind==16:
+		if value<2: return value
+	if kind==4 or kind==10:
+		if value<5: return value
+	if kind==5 and value<3: return value
+	if kind==8 and value<8: return value
+	if kind==9: return gv_core_lookup(values: b"\x00\x01\x02\x03\x06\x07\x04\x05\x08\x09\x0a\x0b", value:)
+	if kind==11: return gv_core_lookup(values: b"\x02\x00\x01", value:)
+	if kind==14: return gv_core_lookup(values: b"\x01\x10\x11\x20", value:)
+	if kind==15: return gv_core_lookup(values: b"\x06\x07\x02\x00\x02\x00\x02\x07\x03\x03\x03\x02\x02", value:)
+	return 4294967295
+
+@export_abi
+pub fn gv_buffer_usage(usage: u32) -> u32:
+	var flags: u32=2
+	if (usage&1)!=0: flags=flags|1
+	if (usage&4)!=0: flags=flags|64
+	if (usage&8)!=0: flags=flags|128
+	if (usage&16)!=0: flags=flags|16
+	if (usage&32)!=0: flags=flags|32
+	if (usage&64)!=0: flags=flags|256
+	return flags

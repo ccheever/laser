@@ -1,0 +1,86 @@
+fn cp_hash(h: u64,v: u32) -> u64:
+	return (h^as_u64(v))*%1099511628211
+
+// Same command signature as trace.rs. Include the actual payload and
+// a sample grid for each draw that carries a shader.
+fn cp_signature(h: Slice[u64],pixels: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var chain: Arena[u32]=arena_new(0)
+	var p=as_u32(h[22])
+	while p!=0:
+		if not chain.push(p): return 0
+		p=as_u32(h[p])
+	var result: u64=0
+	var dst: FixedArray[u32,4]=fixed_new()
+	let samples=b"\x00\x00\x01\x01\x02\x00\x03\x02\x03\x03\x09\x07\x0d\x31\x0f\x03"
+	while chain.len>0:
+		let m=chain.len
+		let i=chain.at(m-1)
+		chain.pop()
+		let tag=as_u32(h[i+1])
+		result=cp_hash(h: result,v: tag)
+		if tag<3: continue
+		if tag==3:
+			for j in 0..<6:
+				var value=0
+				if j==0 or j==3: value=1065353216
+				result=cp_hash(h: result,v: value)
+		if tag==4: result=cp_hash(h: result,v: as_u32(h[i+4]))
+		if tag==5: result=cp_hash(h: result,v: as_u32(h[i+6]))
+		result=cp_hash(h: result,v: as_u32(h[i+3]))
+		let path=as_u32(h[i+2])
+		let n=as_u32(h[path])
+		result=cp_hash(h: result,v: n)
+		for j in 0..<n:
+			let at=path+1+2*j
+			result=cp_hash(h: result,v: as_u32(h[at]))
+			result=cp_hash(h: result,v: as_u32(h[at+1]))
+			result=cp_hash(h: result,v: as_u32(h[at+1]>>32))
+		if tag==3: continue
+		let mode=h[i+5]
+		if mode==1:
+			result=cp_hash(h: result,v: 6)
+			let v=h[i+8]|(h[i+9]<<8)|(h[i+10]<<16)|(h[i+11]<<24)
+			result=cp_hash(h: result,v: as_u32(v))
+		else if mode==0:
+			result=cp_hash(h: result,v: 7)
+			for j in 0..<4:
+				result=cp_hash(h: result,v: as_u32(h[i+8+j]))
+		else:
+			result=cp_hash(h: result,v: 8)
+			let q=h.tail(i+8).take(15)
+			let addr=as_u32(h[i+7])
+			for j in 0..<8:
+				let x=as_u32(samples[2*j])
+				let y=as_u32(samples[2*j+1])
+				if mode==2:
+					let _=cp_sample_gradient(q:,v: h.tail(addr+1).take(3*as_u32(h[addr])),x:,y:,dither: true,edit dst: dst.as_mut_slice())
+				else if mode==3:
+					let _=cp_sample_image(q:,data: pixels,x:,y:,edit dst: dst.as_mut_slice())
+				else:
+					var data: FixedArray[u32,32]=fixed_new()
+					let size=as_u32(h[addr])
+					for k in 0..<size:
+						data[k]=as_u32(h[addr+1+k])
+					let _=cp_sample_image(q:,data: data.as_slice().take(size),x:,y:,edit dst: dst.as_mut_slice())
+				for k in 0..<4:
+					result=cp_hash(h: result,v: dst[k])
+	return result
+
+fn cp_replay(edit h: Slice[u64],s: Slice[u8],expected,count: u32,answer: u64,pixels: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var reply: FixedArray[u64,1]=fixed_new()
+	if cp_begin(edit h:)!=0: return false
+	let result=cp_translate(edit h:,s:,reply: reply.as_slice().take(0))
+	if result!=expected: return false
+	if result!=0:
+		let _=cp_abort(edit h:,retry: false)
+	else:
+		var commands=0
+		var p=as_u32(h[22])
+		while p!=0:
+			commands+=1
+			p=as_u32(h[p])
+		if commands!=count: return false
+		if cp_signature(h:,pixels:)!=answer: return false
+	return cp_collect(edit h:)==0

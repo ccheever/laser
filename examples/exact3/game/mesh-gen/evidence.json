@@ -1,0 +1,437 @@
+{
+  "package": "exact-game-mesh-gen",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 403,
+        "residual": 100
+      },
+      "wasm32": {
+        "approved": 403,
+        "residual": 100
+      }
+    },
+    "2": {
+      "vectors": [
+        "boundaries",
+        "narrow",
+        "loan_retry",
+        "faces",
+        "frame",
+        "lobe_limits",
+        "finish_contract",
+        "zero_dimension",
+        "import_capacity",
+        "budget_order",
+        "box",
+        "oriented",
+        "gable",
+        "arch",
+        "frustum",
+        "wire",
+        "leaves",
+        "field",
+        "tuft",
+        "bevel",
+        "colours",
+        "angled0",
+        "angled1",
+        "angled2",
+        "angled3",
+        "empty",
+        "nan",
+        "same",
+        "radius",
+        "sag",
+        "grid",
+        "zeroq",
+        "bad_offset",
+        "oob",
+        "badtri",
+        "wire_max",
+        "segments",
+        "cylinder_max",
+        "arch_max",
+        "foliage_max",
+        "extent",
+        "angle",
+        "small",
+        "gable_point",
+        "gable_nan",
+        "gable_small",
+        "arch_point",
+        "arch_nan",
+        "arch_small",
+        "cyl_p",
+        "cyl_q",
+        "cyl_nan",
+        "wire_p",
+        "wire_q",
+        "wire_same",
+        "wire_huge",
+        "tree_point",
+        "tree_small",
+        "flat",
+        "normal",
+        "position",
+        "colour"
+      ],
+      "three_arm": 62,
+      "wasm": 62,
+      "rejected": [
+        "quantization",
+        "box",
+        "gable",
+        "arch",
+        "frustum",
+        "cap",
+        "wire",
+        "transport",
+        "foliage",
+        "gradient",
+        "shape",
+        "grid",
+        "indices",
+        "capacity",
+        "prior",
+        "refusal",
+        "empty",
+        "normal",
+        "area",
+        "finish"
+      ],
+      "sha256": "c2871fd4e894a99628a017d68021f9a3e3dbae332f88fb5dca495a0663115509"
+    },
+    "3": {
+      "exact-game-mesh-gen": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-game-storm": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "readback_metrics": "storm 320x180 metrics: FrameMetrics { mean_luma: 110.14772, p5: 35.0, p50: 104.0, p95: 207.0, p99: 216.0, clipped_pct: 0.0, left_mean_luma: 127.95185, right_mean_luma: 92.34358 }"
+      }
+    }
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=native64 --json",
+      "code": 0
+    },
+    {
+      "command": "laser verify port.lsrk --lean --target=wasm32 --json",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --emit-abi abi",
+      "code": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c abi/port.c -o port.o",
+      "code": 0
+    },
+    {
+      "command": "ar rcs libport.a port.o",
+      "code": 0
+    },
+    {
+      "command": "laser build port.lsrk --release --lean --target=wasm32 -o port.wasm",
+      "code": 0
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked -p exact-game-mesh-gen -p exact-game-3d -p exact-game-core",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-3d/3bd0fb4d93b5032a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips/0635955977f8f9fc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips-indexed/c820197a973aadcd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh-gen/525d7c8963435c30/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_3d=$CARGO_TARGET_DIR/debug/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --crate-type=rlib --crate-name exact_game_mesh_gen $HERE/oracle/adapter/lib.rs -o $OUT/libexact_game_mesh_gen.rlib",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-3d/3bd0fb4d93b5032a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips/0635955977f8f9fc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips-indexed/c820197a973aadcd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh-gen/525d7c8963435c30/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_3d=$CARGO_TARGET_DIR/debug/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_mesh_gen=$OUT/libexact_game_mesh_gen.rlib -Lnative=$OUT -lstatic=port $HERE/oracle/vectors.rs -o $OUT/through",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-3d/3bd0fb4d93b5032a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips/0635955977f8f9fc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips-indexed/c820197a973aadcd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh-gen/525d7c8963435c30/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_mesh_gen=$CARGO_TARGET_DIR/debug/libexact_game_mesh_gen.rlib --extern exact_game_3d=$CARGO_TARGET_DIR/debug/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib $HERE/oracle/vectors.rs -o $OUT/record",
+      "code": 0
+    },
+    {
+      "command": "./record",
+      "code": 0
+    },
+    {
+      "command": "./through",
+      "code": 0
+    },
+    {
+      "command": "laser test suite.lsrk",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --emit-abi trace",
+      "code": 0
+    },
+    {
+      "command": "clang -O0 -std=c11 -ffp-contract=off trace/count.c -lm -o count",
+      "code": 0
+    },
+    {
+      "command": "./count",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 1
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-mesh-gen",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-mesh-gen",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-storm -- --nocapture",
+      "code": 0
+    }
+  ],
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "unique_declarations": 106,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "ef0cf805f1d100d352b68eea47deeafe3acaaafafdbdea7e2bb2ad1bee17d90b",
+  "adapter_vectors_equal": true,
+  "unique_suite_declarations": 173,
+  "runtime_entries": [
+    "mg_byte",
+    "mg_rgba",
+    "mg_f",
+    "mg_p",
+    "mg_q",
+    "mg_rotation",
+    "mg_finite",
+    "mg_init",
+    "mg_fail",
+    "mg_validate",
+    "mg_denied",
+    "mg_size",
+    "mg_plan",
+    "mg_vertex",
+    "mg_indices",
+    "mg_tri",
+    "mg_quad",
+    "mg_angles",
+    "mg_world",
+    "mg_corner",
+    "mg_box",
+    "mg_import",
+    "mg_gable",
+    "mg_arch_point",
+    "mg_arch",
+    "mg_offset",
+    "mg_perp",
+    "mg_radial",
+    "mg_cap",
+    "mg_cylinder",
+    "mg_sag",
+    "mg_tangent",
+    "mg_transport",
+    "mg_wire",
+    "mg_random",
+    "mg_blend",
+    "mg_lobe",
+    "mg_plane",
+    "mg_gradient",
+    "mg_tuft",
+    "mg_foliage",
+    "mg_load",
+    "mg_tint",
+    "mg_grid",
+    "mg_shape",
+    "mg_emit",
+    "mg_finish"
+  ],
+  "software_vulkan": {
+    "vk_swiftshader_icd.json": "c9eef28b6b984fec220ef0abfecc40b502d46946706e47bfe97707027cb818bd",
+    "libvulkan.so.1": "2e84cc9ef95f58e902649b39c5025a1b3a0e9618437f7414bac482c6e7a2093d",
+    "libvk_swiftshader.so": "cc554e99bb2096fcfcd6ed8fdb93daeb05503e3124116cfc0a7c0845ef194492"
+  },
+  "stock": {
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0
+  }
+}

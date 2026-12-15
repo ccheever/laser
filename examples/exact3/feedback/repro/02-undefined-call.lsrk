@@ -1,0 +1,19 @@
+// laser build 02-undefined-call.lsrk --release --lean --emit-abi $OUT -> builds with no diagnostic; close, is_open and starts_with do not exist and each emitted body returns zero. laser check also passes.
+@export_abi
+pub fn uc_close(fd: i32) -> i32:
+	return close(fd)
+@export_abi
+pub fn uc_is_open(fd: i32) -> bool:
+	if is_open(fd): return true
+	return false
+@export_abi
+pub fn uc_starts(s: Slice[u8]) -> bool:
+	return s.starts_with(b"ot")
+// laser test: passes in all three arms on the false result of a function that does not exist.
+pub fn test_uc_closed() -> bool:
+	return not uc_is_open(3)
+// laser test: native arms return 0; Pilot traps.
+pub fn test_uc_close() -> bool:
+	return uc_close(3)==7
+pub fn test_uc_starts() -> bool:
+	return uc_starts(b"other")

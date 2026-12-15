@@ -1,0 +1,4852 @@
+fn actor_many(edit m: Slice[u64], edit q: Slice[u64], count: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<count:
+		q[0]=1
+		q[1]=as_u64(i)+1
+		q[8]=q[1]+200
+		q[9]=q[1]+100
+		q[10]=1
+		q[11]=7
+		q[12]=42
+		q[13]=8
+		q[14]=4096
+		if actor_door(edit m:, edit q:, account: b"acct-1", key: b"acct-1", payload: b"")!=0: return false
+	return true
+
+fn actor_message_ok(code: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 128]=fixed_new()
+	if actor_transition(edit dst: buf.as_mut_slice(), code:)!=expected.len: return false
+	for i in 0..<expected.len:
+		if buf[i]!=expected[i]: return false
+	return true
+
+pub fn test_actor_capacity_and_utf8() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 24]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"\xff", payload: b"")!=98: return false
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=99: return false
+	if m[0]!=24 or m[3]!=0: return false
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	if actor_transition(edit dst: tiny.as_mut_slice(), code: 1)!=4294967295: return false
+	if actor_transition(edit dst: tiny.as_mut_slice(), code: 12)!=0: return false
+	if actor_budget_error(edit dst: m.as_mut_slice(), field: b"\xc0", value: 1, limit: 0)!=98: return false
+	return m[0]==24
+
+pub fn test_actor_trace_0() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	q[0]=0
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=8
+	q[14]=1024
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=8 or q[20]!=1024: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=64
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=14: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=8 or q[20]!=1024: return false
+	q[0]=1
+	q[1]=2
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=202
+	q[9]=102
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=64
+	q[19]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x6f\x74\x68\x65\x72", payload: b"")!=15: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=8 or q[20]!=1024: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6e\x65")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6e\x65")!=3: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=1 or q[18]!=1 or q[19]!=7 or q[20]!=1015: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x74\x77\x6f")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x74\x77\x6f")!=3: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=2 or q[18]!=2 or q[19]!=6 or q[20]!=1006: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x74\x68\x72\x65\x65")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x74\x68\x72\x65\x65")!=3: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=3 or q[18]!=3 or q[19]!=5 or q[20]!=995: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=31: return false
+	if not actor_message_ok(code: 31, expected: b"\x75\x73\x65\x20\x72\x65\x73\x75\x6d\x65\x5f\x73\x74\x72\x65\x61\x6d\x20\x74\x6f\x20\x64\x65\x6c\x69\x76\x65\x72\x20\x71\x75\x65\x75\x65\x64\x20\x66\x72\x61\x6d\x65\x73\x20\x69\x6e\x20\x6f\x72\x64\x65\x72"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=3 or q[18]!=3 or q[19]!=5 or q[20]!=995: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=31: return false
+	if not actor_message_ok(code: 31, expected: b"\x75\x73\x65\x20\x72\x65\x73\x75\x6d\x65\x5f\x73\x74\x72\x65\x61\x6d\x20\x74\x6f\x20\x64\x65\x6c\x69\x76\x65\x72\x20\x71\x75\x65\x75\x65\x64\x20\x66\x72\x61\x6d\x65\x73\x20\x69\x6e\x20\x6f\x72\x64\x65\x72"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=3 or q[18]!=3 or q[19]!=5 or q[20]!=995: return false
+	q[0]=5
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=42: return false
+	if q[17]!=1 or q[19]!=6 or q[21]!=3: return false
+	if m[as_u32(q[18])+0]!=114: return false
+	if m[as_u32(q[18])+1]!=111: return false
+	if m[as_u32(q[18])+2]!=111: return false
+	if m[as_u32(q[18])+3]!=109: return false
+	if m[as_u32(q[18])+4]!=45: return false
+	if m[as_u32(q[18])+5]!=97: return false
+	if m[as_u32(q[20])+0]!=111: return false
+	if m[as_u32(q[20])+1]!=110: return false
+	if m[as_u32(q[20])+2]!=101: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=42: return false
+	if q[17]!=2 or q[19]!=6 or q[21]!=3: return false
+	if m[as_u32(q[18])+0]!=114: return false
+	if m[as_u32(q[18])+1]!=111: return false
+	if m[as_u32(q[18])+2]!=111: return false
+	if m[as_u32(q[18])+3]!=109: return false
+	if m[as_u32(q[18])+4]!=45: return false
+	if m[as_u32(q[18])+5]!=97: return false
+	if m[as_u32(q[20])+0]!=116: return false
+	if m[as_u32(q[20])+1]!=119: return false
+	if m[as_u32(q[20])+2]!=111: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=2 or q[18]!=3 or q[19]!=5 or q[20]!=995: return false
+	q[0]=5
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=42: return false
+	if q[17]!=2 or q[19]!=6 or q[21]!=3: return false
+	if m[as_u32(q[18])+0]!=114: return false
+	if m[as_u32(q[18])+1]!=111: return false
+	if m[as_u32(q[18])+2]!=111: return false
+	if m[as_u32(q[18])+3]!=109: return false
+	if m[as_u32(q[18])+4]!=45: return false
+	if m[as_u32(q[18])+5]!=97: return false
+	if m[as_u32(q[20])+0]!=116: return false
+	if m[as_u32(q[20])+1]!=119: return false
+	if m[as_u32(q[20])+2]!=111: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=42: return false
+	if q[17]!=3 or q[19]!=6 or q[21]!=5: return false
+	if m[as_u32(q[18])+0]!=114: return false
+	if m[as_u32(q[18])+1]!=111: return false
+	if m[as_u32(q[18])+2]!=111: return false
+	if m[as_u32(q[18])+3]!=109: return false
+	if m[as_u32(q[18])+4]!=45: return false
+	if m[as_u32(q[18])+5]!=97: return false
+	if m[as_u32(q[20])+0]!=116: return false
+	if m[as_u32(q[20])+1]!=104: return false
+	if m[as_u32(q[20])+2]!=114: return false
+	if m[as_u32(q[20])+3]!=101: return false
+	if m[as_u32(q[20])+4]!=101: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=3 or q[19]!=5 or q[20]!=995: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6e\x65")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=3 or q[19]!=5 or q[20]!=995: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=3 or q[19]!=5 or q[20]!=995: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x73\x74\x61\x6c\x65")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x73\x74\x61\x6c\x65")!=3: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=1 or q[18]!=4 or q[19]!=4 or q[20]!=984: return false
+	q[0]=7
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[2]!=2: return false
+	q[0]=5
+	q[1]=1
+	q[2]=2
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=17: return false
+	if q[2]!=2 or q[10]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=4 or q[19]!=4 or q[20]!=984: return false
+	return true
+pub fn test_actor_trace_1() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	q[0]=0
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=32
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=32: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\xff\xfe")!=40: return false
+	q[15]=1
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=32: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=41: return false
+	q[15]=2
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=32: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=1
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=11: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=32: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=24: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=20: return false
+	if q[16]!=8 or q[17]!=0 or q[18]!=24: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=24: return false
+	q[0]=2
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=1
+	q[14]=32
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=1 or q[20]!=56: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6f\x6b")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=2 or q[19]!=0 or q[20]!=48: return false
+	q[0]=2
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=3
+	q[14]=128
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=2 or q[19]!=3 or q[20]!=176: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=2 or q[19]!=3 or q[20]!=176: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x68\x65\x6c\x64")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x68\x65\x6c\x64")!=3: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=1 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x77\x68\x69\x6c\x65\x2d\x69\x6e\x61\x63\x74\x69\x76\x65")!=4: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x77\x68\x69\x6c\x65\x2d\x69\x6e\x61\x63\x74\x69\x76\x65")!=4: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=5
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x77\x68\x69\x6c\x65\x2d\x69\x6e\x61\x63\x74\x69\x76\x65")!=4: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6b\x65\x70\x74\x2d\x6f\x6c\x64")!=4: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x77\x68\x69\x6c\x65\x2d\x69\x6e\x61\x63\x74\x69\x76\x65")!=4: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x77\x68\x69\x6c\x65\x2d\x69\x6e\x61\x63\x74\x69\x76\x65")!=4: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=5
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x77\x68\x69\x6c\x65\x2d\x69\x6e\x61\x63\x74\x69\x76\x65")!=4: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=5
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x64\x65\x6c\x61\x79\x65\x64\x2d\x6f\x6c\x64")!=4: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=2
+	q[14]=128
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=34: return false
+	if not actor_message_ok(code: 34, expected: b"\x72\x65\x69\x73\x73\x75\x65\x64\x20\x67\x72\x61\x6e\x74\x20\x6d\x75\x73\x74\x20\x63\x61\x72\x72\x79\x20\x66\x72\x65\x73\x68\x20\x67\x72\x61\x6e\x74\x5f\x69\x64\x20\x61\x6e\x64\x20\x63\x6f\x72\x72\x65\x6c\x61\x74\x69\x6f\x6e"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=9099
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=2
+	q[14]=128
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=34: return false
+	if not actor_message_ok(code: 34, expected: b"\x72\x65\x69\x73\x73\x75\x65\x64\x20\x67\x72\x61\x6e\x74\x20\x6d\x75\x73\x74\x20\x63\x61\x72\x72\x79\x20\x66\x72\x65\x73\x68\x20\x67\x72\x61\x6e\x74\x5f\x69\x64\x20\x61\x6e\x64\x20\x63\x6f\x72\x72\x65\x6c\x61\x74\x69\x6f\x6e"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=3 or q[19]!=2 or q[20]!=166: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=9001
+	q[9]=9101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=2
+	q[14]=128
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=0 or q[19]!=2 or q[20]!=128: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x73\x74\x61\x6c\x65\x2d\x67\x72\x61\x6e\x74")!=13: return false
+	if q[16]!=201: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=0 or q[19]!=2 or q[20]!=128: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=9001
+	q[9]=9101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x66\x72\x65\x73\x68\x2d\x61\x75\x74\x68")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x66\x72\x65\x73\x68\x2d\x61\x75\x74\x68")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x66\x72\x65\x73\x68\x2d\x61\x75\x74\x68")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=1 or q[19]!=1 or q[20]!=112: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=1 or q[19]!=1 or q[20]!=112: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=9001
+	q[9]=9101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x70\x61\x75\x73\x65\x64\x2d\x66\x72\x65\x73\x68")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x70\x61\x75\x73\x65\x64\x2d\x66\x72\x65\x73\x68")!=3: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=1 or q[18]!=2 or q[19]!=0 or q[20]!=94: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=9003
+	q[9]=9103
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=2
+	q[14]=128
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=33: return false
+	if not actor_message_ok(code: 33, expected: b"\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x69\x73\x73\x75\x65\x20\x67\x72\x61\x6e\x74\x20\x77\x68\x69\x6c\x65\x20\x71\x75\x65\x75\x65\x64\x20\x66\x72\x61\x6d\x65\x73\x20\x72\x65\x6d\x61\x69\x6e\x20\x75\x6e\x72\x65\x73\x75\x6d\x65\x64"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=1 or q[18]!=2 or q[19]!=0 or q[20]!=94: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=2 or q[19]!=0 or q[20]!=94: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=30: return false
+	if not actor_message_ok(code: 30, expected: b"\x72\x65\x74\x69\x72\x65\x64\x20\x6f\x77\x6e\x65\x72\x20\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x76\x69\x76\x65"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=2 or q[19]!=0 or q[20]!=94: return false
+	q[0]=5
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=30: return false
+	if not actor_message_ok(code: 30, expected: b"\x72\x65\x74\x69\x72\x65\x64\x20\x6f\x77\x6e\x65\x72\x20\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x76\x69\x76\x65"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=2 or q[19]!=0 or q[20]!=94: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=9002
+	q[9]=9102
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=2
+	q[14]=128
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=30: return false
+	if not actor_message_ok(code: 30, expected: b"\x72\x65\x74\x69\x72\x65\x64\x20\x6f\x77\x6e\x65\x72\x20\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x76\x69\x76\x65"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=2 or q[19]!=0 or q[20]!=94: return false
+	q[0]=9
+	q[1]=11
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=9
+	q[1]=12
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=8
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[4]!=1 or q[17]!=2: return false
+	if m[as_u32(q[16])+1]!=11: return false
+	q[16]=m[as_u32(q[16])]
+	if m[as_u32(q[16])+1]!=12: return false
+	q[16]=m[as_u32(q[16])]
+	q[0]=9
+	q[1]=13
+	q[2]=1
+	q[3]=7
+	q[4]=1
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=12: return false
+	return true
+pub fn test_actor_trace_2() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 24576]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	q[0]=0
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if not actor_many(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), count: 10): return false
+	q[0]=6
+	q[1]=10
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=210
+	q[9]=110
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=10
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=7 or q[20]!=4089: return false
+	q[0]=0
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if not actor_many(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), count: 1000): return false
+	q[0]=6
+	q[1]=1000
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=1200
+	q[9]=1100
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1000
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=7 or q[20]!=4089: return false
+	return true
+pub fn test_actor_trace_3() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	q[0]=0
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=2
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=8
+	q[14]=4096
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=8 or q[20]!=4096: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=2
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x6b\x31", payload: b"\x61")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x6b\x31", payload: b"\x61")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x6b\x31", payload: b"\x61")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=7 or q[20]!=4093: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=2
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x6b\x32", payload: b"\x62")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x6b\x32", payload: b"\x62")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x6b\x32", payload: b"\x62")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=2 or q[19]!=6 or q[20]!=4090: return false
+	q[0]=7
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=2
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[2]!=2: return false
+	q[0]=1
+	q[1]=2
+	q[2]=2
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=2
+	q[15]=0
+	q[8]=202
+	q[9]=102
+	q[10]=2
+	q[11]=7
+	q[12]=42
+	q[13]=8
+	q[14]=4096
+	q[19]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=8 or q[20]!=4096: return false
+	q[0]=6
+	q[1]=2
+	q[2]=2
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=2
+	q[15]=0
+	q[8]=202
+	q[9]=102
+	q[10]=2
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x6b\x33", payload: b"\x63")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x6b\x33", payload: b"\x63")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x6b\x33", payload: b"\x63")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=7 or q[20]!=4093: return false
+	q[0]=0
+	q[1]=0
+	q[2]=18446744073709551615
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	q[1]=10
+	q[2]=18446744073709551615
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=210
+	q[9]=110
+	q[10]=18446744073709551615
+	q[11]=7
+	q[12]=42
+	q[13]=8
+	q[14]=4096
+	q[19]=10
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=10
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=8 or q[20]!=4096: return false
+	q[0]=3
+	q[1]=10
+	q[2]=18446744073709551615
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=10
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=8 or q[20]!=4096: return false
+	q[0]=6
+	q[1]=10
+	q[2]=18446744073709551615
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=210
+	q[9]=110
+	q[10]=18446744073709551615
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x71\x75\x65\x75\x65\x64")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x71\x75\x65\x75\x65\x64")!=3: return false
+	q[0]=11
+	q[1]=10
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=1 or q[18]!=1 or q[19]!=7 or q[20]!=4084: return false
+	q[0]=7
+	q[1]=0
+	q[2]=18446744073709551615
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[2]!=18446744073709551615: return false
+	q[0]=6
+	q[1]=10
+	q[2]=18446744073709551615
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=210
+	q[9]=110
+	q[10]=18446744073709551615
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x6c\x61\x74\x65")!=4: return false
+	q[0]=11
+	q[1]=10
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=1 or q[19]!=7 or q[20]!=4084: return false
+	return true
+pub fn test_actor_trace_4() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	q[0]=0
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=18446744073709551615
+	q[14]=18446744073709551615
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=18446744073709551615 or q[20]!=18446744073709551615: return false
+	q[0]=2
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[13]=2
+	q[14]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=18446744073709551615 or q[20]!=18446744073709551615: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=18446744073709551614 or q[20]!=18446744073709551608: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=18446744073709551614 or q[20]!=18446744073709551608: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=18446744073709551614 or q[20]!=18446744073709551608: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=5
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=19: return false
+	if q[16]!=2 or q[13]!=5: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=18446744073709551614 or q[20]!=18446744073709551608: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=2 or q[19]!=18446744073709551613 or q[20]!=18446744073709551601: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=9
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=18: return false
+	if q[16]!=42 or q[12]!=9: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=2 or q[19]!=18446744073709551613 or q[20]!=18446744073709551601: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x62", payload: b"\x78")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=2 or q[17]!=0 or q[18]!=2 or q[19]!=18446744073709551613 or q[20]!=18446744073709551601: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=3 or q[17]!=0 or q[18]!=3 or q[19]!=18446744073709551612 or q[20]!=18446744073709551594: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=4 or q[17]!=0 or q[18]!=4 or q[19]!=18446744073709551611 or q[20]!=18446744073709551587: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=4 or q[17]!=0 or q[18]!=4 or q[19]!=18446744073709551611 or q[20]!=18446744073709551587: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=4 or q[17]!=0 or q[18]!=4 or q[19]!=18446744073709551611 or q[20]!=18446744073709551587: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=4 or q[17]!=0 or q[18]!=4 or q[19]!=18446744073709551611 or q[20]!=18446744073709551587: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=4 or q[17]!=0 or q[18]!=4 or q[19]!=18446744073709551611 or q[20]!=18446744073709551587: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=4 or q[17]!=0 or q[18]!=4 or q[19]!=18446744073709551611 or q[20]!=18446744073709551587: return false
+	q[0]=5
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=35: return false
+	if not actor_message_ok(code: 35, expected: b"\x72\x65\x73\x75\x6d\x65\x5f\x73\x74\x72\x65\x61\x6d\x20\x74\x61\x72\x67\x65\x74\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x41\x63\x74\x69\x76\x65\x20\x6f\x72\x20\x48\x69\x64\x64\x65\x6e\x4b\x65\x70\x74"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=4 or q[17]!=0 or q[18]!=4 or q[19]!=18446744073709551611 or q[20]!=18446744073709551587: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=1
+	q[6]=16777216
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=23: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=4 or q[17]!=0 or q[18]!=4 or q[19]!=18446744073709551611 or q[20]!=18446744073709551587: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=9
+	q[6]=0
+	q[7]=1
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x78")!=24: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=4 or q[17]!=0 or q[18]!=4 or q[19]!=18446744073709551611 or q[20]!=18446744073709551587: return false
+	return true
+pub fn test_actor_trace_5() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	q[0]=0
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=7
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x32", payload: b"")!=15: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=8
+	q[12]=42
+	q[13]=1
+	q[14]=7
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=16: return false
+	if q[3]!=7 or q[11]!=8: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=2
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=7
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=17: return false
+	if q[2]!=1 or q[10]!=2: return false
+	q[0]=2
+	q[1]=17
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=1
+	q[14]=5
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=13: return false
+	if q[16]!=17: return false
+	q[0]=3
+	q[1]=19
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=13: return false
+	if q[16]!=19: return false
+	q[0]=5
+	q[1]=13
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=13: return false
+	if q[16]!=13: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=202
+	q[9]=102
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=7
+	q[19]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=32: return false
+	if not actor_message_ok(code: 32, expected: b"\x72\x65\x69\x73\x73\x75\x65\x5f\x67\x72\x61\x6e\x74\x20\x73\x74\x72\x65\x61\x6d\x5f\x69\x64\x20\x6d\x75\x73\x74\x20\x6d\x61\x74\x63\x68\x20\x65\x78\x69\x73\x74\x69\x6e\x67\x20\x73\x74\x72\x65\x61\x6d"): return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=7
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=13: return false
+	if q[16]!=1: return false
+	q[0]=6
+	q[1]=99
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=299
+	q[9]=199
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x61")!=13: return false
+	if q[16]!=299: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=7
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=7: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=102
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x61")!=13: return false
+	if q[16]!=201: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=7: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x61")!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=7: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x61")!=19: return false
+	if q[16]!=1 or q[13]!=2: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=7: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x61\x62")!=20: return false
+	if q[16]!=8 or q[17]!=1 or q[18]!=7: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=7: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x61")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x61")!=41: return false
+	q[15]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x61")!=1: return false
+	if q[16]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=0: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x61")!=20: return false
+	if q[16]!=7 or q[17]!=0 or q[18]!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=0: return false
+	q[0]=7
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[2]!=2: return false
+	q[0]=2
+	q[1]=1
+	q[2]=2
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=1
+	q[14]=7
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=17: return false
+	if q[2]!=2 or q[10]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=0: return false
+	q[0]=3
+	q[1]=1
+	q[2]=2
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=17: return false
+	if q[2]!=2 or q[10]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=0: return false
+	q[0]=5
+	q[1]=1
+	q[2]=2
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=17: return false
+	if q[2]!=2 or q[10]!=1: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=0: return false
+	q[0]=8
+	q[1]=0
+	q[2]=2
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[4]!=1 or q[17]!=0: return false
+	q[0]=1
+	q[1]=4
+	q[2]=2
+	q[3]=7
+	q[4]=1
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=204
+	q[9]=104
+	q[10]=2
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=7
+	q[19]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=12: return false
+	q[0]=2
+	q[1]=1
+	q[2]=2
+	q[3]=7
+	q[4]=1
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	q[14]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=12: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=0: return false
+	q[0]=3
+	q[1]=1
+	q[2]=2
+	q[3]=7
+	q[4]=1
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=12: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=0: return false
+	q[0]=5
+	q[1]=1
+	q[2]=2
+	q[3]=7
+	q[4]=1
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=12: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=0: return false
+	q[0]=4
+	q[1]=1
+	q[2]=2
+	q[3]=7
+	q[4]=1
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=2
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=7
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=12: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=1 or q[17]!=0 or q[18]!=1 or q[19]!=0 or q[20]!=0: return false
+	q[0]=8
+	q[1]=0
+	q[2]=2
+	q[3]=7
+	q[4]=1
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[4]!=1 or q[17]!=0: return false
+	return true
+pub fn test_actor_trace_6() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	q[0]=0
+	q[1]=0
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=2
+	q[14]=40
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=2 or q[20]!=40: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=2 or q[20]!=40: return false
+	q[0]=6
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=101
+	q[10]=1
+	q[11]=2
+	q[12]=42
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x68\x6f\x6c\x64")!=40: return false
+	q[15]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x72\x6f\x6f\x6d\x2d\x61", payload: b"\x68\x6f\x6c\x64")!=3: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=1 or q[18]!=1 or q[19]!=1 or q[20]!=30: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=202
+	q[9]=102
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=8
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=33: return false
+	if not actor_message_ok(code: 33, expected: b"\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x69\x73\x73\x75\x65\x20\x67\x72\x61\x6e\x74\x20\x77\x68\x69\x6c\x65\x20\x71\x75\x65\x75\x65\x64\x20\x66\x72\x61\x6d\x65\x73\x20\x72\x65\x6d\x61\x69\x6e\x20\x75\x6e\x72\x65\x73\x75\x6d\x65\x64"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=1 or q[18]!=1 or q[19]!=1 or q[20]!=30: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=31: return false
+	if not actor_message_ok(code: 31, expected: b"\x75\x73\x65\x20\x72\x65\x73\x75\x6d\x65\x5f\x73\x74\x72\x65\x61\x6d\x20\x74\x6f\x20\x64\x65\x6c\x69\x76\x65\x72\x20\x71\x75\x65\x75\x65\x64\x20\x66\x72\x61\x6d\x65\x73\x20\x69\x6e\x20\x6f\x72\x64\x65\x72"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=1 or q[18]!=1 or q[19]!=1 or q[20]!=30: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=3
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=1 or q[19]!=1 or q[20]!=30: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=202
+	q[9]=102
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=8
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=8: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=201
+	q[9]=103
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=8
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=34: return false
+	if not actor_message_ok(code: 34, expected: b"\x72\x65\x69\x73\x73\x75\x65\x64\x20\x67\x72\x61\x6e\x74\x20\x6d\x75\x73\x74\x20\x63\x61\x72\x72\x79\x20\x66\x72\x65\x73\x68\x20\x67\x72\x61\x6e\x74\x5f\x69\x64\x20\x61\x6e\x64\x20\x63\x6f\x72\x72\x65\x6c\x61\x74\x69\x6f\x6e"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=8: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=203
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=8
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=34: return false
+	if not actor_message_ok(code: 34, expected: b"\x72\x65\x69\x73\x73\x75\x65\x64\x20\x67\x72\x61\x6e\x74\x20\x6d\x75\x73\x74\x20\x63\x61\x72\x72\x79\x20\x66\x72\x65\x73\x68\x20\x67\x72\x61\x6e\x74\x5f\x69\x64\x20\x61\x6e\x64\x20\x63\x6f\x72\x72\x65\x6c\x61\x74\x69\x6f\x6e"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=8: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=4
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=8: return false
+	q[0]=3
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=30: return false
+	if not actor_message_ok(code: 30, expected: b"\x72\x65\x74\x69\x72\x65\x64\x20\x6f\x77\x6e\x65\x72\x20\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x76\x69\x76\x65"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=8: return false
+	q[0]=5
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[13]=0
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=30: return false
+	if not actor_message_ok(code: 30, expected: b"\x72\x65\x74\x69\x72\x65\x64\x20\x6f\x77\x6e\x65\x72\x20\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x76\x69\x76\x65"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=8: return false
+	q[0]=4
+	q[1]=1
+	q[2]=1
+	q[3]=7
+	q[4]=0
+	q[5]=4096
+	q[6]=16777216
+	q[7]=4096
+	q[15]=0
+	q[8]=203
+	q[9]=101
+	q[10]=1
+	q[11]=7
+	q[12]=42
+	q[13]=1
+	q[14]=8
+	q[19]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"\x61\x63\x63\x74\x2d\x31", payload: b"")!=30: return false
+	if not actor_message_ok(code: 30, expected: b"\x72\x65\x74\x69\x72\x65\x64\x20\x6f\x77\x6e\x65\x72\x20\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x76\x69\x76\x65"): return false
+	q[0]=11
+	q[1]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"acct-1", key: b"", payload: b"")!=0: return false
+	if q[16]!=0 or q[17]!=0 or q[18]!=0 or q[19]!=1 or q[20]!=8: return false
+	return true
+pub fn test_actor_errors() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64, 3]=fixed_new()
+	if actor_budget_error(edit dst: w.as_mut_slice(), field: b"\x6d\x61\x78\x5f\x74\x65\x78\x74", value: 100, limit: 99)!=0: return false
+	if w[0]!=8 or w[1]!=100 or w[2]!=99: return false
+	if actor_budget_error(edit dst: w.as_mut_slice(), field: b"\xcf\x80", value: 18446744073709551615, limit: 0)!=0: return false
+	if w[0]!=2 or w[1]!=18446744073709551615 or w[2]!=0: return false
+	if actor_budget_error(edit dst: w.as_mut_slice(), field: b"", value: 0, limit: 1)!=0: return false
+	if w[0]!=0 or w[1]!=0 or w[2]!=1: return false
+	if not actor_message_ok(code: 1, expected: b"\x70\x72\x65\x63\x6f\x6e\x6e\x65\x63\x74\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x41\x63\x63\x65\x70\x74\x65\x64\x49\x6e\x74\x65\x6e\x74"): return false
+	if not actor_message_ok(code: 2, expected: b"\x63\x6f\x6d\x6d\x69\x74\x20\x6f\x6b\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x41\x63\x63\x65\x70\x74\x65\x64\x49\x6e\x74\x65\x6e\x74"): return false
+	if not actor_message_ok(code: 3, expected: b"\x64\x65\x66\x69\x6e\x69\x74\x65\x20\x72\x65\x66\x75\x73\x61\x6c\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x41\x63\x63\x65\x70\x74\x65\x64\x49\x6e\x74\x65\x6e\x74"): return false
+	if not actor_message_ok(code: 4, expected: b"\x69\x6e\x64\x65\x74\x65\x72\x6d\x69\x6e\x61\x74\x65\x20\x66\x61\x69\x6c\x75\x72\x65\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x41\x63\x63\x65\x70\x74\x65\x64\x49\x6e\x74\x65\x6e\x74"): return false
+	if not actor_message_ok(code: 5, expected: b"\x65\x78\x74\x65\x72\x6e\x61\x6c\x20\x61\x74\x74\x65\x6d\x70\x74\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x73\x74\x72\x69\x63\x74\x20\x73\x74\x6f\x72\x65\x20\x63\x6f\x6d\x6d\x69\x74\x20\x66\x69\x72\x73\x74"): return false
+	if not actor_message_ok(code: 6, expected: b"\x6c\x6f\x73\x74\x20\x61\x63\x6b\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x45\x78\x74\x65\x72\x6e\x61\x6c\x41\x75\x74\x68\x6f\x72\x69\x7a\x65\x64"): return false
+	if not actor_message_ok(code: 7, expected: b"\x73\x65\x74\x74\x6c\x65\x64\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x45\x78\x74\x65\x72\x6e\x61\x6c\x41\x75\x74\x68\x6f\x72\x69\x7a\x65\x64"): return false
+	if not actor_message_ok(code: 8, expected: b"\x72\x65\x63\x6f\x6e\x63\x69\x6c\x65\x5f\x73\x74\x6f\x72\x65\x5f\x63\x6f\x6d\x6d\x69\x74\x74\x65\x64\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x55\x6e\x6b\x6e\x6f\x77\x6e\x53\x74\x6f\x72\x65\x43\x6f\x6d\x6d\x69\x74"): return false
+	if not actor_message_ok(code: 9, expected: b"\x72\x65\x63\x6f\x6e\x63\x69\x6c\x65\x5f\x73\x65\x74\x74\x6c\x65\x64\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x55\x6e\x6b\x6e\x6f\x77\x6e\x45\x78\x74\x65\x72\x6e\x61\x6c\x41\x74\x74\x65\x6d\x70\x74"): return false
+	if not actor_message_ok(code: 10, expected: b"\x72\x65\x63\x6f\x6e\x63\x69\x6c\x65\x5f\x72\x65\x74\x72\x79\x5f\x63\x6f\x6d\x6d\x69\x74\x74\x65\x64\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x55\x6e\x6b\x6e\x6f\x77\x6e\x45\x78\x74\x65\x72\x6e\x61\x6c\x41\x74\x74\x65\x6d\x70\x74"): return false
+	if not actor_message_ok(code: 11, expected: b"\x72\x65\x63\x6f\x6e\x63\x69\x6c\x65\x5f\x72\x65\x76\x65\x72\x74\x65\x64\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x6e\x20\x55\x6e\x6b\x6e\x6f\x77\x6e\x20\x73\x74\x61\x74\x65"): return false
+	if not actor_message_ok(code: 30, expected: b"\x72\x65\x74\x69\x72\x65\x64\x20\x6f\x77\x6e\x65\x72\x20\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x76\x69\x76\x65"): return false
+	if not actor_message_ok(code: 31, expected: b"\x75\x73\x65\x20\x72\x65\x73\x75\x6d\x65\x5f\x73\x74\x72\x65\x61\x6d\x20\x74\x6f\x20\x64\x65\x6c\x69\x76\x65\x72\x20\x71\x75\x65\x75\x65\x64\x20\x66\x72\x61\x6d\x65\x73\x20\x69\x6e\x20\x6f\x72\x64\x65\x72"): return false
+	if not actor_message_ok(code: 32, expected: b"\x72\x65\x69\x73\x73\x75\x65\x5f\x67\x72\x61\x6e\x74\x20\x73\x74\x72\x65\x61\x6d\x5f\x69\x64\x20\x6d\x75\x73\x74\x20\x6d\x61\x74\x63\x68\x20\x65\x78\x69\x73\x74\x69\x6e\x67\x20\x73\x74\x72\x65\x61\x6d"): return false
+	if not actor_message_ok(code: 33, expected: b"\x63\x61\x6e\x6e\x6f\x74\x20\x72\x65\x69\x73\x73\x75\x65\x20\x67\x72\x61\x6e\x74\x20\x77\x68\x69\x6c\x65\x20\x71\x75\x65\x75\x65\x64\x20\x66\x72\x61\x6d\x65\x73\x20\x72\x65\x6d\x61\x69\x6e\x20\x75\x6e\x72\x65\x73\x75\x6d\x65\x64"): return false
+	if not actor_message_ok(code: 34, expected: b"\x72\x65\x69\x73\x73\x75\x65\x64\x20\x67\x72\x61\x6e\x74\x20\x6d\x75\x73\x74\x20\x63\x61\x72\x72\x79\x20\x66\x72\x65\x73\x68\x20\x67\x72\x61\x6e\x74\x5f\x69\x64\x20\x61\x6e\x64\x20\x63\x6f\x72\x72\x65\x6c\x61\x74\x69\x6f\x6e"): return false
+	if not actor_message_ok(code: 35, expected: b"\x72\x65\x73\x75\x6d\x65\x5f\x73\x74\x72\x65\x61\x6d\x20\x74\x61\x72\x67\x65\x74\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x41\x63\x74\x69\x76\x65\x20\x6f\x72\x20\x48\x69\x64\x64\x65\x6e\x4b\x65\x70\x74"): return false
+	if not actor_message_ok(code: 36, expected: b"\x71\x75\x65\x75\x65\x64\x20\x66\x72\x61\x6d\x65\x73\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x72\x65\x73\x75\x6d\x65\x64\x20\x62\x65\x66\x6f\x72\x65\x20\x61\x63\x74\x69\x76\x65\x20\x64\x65\x6c\x69\x76\x65\x72\x79"): return false
+	return true
+pub fn test_actor_predicates() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 192]=fixed_new()
+	if actor_predicate(fields: b"\x01\x02\x00\x00\x00id\x02\x00\x00\x00id", request: b"\x02\x00\x00\x00\x69\x64\x02\x00\x00\x00\x34\x32", reply: b"\x02\x00\x00\x00\x69\x64\x02\x00\x00\x00\x34\x32")!=0: return false
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"actor-id-match", request: b"id", lhs: b"\x53\x6f\x6d\x65\x28\x22\x34\x32\x22\x29", reply: b"id", rhs: b"\x53\x6f\x6d\x65\x28\x22\x39\x39\x22\x29")!=94: return false
+	if dst[0]!=112: return false
+	if dst[1]!=114: return false
+	if dst[2]!=111: return false
+	if dst[3]!=116: return false
+	if dst[4]!=111: return false
+	if dst[5]!=99: return false
+	if dst[6]!=111: return false
+	if dst[7]!=108: return false
+	if dst[8]!=46: return false
+	if dst[9]!=118: return false
+	if dst[10]!=105: return false
+	if dst[11]!=111: return false
+	if dst[12]!=108: return false
+	if dst[13]!=97: return false
+	if dst[14]!=116: return false
+	if dst[15]!=105: return false
+	if dst[16]!=111: return false
+	if dst[17]!=110: return false
+	if dst[18]!=58: return false
+	if dst[19]!=32: return false
+	if dst[20]!=96: return false
+	if dst[21]!=97: return false
+	if dst[22]!=99: return false
+	if dst[23]!=116: return false
+	if dst[24]!=111: return false
+	if dst[25]!=114: return false
+	if dst[26]!=45: return false
+	if dst[27]!=105: return false
+	if dst[28]!=100: return false
+	if dst[29]!=45: return false
+	if dst[30]!=109: return false
+	if dst[31]!=97: return false
+	if dst[32]!=116: return false
+	if dst[33]!=99: return false
+	if dst[34]!=104: return false
+	if dst[35]!=96: return false
+	if dst[36]!=32: return false
+	if dst[37]!=101: return false
+	if dst[38]!=120: return false
+	if dst[39]!=112: return false
+	if dst[40]!=101: return false
+	if dst[41]!=99: return false
+	if dst[42]!=116: return false
+	if dst[43]!=101: return false
+	if dst[44]!=100: return false
+	if dst[45]!=32: return false
+	if dst[46]!=114: return false
+	if dst[47]!=101: return false
+	if dst[48]!=113: return false
+	if dst[49]!=117: return false
+	if dst[50]!=101: return false
+	if dst[51]!=115: return false
+	if dst[52]!=116: return false
+	if dst[53]!=46: return false
+	if dst[54]!=105: return false
+	if dst[55]!=100: return false
+	if dst[56]!=32: return false
+	if dst[57]!=40: return false
+	if dst[58]!=83: return false
+	if dst[59]!=111: return false
+	if dst[60]!=109: return false
+	if dst[61]!=101: return false
+	if dst[62]!=40: return false
+	if dst[63]!=34: return false
+	if dst[64]!=52: return false
+	if dst[65]!=50: return false
+	if dst[66]!=34: return false
+	if dst[67]!=41: return false
+	if dst[68]!=41: return false
+	if dst[69]!=32: return false
+	if dst[70]!=61: return false
+	if dst[71]!=61: return false
+	if dst[72]!=32: return false
+	if dst[73]!=114: return false
+	if dst[74]!=101: return false
+	if dst[75]!=112: return false
+	if dst[76]!=108: return false
+	if dst[77]!=121: return false
+	if dst[78]!=46: return false
+	if dst[79]!=105: return false
+	if dst[80]!=100: return false
+	if dst[81]!=32: return false
+	if dst[82]!=40: return false
+	if dst[83]!=83: return false
+	if dst[84]!=111: return false
+	if dst[85]!=109: return false
+	if dst[86]!=101: return false
+	if dst[87]!=40: return false
+	if dst[88]!=34: return false
+	if dst[89]!=57: return false
+	if dst[90]!=57: return false
+	if dst[91]!=34: return false
+	if dst[92]!=41: return false
+	if dst[93]!=41: return false
+	if actor_predicate(fields: b"\x01\x02\x00\x00\x00id\x02\x00\x00\x00id", request: b"\x02\x00\x00\x00\x69\x64\x02\x00\x00\x00\x34\x32", reply: b"\x02\x00\x00\x00\x69\x64\x02\x00\x00\x00\x39\x39")!=1: return false
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"actor-id-match", request: b"id", lhs: b"\x53\x6f\x6d\x65\x28\x22\x34\x32\x22\x29", reply: b"id", rhs: b"\x4e\x6f\x6e\x65")!=88: return false
+	if dst[0]!=112: return false
+	if dst[1]!=114: return false
+	if dst[2]!=111: return false
+	if dst[3]!=116: return false
+	if dst[4]!=111: return false
+	if dst[5]!=99: return false
+	if dst[6]!=111: return false
+	if dst[7]!=108: return false
+	if dst[8]!=46: return false
+	if dst[9]!=118: return false
+	if dst[10]!=105: return false
+	if dst[11]!=111: return false
+	if dst[12]!=108: return false
+	if dst[13]!=97: return false
+	if dst[14]!=116: return false
+	if dst[15]!=105: return false
+	if dst[16]!=111: return false
+	if dst[17]!=110: return false
+	if dst[18]!=58: return false
+	if dst[19]!=32: return false
+	if dst[20]!=96: return false
+	if dst[21]!=97: return false
+	if dst[22]!=99: return false
+	if dst[23]!=116: return false
+	if dst[24]!=111: return false
+	if dst[25]!=114: return false
+	if dst[26]!=45: return false
+	if dst[27]!=105: return false
+	if dst[28]!=100: return false
+	if dst[29]!=45: return false
+	if dst[30]!=109: return false
+	if dst[31]!=97: return false
+	if dst[32]!=116: return false
+	if dst[33]!=99: return false
+	if dst[34]!=104: return false
+	if dst[35]!=96: return false
+	if dst[36]!=32: return false
+	if dst[37]!=101: return false
+	if dst[38]!=120: return false
+	if dst[39]!=112: return false
+	if dst[40]!=101: return false
+	if dst[41]!=99: return false
+	if dst[42]!=116: return false
+	if dst[43]!=101: return false
+	if dst[44]!=100: return false
+	if dst[45]!=32: return false
+	if dst[46]!=114: return false
+	if dst[47]!=101: return false
+	if dst[48]!=113: return false
+	if dst[49]!=117: return false
+	if dst[50]!=101: return false
+	if dst[51]!=115: return false
+	if dst[52]!=116: return false
+	if dst[53]!=46: return false
+	if dst[54]!=105: return false
+	if dst[55]!=100: return false
+	if dst[56]!=32: return false
+	if dst[57]!=40: return false
+	if dst[58]!=83: return false
+	if dst[59]!=111: return false
+	if dst[60]!=109: return false
+	if dst[61]!=101: return false
+	if dst[62]!=40: return false
+	if dst[63]!=34: return false
+	if dst[64]!=52: return false
+	if dst[65]!=50: return false
+	if dst[66]!=34: return false
+	if dst[67]!=41: return false
+	if dst[68]!=41: return false
+	if dst[69]!=32: return false
+	if dst[70]!=61: return false
+	if dst[71]!=61: return false
+	if dst[72]!=32: return false
+	if dst[73]!=114: return false
+	if dst[74]!=101: return false
+	if dst[75]!=112: return false
+	if dst[76]!=108: return false
+	if dst[77]!=121: return false
+	if dst[78]!=46: return false
+	if dst[79]!=105: return false
+	if dst[80]!=100: return false
+	if dst[81]!=32: return false
+	if dst[82]!=40: return false
+	if dst[83]!=78: return false
+	if dst[84]!=111: return false
+	if dst[85]!=110: return false
+	if dst[86]!=101: return false
+	if dst[87]!=41: return false
+	if actor_predicate(fields: b"\x01\x02\x00\x00\x00id\x02\x00\x00\x00id", request: b"\x02\x00\x00\x00\x69\x64\x02\x00\x00\x00\x34\x32", reply: b"")!=1: return false
+	return true
+pub fn test_actor_ordered_predicates() -> bool:
+	facets no_gc, fuel
+	if actor_predicate(fields: b"", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64\x01\x01\x00\x00\x00\x61\x01\x00\x00\x00\x62\x01\x02\x00\x00\x00\xcf\x80\x04\x00\x00\x00\x63\x6f\x70\x79\x01\x00\x00\x00\x00\x00\x00\x00\x00", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32")!=3: return false
+	if actor_predicate(fields: b"", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x00\x00\x00\x00", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x00\x00\x00\x00", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64\x01\x01\x00\x00\x00\x61\x01\x00\x00\x00\x62\x01\x02\x00\x00\x00\xcf\x80\x04\x00\x00\x00\x63\x6f\x70\x79\x01\x00\x00\x00\x00\x00\x00\x00\x00", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x00\x00\x00\x00", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32")!=3: return false
+	if actor_predicate(fields: b"", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x00\x00\x00\x00")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x00\x00\x00\x00")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64\x01\x01\x00\x00\x00\x61\x01\x00\x00\x00\x62\x01\x02\x00\x00\x00\xcf\x80\x04\x00\x00\x00\x63\x6f\x70\x79\x01\x00\x00\x00\x00\x00\x00\x00\x00", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x00\x00\x00\x00")!=3: return false
+	if actor_predicate(fields: b"", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x00\x00\x00\x00", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x00\x00\x00\x00")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x00\x00\x00\x00", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x00\x00\x00\x00")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64\x01\x01\x00\x00\x00\x61\x01\x00\x00\x00\x62\x01\x02\x00\x00\x00\xcf\x80\x04\x00\x00\x00\x63\x6f\x70\x79\x01\x00\x00\x00\x00\x00\x00\x00\x00", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x00\x00\x00\x00", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x00\x00\x00\x00")!=0: return false
+	if actor_predicate(fields: b"", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x01\x00\x00\x00\x61", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x02\x00\x00\x00\x61\x62")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x01\x00\x00\x00\x61", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x02\x00\x00\x00\x61\x62")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64\x01\x01\x00\x00\x00\x61\x01\x00\x00\x00\x62\x01\x02\x00\x00\x00\xcf\x80\x04\x00\x00\x00\x63\x6f\x70\x79\x01\x00\x00\x00\x00\x00\x00\x00\x00", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x01\x00\x00\x00\x61", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x02\x00\x00\x00\x61\x62")!=3: return false
+	if actor_predicate(fields: b"", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x02\x00\x00\x00\xcf\x80", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x02\x00\x00\x00\xcf\x80")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x02\x00\x00\x00\xcf\x80", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x02\x00\x00\x00\xcf\x80")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64\x01\x01\x00\x00\x00\x61\x01\x00\x00\x00\x62\x01\x02\x00\x00\x00\xcf\x80\x04\x00\x00\x00\x63\x6f\x70\x79\x01\x00\x00\x00\x00\x00\x00\x00\x00", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x02\x00\x00\x00\xcf\x80", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x02\x00\x00\x00\xcf\x80")!=0: return false
+	if actor_predicate(fields: b"", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x02\x00\x00\x00\x78\x79", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x02\x00\x00\x00\x78\x7a")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x02\x00\x00\x00\x78\x79", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x02\x00\x00\x00\x78\x7a")!=0: return false
+	if actor_predicate(fields: b"\x00\x04\x00\x00\x00\x73\x6b\x69\x70\x06\x00\x00\x00\x75\x6e\x75\x73\x65\x64\x01\x01\x00\x00\x00\x61\x01\x00\x00\x00\x62\x01\x02\x00\x00\x00\xcf\x80\x04\x00\x00\x00\x63\x6f\x70\x79\x01\x00\x00\x00\x00\x00\x00\x00\x00", request: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x61\x02\x00\x00\x00\x34\x32\x02\x00\x00\x00\xcf\x80\x02\x00\x00\x00\x78\x79", reply: b"\x00\x00\x00\x00\x01\x00\x00\x00\x71\x01\x00\x00\x00\x62\x02\x00\x00\x00\x34\x32\x04\x00\x00\x00\x63\x6f\x70\x79\x02\x00\x00\x00\x78\x7a")!=3: return false
+	return true
+pub fn test_actor_strict_1_0() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 1)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 2)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 1)!=0: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 2)!=0: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 2)!=0: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2)!=5: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 2)!=6: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 2)!=7: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 2)!=8: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2)!=9: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 2)!=10: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 2)!=11: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 2)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_1_1() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 1)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 2)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 1)!=0: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 2)!=0: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 2)!=0: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2)!=5: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 2)!=6: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 2)!=7: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 2)!=8: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2)!=9: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 2)!=10: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 2)!=11: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 2)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=1: return false
+	return true
+pub fn test_actor_strict_1_2() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 1)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 2)!=1: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 1)!=2: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 2)!=3: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 2)!=4: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2)!=0: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 2)!=6: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 2)!=7: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 2)!=8: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2)!=9: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 2)!=10: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 2)!=11: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 2)!=0: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_1_3() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 1)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 2)!=1: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 1)!=2: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 2)!=3: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 2)!=4: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2)!=5: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 2)!=0: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 2)!=0: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 2)!=8: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2)!=9: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 2)!=10: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 2)!=11: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 2)!=1: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_1_4() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 1)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 2)!=1: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 1)!=2: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 2)!=3: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 2)!=4: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2)!=5: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 2)!=6: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 2)!=7: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 2)!=8: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2)!=9: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 2)!=10: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 2)!=11: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 2)!=0: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_1_5() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 1)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 2)!=1: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 1)!=2: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 2)!=3: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 2)!=4: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2)!=5: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 2)!=6: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 2)!=7: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 2)!=0: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=2 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2)!=9: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 2)!=10: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 2)!=0: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 2)!=0: return false
+	if s[0]!=4 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_1_6() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 1)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 2)!=1: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 1)!=2: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 2)!=3: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 2)!=4: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2)!=5: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 2)!=6: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 2)!=7: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 2)!=8: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2)!=0: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 2)!=0: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=2 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 2)!=0: return false
+	if s[0]!=3 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=5
+	s[1]=1
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 2)!=0: return false
+	if s[0]!=5 or s[1]!=1 or s[2]!=1 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_1_7() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 1)!=0: return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 2)!=1: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 1)!=2: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 2)!=3: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 2)!=4: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2)!=5: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 2)!=6: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 2)!=7: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 2)!=8: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2)!=9: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 2)!=10: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 2)!=11: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=1
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 2)!=0: return false
+	if s[0]!=6 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_0_0() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 0)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 5111434757840977049)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 770833727582473702)!=0: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=770833727582473702 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 14741266775638870895)!=0: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 2016825842085008260)!=0: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 9733771867318905397)!=5: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 15122771065128973906)!=6: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 17129591549324065387)!=7: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 11829803822652168656)!=8: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 10911192324968167825)!=9: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 394634004932332926)!=10: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 12619373132414837031)!=11: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 5951856894366313692)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_0_1() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 0)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 15337787384627642218)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 13263033778971032483)!=0: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=13263033778971032483 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 7722045084636960936)!=0: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 18381239025323273609)!=0: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 5334924015707207702)!=5: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 15844336521536226783)!=6: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 6810072712978032948)!=7: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 13559748281400543781)!=8: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 16239883372027962242)!=9: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 6316935091364985819)!=10: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 7055377374113196672)!=11: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=0
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 4810541326860826753)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=1: return false
+	return true
+pub fn test_actor_strict_0_2() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 0)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 16782472895080634775)!=1: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 8669132926961870988)!=2: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 13977399641588618397)!=3: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 7001811970523611802)!=4: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 4505765823299656467)!=0: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 5973953814296080216)!=6: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 4169647726248458873)!=7: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 10789016470393458246)!=8: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 3365312541791697999)!=9: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 6213705923276688100)!=10: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 16692860014850721301)!=11: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 1205072194031533234)!=0: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_0_3() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 0)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 4273741227253958448)!=1: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 2616564852870878065)!=2: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 754266648600476126)!=3: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 28018676278857223)!=4: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2531406730005999676)!=5: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 18353790337126727309)!=0: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 3143885156191973834)!=0: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 15935740057333790339)!=8: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 18380251903645733384)!=9: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 14905919448096990057)!=10: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 14522125187853815926)!=11: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 8269234778778955455)!=1: return false
+	if s[0]!=2 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_0_4() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 0)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 2285455460377222661)!=1: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 15651402516762886626)!=2: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 4331684346508735163)!=3: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 9937036840685891552)!=4: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 6227760757069367905)!=5: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 16870137971054653966)!=6: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 2963856314731347575)!=7: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 738279509907145708)!=8: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 4384097045111751805)!=9: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 11782654117281959162)!=10: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 16515623076118187507)!=11: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 14826179462671024312)!=0: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_0_5() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 0)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 9175516201584639654)!=1: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 7136957860061928751)!=2: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 1300050885449200196)!=3: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 12196792621371232757)!=4: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 1772570630759428882)!=5: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 9832795425719150635)!=6: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 4468873618219967632)!=7: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 11849984457138855249)!=0: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=11849984457138855249 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 14393016772921235006)!=9: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 5776515039163460327)!=10: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 10910242954874790812)!=0: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 7951856607852078701)!=0: return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_0_6() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 0)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 6371506693979545955)!=1: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 15460851633017551720)!=2: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 15579286649510644041)!=3: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 14177433156631795926)!=4: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 7285271291423000479)!=5: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 1799699477212215284)!=6: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 18042991098914562533)!=7: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 10319200463350190146)!=8: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 12663200055155972507)!=0: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 7490067326976763200)!=0: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=7490067326976763200 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 18081271496372177985)!=0: return false
+	if s[0]!=3 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=5
+	s[1]=0
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 2522658219866007150)!=0: return false
+	if s[0]!=5 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_0_7() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 0)!=0: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 765539544626876236)!=1: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 14454112309343822941)!=2: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 13774330954974988122)!=3: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 14589534855350350035)!=4: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 5141571386757186072)!=5: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 10254904439758243385)!=6: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 11219603889428832006)!=7: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 5382208196519292431)!=8: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 3336894912831015332)!=9: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 11113590141846080981)!=10: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 14693872456556206450)!=11: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 14544679357957850891)!=0: return false
+	if s[0]!=6 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_18446744073709551615_0() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 18446744073709551615)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 8213644993088853809)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 5016100790565888670)!=0: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=5016100790565888670 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 6192612523594725319)!=0: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 16467673690938672892)!=0: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 8728574516628700749)!=5: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 4509830680004929162)!=6: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 10773021549302201411)!=7: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 12067497695535944904)!=8: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2330597406768602921)!=9: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 5276646212321497398)!=10: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 8144817125655515263)!=11: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 13383551400899241812)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_18446744073709551615_1() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 18446744073709551615)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 614443203927920290)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 10476726226301923451)!=0: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=10476726226301923451 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 77185696165071520)!=0: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 4680816003408215585)!=0: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 16075526102063139534)!=5: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 5632741240902866999)!=6: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 7881763101784591020)!=7: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 115054399884686397)!=8: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 2870670000286216634)!=9: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 8480953128169767859)!=10: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 3084826048175633272)!=11: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	s[0]=0
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=1
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 3659649717354222617)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=1: return false
+	return true
+pub fn test_actor_strict_18446744073709551615_2() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 18446744073709551615)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 17293427385349926639)!=1: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 14404269557787529476)!=2: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 16850944413125704117)!=3: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 17363489217605709778)!=4: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 6789848745645547)!=0: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 16186338405800111952)!=6: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 511683453206282513)!=7: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 11718388256326147838)!=8: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 9253264641961112743)!=9: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 10425822930308504156)!=10: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 14082807457874789933)!=11: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=1
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 11239667855126604010)!=0: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_18446744073709551615_3() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 18446744073709551615)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 945045114148707880)!=1: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 3655446718118847753)!=2: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 11504460823065606550)!=3: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 3697738414304430431)!=4: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 4675486337994802868)!=5: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 783319756162120101)!=0: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 13374018739857554690)!=0: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 18061484088919062363)!=8: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 15007026254211686400)!=9: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 4979834505164431361)!=10: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 1282727152938000174)!=11: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=2
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 9660875141844389143)!=1: return false
+	if s[0]!=2 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_18446744073709551615_4() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 18446744073709551615)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 17132280102231356445)!=1: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 211825600001379354)!=2: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 16307813894743492243)!=3: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 4017815899200459992)!=4: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 2963186235591578105)!=5: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 4214807778682531782)!=6: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 16857621933881515983)!=7: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 18074110530672298084)!=8: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 14912783638448543125)!=9: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 3421211422576031282)!=10: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 1300083433327908043)!=11: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=3
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 12026836540091243696)!=0: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_18446744073709551615_5() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 18446744073709551615)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 7804815305190017886)!=1: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 12390347192715813255)!=2: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 8982889285418114492)!=3: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 16567581490982338061)!=4: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 8770788812249422666)!=5: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 14841342198661399043)!=6: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 9576703621550839688)!=7: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 12236653073805908713)!=0: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=12236653073805908713 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 451057951590175222)!=9: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 8085894810407072319)!=10: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 2144393190488069652)!=0: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=4
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 7066536611339799941)!=0: return false
+	if s[0]!=4 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_18446744073709551615_6() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 18446744073709551615)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 7037046949210435131)!=1: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 18335225178726950240)!=2: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 4480760975380279777)!=3: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 9623476170167985038)!=4: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 16018034386700218871)!=5: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 17173665103240712556)!=6: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 330912174947034109)!=7: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 17667288529933211258)!=8: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 17657716924659988851)!=0: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 1594376064148497976)!=0: return false
+	if s[0]!=1 or s[1]!=18446744073709551615 or s[2]!=1594376064148497976 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 9948992205884112857)!=0: return false
+	if s[0]!=3 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=5
+	s[1]=18446744073709551615
+	s[2]=1
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 8315213932421111846)!=0: return false
+	if s[0]!=5 or s[1]!=18446744073709551615 or s[2]!=1 or s[3]!=0: return false
+	return true
+pub fn test_actor_strict_18446744073709551615_7() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 18446744073709551615)!=0: return false
+	if s[0]!=0 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 1, arg: 3712925618453295044)!=1: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 2, arg: 8884221973610996085)!=2: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 3, arg: 2692366152790142098)!=3: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 4, arg: 4379881972033684395)!=4: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 5, arg: 11853028693256698384)!=5: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 6, arg: 7861307652308002001)!=6: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 7, arg: 12855043000273790910)!=7: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 8, arg: 17607549021682269799)!=8: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 9, arg: 15316909758403170588)!=9: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 10, arg: 13221747781818820077)!=10: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 11, arg: 7748373951023463850)!=11: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	s[0]=6
+	s[1]=18446744073709551615
+	s[2]=0
+	s[3]=0
+	if actor_strict(edit s: s.as_mut_slice(), event: 12, arg: 4924169553195216099)!=0: return false
+	if s[0]!=6 or s[1]!=18446744073709551615 or s[2]!=0 or s[3]!=0: return false
+	return true
