@@ -56,6 +56,26 @@ impl Registry {
             .map(|w| w.as_ref().map_or(1, |w| w.closed.load(Acquire)))
             .collect()
     }
+    fn trim(&mut self) {
+        let header = self.rows.first().copied().unwrap_or_default();
+        let n = header as u32;
+        let live = if n == 0 { 0 } else { 1 + 3 * n };
+        let rows = k::ce_windows_trim(self.rows.len() as u32, live).unwrap();
+        let pool = k::ce_windows_trim(self.pool.len() as u32, (header >> 32) as u32).unwrap();
+        if (rows as usize) < self.rows.len() {
+            self.rows.truncate(rows as usize);
+            self.rows.shrink_to_fit();
+        }
+        if (pool as usize) < self.pool.len() {
+            self.pool.truncate(pool as usize);
+            self.pool.shrink_to_fit();
+        }
+        if (k::ce_windows_trim(self.leases.capacity() as u32, n).unwrap() as usize)
+            < self.leases.capacity()
+        {
+            self.leases.shrink_to_fit();
+        }
+    }
     fn grow(&mut self, target: Option<&str>, registering: bool, sid: u64) -> Completion {
         let mut size = [0; 2];
         if !k::ce_windows_reserve(
@@ -166,7 +186,10 @@ impl ExactApp {
                 op::WINDOWS_LOCK => {
                     reg = Some(self.windows.lock().expect("ExactApp windows lock poisoned"))
                 }
-                op::WINDOWS_UNLOCK => drop(reg.take()),
+                op::WINDOWS_UNLOCK => {
+                    reg.as_mut().unwrap().trim();
+                    drop(reg.take());
+                }
                 op::FENCE_LOCK => {
                     fence = Some(self.fence.lock().expect("ExactApp fence lock poisoned"))
                 }
@@ -200,7 +223,11 @@ impl ExactApp {
                     if leases.len() < i {
                         leases.resize(i, None)
                     }
-                    old = std::mem::replace(&mut leases[i - 1], new.take());
+                    old = if job == op::REMOVE {
+                        leases.swap_remove(i - 1)
+                    } else {
+                        std::mem::replace(&mut leases[i - 1], new.take())
+                    };
                     value = old.is_some() as u64;
                 }
                 op::CLOSE => old.take().unwrap().close(),

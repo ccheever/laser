@@ -4,9 +4,16 @@ from mutation import focused
 sites = {
     'wake': [('dispatch after close','return not ce_window_waker_is_closed','return ce_window_waker_is_closed')],
     'registry': [
-        ('origin included','rows[1+3*i]!=origin','rows[1+3*i]==origin'),
-        ('inverted lookup','rows[1+3*mid]<sid','rows[1+3*mid]>sid'),
+        ('origin included','ce_windows_sid(rows:, slot:)!=origin','ce_windows_sid(rows:, slot:)==origin'),
+        ('inverted lookup','key<sid','key>sid'),
         ('epoch wraps','if header[1]!=18446744073709551615: header[1]=header[1]+1','header[1]=header[1]+%1'),
+        ('skip query validation',' or base_validate(target)!=as_u64(target.len)',''),
+        ('wrap row length','need>4294967295 or ',''),
+        ('miss row doubling','need<=2147483647','need<2147483647'),
+        ('miss pool doubling','bytes<=2147483647','bytes<2147483647'),
+        ('wrong pool offset','offset: as_u32(span)-1','offset: as_u32(span)'),
+        ('ignore pool bounds','offset>src.len or needle.len>src.len-offset','offset>src.len'),
+        ('keep high water','if live<=allocated/4:', 'if live<allocated/4:'),
         ('underallocate','cells=need*2','cells=need'),
         ('empty span overflows','if length==0: return 1','if length==0: return as_u64(used)+1'),
         ('drop empty target','if span!=0 and','if as_u32(span>>32)!=0 and')],
@@ -14,7 +21,7 @@ sites = {
     'snapshot':[
         ('bad signature','src.eq_at(0,b"EXNV")','src.eq_at(0,b"EXNW")'),
         ('accept invalid text','if base_validate(src.tail(c.pos).take(n))!=x:', 'if false:'),
-        ('lose last key','words[p-1]=value','words[p-1]=key'),
+        ('lose last key','words[write_at-1]=value','words[write_at-1]=key'),
         ('accept suffix','if c.pos!=src.len:', 'if false:'),
         ('corrupt high bits','src.read_u32_le(at+4)','src.read_u32_le(at)'),
         ('write big endian','number>>(j*8)','number>>((width-j-1)*8)')],
