@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 881 Rust lines and 434 Python and JavaScript lines. The
-adapter contains 615 Rust lines before generated bindings and constants.
+oracle contains 1048 Rust lines and 441 Python and JavaScript lines. The
+adapter contains 851 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -118,3 +118,13 @@ and engine calls. It never decodes instructions. The oracle includes
 the private Rust module from the reference checkout and compiles five
 plans from requests_tests.rs. It checks both the pre- and post-delivery
 observation in separate engines. Use replay failure_view for mutations.
+
+## Seeded panic
+
+K selects the last turn, asks for detail only when there is a turn, and
+either keeps the verdict or constructs the panic message. The Rust side
+raises the requested panic. The wrapper forwards unchanged CoreEngine
+methods and translates terminal answers for type dispatch, calls and
+the two unavailable location views. The six actual engine cases exercise
+both run and replay, and the nine synthetic substring cases supplement
+them. The mutation group is seed.

@@ -42,7 +42,7 @@ def test():
     return {k:r[k] for k in ('passed','failed','fuel_exhausted','arms')}
 
 def compare():
-    groups={'failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
+    groups={'seed':'seed','failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
     observed={}
     for key,mode in groups.items():
         args = [work/'reference'] if mode is None else [work/'extended',mode]
@@ -50,8 +50,11 @@ def compare():
         file=vector_file if mode is None else Path(f'oracle/{mode}.jsonl')
         assert run.stdout==file.read_bytes(),f'{key} vectors differ'
         observed[key]=run.stderr.decode().strip()
+        if key=='seed':
+            observed[key]=observed[key].splitlines()[-1]
+            assert observed[key]=='seed 2 restored panics in 6 launches'
         print(key,observed[key],flush=True)
-    entries={'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
+    entries={'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
              'reference':['canonical'],'scan':['scan'],'index':['index','rehash'],
              'inventory':['root','entry','order','static_class','inventory','visit']}
     skipped=[]

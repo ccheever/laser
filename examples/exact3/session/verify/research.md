@@ -119,3 +119,40 @@ zero for the head. Measure allocations inside UseViews and time the
 integrated failure replay before drawing a conclusion. Inlining the
 six-byte recognition into the Rust comparison is a useful control to
 separate algorithm choice from language costs. No syntax change proposed.
+
+## Panic restoration
+
+The seeded engine delegates ordinary traits directly to CoreEngine. Its
+two checked exits request the turns, then the last detail, then a loan for
+the panic string if needed. The current ABI needs two substring scans for
+a panic to get exact storage without allocating on the ordinary path. A
+single pass could return the prefix and a reason offset as a formatting
+job. The K language supports that representation today. A short output
+returns its required size without a partial write.
+
+[observed] The routed fixture produced two panics in six launches including
+replay. The payloads agreed byte for byte. For timing, compile the fixture
+once, then start 16 engines, open the route and post the selected press
+per batch with the logging hook disabled on both arms. Catch and check
+the payload. Each engine holder occupies 5040 bytes. K needs eight bytes
+for the ordinal or required length, and one 161-byte temporary message
+before raising the host panic. The host's panic allocation is additional.
+These measurements exclude stack unwinding metadata and peak heap use.
+
+The first nine-workload run is in bench.json. The table reports percentage
+changes in elapsed time, followed by the same Rust control comparison.
+The original shipping private modules and their K adapters both use the
+same optimized rustc settings for this harness. Full release linkage and
+integrated allocation costs remain open.
+
+| Work | Median | Interval | Control |
+|---|---:|---:|---:|
+| Projection | +41.4 | +37.2 to +53.1 | −0.4 |
+| Projection and index | +42.0 | +30.5 to +47.5 | −0.7 |
+| Source scan | +192.2 | +180.2 to +196.7 | −0.6 |
+| Clean pointer | +35.9 | +35.5 to +37.1 | −0.4 |
+| Occluded pointer | +21.2 | +20.0 to +21.6 | −0.2 |
+| Tail | −4.3 | −6.3 to −2.9 | −0.8 |
+| Head | −4.0 | −5.3 to +2.2 | −0.5 |
+| Restored panic | +2.2 | −5.8 to +7.1 | +0.1 |
+| Ordinary event | −3.6 | −11.6 to +5.8 | +1.2 |

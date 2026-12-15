@@ -1,7 +1,34 @@
 include!(concat!(env!("VFY_BUILD"), "/original.rs"));
+mod requests {
+    pub use crate::failure_view::{failure_read, Target};
+}
+mod panics;
+#[allow(dead_code)]
 mod walk {
     pub trait Inspect {
         fn pending_more(&self, name: &str) -> bool;
+        fn scrollable(&self) -> Vec<u32> {
+            unreachable!()
+        }
+        fn deadline(&self) -> Option<exact_engine_api::Deadline> {
+            unreachable!()
+        }
+        fn scene(&mut self, _: crate::key::Schema) -> Result<crate::key::Snapshot, String> {
+            unreachable!()
+        }
+        fn failure_read(
+            &mut self,
+            _: crate::requests::Target,
+            _: crate::key::Schema,
+        ) -> Result<bool, String> {
+            unreachable!()
+        }
+        fn canonical(
+            &self,
+            _: exact_core_engine::CanonicalCoreOptions,
+        ) -> exact_core_engine::CanonicalCore {
+            unreachable!()
+        }
     }
 }
 mod index;
@@ -63,9 +90,11 @@ fn main() {
         "bench" => {
             scene::bench();
             witness::bench();
+            panics::bench();
         }
         "failure_view" => witness::run(),
         "scene" => scene::run(),
+        "seed" => panics::run(),
         "scan" => scan::run(),
         "index" => index::run(),
         "inventory" => inventory::run(),
