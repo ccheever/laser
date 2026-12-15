@@ -25,7 +25,7 @@ def build(source):
     flags=['--owner','DoorStore'] if focus=='owner' else []
     subprocess.run([laser,'build',file,'--lean','--dev','--emit-abi',directory,*flags],
                    check=True, stdout=subprocess.DEVNULL)
-    subprocess.run(['clang','-shared','-fPIC','-O0','-ffp-contract=off','mutation.c','-o','mutation.so'],
+    subprocess.run(['clang','-dynamiclib' if sys.platform=='darwin' else '-shared','-fPIC','-O0','-ffp-contract=off','mutation.c','-o','mutation.so'],
                    check=True, cwd=directory)
     # A mutated loop may cease to advance. Bound only the tiny native
     # replay, independently of time spent compiling under machine load.

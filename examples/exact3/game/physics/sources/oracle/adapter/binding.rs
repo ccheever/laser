@@ -5,8 +5,8 @@
     let owner=b.collider;
     let check=|code:u32|match code{
         0=>Ok(()),
-        4=>Err(Refusal::Domain{owner}),
-        _=>Err(Refusal::Binding{owner,reason:match code{
+        4=>Err(Refusal::local(3,owner,None,"")),
+        _=>Err(Refusal::local(2,owner,None,match code{
             1=>"source collider is not live",
             2=>"source material",
             3=>"offset or sensor source collider",
@@ -15,7 +15,7 @@
             7=>"offset source in its root",
             8=>"source is outside its root",
             _=>"source motion disagrees with its rigid root",
-        }}),
+        })),
     };
     let wire=motion(m,planar);
     let alive=w.alive(owner);
@@ -35,8 +35,5 @@
         at=parent.unwrap();
     }
     let target=w.get::<KinematicTarget>(root).and_then(|t|(t.active!=0).then(||pose(t.pose)));
-    let code=match (b.root,m){
-        (None,SourceMotion::Fixed)|(Some(_),SourceMotion::Advance{..}|SourceMotion::Jump{..})=>kind(root).map_or(256,u32::from),
-        _=>256,
-    };
+    let code=if k::ps_needs_kind(b.root.is_some(),wire[0]).unwrap(){kind(root).map_or(256,u32::from)}else{256};
     if k::ps_agrees(b.root.is_some(),code,&current,target.as_ref().map_or(&[][..],|a|a.as_slice()),&wire).unwrap(){Ok(())}else{check(9)}

@@ -1,0 +1,195 @@
+// Build validated wire shapes with arbitrary payload bits, every kind byte,
+// literal and open expressions, shadowing neighbours and skipped nodes.
+use cl_mixed as k;
+use exact_core_link as r;
+use exact_plan::{
+    BindingKind::{Prop, Style},
+    BindingsRow, Code,
+};
+use std::collections::BTreeSet;
+
+struct Random(u64);
+impl Random {
+    fn n(&mut self, limit: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 as usize % limit
+    }
+}
+fn main() {
+    let mut p = contract::compile("component App:\n  view:\n    text \"hi\"\n").unwrap();
+    let strings = [
+        "",
+        " ",
+        "\u{2003}none\n",
+        "Initial",
+        "unsET",
+        "1e-39",
+        "1.000001",
+        "0.99999",
+        "\u{a0}-1.2345678",
+        "0%",
+        "0px",
+        "0.0",
+        "select",
+        "audio",
+        "video",
+        "none",
+        "symbol:x",
+        "tab",
+        "tablist",
+        "drag",
+        "anywhere",
+        "balance",
+        "justify",
+        "inline",
+        "left soft",
+        "hard",
+        "glass",
+        "filled",
+        "top bottom",
+        "exact-gesture",
+        "0.1",
+        "🪴",
+        "alertdialog",
+        "/",
+        "//x",
+        "\nü\u{0}",
+    ];
+    let base = p.strings.len();
+    for s in strings {
+        p.strings.push(s);
+    }
+    let mut random = Random(0x51a7_0018_319b);
+    let mut plans = 0;
+    let mut checks = 0;
+    let mut active = 0;
+    let empty = BTreeSet::new();
+    let skipped = BTreeSet::from([0]);
+    let mut node = p.nodes.iter().next().unwrap().clone();
+    node.parent = None;
+    node.arm = None;
+    node.handlers = Default::default();
+    node.bindings.start = 0;
+    *p.nodes.to_mut() = vec![node];
+    for i in 0..1_000_000 {
+        let n = 1 + random.n(4);
+        p.nodes.to_mut()[0].bindings.len = n as u32;
+        p.nodes.to_mut()[0].node_type = if i % 3 == 0 {
+            i as u8
+        } else {
+            [1, 2, 3, 4, 5, 7, 8, 12][random.n(8)]
+        };
+        p.bindings.to_mut().clear();
+        p.code.to_mut().clear();
+        for _ in 0..n {
+            let mut raw = vec![];
+            let kind = if random.n(4) == 0 { Prop } else { Style };
+            let id = match kind {
+                Prop => {
+                    let ids = [14, 15, 21, 33, 54, 69, 216, 217, 303, 238, 46, 45];
+                    ids[random.n(ids.len())]
+                }
+                Style => {
+                    let ids = [
+                        6, 7, 8, 9, 13, 31, 43, 57, 60, 68, 87, 92, 93, 94, 111, 141, 142, 144,
+                        158, 168, 179, 204, 212, 213, 234, 255,
+                    ];
+                    ids[random.n(ids.len())]
+                }
+            };
+            match random.n(10) {
+                0 => raw.push(3),
+                1 => raw.extend([1, random.n(2) as u8]),
+                2 => {
+                    raw.push(0);
+                    raw.extend_from_slice(&random.0.to_le_bytes())
+                }
+                3 => {
+                    raw.extend([1, 0, 39]);
+                    raw.push(3)
+                }
+                _ => {
+                    raw.push(2);
+                    raw.extend_from_slice(&((base + random.n(strings.len())) as u32).to_le_bytes())
+                }
+            }
+            raw.push(40);
+            let expr = Code {
+                offset: p.code.len() as u32,
+                len: raw.len() as u32,
+            };
+            p.code.to_mut().extend(raw);
+            p.bindings.to_mut().push(BindingsRow {
+                kind,
+                id,
+                expr,
+                written: true,
+            });
+        }
+        macro_rules! pair {
+            ($label:expr,$left:expr,$right:expr) => {{
+                let before = cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed);
+                let (want, got) = ($left, $right);
+                assert_eq!(
+                    want,
+                    got,
+                    "{} case={i} node={:?} bindings={:?} bytes={:?}",
+                    $label,
+                    p.nodes.to_mut()[0],
+                    p.bindings.to_mut(),
+                    p.code
+                );
+                assert!(cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+                checks += 1;
+            }};
+        }
+        macro_rules! flags { ($($f:ident),*)=>{$(pair!(stringify!($f),r::$f(&p),k::$f(&p));)*}; }
+        flags!(
+            plan_uses_material,
+            plan_uses_scroll_edge,
+            plan_uses_video,
+            plan_uses_select,
+            plan_uses_standalone_translate,
+            plan_uses_native_tab_bar,
+            plan_uses_dialogs,
+            plan_uses_hrefs,
+            plan_needs_tier2_text
+        );
+        pair!(
+            "promotions",
+            r::plan_tier2_text_promotions(&p),
+            k::plan_tier2_text_promotions(&p)
+        );
+        let excluded = if i % 2 == 0 { &empty } else { &skipped };
+        pair!(
+            "skipping",
+            r::tier2::promotions_skipping(&p, Some(excluded)),
+            k::tier2::promotions_skipping(&p, Some(excluded))
+        );
+        pair!(
+            "refresh",
+            r::refresh_sites(&p).collect::<Vec<_>>(),
+            k::refresh_sites(&p).collect::<Vec<_>>()
+        );
+        pair!(
+            "press",
+            r::press_feedback_bindings(&p).collect::<Vec<_>>(),
+            k::press_feedback_bindings(&p).collect::<Vec<_>>()
+        );
+        pair!(
+            "animations",
+            r::animation_bindings(&p).collect::<Vec<_>>(),
+            k::animation_bindings(&p).collect::<Vec<_>>()
+        );
+        flags!(
+            plan_uses_gradient,
+            plan_uses_box_shadow,
+            plan_uses_translate
+        );
+        active += usize::from(r::plan_uses_press_feedback(&p));
+        plans += 1;
+    }
+    println!("plans={plans} comparisons={checks} press_hits={active}");
+}

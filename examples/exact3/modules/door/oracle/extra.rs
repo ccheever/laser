@@ -21,6 +21,26 @@ fn extra() {
         )
         .err(),
     );
+    // Generation is public. Verify both the refusal and the state
+    // left by unwind against Rust, then exercise the same steps in K.
+    let (mut counter, _) = fixture();
+    counter.generation = u64::MAX - 1;
+    start("generation");
+    step(80, &[counter.session_id, counter.generation], 1);
+    counter.advance_generation();
+    step(107, &[], counter.generation);
+    let error = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        counter.advance_generation()
+    }))
+    .unwrap_err();
+    let message = error
+        .downcast_ref::<&str>()
+        .copied()
+        .or_else(|| error.downcast_ref::<String>().map(String::as_str))
+        .unwrap();
+    observe(message);
+    step(107, &[], 0);
+    field(1, 1, counter.generation);
     let (mut swapped, mut registry) = fixture();
     swapped.leases = Default::default();
     swapped.generation = 17;

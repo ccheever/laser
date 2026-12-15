@@ -58,3 +58,50 @@ pub fn eo_inexact(n: i64) -> bool:
 @export_abi
 pub fn eo_http_ok(status: u32) -> bool:
 	return status>=200 and status<300
+
+// Delivery requests. Spend once, then dispatch exactly one decoder.
+// A non-HTTP input still records the failed turn but refuses the reply.
+// 1 non-HTTP, 2 ordinary rows, 3 page rows, 4 stage, 5 deliver refusal,
+// 6 return the turn verdict, 7 override the verdict with ReplyRefused.
+@export_abi
+pub fn eo_delivery(previous: u32, http, paged, success: bool) -> u32:
+	if previous==0:
+		if not http: return 1
+		if paged: return 3
+		return 2
+	if previous==1: return 7
+	if previous==2 or previous==3:
+		if success: return 4
+		return 5
+	return 6
+
+// 1 mapped request, 2 flat request, 3 ordinary data decoder,
+// 4 report field detail, 5 keep ordinary refusal, 6/7 convert.
+@export_abi
+pub fn eo_decode(previous: u32, mapped, present, detail, shape, ranked: bool) -> u32:
+	if previous==0:
+		if mapped: return 1
+		return 2
+	if previous==3:
+		if detail and shape: return 4
+		return 5
+	if not present: return 3
+	if ranked: return 6
+	return 7
+
+// Accumulate exactly the work that ran, including failed decodes.
+@export_abi
+pub fn eo_account(edit totals: Slice[u64], bytes, numbers, reread, converted: u64) -> bool:
+	if totals.len<4: return false
+	totals[0]+=bytes
+	totals[1]+=numbers
+	totals[2]+=reread
+	totals[3]+=converted
+	return true
+
+// Zero is a missing field. Field numbers and key positions use different
+// bases. A missing second key can never make a non-key diagnostic a key.
+@export_abi
+pub fn eo_key_error(field, key, second: u32) -> bool:
+	if field==0: return false
+	return field-1==key or field-1==second

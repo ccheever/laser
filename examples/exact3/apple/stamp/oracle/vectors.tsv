@@ -1,8 +1,26 @@
+classify	ast_reason_match(tag: 1,scope: 2,part: 0,key: b"plan9",value: b"",expected: b"unknown_manifest_key")
+classify	ast_reason_match(tag: 1,scope: 2,part: 1,key: b"plan9",value: b"",expected: b"unclassified key `host.plan9` fails closed")
+classify	ast_reason_match(tag: 1,scope: 2,part: 2,key: b"plan9",value: b"",expected: b"/host/plan9")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 4,scope: 0,part: 0,key: b"ios",value: b"A",expected: b"ota_store_requires_native_binary")
+classify	ast_reason_match(tag: 4,scope: 0,part: 1,key: b"ios",value: b"A",expected: b"deploy.store.ios = \x22A\x22 links the OTA store (LLP 1172.014 E1)")
+classify	ast_reason_match(tag: 4,scope: 0,part: 2,key: b"ios",value: b"A",expected: b"/deploy/store/ios")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 6,scope: 0,part: 0,key: b"link",value: b"",expected: b"sqlite_unlinked")
+classify	ast_reason_match(tag: 6,scope: 0,part: 1,key: b"link",value: b"",expected: b"`link` requests `sqlite`, excluded from prebuilt hosts (rules/DEFERRED.md)")
+classify	ast_reason_match(tag: 6,scope: 0,part: 2,key: b"link",value: b"",expected: b"/link")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 2,scope: 3,part: 0,key: b"infoPlist",value: b"",expected: b"raw_plist_or_entitlements_refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 1,key: b"infoPlist",value: b"",expected: b"raw `host.ios.infoPlist` dictionaries are refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 2,key: b"infoPlist",value: b"",expected: b"/host/ios/infoPlist")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 2,scope: 3,part: 0,key: b"entitlements",value: b"",expected: b"raw_plist_or_entitlements_refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 1,key: b"entitlements",value: b"",expected: b"raw `host.ios.entitlements` dictionaries are refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 2,key: b"entitlements",value: b"",expected: b"/host/ios/entitlements")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 5,scope: 0,part: 0,key: b"typescript",value: b"",expected: b"ibex_runtime_unlinked")
+classify	ast_reason_match(tag: 5,scope: 0,part: 1,key: b"typescript",value: b"",expected: b"`typescript` requires runtime/ibex3 in host surface_set (LLP 1208)")
+classify	ast_reason_match(tag: 5,scope: 0,part: 2,key: b"typescript",value: b"",expected: b"/typescript")
 classify	ast_classify(dev: true, reasons: 1)==false
 gesture	ast_bridge(nodes: b"\x00\x00", events: b"", bindings: b"\x01\x1f\x00\x01\x0e\x00\x00\xdb\x00\x00\x00\x00")==false
 gesture	ast_bridge(nodes: b"\x01\x00", events: b"", bindings: b"\x01\x1f\x00\x01\x0e\x00\x00\xdb\x00\x00\x00\x00")==true
@@ -109,7 +127,13 @@ classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
@@ -123,17 +147,95 @@ classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 4,scope: 0,part: 0,key: b"ios",value: b"A",expected: b"ota_store_requires_native_binary")
+classify	ast_reason_match(tag: 4,scope: 0,part: 1,key: b"ios",value: b"A",expected: b"deploy.store.ios = \x22A\x22 links the OTA store (LLP 1172.014 E1)")
+classify	ast_reason_match(tag: 4,scope: 0,part: 2,key: b"ios",value: b"A",expected: b"/deploy/store/ios")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"live_activities",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"live_activities",value: b"",expected: b"`live_activities` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"live_activities",value: b"",expected: b"/live_activities")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"watch",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"watch",value: b"",expected: b"`watch` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"watch",value: b"",expected: b"/watch")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"widgets",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"widgets",value: b"",expected: b"`widgets` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"widgets",value: b"",expected: b"/widgets")
 classify	ast_classify(dev: true, reasons: 9)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 4,scope: 0,part: 0,key: b"ios",value: b"A",expected: b"ota_store_requires_native_binary")
+classify	ast_reason_match(tag: 4,scope: 0,part: 1,key: b"ios",value: b"A",expected: b"deploy.store.ios = \x22A\x22 links the OTA store (LLP 1172.014 E1)")
+classify	ast_reason_match(tag: 4,scope: 0,part: 2,key: b"ios",value: b"A",expected: b"/deploy/store/ios")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"live_activities",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"live_activities",value: b"",expected: b"`live_activities` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"live_activities",value: b"",expected: b"/live_activities")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"watch",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"watch",value: b"",expected: b"`watch` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"watch",value: b"",expected: b"/watch")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"widgets",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"widgets",value: b"",expected: b"`widgets` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"widgets",value: b"",expected: b"/widgets")
 classify	ast_classify(dev: true, reasons: 8)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"hatches",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"hatches",value: b"",expected: b"`hatches` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"hatches",value: b"",expected: b"/hatches")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
 classify	ast_classify(dev: true, reasons: 15)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"hatches",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"hatches",value: b"",expected: b"`hatches` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"hatches",value: b"",expected: b"/hatches")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
 classify	ast_classify(dev: true, reasons: 13)==false
 classify	ast_classify(dev: true, reasons: 4)==false
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"grants",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"grants",value: b"",expected: b"`grants` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"grants",value: b"",expected: b"/grants")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
 classify	ast_classify(dev: true, reasons: 13)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"grants",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"grants",value: b"",expected: b"`grants` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"grants",value: b"",expected: b"/grants")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
 classify	ast_classify(dev: true, reasons: 10)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
@@ -141,26 +243,57 @@ classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"auth",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"auth",value: b"",expected: b"`auth` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"auth",value: b"",expected: b"/auth")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"auth",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"auth",value: b"",expected: b"`auth` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"auth",value: b"",expected: b"/auth")
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 4)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 3)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
 classify	ast_classify(dev: true, reasons: 15)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
 classify	ast_classify(dev: true, reasons: 12)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
+vectors	ast_draw_matches(words: b"\x00\x00\x00\x00\x22\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00 A\x00\x00 A\xff\xff\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80?\x03\x00\x00\x00\xff\x00\x00\x00\xff\x00\x00\x00\x00\x00\x80?\x00\x00\x00\x00\x03\x00\x00\x00\xff\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00@\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80@\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80?\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00 A\x00\x00 A",errors: b"",status: 0,expected: b"\x01\x00\x00\x00\x00\x00\x00\x00B\x00\x00\x00\x01\x05\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00 A\x00\x00 A\xff\xff\x01\x08\x02\xff\x00\x00\x00\x02\xff\x00\x00\x00\x00\x00\x00@\x00\x00\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00 A\x00\x00 A")
 vectors	ast_icon(sf: b"",svg: b"shape.svg",path: b"evenodd:M0 0h7v6H0ZM1 1h4v4H1Z;M8 0h1v2H8Z")==2
 vectors	ast_needed(nodes: b"\x00\x02\x02",templates: b"\x02")==true
 vectors	ast_shape_matches(bounds: b"-2 -1 12 8",paths: b"M0 0h7v6H0ZM1 1h4v4H1Z;M8 0h1v2H8Z",even: true,ok: true,expected: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\xc0\x00\x00\x80\xbf\x00\x00@A\x00\x00\x00A\xff\xff\x01\x04\x01\x0a\x00\x00\x01\x01\x01\x03\x00\x01\x01\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\xc0@\x00\x00\x00\x00\x00\x00\xc0@\x00\x00\x80?\x00\x00\x80?\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\xff\xff\x01\x04\x01\x05\x00\x00\x01\x01\x01\x03\x00\x00\x00A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00@\x00\x00\x00A\x00\x00\x00@")
@@ -581,6 +714,36 @@ host_manifest	ast_mask_matches(low: 1152921504606846975,high: 0,expected: b"0000
 lib	ast_error_matches(code: b"stamp.io",message: b"",expected: b"stamp.io: ")
 lib	ast_error_matches(code: b"stamp.refuse",message: b"x: y \xf0\x9f\x9a\x80",expected: b"stamp.refuse: x: y \xf0\x9f\x9a\x80")
 lib	ast_error_matches(code: b"",message: b"",expected: b": ")
+lib	ast_diagnostic(code: 1,s: b"",extra: b"",expected: b"unknown iOS sdk \x22\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"",extra: b"",expected: b"unknown host style_column \x22\x22")
+lib	ast_diagnostic(code: 3,s: b"",extra: b"",expected: b"invalid CFBundleIdentifier \x22\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"",extra: b"field",expected: b"invalid field \x22\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"x",extra: b"",expected: b"unknown iOS sdk \x22x\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"x",extra: b"",expected: b"unknown host style_column \x22x\x22")
+lib	ast_diagnostic(code: 3,s: b"x",extra: b"",expected: b"invalid CFBundleIdentifier \x22x\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"x",extra: b"field",expected: b"invalid field \x22x\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"@AZ[",extra: b"",expected: b"unknown iOS sdk \x22@az[\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"@AZ[",extra: b"",expected: b"unknown host style_column \x22@az[\x22")
+lib	ast_diagnostic(code: 3,s: b"@AZ[",extra: b"",expected: b"invalid CFBundleIdentifier \x22@AZ[\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"@AZ[",extra: b"field",expected: b"invalid field \x22@AZ[\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"ABC\xcc\x81\xce\xb4\xf0\x9f\x92\x8e",extra: b"",expected: b"unknown iOS sdk \x22abc\x5cu{301}\xce\xb4\xf0\x9f\x92\x8e\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"ABC\xcc\x81\xce\xb4\xf0\x9f\x92\x8e",extra: b"",expected: b"unknown host style_column \x22abc\x5cu{301}\xce\xb4\xf0\x9f\x92\x8e\x22")
+lib	ast_diagnostic(code: 3,s: b"ABC\xcc\x81\xce\xb4\xf0\x9f\x92\x8e",extra: b"",expected: b"invalid CFBundleIdentifier \x22ABC\x5cu{301}\xce\xb4\xf0\x9f\x92\x8e\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"ABC\xcc\x81\xce\xb4\xf0\x9f\x92\x8e",extra: b"field",expected: b"invalid field \x22ABC\x5cu{301}\xce\xb4\xf0\x9f\x92\x8e\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"\x00\x0d\x0a\x09\x5c\x22'",extra: b"",expected: b"unknown iOS sdk \x22\x5c0\x5cr\x5cn\x5ct\x5c\x5c\x5c\x22'\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"\x00\x0d\x0a\x09\x5c\x22'",extra: b"",expected: b"unknown host style_column \x22\x5c0\x5cr\x5cn\x5ct\x5c\x5c\x5c\x22'\x22")
+lib	ast_diagnostic(code: 3,s: b"\x00\x0d\x0a\x09\x5c\x22'",extra: b"",expected: b"invalid CFBundleIdentifier \x22\x5c0\x5cr\x5cn\x5ct\x5c\x5c\x5c\x22'\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"\x00\x0d\x0a\x09\x5c\x22'",extra: b"field",expected: b"invalid field \x22\x5c0\x5cr\x5cn\x5ct\x5c\x5c\x5c\x22'\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"a\x01\x7f\xe2\x81\xa0",extra: b"",expected: b"unknown iOS sdk \x22a\x5cu{1}\x5cu{7f}\x5cu{2060}\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"a\x01\x7f\xe2\x81\xa0",extra: b"",expected: b"unknown host style_column \x22a\x5cu{1}\x5cu{7f}\x5cu{2060}\x22")
+lib	ast_diagnostic(code: 3,s: b"a\x01\x7f\xe2\x81\xa0",extra: b"",expected: b"invalid CFBundleIdentifier \x22a\x5cu{1}\x5cu{7f}\x5cu{2060}\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"a\x01\x7f\xe2\x81\xa0",extra: b"field",expected: b"invalid field \x22a\x5cu{1}\x5cu{7f}\x5cu{2060}\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_clip_match(required: true,manifest: b"{}",code: 3)
+lib	ast_clip_match(required: true,manifest: b"{\x22grants\x22:[\x22clipboard.write\x22]}",code: 1)
+lib	ast_clip_match(required: true,manifest: b"{\x22grants\x22:[null,[\x22clipboard.write\x22]]}",code: 3)
+lib	ast_clip_match(required: false,manifest: b"{}",code: 0)
+lib	ast_clip_match(required: false,manifest: b"{\x22grants\x22:[\x22clipboard.write\x22]}",code: 0)
+lib	ast_clip_match(required: false,manifest: b"{\x22grants\x22:[null,[\x22clipboard.write\x22]]}",code: 0)
 fs_confined	ast_clean_matches(s: b"",n: -2,expected: b"")
 fs_confined	ast_clean_matches(s: b"/",n: -1,expected: b"")
 fs_confined	ast_clean_matches(s: b"//x",n: -1,expected: b"")
@@ -632,6 +795,16 @@ host_manifest	ast_admit(mask: b"0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",low: 13421773
 host_manifest	ast_admit(mask: b"0000ff",low: 1342177328,high: 0)==28
 host_manifest	ast_admit(mask: b"1",low: 1342177328,high: 0)==4
 host_manifest	ast_admit(mask: b"10",low: 1342177328,high: 0)==5
+fs_confined	ast_message_match(code: 96,path: b"$ROOT/source/_CodeSignature",expected: b"prebuilt host template contains forbidden `_CodeSignature` at `$ROOT/source/_CodeSignature`")
+fs_confined	ast_message_match(code: 91,path: b"$ROOT/source/link",expected: b"symlink refused at `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 91,path: b"$ROOT/source/link",expected: b"symlink refused at `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 91,path: b"$ROOT/source/link",expected: b"symlink refused at `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 92,path: b"$ROOT/source",expected: b"expected regular file at `$ROOT/source`")
+fs_confined	ast_message_match(code: 93,path: b"$ROOT/source/link",expected: b"refusing to write through symlink `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 95,path: b"$ROOT/source/link",expected: b"expected real directory at `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 97,path: b"b/..",expected: b"unsafe relative component in `b/..`")
+fs_confined	ast_message_match(code: 98,path: b"/a",expected: b"path `/a` escapes its root directory")
+fs_confined	ast_message_match(code: 99,path: b"./",expected: b"path `./` names no file")
 privacy	ast_privacy_matches(data: b"",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a<key>NSPrivacyTracking</key>\x0a<false/>\x0a<key>NSPrivacyTrackingDomains</key>\x0a<array/>\x0a<key>NSPrivacyCollectedDataTypes</key>\x0a<array/>\x0a<key>NSPrivacyAccessedAPITypes</key>\x0a<array>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
 privacy	ast_privacy_matches(data: b"\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
 privacy	ast_privacy_matches(data: b"\x01\x0f\x00\x00\x00storage.persist",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
@@ -647,6 +820,23 @@ build	ast_schema(s: b"{\x22properties\x22:{\x22$schema\x22:{\x22x-ios-impact\x22
 build	ast_schema(s: b"{\x22properties\x22:{\x22apple\x22:{},\x22worlds\x22:{}}}",apple: true)==0
 build	ast_schema(s: b"{\x22properties\x22:{\x22$schema\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22app\x22:{\x22properties\x22:{\x22command\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22origin\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22version\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22apple\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22audio_session\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22auth\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22background_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22before_build\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22brand\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22categories\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22color_scheme_dark\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22commands\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22config\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22data\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22deploy\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22description\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22dev\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display_override\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22env\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22event_streams\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22file_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22forma\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22frame_health\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22grants\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22hatches\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22host\x22:{\x22properties\x22:{\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22ios\x22:{\x22properties\x22:{\x22alternativeNames\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22appClip\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22appTransportSecurity\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22associatedDomains\x22:{\x22x-ios-impact\x22:\x22stamp-entitlements\x22},\x22backgroundModes\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22buildNumber\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22deviceFamily\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22entitlements\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22gameMode\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22icon\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22infoPlist\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launchImage\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22localNetworking\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22minimumOS\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22resources\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22statusBarHidden\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22urlSchemes\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22webBrowser\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22linux\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22macos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22tvos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watchos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22windows\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22icons\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22implementations\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22install\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22intents\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22lang\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22launch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launch_handler\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22link\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22live_activities\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22moduleConfig\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22modules\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22open_url\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22orientation\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22packages\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22permissions\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22preload\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22privacy_policy\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22protocol_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22purchases\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22rust\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22server\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22share_target\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22short_name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22shortcuts\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22start_url\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22strings\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22theme_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchain\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainTrustMigrated\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainVerifiedRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22typescript\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22userInterfaceStyle\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22verify\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_closure_limit\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_drawers\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_entries\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_host\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_live_markdown\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_previews\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_settings\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_shortcuts\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_tooltips\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_worlds\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22widgets\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22worlds\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}}}",apple: false)==7
 build	ast_schema(s: b"{\x22properties\x22:{\x22$schema\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22app\x22:{\x22properties\x22:{\x22buildNumber\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22command\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22origin\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22version\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22apple\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22audio_session\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22auth\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22background_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22before_build\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22brand\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22categories\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22color_scheme_dark\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22commands\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22config\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22data\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22deploy\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22description\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22dev\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display_override\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22env\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22event_streams\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22file_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22forma\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22frame_health\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22grants\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22hatches\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22host\x22:{\x22properties\x22:{\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22ios\x22:{\x22properties\x22:{\x22appClip\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22appTransportSecurity\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22associatedDomains\x22:{\x22x-ios-impact\x22:\x22stamp-entitlements\x22},\x22backgroundModes\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22buildNumber\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22deviceFamily\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22entitlements\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22gameMode\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22icon\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22infoPlist\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launchImage\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22localNetworking\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22minimumOS\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22resources\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22statusBarHidden\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22urlSchemes\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22webBrowser\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22linux\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22macos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22tvos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watchos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22windows\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22icons\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22implementations\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22install\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22intents\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22lang\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22launch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launch_handler\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22link\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22live_activities\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22moduleConfig\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22modules\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22open_url\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22orientation\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22packages\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22permissions\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22preload\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22privacy_policy\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22protocol_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22purchases\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22rust\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22server\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22share_target\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22short_name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22shortcuts\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22start_url\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22strings\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22theme_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchain\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainTrustMigrated\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainVerifiedRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22typescript\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22userInterfaceStyle\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22verify\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_closure_limit\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_drawers\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_entries\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_host\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_live_markdown\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_previews\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_settings\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_shortcuts\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_tooltips\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_worlds\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22widgets\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22worlds\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}}}",apple: false)==7
+manifest_impact	ast_impact_roundtrip(index: 0, data: b"\x22stamp-plist\x22")
+manifest_impact	ast_impact_roundtrip(index: 1, data: b"\x22stamp-entitlements\x22")
+manifest_impact	ast_impact_roundtrip(index: 2, data: b"\x22stamp-payload\x22")
+manifest_impact	ast_impact_roundtrip(index: 3, data: b"\x22native-binary\x22")
+manifest_impact	ast_impact_roundtrip(index: 4, data: b"\x22metadata-only\x22")
+manifest_impact	ast_impact_roundtrip(index: 5, data: b"\x22scoped\x22")
+manifest_impact	ast_impact_decode(b"\x22sc\x5cu006fp ed\x22")==0
+manifest_impact	ast_impact_decode(b"\x22sc\x5cu006fped\x22")==6
+manifest_impact	ast_impact_decode(b"{\x22scoped\x22:null}")==6
+manifest_impact	ast_impact_decode(b"{\x22scoped\x22:null,\x22x\x22:0}")==0
+manifest_impact	ast_impact_decode(b"\x22native-binary\x22 0")==0
+manifest_impact	ast_impact_decode(b"{}")==0
+manifest_impact	ast_impact_decode(b"null")==0
+manifest_impact	ast_impact_decode(b"\x22\xff\x22")==0
+manifest_impact	ast_impact_decode(b"{\x22scoped\x22:1}")==0
+manifest_impact	ast_impact_decode(b"\x22stamp-entitlementsx\x22")==0
+manifest_impact	ast_impact_decode(b"\x22scoped\x22x")==0
 manifest_impact	ast_table_matches(scope: 0, i: 0, tag: 5, name: b"$schema")
 manifest_impact	ast_table_matches(scope: 0, i: 1, tag: 5, name: b"android")
 manifest_impact	ast_table_matches(scope: 0, i: 2, tag: 6, name: b"app")

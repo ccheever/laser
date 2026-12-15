@@ -1,0 +1,73 @@
+file	line	class	was	became	result	seconds	source
+api.lsrk	55	1	op<=2	true	refused	21	if op<=2: return 2
+api.lsrk	77	1	!=	==	refused	16	if next!=GC_TREE_NONE: return GcTreeVisit(value: next, climb: GC_TREE_NONE)
+api.lsrk	98	1	parent==old	false	refused	14	else if parent==old: code=7
+api.lsrk	105	1	not	(removed)	refused	14	if parent!=GC_TREE_NONE and (not invertible or not inverse_finite): code=4
+api.lsrk	107	1	unchecked	false	refused	12	if unchecked: code=0
+api.lsrk	129	1	i==2	true	refused	20	if i==2: return GcTreePatch(entity: child, field: 0, value: none, prev: none)
+api.lsrk	135	1	i==5	true	refused	21	if i==5: return GcTreePatch(entity: child, field: 0, value: parent, prev: last)
+api.lsrk	160	1	not present	true	refused	14	if not present: return 1
+validate.lsrk	38	1	>	>=	refused	5	if r.count>indices.len:
+validate.lsrk	149	1	trees and rows[p+1]!=none	true	refused	5	if trees and rows[p+1]!=none: continue
+validate.lsrk	169	1	rows[b+3]!=none	false	refused	6	if rows[b+3]!=none:
+validate.lsrk	178	1	<	<=	refused	7	if total<children:
+validate.lsrk	195	1	rows.len%7!=0 or seen.len<n	false	refused	5	if rows.len%7!=0 or seen.len<n:
+validate.lsrk	198	1	!=	==	refused	4	if (faults&256)!=0: return r
+validate.lsrk	198	1	(faults&256)!=0	true	refused	5	if (faults&256)!=0: return r
+validate.lsrk	207	1	(faults&0x4000000)!=0	true	refused	6	if (faults&0x4000000)!=0:
+copy.lsrk	20	1	and	or	refused	10	if i<a.len and j<b.len:
+copy.lsrk	35	1	or	and	refused	11	return all or page<links or page<poses or page<matrices
+copy.lsrk	77	1	(faults&0x10000000)!=0	true	refused	9	if (faults&0x10000000)!=0:
+copy.lsrk	85	1	==	!=	refused	12	root=x==index
+copy.lsrk	94	1	and	or	refused	16	if (root and (reparented or rewrite)) or (parented!=member and (root or not roots_only)):
+copy.lsrk	94	1	or	and	refused	18	if (root and (reparented or rewrite)) or (parented!=member and (root or not roots_only)):
+copy.lsrk	182	1	not observed	true	refused	9	if not observed: return c
+copy.lsrk	189	1	step.action!=0	false	refused	12	if step.action!=0: c.placed=1
+roots.lsrk	40	1	>=	>	refused	10	if depth>=path.len/2 or t.len+depth>=t.limit: return shortfall
+roots.lsrk	44	1	has_local	true	refused	11	if has_local: path[depth*2+1]=1
+roots.lsrk	71	1	key>=state[5]	false	refused	12	if key>=state[5]:
+roots.lsrk	79	1	above==GC_TREE_COVERED	true	refused	12	if above==GC_TREE_COVERED: return GcTreeRoot(above: none, request: none, status: 3)
+roots.lsrk	84	1	or	and	refused	17	if keys.len!=pairs.len/2 or pairs.len%2!=0 or scratch.len<pairs.len: return GD_NONE
+roots.lsrk	85	1	<	<=	refused	1	for i in 0..<keys.len:
+roots.lsrk	88	1	not	(removed)	refused	11	if not gd_sort(edit values: pairs, edit scratch:, reverse_equal: false): return GD_NONE
+roots.lsrk	91	1	<	<=	refused	1	for i in 0..<keys.len:
+hier.lsrk	48	1	not debug	true	refused	12	if not debug: return gc_tree_reset()
+hier.lsrk	81	1	n==stack.len	true	refused	9	if n==stack.len: return 0
+hier.lsrk	96	1	matrix	true	refused	13	if matrix: return 10
+hier.lsrk	106	1	matrix	true	refused	11	if matrix: return 10
+hier.lsrk	194	1	done==4	true	refused	13	else if done==4:
+hier.lsrk	198	1	done==6 or done==7	true	refused	13	else if done==6 or done==7:
+hier.lsrk	298	1	count==total	true	refused	11	if count==total: r.mode=1
+hier.lsrk	308	1	>	>=	refused	13	if count>limit/2: return limit
+frames.lsrk	11	1	true	false	refused	10	return gc_pose_frame_child(parent:, local: gc_pose_value(local), present: true, root:, faults: as_u32(faults))
+frames.lsrk	15	1	data[10]==0	true	refused	8	if data[10]==0: return gc_pose_plain(gc_pose_value(p))
+frames.lsrk	15	1	data[10]==0	false	refused	11	if data[10]==0: return gc_pose_plain(gc_pose_value(p))
+frames.lsrk	23	1	true	false	refused	14	return true
+frames.lsrk	55	1	!=	==	refused	15	if data.len<23 or dst.len<23 or (local.len!=0 and local.len<10): return 2
+frames.lsrk	55	1	data.len<23 or dst.len<23 or (local.len!=0 and local.len<10)	false	refused	12	if data.len<23 or dst.len<23 or (local.len!=0 and local.len<10): return 2
+frames.lsrk	68	1	f.has_matrix	true	refused	10	if f.has_matrix:
+frames.lsrk	89	1	r.code==0	true	refused	8	if r.code==0:
+world.lsrk	5	1	false	true	refused	9	if links.len/5<capacity or moved.len==0: return false
+world.lsrk	57	1	data.len<23	true	refused	8	if data.len<23: return GD_NONE
+world.lsrk	98	1	==	!=	refused	9	while r.code==6:
+world.lsrk	107	1	==	!=	refused	11	if gc_tree_frame_now(store:, links:, id: parent, edit chain:, edit data: a.as_mut_slice(), faults:)==GD_NONE: return full
+world.lsrk	114	1	and	or	refused	8	if effect.breaks!=0 and not gc_world_teleport(edit store:, entity: e): return full
+world.lsrk	128	1	<	<=	refused	8	if store.len<GC_WORLD_HEAD or store[3]!=0 or store[1]>links.len/5: return GD_NONE
+world.lsrk	132	1	!=	==	refused	12	while at!=GC_TREE_NONE:
+world.lsrk	138	1	true	false	refused	12	if true:
+batch.lsrk	63	1	links[i*5]==GC_TREE_NONE	true	refused	8	if links[i*5]==GC_TREE_NONE:
+batch.lsrk	76	1	(action&1)!=0 and (old&1)!=0	true	refused	12	if (action&1)!=0 and (old&1)!=0: flags=(flags&0xfffffffe)|8
+batch.lsrk	78	1	!=	==	refused	11	if (action&2)!=0:
+batch.lsrk	92	1	store.len<GC_WORLD_HEAD or roots.len>above.len	true	refused	13	if store.len<GC_WORLD_HEAD or roots.len>above.len: return r
+batch.lsrk	97	1	top==GC_TREE_NONE	false	SURVIVED	9	if top==GC_TREE_NONE: continue
+batch.lsrk	117	1	true	true	SURVIVED	9	if true:
+batch.lsrk	158	1	<	<=	refused	1	for i in 0..<roots.len:
+batch.lsrk	167	1	plan.descend==0	false	refused	12	if plan.descend==0: break
+error.lsrk	20	1	==	!=	refused	3	"if code==1: at=gd_copy(edit dst: row, at:, src: b"" is not alive; use a handle a spawn gave"")"
+error.lsrk	20	1	code==1	true	refused	3	"if code==1: at=gd_copy(edit dst: row, at:, src: b"" is not alive; use a handle a spawn gave"")"
+error.lsrk	22	1	code==3	true	refused	2	else if code==3:
+error.lsrk	32	1	code==4	false	refused	3	else if code==4:
+error.lsrk	38	1	code==5	true	refused	2	else if code==5:
+error.lsrk	42	1	code==6	false	refused	3	else if code==6:
+error.lsrk	47	1	code==8	true	refused	4	"else if code==8: at=gd_copy(edit dst: row, at:, src: b""its first or its last child is not an end of its list"")"
+error.lsrk	49	1	code==10	true	refused	3	"else if code==10: at=gd_copy(edit dst: row, at:, src: b""it is under itself"")"

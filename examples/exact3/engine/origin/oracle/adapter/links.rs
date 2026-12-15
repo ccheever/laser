@@ -1,17 +1,22 @@
-    fn mask(self) -> u32 {
-        [self.decode_mapped.is_some(), self.window.is_some(), self.ranked.is_some(),
-         self.projected.is_some(), self.paging.is_some(), self.projected.is_some_and(|p|p.capture.is_some()),
-         self.paging.is_some_and(|p|p.mapped)].iter().enumerate()
-            .map(|(i,b)| u32::from(*b)<<i).sum()
-    }
-
-    fn from_mask(bits:u32) -> Self {
-        if bits==40 { return Self::NOTEBOOK }
-        let mut result=Self::FLAT;
-        if bits&1!=0 { result=result.with_mapped_fields() }
-        if bits&2!=0 { result=result.with_composite_window() }
-        if bits&4!=0 { result=result.with_served_order() }
-        if bits&8!=0 { result=result.with_projected_order() }
-        if bits&16!=0 { result=result.with_paging() }
-        result
+    // K stores the full selection. This table only binds the selected
+    // slots to their Rust dependency signatures.
+    fn mask(self)->u32 {self.tags}
+    fn from_mask(tags:u32)->Self {
+        const PROJECTED:Projected=Projected {
+            runner:&ProjectedOrderLinks::PROJECTED,interim:EditLink::PROJECTED,
+            capture:None,check_stamps:notebook_write_stamps,
+        };
+        const RANKED:Ranked=Ranked {
+            check_window:records::source::Plan::served_window,
+            prepare:records::source::Plan::with_served_position,
+            convert:|plan,rows|plan.convert(rows),
+        };
+        Self {
+            tags,
+            decode_mapped: [None,Some(served::Served::decode_mapped as served::DecodeMapped)][(tags&1) as usize],
+            window:[None,Some(&WindowLinks::EXTENDED)][((tags>>1)&1) as usize],
+            ranked:[None,Some(&RANKED)][((tags>>2)&1) as usize],
+            projected:match tags&40 {0=>None,8=>Some(&PROJECTED),40=>Self::NOTEBOOK.projected,_=>unreachable!()},
+            paging:match tags&80 {0=>None,16=>Some(&PageLinks::PAGED),80=>Some(&PageLinks::PAGED_MAPPED),_=>unreachable!()},
+        }
     }

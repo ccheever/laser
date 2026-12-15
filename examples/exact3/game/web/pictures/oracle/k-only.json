@@ -30,8 +30,8 @@
       "exit": 0
     }
   ],
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
   "k_sha256": "af3b848acd20aac111cff58ce1e550a9e98a8b95c2bc3c5adbc686c5c8d853b1",
   "lean": {
     "approved": 3,

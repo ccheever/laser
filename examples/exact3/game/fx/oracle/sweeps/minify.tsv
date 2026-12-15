@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-minify.lsrk	3	1	==	!=	refused	3	return c==32 or c==9 or c==10 or c==12 or c==13
-minify.lsrk	3	1	or	and	refused	3	return c==32 or c==9 or c==10 or c==12 or c==13
-minify.lsrk	3	1	or	and	refused	3	return c==32 or c==9 or c==10 or c==12 or c==13
-minify.lsrk	6	1	and	or	refused	3	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
-minify.lsrk	6	1	<=	<	refused	3	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
-minify.lsrk	6	1	==	!=	refused	3	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
-minify.lsrk	6	1	<=	<	SURVIVED	2	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
-minify.lsrk	9	1	==	!=	refused	3	return c==43 or c==45 or c==47 or c==60 or c==62 or c==38 or c==124
-minify.lsrk	9	1	==	!=	refused	4	return c==43 or c==45 or c==47 or c==60 or c==62 or c==38 or c==124
-minify.lsrk	9	1	or	and	refused	3	return c==43 or c==45 or c==47 or c==60 or c==62 or c==38 or c==124
-minify.lsrk	12	1	n==10 and gm_matches(s: src, at: i, token: b"dimensions")	false	refused	3	if n==10 and gm_matches(s: src, at: i, token: b"dimensions"): return 97
-minify.lsrk	13	1	==	!=	refused	3	if n==11 and gm_matches(s: src, at: i, token: b"start_phase"): return 98
-minify.lsrk	13	1	and	or	refused	3	if n==11 and gm_matches(s: src, at: i, token: b"start_phase"): return 98
-minify.lsrk	14	1	n==8 and gm_matches(s: src, at: i, token: b"quotient")	true	refused	2	if n==8 and gm_matches(s: src, at: i, token: b"quotient"): return 99
-minify.lsrk	14	1	n==8 and gm_matches(s: src, at: i, token: b"quotient")	false	refused	3	if n==8 and gm_matches(s: src, at: i, token: b"quotient"): return 99
-minify.lsrk	15	1	==	!=	refused	3	if n==12 and gm_matches(s: src, at: i, token: b"phase_borrow"): return 100
-minify.lsrk	15	1	n==12 and gm_matches(s: src, at: i, token: b"phase_borrow")	false	refused	3	if n==12 and gm_matches(s: src, at: i, token: b"phase_borrow"): return 100
-minify.lsrk	16	1	n==8 and gm_matches(s: src, at: i, token: b"velocity")	false	refused	3	if n==8 and gm_matches(s: src, at: i, token: b"velocity"): return 101
-minify.lsrk	17	1	n==8 and gm_matches(s: src, at: i, token: b"fraction")	false	refused	3	if n==8 and gm_matches(s: src, at: i, token: b"fraction"): return 102
-minify.lsrk	22	1	>	>=	refused	3	if n>src.len: return false
-minify.lsrk	27	1	not	(removed)	refused	3	if not gd_utf8(src): return 0xffffffffffffffff
+minify.lsrk	3	1	==	!=	refused	7	return c==32 or c==9 or c==10 or c==12 or c==13
+minify.lsrk	3	1	or	and	refused	9	return c==32 or c==9 or c==10 or c==12 or c==13
+minify.lsrk	3	1	or	and	refused	12	return c==32 or c==9 or c==10 or c==12 or c==13
+minify.lsrk	6	1	and	or	refused	8	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+minify.lsrk	6	1	<=	<	refused	9	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+minify.lsrk	6	1	==	!=	refused	11	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+minify.lsrk	6	1	<=	<	refused	11	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+minify.lsrk	9	1	==	!=	refused	9	return c==43 or c==45 or c==47 or c==60 or c==62 or c==38 or c==124
+minify.lsrk	9	1	==	!=	refused	6	return c==43 or c==45 or c==47 or c==60 or c==62 or c==38 or c==124
+minify.lsrk	9	1	or	and	refused	11	return c==43 or c==45 or c==47 or c==60 or c==62 or c==38 or c==124
+minify.lsrk	12	1	n==10 and gm_matches(s: src, at: i, token: b"dimensions")	false	refused	13	if n==10 and gm_matches(s: src, at: i, token: b"dimensions"): return 97
+minify.lsrk	13	1	==	!=	refused	12	if n==11 and gm_matches(s: src, at: i, token: b"start_phase"): return 98
+minify.lsrk	13	1	and	or	refused	11	if n==11 and gm_matches(s: src, at: i, token: b"start_phase"): return 98
+minify.lsrk	14	1	n==8 and gm_matches(s: src, at: i, token: b"quotient")	true	refused	7	if n==8 and gm_matches(s: src, at: i, token: b"quotient"): return 99
+minify.lsrk	14	1	n==8 and gm_matches(s: src, at: i, token: b"quotient")	false	refused	11	if n==8 and gm_matches(s: src, at: i, token: b"quotient"): return 99
+minify.lsrk	15	1	==	!=	refused	11	if n==12 and gm_matches(s: src, at: i, token: b"phase_borrow"): return 100
+minify.lsrk	15	1	n==12 and gm_matches(s: src, at: i, token: b"phase_borrow")	false	refused	12	if n==12 and gm_matches(s: src, at: i, token: b"phase_borrow"): return 100
+minify.lsrk	16	1	n==8 and gm_matches(s: src, at: i, token: b"velocity")	false	refused	10	if n==8 and gm_matches(s: src, at: i, token: b"velocity"): return 101
+minify.lsrk	17	1	n==8 and gm_matches(s: src, at: i, token: b"fraction")	false	refused	14	if n==8 and gm_matches(s: src, at: i, token: b"fraction"): return 102
+minify.lsrk	22	1	>	>=	refused	11	if n>src.len: return false
+minify.lsrk	27	1	not	(removed)	refused	11	if not gd_utf8(src): return 0xffffffffffffffff
 minify.lsrk	30	1	<	<=	refused	1	for i in 0..<src.len:
-minify.lsrk	31	1	i<end	false	refused	1	if i<end: continue
-minify.lsrk	31	1	<	<=	refused	2	if i<end: continue
-minify.lsrk	33	1	fx_space(src[i])	false	refused	2	if fx_space(src[i]):
-minify.lsrk	33	1	fx_space(src[i])	true	refused	2	if fx_space(src[i]):
-minify.lsrk	35	1	not fx_space(src[j])	false	refused	4	if not fx_space(src[j]): break
-minify.lsrk	35	1	not	(removed)	refused	3	if not fx_space(src[j]): break
-minify.lsrk	37	1	==	!=	refused	1	if pos==0 or end==src.len: continue
-minify.lsrk	40	1	(fx_word(a) and fx_word(b)) or (a==b and fx_pair(a))	true	refused	3	if (fx_word(a) and fx_word(b)) or (a==b and fx_pair(a)):
-minify.lsrk	41	1	==	!=	refused	3	if pos==dst.len: return 0xfffffffffffffffe
-minify.lsrk	45	1	fx_word(src[i])	false	refused	3	if fx_word(src[i]):
+minify.lsrk	31	1	i<end	false	refused	3	if i<end: continue
+minify.lsrk	31	1	<	<=	refused	9	if i<end: continue
+minify.lsrk	33	1	fx_space(src[i])	false	refused	3	if fx_space(src[i]):
+minify.lsrk	33	1	fx_space(src[i])	true	refused	12	if fx_space(src[i]):
+minify.lsrk	35	1	not fx_space(src[j])	false	refused	9	if not fx_space(src[j]): break
+minify.lsrk	35	1	not	(removed)	refused	11	if not fx_space(src[j]): break
+minify.lsrk	37	1	==	!=	refused	3	if pos==0 or end==src.len: continue
+minify.lsrk	40	1	(fx_word(a) and fx_word(b)) or (a==b and fx_pair(a))	true	refused	11	if (fx_word(a) and fx_word(b)) or (a==b and fx_pair(a)):
+minify.lsrk	41	1	==	!=	refused	10	if pos==dst.len: return 0xfffffffffffffffe
+minify.lsrk	45	1	fx_word(src[i])	false	refused	11	if fx_word(src[i]):
 minify.lsrk	46	1	<	<=	refused	1	for j in end..<src.len:
-minify.lsrk	47	1	not fx_word(src[j])	false	refused	3	if not fx_word(src[j]): break
-minify.lsrk	51	1	!=	==	refused	3	if name!=0:
-minify.lsrk	51	1	name!=0	false	refused	3	if name!=0:
-minify.lsrk	52	1	dst.len-pos<2	false	refused	3	if dst.len-pos<2: return 0xfffffffffffffffe
-minify.lsrk	57	1	dst.len-pos<end-i	true	refused	3	if dst.len-pos<end-i: return 0xfffffffffffffffe
-minify.lsrk	57	1	dst.len-pos<end-i	false	refused	3	if dst.len-pos<end-i: return 0xfffffffffffffffe
+minify.lsrk	47	1	not fx_word(src[j])	false	refused	13	if not fx_word(src[j]): break
+minify.lsrk	51	1	!=	==	refused	8	if name!=0:
+minify.lsrk	51	1	name!=0	false	refused	10	if name!=0:
+minify.lsrk	52	1	dst.len-pos<2	false	refused	10	if dst.len-pos<2: return 0xfffffffffffffffe
+minify.lsrk	57	1	dst.len-pos<end-i	true	refused	10	if dst.len-pos<end-i: return 0xfffffffffffffffe
+minify.lsrk	57	1	dst.len-pos<end-i	false	refused	10	if dst.len-pos<end-i: return 0xfffffffffffffffe
 minify.lsrk	58	1	<	<=	refused	1	for j in i..<end:

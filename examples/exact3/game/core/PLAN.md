@@ -36,8 +36,11 @@ Each group supplies deterministic Rust vector harvesting and a K replay
 entry for the crate's check.sh. Retain the original tests in Rust. Mark
 a test file replayed only after covering every case. The two Garden tests
 already restated remain complete. Each writer records its assigned rows in
-its own ledger. The root ledger preserves the four chance projections in
-world.rs while the lead extends World. Check the original
+its own ledger. World lists the four chance projections in world.rs
+with their base receipt. The root coverage.csv holds only untouched
+assignments awaiting a group ledger. Generate the 166 rows with
+`python3 oracle/ledger.py --groups`. The combined check writes that
+report in scratch and validates the receipts again without --groups. Check the original
 tests and a real dependent against a forwarding adapter before assigning
 rung 3. Only the coordinator sets rung 4. All other evidence and host
 boundaries follow [PORTING](../../PORTING.md).

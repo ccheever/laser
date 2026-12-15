@@ -137,3 +137,10 @@ pub fn gr_feed(state: GrSupply, counts: Slice[u32], position: u64) -> u64:
 			if index<counts[i]: return (as_u64(i)<<32)|as_u64(index)
 			index=0
 	return 18446744073709551615
+
+// Claim configuration has two distinct programmer errors. A non-record
+// shape takes precedence over any missing or non-boolean field.
+@export_abi
+pub fn gr_claim_select(is_record: bool, name, fields: Slice[u8]) -> u64:
+	if not is_record: return 4294967296
+	return as_u64(gr_claim_field(name:, fields:))

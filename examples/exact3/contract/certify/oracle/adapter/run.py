@@ -1,9 +1,13 @@
 """Install the public Rust shells into a scratch copy, retaining every test."""
 from pathlib import Path
-import os,shutil,subprocess,sys
+import fcntl,os,shutil,subprocess,sys
 here=Path(__file__).resolve().parent
 tree=Path(os.environ['RUST_TREE'])
 d=Path.cwd()
+# Both ports run the prebuilt exact-cli from the shared Cargo target.
+# Keep that binary unchanged until the last dependent test finishes.
+gate=(d.parent/'port-contract-integration.lock').open('a')
+fcntl.flock(gate,fcntl.LOCK_EX)
 p=here.parents[1].name
 prefix='vl' if p=='validate' else 'cc'
 work=d/'integration'

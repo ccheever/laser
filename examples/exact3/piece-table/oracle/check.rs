@@ -1,3 +1,4 @@
+include!("owner.rs");
 include!("bounds.rs");
 mod k {
     include!(env!("BINDINGS"));
@@ -25,6 +26,7 @@ fn main() {
         event_capacity(usize::MAX),
         Err("TOML event capacity overflow")
     );
+    owner_collision();
     scan();
     tables();
     revisions();

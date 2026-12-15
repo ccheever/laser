@@ -1,0 +1,114 @@
+// Cross products of two stored binary32 coordinates are exact in f64.
+// Sum all six terms with error-free TwoSum before normalizing.
+fn p3_mesh_area(u, v: PcPoint) -> f64:
+	facets fuel
+	var terms: FixedArray[f64, 6]=fixed_new()
+	terms[0]=u.x*v.y
+	terms[1]=-(u.y*v.x)
+	terms[2]=u.y*v.z
+	terms[3]=-(u.z*v.y)
+	terms[4]=u.z*v.x
+	terms[5]=-(u.x*v.z)
+	var parts: FixedArray[f64, 6]=fixed_new()
+	var used: u32=0
+	for i in 0..<6:
+		var total=terms[i]
+		var keep: u32=0
+		for j in 0..<used:
+			let part=parts[j]
+			let next=part+total
+			let round=next-part
+			let residual=(part-(next-round))+(total-round)
+			if residual!=0.0:
+				parts[keep]=residual
+				keep=keep+1
+			total=next
+		parts[keep]=total
+		used=keep+1
+	var sum_value: f64=0.0
+	for j in 0..<used: sum_value=sum_value+parts[j]
+	return sum_value
+
+fn p3_mesh_normal(a, b, c: GMV3) -> GMV3:
+	facets fuel
+	let x=PcPoint(x: f32_to_f64(a.x), y: f32_to_f64(b.x), z: f32_to_f64(c.x))
+	let y=PcPoint(x: f32_to_f64(a.y), y: f32_to_f64(b.y), z: f32_to_f64(c.y))
+	let z=PcPoint(x: f32_to_f64(a.z), y: f32_to_f64(b.z), z: f32_to_f64(c.z))
+	let p=PcPoint(x: p3_mesh_area(u: y, v: z), y: p3_mesh_area(u: z, v: x), z: p3_mesh_area(u: x, v: y))
+	let len=pc_point_length(p)
+	if not (len>0.0): return gm_v3_zero()
+	return GMV3(x: f64_to_f32(p.x/len), y: f64_to_f32(p.y/len), z: f64_to_f32(p.z/len))
+
+fn p3_mesh_vec(s: Slice[u32], at: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(s[at]), y: f32_from_bits(s[at+1]), z: f32_from_bits(s[at+2]))
+
+fn p3_mesh_put(edit s: Slice[u32], at: u32, p: GMV3) -> u32:
+	s[at]=f32_to_bits(p.x)
+	s[at+1]=f32_to_bits(p.y)
+	s[at+2]=f32_to_bits(p.z)
+	return at+3
+
+fn p3_mesh_min(a, b: GMV3) -> GMV3:
+	return GMV3(x: pc_det_min(a: a.x, b: b.x), y: pc_det_min(a: a.y, b: b.y), z: pc_det_min(a: a.z, b: b.z))
+
+fn p3_mesh_max(a, b: GMV3) -> GMV3:
+	return GMV3(x: pc_det_max(a: a.x, b: b.x), y: pc_det_max(a: a.y, b: b.y), z: pc_det_max(a: a.z, b: b.z))
+
+// Header, vertices, triangles, normals, neighbors, incident offsets and ids,
+// cluster roots, representatives, interior masks, spans and at most 2t nodes.
+pub fn p3_mesh_words(n, t: u32) -> u64:
+	return 12+4*as_u64(n)+33*as_u64(t)
+
+fn p3_mesh_view(s: Slice[u32]) -> P3Mesh:
+	let n=s[0]
+	let t=s[1]
+	let c=s[2]
+	let a=11+3*n
+	let b=a+9*t
+	let k=b+n+1+3*t
+	return P3Mesh(vertices: P3Span(start: 11, count: n), triangles: P3Span(start: a, count: t), normals: P3Span(start: a+3*t, count: t), neighbors: P3Span(start: a+6*t, count: t), incident: P3Span(start: b, count: n+1+3*t), clusters: P3Span(start: k, count: c), representatives: P3Span(start: k+t, count: c), interior: P3Span(start: k+2*t, count: t), spans: P3Span(start: k+3*t, count: c), plane_eps: f32_from_bits(s[4]), nodes: P3Span(start: k+5*t, count: s[3]), bounds: P3Box(lo: p3_mesh_vec(s:, at: 5), hi: p3_mesh_vec(s:, at: 8)))
+
+// A header is two counts, followed by XYZ words and triangle index triples.
+// Failure leaves the unpublished output available for immediate reuse.
+pub fn p3_mesh_faces(src: Slice[u32], edit s: Slice[u32]) -> u32:
+	facets fuel
+	if src.len<2: return 7
+	let n=src[0]
+	let t=src[1]
+	if t==0: return 1
+	if as_u64(src.len)!=2+3*(as_u64(n)+as_u64(t)): return 7
+	let words=p3_mesh_words(n:, t:)
+	if words>as_u64(s.len): return 8
+	for i in 0..<as_u32(words): s[i]=0
+	s[0]=n
+	s[1]=t
+	let m=p3_mesh_view(s)
+	var lo=gm_v3_splat(f32_from_bits(0x7f800000))
+	var hi=gm_v3_splat(f32_from_bits(0xff800000))
+	for i in 0..<n:
+		let p=p3_mesh_vec(s: src, at: 2+3*i)
+		if not gm_finite(p.x) or not gm_finite(p.y) or not gm_finite(p.z): return 2
+		lo=p3_mesh_min(a: lo, b: p)
+		hi=p3_mesh_max(a: hi, b: p)
+		let end=p3_mesh_put(edit s:, at: 11+3*i, p:)
+	let a=2+3*n
+	for i in 0..<t:
+		let k=a+3*i
+		let x=src[k]
+		let y=src[k+1]
+		let z=src[k+2]
+		if x>=n or y>=n or z>=n: return 3
+		let normal=p3_mesh_normal(a: p3_mesh_vec(s: src, at: 2+3*x), b: p3_mesh_vec(s: src, at: 2+3*y), c: p3_mesh_vec(s: src, at: 2+3*z))
+		if gm_v3_eq(a: normal, b: gm_v3_zero()): return 4
+		let end=p3_mesh_put(edit s:, at: m.normals.start+3*i, p: normal)
+		for j in 0..<3:
+			let id=src[k+j]
+			s[m.triangles.start+3*i+j]=id
+			s[m.neighbors.start+3*i+j]=0xffffffff
+			let pos=m.incident.start+id
+			s[pos]=s[pos]+1
+	let after=p3_mesh_put(edit s:, at: 5, p: lo)
+	let done=p3_mesh_put(edit s:, at: after, p: gm_v3_add(a: hi, b: gm_v3_zero()))
+	let eps: f32=1.0e-6
+	s[4]=f32_to_bits(eps*gm_max(a: gm_v3_length(gm_v3_sub(a: hi, b: lo)), b: 1.0))
+	return 0

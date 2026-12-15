@@ -1,0 +1,19 @@
+// Low bit means a component step is in progress. Bit one latches a
+// refused callback. Unwinding skips finish, leaving the step active.
+// 0 inspect, 1 enter, 2 latch refusal, 3 finish. An injected fault
+// suppresses inspection or lets a returning step clear active.
+@export_abi
+pub fn gs_change(state, event: u32, fault: bool) -> u32:
+	if event==0:
+		if fault: return 0
+		return state&1
+	if event==1: return state|1
+	if event==2: return state|2
+	if (state&2)!=0 and not fault: return state
+	return state&2
+
+// Revisions start at zero. No successful advance may return zero.
+@export_abi
+pub fn gs_advance(stamp: u64) -> u64:
+	if stamp==18446744073709551615: return 0
+	return stamp+1

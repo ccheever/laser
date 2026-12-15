@@ -33,7 +33,7 @@ pub fn vectors() {
             let mut text = String::new();
             let mut lens = vec![];
             for v in [&sub["owner"], &sub["images"]["scheme"]] {
-                lens.push(v.as_str().map_or(u32::MAX, |s| s.len() as u32));
+                lens.push(v.as_str().map_or(u32::MAX, |s| crate::pack::count(s.len())));
                 text.push_str(v.as_str().unwrap_or(""));
             }
             text.push_str(plan.str(plan.modules[0].substitute));
@@ -106,10 +106,11 @@ pub fn vectors() {
                 let mut expected = vec![];
                 match l.selection(&file, &types, views) {
                     Ok(names) => {
-                        expected.extend([0, names.len() as u32]);
+                        expected.extend([0, crate::pack::count(names.len())]);
                         for name in names {
-                            let i =
-                                file.modules.iter().position(|m| m.name == name).unwrap() as u32;
+                            let i = crate::pack::count(
+                                file.modules.iter().position(|m| m.name == name).unwrap(),
+                            );
                             expected.extend([i, i, 0]);
                         }
                     }
@@ -118,7 +119,7 @@ pub fn vectors() {
                         expected.extend([1, 0, 2]);
                     }
                 }
-                packet(11, &p, &[0, end as u32], &expected, "")
+                packet(11, &p, &[0, crate::pack::count(end)], &expected, "")
             }
         }
     }

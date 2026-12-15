@@ -1,5 +1,5 @@
 // A journal token identifies a retained observation, never the active
-// row. Its slot number is the index of the owning transaction log entry.
+// row. Only present observations occupy slots in the saved directory.
 // The graph and interners are borrowed exclusively for each operation.
 fn la_session_undo_space(edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64], id: u32) -> void:
 	facets fuel
@@ -36,25 +36,33 @@ fn la_session_acquire(ops: Slice[u64], edit slots: Slice[u32], edit spaces: Slic
 
 // Save the first observation of an existing node. A new node or an
 // already saved node returns 0, a published entry 1, a refusal 2.
-fn la_session_save(edit t: LaTxnState, edit log: Slice[u64], edit saved: Slice[u64], key: LaNodeKey, row: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64]) -> u32:
+// The transaction stages its writes behind private cursors. Keep the
+// unused tail intact even when the last graph acquisition refuses.
+fn la_session_save(edit t: LaTxnState, edit log: Slice[u64], edit saved: Slice[u64], edit used: u32, key: LaNodeKey, present: bool, row: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64]) -> u32:
 	facets fuel
 	if not t.active or t.ending or t.undo>log.len/16: return 2
 	if not la_txn_should_save(t:, log:, tag: LA_TXN_OBS, key:): return 0
-	let index=t.undo
-	if index>=log.len/16 or index>=saved.len/LA_OBS_WORDS or slots.len<4: return 2
-	var draft: FixedArray[u64, 74]=fixed_new()
+	if t.undo>=log.len/16 or used>saved.len/LA_OBS_WORDS: return 2
+	if present and (used==saved.len/LA_OBS_WORDS or slots.len<4): return 2
+	var prior: FixedArray[u64, 5]=fixed_new()
+	var old: FixedArray[u64, 74]=fixed_new()
 	var ops: FixedArray[u64, 19]=fixed_new()
-	if not la_obs_valid(row:, ops: ops.as_slice()): return 2
-	for i in 0..<74: draft[i]=row[i]
-	let _=la_observed_node_clone_retaining(edit row: draft.as_mut_slice(), edit ops: ops.as_mut_slice())
-	if not la_session_acquire(ops: ops.as_slice(), edit slots:, edit spaces:, edit exclusions:, edit breaks:): return 2
-	let start=index*LA_OBS_WORDS
-	for i in 0..<74: saved[start+i]=draft[i]
-	// Capacity and duplicate checks precede acquisition. No patched
-	// ancestor chain or root space is attached to an observation.
-	let at=la_txn_push(edit t:, edit log:, tag: LA_TXN_OBS, key:, parent: la_tree_none(), epoch: 0)
-	log[at+4]=LA_OBS_SOME|as_u64(index)
-	log[at+5]=0
+	let at=t.undo*16
+	let start=used*LA_OBS_WORDS
+	for i in 0..<5: prior[i]=log[at+i]
+	if present:
+		for i in 0..<74: old[i]=saved[start+i]
+	var next=t
+	var count=used
+	let status=la_txn_save_observation(edit t: next, edit log:, key:, present:, row:, edit saved:, edit used: count, edit ops: ops.as_mut_slice())
+	if status!=1: return status
+	if not la_session_acquire(ops: ops.as_slice(), edit slots:, edit spaces:, edit exclusions:, edit breaks:):
+		for i in 0..<5: log[at+i]=prior[i]
+		if present:
+			for i in 0..<74: saved[start+i]=old[i]
+		return 2
+	t.undo=next.undo
+	used=count
 	return 1
 
 // A release batch can contain six questions and an accepted fragment.
@@ -114,28 +122,29 @@ fn la_session_apply(ops: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[
 		if action==4: let _=la_fragment_arena_release(edit slots:, edit fifo:, id:)
 	return true
 
-// The caller lends the live row for the key at the top of the log.
-// Rollback transfers its snapshot back. Commit only retires the snapshot.
-fn la_session_finish_save(edit t: LaTxnState, edit log: Slice[u64], edit saved: Slice[u64], key: LaNodeKey, edit row: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit fifo: Slice[u64], commit: bool) -> bool:
+// The transaction selects the saved or live row to retire. Publish
+// its cursor and its chosen replacement only after all releases fit.
+fn la_session_finish_save(edit t: LaTxnState, edit log: Slice[u64], edit saved: Slice[u64], edit used: u32, key: LaNodeKey, edit present: bool, edit row: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit fifo: Slice[u64], commit: bool) -> bool:
 	facets fuel
-	if not t.active or t.undo==0 or t.undo>log.len/16 or t.undo>saved.len/LA_OBS_WORDS: return false
-	let index=t.undo-1
-	let at=index*16
-	if log[at]!=LA_TXN_OBS or log[at+1]!=la_tree_pack(key) or log[at+4]!=(LA_OBS_SOME|as_u64(index)): return false
-	let start=index*LA_OBS_WORDS
-	var retired: FixedArray[u64, 74]=fixed_new()
+	if not t.active or t.undo==0 or t.undo>log.len/16 or used>saved.len/LA_OBS_WORDS: return false
+	let at=(t.undo-1)*16
+	if log[at+1]!=la_tree_pack(key) or row.len<LA_OBS_WORDS: return false
+	var draft: FixedArray[u64, 74]=fixed_new()
 	var ops: FixedArray[u64, 19]=fixed_new()
-	if not commit and row.len<LA_OBS_WORDS: return false
-	for i in 0..<74:
-		if commit: retired[i]=saved[start+i]
-		else: retired[i]=row[i]
-	if not la_obs_lifetime(edit row: retired.as_mut_slice(), edit ops: ops.as_mut_slice(), mode: 3): return false
+	var next=t
+	var live=present
+	var count=used
+	for i in 0..<74: draft[i]=row[i]
+	if not la_txn_finish_observation(edit t: next, log:, edit present: live, edit row: draft.as_mut_slice(), saved:, edit used: count, edit ops: ops.as_mut_slice(), commit:): return false
 	if not la_session_apply(ops: ops.as_slice(), edit slots:, edit spaces:, edit fifo:): return false
-	for i in 0..<74:
-		if not commit: row[i]=saved[start+i]
-		saved[start+i]=0
+	if count<used:
+		let start=count*LA_OBS_WORDS
+		for i in 0..<74: saved[start+i]=0
+	for i in 0..<74: row[i]=draft[i]
+	present=live
 	log[at+4]=0
-	t.undo=index
+	used=count
+	t.undo=next.undo
 	return true
 
 // Resolve the old questions against the retained answers while both

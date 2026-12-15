@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/hazards.rs,395,src,partial,2,access.lsrk,K owns State::enter and visibility. Rust still indexes resource maps and commits barrier batches.
+gpu/vulkan/src/transfer.rs,217,src,partial,2,access.lsrk,"K selects the checked tail or allocation size. Rust still owns the belt, native allocation and readback."
+gpu/vulkan/src/timestamps.rs,136,src,partial,2,access.lsrk,K converts timestamp pairs. Pool recycling and driver reads remain with the queue.
+gpu/vulkan/src/ffi/timestamps.rs,83,src,untouched,0,,"Vulkan query pool allocation, reset, writes and reads require the native device."
+gpu/vulkan/src/ffi/legacy_barriers.rs,111,src,partial,2,access.lsrk,K lowers both masks and reports the two unlowered-bit failures. Rust still groups and emits native batches.
+gpu/vulkan/src/ffi/buffer.rs,35,src,untouched,0,,Mapped allocations and buffer handles require the native allocator.
+gpu/vulkan/tests/support/hazard_tests.rs,176,test,replayed,2,access.lsrk,All original State::enter traces compare complete state and barriers against the pinned implementation.
+gpu/vulkan/tests/support/trace.rs,554,test,untouched,0,,Test instrumentation inspects native submissions and validation traces.
+gpu/vulkan/tests/support/indirect_readback.rs,170,test,untouched,0,,Readback fixtures need a submitted frame and mapped device buffers.

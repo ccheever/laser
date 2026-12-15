@@ -1,0 +1,54 @@
+from "types.lsrk" import G3Shadows
+
+// Depth and sampler first, then four colour and four depth pipelines.
+// Each triple carries opcode and two operands. No partial plans escape.
+// Op 1 declares count square depth passes of side size. Op 2 binds the
+// supplied filter at sampler one. Op 3 selects colour kind and entry.
+// Op 4 selects depth kind and the slope bias (zero means omit bias).
+@export_abi
+pub fn g3_sun_plan(s: G3Shadows, local, unbiased: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if s.cascades>3: return 0
+	var need: u32=30
+	if local: need=27
+	if dst.len<need: return 0
+	var at: u32=0
+	if not local:
+		dst[0]=1
+		dst[1]=s.cascades
+		dst[2]=s.size
+		at=3
+	dst[at]=2
+	dst[at+1]=1
+	dst[at+2]=0
+	at=at+3
+	for k in 0..<4:
+		dst[at]=3
+		dst[at+1]=k
+		dst[at+2]=k/2
+		at=at+3
+	for k in 0..<4:
+		dst[at]=4
+		dst[at+1]=k
+		dst[at+2]=as_u32(g3_sun_bias()>>32)
+		if unbiased: dst[at+2]=0
+		at=at+3
+	return at
+
+@export_abi
+pub fn g3_sun_reads(n: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if n>3 or dst.len<n: return 0xffffffff
+	for i in 0..<n:
+		dst[i]=i
+	return n
+
+@export_abi
+pub fn g3_sun_entry(index: u32, edit dst: Slice[u8]) -> u32:
+	if index==0: return g3_sun_append(src: b"lit_opaque_sun", at: 0, digit: 0, edit dst:)
+	if index==1: return g3_sun_append(src: b"lit_cutout_sun", at: 0, digit: 0, edit dst:)
+	return 0
+
+@export_abi
+pub fn g3_sun_bias() -> u64:
+	return 0xbfc0000000000000

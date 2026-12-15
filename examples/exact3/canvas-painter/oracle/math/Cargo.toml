@@ -1,0 +1,11 @@
+[workspace]
+[package]
+name = "canvas-math-check"
+edition = "2024"
+version = "0.0.0"
+publish = false
+[[bin]]
+name = "canvas-math-check"
+path = "main.rs"
+[dependencies]
+libm = "=0.2.16"

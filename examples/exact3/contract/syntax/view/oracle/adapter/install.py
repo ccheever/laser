@@ -16,3 +16,12 @@ field='    view_tokens: std::cell::OnceCell<(std::rc::Rc<Vec<u32>>,std::rc::Rc<V
 p.write_text(p.read_text().replace("struct Parser<'src> {","struct Parser<'src> {\n"+field)+'\nmod bridge;\n')
 p=dest/'parser/migration.rs'
 p.write_text(p.read_text().replace('            source: "",','            view_tokens:Default::default(),\n            source: "",'))
+with (dest/'parser/bridge.rs').open('a') as f:
+    f.write('\n#[cfg(cs_view_audit)] mod audit {\n'+(here/'audit.rs').read_text()+'\n}\n')
+    f.write('#[cfg(cs_view_audit)] pub use audit::{view_hits,view_skip};\n')
+    f.write('#[cfg(cs_view_audit)] use audit::{skip_view,hit_view};\n')
+with (dest/'parser.rs').open('a') as f:
+    f.write('\n#[cfg(cs_view_audit)] pub use bridge::{view_hits,view_skip};\n')
+    f.write('#[cfg(cs_view_audit)]\n'+(here.parent/'probes.rs').read_text())
+with (dest/'lib.rs').open('a') as f:
+    f.write('\n#[cfg(cs_view_audit)] pub use parser::{view_hits,view_skip,view_probes};\n')

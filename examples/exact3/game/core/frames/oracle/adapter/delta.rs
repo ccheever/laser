@@ -1,5 +1,5 @@
-                let mut d = k::gc_frames_delta(0, 0, before.len().try_into().unwrap(),
-                    after.len().try_into().unwrap(), 0, 0, false, delta).unwrap();
+                let mut d = k::gc_frames_delta(0, 0, before.len().try_into().expect("prior dependency count exceeds u32"),
+                    after.len().try_into().expect("next dependency count exceeds u32"), 0, 0, false, delta).unwrap();
                 loop {
                     let same = match d.action {
                         1..=4 => before[d.i as usize] == after[d.j as usize],

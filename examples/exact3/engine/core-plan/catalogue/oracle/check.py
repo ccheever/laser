@@ -34,7 +34,7 @@ def run(rung, *cmd, cwd=work, **kwargs):
     if cmd[0]==laser: print(log[-400:],flush=True)
     return p.stdout
 
-def harvest(bench=False,compare=False):
+def harvest(bench=False,compare=False,rounds=0):
     tree = Path(os.environ["RUST_TREE"]).resolve()
     env = dict(os.environ, CARGO_TARGET_DIR=str(target/"catalogue"))
     raw = run(2,"cargo","build","--offline","--locked","--config",'profile.dev.package."*".opt-level=0',
@@ -52,6 +52,20 @@ def harvest(bench=False,compare=False):
     env["OUT_DIR"], = [i["out_dir"] for i in items if "out_dir" in i and "exact-core-plan" in i["package_id"]]
     src = (root/"oracle/harvest.rs").read_text().replace('"src/',f'"{tree}/engine/core-plan/src/')
     src = src.replace('"tests/',f'"{tree}/engine/core-plan/tests/')
+    if compare or rounds:
+        serde=next(f for f in libs if f.stem.split("-")[0]=="libserde_json")
+        probe=src.replace("fn main() {","fn harvest_vectors() {")+"\n"+(root/"oracle/generated.rs").read_text()
+        (work/"generated.rs").write_text(probe)
+        run(2,"rustc","--edition=2021","-Copt-level=3",*args,"--extern",f"serde_json={serde}",
+            "generated.rs","-L","abi","-lstatic=catalogue","-o","generated",env=env)
+        rows=run(2,"./generated",str(rounds or 1000000))
+        print(rows,flush=True)
+        a,b=rows.splitlines()
+        count,p,q=map(int,a.split()[1:])
+        assert count==int(b.split()[1])==int(rounds or 1000000)
+        evidence["rungs"]["2"][-1].update(seed="0x174cb562a0d39",plan_inputs=count,scene_inputs=count,
+                plan_refused=p,scene_refused=q,text_inputs=count)
+        if rounds: return
     (work/"harvest.rs").write_text(src)
     run(2,"rustc","--edition=2021",*args,"harvest.rs","-o","harvest",env=env)
     from flags import flags

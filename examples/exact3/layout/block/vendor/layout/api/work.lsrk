@@ -1,0 +1,243 @@
+// An isolated work loan borrows the active job and its frame stack.
+// The provider keeps typed solver objects at the corresponding handles.
+// A ticket names one request even if a slot is reused in the same job.
+const LA_SESSION_STALE: u32=7
+const LA_SESSION_PUBLISH: u32=8
+const LA_SESSION_EXHAUSTED: u32=9
+
+record LaSessionTicket:
+	session: u64
+	generation: u64
+	job: u64
+	slot: u32
+	sequence: u64
+	action: u32
+	request: u32
+	handle: u32
+	node: u64
+	epoch: u64
+	serial: u64
+	credit: u32
+
+record LaSessionEffects:
+	node: LaNodeKey
+	memo: LaLeafCache
+	proof: LaOptionalId
+	revision: LaOptionalRevision
+	bookmark: LaBookmark
+	flags: u32
+
+record LaSessionWork:
+	ticket: LaSessionTicket
+	tree: u32
+	arena: u32
+	run: LaTxnIsolated
+	open: bool
+	publishing: bool
+	effects: LaSessionEffects
+
+fn la_session_effects(node: LaNodeKey) -> LaSessionEffects:
+	let memo=LaLeafCache(present: false, value: la_leaf_memo_empty(epoch: 0, env: 0), dirty: false)
+	return LaSessionEffects(node:, memo:, proof: la_job_none(), revision: LaOptionalRevision(present: false, value: 0), bookmark: la_bookmark_new(fragment: 0, serial: 0), flags: 0)
+
+fn la_session_begin(job: LaLayoutJob, slot, question: u32, node: LaNodeKey, bookmarks: Slice[u64], grid_lanes: bool) -> LaSessionWork:
+	facets fuel
+	let found=la_bookmarks_get(keys: bookmarks, node: la_tree_pack(node))!=LA_OBS_NONE
+	let run=la_txn_run_isolated(question:, bookmark: found, grid_lanes:)
+	let ticket=LaSessionTicket(session: job.session, generation: job.generation, job: job.serial, slot:, sequence: 0, action: 0, request: question, handle: 0, node: la_tree_pack(node), epoch: 0, serial: 0, credit: 0)
+	return LaSessionWork(ticket:, tree: job.tree, arena: job.arena, run:, open: false, publishing: false, effects: la_session_effects(node))
+
+fn la_session_owner(w: LaSessionWork, job: LaLayoutJob, slot: u32) -> bool:
+	let a=w.ticket
+	if not job.active or job.session!=a.session or job.generation!=a.generation or job.serial!=a.job: return false
+	return slot==a.slot and job.tree==w.tree and job.arena==w.arena and job.depth==w.run.depth
+
+fn la_session_ticket_matches(a,b: LaSessionTicket) -> bool:
+	if a.session!=b.session or a.generation!=b.generation or a.job!=b.job or a.slot!=b.slot: return false
+	if a.sequence!=b.sequence or a.action!=b.action or a.request!=b.request: return false
+	if a.node!=b.node or a.epoch!=b.epoch or a.serial!=b.serial: return false
+	return a.handle==b.handle and a.credit==b.credit
+
+fn la_session_frame_matches(t: LaSessionTicket, frame: LaJobFrame) -> bool:
+	return t.handle==frame.handle and t.node==la_tree_pack(frame.node) and t.epoch==frame.epoch and t.serial==frame.serial
+
+// The session lends one monotone sequence across all its work slots.
+// Repeated polls return the outstanding request without charging again.
+fn la_session_poll(edit w: LaSessionWork, job: LaLayoutJob, stack: Slice[u64], slot: u32, edit sequence: u64, edit b: LaBudget, edit counts: LaRevalidationResult, resuming: bool) -> u32:
+	if not la_session_owner(w:, job:, slot:) or job.depth>stack.len/10: return LA_SESSION_STALE
+	if w.publishing: return LA_SESSION_PUBLISH
+	if w.open: return w.ticket.action
+	if not w.run.current: return w.run.action
+	if sequence==0xffffffffffffffff or sequence<w.ticket.sequence: return LA_SESSION_EXHAUSTED
+	var run=w.run
+	let immediate=run.asking
+	let action=la_txn_step_until_answer(edit w: run, edit b:, edit counts:, resuming:)
+	w.run=run
+	if action!=LA_TXN_ASK_FRAME and action!=LA_TXN_STEP_FRAME and action!=LA_TXN_ENTER_FRAME: return action
+	var t=w.ticket
+	sequence=sequence+1
+	t.sequence=sequence
+	t.action=action
+	t.request=run.request
+	t.credit=b.remaining
+	if immediate or action==LA_TXN_ENTER_FRAME: t.credit=0
+	t.handle=0
+	if job.depth!=0:
+		let frame=la_job_frame_top(job:, stack:)
+		t.handle=frame.handle
+		t.node=la_tree_pack(frame.node)
+		t.epoch=frame.epoch
+		t.serial=frame.serial
+	w.ticket=t
+	w.open=true
+	return action
+
+// A completed ask either pushes a new frame or answers synchronously.
+// Stage counts and credit until the stack has room. A refused push can
+// retry the same ticket with a larger loan.
+fn la_session_asked(edit w: LaSessionWork, edit job: LaLayoutJob, edit stack: Slice[u64], edit b: LaBudget, edit counts: LaRevalidationResult, t: LaSessionTicket, pushed: bool, frame: LaJobFrame, value, spent, children, leaves, refusal: u32, memo: LaLeafCache, proof: LaOptionalId) -> bool:
+	if not w.open or t.action!=LA_TXN_ASK_FRAME or not la_session_ticket_matches(a: w.ticket, b: t): return false
+	if not la_session_owner(w:, job:, slot: t.slot) or job.depth>stack.len/10: return false
+	if spent>t.credit or spent>b.remaining or leaves>children: return false
+	if job.depth==0 and la_tree_pack(frame.node)!=la_tree_pack(w.effects.node): return false
+	if pushed and (refusal!=0 or job.depth>=stack.len/10 or frame.kind>2): return false
+	if proof.present and (proof.id>LA_HEIGHT_PROOF_UNPROVED or pushed or refusal!=0): return false
+	if job.depth!=0:
+		let top=la_job_frame_top(job:, stack:)
+		if not la_session_frame_matches(t:, frame: top): return false
+	var run=w.run
+	var next=counts
+	if not la_txn_complete_ask(edit w: run, edit counts: next, pushed:, value:, spent:, children:, leaves:, refusal:): return false
+	if pushed:
+		if not la_job_frame_push(edit job:, edit stack:, f: frame): return false
+	let _=la_budget_charge(edit budget: b, units: spent)
+	var effects=la_session_effects(frame.node)
+	effects.memo=memo
+	effects.proof=proof
+	w.effects=effects
+	w.publishing=memo.dirty
+	w.run=run
+	w.open=false
+	counts=next
+	return true
+
+// The provider reserves cache and observation effects before acknowledging
+// a finished frame. The parent receives the largest provisional revision.
+// A saved-frame read was already charged on issue.
+fn la_session_stepped(edit w: LaSessionWork, edit job: LaLayoutJob, edit stack: Slice[u64], edit b: LaBudget, edit counts: LaRevalidationResult, t: LaSessionTicket, step, value, spent: u32, measured, layout, standard, keep: bool, proof: LaOptionalId, revision: LaOptionalRevision) -> bool:
+	if not w.open or not la_session_ticket_matches(a: w.ticket, b: t): return false
+	if not la_session_owner(w:, job:, slot: t.slot) or job.depth==0 or job.depth>stack.len/10: return false
+	if t.action!=LA_TXN_STEP_FRAME and t.action!=LA_TXN_ENTER_FRAME: return false
+	if t.action==LA_TXN_ENTER_FRAME and step!=0: return false
+	if step>4 or spent>t.credit or spent>b.remaining: return false
+	let top=la_job_frame_top(job:, stack:)
+	if not la_session_frame_matches(t:, frame: top): return false
+	if proof.present and (step!=3 or not layout or proof.id>LA_HEIGHT_PROOF_UNPROVED): return false
+	if revision.present and step!=3: return false
+	// A nonzero run only permits the finished_children callback.
+	// Keep the layout solely when the solver accepted that offer.
+	if keep and (step!=3 or not layout or not la_active_frame_finished_children(top.serial)): return false
+	var effects=w.effects
+	if step==1: effects=la_session_effects(top.node)
+	if step==3:
+		let flags=la_txn_finish_frame(layout:, box_input: top.kind!=2, provisional: top.provisional.present, root: job.depth==1, standard:)
+		if flags==0: return false
+		effects=la_session_effects(top.node)
+		effects.flags=flags
+		effects.proof=proof
+		effects.revision=top.provisional
+		if revision.present and (not top.provisional.present or revision.value>top.provisional.value): effects.revision=revision
+		if keep:
+			effects.bookmark=la_completed_children_keep(LaCompletedChildren(node: top.node, fragment: value, serial: top.serial))
+	var cost=spent
+	if t.action==LA_TXN_STEP_FRAME and cost==0: cost=1
+	if cost>b.remaining: return false
+	var run=w.run
+	if not la_txn_complete_frame(edit w: run, edit counts:, step:, value:, spent: cost, measured:, serial: top.serial, layout:): return false
+	let _=la_budget_charge(edit budget: b, units: cost)
+	if step==1: run.answer=0
+	if step==3:
+		let _=la_job_frame_pop(edit job:, edit stack:, provisional: effects.revision)
+	w.run=run
+	w.open=false
+	w.effects=effects
+	w.publishing=step==3
+	return true
+
+// Four words accompany each borrowed bookmark key. Move the old overlay
+// span to the caller before replacing a live record. A full table can
+// replace an existing key. It cannot consume a new one.
+fn la_session_bookmark(data: Slice[u64], index: u32) -> LaBookmark:
+	let at=index*4
+	let dirty=data[at+2]
+	let overlays=data[at+3]
+	return LaBookmark(fragment: as_u32(data[at]), serial: data[at+1], first: as_u32(dirty), end: as_u32(dirty>>32), overlays: LaSpan(start: as_u32(overlays), count: as_u32(overlays>>32)))
+
+fn la_session_publish(edit w: LaSessionWork, job: LaLayoutJob, t: LaSessionTicket, node: LaNodeKey, edit memo: LaLeafCache, edit keys: Slice[u64], edit data: Slice[u64], edit used: u32, edit retired: LaBookmark) -> bool:
+	facets fuel
+	if not w.publishing or not la_session_ticket_matches(a: w.ticket, b: t): return false
+	if not la_session_owner(w:, job:, slot: t.slot) or la_tree_pack(node)!=la_tree_pack(w.effects.node): return false
+	let mark=w.effects.bookmark
+	if mark.serial!=0:
+		if used>keys.len or used>data.len/4: return false
+		let key=la_tree_pack(node)
+		let old=la_bookmarks_get(keys: keys.take(used), node: key)
+		if old==LA_OBS_NONE and used>=data.len/4: return false
+		if old!=LA_OBS_NONE and retired.overlays.count!=0: return false
+		let i=la_bookmarks_keep(edit keys:, count: used, node: key)
+		if i==LA_OBS_NONE: return false
+		if i==used: used=used+1
+		else: retired=la_session_bookmark(data:, index: i)
+		let at=i*4
+		data[at]=as_u64(mark.fragment)
+		data[at+1]=mark.serial
+		data[at+2]=as_u64(mark.first)|(as_u64(mark.end)<<32)
+		data[at+3]=as_u64(mark.overlays.start)|(as_u64(mark.overlays.count)<<32)
+	if w.effects.memo.dirty: memo=w.effects.memo
+	w.publishing=false
+	return true
+
+// Transfer a terminal answer or refusal only once. Outstanding frames
+// of a refused job still belong to the job release directory.
+fn la_session_take(edit w: LaSessionWork, job: LaLayoutJob, t: LaSessionTicket, edit answer: u32) -> bool:
+	if w.open or w.publishing or w.run.current or not la_session_ticket_matches(a: w.ticket, b: t): return false
+	if not la_session_owner(w:, job:, slot: t.slot): return false
+	var run=w.run
+	if run.action!=LA_TXN_TAKE_FRAME and run.action!=6: return false
+	answer=run.answer
+	if run.action==6: answer=run.refusal
+	run.action=0
+	run.answer=0
+	run.refusal=0
+	w.run=run
+	return true
+
+// Each set loan starts at its declared directory offset. The caller
+// can extend the loan in place without exposing the next set's storage.
+fn la_session_overlay(keys: Slice[u64], edit data: Slice[u64], used: u32, node: LaNodeKey, edit values: Slice[u32], start, child: u32) -> bool:
+	facets fuel
+	if used>keys.len or used>data.len/4 or values.len>0xffffffff-start: return false
+	let index=la_bookmarks_get(keys: keys.take(used), node: la_tree_pack(node))
+	if index==LA_OBS_NONE: return false
+	let mark=la_session_bookmark(data:, index:)
+	let n=mark.overlays.count
+	if n!=0 and start!=mark.overlays.start: return false
+	let count=la_bookmarks_overlay(edit values:, count: n, child:)
+	if count==LA_OBS_NONE: return false
+	data[index*4+3]=as_u64(start)|(as_u64(count)<<32)
+	return true
+
+// Transfer the overlay span on removal, including when swapping a
+// different bookmark into its place. Only the live prefix owns data.
+fn la_session_forget(edit keys: Slice[u64], edit data: Slice[u64], edit used: u32, node: LaNodeKey, edit retired: LaBookmark) -> bool:
+	facets fuel
+	if used>keys.len or used>data.len/4 or retired.overlays.count!=0: return false
+	let index=la_bookmarks_remove(edit keys: keys.take_mut(used), node: la_tree_pack(node))
+	if index==LA_OBS_NONE: return false
+	retired=la_session_bookmark(data:, index:)
+	used=used-1
+	for i in 0..<4:
+		if index!=used: data[index*4+i]=data[used*4+i]
+		data[used*4+i]=0
+	keys[used]=0
+	return true

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	55	1	kind==10	true	SURVIVED	25	if kind==10:
+lib.lsrk	59	1	==	!=	SURVIVED	18	if kind==4 or kind==6:
+lib.lsrk	80	1	status==0	true	SURVIVED	16	if status==0:
+lib.lsrk	97	1	kind!=10	false	SURVIVED	12	else if kind!=10:
+lib.lsrk	183	1	cancel	false	refused	23	if cancel: return 12
+lib.lsrk	191	1	ha_eq(s: src,t: b"session")	false	refused	16	if ha_eq(s: src,t: b"session"): return 0

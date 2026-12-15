@@ -23,7 +23,9 @@ def cases(messages,records):
         n,copies,seed=re.fullmatch(r'fields=(\d+) copied=(\d+) bound=0 seed=(\w+)',line).groups()
         yield f'pub fn test_gc_looks_fields_{i}() -> bool:'
         yield f'\treturn gc_looks_test_counted(n: {n}, seed: {seed}, expected: {copies})'
-    for i,(shape,msg) in enumerate(zip(['Array(F32, 5)','Array(U32, 4)'], messages.splitlines(),strict=True)):
+    shapes=['Array(F32, 5)','Array(U32, 4)']
+    assert len(shapes)==len(messages.splitlines())
+    for i,(shape,msg) in enumerate(zip(shapes,messages.splitlines())):
         yield f'pub fn test_gc_looks_mismatch_{i}() -> bool:'
         yield f'\treturn gc_looks_test_error(requested: b"{shape}", expected: {literal(msg.encode())})'
 

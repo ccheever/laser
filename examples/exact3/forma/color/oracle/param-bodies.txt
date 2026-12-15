@@ -1,0 +1,9 @@
+forma t
+---
+forma t|theme|  a = 5|icons|  i.a = icon(sf "hi")|params|  Row.gap = 8px|    when x=y: 10px|  Row.gap = 11px|  Unknown.value = 3px
+---
+forma t|component Card|  params|    inset: length = 6px|    edge: length = calc(param.inset + param.inset)|    glyph: icon = icon(sf "test")|params|  app.forma#Card.edge = 3px
+---
+forma t|component Card|  params|    inset: length = 5px|    edge: length = calc(param.inset + param.a.b + #param.x + param.z() + "param.inset")|    glyph: icon = icon(svg "path.svg")|params|  Card.glyph = icon(sf "house")
+---
+forma x|params|  Row.gap = calc(param.inset + 1px)

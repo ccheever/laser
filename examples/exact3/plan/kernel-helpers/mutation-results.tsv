@@ -1,43 +1,43 @@
 file	line	class	was	became	result	seconds	source
-activation.lsrk	16	1	==	!=	refused	25	if ty==KH_NodeType_Canvas or ty==KH_NodeType_NativeView or ty==KH_NodeType_WebView: return true
-activation.lsrk	19	1	kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO	true	refused	22	if kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO: return true
-bridge.lsrk	77	1	not	(removed)	refused	7	if not kh_is(p:,a:kh_str(p:,id:kh_get(p:,t:14,i:i*2)),text:axis): continue
-bridge.lsrk	103	1	<	<=	refused	8	while pos<pins.len:
+activation.lsrk	16	1	==	!=	refused	19	if ty==KH_NodeType_Canvas or ty==KH_NodeType_NativeView or ty==KH_NodeType_WebView: return true
+activation.lsrk	19	1	kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO	true	refused	14	if kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO: return true
+bridge.lsrk	77	1	not	(removed)	refused	6	if not kh_is(p:,a:kh_str(p:,id:kh_get(p:,t:14,i:i*2)),text:axis): continue
+bridge.lsrk	103	1	<	<=	refused	18	while pos<pins.len:
 capabilities.lsrk	60	1	<	<=	refused	1	for i in start..<37:
-capabilities.lsrk	84	1	used>0	false	refused	6	if used>0: used=gr_put(edit dst:,p:used,s:b", ")
-debug.lsrk	11	1	KH_ESCAPES.read_u32_le(mid*4)<=cp	false	refused	11	if KH_ESCAPES.read_u32_le(mid*4)<=cp: lo=mid+1
-debug.lsrk	24	1	==	!=	refused	12	if cp==92 or cp==34:
-decorations.lsrk	24	1	kh_bad_float(end)	false	refused	40	if kh_bad_float(end): return 0x600000000
-decorations.lsrk	153	1	gr_eq(a:d.tail(j[group+4]).take(j[group+5]),b:name)	false	refused	37	if gr_eq(a:d.tail(j[group+4]).take(j[group+5]),b:name): return slot
+capabilities.lsrk	84	1	used>0	false	refused	15	if used>0: used=gr_put(edit dst:,p:used,s:b", ")
+debug.lsrk	11	1	KH_ESCAPES.read_u32_le(mid*4)<=cp	false	refused	15	if KH_ESCAPES.read_u32_le(mid*4)<=cp: lo=mid+1
+debug.lsrk	24	1	==	!=	refused	9	if cp==92 or cp==34:
+decorations.lsrk	135	1	j[group]!=2	true	refused	27	if j[group]!=2: return 2
+decorations.lsrk	166	1	==	!=	refused	22	if s[at]==91:
 design.lsrk	81	1	b	false	refused	20	if b: return gr_put(edit dst:,p:pos,s:b"true ")
-design.lsrk	245	1	batch	true	refused	18	if batch:
-fonts.lsrk	64	1	==	!=	refused	15	return s.len>=2 and (s[0]==34 or s[0]==39) and s[0]==s[s.len-1]
-fonts.lsrk	155	1	or	and	refused	11	return gr_ci(a:s,b:b"system-ui") or gr_ci(a:s,b:b"ui-sans-serif") or gr_ci(a:s,b:b"sans-serif") or gr_ci(a:s,b:b"ui-serif") or gr_ci(a:s,b:b"serif") or gr_ci(a:s,b:b"ui-monospace") or gr_ci(a:s,b:b"monospace") or gr_ci(a:s,b:b"ui-rounded")
-head.lsrk	199	1	!=	==	refused	14	return block!=0 and p.read_u32_le(block+16)!=0
-head.lsrk	261	1	value!=0 and depth>=depths[i]	false	refused	20	if value!=0 and depth>=depths[i]:
-keyframes.lsrk	23	1	state[i]!=2 and kh_is(p:rules,a:,text:name)	false	refused	50	if state[i]!=2 and kh_is(p:rules,a:,text:name):
+design.lsrk	245	1	batch	true	refused	16	if batch:
+fonts.lsrk	64	1	==	!=	refused	17	return s.len>=2 and (s[0]==34 or s[0]==39) and s[0]==s[s.len-1]
+fonts.lsrk	155	1	or	and	refused	21	return gr_ci(a:s,b:b"system-ui") or gr_ci(a:s,b:b"ui-sans-serif") or gr_ci(a:s,b:b"sans-serif") or gr_ci(a:s,b:b"ui-serif") or gr_ci(a:s,b:b"serif") or gr_ci(a:s,b:b"ui-monospace") or gr_ci(a:s,b:b"monospace") or gr_ci(a:s,b:b"ui-rounded")
+head.lsrk	199	1	!=	==	refused	11	return block!=0 and p.read_u32_le(block+16)!=0
+head.lsrk	261	1	value!=0 and depth>=depths[i]	false	refused	12	if value!=0 and depth>=depths[i]:
+keyframes.lsrk	23	1	state[i]!=2 and kh_is(p:rules,a:,text:name)	false	refused	23	if state[i]!=2 and kh_is(p:rules,a:,text:name):
 keyframes.lsrk	26	1	gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO	true	refused	40	if gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO: return 0xffffffffffffffff
-lib.lsrk	15	1	kh_binding(p:,node:,kind:0,id:prop)!=KH_NO	true	refused	5	if kh_binding(p:,node:,kind:0,id:prop)!=KH_NO: return true
-lib.lsrk	30	1	==	!=	refused	4	if arm==KH_NO: break
-paint.lsrk	66	1	==	!=	refused	55	if base_integer(s:,is_signed:s[0]==45,edit dst:num.as_mut_slice())==0 and not gr_eq(a:s,b:b"-0"):
-paint.lsrk	125	1	end==KH_NO or errors==KH_NO	false	refused	60	if end==KH_NO or errors==KH_NO: return 0xffffffffffffffff
-props.lsrk	95	1	end>as_u64(dst.len)	true	refused	23	if end>as_u64(dst.len): return KH_NO
-props.lsrk	149	1	and	or	refused	42	if (kind!=3 and kind!=4) or tag!=2: return bad
-roles.lsrk	59	1	pos==target.len or gr_lower(s[i])!=target[pos]	true	refused	51	if pos==target.len or gr_lower(s[i])!=target[pos]: return kh_role_flat(raw:s,accent:false)
-roles.lsrk	83	1	or	and	refused	60	if a==0 or b==0: return 0
-schema.lsrk	43	3	141	142	refused	20	const KH_StyleId_BackgroundImage: u32=141
-schema.lsrk	93	3	86	87	refused	19	const KH_EventKind_Longpress: u32=86
-structure.lsrk	168	1	op==2 or op==35 or op==41	false	refused	35	if op==2 or op==35 or op==41:
-structure.lsrk	168	1	op==2 or op==35 or op==41	true	refused	39	if op==2 or op==35 or op==41:
-styles.lsrk	58	1	kind==2	true	refused	23	if kind==2: return kh_style_number(id:,bits:p.read_u64_le(4),stacks:,edit payload:)
-styles.lsrk	81	1	true	false	refused	33	if base_find(s:,needle:b"-exact-platform-color(",start:0)<0: return true
-theme.lsrk	131	1	n!=0	false	refused	56	if n!=0:
-theme.lsrk	131	1	n!=0	true	refused	50	if n!=0:
-types.lsrk	15	1	id>=kh_count(p:,t:0)	false	refused	34	if id>=kh_count(p:,t:0): return KH_NO
-types.lsrk	34	1	p.read_u32_le(next+8)==0	false	refused	60	if p.read_u32_le(next+8)==0: break
-uses.lsrk	85	1	==	!=	refused	36	if id==KH_PropId_Tip and (v==KH_NO or p.read_u32_le(v)!=0): return KH_Tips
-uses.lsrk	235	1	p.read_u32_le(at)==0	true	refused	24	if p.read_u32_le(at)==0:
-wake.lsrk	7	1	n==PA_FULL	true	refused	31	if n==PA_FULL: return KH_NO
-wake.lsrk	8	1	true	false	refused	49	return pa_media(s:reads.take(n),id:0,all:true,query:true,edit d:dst)
-writer.lsrk	30	1	exponent>=1055	false	refused	65	if exponent>=1055: return KH_NO
-writer.lsrk	39	1	value.status!=0	true	refused	29	if value.status!=0: return 0x7ff0000000000000
+lib.lsrk	15	1	kh_binding(p:,node:,kind:0,id:prop)!=KH_NO	true	refused	9	if kh_binding(p:,node:,kind:0,id:prop)!=KH_NO: return true
+lib.lsrk	30	1	==	!=	refused	8	if arm==KH_NO: break
+paint.lsrk	19	1	p.read_u32_le(row+12)!=0	false	refused	39	if p.read_u32_le(row+12)!=0: continue
+paint.lsrk	70	1	==	!=	refused	37	if tag==4:
+props.lsrk	95	1	end>as_u64(dst.len)	true	refused	22	if end>as_u64(dst.len): return KH_NO
+props.lsrk	149	1	and	or	refused	30	if (kind!=3 and kind!=4) or tag!=2: return bad
+roles.lsrk	113	1	body[i]==41	false	refused	40	if body[i]==41: depth-=1
+roles.lsrk	114	1	==	!=	refused	40	if body[i]==44 and depth==0: start=i+1
+schema.lsrk	43	3	141	142	refused	17	const KH_StyleId_BackgroundImage: u32=141
+schema.lsrk	93	3	86	87	refused	23	const KH_EventKind_Longpress: u32=86
+structure.lsrk	168	1	op==2 or op==35 or op==41	false	refused	20	if op==2 or op==35 or op==41:
+structure.lsrk	168	1	op==2 or op==35 or op==41	true	refused	19	if op==2 or op==35 or op==41:
+styles.lsrk	58	1	kind==2	true	refused	15	if kind==2: return kh_style_number(id:,bits:p.read_u64_le(4),stacks:,edit payload:)
+styles.lsrk	81	1	true	false	refused	15	if base_find(s:,needle:b"-exact-platform-color(",start:0)<0: return true
+theme.lsrk	131	1	n!=0	false	refused	35	if n!=0:
+theme.lsrk	131	1	n!=0	true	refused	30	if n!=0:
+types.lsrk	15	1	id>=kh_count(p:,t:0)	false	refused	40	if id>=kh_count(p:,t:0): return KH_NO
+types.lsrk	34	1	p.read_u32_le(next+8)==0	false	refused	25	if p.read_u32_le(next+8)==0: break
+uses.lsrk	85	1	==	!=	refused	16	if id==KH_PropId_Tip and (v==KH_NO or p.read_u32_le(v)!=0): return KH_Tips
+uses.lsrk	235	1	p.read_u32_le(at)==0	true	refused	20	if p.read_u32_le(at)==0:
+wake.lsrk	7	1	n==PA_FULL	true	refused	27	if n==PA_FULL: return KH_NO
+wake.lsrk	8	1	true	false	refused	21	return pa_media(s:reads.take(n),id:0,all:true,query:true,edit d:dst)
+writer.lsrk	30	1	exponent>=1055	false	refused	32	if exponent>=1055: return KH_NO
+writer.lsrk	39	1	value.status!=0	true	refused	33	if value.status!=0: return 0x7ff0000000000000

@@ -6,20 +6,44 @@ fn fx_layout_case(op: u32, d,e: Slice[u32]) -> bool:
 		for j in 0..<16:
 			if r[j]!=e[j]: return false
 		return true
+	if op>=7 and op<=17:
+		var q: FixedArray[u32, 16]=fixed_new()
+		let _=fx_layout_start(op:, d:, edit q: q.as_mut_slice())
+		for j in 0..<16:
+			if q[j]!=e[j]: return false
+		return true
+	if op>=19 and op<=21:
+		var line: FixedArray[u32, 33]=fixed_new()
+		let _=fx_layout_line(op:, d:, edit q: line.as_mut_slice())
+		for j in 0..<33:
+			if line[j]!=e[j]: return false
+		return true
+	if op==22:
+		var placed: FixedArray[u32, 27]=fixed_new()
+		let _=fx_layout_place(d:, edit q: placed.as_mut_slice())
+		for j in 0..<27:
+			if placed[j]!=e[j]: return false
+		return true
+	if op==23:
+		var done: FixedArray[u32, 29]=fixed_new()
+		let _=fx_layout_finish(d:, edit q: done.as_mut_slice())
+		for j in 0..<29:
+			if done[j]!=e[j]: return false
+		return true
 	return false
 
 @export_abi
 fn fx_replay_layout(data: Slice[u8], count: u32) -> u32:
 	facets fuel
 	var at: u32=0
-	var words: FixedArray[u32, 2048]=fixed_new()
+	var words: FixedArray[u32, 8192]=fixed_new()
 	for i in 0..<count:
 		var op=data.read_u32_le(at)
 		let n=data.read_u32_le(at+4)
 		let k=data.read_u32_le(at+8)
 		at=at+12
 		let total=n+k
-		if total>2048: return i+1
+		if total>8192: return i+1
 		if op>=256:
 			op=op-256
 			let edits=data.read_u32_le(at)

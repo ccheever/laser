@@ -264,3 +264,4 @@ flatplan	columns==0: return 1	columns==0: return 2
 colour	pixel>0x3fffffff:	pixel>=0x3fffffff:
 colour	if start>rgba.len:	if start>=rgba.len:
 admit	pixels>0x3fffffffffffffff: return 2	pixels>=0x3fffffffffffffff: return 2
+hudlayout	ch>=32 and ch<127	ch>=32 and ch<=127

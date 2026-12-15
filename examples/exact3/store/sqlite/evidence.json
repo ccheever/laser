@@ -1,8 +1,7 @@
 {
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
+    "rustc --version",
     "cargo run --offline --locked --release -p exact-store-sqlite --example vectors",
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
@@ -81,8 +80,11 @@
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
-    "$LASER verify store.lsrk --lean --target=$CARGO_TARGET_DIR --json",
-    "$LASER build store.lsrk --release --lean --target=$CARGO_TARGET_DIR --emit-abi abi",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER verify store.lsrk --lean --target=native64 --json",
+    "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi",
     "clang -std=c11 -O3 -ffp-contract=off -c abi/store.c -o store.o",
     "ar rcs libstore.a store.o",
     "cargo test --offline --locked --release -p exact-store-sqlite",
@@ -97,13 +99,16 @@
     "cargo test --offline --locked --release -p exact-store-conformance --test lane_sqlite",
     "cargo test --offline --locked --release -p exact-store-sqlite --test schema_cost -- --ignored --test-threads=1"
   ],
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 270,
+    "passed": 272,
     "mutations": [
       "boundary",
       "empty",
@@ -180,7 +185,10 @@
       "credit progress",
       "snapshot lease",
       "visitor continuation",
-      "body fetch"
+      "body fetch",
+      "empty WAL boundary",
+      "short identity",
+      "staged identity"
     ]
   },
   "rung1": {
@@ -231,7 +239,8 @@
       "ignored": 0
     },
     "schema_cost": {
-      "status": "failed"
+      "passed": 6,
+      "ignored": 0
     }
   }
 }

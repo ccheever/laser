@@ -2,7 +2,7 @@
 fn child_vectors() {
     use super::obs_wire::trace;
     for (len,old,first,end) in [(0,0,1,2),(2,1,1,2),(2,3,2,3),(5,5,1,3),(256,256,0,0),
-        (320,320,10,20),(320,320,320,320),(700,700,250,510),(20,30,25,99),(6,6,7,10)] {
+        (320,320,10,20),(320,320,320,320),(700,700,250,510),(20,30,25,99),(6,6,7,10),(220,220,200,100),(230,230,0,0)] {
         let mut tree=SimpleTree::default();
         let p=tree.insert(None,BoxStyle::default());
         let keys:Vec<_>=(0..len).map(|_|tree.insert(Some(p),BoxStyle::default())).collect();
@@ -59,4 +59,22 @@ fn child_vectors() {
         let (c,d)=m.dirty_range();
         trace(4,&[a,b,first,end,c,d].map(|n|if n==usize::MAX {u64::from(u32::MAX)} else {u64::from(u32::try_from(n).unwrap())}));
     }
+}
+
+#[test]
+fn wide_bookmark_vectors() {
+    let mut jobs=Bookmarks::default();
+    let j=LayoutJob::new(1,1,SimpleTree::default(),SolverRegistry::new(|_,_|unreachable!()));
+    let node=NodeKey::default();
+    jobs.keep(j.arena(),node,FragmentId(0),1);
+    let max=u32::MAX as usize;
+    jobs.get_mut(&node).unwrap().changed(max,max+1);
+    assert_eq!(jobs.get(&node).unwrap().dirty_range(),(max,max+1));
+    for i in [max,max+1,usize::MAX,0,max] {
+        jobs.overlay(&node,i);
+        assert!(jobs.get(&node).unwrap().overlays.contains(&i));
+    }
+    assert_eq!(jobs.get(&node).unwrap().overlays.len(),4);
+    jobs.clear(j.arena());
+    assert!(jobs.is_empty());
 }

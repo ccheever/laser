@@ -171,6 +171,14 @@ fn audit_cases() {
         });
         same(640, 0, 64, &shapes);
     }
+    // Horizontal edges just below, on and above the slab midpoint.
+    for y in [49, 50, 51] {
+        let points = [100, 300, 200]
+            .map(|x| LayoutPoint { x: unit(x), y: unit(y) })
+            .to_vec();
+        let s = PlacedShape::new(ShapeOutside::Polygon { points, even_odd: true });
+        same(1000, 0, 100, &[s]);
+    }
 }
 fn boundaries() {
     // Exact chord slightly above 1799999998. Binary64 alone loses the fraction.

@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/tests/support/processor.rs,1342,test,partial,2,processor.lsrk,"K computes spread and weighted mean frequency. Rust still reads counters, ranks cores, parses records and formats diagnostics."
+gpu/vulkan/tests/support/processor_tests.rs,720,test,untouched,0,,Original numeric consumers run with K. Pure identity parsing and counter tests have no complete K replay.

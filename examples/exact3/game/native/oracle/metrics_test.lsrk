@@ -1,0 +1,4 @@
+pub fn test_gn_metrics_short_result() -> bool:
+	var a: FixedArray[u32, 7]=fixed_new()
+	a[0]=42
+	return gn_metrics(rgba: b"abcd", width: 1, height: 1, edit bits: a.as_mut_slice())==2 and a[0]==42

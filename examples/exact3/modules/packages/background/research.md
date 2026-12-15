@@ -256,3 +256,65 @@ the 70 package functions. The tracked files in the archived package
 retained their hashes and modification times. With RUST_TREE unset, the
 standalone build from a second fresh Laser cache produced the identical
 static library. No Darwin host was available for the platform rerun.
+
+## Independent audit corrections
+
+[observed] The preceding archive results predate the independent audit.
+That review exposed a difference between JSON quoting and Rust string
+Debug and three unguarded mutations. The [response](AUDIT-RESPONSE.md)
+maps each finding to its witness. The toolchain supplies the Unicode
+transition table via oracle/debug_table.rs. This table is separate from
+the base whitespace and case properties. The K formatter uses the shared
+24-bit run lookup, UTF-8 scalar decoder and radix formatter. It needs no
+table generation or Rust code at build time.
+
+[observed] The provider refresh at 43407c77b matches 102 published files
+at integration commit aa1a78cb3, including four base snapshot 004 files.
+The changes to unlinked provider snapshots left the joined program
+byte-identical. The queue tests now check a remaining wake followed by
+a second list, and two successive foreign grants. Together they exercise
+both separators that the prior sample missed.
+
+[observed] The new archive at ffb9db228 used the existing Cargo and Laser
+caches. Lean approved 1,038 of 1,401 sites on both targets. All 170 Rust
+vectors and 19 private tests passed in each of the three builds, along
+with 288 platform searches. The wasm32 release passed all 170 Rust
+vectors. The separate automatic runner includes the private tests in
+its checked Wasm build.
+
+[observed] The generated comparison in that archive made 1,112,064
+iterations over seven byte-input entry points. Each iteration tested
+both error fields, a registration threshold, a redirect chain, durable
+IDs, a reducer step, a native registration with its active IDs and a
+denied call with its admission request. The Rust fixture uses fresh
+doors every 1,024 iterations to bound external diagnostic history.
+Periodic 32-level values supplement shallow nested arrays and objects.
+All 7,784,448 entry comparisons agreed. Additional raw byte checks
+covered all 256 possible last bytes after a granted authority. A
+well-formed Rust String cannot represent the invalid cases.
+
+[observed] A K-only build with both RUST_TREE and EXACT3_BASE unset and
+a fresh Laser cache reproduced the full run's joined source and static
+library byte for byte. The library SHA-256 was
+`0c76a295bdab9acd154eda15147fb91a6ec8ed7c4fde47eaa408f587df7e624d`.
+The 21 traces contain 346 commands and 20 admission requests checked as
+whole serialized values. The example checks the live external service
+separately through the adapter.
+
+[observed] All 143 negative witnesses failed on their own test IDs. The
+four adapter length tests passed. Nine original background and 41
+registry tests passed with 23 registry ignores. The adapter trace
+entered all 70 package functions, reproduced the 170 vectors and
+detected early returns from all ten exports independently.
+
+[observed] The automatic sample in oracle/audit-automatic.tsv recorded
+254 initial rejections, three additional rejections on the door rerun,
+one stalled whitespace mutation and 12 equivalent edits. An early wire
+sample overlapped a test edit and reported 40 rejections. Repeating the
+sample on a frozen copy gave 38 rejections and two equivalents. Only
+the frozen result counts here.
+
+[observed] The updated [registration benchmark](oracle/review-baseline.json)
+used seven pairs of 500,000 validations each. Median time and peak RSS
+were 49.12 ms and 2,340 KiB for Rust and 57.25 ms and 2,320 KiB for K.
+The machine was shared. These measurements cover only registration.
