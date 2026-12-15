@@ -3,6 +3,7 @@ from stock import P, base, observe, vectors
 base.mkdir(parents=True,exist_ok=True)
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
+if mode not in {'quick','build','bench','captured','full'}:sys.exit('expected full, build, quick, captured, bench or audit')
 commands=[]
 def run(*cmd,fail=False):
     commands.append(' '.join(str(x).replace(str(base),'$BUILD').replace(laser,'$LASER') for x in cmd))
@@ -91,7 +92,7 @@ for before,after in seeds:
     mutant=base/'fault.lsrk'
     mutant.write_text(source.replace(before,after)+'\n'+replay)
     rejected=run(laser,'test',mutant,fail=True)
-    assert 'test_pw_' in rejected,rejected
+    assert 'FAIL test_pw_' in rejected,rejected
 if mode=='full':
     from integrate import integrate,counts as cargo_counts
     parity=int(re.search(r'(\d+)/\d+ passed',result).group(1))
@@ -101,6 +102,9 @@ if mode=='full':
     commands.clear()
     rung3=integrate(commands)
     rung3['commands']=commands.copy()
+    assert rung3['exact-partition-writer']['suites']==[203,10,3]
+    assert rung2['rust']['passed']==203+rung3['extended']+7
+    assert rung3['exact-origin-start']['passed']>=45
     evidence=dict(host=platform.platform(),rust=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],
         compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
         rustc=run('rustc','--version').strip(),rung1=rung1,rung2=rung2,rung3=rung3)

@@ -67,7 +67,7 @@ pub(super) fn advance(
         && c.id > 1
         && input.load_id == Some(c.id)
         && input.page < c.page
-        && live
+        && (live || input.page != 1)
     {
         return Err(Refusal::StatePrecondition.into());
     }

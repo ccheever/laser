@@ -307,7 +307,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
         let mut rc = ffi::pw_post(&mut self.state, tag, limit as u64).unwrap();
         #[cfg(test)]
         {
-            if self.seed == tests::Seed::NoReadLimit && rc == 6 {
+            if rc == 6 && self.seed.admissible(Err(Refused::ReadLimit(limit))).is_ok() {
                 rc = ffi::pw_post(&mut self.state, tag, 0).unwrap();
             }
             if self.seed == tests::Seed::AheadOfTheOpen && tag == 3 {
@@ -620,8 +620,8 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
                 if seed == tests::Seed::SharedCount {
                     self.state[15] = self.state[15 + at];
                 }
-                if event == 11 && self.seed == tests::Seed::SpendAll && !more {
-                    self.state[6] = 1;
+                if event == 11 && self.state[6] > 0 {
+                    self.state[6] = 1 + self.seed.spent((self.state[6] - 1) as usize, more) as u64;
                 }
             }
         };

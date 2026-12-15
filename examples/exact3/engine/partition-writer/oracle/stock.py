@@ -3,7 +3,7 @@ import os, shutil, pathlib, subprocess, json
 P=pathlib.Path
 tree=P(os.environ['RUST_TREE'])
 base=P(os.environ['CARGO_TARGET_DIR']).parent/'pw'
-overlay=base/'reference'
+overlay=base/'tree'
 crate=overlay/'engine/partition-writer'
 capture=base/'capture'
 
@@ -32,13 +32,14 @@ def observe():
     from instrument import instrument
     instrument(crate/'src')
     os.environ['PW_CAPTURE']=str(capture)
-    cmd='cargo test --locked --offline -p exact-partition-writer --lib -- --test-threads=2'
+    cmd='cargo test --locked --offline --release -p exact-partition-writer --lib -- --include-ignored --test-threads=2'
     with (base/'stock.log').open('w') as log:
         subprocess.run(cmd.split(),cwd=overlay,check=True,stdout=log,stderr=subprocess.STDOUT)
     return cmd
 
 def vectors(group):
-    rows=sorted({tuple(json.loads(x)) for x in (capture/group).read_text().splitlines()})
+    with (capture/group).open() as stream:
+        rows=sorted({tuple(json.loads(x)) for x in stream})
     return ''.join(json.dumps(x,separators=(',',':'))+'\n' for x in rows)
 
 if __name__=='__main__':observe()
