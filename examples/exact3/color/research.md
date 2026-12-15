@@ -65,3 +65,20 @@ The original assertions still execute. Length-framed vectors keep order,
 duplicates, text and binary64 bits with canonical NaNs. Each test emits a
 named boundary after its calls. The independent integration run uses the
 original test source byte for byte.
+
+## Replay
+
+The earlier restatement covered only 12 of 22 groups, so the test file
+is recorded as replayed. The matrix check retains its private determinant
+comparison and also compares each coefficient against the Rust tables.
+The first replay reported 76/111 passed, including
+`FAIL test_color_vectors_8: pilot=Ok(1) arm1=\x60test_color_vectors_8 1 0\x60 arm2=\x60test_color_vectors_8 1 0\x60`.
+Empty diagnostic strings exposed a bounds trap in the comparison helper.
+Checking both lengths and comparing bytes by index gave 112/112 including
+the borrowed-storage test. Wasm first reported `undefined symbol: __multi3`
+three times. Using u32 for the 24-bit digits removed it. The loop
+cutpoint and linker reproducers are in the lane's BLOCKERS.md.
+
+The merged exact-num snapshot replaces both local decimal implementations
+and supplies UTF-8 validation. The unchanged vendored source is identified
+by vendor/num/SNAPSHOT. No numbered base snapshot was needed.
