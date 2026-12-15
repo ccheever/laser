@@ -1,0 +1,43 @@
+fn core_style_admitted_rows(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 1675]=fixed_new()
+	let n=core_style_admitted(native_field: false, edit dst: rows.as_mut_slice())
+	if n!=1675 or data.len!=n*4: return false
+	for i in 0..<n:
+		if rows[i]!=data.read_u32_le(i*4): return false
+	return true
+
+fn core_style_grid(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=150*20: return false
+	for i in 0..<150:
+		let at=i*20
+		let scale=data.read_u32_le(at)
+		if core_style_grid_valid(scale)!=(data.read_u32_le(at+4)!=0): return false
+		let value=core_style_grid_resolve(scale:, tag: data.read_u32_le(at+8), bits: data.read_u32_le(at+12))
+		if value!=data.read_u32_le(at+16): return false
+	return true
+
+fn core_style_sides(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pair: FixedArray[u64, 1]=fixed_new()
+	if data.len!=6*4*5*4*16: return false
+	var pos: u32=0
+	for kind in 0..<6:
+		for width in 0..<4:
+			var bits: u32=0
+			if width==1: bits=0x80000000
+			if width==2: bits=0x3f800000
+			if width==3: bits=0x40600000
+			for i in 0..<5:
+				var presence: u32=0
+				if i==1: presence=2
+				if i==2: presence=18
+				if i==3: presence=34
+				if i==4: presence=32
+				for side in 0..<4:
+					let role=core_style_side(side:, kind:, bits:, presence:, light: 0x112233ff, dark: 0x89abcdff, edit colours: pair.as_mut_slice())
+					if data.read_u32_le(pos)!=core_style_painted_width(kind:, bits:): return false
+					if data.read_u32_le(pos+4)!=role or data.read_u64_le(pos+8)!=pair[0]: return false
+					pos+=16
+	return true

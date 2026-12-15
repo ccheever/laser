@@ -176,10 +176,13 @@ fn lengths() {
     }
     save("units", data);
 }
-mod wire;
+#[path = "admitted.rs"]
+mod samples;
 mod tokens;
+mod wire;
 fn main() {
     matrix();
+    samples::collect();
     wire::collect();
     tokens::collect();
     lengths();

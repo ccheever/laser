@@ -29,3 +29,36 @@ s = body(s,"pub fn compile(rules:",'''        let src=wire::words(rules)?;
         wire::translate(true, &src, &[], rules.len(),0,0)''')
 p.write_text(s)
 shutil.copyfile(here/"tokens.rs", folder/"tokens.rs")
+(folder/"admitted.rs").write_text("""
+use super::*;
+pub fn layout_values() -> Vec<(StylePropId, StyleValue)> {
+    let n=core_k::core_style_admitted(cfg!(exact_native), &mut []).unwrap() as usize;
+    let mut dst=alloc::vec![0u32;n];
+    assert_eq!(core_k::core_style_admitted(cfg!(exact_native), &mut dst).unwrap() as usize,n);
+    dst.chunks_exact(5).map(|r|(StylePropId(r[0] as u16),k_values::value(r[1..].try_into().unwrap()))).collect()
+}
+""")
+c = folder/"compute.rs"
+c.write_text(body(c.read_text(),"pub fn new(scale:",'''        fn resolve(scale: f32, value: StyleValue) -> StyleValue {
+            match value {
+                StyleValue::Hairline | StyleValue::Factor(_) => {
+                    let [t,a,..] = super::k_values::words(value);
+                    StyleValue::Factor(core_k::core_style_grid_resolve(scale.to_bits(),t,a).unwrap())
+                }
+                _ => value,
+            }
+        }
+        core_k::core_style_grid_valid(scale.to_bits()).unwrap().then_some(Self {scale, resolve})'''))
+s = body(s,"pub fn painted_border(&self)",'''        core::array::from_fn(|i| f32::from_bits(core_k::core_style_painted_width(
+            self.border_style[i].into(), self.border_width[i]).unwrap()))''')
+s = body(s,"pub fn border_paint(&self)",'''        let mut paint=BorderPaint::default();
+        for (i,w) in self.painted_border().into_iter().enumerate() {
+            let mut ink=[0u64;1];
+            let role=core_k::core_style_side(i as u32,self.border_style[i].into(),self.border_width[i],
+                self.text.presence.into(),self.color,self.dark,&mut ink).unwrap();
+            if w!=0. { paint.widths[i]=w.to_bits(); }
+            paint.colours[i]=(ink[0] as u32,(ink[0]>>32) as u32);
+            paint.roles|=(role as u8)<<i;
+        }
+        paint''')
+p.write_text(s)

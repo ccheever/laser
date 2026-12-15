@@ -7,8 +7,20 @@ def prepare(rust, group, generated, run):
     from pathlib import Path
     import shutil
     base=rust/"engine/core"
+    compute=(base/"src/style_ir/compute.rs").read_text()
+    Path("grid.rs").write_text(compute[compute.index("#[derive(Clone, Copy, Debug)]"):compute.index("impl StyleSite {")])
     shutil.copyfile(base/"src/style_ir/tokens.rs","private_tokens.rs")
     src=(base/"src/style_ir.rs").read_text()
+    # Private probes are appended in a fresh copy. The test binary
+    # sees the same source and the pinned Cargo build script output.
+    shutil.copytree(base/"src","probe")
+    shutil.copyfile(group/"oracle/private.rs","probe/style_ir/private.rs")
+    with Path("probe/style_ir.rs").open("a") as f:
+        f.write("\npub mod private;\n")
+    with Path("probe/lib.rs").open("a") as f:
+        f.write("\nextern crate std; fn main(){ style_ir::private::collect(); }\n")
+    run("env","OUT_DIR="+str(generated),"rustc","--edition","2021","-Cpanic=abort","-Cdebug-assertions=no","probe/lib.rs","-o","probe-style")
+    run("./probe-style")
     def exact(sig):
         a=src.index(sig)
         return src[a:src.index("\n    }",a)+6]
@@ -38,3 +50,8 @@ focus_keys["tokens"]=["paths","token_budget"]
 required.append("core_style_tokens_export")
 native_cases.append("token_bridge")
 focus_keys["tokens"].append("token_bridge")
+focus_keys["border"]=["grid","sides"]
+focus_keys["admitted"]=["admitted_rows"]
+required+=["core_style_grid_resolve","core_style_painted_width","core_style_side"]
+native_cases+=["selectors","inline","edit_budget"]
+focus_keys["selector"]=["selectors","inline","edit_budget"]

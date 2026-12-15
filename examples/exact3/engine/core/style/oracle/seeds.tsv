@@ -39,9 +39,24 @@ abi	if body.len<n: return 0	if body.len<=n: return 0
 paths	if i+1<n and e.key==order.at(i+1).key: continue	if false: continue
 paths	cyclic.value=core_style_none()	cyclic.value=row.value
 paths	if resolved.tag==0: resolved=caller.value	if false: resolved=caller.value
-paths	if at==n: resolved=core_token_read	if at!=n: resolved=core_token_read
+token_bridge	if at==n: resolved=core_token_read	if at!=n: resolved=core_token_read
 paths	if pos<inherited and parent.at(pos).id==row.id: pos+=1	if false: pos+=1
 token_budget	while tokens.len>before:	while tokens.len>before+1:
 token_budget	id: 32768)	id: 32769)
 token_bridge	if n>dst.len/5:	if n>=dst.len/5:
 token_bridge	steps[0]=work	steps[0]=0
+admitted_rows	if i==1: return core_style_word(tag: 1, a: 768)	if i==1: return core_style_word(tag: 1, a: 767)
+admitted_rows	if p==8: return v.a!=3	if p==8: return v.a!=2
+admitted_rows	if count+5<=dst.len:	if count+5<dst.len:
+grid	scale>=0x3f800000	scale>0x3f800000
+grid	pixels+0.001	pixels+0.0
+grid	if n<1: n=1	if n<1: n=0
+sides	if kind<2: return 0	if kind<=2: return 0
+sides	if kind==3:	if kind==4:
+sides	if (presence&32)!=0: second=dark	if (presence&32)==0: second=dark
+selectors	return before!=after	return before==after
+selectors	if (r.flags&8)==0: return true	if (r.flags&8)!=0: return true
+selectors	attrs[i]=attrs.at(attrs.len-1)	attrs[i]=attrs.at(0)
+inline	changed=found	changed=not found
+inline	rows[j]=rows.at(j-1)	rows[j]=rows.at(j)
+edit_budget	changed=old.form!=r.form	changed=old.form==r.form
