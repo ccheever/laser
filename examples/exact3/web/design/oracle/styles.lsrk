@@ -1,0 +1,91 @@
+pub fn test_web_design_style_snapshot() -> bool:
+	var s: WebDesignStyles=WebDesignStyles()
+	if not s.add(tag: 128, key: b"a", value: b"x"): return false
+	if not s.add(tag: 1, key: b"", value: b"E"): return false
+	if not s.add(tag: 2, key: b"a", value: b"b"): return false
+	if not s.add(tag: 32, key: b"z", value: b""): return false
+	if not s.add(tag: 16, key: b"b", value: b""): return false
+	if s.add(tag: 128, key: b"a", value: b"y"): return false
+	if s.add(tag: 3, key: b"a", value: b"y"): return false
+	if s.size()!=51539607557: return false
+	var t: FixedArray[u8, 12]=fixed_new()
+	var m: FixedArray[u32, 10]=fixed_new()
+	if s.dump(edit text: t.as_mut_slice().take_mut(11), edit meta: m.as_mut_slice()): return false
+	if s.dump(edit text: t.as_mut_slice(), edit meta: m.as_mut_slice().take_mut(9)): return false
+	if not s.dump(edit text: t.as_mut_slice(), edit meta: m.as_mut_slice()): return false
+	if not t.as_slice().eq_at(0,b"\x01E\x02ab\x10b\x20z\x80ax"): return false
+	if s.assess(text: t.as_slice(), meta: m.as_slice(), same: true, omitted: false, shadow: false)!=0: return false
+	if s.assess(text: t.as_slice(), meta: m.as_slice(), same: false, omitted: true, shadow: true)!=76: return false
+	t[1]=97
+	t[4]=99
+	t[6]=99
+	t[8]=99
+	t[11]=99
+	if s.assess(text: t.as_slice(), meta: m.as_slice(), same: true, omitted: false, shadow: false)!=307: return false
+	t[10]=99
+	if s.assess(text: t.as_slice(), meta: m.as_slice(), same: true, omitted: false, shadow: false)!=563: return false
+	if s.assess(text: b"", meta: m.as_slice().take(0), same: true, omitted: false, shadow: false)!=563: return false
+	var empty: WebDesignStyles=WebDesignStyles()
+	return empty.assess(text: t.as_slice(), meta: m.as_slice(), same: true, omitted: false, shadow: false)==563
+
+pub fn test_web_design_style_pair() -> bool:
+	var s: WebDesignStyles=WebDesignStyles()
+	var t: WebDesignStyles=WebDesignStyles()
+	var m: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	m[0]=2
+	m[1]=1
+	if s.document(edit dst: dst.as_mut_slice())!=-1: return false
+	if s.fork(text: b"\x80ax", meta: m.as_slice().take(2), scheme: b"dark")!=1: return false
+	if s.fork(text: b"\x80ax", meta: m.as_slice().take(2), scheme: b"dark")!=-11: return false
+	let css=b"xhtml{color-scheme:dark}body{margin:0;font:1rem system-ui,sans-serif}"
+	if s.document(edit dst: dst.as_mut_slice().take_mut(css.len-1))!=-2-as_i64(css.len): return false
+	if s.document(edit dst: dst.as_mut_slice().take_mut(css.len))!=as_i64(css.len): return false
+	if not dst.as_slice().eq_at(0,css): return false
+	m[1]=0
+	m[2]=2
+	m[3]=1
+	if t.fork(text: b"\x10a\x80ax", meta: m.as_slice().take(4), scheme: b"")!=0: return false
+	if t.assess(text: b"\x10a\x80ax", meta: m.as_slice().take(4), same: true, omitted: false, shadow: false)!=0: return false
+	return t.document(edit dst: dst.as_mut_slice())==46
+
+pub fn test_web_design_style_many() -> bool:
+	var s: WebDesignStyles=WebDesignStyles()
+	var t: WebDesignStyles=WebDesignStyles()
+	var u: WebDesignStyles=WebDesignStyles()
+	var m: FixedArray[u32, 8]=fixed_new()
+	for i in 0..<4: m[i*2]=2
+	if s.fork(text: b"\x80a\x80b", meta: m.as_slice().take(4), scheme: b"dark")!=-10: return false
+	if t.fork(text: b"\x10a\x80a\x80b", meta: m.as_slice().take(6), scheme: b"dark")!=-10: return false
+	if u.fork(text: b"\x10a\x10b\x80a\x80b", meta: m.as_slice(), scheme: b"dark")!=0: return false
+	m[7]=1
+	if u.assess(text: b"\x10a\x10b\x80a\x80bx", meta: m.as_slice(), same: true, omitted: false, shadow: false)!=512: return false
+	return u.assess(text: b"\x10a\x10b\x80a\x80b", meta: m.as_slice().take(6), same: true, omitted: false, shadow: false)==-1
+
+pub fn test_web_design_style_bad_loan() -> bool:
+	var s: WebDesignStyles=WebDesignStyles()
+	var m: FixedArray[u32, 4]=fixed_new()
+	if s.fork(text: b"", meta: m.as_slice().take(0), scheme: b"")!=-10: return false
+	if s.fork(text: b"", meta: m.as_slice().take(1), scheme: b"")!=-11: return false
+	if s.fork(text: b"", meta: m.as_slice().take(2), scheme: b"")!=-11: return false
+	m[0]=2
+	if s.fork(text: b"a", meta: m.as_slice().take(2), scheme: b"")!=-11: return false
+	if s.fork(text: b"ab", meta: m.as_slice().take(2), scheme: b"")!=-11: return false
+	m[1]=1
+	if s.fork(text: b"\x80a", meta: m.as_slice().take(2), scheme: b"")!=-11: return false
+	m[1]=0
+	m[2]=2
+	return s.fork(text: b"\x01a\x01a", meta: m.as_slice(), scheme: b"")==-11
+
+pub fn test_web_design_style_limit() -> bool:
+	var data: Arena[u8]=arena_new(0)
+	var rows: Arena[WebDesignImport]=arena_new(0)
+	if web_design_style_add(edit data:, edit rows:, tag: 2, key: b"a", value: b"x", limit: 2): return false
+	if rows.len!=0 or data.len!=0: return false
+	if not web_design_style_add(edit data:, edit rows:, tag: 2, key: b"a", value: b"x", limit: 3): return false
+	if web_design_style_add(edit data:, edit rows:, tag: 2, key: b"b", value: b"", limit: 4): return false
+	if rows.len!=1 or data.len!=3: return false
+	if web_design_style_room(used: 0xffffffff, a: 0, b: 0, limit: 0xffffffff): return false
+	if web_design_style_room(used: 1, a: 0xffffffff, b: 1, limit: 0xffffffff): return false
+	if web_design_style_room(used: 0, a: 0, b: 0xffffffff, limit: 0xffffffff): return false
+	return web_design_style_room(used: 0xfffffffc, a: 1, b: 1, limit: 0xffffffff)

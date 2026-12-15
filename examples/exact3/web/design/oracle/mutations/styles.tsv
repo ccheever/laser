@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+styles.lsrk	35	1	as_u64(data.len)+1+as_u64(key.len)+as_u64(value.len)>0xffffffff	false	SURVIVED	13	if as_u64(data.len)+1+as_u64(key.len)+as_u64(value.len)>0xffffffff: return false
+styles.lsrk	49	1	>	>=	refused	14	while i>slot:
+styles.lsrk	102	1	omitted	true	refused	10	if omitted: flags=flags|4
+styles.lsrk	138	1	<=	<	refused	10	if a<=b: i+=1
+styles.lsrk	142	1	action==1 and sheets!=1	false	refused	12	if action==1 and sheets!=1: action=2
+styles.lsrk	160	1	web_design_style_search(data:, rows:, tag: 16, key:)<0	true	refused	10	if web_design_style_search(data:, rows:, tag: 16, key:)<0:
+styles.lsrk	161	1	sheets>1	true	refused	13	if sheets>1: return -10
+styles.lsrk	167	1	not changed	true	refused	11	if not changed: return 0
+styles.lsrk	174	1	not	(removed)	refused	12	if not data.push(scheme[i]): return -11
+styles.lsrk	191	1	total>as_i64(dst.len)	true	refused	10	if total>as_i64(dst.len): return -2-total

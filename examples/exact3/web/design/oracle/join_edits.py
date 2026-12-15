@@ -8,8 +8,8 @@ def edits(extended=False):
         if extended: out.write(assembly())
         # The broad driver uses exactly the first five design modules.
         # Projection and the streaming table are exercised on the extended link.
-        exclude=('storage.lsrk',) if extended else ('sources.lsrk','verdict.lsrk','lookup.lsrk','storage.lsrk')
-        for line in stage(exclude).splitlines():
+        exclude=('storage.lsrk',) if extended else ('errors.lsrk','sources.lsrk','verdict.lsrk','lookup.lsrk','storage.lsrk')
+        for line in stage((*exclude,'imports.lsrk','styles.lsrk')).splitlines():
             if not line.startswith('from '):
                 out.write(line.expandtabs(2)+'\n')
     subprocess.run([os.environ['LASER'],'build','editdep.lsrk','--release','--lean','--emit-abi','editsabi','--static-lib','libeditdep.a'],cwd=work,check=True,stdout=(work/'editdep.log').open('w'))

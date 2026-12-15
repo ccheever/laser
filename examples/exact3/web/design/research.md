@@ -302,3 +302,103 @@ approach does not supply a K compiler session, an asset owner or a
 publication result. The remaining handoff needs those dependencies
 and a policy for generating identities across independent copies.
 No further language extension is proposed.
+
+## Retained imports and Shape on 335a4d45
+
+[observed] Commit 298e89b47 records the pre-change rerun. It found 210
+passes per execution target, 249 approved sites, 159 residual checks
+and the same 46 linked web failures. The new broad source assembled
+byte-for-byte as in that run. Its SHA-256 was
+b20ce89da8b7f8eba9ff9d1bf7f27912bdddd8531c10c53b9ef42ca2ca6f5712.
+The broad bridge and install function were unchanged. The supplemental
+links, local and joined builds were run again after the transfer.
+
+[observed] The new member of the native session is a sorted arena of
+WebDesignImport records. Each contains three u32 offsets. Key and value
+are adjacent. Moving a suffix rebases all affected offsets, including
+empty values. Design::read accepts graph input and read_session consumes
+its public map. Neither needs a retained BTreeMap for imports. The
+Unix comparator skips redundant separators and interior current-directory
+components. It preserves a leading relative dot, parents, arbitrary bytes
+and component ordering. It compares neither canonicalized strings nor
+Unicode-normalized names.
+
+[observed] The first differential found an alias on turn 1. Two
+equivalent paths ended in different spellings of the same component,
+one with a trailing slash-dot. Collecting into BTreeMap kept the second
+spelling. A checked get_mut keeps the installed spelling. The first K
+version applied the second rule to both. The regression compares raw
+OsStr values before using Path equality. The native driver now checks
+one million collected rows, one million checked edits and two million
+reads. It runs the pinned source_at and overlays bodies, the BTreeMap
+collection and get_mut operations, and checks clone isolation. Selection
+and the get_mut edit control are isolated from the compiler plan. The
+unmodified public tests cover the full edit workflow only on native.
+
+[observed] WebDesignStyles holds a second instance of the same row type
+and owns its bytes. Keys carry an extra tag for the environment, mode
+CSS, paired-document membership, shadow alternatives or document sheets.
+It compares exact key and value lengths to distinguish equal concatenations.
+The other owner supplies a temporary ordered loan. The owner builds
+paired candidates from that loan, checks coverage and emits the appended
+scheme and document suffix. Rejected drafts are discarded. A million
+seeded shape pairs exercised assess, sheet_change and pair_color, including
+empty tables, duplicate byte prefixes, embedded NULs and non-ASCII text.
+The reference calls the pinned Shape methods and output helpers. The
+flag mask uses the Rust field comparisons. This checks the intermediate decisions. The public driver still needs the
+Rust publication jobs.
+
+[observed] The native refusal writer renders 31 forms. The test driver
+compiles the pinned format strings with rustc, compares five names per
+form, then checks the bytes in the K fixtures. Every form has a short
+destination and an exact fit. A skipped call is tested with the correct
+Rust answer. The native map probes check presence at the generated
+boundary for all ten operations. The existing edit probe still removes
+the source decision from the scratch publication and requires the
+unmodified test to fail. These controls do not yet cover every legacy
+adapter entry. None of the new interfaces has a floating-point parameter.
+
+[observed] The first import mutation trials exposed nontermination in
+faulty component scans. Those interrupted runs do not count. Consume
+the first nonseparator before scanning the rest and bound the component
+walk by the left path length. The comparison after that walk checks for
+remaining components in the right path. Tests now include interior dots,
+parents and hidden names. The style capacity mutation required an
+injectable byte limit. A two-byte limit now rejects a three-byte item
+before either arena changes. Separate arithmetic vectors cover exact
+fit and overflow near 2^32 without attempting a four-gigabyte allocation.
+The manifest associates each sample with its original compiler, source,
+test and vector digest, plus the digest of the recorded TSV. Record-only
+design_rows.lsrk is an input to both implementation samples.
+
+## Map timing and memory
+
+[observed] The optimized native measurements in imports.json and
+styles.json use 13 paired samples with alternating order and a repeat
+Rust control. The intervals are percentile bootstraps of paired median
+percentage differences. Each peak is process RSS from a separate run.
+
+| Workload | K versus Rust | Rust repeat versus Rust | Peak bytes, Rust / K / repeat |
+|---|---|---|---|
+| Build a 32-path map, read each path and emit overlays, 300 cycles | +429.40% [+426.35%, +506.90%] | +0.10% [−19.13%, +0.42%] | 2,768,896 / 2,834,432 / 2,785,280 |
+| Compare installed single-sheet shapes, emit changed CSS and fork a pair, 6,000 cycles | −0.28% [−9.62%, +22.62%] | +0.25% [−6.63%, +16.29%] | 2,736,128 / 2,605,056 / 2,752,512 |
+
+[inferred] The import work regressed. Repeated suffix movement for
+out-of-order inserts, per-row host crossings and bulk rebuilding on
+copy are profiling candidates. A batch load with a compact final layout
+could avoid the repeated moves. The installed-style result leaves a
+material regression inside its interval. It excludes initial conversion
+of census rows. No whole-page performance conclusion follows. Keep Rust.
+
+## Borrowed source views
+
+[observed] The owner build refuses a slice result on line 4 of
+[the reproducer](repro/source_borrow.lsrk). A read-only owner loan
+bounded by the lifetime of the receiver would remove the need for the
+caller-backed byte store. The direct Rust surface covers 18 accessor
+lines. The file stays partial. Even with a loan, publication and
+Contract still need to supply K jobs, revisions, assets and paint.
+Rust still converts census styles and sites, Shift and dial sites to
+serde_json::Value, processes dependency diagnostics and performs file
+and timing calls. The generated native owner input limit of i32::MAX
+bytes and the native-only path convention also limit the claim.
