@@ -4,15 +4,29 @@ The lead owns values, sun, clusters, effects, geometry, visibility and models. T
 142 files and 37,373 physical Rust lines, with one writer per path.
 Values, sun, clusters, effects, geometry and visibility have evidence on
 every row. Six open groups have no landed work here. The models group has
-differential and development evidence. Its joined run is in progress.
+joined evidence through arrival and development evidence for rigid sync.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 78 | 22,022 | 19 sources, 54 tests and five examples |
+| Awaiting evidence | 77 | 21,824 | 19 sources, 53 tests and five examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 8 | 1,892 | Three model sources, three tests and two examples. Includes partial models.rs. |
-| 3, integrated | 56 | 13,459 | Nineteen sources (5,456), 36 test files (7,964) and one example (39) |
+| 2 only | 3 | 241 | The cluster slack arithmetic test and two model examples |
+| 3, integrated | 62 | 15,308 | 22 sources (7,064), 39 test files (8,205) and one example (39). Includes partial models.rs. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Joined run through model arrival
+
+At 09:00 the combined suite passed all seven child and library stages.
+Both targets had 3,219 approved sites and 2,150 residual checks.
+The root passed 30 batches and 21 mutation checks. The six child
+receipts passed 201 batches and 532 mutation checks. The model slice
+is preserved in models/oracle/receipts/arrival.json. The unmodified
+release run passed 232 tests in 3D and five in sky, with 31 ignored.
+Terrain and foliage each passed four more tests. The 16 shader and
+96 capacity comparisons passed. All 234 native early returns were
+refused. Of 43 additional debug model tests, 40 reached K model calls,
+including all five setup and picture layer tests. The next full run
+includes the subsequent sync and browser additions.
 
 ## Joined run through visibility
 

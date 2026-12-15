@@ -29,6 +29,11 @@
       "cwd": "visibility"
     },
     {
+      "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
+      "exit": 0,
+      "cwd": "models"
+    },
+    {
       "command": "$LASER test schema.lsrk --json",
       "exit": 0
     },
@@ -183,8 +188,8 @@
           "check": "test_g3_refuse_5",
           "target": "g3_override_apply",
           "mutation": [
-            "if (over.mask&2)!=0",
-            "if (over.mask&2)==0"
+            "if (over.mask&2)!=0: m.metallic=over.metallic",
+            "if (over.mask&2)==0: m.metallic=over.metallic"
           ],
           "cases": [
             "test_g3_surface_0",
@@ -572,6 +577,14 @@
     },
     {
       "command": "cargo test --offline --locked -p exact-game-3d --test suite -- culling:: phase:: flip:: windings:: --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- stand_ins:: model_lifecycle:: picture_layers:: model_setup:: compressed_models:: model_cast_shadows:: --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --test models -- --test-threads=2",
       "exit": 0
     },
     {
@@ -1063,6 +1076,102 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_model_arrival_finish ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_arrival_indices ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_arrival_material ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_arrival_next ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_arrival_open ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_arrival_record ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_arrival_state ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_arrival_step ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_arrival_wanted ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_assets_group ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_assets_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_look_default ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_look_effect ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_look_factor ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_look_grow ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_look_material ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_look_of ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_look_pack ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_look_query ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_look_stand_in ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_pool ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_pool_shape ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_setup_verdicts ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_white ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_override_apply ./bypass",
       "exit": 101
     },
@@ -1462,12 +1571,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 2539,
-        "residual": 1307
+        "approved": 3219,
+        "residual": 2150
       },
       "wasm32": {
-        "approved": 2539,
-        "residual": 1307
+        "approved": 3219,
+        "residual": 2150
       }
     },
     "2": {
@@ -2943,23 +3052,28 @@
           },
           "lamp_unit_tests": {
             "lamps::tests::lamps_before_sockets_are_refused": [
-              "g3_lamp_hooks"
+              "g3_lamp_hooks",
+              "g3_model_assets_new"
             ],
             "lamps::tests::ordinary_lamps_install_only_the_ordinary_table": [
-              "g3_lamp_hooks"
+              "g3_lamp_hooks",
+              "g3_model_assets_new"
             ],
             "lamps::tests::ordinary_lamps_on_sockets_are_refused_before_installing_hooks": [
-              "g3_lamp_hooks"
+              "g3_lamp_hooks",
+              "g3_model_assets_new"
             ],
             "lamps::tests::point_sample_includes_range_incidence_and_distance_floor": [
               "g3_lamp_illuminance",
               "g3_lamp_new"
             ],
             "lamps::tests::socket_lamps_install_only_the_socket_table": [
-              "g3_lamp_hooks"
+              "g3_lamp_hooks",
+              "g3_model_assets_new"
             ],
             "lamps::tests::socket_lamps_require_sockets_before_installing_hooks": [
-              "g3_lamp_hooks"
+              "g3_lamp_hooks",
+              "g3_model_assets_new"
             ],
             "lamps::tests::spot_interpolates_in_cosines_and_emits_only_forward": [
               "g3_lamp_illuminance",
@@ -3589,6 +3703,23 @@
           "g3_lamp_list",
           "g3_list",
           "g3_material_new",
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_factor",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white",
           "g3_override_default",
           "g3_panes_declare",
           "g3_panes_name",
@@ -3622,6 +3753,22 @@
           "g3_encode",
           "g3_list",
           "g3_material_new",
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -3649,6 +3796,22 @@
           "g3_encode",
           "g3_list",
           "g3_material_new",
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -4627,6 +4790,22 @@
           "g3_encode",
           "g3_list",
           "g3_material_new",
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -4652,6 +4831,22 @@
           "g3_encode",
           "g3_list",
           "g3_material_new",
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -4704,6 +4899,604 @@
           "g3_solid_new",
           "g3_spot_new",
           "g3_vertex_new"
+        ]
+      },
+      "models_entries": {
+        "a_missing_group_draws_one_placeholder_and_arrival_changes_no_instance": [
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "a_model_reserves_geometry_then_arrives_under_the_step_bound": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_factor",
+          "g3_model_look_material",
+          "g3_model_look_of",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "a_seeded_whole_scene_override_refuses_the_one_percent_bound": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_factor",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "compressed_models::compressed_model_pools_arrive_split_and_rebuild_through_gpu_validator": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "compressed_models::live_gpu_sampling::live_gpu_sampling_verifies_astc4x4_astc8x8_and_bc7_on_wgpu_and_metal": [],
+        "compressed_models::primary_collision_fallback_admitted_by_model_assets_without_m_layer_panic": [
+          "g3_model_assets_new"
+        ],
+        "compressed_models::seeded_missing_capability_refusal_in_model_assets": [
+          "g3_model_assets_new"
+        ],
+        "compressed_models::seeded_mixed_pool_encodings_and_mismatched_arrival_are_refused": [
+          "g3_model_arrival_record",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_cast_shadows::model_look_cast_shadows_false_skips_shadow_pass_for_static_standin_and_animated": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_effect",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_cast_shadows::seeded_declined_casts_is_refused_for_model_look_cast_shadows": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_effect",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_cast_shadows::stand_in_arrival_depth_prepass_and_animated_toggle_preserve_no_cast_behaviour": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_effect",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_lifecycle::a_group_arrives_in_steps_of_its_bound_at_two_sizes": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_lifecycle::a_normal_in_a_colour_pool_is_refused_before_upload": [],
+        "model_lifecycle::a_picture_another_group_wrote_is_not_written_again_at_two_sizes": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_lifecycle::replacing_models_and_removing_restoring_overrides_keeps_each_part": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_factor",
+          "g3_model_look_material",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_lifecycle::seeded_last_record_written_whole_is_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_lifecycle::seeded_picture_written_a_row_a_step_is_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_lifecycle::seeded_picture_written_again_is_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "model_setup::hostile_picture_layers_refuse_before_model_setup": [
+          "g3_model_assets_new"
+        ],
+        "model_updates_write_only_changed_overrides_at_two_sizes": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_factor",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "picture_layers::a_model_of_more_parts_than_its_owner_leaves_is_refused": [
+          "g3_model_assets_new"
+        ],
+        "picture_layers::different_picture_pools_register_one_model_shader_and_layout": [
+          "g3_model_assets_new",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "picture_layers::seeded_places_unchecked_are_refused": [
+          "g3_model_assets_new"
+        ],
+        "picture_layers::two_pictures_on_one_layer_are_refused_naming_both": [
+          "g3_model_assets_new"
+        ],
+        "recolouring_the_absent_pools_preserves_both_base_only_pictures": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_factor",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::a_look_with_no_stand_in_and_no_metal_writes_what_it_wrote": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_factor",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::a_restore_a_load_and_a_rollback_across_arrival_draw_what_a_continuous_run_draws": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::a_spot_is_drawn_beside_a_model_with_no_stand_in": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::a_spot_is_drawn_beside_a_stand_in_through_its_changes_and_the_arrival": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::a_stand_in_is_drawn_until_its_model_arrives_and_the_model_from_that_frame": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::seeded_empty_batches_are_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::seeded_parts_of_a_stood_owner_undrawn_is_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::seeded_placeholder_not_drawn_without_a_stand_in_is_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_factor",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::seeded_placeholder_under_a_stand_in_is_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::seeded_stand_in_kept_across_a_restart_is_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::seeded_stand_in_kept_after_arrival_is_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::seeded_stand_in_on_the_spot_is_refused": [
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::seeded_stand_in_unreported_is_refused": [
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::seeded_stand_ins_drawn_after_arrival_are_refused": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_look_stand_in",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "stand_ins::the_parts_an_owner_has_are_distinct_and_past_a_models": [],
+        "stand_ins::with_no_stand_in_the_placeholder_is_drawn_until_arrival": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_of",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
+        ],
+        "three_lit_models_draw_and_an_override_changes_only_its_instance": [
+          "g3_model_arrival_finish",
+          "g3_model_arrival_indices",
+          "g3_model_arrival_material",
+          "g3_model_arrival_next",
+          "g3_model_arrival_open",
+          "g3_model_arrival_record",
+          "g3_model_arrival_state",
+          "g3_model_arrival_step",
+          "g3_model_arrival_wanted",
+          "g3_model_assets_group",
+          "g3_model_assets_new",
+          "g3_model_look_default",
+          "g3_model_look_factor",
+          "g3_model_look_of",
+          "g3_model_look_pack",
+          "g3_model_look_query",
+          "g3_model_pool_shape",
+          "g3_model_white"
         ]
       },
       "sun_tests": 17,
@@ -6038,9 +6831,9 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "6ee9519de07c252f582d5c423d753df046687f1477fd785099274125e11654a9",
+      "archive_sha256": "92d7d72dbeddcc29f7c9b3a8c249d424e71311729f464e65eb11ef41dc7da80d",
       "live_fits": 161,
-      "early_returns_refused": 210
+      "early_returns_refused": 234
     }
   },
   "base_snapshots": {
@@ -6228,6 +7021,39 @@
           "mutations_refused": 37
         }
       }
+    },
+    "models": {
+      "command": 5,
+      "sha256": "b854acd98c8195adafbc353289a0c4047559afb9efa79ba77c76ba7000cf0e46",
+      "rungs": {
+        "1": {
+          "native64": {
+            "approved": 831,
+            "residual": 891
+          },
+          "wasm32": {
+            "approved": 831,
+            "residual": 891
+          }
+        },
+        "2": {
+          "test": {
+            "ok": true,
+            "passed": 16,
+            "failed": 0,
+            "pilot_fuel": 5000000,
+            "fuel_exhausted": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "failures": [],
+            "wasm": 16
+          },
+          "mutations_refused": 140
+        }
+      }
     }
   },
   "handoff": {
@@ -6260,9 +7086,13 @@
       "visibility": {
         "files": 9,
         "lines": 1631
+      },
+      "models": {
+        "files": 16,
+        "lines": 4822
       }
     },
-    "vendor_files": 320,
+    "vendor_files": 324,
     "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
     "fields": 502,
     "records_tested": 91,
@@ -6281,7 +7111,8 @@
       "clusters",
       "effects",
       "sun",
-      "visibility"
+      "visibility",
+      "models"
     ],
     "sources": [
       "geometry/vertices.lsrk",
@@ -6315,7 +7146,12 @@
       "sun/shader.lsrk",
       "sun/plan.lsrk",
       "visibility/culling.lsrk",
-      "visibility/panes.lsrk"
+      "visibility/panes.lsrk",
+      "models/look.lsrk",
+      "models/assets.lsrk",
+      "models/setup.lsrk",
+      "models/arrival.lsrk",
+      "models/uploads.lsrk"
     ]
   },
   "vectors": {
