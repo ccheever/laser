@@ -6,6 +6,10 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+from samples import samples
 
 g = Path(__file__).resolve().parents[2]
 
@@ -62,6 +66,8 @@ for row in rows:
         assert int(row['rung']) == 0
     else:
         assert int(row['rung']) <= 3
+pinned = g / 'oracle/base/samples.txt'
+assert samples() == pinned.read_text(), 'Rust Garden or compact vectors changed'
 inputs = read('inputs.json')
 replays = read('replays.json')
 assert inputs['unique']['r'] == replays['roll']
@@ -114,6 +120,7 @@ receipt = {
             'vectors': replays, 'vectors_per_arm': sum(replays.values()),
             'wasm_vectors': sum(replays.values()), 'native_extra_utf8_admissions': 2 * 65536,
             'mutations_rejected': mutants, 'mutations_survived': 0,
+            'retained_samples_sha256': digest(pinned),
             'rust_answers_sha256': digest('vectors.bin'),
             'rust_addresses_sha256': digest('reference.txt'),
         },

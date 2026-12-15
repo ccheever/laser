@@ -135,3 +135,15 @@ Median Rust 11.925 ms, K 7.921 ms, repeat Rust 11.919 ms. All three
 median peaks were 2,304 KiB. Checksum 3377166750727705179 on every
 arm. This run predates the compiler rollout. The workload and full raw
 pairs are available for the coordinator. No performance gate was applied.
+
+## Trace scope
+
+[observed] The retained vectors cover all 480 calls in the two roll_at
+cases, including duplicates and the intentional bad world tick, plus
+166 small codec examples. Inputs for this group are harvested after
+trait dispatch at the chance fold and at the two private LZ entries.
+Selector vectors separately compare the constructors with Rust. Other
+test files exercise many additional paths still in Rust. Passing through
+the harvested operations does not establish that an entire such file
+has been replayed. Keep those test files untouched until their assigned
+writer has compared every relevant behavior.
