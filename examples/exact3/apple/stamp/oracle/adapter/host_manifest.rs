@@ -205,3 +205,85 @@ impl HostTemplate {
         self.query("", "", true)
     }
 }
+
+impl HostPackManifest {
+    pub fn load_and_verify(
+        host_pack_dir: &Path,
+        expected_commit: Option<&str>,
+        allow: bool,
+        sdk: SdkTarget,
+    ) -> Result<VerifiedHost, StampError> {
+        let mut manifest: Option<Self> = None;
+        let mut template: Option<HostTemplate> = None;
+        let mut bundle_dir = PathBuf::new();
+        let mut executable_path = PathBuf::new();
+        let mut ledger = BTreeMap::new();
+        let mut unpinned_host_pack = false;
+        let mut actual_sha = String::new();
+        let mut state = 0;
+        let resolve = |root: &Path, name: &str| join_confined(root, &clean_relative(name)?);
+        loop {
+            let done = (|| -> Result<(), StampError> {
+                match state {
+                    0 => (),
+                    1 => {
+                        manifest = Some(Self::load_metadata_only(&resolve(
+                            host_pack_dir,
+                            HOST_MANIFEST_REL_PATH,
+                        )?)?)
+                    }
+                    2 => template = Some(manifest.as_ref().unwrap().select_template(sdk)?.clone()),
+                    3 => {
+                        bundle_dir = resolve(host_pack_dir, &template.as_ref().unwrap().bundle_dir)?
+                    }
+                    4 => {
+                        executable_path =
+                            resolve(&bundle_dir, &template.as_ref().unwrap().executable_name)?
+                    }
+                    5 => actual_sha = sha256_hex(&read_no_follow(&executable_path)?),
+                    6 => {
+                        let path = resolve(
+                            host_pack_dir,
+                            template.as_ref().unwrap().ledger_path.as_deref().unwrap(),
+                        )?;
+                        ledger = serde_json::from_slice(&read_no_follow(&path)?).map_err(|e| {
+                            StampError::new("stamp.ledger-invalid", format!("invalid ledger: {e}"))
+                        })?;
+                    }
+                    _ => unreachable!(),
+                }
+                Ok(())
+            })();
+            let (actual, expected) = match state {
+                1 => (
+                    manifest.as_ref().map_or("", |m| m.commit.as_str()),
+                    expected_commit.unwrap_or_default(),
+                ),
+                5 => (
+                    actual_sha.as_str(),
+                    template.as_ref().unwrap().executable_sha256.as_str(),
+                ),
+                _ => ("", ""),
+            };
+            let next = crate::ast::ast_verify_host(
+                state,
+                done.is_ok(),
+                expected_commit.is_some(),
+                allow,
+                template.as_ref().is_some_and(|h| h.ledger_path.is_some()),
+                actual.as_bytes(),
+                expected.as_bytes(),
+            )
+            .unwrap();
+            unpinned_host_pack |= next & 256 != 0;
+            state = next & 255;
+            match state {
+                7=>return Ok(VerifiedHost{manifest:manifest.unwrap(),template:template.unwrap(),bundle_dir,executable_path,ledger,unpinned_host_pack}),
+                8=>return Err(done.unwrap_err()),
+                9=>return Err(StampError::new("stamp.commit-mismatch",format!("host pack commit \x60{actual}\x60 != core \x60{expected}\x60; pass --allow-unpinned-host-pack to override"))),
+                10=>return Err(StampError::new("stamp.executable-digest-mismatch",format!("host executable sha256 {actual} != manifest {expected}"))),
+                _=>()
+            }
+        }
+    }
+}

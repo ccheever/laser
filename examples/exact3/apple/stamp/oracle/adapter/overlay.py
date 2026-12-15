@@ -83,13 +83,7 @@ def host(s):
         if missing>=0 {
             let tid=missing as u8;
 ''')
-    return cut(s,'        let mut unpinned_host_pack','        let template = manifest.select_template','''        let core_commit=expected_commit.unwrap_or_default();
-        let unpinned_host_pack=match crate::ast::ast_commit(manifest.commit.as_bytes(), core_commit.as_bytes(), expected_commit.is_some(),allow_unpinned_host_pack).unwrap(){
-            0=>false,
-            1=>true,
-            _=>return Err(StampError::new("stamp.commit-mismatch",format!("host pack commit `{}` != core `{core_commit}`; pass --allow-unpinned-host-pack to override",manifest.commit))),
-        };
-''')
+    return cut(s,'    pub fn load_and_verify','    pub fn default_for(sdk:')
 
 def plist(s):
     s=cut(s,'use std::fmt::Write','pub fn xml_escape')

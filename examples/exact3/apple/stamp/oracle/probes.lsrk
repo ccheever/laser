@@ -702,3 +702,14 @@ pub fn test_ast_plist_option_kinds() -> bool:
 	if ast_category(s: b"photo",edit dst: d.as_mut_slice())!=31: return false
 	if ast_category(s: b"social",edit dst: d.as_mut_slice())!=37: return false
 	return ast_category(s: b"word-games",edit dst: d.as_mut_slice())==30 and d.as_slice().eq_at(0,b"public.app-category.word-games")
+
+@export_abi
+pub fn test_ast_host_manifest_steps() -> bool:
+	facets fuel
+	for i in 0..<7:
+		if ast_verify_host(state: i,ok: true,pinned: true,allow: false,ledger: true,actual: b"x",expected: b"x")!=i+1: return false
+		if ast_verify_host(state: i,ok: false,pinned: false,allow: true,ledger: true,actual: b"",expected: b"")!=8: return false
+	if ast_verify_host(state: 1,ok: true,pinned: true,allow: false,ledger: true,actual: b"x",expected: b"y")!=9: return false
+	if ast_verify_host(state: 1,ok: true,pinned: true,allow: true,ledger: false,actual: b"x",expected: b"y")!=258: return false
+	if ast_verify_host(state: 5,ok: true,pinned: false,allow: true,ledger: true,actual: b"x",expected: b"y")!=10: return false
+	return ast_verify_host(state: 5,ok: true,pinned: true,allow: false,ledger: false,actual: b"x",expected: b"x")==7
