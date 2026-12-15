@@ -208,3 +208,14 @@ suites it observes 52 of the 58 public host binding names. Internal K
 calls, including lowering invoked from sh_leaf, do not cross this trace.
 No symbol is required for the invalid-JNI-handle refusal test or for
 server tests that never invoke the host.
+
+## Direct scope and quota case
+
+The seeded cross-arena test calls core directly after WidgetHost::new.
+The stock recorder captures both verdicts, the text and property bytes,
+the two local limits and the observed final charges. sh_scope_turn in
+oracle/replay.lsrk stands in only for a text create followed by a label
+write in that case. It publishes neither counter on refusal. Replace
+it with the core lane implementation when SubArenaTurn lands. Rung 3
+keeps core untouched and runs the original assertions against it. No
+coverage is claimed here for the core source.

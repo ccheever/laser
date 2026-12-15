@@ -36,7 +36,9 @@ def record():
     row,data=run(2,'cargo','run',*cargo,'-q','-p','exact-sdui-host','--example','sh_record',cwd=work/'stock')
     (work/'recorded.lsrk').write_text(data)
     row['fixture_frames']={name:int(n) for name,n in re.findall(r'^// (\w+) frames (\d+)$',data,re.M)}
-    assert len(row['fixture_frames'])==15
+    tests=Path(os.environ['RUST_TREE'])/'sdui/host/tests'
+    cases=[name for path in tests.glob('*.rs') for name in re.findall(r'#\[test\]\s+fn (\w+)\(',path.read_text())]
+    assert cases and sorted(row['fixture_frames'])==sorted(cases)
     row['observations']=data.count(': return false')
     if mode==['record']: return
     if data!=Path('oracle/vectors.lsrk').read_text():

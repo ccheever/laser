@@ -457,3 +457,34 @@ pub fn test_sh_projection_keys() -> bool:
 	slots[2]=0xfffffffe00000004
 	sh_assign(cur: cur.as_slice(),edit map: map.as_mut_slice(),edit ids: slots.as_mut_slice())
 	return slots[0]==0xfffffffe00000004 and slots[1]==3 and slots[2]==slots[0]
+
+// Narrow local core stand-in for the one fixture which calls SubArenaTurn
+// itself. Slot creation and property charging are provisional until both
+// requests succeed. The integrated run still exercises real rollback.
+fn sh_scope_turn(arena,owner,slots,bytes: u32,create: bool,text,label: Slice[u8],edit state: Slice[u32]) -> u32:
+	var n=state[0]
+	var used=state[1]
+	if create:
+		if n>=slots or text.len>bytes-used: return 2
+		n+=1
+		used+=text.len
+	if arena!=owner: return 1
+	if label.len>bytes-used: return 2
+	state[0]=n
+	state[1]=used+label.len
+	return 0
+
+fn sh_quota_fixture(owner,wrong,create,label: Slice[u8],slots,bytes,cross,over,live,used: u32) -> bool:
+	var first: FixedArray[u32,2]=fixed_new()
+	var second: FixedArray[u32,2]=fixed_new()
+	if sh_scope_turn(arena: 1,owner: 1,slots: 512,bytes: 262144,create: true,text: owner,label: b"",edit state: first.as_mut_slice())!=0: return false
+	if sh_scope_turn(arena: 2,owner: 1,slots:,bytes:,create: false,text: b"",label: wrong,edit state: second.as_mut_slice())!=cross: return false
+	if sh_scope_turn(arena: 2,owner: 2,slots:,bytes:,create: true,text: create,label:,edit state: second.as_mut_slice())!=over: return false
+	return first[0]==1 and first[1]==owner.len and second[0]==live and second[1]==used
+
+pub fn test_sh_quota_bounds() -> bool:
+	var s: FixedArray[u32,2]=fixed_new()
+	if sh_scope_turn(arena: 2,owner: 2,slots: 1,bytes: 3,create: true,text: b"abcd",label: b"",edit state: s.as_mut_slice())!=2: return false
+	if sh_scope_turn(arena: 2,owner: 2,slots: 1,bytes: 3,create: true,text: b"a",label: b"bc",edit state: s.as_mut_slice())!=0: return false
+	if sh_scope_turn(arena: 2,owner: 2,slots: 1,bytes: 3,create: true,text: b"",label: b"",edit state: s.as_mut_slice())!=2: return false
+	return s[0]==1 and s[1]==3
