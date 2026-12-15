@@ -31,6 +31,8 @@ def save():
     if not bench and not build:
         dest.write_text(json.dumps(results,indent=2)+"\n")
 
+clean=lambda s:s.replace(str(src),"$src").replace(laser,"$LASER").replace(env["TMPDIR"],"$TMPDIR").replace(env.get("RUST_TREE") or str(src),"$RUST_TREE").replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+
 def run(n, label, cmd, allow_failure=False):
     print("Running",label,flush=True)
     arg=[str(x) for x in cmd]
@@ -38,7 +40,6 @@ def run(n, label, cmd, allow_failure=False):
     with log.open("w") as f:
         status=subprocess.run(arg,stdout=f,stderr=subprocess.STDOUT).returncode
     output=log.read_text(errors="replace")
-    clean=lambda s:s.replace(str(src),"$src").replace(laser,"$LASER").replace(env["TMPDIR"],"$TMPDIR").replace(env["RUST_TREE"] if "RUST_TREE" in env else str(src),"$RUST_TREE").replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     item={"stage":label,"argv":[clean(x) for x in arg],"exit":status,"log":log.name}
     results["rungs"][str(n)].append(item)
     if status:
@@ -121,7 +122,7 @@ print(out.strip())
 results["standalone_checks_passed"]=True
 rows=list(csv.DictReader((src/"coverage.csv").open()))
 assert len({r["rust_path"] for r in rows})==len(rows)==46
-tested = {"layout_source":"emit","presented_stack":"positions","tier":"tiers","exgl":"exgl","codegen_layout":"layouts","motion":"wire","shadow":"wire",
+tested = {"exgl_source":"exgl_source","layout_source":"emit","presented_stack":"positions","tier":"tiers","exgl":"exgl","codegen_layout":"layouts","motion":"wire","shadow":"wire",
           "native_build":"traits","entry_index":"tabs","pixel_grid":"placements","producer":"trace",
           "read":"apply","record_layout":"layouts","reorder_payload":"payload","revision":"keys",
           "row_pairs":"pairs","sides":"apply","snapshot":"apply","symbol":"styles","text":"measure",

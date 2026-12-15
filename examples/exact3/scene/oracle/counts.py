@@ -50,6 +50,11 @@ def counts(name,data):
             advance(4+n*8+8+(n+3)*80)
             result["selections"]+=(n+3)*4
             continue
+        if name.endswith("_source"):
+            advance(4)
+            advance(4*word())
+            span()
+            continue
         if name=="features":
             advance(4)
             for _ in range(3): advance(4*word())

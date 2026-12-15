@@ -73,3 +73,25 @@ layout.write_text(head.replace("pub extent: usize,", "pub extent: usize,\n    da
                   (src/"layout.rs").read_text())
 kotlin=root.parent/"codegen_kotlin.rs"
 kotlin.write_text(kotlin.read_text().replace("fields, padding, extent }", "fields, padding, extent, .. }"))
+
+# These build scripts generate source. The adapter only projects the
+# already parsed JSON values, supplies writable storage and forwards.
+def generator(name, family, targets):
+    tys=",".join(["String"]*targets)
+    calls=",".join(f"render({i})" for i in range(targets))
+    (root.parent/("codegen_"+name+".rs")).write_text((src/"spec.rs").read_text()+f"""
+pub(super) fn generate(table:&serde_json::Value)->({tys}){{
+    let data=spec(table,{family});
+    let render=|target|{{
+        let mut bytes=vec![0;16384];
+        loop {{
+            let size=scene_k::ffi::scene_generate_{name}(&data,target,&mut bytes).unwrap();
+            if size == -1 {{bytes.resize(bytes.len()*2,0);continue}}
+            bytes.truncate(usize::try_from(size).unwrap());
+            break String::from_utf8(bytes).unwrap();
+        }}
+    }};
+    ({calls})
+}}
+""")
+generator("exgl",0,3)

@@ -114,3 +114,7 @@ cat=source[source.index("fn refresh_is_append"):source.index("#[cfg(exact_native
 cat=cat.replace('include_str!("../tables/scene.json")','include_str!(concat!(env!("RUST_TREE"),"/scene/tables/scene.json"))')
 cat=cat.replace("                        for name in [","                        observe(tables, [images,native,admission,vectors,tier2_text],&with_refresh,&without_refresh);\n                        for name in [")
 Path("refresh_index.rs").write_text(cat)
+
+Path("generators.rs").write_text("".join(
+    '#[path="'+str(src/("codegen_"+name+".rs"))+'"] mod '+name+';\n'
+    for name in ("exgl","shadow","motion")))
