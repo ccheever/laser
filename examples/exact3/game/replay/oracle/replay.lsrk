@@ -172,6 +172,9 @@ fn gr_check_refusal(row: Slice[u8]) -> bool:
 	return gd_match(src: dst.as_slice(), pat: expected, at: 0)
 
 fn gr_check_cause(row: Slice[u8]) -> bool:
+	if gr_int_cause(4)!=503 or gr_int_cause(5)!=504: return false
+	if gr_cause(family: 2, kind: 0, saved: false).slots!=0x21: return false
+	if gr_cause(family: 2, kind: 1, saved: false).slots!=0: return false
 	return as_u64(gr_int_cause(as_u32(row.read_u64_le(0))))==row.read_u64_le(8)
 
 fn gr_check_token(row: Slice[u8]) -> bool:
