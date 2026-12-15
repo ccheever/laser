@@ -19,6 +19,7 @@ def run(*args,cwd=here,negative=False):
         raise SystemExit(result.returncode)
     return result.stdout
 def rust(source,link=False):
+    os.environ["CARGO_PKG_NAME"]="exact-game-foresight"
     cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{source}.rs','-L',f'dependency={dep}/deps','-o',s/source]
     for folder in dep.glob("build/*/*/out"): cmd.extend(["-L","dependency="+str(folder)])
     for crate in [name,'core','math','data','spatial']:

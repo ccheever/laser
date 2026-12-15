@@ -15,3 +15,5 @@ Run ./check.sh with the lane environment. Use ./check.sh bench for paired sample
 The adapter lends Plan columns and Value data, converts the published result
 to Rust storage and invokes the observation callback only on K's signal.
 All call scratch expires on return. Discard unpublished output on a trap.
+
+Rust scaffolding comprises 138 capture lines, 26 benchmark lines and 177 adapter lines. The adapter receives trusted Plan records. K validates the JSON inputs. Numeric conversion uses the exact-num port and SHA-256 uses base snapshot 002.

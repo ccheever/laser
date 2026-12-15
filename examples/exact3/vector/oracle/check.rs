@@ -39,6 +39,19 @@ fn wire_cases() {
     let swift = std::fs::read("apple/vectors/swift/VectorRecord.swift").unwrap();
     assert!(ffi::vector_swift_guards(&swift).unwrap());
     assert!(!ffi::vector_swift_guards(b"invalidParent").unwrap());
+    for guard in [
+        "nonFinite",
+        "invalidParent",
+        "invalidRow",
+        "budgetExceeded",
+        "minDashPeriod",
+        "maxComputedDashes",
+    ] {
+        let bad = std::str::from_utf8(&swift)
+            .unwrap()
+            .replace(guard, &"_".repeat(guard.len()));
+        assert!(!ffi::vector_swift_guards(bad.as_bytes()).unwrap());
+    }
     let errors = ERRORS;
     let mut seed = 42u32;
     let mut ok = 0;

@@ -1,0 +1,87 @@
+fn kept_cases() {
+    use exact_core_data::kept::*;
+    for (i, s) in [
+        "",
+        " \t ",
+        " \tW/\"abc\"\u{2003}",
+        "f\nx",
+        "a\u{7f}",
+        "é",
+        "\u{85}x\u{a0}",
+        &"x".repeat(512),
+        &"x".repeat(513),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let expected = valid_validator(s).map_or(0, |t| {
+            let a = s.find(&t).unwrap();
+            ((a as u64) << 32) | ((a + t.len()) as u64)
+        });
+        println!(
+            "pub fn test_cd_validator_{i}() -> bool:\n\treturn cd_valid_validator({})=={expected}",
+            kbytes(s.as_bytes())
+        );
+    }
+    for (i, (name, value)) in [
+        ("Cache-Control", "public, No-store = 1"),
+        ("Vary", "x,* "),
+        ("Vary", "*=a"),
+        ("cache-control", "private,no-storeX"),
+        ("x", "no-store"),
+        ("cache-control", "no-store"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let h = [(name.into(), value.into())];
+        let flags = says_no_store(&h) as u32 + 2 * says_vary_star(&h) as u32;
+        println!("pub fn test_cd_keep_{i}() -> bool:\n\treturn cd_forbids_keep(name: {}, value: {})=={flags}",kbytes(name.as_bytes()),kbytes(value.as_bytes()));
+    }
+    let mut b = PlanBuilder::new(0, 0);
+    let num = b.primitive(TypeKind::Number);
+    let source = b.source("load", &[], num);
+    b.fetch(source, "GET", "/foo", "", &[], &[], "", "", "");
+    let resource = b.resource("feed", "load", &[], num, None);
+    b.set_resource_keep(resource);
+    let p = b.plan();
+    let text = |v: &str| Value::str(v);
+    let kind_name = p.str(p.type_(num).name);
+    let type_print = Value::list(vec![
+        Value::Number(0.),
+        text(kind_name),
+        Value::Number(0.),
+        Value::Bool(false),
+        Value::Number(0.),
+    ]);
+    let declaration = Value::list(vec![
+        text("load"),
+        text("GET"),
+        text("/foo"),
+        text(""),
+        Value::list(vec![]),
+        Value::list(vec![]),
+        text(""),
+        text(""),
+        text(""),
+        type_print,
+        Value::list(vec![]),
+    ])
+    .to_bytes();
+    for (i, account) in ["", "a"].into_iter().enumerate() {
+        let mut image = KeptImage::for_account(account.into());
+        let key = request_key_scoped(p, 0, &[], Some(account)).unwrap();
+        let value = Value::Number(42.);
+        let bytes = value.to_bytes();
+        assert!(image.record_with_validators(p, 0, key, value, Some("tag".into()), None));
+        let wire = image.encode();
+        let acc = kbytes(account.as_bytes());
+        println!("pub fn test_cd_image_{i}() -> bool:\n\tvar dst: FixedArray[u8, 256]=fixed_new()\n\tvar key: FixedArray[u8, 32]=fixed_new()\n\tif not cd_request_key_scoped(declaration: {}, account: {acc}, secret: false, edit scratch: dst.as_mut_slice(), edit key: key.as_mut_slice()): return false\n\tif not key.as_slice().eq_at(0, {}): return false\n\tlet pos=cd_kept_begin(account: {acc}, edit dst: dst.as_mut_slice())\n\tlet n=cd_kept_append(edit dst: dst.as_mut_slice(), pos:, count_at: pos-2, name: b\"feed\", key: key.as_slice(), etag: b\"tag\", modified: b\"\", value: {})\n\treturn n=={} and dst.as_slice().eq_at(0, {})",kbytes(&declaration[5..]),kbytes(&key),kbytes(&bytes),wire.len(),kbytes(&wire));
+        for (j, sz) in [0, 7, wire.len() - 1, wire.len()].into_iter().enumerate() {
+            let expected =
+                KeptImage::decode_for_account(p, &wire[..sz], image.account_key.as_deref())
+                    .map_or(u32::MAX, |i| i.entries.len() as u32);
+            println!("pub fn test_cd_decode_{i}_{j}() -> bool:\n\tvar rows: FixedArray[u32, 5]=fixed_new()\n\treturn cd_kept_decode(s: {}, account: {acc}, scoped: {}, edit rows: rows.as_mut_slice())=={expected}",kbytes(&wire[..sz]),i==1);
+        }
+    }
+}

@@ -51,8 +51,5 @@ for name in [package,dependent]:
     env.update(HOME=str(home),CARGO_HOME=os.environ.get('CARGO_HOME',str(Path.home()/'.cargo')),
                RUSTUP_HOME=os.environ.get('RUSTUP_HOME',str(Path.home()/'.rustup')),CARGO_NET_OFFLINE='true',
                RUST_TEST_THREADS='3')
-    if p=='sv' and name==dependent:
-        subprocess.run(['cargo','build','--profile','test','--locked','--offline','-p','exact-cli','--bins'],cwd=root,env=env,check=True)
-        env['EXACT_SESSION_TEST_PREBUILT']='1'
     result=subprocess.run(cmd,cwd=root,env=env)
     if result.returncode:sys.exit(result.returncode)

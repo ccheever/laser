@@ -1,0 +1,55 @@
+// Adapt pooled point ranges to the GPU painter's one-line expansion.
+fn cp_stroke_within(raw: Arena[gp_P],runs: Arena[gp_Contour],style: cp_Style,t: gp_T,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour],edit left: u64) -> bool:
+	facets no_gc, fuel
+	let half=style.width*gp_half
+	if not gp_finite(half) or half<=gp_zero: return true
+	var path: Arena[gp_P]=arena_new(0)
+	for index in 0..<runs.len:
+		let run=runs.at(index)
+		path.clear()
+		let first=run.start
+		let end=run.end
+		for j in first..<end:
+			let p=raw.at(j)
+			let count=path.len
+			if count==0 or not gp_eq(a: p,b: path.at(count-1)):
+				if not path.push(p): return false
+		let size=path.len
+		if size<2: continue
+		if run.closed and gp_eq(a: path.at(0),b: path.at(size-1)): path.pop()
+		if not gp_expand(line: path,closed: run.closed,t:,half:,cap: style.cap,join: style.join,miter: style.miter,edit left:,edit pts:,edit cs:): return false
+	return true
+
+fn cp_undashed(verbs: Arena[gp_Verb],t: gp_T,edit left: u64,edit raw: Arena[gp_P],edit runs: Arena[gp_Contour],edit dots: Arena[gp_P]) -> bool:
+	facets no_gc, fuel
+	var cs: Arena[gp_Contour]=arena_new(0)
+	if not gp_flatten(verbs:,t:,edit left:,edit pts: raw,edit cs:): return false
+	for i in 0..<cs.len:
+		let c=cs.at(i)
+		let first=c.start
+		let end=c.end
+		var same=first!=end and (c.closed or end-first>1)
+		for j in first..<end:
+			if not gp_eq(a: raw.at(first),b: raw.at(j)):
+				same=false
+				break
+		if same:
+			if not dots.push(raw.at(first)): return false
+		else:
+			if not runs.push(c): return false
+	return true
+
+fn cp_expand(edit h: Slice[u64],raw: Arena[gp_P],runs: Arena[gp_Contour],dots: Arena[gp_P],t: gp_T,err: u32) -> u32:
+	facets no_gc, fuel
+	let style=cp_Style(width: cp_f(h:,i: 48),cap: as_u32(h[49]),join: as_u32(h[50]),miter: cp_f(h:,i: 51))
+	var left=h[11]
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	if not cp_stroke_within(raw:,runs:,style:,t:,edit pts:,edit cs:,edit left:): return err
+	for i in 0..<dots.len:
+		if not cp_dot(p: dots.at(i),style:,t:,edit pts:,edit cs:,edit left:): return err
+	let path=cp_polyline(edit h:,pts:,cs:)
+	if path==0: return cp_GROW
+	h[85]=as_u64(path)
+	h[11]=left
+	return 0

@@ -25,11 +25,20 @@ pub(crate) fn at(dir: &File, s: &str, flags: i32, mode: u32) -> io::Result<File>
         Ok(File::from_raw_fd(fd))
     }
 }
-fn mkdir(dir: &File, s: &str) -> io::Result<()> {
+fn mkdir(dir: &File, s: &str, mode: u32) -> io::Result<()> {
     let name = c(s)?;
-    check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), 0o700) })
+    check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), mode) })
 }
-pub(crate) fn walk(mut dir: File, path: &str, mut cursor: u32, create: bool) -> io::Result<Parent> {
+pub(crate) fn walk(dir: File, path: &str, cursor: u32, create: bool) -> io::Result<Parent> {
+    walk_mode(dir, path, cursor, create, 0o700)
+}
+pub(crate) fn walk_mode(
+    mut dir: File,
+    path: &str,
+    mut cursor: u32,
+    create: bool,
+    mode: u32,
+) -> io::Result<Parent> {
     loop {
         let span = efs_walk(path.as_bytes(), cursor).unwrap();
         if span == u64::MAX {
@@ -41,7 +50,7 @@ pub(crate) fn walk(mut dir: File, path: &str, mut cursor: u32, create: bool) -> 
             return Ok(Parent(dir, part.into()));
         }
         if create {
-            if let Err(e) = mkdir(&dir, part) {
+            if let Err(e) = mkdir(&dir, part, mode) {
                 if e.kind() != io::ErrorKind::AlreadyExists {
                     return Err(e);
                 }
@@ -51,7 +60,7 @@ pub(crate) fn walk(mut dir: File, path: &str, mut cursor: u32, create: bool) -> 
         cursor = end;
     }
 }
-pub(crate) fn parent(ctx: &FsContext, p: &str, create: bool) -> Answer<Parent> {
+pub(crate) fn parent(ctx: &FsContext, p: &str, create: bool, family: u32) -> Answer<Parent> {
     let root = match efs_namespace(p.as_bytes()).unwrap() {
         1 => ctx.directories.ok_or_else(|| error(7, p))?.root(p)?,
         3 | 4 => {
@@ -66,7 +75,8 @@ pub(crate) fn parent(ctx: &FsContext, p: &str, create: bool) -> Answer<Parent> {
                 .custom_flags(libc::O_DIRECTORY)
                 .open(path.as_ref().ok_or_else(|| error(7, p))?)?
         }
-        _ => return Err(error(7, "native grant walk unavailable")),
+        0 => return native::native_parent(ctx, p, family, create),
+        _ => return Err(error(7, "unsupported namespace")),
     };
     Ok(walk(root, p, efs_offset(p.as_bytes()).unwrap(), create)?)
 }
@@ -138,10 +148,10 @@ pub fn read_bounded_file(
 pub fn digest(mut f: File, alg: &str) -> Result<String, String> {
     let size = efs_algorithm(alg.as_bytes()).unwrap();
     if size == 0 {
-        return Err(format!(
-            "TypeError: digest: SHA-256, SHA-384 or SHA-512, not {}",
-            alg.to_ascii_uppercase()
-        ));
+        let mut buf = vec![0; alg.len() + 64];
+        let n = efs_digest_error(alg.as_bytes(), &mut buf).unwrap();
+        buf.truncate(n as usize);
+        return Err(String::from_utf8(buf).unwrap());
     }
     let mut block = vec![0; 256 << 10];
     let (mut h, mut wide, mut text) = ([0; 26], [0; 25], [0; 128]);
@@ -170,10 +180,16 @@ pub fn digest(mut f: File, alg: &str) -> Result<String, String> {
 }
 fn names(source: &Parent, limit: u64) -> Answer<FsResult> {
     let dir = source.open()?;
+    collect_names(
+        std::fs::read_dir(format!("/proc/self/fd/{}", dir.as_raw_fd()))?,
+        limit,
+    )
+}
+fn collect_names(entries: std::fs::ReadDir, limit: u64) -> Answer<FsResult> {
     let mut data = Vec::new();
     let mut starts = vec![0];
     let mut used = 0;
-    for entry in std::fs::read_dir(format!("/proc/self/fd/{}", dir.as_raw_fd()))? {
+    for entry in entries {
         let name = entry?.file_name().to_string_lossy().into_owned();
         used = efs_name_budget(used, limit, name.as_bytes()).unwrap();
         if used == u64::MAX {
@@ -303,7 +319,7 @@ pub(crate) fn execute(
                             format!("filesystem: {e}"),
                         )
                     })?;
-                result = FsResult::Text(id.to_string());
+                result = handle(id);
             }
             15 => {
                 let to = dest.ok_or_else(|| error(9, path))?;
@@ -327,7 +343,7 @@ pub(crate) fn execute(
             17 => result = names(source, limit)?,
             18 => {
                 if !source.1.is_empty() {
-                    if let Err(e) = mkdir(&source.0, &source.1) {
+                    if let Err(e) = mkdir(&source.0, &source.1, if doc { 0o777 } else { 0o700 }) {
                         if e.kind() != io::ErrorKind::AlreadyExists {
                             return Err(e.into());
                         }
@@ -344,6 +360,16 @@ pub(crate) fn execute(
                 rename(&source.0, source.leaf()?, &to.0, to.leaf()?)?;
             }
             21 => {
+                if matches!(efs_namespace(path.as_bytes()).unwrap(), 3 | 4) {
+                    return Ok(FsResult::Text(
+                        std::fs::read_link(format!(
+                            "/proc/self/fd/{}",
+                            file.as_ref().unwrap().as_raw_fd()
+                        ))?
+                        .to_string_lossy()
+                        .into_owned(),
+                    ));
+                }
                 let mut buf = vec![0; path.len()];
                 let n = gr_path(path.as_bytes(), &mut buf).unwrap();
                 if n == u32::MAX {
@@ -395,17 +421,218 @@ pub(crate) fn execute(
     }
 }
 fn remove(source: &Parent, doc: bool) -> Answer<()> {
-    let kind = match std::fs::symlink_metadata(source.entry()) {
-        Ok(m) => kind(&m),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
-        Err(e) => return Err(e.into()),
-    };
-    let action = efs_remove(kind, doc).unwrap();
-    match action {
-        0 => Ok(()),
-        1 => Ok(std::fs::remove_file(source.entry())?),
-        2 => Ok(std::fs::remove_dir(source.entry())?),
-        3 => Ok(std::fs::remove_dir_all(source.entry())?),
-        _ => Err(error(9, "cannot remove document")),
+    if doc {
+        let m = std::fs::symlink_metadata(source.entry())?;
+        return match efs_remove(kind(&m), true).unwrap() {
+            1 => Ok(std::fs::remove_file(source.entry())?),
+            2 => Ok(std::fs::remove_dir(source.entry())?),
+            _ => Err(error(9, "cannot remove document")),
+        };
     }
+    remove_entry(&source.0, &c(source.leaf()?)?).map(|_| ())
+}
+fn batch(dir: &File) -> io::Result<Vec<CString>> {
+    use std::os::unix::ffi::OsStrExt;
+    std::fs::read_dir(format!("/proc/self/fd/{}", dir.as_raw_fd()))?
+        .take(256)
+        .map(|entry| Ok(CString::new(entry?.file_name().as_bytes())?))
+        .collect()
+}
+fn remove_entry(parent: &File, leaf: &CString) -> Answer<bool> {
+    let mut frame = [0; 4];
+    let mut dir = None;
+    let mut entries = Vec::new();
+    let mut event = 0;
+    loop {
+        let mut err = 0;
+        let mut count = 0;
+        let mut changed = false;
+        let mut same = false;
+        match event {
+            0 => {}
+            1 => {
+                // Retain the same no-follow directory descriptor for every
+                // batch until K issues unlinkat on its parent.
+                let fd = unsafe {
+                    libc::openat(
+                        parent.as_raw_fd(),
+                        leaf.as_ptr(),
+                        libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                    )
+                };
+                if fd < 0 {
+                    err = efs_io_error(code(&io::Error::last_os_error())).unwrap()
+                } else {
+                    dir = Some(unsafe { File::from_raw_fd(fd) })
+                }
+            }
+            2 => {
+                entries = batch(dir.as_ref().unwrap())?;
+                count = entries.len() as u32;
+            }
+            3 => changed = remove_entry(dir.as_ref().unwrap(), &entries[frame[2] as usize])?,
+            4 | 5 => {
+                let flags = if event == 4 { libc::AT_REMOVEDIR } else { 0 };
+                check(unsafe { libc::unlinkat(parent.as_raw_fd(), leaf.as_ptr(), flags) })?;
+            }
+            6 => {
+                let next = batch(dir.as_ref().unwrap())?;
+                count = next.len() as u32;
+                same = next == entries;
+            }
+            7 => return Ok(true),
+            8 => return Ok(false),
+            9 => return Err(io::Error::from_raw_os_error(libc::ENOTEMPTY).into()),
+            _ => return Err(error(9, "invalid removal request")),
+        }
+        event = efs_remove_step(&mut frame, event, err, count, changed, same).unwrap();
+    }
+}
+
+pub fn perform(
+    locks: Option<&LockTable>,
+    op: FsOp,
+    path: &Path,
+    destination: Option<&Path>,
+    data: Option<&[u8]>,
+) -> Answer<FsResult> {
+    use std::fs as disk;
+    use std::os::unix::{ffi::OsStrExt, fs::PermissionsExt};
+    let data = data.unwrap_or_default();
+    let parent = path.parent();
+    let leaf = path.file_name();
+    let failed = |e| FsError::from_io(path.display(), e);
+    let invalid = |status| {
+        let mut buf = [0; 80];
+        let n = efs_perform_message(op as u32, parent.is_some(), &mut buf).unwrap();
+        error(status, std::str::from_utf8(&buf[..n as usize]).unwrap())
+    };
+    let text = String::from_utf8_lossy(if matches!(op, FsOp::Digest | FsOp::Symlink) {
+        data
+    } else {
+        b""
+    });
+    let span = efs_argument(text.as_bytes()).unwrap();
+    let arg = &text[span as u32 as usize..(span >> 32) as usize];
+    let request = efs_perform(
+        op as u32,
+        destination.is_some(),
+        locks.is_some(),
+        leaf.is_some_and(|s| op != FsOp::AtomicWriteFile || s.to_str().is_some()),
+        parent.is_some(),
+    )
+    .unwrap();
+    match request {
+        1 => {
+            let f = OpenOptions::new()
+                .read(true)
+                .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
+                .open(path)
+                .map_err(failed)?;
+            return read_bounded_file(f, READ_BYTES as u64, &|| false)
+                .map(FsResult::Bytes)
+                .map_err(failed);
+        }
+        2 => disk::write(path, data).map_err(failed)?,
+        3 => OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(path)
+            .and_then(|mut f| f.write_all(data))
+            .map_err(failed)?,
+        8 => {
+            return digest(File::open(path).map_err(failed)?, arg)
+                .map(FsResult::Text)
+                .map_err(|e| FsError::failed(format!("{}: {e}", path.display())))
+        }
+        9 => return Ok(stat(&disk::metadata(path).map_err(failed)?, false, false)),
+        10 => AtomicTarget(Parent(
+            File::open(parent.unwrap())?,
+            leaf.unwrap().to_str().unwrap().into(),
+        ))
+        .write(data)?,
+        11 => {
+            let mode = efs_mode(data).unwrap();
+            if mode == u32::MAX {
+                return Err(invalid(8));
+            }
+            disk::set_permissions(path, disk::Permissions::from_mode(mode)).map_err(failed)?;
+        }
+        12 => {
+            let f = OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .open(path)
+                .map_err(failed)?;
+            return locks
+                .unwrap()
+                .lock(f, Duration::from_millis(efs_timeout(data).unwrap()))
+                .map(handle)
+                .map_err(|e| {
+                    error(
+                        efs_lock_error(e.as_bytes()).unwrap(),
+                        format!("{}: {e}", path.display()),
+                    )
+                });
+        }
+        13 => locks
+            .unwrap()
+            .unlock(&path.to_string_lossy())
+            .map_err(FsError::failed)?,
+        16 => {
+            disk::copy(path, destination.unwrap()).map_err(failed)?;
+        }
+        17 => return collect_names(disk::read_dir(path).map_err(failed)?, RESULT_BYTES as u64),
+        18 => disk::create_dir_all(path).map_err(failed)?,
+        19 => {
+            let dir = match File::open(parent.unwrap()) {
+                Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(FsResult::Done),
+                f => f?,
+            };
+            let name = CString::new(leaf.unwrap().as_bytes())
+                .map_err(|e| FsError::failed(format!("filesystem: {e}")))?;
+            remove_entry(&dir, &name)?;
+        }
+        20 => disk::rename(path, destination.unwrap()).map_err(failed)?,
+        21 => {
+            return Ok(FsResult::Text(
+                path.canonicalize()
+                    .map_err(failed)?
+                    .to_string_lossy()
+                    .into_owned(),
+            ))
+        }
+        22 => {
+            return Ok(stat(
+                &disk::symlink_metadata(path).map_err(failed)?,
+                false,
+                false,
+            ))
+        }
+        23 => {
+            return Ok(FsResult::Text(
+                disk::read_link(path)
+                    .map_err(failed)?
+                    .to_string_lossy()
+                    .into_owned(),
+            ))
+        }
+        24 => {
+            let mode = efs_access_mode(data).unwrap();
+            if mode > u32::MAX as u64 {
+                return Err(invalid(8));
+            }
+            let name = CString::new(path.as_os_str().as_bytes())
+                .map_err(|e| FsError::failed(format!("{}: {e}", path.display())))?;
+            check(unsafe {
+                libc::faccessat(libc::AT_FDCWD, name.as_ptr(), mode as i32, libc::AT_EACCESS)
+            })
+            .map_err(failed)?;
+        }
+        25 => std::os::unix::fs::symlink(arg, path).map_err(failed)?,
+        status => return Err(invalid(status - 100)),
+    }
+    Ok(FsResult::Done)
 }

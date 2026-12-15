@@ -55,4 +55,3 @@ fn sv_validator_id(s: Slice[u32], a: u32) -> u32:
 	if sv_eq(s:, a: a, t: b"contract-certify-validator"): return 2
 	if sv_eq(s:, a: a, t: b"contract-validate-vm-lowering"): return 3
 	return 4
-

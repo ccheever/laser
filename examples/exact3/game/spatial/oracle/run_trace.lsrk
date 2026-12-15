@@ -1,0 +1,61 @@
+@export_abi
+pub fn game_space_run_trace(data: Slice[u8], linear, grouped: bool) -> u32:
+	facets no_gc
+	var runs: Arena[SpaceRun]=arena_new(0)
+	var spare: Arena[SpaceRun]=arena_new(0)
+	var items: Arena[SpaceItem]=arena_new(0)
+	var i: u32=0
+	var budget=SpaceRunBudget(active: 0, spares: 0)
+	let count=data.len/72
+	for j in 0..<count:
+		let a=j*72
+		let bad=game_space_run_group(edit runs:, edit spare:, edit items:, edit budget:, data:, a:, linear:, grouped:)
+		if bad!=0: return i+bad
+		i+=data.read_u32_le(a)
+	return 0
+
+fn game_space_run_group(edit runs: Arena[SpaceRun], edit spare: Arena[SpaceRun], edit items: Arena[SpaceItem], edit budget: SpaceRunBudget, data: Slice[u8], a: u32, linear, grouped: bool) -> u32:
+	facets no_gc
+	var i: u32=0
+	let n=data.read_u32_le(a)
+	let kind=data.read_u32_le(a+4)
+	let mask=data.read_u32_le(a+8)
+	let at=data.read_u32_le(a+12)
+	let id=data.read_u32_le(a+16)
+	let sides=as_u8(data.read_u32_le(a+20))
+	let lo=game_space_read_point(data:, at: a+24)
+	let hi=game_space_read_point(data:, at: a+36)
+	if grouped and n>1:
+		let found=game_space_run(runs:, mask:)
+		let pos=found.at
+		if not game_space_present(runs:, mask:, pos:): return 1
+		var run=runs.at(pos)
+		if found.compared!=data.read_u32_le(a+48) or data.read_u32_le(a+56)!=0 or data.read_u32_le(a+60)!=0: return 1
+		if data.read_u32_le(a+68)!=0 or game_space_layers(runs:)!=data.read_u32_le(a+64): return 1
+		if kind==0:
+			let first=SpaceItem(lo:, hi:, id:, sides:)
+			if at!=run.used or data.read_u32_le(a+52)!=0: return 1
+			if not game_space_append_range(edit items:, edit run:, first:, n:): return 1
+		else:
+			var moved: Arena[u32]=arena_new(0)
+			if kind!=1 or data.read_u32_le(a+52)!=1: return 1
+			if not game_space_take_range(edit items:, edit run:, at:, n:, edit moved:): return 1
+			for j in 0..<n:
+				if moved.at(j)!=id-j: return j+1
+		runs[pos]=run
+		return 0
+	for k in 0..<n:
+		i+=1
+		var c=game_space_run(runs:, mask:)
+		if kind==0:
+			let item=SpaceItem(lo:, hi:, id: id+k, sides:)
+			c=game_space_add_item(edit runs:, edit spare:, edit items:, edit budget:, mask:, item:, linear:)
+			if c.at!=at+k: return i
+		else:
+			c=game_space_edit_item(edit runs:, edit spare:, edit items:, mask:, at:, take: kind==1, lo:, hi:)
+			if c.moved>0 and c.at!=id-k: return i
+		if c.error!=0 or c.compared!=data.read_u32_le(a+48) or c.moved!=data.read_u32_le(a+52): return i
+		if c.growth!=as_u64(data.read_u32_le(a+56)) or c.masks!=(data.read_u32_le(a+60)!=0): return i
+		let layers=game_space_layers(runs:)
+		if c.allocations!=data.read_u32_le(a+68) or layers!=data.read_u32_le(a+64): return i
+	return 0

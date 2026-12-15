@@ -48,6 +48,27 @@ BUDGET = {
 }
 LEAF = {"LeafMetrics.fixed":"k::fixed(size)", "LeafMetrics.valid":"k::valid(*self,known)"}
 
+def storage(src):
+    path=src/"lib.rs"
+    text=path.read_text()
+    for function,body in [
+        ("new","Self(layout_k::la_hash_seed(0).unwrap())"),
+        ("default","Self(layout_k::la_hash_seed(1).unwrap())"),
+        ("finish","layout_k::la_hash_finish(self.0).unwrap()"),
+        ("write","self.0=layout_k::la_hash_extend(self.0,bytes).unwrap();"),
+    ]:
+        text=method(text,function,body=body,start=text.index("impl DefaultHasher"))
+    path.write_text(text)
+    path=src/"pages.rs"
+    text=path.read_text()
+    for typ, args in [("u32","1,*self,0,0"),("FragmentId","2,self.0,0,0"),
+                      ("NodeKey","3,self.index,self.generation,0"),("crate::SceneKey","4,self.0.index,self.0.generation,self.1")]:
+        text=method(text,"slot",body="crate::bridge::page_slot("+args+")",start=text.index("impl PageKey for "+typ))
+    a=text.index("#[derive(Default)]\npub struct NodeMarks")
+    b=text.index("impl<V> Pages<V> {",a)
+    path.write_text(text[:a]+(API/"oracle/adapter/marks.rs").read_text()+text[b:])
+
+
 def prepare():
     work = mirror("integrated")
     src = work / "layout/api/src"
@@ -66,6 +87,7 @@ def prepare():
         if "#[cfg(test)]\nmod tests" in original:
             assert text.split("#[cfg(test)]\nmod tests")[-1]==original.split("#[cfg(test)]\nmod tests")[-1]
         path.write_text(text)
+    storage(src)
     for folder in ["tests","examples"]:
         for ref in (RUST/"layout/api"/folder).rglob("*.rs"):
             assert (work/ref.relative_to(RUST)).read_bytes()==ref.read_bytes()

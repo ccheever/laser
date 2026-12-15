@@ -46,3 +46,47 @@ pub fn efs_quote_size(s: Slice[u8]) -> u64:
 			else:
 				size+=1
 	return size
+
+// Render the API error into caller space. Denied has no message(),
+// but Display includes a prefix and the exact operation family name.
+pub fn efs_message(denied,display: bool,family: u32,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not denied:
+		if not gr_utf8(detail): return gr_NONE
+		return gr_put(edit dst:,p: 0,s: detail)
+	if not display: return gr_NONE
+	let n=gr_put(edit dst:,p: 0,s: b"denied: ")
+	if family==0:
+		if not gr_utf8(detail): return gr_NONE
+		return gr_put(edit dst:,p: n,s: detail)
+	return gr_family_word(id: family,edit dst:,p: n)
+
+pub fn efs_from_io(context,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(context) or not gr_utf8(detail): return gr_NONE
+	let a=gr_put(edit dst:,p: 0,s: context)
+	let b=gr_put(edit dst:,p: a,s: b": ")
+	return gr_put(edit dst:,p: b,s: detail)
+
+// One loan holds the exact-grants layout. Scheme IDs for programmatic
+// origins are assigned by the caller, with a distinct ID per scheme.
+// Each finite native operation is passed as one entry, preserving commas.
+pub fn efs_admit_operation(rows: Slice[u32],text: Slice[u8],family,scheme,port,method: u32,name,op: Slice[u8],edit tmp: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if family==0 or family>9 or rows.len%8!=0: return false
+	if not gr_utf8(text) or not gr_utf8(name) or not gr_utf8(op): return false
+	let count=rows.len/8
+	for i in 0..<count:
+		let row=gr_get(rows:,i:)
+		if row.a>row.b or row.b>row.c or row.c>text.len: return false
+	if family==9:
+		for i in 0..<count:
+			let row=gr_get(rows:,i:)
+			if row.f!=9 or not gr_eq(a: name,b: text.take(row.b).tail(row.a)): continue
+			if row.mask==128 or gr_eq(a: op,b: text.take(row.c).tail(row.b)): return true
+		return false
+	if gr_path_family(family):
+		let n=gr_path(s: name,edit dst: tmp)
+		if n==gr_NONE: return false
+		return gr_permits(rows:,count:,t: text,f: family,scheme:,port:,method:,name: tmp.take(n),op:)
+	return gr_permits(rows:,count:,t: text,f: family,scheme:,port:,method:,name:,op:)

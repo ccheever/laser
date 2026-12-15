@@ -1,5 +1,6 @@
 #![allow(unused_mut)]
-include!(concat!(env!("S"), "/source.rs"));
+include!(concat!(env!("S"), "/source_observed.rs"));
+use super::{decode_structure, encode, ObservedPage, ObservedSchema};
 struct Plan {
     inner: RustPlan,
     spec: Vec<u8>,
@@ -43,6 +44,22 @@ impl Plan {
         {
             let mut input = self.spec.clone();
             v.save(&mut input);
+            if let Some((rows, fields)) = v.visited() {
+                let mut answer = super::words(&[rows, fields]);
+                match &result {
+                    Ok(values) => {
+                        answer.extend(super::wire(values));
+                        super::emit(61, &input, 0, &answer)
+                    }
+                    Err(e) => {
+                        answer.extend(super::words(&[
+                            e.row.map_or(u32::MAX, |x| x as u32),
+                            e.field.unwrap_or(u32::MAX),
+                        ]));
+                        super::emit(61, &input, 211 + e.kind as u32, &answer)
+                    }
+                }
+            }
             match &result {
                 Ok(rows) => super::emit(32, &input, 0, &super::wire(rows)),
                 Err(r) => super::emit(
@@ -62,6 +79,9 @@ impl Plan {
 }
 trait Snapshot<'a>: View<'a> {
     fn save(self, b: &mut Vec<u8>);
+    fn visited(self) -> Option<(u32, u32)> {
+        None
+    }
 }
 impl<'a> Snapshot<'a> for Borrowed<'a> {
     fn save(self, b: &mut Vec<u8>) {
@@ -69,6 +89,13 @@ impl<'a> Snapshot<'a> for Borrowed<'a> {
     }
 }
 impl<'a> Snapshot<'a> for Counted<'a> {
+    fn visited(self) -> Option<(u32, u32)> {
+        if let Self::List(_, v) = self {
+            Some((v.rows.get() as u32, v.fields.get() as u32))
+        } else {
+            None
+        }
+    }
     fn save(self, b: &mut Vec<u8>) {
         if let Self::List(rows, _) = self {
             b.push(1);
@@ -130,4 +157,10 @@ pub fn numbers() {
             number(t, &format!("{n}e{}", x as i32 - 360))
         }
     }
+}
+
+pub fn pause(call: impl FnOnce()) {
+    let prior = METER.replace(None);
+    call();
+    METER.set(prior);
 }
