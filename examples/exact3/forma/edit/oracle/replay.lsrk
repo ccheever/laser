@@ -21,7 +21,7 @@ fn forma_edit_probe(src, p, roles, text, back, error: Slice[u8], mode: u32) -> b
 		return status==1 and res[3]==as_u64(error.len) and err.as_slice().eq_at(0,error) and res[2]==0 and res[4]==0
 	if status!=0 or res[1]!=0 or res[0]!=as_u64(p.read_u32_le(0)): return false
 	if res[2]!=as_u64(text.len) or res[4]!=as_u64(back.len): return false
-	if res[6]!=as_u64(1-mode): return false
+	if (res[6]==1)!=(mode==0): return false
 	return dst.as_slice().eq_at(0,text) and inv.as_slice().eq_at(0,back)
 
 fn forma_edit_declaration_probe(src, roles, name, value, expected: Slice[u8], width: u32) -> bool:
@@ -57,6 +57,17 @@ fn forma_edit_declaration_probe(src, roles, name, value, expected: Slice[u8], wi
 	if want<2: return op==want
 	let message=expected.tail(flag+8+4).take(expected.read_u32_le(flag+8))
 	return op==message.len and err.as_slice().eq_at(0,message)
+
+fn forma_edit_guard(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let p=row.tail(5).take(row.read_u32_le(1))
+	let at=p.len+5
+	let expected=row.tail(at+4).take(row.read_u32_le(at))
+	var words: FixedArray[u32,12288]=fixed_new()
+	var tmp: FixedArray[u8,12288]=fixed_new()
+	var err: FixedArray[u8,12288]=fixed_new()
+	let n=forma_edit_valid(p:, i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())
+	return n==expected.len and err.as_slice().eq_at(0,expected)
 
 fn forma_edit_replay(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -106,6 +117,8 @@ fn forma_edit_replay(s: Slice[u8]) -> bool:
 			var result: FixedArray[u8,128]=fixed_new()
 			let n=forma_edit_meta(key: b"key", value:, edit dst: result.as_mut_slice())
 			if n!=expected.len or not result.as_slice().eq_at(0,expected): return false
+		else if tag==5:
+			if not forma_edit_guard(row): return false
 		else: return false
 	return true
 

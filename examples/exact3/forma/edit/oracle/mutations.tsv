@@ -27,3 +27,9 @@ params	condition_reuse	slots[slot]=0	slots[slot]=pair
 edit	private_refusal	if mode>=4: return 6	if mode>=5: return 6
 document	block_gaps	else if not forma_edit_blank(src:, r:):	else if true:
 roles	shared_role	return index	return id
+params	empty_when	p.read_u32_le(list)==0: n=forma_add	p.read_u32_le(list)==1: n=forma_add
+document	exposed_blank	if keep_blank and after.len>0	if false and after.len>0
+packet	max_name	s.len>4096	s.len>=4096
+packet	max_meta	size>4096	size>=4096
+packet	max_depth	peak>32	peak>=32
+packet	max_value	v.len>4096	v.len>=4096

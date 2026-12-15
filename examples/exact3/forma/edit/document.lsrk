@@ -190,12 +190,17 @@ fn forma_edit_emit(src, buf: Slice[u8], lines: Arena[FormaEditLine], newline: u3
 
 // Stores a Restore as line, removal count, original final newline and
 // a counted sequence of length-prefixed raw lines. CR is part of the line.
-fn forma_edit_inverse(src, after: Slice[u8], lines: Arena[FormaEditLine], last, restored: u32, edit dst: Slice[u8]) -> u32:
+fn forma_edit_inverse(src, after: Slice[u8], lines: Arena[FormaEditLine], last, restored: u32, keep_blank: bool, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var next: Arena[FormaEditLine]=arena_new(0)
 	if not forma_edit_split(src: after, edit lines: next): return FORMA_SHORT
 	var a=last+1
 	var b=next.len
+	// A single splice can expose a trailing blank physical row. When
+	// newline is false, a final LF separates rows rather than ending one.
+	if keep_blank and after.len>0 and after[after.len-1]==10:
+		if not next.push(forma_edit_empty(a: after.len, b: after.len)): return FORMA_SHORT
+		b+=1
 	// A Restore can remove every row, or append an empty row without
 	// setting the newline bit. The rendered bytes lose this distinction.
 	if restored!=FORMA_SHORT:

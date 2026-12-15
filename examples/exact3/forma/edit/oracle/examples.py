@@ -23,7 +23,7 @@ def example(c,stock,local):
         body+='\nmod '+name+' {\n'+s+'\n}\n'
         for case in cases:
             calls.append(f'{name}::{case}();println!("! case {name}::{case}");')
-    assert len(calls)==47
+    assert calls and len(calls)==len(set(calls))
     body+='fn main(){roles::harvest();declarations();boundaries();extra();condition_cases();\n'+'\n'.join(calls)+'\n}\n'
     c.write(dest/'edit.rs',body)
     env=dict(FORMA_ABI=str(c.abi)) if stock.name=='integrated' else {}

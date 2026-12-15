@@ -85,7 +85,7 @@ pub fn forma_apply_all_with(src, p, roles: Slice[u8], start, mode: u32, single: 
 		if mode==1:
 			let op=forma_edit_op(p:, i: start)
 			restored=doc.last-op.remove+p.read_u32_le(op.lines)
-		let length=forma_edit_inverse(src:, after: dst.take(n), lines:, last: doc.last, restored:, edit dst: inverse)
+		let length=forma_edit_inverse(src:, after: dst.take(n), lines:, last: doc.last, restored:, keep_blank: mode==0 and count==1 and doc.newline==0, edit dst: inverse)
 		if length==FORMA_SHORT: return 2
 		result[4]=as_u64(length)
 	if count!=0 and forma_edit_op(p:, i: start).tag==4: result[5]=1
