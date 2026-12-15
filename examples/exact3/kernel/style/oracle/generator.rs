@@ -618,6 +618,23 @@ fn input_cases() {
             "colors",
             json!(["a", "a", "b", "c", "d", "e", "f", "g", "i"]),
         ),
+        (
+            "props",
+            json!({"id":0,"name":"foo","kind":"text","image_hint":null}),
+        ),
+        ("symbolGlyphs", json!(["a", false, "c", true])),
+        (
+            "textStyles",
+            json!(["a", "b", "c", "d", [0, 1, 65536, 3], [], [0, [], 0, null]]),
+        ),
+        (
+            "textStyles",
+            json!(["a", "b", "c", "d", [0, 1, 2, 3], [], [0, [], 0, null, 5]]),
+        ),
+        (
+            "textStyles",
+            json!(["a", "b", "c", "d", [0, 1, 2, 3], [], [0, ["x"], 0, null]]),
+        ),
         ("props", json!({"id":65536,"name":"foo","kind":"text"})),
         ("nodeTypes", json!({"id":256,"name":"foo"})),
         ("metrics", json!([true])),
@@ -649,6 +666,15 @@ fn input_cases() {
         (
             "\"field\":\"alt_width\"",
             "\"field\":\"a\",\"field\":\"alt_width\"",
+        ),
+        (
+            "\"codec\":\"dimension\"",
+            "\"codec\":\"u8\",\"codec\":\"dimension\"",
+        ),
+        ("\"default\":-1.25", "\"default\":0,\"default\":-1.25"),
+        (
+            "\"keywords\":\"SafeArea\"",
+            "\"keywords\":null,\"keywords\":\"SafeArea\"",
         ),
         ("alt_width", "alt_\\u0077idth"),
         ("a_b", "\\uD83D\\uDE00_b"),

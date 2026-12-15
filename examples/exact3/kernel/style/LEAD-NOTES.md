@@ -35,3 +35,10 @@ ks_style_props_copy_rows. See the README for the four-word masks
 and commit order. The rows and wire writers can use these directly
 in the combined build. Keep relative-row transport and payload
 operations separate from the decision about which IDs to copy.
+
+For changed_mask, supply the outcomes of relative and typed comparisons
+only for the pending IDs K returns. See diff.lsrk for the phases.
+For shared scalar word tables use ks_rows_bind, ks_rows_set and
+ks_rows_at from blocks.lsrk. The slot index belongs to one table and
+never transfers to a different table. Release a hold by binding to
+0xffffffff. Retain the typed payload before publishing a reference.

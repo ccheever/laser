@@ -1,5 +1,5 @@
 // Keep the entire unmodified result in schema.rs for byte comparison.
-// Compile a second copy with the five runtime implementations replaced.
+// Compile a second copy with the six runtime implementations replaced.
 fn ks_overlay(code: &[u8]) -> String {
     let mut text = std::str::from_utf8(code).unwrap().to_owned();
     for (name, after) in [
@@ -14,6 +14,10 @@ fn ks_overlay(code: &[u8]) -> String {
         text.replace_range(before..end, "");
     }
     bind_transfer(&mut text);
+    let start = text.rfind("    /// Rows in `patch`").unwrap();
+    let stop = start + text[start..].find("    /// Decode a masked patch").unwrap();
+    text.replace_range(start..stop, "");
+    text.push_str(include_str!("diff_adapter.inc"));
     text.push_str(include_str!("mask_adapter.inc"));
     text
 }

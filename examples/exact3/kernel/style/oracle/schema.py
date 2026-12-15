@@ -18,6 +18,8 @@ def prepare_generator(workspace):
     shutil.copy("oracle/errors.rs",examples)
     shutil.copy("oracle/mask_cases.rs",examples)
     shutil.copy("oracle/copy_cases.rs",examples)
+    shutil.copy("oracle/block_cases.rs",examples)
+    shutil.copy("oracle/diff_cases.rs",examples)
     shutil.copy("oracle/raw.inc",examples)
     shutil.copyfile("oracle/adapter/error_input.rs",examples/"error_input.inc")
     with (package/"Cargo.toml").open("a") as f:
@@ -26,7 +28,7 @@ def prepare_generator(workspace):
 
 def generator_vectors(name,rows):
     case = "validation" if name=="validate" else name
-    size = {"codec":64,"defaults":16,"storage":3,"driver":2,"error":24,"input":3,"masks":40,"transfers":32}.get(name,8)
+    size = {"codec":64,"defaults":16,"storage":3,"driver":2,"error":24,"input":3,"masks":40,"transfers":32,"diff":40}.get(name,8)
     text = Path("oracle/"+name+".lsrk").read_text()
     for start in range(0,len(rows),size):
         data = "".join("\\x%02x"%b for b in b"".join(rows[start:start+size]))

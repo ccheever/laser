@@ -184,3 +184,30 @@ transfers	overlap	(rare[i]&cold[i])!=0	(rare[i]&cold[i])==0
 transfers	lastWord	word*64+index	word*63+index
 transfers	short	if n>ids.len:	if n>=ids.len:
 transfers	presence	mask[i]|selection[i]	mask[i]&selection[i]
+blocks	bind	ids[owner]=target	ids[owner]=old
+blocks	acquire	counts[target]+=1	counts[target]+=2
+blocks	shared	if counts[old]==1:	if counts[old]!=1:
+blocks	preserve	words[first+i]=words[old*width+i]	words[first+i]=initial[i]
+blocks	write	words[first+column]=value	words[first+column]=0
+blocks	initial	as_u64(initial[column])	as_u64(column)
+blocks	invalid	counts[target]==0:	counts[target]!=0:
+blocks	stale	if rows.refs==0:	if rows.refs!=0:
+blocks	size	counts.len>words.len/width	counts.len>=words.len/width
+blocks	self	if old==target: return 0	if false: return 0
+diff	written	written[i]^authored[i]	written[i]|authored[i]
+diff	request	patch[i]&(~diff)	patch[i]|(~diff)
+diff	relative	present[i]|different[i]	present[i]&different[i]
+diff	result	changed[i]=diff	changed[i]=0
+diff	payload	if pending.len!=4 or different.len!=4 or changed.len!=4:	if pending.len==4 or different.len!=4 or changed.len!=4:
+equality	domain	left.domain!=right.domain	left.domain==right.domain
+equality	tag	left.tag!=right.tag	left.tag==right.tag
+equality	detail	left.detail!=right.detail	left.detail==right.detail
+equality	shortfall	left.needed!=right.needed	left.needed==right.needed
+equality	available	left.available!=right.available	left.available==right.available
+equality	message	base_compare(a:, b:)==0	base_compare(a:, b:)!=0
+traits	marker	if key==114:	if key==110:
+traits	indent	word: b"    "	word: b"   "
+traits	comma	c==40 or c==123 or c==44	c==40 or c==123 or c==45
+traits	retry	4294967296-count-2	4294967296-count-1
+traits	pretty	if pretty: return ks_error_pretty	if not pretty: return ks_error_pretty
+traits	limit	return n>4294967295	return n>=4294967295
