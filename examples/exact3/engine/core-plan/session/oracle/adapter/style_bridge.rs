@@ -11,7 +11,7 @@ impl StyleProvider {
         unit: Option<&crate::StyleUnit>,
         plan: &super::Plan,
         row: &exact_plan::BindingsRow,
-    ) -> Result<Option<Self>, String> {
+    ) -> Result<Option<Box<Self>>, String> {
         let kind = match field {
             super::Field::Style(..) => 1,
             super::Field::HostStyle(_) => 2,
@@ -38,7 +38,7 @@ impl StyleProvider {
             std::eprintln!("K style prepare {} {call} {token}", id.0);
         }
         match token & 255 {
-            3 => Ok(Some(Self {token, loan: loan.unwrap()})),
+            3 => Ok(Some(Box::new(Self {token, loan: loan.unwrap()}))),
             9 => Err(format!("unrepresented style alternative for {}", crate::binding_name(row))),
             _ => panic!("invalid style binding reply"),
         }

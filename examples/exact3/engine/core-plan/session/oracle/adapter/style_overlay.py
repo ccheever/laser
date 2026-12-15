@@ -11,7 +11,7 @@ def install_styles(state, directory, replace):
         assert source.count(old) == 1, (path, old)
         path.write_text(source.replace(old, new))
 
-    rewrite(state, 'Box<dyn crate::BoundStyle>,', 'port::StyleProvider,')
+    rewrite(state, 'Box<dyn crate::BoundStyle>,', 'Box<port::StyleProvider>,')
     mount = directory / "mount.rs"
     replace(mount, "            let forms = if SELECT & crate::BOUND_STYLE",
             "            bindings.push((field, value", """            let forms = port::StyleProvider::prepare(

@@ -1,7 +1,7 @@
 # exact-core-plan lead
 
 The port remains partial. The pin is Exact3 fa6a2bcc with Rust 1.100.1
-and compiler 335a4d45. The frozen interface has 90 records, 473 public
+and the current compiler is 3214567e. The frozen interface has 90 records, 473 public
 integer fields and 910 inventory entries. Native and wasm32 each
 certified 181/181 sites in the import graph. The native three-arm
 test passed 1/1 and Node passed the same exchange. Both native
@@ -14,7 +14,7 @@ All 115 paths remain in their original groups. The lead owns index
 and session, 1,770 and 3,563 production K lines respectively.
 The shared modules contain another 575 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
-Nine collaborator directories have landed through 3dfd1fda9d. The
+Nine collaborator directories have landed through e8e8008207. The
 lead answered their notes without changing the shared layout. All
 488 vendored K files and three bridge files match upstream. All
 50 group base copies match snapshot 007. See LEAD-NOTES.md.
@@ -43,7 +43,8 @@ The full evaluator, arbitrary values, hooks, inspection, mounted graph, resource
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-The index replay and session checks through op 141 used 335a4d45.
+The earlier index and session checks through op 137 used 335a4d45.
+The region join and 412-case replay used 3214567e.
 The schema exchange also passed on 335a4d45. The clock comparison
 and clock faults ran before both compiler changes.
 
@@ -1290,3 +1291,34 @@ steps. Its generated source and all owner bodies match the refreshed
 tree. The style plan suite finished with 457 passes and the same
 sole census failure as stock, including identical output bytes.
 The new region adapter is pending mounted and fault checks.
+
+### Compiler change during the run
+
+At 23:26:35 UTC the compiler pin moved to 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The 23:38 UTC merge brought that commit via e8e8008207. COMPILER.md
+still ends at update 6. The 488 vendored K files and three bridge
+files matched upstream. No new group changes. The style join began
+before the change and finished after it. The timer allocation
+sweep also spans the transition. The subsequent 39-step join and
+412-case trace started after the change. The previous full combined
+run was stopped during index with exit 143 because the compiler
+had changed during the pause. It cannot certify the current sources.
+
+### Style destination footprint
+
+The full style run failed the original cost assertion at
+engine/core-cost/tests/phases.rs:158. Output was
+`HELD first revision: one row 155016 bytes, 10,000 rows 81683100, 8153 a row`
+and `155016 bytes at one row`. Stock passed 25, six ignored.
+The style adapter passed 24, failed one and ignored six. The token
+had increased the inline size of Destination even for unrelated
+bindings. The next run allocates the style loan and its token
+together only when a binder succeeds. This adds an allocation for
+each computed style. The pinned threshold stays 155,000 bytes.
+
+The first shared mounted-region sweep caught 115/122. Six initial
+fields and one inactive program selection survived. I added
+explicit initial field checks and queried the inactive outer
+program with windows disabled. All seven then failed on rerun.
+The unmutated shared tests passed 2/2 on both targets and the
+contract check passed again.

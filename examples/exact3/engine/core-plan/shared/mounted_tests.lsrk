@@ -9,6 +9,9 @@ from "mounted.lsrk" import cp_mounted_instances
 pub fn test_cp_mounted_loans() -> bool:
 	facets no_gc, fuel
 	var r=cp_mounted_empty()
+	if r.links!=0 or r.live!=0 or r.position!=0 or r.program!=0: return false
+	if r.reads!=0 or r.rows!=0 or r.positions!=0: return false
+	if cp_mounted_member(region: r, member: 0, windows: false)!=0: return false
 	for i in 0..<8:
 		if cp_mounted_member(region: r, member: i, windows: true)!=0: return false
 	if not cp_mounted_register(edit region: r, links: 5, live: 6, position: 7, reads: 8, rows: 9, forest: true, positions: true): return false
