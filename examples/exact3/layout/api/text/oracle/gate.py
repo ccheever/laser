@@ -23,6 +23,9 @@ def join():
     return "\n".join(p.read_text() for p in sources)+"\n"
 
 def rust(work=RUST, env=None, debug=False):
+    # Bare rustc must receive object code (including on Apple arm64).
+    # Leave cargo test's own release-link assertions unmodified.
+    env = {**(os.environ if env is None else env), "CARGO_PROFILE_RELEASE_LTO":"false"}
     data = run("cargo","build","--offline","--locked",*([] if debug else ["--release"]),"-p","exact-layout",
                "--message-format=json", cwd=work,env=env)
     lib = next(Path(f) for d in map(json.loads,data.splitlines()) if d["reason"]=="compiler-artifact"
@@ -67,7 +70,10 @@ def replay(data):
             v,text,result=json.loads(line)
             src+=f"\npub fn test_la_text_shape_{i}() -> bool:\n\treturn la_text_replay(raw: {words(v)}, text: {literal(text)}, expect: {words(result)})\n"
             continue
-        args=", ".join(f"{k}: {v}" for k,v in zip(["x","y","height","used","a","b","w","h"],json.loads(line),strict=True))
+        keys=["x","y","height","used","a","b","w","h"]
+        values=json.loads(line)
+        assert len(values)==len(keys)
+        args=", ".join(f"{k}: {v}" for k,v in zip(keys,values))
         src+=f"\npub fn test_la_text_bounds_{bi}() -> bool:\n\treturn la_text_bounds({args})\n"
         bi+=1
     return src
@@ -89,14 +95,29 @@ def binding():
 
 def compiler():
     binary=Path(shutil.which(LASER)).resolve()
-    git=subprocess.run(["git","-C",binary.parent,"rev-parse","HEAD"],text=True,capture_output=True)
-    if git.returncode:
-        commit=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
-    else:
-        commit=git.stdout.strip()
+    commit=os.environ["K_PIN"]
     return dict(compiler_pin=commit,laser_sha256=sha256(binary.read_bytes()).hexdigest())
 
+def snapshot():
+    root=Path(os.environ.get("BASE_SNAPSHOTS",HERE.parents[2]/"base/snapshot"))
+    latest=max(p for p in root.iterdir() if p.name.isdigit() and p.is_dir())
+    files={}
+    for path in sorted(Path("vendor/base").rglob("*.lsrk")):
+        ref=latest/path.relative_to("vendor/base")
+        assert path.read_bytes()==ref.read_bytes(), (path,ref)
+        print(path,"matches snapshot",latest.name)
+        files[str(path)]=dict(snapshot=latest.name,sha256=sha256(path.read_bytes()).hexdigest())
+    assert files
+    return files
+
+def debug_table():
+    run("rustc","--edition=2024","-O",HERE/"oracle/debug.rs","-o",OUT/"visibility",cwd=RUST)
+    generated=run(OUT/"visibility")
+    assert generated=="".join(Path("debug.lsrk").read_text().splitlines(True)[:2])
+    return sha256(generated.encode()).hexdigest()
+
 def main():
+    e["base"]=snapshot()
     if "build" not in sys.argv:
         e.update(compiler(),exact3_pin=os.environ.get("EXACT3_PIN"),rustc=run("rustc","--version",cwd=RUST).strip())
     source=join()+Path("oracle/shape_abi.lsrk").read_text()+Path("oracle/line_abi.lsrk").read_text()
@@ -118,10 +139,11 @@ def main():
         run("rustc",*rust(),*flags,HERE/"oracle/bench.rs","-o",OUT/"bench",cwd=RUST)
         print(run(OUT/"bench"),end="")
         return
+    e["debug_table_sha256"]=debug_table()
     data=vectors()
     assert data==Path("oracle/vectors.jsonl").read_text()
     suite=replay(data)
-    e["rung2"]=dict(commands=["cargo build --offline --locked --release -p exact-layout",
+    e["rung2"]=dict(commands=["rustc -O oracle/debug.rs and compare the generated visibility transitions","CARGO_PROFILE_RELEASE_LTO=false cargo build --offline --locked --release -p exact-layout",
         "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
         "laser test replay.lsrk --json","laser test mutation.lsrk"],
         cases=len(data.splitlines()),test=test(source+suite))

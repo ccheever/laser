@@ -3,7 +3,7 @@ use core::cell::RefCell;
 use text_k as k;
 type Loan = Rc<RefCell<Vec<u32>>>;
 
-fn glyph_input(g: &LineGlyph) -> [u32; 10] {
+fn glyph_input(g: &LineGlyph) -> [u32; 12] {
     [
         g.glyph.id,
         g.glyph.advance.to_bits(),
@@ -11,10 +11,12 @@ fn glyph_input(g: &LineGlyph) -> [u32; 10] {
         g.glyph.y_offset.to_bits(),
         g.glyph.cluster,
         g.face,
-        u32::try_from(g.source.start).expect("index exceeds K range"),
-        u32::try_from(g.source.end).expect("index exceeds K range"),
+        g.source.start as u32,
+        g.source.end as u32,
         g.position.x.raw() as _,
         g.position.y.raw() as _,
+        (g.source.start >> 32) as u32,
+        (g.source.end >> 32) as u32,
     ]
 }
 fn bounds(r: &LineRecord) -> LayoutRect {
@@ -185,7 +187,8 @@ impl LineTable for InternedLines {
             if !k::la_text_offer(&mut store, &data, n, job.hash, job.supplied, &mut job.state)
                 .unwrap()
             {
-                let size = store.len() + data.len() + 8;
+                let size = (store.first().copied().unwrap_or(1).max(1) as usize + data.len() + 7)
+                    .max(store.len().saturating_mul(2).min(u32::MAX as usize));
                 u32::try_from(size).expect("line store exceeds K capacity");
                 store.resize(size, 0);
                 assert!(
@@ -221,16 +224,7 @@ impl LineTable for InternedLines {
         Some(LinesId(id))
     }
     fn records(&self, id: u32) -> Option<Rc<Vec<LineRecord>>> {
-        if k::la_text_line_op(
-            1,
-            id,
-            &mut self.tree.clone(),
-            &mut self.store.borrow_mut(),
-            &mut [],
-        )
-        .unwrap()
-            == 0
-        {
+        if !k::la_text_records(id, &self.tree, &self.store.borrow()).unwrap() {
             return None;
         }
         Some(self.views[&id].clone())
@@ -266,5 +260,95 @@ impl LineTable for InternedLines {
         }
         let records = Rc::try_unwrap(self.views.remove(&id)?).ok()?;
         crate::fragment::steps_of(records.into_iter())
+    }
+}
+
+// TypeId has no stable integer representation. Intern the opaque handles,
+// then let K choose presence, installation, match and close. Rust performs
+// only the checked borrow and callback for a selected host object.
+#[derive(Default)]
+struct CacheHost {
+    state: [u64; 2],
+    types: Vec<core::any::TypeId>,
+    object: Option<Box<dyn InlineCacheTable>>,
+}
+
+fn token(types: &mut Vec<core::any::TypeId>, id: core::any::TypeId) -> u64 {
+    if let Some(i) = types.iter().position(|&x| x == id) {
+        return i as u64;
+    }
+    types.push(id);
+    (types.len() - 1) as u64
+}
+
+impl CacheHost {
+    fn present(&mut self) -> bool {
+        k::la_text_cache(0, &mut self.state, 0, 0).unwrap()
+    }
+    fn project<T: InlineCacheTable>(&mut self) -> Option<&mut T> {
+        let any = self.object.as_mut().unwrap().as_any_mut();
+        let kind = token(&mut self.types, (*any).type_id());
+        let target = token(&mut self.types, core::any::TypeId::of::<T>());
+        if !k::la_text_cache(2, &mut self.state, kind, target).unwrap() {
+            return None;
+        }
+        Some(any.downcast_mut::<T>().expect("invalid type token"))
+    }
+}
+
+#[derive(Default)]
+pub struct InlineCacheSlot(RefCell<CacheHost>);
+
+impl InlineCacheSlot {
+    pub fn with_if_present<T: InlineCacheTable, R>(
+        &self,
+        f: impl FnOnce(&mut T) -> R,
+    ) -> Option<R> {
+        let mut slot = self.0.borrow_mut();
+        if !slot.present() {
+            return None;
+        }
+        slot.project::<T>().map(f)
+    }
+    pub fn with_or_init<T: InlineCacheTable, R>(
+        &self,
+        init: impl FnOnce() -> T,
+        f: impl FnOnce(&mut T) -> R,
+    ) -> R {
+        let mut slot = self.0.borrow_mut();
+        if !slot.present() {
+            let obj = Box::new(init());
+            let kind = token(&mut slot.types, core::any::TypeId::of::<T>());
+            assert!(k::la_text_cache(1, &mut slot.state, kind, 0).unwrap());
+            slot.object = Some(obj);
+        }
+        f(slot
+            .project::<T>()
+            .expect("mismatched inline cache table type"))
+    }
+    pub(crate) fn close(&mut self, arena: &FragmentArena) {
+        let slot = self.0.get_mut();
+        if k::la_text_cache(3, &mut slot.state, 0, 0).unwrap() {
+            slot.object.take().unwrap().close(arena);
+        }
+    }
+}
+
+// Forward the typed writes selected by K to the caller's Hasher.
+fn hash_glyph<H: Hasher>(glyph: &LineGlyph, h: &mut H) {
+    let mut stream = [0; 13];
+    assert!(k::la_text_line_value(6, &glyph_input(glyph), &mut stream).unwrap());
+    let len = stream[0] as usize;
+    h.write_usize(len);
+    let mut bytes = [0; 24];
+    for (out, x) in bytes.chunks_exact_mut(4).zip(&stream[1..=len]) {
+        out.copy_from_slice(&x.to_ne_bytes());
+    }
+    h.write(&bytes[..4 * len]);
+    for pair in stream[1 + len..11].chunks_exact(2) {
+        h.write_usize((pair[0] as usize) | ((pair[1] as usize) << 32));
+    }
+    for &x in &stream[11..] {
+        h.write_i32(x as i32);
     }
 }

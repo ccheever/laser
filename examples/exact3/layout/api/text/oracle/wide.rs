@@ -29,6 +29,7 @@ fn main() {
         x_offset: 0.,
         y_offset: 0.,
     };
+    case("capacity", || ShapeParagraph::with_capacity(big));
     for n in [big, big - 1, big + 1, usize::MAX] {
         println!("endpoint {n}");
         let mut r = input.request();
@@ -37,6 +38,9 @@ fn main() {
         r.context = 0..5;
         r.target = 0..n;
         case("target", || r.accepts_glyph(&glyph, None));
+        r.context = 0..n;
+        r.level = BidiLevel(1);
+        case("both_rtl", || r.accepts_glyph(&glyph, Some(0)));
         let mut other = input.clone();
         other.target = 0..n;
         case("order", || other.cmp(&input));

@@ -10,27 +10,19 @@ def install_lines(src):
     original=path.read_text()
     table=original[original.index("pub(crate) trait LineTable"):original.index("struct Entry {")]
     text=original[:original.index("/// The hash a block")] + table + (FILES/"lines.rs").read_text()
-    text+=original[original.index("/// Opaque session"):]
+    text+=original[original.index("/// Opaque session"):original.index("#[derive(Default)]\npub struct InlineCacheSlot")]
+    text+=original[original.index("#[cfg(test)]"):]
     text=method(text,"bounds",body="bounds(self)")
     text=method(text,"words",body="""let mut dst=[0;6];
         assert!(k::la_text_line_value(1,&glyph_input(self),&mut dst).unwrap()); dst""")
-    text=method(text,"eq",body="""let mut v=[0;20];
-        v[..10].copy_from_slice(&glyph_input(self));v[10..].copy_from_slice(&glyph_input(other));
+    text=method(text,"eq",body="""let mut v=[0;24];
+        v[..12].copy_from_slice(&glyph_input(self));v[12..].copy_from_slice(&glyph_input(other));
         k::la_text_line_value(2,&v,&mut []).unwrap()""")
-    text=text.replace('let table = slot.as_mut()?.as_any_mut().downcast_mut::<T>()?;', '''
-        let present=slot.is_some();
-        let table=slot.as_mut().and_then(|e|e.as_any_mut().downcast_mut::<T>());
-        if !k::la_text_line_value(4,&[present as _, table.is_some() as _,0],&mut []).unwrap(){return None}
-        let table=table.unwrap();''').replace(
-        'let entry = slot.get_or_insert_with', '''
-        let present=slot.is_some();
-        let entry = slot.get_or_insert_with''').replace(
-        'let table = entry\n            .as_any_mut()\n            .downcast_mut::<T>()', '''
-        let result=entry.as_any_mut().downcast_mut::<T>();
-        assert!(k::la_text_line_value(4,&[present as _,result.is_some() as _,1],&mut []).unwrap(),"mismatched inline cache table type");
-        let table=result''').replace(
-        'if let Some(table) = self.0.get_mut().take() {','''if k::la_text_line_value(4,&[self.0.get_mut().is_some() as _,0,2],&mut []).unwrap() {
-            let table=self.0.get_mut().take().unwrap();''')
+    writes="""self.words().hash(hasher);
+        self.source.hash(hasher);
+        self.position.hash(hasher);"""
+    assert text.count(writes)==1
+    text=text.replace(writes,"hash_glyph(self,hasher);")
     assert text.split("#[cfg(test)]")[-1]==original.split("#[cfg(test)]")[-1]
     path.write_text(text)
     (src/"pack.rs").write_text((HERE/"oracle/pack.rs").read_text().replace("use exact_layout::*;","use crate::*;"))
@@ -86,9 +78,8 @@ def install_shape(src):
         call(&v,self.paragraph)[0]!=0''')
     patch("accepts_font",'''let mut v=encode(6,self);v.extend([run.font.0,run.font.1]);
         call(&v,self.paragraph)[1]!=0''')
-    patch("accepts_glyph",'''let mut v=encode(7,self);v.extend([previous.is_some() as _,previous.unwrap_or(0)]);
-        v.extend(glyph_words(glyph));call(&v,self.paragraph)[0]!=0''')
-    for name in ("is_valid","accepts","accepts_font","accepts_glyph"):
+    patch("accepts_glyph","accepted(self,glyph,previous)")
+    for name in ("is_valid","accepts","accepts_font"):
         text=method(text,name,before="if !fits(self){return false}")
     patch("default",'Self{em:f32::from_bits(call(&[3,0,0],"")[12])}',"impl Default for DeterministicShaper")
     for name,body in {

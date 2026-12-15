@@ -17,4 +17,4 @@ with tempfile.TemporaryDirectory() as work:
                     "--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm],check=True)
     # A flipped binary-search condition can leave lo == hi forever.
     subprocess.run(["node","oracle/wasm.mjs",wasm,str(suite.count("pub fn test_"))],
-                   check=True,timeout=180)
+                   check=True,timeout=30)
