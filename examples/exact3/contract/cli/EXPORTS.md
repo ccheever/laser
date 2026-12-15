@@ -107,3 +107,18 @@ the unpublished graph. Previously published ranges remain unchanged.
 | `cli_graph_icon` | Add an existing permitted asset to sources and every other candidate to consulted paths. |
 | `cli_graph_manifests` | Append missing owner manifests after the other consultations. Preserve existing duplicates. |
 | `cli_graph_seal` | Append five half-open ranges, then publish their IDs in a single graph root. Partial loads retain errors and prior inputs. |
+
+## Absolute view frames
+
+[layout_frames.lsrk](shared/layout_frames.lsrk) imports `CliLayoutFrame`
+from shared.lsrk. `CliViewFrame` holds a u32 view and its nested frame.
+Each component of a frame is a u32 carrying the exact f32 bits.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_layout_child` | Add relative f32 offsets to the parent origin. The child supplies its own width and height. |
+| `cli_view_frame_set` | Replace an existing view's frame or append a new row. |
+| `cli_view_frame_find` | Return the row index or the absent sentinel. |
+| `cli_view_frame_at` | Read a valid row by index. |
+| `cli_view_frame_get` | Look up a view ID, defaulting to a zero box. |
+| `cli_view_frame_clear` | Clear the projection and return the previous view count. |

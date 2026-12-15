@@ -199,6 +199,19 @@ Use `cli_source_unit` for path, home and digest reads,
 first matching captured or canonical prefix must still come from the
 relocation walk. Preserve every column until the last consumer returns.
 
+## bake
+
+Stage `shared/layout_frames.lsrk` and import `CliLayoutFrame` directly
+from `shared.lsrk`. In `src/bake/layout.rs::walk_fragments`, retain
+the root offsets and call `cli_layout_child` on each edge after the
+layout unit conversion. Replace `frames.insert` with
+`cli_view_frame_set` for mapped nodes. In `src/bake/mod.rs` use
+`cli_view_frame_clear` after a successful projection and
+`cli_view_frame_get` for `BakedSession::frame`. Keep the old frames
+if the style operation batch fails. These calls remove the frame
+map from Rust. The layout solver and kernel providers in NEEDS.md
+remain necessary.
+
 ## Verification
 
 On compiler 335a4d45 the joined diagnostic build passed four tests on
@@ -241,3 +254,9 @@ The source graph joined on 335a4d45 with 17 tests on each target.
 The 40 graph mutations were all refused. Tests cover an empty graph,
 a partial load retaining an error, asset and manifest order, aliases
 and all five allocation failures when publishing the range directory.
+
+On 335a4d45 the frame join passed all 19 cases on native, sanitizers,
+Pilot and Wasm. Eight f32 bit patterns matched the original fragment
+walk and frame lookup on preconverted units. The sample rejected 23
+of 24 mutations. The remaining out-of-range index still traps at
+the checked read and does not change any admitted input.

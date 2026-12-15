@@ -14,7 +14,8 @@ def main():
     evidence['rustc_version']=version
     assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     shutil.copyfile(repo.parent/'shared.lsrk',work/'shared.lsrk')
-    for name,prefix in [('context','CLI_CX_'),('source_table','CLI_SRC_')]:
+    for name,prefix in [('context','CLI_CX_'),('source_table','CLI_SRC_'),
+                        ('layout_frames','CLI_FRAME_')]:
         run(2,name+'_methods',['python3',oracle/(name+'.py')])
         shutil.copyfile(oracle/(name+'.rs'),work/(name+'.rs'))
         run(2,name+'_compile',['rustc','--edition=2024',name+'.rs','-o',name])
