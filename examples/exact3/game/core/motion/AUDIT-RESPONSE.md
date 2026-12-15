@@ -25,6 +25,14 @@ the same answers with no markers and must fail the call requirements for
 each module. See oracle/adapter/hits.py, oracle/adapter/probe.py and the
 runtime symbol lists in evidence.json. No production code writes markers.
 
+For a separate reproduction of mutant h / Q1c, I disabled both
+module substitutions in a scratch overlay while keeping the native
+link. The unmodified suite passed 887 cases, including all 36 assigned
+cases. All 16 probe files matched, including 672 refusal cases. Both
+runtime marker directories were empty. The adapter failed with
+`RuntimeError: no successful K return`. I reran the final symbol
+requirements against those same directories and confirmed rejection.
+
 ## G3 · Full precision with a phase carry
 
 The two cases in oracle/odd-phase.lsrk and oracle/differential.rs use

@@ -2,10 +2,10 @@
   "crate": "exact-game-core",
   "group": "motion",
   "entry": "./check.sh",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "library_sha256": "75af3b2de3533bff25ebf67652a36334c724eabe7ea5102f9b3ea58912dd8769",
+  "library_sha256": "0e7a4a9d94045477945b4b638d3652dba5d4ffdfa862b9270a7448feda68e7d7",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -16,6 +16,7 @@
   "rungs": {
     "1": {
       "commands": [
+        "compare math and data snapshots and run python3 ../../../base/refresh.py vendor/base",
         "laser build expand.lsrk --lean --release --target=wasm32 -o expand.wasm",
         "node oracle/expand.mjs and cmp generated sampling.lsrk",
         "laser verify motion.lsrk --lean --json --target={native64,wasm32}",
@@ -23,20 +24,21 @@
         "laser build motion.lsrk --lean --release --target=wasm32 -o motion.wasm"
       ],
       "native64": {
-        "approved": 236,
-        "total": 522,
-        "residual": 286
+        "approved": 241,
+        "total": 528,
+        "residual": 287
       },
       "wasm32": {
-        "approved": 236,
-        "total": 522,
-        "residual": 286
+        "approved": 241,
+        "total": 528,
+        "residual": 287
       },
-      "wasm_bytes": 19269
+      "wasm_bytes": 19369
     },
     "2": {
       "commands": [
         "source oracle/record.sh (cargo build --offline --locked -p exact-game-core and rustc harnesses)",
+        "rustc oracle/differential.rs and run differential",
         "python3 oracle/audit.py compare",
         "python3 oracle/replay.py",
         "python3 oracle/phase.py",
@@ -53,16 +55,16 @@
         "Pilot"
       ],
       "tests": {
-        "tests.lsrk": 23,
+        "tests.lsrk": 24,
         "phases.lsrk": 503,
         "bells.lsrk": 9,
         "rotation.lsrk": 1,
         "structure.lsrk": 5,
         "shader.lsrk": 2,
         "projection_cases.lsrk": 3,
-        "edges.lsrk": 10
+        "edges.lsrk": 20
       },
-      "total_tests": 556,
+      "total_tests": 567,
       "vectors": {
         "refusals": 672,
         "words": 225,
@@ -75,6 +77,11 @@
         "frames": 65,
         "staged": 6926,
         "running": 5696
+      },
+      "generated_native": {
+        "sampling_triples": 1000000,
+        "nan_by_class": 86572,
+        "binary_keys": 1000000
       },
       "vector_sha256": {
         "bell_0_100_0.bin": "99aae92e98d8a680687392a2b6e4277489d4c71d720fef8ef41b683d6197cf9a",
@@ -103,16 +110,86 @@
         "binary_edits": 4096
       },
       "rejected_mutations": {
-        "sampling": 22,
-        "deadlines": 33
+        "sampling": 27,
+        "deadlines": 37
       }
     },
     "3": {
       "commands": [
         "bash oracle/adapter/test.sh",
+        "python3 oracle/adapter/hits.py instrument",
         "cargo test --offline --locked -p exact-game-core",
+        "python3 oracle/adapter/probe.py",
         "cargo test --offline --locked -p exact-game-clips"
       ],
+      "successful_native_calls": {
+        "core": [
+          "gc_motion_begin",
+          "gc_motion_copy",
+          "gc_motion_end",
+          "gc_motion_header",
+          "gc_motion_init",
+          "gc_motion_next",
+          "gc_motion_publish",
+          "gc_motion_replay",
+          "gc_motion_retain",
+          "gc_motion_row",
+          "gc_motion_running",
+          "gc_motion_seal",
+          "gc_motion_seen",
+          "gc_motion_size",
+          "gc_motion_stage",
+          "gc_registration_seed_deadlines",
+          "gc_sampling_accept_fraction",
+          "gc_sampling_accept_past",
+          "gc_sampling_exact_track_colour",
+          "gc_sampling_exact_track_ease",
+          "gc_sampling_exact_track_f32",
+          "gc_sampling_exact_track_fraction",
+          "gc_sampling_exact_track_past",
+          "gc_sampling_exact_track_started",
+          "gc_sampling_exact_track_ticks",
+          "gc_sim_deadline_storage",
+          "gc_sim_deadline_work",
+          "gc_sim_looks_until"
+        ],
+        "probes": [
+          "gc_motion_begin",
+          "gc_motion_end",
+          "gc_motion_header",
+          "gc_motion_init",
+          "gc_motion_next",
+          "gc_motion_overlay_moving",
+          "gc_motion_publish",
+          "gc_motion_replay",
+          "gc_motion_retain",
+          "gc_motion_row",
+          "gc_motion_running",
+          "gc_motion_seal",
+          "gc_motion_seen",
+          "gc_motion_stage",
+          "gc_registration_seed_deadlines",
+          "gc_sampling_accept_fraction",
+          "gc_sampling_accept_past",
+          "gc_sampling_exact_track_colour",
+          "gc_sampling_exact_track_ease",
+          "gc_sampling_exact_track_f32",
+          "gc_sampling_exact_track_fraction",
+          "gc_sampling_exact_track_past",
+          "gc_sampling_exact_track_started",
+          "gc_sampling_exact_track_ticks",
+          "gc_sampling_exact_track_units",
+          "gc_sim_deadline_storage",
+          "gc_sim_deadline_work",
+          "gc_sim_looks_until",
+          "gc_sim_tracks_moving"
+        ],
+        "stock": [],
+        "rejected_substitutions": [
+          "sampling",
+          "deadlines"
+        ]
+      },
       "core": {
         "passed": 887,
         "ignored": 19,

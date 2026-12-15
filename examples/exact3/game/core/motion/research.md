@@ -243,3 +243,67 @@ tests passed 887 in core and 99 in clips, with 19 and 4 ignored. All
 36 assigned cases ran. The separate comparison through the linked
 adapter reproduced all 672 Rust results, including the panic flags.
 The final receipt covers only the six motion rows.
+
+## Two independent audits and compiler Update 5
+
+[observed] The two reviewers agreed on all six paths at rung 3. Their
+accepted edits and direct boundary probes exposed gaps. The original
+empty-loan tests trapped at indices 5, 0, 19 and 19. The old expander
+returned two bytes for a literal starting at byte zero. The same tests
+now cover these inputs in the portable check. The new data helper
+initially failed to link without base_validate, base_digits and
+base_find. The committed snapshot supplies all three. No generated
+sampling code needs a Rust input to build.
+
+[observed] The fresh [mutation trials](oracle/update5-mutations.tsv)
+sampled 40 changes per production file. The four initial refusal
+counts were 36 in sampling, 37 in guards, 39 in index and 32 in
+deadlines. There were no timeouts. The reverse-order endpoint at
+-1e38 needs its own extrapolation case because the source has two
+comparisons on one line. The repeated sampling run rejected 37 of 40.
+Seven of eight individual deadline reruns failed their new assertions.
+The remaining eight edits across all files preserve behavior. The
+seeded trials exercise a subset of possible source changes.
+
+[observed] The new seeded native harness compares three million
+sampling results. It matched 86,572 NaNs by class and every other
+result by bits. One million binary keys including empty values and
+4,096-byte values round-tripped across staging and publication. This
+tests the ABI separately from the multi-row ordering and editing
+workload on Wasm. There is no runtime grammar in either assigned file.
+
+[observed] The first archive run at 422300a79 completed 567 three-arm
+tests and rejected all 64 fixed mutations. A manual diagnostic Cargo
+build reused the active adapter target during doctests. rustdoc lost
+its extern library and 33 examples failed. The extra probe compared
+16 files successfully but flagged the absence of gc_sim_tracks_moving
+from the core suite. The suite does not call that API. The paired
+frame probes do call it. The revised check requires that call, units
+and the overlay operation there, and copy and size in the core suite.
+Each group of witnesses must include both sampling and deadlines.
+The final run uses a separate fresh target.
+
+[observed] The [Update 5 benchmark](oracle/update5-bench.csv) ran in
+the clean 422300a79 archive. The ten checksums matched on 1,817,856
+fraction calls per process. Median elapsed time was 17.79 ms for
+Rust and 29.75 ms for K. The median of paired K/Rust ratios was 1.45.
+Both arms peaked at 9,984 KiB including the launcher. Variation on the
+shared host limits comparisons between compiler revisions.
+
+[observed] In an isolated scratch copy I kept the static link, removed
+the copy of deadlines.rs and left the sampling module on Rust. All
+887 nonignored core cases passed. The probes matched 16 files, including
+the refusal flags. Neither directory contained a marker. The binding
+check failed after the byte comparison. The final symbol lists also
+reject these recorded directories. This is the original overlay
+bypass tested independently of the built-in stock controls.
+
+[observed] The full check in a fresh 8b696cc67 archive passed on Linux
+x86-64. All files under motion matched their pre-run SHA-256 digests.
+Rust 1.100.1 and compiler 91ed8193 stayed pinned throughout. Lean
+approved 241 of 528 sites on both targets and retained 287 checks.
+All 567 three-arm tests passed and the 64 fixed edits failed runtime
+tests. Core passed 887 cases with 19 ignored, including all 74 doctests
+and all 36 assigned cases. Clips passed 99 with four ignored. The test
+bindings recorded successful calls to 28 distinct native symbols from
+core and 29 from the linked probes. All 16 probe outputs matched.
