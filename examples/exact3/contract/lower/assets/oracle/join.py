@@ -11,8 +11,12 @@ shared += ['../types.lsrk','../foundation/bytes.lsrk','../shared/occurrences.lsr
            '../vendor/forma/types.lsrk','../shared/theme.lsrk']
 
 def read(p):
-    return ''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
+    body=''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
                    if not line.startswith('from '))
+
+    # The aggregate also internalizes services that borrow arenas.
+    if p.startswith('../shared/'): return body.replace('pub fn cl_', 'fn cl_')
+    return body
 
 def check_base():
     import hashlib, sys

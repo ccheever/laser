@@ -24,11 +24,15 @@ impl Lowerer<'_> {
         let mut real = std::path::PathBuf::new();
         let (mut error, mut data) = (String::new(), Vec::new());
         let (mut phase, mut index) = (0, 0u32);
+        let mut state = [0; 15];
         let mut info = [0; 4];
         let mut slots = vec![0; 2 * ends.len() + 1];
         let mut dst = Vec::new();
         loop {
-            dst.resize(text.len() + root.as_os_str().len() * 3 + error.len() + 512, 0);
+            dst.resize(
+                text.len() + root.as_os_str().len() * 3 + error.len() + 512,
+                0,
+            );
             let display = root.to_string_lossy();
             let root_bytes = if phase == 1 {
                 display.as_bytes()
@@ -44,7 +48,9 @@ impl Lowerer<'_> {
                 index,
                 asset_root.is_some(),
                 error.as_bytes(),
-                &data,
+                window(&data, state[0]),
+                data.len() as u64,
+                &mut state,
                 &mut info,
                 &mut dst,
                 &mut slots,
@@ -55,7 +61,9 @@ impl Lowerer<'_> {
             }
             let sound = &file.sounds[index as usize];
             match rc {
+                10 => continue,
                 0 | 8 => {
+                    state.fill(0);
                     if rc == 0 {
                         let digest = std::str::from_utf8(&dst[..64]).unwrap();
                         self.b.sound(
@@ -100,7 +108,20 @@ impl Lowerer<'_> {
 pub(crate) fn parse(bytes: &[u8]) -> Result<Wav, String> {
     let mut data = [0; 3];
     let mut dst = vec![0; 128];
-    let n = asset_ffi::cl_sounds_parse(bytes, &mut data, &mut dst).unwrap();
+    let mut state = [0; 6];
+    let n = loop {
+        let rc = asset_ffi::cl_sounds_parse(
+            window(bytes, state[0]),
+            bytes.len() as u64,
+            &mut state,
+            &mut data,
+            &mut dst,
+        )
+        .unwrap();
+        if rc != u32::MAX - 2 {
+            break rc;
+        }
+    };
     if n == 0 {
         return Ok(Wav {
             frames: data[0],
@@ -110,4 +131,9 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<Wav, String> {
     }
     dst.truncate(n as usize);
     Err(String::from_utf8(dst).unwrap())
+}
+
+fn window(data: &[u8], offset: u64) -> &[u8] {
+    let rest = &data[usize::try_from(offset).unwrap()..];
+    &rest[..rest.len().min(65536)]
 }
