@@ -252,3 +252,23 @@ both full and compact builds. Keep leaf/SOURCES unchanged. The root
 already takes the identical provider from text, once. The leaf runner
 writes evidence to the target directory. Please also publish a fresh
 copy in the group working directory so the joined runner can collect it.
+
+## txn
+
+The d45a2a5d3 rerun failed at txn/oracle/products.py:47. All five
+output pairs agreed. For each of no_leaf, seeded_leaf_storage and
+with_leaf the counts were identical.
+
+```
+{'driver': 1, 'entry': 1, 'leaf': 4, 'unrelated': 3}
+```
+
+On Linux readelf -SW libtxn.a shows one .text section. The final
+--gc-sections cannot remove individual routines. Recompiling the
+unchanged generated txn.c with Clang -std=c11 -O3 -fno-strict-aliasing
+-ffp-contract=off -fno-fast-math -ffunction-sections -fdata-sections
+and linking product.c against that object with -Wl,--gc-sections -lm
+gave leaf counts 0, 2, 2 and unrelated counts 0, 0, 0. All three kept
+their driver and one entry. Please use those two section flags for
+the Linux product object, keep the normal archive check and all the
+existing symbol assertions. Darwin can keep its dead_strip recipe.
