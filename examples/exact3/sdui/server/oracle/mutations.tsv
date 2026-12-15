@@ -131,3 +131,7 @@ node	if style>64: return 14	if style>64: return 15	doc_10
 node	if v>5: return false	if v>2: return false	doc_11
 hints	t: b"]."	t: b"]_"	doc_12
 hints	if field==0: return ss_hint	if field==3: return ss_hint	doc_10
+builder	row[3]=second	row[3]=first	builder_0
+builder	deferred[1]=id	deferred[1]=id+1	builder_0
+builder	t[2]=as_u64(version)	t[2]=0	builder_3
+lower	if check.err!=0: return as_u64(check.err)	if check.err!=0: return 5	builder_2

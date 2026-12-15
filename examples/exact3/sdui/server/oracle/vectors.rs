@@ -87,6 +87,7 @@ include!("manifest.rs");
 include!("lower.rs");
 include!("contract.rs");
 include!("screens.rs");
+include!("legacy.rs");
 fn main() {
     urls();
     diagrams();
@@ -101,5 +102,6 @@ fn main() {
     lower::cases();
     plans();
     demo_cases();
+    legacy_cases();
     example::cases();
 }

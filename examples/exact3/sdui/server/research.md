@@ -256,3 +256,15 @@ K, 40 passed. All 17 multi-line traces passed the three arms. They compare
 every emitted frame, progress, error code, selected hints, version and
 degraded count. All 25 new mutations were refused. The traces include
 widget, chart, media and agent fixtures and both demo documents.
+
+## ScreenBuilder
+
+K returns a typed node and optional deferred slot for each operation.
+The adapter materializes public fields and reads them back at seal time
+so the caller can edit a node, including attributes outside the DSL.
+The first integration reported 39 passed and 1 failed in agent_eval.rs.
+Sealing reported BudgetExceeded for column(0). Propagating the vendored
+decoder's CyclicParent made all 40 pass. The original template caller
+still maps wire refusal to a template error. Four targeted mutants were
+rejected. The first Lean build reported function 399 failed Lean cutpoint
+check. Binding the last word index solved it.

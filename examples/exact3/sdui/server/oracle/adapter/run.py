@@ -51,7 +51,9 @@ raw=ref("demo")
 sdk=(src/"sdk.rs").read_text()
 sdk=sdk[:sdk.index("impl EnvelopeManifest")]+(base/"caps.rs").read_text()+(base/"from_plan.rs").read_text()+sdk[sdk.index("pub fn validate_first_party_url"):]
 sdk+=(base/"pack.rs").read_text()+(base/"manifest.rs").read_text()
-for name in ("init","slot_delta"):
+sdk=sdk[:sdk.index("    pub fn column(")]+sdk[sdk.index("    pub fn try_encode_init("):]
+sdk+=(base/"formula_tape.rs").read_text()+(base/"builder.rs").read_text()
+for name in ("init","slot_delta","skeleton"):
     a=sdk.index("    pub fn try_encode_"+name)
     b=sdk.index("    pub fn encode_"+name,a)
     sdk=sdk[:a]+sdk[b:]

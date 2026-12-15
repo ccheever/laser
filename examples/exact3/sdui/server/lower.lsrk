@@ -127,9 +127,14 @@ fn ss_lower_tree(pool: Slice[u8],rows: Slice[u64],roots: u32,digest: u64,edit t:
 // Hash the provisional body, seal it, and run the same decode budget
 // as a remote consumer. The tape is scratch after validation.
 fn ss_seal(pool: Slice[u8],edit t: Slice[u64],sandbox: bool,edit dst: Slice[u8]) -> u64:
+	let r=ss_seal_checked(pool:,edit t:,sandbox:,edit dst:)
+	if as_u32(r)!=0: return 5
+	return r
+
+fn ss_seal_checked(pool: Slice[u8],edit t: Slice[u64],sandbox: bool,edit dst: Slice[u8]) -> u64:
 	t[1]=0
 	let r=ss_frame(src: pool,edit t:,sandbox:,edit dst:)
-	if as_u32(r)!=0: return 5
+	if as_u32(r)!=0: return r
 	let n=as_u32(r>>32)
 	let hash=sw_skeleton_id(dst.take(n))
 	t[1]=hash
@@ -137,7 +142,7 @@ fn ss_seal(pool: Slice[u8],edit t: Slice[u64],sandbox: bool,edit dst: Slice[u8])
 	if sealed!=r: return 5
 	var q=sw_budget(sandbox)
 	let check=sw_decode(src: dst.take(n),sandbox:,edit q:,edit t:)
-	if check.err!=0: return 5
+	if check.err!=0: return as_u64(check.err)
 	return sealed
 
 @export_abi

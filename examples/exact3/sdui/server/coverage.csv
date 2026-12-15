@@ -9,11 +9,11 @@ sdui/server/src/jsonl.rs,1417,src,partial,2,jsonl.lsrk widget.lsrk node.lsrk str
 sdui/server/src/lib.rs,39,src,untouched,0,,Rust reference
 sdui/server/src/math.rs,471,src,partial,2,math.lsrk types.lsrk,TeX parser and encoding and rules. Error details and arbitrary matrices not covered
 sdui/server/src/push.rs,460,src,partial,2,push.lsrk,Replay and epoch and eviction decisions. K owns ring and checkpoint. Rust retains channel map and queues and locking
-sdui/server/src/sdk.rs,641,src,partial,2,sdk.lsrk template.lsrk manifest.lsrk capabilities.lsrk,URL and Plan manifest and digest and TS and init and delta. Rust owns builder
+sdui/server/src/sdk.rs,641,src,partial,2,sdk.lsrk template.lsrk manifest.lsrk capabilities.lsrk builder.lsrk,URL and Plan manifest and digest and TS and init and delta. Builder uses public Rust backing vectors
 sdui/server/src/template.rs,1095,src,partial,2,template.lsrk lower.lsrk manifest.lsrk,Tree lowering and slots and sessions and streams. Rust retains DSL and error text
 sdui/server/tests/agent_eval.rs,794,test,replayed,2,oracle/replay.lsrk,8 cases call K via partial adapter. See calls in evidence
 sdui/server/tests/charts.rs,151,test,untouched,0,,Rust reference
-sdui/server/tests/first_party.rs,699,test,untouched,0,,Rust reference
+sdui/server/tests/first_party.rs,699,test,replayed,2,oracle/replay.lsrk,6 cases call K via partial adapter
 sdui/server/tests/math_and_diagram.rs,380,test,replayed,2,oracle/replay.lsrk,4 cases call K via partial adapter. See calls in evidence
 sdui/server/tests/native_bridge_contract.rs,1240,test,untouched,0,,Rust reference
 sdui/server/tests/notes_assistant_e2e.rs,358,test,untouched,0,,Rust reference
