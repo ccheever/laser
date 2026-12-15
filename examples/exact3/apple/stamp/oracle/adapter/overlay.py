@@ -155,17 +155,7 @@ def classify(s):
     return s[:s.index('/// UILabel wraps')]
 adapt('classify',classify)
 
-def fs(s):
-    s=cut(s,'/// Validates','/// Reads a regular')
-    s=s.replace('if meta.file_type().is_symlink() {','let action=crate::ast::ast_read(meta.file_type().is_symlink(),meta.is_file()).unwrap();\n    if action==1 {',1)
-    s=s.replace('if !meta.is_file() {','if action==2 {',1)
-    s=s.replace('if fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {','let mode=crate::ast::ast_write(fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()),executable).unwrap();\n    if mode==0 {')
-    s=s.replace('let mode = if executable { 0o755 } else { 0o644 };','')
-    s=s.replace('if forbid_code_signature && name == "_CodeSignature" {','if crate::ast::ast_copy(name.as_encoded_bytes(),forbid_code_signature,false,false,false).unwrap()==1 {')
-    s=s.replace('if ft.is_symlink() {','let action=crate::ast::ast_copy(name.as_encoded_bytes(),false,ft.is_symlink(),ft.is_dir(),ft.is_file()).unwrap();\n        if action==2 {')
-    s=s.replace('if ft.is_dir() {','if action==3 {').replace('else if ft.is_file() {','else if action==4 {')
-    return s.replace('files.iter().map(|(_, n)| *n).sum()', 'crate::ast::ast_sizes(&files.iter().map(|(_,n)|*n).collect::<Vec<_>>()).unwrap()')
-adapt('fs_confined',fs)
+adapt('fs_confined',lambda s:'')
 adapt('vectors',lambda s:'')
 
 def publication(s):

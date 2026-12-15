@@ -513,3 +513,84 @@ fn frame(d: &mut Vec<u8>, s: &[u8]) {
     d.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     d.extend(s);
 }
+
+pub fn directory_cases() {
+    use exact_apple_stamp::fs_confined::*;
+    use std::fs;
+    use std::os::unix::{
+        ffi::OsStrExt,
+        fs::{symlink, PermissionsExt},
+    };
+    use std::path::Path;
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let src = root.join("source");
+    let dst = root.join("dest");
+    for (i, name) in [
+        b"z".as_slice(),
+        b"b/3",
+        b"b/2",
+        b"a\\b",
+        b"\xff",
+        b"\xfe",
+        b"b-",
+    ]
+    .iter()
+    .enumerate()
+    {
+        write_file_mode(
+            &src.join(std::ffi::OsStr::from_bytes(name)),
+            &vec![0; i + 1],
+            i % 2 == 1,
+        )
+        .unwrap();
+    }
+    copy_dir_confined(&src, &dst, true).unwrap();
+    let (n, list) = dir_bytes(&dst).unwrap();
+    assert_eq!(n, 28);
+    trace("walk", &format!("{list:?}"));
+    assert_eq!(
+        fs::metadata(dst.join("b/3")).unwrap().permissions().mode() & 511,
+        493
+    );
+    fs::write(src.join("_CodeSignature"), b"").unwrap();
+    let check = |code: u32, err: StampError| {
+        let msg = err.message.replace(root.to_str().unwrap(), "$ROOT");
+        let path = msg.split(char::from(96)).rev().nth(1).unwrap();
+        trace("fs_error", &format!("{} {msg}", err.code));
+        vector(
+            "fs_confined",
+            format!(
+                "ast_message_match(code: {code},path: {},expected: {})",
+                lit(path),
+                lit(msg.as_bytes())
+            ),
+        );
+    };
+    check(96, copy_dir_confined(&src, &dst, true).unwrap_err());
+    copy_dir_confined(&src, &dst, false).unwrap();
+    symlink("b", src.join("link")).unwrap();
+    check(91, copy_dir_confined(&src, &dst, false).unwrap_err());
+    check(91, join_confined(&src, Path::new("link/..")).unwrap_err());
+    check(91, read_no_follow(&src.join("link")).unwrap_err());
+    check(92, read_no_follow(&src).unwrap_err());
+    check(
+        93,
+        write_file_mode(&src.join("link"), b"", false).unwrap_err(),
+    );
+    check(
+        95,
+        copy_dir_confined(&src.join("link"), &dst, false).unwrap_err(),
+    );
+    check(97, join_confined(&src, Path::new("b/..")).unwrap_err());
+    check(98, clean_relative("/a").unwrap_err());
+    check(99, clean_relative("./").unwrap_err());
+    assert_eq!(dir_bytes(&src).unwrap().0, n);
+    let missing = src.join("missing");
+    let e = read_no_follow(&missing).unwrap_err();
+    assert_eq!(e.code, "stamp.io");
+    assert!(e.message.starts_with("stat "));
+    let e = write_file_mode(&src.join("z/a"), b"", false).unwrap_err();
+    assert_eq!(e.code, "stamp.io");
+    assert!(e.message.starts_with("mkdir "));
+}

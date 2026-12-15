@@ -96,6 +96,7 @@ fn main() {
         extra::harvest();
         extra::defaults();
         cases::path_vectors();
+        cases::directory_cases();
         cases::privacy_vectors();
         schema_vectors();
         impact_wire();

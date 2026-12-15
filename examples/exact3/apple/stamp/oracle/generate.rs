@@ -9,6 +9,7 @@ const SEED: u64 = 0xbef0_125a_14ef_3ed1;
 
 fn main() {
     let mut seed = SEED;
+    let temp = tempfile::tempdir().unwrap();
     let mut counts = BTreeMap::new();
     let mut m = contract::Manifest::default();
     let plan = contract::compile_at_tier(
@@ -136,6 +137,30 @@ fn main() {
         );
         pair!("style", host_manifest, parse_style_column, s);
         pair!("clean", fs_confined, clean_relative, s);
+        use std::os::unix::ffi::OsStrExt;
+        let mut rel = s.as_bytes().to_vec();
+        if i % 3 == 0 {
+            rel.push((i / 3) as u8);
+        }
+        let relative = std::path::Path::new(std::ffi::OsStr::from_bytes(&rel));
+        pair!("prefix", fs_confined, join_confined, temp.path(), relative);
+        let mut names = vec![0u8; rand(48)];
+        for byte in &mut names {
+            *byte = rand(256) as u8;
+        }
+        let mut ends = vec![0u32];
+        for j in 0..names.len() {
+            if rand(4) == 0 {
+                ends.push(j as u32);
+            }
+        }
+        ends.push(names.len() as u32);
+        let mut expected: Vec<_> = (0..ends.len() as u32 - 1).collect();
+        expected
+            .sort_by_key(|j| &names[ends[*j as usize] as usize..ends[*j as usize + 1] as usize]);
+        let mut ids = vec![0; expected.len()];
+        assert!(ast::ast_sort(&names, &ends, &mut ids, &mut vec![0; expected.len()]).unwrap());
+        compare!("sort", (&names, &ends), expected, ids);
         pair!("id", plist, validate_bundle_id, s);
         pair!("version", plist, validate_apple_version, "Version", s);
         compare!(

@@ -479,3 +479,80 @@ pub fn test_ast_manifest_impact_wire() -> bool:
 	if ast_impact_encode(tag: 0, edit dst: dest.as_mut_slice())!=-2: return false
 	if ast_impact_encode(tag: 7, edit dst: dest.as_mut_slice())!=-2: return false
 	return ast_impact_encode(tag: 2, edit dst: dest.as_mut_slice())==-1
+
+fn ast_message_match(code: u32,path,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,180]=fixed_new()
+	let n=ast_io_message(code:,op: b"",path:,why: b"",edit dst: d.as_mut_slice())
+	return n==as_i64(expected.len) and ast_eq(a: d.as_slice().take(expected.len),b: expected)
+
+fn ast_walk_test(s,flags: u32) -> u32:
+	return ast_walk(state: s,copy: (flags&1)!=0,forbid: (flags&2)!=0,ok: (flags&4)==0,more: (flags&8)!=0,link: (flags&16)!=0,dir: (flags&32)!=0,file: (flags&64)!=0,name: b"_CodeSignature",mode: flags>>8)
+
+@export_abi
+pub fn test_ast_fs_confined_walk() -> bool:
+	facets fuel
+	if ast_walk_test(s: 0,flags: 0)!=3 or ast_walk_test(s: 0,flags: 1)!=1: return false
+	if ast_walk_test(s: 1,flags: 1)!=95 or ast_walk_test(s: 1,flags: 49)!=95: return false
+	if ast_walk_test(s: 1,flags: 33)!=2 or ast_walk_test(s: 2,flags: 1)!=3: return false
+	if ast_walk_test(s: 4,flags: 3)!=11 or ast_walk_test(s: 4,flags: 11)!=96: return false
+	if ast_walk_test(s: 4,flags: 9)!=5 or ast_walk_test(s: 4,flags: 10)!=5: return false
+	if ast_walk_test(s: 5,flags: 17)!=91 or ast_walk_test(s: 5,flags: 16)!=4: return false
+	if ast_walk_test(s: 5,flags: 0)!=4 or ast_walk_test(s: 5,flags: 32)!=6: return false
+	if ast_walk_test(s: 5,flags: 64)!=10 or ast_walk_test(s: 5,flags: 65)!=7: return false
+	if ast_walk_test(s: 6,flags: 1)!=1 or ast_walk_test(s: 6,flags: 0)!=3: return false
+	if ast_walk_test(s: 7,flags: 1)!=8 or ast_walk_test(s: 7,flags: 5)!=94: return false
+	if ast_walk_test(s: 8,flags: 257)!=265 or ast_walk_test(s: 8,flags: 261)!=9: return false
+	if ast_walk_test(s: 8,flags: 513)!=9 or ast_walk_test(s: 8,flags: 16385)!=265: return false
+	if ast_walk_test(s: 8,flags: 2049)!=265 or ast_walk_test(s: 8,flags: 1)!=9: return false
+	if ast_walk_test(s: 11,flags: 8)!=4 or ast_walk_test(s: 11,flags: 0)!=0: return false
+	for i in 1..<11:
+		if i!=8 and ast_walk_test(s: i,flags: 4)!=94: return false
+		if (i==3 or i==9 or i==10) and ast_walk_test(s: i,flags: 0)!=4: return false
+	return true
+
+fn ast_io_test(s,flags: u32) -> u64:
+	return ast_io(state: s,write: (flags&1)!=0,parent: (flags&2)!=0,ok: (flags&4)==0,link: (flags&8)!=0,file: (flags&16)!=0,exec: (flags&32)!=0)
+
+@export_abi
+pub fn test_ast_fs_confined_io() -> bool:
+	facets fuel
+	if ast_io_test(s: 0,flags: 0)!=1 or ast_io_test(s: 0,flags: 3)!=4 or ast_io_test(s: 0,flags: 1)!=5: return false
+	if ast_io_test(s: 1,flags: 8)!=91 or ast_io_test(s: 1,flags: 0)!=92 or ast_io_test(s: 1,flags: 16)!=2: return false
+	if ast_io_test(s: 2,flags: 0)!=3 or ast_io_test(s: 3,flags: 0)!=0: return false
+	if ast_io_test(s: 4,flags: 1)!=5 or ast_io_test(s: 5,flags: 5)!=6: return false
+	if ast_io_test(s: 5,flags: 9)!=93 or ast_io_test(s: 5,flags: 1)!=6 or ast_io_test(s: 6,flags: 1)!=7: return false
+	if ast_io_test(s: 7,flags: 33)!=2117418876936 or ast_io_test(s: 7,flags: 1)!=1803886264328: return false
+	if ast_io_test(s: 8,flags: 1)!=0: return false
+	for i in 1..<9:
+		if i!=5 and ast_io_test(s: i,flags: 4)!=94: return false
+	var d: FixedArray[u8,16]=fixed_new()
+	let n=ast_io_message(code: 94,op: b"op",path: b"x",why: b"bad",edit dst: d.as_mut_slice())
+	return n==11 and d.as_slice().eq_at(0,b"op \x60x\x60: bad")
+
+@export_abi
+pub fn test_ast_fs_confined_names() -> bool:
+	facets fuel
+	if ast_prefix(rel: b"",pos: 0,link: false)!=0 or ast_prefix(rel: b"/",pos: 0,link: false)!=1: return false
+	if ast_prefix(rel: b"a//./\xff",pos: 1,link: false)!=25769803781: return false
+	if ast_prefix(rel: b"a/..",pos: 1,link: true)!=2 or ast_prefix(rel: b"a/..",pos: 1,link: false)!=1: return false
+	if ast_prefix(rel: b"..x",pos: 0,link: false)!=12884901888: return false
+	var buf: FixedArray[u8,3]=fixed_new()
+	buf[0]=92
+	buf[1]=91
+	buf[2]=93
+	if not ast_slashes(edit bytes: buf.as_mut_slice()) or not buf.as_slice().eq_at(0,b"/[]"): return false
+	var ends: FixedArray[u32,6]=fixed_new()
+	var ids: FixedArray[u32,5]=fixed_new()
+	var tmp: FixedArray[u32,5]=fixed_new()
+	ends[1]=1
+	ends[2]=3
+	ends[3]=4
+	ends[4]=5
+	ends[5]=6
+	if not ast_sort(bytes: b"\xffaaaba",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	if ids[0]!=2 or ids[1]!=4 or ids[2]!=1 or ids[3]!=3 or ids[4]!=0: return false
+	ends[3]=2
+	if ast_sort(bytes: b"\xffaaaba",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	ends[3]=4
+	return not ast_sort(bytes: b"a",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())
