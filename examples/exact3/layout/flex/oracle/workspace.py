@@ -78,7 +78,7 @@ def mirror(name):
 def suite(work, package="exact-layout-flex", *, release=True, env=None):
     settle()
     cmd = ["cargo", "test", "--offline", "--locked", "-p", package]
-    if work.name=="geoitemref":
+    if work.name in ("geoitemref","geofastref"):
         cmd += ["--jobs","1"]
     if release:
         cmd += ["--release"]

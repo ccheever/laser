@@ -527,3 +527,11 @@ changes it back to LU_NAN_INPUT. A count of 119 vendored K sources
 includes the new API jobs, observations, transactions, block intrinsic
 and empty geometry helpers. The API text group still lists base 002.
 Flex uses no Unicode case mapping.
+
+## Fast admission
+
+[observed] The [group study](fast/research.md) includes the same driver
+with stock and K dependencies. The matched comparison overlaps parity.
+Shipping Rust wins on the diagnostic workload and on share_edges. The
+cursor is the shared layout API implementation. There is no local tree
+stand-in in this group. The public static names are checked against K.

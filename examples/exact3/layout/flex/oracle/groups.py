@@ -18,13 +18,21 @@ def source(name):
     return code
 
 
+def test_source(name):
+    code=source(name)
+    if name=="fast":
+        code+="".join(s+"\n" for s in Path("core/distribution.lsrk").read_text().splitlines()
+                      if not s.startswith('from "'))
+    return code+Path(name,"oracle/replay.lsrk").read_text()
+
+
 def capture(name):
     rows = set()
     cases = set()
     for line in (OUT/(name+".tsv")).read_text().splitlines():
         case, data = line.split("\t")
         row = tuple(map(int,data.split()))
-        assert len(row)==3+row[1]+row[2] and row[1]+row[2]<=8192
+        assert len(row)==3+row[1]+row[2] and row[1]+row[2]<=(9216 if name=="fast" else 8192)
         cases.add(case)
         rows.add(row)
     print(name, len(cases), "test threads", len(rows), "vectors", Counter(r[0] for r in rows))
@@ -49,7 +57,7 @@ def blocks(name, buf):
     # Sorted adjacent calls share almost all projection words. Emit
     # deltas in the test literals and reset the dictionary at every test.
     # The separate Wasm pass consumes the uncompressed oracle rows.
-    previous=[0]*8192
+    previous=[0]*9216
     for op,row in parse(buf):
         _,n,k=struct.unpack_from("<III",row)
         words=struct.unpack_from(f"<{n+k}I",row,12)
@@ -63,7 +71,7 @@ def blocks(name, buf):
         count+=1
         if len(chunk)>=16384 or count>=128:
             groups.append(block(len(groups),name,chunk,count))
-            previous=[0]*8192
+            previous=[0]*9216
             chunk.clear()
             count=0
     if chunk:
@@ -73,7 +81,7 @@ def blocks(name, buf):
 
 def replay(name,buf,only_wasm=False):
     (OUT/(name+".bin")).write_bytes(buf)
-    code=source(name)+Path(name,"oracle/replay.lsrk").read_text()
+    code=test_source(name)
     n=sum(1 for _ in parse(buf))
     wasm(code,{name:n})
     if not only_wasm:
@@ -94,7 +102,7 @@ if __name__=="__main__":
 def negative_controls(name,buf,seeds):
     """Compile each fault successfully, then require an actual refusal."""
     from review import wasm
-    code=source(name)+Path(name,"oracle/replay.lsrk").read_text()
+    code=test_source(name)
     n=sum(1 for _ in parse(buf))
     refused=[]
     for old,new in seeds:

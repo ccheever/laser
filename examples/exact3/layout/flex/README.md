@@ -3,7 +3,9 @@
 The [plan](PLAN.md) fixes the interfaces and sole writer of each source file.
 The [core table](coverage.csv) and the per-group tables named by
 [GROUPS.tsv](GROUPS.tsv) partition the 22 original files. See the
-[item mapping](item/README.md) and its [comparison](item/research.md). The table below specifies
+[item mapping](item/README.md), its [comparison](item/research.md),
+the [fast-path mapping](fast/README.md) and [timings](fast/research.md).
+The table below specifies
 the target API, including unfinished calls. Paths are relative to layout/flex.
 
 | Public Rust surface | K counterpart | Owner |
@@ -58,8 +60,8 @@ converting the result to a saturated integer.
 The adapter borrows one row at the K cursor or calls the boundary entry.
 It preserves the existing frame charge and propagates the K refusal at
 one call site in a scratch copy. Rust still owns the frame, storage,
-the style table, fast and cold paths, child jobs, publication and
-cleanup. The Rust test files stay with their designated writers. Calling
+the style table, child jobs, publication and cleanup. The fast group
+links admission, stack and diagnosis over K item and core code. The Rust test files stay with their designated writers. Calling
 core during a test does not establish that its entire solver ran in K.
 
 ## Running the lead checks
@@ -80,7 +82,7 @@ Clang, llvm-ar, Node and Bun.
   arena-backed source files listed in [the study](research.md#dependencies).
 * `./check.sh` writes [evidence](evidence.json). It checks the inventory
   and schema, tests the nested K projections, runs each landed group
-  check, regenerates the five compressed vector sets, checks all
+  check, regenerates the compressed vector sets, checks all
   three Laser test arms and Wasm, refuses seeded mutations and runs the
   flex and block suites. Cargo uses --offline --locked. ABI C builds use
   -ffp-contract=off. Only the observation copy contains input taps.
@@ -96,6 +98,6 @@ Clang, llvm-ar, Node and Bun.
   [the study](research.md) for workloads, uncertainty and limitations.
 
 Scratch outputs live under CARGO_TARGET_DIR/layout-flex. The oracle,
-including replay, mutation and timing drivers, has 3,551 source lines
+including replay, mutation and timing drivers, has 3,597 source lines
 directly under oracle/ and 697 lines in oracle/adapter/. Counts exclude
 generated bindings, inputs, samples and the shell entry point.

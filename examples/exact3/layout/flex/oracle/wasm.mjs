@@ -24,6 +24,40 @@ for (const arg of process.argv.slice(2)) {
         words[1] = 3
         assert.equal(instance.exports.laser_fx_sides_contract(start, start+8), 4, 'four-word precondition')
     }
+    if (kind === 'fast' && instance.exports.laser_fx_admit_parent) {
+        const e = instance.exports
+        const d = new Uint32Array(memory.buffer,start,512)
+        const result = start + 1408
+        const state = start + 8
+        for (const [name,size,width] of [
+            ['admit_parent',131,6], ['admit_item',131,6], ['diagnose_start',131,13],
+            ['diagnose_child',131,13], ['diagnose_fast_path_exit',33,13],
+        ]) {
+            for (const [n,k] of [[size-1,width],[size,width-1],[size,width]]) {
+                d.fill(0)
+                d.set([start+32,n,start+1024,k])
+                const status=name==='diagnose_fast_path_exit' ?
+                    e.laser_fx_diagnose_fast_path_exit(start,0,0,state,result) :
+                    e['laser_fx_'+name](start,state,result)
+                assert.equal(status,n===size && k===width ? 0 : 4,name+' capacity')
+            }
+        }
+        for (const n of [3,4,5,6]) {
+            d.fill(0)
+            d.set([start+32,n])
+            assert.equal(e.laser_fx_admit_finish(0n,start),n>=6 ? 0 : 4,'finish capacity')
+            assert.equal(e.laser_fx_bases_add(start,0n,0,0,0),n>=4 ? 0 : 4,'add capacity')
+            assert.equal(e.laser_fx_bases_add(start,0n,-1,0,0),4,'negative base')
+            assert.equal(e.laser_fx_bases_exit(start,0n,0n,result),n>=4 ? 0 : 4,'exit capacity')
+        }
+        d.fill(0)
+        assert.equal(e.laser_fx_stack_index(start,result),4,'empty stack')
+        assert.equal(e.laser_fx_stack_step(start,0,0,0n,result),4,'empty step')
+        d[0]=1
+        assert.equal(e.laser_fx_stack_index(start,result),0,'one element')
+        assert.equal(e.laser_fx_stack_step(start,0,0,0n,result),0,'last step')
+        assert.equal(d[0],0)
+    }
     if (kind === 'item' && instance.exports.laser_fx_item_new) {
         const e = instance.exports
         const d = new Uint32Array(memory.buffer, start, 512)
