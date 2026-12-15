@@ -225,3 +225,15 @@ Use one TePieceKey arena for Pieces.indices with part zero. Give each piece its 
 `te_status_push`, `te_status_pop`, `te_isolate_enter`, `te_isolate_close`
 
 Use te_status_push and te_status_pop for the explicit status stack. A PDF cannot remove an isolate or the root. te_isolate_enter and te_isolate_close maintain the matching PDI and outer link. Use each new link index as the next stack head.
+
+## ParagraphState / CachedLine / Restart
+
+[shared/cache_rows.lsrk](shared/cache_rows.lsrk)
+
+`TeRestartKey` (bidi: u32, breaker: u32, lookahead: u32, script: u32, next: u32, previous: u32, boxes: u32)
+
+`TeSavedLine` (epoch: u64, core: u32, start: u32, end: u32, valid: u32, key: TeRestartKey)
+
+`te_cache_line`, `te_cache_match`
+
+Use te_cache_line for CachedLine in each paragraph generation. te_cache_match requires the saved restart fields and the exact canonical IDs for compatible bidi state, break snapshots and box stack. Acquire a core loan before insertion and drop it on refusal or retirement.
