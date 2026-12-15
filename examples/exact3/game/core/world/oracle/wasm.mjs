@@ -7,6 +7,7 @@ for (const [file, module, method] of [
   ['callbacks.bin', 'callbacks.wasm', 'laser_gc_callback_replay'],
   ['hash.bin', 'hash.wasm', 'laser_gc_resource_plan_replay'],
   ['restore.bin', 'restore.wasm', 'laser_gc_restore_replay'],
+  ['columns.bin', 'columns.wasm', 'laser_gc_columns_replay'],
   ['loans.bin', 'driver.wasm', 'laser_gc_scratch_replay'],
   ['resources.bin', 'res_driver.wasm', 'laser_gc_resources_replay'],
 ]) {

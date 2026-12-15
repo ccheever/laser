@@ -332,3 +332,10 @@ The inputs include nearest neighbors, unknown ids, engine and derived
 columns, u64 endpoints, and an out-of-range ordinal that must not
 take precedence over a column refusal. Nine requests used the default
 two saved columns and 83 used the six-column schema.
+
+[observed] All 92 lookups agreed in two three-arm tests and the Wasm
+run. The Wasm driver approved 20/35 sites and each of 11 mutations
+failed a test. Private cases cover empty and truncated descriptors,
+u64::MAX as a real column id, an invalid writer and excessive slot ids.
+The selector checks a saved-column directory, not the validity of
+user-defined row bytes.

@@ -100,6 +100,21 @@ if sys.argv[1:] == ['restore']:
         'stale_digest': ('words[dst+3]=saved.digest', 'words[dst+3]=0'),
         'retained_count': ('return writes', 'return slots'),
     }
+if sys.argv[1:] == ['columns']:
+    suite = 'columns_test'
+    edits = {
+        'partial_directory': ('if saved.len%3!=0:', 'if false:'),
+        'last_row': ('var hi=saved.len/3', 'var hi=saved.len/6'),
+        'lower_advance': ('lo=mid+1', 'lo=mid+2'),
+        'upper_cut': ('hi=mid', 'hi=lo'),
+        'id_bits': ('let current=saved[at]', 'let current=saved[at]&4294967295'),
+        'exact_hit': ('if current<id:', 'if current<=id:'),
+        'owner': ('if saved[at+2]!=1:', 'if false:'),
+        'owner_tag': ('if saved[at+2]!=1:', 'if saved[at+2]==0:'),
+        'slot': ('let slot=saved[at+1]', 'let slot=as_u64(mid)'),
+        'slot_overflow': ('if slot>4294967295:', 'if false:'),
+        'directory_miss': ('return as_u32(slot)\n\treturn 4294967295', 'return as_u32(slot)\n\treturn 0'),
+    }
 text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():
     assert text.count(old) == 1, (name, old)
