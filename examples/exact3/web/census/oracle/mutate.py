@@ -13,7 +13,7 @@ def definitions(src, names):
 
 
 def closure(program):
-    files = [('types',['WebSpan']), ('text',['base_scalar','base_validate','base_compare','base_find']),
+    files = [('types',['WebSpan','WebCensusEmission']), ('text',['base_scalar','base_validate','base_compare','base_find']),
              ('number',['base_digits','base_integer'])]
     parts = []
     for stem,names in files:

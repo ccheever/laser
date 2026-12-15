@@ -346,3 +346,47 @@ pub fn test_web_census_claim_buffers() -> bool:
 	if web_census_claims(nodes: rows.as_slice(),regions: empty,arms: empty,dead: b"",edit flags: buffer.as_mut_slice())!= -3: return false
 	if web_census_claims(nodes: rows.as_slice().take(1),regions: empty,arms: empty,dead: b"",edit flags: buffer.as_mut_slice())!= -3: return false
 	return web_census_claims(nodes: empty,regions: rows.as_slice(),arms: empty,dead: b"",edit flags: buffer.as_mut_slice())== -3
+
+pub fn test_web_census_cache_delta() -> bool:
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=9
+	spans[2]=9
+	spans[3]=5
+	let store=b"handler 7build"
+	var buf: FixedArray[u8,23]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var row=WebCensusEmission(key: 0,class_name: 1,document: 4,destinations: 3)
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=23: return false
+	if not buf.as_slice().eq_at(0,b"\x01\x09\x00\x00\x00\x05\x00\x00\x00handler 7build"): return false
+	if web_census_entries(data: buf.as_slice(),destination: 2,edit order: ids.as_mut_slice())!=1: return false
+	if web_census_delta(row:,current: 5,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=23 or buf[0]!=5: return false
+	if web_census_entries(data: buf.as_slice(),destination: 2,edit order: ids.as_mut_slice())!=0: return false
+	row.destinations=2
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=23 or buf[0]!=6: return false
+	if web_census_entries(data: buf.as_slice(),destination: 1,edit order: ids.as_mut_slice())!=0: return false
+	if web_census_delta(row:,current: 5,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=0: return false
+	row.destinations=1
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=23 or buf[0]!=5: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice().take_mut(22))!= -1: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice().take_mut(17))!= -1: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice().take_mut(8))!= -1: return false
+	row.destinations=0
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	row.destinations=4
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	row.destinations=3
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: b"binding 7build",edit dst: buf.as_mut_slice())!= -3: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: b"handler 7buil\xff",edit dst: buf.as_mut_slice())!= -2: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: b"handler \xffbuild",edit dst: buf.as_mut_slice())!= -2: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: store.take(13),edit dst: buf.as_mut_slice())!= -3: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: store.take(8),edit dst: buf.as_mut_slice())!= -3: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice().take(3),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice().take(2),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	row.destinations=1
+	row.class_name=0
+	if web_census_delta(row:,current: 4,spans: spans.as_slice().take(3),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	spans[1]=0
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: b"",edit dst: buf.as_mut_slice().take_mut(9))!=9: return false
+	if not buf.as_slice().eq_at(0,b"\x05\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	row.key=2
+	return web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())== -3
