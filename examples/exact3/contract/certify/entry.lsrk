@@ -131,7 +131,6 @@ fn cc_rehash(edit cache: Slice[u8]) -> bool:
 		let c=cc_word(edit d: cache, pos: i, x: next)
 		let e=cc_word(edit d: cache, pos: head, x: i)
 		i+=148+cache.read_u32_le(i+4)
-	let f=cc_word(edit d: cache, pos: 0, x: used)
 	return true
 
 fn cc_session(h: Slice[u32],cache: Slice[u8],edit d: Slice[u8]) -> u32:
@@ -158,7 +157,9 @@ fn cc_session(h: Slice[u32],cache: Slice[u8],edit d: Slice[u8]) -> u32:
 fn cc_publish(h: Slice[u32],edit cache: Slice[u8],d: Slice[u8],n: u32) -> u32:
 	facets no_gc, fuel
 	if not cc_rehash(edit cache:): return 4294967293
-	let i=cache.read_u32_le(0)
+	// A used length of 0 is the empty cache, whose records start at 12.
+	var i=cache.read_u32_le(0)
+	if i==0: i=12
 	let end=cache.len-4*cache.read_u32_le(8)
 	if as_u64(i)+148+as_u64(n)>as_u64(end): return 4294967293
 	let head=cc_head(cache:, key: cc_hash(h:))
@@ -221,9 +222,17 @@ fn cc_certificate(t: Slice[u8],edit s: Slice[u32],edit tmp: Slice[u8],edit d: Sl
 	let done=cc_word(edit d:, pos: 0, x: status)
 	return w.n+5
 
+// A Rust panic is the result [4294967294, message]; 4294967293 asks for a
+// larger cache and 4294967295 for larger workspaces.
 pub fn cc_run(t: Slice[u8],edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],edit cache: Slice[u8],edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not cc_load(t:, edit h:): return 4294967295
+	let n=cc_dispatch(t:, edit h:, edit check:, edit tmp:, edit errors:, edit cache:, edit d:)
+	if h[18]!=0: return cc_crash(h:, edit d:)
+	return n
+
+fn cc_dispatch(t: Slice[u8],edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],edit cache: Slice[u8],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	let raw=t.tail(h[63])
 	if h[64]==4: return cc_linear(edit h:, edit d:)
 	if h[64]==1:

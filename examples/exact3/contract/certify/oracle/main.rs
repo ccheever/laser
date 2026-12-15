@@ -506,9 +506,21 @@ fn linear(rows: Vec<LinearIneq>, mut left: usize) {
     t.cells[66] = t.text("x");
     t.cells[73] = left as u32;
     t.cells[74] = ((left as u64) >> 32) as u32;
-    let weights = reference::solve_farkas(&rows, &mut left);
-    let bounds = reference::infer_bounds(&rows, "x");
-    let mut d = (left as u64).to_le_bytes().to_vec();
+    // Debug overflow checks panic; the panic message is the result.
+    let run = std::panic::catch_unwind(move || {
+        let weights = reference::solve_farkas(&rows, &mut left);
+        (weights, reference::infer_bounds(&rows, "x"), left)
+    });
+    let (weights, bounds, left) = match run {
+        Ok(x) => x,
+        Err(e) => {
+            let mut d = u32::MAX.wrapping_sub(1).to_le_bytes().to_vec();
+            blob(&mut d, e.downcast_ref::<&str>().map_or_else(|| e.downcast_ref::<String>().unwrap().clone(), |s| s.to_string()).as_bytes());
+            return record(t.finish(), d);
+        }
+    };
+    let mut d = vec![0; 4];
+    d.extend((left as u64).to_le_bytes());
     for b in [bounds.0, bounds.1] {
         word(&mut d, b.is_some() as usize);
         if let Some(x) = b {
@@ -575,6 +587,20 @@ fn extra() {
     linear(rows,0);
     linear(vec![iq(&[],0),iq(&[("x",1),("x",-1)],-1),iq(&[("b",i128::MAX),("b",1)],3),iq(&[("x",1)],5)],2);
     linear(vec![iq(&[], -1)],1usize<<32);
+    // Debug overflow panics: a negative i128::MIN pivot, then infer_bounds
+    // negating rhs, subtracting c and negating c, then the solver's merge.
+    linear(vec![iq(&[("b", i128::MIN)], -8)], 50000);
+    linear(vec![iq(&[("x", -1)], i128::MIN)], 50000);
+    linear(vec![iq(&[("x", -2)], -i128::MAX)], 50000);
+    linear(vec![iq(&[("x", -1)], i128::MIN), iq(&[("x", -2)], -i128::MAX)], 50000);
+    linear(vec![iq(&[("x", -2)], -i128::MAX), iq(&[("x", -1)], i128::MIN)], 50000);
+    linear(vec![iq(&[("y", 1)], 0), iq(&[("x", i128::MIN)], 5)], 50000);
+    linear(vec![iq(&[("x", 1), ("x", i128::MAX)], 0)], 50000);
+    linear(vec![iq(&[], -1), iq(&[("x", 1), ("x", i128::MAX)], 0)], 50000);
+    linear(vec![iq(&[("x", -1)], i128::MIN)], 0);
+    // The budget ends before the solver sorts the i128::MIN pivot.
+    linear(vec![iq(&[("x", i128::MIN), ("z", 9)], 20), iq(&[("b", -3)], 7)], 1);
+    linear(vec![iq(&[("x", i128::MIN), ("z", 9)], 20), iq(&[("b", -3)], 7)], 2);
     for op in [
         "x + 1",
         "x - 1",

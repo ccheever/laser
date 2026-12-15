@@ -144,6 +144,9 @@ impl CertifySession {
         let bytes = run(&request(e, c, p, caps, self.step_limit, 0), &mut self.cache);
         let mut s = &bytes[..];
         let k = word(&mut s);
+        if k == 0xFFFF_FFFE {
+            panic!("{}", string(&mut s));
+        }
         let vc_nodes_visited = word(&mut s) as usize;
         let steps_used = (word(&mut s) as u64 | ((word(&mut s) as u64) << 32)) as usize;
         if k == 1 {
@@ -168,7 +171,12 @@ impl CertifySession {
     }
 }
 pub fn requires_discharged(c: &Component, a: &Action) -> bool {
-    word(&mut &run(&requirement(c, a), &mut vec![])[..]) != 0
+    let bytes = run(&requirement(c, a), &mut vec![]);
+    let mut s = &bytes[..];
+    match word(&mut s) {
+        0xFFFF_FFFE => panic!("{}", string(&mut s)),
+        v => v != 0,
+    }
 }
 pub fn certify_property(
     f: &File,
