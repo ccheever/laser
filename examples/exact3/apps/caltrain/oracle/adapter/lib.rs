@@ -9,7 +9,7 @@ use exact_engine_carrier::Adapter;
 use exact_plan::{Plan, Value};
 use exact_scene::{Acknowledgement, Metrics};
 
-pub const SOURCE: &str = include_str!("../../contract.txt");
+pub const SOURCE: &str = include_str!(env!("ADAPTER_SOURCE"));
 pub struct MonospacePlatform;
 impl StyledPlatform for MonospacePlatform {
     fn measure(&self, r: &exact_scene::text::Measurement<'_>) -> Metrics {

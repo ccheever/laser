@@ -107,6 +107,11 @@ pub fn cal_step(result, count: u32, edit state: Slice[u64]) -> u32:
 @export_abi
 pub fn cal_source(which: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if which==2:
+		let n=CAL_SOURCE.len
+		if dst.len<n: return 0
+		for i in 0..<n: dst[i]=CAL_SOURCE[i]
+		return n
 	if which==1 and dst.len>0:
 		dst[0]=47
 		return 1

@@ -46,7 +46,7 @@ def run(*args, cwd=work, quiet=False, refusal=False):
 def cargo():
     log = run('cargo','test','--offline','--locked','-p',package,
               *(['--config',f'profile.dev.package."{package}".opt-level=3'] if bench else []),
-              *(['--no-run'] if bench or 'record' in sys.argv else []),
+              *(['--no-run'] if bench else []),
               '--message-format=json',cwd=tree,quiet=True)
     links = work / 'deps'
     links.mkdir(exist_ok=True)
@@ -65,7 +65,7 @@ def cargo():
                     if not link.is_symlink(): link.symlink_to(path)
                 if path.endswith('.rlib'): libs[msg['target']['name']]=path
     data['rust_tests']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
-    assert data['rust_tests'] or bench or 'record' in sys.argv
+    assert data['rust_tests'] or bench
     return libs
 
 def rust(name, source, extra=(), link=False):
@@ -110,6 +110,10 @@ native()
 if portable:
     run(laser,'build','app.lsrk','--release','--lean','--target=wasm32','-o','library.wasm')
     sys.exit()
+# The Rust const is the one permissible build-time projection of K.
+env['ADAPTER_SOURCE']=str(work/'adapter.contract')
+rust('extract',root/'oracle/extract.rs',link=True)
+run('./extract',quiet=True)
 if bench:
     rust('memory',root/'oracle/bench.rs',['--cfg','meter'],link=True)
     print(run('./memory',quiet=True),end='')

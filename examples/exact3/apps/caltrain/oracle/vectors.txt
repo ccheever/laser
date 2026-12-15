@@ -1,3 +1,9 @@
+pub fn test_source() -> bool:
+	var b: FixedArray[u8, 30950]=fixed_new()
+	let n=cal_source(which: 2, edit dst: b.as_mut_slice())
+	var h: u32=0
+	for i in 0..<n: h=(h*%16777619)^as_u32(b[i])
+	return n==30950 and h==455672533
 pub fn test_inputs() -> bool:
 	return cal_input(0)==390 and cal_input(1)==844 and cal_input(2)==16 and cal_input(4)==1
 pub fn test_measure_0_0() -> bool:
