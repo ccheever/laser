@@ -468,3 +468,35 @@ cargo test --offline --locked -p contract --test it \
   forma_rows_check::a_worst_case_write_is_checked_within_the_budget \
   -- --exact --test-threads=1
 ```
+
+## Bounded Directory walks for contract/cli
+
+[observed] The consumer at merge 549c1a092f already has a K policy
+walk. Its host retains a stack of Directory and Vec<String> pairs
+between requests. [The shared module](EXPORTS.md) gives that caller
+a K-owned descriptor stack, pending ticket, bound, error, selection
+and release protocol. The consumer must still adopt it. No change to
+contract/cli or its coverage is claimed here.
+
+The batch is the table that fs_api operation 6 already writes. Each
+child borrows the suffix after its parent's table. The walk reads
+names by offset, so no additional name list is needed. The test
+driver splits a Rust byte vector to fit the existing host interface.
+The walk itself stores six u32 fields per frame. A stale completion
+cannot publish a handle. A failed close still consumes its frame.
+Admission reserves one ticket per eventual close.
+
+[observed] Directly borrowing a local fixed row array as editable
+failed with LSR0107. Forwarding an editable row borrow as a read
+view failed with LSR0105. The public functions now forward one
+exclusive loan. Pure K tests exercise individual record transitions.
+A separate sibling import uses the generated row ABI on zero to
+three frames. The native example compares 39 bounded batches with
+the stock library, including retained handles after a path swap.
+
+The first sample found missing cases for a short row loan and empty
+buffers. The extra tests cover those and the final close ticket.
+The pilot sample also found two equivalent comparisons. Their
+explanations are in mutation-survivors.tsv. Untouched files keep
+the sweep at a13882479 with its pin and input hashes. A full rebuild
+still runs the named faults and all live comparisons.

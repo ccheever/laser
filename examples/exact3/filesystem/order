@@ -15,3 +15,5 @@ guard_tests
 tests
 api_tests
 audit_tests
+shared/fs_directory
+directory_walk_tests
