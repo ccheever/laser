@@ -21,6 +21,16 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+Import CeTurnStore and the ce_turn_* functions from shared/journal_store.lsrk
+and CeTurnLog and CeSpan from types.lsrk. In src/lib.rs record_with_arrival,
+append the completed API turn handle after ce_record has accepted its
+fields. In forget_turns, obtain the release list with ce_turn_discard.
+Retain one last turn. In src/lifecycle.rs drive, pass the pre-drive index
+to ce_turn_suffix and borrow the resulting span. Lookup uses a full u64
+index. This supplies handle storage to both rows (1,928 lines). The API
+still owns the concrete Turn value and is needed for a contiguous borrow.
+
+
 Import CeEngine and CeLifecycle from types.lsrk and the functions from
 shared/shell.lsrk listed in EXPORTS.md. In src/lib.rs build_shell, pass
 the admitted handles to ce_shell_new. In open_with_seed and the terminal
@@ -61,6 +71,13 @@ carrier and fence metadata. The lifecycle owner reads posted counts on
 each run, so direct drains between resize requests are supported.
 
 ## state
+
+Use ce_turn_suffix from shared/journal_store.lsrk for the span in
+turns_from_mut. The offset agrees with ce_since, so the state worker
+can keep its current comparison. After ce_turn_discard pass the same
+watermark to the diagnostic index and release exactly the displaced
+handles. Do not apply a second drop to the same turn table.
+
 
 For the joined adapter, use the logical slots of shared/posted.lsrk in
 src/clock_arm.rs. ce_ring_slot(ring:,offset:i) gives the carrier grant

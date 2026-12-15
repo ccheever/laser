@@ -110,6 +110,10 @@ def probe(c):
         if probe.exists() and name != 'posted':
             c.run('node', probe, wasm, 'contracts')
     results['shell'].update(shell_adapter(c))
+    driver = c.scratch / 'journal_store_driver.rs'
+    shutil.copy('shared/journal_store_driver.rs', driver)
+    c.run('rustc', '--edition=2021', '-Awarnings','-L',c.abi,'-lstatic=combined',driver,'-o',driver.with_suffix(''))
+    results['journal_store']['suffixes'] = int(c.run(driver.with_suffix('')))
     data = results['posted']
     data['sibling_wasm'] = int(c.run('node', 'shared/posted_wasm.js', root / 'posted_test.wasm', 'contracts'))
     data['joined_native'] = posted(root, c.abi / 'combined.rs', c.abi / 'libcombined.a', run)

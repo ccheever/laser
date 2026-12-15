@@ -1398,3 +1398,16 @@ four skipped K transitions were rejected. The independent regenerated
 fixture diagnostic from the queue run passed 327 tests with six ignored.
 It does not change the stock contract failure. Neither partial engine row
 has full K ownership of its dependent session and publisher.
+
+### TurnLog.turns
+
+Published CeTurnStore and its handle arena in shared/journal_store.lsrk.
+The API still owes a borrow of retained Turn payloads. The 133-input
+combined check passed on an isolated copy with identical K inputs and
+test drivers. Native64 and wasm32 each had 10,825 approved and 6,822
+residual sites. Both new sibling tests passed on all arms. The joined
+native suffix agreed with 4,752 Rust slice cases. The first mutation
+sweep caught 35 of 40. Reusing the arena length after growth and testing
+an exactly full prefix closed three gaps. Of the final 40, 38 were
+refused and two equality cases return the same span on either path.
+See mutation-survivors.tsv. No row promoted.

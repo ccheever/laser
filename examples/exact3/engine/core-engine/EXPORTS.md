@@ -49,3 +49,19 @@ the product, launch and retirement schedulers in engine/.
 | ce_shell_exchange_closed | Replace or take the queued layout retirement, including the case of a failed launch. |
 | ce_shell_retire | Stop accepting a live clock immediately and return the open session handle if present. |
 | ce_shell_detach | Transfer a nonzero open session out of the shell and retain its pending release queue. |
+
+## Committed turn handles
+
+Import CeTurnStore, ce_turn_store, ce_turn_append, ce_turn_lookup,
+ce_turn_suffix and ce_turn_discard from shared/journal_store.lsrk.
+Import CeTurnLog and CeSpan directly from types.lsrk. Start with a
+fresh Arena[u32] and the API's turn and refusal table handles. Each
+successful append transfers one nonzero turn handle into the log.
+Lookup uses an absolute u64 index and returns zero for an absent turn.
+The suffix is relative to the retained prefix and clamps both ends.
+
+Discard returns the number of handles to release. If this exceeds the
+loan length it made no edit. Grow and retry. On success release the
+returned handles once and keep the latest turn. Use the same forgotten
+index for the state group's diagnostic compaction. The row arena may
+retain capacity. Only the first count rows remain live.

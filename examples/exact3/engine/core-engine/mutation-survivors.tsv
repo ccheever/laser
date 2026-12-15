@@ -10,3 +10,5 @@ paint/index.lsrk	38	>=	>	At n = 1073741821 both paths return 4294967293 since 4*
 engine/resources.lsrk	8	false	true	The call always passes previous zero. Every path in the first branch of ce_open_kept returns before reading success.
 engine/image.lsrk	89	plan_value_tag(v)==255	false	Only a refused import has tag 255. It is not shared and plan_values_wire_tag preserves 255. plan_values_encode_one refuses every tag above 7 before writing, so both paths return CD_NONE with no output.
 paint/stacking.lsrk	81	>	>=	When end-prior equals width the assignment writes exactly the previous width. No offset or size changes.
+shared/journal_store.lsrk	29	<=	<	At equality the distance is zero. Both paths return a span starting at zero with the entire count, including an empty log.
+shared/journal_store.lsrk	31	>=	>	At equality the distance is exactly the u32 count. Both paths return first equal to count and length zero.
