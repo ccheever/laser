@@ -12,16 +12,15 @@ pub(crate) fn startup_activation(js: &mut String, launch: bool, development: boo
     controls: &crate::control::Hooks) {
     let mut cold=String::new();
     let mut refused=String::new();
-    if restore_controls && !controls.ordinary { crate::control::admission::writer(); }
-    if controls.activates_early() || cold_press {
-        if development { controls.finish_adoption(&mut cold,cold_press,"true"); }
-        if !controls.ordinary {
-            crate::control::admission::writer();
-            controls.finish_adoption(&mut refused,cold_press,"refused");
-        }
-    }
     let flags=[launch,development,scroll,restore_controls,cold_press,guards,cold_patch,keep_hydration,
         controls.ordinary,controls.activates_early()].iter().rev().fold(0,|n,b| 2*n+*b as u32);
+    let actions=k::web_routing_controls(flags).unwrap();
+    if actions&1!=0 {crate::control::admission::writer();}
+    if actions&2!=0 {controls.finish_adoption(&mut cold,cold_press,"true");}
+    if actions&4!=0 {
+        crate::control::admission::writer();
+        controls.finish_adoption(&mut refused,cold_press,"refused");
+    }
     js.push_str(&k::write("startup",4096,|dst| k::web_routing_startup(flags,cold.as_bytes(),refused.as_bytes(),dst)).unwrap());
 }
 
@@ -38,12 +37,21 @@ pub(crate) fn wire_transport(source: &str, launch: bool, transport: Transport, n
 
 fn launch_template(template:&str,development:bool,compares:bool)->Result<String,String>{
     let mask=development as u32 | (compares as u32)<<1;
-    k::write("boot",template.len(),|dst| k::web_routing_boot(template.as_bytes(),mask,dst)).map_err(|_|"launch alternatives".into())
+    k::write("boot",template.len(),|dst| k::web_routing_boot_checked(template.as_bytes(),mask,dst)).map_err(|n|{
+        let key=["/*work{*/","/*}work*/","/*args{*/","/*}args*/","/*}else{*/"][(-4-n) as usize];
+        format!("Restore the launch alternatives: {key}")
+    })
 }
 
 fn transport_with_headers(template:&str,shared:bool,normalized:bool,startup:bool,keep_headers:bool)->Result<String,String>{
     let mask=shared as u32 | (normalized as u32)<<1 | (startup as u32)<<2 | (keep_headers as u32)<<3;
-    k::write("sender",template.len()+512,|dst| k::web_routing_sender(template.as_bytes(),mask,dst)).map_err(|_|"transport alternatives".into())
+    k::write("sender",template.len()+512,|dst| k::web_routing_sender_checked(template.as_bytes(),mask,dst)).map_err(|n|match n {
+        -6..=-4=>format!("Restore the transport reply alternatives: {}",["/*reply{*/","/*}else{*/","/*}reply*/"][(-4-n) as usize]),
+        -7=>"Restore the transport keep-headers markers".into(),
+        -10..=-8=>format!("event attachment needs exactly one \"/*request.{}*/\" hook; restore the DOM attachment seam",
+            ["options","dispatch","finish"][(-8-n) as usize]),
+        _=>panic!("malformed transport alternative")
+    })
 }
 
 fn own_params(table:&exact_route::Table,route:usize)->Vec<u16> {

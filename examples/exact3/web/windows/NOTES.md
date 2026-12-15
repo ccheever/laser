@@ -1,27 +1,30 @@
 ## For the lead
 
-WebWindow.pitch and .port can index u64 bit tables (zero port means
-absent). For viewport and bindings consumers, please add
-`item_only_key: u32`, `patch_items: u32`, `fragment_children: u32`,
-`margin: u32` to WebWindow. Map first_row to start and last_row to end.
-For runtime selection add u32 fields proven, estimated, unpinned,
-measured_reach, measured_end, start, end, scroll, patch_items, literal_items,
-fragment_children, edge_margin, margin, no_edge_margin, page_items_indexed,
-no_recycle to WebWindowSelection. A page option encodes absent, false,
-true as 0, 1, 2. Until then the windows group carries these in bitsets
-and separate margin payloads.
+The 17:45 CET decision is implemented. WebWindowItems and
+WebWindowRuntime import unchanged with WebWindow and WebWindowSelection.
+Use web_window_items(window, mask, margin, item_only) for the additional
+row flags and web_window_runtime_fields(window, mask, margin) for the
+selection extension. Both preserve the supplied handles. Key both rows
+to the same window within the caller's generation. Zero margin means
+absent. Page options are absent, false and true at 0, 1 and 2. First
+and last row refer to start and end. The adapter uses one borrowed
+margin at a time and keeps pitch and port as raw f64 bits.
 
-The group imports both shared records directly. The motion types copy
+The motion types copy
 is a joined dependency, distinct from the unchanged sibling types.lsrk.
-The web join script accepted embed + facts + windows. At the same merge,
-assembling all eleven landed groups stopped on conflicting json.lsrk
-vendors, including records/vendor/op/json.lsrk and records/vendor/base/json.lsrk.
-This also occurs with windows excluded. Please disambiguate those modules
-when integrating. Reproduce with oracle.join.assemble in GROUPS.tsv order
-and a fresh scratch destination.
+At 0b618a2e6 the join of embed, facts, sanitize and windows
+checked with five modules. The join with lower and expressions also
+checked, as two modules. Windows uses num/records.lsrk from num
+to match the NumSegment declaration in expressions. The full join of
+42 groups fails with or without windows on duplicate NumWidth in
+edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.
+Reproduce using oracle.join.assemble in GROUPS.tsv order with a fresh
+scratch destination.
 
-The fact consumer needs ordered nodes_at and regions_at for (parent,
-arm), slot owners, guard subjects, baked membership and constant or
-finite choices for each binding code and scope. The producer needs a
-plan-owned cache for the window and drag rows. See pitch.lsrk, lazy.lsrk,
-height_drag.lsrk and grouped.lsrk for the current wire layouts.
+Windows uses web_plan_children_index and web_plan_children from facts
+and plan_code_decode in the same compilation unit. It needs a borrowed
+slot and guard view, constant and finite alternatives for each binding
+code and scope, and a plan-owned cache for the window and drag rows.
+See index.lsrk, pitch.lsrk, lazy.lsrk, height_drag.lsrk and grouped.lsrk
+for current wire layouts. Each invocation currently gets one immutable
+plan generation with u32::MAX as the absent raw plan index in index.lsrk.

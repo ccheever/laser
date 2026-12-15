@@ -1,0 +1,102 @@
+// Vocabulary is exact, including embedded NULs and whitespace in the
+// candidate. Only the constant table uses spaces as delimiters.
+fn ct_cp_word(table,key: Slice[u8]) -> bool:
+	var start: u32=0
+	for i in 0..<table.len:
+		if table[i]!=32: continue
+		if ct_ag_eq(a: table.tail(start).take(i-start),b: key): return true
+		start=i+1
+	return ct_ag_eq(a: table.tail(start),b: key)
+
+fn ct_cp_has(p: Slice[u32],a,key: Slice[u8],start,count: u32) -> bool:
+	for i in 0..<count:
+		let at=start+2*i
+		if ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1])): return true
+	return false
+
+const CT_CP_PLACED: Slice[u8]=b"-exact-menu-keys -exact-menu-remove a11y-merge action class contextTarget delete historyswipe listStyle navigate popover role surface swipeLeading swipeTrailing wrap-flow"
+const CT_CP_ROOTS: Slice[u8]=b"view column row text progress button link"
+const CT_CP_BODY: Slice[u8]=b"view column row text image hr progress button link"
+
+@export_abi
+pub fn ct_components_attr(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if ct_cp_word(table: CT_CP_PLACED,key: b): return 0
+	if base_find(s: b,needle: b"navigation",start: 0)==0: return 0
+	if base_find(s: b,needle: b"aria-",start: 0)==0: return 0
+	if base_find(s: b,needle: b":",start: 0)>=0: return 0
+	if ct_cp_has(p:,a:,key: b"@exact_rm",start: 3,count: p[2]): return 0
+	if p[0]<4 or p[1]!=0: return 0x100000000
+	if ct_cp_word(table: b"testId id alt href",key: b): return 0x100000000
+	return 0
+
+// Node kinds are element, use, children, style, arms, empty, section,
+// slot, hole, when, each, match and let. A node carries its exclusive
+// subtree end. Attribute rows hold (name, literal spelling, eligibility).
+fn ct_cp_element(p: Slice[u32],a,tag: Slice[u8],row,start,i: u32) -> bool:
+	if i==0 and not ct_cp_word(table: CT_CP_ROOTS,key: tag): return false
+	if not ct_cp_word(table: CT_CP_BODY,key: tag): return false
+	if ct_ag_eq(a: tag,b: b"image") and p[row+5]!=0: return false
+	let button=ct_ag_eq(a: tag,b: b"button")
+	var native=button
+	var named=p[row+4]!=0
+	for j in 0..<p[row+6]:
+		let at=p[row+7]+5*j
+		if p[at+4]==0: return false
+		let key=a.tail(p[at]).take(p[at+1])
+		if ct_ag_eq(a: key,b: b"appearance") and ct_ag_eq(a: a.tail(p[at+2]).take(p[at+3]),b: b"none"): native=false
+		if ct_cp_word(table: b"aria-label aria-labelledby",key:): named=true
+	if native: return false
+	if named or (not button and not ct_ag_eq(a: tag,b: b"link")): return true
+	for j in i+1..<p[row+3]:
+		let at=start+8*j
+		if p[at]==0 and ct_ag_eq(a: b"text",b: a.tail(p[at+1]).take(p[at+2])): return true
+	return false
+
+fn ct_cp_body(p: Slice[u32],a: Slice[u8]) -> bool:
+	if p[20]!=1: return false
+	let start=p[22]
+	for i in 0..<p[21]:
+		let at=start+8*i
+		let kind=p[at]
+		if i==0 and kind!=0: return false
+		if kind>=3 and kind<=8: return false
+		if kind==0 and not ct_cp_element(p:,a:,tag: a.tail(p[at+1]).take(p[at+2]),row: at,start:,i:): return false
+	return true
+
+// The first eleven words count declarations requiring ambient scope.
+// The variable rows are props, resolved types, states, settings,
+// declared action parameters, effects, statements and free spellings.
+fn ct_cp_declarations(p: Slice[u32],a: Slice[u8]) -> bool:
+	for i in 0..<11:
+		if p[i]!=0: return false
+	let types=23+4*p[11]
+	for i in 0..<p[13]:
+		let at=types+2*i
+		if p[at]==0 or p[at+1]!=0: return false
+	let states=types+2*p[13]
+	let settings=states+2*p[14]
+	for i in 0..<p[14]:
+		let at=states+2*i
+		if ct_cp_has(p:,a:,key: a.tail(p[at]).take(p[at+1]),start: settings,count: p[15]): return false
+	let params=settings+2*p[15]
+	for i in 0..<p[16]:
+		if p[params+i]==0: return false
+	let effects=params+p[16]
+	for i in 0..<p[17]:
+		let at=effects+2*i
+		if not ct_cp_has(p:,a:,key: a.tail(p[at]).take(p[at+1]),start: states,count: p[14]): return false
+	let stmts=effects+2*p[17]
+	for i in 0..<p[18]:
+		if p[stmts+i]>4: return false
+	let reads=stmts+p[18]
+	for i in 0..<p[11]:
+		let at=23+4*i
+		if p[at+2]!=0: return false
+		if p[12]==0 or p[at+3]>=13 or p[at+3]==11: continue
+		if not ct_cp_has(p:,a:,key: a.tail(p[at]).take(p[at+1]),start: reads,count: p[19]): return false
+	return true
+
+@export_abi
+pub fn ct_components_candidate(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if ct_cp_declarations(p:,a:) and ct_cp_body(p:,a:): return 0x100000000
+	return 0

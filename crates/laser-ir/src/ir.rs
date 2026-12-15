@@ -284,6 +284,8 @@ pub enum IrStmt {
     FixedAsSlice {
         dst: LocalId,
         array: LocalId,
+        /// @ref LLP 0043.014#execution-and-proof — ordinal in the root record.
+        field: Option<u32>,
         writable: bool,
         span: Span,
     },
@@ -632,7 +634,8 @@ impl IrModule {
     }
 
     pub fn validate_record_slots(&self) -> Result<(), String> {
-        self.validate_k_matches()?;
+        crate::shared_records::validate(self)?;
+        self.validate_k_statements()?;
         let check = |ty| {
             if let Ty::Record(id) = ty {
                 if RecordDef::resolved(&self.records, id).is_none() {
@@ -659,8 +662,19 @@ impl IrModule {
     /// @ref LLP 0043.012#second-revision — typed K matches reach the same
     /// coverage and binding checks at the proof and emission boundaries.
     pub fn validate_k_matches(&self) -> Result<(), String> {
-        if !self.closed_calls || self.sums.is_empty() {
+        self.validate_k_statements()
+    }
+
+    /// @ref LLP 0043.014#execution-and-proof — recheck projections
+    /// before serializing proofs and before selecting compiled artifacts.
+    pub fn validate_k_statements(&self) -> Result<(), String> {
+        if !self.closed_calls {
             return Ok(());
+        }
+        for r in &self.records {
+            if r.has_fixed_field() && !r.natural_fixed_layout() {
+                return Err(format!("{}: invalid fixed record layout for {}",self.name,r.name));
+            }
         }
         for f in &self.functions {
             let invalid = || format!("{}: invalid K match in {}", self.name, f.name);
@@ -669,6 +683,14 @@ impl IrModule {
             while let Some(body) = work.pop() {
                 for stmt in body {
                     match stmt {
+                        IrStmt::FixedAsSlice { .. }
+                            if stmt.fixed_view_len(&f.locals, &self.records).is_none() =>
+                        {
+                            return Err(format!(
+                                "{}: invalid fixed field projection in {}",
+                                self.name, f.name
+                            ));
+                        }
                         IrStmt::If {
                             then_body,
                             else_body,

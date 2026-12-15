@@ -153,6 +153,8 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 | 43–46 | open a preview, set a row height, read its raw total, release it |
 | 47–49 | padding and gap fields, shared key presence, denoised height |
 | 50 | current sum-tree visits and successful membership rebuilds |
+| 52 | report work to a dedicated K observer or read its cumulative count |
+| fingerprint | borrow word storage for the ordered positions, rows, generations, both trees and read count |
 | format_error | required byte count, write IndexError text only when space suffices |
 
 The window shorthand supplies the viewport as both leads to operation
@@ -166,15 +168,15 @@ wire examples see [traces.rs](oracle/traces.rs). The [index call table](index/RE
 lists the exact arguments and answers.
 
 The Rust adapter retains a cache for borrowed key strings,
-converts statuses, invokes caller-supplied resolvers and aggregates
+converts statuses, invokes caller-supplied resolvers and holds a K observer for
 test-only counters per thread. Fingerprints format K projections in Rust.
 It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,799 lines and the index Rust adapter has 598. The
-session oracle has 6,270 lines and its adapter has 1,331 lines of Rust
-and 772 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 4,066 lines and the index Rust adapter has 624. The
+session oracle has 7,541 lines and its adapter has 1,586 lines of Rust
+and 980 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
@@ -1023,7 +1025,7 @@ earn no source coverage.
 | `Admitted::set_root_settings` | `cp_admitted_set_root_settings` | session |
 | `ActionHook` | `cp_action_hook dispatch` | session |
 | `ActionHook::markers` | `cp_action_hook_markers` | session |
-| `ActionHook::eval_marked` | `cp_action_hook_eval_marked` | session |
+| `ActionHook::eval_marked` | `cp_session_overrides` for the pending snapshot, host callback for the marked body | session |
 | `ActionHook::commit_concluded` | `cp_action_hook_commit_concluded` | session |
 | `Session::open_modal` | `CpSession.send` 6 | session |
 | `Session::set_action_hook` | `cp_session_set_action_hook` | session |

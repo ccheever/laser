@@ -24,3 +24,32 @@ def leaf(src, work):
         leaf[leaf.index('const HOOKS:'):leaf.index('#[cfg(test)]')],
         Path('oracle/hooks.rs').read_text(), '}',
     ])
+
+
+def visit(root):
+    import json
+    from pathlib import Path
+    src = root/'web/src'
+    v = (src/'visit_writes.rs').read_text()
+    schema = json.loads((root/'plan/tables/format.json').read_text())
+    op = ','.join(row['name'] for row in schema['opcodes'])
+    arities = ','.join(str(len(row['params'])+row.get('locale',False)) for row in schema['stdlib'])
+    return '\n'.join([
+        function(v, 'autofill'), Path('oracle/fields.rs').read_text(),
+        'mod graph {',
+        '#[derive(Clone, Copy, Eq, PartialEq)] #[repr(u8)] enum Opcode {'+op+'}',
+        'const ARITIES: &[usize] = &['+arities+'];',
+        Path('oracle/graph.rs').read_text(),
+        v[v.index('struct Graph {'):v.index('impl Graph {')],
+        'impl Graph {', v[v.index('    fn frame_at('):v.index('#[cfg(test)]')],
+        '}',
+    ])
+
+
+def validation(s):
+    from pathlib import Path
+    return '\n'.join([
+        'mod validators {',Path('oracle/derive.rs').read_text(),
+        s[s.index('    if !boot_ranges'):s.index('pub(crate) fn dependencies')],
+        function(s,'projected'), Path('oracle/derive_cases.rs').read_text(), '}'
+    ])

@@ -47,7 +47,14 @@ def assemble(root, work, selected=None):
     policy = [(root/'vendor/api'/(f+'.lsrk')).read_text() for f in api]
     policy.append((root/'payload/policy.lsrk').read_text())
     (work/'policy.lsrk').write_text('\n'.join(policy))
+    if selected is not None and 'archive' in selected:
+        # The isolated manifest check shares the original target diagnostics.
+        selected=set(selected)|{'payload'}
     graph=plan(root,selected)
+    if 'archive' in graph:
+        grants=['sha256','text','paths','codec']
+        (work/'gr_windows.lsrk').write_text('from "text.lsrk" import base_compare, base_validate\n'+'\n'.join(
+            (root/'vendor/grants'/(name+'.lsrk')).read_text() for name in grants))
     if 'transport' in graph and 'archive' not in graph:
         # The isolated transport check uses the same membership table
         # as the joined library without adding the full installer.
@@ -62,7 +69,7 @@ def assemble(root, work, selected=None):
             for line in f.read_text().splitlines():
                 if line.startswith('from "'):
                     name=line.split('"')[1]
-                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk') and not (root/'vendor/base'/name).is_file():
+                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk') and not (root/'vendor/base'/name).is_file():
                         raise ValueError(f"{group} must stage the dependency {name} in its join.order")
                     for symbol in line.split(' import ')[1].split(','):
                         if symbol.strip() not in imports[name]:imports[name].append(symbol.strip())

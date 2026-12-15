@@ -17,9 +17,9 @@ belong to chunks. No addition to types.lsrk is needed for these calls.
 
 The unchanged vendor/routing/bytes.lsrk is staged as routing_bytes.lsrk
 only for the isolated build. Resolve web_routing_select against the routing
-group in the combined unit. The pages root validator is unrelated to draft
-selection. It cannot replace static-page enumeration or the activation
-provider.
+group in the combined unit. Pages now supplies route proofs, enumeration
+helpers and head handling. The joined graph still lacks a settled
+activation with view and control spans.
 
 Regions needs three upstream interfaces before a complete split can run.
 Please publish the following in the owning groups or supply equivalents.

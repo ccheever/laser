@@ -1,0 +1,130 @@
+# CLI fix
+
+The invocation owns the input records, their ordered edits and the
+completion log. It borrows the original file names and record data for
+the whole call. An item keeps both the spelling and the resolved identity.
+A completed row retains the first spelling. Edits with the same identity
+and different outcomes must remain separate. Preserve record order even
+when the input has consequences nested below other records.
+
+| Rust | K | Lifetime and result |
+|---|---|---|
+| model::File, Reason, Written, Outcome, Asked, Item | xcli_f_item, xcli_f_word | Typed offsets into one read-only invocation loan. The file identity is an OS path. |
+| model::Row, rows, Counts, counts | xcli_f_group, xcli_fix_rows | One writable array holds the first item and ordered member indices for each file and outcome. |
+| model::without_edits, next, artifacts | xcli_f_remaining, xcli_f_next, xcli_f_artifacts | Keep references to records, commands and applied rows through publication. |
+| model::findings, result, text | xcli_f_findings, xcli_f_result, xcli_f_text | Derive the report from decided items. Discard short or failed output. |
+| replace::Failure, rename, rehearse, replace | xcli_fix_replace | Own the sibling name and output handle until rename, rehearsal or cleanup. The host performs the requested effect once. |
+| file::io_detail, decide | xcli_fix_file | Reject unsuitable metadata before reading. Own the plan and check the current revision again immediately before replacement. |
+| run | xcli_fix, xcli_fix_step | Hold the command, records, plans and completed outcomes until a complete result or refusal can be published. |
+
+This is the interface plan. Only the rows supported by evidence in
+the coverage ledger count as implemented. The four original test files
+remain Rust. All file effects in tests use private scratch directories.
+
+## First implementation
+
+The rows loan has a twelve-byte header followed by length-prefixed
+strings and offset lists. The first two words point to items and
+records. These are projections from trusted typed Rust values. K groups
+items by the full outcome and the components of the resolved Unix path.
+It builds one linked list per row in 5 + 4n writable words. An index
+back into the original loan preserves the first path and the identity
+of each member. The projections share the parser's byte writers.
+
+Run `./fix/check.sh` at the CLI root to recapture the model, compare
+all lists and check the stored vectors. Query zero projects everything.
+Queries one through four produce counts and row membership, JSON, text
+and artifacts respectively. A short output or work slice returns −1.
+Discard the unpublished result in full. Rust materializes foreign
+values and retains references to the original items. Queries five through seven give error records without edits, ordered next
+commands and findings. The third header word refers to optional
+producer arguments. K decides which original record, range, fix or
+outcome can be reused and supplies the bytes of new fields. The Rust
+adapter maps indices back to the original loans and constructs the
+foreign values. The host still owns all file operations.
+
+## Replacement
+
+The six writable u64 words passed to xcli_fix_replace hold the pending
+request, sibling attempt, accepted byte count, result, operand and first
+failed operation. Keep the name, initial revision and replacement bytes
+stable until completion. Start with zero state. Retry a short loan (−1)
+with the same reply. Discard the invocation on protocol error (−2).
+A terminal zero returns the status and leaves a consumed state.
+
+K chooses the sibling name, permissions, write offset and length, when
+to reread the original, and when to commit or discard the copy. The
+host keeps native handles and the original errors by operation. It
+performs exclusive creation, copy, owner change, permission changes,
+open, a single write, sync, close, read, the supplied finish action or
+unlink on request. A failed owner change is best effort. A failed
+cleanup cannot replace an earlier error. In a rehearsal the finish
+action unlinks the sibling. The test harness runs inside its temporary
+directory. It compares the untouched replacement module and the same
+six Rust tests linked with the K adapter on macOS.
+
+## File decisions
+
+xcli_fix_file accepts the edits for one resolved path. Its private
+typed input contains an edit count and, per edit, a revision and
+replacement count followed by pairs of u64 offsets and the replacement
+text. Counts and byte lengths use little-endian u32. All these edits
+have the same resolved name. Represent it once as an empty name while
+the diagnostic planner works. The invoking group retains each original
+spelling for the report.
+
+The six state words hold the pending operation, result length, outcome,
+reason, plan length and written byte count. K requests metadata and can
+stop before any read. After a read it builds a private diagnostic tree
+and calls the unchanged plan, publish and revision functions under
+catalog/vendor/diag. The planner writes a complete proposal before K
+requests replace or rehearse. The host supplies the native metadata
+handle and performs the effects. Keep the plan through completion.
+When the controller returns −1, grow the work loans, retain state and
+resubmit the current reply. No request has been issued. A terminal zero
+publishes a revision or a diagnostic detail and consumes the invocation.
+
+## Ordered decisions
+
+The schedule input is a typed diagnostic forest. K walks the unchanged
+operation crate's consequence links, then enumerates every edit in fix
+and file order. The output contains a parent and child index for each
+record followed by record, fix, file and applicability for each item.
+The caller holds all original records until publication. It can borrow
+the referenced fields without storing pointer identities in K.
+
+xcli_fix_identity first supplies the path for canonicalization. Feed back
+the returned OS bytes or a failed lookup. The latter drops redundant
+separator and dot components but retains parent parts. The current
+adapter uses Unix path bytes. xcli_fix_groups then owns a list per
+identity in first machine-applicable order. Each completion maps to
+every member of that list. A reader-only edit receives its own reason.
+K supplies both the group numbers and skipped details. The host carries
+out the ordered file calls and translates indices back to native fields.
+
+The adapter still decodes individual typed records and encodes
+Diagnostic trees for the operation interface. The JSON input boundary
+and the final conversion of a K result to serde_json::Value remain
+partial. Run ./fix/check.sh bench at the CLI root for file and order
+measurements in addition to the projections.
+
+## Reading records
+
+xcli_fix_read controls selection of stdin or a file, read sizes, retry,
+the 16 MiB limit and closing the file on either success or failure.
+The five u32 words are request, accepted byte count, next read size,
+failure and input kind. Start zeroed. Feed back reply 0 with the
+read count, 1 for missing, 2 for other I/O errors, 3 for interruption.
+After a successful full-size input one additional byte distinguishes
+EOF from refusal. K never requests a close on stdin.
+
+xcli_fix_records runs the base pull reader to completion, including
+trailing whitespace. It selects the last matching findings and receipt
+keys after unescaping them. An argv must be an array of strings. The
+eight result words are status, two source ranges, a point offset and
+its line and column. Discard all eight on −1 and grow the byte loan.
+xcli_fix_malformed supplies the location choice, exact text, expected
+input, remedy and actual value. The host still materializes the
+producer arguments and the selected values using serde_json. It
+validates Diagnostic and supplies serde's field error if that fails.
+No file is scheduled before the entire records input succeeds.

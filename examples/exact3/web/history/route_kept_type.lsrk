@@ -1,0 +1,132 @@
+// Type keys use the compact JSON array representation of a SHA-256
+// digest, never its hex spelling. Keep a digest by type index, since
+// shared subtrees do not consume the caller's depth budget twice.
+fn web_history_push_decimal(edit a: Arena[u8], value: u32) -> bool:
+	facets fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	let n=web_history_number(edit dst: digits.as_mut_slice(), pos: 0, x: value)
+	let view=digits.as_slice()
+	return web_history_store(edit buf: a, s: view.take(as_u32(n)))
+
+fn web_history_push_quote(edit a: Arena[u8], m: Slice[u32], data: Slice[u8], pos: u32) -> bool:
+	facets fuel
+	var draft: Arena[u8]=arena_new(0)
+	let count=m[pos+1]
+	let text=data.tail(m[pos])
+	var capacity=count
+	while true:
+		if capacity>0xffffffff-2: return false
+		capacity+=2
+		while draft.len<capacity:
+			if not draft.push(0): return false
+		var n: i64=0
+		if true:
+			let buf=draft.as_mut_slice()
+			n=base_quote(s: text.take(count), edit dst: buf)
+		if n>=0:
+			let view=draft.as_slice()
+			return web_history_store(edit buf: a, s: view.take(as_u32(n)))
+		if capacity>0x7ffffffe: return false
+		capacity=capacity*2
+	return false
+
+fn web_history_push_digest(edit a: Arena[u8], digest: Slice[u8]) -> bool:
+	facets fuel
+	if not a.push(91): return false
+	for i in 0..<32:
+		if i>0 and not a.push(44): return false
+		if not web_history_push_decimal(edit a:, value: as_u32(digest[i])): return false
+	return a.push(93)
+
+fn web_history_type_bytes(m: Slice[u32], data: Slice[u8], at: u32, cache: Slice[u8], edit a: Arena[u8]) -> bool:
+	facets fuel
+	if not a.push(91) or not web_history_push_decimal(edit a:, value: m[at]): return false
+	if not a.push(44) or not web_history_push_quote(edit a:, m:, data:, pos: at+1): return false
+	if not a.push(44): return false
+	if m[at+3]==0:
+		if not web_history_store(edit buf: a, s: b"null"): return false
+	else if not web_history_push_decimal(edit a:, value: m[at+3]): return false
+	if not a.push(44): return false
+	if m[at+4]==0:
+		if not web_history_store(edit buf: a, s: b"null"): return false
+	else:
+		let p=(m[at+4]-1)*32
+		if not web_history_push_digest(edit a:, digest: cache.tail(p)): return false
+	if not a.push(44) or not a.push(91): return false
+	for j in 0..<m[at+5]:
+		if j!=0 and not a.push(44): return false
+		let field=at+6+j*3
+		if not a.push(91) or not web_history_push_quote(edit a:, m:, data:, pos: field): return false
+		if not a.push(44) or not web_history_push_digest(edit a:, digest: cache.tail(m[field+2]*32)): return false
+		if not a.push(93): return false
+	return a.push(93) and a.push(93)
+
+// The DFS keeps only the type id and next child on the active path.
+// Rust checks the cache before applying the 64-level limit.
+@export_abi
+pub fn web_kept_type(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len<4 or m[0]>m.len-4 or m[0]>0x07ffffff or m[1]>=m[0]: return -3
+	if dst.len==0: return -1
+	var cache: Arena[u8]=arena_new(0)
+	var done: Arena[u8]=arena_new(0)
+	let count=m[0]
+	for i in 0..<count:
+		if not done.push(0): return -1
+		for j in 0..<32:
+			if not cache.push(0): return -1
+	let known=m[3+count]
+	if known>(m.len-4-count)/2: return -3
+	for i in 0..<known:
+		let key=m[4+count+i*2]
+		let pos=m[5+count+i*2]
+		if key>=count or pos>data.len or data.len-pos<32: return -3
+		for j in 0..<32: cache[key*32+j]=data[pos+j]
+		done[key]=1
+	var ids: FixedArray[u32,66]=fixed_new()
+	var steps: FixedArray[u32,66]=fixed_new()
+	ids[0]=m[1]
+	var depth: u32=0
+	while true:
+		let id=ids[depth]
+		if id>=count: return -3
+		if done.at(id)==0:
+			if depth>64 or m[2]>64-depth:
+				dst[0]=1
+				return web_history_add(edit dst:, pos: 1, s: b"kept state type exceeds 64 levels; simplify the state type")
+			let at=m[3+id]
+			if at>=m.len or m.len-at<6 or m[at+5]>(m.len-at-6)/3: return -3
+			let step=steps[depth]
+			if step<=m[at+5]:
+				steps[depth]=step+1
+				var child: u32=0
+				if step==0:
+					if not web_history_span(m:, at: at+1, data:): return -2
+					if m[at+4]==0: continue
+					child=m[at+4]-1
+				else:
+					let p=at+6+(step-1)*3
+					if not web_history_span(m:, at: p, data:): return -2
+					child=m[p+2]
+				depth+=1
+				ids[depth]=child
+				steps[depth]=0
+				continue
+			var a: Arena[u8]=arena_new(0)
+			if not web_history_type_bytes(m:, data:, at:, cache: cache.as_slice(), edit a:): return -1
+			if true:
+				let digests=cache.as_mut_slice()
+				if base_sha256(s: a.as_slice(), edit dst: digests.tail_mut(id*32))!=32: return -3
+			done[id]=1
+		if depth==0: break
+		depth-=1
+	dst[0]=0
+	let bytes=cache.as_slice()
+	let result=bytes.tail(m[1]*32)
+	var n=web_history_add(edit dst:, pos: 1, s: result.take(32))
+	for i in 0..<count:
+		if done.at(i)==0: continue
+		n=web_history_word(edit dst:, pos: n, x: i)
+		let row=bytes.tail(i*32)
+		n=web_history_add(edit dst:, pos: n, s: row.take(32))
+	return n

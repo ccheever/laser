@@ -1,0 +1,4 @@
+pub record gp_Contour:
+	start: u32
+	end: u32
+	closed: bool

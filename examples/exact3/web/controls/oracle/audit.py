@@ -25,3 +25,19 @@ def vendor(root):
         print(p,'matches base',version,flush=True)
     assert names
     return version,names
+
+def plans(work):
+    import json
+    expected={tuple(x):answer for _,x,answer in map(json.loads,Path('oracle/admit.jsonl').read_text().splitlines())}
+    seen=set()
+    calls=0
+    for name in ['assigned','private']:
+        for line in (work/(name+'.plans')).read_text().splitlines():
+            x,answer=json.loads(line)
+            key=tuple(x)
+            assert key in expected, (name,'not captured',x)
+            assert expected[key]==answer, (name,expected[key],answer)
+            seen.add(key)
+            calls+=1
+    assert seen==set(expected), len(set(expected)-seen)
+    return dict(calls=calls,distinct=len(seen))

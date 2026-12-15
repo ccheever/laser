@@ -9,7 +9,8 @@ with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/READ
 with [six rows](effects/coverage.csv), and [geometry](geometry/README.md)
 with [seven rows](geometry/coverage.csv). [Visibility](visibility/README.md)
 adds [nine rows](visibility/coverage.csv) and [models](models/README.md) adds
-[sixteen rows](models/coverage.csv). Every path has one writer.
+[sixteen rows](models/coverage.csv). The [animation group](animation/README.md) owns another
+[sixteen rows](animation/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
@@ -25,8 +26,13 @@ The adapter transports the renderer's socket matrices, pose caches,
 buffers and typed callbacks. K generates primitive, architectural and
 organic meshes from validated dimensions, profiles or sample callbacks.
 K also selects culling bounds and pane pipelines and packs model override rows.
-Six open groups cover 69 files. The renderer, GPU, scene, animation, streaming and
-asset owners still execute their original bodies in the integration.
+The model port includes catalogue checks, pool assignment, arrival,
+rigid part and stand-in updates, bounds, sockets and browser framing.
+The animation port checks bake layouts, pairs clocks, samples clips,
+composes poses, prepares weights and packs dirty ranges. The animation
+adapter lends owner and view storage and calls the typed
+renderer. Five open groups cover 53 files. Their Rust bodies and the
+external renderer, device and scene owners still run in integration.
 
 The directional shadow port fits up to three cascades, emits depth and
 sampling commands, builds WGSL and checks the filter guard. Rust forwards
@@ -130,7 +136,8 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./geometry/check.sh` | Compare vertex words, bounds, winding, sampled heights and ordered geometry |
 | `./visibility/check.sh` | Compare culling and placement decisions, pane pipelines and both shader variants |
-| `./models/check.sh` | Check model effects, catalogue admission, texture pools and the Wasm setup digest |
+| `./models/check.sh` | Check model effects, catalogue admission, texture pools, uploads, rigid sync and browser encoding |
+| `./animation/check.sh` | Replay clock intervals and palette byte ranges |
 | `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
 | `./effects/check.sh` | Compare glow owners, timelines, atmosphere values, shader edits, particle payloads and render requests |
@@ -172,10 +179,12 @@ and the sun implementation has 348. Local lights currently add 1,088.
 Effects currently add 922.
 Geometry currently adds 1,423.
 Visibility currently adds 101.
-Models currently adds 581.
-The root, sun, cluster, effects, geometry, visibility and models oracles outside the adapters contain 6,265
-Rust, 1,906 Python, 2,932 K and 14 JavaScript lines. The adapters contain
-4,002 Rust and 763 Python lines including templates and observers.
-The seven shell drivers have 59 lines. Scaffolding,
+Models currently adds 884.
+Animation currently adds 846.
+Sockets currently adds 393.
+The root, sun, cluster, effects, geometry, visibility, models, animation and sockets oracles outside the adapters contain 7,514
+Rust, 2,488 Python, 4,406 K and 14 JavaScript lines. The adapters contain
+5,576 Rust and 1,251 Python lines including templates and observers.
+The nine shell drivers have 73 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

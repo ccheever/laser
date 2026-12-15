@@ -1107,9 +1107,12 @@ dependencies = [
 name = "xtc-archive-oracle"
 version = "0.1.0"
 dependencies = [
+ "exact-grants",
  "exact-toolchain",
  "flate2",
+ "serde",
  "serde_json",
+ "tar",
 ]
 
 [[package]]

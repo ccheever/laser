@@ -20,15 +20,23 @@ fn save(name: &str, args: &[Expr]) {
     }).collect();
     println!("command\t{name}\t{}\t{}", keys.join(","), answer.join(","));
 }
+include!("controls.rs");
 fn main() {
+    controls();
+    evaluation_rows();
+    enum_bodies();
+    statement_fragments();
+    templates();
     shapes();
     plans();
+    record_read();
     functions();
     statements();
     private_assembly();
     statuses();
     pictures();
     static_cases();
+    damaged_constants();
     for data in [vec![], vec![0,1], vec![1], vec![3,4,5], vec![255], vec![2,1,0,0,0,255],
                  vec![6,255,255,255,255], vec![5;66], vec![0,0,0,0,0,0,0,240,127]] {
         let error=exact_plan::Value::from_bytes(&data).unwrap_err();
@@ -40,6 +48,10 @@ fn main() {
         let Stmt::Command{name,args,..}=&file.components[0].actions[0].body[0] else { panic!() };
         save(name,args);
     }
+    let span=Span::default();
+    let distractors:Vec<_>=["tItle","texT","Title","title","text"].into_iter().enumerate()
+        .map(|(i,name)|Expr::NamedArg(name.into(),Box::new(Expr::Number(i as f64,span)),span)).collect();
+    save("share",&distractors);
     let mut seed=1243u32;
     for (name, keys) in [
         ("scrollIntoView","block inline behavior row offset"), ("openWindow","reuse"),
@@ -88,15 +100,15 @@ fn shapes() {
     let s=Span::default();
     for event in [false,true] {
         for options in [false,true] {
-            for n in 0..=2 {
+            for n in 0..=3 {
                 let mut file=contract_syntax::parse("type R = { x: number }\ncomponent App\n  view\n    text \"ok\"\n").unwrap();
                 let fields=file.shapes[0].fields.clone();
-                file.shapes=["A","M__options","M__apple","M__android","N__apple","M__","M_apple","M__appleX","Z"]
+                file.shapes=["A","M__options","M__apple","M__android","N__apple","M__","M_apple","M__appleX","Z","N__options","M__applf","M_","M__optionsX","M__Options"]
                     .iter().map(|&name|ShapeDecl{name:name.into(),fields:vec![],span:s}).collect();
                 file.enums=["M__options","Result"].iter().map(|&name|EnumDecl{name:name.into(),variants:vec![],span:s}).collect();
                 file.modules=vec![ModuleDecl{name:"M".into(),declared:"M".into(),package:String::new(),
                     extension:String::new(),kind:if event {ModuleKind::Event} else {ModuleKind::Source},
-                    options:if options {fields} else {vec![]},words:["apple","android"].iter().take(n).map(|&p|
+                    options:if options {fields} else {vec![]},words:["apple","android",""].iter().take(n).map(|&p|
                         PlatformWords{platform:p.into(),package:String::new(),words:vec![]}).collect(),
                     answers:None,args:vec![],raised:String::new(),hold:0,budget:0,handler:None,live:false,
                     request:String::new(),sync:None,data_only:false,imported:false,view_only:false,
@@ -105,7 +117,7 @@ fn shapes() {
                 Lowerer(&mut trace).declare_shapes(&file).unwrap();
                 let all:Vec<_>=file.shapes.iter().map(|a|Ty::Record(a.name.clone()))
                     .chain(file.enums.iter().map(|a|Ty::TaggedEnum(a.name.clone()))).collect();
-                let expected:Vec<_>=trace.iter().map(|t|all.iter().position(|x|x==t).unwrap() as u32).collect();
+                let expected:Vec<_>=trace.iter().map(|t|u32::try_from(all.iter().position(|x|x==t).unwrap()).unwrap()).collect();
                 let (text,rows,mods,words)=projection::project(&file);
                 println!("shape\t{}\t{}\t{}\t{}\t{}\t{}",String::from_utf8(text).unwrap(),csv(&rows),csv(&mods),csv(&words),file.enums.len(),csv(&expected));
             }
@@ -118,7 +130,7 @@ fn project_expr(e:&Expr,plan:&exact_plan::Plan,rows:&mut Vec<u32>,edges:&mut Vec
     let mut push=|child:&Expr|kids.push(project_expr(child,plan,rows,edges));
     let (tag,lo,hi)=match e {
         Expr::Number(x,_) => (0,x.to_bits() as u32,(x.to_bits()>>32) as u32),
-        Expr::Str(s,_) => (1,plan.strings.iter().position(|t|t==s).unwrap() as u32,0),
+        Expr::Str(s,_) => (1,u32::try_from(plan.strings.iter().position(|t|t==s).unwrap()).unwrap(),0),
         Expr::Bool(x,_) => (3,u32::from(*x),0),
         Expr::None(_) => (4,0,0),
         Expr::List(items,_) => { for x in items {push(x)} (5,0,0) }
@@ -129,9 +141,9 @@ fn project_expr(e:&Expr,plan:&exact_plan::Plan,rows:&mut Vec<u32>,edges:&mut Vec
         other => panic!("unprojected {other:?}")
     };
     let id=rows.len()/5;
-    rows.extend([tag,edges.len() as u32,kids.len() as u32,lo,hi]);
+    rows.extend([tag,u32::try_from(edges.len()).expect("projection exceeds u32"),u32::try_from(kids.len()).expect("projection exceeds u32"),lo,hi]);
     edges.extend(kids);
-    id as u32
+    u32::try_from(id).expect("projection exceeds u32")
 }
 fn emit_tree(rows:&[u32], edges:&[u32], answer:&[u8]) {
     println!("tree\t{}\t{}\t{}",csv(rows),csv(edges),answer.iter().map(|b|format!("{b:02x}")).collect::<String>());
@@ -154,6 +166,18 @@ fn plans(){
         let file=contract_syntax::parse(&source).unwrap();
         let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
         let (plan,items)=contract_lower::compile_route_pages_plan(&checked).unwrap().unwrap();
+        let mut fields=vec![];
+        let mut text=String::new();
+        let mut spans=vec![];
+        for (i,row) in file.routes.as_ref().unwrap().rows.iter().enumerate(){
+            for f in &row.fields {
+                fields.extend([u32::try_from(i).expect("projection exceeds u32"),u32::try_from(text.len()).expect("projection exceeds u32"),u32::try_from(f.name.len()).expect("projection exceeds u32"),u32::from(contract_types::routes::is_external_pages_call(&f.value,&checked.types.shapes))]);
+                text.push_str(&f.name);
+                spans.push((row.name.clone(),row.pattern.clone(),f.span));
+            }
+        }
+        let ordinals:Vec<_>=items.iter().map(|it|u32::try_from(spans.iter().position(|(n,p,s)|*s==it.span && n==&it.route_name && p==&it.pattern).unwrap()).unwrap()).collect();
+        println!("route\t{text}\t{}\t{}",csv(&fields),csv(&ordinals));
         let mut rows=vec![]; let mut edges=vec![];
         let field=file.routes.as_ref().unwrap().rows[1].fields.iter().find(|f|f.name=="pages").unwrap();
         project_expr(&field.value,&plan,&mut rows,&mut edges);
@@ -192,9 +216,9 @@ fn static_cases() {
                 Opcode::Bool=>r.u8().unwrap() as u64,
                 Opcode::Str=>{
                     let s=plan.str(exact_plan::StrId(r.u32().unwrap()));
-                    let off=text.len() as u64;
+                    let off=u64::from(u32::try_from(text.len()).unwrap());
                     text.extend(s.as_bytes());
-                    ((s.len() as u64)<<32)|off
+                    (u64::from(u32::try_from(s.len()).unwrap())<<32)|off
                 }
                 Opcode::List=>r.u32().unwrap() as u64,
                 Opcode::Record=>{
@@ -263,6 +287,12 @@ fn functions() {
 fn private_assembly() {
     use exact_plan::{asm::Asm, DerivesId, Opcode, Stdlib, StrId};
     let mut a=Asm::new();
+    a.load_item(65535);
+    emit_tree(&[7,0,0,65535,7],&[],&a.finish());
+    let mut a=Asm::new();
+    a.str(StrId(14));
+    emit_tree(&[1,0,0,14,0,27,0,1,2,0],&[0],&a.finish());
+    let mut a=Asm::new();
     a.load_derive(DerivesId(92));
     emit_tree(&[7,0,0,92,1],&[],&a.finish());
     let mut a=Asm::new();
@@ -321,5 +351,118 @@ fn pictures() {
             Err(err)=>{assert_eq!(err.id,"lower-share-picture","{err:?}"); 1}
         };
         println!("picture\t{id}\t{want}\t{result}");
+    }
+}
+
+// Hand-built checked inputs exercise failures hidden by front-end validation.
+fn damaged_constants(){
+    for (t,literal,bad,kind,who,reason) in [
+        ("number","1",&[255][..],1,"datum","UnknownValueTag(255)"),
+        ("number","1",&[6,0,0,0,0],3,"number",""),
+        ("Foo","Foo(x=1)",&[7,0,0,0,0],4,"Foo",""),
+    ] {
+        let source=format!("type Foo = {{ x: number }}\ndata datum: {t} = {literal}\nassert datum === datum\ncomponent App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap();
+        let mut checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+        checked.types.shapes.static_data.get_mut("datum").unwrap().1=bad.into();
+        let errors=contract_lower::compile_assert_plan(&checked).err().unwrap();
+        assert_eq!(errors.len(),1);
+        let e=&errors[0];
+        assert_eq!(e.id,if kind==4 {"lower-data-shape"} else {"lower-data-value"});
+        println!("data_message\t{kind}\t{who}\t{reason}\t{}",e.message);
+    }
+}
+
+fn record_read(){
+    let file=contract_syntax::parse("type Pair = { x: number; y: number }\nassert Pair(y=2, x=1).y === 2\ncomponent App:\n  view:\n    text \"ok\"\n").unwrap();
+    let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+    let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+    let bytes=plan.code(items[0].lhs);
+    assert_eq!(bytes[18],exact_plan::Opcode::Record as u8);
+    let ty=u32::from_le_bytes(bytes[19..23].try_into().unwrap());
+    emit_tree(&[0,0,0,0,0x3ff00000,0,0,0,0,0x40000000,17,0,2,ty,0,8,2,1,1,0],&[0,1,2],bytes);
+}
+
+fn evaluation_rows(){
+    for lines in ["","assert true\n","assert 1 === 2\n","assert 1 === 2\nassert true\nassert 3 === 4\n"] {
+        let source=format!("{lines}component App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap();
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+        let rows=file.asserts();
+        let flags:Vec<_>=rows.iter().map(|r|u32::from(r.rhs.is_some())).collect();
+        let mut observed=vec![];
+        let result=contract_lower::compile_assert_plan(&checked).unwrap();
+        if let Some((_,items))=result {
+            for item in items {
+                let index=rows.iter().position(|r|r.span==item.span).unwrap();
+                observed.extend([u32::try_from(index).expect("projection exceeds u32"),u32::from(item.rhs.is_some())]);
+            }
+        }else{assert!(rows.is_empty())}
+        println!("evaluation\t{}\t{}\t{}",csv(&flags),observed.len()/2,csv(&observed));
+    }
+}
+
+fn enum_bodies(){
+    for (which,expr) in ["Choice.One(7)","Choice.Empty","match Choice.One(7) { case One(saved) => saved, case Empty => 0 }"].iter().enumerate(){
+        let source=format!("enum Choice = One(value: number) | Empty\nassert {expr} === {expr}\ncomponent App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap_or_else(|e|panic!("{expr} {e:?}"));
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap_or_else(|e|panic!("{expr} {e:?}"));
+        let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+        let code=plan.code(items[0].lhs);
+        let tag=plan.strings.iter().position(|s|s==if which==1 {"Empty"}else{"One"}).unwrap();
+        let ty=u32::from_le_bytes(code[15..19].try_into().unwrap());
+        println!("enum_case\t{which}\t{tag}\t{ty}\t{}",hex(code));
+    }
+}
+
+fn statement_fragments(){
+    use exact_plan::{asm::Asm,Opcode,SlotsId,ResourcesId,MutationsId,StrId};
+    for (kind,a,b,n) in [(33,11,0,0),(34,42,0,0),(34,12,0,65535),(35,87,19,3),
+                         (36,7,0,0),(37,7,1,0),(38,7,0,0),(38,7,1,0)]{
+        let mut asm=Asm::new();
+        asm.number(23.5);
+        let base=asm.position();
+        match kind {
+            33=>{asm.store_slot(SlotsId(a));}
+            34=>{asm.command(StrId(a),n);}
+            35=>{asm.send(MutationsId(a),StrId(b),n);}
+            36=>{asm.refresh(ResourcesId(a));}
+            37=>{asm.op(Opcode::MoreResource,&[exact_plan::asm::Arg::Idx(a)]);}
+            38 if b==0=>{
+                let done=asm.label();
+                asm.failed_resource(ResourcesId(a)).jump_if_false(done).refresh(ResourcesId(a)).jump(done).place(done);
+            }
+            38=>{asm.op(Opcode::RetryResource,&[exact_plan::asm::Arg::Idx(a)]);}
+            _=>unreachable!()
+        }
+        let bytes=asm.finish();
+        println!("fragment\t{kind}\t{a}\t{b}\t{n}\t{base}\t{}",hex(&bytes[base as usize..bytes.len()-1]));
+    }
+}
+
+fn templates(){
+    for expr in ["`x=${42}`","`é${0.0000001} // ${42}`","`s=${\"a\"}.`","`v=${1.25}`"] {
+        let source=format!("assert {expr} === {expr}\ncomponent App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap_or_else(|e|panic!("{expr} {e:?}"));
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+        let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+        let Expr::Template(parts,_)=&file.asserts()[0].lhs else {panic!("{expr}")};
+        let mut rows=vec![];
+        let mut text=vec![];
+        for part in parts {
+            use contract_syntax::TemplatePart;
+            match part {
+                TemplatePart::Text(s)|TemplatePart::Expr(Expr::Str(s,_))=>{
+                    rows.extend([u32::from(matches!(part,TemplatePart::Expr(_))),u32::try_from(text.len()).expect("projection exceeds u32"),u32::try_from(s.len()).expect("projection exceeds u32")]);
+                    text.extend_from_slice(s.as_bytes());
+                }
+                TemplatePart::Expr(Expr::Number(n,_))=>rows.extend([2,n.to_bits() as u32,(n.to_bits()>>32) as u32]),
+                _=>panic!("{part:?}"),
+            }
+        }
+        let code=plan.code(items[0].lhs);
+        assert_eq!(code.len(),6,"{expr} {code:?}");
+        let id=exact_plan::StrId(u32::from_le_bytes(code[1..5].try_into().unwrap()));
+        println!("template\t{}\t{}\t{}",csv(&rows),hex(&text),hex(plan.str(id).as_bytes()));
     }
 }

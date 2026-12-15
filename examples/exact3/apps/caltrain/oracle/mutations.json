@@ -1,7 +1,7 @@
 [
  ["return 390","return 391"],["return 844","return 845"],["i==2: return 16","i==2: return 17"],
- ["advance=size*0.5","advance=size*0.6"],["if b==10:","if b==11:"],["chars==per","chars>per"],
- ["size*1.25","size*1.5"],["size*0.75","size*0.7"],["if b<128:","if b<255:"],
+ ["half: f32=0.5","half: f32=0.6"],["if b==10:","if b==11:"],["chars==per","chars>per"],
+ ["leading: f32=1.25","leading: f32=1.5"],["baseline: f32=0.75","baseline: f32=0.7"],["if b<128:","if b<255:"],
  ["if op==2: next=2","if op==2: next=3"],["req==2: next=3","req==2: next=0"],
  ["result<=1","result<1"],["state[3]-=1","state[3]-=0"],["state[2]+=as_u64(count)","state[2]+=1"],
  ["next=11","next=0"],["if op==5: next=10","if op==5: next=0"],["next=5","next=4"],

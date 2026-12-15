@@ -1,0 +1,230 @@
+fn gr_ucd_row(cp: u32) -> u32:
+	facets no_gc, fuel
+	let data=gr_UCD
+	var lo: u32=0
+	var hi=data.len/12
+	while lo+1<hi:
+		let mid=(lo+hi)/2
+		if data.read_u32_le(mid*12)<=cp:
+			lo=mid
+		else:
+			hi=mid
+	return lo*12
+
+fn gr_props(cp: u32) -> u32:
+	facets no_gc, fuel
+	let data=gr_UCD
+	return data.read_u32_le(gr_ucd_row(cp)+8)
+
+fn gr_compose(a,b: u32) -> u32:
+	facets no_gc, fuel
+	if a>=4352 and a<4371 and b>=4449 and b<4470: return 44032+((a-4352)*21+b-4449)*28
+	if a>=44032 and a<55204 and (a-44032)%28==0 and b>4519 and b<4547: return a+b-4519
+	let data=gr_COMPOSE
+	var lo: u32=0
+	var hi=data.len/12
+	while lo<hi:
+		let mid=(lo+hi)/2
+		let x=data.read_u32_le(mid*12)
+		let y=data.read_u32_le(mid*12+4)
+		if x==a and y==b: return data.read_u32_le(mid*12+8)
+		if x<a or (x==a and y<b):
+			lo=mid+1
+		else:
+			hi=mid
+	return 0
+
+// Canonically order non-starters as they arrive. A scalar may expand to
+// several code points. Keep the combining class with its scalar.
+fn gr_order_point(edit points: Slice[u32],n,x: u32) -> u32:
+	facets no_gc, fuel
+	if n>=points.len: return gr_NONE
+	var cc: u32=0
+	if x>=128: cc=gr_props(x)&255
+	var i=n
+	while cc!=0 and i>0 and (points[i-1]>>24)>cc:
+		points[i]=points[i-1]
+		i-=1
+	points[i]=x|(cc<<24)
+	return n+1
+
+fn gr_nfc(edit points: Slice[u32],n: u32) -> u32:
+	facets no_gc, fuel
+	var written: u32=0
+	var starter: u32=0
+	var last: u32=0
+	for i in 0..<n:
+		let cp=points[i]&16777215
+		let cc=points[i]>>24
+		if written!=0 and (last==0 or last<cc) and cp>=128:
+			let pair=gr_compose(a: points[starter],b: cp)
+			if pair!=0:
+				points[starter]=pair
+				continue
+		if cc==0: starter=written
+		points[written]=cp
+		written+=1
+		last=cc
+	return written
+
+fn gr_map_points(s: Slice[u8],edit points: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let index=gr_UCD
+	let mapping=gr_EXPANSION
+	var p: u32=0
+	var n: u32=0
+	while p<s.len:
+		let next=base_scalar(s:,at: p)
+		let x=as_u32(next)
+		if x==gr_NONE: return gr_NONE
+		p=as_u32(next>>32)
+		if x<128:
+			n=gr_order_point(edit points:,n:,x: as_u32(gr_lower(as_u8(x))))
+			continue
+		let offset=index.read_u32_le(gr_ucd_row(x)+4)
+		if offset==1: return gr_NONE
+		if offset==2: continue
+		if offset==0:
+			n=gr_order_point(edit points:,n:,x:)
+		else:
+			let pos=(offset-3)*4
+			let count=mapping.read_u32_le(pos)
+			for k in 0..<count:
+				let part=mapping.read_u32_le(pos+4+k*4)
+				n=gr_order_point(edit points:,n:,x: part)
+	if n==gr_NONE: return gr_NONE
+	return gr_nfc(edit points:,n:)
+
+fn gr_joining(label: Slice[u32],i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return false
+	if (gr_props(label[i-1])&512)!=0: return true
+	if label[i]==8205: return false
+	var left=i
+	var ok=false
+	while left>0:
+		left-=1
+		let props=gr_props(label[left])
+		if (props&1024)!=0: continue
+		ok=(props&2048)!=0
+		break
+	if not ok: return false
+	for k in i+1..<label.len:
+		let props=gr_props(label[k])
+		if (props&1024)==0: return (props&4096)!=0
+	return false
+
+// Bits 1 and 2 track a domain-wide bidi trigger and any failed label.
+// Only reject a bidi failure once the complete hostname has been read.
+fn gr_context(label: Slice[u32],encoded: bool) -> u32:
+	facets no_gc, fuel
+	if label.len==0: return 0
+	let first=gr_props(label[0])
+	if (first&256)!=0 or label.len>1000: return 4
+	var status: u32=0
+	if (first&262144)==0: status=2
+	var middle: u32=4194304
+	var last: u32=1048576
+	if (first&16384)!=0:
+		middle=2097152
+		last=524288
+	var end=first
+	var numbers: u32=0
+	for i in 0..<label.len:
+		let x=label[i]
+		let f=gr_props(x)
+		if encoded and ((f&8388608)!=0 or x==46 or x==65533): return 4
+		if (x==8204 or x==8205) and not gr_joining(label:,i:): return 4
+		if (f&8192)!=0: status=status|1
+		if (f&32768)==0: end=f
+		if (f&middle)==0: status=status|2
+		numbers=numbers|(f&196608)
+	if numbers==196608 or (end&last)==0: status=status|2
+	return status
+
+// The 1000 scalar encoding limit applies only to non-ASCII labels.
+// For longer labels map one input scalar at a time into caller storage.
+// If the mapping is entirely ASCII no cross-scalar composition is possible.
+fn gr_long_ascii(s: Slice[u8],edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var single: FixedArray[u32,32]=fixed_new()
+	var p: u32=0
+	var n=at
+	while p<s.len:
+		if s[p]<128:
+			if n>=dst.len: return gr_NONE
+			dst[n]=gr_lower(s[p])
+			n+=1
+			p+=1
+		else:
+			let scalar=base_scalar(s:,at: p)
+			if as_u32(scalar)==gr_NONE: return gr_NONE
+			let end=as_u32(scalar>>32)
+			let count=gr_map_points(s: s.tail(p).take(end-p),edit points: single.as_mut_slice())
+			if count==gr_NONE or count>dst.len-n: return gr_NONE
+			for k in 0..<count:
+				if single[k]>=128: return gr_NONE
+				dst[n]=as_u8(single[k])
+				n+=1
+			p=end
+	return n
+
+fn gr_ascii_context(label: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let len=label.len
+	if len==0: return 0
+	if not gr_alpha(label[0]): return 2
+	for k in 0..<len:
+		let props=gr_props(as_u32(label[k]))
+		if (props&2097152)==0 or (k+1==len and (props&524288)==0): return 2
+	return 0
+
+fn gr_normalize_host(host: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var points: FixedArray[u32,4000]=fixed_new()
+	var p: u32=0
+	var n: u32=0
+	var bidi: u32=0
+	while p<host.len:
+		let len=gr_find(s: host.tail(p),c: 46)
+		let label=host.tail(p).take(len)
+		// Mapping can erase or introduce any part of the ACE prefix
+		// and can expand the payload. Decode only the mapped spelling.
+		var size=gr_map_points(s: label,edit points: points.as_mut_slice())
+		let begin=n
+		if size>1000:
+			n=gr_long_ascii(s: label,edit dst:,at: begin)
+		else:
+			let count=size
+			for k in 0..<count:
+				n=gr_utf8_put(edit dst:,p: n,cp: points[k])
+		if n==gr_NONE: return gr_NONE
+		let ace=gr_starts(s: dst.tail(begin).take(n-begin),p: b"xn--")
+		if ace:
+			size=gr_puny_payload(s: dst.tail(begin+4).take(n-begin-4),edit points: points.as_mut_slice())
+			if size==gr_NONE or not gr_already_nfc(points.as_slice().take(size)): return gr_NONE
+		var check: u32=0
+		if size>1000:
+			check=gr_ascii_context(dst.tail(begin).take(n-begin))
+		else:
+			check=gr_context(label: points.as_slice().take(size),encoded: ace)
+		if check==4: return gr_NONE
+		bidi=bidi|check
+		p+=len
+		if p<host.len:
+			n=gr_put(edit dst:,p: n,s: b".")
+			if n==gr_NONE: return gr_NONE
+			p+=1
+	if bidi==3: return gr_NONE
+	return n
+
+fn gr_already_nfc(s: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var ordered: FixedArray[u32,1000]=fixed_new()
+	if s.len>ordered.len: return false
+	for i in 0..<s.len:
+		let n=gr_order_point(edit points: ordered.as_mut_slice(),n: i,x: s[i])
+	if gr_nfc(edit points: ordered.as_mut_slice(),n: s.len)!=s.len: return false
+	for i in 0..<s.len:
+		if ordered[i]!=s[i]: return false
+	return true

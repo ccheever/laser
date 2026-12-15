@@ -22,7 +22,7 @@ def run(*cmd, cwd=build, expect=True):
     return result.stdout
 
 def sources():
-    return "\n".join(Path(p).read_text() for p in Path("sources.order").read_text().split())
+    return "\n".join(Path(p).read_text() for p in Path("sources.order").read_text().split() if not p.startswith("vendor/"))
 
 def compile_k():
     global stage
@@ -55,11 +55,9 @@ def reference():
     return run("./wake")
 
 def replay(vectors):
-    body = ["@export_abi","pub fn test_ses_carrier_wake() -> bool:"]
-    for row in vectors.splitlines():
-        s,op,a,b,r = row.split()
-        body.append(f"\tif ses_carrier_wake(flags: {s}, op: {op}, signal: {a}, queued: {b})!={r}: return false")
-    return "\n".join(body)+"\n\treturn true\n"
+    # Used by the lead's runpy renderer.
+    import runpy
+    return runpy.run_path("oracle/render.py")["wake_tests"](vectors)
 
 def suite():
     global stage
@@ -72,7 +70,7 @@ def suite():
     if sys.argv[1:]==["record"]: path.write_text(v)
     assert path.read_text()==v
     stage["wake_vectors"]=len(v.splitlines())
-    from generate import trace_tests
+    from render import replay
     src=(tree/"session/src/carried.rs").read_text()
     (build/"body.rs").write_text(src[src.index("/// Development observation"):src.index("    /// Open a hostless")]+"}\n")
     shutil.copy("oracle/trace.rs",build)
@@ -82,7 +80,7 @@ def suite():
     if sys.argv[1:]==["record"]: path.write_text(trace)
     assert trace==path.read_text()
     stage["events"]=len(trace.splitlines())-trace.count("#")
-    code=sources()+"\n"+replay(v)+trace_tests(trace)+Path("oracle/startup_tests.lsrk").read_text()
+    code=sources()+"\n"+replay()
     (build/"tests.lsrk").write_text(code)
     result=json.loads(run(laser,"test","tests.lsrk","--pilot-fuel","200000000","--json"))
     assert result["ok"] and result["passed"]==code.count("pub fn test_")
@@ -96,15 +94,27 @@ def suite():
     valid,invalid=map(int,run("./compare").split())
     stage["generated"]=dict(valid=valid,invalid=invalid)
     assert valid+invalid==1000000
-    (build/"seed.lsrk").write_text(code.replace("state&7","state&3"))
-    assert json.loads(run(laser,"test","seed.lsrk","--pilot-fuel","200000000","--json",expect=False))["failed"]>0
-    stage["rejected"]=["post twice"]
+    stage["rejected"]=[]
+    # Use compact deterministic traces for the seeds. The two large storm
+    # cases exercise queue pressure once per arm above.
+    import re
+    compact=re.sub(r"@export_abi\npub fn test_ses_carrier_trace_(6|7)\(\) -> bool:\n\treturn ses_c_trace\([^\n]*\)\n","",code)
+    for i,line in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
+        label,old,new=line.split("\t")
+        assert code.count(old)==1,(label,code.count(old))
+        filename=f"seed_{i}.lsrk"
+        (build/filename).write_text(compact.replace(old,new))
+        result=json.loads(run(laser,"test",filename,"--pilot-fuel","200000000","--json",expect=False))
+        assert result["failed"]>0 and not result["fuel_exhausted"],label
+        stage["rejected"].append(label)
+    from adapter.probe import probe
+    stage["adapter_skips"]=probe(tree,build,run)
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
     compile_k()
-    if sys.argv[1:]!=["build"]: suite()
-    if not sys.argv[1:]:
+    if sys.argv[1:] not in (["build"],["pipe"]): suite()
+    if not sys.argv[1:] or sys.argv[1:]==["pipe"]:
         from adapter.integration import integrated
         # The test-only unmatched seed lives outside the product module.
         overlay=build/"adapter"
@@ -113,4 +123,8 @@ if __name__=="__main__":
             shutil.copy(build/f,overlay)
         (overlay/"channel.lsrk").write_text(sources()+"\n"+Path("oracle/seed_hook.lsrk").read_text())
         run(laser,"build","channel.lsrk","--lean","--release","--emit-abi",".","--static-lib","libcarrier.a",cwd=overlay)
-        if not integrated(tree,overlay,evidence): raise SystemExit(1)
+        if sys.argv[1:]:
+            from adapter.pipe import run as run_pipe
+            run_pipe(tree,overlay,build.parent)
+        elif not integrated(tree,overlay,evidence):
+            raise SystemExit(1)

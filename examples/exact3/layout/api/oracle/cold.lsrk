@@ -1,0 +1,172 @@
+fn test_la_session_cold_serial() -> u32:
+	facets fuel
+	var job=la_layout_job_new(session: 55, generation: 7, tree: 8, arena: 9)
+	let _=la_layout_job_start(edit job:)
+	var c=la_cold_context_new(leaf_memos: 7, prev: la_job_none(), recording: true, serial: 39)
+	var serial: u64=0xffffffffffffffff
+	let measure=la_session_cold_begin(job:, edit c:, edit serial:, layout: false)
+	if measure.result!=0 or not measure.done or serial!=0xffffffffffffffff: return 1
+	let layout=la_session_cold_begin(job:, edit c:, edit serial:, layout: true)
+	if layout.result!=1 or not layout.done or serial!=1: return 2
+	return 0
+
+fn test_la_session_cold_drain() -> u32:
+	facets fuel
+	var job=la_layout_job_new(session: 55, generation: 7, tree: 8, arena: 9)
+	let _=la_layout_job_start(edit job:)
+	var c=la_cold_context_new(leaf_memos: 7, prev: la_job_none(), recording: true, serial: 39)
+	let node=LaNodeKey(index: 1, generation: 7)
+	let parent=LaNodeKey(index: 2, generation: 7)
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var fifo: FixedArray[u64, 4]=fixed_new()
+	var spaces: FixedArray[u64, 512]=fixed_new()
+	var exclusions: FixedArray[u64, 512]=fixed_new()
+	var breaks: FixedArray[u64, 512]=fixed_new()
+	var spec: FixedArray[u64, 37]=fixed_new()
+	var record_rows: FixedArray[u64, 8]=fixed_new()
+	var marks: FixedArray[u64, 3]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var saved: FixedArray[u64, 74]=fixed_new()
+	var row: FixedArray[u64, 74]=fixed_new()
+	var live=false
+	var used: u32=0
+	var cache: FixedArray[u64, 132]=fixed_new()
+	var children: FixedArray[u32, 1]=fixed_new()
+	spec[1]=3
+	var t=la_layout_job_begin_txn(m: spec.as_slice(), calculations: 0)
+	spec[1]=0
+	let input=la_graph_input(data: spec.as_slice(), at: 0)
+	let m=la_space_interner_intern_hashed_try(edit a: spaces.as_mut_slice(), value: la_space_read(spec.as_slice()), hash: 17)
+	let b=la_break_interner_intern_try(edit a: breaks.as_mut_slice(), data: spec.as_slice().take(1))
+	if m.status!=0 or b.status!=0: return 1
+	spec[32]=1
+	spec[33]=as_u64(b.id)
+	let s=la_space_interner_intern_hashed_try(edit a: spaces.as_mut_slice(), value: la_space_read(spec.as_slice()), hash: 29)
+	if s.status!=0 or s.id==m.id: return 2
+	let bp=la_intern_id(a: breaks.as_slice(), id: b.id)
+	let mp=la_intern_id(a: spaces.as_slice(), id: m.id)
+	let sp=la_intern_id(a: spaces.as_slice(), id: s.id)
+	var f=la_graph_blank()
+	f.node=node
+	f.key=LaFragmentKey(space: s.id, epoch: 0x100000001)
+	if la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: children.as_slice().take(0), reserved: true)!=0: return 3
+	let obs=LaColdObs(parent:, parent_solver: LA_SOLVER_BLOCK, parent_run: 89, child: node, child_solver: LA_SOLVER_BLOCK, child_run: LaOptionalRevision(present: true, value: 79), fragment: 0, space: s.id, ineligible: false, measure_unconstrained_block: true, has_intrinsic_sizes: true, intrinsic_sizes: LaMinMaxSizes(min_content: 12, max_content: 20))
+	if not la_cold_context_record_obs(edit c:, edit rows: record_rows.as_mut_slice(), obs:): return 4
+	if not la_cold_context_record_bookmark(edit c:, edit data: marks.as_mut_slice(), key: node, fragment: 0, serial: 79): return 5
+	let snapshot=LaJobObservation(parent_epoch: 45, display: LA_DISPLAY_BLOCK, position: 0, bookmark: la_job_none(), bookmark_run: 0, isolated: la_job_none(), isolated_run: 0, journal: false)
+	var serial: u64=12
+	c.last_serial=34
+	var d=la_session_cold_begin(job:, edit c:, edit serial:, layout: true)
+	if serial!=39 or d.result!=34 or c.last_serial!=0: return 6
+	var stale=job
+	stale.generation=8
+	if la_session_cold_poll(d:, job: stale, c:, staged: record_rows.as_slice())!=0: return 7
+	if la_session_cold_poll(d:, job:, c:, staged: record_rows.as_slice().take(7))!=0: return 8
+	if la_session_cold_cache(edit d:, job:, c:, staged: record_rows.as_slice(), node: parent, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: cache.as_mut_slice()): return 9
+	if la_session_cold_cache(edit d:, job:, c:, staged: record_rows.as_slice(), node:, edit slots: slots.as_mut_slice(), rows: rows.as_slice().take(25), edit fifo: fifo.as_mut_slice(), edit data: cache.as_mut_slice()): return 10
+	if slots[7]!=1 or d.after!=0: return 11
+	if not la_session_cold_cache(edit d:, job:, c:, staged: record_rows.as_slice(), node:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: cache.as_mut_slice()): return 12
+	if cache[1]!=f.key.epoch or slots[7]!=2: return 13
+	if la_session_cold_end(edit d:, job:, edit c:, staged: record_rows.as_slice()): return 14
+	if la_session_cold_observe(edit d:, job:, edit c:, edit serial:, staged: record_rows.as_slice(), action: 4, node:, snapshot:, leaf: true, input:, measure: m.id, edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: exclusions.as_mut_slice(), edit breaks: breaks.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 15
+	if la_session_cold_observe(edit d:, job:, edit c:, edit serial:, staged: record_rows.as_slice(), action: 2, node:, snapshot:, leaf: true, input:, measure: m.id, edit t:, edit log: log.as_mut_slice().take_mut(15), edit saved: saved.as_mut_slice(), edit used:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: exclusions.as_mut_slice(), edit breaks: breaks.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 16
+	if live or t.undo!=0 or d.after!=1: return 17
+	if not la_session_cold_observe(edit d:, job:, edit c:, edit serial:, staged: record_rows.as_slice(), action: 2, node:, snapshot:, leaf: true, input:, measure: m.id, edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: exclusions.as_mut_slice(), edit breaks: breaks.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 18
+	if t.undo!=1 or log[0]!=LA_TXN_OBS or used!=0 or not live: return 19
+	if row[1]!=la_tree_pack(parent) or row[2]!=45 or row[3]!=89 or row[10]!=1 or row[15]!=2: return 20
+	if row[23]!=((as_u64(12)<<32)|20) or slots[7]!=2: return 21
+	if not la_session_cold_observe(edit d:, job:, edit c:, edit serial:, staged: record_rows.as_slice(), action: 3, node:, snapshot:, leaf: true, input:, measure: m.id, edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: exclusions.as_mut_slice(), edit breaks: breaks.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 22
+	if row[10]!=2 or row[25]!=1 or row[26]!=as_u64(m.id) or slots[7]!=3 or spaces[mp+1]!=2: return 23
+	breaks[bp+1]=0xffffffffffffffff
+	if la_session_cold_observe(edit d:, job:, edit c:, edit serial:, staged: record_rows.as_slice(), action: 4, node:, snapshot:, leaf: true, input:, measure: m.id, edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: exclusions.as_mut_slice(), edit breaks: breaks.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 24
+	if d.after!=3 or row[10]!=2 or row[13]!=0 or slots[7]!=3 or spaces[sp+1]!=1 or c.drained!=0: return 25
+	breaks[bp+1]=1
+	if not la_session_cold_observe(edit d:, job:, edit c:, edit serial:, staged: record_rows.as_slice(), action: 4, node:, snapshot:, leaf: true, input:, measure: m.id, edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: exclusions.as_mut_slice(), edit breaks: breaks.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 26
+	if row[10]!=3 or row[35]!=0 or row[36]!=as_u64(s.id) or row[4]!=79 or row[13]!=LA_OBS_SOME: return 27
+	if slots[7]!=5 or spaces[sp+1]!=2 or breaks[bp+1]!=2 or t.undo!=1: return 28
+	if c.leaves!=1 or c.drained!=1 or d.index!=1 or d.after!=0: return 29
+	var keys: FixedArray[u64, 8]=fixed_new()
+	var data: FixedArray[u64, 6]=fixed_new()
+	var count: u32=0
+	var retired=la_session_new_mark(fragment: 0, serial: 0)
+	if la_session_cold_end(edit d:, job:, edit c:, staged: record_rows.as_slice()): return 30
+	if la_session_cold_mark(edit d:, job:, c:, staged: record_rows.as_slice(), marks: marks.as_slice().take(2), edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used: count, edit retired:): return 31
+	if not la_session_cold_mark(edit d:, job:, c:, staged: record_rows.as_slice(), marks: marks.as_slice(), edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used: count, edit retired:): return 32
+	if count!=1 or data[0]!=la_tree_pack(node) or data[2]!=79 or slots[7]!=5: return 33
+	if not la_session_cold_end(edit d:, job:, edit c:, staged: record_rows.as_slice()): return 34
+	if not d.done or c.records!=0 or c.bookmarks!=0: return 35
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: node, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit: false): return 36
+	if live or t.undo!=0 or slots[7]!=2 or spaces[mp+1]!=1 or spaces[sp+1]!=1 or fifo[0]!=1: return 37
+	return 0
+
+fn test_la_session_cold_retry() -> u32:
+	facets fuel
+	var job=la_layout_job_new(session: 55, generation: 7, tree: 8, arena: 9)
+	let _=la_layout_job_start(edit job:)
+	let node=LaNodeKey(index: 1, generation: 7)
+	let parent=LaNodeKey(index: 2, generation: 7)
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var fifo: FixedArray[u64, 4]=fixed_new()
+	var spaces: FixedArray[u64, 512]=fixed_new()
+	var exclusions: FixedArray[u64, 512]=fixed_new()
+	var breaks: FixedArray[u64, 512]=fixed_new()
+	var spec: FixedArray[u64, 37]=fixed_new()
+	var record_rows: FixedArray[u64, 8]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var saved: FixedArray[u64, 74]=fixed_new()
+	var row: FixedArray[u64, 74]=fixed_new()
+	var live=false
+	var used: u32=0
+	spec[1]=3
+	var t=la_layout_job_begin_txn(m: spec.as_slice(), calculations: 0)
+	spec[1]=0
+	let input=la_graph_input(data: spec.as_slice(), at: 0)
+	let m=la_space_interner_intern_hashed_try(edit a: spaces.as_mut_slice(), value: la_space_read(spec.as_slice()), hash: 17)
+	let b=la_break_interner_intern_try(edit a: breaks.as_mut_slice(), data: spec.as_slice().take(1))
+	if m.status!=0 or b.status!=0: return 1
+	spec[32]=1
+	spec[33]=as_u64(b.id)
+	let s=la_space_interner_intern_hashed_try(edit a: spaces.as_mut_slice(), value: la_space_read(spec.as_slice()), hash: 29)
+	if s.status!=0 or s.id==m.id: return 2
+	let bp=la_intern_id(a: breaks.as_slice(), id: b.id)
+	let mp=la_intern_id(a: spaces.as_slice(), id: m.id)
+	let sp=la_intern_id(a: spaces.as_slice(), id: s.id)
+
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=0: return 3
+	var serial: u64=39
+	for i in 0..<3:
+		// Record once outside a transaction, replay with a new header,
+		// then replace the space and force a failed edge reservation.
+		t.active=i!=0
+		var c=la_cold_context_new(leaf_memos: 7, prev: la_job_none(), recording: true, serial:)
+		var offer=m.id
+		if i==2: offer=s.id
+		let obs=LaColdObs(parent:, parent_solver: LA_SOLVER_BLOCK, parent_run: 89+as_u64(i), child: node, child_solver: LA_SOLVER_BLOCK, child_run: LaOptionalRevision(present: false, value: 79), fragment: 0, space: offer, ineligible: false, measure_unconstrained_block: false, has_intrinsic_sizes: false, intrinsic_sizes: LaMinMaxSizes(min_content: 12, max_content: 20))
+		let snapshot=LaJobObservation(parent_epoch: 45+as_u64(i), display: LA_DISPLAY_BLOCK, position: 0, bookmark: la_job_none(), bookmark_run: 0, isolated: la_job_none(), isolated_run: 0, journal: false)
+		if not la_cold_context_record_obs(edit c:, edit rows: record_rows.as_mut_slice(), obs:): return 4
+		c.last_serial=34
+		var d=la_session_cold_begin(job:, edit c:, edit serial:, layout: true)
+		if i==1:
+			if la_session_cold_observe(edit d:, job:, edit c:, edit serial:, staged: record_rows.as_slice(), action: 4, node:, snapshot:, leaf: false, input:, measure: m.id, edit t:, edit log: log.as_mut_slice().take_mut(15), edit saved: saved.as_mut_slice(), edit used:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: exclusions.as_mut_slice(), edit breaks: breaks.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 5
+			if t.undo!=0 or row[2]!=45 or row[3]!=89 or d.index!=0: return 6
+		if i==2:
+			breaks[bp+1]=0xffffffffffffffff
+			if la_session_cold_observe(edit d:, job:, edit c:, edit serial:, staged: record_rows.as_slice(), action: 4, node:, snapshot:, leaf: false, input:, measure: m.id, edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: exclusions.as_mut_slice(), edit breaks: breaks.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 7
+			if t.undo!=1 or log[0]!=LA_TXN_OBS or used!=1 or saved[2]!=45 or saved[3]!=89: return 8
+			if row[2]!=45 or row[3]!=89 or row[16]!=as_u64(m.id) or d.index!=0 or c.drained!=0: return 9
+			if spaces[mp+1]!=3 or spaces[sp+1]!=1 or slots[7]!=5 or serial!=40 or fifo[0]!=0: return 10
+			breaks[bp+1]=1
+		if not la_session_cold_observe(edit d:, job:, edit c:, edit serial:, staged: record_rows.as_slice(), action: 4, node:, snapshot:, leaf: false, input:, measure: m.id, edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: exclusions.as_mut_slice(), edit breaks: breaks.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 11
+		if not live or row[2]!=45+as_u64(i) or row[3]!=89+as_u64(i) or row[16]!=as_u64(offer): return 12
+		if c.drained!=1 or c.leaves!=0 or not la_session_cold_end(edit d:, job:, edit c:, staged: record_rows.as_slice()): return 13
+		if i==1:
+			if t.undo!=1 or log[0]!=LA_TXN_HEADER or log[3]!=45 or log[4]!=89 or used!=0 or slots[7]!=3: return 14
+		if i==2:
+			if used!=1 or t.undo!=1 or slots[7]!=5 or spaces[mp+1]!=2 or spaces[sp+1]!=2 or breaks[bp+1]!=2: return 15
+		if i!=0:
+			if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: node, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit: false): return 16
+		if t.undo!=0 or used!=0 or not live or row[2]!=45 or row[3]!=89 or row[16]!=as_u64(m.id): return 17
+		if slots[7]!=3 or spaces[mp+1]!=2 or spaces[sp+1]!=1 or serial!=40: return 18
+	if fifo[0]!=1 or breaks[bp+1]!=2: return 19
+	return 0

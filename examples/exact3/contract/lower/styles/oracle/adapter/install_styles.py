@@ -21,7 +21,7 @@ def install_styles(lower, tag_data):
     shutil.copyfile(here/'decor_table.rs',lower/'lower_decor_k.rs')
     shutil.copyfile(here/'paint.rs',lower/'lower_paint_k.rs')
     shutil.copyfile(here/'class_cover.rs',lower/'lower_cover_k.rs')
-    shutil.copyfile(here/'class_index.rs',lower/'lower_index_k.rs')
+    (lower/'lower_index_k.rs').write_text((here/'class_index.rs').read_text()+'\n'+(here/'class_store.rs').read_text())
     shutil.copyfile(here/'class_check.rs',lower/'lower_check_k.rs')
     shutil.copyfile(here/'class_merge.rs',lower/'lower_merge_k.rs')
     shutil.copyfile(here/'class_pairs.rs',lower/'lower_pairs_k.rs')
@@ -29,9 +29,9 @@ def install_styles(lower, tag_data):
     shutil.copyfile(here/'absolute.rs',lower/'lower_absolute_k.rs')
     shutil.copyfile(here/'class_projection.rs',lower/'lower_projection_k.rs')
     shutil.copyfile(here/'class_defaults.rs',lower/'lower_class_k.rs')
-    shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
-    shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
-    shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
+    (lower/'lower_style_k.rs').write_text((here/'helpers.rs').read_text()+'\n'+(here/'border.rs').read_text())
+    (lower/'lower_computed_k.rs').write_text('use crate::lower_fold_graph::Roots;\n'+(here/'computed.rs').read_text())
+    (lower/'lower_fold_graph.rs').write_text((here/'fold_graph.rs').read_text()+'\n'+(here/'fold_link.rs').read_text())
     shutil.copyfile(here/'choices.rs',lower/'lower_choice_k.rs')
     lib=lower/'lib.rs'
     old="pub decorations: BTreeMap<String, serde_json::Value>,"
@@ -40,7 +40,22 @@ def install_styles(lower, tag_data):
     old="pub(crate) atoms: BTreeMap<String, atoms::Declared>,"
     assert lib.read_text().count(old)==1
     lib.write_text(lib.read_text().replace(old,"pub(crate) atoms: atoms::AtomRegistry,"))
+    old="pub styles: BTreeMap<String, Vec<Attr>>,\n    omitted_styles: BTreeMap<String, Vec<Attr>>,"
+    assert lib.read_text().count(old)==1
+    lib.write_text(lib.read_text().replace(old,"pub styles: lower_index_k::Classes,"))
+    selection=lower/'selection.rs'
+    old="styles: &BTreeMap<String, Vec<Attr>>"
+    assert selection.read_text().count(old)==2
+    selection.write_text(selection.read_text().replace(old,"styles: &crate::lower_index_k::Classes"))
+    nodes=lower/'nodes.rs'
+    text=nodes.read_text().replace('!self.omitted_styles.is_empty()', 'self.styles.has_omissions()')
+    text=text.replace('self.omitted_styles.get(name)', 'self.styles.omitted(name)')
+    assert 'omitted_styles' not in text
+    nodes.write_text(text)
     for source in [lib,lower/'asserts.rs']:
+        text=source.read_text().replace('styles: BTreeMap::new(),\n        omitted_styles: BTreeMap::new(),','styles: Default::default(),')
+        assert 'omitted_styles' not in text
+        source.write_text(text)
         source.write_text(source.read_text().replace("decorations: BTreeMap::new(),", "decorations: Default::default(),").replace("atoms: BTreeMap::new(),","atoms: Default::default(),"))
     with (lower/'lib.rs').open('a') as file:
         file.write('\nmod lower_choice_k;\n')
@@ -111,13 +126,8 @@ def install_styles(lower, tag_data):
 ''' + text[end:]
             start=text.index('            if omitted.is_empty()',start)
             end=text.index('\n        }\n    }',start)
-            text=text[:start]+'''            let (insert,error)=crate::lower_index_k::publish(s,row[1],omitted.len());
-            if insert {
-                self.omitted_styles.insert(s.name.clone(),omitted);
-            } else {
-                self.omitted_styles.remove(&s.name);
-            }
-            self.styles.insert(s.name.clone(),kept);
+            text=text[:start]+'''            let (action,error)=crate::lower_index_k::publish(s,row[1],omitted.len());
+            self.styles.store(&s.name,action,kept,omitted);
             if let Some(e)=error { self.errors.push(e); }''' + text[end:]
             start=text.index('    let Some(c) = attrs.iter().find(', text.index('fn rows_mapped'))
             sides=text.index('            // Resolve the side defaults',start)
@@ -213,6 +223,18 @@ def install_styles(lower, tag_data):
 def shorthand_bridge(text, tag_data):
     # Static Rust storage for the slices returned by rows. K chooses the
     # ordered wire IDs on each call. No lookup by input key is done here.
+    start=text.index('pub(crate) fn component(')
+    end=text.index('/// `scroll-timeline:',start)
+    text=text[:start]+(here/'component.rs').read_text()+'\n'+text[end:]
+    start=text.index('const FONT_LONGHANDS:')
+    end=text.index('/// `text-box` (',start)
+    text=text[:start]+text[end:]
+    start=text.index("impl Lowerer<'_> {")
+    end=text.index('/// Native interaction limits',start)
+    text=text[:start]+(here/'shorthand_bind.rs').read_text()+'\n'+text[end:]
+    start=text.index('pub fn style_values(')
+    end=text.index('/// A computed value that builds',start)
+    text=text[:start]+(here/'style_values.rs').read_text()+'\n'+text[end:]
     text=replace(text,'fn template_words(', '    crate::lower_style_k::template_words(parts, span)')
     text=replace(text,'fn sides(', '    crate::lower_style_k::sides(name, value)')
     text=replace(text,"fn computed_list<'e>(", "    crate::lower_style_k::computed_list(name, value, body)")
@@ -225,9 +247,19 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn check_text_box(', '    crate::lower_style_k::check_text_box(tag, parent_tag, attrs)')
     text=replace(text,'fn columns(', '    crate::lower_style_k::columns(text, span)')
     text=replace(text,'fn columns_longhand(', '    crate::lower_style_k::columns_longhand(name, text, span)')
+    text=replace(text,'fn border(','    crate::lower_style_k::border(name, text, span)')
     text=replace(text,'fn decoration(', '    crate::lower_style_k::decoration(text, span)')
     text=replace(text,'fn font(', '    crate::lower_style_k::font(text, span)')
     text=replace(text,'fn font_clear(', '    crate::lower_style_k::font_clear(text)')
+    # Rust borrows this constant outside the shorthand module too.
+    # Convert the same K row bytes used by cl_values_four_sided.
+    source=(group.parent/'values/style_syntax.lsrk').read_text()
+    pairs=ast.literal_eval(re.search(r'^const CL_VALUES_PAIRS: Slice\[u8\]=(.+)$',source,re.M)[1])
+    assert len(pairs)==14
+    items=[f'[StyleId::ALL[{a}],StyleId::ALL[{b}]]' for a,b in zip(pairs[::2],pairs[1::2])]
+    begin=text.index('pub(crate) const PAIRS:')
+    end=text.index('\n];',begin)+3
+    text=text[:begin]+'pub(crate) const PAIRS: [[StyleId; 2]; 7] = ['+','.join(items)+'];'+text[end:]
     choices=[]
     while tag_data:
         family,k=tag_data[:2]
