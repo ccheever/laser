@@ -1,0 +1,7 @@
+@export_abi
+pub fn test_gd_hex16() -> bool:
+	var b: FixedArray[u8, 16]=fixed_new()
+	if gd_hex16(edit dst: b.as_mut_slice(), n: 0)!=16: return false
+	if not b.eq_at(0,b"0000000000000000"): return false
+	if gd_hex16(edit dst: b.as_mut_slice(), n: 0x0123456789abcdef)!=16: return false
+	return b.eq_at(0,b"0123456789abcdef")

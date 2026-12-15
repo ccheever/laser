@@ -1,0 +1,12 @@
+@export_abi
+pub fn gd_hex16(edit dst: Slice[u8], n: u64) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if dst.len<16: return 0
+	for i in 0..<16:
+		let shift: u32=60-%(4*%i)
+		let digit=as_u8((n>>shift)&15)
+		var ch: u8=digit+%48
+		if digit>9: ch=digit+%87
+		dst[i]=ch
+	return 16
