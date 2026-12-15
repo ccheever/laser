@@ -1269,3 +1269,22 @@ AssertionError
 
 Keep this guard. Rerun on the same pair throughout. No shared
 type change is needed.
+
+## 18:38 UTC merge at 513a16a27
+
+### History
+
+The 13:18 adapter no longer fails the hierarchy source audit.
+Core passed 887 cases with 19 ignored. Drift passed 16. The
+run also passed 13 edge cases, 165 three-arm replays and all 26
+physics calls. Its receipt used this mixed compiler pair.
+
+```text
+compiler 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+The digest is for 91ed8193. Please check the inherited revision
+against the installed pair when using the shared compiler, both
+before running and before writing the receipt. The lead collector
+already refuses a mismatched pin or digest on current snapshots.
