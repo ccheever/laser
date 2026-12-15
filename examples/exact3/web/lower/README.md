@@ -41,6 +41,7 @@ group. No local Rust checkout is needed for the K-only paths.
 | Command | Scope |
 |---|---|
 | `./check.sh k` | Lean builds and test replay with committed vectors |
+| `./check.sh joined` | Lead join, native and Wasm Lean builds and Wasm runtime checks |
 | `./check.sh seeds` | K replay and hand-selected faults |
 | `./check.sh mutations` | Sample each production source with kmutate |
 | `./check.sh stock` | Unmodified routes control |
@@ -138,3 +139,13 @@ arbitrary parameter expressions still need the expression owner.
 lower in the shared build. The join copy of digest differs from base
 006 only in indentation. The harness checks its expanded bytes against
 the unchanged vendor before every build.
+
+
+## Scaffolding
+
+Outside the adapter, oracle has 302 lines of Rust, 679 of Python, 16
+of Node and 571 of K tests and fixtures. The adapter adds 106 lines of
+Rust and 12 lines of Python. The Python integration driver includes
+the source substitution snippets for capture, reuse and choice evidence.
+Counts exclude generated bindings, data, recorded logs and dependencies.
+None of this code counts toward Rust source coverage.
