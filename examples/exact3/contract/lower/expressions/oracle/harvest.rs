@@ -25,6 +25,7 @@ fn main() {
     controls();
     evaluation_rows();
     enum_bodies();
+    statement_fragments();
     shapes();
     plans();
     record_read();
@@ -404,5 +405,30 @@ fn enum_bodies(){
         let tag=plan.strings.iter().position(|s|s==if which==1 {"Empty"}else{"One"}).unwrap();
         let ty=u32::from_le_bytes(code[15..19].try_into().unwrap());
         println!("enum_case\t{which}\t{tag}\t{ty}\t{}",hex(code));
+    }
+}
+
+fn statement_fragments(){
+    use exact_plan::{asm::Asm,Opcode,SlotsId,ResourcesId,MutationsId,StrId};
+    for (kind,a,b,n) in [(33,11,0,0),(34,42,0,0),(34,12,0,65535),(35,87,19,3),
+                         (36,7,0,0),(37,7,1,0),(38,7,0,0),(38,7,1,0)]{
+        let mut asm=Asm::new();
+        asm.number(23.5);
+        let base=asm.position();
+        match kind {
+            33=>{asm.store_slot(SlotsId(a));}
+            34=>{asm.command(StrId(a),n);}
+            35=>{asm.send(MutationsId(a),StrId(b),n);}
+            36=>{asm.refresh(ResourcesId(a));}
+            37=>{asm.op(Opcode::MoreResource,&[exact_plan::asm::Arg::Idx(a)]);}
+            38 if b==0=>{
+                let done=asm.label();
+                asm.failed_resource(ResourcesId(a)).jump_if_false(done).refresh(ResourcesId(a)).jump(done).place(done);
+            }
+            38=>{asm.op(Opcode::RetryResource,&[exact_plan::asm::Arg::Idx(a)]);}
+            _=>unreachable!()
+        }
+        let bytes=asm.finish();
+        println!("fragment\t{kind}\t{a}\t{b}\t{n}\t{base}\t{}",hex(&bytes[base as usize..bytes.len()-1]));
     }
 }

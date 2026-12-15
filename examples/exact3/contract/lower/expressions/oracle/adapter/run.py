@@ -104,16 +104,7 @@ def widen(lower):
     replace(lower/'error.rs','    let at = *locals;', '\nuse std::collections::HashSet;',part('local'))
     replace(lower/'expr.rs','pub(crate) fn field_operand(',None,part('limits'))
     replace(lower/'expr.rs','    let mut overrides: Vec<Option<&Expr>>','        match (named, base)',part('overrides'))
-    replace(lower/'stmts.rs','                *pc |= u64::from(action.0)', '\n            }',
-            '                *pc = cl_ffi::cl_expressions_write_pc(action.0,*pc as u32).unwrap();')
-    replace(lower/'stmts.rs','    crate::operand(count, span, |most| {',None,'''
-    u16::try_from(cl_ffi::cl_expressions_arguments(count as u64).unwrap()).map_err(|_| LowerError {
-        id: crate::OPERAND_LIMIT,
-        message: format!("this passes {count} arguments, past the 65535 one instruction carries: pass a record or a list instead"),
-        span,
-    })
-}
-''')
+    (lower/'stmts.rs').write_text(part('stmts')+part('pictures'))
     shutil.copy(here/'tagged_enums.rs',lower/'tagged_enums.rs')
     path=lower/'asserts.rs'
     replace(path,'    let asserts = checked.file.asserts();','/// One compiled pure route',"""
@@ -173,4 +164,3 @@ impl Asm {
             .replace('static_data_derives: BTreeMap::new()', 'static_data_derives: Vec::new()'))
     replace(lower/'expr.rs','    if name == "failed" || name == "failure" {',
             '    if contract_types::records::is_record_call(name, &l.types.shapes) {',part('status'))
-    replace(lower/'stmts.rs','fn share_pictures(', 'pub(crate) fn canvas_targets(',part('pictures'))

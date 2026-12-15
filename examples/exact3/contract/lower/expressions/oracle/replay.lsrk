@@ -656,3 +656,117 @@ pub fn test_cl_expressions_enum_requests() -> bool:
   if cl_expr_variant_plan(names: b"Onetwo", variant: b"two", fields: rows.as_slice().take(4), argc: 1, edit pairs: pairs.as_mut_slice())!=6: return false
   if pairs[1]!=CL_NONE or pairs[3]!=CL_NONE or pairs[5]!=0: return false
   return cl_expr_variant_plan(names: b"Onetwo", variant: b"Two", fields: rows.as_slice().take(4), argc: 1, edit pairs: pairs.as_mut_slice().take_mut(5))==CL_NONE
+
+fn cl_expressions_fragment_check(kind, a, b, n, pc: u32, expected: Slice[u8]) -> bool:
+  facets fuel
+  var code: FixedArray[u8,20]=fixed_new()
+  let short=cl_expr_statement_bytes(kind:, a:, b:, argc: n, pc:, edit code: code.as_mut_slice().take_mut(expected.len-1))
+  if short!=CL_NONE: return false
+  let wrote=cl_expr_statement_bytes(kind:, a:, b:, argc: n, pc:, edit code: code.as_mut_slice().take_mut(expected.len))
+  return wrote==expected.len and cl_same(a: code.as_slice().take(wrote), b: expected)
+
+pub fn test_cl_expressions_statement_commands() -> bool:
+  facets fuel
+  var ids: FixedArray[u32,2]=fixed_new()
+  var events: FixedArray[u64,14]=fixed_new()
+  ids[1]=CL_NONE
+  if cl_expr_command_plan(name: b"observe", argc: 2, origin: false, canvas: false, fields: ids.as_slice(), edit events: events.as_mut_slice())!=5: return false
+  if events[0]!=0xb00000000 or events[1]!=0xc00000000 or events[2]!=0xd00000000 or events[3]!=0xe00000000 or events[4]!=0xa00000004: return false
+  if cl_expr_command_plan(name: b"observeAttributes", argc: 1, origin: false, canvas: false, fields: ids.as_slice(), edit events: events.as_mut_slice())!=3: return false
+  if cl_expr_command_plan(name: b"share", argc: 2, origin: true, canvas: false, fields: ids.as_slice(), edit events: events.as_mut_slice())!=1 or events[0]!=0x100000000: return false
+  if cl_expr_command_plan(name: b"postMessage", argc: 2, origin: false, canvas: false, fields: ids.as_slice(), edit events: events.as_mut_slice())!=5 or events[3]!=0x900000000: return false
+  if cl_expr_command_plan(name: b"postMessage", argc: 2, origin: false, canvas: true, fields: ids.as_slice(), edit events: events.as_mut_slice())!=4 or events[3]!=0xaffffffff: return false
+  for i in 0..<6:
+    let n=cl_expr_command_plan(name: b"sendGameMessage", argc: i, origin: false, canvas: false, fields: ids.as_slice(), edit events: events.as_mut_slice())
+    if i<3:
+      if n!=1 or events[0]!=0xf00000000: return false
+    else:
+      if events[2]!=0x1100000002: return false
+      if i==4 and (n!=5 or events[3]!=0x1200000003): return false
+      if i!=4 and n!=4: return false
+      if (events[n-1]==0x1300000004)!=(i==3): return false
+  return true
+
+pub fn test_cl_expressions_enum_stale() -> bool:
+  var f: FixedArray[u32,3]=fixed_new()
+  f[0]=8
+  f[2]=2
+  if cl_expr_match_step(edit frame: f.as_mut_slice(), arms: 1, bindings: 1, outcome: false, inferred: true, unified: false)!=0: return false
+  f[0]=19
+  return cl_expr_match_step(edit frame: f.as_mut_slice(), arms: 1, bindings: 1, outcome: false, inferred: true, unified: false)==0
+
+pub fn test_cl_expressions_statement_send() -> bool:
+  facets fuel
+  var events: FixedArray[u64,9]=fixed_new()
+  if cl_expr_send_plan(argc: 2, params: 1, activity: true, edit events: events.as_mut_slice())!=8: return false
+  if events[0]!=0x100000000 or events[1]!=0x200000000 or events[2]!=0x300000000: return false
+  if events[3]!=0x100000001 or events[4]!=0x300000001 or events[5]!=0x400000000 or events[6]!=0x500000000 or events[7]!=0x600000003: return false
+  if cl_expr_send_plan(argc: 2, params: 1, activity: false, edit events: events.as_mut_slice())!=5 or events[4]!=0x600000002: return false
+  if cl_expr_send_plan(argc: 2, params: 2, activity: true, edit events: events.as_mut_slice().take_mut(8))!=CL_NONE: return false
+  var ids: FixedArray[u32,2]=fixed_new()
+  ids[1]=CL_NONE
+  var bytes: FixedArray[u8,12]=fixed_new()
+  if cl_expr_activity_descriptor(ids: ids.as_slice(), edit text: bytes.as_mut_slice().take_mut(11))!=CL_NONE: return false
+  if cl_expr_activity_descriptor(ids: ids.as_slice(), edit text: bytes.as_mut_slice())!=12: return false
+  if not cl_same(a: bytes.as_slice(), b: b"0,4294967295"): return false
+  if not cl_expr_activity(b"startActivity") or not cl_expr_activity(b"updateActivity") or not cl_expr_activity(b"endActivity"): return false
+  if cl_expr_activity(b"EndActivity"): return false
+  if cl_expr_command_target(name: b"setLocale", package: b"local/")!=1 or cl_expr_command_target(name: b"setLocale", package: b"local")!=3: return false
+  return cl_expr_command_target(name: b"other", package: b"Local/") ==2
+
+pub fn test_cl_expressions_statement_block() -> bool:
+  var c: FixedArray[u32,2]=fixed_new()
+  if cl_expr_block_next(edit cursor: c.as_mut_slice(), count: 3, tag: 32, named: false, read: false)!=0x100000000: return false
+  if cl_expr_block_next(edit cursor: c.as_mut_slice(), count: 3, tag: 34, named: true, read: false)!=0x300000001: return false
+  if cl_expr_block_next(edit cursor: c.as_mut_slice(), count: 3, tag: 34, named: true, read: true)!=0x200000002: return false
+  if cl_expr_block_next(edit cursor: c.as_mut_slice(), count: 3, tag: 0, named: false, read: false)!=0x400000000: return false
+  if cl_expr_block_next(edit cursor: c.as_mut_slice(), count: 3, tag: 0, named: false, read: false)!=0x400000000: return false
+  return cl_expr_block_next(edit cursor: c.as_mut_slice(), count: 3, tag: 0, named: false, read: false)==0x500000000
+
+pub fn test_cl_expressions_statement_services() -> bool:
+  facets fuel
+  var ids: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  var ops: FixedArray[u64,12]=fixed_new()
+  ids[3]=7
+  if cl_expressions_slot_named(slots: ids.as_slice(), mutations: ids.as_slice(), mutation: true, index: 3)!=7: return false
+  if cl_expressions_slot_named(slots: ids.as_slice(), mutations: ids.as_slice(), mutation: true, index: 4)!=CL_NONE: return false
+  if cl_expressions_slot_named(slots: ids.as_slice(), mutations: ids.as_slice(), mutation: false, index: 4)!=CL_NONE: return false
+  if cl_expressions_arguments(65535)!=65535 or cl_expressions_arguments(65536)!=CL_NONE: return false
+  if cl_expressions_canvas_targets(attrs: ids.as_slice().take(3), canvas: 0, surface: 0, edit targets: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_expr_command_plan(name: b"share", argc: 2, origin: false, canvas: false, fields: ids.as_slice(), edit events: ops.as_mut_slice())!=CL_NONE: return false
+  if cl_expr_command_plan(name: b"share", argc: 2, origin: false, canvas: false, fields: ids.as_slice().take(0), edit events: ops.as_mut_slice().take_mut(9))!=CL_NONE: return false
+  if not cl_expr_reads_write(site: ids.as_slice(), reads: ids.as_slice()): return false
+  if cl_expr_reads_write(site: ids.as_slice(), reads: ids.as_slice().take(0)): return false
+  if cl_expr_action_step(step: 3, origin: true, sites: false)!=5 or cl_expr_action_step(step: 3, origin: true, sites: true)!=4: return false
+  if cl_expr_action_step(step: 2, origin: true, sites: false)!=3 or cl_expr_action_step(step: 4, origin: false, sites: false)!=5: return false
+  if cl_expr_action_step(step: 0, origin: true, sites: false)!=1 or cl_expr_action_step(step: 0, origin: false, sites: true)!=2: return false
+  for i in 0..<7:
+    if cl_expr_receiver(mode: 1, step: i)!=i+1: return false
+    if cl_expr_receiver(mode: 0, step: i)!=0: return false
+  if cl_expr_receiver(mode: 1, step: 7)!=0 or cl_expr_receiver(mode: 2, step: 0)!=7: return false
+  return cl_expr_receiver(mode: 2, step: 7)==0
+
+pub fn test_cl_expressions_picture_boundaries() -> bool:
+  facets fuel
+  var node: FixedArray[u32,4]=fixed_new()
+  var attr: FixedArray[u32,4]=fixed_new()
+  var files: FixedArray[u32,4]=fixed_new()
+  var slots: FixedArray[u64,4]=fixed_new()
+  let text=b"idAfiles!B"
+  node[3]=1
+  attr[1]=2
+  attr[2]=2
+  attr[3]=1
+  files[0]=3
+  files[1]=5
+  files[2]=8
+  files[3]=2
+  if cl_expressions_share_pictures(text:, nodes: node.as_slice(), attrs: attr.as_slice(), files: files.as_slice(), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_expressions_share_pictures(text:, nodes: node.as_slice(), attrs: attr.as_slice(), files: files.as_slice(), edit slots: slots.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_expressions_share_pictures(text:, nodes: node.as_slice(), attrs: attr.as_slice(), files: files.as_slice(), edit slots: slots.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_expressions_share_pictures(text:, nodes: node.as_slice().take(3), attrs: attr.as_slice(), files: files.as_slice(), edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  if cl_expressions_share_pictures(text:, nodes: node.as_slice(), attrs: attr.as_slice().take(3), files: files.as_slice(), edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  if cl_expressions_share_pictures(text:, nodes: node.as_slice(), attrs: attr.as_slice(), files: files.as_slice().take(3), edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  node[0]=CL_NONE
+  return cl_expressions_share_pictures(text:, nodes: node.as_slice(), attrs: attr.as_slice(), files: files.as_slice(), edit slots: slots.as_mut_slice())==0

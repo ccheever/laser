@@ -1,2 +1,4 @@
 file	line	was	became	reason
 shape_types.lsrk	24	>	>=	At equality the second disjunct sees zero bytes remaining, fewer than the two required underscores. Both conditions skip.
+tagged_enums.lsrk	88	>	>=	Phase 19 is also explicitly refused at the bottom of this function with no intervening state change.
+tagged_enums.lsrk	141	<	<=	When argc equals n the added assignment writes n back unchanged.

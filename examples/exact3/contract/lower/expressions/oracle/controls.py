@@ -31,6 +31,23 @@ fn controls(){
     for call in ["a","aa","ab","ba",""] {
         assert_eq!(cl_ffi::cl_expr_eval_named(b"aaaab",&[1,3,5],call.as_bytes()).unwrap(),names.contains(&call));
     }
+    assert!(cl_ffi::cl_expr_activity(b"startActivity").unwrap());
+    let mut events=[0;9];
+    assert_eq!(cl_ffi::cl_expr_send_plan(2,1,true,&mut events).unwrap(),8);
+    assert_eq!(events[7],0x600000003);
+    let mut descriptor=[0;32];
+    let length=cl_ffi::cl_expr_activity_descriptor(&[4,21,3],&mut descriptor).unwrap();
+    assert_eq!(&descriptor[..length as usize],b"4,21,3");
+    assert_eq!(cl_ffi::cl_expr_observe_record(b"observe").unwrap(),1);
+    assert_eq!(cl_ffi::cl_expr_command_target(b"setLocale",b"").unwrap(),3);
+    assert_eq!(cl_ffi::cl_expr_receiver(2,0).unwrap(),7);
+    assert_eq!(cl_ffi::cl_expressions_local_write(b"local/x",&[9,0,7],&[9],u32::MAX).unwrap(),1);
+    assert_eq!(cl_ffi::cl_expressions_slot_named(&[19],&[14],true,0).unwrap(),14);
+    let mut targets=[0;1];
+    assert_eq!(cl_ffi::cl_expressions_canvas_targets(&[1,1,7,23],1,1,&mut targets).unwrap(),1);
+    assert_eq!(targets,[23]);
+    assert!(cl_ffi::cl_expr_reads_write(&[1,2,3,4],&[1,2,3,4]).unwrap());
+    assert_eq!(cl_ffi::cl_expr_branch(true,1).unwrap(),3);
     let args=cl_ffi::cl_expressions_arguments(65535).unwrap();
     let field=cl_ffi::cl_expr_field_operand(65535).unwrap();
     assert_eq!(cl_ffi::cl_expr_format_id(1,1).unwrap(),1);
