@@ -1,0 +1,18 @@
+fn la_default_hasher_new() -> LaDefaultHasher:
+	facets no_gc
+	return LaDefaultHasher(state: 0xcbf29ce484222325)
+
+fn la_default_hasher_default() -> LaDefaultHasher:
+	facets no_gc
+	return la_default_hasher_new()
+
+fn la_default_hasher_hasher_write(edit hasher: LaDefaultHasher, bytes: Slice[u8]) -> void:
+	facets no_gc, fuel
+	var hash=hasher.state
+	for i in 0..<bytes.len:
+		hash=(hash^as_u64(bytes[i]))*%0x100000001b3
+	hasher.state=hash
+
+fn la_default_hasher_hasher_finish(hasher: LaDefaultHasher) -> u64:
+	facets no_gc
+	return hasher.state

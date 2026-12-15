@@ -60,3 +60,12 @@ pub fn efs_platform(unix,windows,document: bool,edit detail: Slice[u8]) -> u32:
 	if n==gr_NONE: return 12
 	if document: return 5
 	return 7
+
+// Inactive platform interface. Slots 0..15 are the app entry points
+// listed in oracle/private.rs, 16 and 17 the document open requests.
+// AtomicTarget::extended is an identity on the zero-sized target.
+pub fn efs_fallback(item: u32,edit detail: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if item==18: return 0
+	if item>18: return 8
+	return efs_platform(unix: false,windows: false,document: item>=16,edit detail:)

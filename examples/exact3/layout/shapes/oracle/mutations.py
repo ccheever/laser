@@ -4,6 +4,37 @@ import subprocess
 import os
 
 edits = [
+    ("B1 touching clip", "if a>=b: return 0", "if a>b: return 0"),
+    ("B2 inset band", "top>=hi+margin or bottom<=y-margin", "top>hi+margin or bottom<y-margin"),
+    ("S1 inset sides", "left: left-a,right: left+w+b", "left: left-b,right: left+w+a"),
+    ("F1 polygon parity", "return s.w==0 or s.w==1", "return true"),
+    ("F2 band frame", "if shapes.len%SH_ROW!=0: return SH_BAD\n", "if false: return SH_BAD\n"),
+    ("F3 low threshold", "s.w>=0 and s.w<=255", "s.w<=255"),
+    ("F3 high threshold", "s.w>=0 and s.w<=255", "s.w>=0"),
+    ("edge frame", "if shapes.len%SH_ROW!=0: return SH_BAD_EDGE", "if false: return SH_BAD_EDGE"),
+    ("unknown kind", "return s.kind>=SH_INSET and s.kind<=SH_ELLIPSE", "return true"),
+    ("negative flow", "s.flow<SH_BOTH or ", ""),
+    ("point offset", "off>coords or ", ""),
+    ("mask offset", "off>bytes or ", ""),
+    ("L1 tangent candidates", "for i in 0..<5:", "for i in 0..<4:"),
+    ("L2 chord fallback", "for step in 0..<32:", "for step in 0..<1:"),
+    ("C2 low saturation", "value<=-2147483648.0: return SH_MIN_EDGE", "value<=-2147483648.0: return 0"),
+    ("W1 determinant overflow", "bits=p+%q", "bits=p+q"),
+    ("E1 ellipse lattice", "if circle or margin==0.0:", "if circle:"),
+    ("K1 mask row", "i32_to_f64(y)-base-margin", "i32_to_f64(y)-base+margin"),
+    ("P1 vertex collision", "if start==used: return sh_short(work.len)\n\t\t\t\tstart=start-1\n\t\t\t\twork[start]=sh_key(y)", "start=start-1\n\t\t\t\twork[start]=sh_key(y)"),
+    ("P1 crossing collision", "if start==used: return sh_short(work.len)\n\t\t\t\tstart=start-1\n\t\t\t\twork[start]=sh_key(cross)", "start=start-1\n\t\t\t\twork[start]=sh_key(cross)"),
+    ("T1 tie order", "y: mid))<=at", "y: mid))<at"),
+    ("A1 arc tie", "return a<b\n", "return a<=b\n"),
+    ("G1 mask stop", "return best!=SH_MIN_EDGE and lower>=i32_to_f64(best)", "return false"),
+    ("R1 span collision", "if count>=start:", "if count>start:"),
+    ("N1 polygon reservation", "as_u64(used)+as_u64(n)+2", "as_u64(used)+as_u64(n)"),
+    ("polygon limit", "if need>SH_MAX_WORD: return SH_LIMIT", "if need>SH_MAX_WORD: return 0"),
+    ("hypot low limb", "let sum=lo+%(u*%u)", "let sum=lo"),
+    ("hypot midpoint tie", "sticky or (q&1)!=0", "sticky"),
+    ("hypot subnormal", "if ex==0: ex=1", "if ex==0: return f64_from_bits(x)"),
+    ("hypot overflow", "if bits>=inf: return f64_from_bits(inf)", "if bits>=inf: return f64_from_bits(x)"),
+    ("hypot infinity over NaN", "x==inf or y==inf", "x==inf"),
     ("margin", "sh_raw(s.margin)", "0.0"),
     ("circle radius", "if circle: ry=sh_raw(s.w)", "if circle: ry=0.0"),
     ("integer rounding", "return q+1", "return q"),
@@ -46,8 +77,13 @@ edits = [
     ("refusal", "return 4294967296|as_u64(n+%1)", "return 4294967296|as_u64(n)"),
     ("limit", "if n==0xffffffff: return SH_LIMIT", "if n==0xffffffff: return 0"),
 ]
-d = Path(os.environ["LANE_ROOT"]) / "scratch"
+d = Path(os.environ["TMPDIR"])
 original = (d / "shapes.lsrk").read_text()
+if "let m=sh_significand(bits)" in original:
+    edits.extend([
+        ("D1 rounded smaller square", "return f64_sqrt(f64_from_bits(value))", "return f64_sqrt(slope*slope+1.0)"),
+        ("C1 square shift", "let shift=51+", "let shift=52+"),
+    ])
 failed = []
 for name, old, new in edits:
     assert old in original, name

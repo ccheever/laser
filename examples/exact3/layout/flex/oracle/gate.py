@@ -8,6 +8,9 @@ import platform
 from pathlib import Path
 from workspace import FLEX, HERE, LASER, OUT, ROOT, RUST, harvest, run, rust_flags, suite
 
+from review import axes_blocks, mutate_axes, test, wasm
+from adapter.integrate import integrated
+
 SOURCES = ["core/alignment.lsrk"]
 PIN = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 
@@ -60,32 +63,13 @@ def verify():
     return report
 
 
-def tests(data):
-    assert len(data) % 48 == 0
-    funcs = []
-    for i in range(0, len(data), 48*128):
-        chunk = data[i:i+48*128]
-        literal = "".join(f"\\x{x:02x}" for x in chunk)
-        funcs.append(f'fn test_fx_axis_{i}() -> u32:\n\tfacets no_gc, fuel\n\treturn fx_replay_axes(data: b"{literal}", count: {len(chunk)//48})\n')
-    return "\n".join(funcs)
-
-
 def replay(data):
-    code = source()
-    harness = Path("oracle/replay.lsrk").read_text()
-    (OUT / "replay.lsrk").write_text(code + "\n" + harness + "\n" + tests(data))
-    result = run(LASER, "test", "replay.lsrk", "--target=native64", "--json", log="replay.json")
-    summary = json.loads(result.stdout)
-    assert summary["ok"] and summary["passed"] == (len(data)//48+127)//128
-    assert summary["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
-    print(summary)
-    seed = "if reverse: return free-%fx_prefix"
-    assert code.count(seed) == 1
-    mutated = code.replace(seed, "if not reverse: return free-%fx_prefix")
-    (OUT / "seed.lsrk").write_text(mutated + "\n" + harness + "\n" + tests(data[:48*128]))
-    result = run(LASER, "test", "seed.lsrk", "--target=native64", "--json", log="seed.json", success=False)
-    assert result.returncode != 0 and json.loads(result.stdout)["failed"] == 1
-    return dict(arms=summary["arms"], tests=summary["passed"], vectors=len(data)//48, sha256=sha(data), refused=["reverse"])
+    code = source() + "\n" + Path("oracle/replay.lsrk").read_text()
+    summary = test(code, axes_blocks(data), "replay")
+    counts = {"axes": len(data)//48}
+    wasm(code, counts)
+    return dict(arms=summary["arms"], tests=summary["passed"], vectors=counts,
+                sha256=sha(data), refused=mutate_axes(code, data))
 
 
 def gate(e):
@@ -102,8 +86,10 @@ def gate(e):
     e["rung2"] = dict(commands=["cargo build --offline --locked --release -p exact-layout-flex --message-format=json",
                                  "rustc --edition=2021 -Clto=thin -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/answers.rs with Cargo artifacts",
                                  "./answers", "laser test replay.lsrk --target=native64 --json",
-                                 "laser test seed.lsrk --target=native64 --json"], **replay(data))
-    e["rung3"] = dict(commands=[], passed=0)
+                                 "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs",
+                                 "laser test axis_seed_N.lsrk --target=native64 --json"], **replay(data))
+    e["rung3"] = dict(scope=SOURCES, suites=integrated())
+    assert e["rung3"]["suites"][0]["passed"] == e["stock"]["passed"]
     e["ok"] = True
 
 

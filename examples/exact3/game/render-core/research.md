@@ -109,3 +109,36 @@ the initial residuals are in the lane BLOCKERS.md.
 gpu/manifest and gpu/device byte copies. No runtime calls to a provider are
 needed by either module. The scratch check can build only K with its build
 argument and an empty RUST_TREE.
+
+## Integrated workload and measurement rule
+
+[inferred] Compare 1,000 steady hostless frames per sample with a depth
+camera, four atlas tiles, a linear pass and a screen pass. Use the original
+renderer and the adapter build with the same optimized Rust toolchain,
+overflow checks and codegen units. Compare the encoded first and next
+ten frames by digest and length and the sum of command and byte counts in
+the timed loop. Rotate Rust, adapter and duplicate Rust processes for
+three warmups and 21 samples. Collect child peak RSS with wait4. Include
+startup in RSS only. The five depth fits do no vertex work, so these
+measurements cannot predict full-game throughput or GPU time.
+
+[inferred] For the fit-only measurement run 20,000 frames with one camera
+and eight tiles into newly initialized storage. Use equivalent Rust with
+the same bounds, word copies and fixed capacity, the K ABI, the original
+Rust Vec and a second stock run. The measured loops include initialization
+and drop. Compare the last two sections with the same paired bootstrap
+rule as the first. Keep all regressions.
+
+[observed] In the [first frame pairs](oracle/schedule/baseline/frame.csv)
+the integrated adapter cost +36.0% versus shipping (+28.1% to +39.5%).
+The duplicate stock control moved +10.1% (−0.8% to +18.7%). The first
+runs overlapped the adapter test job. Median peak resident bytes are
+reported with the follow-up. The [fit](oracle/schedule/baseline/fit.csv)
+cost +138.4% versus shipping (+118.5% to +183.1%) and +0.20% versus
+matched Rust (−0.62% to +1.68%). Stock allocated a Vec for eight
+88-byte tiles, with two camera rows of 136 bytes together. Preclearing
+5,652 bytes for every frame is a candidate cost even at low occupancy.
+The matched fixed-buffer comparison does not establish parity.
+The [builder](oracle/schedule/baseline/builder.csv) and
+[screen](oracle/schedule/baseline/screen.csv) repeats keep the same
+directions, with the screen interval now spanning zero. Retain Rust.

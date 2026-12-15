@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$LANE_ROOT/lane-env.sh"
-s="$LANE_ROOT/scratch"
+s="$EA_BUILD"
 phase=$1
-cd "$s/workspace"
+if [[ $phase != stock ]]; then cd "$s/workspace"; fi
 if [[ $phase == stock ]]; then
-    cd "$LANE_ROOT/rust"
+    cd "$RUST_TREE"
 elif [[ $phase == harvest ]]; then
     export EA_LOG="$s/ignored.calls"
     : > "$EA_LOG"
