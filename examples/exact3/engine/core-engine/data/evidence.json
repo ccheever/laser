@@ -254,6 +254,25 @@
           "semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)"
         ]
       },
+      "stock-development": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages",
+        "exit": 101,
+        "passed": 100,
+        "failed": 2,
+        "ignored": 0,
+        "panic": [
+          "engine/core-engine/src/development/tests.rs:137:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2, \\\"command.writeText\\\": 1, \\\"modules.send\\\": 1}\"",
+          "engine/core-engine/src/development/tests.rs:84:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2}\""
+        ]
+      },
+      "stock-clipboard": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib clipboard",
+        "exit": 0,
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "RUSTFLAGS": ""
+      },
       "stock-observed": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages -- --exact kept_answers_tests::core_kept_first_frame_round_trip_and_invariants_1240_002 kept_answers_tests::account_keyed_secret_keep_isolates_accounts_and_refuses_unscoped_sessions_1172_009 kept_answers_tests::kept_conditional_304_promotes_current_zero_rewrite_and_scrubs_vary_star_or_no_store_1240_004 core_engine_drives_precompiled_ibex_app_calls_end_to_end native_measurements_follow_only_the_live_mounted_revision local_call_carries_its_qualified_identity_and_one_options_record local_event_decodes_a_record_and_updates_only_the_mounted_view mixed_unit_and_result_calls_dispatch_once_per_statement live_samples_commit_in_order_and_retirement_revokes_the_producer only_demand_advances_the_live_chain window_changes_restart_only_the_feed_that_reads_the_changed_field a_signed_zero_input_can_change_the_request an_account_enabled_host_links_page_requests retry_on_a_single_answer_only_repeats_a_failed_request an_app_page_is_never_journaled_as_a_replacement_for_the_chain chronobounce_post_message_drains_fifo_and_surface_updates_hud plant_life_post_message_drains_fifo_and_surface_updates_hud seeded_dropped_or_reordered_surface_messages_are_refused surface_record_enforces_size_limit_unread_ignore_and_duplicate_key_refusal",
         "exit": 0,
@@ -342,25 +361,6 @@
         "failed": 1,
         "ignored": 0
       },
-      "stock-development": {
-        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages",
-        "exit": 101,
-        "passed": 100,
-        "failed": 2,
-        "ignored": 0,
-        "panic": [
-          "engine/core-engine/src/development/tests.rs:137:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2, \\\"command.writeText\\\": 1, \\\"modules.send\\\": 1}\"",
-          "engine/core-engine/src/development/tests.rs:84:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2}\""
-        ]
-      },
-      "stock-clipboard": {
-        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib clipboard",
-        "exit": 0,
-        "passed": 2,
-        "failed": 0,
-        "ignored": 0,
-        "RUSTFLAGS": ""
-      },
       "adapter-development": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages",
         "exit": 101,
@@ -381,6 +381,32 @@
         "RUSTFLAGS": ""
       }
     },
+    "worker_thread": [
+      "cd_kept_declared",
+      "ce_accepts_reply",
+      "ce_cancelled_work",
+      "ce_capability_info",
+      "ce_capability_ticket",
+      "ce_check_reply_admitted",
+      "ce_clock_due_armed",
+      "ce_data_advance",
+      "ce_data_delivery_step",
+      "ce_data_due_finish",
+      "ce_data_due_result",
+      "ce_data_firing",
+      "ce_data_keep_commit",
+      "ce_data_land",
+      "ce_data_limit_total",
+      "ce_data_lookup",
+      "ce_data_path_cancelled_work",
+      "ce_data_path_check_reply_admitted",
+      "ce_data_path_deliver_reply",
+      "ce_data_path_released_http",
+      "ce_data_routed",
+      "ce_data_sample_reply",
+      "ce_deliver_reply",
+      "ce_work_events"
+    ],
     "cases": {
       "kept_answers_tests::core_kept_first_frame_round_trip_and_invariants_1240_002": [
         "cd_extract_validators",
@@ -639,32 +665,6 @@
     },
     "engine_passed": 97,
     "worker_passed": 41,
-    "worker_thread": [
-      "cd_kept_declared",
-      "ce_accepts_reply",
-      "ce_cancelled_work",
-      "ce_capability_info",
-      "ce_capability_ticket",
-      "ce_check_reply_admitted",
-      "ce_clock_due_armed",
-      "ce_data_advance",
-      "ce_data_delivery_step",
-      "ce_data_due_finish",
-      "ce_data_due_result",
-      "ce_data_firing",
-      "ce_data_keep_commit",
-      "ce_data_land",
-      "ce_data_limit_total",
-      "ce_data_lookup",
-      "ce_data_path_cancelled_work",
-      "ce_data_path_check_reply_admitted",
-      "ce_data_path_deliver_reply",
-      "ce_data_path_released_http",
-      "ce_data_routed",
-      "ce_data_sample_reply",
-      "ce_deliver_reply",
-      "ce_work_events"
-    ],
     "clipboard_calls": [
       "development::tests::authored_tests_record_committed_clipboard_text_in_order",
       "development::tests::clipboard_package_writes_share_the_committed_command_order"
