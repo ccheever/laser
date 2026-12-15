@@ -110,7 +110,7 @@ storage and any runtime spills.
 
 The eight local K sources total 1,107 lines. Excluded from port counts
 are the Rust adapter (1,477 lines including 1,162 lines of syntax
-marshalling), Rust harness (1,373), Python drivers (592), JavaScript
+marshalling), Rust harness (1,373), Python drivers (598), JavaScript
 wasm harness (196) and K replay helpers (192). Generated bindings and
 test functions live only in scratch. The [syntax lexer](vendor/syntax/lex),
 its adapter (392 Rust lines), its oracle and other vendored dependencies

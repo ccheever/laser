@@ -66,8 +66,14 @@ def resume(run,name,root,log):
     args=['cargo','test','--offline','--locked','-p','contract','--test','it','--']
     inventory=run(3,name+'-list',*args,'--list',cwd=root)
     available=set(re.findall(r'^(\S+): test$',inventory,re.M))
-    attempted=set(re.findall(r'^test (\S+) \.\.\. ',log.split('Running tests/it/')[1].split('stack overflow')[0],re.M))
+    def names(output):
+        return re.findall(r'^test (\S+)(?: - should panic)? \.\.\. ',output,re.M)
+    first=names(log.split('Running tests/it/')[1].split('stack overflow')[0])
+    attempted=set(first)
+    assert len(first)==len(attempted) and attempted<=available
     assert available and attempted
     rest=sorted(available-attempted)
     if not rest:return ''
-    return run(3,name+'-remaining',*args,'--test-threads=1','--exact',*rest,cwd=root,required=False)
+    continuation=run(3,name+'-remaining',*args,'--test-threads=1','--exact',*rest,cwd=root,required=False)
+    assert sorted(names(continuation))==rest
+    return continuation
