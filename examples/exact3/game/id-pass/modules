@@ -5,3 +5,5 @@ table.lsrk
 buffer.lsrk
 geometry.lsrk
 gpu_frame.lsrk
+descriptors.lsrk
+scene.lsrk

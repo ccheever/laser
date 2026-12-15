@@ -80,3 +80,24 @@ record IdpVisibility:
 	hit: u32
 	translucent: u32
 	total: u64
+
+record IdpScene:
+	width: u32
+	height: u32
+	base: u32
+	generation: u32
+	readback: u64
+
+record IdpUpload:
+	uniform: u32
+	vertex: u32
+	index: u32
+	mask: u32
+	view: u32
+	group: u32
+	vbytes: u32
+	ibytes: u32
+	at: u32
+	mw: u32
+	mh: u32
+	length: u32
