@@ -54,3 +54,45 @@ the success phase. Direct track_caller calls retain the original Rust
 caller's diagnostics. The first attempt to return an observer closure
 failed with E0700. Capturing a copy of the lightweight Read handle fixes
 the lifetime without changing the guard's lifetime.
+
+## Local dependencies and joins
+
+[observed] No external library is needed. The gc_read_contract rule is
+a local port of game/store/src/staging.rs contract for u32 capacities.
+The merged game/store has no K implementation of this function. Its marks
+and query kernels implement store concerns below this interface. The
+read group calls neither directly. Within core the build uses shared
+types once, World and staged, then the reads manifest. The World fixture
+uses live entities and raw Transform words for the optional row and
+generation checks. The rest of the Rust data is borrowed via the original
+provider interfaces in the adapter.
+
+[observed] Native sibling declarations on dc92ac9b admit GcEntity and
+GcLifetime alone. They do not cover the nested GcReadRecorder or
+GcProgress, or the explicit wasm32 target, so the common ordered join
+is still needed. The directory and layout graph experiments informed
+the reservation discipline. No source was copied from them. The
+standalone recorder owns logical storage in explicit loans. It reports
+a full bank before touching the refused entry. This avoids an arena on
+Wasm and leaves physical reclamation with the lender. The integrated
+adapter instead presents the same K operations with the existing Rust
+frame layout. No benchmark isolates the cost of translating that layout.
+
+## Paired baseline and joined build
+
+[observed] The [final paired sample](clock-final.csv) used the same
+Rust Waiting simulation and 42 thresholds at tick 201 for both arms.
+The release binary alternated execution order. Each arm counted 90,000
+true values in 420,000 calls over nine rounds. Median round times were
+950,256 ns for Rust and 1,172,920 ns for K including the binding.
+The median paired increase was 23.43%, with sample quartiles at 23.11%
+and 24.19%. Both arms ran in one process with peak RSS 2,304 KiB.
+The memory number includes the harness. It cannot attribute a difference
+to either predicate. The first run's wider variation and contention on
+this machine also limit the timing comparison. Keep the shipping Rust.
+
+[observed] The lead's ./check.sh build joined 31 production sources
+including all five reads files. The native64 and wasm32 builds each
+approved 857 of 1,453 Lean sites and kept 596 checks. The group check
+uses the smaller join described above so that this receipt remains
+independent of changes in the other groups.
