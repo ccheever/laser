@@ -39,3 +39,7 @@ The lead added gs_stats_empty, gs_stats_snapshot, gs_stats_copy, gs_stats_writte
 ## Table integration
 
 Base now supplies gs_table_read, gs_table_segment, gs_table_position, gs_table_covered and gs_page_address. The first two read an eight-byte little-endian run header. A segment ends at the next page boundary for the supplied row width. Position returns the existing GsCursor. The adapter validates backing words before allocating incoming slots. No shared layout changed.
+
+## Coverage on the fifth merge
+
+The current shared workarounds ask for one row per path. The seven base rows now live only in the root ledger. No group ledger had landed by 02:20 Pacific. Keep your own coverage.csv with your assigned paths. On its first merge I will retire the matching inventory rows from the root ledger and check the union. The combined driver rejects duplicate ownership.

@@ -15,9 +15,22 @@ SPECIAL = {'base/bounded.lsrk', 'base/page/bounded.lsrk','holds/bounded.lsrk'}
 
 
 def manifest():
-    with Path('coverage.csv').open() as ledger:
-        expected = {r['rust_path']: int(r['rust_lines']) for r in csv.DictReader(ledger)}
     lines = Path('GROUPS.tsv').read_text().splitlines()
+    # Keep one audited row per file. A lead row is retired on the merge
+    # that brings in the owning group's row.
+    owners = {}
+    for line in lines[1:]:
+        group, paths, *_ = line.split('\t')
+        owners.update(dict.fromkeys(paths.split(','), group))
+    expected = {}
+    for path in [Path('coverage.csv'), *sorted(Path('.').glob('*/coverage.csv'))]:
+        with path.open() as ledger:
+            for row in csv.DictReader(ledger):
+                name = row['rust_path']
+                assert name not in expected, ('duplicate coverage', name, path)
+                if path.parent != Path('.'):
+                    assert path.parent.name == owners[name], ('wrong group', name, path)
+                expected[name] = int(row['rust_lines'])
     assert lines[0] == '\t'.join(SCHEMA)
     writers, assigned = {}, set()
     for line in lines[1:]:
