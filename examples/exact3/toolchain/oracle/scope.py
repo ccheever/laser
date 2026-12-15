@@ -66,3 +66,32 @@ def scope(root, tree):
     assert len(rows)==46 and nsrc==28 and nlines==25967
     assert hashlib.sha256((root/'types.lsrk').read_bytes()).hexdigest() in (root/'PLAN.md').read_text()
     return dict(files=len(rows),sources=nsrc,lines=nlines,groups=groups,coverage=levels,ledger_rows=len(claims),sha256=inputs.hexdigest())
+
+
+def check_receipt(group, before, compiler, rust, expected):
+    """A successful child must have repeated its own differential and fault tests."""
+    import json
+    file=group/'evidence.json'
+    if file.stat().st_mtime_ns==before:
+        raise ValueError(f'{group.name} check left stale evidence')
+    data=json.loads(file.read_bytes())
+    if (data['compiler'],data['rust'])!=(compiler,rust) or not data['rustc'] or data['passed'] is not True:
+        raise ValueError(f'{group.name} failed or used different tools')
+    two=data['rungs']['2']
+    if not two['three_arm'] or two['wasm32']!=two['three_arm']:
+        raise ValueError(f'{group.name} incomplete replay')
+    if group.name=='rotation':
+        faults=[c for c in two['commands'] if 'failed_assertion' in c]
+        if len(faults)!=two['refused'] or two['stock']['passed']!=two['overlay']['passed']:
+            raise ValueError('rotation control or overlay mismatch')
+    else:
+        faults=[c for c in two['commands'] if c.get('expected') and c['exit']]
+        if (len(faults)!=expected or expected!=two.get('mutations_refused',two.get('refused'))
+                or two['vectors']!=two['three_arm'] or not two['private_tests']):
+            raise ValueError(f'{group.name} skipped cases or seeds')
+        if not two['generated'] or any(row['ok']+row.get('refused',row.get('with_withdrawal',0))<1_000_000
+                                       for row in two['generated']):
+            raise ValueError(f'{group.name} short generated comparison')
+    if not faults:
+        raise ValueError(f'{group.name} no mutation refused')
+    return hashlib.sha256(file.read_bytes()).hexdigest()

@@ -4,6 +4,7 @@ from pathlib import Path
 from source import plan,groups
 from records import probe
 from preflight import validate
+from scope import scope,check_receipt
 
 root=Path.cwd()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'xtc'
@@ -49,6 +50,12 @@ def invoke(label,argv,cwd,entry):
 def main():
     out['tools_sha256']=tool_hashes()
     check_base()
+    counts={}
+    try:
+        scope(root,Path(os.environ['RUST_TREE']))
+    except (OSError,AssertionError,KeyError,ValueError) as exc:
+        print('Coverage preflight failed',exc,flush=True)
+        out['failures'].append('coverage preflight')
     try:
         counts=validate(root)
         print('Unambiguous mutation targets',sum(counts.values()),flush=True)
@@ -70,7 +77,9 @@ def main():
         name=row['group']
         group=root/name
         item=out['groups'][name]={'state':row['state'],'landed':group.is_dir()}
-        if not item['landed']:continue
+        if not item['landed']:
+            out['failures'].append(name+' missing group')
+            continue
         # A bad recipe must fail the joined graph without suppressing
         # independent checks for this group or later groups.
         try:
@@ -92,8 +101,14 @@ def main():
                 if not link.exists():link.symlink_to(root.parent/dep,target_is_directory=True)
             group=mirror/name
         try:
+            file=group/'evidence.json'
+            before=file.stat().st_mtime_ns if file.is_file() else None
             invoke('group-'+name,['./check.sh'],group,item)
-        except OSError as exc:
+            if item['exit']==0:
+                item['evidence_sha256']=check_receipt(group,before,out['compiler'],out['rust'],counts.get(name))
+                item['coverage_sha256']=sha(group/'coverage.csv')
+        except (OSError,KeyError,ValueError,TypeError) as exc:
+            print('Group check failed',name,exc,flush=True)
             item['error']=str(exc)
             out['failures'].append('group-'+name)
     check_tools()
