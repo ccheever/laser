@@ -115,7 +115,7 @@ the interface. It excludes style callbacks and end-to-end publication.
 The earlier counts above describe successive checkpoints. The current
 [differential and linked run](evidence.json) uses Rust 1.100.1 and
 Laser 91ed8193. It compares 244 byte results and 3,205 query rows. Equal
-queries share test bodies. The 935 tests passed in native O3, native
+queries share test bodies. The 939 tests passed in native O3, native
 ASan/UBSan and Pilot. The Wasm run checked 4,954 calls including short
 buffers. The harness refused all 44 targeted edits and caught each of
 28 simulated bypasses. The native generator exercised 15 readers on
@@ -136,7 +136,11 @@ new tests and 10 preserve the result for the reasons in
 includes the original positions of repeated operators. The boundary
 run uses 15 tests across native O3, native ASan/UBSan and Pilot.
 Its 4,967 Wasm calls include the main corpus and private probes.
-The two runs overlap.
+The two runs overlap. The independent [repeat of the 40 constant
+edits](oracle/constants-retest.tsv) on Update 5 used seed 1 and
+refused 34. All six survivors map to the explained positions.
+kmutate returns 1 when an equivalent edit survives. Preserve its
+raw result alongside the recheck.
 
 ### Constant and visit evaluators
 
@@ -245,6 +249,18 @@ sites per target. Both checked 189 embed calls. The larger Wasm
 binary also checked 4 derive runtime outputs, 68 cold counts and
 9 normalized key handoffs. The complete tree and the expressions
 subsets fail as recorded in NOTES.md. Those failures remain open.
+
+## The design-mode matrix discrepancy
+
+At f4506bff7 the Update 4 linked run accepted 2,693 of 2,701
+mechanisms and pairs. The unexpected refusal on owned-delayed-state
+plus design-mode reported BadColor for TextColor at binding 21.
+Restored Rust passed the matrix. Running just those inputs from
+the original fixture files in a separate directory succeeded on five
+consecutive calls on each binary. The paired diagnostic in
+[oracle/matrix.rs](oracle/matrix.rs) also tests switching from the
+preceding pair. The earlier linked failure remains evidence against
+promoting the adapter even if it proves intermittent.
 
 ## Compiler audit after the merge
 

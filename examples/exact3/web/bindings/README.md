@@ -67,6 +67,15 @@ in the mechanism matrix. It uses the original fixture builder from
 mechanism_matrix.rs. These checks have their own counts. The probe,
 integration and benchmark count as scaffolding. The original Rust oracle tree stays untouched.
 
+### Line counts
+
+The 13 top-level K implementation files total 1,160 lines. This
+excludes vendors. Scaffolding comprises 3,186 lines of top-level
+oracle sources, 706 lines in oracle/adapter and 12 in check.sh.
+The repro directory adds 47 lines of diagnostic code. These are
+physical lines including comments, excluding inputs, logs, generated
+bindings and other evidence files.
+
 ### Implemented calls
 
 The assembly sequence is in `order`. Base files must match snapshot
