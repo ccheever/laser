@@ -3,6 +3,11 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("raster","hole.w>0 and hole.h>0","hole.w>0 or hole.h>0","test_lx_collapsed"),
+    ("raster","hole.w>0","hole.w>=0","test_lx_collapsed"),
+    ("raster","colours[3],invert: false","colours[3],invert: true","test_lx_collapsed"),
+    ("ppm","as_u64(w),hex: false","as_u64(w),hex: true","test_lx_decimal"),
+    ("ppm","as_u64(h),hex: false","as_u64(h),hex: true","test_lx_decimal"),
     ("wrap test_wrap","if not preserve and lx_space(s[i]):","if false:","wrap x612020620a 0 0 "),
     ("wrap test_wrap","(breaks and b==10)","(breaks or b==10)","wrap x612020620a 0 2 "),
     ("wrap","if ink>widest:", "if true:","test_lx_widest"),

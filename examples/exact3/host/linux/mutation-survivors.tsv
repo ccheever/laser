@@ -2,3 +2,7 @@ file	line	was	became	reason
 font.lsrk	14	>	>=	Row 18 already returned the advance on line 13. Both guards handle exactly rows 19 and up here.
 keys.lsrk	54	base_validate(chord)!=as_u64(chord.len)	false	Malformed bytes cannot equal an ASCII modifier, alias or named key. For a scalar candidate base_case repeats validation and returns -2. A negative result never matches.
 font.lsrk	117	>	>=	The only additional assignment when ink equals widest writes the same u32 back.
+frame.lsrk	123	<=	<	At c.x equal to zero the loop column < x is false immediately and returns zero.
+frame.lsrk	335	upper false	upper true	Decimal output never uses alphabetic digits so upper is ignored. Hex selection has a two-digit header test.
+frame.lsrk	337	upper false	upper true	Decimal output never uses alphabetic digits so upper is ignored. Hex selection has a two-digit header test.
+frame.lsrk	216	hole.h>0	hole.h>=0	The enclosing branch requires y at or below the top inset and above the bottom inset. A zero-height hole cannot contain such a row for representable geometry. The width alternative is separately seeded.

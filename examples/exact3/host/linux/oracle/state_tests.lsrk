@@ -342,3 +342,26 @@ pub fn test_lx_widest() -> bool:
   var metrics: FixedArray[u32,3]=fixed_new()
   if not lx_measure(s: b"aaa aaa",size: 0x41800000,offer: 2,width: 0,mode: 0,edit work: buf.as_mut_slice(),edit metrics: metrics.as_mut_slice()): return false
   return metrics[1]==18 and metrics[0]==lx_width(b"aaa aaa")
+
+pub fn test_lx_collapsed() -> bool:
+  facets fuel
+  var s: FixedArray[i32,33]=fixed_new()
+  s[2]=6
+  s[3]=6
+  s[6]=5
+  s[7]=5
+  s[15]=6
+  s[18]=6
+  s[19]=6
+  var c: FixedArray[u32,4]=fixed_new()
+  c[3]=0x123456ff
+  var pixels: FixedArray[u32,36]=fixed_new()
+  if not lx_raster(edit pixels: pixels.as_mut_slice(),w: 6,h: 6,op: 1,s: s.as_slice(),colours: c.as_slice()): return false
+  return pixels[0]==0xff123456 and pixels[5]==0 and pixels[35]==0xff123456
+
+pub fn test_lx_decimal() -> bool:
+  facets fuel
+  var b: FixedArray[u8,29]=fixed_new()
+  var pixels: FixedArray[u32,1]=fixed_new()
+  let n=lx_ppm(pixels: pixels.as_slice().take(0),w: 16,h: 31,edit dst: b.as_mut_slice())
+  return n==13 and b.as_slice().eq_at(0,b"P6\n16 31\n255\n")
