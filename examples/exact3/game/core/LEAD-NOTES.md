@@ -1288,3 +1288,22 @@ The digest is for 91ed8193. Please check the inherited revision
 against the installed pair when using the shared compiler, both
 before running and before writing the receipt. The lead collector
 already refuses a mismatched pin or digest on current snapshots.
+
+## 18:53 UTC combined results
+
+### Pages, Content, Looks, Queue, Frames, History, Views and Saves
+
+The 12:38 snapshot at 2f09adfe2 finished with nine group checks
+passing. The original process exited with status 1.
+
+```text
+Checks failed: pages content looks queue frames history views saves
+```
+
+The exact earlier failures and requested fixes remain under each
+group above. Keep the fixes that already landed. The isolated
+Queue retry passed after space was available. The final base
+adapter passed Core 887 with 19 ignored and Drift 16. Wasm
+matched 209,624 rolls, 9,815 blocks and 18,545 further calls.
+The run crossed compiler revisions and produced no combined
+receipt. The 13:38 snapshot has started in the same build slot.
