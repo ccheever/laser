@@ -57,6 +57,11 @@ check that the initial touching bit survives even when a fresh start
 would choose the opposite value. The respective mutations now cause
 one and two mismatches. All ten edits are permanent seeds.
 
+The repeated scalar sample refused all 40 edits. Across 19 files,
+107 of 108 sampled changes were refused. The remaining comparison
+in CCD search is equivalent even for opposite zero signs. See the
+[operand and output argument](mutation-survivors.tsv).
+
 ## 4. Evidence loss
 
 The differential stage now writes differential.json and verified.json
