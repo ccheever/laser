@@ -1,0 +1,107 @@
+// Plan a submission from 11-word records. Copy holds x and y. Draw
+// holds pipeline, instances, glyph flag, constant flag and RGBA bits.
+// Blur holds tile number, mask presence, assembly count and save count.
+// Requests are (operation, step, a, b). The index selects an immutable
+// input rectangle or halo record. End-pass has no associated step.
+fn gp_pass(edit dst: Slice[u32],pos,op,step,a,b: u32) -> u32:
+	if pos>dst.len or dst.len-pos<4: return 4294967295
+	dst[pos]=op
+	dst[pos+1]=step
+	dst[pos+2]=a
+	dst[pos+3]=b
+	return pos+4
+
+fn gp_make_pipeline(edit dst: Slice[u32],pos,p: u32,edit mask: u64) -> u32:
+	let unit: u64=1
+	let bit=unit<<p
+	if (mask&bit)!=0: return pos
+	mask=mask|bit
+	return gp_pass(edit dst:,pos:,op: 1,step: 0,a: p,b: 0)
+
+fn gp_render_blur(edit dst: Slice[u32],pos,step,slot,tile,mask,assemble,saves: u32) -> u32:
+	facets no_gc, fuel
+	var n=pos
+	for i in 0..<assemble:
+		n=gp_pass(edit dst:,pos: n,op: 6,step:,a: i,b: 0)
+	for i in 0..<saves:
+		n=gp_pass(edit dst:,pos: n,op: 14,step:,a: i,b: 0)
+	for axis in 0..<2:
+		var pipeline: u32=34
+		if axis==1: pipeline=35+mask
+		let group=gp_blur_group(slot:,tile:,vertical: axis==1)
+		n=gp_pass(edit dst:,pos: n,op: 7+axis,step:,a: 0,b: 0)
+		n=gp_pass(edit dst:,pos: n,op: 10,step: 0,a: pipeline,b: 0)
+		n=gp_pass(edit dst:,pos: n,op: 3,step: 0,a: 0,b: group)
+		n=gp_pass(edit dst:,pos: n,op: 9,step:,a: 1+axis,b: 0)
+		n=gp_pass(edit dst:,pos: n,op: 11,step: 0,a: 6,b: 1)
+		n=gp_pass(edit dst:,pos: n,op: 4,step: 0,a: 0,b: 0)
+	return n
+
+@export_abi
+pub fn gp_passes(src: Slice[u32],slot: u32,edit pipelines: Slice[u64],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if src.len%11!=0 or slot>1 or pipelines.len!=1: return 4294967295
+	var mask=pipelines[0]
+	let count=src.len/11
+	var n: u32=0
+	for i in 0..<count:
+		let at=11*i
+		let kind=src[at]
+		if kind>2: return 4294967295
+		if kind==1:
+			if src[at+1]>=34: return 4294967295
+			n=gp_make_pipeline(edit dst:,pos: n,p: gp_pipeline(src[at+1]),edit mask:)
+		if kind==2:
+			if src[at+1]>=16 or src[at+2]>1: return 4294967295
+			n=gp_make_pipeline(edit dst:,pos: n,p: 34,edit mask:)
+			n=gp_make_pipeline(edit dst:,pos: n,p: 35+src[at+2],edit mask:)
+	var active=false
+	var glyph=false
+	var scratch=false
+	var constant: u32=4294967295
+	var offset=slot*(gp_MIB/2)
+	for i in 0..<count:
+		let at=11*i
+		let kind=src[at]
+		if kind!=1:
+			if active:
+				n=gp_pass(edit dst:,pos: n,op: 4,step: 0,a: 0,b: 0)
+				active=false
+			if kind==0:
+				n=gp_pass(edit dst:,pos: n,op: 5,step: i,a: src[at+1]%256,b: src[at+2]%256)
+			else:
+				n=gp_render_blur(edit dst:,pos: n,step: i,slot:,tile: src[at+1],mask: src[at+2],assemble: src[at+3],saves: src[at+4])
+			continue
+		let pipe=src[at+1]
+		let instances=src[at+2]
+		let use_glyph=src[at+3]!=0
+		if not active:
+			n=gp_pass(edit dst:,pos: n,op: 2,step: 0,a: 0,b: 0)
+			scratch=false
+			constant=4294967295
+		if not active or glyph!=use_glyph:
+			var group=slot
+			if use_glyph: group+=3
+			n=gp_pass(edit dst:,pos: n,op: 3,step: 0,a: 0,b: group)
+			glyph=use_glyph
+		active=true
+		if not glyph and pipe>=14 and not scratch:
+			n=gp_pass(edit dst:,pos: n,op: 3,step: 0,a: 1,b: 2)
+			scratch=true
+		if src[at+4]!=0:
+			var same=constant!=4294967295
+			if same:
+				for k in 0..<4:
+					if f32_from_bits(src[constant+k])!=f32_from_bits(src[at+5+k]): same=false
+			if not same:
+				constant=at+5
+				n=gp_pass(edit dst:,pos: n,op: 13,step: i,a: 0,b: 0)
+		let size=instances*gp_STRIDE
+		n=gp_pass(edit dst:,pos: n,op: 10,step: 0,a: gp_pipeline(pipe),b: 0)
+		n=gp_pass(edit dst:,pos: n,op: 9,step: i,a: 0,b: 0)
+		n=gp_pass(edit dst:,pos: n,op: 12,step: 0,a: offset,b: size)
+		n=gp_pass(edit dst:,pos: n,op: 11,step: 0,a: 6,b: instances)
+		offset+=size
+	if active: n=gp_pass(edit dst:,pos: n,op: 4,step: 0,a: 0,b: 0)
+	if n!=4294967295: pipelines[0]=mask
+	return n

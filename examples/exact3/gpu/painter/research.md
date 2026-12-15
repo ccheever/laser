@@ -4,8 +4,8 @@ All 26 tags including the operators in gpu_tests.rs agreed on both predicates.
 The oracle uses the entire Rust enumeration in declaration order. The two
 threshold mutations fail the same replay. No bounds or overflow obligations.
 [Paired times](oracle/bench.csv) for 1.3 million unbounded calls after one warmup
-give medians near 1.54 ms Rust and 2.20 ms K. The second Rust control also
-takes about 1.54 ms. Both predicates have zero heap and retained bytes and a
+give medians near 1.99 ms Rust and 3.10 ms K. The second Rust control
+takes about 1.92 ms. Both predicates have zero heap and retained bytes and a
 one-byte result. K includes a foreign call per tag. This microbenchmark
 does not estimate frame cost or demonstrate replacement parity.
 
@@ -131,3 +131,90 @@ across six transitions and the reverse sequence, including scissor over
 mask and fractional intersections. The adapter holds the public mirror and
 lends storage to K. In addition to the routine Cargo suites the adapter
 runs all seven ignored hourly tests serially.
+
+## Paths, turns and list replay
+
+The path trial grew to 336 geometry comparisons. Rounded corners include
+reflected boxes, signed zeros, invalid radii and common scaling. The
+antipodal arc uses a direct private Rust oracle. The reduction in turn.lsrk
+comes from examples/exact3/game/math/turn.lsrk with local names and shared
+records moved to types.lsrk. The old polynomials disagreed on 1,324 of
+100,000 generated bit patterns. Host sincosf coefficients brought the
+mismatch count to zero on the finite values in five million generated
+patterns on this Linux host. The smaller committed suite retains sample
+misses. Other libm implementations may differ. The workaround note about
+constant promotion led to binding f32 factors locally before arithmetic.
+
+K appends owned variable-length command records, walks them and checks
+command admission. Rust still retains the public Vec and dynamic shader
+objects. The engine oracle checks list prefixes, coverage runs, blend
+selection and refusal. The browser-shaped device test drives 64 and 1,024
+rows. Its K replay uses the stripe width, coverage cost, hold schedule and
+submission logic to check all five counters. The unmodified adapter tests
+also exercise both deliberately broken drivers.
+
+## Integration limits
+
+The stock and adapter Linux runs fail six times at
+`tests/glyph_and_blur.rs:136:88`. Representative output follows.
+
+```
+called `Result::unwrap()` on an `Err` value: "no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in"
+```
+
+The unavailable Metal executor and shader baking also exclude the Mac-only
+tests from this run. Keep those rows below replayed. Device absence says
+nothing about pixel parity or about the remaining Rust orchestration.
+
+[Process peaks](oracle/memory.csv) from separate Linux runs of the paired
+binary were 2,772 KiB for the Rust sweep and 2,776 KiB for K. These include
+runtime, shared code and page rounding. A four-KiB difference here is not
+evidence of an extra allocation in the K predicate.
+
+## Resources, passes and positioned glyphs
+
+The command oracle calls stock setup for base, destination, glyph and blur
+resources, including both target formats, the flight slot bind groups and
+release masks. It compares all 37 pipeline descriptors including their
+entry point bytes. bindings.lsrk uses the copied device schema constants.
+The pass observer feeds the stock encoder's own pass loop with step inputs
+and compares commands and resulting pipeline masks. K schedules lazy
+creation, pass boundaries, copies, scissor and constant state, and both
+blur axes. The Rust device owns the actual GPU handles.
+
+The geometry replay now has 384 cases. The new ones include positioning,
+bearings, repeated keys, bitmaps with missing bytes, decorations and
+sparse clip masks. K uses local pixel floor and round helpers. The native
+adapter also runs the private repeated-glyph test with 4,096 occurrences.
+The test requires one rasterization and one shared pixel buffer.
+
+The additional wire check serializes each frame with the pinned Rust
+device codec, prefixes its length, and compares the entire stream for two
+independent builds. It uses all 61 calls from scenes and base, plus 11
+calls constructed with the glyph and blur fixtures, against the same
+synthetic rasterizers. These are fresh painter sessions with immediate
+successful completion replies. This measures neither shader execution nor
+image equality, memory caps on Metal, nor the timing of a real device.
+The integration suites separately test delayed retirements. See
+[evidence.json](evidence.json) for the per-scene lengths and hashes.
+
+## Device driver and list bridge
+
+The adapter packs all nine kinds of command into the K list. K advances
+over the records and selects admission, empty-path skips, group barriers
+and refusals. Rust still holds the original list for its dynamic objects
+and dispatches geometry requests. The production raster lookup now uses
+K key slots indexing a flat loan of optional shared bitmaps, including
+failed rasterizations. A private test accepts HashMap and keeps a map
+conversion at the test boundary. The glyph and blur queues now use flat
+slots with a consuming K cursor. This retains slot storage after a pop.
+
+The driver adds 134 vectors and 18 negative controls. Checks include
+turns, shader availability, texture pitches, partial coverage rows,
+both uniform buffer offsets, tile and mask limits, continuation widths,
+RGBA samples and signed zero in blend constants. K owns frame byte range
+publication, using the executor's loan. The adapter resizes and zeroes
+that loan before each append. Admission also copies the command payloads.
+These costs are absent from the predicate timing. The device callbacks
+and dynamic shaders remain Rust. The six integration failures and the
+wire match are unchanged after installing these transitions.
