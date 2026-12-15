@@ -9,7 +9,7 @@ the file host, live run registry and portions of maintenance.
 
 Run `./check.sh` after sourcing the lane environment. Scratch contains
 the joined module, generated bindings, native archive and temporary test
-tree. After the ordinary suites, 52 scheduled cases run
+tree. After the ordinary suites, all 100 scheduled store cases run
 separately. The profiling feature adds a second ordinary run.
 `./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
 buffer, seed 0x5eed, alternating optimized Rust and K calls. Compare paired
@@ -169,9 +169,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 6,871 lines and the benchmark has 32. The adapter
-has 4,438 lines including its overlay scripts. Python and JS runners
-add 442 lines. K replay helpers use 1,268 lines. These counts exclude
+The Rust harness has 7,004 lines and the benchmark has 32. The adapter
+has 4,510 lines including its overlay scripts. Python and JS runners
+add 458 lines. K replay helpers use 1,268 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -355,7 +355,8 @@ The adapter supplies callbacks, cursor lifetimes and result storage.
 The extra scheduled run covers open, replay, run, ahead, law,
 room, upgrade, cycle, full, key limits, run limits, tree and
 level work, policy cuts, space reservations, conformance,
-maintenance instruments and crash exploration. It clears EXACT_STORE_WRITE_FIXTURE so the
+maintenance instruments, crash exploration, churn, empty-store
+recovery, merge debt and queued work. It clears EXACT_STORE_WRITE_FIXTURE so the
 fixture writer produces the images without updating the oracle.
 
 ## Leases and commits
@@ -459,3 +460,24 @@ store identity, kind, padding, count and key order, and chooses
 the packing width and when a pool needs a neighbour. K converts
 the stated end and value flag. Rust still builds the tree,
 retains and moves pages and chooses which files go in the slot.
+
+## Cleaning and slice boundaries
+
+K selects the sparsest eligible file with an exact rational
+comparison. Continued fractions avoid overflowing u64 products.
+A sealed file has priority over an open file and the oldest file
+wins a tie. The physical length includes any tail past the last
+publication. K tests the total dead bytes as well as their ratio
+to the live bytes. Rust issues copies and publishes the new pages.
+
+K checks a merge's input interval against the suspended one and
+searches the frozen keys and each input for the restart position.
+The last part that starts at or before the boundary may still
+straddle it. K computes the remaining shape with the same counters
+as a fresh part. Rust supplies the remaining rows and holds the
+pending writer.
+
+Seven test files supply fixtures or register modules and contain
+no independent test functions. Their evidence names consumers in
+the original suites. The offline drain instrument runs one
+64,000-row case with a 3,000-edit spell and ten deletes per commit.

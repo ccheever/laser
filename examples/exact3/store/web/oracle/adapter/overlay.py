@@ -433,5 +433,7 @@ def install(lane,work):
     change_observe(src,forward,replace)
     from adapter.file_list import change_list
     change_list(src,forward,replace)
+    from adapter.reclaim import change_clean
+    change_clean(src,forward,replace)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

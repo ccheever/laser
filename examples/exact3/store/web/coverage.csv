@@ -16,7 +16,7 @@ store/web/src/native/parts/plan.rs,252,src,complete,3,E/plan.lsrk,"K owns the sw
 store/web/src/native/parts/table.rs,735,src,partial,3,E/table.lsrk E/tree.lsrk E/edit.lsrk,"Page codecs, sums, lookup, group and traversal cursors, edit and reuse decisions. Rust retains recursive call frames, capacity projections and page loans."
 store/web/src/native/runs/blocks.rs,277,src,partial,3,I/blocks.lsrk D/pointers.lsrk,Hash and collision chains and LRU plus charging policy and retirement. Rust retains pins and executes checked data conversion and counters.
 store/web/src/native/runs/budget.rs,143,src,partial,3,J/budget.lsrk,Header accounting and read credit plus chunk planning. Rust keeps page pins and traversal.
-store/web/src/native/runs/clean.rs,275,src,untouched,0,,group J
+store/web/src/native/runs/clean.rs,275,src,partial,3,J/clean.lsrk,Victim selection and physical tails and thresholds. Rust retains page movement and the file registry.
 store/web/src/native/runs/hold.rs,1076,src,untouched,0,,group J
 store/web/src/native/runs/list.rs,495,src,partial,3,I/list.lsrk,List page codec and validation and pack sizes and short pools. Rust retains tree traversal and placement.
 store/web/src/native/runs/mod.rs,1380,src,partial,3,I/list.lsrk,File kind and stated end. Rust retains native operations and session state.
@@ -24,7 +24,7 @@ store/web/src/native/runs/policy.rs,146,src,partial,3,K/policy.lsrk G/policy.lsr
 store/web/src/native/runs/read.rs,1052,src,partial,3,I/cache.lsrk I/window.lsrk H/leases.lsrk,Page pin policy and read routing and held range limits. Rust retains page and value loans and runs the queries.
 store/web/src/native/runs/read/chain.rs,373,src,partial,3,I/chain.lsrk I/window.lsrk,Part selection and admission and key bounds and cached advancement. Rust retains open images and cursor loading.
 store/web/src/native/runs/relocate.rs,806,src,untouched,0,,group J
-store/web/src/native/runs/slice.rs,304,src,untouched,0,,group J
+store/web/src/native/runs/slice.rs,304,src,partial,3,J/slice.lsrk J/write.lsrk E/table.lsrk,Stop and resume and boundary searches and narrowed part statistics. Rust retains pending outputs and publication.
 store/web/src/native/runs/spare.rs,168,src,partial,3,J/spare.lsrk,Staging plan and latch and FIFO removal. Rust supplies files and registers the newly used files.
 store/web/src/native/runs/values.rs,597,src,partial,3,I/values.lsrk H/batch.lsrk,Detached pointer codec and limits and sorted extent planning and advice sizing. Rust retains value buffers and file reads and reference accounting.
 store/web/src/native/runs/walk.rs,493,src,untouched,0,,group J
@@ -41,18 +41,18 @@ store/web/src/space.rs,386,src,partial,3,G/space.lsrk G/files.lsrk G/quota.lsrk,
 store/web/tests/allocations.rs,325,test,replayed,3,C/frame.lsrk D/points.lsrk H/batch.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/ahead.rs,247,test,replayed,3,D/index.lsrk D/cache.lsrk D/pointers.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/asks.rs,355,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
-store/web/tests/checks/churn.rs,709,test,untouched,0,,group G
+store/web/tests/checks/churn.rs,709,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/conformance.rs,1017,test,replayed,3,H/commit.lsrk H/open.lsrk H/scan.lsrk H/batch.lsrk,All ordinary and scheduled cases through the integrated adapter.
-store/web/tests/checks/crash_schedules.rs,266,test,untouched,0,,group H
+store/web/tests/checks/crash_schedules.rs,266,test,replayed,3,H/open.lsrk C/replay.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/checks/cycle.rs,295,test,replayed,3,G/policy.lsrk H/commit.lsrk C/manifest.lsrk,All cases in the active and scheduled integrated runs.
-store/web/tests/checks/emptied.rs,1464,test,untouched,0,,group G
+store/web/tests/checks/emptied.rs,1464,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/emptied/long_reservation.rs,158,test,replayed,3,G/space.lsrk G/quota.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/entries.rs,493,test,replayed,3,D/build.lsrk D/index.lsrk A/format.lsrk,"Eleven cases enter the K index, ordering, codec and filter paths. The job still uses Rust."
 store/web/tests/checks/explorer.rs,655,test,replayed,3,C/replay.lsrk H/open.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/full.rs,238,test,replayed,3,G/quota.lsrk G/space.lsrk H/commit.lsrk,All cases in the active and scheduled integrated runs.
-store/web/tests/checks/full_schedule.rs,644,test,untouched,0,,group G
+store/web/tests/checks/full_schedule.rs,644,test,replayed,3,H/open.lsrk C/replay.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/checks/headers.rs,405,test,replayed,3,A/header.lsrk A/format.lsrk C/manifest.lsrk C/log.lsrk,All 11 header tests in integration. Rust still drives open and destroy.
-store/web/tests/checks/jobs.rs,1398,test,untouched,0,,group G
+store/web/tests/checks/jobs.rs,1398,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/jobs/cuts.rs,132,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
 store/web/tests/checks/jobs/long_keys.rs,239,test,replayed,3,G/policy.lsrk D/build.lsrk D/index.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/jobs/policy_cuts.rs,263,test,replayed,3,G/policy.lsrk G/trigger.lsrk,All ordinary and scheduled cases through the integrated adapter.
@@ -60,14 +60,14 @@ store/web/tests/checks/jobs/spared.rs,148,test,replayed,3,G/policy.lsrk G/trigge
 store/web/tests/checks/law.rs,160,test,replayed,3,C/log.lsrk C/replay.lsrk G/trigger.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/levels.rs,581,test,replayed,3,G/policy.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/maintenance.rs,568,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
-store/web/tests/checks/mod.rs,658,test,untouched,0,,group H
+store/web/tests/checks/mod.rs,658,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/checks/next.rs,546,test,replayed,3,H/leases.lsrk H/commit.lsrk C/manifest.lsrk,All 16 writer and lease tests including four expected panics.
 store/web/tests/checks/open_law.rs,569,test,replayed,3,B/rows.lsrk B/order.lsrk C/log.lsrk C/replay.lsrk A/crc.lsrk,All 15 workloads including three scheduled cases. Directory and inventory remain Rust.
-store/web/tests/checks/owed.rs,1223,test,untouched,0,,group G
-store/web/tests/checks/owed/drop.rs,393,test,untouched,0,,group G
-store/web/tests/checks/owed/harness.rs,475,test,untouched,0,,group G
-store/web/tests/checks/owed/harness/drain.rs,543,test,untouched,0,,group G
-store/web/tests/checks/owed/queue.rs,310,test,untouched,0,,group G
+store/web/tests/checks/owed.rs,1223,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/owed/drop.rs,393,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/owed/harness.rs,475,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/owed/harness/drain.rs,543,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/owed/queue.rs,310,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/parts.rs,385,test,replayed,3,G/policy.lsrk B/rows.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/parts/burst.rs,351,test,replayed,3,D/build.lsrk B/rows.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/parts/density.rs,160,test,replayed,3,G/policy.lsrk D/build.lsrk,All ordinary and scheduled cases through the integrated adapter.
@@ -85,14 +85,14 @@ store/web/tests/checks/run_law.rs,478,test,replayed,3,D/build.lsrk D/open.lsrk D
 store/web/tests/checks/six.rs,761,test,replayed,3,G/policy.lsrk G/trigger.lsrk D/build.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/tree_law.rs,802,test,replayed,3,D/open.lsrk D/cache.lsrk D/index.lsrk D/build.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/upgrade.rs,501,test,replayed,3,C/manifest.lsrk C/log.lsrk C/replay.lsrk D/open.lsrk,All cases in the active and scheduled integrated runs.
-store/web/tests/checks/upgrade_fixture.rs,214,test,untouched,0,,group C
-store/web/tests/measure/mod.rs,75,test,untouched,0,,group H
+store/web/tests/checks/upgrade_fixture.rs,214,test,replayed,3,H/open.lsrk C/replay.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
+store/web/tests/measure/mod.rs,75,test,replayed,3,B/rows.lsrk I/blocks.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/native_parts/advice.rs,312,test,replayed,3,I/values.lsrk,All four advice and malformed range and table cases passed in integration.
 store/web/tests/native_parts/blocks.rs,173,test,replayed,3,I/blocks.lsrk D/pointers.lsrk,All six block cache tests including measured allocation bounds.
 store/web/tests/native_parts/cache.rs,159,test,replayed,3,I/cache.lsrk I/window.lsrk H/leases.lsrk,All four native page and range tests integrated.
 store/web/tests/native_parts/fills.rs,349,test,replayed,3,E/plan.lsrk E/cut.lsrk E/parts.lsrk,All six cases including work bounds and intentional defects through K.
 store/web/tests/native_parts/jobs.rs,539,test,replayed,3,E/plan.lsrk E/cut.lsrk E/parts.lsrk,All 13 job tests integrated including generated whole-run comparisons.
 store/web/tests/native_parts/layout.rs,96,test,replayed,3,A/heads.lsrk A/slot.lsrk A/layout.lsrk,All three cases replayed and integrated.
-store/web/tests/native_parts/mod.rs,9,test,untouched,0,,group E
-store/web/tests/native_parts/model.rs,253,test,untouched,0,,group E
+store/web/tests/native_parts/mod.rs,9,test,replayed,3,E/cut.lsrk E/plan.lsrk E/table.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
+store/web/tests/native_parts/model.rs,253,test,replayed,3,E/cut.lsrk E/plan.lsrk E/table.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/native_parts/tables.rs,542,test,replayed,3,E/table.lsrk E/tree.lsrk E/edit.lsrk A/crc.lsrk,All 12 table tests in integration including seeded defects and 4201 lengths at eight alignments.

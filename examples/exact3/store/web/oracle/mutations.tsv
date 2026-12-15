@@ -681,3 +681,23 @@ filelistpack	listQuarter	return count!=0 and count<most/4	return count!=0 and co
 filelistkind	listValues	if values: return end|SW_VALUES	if values: return end
 filelistkind	listKind	return (stated&SW_VALUES)!=0	return (stated&SW_VALUES)==0
 filelistkind	listEnd	return stated&(~SW_VALUES)	return stated
+reclaimclean	cleanTail	if physical>length: length=physical	if physical<length: length=physical
+reclaimclean	cleanHeader	return length-4096	return length-4095
+reclaimclean	cleanUsed	s[0]+=used	s[0]+=live
+reclaimclean	cleanLive	s[1]+=live	s[1]+=used
+reclaimclean	cleanExclude	if not values:	if values:
+reclaimclean	cleanPinned	if active:	if active and values:
+reclaimclean	cleanQuarter	dead<1+(used-1)/4	dead<=1+(used-1)/4
+reclaimclean	cleanSealed	if opened and s[5]==0: return true	if not opened and s[5]==0: return true
+reclaimclean	cleanRatio	sign=0-sign	sign=sign
+reclaimclean	cleanAge	as_u64(file)+1>=s[2]	as_u64(file)+1<s[2]
+reclaimclean	cleanDensity	if order!=0 and (order<0)==dense: return true	if order!=0 and (order>0)==dense: return true
+reclaimclean	cleanStop	or stalled or merging or	or merging or
+reclaimclean	cleanQuiet	or stalled or merging or	or stalled or
+reclaimclean	cleanEnough	return dead>seal or (dead>s[1]/2 and dead>seal/4)	return dead>seal
+reclaimclean	cleanOver	return dead>seal or (dead>s[1]/2 and dead>seal/4)	return dead>s[1]/2 and dead>seal/4
+reclaimboundary	sliceKey	sa_compare(a: last, b: boundary)>0	sa_compare(a: last, b: boundary)>=0
+reclaimslice	sliceLimit	return (seal/16)*3	return (seal/16)*2
+reclaimslice	sliceFrozen	return frozen==prior and start==a and end==b	return start==a and end==b
+reclaimslice	sliceFrom	return frozen==prior and start==a and end==b	return frozen==prior and end==b
+reclaimslice	sliceTo	return frozen==prior and start==a and end==b	return frozen==prior and start==a

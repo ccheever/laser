@@ -21,6 +21,23 @@ def file_evidence(evidence,schedule,observed):
         count[status]=count.get(status,0)+1
         if status!="replayed":
             continue
+        helpers={
+            "tests/checks/crash_schedules.rs":["explorer","cycle"],
+            "tests/checks/full_schedule.rs":["full"],
+            "tests/checks/mod.rs":["conformance","next","jobs"],
+            "tests/checks/upgrade_fixture.rs":["upgrade"],
+            "tests/measure/mod.rs":["allocations"],
+            "tests/native_parts/mod.rs":["fills","jobs","tables","layout"],
+            "tests/native_parts/model.rs":["fills","jobs","tables"]
+        }
+        consumers=helpers.get(key.removeprefix("store/web/"))
+        if consumers is not None:
+            assert "#[test]" not in (lane/"rust"/key).read_text()
+            directory="native_parts" if "/native_parts/" in key else "checks"
+            replayed[key]={"fixture_consumers":[
+                "store/web/tests/"+("" if name=="allocations" else directory+"/")+name+".rs"
+                for name in consumers]}
+            continue
         name=Path(key).stem
         if name=="allocations":
             prefix=""
@@ -44,6 +61,9 @@ def file_evidence(evidence,schedule,observed):
         expected=(lane/"rust"/key).read_text().count("#[test]")
         assert len(cases)+len(extra)+len(profile)==expected>0,(key,expected,cases,extra)
         replayed[key]={"ordinary":sorted(cases),"scheduled":extra,"observe_only":profile}
+    for row in replayed.values():
+        for key in row.get("fixture_consumers",[]):
+            assert replayed[key]["ordinary"] or replayed[key]["scheduled"],key
     evidence["rung3"]["replayed_files"]=replayed
     evidence["inventory"]["by_rung"]=totals
 
@@ -53,12 +73,8 @@ d=lane/"scratch/web"
 env=dict(os.environ,SW_BINDINGS=str(d/"web.rs"),SW_LIB=str(d))
 args=["cargo","test","--release","--offline","--locked","-p","exact-store-web",
       "-p","exact-store-web-host","--","--ignored","--test-threads=1",
-      "checks::open_law::","checks::replay_law::","checks::run_law::",
-      "checks::ahead::","checks::law::","checks::room::","checks::upgrade::",
-      "checks::cycle::","checks::full::","checks::jobs::long_keys::","checks::six::",
-      "checks::parts::","checks::conformance::","checks::explorer::","checks::tree_law::",
-      "checks::levels::","checks::emptied::long_reservation::","checks::jobs::policy_cuts::",
-      "checks::jobs::spared::"]
+      "checks::"]
+env["EXACT_STORE_DRAIN"]="j1 64000:3000:10:d"
 # Exercise the upgrade writer in its normal comparison mode.
 for key in ["EXACT_STORE_WRITE_FIXTURE","EXACT_STORE_PARTS_DUMP","EXACT_STORE_BURST_ROWS"]:
     env.pop(key,None)
@@ -69,7 +85,7 @@ data=log.read_text()
 if p.returncode:
     raise RuntimeError(data[-3000:])
 tests=re.findall(r"^test (checks::\S+) \.\.\. ok$",data,re.M)
-assert len(set(tests))==len(tests)==52,tests
+assert len(set(tests))==len(tests)==100,tests
 profile=args[:args.index("--")]+["--features","exact-store-web/observe","--","--test-threads=2"]
 with (d/"profile.log").open("w") as out:
     p=sp.run(profile,cwd=d/"overlay",stdout=out,stderr=sp.STDOUT,env=env)
@@ -82,7 +98,7 @@ assert counts==[("348","100"),("3","0"),("106","41"),("0","0")],counts
 path=d/"evidence.next.json"
 evidence=json.loads(path.read_text())
 assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
-evidence["rung3"]["extended"]={"commands":[shlex.join(args)],"passed":len(tests),"cases":tests}
+evidence["rung3"]["extended"]={"commands":["EXACT_STORE_DRAIN='j1 64000:3000:10:d' "+shlex.join(args)],"passed":len(tests),"cases":tests}
 evidence["rung3"]["observe"]={"commands":[shlex.join(profile)],"passed":457,
                                  "store":348,"allocations":3,"web_host":106}
 file_evidence(evidence,tests,observed)

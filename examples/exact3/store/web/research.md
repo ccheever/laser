@@ -550,3 +550,21 @@ All 79 cases passed on the three arms and Wasm and all 21 changes
 were refused. The ordinary suites passed 347, three and 106 cases.
 See scratch/zprobe1.log, zmut1.log and zabi1.log. The earlier
 scratch/extraV.log passed 28 further scheduled cases in 456.92 s.
+
+## Cleaning and sliced merges
+
+[observed] Calling tail directly on a byte literal in a generated
+test gave LSR0107 in scratch/qprobe1.log. Named slice loans
+compiled. The first 79 cleaning inputs did not distinguish the
+absolute limit from the dead-byte ratio. A file with 1,000 used
+and 750 live bytes under a seal of 100 refused cleanOver. See
+scratch/qmut1.log and qmut2.log. The resulting 103 cases passed
+on three arms and Wasm, the 20 mutants failed, and the normal
+Cargo run passed 347, three and 106 cases in scratch/qabi1.log.
+
+[observed] The 54 scheduled cases from churn, emptied, jobs and
+owed passed in 251.45 s in scratch/extraZ.log. Six were also in
+earlier runs. Together scratch/web/extended.log, extraV.log and
+extraZ.log cover all 100 distinct ignored web cases. This is a
+union of runs on successive overlays. The repeatable check now
+requires a single run of all 100 on the same overlay.
