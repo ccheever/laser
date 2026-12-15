@@ -4,8 +4,8 @@ from pathlib import Path
 
 def modules(work,run,laser,code):
     shutil.copy('types.lsrk',work)
-    # game data stores mutable GDReader locally. The math vector has f32
-    # fields. Neither is a public fixed-integer schema for sibling imports.
+    # GDReader and GMV3 are private in their respective providers.
+    # Keep each with its callers even on compilers that import float fields.
     util=code.split(Path('types.lsrk').read_text(),1)[0]
     base,tail=util.split('pub fn gd_fnv(',1)
     digest,tail=('pub fn gd_fnv('+tail).split('const GD_NONE:',1)

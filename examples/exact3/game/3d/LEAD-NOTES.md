@@ -104,6 +104,6 @@ report and batch rows. No layout or path changed.
 
 The lead reserved sky in d4c817709, atlas in fcc08894d and producer
 in 5009ecd5c after checking the coordinator branch for each group.
-The last merge at 12:27 had no shared-type requests. All three use
+The 12:45 merge had no shared-type requests. All three use
 the frozen declarations. No group path moved. The lead is validating
 the renderer callbacks, part table and view retirement together.

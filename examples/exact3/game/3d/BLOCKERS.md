@@ -132,6 +132,60 @@ join. The vendor quaternion and vector records are private, so the library
 still stages them with the provider. The preceding writable-output
 example still reports LSR0203, LSR0102 and LSR0202 on 9d7587d8.
 
+### Private provider names on 335a4d45
+
+Rust can use a crate-private vector or helper from another module.
+The K math provider keeps GMV3 private, and the data provider keeps
+helpers private. The real 3D records are public and do not have this
+constraint. These three small files separate visibility from field type.
+
+`provider.lsrk`
+
+```text
+record Vector:
+	x: f32
+
+fn square(x: f32) -> f32:
+	return x*x
+
+pub fn unit() -> bool:
+	let v=Vector(x: 1.0)
+	return square(v.x)==1.0
+```
+
+`vector.lsrk`
+
+```text
+from "provider.lsrk" import Vector
+pub fn test_vector() -> bool:
+	return Vector(x: 1.0).x==1.0
+```
+
+`helper.lsrk`
+
+```text
+from "provider.lsrk" import square
+pub fn test_helper() -> bool:
+	return square(1.0)==1.0
+```
+
+`laser check provider.lsrk` passed. The checks for vector.lsrk and
+helper.lsrk each exited 1. These are the diagnostics from the two
+independent consumers.
+
+```text
+vector.lsrk:   [LSR0102] Error line 3:2 (66..94): unknown K function `Vector`
+vector.lsrk:   [LSR0203] Error line 1:1 (0..34): module `provider` does not export public symbol `Vector`
+helper.lsrk:   [LSR0102] Error line 3:2 (66..89): unknown K function `square`
+helper.lsrk:   [LSR0203] Error line 1:1 (0..34): module `provider` does not export public symbol `square`
+```
+
+An explicit internal export shared between selected provider files
+would let the build preserve these boundaries. The build instead
+keeps the original private declarations beside the functions that
+use them. The unchanged vendor sources remain verifiable by digest.
+All 91 public 3D records are independently importable.
+
 ### Native linking on macOS
 
 The first `laser test schema.lsrk --json` failed at the native link. Its
