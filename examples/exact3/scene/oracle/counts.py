@@ -43,7 +43,8 @@ def counts(name,data):
         if name=="tabs":
             span()
             advance(4)
-            advance(word()*40+1)
+            advance(word()*40+4)
+            result["targets"]+=3
             continue
         if name=="positions":
             n=word()
@@ -71,7 +72,9 @@ def counts(name,data):
             span()
             span()
         elif name=="emit":
-            span()
+            size=word()
+            result["refusals"]+=size>>31
+            advance(size&0x7fffffff)
             span()
         elif name=="rich":
             advance(2*word()+12)

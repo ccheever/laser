@@ -3,6 +3,13 @@ use std::io::Write;
 include!(concat!(env!("TMPDIR"), "/tabs.rs"));
 
 fn capture(t:&Tables) {
+    record_tab(t);
+    let mut pressable=t.clone();
+    pressable.items[1].node.flags=flag::PRESSABLE;
+    record_tab(&pressable);
+}
+
+fn record_tab(t:&Tables) {
     let mut snapshot = Snapshot::default();
     let r=Producer::new(1,1).unwrap().next(t.clone()).unwrap().unwrap();
     snapshot.apply(&r).unwrap();
@@ -19,6 +26,18 @@ fn capture(t:&Tables) {
         }
     }
     out.write_all(&[snapshot.inert(1) as u8]).unwrap();
+    for (revision,generation) in [(1,1),(2,1),(1,2)] {
+        let target=Target{node:1,revision,generation};
+        let reason=match snapshot.resolve(&target){
+            Ok(1)=>0,
+            Err(s) if s.contains("inert")=>23,
+            Err(s) if s.contains("takes no input")=>24,
+            Err(s) if s.contains("ahead of")=>21,
+            Err(s) if s.contains("was rebound")=>11,
+            bad=>panic!("{bad:?}"),
+        };
+        out.write_all(&[reason]).unwrap();
+    }
 }
 
 fn main() {

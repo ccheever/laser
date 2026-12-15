@@ -12,5 +12,6 @@ export RUSTC_WORKSPACE_WRAPPER="$src/rustc.sh"
 export RUST_TEST_THREADS=1
 status=0
 RUSTFLAGS="--cfg exact_native --cfg exact_typography" cargo test --locked --offline -p exact-scene --lib presented_stack:: || status=$?
+RUSTFLAGS="--cfg exact_native --cfg exact_typography" cargo test --locked --offline -p exact-scene --test unbound_tabs || status=$?
 cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests || status=$?
 exit "$status"

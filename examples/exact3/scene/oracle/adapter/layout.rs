@@ -13,7 +13,7 @@ impl<'a> Layout<'a>{
             span(&mut data,field);span(&mut data,ty);put(&mut data,*count);
             let kind=match *ty{
                 "u32"|"f32"|"ColourRole"=>0,"u64"|"i64"=>1,
-                _=>2+prior.iter().position(|v|v.name==*ty).unwrap()
+                _=>2+prior.iter().position(|v|v.name==*ty).unwrap_or(prior.len())
             };
             put(&mut data,kind);
         }
@@ -39,6 +39,7 @@ impl<'a> Layout<'a>{
         let mut meta=[0;3];
         let size=loop{
             let value=scene_k::ffi::scene_emit_layout(&b,&self.sizes,first,last,&mut slots,&mut layout,&mut dst,&mut meta).unwrap();
+            if value== -3 {panic!("{}",std::str::from_utf8(&dst[..meta[2] as usize]).unwrap())}
             if value!=-1 {break usize::try_from(value).unwrap()}
             dst.resize(2*dst.len(),0);
         };
