@@ -141,3 +141,12 @@ doc=(src.parent/"exgl.rs").read_text()
 codec("exgl","/// Encode a document",doc[doc.index("fn document("):doc.index("fn decode_raw(")])
 codec("shadow","fn encode_base64(",wire[wire.index("fn layers("):wire.index("fn encode_bytes(")])
 codec("motion","fn validate_easing(",wire[wire.index("fn easing("):wire.index("type Pair=")])
+
+# Test the native tab fixtures through the real inert() method.
+for module in ("read.rs","read_core.rs"):
+    expr="        self.inert_reading(node, None, self.authored_inert != 0)"
+    patch(module,expr,"    }\n", """        #[cfg(not(exact_native))]
+        {self.inert_reading(node,None,self.authored_inert!=0)}
+        #[cfg(exact_native)]
+        {
+"""+(src/"inert.rs").read_text()+"        }")

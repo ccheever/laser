@@ -73,6 +73,7 @@ def integration():
     item["failures"]=re.findall(r"^test (.*?) \.\.\. FAILED$",out,re.M)
     item["diagnostics"]=[clean(x[:500]) for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
     item["native_cargo"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --lib presented_stack::"
+    item["native_tabs"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --test unbound_tabs"
     item["packages"]=["exact-scene","exact-scene-images","exact-painted"]
     item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
     print(item["counts"])
