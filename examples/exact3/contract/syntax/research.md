@@ -908,3 +908,15 @@ All 65 parity tests and 167+1 integrations passed. Both builds
 approved 1,523 of 2,587 sites with 1,064 residual. Wasm matched 14
 line operations and nine binder IDs. A nine-seed sweep caught the
 eight new faults and the repeated line index budget fault.
+
+## Twelfth merge at aa1a78cb3
+
+The combined rerun used the same compiler and 105 sources. The
+imported and standalone builds both approved 6,465 of 10,295
+sites. The graph reproduced the focused trace hash across all
+115 statement probes. Ten tests passed and the whole set of 23
+statement mutations was rejected in a single run. The later case
+header changes passed six new mutations and the three original
+match mutations. Tree and members passed the eleventh checks.
+The ninth cursor report covers 58 tests, 163 rejected mutations
+and 168 integrated checks on the smaller grammar.
