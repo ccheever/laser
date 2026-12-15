@@ -1,15 +1,15 @@
 
 #[test]
 fn geometry_vectors() {
-    for fixture in 0..3 {
+    for fixture in 0..5 {
         for flags in 0..8u32 {
             let (producer,rects):(fn()->Renderer,Vec<f32>)=match fixture {
-                0=>(renderer,vec![20.,20.,60.,60.]),
+                0|3|4=>(renderer,vec![20.,20.,60.,60.]),
                 1=>(two_marks_renderer,vec![20.,20.,40.,40.,40.,20.,120.,40.]),
                 _=>(rounded_marks_renderer,vec![0.,0.,1.75,1.5]),
             };
             let (width,pixels,scale)=if fixture==2 {(1.,2u32,1.5f32)}else{(100.,100,1.)};
-            let insets=if fixture==2 {[0.;4]}else{[30.,10.,10.,30.]};
+            let insets=if fixture==3 {[20.5;4]}else if fixture==4 {[f32::from_bits(20.5f32.to_bits()-1);4]}else if fixture==2 {[0.;4]}else{[30.,10.,10.,30.]};
             let view=ViewStart::new(3,width,width,scale).safe_area(insets[0],insets[1],insets[2],insets[3]);
             let mut look=exact_game_scenario::Look::entity(entity(),3);
             if flags&1!=0 {look=look.inside_view();}

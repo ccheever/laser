@@ -72,3 +72,4 @@ protocol	if phase==4 and diverged: return 11	if phase==4 and diverged: return 10
 protocol	if threads==0: return 1	if threads==0: return 0
 protocol	values[worst]>limit	values[worst]>=limit
 why	other>near	other>=near
+geometry	let half: f32=0.5	let half: f32=0.0
