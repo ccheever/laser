@@ -13,12 +13,30 @@
       "rustc --edition=2021 -Cpanic=abort -O $EXPLORE_ORACLE/main.rs --extern exact_explore=$CARGO_TARGET_DIR/release/libexact_explore.rlib --extern exact_model=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out/libexact_model-e101e1528ffb1900.rlib -L $CARGO_TARGET_DIR/k/explore -l static=explore -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -o $CARGO_TARGET_DIR/k/explore/oracle",
       "$CARGO_TARGET_DIR/k/explore/oracle"
     ],
+    "vendor": {
+      "vendor/model/app.lsrk": "published model/app.lsrk",
+      "vendor/model/checkpoint.lsrk": "published model/checkpoint.lsrk",
+      "vendor/model/engine.lsrk": "published model/engine.lsrk",
+      "vendor/model/fixtures.lsrk": "published model/fixtures.lsrk",
+      "vendor/model/lib.lsrk": "published model/lib.lsrk",
+      "vendor/model/observe.lsrk": "published model/observe.lsrk",
+      "vendor/model/protocol.lsrk": "published model/protocol.lsrk",
+      "vendor/model/record.lsrk": "published model/record.lsrk",
+      "vendor/model/recovery.lsrk": "published model/recovery.lsrk",
+      "vendor/model/schedule.lsrk": "published model/schedule.lsrk",
+      "vendor/model/step.lsrk": "published model/step.lsrk",
+      "vendor/model/storage.lsrk": "published model/storage.lsrk",
+      "vendor/model/tags.lsrk": "published model/tags.lsrk",
+      "vendor/model/text.lsrk": "published model/text.lsrk",
+      "vendor/model/trace.lsrk": "published model/trace.lsrk",
+      "vendor/model/verdict.lsrk": "published model/verdict.lsrk"
+    },
     "library": {
-      "definitions": 226,
+      "definitions": 231,
       "largest_local_arrays_bytes": 0
     },
-    "vectors_sha256": "bc8f391a32068ade5d95191c95a797413c21f4ce74ed83c1e61794ff259e9a36",
-    "cases": 69
+    "vectors_sha256": "1abbc58e708aad1f376642980ac178060b51e5706ea48cc6257def5139491c32",
+    "cases": 82
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
@@ -28,9 +46,9 @@
       "$LASER verify $CARGO_TARGET_DIR/k/explore/explore.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/k/explore/explore.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/k/explore --static-lib $CARGO_TARGET_DIR/k/explore/libexplore.a"
     ],
-    "source_sha256": "f3f3af2f62593c5778652e5f4298a8720720fcab87f95e7c67f8de0216e5e8b1",
-    "approved": 1722,
-    "residual": 1824
+    "source_sha256": "c7de2cfa16c8e84e096612511edf0f1ada73c736e7a662290a8948f63e82178e",
+    "approved": 1600,
+    "residual": 2030
   },
   "rung2": {
     "commands": [
@@ -49,13 +67,17 @@
       "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json"
     ],
     "audit": {
-      "definitions": 302,
+      "definitions": 320,
       "largest_local_arrays_bytes": 663552
     },
-    "tests": 69,
+    "tests": 82,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -136,6 +158,26 @@
         "The wait chain differs from the turn record.",
         "The wait chain matches the turn record.",
         1
+      ],
+      [
+        "if first>last:",
+        "if first<last:",
+        1
+      ],
+      [
+        "if old==0: return 95",
+        "if old==0: return 1037",
+        1
+      ],
+      [
+        "if a==0 or b==0: return 94",
+        "if a==0 and b==0: return 94",
+        1
+      ],
+      [
+        "if m[0]>4294967295-as_u64(reply_len):",
+        "if m[0]>=4294967295-as_u64(reply_len):",
+        1
       ]
     ]
   },
@@ -144,7 +186,7 @@
       "$LASER build $CARGO_TARGET_DIR/k/explore/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/k/explore/vectors.wasm",
       "node $EXPLORE_ORACLE/wasm.js $CARGO_TARGET_DIR/k/explore/vectors.wasm"
     ],
-    "passed": 69
+    "passed": 82
   },
   "comparison": {
     "commands": [
@@ -155,8 +197,19 @@
       "SKIP_ENTRY=explore_detail $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
       "SKIP_ENTRY=explore_next $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
       "SKIP_ENTRY=explore_cli $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare end stock",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare end port",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare restore stock",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare restore port",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare request stock",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare request port",
       "$CARGO_TARGET_DIR/k/explore/probe/compare generate"
     ],
+    "panic_pairs": {
+      "end": "no entry found for key",
+      "restore": "no entry found for key",
+      "request": "restored request"
+    },
     "seed": 731,
     "inputs": {
       "options": 1000000,
@@ -171,7 +224,7 @@
       "explore_next",
       "explore_cli"
     ],
-    "driver_sha256": "b2ed0ff40e4a5b069183e5de856bef8fd7275b324b5b1e46fa58556a8d37f0ff"
+    "driver_sha256": "666f87caa0acf1c1084dcb8de3e2bfabf55d0b1863e2cb11bf7d547dec3a0fea"
   },
   "rung3": {
     "commands": [
@@ -213,6 +266,8 @@
         "failed",
         "invalid-utf8",
         "empty",
+        "reversed",
+        "reversed-invalid",
         "missing-count",
         "missing-value",
         "non-number",
@@ -511,7 +566,7 @@
           "$CARGO_TARGET_DIR/k/explore/edge-29.schedule"
         ]
       ],
-      "passed": 65,
+      "passed": 67,
       "failed": 0,
       "failures": [],
       "exit": 0

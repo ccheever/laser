@@ -43,10 +43,33 @@ def wasm(tests):
     run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=4194304','-o',work/'vectors.wasm')
     return int(run('node',Path(__file__).with_name('wasm.js'),work/'vectors.wasm'))
 
+def vendored():
+    # Every vendored file is a byte copy of the published port in this
+    # checkout, or of a published base snapshot (R13); otherwise fail.
+    exact3=Path(__file__).resolve().parents[2]
+    homes={'model':exact3/'model','wire':exact3/'engine'/'wire'}
+    found={}
+    for f in sorted(Path('vendor').rglob('*.lsrk')):
+        kind=f.parent.name
+        if kind=='base':
+            snaps=sorted(s.parent.name for s in (exact3/'base'/'snapshot').glob('*/'+f.name) if s.read_bytes()==f.read_bytes())
+            newest=sorted(d.name for d in (exact3/'base'/'snapshot').iterdir() if d.is_dir())[-1]
+            if newest not in snaps:
+                raise SystemExit(f'{f} is not the newest base snapshot {newest}: matches {snaps}')
+            found[str(f)]='base snapshot '+','.join(snaps)
+        else:
+            published=homes[kind]/f.name
+            if not published.exists() or published.read_bytes()!=f.read_bytes():
+                raise SystemExit(f'{f} differs from the published {display(str(published))}')
+            found[str(f)]='published '+str(published.relative_to(exact3))
+    return found
+
 def main():
     group('oracle')
     if mode in ('check','record'):
         (work/'evidence.json').unlink(missing_ok=True)
+    results['vendor']=vendored()
+    print('vendor',results['vendor'],flush=True)
     raw=source()
     src=work/(name+'.lsrk')
     src.write_text(raw)
@@ -131,8 +154,10 @@ def main():
         old,new,*selected=line.split('\t')
         assert old in raw,old
         mutant=work/'mutant.lsrk'
-        parts=re.split(r'(?=^pub fn test_)',vectors,flags=re.M)
-        subset=parts[0]+''.join(f for f in parts[1:] if not selected or any(f.startswith('pub fn test_'+k+'(') for k in selected))
+        # Keep every helper definition; drop only the unselected tests.
+        parts=re.split(r'(?=^(?:pub )?(?:fn|const|record|sum|owner) )',vectors,flags=re.M)
+        subset=''.join(f for f in parts if not selected or not f.startswith('pub fn test_')
+                       or any(f.startswith('pub fn test_'+k+'(') for k in selected))
         mutant.write_text(raw.replace(old,new,1)+'\n'+subset)
         failed=json.loads(run(laser,'test',mutant,'--json',refuse=True))
         assert failed['failed']>0,line

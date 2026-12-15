@@ -1,5 +1,8 @@
-vendor/wire/utf8.lsrk
+vendor/wire/records.lsrk
+vendor/wire/schema.lsrk
 vendor/wire/budget.lsrk
+vendor/base/text.lsrk
+vendor/wire/utf8.lsrk
 strict.lsrk
 door.lsrk
 predicate.lsrk

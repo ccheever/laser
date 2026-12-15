@@ -12,9 +12,11 @@ changed session IDs, owner order and generated keys. Thirteen CLI vectors cover
 options, totals, a valid schedule and file failures.
 
 A separate group checks all 52 search diagnostic strings.
-The 69 groups passed optimized, ASan/UBSan, Pilot and Node wasm32. All 15
-source mutations were refused, including a disabled exact-key comparison.
-Lean approved 1,722 of 3,546 sites, leaving 1,824 residual checks. A 32,768-word
+The 82 groups passed optimized, ASan/UBSan, Pilot and Node wasm32. All 19
+hand-picked source mutations were refused, including a disabled exact-key comparison.
+Lean approved 1,600 of 3,630 sites, leaving 2,030 residual checks. The earlier
+1,722 approvals were over the older model copy; the refreshed join has more
+sites and fewer proofs. A 32,768-word
 test arena stopped the Overlap transcript at a growth request. The fixed replay
 test now supplies 65,536 words. The real adapter grows on demand.
 
@@ -23,15 +25,15 @@ exact-model is a direct source consumer. At model/src/lib.rs line 19 it includes
 explore/src/search.rs. All 58 tests passed, including all 48 seeded faults
 and their single-deletion minimality checks. The depth-three exhaustive gate
 counted 7,589 states and 45,652 edges. It also repeats 80 steps per fixture.
-The binary comparisons check stdout bytes and status on 65 invocations, including
+The binary comparisons check stdout bytes and status on 67 invocations, including
 default model exploration, bad arguments, missing and malformed schedules and
 the entire mutant report. The original CLI invokes Cargo, so a scratch launcher
 adds the required offline and locked flags. The adapter invokes the same model
-test via its K-linked executable. Eleven further process fixtures within
+test via its K-linked executable. Thirteen further process fixtures within
 that count substitute the same missing executable, failing exit, malformed
 output or boundary count for both invocations. No real test is replaced.
-A separate copy containing zero Rust files passed the 69 groups on all three
-arms and wasm. The 302 joined definitions were unique and all call names
+A separate copy containing zero Rust files passed the 82 groups on all three
+arms and wasm. The 320 joined definitions were unique and all call names
 were accounted for. Fixed arrays are confined to the replay scaffolding.
 
 The ordinary Cargo reverse dependency exact-explore-engine passed 95, failed
@@ -51,7 +53,10 @@ can retain a frontier, history and all distinct key bytes until root completion.
 The fixed 1,024 hash buckets can develop long chains. The port uses u32 offsets
 and fixed-width state words. It has not been stress-tested at the address limit.
 
-The unchanged vendored model sources provide proposal evaluation, parsers,
+The vendored model sources equal the published model port byte for byte;
+the check fails when they drift. Until this round they were an older copy
+(taken at 4a7973358). The refreshed copy adds app.lsrk, which engine.lsrk
+now calls, and every replay vector still passes. They provide proposal evaluation, parsers,
 canonical writers and storage helpers. The join uses oracle/order, excluding
 the model library entry file. Plain integer record imports do not carry the
 variable-length rows and mutable arena across calls. No external crate is
