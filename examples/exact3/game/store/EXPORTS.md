@@ -1,6 +1,6 @@
 # Shared store interface
 
-Copy the provider unchanged beside the importing K file. Import each function and record by name. The provider files have no crate-local imports. Their tests use the same import graph as a downstream caller. New layouts will have new names.
+Copy the provider unchanged beside the importing K file. Import each function and record by name. The three base providers have no crate-local imports. Their tests use the same import graph as a downstream caller. New layouts will have new names.
 
 ## Table row loans
 
@@ -44,3 +44,22 @@ Import [shared/kind.lsrk](shared/kind.lsrk). The [standalone client](shared/kind
 | gs_kind_install | Edit a descriptor using the three-word result from gs_page_layout. Require 64 or 512 rows, a saved or derived class, a matching codec flag, and an owned component if a destructor is needed. Failure leaves the prior descriptor intact. |
 | gs_kind_find | Search the caller's K arena in declaration order for the first matching id. The saved flag selects only persistent components. The missing result is u32 maximum. |
 | gs_kind_copy | A registered descriptor selects 1 for an allocation copy or 2 for an element-wise clone. Zero rejects an unregistered descriptor or invalid policy. |
+
+## Interfaces for game/core
+
+Vendor the listed K sources unchanged into one directory. Each module is tested alone with its imports and as part of the cumulative [client program](shared/core/evidence.json). Run `./check.sh providers` to test that graph on optimized native, ASan/UBSan, Pilot and freestanding Wasm. A normal `./check.sh` also runs it. A published interface is available to the consumer. The consumer owns its integration and evidence. Arena rows are scoped to their K owner and the current Wasm invocation.
+
+## PreparedMap for game/core
+
+Vendor [shared/core/banks.lsrk](shared/core/banks.lsrk) beside the consumer. The [client](shared/core/banks_test.lsrk) shows both banks, the batch arena and the key pool. Use this implementation for concrete projected keys and values in place of the host maps behind index/prepared.lsrk. Do not also drive gs_prepared on this state.
+
+| Export | Use |
+|---|---|
+| GsMapKey | Sort by tag (u32), first and second (u64), canonical byte tail (start and length are u32), then member (u64). Use declaration order as the dependency tag and its payload as first and second. The scope index goes in member. For instances, first and second hold the scope tuple, then the canonical key bytes, then the component id. |
+| GsMapValue, GsMapEdit | A value carries a u64 slot and version. A row holds key, value and remove (0 for put, 1 for erase). Unit values use zeroes. Keep referenced payloads and immutable key bytes live through settlement of both banks. Never use a hash as the only identity. |
+| GsPreparedBanks, gs_banks_new, gs_banks_blank | Create an empty state, a fresh Arena[GsMapEdit] and a separate edit arena. The blank constructor zeroes all row fields. Never reuse one bank's cells with another state. |
+| gs_banks_reserve | Reserve triples of committed, spare and journal rows, subject to a caller limit. Existing offsets survive growth. |
+| gs_banks_batch, gs_banks_find | Edit an epoch in submission order. Invalid edits or capacity failure discard the editing epoch. The planned flag selects the spare only for the matching open epoch. Find returns an arena offset or u32 maximum. |
+| gs_banks_commit, gs_banks_abort, gs_banks_settle | Commit swaps bank roles without allocating. Abort leaves committed rows visible. Settle replays the journal or rebuilds after an abandoned edit or journal overflow. The state includes peak occupancy and cumulative replay work. |
+
+Both banks stay allocated. Enumerate committed rows at 3 × i + active for i below held. The spare uses 1 minus active and staged. Re-read offsets after each edit. A sorted array shifts rows on insertion. This is a concrete K implementation for ordered scalar projections and immutable byte keys. Other comparators and ownership of values stored by handle remain with their defining modules.

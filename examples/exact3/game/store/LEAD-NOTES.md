@@ -113,3 +113,9 @@ At 04:00 Pacific on Dec 15, the shared branch held exactly the published GROUPS.
 ## Dependency update
 
 Use vendor/data at a04b82624 with vendor/base/006. The aggregate already provides the text, digest, codec and refusal operations. Use the shared provider list in oracle/groups.py for a local join. The store types and group calls retain their previous signatures.
+
+## game/core consumers
+
+The [contracts](EXPORTS.md) include the files to vendor. Counts below cover overlapping consumer paths from the [inventory](SEAMS.tsv). Integration into core belongs to that lead.
+
+* PreparedMap<K,V> uses [shared/core/banks.lsrk](shared/core/banks.lsrk) for 4,197 waiting lines. At publication the cumulative graph passed 3 tests on each native arm and 3 Wasm exports.

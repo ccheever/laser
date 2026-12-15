@@ -1,0 +1,21 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "command": "./check.sh providers",
+  "sources": {
+    "shared/core/banks.lsrk": "0d21f4768ad7fe33d243876f2697b64b3ea86b50ee4c225d90a956b49fda5a63",
+    "shared/core/banks_test.lsrk": "ba4700975020e271216d0c1c0658ba865e808809f2d570a72cc8b80d6d91babd"
+  },
+  "client_sha256": "ec64be19829abbd2af28add7c328997cf70c495d4b931b64cf4e2d3851a13ce2",
+  "exports": [
+    "test_gs_banks_publish",
+    "test_gs_banks_abort",
+    "test_gs_banks_order"
+  ],
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "passed": 3,
+  "wasm_tests": 3
+}
