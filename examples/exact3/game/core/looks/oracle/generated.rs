@@ -22,6 +22,7 @@ mod original {
 include!(concat!(env!("LOOKS_WORK"), "/adapter_limit.rs"));
 
 include!("wide.rs");
+include!("float.rs");
 include!("adapter/log.rs");
 
 struct Seed(u64);
@@ -207,8 +208,10 @@ fn main() {
     let mut accepted = 0;
     let mut count = 0;
     let mut logs = Seed(3861);
+    let mut floats = Seed(3861);
     for i in 0..1_000_000 {
         compare_log(&mut logs, i);
+        compare_floats(&mut floats, i);
         input.clear();
         let shape = payload(&mut seed, i, &mut input);
         let expected = original::check(&shape, &input);

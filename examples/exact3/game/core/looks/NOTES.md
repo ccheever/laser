@@ -26,6 +26,23 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
+Update 6 at b6a8643bd. The root build stops before compilation in
+oracle/imports.py on GcProgress. Its isolated declaration has no
+GcStatus and the new diagnostic says "public record GcProgress needs
+a nonempty Copy layout". Please include dependencies in that probe
+and distinguish unsupported sums from missing imports. A direct build
+of the 200-source production join passed both targets. The existing
+vendor pair is intentional per your 15:18 note.
+
+Frames needs an operation provider per game look type for live equality,
+clone, release, until and Lerp. Please supply the generated provider
+and its type and payload handles in shared/ when available. The new
+GcLooksStamp, GcLooksArrival and GcLooksLife are private to the Looks
+group. No copy of another group's type is needed. The frame bindings
+now consume these records from the generated ABI. Keep the PLAN join
+for integration. oracle/graph.lsrk imports the records by name to
+exercise the same public types across files.
+
 The ff3c572c and d45a2a5d3 handoffs accept this contract. No shared
 record changes requested. Frames now supplies a stable
 interned u64 token for immutable values with one claim per declaration and releases the

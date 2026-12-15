@@ -1,0 +1,9 @@
+from "lifecycle.lsrk" import GcLooksStamp, GcLooksArrival, GcLooksLife, gc_looks_touch, gc_looks_arrive, gc_looks_commit
+pub fn test_lifecycle_graph() -> bool:
+	var mark=GcLooksStamp(epoch: 0, space: 0, index: 0, present: 0)
+	let scope=GcLooksStamp(epoch: 0, space: 9, index: 3, present: 1)
+	if not gc_looks_touch(edit stamp: mark, epoch: 5, scope:, retained: false): return false
+	let a=gc_looks_arrive(slot: 4, exists: false, left_matches: true, right_matches: false, left: mark, right: scope)
+	var life=GcLooksLife(born: 0, changed: 0, scope:)
+	let op=gc_looks_commit(edit life:, scope: a.owner, serial: 8, born: 5, equal: false, rewrite: false, added: true, changed: true, buffered: false, spare: true, debug: true)
+	return op==5 and life.born==5 and life.scope.epoch==5

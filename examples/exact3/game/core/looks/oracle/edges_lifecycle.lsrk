@@ -1,0 +1,72 @@
+pub fn test_gc_looks_claims() -> bool:
+	let scope=GcLooksStamp(epoch: 0, space: 7, index: 4294967295, present: 1)
+	let none=GcLooksStamp(epoch: 0, space: 0, index: 0, present: 0)
+	var stamp=none
+	if not gc_looks_touch(edit stamp:, epoch: 5, scope:, retained: true): return false
+	if gc_looks_touch(edit stamp:, epoch: 6, scope: none, retained: true): return false
+	if stamp.epoch!=5 or stamp.index!=4294967295 or stamp.space!=7: return false
+	var rows: FixedArray[GcLooksStamp, 2]=fixed_new()
+	rows[1]=stamp
+	let live=gc_looks_claimed(rows: rows.as_slice(), slot: 1, epoch: 5)
+	if live.present!=1 or live.epoch!=5 or live.index!=4294967295 or live.space!=7: return false
+	let stale=gc_looks_claimed(rows: rows.as_slice(), slot: 1, epoch: 6)
+	let missing=gc_looks_claimed(rows: rows.as_slice(), slot: 2, epoch: 5)
+	if stale.present!=0 or missing.present!=0 or stale.epoch!=0 or missing.space!=0 or stale.index!=0: return false
+	if not gc_looks_touch(edit stamp:, epoch: 6, scope: none, retained: false): return false
+	return stamp.epoch==6 and stamp.present==0
+
+pub fn test_gc_looks_neighbours() -> bool:
+	let left=GcLooksStamp(epoch: 5, space: 6, index: 7, present: 1)
+	let right=GcLooksStamp(epoch: 1, space: 2, index: 3, present: 1)
+	let none=GcLooksStamp(epoch: 0, space: 0, index: 0, present: 0)
+	let a=gc_looks_arrive(slot: 4294967296, exists: true, left_matches: true, right_matches: true, left:, right:)
+	if a.slot!=4294967296 or a.exists!=1 or a.owner.space!=2: return false
+	let b=gc_looks_arrive(slot: 8, exists: false, left_matches: true, right_matches: false, left:, right:)
+	if b.slot!=8 or b.exists!=0 or b.owner.space!=6: return false
+	let c=gc_looks_arrive(slot: 2, exists: false, left_matches: true, right_matches: true, left:, right: none)
+	let d=gc_looks_arrive(slot: 3, exists: true, left_matches: false, right_matches: false, left:, right:)
+	return c.owner.present==0 and d.owner.present==0
+
+pub fn test_gc_looks_buffers() -> bool:
+	for i in 0..<32:
+		let added=(i&1)!=0
+		let changed=(i&2)!=0
+		let late=(i&4)!=0
+		let buffered=(i&8)!=0
+		let clone_previous=(i&16)!=0
+		var expected: u32=0
+		if not late:
+			if added: expected=1
+			else if changed and not buffered: expected=2+as_u32(clone_previous)
+		if gc_looks_buffer(added:, changed:, late:, buffered:, clone_previous:)!=expected: return false
+	return true
+
+pub fn test_gc_looks_commit() -> bool:
+	let scope=GcLooksStamp(epoch: 4, space: 3, index: 2, present: 1)
+	for i in 0..<128:
+		let equal=(i&1)!=0
+		let rewrite=(i&2)!=0
+		let added=(i&4)!=0
+		let changed=(i&8)!=0
+		let buffered=(i&16)!=0
+		let spare=(i&32)!=0
+		let debug=(i&64)!=0
+		let old=GcLooksStamp(epoch: 7, space: 8, index: 9, present: 1)
+		var life=GcLooksLife(born: 5, changed: 6, scope: old)
+		let op=gc_looks_commit(edit life:, scope:, serial: 11, born: 10, equal:, rewrite:, added:, changed:, buffered:, spare:, debug:)
+		if equal and not rewrite:
+			if op!=0 or life.scope.space!=8 or life.born!=5 or life.changed!=6: return false
+			continue
+		if life.scope.space!=3 or life.scope.index!=2 or life.scope.present!=1: return false
+		let clone=as_u32(debug and not spare)
+		if added:
+			if op!=5+clone or life.born!=10 or life.changed!=11: return false
+			continue
+		if life.born!=5: return false
+		if changed:
+			if life.changed!=11: return false
+			if buffered:
+				if op!=2: return false
+			else if op!=3+clone: return false
+		else if op!=1 or life.changed!=6: return false
+	return true

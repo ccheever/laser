@@ -3,6 +3,13 @@ import subprocess, re
 here=Path(__file__).parent
 group=here.parent
 spec={
+    'lifecycle':('lifecycle',[
+        ('stamp.epoch=epoch','stamp.epoch=0'),
+        ('mark.epoch!=epoch','mark.epoch==epoch'),
+        ('if right_matches: owner=right','if right_matches: owner=left'),
+        ('if late: return 0','if late: return 1'),
+        ('life.changed=serial','life.changed=born'),
+    ]),
     'directory':('directory',[
         ('tail>18446744073709551615-s[3]', 'tail>=18446744073709551615-s[3]'),
         ('s[3]+(n-1)', 's[3]+n'),
@@ -112,6 +119,7 @@ def mutate(laser,work,replay):
             dependency='name_work' if file=='directory' else 'decisions'
             glue+=(group/(dependency+'.lsrk')).read_text()
             tests.append((here/('edges_'+file+'.lsrk')).read_text())
+        if file in ('lifecycle',): tests.append((here/('edges_'+file+'.lsrk')).read_text())
         if file=='restarts': glue+=(here/'edges_restarts.lsrk').read_text()
         if file=='proof': glue+=(here/'proof_tests.lsrk').read_text().split('pub fn test_gc_looks_proof')[0]
         if file=='publish': glue+=re.search(r'^const GC_LOOKS_HUD: .*$',replay,re.M)[0]+'\n'
