@@ -176,9 +176,12 @@ def main(e):
 
 
 if __name__=="__main__":
-    evidence={"exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-              "compiler_pin":PIN.read_text().strip(),"passed":False}
+    current=os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or PIN.read_text().strip()
+    evidence={"exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+              "compiler_pin":current,"passed":False}
     try:
+        assert current==PIN.read_text().strip(),"reload the current compiler environment"
+        assert current==(API/"oracle/compiler-pin").read_text().strip(),"update the recorded compiler pin"
         main(evidence)
     finally:
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

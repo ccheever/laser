@@ -1067,7 +1067,9 @@ In a clean checkout use the pinned Laser and Lean binaries, Python 3,
 Clang, llvm-ar, wasm-ld, Node, Bun and the Exact3 Rust toolchain including
 wasm32-unknown-unknown. Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
 LASER_CACHE_DIR and RUST_TREE to their absolute locations in the environment.
-Cargo uses the preloaded registry in offline mode. Run from this directory.
+The shared environment also works alone. In that case the script uses
+EXACT3_BASE, a fresh temporary build directory, a local cache and two
+Cargo jobs. Cargo uses the preloaded registry in offline mode. Run from this directory.
 
 ```bash
 ./check.sh
@@ -1083,8 +1085,7 @@ describes the source manifest. Outputs go under CARGO_TARGET_DIR/layout-api.
 The root writes evidence.json. A failed group check keeps its exit code
 and any fresh counts. The core run still executes after a successful joined
 build. Check both `core_passed` and the overall `passed` result. The root
-reads the compiler pin in KPORT when
-available. Standalone checkouts use the recorded pin in oracle/compiler-pin.
+checks K_PIN or LASER_PIN against the current compiler and recorded pin. Standalone checkouts use the recorded pin in oracle/compiler-pin.
 It inventories all 61 reference files, runs the stock suite, harvests fixture
 calls on a copy, and regenerates the vectors against the unmodified package.
 A separate observed build records the requested lengths and bases. The

@@ -110,7 +110,10 @@ def prepare():
             *args,OUT/"layout.rs",f"-Lnative={folder}","-lstatic=layout","-o",lib,cwd=RUST)
         return f"-Ldependency={folder} --extern=layout_k={lib}"
     flags=binding(OUT)
-    return work, {"CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS":flags, "RUSTDOCFLAGS":flags,
+    version=run("rustc","-vV",cwd=RUST,capture=True)
+    host=next(line[6:] for line in version.splitlines() if line.startswith("host: "))
+    key="CARGO_TARGET_"+host.upper().replace("-","_")+"_RUSTFLAGS"
+    return work, {key:flags, "RUSTDOCFLAGS":flags,
                   "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS":binding(wasm,"--target",target)}
 
 def integrated():
