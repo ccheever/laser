@@ -1,3 +1,4 @@
 file	line	mutation	reason
 attach.lsrk	192	size<0 to false	After modules succeed, the fixed seven sorted specifiers and valid digests always admit. There are no origins or CSS. The 868-byte map fits a buffer that already held the 11447-byte emitted core. The 1032-byte head, policy and two digests fit the private 4096-byte buffer. Keep the guard for future asset changes.
 publish.lsrk	53	source[i]==105 to true	Both needles begin with ASCII i (105). Dropping the first-byte filter performs more length-guarded comparisons. A different byte cannot match either full needle, and every source byte is still copied.
+files.lsrk	67	< to <=	At equality j equals twice the file count. That index is even and cannot meet the second conjunct j%2==1. The preceding bound on files also rules out multiplication overflow.

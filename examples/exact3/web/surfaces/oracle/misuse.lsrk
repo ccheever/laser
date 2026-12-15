@@ -167,3 +167,15 @@ pub fn test_web_surfaces_hash_capacity() -> bool:
 	if n!=2: return false
 	if not web_surfaces_add_hash(body: b"b", script: true, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n): return false
 	return not web_surfaces_add_hash(body: b"b", script: false, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n)
+
+pub fn test_web_surfaces_update_capacity() -> bool:
+	var heap: FixedArray[u8,4]=fixed_new()
+	var table: FixedArray[u32,4]=fixed_new()
+	var draft=WebSurfacesDraft(used: 0, count: 0)
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"a", data: b"x"): return false
+	if web_surfaces_update(edit heap: heap.as_mut_slice().take_mut(3), edit table: table.as_mut_slice(), edit draft:, slot: 0, data: b"yz"): return false
+	// Discard the unpublished table and retry from the original input.
+	draft=WebSurfacesDraft(used: 0, count: 0)
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"a", data: b"x"): return false
+	if not web_surfaces_update(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, slot: 0, data: b"yz"): return false
+	return draft.used==4 and draft.count==1 and table[2]==2 and table[3]==2 and heap.as_slice().eq_at(2,b"yz")
