@@ -182,6 +182,16 @@ fn st_shapes(data: Slice[u8]) -> u32:
 			let empty=arity.as_slice().take(0)
 			let r=st_structure(nodes: nodes.as_slice().take(count*6), members: members.as_slice().take(n), arity: arity.as_slice().take(count), columns: empty, tools: empty, lists: 0)
 			if as_u8(r)!=want: return at
+			if r>=0:
+				let scan=data[at]!=0
+				at+=1
+				var memo: FixedArray[u64,32]=fixed_new()
+				var work: FixedArray[u64,1]=fixed_new()
+				for j in 0..<count:
+					let index=count-1-j
+					if st_shape_size(nodes: nodes.as_slice().take(count*6), members: members.as_slice().take(n), root: index, scanned: scan, edit memo: memo.as_mut_slice().take_mut(count), edit work: work.as_mut_slice())!=0: return at
+					if data.read_u64_le(at)!=memo[index] or data.read_u64_le(at+8)!=work[0]: return at
+					at+=16
 			continue
 		if tag==1:
 			arity[0]=data.read_u32_le(at)

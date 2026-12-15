@@ -12,7 +12,9 @@ def select(file,names):
     return '\n'.join(found)+'\n'
 
 def providers():
-    return (select('data/types','GDSip')+
+    return (Path('vendor/base/fields.lsrk').read_text()+'\n'+
+            Path('vendor/base/number.lsrk').read_text().split('\n',1)[1]+'\n'+
+            select('data/types','GDSip')+
             select('data/text','gd_utf8')+
             Path('vendor/game/data/digest.lsrk').read_text()+'\n'+
             select('core/content/content','gc_content_hash')+

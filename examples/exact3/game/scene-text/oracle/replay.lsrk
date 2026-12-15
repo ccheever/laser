@@ -234,3 +234,41 @@ fn st_edits(data: Slice[u8]) -> u32:
 		if not data.eq_at(at,dst.as_slice().take(as_u32(n))): return at
 		at+=as_u32(n)
 	return 0
+
+fn st_exact(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var limbs: FixedArray[u32,4]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let flags=data[at]
+		let unit=as_u32(data[at+1])
+		let hz=data.read_u32_le(at+2)
+		let s=data.tail(at+10).take(data.read_u32_le(at+6))
+		at+=10+s.len
+		let expected=as_u32(data[at])
+		at+=1
+		if expected!=255:
+			if st_ticks(number: s, hz:, unit:, early: (flags&1)!=0, edit limbs: limbs.as_mut_slice())!=expected: return at
+			if expected<2:
+				for j in 0..<4:
+					if limbs[j]!=data.read_u32_le(at+j*4): return at
+			at+=16
+		let status=st_float(word: s, neg: (flags&2)!=0, single: (flags&4)!=0, through: (flags&8)!=0, edit scratch: tmp.as_mut_slice(), edit dst: bits.as_mut_slice())
+		if status!=as_u32(data[at]): return at
+		if status==0 and data.read_u64_le(at+1)!=bits[0]: return at
+		at+=9
+	return 0
+
+pub fn test_st_default_bad_text() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	return st_default(s: b"\xff", color: false, edit dst: buf.as_mut_slice()) == -2
+
+pub fn test_st_span() -> bool:
+	if st_span(start: 4, end: 8, short: true)!=30064771076: return false
+	if st_alone(start: 1, end: 2, size: 2, faults: false): return false
+	if st_alone(start: 0, end: 1, size: 2, faults: false): return false
+	if st_alone(start: 0, end: 2, size: 2, faults: true): return false
+	return st_alone(start: 0, end: 2, size: 2, faults: false)
