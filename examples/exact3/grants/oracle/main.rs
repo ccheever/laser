@@ -128,4 +128,16 @@ fn main() {
         }
     }
     println!("2048 presence sequences matched");
+    for s in ["https://münchen.de","https://01.2.3.4","http://127.1","http://[::ffff:1.2.3.4]","https://api.example/only-v1?x=1","https://..site.example","http://[::]","https://EXAMPLE.COM:0/","ws://[fe80:0::5]/"]{
+        let v=ffi::gr_origin_of(s.as_bytes(),&mut tmp).unwrap();
+        match reference::origin_of(s) {
+            Ok(o)=>{
+                assert_eq!(v>>48,match o.scheme.as_str(){"http"=>1,"https"=>2,"ws"=>3,"wss"=>4,_=>5});
+                assert_eq!((v>>32) as u16,o.port);
+                assert_eq!(&tmp[..v as u32 as usize],o.host.as_bytes(),"{s}");
+            }
+            Err(_)=>assert_eq!(v,0)
+        }
+    }
+    println!("9 origins matched");
 }
