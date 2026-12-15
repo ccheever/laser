@@ -1,0 +1,61 @@
+// Compare every transition in the history of one Rust Scratches value.
+fn gc_loan_history(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var table: GcScratchLoans=GcScratchLoans()
+	if not table.start(at: 0): return false
+	var meta: FixedArray[u64, 22]=fixed_new()
+	var lease: FixedArray[u64, 3]=fixed_new()
+	var keys: FixedArray[u64, 3]=fixed_new()
+	var text: FixedArray[u8, 24]=fixed_new()
+	var count: u32=0
+	var p: u32=0
+	var charges: u64=0
+	var issued: u64=0
+	while p<data.len:
+		let op=data[p]
+		p+=1
+		if op==1:
+			if table.begin(edit text: text.as_mut_slice())!=0: return false
+			if not table.snapshot(edit slots: meta.as_mut_slice().take_mut(4+6*count)): return false
+			if meta[0]!=data.read_u64_le(p): return false
+			p+=8
+		else if op==2:
+			let slot=as_u32(data[p])
+			let clear=data[p+3]!=0
+			let fresh=data[p+2]!=0
+			let status=table.take(slot:, repeated: data[p+1]!=0, fresh:, edit loan: lease.as_mut_slice())
+			if status!=as_u32(data[p+4]): return false
+			if status==0:
+				if slot==count: count+=1
+				issued+=1
+				if clear: charges+=1
+				if lease[0]!=issued or (lease[1]==1)!=clear or (lease[2]==1)!=(clear and fresh): return false
+			if not table.snapshot(edit slots: meta.as_mut_slice().take_mut(4+6*count)): return false
+			if meta[2]!=issued or meta[3]!=charges: return false
+			p+=5
+		else if op==3:
+			let slot=as_u32(data[p])
+			let base=gc_scratch_at(slot)
+			if not table.give(slot:, ticket: meta.at(base+2), success: data[p+1]==0): return false
+			if not table.snapshot(edit slots: meta.as_mut_slice().take_mut(4+6*count)): return false
+			if meta.at(base+1)!=data.read_u64_le(p+2) or meta.at(base+2)!=0: return false
+			p+=10
+		else if op==4:
+			let result=gc_sim_prove_scratch(slots: meta.as_slice(), tick: data.read_u64_le(p), kept: data.read_u64_le(p+8), loaded: data.read_u64_le(p+16), opened: data.read_u64_le(p+24), edit keys: keys.as_mut_slice())
+			if result.failed!=(data[p+32]!=0) or result.count!=as_u32(data[p+33]): return false
+			p+=34
+			for i in 0..<result.count:
+				if keys.at(i)!=as_u64(data[p]): return false
+				p+=1
+		else: return false
+	return true
+
+@export_abi
+pub fn gc_loans_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		if not gc_loan_history(data: data.tail(p+4).take(n)): return p+1
+		p+=4+n
+	return 0

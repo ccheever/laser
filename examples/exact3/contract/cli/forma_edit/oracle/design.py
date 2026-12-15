@@ -27,9 +27,8 @@ def closure(root):
     return [(path,('@export_abi\n'+body if name in exports else body.replace('pub fn ','fn ',1))) for name,(path,body) in defs.items() if name in needed]
 def build():
     root=here.parent/'vendor/forma'
-    snapshot=sorted((here.parent/'../../../base/snapshot').resolve().iterdir())[-1]
-    for path in (root/'vendor/base').glob('*.lsrk'):
-        assert path.read_bytes()==(snapshot/path.name).read_bytes(),path
+    import vendor
+    vendor.verify_base()
     parts=closure(root)
     source='\n\n'.join(body for path,body in parts)+'\n'
     (work/'fe_design.lsrk').write_text(source)

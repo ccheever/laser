@@ -26,7 +26,7 @@ normal success. Discard unpublished output on a trap.
 | desktop::DesktopPlatform {WindowsCredentialManager, LinuxSecretService, AppleKeychain}, OsStoreProbe {Available, Locked, Absent} | route | Host supplies platform and current probe. |
 | desktop::OsCredentialBackend {platform, probe, read_target, write_target} | route requests | Host supplies injected backend and owns its values. |
 | desktop::FallbackJournalEvent {seq, event, target_hash} | journal | One event per installed update. Host appends and syncs. |
-| desktop::JournaledFileFallback {open, read, write, read_journal} | slot, latest, commit, journal, next | Host owns descriptor, lock and temporary file counter. K selects the slot and drives replacement, cleanup and audit. |
+| desktop::JournaledFileFallback {open, read, write, read_journal} | open_read, slot, latest, commit, journal, next | Host owns descriptor, lock and temporary file counter. K selects the slot and drives replacement, cleanup and audit. |
 | desktop::DesktopSecretStore {new, read_secret, write_secret, fallback_journal} | route, target, latest | Host retains scope and both handles. Only absent Linux service may use a configured fallback. |
 | windows::WindowsCredentialBackend {new, TypedBackend} | Windows host | Platform interface including service string, wide buffers and CredFree stays native under PORTING.md. |
 
@@ -96,11 +96,11 @@ None count as ported Rust.
 
 | Component | Lines |
 |---|---:|
-| Rust vector emitters, generator and additional probes | 1,339 |
+| Rust vector emitters, generator and additional probes | 1,377 |
 | Rust paired benchmark | 61 |
-| Rust adapter modules and fragments | 966 |
-| Overlay and skip instrumentation | 176 + 77 |
-| Python runner, mutation batch and kmutate commands | 229 + 61 + 27 + 37 |
+| Rust adapter modules and fragments | 989 |
+| Overlay and skip instrumentation | 178 + 77 |
+| Python runner, mutation batch and kmutate commands | 244 + 61 + 27 + 37 |
 | Wasm runner and shell entry | 11 + 23 |
-| Generated replay vectors | 973 |
-| Private K cases and separate limit reproducer | 216 + 6 |
+| Generated replay vectors | 978 |
+| Private K cases and separate limit reproducer | 221 + 6 |

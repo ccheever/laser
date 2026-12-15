@@ -27,6 +27,7 @@ mode = sys.argv[1:] or ['all']
 
 
 def pin(name, key):
+    if key in env: return env[key]
     path = Path(env.get('KPORT', '.')) / (name+'-pin')
     if path.is_file(): return path.read_text().strip()
     if name=='compiler' and 'LASER_COMMIT' in env: return env['LASER_COMMIT']
@@ -115,10 +116,18 @@ def harness():
             (work/(name+'.actual')).write_text(text)
             raise ValueError(f'{name} vectors differ from Rust')
 
+    shutil.copyfile(oracle/'math.rs',work/'math.rs')
+    run(2,'rustc','--edition=2024','-O','@paths.args','--extern',f"libm={libs['libm']}",
+        '-Lnative=native','-lstatic=native','math.rs')
+    log=run(2,'./math',seed='6a09e667f3bcc909')
+    report['rungs']['2'][-1]['platform']={
+        name:dict(samples=int(n),different=int(d),max_ulp=int(u))
+        for name,n,d,u in re.findall(r'^(\w+) (\d+) (\d+) (\d+)$',log,re.M)}
     from visit import dispatch,visit,mounted
     from generate import generate
     dispatch()
     visit(libs,out)
+    visit(libs,out,no_std=True)
     generate(libs,scene)
     mounted()
 
@@ -186,8 +195,17 @@ def bench():
     for i in range(10):
         row={}
         for arm in (['rust','k','control'] if i%2 else ['control','k','rust']):
-            log=run(2,'/usr/bin/time','-f','%M','./bench',arm)
-            ns,check,rss=map(int,log.split())
+            # Execute the external tool via PATH. BSD time prints bytes,
+            # GNU time prints KiB. Neither inherits a Python wrapper's RSS.
+            if sys.platform=='darwin':
+                log=run(2,'time','-l','./bench',arm)
+                ns,check=map(int,log.splitlines()[0].split())
+                size=re.search(r'(\d+)\s+maximum resident set size',log)
+                if not size: raise ValueError(log)
+                rss=(int(size[1])+1023)//1024
+            else:
+                log=run(2,'time','-f','%M','./bench',arm)
+                ns,check,rss=map(int,log.split())
             row[arm]=dict(ns=ns,peak_KiB=rss,checksum=check)
         if i: result['samples'].append(row)
     result['median_ratio']=statistics.median(r['k']['ns']/r['rust']['ns'] for r in result['samples'])
@@ -207,6 +225,10 @@ def full_suite():
 
 def main():
     from join import dependencies, join, projection
+    refresh=Path(env.get('CP_BASE','../../../base'))/'refresh.py'
+    log=run(1,'python3','-B',refresh,'vendor/base',cwd=root)
+    print(clean(log),flush=True)
+    report['rungs']['1'][-1]['snapshots']=clean(log).splitlines()
     if mode[0] not in ('replay','build') and not (rust/'engine/core-plan/src/native_tables.rs').is_file():
         raise ValueError('Set RUST_TREE to the pinned Exact3 workspace')
     if mode in (['bench'],['replay','words']):
@@ -234,6 +256,8 @@ def main():
     replay('native',body,full_suite())
     from faults import mutations
     mutations()
+    from abi import compare
+    compare()
     if mode==['all']:
         from integrate import integrated
         integrated()

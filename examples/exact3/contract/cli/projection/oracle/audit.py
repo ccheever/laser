@@ -31,3 +31,16 @@ if __name__=='__main__':
         subprocess.run(['node','wasm.js'],check=True)
     else:
         audit(Path(os.environ['CARGO_TARGET_DIR'])/'cli-projection',sys.argv[1:])
+
+def verify(work):
+    modules=sorted(f.stem for f in Path('.').glob('*.lsrk'))
+    results=audit(work,modules)
+    def key(r):return tuple(r[k] for k in ('file','line','was','became'))
+    with Path('mutation-survivors.tsv').open() as f:
+        allowed={key(r) for r in csv.DictReader(f,delimiter='\t') if r['reason']}
+    survivors={key(r) for rows in results.values() for r in rows if r['result']=='SURVIVED'}
+    assert survivors==allowed,(survivors,allowed)
+    assert all(len(rows)==10 for rows in results.values())
+    return dict(command='python3 oracle/audit.py '+' '.join(modules),seed=1,
+                tried=sum(map(len,results.values())),equivalent=sorted(survivors),
+                refused={k:sum(r['result']=='refused' for r in v) for k,v in results.items()})

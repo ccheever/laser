@@ -1,0 +1,2 @@
+revision	file	line	was	became	reason
+59a1e432b	refused.lsrk	62	>	>=	In the preliminary saturating version adding the remaining room yielded u64::MAX exactly as early saturation did. The current version refuses overflow with zero and test_ost_exact_limits distinguishes equality.

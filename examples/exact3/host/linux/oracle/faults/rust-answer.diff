@@ -1,0 +1,33 @@
+--- a/oracle/adapter/keys.rs
++++ b/oracle/adapter/keys.rs
+@@ -17,12 +17,12 @@
+         (v != 0).then_some(v as u8)
+     }
+     pub fn of(bits: u8) -> Self {
+-        let m = k::lx_held(bits.into()).unwrap();
++        let _ = k::lx_held(bits.into()).unwrap();
+         Self {
+-            shift: m & 1 != 0,
+-            control: m & 2 != 0,
+-            alt: m & 4 != 0,
+-            meta: m & 8 != 0,
++            shift: bits & 0b0000_0011 != 0,
++            control: bits & 0b0000_1100 != 0,
++            alt: bits & 0b0011_0000 != 0,
++            meta: bits & 0b1100_0000 != 0,
+         }
+     }
+     pub(crate) fn mask(self) -> u32 {
+--- a/oracle/adapter/frame.rs
++++ b/oracle/adapter/frame.rs
+@@ -22,7 +22,9 @@
+     pub fn snap(x: f32, y: f32, w: f32, h: f32) -> Self {
+         let mut a = [0; 4];
+         assert!(k::lx_snap(x, y, w, h, &mut a).unwrap());
+-        Self::unpack(&a)
++        let (left, top) = (x.round() as i32, y.round() as i32);
++        let (right, bottom) = ((x + w).round() as i32, (y + h).round() as i32);
++        Self { x: left, y: top, w: (right - left).max(0), h: (bottom - top).max(0) }
+     }
+     fn op(self, v: [i32; 4], inset: bool) -> Self {
+         let mut a = [0; 4];

@@ -31,6 +31,18 @@ fn web_styles_odd_tail(s: Slice[u8]) -> bool:
 fn web_styles_line(c: u8) -> bool:
 	return c==10 or c==12 or c==13
 
+// Starting just after the backslash, a hex escape consumes up to six
+// digits and one optional whitespace character. CRLF counts as one.
+fn web_styles_escape_end(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var i=at
+	while i<s.len and i-at<6 and web_styles_hex(s[i])<16:
+		i+=1
+	if i==at or (i<s.len and web_styles_space(s[i])):
+		if s[i]==13 and i+1<s.len and s[i+1]==10: i+=1
+		i+=1
+	return i
+
 // CSS Syntax gives unquoted URLs a single token, even on a bad URL.
 // An initial quote instead leaves a normal function block to the caller.
 fn web_styles_url(s: Slice[u8], at: u32) -> WebSpan:
@@ -48,16 +60,18 @@ fn web_styles_url(s: Slice[u8], at: u32) -> WebSpan:
 		if web_styles_space(c):
 			trailing=true
 			continue
-		if trailing or c==34 or c==39 or c==40 or c==127 or (c>0 and c<32): status=2
+		// In a bad URL only backslash and ')' can be escaped. The
+		// byte breaking a trailing whitespace run is already consumed.
+		if status==2:
+			if c==92 and i<s.len and (s[i]==41 or s[i]==92): i+=1
+			continue
+		if trailing:
+			status=2
+			continue
+		if c==34 or c==39 or c==40 or c==127 or (c>0 and c<32): status=2
 		if c==92 and i<s.len:
 			if web_styles_line(s[i]): status=2
-			let start=i
-			while i<s.len and i-start<6 and web_styles_hex(s[i])<16:
-				i+=1
-			if i==start: i+=1
-			else if i<s.len and web_styles_space(s[i]):
-				if s[i]==13 and i+1<s.len and s[i+1]==10: i+=1
-				i+=1
+			i=web_styles_escape_end(s:, at: i)
 	return WebSpan(start: i, count: 3)
 
 fn web_styles_ident(s: Slice[u8], at: u32, edit name: Slice[u8]) -> WebSpan:
@@ -70,7 +84,8 @@ fn web_styles_ident(s: Slice[u8], at: u32, edit name: Slice[u8]) -> WebSpan:
 		if c==92 or c==0:
 			i+=1
 			var x: u32=0
-			if c==92 and i<s.len:
+			if c==92 and i<s.len and s[i]==0: i+=1
+			else if c==92 and i<s.len:
 				let a=i
 				while i<s.len and i-a<6 and web_styles_hex(s[i])<16:
 					x=x*16+web_styles_hex(s[i])
@@ -115,16 +130,16 @@ fn web_styles_decimal(s: Slice[u8], at: u32) -> u32:
 
 fn web_styles_unit(s: Slice[u8]) -> bool:
 	facets fuel
-	return motion_equal_ascii(a: s, b: b"cqw") or motion_equal_ascii(a: s, b: b"cqh") or motion_equal_ascii(a: s, b: b"cqi") or motion_equal_ascii(a: s, b: b"cqb") or motion_equal_ascii(a: s, b: b"cqmin") or motion_equal_ascii(a: s, b: b"cqmax")
+	return web_styles_motion_equal_ascii(a: s, b: b"cqw") or web_styles_motion_equal_ascii(a: s, b: b"cqh") or web_styles_motion_equal_ascii(a: s, b: b"cqi") or web_styles_motion_equal_ascii(a: s, b: b"cqb") or web_styles_motion_equal_ascii(a: s, b: b"cqmin") or web_styles_motion_equal_ascii(a: s, b: b"cqmax")
 
 fn web_styles_local(s: Slice[u8]) -> u32:
 	facets fuel
 	if web_styles_equal(a: s, b: b"--exact-keyboard-inset-bottom"): return 1
 	let prefix=b"--exact-safe-area-inset-"
-	if s.len>=prefix.len and s.eq_at(0,prefix) and ks_edge_from_name(s.tail(prefix.len))!=KS_ENV_MISSING: return 1
+	if s.len>=prefix.len and s.eq_at(0,prefix) and web_styles_ks_edge_from_name(s.tail(prefix.len))!=WEB_STYLES_KS_ENV_MISSING: return 1
 	if s.len==0 or s[0]!=45: return 0
-	let code=ks_region_from_name(s.tail(1))
-	if code==KS_ENV_MISSING: return 0
+	let code=web_styles_ks_region_from_name(s.tail(1))
+	if code==WEB_STYLES_KS_ENV_MISSING: return 0
 	return 2<<((code>>8)*4+(code&255))
 
 fn web_styles_reason(id: u32, edit dst: Slice[u8]) -> i64:
@@ -164,15 +179,20 @@ pub fn web_styles_reads(id: u32, s: Slice[u8], edit blocks: Slice[u8], edit name
 					comment=false
 					break
 			continue
+		// At a token boundary CDO and CDC take precedence over names.
+		let cdo=c==60 and s.len-i>=4 and s.eq_at(i,b"<!--")
+		let cdc=c==45 and s.len-i>=3 and s.eq_at(i,b"-->")
 		let number=web_styles_decimal(s:, at: i)
 		let dimension=number!=i
 		i=number
-		if variable and (dimension or not web_styles_start(s:, i:)):
+		if variable and (dimension or cdo or cdc or not web_styles_start(s:, i:)):
 			variable=false
 			if why==0:
 				let pos=web_styles_reason(id:, edit dst:)
 				why=web_styles_put(edit dst:, pos:, s: b"var() needs a custom property name")
-		if dimension and i<s.len and s[i]==37:
+		if cdo: i+=4
+		else if cdc: i+=3
+		else if dimension and i<s.len and s[i]==37:
 			facts[1]=facts[1]|1
 			i+=1
 		else if web_styles_start(s:, i:):
@@ -194,13 +214,13 @@ pub fn web_styles_reads(id: u32, s: Slice[u8], edit blocks: Slice[u8], edit name
 						why=web_styles_put(edit dst:, pos:, s: b"; use a declared token or an Exact local inset")
 			if dimension and web_styles_unit(word): facts[1]=facts[1]|2
 			if call:
-				if motion_equal_ascii(a: word, b: b"url"):
+				if web_styles_motion_equal_ascii(a: word, b: b"url"):
 					let url=web_styles_url(s:, at: i+1)
 					if url.count!=0:
 						i=url.start
 						if url.count==3 or (url.count==2 and depth==0): bad=true
 						continue
-				variable=motion_equal_ascii(a: word, b: b"var")
+				variable=web_styles_motion_equal_ascii(a: word, b: b"var")
 				blocks[depth]=41
 				depth+=1
 				i+=1
@@ -216,9 +236,7 @@ pub fn web_styles_reads(id: u32, s: Slice[u8], edit blocks: Slice[u8], edit name
 						closed=true
 						break
 					if ch==10 or ch==12 or ch==13: break
-					if ch==92 and i<s.len:
-						if s[i]==13 and i+1<s.len and s[i+1]==10: i+=1
-						i+=1
+					if ch==92 and i<s.len: i=web_styles_escape_end(s:, at: i)
 				if not closed and depth==0: bad=true
 			else if c==40 or c==91 or c==123:
 				if c==40: blocks[depth]=41
@@ -229,7 +247,7 @@ pub fn web_styles_reads(id: u32, s: Slice[u8], edit blocks: Slice[u8], edit name
 				else if blocks[depth-1]==c: depth-=1
 			else if c==59 and depth==0: bad=true
 			else if c==35 or c==64:
-				if i<s.len and (web_styles_start(s:, i:) or (c==35 and web_styles_digit(s[i]))):
+				if i<s.len and (web_styles_start(s:, i:) or (c==35 and (web_styles_digit(s[i]) or s[i]==45))):
 					let skip=web_styles_ident(s:, at: i, edit name:)
 					i=skip.start
 					if i==s.len and web_styles_odd_tail(s): bad=true

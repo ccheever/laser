@@ -1,0 +1,45 @@
+from "fields.lsrk" import BaseCursor
+
+// State is [pos, err]. Check the entire span before advancing. A malformed
+// state has nowhere to store an error, so refuse without touching it.
+fn base_claim(edit state: Slice[u32], limit, n: u32, word: bool) -> i64:
+	if state.len<2: return -1
+	let c=BaseCursor(pos: state[0], err: state[1])
+	if c.err!=0: return -1
+	if word and (n==0 or n>8):
+		state[1]=2
+		return -1
+	if c.pos>limit or n>limit-c.pos:
+		state[1]=1
+		return -1
+	state[0]=c.pos+n
+	return as_i64(c.pos)
+
+@export_abi
+pub fn base_reserve(edit state: Slice[u32], limit, n: u32) -> i64:
+	return base_claim(edit state:, limit:, n:, word: false)
+
+@export_abi
+pub fn base_read_le(s: Slice[u8], edit state: Slice[u32], n: u32) -> u64:
+	let start=base_claim(edit state:, limit: s.len, n:, word: true)
+	if start<0: return 0
+	var x: u64=0
+	for i in 0..<n:
+		x=x|(as_u64(s[as_u32(start)+i])<<(i*8))
+	return x
+
+@export_abi
+pub fn base_write_le(edit dst: Slice[u8], edit state: Slice[u32], x: u64, n: u32) -> bool:
+	let start=base_claim(edit state:, limit: dst.len, n:, word: true)
+	if start<0: return false
+	for i in 0..<n:
+		dst[as_u32(start)+i]=as_u8(x>>(i*8))
+	return true
+
+@export_abi
+pub fn base_append(s: Slice[u8], edit dst: Slice[u8], edit state: Slice[u32]) -> bool:
+	let start=base_reserve(edit state:, limit: dst.len, n: s.len)
+	if start<0: return false
+	for i in 0..<s.len:
+		dst[as_u32(start)+i]=s[i]
+	return true

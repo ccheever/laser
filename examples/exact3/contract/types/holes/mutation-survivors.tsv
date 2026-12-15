@@ -1,0 +1,10 @@
+file	line	was	became	reason
+format.lsrk	7	header==0xffffffffffffffff	false	A short header leaves the low word at u32::MAX. Every later ct_ag_put preserves that sentinel and ct_ag_result returns the identical grow request.
+format.lsrk	7	0xffffffffffffffff	0xfffffffffffffffe	A successful header has upper word zero. On overflow the low word propagates unchanged through every put and ct_ag_result, with no further writes.
+parse.lsrk	65	<	<=	A string the exact size of the prefix lacks all three separators, so either path returns absence without producing output.
+parse.lsrk	70	<	<=	The context search starts after a nonempty prefix. Its result is negative or strictly positive.
+parse.lsrk	76	<	<=	The last search starts after a nonempty prefix and two separators. It cannot return zero.
+scope.lsrk	6	kind==2	false	A view has no target type. It cannot match any of the shape or action branches, and the final default checks kind zero or a successful unification, both false for a view.
+publish.lsrk	34	<	<=	On powers of two one extra merge pass has an empty right run. It copies the sorted run verbatim. Twice the maximum row count still fits u32 since each row spans four words.
+publish.lsrk	39	>	>=	When mid equals rows, assigning rows changes no value.
+publish.lsrk	41	>	>=	When hi equals rows, assigning rows changes no value.

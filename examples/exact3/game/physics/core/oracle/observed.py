@@ -7,29 +7,46 @@ s=Path(os.environ['S'])
 wd=s/'overlay/game'
 out=s/'observe'
 out.mkdir(exist_ok=True)
-# Store once per function and test thread. Only the generated bindings of
-# this extra build are instrumented. Do not use it for allocation assertions.
+# Cache a skip choice per binding. Each test thread logs only the first
+# successful return per operation, including the row id for fixed codecs.
 def instrument(m):
+    api=m[1]
+    field={'pc_math':'op','pc_lanes':'op','pc_settings':'op',
+           'pc_row_encode':'row','pc_row_decode':'row'}.get(api)
+    selector='Some('+field+')' if field else 'None'
     prefix=m[0].replace("{\n","{\n"+"""
-    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *SKIP.get_or_init(||std::env::var("PC_SKIP_K").as_deref()==Ok("API")){
-        use std::io::Write;
-        writeln!(std::fs::OpenOptions::new().append(true).open(std::env::var_os("PC_CALLS").unwrap()).unwrap(),"!API").unwrap();
-        return Err(LaserError::ContractViolation);
+    let operation:Option<u32>=SELECTOR;
+    static SKIP:std::sync::OnceLock<Option<Option<u32>>>=std::sync::OnceLock::new();
+    if let Some(skip)=*SKIP.get_or_init(||{
+        let v=std::env::var("PC_SKIP_K").ok()?;
+        if v=="API" {return Some(None);}
+        Some(Some(v.strip_prefix("API.")?.parse().ok()?))
+    }) {
+        if skip.is_none() || skip==operation {
+            use std::io::Write;
+            let fault=std::env::var("PC_SKIP_K").unwrap();
+            writeln!(std::fs::OpenOptions::new().append(true).open(std::env::var_os("PC_CALLS").unwrap()).unwrap(),"!{}",fault).unwrap();
+            return Err(LaserError::ContractViolation);
+        }
     }
-""".replace("API",m[1]),1)
-    return prefix+'''
-    std::thread_local! { static SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+""".replace("SELECTOR",selector).replace("API",api),1)
+    return prefix+r'''
+    std::thread_local! { static SEEN:std::cell::Cell<u64>=const {std::cell::Cell::new(0)}; }
     SEEN.with(|flag| {
-        if !flag.replace(true){
+        let bit=operation.map_or(1,|op|2u64<<op);
+        let old=flag.get();
+        if old&bit==0 {
+            flag.set(old|bit|1);
             use std::io::Write;
             if let Some(name)=std::thread::current().name(){
-                let line=format!("{}\\t'''+m[1]+'''\\n",name);
+                let mut lines=String::new();
+                if old==0 {lines.push_str(&format!("{}\tAPI\n",name));}
+                if let Some(op)=operation {lines.push_str(&format!("{}\tAPI.{}\n",name,op));}
                 std::fs::OpenOptions::new().append(true).open(std::env::var_os("PC_CALLS").unwrap())
-                    .unwrap().write_all(line.as_bytes()).unwrap();
+                    .unwrap().write_all(lines.as_bytes()).unwrap();
             }
         }
-    });'''
+    });'''.replace("API",api)
 def run():
     abi=(s/'abi/pc.rs').read_text()
     code,n=re.subn(r'(?ms)^pub fn (pc_\w+)\([^\n]+?\{\n(?:(?!^\}).)*?LaserError::from_status\(st\)\?;',instrument,abi)

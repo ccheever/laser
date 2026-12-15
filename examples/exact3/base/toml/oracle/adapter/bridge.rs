@@ -9,6 +9,17 @@ pub fn position(input: &[u8], index: usize) -> (usize, usize) {
     ((p >> 32) as usize, p as u32 as usize)
 }
 
+pub fn context(input: &str, span: core::ops::Range<usize>) -> String {
+    let mut output = vec![0; 3 * input.len() + 128];
+    let n = kffi::base_toml_context(
+        input.as_bytes(), span.start.try_into().unwrap(), span.len().try_into().unwrap(),
+        &mut output,
+    ).unwrap();
+    assert!(n as usize <= output.len());
+    output.truncate(n as usize);
+    String::from_utf8(output).unwrap()
+}
+
 fn calendar(r: &[u32]) -> Datetime {
     let t = r[8];
     let sec = (t >> 11) & 127;
@@ -45,6 +56,15 @@ impl Tape<'_> {
             .unwrap()
             .to_owned()
     }
+    // DeInteger and DeFloat expose text as well as numeric conversion.
+    // Keep these paths separate so serde never has to parse the display.
+    fn number_text(&self, node: u32) -> String {
+        let mut buf = [0; 352];
+        let len = kffi::base_toml_render(self.words, self.text, node, false, &mut buf).unwrap();
+        assert!(len > 0);
+        String::from_utf8(buf[..len as usize].to_vec()).unwrap()
+    }
+
     fn value<'i>(&self, node: u32) -> Spanned<DeValue<'i>> {
         let r = &self.words[node as usize..];
         let bits = r[8] as u64 | ((r[9] as u64) << 32);
@@ -71,15 +91,13 @@ impl Tape<'_> {
                 DeValue::Array(a)
             }
             7 => DeValue::Integer(DeInteger {
-                inner: (bits as i64).to_string().into(),
+                inner: self.number_text(node).into(),
                 radix: 10,
+                k_bits: Some(bits),
             }),
             8 => DeValue::Float(DeFloat {
-                inner: match f64::from_bits(bits) {
-                    x if x.is_nan() && x.is_sign_negative() => "-nan".to_owned(),
-                    x => x.to_string(),
-                }
-                .into(),
+                inner: self.number_text(node).into(),
+                k_bits: Some(bits),
             }),
             9 => DeValue::Boolean(bits != 0),
             10..=13 => DeValue::Datetime(calendar(r)),
@@ -169,4 +187,37 @@ fn parsed_table_values() {
     assert_eq!(table["a"]["b"].as_integer(), Some(17));
     assert_eq!(table["a"]["x"].as_float().unwrap().to_bits(), (-0.0_f64).to_bits());
     assert_eq!(table["z"][1].as_bool(), Some(false));
+}
+
+#[test]
+fn numeric_payloads() {
+    let input = "m=-9223372036854775808\nx=0x7fff_ffff_ffff_ffff\nf=5e-324\nz=-0.0\nn=-nan";
+    let table = input.parse::<crate::Table>().unwrap();
+    assert_eq!(table["m"].as_integer(), Some(i64::MIN));
+    assert_eq!(table["x"].as_integer(), Some(i64::MAX));
+    assert_eq!(table["f"].as_float().unwrap().to_bits(), 1);
+    assert_eq!(table["z"].as_float().unwrap().to_bits(), (-0.0_f64).to_bits());
+    assert!(table["n"].as_float().unwrap().is_nan());
+
+    // Exercise the actual numeric accessors after removing their text.
+    let root = parse(input).unwrap().into_inner();
+    for (key, item) in root.iter() {
+        match item.get_ref().clone() {
+            DeValue::Integer(mut v) => {
+                v.inner = "".into();
+                assert_eq!(v.to_i64(), table[key.get_ref().as_ref()].as_integer());
+            }
+            DeValue::Float(mut v) => {
+                v.inner = "".into();
+                let n = v.to_f64().unwrap();
+                let expected = table[key.get_ref().as_ref()].as_float().unwrap();
+                if expected.is_nan() {
+                    assert!(n.is_nan());
+                } else {
+                    assert_eq!(n.to_bits(), expected.to_bits());
+                }
+            }
+            _ => unreachable!(),
+        }
+    }
 }

@@ -91,5 +91,16 @@
     "cd_project_page",
     "cd_within_steps",
     "cd_work_kind"
+  ],
+  "adapter_paths": [
+    "cd_account_cache",
+    "cd_account_seal",
+    "cd_cell",
+    "cd_conclude",
+    "cd_fetch_uses_secret",
+    "cd_finite",
+    "cd_landing",
+    "cd_within_steps",
+    "cd_work_kind"
   ]
 }

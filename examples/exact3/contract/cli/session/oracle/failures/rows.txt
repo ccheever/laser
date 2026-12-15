@@ -1,0 +1,19 @@
+exercise.lsrk: K line 704: [LSR0105] argument `rows` of `cli_overlay_lower`: expected `SlabView[CliRange]`, found `Slice[CliRange]`
+exercise.lsrk: K line 705: [LSR0105] argument `rows` of `cli_overlay_equal`: expected `SlabView[CliRange]`, found `Slice[CliRange]`
+exercise.lsrk: K line 836: [LSR0107] unknown Arena method `as_mut_slice`
+exercise.lsrk: K line 837: [LSR0107] unknown Arena method `as_mut_slice`
+exercise.lsrk: K line 838: [LSR0107] unknown Arena method `as_slice`
+exercise.lsrk: K line 842: [LSR0107] unknown method `as_mut_slice` for this receiver
+exercise.lsrk: K line 843: [LSR0107] unknown method `as_mut_slice` for this receiver
+exercise.lsrk: K line 840: [LSR1003] a local record array needs a locally declared row
+error[E0308]: mismatched types
+   --> contract/cli/src/session.rs:500:13
+    |
+498 |         let end = k::cli_watch_end(
+    |                   ---------------- arguments to this function are incorrect
+499 |             &mut self.store,
+500 |             &frame,
+    |             ^^^^^^ expected `CliRange`, found `&CliRange`
+    |
+note: function defined here
+   --> abi/session.rs:1072:7

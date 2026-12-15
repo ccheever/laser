@@ -147,7 +147,7 @@ shader	flags=flags|128	flags=flags|64
 shader	(parts&3)==1	(parts&3)==2
 shader	(parts&4)!=0	(parts&4)==0
 shader	(parts&128)!=0	(parts&128)==0
-shader	if op==3:	if op==2:
+shader	\t\t\tif op==3:	\t\t\tif op==2:
 shader	c==105 and (op==1)	c==105 and (op==0)
 shader	c==114 and (op==4)	c==114 and (op==0)
 shader	c==111 and (op==5)	c==111 and (op==0)
@@ -155,7 +155,7 @@ shader	c==40 and (op==6)	c==40 and (op==0)
 shader	c==99 and (op==7)	c==99 and (op==0)
 shader	c==48 and (op==8)	c==48 and (op==0)
 shader	c==115 and (op==9)	c==115 and (op==0)
-validate	bytes:)!=0: return 284	bytes:)!=0: return 285
+validate	bytes:, checked: true)!=0: return 284	bytes:, checked: true)!=0: return 285
 validate	not g2_positive(line)	false
 validate	not g2_finite(base)	false
 validate	glyphs[j*8]==glyphs[i*8]	glyphs[j*8]!=glyphs[i*8]
@@ -274,3 +274,10 @@ zerotext	dst.len<7+text.len*12	dst.len<6+text.len*12
 zeroproj	a==b and f32_to_bits(b)==0x80000000	false
 zeroproj	a==b and f32_to_bits(b)==0:	false:
 zerotext	let status=g2_validate_text(size:, gap:)\n\tif status!=0: return status	let status=g2_validate_text(size:, gap:)\n\tif false: return status
+atlasoverflow	checked and pixels>0x3fffffffffffffff	pixels>0x3fffffffffffffff
+atlasoverflow	expected[0]=(as_u64(w)*%as_u64(h))<<2	expected[0]=(as_u64(w)*%as_u64(h))<<1
+flat	if h==0 or w>0x3fffffff/h:	if h==0 or w>=0x3fffffff/h:
+zerotext	if text.len>G2_TEXT_BYTES: return 280	if text.len>=G2_TEXT_BYTES: return 280
+validate	bytes:, checked: true)!=0: return 284	bytes:, checked: false)!=0: return 284
+region	bytes: as_u64(rgba.len), checked: true)	bytes: as_u64(rgba.len), checked: false)
+flatplan	(as_u64(w)*%as_u64(h))<<2, checked: false)	(as_u64(w)*%as_u64(h))<<2, checked: true)

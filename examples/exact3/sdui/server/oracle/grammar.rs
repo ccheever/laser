@@ -1,6 +1,7 @@
 // Reuse the production projection into Rust types. The other side of each
 // comparison links the unmodified release crate from Cargo's artifact stream.
 #![allow(dead_code)]
+mod scaling;
 use exact_sdui_server as reference;
 use ss_bindings::ffi;
 use std::collections::BTreeMap;
@@ -159,6 +160,7 @@ fn line(s: &str) {
     assert!(ffi::ss_jsonl_new(&mut state).unwrap());
     let mut dst = [0; 1024];
     let mut sizes = [0; 2];
+    let mut rejected = [0; 1536];
     let r = ffi::ss_jsonl_feed_line_checked(
         s.as_bytes(),
         &mut state,
@@ -166,12 +168,20 @@ fn line(s: &str) {
         &mut [0; 3072],
         &mut [0; 512],
         &mut [0; 4096],
-        &mut [0; 1536],
+        &mut rejected,
         &mut [0; 3072],
         &mut dst,
         &mut sizes,
     )
     .unwrap();
+    if r as u32 == 1 {
+        let e = reference::JsonlCompiler::new()
+            .feed_line_checked(s)
+            .unwrap_err();
+        let mut buf = [0; 512];
+        let n = ffi::ss_diagnostic(r, &rejected, &state, &[], &[], &mut buf, &mut [0; 3]).unwrap();
+        assert_eq!(e.message.as_bytes(), &buf[..n as usize], "syntax {s:?}");
+    }
     let got = match r as u32 {
         0 => Ok(sizes
             .into_iter()
@@ -301,6 +311,7 @@ fn policy(index: u32, x: u32) {
 }
 
 fn main() {
+    scaling::measure();
     let seed = 0x12d7_cafeu32;
     let mut x = seed;
     let cells = BTreeMap::from([("x".into(), 0)]);
@@ -326,7 +337,7 @@ fn main() {
             3 => format!("a{control}b"),
             4 => format!("α{z}.org"),
             5 => "".into(),
-            6 => format!("[::{}]", z % 3),
+            6 => format!("[::{}{}]", "0:".repeat(z % 9), z % 3),
             _ => format!("localhost{digit}"),
         };
         let port = if y % 5 == 0 {
@@ -376,13 +387,26 @@ fn main() {
             6 => format!("x + \"{control}{z}\""),
             7 => "".into(),
             8 => format!("{}x{}", "(".repeat(z % 19), ")".repeat(z % 19)),
+            9 => format!("x == {digit} {op} {z}"),
+            10 => format!(
+                "{digit}E{}{} != x {op} {digit}",
+                ["+", "-", ""][z % 3],
+                z % 400
+            ),
             _ => format!("({digit} {op} {z})"),
         };
+        let before = ffi::parser_calls();
         let f = reference::parse_formula(&formula, &ctx);
         assert_eq!(
             f,
             expr::parse_formula(&formula, &ctx),
             "formula {formula:?}"
+        );
+        let after = ffi::parser_calls();
+        assert_eq!(
+            after,
+            (before.0 + 1, before.1 + usize::from(f.is_err())),
+            "skipped formula call {formula:?}"
         );
         let text = match z % 4 {
             0 => format!("λ{i}\n{{{formula}}} {{x}}"),
@@ -390,10 +414,16 @@ fn main() {
             2 => format!("plain {i} {control}"),
             _ => format!("{{{formula}}}"),
         };
+        let expected = reference::expr_parser::parse_interp(&text, &ctx);
         assert_eq!(
-            reference::expr_parser::parse_interp(&text, &ctx),
+            expected,
             expr::parse_interp(&text, &ctx),
             "template {text:?}"
+        );
+        assert_eq!(
+            ffi::parser_calls(),
+            (after.0 + 1, after.1 + usize::from(expected.is_err())),
+            "skipped interpolation call {text:?}"
         );
         let math = match y % 13 {
             0 => format!(r"\frac{{{z}}}{{x_{digit}}}"),

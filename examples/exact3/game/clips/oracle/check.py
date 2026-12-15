@@ -114,6 +114,17 @@ os.environ["SEGMENT_HELPERS"]=str(out/"segment.rs")
 macro=(game/crate/"src/interpolation.rs").read_text()
 (out/"interpolation.rs").write_text(macro[macro.index("macro_rules!"):])
 os.environ["INTERPOLATION"]=str(out/"interpolation.rs")
+rustc("generated.rs","generated","-C","link-arg="+str(out/"native.o"))
+total,springs=map(int,run(out/"generated").stdout.split())
+assert total>=1_000_000
+evidence["spring_wire"]=dict(seed="6d2b79f5",inputs=total,accepted=springs)
+motion=(game/crate/"src/motion.rs").read_text()
+parts=[]
+for function in ("series","turned","fract"):
+    start=motion.index("fn "+function+"(")
+    parts.append(motion[start:motion.index("\n}",start)+2])
+(out/"motion_helpers.rs").write_text("\n".join(parts))
+os.environ["MOTION_HELPERS"]=str(out/"motion_helpers.rs")
 rustc("vectors.rs","record","--cfg","exact_clips_delivery_refusals")
 os.environ["FULL_STREAM"]=str(out/"full.bin")
 vectors = run(out/"record",cwd=game).stdout

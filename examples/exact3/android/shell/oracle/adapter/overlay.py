@@ -87,9 +87,11 @@ def prepare(work,run):
         String::from_utf8(bytes[..n].to_vec()).unwrap()
 ''')
     path.write_text(replace(data,'fn write_diagnostic(', 'fn open_nonblocking(', (adapter/'diagnostics.rs').read_text()))
+    from . import activity
+    activity.patch(src,adapter,replace)
     for path in (root/'android/shell').rglob('*.rs'):
         rel = path.relative_to(root/'android/shell')
-        if 'tests' in rel.parts or path.name=='tests.rs':
+        if 'tests' in rel.parts or path.name=='tests.rs' or rel==Path('src/lib.rs'):
             assert (shell/rel).read_bytes()==path.read_bytes()
     return dest/'game'
 
@@ -124,7 +126,7 @@ def check_overlay(work,run):
     counts, calls, controls, covered = {}, {}, {}, {}
     required=set(Path('oracle/required-calls.txt').read_text().split())
     if sys.platform.startswith('linux'):
-        required.update({'ash_diagnostic','ash_message'})
+        required.update({'ash_diagnostic','ash_message','ash_sink'})
     completed=[]
     test_groups={}
     for name in names:
@@ -171,7 +173,7 @@ def check_overlay(work,run):
     extra,rows=suite(game,work,run,names[0],'thermal')
     assert set(extra)<={case for case,_ in rows}
     bindings=sorted({fn for _,fn in rows})
-    specific={'ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup','ash_park','ash_worker','ash_manager'}
+    specific={'ash_failed_frame','ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup','ash_park','ash_worker','ash_manager'}
     if sys.platform=='darwin':
         specific.add('ash_message')
     require_calls(rows,specific)
@@ -326,6 +328,10 @@ def patch_crossing(src,adapter):
     data=data.replace('        if id.end.wait(deadline) {','        let on_time=id.end.wait(deadline);\n        if ash::ash_wait(true,true,true,true,on_time,false).unwrap()==3 {')
     data=data.replace('        if !id.end.timed_out.swap(true, Ordering::Relaxed) {','        let charged=id.end.timed_out.swap(true,Ordering::Relaxed);\n        if ash::ash_wait(true,true,false,true,false,charged).unwrap()==4 {')
     from . import frame
+    data=data.replace('if matches!(edge, Lifecycle::Thermal(_)) {', 'if ash::ash_post_route(lifecycle::pack(edge).0,false,false).unwrap()==1 {')
+    data=data.replace('if posted {\n                    Continue((accepted, true))', 'if ash::ash_post_route(lifecycle::pack(edge).0,true,posted).unwrap()==3 {\n                    Continue((accepted, true))')
+    data=data.replace('if Arc::ptr_eq(&self.0.shared.identity, &id.crossing) {','if ash::ash_writable(Arc::ptr_eq(&self.0.shared.identity,&id.crossing),false,false).unwrap() {')
+    data=data.replace('if density.is_finite() && density > 0.0 {','if ash::ash_density(density.to_bits()).unwrap() {')
     path.write_text(frame.patch(data,replace,adapter))
     path=src/'crossing/publication.rs'
     from . import publication
@@ -343,7 +349,7 @@ def patch_moves(src,adapter):
         self::slot(fit&7)
     }
 ''')
-    s=replace(s,'        if sample.at_ns < old.sample.at_ns','    fn record_move(','''        let kept=self.moves.slots[1][id];
+    s=replace(s,'        if sample.at_ns < old.sample.at_ns','    fn record_move(','''        let kept=self.moves.read(id+POINTER_IDS);
         let candidate=kept.unwrap_or(old);
         slot(ash::ash_move_slot(sample.at_ns<old.at_ns,sample==old,kept.is_some(),
             farther_f64(self.anchors[id],candidate.points_f64(),sample.points_f64())).unwrap())
@@ -369,6 +375,7 @@ def patch_moves(src,adapter):
             self.record_move(id,sample,slot(code).unwrap());
         }
 ''')
+    s=s.replace('self.moves.slots[0][id]','self.moves.read(id)')
     s=s.replace('self.moves.link_slots','self.moves.links[2] as usize')
     s=replace(s,'        if !self.projectable(sample) {\n            let (Phase::Up', '                self.pointers[id] = Some(sample);', '''        let action=ash::ash_pointer(sample.phase as u32,held.is_some(),self.projectable(sample),canceled,u32::try_from(self.spare()).unwrap()).unwrap();
         if action==4 {

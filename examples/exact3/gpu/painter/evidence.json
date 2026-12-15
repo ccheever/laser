@@ -1,7 +1,7 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "runs": [
     {
       "command": "rustc --version",
@@ -1436,8 +1436,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_command": "K_PIN",
   "rung1": {
-    "approved": 828,
-    "residual": 382
+    "approved": 829,
+    "residual": 381
   },
   "rung2": {
     "vectors": 26,
@@ -1455,8 +1455,8 @@
     "wasm": 318
   },
   "engine": {
-    "approved": 494,
-    "residual": 352,
+    "approved": 497,
+    "residual": 349,
     "vectors": 511,
     "mutations": 46,
     "wasm": 511
@@ -1469,8 +1469,8 @@
     "wasm": 30
   },
   "driver": {
-    "approved": 266,
-    "residual": 98,
+    "approved": 268,
+    "residual": 96,
     "vectors": 156,
     "mutations": 26,
     "wasm": 156
@@ -1529,20 +1529,20 @@
   "growth": [
     {
       "edges": 2000,
-      "rust_us": 4705,
-      "k_us": 16852,
+      "rust_us": 2928,
+      "k_us": 8585,
       "words": 103010
     },
     {
       "edges": 8000,
-      "rust_us": 19471,
-      "k_us": 60941,
+      "rust_us": 17788,
+      "k_us": 61491,
       "words": 103010
     },
     {
       "edges": 20000,
-      "rust_us": 59116,
-      "k_us": 167112,
+      "rust_us": 53221,
+      "k_us": 115312,
       "words": 103010
     }
   ],
@@ -1567,12 +1567,12 @@
         7
       ],
       "failed": [
+        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
         "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
-        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
-        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
         "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
         "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
-        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal"
+        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
+        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel"
       ],
       "diagnostics": [
         "called `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\""

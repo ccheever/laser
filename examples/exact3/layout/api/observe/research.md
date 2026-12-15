@@ -12,9 +12,9 @@ The implementation keeps the release path free of guard calls.
 the lengths of the selected messages, alternating order. No kernel allocates.
 The input storage counts cover the two projected arrays only. Rust reads
 a prebuilt reduced job and K reads prepacked flags via the native ABI.
-Across eleven pairs the median batches took 231,792 ns for Rust and
-534,917 ns for K.
-The median of the paired K/Rust ratios was 2.40. Projected storage was
+Across eleven pairs the median batches took 245,875 ns for Rust and
+1,091,000 ns for K.
+The median of the paired K/Rust ratios was 2.41. Projected storage was
 12,288 and 768 bytes respectively, excluding any Vec backing storage.
 The samples include warmup and scheduling noise. The K boundary loses time
 in this microbenchmark. The different projections and omitted packing cost
@@ -53,10 +53,14 @@ The tree takes eight u64 words per live entry at peak size, plus any
 reserved Vec capacity. Deletion recycles a branch and leaf without
 shifting a suffix. The unmodified cold solver ABI requires a borrowed
 BTreeSet. Rust materializes that view on first borrow and invalidates it
-on insertion. The lead's separate compact session interface still uses
-a linear directory and shifted u32 overlay array. The current list clone, prefix,
+on insertion. K now enumerates the complete ordered view, including a
+possible u64::MAX key. The lead session uses the same wide indexes.
+The compatibility functions remain available for existing callers. The current list clone, prefix,
 replacement and arena effects are requests to the list and graph owners.
-Retirement consumes one mark or overlay per iterator step. The twelve cases
+K retirement consumes one mark or overlay per iterator step. The
+adapter preserves the iterator upper bound because the Rust arena drops
+at most eight values synchronously. Tests replace and remove sets of
+zero, one, eight, nine and 33 overlays and drain the release queue. The twelve cases
 reach 700 children. Counting and summing patched
 positions missed possible permutations, so the final replay also checks
 each replacement against an eleven-word bitmap of Rust's exact
@@ -85,7 +89,15 @@ and patches, excess ownership and a missing fragment. The adapter passes
 the original rollback checks. The byte vectors exercise retry after eight
 bytes and a maximal u64 session. The renderer validates
 all byte spans and question ranges before writing. The producer supplies
-UTF-8 Debug strings.
+UTF-8 Debug strings. For the runtime interface it retains those strings
+and passes handles. K returns the handle order and literal offsets and
+renders a window of bytes at a time. The adapter copies each span
+without inspecting its contents. A 512-byte first window keeps small
+dumps to one call. Subsequent windows are at most 16 MiB. Each window
+requires a new traversal and sort. The literal bytes, leaf strings and
+assembled output coexist during final assembly. The logical byte count
+is no longer limited to u32. Each metadata plane still fits one K slice.
+The high-offset tests use synthetic positions, without a 4 GiB allocation.
 K heap-sorts row handles and partitions the owner multiset by its 32
 bits. A row offset breaks exact ties. The arena IDs must be strictly
 increasing before the merge can consume the multiset. The dump is a
@@ -108,10 +120,10 @@ bodies. All Cargo builds use the original versions with the pinned Rust
 toolchain. The unchanged test suites give 115 layout and 65 grid passes
 both before and after replacing the group. These include the two compile
 failures expected by rustdoc and the release linkage test. The instrumented
-layout count includes six additional private tests. The same stock tests
+layout count includes eight additional private tests. The same stock tests
 are counted once.
 
-[Observed] The 387 distinct transition vectors comprise 155 recordings,
+[Observed] The 407 distinct transition vectors comprise 175 recordings,
 205 parent comparisons, twelve saved lists, five dirty ranges and ten isolated
 comparisons. Guard inputs are enumerated separately.
 The trace saw six flag patterns from 53 fixture names, including two of
@@ -211,7 +223,7 @@ before and after. The published evidence matches the joined source hash,
 the compiler binary and the five original Rust source files. The lead's
 count reader recognized all three suites and the 40 refusals.
 
-## Independent review corrections
+## Historical results after the first independent review
 
 [Observed] The new reference cases confirmed two polls for both an
 inverted range of 200..100 over 220 overlays and an empty dirty range
@@ -242,7 +254,39 @@ one generated wrapper at a time in a separate executable.
 [Observed] The revised standalone build approved 556 of 971 sites on
 both targets, with 415 residual checks. All 94 production functions ran.
 The combined build resolved 2,500 symbols and approved 6,937 of 12,064
-sites on each target, with 5,127 residual checks. The ledger keeps
-children.rs partial because the cold API still borrows a concrete Rust
-set and the lead session has compact flat loans. AUDIT-RESPONSE.md
+sites on each target, with 5,127 residual checks. That ledger kept
+children.rs partial because the cold API borrowed a concrete Rust
+set and the lead session used compact flat loans. AUDIT-RESPONSE.md
 details both interfaces and the remaining costs.
+
+## Final audit on compiler 91ed8193
+
+[Observed] The clean archive at 8b2aafc57 contained the layout API and
+published base snapshots. The full check used Rust 1.100.1 on macOS
+arm64. The archive hash was identical before and after. See evidence.json
+for the compiler and source hashes. Native64 and wasm32 each approved
+575 of 1,006 sites with 431 residual checks. All 57 tests passed on
+native O3, native ASan/UBSan, Pilot and Wasm. The extra instrumented
+build entered all 96 production functions. All 55 fixed faults caused
+failed tests and all 34 binding bypasses failed client assertions.
+
+[Observed] The 123-test harvest includes the new restart and retirement
+fixtures. The adapter matched 225 ordered arena operations across 175
+recording vectors, the other 232 transitions and three state dumps.
+Relinking the three reviewer mutations separately reproduced each
+wrong result in restart_vectors. See AUDIT-RESPONSE.md for all 280
+exploratory edits and the per-finding checks.
+
+[Observed] After adding the full-table and malformed overlay assertions,
+the separate archive at 22a884b3a passed the production build, all
+57 replay cases on all four arms, and the 96-function entry check
+with RUST_TREE, EXACT3_BASE, LANE_ROOT and KPORT unset. The production
+sources and the Rust adapter were unchanged. The standalone index
+client matched one million operations and lower bounds.
+
+[Observed] The lead build resolved 2,586 symbols, approved 7,439 of
+12,962 sites on each target and retained 5,523 checks. The joined Wasm
+had zero imports and passed 66,112 product checks. This was the lead
+build command. Only the group ran its full Rust-backed gate. The lead
+uses the wide directory and the remaining borrowed BTreeSet projection
+keeps children.rs partial pending the jobs API change.

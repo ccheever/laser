@@ -25,6 +25,7 @@ pub fn gm_max(a, b: f32) -> f32:
 
 // Byte lengths use u64. Status 1 is invalid UTF-8, 2 is a separator
 // in a number, 3 is missing type, 4 is insufficient room, 5 is bad span.
+// 6 matches the checked predecessor read at byte zero in Rust.
 fn gm_utf8(text: Slice[u8], start, end: u32) -> bool:
 	let tail=text.tail(start)
 	return gd_utf8(tail.take(end-%start))
@@ -45,6 +46,7 @@ fn gm_literal(text: Slice[u8], at: u32) -> GMLiteral:
 	var hex=false
 	if at+%1<text.len:
 		hex=text[at]==48 and (as_u32(text[at+%1])|32)==120
+	if at==0 and not hex: return GMLiteral(status: 6, end: 0)
 	var end=at
 	for j in at..<text.len:
 		let c=text[j]

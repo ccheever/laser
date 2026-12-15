@@ -128,7 +128,7 @@ impl Web {
         let mut op = 0;
         let mut ok = true;
         loop {
-            op = k::sw_design(op, self.replaying, plain, ok).unwrap();
+            op = k::sw_design(op, self.session.replay != 0, plain, ok).unwrap();
             ok = match op {
                 1 => {
                     selected = self.design.selected_design();
@@ -164,7 +164,7 @@ impl Web {
                     true
                 }
                 7 => {
-                    restored = restore(&after, name.unwrap(), &role_bytes());
+                    restored = restore(&after, name.unwrap());
                     restored.is_some()
                 }
                 8 => {
@@ -219,13 +219,13 @@ impl Web {
         let mut failure = None;
         let mut ok = true;
         let mut op = 0;
-        let hold = k::sw_hold(self.replaying).unwrap();
+        let hold = k::sw_hold(self.session.replay != 0).unwrap();
         let app = self.design.app();
         let path = app.join(&splice.file);
         loop {
             op = k::sw_inverse(
                 op,
-                self.replaying,
+                self.session.replay != 0,
                 matches!(record, Record::SetToken { .. }),
                 ok,
             )

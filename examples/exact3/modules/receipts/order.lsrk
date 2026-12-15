@@ -1,0 +1,67 @@
+// Keep offsets into the borrowed input, never copies of the strings.
+// The low twelve mask bits select symbol patterns, the rest select assets.
+record RcIndex:
+  key: u32
+  mask: u32
+
+fn rc_asset(mask: u32) -> bool:
+  return mask>=4096
+
+fn rc_compare_key(s: Slice[u8], a,b: RcIndex) -> i32:
+  facets fuel
+  if rc_asset(a.mask) and not rc_asset(b.mask): return 1
+  if rc_asset(b.mask) and not rc_asset(a.mask): return -1
+  return base_compare(a: s.tail(a.key+4).take(s.read_u32_le(a.key)), b: s.tail(b.key+4).take(s.read_u32_le(b.key)))
+
+fn rc_less(s: Slice[u8], a,b: RcIndex, by_offset: bool) -> bool:
+  facets fuel
+  if not by_offset:
+    let cmp=rc_compare_key(s:, a:, b:)
+    if cmp!=0: return cmp<0
+  return a.key<b.key
+
+fn rc_sift(s: Slice[u8], edit rows: Arena[RcIndex], start, n: u32, by_offset: bool) -> bool:
+  facets fuel
+  var parent=start
+  let saved=rows.at(parent)
+  while parent<n/2:
+    var child=2*parent+1
+    if child+1<n and rc_less(s:, a: rows.at(child), b: rows.at(child+1), by_offset:): child=child+1
+    let next=rows.at(child)
+    if not rc_less(s:, a: saved, b: next, by_offset:): break
+    rows[parent]=next
+    parent=child
+  rows[parent]=saved
+  return true
+
+// Bottom-up heapsort. Tying equal values by byte offset retains the
+// first occurrence during compaction. Sorting the prefix by offset then
+// recovers the public scan order without a second copy of the index.
+fn rc_sort(s: Slice[u8], edit rows: Arena[RcIndex], n: u32, by_offset: bool) -> bool:
+  facets fuel
+  var root=n/2
+  while root>0:
+    root=root-1
+    let built=rc_sift(s:, edit rows:, start: root, n:, by_offset:)
+  var end=n
+  while end>1:
+    end=end-1
+    let first=rows.at(0)
+    let last=rows.at(end)
+    rows[0]=last
+    rows[end]=first
+    let repaired=rc_sift(s:, edit rows:, start: 0, n: end, by_offset:)
+  return true
+
+fn rc_unique(s: Slice[u8], edit rows: Arena[RcIndex]) -> u32:
+  facets fuel
+  let n=rows.len
+  let sorted=rc_sort(s:, edit rows:, n:, by_offset: false)
+  var count: u32=0
+  for i in 0..<n:
+    let row=rows.at(i)
+    let seen=count>0 and rc_compare_key(s:, a: rows.at(count-1), b: row)==0
+    if not seen:
+      rows[count]=row
+      count=count+1
+  return count

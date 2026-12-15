@@ -274,3 +274,45 @@ reader error on failure. gc_events_result then returns zero length before
 consulting the changed argument. The [survivor](mutation-survivors.tsv)
 is equivalent on every path. This sampling does not cover every edit
 or the remaining partial source file.
+
+## Audit response on 9d7587d8
+
+An independent audit (see [the response](AUDIT-RESPONSE.md)) found no
+wrong answer in 12.8 million comparisons, but four contact faults that
+no stage refused and two adapter bodies whose K call no Rust test
+needed. The fix was to stop sampling. kmutate now seeds every fault
+it can in all 13 files and the check holds the complete tables. Each
+survivor became a Rust-backed vector or one ledger line.
+
+Most survivors were not contact faults. They sat in code reached only
+by K's own limit tests: pending checkpoint reads, held-move hashing,
+holding and cancellation snapshots, fold stream order and the store.
+Three Rust generators closed them. Each records Rust's answer for
+inputs it builds, and the check regenerates and compares the committed
+tables. The InputKind corpus edits each byte of eleven encodings in
+both slot modes. The pending corpus does the same for five
+checkpoints and adds whole limit cases. The seeded admission run now
+includes held moves the host keeps and scripted fold ticks whose
+streams arrive in reverse key order. After each admission it records
+Rust's holding, contact cancellations and held-move digest. Before
+this, `input.moves` was empty in every generated admission, so the
+consumption of held moves by a pushed pointer had no generated case.
+
+The generator found one wrong answer. Under ArrivalOrderedPresses a
+re-pressed buffered name was searched for in rows the fault leaves
+unsorted, so K kept a second press. `state.lsrk` now scans, as Rust's
+`retain` does. The scripted vector failed before the change.
+
+What stays open: K's admission `visits` is its own work count and
+differs from Rust's `fold_visits` in 2,686 of 2,787 admissions when
+compared directly. Rust's tests only bound it, and the check pins the
+terms K mirrors from Rust by difference tests. `slot_anchor` remains
+linear per query. Lengths of 2^32 bytes or more reach the generated
+ABI wrapper's `OverflowTrap`, which the adapter unwraps.
+
+Friction while writing the vectors: `out` is a keyword, a function
+cannot return a slice view (LSR1002), a slice view cannot be rebound
+(LSR1013), and a `for` nested in a `while` in a large table driver
+fails the Lean cutpoint check unless the inner loop moves to its own
+function. kmutate copies the root per fault, so live edits during a
+run corrupt the result; the sweep ran on a frozen copy.

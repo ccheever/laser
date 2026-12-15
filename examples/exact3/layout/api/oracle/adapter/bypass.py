@@ -61,7 +61,7 @@ def check(work):
     lib=src/"lib.rs"
     needle="pub mod no_std_collections {"
     assert lib.read_text().count(needle)==1
-    lib.write_text(lib.read_text().replace(needle,needle+MAP)+"\npub use pages::audit_storage;\n")
+    lib.write_text(lib.read_text().replace(needle,needle+MAP)+"\npub use pages::{audit_storage, AcceptedRoots, HeldCounts};\n")
 
     driver=API/"oracle/adapter/bypass.rs"
     flags=rust()
