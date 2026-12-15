@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/builtins-parity/src/lib.rs,158,src,untouched,0,,interface only
-modules/builtins-parity/src/tests.rs,73,test,untouched,0,,interface only
+modules/builtins-parity/src/lib.rs,159,src,partial,2,lib.lsrk,share validator
+modules/builtins-parity/src/tests.rs,74,test,untouched,0,,subset only

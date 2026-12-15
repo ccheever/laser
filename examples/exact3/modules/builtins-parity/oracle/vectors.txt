@@ -1,0 +1,34 @@
+@export_abi
+pub fn test_bi_share0() -> bool:
+  facets no_gc, fuel
+  return bi_share(title: b"\x43\x68\x61\x72\x74", text: b"\x53\x6e\x61\x70\x73\x68\x6f\x74", url: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d\x2f\x63\x68\x61\x72\x74", png: b"\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", mask: 3)==0
+
+@export_abi
+pub fn test_bi_share1() -> bool:
+  facets no_gc, fuel
+  return bi_share(title: b"", text: b"", url: b"", png: b"", mask: 0)==1
+
+@export_abi
+pub fn test_bi_share2() -> bool:
+  facets no_gc, fuel
+  return bi_share(title: b"", text: b"", url: b"", png: b"\x6e\x6f\x74\x2d\x61\x2d\x70\x6e\x67", mask: 2)==3
+
+@export_abi
+pub fn test_bi_share3() -> bool:
+  facets no_gc, fuel
+  return bi_share(title: b"", text: b"\x78", url: b"", png: b"", mask: 3)==2
+
+@export_abi
+pub fn test_bi_share4() -> bool:
+  facets no_gc, fuel
+  return bi_share(title: b"", text: b"", url: b"\x48\x54\x54\x50\x3a\x2f\x2f\xe6\x9d\xb1\xe4\xba\xac", png: b"", mask: 1)==0
+
+@export_abi
+pub fn test_bi_share5() -> bool:
+  facets no_gc, fuel
+  return bi_share(title: b"", text: b"", url: b"", png: b"\x00", mask: 2)==3
+
+@export_abi
+pub fn test_bi_share6() -> bool:
+  facets no_gc, fuel
+  return bi_share(title: b"\x61\x6c\x6f\x6e\x65", text: b"", url: b"", png: b"", mask: 0)==1

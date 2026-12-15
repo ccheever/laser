@@ -1,0 +1,17 @@
+fn bi_prefix(url, prefix: Slice[u8]) -> bool:
+  if prefix.len>url.len: return false
+  for i in 0..<prefix.len:
+    var c=url[i]
+    if c>=65 and c<=90: c+=32
+    if c!=prefix[i]: return false
+  return true
+
+// The presence mask distinguishes an empty optional field from an absent one.
+@export_abi
+pub fn bi_share(title,text,url,png: Slice[u8], mask: u32) -> u32:
+  facets no_gc, fuel
+  if base_validate(title)!=as_u64(title.len) or base_validate(text)!=as_u64(text.len) or base_validate(url)!=as_u64(url.len): return 4
+  if text.len==0 and url.len==0 and png.len==0: return 1
+  if (mask&1)!=0 and not bi_prefix(url:,prefix: b"https://") and not bi_prefix(url:,prefix: b"http://"): return 2
+  if (mask&2)!=0 and (png.len<8 or not png.eq_at(0,b"\x89PNG\r\n\x1a\n")): return 3
+  return 0

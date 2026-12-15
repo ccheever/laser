@@ -1,0 +1,45 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-builtins-parity --example vectors"
+  ],
+  "source_sha256": "933ea77916641574274d1109fff6544021544280dadf35d31721240e6a8d0a6c",
+  "rung2": {
+    "vectors": 7,
+    "sha256": "d06429149bb07c3a5859df9460d5e0492ea3be9db9556a1819678f299b2b86d5",
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/builtins-parity/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/builtins-parity/mutant.lsrk --json"
+    ],
+    "refused": [
+      "return 3|return 0"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 7
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/builtins-parity/port.lsrk --lean --target=native64 --json",
+      "$LASER build $LANE_ROOT/scratch/builtins-parity/port.lsrk --target=native64 --lean --release --emit-abi $LANE_ROOT/scratch/builtins-parity --static-lib $LANE_ROOT/scratch/builtins-parity/libport.a",
+      "$LASER verify $LANE_ROOT/scratch/builtins-parity/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/builtins-parity/replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "node /Users/ccheever/k-port/lanes/modules-small/laser/examples/exact3/modules/builtins-parity/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 50,
+      "residual": 31
+    },
+    "wasm32": {
+      "approved": 50,
+      "residual": 31
+    },
+    "wasm_tests": 7
+  }
+}
