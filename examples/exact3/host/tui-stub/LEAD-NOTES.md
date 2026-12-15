@@ -144,6 +144,7 @@ not free the rest of a source file.
 | ArtifactBytes | artifact.lsrk | tui_artifact | ipc.rs, supervisor.rs, bin/exact_tui_build.rs |
 | ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | ipc.rs, supervisor.rs |
 | ReloadSocket | reload_socket.lsrk | tui_reload_socket | ipc.rs, supervisor.rs |
+| ControlMsg | control_msg.lsrk | tui_control_msg | ipc.rs, supervisor.rs |
 
 ### worker
 
@@ -172,3 +173,4 @@ not free the rest of a source file.
 | WorkerReloadEvent | worker_reload_event.lsrk | tui_worker_reload_event | dev_driver.rs |
 | ReloadSocket | reload_socket.lsrk | tui_reload_socket | dev_driver.rs, bin/exact_tui_stub.rs |
 | KernelMetricsEntry | kernel_metrics_entry.lsrk | tui_kernel_metrics_entry | dev_driver.rs |
+| ControlMsg | control_msg.lsrk | tui_control_msg | dev_driver.rs |

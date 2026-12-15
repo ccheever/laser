@@ -12,7 +12,7 @@ PropertyRequest	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/serve_js.
 CapturedLogs	storage	host/tui-stub/src/reload.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	3511	published
 ReloadSocket	object	host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/supervisor.rs	3504	published
 KernelMetricsEntry	storage	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs	3491	published
-ControlMsg	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/supervisor.rs	3127	open
+ControlMsg	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/supervisor.rs	3127	published
 HotReloadCtx	map	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	open
 ReloadHook	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	open
 TimerHooks	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	open

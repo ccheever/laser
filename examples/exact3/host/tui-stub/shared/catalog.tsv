@@ -11,3 +11,4 @@ PropertyRequest	property_request	TuiPropertyRequestRow
 CapturedLogs	captured_logs	TuiCapturedLogsRow
 ReloadSocket	reload_socket	TuiReloadSocketRow
 KernelMetricsEntry	kernel_metrics_entry	TuiKernelMetricsEntryRow
+ControlMsg	control_msg	TuiControlMsgRow
