@@ -14,6 +14,7 @@ fn sc_check_report(row: Slice[u8]) -> bool:
 	let len=row.read_u32_le(1)
 	let tail=row.tail(5)
 	let data=tail.take(len)
+	if not sc_rebuild(data): return false
 	let expected=tail.tail(len)
 	if sc_passed(opened: data[56]==0,failed: data.read_u64_le(32),refused: data.read_u64_le(40))!=(row[0]==1): return false
 	var counts: FixedArray[u64,4]=fixed_new()

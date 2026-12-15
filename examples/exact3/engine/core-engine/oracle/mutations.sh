@@ -8,16 +8,23 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
 export TMPDIR="$CARGO_TARGET_DIR/core-engine/mutations"
 mkdir -p "$TMPDIR"
 if [[ $# == 0 ]]; then
-    set -- linear inset packing stacking_absent sides border stacking lib lifecycle queue
+    set -- linear inset packing stacking_absent sides border stacking lib lifecycle queue launch run
 fi
-result=0
 for name in "$@"; do
-    echo "$name"
     dir=paint
-    if [[ $name == lib || $name == lifecycle || $name == queue ]]; then
+    if [[ -f engine/$name.lsrk ]]; then
         dir=engine
     fi
-    kmutate "$dir/$name.lsrk" --root . --out "$TMPDIR/$name.tsv" \
-        --run ". \"\$LANE_ROOT/lane-env.sh\" && python3 -B oracle/mutation.py $name" || result=$?
+    result="$TMPDIR/$name.tsv"
+    rm -f "$result"
+    kmutate "$dir/$name.lsrk" --root . --out "$result" \
+        --run "if [ -n \"\${LANE_ROOT:-}\" ]; then . \"\$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutation.py $name" || {
+        status=$?
+        # kmutate exits 1 for survivors. Require the fresh report, then
+        # compare each such fault with the checked equivalence table.
+        if [[ $status != 1 || ! -s $result ]] || ! grep -q $'\tSURVIVED\t' "$result"; then
+            exit "$status"
+        fi
+    }
 done
-exit "$result"
+python3 -B oracle/mutation.py --audit "$@"

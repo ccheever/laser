@@ -5,6 +5,10 @@ from .overlay import install
 
 
 def integrated(lane, work, run):
+    # The stock oracle and the overlay have crates with identical names.
+    # Keep their build artifacts separate through the last rustdoc invocation.
+    os.environ['CARGO_TARGET_DIR'] = str(lane/'scratch/store-integrated-target')
+    os.environ['STORE_BINDINGS'] = str(work/'abi/store.rs')
     os.environ['STORE_BUILD'] = str(work)
     os.environ['SLAB_BINDINGS'] = str(work/'owner/slab.rs')
     os.environ['TIE_BINDINGS'] = str(work/'queue/ties.rs')
@@ -27,4 +31,4 @@ def integrated(lane, work, run):
                 counts[active][key] += int(n)
     for p in counts.values():
         assert p['passed'] and not p['failed']
-    return dict(scope='Base operations, tie queue, page slots, masks and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.', tests=counts)
+    return dict(scope='Base operations, tie queue, page slots, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.', tests=counts)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+surface.lsrk	5	1	s[i]!=32 and s[i]!=9 and s[i]!=13 and s[i]!=10	false	refused	3	if s[i]!=32 and s[i]!=9 and s[i]!=13 and s[i]!=10: return i
+surface.lsrk	16	1	c<32 or c==34	false	refused	3	if c<32 or c==34: return CD_NONE
+surface.lsrk	33	1	high==CD_NONE or (high>=56320 and high<=57343)	true	refused	3	if high==CD_NONE or (high>=56320 and high<=57343): return CD_NONE
+surface.lsrk	33	1	<=	<	refused	3	if high==CD_NONE or (high>=56320 and high<=57343): return CD_NONE
+surface.lsrk	44	1	!=	==	refused	3	if start>=s.len or s[start]!=34: return CD_NONE
+surface.lsrk	47	1	s[p]==34	true	refused	4	if s[p]==34: return p+1
+surface.lsrk	47	1	s[p]==34	false	refused	3	if s[p]==34: return p+1
+surface.lsrk	64	1	or	and	refused	3	if p==s.len or s[p]<48 or s[p]>57: return CD_NONE
+surface.lsrk	64	1	p==s.len or s[p]<48 or s[p]>57	true	refused	4	if p==s.len or s[p]<48 or s[p]>57: return CD_NONE
+surface.lsrk	68	1	p<s.len and s[p]>=48 and s[p]<=57	false	refused	4	while p<s.len and s[p]>=48 and s[p]<=57:
+surface.lsrk	76	1	<	<=	refused	3	if p<s.len and (s[p]==69 or s[p]==101):
+surface.lsrk	80	1	>=	>	refused	4	while p<s.len and s[p]>=48 and s[p]<=57:
+surface.lsrk	82	1	p==first	false	SURVIVED	3	if p==first: return CD_NONE
+surface.lsrk	82	1	p==first	true	refused	23	if p==first: return CD_NONE
+surface.lsrk	103	1	!=	==	refused	4	if depth!=0:
+surface.lsrk	107	1	complete or container.count==0	false	refused	3	if complete or container.count==0:
+surface.lsrk	108	1	(object and s[p]==125) or (not object and s[p]==93)	true	refused	3	if (object and s[p]==125) or (not object and s[p]==93):
+surface.lsrk	117	1	!=	==	refused	3	if s[p]!=44: return false
+surface.lsrk	117	1	s[p]!=44	false	refused	4	if s[p]!=44: return false
+surface.lsrk	127	1	false	true	refused	8	if cd_duplicate(s:, a: old.key, b: key): return false
+surface.lsrk	130	1	or	and	refused	4	if p==s.len or s[p]!=58: return false
+surface.lsrk	132	1	p==s.len	false	refused	3	if p==s.len: return false
+surface.lsrk	160	1	and	or	refused	4	if c==102 and s.len-p>=5 and s.eq_at(p, b"false"):
+surface.lsrk	185	1	or	and	refused	3	if c==CE_BAD or c!=cd_json_unit(s:, edit p:): return false
+surface.lsrk	187	1	==	!=	refused	3	return i==end
+surface.lsrk	193	1	not	(removed)	refused	3	if not ce_word(edit dst:, edit w:, u: 0): return false
+surface.lsrk	200	1	true	false	refused	3	return true
+surface.lsrk	225	1	>=	>	refused	4	if task.ty>=types.len/6: return 0
+surface.lsrk	225	1	task.ty>=types.len/6	false	refused	3	if task.ty>=types.len/6: return 0
+surface.lsrk	247	1	==	!=	refused	4	if kind==2:
+surface.lsrk	248	1	absent_node	false	refused	3	if absent_node:
+surface.lsrk	249	1	count==0	true	refused	3	if count==0:
+surface.lsrk	269	1	not ce_word(edit dst:, edit w:, u: n)	false	refused	3	if not ce_word(edit dst:, edit w:, u: n): return 0
+surface.lsrk	291	1	==	!=	refused	3	if task.depth==0 and overlay!=CD_NONE:
+surface.lsrk	294	1	strict and child==CD_NONE	true	refused	3	if strict and child==CD_NONE: return 0
+surface.lsrk	302	1	not absent	true	refused	5	if not absent:
+surface.lsrk	343	1	<	<=	refused	0	for i in 0..<n:
+surface.lsrk	351	1	not	(removed)	refused	3	if not cd_json_tree(s: text, edit tree:): return false
+surface.lsrk	351	1	false	true	refused	4	if not cd_json_tree(s: text, edit tree:): return false
+surface.lsrk	357	1	==	!=	refused	3	if cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent: false, strict: false, overlay: CD_NONE, offset: 0, edit dst: scratch)==0: return false

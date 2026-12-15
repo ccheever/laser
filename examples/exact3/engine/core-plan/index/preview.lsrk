@@ -1,37 +1,79 @@
-// One loan covers the whole batch. No observer can see the temporary
-// sums. Save a path before each changed leaf and replay in reverse even
-// on a malformed request or a refused allocation. No writes on a no-op.
-fn cp_height_preview_total_height(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], positions: Slice[u32], heights: Slice[u8], edit msg: Slice[u64]) -> u32:
+// A private preview is an initially empty arena and a read loan on
+// the tree for its lifetime. Each materialized node has the same span
+// as its source. Absent children read the unchanged tree directly.
+record CpIndexPreview:
+	left: u32
+	right: u32
+	bits: u64
+
+fn cp_preview_bits(nodes: Arena[CpIndexNode], view: Arena[CpIndexPreview], src, pos: u32) -> u64:
+	facets no_gc
+	if pos==CP_MISS: return nodes.at(src).bits
+	return view.at(pos).bits
+
+fn cp_preview_total(edit s: CpIndexState, nodes: Arena[CpIndexNode], view: Arena[CpIndexPreview]) -> u64:
+	facets no_gc
+	// Rust's unwrap_or eagerly reads the original root.
+	s.entries+=1
+	if view.len==0: return nodes.at(s.start+1).bits
+	return view.at(0).bits
+
+fn cp_preview_set(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit view: Arena[CpIndexPreview], row: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	if row>=s.length: return 8
+	let raw=s.head+row
+	var pos=CP_MISS
+	if view.len!=0: pos=0
+	// At most 30 edges from the root to a leaf.
+	var path: FixedArray[u32,31]=fixed_new()
+	var bit=s.base
+	var depth: u32=0
+	while bit>1:
+		bit=bit/2
+		path[depth]=pos
+		depth+=1
+		if pos!=CP_MISS:
+			let branch=view.at(pos)
+			if (raw&bit)==0: pos=branch.left
+			else: pos=branch.right
+	path[depth]=pos
+	var node=s.base+raw
+	let old=cp_preview_bits(nodes:, view:, src: s.start+node, pos:)
+	s.entries+=1
+	if f64_from_bits(value)==f64_from_bits(old): return 0
+	// Reserve the entire missing suffix before publishing a link.
+	let mark=view.len
+	let count=depth+1
+	for i in 0..<count:
+		if path[i]!=CP_MISS: continue
+		path[i]=view.len
+		if not view.push(CpIndexPreview(left: CP_MISS, right: CP_MISS, bits: 0)):
+			while view.len>mark: view.pop()
+			return 6
+	let leaf=path[depth]
+	view[leaf].bits=value
+	while depth>0:
+		let child=path[depth]
+		depth-=1
+		let parent=path[depth]
+		var branch=view.at(parent)
+		if (node&1)==0: branch.left=child
+		else: branch.right=child
+		node=node/2
+		let src=s.start+node*2
+		let a=cp_preview_bits(nodes:, view:, src:, pos: branch.left)
+		let b=cp_preview_bits(nodes:, view:, src: src+1, pos: branch.right)
+		s.entries+=2
+		branch.bits=f64_to_bits(f64_from_bits(a)+f64_from_bits(b))
+		view[parent]=branch
+	return 0
+
+fn cp_height_preview_total_height(edit s: CpIndexState, nodes: Arena[CpIndexNode], positions: Slice[u32], heights: Slice[u8], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if as_u64(positions.len)*8!=as_u64(heights.len): return 8
-	var log: Arena[CpIndexUndo]=arena_new(0)
-	var status: u32=0
+	var view: Arena[CpIndexPreview]=arena_new(0)
 	for i in 0..<positions.len:
-		let row=positions[i]
-		if row>=s.length:
-			status=8
-			break
-		let at=s.start+s.base+s.head+row
-		let old=nodes.at(at)
-		let value=heights.read_u64_le(i*8)
-		s.entries+=1
-		if f64_from_bits(value)==f64_from_bits(old.bits): continue
-		var p=at-s.start
-		while p>0:
-			let here=s.start+p
-			if not log.push(CpIndexUndo(at: here, old: nodes.at(here))):
-				status=6
-				break
-			p=p/2
-		if status!=0: break
-		nodes[at].bits=value
-		let updated=cp_index_update(edit s:, edit nodes:, at: at-s.start)
-	let total=cp_index_total(edit s:, nodes:)
-	msg[0]=f64_to_bits(total)
-	while log.len>0:
-		let last=log.len-1
-		let entry=log.at(last)
-		let dst=entry.at
-		nodes[dst]=entry.old
-		log.pop()
-	return status
+		let status=cp_preview_set(edit s:, nodes:, edit view:, row: positions[i], value: heights.read_u64_le(i*8))
+		if status!=0: return status
+	msg[0]=cp_preview_total(edit s:, nodes:, view:)
+	return 0

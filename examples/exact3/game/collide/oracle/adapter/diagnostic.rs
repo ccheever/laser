@@ -20,7 +20,7 @@ fn diagnostic(name:&str,arity:usize)->&'static str {
         "unplaced_stretched"=>17,
         _=>unreachable!()
     };
-    match port_ffi::co_diagnostic(slot,arity as u32).unwrap() {
+    match port_ffi::co_diagnostic(slot,u32::try_from(arity).expect("diagnostic arity exceeds K range")).unwrap() {
         302=>"E0302",
         303=>"E0303",
         304=>"E0304",

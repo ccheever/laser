@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+drawing.lsrk	5	1	op==0	true	refused	7	if op==0: return 16
+drawing.lsrk	11	1	slots==0	true	refused	8	if slots==0:
+drawing.lsrk	15	1	==	!=	refused	9	if op==3 and slots==0: return 20
+drawing.lsrk	15	1	==	!=	refused	7	if op==3 and slots==0: return 20
+drawing.lsrk	22	1	and	or	refused	7	if event==5 or event==6 or (event==0 and error): return 3
+drawing.lsrk	22	1	or	and	refused	8	if event==5 or event==6 or (event==0 and error): return 3
+drawing.lsrk	22	1	==	!=	refused	7	if event==5 or event==6 or (event==0 and error): return 3
+drawing.lsrk	22	1	==	!=	refused	7	if event==5 or event==6 or (event==0 and error): return 3
+drawing.lsrk	23	1	==	!=	refused	7	if event==1:
+drawing.lsrk	26	1	==	!=	refused	7	if event==2: return 2
+drawing.lsrk	26	1	event==2	false	refused	8	if event==2: return 2
+drawing.lsrk	30	1	and	or	SURVIVED	8	if event==4 and error: return 2
+drawing.lsrk	30	1	event==4 and error	false	refused	7	if event==4 and error: return 2
+drawing.lsrk	30	1	event==4 and error	true	SURVIVED	7	if event==4 and error: return 2
+drawing.lsrk	37	1	arity!=as_u64(argc) or (names>0 and names!=argc)	true	refused	8	if arity!=as_u64(argc) or (names>0 and names!=argc): return 258
+drawing.lsrk	37	1	!=	==	refused	8	if arity!=as_u64(argc) or (names>0 and names!=argc): return 258
+drawing.lsrk	37	1	!=	==	refused	7	if arity!=as_u64(argc) or (names>0 and names!=argc): return 258
+drawing.lsrk	37	1	arity!=as_u64(argc) or (names>0 and names!=argc)	false	refused	7	if arity!=as_u64(argc) or (names>0 and names!=argc): return 258
+drawing.lsrk	38	1	==	!=	refused	8	if cause==0: return 1
+drawing.lsrk	38	1	cause==0	true	refused	7	if cause==0: return 1
+drawing.lsrk	40	1	==	!=	refused	7	if cause==2: return 4
+drawing.lsrk	46	1	not (x>0.0)	false	refused	8	if not (x>0.0): return 0
+drawing.lsrk	46	1	not (x>0.0)	true	refused	7	if not (x>0.0): return 0
+drawing.lsrk	47	1	x>=4294967295.0	true	refused	8	if x>=4294967295.0: return STYLE_BAD
+drawing.lsrk	64	1	or	and	SURVIVED	9	if end<at or end>names.len: return STYLE_BAD
+drawing.lsrk	64	1	>	>=	refused	8	if end<at or end>names.len: return STYLE_BAD
+drawing.lsrk	64	1	end<at or end>names.len	true	refused	7	if end<at or end>names.len: return STYLE_BAD
+drawing.lsrk	65	1	base_compare(a: names.tail(at).take(end-at), b: surface)==0	true	refused	7	if base_compare(a: names.tail(at).take(end-at), b: surface)==0: hit=i
+drawing.lsrk	73	1	or	and	SURVIVED	7	if ids.len==0 or ids[0]>=as_u64(ids.len): return 0x400000000
+drawing.lsrk	76	1	!=	==	refused	7	if ids[i+1]!=key: continue
+drawing.lsrk	77	1	not	(removed)	refused	9	if not retire: return as_u64(i)
+drawing.lsrk	77	1	not retire	true	refused	7	if not retire: return as_u64(i)
+drawing.lsrk	82	1	n+1>=ids.len	false	refused	9	if n+1>=ids.len: return 0x400000000
+drawing.lsrk	92	1	success	true	refused	7	if success: return 0
+drawing.lsrk	101	1	and	or	refused	8	if dst.len<15 or (rgba.len!=0 and rgba.len!=4): return 0
+drawing.lsrk	101	1	!=	==	refused	8	if dst.len<15 or (rgba.len!=0 and rgba.len!=4): return 0
+drawing.lsrk	112	1	rgba.len==4	true	refused	9	if rgba.len==4:
+drawing.lsrk	114	1	<	<=	refused	0	for i in 0..<3:
+drawing.lsrk	120	1	rtl	true	refused	9	if rtl: dst[n]=1
+drawing.lsrk	121	1	p3	false	refused	7	if p3: dst[n+1]=1

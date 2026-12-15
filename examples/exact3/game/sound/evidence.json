@@ -245,9 +245,11 @@
       "code": 0
     }
   ],
+  "unique_declarations": 38,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "995de765e6328bfbb18cb49e27452186273e90eb85c20d1b67bb9902a24ae807",
+  "source_sha256": "7e70271c82993449b22ff19befa88c9e688116c2cb73d07491e6b247b012c74a",
   "adapter_vectors_equal": true,
+  "unique_suite_declarations": 42,
   "stock": {
     "passed": 0,
     "failed": 0,

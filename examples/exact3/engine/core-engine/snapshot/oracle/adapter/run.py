@@ -13,7 +13,10 @@ def integrated(rust,work,abi,parts):
         log=work/(name+'.log')
         print(name,flush=True)
         with log.open('w') as f:
-            proc=subprocess.run(args,cwd=rust if stock else tree,stdout=f,stderr=subprocess.STDOUT)
+            env=os.environ.copy()
+            if not stock:
+                env['CARGO_TARGET_DIR']=str(work/'adapted')
+            proc=subprocess.run(args,cwd=rust if stock else tree,env=env,stdout=f,stderr=subprocess.STDOUT)
         data=log.read_text()
         counts=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',data)
         result=dict(exit=proc.returncode,passed=sum(int(c[0]) for c in counts),
@@ -21,15 +24,15 @@ def integrated(rust,work,abi,parts):
         report['suites'][name]=result
         if proc.returncode:
             print(data[-1800:])
-            result['error']=data[data.find('error['):][:850] if 'error[' in data else data[-1000:]
+            result['error']='\n'.join(dict.fromkeys(re.findall(r'error\[.*?\n.*?\n.*?\n.*',data)))[:1600] or data[-1000:]
         print(result,flush=True)
         return result
     engine='exact-core-engine'
     opts=['--features','development']
-    dep=suite('dependent','exact-style')
+    suite('dependent','exact-style')
     full=suite('engine',engine,*opts)
     if full['exit']:
-        unit=suite('engine_lib',engine,*opts,'--lib')
+        suite('engine_lib',engine,*opts,'--lib')
         if 'missing field `clipboard`' in full['error']:
             stock=suite('stock_contract',engine,*opts,'--test','contract',stock=True)
             assert 'missing field `clipboard`' in stock.get('error','')

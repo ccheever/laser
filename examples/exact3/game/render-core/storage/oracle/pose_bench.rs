@@ -37,20 +37,15 @@ fn main() {
         pose_k::size(),
         pose_all::size()
     );
-    let arms: [fn(bool) -> u64; 5] = [
+    let arms: [fn(u32) -> u64; 5] = [
         stock::measure,
         compact::measure,
         pose_k::measure,
         pose_all::measure,
         stock::measure,
     ];
-    for fragmented in [true, false] {
-        let name = if fragmented {
-            "fragmented"
-        } else {
-            "settlement"
-        };
-        let expected = arms[0](fragmented);
+    for (workload, name) in [(0, "fragmented"), (1, "settlement"), (2, "owners")] {
+        let expected = arms[0](workload);
         println!(
             "round,first,shipping_ns,compact_ns,k_ns,integrated_ns,control_ns,checksum,workload"
         );
@@ -59,7 +54,7 @@ fn main() {
             for j in 0..5 {
                 let arm = (r + j) % 5;
                 let start = Instant::now();
-                let value = black_box(arms[arm])(fragmented);
+                let value = black_box(arms[arm])(workload);
                 times[arm] = start.elapsed().as_nanos();
                 assert_eq!(value, expected);
             }

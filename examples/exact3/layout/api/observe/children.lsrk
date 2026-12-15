@@ -139,7 +139,7 @@ pub fn la_saved_children_begin(edit c: Slice[u32], accepted, run: u64, fragment:
 	c[1]=la_obs_min(a: end, b: len)
 	c[2]=old
 	c[3]=c[1]
-	if len!=old:
+	if not la_obs_clone_list(len:, old:):
 		c[2]=la_obs_min(a: c[0], b: old)
 		c[3]=len
 	c[4]=len
@@ -260,3 +260,15 @@ pub fn la_obs_initial_range(index, generation, fragment: u32, serial: u64) -> u6
 
 fn la_obs_resume_result(saved: LaSavedChildren, tree, arena: u32, children: LaChildList, c: Slice[u32]) -> LaChildResume:
 	return LaChildResume(tree:, arena:, node: saved.node, children:, first: c[0], end: c[1])
+
+@export_abi
+pub fn la_obs_clone_list(len, old: u32) -> bool:
+	return len==old
+
+@export_abi
+pub fn la_obs_dirty_range(first, end: u32) -> u64:
+	var mark=la_bookmark_new(fragment: 0, serial: 0)
+	mark.first=first
+	mark.end=end
+	let pair=la_bookmark_dirty_range(mark)
+	return (as_u64(pair.first)<<32)|as_u64(pair.second)

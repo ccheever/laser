@@ -9,7 +9,9 @@ fn token(r: PoseRange) -> k::RcPoseRange {
 }
 impl Instances {
     pub fn acquire(&mut self, key: &(Scope, Owner)) -> u32 {
-        if let Some((slot, users)) = self.slots.get_mut(key) {
+        let pos = self.slots.locate(key);
+        if pos.found {
+            let (slot, users) = self.slots.row_mut(&pos);
             let next = k::rc_pose_use(*slot, *users, true).unwrap();
             assert_ne!(next, u64::MAX);
             *users = (next >> 32) as u32;
@@ -18,7 +20,8 @@ impl Instances {
         let slot = k::rc_instance_slot(self.runs.single(), self.collide).unwrap();
         assert_ne!(slot, u32::MAX);
         let next = k::rc_pose_use(slot, 0, true).unwrap();
-        self.slots.insert(key.clone(), (slot, (next >> 32) as u32));
+        self.slots
+            .insert(pos, key.clone(), (slot, (next >> 32) as u32));
         self.data.fresh.update_run(slot, 1, true);
         self.taken.push(key.clone());
         slot
@@ -30,15 +33,17 @@ impl Instances {
         std::mem::take(&mut self.taken)
     }
     pub fn release(&mut self, key: &(Scope, Owner)) {
-        let Some((slot, users)) = self.slots.get_mut(key) else {
+        let pos = self.slots.locate(key);
+        if !pos.found {
             return;
-        };
+        }
+        let (slot, users) = self.slots.row_mut(&pos);
         let next = k::rc_pose_use(*slot, *users, false).unwrap();
         assert_ne!(next, u64::MAX);
         *users = (next >> 32) as u32;
         if *users == 0 {
             let slot = next as u32;
-            self.slots.remove(key);
+            self.slots.remove(pos);
             self.runs.give(slot & !INSTANCE, 1);
             self.data.dropped(slot..slot + 1);
         }

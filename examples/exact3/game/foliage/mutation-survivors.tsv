@@ -1,0 +1,3 @@
+file	line	was	became	reason
+field.lsrk	9	i>src.len	i>=src.len	At equality src.len-i is zero, so the following guard already rejects without writing.
+field.lsrk	9	i>dst.len	i>=dst.len	At equality dst.len-i is zero, so the following guard already rejects without writing.

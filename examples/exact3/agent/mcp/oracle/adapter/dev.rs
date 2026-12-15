@@ -12,7 +12,12 @@ impl DevPreflightSession {
         Self::with_budget(path, SessionBudget::default())
     }
     pub fn with_budget(path: impl AsRef<Path>, b: SessionBudget) -> io::Result<Self> {
-        let policy = WorkspacePolicy::new(path, MAX_SOURCE_BYTES, MAX_COMPILE_READ_BYTES)?;
+        let mut limits = [0; 2];
+        assert_eq!(ffi::mcp_workspace(0, &[], false, &mut limits).unwrap(), 1);
+        let open = WorkspacePolicy::new(path, limits[0] as usize, limits[1] as usize);
+        let action = ffi::mcp_workspace(1, &[], open.is_err(), &mut limits).unwrap();
+        let policy = open?;
+        assert_eq!(action, 2);
         let compiler = CompileSession::with_workspace_policy(policy.clone());
         let mut st = state(true);
         budget(&mut st, b);
@@ -42,21 +47,28 @@ impl DevPreflightSession {
     }
     fn completion(&mut self, op: u32, v: &Value) -> io::Result<Value> {
         let p = &self.policy;
-        if op == 10 {
-            return Ok(json!(p.list_contract_files(
-                v[0].as_str(),
-                number(&v[1]),
-                number(&v[2]),
-                number(&v[3])
-            )?));
-        }
-        let path = v[0].as_str().unwrap();
-        let (resolved, file, src) = if let Some(raw) = v[1].as_str() {
-            let (resolved, file) = p.resolve_relative_path(path)?;
-            (resolved, file, raw.to_string())
-        } else {
-            p.read_relative_file(path, number(&v[2]))?
+        let mut limits = [0; 2];
+        let input = format!(" {v}");
+        let action = ffi::mcp_workspace(op, input.as_bytes(), false, &mut limits).unwrap();
+        let path = v[0].as_str();
+        let read = match action {
+            10 => {
+                return Ok(json!(p.list_contract_files(
+                    path,
+                    number(&v[1]),
+                    number(&v[2]),
+                    number(&v[3])
+                )?))
+            }
+            12 => p
+                .resolve_relative_path(path.unwrap())
+                .map(|(resolved, file)| (resolved, file, text(&v[1]))),
+            13 => p.read_relative_file(path.unwrap(), number(&v[2])),
+            _ => unreachable!(),
         };
+        let next = ffi::mcp_workspace(action, &[], read.is_err(), &mut limits).unwrap();
+        let (resolved, file, src) = read?;
+        assert_eq!(next, 14);
         let report = self.compiler.check_path_source(&resolved, &src);
         let paths = |input: Value, fallback: &str, fix: bool| -> Value {
             let mut answers: Vec<Option<String>> = Vec::new();

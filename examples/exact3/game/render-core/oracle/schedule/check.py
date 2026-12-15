@@ -18,6 +18,7 @@ game = rust / 'game'
 target = Path(os.environ['CARGO_TARGET_DIR'])
 laser = os.environ['LASER']
 def pin(name, default):
+    if default: return default
     if 'KPORT' in os.environ:
         path = Path(os.environ['KPORT'])/name
         if path.exists():
@@ -25,7 +26,7 @@ def pin(name, default):
     return default
 
 evidence = dict(exact3=pin('exact3-pin',os.environ.get('EXACT3_PIN')),
-                compiler=pin('compiler-pin',os.environ.get('LASER_PIN')),
+                compiler=pin('compiler-pin',os.environ.get('K_PIN') or os.environ.get('LASER_PIN')),
                 host=platform.platform(), commands=[], rungs={})
 def run(*cmd, cwd=work, fail=False, label=None):
     argv = list(map(str,cmd))

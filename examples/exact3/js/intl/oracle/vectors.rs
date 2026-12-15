@@ -104,6 +104,7 @@ fn scaled() {
         (f64::INFINITY, 0, None, None),
         (f64::NAN, 0, None, None),
         (1.25, 0, Some(255), None),
+        (1125899906842624.25, 0, None, None),
     ];
     let mut seed = 13409;
     for _ in 0..9 {

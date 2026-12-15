@@ -1,0 +1,3 @@
+file	line	was	became	reason
+digest_wasm.lsrk	5	2	3	kin_script handles phases 0 and 1 specially. Every other phase returns request 3 and the same full digest. This local final call never exposes the phase.
+mover.lsrk	144	<	<=	The only added case assigns travel its current equal distance. Equal signed zeros both return the unchanged position on the next line. NaNs satisfy neither comparison.

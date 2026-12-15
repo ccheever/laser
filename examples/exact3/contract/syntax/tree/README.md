@@ -247,3 +247,10 @@ times per batch. A shared-host sample does not establish parity.
 | `state_attr(state, property)` | `cs_state_attr` | document |
 | `state_of(attr)` | `cs_state_of` | document |
 
+
+## Scaffolding
+
+At the first integration the harness was 282 lines and the adapter 67
+(excluding recorded vectors and compiler output). The adapter marshals
+finite, u32-sized loans, recovers borrowed slices by index, and exposes
+the K constant tables under the original Rust names.

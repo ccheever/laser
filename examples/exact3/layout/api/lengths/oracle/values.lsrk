@@ -74,11 +74,17 @@ fn la_lengths_calc_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	var v: f64=0.0
 	var visits: u32=0
 	if src[0]==12:
-		v=la_calc_table_upper_bound(rows: src.tail(4), id: src[1], largest: la_lengths_float(data: src, at: 2))
+		let bound=la_calc_table_upper_bound(rows: src.tail(4), id: src[1], largest: la_lengths_float(data: src, at: 2))
+		visits=bound.diagnostic
+		v=bound.value
 	if src[0]==13: v=la_resolve_comparison(rows: src.tail(3), id: src[1], basis: as_i32(src[2]))
 	if src[0]==14:
 		let answer=la_calc_walk(rows: src.tail(2), id: src[1], mode: 0, basis: 0, largest: 0.0, edit visits:)
 		v=answer.low
+	if src[0]==15 and src.len==9 and src[1]==0:
+		let term=la_calc_value_from_calc_expression(la_lengths_read_expr(data: src, at: 2))
+		let _=la_lengths_write_expr(edit data: dst, at: 0, expr: term.linear)
+		return 7
 	if src[0]==15: return la_calc_flatten(program: src.tail(1), edit rows: dst)*7
 	let bits=f64_to_bits(v)
 	dst[0]=as_u32(bits)

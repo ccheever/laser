@@ -13,10 +13,10 @@ EDITS = {
 EDITS.update({
     "pack_tail": ("<<(j*8)", "<<(j*7)"),
     "modal_order": ("if i<n:\n\t\tlet erased", "if i>n:\n\t\tlet erased"),
-    "prepend": ("if front:", "if not front:"),
+    "prepend": ("if at<size:", "if at>size:"),
     "overload": ("mode==2 and", "mode==1 and"),
     "keep": ("if not cp_session_selected", "if cp_session_selected"),
-    "journal": ("rows: journal, key:, args:, front: false", "rows: journal, key:, args:, front: true"),
+    "journal": ("args:, at: s.journal_end", "args:, at: 0"),
     "geometry": ("if msg[0]!=0 or msg[1]!=0", "if msg[0]!=0 and msg[1]!=0"),
     "drop_prior": ("while drained.len>result:", "while drained.len>result+1:"),
     "retry": ("while drained.len>mark:", "while drained.len>0:"),
@@ -48,4 +48,11 @@ EDITS.update({
     "bound_noop": ("or next==msg[6]", "or next==0"),
     "bound_group": ("if group==0 or msg[1]==0:", "if msg[1]==0:"),
     "bound_reserve": ("if msg[5]==0: return 7", "if msg[5]==0: return 6"),
+})
+
+
+EDITS.update({
+    "drain_boundary": ("edit drained:, first: s.modal_end", "edit drained:, first: 0"),
+    "modal_boundary": ("s.modal_end=rows.len-commands", "s.modal_end=rows.len"),
+    "journal_boundary": ("s.modal_end+=width", "s.modal_end+=0"),
 })

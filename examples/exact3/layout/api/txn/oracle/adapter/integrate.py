@@ -27,6 +27,35 @@ def overlay():
         if bits&2!=0 { self.state.txn.mark_dirty(p.unwrap()); }
         if bits&4!=0 { self.state.txn.mark_dirty(placed_by.unwrap()); }
 """)
+    s=span(s,"        if self.state.bookmarks.get(&node).is_some()","            self.ask(&mut work", """
+        if txn_k::la_txn_ask_immediate(self.state.bookmarks.get(&node).is_some(),
+            self.tree.style(node).display.is_grid_lanes()).unwrap() {
+""")
+    s=span(s,"        while budget.remaining > 0", "                let mut w = self.state.current.take().unwrap();", """
+        loop {
+            let action=match self.state.current.as_mut() {
+                Some(w)=>txn_k::la_txn_next_frame(budget.remaining,true,w.pending_ask.is_some(),
+                    w.stack.is_empty(),w.resuming.get_mut().is_some()),
+                None=>txn_k::la_txn_next_frame(budget.remaining,false,false,false,false),
+            }.unwrap();
+            if action==0 {break;}
+            if action==5 {return Err(LayoutRefusal::UnsupportedSpace);}
+            if action==1 {
+""")
+    s=s.replace("\n            if w.stack.is_empty() {","\n            if action==2 {",1)
+    s=s.replace("if w.resuming.get_mut().is_some() {","if action==3 {")
+    s=s.replace("let id = if provisional.is_none() {", """
+                            let flags=txn_k::la_txn_finish_frame(true,true,provisional.is_some(),
+                                w.stack.is_empty(),self.registry.is_default()).unwrap();
+                            let id = if flags&4==0 {""")
+    s=s.replace("if w.stack.is_empty() {\n                                self.state.last_root_run_serial", "if flags&8!=0 {\n                                self.state.last_root_run_serial")
+    s=s.replace("if provisional.is_none() {\n                                cache.store_intrinsic", """
+                            let flags=txn_k::la_txn_finish_frame(false,false,provisional.is_some(),
+                                w.stack.is_empty(),self.registry.is_default()).unwrap();
+                            if flags&16!=0 {
+                                cache.store_intrinsic""")
+    s=s.replace("if !w.stack.is_empty() {","if flags&32!=0 {")
+    assert s.count("la_txn_finish_frame")==2 and "if action==2" in s
     path.write_text(s)
     path=src/"incremental/revalidate.rs"
     s=path.read_text()

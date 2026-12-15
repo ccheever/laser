@@ -11,6 +11,8 @@ include!("schema_input.inc");
 include!("codec_tag.inc");
 include!("default_input.inc");
 include!("storage_input.inc");
+include!("driver_input.inc");
+include!("driver.inc");
 include!("../build/cold.rs");
 
 fn emit(schema: &Schema) {
@@ -40,6 +42,10 @@ fn vector(group: &str, bytes: &[u8]) {
 
 fn main() {
     let mut data: Schema = serde_json::from_str(include_str!("../../tables/schema.json")).unwrap();
+    if std::env::args().nth(1).as_deref() == Some("--bad-keywords") {
+        driver_errors(true);
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("--bad-storage") {
         storage_errors(Some(std::env::args().nth(2).unwrap().parse().unwrap()));
         return;
@@ -63,6 +69,21 @@ fn main() {
         emit(&data);
         return;
     }
+    driver_errors(false);
+    for field in [
+        "grid_auto_flow",
+        "grid_template_columns",
+        "grid_template_rows",
+        "grid_column",
+        "grid_row",
+        "justify_items",
+    ] {
+        let mut schema: Schema =
+            serde_json::from_str(include_str!("../../tables/schema.json")).unwrap();
+        schema.styles.retain(|r| r.field == field);
+        assert_eq!(schema.styles.len(), 1);
+        driver_case(&schema, None);
+    }
     storage_errors(None);
     default_cases(&data, None);
     codec_cases(&data);
@@ -70,11 +91,13 @@ fn main() {
     emit(&data);
     row_cases(&data);
     storage_case(&data, 0, None);
+    driver_case(&data, None);
     while !rows.is_empty() {
         data.styles = rows.drain(..rows.len().min(8)).collect();
         emit(&data);
         row_cases(&data);
         storage_case(&data, 0, None);
+        driver_case(&data, None);
     }
     for mode in 1..=3 {
         storage_case(&data, mode, None);
@@ -417,5 +440,82 @@ fn storage_errors(child: Option<usize>) {
             0,
             Some(std::str::from_utf8(&failure.stderr).unwrap()),
         );
+    }
+}
+fn driver_case(schema: &Schema, failure: Option<&str>) {
+    let (input, words) = ks_pack_storage(schema);
+    let colors = ks_roles(&schema.colors);
+    let names = ks_keywords(schema);
+    let answer = failure
+        .map(str::to_string)
+        .unwrap_or_else(|| generate(schema));
+    let mut bytes = vec![u8::from(failure.is_some())];
+    for n in [
+        input.len(),
+        words.len(),
+        colors.len(),
+        names.len(),
+        answer.len(),
+    ] {
+        bytes.extend((n as u32).to_le_bytes());
+    }
+    bytes.extend(input);
+    for word in words {
+        bytes.extend(word.to_le_bytes());
+    }
+    bytes.extend(colors);
+    bytes.extend(names);
+    bytes.extend(answer.as_bytes());
+    vector("driver", &bytes);
+}
+
+fn driver_errors(child: bool) {
+    let mut schema: Schema =
+        serde_json::from_str(include_str!("../../tables/schema.json")).unwrap();
+    schema.styles.truncate(1);
+    schema.styles[0].codec = "u8".to_owned();
+    schema.styles[0].default = serde_json::json!(0);
+    schema.styles[0].keywords = None;
+    if child {
+        std::panic::set_hook(Box::new(|info| {
+            if let Some(s) = info.payload().downcast_ref::<String>() {
+                eprint!("{s}");
+                std::process::exit(86);
+            }
+            if let Some(s) = info.payload().downcast_ref::<&str>() {
+                eprint!("{s}");
+                std::process::exit(86);
+            }
+        }));
+        driver_case(&schema, None);
+        panic!("missing keyword group was accepted");
+    }
+    let failure = std::process::Command::new(std::env::current_exe().unwrap())
+        .arg("--bad-keywords")
+        .output()
+        .unwrap();
+    assert_eq!(failure.status.code(), Some(86));
+    driver_case(&schema, Some(std::str::from_utf8(&failure.stderr).unwrap()));
+    for (name, kind) in [
+        ("custom-track", "tracks"),
+        ("non_grid", "placement"),
+        ("full_value", "u16"),
+        ("test_width", "u32"),
+    ] {
+        schema.styles[0].field = name.to_string();
+        schema.styles[0].codec = kind.to_string();
+        if matches!(kind, "tracks" | "placement") {
+            let original: Schema =
+                serde_json::from_str(include_str!("../../tables/schema.json")).unwrap();
+            schema.styles[0].default = original
+                .styles
+                .into_iter()
+                .find(|r| r.codec == kind)
+                .unwrap()
+                .default;
+        } else {
+            schema.styles[0].default = serde_json::json!(1);
+        }
+        driver_case(&schema, None);
     }
 }

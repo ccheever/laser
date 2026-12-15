@@ -1,4 +1,4 @@
-# JSON in base 004
+# JSON in base 004 and 005
 
 The oracle is serde_json 1.0.157 with default features, reading **bytes**
 through `from_slice`. For a generic document the target is `Value`.
