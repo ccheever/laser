@@ -278,3 +278,31 @@ pub fn test_vfy_walk_key() -> bool:
   if j[11]!=5 or rows[0]!=1 or rows[1]!=0 or rows[11]!=1 or rows[14]!=1 or rows[16]!=8: return false
   j[11]=6
   return vfy_walk_key(edit j: j.as_mut_slice(),edit rows: rows.as_mut_slice(),key: 0,timer: false,at: 0,now: 0)==0
+
+// Distinguish a scroll ordinal from the absolute offer cursor. The
+// first scroll after two presses is zero, the next two are nonzero.
+@export_abi
+pub fn test_vfy_walk_scroll_ordinals() -> bool:
+  var job: FixedArray[u64,12]=fixed_new()
+  job[9]=1
+  for i in 0..<7:
+    let action=vfy_next(edit j: job.as_mut_slice(),roots: 0,depth: 0,bound: 1,presses: 2,scrolls: 3,timer: false,skip: false,extra: false)
+    if i<2:
+      if action!=2 or job[10]!=as_u64(i): return false
+    else if i<5:
+      if action!=3 or job[10]!=as_u64(i-2): return false
+    else if i==5:
+      if action!=4: return false
+    else if action!=7: return false
+  return job[3]==6 and job[1]==1 and job[2]==0
+
+@export_abi
+pub fn test_vfy_walk_scroll_without_press() -> bool:
+  var job: FixedArray[u64,12]=fixed_new()
+  job[9]=1
+  for i in 0..<3:
+    let action=vfy_next(edit j: job.as_mut_slice(),roots: 0,depth: 0,bound: 1,presses: 0,scrolls: 2,timer: false,skip: false,extra: false)
+    if i<2:
+      if action!=3 or job[10]!=as_u64(i): return false
+    else if action!=4: return false
+  return job[3]==3
