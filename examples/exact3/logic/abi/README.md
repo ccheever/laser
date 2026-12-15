@@ -84,3 +84,5 @@ The driver joins K from the current copy, runs its committed vectors, and can ca
 ## Size and scope
 
 The local K modules total 1,405 lines. The vendor snapshot adds 2,191 lines. These are byte-for-byte copies from the Plan and data-seam directories at e1c90be6094dc85ccd981abd5e15452454bd286b, including the Plan copy of base text snapshot 002 and the seam copies of grants functions. The order file lists the joined subset. Scaffolding and vendor files are excluded from coverage.
+
+Scaffolding comprises 1,145 Rust adapter lines, 1,486 Rust oracle and probe lines, 456 Python lines, 412 K replay lines, 34 JavaScript lines and 7 shell lines. These are physical line counts before generated bindings, vectors and generated test functions.
