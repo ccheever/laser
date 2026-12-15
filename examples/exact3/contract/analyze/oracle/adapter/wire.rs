@@ -14,7 +14,7 @@ impl Doc {
             self.spans.push(at); self.spans.len()-1
         });
         self.data.push(t);
-        for n in [self.parent,0,id as u32,at.line,s.len().try_into().unwrap()] {
+        for n in [self.parent,0,id as u32,at.line,s.len().try_into().unwrap(),at.col] {
             self.data.extend(n.to_le_bytes());
         }
         self.data.extend(s.as_bytes());
@@ -216,6 +216,9 @@ impl Doc {
         self.close();
         self.close()
     }
+    pub fn functions(&mut self,fns:&[FnDecl]){
+        for fun in fns{self.open(T_FUNCTION,&fun.name,fun.span);self.params(&fun.params);self.expr(&fun.body);self.close()}
+    }
     pub fn start(f:&File)->Self {
         let mut d=Self::new();
         d.open(255,"",Span::point(1,1));
@@ -240,7 +243,7 @@ impl Doc {
                 d.close()
             }d.close()
         }
-        for fun in &f.fns{d.open(T_FUNCTION,&fun.name,fun.span);d.params(&fun.params);d.expr(&fun.body);d.close()}
+        d.functions(&f.fns);
         for c in &f.components {d.component(T_COMPONENT,c)}
         d
     }
@@ -258,3 +261,53 @@ impl Doc {
 }
 #[path="tags.rs"]mod tags;
 use tags::*;
+impl Doc {
+    pub fn add_properties(&mut self,ps:&[PropertyDecl]){
+        self.parent=1;
+        for p in ps{
+            self.open(T_PROPERTY,&p.name,p.span);
+            match &p.kind{
+                PropertyKind::After(n)=>self.leaf(T_AFTER,n,p.span),
+                PropertyKind::Clock=>self.leaf(T_CLOCK,"",p.span),
+                _=>self.leaf(T_RAW,"",p.span)
+            }
+            for l in &p.lines{
+                let at=l.span;
+                match &l.form{
+                    PropertyForm::OnlyWrites(ns)=>{self.open(T_ONLY,"",at);for n in ns{self.leaf(T_WRITE,n,at)}self.close()}
+                    PropertyForm::Hold{name,test}=>{
+                        self.open(T_HOLD,name,at);
+                        match test{
+                            PropertyTest::In(vs)=>{self.open(T_SET,"",at);for v in vs{self.value(v,at)}self.close()}
+                            PropertyTest::Stays(v)=>{self.open(T_STAYS,"",at);self.value(v,at);self.close()}
+                            PropertyTest::Whole=>self.leaf(T_WHOLE,"",at),
+                            _=>self.leaf(T_RAW,"",at)
+                        }
+                        self.close()
+                    }
+                    PropertyForm::Expr(_)=>self.leaf(T_EXPR,"",at),
+                    PropertyForm::Command{name,..}=>self.leaf(T_COMMAND,name,at)
+                }
+            }
+            self.close()
+        }
+        self.close()
+    }
+    fn value(&mut self,v:&PropertyValue,at:Span){
+        use PropertyValue::*;
+        match v{
+            Number(n)=>self.leaf(T_NUMBER,&n.to_string(),at),
+            String(n)=>self.leaf(T_STR,n,at),
+            Bool(n)=>self.leaf(T_BOOL,&n.to_string(),at),
+            None=>self.leaf(T_VALUE,"None",at),
+            Some=>self.leaf(T_VALUE,"Some",at),
+            EmptyList=>self.leaf(T_VALUE,"EmptyList",at)
+        }
+    }
+    pub fn surfaces(f:&File,m:&std::collections::BTreeMap<String,Vec<String>>)->Self{
+        let mut d=Self::start(f);
+        let at=Span::point(1,1);
+        for (name,fields) in m {d.open(T_ALLOW,name,at);for n in fields{d.leaf(T_PARAM,n,at)}d.close()}
+        d.close();d
+    }
+}

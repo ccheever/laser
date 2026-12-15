@@ -71,14 +71,52 @@ fn main(){
         let f=contract_syntax::parse(&src).unwrap();
         let checked=contract_types::check(&f, |_|false).unwrap();
         let d=Doc::expanded(&f,&checked.expanded);
-        emit(4,&d,ca::check_all(&checked).err().unwrap_or_default());
+        emit(7,&Doc::checked(&checked),ca::check_all(&checked).err().unwrap_or_default());
         emit(5,&d,ca::send_assigned(&checked))
+    }
+    for binding in ["zero","one","one(1)","two(1)"]{
+        for wrap in [false,true]{
+            let widget=if wrap{"Wrap"}else{"Button"};
+            let extra=if wrap{"component Wrap\n  props\n    callback: action\n  view\n    Button(callback=callback)\n"}else{""};
+            let src=format!("component App\n  state n = 0\n  action zero\n    n = 0\n  action one(x: number)\n    n = x\n  action two(x: number, y: number)\n    n = x + y\n  view\n    {widget}(callback={binding})\n{extra}component Button\n  props\n    callback: action\n  view\n    button \"run\" press=callback()\n");
+            let f=contract_syntax::parse(&src).unwrap();
+            let ck=contract_types::check(&f,|_|false).unwrap();
+            emit(7,&Doc::checked(&ck),ca::check_all(&ck).err().unwrap_or_default())
+        }
+    }
+    for cap in ["clipboard", "camera", "http(\"https://ExAMPLE:443/a\")", "http(\"bad\")", "other"]{
+        let src=format!("app App uses [{cap}]\ncomponent App\n  action copy\n    copyText(\"hi\")\n  view\n    button \"go\" press=copy\n");
+        let f=contract_syntax::parse(&src).unwrap();
+        let ck=contract_types::check(&f,|_|false).unwrap();
+        emit(7,&Doc::checked(&ck),ca::check_all(&ck).err().unwrap_or_default());
+        emit(8,&Doc::checked(&ck),ca::check(&ck).err().into_iter().collect())
+    }
+    for args in ["World(a=1)","World(b=1)","World(1, 2)","Other(1)"]{
+        let src=format!("component App\n  view\n    canvas surface={args}\n");
+        let f=contract_syntax::parse(&src).unwrap();
+        let m=std::collections::BTreeMap::from([("World".into(),vec!["a".into()])]);
+        emit(9,&Doc::surfaces(&f,&m),ca::check_surface_arguments(&f,&m).err().unwrap_or_default());
+    }
+    {
+        use contract_syntax::*;
+        let f=parse("component App\n  state n = 0\n  derive tick = performanceNow()\n  derive later = tick + 1\n  resource feed = fetch(later) as shape number\n  view\n    text \"ok\"\n").unwrap();
+        emit(12,&Doc::file(&f),ca::resource_clock_warnings(&f));
+        let e=expand(&f).unwrap();
+        for name in ["n","later","tick","feed","missing"]{
+            let at=Span::point(9,4);
+            let p=PropertyDecl{name:"probe".into(),span:at,kind:PropertyKind::Always,lines:vec![
+                PropertyLine{span:at,form:PropertyForm::Hold{name:name.into(),test:PropertyTest::Whole}},
+                PropertyLine{span:at,form:PropertyForm::OnlyWrites(vec![name.into()])}]};
+            let mut d=Doc::expanded(&f,&e);
+            d.add_properties(std::slice::from_ref(&p));
+            emit(11,&d,ca::check_properties(&e.root,&f.fns,&[p]));
+        }
     }
     for s in feeds(){
         let f=contract_syntax::parse(&s).unwrap();
         let checked=contract_types::check(&f, |_|false).unwrap();
         let d=Doc::expanded(&f,&checked.expanded);
-        emit(2,&d,ca::check_all(&checked).err().unwrap_or_default())
+        emit(7,&Doc::checked(&checked),ca::check_all(&checked).err().unwrap_or_default())
     }
 }
 fn feeds()->Vec<String>{

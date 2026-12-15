@@ -32,12 +32,12 @@
         }
       ],
       "native64": {
-        "approved": 631,
-        "residual": 113
+        "approved": 1813,
+        "residual": 477
       },
       "wasm32": {
-        "approved": 631,
-        "residual": 113
+        "approved": 1813,
+        "residual": 477
       }
     },
     "2": {
@@ -76,7 +76,7 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
-          "refused": "0 0 68 analyze-routes-not-root\u0000\u0000\u0000\u0000\u0000`routes` belongs to the app's root file\u0000 \n"
+          "refused": "110 7 85 analyze-undeclared-capability\u0000\u0000\u0000\u0000\u0000`routes` requires `routes` in `app App uses [...]`\u0000 \n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -87,7 +87,7 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
-          "refused": "106 2 0  analyze-change-cycle\u0000\t\u0000\u0000\u0000`task load` can change its own gate or key through its action or another change task. Use a derive for pure values; a change action must not write or refresh an input of its trigger\u0000\n"
+          "refused": "134 7 0  analyze-change-cycle\u0000\t\u0000\u0000\u0000`task load` can change its own gate or key through its action or another change task. Use a derive for pure values; a change action must not write or refresh an input of its trigger\u0000\n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -98,7 +98,7 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
-          "refused": "103 2 0  analyze-resource-pages-cycle\u0000\u0004\u0000\u0000\u0000`feed` reads its own result or status. Base the request and gate on independent inputs and use the reply parameter in `next`.\u0000\n"
+          "refused": "131 7 0  analyze-resource-pages-cycle\u0000\u0004\u0000\u0000\u0000`feed` reads its own result or status. Base the request and gate on independent inputs and use the reply parameter in `next`.\u0000\n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -109,7 +109,7 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
-          "refused": "105 2 0  analyze-resource-pages-clock\u0000\u0005\u0000\u0000\u0000the query for `feed` reads `performanceNow()`. Sample the clock into state in an action so the query stays stable between pages.\u0000\n"
+          "refused": "124 12 0  analyze-resource-clock\u0000\u0006\u0000\u0000\u0000resource `feed`: performanceNow() changes its arguments every frame and re-requests data; sample the clock into state in an action, then pass that state (or refresh on one shared timer)\u0000\n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -132,6 +132,61 @@
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
           "refused": "utation the action assigned is forgotten and its reply dropped, and `saved` keeps the assigned value (LLP 1016 D5), whichever line comes first. To clear an old result before a retry, keep the send and hide the result while `pending(saved)`; to sign out, forget the sign-in mutation here and send the logout through a mutation of its own; to dismiss an answer, assign alone\u0000\u0000\u000b\u0000\u0000\u0000`saved` is sent here\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "102 7 241 analyze-action-arity\u0000\u0017\u0000\u0000\u0000`Button.callback` requires 0 (or 1, the last its `MouseEvent`) action parameter(s), but this binding to `zero` supplies 0 of its 0\u0000\u0000\u0014\u0000\u0000\u0000action interface declared here\u0000\u0000\u0011\u0000\u0000\u0000bound to `zero` here; 0 parameter(s) remain\u0000 \n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ormanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing\u0000analyze-property-read\u0000\n\u0000\u0000\u0000`later` is a derive; `only writes` names root slots\u0000 analyze-property-read\u0000\n\u0000\u0000\u0000`later` -> `tick` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing\u0000analyze-property-read\u0000\n\u0000\u0000\u0000`later` is a derive; `only writes` names root slots\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": " App uses [...]`\u0000 analyze-unknown-capability\u0000\u0002\u0000\u0000\u0000unknown capability `other` in `app App uses [...]`: known capabilities are `http(\"origin\")`, `routes`, `timers`, `storage`, `audio`, `camera`, `clipboard`, `files`, `haptics`, `midi`, `open-url`, `share`, `wakelock`, `window`, or a declared `module` name\u0000analyze-undeclared-capability\u0000\u0005\u0000\u0000\u0000`copyText(...)` requires `clipboard` in `app App uses [...]`\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "esource `feed`: performanceNow() changes its arguments every frame and re-requests data; sample the clock into state in an action, then pass that state (or refresh on one shared timer)\u0000 analyze-resource-clock\u0000\u0006\u0000\u0000\u0000resource `feed`: performanceNow() changes its arguments every frame and re-requests data; sample the clock into state in an action, then pass that state (or refresh on one shared timer)\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "123 9 43 missed-surface\u0000\u0004\u0000\u0000\u0000unknown surface `Other`\u0000 analyze-surface-arguments\u0000\u0004\u0000\u0000\u0000unknown surface `Other`\u0000\n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -179,14 +234,26 @@
         }
       ],
       "stock": 2,
-      "vectors_sha256": "e8e9ba0980b939904e5f9ab46301a68416eac02f0038a0ed07c91a2127928353",
-      "wasm": 108,
-      "three_arm": 108,
-      "mutations": 10
+      "vectors_sha256": "c43110cd3f9067621a235d7d6d0767911caa998be84675d0758829b758cd1892",
+      "wasm": 136,
+      "vendor_tests": 1,
+      "three_arm": 136,
+      "mutations": 15
     },
     "3": {
-      "commands": []
+      "commands": [
+        {
+          "cmd": "python3 /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/adapter/run.py",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        }
+      ],
+      "crate": 2,
+      "dependent": "contract-lower",
+      "command": "cargo test --locked --offline --no-fail-fast -p contract-analyze -p contract-lower",
+      "dependent_passed": 205,
+      "ignored": 3
     }
   },
-  "source": "29d049273b93e768b8a1722d67127b1cff234dbc1a78b59473b4793c9331afd6"
+  "source": "d4c0512af9ef5a433b5c382d45ac0dab004db67d3f154e7e0a927284bebd9956"
 }
