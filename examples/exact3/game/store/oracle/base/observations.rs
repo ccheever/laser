@@ -331,10 +331,16 @@ fn walks() {
     }
 }
 
+#[path = "../holds/observations.rs"]
+mod holds;
+#[path = "../page/observations.rs"]
+mod page;
 pub fn all() {
     observations();
     identity();
     columns();
     distances();
     walks();
+    page::trace();
+    holds::trace();
 }
