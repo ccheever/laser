@@ -16,6 +16,7 @@ def harvest(run,work,src,flags,update):
     assert rows==bytes.fromhex(path.read_text()),'stock illuminance drift'
 
     grid_reference(run,work,src,flags,update)
+    batch_reference(run,work,src,flags,update)
 
 def grid_reference(run,work,src,flags,update):
     grid=(src/'clusters.rs').read_text()
@@ -73,6 +74,9 @@ pub fn test_g3_projection_{i}() -> bool:
     info['vectors'].update(grid=int.from_bytes(grid[:4],'little'),nearest=1)
     code+='\n'+literal('G3_GRID_TRACE',grid)+literal('G3_NEAREST_TRACE',nearest)
     code+=(base/'grid.lsrk').read_text()
+    batches=bytes.fromhex((base/'batch.hex').read_text())
+    info['vectors']['lamp_admission']=int.from_bytes(batches[24:28],'little')
+    code+='\n'+literal('G3_LAMP_BATCH',batches)+(base/'batch.lsrk').read_text()
     return code
 
 mutations=[
@@ -115,4 +119,30 @@ mutations.extend([
     ('runs[j]=runs[j]+4','runs[j]=runs[j]+8'),
     ('if b.x1!=0:', 'if b.x1==0:'),
     ('order[n+order[a]]<=order[n+order[b]]','order[n+order[a]]<order[n+order[b]]'),
+])
+
+def batch_reference(run,work,src,flags,update):
+    stock=(src/'lamps.rs').read_text()
+    producer=(src/'producer.rs').read_text()
+    constants='\n'.join(line for line in producer.splitlines() if line.startswith(('pub(crate) const LAMP_PART:', 'pub(crate) const SPOT_PART:')))
+    key=stock[stock.index('pub(crate) const CLASS:'):stock.index('#[derive(Default)]')]
+    sync=stock[stock.index('    fn sync(&mut self, c:'):stock.index('    lamp_frame!(frame);')]
+    (work/'original_sync.rs').write_text('mod producer {\n'+constants+'\n}\n'+key+'impl Lamps {\n'+sync+'\n}\n')
+    shutil.copy(base/'batch.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'batch.rs','-o','batch')
+    run('./batch')
+    rows=(work/'batch.bin').read_bytes()
+    path=base/'batch.hex'
+    if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
+    assert rows==bytes.fromhex(path.read_text()),'stock lamp batch drift'
+
+mutations.extend([
+    ('gd_fnv1a(b"Lamp")','gd_fnv1a(b"lamp")'),
+    ('if not sockets: return 4','if sockets: return 4'),
+    ('if v>=one: return 255','if v>=one: return 254'),
+    ('g3_cluster_float(candidate)<=x', 'g3_cluster_float(candidate)<x'),
+    ('if not g3_values_nonnegative(values[j])','if not g3_values_finite(values[j])'),
+    ('f32_from_bits(inner)<outer and outer<=right', 'f32_from_bits(inner)<=outer and outer<=right'),
+    ('outer<=right): return 2', 'outer<right): return 2'),
+    ('gm_cos(f32_from_bits(requests[at+6]))','gm_cos(f32_from_bits(requests[at+7]))'),
 ])

@@ -35,7 +35,7 @@ def exercise(run,work,src,flags):
     if local:
         for name in ('projection','grid','nearest'):
             (work/(name+'.bin')).write_bytes(bytes.fromhex((here.parent/'clusters/oracle'/(name+'.hex')).read_text()))
-        probe=probe.replace('fn main() {','fn main() {\n    check_lights(); check_grid();')
+        probe=probe.replace('fn main() {','fn main() {\n    check_lights(); check_grid(); check_admission();')
         probe+='\n'+(here.parent/'clusters/oracle/bypass.rs').read_text()
     (work/'bypass.rs').write_text(probe)
     shutil.copy(src/'encode.rs',work)

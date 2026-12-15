@@ -112,3 +112,31 @@ fn check_grid() {
     }
     assert_eq!(p, trace.len());
 }
+
+fn check_admission() {
+    let record = k::g3_lamp_new(1, 2, 3, 4, 5).unwrap();
+    assert_eq!(
+        [
+            record.red,
+            record.green,
+            record.blue,
+            record.intensity,
+            record.range
+        ],
+        [1, 2, 3, 4, 5]
+    );
+    let angle = k::g3_spot_new(7, 8, 9).unwrap();
+    assert_eq!([angle.lamp, angle.inner, angle.outer], [7, 8, 9]);
+    assert_eq!(k::g3_lamp_list(0).unwrap(), lamp_list().id.0);
+    for (i, row) in lamp_list().looks.iter().enumerate() {
+        assert_eq!(k::g3_lamp_list(i as u32 + 1).unwrap(), row.id);
+    }
+    assert_eq!(k::g3_lamp_hooks(false, true).unwrap(), 4);
+    assert_eq!(k::g3_lamp_hooks(true, false).unwrap(), 3);
+    let mut dst = [0; 8];
+    let mut row = [1, 0x3f800000, 0x3f000000, 0, 0, 0, 0, 0];
+    assert_eq!(k::g3_lamp_batch(&row, &mut dst).unwrap(), 0);
+    assert_eq!(dst[7], 0xff007fff);
+    row[5] = 0xbf800000;
+    assert_eq!(k::g3_lamp_batch(&row, &mut dst).unwrap(), 3);
+}

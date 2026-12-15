@@ -44,3 +44,14 @@ set the count to 0xffffffff without changing the retained view.
 g3_cluster_nearest needs three u32s per input light. Its result is the
 visible prefix length, with original indices sorted by squared distance.
 Equal keys keep input order. The frame owner applies the 256-row limit.
+
+## Admission
+
+The batch interface borrows eight u32 words per change. The tag is
+zero for removal, one for a point or two for a spot. Five lamp words
+and two half angles follow. K validates all cones first, then every
+lamp value, before writing any output. Each result row holds the
+five words, the outer and inner cosines and the packed draw tint.
+The status is zero for success, one for a malformed request, two for
+an invalid cone and three for an invalid lamp. The caller waits for
+success before publishing even the first draw or removal.
