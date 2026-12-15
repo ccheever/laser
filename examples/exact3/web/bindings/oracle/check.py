@@ -84,10 +84,23 @@ def main():
     assert rows and rows==json.loads(vector.read_bytes())
     replay(body,rows)
     stage['wasm_calls']=int(run('node','oracle/wasm.mjs',work/'webbindings.wasm'))
+    stage['mutation_check']='node oracle/wasm.mjs $TMPDIR/mutated.wasm'
     stage['mutations']=[]
-    for old,new in [('cacheRefuse();','cacheAccept();'),('first==buf.len','first!=buf.len'),('buf.len>dst.len','buf.len>=dst.len')]:
+    for old,new in [('cacheRefuse();','cacheAccept();'),('first==buf.len','first!=buf.len'),('buf.len>dst.len','buf.len>=dst.len'),
+        ('viewportForget(id)','viewportForget(k)'),('version(site,key,true)','version(site,key,false)'),
+        ('routeSeen.locals.add','routeSeen.locals.has'),('scopeRetire(acceptedScope','scopeRetire(routeSeen'),
+        ('scopeKeep(identity,old.scope)','scopeKeep(key,old.scope)'),('cacheUndo=[]','cacheUndo=null'),
+        ('let cacheUndo;','let cacheUndo=[];'),('node.removeAttribute(name)','node.removeAttribute(value)'),
+        ('members(site,key):[]','members(key,site):[]'),('function kept(id','function kept(key'),
+        ('const bindingCache=cacheTrack','let bindingCache=cacheTrack')]:
         assert old in body
-        replay(body.replace(old,new,1),rows,True)
+        mutated=body.replace(old,new,1)
+        source=work/'mutated.lsrk'
+        source.write_text(mutated)
+        wasm=work/'mutated.wasm'
+        run(laser,'build',source,'--release','--lean','--target=wasm32','-o',wasm)
+        result=subprocess.run(['node','oracle/wasm.mjs',wasm],capture_output=True,text=True)
+        assert result.returncode and 'AssertionError' in result.stderr,(old,result.stderr[-500:])
         stage['mutations'].append([old,new])
     stage=evidence['rung3']=dict(commands=[],complete=False)
 

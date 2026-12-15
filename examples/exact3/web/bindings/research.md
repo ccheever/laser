@@ -27,3 +27,15 @@ Rust control spread leave parity unresolved. A private in-place shift
 keeps repeated hooks ordered. Moving loop bodies to separate functions
 allowed Lean certification. Keep this K syntax and revisit allocation
 costs after integration. No language change proposed.
+
+## Cache and scope hooks
+
+[observed] 164 Rust answers including all five membership tests' input
+families passed in three builds and 326 Wasm calls. Fourteen mutations
+changed the output or status. A host reservation at __heap_base caused
+a Wasm bounds failure at the 10,186-byte mutation template after smaller
+arena calls. Reserving fresh host pages with memory.grow before the first
+K call isolated them. The runtime scripts are committed byte literals.
+An arena draft avoids a fixed template size and is dropped on every exit.
+The existing rollback benchmark samples the same splicer, with no evidence
+of parity for the larger templates. No language change proposed.

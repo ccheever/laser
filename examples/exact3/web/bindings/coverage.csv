@@ -5,7 +5,7 @@ web/src/binding-stops.rs,361,src,untouched,0,,Interface only
 web/src/binding-styles.rs,306,src,untouched,0,,Interface only
 web/src/binding_elide.rs,537,src,untouched,0,,Interface only
 web/src/binding_length_tests.rs,27,test,untouched,0,,Interface only
-web/src/binding_members_tests.rs,93,test,untouched,0,,Interface only
-web/src/bindings.rs,1494,src,partial,2,emit.lsrk,Rollback bytes and exact hook refusal. Other writers and plan queries remain Rust
+web/src/binding_members_tests.rs,93,test,replayed,2,emit.lsrk hooks.lsrk,Five tests including scoped anchor cardinality and cold turns
+web/src/bindings.rs,1494,src,partial,2,emit.lsrk hooks.lsrk,Cache and membership hooks plus data resource patch. Plan traversal and DOM assembly still Rust
 web/src/length_writer_tests.rs,68,test,untouched,0,,Interface only
 web/tests/root_height.rs,289,test,untouched,0,,Interface only

@@ -89,8 +89,75 @@ fn web_bindings_once(edit buf: Arena[u8], anchor, text: Slice[u8]) -> u32:
 	facets fuel
 	return web_bindings_hook(edit buf:, anchor:, text:, copies: 1, scoped: false)
 
+fn web_bindings_turn(edit buf: Arena[u8], flags: u32) -> u32:
+	facets fuel
+	let journal=(flags&1)!=0
+	let instances=(flags&2)!=0 and (flags&4)==0 and (journal or (flags&8)!=0)
+	let entry=b"if(cacheUndo){queueMicrotask(()=>turn(body));return;}routeSeen=scopeNew();"
+	let guard=b"if(cacheUndo){queueMicrotask(()=>turn(body));return;}"
+	var start: u32=0
+	var end=guard.len
+	if not journal: start=guard.len
+	if instances: end=entry.len
+	let rc=web_bindings_once(edit buf:, anchor: b"/*cache.entry*/", text: entry.take(end).tail(start))
+	if rc!=0: return rc
+	if journal:
+		let opened=web_bindings_once(edit buf:, anchor: b"/*cache.begin*/", text: b"cacheUndo=[];")
+		if opened!=0: return opened
+		return web_bindings_once(edit buf:, anchor: b"/*cache.accept*/", text: b"cacheUndo=null;")
+	let skipped=web_bindings_once(edit buf:, anchor: b"/*cache.begin*/", text: b"")
+	if skipped!=0: return skipped
+	return web_bindings_once(edit buf:, anchor: b"/*cache.accept*/", text: b"")
+
+fn web_bindings_reader(edit buf: Arena[u8], flags: u32) -> u32:
+	facets fuel
+	if flags==0: return 0
+	if flags==2: return web_bindings_reader2(edit buf:)
+	if flags==1:
+		let rc=web_bindings_reader1(edit buf:)
+		if rc!=0: return rc
+	else:
+		let rc=web_bindings_reader3(edit buf:)
+		if rc!=0: return rc
+	return web_bindings_flat(edit buf:)
+
+fn web_bindings_limit(op: u32) -> u32:
+	if op==6: return 15
+	if op==2: return 3
+	if op==1 or (op>=3 and op<=5): return 0
+	return 1
+
+fn web_bindings_literal(edit buf: Arena[u8], s: Slice[u8]) -> u32:
+	if not web_bindings_put(edit buf:, s:): return 1
+	return 0
+
 fn web_bindings_rewrite(edit buf: Arena[u8], op, flags: u32) -> u32:
 	facets fuel
+	if op==1: return web_bindings_viewport(edit buf:)
+	if op==2: return web_bindings_reader(edit buf:, flags:)
+	if op==3: return web_bindings_instance(edit buf:)
+	if op==4: return web_bindings_commit(edit buf:)
+	if op==5: return web_bindings_scoped_runtime(edit buf:)
+	if op==6: return web_bindings_turn(edit buf:, flags:)
+	if op==7:
+		if flags==0: return 0
+		let rc=web_bindings_journal(edit buf:)
+		if rc!=0: return rc
+		if not web_bindings_splice(edit buf:, start: 0, count: 0, text: WEB_BINDINGS_JOURNAL): return 1
+		return 0
+	if op==8:
+		if flags==0: return 0
+		return web_bindings_data(edit buf:)
+	if op==9:
+		if flags==0: return web_bindings_literal(edit buf:, s: WEB_BINDINGS_ROW)
+		return web_bindings_literal(edit buf:, s: WEB_BINDINGS_FLAT)
+	if op==10:
+		if not web_bindings_put(edit buf:, s: WEB_BINDINGS_RUNTIME): return 1
+		if flags==0: return 0
+		return web_bindings_scoped_runtime(edit buf:)
+	if op==11:
+		if flags==0: return web_bindings_literal(edit buf:, s: WEB_BINDINGS_NORMAL)
+		return web_bindings_literal(edit buf:, s: WEB_BINDINGS_TRACKED)
 	if flags==1:
 		return web_bindings_once(edit buf:, anchor: b"restore(saved);turn.error=error;", text: b"restore(saved);turn.error=error;cacheRefuse();")
 	return web_bindings_once(edit buf:, anchor: b"function putBack(saved){", text: b"function putBack(saved){cacheRefuse();")
@@ -98,11 +165,11 @@ fn web_bindings_rewrite(edit buf: Arena[u8], op, flags: u32) -> u32:
 @export_abi
 pub fn web_bindings_emit(op, flags: u32, source: Slice[u8], edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if op>0 or flags>1: return -3
+	if op>11 or flags>web_bindings_limit(op): return -3
 	if status.len==0: return -1
 	if base_validate(source)!=as_u64(source.len): return -2
 	var buf: Arena[u8]=arena_new(0)
-	if not web_bindings_put(edit buf:, s: source): return -1
+	if op<=8 and not web_bindings_put(edit buf:, s: source): return -1
 	let rc=web_bindings_rewrite(edit buf:, op:, flags:)
 	if rc==1 or buf.len>dst.len: return -1
 	for i in 0..<buf.len: dst[i]=buf.at(i)

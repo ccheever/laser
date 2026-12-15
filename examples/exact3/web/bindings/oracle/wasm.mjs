@@ -1,13 +1,14 @@
 import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
 const {instance:{exports:k}} = await WebAssembly.instantiate(readFileSync(process.argv[2]))
+const scratch=k.memory.grow(4)*65536
 const rows=JSON.parse(readFileSync("oracle/vectors.json"))
 let calls=0
 for (const [op,flags,source,result] of rows) {
     const input=Buffer.from(source)
     const answer=Buffer.from(result.Ok ?? result.Err)
     for (const capacity of answer.length ? [answer.length,answer.length-1] : [0]) {
-        const base=Number(k.__heap_base.value)
+        const base=scratch
         if (k.memory.buffer.byteLength<base+input.length+capacity+128)
             k.memory.grow(Math.ceil((input.length+capacity+128)/65536))
         const before=Buffer.from(k.memory.buffer)

@@ -10,14 +10,14 @@
       "$LASER build $TMPDIR/webbindings.lsrk --release --lean --target=wasm32 -o $TMPDIR/webbindings.wasm",
       "rustc --version"
     ],
-    "sha256": "6aa0079db6d1cf07515c4d7cc094236309cf308fc0be353432cbef6c1c72be04",
+    "sha256": "f71f2c55fce0913eb3d11000caf224acdac214c98b5d962b12a1b0153f0adad2",
     "native64": {
-      "approved": 32,
-      "residual": 25
+      "approved": 75,
+      "residual": 36
     },
     "wasm32": {
-      "approved": 32,
-      "residual": 25
+      "approved": 75,
+      "residual": 36
     }
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -26,16 +26,31 @@
     "commands": [
       "cargo test --manifest-path $TMPDIR/reference/Cargo.toml --offline --locked -p exact-static-web --lib harvest_web_bindings",
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
-      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm"
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm"
     ],
-    "passed": 33,
+    "passed": 165,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 32,
-    "wasm_calls": 64,
+    "vectors": 164,
+    "wasm_calls": 326,
+    "mutation_check": "node oracle/wasm.mjs $TMPDIR/mutated.wasm",
     "mutations": [
       [
         "cacheRefuse();",
@@ -48,6 +63,50 @@
       [
         "buf.len>dst.len",
         "buf.len>=dst.len"
+      ],
+      [
+        "viewportForget(id)",
+        "viewportForget(k)"
+      ],
+      [
+        "version(site,key,true)",
+        "version(site,key,false)"
+      ],
+      [
+        "routeSeen.locals.add",
+        "routeSeen.locals.has"
+      ],
+      [
+        "scopeRetire(acceptedScope",
+        "scopeRetire(routeSeen"
+      ],
+      [
+        "scopeKeep(identity,old.scope)",
+        "scopeKeep(key,old.scope)"
+      ],
+      [
+        "cacheUndo=[]",
+        "cacheUndo=null"
+      ],
+      [
+        "let cacheUndo;",
+        "let cacheUndo=[];"
+      ],
+      [
+        "node.removeAttribute(name)",
+        "node.removeAttribute(value)"
+      ],
+      [
+        "members(site,key):[]",
+        "members(key,site):[]"
+      ],
+      [
+        "function kept(id",
+        "function kept(key"
+      ],
+      [
+        "const bindingCache=cacheTrack",
+        "let bindingCache=cacheTrack"
       ]
     ]
   },
