@@ -175,3 +175,12 @@ leave Rust in place. Both the depth projection and materialization
 of list types allocate. Reuse an immutable type arena across queries
 in the driver and profile the resulting full checker before inferring
 the cost of the algorithm or proposing changes to the language.
+
+The full seven-module rerun on 2f0700f0 passed 1,609 vectors in
+282 tests per arm and in Node Wasm. It rejected all 68 directed
+mutations and detected each skipped binding. Native Lean approved
+897 sites and retained 648. Wasm with the test code approved 2,925
+and retained 764. All 78 type tests and two analyzer tests passed.
+See [evidence](evidence.json). The original and replacement test
+names and outcomes are compared on the host. The separate replay of
+the split Rust harvester reproduced the committed vectors exactly.

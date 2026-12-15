@@ -334,7 +334,6 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| algebra | 7 | 1,937 | Type operations, bounds, enums and list checks |
 | events | 11 | 1,781 | Payloads, event checks and handler admission |
 | routes | 3 | 1,760 | Route registration, queries, guards and pages |
 | collections | 4 | 2,094 | Collection bindings and both origin suites |

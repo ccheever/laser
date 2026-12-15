@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Algebra in progress.** The lead now owns the open groups one
-at a time. Ten lead files and five algebra files passed their respective
-rung 3 checks. Finite enum and list rules now await the full group check.
-Full assembly and the remaining groups are pending. Keep shipping Rust.
+**Lead and algebra passed rung 3.** The combined library also passed
+the type, analyzer and lower suites. Eleven groups remain. Keep shipping
+Rust until the full port has correctness, ownership and performance
+evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 52 | 24,100 |
+| 0 | 50 | 23,151 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 15 | 2,623 |
+| 3 | 17 | 3,572 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -78,6 +78,15 @@ site. All tests and the reference checkout remain unchanged.
 * The clean build ran on macOS arm64. This lane has no independent
   Linux replay. The offline repository check covers file budgets,
   their regression suite, issue formatting and LLP references.
+
+### Seven-file algebra group
+
+[Group evidence](algebra/evidence.json) covers 1,609 vectors in 282
+tests per arm and on Node Wasm, 68 rejected directed mutations, 897
+approved and 648 residual sites in the native provider. Wasm with
+tests approved 2,925 and retained 764. Each of 26 suppressed exports
+changed at least one of 1,616 observations or stopped execution.
+All 78 type and two analyzer tests passed with only algebra installed.
 
 ### Follow-up at compiler update 3
 
