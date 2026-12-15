@@ -1,5 +1,13 @@
 #[cfg(not(bench))]
 mod fixtures;
+// The unmodified discover.rs with one accessor for its private lexer
+// (written beside this file by oracle/fuzz.py `private`).
+#[cfg(not(bench))]
+#[allow(dead_code, unused_imports)]
+mod stock_discover;
+#[cfg(not(bench))]
+#[allow(dead_code, unused_imports)]
+mod stock_tree;
 use exact_governs::cite::scan;
 use serde_json::json;
 use std::hint::black_box;
@@ -82,6 +90,25 @@ fn main() {
             assert_eq!(got, expected);
         }
         println!("{}", start.elapsed().as_nanos());
+    }
+    #[cfg(not(bench))]
+    for text in [
+        "\u{2003}\"str\"#[\u{e9}\"unclosed\\",
+        "#[a = \"x\\",
+        "#![a = \"\\",
+        "#[path = \"a.rs\"] mod m;",
+        "#[a[b]] fn f() {}",
+        "#[a = \"x\\\"y]\"] fn g() {}",
+        "#[\u{e9}",
+        "/* nested /* inner */ outer */ fn r#fn() { b'a'; '\\''; 'static; c\"x\"; br##\"x\"##; }",
+        "#[unclosed",
+        "'\\u{1f600}' '\\\u{e9}' '\\",
+    ] {
+        let tokens: Vec<_> = stock_discover::oracle_lex(text)
+            .into_iter()
+            .map(|(kind, word)| json!([kind, word]))
+            .collect();
+        println!("{}", json!(["trace", {"files": {}, "ops": [[13, text]]}, tokens]));
     }
     #[cfg(not(bench))]
     for text in inputs() {

@@ -1,5 +1,6 @@
 @export_abi
 fn color_new(space: u32,c: ColorTriple,alpha: f64) -> ColorWide:
+	requires space<=17
 	return ColorWide(x: c.x,y: c.y,z: c.z,alpha:,space:,missing: 0)
 
 // The extra channel and name length are live only for profiled colors.

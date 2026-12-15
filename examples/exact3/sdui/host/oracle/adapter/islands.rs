@@ -18,7 +18,7 @@
                 3=>ClientIslandInstance{component_id:a.clone(),slot_name:b.clone(),local_state:BTreeMap::new(),remote_children_texts:vec![]},
                 _=>unreachable!()
             };
-            let n=k::sh_children(idx as _,&parents,&mut children).unwrap();
+            let n=k::sh_children(bridge::count(idx).unwrap(),&parents,&mut children).unwrap();
             inst.remote_children_texts=children[..n as usize].iter().filter_map(|&i|
                 node_display_text(i as usize,&nodes[i as usize],slot_values)).collect();
             next.insert((a.clone(),b.clone()),inst);

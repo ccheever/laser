@@ -166,7 +166,7 @@ print(generated,flush=True)
 lines=generated.splitlines()
 tag,*values=lines[0].split()
 assert tag=='generated' and int(values[0])>=1_000_000
-e['differential']={fn:dict(inputs=int(values[0])) for fn in ['idp_encode_id','idp_decode_id','idp_build_id_readback_frame']}
+e['differential']={fn:dict(inputs=int(values[0])) for fn in ['idp_encode_id','idp_decode_id','idp_build_id_readback_frame','idp_validate']}
 e['scan_256x256']=[]
 for sample in lines[1:]:
     tag,n,owners,r_ns,k_ns=sample.split()

@@ -83,8 +83,11 @@ def check():
     assert Path('events.lsrk').read_text() == library()
     runs = list(harvest())
     assert len(runs) > 0
-    for name in ('native', 'wasm'):
-        assert Path(name+'.log').read_text().strip() == f'matched {len(runs)} Rust admissions'
+    assert Path('native.log').read_text().strip() == f'matched {len(runs)} Rust admissions'
+    wasm_lines = Path('wasm.log').read_text().strip().splitlines()
+    assert wasm_lines[0] == f'matched {len(runs)} Rust admissions'
+    expected_vectors = len(re.findall(r'(?:VECTOR|SLOT|ANCHOR|TRIM|CAP) ', Path('topics.log').read_text()))
+    assert wasm_lines[1] == f'matched {expected_vectors} Rust topic, capsule and contact vectors' and expected_vectors > 0
     vectors = json.loads(Path('replay.json').read_text())
     for name in vectors['refused']:
         assert 'FAIL test_gc_' in Path(name+'.log').read_text()
@@ -159,7 +162,7 @@ def check():
                 total_tests=total, total_mutations=total_mutations,
                 private_harness=rust('private'), private_vectors=private,
                 private_sha256=digest('pending_checks.lsrk'),
-                native_admissions=len(runs), wasm_admissions=len(runs),
+                native_admissions=len(runs), wasm_admissions=len(runs), wasm_vectors=expected_vectors,
                 trace_sha256=digest('trace.bin'), replay_sha256=digest('replay.lsrk'),
                 arms=['Native -O3', 'ASan/UBSan forced checks', 'Pilot'], **vectors),
             '3': dict(commands=[

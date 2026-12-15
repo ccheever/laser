@@ -155,3 +155,31 @@ pub fn gp_encode_exgl_v3(doc: Slice[u32],edit dst: Slice[u8]) -> i64:
 				pos+=6
 	if pos!=doc.len: return -1
 	return as_i64(at)
+
+// Return the exact public refusal text. A short loan publishes nothing.
+fn gp_message(text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len>=text.len:
+		for i in 0..<text.len:
+			dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn gp_exgl_error(code: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==1: return gp_message(text: b"short output loan",edit dst:)
+	if code==2: return gp_message(text: b"truncated exgl header",edit dst:)
+	if code==3: return gp_message(text: b"bad exgl magic",edit dst:)
+	if code==4: return gp_message(text: b"unsupported exgl version",edit dst:)
+	if code==5: return gp_message(text: b"truncated u32",edit dst:)
+	if code==6: return gp_message(text: b"truncated source_text",edit dst:)
+	if code==7: return gp_message(text: b"invalid utf-8 source_text",edit dst:)
+	if code==8: return gp_message(text: b"truncated exgl lines",edit dst:)
+	if code==9: return gp_message(text: b"non-finite exgl float",edit dst:)
+	if code==10: return gp_message(text: b"truncated exgl runs",edit dst:)
+	if code==11: return gp_message(text: b"non-finite exgl font size",edit dst:)
+	if code==12: return gp_message(text: b"truncated u8",edit dst:)
+	if code==13: return gp_message(text: b"truncated exgl glyphs",edit dst:)
+	if code==14: return gp_message(text: b"invalid exgl glyph source range",edit dst:)
+	if code==15: return gp_message(text: b"trailing exgl bytes",edit dst:)
+	return 0

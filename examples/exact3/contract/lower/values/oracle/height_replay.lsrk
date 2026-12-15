@@ -1,0 +1,14 @@
+fn cl_values_test_height(visible: bool, kind: u32, raw: Slice[u8], bits: u64, px, other, tag: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1024]=fixed_new()
+  var code: u64=0
+  if visible:
+    code=cl_containment_visibility(name: b"cv", raw:, kind:, edit dst: dst.as_mut_slice())
+  else:
+    code=cl_containment_leaf(name: b"cv", raw:, kind:, bits:, probe: 0, edit dst: dst.as_mut_slice())
+    if (code>>32)==4:
+      code=cl_containment_leaf(name: b"cv", raw:, kind:, bits:, probe: px, edit dst: dst.as_mut_slice())
+    if (code>>32)==3:
+      code=cl_containment_leaf(name: b"cv", raw:, kind:, bits:, probe: other, edit dst: dst.as_mut_slice())
+  if as_u32(code>>32)!=tag or as_u32(code)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)

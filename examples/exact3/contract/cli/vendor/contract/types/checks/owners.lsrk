@@ -1,0 +1,48 @@
+// Commands borrow the component, slot types and scopes for one pass.
+// d/r/m populate the settled frame, p/i the lexical frame. Every slot
+// is published in order, even if its initializer has to wait.
+fn ct_ck_frames(p: Slice[u32],edit dst: Slice[u8]) -> u32:
+	var pos: u32=0
+	for i in 0..<p[2]: pos=ct_ag_put(edit dst:,pos:,s: b"d")
+	for i in 0..<p[3]: pos=ct_ag_put(edit dst:,pos:,s: b"r")
+	for i in 0..<p[4]: pos=ct_ag_put(edit dst:,pos:,s: b"m")
+	pos=ct_ag_put(edit dst:,pos:,s: b"|")
+	for i in 0..<p[5]: pos=ct_ag_put(edit dst:,pos:,s: b"p")
+	for i in 0..<p[6]: pos=ct_ag_put(edit dst:,pos:,s: b"i")
+	return ct_ag_put(edit dst:,pos:,s: b"|")
+
+@export_abi
+pub fn ct_checks_owners(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let mode=p[0]
+	if mode<=1:
+		for i in 1..<p.len:
+			if p[i]==2 or (mode==1 and p[i]==1): return ct_ag_result(code: 1,n: 0)
+		return 0
+	if mode==3:
+		return ct_ck_format(id: 1,site: 0,fmt: b"child state `$a` has no owning region",x: a,y: b"",z: b"",edit dst:)
+	if mode==4:
+		// Zero means success. The remainder holds borrowed error ids.
+		for i in 1..<p.len:
+			if p[i]!=0: return ct_ag_result(code: i,n: 0)
+		return 0
+	if mode==5:
+		if p[1]==0: return ct_ag_result(code: 1,n: 0)
+		return 0
+	if mode==6:
+		var n: u32=0
+		for i in 1..<p.len:
+			if p[i]==1: n=ct_ag_put(edit dst:,pos: n,s: b"+")
+			else: n=ct_ag_put(edit dst:,pos: n,s: b"-")
+		return ct_ag_result(code: 0,n:)
+	var pos=ct_ck_frames(p:,edit dst:)
+	for i in 0..<p[7]:
+		let j=8+i*2
+		if j<p.len:
+			if p[j]==1: pos=ct_ag_put(edit dst:,pos:,s: b"I")
+			if p[j]==2:
+				if p[j+1]!=0: pos=ct_ag_put(edit dst:,pos:,s: b"R")
+				else if p[1]!=0:
+					pos=ct_ag_put(edit dst:,pos:,s: b"!")
+					break
+		pos=ct_ag_put(edit dst:,pos:,s: b"B")
+	return ct_ag_result(code: 0,n: pos)

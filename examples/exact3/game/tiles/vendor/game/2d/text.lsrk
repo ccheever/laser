@@ -49,11 +49,11 @@ fn g2_lookup(glyphs: Slice[u32], ch, count: u32) -> u32:
 // carries a stable part, the eight glyph fields, pen position and flag.
 // The caller publishes the prefix only on status zero.
 @export_abi
-pub fn g2_layout(text: Slice[u8], size, gap, align, line_height, baseline, replacement: u32, glyphs, pairs: Slice[u32], edit dst: Slice[u32]) -> u32:
+pub fn g2_layout(last_zero: bool, text: Slice[u8], size, gap, align, line_height, baseline, replacement: u32, glyphs, pairs: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets fuel
-	return g2_run_layout(text:, size:, gap:, align:, line_height:, baseline:, replacement:, glyphs:, pairs:, edit dst:, searchable: glyphs.len/8)
+	return g2_run_layout(last_zero: last_zero, text:, size:, gap:, align:, line_height:, baseline:, replacement:, glyphs:, pairs:, edit dst:, searchable: glyphs.len/8)
 
-fn g2_run_layout(text: Slice[u8], size, gap, align, line_height, baseline, replacement: u32, glyphs, pairs: Slice[u32], edit dst: Slice[u32], searchable: u32) -> u32:
+fn g2_run_layout(last_zero: bool, text: Slice[u8], size, gap, align, line_height, baseline, replacement: u32, glyphs, pairs: Slice[u32], edit dst: Slice[u32], searchable: u32) -> u32:
 	facets fuel
 	if text.len>G2_TEXT_BYTES: return 280
 	let status=g2_validate_text(size:, gap:)
@@ -120,10 +120,10 @@ fn g2_run_layout(text: Slice[u8], size, gap, align, line_height, baseline, repla
 			let py=f32_from_bits(as_u32(pos>>32))
 			let x1=px+g2_float(dst[row+4])*scale
 			let y1=py+g2_float(dst[row+5])*scale
-			if px<left: left=px
-			if py<top: top=py
-			if x1>right: right=x1
-			if y1>bottom: bottom=y1
+			left=g2_minimum(a: left, b: px, last_zero:)
+			top=g2_minimum(a: top, b: py, last_zero:)
+			right=g2_maximum(a: right, b: x1, last_zero:)
+			bottom=g2_maximum(a: bottom, b: y1, last_zero:)
 			pen=pen+f32_from_bits(dst[row+6])
 		line=line+1
 		if not more: break
@@ -148,7 +148,7 @@ pub fn g2_builtin_layout(text: Slice[u8], size, gap, align, seed, advance: u32, 
 		if not g2_builtin_glyph(ch: 32+i, seed:, advance:, edit glyph: table.as_mut_slice().tail_mut(i*8)): return 2
 	if not g2_builtin_glyph(ch: 63, seed: 0, advance: 0, edit glyph: table.as_mut_slice().tail_mut(760)): return 2
 	var empty: FixedArray[u32, 1]=fixed_new()
-	return g2_run_layout(text:, size:, gap:, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 95, glyphs: table.as_slice(), pairs: empty.as_slice().take(0), edit dst:, searchable: 95)
+	return g2_run_layout(last_zero: false, text:, size:, gap:, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 95, glyphs: table.as_slice(), pairs: empty.as_slice().take(0), edit dst:, searchable: 95)
 
 // Set validation returns the code in the low word and offending
 // character in the high word. Preserve the Rust first-error order.

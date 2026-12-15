@@ -818,3 +818,98 @@ The same cases passed through the linked owner before the 94 omission
 checks. Bit 32 carries the
 presence flag in candidate cells. Header presence travels separately
 to validation. An ordinary wire loan continues to have only 32 bits.
+
+## Launch set port at 871cb5874
+
+[observed] `launch/` ports src/launch_set.rs to K: terms.lsrk, graphql.lsrk,
+body.lsrk, derive.lsrk and debug.lsrk. The work is in the derivation, not in
+the types. Rust's `decided` recurses for each derive it reads and for the
+first way of each branch. K runs one explicit frame stack instead. A
+branch pushes a wrap and a frame that copies its caller's stack and
+locals suffixes. Closing a frame applies its wraps innermost first, so
+the If nodes are charged and built in Rust's order. The `Lookup` trait
+becomes a `seeds` word. 0 is the index. Bits 1, 2 and 4 are the test's
+three `Unindexed` seeds. K has no trait objects, and the seeds are the
+only other lookups in the crate.
+
+[observed] Correctness. launch/check.sh passes. `laser verify --lean`
+certifies the code the public names reach: 743 of 1,169 sites approved,
+426 residual, and the gate accepts. The 20 stock Rust tests pass. Then
+a capture mode reruns them and records every derivation: 116 `derive`
+calls, 6 seeded `derive_by` calls and 8 read-only checks. One lead case
+adds 22 plans that Rust derives. K replays all 152 on native-o3,
+ASan/UBSan and the pilot. Each must match the eight counters and the
+Debug text of (rows, refused) byte for byte. Sixteen seeded edits are
+all refused (launch/evidence.json).
+
+[observed] Weak evidence, and what fixed it. The first mutation trial
+on the stock captures refused 13 of 16 edits. It did not refuse:
+- raising the 1,024-step bound by one, since no stock plan lands on it
+  without first crossing 256 nodes;
+- misreading a fetch's own Accept header, since no stock fetch has one;
+- keeping the last fetch of a source name, since no stock plan has two.
+
+The lead case adds Rust-derived plans for exactly these edges: gates of
+1,008 to 1,025 jumps, own Accept and Content-Type headers, and one
+source with two fetches. All 16 are now refused. The cost law
+(`lawful`, `linear`) and the allocation counts (`held`, `constructed`)
+are judged in Rust from the same counters K matches. They are not K
+tests, so the K side shows equal counters, not the law itself. The
+Rust allocation counts have no K analogue.
+
+[observed] Authoring friction (BLOCKERS "Launch port"):
+- Returning a `Slice` view needs a `project` parameter, so the code
+  passes `PlanText` spans and slices in place.
+- `as_slice()` works only on a local owner. A `var` cannot hold a slice.
+- Recursion fails the Lean gate, hence the frame stack.
+- `out` is reserved.
+- Two limits cost the most time. `Arena.fill` replaces rather than
+  extends, which silently emptied the source index. And the build's
+  Lean cutpoint check refused `derive_by` without naming a cause until
+  each loop had its own helper. The native diagnostic driver
+  (oracle/diag.lsrk, diag.rs) found the fill bug in one run, after the
+  three-arm tests had reported only "false".
+
+[observed] Allocation. Each derivation fills caller-owned arenas:
+nodes, children, names, value slots and cells, text, rows, headers and
+refused. Its index store, frames, asks, placeholder flags, over list
+and decided terms are the call's own. Rust allocates a `String` per
+copied name and a `Box` per term node. K copies bytes into one text
+arena and appends nodes to one arena. No memory baseline was taken:
+K arena peaks against the Rust `held` counts are still open.
+
+[observed] Time baseline (launch/oracle/bench.*, raw logs
+bench-11-rounds.log and bench-31-rounds.log). Workloads were named
+before measuring:
+- W1: the Notes plan.
+- W2: the captured plan with the most instructions (1,024 resources,
+  8,192 instructions, 64 KiB of text).
+- W3: the lead plan with 1,024 gate steps.
+
+Rule: decode once, then time 2,000 derivations per run (W2: 100). Rounds
+alternate K and Rust, with a repeated K run as the A/A noise control,
+in one binary at -O3, `-C panic=abort`, the same inputs, and equal
+checksums asserted. The host had load average ~200 on 96 cores, so
+both runs are noisy. In the 31-round run pinned to one core:
+
+| Workload | K median | Rust median | K/Rust median [min, max] | A/A [min, max] |
+|---|---|---|---|---|
+| W1 | 2,980 ns | 3,187 ns | 0.943 [0.619, 1.287] | [0.498, 2.037] |
+| W2 | 1,251,641 ns | 665,163 ns | 1.817 [1.249, 3.549] | [0.651, 1.522] |
+| W3 | 30,638 ns | 23,674 ns | 1.265 [0.721, 1.955] | [0.645, 1.595] |
+
+[inferred] W2 is a measured loss: every paired round has K slower.
+W1 and W3 are inconclusive. Rust stays in place. Likely W2 costs, not
+yet separated:
+- K decodes each resource row from cells twice per resource, once for
+  the source counts and once for the pass.
+- It copies names a byte at a time with `push`.
+- It hashes with FNV and compares names with a byte loop.
+
+Rust looks names up in a BTreeMap over borrowed `&str`. Each cost is
+a candidate for the optimization pass: read each row once, use a bulk
+arena append, and compare with `eq_at` on equal-length spans.
+
+[observed] Host ownership. None in the derivation. The caller decodes
+the plan and owns the result arenas. No integrated (rung 3) caller
+exists yet, so the rung stays 2.

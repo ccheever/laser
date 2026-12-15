@@ -55,12 +55,18 @@ pub fn picture_seeded(b: &[u8], s: ReadSeed) -> Result<PictureRecord<'_>, Refuse
     open_picture(b, s as u32 + 1)
 }
 impl PictureRecord<'_> {
+    // Public fields may have changed since the wire was opened.
+    fn fields(&self) -> [u32; 12] {
+        let mut info = self.info;
+        info[..4].copy_from_slice(&[self.width, self.height, self.sampling as _, self.border]);
+        info
+    }
     pub fn frames(&self) -> u32 {
         k::ga_picture_frames(&self.info).unwrap()
     }
     fn lookup(&self, mode: u32, id: u64) -> Option<Rect> {
         let mut r = [0; 8];
-        (k::ga_picture_rect(self.data, &self.info, mode, id, &mut r).unwrap() == 1)
+        (k::ga_picture_rect(self.data, &self.fields(), mode, id, &mut r).unwrap() == 1)
             .then(|| rect_value(r))
     }
     pub fn rect(&self, i: u32) -> Option<Rect> {
@@ -70,16 +76,23 @@ impl PictureRecord<'_> {
         self.lookup(1, name)
     }
     pub fn pixel_bytes(&self) -> usize {
+        if cfg!(overflow_checks) && k::ga_pixel_overflow(self.width, self.height).unwrap() {
+            panic!("attempt to multiply with overflow");
+        }
         k::ga_pixel_bytes(self.width, self.height).unwrap() as usize
     }
     pub fn pixels_into(&self, dst: &mut [u8]) -> Result<(), Refused> {
-        result(k::ga_pixels(self.data, &self.info, 0, self.height, 0, &[], dst).unwrap())
+        match k::ga_pixels(self.data, &self.fields(), 0, self.height, 0, &[], dst).unwrap() {
+            841 if cfg!(overflow_checks) => panic!("attempt to multiply with overflow"),
+            841 => Err(Refused::Length),
+            code => result(code),
+        }
     }
     pub fn row_into(&self, y: u32, above: Option<&[u8]>, dst: &mut [u8]) -> Result<(), Refused> {
         result(
             k::ga_pixels(
                 self.data,
-                &self.info,
+                &self.fields(),
                 y,
                 1,
                 above.is_some() as _,

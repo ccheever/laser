@@ -1,4 +1,5 @@
 fn geometry() {
+    interior_cases();
     use exact_core::layout_seam::LayoutKind;
     use exact_core_layout::{font_index, leaf_policy, scroll, terminal};
     for kind in LayoutKind::ALL {
@@ -94,5 +95,22 @@ fn geometry() {
         }
         a.push(0);
         emit(7, &a, &terminal::quantized(&a));
+    }
+}
+
+fn interior_cases() {
+    use exact_core::layout_seam::LayoutKind;
+    for kind in LayoutKind::ALL {
+        for (scroll, sides) in [
+            (false, [0; 8]),
+            (true, [1, 2, 3, 4, -1, -2, -3, -4]),
+            (true, [i32::MAX, i32::MIN, 0, 7, 1, -1, -1, 3]),
+            (false, [0, 0, 0, 0, 0, 0, 0, 5]),
+        ] {
+            let (native, result) = exact_core_layout::interior(kind, scroll, sides);
+            let mut src = vec![kind as u32, native as u32, scroll as u32];
+            src.extend(sides.map(|x| x as u32));
+            emit(26, &src, &result);
+        }
     }
 }

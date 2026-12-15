@@ -176,8 +176,8 @@ fn main() {
             let r = reference::canonical_path(&s);
             assert_eq!(r, path(&s), "{s:?}");
             let mut bytes = vec![];
-            bytes.extend((s.len() as u32).to_le_bytes());
-            bytes.extend((r.as_ref().map_or(-1, |x| x.len() as i32)).to_le_bytes());
+            bytes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+            bytes.extend((r.as_ref().map_or(-1, |x| i32::try_from(x.len()).unwrap())).to_le_bytes());
             bytes.extend(s.bytes());
             if let Ok(answer) = r {
                 bytes.extend(answer.bytes());

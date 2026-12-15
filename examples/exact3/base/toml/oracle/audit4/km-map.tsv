@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+map.lsrk	11	1	node%16!=0 or node>events.len or events.len-node<16	true	refused	5	if node%16!=0 or node>events.len or events.len-node<16: return 0
+map.lsrk	12	1	>	>=	refused	7	if key>text.len or size>text.len-key: return 0
+map.lsrk	12	1	key>text.len or size>text.len-key	true	refused	5	if key>text.len or size>text.len-key: return 0
+map.lsrk	13	1	!=	==	refused	5	if as_u32(base_validate(text.tail(key).take(size)))!=size: return 0
+map.lsrk	14	1	and	or	refused	6	if kind!=1 and kind!=5 and kind!=7 and kind!=8 and kind!=9 and kind!=14: return 0
+map.lsrk	17	1	low>text.len or high>text.len-low	true	refused	5	if low>text.len or high>text.len-low: return 0
+map.lsrk	17	1	or	and	SURVIVED	5	if low>text.len or high>text.len-low: return 0
+map.lsrk	22	1	!=	==	refused	6	if node!=0: events[node+1]=4294967295
+map.lsrk	30	1	kind>6	true	SURVIVED	6	else if kind>6:
+map.lsrk	30	1	>	>=	SURVIVED	5	else if kind>6:
+map.lsrk	32	1	kind!=9	true	SURVIVED	6	if kind!=9: events[node+9]=high
+map.lsrk	32	1	!=	==	refused	6	if kind!=9: events[node+9]=high
+map.lsrk	41	1	node%16!=0 or node>=events.len or events.len-node<16 or dst.len<12	true	refused	5	if node%16!=0 or node>=events.len or events.len-node<16 or dst.len<12: return false
+map.lsrk	41	1	!=	==	refused	5	if node%16!=0 or node>=events.len or events.len-node<16 or dst.len<12: return false
+map.lsrk	46	1	!=	==	refused	5	if kind!=0 and tag!=kind: return false
+map.lsrk	46	1	kind!=0 and tag!=kind	false	refused	6	if kind!=0 and tag!=kind: return false
+map.lsrk	46	1	!=	==	refused	5	if kind!=0 and tag!=kind: return false
+map.lsrk	58	1	not ordinal	true	refused	5	if not ordinal: node=base_toml_get(events:, text:, parent:, key:)
+map.lsrk	59	1	and	or	SURVIVED	5	else if parent<events.len and events.len-parent>=16 and (events[parent]==5 or events[parent]==6) and index<events[parent+8]:
+map.lsrk	83	1	left==0	true	refused	5	if left==0: e[link]=right
+map.lsrk	84	1	==	!=	refused	5	else if right==0: e[link]=left
+map.lsrk	110	1	e[link]!=0	false	refused	7	while e[link]!=0:
+map.lsrk	113	1	cmp==0	true	refused	6	if cmp==0: break
+map.lsrk	113	1	==	!=	refused	5	if cmp==0: break
+map.lsrk	121	1	==	!=	refused	5	if old==0 and put==0: return 0
+map.lsrk	121	1	old==0 and put==0	true	refused	5	if old==0 and put==0: return 0
+map.lsrk	127	1	put==0	false	refused	5	if put==0:
+map.lsrk	130	1	e[parent+12]==old	false	refused	5	if e[parent+12]==old: e[parent+12]=prev
+map.lsrk	145	1	e[put+11]==0	true	refused	6	if e[put+11]==0: e[parent+12]=put
+map.lsrk	159	1	or	and	SURVIVED	6	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1
+map.lsrk	159	1	<	<=	SURVIVED	6	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1
+map.lsrk	159	1	parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4	false	SURVIVED	6	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1
+map.lsrk	159	1	or	and	SURVIVED	6	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1
+map.lsrk	166	1	or	and	SURVIVED	5	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>6: return -1
+map.lsrk	166	1	!=	==	refused	5	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>6: return -1
+map.lsrk	166	1	>	>=	SURVIVED	5	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>6: return -1
+map.lsrk	169	1	and	or	timeout	75	while p!=0 and p!=4294967295:
+map.lsrk	172	1	events[parent]>4	false	refused	6	if events[parent]>4:
+map.lsrk	172	1	>	>=	refused	5	if events[parent]>4:
+map.lsrk	195	1	or	and	SURVIVED	5	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4 or keep.len!=events[parent+8]: return false

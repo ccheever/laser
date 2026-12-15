@@ -3,6 +3,34 @@ from pathlib import Path
 import os
 import shutil
 
+def instrument(src):
+    """Inject a selectable early return in each exposed adapter, in scratch."""
+    import re
+    entries = []
+    for module in ("display_scope", "style_selection", "tier2"):
+        file = src / "adapter" / (module + ".rs")
+        code = file.read_text()
+        names = re.findall(r"^pub(?:\(super\))? fn (\w+)", code, re.M)
+        if module == "style_selection":
+            names.extend(["covers", "record"])  # Published through OFFSET_BASES.
+        for name in names:
+            if name in entries:
+                raise ValueError(f"duplicate adapter entry {name}")
+            entries.append(name)
+            test = f'crate::audit::bypass("{name}")'
+            if name == "grid_templates":
+                # Keep the opaque iterator type. Bypass only the producing call.
+                call = "Query::from(a).words(42, 2)"
+                assert code.count(call) == 1
+                code = code.replace(call, f"(if {test} {{ vec![] }} else {{ {call} }})")
+            else:
+                signature = re.search(r"\bfn "+name+r"\b", code)
+                start = code.index("{", signature.end())+1
+                code = code[:start]+f"\nif {test} {{ return Default::default(); }}\n"+code[start:]
+        file.write_text(code)
+    return entries
+
+
 def build(run, rust, work, paths, out):
     root = work / "probe"
     src = root / "engine/core-plan/src"
@@ -26,11 +54,8 @@ def build(run, rust, work, paths, out):
     (src/"adapter/display.rs").write_text(ffi)
     bridge = src/"adapter/display_bridge.rs"
     bridge.write_text(bridge.read_text().replace('concat!(env!("DISPLAY_ABI"), "/display.rs")','"display.rs"'))
-    for name,fn,mode,answer in [('style_selection','unread_rows',1,'0'),('display_scope','display_in_scope',2,'false')]:
-        path = src/"adapter"/(name+".rs")
-        s = path.read_text()
-        pos = s.index("{",s.index("pub fn "+fn))+1
-        path.write_text(s[:pos]+f"\nif crate::audit::bypass({mode}) {{ return {answer}; }}\n"+s[pos:])
+    entries = instrument(src)
+    shutil.copyfile(here/"entries.rs",src/"entries.rs")
     with (src/"lib.rs").open("a") as f:
         f.write("""
 #[path="adapter/display_bridge.rs"] mod display_bridge;
@@ -57,3 +82,4 @@ pub(super) fn audit_flow(p: &Plan, node: &exact_plan::NodesRow) -> bool {
     run(2,"rustc","--edition=2024","-Clto=thin","-Cpanic=abort","-Copt-level=2",
         "-Ccodegen-units=2","@deps","-Lnative=abi",*[f"--extern={k}={paths[k]}" for k in deps],
         src/"lib.rs","-o","audit")
+    return entries

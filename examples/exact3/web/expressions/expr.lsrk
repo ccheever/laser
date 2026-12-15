@@ -77,25 +77,16 @@ fn web_expressions_id(s: Slice[u8]) -> u32:
 		if n>=4294967295: return 4294967295
 	return as_u32(n)
 
-fn web_expressions_helper(f: u32) -> u32:
-	if f==36: return 2
-	if f==45: return 4
-	if f==49: return 16
-	if f==57: return 32
-	if f==1: return 128
-	if f==55: return 256
-	if f==62: return 512
-	return 0
-
 // flags: bit zero gives routed frames, bit one means mutation state,
 // bit two admits page reads and bit three selects the timer clock.
+// Bits 4 and 5 select live, native or layout group emission.
 // One fact per instruction supplies plan text, slot index, record width,
 // derive output or resource shape. Empty facts need no table.
 @export_abi
 pub fn web_expr_read(code, facts, frames: Slice[u8], flags, shift: u32, edit scratch: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if meta.len<3: return -1
-	if flags>15: return -3
+	if flags>63: return -3
 	let frame_count=web_expressions_valid(frames)
 	if frame_count<0: return frame_count
 	if frame_count%2!=0 or shift>as_u32(frame_count)/2: return -3
@@ -148,6 +139,14 @@ pub fn web_expr_read(code, facts, frames: Slice[u8], flags, shift: u32, edit scr
 		let span=web_expressions_span(data: facts, index: steps)
 		let fact=facts.tail(span.start).take(span.count)
 		steps+=1
+		if op==46 and flags>=16:
+			if bp!=0 or id>sp/2 or sp!=id*2: return -28
+			if code.len-reader.pos!=1 or code[reader.pos]!=40: return -28
+			let size=web_expressions_group(rows: stack, count: id, end: ins.pc, mode: flags>>4, scratch:, facts:, edit meta:, edit dst:)
+			if size>=0:
+				meta[0]=meta[0]|helpers
+				meta[2]=cursor
+			return size
 		if op==40: continue
 		if op==36 or op==37:
 			if sp==0: return -10
@@ -363,7 +362,7 @@ pub fn web_expr_read(code, facts, frames: Slice[u8], flags, shift: u32, edit scr
 				if id==1:
 					let locale=stack.at(sp+arity-1)
 					if locale.count!=2 or scratch[locale.start]!=34 or scratch[locale.start+1]!=34: return -24
-				helpers=helpers|web_expressions_helper(id)
+				helpers=web_lower_with(mask: helpers, helper: web_function_helper(as_u8(id)))
 				if plan_bytecode_stdlib_returns_option(as_u8(id)): bits=2
 				if id==39 or id==58 or id==36 or id==41 or id==57 or id==55: bits=0
 				p=web_expressions_render(edit buf: scratch, at: cursor, form: form.as_slice().take(as_u32(len)).tail(1), x:, y:, z:, id:)
@@ -402,6 +401,10 @@ pub fn web_expr_read(code, facts, frames: Slice[u8], flags, shift: u32, edit scr
 			entry.literal=3
 			entry.row=span.start
 			entry.width=span.count
+			entry.raw=as_u64(ins.pc)
+			entry.field=reader.pos
+		if op==3: entry.literal=4
+		if op==4: entry.literal=5
 		if op==12:
 			entry.row=projection.start
 			entry.width=projection.count

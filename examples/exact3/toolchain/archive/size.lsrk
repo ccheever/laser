@@ -1,0 +1,31 @@
+from "number.lsrk" import base_digits
+
+fn xtc_archive_put(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pos+text.len<=dst.len:
+		for i in 0..<text.len:
+			dst[pos+i]=text[i]
+	return pos+text.len
+
+fn xtc_archive_num(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	var temp: FixedArray[u8,20]=fixed_new()
+	let n=base_digits(bits: value,is_signed: false,edit dst: temp.as_mut_slice())
+	return xtc_archive_put(edit dst:,pos:,text: temp.as_slice().take(as_u32(n)))
+
+// One requests gzip of the accepted tar. Zero publishes the finished
+// gzip. A larger result gives the length of the refusal, even when short.
+@export_abi
+pub fn xtc_archive_compress(bytes: Slice[u8], gzip: bool, limit: u64, edit reason: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let size=as_u64(bytes.len)
+	if size<=limit:
+		if gzip: return 0
+		return 1
+	var pos: u32=0
+	if gzip: pos=xtc_archive_put(edit dst: reason,pos: 0,text: b"gzip archive is ")
+	else: pos=xtc_archive_put(edit dst: reason,pos: 0,text: b"tar archive is ")
+	pos=xtc_archive_num(edit dst: reason,pos:,value: size)
+	pos=xtc_archive_put(edit dst: reason,pos:,text: b" bytes. Reduce the component to fit the ")
+	pos=xtc_archive_num(edit dst: reason,pos:,value: limit)
+	return xtc_archive_put(edit dst: reason,pos:,text: b"-byte limit")
