@@ -37,7 +37,11 @@ pub fn gm_passes_event(edit state: Slice[u64], event, slot, index: u32, same: bo
 @export_abi
 pub fn gm_passes_threads(x, y, z: u32, limit: u64, edit count: Slice[u64]) -> bool:
 	let xy=as_u64(x)*as_u64(y)
+	// Each limb product fits u64, even after adding the low carry.
+	// A checked wide product would require __multi3 on freestanding wasm.
+	let low=(xy&0xffffffff)*as_u64(z)
+	let high=(xy>>32)*as_u64(z)+(low>>32)
 	var n: u64=0xffffffffffffffff
-	if z==0 or xy<=n/as_u64(z): n=xy*as_u64(z)
+	if high<=0xffffffff: n=(high<<32)|(low&0xffffffff)
 	count[0]=n
 	return n!=0 and n<=limit

@@ -1,3 +1,4 @@
+from source import joined
 """Rebuild one crate from its pinned Rust oracle and ordered K sources."""
 import shutil, csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -45,7 +46,7 @@ build = run("cargo","build","--offline","--locked","--release","--message-format
 dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith("{")
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
-source = "\n".join((here/name).read_text() for name in (here/"modules").read_text().split())
+source=joined(here, "modules")
 names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",source,re.M)
 assert len(names)==len(set(names)), "duplicate name in joined K"
 k = out / (prefix+".lsrk")
@@ -78,14 +79,7 @@ def revision(value):
         raise ValueError("Expected a full git revision")
     return value
 
-# Prefer the checkout that built this executable. A packaged binary can
-# instead supply its build revision in K_PIN or an explicit LASER_SOURCE.
-binary=Path(shutil.which(laser) or laser).resolve()
-tree=Path(os.environ.get("LASER_SOURCE",binary.parent.parent.parent))
-if "LASER_SOURCE" in os.environ or (tree/".git").exists() and (tree/"crates/laser-cli").is_dir():
-    compiler_pin=revision(run("git","rev-parse","HEAD",cwd=tree).stdout)
-else:
-    compiler_pin=revision(os.environ["K_PIN"])
+compiler_pin=revision(os.environ["K_PIN"])
 reference=revision(run("git","rev-parse","HEAD",cwd=root).stdout if (root/".git").exists() else os.environ["EXACT3_PIN"])
 evidence = dict(crate=package,exact3_pin=reference,
     compiler_pin=compiler_pin,

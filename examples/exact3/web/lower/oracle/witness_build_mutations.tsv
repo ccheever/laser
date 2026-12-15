@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+witness_build.lsrk	9	1	<	<=	SURVIVED	19	if graph.len<8 or graph.len%8!=0: return -3
+witness_build.lsrk	13	1	!=	==	refused	19	while p!=0:
+witness_build.lsrk	14	1	p>=graph.len/8 or graph[p*8]!=16	true	refused	22	if p>=graph.len/8 or graph[p*8]!=16: return -3
+witness_build.lsrk	17	1	or	and	refused	27	if item>=p or item==0 or next>=p or graph[item*8]!=17: return -3
+witness_build.lsrk	17	1	or	and	refused	65	if item>=p or item==0 or next>=p or graph[item*8]!=17: return -3
+witness_build.lsrk	45	1	rows.len%6!=0 or derives>rows.len/6	false	refused	14	if rows.len%6!=0 or derives>rows.len/6: return -3
+witness_build.lsrk	46	1	!=	==	refused	15	if base_validate(recipe)!=as_u64(recipe.len): return -2
+witness_build.lsrk	75	1	pos<0	false	refused	20	if pos<0: return pos

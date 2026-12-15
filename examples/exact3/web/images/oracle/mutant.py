@@ -7,11 +7,17 @@ here=Path(__file__).resolve().parents[1]
 os.chdir(here)
 from check import tests,laser,literal
 from fixtures import fixtures,flows,cache
-for f in Path('vendor/base').glob('*/*.lsrk'):
-    shutil.copyfile(f,root/f.name)
-shutil.copyfile('../types.lsrk',root/'types.lsrk')
-cases=tests()+fixtures(literal)+flows(literal)+cache(literal)+(root/'state.lsrk').read_text()
-src='\n'.join((root/x).read_text() for x in (root/'order').read_text().split())
+if os.environ.get('WEB_MUTATION')=='resource':
+    from check import plan_source
+    from fixtures import resources
+    cases=resources(literal)
+    src=plan_source(root/'resource.lsrk')
+else:
+    for f in Path('vendor/base').glob('*/*.lsrk'):
+        shutil.copyfile(f,root/f.name)
+    shutil.copyfile('../types.lsrk',root/'types.lsrk')
+    cases=tests()+fixtures(literal)+flows(literal)+cache(literal)+(root/'state.lsrk').read_text()
+    src='\n'.join((root/x).read_text() for x in (root/'order').read_text().split())
 (root/'mutant.lsrk').write_text(src+'\n'+cases.replace('pub fn test_web_', '@export_abi\npub fn test_web_'))
 os.chdir(root)
 subprocess.run([laser,'build','mutant.lsrk','--release','--lean','--static-lib','libcheck.a'],check=True)

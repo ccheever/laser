@@ -117,9 +117,10 @@ pub fn ms_assemble_android_manifest(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if op<0: return ms_error(edit dst:, prefix: b"", why: b"the base manifest has no <application> element")
 	let close=ms_last_close(base)
 	if close<0: return ms_error(edit dst:, prefix: b"", why: b"the base manifest's <application> element has no closing tag")
-	if close<op: return -2
 	let check=ms_check_manifest(s:, first:, edit dst:)
 	if check!=0: return check
+	// Rust first validates each fragment, then slices base[open..close].
+	if close<op: return -2
 	var n: u32=0
 	if not ms_put(edit dst:, edit n:, v: base.take(as_u32(op))): return -1
 	if not ms_permissions(s:, base:, first:, edit dst:, edit n:): return -1

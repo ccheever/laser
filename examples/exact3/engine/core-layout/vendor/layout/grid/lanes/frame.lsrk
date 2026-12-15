@@ -1,0 +1,172 @@
+// One dispatch (op 0) consumes a charge. All other operations complete
+// loans or answer a pending child before the next budget decision.
+const GD_LANE_INIT: u32=1
+const GD_LANE_REPEAT: u32=2
+const GD_LANE_COLLECT: u32=3
+const GD_LANE_PROBE: u32=4
+const GD_LANE_LAYOUT: u32=5
+const GD_LANE_POSITIONED: u32=6
+const GD_LANE_PUBLISH: u32=7
+const GD_LANE_FRAGMENT: u32=8
+const GD_LANE_DEFINITE: u32=9
+const GD_LANE_DRAFT: u32=10
+const GD_LANE_COMMIT: u32=11
+const GD_LANE_SNAPSHOT: u32=12
+const GD_LANE_LIMIT: u32=13
+const GD_LANE_FAIL: u32=14
+const GD_LANE_DONE: u32=15
+
+record GdLaneState:
+	phase: u32
+	pending: u32
+	axis: u32
+	count: u32
+	index: u32
+	cursor: u32
+	mask: u64
+	pick: GdLanePick
+	ordered: bool
+	intrinsic: bool
+	bookmark: bool
+	contained: bool
+	equal: bool
+	proved: bool
+	definite: bool
+	inner: i32
+	minimum: i32
+	gap: i32
+	stack_gap: i32
+	tolerance: i64
+	infinite: bool
+	writing: LaWriting
+	edges: LaUnitPair
+	stack_start: i32
+	stack_basis: i32
+	has_basis: bool
+	stack_min: i32
+	stack_max: i32
+	padding: LaLayoutSides
+	border: LaLayoutPoint
+	overflow: LaLayoutRect
+	baseline: bool
+	first: i32
+	last: i32
+
+fn gd_lane_new() -> GdLaneState:
+	let pick=GdLanePick(start: 0,span: 1,position: 0,explicit: 0)
+	let writing=LaWriting(mode: 0,direction: 0)
+	let edges=LaUnitPair(first: 0,second: 0)
+	let padding=LaLayoutSides(top: 0,right: 0,bottom: 0,left: 0)
+	let border=LaLayoutPoint(x: 0,y: 0)
+	let overflow=LaLayoutRect(x: 0,y: 0,width: 0,height: 0)
+	return GdLaneState(phase: GD_LANE_INIT,pending: 0,axis: 0,count: 0,index: 0,cursor: 0,mask: 0,pick:,ordered: false,intrinsic: false,bookmark: false,contained: false,equal: true,proved: true,definite: false,inner: 0,minimum: 0,gap: 0,stack_gap: 0,tolerance: 0,infinite: false,writing:,edges:,stack_start: 0,stack_basis: 0,has_basis: false,stack_min: 0,stack_max: 0,padding:,border:,overflow:,baseline: false,first: 0,last: 0)
+
+fn gd_lane_prepare(edit s: GdLaneState, count: u64) -> u32:
+	s.count=gd_lane_count(count)
+	if s.count==0: return GD_LANE_LIMIT
+	s.phase=GD_LANE_COLLECT
+	return 0
+
+fn gd_lane_init(edit s: GdLaneState, v: Slice[u64]) -> u32:
+	if v.len!=24 or s.phase!=GD_LANE_INIT: return GD_LANE_FAIL
+	s.axis=as_u32(v[0])
+	s.intrinsic=as_i64(v[1])!=0
+	s.gap=gd_lane_gap(as_i32(v[2]))
+	s.stack_gap=gd_lane_gap(as_i32(v[3]))
+	s.tolerance=as_i64(v[4])
+	s.infinite=as_i64(v[5])!=0
+	s.writing=LaWriting(mode: as_u32(v[6]),direction: as_u32(v[7]))
+	s.edges=LaUnitPair(first: as_i32(v[8]),second: as_i32(v[9]))
+	s.stack_start=as_i32(v[10])
+	s.has_basis=as_i64(v[11])!=0
+	s.stack_basis=as_i32(v[12])
+	s.stack_min=as_i32(v[13])
+	s.stack_max=as_i32(v[14])
+	s.padding=LaLayoutSides(top: as_i32(v[15]),right: as_i32(v[16]),bottom: as_i32(v[17]),left: as_i32(v[18]))
+	s.border=LaLayoutPoint(x: as_i32(v[19]),y: as_i32(v[20]))
+	s.definite=as_i64(v[21])!=0
+	if as_i64(v[22])!=0:
+		s.phase=GD_LANE_REPEAT
+		return 0
+	return gd_lane_prepare(edit s:,count: as_u64(v[23]))
+
+fn gd_lane_collect(edit s: GdLaneState, v: Slice[u64], edit items: Arena[GdLaneItem], edit oof: Arena[u64], edit heap: Arena[GdRank], edit order: Arena[u32]) -> u32:
+	facets fuel
+	if s.phase!=GD_LANE_COLLECT or v.len%8!=1 or v.len>257: return GD_LANE_FAIL
+	for j in 0..<v.len/8:
+		let i=1+8*j
+		if as_u32(v[i+1])!=LA_DISPLAY_NONE:
+			let node=as_u64(v[i])
+			let position=as_u32(v[i+2])
+			if position==LA_POSITION_ABSOLUTE or position==LA_POSITION_FIXED:
+				if not oof.push(node): return GD_LANE_FAIL
+			else:
+				let rank=GdRank(order: as_i32(v[i+3]),id: items.len)
+				let pair=GdPair(first_tag: as_u32(v[i+4]),first: as_i64(v[i+5]),last_tag: as_u32(v[i+6]),last: as_i64(v[i+7]))
+				let p=gd_resolve_lane_span(pair:,count: s.count)
+				let it=GdLaneItem(node:,code: p.start+as_u32(p.explicit),span: p.span,low: 0,high: 0,probed: false)
+				if rank.order!=0: s.ordered=true
+				if not items.push(it): return GD_LANE_FAIL
+				if not gd_rank_insert(edit heap:,rank:): return GD_LANE_FAIL
+	if as_i64(v[0])==0: return 0
+	while heap.len>0:
+		let index=gd_rank_take(edit heap:)
+		if not order.push(index): return GD_LANE_FAIL
+	s.phase=GD_LANE_DEFINITE
+	return GD_LANE_DEFINITE
+
+fn gd_lane_track(maximum: u32, base: i32, finite: bool, limit: i32) -> GdLaneTrack:
+	return GdLaneTrack(maximum:,base:,finite:,limit:,start: 0,depth: 0,used: false)
+
+fn gd_lane_probe_reply(edit s: GdLaneState, v: Slice[u64], edit items: Arena[GdLaneItem], order: Arena[u32]) -> u32:
+	if v.len!=6: return GD_LANE_FAIL
+	let id=order.at(s.index-1)
+	var item=items.at(id)
+	var sum=lu_add(a: as_i32(v[5]),b: as_i32(v[3]))
+	if s.axis==1: sum=lu_add(a: as_i32(v[2]),b: as_i32(v[4]))
+	item.low=lu_add(a: as_i32(v[0]),b: sum)
+	item.high=lu_add(a: as_i32(v[1]),b: sum)
+	item.probed=true
+	items[id]=item
+	return 0
+
+fn gd_lane_size(edit s: GdLaneState, v: Slice[u64], edit dst: Slice[u64], edit tracks: Arena[GdLaneTrack], items: Arena[GdLaneItem], order: Arena[u32]) -> u32:
+	facets fuel
+	if s.phase!=GD_LANE_DRAFT or v.len!=4*s.count or dst.len<3*s.count: return GD_LANE_FAIL
+	for i in 0..<s.count:
+		let n=i*4
+		let t=gd_lane_track(maximum: as_u32(v[n]),base: as_i32(v[n+1]),finite: as_i64(v[n+2])!=0,limit: as_i32(v[n+3]))
+		if not tracks.push(t): return GD_LANE_FAIL
+	s.minimum=gd_lane_draft(edit tracks:,items:,order:,gap: s.gap)
+	for i in 0..<s.count:
+		let t=tracks.at(i)
+		dst[3*i]=as_u64(as_i64(t.base))
+		dst[3*i+1]=0
+		if t.finite: dst[3*i+1]=1
+		dst[3*i+2]=as_u64(as_i64(t.limit))
+	s.phase=GD_LANE_COMMIT
+	return 0
+
+fn gd_lane_begin(edit s: GdLaneState, v: Slice[u64], edit tracks: Arena[GdLaneTrack], oof: Arena[u64]) -> u32:
+	facets fuel
+	if v.len!=8+2*s.count: return GD_LANE_FAIL
+	if s.phase!=GD_LANE_DEFINITE and s.phase!=GD_LANE_COMMIT: return GD_LANE_FAIL
+	s.inner=as_i32(v[0])
+	s.gap=as_i32(v[1])
+	if s.phase==GD_LANE_DEFINITE: s.minimum=s.inner
+	s.index=0
+	if s.intrinsic:
+		s.phase=GD_LANE_PUBLISH
+		return 0
+	for i in 0..<s.count:
+		var t=gd_lane_track(maximum: 0,base: as_i32(v[9+2*i]),finite: false,limit: 0)
+		t.start=as_i64(v[8+2*i])
+		if as_i64(t.base)!=as_i64(v[9]): s.equal=false
+		if i<tracks.len:
+			tracks[i]=t
+		else:
+			if not tracks.push(t): return GD_LANE_FAIL
+	s.bookmark=as_i64(v[2])==0 and s.axis==0 and not s.ordered and oof.len==0 and s.count<=64 and as_i64(v[3])!=0 and as_i64(v[4])!=0 and as_i64(v[5])==0 and as_i64(v[6])==0
+	s.contained=s.bookmark and as_i64(v[7])==0
+	s.phase=GD_LANE_LAYOUT
+	return 0

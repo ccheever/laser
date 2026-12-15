@@ -140,11 +140,18 @@ def assemble(groups, order):
         if 'SceneWindow' not in symbols:
             add(Path('vendor/scene/types.lsrk'))
         add(Path('vendor/scene/row_pairs.lsrk'))
+        column = ce_providers.column_index()
+        if 'sc_column_index' in symbols:
+            assert column.strip() in '\n'.join(chunks)
+        else:
+            append('vendor/kernel/schema/metrics.lsrk (sc_column_index)', column.splitlines())
         predicate = ce_providers.kept_declaration()
         if 'cd_kept_declared' in symbols:
             assert predicate.strip() in '\n'.join(chunks)
         else:
             append('vendor/engine/core-data/kept.lsrk (cd_kept_declared)', predicate.splitlines())
+        append('vendor/engine/core-data/image.lsrk (with plan values)',
+               ce_providers.saved_image('\n'.join(chunks)).splitlines())
         append('vendor/engine/core-route/declarations.lsrk (with location)',
                ce_providers.canonical('\n'.join(chunks)).splitlines())
     for path, name in imports:

@@ -13,10 +13,10 @@ def mutations(names, folder, run=True):
     env = dict(os.environ, CP_SCHEMA=str(Path('..').resolve()))
     folder.mkdir(exist_ok=True)
     for name in names:
-        limit = 12 if name == 'clock' else 3
+        limit = 24
         path = folder / (name + '.tsv')
         cmd = ['kmutate',name+'.lsrk','--root','.','--run',f'python3 -B oracle/mutant.py {name}',
-               '--max',str(limit),'--out',str(path)]
+               '--max',str(limit),'--jobs','2','--out',str(path)]
         if run:
             print(cmd,flush=True)
             result = subprocess.run(cmd,env=env)

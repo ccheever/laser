@@ -17,7 +17,7 @@ pub fn ms_android_permissions(s: Slice[u8], edit work: Slice[u8], edit dst: Slic
 	if raw==list+5: return 0
 	if s[raw+4]==0: return ms_error(edit dst:, prefix: b"read:app.json", why: b"")
 	let size=ms_document(s:, raw:, edit work:)
-	if size==-2: return ms_error(edit dst:, prefix: b"invalid JSON", why: b"")
+	if size==-2: return ms_bad_doc(s:, raw: raw, prefix: b"app.json: ", edit dst:)
 	if size<0: return size
 	let doc=work.take(as_u32(size))
 	let android=ms_get(s: doc, obj: s.len, key: b"android")

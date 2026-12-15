@@ -1,35 +1,35 @@
 // Length-prefixed fields for results without an existing JSON wire.
 
-fn md_val(n: u32, edit w: Slice[u8]) -> u32:
+fn md_val(n: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let _=md_num(n:, edit w:)
 	return md_put(c: 58, edit w:)
 
-fn md_txt(a: u32, b: u32, edit w: Slice[u8]) -> u32:
+fn md_txt(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let _=md_val(n: b-a, edit w:)
 	return md_copy(a:, b:, edit w:)
 
-fn md_string(p: u32, edit w: Slice[u8]) -> u32:
+fn md_string(p: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if p==0: return md_val(n: 0, edit w:)
-	return md_txt(a: p+1, b: p+1+w.read_u32_le(4*p), edit w:)
+	return md_txt(a: p+1, b: p+1+w[p], edit w:)
 
-fn md_pair(a: u32, b: u32, edit w: Slice[u8]) -> u32:
+fn md_pair(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let _=md_val(n: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_U)+a)), edit w:)
-	return md_val(n: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_U)+b)), edit w:)
+	let _=md_val(n: w[w[MD_COL_U]+a], edit w:)
+	return md_val(n: w[w[MD_COL_U]+b], edit w:)
 
 fn md_hex(c: u32) -> u32:
 	facets no_gc, fuel
 	if c<10: return c+48
 	return c+87
 
-fn md_json(a: u32, b: u32, edit w: Slice[u8]) -> u32:
+fn md_json(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let _=md_put(c: 34, edit w:)
 	for i in a..<b:
-		let c=w.read_u32_le(4*i)
+		let c=w[i]
 		if c==34 or c==92:
 			let _=md_put(c: 92, edit w:)
 			let _=md_put(c:, edit w:)
@@ -43,7 +43,7 @@ fn md_json(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 			let _=md_put(c:, edit w:)
 	return md_put(c: 34, edit w:)
 
-fn md_quoted(p: u32, edit w: Slice[u8]) -> u32:
+fn md_quoted(p: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if p==0: return md_lit(s: b"\"\"", edit w:)
-	return md_json(a: p+1, b: p+1+w.read_u32_le(4*p), edit w:)
+	return md_json(a: p+1, b: p+1+w[p], edit w:)

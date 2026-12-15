@@ -1,0 +1,4 @@
+// Link probe for native::hatch_rows, as named by the CLI interface.
+// A declared manifest reaches this callback after authentication.
+pub fn cli_probe_hatch_rows(manifest: Slice[u8]) -> u32:
+	return cli_hatch_rows(manifest:)

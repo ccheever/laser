@@ -1,0 +1,47 @@
+
+fn dt_gen_start(x: u8) -> bool:
+	return (x>=65 and x<=90) or x==95 or (x>=97 and x<=122)
+
+fn dt_gen_part(x: u8) -> bool:
+	return dt_gen_start(x) or (x>=48 and x<=57)
+
+fn dt_gen_end(s: Slice[u8], i: u32) -> u32:
+	var j=i
+	while j<s.len:
+		if not dt_gen_part(s[j]): break
+		j+=1
+	return j
+
+// A valid Rust str. Each identifier consumes at least one byte.
+// Store start and length in one word in lexical order, including repeats.
+@export_abi
+pub fn dt_gen_names(s: Slice[u8], edit spans: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires spans.len>=s.len
+	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+	var n: u32=0
+	var i: u32=0
+	var line=true
+	while i<s.len:
+		if line:
+			let cp=base_scalar(s:, at: i)
+			if base_whitespace(as_u32(cp)):
+				i=as_u32(cp>>32)
+				continue
+			line=false
+			if dt_gen_start(s[i]):
+				let end=dt_gen_end(s:, i:)
+				if s.len-end>=3 and s.eq_at(end,b" = "):
+					if end-i!=3 or not s.eq_at(i,b"let"):
+						i=end+3
+						continue
+		if s[i]==10: line=true
+		if dt_gen_start(s[i]) and (i==0 or not dt_gen_part(s[i-1])):
+			let j=dt_gen_end(s:, i:)
+			if i==0 or s[i-1]!=46:
+				spans[n]=(as_u64(i)<<32)|as_u64(j-i)
+				n+=1
+			i=j
+		else:
+			i+=1
+	return n

@@ -1,0 +1,154 @@
+// Slots, actions and sent mutations form a reachability graph. Each edge
+// means marking its source implies marking its destination. The caller
+// lends the initial flags. Validating all edges first prevents partial edits.
+@export_abi
+pub fn web_pages_closure(edges: Slice[u32], edit marks: Slice[u8]) -> bool:
+	facets fuel
+	if edges.len%2!=0: return false
+	for i in 0..<edges.len:
+		if edges[i]>=marks.len: return false
+	var changed=true
+	while changed:
+		changed=false
+		for i in 0..<edges.len/2:
+			let src=edges[i*2]
+			let dst=edges[i*2+1]
+			if marks[src]!=0 and marks[dst]==0:
+				marks[dst]=1
+				changed=true
+	return true
+
+@export_abi
+pub fn web_pages_name(name: Slice[u8]) -> i64:
+	if not web_pages_utf8(name): return -2
+	let hash=base_find(s: name, needle: b"#", start: 0)
+	if hash<0: return as_i64(name.len)
+	return hash
+
+@export_abi
+pub fn web_pages_candidate(router, selected, build: bool, pattern, pages: Slice[u8]) -> bool:
+	if not router or not selected or not build: return false
+	if not web_pages_utf8(pattern) or not web_pages_utf8(pages): return false
+	return web_pages_static(build:, pages:) or base_find(s: pattern, needle: b":", start: 0)<0
+
+@export_abi
+pub fn web_pages_is_static(tag: u32) -> bool:
+	return tag==0
+
+@export_abi
+pub fn web_pages_record(proof, draws, window, activation, shape, inline_script, request, viewport: bool, host: Slice[u8]) -> u32:
+	var flags: u32=0
+	if not proof:
+		if draws: flags=1
+		else:
+			if window: flags=2
+	if activation: flags=flags|4
+	if shape: flags=flags|8
+	if inline_script or request or viewport or base_find(s: host, needle: b"<script", start: 0)>=0: flags=flags|16
+	return flags
+
+@export_abi
+pub fn web_pages_split(fixed, tab, activation, shape, stripped, literal: bool) -> bool:
+	return fixed or tab or (activation and not stripped) or (shape and not (literal and stripped))
+
+// 0 omit, 1 retain refusal, 2 tab, 3 helper, 4 draws, 5 window,
+// 6 request fresh proof, 7 scalar publisher.
+@export_abi
+pub fn web_pages_settle(proof, skip: u32, candidate, targets, tab, fresh: bool) -> u32:
+	if not candidate or not targets or proof==1: return 0
+	if proof==2: return 1
+	if proof==0:
+		if fresh: return 7
+		if tab: return 2
+		return 3
+	if skip==1: return 4
+	if skip==2: return 5
+	return 6
+
+@export_abi
+pub fn web_pages_visible(in_list, key, width, inactive: bool) -> u32:
+	if in_list or (key and width): return 2
+	if inactive: return 0
+	return 1
+
+@export_abi
+pub fn web_pages_timer(due: Slice[u32], change, gate: Slice[u8]) -> i64:
+	facets fuel
+	if due.len!=change.len or gate.len!=due.len: return -3
+	var best: i64=-1
+	for i in 0..<due.len:
+		if change[i]!=0 or gate[i]==0: continue
+		if best<0 or due[i]<due[as_u32(best)]: best=as_i64(i)
+	return best
+
+@export_abi
+pub fn web_pages_handler(navigate, navigation: bool) -> u32:
+	if navigate: return 1
+	if navigation: return 0
+	return 2
+
+@export_abi
+pub fn web_pages_probe(failed, sent, command: bool, changed: Slice[u8], router: u32) -> i64:
+	facets fuel
+	if failed: return -1
+	if sent: return -2
+	if command: return -3
+	for i in 0..<changed.len:
+		if i!=router and changed[i]!=0: return as_i64(i)+1
+	return 0
+
+// Expression 0 is the guard or binding. Expression i+1 initializes
+// slot i. Code headers carry optional resource, mutation and URL handles,
+// followed by the half-open range of ordered slot reads. Slot rows carry
+// a mutation handle and bits for owner, taint, write and router.
+// The low word is 1 + Reason tag (0 is success). The high word carries
+// the payload. Slot kinds 16/17 and 18/19 distinguish the two Slot and
+// Unproved variants without lending a nullable location across the ABI.
+fn web_pages_reason(kind, payload: u32) -> u64:
+	return (as_u64(payload)<<32)|as_u64(kind)
+
+@export_abi
+pub fn web_native_route_prove(headers, reads, slots: Slice[u32], location: bool, edit work: Slice[u32]) -> u64:
+	facets fuel
+	let count=slots.len/2
+	if slots.len%2!=0 or headers.len%5!=0 or headers.len/5!=count+1: return 255
+	if work.len<2 or (work.len-2)/3<count: return 254
+	for i in 0..<count:
+		work[i]=0
+	var depth: u32=0
+	work[count]=0
+	work[count+1]=headers[3]
+	while true:
+		let frame=count+2*depth
+		let code=work[frame]*5
+		let pos=work[frame+1]
+		let end=headers[code+4]
+		if end>reads.len or pos>end: return 255
+		if headers[code]!=0: return web_pages_reason(kind: 1, payload: headers[code])
+		if headers[code+1]!=0: return web_pages_reason(kind: 2, payload: headers[code+1])
+		if pos==end:
+			let input=headers[code+2]
+			if input!=0:
+				if not location: return 19
+				return web_pages_reason(kind: 7, payload: input)
+			if depth==0: return 0
+			depth-=1
+			continue
+		work[frame+1]=pos+1
+		let id=reads[pos]
+		if id>=count: return 255
+		let flags=slots[2*id+1]
+		if (flags&8)!=0: continue
+		let mutation=slots[2*id]
+		if mutation!=0: return web_pages_reason(kind: 2, payload: mutation)
+		if (flags&1)!=0: return web_pages_reason(kind: 16, payload: id)
+		if (flags&2)!=0: return web_pages_reason(kind: 17, payload: id)
+		if (flags&4)!=0:
+			if not location: return 18
+			return web_pages_reason(kind: 6, payload: id)
+		if work[id]!=0: continue
+		work[id]=1
+		depth+=1
+		work[frame+2]=id+1
+		work[frame+3]=headers[(id+1)*5+3]
+	return 0

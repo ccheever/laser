@@ -1,5 +1,10 @@
 vendor/base/text.lsrk
 vendor/base/json.lsrk
+vendor/num/num_records.lsrk
+vendor/num/num_decimal.lsrk
+vendor/num/num_writer.lsrk
+vendor/num/num_digits.lsrk
+vendor/num/num_text.lsrk
 vendor/modes_join.lsrk
 admission.lsrk
 bytes.lsrk

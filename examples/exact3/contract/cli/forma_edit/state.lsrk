@@ -1,0 +1,148 @@
+// Input attributes carry line, column, value line, value start and end,
+// then the offset and length of the full attribute name. Columns are
+// one-based. Zero header means that syntax found no declaring style.
+record CliFeState:
+	found: u32
+	last: u32
+	first_state: u32
+	last_in_block: u32
+	count: u32
+
+fn cli_fe_state_attr(name,state: Slice[u8]) -> bool:
+	return name.len>=2 and name[0]==58 and state.len<=name.len-2 and cli_fe_window(s: name, offset: 1, needle: state) and name[state.len+1]==32
+
+fn cli_fe_state_index(header: u32, names,state,row: Slice[u8], attrs: Slice[u32]) -> CliFeState:
+	facets fuel
+	var r=CliFeState(found: CLI_FE_NONE, last: header, first_state: 0, last_in_block: 0, count: 0)
+	var p: u32=0
+	while p<attrs.len:
+		let lo=attrs[p+5]
+		let n=attrs[p+6]
+		let line=attrs[p]
+		if lo>names.len or n>names.len-lo or line==0:
+			r.last=0
+			return r
+		let name=names.tail(lo).take(n)
+		if line>r.last: r.last=line
+		if r.first_state==0 and cs_state_of(name)!=CLI_FE_NONE:
+			r.first_state=line
+		if cli_fe_state_attr(name:, state:):
+			r.count+=1
+			if line>r.last_in_block: r.last_in_block=line
+			if r.found==CLI_FE_NONE and cli_fe_same(a: name.tail(state.len+2), b: row): r.found=p
+		p+=7
+	return r
+
+fn cli_fe_header(s,state: Slice[u8]) -> bool:
+	let start=cli_fe_trim_left(s:, start: 0, end: s.len)
+	if start==s.len or s[start]!=58 or state.len>s.len-start-1 or not cli_fe_window(s:, offset: start+1, needle: state): return false
+	var j=start+1+state.len
+	if j<s.len and s[j]==58: j+=1
+	j=cli_fe_trim_left(s:, start: j, end: s.len)
+	return j==s.len or (s.len-j>=2 and s.eq_at(j,b"//"))
+
+fn cli_fe_insert_state(text,state,row,value: Slice[u8], header: u32, info: CliFeState, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var start: u32=0
+	var pad: u32=0
+	var row_pad: u32=0
+	var body=false
+	var slate=false
+	var end: u32=0
+	var target=info.last
+	if info.count>0: target=info.last_in_block
+	var line: u32=0
+	let size=cli_fe_body(text)
+	while line<target:
+		line+=1
+		if start>size: return -2
+		end=cli_fe_eol(s: text, start:, end: size)
+		let s=text.tail(start).take(end-start)
+		if line==header:
+			pad=cli_fe_indent(s)+2
+			let right=cli_fe_trim_right(s:, start: 0, end: s.len)
+			slate=right>0 and s[right-1]==58
+		if line>header and not body and cli_fe_section(s)>1:
+			pad=cli_fe_indent(s)
+			body=true
+		if line==info.first_state or line==info.last_in_block: row_pad=cli_fe_indent(s)
+		if line<target and end==size: return -2
+		start=end+1
+	var w=CliFeWriter(n: 0, status: 0)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: text.take(end))
+	if info.count==0:
+		if info.first_state==0: row_pad=pad+2
+		if row_pad<=pad: row_pad=pad+1
+		let _=cli_fe_byte(edit w:, edit dst:, x: 10)
+		let _=cli_fe_spaces(edit w:, edit dst:, pad:)
+		let _=cli_fe_byte(edit w:, edit dst:, x: 58)
+		let _=cli_fe_put(edit w:, edit dst:, bytes: state)
+		if slate:
+			let _=cli_fe_byte(edit w:, edit dst:, x: 58)
+	let _=cli_fe_byte(edit w:, edit dst:, x: 10)
+	let _=cli_fe_spaces(edit w:, edit dst:, pad: row_pad)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: row)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b" = ")
+	let _=cli_fe_put(edit w:, edit dst:, bytes: value)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: text.tail(end))
+	return cli_fe_done(w)
+
+fn cli_fe_change_state(text,state,value: Slice[u8], attrs: Slice[u32], info: CliFeState, setting: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let p=info.found
+	let line=attrs[p]
+	if attrs[p+1]==0 or attrs[p+3]==0 or attrs[p+4]==0: return -2
+	let key=attrs[p+1]-1
+	let body=cli_fe_body(text)
+	var start: u32=0
+	var header=CLI_FE_NONE
+	var after_header: u32=0
+	var i: u32=1
+	while i<line:
+		let end=cli_fe_eol(s: text, start:, end: body)
+		if end==body: return -2
+		if not setting and info.count==1 and cli_fe_header(s: text.tail(start).take(end-start), state:):
+			header=start
+			after_header=end+1
+		start=end+1
+		i+=1
+	let end=cli_fe_eol(s: text, start:, end: body)
+	let s=text.tail(start).take(end-start)
+	var range: FixedArray[u32, 2]=fixed_new()
+	let code=cli_value_range(s:, key:, start: attrs[p+3]-1, end: attrs[p+4]-1, same: attrs[p+2]==line, state: true, edit result: range.as_mut_slice())
+	if code<0: return code
+	let close=range[1]
+	if setting: return cli_edit(text:, value:, start: start+range[0], end: start+close, edit dst:)
+	let after=cli_fe_trim_left(s:, start: close, end: s.len)
+	let alone=cli_fe_trim_left(s:, start: 0, end: s.len)==key and (after==s.len or (s.len-after>=2 and s.eq_at(after,b"//")))
+	if not alone:
+		var j=close
+		while j<s.len and s[j]==32: j+=1
+		return cli_edit(text:, value: b"", start: start+key, end: start+j, edit dst:)
+	if info.count==1 and header==CLI_FE_NONE: return -9
+	var w=CliFeWriter(n: 0, status: 0)
+	if info.count==1:
+		let _=cli_fe_put(edit w:, edit dst:, bytes: text.take(header))
+		let _=cli_fe_put(edit w:, edit dst:, bytes: text.tail(after_header).take(start-after_header))
+	else:
+		let _=cli_fe_put(edit w:, edit dst:, bytes: text.take(start))
+	if end<body:
+		let _=cli_fe_put(edit w:, edit dst:, bytes: text.tail(end+1))
+	else:
+		if body==text.len and w.n>0: w.n-=1
+	return cli_fe_done(w)
+
+@export_abi
+pub fn cli_state_edit(text,names: Slice[u8], attrs: Slice[u32], header: u32, state,row,value: Slice[u8], setting: bool, edit dst: Slice[u8]) -> i64:
+	if attrs.len%7!=0 or base_validate(text)!=as_u64(text.len) or base_validate(names)!=as_u64(names.len): return -2
+	if base_validate(state)!=as_u64(state.len) or base_validate(row)!=as_u64(row.len) or base_validate(value)!=as_u64(value.len): return -2
+	if header==0: return -6
+	if row.len==0: return -7
+	for i in 0..<row.len:
+		let c=row[i]
+		if c!=45 and not cli_fe_alpha(c) and (c<48 or c>57): return -7
+	let info=cli_fe_state_index(header:, names:, state:, row:, attrs:)
+	if info.last==0: return -2
+	if info.found!=CLI_FE_NONE: return cli_fe_change_state(text:, state:, value:, attrs:, info:, setting:, edit dst:)
+	if not setting: return -8
+	return cli_fe_insert_state(text:, state:, row:, value:, header:, info:, edit dst:)

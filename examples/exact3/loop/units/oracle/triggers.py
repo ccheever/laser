@@ -128,9 +128,14 @@ def generator(dest):
 def escape_table(run,path):
     exe=path/'escapes'
     run(['rustc','--edition','2021','-O','oracle/escapes.rs','-o',exe])
-    assert run([exe])==Path('escapes.lsrk').read_text()
-    return dict(command='rustc --edition 2021 -O oracle/escapes.rs -o escapes && ./escapes',
-                scalars=0x110000-0x800)
+    spaces=path/'whitespace.bin'
+    assert run([exe,spaces])==Path('escapes.lsrk').read_text()
+    expected=0x110000-0x800
+    count=int(run(['node','oracle/whitespace.js',path/'units.wasm',spaces]))
+    assert count==expected
+    return dict(command='rustc --edition 2021 -O oracle/escapes.rs -o escapes && ./escapes whitespace.bin',
+                scalars=expected,whitespace=count,
+                whitespace_command='node oracle/whitespace.js units.wasm whitespace.bin')
 
 
 def faults(run,laser,path):

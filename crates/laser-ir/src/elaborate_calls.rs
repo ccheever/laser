@@ -8,6 +8,27 @@ use crate::ir::*;
 use crate::types::*;
 
 impl<'a, 'b> FnElab<'a, 'b> {
+    // @ref LLP 0041#storage-read-indices — an expected type guides literals.
+    // An identifier or call can still have a different type. Preserve a byte
+    // index and its known range without an implicit narrowing conversion.
+    pub(crate) fn read_index(
+        &mut self,
+        arg: Option<&laser_syntax::CallArg>,
+        span: Span,
+        out: &mut Vec<IrStmt>,
+    ) -> PureExpr {
+        let expected = Ty::Scalar(ScalarTy::U32);
+        let Some(arg) = arg else {
+            return PureExpr::Hole { expected, span };
+        };
+        let index = self.lower_expr_to_pure(&arg.value, Some(expected), out);
+        if self.elab.k_imports && index.ty() != Ty::Scalar(ScalarTy::U8) {
+            self.check_type_at(index, expected, || "storage index or extent".into())
+        } else {
+            index
+        }
+    }
+
     pub(crate) fn lower_call_expr(
         &mut self,
         expr: &Expr,
@@ -37,6 +58,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
 
             let base_p = self.storage_receiver(base, out);
+            if self.elab.k_imports
+                && matches!(
+                    base_p,
+                    PureExpr::FieldGet {
+                        ty: Ty::FixedArray { .. },
+                        ..
+                    }
+                )
+            {
+                if field == "len" {
+                    self.elab
+                        .err("LSR0106", span, "use .len without parentheses", None);
+                    return PureExpr::Hole {
+                        expected: Ty::Hole,
+                        span,
+                    };
+                }
+                return self.fixed_field_access(&base_p, field, args, span, out);
+            }
             if field == "eq_at" {
                 return self.lower_byte_window(base_p, args, span, out);
             }
@@ -88,10 +128,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         if req_mut && !writable {
                             self.elab.err("LSR1003", span, "cannot `.tail_mut(...)` on read-only `Slice`", None);
                         }
-                        let off = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let off = self.read_index(args.first(), span, out);
                         let rty = Ty::Slice {
                             elem,
                             writable: req_mut && writable,
@@ -113,10 +150,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         if req_mut && !writable {
                             self.elab.err("LSR1003", span, "cannot `.take_mut(...)` on read-only `Slice`", None);
                         }
-                        let len = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let len = self.read_index(args.first(), span, out);
                         let rty = Ty::Slice {
                             elem,
                             writable: req_mut && writable,
@@ -160,32 +194,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         out.push(IrStmt::FixedAsSlice {
                             dst,
                             array: blid,
+                            field: None,
                             writable: req_mut,
                             span,
                         });
                         return PureExpr::Local(dst, rty, span);
                     }
-                    (Ty::Slice { elem, .. }, "at") => {
-                        let idx = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
-                        let dst = self.fresh_tmp(Ty::Scalar(elem), span);
-                        out.push(IrStmt::SliceLoad {
-                            dst,
-                            slice: blid,
-                            index: idx,
-                            unchecked: false,
-                            site_id: 0,
-                            span,
-                        });
-                        return PureExpr::Local(dst, Ty::Scalar(elem), span);
-                    }
-                    (Ty::FixedArray { elem, .. }, "at") => {
-                        let idx = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                    (Ty::Slice { elem, .. } | Ty::FixedArray { elem, .. }, "at") => {
+                        let idx = self.read_index(args.first(), span, out);
                         let dst = self.fresh_tmp(Ty::Scalar(elem), span);
                         out.push(IrStmt::SliceLoad {
                             dst,
@@ -237,10 +253,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             "read_i32_le" => (4u8, true, Ty::Scalar(ScalarTy::I32)),
                             _ => (8u8, false, Ty::Scalar(ScalarTy::U64)),
                         };
-                        let idx = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let idx = self.read_index(args.first(), span, out);
                         let dst = self.fresh_tmp(rty, span);
                         out.push(IrStmt::SliceReadLe {
                             dst,
@@ -260,6 +273,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         out.push(IrStmt::FixedAsSlice {
                             dst,
                             array: blid,
+                            field: None,
                             writable: false,
                             span,
                         });
@@ -365,10 +379,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             "read_i32_le" => (4u8, true, Ty::Scalar(ScalarTy::I32)),
                             _ => (8u8, false, Ty::Scalar(ScalarTy::U64)),
                         };
-                        let idx = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let idx = self.read_index(args.first(), span, out);
                         let dst = self.fresh_tmp(rty, span);
                         out.push(IrStmt::SliceReadLe {
                             dst,
@@ -491,10 +502,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
                     }
                     (Ty::Arena(rid), "get" | "at") => {
-                        let idx = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let idx = self.read_index(args.first(), span, out);
                         let dst = self.fresh_tmp(Ty::Record(rid), span);
                         out.push(IrStmt::ArenaGet {
                             dst,
@@ -507,10 +515,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         return PureExpr::Local(dst, Ty::Record(rid), span);
                     }
                     (Ty::ArenaScalar(sc), "get" | "at") => {
-                        let idx = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let idx = self.read_index(args.first(), span, out);
                         let dst = self.fresh_tmp(Ty::Scalar(sc), span);
                         out.push(IrStmt::ArenaGet {
                             dst,
@@ -584,10 +589,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
                     }
                     (Ty::ArenaHandle(rid), "get" | "at") => {
-                        let idx = args
-                            .first()
-                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let idx = self.read_index(args.first(), span, out);
                         let dst = self.fresh_tmp(Ty::Handle(rid), span);
                         out.push(IrStmt::ArenaGet {
                             dst,
@@ -745,12 +747,17 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 self.elab.used_imports.insert(name.clone());
                 return self.lower_constructor(Ty::Record(rid), None, args, span, out);
             }
-            if let Some(&cid) = self.elab.fn_by_name.get(name) {
-                self.check_named_arg_rule(name, cid, args, span);
+            let resolved = match self.local_call(name, args, span) {
+                Ok(call) => call,
+                Err(()) => return PureExpr::Hole { expected: Ty::Hole, span },
+            };
+            if let Some((cid, skip)) = resolved {
                 let sig_params = self.elab.fn_sigs[cid.0 as usize].params.clone();
                 let sig_ret = self.elab.fn_sigs[cid.0 as usize].ret_ty;
                 let mut cargs = Vec::new();
-                for (i, a) in args.iter().enumerate() {
+                let runtime = args.iter().enumerate()
+                    .filter_map(|(j, arg)| (Some(j) != skip).then_some(arg));
+                for (i, a) in runtime.enumerate() {
                     let exp = sig_params.get(i).map(|p| p.2);
                     let mode = a.mode.or_else(|| sig_params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
                     let boundary = out.len();
@@ -1032,7 +1039,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     (16u8, Ty::V128U8)
                 };
                 let sl = self.lower_expr_to_pure(&args[0].value, None, out);
-                let off = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let off = self.read_index(args.get(1), span, out);
                 let slid = match sl {
                     PureExpr::Local(l, _, _) => l,
                     _ => LocalId(0),

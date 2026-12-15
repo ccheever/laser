@@ -57,3 +57,12 @@ pub fn cl_layers(rows: Slice[u32], text: Slice[u8], edit animations: Slice[u32])
 			count+=1
 			mask=mask|8
 	return (as_u64(count)<<32)|as_u64(mask)
+
+// A filter's discriminant and its unmodified f32 payload are borrowed
+// from the parsed list. Preserve signed zero. Reject NaN and infinities.
+@export_abi
+pub fn cl_blur(count: u32, blur: bool, radius: u32) -> u64:
+	if count==0: return 0
+	if count!=1 or not blur: return 4294967296
+	if radius>0x42800000 and radius!=0x80000000: return 4294967296
+	return as_u64(radius)

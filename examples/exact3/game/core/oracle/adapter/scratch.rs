@@ -118,3 +118,13 @@ impl World {
         result
     }
 }
+
+#[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+#[cold]
+fn scratch_busy(name: &'static str) -> ! {
+    let mut dst = vec![0; name.len() + 57];
+    let n = crate::gc::gc_scratch_busy(name.as_bytes(), &mut dst).unwrap();
+    assert_eq!(n as usize, dst.len());
+    let reason = String::from_utf8(dst).unwrap();
+    panic!("{reason}")
+}

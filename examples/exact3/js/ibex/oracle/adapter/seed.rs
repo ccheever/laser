@@ -4,7 +4,7 @@ fn ibx_agent(seed: u64, turn: bool) -> [u32; 33] {
     state
 }
 fn ibx_prelude_cb(st: &Rc<RefCell<CallHostState>>, i: usize) -> CapCallback {
-    match crate::k::ibx_prelude(i as u32, false).unwrap() {
+    match crate::k::ibx_prelude(u32::try_from(i).expect("fixed prelude index"), false).unwrap() {
         1 => make_console_cb(st.clone(), "log"),
         2 => make_console_cb(st.clone(), "info"),
         3 => make_console_cb(st.clone(), "warn"),

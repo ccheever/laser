@@ -203,3 +203,11 @@ pub fn web_viewport_list_emit(op, flags, id: u32, source, extra: Slice[u8], edit
 		if (flags&1)==0:
 			p=web_viewport_hook(edit dst:,p:,anchor: b"turn.error=error;}return verdict;}",replacement: b"turn.error=error;}viewportEnd();return verdict;}")
 	return p
+
+// The caller can retain the original bytes without requesting any bindings.
+// A flat scope needs a name from the census before the final call is written.
+@export_abi
+pub fn web_viewport_region_action(retained, flat: bool) -> u32:
+	if not retained: return 0
+	if flat: return 2
+	return 1

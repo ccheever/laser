@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+expr_analysis.lsrk	28	1	<	<=	refused	0	for i in 0..<ops.len/3:
+expr_analysis.lsrk	34	1	op==37	false	refused	11	if op==37: depth+=1
+expr_analysis.lsrk	40	1	read or end!=0	true	refused	11	if read or end!=0: return true
+expr_analysis.lsrk	61	1	==	!=	refused	5	return op==1 or op==3 or op==5 or op==30 or (op>=21 and op<=27)
+expr_analysis.lsrk	80	1	==	!=	refused	13	if visit==0: continue
+expr_analysis.lsrk	84	1	yes!=0 or no!=0	false	refused	9	if yes!=0 or no!=0:
+expr_analysis.lsrk	99	1	true	false	refused	15	if cmp==0: duplicate=true
+expr_analysis.lsrk	105	1	>	>=	refused	9	while k>j:

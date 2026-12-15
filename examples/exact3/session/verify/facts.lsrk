@@ -1,0 +1,360 @@
+// Constants are emitted into the adapter by the build. They are also
+// read directly by K when explaining the route assumption.
+const VFY_PARAMETER: Slice[u8]=b"1"
+const VFY_UNMATCHED: Slice[u8]=b"/no-declared-route"
+
+// Order of evidence, counterexample replay, controls and route facts.
+// Control job: count, unread count, first unread state, offending state,
+// offending control. The three indices are one-based, zero means absent.
+@export_abi
+pub fn vfy_fact(edit job: Slice[u64],op: u32,a,b: bool,n,m: u64,x,y: Slice[u8]) -> u32:
+  if job.len<5: return 0
+  if op==0:
+    if n<6: return as_u32(n)+1
+    return 0
+  if op==1:
+    if a and b: return 2
+    return 1
+  if op==2:
+    if a:
+      if n==0: return 3
+      job[0]=n-1
+    else: job[0]=n
+    return 1
+  if op==3:
+    if a: return 4
+    return 5
+  if op==4:
+    if a:
+      if b: return 6
+      return 7
+    if b: return 8
+    return 9
+  if op==5:
+    if a:
+      job[1]+=1
+      if job[2]==0: job[2]=n+1
+    return 1
+  if op==6:
+    job[0]+=1
+    if job[3]!=0: return 1
+    var bad=vfy_same(a: y,b: b"none") or vfy_same(a: y,b: b"absent")
+    var empty=true
+    var i: u32=0
+    for c in 0..<x.len:
+      if i>=x.len: break
+      let ch=base_scalar(s: x,at: i)
+      if as_u32(ch)==0xffffffff: return 0
+      if not base_whitespace(x: as_u32(ch)):
+        empty=false
+        break
+      i=as_u32(ch>>32)
+    if bad or empty:
+      job[3]=n+1
+      job[4]=m+1
+    return 1
+  if op==7:
+    if job[3]!=0:
+      if job[2]!=0: return 10
+      return 11
+    if job[2]!=0: return 12
+    return 13
+  if op==8:
+    if a and n==m: return 1
+    return 2
+  if op==9:
+    if n==0:
+      if a: return 14
+      return 15
+    if not b: return 16
+    return 17
+  if op==10:
+    if a: return 18
+    return 19
+  if op==11:
+    if vfy_same(a: x,b: y): return 1
+    return 2
+  return 0
+
+// Aggregate per-entry termination proofs. The largest row and step
+// bounds use max, other fields add. A mismatch always creates a warning.
+@export_abi
+pub fn vfy_termination(edit totals: Slice[u64],op: u32,flag: bool,n,m: u64,kind: Slice[u8],values: Slice[u64]) -> u32:
+  if totals.len<6: return 0
+  if op==0:
+    if flag: return 2
+    return 1
+  if op==1:
+    if values.len<6: return 0
+    for i in 0..<6:
+      if i==1 or i==4:
+        if values[i]>totals[i]: totals[i]=values[i]
+      else: totals[i]+=values[i]
+    if vfy_same(a: kind,b: b"main"): return 3
+    return 4
+  if op==2:
+    if n!=m: return 5
+    return 1
+  if op==3:
+    if n!=0: return 6
+    return 1
+  if op==4:
+    if n!=0: return 7
+    if totals[5]==0: return 8
+    return 9
+  return 0
+
+@export_abi
+pub fn vfy_fact_text(op: u32,job: Slice[u64],x,y,z,u: Slice[u8],n,m: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if job.len<6: return 0
+  if op==60:
+    p=vfy_decimal(edit dst:,at: 0,value: n/1000)
+    p=vfy_append(edit dst:,at: p,data: b",")
+    let r=n%1000
+    if r<100: p=vfy_append(edit dst:,at: p,data: b"0")
+    if r<10: p=vfy_append(edit dst:,at: p,data: b"0")
+    return vfy_decimal(edit dst:,at: p,value: r)
+  if op==61: return ks_debug_str(edit dst:,pos: 0,value: x)
+  if op==1:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"; ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"\n")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: b"the hostless engine's runner is the one a host runs (LLP 1172.024 §1.2 item 3)")
+    return p
+  if op==5:
+    p=vfy_append(edit dst:,at: p,data: b"a turn refused by name is not a runtime error: the closed list of refusals a source declares (LLP 1172.024 step 3) does not exist yet")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"no input the walk tried panicked the engine (")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" inputs over ")
+    p=vfy_decimal(edit dst:,at: p,value: m)
+    p=vfy_append(edit dst:,at: p,data: b" states)")
+    return p
+  if op==7:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"; ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" were refused by name, first `")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b"`: ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    return p
+  if op==8:
+    p=vfy_append(edit dst:,at: p,data: b"the engine panicked on ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" input sequences, first on `")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"`: ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"a counterexample that replays (the panic is at launch)")
+    return p
+  if op==10:
+    p=vfy_append(edit dst:,at: p,data: b"a counterexample that replays (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==11:
+    p=vfy_append(edit dst:,at: p,data: b"the scene's names and roles are what each host's accessibility tree exposes (V8; not device-qualified)")
+    return p
+  if op==12:
+    p=vfy_append(edit dst:,at: p,data: b"a scene for every reached state (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", at ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==13:
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" of ")
+    p=vfy_decimal(edit dst:,at: p,value: m)
+    p=vfy_append(edit dst:,at: p,data: b" states have no scene the walk can read")
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: b"; ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" of ")
+    p=vfy_decimal(edit dst:,at: p,value: m)
+    p=vfy_append(edit dst:,at: p,data: b" states have no scene the walk can read, first at ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" (")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==15:
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" controls across ")
+    p=vfy_decimal(edit dst:,at: p,value: m)
+    p=vfy_append(edit dst:,at: p,data: b" states each have a role and a non-empty name; the compiler refuses a control with no name it can see (LLP 1172.024 V11), so what the walk adds is each name bound to state, read in the states it reached")
+    return p
+  if op==16:
+    p=vfy_append(edit dst:,at: p,data: b"node ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b") at ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b" has the name ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    p=vfy_append(edit dst:,at: p,data: u)
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: b"each route parameter takes the value `")
+    p=vfy_append(edit dst:,at: p,data: VFY_PARAMETER)
+    p=vfy_append(edit dst:,at: p,data: b"`")
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: b"the scene's entry at a state's URL names the route on top of the selected stack")
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" by `")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b"`")
+    return p
+  if op==20:
+    p=vfy_append(edit dst:,at: p,data: b"every declared route is reached: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==21:
+    p=vfy_append(edit dst:,at: p,data: b"the active scene at every reached state")
+    return p
+  if op==22:
+    p=vfy_append(edit dst:,at: p,data: b"not reached from its URL or from launch within the bound: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==23:
+    p=vfy_append(edit dst:,at: p,data: b"it reached no state")
+    return p
+  if op==24:
+    p=vfy_append(edit dst:,at: p,data: b"a counterexample that replays (opening `")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"` is refused: ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==25:
+    p=vfy_append(edit dst:,at: p,data: b"a scene at `")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"` the walk can read (")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==26:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"; `")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b"` opens ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    p=vfy_append(edit dst:,at: p,data: b" instead")
+    return p
+  if op==27:
+    p=vfy_append(edit dst:,at: p,data: b"no route")
+    return p
+  if op==28:
+    p=vfy_append(edit dst:,at: p,data: b"main entry `app`")
+    return p
+  if op==29:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" `")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b"`")
+    return p
+  if op==30:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b"/")
+    p=vfy_decimal(edit dst:,at: p,value: m)
+    return p
+  if op==31:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b": Incomplete analysis of ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    p=vfy_append(edit dst:,at: p,data: b" (")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" of ")
+    p=vfy_decimal(edit dst:,at: p,value: m)
+    p=vfy_append(edit dst:,at: p,data: b" visited). This is a fault in the analysis, not in the app. Report this coverage mismatch with the entry and counts.")
+    return p
+  if op==32:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==33:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b":")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==34:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    return p
+  if op==35:
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==36:
+    p=vfy_append(edit dst:,at: p,data: b"Entries checked by kind (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"). Bodies visited / in plan:\n")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==37:
+    p=vfy_append(edit dst:,at: p,data: b"The runner refuses an evaluation that exceeds ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" list steps. ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==38:
+    p=vfy_append(edit dst:,at: p,data: b"Constants and inferred cardinalities supply the bounds.")
+    return p
+  if op==39:
+    p=vfy_append(edit dst:,at: p,data: b"Bounds use constants and inferred cardinalities, including declared list maxima (")
+    p=vfy_decimal(edit dst:,at: p,value: job[5])
+    p=vfy_append(edit dst:,at: p,data: b" across the plans).")
+    return p
+  if op==40:
+    p=vfy_append(edit dst:,at: p,data: b"The compiler bounded ")
+    p=vfy_decimal(edit dst:,at: p,value: job[0])
+    p=vfy_append(edit dst:,at: p,data: b" render loops (up to ")
+    p=vfy_decimal(edit dst:,at: p,value: job[1])
+    p=vfy_append(edit dst:,at: p,data: b" instances of any loop per render) and ")
+    p=vfy_decimal(edit dst:,at: p,value: job[2])
+    p=vfy_append(edit dst:,at: p,data: b" list iteration instructions across ")
+    p=vfy_decimal(edit dst:,at: p,value: job[3])
+    p=vfy_append(edit dst:,at: p,data: b" list-step evaluation sites (up to ")
+    p=vfy_decimal(edit dst:,at: p,value: job[4])
+    p=vfy_append(edit dst:,at: p,data: b" steps per evaluation, within the runner's ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"-step limit). ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    return p
+  if op==41:
+    p=vfy_append(edit dst:,at: p,data: b"all values admitted by these plans (LLP 1172.024 V4)")
+    return p
+  return 0

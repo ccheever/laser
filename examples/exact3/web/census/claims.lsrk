@@ -1,0 +1,18 @@
+
+// Consume the facts owner's node pairs, region rows and arm map. The
+// low bit selects view nodes for admission. Bit 1 requests a build record
+// for each unomitted binding and handler, including dead length arms.
+@export_abi
+pub fn web_census_claims(nodes,regions,arms: Slice[u32], dead: Slice[u8], edit flags: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let count=nodes.len/2
+	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+	if flags.len<count: return -1
+	for i in 0..<count:
+		if dead[i]>1: return -3
+		let baked=web_plan_baked_path(parent: nodes[2*i],arm: nodes[2*i+1],nodes:,regions:,arms:)
+		var mask: u8=0
+		if baked: mask=1
+		if web_census_dead(baked:,dead_length: dead[i]==1,omitted: false): mask=mask|2
+		flags[i]=mask
+	return as_i64(count)

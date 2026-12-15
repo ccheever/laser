@@ -11,6 +11,7 @@ use exact_plan::{BindingKind, EventKind, Plan};
 use exact_schema::{NodeType, PropId};
 include!("at_link_types.in");
 include!("at_links.in");
+include!("at_origin.in");
 include!("at_registry_types.in");
 include!("at_registry.in");
 include!("at_access_cases.in");

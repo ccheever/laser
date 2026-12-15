@@ -52,3 +52,152 @@ pub fn web_events_shortcuts_used(props: Slice[u32]) -> bool:
 	for i in 0..<props.len:
 		if props[i]==48: return true
 	return false
+
+// Policy input is a pre-existing manifest Value. Check every span
+// before borrowing a field or resolving a sequence index.
+fn web_events_table(data: Slice[u8], rows: Slice[u32]) -> bool:
+	facets fuel
+	if rows.len<5 or rows.len%5!=0: return false
+	if rows[1]!=rows.len: return false
+	for i in 0..<rows.len/5:
+		let at=i*5
+		let end=rows[at+1]
+		if rows[at]>7 or end<=at or end>rows.len or end%5!=0: return false
+		if web_events_spans(data:, start: rows[at+2], middle: rows[at+3], end: rows[at+4])!=0: return false
+	return true
+
+fn web_events_policy_expected(reason: i64, edit dst: Slice[u8], edit pos: i64) -> bool:
+	facets fuel
+	if reason==-4: return web_events_put(edit dst:, edit pos:, s: b"a boolean")
+	if reason==-5: return web_events_put(edit dst:, edit pos:, s: b"string or map")
+	if reason==-7: return web_events_put(edit dst:, edit pos:, s: b"u16")
+	if reason==-8: return web_events_put(edit dst:, edit pos:, s: b"a sequence")
+	if reason==-9: return web_events_put(edit dst:, edit pos:, s: b"a string")
+	if reason==-10: return web_events_put(edit dst:, edit pos:, s: b"unit")
+	return web_events_put(edit dst:, edit pos:, s: b"struct Policy")
+
+fn web_events_invalid(reason: i64, tag: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: i64=0
+	if reason==-6:
+		let _=web_events_put(edit dst:, edit pos:, s: b"unknown variant `")
+		let _=web_events_put(edit dst:, edit pos:, s: text)
+		let _=web_events_put(edit dst:, edit pos:, s: b"`, expected `above` or `below`")
+		return pos
+	if reason==-7 and (tag==2 or tag==6):
+		let _=web_events_put(edit dst:, edit pos:, s: b"invalid value: ")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"invalid type: ")
+	if tag==0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"null")
+	else if tag==3:
+		let _=web_events_put(edit dst:, edit pos:, s: b"string ")
+		let _=web_events_debug(text:, edit dst:, edit pos:)
+	else if tag==4:
+		let _=web_events_put(edit dst:, edit pos:, s: b"sequence")
+	else if tag==5:
+		let _=web_events_put(edit dst:, edit pos:, s: b"map")
+	else:
+		if tag==1:
+			let _=web_events_put(edit dst:, edit pos:, s: b"boolean `")
+		else if tag==7:
+			let _=web_events_put(edit dst:, edit pos:, s: b"floating point `")
+		else:
+			let _=web_events_put(edit dst:, edit pos:, s: b"integer `")
+		let _=web_events_put(edit dst:, edit pos:, s: text)
+		let _=web_events_put(edit dst:, edit pos:, s: b"`")
+	let _=web_events_put(edit dst:, edit pos:, s: b", expected ")
+	let _=web_events_policy_expected(reason:, edit dst:, edit pos:)
+	return pos
+
+fn web_events_policy_unknown(tooltip: u32, key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"unknown field `")
+	let _=web_events_put(edit dst:, edit pos:, s: key)
+	if tooltip==0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"`, expected one of `in_editors`, `repeat`, `when_hidden`")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"`, expected one of `dismiss_on_keydown`, `placement`, `viewport_inset`, `show_shortcuts`, `focus_delay_ms`, `hover_delay_ms`, `pointer_center_max_width`, `follow_on_resize`")
+	return pos
+
+fn web_events_policy_number(tag: u32, text: Slice[u8]) -> u64:
+	facets fuel
+	if tag==1: return as_u64(text.len==4 and text.eq_at(0,b"true"))
+	if tag!=2: return 0
+	var n: u64=0
+	for i in 0..<text.len:
+		let c=text[i]
+		if c<48 or c>57 or n>65535: return 65536
+		n=n*10+as_u64(c-48)
+	return n
+
+// Return zero on success. A positive length is the exact error body.
+// Shortcut slots refer to the field rows in the same immutable table.
+@export_abi
+pub fn web_events_policy(tooltip: u32, data: Slice[u8], rows: Slice[u32], edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<8: return -1
+	if tooltip>1 or not web_events_table(data:, rows:): return -3
+	for i in 0..<8: state[i]=0
+	var limit: u32=3
+	if tooltip!=0:
+		limit=8
+		state[4]=180
+		state[5]=380
+	let root=rows[0]
+	if root!=4 and root!=5:
+		return web_events_invalid(reason: -11, tag: root, text: data.tail(rows[3]).take(rows[4]-rows[3]), edit dst:)
+	var at: u32=5
+	var ordinal: u32=0
+	while at<rows.len:
+		let next=rows[at+1]
+		let start=rows[at+2]
+		let mid=rows[at+3]
+		let end=rows[at+4]
+		let name=data.tail(start).take(mid-start)
+		let text=data.tail(mid).take(end-mid)
+		let tag=rows[at]
+		ordinal+=1
+		var field=ordinal
+		if root==5:
+			field=web_events_policy_field(tooltip:, name:)
+			if field==0: return web_events_policy_unknown(tooltip:, key: name, edit dst:)
+		if field>limit:
+			var size: u32=ordinal
+			var rest=next
+			while rest<rows.len:
+				size+=1
+				rest=rows[rest+1]
+			var pos: i64=0
+			let _=web_events_put(edit dst:, edit pos:, s: b"invalid length ")
+			let _=web_events_dec(n: size, edit dst:, edit pos:)
+			let _=web_events_put(edit dst:, edit pos:, s: b", expected fewer elements in array")
+			return pos
+		if tooltip==0:
+			let slot=web_events_shortcuts_read(field:, tag:, element: 0)
+			if slot<0: return web_events_invalid(reason: slot, tag:, text:, edit dst:)
+			var child=at+5
+			while child<next:
+				let item=rows[child]
+				let read=web_events_shortcuts_read(field:, tag: item, element: 1)
+				if read<0:
+					let begin=rows[child+3]
+					return web_events_invalid(reason: read, tag: item, text: data.tail(begin).take(rows[child+4]-begin), edit dst:)
+				child=rows[child+1]
+			state[as_u32(slot)]=at
+		else if field==2 and tag==5:
+			if next-at!=10: return web_events_copy(s: b"invalid value: map, expected map with a single key", edit dst:)
+			let key=data.tail(rows[at+7]).take(rows[at+8]-rows[at+7])
+			let read=web_events_tooltip_read(field:, tag: 3, value: 0, text: key)
+			if read<0: return web_events_invalid(reason: read, tag: 3, text: key, edit dst:)
+			if rows[at+5]!=0:
+				let begin=rows[at+8]
+				return web_events_invalid(reason: -10, tag: rows[at+5], text: data.tail(begin).take(rows[at+9]-begin), edit dst:)
+			state[1]=as_u32(read)
+		else:
+			let read=web_events_tooltip_read(field:, tag:, value: web_events_policy_number(tag:, text:), text:)
+			if read<0: return web_events_invalid(reason: read, tag:, text:, edit dst:)
+			state[field-1]=as_u32(read)
+		at=next
+	return 0

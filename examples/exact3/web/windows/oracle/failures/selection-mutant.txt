@@ -1,0 +1,4 @@
+Testing selection.lsrk
+kmutate: selection.lsrk: 554 possible faults, trying 1; unchanged copy passed in 169 s
+kmutate: selection.lsrk: 1 seeded, 0 refused, 0 timed out, 1 SURVIVED
+  SURVIVED selection.lsrk:30  `!=` -> `==`   return (mask&12)!=0

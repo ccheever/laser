@@ -55,3 +55,15 @@ pub fn test_cli_enum_windows() -> bool:
 	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"Blue\x00red")!=6: return false
 	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"\xff\x00")!=6: return false
 	return cli_validate_typed_param(raw: b"ree",kind: 4,variants: b"Blue\x00red\x00")==13
+
+// A malformed lease can change even the leading slash of a stored
+// key. It must not be reported as a duplicate of the original path.
+pub fn test_cli_page_first_byte() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32,512]=fixed_new()
+	if not cli_page_begin(edit h: h.as_mut_slice()): return false
+	let first=h[5]
+	if not cli_check_page(mode: 2,owner: 7,pattern: b"/p/:slug",raw: b"ek",url: b"/p/ek",key: b"/p/ek",other: 0,status: 0,edit h: h.as_mut_slice()): return false
+	if h[first+4]!=47: return false
+	h[first+4]=46
+	return cli_check_page(mode: 2,owner: 7,pattern: b"/p/:slug",raw: b"ek",url: b"/p/ek",key: b"/p/ek",other: 0,status: 0,edit h: h.as_mut_slice())

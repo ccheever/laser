@@ -50,7 +50,7 @@ suites = {
 
 
 def probe(group):
-    files = ['replay','vectors','private','pending_cases','admissions']
+    files = ['replay','vectors','private','pending_cases','admissions','corpus']
     inputs = [root/'oracle'/(f+'.lsrk') for f in files]
     inputs += sorted((root/'oracle').glob('*_limits.lsrk'))
     src = library()+''.join(p.read_text() for p in inputs)

@@ -61,3 +61,14 @@ def decode(tables):
     projection.append('Ok(Plan{kernel_schema_digest,compiler_identity,app_id,router,locale,format,snapshot_entry,surface,snapshot_refresh,strings,code,data,'+','.join(names)+'})')
     body=Path(__file__).with_name('decode.rs').read_text()
     return body.replace('// PROJECT_ROWS','\n'.join(projection))
+
+def presence(tables):
+    project='fn presence(p:&Plan)->Vec<u8>{ let mut v=vec!['
+    project+=''.join('p.'+key+'.is_some() as u8,' for key in ['router','locale','format','snapshot_refresh'])+'];\n'
+    for t in tables:
+        opts=[f['name'] for f in t['fields'] if f['codec'].startswith('opt:')]
+        if opts:
+            project+='for r in p.'+t['name']+'.iter(){'
+            project+=''.join('v.push(r.'+key+'.is_some() as u8);' for key in opts)+'}\n'
+    project+='v}\n'
+    return project

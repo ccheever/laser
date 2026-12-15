@@ -54,7 +54,30 @@ fn evaluate<'a>(
 }
 
 pub(crate) fn constant(e: &Expr, fns: &[FnDecl]) -> Option<String> {
-    evaluate(e, &|name| fns.iter().find(|f| f.name == name).map(|f| (f, &f.body)), 0).string()
+    // Keep declaration order, including repeated names. Avoid packing
+    // the table when the expression contains no function reference.
+    let names = std::cell::OnceCell::<Vec<u8>>::new();
+    let lookup = |name: &str| {
+        let keys = names.get_or_init(|| {
+            let mut keys = Vec::new();
+            for decl in fns {
+                keys.extend(u32::try_from(decl.name.len()).unwrap().to_le_bytes());
+                keys.extend(decl.name.as_bytes());
+            }
+            keys
+        });
+        let index = cl_ffi::cl_styles_class_find(keys, name.as_bytes()).unwrap();
+        crate::tags::record("fold_find");
+        match index {
+            0 => None,
+            u32::MAX => panic!("invalid function names"),
+            n => {
+                let decl = &fns[(n - 1) as usize];
+                Some((decl, &decl.body))
+            }
+        }
+    };
+    evaluate(e, &lookup, 0).string()
 }
 
 pub(crate) fn constant_template<'a>(

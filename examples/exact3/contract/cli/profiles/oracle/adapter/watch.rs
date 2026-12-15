@@ -1,6 +1,6 @@
 //! Watch admission through the K profile library.
 use crate::manifest::WatchEntry;
-use crate::{profile_view::View, CompileError};
+use crate::{CompileError, profile_view::View};
 use contract_lower::CaptureSites;
 use contract_syntax::File;
 use exact_kernel_style::{PropId, StyleId};
@@ -51,7 +51,14 @@ fn drive(
     mut graph: Option<(File, crate::sources::Sources)>,
 ) -> ResultWithSites {
     let loaded = graph.is_some() as u32;
-    let path = app.join(&entry.source);
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let paths = crate::profile_view::loan(|dst| {
+        cli_k::cli_watch_paths(app.as_os_str().as_bytes(), entry.source.as_bytes(), dst).unwrap()
+    });
+    let split = 4 + crate::profile_view::word(&paths);
+    let path = Path::new(OsStr::from_bytes(&paths[4..split])).to_owned();
+    let manifest = Path::new(OsStr::from_bytes(&paths[split..]));
     let mut source = None;
     let mut root = None;
     let mut result = None;
@@ -74,7 +81,7 @@ fn drive(
         let completion = (|| -> Result<(), Vec<CompileError>> {
             match request[3] {
                 21 => source = Some(crate::read_source(&path).map_err(|e| vec![e])?),
-                22 => root = Some(crate::app_root(&app.join("app.json"))?),
+                22 => root = Some(crate::app_root(manifest)?),
                 23 => {
                     graph = Some(crate::sources::load(
                         &path,
@@ -98,7 +105,7 @@ fn drive(
                         errors
                             .into_iter()
                             .map(|mut e| {
-                                if e.id == "watch-component" {
+                                if cli_k::cli_watch_origin(&v.data, e.id.as_bytes()).unwrap() == 3 {
                                     e.file = Some(path.clone().into_boxed_path());
                                     e
                                 } else {
@@ -110,8 +117,20 @@ fn drive(
                 }
                 25 => {
                     let (file, sources) = graph.take().unwrap();
-                    let c = capture.unwrap_or(CaptureSites::None);
-                    assert_eq!(request[4], capture_id(c));
+                    let c = match request[4] {
+                        0 => CaptureSites::None,
+                        1 => CaptureSites::Mapped,
+                        2 => CaptureSites::WithOmissions,
+                        3 => CaptureSites::Admission,
+                        4 => CaptureSites::Verification,
+                        5 => CaptureSites::Selection,
+                        b @ (6 | 7) => CaptureSites::Publication { omissions: b == 7 },
+                        _ => unreachable!(),
+                    };
+                    let profile = match request[6] {
+                        1 => contract_lower::Profile::Web,
+                        _ => unreachable!(),
+                    };
                     result = Some(crate::compile_loaded(
                         &path,
                         root.as_ref().unwrap(),
@@ -119,7 +138,7 @@ fn drive(
                         sources,
                         c,
                         request[5] != 0,
-                        contract_lower::Profile::Web,
+                        profile,
                         None,
                     )?);
                 }

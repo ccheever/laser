@@ -19,9 +19,16 @@ fn field(plan:&exact_plan::Plan,row:&exact_plan::ResourcesRow)->Option<usize>{
 pub(crate) fn subscriber(plan:&Plan,reads:&Reads)->Option<String>{
     use exact_plan_analysis::viewport_reads::Constant;
     let media=reads.media_for("pointer");
-    let used=POINTERS.map(|p|media.as_ref().is_none_or(|values|values.iter().any(|v|
-        matches!(&v.constant,Constant::Str(s) if s==p.keyword()))));
-    let f=flags(&[reads.reads("pointer"),declared(plan)])|(flags(&used)<<2);
+    let mut text=String::new();
+    let mut ends=Vec::new();
+    for v in media.iter().flatten() {
+        if let Constant::Str(s)=&v.constant {
+            text.push_str(s);
+            ends.push(text.len() as u32);
+        }
+    }
+    let used=k::web_viewport_keywords(media.is_none(),text.as_bytes(),&ends).unwrap();
+    let f=flags(&[reads.reads("pointer"),declared(plan)])|(u32::try_from(used).unwrap()<<2);
     let text=emit(19,f,0,"","",&[], || Ok(reference_subscriber(plan,reads).unwrap_or_default())).unwrap();
     (!text.is_empty()).then_some(text)
 }
@@ -53,13 +60,15 @@ fn visibility_plan(plan:&Plan, inputs:&Inputs, sheet:&mut Sheet)->Vec<(usize,Opt
     }
     let mut nodes=Vec::new();
     for node in plan.nodes.iter(){
-        let mut hazard=flags(&[!node.handlers.is_empty(),node.surface.is_some(),
-            !matches!(NodeType::from_wire(node.node_type),Some(NodeType::View|NodeType::Text))]);
-        for id in node.bindings.iter(){
+        let kind=NodeType::from_wire(node.node_type);
+        let node_flags=flags(&[!node.handlers.is_empty(),node.surface.is_some(),
+            kind==Some(NodeType::View),kind==Some(NodeType::Text)]);
+        let bindings=node.bindings.iter().map(|id|{
             let b=plan.binding(id);
-            hazard|=flags(&[b.kind==BindingKind::Prop && b.id==PropId::Id as u16,
-                !sheet.binding(id.0) && !exact_plan::bytecode::is_literal(plan,plan.code(b.expr))])<<3;
-        }
+            flags(&[b.kind==BindingKind::Prop,b.id==PropId::Id as u16,
+                sheet.binding(id.0),exact_plan::bytecode::is_literal(plan,plan.code(b.expr))]) as u8
+        }).collect::<Vec<_>>();
+        let hazard=(!k::web_viewport_passive(node_flags,&bindings).unwrap()) as u32;
         nodes.extend([node.arm.map_or(0,|a|a.0+1),node.parent.map_or(0,|a|a.0+1),hazard]);
     }
     let mut regions=Vec::new();

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+wake.lsrk	3	3	1	0	refused	63	const SES_C_TELL: u32=1
+wake.lsrk	4	3	2	3	refused	59	const SES_C_ARMED: u32=2
+wake.lsrk	4	3	2	1	refused	79	const SES_C_ARMED: u32=2
+wake.lsrk	5	3	4	5	SURVIVED	59	const SES_C_POSTED: u32=4
+wake.lsrk	5	3	4	3	refused	82	const SES_C_POSTED: u32=4
+wake.lsrk	7	3	16	15	refused	45	const SES_C_NOTIFY: u32=16
+wake.lsrk	7	3	16	17	SURVIVED	83	const SES_C_NOTIFY: u32=16
+wake.lsrk	11	1	==	!=	refused	36	if op==0:
+wake.lsrk	11	1	op==0	true	refused	39	if op==0:
+wake.lsrk	11	1	op==0	false	refused	32	if op==0:
+wake.lsrk	11	3	0	1	refused	89	if op==0:
+wake.lsrk	12	1	signal	false	refused	33	if signal: return SES_C_OWNED|SES_C_TELL
+wake.lsrk	12	1	signal	true	refused	39	if signal: return SES_C_OWNED|SES_C_TELL
+wake.lsrk	12	2	|	&	refused	109	if signal: return SES_C_OWNED|SES_C_TELL
+wake.lsrk	14	2	&	|	refused	87	var state=flags&15
+wake.lsrk	14	3	15	16	refused	64	var state=flags&15
+wake.lsrk	15	1	op==1	true	refused	31	if op==1:
+wake.lsrk	15	1	op==1	false	refused	33	if op==1:
+wake.lsrk	15	1	==	!=	refused	53	if op==1:
+wake.lsrk	15	3	1	0	refused	77	if op==1:
+wake.lsrk	16	2	&	|	refused	61	state=state&13
+wake.lsrk	16	3	13	12	refused	64	state=state&13
+wake.lsrk	16	3	13	14	refused	85	state=state&13
+wake.lsrk	17	1	signal	false	refused	28	if signal: state=state&11
+wake.lsrk	17	1	signal	true	refused	34	if signal: state=state&11
+wake.lsrk	17	2	&	|	refused	58	if signal: state=state&11
+wake.lsrk	17	3	11	10	refused	69	if signal: state=state&11
+wake.lsrk	19	1	op==2	false	refused	37	if op==2: state=state|SES_C_ARMED
+wake.lsrk	19	1	op==2	true	refused	29	if op==2: state=state|SES_C_ARMED
+wake.lsrk	19	1	==	!=	refused	45	if op==2: state=state|SES_C_ARMED
+wake.lsrk	19	2	|	&	refused	59	if op==2: state=state|SES_C_ARMED
+wake.lsrk	20	1	or	and	refused	33	if (state&7)==3 and (signal or queued):
+wake.lsrk	20	1	(state&7)==3 and (signal or queued)	true	refused	31	if (state&7)==3 and (signal or queued):
+wake.lsrk	20	1	(state&7)==3 and (signal or queued)	false	refused	27	if (state&7)==3 and (signal or queued):
+wake.lsrk	20	1	==	!=	refused	37	if (state&7)==3 and (signal or queued):
+wake.lsrk	20	1	and	or	refused	65	if (state&7)==3 and (signal or queued):
+wake.lsrk	20	2	&	|	refused	84	if (state&7)==3 and (signal or queued):
+wake.lsrk	20	3	7	8	refused	68	if (state&7)==3 and (signal or queued):
+wake.lsrk	21	2	|	&	refused	105	return state|SES_C_POSTED|SES_C_NOTIFY
+wake.lsrk	21	2	|	&	refused	51	return state|SES_C_POSTED|SES_C_NOTIFY

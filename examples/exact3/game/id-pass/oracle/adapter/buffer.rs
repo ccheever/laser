@@ -6,7 +6,6 @@ fn size(width:u32,height:u32,stride:Option<usize>,actual:usize)->Result<usize,Id
     let bytes_per_row=stride.unwrap_or(0);
     let r=k::idp_size(width,height,bytes_per_row as u64,actual as u64,usize::MAX as u64,stride.is_some()).unwrap();
     crate::encoding::value(k::idp_size_error(&r,width,height,bytes_per_row as u64,actual as u64).unwrap(),"",&[])?;
-    if r.expected>u64::from(u32::MAX) {return Err(IdError::InvalidDimensions{width,height});}
     Ok(r.packed as usize)
 }
 fn bin_words(records:usize)->Result<usize,IdError>{
@@ -15,6 +14,17 @@ fn bin_words(records:usize)->Result<usize,IdError>{
     if n==0 {return Err(err);}
     Ok(n as usize)
 }
+// Bound each ABI loan while retaining 64-bit offsets into the backing store.
+const LOAN_BYTES:usize=1024*1024;
+fn windows(width:u32,height:u32,area:k::IdpRegion)->impl Iterator<Item=k::IdpWindow> {
+    let mut done=0;
+    std::iter::from_fn(move ||{
+        let w=k::idp_window(width,height,area,done,(LOAN_BYTES/4) as u32).unwrap();
+        if w.count==0 {return None}
+        done+=u64::from(w.count);
+        Some(w)
+    })
+}
 impl IdBuffer {
     pub fn from_rgba8(width:u32,height:u32,rgba:Vec<u8>)->Result<Self,IdError>{
         size(width,height,None,rgba.len())?;
@@ -22,6 +32,16 @@ impl IdBuffer {
     }
     pub fn from_strided(width:u32,height:u32,bytes_per_row:usize,raw:&[u8])->Result<Self,IdError>{
         let mut rgba=vec![0;size(width,height,Some(bytes_per_row),raw.len())?];
+        if bytes_per_row*height as usize>LOAN_BYTES {
+            for w in windows(width,height,k::IdpRegion{x:0,y:0,w:width,h:height}) {
+                let src=w.y as usize*bytes_per_row+w.x as usize*4;
+                let dst=w.offset as usize*4;
+                let n=w.count as usize*4;
+                let used=k::idp_unpack(&raw[src..src+n],&mut rgba[dst..dst+n],n as u32,w.count).unwrap();
+                assert_eq!(used as usize,n);
+            }
+            return Ok(Self{width,height,rgba})
+        }
         let pitch=u32::try_from(bytes_per_row).map_err(|_|IdError::InvalidDimensions{width,height})?;
         let used=k::idp_unpack(&raw[..bytes_per_row*height as usize],&mut rgba,pitch,width).unwrap();
         if used as usize!=rgba.len(){return Err(IdError::InvalidDimensions{width,height});}
@@ -37,7 +57,13 @@ impl IdBuffer {
     }
     pub fn dimensions(&self)->[u32;2]{[self.width,self.height]}
     pub fn pick(&self,x:u32,y:u32,table:&ProducerIdTable)->Result<Option<PickHit>,IdError>{
-        let slot=checked(k::idp_pick(&self.rgba,&table.rows,&table.index,self.width,self.height,x,y).unwrap())?;
+        let slot=if self.rgba.len()>LOAN_BYTES {
+            let Some(w)=windows(self.width,self.height,k::IdpRegion{x,y,w:1,h:1}).next() else {return Ok(None)};
+            let at=w.offset as usize*4;
+            checked(k::idp_pick(&self.rgba[at..at+4],&table.rows,&table.index,1,1,0,0).unwrap())?
+        } else {
+            checked(k::idp_pick(&self.rgba,&table.rows,&table.index,self.width,self.height,x,y).unwrap())?
+        };
         Ok(slot.checked_sub(1).map(|i|{
             let r=&table.records[i];
             PickHit{id:r.id,owner:r.owner.clone(),producer:r.producer.clone()}
@@ -45,7 +71,19 @@ impl IdBuffer {
     }
     fn full(&self)->[u32;4]{[0,0,self.width,self.height]}
     fn scan(&self,t:&ProducerIdTable,bins:&mut [u64],[x,y,w,h]:[u32;4],mask:&[u8])->Result<(),IdError>{
-        checked(k::idp_scan(&self.rgba,mask,&t.rows,&t.index,bins,self.width,self.height,k::IdpRegion{x,y,w,h}).unwrap())?;
+        let area=k::IdpRegion{x,y,w,h};
+        if self.rgba.len()>LOAN_BYTES {
+            for part in windows(self.width,self.height,area) {
+                let at=part.offset as usize*4;
+                let end=at+part.count as usize*4;
+                let filter=if mask.is_empty(){mask}else{&mask[at..end]};
+                let local=k::IdpRegion{x:0,y:0,w:part.count,h:1};
+                checked(k::idp_scan_at(&self.rgba[at..end],filter,&t.rows,&t.index,bins,
+                    part.count,1,local,part.x,part.y).unwrap())?;
+            }
+        } else {
+            checked(k::idp_scan(&self.rgba,mask,&t.rows,&t.index,bins,self.width,self.height,area).unwrap())?;
+        }
         Ok(())
     }
     fn entries(&self,t:&ProducerIdTable,bins:&mut [u64],count:bool)->Vec<(Owner,ExactCoverage)>{

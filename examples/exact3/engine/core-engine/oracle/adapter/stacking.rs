@@ -73,14 +73,17 @@ impl Stacking {
             children.extend_from_slice(&row.children);
             nodes.extend([row.node.node, u32::try_from(children.len()).unwrap()]);
         }
-        let n = children.len();
-        let mut dst = vec![0; 3 * n];
+        let n = u32::try_from(children.len()).unwrap();
+        let room = k::ce_stack_room(&nodes, n).unwrap();
+        assert_ne!(room, u64::MAX);
+        let width = room as u32 as usize;
+        let mut dst = vec![0; (room >> 32) as usize];
         let count = k::ce_stack_publish(
             &mut self.0,
             &nodes,
             &children,
-            &mut vec![0; n],
-            &mut vec![0; n],
+            &mut vec![0; width],
+            &mut vec![0; width],
             &mut dst,
         )
         .unwrap();
@@ -97,7 +100,7 @@ impl Stacking {
             rows.insert(row.key(), (row, String::new()));
         }
         core.table_work()
-            .count(|c| c.entries_compared += k::ce_stack_charge(n as u32).unwrap());
+            .count(|c| c.entries_compared += k::ce_stack_charge(n).unwrap());
     }
 }
 

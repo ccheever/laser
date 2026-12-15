@@ -1,0 +1,118 @@
+// A load is private until the rebuild and the World's final boundary
+// have both completed. No setup runs on this path. The detached store
+// loan must be disjoint from every live world and last until retirement.
+record GcHistoryLoad:
+	phase: u32
+	candidate: GcSim
+	boundary: GcBoundary
+	outgoing: GcHistoryRetirement
+
+fn gc_history_load_idle() -> GcHistoryLoad:
+	return GcHistoryLoad(phase: 0, candidate: gc_history_vacant(), boundary: gc_world_boundary(tick: 0, frozen: false), outgoing: gc_history_retire(gc_history_empty()))
+
+// Allocate one reference for the decoder. A zero generation refuses
+// the request without altering the store or consuming a generation.
+fn gc_history_load_world(edit pins: Slice[u64], edit store: Slice[u32]) -> GcHandle:
+	if store.len<GC_WORLD_HEAD: return gc_history_nil()
+	let root=gc_history_allocate(edit pins:)
+	if root.generation!=0:
+		let initialized=gc_world_new(edit store:)
+	return root
+
+// Saves supplies sealed handles, each with a reference, and the decoded
+// queue of (tick, pause) words. Prepare consumes those references only
+// after successfully pinning the entire root set, aliases included.
+fn gc_history_load_prepare(edit pins: Slice[u64], edit serial: u64, edit source: GcCapture, queue: Slice[u64], edit job: GcHistoryLoad) -> bool:
+	if job.phase!=0 or source.store.generation==0: return false
+	if source.recording!=0 or source.queued_log.generation!=0 or source.queued_log.slot!=0: return false
+	// Each consumed field must own a reference even when handles alias.
+	for i in 0..<13:
+		let h=gc_history_root(c: source, i:)
+		if h.generation==0: continue
+		var required: u64=1
+		for j in 0..<i:
+			let earlier=gc_history_root(c: source, i: j)
+			if earlier.generation!=0 and earlier.slot==h.slot: required+=1
+		if gc_history_refs(pins: pins.tail(0), h:)<required: return false
+	var probe=gc_history_over(state: source, presentation: GcLifetime(stamp: 0))
+	if not gc_history_refresh(edit s: probe, queue:): return false
+	if not gc_history_pin(edit pins:, c: source): return false
+	var owner=gc_history_vacant()
+	let made=gc_sim_new_with(edit serial:, state: probe.state, edit s: owner)
+	// Every source pin has a second reference. Retiring this copy cannot
+	// run a destructor. On construction failure it undoes only our pins.
+	var loan=gc_history_retire(source)
+	let released=gc_history_next_release(edit pins:, edit job: loan)
+	if not made: return false
+	source=gc_history_empty()
+	owner.paused=probe.paused
+	let begun=gc_sim_rebuild_derived(edit s: owner)
+	job.candidate=owner
+	job.phase=1
+	return true
+
+// Phase 3 keeps the outgoing capture until each last reference has
+// been released. A failed completion quarantines its remaining suffix.
+fn gc_history_load_discard(edit job: GcHistoryLoad) -> bool:
+	if job.phase!=1 and job.phase!=2: return false
+	job.outgoing=gc_history_retire(job.candidate.state)
+	job.candidate=gc_history_vacant()
+	job.phase=3
+	return true
+
+fn gc_history_load_rebuilt(edit job: GcHistoryLoad, revision: u64, ok: bool) -> bool:
+	if job.phase!=1: return false
+	if not ok:
+		let discarded=gc_history_load_discard(edit job:)
+		return false
+	var owner=job.candidate
+	owner.revision=revision
+	job.boundary=gc_world_boundary(tick: owner.state.clock.tick, frozen: false)
+	job.candidate=owner
+	job.phase=2
+	return true
+
+fn gc_history_load_next_hook(edit job: GcHistoryLoad, hooks: Slice[u8]) -> u32:
+	if job.phase!=2: return GD_NONE
+	var b=job.boundary
+	let slot=gc_world_next_hook(edit b:, hooks:)
+	job.boundary=b
+	return slot
+
+fn gc_history_load_hook_result(edit job: GcHistoryLoad, failure: u32) -> bool:
+	if job.phase!=2: return false
+	var b=job.boundary
+	if not gc_world_hook_result(edit b:, failure:): return false
+	job.boundary=b
+	if failure!=0:
+		let discarded=gc_history_load_discard(edit job:)
+		return false
+	return true
+
+fn gc_history_load_commit(edit job: GcHistoryLoad, edit live: GcSim) -> bool:
+	if job.phase!=2 or job.boundary.taken: return false
+	if live.state.history.stamp!=0 and not gc_history_valid(live): return false
+	var next=job.candidate
+	if not gc_history_boundary(edit s: next, ok: true, fault: 0): return false
+	job.outgoing=gc_history_retire(live.state)
+	live=gc_history_over(state: next.state, presentation: next.presentation)
+	live.paused=next.paused
+	live.revision=next.revision
+	job.candidate=gc_history_vacant()
+	job.phase=3
+	return true
+
+fn gc_history_load_next_release(edit pins: Slice[u64], edit job: GcHistoryLoad) -> GcHandle:
+	if job.phase!=3: return gc_history_nil()
+	var old=job.outgoing
+	let h=gc_history_next_release(edit pins:, edit job: old)
+	job.outgoing=old
+	if old.next==13 and old.waiting.generation==0 and not old.quarantined: job.phase=0
+	return h
+
+fn gc_history_load_released(edit pins: Slice[u64], edit job: GcHistoryLoad, h: GcHandle, ok: bool) -> bool:
+	if job.phase!=3: return false
+	var old=job.outgoing
+	let accepted=gc_history_released(edit pins:, edit job: old, h:, ok:)
+	job.outgoing=old
+	return accepted

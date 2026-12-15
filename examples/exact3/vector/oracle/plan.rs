@@ -2,6 +2,9 @@ use exact_plan::{NodesId, Opcode, Plan};
 include!(env!("CONSTANT"));
 
 fn plan_inputs(p: &Plan) {
+    for r in p.regions.iter().filter(|r| r.parent.is_some()) {
+        capture_region(p,&r);
+    }
     let mut nodes = vec![];
     let mut children = vec![vec![]; p.nodes.len()];
     let mut roots = vec![];
@@ -43,4 +46,21 @@ fn plan_inputs(p: &Plan) {
         result.extend(group.into_iter().map(|(_,i)| i));
     }
     emit("plan",&words(&nodes),&words(&result));
+}
+
+
+include!(concat!(env!("work"), "/regions.rs"));
+
+fn capture_region(p: &Plan, r: &exact_plan::RegionsRow) {
+    use exact_plan::RegionKind;
+    let key = match value(p, r.key) { Value::Str(s) => Some(s), _ => None };
+    let expected = original_reason(p, r);
+    let mut input = vec![r.kind as u8, key.is_some() as u8];
+    let text = key.unwrap_or_default().as_bytes();
+    input.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
+    input.extend(text);
+    let needs = !matches!((r.kind, key), (RegionKind::Each, _) | (RegionKind::When, Some(_)));
+    input.push(needs as u8);
+    if needs { input.extend(operand(p,r.subject).as_bytes()); }
+    emit("region",&input,expected.as_bytes());
 }
