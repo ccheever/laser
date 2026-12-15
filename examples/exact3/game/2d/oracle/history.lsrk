@@ -45,3 +45,46 @@ pub fn test_g2_particle_words() -> bool:
 	if w[0]!=0xffffffff or w[1]!=0x7fff005e or w[2]!=1: return false
 	if not g2_particle_row(layer: 0xffff8000, base: 4, effect: 3, additive: true, by_y: false, edit words: w.as_mut_slice()): return false
 	return w[0]==16 and w[1]==0x8000002e and w[2]==2
+
+@export_abi
+pub fn test_g2_report_select() -> bool:
+	if not g2_report_reject(present: false, part: 65532): return false
+	if g2_report_reject(present: true, part: 65532) or g2_report_reject(present: false, part: 65533): return false
+	for i in 0..<32:
+		var expected: u32=1
+		if i==14 or i==30: expected=3
+		if g2_report_route(word: i, pixel: false, scope: true)!=expected: return false
+		if expected==3: expected=0
+		else: expected=2
+		if g2_report_route(word: i, pixel: true, scope: false)!=expected: return false
+	return true
+
+@export_abi
+pub fn test_g2_report_seek() -> bool:
+	var c: FixedArray[u32, 4]=fixed_new()
+	if g2_report_seek(count: 2, reply: 0, edit cursor: c.as_mut_slice().take_mut(3))!=0: return false
+	if g2_report_seek(count: 2, reply: 5, edit cursor: c.as_mut_slice())!=0: return false
+	if g2_report_seek(count: 0, reply: 0, edit cursor: c.as_mut_slice())!=3: return false
+	if g2_report_seek(count: 1, reply: 0, edit cursor: c.as_mut_slice())!=1 or c[2]!=0: return false
+	if g2_report_seek(count: 1, reply: 1, edit cursor: c.as_mut_slice())!=3: return false
+	if g2_report_seek(count: 4, reply: 0, edit cursor: c.as_mut_slice())!=1 or c[2]!=2: return false
+	if g2_report_seek(count: 4, reply: 4, edit cursor: c.as_mut_slice())!=1 or c[2]!=1: return false
+	if g2_report_seek(count: 4, reply: 3, edit cursor: c.as_mut_slice())!=1 or c[2]!=0: return false
+	if g2_report_seek(count: 4, reply: 1, edit cursor: c.as_mut_slice())!=1 or c[2]!=1: return false
+	if g2_report_seek(count: 4, reply: 3, edit cursor: c.as_mut_slice())!=1 or c[2]!=2: return false
+	if g2_report_seek(count: 4, reply: 4, edit cursor: c.as_mut_slice())!=2: return false
+	if g2_report_seek(count: 4, reply: 2, edit cursor: c.as_mut_slice())!=3: return false
+	if g2_report_seek(count: 4, reply: 3, edit cursor: c.as_mut_slice())!=1 or c[2]!=3: return false
+	if g2_report_seek(count: 4, reply: 3, edit cursor: c.as_mut_slice())!=3: return false
+	c[2]=4
+	if g2_report_seek(count: 4, reply: 1, edit cursor: c.as_mut_slice())!=0: return false
+	c[2]=0
+	c[3]=2
+	if g2_report_seek(count: 4, reply: 1, edit cursor: c.as_mut_slice())!=0: return false
+	c[3]=0
+	if g2_report_seek(count: 4, reply: 1, edit cursor: c.as_mut_slice())!=0: return false
+	c[0]=0
+	c[1]=5
+	if g2_report_seek(count: 4, reply: 1, edit cursor: c.as_mut_slice())!=0: return false
+	c[1]=0
+	return g2_report_seek(count: 4, reply: 1, edit cursor: c.as_mut_slice())==0

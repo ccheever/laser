@@ -137,6 +137,16 @@ def patch(src):
         }
         let pivot=[f32::from_bits(style[0]),f32::from_bits(style[1])];
         particle.colour=style[2].to_le_bytes();''')
+    replace('particle_report','held.payload.is_none() && held.part == PART',' {',
+            'crate::g2::g2_report_reject(held.payload.is_some(),held.part).unwrap()')
+    replace('particle_report','if posed.record.words[1] & 15 != KIND','pixel::place_one',"""
+            let action=crate::g2::g2_report_route(posed.record.words[1],self.other.pixel_art(),scope.is_some()).unwrap();
+            if action==0 {return;}
+            if action!=3 {
+                let place=if action==2 {
+            """)
+    replace('particle_report','let at = scope.rows.partition_point','let effect = particle_effect',
+            Path(__file__).with_name('report_seek.rs').read_text())
     report=src/'particle_report.rs'
     body=report.read_text().replace('use exact_game_core::math::{atan2, sin_cos};','')
     report.write_text(body[:body.index('    let speed = (particle.velocity')] + '''
