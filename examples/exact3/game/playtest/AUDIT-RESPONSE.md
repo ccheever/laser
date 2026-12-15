@@ -114,3 +114,31 @@ zero count because the function only returns a positive count or -1.
 The three changes to channel masks each add an already-set bit.
 [The equivalence notes](mutation-survivors.tsv) include these four
 cases and earlier equivalent changes.
+
+## Verification on the updated compiler
+
+The [full check](evidence.json) passed in an archive of 15d9bf5a8 on
+Linux x86-64 using compiler 91ed8193 and pinned Rust 1.100.1. All
+49,122 files retained their names, modes and contents. The native
+and Wasm [standalone builds](oracle/standalone.json) used the same
+library hash with both Rust source variables unset.
+
+- 128 replay tests over 1,498 vectors, plus two separate guards, passed
+  on optimized native, sanitizer, Pilot and Wasm builds.
+- 190 selected mutations caused named failures. The 68-change smoke
+  subset of the larger sample also passed.
+- 10,010,000 generated comparisons matched Rust across ten entries.
+- All 19 unmodified playtest and 16 Drift tests passed. All playtest
+  tests and four Drift tests called K. Skipping any of the 79 required
+  entries failed a calling test. The additional stock quote control
+  matched all 8,141 trace bytes and failed the runtime call gate.
+
+Six source rows are complete, four are partial and three test files
+are replayed at rung 3. The Rust namespace remains untouched. See
+[the ledger](coverage.csv) for the host work and [storage limits](README.md#storage-and-failure)
+for the single-slice limit, including very large gesture budgets.
+
+The macOS audit also reported a missing offline x11rb index entry
+and an SDK that ld64.lld could not read. The check documents the
+cache prerequisite and asks Clang for the SDK default native linker
+on Darwin. Native macOS validation is still pending.

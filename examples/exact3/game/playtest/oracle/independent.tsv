@@ -1,8 +1,8 @@
 file	line	class	was	became	result	source
-actionability.lsrk	26	1	src[a+i]!=src[b+i]	false	refused	if src[a+i]!=src[b+i]: return false
-actionability.lsrk	56	1	not	(removed)	refused	if not found or r.bottom>=rect.bottom: rect.bottom=r.bottom
-actionability.lsrk	77	1	and	or	refused	if checked and not visible:
-actionability.lsrk	129	1	groups>=cap	false	refused	if groups>=cap:
+actionability.lsrk	20	1	or	and	refused	if x1<=x0 or y1<=y0: return empty
+actionability.lsrk	71	1	false	true	refused	rect.right=pt_bound(old: rect.right,next: r.right,lower: false,ordered_zero:)
+actionability.lsrk	80	1	(flags&4)!=0 and pt_finite(x) and pt_finite(y)	true	refused	if (flags&4)!=0 and pt_finite(x) and pt_finite(y):
+actionability.lsrk	126	1	covers>room-9	false	refused	if covers>room-9: return 0
 diagnostic.lsrk	5	1	code==1	true	refused	"if code==1: return pt_template(pattern: b""trailing characters after JSON"",msg:,a: pos,b: 0,edit dst:)"
 diagnostic.lsrk	16	1	code==12	true	refused	"if code==12: return pt_template(pattern: b""invalid low surrogate"",msg:,a: pos,b: 0,edit dst:)"
 diagnostic.lsrk	53	1	code==65	false	refused	"if code==65: return pt_template(pattern: b""missing '#'"",msg:,a: pos,b: 0,edit dst:)"
@@ -39,10 +39,10 @@ observe.lsrk	66	1	state[2]==cap	false	refused	if state[2]==cap:
 observe.lsrk	109	1	>	>=	refused	if s[a+6+j]>s[b+6+j]: return 2
 observe.lsrk	124	1	<	<=	refused	for j in 0..<n:
 observe.lsrk	159	1	not pt_retain(tick:,data: now,edit dst: next)	false	refused	if not pt_retain(tick:,data: now,edit dst: next): return 0xffffffff
-parse.lsrk	41	1	<	<=	refused	if s.len-p<2: return 11
-parse.lsrk	88	1	base_float(s: token,single: false,edit dst: bits.as_mut_slice())!=0	true	refused	if base_float(s: token,single: false,edit dst: bits.as_mut_slice())!=0: return 19
-parse.lsrk	165	1	b!=44	true	refused	if b!=44:
-parse.lsrk	170	1	pt_byte(s:,p: c.pos)!=34	false	refused	if pt_byte(s:,p: c.pos)!=34: return 5
+parse.lsrk	57	1	!=	==	refused	if b!=34 and b!=92 and b!=47 and b!=8 and b!=12 and b!=10 and b!=13 and b!=9: return 14
+parse.lsrk	87	1	real	true	refused	if real:
+parse.lsrk	113	1	b==116	false	refused	if b==116:
+parse.lsrk	148	1	depth==0 and complete	false	refused	if depth==0 and complete:
 render.lsrk	68	1	not w.ok or n>=dst.len	false	refused	if not w.ok or n>=dst.len:
 render.lsrk	88	1	==	!=	refused	if b==63:
 render.lsrk	110	1	b==94	true	refused	if b==94:

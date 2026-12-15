@@ -631,3 +631,46 @@ codec. Both [memory probes](oracle/memory.csv) produced checksum
 350,000 and peak RSS of 25,528 KiB. The wait4 high-water mark can
 include the launcher before exec, so these numbers cannot distinguish
 the codecs' allocation costs.
+
+### Differential results
+
+The clean run used compiler 91ed8193 and Rust 1.100.1. The Linux
+oracle regenerated 1,438 rows exactly. Sixty alternate AArch64 owner
+rows bring the replay total to 1,498 across 44 families. The 128 tests
+passed on optimized native, ASan/UBSan, Pilot and Wasm. Lean reported
+1,240 approved and 894 residual sites for each of native64 and wasm32.
+
+Seed 3235790509 produced 1,001,000 comparisons per entry for ten
+entries. The direct parser returned 500,873 errors. Dropping the
+private size filter allowed it to see the same input count as the
+public reader. Additional comparisons covered all 256 zero-sign
+assignments, four long strings, two capacity panics and 30 base64
+window checks. Of the capsule comparisons and replays, only 978 per
+entry returned reports. The distribution still favors malformed
+recordings, so the valid recording fixtures remain important.
+
+All 19 playtest tests passed and made calls to 77 distinct K entries.
+All 16 Drift tests passed. Four called K, reaching 37 entries. The
+five remaining ownership barriers were checked again against the
+current compiler. Even for a successful direct parse, the private
+tape must fit in a u32-length slice, with one header word and two
+words per input byte. This bound is far above the public line cap.
+
+The [evidence](evidence.json) includes a successful negative control
+for all 79 binding entries. The original cases matched across 1,048
+calls and 3,046,644 bytes. Another 26 calls matched across 8,141
+bytes. Replacing the quote implementation with stock Rust in a second
+build produced identical bytes and a missing pt_quote call. Static
+reachability covers all 137 local functions from both the adapter and
+the replay suite. The two additional guards passed on all four arms.
+All 190 selected mutations caused the required named test failure.
+The smaller independent run refused all 68 changes. Those are a subset
+of the 673 in [the per-file review](oracle/review.tsv).
+
+The full check used git archive 15d9bf5a8 and fresh Cargo output and
+Laser caches. The standalone and benchmark runs used 1199877ce, before
+the additional Unicode replay test. The production library and tool
+hashes agree between the full check and [standalone builds](oracle/standalone.json)
+where recorded. The standalone run had both Rust source variables
+unset. The benchmark reused Cargo output. All three checks left the
+names, modes and contents of 49,122 archived files unchanged.
