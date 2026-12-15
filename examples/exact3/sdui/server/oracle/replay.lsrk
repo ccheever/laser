@@ -330,7 +330,7 @@ fn ss_check_caps(s,input: Slice[u8],hash: u64,ts: Slice[u8]) -> bool:
 
 fn ss_check_document(doc,trace,preview: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if not ss_no_numeric_alias(): return false
+	if not ss_no_numeric_alias() or not ss_missing_name(): return false
 	var d: FixedArray[u64,1825]=fixed_new()
 	var pool: FixedArray[u8,98304]=fixed_new()
 	var a: FixedArray[u64,12288]=fixed_new()
@@ -341,7 +341,7 @@ fn ss_check_document(doc,trace,preview: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,98304]=fixed_new()
 	var sizes: FixedArray[u32,2]=fixed_new()
 	var spans: FixedArray[u64,2]=fixed_new()
-	if ss_jsonl_feed_line_checked(line: doc,edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice().take(1))!=8: return false
+	if ss_jsonl_feed_line_checked(line: doc,edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice().take_mut(1))!=8: return false
 	var c=sw_io()
 	var start: u32=0
 	var lines: u64=0
@@ -495,3 +495,16 @@ fn ss_no_numeric_alias() -> bool:
 	t[7]=2
 	t[8]=sw_span(p: 3,n: 2)
 	return not ss_numeric(t: t.as_slice(),pool: b"minmd",at: 0,j: 0,edit data: data.as_mut_slice())
+
+fn ss_missing_name() -> bool:
+	var t: FixedArray[u64,9]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	t[0]=9
+	t[1]=7
+	t[5]=2<<32
+	t[6]=9
+	t[7]=2
+	t[8]=(4<<32)+2
+	let _=ss_diagnostic(r: 3,t: t.as_slice(),p: t.as_slice(),a: t.as_slice(),pool: b"opcell",edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	return spans[0]==t[8]

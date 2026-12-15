@@ -11,7 +11,7 @@ suites={
     "demo_payload":"payload","lib":"batch",
 }
 def program(module):
-    if module=="transport":return "\n".join(Path(s).read_text() for s in ("transport.lsrk","oracle/http_replay.lsrk","oracle/http.txt"))
+    if module in ("transport","messages"):return "\n".join(Path(s).read_text() for s in ("transport.lsrk","messages.lsrk","oracle/http_replay.lsrk","oracle/http.txt"))
     sources=[Path(m+".lsrk") for m in Path("order").read_text().split()]
     sources += [Path("oracle/replay.lsrk"),Path("oracle/vectors.txt")]
     raw="\n".join(re.sub(r"^from .* import .*\n|^@export_abi\n","",p.read_text(),flags=re.M) for p in sources)
@@ -21,7 +21,7 @@ def prune(raw,module):
     raw=re.sub(r"^@export_abi\n","",raw,flags=re.M)
     items=list(re.finditer(r"^(?:pub )?(?:fn|const|record|sum) (\w+)[^\n]*\n(?:\t[^\n]*\n|\n)*",raw,re.M))
     defs={m[1]:m[0] for m in items}
-    targets=[m[1] for m in items if m[0].startswith("pub fn test_")] if module is None else [name for name in defs if name.startswith("test_ss_") and name[8:].rsplit("_",1)[0] in suites[module].split()]
+    targets=[m[1] for m in items if m[1].startswith("test_")] if module is None else [name for name in defs if name.startswith("test_ss_") and name[8:].rsplit("_",1)[0] in suites[module].split()]
     assert targets
     needed=set()
     pending=targets[:]

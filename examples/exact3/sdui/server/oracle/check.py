@@ -107,7 +107,7 @@ print(evidence["rung1"],flush=True)
 replay=work/"replay.lsrk"
 replay.write_text(join()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+vectors)
 v=json.loads(run(laser,"test",replay,"--json"))
-assert v["ok"] and v["passed"]==join().count("pub fn test_")+vectors.count("pub fn test_ss_")
+assert v["ok"] and v["passed"]==join().count("fn test_")+vectors.count("pub fn test_ss_"),v
 assert set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 r=evidence["rung2"]
 r.update(passed=v["passed"],arms=v["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=[])
@@ -126,7 +126,7 @@ for i in range(0,len(table),20):
     raw=base+mutations(base+vectors,batch)
     mutant.write_text(prune(raw,None))
     result=json.loads(run(laser,"test",mutant,"--json",negative=True))
-    assert result["failed"]==len(batch) and result["passed"]==join().count("pub fn test_"),(i,result)
+    assert result["failed"]==len(batch) and result["passed"]==join().count("fn test_"),(i,result)
     r["mutations"].extend(batch)
     print("rejected",len(r["mutations"]),flush=True)
 assert src.read_text()==join(), "implementation changed mid-run"
@@ -136,4 +136,11 @@ passed=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",logs)]
 assert sum(passed)==40,logs
 evidence["rung3"].update(calls=json.loads((abi/"calls.json").read_text()),server_tests=sum(passed),per_target=passed,adapter="partial",command="cargo test --offline --locked -p exact-sdui-server --no-fail-fast")
 print("server integration",sum(passed),flush=True)
+calls=evidence["rung3"]["calls"]
+files={}
+for path in sorted((rust/"tests").glob("*.rs")):
+    names=re.findall(r"#\[test\]\s+fn (\w+)",path.read_text())
+    files[path.name]={"cases":len(names),"observed":sum(name in calls for name in names)}
+assert sum(v["cases"] for v in files.values())==sum(passed)
+evidence["rung3"]["by_file"]=files
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

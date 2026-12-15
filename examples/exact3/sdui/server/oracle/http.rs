@@ -15,7 +15,9 @@ fn bytes(b: &[u8]) -> String {
 fn test(label: &str, i: usize, expr: String) {
     println!("pub fn test_ss_{label}_{i}() -> bool:\n\treturn {expr}")
 }
+include!("messages.rs");
 fn main() {
+    messages();
     for (i, (section, accept, epoch, id, seq)) in [
         (
             "finance",

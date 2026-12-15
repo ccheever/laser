@@ -10,3 +10,16 @@ transport	v[0]!=0	v[0]==0	http_1
 transport	n<16	n<=16	chunk_3
 transport	dst[end]=13	dst[end]=10	chunk_1
 transport	failed or event>2	failed and event>2	chunk_0
+messages	if present:	if not present:	display_1
+messages	v=v/10	v=v/11	display_3
+messages	s.len>b.len-at	s.len>=b.len-at	display_0
+messages	return 5	return 4	display_5
+messages	return 3	return 4	display_3
+messages	status==2: return ss_append(edit b:,at:,s: b"JSONL	status==1: return ss_append(edit b:,at:,s: b"JSONL	message_0
+messages	status==3 and op.len==0	status==4 and op.len==0	message_1
+messages	b"unknown op '"	b"known op '"	message_2
+messages	b"forbidden non-text string sink '"	b"non-text string sink '"	message_3
+messages	b"raw CSS string	b"CSS string	message_4
+messages	b"unrecognized field '"	b"unknown field '"	message_5
+messages	b"cannot finalize	b"can finalize	message_7
+messages	b"append {	b"prepend {	message_8
