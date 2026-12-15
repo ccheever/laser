@@ -31,6 +31,27 @@ for i,line in enumerate(Path(sys.argv[1]).read_text().splitlines()):
             pair=item[2:]
             assert proofs.setdefault(pair,item[:2])==item[:2]
         expr=f'trust_replay(data: {blob(data)},answers: {blob("01"+trace.replace(",",""))},expected: {blob(expect)})'
+        items=[x for x in trace.split(',') if x]
+        # From the recorded trace: the call K must request after the first
+        # k answers (98), and transcripts it must refuse (99): an answer
+        # other than 0 or 1, a record whose key, signature or message differs
+        # in its last byte, one byte missing and one byte left over.
+        if items and os.environ.get('KREPLAY_TRANSCRIPTS')!='0':
+            for k in sorted({0,len(items)-1}):
+                cases.append(test(f'request_{i}_{k}',f'trust_replay_request(data: {blob(data)},answers: {blob("01"+"".join(items[:k]))},want: {blob(items[k][2:])})'))
+            def flip(k,at):
+                rec=bytearray.fromhex(items[k])
+                rec[at]^=1 if at else 3
+                return "01"+"".join(items[:k])+rec.hex()+"".join(items[k+1:])
+            whole="01"+"".join(items)
+            last=len(items)-1
+            bad=[flip(0,0),flip(last,32),flip(0,96),flip(last,len(items[last])//2-1),whole[:-2],whole+"00"]
+            for n,ans in enumerate(bad):
+                cases.append(test(f'refuse_{i}_{n}',f'trust_replay_refused(data: {blob(data)},answers: {blob(ans)})'))
+        # A sample checked by K's own Ed25519 (no transcript), at most two
+        # calls (three exceed the Pilot arm's step budget).
+        if len(items)<=2 and i%5==0 and os.environ.get('KREPLAY_DIRECT')!='0':
+            cases.append(test(f'direct_{i}',f'trust_replay(data: {blob(data)},answers: b"",expected: {blob(expect)})'))
     elif op=='origin':
         expr=f'trust_valid_origin_url(s: {blob(a[2])},allow: {a[0]}==1)==({a[1]}==1)'
     elif op=='ed':

@@ -13,6 +13,11 @@ def prepare(src,tree,oracle,abi):
     shutil.copy(oracle/"cp_input.rs",src)
     for name in ['closed.rs', 'component.rs', 'component/derives.rs', 'uses.rs']:
         body=(installed/name).read_text()
+        # Keep both Scope implementations in the same binary. Only the
+        # K-backed modules call the second set of frame operations.
+        body=body.replace("crate::uses::dispatch","crate::other_uses::dispatch")
+        for method in ["retype_written","retype","push_name"]:
+            body=re.sub(r"\b"+method+r"\(", "component_"+method+"(",body)
         (src/("other_"+name)).parent.mkdir(parents=True,exist_ok=True)
         (src/("other_"+name)).write_text(body)
     entries=re.findall(r"(?m)^pub fn (ct_components_\w+)\(",abi)

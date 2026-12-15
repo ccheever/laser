@@ -100,6 +100,12 @@ fn choices() {
     choice_result(&q, &b);
     q.theme[0].name = StrId(0);
     choice_result(&q, &b);
+    // Numeric zero and theme name zero share payload bits. Only the
+    // string value refers to the token.
+    q.slots[0].ty = TypesId(2);
+    q.slots[0].init = body(&mut q, &[0, 0, 0, 0, 0, 0, 0, 0, 0, 40]);
+    b.expr = body(&mut q, &[6, 0, 0, 0, 0, 40]);
+    choice_result(&q, &b);
     let mut q = p.clone();
     q.derives.push(DerivesRow {
         name: StrId(2),

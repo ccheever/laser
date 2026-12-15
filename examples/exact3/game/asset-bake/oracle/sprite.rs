@@ -116,3 +116,74 @@ pub fn binding(){
         println!("bind {} {} {} {code} {}",hex(&src),hex(&names),words(&offsets),words(&data));
     }
 }
+
+pub fn layers(){
+    let png=crate::encode::rgba_png(4,2,&[0;32]);
+    let get=||read(SHEET.as_bytes(),&png,Seeds::default()).unwrap();
+    for variant in 0..17{
+        let mut target=get();
+        let mut next=get();
+        match variant{
+            1=>{target.frames.pop();},
+            2=>{next.frames.pop();},
+            3=>next.frames[1].duration+=1,
+            4=>next.frames[2].cell+=1,
+            5=>next.frames[0].pivot[0]+=1,
+            6=>next.frames[2].size[1]+=1,
+            7=>next.frames[2].name.push('!'),
+            8=>next.tags[0].name.push('!'),
+            9=>{target.tags.pop();},
+            10=>{next.tags.pop();},
+            11=>next.hitbox.as_mut().unwrap()[2][2]+=1,
+            12=>next.lift.as_mut().unwrap()[1]+=1,
+            13=>{target.hitbox=None;target.lift=None;},
+            14=>{next.hitbox=None;next.lift=None;},
+            15=>{target.hitbox=None;next.lift=None;},
+            16=>{for sheet in [&mut target,&mut next]{
+                sheet.frames.clear();sheet.tags.clear();sheet.hitbox=None;sheet.lift=None;
+            }},
+            _=>{}
+        }
+        let (x,xs)=layer_loan(&target);
+        let (y,ys)=layer_loan(&next);
+        let (code,index)=match join(&mut target,next){
+            Ok(())=>(0,0),
+            Err(e)=>{
+                let code=if e.contains("frame counts"){1}else if e.contains("must share"){2}
+                         else if e.contains("playback"){3}else if e.contains("hitbox"){4}
+                         else if e.contains("lift"){5}else{panic!("{e}")};
+                let index=if code==3{
+                    let name=e.split_whitespace().nth(1).unwrap();
+                    get().tags.iter().position(|t|t.name==name).unwrap()
+                }else{e.split_whitespace().nth(1).unwrap().trim_end_matches(':').parse().unwrap()};
+                (code,index)
+            }
+        };
+        let take=if code==0{(target.hitbox.is_some()as u32-x[2])+2*(target.lift.is_some()as u32-x[3])}else{0};
+        println!("layers {code} {index} {take} {} {} {} {}",words(&x),words(&y),hex(&xs),hex(&ys));
+    }
+}
+
+pub fn timelines(){
+    let png=crate::encode::rgba_png(4,2,&[0;32]);
+    for sequence in ["","a","aba","bbabca","abcabc","edcba","aabbbbcccc"]{
+        let mut names=String::new();
+        let mut ranges=vec![];
+        let mut loans=vec![];
+        for (i,c) in sequence.chars().enumerate(){
+            let name=c.to_string();
+            let p=names.len();
+            names.push_str(&name);
+            ranges.extend([p as u32,names.len()as u32]);
+            loans.push((i.to_string(),name,read(SHEET.as_bytes(),&png,Seeds::default()).unwrap()));
+        }
+        let groups=collect_sheets(loans.into_iter()).unwrap();
+        let mut expected=groups.values().map(|(file,_)|file.parse::<u32>().unwrap()).collect::<Vec<_>>();
+        let n=expected.len();
+        for (i,c) in sequence.chars().enumerate(){
+            let first=groups[&c.to_string()].0.parse::<u32>().unwrap();
+            expected.push(if first==i as u32{u32::MAX}else{first});
+        }
+        println!("timeline {n} {} {} {}",hex(names.as_bytes()),words(&ranges),words(&expected));
+    }
+}

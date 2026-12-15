@@ -1,0 +1,13 @@
+fn cl_components_test_name(base: Slice[u8], key: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let n=cl_components_def_name(base:, key:, edit dst: dst.as_mut_slice().take_mut(want.len))
+  if n!=want.len: return false
+  return cl_same(a: dst.as_slice().take(n), b: want)
+
+pub fn test_cl_components_invalid_name() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,8]=fixed_new()
+  if cl_components_def_name(base: b"", key: 4, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_def_name(base: b"\xff", key: 0, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_components_def_name(base: b"", key: 3, edit dst: dst.as_mut_slice())==CL_NONE

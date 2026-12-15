@@ -105,6 +105,12 @@ compiler wrapper. No Rust checkout is needed for the K-only join.
   at development optimization. The default check also builds the
   optimized module. Logs go to `$CARGO_TARGET_DIR/cli-bake/audit`.
   Run `python3 oracle/recheck.py LOG.tsv ...` to retest survivors.
+* `./check.sh limits` runs the native size test. The default check and
+  group mode also record it in oracle/limits.json.
+  A 64-bit host maps a sparse 4 GiB loan and scans zero-filled text.
+  The original and deliberately changed writers are both exercised.
+  This test and the Wasm audit only need the K checkout and toolchain,
+  Node, Python, a C compiler and the compiler pin in K_PIN or LASER_PIN.
 * `./check.sh bench` prints raw paired samples.
 
 Numeric results compare NaNs by class for generated dimensions,
@@ -117,7 +123,7 @@ file contributes its full size to its evidence rung, even if only
 some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
-under oracle/ have 2,754 lines including the K guard tests,
+under oracle/ have 2,964 lines including the K guard tests,
 with another 1,093 lines under oracle/adapter/ for marshalling and
-installation. check.sh and join.py add 43 lines of build glue.
+installation. check.sh and join.py add 47 lines of build glue.
 None of these lines counts as K implementation.

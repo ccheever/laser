@@ -1,0 +1,11 @@
+tape.lsrk
+escapes.lsrk
+schema.lsrk
+ahap.lsrk
+hooks.lsrk
+vendor/plan/types.lsrk
+vendor/plan/sources.lsrk
+select.lsrk
+playback.lsrk
+manifest.lsrk
+value.lsrk

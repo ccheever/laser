@@ -1,3 +1,4 @@
+extern crate expr_k;
 use exact_plan::Value;
 
 pub(super) fn text(value:&Value) -> Option<Option<String>> {
@@ -16,7 +17,7 @@ pub(super) fn text(value:&Value) -> Option<Option<String>> {
         Value::Option(Some(_))=>(7,0,""),
     };
     let mut buf=vec![0;s.len().max(64)];
-    match crate::expr_k::web_dataset_text(tag,wrapped,bits,s.as_bytes(),&mut buf).unwrap() {
+    match self::expr_k::web_dataset_text(tag,wrapped,bits,s.as_bytes(),&mut buf).unwrap() {
         -5=>None,
         -4=>Some(None),
         n=>{

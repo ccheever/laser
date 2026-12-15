@@ -83,3 +83,51 @@ The audit found no Rust implementation fallback in the three portable
 modules. The adapter continues to check span widths before packing.
 Infallible APIs still have no recoverable error for a span over the u32
 ABI limit. The platform JNI and Android files remain outside the K claim.
+
+## Independent edits and the new sample
+
+I applied each of M2, M5, M8 and M9 in isolation to a scratch copy.
+The unchanged Wasm sample passed. Each edited sample failed its named
+test, as did the two individual F1 reversions. I also linked a fresh
+native library for each M edit and ran the stock comparison. The first
+disagreements were PRJ1 case 10 for M2, Line case 24 for M5, PRJ1 case 2
+for M8 and the two-target scrub query above for M9.
+
+The [new inventory](oracle/mutation-response.tsv) records 40 changes
+per implementation file. Each invocation of `kmutate` used the copy's
+joined K and committed tests via `./check.sh sample`. Of 400 changes,
+380 failed immediately, including build failures. No timeout counted as
+a failure. The sample spans test revisions as the checks were added.
+
+Six chart changes exposed further gaps. [The boundary test](oracle/edges.lsrk)
+now checks invalid UTF-8 in raw label bytes, CR/LF/pipe replacement,
+the inclusive maximum on both viewport axes, a short output buffer,
+and the error strings for statuses 15 and 18. I reapplied each change,
+including both operator positions on ambiguous lines. All six failed.
+The [equivalence table](mutation-survivors.tsv) explains the remaining
+14 changes. For example, the next sweep check also skips nonpositive
+pie slices, and reassigning an identical binary64 maximum preserves
+all bits.
+
+## Verification from a clean archive
+
+The [full check](evidence.json) and [benchmark](bench.json) used the
+implementation, replay and private boundary tests from archive
+`2f9c54c2e` on macOS arm64. The lane supplied compiler `91ed8193`
+(Update 5) and Rust 1.100.1. The full check verified all 20 vendored
+base files against snapshot 006 and compared the other vendored K
+files with the merged sources. The vector wire copy was refreshed
+before the run.
+
+* All 37 cases passed on optimized native, ASan/UBSan, Pilot and release
+  Wasm. All 28 named faults failed the expected tests. The sanitizer
+  stall reported by the reviewer did not recur in either clean run.
+* All 17 host tests and 40 server tests passed. Skipping each of 72
+  direct K bindings made a caller fail. The first caller selected for
+  `sh_wire_error` still passed. A second caller failed as required.
+* The [coverage table](coverage.csv) contains 11 distinct Rust files.
+  Each of the three complete source rows reached rung 3. Four other
+  source rows remain partial. Both Rust test files are replayed.
+* Standalone replay and development Wasm passed with `RUST_TREE` unset
+  and a separate build directory. All 54,691 archive entries were
+  unchanged after the four modes. Linux and Android were not run.

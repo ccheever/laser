@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+export CARGO_PROFILE_RELEASE_LTO=false
 cd "$(dirname "$0")"
 export TMPDIR="$CARGO_TARGET_DIR/cl_work"
 if [ "${1:-}" = bench ]; then TMPDIR="${TMPDIR}_bench"; fi

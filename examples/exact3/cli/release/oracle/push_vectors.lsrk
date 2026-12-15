@@ -1,0 +1,30 @@
+fn xcli_push_test(info,raw,left,right,a,b,packet,expected: Slice[u8]) -> bool:
+	facets fuel
+	var status: FixedArray[u32,7]=fixed_new()
+	for i in 0..<7: status[i]=as_u32(info[i])
+	var row: FixedArray[u32,256]=fixed_new()
+	var stage: FixedArray[u8,2048]=fixed_new()
+	var profile: FixedArray[u8,1024]=fixed_new()
+	var verdict: FixedArray[u8,1024]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	let n=xcli_push(info: status.as_slice(),raw:,left:,right:,a:,b:,packet:,edit row: row.as_mut_slice(),edit stage: stage.as_mut_slice(),edit profile: profile.as_mut_slice(),edit verdict: verdict.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+pub fn test_xcli_push_packet() -> bool:
+	facets fuel
+	var s: FixedArray[u8,60]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	s[0]=1
+	s[4]=36
+	s[32]=1
+	if xcli_evolution(s: s.as_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	s[32]=0
+	s[4]=35
+	if xcli_evolution(s: s.as_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	s[4]=37
+	return xcli_evolution(s: s.as_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())==-2
+
+pub fn test_xcli_push_escapes() -> bool:
+	facets fuel
+	return tc_escaped(cp: 0x3cfff) and not tc_escaped(cp: 0x3dc77) and tc_escaped(cp: 0x3fc40)

@@ -588,3 +588,71 @@ run took 2.48 seconds in stock and 24.04 through the adapter. The
 spatial run took 11.62 and 150.93 seconds respectively. These are
 single observations on a shared host. The current adapter is slower
 on both measured workloads. Linux x86-64 was unavailable in this lane.
+
+## Audit repairs on 91ed8193 and verification on 335a4d45
+
+The [response](AUDIT-RESPONSE.md) maps each audit finding to the
+implementation and its counterexample. The following observations
+supersede the earlier dependency, coverage and call totals above.
+
+The new game dependencies are byte copies of the merged tree at
+b6a8643bd. All four base files match published snapshot 006. The
+full-catalog build needs fields, number and text. Only ordering is
+in the runtime join. The old text table differed on 41 upper or lower
+mappings, including U+0277 to U+A7DD. Exhaustive single-scalar
+comparisons now agree. This test does not claim exhaustive coverage
+of context-sensitive strings.
+
+The buffer layout includes logical boundaries that a slice bounds
+check alone cannot enforce. A duplicate ID can advance a cursor
+past the logical end even when the resulting word is still inside
+the starts array. The test checks for an explicit refusal before
+the write, along with the successful duplicate cases and reuse after
+shrinking. The reference comparison checks logical retained bytes.
+Actual allocations include transport vectors, as before.
+
+Equal floating-point values can differ in sign. The reported Linux
+bounds were reproduced by testing the old K against the audited
+bits. The local Rust binary kept negative zero in the same minimum.
+The join selects the comparison rule for its architecture. Running
+a million requests against the local reference also found a zero
+sign error on a collapsed axis of a nonempty region. I added a
+direct check of the stored corner. A separate local experiment
+compared 150,000 four-lane bias packs against Rust including mixed
+special values. All 600,000 lanes agreed, including 79,497 zeros.
+The committed comparison retains the distinguishing inputs.
+
+Eight rounds of 500,000 scratch charges produced the same checksum
+on each side. The medians excluding the first round were 848,125 ns
+for Rust and 1,166,500 ns through K. The benchmark child used 1,998,848
+bytes peak RSS. The machine was shared during the run. The measurements cover
+only the scratch-charge loop. See [rounds](oracle/bench.txt).
+
+### Final paired runs on 335a4d45
+
+The [evidence](evidence.json) was generated from archives of
+ede540b861a61dd3607b77fdf7bc21198364ae64. Each retained 51,378 entries
+with identical before and after inventories. The ordinary gate passed.
+On native64 and wasm32 the Lean checker approved 1,087 of 1,706 sites.
+The 619 residual checks stay live. The full inventory resolves the
+single decimal import from the preceding public fields declarations.
+Both the raw inventory hash and the resolved source hash are recorded.
+
+Both runs agreed on the 2,599 vectors, 35 million reader cases, 1,200
+step hashes, 120 targeted mutation verdicts and 286 individually
+rejected bypasses. The [sampled audit](oracle/audit.json) rejected
+934 of 951 edits across 26 modules. All 17 surviving edits have
+documented equivalences. None timed out. The ordinary gate also ran
+25 private boundary tests and three full-inventory tests on native and
+Wasm. The dependency tree consists of 280 game and four base files.
+
+The full [tier](oracle/extended.json) and [kept](oracle/drawn.json)
+runs returned matching failures. The combined extended gate preserves
+exit 101. The 2D default results were 305 passed, one failed and 119
+ignored. The 3D results were 459 passed, two failed and 165 ignored.
+The kept scenes had 24 passes and two failures in 2D and 25 passes
+and one failure in 3D. The extra query and layout cases, prescribed
+families, recorders, supplemental tests and solver negative controls
+all matched. Each tier passed seven release allocation cases. This
+run took 2.08 s for Rust and 26.74 s for the adapter in 2D, and 9.67 s
+and 153.63 s respectively in 3D. The adapter is slower on this workload.

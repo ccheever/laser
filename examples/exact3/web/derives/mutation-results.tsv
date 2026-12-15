@@ -1,28 +1,28 @@
 file	line	class	was	became	result	seconds	source
-call.lsrk	67	1	flags>31	true	refused	4	if flags>31: return -3
-call.lsrk	142	1	!=	==	refused	3	if (flags&32)!=0:
-call.lsrk	146	1	(flags&64)!=0	false	refused	1	if (flags&64)!=0: p=web_derives_put(edit dst:, pos: p, text: b")")
-checks.lsrk	42	1	false	true	refused	1	var branch=false
-checks.lsrk	66	1	false	true	refused	4	var strings=false
-checks.lsrk	83	1	true	false	refused	3	if arg==49 or arg==57: checked_call=true
-graph.lsrk	225	1	id>=derives or aux>limit	true	refused	2	if id>=derives or aux>limit: return -3
-graph.lsrk	234	1	>=	>	refused	1	if not address and id>=derives: return -3
-graph.lsrk	305	1	false	true	refused	1	if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return -1
-inputs.lsrk	7	1	component and id>=start and id-start<count	false	refused	1	if component and id>=start and id-start<count: return 0
-inputs.lsrk	8	1	or	and	refused	3	if page or conditional or lazy or component: return 1
-inputs.lsrk	42	1	cmp<0	true	refused	2	if cmp<0: hi=mid
-leaf.lsrk	151	1	hook==13	false	refused	2	if hook==13: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafForget(owner){\" hook; restore the DOM attachment seam")
-leaf.lsrk	175	1	hook==37	false	refused	2	if hook==37: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"if(old&&old.value!==value)\" hook; restore the DOM attachment seam")
-leaf.lsrk	212	1	j>0	false	refused	2	if j>0: p=web_derives_put(edit dst:, pos: p, text: b",")
-runtime.lsrk	5	1	pos<0	false	refused	1	if pos<0: return pos
-runtime.lsrk	24	1	>	>=	refused	1	if scoped>1 or journal>1: return -3
-runtime.lsrk	28	1	==	!=	refused	1	if journal==1:
-selection.lsrk	28	1	arms[index+2]!=0	false	refused	2	if arms[index+2]!=0: repeated=1
-selection.lsrk	100	1	and	or	refused	2	if j>0 and reads[j-1]>=id: return -3
-selection.lsrk	101	1	>=	>	refused	2	if id>=selected.len or selected[id]==0: continue
-validation.lsrk	19	1	>=	>	refused	2	if slot>=start and slot<next: next=slot
-validation.lsrk	21	1	not	(removed)	refused	4	if not first: p=web_derives_put(edit dst:, pos: p, text: b",")
-validation.lsrk	97	1	mode==2 and (kind==1 or kind==3)	false	refused	2	if mode==2 and (kind==1 or kind==3):
-visit.lsrk	12	1	c!=lower[i]	false	refused	1	if c!=lower[i]: return false
-visit.lsrk	18	1	web_derives_fold(s:, lower: b"one-time-code") or web_derives_fold(s:, lower: b"current-password") or web_derives_fold(s:, lower: b"new-password")	false	refused	2	if web_derives_fold(s:, lower: b"one-time-code") or web_derives_fold(s:, lower: b"current-password") or web_derives_fold(s:, lower: b"new-password"): return true
-visit.lsrk	78	1	n>=dst.len	false	refused	1	if n>=dst.len: return -1
+call.lsrk	67	1	flags>31	true	refused	13	if flags>31: return -3
+call.lsrk	142	1	!=	==	refused	9	if (flags&32)!=0:
+call.lsrk	146	1	(flags&64)!=0	false	refused	79	if (flags&64)!=0: p=web_derives_put(edit dst:, pos: p, text: b")")
+checks.lsrk	42	1	false	true	refused	7	var branch=false
+checks.lsrk	66	1	false	true	refused	8	var strings=false
+checks.lsrk	83	1	true	false	refused	8	if arg==49 or arg==57: checked_call=true
+graph.lsrk	225	1	id>=derives or aux>limit	true	refused	3	if id>=derives or aux>limit: return -3
+graph.lsrk	234	1	>=	>	refused	5	if not address and id>=derives: return -3
+graph.lsrk	305	1	false	true	refused	4	if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return -1
+inputs.lsrk	82	1	true	false	refused	3	while true:
+inputs.lsrk	87	1	op==41	false	refused	2	if op==41:
+inputs.lsrk	102	1	>	>=	refused	2	if start>facts.len/2 or count>facts.len/2-start: return -3
+leaf.lsrk	25	1	replacement.len>buf.len-hit-tail	true	refused	4	if replacement.len>buf.len-hit-tail: return -1
+leaf.lsrk	122	1	false	true	refused	3	n=web_derives_hook(edit buf:, size: n, needle: b"readers.add(identity);", replacement: b"if(!readers.has(identity)){cacheUndo?.push([leafRemove,readers,identity]);readers.add(identity);}", suffix: false, hook: 35)
+leaf.lsrk	150	1	==	!=	refused	4	if hook==12: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafCommit(){\" hook; restore the DOM attachment seam")
+runtime.lsrk	5	1	pos<0	false	refused	3	if pos<0: return pos
+runtime.lsrk	24	1	>	>=	refused	4	if scoped>1 or journal>1: return -3
+runtime.lsrk	28	1	==	!=	refused	5	if journal==1:
+selection.lsrk	101	1	id>=selected.len or selected[id]==0	false	refused	3	if id>=selected.len or selected[id]==0: continue
+selection.lsrk	101	1	id>=selected.len or selected[id]==0	true	refused	3	if id>=selected.len or selected[id]==0: continue
+selection.lsrk	136	1	!=	==	refused	4	if id<selected.len and selected[id]!=0: used[id]=1
+validation.lsrk	19	1	>=	>	refused	4	if slot>=start and slot<next: next=slot
+validation.lsrk	21	1	not	(removed)	refused	3	if not first: p=web_derives_put(edit dst:, pos: p, text: b",")
+validation.lsrk	97	1	mode==2 and (kind==1 or kind==3)	false	refused	3	if mode==2 and (kind==1 or kind==3):
+visit.lsrk	25	1	!=	==	refused	3	if base_validate(value)!=as_u64(value.len): return -2
+visit.lsrk	35	1	not	(removed)	refused	18	while pos<value.len and not web_derives_space(value[pos]): pos+=1
+visit.lsrk	78	1	>=	>	refused	3	if n>=dst.len: return -1

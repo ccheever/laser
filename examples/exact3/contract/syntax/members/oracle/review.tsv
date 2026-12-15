@@ -1,0 +1,141 @@
+file	line	class	was	became	result
+tool.lsrk	8	1	<	<=	refused
+tool.lsrk	9	1	table[i]==0	true	refused
+tool.lsrk	9	1	==	!=	refused
+tool.lsrk	9	1	table[i]==0	false	refused
+tool.lsrk	9	3	0	1	refused
+tool.lsrk	10	1	index==tag	false	refused
+tool.lsrk	10	1	index==tag	true	refused
+tool.lsrk	10	1	==	!=	refused
+tool.lsrk	12	2	-	+	refused
+tool.lsrk	13	3	1	0	refused
+tool.lsrk	13	3	1	2	refused
+tool.lsrk	14	2	+	-	refused
+tool.lsrk	14	3	1	2	refused
+tool.lsrk	14	3	1	0	refused
+tool.lsrk	23	1	or	and	refused
+tool.lsrk	23	1	cs_invalid_utf8(tool)!=CS_NONE or cs_invalid_utf8(clause)!=CS_NONE	true	refused
+tool.lsrk	23	1	cs_invalid_utf8(tool)!=CS_NONE or cs_invalid_utf8(clause)!=CS_NONE	false	refused
+tool.lsrk	23	1	!=	==	refused
+tool.lsrk	23	1	!=	==	refused
+tool.lsrk	24	3	0	1	refused
+idioms.lsrk	12	1	==	!=	refused
+idioms.lsrk	13	1	"base_compare(a: name, b: b""toSorted"")==0"	true	refused
+idioms.lsrk	22	1	"base_compare(a: name, b: b""append"")==0"	true	refused
+idioms.lsrk	27	1	==	!=	refused
+idioms.lsrk	32	1	"base_compare(a: name, b: b""useEffect"")==0"	false	refused
+idioms.lsrk	40	1	==	!=	refused
+idioms.lsrk	44	1	"base_compare(a: name, b: b""abs"")==0"	true	refused
+idioms.lsrk	44	1	"base_compare(a: name, b: b""abs"")==0"	false	refused
+idioms.lsrk	45	1	"base_compare(a: name, b: b""len"")==0"	true	refused
+idioms.lsrk	46	1	==	!=	refused
+idioms.lsrk	48	1	"base_compare(a: name, b: b""min"")==0"	true	refused
+idioms.lsrk	50	1	"base_compare(a: name, b: b""contains"")==0"	false	refused
+idioms.lsrk	52	1	"base_compare(a: name, b: b""toPrecision"")==0"	true	refused
+idioms.lsrk	56	1	==	!=	refused
+idioms.lsrk	61	1	cs_invalid_utf8(name)!=CS_NONE or cs_invalid_utf8(first)!=CS_NONE	true	refused
+idioms.lsrk	72	1	>	>=	refused
+idioms.lsrk	80	1	or	and	refused
+idioms.lsrk	157	1	"base_compare(a: name, b: b""replace"")==0"	true	refused
+idioms.lsrk	159	1	"base_compare(a: name, b: b""sortBy"")==0"	false	refused
+idioms.lsrk	168	1	suggestion!=CS_NONE	false	refused
+test_steps.lsrk	22	1	code==34	false	refused
+test_steps.lsrk	24	1	==	!=	refused
+test_steps.lsrk	24	1	code==10	false	refused
+test_steps.lsrk	28	1	code>=16	false	refused
+test_steps.lsrk	29	1	>=	>	refused
+test_steps.lsrk	29	1	n>=dst.len	true	refused
+test_steps.lsrk	42	1	call	false	refused
+test_steps.lsrk	43	1	>=	>	refused
+test_steps.lsrk	43	1	kind>=3 or not counted	false	refused
+test_steps.lsrk	46	1	or	and	refused
+test_steps.lsrk	46	1	and	or	refused
+test_steps.lsrk	46	1	step!=10 or (kind!=CS_NONE and kind>=4)	true	refused
+test_steps.lsrk	49	1	<	<=	refused
+test_steps.lsrk	52	1	>=	>	refused
+test_steps.lsrk	52	1	c.code<32 or (c.code>=127 and c.code<=159) or c.code==34 or c.code==92	false	refused
+test_steps.lsrk	52	1	c.code<32 or (c.code>=127 and c.code<=159) or c.code==34 or c.code==92	true	refused
+test_steps.lsrk	52	1	or	and	refused
+test_steps.lsrk	59	1	kind!=CS_NONE	false	refused
+test_steps.lsrk	59	1	!=	==	refused
+test_steps.lsrk	61	1	call	true	refused
+params.lsrk	7	1	or	and	refused
+params.lsrk	7	1	pairs.len%3!=0 or cs_invalid_utf8(name)!=CS_NONE or cs_invalid_utf8(text)!=CS_NONE	true	refused
+params.lsrk	7	1	!=	==	refused
+params.lsrk	7	1	or	and	refused
+params.lsrk	9	1	<	<=	refused
+params.lsrk	12	1	end>text.len or start>end	false	refused
+params.lsrk	12	1	end>text.len or start>end	true	refused
+params.lsrk	12	1	or	and	refused
+params.lsrk	13	1	end-start==name.len and text.eq_at(start, name)	true	refused
+params.lsrk	13	1	and	or	refused
+params.lsrk	13	1	==	!=	refused
+params.lsrk	13	1	end-start==name.len and text.eq_at(start, name)	false	refused
+params.lsrk	26	1	not number	true	refused
+params.lsrk	26	1	not number	false	refused
+params.lsrk	27	1	cs_invalid_utf8(text)!=CS_NONE	true	refused
+params.lsrk	31	1	==	!=	refused
+params.lsrk	31	1	bits==0x8000000000000000	false	refused
+params.lsrk	33	1	n<0	false	SURVIVED
+params.lsrk	33	1	<	<=	SURVIVED
+params.lsrk	33	1	n<0	true	refused
+anatomy.lsrk	6	1	==	!=	refused
+anatomy.lsrk	23	1	<	<=	refused
+anatomy.lsrk	25	1	or	and	refused
+anatomy.lsrk	29	1	>	>=	refused
+anatomy.lsrk	32	1	start!=text.len	false	refused
+anatomy.lsrk	40	1	nodes.len%5!=0 or attrs.len%3!=0 or roots>count	false	refused
+anatomy.lsrk	40	1	>	>=	refused
+anatomy.lsrk	43	1	<	<=	refused
+anatomy.lsrk	45	1	or	and	refused
+anatomy.lsrk	46	1	or	and	refused
+anatomy.lsrk	59	1	not cs_mem_partition(roots:, nodes:, attrs:)	true	refused
+anatomy.lsrk	60	1	stack.len<roots or keep.len<attrs.len/3	false	refused
+anatomy.lsrk	60	1	or	and	refused
+anatomy.lsrk	76	1	>	>=	refused
+anatomy.lsrk	80	1	!=	==	refused
+anatomy.lsrk	83	1	count>=marks.len/4	true	refused
+anatomy.lsrk	91	1	==	!=	refused
+anatomy.lsrk	91	1	nodes[base]==1	false	refused
+anatomy.lsrk	94	1	depth>=stack.len	false	refused
+anatomy.lsrk	94	1	>=	>	refused
+members.lsrk	9	1	false	true	refused
+members.lsrk	19	1	ends.len!=11	false	refused
+members.lsrk	24	1	or	and	refused
+members.lsrk	25	1	and	or	refused
+members.lsrk	27	1	==	!=	refused
+members.lsrk	29	1	count>=dst.len/2	false	refused
+members.lsrk	34	1	start!=ids.len	false	refused
+members.lsrk	34	1	start!=ids.len	true	refused
+members.lsrk	43	1	!=	==	refused
+members.lsrk	43	1	or	and	refused
+members.lsrk	43	1	or	and	refused
+members.lsrk	43	1	or	and	refused
+members.lsrk	44	1	host.len>dst.len or block.len>dst.len-host.len	true	refused
+members.lsrk	44	1	>	>=	refused
+members.lsrk	51	1	or	and	refused
+members.lsrk	51	1	or	and	refused
+members.lsrk	51	1	>	>=	refused
+members.lsrk	51	1	or	and	refused
+members.lsrk	52	1	>	>=	refused
+members.lsrk	54	1	<	<=	refused
+payload.lsrk	9	1	<	<=	refused
+payload.lsrk	10	1	!=	==	refused
+payload.lsrk	12	1	false	true	refused
+payload.lsrk	16	1	k==102	true	refused
+payload.lsrk	17	1	>	>=	refused
+payload.lsrk	24	1	false	true	refused
+payload.lsrk	28	1	type_id==14 or type_id==132 or type_id==134 or type_id==143	true	refused
+payload.lsrk	31	1	==	!=	refused
+payload.lsrk	33	1	type_id==136	false	refused
+payload.lsrk	35	1	type_id==142	false	refused
+payload.lsrk	36	1	==	!=	refused
+payload.lsrk	39	1	type_id==158 or type_id==159	false	refused
+payload.lsrk	40	1	type_id==160 or type_id==164	false	refused
+payload.lsrk	43	1	type_id==163	false	refused
+payload.lsrk	43	1	type_id==163	true	refused
+payload.lsrk	46	1	false	true	refused
+payload.lsrk	71	1	id==0	true	refused
+payload.lsrk	71	1	==	!=	refused
+payload.lsrk	76	1	id==5	true	refused
+payload.lsrk	76	1	id==5	false	refused

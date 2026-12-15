@@ -1,4 +1,5 @@
 """Observe calls in the adapter build, then skip one binding per child process."""
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import re
@@ -63,15 +64,14 @@ def bypass(cases, required, root, env, work):
     missing=required-set(witnesses)
     # An unexecuted binding is visible as a gap even when compilation succeeds.
     assert not missing, ('unreached K adapter calls',sorted(missing))
-    rejected={}
-    for name in sorted(required):
+    def reject(name):
         for path,case in sorted(witnesses[name],key=lambda x:(len(x[1]),x[1])):
             cwd=root/('modules/packages/local-auth' if 'exact_pkg_local_auth-' in path else 'secrets')
             result=sp.run([path,'--exact',case,'--test-threads=1'],cwd=cwd,env=dict(env,EXACT_K_SKIP=name),
-                          stdout=sp.PIPE,stderr=sp.STDOUT,text=True,timeout=900)
+                          stdout=sp.PIPE,stderr=sp.STDOUT,text=True,timeout=3600)
             if result.returncode==101 and 'SKIPPED '+name in result.stdout and '1 failed' in result.stdout:
-                rejected[name]=case
-                break
-        assert name in rejected, ('skip survived',name,witnesses[name])
-        print('rejected binding skip',name,flush=True)
-    return rejected
+                print('rejected binding skip',name,flush=True)
+                return name,case
+        raise AssertionError(('skip survived',name,witnesses[name]))
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return dict(pool.map(reject,sorted(required)))

@@ -1,0 +1,66 @@
+# Web output blockers
+
+## Ownership still outside K
+
+- `web/src/output_measure.rs` needs the exact quality 11, window 22 Brotli
+  byte count. No compatible K encoder was available in base. The bundled C
+  encoder alone spans over 25,000 lines. No substitute codec or estimate
+  preserves the ratchets. K plans distinct jobs, order, worker cap and
+  options. The mixed adapter executes workers and uses brotlic for actual
+  compression and its errors. The host still aggregates the results.
+- `web/src/output.rs` needs a single owner of the image cache, recorded
+  receipt, ordered file table and outcome. The joined images and records
+  modules provide group functions. They do not hand this adapter the
+  Rust build's live fingerprint and temp-directory handles. The mixed
+  adapter still bridges file buffers, paths, diagnostics, byte counts and
+  JSON. It passes each completion to K for the next decision. K owns
+  no persistent host handle. That leaves publication partial.
+- `web/src/agent_manifest.rs` still enters the Rust build and census,
+  materializes a Rust plan and maps diagnostics. Contract agent projection
+  and canonical serialization run in K. The opt-in fixture passes.
+- `web/src/delivery.rs` depends on the delivery startup adapter. It still
+  uses typed serde decoding, URL validation and Rust error translation.
+  No available K dependency owns the exact field diagnostics. K owns
+  canonical encoding, file selection and framing. Rust reads the file,
+  appends to the enclosing digest and retains the map.
+- `web/src/output_tests.rs` has an early bake diagnostic in another group.
+  It completes before any output call. `web/tests/delivery.rs` requires a
+  local IP server and has two hourly browser cases ignored by Rust.
+  Network access and installs are off limits. The upstream tests stay
+  unchanged. The adapter also hit an original source lint that seeds
+  a change at the Rust style guard. An independent emitted-style assertion
+  now uses the guard alongside the actual K rendering path. The rebuilt
+  lint and 11 focused web tests all pass together.
+- Both Cargo packages exit 101. The current web run has 46 failures.
+  All 46 also failed on stock, with matching normalized output for 45.
+  The remaining Bun setup hook timed out in both workspaces. Its
+  build and timing lines differed. The six routes failures match the stock panic lines and next diagnostic.
+  The network restriction prevents the loopback and browser tests from
+  establishing equivalence. See the comparisons and captured failures
+  in oracle/. The repository gate also timed out at 60 seconds even
+  though all four component checks passed separately.
+
+## Friction
+
+- For the preload loop of `web/src/output.rs::open_document`, the combined
+  builder originally stopped at the following diagnostic.
+
+      Lean certify gate failed on `output` (310 residual site(s)): web_open_document (function 16) failed Lean cutpoint check
+
+  Moving the counted loop into `web_output_preloads` removed the rejection.
+  The source pattern was a loop over the final offsets inside an already
+  large writer, with `n=web_output_escape(..., pos: n, edit dst:)` in
+  the body. I wanted the loop inline and the empty-list fast path. The
+  isolated helper verifies. I have no standalone failing compiler case.
+- In `web/src/local_delivery.rs`, a token holds the numeric tag and a
+  borrowed range. Small private tagged payloads would make the keyword
+  and punctuation cases easier to inspect. Arena pushes check failure
+  explicitly and discard the private draft on refusal.
+- The trust library needs the delivery build recipe. A direct native
+  K build lacked the SHA-256 and UTF-8 range functions. I used the
+  published lower-k recipe with the two standard Beam modules. I wanted
+  one native module import for this library. No compiler edit.
+- A joined build initially looked for CliRange in the wrong shared.lsrk.
+  Moving the unmodified adapter-only vendor trees under oracle/adapter
+  separated that search from the public web imports. A five-group join
+  now passes. No new shared record or language request.

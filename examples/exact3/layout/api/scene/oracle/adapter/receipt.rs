@@ -36,7 +36,7 @@ impl<T: LayoutTree> LayoutJob<T> {
 }
 
 struct Workspace {
-    state: [u64; 22],
+    state: [u64; 25],
     stack: Vec<u64>,
     meta: Vec<u64>,
     pool: Vec<u64>,
@@ -63,7 +63,7 @@ pub struct ReceiptDiffJob {
 }
 impl ReceiptDiffJob {
     pub fn new(arena: &FragmentArena, base: Option<FragmentId>, root: FragmentId) -> Self {
-        let mut state = [0; 22];
+        let mut state = [0; 25];
         k::la_scene_job(&mut state, 0, base.map_or(w::NONE, |v| v.0), root.0).unwrap();
         let (rows, edges) = w::view(arena);
         for (i, &word) in state[..2].iter().enumerate() {
@@ -122,20 +122,37 @@ impl ReceiptDiffJob {
         let m = &mut self.unmatched;
         m.state[12] = budget.remaining as u64;
         m.state[13] = budget.spent as u64;
-        let done = k::la_scene_poll(
-            &mut m.state,
-            &self.rows,
-            &self.edges,
-            table,
-            &mut m.stack,
-            &mut m.meta,
-            &mut m.pool,
-            &mut m.pending,
-            &mut m.heap,
-            &mut m.ops,
-            &mut m.consumed,
-        )
-        .unwrap();
+        // A growth request suspends the current charge. K owns the cursor,
+        // amount to reserve, and the original direct/chunked decision.
+        let done = loop {
+            let ready = k::la_scene_poll(
+                &mut m.state,
+                &self.rows,
+                &self.edges,
+                table,
+                &mut m.stack,
+                &mut m.meta,
+                &mut m.pool,
+                &mut m.pending,
+                &mut m.heap,
+                &mut m.ops,
+                &mut m.consumed,
+            )
+            .unwrap();
+            let request = m.state[22];
+            let loan = match request >> 32 {
+                0 => break ready,
+                1 => &mut m.ops,
+                2 => &mut m.pending,
+                3 => &mut m.heap,
+                4 => &mut m.stack,
+                5 => &mut m.consumed,
+                _ => panic!("scene loan exceeds u32"),
+            };
+            let target = usize::try_from(request & u64::from(u32::MAX)).unwrap();
+            assert!(target > loan.len());
+            loan.resize(target, 0);
+        };
         budget.remaining = u32::try_from(m.state[12]).unwrap();
         budget.spent = u32::try_from(m.state[13]).unwrap();
         assert_eq!(m.state[16], 0, "scene storage refused");
@@ -238,20 +255,21 @@ pub fn apply_receipt(
     let ops: Vec<_> = receipt.ops.iter().flat_map(w::operation).collect();
     let n = scene.records.len() + receipt.ops.len();
     records.resize(w::words(n, 22), 0);
-    match k::la_apply_receipt(&mut state, &mut records, &mut vec![0; w::words(n, 2)], &ops).unwrap()
-    {
-        0 => {
-            scene.root = w::some(state[0]).map(FragmentId);
-            scene.records = records
-                .chunks_exact(22)
-                .take(usize::try_from(state[3]).unwrap())
-                .map(w::read)
-                .collect();
-            Ok(())
-        }
-        1 => Err(SnapshotRequired),
-        _ => panic!("called `Option::unwrap()` on a `None` value"),
+    let status =
+        k::la_apply_receipt(&mut state, &mut records, &mut vec![0; w::words(n, 2)], &ops).unwrap();
+    if status == 1 {
+        return Err(SnapshotRequired);
     }
+    scene.root = w::some(state[0]).map(FragmentId);
+    scene.records = records
+        .chunks_exact(22)
+        .take(usize::try_from(state[3]).unwrap())
+        .map(w::read)
+        .collect();
+    if status != 0 {
+        panic!("called `Option::unwrap()` on a `None` value");
+    }
+    Ok(())
 }
 pub fn fresh_walk(arena: &FragmentArena, root: FragmentId) -> SceneModel {
     let (records, _, _) = w::walk(arena, root, None);

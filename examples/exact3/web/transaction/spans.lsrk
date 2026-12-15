@@ -1,5 +1,3 @@
-from "text.lsrk" import base_find, base_validate
-
 // Positive offsets in the high word distinguish a span from a refusal.
 // All the selected bodies begin after a nonempty prefix.
 fn web_transaction_range(first, end: u32) -> u64:

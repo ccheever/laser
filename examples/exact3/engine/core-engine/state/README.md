@@ -37,17 +37,16 @@ nanoseconds and working memory, with no speed threshold.
 
 Set `RUST_TREE` to the pinned Exact3 tree. The toolchain, caches and target
 directory come from the environment described in PORTING.md. The K build
-reads only this directory and the lead's `types.lsrk`.
+uses this directory, the lead's `types.lsrk` and the published base snapshots.
 
 | Command | What it does |
 | --- | --- |
 | `./check.sh build` | Build and verify the joined native64 library and wasm32 module without reading Rust source. |
-| `./check.sh replay` | Check the source identities, replay the saved vectors and require targeted faults to fail. |
-| `./check.sh differential` | Also reharvest the vectors with locked offline Cargo. Write the result in the scratch directory. |
+| `./check.sh replay` | Check the source identities, replay the saved vectors and require targeted faults to fail. Save replay.json in scratch. |
+| `./check.sh differential` | Reharvest the vectors with locked offline Cargo and compare a million generated journal values against the Rust evaluator. Write results in scratch. |
 | `./check.sh` | Run the differential checks, compile the stock contract test, install the adapter in scratch and test the worker and engine. Write evidence.json. A blocked rung 3 returns nonzero. |
 | `./check.sh mutations` | Audit another 40 faults per source with kmutate and require a reason for every survivor. |
-| `./check.sh combined` | Try the unmodified lead graph. Current manifest failures are recorded in NOTES.md. |
-| `./check.sh combined --vendors` | Use the diagnostic dependency selection, test native record imports and FIFO wraparound, and build both targets. |
+| `./check.sh combined` | Assemble the lead graph, test native record imports and FIFO wraparound, and build both targets. |
 | `./check.sh ring-worker` | After the combined build, link its archive to the lead FIFO and state adapters in a separate scratch copy and test the worker. |
 | `./check.sh bench` | Print paired optimized clamp times, including a repeated Rust control. |
 
@@ -66,12 +65,21 @@ pinned emitter, tests the contract target and restores the fixture. It runs the 
 19 targets on their original fixtures with `--no-fail-fast` first.
 That diagnostic cannot qualify the group for rung 3.
 
+The native replay compares a million generated Debug names and a million
+navigation keys, including malformed keys and neighboring IDs. The full
+check also replays the fixed harvest through the adapter, byte compares
+its output and requires each seeded early return to alter the result
+or fail an assertion. These probes run after the unmodified suites.
+The clean run and each mutant use the same test binary. Cargo reports
+its path through JSON compiler artifacts.
+
 ## Ownership at the group boundary
 
 * Journal has two phases. K selects the roots in plan order. The session
   supplies borrowed names and tagged values for those indices. K formats
   them and returns ranges for slot and value plus a zero source handle.
-  The same batch writer handles a single write. On a short buffer the
+  The same batch writer handles a single write. A K arena stores pending
+  sibling counts as the writer descends into nested lists and records. On a short buffer the
   caller discards both candidate loans and retries. Each committed turn
   occupies eleven words and a URL loan. The cause, write list and effect
   lists move by handle. The adapter projects the borrowed session and
@@ -123,9 +131,9 @@ bit for bit, including signed zero. Raw input and passthrough bits keep
 their full payload. Scaled measurements compare to libm 0.2.16 and
 separately record platform differences in evidence.json.
 
-The four implementation modules contain 1,369 K lines. The harness has
-1,207 lines (603 Rust), the adapter has 1,482 lines (994 Rust), and
-K tests have 871 lines. Counts exclude the shell entry point, generated
+The four implementation modules contain 1,399 K lines. The harness has
+1,509 lines (886 Rust), the adapter has 1,598 lines (994 Rust), and
+K tests have 900 lines. Counts exclude the shell entry point, generated
 bindings, vendor copies, support tables and reproductions. Coverage
 counts only the four Rust source paths. The unmodified engine contract
 and four Lean reference cases remain blocked as recorded in BLOCKERS.md.
