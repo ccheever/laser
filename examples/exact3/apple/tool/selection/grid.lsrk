@@ -1,0 +1,25 @@
+// Low bit selects the UIKit grid. Bit one is the original registry
+// router result. Origin products always use their own constructor path.
+@export_abi
+pub fn at_selection_registry(bindings: Slice[u8], origin, router: bool) -> u32:
+	facets no_gc, fuel
+	var result: u32=0
+	if router: result=2
+	if origin: return result
+	for i in 0..<bindings.len/12:
+		let at=i*12
+		if bindings[at]!=1: continue
+		let id=bindings.read_u16_le(at+1)
+		if id>=43 and id<=46: return result|1
+	return result
+
+// Reuse the exact fragments the full registry writes. The little-endian
+// split is the number of header bytes, without the length prefix.
+@export_abi
+pub fn at_selection_link_border_grid(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=as_i64(4+AT_GRID_HEADER.len+AT_GRID_SWIFT.len)
+	if n>as_i64(dst.len): return -n
+	let start=at_registry_add(at: 4, part: AT_GRID_HEADER, edit dst:)
+	for i in 0..<4: dst[i]=as_u8(as_u64(AT_GRID_HEADER.len)>>(i*8))
+	return at_registry_add(at: start, part: AT_GRID_SWIFT, edit dst:)

@@ -239,3 +239,17 @@ published snapshots, reporting the newest exact match per path. A
 private copy differing by one comment was rejected. The new site facts
 file from core-plan appends three functions outside the declarations
 used for image hits. No local record layout changed.
+
+## Accessibility and style providers
+
+vendor/scene/walk_stub.lsrk and vendor/apple/stamp/classify.lsrk are
+unchanged upstream files. The join projects scene_ascii_space,
+scene_named_role and the stamp heading predicate with their dependencies.
+Selection still needs local metadata for the UIKit feature flags and
+native style groups in scene/tables/scene.json. AT_STYLE_FACTS indexes
+the kernel/tables/schema.json style bits. In low-bit order its columns
+mark layout, border fields, overflow axes, background colour or image,
+typography, styled text measurement and implicit heading style. The
+populations are 100, 17, 2, 2, 14, 17 and 3. These projections stand in
+for the Rust-generated schema and scene accessors until the providers
+export equivalent K queries. No runtime Rust JSON decision is involved.

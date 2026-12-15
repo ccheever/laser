@@ -60,3 +60,24 @@ def scene_inputs(app, examples):
     if len(samples)!=6:
         raise ValueError(f"expected all six calls from the two registry tests, got {samples}")
     (examples / "at_registry_cases.in").write_text("{\n"+"\n".join(samples)+"\n}\n")
+    account=(app/"src/selection_account_tests.rs").read_text()
+    credential=next(row for row in account.splitlines() if row.startswith("const CREDENTIALED:"))
+    (examples / "at_credential.in").write_text("{\n"+credential+"\ncontract::compile(CREDENTIALED).unwrap()\n}\n")
+    start=selection.index("    let plan = |body|",selection.index("fn separator_keys_follow_"))
+    end=selection.index("    let passive =",start)
+    cases=selection[selection.index("    let passive =",end):selection.index("\n}",end)]
+    bodies=re.findall(r'plan\(\s*(r#"[^#]*"#|"(?:[^"\\]|\\.)*")',cases)
+    assert len(bodies)==5,bodies
+    access=tests.index("fn an_accessibility_role_or_state_selects")
+    f=tests.index("    let view = |body:",access)
+    g=tests.index("    // Seeds:",f)
+    h=tests.index("\n}",g)
+    views=re.findall(r'"      (?:[^"\\]|\\.)*"',tests[g:h])
+    assert len(views)==5,views
+    (examples/"at_access.in").write_text("{\n"+selection[start:end]+tests[f:g]+
+        "\n    ["+",\n     ".join(["plan("+b+")" for b in bodies]+["view("+b+")" for b in views])+"]\n}\n")
+    grid=(app/"src/selection_border_tests.rs").read_text()
+    a=grid.index("    for (row, selected)")
+    b=grid.index("        let (header, swift)",a)
+    body=grid[a:b].replace("row, selected","row, _selected")
+    (examples/"at_borders.in").write_text("{\n"+body+"        grid_case(&plan);\n    }\n}\n")

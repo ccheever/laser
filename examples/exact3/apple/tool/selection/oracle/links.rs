@@ -39,6 +39,10 @@ fn link_cases(bound: &Plan) {
         p.each_code(&mut |c| units.push(c));
         link_record(name, &p, &units, false, p.needs_account_classification());
     }
+    let credentialed = include!("at_credential.in");
+    let mut active = Vec::new();
+    credentialed.each_code(&mut |c| active.push(c));
+    link_record("credentialed",&credentialed,&active,false,credentialed.needs_account_classification());
     for app in ["hello", "apple-list", "apple-navigation", "apple-fields", "notes"] {
         let path = exact_apple_tool::root().join(format!("apps/{app}/app.contract"));
         let p = contract::compile_path(&path).unwrap();

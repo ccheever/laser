@@ -39,7 +39,17 @@ def checker():
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
-        if "registry_case" in r:
+        if "styles" in r:
+            lines.append("{")
+            for key in ["nodes","bindings"]:
+                content = "".join("\\x"+r[key][i:i+2] for i in range(0,len(r[key]),2))
+                lines.append(f'LaserSliceU8 {key}={{(const uint8_t*)"{content}",{len(r[key])//2}}};')
+            for fn,answer in r["styles"].items():
+                args = "nodes,bindings" if fn in ("text_styles","typography") else "bindings"
+                lines.append(f"if(laser_at_selection_{fn}({args},&got)||got!={int(answer)})return 1;")
+            lines.append("}")
+            continue
+        if "registry_case" in r or "grid_fragment" in r:
             lines.extend(registry_tests.comparison(r))
             continue
         if "link_case" in r or "opener" in r:
@@ -73,6 +83,10 @@ def checker():
         check("growing_textarea","bindings,"+inputs,r["growing"])
         check("secure_field_text","nodes,bindings,"+inputs,r["secure"])
         check("field_policy","nodes,bindings,events,"+inputs,r["policy"])
+        if r["access"]:
+            for fn,answer in zip(["accessibility","landmarks","status_announcements","separator_keys"],r["access"]):
+                args = "nodes,bindings,events" if fn=="separator_keys" else "bindings"
+                check(fn,args+",code,spans,text",answer)
         if canvas := r["canvas"]:
             for mode, answers in enumerate(canvas["requested"]):
                 for compile_only, answer in enumerate(answers):

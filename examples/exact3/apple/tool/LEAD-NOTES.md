@@ -35,6 +35,8 @@ Pass the result to at_selection_required_rows for catalogue ordinals.
 Use at_selection_opener for the wall and elapsed clock choice.
 The at_selection_emit_registry frame contains the two strings or the
 first unknown-name diagnostic. Its layout is in selection/README.md.
+Role and state checks, text styling, paint, appearance and grid flags
+are now in the same archive. Style refusals remain separate.
 
 ## canvas
 

@@ -29,11 +29,22 @@ def harvest(work, root):
         start = selection.index(name)
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])
-    for name in ["pub(crate) fn link_border_grid(", "fn emit_registry("]:
+    for name in ["fn registry(", "pub(crate) fn link_border_grid(", "fn emit_registry("]:
         start = selection.index(name)
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])
     shutil.copyfile("oracle/registry.rs", examples / "at_registry.in")
+    for name in ["fn accessibility_rows(", "fn names_role(", "pub(crate) fn separator_keys(",
+                 "pub(crate) fn status_announcements("]:
+        start = selection.index(name)
+        end = selection.index("\n}", start) + 2
+        excerpts.append(selection[start:end])
+    shutil.copyfile("oracle/access.rs", examples / "at_access_cases.in")
+    for name in ["fn authored_native_hints(", "pub(crate) fn emits_paint(", "fn selects_style("]:
+        start = selection.index(name)
+        end = selection.index("\n}", start) + 2
+        excerpts.append(selection[start:end])
+    shutil.copyfile("oracle/styles.rs", examples / "at_styles.in")
     canvas = (app / "src/selection/canvas.rs").read_text()
     for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
         start = canvas.index(name)
@@ -44,6 +55,7 @@ def harvest(work, root):
     shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
     shutil.copyfile("oracle/links.rs", examples / "at_links.in")
     (examples / "at_link_words.in").write_text(Path("oracle/links.rs").read_text().split("fn link_record(")[0])
+    shutil.copyfile("oracle/generated_access.rs", examples / "at_generated_access.in")
     shutil.copyfile("oracle/generated_links.rs", examples / "at_generated_links.in")
     shutil.copyfile("oracle/reference.rs", examples / "at_selection.rs")
     cmd = ["cargo", "run", "--offline", "--locked", "-p", "exact-apple-tool", "--example", "at_selection"]

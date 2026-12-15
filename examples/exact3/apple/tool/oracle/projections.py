@@ -23,4 +23,9 @@ def declarations(path, source):
         return source[source.index("fn cl_tagged("):source.index("@export_abi\npub fn cl_plan_uses_video(")]
     if name.endswith("vendor/engine/core_link/fonts.lsrk"):
         return source[source.index("@export_abi\npub fn cl_plan_uses_select("):]
+    if name.endswith("vendor/scene/walk_stub.lsrk"):
+        return (source[source.index("const SCENE_ROLES:"):source.index("// str::trim")] +
+                source[source.index("fn scene_equal_word("):source.index("// 0..N are roles")])
+    if name.endswith("vendor/apple/stamp/classify.lsrk"):
+        return source[source.index("@export_abi\npub fn ast_heading("):source.index("@export_abi\npub fn ast_row_default(")]
     return source

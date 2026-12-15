@@ -1,7 +1,7 @@
 // Generate typed plans. Keep all ranges addressable even for expressions
 // whose contents cannot denote a literal. The public reader sees the same
 // bytes as K. No result from either reader is used to construct a case.
-use exact_apple_tool::selection::{self, literal_string, native};
+use exact_apple_tool::selection::{self, accessibility, literal_string, native};
 #[path = "../src/selection/fields.rs"]
 mod fields;
 #[path = "at_views.in"]
@@ -20,6 +20,7 @@ include!("at_registry_types.in");
 include!("at_property.in");
 include!("at_link_words.in");
 include!("at_generated_links.in");
+include!("at_generated_access.in");
 
 struct Random(u64);
 
@@ -39,6 +40,7 @@ impl Random {
 
 fn main() {
     let (mut p, ..) = include!("at_inputs.in");
+    let (role_cases, role_hits) = generated_access(p.clone());
     let (registries, registry_errors) = generated_registry();
     let (consultations, row_sets) = generated_links(p.clone());
     let mut random = Random(0x6170_706c_655f_3031);
@@ -241,5 +243,5 @@ fn main() {
         compare!(fields::growing_textarea(&p), k::at_selection_growing_textarea(bindings, d, code, s, t));
         compare!(fields::field_policy(&p), k::at_selection_field_policy(nodes, bindings, events, d, code, s, t));
     }
-    println!("{}", serde_json::json!({"plans": 1_000_000, "link_plans":1_000_000, "row_sets":row_sets, "registries":registries, "registry_errors":registry_errors, "account_queries":consultations, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
+    println!("{}", serde_json::json!({"plans": 1_000_000, "link_plans":1_000_000, "role_cases":role_cases,"role_hits":role_hits,"row_sets":row_sets, "registries":registries, "registry_errors":registry_errors, "account_queries":consultations, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
 }

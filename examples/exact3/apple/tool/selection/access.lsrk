@@ -1,0 +1,85 @@
+// These are the UIKit feature and swift_flag columns indexed by full
+// scene role ordinal. K inspects every token, even after a known role.
+fn at_selection_role_matches(role, query: u32) -> bool:
+	if query==1: return role==60
+	if query==2: return role==7 or role==72
+	if query==3: return role==69
+	if role==7 or role==8 or role==37 or role==39: return true
+	if role>=57 and role<=60: return true
+	return role==69 or role==72 or role==78 or role==80 or role==81
+
+fn at_selection_role_tokens(word: Slice[u8], query: u32) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<word.len:
+		if not scene_ascii_space(c: word[i]): continue
+		if start<i and at_selection_role_matches(role: scene_named_role(value: word, start:, stop: i, images: true), query:): return true
+		start=i+1
+	return start<word.len and at_selection_role_matches(role: scene_named_role(value: word, start:, stop: word.len, images: true), query:)
+
+// The Rust selection rule reads raw authored code, without resolving
+// derive aliases. Any nonconstant operation could compute the role.
+// A truncated constant operand leaves no following instructions.
+fn at_selection_names_role(bindings: Slice[u8], at: u32, pool, spans, text: Slice[u8], query: u32) -> bool:
+	facets no_gc, fuel
+	let tail=pool.tail(bindings.read_u32_le(at+3))
+	let body=tail.take(bindings.read_u32_le(at+7))
+	var resume: u32=0
+	for i in 0..<body.len:
+		if i<resume: continue
+		let op=body[i]
+		if op==40: continue
+		if op>2: return true
+		let width=plan_code_width(kind: PLAN_CODE_LAYOUT[as_u32(op)*14+2])
+		if width>body.tail(i+1).len: return false
+		resume=i+1+width
+		if op!=2: continue
+		let id=body.read_u32_le(i+1)
+		let rest=text.tail(spans.read_u32_le(id*8))
+		let word=rest.take(spans.read_u32_le(id*8+4))
+		if at_selection_role_tokens(word:, query:): return true
+	return false
+
+fn at_selection_state_prop(id: u32) -> bool:
+	return id==25 or id==24 or id==224 or id==29 or id==31 or id==26 or id==28 or id==231 or id==73
+
+fn at_selection_accessibility_rows(bindings, pool, spans, text: Slice[u8], query: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bindings.len/12:
+		let at=i*12
+		if bindings[at]!=0: continue
+		let id=bindings.read_u16_le(at+1)
+		if query==0 and at_selection_state_prop(id:): return true
+		if id==21 and at_selection_names_role(bindings:, at:, pool:, spans:, text:, query:): return true
+	return false
+
+@export_abi
+pub fn at_selection_accessibility(bindings, pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_accessibility_rows(bindings:, pool:, spans:, text:, query: 0)
+
+@export_abi
+pub fn at_selection_landmarks(bindings, pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_accessibility_rows(bindings:, pool:, spans:, text:, query: 1)
+
+@export_abi
+pub fn at_selection_status_announcements(bindings, pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_accessibility_rows(bindings:, pool:, spans:, text:, query: 2)
+
+@export_abi
+pub fn at_selection_separator_keys(nodes, bindings, events, pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<nodes.len/33:
+		let node=i*33
+		let first=nodes.read_u32_le(node+21)
+		let count=nodes.read_u32_le(node+25)
+		let rest=events.tail(first)
+		if not at_selection_has_event(events: rest.take(count), event: 5): continue
+		let start=nodes.read_u32_le(node+13)
+		let n=nodes.read_u32_le(node+17)
+		for j in 0..<n:
+			let at=(start+j)*12
+			if bindings[at]==0 and bindings.read_u16_le(at+1)==21 and at_selection_names_role(bindings:, at:, pool:, spans:, text:, query: 3): return true
+	return false

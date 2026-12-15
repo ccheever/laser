@@ -99,7 +99,16 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	return true
 """]
     for i, row in enumerate(data):
-        if "registry_case" in row:
+        if "styles" in row:
+            lines = [f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
+            for field in ["nodes","bindings"]:
+                lines.append(f"\tlet {field}={byte_literal(row[field])}")
+            for fn,answer in row["styles"].items():
+                args = "nodes:, bindings:" if fn in ("text_styles","typography") else "bindings:"
+                lines.append(f"\tif at_selection_{fn}({args})!={str(answer).lower()}: return false")
+            parts.append("\n".join(lines+["\treturn true\n"]))
+            continue
+        if "registry_case" in row or "grid_fragment" in row:
             parts.append(registry_tests.test_lines(i, row, byte_literal))
             continue
         if "link_case" in row or "opener" in row:
@@ -139,6 +148,10 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         check("textarea", "nodes:, bindings:, " + args, "textarea")
         check("secure_field_text", "nodes:, bindings:, " + args, "secure")
         check("growing_textarea", "bindings:, " + args, "growing")
+        if row["access"]:
+            for fn,answer in zip(["accessibility","landmarks","status_announcements","separator_keys"],row["access"]):
+                args = "nodes:, bindings:, events:" if fn=="separator_keys" else "bindings:"
+                check(fn,args+", pool: code, spans:, text:",answer)
         if canvas := row["canvas"]:
             lines.append("\tvar path: FixedArray[u8, 15]=fixed_new()")
             for mode, answers in enumerate(canvas["requested"]):

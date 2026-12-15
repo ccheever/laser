@@ -3,7 +3,7 @@
 def case(r):
     text = bytearray()
     ends = []
-    for key in r["registry_case"]:
+    for key in r.get("registry_case",[]):
         text.extend(key.encode())
         ends.append(len(text))
     header = r["header"].encode()
@@ -23,8 +23,13 @@ def test_lines(i, row, literal):
                   f"\tvar short: FixedArray[u8, {n-1}]=fixed_new()",
                   f"\tvar dst: FixedArray[u8, {n+1}]=fixed_new()",
                   f"\tshort[0]=99",f"\tshort[{n-2}]=99",f"\tdst[{n}]=99"])
-    args = ", ".join(f"{key}: {str(row[key]).lower()}" for key in ("accessible","kind","clock","account","borders"))
+    if "grid" in row:
+        want = int(row["borders"]) + 2*int(row["present"])
+        lines.append(f"\tif at_selection_registry(bindings: {literal(row['grid'])}, origin: {str(bool(row['kind'])).lower()}, router: {str(row['router']).lower()})!={want}: return false")
+    args = ", ".join(f"{key}: {str(row.get(key)).lower()}" for key in ("accessible","kind","clock","account","borders"))
     call = f"at_selection_emit_registry(ends:, keys:, {args}, edit dst: "
+    if "grid_fragment" in row:
+        call = "at_selection_link_border_grid(edit dst: "
     lines += [f"\tif {call}short.as_mut_slice())!=-{n}: return false",
               f"\tif short[0]!=99 or short[{n-2}]!=99: return false",
               f"\tif {call}dst.as_mut_slice())!={n}: return false",
@@ -37,9 +42,16 @@ def comparison(row):
     offsets = ",".join(map(str,ends)) or "0"
     def lit(v):
         return '"' + "".join(f"\\x{x:02x}" for x in v) + '"'
-    args = ",".join(str(int(row[k])) for k in ("accessible","kind","clock","account","borders"))
+    lines = []
+    if "grid" in row:
+        data = bytes.fromhex(row["grid"])
+        val = int(row["borders"]) + 2*int(row["present"])
+        lines.append(f"if(laser_at_selection_registry((LaserSliceU8){{(const uint8_t*){lit(data)},{len(data)}}},{row['kind']},{int(row['router'])},&id)||id!={val})return 1;")
+    args = ",".join(str(int(row.get(k,0))) for k in ("accessible","kind","clock","account","borders"))
     call = "laser_at_selection_emit_registry(ends,keys," + args + ",(LaserMutSliceU8){dst,"
-    return [f'{{static const uint32_t off[]={{{offsets}}};LaserSliceU32 ends={{off,{len(ends)}}};',
+    if "grid_fragment" in row:
+        call = "laser_at_selection_link_border_grid((LaserMutSliceU8){dst,"
+    return lines + [f'{{static const uint32_t off[]={{{offsets}}};LaserSliceU32 ends={{off,{len(ends)}}};',
             f'LaserSliceU8 keys={{(const uint8_t*){lit(text)},{len(text)}}};int64_t count;uint8_t dst[{n+1}];',
             'memset(dst,99,sizeof dst);',
             f'if({call}{n-1}}},&count)||count!=-{n})return 1;',

@@ -221,3 +221,110 @@ fn emit_registry(
         return Ok((header.to_owned(),swift.to_owned()));
     }
 }
+
+pub fn accessibility(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_accessibility(&v.bindings, &plan.code, &v.spans, &v.text)
+        .expect("K accessibility")
+}
+
+pub fn landmarks(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_landmarks(&v.bindings, &plan.code, &v.spans, &v.text)
+        .expect("K landmarks")
+}
+
+pub(crate) fn status_announcements(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_status_announcements(&v.bindings, &plan.code, &v.spans, &v.text)
+        .expect("K status_announcements")
+}
+
+pub(crate) fn separator_keys(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_separator_keys(&v.nodes, &v.bindings, &v.events, &plan.code, &v.spans, &v.text)
+        .expect("K separator_keys")
+}
+
+fn authored_native_hints(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_authored_native_hints(&v.bindings).expect("K authored_native_hints")
+}
+
+pub(crate) fn emits_paint(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_emits_paint(&v.bindings).expect("K emits_paint")
+}
+
+pub fn appearance(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_appearance(&v.bindings).expect("K appearance")
+}
+
+pub fn colour_scopes(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_colour_scopes(&v.bindings).expect("K colour_scopes")
+}
+
+pub fn scroll_indicators(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_scroll_indicators(&v.bindings).expect("K scroll_indicators")
+}
+
+pub fn snap(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_snap(&v.bindings).expect("K snap")
+}
+
+pub fn visual_effects(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_visual_effects(&v.bindings).expect("K visual_effects")
+}
+
+pub fn appearance_effects(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_appearance_effects(&v.bindings).expect("K appearance_effects")
+}
+
+pub fn requires_label_breaks(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_requires_label_breaks(&v.bindings).expect("K requires_label_breaks")
+}
+
+pub fn text_styles(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_text_styles(&v.nodes, &v.bindings).expect("K text_styles")
+}
+
+pub fn typography(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_typography(&v.nodes, &v.bindings).expect("K typography")
+}
+
+fn registry(
+    plan: &exact_plan::Plan,
+    required: &RequiredLinks,
+    registry: Registry,
+) -> crate::Result<((String, String), bool)> {
+    let v = at_views::project(plan);
+    let mode = crate::at_bridge::at_selection_registry(&v.bindings,
+        matches!(registry, Registry::Origin { .. }), required.router.is_some()).expect("K registry flags");
+    let rows = required_rows(required);
+    Ok((emit_registry(&rows, accessibility(plan), registry, mode & 1 != 0)?, mode & 2 != 0))
+}
+
+pub(crate) fn link_border_grid(header: &mut String, swift: &mut String) {
+    let mut dst = Vec::new();
+    loop {
+        let n = crate::at_bridge::at_selection_link_border_grid(&mut dst).expect("K border grid");
+        if n < 0 {
+            dst.resize((-n).try_into().unwrap(), 0);
+            continue;
+        }
+        let split = u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
+        let (c, s) = std::str::from_utf8(&dst[4..n as usize]).unwrap().split_at(split);
+        header.push_str(c);
+        swift.push_str(s);
+        return;
+    }
+}

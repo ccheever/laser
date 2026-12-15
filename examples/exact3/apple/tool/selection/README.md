@@ -152,3 +152,24 @@ the complete error for the first unknown key. The caller retains the
 input projection and releases the temporary frame after copying or
 transferring the strings. Plan decoding and the origin envelope stay
 with their providers.
+
+## Accessibility, styles and the grid
+
+The role queries take bindings, the original code pool and the string
+columns. Separator keys additionally need nodes and events. This query
+requires both a key handler and a matching role on the same node. A
+computed expression may name any role. K scans the original expression
+for this decision, including every string token, without following a
+derive as it does for a literal query.
+
+Appearance, paint, native hints, colour scopes, scroll indicators, snap,
+visual effects, appearance effects and label breaks take bindings alone.
+Typography and text_styles also take nodes. Only an implicit heading
+style on the same node can be suppressed. Unknown style IDs select no
+metadata. The written byte at binding offset 11 is significant.
+
+at_selection_registry takes bindings and the origin and router bits.
+Bit zero of its result selects the UIKit border grid. Bit one returns
+router presence. Origin constructors handle their own display scale.
+at_selection_link_border_grid writes just the two grid fragments in
+the same sized frame as the complete registry.

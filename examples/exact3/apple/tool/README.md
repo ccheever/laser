@@ -19,7 +19,8 @@ the join in oracle/plan.py. The slice API works on both native and Wasm.
 
 The [selection group](selection/README.md) implements editor, inset,
 handler, literal, property, native view, image, input, scroll and required
-link queries against validated plan columns. K also decides control gates,
+link queries against validated plan columns. K checks accessibility roles,
+state properties, native style groups, text styles and border widths. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. The ordered row
 selector and registry emitter publish the C header and Swift body. The Rust adapter projects storage and calls the K archive
 at run time. The K functions retain no storage between calls.
@@ -53,9 +54,9 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,049 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 1,051 Rust lines, 438 Rust adapter
-lines and 858 Python lines including adapter tools. Counts cover both
+lines and 1,054 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 1,361 Rust lines, 545 Rust adapter
+lines and 936 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 Generated ABI bindings and compiled products stay in scratch. See
 [research.md](research.md) and [selection observations](selection/research.md)

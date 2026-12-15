@@ -206,3 +206,29 @@ Two writes one byte beyond the header length were hidden by a later
 store. K now writes the first payload fragment before the length, and
 the length conversion uses a wide unsigned shift. The ordinary archive
 passed and both overlong writes failed the same byte comparison.
+
+## Roles and per-node style metadata
+
+The scene walker supplies token comparison and role lookup, and the
+plan decoder supplies operand widths. The selection rule is a scan of
+authored instructions. It differs from resolving a final static role.
+All four queries matched the reference on a million generated
+expressions. Respectively 693,935, 528,867, 551,283 and 537,185 selected
+accessibility, landmarks, status and separator keys. The 115 replay
+cases cover mixed case, ASCII separators, Unicode, truncated operands,
+return instructions, dynamic roles, state properties and disjoint
+handlers. The initial 258-fault run left ten survivors. More cases and
+an explicit remaining-length check rejected the eight missed changes.
+The revised bound has three relevant mutations. All three failed.
+The two empty-token changes are equivalent on this catalogue.
+
+The 378 style cases exercise each kernel ID from 0 through 255, both
+unknown boundaries, adjacent properties, ordering, explicit writes,
+implicit headings and multi-node ranges. Each case asks all eleven
+questions directly of the original Rust methods. The grid replay
+checks 84 flag and registry combinations and one standalone append
+with canaries. All 48 grid mutations ran. The three surviving shifts
+encode the same fixed header length. The unmodified account tests
+include Notes, an authenticated plan, notebook, the account collection
+and an intentionally unfiltered row. The border test checks six plans.
+All three bodies passed through the joined adapter.

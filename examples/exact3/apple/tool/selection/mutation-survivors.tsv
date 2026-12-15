@@ -8,3 +8,8 @@ selection/registry.lsrk	67	3	4	An unsigned byte has at most three decimal digits
 selection/registry.lsrk	68	false	true	Uppercase changes only hexadecimal letters. Decimal clock output has none. Changing hex instead fails the clock cases.
 selection/registry.lsrk	68	0	1	Minimum width one is already satisfied by every decimal byte including zero. Changing the initial offset instead fails the clock cases.
 selection/registry.lsrk	137	1	2	The private dry run starts after the four-byte prefix. Neither the one-byte nor the two-byte scratch buffer can receive any writes.
+selection/access.lsrk	16	<	<=	Consecutive or leading whitespace can add an empty token. No scene catalogue name or alias is empty and the absent role cannot match.
+selection/access.lsrk	18	<	<=	Trailing whitespace or an empty string can add a final empty token. No accepted role or alias can match it.
+selection/grid.lsrk	24	>>	<<	The fixed header length is 45 and fits in seven bits. Either direction leaves the low byte intact at zero and zero in every other byte of this prefix.
+selection/grid.lsrk	24	8	9	The length is below 128. Every shift after the first byte produces zero for strides of seven through nine.
+selection/grid.lsrk	24	8	7	The length is below 128. Every shift after the first byte produces zero for strides of seven through nine.
