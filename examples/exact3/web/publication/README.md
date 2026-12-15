@@ -64,6 +64,9 @@ This is the interface plan. A name in the table does not imply integrated covera
 * `./check.sh k` verifies and replays the committed vectors without Rust
   source. `./check.sh bench` measures the optimized tag and script helpers.
   The raw samples and paired quartiles are in baseline.json.
+  footprint.json records fresh-process script timings, peak resident
+  bytes and Rust repeats on both small and large inputs. Each pair
+  compares the full script output. Run bench on macOS or Linux.
 * Run `LIMIT=40 oracle/mutations.sh tag`, then
   `oracle/mutations.sh fragment script bundle` and
   `LIMIT=4 oracle/mutations.sh entry admission diagnostics preparation identity`.
@@ -114,7 +117,7 @@ in evidence.json describe which suites ran, independently of coverage.csv.
 
 ## Scaffolding
 
-The oracle and check script contain 1308 lines of source. The adapter
+The oracle and check script contain 1385 lines of source. The adapter
 directory contains 171 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
 These totals exclude data vectors, generated bindings and vendored code.

@@ -10,4 +10,6 @@ python3 -B oracle/check.py "${1:-check}"
 if [[ "${1:-check}" == check ]]; then
   python3 -B oracle/scale.py
   python3 -B oracle/joined.py
+elif [[ "$1" == bench ]]; then
+  python3 -B oracle/footprint.py
 fi

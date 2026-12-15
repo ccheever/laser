@@ -116,3 +116,27 @@ quadratic worst-case work for no allocation. Long, diverse diagnostics
 and large asset frames could regress. Measure both and compare streaming
 input hashes before deciding whether to change the representation.
 The mixed adapter cannot establish whole-application parity.
+
+## Script size regression
+
+[observed] The follow-up footprint.json compares the same unmodified
+Rust helper and K release library in separate processes from one binary.
+Both return a fresh UTF-8 string. The host gives K a zeroed buffer the
+size of the activation. Both inputs shrink. Compare final bytes outside
+the timed loop, alternate the first arm over eleven pairs and run Rust
+again. RSS includes process startup and the allocated input.
+
+| Activation | Calls per sample | K time change, median [Q1, Q3] | Rust repeat median | Rust / K median peak bytes |
+|---|---:|---:|---:|---:|
+| 70 bytes | 1,000 | −57.1% [−61.6%, −54.6%] | +3.8% | 2,654,208 / 2,605,056 |
+| 688,156 bytes | 2 | +1,561.2% [+1,352.7%, +1,691.0%] | +8.1% | 8,929,280 / 7,290,880 |
+
+The larger input repeats the same pair of JS statements 16,384 times.
+It reveals a severe regression, about 16.6 times Rust's elapsed time.
+Keep Rust. Neither input estimates the distribution of real applications.
+
+[inferred] The memory-history path runs 33 passes, typically clearing and
+refilling a whole arena even when there is no match. Profile those copies
+and the byte-at-a-time search in an integrated build. A future pass can
+skip output materialization when a replacement has no match, retaining
+the existing ordered semantics and differential tests.
