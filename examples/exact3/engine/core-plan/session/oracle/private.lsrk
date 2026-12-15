@@ -1,0 +1,18 @@
+pub fn test_cp_session_refusal() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(32)
+	var prior: Arena[u64]=arena_new(24)
+	var args: FixedArray[u64,1]=fixed_new()
+	var msg: FixedArray[u64,10]=fixed_new()
+	if not cp_session_insert(edit rows:, key: b"one", args: args.as_slice(), front: false): return false
+	if cp_session_insert(edit rows:, key: b"more", args: args.as_slice(), front: true): return false
+	if rows.len!=3 or not cp_session_match(rows:, start: 0, key: b"one"): return false
+	if not cp_session_insert(edit rows: prior, key: b"", args: args.as_slice(), front: false): return false
+	if cp_session_drain(edit rows:, edit drained: prior, key: b"", mode: 0, arity: 0, edit msg: msg.as_mut_slice())!=6: return false
+	if rows.len!=3 or prior.len!=2 or prior.at(0)!=1: return false
+	if not cp_session_match(rows:, start: 0, key: b"one"): return false
+	if cp_session_drain(edit rows:, edit drained: prior, key: b"", mode: 3, arity: 0, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_drain(edit rows:, edit drained: prior, key: b"two", mode: 1, arity: 0, edit msg: msg.as_mut_slice())!=0: return false
+	if prior.len!=0 or rows.len!=3: return false
+	if cp_session_drain(edit rows:, edit drained: prior, key: b"", mode: 0, arity: 0, edit msg: msg.as_mut_slice())!=0: return false
+	return prior.len==3 and rows.len==0 and cp_session_match(rows: prior, start: 0, key: b"one")

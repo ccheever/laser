@@ -14,6 +14,7 @@ def fixtures(rust, work):
     assert deltas and "MAX - 1." in clock and "/apps/hello/app.contract" in clock
     (work / "deltas.rs").write_text("[" + ",".join(deltas) + "]")
     shutil.copy("oracle/harvest.rs", work)
+    shutil.copy("oracle/queues.rs", work)
 
 
 def harvest(run, rust, work):

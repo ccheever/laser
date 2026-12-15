@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/state.rs,1459,src,partial,2,session/clock.lsrk;session/state.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock advance and sub-arena map in K. Graph, hooks and commands still Rust."
+engine/core-plan/src/state.rs,1459,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, queue order and named/arity drains in K. Graph and arbitrary Value payloads remain Rust."
 engine/core-plan/src/state/actions.rs,119,src,untouched,0,,session
 engine/core-plan/src/state/boot.rs,170,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Launch clock and column check. Admission and linked boot remain Rust.
-engine/core-plan/src/state/hooks.rs,1170,src,untouched,0,,session
+engine/core-plan/src/state/hooks.rs,1170,src,partial,2,session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,Modal order and journal append and geometry flags. Host hooks and direct writes remain Rust.
 engine/core-plan/src/state/mount.rs,1054,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Stateful mount selection only. Admission supplies needs_session. All layout and graph installation remain Rust.
 engine/core-plan/src/state/settlement.rs,970,src,untouched,0,,session
 engine/core-plan/src/state/turns.rs,604,src,untouched,0,,session

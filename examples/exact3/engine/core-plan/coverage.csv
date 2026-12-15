@@ -30,7 +30,7 @@ engine/core-plan/src/regions.rs,243,src,untouched,0,,links
 engine/core-plan/src/rows.rs,131,src,untouched,0,,catalogue
 engine/core-plan/src/shadows.rs,45,src,untouched,0,,paint
 engine/core-plan/src/sites.rs,813,src,untouched,0,,sites
-engine/core-plan/src/state.rs,1459,src,partial,2,session/clock.lsrk;session/state.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock advance and sub-arena map in K. Graph, hooks and commands still Rust."
+engine/core-plan/src/state.rs,1459,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, queue order and named/arity drains in K. Graph and arbitrary Value payloads remain Rust."
 engine/core-plan/src/state/actions.rs,119,src,untouched,0,,session
 engine/core-plan/src/state/append.rs,129,src,untouched,0,,rows
 engine/core-plan/src/state/boot.rs,170,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Launch clock and column check. Admission and linked boot remain Rust.
@@ -42,7 +42,7 @@ engine/core-plan/src/state/data_work_tests.rs,307,test,untouched,0,,session_case
 engine/core-plan/src/state/delivered.rs,467,src,untouched,0,,data
 engine/core-plan/src/state/door_tests.rs,409,test,untouched,0,,session_cases
 engine/core-plan/src/state/guards.rs,397,src,untouched,0,,data
-engine/core-plan/src/state/hooks.rs,1170,src,untouched,0,,session
+engine/core-plan/src/state/hooks.rs,1170,src,partial,2,session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,Modal order and journal append and geometry flags. Host hooks and direct writes remain Rust.
 engine/core-plan/src/state/landed_tests.rs,1391,test,untouched,0,,session_cases
 engine/core-plan/src/state/list.rs,1380,src,untouched,0,,windows
 engine/core-plan/src/state/list/feedback.rs,1056,src,untouched,0,,windows

@@ -9,3 +9,18 @@ EDITS = {
     "detach": ("anchors[i]=last", "anchors[i]=pair"),
     "replace": ("if i<n: anchors[i]=updated", "if i<n: anchors[i]=anchors.at(i)"),
 }
+
+EDITS.update({
+    "pack_tail": ("<<(j*8)", "<<(j*7)"),
+    "modal_order": ("if i<n:\n\t\tlet erased", "if i>n:\n\t\tlet erased"),
+    "prepend": ("if front:", "if not front:"),
+    "overload": ("mode==2 and", "mode==1 and"),
+    "keep": ("if not cp_session_selected", "if cp_session_selected"),
+    "journal": ("rows: journal, key:, args:, front: false", "rows: journal, key:, args:, front: true"),
+    "geometry": ("if msg[0]!=0 or msg[1]!=0", "if msg[0]!=0 and msg[1]!=0"),
+    "drop_prior": ("while drained.len>result:", "while drained.len>result+1:"),
+    "retry": ("while drained.len>mark:", "while drained.len>0:"),
+    "refusal": ("while rows.len>size:", "while rows.len>0:"),
+    "mount_gate": ("if s.mounted:\n\t\t\tif not cp_session_insert", "if not s.mounted:\n\t\t\tif not cp_session_insert"),
+    "offset": ("pos+start+i", "pos+i"),
+})

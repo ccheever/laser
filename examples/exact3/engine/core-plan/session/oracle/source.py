@@ -5,7 +5,8 @@ from collections import defaultdict
 
 def implementation():
     fragments = Path("join.txt").read_text().splitlines()
-    chunks = [Path("../types.lsrk").read_text()]
+    base = Path("../vendor/base/004/text.lsrk").read_text()
+    chunks = [Path("../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     for path in fragments:
         if path != "owner.lsrk":
             chunks.append("\n".join(line for line in Path(path).read_text().splitlines()
@@ -29,4 +30,4 @@ def tests(data):
     for name, sequence in traces.items():
         literal = "".join(f"\\x{b:02x}" for b in sequence)
         code += f'\npub fn test_cp_session_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_session_replay(b"{literal}")\n'
-    return code, len(traces)
+    return code + Path("oracle/private.lsrk").read_text(), len(traces)

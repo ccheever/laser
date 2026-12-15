@@ -125,6 +125,7 @@ fn anchors(trace: &str, s: &mut Session) {
         );
     }
 }
+include!("queues.rs");
 fn main() {
     let empty = contract::compile(include_str!(concat!(
         env!("RUST_TREE"),
@@ -145,6 +146,7 @@ fn main() {
             advance(name, &mut s, n);
         }
         anchors(name, &mut s);
+        effects(name, &mut s);
     }
     for (i, start) in [
         -1.,
