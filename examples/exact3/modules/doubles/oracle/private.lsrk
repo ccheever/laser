@@ -64,3 +64,18 @@ pub fn test_db_sorted_web_projection() -> bool:
   let n=db_table(op: 11, old: b"\x01\x00\x00\x00x\x01\x00\x00\x003", key: b"", value: b"", edit dst: dst.as_mut_slice())
   if n!=7: return false
   return base_compare(a: dst.as_slice().take(7), b: b"{\x22x\x22:3}")==0
+
+pub fn test_db_typed_integer() -> bool:
+  var dst: FixedArray[u8, 10]=fixed_new()
+  var stack: FixedArray[u32, 1]=fixed_new()
+  let n=db_values(s: b"\x03\x00\x00\x00Int\x01\x00\x00\x005", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=6 or dst[4]!=73 or dst[5]!=53: return false
+  let shape=b"\x05\x00\x00\x00Named\x01\x00\x00\x00x\x01\x00\x00\x00S\x01\x00\x00\x00x\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  return db_values(s: shape, edit stack: stack.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())==-4
+
+pub fn test_db_table_insert() -> bool:
+  var dst: FixedArray[u8, 20]=fixed_new()
+  if db_table(op: 0, old: b"\x00", key: b"a", value: b"", edit dst: dst.as_mut_slice())!=-2: return false
+  let old=b"\x01\x00\x00\x00b\x00\x00\x00\x00"
+  if db_table(op: 0, old:, key: b"a", value: b"", edit dst: dst.as_mut_slice())!=18: return false
+  return dst[4]==97 and dst[13]==98
