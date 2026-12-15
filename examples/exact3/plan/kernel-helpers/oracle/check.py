@@ -312,8 +312,20 @@ def replay(rows):
             pre+=f'if {color}{literal(data)},edit dst:rgb.as_mut_slice())!={value}: return false\n\t'
             call='(as_u64(rgb[0])|(as_u64(rgb[1])<<32))'
             value=int.from_bytes(bytes.fromhex(expected),'little')
+        elif tag=="map_error":
+            pre=dst+scratch+f'let n=kh_map_error(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())\n\t'
+            call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+            value="true"
         elif tag=="styles":
-            pre=scratch+f'if kh_style_table(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice())!={value}: return false\n\t'
+            pre=scratch+f'''let s={literal(data)}
+	var status=kh_style_table(s:,reply:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
+	var budget=s.len
+	while status==7:
+		if budget==0: return false
+		budget-=1
+		status=kh_style_table(s:,reply:{2 if int(value)==8 else 1},edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
+	if status!={value}: return false
+	'''
             if expected:
                 for index,key in enumerate(bytes.fromhex(expected).split(b',')):
                     pre+=f'if kh_style_get(j:j.as_slice(),d:d.as_slice(),name:{literal(key.hex())})!={index}: return false\n\t'

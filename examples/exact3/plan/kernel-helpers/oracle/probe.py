@@ -7,7 +7,7 @@ import subprocess,os
 from check import library, replay, laser
 tags={
     'activation':'scan events', 'bridge':'pins pairs icon tuples', 'capabilities':'cap display unknown beyond',
-    'debug':'shape', 'decorations':'faces decode encode styles value', 'design':'older batch notice snapshot parse json digest shape tokens',
+    'debug':'shape', 'decorations':'faces decode encode styles map_error value', 'design':'older batch notice snapshot parse json digest shape tokens',
     'fonts':'members intern stack binding', 'head':'head inactive tabs field', 'keyframes':'frames',
     'layout':'structure', 'lib':'panel', 'paint':'paint syntax', 'props':'prop',
     'roles':'color role paint', 'schema':'scan binding panel', 'structure':'structure',
