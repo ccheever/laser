@@ -33,7 +33,7 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 20 | Call for effects | **Changed**. A `unit` statement gives `"passed":1,"failed":0`. Discarding the original `bool` gives `[LSR0105] a call statement must return unit`. |
 | 21 | Match an integer | **Open**. `K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):` |
 | 22 | Assign `o.inner.x` | **Fixed**. `"passed":1,"failed":0` and `laser_test_ns_assign status 0 result 1`. |
-| 23 | Shift `u64` by `8*i` with `i: u32` | **Changed**. `"passed":1,"failed":0` and `laser_test_sh_byte status 0 result 1`. | The masked count gives ``[LSR0105] binary operands have different integer types: `u64` and `u32` ``.
+| 23 | Shift `u64` by `8*i` with `i: u32` | **Changed**. `"passed":1,"failed":0` and `laser_test_sh_byte status 0 result 1`. The masked count gives ``[LSR0105] binary operands have different integer types: `u64` and `u32` ``.
 | 24 | Supply scalar operations on both targets | **Changed**. `laser_test_fm_mod status 0 result 1`. Floor, truncation and both population counts pass on all arms and wasm. ``[LSR0102] unknown K function `u32_to_f32` ``. |
 | 25 | Select an owner target and return a record | **Open**. Both targets with `--owner` give `--target requires check, verify, build or native test on a source file`. `native K build: only scalars and private messages may cross a persistent owner boundary`. |
 | 26 | Certify recursive traversal | **Open**. `"passed":1,"failed":0`, then `Lean cannot check this recursive call.` Wasm gives `error: wasm32 Lean certify gate failed (0/3 sites Lean-certified)`. |
@@ -46,7 +46,7 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 33 | Escape a file stem in generated C | **Fixed**. `"passed":1,"failed":0` and `laser_test_nd_const status 0 result 1`. Ordinary native and wasm builds pass. Owner and assembly paths still require identifier stems. |
 | 34 | Diagnose slice equality before Clang | **Fixed**. ``[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]` ``. |
 | 35 | Explain the exponent in `1e-9` | **Fixed**. `a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements`. |
-| 36 | End a temporary view after comparison | **Changed**. `check 36-loan-hint.lsrk: OK` and `laser_test_ln_loan status 0 result 1`. | A named slice gives ``aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)``.
+| 36 | End a temporary view after comparison | **Changed**. `check 36-loan-hint.lsrk: OK` and `laser_test_ln_loan status 0 result 1`. A named slice gives ``aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)``.
 | 37 | Give usable guidance for stored views | **Fixed**. `Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.` The second declaration still gets ``[LSR0101] unknown type `Span` ``. |
 | 38 | Raise a panic | **Open**. ``[LSR0102] unknown K function `panic_any` ``. |
 | 39 | Read a field while passing its record as `edit` | **Open**. ``aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)``. The hint recommends a local. |
@@ -230,7 +230,9 @@ excluding zero. With that guard both `a*%b` and `a*b` give
 ### 47. Give the storage test a consistent stack export
 
 With Clang 21.1.8, Ubuntu LLD 18.1.3 selected as the wasm linker,
-`laser` on `PATH` and `OUT` exported, run this single command.
+`laser` on `PATH` and `OUT` exported, run this single command. For the
+linker comparison, `wasm-ld` and `wasm-ld-21` on `PATH` both point at
+the selected LLD.
 
 ```sh
 node -e '
@@ -269,22 +271,23 @@ laser verify 48-saved-index.lsrk --lean
 ```
 
 Run the same function with each compiler and its own `LASER_LEAN_CHECK`.
-The extra scalar parameters reproduce pressure on the verifier's tracked
+The function saves `let dest=start+prefix+k` and uses it for three writes
+and a mutable tail. Extra scalar parameters put pressure on tracked
 locals. They do not change the data copied.
 
 | Compiler | One guarded function | `sdui/server/scope.lsrk` built with `--release --lean` |
 |---|---|---|
-| `2f0700f0` | `11/11 sites Lean-certified`, exit 0 | `53/83 CheckIr sites approved by Lean, 30 residual` |
-| `9d7587d8` | `9/11 sites Lean-certified`, exit 1 | `50/83 CheckIr sites approved by Lean, 33 residual` |
+| `2f0700f0` | `13/13 sites Lean-certified`, exit 0 | `53/83 CheckIr sites approved by Lean, 30 residual` |
+| `9d7587d8` | `11/13 sites Lean-certified`, exit 1 | `50/83 CheckIr sites approved by Lean, 33 residual` |
 
 The reduction gets `failed certify bounds_eliminated` and
-`failed certify no_trap (includes callees)`. Sites 5 and 8 for
+`failed certify no_trap (includes callees)`. Sites 7 and 10 for
 `rows[dest+1]` and `rows[dest+2]` report `expression is not directly linearizable in Lean CheckIr (opaque/untracked variable or cast)`.
-Keep the stores as written and carry the index facts across the load.
+Keep the stores as written and carry the index facts into each access.
 
 To isolate the three sites in the port, omit the `certify` line and
 the destination guard in a copy. With `laser verify FILE --lean --json`
-the count falls from 7/10 to 4/10. The extra residuals are the additions
+the count falls from 9/12 to 6/12. The extra residuals are the additions
 `dest+2`, `dest+3` and the bound on `rows.tail_mut(dest+3)`. The full
 function's emitted C has those same three additional checks. The port
 build succeeds with runtime checks. Only the explicit claim fails.
@@ -314,7 +317,7 @@ The one command in `50-version.txt`, `laser --version`, gives
 in this output would let a gate record the executable's identity before
 checking any K file. The command takes no source.
 
-### 51 to 78. Remaining reductions
+### 51 to 80. Remaining reductions
 
 Run `laser check FILE` unless a row gives a different command.
 Each row quotes the refusal and shows the requested form. Where an
@@ -350,6 +353,8 @@ existing spelling is enough, the request is for a shorter form or a hint.
 | 76 | `76-fail.lsrk` | `K line 2: use an explicit return, binding or assignment` | Propagate an allocation refusal with `if not a.push(1): fail 1`. |
 | 77 | `77-constructor.lsrk` | `K line 5: close delimiters on the same line` | Split `Point(x: 0, y: 0)` after the comma. |
 | 78 | `78-root/app.lsrk` | ``[LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)`` | Include a test provider at a graph root without an artificial call to each entry. |
+| 79 | `79-elif.lsrk` | `K line 3: use an explicit return, binding or assignment` | Spell the second branch `elif x==0: return 2`, or suggest `else if`, which checks. |
+| 80 | `80-widen-add.lsrk` | `integer cast is not directly linearized in Lean CheckIr` | Certify `4294967296+as_u64(n)` for `n: u32` with `laser verify FILE --lean`. These bits are disjoint. Using bitwise OR gives `PROVED (portable K claims and postconditions only)`. |
 
 For 59 use Clang and LLD 18.1.3 together.
 
