@@ -64,6 +64,7 @@ def driver(run,tree,work,path,mode):
     definition.generator(tree,dest)
     selection.generator(tree,dest)
     declared.generator(dest)
+    decode.generator(dest)
     timing.generator(dest)
     workspaces.generator(tree,dest)
     warning_order.generator(dest)
@@ -83,9 +84,9 @@ def driver(run,tree,work,path,mode):
         Path('oracle/budget_bench.csv').write_text(prices)
         print(prices,end='')
         return
-    queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members,ranges,points,obs_settings,obs_projection,obs_limits,obs_definition,obs_selection,obs_declared,obs_timing,obs_workspaces,obs_warning_order,copied=map(int,output.split())
-    assert min(queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members,ranges,points,obs_settings,obs_projection,obs_limits,obs_definition,obs_selection,obs_declared,obs_timing,obs_workspaces,obs_warning_order,copied)>=1_000_000
-    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,wide=costs,commands=commands,margins=margins,scope=scoped,reviews=reviews,routes=routes,covered=covered_paths,chain=chain_count,membership=members,index=ranges,endpoints=points,settings=obs_settings,projection=obs_projection,limits=obs_limits,definition=obs_definition,selection=obs_selection,declared=obs_declared,timing=obs_timing,workspaces=obs_workspaces,warning_order=obs_warning_order,copies=copied,
+    queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members,ranges,points,obs_settings,obs_projection,obs_limits,obs_definition,obs_selection,obs_declared,obs_timing,obs_workspaces,obs_warning_order,copied,obs_decode,decode_deferred=map(int,output.split())
+    assert min(queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members,ranges,points,obs_settings,obs_projection,obs_limits,obs_definition,obs_selection,obs_declared,obs_timing,obs_workspaces,obs_warning_order,copied,obs_decode)>=1_000_000
+    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,wide=costs,commands=commands,margins=margins,scope=scoped,reviews=reviews,routes=routes,covered=covered_paths,chain=chain_count,membership=members,index=ranges,endpoints=points,settings=obs_settings,projection=obs_projection,limits=obs_limits,definition=obs_definition,selection=obs_selection,declared=obs_declared,timing=obs_timing,workspaces=obs_workspaces,warning_order=obs_warning_order,copies=copied,decode=obs_decode,decode_reader_refusals=decode_deferred,
                 entries=['gate','hourly_host','price','hard_over','file_unit','control',
                          'game_path','literal','read_only_prepare'])
 

@@ -162,5 +162,6 @@ pub fn lo_compare(bench: bool) {
     let points = budget::lo_events_compare();
     let ranges = budget::lo_index_compare();
     let membership = game_scope::lo_membership_compare();
-    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews} {routes} {covered} {chain} {membership} {ranges} {points} {obs_settings} {obs_projection} {obs_limits} {obs_definition} {obs_selection} {obs_declared} {obs_timing} {obs_workspaces} {obs_warning_order} {copied}");
+    let (obs_decode, decode_deferred) = lo_decode_compare();
+    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews} {routes} {covered} {chain} {membership} {ranges} {points} {obs_settings} {obs_projection} {obs_limits} {obs_definition} {obs_selection} {obs_declared} {obs_timing} {obs_workspaces} {obs_warning_order} {copied} {obs_decode} {decode_deferred}");
 }

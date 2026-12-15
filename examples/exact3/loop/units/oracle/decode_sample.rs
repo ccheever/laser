@@ -98,6 +98,103 @@ fn lo_decode_samples() -> Vec<&'static str> {
         "check = \"x\"\nawaited = []\nbudget_ms = \"a\"\n",
         "check = \"x\"\nawaited = [\"r\", \"u\", \"d\"]\nzzz = 1\n",
         "awaited = [\"r\", \"u\", \"d\"]\n",
-        "check = \"x\"\ngate = true\nawaited = [\"r\", \"u\", \"line\"]\nexclusive = [\"a\"]\n",
+        "check = \"x\"\ngate = true\nawaited = [\"r\", \"u\", \"line\"]\nexclusive = [\"a\"]\n",        // Every field present, so no defaulted row ends the projection.
+        r#"whole_tables = true
+cargo_inputs = true
+quiet = true
+daily = true
+warm = true
+block_on_dependency_change = true
+check = "c"
+prepare = "p"
+build_prepare = "bp"
+tool_build = "cargo build -p t"
+hourly_seconds = 1.5
+budget_ms = 10
+linux_budget_ms = 11
+measured_ms = 12
+readings_ms = [1, 2, 3, 4, 5]
+max_format_files = 3
+platform = "macos"
+publishes = "pub"
+simulator_slots = 2
+builds = "b"
+gate = false
+unavailable_exit = -3
+package = "pkg"
+exclusive = ["x", "y"]
+prebuilt = ["q"]
+paths = ["a", "b/c"]
+requires = ["which r", "which s"]
+[awaited]
+reason = "r"
+until = "u"
+diagnostic = "d"
+"#,
+        r#"requires = ["z"]
+paths = ["p"]
+prebuilt = ["o"]
+exclusive = ["e"]
+package = "k"
+awaited = ["r", "u", "d"]
+unavailable_exit = 9
+gate = true
+builds = "b"
+simulator_slots = 0
+publishes = "x"
+platform = "linux"
+max_format_files = 0
+readings_ms = [0, 0, 0, 0, 0]
+measured_ms = 0
+linux_budget_ms = 0
+budget_ms = 0
+hourly_seconds = 0.0
+tool_build = "t"
+build_prepare = "b"
+prepare = "p"
+check = "c"
+block_on_dependency_change = false
+warm = false
+daily = false
+quiet = false
+cargo_inputs = false
+whole_tables = false
+"#,
+    ]
+}
+
+// Numbers that do not fit a 64-bit word, beside other refusals. Rust's
+// toml converts a scalar only when its field is deserialized. The
+// vendored reader converts while reading, so several of these differ.
+fn lo_decode_numbers() -> Vec<&'static str> {
+    vec![
+        "check = \"x\"\nbudget_ms = 18446744073709551615\n",
+        "check = \"x\"\nbudget_ms = 18446744073709551616\n",
+        "check = \"x\"\nbudget_ms = 9223372036854775807\n",
+        "check = \"x\"\nbudget_ms = 9223372036854775808\n",
+        "check = \"x\"\nunavailable_exit = 9223372036854775808\n",
+        "check = \"x\"\nunavailable_exit = -9223372036854775809\n",
+        "check = \"x\"\nhourly_seconds = 1e400\n",
+        "check = \"x\"\nhourly_seconds = 18446744073709551616\n",
+        "check = \"x\"\nzzz = 1e400\n",
+        "zzz = 18446744073709551616\ncheck = \"x\"\n",
+        "check = \"x\"\nreadings_ms = [1, 2, 3, 4, 1e400]\n",
+        "check = \"x\"\nreadings_ms = [1, 2, 3, 4, 18446744073709551615]\n",
+        "budget_ms = 18446744073709551616\n",
+        "budget_ms = 1e400\n",
+        "check = \"x\"\nmax_format_files = 18446744073709551615\n",
+        "check = \"x\"\nsimulator_slots = 4294967296\n",
+        "check = \"x\"\nbudget_ms = 0x10000000000000000\n",
+        "check = \"x\"\nbudget_ms = 1_8446_744_073_709_551_616\n",
+        "check = \"x\"\naa = 18446744073709551616\nbudget_ms = 1e400\n",
+        "check = \"x\"\nbudget_ms = 1e400\nzz = 18446744073709551616\n",
+        "check = \"x\"\nexclusive = [18446744073709551616]\n",
+        "check = \"x\"\ngate = 18446744073709551616\n",
+        "check = \"x\"\n[awaited]\nreason = 1e400\nuntil = \"u\"\n",
+        "check = \"x\"\nawaited = [\"r\", \"u\", 18446744073709551616]\n",
+        "check = \"x\"\nawaited = [\"r\", 1e400]\n",
+        "check = \"x\"\nt = {a = 18446744073709551616}\n",
+        "check = \"x\"\nbudget_ms = -0\nlinux_budget_ms = +7\n",
+        "check = \"x\"\nhourly_seconds = 1e-400\n",
     ]
 }

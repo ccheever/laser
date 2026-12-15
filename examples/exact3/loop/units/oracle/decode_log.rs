@@ -56,4 +56,7 @@ fn lo_decode_cases() {
     for text in lo_decode_samples() {
         let _ = parse_unit("loop/tables/units/sample.toml", text);
     }
+    for text in lo_decode_numbers() {
+        let _ = parse_unit("loop/tables/units/numbers.toml", text);
+    }
 }

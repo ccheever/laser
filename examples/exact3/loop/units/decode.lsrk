@@ -214,8 +214,9 @@ fn lo_units_decode_used(rows: Slice[u32], used: u32) -> u32:
 pub fn lo_units_decode(file, s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8], edit unit: Slice[u64]) -> i64:
 	facets no_gc, fuel
 	let p=16+as_u64(file.len)
-	// A diagnostic excerpt can repeat a line of s. Keep room for it.
-	if p+2*as_u64(s.len)+512>as_u64(dst.len) or rows.len<10: return 0
+	// The refusal prefix comes first. Every later write is counted and
+	// checked against dst before it is published.
+	if p>as_u64(dst.len) or rows.len<10: return 0
 	let tail=as_u32(p)
 	let read=base_toml_sorted(s:, edit events:, edit text:)
 	if read==-4294967297: return 0
