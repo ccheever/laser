@@ -17,6 +17,6 @@ tags={
 parts=tags[Path(sys.argv[1]).stem].split()
 rows=[s.split('\t') for f in Path('oracle').rglob('vectors.tsv') for s in f.read_text().splitlines() if s.split('\t')[0] in parts]
 assert rows
-program=reachable(library(),replay(rows)+'\n'+Path('oracle/private.lsrk').read_text())
+program=reachable(library()+"\n"+Path("oracle/frame_check.lsrk").read_text(),replay(rows)+'\n'+Path('oracle/private.lsrk').read_text()+('\n'+Path('oracle/audit/private.lsrk').read_text() if 'paint' in parts or 'types' in sys.argv[1] else ''))
 Path('probe.lsrk').write_text(program)
 sys.exit(subprocess.run([laser,'test','probe.lsrk']).returncode)

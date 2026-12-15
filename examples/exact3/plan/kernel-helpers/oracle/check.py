@@ -137,9 +137,9 @@ def replay(rows):
 	var curves: FixedArray[f64,512]=fixed_new()
 	var meta: FixedArray[u32,9]=fixed_new()
 	var j: u32=0
-	for pass in 0..<2:
+	if true:
 		var r=kh_resolve(rules:bytes,name:b"bounce",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
-		if pass==0:
+		if true:
 			if (r>>63)!=1: return false
 			if not kh_is(p:bytes,a:10,text:dst.as_slice().take(as_u32(r>>32)&2147483647)): return false
 			let code=kh_parse_frames(s:dst.as_slice().take(as_u32(r>>32)&2147483647),links:0,edit frames:frames.as_mut_slice(),edit values:values.as_mut_slice(),edit curves:curves.as_mut_slice(),edit meta:meta.as_mut_slice())
@@ -153,24 +153,21 @@ def replay(rows):
 			if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(r))): return false
 			j+=4+as_u32(r)
 		else:
-			if meta[7]!=exp.read_u32_le(j): return false
-			j+=4
-			let count=meta[7]
-			for i in 0..<count:
-				if f64_to_bits(frames[5*i])!=exp.read_u64_le(j): return false
-				let first=motion_anim_index(frames[5*i+2])
-				let light=motion_anim_index(frames[5*i+3])
-				let dark=motion_anim_index(frames[5*i+4])
-				if light!=exp.read_u32_le(j+8) or dark!=exp.read_u32_le(j+12): return false
-				j+=16
-				let entries=light+dark
-				for e in 0..<entries:
-					let v=first+6*e
-					if motion_anim_index(values[v])!=exp.read_u32_le(j): return false
-					if motion_anim_index(values[v+5])!=exp.read_u32_le(j+36): return false
-					for lane in 0..<4:
-						if f64_to_bits(values[v+lane+1])!=exp.read_u64_le(j+4+8*lane): return false
-					j+=40
+			j=kh_compare_frames(exp:,pos:j,frames:frames.as_slice(),values:values.as_slice(),meta:meta.as_slice())
+			if j==KH_NO: return false
+		let missing=kh_resolve(rules:bytes,name:b"absent",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
+		if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(missing))): return false
+		j+=4+as_u32(missing)
+	if true:
+		var r=kh_resolve(rules:bytes,name:b"bounce",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
+		if as_u32(r>>32)!=exp.read_u32_le(j): return false
+		j+=4
+		if ok==0:
+			if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(r))): return false
+			j+=4+as_u32(r)
+		else:
+			j=kh_compare_frames(exp:,pos:j,frames:frames.as_slice(),values:values.as_slice(),meta:meta.as_slice())
+			if j==KH_NO: return false
 		let missing=kh_resolve(rules:bytes,name:b"absent",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
 		if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(missing))): return false
 		j+=4+as_u32(missing)
@@ -403,7 +400,8 @@ def check():
         Path("baseline.csv").write_text(result)
         return
     private=Path("oracle/private.lsrk").read_text()
-    suite=src+'\n'+replay(rows)+'\n'+private
+    test_src=src+'\n'+Path('oracle/frame_check.lsrk').read_text()
+    suite=test_src+'\n'+replay(rows)+'\n'+private
     names=re.findall(r'(?m)^pub fn (test_kh_\w+)\(',suite)
     assert len(names)==len(rows)+4
     evidence["vectors"]=dict(collections.Counter(r[0] for r in rows))
@@ -414,7 +412,7 @@ def check():
     print(result,flush=True)
     assert f"{len(names)}/{len(names)} passed" in result
     evidence['three_arm']=len(names)
-    for labels,mutant in batches(src,rows,replay):
+    for labels,mutant in batches(test_src,rows,replay):
         first=labels[0][0]
         print('Checking mutations',first,'to',labels[-1][0],flush=True)
         filename=f'mutants{first}.lsrk'
@@ -424,7 +422,7 @@ def check():
         missing=[(i,old) for i,old in labels if i not in failed]
         if missing: raise ValueError(f'Surviving mutations {missing}')
         evidence.setdefault("refused",[]).extend(old for _,old in labels)
-    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[x for name in names for x in ('--wasm-export','laser_'+name)])
+    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576',*[x for name in names for x in ('--wasm-export','laser_'+name)])
     evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(names))))
     print(evidence['lean'],evidence['wasm'],flush=True)
     from integrate import integrate

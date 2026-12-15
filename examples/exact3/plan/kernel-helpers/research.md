@@ -316,3 +316,29 @@ multiple setter errors, allocation failure and very large plans remain
 weak evidence. Nothing in the apple-stamp results establishes complete
 runtime coverage of the helpers. That is why the linked vector program
 runs the same calls through the adapter.
+
+## Final compiler refresh
+
+The first 834-row run refused all 147 deterministic mutations but
+failed Wasm certification with "wasm32 Lean certify gate failed
+(6468/10711 sites Lean-certified)". Isolating the tests showed that
+829 passed without the keyframe witnesses. The new compiler identified
+the keyframe test's two-pass loop as the failing cutpoint. I factored
+out the comparison and wrote the two reads separately. Their state,
+parsed values and expected results are unchanged. The resulting nine
+tests passed in Node with the Wasm stack set to 1 MiB.
+
+I merged 9a723f226, read the third compiler notice, copied the updated
+grants, seam, style and Motion sources, and reran the full check at
+2f0700f0. That compiler allows record arguments across modules. The join
+still isolates private dependencies and selects live declarations for
+each mutation. The old note about record imports describes the earlier
+toolchain. The check never modifies the compiler or the reference tree.
+
+Two more paint probes initially survived. The new integer case compares
+the decimal spelling of u64::MAX and i64::MIN alongside floats, and a
+private check exercises the two-byte rejection buffer. A private string
+directory test also requests the first missing ID. The writer probe now
+includes decode and value cases, so the existing clamped-offset fixture
+runs against a fault removing its upper limit. The earlier writer probe
+missed this fixture. The explicit supplemental cases live in oracle/audit.
