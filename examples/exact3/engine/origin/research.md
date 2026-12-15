@@ -11,8 +11,10 @@ the pinned tree with rustc -O. K uses the release library. Both borrow
 about whole-engine performance or parity follows from this microbenchmark.
 
 The exhaustive clock byte comparison checks the three flags independently.
-The field domain ends at u32::MAX - 1. The extra ABI probe expects an
-overflow trap for u32::MAX. This is outside the admitted field domain.
+The field domain ends at u32::MAX - 1. K signals overflow with the
+otherwise unused field number zero. A Set also marks the high bit of
+its request. The debug adapter restores Rust's addition-overflow panic.
+The release benchmark compares the wrapped result with optimized Rust.
 
 [Raw samples](oracle/field-baseline.csv) give median 123,166 ns Rust
 and 205,125 ns K per 262,144 lookups, with two large K outliers. Each
@@ -52,10 +54,10 @@ rlib visible to the direct caller. The original unsafe-code ban stays.
 
 ## Ownership and limits after the dependency refresh
 
-The port/exact3 snapshot at 9a723f226 supplied 459 direct K files.
-The combined check uses 114 more unmodified transitive sources, order
+The port/exact3 snapshot at aa1a78cb3 supplied 469 direct K files.
+The combined check uses 118 more unmodified transitive sources, order
 files and adapter inputs. The main origin library links the collection-api
-lib and digest files. Joining private sources still matters because EoClocks uses
+lib and digest files with the matching base 006 text module. Joining private sources still matters because EoClocks uses
 bool fields and the collection digest uses internal helpers. No frozen
 type was changed. The host lends initialized arrays and owns Rust object
 lifetimes. These are the local replacements for behavior that Rust
@@ -122,12 +124,14 @@ mirror. It also exposes route data to the evaluator facade. The pinned
 source and vendored files stay unchanged. The combined run is separate
 from the evidence for the three complete rows.
 
-The fetch dependency has a confirmed preprocessing limit. On input
-`https://a/` followed by a tab and 16,374 x characters, both implementations
-return 16,384 bytes. With 16,375 x characters Rust returns 16,385 bytes
-and fetch_normalize returns no URL, even with ample destination space.
-The isolated comparison exits 101. The page loop uses that normalized
-URL for repeated Link detection. See repro/paged.rs. The data seam
+The first normalization experiment found a fixed 16,384-byte
+workspace. The refreshed core-fetch now accepts caller-provided
+workspace and agrees with Rust on the four sizes in repro/paged.rs.
+A separate authority edge remains. The raw spelling `https://a:\t/`
+passes Rust's authority check. URL parsing discards the tab and
+normalizes the empty port to `https://a/`. K refuses after removing
+the tab, so origin would store a different first cursor. The isolated
+comparison reports all three differences and exits 101. The data seam
 still assembles the typed request in Rust. Its fetch header, scope and
 body entry points do not replace the whole request_of binding.
 
@@ -146,7 +150,7 @@ The examples compare stdout, including the two session surface drives.
 No linker map or product-size equivalence is inferred from the seeds.
 
 On 2f0700f0, the [latest timing run](oracle/field-current.csv) gave
-134,625 ns Rust and 224,041 ns K at the median with the same checksum.
+126,750 ns Rust and 274,667 ns K at the median with the same checksum.
 Several pairs varied by large factors on the shared machine. This is
 a baseline for crossing the ABI. It cannot estimate the cost of a full
 edit or page load. No timing threshold was used.
@@ -202,7 +206,7 @@ unmodified driver pass. These three controls confer no origin coverage.
 
 ## Generated differential and skip controls
 
-The seeded Rust binary invokes 19 native entries one million times
+The seeded Rust binary invokes 23 native entries one million times
 each. It recombines 31 distinct admitted schema observations with new
 names and app identifiers, using the pinned collection-api digests.
 Before generation it confirms the decomposed parts reproduce the
@@ -210,20 +214,25 @@ original shape and collection IDs. Rust byte and string operations
 supply independent answers for the private wire protocols. The driver
 covers all tag bytes, same-length cursor changes, truncated framing,
 multibyte names, embedded controls, invalid UTF-8, zero, extreme values
-and NaNs. The first mismatch identifies its iteration, RNG state and
-input. There were 687,977 invalid UTF-8 cases and 905,195 rejected
+and NaNs. The Set comparison uses Rust's ordered map to check first
+reads under collisions and duplicate offsets. Generated field numbers,
+window code and Set writes also cover u32::MAX. The first mismatch
+identifies its iteration, RNG state and input. There were 687,977 invalid UTF-8 cases and 905,195 rejected
 rows. This covers projections of admitted plans. The full plan decoder
 and complete URL grammar are outside the generated claim.
 
 All 62 direct adapter entries were exercised a second time with an
 injected early error. Each chosen executable reported a failed test
 after identifying the skipped function. The check also compares the
-recorded per-test calls with the committed manifest before updating
-it. Supplemental tests exercise clock entries, link selection, unstored
-replies and recovery. They run separately from the unmodified tests.
-The native replay, ASan/UBSan, Pilot and wasm32 each passed 518 tests.
-The native and wasm32 libraries each retained 225 runtime checks after
-390 of 615 sites were certified. The oracle records actual Rust case
+recorded per-test calls with the committed manifest. It writes the new
+trace in the build directory. Supplemental tests exercise clock entries,
+link selection, unstored replies, recovery, overflow panics, direct
+development calls and the two styled selection paths. A second Cargo
+configuration enables native decisions, dialogs and image sizes. The
+tests run separately from the unmodified suite.
+The native replay, ASan/UBSan, Pilot and wasm32 each passed 520 tests.
+The native and wasm32 libraries each retained 272 runtime checks after
+450 of 722 sites were certified. The oracle records actual Rust case
 names, ignored results and program outputs in the current evidence.
 
 
@@ -232,7 +241,7 @@ names, ignored results and program outputs in the current evidence.
 The [combined evidence](oracle/linked.json) records the six dependency
 libraries and the same origin source hash as the default check. The
 unmodified 177 origin and five dependent checks, two ignored seed-7
-model tests, two supplemental endpoints and nine fixture programs
+model tests, five supplemental endpoints and nine fixture programs
 passed together. All 62 direct skipped-call probes failed as expected.
 The generated state-owner build did not print the ordinary CheckIr
 summary, so its sites array is empty. The owner build exited successfully.
@@ -248,3 +257,31 @@ page tag shadowed the failure formatter (E0618). Both were corrected
 before running the reported tests. The earlier release differential
 link mixed LLVM 23 bitcode with Apple LLVM 21. The generated driver
 uses rustc -O over the normal pinned Cargo artifacts.
+
+
+## Clean checkout audit
+
+The runner previously updated the tracked vector, call and evidence
+files. The archived runner now treats committed vectors, call traces
+and mutation explanations as inputs. It emits fresh results below
+CARGO_TARGET_DIR. The archive verification compared file hashes and
+modification times in the crate before and after execution. The K-only
+pass unset both RUST_TREE and EXACT3_BASE. No Rust checkout is needed
+to join the K inputs or run native and wasm replay.
+
+The first catalog mutation command after the dependency update failed
+before seeding because collection-api now uses base_validate. Adding
+the exact text module from its base 006 snapshot to the library and
+mutation joins fixed the unresolved call. The unchanged baseline then
+passed and all 40 catalog mutations were refused. A standalone test
+of the linked mirror initially omitted the S build variable required
+by the evaluator. The regular linked runner sets S and FETCH_OUT from
+the same output directory used for the dependency builds.
+
+The ticket log now checks the entire 64-bit offset against its capacity
+before converting to a slice index. A corrupted offset of 4,294,967,297
+previously aliased offset one. A dedicated test verifies refusal without
+a write, then checks missing, wrong owner and consumed precedence over
+a mismatched kind. The host uses checked length conversions for resource
+names, argument counts, slot numbers and cursor offsets. The generated
+bindings independently reject slice lengths beyond u32.
