@@ -108,3 +108,4 @@ The VM or platform supplies the actual completion.
 | surface_bytes.lsrk | TuiSurfaceBytesRow | tui_surface_bytes_create, tui_surface_bytes_find, tui_surface_bytes_edit | data, size, format, stride |
 | build_opts.lsrk | TuiBuildOptsRow | tui_build_opts_create, tui_build_opts_find, tui_build_opts_edit | dev, dev_args, contract, ts, output, mode, profile, target, bundler, stub, embeds, dts, snapshot, gzip, minify, no_lockdown, debounce, auto_reload, overlay, watch, extra_paths, kernels |
 | reload_socket_buffers.lsrk | TuiReloadSocketBuffersRow | tui_reload_socket_buffers_create, tui_reload_socket_buffers_find, tui_reload_socket_buffers_edit | read, write, head, offset, closed |
+| wire_diag.lsrk | TuiWireDiagRow | tui_wire_diag_create, tui_wire_diag_find, tui_wire_diag_edit | TuiDiagnostic |

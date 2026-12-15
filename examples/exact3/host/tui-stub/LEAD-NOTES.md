@@ -175,6 +175,7 @@ not free the rest of a source file.
 | DigestCache | digest_cache.lsrk | tui_digest_cache | supervisor.rs |
 | BuildOpts | build_opts.lsrk | tui_build_opts | bin/exact_tui_build.rs |
 | ReloadSocketBuffers | reload_socket_buffers.lsrk | tui_reload_socket_buffers | ipc.rs |
+| WireDiag | wire_diag.lsrk | tui_wire_diag | ipc.rs |
 
 ### worker
 
