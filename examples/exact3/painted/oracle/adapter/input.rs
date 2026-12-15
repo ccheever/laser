@@ -1,4 +1,6 @@
-use exact_scene::{ClipRect, Font, Heading, Kind, Label, Paint, Snapshot, Text, TextColour};
+use exact_scene::{
+    Authored, ClipRect, ColourRoles, Entry, Font, Heading, Label, Paint, Snapshot, Text, TextColour,
+};
 use std::collections::HashMap;
 
 pub fn words(buf: &mut Vec<u8>, fields: &[u32]) {
@@ -16,34 +18,41 @@ fn string(pool: &mut Vec<u8>, value: Option<&str>) -> [u32; 2] {
     }
 }
 pub fn input(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
-    let ids = s.all_reading_order();
+    let ids: Vec<_> = s.tables().items.iter().map(|v| v.node.node).collect();
     let slots: HashMap<_, _> = ids
         .iter()
         .enumerate()
         .map(|(i, &id)| (id, i as u32))
         .collect();
-    let order = s.paint_order();
+    let cover: std::collections::HashSet<_> = s.cover_roots().collect();
+    let entries: HashMap<_, _> = s
+        .rows::<Entry>()
+        .values()
+        .map(|(e, _)| (e.node, e))
+        .collect();
     let (mut rows, mut pool) = (vec![], vec![]);
-    for (i, id) in ids.into_iter().enumerate() {
+    for id in ids {
         let item = s.item(id).unwrap().node;
-        let kind = Kind::of(item.kind);
-        let role = s.role(id);
+        let authored = s.row::<Authored>(id);
+        let entry = entries.get(&id);
+        let rank = s
+            .row::<exact_scene::PaintOrder>(id)
+            .map_or(0, |(r, _)| r.rank as u64);
         let text = string(&mut pool, s.row::<Text>(id).map(|(_, v)| v.as_str()));
         let label = string(&mut pool, s.row::<Label>(id).map(|(_, v)| v.as_str()));
         let heading = s.row::<Heading>(id);
         let font = s.row::<Font>(id);
         let clip = s.row::<ClipRect>(id);
         let flags = [
-            s.navigation_covered(id),
-            s.inert(id),
-            s.takes_input(id),
-            role.is_some_and(|r| r.from_content()),
+            cover.contains(&id),
+            false,
+            false,
+            false,
             s.row::<Paint>(id).is_some(),
             font.is_some(),
             heading.is_some(),
             s.row::<TextColour>(id).is_some(),
             clip.is_some(),
-            kind.is_some_and(|k| k.drawn_by_role()),
         ];
         let mask = flags
             .iter()
@@ -54,8 +63,8 @@ pub fn input(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
             &[
                 id,
                 s.parent(id).map_or(0, |p| slots[&p] + 1),
-                role.map_or(u32::MAX, |r| r as u32),
-                kind.map_or(u32::MAX, |k| k.role() as u32),
+                authored.map_or(u32::MAX, |(r, _)| r.role),
+                item.kind,
                 mask,
                 item.flags,
                 item.x.to_bits(),
@@ -66,7 +75,7 @@ pub fn input(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
                 text[1],
                 label[0],
                 label[1],
-                slots[&order[i]],
+                entry.map_or(0, |e| e.presentation),
                 heading.map_or(0, |(h, _)| h.level),
                 font.map_or(0, |(f, _)| f.size.to_bits()),
                 heading.map_or(0, |(h, _)| h.size.to_bits()),
@@ -74,8 +83,32 @@ pub fn input(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
                 clip.map_or(0, |(c, _)| c.y.to_bits()),
                 clip.map_or(0, |(c, _)| c.width.to_bits()),
                 clip.map_or(0, |(c, _)| c.height.to_bits()),
+                rank as u32,
+                (rank >> 32) as u32,
+                entry.map_or(0, |e| e.modal_group),
             ],
         );
     }
     (rows, pool)
+}
+
+pub fn colours(s: &Snapshot) -> Vec<u8> {
+    let mut dst = vec![];
+    for (v, _) in s.rows::<ColourRoles>().values() {
+        words(
+            &mut dst,
+            &[
+                v.node,
+                v.background as u32,
+                v.top as u32,
+                v.right as u32,
+                v.bottom as u32,
+                v.left as u32,
+                v.text as u32,
+                v.tint as u32,
+                v.symbol_tint as u32,
+            ],
+        );
+    }
+    dst
 }

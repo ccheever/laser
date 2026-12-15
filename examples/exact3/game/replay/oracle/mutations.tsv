@@ -36,7 +36,7 @@ nested	if incomplete: return 955	if incomplete: return 954
 sequence	if empty and p.written!=0:	if empty and p.written==0:
 example	if size>GR_MAX_CAPSULE_BYTES: return 900	if size>GR_MAX_CAPSULE_BYTES: return 901
 legacy	if error!=0 or end!=3:	if error!=0 or end!=4:
-limit	return as_i64(end)	return as_i64(end)+1
+limit	return as_i64(accepted)	return as_i64(accepted)+1
 start	return as_u32(n[0])	return as_u32(n[0])+1
 slots	index: free, pin: old	index: free, pin: pin
 slots	return 4294967296+as_u64(at)	return as_u64(at)
@@ -54,3 +54,16 @@ descriptor	if kind==13: d.slots=0x4321	if kind==13: d.slots=0x4231
 descriptor	d.code=140+kind	d.code=141+kind
 frames	if same: return 3	if same: return 15
 probe	p.code=987	p.code=986
+legacy	if state.request==5 and n==3	if state.request==5 and n==4
+cursor	state.request==1 and not stale_fault	state.request==2 and not stale_fault
+field	if fields[at-1]==0	if fields[at-1]!=0
+noted	if q.code==0 and kind==4 and note	if q.code==0 and kind==4 and not note
+supply	if index<counts[i]	if index<=counts[i]
+schema	if ni==0: return e	if ni==0: return d
+lookup	q.low=q.index+1	q.low=q.index
+lookup	if hashed: q.anchors=state.anchors+1	if hashed: q.anchors=state.anchors+2
+chain	q.code=923	q.code=922
+event	bits: ordinal)	bits: ordinal+1)
+printed	pos=gr_label(edit dst:, pos:, tag:)	pos=gr_label(edit dst:, pos:, tag: 30)
+identity	pair.code=949	pair.code=945
+identity	if base_compare(a: version, b: b"exact3-capsule-4")!=0	if base_compare(a: version, b: b"exact3-capsule-5")!=0

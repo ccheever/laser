@@ -36,14 +36,14 @@ The release harness exercises the source's real callback order and changes
 API. Debug-only audit traces are integrated, with the Sip digest separately
 compared to Hasher. The 170 vectors include a real World spawn, mask change,
 repeat and removal. The Rust overlay still owns leases, mark collection,
-sorting and deduplication, world mutation, source invocation, callback array
+world mutation, source invocation, callback array
 storage, query batching and debug work counters.
 
 
 ## Ray and facet integration
 
 The current overlay removes the old near implementations, keeping the
-constructor tags, equality and Debug. K now handles ray validation, the
+constructor tags in Rust. K supplies facet equality and Debug bytes. K now handles ray validation, the
 zero-distance inside override, swept bounds and narrowing to Touch.
 The first removal also lost the path attribute registering triangles.rs.
 That run passed only 90 default tests. Restoring the original registration
@@ -58,28 +58,21 @@ typed argument records in preorder while preserving float bits. K writes
 the wire representation with the game/data refusal and codec helpers.
 The K vectors include expected receipts, absent and zeroed receipts, and a
 nested shape fragment. The host still raises and catches the actual Rust
-panic. The original wrong-payload control checks Any downcasting in Rust.
+panic. The oracle classifies Any in Rust and replays absent, shared and wrong-type tags with the receipt bytes in K.
 The receipt writer itself has rung 2 evidence. The file's integrated
 rung covers the K decisions reached by the four steering or five collision
 delivery tests. There is no cross-language unwind claim.
 
+## Final integration
+
+The closed triangle marker uses a tag. The wide ABI covers all vector operations, including nonfinite extrema and all-NaN normalization. The private bounded lists specialize to eight scalar cuts or streamed axes. K requests the four ordered samples, computes source hit outcomes, handles version checks, sorts dirty indices and builds stable hit permutations. Rust supplies callbacks, Reader migration, typed debug operands, World and spatial access, work cells and retained result buffers. No replacement World is simulated.
+
+The mixed tests passed 91 local, 116 Rigid Source, two opt-in runs and five delivery tests. The two default local ignores are the runs exercised separately.
+
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is merge a4758abd. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+
 ## Final measurements
 
-The part_cell_100000 workload produced 11 paired samples with
-matching checksums. Median elapsed nanoseconds were 64,500 for Rust
-and 117,334 for K including the native boundary. Maximum resident
-size was 2,129,920 bytes for the combined process. No per-language memory
-or whole-game speed comparison follows. See [raw samples](oracle/bench.txt).
+The final check ran 275 Rust vectors on optimized native, sanitizer, Pilot and Wasm. The first three arms passed 279 tests including private checks. All 43 seeded changes were detected. Lean approved 1019 of 1405 sites per target under entry assumptions. The other 386 sites retain runtime checks. The integration runs exercise additional cases beyond the vector corpus.
 
-The final overlay used 201 Rust differential vectors, 201 three-arm tests,
-201 Wasm replays and 24 detected K mutations. Lean approved
-729 of 875 sites on each target, leaving 146 residual.
-Approval is conditional on entry assumptions. The remaining sites retain
-runtime checks. Only the vector subset runs on all builds. File-level
-replay uses the native overlay and preserves the original Rust assertions.
-The mixed package is not a standalone K implementation.
-
-The shared refresh is from local merge d0361425. Provider sources live
-under vendor/game. The fixed module list defines the actual build inputs.
-Base files use snapshot 002. Native integer record imports cannot remove
-the join on both targets. No other lane's source or compiler was patched.
+For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 58,125 ns and K including the ABI took 97,458 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

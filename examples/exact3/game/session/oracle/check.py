@@ -55,14 +55,24 @@ def compile_rust(source,output,release=False):
     run('cargo','build','--offline','--locked','-p','exact-game-session',
         *(['--release'] if release else []),cwd=r)
     t=target/('release' if release else 'debug')
-    dirs=['-Ldependency='+str(x) for x in sorted((t/'build').rglob('out'))]+['-Ldependency='+str(t/'deps')]
+    dirs=['-Ldependency='+str(x) for x in sorted((t/'build').rglob('out')) if any(x.glob('*.rlib')) or any(x.glob('*.dylib'))]+['-Ldependency='+str(t/'deps')]
     options=['-O','-Coverflow-checks=yes','--extern',f'session_k={rlib}'] if release else ['--test']
+    if source.name in ['inputs.rs','moves.rs']:
+        run('cargo','build','--offline','--locked','-p','exact-game-core',*(['--release'] if release else []),cwd=r)
+        options+=['--extern',f'exact_game_core={t}/libexact_game_core.rlib']
     run('rustc','--edition=2021',*options,source,*dirs,'--extern',
         f'exact_game_session={t}/libexact_game_session.rlib','-o',output,cwd=r)
 
 if 'bench' in sys.argv:
     compile_rust(P('oracle/bench.rs').resolve(),w/'bench',True)
     print(run(w/'bench'),end='')
+    src_dir=r/'session/src'
+    (w/'moves.rs').write_bytes(P('oracle/moves.rs').read_bytes())
+    (w/'projected.rs').write_bytes(P('oracle/adapter/held.rs').read_bytes())
+    (w/'held.rs').write_bytes((src_dir/'held.rs').read_bytes())
+    (w/'contact.rs').write_text('fn contact('+(src_dir/'tape.rs').read_text().split('pub(crate) fn contact(')[1])
+    compile_rust(w/'moves.rs',w/'moves',True)
+    print(run(w/'moves'),end='')
     sys.exit(0)
 
 (w/'cases.rs').write_text((r/'session/tests/clock.rs').read_text().replace('//!','//').replace('use exact_game_session::Clock;',''))
@@ -84,21 +94,37 @@ for i,case in enumerate(cases):
 proof['rung2']=dict(clock_harness=int(re.search(r'(\d+) passed',summary)[1]),
                     clock_rows=len(trace.read_text().splitlines()),
                     clock_wasm=int(run('node','oracle/wasm.js',wasm,trace)),mutations=[])
+import inputs
+actual=inputs.harvest(r,w,compile_rust,run)
+if 'capture' in sys.argv:
+    print(actual,end='')
+    sys.exit(0)
+assert actual==P('oracle/inputs.txt').read_text()
+proof['rung2']['inputs']=len(actual.splitlines())
+clock_tests=tests
+input_tests=inputs.replay(actual)
+tests+=input_tests
 test=w/'replay.lsrk'
 test.write_text(src+'\n'+tests)
 result=run(laser,'test',test)
 print(result,flush=True)
 proof['rung2']['three_arm']=int(re.search(r'(\d+)/\d+ passed',result)[1])
+if 'test' in sys.argv: sys.exit(0)
 for line in P('oracle/mutations.tsv').read_text().splitlines():
     name,old,new=line.split('\t')
     assert src.count(old)==1,(old,src.count(old))
     bad=w/'mutant.lsrk'
-    bad.write_text(src.replace(old,new)+'\n'+tests)
+    if old in P('clock.lsrk').read_text():
+        focused=clock_tests
+    elif old in P('work.lsrk').read_text() or old in P('deliver.lsrk').read_text():
+        focused=inputs.reader_tests(actual)
+    else:
+        focused=input_tests
+    bad.write_text(src.replace(old,new)+'\n'+focused)
     run(laser,'test',bad,mutant=True)
     proof['rung2']['mutations'].append(name)
 print('Rejected',proof['rung2']['mutations'],flush=True)
 if 'differential' in sys.argv:
-    (w/'differential.json').write_text(json.dumps(proof,indent=2)+'\n')
     print(json.dumps(proof,indent=2))
     sys.exit(0)
 overlay=w/'overlay'
