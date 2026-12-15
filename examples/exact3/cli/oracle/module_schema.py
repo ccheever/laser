@@ -9,7 +9,7 @@ def select(folder,containment=None):
         todo={'xtc_cache_digest'}
     if folder.name=='toolchain':
         files=['types','writer','core','json','names','release','android_sdk']
-        todo={'tc_remedy','tc_host','tc_tag','tc_ReleasePlatform','tc_profile'}
+        todo={'tc_remedy','tc_host','tc_tag','tc_ReleasePlatform','tc_profile','tc_inventory','tc_policy'}
     if folder.name=='evolution':
         files=['wire','evolution','faults']
         todo={'del_evolution','del_surface','del_fault_request','del_identity','del_sites','del_unknown','del_summary'}

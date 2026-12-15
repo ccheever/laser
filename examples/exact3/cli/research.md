@@ -579,3 +579,12 @@ and decode input rows. Reusing Delivery and the schema provider keeps
 their comparisons in K. The profile and symbol resolution batches
 regressed. Keep Rust and measure repeated parsing and archive lookup
 separately in the integrated profile.
+
+## Migration
+
+[observed] The [migration comparison](release/research.md) uses
+the K inventory and OS policy with Contract's workspace, manifest
+diagnostics and migration services. K controls the walk, truncation
+and result. The typed Rust service boundary remains open. Recheck
+the Contract port before replacing it. The inventory and general
+checklist batch regressed and the walk timing is unresolved.

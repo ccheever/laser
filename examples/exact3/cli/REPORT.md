@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup, push, symbolication and build explanation in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup, push, symbolication, migration and build explanation in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -409,6 +409,18 @@ Rust still decodes the input records.
 The fmt automatic sample on 335a4d45 caught 23 of 24. Four new
 private range cases passed in a 123-case three-arm rerun and refused
 all four directed changes. Admission passed 17,539 Wasm calls.
+
+The 13:52 Pacific merge was current. No other CLI groups or
+requests had landed. The latest automatic sample for the admission
+atomic writer refused all 24 changes.
+The 335a4d45 migration comparison matched all 48 shipping commands.
+The first build returned LSR0002 for project. The next returned
+LSR0105 because only one of two buffers had the edit marker.
+Renaming the parameter and marking both loans fixed the build.
+All 50 replay cases passed per arm, all 33 directed changes were
+refused and the release suite passed 13,349 Wasm calls. The paired
+medians were 259.38% higher without a walk and 22.91% higher with
+a walk. The walk interval is inconclusive. See release/research.md.
 
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

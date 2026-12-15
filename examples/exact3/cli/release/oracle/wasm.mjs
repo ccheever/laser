@@ -182,4 +182,35 @@ for(const [kind,label,...args] of JSON.parse(fs.readFileSync('symbols.json'))){
         assert.equal(run({frames:invalid}),-2,label)
     }
 }
+for(const [label,inventory,prior,root,trace,expected] of JSON.parse(fs.readFileSync('migration.json'))){
+    const st=mem.subarray(at(4),at(4)+32)
+    st.fill(0)
+    for(const [words,reply,listed,truncated,file,source,data,op] of trace){
+        function step({r=reply,bytes=data,width=8,lines=words[1],cap=words[7]}={}){
+            const guard=at(9)+cap
+            mem[guard]=0xcd
+            const result=call(k.laser_xcli_migrate(Number(inventory),Number(prior),r,listed,Number(truncated),
+                loan(0,root),loan(1,file),loan(2,source),loan(3,bytes),
+                slice(4,width),slice(5,lines),slice(9,cap),base+128))
+            assert.equal(mem[guard],0xcd)
+            return result
+        }
+        const before=Buffer.from(st)
+        const used=st.readUInt32LE(4)
+        const prefix=Buffer.from(mem.subarray(at(5),at(5)+used))
+        assert.equal(step({width:7}),-2,label)
+        assert.equal(step({r:3}),-2,label)
+        if(!op)assert.equal(step({cap:expected.length-1}),-1,label)
+        if(words[1]>used)assert.equal(step({lines:words[1]-1}),-1,label)
+        if(st.readUInt32LE()===2 || reply===2)assert.equal(step({bytes:[1]}),-2,label)
+        assert.deepEqual(st,before)
+        assert.deepEqual(mem.subarray(at(5),at(5)+used),prefix)
+        assert.equal(step(),op,label)
+        words.forEach((v,i)=>assert.equal(st.readUInt32LE(4*i),v,label))
+        if(!op){
+            assert.deepEqual(mem.subarray(at(9),at(9)+expected.length),Buffer.from(expected))
+            assert.equal(step(),-2,label)
+        }
+    }
+}
 console.log(calls)

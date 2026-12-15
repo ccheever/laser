@@ -132,3 +132,24 @@ line, column, presence word and framed symbol. K validates both
 columns, checks site order through Delivery, renders frames and
 publishes once. A short loan returns −1 for a pure retry. Malformed
 typed extents return −2. Only Rust strings supply unframed text.
+
+## Migration checklist
+
+xcli_migrate uses eight private words for phase, checklist prefix
+length, next file index, file count, truncation, file byte limit,
+depth limit and final output length. Start at zero. Return 1 opens
+a Contract workspace, 2 requests authored manifest diagnostics,
+3 lists files, 4 reads the selected file and 5 migrates it through
+the same compile session. Return 0 publishes the packet once.
+The host supplies the resolved path, retains the policy, ordered
+filenames and session and drops them after completion. Its adapter
+never writes a migrated source. The typed provider is still Rust.
+
+Completion 0 supplies the requested value. Completion 1 supplies an
+I/O error and 2 supplies location diagnostics from migration. The
+manifest packet repeats two framed strings, pointer and remedy.
+A migration problem has line and column words and a framed message.
+A successful migration lends both byte strings to K for comparison.
+All unframed text is borrowed from Rust strings. Only committed
+checklist bytes survive a retry. Grow both output loans on −1 and
+repeat the same completion. Invalid states or packets return −2.
