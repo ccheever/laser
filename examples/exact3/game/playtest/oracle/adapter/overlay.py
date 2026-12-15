@@ -21,29 +21,13 @@ def overlay(src):
         PointerPhase::Down=>0, PointerPhase::Move=>1, PointerPhase::Up=>2, PointerPhase::Cancel=>3
     };
     let point=[x_px,y_px];
-    let mut events=crate::gestures::plan(kind,Player(0),view,point,point,0,0,false,view_size_px,scale,Tick(0),0)?;
+    let (_,mut events)=crate::gestures::plan(kind,Player(0),view,point,point,0,0,false,view_size_px,scale,Tick(0),0)?;
     let InputKind::Pointer(ptr)=events.pop().unwrap().kind else {unreachable!()};
     Ok(ptr)
 }
 ''')
     f=src/'json/parse.rs'
-    code=f.read_text()
-    f.write_text(code[:code.index("pub(super) struct Parser")]+(here/'parse.rs').read_text()
-                 +code[code.index("pub(super) fn parse_point"):])
-    f=src/'json/encode.rs'
-    f.write_text(f.read_text().split('pub(super) fn quote(')[0]+'''
-pub(super) fn quote(s:&str)->String{
-    let mut dst=vec![0;6*s.len()+2];
-    let n=pt::pt_quote(s.as_bytes(),&mut dst).unwrap();
-    dst.truncate(usize::try_from(n).unwrap());
-    String::from_utf8(dst).unwrap()
-}
-pub(super) fn hex_encode(s:&[u8])->String{
-    let mut dst=vec![0;2*s.len()];
-    assert_eq!(pt::base_hex(s,&mut dst).unwrap() as usize,dst.len());
-    String::from_utf8(dst).unwrap()
-}
-''')
+    f.write_text(f.read_text().split("use exact_game_data")[0]+(here/'parse.rs').read_text())
     session=src/'session.rs'
     code=session.read_text()
     def splice(code,begin,end,body):
@@ -134,8 +118,6 @@ pub(super) fn hex_encode(s:&[u8])->String{
     f=src/'types.rs'
     code=splice(f.read_text(),'    pub fn default_phase','/// Deterministic semantic',(here/'errors.rs').read_text())
     f.write_text(code)
-    f=src/'json/encode.rs'
-    f.write_text(splice(f.read_text(),'pub(super) fn format_ok(', 'pub(super) fn encode_json_scalar', (here/'envelope.rs').read_text()))
     f=src/'json.rs'
     code=f.read_text().replace('line.len() > MAX_JSON_LINE_BYTES','!pt::pt_accept_line(line.len() as u64).unwrap()')
     for domain,var,names in [
@@ -155,28 +137,11 @@ pub(super) fn hex_encode(s:&[u8])->String{
                             return Err(e);
                         }
                         let (phase,may)=if status&4!=0 {''')
+    code=code.replace("obj: &OrderedMap<String, Json>", "obj: Json").replace("use exact_game_data::OrderedMap;","")
+    code=code.replace('val.as_obj()', 'val.root().as_obj()').replace('!matches!(v, Json::Null)','!v.is_null()')
+    for key in ["mask","filter"]:
+        code=code.replace(f'parse_{key}(obj.get(&"{key}".to_string()))',f'parse_{key}(obj)')
     f.write_text(code)
-    f=src/'json/parse.rs'
-    code=f.read_text()
-    for domain,expr,names in [(2,'item.as_str("mask[]")?', 'state facts facts_delta events looks audio screenshot'),
-                             (3,'s','down move up cancel'),
-                             (4,'req(to, "cmp")?.as_str("cmp")?','lt le eq ne ge gt')]:
-        code=code.replace('match '+expr+' {', f'match pt::pt_dispatch({domain},({expr}).as_bytes()).unwrap() {{')
-        for i,name in enumerate(names.split(),1):
-            code=code.replace(f'"{name}" =>',f'{i} =>')
-    code=code.replace('other => {','_ => {\n                let other=item.as_str("mask[]")?;')
-    code=code.replace('other => return Err(PlaytestError::InvalidJson(format!("unknown cmp \'{other}\'")))', '''_ => return Err(PlaytestError::InvalidJson(format!("unknown cmp '{}' ",req(to,"cmp")?.as_str("cmp")?)))'''.replace("' ","'"))
-    f.write_text(code[:code.index('    let (pairs, tail)')]+'''
-    let mut dst=vec![0;s.len()/2];
-    let msg=match pt::pt_unhex(s.as_bytes(),&mut dst).unwrap(){
-        -2=>"odd hex payload length",
-        -3=>"invalid hex UTF-8",
-        -4=>"invalid hex byte",
-        n=>{assert_eq!(n as usize,dst.len());return Ok(dst);}
-    };
-    Err(PlaytestError::InvalidJson(msg.into()))
-}
-''')
     f=src/'stdio.rs'
     code=splice(f.read_text(),'    let mut raw = Vec::new();','fn input_difference',(here/'stream.rs').read_text())
     code=splice(code,'    let index = a','    let describe =','''    let pack=|events:&[InputEvent]|{
@@ -253,7 +218,7 @@ pub(super) fn hex_encode(s:&[u8])->String{
     f.write_text(code)
     session.write_text(session.read_text().replace('pub(crate) use input::make_pointer;','').replace('InputEvent, Player, Policy','InputEvent, Policy'))
     f=src/'json/encode.rs'
-    code='pub(super) fn quote('+f.read_text().split('pub(super) fn quote(')[1]
+    code=(here/'quote.rs').read_text()
     f.write_text((here/'render.rs').read_text().replace('#[cfg(not(stock))]','')
                  +(here/'format.rs').read_text()+(here/'envelope.rs').read_text()+code)
     f=src/'session/input.rs'
@@ -267,3 +232,58 @@ pub(super) fn hex_encode(s:&[u8])->String{
                 snap.seen=indices[..n as usize].iter().map(|&i|snap.seen[i as usize].clone()).collect();''')
     code=code.replace('Game, InputKind, Tick','Game, Tick').replace('shared_sort_by, OrderedMap','OrderedMap')
     f.write_text(code)
+    code=session.read_text()
+    code=splice(code,'    total_ticks_run: u64,','\n}', '')
+    code=code.replace('checkpoints: OrderedMap<String, CheckpointSlot<A>>,','checkpoints: Vec<CheckpointSlot<A>>,\n    directory: Vec<u8>,')
+    code=code.replace('checkpoints: OrderedMap::new(),','checkpoints: Vec::new(),directory:Vec::new(),')
+    code=splice(code,'        if !pt::pt_checkpoint(', '            return Err(PlaytestError::CheckpointLimitReached', '''        let mut directory=vec![0;self.directory.len()+name.len()+self.leases.len()+16];
+        let mut info=[0;4];
+        let status=pt::pt_save(&self.directory,name.as_bytes(),&self.leases,self.clock[0],self.max_checkpoints as u64,&mut directory,&mut info).unwrap();
+        if status==1 {''')
+    code=splice(code,'            total_ticks_run: self.clock[0]', '        Ok(tick)', '''        };
+        assert_eq!(status,0);
+        directory.truncate(info[2] as usize);
+        self.directory=directory;
+        let i=info[0] as usize;
+        if info[1]==1 {self.checkpoints[i]=slot;}else{self.checkpoints.insert(i,slot);}''')
+    code=splice(code,'        let Some(slot) = self.checkpoints.get(', '        self.sim = slot.checkpoint.open();', '''        let mut info=[0;4];
+        if !pt::pt_open(&self.directory,name.as_bytes(),&mut info).unwrap(){
+            return Err(PlaytestError::UnknownCheckpoint(name.into()));
+        }
+        let slot=&self.checkpoints[info[0] as usize];''')
+    code=code.replace('slot.total_ticks_run','info[1]').replace('slot.leases.clone()', 'self.directory[info[2] as usize..info[3] as usize].to_vec()')
+    session.write_text(code)
+    f=src/'session/observe.rs'
+    code=splice(f.read_text(),'        let checkpoints: Vec<String>', '        let mask=ObserveMask', '''        let mut spans=vec![0;self.checkpoints.len()];
+        let n=pt::pt_names(&self.directory,&mut spans).unwrap();
+        let checkpoints=spans[..n as usize].iter().map(|&x|{
+            String::from_utf8(self.directory[x as u32 as usize..(x>>32) as usize].to_vec()).unwrap()
+        }).collect();''')
+    f.write_text(code)
+    f=src/'session/input.rs'
+    code=f.read_text()
+    for function,args in [
+        ('press_leased','0,player,gid,&[action.into()],&[],[0.;2],0,None'),
+        ('release_leased','1,player,gid,&[action.into()],&[],[0.;2],0,None'),
+        ('tap_leased','4,player,gid,&[action.into()],&[],[0.;2],hold_ticks,None'),
+        ('axis_leased','5,player,gid,&[name.into()],&[],value,0,None'),
+        ('message_leased','6,player,gid,&[topic.into()],&[],[0.;2],0,Some(payload)')]:
+        start=code.index('        let gid',code.index('    pub fn '+function+'('))
+        end=code.index('\n    }',start)
+        code=code[:start]+'        let gid=self.authorize_gesture(player,gesture_id)?;\n        self.scheduled('+args+')'+code[end:]
+    code=splice(code,'        let at = self.sim.tick();\n        let events: Vec<InputEvent>', '        Ok(actions.len())', '''        self.scheduled(2,player,gid.as_deref(),&actions,&[],[0.;2],0,None)?;''')
+    code=splice(code,'        let mut events = Vec::with_capacity(pointers.len()', '        Ok(ResetInputOutcome', '''        let retired_gesture=self.active_gesture(player).map(str::to_owned);
+        self.scheduled(3,player,None,&actions,&pointers,[0.;2],0,None)?;''')
+    code=code.replace('        let at = self.sim.tick();\n        let pointers:', '        let pointers:')
+    code=splice(code,'        let Some(info) = crate::actionability::resolve_owner_actionability', '    /// Enqueues a deterministic linear', '''        let point=crate::gestures::target(&snap,target)?;
+        self.longpress_leased(player,view,point,hold_ticks,true,snap.view_size_px,snap.view_scale,gid.as_deref())?;
+        Ok(point)
+    }''')
+    code=code.replace('if hold_ticks == 0 || hold_ticks > self.max_step_budget {','if !pt::pt_budget(hold_ticks,self.max_step_budget).unwrap() {')
+    code=splice(code,'    pub fn set_args(', '\n}',(here/'schedule.rs').read_text()+'''
+    pub fn set_args(&mut self,args:&G::Args)->Result<(),PlaytestError>{
+        self.scheduled(7,Player(0),None,&[],&[],[0.;2],0,Some(data::encode(args)))
+    }''')
+    f.write_text(code)
+    code=splice(stdio.read_text(),'        let buffer = rasterize_geometry_id(', '    /// Exports the current simulation', (here/'pick.rs').read_text())
+    stdio.write_text(code.replace('use exact_game_id_pass::rasterize_geometry_id;',''))

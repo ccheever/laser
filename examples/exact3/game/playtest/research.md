@@ -126,3 +126,60 @@ thread in the generated binding. The first trace build failed E0425
 because generated functions live in a submodule. Using crate::trace
 fixed it. The incremental integrated build recorded K calls for all
 19 playtest tests. Run check.sh to regenerate the complete evidence.
+
+## Typed fields
+
+The adapter previously rebuilt an OrderedMap and array tree after
+parsing. Json now borrows a tape position and uses K for object lookup,
+skipping subtrees, array enumeration, numeric conversion, masks, point
+and entity pairs, filters, inline requests and predicate nodes. Integer
+conversion rounds the exact magnitude once, including inputs near a
+halfway point above 2^53. The caller follows child indices to bind the
+public Rust StopOn tree. Some named defaults and error strings remain
+in the host. A scratch local named out failed LSR0002 and was renamed.
+Four focused three-arm tests and both integrated suites passed.
+
+## Named checkpoints
+
+pt_save publishes sorted keys, the clock and a copy of the lease
+table in a replacement byte loan. Storage scales with directory size
+and insertion is linear. Core checkpoint objects stay in an ordinal
+array. pt_open supplies the exact retained subrange. The new comparison
+traces use capacities 1, 2, 4 and 8. They replace entries, restore
+older gestures, compare all names and reject missing keys. Passing a
+view of the old table into pt_save before updating that table failed
+LSR1003. A helper now ends the shared loan at the call boundary.
+
+## Coordinator update a4758abd
+
+Refreshed vendor/core, vendor/data, vendor/replay and vendor/id-pass
+from the coordinator. Only non-test K sources are copied. The new
+base 003 JSON writer emits short backspace and form-feed escapes.
+Playtest requires lowercase four-digit Unicode escapes for both.
+Its grammar accepts leading zeros and bare decimal points in numbers
+and has its own error offsets. Keep the playtest grammar and quote
+policy, with base 002 numeric and text routines. The compiler pin
+remains dc92ac9b. The joined modules still share f32 and bool fields.
+
+## Action scheduling
+
+K specifies tick, player, action or pointer reference and lease change
+for each message, argument, axis, press, release, tap and cancel batch.
+The Rust adapter moves the caller's payload into the requested concrete
+event. A timed plan returns the post-admission lease operation. The
+original session records 40 schedule vectors on the wire. The initial
+name harvester stopped at an inner wildcard (11 names instead of 13).
+Filtering by match-arm indentation includes all 43 known labels and
+five unknowns. The 11 additional masks compare against both the public
+const methods and actual observed facts. Five focused tests and both
+integrated suites passed.
+
+## ID pass
+
+The refreshed ID code now runs in the playtest library. Validation,
+rasterization, depth, transparent coverage and pick run through the
+unchanged id-pass files. The host supplies triangles and accesses a
+producer record by ID. The 16 by 16 interop scene compares all pixels
+plus right and bottom refusals. The K ABI bounds each RGBA surface at
+u32::MAX bytes. Larger surfaces are refused before allocation. The
+focused comparison and both integrated suites passed.

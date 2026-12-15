@@ -30,12 +30,16 @@ fn codec(src:&[u8], decode:bool) {
 }
 
 fn main() {
+    pixel::run();
     json::run();
     messages::run();
     looks();
     game::gestures();
     game::leases::run();
     game::advance::run();
+    game::advance::directory();
+    game::advance::schedules();
+    game::advance::dispatch();
     game::stream::run();
     game::formatted::run();
     let fixture=include_str!(concat!(env!("PLAYTEST"),"/tests/stdio_and_interop.rs"));
@@ -176,3 +180,4 @@ mod clock { include!("adapter/clock.rs"); }
 mod messages;
 mod actionability{pub(crate) use super::original::group_owner_actionability;}
 mod render {include!("adapter/render.rs");}
+mod pixel;

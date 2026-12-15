@@ -13,3 +13,10 @@ observe.lsrk
 json.lsrk
 interop.lsrk
 render.lsrk
+fields.lsrk
+directory.lsrk
+vendor/id-pass/types.lsrk
+vendor/id-pass/encoding.lsrk
+vendor/id-pass/table.lsrk
+vendor/id-pass/buffer.lsrk
+vendor/id-pass/geometry.lsrk
