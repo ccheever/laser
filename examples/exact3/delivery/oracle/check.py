@@ -96,7 +96,7 @@ def check(name, sources):
 
 
 modules = {"faults": ["wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
-    "manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","trust"],
+    "files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","trust"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                 "--message-format=json", "-p", "exact-delivery", cwd=rust)
@@ -116,6 +116,8 @@ if entry == ["bench"]:
                env=dict(os.environ,BINDINGS=str(work / "faults.rs")))
     print(run(work / "bench"),end="")
 else:
+    from max_boot import extract_boot
+    extract_boot(rust,work)
     faults=(rust/"delivery/tests/faults.rs").read_text()
     calls="".join(name+"();" for name in re.findall(r"#\[test\]\s+fn (\w+)",faults))
     faults=faults.replace("#[test]","").replace("symbolicate(&","super::capture(&")
@@ -126,9 +128,9 @@ else:
     calls = "".join(name+"();" for name in names)
     cases = cases.replace("#[test]", "").replace("check_beta_ota_evolution(", "super::beta(").replace("check_ga_ota_evolution(", "super::ga(").replace("SafeModeRefusal::check_embedded(", "super::safe(")
     (work / "evo.rs").write_text(cases+"\npub fn run_all(){"+calls+"}\n")
-    libs=[arg for lib in ("exact_trust","ring","tempfile","rustix","serde_json") for arg in
+    libs=[arg for lib in ("exact_trust","ring","tempfile","rustix","serde","serde_json") for arg in
           ("--extern",lib+"="+str(next(deps.glob("lib"+lib+"-*.rlib"))))]
-    compile_rs("vectors",*libs,env=dict(os.environ,FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
+    compile_rs("vectors",*libs,env=dict(os.environ,MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
     for name in ([] if entry==["integrate"] else entry or modules):
         check(name,modules[name])

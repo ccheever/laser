@@ -163,3 +163,25 @@ sequenced by the acceptance controller. The adapter retains the Rust error
 renderers, decoded manifest, projected identity comparisons, lease slots and
 the I/O for each verification request. The 21 projected cases include a
 duplicate digest with inconsistent length.
+
+## Records and file requests
+
+[observed] The boot writer assembles the JSON from 30 fields and six
+digests. The maximum-width test supplied a 1,014-byte example. Its private
+serde definitions and fixture are collected into the standalone harness.
+That fixture exercises serde alone in the unmodified workspace test.
+The K reader controller selects length checks, snapshot rechecks, header
+checks, identity work and ownership refusal. Rust still decodes the JSON.
+A common write request controller covers file preparation, publish and
+unconditional temporary cleanup. Open generation checks the selected
+release twice across the lock handoff. The host bundle controller checks
+declared and supplied digests before taking the missing path.
+
+[observed] Moving the index operation from after the third to after the
+fourth file survived a count-only check. The initial result was
+`{"ok":true,"passed":9,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":367.667}`.
+The private check now requires the correct cursor at the index request.
+The same mutation was caught. Other earlier build errors included E0107
+from importing the delivery Result alias into the fault recorder and
+`K line 215: index a named slice` in the frame comparison. Explicit
+std::result::Result and passing a count alongside the fixed array fixed them.
