@@ -90,6 +90,13 @@ def main():
     run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
     source=(src/'hour.lsrk').read_text()
     build('texts',source)
+    if sys.argv[1:]==['bench']:
+        env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
+        driver('bench','-L.','-lstatic=texts')
+        samples=run(2,'./bench')
+        print(samples)
+        (src/'bench.csv').write_text(samples)
+        return
     tests=source+'\n'.join(vectors())
     (work/'test.lsrk').write_text(tests)
     run(2,laser,'test','test.lsrk','--json')
@@ -101,4 +108,4 @@ def main():
 try:
     main()
 finally:
-    (src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if len(sys.argv)==1: (src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
