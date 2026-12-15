@@ -156,6 +156,12 @@ arena outside this interface.
   `cp_timer_discard(edit rows)`. Release both versions by dropping
   the owner. For wasm32 make the arena local to one invocation.
 
+For capacity checks, `cp_timer_width(count)` gives the header
+and slot width in u64 words, or zero on overflow. Opening a table
+requires a positive count. `cp_timer_fits(initial, width)` checks
+a proposed extension against the u32 arena index limit. The
+allocator can still refuse a request that fits.
+
 ## Computed style callbacks
 
 Import `CpStyleCall` from `shared/bound_types.lsrk` and the functions

@@ -1,6 +1,17 @@
 from "timer_types.lsrk" import CpTimerWords
 from "timer_types.lsrk" import CpTimerEdit
 
+// Capacity arithmetic is independent of the allocator. A live image
+// needs the header and eight words per slot before any key bytes.
+pub fn cp_timer_width(count: u32) -> u32:
+	facets no_gc
+	if count>0x1fffffff: return 0
+	return 4+8*count
+
+pub fn cp_timer_fits(initial, width: u32) -> bool:
+	facets no_gc
+	return width<=0xffffffff-initial
+
 // Header: number of slots, end of live image, next slot, changes.
 // Both images place eight words per slot before their packed keys.
 // Key offsets are relative to the image, so publication never allocates.
@@ -8,7 +19,7 @@ from "timer_types.lsrk" import CpTimerEdit
 fn cp_timer_grow(edit rows: Arena[u64], width: u32) -> bool:
 	facets no_gc, fuel
 	let initial=rows.len
-	if width>0xffffffff-initial: return false
+	if not cp_timer_fits(initial:, width:): return false
 	for i in 0..<width:
 		if not rows.push(0):
 			while rows.len>initial: rows.pop()
@@ -18,8 +29,9 @@ fn cp_timer_grow(edit rows: Arena[u64], width: u32) -> bool:
 pub fn cp_timer_open(edit rows: Arena[u64], count: u32) -> bool:
 	facets no_gc, fuel
 	requires count>0
-	if rows.len!=0 or count>0x1fffffff: return false
-	if not cp_timer_grow(edit rows:, width: 4+8*count): return false
+	let width=cp_timer_width(count:)
+	if rows.len!=0 or width==0: return false
+	if not cp_timer_grow(edit rows:, width:): return false
 	rows[0]=as_u64(count)
 	let top=rows.len
 	rows[1]=as_u64(top)
@@ -154,8 +166,8 @@ pub fn cp_timer_reset(edit rows: Arena[u64], count: u32) -> bool:
 	facets no_gc, fuel
 	requires count>0
 	if rows.len==0: return cp_timer_open(edit rows:, count:)
-	if count>0x1fffffff: return false
-	let size=count*8+4
+	let size=cp_timer_width(count:)
+	if size==0: return false
 	let before=rows.len
 	if size>before:
 		if not cp_timer_grow(edit rows:, width: size-before): return false

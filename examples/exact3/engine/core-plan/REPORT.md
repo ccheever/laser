@@ -1355,3 +1355,11 @@ owners compiled. The new stock reference produced 768 queries
 over five slots, including distinct generations of the same
 slot. Mounted adoption and full differential checks are pending.
 No additional complete row.
+
+The revised timer allocation checks passed all six direct cases
+on native and wasm32, plus the count and buffer contracts. Bounded
+arenas exercise grow rollback, reset without enough capacity,
+key copy failure on carry and the empty candidate. Separate width
+helpers check the largest representable count without trying to
+allocate billions of slots. The 406-fault sweep was restarted
+against this source and the stock timer traces.
