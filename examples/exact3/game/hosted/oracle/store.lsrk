@@ -13,6 +13,10 @@ pub fn test_hw_retry() -> bool:
 	if hw_find(rows: r.as_slice(), keys:, key: b"b")!=12 or hw_find(rows: r.as_slice(), keys:, key: b"c")!=HW_BAD: return false
 	if hw_change(edit rows: r.as_mut_slice(), i: HW_BAD, event: 1, start: 0, length: 0)!=0: return false
 	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 1, start: 0, length: 0)!=2: return false
+	// A 65,536-byte charge would still require the opening brace.
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 0, length: 65531)
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"", edit refused: errors.as_mut_slice(), arrived: false)!=1: return false
+	if errors[0]!=8 or s[0]!=0 or r[7]!=65531: return false
 	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 0, length: 65530)
 	let _=hw_change(edit rows: r.as_mut_slice(), i: 12, event: 3, start: 2, length: 1)
 	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"001", edit refused: errors.as_mut_slice(), arrived: false)!=1: return false
@@ -23,6 +27,11 @@ pub fn test_hw_retry() -> bool:
 	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 1, length: 1)
 	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"001", edit refused: errors.as_mut_slice(), arrived: true)!=0: return false
 	if s[0]!=12 or s[2]!=0 or r[17]!=1 or r[19]!=0: return false
+	// The first member exactly fills six bytes before the comma.
+	for n in 0..<13:
+		let dst=buf.as_mut_slice()
+		if hw_object(rows: r.as_slice(), keys:, data: b"001", edit dst: dst.take_mut(n))!=HW_BAD: return false
+	if hw_object(rows: r.as_slice(), keys:, data: b"001", edit dst: buf.as_mut_slice())!=13: return false
 	if hw_live_bytes(r.as_slice())!=2 or hw_retained(rows: r.as_slice(), start: 0)!=0 or hw_retained(rows: r.as_slice(), start: 1)!=12: return false
 	s[3]=1
 	if hw_sync(state: s.as_slice(), rows: r.as_slice(), arrived: false)!=2 or hw_sync(state: s.as_slice(), rows: r.as_slice(), arrived: true)!=3: return false

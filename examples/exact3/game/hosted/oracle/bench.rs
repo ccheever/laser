@@ -18,6 +18,12 @@ fn sample(i: u64) -> FrameTimingSample {
         thermal_pressure: Level::Serious,
     }
 }
+#[inline(never)]
+fn stock(log: &mut FrameTimingLog, n: u64) {
+    for i in 0..n {
+        log.push(black_box(sample(i)));
+    }
+}
 fn main() {
     let n = 200_000;
     for r in 0..13 {
@@ -29,9 +35,7 @@ fn main() {
             let arm = (j + r) % 2;
             let t = Instant::now();
             if arm == 0 {
-                for i in 0..n {
-                    rust.push(black_box(sample(i)));
-                }
+                stock(&mut rust, n);
             } else {
                 for i in 0..n {
                     let s = black_box(sample(i));
@@ -48,9 +52,15 @@ fn main() {
             log,
             [rust.len() as u64, rust.total_recorded(), rust.dropped()]
         );
+        let mut control = FrameTimingLog::default();
+        let start = Instant::now();
+        stock(&mut control, n);
+        let control_ns = start.elapsed().as_nanos();
+        assert_eq!(control.samples(), rust.samples());
+        assert_eq!(control.dropped(), rust.dropped());
         let slot = size_of::<FrameTimingSample>();
         println!(
-            "{r} {n} {} {} {} {}",
+            "{r} {n} {} {} {} {} {control_ns}",
             ns[0],
             ns[1],
             size_of::<FrameTimingLog>() + rust.samples().capacity() * slot,

@@ -32,10 +32,8 @@ def run(*args, cwd=work, log=None):
     commands.append(cmd)
     print(cmd, flush=True)
     child = env.copy()
-    if args[0] == laser and platform.system() == 'Darwin':
-        sdk = sorted(P('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
-        if sdk:
-            child['SDKROOT'] = str(sdk[0])
+    if args[0] == laser and env.get('HOSTED_SDK'):
+        child['SDKROOT'] = env['HOSTED_SDK']
     p = subprocess.run(args, cwd=cwd, env=child, capture_output=True, text=True)
     if log:
         (work/log).write_text(p.stdout)
