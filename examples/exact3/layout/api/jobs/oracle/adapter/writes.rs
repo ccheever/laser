@@ -44,3 +44,19 @@ impl<T> JobWrites<T> {
         Some(self.payload[slot as usize].take().unwrap())
     }
 }
+
+fn merge_revision(
+    old: Option<EstimateRevision>,
+    child: Option<EstimateRevision>,
+) -> Option<EstimateRevision> {
+    let mut out = [0];
+    let present = jobs_k::ffi::la_jobs_revision(
+        old.is_some(),
+        old.map_or(0, |r| r.0),
+        child.is_some(),
+        child.map_or(0, |r| r.0),
+        &mut out,
+    )
+    .unwrap();
+    present.then_some(EstimateRevision(out[0]))
+}

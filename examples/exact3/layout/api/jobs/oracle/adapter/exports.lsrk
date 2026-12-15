@@ -167,3 +167,30 @@ pub fn la_jobs_compare_result(equal, same_source, replaced: bool) -> u32:
 
 pub fn la_jobs_resume(remaining: u32) -> bool:
 	return la_cold_checkpoint_resume(la_layout_checkpoints_run_to_completion(la_budget_new(remaining)))
+
+pub fn la_jobs_enter(serial: u64, busy: bool) -> u64:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.serial=serial
+	j.active=busy
+	if not la_layout_job_start(edit job: j): return 0
+	return j.serial
+
+pub fn la_jobs_revision(present: bool, previous: u64, child: bool, value: u64, edit result: Slice[u64]) -> bool:
+	let merged=la_job_revision(a: LaOptionalRevision(present:, value: previous), b: LaOptionalRevision(present: child, value:))
+	result[0]=merged.value
+	return merged.present
+
+pub fn la_jobs_truncate(edit counts: Slice[u32], first, second: u32) -> void:
+	var c=la_cold_context_new(leaf_memos: 0, prev: la_job_none(), recording: true, serial: 0)
+	c.records=counts[0]
+	c.bookmarks=counts[1]
+	let _=la_cold_context_truncate_obs(edit c:, mark: LaIndexPair(first:, second:))
+	counts[0]=c.records
+	counts[1]=c.bookmarks
+
+pub fn la_jobs_drain(child, intrinsic, measure: bool, after: u32) -> u32:
+	var flags: u64=0
+	if child: flags=flags|1
+	if intrinsic: flags=flags|8
+	if measure: flags=flags|4
+	return la_cold_drain_action(flags:, after:)

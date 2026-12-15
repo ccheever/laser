@@ -9,6 +9,7 @@ laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 files = Path("SOURCES").read_text().split()
 files.remove("dispatch.lsrk")
+files.remove("handoff.lsrk")
 inputs = [api/"shared.lsrk",api/"vendor/layout/unit/lib.lsrk",api/"vendor/base/table.lsrk",
           api/"core/budget.lsrk",api/"core/lib.lsrk",api/"core/pages.lsrk",api/"core/marks.lsrk"]
 inputs.extend(api/"text"/name for name in (api/"text/SOURCES").read_text().split())
@@ -18,7 +19,7 @@ if focus:
            "scheduler.lsrk":["scheduler.lsrk","cold.lsrk"],"cold.lsrk":["scheduler.lsrk","cold.lsrk"]}.get(focus,files)
     if focus!="shaping.lsrk": inputs=[p for p in inputs if "text" not in p.parts]
 source = "\n".join(p.read_text() for p in inputs + list(map(Path,files)))
-if focus=="dispatch.lsrk" or mode=="linked":
+if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
     from linked import joined
     source=joined(api,here)
 commands = []
@@ -100,7 +101,7 @@ def main():
         assert actual==vectors.read_text()
     lines=vectors.read_text().splitlines()
     tests=Path("oracle/release.lsrk").read_text()+"\n"+Path("oracle/schedule.lsrk").read_text()+"\n"+Path("oracle/cold.lsrk").read_text()+"\n"+Path("oracle/shaping.lsrk").read_text()+"\n"+replay(lines)
-    if focus=="dispatch.lsrk" or mode=="linked":
+    if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
         from linked import reachable
         suite=source+"\n"+Path("oracle/dispatch.lsrk").read_text()+"\n"+replay([l for l in lines if l.startswith("name ")])
         print(test(reachable(suite) if focus else suite))
@@ -191,7 +192,7 @@ def main():
                 compiler=revision("compiler","LASER_PIN"),exact3=revision("exact3","EXACT3_PIN"),
                 compiler_binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined=group,
                 adapter_sha256=hashlib.sha256(prod.read_bytes()).hexdigest(),rung1=lean,
-                rung2=dict(tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations=mutations),rung3=suites,commands=commands)
+                rung2=dict(tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites),commands=commands)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 main()

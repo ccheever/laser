@@ -1,3 +1,10 @@
+fn la_jobs_fallback(edit slots: Slice[u32], cache, spaces: Slice[u64], value: LaConstraintSpace) -> bool:
+	facets fuel
+	for i in 0..<4:
+		let a=la_job_lookup(edit slots: slots, cache: cache, spaces: spaces, value:, epoch: 3+as_u64(i/2), solver: LA_SOLVER_FLEX, kind: LA_CACHE_KIND_MEASURE, builtin: i%2==1)
+		if a.refused or a.hit.present!=(i==1) or not a.space.present: return false
+	return true
+
 fn la_jobs_refusal(tag: LaLayoutRefusal) -> u32:
 	match tag:
 		LaLayoutRefusal.UnlinkedSolver: return 0
@@ -87,9 +94,7 @@ pub fn test_la_jobs_cache() -> bool:
 	slots[cell]=refs
 	let cold=la_cold_context_lookup_cached(edit slots: slots.as_mut_slice(), cache: cache.as_slice(), spaces: spaces.as_slice(), space: offer, deps:, hints:, epoch: 3, solver: LA_SOLVER_FLEX)
 	if cold.refused or not cold.hit.present or cold.hit.fragment!=id: return false
-	for i in 0..<4:
-		let a=la_job_lookup(edit slots: slots.as_mut_slice(), cache: cache.as_slice(), spaces: spaces.as_slice(), value:, epoch: 3+as_u64(i/2), solver: LA_SOLVER_FLEX, kind: LA_CACHE_KIND_MEASURE, builtin: i%2==1)
-		if a.refused or a.hit.present!=(i==1) or not a.space.present: return false
+	if not la_jobs_fallback(edit slots: slots.as_mut_slice(), cache: cache.as_slice(), spaces: spaces.as_slice(), value:): return false
 	let miss=la_job_lookup(edit slots: slots.as_mut_slice(), cache: cache.as_slice(), spaces: spaces.as_slice(), value: grid, epoch: 3, solver: LA_SOLVER_FLEX, kind: LA_CACHE_KIND_LAYOUT, builtin: true)
 	if miss.space.present or miss.hit.present: return false
 	let inherited=LaOptionalRevision(present: true, value: 42)
@@ -163,4 +168,101 @@ pub fn test_la_jobs_leaf() -> bool:
 	f.children=false
 	reads.status=0
 	let ok=la_job_answer_leaf(f:, edit reads:, edit budget: b, inline: false)
-	return ok.ready and reads.status==LA_LEAF_INSTALL and reads.epoch==0 and ok.output.size.first==384 and ok.output.size.second==512
+	if not ok.ready or reads.status!=LA_LEAF_INSTALL or reads.epoch!=0 or ok.output.size.first!=384 or ok.output.size.second!=512: return false
+	reads.source=LaMeasureLeaf(posted: true, final_block: true)
+	reads.epoch=7
+	reads.memoize=true
+	f.sizing=LaLeafSizing(tag: LA_LEAF_SIZING_INTRINSIC, em_inline: 0, em_block: 0, ratio_from_host: false)
+	f.intrinsic=true
+	var run=la_job_leaf_begin(reads)
+	if la_job_leaf_reply(edit run:, reply: empty): return false
+	if la_job_leaf_poll(edit run:, f:, edit budget: b).ready or run.paid: return false
+	b=la_budget_new(1)
+	if la_job_leaf_poll(edit run:, f:, edit budget: b).ready or not run.waiting or not run.paid: return false
+	if la_job_leaf_poll(edit run:, f:, edit budget: b).ready or run.publish: return false
+	let reply=LaLeafReply(ok: true, failure: 0, metrics: la_leaf_metrics_fixed(LaUnitPair(first: 64, second: 128)))
+	if not la_job_leaf_reply(edit run:, reply:) or run.initial.count!=1 or run.initial.third.ok: return false
+	let answer=la_job_leaf_poll(edit run:, f:, edit budget: b)
+	if not answer.ready or not run.done or not run.publish or run.result.status!=LA_LEAF_INTRINSIC or b.spent!=1: return false
+	if la_job_leaf_poll(edit run:, f:, edit budget: b).ready or la_job_leaf_reply(edit run:, reply:): return false
+	run.waiting=true
+	if not la_job_leaf_reply(edit run:, reply: empty) or run.initial.second.ok: return false
+	run.waiting=true
+	if not la_job_leaf_reply(edit run:, reply:) or not run.initial.third.ok: return false
+	run.waiting=true
+	return not la_job_leaf_reply(edit run:, reply:)
+
+pub fn test_la_jobs_observations() -> bool:
+	facets fuel
+	let parent=LaNodeKey(index: 3, generation: 8)
+	let child=LaNodeKey(index: 4, generation: 9)
+	let no=la_job_none()
+	let unit=la_leaf_none()
+	let input=LaIntrinsicInput(writing: LaWriting(mode: 1, direction: 1), epoch: 4, env: 8, percent_basis: LaBasis(first: unit, second: unit), definite_block: unit, ignore_preferred_inline_size: true, ignore_inline_bounds: false)
+	let snap=LaJobObservation(parent_epoch: 8, display: LA_DISPLAY_BLOCK, position: 0, bookmark: no, bookmark_run: 0, isolated: no, isolated_run: 0, journal: true)
+	var c=la_cold_context_new(leaf_memos: 0, prev: no, recording: true, serial: 7)
+	let rec=LaColdObs(parent:, parent_solver: 2, parent_run: 11, child:, child_solver: 1, child_run: LaOptionalRevision(present: true, value: 6), fragment: 0, space: 7, ineligible: false, measure_unconstrained_block: true, has_intrinsic_sizes: true, intrinsic_sizes: LaMinMaxSizes(min_content: -3, max_content: 20))
+	var staged: FixedArray[u64, 8]=fixed_new()
+	var row: FixedArray[u64, 74]=fixed_new()
+	var ops: FixedArray[u64, 19]=fixed_new()
+	if not la_cold_context_record_obs(edit c:, edit rows: staged.as_mut_slice(), obs: rec): return false
+	for i in 0..<6:
+		let yes=la_job_observe_cold(edit c:, staged: staged.as_slice(), action: i, snapshot: snap, input:, measure: 3, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice())
+		if yes!=(i>=2 and i<=4): return false
+		if i==2 and (ops[2]!=0 or row[10]!=1 or row[23]!=la_graph_xy(x: -3, y: 20)): return false
+		if i==3 and (ops[2]!=2 or row[10]!=2 or row[26]!=3): return false
+	if row[1]!=la_cold_key(parent) or row[2]!=8 or row[3]!=11 or row[4]!=6 or row[8]!=0 or row[10]!=3: return false
+	if row[13]!=LA_OBS_SOME or row[34]!=1 or row[36]!=7 or ops[2]!=3 or c.pass_serial!=8: return false
+	if ops[3]!=8589934592 or ops[4]!=4294967303 or ops[5]!=8589934592: return false
+	var cursor: FixedArray[u32, 8]=fixed_new()
+	var mark=la_bookmark_new(fragment: 0, serial: 6)
+	mark.first=1
+	mark.end=3
+	if not la_job_resume_children(edit cursor: cursor.as_mut_slice(), observed: row.as_slice(), mark:, space: 7, asked: 7, length: 4, old_length: 5): return false
+	if cursor[2]!=1 or cursor[3]!=4: return false
+	if la_job_resume_children(edit cursor: cursor.as_mut_slice(), observed: row.as_slice(), mark:, space: 7, asked: 8, length: 4, old_length: 4): return false
+	if la_job_resume_children(edit cursor: cursor.as_mut_slice(), observed: row.as_slice().take(13), mark:, space: 7, asked: 7, length: 4, old_length: 5): return false
+	if la_job_observe_cold(edit c:, staged: staged.as_slice().take(7), action: 4, snapshot: snap, input:, measure: 3, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice()): return false
+	if la_job_observe_cold(edit c:, staged: staged.as_slice(), action: 4, snapshot: snap, input:, measure: 3, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(18)): return false
+	staged[6]=0
+	if la_job_observe_cold(edit c:, staged: staged.as_slice(), action: 2, snapshot: snap, input:, measure: 3, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice()): return false
+	if la_job_observe_cold(edit c:, staged: staged.as_slice(), action: 3, snapshot: snap, input:, measure: 3, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice()): return false
+	if not la_obs_lifetime(edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice(), mode: 3) or ops[2]!=5 or row[13]!=0: return false
+	var isolated=snap
+	isolated.isolated=LaOptionalId(present: true, id: 0)
+	isolated.isolated_run=51
+	if not la_job_observe_cold(edit c:, staged: staged.as_slice(), action: 4, snapshot: isolated, input:, measure: 3, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice()): return false
+	return row[4]==51 and c.pass_serial==8
+
+pub fn test_la_jobs_isolated() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var fifo: FixedArray[u64, 4]=fixed_new()
+	var child: FixedArray[u32, 1]=fixed_new()
+	var answers: FixedArray[u64, 6]=fixed_new()
+	let arena=la_fragment_arena_default(session: 1, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice())
+	var f=la_graph_blank()
+	f.key=LaFragmentKey(space: 8, epoch: 9)
+	f.node=LaNodeKey(index: 3, generation: 42)
+	let id=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: child.as_slice().take(0), reserved: true)
+	if id!=0: return false
+	var q=la_layout_job_txn_revalidate_roots(key: f.node, root: false, questions: 1, inside: true)
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	for i in 0..<6:
+		var node=f.node
+		var key=f.key
+		var candidate=id
+		if i==0: candidate=1
+		if i==1: node.generation=43
+		if i==2: key.space=7
+		if i==3: key.epoch=10
+		if i==4: slots[7]=LA_GRAPH_NONE
+		if i==5: slots[7]=1
+		let hold=la_job_isolated_hold(slots_key: key, node:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), id: candidate)
+		if hold.present!=(i==5): return false
+		if hold.present:
+			if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts:, kind: 0, old: 3, fresh: id, hold: hold.id, serial: 7, equal: false, has_children: true, refusal: 0): return false
+	if q.action!=LA_TXN_RELEASE or not q.isolated or slots[7]!=2 or counts.nodes_revalidated!=1: return false
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: as_u32(answers[0])): return false
+	return la_txn_release_answer(edit q:) and q.action==LA_TXN_ESCALATE and slots[7]==1

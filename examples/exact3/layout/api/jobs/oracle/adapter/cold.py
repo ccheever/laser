@@ -27,4 +27,16 @@ def install(s):
                     0=>Solver::Block,1=>Solver::Flex,2=>Solver::Grid,_=>continue
                 };
 ''')
+    s=method(s,"truncate_obs",body="""
+        if let Some(s)=self.obs.as_deref_mut() {
+            let mut counts=[s.records.len().try_into().unwrap(),s.bookmarks.len().try_into().unwrap()];
+            jobs_k::ffi::la_jobs_truncate(&mut counts,mark.0.try_into().unwrap(),mark.1.try_into().unwrap()).unwrap();
+            s.records.truncate(counts[0] as usize);
+            s.bookmarks.truncate(counts[1] as usize);
+        }
+    """)
+    s=s.replace("if rec.child_run.is_some() {","""let action=|after| jobs_k::ffi::la_jobs_drain(rec.child_run.is_some(),rec.intrinsic_sizes.is_some(),rec.measure_unconstrained_block,after).unwrap();
+            if action(0)==1 {""")
+    s=s.replace("if let Some(sizes) = rec.intrinsic_sizes {","if action(1)==2 {let sizes=rec.intrinsic_sizes.unwrap();")
+    s=s.replace("if rec.measure_unconstrained_block {","if action(2)==3 {")
     return s

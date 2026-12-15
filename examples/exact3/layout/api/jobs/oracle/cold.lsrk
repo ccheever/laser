@@ -116,3 +116,17 @@ pub fn test_la_jobs_seed_display() -> bool:
 		if la_cold_seed_solver(display: i, sticky: true, columns: false)!=3: return false
 		if la_cold_seed_solver(display: i, sticky: false, columns: true)!=3: return false
 	return true
+
+pub fn test_la_jobs_successful_cold() -> bool:
+	let registry=la_solver_registry_new(0)
+	if registry.active or registry.leaf or registry.configured.present: return false
+	var pool: FixedArray[u32, 18]=fixed_new()
+	if not la_cold_probe(edit pool: pool.as_mut_slice(), solver: 0, allowed: true, prepared: true, handle: 42): return false
+	if not la_cold_probe(edit pool: pool.as_mut_slice(), solver: 0, allowed: true, prepared: true, handle: 13): return false
+	if pool[0]!=1 or pool[6]!=42: return false
+	var c=la_cold_context_new(leaf_memos: 2, prev: la_job_none(), recording: true, serial: 3)
+	let saved=la_cold_context_try_answer(edit c:, prev: la_job_none())
+	c.records=1
+	c.bookmarks=1
+	if la_cold_complete(edit c:, saved:, answered: true, refused: false, can_memo: true): return false
+	return c.records==1 and c.bookmarks==1

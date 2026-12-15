@@ -9,12 +9,13 @@ def joined(api,here):
     paths=[api/p for p in core]
     for line in (api/"GROUPS.tsv").read_text().splitlines()[1:]:
         name=line.split("\t")[0]
-        if name=="jobs": break
+        if name=="jobs":
+            paths.extend(here/p for p in (here/"SOURCES").read_text().splitlines())
+            continue
         if name=="core": continue
         manifest=api/name/"SOURCES"
         if manifest.exists():
             paths.extend(manifest.parent/p for p in manifest.read_text().splitlines() if p and not p.startswith("#"))
-    paths.extend(here/p for p in (here/"SOURCES").read_text().splitlines())
     return "\n".join(p.read_text() for p in paths)
 
 def reachable(src):
