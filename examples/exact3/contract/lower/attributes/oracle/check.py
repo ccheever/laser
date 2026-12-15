@@ -1,0 +1,93 @@
+"""Generate Rust observations in scratch, compare the pinned replay and audit K."""
+from pathlib import Path
+import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
+assert __debug__
+here=Path(__file__).resolve().parent
+src=here.parent
+root=src.parent
+sys.path.insert(0,str(root/'oracle'))
+import join
+env=os.environ
+work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes'
+work.mkdir(exist_ok=True,parents=True)
+env['TMPDIR']=str(work)
+laser=env['LASER']
+mode=sys.argv[1:]
+commands=collections.defaultdict(list)
+def run(key,*args,cwd=work,rung=2,negative=False):
+    print(key,flush=True)
+    commands[rung].append(' '.join(str(x).replace(str(work),'$WORK').replace(str(src),'.').replace(laser,'laser') for x in args))
+    p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (work/(key+'.log')).write_text(p.stdout)
+    if bool(p.returncode)!=negative:
+        sys.exit(f'{key} exited {p.returncode}\n'+p.stdout[-3200:])
+    return p.stdout
+
+overlay=work/'tree'
+lower=overlay/'contract/lower/src'
+def prepare():
+    if overlay.exists(): shutil.rmtree(overlay)
+    shutil.copytree(Path(env['RUST_TREE']).resolve(),overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    with (lower/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod attribute_cases;\n')
+    shutil.copy(here/'cases.rs',lower/'attribute_cases.rs')
+
+cargo=['cargo','test','--offline','--locked','-p','contract-lower']
+def harvest():
+    prepare()
+    log=run('reference',*cargo,'--lib','attribute_cases::','--','--nocapture','--test-threads=1',cwd=overlay)
+    rows=re.findall(r'^ATTR_VECTOR (.*)$',log,re.M)
+    assert rows and 'test result: ok.' in log
+    return ''.join(x+'\n' for x in rows)
+
+vectors=here/'vectors.txt'
+if mode==['harvest']:
+    (work/'vectors.txt').write_text(harvest())
+    sys.exit(0)
+if not mode:
+    assert harvest()==vectors.read_text(),'Rust observations changed'
+parts=(src/'sources.txt').read_text().splitlines()
+body='\n'.join(join.joined(src/p) for p in parts)
+shutil.copy(root/'types.lsrk',work/'types.lsrk')
+def library(body):
+    return join.import_records(join.library()+'\n'+body)
+source=library(body)
+(work/'attributes.lsrk').write_text(source)
+def build():
+    run('native',laser,'build','attributes.lsrk','--release','--lean','--static-lib','libattributes.a','--emit-abi','abi',rung=1)
+    run('ffi','rustc','--crate-name','cl_ffi','--crate-type=rlib','--edition=2024','-O','abi/attributes.rs','-L','.','-l','static=attributes','-o','libcl_ffi.rlib',rung=1)
+if mode==['bench']:
+    from bench import measure
+    build()
+    measure(run,work,here)
+    sys.exit(0)
+groups=collections.defaultdict(list)
+for row in vectors.read_text().splitlines():
+    group,expr=row.split(' ',1)
+    groups[group].append(expr)
+tests=''
+for group,rows in groups.items():
+    for i in range(0,len(rows),8):
+        tests+=f'\npub fn test_cl_attributes_{group}_{i}() -> bool:\n  facets fuel\n'
+        tests+=''.join(f'  if not ({expr}): return false\n' for expr in rows[i:i+8])
+        tests+='  return true\n'
+(work/'suite.lsrk').write_text(source+tests)
+parity=run('parity',laser,'test','suite.lsrk')
+print(parity[-250:],flush=True)
+passed,total=map(int,re.search(r'(\d+)/(\d+) passed',parity).groups())
+assert passed==total>0 and '3-arm parity' in parity
+if mode==['replay']: sys.exit(0)
+verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
+approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
+faults=[('b"column"','b"columN"','div')]
+for old,new,group in faults:
+    assert old in body
+    (work/'fault.lsrk').write_text(library(body.replace(old,new,1))+tests)
+    failed=run('fault_'+group,laser,'test','fault.lsrk',negative=True)
+    assert 'FAIL test_cl_attributes_'+group in failed,failed[-1500:]
+def digest(b): return hashlib.sha256(b).hexdigest()
+result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1).strip(),
+    pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),laser_sha256=digest(Path(laser).read_bytes()),
+    source_sha256=digest(source.encode()),vectors_sha256=digest(vectors.read_bytes()),
+    rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
+    rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults)))
+(src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')

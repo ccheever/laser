@@ -1,0 +1,4 @@
+@export_abi
+pub fn cl_tables_is_div(tag: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_same(a:tag,b:b"view") or cl_same(a:tag,b:b"column") or cl_same(a:tag,b:b"row")
