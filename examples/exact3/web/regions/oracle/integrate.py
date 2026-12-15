@@ -102,6 +102,8 @@ def install(d):
     let region=|r:&exact_plan::RegionsRow|regions_k::web_regions_literal_arm(router.0,r.kind as u32,
         &opcodes(r.subject),&opcodes(r.key),literal(r.key)).unwrap();
 ''')
+    patch("literal_regions.rs","    let rows = [", '        ("derives",',(adapter/"admission.rs").read_text())
+    patch("literal_regions.rs",'        ("effects",', '    ];', "")
     patch("literal_regions.rs","    let mut used =", "\n}\n\n/// A literal document",'''
     let mut events=vec![];
     for (index,(url,_)) in documents.iter().enumerate() {

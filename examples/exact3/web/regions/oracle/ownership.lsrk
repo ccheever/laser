@@ -416,3 +416,16 @@ pub fn test_web_regions_pending_views() -> bool:
 	if web_regions_visit(count: 3, start: 4, children: 3, inactive: true, edit pending: stack.as_mut_slice())!=2: return false
 	if web_regions_visit_request(count: 2, pending: stack.as_slice())!=2: return false
 	return web_regions_visit_request(count: 0, pending: stack.as_slice())==-1
+
+pub fn test_web_regions_publication_facts() -> bool:
+	if not web_regions_literal_plan(router: 1, documents: 3, routes: b"\x00\x00\x01", slots: b"\x28\x77", blocked: b"\x00"): return false
+	if web_regions_literal_plan(router: 1, documents: 3, routes: b"\x00\x00\x01", slots: b"\x38\x77", blocked: b""): return false
+	if web_regions_literal_plan(router: 1, documents: 2, routes: b"\x00\x01", slots: b"\x18\x77", blocked: b""): return false
+	if web_regions_literal_plan(router: 1, documents: 2, routes: b"\x00\x00", slots: b"\x18\x77", blocked: b"\x01"): return false
+	var ops: FixedArray[u32,9]=fixed_new()
+	ops[0]=6
+	ops[3]=33
+	ops[4]=16
+	ops[6]=40
+	if not web_regions_alias(router: 0, owned: false, unsettled: false, ops: ops.as_slice()): return false
+	return not web_regions_alias(router: 0, owned: false, unsettled: true, ops: ops.as_slice())
