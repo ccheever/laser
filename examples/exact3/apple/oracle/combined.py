@@ -67,6 +67,7 @@ def project(name):
     # A group check may regenerate evidence. Keep each other writer's
     # checkout immutable. Mirror the path and expose sibling providers.
     clone=work/'clone'
+    if clone.exists(): shutil.rmtree(clone)
     here=clone
     for origin,part in [(root.parents[2],'examples'),(root.parents[1],'exact3'),(root.parent,'apple'),(root,name)]:
         here.mkdir(exist_ok=True)
@@ -106,13 +107,11 @@ def run_group(name):
     state.update(command=' '.join(['python3',*args[1:]] if name=='lead' else args),exit=result.returncode)
     if not mode and (not result.returncode or name=='lead') and (cwd/'evidence.json').exists():
         data=json.loads((cwd/'evidence.json').read_text())
-        if name in ('lead','snapshot'):
+        if name in ('lead','snapshot') or (root/name/'oracle/unit.py').exists():
             assert data['compiler']==report['compiler'] and data['rust_pin']==report['rust_pin']
             state['verified_pin']=data['compiler']
-        if name=='snapshot':
-            # The lead owns this group. Its source was cloned only to keep
-            # other group directories immutable during evidence generation.
-            shutil.copyfile(cwd/'evidence.json',root/'snapshot/evidence.json')
+        if name=='snapshot' or (root/name/'oracle/unit.py').exists():
+            shutil.copyfile(cwd/'evidence.json',root/name/'evidence.json')
 
     if result.returncode: failed.append(name)
     if name=='lead':

@@ -1,7 +1,7 @@
 """Run from the crate directory. All generated inputs and builds stay in scratch."""
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-import build, overlay, fixtures, integration, suite, recheck, runpy
+import build, overlay, fixtures, integration, suite, recheck, runpy, apple_units
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -47,6 +47,7 @@ def prepare():
 def restore():
     source=Path(os.environ['RUST_TREE']).resolve()
     assert not (source/'apple/build.rs').exists()
+    apple_units.restore(source,root,tree)
     (tree/'apple/build.rs').unlink(missing_ok=True)
     for name in ['src/lib.rs','src/links.rs','src/revision.rs','src/accessibility.rs','src/identifiers.rs','link_table.rs','src/snapshot.rs','src/observation.rs']:
         if (source/'apple'/name).read_bytes() != (tree/'apple'/name).read_bytes():
@@ -138,6 +139,7 @@ def main():
         overlay.overlay(root,tree,work,run)
         runpy.run_path(str(root/'snapshot/oracle/overlay.py'))['install'](root/'snapshot',tree,shot)
         record['joint_adapters']=['lead','snapshot']
+        apple_units.install(root,tree,Path(os.environ['CARGO_TARGET_DIR']),run,record)
         integration.instrument(work)
         integration.audit(tree,work,run,record,data)
         record['differential']='passed'

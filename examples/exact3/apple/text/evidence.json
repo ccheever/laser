@@ -1,0 +1,105 @@
+{
+  "group": "text",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "command": "$LASER build unit.lsrk --symbol-prefix appletext_ --release --lean --emit-abi ./abi --static-lib ./libapple_text.a --json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O stock.rs -o stock",
+      "exit": 0
+    },
+    {
+      "command": "./stock",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test exercise.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $APPLE/oracle/wasm.js unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O driver.rs -Lnative=. -lstatic=apple_text -o driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver apple_text_budget",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_text_label",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_text_offer",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_text_span",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_text_store",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_text_visible",
+      "exit": 101
+    },
+    {
+      "command": "$LASER test faults.lsrk --json",
+      "exit": 1
+    }
+  ],
+  "lean": {
+    "approved": 0,
+    "residual": 0
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 245,
+  "native": {
+    "ok": true,
+    "passed": 245,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 875.57
+  },
+  "wasm": 245,
+  "bypasses": [
+    "apple_text_budget",
+    "apple_text_label",
+    "apple_text_offer",
+    "apple_text_span",
+    "apple_text_store",
+    "apple_text_visible"
+  ],
+  "seeds": {
+    "refused": 6,
+    "failed_cases": 24
+  }
+}
