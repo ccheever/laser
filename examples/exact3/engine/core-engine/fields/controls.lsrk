@@ -1,0 +1,144 @@
+// A missing or nonnumeric input is represented by a quiet NaN locally.
+// The returned bound and step words are always finite. Step 0 means any.
+fn ce_fields_number(text: Slice[u8], single: bool) -> f64:
+	let t=sc_trim(text)
+	let d=base_read_decimal(s:text.tail(t.a).take(t.b-t.a),single:)
+	let bad=f64_from_bits(0x7ff8000000000000)
+	if d.status!=0: return bad
+	if single:
+		if (d.bits&0x7f800000)==0x7f800000: return bad
+		return f32_to_f64(f32_from_bits(as_u32(d.bits)))
+	if (d.bits&0x7ff0000000000000)==0x7ff0000000000000: return bad
+	return f64_from_bits(d.bits)
+
+// For bound columns a typed integer or finite float need not make a
+// round trip through a temporary string. String and absent use kind 0.
+fn ce_fields_bound(word: Slice[u8], kind: u32, bits: u64, fallback: f64) -> f64:
+	if kind==2: return i64_to_f64(as_i64(bits))
+	if kind==3:
+		if (bits&0x7ff0000000000000)==0x7ff0000000000000: return fallback
+		return f64_from_bits(bits)
+	if kind!=0: return fallback
+	let v=ce_fields_number(text:word,single:false)
+	if v!=v: return fallback
+	return v
+
+@export_abi
+pub fn ce_range_bounds_from_props(low, high, step: Slice[u8], kinds: u32, a, b, c: u64, edit bounds: Slice[u64]) -> u32:
+	if bounds.len<3: return 1
+	let lo=ce_fields_bound(word:low,kind:kinds&3,bits:a,fallback:0.0)
+	var hi=ce_fields_bound(word:high,kind:(kinds>>2)&3,bits:b,fallback:100.0)
+	if hi<lo: hi=lo
+	let k=(kinds>>4)&3
+	var stride=ce_fields_bound(word:step,kind:k,bits:c,fallback:1.0)
+	if stride<=0.0: stride=1.0
+	let span=sc_trim(step)
+	if k==0 and sc_ci(a:step.tail(span.a).take(span.b-span.a),b:b"any"): stride=0.0
+	bounds[0]=f64_to_bits(lo)
+	bounds[1]=f64_to_bits(hi)
+	bounds[2]=f64_to_bits(stride)
+	return 0
+
+fn ce_fields_clamp(x, lo, hi: f64) -> f64:
+	if x<lo: return lo
+	if x>hi: return hi
+	return x
+
+fn ce_fields_round(x: f64) -> f64:
+	if x==0.0 or x>=4503599627370496.0 or x<=-4503599627370496.0: return x
+	let whole=i64_to_f64(f64_to_i64_sat(x))
+	if x-whole>=0.5: return whole+1.0
+	if whole-x>=0.5: return whole-1.0
+	if whole==0.0 and x<0.0: return f64_from_bits(0x8000000000000000)
+	return whole
+
+@export_abi
+pub fn ce_sanitize_range_value(low, high, step, value: u64) -> u64:
+	let lo=f64_from_bits(low)
+	let hi=f64_from_bits(high)
+	let size=f64_from_bits(step)
+	let clamped=ce_fields_clamp(x:f64_from_bits(value),lo:,hi:)
+	if size==0.0: return f64_to_bits(clamped)
+	var n=(clamped-lo)/size+0.5
+	if n<4503599627370496.0: n=i64_to_f64(f64_to_i64_sat(n))
+	var snapped=lo+n*size
+	if snapped>hi: snapped=snapped-size
+	let tidy=ce_fields_round(snapped*1000000000.0)/1000000000.0
+	return f64_to_bits(ce_fields_clamp(x:tidy,lo:,hi:))
+
+@export_abi
+pub fn ce_progress_valued_state(present: bool, value, max_text: Slice[u8]) -> i64:
+	if not present: return -1
+	var x=ce_fields_number(text:value,single:true)
+	if x!=x: x=0.0
+	var hi=ce_fields_number(text:max_text,single:true)
+	if hi!=hi or hi<=0.0: hi=1.0
+	let fraction=f64_to_f32(ce_fields_clamp(x:x,lo:0.0,hi:hi))/f64_to_f32(hi)
+	let million: f32=1000000.0
+	let scaled: f32=fraction*million
+	return f64_to_i64_sat(f32_to_f64(scaled)+0.5)
+
+// Local core-plan clock_minutes until that module is available.
+fn ce_fields_clock(s: Slice[u8]) -> i64:
+	if s.len!=5 or s[2]!=58: return STDLIB_INVALID
+	if not sc_digit(s[0]) or not sc_digit(s[1]) or not sc_digit(s[3]) or not sc_digit(s[4]): return STDLIB_INVALID
+	let hours=as_i64(s[0]-48)*10+as_i64(s[1]-48)
+	if hours>=24 or s[3]>53: return STDLIB_INVALID
+	return hours*60+as_i64(s[3]-48)*10+as_i64(s[4]-48)
+
+// The form dispatcher receives product Kind IDs in schema order from
+// the plan. Row is flags, value, min, max, step (raw binary32).
+@export_abi
+pub fn ce_form_control_row(kind, checkbox, toggle, date_id, time_id, range_id: u32, checked: bool, accessibility, low, high, value: Slice[u8], bounds: Slice[u64], edit state: Slice[u32], edit row: Slice[u32]) -> u32:
+	if state.len<2 or row.len<5: return 1
+	if kind==checkbox or kind==toggle:
+		var flags: u32=0
+		if checked:
+			flags=1
+			state[0]=state[0]|2
+		if kind==checkbox and sc_eq(a:accessibility,b:b"mixed"): flags=flags|2
+		row[0]=flags
+		row[1]=0
+		row[2]=0
+		row[3]=0x3f800000
+		row[4]=0x3f800000
+		return 0
+	if kind==date_id or kind==time_id:
+		var a: i64=STDLIB_INVALID
+		var b: i64=STDLIB_INVALID
+		if kind==time_id:
+			a=ce_fields_clock(low)
+			b=ce_fields_clock(high)
+		else:
+			a=stdlib_iso_day(low)
+			b=stdlib_iso_day(high)
+		if a==STDLIB_INVALID and b==STDLIB_INVALID: return 5
+		var mask: u32=0
+		if a!=STDLIB_INVALID: mask=8
+		else: a=0
+		if b!=STDLIB_INVALID: mask=mask|16
+		else: b=0
+		row[0]=mask
+		row[1]=0
+		row[2]=f32_to_bits(f64_to_f32(i64_to_f64(a)))
+		row[3]=f32_to_bits(f64_to_f32(i64_to_f64(b)))
+		row[4]=0
+		return 0
+	if kind!=range_id: return 5
+	if bounds.len<3: return 2
+	let lo=f64_from_bits(bounds[0])
+	let hi=f64_from_bits(bounds[1])
+	let span=hi-lo
+	var v=ce_fields_number(text:value,single:false)
+	if v!=v: v=lo+span/2.0
+	let shown=f64_from_bits(ce_sanitize_range_value(low:bounds[0],high:bounds[1],step:bounds[2],value:f64_to_bits(v)))
+	if span>0.0:
+		let fraction=ce_fields_clamp(x:(shown-lo)/span,lo:0.0,hi:1.0)
+		state[0]=state[0]|32
+		state[1]=as_u32(f64_to_i64_sat(fraction*1000000.0+0.5))
+	row[0]=4
+	row[1]=f32_to_bits(f64_to_f32(shown))
+	row[2]=f32_to_bits(f64_to_f32(lo))
+	row[3]=f32_to_bits(f64_to_f32(hi))
+	row[4]=f32_to_bits(f64_to_f32(f64_from_bits(bounds[2])))
+	return 0

@@ -1,0 +1,213 @@
+// Raw text inputs come from the committed UTF-8 pool. Wire inputs
+// (keyboard, payload and source) are checked at ingress.
+fn ce_fields_alnum(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57)
+
+@export_abi
+pub fn ce_button_policy(present: bool, style: Slice[u8], disabled: bool) -> bool:
+	return present and sc_button_policy(style:,disabled:)
+
+@export_abi
+pub fn ce_separator_role(appkit, is_box: bool, tag: Slice[u8]) -> bool:
+	return appkit and is_box and sc_eq(a:tag,b:b"hr")
+
+fn ce_fields_bundled(src: Slice[u8]) -> bool:
+	if src.len==0: return false
+	for i in 0..<src.len:
+		let b=src[i]
+		if b==58: return i==0
+		if not ce_fields_alnum(b) and b!=43 and b!=45 and b!=46: return true
+	return true
+
+// HTTP(S) is already covered by the more general scheme exclusion.
+// The source remains borrowed on success. -1 denotes no video row.
+@export_abi
+pub fn ce_video_props(present: bool, tag, src: Slice[u8], columns: u32) -> i64:
+	if not present or not sc_utf8(src) or sc_eq(a:tag,b:b"audio"): return -1
+	return as_i64(ce_fields_video_flags(columns:,bundled:ce_fields_bundled(src)))
+
+@export_abi
+pub fn ce_native_view_payload(tag, props: Slice[u8], specified: bool, edit dst: Slice[u8]) -> i64:
+	if tag.len==0 or not sc_utf8(tag): return 0
+	if tag.len>=dst.len: return -1
+	let first=tag.len+1
+	var n: u32=2
+	let use_props=specified and sc_utf8(props)
+	if use_props: n=props.len
+	if n>dst.len-first: return -1
+	for i in 0..<tag.len: dst[i]=tag[i]
+	dst[tag.len]=0
+	if use_props:
+		for j in 0..<props.len: dst[first+j]=props[j]
+	else:
+		dst[first]=123
+		dst[first+1]=125
+	return as_i64(first+n)
+
+// Return byte ranges into the payload for key and code. Bits in order
+// encode Shift, Control, Alt, Meta, repeat and composition.
+@export_abi
+pub fn ce_parse_keyboard_event(payload: Slice[u8], edit result: Slice[u32]) -> u32:
+	facets fuel
+	if result.len<5: return 1
+	if not sc_utf8(payload): return 2
+	let end=sc_delim(s:payload,pos:0,c:10)
+	if end==0: return 2
+	let chord=payload.take(end)
+	var pos: u32=0
+	var flags: u32=0
+	while pos<end:
+		let plus=sc_delim(s:chord,pos:,c:43)
+		if plus>=end-1: break
+		let name=chord.tail(pos).take(plus-pos)
+		if sc_eq(a:name,b:b"Shift"): flags=flags|1
+		else if sc_eq(a:name,b:b"Control"): flags=flags|2
+		else if sc_eq(a:name,b:b"Alt"): flags=flags|4
+		else if sc_eq(a:name,b:b"Meta"): flags=flags|8
+		else: break
+		pos=plus+1
+	var start=end
+	var size: u32=0
+	if end<payload.len:
+		start=end+1
+		let stop=sc_delim(s:payload,pos:start,c:10)
+		if stop==payload.len: return 2
+		for j in start..<stop:
+			if not ce_fields_alnum(payload[j]): return 2
+		size=stop-start
+		let next=sc_delim(s:payload,pos:stop+1,c:10)
+		let rep=payload.tail(stop+1).take(next-stop-1)
+		if sc_eq(a:rep,b:b"true"): flags=flags|16
+		else if not sc_eq(a:rep,b:b"false"): return 2
+		if next<payload.len:
+			let compose=payload.tail(next+1)
+			if sc_eq(a:compose,b:b"true"): flags=flags|32
+			else if not sc_eq(a:compose,b:b"false"): return 2
+	result[0]=pos
+	result[1]=end-pos
+	result[2]=start
+	result[3]=size
+	result[4]=flags
+	return 0
+
+@export_abi
+pub fn ce_shortcut_prop(keys: Slice[u8]) -> bool:
+	let span=sc_trim(keys)
+	return span.a<span.b
+
+fn ce_fields_settings(keys: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<keys.len:
+		let w=sc_ws_width(s:keys,i:p)
+		if w!=0:
+			p+=w
+			continue
+		let start=p
+		while p<keys.len and sc_ws_width(s:keys,i:p)==0: p+=1
+		let word=keys.tail(start).take(p-start)
+		let at=sc_delim(s:word,pos:0,c:43)
+		if at==word.len: continue
+		let suffix=word.tail(at+1)
+		if not sc_eq(a:suffix,b:b",") and not sc_ci(a:suffix,b:b"comma"): continue
+		let modif=word.take(at)
+		if sc_ci(a:modif,b:b"meta") or sc_ci(a:modif,b:b"cmd") or sc_ci(a:modif,b:b"command"): return true
+	return false
+
+// 0 absent, 1 original text, 2 implied settings. An unreadable
+// or wrong-typed target blocks the fallback just like a present string.
+@export_abi
+pub fn ce_target_prop(appkit, present, readable: bool, keys: Slice[u8]) -> u32:
+	if present:
+		if readable: return 1
+		return 0
+	if appkit and ce_fields_settings(keys): return 2
+	return 0
+
+@export_abi
+pub fn ce_image_edges(rtl: bool, text: Slice[u8]) -> u32:
+	var dir: u32=0
+	if rtl: dir=1
+	let bits=sc_image_edges(dir:,s:text)
+	if bits==SC_NONE: return 0
+	return bits
+
+@export_abi
+pub fn ce_image_is_lazy(text: Slice[u8]) -> bool:
+	return sc_ci(a:text,b:b"lazy")
+
+@export_abi
+pub fn ce_markdown(text: Slice[u8]) -> bool:
+	return sc_ci(a:text,b:b"markdown")
+
+@export_abi
+pub fn ce_uses_reorder(word: Slice[u8]) -> bool:
+	return sc_eq(a:word,b:b"handlers.event.reorderdrop") or sc_eq(a:word,b:b"prop.reorderFor") or sc_eq(a:word,b:b"prop.reorderGroup")
+
+@export_abi
+pub fn ce_uses_pointer(word: Slice[u8]) -> bool:
+	return sc_eq(a:word,b:b"style.cursor") or sc_eq(a:word,b:b"handlers.event.pointerdown") or sc_eq(a:word,b:b"handlers.event.pointermove") or sc_eq(a:word,b:b"handlers.event.pointerup")
+
+@export_abi
+pub fn ce_keyboard_hints(explicit, retain: bool, policy: Slice[u8]) -> u32:
+	var flags: u32=0
+	if explicit: flags=1
+	if retain: flags=flags|2
+	if sc_eq(a:policy,b:b"descendants"): flags=flags|8
+	if sc_eq(a:policy,b:b"none"): flags=flags|4
+	return flags
+
+// Handler IDs are resolved to the product event ordinals before the
+// call. The first direct cursor binding wins even if its text is empty.
+@export_abi
+pub fn ce_pointer_target(decl: u32, events: Slice[u32], down, motion, up: u32, cursors: Slice[u32], edit result: Slice[u32]) -> u32:
+	if decl==0xffffffff: return 5
+	if result.len<4: return 1
+	var mask: u32=0
+	for i in 0..<events.len:
+		if events[i]==down: mask=mask|1
+		if events[i]==motion: mask=mask|2
+		if events[i]==up: mask=mask|4
+	var cursor: u32=0
+	for j in 0..<cursors.len:
+		if cursors[j]!=0:
+			cursor=cursors[j]
+			break
+	if mask==0 and cursor<=1: return 5
+	result[0]=mask&1
+	result[1]=(mask>>1)&1
+	result[2]=(mask>>2)&1
+	result[3]=cursor
+	return 0
+
+@export_abi
+pub fn ce_publish_refresh(enabled, scroll: bool, decl: u32, events: Slice[u32], refresh: u32, present, active: bool) -> i64:
+	if not enabled or not scroll: return -1
+	var flags: i64=0
+	if decl!=0xffffffff:
+		for i in 0..<events.len:
+			if events[i]==refresh: flags=2
+	if flags==0 and not present: return -1
+	if present and active: flags+=1
+	return flags
+
+@export_abi
+pub fn ce_control_type_of(live: bool, authored, fallback: u32) -> u32:
+	if not live: return 0
+	if authored!=0: return authored
+	return fallback
+
+@export_abi
+pub fn ce_dialog_command_of(command, target: Slice[u8]) -> bool:
+	return command.len!=0 and target.len!=0
+
+// IDs are interned in the same pool. 0 refuses, 1 opens, 2 closes.
+@export_abi
+pub fn ce_run_dialog_command_button(command: Slice[u8], target: u32, ids: Slice[u32]) -> u32:
+	if target==0: return 0
+	for i in 0..<ids.len:
+		if ids[i]==target:
+			if sc_eq(a:command,b:b"show-modal"): return 1
+			if sc_eq(a:command,b:b"close") or sc_eq(a:command,b:b"request-close"): return 2
+			return 0
+	return 0

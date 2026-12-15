@@ -1,10 +1,11 @@
 """Keep the reference tree read-only. Change only implementation bodies in scratch."""
+from . import calls
 import os, re, shutil, subprocess
 from pathlib import Path
 
 
 def overlay(rust, scratch, abi):
-    root = scratch/'overlay'
+    root = scratch/'stock'
     if not root.exists():
         shutil.copytree(rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git','target','.lake'))
     package = root/'engine/core-engine'
@@ -42,20 +43,30 @@ fn main() {
 }
 #[cfg(any(test, exact_native))]
 '''+Path('oracle/adapter/video.rs').read_text()+code[b:]
-    (package/'src/carried.rs').write_text(code)
+    (package/'src/carried.rs').write_text(calls.carried(code))
+    helpers=(source/'publication_helpers.rs').read_text()
+    (package/'src/publication_helpers.rs').write_text(calls.publication(helpers))
     sites=(source/'sites.rs').read_text()
     (package/'src/sites.rs').write_text(Path('oracle/adapter/sites.rs').read_text()+'\n'+sites[sites.index('#[cfg(test)]'):])
     return root
 
 
 def integrated(rust, scratch, abi):
-    root=overlay(rust,scratch,abi)
+    root=scratch/'stock'
+    if not root.exists():
+        shutil.copytree(rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git','target','.lake'))
+    for path in ['Cargo.lock','engine/core-engine/Cargo.toml','engine/core-engine/src/carried.rs',
+                 'engine/core-engine/src/sites.rs','engine/core-engine/src/publication_helpers.rs']:
+        shutil.copy2(rust/path,root/path)
+    bindings=root/'engine/core-engine/fields-bindings'
+    if bindings.exists(): shutil.rmtree(bindings)
     report={}
     for label, tree, package, args in [
+        ('stock',root,'exact-core-engine',['--test','contract']),
         ('worker',root,'exact-engine-worker',[]),
         ('library',root,'exact-core-engine',['--lib']),
-        ('engine',root,'exact-core-engine',[]),
-        ('stock',rust,'exact-core-engine',['--test','contract'])]:
+        ('engine',root,'exact-core-engine',[])]:
+        if label=='worker': overlay(rust,scratch,abi)
         cmd=['cargo','test','--offline','--locked','-p',package,*args]
         print(label,*cmd,flush=True)
         log=scratch/(label+'.log')
