@@ -11,6 +11,7 @@ import join
 import measure
 import post
 import clock
+import turn
 from sides import literal
 from stack import boolean, driver
 
@@ -97,11 +98,11 @@ fn test_ce_life_read_effects() -> bool:
 		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u64_le(at+4),expected:data.read_u32_le(at+12),order:data.read_u64_le(at+16)): return false
 	return true
 """
-    return tests + measure.tests() + post.tests() + clock.tests()
+    return tests + measure.tests() + post.tests() + clock.tests() + turn.tests()
 
 
 def mutations():
-    return [
+    return turn.mutations() + [
         ('session tag', 'if tag==3: return 9', 'if true: return 9'),
         ('reserve sentinel', 'if start>=SC_NONE-size:', 'if start>SC_NONE-size:'),
         ('double or copy', 'capacity<2147483647 and capacity*2>=end', 'capacity<2147483647 or capacity*2>=end'),
@@ -234,21 +235,25 @@ def main():
         return
     c.source_check()
     assert harvest() == text
+    journals = (base / 'turn.jsonl').read_text()
+    assert turn.capture(c) == journals
     turns = (base / 'clock.jsonl').read_text()
     assert clock.capture(c) == turns
     events = (base / 'post.jsonl').read_text()
     assert post.capture(c) == events
     assert measure.capture(c) == (base / 'measure.jsonl').read_text()
     c.build('lifecycle', source)
+    assert turn.capture(c, adapted=True) == journals
     assert clock.capture(c, adapted=True) == turns
     assert post.capture(c, adapted=True) == events
     assert measure.capture(c, adapted=True) == (base / 'measure.jsonl').read_text()
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(clock_traces=len(turns.splitlines()), post_requests=len(events.splitlines()), measurements=len((base / 'measure.jsonl').read_text().splitlines()),
+    entry.update(journal_traces=len(journals.splitlines()), clock_traces=len(turns.splitlines()), post_requests=len(events.splitlines()), measurements=len((base / 'measure.jsonl').read_text().splitlines()),
                  read_traces=counts.count('reads'), wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
-    entry['commands'] += ['rustc engine/oracle/clock.rs with pinned drive then adapter and liblifecycle.a',
+    entry['commands'] += ['rustc engine/oracle/turn.rs with stock methods then adapter in eight configurations',
+                          'rustc engine/oracle/clock.rs with pinned drive then adapter and liblifecycle.a',
                           'rustc engine/oracle/post.rs with pinned post then adapter and liblifecycle.a in four cfg combinations',
                           'rustc engine/oracle/measure.rs with pinned set_native_intrinsic then ce_measure',
                           'rustc same fixture with oracle/adapter/measure.rs and liblifecycle.a then ce_measure_k',

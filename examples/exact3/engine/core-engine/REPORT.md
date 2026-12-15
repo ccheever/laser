@@ -448,3 +448,15 @@ with `[LSR0102] unknown K function ce_lifecycle_advanced` in the
 validation probe. The test now checks the same invalid state, empty
 progress and changed prefix directly through ce_lifecycle_drain.
 The corrected 27 tests passed all three native arms.
+
+## Turn effects
+
+The three pinned methods and the K adapter matched 256 synthetic
+traces across eight build configurations. The focused K replay
+passed three tests on all three native arms and Wasm, including one
+imported Unicode test, and rejected all nine targeted changes. See
+engine/oracle/turn-comparison.json. This is a partial lib.rs claim.
+
+The sorted index now halves the interval for at most 31 comparisons.
+A u32-length word store can hold at most 2^31 minus one keys. The
+older equality-based loop is being audited separately.

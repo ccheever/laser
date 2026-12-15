@@ -4,7 +4,10 @@ fn ce_stacking_lower(rows: Slice[u64], id: u64) -> u32:
 	facets no_gc, fuel
 	var lo: u32=0
 	var hi=as_u32(rows[0])
-	while lo<hi:
+	// A u32 slice with one count and two words per entry holds
+	// at most 2^31-1 keys. Each comparison halves the search interval.
+	for depth in 0..<31:
+		if lo>=hi: break
 		let mid=lo+(hi-lo)/2
 		if rows[1+2*mid]<id:
 			lo=mid+1

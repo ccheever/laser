@@ -83,6 +83,12 @@ def install(package):
                  '    /// Set the display grid', Path('oracle/adapter/measure.rs').read_text())
     from . import product
     src = product.install(src, replace, splice)
+    src = splice(src, '    fn record_with_arrival(', '\n}\n',
+                 Path('oracle/adapter/turn.rs').read_text())
+    src = splice(src, '    fn forget_turns(', '    fn retire_step(',
+                 Path('oracle/adapter/forget.rs').read_text() + '\n')
+    src = splice(src, '    fn live_clock(', '    fn deadline(',
+                 Path('oracle/adapter/live.rs').read_text() + '\n')
     src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:', '''
     fn retire_step(&mut self) -> bool {
         let mut prior = 0;

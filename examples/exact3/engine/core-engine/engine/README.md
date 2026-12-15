@@ -175,3 +175,19 @@ result. Request 4 borrows the suffix beginning at the saved index.
 For token t at least 5, present suffix entry t - 5 to ce_clock_turn.
 If it requests more storage, grow the spent-owner index and retry
 that entry before advancing. Return the retained result at zero.
+
+## Recording, forgetting and clock installation
+
+Start ce_turn_next at zero. Return its previous action and the same
+build and verdict tags on each step. Take work events on 1, read the
+next index on 2 and count writes on 3. Action 4 transfers the owned
+cause, writes and work events to the journal. Save developer detail
+on 5. On 6 commit the arrival, then retire the clock arm on 7. Action
+0 completes the operation. The state group supplies the journal and
+clock-arm implementations.
+
+Start ce_forget_next at zero. Forget the log prefix on 1 and retain
+the returned index for developer detail removal on 2. On 3 notify the
+live session to release outcomes. Finish on 0. A live clock offer goes
+through ce_install_clock. On 0 reject with Ended, on 1 lend it to the
+hosted arm and on 2 transfer it to the freestanding clock slot.

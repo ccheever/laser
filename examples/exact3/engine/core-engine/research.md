@@ -989,3 +989,21 @@ producers. Successful drains with billions of independent publisher
 calls are excluded. Single-step runs include producers that consume
 one event. A private test crosses the 32-bit boundary with two
 viewports and a large external drain.
+
+## Turn effects across product configurations
+
+The adapter previously made the post-journal arrival decision in Rust.
+ce_turn_next now requests the effects and next index, the optional write
+count, the journal transfer and any post-journal work. Accepted and
+CommitRefused both commit arrival on hosted builds. ce_forget_next
+orders developer and session cleanup after the log reports its new
+index. ce_install_clock checks retirement before borrowing a live clock.
+
+[observed] The test compiles the three pinned methods and the adapter
+against the same trace publisher. The eight builds vary hosted versus
+freestanding, development and product. Each observes zero or one session,
+both retirement states, arrivals present or absent and four verdicts.
+The 256 results compare the effect trace, journal payload, forgotten
+index, clock callback and return value. The K replay checks action order.
+The adapter supplies typed Rust loans. The real arm and journal use the
+state group's implementations in the aggregate overlay.
