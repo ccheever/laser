@@ -341,3 +341,14 @@ pub fn test_drain_storage() -> bool:
 	header[8]=1
 	if med_drain(edit s: header.as_mut_slice(), limit: 1, edit dst: dst.as_mut_slice())!=4294967295: return false
 	return header[7]==0 and header[8]==1 and header[10]==1
+
+pub fn test_pcm_fragments() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if med_moof(s: b"[1]\"moof\"", p: 0): return false
+	if med_item(s: b"{\"chunk\":[0,1,2,3,4", pos: 0, delivery: 1, edit dst: dst.as_mut_slice(), at: 7, comma: false)!=7: return false
+	if med_tick(s: b"[1", ring: 0, gap: 2, start: 1, checked: true, edit dst: dst.as_mut_slice(), at: 20, hole: 0)!=3: return false
+	if not dst.as_slice().eq_at(0,b"1]]"): return false
+	var pos: u32=0
+	let want=b"[{\"chunk\":0,\"producerSeq\":1}]"
+	let n=med_append(s: b"[", payload: b"0", ring: 0, gap: 1, cap: 1, producer: 1, edit pos:, edit dst: dst.as_mut_slice(), at: 0)
+	return n==want.len and dst.as_slice().eq_at(0,want)
