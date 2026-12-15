@@ -3,8 +3,8 @@ import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-if mode not in {"check","harvest","verify","replay","bench","boundaries"}:
-    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench|boundaries]")
+if mode not in {"check","harvest","verify","replay","bench","boundaries","paths"}:
+    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench|boundaries|paths]")
 if mode not in ("replay","boundaries") and not env.get("RUST_TREE"):
     raise SystemExit("Set RUST_TREE to the pinned Exact3 workspace")
 laser=env["LASER"]
@@ -129,6 +129,10 @@ def main(d):
             return
         assert json.loads(file.read_text())==rows
     ev=dict(compiler=env["K_PIN"],exact3=env["EXACT3_PIN"],rustc=run("rustc","--version").strip(),host=platform.platform())
+    if mode in ("check","verify","paths"):
+        import paths
+        paths.compare(d,web,src,build,run,ev)
+        if mode=="paths": return
     ev["rung1"]=build(d,src)
     if mode=="bench":
         (d/"bench.rs").write_text(reference()+Path("oracle/bench.rs").read_text())

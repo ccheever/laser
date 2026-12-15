@@ -88,6 +88,7 @@ Run from this directory. All compiled output belongs to scratch.
 | `./check.sh replay` | Run the three laser test arms without a Rust tree. |
 | `./check.sh harvest` | Intentionally regenerate both vector sets from the pinned Rust tree. |
 | `./oracle/mutate.sh` | Sample up to 12 faults per file with seed 41. Pass bytes.lsrk loader.lsrk loader_values.lsrk templates.lsrk for the complete row. |
+| `./check.sh paths` | Compare the two route predicates with pinned Rust. Write paths.json. Also runs inside check and verify. |
 | `./check.sh boundaries` | Run the seven [dependency examples](BLOCKERS.md) on production K with no Rust tree. |
 | `./check.sh bench` | Compare loader-five and save paired raw samples to baseline.csv. |
 
@@ -120,7 +121,7 @@ undetected by those observations. An unchanged or unreached binding
 keeps that check red.
 
 Scaffolding excludes K production, generated bindings and data files.
-There are 291 Rust oracle and generator lines, 32 Rust benchmark lines,
-537 Rust adapter lines, 803 Python lines including the adapter installer,
+There are 323 Rust oracle and generator lines, 32 Rust benchmark lines,
+537 Rust adapter lines, 847 Python lines including the adapter installer,
 23 shell and JavaScript lines in oracle, 462 K test lines and 58 K
 reproduction lines. See [research.md](research.md) for limitations.

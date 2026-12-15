@@ -135,6 +135,22 @@ modes, 16 stock builds and 31 accepted route fixtures out of 32. The
 remaining fixture, visit-resource.contract, produced a credential-field
 diagnostic. This is recorded without classifying its expectedness.
 
+[Two route predicates](paths.json) each have a further million generated
+comparisons. The harness slices out the pinned Rust path predicate
+and parameter scan, supplying the borrowed strings and notfound flag.
+It adds one test-only K export that calls the private pattern scan.
+The corpus includes long segments, reserved paths, digits in initial
+and later positions, control characters, repeated slashes and Unicode.
+The raw single-byte checks include invalid UTF-8 only at the K byte
+boundary. Rust str cannot represent those inputs.
+
+The isolated build uses the unchanged sanitize snapshot from
+74a884c05. The later integration merge changes a token comparison
+outside web_escape_inline_script. The separate combined check used
+the merged sibling and the extended frozen declarations. The count
+of approved sites remained 3,373 and residual checks fell by one to
+1,598. All 66 region exports were present on both targets.
+
 The initial kmutate pass used seed 41 and two sites per mutable source.
 The JS constant file had no candidate operators. Nine surviving sites
 in the wider pass led to focused tests for continuation tails, semicolon

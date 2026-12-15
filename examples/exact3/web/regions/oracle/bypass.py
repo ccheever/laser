@@ -1,4 +1,4 @@
-"""Return zero before a real K call, one generated binding at a time."""
+"""Return an empty result before a real K call, one generated binding at a time."""
 import json, os, re, shutil, subprocess, tempfile
 from pathlib import Path
 import integrate as api
@@ -12,14 +12,17 @@ def run(d):
         names=[]
         def instrument(m):
             names.append(m.group(1))
+            # Index zero is a *request* for the first node. Returning
+            # it forever would keep growing the pending VM traversal.
+            empty="-1" if m.group(1)=="web_regions_visit_request" else "Default::default()"
             return m.group(0)+"""
     let seed=super::SKIP.load(std::sync::atomic::Ordering::Relaxed);
     if (if seed==0 {*super::EXTERNAL.get_or_init(||std::env::var("REGION_SKIP").ok().and_then(|s|s.parse().ok()).unwrap_or(0))} else {seed})==%d {
-        if seed==0 {eprintln!("skipped region binding");}
-        super::HIT.store(true,std::sync::atomic::Ordering::Relaxed);
-        return Ok(Default::default());
+        let seen=super::HIT.swap(true,std::sync::atomic::Ordering::Relaxed);
+        if seed==0 && !seen {eprintln!("skipped region binding");}
+        return Ok(%s);
     }
-"""%len(names)
+"""%(len(names),empty)
         abi=re.sub(r"^pub fn (web_\w+)\([^\n]+\) -> Result<[^\n]+> \{",instrument,original,flags=re.M)
         assert names and len(names)==original.count('pub fn web_')
         abi+="""
