@@ -1,0 +1,123 @@
+// Little-endian records keep the ABI independent of padding. Each request
+// publishes one count followed by handles, near records or ray hits.
+fn game_space_write_point(edit dst: Slice[u32], at: u32, p: SpacePoint3) -> unit:
+	facets no_gc
+	dst[at]=f32_to_bits(p.x)
+	dst[at+1]=f32_to_bits(p.y)
+	dst[at+2]=f32_to_bits(p.z)
+
+fn game_space_publish(edit dst: Slice[u32], q: SpaceRequest, picks: Arena[SpacePick], far: Arena[f64], edit progress: SpaceProgress) -> u32:
+	facets no_gc
+	var limit=f64_from_bits(0x7ff0000000000000)
+	if q.kind==5 and q.k>0 and far.len==q.k: limit=far.at(q.k-1)
+	var width: u32=2
+	if q.kind==2: width=3
+	if q.kind==3 or q.kind==4: width=9
+	let start=progress.written
+	if start>=dst.len: return 10
+	var at=start+1
+	var count: u32=0
+	let n=picks.len
+	for i in 0..<n:
+		let pick=picks.at(i)
+		if pick.near>limit: continue
+		if width>dst.len-at: return 10
+		let ans=game_space_answer(q:, pick:)
+		if ans.error!=0: return ans.error
+		dst[at]=ans.id
+		dst[at+1]=ans.generation
+		if width>=3: dst[at+2]=f32_to_bits(ans.distance)
+		if width==9:
+			let p=game_space_write_point(edit dst:, at: at+3, p: ans.point)
+			let normal=game_space_write_point(edit dst:, at: at+6, p: ans.normal)
+		at+=width
+		count+=1
+	dst[start]=count
+	progress.written=at
+	progress.remaining=dst.len-at
+	return 0
+
+fn game_space_load(data: Slice[u8], at: u32, index: SpaceIndex) -> SpaceRow:
+	facets no_gc
+	let box=SpaceBox3(lo: game_space_read_point(data:, at: at+12), hi: game_space_read_point(data:, at: at+24))
+	return game_space_row(id: data.read_u32_le(at), generation: data.read_u32_le(at+4), mask: data.read_u32_le(at+8), box:, index:)
+
+@export_abi
+pub fn game_space_batch(data, requests: Slice[u8], size: f32, coarse: u32, edit dst: Slice[u32]) -> SpaceProgress:
+	facets no_gc, fuel
+	var index=game_space_register(size:, coarse:, offsets: false)
+	var result=SpaceProgress(error: index.error, done: 0, written: 0, remaining: dst.len, index:)
+	if index.error!=0: return result
+	if data.len%36!=0 or requests.len%52!=0:
+		result.error=2
+		return result
+	var dense: Arena[u32]=arena_new(0)
+	var edges: Arena[SpaceEdge]=arena_new(0)
+	var directory: Arena[u32]=arena_new(0)
+	var rows: Arena[SpaceRow]=arena_new(0)
+	var buckets: Arena[u32]=arena_new(0)
+	var cells: Arena[SpaceCell]=arena_new(0)
+	var links: Arena[SpaceMember]=arena_new(0)
+	var seen: Arena[u32]=arena_new(0)
+	var picks: Arena[SpacePick]=arena_new(0)
+	var far: Arena[f64]=arena_new(0)
+	let n=data.len/36
+	let count=requests.len/52
+	result.error=9
+	if not game_space_prepare(edit buckets:, edit cells:, expected: n*4): return result
+	if not directory.fill(buckets.len, 0): return result
+	for i in 0..<n:
+		let value=game_space_load(data:, at: i*36, index:)
+		if not value.live:
+			result.error=11
+			return result
+		if not game_space_set(edit index:, edit rows:, edit directory:, edit buckets:, edit cells:, edit links:, value:): return result
+	if not seen.fill(rows.len, 0): return result
+	result.error=0
+	for i in 0..<count:
+		let at=i*52
+		let kind=requests.read_u32_le(at)
+		if kind==10:
+			result.error=game_space_neighbors(edges:, id: requests.read_u32_le(at+4), edit dst:, edit progress: result)
+			if result.error!=0: break
+		else if kind==7 or kind==8 or kind==9:
+			var value=game_space_load(data: requests, at: at+4, index:)
+			if kind==7: value.live=false
+			if kind!=7 and not value.live:
+				result.error=11
+				break
+			if kind==9:
+				let margin=game_space_read_point(data: requests, at: at+40)
+				if not game_space_finite(p: margin) or margin.x<0.0 or margin.y<0.0 or margin.z<0.0:
+					result.error=11
+					break
+				if game_space_retained(rows:, directory:, value:):
+					result.done+=1
+					continue
+				value=game_space_envelope(index:, value:, margin:)
+				if not value.live:
+					result.error=11
+					break
+			let erased=game_space_disconnect(edit edges:, id: value.id)
+			if kind==9:
+				let ask=game_space_overlaps(value:)
+				result.error=game_space_query(edit index:, edit dense:, q: ask, rows:, buckets:, cells:, links:, edit seen:, stamp: i+1, edit picks:, edit far:)
+				if result.error!=0: break
+				if not game_space_connect(edit edges:, picks:, id: value.id):
+					result.error=9
+					break
+			if not game_space_set(edit index:, edit rows:, edit directory:, edit buckets:, edit cells:, edit links:, value:):
+				result.error=9
+				break
+			if rows.len>seen.len and not seen.fill(rows.len, 0):
+				result.error=9
+				break
+		else:
+			let q=game_space_request(data: requests, at:)
+			result.error=game_space_query(edit index:, edit dense:, q:, rows:, buckets:, cells:, links:, edit seen:, stamp: i+1, edit picks:, edit far:)
+			if result.error!=0: break
+			result.error=game_space_publish(edit dst:, q:, picks:, far:, edit progress: result)
+			if result.error!=0: break
+		result.done+=1
+	result.index=index
+	return result

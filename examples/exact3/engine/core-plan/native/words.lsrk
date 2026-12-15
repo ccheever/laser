@@ -1,12 +1,5 @@
-// ASCII keywords are compared in place. The needle is already lowercase.
 fn cp_native_ci(s, key: Slice[u8]) -> bool:
-	facets fuel
-	if s.len!=key.len: return false
-	for i in 0..<s.len:
-		var c=s[i]
-		if c>=65 and c<=90: c+=32
-		if c!=key[i]: return false
-	return true
+	return base_ascii_eq(a:s,b:key)
 
 fn cp_native_eq(s, key: Slice[u8]) -> bool:
 	return s.len==key.len and s.eq_at(0,key)

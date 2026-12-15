@@ -108,8 +108,8 @@ mod lower {
                             "WIRE_LIMIT" => 5,
                             other => panic!("{}", other),
                         },
-                        vec![],
-                        vec![],
+                        e.message.into_bytes(),
+                        e.fix.unwrap_or_default().into_bytes(),
                     ),
                 };
             test(

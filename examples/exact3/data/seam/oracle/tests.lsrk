@@ -590,3 +590,39 @@ fn seam_test_new(tag: u32,url,data: Slice[u8],token: u64,method,target,k,v,name,
 	if not gr_eq(a: s.take(as_u32(f[3])).tail(as_u32(f[2])),b: v): return false
 	if not gr_eq(a: s.take(as_u32(f[4])).tail(as_u32(f[3])),b: name): return false
 	return gr_eq(a: s.tail(as_u32(f[4])),b: payload)
+
+fn seam_test_grant_scan(spec: Slice[u8],link: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,7]=fixed_new()
+	var rows: FixedArray[u32,256]=fixed_new()
+	var t: FixedArray[u8,1024]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var msg: FixedArray[u8,1024]=fixed_new()
+	var result: FixedArray[u8,1024]=fixed_new()
+	var reply: FixedArray[u8,1024]=fixed_new()
+	var errors: FixedArray[u8,1024]=fixed_new()
+	var ends: FixedArray[u32,16]=fixed_new()
+	var n: u32=0
+	var total: u32=0
+	var p: u32=0
+	var turn: u32=0
+	while turn<32:
+		turn+=1
+		let action=seam_grants_scan(spec:,linked: link!=0,accepted: n==0,reply: reply.as_slice().take(n),edit state: state.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit why: msg.as_mut_slice(),edit dst: result.as_mut_slice())
+		if action==0: return p
+		if action==4: return seam_grants_list(spec: b"",items: errors.as_slice().take(total),ends: ends.as_slice().take(state[6]),mode: 0,edit line: msg.as_mut_slice(),edit dst:)
+		if action==3:
+			total=gr_put(edit dst: errors.as_mut_slice(),p: total,s: result.as_slice().take(state[5]))
+			let offset=state[6]-1
+			if offset>=16: return SEAM_NONE
+			ends[offset]=total
+			continue
+		let line=spec.take(state[3]).tail(state[2])
+		if action==1:
+			if p!=0: p=gr_put(edit dst:,p:,s: b"\x0a")
+			p=gr_put(edit dst:,p:,s: line)
+		else if action==2:
+			if link==2: n=gr_put(edit dst: reply.as_mut_slice(),p: 0,s: b"line 1: no link")
+			else: n=seam_grants_link(spec: line,edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: reply.as_mut_slice())
+		else: return SEAM_NONE
+	return SEAM_NONE

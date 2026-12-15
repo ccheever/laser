@@ -7,20 +7,22 @@
     "app.rs": "4a00edea7c5ed768f439230c1faab4da2702dcf5ed34d0848868a0dc51512709",
     "multi_window_1212.rs": "550fdc60709a9fedf6c2eba8ffa07edd4e2c7b62938c45a5dbf4378132471e7a",
     "laser": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
-    "windows.lsrk": "b81a7ceca4cc30635f8b247627f9978c8af8397c2842c85a258db83ca2d5e8b9",
+    "windows.lsrk": "5d1114c2797d4d0026716b99d0ffafc3a66c4ea5fb1160aa1ec211af16a82fd4",
+    "replay.lsrk": "d34ef66fb6a85c6920000aaf706b2afe6cbb67abc71f15bce9cf936a6e8455c2",
     "route.lsrk": "e514d0995467cf339b2a5c04f6129137f7f492081c4968f675058051a33e9f1c",
-    "vectors.tsv": "f402b662611b532e9b4776a73116775252c6ea0780ec3ad9be015f85c45d54f3"
+    "vectors.tsv": "fd894d79bf66beac035e7483d799cd580033de84a934eaa921c868b0ca0fe53a",
+    "mutations.tsv": "ee41618c7efe87ee4ed2c525e1b91da3a28fb4eaa9366ea78165b3166b3596fb"
   },
   "rungs": {
     "1": {
       "sites": {
         "native64": {
-          "approved": 196,
-          "residual": 185
+          "approved": 245,
+          "residual": 216
         },
         "wasm32": {
-          "approved": 196,
-          "residual": 185
+          "approved": 245,
+          "residual": 216
         }
       },
       "commands": [
@@ -44,8 +46,8 @@
         "rustc --edition=2021 reference.rs (stock Cargo artifact paths)",
         "reference"
       ],
-      "tests": 66,
-      "wasm": 66,
+      "tests": 117,
+      "wasm": 117,
       "arms": [
         "optimized",
         "forced ASan/UBSan",
@@ -70,6 +72,12 @@
         "wrong breakpoint",
         "reject exact unit",
         "accept unchanged commit",
+        "miss stale request",
+        "wake under lock",
+        "skip release",
+        "apply without hold",
+        "lose first error",
+        "early close",
         "lose equal epoch",
         "close primary",
         "skip guard",
@@ -77,27 +85,28 @@
         "double intent",
         "early target"
       ],
+      "protocol_traces": 46,
       "stock": {
         "command": "cargo test --offline --locked -p exact-core-engine --test multi_window_1212 --message-format=json",
         "passed": 8
       },
       "vectors": {
         "digest": 9,
-        "fold": 56,
+        "fold": 70,
         "modal": 60,
         "encode": 4,
         "decode": 33,
         "sync": 2,
         "restore": 4,
-        "registry": 46,
+        "registry": 47,
         "prefix": 143
       },
       "kmutate": {
-        "command": "./oracle/mutate.sh wake registry digest snapshot bounds window",
+        "command": "./oracle/mutate.sh wake registry digest snapshot bounds window effects",
         "seed": 1212,
-        "limit_per_file": 8,
-        "sampled": 46,
-        "refused": 44,
+        "limit_per_file": 40,
+        "sampled": 246,
+        "refused": 244,
         "equivalent": 2
       }
     },
@@ -106,7 +115,7 @@
         "command": "cargo test --offline --locked -p exact-core-engine --test multi_window_1212 --message-format=json",
         "passed": 8
       },
-      "adapter_records": 357,
+      "adapter_records": 372,
       "dependent": {
         "command": "cargo test --offline --locked -p exact-engine-worker",
         "exit": 0,

@@ -52,6 +52,9 @@ gc_read_access orders the provider loan and the observation.
 gc_read_acquire advances a GcReadRecorder in a K-only join. The caller
 lends separate storage to the two recordings. The World specialization
 can resolve live handles, counts, emptiness and Transform loans.
+The standalone join includes World through staged.lsrk and the Tree
+API. gc_read_tree_effect translates Tree's dependency bits to the same
+recorder effects. Hierarchy traversal remains with Tree.
 
 The integration adapter replaces every implementation block and free
 function in read.rs in a scratch copy. It retains the public data layout,
@@ -85,7 +88,7 @@ panic locations and timing are excluded from the fixture comparison.
 The two ignored measurements run separately. Their times are observations,
 and the unmodified tests report any missed performance bars.
 
-Production K totals 432 lines. The 123 private test lines and scaffolding
-are excluded from port counts. The oracle has 809 lines including the K
+Production K totals 448 lines. The 142 private test lines and scaffolding
+are excluded from port counts. The oracle has 819 lines including the K
 replay and check driver. The adapter has 504 lines including 457 of Rust.
 Generated bindings and retained vector data are excluded from those totals.

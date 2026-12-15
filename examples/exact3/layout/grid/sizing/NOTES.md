@@ -21,3 +21,14 @@ The track group's weight, stage and commit functions are now joined.
 Sizing keeps its indexed plan for axes beyond the track draft limit of 4096.
 The placement provider supplies resolved indices and geometry supplies
 the ContentAlign tag. SILENT-FINDINGS lists geometry outside this group.
+
+## Audit follow-up
+
+The owner request_line method now writes one signed line as u64 bits and
+returns presence separately. This preserves i64::MIN. Query indices and
+item counts pass through u64, with bounds checked in K before conversion.
+The public grid exchange records are unchanged. Intrinsic returns 0 or 1,
+or GD_SZ_NIL on invalid access. The read method accepts three words for
+simple results, or six for the trace driver's additional private fields.
+The standalone check joins core_power before percentage and isolates
+overlay Cargo artifacts. No root staging edits are needed for sizing.

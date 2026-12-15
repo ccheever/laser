@@ -1,0 +1,3 @@
+file	line	was	became	reason
+batch.lsrk	97	top==GC_TREE_NONE	false	A missing root gives x=GC_TREE_NONE. The loop executes zero times. For a valid above row the additional pure gc_tree_stored read cannot change storage, output or charges. Reduction emits only live roots.
+batch.lsrk	117	true	true	The replacement is identical to the source.

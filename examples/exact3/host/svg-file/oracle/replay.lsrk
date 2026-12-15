@@ -346,7 +346,7 @@ fn svg_prop_case(tag,key,value: Slice[u8],wire: u64,kind: u32,bits: u64) -> bool
 	let rc=svg_attribute(tag:,key:,value:,edit payload: payload.as_mut_slice())
 	return rc==kind and payload[0]==wire and payload[1]==bits
 
-fn svg_merge_attempt(work,credit,capacity,expect: u32) -> bool:
+fn svg_merge_attempt(work,credit,capacity,inline_cap,expect: u32) -> bool:
 	facets no_gc, fuel
 	let s=b"<g xmlns='ns' t:x='drop' xlink:href='#p' id='sky' class='red' style='fill:lime'/>"
 	let sheet=b".red#sky{a:b;fill:red}"
@@ -378,7 +378,7 @@ fn svg_merge_attempt(work,credit,capacity,expect: u32) -> bool:
 	var lookup: FixedArray[u32,16]=fixed_new()
 	info[0]=work
 	info[1]=credit
-	let rc=svg_cascade(s:,data: data.as_slice(),rows: rows.as_slice().tail(6).take(meta[0]-6),tag: b"g",sheet: sheet_buf.as_slice(),rules: rules.as_slice().take(m[2]),decl: decl.as_slice(),ids: ids.as_slice(),buckets: buckets.as_slice(),links: links.as_slice(),edit lookup: lookup.as_mut_slice(),edit buf: buf.as_mut_slice().take_mut(capacity),edit pairs: pairs.as_mut_slice(),edit names: names.as_mut_slice(),edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit order: order.as_mut_slice(),edit hits: hits.as_mut_slice(),edit slots: slots.as_mut_slice(),edit inline_buf: inline_buf.as_mut_slice(),edit info: info.as_mut_slice())
+	let rc=svg_cascade(s:,data: data.as_slice(),rows: rows.as_slice().tail(6).take(meta[0]-6),tag: b"g",sheet: sheet_buf.as_slice(),rules: rules.as_slice().take(m[2]),decl: decl.as_slice(),ids: ids.as_slice(),buckets: buckets.as_slice(),links: links.as_slice(),edit lookup: lookup.as_mut_slice(),edit buf: buf.as_mut_slice().take_mut(capacity),edit pairs: pairs.as_mut_slice().take_mut(16),edit names: names.as_mut_slice(),edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit order: order.as_mut_slice(),edit hits: hits.as_mut_slice(),edit slots: slots.as_mut_slice(),edit inline_buf: inline_buf.as_mut_slice().take_mut(inline_cap),edit info: info.as_mut_slice())
 	if rc!=expect: return false
 	if rc!=0: return info[0]==work and info[1]==credit and info[2]==0
 	if info[0]!=0 or info[1]!=0 or info[2]!=16 or info[3]!=28: return false
@@ -388,12 +388,13 @@ fn svg_merge_attempt(work,credit,capacity,expect: u32) -> bool:
 @export_abi
 pub fn test_svg_merge_sheet() -> bool:
 	facets no_gc, fuel
-	if not svg_merge_attempt(work: 3,credit: 9,capacity: 28,expect: 5): return false
-	if not svg_merge_attempt(work: 4,credit: 8,capacity: 28,expect: 7): return false
-	if not svg_merge_attempt(work: 4,credit: 9,capacity: 0,expect: 1): return false
-	if not svg_merge_attempt(work: 4,credit: 9,capacity: 12,expect: 1): return false
-	if not svg_merge_attempt(work: 4,credit: 9,capacity: 27,expect: 1): return false
-	return svg_merge_attempt(work: 4,credit: 9,capacity: 28,expect: 0)
+	if not svg_merge_attempt(work: 3,credit: 9,capacity: 28,inline_cap: 9,expect: 5): return false
+	if not svg_merge_attempt(work: 4,credit: 8,capacity: 28,inline_cap: 9,expect: 7): return false
+	if not svg_merge_attempt(work: 4,credit: 9,capacity: 0,inline_cap: 9,expect: 1): return false
+	if not svg_merge_attempt(work: 4,credit: 9,capacity: 12,inline_cap: 9,expect: 1): return false
+	if not svg_merge_attempt(work: 4,credit: 9,capacity: 27,inline_cap: 9,expect: 1): return false
+	if not svg_merge_attempt(work: 4,credit: 9,capacity: 28,inline_cap: 8,expect: 1): return false
+	return svg_merge_attempt(work: 4,credit: 9,capacity: 28,inline_cap: 9,expect: 0)
 
 @export_abi
 pub fn test_svg_xml_invalid() -> bool:
@@ -458,3 +459,34 @@ pub fn test_svg_byte_edges() -> bool:
 	if svg_skip(s: b" \t",i: 0)!=2: return false
 	if svg_end(s: b"  ",i: 1)!=1: return false
 	return svg_end(s: b"x\xe2\x80\x80",i: 0)==1
+
+@export_abi
+pub fn test_svg_size_edges() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,9]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var data: FixedArray[u8,2]=fixed_new()
+	if svg_finite(svg_float(b"?")): return false
+	if svg_pixels(s: b"7bad",initial: true)>=0.0: return false
+	if svg_view_box(s: b"0 0 0 4 ",edit dst: dst.as_mut_slice()): return false
+	if svg_view_box(s: b"0 0 3 4 5 ",edit dst: dst.as_mut_slice()) or dst[7]!=0: return false
+	if svg_size(edit dst: dst.as_mut_slice().take_mut(8)): return false
+	if svg_read(s: b"",data: b"",rows: rows.as_slice().take(5),edit dst: dst.as_mut_slice()): return false
+	if svg_read(s: b"\xff",data: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	rows[3]=5
+	rows[5]=1
+	if not svg_read(s: b"width",data: b"9",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=1: return false
+	rows[5]=2
+	if svg_read(s: b"width",data: b"9",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return svg_natural(s: b"<svg width='9'/>",edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())==1
+
+@export_abi
+pub fn test_svg_merge_full() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,2]=fixed_new()
+	var pairs: FixedArray[u32,4]=fixed_new()
+	var names: FixedArray[u64,1]=fixed_new()
+	var n: u32=0
+	var pos: u32=0
+	return not svg_put(key: b"x",value: b"y",edit buf: buf.as_mut_slice(),edit names: names.as_mut_slice().take_mut(0),edit pairs: pairs.as_mut_slice(),edit pos:,edit n:)

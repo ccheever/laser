@@ -11,7 +11,9 @@ impl From<StyleDomainError> for DecodeError {
         match reply.tag {
             1 => Self::InvalidLineHeight,
             34 => {
-                let StyleDomainError::InvalidAnimation(e) = error else { unreachable!() };
+                let StyleDomainError::InvalidAnimation(e) = error else {
+                    unreachable!()
+                };
                 Self::InvalidAnimation(e)
             }
             48 => Self::AutoNotAdmitted { style: row() },
@@ -20,7 +22,9 @@ impl From<StyleDomainError> for DecodeError {
             54 => Self::InvalidGridTrack,
             56 => Self::InvalidGridSpan,
             62 => {
-                let StyleDomainError::InvalidTransition(e) = error else { unreachable!() };
+                let StyleDomainError::InvalidTransition(e) = error else {
+                    unreachable!()
+                };
                 Self::InvalidTransition(e)
             }
             71 => Self::NonFinite(row()),
@@ -57,3 +61,74 @@ impl fmt::Display for StyleValueError {
         ks_show(ks_pack_stylevalueerror(self), f)
     }
 }
+
+// K emits the variant, field order, indentation and static payloads.
+// Primitive numbers share the original Formatter, including its hex mode.
+fn ks_debug(
+    (error, text): (laser_style::KsError, &'static str),
+    f: &mut fmt::Formatter<'_>,
+) -> fmt::Result {
+    let mut scratch = [0; 128];
+    let mut dst = [0; 256];
+    let (mut scratch_space, mut dst_space) = (Vec::new(), Vec::new());
+    let bytes = loop {
+        let temp: &mut [u8] = if scratch_space.is_empty() {
+            &mut scratch
+        } else {
+            &mut scratch_space
+        };
+        let output: &mut [u8] = if dst_space.is_empty() {
+            &mut dst
+        } else {
+            &mut dst_space
+        };
+        let n =
+            laser_style::ks_error_debug(&error, text.as_bytes(), f.alternate(), true, temp, output)
+                .unwrap();
+        if n == -1 {
+            return Err(fmt::Error);
+        }
+        if n >= (1i64 << 32) {
+            scratch_space.resize((n - (1i64 << 32)) as usize, 0);
+        } else if n < 0 {
+            dst_space.resize((-2 - n) as usize, 0);
+        } else {
+            break &output[..n as usize];
+        }
+    };
+    let mut start = 0;
+    for (at, &op) in bytes.iter().enumerate() {
+        if !(1..=3).contains(&op) {
+            continue;
+        }
+        f.write_str(std::str::from_utf8(&bytes[start..at]).unwrap())?;
+        match op {
+            1 => fmt::Debug::fmt(&error.needed, f)?,
+            2 => fmt::Debug::fmt(&error.available, f)?,
+            3 => fmt::Debug::fmt(&error.row, f)?,
+            _ => unreachable!(),
+        }
+        start = at + 1;
+    }
+    f.write_str(std::str::from_utf8(&bytes[start..]).unwrap())
+}
+macro_rules! ks_error_traits {
+    ($ty:ty, $pack:ident) => {
+        impl fmt::Debug for $ty {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                ks_debug($pack(self), f)
+            }
+        }
+        impl PartialEq for $ty {
+            fn eq(&self, other: &Self) -> bool {
+                let (left, a) = $pack(self);
+                let (right, b) = $pack(other);
+                laser_style::ks_error_equal(&left, &right, a.as_bytes(), b.as_bytes()).unwrap()
+            }
+        }
+        impl Eq for $ty {}
+    };
+}
+ks_error_traits!(StyleDomainError, ks_pack_styledomainerror);
+ks_error_traits!(DecodeError, ks_pack_decodeerror);
+ks_error_traits!(StyleValueError, ks_pack_stylevalueerror);

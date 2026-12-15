@@ -16,6 +16,8 @@ pub(crate) type PagedOps = (u64, PagedHash, PagedDiff, PagedCheck);
 type PagedCheck = fn(&Registration) -> Result<(), crate::SimError>;
 pub(crate) type PagedHash = fn(&dyn crate::AnyResource, bool) -> u64;
 use crate::pages_abi::*;
+mod blocks;
+use blocks::Blocks;
 impl Registration {
     pub fn paged<R: PagedResource>(mut self) -> Self {
         let install = gc_pages_hook(R::ID, R::ID, 1, false).unwrap();
@@ -57,7 +59,7 @@ fn check(registration: &Registration) -> Result<(), crate::SimError> {
 pub struct PagedMap<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> {
     state: GcPagesControl,
     index: Index<K>,
-    rows: Option<PagedVec<Entry<K, V>>>,
+    rows: Option<Blocks<Entry<K, V>>>,
     unit: Option<V>,
 }
 /// Structural faults retained by the paged map checks.
@@ -108,14 +110,14 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
         Self {
             state,
             index: Index::new(),
-            rows: gc_pages_uses_rows(state).unwrap().then(PagedVec::keyed),
+            rows: gc_pages_uses_rows(state).unwrap().then(Blocks::keyed),
             unit: None,
         }
     }
-    fn rows(&self) -> &PagedVec<Entry<K, V>> {
+    fn rows(&self) -> &Blocks<Entry<K, V>> {
         self.rows.as_ref().unwrap()
     }
-    fn rows_mut(&mut self) -> &mut PagedVec<Entry<K, V>> {
+    fn rows_mut(&mut self) -> &mut Blocks<Entry<K, V>> {
         self.rows.as_mut().unwrap()
     }
     fn at<'a>(&'a self, key: &'a K, slot: u32) -> (&'a K, &'a V) {
@@ -137,15 +139,11 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
     }
     #[cfg(debug_assertions)]
     pub fn inject(&mut self, fault: MapFault) {
-        use exact_game_store::PagedFault;
         self.state = gc_paged_map_inject(self.state, fault as u32).unwrap();
-        let kind = match gc_pages_store_fault(self.state).unwrap() {
-            1 => PagedFault::IdentityEq,
-            2 => PagedFault::MarkChanges,
-            3 => PagedFault::WalkAll,
-            _ => return,
-        };
-        self.rows_mut().inject(kind)
+        let state = self.state;
+        if gc_pages_store_fault(state).unwrap() != 0 {
+            self.rows_mut().inject(state);
+        }
     }
     #[cfg(debug_assertions)]
     pub fn storage_rows(&self) -> u32 {
@@ -187,7 +185,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
         mut accept: Option<&mut dyn FnMut(&K) -> bool>,
     ) -> (bool, Option<(K, V)>) {
         let mut t =
-            gc_pages_begin(self.state, op, self.rows.as_ref().map_or(0, PagedVec::len)).unwrap();
+            gc_pages_begin(self.state, op, self.rows.as_ref().map_or(0, Blocks::len)).unwrap();
         let mut old = None;
         let mut moved = None;
         loop {
@@ -204,7 +202,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 }
                 2 => {
                     value = Some(init.take().unwrap()());
-                    slot = self.rows.as_ref().map_or(0, PagedVec::len)
+                    slot = self.rows.as_ref().map_or(0, Blocks::len)
                 }
                 3 => {
                     if let Some(i) = self.index.insert_if_absent(key.unwrap(), t.slot) {
