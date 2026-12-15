@@ -231,6 +231,65 @@ fn kdfs() {
 }
 
 fn ed() {
+    // Separate Pilot calls share Rust fixtures so each gets an independent fuel budget.
+    for (i, (seed, msg)) in [
+        ([0; 32], b"".as_slice()),
+        (
+            hex("6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296")
+                .try_into()
+                .unwrap(),
+            b"x",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let pair = Ed25519SeedKeyPair::from_seed(seed).unwrap();
+        let public = pair.public_key_bytes();
+        let sig = pair.sign(msg).unwrap();
+        let packed = [seed.as_slice(), public].concat();
+        check(
+            &format!("seedpacked{i}"),
+            format!(
+                "sc_pair_new(ok: true,seed: {},edit pair: dst.as_mut_slice().take_mut(64))",
+                b(&seed)
+            ),
+            Ok(packed.clone()),
+        );
+        check(
+            &format!("edsignpacked{i}"),
+            format!(
+                "sc_pair_sign(pair: {},msg: {},edit dst: dst.as_mut_slice().take_mut(64))",
+                b(&packed),
+                b(msg)
+            ),
+            Ok(sig.to_vec()),
+        );
+        check(
+            &format!("edsignexact{i}"),
+            format!(
+                "sc_ed_sign(seed: {},key: {},msg: {},edit dst: dst.as_mut_slice().take_mut(64))",
+                b(&seed),
+                b(public),
+                b(msg)
+            ),
+            Ok(sig.to_vec()),
+        );
+        let mut bad = sig;
+        bad[63] = 255;
+        for (j, input) in [sig, bad].iter().enumerate() {
+            case(
+                &format!("sc_edverifyexact{i}_{j}"),
+                format!(
+                    "sc_ed_verify(key: {},msg: {},sig: {})=={}",
+                    b(public),
+                    b(msg),
+                    b(input),
+                    ed25519_verify(public, msg, input)
+                ),
+            );
+        }
+    }
     // Exercise bit 255 of the compressed point with the smallest possible loan.
     for i in 0u8..=255 {
         let seed = [i; 32];
@@ -354,6 +413,44 @@ fn p256_cases() {
 
 fn rsa() {
     let key = include_bytes!("rsa.der");
+    // Malformed encodings whose numerical verification could otherwise succeed.
+    let mut trailing = *key;
+    trailing[266] = 1;
+    let mut large = *include_bytes!("pkcs.sig");
+    let mut carry = 0u16;
+    for j in (0..256).rev() {
+        carry += u16::from(large[j]) + u16::from(key[9 + j]);
+        large[j] = carry.to_le_bytes()[0];
+        carry >>= 8;
+    }
+    assert_eq!(carry, 0);
+    let mut short = trailing[..268].to_vec();
+    short[3] -= 2;
+    let mut em = [255u8; 256];
+    em[..2].copy_from_slice(&[0, 1]);
+    em[204..224].copy_from_slice(&hex("003031300d060960864801650304020105000420"));
+    em[224..].copy_from_slice(&hex(
+        "e46b320165eec91e6344fa10340d5b3208304d6cad29d0d5aed18466d1d9d80e",
+    ));
+    for (j, (pk, sig)) in [
+        (trailing.as_slice(), include_bytes!("pkcs.sig")),
+        (key.as_slice(), &large),
+        (short.as_slice(), &em),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let accepted = rsa_verify_der(RsaVerifyScheme::Pkcs1v15Sha256, pk, b"msg", sig);
+        assert!(!accepted);
+        case(
+            &format!("sc_rsa_bounds{j}"),
+            format!(
+                "sc_rsa(pss: false,key: {},msg: b\"msg\",sig: {})=={accepted}",
+                b(pk),
+                b(sig)
+            ),
+        );
+    }
     for (i, scheme, sig) in [
         (0, RsaVerifyScheme::PssSha256, include_bytes!("pss.sig")),
         (

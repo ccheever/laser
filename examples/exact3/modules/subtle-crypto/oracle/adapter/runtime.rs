@@ -41,3 +41,19 @@ fn rsa_schemes() {
         assert!(!rsa_verify_der(scheme, der, b"msg!", sig));
     }
 }
+
+#[test]
+fn full_seed_traces() {
+    for (seed, msg) in [([0; 32], b"".as_slice()), ([7; 32], b"x")] {
+        let pair = Ed25519SeedKeyPair::from_seed(seed).unwrap();
+        let mut key = [0; 32];
+        assert_eq!(k::sc_seed(true, &seed, &mut key).unwrap(), 0);
+        assert_eq!(pair.public_key_bytes(), &key);
+        let mut sig = [0; 64];
+        assert_eq!(k::sc_ed_sign(&seed, &key, msg, &mut sig).unwrap(), 0);
+        assert_eq!(pair.sign(msg).unwrap(), sig);
+        assert!(ed25519_verify(&key, msg, &sig));
+        sig[63] = 255;
+        assert!(!ed25519_verify(&key, msg, &sig));
+    }
+}

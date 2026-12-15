@@ -24,10 +24,7 @@ pub fn test_sc_seed_limits() -> bool:
   if sc_ed_sign(seed: b"",key: key.as_slice(),msg: b"",edit dst: sig.as_mut_slice())!=10: return false
   if sc_ed_sign(seed: seed.as_slice(),key: b"",msg: b"",edit dst: sig.as_mut_slice().take_mut(0))!=10: return false
   if sc_ed_sign(seed: seed.as_slice(),key: key.as_slice(),msg: b"",edit dst: sig.as_mut_slice().take_mut(63))!=99: return false
-  if sc_ed_sign(seed: seed.as_slice(),key: key.as_slice(),msg: b"",edit dst: sig.as_mut_slice())!=0: return false
-  if not sc_ed_verify(key: key.as_slice(),msg: b"",sig: sig.as_slice()): return false
-  sig[63]=255
-  return not sc_ed_verify(key: key.as_slice(),msg: b"",sig: sig.as_slice())
+  return true
 
 @export_abi
 pub fn test_sc_display_limits() -> bool:
@@ -227,6 +224,12 @@ pub fn test_sc_hash_length() -> bool:
 @export_abi
 pub fn test_sc_rsa_der() -> bool:
   facets no_gc, fuel
+  var long: FixedArray[u8,131]=fixed_new()
+  long[0]=48
+  long[1]=129
+  long[2]=128
+  if sc_der(s: long.as_slice(),at: 0,tag: 48)!=0x300000083: return false
+  if sc_der(s: b"\x30\x00",at: 0,tag: 48)!=0 or sc_der(s: b"\x30\x01",at: 0,tag: 48)!=0: return false
   if sc_der(s: b"",at: 0,tag: 2)!=0 or sc_der(s: b"",at: 1,tag: 2)!=0: return false
   if sc_der(s: b"\x02",at: 0,tag: 2)!=0 or sc_der(s: b"\x03\x01\x01",at: 0,tag: 2)!=0: return false
   if sc_der(s: b"\x02\x81",at: 0,tag: 2)!=0 or sc_der(s: b"\x02\x81\x01\x01",at: 0,tag: 2)!=0: return false
@@ -241,6 +244,9 @@ pub fn test_sc_rsa_bounds() -> bool:
   var modulus: FixedArray[u8,1025]=fixed_new()
   for i in 0..<1025:
     modulus[i]=255
+  modulus[255]=254
+  if sc_rsa_key(modulus: modulus.as_slice().take(256),exp: b"\x03",sig: modulus.as_slice().take(256)): return false
+  modulus[255]=255
   let m=modulus.as_slice()
   if sc_rsa_key(modulus: m,exp: b"\x03",sig: m): return false
   if sc_rsa_key(modulus: m.take(255),exp: b"\x03",sig: m.take(255)): return false
@@ -269,6 +275,15 @@ pub fn test_sc_rsa_pkcs_padding() -> bool:
   if sc_v15(em: em.as_slice(),digest: digest.as_slice()): return false
   for i in 2..<204:
     em[i]=255
+  if sc_v15(em: em.as_slice(),digest: digest.as_slice()): return false
+  let prefix: Slice[u8]=b"\x00\x30\x31\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x01\x05\x00\x04\x20"
+  for i in 0..<20:
+    em[204+i]=prefix[i]
+  if not sc_v15(em: em.as_slice(),digest: digest.as_slice()): return false
+  em[1]=0
+  if sc_v15(em: em.as_slice(),digest: digest.as_slice()): return false
+  em[1]=1
+  em[3]=0
   return not sc_v15(em: em.as_slice(),digest: digest.as_slice())
 
 // Construct an encoded message directly. RSA exponentiation would mask
@@ -298,6 +313,9 @@ pub fn test_sc_rsa_pss_padding() -> bool:
   if sc_pss(em: em.as_slice(),digest: d,first: 1): return false
   em[1]=em[1]&127
   if not sc_pss(em: em.as_slice().tail(1),digest: d,first: 128): return false
+  em[1]=em[1]|128
+  if sc_pss(em: em.as_slice().tail(1),digest: d,first: 128): return false
+  em[1]=em[1]&127
   em[256]=0
   if sc_pss(em: em.as_slice().tail(1),digest: d,first: 128): return false
   em[256]=188
@@ -312,13 +330,37 @@ pub fn test_sc_seed_pair() -> bool:
   if sc_pair_new(ok: false,seed: b"",edit pair: pair.as_mut_slice().take_mut(0))!=9: return false
   if sc_pair_new(ok: true,seed: b"",edit pair: pair.as_mut_slice().take_mut(0))!=10: return false
   if sc_pair_new(ok: true,seed: SC_GX,edit pair: pair.as_mut_slice().take_mut(63))!=99: return false
+  var oversize: FixedArray[u8,65]=fixed_new()
+  if sc_pair_new(ok: true,seed: SC_GX,edit pair: oversize.as_mut_slice())!=99: return false
+  if sc_pair_sign(pair: oversize.as_slice(),msg: b"",edit dst: dst.as_mut_slice())!=10: return false
   if sc_pair_public(pair.as_slice().take(63))!=0 or sc_pair_sign(pair: b"",msg: b"",edit dst: dst.as_mut_slice())!=10: return false
   if sc_pair_debug(pair: b"",pretty: false,edit dst: dst.as_mut_slice())!=4294967295: return false
   if sc_pair_new(ok: true,seed: SC_GX,edit pair: pair.as_mut_slice())!=0: return false
   if not sc_same(a: pair.as_slice().take(32),b: SC_GX) or sc_pair_public(pair.as_slice())!=0x2000000020: return false
-  if sc_pair_sign(pair: pair.as_slice(),msg: b"x",edit dst: dst.as_mut_slice())!=0: return false
-  if not sc_ed_verify(key: pair.as_slice().tail(32),msg: b"x",sig: dst.as_slice()): return false
   let a=sc_pair_debug(pair: pair.as_slice(),pretty: true,edit dst: dst.as_mut_slice())
   if not sc_same(a: dst.as_slice().take(a),b: b"Ed25519SeedKeyPair {\n    public_len: 32,\n}"): return false
   let b=sc_pair_debug(pair: pair.as_slice(),pretty: false,edit dst: dst.as_mut_slice())
   return sc_same(a: dst.as_slice().take(b),b: b"Ed25519SeedKeyPair { public_len: 32 }")
+
+@export_abi
+pub fn test_sc_scalar_retry() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,128]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_context(edit w:,n: 8,modulus: SC_N)
+  if SC_MAX_SIGN_ATTEMPTS!=128: return false
+  w[80]=1
+  if sc_scalar(w:,a: 72): return false
+  w[72]=1
+  w[80]=0xffffffff
+  if not sc_scalar(w:,a: 72): return false
+  w[95]=0xffffffff
+  let _=sc_load_r(edit w:,x: SC_GX)
+  if w[95]!=0x6b17d1f2: return false
+  dst[31]=1
+  if sc_read_signature(edit w:,sig: dst.as_slice()): return false
+  if sc_publish(w:,edit dst: dst.as_mut_slice()) or dst[0]!=0 or dst[31]!=1: return false
+  w[112]=1
+  if not sc_publish(w:,edit dst: dst.as_mut_slice()): return false
+  return sc_read_signature(edit w:,sig: dst.as_slice()) and dst[63]==1
