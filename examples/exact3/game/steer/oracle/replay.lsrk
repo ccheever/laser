@@ -1,5 +1,7 @@
 fn st_case(s,r,h,code,dt: u32) -> bool:
-	if st_limits_new(speed: s,rate: r,hz: h)!=code: return false
+	let cfg=st_limits(speed: s,rate: r,hz: h,plane: 1,fault: 2)
+	if cfg.code!=code or cfg.plane!=1 or cfg.effective!=0: return false
+	if cfg.hz!=h or cfg.speed!=s or cfg.rate!=r: return false
 	if code!=0: return true
 	return st_limits_dt(h)==dt
 
