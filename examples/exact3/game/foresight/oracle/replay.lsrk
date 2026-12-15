@@ -40,3 +40,73 @@ fn fs_decode_case(png: Slice[u8],logic: u64,code: u32,arg: u64) -> bool:
 	if code==8: return r.logic==arg and r.content==22
 	if code!=0: return true
 	return r.tick==5 and r.size==4 and png.eq_at(r.at,b"\x01\x02\x03\x04")
+
+fn fs_roll(limit,h: u32,samples,pages: u64,par: bool,trace: Slice[u8],total,copied: u64,trunc: bool) -> bool:
+	let plan=fs_plan(candidates: 3,limit:,horizon: h,threads: 2)
+	if plan.branches*2!=trace.len or plan.ticks!=as_u64(h)+1: return false
+	var any=plan.truncated!=0
+	var charged: u64=0
+	var count: u64=0
+	let n=plan.branches
+	for i in 0..<n:
+		var slots=samples
+		var max=pages
+		var initial=count
+		var prior=charged
+		if par:
+			let q=fs_quota(samples:,pages:,count: n,index: i)
+			slots=q.samples
+			max=q.pages
+			initial=0
+			prior=0
+		var used: u64=0
+		var seen: u64=0
+		var cut=false
+		for j in 0..<h:
+			if not fs_admit(samples: initial+used,pages: prior,before: 0,now: seen,max_samples: slots,max_pages: max,parallel: par,after: false):
+				cut=true
+				break
+			// LineGame writes both movers on the same shared page.
+			seen=1
+			used=used+1
+			if not fs_admit(samples: initial+used,pages: prior,before: 0,now: seen,max_samples: slots,max_pages: max,parallel: par,after: true):
+				cut=true
+				break
+		if used!=as_u64(trace[i*2]) or cut!=(trace[i*2+1]!=0): return false
+		charged=fs_charge(prior: charged,before: 0,now: seen)
+		count=count+used
+		any=any or cut
+	return count==total and charged==copied and any==trunc
+
+fn fs_window(cap,target: u64,n: u32,tick: u64) -> bool:
+	var times: FixedArray[u64,4]=fixed_new()
+	var count: u32=0
+	for i in 0..<4:
+		count=fs_capture(edit ticks: times.as_mut_slice(),count:,capacity: fs_window_capacity(cap),tick: as_u64(i))+1
+	if count!=n: return false
+	let all=times.as_slice()
+	let slot=fs_at_or_before(ticks: all.take(n),target:)
+	if slot==0xffffffff: return tick==0xffffffffffffffff
+	return times[slot]==tick
+
+fn fs_diff_case(a,b: u64,mask,n: u32,x,y: u64) -> bool:
+	var keys: FixedArray[u64,2]=fixed_new()
+	var ticks: FixedArray[u64,2]=fixed_new()
+	var obs: FixedArray[u64,2]=fixed_new()
+	obs[0]=a
+	obs[1]=b
+	var count: u32=0
+	for step in 1..<11:
+		if not fs_diverges(seen: false,a: 0,b: as_u64(mask)): continue
+		var used: FixedArray[u8,2]=fixed_new()
+		for i in 0..<2:
+			let k=obs[1-i]
+			if fs_known(key: k,keys: keys.as_slice().take(count)): continue
+			let j=fs_match(key: k,keys: obs.as_slice(),edit used: used.as_mut_slice())
+			if j!=1-i: return false
+			if (mask&(1<<j))!=0:
+				count=fs_remember(key: k,tick: as_u64(step),edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count:)
+	if count!=n: return false
+	if n>0 and (keys[0]!=x or ticks[0]!=1): return false
+	if n>1 and (keys[1]!=y or ticks[1]!=1): return false
+	return true

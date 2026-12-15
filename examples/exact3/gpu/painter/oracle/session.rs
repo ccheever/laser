@@ -226,3 +226,35 @@ pub fn engine_cases() {
         }
     }
 }
+
+pub fn ink_cases() {
+    for rgba in [
+        0u32,
+        0xffff_ffff,
+        0x1956_8892,
+        0xfe7b_32ff,
+        0xffff_ff00,
+        0x0102_0304,
+    ] {
+        let [r, g, b, a] = rgba.to_be_bytes();
+        let c = Color { r, g, b, a };
+        for alpha in [-1., 0., 0.625, 1., 2.] {
+            let ink = Ink::solid(c, alpha);
+            for floor in [true, false] {
+                let v = if floor {
+                    Ink::Floored([r, g, b, a]).sample(0, 0)
+                } else {
+                    ink.sample(0, 0)
+                };
+                if !floor && alpha == 1. {
+                    assert_eq!(v, crate::gpu_blur::premul_color(c));
+                }
+                println!(
+                    "ink {rgba} {} {floor} {}",
+                    alpha.to_bits(),
+                    hex(&v.into_iter().flat_map(f32::to_le_bytes).collect::<Vec<_>>())
+                );
+            }
+        }
+    }
+}

@@ -1,0 +1,9 @@
+@export_abi
+pub fn la_lists_normalize(a: Slice[u64], edit dst: Slice[u64]) -> u32:
+	let deps=LaSubtreeDeps(percentage: LaCounts(first: a[37], second: a[38]), calc: LaCounts(first: a[39], second: a[40]), available_block: a[41], viewport: 0, clearance: a[42], nan_lengths: 0)
+	let hints=LaSubtreeHints(unproven_natural_height: 1, intrinsic_depends_on_block: 1, node_flags: as_u8(a[43]))
+	let v=la_space_read(a)
+	var answer=la_constraint_space_normalize(value: v, deps:)
+	if hints.node_flags!=0: answer=la_constraint_space_normalize_for(value: v, deps:, hints:)
+	let _=la_space_write(edit a: dst, v: answer)
+	return 37

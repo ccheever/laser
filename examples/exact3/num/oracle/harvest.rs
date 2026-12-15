@@ -158,17 +158,55 @@ fn css(text: &str) {
     ));
 }
 
-fn diagnostics() {
-    for text in ["", "x"] {
-        let err = pin::parse_f64(text).unwrap_err();
-        for (style, width, expected) in [
-            (0, 0, err.to_string()),
-            (0, 30, format!("{err:>30}")),
-            (1, 0, format!("{err:?}")),
-            (2, 0, format!("{err:#?}")),
+fn diagnostic(text: &str, bits: u32) -> pin::ParseFloatError {
+    let err = if bits == 32 {
+        pin::parse_f32(text).unwrap_err()
+    } else {
+        pin::parse_f64(text).unwrap_err()
+    };
+    for (style, width, expected) in [
+        (0, 0, err.to_string()),
+        (0, 30, format!("{err:>30}")),
+        (1, 0, format!("{err:?}")),
+        (2, 0, format!("{err:#?}")),
+    ] {
+        vector(format!("let e=num_parse_f{bits}({})\n\treturn num_check_error(status: e.status, style: {style}, width: {width}, expected: {})",literal(text),literal(&expected)));
+    }
+    if text.is_empty() {
+        for (width, fill, expected) in [
+            (41, ' ', format!("{err:^41}")),
+            (300, '߿', format!("{err:߿^300}")),
+            (39, 'ࠀ', format!("{err:ࠀ^39}")),
+            (39, '𐀀', format!("{err:𐀀^39}")),
         ] {
-            vector(format!("let e=num_parse_f64({})\n\treturn num_check_error(status: e.status, style: {style}, width: {width}, expected: {})",literal(text),literal(&expected)));
+            let len = expected.len();
+            let options = format!(
+                "status: 1, style: 0, width: {width}, precision: 4294967295, align: 2, fill: {}",
+                fill as u32
+            );
+            vector(format!("var tiny: FixedArray[u8, 1]=fixed_new()\n\tlet q=num_error(edit dst: tiny.as_mut_slice(), {options})\n\tif q.status!=1 or q.needed!={len} or q.end!=0: return false\n\tvar short: FixedArray[u8, {}]=fixed_new()\n\tlet r=num_error(edit dst: short.as_mut_slice(), {options})\n\tif r.status!=1 or r.needed!={len} or r.end!=0: return false\n\tvar buf: FixedArray[u8, {len}]=fixed_new()\n\tlet w=num_error(edit dst: buf.as_mut_slice(), {options})\n\treturn num_equal(dst: buf.as_slice(), w:, expected: {})",len-1,literal(&expected)));
         }
+    }
+    err
+}
+
+fn diagnostics() {
+    for s in ["zinfinity", "infinit", "infinitY!", "+infi", "-infinitY"] {
+        let a = pin::parse_f64(s);
+        let b = pin::parse_f32(s);
+        assert_eq!(a.is_ok(), b.is_ok());
+        let status = if a.is_err() { 2 } else { 0 };
+        vector(format!(
+            "return num_check_parse(s: {}, wide: {}, narrow: {}, status: {status})",
+            literal(s),
+            a.unwrap_or_default().to_bits(),
+            b.unwrap_or_default().to_bits()
+        ));
+    }
+    let edge = 1e16f32.to_bits();
+    for bits in [0xd87e1781, edge - 1, edge, edge + 1] {
+        let s = format!("{:?}", pin::Shortest32(f32::from_bits(bits)));
+        vector(format!("var buf: FixedArray[u8, 64]=fixed_new()\n\tlet w=num_debug(edit dst: buf.as_mut_slice(), bits: {bits}, mode: 1, frac: 0, pretty: false)\n\treturn num_equal(dst: buf.as_slice(), w:, expected: {})",literal(&s)));
     }
     for (weekday, names) in [
         (false, &pin::date::MONTHS[..]),

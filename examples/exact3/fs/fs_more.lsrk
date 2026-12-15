@@ -196,3 +196,17 @@ pub fn efs_unlock_error(reason: u32,id: Slice[u8],edit dst: Slice[u8]) -> u32:
 	else:
 		n=gr_put(edit dst:,p: 0,s: b"unlock: not a lock handle: ")
 	return gr_put(edit dst:,p: n,s: id)
+
+pub fn efs_digest_error(alg: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(alg): return gr_NONE
+	let prefix=b"TypeError: digest: SHA-256, SHA-384 or SHA-512, not "
+	let n=gr_put(edit dst:,p: prefix.len,s: alg)
+	if n==gr_NONE: return n
+	let _=base_ascii(edit s: dst,upper: true)
+	let _=gr_put(edit dst:,p: 0,s: prefix)
+	return n
+
+pub fn efs_busy(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return gr_put(edit dst:,p: 0,s: b"EBUSY: the lock is held by another")

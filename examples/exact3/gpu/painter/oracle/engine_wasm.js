@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const bytes = fs.readFileSync(process.env.S + "/engine.wasm");
+const bytes = fs.readFileSync(process.env.S + "/" + (process.argv[3] || "engine") + ".wasm");
 const m = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
 const base = m.__heap_base.value;
 m.memory.grow(1);

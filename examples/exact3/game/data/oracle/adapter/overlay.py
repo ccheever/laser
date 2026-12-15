@@ -68,3 +68,34 @@ for n in [32,64]:
 if r.code!=0 {{clamp_f{n}_bounds(lo,hi);}}
 f{n}::from_bits(r.bits as u{n})''')
 p.write_text(s)
+p=source/'codec.rs'
+p.write_text(p.read_text()+Path('oracle/adapter/status.rs').read_text())
+p=source/'migration.rs'
+s=p.read_text()
+p.write_text(s[:s.index('#[derive(Clone)]')]+Path('oracle/adapter/migration.rs').read_text()
+             +s[s.index('/// Counts for a saved record'):s.index('impl LoadReport')]
+             +s[s.index('#[cfg(all(test,'):])
+p=source/'slots.rs'
+s=p.read_text()
+p.write_text(s[:s.index('/// Steps over one value of')].replace('CodecFault, ', '')+Path('oracle/adapter/slots.rs').read_text())
+exec(Path('oracle/adapter/codec.py').read_text())
+p=source/'lib.rs'
+s=p.read_text()
+s=body(s,'fn decode_list(r: &mut Reader) -> Result<Vec<u8>', '''let result=gd_ffi::gd_byte_prefix(r.rest(),0).unwrap();
+let span=r.take(result.pos as usize)?;
+crate::codec::status(gd_ffi::GDReader{at:(r.position()-span.len()) as u32+result.at,..result})?;
+let mut value=vec![0;result.written as usize];
+gd_ffi::gd_append(&mut value,&span[4..],0).unwrap();
+Ok(value)''')
+s=body(s,'fn grown(','''let n=r.count()? as u32;
+let mut at=r.position() as u32;
+for i in 0.. {
+    let pos=r.position() as u32;
+    let action=gd_ffi::gd_grown(n,i,at,pos,i!=0).unwrap();
+    crate::codec::status(action)?;
+    if action.written==0 {return Ok(())}
+    at=pos;
+    item(r)?;
+}
+unreachable!()''')
+p.write_text(s)
