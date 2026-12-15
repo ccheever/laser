@@ -1,0 +1,122 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "original_tmp": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+    "exit": 101,
+    "passed": 152,
+    "failed": 15,
+    "ignored": 0,
+    "calls": 0,
+    "failures": [
+      {
+        "case": "renamed_executable_starts_and_verifies_sessions_without_an_alias",
+        "site": "cli/tests/arguments.rs:180:5:",
+        "output": [
+          "the session did not start: refused: $WORK/tmp/exact-sock-ab0006519711046f: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "every_cli_id_is_produced_by_its_fixture",
+        "site": "cli/tests/fixtures.rs:237:5:",
+        "output": [
+          "push.evolution-refused: the CLI produces",
+          "\"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+          "but record.json holds",
+          "\"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\","
+        ]
+      },
+      {
+        "case": "a_disabled_press_cue_needs_no_presenter",
+        "site": "cli/tests/process.rs:449:5:",
+        "output": [
+          "toggle: $WORK/tmp/exact-sock-25034a57635fc9de: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "strict_check_reports_preview_refusals_at_each_use",
+        "site": "cli/tests/process.rs:366:5:",
+        "output": [
+          "the session did not start: refused: $WORK/tmp/exact-sock-f1e6a51cd9e3a410: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "board_refusal_fixtures",
+        "site": "cli/tests/studio.rs:100:5:",
+        "output": [
+          "the session did not start: refused: $WORK/tmp/exact-sock-0a912edf641ef3b5: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "one_carrier_runs_under_several_registry_names",
+        "site": "cli/tests/studio.rs:100:5:",
+        "output": [
+          "the session did not start: refused: $WORK/tmp/exact-sock-3d320a5a1fc98244: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "seeded_a_board_operation_that_keeps_the_checkpoint",
+        "site": "cli/tests/studio.rs:289:89:",
+        "output": [
+          "$WORK/tmp/exact-sock-cf916c3af60fa8ce: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "seeded_a_reopen_that_restores_only_the_declaration",
+        "site": "cli/tests/studio.rs:289:89:",
+        "output": [
+          "$WORK/tmp/exact-sock-ed9f4737ab8e6283: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "seeded_a_select_that_launches_past_the_bound",
+        "site": "cli/tests/studio.rs:289:89:",
+        "output": [
+          "$WORK/tmp/exact-sock-10eeda24f25ca64c: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "seeded_an_edit_that_reaches_only_one_live_card",
+        "site": "cli/tests/studio.rs:289:89:",
+        "output": [
+          "$WORK/tmp/exact-sock-06f9567ff8c5e859: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "studio_cli",
+        "site": "cli/tests/studio.rs:100:5:",
+        "output": [
+          "the session did not start: refused: $WORK/tmp/exact-sock-3fd741fb49b28763: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "authored::hostless_test_refuses_an_unsupported_native_style",
+        "site": "cli/tests/table/authored.rs:79:9:",
+        "output": [
+          "$WORK/tmp/exact-sock-8990f5befef0a598: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "authored::hostless_tests_run_actions_on_an_ios_card",
+        "site": "cli/tests/table/authored.rs:41:5:",
+        "output": [
+          "$WORK/tmp/exact-sock-e81dfa645d4f2648: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "authored::standalone_copy_uses_the_compiled_apps_grant",
+        "site": "cli/tests/table/authored.rs:120:9:",
+        "output": [
+          "$WORK/tmp/exact-sock-68cd35bf4067f862: path must be shorter than SUN_LEN"
+        ]
+      },
+      {
+        "case": "every_verb_passes_with_an_envelope_its_schema_accepts",
+        "site": "cli/tests/table.rs:608:5:",
+        "output": [
+          "greeting: $WORK/tmp/exact-sock-bd9e097517637bee: path must be shorter than SUN_LEN"
+        ]
+      }
+    ]
+  }
+}
