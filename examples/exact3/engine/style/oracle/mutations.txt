@@ -105,3 +105,6 @@ offset>4294967295 or size>4294967295 => offset>4294967295 or size>=4294967295
 a==0 or a==STYLE_BAD or b[t[a]]!=123 => a==0 or a==STYLE_BAD and b[t[a]]!=123
 while j>lo: => while false:
 if next==4: => if next!=4:
+catalogue[3]=1 => catalogue[3]=2
+if s.len<72: return 0 => if s.len<71: return 0
+if size>end-40 => if size>=end-40
