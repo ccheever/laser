@@ -6,7 +6,7 @@ store/collection/probe/store.rs,425,src,untouched,0,,
 store/collection/probe/tests.rs,864,test,untouched,0,,
 store/collection/src/coverage.rs,475,src,untouched,0,,
 store/collection/src/coverage/spans.rs,56,src,untouched,0,,
-store/collection/src/layout.rs,73,src,untouched,0,,
+store/collection/src/layout.rs,73,src,partial,3,layout.lsrk,Layout key integrated. Rust prepares layout
 store/collection/src/lib.rs,785,src,untouched,0,,
 store/collection/src/origin.rs,256,src,untouched,0,,
 store/collection/src/origin/records.rs,482,src,untouched,0,,
@@ -15,10 +15,10 @@ store/collection/src/point.rs,411,src,untouched,0,,
 store/collection/src/reclaim.rs,382,src,untouched,0,,
 store/collection/src/reclaim/job.rs,241,src,untouched,0,,
 store/collection/src/served_page.rs,568,src,untouched,0,,
-store/collection/src/served_page/checkpoint.rs,251,src,untouched,0,,
+store/collection/src/served_page/checkpoint.rs,251,src,partial,3,checkpoint.lsrk,Admission and retirement and codec and SHA in K. Rust supplies Wire row bytes and packs descriptors
 store/collection/src/served_page/space.rs,339,src,untouched,0,,
 store/collection/src/served_page/space_tests.rs,71,test,untouched,0,,
-store/collection/src/storage.rs,415,src,partial,2,storage.lsrk,Collection prefix only
+store/collection/src/storage.rs,415,src,partial,3,storage.lsrk,Prefix and family and source keys integrated. Primary records and visits still Rust
 store/collection/src/tickets.rs,246,src,untouched,0,,
 store/collection/src/window/change.rs,244,src,untouched,0,,
 store/collection/src/window/mod.rs,324,src,untouched,0,,

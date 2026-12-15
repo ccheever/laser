@@ -19,3 +19,22 @@ was fixed before measuring. No integrated timing or parity claim.
 The examples illustrate reservation before mutation, ticket lifetimes and
 dual indexes. No original example was modified. Vendor contains unchanged
 API K sources and base snapshot 002 text and SHA implementations.
+
+## Keys and checkpoint
+
+The scratch overlay links generated bindings from a separate crate to retain
+the collection crate's unsafe-code prohibition. It replaces checkpoint.rs,
+including retry receipt, promotion, rank, durable state validation and hash.
+It forwards family, source, order prefix and layout keys. Rust still supplies
+Row::write from collection-api, collects wire bytes in one Vec and projects
+the declaration to tag arrays. This can raise peak storage from one row to
+one page. Base 002 SHA-256 hashes rows. The unchanged collection-api digest
+feed handles declaration parts without another concatenation. No SHA runs
+in the adapter. The portable tests include one vendor self-test.
+
+The first integrated run passed 313 collection and 16 dependent tests, with
+18 and 1 ignored upstream. Differential coverage is smaller. The 275 vectors
+use the pinned private module, fixture IDs, reload page sequences, corruption,
+rank and ID boundaries. All 14 mutants failed. The initial generated loop
+had an extra angle bracket (`K line 808: missing expression`), now fixed.
+Other engine bodies still run in Rust. No test file has full K coverage yet.

@@ -11,14 +11,14 @@
       ],
       "lean": {
         "native64": {
-          "approved": 5,
-          "residual": 3,
-          "functions": 3
+          "approved": 357,
+          "residual": 117,
+          "functions": 55
         },
         "wasm32": {
-          "approved": 5,
-          "residual": 3,
-          "functions": 3
+          "approved": 357,
+          "residual": 117,
+          "functions": 55
         }
       }
     },
@@ -28,17 +28,48 @@
         "$LASER test $S/replay.lsrk --target=native64",
         "$LASER build $S/replay.lsrk --target=wasm32 --release --lean -o $S/replay.wasm",
         "node oracle/wasm.js",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64"
       ],
-      "three_arm_tests": 1,
-      "wasm_tests": 1,
-      "vectors": 59,
-      "sha256": "9170a54788c0e84fa728330d8dfb67f793c9191d11fc7fac4a466843dc98b2e4",
-      "mutations": 1
+      "by_case": {
+        "key": 59,
+        "declaration": 3,
+        "digest": 8,
+        "start": 33,
+        "rank": 3,
+        "read": 169
+      },
+      "three_arm_tests": 7,
+      "wasm_tests": 6,
+      "vectors": 275,
+      "sha256": "38ab1860e703f2219919da755126d9899f796482456b1164789f03fb21727f5e",
+      "mutations": 14
     },
     "3": {
-      "commands": [],
-      "passed": 0
+      "commands": [
+        "cargo test --offline --locked --no-fail-fast -p exact-collection -p exact-collection-host"
+      ],
+      "collection": {
+        "passed": 313,
+        "ignored": 18
+      },
+      "collection_host": {
+        "passed": 16,
+        "ignored": 1
+      },
+      "scope": "partial K replacements in oracle/adapter"
     }
   }
 }

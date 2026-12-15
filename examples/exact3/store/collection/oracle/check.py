@@ -38,7 +38,7 @@ def literal(b):
     return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
 
 ex=workspace(stock)
-src=Path('storage.lsrk').read_text()
+src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/002/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint'.split())
 module=s/'col.lsrk'
 module.write_text(src)
 run(laser,'build',module,'--release','--lean','--target=native64','--emit-abi',s/'native','--static-lib',s/'native/libcol.a',log='native.log')
@@ -59,38 +59,59 @@ commands.clear()
 shutil.copyfile('oracle/harvest.rs',ex/'harvest.rs')
 vectors=run('cargo','run','--offline','--locked','--quiet','-p','exact-collection','--example','harvest',cwd=stock,log='harvest.log')
 Path('oracle/vectors.txt').write_text(vectors)
-data=b''.join(int(i).to_bytes(4,'big')+bytes.fromhex(v) for i,v in map(str.split,vectors.splitlines()))
-test='''
+from collections import defaultdict
+cases=defaultdict(list)
+for line in vectors.splitlines():
+    name,raw=line.split()
+    cases[name].append(bytes.fromhex(raw))
+test=Path('oracle/replay.lsrk').read_text()
+for name,rows in cases.items():
+    data=b''.join(len(v).to_bytes(4,'big')+v for v in rows)
+    test+=f'''
 @export_abi
-pub fn test_col_prefix() -> bool:
-	let data=DATA
-	var dst: FixedArray[u8,6]=fixed_new()
-	for i in 0..<COUNT:
-		let at=i*10
-		var id: u32=0
-		for j in 0..<4:
-			id=(id<<8)|as_u32(data[at+j])
-		if col_collection_prefix(id:, edit dst: dst.as_mut_slice())!=6: return false
-		for j in 0..<6:
-			if dst[j]!=data[at+4+j]: return false
-	return true
-'''.replace('DATA',literal(data)).replace('COUNT',str(len(data)//10))
+pub fn test_col_{name}() -> bool:
+	let data={literal(data)}
+	var at: u32=0
+	for i in 0..<{len(rows)}:
+		let size=col_u32(src: data, at:)
+		let rest=data.tail(at+4)
+		if not col_case_{name}(rest.take(size)): return false
+		at+=4+size
+	return at==data.len
+'''
 replay=s/'replay.lsrk'
 replay.write_text(src+test)
 run(laser,'test',replay,'--target=native64',log='test.log')
 print((s/'test.log').read_text()[-400:])
 run(laser,'build',replay,'--target=wasm32','--release','--lean','-o',s/'replay.wasm',log='wasm.log')
 wasm=int(run('node','oracle/wasm.js'))
-seeds=[('tag: 67','tag: 66')]
+seeds=[('tag: 67','tag: 66'),('b"head"','b"Head"'),('b"state"','b"State"'),
+       ('family: 7, ordered','family: 6, ordered'),('src[17]>1','src[17]>255'),
+       ('dst[0]=3','dst[0]=2'),('id>1 and (same','id>2 and (same'),
+       ('if prior[5]!=0: state[6]','if prior[5]==0: state[6]'),
+       ('high>=4294967294','high>=4294967295'),('page)>=prior[1]','page)>prior[1]'),
+       ('if more: dst[32]=1','if more: dst[32]=0'),('offset==4294967295','offset==4294967294'),
+       ('value: holding, width','value: shape+1, width'),('return col_eq(a: rows','return not col_eq(a: rows')]
 for i,(before,after) in enumerate(seeds):
     assert src.count(before)==1
     mutant=s/'mutant.lsrk'
     mutant.write_text(src.replace(before,after)+test)
     run(laser,'test',mutant,'--target=native64',log=f'mutant{i}.log',mutant=True)
+r2=commands[:]
+commands.clear()
+from adapter.build import setup
+root=s/'adapter'
+workspace(root)
+setup(root)
+run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-collection','-p','exact-collection-host',cwd=root,log='integrated.log')
+counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'integrated.log').read_text())
+assert len(counts)==13,counts
+def totals(indices):
+    return dict(passed=sum(int(counts[i][0]) for i in indices),ignored=sum(int(counts[i][1]) for i in indices))
 assert pin.read_text().strip()==start
 evidence=dict(compiler_pin=start,rust_pin=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
-    2:dict(commands=commands,three_arm_tests=int(re.search(r'(\d+)/\d+ passed',(s/'test.log').read_text())[1]),
+    2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',(s/'test.log').read_text())[1]),
         wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)),
-    3:dict(commands=[],passed=0)})
+    3:dict(commands=commands,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),scope="partial K replacements in oracle/adapter")})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
