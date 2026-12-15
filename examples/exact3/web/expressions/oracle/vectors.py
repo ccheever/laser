@@ -24,6 +24,9 @@ def tests(two,only=None):
         a=list(items(raw))
         expected=bytes.fromhex(answer)
         head=f'pub fn test_web_expressions_{kind}_{i}() -> bool:\n\tfacets fuel\n'
+        if kind=='arguments':
+            yield head+f'\tvar meta: FixedArray[u32,1]=fixed_new()\n\tvar dst: FixedArray[u8,{len(expected)}]=fixed_new()\n\tlet n=web_expr_arguments(event: false, count: {len(a)//3}, body: {lit(a[0])}, args: {lit(raw[len(a[0])+4:])}, edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())\n\treturn n=={len(expected)} and dst.as_slice().eq_at(0,{lit(expected)})\n'
+            continue
         if kind=='constant':
             failure=0 if status=='0' else -9 if expected==b'live' else -8 if b'reserved' in expected else -5
             yield head+f'\treturn web_expressions_test_constant(native: {str(bool(tag)).lower()}, s: {lit(a[0])}, expected: {lit(expected)}, failure: {failure})\n'
@@ -36,6 +39,11 @@ def tests(two,only=None):
             continue
         if kind=='definitions':
             yield head+f'\tvar buf: FixedArray[u8,{len(expected)}]=fixed_new()\n\tlet n=web_dataset_definitions(edit dst: buf.as_mut_slice())\n\treturn n=={len(expected)} and buf.as_slice().eq_at(0,{lit(expected)})\n'
+            continue
+        if kind=='group':
+            assert status=='0'
+            code=bytes.fromhex(a[0].decode())
+            yield head+f'\treturn web_expressions_test_group(mode: {tag}, code: {lit(code)}, facts: {lit(raw[len(a[0])+4:])}, expected: {lit(expected)})\n'
             continue
         if kind=='read':
             code=bytes.fromhex(a[0].decode())

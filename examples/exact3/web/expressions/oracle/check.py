@@ -44,16 +44,40 @@ from join import join
 
 def main():
     report['rustc']=run(two,'rustc','--version').strip()
+    if mode in ['combined','check']:
+        from combined import combined
+        combined(work,report.setdefault('joined',dict(commands=['./check.sh combined'])))
+        if mode=='combined': return
+    if mode=='focused':
+        return run(two,'python3','-B','oracle/quick.py','focused')
     if mode=='collect':
         previous=json.loads((work/'replay.json').read_text())
         assert previous['compiler_pin']==env['K_PIN'] and previous['rust_pin']==env['EXACT3_PIN']
         report.update(previous)
+        assert 'failure' not in previous
+        report['joined']=json.loads((work/'combined.json').read_text())
+        trace=json.loads(Path('oracle/calls.json').read_text())
+        report['focused']=dict(command=trace['command'],passed=trace['passed'],
+                               direct=len(trace['observed']),trace='oracle/calls.json',
+                               constant='The retained-row hourly fixture reads the identical JS constant from number_rows.lsrk.')
+
         from audit import summarize
         from join import files
         stage=report.setdefault('mutations',dict(commands=['./check.sh mutate']))
         count=summarize(work,files,stage)
         report['rung3']=json.loads((work/'integrated.json').read_text())
-        report['rung3']['note']='Partial forwarding, earlier static archive. Initial crate command interrupted for disk usage. See separate batch results.'
+        report['rung3']['note']='Partial forwarding. Original crate run interrupted for disk usage. Earlier batches precede the lower merge. Relinked results use the updated archive.'
+        report['rung3']['routes_initial']=dict(passed=83,failed=8,ignored=21,output='oracle/failures/routes-initial.txt')
+        report['rung3']['matched_stock']={}
+        for label in ['library','web00','web04','dependent','relinked_library','relinked_dependent']:
+            result=report['rung3'].get(label,{})
+            if not result.get('output'): continue
+            data=Path(result['output']).read_text()
+            control='stock-exact-'+('web-routes-check' if label.endswith('dependent') else 'static-web')+'.txt'
+            stock=Path('../oracle/failures',control).read_text()
+            names=re.findall(r'(?m)^test (.+) \.\.\. FAILED$',data)
+            report['rung3']['matched_stock'][label]=dict(control=control,observed=len(names),
+                missing=[name for name in names if f'test {name} ... FAILED' not in stock])
         if count: raise RuntimeError(f'{count} unreviewed mutation survivors')
         return
     if mode in ['turn','check','harvest','vectors','replay']:
@@ -64,6 +88,9 @@ def main():
         from audit import sweep
         from join import files
         return sweep(work,sys.argv[2:] or files)
+    if mode=='relink':
+        from integration import integrate
+        return integrate(work,run,json.loads((work/'integrated.json').read_text()),relink=True)
     if mode=='batches':
         from integration import integrate
         return integrate(work,run,json.loads((work/'integrated.json').read_text()),True)

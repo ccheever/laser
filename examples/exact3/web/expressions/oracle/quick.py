@@ -1,22 +1,27 @@
 import os,json,shutil,subprocess
 from pathlib import Path
 env=os.environ
-d=Path(env['TMPDIR'])/'quick'
-d.mkdir(exist_ok=True)
-orig=Path(env['RUST_TREE'])
-src=d/'web/src'
-src.mkdir(parents=True,exist_ok=True)
-for path in orig.iterdir():
- if path.name!='web' and not (d/path.name).exists(): (d/path.name).symlink_to(path)
-for path in (orig/'web').iterdir():
- if path.name!='src' and not (src.parent/path.name).exists(): (src.parent/path.name).symlink_to(path)
-for path in (orig/'web/src').iterdir():
- if path.name not in ['dataset.rs','expr.rs'] and not (src/path.name).exists(): (src/path.name).symlink_to(path)
-for name in ['dataset.rs','expr.rs']: shutil.copyfile(orig/'web/src'/name,src/name)
 import sys
-sys.path.insert(0,'oracle')
 from inject import inject
-inject(src)
+focused='focused' in sys.argv
+orig=Path(env['RUST_TREE']).resolve()
+work=Path(env['TMPDIR'])/'observed'
+d=work/'reference' if focused else Path(env['TMPDIR'])/'quick'
+src=d/'web/src'
+if focused:
+    from focused import stage,verify
+    stage(work,src,orig)
+else:
+    src.mkdir(parents=True,exist_ok=True)
+    for parent,target,skip in [(orig,d,{'web'}),(orig/'web',src.parent,{'src'}),
+                               (orig/'web/src',src,{'dataset.rs','expr.rs'})]:
+        for path in parent.iterdir():
+            if path.name not in skip and not (target/path.name).is_symlink():
+                (target/path.name).symlink_to(path)
+    for name in ['dataset.rs','expr.rs']:
+        assert not (src/name).is_symlink()
+        shutil.copyfile(orig/'web/src'/name,src/name)
+    inject(src)
 root=Path(env['CARGO_TARGET_DIR'])/'debug/build'
 finger=next(root.glob('exact-static-web/*/fingerprint/test-lib-exact_static_web.json'))
 out=next(root.glob('exact-static-web/*/out/reader.wasm')).parent
@@ -33,8 +38,12 @@ for _,name,_,h in json.loads(finger.read_text())['deps']:
    fp=p.parent.parent/'fingerprint'/('lib-'+name)
    if fp.exists() and int.from_bytes(bytes.fromhex(fp.read_text()),'little')==h:
     matches=[p];break
- if len(matches)!=1:print('check',name,matches,flush=True)
+ if len(matches)!=1:raise RuntimeError((name,matches))
  if matches:args.extend(['--extern',name+'='+str(matches[0])])
 env.update(OUT_DIR=str(out),CARGO_MANIFEST_DIR=str(src.parent),CARGO_PKG_VERSION='0.1.0',EXPR_VECTORS=str(d/'actual.tsv'))
+if focused: args.extend(['--extern','expr_k='+str(work/'libexpr_k.rlib'),'-L','native='+str(work)])
 subprocess.run(args,check=True,env=env)
+if focused:
+    verify(d)
+    sys.exit(0)
 subprocess.run([d/'harvest','web_expressions_harvest'],check=True,env=env)

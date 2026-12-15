@@ -91,7 +91,7 @@ pub fn web_expr_budget(callbacks, stepped: bool, edit dst: Slice[u8]) -> i64:
 	return web_expressions_put(edit dst:, pos: p, text: b"const $each=(items,filter,fn)=>{let size;const kept=[];for(let i=0;i<items.length;i++){$step(1);const v=fn(items[i],i);if(filter&&!v)continue;const item=filter?items[i]:v;size=pageSize(item,size);kept.push(item)}return kept};")
 
 // Bit 0 runtime read, 1 join, 2 ordered, 3 may refuse, 4 optional.
-// The lower group supplies the call or derive refusal fact.
+// Lower owns call classification. The checked input is the derive fact.
 @export_abi
 pub fn web_expr_policy(op, id: u32, checked: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -100,7 +100,7 @@ pub fn web_expr_policy(op, id: u32, checked: bool, edit dst: Slice[u8]) -> i64:
 	var bits: u8=0
 	if web_dataset_runtime(op:, id:): bits=1
 	if op==33 and id==28: bits+=2
-	let refuses=op==28 or op==32 or (op==14 and id>1) or ((op==33 or op==7) and checked)
+	let refuses=op==28 or op==32 or (op==14 and id>1) or (op==33 and web_call_can_refuse(as_u8(id))) or (op==7 and checked)
 	if refuses: bits+=8
 	if refuses or op==18 or op==19: bits+=4
 	if op==33 and plan_bytecode_stdlib_returns_option(as_u8(id)): bits+=16

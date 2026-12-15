@@ -11,7 +11,15 @@ def install(work,run,stage):
     src=tree/'web/src'
     orig=Path(os.environ['RUST_TREE'])/'web/src'
     adapter=Path('oracle/adapter')
-    shutil.copyfile(orig/'dataset.rs',src/'dataset.rs')
+    dataset=(orig/'dataset.rs').read_text()
+    a=dataset.index('pub(super) fn definitions()')
+    b=dataset.index('fn lower(plan:',a)
+    (src/'dataset.rs').write_text(dataset[:a]+(adapter/'definitions.rs').read_text()+'\n'+dataset[b:])
+    import ast
+    retain=ast.literal_eval(next(line.split('=',1)[1] for line in Path('number_rows.lsrk').read_text().splitlines()
+                                 if line.startswith('const WEB_EXPRESSIONS_RETAIN:')))
+    assert retain==(orig/'number-retain.js').read_bytes()
+    (src/'number-retain.js').write_bytes(retain)
     for name in ['expr_script.rs','number_rows.rs','dataset-format.rs']:
         shutil.copyfile(adapter/name,src/name)
     start=re.search(r'WEB_SCRIPT_START: Slice\[u8\]=b"([^"]+)"',Path('expr_script.lsrk').read_text())[1]
@@ -34,7 +42,7 @@ def install(work,run,stage):
         env=dict(os.environ,BINDINGS=str(work/'expressions.rs')))
     return tree
 
-def integrate(work,run,stage,resume=False):
+def integrate(work,run,stage,resume=False,relink=False):
     from batches import batches, release
     tree=work/'reference' if resume else install(work,run,stage)
     (tree/"target").mkdir(exist_ok=True)
@@ -48,7 +56,10 @@ def integrate(work,run,stage,resume=False):
     selected=[('expressions','exact-static-web',['--lib','--','--include-ignored','expr_tests::','dataset::tests::','number_rows::tests::'])]
     if resume: selected=[]
     import itertools
-    for name,package,args in itertools.chain(selected,batches(tree,work)):
+    jobs=itertools.chain(selected,batches(tree,work))
+    if relink: jobs=itertools.islice(jobs,3)
+    for name,package,args in jobs:
+        if relink: name="relinked_"+name
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(tree/'Cargo.toml'),'-p',package]+args
         if sys.platform=='linux': cmd=['python3','-B','../oracle/offline.py']+cmd
         label=clean(' '.join(cmd))

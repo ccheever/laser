@@ -51,3 +51,46 @@ fn page_cases(dst:&mut std::fs::File, plan:&Plan) {
         emit(dst,"stepped",f as u64,names,Ok(output.js));
     }
 }
+
+fn arguments(dst:&mut std::fs::File) {
+    let compiled=contract::compile(r#"component App:
+  state count = 1
+  action reset:
+    count = 0
+  action update(first: number):
+    count = first
+  action sum(first: number, second: number):
+    count = first + second
+  view:
+    column:
+      button press=reset:
+        text "reset"
+      button press=update(count):
+        text "update"
+      button press=update(count / count):
+        text "divide"
+      button press=sum(count, 2):
+        text "pair"
+      button press=sum(count * count, count + 1):
+        text "both"
+      button press=sum(count, 3 / count):
+        text "second"
+"#).unwrap();
+    let plan=Plan::new(&compiled);
+    let scope=Scope {ordered:true,..Default::default()};
+    for h in plan.view_handlers() {
+        let mut census=crate::census::Census::default();
+        let body="go(p0);";
+        let mut values=vec![body.to_owned()];
+        for (arg,param) in h.args.iter().zip(plan.action(h.action).params.iter()) {
+            let code=plan.arg(arg).expr;
+            let param=plan.param(param);
+            let flags=crate::active::numeric(&plan,param.ty) as u8+2*guarded(&plan,Some(code)) as u8;
+            values.push(plan.str(param.name).to_string());
+            values.push(census.expression(&plan,code,&scope,"arguments"));
+            values.push(flags.to_string());
+        }
+        let expected=event_arguments(&plan,&mut census,&scope,&h,"arguments",body.into());
+        emit(dst,"arguments",0,&values.iter().map(String::as_str).collect::<Vec<_>>(),Ok(expected));
+    }
+}

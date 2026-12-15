@@ -101,3 +101,44 @@ pub(super) fn harvest_status(dst:&mut std::fs::File) {
         emit(dst,"status",0,&[&data],Ok(if status_text(&plan,code){"1"}else{"0"}.to_owned()));
     }
 }
+
+#[cfg(test)]
+pub(super) fn harvest_groups(dst:&mut std::fs::File) {
+    use super::web_harvest::emit;
+    use exact_plan::{asm::Asm,builder::PlanBuilder};
+    let mut builder=PlanBuilder::new(0,1);
+    let mut codes=vec![];
+    for n in 0..=6 {
+        let mut a=Asm::new();
+        for i in 0..n {
+            a.str(builder.str(["title","active","total","record","exact-selection-color","more"][i]));
+            match i {
+                0=>a.str(builder.str("active")),
+                1=>a.bool(true),
+                2=>a.number(-2.0),
+                3=>a.load_param(0),
+                4=>a.str(builder.str("blue")),
+                _=>a.simple(Opcode::None),
+            };
+        }
+        a.native_props(n as u32);
+        codes.push(builder.code(a));
+    }
+    let compiled=builder.finish().unwrap();
+    let plan=Plan::new(&compiled);
+    for code in codes {
+        let mut args=vec![plan.code(code).iter().map(|b|format!("{b:02x}")).collect::<String>()];
+        for i in exact_plan::bytecode::instructions(plan.code(code)).flatten() {
+            args.push(if i.op==Opcode::Str {plan.str(exact_plan::StrId(i.args[0] as u32)).into()}else{String::new()});
+        }
+        let inputs=args.iter().map(String::as_str).collect::<Vec<_>>();
+        for (flag,authored_data) in [(16,Scope::Live),(32,Scope::NativeView)] {
+            let scope=super::Scope{authored_data,..Default::default()};
+            let js=lower_checked(&plan,code,&scope,Some(&mut vec![]),&mut false,None).map(|entry|entry.js);
+            emit(dst,"group",flag,&inputs,js);
+        }
+        let layout=layout_words(&plan,code,Default::default()).map(|words|words.into_iter()
+            .map(|w|format!("{}:{}:{};",w.name,w.range.start,w.range.end)).collect::<String>());
+        emit(dst,"group",48,&inputs,layout);
+    }
+}

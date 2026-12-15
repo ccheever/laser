@@ -88,3 +88,59 @@ and recovery facts. The original plan walk is outside that comparison.
 No network or browser installation is required. The 21 focused tests
 include a recorded browser comparison and a generator. They do not run
 a new Chrome recording.
+
+## Join, comparisons and limitations
+
+The group order includes verbatim dependencies for the lead's assembler.
+The original stdlib number file contains target-sized indices for
+unrelated routines. Those give LSR0105 on a multi-file graph. The parse
+file in the same directory keeps just SIGN, INF and stdlib_parse_number
+from the unchanged source. oracle/join.py checks the selection before
+building. The isolated replay joins the same required definitions and
+imports WebSpan from the shared file. The lead assembly also joins the
+full text and JSON dependencies and the facts and lower groups.
+
+The later merge supplied web_function_helper, web_lower_with,
+web_call_can_refuse and web_lower_definitions. The reader, policy
+writer and linked script provider now use them. web_events_wire emits
+the helper before checking uniqueness. The standalone row API must
+return the missing-hook diagnostic even with zero output space, so it
+retains the earlier ordered hook check. The same checker formats guard
+errors. No Rust implementation runs behind a K entry point.
+
+The stack group writer uses key entries and bytecode locations to recover
+the half-open value ranges. It emits live and native groups from packed
+triples. The scope and page tables now cover handler argument nesting,
+finite guards, stepped calls, both simple status-text cases and the failure
+option match. Six compiled handlers exercise zero, single and multiple
+authored parameters. The page status guard also refuses a changed branch
+offset in wasm. An ABI test checks that a range call clears the scalar bit.
+
+Evidence covers 1,127 Rust vectors and two private tests. The 254 reader
+cases do not exhaust arbitrary bytecode. The three complete source rows
+are small writers. The three partial rows have differential evidence
+only for the behavior listed here. The two replayed test files remain at
+rung 1 because the full Rust test bodies ran on the native adapter only.
+The expression fixture file has 18 tests. Twelve called the K binding in
+the trace. The unclosed refresh, eager derive identity, lexical concat,
+helper reachability, slot initializer and HTML transfer tests ran on Rust.
+
+kmutate used seed 1212, all 68 available faults in number_rows and five
+per other implementation file. This is a sample. Each unchanged control
+must pass. The node probe checks exact bytes, short capacities, malformed
+inputs and selected metadata on release wasm. Refusal can include a build
+failure. The two equivalent changes have explanations in the survivor
+table. Earlier survivors motivated negative UTF-8 tests, opcode coverage,
+outer-read checks, helper and scalar metadata checks and branch offsets.
+
+The integrated suite replaces the small writers, disposition table,
+primitive, conditional, page and substitution functions and dataset
+definitions. The printed script obtains helper definitions from K.
+It uses the original lower_checked and plan plumbing. The broader
+integration attempt predates that last dependency update. Its first
+command was interrupted under disk pressure. Batching bounded the
+number of test executables. The stale run was stopped during the
+mechanism matrix to relink after the lower merge. No whole-crate pass
+is claimed. The lead's stock failure logs contain all 18 failing test
+names from the completed library, dependent and first two web batches.
+Matching names alone cannot establish equivalent behavior.

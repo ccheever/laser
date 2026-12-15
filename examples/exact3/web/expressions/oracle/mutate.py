@@ -13,7 +13,7 @@ if file=='dataset_map.lsrk':
     original=Path(file).read_text().split('\n',1)[1]
     assert original in full
     code=full.replace(original,changed.split('\n',1)[1])
-elif file in ['expr.lsrk','dataset_turn.lsrk','scope.lsrk','page.lsrk']:
+elif file in ['expr.lsrk','dataset_turn.lsrk','scope.lsrk','page.lsrk','arguments.lsrk','group.lsrk']:
     original=Path(file).read_text()
     assert original in full
     code=full.replace(original,changed)

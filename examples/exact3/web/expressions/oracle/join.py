@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 import shutil
 
-files=[Path(line).stem for line in (Path(__file__).resolve().parents[1]/'order').read_text().splitlines()]
+files=[Path(line).stem for line in (Path(__file__).resolve().parents[1]/'order').read_text().splitlines() if not line.startswith('vendor/')]
 
 def join(work):
     for src in Path('vendor/base/006').glob('*.lsrk'):
@@ -17,10 +17,13 @@ def join(work):
     parts.append((std/"text.lsrk").read_text().split("@export_abi")[1].strip())
     parts.append((std/"text.lsrk").read_text().split("@export_abi")[2].strip())
     numbers=(std/"number.lsrk").read_text()
-    parts.append(numbers.split("const STDLIB_NAN")[0])
-    parts.append(numbers[numbers.index("fn stdlib_parse_number"):])
+    selected=numbers.split("const STDLIB_NAN")[0]+'\n'+numbers[numbers.index("fn stdlib_parse_number"):]
+    assert selected==(std/"parse.lsrk").read_text()
+    parts.append(selected)
     for name in ['types','reader','code/layout','code/decode','code/bytecode','code/number']:
         parts.append(Path('vendor/plan',name+'.lsrk').read_text())
+    for name in ['expr_calls','expr_helpers']:
+        parts.append(Path('../lower',name+'.lsrk').read_text())
     text=Path("vendor/base/006/text.lsrk").read_text()
     for name in ["base_scalar","base_validate"]:
         parts.append(re.search(r"(?m)^pub fn "+name+r"\([^\n]*(?:\n\t[^\n]*)*",text)[0])
