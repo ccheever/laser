@@ -1,3 +1,4 @@
+from audit import sampled
 from adapter.overlay import integrate
 import re, json, os, platform, subprocess, sys, tempfile
 from pathlib import Path
@@ -6,7 +7,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','windows','crossing','moves']
+modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','windows','crossing','moves','contacts','planning']
 vectors = Path('oracle/vectors.txt')
 records = []
 
@@ -38,13 +39,23 @@ def selected(program,module):
     # always runs every test, including the wasm replay.
     if module!='platform':
         program=program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
-    groups = dict(platform='message diagnostic thermal backoff',moves='links pointer_cases',windows='windows stage',crossing='deadlines exchange',clock='clock requests', view='view view_loans density', post='post post_misuse haptic',
+    groups = dict(planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases',windows='windows stage',crossing='deadlines exchange',clock='clock requests', view='view view_loans density', post='post post_misuse haptic',
         input='distance pad input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss',
         events='events motion_requests', boundary='boundary extents motion_requests')
     wanted = set(groups[module].split())
-    def keep(m):
-        return m[0] if m[1] in wanted else ''
-    return re.sub(r'(?m)^pub fn test_ash_(\w+)\(\).*\n(?:\t.*\n)*',keep,program)
+    # Compile only the transitive callees of these replay groups for
+    # each mutation. Keep definitions byte-identical and in source order.
+    decl = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*\n(?:\t.*\n|\n)*')
+    bodies = {m[1]:m[0] for m in decl.finditer(program)}
+    needed = {'test_ash_'+name for name in wanted}
+    assert needed <= bodies.keys(), needed-bodies.keys()
+    todo = list(needed)
+    while todo:
+        for name in re.findall(r'\b(\w+)\(',bodies[todo.pop()]):
+            if name in bodies and name not in needed:
+                needed.add(name)
+                todo.append(name)
+    return decl.sub(lambda m: m[0] if m[1] in needed else '',program)
 
 def test():
     program = join(True)
@@ -98,6 +109,9 @@ def main():
     if mode=='replay':
         print(test())
         return
+    if mode=='sample':
+        print(sampled(modules,work,run,False))
+        return
     args = stock()
     lean = build()
     if mode=='integrate':
@@ -137,12 +151,13 @@ def main():
     if mode=='wasm':
         print(result, lean, count)
         return
+    sample = sampled(modules,work,run,mode=='audit')
     refused = faults()
     mixed = integrate(work,run)
-    evidence = dict(hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),
+    evidence = dict(kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,
                     commands=records)
-    print(evidence)
+    print({k:v for k,v in evidence.items() if k!='commands'})
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 if __name__=='__main__': main()

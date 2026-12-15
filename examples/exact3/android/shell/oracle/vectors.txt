@@ -1360,6 +1360,104 @@ pub fn test_ash_links() -> bool:
 	if ash_fit(slot: 3, spare: 1)!=3: return false
 	if ash_fit(slot: 3, spare: 2)!=3: return false
 	return true
+pub fn test_ash_contacts() -> bool:
+	var t: FixedArray[i32, 193]=fixed_new()
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 4, code: 4, phase: 0, repeats: 0, spare: 64)!=1 or t[0]!=1: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 4, code: 4, focused: true)!=true: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 4, code: 4, phase: 0, repeats: 1, spare: 62)!=3 or t[0]!=1: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 4, code: 4, focused: true)!=true: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 4, code: 9, phase: 0, repeats: 0, spare: 62)!=0 or t[0]!=1: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 4, code: 9, focused: true)!=false: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 0, code: 4, phase: 0, repeats: 0, spare: 62)!=1 or t[0]!=2: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 0, code: 4, focused: true)!=true: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 0, code: 9, phase: 0, repeats: -1, spare: 60)!=1 or t[0]!=3: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 0, code: 9, focused: true)!=true: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 2, scan: 4, code: 4, phase: 0, repeats: 0, spare: 58)!=1 or t[0]!=4: return false
+	if ash_held(t: t.as_slice(), device: 2, scan: 4, code: 4, focused: true)!=true: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 4, code: 9, phase: 2, repeats: 0, spare: 56)!=0 or t[0]!=4: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 4, code: 9, focused: true)!=false: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 4, code: 4, phase: 2, repeats: 0, spare: 56)!=2 or t[0]!=3: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 4, code: 4, focused: true)!=false: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 0, code: 4, phase: 3, repeats: 0, spare: 56)!=2 or t[0]!=2: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 0, code: 4, focused: true)!=false: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 0, code: 9, phase: 1, repeats: 0, spare: 56)!=0 or t[0]!=2: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 0, code: 9, focused: true)!=true: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 2, scan: 4, code: 4, phase: 0, repeats: 0, spare: 56)!=3 or t[0]!=2: return false
+	if ash_held(t: t.as_slice(), device: 2, scan: 4, code: 4, focused: true)!=true: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 2, scan: 4, code: 4, phase: 2, repeats: 0, spare: 56)!=2 or t[0]!=1: return false
+	if ash_held(t: t.as_slice(), device: 2, scan: 4, code: 4, focused: true)!=false: return false
+	if ash_press(edit t: t.as_mut_slice(), device: -1, scan: -4, code: -5, phase: 0, repeats: 1, spare: 56)!=0 or t[0]!=1: return false
+	if ash_held(t: t.as_slice(), device: -1, scan: -4, code: -5, focused: true)!=false: return false
+	if ash_press(edit t: t.as_mut_slice(), device: -1, scan: -4, code: -5, phase: 0, repeats: 0, spare: 56)!=1 or t[0]!=2: return false
+	if ash_held(t: t.as_slice(), device: -1, scan: -4, code: -5, focused: true)!=true: return false
+	if ash_press(edit t: t.as_mut_slice(), device: -1, scan: -4, code: -5, phase: 3, repeats: 1, spare: 54)!=2 or t[0]!=1: return false
+	if ash_held(t: t.as_slice(), device: -1, scan: -4, code: -5, focused: true)!=false: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 0, code: 9, phase: 2, repeats: 0, spare: 54)!=2 or t[0]!=0: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 0, code: 9, focused: true)!=false: return false
+	return true
+pub fn test_ash_tokens() -> bool:
+	var table: FixedArray[i64, 8]=fixed_new()
+	if ash_index(edit tokens: table.as_mut_slice(), count: 0, token: 1, remove: false)!=0: return false
+	if table[0]!=1: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 1, token: 2, remove: false)!=2: return false
+	if table[0]!=1: return false
+	if table[1]!=2: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 2, token: 3, remove: false)!=4: return false
+	if table[0]!=1: return false
+	if table[1]!=2: return false
+	if table[2]!=3: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 3, token: 4, remove: false)!=6: return false
+	if table[0]!=1: return false
+	if table[1]!=2: return false
+	if table[2]!=3: return false
+	if table[3]!=4: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 4, token: -1, remove: false)!=0: return false
+	if table[0]!=-1: return false
+	if table[1]!=1: return false
+	if table[2]!=2: return false
+	if table[3]!=3: return false
+	if table[4]!=4: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 5, token: 0, remove: false)!=2: return false
+	if table[0]!=-1: return false
+	if table[1]!=0: return false
+	if table[2]!=1: return false
+	if table[3]!=2: return false
+	if table[4]!=3: return false
+	if table[5]!=4: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 6, token: 2, remove: false)!=7: return false
+	if table[0]!=-1: return false
+	if table[1]!=0: return false
+	if table[2]!=1: return false
+	if table[3]!=2: return false
+	if table[4]!=3: return false
+	if table[5]!=4: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 6, token: 4, remove: true)!=11: return false
+	if table[0]!=-1: return false
+	if table[1]!=0: return false
+	if table[2]!=1: return false
+	if table[3]!=2: return false
+	if table[4]!=3: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 5, token: -1, remove: true)!=1: return false
+	if table[0]!=0: return false
+	if table[1]!=1: return false
+	if table[2]!=2: return false
+	if table[3]!=3: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 4, token: 9, remove: true)!=8: return false
+	if table[0]!=0: return false
+	if table[1]!=1: return false
+	if table[2]!=2: return false
+	if table[3]!=3: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 4, token: 0, remove: true)!=1: return false
+	if table[0]!=1: return false
+	if table[1]!=2: return false
+	if table[2]!=3: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 3, token: 2, remove: true)!=3: return false
+	if table[0]!=1: return false
+	if table[1]!=3: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 2, token: 1, remove: true)!=1: return false
+	if table[0]!=3: return false
+	if ash_index(edit tokens: table.as_mut_slice(), count: 1, token: 3, remove: true)!=1: return false
+	return true
 pub fn test_ash_message() -> bool:
 	var line: FixedArray[u8, 80]=fixed_new()
 	if ash_message(thermal: false, bits: 0x0000000000000000, edit dest: line.as_mut_slice())!=48: return false

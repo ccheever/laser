@@ -2,6 +2,9 @@
 set -eu
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+if [ -z "${RUST_TREE:-}" ] && [ -n "${LANE_ROOT:-}" ]; then
+    export RUST_TREE="$LANE_ROOT/rust"
+fi
 export PYTHONDONTWRITEBYTECODE=1
 export TMPDIR="$CARGO_TARGET_DIR/ash-tmp"
 mkdir -p "$TMPDIR"

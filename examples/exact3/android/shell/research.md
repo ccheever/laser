@@ -119,3 +119,29 @@ registration, signal and pipe fixtures. No platform adapter is claimed.
 The platform mutation at the 500 ms threshold is equivalent for every
 delay, including an injected value exactly at the boundary. Both paths
 write 1000 ms there. See mutation-survivors.tsv.
+
+## Contact and holder indices
+
+Each key reservation uses a triple of signed words for device, scan and
+key code. A scan of zero selects logical key identity. Deletion moves
+the last occupied triple into the hole. The bounded 193-word loan avoids
+allocating a hash table, at the cost of linear search and copying a
+larger block on shared writes. The private Rust oracle checks both the
+post result and the held state. The holder table uses lower bound on
+signed tokens. Host vector slots store WindowId and extent. Insertion
+and removal can move the tail. A separate BTreeMap comparison checks
+replacement, signed order and holes. K sorts and searches the tokens.
+
+Batch planning borrows up to 32 pending actions. K credits all merges,
+then gives first moves priority over optional history. The original
+three test-only faults select matching faulty policies. The published
+queue changes only after successful planning. The host still iterates
+samples, lends payloads and retains settled records. Taking a mutable
+subloan requires take_mut rather than take. The first form I tried
+caused LSR0105 and cascading LSR1003 diagnostics.
+
+The first build after restricting the boundary macro to Android failed
+with “cannot find macro boundary in this scope” in the unmodified
+handler tests. The macro is needed in test builds too. The host macro
+keeps the registration signatures in Rust. Its public table and hash
+are materialized from K in scratch.

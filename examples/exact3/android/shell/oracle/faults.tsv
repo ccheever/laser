@@ -62,3 +62,12 @@ platform	q[0]=1000	q[0]=1001
 platform	if op==3 and ok	if op==3 or ok
 platform	if op==9: next=10	if op==9: next=0
 platform	dest[size-1]=10	dest[size-1]=13
+contacts	scan!=0 or	scan==0 or
+contacts	if not focused	if focused
+contacts	if add+2>=t.len	if add+2>t.len
+contacts	if tokens[mid]<token	if tokens[mid]<=token
+contacts	tokens[i]=tokens[i+1]	tokens[i]=tokens[i]
+planning	id>=32	id>=31
+planning	slots[i]==3	slots[i]==2
+planning	action==0	action==1
+planning	if fitted==4	if fitted==3

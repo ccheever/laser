@@ -1,6 +1,6 @@
 """Assemble an isolated Cargo workspace. No writes through symlinks to the pin."""
 from pathlib import Path
-import os, shutil, re
+import os, shutil, re, fcntl
 
 def replace(text, start, end, body):
     lo = text.index(start)
@@ -20,7 +20,20 @@ def prepare(work,run):
     abi = shell/'ash'
     abi.mkdir()
     (abi/'Cargo.toml').write_text('[package]\nname="ash-shell-abi"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
-    (abi/'lib.rs').write_text((work/'abi/shell.rs').read_text())
+    # Record the first actual call of each generated binding per test process.
+    # Constants compiled outside this crate are deliberately excluded.
+    def mark(m):
+        return m[0]+"""
+    static FIRST: std::sync::Once = std::sync::Once::new();
+    FIRST.call_once(|| {
+        use std::io::Write;
+        let path=std::env::var_os("ASH_CALLS").unwrap();
+        std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap()
+            .write_all(b"NAME\\n").unwrap();
+    });
+""".replace('NAME',m[1])
+    bindings = (work/'abi/shell.rs').read_text()
+    (abi/'lib.rs').write_text(re.sub(r'(?m)^pub fn (ash_\w+)\(.*\{',mark,bindings))
     shutil.copy(work/'libash.a',abi)
     (abi/'build.rs').write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
@@ -55,15 +68,26 @@ def prepare(work,run):
     return dest/'game'
 
 def integrate(work, run):
+    with (work.parent/'overlay.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        return check_overlay(work,run)
+
+def check_overlay(work,run):
     game = prepare(work,run)
-    counts = {}
+    counts, calls = {}, {}
     for name in ['exact-android-shell','exact-game-android']:
+        trace = work/(name+'.calls')
+        os.environ['ASH_CALLS']=str(trace)
         data = run('cargo','test','--offline','--locked','--no-fail-fast','-p',name,
                    '--','--test-threads=2',cwd=game)
         (work/(name+'.log')).write_text(data)
         counts[name] = sum(map(int,re.findall(r'test result: ok\. (\d+) passed',data)))
-        assert counts[name]>0
-    return counts
+        minimum = {'exact-android-shell':242,'exact-game-android':80}
+        assert counts[name]>=minimum[name], counts
+        calls[name] = sorted(set(trace.read_text().splitlines()))
+        assert calls[name], name
+    del os.environ['ASH_CALLS']
+    return {'passed':counts,'runtime_calls':calls}
 
 def patch_input(src,adapter):
     path=src/'input.rs'
@@ -76,9 +100,17 @@ def patch_input(src,adapter):
     s=replace(s,'#[derive(Clone, Debug, Default)]\npub struct PadReservations','#[derive(Clone, Default)]\npub(crate) struct Inputs',(adapter/'input.rs').read_text())
     s=replace(s,'        INPUT_CAPACITY\n            .saturating_sub','    /// Fits a move',
               '        ash::ash_spare(self.len() as u32,self.held_pointers as u32,self.keys.len() as u32,self.pads.count() as u32).unwrap() as usize\n    }\n')
-    s=replace(s,'        match sample.phase {\n            Phase::Down if held ==','        self.push(Input::Key(sample));','''        match ash::ash_key(sample.phase as u32,held.is_some(),held==Some(sample.code),sample.repeat_count,self.spare() as u32).unwrap() {
-            1=>{ Arc::make_mut(&mut self.keys).insert(contact,sample.code); }
-            2=>{ Arc::make_mut(&mut self.keys).remove(&contact); }
+    s=replace(s,'    // Reserve releases for held contacts','    fn spare(', '')
+    s=s.replace('HashMap, ','').replace('Arc<HashMap<KeyContact, i32>>','Arc<Keys>')
+    s=replace(s,'#[derive(Clone, Copy, Hash, PartialEq, Eq)]\nenum KeyContact','// Android\'s motion dispatcher',(adapter/'contacts.rs').read_text())
+    s=replace(s,'        self.focused && self.keys.get','    fn post_key','''        ash::ash_held(&self.keys.0,sample.device,sample.scan_code,sample.code,self.focused).unwrap()
+    }
+
+''')
+    s=replace(s,'        let contact = KeyContact::from(sample);','        self.push(Input::Key(sample));','''        let spare=self.spare() as u32;
+        match ash::ash_press(&mut Arc::make_mut(&mut self.keys).0,sample.device,sample.scan_code,sample.code,
+                             sample.phase as u32,sample.repeat_count,spare).unwrap() {
+            1|2=>{},
             3=>return Repeat,
             _=>return Refused,
         }
@@ -115,12 +147,14 @@ def patch_boundary(src,adapter,work,run):
     path=src/'boundary.rs'
     data=replace(path.read_text(),'macro_rules! table {','// The Android library',table)
     data=replace(data,'const fn hash_field','pub(crate) mod handlers;', '')
-    path.write_text(data)
+    path.write_text(data.replace('macro_rules! boundary {', '#[cfg(any(test, target_os = "android"))]\nmacro_rules! boundary {'))
     path=src/'android/events.rs'
     data=replace(path.read_text(),'macro_rules! decode_key {','#[cfg(test)]\npub(crate) use',(adapter/'events.rs').read_text())
     path.write_text(data)
     path=src/'boundary/handlers.rs'
     data=path.read_text().replace('super::BOUNDARY_FINGERPRINT','ash::ash_fingerprint().unwrap()')
+    data=data.replace('use std::collections::BTreeMap;', (adapter/'holders.rs').read_text())
+    data=data.replace('BTreeMap<i64, Holder>', 'Holders').replace('BTreeMap::new()', 'Holders::default()')
     data=data.replace('open || !self.holders.is_empty()', 'ash::ash_retain(open,self.holders.len() as u64).unwrap()')
     data=replace(data,'        let refusal = match (u32::try_from(width)','        if let Some(refusal)', '''        let refusal=match ash::ash_change(width,height).unwrap() {
             0=>{holder.extent=[width as u32,height as u32];None}
@@ -216,6 +250,26 @@ def patch_moves(src,adapter):
         slot(ash::ash_move_slot(sample.at_ns<old.at_ns,sample==old,kept.is_some(),
             farther_f64(self.anchors[id],candidate.points_f64(),sample.points_f64())).unwrap())
     }
+''')
+    s=replace(s,'            let bit = 1 << id;', '            if self.held_pointer(id).is_none()', '''            let next=ash::ash_new_pointer(seen,sample.id).unwrap();
+            if next==0 {continue}
+            seen=next;
+''')
+    s=replace(s,'        // Contacts that merge free','        Posted::Queued\n    }', '''        let mut codes=[0u32;POINTER_IDS];
+        for (code,(_,_,action)) in codes.iter_mut().zip(&planned) { *code=*action as u32; }
+        #[cfg(test)]
+        let seed=match self.move_seed {
+            Some(MoveSeed::RefuseFullReturn)=>1,Some(MoveSeed::NoMergeCredit)=>2,
+            Some(MoveSeed::BatchOrder)=>3,None=>0
+        };
+        #[cfg(not(test))]
+        let seed=0;
+        if !ash::ash_plan(&mut codes[..planned.len()],self.spare() as u32,seed).unwrap() {
+            return Posted::Refused
+        }
+        for ((id,sample,_),code) in planned.into_iter().zip(codes) {
+            self.record_move(id,sample,slot(code).unwrap());
+        }
 ''')
     s=s.replace('self.moves.link_slots','self.moves.links[2] as usize')
     s=replace(s,'        if !self.projectable(sample) {\n            let (Phase::Up', '                self.pointers[id] = Some(sample);', '''        let action=ash::ash_pointer(sample.phase as u32,held.is_some(),self.projectable(sample),canceled,self.spare() as u32).unwrap();

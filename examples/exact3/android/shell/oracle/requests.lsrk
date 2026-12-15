@@ -272,3 +272,34 @@ pub fn test_ash_thermal() -> bool:
 	if ash_thermal(phase: 2, attempt: 0, closed: false, status: -1, changed: false, supplied: false, accepted: true)!=4: return false
 	if ash_thermal(phase: 3, attempt: 0, closed: false, status: 7, changed: false, supplied: true, accepted: false)!=5: return false
 	return ash_thermal(phase: 3, attempt: 0, closed: false, status: 7, changed: false, supplied: false, accepted: true)==0
+
+pub fn test_ash_capacity() -> bool:
+	var t: FixedArray[i32, 4]=fixed_new()
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 0, code: 1, phase: 0, repeats: 0, spare: 2)!=1: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 2, scan: 1, code: 1, phase: 0, repeats: 0, spare: 2)!=0: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 0, code: 1, focused: false): return false
+	var table: FixedArray[i64, 1]=fixed_new()
+	if ash_index(edit tokens: table.as_mut_slice(), count: 1, token: 1, remove: false)!=0xffffffffffffffff: return false
+	return table[0]==0 and t[0]==1
+
+pub fn test_ash_planning() -> bool:
+	if ash_new_pointer(seen: 0, id: -1)!=0 or ash_new_pointer(seen: 0, id: 32)!=0: return false
+	if ash_new_pointer(seen: 0, id: 0)!=1 or ash_new_pointer(seen: 1, id: 0)!=0: return false
+	if ash_new_pointer(seen: 1, id: 31)!=0x80000001: return false
+	var q: FixedArray[u32, 33]=fixed_new()
+	if ash_plan(edit slots: q.as_mut_slice(), spare: 64, seed: 0): return false
+	if ash_plan(edit slots: q.as_mut_slice().take_mut(0), spare: 0, seed: 0): return false
+	if not ash_plan(edit slots: q.as_mut_slice().take_mut(32), spare: 32, seed: 0): return false
+	if ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 1, seed: 0): return false
+	q[0]=1
+	if ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 1, seed: 3): return false
+	if not ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 1, seed: 0): return false
+	if q[0]!=2 or q[1]!=0: return false
+	q[0]=3
+	q[1]=1
+	if not ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 0, seed: 0): return false
+	if q[0]!=3 or q[1]!=1: return false
+	if not ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 0, seed: 2): return false
+	if q[0]!=3 or q[1]!=2: return false
+	q[0]=1
+	return not ash_plan(edit slots: q.as_mut_slice().take_mut(1), spare: 0, seed: 1)

@@ -1,3 +1,4 @@
+mod contacts;
 mod moves;
 mod windows;
 use exact_android_shell::{Input, KeySample, PadAxisSample, PadButtonSample, Phase};
@@ -16,4 +17,5 @@ fn main() {
     events::emit();
     windows::emit();
     moves::emit();
+    contacts::emit();
 }
