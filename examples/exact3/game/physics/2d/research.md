@@ -267,3 +267,16 @@ early exit and exposed a positive-zero floor in the Rust single-coordinate
 solve. The correction is local to that operation. The harness now includes
 these inputs and applies an independent skipped-call control to every
 ABI entry.
+
+On the new pin the 74 operations account for 2,091 vectors, including 266
+scalar row transitions. All passed the three K builds and wasm. The
+native ABI comparison rejected all 74 skipped entries, and the three
+builds rejected 101 isolated faults. Both targets have 885 Lean approvals
+and 264 residual checks. Five of the 262 platform log2 inputs differed
+from libm by one ULP on this host. No generated parser or byte decoder
+is part of this claim.
+
+The [new paired samples](oracle/bench.txt) for the same square workload
+give medians of 8.308 ms Rust, 8.803 ms K and 8.275 ms Rust repeat. The
+combined high water mark is 11,968 KiB. The measurement covers shape
+validation only. Other workloads were active on this shared machine.
