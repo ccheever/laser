@@ -626,3 +626,14 @@ fn test_ce_lifecycle_request_storage() -> bool:
 	if ce_lifecycle_request(q:q.as_slice(),op:16)!=0: return false
 	q[0]=2
 	return ce_lifecycle_request(q:q.as_slice(),op:1)==0
+
+@export_abi
+fn test_ce_engine_detail_limit() -> bool:
+	if ce_detail_size(first:0,last:0)!=0: return false
+	if ce_detail_size(first:4294967293,last:0)!=4294967293: return false
+	if ce_detail_size(first:0,last:4294967293)!=4294967293: return false
+	if ce_detail_size(first:4294967292,last:1)!=4294967293: return false
+	if ce_detail_size(first:4294967292,last:2)!=4294967295: return false
+	if ce_detail_size(first:4294967294,last:0)!=4294967295: return false
+	if ce_detail_size(first:1,last:4294967294)!=4294967295: return false
+	return ce_detail_size(first:4294967295,last:4294967295)==4294967295

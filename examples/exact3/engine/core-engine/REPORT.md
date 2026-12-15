@@ -744,3 +744,14 @@ with 403 approvals and 360 residuals. Ten tests passed on each native
 arm and Wasm and all ten mutations failed value tests. See
 engine/oracle/pairs-comparison.json. The 111-input graph contains
 a single copy of SceneWindow. Combined verification is pending.
+
+## Diagnostic lengths
+
+Two of the 40 sampled product faults survived at 3094322dc. Both
+changed >= to > in the same expression on line 55. Equality on the
+first length was already caught by the second check. Equality on the
+second length could expose SC_SHORT as a valid required size. The
+new ce_detail_size uses schema sc_fits and tests the combined limit
+directly without a four-gigabyte allocation. All 50 engine tests
+passed per arm and Wasm. Both targeted mutations were rejected. See
+engine/oracle/capacity-comparison.json. A new random sample is pending.

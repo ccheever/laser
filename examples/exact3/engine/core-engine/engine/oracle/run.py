@@ -123,6 +123,8 @@ fn test_ce_life_read_effects() -> bool:
 
 def mutations():
     return [
+        ('reserved detail extent', 'size>=SC_SHORT-pos: return false', 'size>SC_SHORT-pos: return false'),
+        ('missing detail', 'if not sc_fits(pos:first,limit:SC_NONE,size:last)', 'if sc_fits(pos:first,limit:SC_NONE,size:last)'),
         ('request extent', 'or op>15: return 0', 'or op>16: return 0'),
         ('passive deadline', 'if q[0]==0 or op>=14:', 'if q[0]==0 or op>=15:'),
         ('scoped sample', 'if op<=5: return 2 // drain', 'if op<5: return 2 // drain'),

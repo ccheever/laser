@@ -355,7 +355,7 @@ mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 4,019 lines of lead oracle code, 3,789 lines under
+Scaffolding includes 4,019 lines of lead oracle code, 3,802 lines under
 engine/oracle and 2,526 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 

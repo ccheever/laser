@@ -51,9 +51,13 @@ fn ce_product_selection(custom, routes, linked: bool) -> u32:
 
 // A short loan receives no prefix. Return the required UTF-8 length,
 // reserving SC_NONE for an invalid selector, text or extent.
+fn ce_detail_size(first, last: u32) -> u32:
+	if not sc_fits(pos:first,limit:SC_NONE,size:last): return SC_NONE
+	return first+last
+
 fn ce_detail_bytes(first, last: Slice[u8], edit dst: Slice[u8]) -> u32:
-	if first.len>=SC_SHORT or last.len>=SC_SHORT-first.len: return SC_NONE
-	let n=first.len+last.len
+	let n=ce_detail_size(first:first.len,last:last.len)
+	if n==SC_NONE: return SC_NONE
 	if n>dst.len: return n
 	let at=sc_copy(edit dst:,pos:0,s:first)
 	return sc_copy(edit dst:,pos:at,s:last)
