@@ -86,3 +86,23 @@ font empty | tag>=25 and end==0 | tag==24 and end==0
 font range | a+b<=65535 | a+b<=65536
 font output | if dst.len<3 or stack | if dst.len<2 or stack
 font stack | stack.len/4<n | stack.len/3<n
+# 9 10
+compare width | if n>4096: n=4096 | if n>4096: n=4095
+different | if value[offset+i]!=previous[offset+i] | if value[offset+i]==previous[offset+i]
+equal | if end==value.len: return 4294967296 | if end!=value.len: return 4294967296
+comparison position | if offset>value.len | if offset>=value.len+1+1
+comparison shape | if previous.len!=value.len | if previous.len==value.len
+character boundary | while n>0 and (as_u32(value[start+n])&192)==128 | while n>0 and (as_u32(value[start+n])&192)==127
+utf8 | if as_u32(step)==4294967295: return 3 | if as_u32(step)==4294967295: return 2
+summary size | (lo+1)*2 | lo*2
+copy capacity | if part.len<n | if part.len+1<n
+copy bytes | part[i]=byte | part[i]=0
+line end | if byte==10: | if byte==13:
+sorted counts | if key<length | if key>length
+count | hist[at+1]=hist[at+1]+1 | hist[at+1]=hist[at+1]+2
+line length | else: length+=1 | else: length+=2
+line scalar | if (as_u32(byte)&192)==128 | if (as_u32(byte)&192)==127
+word gaps | if inside==0 and collapsed!=0 | if inside==0
+spaces | byte==13 or byte==32 | byte==13 or byte==33
+last line | if end==value.len: count | if end!=value.len: count
+compaction | state[5]=state[5]+128 | state[5]=state[5]+127

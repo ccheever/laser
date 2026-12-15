@@ -56,6 +56,23 @@ save("leaf.rs",substitute(leaf,"    fn natural_block_is_final","    fn measure("
     }
 """))
 save("math.rs",substitute(source("math.rs"),"pub fn eval_font_ops(","impl MathTable", (adapter/"font.rs").read_text().replace("pub fn","fn")+"\n"+(adapter/"eval.rs").read_text()))
+text=substitute(source("text_edit.rs"),"struct TextCopy {","impl TextEdit {",(adapter/"text.rs").read_text())
+text=text.replace("use alloc::collections::BTreeMap;","").replace("use exact_core::layout_seam::Collapsed;","")
+text=substitute(text,"                let start = edit.compared;","            let copy = match TextCopy::new", """
+                let outcome = cl_abi::cl_compare_edit(value.as_bytes(),old.as_bytes(),edit.compared as u32).unwrap();
+                edit.compared=outcome as u32 as usize;
+                match outcome >> 32 {
+                    0 => return Ok(Poll::Pending),
+                    1 => {
+                        *pending=None;
+                        return Ok(Poll::Ready(None));
+                    }
+                    2 => (),
+                    _ => unreachable!()
+                }
+            }
+""")
+save("text_edit.rs",text)
 for name in ["engine/core-layout","engine/core-plan"]:
     for path in (rust/name/"tests").rglob("*"):
         if path.is_file():

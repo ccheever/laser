@@ -14,7 +14,7 @@ engine/core-layout/src/state.rs,202,src,untouched,0,,Rust owns all behavior
 engine/core-layout/src/table.rs,1314,src,partial,2,table.lsrk,Sparse group spans and line placement. Rust owns DOM and solver.
 engine/core-layout/src/templates.rs,100,src,partial,2,templates.lsrk types.lsrk,Breadth and repeat resolution. Rust owns installation and map.
 engine/core-layout/src/terminal.rs,278,src,partial,2,terminal.lsrk,Style snapping and kind mapping. Rust owns wrapping and dispatch.
-engine/core-layout/src/text_edit.rs,310,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/text_edit.rs,310,src,partial,2,text_edit.lsrk,"Long comparison and copy, UTF-8 histogram and compaction. Rust owns allocation, guards, short edits and retirement."
 engine/core-layout/src/text_edit/tests.rs,486,test,untouched,0,,Rust oracle
 engine/core-layout/src/undo.rs,86,src,untouched,0,,Rust owns all behavior
 engine/core-layout/src/unmount.rs,160,src,untouched,0,,Rust owns all behavior

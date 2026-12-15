@@ -24,6 +24,8 @@ fn cl_replay(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	if op==8:
 		var stack: FixedArray[u32, 256]=fixed_new()
 		return cl_eval_font_ops(src:, edit stack: stack.as_mut_slice(), edit dst:)
+	if op==9: return cl_copy_trace(src:, edit dst:)
+	if op==10: return cl_compare_trace(src:, edit dst:)
 	return 99
 
 fn cl_case(data: Slice[u8]) -> bool:

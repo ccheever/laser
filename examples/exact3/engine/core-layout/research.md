@@ -96,3 +96,29 @@ calculation interning, mutable environments and dynamic resolver remain Rust.
 [inferred] The explicit evaluation stack avoids recursion and preserves
 the order of observable reads. Keep it pending evidence for a verified
 recursive operation. No new language change proposed.
+
+## Incremental text
+
+[observed] K compares up to 4,096 bytes per poll, floors the copy end
+to a character boundary, validates non-ASCII with base snapshot 003,
+and owns the sorted (line length, count) histogram, collapsed word
+spacing and 128-entry compact cursor. Inputs include a Japanese CRLF
+boundary, the 512-row caption, 175 distinct line lengths, nonbreaking
+space, equal repeated text and edits on both sides of byte 4,096.
+The adapter retains pointer and call identity guards, short-string fast
+path, allocation, Rust String and Rc publication, grid measurement and
+retirement. A new copy takes 24 cursor bytes, a 4 KiB transfer buffer and,
+for n bytes of grid input, eight bytes per possible distinct length
+including zero. At 1 MiB the histogram loan is 11,592 bytes, before final
+typed pairs. Rust grows a BTreeMap. Sorted insertion can be quadratic in
+the number of distinct lengths. No measurement establishes parity.
+
+[observed] An initial UTF-8 mutant deleted invalid-byte handling. It
+stalled on the same invalid byte. Both native test processes were
+stopped. The retained mutant changes the error class instead. A failed
+loan and invalid UTF-8 must leave the cursor and destination unchanged
+before retry. The scratch test suite also compares every copied byte.
+
+[inferred] A checked cursor and direct block loan work across yields.
+Keep host strings until a shared K session can retain them. Do not add
+syntax for a borrowed view that could survive the loan.

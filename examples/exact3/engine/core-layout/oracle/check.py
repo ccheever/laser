@@ -42,7 +42,7 @@ def join(paths):
     return "\n".join((root/p).read_text() for p in paths)
 
 
-production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk"])
+production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/003/text.lsrk","text_edit.lsrk"])
 (work/"cl.lsrk").write_text(production)
 proof = {}
 for target in ("native64", "wasm32"):
@@ -69,7 +69,7 @@ pub fn reference(t: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridAutoR
 fixture = (rust/crate/"tests/generated/mod.rs").read_text()
 columns = re.search(r'let columns = (\[Track::Size.*?\]);', fixture)[1]
 (src/"bin").mkdir(exist_ok=True)
-put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::scroll;pub use inline::font_index;\n")
+put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::scroll;pub use inline::font_index;pub use text_edit::{copy_trace,comparison};\n")
 put(src/"table.rs",(original/"table.rs").read_text()+"\n"+join(["oracle/table.rs"]))
 for module in ["inline","leaf","modal","terminal"]:
     name=module+".rs"
@@ -77,6 +77,7 @@ for module in ["inline","leaf","modal","terminal"]:
     if module=="terminal":
         access=join(["oracle/adapter/terminal.rs"]).split("pub(crate) fn quantize")[0]+access
     put(src/name,(original/name).read_text()+"\n"+access)
+put(src/"text_edit.rs",(original/"text_edit.rs").read_text()+"\n"+join(["oracle/text.rs"]))
 sparse = (rust/crate/"tests/table_sparse_grid.rs").read_text()
 cells = re.findall(r"let td\d = add_cell\(t, r(\d), (.*?), (.*?)\)\?;",sparse)
 assert len(cells)==6 and sparse.count("for _ in 0..200")==2
@@ -84,7 +85,7 @@ def span(v):
     return 1 if v=="None" else int(v[5:-1])
 put(src/"bin/sparse.in", str([4]+[x for r,c,h in cells for x in [int(r),span(c),span(h)]]))
 put(src/"bin/columns.in",columns)
-put(src/"bin/record.rs",join(["oracle/record.rs","oracle/geometry.rs","oracle/math.rs","oracle/adapter/font.rs","oracle/adapter/tracks.rs"])+
+put(src/"bin/record.rs",join(["oracle/record.rs","oracle/geometry.rs","oracle/math.rs","oracle/text_cases.rs","oracle/adapter/font.rs","oracle/adapter/tracks.rs"])+
     "\nuse exact_layout::{GridAutoRepeat,AuthoredPercentage};\n")
 run("cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
     "--","--extern","cl_abi="+str(abi/"libcl_abi.rlib"),cwd=ref)
@@ -96,7 +97,7 @@ vectors = run(exe)
 (work/"vectors.txt").write_text(vectors)
 if (root/"oracle/vectors.txt").read_text()!=vectors:
     raise SystemExit("oracle changed, inspect $work/vectors.txt")
-suite=production+"\n"+join(["oracle/replay.lsrk"])
+suite=production+"\n"+join(["oracle/text_replay.lsrk","oracle/replay.lsrk"])
 common=suite
 cases=collections.defaultdict(list)
 counts=collections.Counter()
