@@ -1,5 +1,6 @@
 // Inputs come from probes. Only the unchanged debug library produces oracle answers.
 use exact_gpu_device::*;
+mod boundary;
 use std::io::{BufWriter, Read, Write};
 fn u(b: &[u8], i: usize) -> u32 {
     u32::from_le_bytes(b[i..i + 4].try_into().unwrap())
@@ -82,7 +83,7 @@ fn life(b: &[u8]) -> Vec<u8> {
     }
     out
 }
-fn validate_trace(b: &[u8]) -> Vec<u8> {
+fn validate_trace(b: &[u8],native:bool) -> Vec<u8> {
     let mut t = ResourceTable::new(u(b, 0), Capabilities(u(b, 4)));
     if u(b, 8) != 0 {
         t = t.with_adapter(AdapterIdentity {
@@ -103,8 +104,8 @@ fn validate_trace(b: &[u8]) -> Vec<u8> {
         let end = p + 4 + u(b, p) as usize;
         let f = decode(&b[p + 4..end]).unwrap();
         p = end;
-        let a = validate(&f, &t);
-        let whole = validate_whole(&f, &t);
+        let a = if native {validate_native(&f,&t,|_,_|Ok(()))} else {validate(&f, &t)};
+        let whole = if native {validate_native_whole(&f,&t,|_,_|Ok(()))}else{validate_whole(&f, &t)};
         assert_eq!(a, whole);
         assert_eq!(
             whole.as_ref().map(|d| d.entries_kept()).unwrap_or_default(),
@@ -133,7 +134,7 @@ fn main() {
     let mut index =
         BufWriter::new(std::fs::File::create(concat!(env!("S"), "/cases.tsv")).unwrap());
     let mut seen = std::collections::HashMap::new();
-    let mut totals = [0; 6];
+    let mut totals = [0; 8];
     let mut emit = |kind: u8, name: &str, b: Vec<u8>| {
         let next = seen.len();
         let k = (kind, b);
@@ -162,7 +163,7 @@ fn main() {
                     Err(e) => e.0.as_bytes().to_vec(),
                 }
             }
-            3 => validate_trace(b),
+            3|7 => validate_trace(b,kind==7),
             4 => life(b),
             5 => {
                 use Format::*;
@@ -279,5 +280,6 @@ fn main() {
         }
         emit(3, "random_write", b);
     }
+    boundary::cases(&mut emit);
     println!("distinct vectors by kind {totals:?}");
 }
