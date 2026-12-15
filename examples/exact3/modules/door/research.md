@@ -682,3 +682,28 @@ remaining edits have individual explanations in mutation-survivors.tsv.
 The samples count compilation and execution failures. The 41 directed
 edits have a separate requirement that every changed test completes and
 fails, and its original counterpart completes and passes.
+
+### Final audit comparison
+
+The clean archives of a974a0d403 and 31ef3b48d2 produced identical
+evidence.json on Linux x86-64 with compiler 3214567e and rustc 1.100.1.
+The second archive contains the additional value-versus-name checks.
+The measured counts include 151 cases, 62 traces, 1,843 command steps,
+2,073 vector lines, 2,593 public observations, 15 original door tests,
+4 dependent tests and all 91 individual bypasses. The two predicate
+answers were observed in order on all three runs. The seven benchmark
+pairs and release scaling observations are stored separately. Performance
+on this loaded shared machine varied across runs.
+
+Lean approved 1,323 owner sites and 1,833 schema sites. The previous
+counts were 1,316 and 1,831. The owner now includes the validation
+path writer. It retains 753 runtime checks across the unit. The schema
+retains 879. The origin unit has no sites. The standalone formatter still
+reports eight LEAN_CHECKER_MISMATCH diagnostics with its checks retained.
+
+Both K-only runs passed all 151 replays with RUST_TREE unset. I compared
+the final owner, imported declaration, dependency, portable, stateful
+and replay sources byte for byte with the full run. All matched, and
+all 129 archived inputs retained their hashes and timestamps. The
+offline repository gate passed 22 budget tests, issue formatting and
+2,288 references across 337 LLP documents.
