@@ -6,7 +6,7 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "module_sha256": "3e57a5833d1c627f1185794a36b8562fbe9af968e618d9cb6bcbb5ba8571623e",
-  "tests_sha256": "61d7c2c802ad71941c9e8ce5cb5ff58d983c4dab9bd5ad0e30046a04583b33d3",
+  "tests_sha256": "483a86b374a725c2c8ee56327b01fefd75cae933d1c0abae18ebf311a2d021a2",
   "rungs": {
     "3": {
       "commands": [
