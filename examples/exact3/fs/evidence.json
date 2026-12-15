@@ -1,0 +1,90 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "entry": "./check.sh",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "baseline": {
+    "commands": [
+      "cargo test --offline --locked --release -p exact-fs --message-format=json"
+    ],
+    "passed": 7
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/efs.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/efs.lsrk --lean --release --emit-abi $LANE_ROOT/scratch --static-lib $LANE_ROOT/scratch/libefs.a"
+    ],
+    "approved": 382,
+    "residual": 130
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/fs/oracle/vectors.rs -Ldependency=$LANE_ROOT/scratch/deps --extern exact_fs=$LANE_ROOT/scratch/target/release/build/exact-fs/148cb8d8b85fde77/out/libexact_fs-148cb8d8b85fde77.rlib --extern exact_grants=$LANE_ROOT/scratch/target/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$LANE_ROOT/scratch/target/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib -o $LANE_ROOT/scratch/vectors",
+      "$LANE_ROOT/scratch/vectors",
+      "$LASER test $LANE_ROOT/scratch/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
+    ],
+    "vectors": 232,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 232,
+    "refused": [
+      "operation mask",
+      "second operand",
+      "surrogate",
+      "reopen",
+      "leaf ending",
+      "drive stack",
+      "grant spelling",
+      "prefix count",
+      "normalize parent",
+      "roles",
+      "io category",
+      "quota marker",
+      "guest redaction",
+      "lease validation",
+      "bundle policy",
+      "app root",
+      "grant matching",
+      "rename order"
+    ]
+  },
+  "wasm": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/efs.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/replay.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/efs.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/efs.wasm"
+    ],
+    "approved": 382,
+    "residual": 130,
+    "passed": 232
+  },
+  "integration": {
+    "commands": [
+      "cargo tree --offline --locked -i exact-fs"
+    ],
+    "tree": "exact-fs v0.1.0 ($LANE_ROOT/rust/fs)",
+    "rung3": false
+  },
+  "source_sha256": "7294c9286a61000e9180560794caeef840fec0b926c11541a56fe378b1d8a5c9"
+}
