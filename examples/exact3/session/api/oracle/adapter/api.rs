@@ -224,7 +224,7 @@ fn encode<T>(src: &[u8], outbound: bool) -> io::Result<Vec<u8>> {
         if n == -3 {
             let size = nodes
                 .len()
-                .max(128usize)
+                .max(256usize)
                 .checked_mul(2)
                 .filter(|n| u32::try_from(*n).is_ok())
                 .ok_or_else(|| io::Error::other("session scratch capacity"))?;

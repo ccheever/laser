@@ -160,13 +160,17 @@ def test():
     fcntl.flock(lock, fcntl.LOCK_UN)
     def check_fault(item):
         index,line=item
-        old,new=line.split("\t")
-        assert old in raw,old
+        old,new,*occurrence=line.split("\t")
+        assert occurrence in ([],["last"])
+        # The second empty-digest guard and the hex digit range also
+        # occur earlier in the join. Keep each mutation at its own site.
+        before,match,after=raw.rpartition(old) if occurrence else raw.partition(old)
+        assert match and (not occurrence or old in before),old
         mutant=work/f"mutant_{index:02}.lsrk"
-        mutant.write_text(raw.replace(old,new,1)+vectors)
+        mutant.write_text(before+new+after+vectors)
         output=run(*test_command(laser,mutant),reject=True)
         result=checked_report(mutant,output,section["vectors"],mutant=True)
-        return [old,new,result["failed"]]
+        return [old,new,result["failed"],*occurrence]
     faults=Path("oracle/mutations.tsv").read_text().splitlines()
     jobs=int(os.environ.get("SESSION_MUTATION_JOBS","1"))
     assert jobs in (1,2)
