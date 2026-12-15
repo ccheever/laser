@@ -1,0 +1,55 @@
+pub fn test_gd_every_state_event_pair() -> bool:
+	facets no_gc, fuel
+	for bits in 0..<32:
+		for ev in 0..<12:
+			var l=gd_Life(bits: bits, w: 8, h: 8, scale: 1065353216, generation: 7)
+			if gd_active(life: l)!=(bits==1): return false
+			var legal=(bits&1)!=0
+			if ev==0: legal=not legal
+			if ev>=2 and ev<=9: legal=((bits>>(ev/2))&1)==ev%2
+			if ev==10: legal=bits==1
+			let a=gd_apply(edit life: l, event: ev, width: 16, height: 32, scale: 1073741824)
+			if (a<5)!=legal: return false
+			if not legal and (l.bits!=bits or l.generation!=7 or l.w!=8): return false
+	return true
+
+pub fn test_gd_overlapping_reasons_and_recovery() -> bool:
+	facets no_gc, fuel
+	var l=gd_life(gen: 9)
+	if gd_apply(edit life: l, event: 0, width: 1, height: 1, scale: 1065353216)!=0: return false
+	if gd_apply(edit life: l, event: 4, width: 0, height: 0, scale: 0)!=1: return false
+	if gd_apply(edit life: l, event: 6, width: 0, height: 0, scale: 0)!=1: return false
+	if gd_apply(edit life: l, event: 7, width: 0, height: 0, scale: 0)!=1 or gd_active(life: l): return false
+	if gd_apply(edit life: l, event: 8, width: 0, height: 0, scale: 0)!=3: return false
+	if gd_apply(edit life: l, event: 9, width: 0, height: 0, scale: 0)!=4: return false
+	return l.generation==10 and not gd_active(life: l)
+
+pub fn test_gd_resize_detach() -> bool:
+	facets no_gc, fuel
+	var l=gd_life(gen: 7)
+	if gd_apply(edit life: l, event: 0, width: 8, height: 8, scale: 1065353216)!=0: return false
+	if gd_apply(edit life: l, event: 4, width: 0, height: 0, scale: 0)!=1: return false
+	if gd_apply(edit life: l, event: 6, width: 0, height: 0, scale: 0)!=1: return false
+	if gd_apply(edit life: l, event: 7, width: 0, height: 0, scale: 0)!=1 or gd_active(life: l): return false
+	if gd_apply(edit life: l, event: 5, width: 0, height: 0, scale: 0)!=0 or not gd_active(life: l): return false
+	if gd_apply(edit life: l, event: 2, width: 0, height: 0, scale: 0)!=1: return false
+	if gd_apply(edit life: l, event: 4, width: 0, height: 0, scale: 0)!=1: return false
+	if gd_apply(edit life: l, event: 3, width: 0, height: 0, scale: 0)!=1 or gd_active(life: l): return false
+	if gd_apply(edit life: l, event: 1, width: 16, height: 32, scale: 1073741824)!=1: return false
+	if gd_apply(edit life: l, event: 8, width: 0, height: 0, scale: 0)!=3: return false
+	if gd_apply(edit life: l, event: 9, width: 0, height: 0, scale: 0)!=4 or gd_active(life: l): return false
+	if gd_apply(edit life: l, event: 5, width: 0, height: 0, scale: 0)!=0 or l.w!=16 or l.h!=32 or l.scale!=1073741824: return false
+	if gd_apply(edit life: l, event: 11, width: 0, height: 0, scale: 0)!=1: return false
+	if gd_apply(edit life: l, event: 0, width: 8, height: 8, scale: 1065353216)!=0: return false
+	return l.generation==8 and gd_active(life: l)
+
+pub fn test_gd_rest_retains_resize() -> bool:
+	facets no_gc, fuel
+	var l=gd_life(gen: 3)
+	if gd_apply(edit life: l, event: 0, width: 1, height: 1, scale: 1065353216)!=0: return false
+	if gd_apply(edit life: l, event: 2, width: 0, height: 0, scale: 0)!=1: return false
+	if gd_apply(edit life: l, event: 1, width: 2, height: 2, scale: 1073741824)!=1: return false
+	if gd_apply(edit life: l, event: 10, width: 0, height: 0, scale: 0)!=6: return false
+	if gd_apply(edit life: l, event: 8, width: 0, height: 0, scale: 0)!=3: return false
+	if gd_apply(edit life: l, event: 9, width: 0, height: 0, scale: 0)!=4 or l.bits!=3: return false
+	return gd_apply(edit life: l, event: 3, width: 0, height: 0, scale: 0)==0 and l.w==2 and l.h==2 and l.scale==1073741824
