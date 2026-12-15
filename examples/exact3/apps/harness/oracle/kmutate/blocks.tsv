@@ -1,7 +1,195 @@
 file	line	class	was	became	result	seconds	source
-blocks.lsrk	32	1	end<s.len	true	SURVIVED	31	if end<s.len: next+=1
-blocks.lsrk	96	1	>=	>	refused	19	if col>=cols:
-blocks.lsrk	105	1	!=	==	refused	22	if row!=0:
-blocks.lsrk	108	1	>=	>	refused	14	if i>=s.len: return false
-blocks.lsrk	110	1	!=	==	refused	11	if j!=0:
-blocks.lsrk	166	1	tag==65	false	refused	22	if tag==65:
+blocks.lsrk	8	1	lf	true	SURVIVED	5	if lf:
+blocks.lsrk	8	1	lf	false	refused	6	if lf:
+blocks.lsrk	13	1	true	false	SURVIVED	5	return true
+blocks.lsrk	20	1	<	<=	refused	0	for i in 0..<s.len:
+blocks.lsrk	21	1	!=	==	refused	6	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	!=	==	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	==	!=	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	or	and	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	s[i]!=13 or i+1==s.len or s[i+1]!=10	true	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	s[i]!=13 or i+1==s.len or s[i+1]!=10	false	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	or	and	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	2	+	-	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	2	+	-	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	3	1	0	refused	4	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	3	1	2	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	29	1	a>=z	false	refused	5	if a>=z: return true
+blocks.lsrk	29	1	a>=z	true	refused	6	if a>=z: return true
+blocks.lsrk	29	1	true	false	refused	5	if a>=z: return true
+blocks.lsrk	29	1	>=	>	refused	4	if a>=z: return true
+blocks.lsrk	30	1	true	false	refused	5	return ha_block(edit b:, edit w:, kind: b"text", label: b"", body: s.tail(a).take(z-a), lf: true)
+blocks.lsrk	30	2	-	+	refused	5	return ha_block(edit b:, edit w:, kind: b"text", label: b"", body: s.tail(a).take(z-a), lf: true)
+blocks.lsrk	36	1	<	<=	refused	20	while i<s.len:
+blocks.lsrk	36	1	i<s.len	false	refused	5	while i<s.len:
+blocks.lsrk	41	1	<	<=	SURVIVED	5	if end<s.len: next+=1
+blocks.lsrk	41	1	end<s.len	true	SURVIVED	5	if end<s.len: next+=1
+blocks.lsrk	41	1	end<s.len	false	refused	5	if end<s.len: next+=1
+blocks.lsrk	41	3	1	2	refused	6	if end<s.len: next+=1
+blocks.lsrk	42	1	ha_starts(s:, a:, z:, t: b"```")	true	refused	6	if ha_starts(s:, a:, z:, t: b"```"):
+blocks.lsrk	42	1	ha_starts(s:, a:, z:, t: b"```")	false	refused	5	if ha_starts(s:, a:, z:, t: b"```"):
+blocks.lsrk	44	2	+	-	refused	5	let lang=ha_left(s:, start: a+3, end: z)
+blocks.lsrk	47	1	false	true	refused	5	var closed=false
+blocks.lsrk	48	1	<	<=	refused	20	while next<s.len:
+blocks.lsrk	48	1	next<s.len	false	refused	6	while next<s.len:
+blocks.lsrk	53	1	last<s.len	true	SURVIVED	5	if last<s.len: next+=1
+blocks.lsrk	53	1	last<s.len	false	refused	19	if last<s.len: next+=1
+blocks.lsrk	53	1	<	<=	SURVIVED	5	if last<s.len: next+=1
+blocks.lsrk	53	3	1	0	refused	21	if last<s.len: next+=1
+blocks.lsrk	54	1	ha_starts(s:, a: p, z: last, t: b"```")	false	refused	5	if ha_starts(s:, a: p, z: last, t: b"```"):
+blocks.lsrk	54	1	ha_starts(s:, a: p, z: last, t: b"```")	true	refused	4	if ha_starts(s:, a: p, z: last, t: b"```"):
+blocks.lsrk	56	1	true	false	refused	5	closed=true
+blocks.lsrk	58	1	>	>=	refused	6	if closed or close>body:
+blocks.lsrk	58	1	or	and	refused	5	if closed or close>body:
+blocks.lsrk	58	1	closed or close>body	false	refused	4	if closed or close>body:
+blocks.lsrk	58	1	closed or close>body	true	refused	5	if closed or close>body:
+blocks.lsrk	59	1	close>body	false	refused	6	while close>body:
+blocks.lsrk	59	1	>	>=	refused	5	while close>body:
+blocks.lsrk	60	1	!=	==	refused	6	if s[close-1]!=10: break
+blocks.lsrk	60	1	s[close-1]!=10	true	refused	5	if s[close-1]!=10: break
+blocks.lsrk	60	1	s[close-1]!=10	false	refused	5	if s[close-1]!=10: break
+blocks.lsrk	60	2	-	+	refused	5	if s[close-1]!=10: break
+blocks.lsrk	60	3	10	11	refused	6	if s[close-1]!=10: break
+blocks.lsrk	61	3	1	0	refused	20	close-=1
+blocks.lsrk	62	1	==	!=	refused	6	if close>body and s[close-1]==13: close-=1
+blocks.lsrk	62	1	>	>=	SURVIVED	4	if close>body and s[close-1]==13: close-=1
+blocks.lsrk	62	1	close>body and s[close-1]==13	true	refused	4	if close>body and s[close-1]==13: close-=1
+blocks.lsrk	62	1	close>body and s[close-1]==13	false	refused	6	if close>body and s[close-1]==13: close-=1
+blocks.lsrk	62	1	and	or	refused	5	if close>body and s[close-1]==13: close-=1
+blocks.lsrk	62	2	-	+	refused	6	if close>body and s[close-1]==13: close-=1
+blocks.lsrk	63	1	true	false	SURVIVED	4	let _=ha_block(edit b:, edit w:, kind: b"code", label: s.tail(lang).take(z-lang), body: s.tail(body).take(close-body), lf: true)
+blocks.lsrk	63	2	-	+	refused	5	let _=ha_block(edit b:, edit w:, kind: b"code", label: s.tail(lang).take(z-lang), body: s.tail(body).take(close-body), lf: true)
+blocks.lsrk	63	2	-	+	refused	5	let _=ha_block(edit b:, edit w:, kind: b"code", label: s.tail(lang).take(z-lang), body: s.tail(body).take(close-body), lf: true)
+blocks.lsrk	73	3	0	1	SURVIVED	6	var col: u32=0
+blocks.lsrk	75	1	<	<=	refused	5	while i<s.len:
+blocks.lsrk	75	1	i<s.len	false	refused	6	while i<s.len:
+blocks.lsrk	76	1	==	!=	refused	5	if s[i]==10:
+blocks.lsrk	76	1	s[i]==10	false	refused	4	if s[i]==10:
+blocks.lsrk	76	1	s[i]==10	true	refused	4	if s[i]==10:
+blocks.lsrk	76	3	10	11	refused	5	if s[i]==10:
+blocks.lsrk	77	3	0	1	SURVIVED	4	col=0
+blocks.lsrk	81	1	end>=s.len	false	refused	6	if end>=s.len: return false
+blocks.lsrk	81	1	false	true	refused	4	if end>=s.len: return false
+blocks.lsrk	81	1	end>=s.len	true	refused	5	if end>=s.len: return false
+blocks.lsrk	81	1	>=	>	refused	5	if end>=s.len: return false
+blocks.lsrk	82	3	1	2	SURVIVED	5	col+=1
+blocks.lsrk	83	1	col>cols	true	refused	5	if col>cols: cols=col
+blocks.lsrk	83	1	>	>=	SURVIVED	5	if col>cols: cols=col
+blocks.lsrk	83	1	col>cols	false	refused	5	if col>cols: cols=col
+blocks.lsrk	84	2	+	-	refused	21	i=end+1
+blocks.lsrk	84	3	1	0	refused	20	i=end+1
+blocks.lsrk	87	1	i<s.len	false	refused	4	while i<s.len:
+blocks.lsrk	87	1	<	<=	refused	5	while i<s.len:
+blocks.lsrk	88	1	row!=0	false	refused	5	if row!=0:
+blocks.lsrk	88	1	row!=0	true	refused	5	if row!=0:
+blocks.lsrk	88	1	!=	==	refused	5	if row!=0:
+blocks.lsrk	89	3	10	11	refused	5	let _=ha_tag(edit b:, edit w:, v: 10)
+blocks.lsrk	90	1	<	<=	refused	0	for j in 0..<cols:
+blocks.lsrk	91	1	i>=s.len	false	refused	4	if i>=s.len: return false
+blocks.lsrk	91	1	false	true	refused	5	if i>=s.len: return false
+blocks.lsrk	91	1	>=	>	refused	5	if i>=s.len: return false
+blocks.lsrk	91	1	i>=s.len	true	refused	5	if i>=s.len: return false
+blocks.lsrk	92	1	s[i]==10	false	refused	5	if s[i]==10: break
+blocks.lsrk	92	1	s[i]==10	true	refused	5	if s[i]==10: break
+blocks.lsrk	92	1	==	!=	refused	5	if s[i]==10: break
+blocks.lsrk	93	1	!=	==	refused	5	if j!=0:
+blocks.lsrk	93	1	j!=0	true	refused	5	if j!=0:
+blocks.lsrk	93	1	j!=0	false	refused	4	if j!=0:
+blocks.lsrk	96	2	-	+	refused	5	let _=ha_raw(edit b:, edit w:, s: s.tail(i).take(end-i))
+blocks.lsrk	97	2	+	-	refused	20	i=end+1
+blocks.lsrk	98	3	1	2	SURVIVED	5	row+=1
+blocks.lsrk	100	1	true	false	refused	4	return true
+blocks.lsrk	105	1	!=	==	refused	6	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	105	1	or	and	refused	4	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	105	1	base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len)	true	refused	5	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	105	1	!=	==	refused	5	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	105	1	base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len)	false	refused	5	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	106	1	false	true	refused	5	var w=HaWriter(pos: 0,failed: false)
+blocks.lsrk	108	1	tag==84	true	refused	5	if tag==84:
+blocks.lsrk	108	1	==	!=	refused	4	if tag==84:
+blocks.lsrk	108	1	tag==84	false	refused	5	if tag==84:
+blocks.lsrk	108	3	84	83	refused	5	if tag==84:
+blocks.lsrk	110	1	==	!=	refused	5	else if tag==70 or tag==87:
+blocks.lsrk	110	1	==	!=	refused	5	else if tag==70 or tag==87:
+blocks.lsrk	110	1	tag==70 or tag==87	true	refused	5	else if tag==70 or tag==87:
+blocks.lsrk	110	1	tag==70 or tag==87	false	refused	5	else if tag==70 or tag==87:
+blocks.lsrk	110	1	or	and	refused	5	else if tag==70 or tag==87:
+blocks.lsrk	110	3	70	69	refused	4	else if tag==70 or tag==87:
+blocks.lsrk	112	1	>	>=	refused	6	while z>0:
+blocks.lsrk	112	1	z>0	false	refused	5	while z>0:
+blocks.lsrk	113	1	s[z-1]!=10	true	refused	6	if s[z-1]!=10: break
+blocks.lsrk	113	1	!=	==	refused	6	if s[z-1]!=10: break
+blocks.lsrk	113	1	s[z-1]!=10	false	refused	6	if s[z-1]!=10: break
+blocks.lsrk	113	2	-	+	refused	5	if s[z-1]!=10: break
+blocks.lsrk	115	1	false	true	SURVIVED	5	let _=ha_block(edit b:, edit w:, kind: b"code", label:, body: s.take(z), lf: false)
+blocks.lsrk	122	1	tag==65	false	refused	5	if tag==65:
+blocks.lsrk	122	1	==	!=	refused	5	if tag==65:
+blocks.lsrk	122	1	tag==65	true	refused	5	if tag==65:
+blocks.lsrk	122	3	65	66	refused	4	if tag==65:
+blocks.lsrk	123	1	not ha_table(edit b:, edit w:, s:)	true	refused	6	if not ha_table(edit b:, edit w:, s:): return 0
+blocks.lsrk	123	1	not ha_table(edit b:, edit w:, s:)	false	refused	5	if not ha_table(edit b:, edit w:, s:): return 0
+blocks.lsrk	123	1	not	(removed)	refused	4	if not ha_table(edit b:, edit w:, s:): return 0
+blocks.lsrk	123	3	0	1	refused	5	if not ha_table(edit b:, edit w:, s:): return 0
+blocks.lsrk	125	1	==	!=	refused	6	if tag==73:
+blocks.lsrk	125	1	tag==73	true	refused	5	if tag==73:
+blocks.lsrk	125	1	tag==73	false	refused	5	if tag==73:
+blocks.lsrk	127	1	==	!=	refused	6	else if tag==86:
+blocks.lsrk	127	1	tag==86	true	refused	5	else if tag==86:
+blocks.lsrk	127	1	tag==86	false	refused	5	else if tag==86:
+blocks.lsrk	127	3	86	87	refused	6	else if tag==86:
+blocks.lsrk	138	1	w.failed	false	refused	5	if w.failed: return 0
+blocks.lsrk	138	1	w.failed	true	refused	5	if w.failed: return 0
+blocks.lsrk	138	3	0	1	refused	5	if w.failed: return 0
+blocks.lsrk	146	1	false	true	refused	5	var w=HaWriter(pos: 0,failed: false)
+blocks.lsrk	146	3	0	1	refused	4	var w=HaWriter(pos: 0,failed: false)
+blocks.lsrk	147	3	0	1	refused	5	var i: u32=0
+blocks.lsrk	148	3	0	1	refused	5	var p: u32=0
+blocks.lsrk	149	3	4	3	refused	5	let _=ha_tag(edit b:,edit w:,v: 4)
+blocks.lsrk	150	1	p<rows.len	false	refused	5	while p<rows.len:
+blocks.lsrk	150	1	<	<=	refused	4	while p<rows.len:
+blocks.lsrk	151	1	rows.len-p<26 or rows[p]!=3	false	refused	5	if rows.len-p<26 or rows[p]!=3: return 0
+blocks.lsrk	151	1	!=	==	refused	5	if rows.len-p<26 or rows[p]!=3: return 0
+blocks.lsrk	151	1	or	and	refused	5	if rows.len-p<26 or rows[p]!=3: return 0
+blocks.lsrk	151	1	rows.len-p<26 or rows[p]!=3	true	refused	5	if rows.len-p<26 or rows[p]!=3: return 0
+blocks.lsrk	151	1	<	<=	refused	6	if rows.len-p<26 or rows[p]!=3: return 0
+blocks.lsrk	151	2	-	+	SURVIVED	5	if rows.len-p<26 or rows[p]!=3: return 0
+blocks.lsrk	151	3	0	1	refused	4	if rows.len-p<26 or rows[p]!=3: return 0
+blocks.lsrk	152	2	+	-	refused	5	let k=p+1
+blocks.lsrk	153	2	+	-	refused	5	let len=rows.read_u32_le(k+1)
+blocks.lsrk	153	3	1	2	refused	4	let len=rows.read_u32_le(k+1)
+blocks.lsrk	154	1	>	>=	refused	5	if len>rows.len-p-26: return 0
+blocks.lsrk	154	1	len>rows.len-p-26	true	refused	5	if len>rows.len-p-26: return 0
+blocks.lsrk	154	1	len>rows.len-p-26	false	refused	5	if len>rows.len-p-26: return 0
+blocks.lsrk	154	2	-	+	refused	5	if len>rows.len-p-26: return 0
+blocks.lsrk	154	2	-	+	SURVIVED	5	if len>rows.len-p-26: return 0
+blocks.lsrk	154	3	26	27	refused	4	if len>rows.len-p-26: return 0
+blocks.lsrk	155	2	+	-	refused	4	let lang=k+5+len+9
+blocks.lsrk	155	2	+	-	refused	6	let lang=k+5+len+9
+blocks.lsrk	155	2	+	-	refused	4	let lang=k+5+len+9
+blocks.lsrk	155	3	9	8	refused	5	let lang=k+5+len+9
+blocks.lsrk	156	2	+	-	refused	5	let size=rows.read_u32_le(lang+1)
+blocks.lsrk	157	1	size>rows.len-lang-11	false	refused	6	if size>rows.len-lang-11: return 0
+blocks.lsrk	157	1	size>rows.len-lang-11	true	refused	5	if size>rows.len-lang-11: return 0
+blocks.lsrk	157	1	>	>=	refused	5	if size>rows.len-lang-11: return 0
+blocks.lsrk	157	2	-	+	refused	5	if size>rows.len-lang-11: return 0
+blocks.lsrk	157	2	-	+	refused	5	if size>rows.len-lang-11: return 0
+blocks.lsrk	157	3	0	1	refused	5	if size>rows.len-lang-11: return 0
+blocks.lsrk	157	3	11	10	refused	4	if size>rows.len-lang-11: return 0
+blocks.lsrk	158	2	+	-	refused	5	let body=lang+5+size
+blocks.lsrk	158	2	+	-	refused	4	let body=lang+5+size
+blocks.lsrk	159	2	+	-	refused	5	let n=rows.read_u32_le(body+1)
+blocks.lsrk	160	1	n>rows.len-body-6	false	refused	5	if n>rows.len-body-6: return 0
+blocks.lsrk	160	1	n>rows.len-body-6	true	refused	6	if n>rows.len-body-6: return 0
+blocks.lsrk	160	1	>	>=	refused	5	if n>rows.len-body-6: return 0
+blocks.lsrk	160	2	-	+	refused	5	if n>rows.len-body-6: return 0
+blocks.lsrk	160	2	-	+	refused	5	if n>rows.len-body-6: return 0
+blocks.lsrk	161	2	+	-	refused	5	p=body+6+n
+blocks.lsrk	161	2	+	-	refused	5	p=body+6+n
+blocks.lsrk	167	2	+	-	refused	5	let _=ha_raw(edit b:,edit w:,s: rows.tail(k).take(5+len))
+blocks.lsrk	167	3	5	4	refused	5	let _=ha_raw(edit b:,edit w:,s: rows.tail(k).take(5+len))
+blocks.lsrk	168	2	-	+	refused	5	let _=ha_raw(edit b:,edit w:,s: rows.tail(lang).take(p-lang))
+blocks.lsrk	170	1	==	!=	refused	5	if i==0:
+blocks.lsrk	170	1	i==0	false	refused	5	if i==0:
+blocks.lsrk	170	1	i==0	true	refused	6	if i==0:
+blocks.lsrk	173	1	w.failed	false	refused	5	if w.failed: return 0
+blocks.lsrk	173	1	w.failed	true	refused	5	if w.failed: return 0

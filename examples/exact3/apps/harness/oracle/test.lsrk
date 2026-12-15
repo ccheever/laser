@@ -379,6 +379,27 @@ pub fn test_key_refusals() -> bool:
 	return ha_redactions(s: b"ab",keys: b"\x01\x01\x00\x00\x00b",edit tmp: t.as_mut_slice(),edit b: e.as_mut_slice())==11
 
 // Driver steps past the operation, unknown operations and short loans.
+// Two records: every cut inside the second is refused.
+fn ha_twocut(rows: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var two: FixedArray[u8,128]=fixed_new()
+	var t: FixedArray[u8,256]=fixed_new()
+	if 2*rows.len>two.len: return false
+	let _=ha_append(edit rows: two.as_mut_slice(),at: 0,s: rows)
+	let _=ha_append(edit rows: two.as_mut_slice(),at: rows.len,s: rows)
+	if ha_publish(rows: two.as_slice().take(2*rows.len),edit b: t.as_mut_slice())==0: return false
+	for k in rows.len+1..<2*rows.len:
+		if ha_publish(rows: two.as_slice().take(k),edit b: t.as_mut_slice())!=0: return false
+	return true
+
+// A last row without its line feed renders when it has every column.
+fn ha_tablecase(s,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	var w=HaWriter(pos: 0,failed: false)
+	if not ha_table(edit b: b.as_mut_slice(),edit w:,s:): return false
+	return ha_eq(s: b.as_slice().take(w.pos),t: expected)
+
 // ha_blocks refuses invalid UTF-8 and a short loan; ha_publish refuses every
 // cut of a record and accepts the smallest whole one.
 pub fn test_block_refusals() -> bool:
@@ -399,6 +420,9 @@ pub fn test_block_refusals() -> bool:
 	if ha_publish(rows:,edit b: t.as_mut_slice().take_mut(whole))!=whole: return false
 	for k in 1..<rows.len:
 		if ha_publish(rows: rows.take(k),edit b: t.as_mut_slice())!=0: return false
+	if not ha_twocut(rows:): return false
+	if not ha_tablecase(s: b"A\x00B\x00",expected: b"A \xe2\x94\x82 B"): return false
+	if not ha_tablecase(s: b"A\x00\nB\x00C\x00",expected: b"A\nB \xe2\x94\x82 C"): return false
 	let small=b"\x03\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00"
 	if ha_publish(rows: small,edit b: t.as_mut_slice())!=26: return false
 	if not ha_eq(s: t.as_slice().take(26),t: b"\x04\x03\x01\x02\x00\x00\x00b0\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00"): return false

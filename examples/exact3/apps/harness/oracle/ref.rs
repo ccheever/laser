@@ -681,6 +681,8 @@ fn blocks_by_segment() {
         "```\r\n\r\n\r\n",
         "```\nb\r",
         "t\r\n```\r\n```\r\n",
+        "```\r\na\r\nb\r\n```",
+        "x\r\n\r\n```exact-chart\r\n{}\r\n[]\r\n```\r\n",
         "```  rs  \nx\n```",
         "```x\ny\n``` trailing\nafter",
         "```a\n1\n```\n```b\n2\n```",

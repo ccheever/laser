@@ -12,3 +12,11 @@ lib.lsrk	256	not	(removed)	Both callers of ha_kind, ha_entry and ha_models, disc
 lib.lsrk	219	32	31	The buffer holds one of the three provider names from ha_name, at most 18 bytes (OPENROUTER_API_KEY), so 31 bytes hold every name.
 lib.lsrk	112	6	7	m[6] and m[7] are written together: ha_start sets m[6] to the pending entry id and m[7] to the next revision, which is at least 1, and ha_finish clears both. When m[9] approves immediately, ha_finish clears m[6] before m[7] is set. So m[7] is nonzero exactly when m[6] is.
 wire.lsrk	32	0	1	The four bytes are a length placeholder. Every ha_begin is paired with an ha_end that overwrites them, and when the writer has failed the caller refuses the whole reply.
+blocks.lsrk	13	true	false	Every caller discards the result of ha_block (let _=). The writer records failure and ha_blocks refuses on it.
+blocks.lsrk	41	<	<=	Only the last line without a line feed differs: next becomes s.len+1. The scan loop ends either way. A fence opened there has no body (close>body is false) and the final ha_para trims an empty range.
+blocks.lsrk	41	end<s.len	true	Same as the line 41 <= change: end equals s.len only on the last line, and next past the end changes no record.
+blocks.lsrk	53	last<s.len	true	Inside a fence, last equals s.len only on the last line. next becomes s.len+1 and the fence loop and the outer loop end as before. The code body is cut at close, which this does not change, and the final ha_para trims an empty range.
+blocks.lsrk	53	<	<=	Same as the line 53 true change.
+blocks.lsrk	62	>	>=	At close==body the byte before body is the line feed that ended the opening fence line, never a carriage return, so the extra test is always false.
+blocks.lsrk	83	>	>=	When col equals cols the assignment writes the value cols already holds.
+blocks.lsrk	98	1	2	row is only compared with zero, to place the line feed before every row after the first.

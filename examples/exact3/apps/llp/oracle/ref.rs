@@ -15,7 +15,11 @@ fn main() {
     fixtures();
     catalog();
     edges();
+    corpora();
     let mut seed = 42u32;
+    for (s, q) in [("Zz@[`{", "z"), ("@[`{", "@"), ("AZaz", "az"), ("aaaa", "aa"), ("ab", "abc")] {
+        println!("llp_count(s: b\"{}\", q: b\"{}\")=={}", esc(s.as_bytes()), esc(q.as_bytes()), count_ci(s, q));
+    }
     let mut inputs = vec!["", "X", "1211", "CoreEngine", "AaAa", "aAaa", "aa"]
         .into_iter()
         .map(String::from)
@@ -288,4 +292,113 @@ fn edges() {
         &mut b,
     );
     println!("llp_tablecase(expected: b\"{}\")", esc(&b));
+}
+
+fn wire_str(b: &mut Vec<u8>, s: &[u8]) {
+    b.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+    b.extend(s);
+}
+
+/// Seeded corpora. For each one Rust scan_corpus gives the document order
+/// and the reader's index call gives the ranked order for several filters.
+fn corpora() {
+    let base = std::env::current_dir().unwrap().join("corpora");
+    let mut sets: Vec<Vec<(String, String)>> = vec![[
+        ("0010-a.md", "# Ten\nbody one"),
+        ("0002-b.md", "# Two B\n**Type:** RFC\nzeta"),
+        ("2-c.md", "# Two C\n**Status:** Final\n"),
+        ("1.10-x.md", "no title 1 here"),
+        ("1.9-y.md", "# One Nine\n\nZeta ZETA zeta"),
+        ("1-z.md", "# Z\n"),
+        ("1.2.3-q.md", "# Deep\nalpha 1.2.3"),
+        ("zeta.md", "# Zeta doc\n"),
+        ("alpha.md", "Alpha"),
+        ("Beta.md", "# beta\nalpha"),
+        ("AGENTS.md", "# skip"),
+        ("notes.txt", "# skip"),
+        ("x.MD", "# skip"),
+        ("4294967295-max.md", "# Max\n1"),
+        ("10-ten.md", "# Ten again\n10 10"),
+        ("9-nine.md", "# Nine\n"),
+        ("1.2-two.md", "# One Two\n"),
+        ("1.2.3.4-four.md", "# Four"),
+    ]
+    .iter()
+    .map(|(a, b)| (a.to_string(), b.to_string()))
+    .collect()];
+    let mut seed = 7u32;
+    let mut next = |m: u32| {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        (seed >> 8) % m
+    };
+    for size in [3usize, 7, 31] {
+        let mut files = vec![];
+        for i in 0..size {
+            let parts = next(4);
+            let mut name = (0..parts)
+                .map(|_| next(13).to_string())
+                .collect::<Vec<_>>()
+                .join(".");
+            name = if name.is_empty() {
+                format!("doc{}.md", next(50))
+            } else {
+                format!("{name}-f{i}.md")
+            };
+            let words = ["alpha", "Beta", "1", "12", "zeta", "Z"];
+            let title = if next(3) == 0 {
+                String::new()
+            } else {
+                format!("# {} {}\n", words[next(6) as usize], next(20))
+            };
+            let body = format!("{title}{} {}\n", words[next(6) as usize], words[next(6) as usize]);
+            if !files.iter().any(|(n, _): &(String, String)| n == &name) {
+                files.push((name, body));
+            }
+        }
+        sets.push(files);
+    }
+    for (k, files) in sets.iter().enumerate() {
+        let dir = base.join(format!("c{k}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut given = vec![];
+        for (name, body) in files {
+            std::fs::write(dir.join(name), body).unwrap();
+            wire_str(&mut given, name.as_bytes());
+        }
+        let entries = scan_corpus(&dir);
+        let mut want = vec![];
+        let mut rows = vec![];
+        for e in &entries {
+            wire_str(&mut want, e.path.file_name().unwrap().to_str().unwrap().as_bytes());
+            wire_str(&mut rows, e.number.as_bytes());
+            wire_str(&mut rows, e.title.as_bytes());
+            wire_str(&mut rows, e.body.as_bytes());
+        }
+        println!("llp_ordercase(files: b\"{}\",expected: b\"{}\")", esc(&given), esc(&want));
+        let mut reader = LlpReader::starting_at(dir.display().to_string());
+        for q in ["", "1", "10", "1.2.3", "a", "Z", "zeta", "alpha", "Two", " 9 ", "nomatch"] {
+            let result = reader
+                .call("index", &[Value::str(&dir.display().to_string()), Value::str(q)])
+                .unwrap();
+            let Value::Record(r) = &result else { panic!() };
+            let Value::List(items) = &r[3] else { panic!() };
+            let mut order = vec![];
+            for item in items.iter() {
+                let Value::Record(f) = item else { panic!() };
+                // IDs repeat when two names share a number; paths do not.
+                let at = entries
+                    .iter()
+                    .position(|e| Some(e.path.to_string_lossy().as_ref()) == f[3].as_str())
+                    .unwrap();
+                order.extend(u32::try_from(at).unwrap().to_le_bytes());
+            }
+            println!(
+                "llp_rankcase(rows: b\"{}\",filter: b\"{}\",expected: b\"{}\")",
+                esc(&rows),
+                esc(q.as_bytes()),
+                esc(&order)
+            );
+        }
+    }
 }

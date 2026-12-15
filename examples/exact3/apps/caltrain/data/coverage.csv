@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apps/caltrain/data/src/lib.rs,446,src,partial,2,lib.lsrk schedule.lsrk math.lsrk value.lsrk wire.lsrk,K runtime queries and shared libm 0.2.16. Integrated through the caltrain application. Independent audit remediation in progress
-apps/caltrain/data/src/map.rs,157,src,partial,2,map.lsrk value.lsrk,Host replays ordered canvas commands. Independent audit remediation in progress
-apps/caltrain/data/src/widget.rs,94,src,partial,2,widget.lsrk schedule.lsrk,Timeline with stable service and direction order. Independent audit remediation in progress
+apps/caltrain/data/src/lib.rs,446,src,complete,3,lib.lsrk schedule.lsrk math.lsrk value.lsrk wire.lsrk,K runtime queries and shared libm 0.2.16. Integrated through the caltrain application. The call probe fails the check when an adapter method skips K
+apps/caltrain/data/src/map.rs,157,src,complete,3,map.lsrk value.lsrk,Host replays ordered canvas commands. The call probe requires ct_draw under both Rust suites
+apps/caltrain/data/src/widget.rs,94,src,complete,3,widget.lsrk schedule.lsrk,Timeline with stable service and direction order. The call probe requires the widget K returns under both Rust suites

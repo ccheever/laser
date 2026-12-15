@@ -165,3 +165,124 @@ pub fn test_header_cutoff_and_rank() -> bool:
 	if llp_entry(name: b"x.md",s: b"\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n# T",edit keys: keys.as_mut_slice(),edit b: b.as_mut_slice())==0 or b[35]!=120: return false
 	if llp_rank(number: b"1",title: b"X",body: b"",filter: b"x")!=0x200000001: return false
 	return llp_rank(number: b"1",title: b"X",body: b"",filter: b"1")==1
+
+// Rebuild the sort table from file names as the adapter does and compare the
+// order of the accepted names with Rust scan_corpus.
+fn llp_ordercase(files,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var index: FixedArray[u32,256]=fixed_new()
+	var keys: FixedArray[u32,256]=fixed_new()
+	var names: FixedArray[u8,2048]=fixed_new()
+	var order: FixedArray[u32,64]=fixed_new()
+	var key: FixedArray[u32,64]=fixed_new()
+	var rows: u32=0
+	var kp: u32=0
+	var np: u32=0
+	var p: u32=0
+	while p<files.len:
+		let n=files.read_u32_le(p)
+		let name=files.tail(p+4).take(n)
+		p=p+4+n
+		if llp_scan(s: name):
+			let k=as_u32(llp_number(s: name,edit keys: key.as_mut_slice()))
+			if not llp_append(name:,key: key.as_slice().take(k),rp: 4*rows,kp:,np:,edit row: index.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+			rows+=1
+			kp+=k
+			np+=name.len
+	if not llp_order(index: index.as_slice().take(4*rows),keys: keys.as_slice(),names: names.as_slice(),edit order: order.as_mut_slice()): return false
+	return llp_names(index: index.as_slice(),names: names.as_slice(),order: order.as_slice().take(rows),expected:)
+
+fn llp_names(index: Slice[u32],names: Slice[u8],order: Slice[u32],expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var q: u32=0
+	for i in 0..<order.len:
+		let r=order[i]
+		let name=names.tail(index[4*r+2]).take(index[4*r+3])
+		if expected.len-q<4+name.len or expected.read_u32_le(q)!=name.len: return false
+		if not llp_eq(s: expected.tail(q+4).take(name.len),t: name): return false
+		q=q+4+name.len
+	return q==expected.len
+
+// Rank each document as the adapter does and compare the shown order with
+// the Rust index for the same filter.
+fn llp_rankcase(rows,filter,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rank: FixedArray[u64,64]=fixed_new()
+	var order: FixedArray[u32,64]=fixed_new()
+	var count: u32=0
+	var p: u32=0
+	while p<rows.len:
+		let a=rows.read_u32_le(p)
+		let number=rows.tail(p+4).take(a)
+		p=p+4+a
+		let b=rows.read_u32_le(p)
+		let title=rows.tail(p+4).take(b)
+		p=p+4+b
+		let c=rows.read_u32_le(p)
+		let body=rows.tail(p+4).take(c)
+		p=p+4+c
+		rank[count]=llp_rank(number:,title:,body:,filter:)
+		count+=1
+	let n=llp_index(rank: rank.as_slice().take(count),edit order: order.as_mut_slice())
+	if 4*n!=expected.len: return false
+	for i in 0..<n:
+		if order[i]!=expected.read_u32_le(4*i): return false
+	return true
+
+// Refusals at the corpus boundary: invalid UTF-8, short key and output
+// loans, short order tables and appends at nonzero offsets.
+pub fn test_corpus_refusals() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32,16]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	if llp_number(s: b"1-\xff",edit keys: keys.as_mut_slice())!=0: return false
+	if llp_number(s: b"1-\xc3\xa9",edit keys: keys.as_mut_slice())!=0x100000001: return false
+	if llp_number(s: b"1.2.3-x",edit keys: keys.as_mut_slice().take_mut(2))!=0: return false
+	if llp_number(s: b"1.2.3-x",edit keys: keys.as_mut_slice().take_mut(3))!=0x500000003: return false
+	if llp_scan(s: b"a.txt") or llp_scan(s: b"amd") or llp_scan(s: b"AGENTS.md") or llp_scan(s: b"agents.MD"): return false
+	if not llp_scan(s: b"agentsx.md") or not llp_scan(s: b".md"): return false
+	if llp_entry(name: b"a.txt",s: b"",edit keys: keys.as_mut_slice(),edit b: b.as_mut_slice())!=0: return false
+	if llp_entry(name: b"a.md",s: b"\xff",edit keys: keys.as_mut_slice(),edit b: b.as_mut_slice())!=0: return false
+	if llp_entry(name: b"1.2.md",s: b"",edit keys: keys.as_mut_slice().take_mut(5),edit b: b.as_mut_slice())!=0: return false
+	let n=llp_entry(name: b"1.2.md",s: b"# T",edit keys: keys.as_mut_slice().take_mut(6),edit b: b.as_mut_slice())
+	if n==0: return false
+	if llp_entry(name: b"1.2.md",s: b"# T",edit keys: keys.as_mut_slice(),edit b: b.as_mut_slice().take_mut(n-1))!=0: return false
+	if llp_entry(name: b"1.2.md",s: b"# T",edit keys: keys.as_mut_slice(),edit b: b.as_mut_slice().take_mut(n))!=n: return false
+	var rank: FixedArray[u64,3]=fixed_new()
+	var order: FixedArray[u32,3]=fixed_new()
+	rank[0]=0x300000001
+	rank[1]=0x300000001
+	rank[2]=0x100000001
+	if llp_index(rank: rank.as_slice(),edit order: order.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	if llp_index(rank: rank.as_slice(),edit order: order.as_mut_slice())!=3 or order[0]!=2 or order[2]!=1: return false
+	return llp_appends()
+
+fn llp_appends() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,8]=fixed_new()
+	var keys: FixedArray[u32,4]=fixed_new()
+	var names: FixedArray[u8,8]=fixed_new()
+	var key: FixedArray[u32,2]=fixed_new()
+	key[0]=7
+	key[1]=9
+	if llp_append(name: b"abc",key: key.as_slice(),rp: 5,kp: 2,np: 5,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if llp_append(name: b"abc",key: key.as_slice(),rp: 9,kp: 2,np: 5,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if llp_append(name: b"abc",key: key.as_slice(),rp: 4,kp: 5,np: 5,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if llp_append(name: b"abc",key: key.as_slice(),rp: 4,kp: 2,np: 9,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if llp_append(name: b"abcd",key: key.as_slice(),rp: 4,kp: 2,np: 5,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if llp_append(name: b"abc",key: key.as_slice(),rp: 4,kp: 3,np: 5,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if not llp_append(name: b"abc",key: key.as_slice(),rp: 4,kp: 2,np: 5,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if row[4]!=2 or row[5]!=2 or row[6]!=5 or row[7]!=3: return false
+	if keys[2]!=7 or keys[3]!=9: return false
+	return names[5]==97 and names[6]==98 and names[7]==99
+
+pub fn test_directory_cancel() -> bool:
+	if llp_directory(step: 10,result: 1,name: b"",cancel: false)!=10: return false
+	if llp_directory(step: 9,result: 0,name: b"",cancel: true)!=10: return false
+	if llp_directory(step: 8,result: 1,name: b"",cancel: false)!=8: return false
+	if llp_directory(step: 11,result: 1,name: b"",cancel: false)!=10: return false
+	if llp_directory(step: 0,result: 1,name: b"",cancel: true)!=10: return false
+	if llp_directory(step: 7,result: 1,name: b"",cancel: true)!=10: return false
+	for step in 2..<7:
+		if llp_directory(step:,result: 0,name: b"",cancel: true)!=9: return false
+	return llp_directory(step: 1,result: 0,name: b"",cancel: true)==10
