@@ -11,6 +11,16 @@ use crate::names::{c_field, c_payload};
 use crate::param_passing::{c_param_passing, ParamPassing};
 
 impl<'a> CEmitter<'a> {
+    // @ref LLP 0044.008#commit-empty-descriptors — the slot and
+    // ordinary local paths use exactly the same layout and budget.
+    pub(crate) fn init_arena(&mut self, pad: &str, place: &str, elem: Ty, budget: &str) {
+        let ety = c_ty(elem, self.module);
+        let _ = writeln!(
+            self.c,
+            "{pad}laser_arena_init(&{place}, (LaserLayoutDesc){{ (uint32_t)sizeof({ety}), (uint32_t)_Alignof({ety}), NULL }}, (size_t)({budget}));"
+        );
+    }
+
     // @ref LLP 0035.001#borrowed-rows — a writable slice may be lent
     // read-only. C has distinct struct types even though the element
     // pointer can gain const. Use the already evaluated argument once.
@@ -473,12 +483,7 @@ impl<'a> CEmitter<'a> {
                     ..
                 } => {
                     let b_s = self.emit_checked_expr(budget_bytes, f, indent);
-                    let ety = c_ty(*elem, self.module);
-                    let _ = writeln!(
-                        self.c,
-                        "{pad}laser_arena_init(&l_{}, (LaserLayoutDesc){{ (uint32_t)sizeof({ety}), (uint32_t)_Alignof({ety}), NULL }}, (size_t)({b_s}));",
-                        dst.0
-                    );
+                    self.init_arena(&pad, &format!("l_{}", dst.0), *elem, &b_s);
                 }
                 IrStmt::ArenaPush {
                     dst, arena, value, ..

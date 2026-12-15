@@ -323,3 +323,70 @@ behavior. Fable remained unavailable.
 [inferred] Limit [the trial](0044.007-wasm-float-copies.rfc.md)
 to copies between local objects. Treat language changes, raw public
 casts and saturation instruction selection as separate questions.
+
+## What costs time on resume
+
+[observed] The [grid trial](0043.014-fixed-record-fields.rfc.md#integrated-grid)
+measured roughly 2.4 times Rust's time with one unit of credit
+on each job step, against 1.24 times with a full budget. At
+24c6f778e I counted job steps, generated Rust binding entries
+and bytes requested via the Rust allocator in the split build
+of the [same driver](https://github.com/ccheever/laser/blob/3b5476346/examples/exact3/layout/grid/lanes/oracle/joined.rs).
+The driver builds 128 sixteen-item trees per run. Give Rust and
+the mixed solver the same budget. Checksums and outer step counts
+match. These counts use a separate diagnostic build. They exclude
+C allocation, allocator rounding, resident memory and deallocation.
+
+| Budget | Steps per tree | Mixed allocation requests | Rust requests | Mixed bytes | Rust bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| One | 357 | 277 | 226 | 656608 | 111736 |
+| Maximum | 1 | 155 | 151 | 101884 | 96076 |
+
+[observed] With one credit each tree creates 33 sizing sessions,
+16 cell sessions, 16 hold sessions and one waterfall. The actual
+one-slot size functions return 9680, 10768, 3248 and 6464 bytes
+respectively. Together they request 550160 bytes per solve.
+With full credit only a single sizing session remains. The
+latter path calls gd_update_step 51 times. These are different
+solver paths. Subtracting their times would confound the extra
+work with the cost of resuming. Shortening the waterfall
+picker alone already gave an inconclusive result in the
+[port's trial](https://github.com/ccheever/laser/blob/3b5476346/examples/exact3/layout/grid/research.md#separate-buffer-experiment).
+
+[observed] Each [arena](../crates/laser-emit-c/src/rt_h.rs)
+carries its descriptor and 1024 inline bytes. The generated
+[host constructor](../crates/laser-emit-c/src/owner.rs)
+zero-initializes a temporary per arena, calls laser_arena_init
+and assigns the result into an already zero-allocated slot.
+The empty descriptor exposes no elements. The state constructor
+and ready flag have separate roles. We need to measure which
+stores survive optimization. At one credit the sizing adapter
+also calls step and request_line 160 times each per solve.
+
+[inferred] First isolate work the compiler can remove without
+changing what a program can observe. Preserve exact allocation
+refusal points, capacity, element lifetimes, ownership, calls,
+all traps, layout and the control flow of the solver. Compare
+the two K builds on the same one-credit jobs. Run cold, append,
+resize and ordinary solve controls. Consider a different allocation
+strategy separately if the current byte volume still dominates.
+
+[observed] [Astra](reviews/0044-resume238.astra.md) and
+[Fable](reviews/0044-resume238.fable.md) proposed direct
+initialization before reconsidering zeroed allocation. Neon
+was unavailable on the first packet and retry. The reviewers
+flagged C spills missing from the byte counts, word padding
+and the difference between source copies and realized writes.
+With -O3, Clang 22.1.8 eliminated the temporary copies but
+retained nine calls to bzero in sizing, ten in cells, three
+in holds and six in waterfall. Each clears 1040 bytes in
+sizing, including the entire 1024-byte inline payload.
+
+[inferred] Test [direct construction](0044.008-owner-arena-construction.rfc.md)
+alone. Isolate [session allocation](0044.009-owner-allocation.rfc.md)
+as a second experiment. Preserve the Rust binding and its
+existing allocator in the first. Rule out reuse of a spill
+across lifetimes. It changes capacity and future refusals.
+Defer batching across request_line until measuring the actual
+queries and replies. An extra externally observable call or
+changed refusal would need a separate interface proposal.

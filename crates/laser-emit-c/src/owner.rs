@@ -10,6 +10,7 @@ use crate::{
 };
 use laser_ir::*;
 use laser_syntax::{ParamMode, compact::HostOwner};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 type Result<T> = std::result::Result<T, String>;
@@ -227,6 +228,82 @@ fn fixed_initializers(
     Ok(())
 }
 
+// @ref LLP 0044.008#revision-for-reuse — do not publish or even
+// touch a slot until construction cannot fail. Pools retain their
+// ordinary temporary cleanup path, including any arenas beside them.
+fn arena_slots(
+    paged: bool,
+    init: &IrFunction,
+    fields: &[Field<'_>],
+    body: &[IrStmt],
+) -> Result<BTreeMap<LocalId, usize>> {
+    let mut slots = BTreeMap::new();
+    if paged {
+        return Ok(slots);
+    }
+    let mut expected = BTreeMap::new();
+    for (i, field) in fields.iter().enumerate() {
+        let elem = match field.local.ty {
+            Ty::Arena(id) => Ty::Record(id),
+            Ty::ArenaScalar(s) => Ty::Scalar(s),
+            Ty::ArenaHandle(id) => Ty::Handle(id),
+            _ => continue,
+        };
+        let id = field.local.id;
+        if field.shared.is_some() || expected.insert(id, elem).is_some() {
+            return Err("duplicate or shared owner arena".into());
+        }
+        slots.insert(id, i);
+    }
+    for stmt in body {
+        match stmt {
+            IrStmt::ArenaNew {
+                dst,
+                elem,
+                budget_bytes,
+                ..
+            } => {
+                if expected.remove(dst) != Some(*elem)
+                    || !matches!(budget_bytes, PureExpr::Int(n, Ty::Scalar(ScalarTy::U32), _) if u32::try_from(*n).is_ok())
+                {
+                    return Err("invalid owner arena initializer".into());
+                }
+            }
+            IrStmt::Let { dst, .. }
+            | IrStmt::PoolNew { dst, .. }
+            | IrStmt::PoolInsert { dst, .. }
+                if slots.contains_key(dst) =>
+            {
+                return Err("unexpected owner arena assignment".into());
+            }
+            _ => {}
+        }
+    }
+    if !expected.is_empty()
+        || init.locals.iter().any(|l| {
+            matches!(l.ty, Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_))
+                && !slots.contains_key(&l.id)
+        })
+    {
+        return Err("missing or temporary owner arena".into());
+    }
+    // Validate the same descriptors for a mixed constructor, but
+    // keep local ownership until the last fallible operation succeeds.
+    if body
+        .iter()
+        .any(|s| matches!(s, IrStmt::PoolNew { .. } | IrStmt::PoolInsert { .. }))
+    {
+        slots.clear();
+    }
+    Ok(slots)
+}
+
+struct Constructor {
+    create: String,
+    release: String,
+    direct: bool,
+}
+
 // Only straight-line construction. In particular no hidden moves, external calls,
 // borrows, preconditions, or dependencies on an already running session.
 fn constructor(
@@ -235,7 +312,7 @@ fn constructor(
     init: &IrFunction,
     fields: &[Field<'_>],
     opts: EmitOptions,
-) -> Result<(String, String)> {
+) -> Result<Constructor> {
     let Some((
         IrStmt::Return {
             value: Some(PureExpr::Bool(true, _)),
@@ -253,7 +330,14 @@ fn constructor(
         return Err("invalid owner initializer signature or empty receiver".into());
     }
     fixed_initializers(paged, init, fields, body)?;
+    let slots = arena_slots(paged, init, fields, body)?;
+    let direct = !slots.is_empty();
     let mut e = CEmitter::new(m, opts);
+    if direct {
+        // A new allocation is zeroed. Reuse must give exactly the
+        // same inline contents, including after clear and restart.
+        e.c.push_str("    if (slot->phase == @Retired) memset(slot, 0, sizeof(*slot));\n");
+    }
     let mut drops = vec![];
     let mut release = String::new();
     let mut fallible = false;
@@ -269,6 +353,9 @@ fn constructor(
                 _ => return Err(format!("unsupported persistent local {}", l.name)),
             }
         }
+        if slots.contains_key(&l.id) {
+            continue;
+        }
         writeln!(
             e.c,
             "    {} l_{} = {{0}};",
@@ -283,6 +370,11 @@ fn constructor(
             IrStmt::Let { value, .. } if literal(value) => None,
             IrStmt::PoolNew { dst, cap: PureExpr::Int(n, ..), .. } if *n > 0 && u32::try_from(*n).is_ok() => Some((dst, "cap")),
             IrStmt::PoolInsert { dst, value, .. } if literal(value) => Some((dst, "gen")),
+            IrStmt::ArenaNew { dst, elem, budget_bytes, .. } if direct => {
+                let budget = e.emit_checked_expr(budget_bytes, init, 1);
+                e.init_arena("    ", &format!("slot->f{}", slots[dst]), *elem, &budget);
+                continue;
+            }
             // The paged descriptor starts empty, with no stale self-pointers or allocation.
             IrStmt::ArenaNew { budget_bytes: PureExpr::Int(0, ..), .. } if paged => continue,
             IrStmt::ArenaNew { .. } if paged => return Err("paged backing needs arena_new(0)".into()),
@@ -323,6 +415,9 @@ fn constructor(
         {
             return Err("missing owner cleanup".into());
         }
+        if slots.contains_key(&f.local.id) {
+            continue;
+        }
         if matches!(f.local.ty, Ty::FixedArray { .. }) {
             writeln!(e.c, "    slot->f{i} = ({}){{0}};", c_ty(f.local.ty, m)).unwrap();
             continue;
@@ -331,13 +426,21 @@ fn constructor(
         // the slot takes the single owning copy and consumes its DropLocal.
         writeln!(e.c, "    slot->f{i} = l_{};", f.local.id.0).unwrap();
     }
-    e.c.push_str("    slot->ready = true;\n    return 0;\n");
+    e.c.push_str(if direct {
+        "    slot->phase = @Live;\n    return 0;\n"
+    } else {
+        "    slot->ready = true;\n    return 0;\n"
+    });
     if fallible {
         e.c.push_str("refused:\n");
         e.emit_explicit_drops(&drops, init, 1);
         e.c.push_str("    return 4;\n");
     }
-    Ok((e.c, release))
+    Ok(Constructor {
+        create: e.c,
+        release,
+        direct,
+    })
 }
 
 fn function<'a>(m: &'a IrModule, name: &str) -> Result<&'a IrFunction> {
@@ -417,7 +520,11 @@ fn emit_storage(
             individual.push_str(&declaration);
         }
     }
-    let (create, release) = constructor(paged, m, init, &fields, opts.clone())?;
+    let Constructor {
+        create,
+        release,
+        direct,
+    } = constructor(paged, m, init, &fields, opts.clone())?;
     let mut bundle = if paged {
         let mut emitter = CEmitter::new(m, opts.clone());
         emitter.paged = true;
@@ -623,7 +730,7 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
     if (i >= s->count) return UINT64_C(3) << 32;
     if (s->poisoned) return UINT64_C(5) << 32;
     @Slot *slot = &s->slots[i];
-    if (!slot->ready) return UINT64_C(1) << 32;
+    if ($CLOSED) return UINT64_C(1) << 32;
     {ct} out = 0;
     if ({target}({list}, &out) != LASER_OK) {{ s->poisoned = true; return UINT64_C(5) << 32; }}
     return out;
@@ -652,7 +759,7 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
     if (i >= s->count) return 3;
     if (s->poisoned) return 5;
     @Slot *slot = &s->slots[i];
-    if (!slot->ready) return 1;
+    if ($CLOSED) return 1;
     if ({target}({list}, out) != LASER_OK) {{ s->poisoned = true; return 5; }}
     return 0;
 }}"
@@ -679,6 +786,29 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
         c.push_str(&storage_c);
         rust.push_str(&storage_rs);
     }
+    // @ref LLP 0044.008#revision-for-reuse — the state byte is private
+    // to these paired artifacts. A retired slot is closed, even after
+    // a second destroy. Begin never resets it to virgin.
+    let (flag, live, closed, retire) = if direct {
+        (
+            "uint8_t phase",
+            "slot->phase == @Live",
+            "slot->phase != @Live",
+            "slot->phase = @Retired",
+        )
+    } else {
+        (
+            "bool ready",
+            "slot->ready",
+            "!slot->ready",
+            "slot->ready = false",
+        )
+    };
+    let prelude = if direct {
+        "enum { @Virgin = 0, @Live = 1, @Retired = 2 };\n_Static_assert(sizeof(uint8_t) == sizeof(bool) && _Alignof(uint8_t) == _Alignof(bool), \"owner flag layout\");\n"
+    } else {
+        ""
+    };
     let native = include_str!("owner.c.in")
         .replace("$SHARED", &shared)
         .replace("$FIELDS", &individual)
@@ -686,6 +816,12 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
         .replace("$CREATE", &create)
         .replace("$RELEASE", &release)
         + &c;
+    let native = prelude.to_owned()
+        + &native
+            .replace("$FLAG", flag)
+            .replace("$CLOSED", closed)
+            .replace("$LIVE", live)
+            .replace("$RETIRE", retire);
     let wrapper = include_str!("owner.rs.in")
         .replace("$ROUTE", route)
         .replace("$RECORDS", &rust)

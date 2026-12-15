@@ -1,7 +1,7 @@
 
 /* Private native half of the Rust owner binding. */
 typedef struct {
-$FIELDS    bool ready;
+$FIELDS    $FLAG;
 } @Slot;
 
 typedef struct {
@@ -27,8 +27,8 @@ $RESET}
 uint32_t @destroy(@State *s, uint32_t i) {
     if (i >= s->count) return 3;
     @Slot *slot = &s->slots[i];
-    if (!slot->ready) return 0;
-$RELEASE    slot->ready = false;
+    if ($CLOSED) return 0;
+$RELEASE    $RETIRE;
     return 0;
 }
 
@@ -40,5 +40,5 @@ uint32_t @create(@State *s, uint32_t i) {
     if (i >= s->count) return 3;
     if (s->poisoned) return 5;
     @Slot *slot = &s->slots[i];
-    if (slot->ready) return 2;
+    if ($LIVE) return 2;
 $CREATE}
