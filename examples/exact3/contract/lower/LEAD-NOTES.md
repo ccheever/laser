@@ -764,3 +764,25 @@ The compiler guidance now explicitly allows keeping a kmutate result
 with its original pin if the file, vectors and tests are unchanged.
 Rerun the sweep for edited files. Keep running the complete group
 check under the new compiler and report each pin alongside its counts.
+
+### params on 335a4d45
+
+The combined run at 9feb704a47 passed 146 native tests, 146 Wasm
+tests, all 51 mutation checks, 205 contract-lower and 25 exact-core-eval.
+The extra CLI exited 101, with 2,274 passed, 117 failed, four ignored
+and no stack abort. The five failed targets were it (109 failures),
+llp1248_wave1 (1), pages (1), ported (2) and vnext (4). For example,
+alert_parts::a_shape_the_source_does_not_prove_stays_as_written failed
+at alert_parts.rs line 38 with Table, regions.container.
+
+Please preserve names containing spaces in oracle/compare_cli.py.
+The current single-token capture drops this failure from the comparison.
+
+```
+test theme::an_unbound_resolve_beside_another_session_asserts - should panic ... FAILED
+```
+
+A non-greedy (.+?) before the result separator preserves the whole
+name. Check the totals against the cargo summaries on completed
+targets. Keep the extra CLI failure visible. I am comparing a matched
+Linux control before attributing any difference to the overlay.
