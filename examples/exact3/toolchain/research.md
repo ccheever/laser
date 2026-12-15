@@ -2020,3 +2020,15 @@ path on a full byte loan. Both now have witnesses. The final twelve
 samples were all refused. Joined native reported 6,344 approved checks
 and 3,066 residuals. Joined Wasm passed. The in-flight earlier graph
 still used the original storage list.
+
+### Signer
+
+The joined signer loader uses the frozen signer record and checks
+resource order in K. One million generated trials compared the
+pinned Rust function and the overlay on the same scripted file,
+lock, key owner and ledger outcomes. No private credentials were used.
+The original transcript stayed byte-identical with 21 million publisher
+cases. Both standalone targets passed. Six invalid contracts and
+twelve sampled changes were refused. Joined native reported 6,373
+approved checks and 3,079 residuals. Joined Wasm passed. The full
+combined gate remains pending.

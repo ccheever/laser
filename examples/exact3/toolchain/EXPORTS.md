@@ -273,3 +273,20 @@ or held file. Its table slot is one-based.
 
 Use only the K append operation to extend the loans. Run
 `./shared/places/check.sh` for native and Wasm checks.
+
+## shared/signer/xtc_signer.lsrk
+
+Use XtcSigner from types.lsrk. The record stores only opaque slots
+for the directory, signing key, ledger, trust ledger and backup in
+that order. The signing owner retains the private key throughout.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_signer_new()` | Create an empty signer. |
+| `xtc_signer_find(row, kind)` | Kinds 1 through 5 return a slot or zero for absence. |
+| `xtc_signer_hold(edit row, kind, slot)` | Require a positive slot and kind 1 through 5. Require the previous resource before binding a new one. Never overwrite a live slot. |
+| `xtc_signer_next(edit row, op, ok, public, pin)` | Start at zero and return each outstanding completion in order. Only requests 1 through 8 can complete. The public key and pin must agree on all 32 bytes before either ledger is requested. |
+
+Result 9 publishes the signer. Code 10 forwards a host error. Codes
+11 through 13 refuse an unnamed file, invalid key or wrong public key.
+On failure release the host slots. Run `./shared/signer/check.sh`.

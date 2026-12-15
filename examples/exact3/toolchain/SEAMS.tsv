@@ -16,7 +16,7 @@ signatures_by_key	map	toolchain/src/catalog.rs,toolchain/src/trust_publish.rs	26
 PreparedCatalog	object	toolchain/src/catalog.rs,toolchain/src/publish.rs	2428	adopted
 catalog::record_of	callback	toolchain/src/catalog.rs,toolchain/src/publish.rs	2428	adopted
 Places	storage	toolchain/src/local.rs,toolchain/src/publish.rs	1817	adopted
-Signer	object	toolchain/src/backup.rs,toolchain/src/publish.rs,toolchain/src/trust_ledger.rs	1723	open
+Signer	object	toolchain/src/backup.rs,toolchain/src/publish.rs,toolchain/src/trust_ledger.rs	1723	adopted
 app_json	object	toolchain/src/lib.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1556	open
 Backup	object	toolchain/src/backup.rs,toolchain/src/publish.rs	1523	open
 AuthenticatedOriginFloor	payload	toolchain/src/trust_publish_floor.rs	1475	open

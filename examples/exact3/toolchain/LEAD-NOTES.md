@@ -650,3 +650,16 @@ src/publish.rs uses those same rows through local::separate and
 Places::path in places and open_signer. Keep indices zero and one
 for the origin and signer. A missing identity cannot prove that an
 open directory is the one originally checked.
+
+## Signer acquisition
+
+### publish
+
+Import XtcSigner from types.lsrk and xtc_signer_new, xtc_signer_find,
+xtc_signer_hold and xtc_signer_next from shared/signer/xtc_signer.lsrk.
+The joined load_signer in src/publish.rs uses xtc_signer_load and
+xtc_signer_name for acquisition, public key comparison and the three
+raw path suffixes. Keep key bytes out of the K loan. Slot 3 supplies
+the ledger for src/backup.rs. Slot 4 supplies the floor used by both
+src/trust_ledger.rs and the backup receipt. Bind backup only after
+those slots exist. The key owner and ledger codecs remain prerequisites.

@@ -59,7 +59,11 @@ def harvest():
     (work/'reference_reader.rs').write_text(
         'fn original(signer:&Signer,h:&Head,current_record:&[u8])->Result<Vec<u8>>{\n'+
         publish[i:j]+publish[k:end]+'\n}\n')
-    for name in ('check_reader.rs','check_pages.rs','pages_driver.rs','check_record.rs','backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
+    i=publish.index('struct Signer {')
+    j=publish.index('fn load_signer(')
+    (work/'reference_signer.rs').write_text('#[derive(Debug,PartialEq)]\n'+
+        publish[i:publish.index('\n}',i)+2]+'\n'+publish[j:publish.index('\n}',j)+2]+'\n')
+    for name in ('check_signer.rs','signer_driver.rs','check_reader.rs','check_pages.rs','pages_driver.rs','check_record.rs','backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
@@ -88,7 +92,7 @@ def harvest():
     report['rungs']['2']['stage_controls']=controls
     print(len(controls),'omitted or altered stage calls rejected',flush=True)
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs','record_path','pages','reader']
+    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs','record_path','pages','reader','signer']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated publish comparisons',flush=True)
@@ -139,6 +143,8 @@ def check():
         report['pages_sha256']=sha((root/'shared/pages/evidence.json').read_bytes())
         run(2,[root/'shared/reader/check.sh'])
         report['reader_sha256']=sha((root/'shared/reader/evidence.json').read_bytes())
+        run(2,[root/'shared/signer/check.sh'])
+        report['signer_sha256']=sha((root/'shared/signer/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

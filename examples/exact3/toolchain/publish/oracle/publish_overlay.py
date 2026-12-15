@@ -28,6 +28,9 @@ def install_publish(base,replace):
     let rows = catalog::derive_rows(&heads, |h| {
         crate::xtc_publish::record_of(&h.record_sha256, &current_hash, current_record, || signer.record(h))
 '''+s[j:]
+    i=s.index('fn load_signer(')
+    s=replace(s,'load_signer','    xtc_load_signer(key_dir,key)')
+    s=s[:i]+Path(__file__).with_name('signer_driver.rs').read_text()+'\n'+s[i:]
     s=replace(s,'record_path','    crate::xtc_publish::record_path(&self.records,hash)')
     s=s[:s.index('fn parse_positive_canonical_u64(')]+s[s.index('fn parse_freshness('):]
     assert s.count('let bridge_now = now.max(head.signed_at);')==1

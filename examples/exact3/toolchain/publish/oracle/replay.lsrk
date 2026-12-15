@@ -48,6 +48,7 @@ fn xtc_test_publish_main(unix,success: bool,code: u32,expected: Slice[u8]) -> bo
 
 pub fn test_xtc_publish_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_publish_private_signer(): return false
 	if not xtc_publish_private_reader(): return false
 	if not xtc_publish_private_pages(): return false
 	if not xtc_publish_private_legs(): return false
@@ -321,3 +322,32 @@ fn xtc_publish_private_reader() -> bool:
 	if xtc_publish_record_of(want: b"",current: hash)!=2: return false
 	data[63]=0
 	return xtc_publish_record_of(want: data.as_slice().take(64),current: hash)==2
+
+fn xtc_publish_private_signer() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,7]=fixed_new()
+	var note: FixedArray[u8,64]=fixed_new()
+	if xtc_signer_load(ok: true,public: b"",pin: b"",edit state: state.as_mut_slice().take_mut(6),edit note: note.as_mut_slice())!=255: return false
+	if xtc_signer_load(ok: true,public: b"",pin: b"",edit state: state.as_mut_slice(),edit note: note.as_mut_slice().take_mut(63))!=255: return false
+	var key: FixedArray[u8,32]=fixed_new()
+	for i in 0..<9:
+		if xtc_signer_load(ok: true,public: key.as_slice(),pin: key.as_slice(),edit state: state.as_mut_slice(),edit note: note.as_mut_slice())!=i+1: return false
+		if state[0]!=i+1: return false
+		if i==4 and state[6]!=4096: return false
+		if i!=4 and state[6]!=0: return false
+	if state[1]!=1 or state[2]!=2 or state[3]!=3 or state[4]!=4 or state[5]!=0: return false
+	if xtc_signer_load(ok: true,public: b"",pin: b"",edit state: state.as_mut_slice(),edit note: note.as_mut_slice())!=255: return false
+	for i in 0..<3:
+		state[0]=6
+		if i==0: state[0]=3
+		let answer=xtc_signer_load(ok: i==2,public: b"",pin: key.as_slice(),edit state: state.as_mut_slice(),edit note: note.as_mut_slice())
+		if answer%256!=11+i: return false
+		let s=note.as_slice().take(answer/256)
+		if i==0 and (s.len!=25 or not s.eq_at(0,b"name the signing key file")): return false
+		if i==1 and (s.len!=33 or not s.eq_at(0,b"use an Ed25519 PKCS#8 private key")): return false
+		if i==2 and (s.len!=54 or not s.eq_at(0,b"use the private key that matches the pinned public key")): return false
+	if xtc_signer_name(kind: 3,name: b"a",edit dst: note.as_mut_slice())!=0: return false
+	if xtc_signer_name(kind: 0,name: b"a",edit dst: note.as_mut_slice().take_mut(8))!=8 or not note.as_slice().eq_at(0,b"a.ledger"): return false
+	if xtc_signer_name(kind: 1,name: b"b",edit dst: note.as_mut_slice().take_mut(8))!=9 or not note.as_slice().eq_at(0,b"a.ledger"): return false
+	if xtc_signer_name(kind: 1,name: b"b",edit dst: note.as_mut_slice())!=9 or not note.as_slice().eq_at(0,b"b.records"): return false
+	return xtc_signer_name(kind: 2,name: b"c",edit dst: note.as_mut_slice())==7 and note.as_slice().eq_at(0,b"c.trust")

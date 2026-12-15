@@ -8,6 +8,7 @@ mod generated;
 mod check_record;
 mod check_pages;
 mod check_reader;
+mod check_signer;
 use exact_toolchain::trust_publish;
 mod backup_cases;
 mod legs;
