@@ -63,3 +63,6 @@ ash_wait_ns
 ash_wall
 ash_work
 ash_register
+ash_inbox_io
+ash_return_stamp
+ash_post_grow

@@ -1,20 +1,4 @@
 file	line	class	was	became	result	seconds	source
-post.lsrk	7	1	q.len!=136	false	refused	1	if q.len!=136: return 4
-post.lsrk	13	1	>	>=	refused	1	if arg>65536: return 2
-post.lsrk	28	1	==	!=	refused	1	if op==2:
-post.lsrk	33	1	op==3	true	refused	1	if op==3:
-post.lsrk	34	1	!=	==	refused	1	if q[2]!=0: return 4
-post.lsrk	40	1	op==4	true	refused	1	if op==4:
-post.lsrk	40	1	==	!=	refused	1	if op==4:
-post.lsrk	41	1	>	>=	refused	1	if q[3]==0 and arg>128-q[1]: return 4
-post.lsrk	41	1	==	!=	refused	1	if q[3]==0 and arg>128-q[1]: return 4
-post.lsrk	48	1	and	or	refused	1	if rearm and q[1]!=0: q[5]=q[4]
-post.lsrk	48	1	!=	==	refused	1	if rearm and q[1]!=0: q[5]=q[4]
-post.lsrk	67	1	limit<as_u64(room)	false	refused	1	if limit<as_u64(room): room=as_u32(limit)
-post.lsrk	70	1	not	(removed)	refused	1	if not drain: first+=ring[1]
-post.lsrk	71	1	<	<=	refused	0	for i in 0..<room:
-post.lsrk	74	1	drain	false	refused	1	if drain: cues[3*i+j]=ring[slot+j]
-post.lsrk	76	1	drain	true	refused	1	if drain:
 input.lsrk	8	1	not (value>=-2147483648.5 and value<2147483647.5)	false	refused	1	if not (value>=-2147483648.5 and value<2147483647.5): return 2147483648
 input.lsrk	31	1	==	!=	refused	1	if x==2147483648 or y==2147483648 or a==2147483648 or b==2147483648 or c==2147483648 or d==2147483648:
 input.lsrk	37	1	(left<first)!=(right<second)	true	refused	2	if (left<first)!=(right<second): return left<first
@@ -255,3 +239,43 @@ view.lsrk	49	1	not ash_finite(side)	false	refused	1	if not ash_finite(side): ret
 view.lsrk	49	1	not	(removed)	refused	1	if not ash_finite(side): return false
 view.lsrk	51	1	<	<=	refused	0	for i in 0..<9:
 view.lsrk	53	1	true	false	refused	1	return true
+post.lsrk	7	1	<	<=	refused	1	if q.len<136: return 4
+post.lsrk	7	1	q.len<136	true	refused	1	if q.len<136: return 4
+post.lsrk	12	1	op==0	false	refused	3	if op==0:
+post.lsrk	13	1	q[3]!=0	false	refused	3	if q[3]!=0: return 3
+post.lsrk	14	1	arg>65536	true	refused	2	if arg>65536: return 2
+post.lsrk	14	1	arg>65536	false	refused	4	if arg>65536: return 2
+post.lsrk	15	1	q[1]+q[2]>=128	true	refused	3	if q[1]+q[2]>=128: return 1
+post.lsrk	29	1	op==2	true	refused	4	if op==2:
+post.lsrk	29	1	op==2	false	refused	2	if op==2:
+post.lsrk	30	1	q[3]!=0	true	refused	2	if q[3]!=0: return 3
+post.lsrk	32	1	q[1]!=0	false	refused	2	if q[1]!=0: q[5]=1
+post.lsrk	34	1	==	!=	refused	2	if op==3 or op==6:
+post.lsrk	34	1	or	and	refused	4	if op==3 or op==6:
+post.lsrk	35	1	==	!=	refused	3	if op==3 and q[2]!=0: return 4
+post.lsrk	35	1	op==3 and q[2]!=0	true	refused	1	if op==3 and q[2]!=0: return 4
+post.lsrk	41	1	op==4	true	refused	3	if op==4:
+post.lsrk	42	1	q[3]==0 and arg>size-q[1]	false	refused	3	if q[3]==0 and arg>size-q[1]: return 4
+post.lsrk	44	1	!=	==	refused	2	if q[3]!=0: return 0
+post.lsrk	44	1	q[3]!=0	true	refused	4	if q[3]!=0: return 0
+post.lsrk	44	1	q[3]!=0	false	refused	2	if q[3]!=0: return 0
+post.lsrk	50	1	and	or	refused	2	if rearm and q[1]!=0: q[5]=q[4]
+post.lsrk	66	1	ring.len!=98	true	refused	3	if ring.len!=98: return 0
+post.lsrk	68	1	drain	false	refused	2	if drain: room=ring[1]
+post.lsrk	69	1	<	<=	SURVIVED	3	if limit<as_u64(room): room=as_u32(limit)
+post.lsrk	70	1	>	>=	SURVIVED	3	if room>cues.len/3: room=cues.len/3
+post.lsrk	72	1	not drain	true	refused	3	if not drain: first+=ring[1]
+post.lsrk	72	1	not	(removed)	refused	1	if not drain: first+=ring[1]
+post.lsrk	72	1	not drain	false	refused	5	if not drain: first+=ring[1]
+post.lsrk	73	1	<	<=	refused	0	for i in 0..<room:
+post.lsrk	76	1	drain	false	refused	2	if drain: cues[3*i+j]=ring[slot+j]
+post.lsrk	97	1	!=	==	refused	2	if q[3]!=0: return 0
+post.lsrk	97	1	q[3]!=0	true	refused	2	if q[3]!=0: return 0
+post.lsrk	106	1	!=	==	refused	2	if haptic_push and n==0 and step!=1: return 0
+post.lsrk	107	1	==	!=	refused	3	if step==0: return 1
+post.lsrk	107	1	step==0	false	refused	1	if step==0: return 1
+post.lsrk	108	1	==	!=	refused	3	if step==1: return 2
+post.lsrk	108	1	step==1	false	refused	3	if step==1: return 2
+post.lsrk	108	1	step==1	true	refused	2	if step==1: return 2
+post.lsrk	109	1	step==2 and wake	false	refused	3	if step==2 and wake: return 3
+post.lsrk	109	1	and	or	refused	1	if step==2 and wake: return 3

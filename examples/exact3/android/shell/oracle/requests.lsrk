@@ -23,7 +23,7 @@ pub fn test_ash_view_loans() -> bool:
 fn ash_check_stamps(q: Slice[u64], n, begin: u32, at: u64) -> bool:
 	facets fuel
 	for i in 0..<n:
-		if q[8+ash_slot(start: q[7], i: i+begin)]!=at+as_u64(i): return false
+		if q[8+ash_slot(start: q[7], i: i+begin, capacity: q.len-8)]!=at+as_u64(i): return false
 	return true
 
 pub fn test_ash_post_misuse() -> bool:
@@ -330,3 +330,26 @@ pub fn test_ash_history_limits() -> bool:
 	q[3]=1
 	q[5]=1
 	return ash_inbox_flags(words: q.as_slice(), closed: false)==3
+
+pub fn test_ash_inbox_io() -> bool:
+	if ash_inbox_io(step: 0, haptic_push: true, n: 0, wake: true)!=0 or ash_inbox_io(step: 0, haptic_push: true, n: 1, wake: false)!=1: return false
+	if ash_inbox_io(step: 0, haptic_push: false, n: 0, wake: false)!=1 or ash_inbox_io(step: 1, haptic_push: true, n: 0, wake: false)!=2: return false
+	if ash_inbox_io(step: 1, haptic_push: false, n: 1, wake: true)!=2 or ash_inbox_io(step: 2, haptic_push: true, n: 0, wake: true)!=0: return false
+	if ash_inbox_io(step: 2, haptic_push: true, n: 1, wake: true)!=3 or ash_inbox_io(step: 2, haptic_push: true, n: 1, wake: false)!=0: return false
+	if ash_inbox_io(step: 2, haptic_push: false, n: 0, wake: true)!=3 or ash_inbox_io(step: 3, haptic_push: false, n: 1, wake: true)!=0: return false
+	var h: FixedArray[u32,99]=fixed_new()
+	var c: FixedArray[u32,5]=fixed_new()
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: false, limit: 4, edit cues: c.as_mut_slice())!=0: return false
+	return ash_haptic(edit ring: h.as_mut_slice().take_mut(98), drain: false, limit: 2, edit cues: c.as_mut_slice())==1
+
+pub fn test_ash_post_growth() -> bool:
+	var q: FixedArray[u64,137]=fixed_new()
+	if ash_post_grow(q.as_slice(),129)!=0 or ash_post_grow(q.as_slice(),130)!=130: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 129, stamp: 0, rearm: false)!=5: return false
+	if ash_return_stamp(edit q: q.as_mut_slice(), i: 128, stamp: 754)!=128 or q[136]!=754: return false
+	q[2]=7
+	if ash_post(edit q: q.as_mut_slice(), op: 6, arg: 0, stamp: 0, rearm: false)!=0 or q[2]!=136: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 1, arg: 0, stamp: 0, rearm: false)!=0: return false
+	if ash_post_grow(q.as_slice(),130)!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 2, arg: 0, stamp: 0, rearm: false)!=3: return false
+	return ash_post(edit q: q.as_mut_slice(), op: 4, arg: 500, stamp: 0, rearm: true)==0 and q[2]==0 and q[6]==0

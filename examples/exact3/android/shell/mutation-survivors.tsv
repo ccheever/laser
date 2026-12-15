@@ -1,3 +1,5 @@
 file	line	was	became	reason
 platform.lsrk	35	>=	>	Only delay 500 changes branches. Both branches then set the next delay to 1000 since 2 times 500 equals 1000.
 view.lsrk	4	>	>=	Only equal unsigned operands switch branches and both return exactly the same word.
+post.lsrk	69	<	<=	On equality room already equals limit and is at most 32. Narrowing that same value to u32 leaves room unchanged.
+post.lsrk	70	>	>=	On equality the number of whole cues is already room. Assigning that number changes no state.

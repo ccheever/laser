@@ -11,7 +11,7 @@ view	/density	*density
 view	if not ash_finite(side)	if ash_finite(side)
 post	arg>65536	arg>=65536
 post	q[1]+q[2]>=128	q[1]+q[2]>128
-post	q[0]+128-arg	q[0]+128+arg
+post	q[0]+size-arg	q[0]+size+arg
 post	q[3]=1	q[3]=0
 post	32-ring[1]	31-ring[1]
 post	(first+i)&31	(first+i)&30
@@ -80,3 +80,6 @@ boundary	if done==2: return 3	if done==2: return 2
 boundary	if done==3: return 65542	if done==3: return 65543
 boundary	index>=ash_class.len	index>ash_class.len
 boundary	mount(open)	mount(opex)
+post	step==2 and wake	step==2 or wake
+post	q[8+slot]=stamp	q[8+slot]=0
+post	if q[1]>128	if q[1]>=128

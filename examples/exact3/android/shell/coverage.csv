@@ -27,7 +27,7 @@ android/shell/src/crossing/tests/release_order.rs,221,test,partial,1,crossing.ls
 android/shell/src/crossing/windows.rs,346,src,partial,2,windows.lsrk,K owns four slots and handoff. Rust retains opaque payloads and atomic end latches.
 android/shell/src/input.rs,884,src,partial,2,input.lsrk moves.lsrk contacts.lsrk planning.lsrk,"K owns ranking, links, batch credit, key contacts, pad table and projection. Rust retains shared settled records, samples and cancellation iteration."
 android/shell/src/lib.rs,44,src,untouched,0,,Platform cfg and Rust reexports only. K exports are in the individual module files.
-android/shell/src/post.rs,369,src,partial,2,post.lsrk,K controls rings and credit. Host holds text and callbacks.
+android/shell/src/post.rs,369,src,complete,2,post.lsrk,K owns queue credit and timestamps plus lock and notification requests. Host pins boxed strings and wake handles.
 android/shell/src/view.rs,66,src,complete,3,view.lsrk,"K owns union, extent and projection. Both packages execute ash_derive, including its internal union calls."
 android/shell/tests/boundary.rs,200,test,partial,2,boundary.lsrk,Native declarations and hash compared. Java source checks stay in the JVM suite.
 android/shell/tests/crossing.rs,843,test,partial,2,view.lsrk lifecycle.lsrk,View and focus vectors. Host schedules window races.
