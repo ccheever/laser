@@ -341,14 +341,19 @@ def state_bridge(text):
     let n=cl_ffi::cl_styles_checked_as(state.as_bytes(),row.as_bytes(),&mut dst).unwrap();
     crate::tags::record("state_checked_as");
     crate::lower_style_k::text(dst,n)''')
+    # The pinned row_name signature returns a static reference. Give
+    # the K result static storage without repeating the spellings here.
     return replace(text,'fn row_name(','''
+    use std::sync::OnceLock;
+    static NAMES: [OnceLock<[u8;64]>; exact_kernel_style::StyleId::ALL.len()] =
+        [const { OnceLock::new() }; exact_kernel_style::StyleId::ALL.len()];
     let mut dst=[0;64];
-    let n=cl_ffi::cl_styles_row_name(id as u32,&mut dst).unwrap();
+    let n=cl_ffi::cl_styles_row_name(id as u32,&mut dst).unwrap() as usize;
+    crate::tags::record("state_row_name");
     if n==0 { return None; }
-    let name=std::str::from_utf8(&dst[..n as usize]).unwrap();
-    Some(["color","background-color","opacity","box-shadow","-exact-tint-color","scale",
-          "border-top-color","border-right-color","border-bottom-color","border-left-color"]
-          .into_iter().find(|&s|s==name).unwrap())''')
+    let bytes=NAMES[id as usize].get_or_init(||dst);
+    assert_eq!(bytes,&dst);
+    Some(std::str::from_utf8(&bytes[..n]).unwrap())''')
 
 
 def type_bridge(text):

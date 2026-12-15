@@ -100,6 +100,12 @@ component App:
 
 #[test]
 fn lower_adapter_states_probe() {
+    use exact_kernel_style::StyleId;
+    for _ in 0..2 {
+        assert_eq!(crate::states::row_name(StyleId::TextColor), Some("color"));
+        assert_eq!(crate::states::row_name(StyleId::BorderColorLeft), Some("border-left-color"));
+        assert_eq!(crate::states::row_name(StyleId::Width), None);
+    }
     use sha2::{Digest, Sha256};
     let source = r#"style Tint
   color="gray"

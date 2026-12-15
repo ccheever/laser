@@ -1285,3 +1285,15 @@ can still move a linear number of entries. The class_index vectors
 check the same ordinals, diagnostics and omission actions, publishing
 each row into the registry before the next step. Coverage stays partial
 pending replay and the combined adapter.
+
+The isolated cursor and class store slice at 8525d53bb passed 20
+three-arm tests. The same slice with all 16 class_index faults
+produced named test failures for each seed (362–369 and 824–831).
+All 97 failures came from the mutated copies. This isolated check
+precedes the full import and replay.
+
+The state row adapter now retains the bytes returned by K in fixed
+static Rust storage to satisfy the pinned lifetime. It checks every
+repeat against those bytes. The host no longer enumerates CSS names.
+The extracted adapter linked against the border checkpoint and matched
+all 256 row-name vectors twice, including absent results.
