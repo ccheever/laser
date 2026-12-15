@@ -136,6 +136,7 @@ mod host {
             match c {
                 5 => Some(r#"{"dependencies":{"a":"file:/linked"}}"#),
                 6 => Some(r#"{"dependencies":{"a":"file:/other"}}"#),
+                25 => Some(r#"{"dependencies":{"a":false}}"#),
                 15 | 10 => Some(r#"{"devDependencies":{"a":"1"}}"#),
                 16 => Some(r#"{"dependencies":{"@exact/a":"workspace:*"}}"#),
                 17 => Some(r#"{"dependencies":{"@exact/a":"file:/else"}}"#),
@@ -388,8 +389,20 @@ fn main() {
             cases.push((0, "a", mode, case));
         }
     }
+    for case in [0, 8, 10, 13, 25] {
+        cases.push((5, "a", 1, case));
+    }
     for (tag, spec, mode, case) in cases {
-        let a = run!(resolver_virtual, tag, spec, mode, case);
+        let a = if tag == 5 {
+            let mut answer = Answer::new();
+            host::CASE.set(case);
+            answer.kind =
+                10 + u32::from(resolver_virtual::member_declares(Path::new("/w/app"), spec));
+            answer.ops = host::OPS.take();
+            answer
+        } else {
+            run!(resolver_virtual, tag, spec, mode, case)
+        };
         let class = if tag == 4
             || matches!(a.kind, 8 | 9)
             || !a.ops.is_empty() && !spec.starts_with('.')

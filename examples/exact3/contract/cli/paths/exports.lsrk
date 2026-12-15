@@ -33,7 +33,7 @@ fn cli_json_label(code: u32, edit dst: Slice[u8]) -> u32:
 	if code==34: return cli_policy_copy(s: b"unexpected end of hex escape", pos: 0, edit dst:)
 	return cli_policy_copy(s: b"recursion limit exceeded", pos: 0, edit dst:)
 
-fn cli_json_error(s: Slice[u8], code, cursor: u32, edit dst: Slice[u8]) -> i64:
+pub fn cli_json_error(s: Slice[u8], code, cursor: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if dst.len<128: return -1
 	var line: u64=1

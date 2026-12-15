@@ -529,3 +529,14 @@ JSON, type text, tool signatures and SHA-256 face digests. Both loan
 growth and original borrowed arguments were exercised. The initial
 52 vectors gave 37 face and 16 value tests including the extra ordering
 and short-buffer test. All three injected bypasses changed the result.
+
+The initial package mutation run refused 27 of 40 changes. Four
+looped until the timeout and nine survived. The timeout cases forced
+phases 1, 13, 14 or 30 even on a different response. The revised
+transition loop bounds one step by the number of phase labels. All
+valid cycles require an intervening host request, so the bound is
+independent of input size, including directory depth. Five more
+declaration transcripts cover membership, invalid locations and
+non-string versions. A separate loan test checks retry before mutation.
+The revised package suite passed 282 cases and the million-input
+resolver run still agreed, including 934337 refusals.

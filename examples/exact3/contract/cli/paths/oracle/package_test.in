@@ -24,7 +24,7 @@ fn cli_trace_package(tag, mode: u32, spec: Slice[u8], kind, reason: u32, key, wa
 	var lo: u32=0
 	var hi: u32=0
 	for tick in 0..<64:
-		let code=cli_package(member: false, pins: tag!=4, bounded: mode==1, active: mode==2, ok:, spec:, dir: b"/w/app", app: b"/w/app", importer: b"/w/app", policy: b"/w/app", sdk: b"/sdk", reply: ops.tail(lo).take(hi-lo), edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice(), edit base: base.as_mut_slice(), edit dst: dst.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit value: value.as_mut_slice())
+		let code=cli_package(member: tag==5, pins: tag!=4, bounded: mode==1, active: mode==2, ok:, spec:, dir: b"/w/app", app: b"/w/app", importer: b"/w/app", policy: b"/w/app", sdk: b"/sdk", reply: ops.tail(lo).take(hi-lo), edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice(), edit base: base.as_mut_slice(), edit dst: dst.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit value: value.as_mut_slice())
 		let sent=dst.as_slice().take(state[1])
 		if code>0 and code<6:
 			if i>=ops.len or as_i64(ops[i])!=code: return false
@@ -51,6 +51,7 @@ fn cli_trace_package(tag, mode: u32, spec: Slice[u8], kind, reason: u32, key, wa
 			ok=true
 			continue
 		if w!=watch.len or u!=unread.len or i!=ops.len: return false
+		if tag==5: return code==as_i64(kind)
 		if code<0: return kind==0 and state[15]==reason and code==-10-as_i64(key.len) and dst.as_slice().eq_at(0,key)
 		if code!=as_i64(kind) or key.len!=sent.len or not key.eq_at(0,sent): return false
 		if name.len!=state[7] or not spec.eq_at(0,name): return false
@@ -59,3 +60,26 @@ fn cli_trace_package(tag, mode: u32, spec: Slice[u8], kind, reason: u32, key, wa
 		if state[27]-state[26]!=manifest.len or not arena.as_slice().eq_at(state[26],manifest): return false
 		return state[29]-state[28]==version.len and arena.as_slice().eq_at(state[28],version)
 	return false
+
+pub fn test_cli_package_capacity() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 32]=fixed_new()
+	state[7]=1
+	state[8]=1
+	var arena: FixedArray[u8, 516]=fixed_new()
+	var base: FixedArray[u8, 516]=fixed_new()
+	var dst: FixedArray[u8, 516]=fixed_new()
+	var nodes: FixedArray[u32, 7]=fixed_new()
+	var buf: FixedArray[u8, 516]=fixed_new()
+	var tmp: FixedArray[u8, 516]=fixed_new()
+	var aux: FixedArray[u8, 516]=fixed_new()
+	var value: FixedArray[u8, 516]=fixed_new()
+	for i in 0..<3:
+		var a: u32=515
+		var b: u32=515
+		if i==0: a=514
+		if i==1: b=514
+		let r=cli_package(member: false, pins: false, bounded: false, active: false, ok: true, spec: b"a", dir: b"", app: b"", importer: b"", policy: b"", sdk: b"", reply: b"", edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice().take_mut(a), edit base: base.as_mut_slice(), edit dst: dst.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(b), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit value: value.as_mut_slice())
+		if i<2 and (r!=-1 or state[0]!=0): return false
+		if i==2 and (r!=3 or state[0]!=16): return false
+	return true

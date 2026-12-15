@@ -69,7 +69,10 @@ pub fn cli_package(member, pins, bounded, active, ok: bool, spec, dir, app, impo
 	let sub=spec.tail(state[8])
 	var phase=state[0]
 	var meta: FixedArray[u32, 3]=fixed_new()
-	while true:
+	// Every cycle of the lookup graph crosses a host request. Between
+	// requests a valid transition visits each numbered phase at most
+	// once. Reject a corrupt transition instead of spinning indefinitely.
+	for transition in 0..<56:
 		if phase==0:
 			if base_validate(spec)!=as_u64(spec.len): return -2
 			if member:
