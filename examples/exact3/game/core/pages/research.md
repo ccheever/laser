@@ -567,3 +567,31 @@ refused. Six additional focused controls exercise signed ordering,
 link preservation, ticket boundaries, cell transitions and chunk
 selection. The unchanged 16 sources and Store retain the original
 9d7587d8 sweep and its 14 equivalence explanations.
+
+### Publishing ticket edits and filtering keys
+
+The first column driver returned a proposed record and wrote it in
+Rust. A small K experiment with an edit record beside an edit word
+slice passed on all three arms. The generated binding accepted a
+mutable record reference, so gc_pages_rebind now writes the selected
+field itself. Refusal leaves both free head and row untouched.
+The stream also requests the exact >=, < or == operation from K for
+u32 and i32. A zero reply delegates the original operation for open
+game types. The set merge uses the same K ordering as lookup.
+
+Rejections during retain now go into a second blocks root, allocated
+on the first rejection. This keeps the predicate pass separate from
+the removals and moves the temporary Rust key list to the same K
+storage as ordinary rows. The release client requires allocation,
+exchange, read and drop returns during retain. A separate unit-valued
+difference requires the merge, head, comparison and observation.
+
+The native-only sample on the revised keycells.lsrk let a widened
+command precondition through. Changing and to or admitted zero and
+commands above three. The K caller only issues 1 through 3. I added
+a Wasm caller at the public ABI for 0, 1, 2, 3, 4 and u32::MAX and
+included it in the sample runner as well as the full check. The
+original cross-module cell client separately checks a precondition
+before copying a row. Its entry verification lists no body sites.
+Both graph build logs count six approved sites including the imported
+implementation.

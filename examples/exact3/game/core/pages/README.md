@@ -120,8 +120,10 @@ copies columns on detach. The [ABI conversion](oracle/adapter/cells.rs)
 lends the generated fields directly. A game-defined type has tag 4 and
 needs a separate typed loan. The [index](keycells.lsrk) selects a row
 in a 64-ticket column, consumes or publishes the vacancy link in its
-word and compares u32 and i32 during seeks and set merges. Other
-comparisons call the game's Ord with the requested operand order.
+word and compares u32 and i32 during seeks and set merges.
+gc_pages_rebind edits the free head and selected field in one call.
+gc_pages_key_reply answers numeric stream predicates. Other types
+call the game's exact comparison with the requested operand order.
 
 K selects the eight four-bit digits of the [backing address](oracle/adapter/loans.rs).
 A Rust Rc keeps the memory alive while a map can lend references.
@@ -143,9 +145,9 @@ covers separate reexport tests for comparisons and supported text.
 The map remains partial. See the [generic type](repro/entry.lsrk)
 and [field loan](repro/borrow.lsrk) reproducers.
 
-The oracle has 3,061 source lines including K tests and measurement
-code. The adapter has 1,790 lines including scripts. These counts
-exclude vectors and generated ABI files. Production K has 1,915 lines
+The oracle has 3,120 source lines including K tests and measurement
+code. The adapter has 1,801 lines including scripts. These counts
+exclude vectors and generated ABI files. Production K has 1,930 lines
 before the lead's prelude. Only the Rust paths in the ledger count
 towards coverage.
 
@@ -212,7 +214,8 @@ median bytes per edit at 64,000 and 1,000 entries for maps and sets.
 Update 6 resampled only cells and keycells. The other reports retain
 their original compiler pin. To repeat the full sample, run from
 this directory with TMPDIR in the scratch area. The command uses the
-committed vectors and native execution. The sweep reports any
+committed vectors and native execution. For cells and keycells it
+also runs Wasm boundary probes. The sweep reports any
 survivors. Check the reports against [the explanations](mutation-survivors.tsv)
 and [the counts](mutation-sample.tsv) with the second command.
 [Historical equivalents](mutation-history.tsv) are excluded from this check.

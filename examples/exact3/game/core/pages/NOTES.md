@@ -33,8 +33,8 @@ Use GcPagesCell from cells.lsrk for both map fields and ticket keys.
 Tag 0 is vacant. Tags 1 through 3 are u32, i32 and f32, tag 4 is an
 open game loan and tag 5 reports refusal. A vacant ticket's word is
 the next one-based free link. Use gc_pages_key_position to locate a
-ticket and gc_pages_rebind after gc_pages_binding. Do not publish a
-replacement on refusal. The standalone oracle/cell_graph.lsrk imports
+ticket. After gc_pages_binding, pass that cell by edit to
+gc_pages_rebind. It updates the cell and free list together. The standalone oracle/cell_graph.lsrk imports
 the public record and operations from a sibling copy of cells.lsrk.
 The flat production join includes the definition once.
 
@@ -50,10 +50,15 @@ repro/. Store reexports still use a separate projection.
 The parent and sibling ledgers have no duplicate Pages rows. Shared
 Data sources come from base/join. The group has no private copy in
 STALE-BASE.tsv. The parent and group checks now accept K_PIN.
-The projection uses gc_projection_ and generated bindings. The two
-archives have 118 and 10 disjoint global definitions on macOS arm64.
+The projection uses gc_projection_ and generated bindings. The check compares the two
+archives for overlapping global definitions on macOS arm64.
 A missing required return, a stock trace or a Cargo link failure
 fails the check.
+
+At 549c1a092f, oracle/ledger.py --groups passed. The subsequent
+oracle/seams.py check stopped on sim::QueuedArgs / Args because
+game/core/src/save/autosave.rs is complete in the Archives ledger.
+Please reconcile that waiting path in SEAMS.tsv.
 
 The 210-source join at 549c1a092f with the two new Pages sources
 built on native64 and Wasm32 without RUST_TREE. Keep the original
