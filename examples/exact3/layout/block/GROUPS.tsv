@@ -3,7 +3,7 @@ geometry	layout/block/src/bands.rs,layout/block/src/geometry.rs,layout/block/src
 flow	layout/block/src/flow.rs,layout/block/tests/features/block_justify.rs,layout/block/tests/measured_leaves.rs	geometry	yes	done
 position	layout/block/src/positioned.rs,layout/block/src/position.rs,layout/block/tests/static_position_law.rs,layout/block/tests/flow_and_position.rs	geometry,flow	yes	done
 shaping	layout/block/src/shaper.rs,layout/block/src/shaper/tests.rs,layout/block/src/inline_cache.rs,layout/block/tests/prepared_cache.rs	-	yes	done
-lines	layout/block/src/line_output.rs,layout/block/tests/column_edits.rs,layout/block/tests/column_fresh.rs,layout/block/tests/column_work.rs,layout/block/tests/fragmentation.rs	geometry	yes	lead
+lines	layout/block/src/line_output.rs,layout/block/tests/column_edits.rs,layout/block/tests/column_fresh.rs,layout/block/tests/column_work.rs,layout/block/tests/fragmentation.rs	geometry	yes	done
 inline	layout/block/src/inline.rs,layout/block/src/lookahead.rs,layout/block/src/place_seed.rs,layout/block/tests/inline_edits.rs,layout/block/tests/inline_repairs.rs,layout/block/tests/block_and_ifc.rs	flow,geometry,shaping,lines	yes	open
 alignment	layout/block/src/content_alignment.rs,layout/block/src/overflow_seed.rs,layout/block/tests/scroll_containers.rs	lines,geometry	yes	open
 reuse	layout/block/src/resume.rs,layout/block/src/simple_inline.rs,layout/block/src/simple_inline/patch.rs,layout/block/tests/wave8.rs,layout/block/tests/end_to_end_reuse_and_receipts.rs	geometry,position	yes	open

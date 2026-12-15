@@ -122,11 +122,22 @@ Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report R
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,795 source lines
-excluding data and generated bindings. The forwarding adapter has 89.
-None count as K ownership. See [research](research.md) for the results,
-limits and the separate corpus failure.
+The table counts physical lines in each oracle directory. Adapter
+counts cover handwritten Rust in adapter/. Harness counts include
+the recorder, builders, tests and injection scripts, including any
+injected snippets. Generated bindings, data, vendor code and all
+scaffolding are excluded from coverage.
 
+| Directory | Adapter | Harness |
+|---|---:|---:|
+| oracle | 89 | 1,845 |
+| geometry/oracle | 439 | 2,836 |
+| flow/oracle | 918 | 743 |
+| position/oracle | 313 | 456 |
+| shaping/oracle | 414 | 733 |
+| lines/oracle | 427 | 680 |
+
+See [research](research.md) for results, limits and the separate corpus failure.
 
 After the unmodified suites the root check tests each native adapter
 route against stock Rust. A scratch-only switch skips one call at a time.
@@ -153,3 +164,21 @@ The root check compares each vendored base input with the published
 versions in `../../base/snapshot`. When testing an isolated copy of the
 crate, point `EXACT3_SNAPSHOTS` to a copy of that directory from the
 same checkout. The check rejects both local edits and older versions.
+
+For each of flow, position, shaping and lines, the group check
+reconstructs the Rust fixture before replay and builds the combined
+library for integration. The full root check runs all group checks.
+Use the group's mutate mode with each file listed in its SOURCES
+for a local fault sweep. For example, with a separate temporary
+output directory per worker, run
+
+```sh
+kmutate lines/pending.lsrk --root . --run "./lines/check.sh mutate" \
+    --max 40 --jobs 1 --timeout 45 --out "$TMPDIR/pending.tsv"
+```
+
+The group evidence distinguishes test crossings from distinct
+input and reply pairs. A test may have only metric crossings when the
+frame bypasses a phase. For the lines group the check captures those
+cases separately and checks their recorded arguments and results
+against the geometry fixture.

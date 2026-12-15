@@ -16,7 +16,7 @@ layout/block/src/geometry.rs,687,src,complete,3,geometry/geometry.lsrk geometry/
 layout/block/src/inline.rs,1204,src,untouched,0,,inline group. Rust owns the file.
 layout/block/src/inline_cache.rs,308,src,complete,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,"K owns dense slots, bucket chains, budget, digest, move-to-back and ordered releases. The native adapter retains Rc payloads."
 layout/block/src/lib.rs,1469,src,untouched,0,,frame group. Rust owns the file.
-layout/block/src/line_output.rs,890,src,untouched,0,,lines group. Rust owns the file.
+layout/block/src/line_output.rs,890,src,complete,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,"K owns step and shift cursors, chunked hashing, budgets, publication, cell and item placement, overflow, cuts and baselines. The adapter lends typed text and arena payloads."
 layout/block/src/logical.rs,310,src,complete,3,geometry/logical.lsrk geometry/vertical.lsrk,"K transforms, child space, placement and scroll overflow. Vertical paths ran on 1004 extra native cases only."
 layout/block/src/lookahead.rs,176,src,untouched,0,,inline group. Rust owns the file.
 layout/block/src/margin_trim.rs,134,src,complete,3,geometry/trim.lsrk geometry/metrics.lsrk geometry/style_input.lsrk,K owns the traversal and draft slots on caller storage. Host fetches the requested node and supplies capacity.
@@ -35,9 +35,9 @@ layout/block/tests/bounded_runs/calibration.rs,78,test,untouched,0,,bounds group
 layout/block/tests/bounded_runs/checks.rs,653,test,untouched,0,,bounds group. Rust owns the file.
 layout/block/tests/bounded_runs/endings.rs,492,test,untouched,0,,bounds group. Rust owns the file.
 layout/block/tests/bounded_runs/trees.rs,293,test,untouched,0,,bounds group. Rust owns the file.
-layout/block/tests/column_edits.rs,397,test,untouched,0,,lines group. Rust owns the file.
-layout/block/tests/column_fresh.rs,536,test,untouched,0,,lines group. Rust owns the file.
-layout/block/tests/column_work.rs,129,test,untouched,0,,lines group. Rust owns the file.
+layout/block/tests/column_edits.rs,397,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,"Original edit tests and cancellation paths checked with K lines and geometry, including cold and incremental content."
+layout/block/tests/column_fresh.rs,536,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,Generated and fixed fresh comparisons passed. Cases without line calls replay the observed metric inputs.
+layout/block/tests/column_work.rs,129,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,Both unchanged bounds consume geometry replies. Cold metric recordings replayed on all three arms.
 layout/block/tests/common/mod.rs,68,test,untouched,0,,frame group. Rust owns the file.
 layout/block/tests/common/policies.rs,57,test,untouched,0,,frame group. Rust owns the file.
 layout/block/tests/common/uncached.rs,102,test,untouched,0,,frame group. Rust owns the file.
@@ -50,7 +50,7 @@ layout/block/tests/features/main.rs,13,test,untouched,0,,controls group. Rust ow
 layout/block/tests/features/margin_trim.rs,97,test,replayed,3,geometry/trim.lsrk geometry/oracle/trim_check.lsrk,Both feature tests invoke K for every resolution. Cold and resumed layouts retain Rust scheduling.
 layout/block/tests/features/named_grid_lines.rs,96,test,untouched,0,,products group. Rust owns the file.
 layout/block/tests/flow_and_position.rs,1484,test,replayed,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,32 direct position cases. Two cold cases verified through the geometry metric service.
-layout/block/tests/fragmentation.rs,98,test,untouched,0,,lines group. Rust owns the file.
+layout/block/tests/fragmentation.rs,98,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,Bounded refusal and unbroken block flow run unchanged on the geometry path.
 layout/block/tests/grid_contributions.rs,161,test,untouched,0,,products group. Rust owns the file.
 layout/block/tests/grid_fit_content.rs,232,test,untouched,0,,products group. Rust owns the file.
 layout/block/tests/inline_edits.rs,309,test,untouched,0,,inline group. Rust owns the file.
