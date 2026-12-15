@@ -6,14 +6,14 @@ Checked (contract/lower)	object	contract/lower/src/expr.rs,contract/lower/src/or
 Sink	storage	contract/types/src/lib.rs,contract/types/src/sink.rs	1556	published
 Ty	payload	contract/types/src/lib.rs	1497	published
 Scope	storage	contract/types/src/lib.rs	1497	published
-ComponentTypes	storage	contract/types/src/lib.rs	1497	open
+ComponentTypes	storage	contract/types/src/lib.rs	1497	published
 ComponentTypes.sources	map	contract/types/src/lib.rs	1497	open
-Shapes	object	contract/types/src/lib.rs	1497	open
-Shapes.map	map	contract/types/src/lib.rs	1497	open
+Shapes	object	contract/types/src/lib.rs	1497	published
+Shapes.map	map	contract/types/src/lib.rs	1497	published
 Shapes.tagged_enums	map	contract/types/src/lib.rs	1497	open
 Shapes.fns	map	contract/types/src/lib.rs	1497	open
-Shapes.style_attr	callback	contract/types/src/lib.rs	1497	open
-Types	object	contract/types/src/lib.rs	1497	open
+Shapes.style_attr	callback	contract/types/src/lib.rs	1497	published
+Types	object	contract/types/src/lib.rs	1497	published
 infer_recording_ternaries.memo	map	contract/types/src/lib.rs	1497	published
 Checked	object	contract/types/src/lib.rs	1497	published
 infer_recording_ternaries (contract/lower)	map	contract/lower/src/expr.rs	1352	published

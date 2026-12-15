@@ -152,6 +152,16 @@ def build_only():
     build_native()
     assembly.join(sys.modules[__name__])
 
+def stage_test(test):
+    # The shared handle schema lives at the crate root. Stage the
+    # exact file beside its new readers without creating a second copy
+    # in the checkout or changing the original import layout.
+    directory=work/"siblings"
+    if not directory.exists():
+        shutil.copytree(root/"shared",directory)
+        shutil.copy(root/"shared.lsrk",directory)
+    return directory/test.name
+
 def check(joined_only=False):
     ctx=sys.modules[__name__]
     report["inventory"]={p:sha(Path(p)) for p in ("inventory.tsv","GROUPS.tsv","coverage.csv")}
@@ -166,7 +176,7 @@ def check(joined_only=False):
     for test in sorted(Path("shared").glob("test_*.lsrk")):
         checks=step(test.stem)
         checks["sha256"]=sha(test)
-        path=root/test
+        path=stage_test(test)
         native=json.loads(run(laser,"test",path,"--json"))
         assert native["ok"] and native["passed"]>0
         assert set(native["arms"])=={"native-o3","native-asan-ubsan","pilot"}

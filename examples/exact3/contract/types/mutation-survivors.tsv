@@ -6,6 +6,7 @@ lead/frames.lsrk	70	<	<=	Exactly five remaining words fail the next check too. A
 lead/frames.lsrk	70	>	>=	When p equals the loan length the second clause already rejects zero remaining words.
 lead/shadows.lsrk	106	false	true	The line number is a zero-extended u32. base_digits checks bit 63 before treating a signed input as negative. That bit is always clear.
 lead/strings.lsrk	136	<	<=	Unused key comparison only follows the duplicate check at line 101. Two different argument positions therefore cannot have equal names.
-shared/type_rows.lsrk	15	and	or	Every admitted offset has four remaining words. Both predicates hold on every such offset. Invalid offsets cannot return a record even if this check is relaxed because all four reads are individually checked.
 shared/type_rows.lsrk	87	or	and	Line 83 bounds pending by end minus pos and names by the remaining quarter. Both are zero on loop exit. Empty input starts with zero counters.
 shared/type_rows.lsrk	87	pending!=0 or names!=0	false	The preceding bounds force both counters to zero when pos reaches end. An empty input executes no loop iteration and starts with both zero.
+shared/refusals.lsrk	58	dst!=i	true	When dst equals i the copy reads the live row and writes it back to itself. The live count is greater than i and is unchanged.
+shared/refusals.lsrk	60	false	true	The validated keep mask advances dst at most once per earlier row. Here dst is less than the live count, so the replacement always succeeds.

@@ -411,6 +411,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2293 |
 | Rust adapter including 37 lines for constant extraction | 1863 |
 | Rust benchmarks and allocator meter | 796 |
-| Python runners | 1857 |
-| K replay helpers and private state tests | 967 |
+| Python runners | 1871 |
+| K replay helpers and private state tests | 1000 |
 | Shell entry and Node Wasm runners | 23 + 158 |

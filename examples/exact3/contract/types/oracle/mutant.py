@@ -37,7 +37,7 @@ def main(module):
         if module in short_loan.PROBES:
             short_loan.check(run,module)
         name="types" if module=="type_rows" else module
-        p=Path("shared","test_"+name+".lsrk").resolve()
+        p=run.stage_test(Path("shared","test_"+name+".lsrk"))
         result=json.loads(run.run(run.laser,"test",p,"--json"))
         assert result["ok"] and result["passed"]==p.read_text().count("pub fn test_ct_")
         return

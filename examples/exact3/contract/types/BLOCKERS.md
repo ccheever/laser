@@ -551,3 +551,11 @@ count, edit rows: rows.tail(4))` produced `LSR0105`, expected
 diagnostic. I want a mutable suffix whose borrow ends on return.
 For now the host can lend metadata and output separately. No
 compiler change is required for the surface reader.
+
+A public `accept: fn(u32) -> bool` argument to `ct_style_attr`
+in the catalog gave LSR0105. The language currently requires a
+private function and a concrete wrapper for a known K predicate.
+That works for lower's three style kinds. A file with a custom host
+callback would need a known replacement. I would like an imported
+generic operation specialized at the caller's known function, with
+the same effect and lifetime checks as a direct call.

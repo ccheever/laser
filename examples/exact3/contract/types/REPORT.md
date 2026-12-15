@@ -1678,3 +1678,24 @@ per branch and 5.25% per full component check. The K adapter used
 Rust. See [research.md](research.md) for both allocation results,
 paired intervals and the observed warmup and sampling procedure.
 Keep shipping Rust.
+
+The standalone repository checks passed after the aggregate timeout.
+All seven budget categories were within cap, all 22 budget tests
+passed, issue format passed and ref-check found zero errors and
+zero unchecked references in 328 documents, 2,233 references and
+54,247 files.
+
+The type-row rerun refused 38 of 40 mutations, including the
+weakened row precondition. The two remaining edits follow from
+the reader's established loop bounds. The frame rerun also refused
+38 of 40. The [survivor reasons](mutation-survivors.tsv) cover
+both. The initial sink rerun refused 36 of 40. A new test checks
+invalid keep state, a long candidate, a four-word empty hole
+payload and each coordinate in a lower-bound hit. The revised
+diagnostic replay passed on all three arms and Wasm.
+
+The catalog's public function parameter initially failed with
+`LSR0105 function parameters require a private function`, followed
+by LSR0102 and LSR0203 in the reader. The standard style operation
+now selects a private named K predicate. Its test passed once per
+native arm and once on Wasm with 93 sites approved and 23 retained.

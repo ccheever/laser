@@ -237,3 +237,34 @@ offsets, lengths and fields below are u32.
 typed-hole checks to these two loans. Stage it with
 [shared.lsrk](shared.lsrk) and [text.lsrk](vendor/base/text.lsrk).
 Use `ct_sink_hole_present` before producing a lazy fallback.
+
+## Types, Shapes and ComponentTypes
+
+Stage [shared/catalog.lsrk](shared/catalog.lsrk) beside the original
+[shared.lsrk](shared.lsrk). Use 29 + 9 × component capacity words.
+The generation and component count precede one `CtShapes` and a
+file-ordered array of `CtComponentTypes`. The stored words follow
+the original records in declaration order. Retain every table
+referenced by their handles for this generation.
+
+1. `ct_types_create` initializes the shapes and resets the count.
+   The list-maximum flag must be zero or one. Use all ones for
+   absent optional handles.
+2. `ct_types_edit` replaces a component or appends at the count.
+   `ct_types_edit_shapes` replaces the shape handles. False means
+   the prior prefix is unchanged.
+3. `ct_types_find` returns `CtTypes` with the two directory offsets.
+   Both are all ones on failure. `ct_types_shapes` returns
+   `CtShapes` and `ct_types_component` returns `CtComponentTypes`.
+   On invalid input each field is all ones. Valid shapes always
+   have a boolean list-maximum flag and valid components have a
+   name. Finish all edits before sealing the checked file.
+4. `ct_style_attr` takes the resolved attribute kind from lower.
+   The predefined K predicate accepts Styles (0), Flex (4) and
+   Shorthand (5) when a style callback is present. Lower owns
+   state-prefix removal and spelling lookup. This operation covers
+   the standard callback. A custom host predicate still needs
+   its own K function.
+
+See [test_catalog.lsrk](shared/test_catalog.lsrk) for mutation,
+capacity, stale-generation and style target cases.

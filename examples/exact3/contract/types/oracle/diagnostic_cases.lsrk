@@ -219,3 +219,25 @@ pub fn test_ct_sink_holes() -> bool:
 	entry[5]=0
 	entry[4]=4294967295
 	return ct_sink_hole(edit w: w.as_mut_slice(), entry: entry.as_slice(), fields: fields.as_slice(), text: b"x")==3
+
+pub fn test_ct_sink_empty_hole() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 8]=fixed_new()
+	var site: FixedArray[u32, 4]=fixed_new()
+	var wrong: FixedArray[u32, 8]=fixed_new()
+	var entry: FixedArray[u32, 7]=fixed_new()
+	var fields: FixedArray[u32, 4]=fixed_new()
+	if ct_sink_keep(edit w: w.as_mut_slice(), text: b"", entry: entry.as_slice(), ok: 2, ty: 1, unknown: 0)!=0x3ffffffff: return false
+	if ct_sink_hole(edit w: w.as_mut_slice(), entry: wrong.as_slice(), fields: fields.as_slice(), text: b"")!=3: return false
+	entry[0]=1
+	entry[1]=1
+	entry[2]=1
+	entry[3]=1
+	if ct_sink_hole(edit w: w.as_mut_slice(), entry: entry.as_slice(), fields: fields.as_slice(), text: b"")!=0: return false
+	for i in 0..<4:
+		site[i]=1
+	for j in 0..<4:
+		site[j]=0
+		if ct_sink_hole_present(w: w.as_slice(), site: site.as_slice()): return false
+		site[j]=1
+	return w[0]==1 and ct_sink_hole_present(w: w.as_slice(), site: site.as_slice())

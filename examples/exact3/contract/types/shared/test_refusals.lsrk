@@ -22,3 +22,17 @@ pub fn test_ct_refusal_projection() -> bool:
 	if ct_refusal_cut(edit w: w.as_mut_slice(), at: 3)!=4294967295: return false
 	if ct_refusal_cut(edit w: w.as_mut_slice(), at: 1)!=1 or w[0]!=1 or w[20]!=19: return false
 	return ct_refusal_cut(edit w: w.as_mut_slice(), at: 1)==0
+
+pub fn test_ct_refusal_capacity() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u32, 1]=fixed_new()
+	if ct_refusal_cut(edit w: empty.as_mut_slice(), at: 0)!=0: return false
+	if not ct_refusal_retain(edit w: empty.as_mut_slice(), keep: b""): return false
+	var w: FixedArray[u32, 11]=fixed_new()
+	var raw: FixedArray[u32, 10]=fixed_new()
+	if not ct_refusal_edit(edit w: w.as_mut_slice(), index: 0, row: ct_refusal_create(raw.as_slice())): return false
+	raw[4]=7
+	if not ct_refusal_edit(edit w: w.as_mut_slice(), index: 0, row: ct_refusal_create(raw.as_slice())): return false
+	if w[0]!=1 or w[5]!=7: return false
+	if ct_refusal_cut(edit w: w.as_mut_slice(), at: 1)!=0: return false
+	return ct_refusal_cut(edit w: w.as_mut_slice(), at: 0)==1 and w[0]==0

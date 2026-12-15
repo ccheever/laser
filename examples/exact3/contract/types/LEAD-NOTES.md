@@ -546,3 +546,14 @@ publishes ordered refusals and holes. A typed-hole fallback uses
 the first live entry. Direct route refusals retain duplicates.
 The driver still owes its inference walk, source signatures and
 published types for `lib.rs` (1,497).
+
+### Driver catalog
+
+Stage shared/catalog.lsrk beside the original shared.lsrk. Install
+`ct_types_create`, `ct_types_edit_shapes` and `ct_types_edit` at
+file setup and component publication. Use `ct_types_find`,
+`ct_types_shapes` and `ct_types_component` for the reader. The
+shape map handle refers to the ordered shape rows already available
+to lower. Use `ct_style_attr` for the resolved style target. These
+all affect the same `lib.rs` row (1,497). Rust still constructs
+the checker objects in the current driver.
