@@ -55,6 +55,11 @@ if 'dense_readers' in proof['2']:
     changes['tests/dense/twins.rs'] = (paths + ' dense/readers.lsrk',
         notes.replace('Rust owns ordinary traversal, present and unwinding.',
                       'K projects change sets and Shown counters. Rust owns ordinary traversal, rendering and unwinding.'))
+if 'dense_checkpoints' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' dense/checkpoints.lsrk oracle/checkpoints/replay.lsrk',
+        notes.replace('Repeated save and restore remain Rust.',
+                      'Retained checkpoints, restore and repeated hashes. Save round trips remain Rust.'))
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',

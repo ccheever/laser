@@ -611,3 +611,12 @@ index 468 appeared in the subtree and marked lists with no live
 pose. The last layout replaces index 468 in the empty page instead.
 It adds a Count scope without removing a previous one. The two
 cases distinguish removal, reuse and previous absence.
+
+[observed] Four Rust cases regenerated six checkpoint traces and
+eight pairs of compressed and plain saves. The [history replay](oracle/checkpoints/replay.lsrk)
+matched 1,959 steps on native and Wasm. It rejected the short run
+at tick zero in both schedules and the shared-page seed at tick
+400 or five. Three eight-tick cases passed all three arms. Twelve
+targeted changes compiled and failed comparisons. The wire digests
+check the Rust fixture only. K matches the ordinary game across
+the save boundary without dropping and reconstructing its world.

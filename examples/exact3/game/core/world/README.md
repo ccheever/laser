@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 8,215 lines of oracle code include the Rust observers, K replay driver,
+Its 8,496 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -516,3 +516,15 @@ The later wide map, retained differences, Drift checkpoint, direct
 and guarded Transform edits, dense pose, reader and panic fixtures have separate
 focused results. Their new scopes stay out of coverage.csv until
 another complete group run confirms them.
+
+## Dense checkpoint replay
+
+Keep one exclusive loan for the live rows and another for the
+[retained copies](dense/checkpoints.lsrk). A retained record needs
+five words and the entire row loan. The caller publishes a record
+by incrementing its count after gc_twin_hold succeeds. Use the same
+geometry on restore. This fixture keeps all captures until the run
+ends. It rewinds at tick 450 and compares fifty repeated hashes to
+the first pass and the ordinary Rust simulation. The shorter fixture
+rewinds at tick six. K runs through the save tick with its state
+intact. Rust still owns the wire round trip in this comparison.

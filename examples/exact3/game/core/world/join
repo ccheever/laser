@@ -30,4 +30,5 @@ dense/order.lsrk
 dense/geometry.lsrk
 dense/twins.lsrk
 dense/readers.lsrk
+dense/checkpoints.lsrk
 dense/digest.lsrk

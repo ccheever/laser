@@ -730,3 +730,12 @@ native and sanitizer agreed in the 1 and 12-row games. All 16 edits
 were rejected. General hierarchy, presentation and rendering remain
 separate. [The observer](world/oracle/readers/observe.py) records
 the text under scratch and the repository retains its digest.
+
+[observed] [World checkpoint replay](world/oracle/checkpoints/replay.lsrk)
+holds private copies of the closed game's rows and allocator.
+Native and Wasm matched 1,959 hashes including 151 repeats and
+the first divergent tick in four fault streams. Pilot ran the
+eight-tick schedule and both seeds. The twelve targeted edits
+failed comparisons. The unmodified Rust simulations save and load
+halfway. The K replay keeps its state at that boundary, so this
+result covers retention and restoration only.
