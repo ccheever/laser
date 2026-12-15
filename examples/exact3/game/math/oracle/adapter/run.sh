@@ -1,9 +1,7 @@
 #!/bin/bash
-source /Users/ccheever/k-port/lanes/game-math/lane-env.sh
 set -euo pipefail
-export O="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch/"
-here="$LANE_ROOT/laser/examples/exact3/game/math/oracle/adapter"
-cd "$LANE_ROOT/rust/game"
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$RUST_TREE/game"
 rustc --edition 2021 -O "$here/text.rs" -C link-arg="$O/math.o" -o "$O/materialize"
 cd "$O"
 ./materialize

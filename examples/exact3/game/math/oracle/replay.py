@@ -17,7 +17,7 @@ def replay():
     sys.path.insert(0,str(root/'tests'))
     from blocks import advance
     body = Path('suite.lsrk').read_text()
-    for name in ('small','pairs','shader'):
+    for name in ('small','pairs','shader','audit'):
         data=Path(name+'.bin').read_bytes()
         body+=f'\npub fn test_gm_fixture_{name}() -> bool:\n\treturn gm_replay_{name}({literal(data)})\n'
     checks=run('fixtures',body)
