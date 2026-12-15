@@ -134,6 +134,12 @@ and native fallback use laser test. A compile error cannot earn a
 mutation rejection. [Mutation notes](mutation-survivors.tsv) explain
 equivalent edits. The larger native sweeps also check 1,000,000 arcs,
 caller-built geometry, and the two extreme rotations.
+[The native parser check](oracle/check.rs) uses seed `0x53564733`
+for one million rounds. Each round compares a path, point list, length,
+transform list, view box and mapping, hex string and paint with Rust.
+The paint comparison also checks color, sRGB and top-level comma parsing.
+The generator mixes valid inputs with truncated numbers, controls and
+invalid suffixes. K tests cover invalid UTF-8 outside Rust's `&str` domain.
 
 The [adapter](oracle/adapter) emits Rust declarations for the K wire
 constants and obtains IDENTITY, SCALED_ARC_LIMIT and MAX from K.
@@ -167,7 +173,7 @@ a trap. Its exact charge is unknown.
 
 Seven implementation files cover 1,441 Rust lines and one replayed
 test file covers 94, all at rung 3. The counts use newline characters.
-The oracle has 2,384 lines including the package manifest, test data,
+The oracle has 2,529 lines including the package manifest, test data,
 scripts and seeds, excluding compressed vectors and generated bindings.
 The adapter adds 418 lines. The top-level check and join scripts add
 27 and 20. None of this scaffolding counts as ported Rust.
