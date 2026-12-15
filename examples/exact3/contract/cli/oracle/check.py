@@ -289,6 +289,8 @@ def audit():
             '--max', '40', '--seed', '1', '--timeout', '180', '--out', path, '--run', command],
             cwd=root, audit=True)
         entry = evidence['rungs']['2'][-1]
+        if not path.is_file():
+            raise RuntimeError('missing audit output for '+module+': '+clean((work/('audit_'+module+'.log')).read_text(errors='replace')[-1000:]))
         with path.open() as stream:
             rows = list(csv.DictReader(stream, delimiter='\t'))
         entry['seeded'] = len(rows)
