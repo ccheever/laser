@@ -109,36 +109,119 @@
       "log": "log20"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_905ab2c420a2e47a abi/g2.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_905ab2c420a2e47a.rlib",
-      "exit": 0,
+      "command": "$LASER test mut12.lsrk",
+      "exit": 1,
       "log": "log21"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_905ab2c420a2e47a.rlib $crate/oracle/adapter/constants.rs -o constants",
-      "exit": 0,
+      "command": "$LASER test mut13.lsrk",
+      "exit": 1,
       "log": "log22"
+    },
+    {
+      "command": "$LASER test mut14.lsrk",
+      "exit": 1,
+      "log": "log23"
+    },
+    {
+      "command": "$LASER test mut15.lsrk",
+      "exit": 1,
+      "log": "log24"
+    },
+    {
+      "command": "$LASER test mut16.lsrk",
+      "exit": 1,
+      "log": "log25"
+    },
+    {
+      "command": "$LASER test mut17.lsrk",
+      "exit": 1,
+      "log": "log26"
+    },
+    {
+      "command": "$LASER test mut18.lsrk",
+      "exit": 1,
+      "log": "log27"
+    },
+    {
+      "command": "$LASER test mut19.lsrk",
+      "exit": 1,
+      "log": "log28"
+    },
+    {
+      "command": "$LASER test mut20.lsrk",
+      "exit": 1,
+      "log": "log29"
+    },
+    {
+      "command": "$LASER test mut21.lsrk",
+      "exit": 1,
+      "log": "log30"
+    },
+    {
+      "command": "$LASER test mut22.lsrk",
+      "exit": 1,
+      "log": "log31"
+    },
+    {
+      "command": "$LASER test mut23.lsrk",
+      "exit": 1,
+      "log": "log32"
+    },
+    {
+      "command": "$LASER test mut24.lsrk",
+      "exit": 1,
+      "log": "log33"
+    },
+    {
+      "command": "$LASER test mut25.lsrk",
+      "exit": 1,
+      "log": "log34"
+    },
+    {
+      "command": "$LASER test mut26.lsrk",
+      "exit": 1,
+      "log": "log35"
+    },
+    {
+      "command": "$LASER test mut27.lsrk",
+      "exit": 1,
+      "log": "log36"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_ed88ec755028cd9f abi/g2.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_ed88ec755028cd9f.rlib",
+      "exit": 0,
+      "log": "log37"
+    },
+    {
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_ed88ec755028cd9f.rlib $crate/oracle/adapter/constants.rs -o constants",
+      "exit": 0,
+      "log": "log38"
     },
     {
       "command": "./constants",
       "exit": 0,
-      "log": "log23"
+      "log": "log39"
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d -p exact-game-tiles -- --test-threads=2",
       "exit": 0,
-      "log": "log24"
+      "log": "log40"
     }
   ],
   "rungs": {
     "1": {
-      "approved": 3,
-      "residual": 0,
-      "functions": 5
+      "approved": 17,
+      "residual": 24,
+      "functions": 13
     },
     "2": {
-      "tests": 16,
-      "wasm": 16,
+      "tests": 21,
+      "wasm": 21,
       "vectors": {
+        "quad": 1,
+        "kind": 10,
+        "encode": 48,
         "sort": 244
       },
       "refused": [
@@ -153,7 +236,23 @@
         "as_u64(mode)<<32",
         "0xffffffff00000000",
         "0x1ffffffff",
-        "0x100000000)==0"
+        "0x100000000)==0",
+        "0xb34",
+        "return 48",
+        "start=46",
+        "start=36",
+        "flip&1",
+        "flip>>1",
+        "g2_float(x+w)",
+        "g2_float(y+h)",
+        "as_u8(v>>24)",
+        "kind&15",
+        "blend<<4",
+        "by_y<<6",
+        "glyph<<8",
+        "layer<<16",
+        "alpha!=255",
+        "blend==0 and alpha"
       ]
     },
     "3": {
@@ -167,7 +266,7 @@
           "ignored": 0
         }
       },
-      "archive_sha256": "905ab2c420a2e47ad14ff0b6c3abb7473c51c3364564100743bee578772ca309"
+      "archive_sha256": "ed88ec755028cd9f682fe3b1a52a09aa900b5e6d261b45afe14d64edb50cce75"
     }
   }
 }

@@ -6,10 +6,10 @@ game/2d/examples/picture_wait_wasm.rs,86,example,untouched,0,,Rust host
 game/2d/examples/text_layout_hash.rs,3,example,untouched,0,,Rust host
 game/2d/examples/text_layout_hash_wasm.rs,4,example,untouched,0,,Rust host
 game/2d/src/atlas.rs,254,src,untouched,0,,Rust owns implementation
-game/2d/src/encode.rs,71,src,complete,1,encode.lsrk,Quad UV and payload bytes
+game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
 game/2d/src/font.rs,268,src,partial,1,font.lsrk,Host supplies raster and glyph storage
 game/2d/src/hud.rs,842,src,untouched,0,,Rust owns implementation
-game/2d/src/kinds.rs,14,src,complete,1,kinds.lsrk,Directory
+game/2d/src/kinds.rs,14,src,complete,3,kinds.lsrk,Directory
 game/2d/src/late.rs,157,src,untouched,0,,Rust owns implementation
 game/2d/src/layers.rs,729,src,untouched,0,,Rust owns implementation
 game/2d/src/lib.rs,747,src,untouched,0,,Rust owns implementation
