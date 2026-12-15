@@ -79,6 +79,8 @@ fn run(op: u32, old: &str, new: &str, msg: &str, ret: &str, files: &str) -> Resu
         files.as_bytes(),
         &mut t,
         &mut b,
+        &mut vec![0; n * 13],
+        &mut vec![0; n],
         &mut dst,
     )
     .unwrap();
@@ -234,10 +236,7 @@ fn revisions() {
     println!("602 revisions matched failures, checked limits and 4816 owners");
 }
 fn bench() {
-    let src = include_str!(concat!(
-        env!("RUST_TREE"),
-        "/piece-table/src/source.rs"
-    ));
+    let src = include_str!(concat!(env!("RUST_TREE"), "/piece-table/src/source.rs"));
     let work = |k_first: bool| {
         let start = std::time::Instant::now();
         let mut sum = 0;

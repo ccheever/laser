@@ -1,0 +1,30 @@
+pub fn test_pt_short_storage() -> bool:
+	facets no_gc, fuel
+	var p=pt_state()
+	var w=pt_writer()
+	var b: FixedArray[u8,1]=fixed_new()
+	var t: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var events: FixedArray[u32,13]=fixed_new()
+	var raw: FixedArray[u8,1]=fixed_new()
+	p.used=1
+	if pt_save(edit p:, edit b: b.as_mut_slice(), x: 1) or p.err!=1: return false
+	p=pt_state()
+	if pt_validate(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s: b"x=1", edit w:, edit dst: dst.as_mut_slice())!=0: return false
+	if w.pos!=0 or p.err!=1: return false
+	return pt_replay(op: 0, a: b"", z: b"x=", msg: b"", ret: b"", files: b"", status: 4294967296, want: b"")
+
+fn pt_error_line(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p=pt_state()
+	var w=pt_writer()
+	var dst: FixedArray[u8,512]=fixed_new()
+	p.at=s.len
+	let ok=pt_syntax(s:, p:, edit w:, edit dst: dst.as_mut_slice())
+	return not ok and not w.full and w.pos>0
+
+pub fn test_pt_diagnostic_end() -> bool:
+	facets no_gc, fuel
+	if not pt_space_byte(32) or not pt_space_byte(9) or not pt_space_byte(13): return false
+	if not pt_error_line(b" ") or not pt_error_line(b"path ") or not pt_error_line(b"path="): return false
+	return pt_error_line(b"x")
