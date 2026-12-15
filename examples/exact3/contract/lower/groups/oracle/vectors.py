@@ -6,7 +6,7 @@ def replay(rows):
     for line in rows.splitlines():
         op,x,answer,data=line.split(' ')
         x=bytes.fromhex(x)
-        data=bytes.fromhex(data)
+        data=bytes.fromhex(data) if data!="-" else b""
         assert len(data)<=4096
         cases[op].append(struct.pack('<BIII',int(op),len(x),int(answer),len(data))+x+data)
     code=(here/'replay.lsrk').read_text()

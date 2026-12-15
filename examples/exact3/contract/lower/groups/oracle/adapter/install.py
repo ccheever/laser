@@ -46,7 +46,9 @@ def install(lower,harvest=False):
                 call='use crate::group_bridge::*;let mut w=Wire::default();let op=if grouped{3}else{2};w.element(tag,&[],&[]);if scalar(op,&w)==0{return false}w.0.clear();w.element(tag,attrs,children);'
         if harvest:
             if name=='free_reads':call+='let start=out.len();'
-            call+='let answer=(||{'+body+'})();'
+            ret=m.group()[:-1].rsplit(") -> ",1)
+            ret=" -> "+ret[1] if len(ret)==2 and not any(t in ret[1] for t in ["&str","impl "]) else ""
+            call+='let answer=(||'+ret+'{'+body+'})();'
             if kind=='scalar':call+='capture(op,&w,'+expected+',&[]);'
             else:call+='let output:Vec<u8>='+expected+';capture(op,&w,output.len().try_into().unwrap(),&output);'
             call+='answer'
@@ -123,3 +125,11 @@ add('grouped','unsheet',46,'w.nodes(children);','strip_bytes(children,&answer)',
 add('grouped','style',47,'w.element(tag,attrs,&[]);','style_bytes(&[attrs],answer.as_ref().map(|s|s.unwrap_or("")))','style_result(&[attrs],&v).map(|s|if s.is_empty(){None}else{Some(*STYLES.iter().find(|t|**t==s).unwrap())})','bytes')
 add('grouped','grouped_choice',48,'let p=w.start(0,"");for list in [attrs,a,b]{w.attrs(list)}w.end(p);','style_bytes(&[attrs,a,b],answer.as_ref().map(|s|if *s{"Y"}else{""}))','style_result(&[attrs,a,b],&v).map(|s|s=="Y")','bytes')
 add('grouped','declaration_arms',49,'''let p=w.start(0,"");for o in ex.owners.iter().chain(ex.requests.values().map(|(o,_)|o)){match o{Owner::Arm{tag,arm}=>w.leaf(29,&format!("{tag:08x}{arm:02x}")),Owner::Root=>w.leaf(30,""),Owner::Instance=>w.leaf(31,"")}}w.end(p);''','arm_bytes(ex,&answer)','v.chunks(10).map(|b|{let t=std::str::from_utf8(b).unwrap();(u32::from_str_radix(&t[..8],16).unwrap(),u8::from_str_radix(&t[8..],16).unwrap())}).collect()','bytes')
+add('grouped/lines','stack_lines',50,'w.element("",own,children);','line_bytes(&w,children,&answer,0)','apply_lines(&w,children,&v,0)','bytes')
+add('grouped/lines','stack_of_lines',51,'w.node(node);let before=sheet.clone();','parent_lines(&w,node,&answer,Some(&before))','apply_parent(&w,node,&v,Some(sheet),None)','bytes')
+add('grouped/lines','subtitle',52,'w.node(node);w.expr_tail(&padding);','parent_lines(&w,node,&answer,None)','apply_parent(&w,node,&v,None,Some(padding))','bytes')
+add('grouped/messages','label',54,'let p=w.start(0,tag);for n in children {w.node(n)}w.end(p);','answer.as_bytes().to_vec()','String::from_utf8(v).unwrap()','bytes')
+add('grouped/messages','stray_message',55,'let p=w.start(0,&stray.tag);if let Some(s)=stray.flow{w.leaf(0,s)}w.end(p);','answer.as_bytes().to_vec()','String::from_utf8(v).unwrap()','bytes')
+pred('grouped/messages','text_label',56,'w.nodes(children);')
+pred('grouped/messages','folds',57,'w.label(c,declaration_arms);')
+add('grouped/messages','fold_label',58,'w.label(label,declaration_arms);','fold_bytes(&w,label,&answer)','apply_fold(&w,label,&v)','bytes')

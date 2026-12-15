@@ -6,6 +6,7 @@ work.mkdir(exist_ok=True,parents=True)
 os.environ.update(TMPDIR=str(work),CG_LEAD=str(src.parent))
 cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/check.py probe'
 for file in sys.argv[1:] or (src/'sources.txt').read_text().splitlines():
+    if "/" in file:continue
     output=work/(file+'.tsv')
     output.unlink(missing_ok=True)
     p=subprocess.run(['kmutate',file,'--root','.', '--seed','371','--max','2','--out',str(output),'--run',cmd],cwd=src,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

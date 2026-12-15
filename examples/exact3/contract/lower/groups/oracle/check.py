@@ -24,9 +24,9 @@ def harvest():
     run('compile','rustc','--edition=2024','accessory.rs','-o','accessory')
     return run('live','./accessory')
 def assemble():
-    body='\n'.join((src/p).read_text() for p in (src/'sources.txt').read_text().splitlines())
+    import assemble as joiner
     shutil.copyfile(lead/'types.lsrk',work/'types.lsrk')
-    return import_records(library()+'\n'+body)
+    return joiner.assemble(src,lead)
 def replay(data):
     cases=collections.defaultdict(list)
     for line in data.splitlines():
@@ -40,6 +40,7 @@ def replay(data):
             code+='  return true\n'
     return code,{k:len(v) for k,v in cases.items()}
 mode=sys.argv[1:]
+
 if mode==['probe']:
     work=Path(os.environ['TMPDIR']).resolve()/'trial'
     work.mkdir(exist_ok=True,parents=True)

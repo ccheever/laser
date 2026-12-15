@@ -2,11 +2,13 @@ pub(crate) fn query(op:u32,w:&Wire)->(u32,Vec<u8>){
     let mut dst=vec![0;w.0.len()+512];
     let r=cl_ffi::cl_groups_query(op,&w.0,&mut dst).unwrap();
     thread_local! {
+        static SEEN:std::cell::Cell<u128>=std::cell::Cell::new(0);
         static TRACE:std::cell::RefCell<Option<std::fs::File>>=std::cell::RefCell::new(std::env::var("GROUP_TRACE").ok().map(|path|{
             std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap()
         }));
     }
     use std::io::Write;
+    if SEEN.with(|c|{let old=c.get();c.set(old|(1u128<<op));old==c.get()}){return (r,dst)}
     TRACE.with(|slot|if let Some(f)=slot.borrow_mut().as_mut(){f.write_all(&[op.try_into().unwrap()]).unwrap()});
     (r,dst)
 }
@@ -155,4 +157,80 @@ pub(crate) fn style_result<'a>(streams:&[&[Attr]],mut v:&'a [u8])->Result<&'a st
         return crate::err("lower-grouped-list",std::str::from_utf8(v).unwrap(),a.span);
     }
     Ok(std::str::from_utf8(v).unwrap())
+}
+pub(crate) fn apply_lines(w:&Wire,nodes:&[Node],mut v:&[u8],skip:usize)->Vec<Node>{
+    let refs:Vec<_>=Node::walk(nodes).collect();
+    let offsets=&w.2[skip..];
+    let mut edits=std::collections::BTreeMap::new();
+    while !v.is_empty(){
+        let p=word(&mut v);
+        let n=word(&mut v) as usize;
+        let mut rows=take(&mut v,n);
+        let Node::Element{span,..}=refs[offsets.binary_search(&p).unwrap()] else{unreachable!()};
+        let mut added=vec![];
+        while !rows.is_empty(){
+            let name=string(&mut rows);
+            let value=if rows[0]==b't'{
+                take(&mut rows,1);
+                let i=word(&mut rows);
+                let Node::When{cond,..}=refs[offsets.binary_search(&i).unwrap()]else{unreachable!()};
+                Expr::Ternary(Box::new(cond.clone()),Box::new(expression(&mut rows,None,*span)),Box::new(expression(&mut rows,None,*span)),*span)
+            }else{expression(&mut rows,None,*span)};
+            added.push(Attr{name,value,span:*span,written:crate::IMPLIED})
+        }
+        edits.insert(p,added);
+    }
+    fn visit(n:&mut Node,at:&mut std::slice::Iter<u32>,edits:&mut std::collections::BTreeMap<u32,Vec<Attr>>){
+        let p=at.next().unwrap();
+        if let Some(rows)=edits.remove(p){
+            let Node::Element{attrs,..}=n else{unreachable!()};
+            attrs.splice(..0,rows);
+        }
+        for c in n.child_lists_mut().flatten(){visit(c,at,edits)}
+    }
+    let mut copy=nodes.to_vec();
+    let mut at=offsets.iter();
+    for n in &mut copy{visit(n,&mut at,&mut edits)}
+    assert!(edits.is_empty());copy
+}
+pub(crate) fn apply_parent(w:&Wire,node:&Node,mut v:&[u8],sheet:Option<Vec<Attr>>,padding:Option<Expr>)->Node{
+    let mut result=node.clone();
+    if v.is_empty(){return result}
+    let Node::Element{attrs,span,children,..}=&mut result else{unreachable!()};
+    let mut prefix=vec![];
+    if v[0]==b'+'{prefix=sheet.unwrap()}else{
+        while v[0]!=0{
+            let name=string(&mut v);
+            let value=if v[0]==b'e'{take(&mut v,2);padding.clone().unwrap()}else{expression(&mut v,None,*span)};
+            prefix.push(Attr{name,value,span:*span,written:crate::IMPLIED})
+        }
+    }
+    take(&mut v,1);
+    attrs.splice(..0,prefix);
+    *children=apply_lines(w,children,v,1);
+    result
+}
+pub(crate) fn apply_fold(w:&Wire,label:&Node,v:&[u8])->Option<Node>{
+    if v.is_empty(){return None}
+    let nodes:Vec<_>=Node::walk(std::slice::from_ref(label)).collect();
+    let mut words=vec![];
+    let mut first=None;
+    for b in v.rchunks_exact(4){
+        let i=u32::from_le_bytes(b.try_into().unwrap());
+        let e=match nodes[w.2.binary_search(&i).unwrap()]{
+            Node::Element{positional,attrs,span,..}=>{
+                first=Some((attrs,*span));positional[0].clone()
+            }
+            Node::When{cond,span,..}=>Expr::Ternary(Box::new(cond.clone()),Box::new(words.pop().unwrap()),Box::new(words.pop().unwrap()),*span),
+            Node::Match{subject,some,span,..}=>Expr::Match{subject:Box::new(subject.clone()),var:some.0.clone(),some:Box::new(words.pop().unwrap()),none:Box::new(words.pop().unwrap()),span:*span},
+            _=>unreachable!(),
+        };
+        words.push(e);
+    }
+    assert_eq!(words.len(),1);
+    let (attrs,span)=first.unwrap();
+    let mut copy=label.clone();
+    let Node::Element{children,instance,..}=&mut copy else{unreachable!()};
+    *children=vec![Node::Element{tag:"text".into(),positional:words,attrs:attrs.clone(),children:vec![],span,instance:*instance}];
+    Some(copy)
 }

@@ -25,7 +25,7 @@ def harvest(run=None):
     lines=set()
     for f in log.glob('*.rows'):lines.update(f.read_text().splitlines())
     assert lines
-    return totals,'\n'.join(sorted(lines))+'\n'
+    return totals,"\n".join((s+"-" if s.endswith(" ") else s) for s in sorted(lines))+"\n"
 if __name__=='__main__':
     _,rows=harvest()
     (here/'cases.tsv').write_text(rows)

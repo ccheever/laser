@@ -228,3 +228,60 @@ fn groups_cases(){
         unsheet(&[branch(vec![n],vec![])]);
     }
 }
+#[test]
+fn line_cases(){
+    let t=leaf("text");
+    let h=el("text",vec![a("display",text("none"))],vec![]);
+    let pair=branch(vec![t.clone()],vec![]);
+    let both=branch(vec![t.clone()],vec![t.clone()]);
+    for own in ["color","font-size","font","class","style","className","other"]{
+        for c in [vec![t.clone(),t.clone()],vec![pair.clone(),t.clone(),t.clone()],
+            vec![h.clone(),leaf("row"),t.clone()],vec![both.clone(),t.clone()],
+            vec![branch(vec![pair.clone()],vec![h.clone()]),t.clone()]]{
+            let attrs=vec![a(own,ident("x"))];
+            let node=el("column",attrs.clone(),c.clone());
+            stack_lines(&c,&attrs);
+            stack_of_lines(&node,attrs);
+            lines::subtitle(&node,Expr::None(at()));
+            lines::subtitle(&node,ident("pad"));
+        }
+    }
+    lines::subtitle(&pair,text("yes"));
+    stack_of_lines(&pair,vec![]);
+}
+#[test]
+fn messages_cases(){
+    let word=|s:&str,attrs:Vec<Attr>|{
+        let mut t=el("text",attrs,vec![]);
+        if let Node::Element{positional,..}=&mut t{positional.push(text(s))}
+        t
+    };
+    let yes=word("yes",vec![]);
+    let no=word("no",vec![]);
+    let simple=branch(vec![yes.clone()],vec![no.clone()]);
+    let mut on=branch(vec![yes.clone()],vec![]);
+    if let Node::When{cond,..}=&mut on{*cond=Expr::Bool(true,at())}
+    let m=Node::Match{tag:7,subject:ident("pick"),some:("n".into(),vec![yes.clone()]),none:vec![no.clone()],span:at()};
+    let mut chains=vec![vec![on],vec![simple.clone()],vec![m],vec![],vec![yes.clone()],vec![leaf("row")],
+        vec![branch(vec![simple.clone()],vec![yes.clone()])],vec![branch(vec![yes.clone()],vec![])],
+        vec![yes.clone(),no.clone()],vec![branch(vec![leaf("text")],vec![no.clone()])],
+        vec![branch(vec![leaf("row")],vec![yes.clone()])]];
+    for value in [text("red"),text("blue"),ident("x"),Expr::Number(1.0,at()),Expr::Bool(true,at())]{
+        for other in [text("red"),value.clone()]{
+            chains.push(vec![branch(vec![word("a",vec![a("color",value.clone())])],vec![word("b",vec![a("color",other)])])]);
+        }
+    }
+    for tag in ["header","footer","row"]{
+        for c in &chains {
+            messages::label(tag,c);messages::text_label(c);
+            for owners in [vec![],vec![(5,0)],vec![(5,1)],vec![(7,1)],vec![(5,2)]]{
+                let set=owners.into_iter().collect();
+                let label=el(tag,vec![],c.clone());
+                messages::fold_label(&label,&set);folds(&label,&set);
+            }
+        }
+        for flow in [None,Some("if"),Some("for"),Some("match"),Some("let"),Some("with style")]{
+            messages::stray_message(&Stray{tag:tag.into(),span:at(),flow});
+        }
+    }
+}

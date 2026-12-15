@@ -109,3 +109,18 @@ impl Wire {
         self.end(p);
     }
 }
+impl Wire {
+    pub fn expr_tail(&mut self,e:&Expr){
+        self.expr(e);self.end(0);
+    }
+}
+impl Wire{
+    pub fn label(&mut self,node:&Node,arms:&std::collections::HashSet<(u32,u8)>){
+        let p=self.start(0,"");self.node(node);
+        let a=self.start(0,"");
+        let mut entries:Vec<_>=arms.iter().copied().collect();
+        entries.sort_unstable();
+        for (tag,arm) in entries {self.leaf(arm,&tag.to_string())}
+        self.end(a);self.end(p);
+    }
+}

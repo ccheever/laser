@@ -1,6 +1,7 @@
 pub(crate) fn capture(op:u32,w:&Wire,answer:u32,data:&[u8]){
     use std::io::Write;
     thread_local! {
+        static SEEN:std::cell::RefCell<std::collections::HashSet<String>>=std::cell::RefCell::new(std::collections::HashSet::new());
         static LOG:std::cell::RefCell<Option<std::fs::File>>=std::cell::RefCell::new(std::env::var("GROUP_HARVEST").ok().map(|dir|{
             let name=format!("{dir}/{}.rows",std::process::id());
             std::fs::OpenOptions::new().create(true).append(true).open(name).unwrap()
@@ -8,7 +9,7 @@ pub(crate) fn capture(op:u32,w:&Wire,answer:u32,data:&[u8]){
     }
     LOG.with(|slot|if let Some(f)=slot.borrow_mut().as_mut(){
         let line=format!("{op} {} {answer} {}\n",hex(&w.0),hex(data));
-        f.write_all(line.as_bytes()).unwrap()
+        if SEEN.with(|s|s.borrow_mut().insert(line.clone())){f.write_all(line.as_bytes()).unwrap()}
     });
 }
 fn hex(v:&[u8])->String {
@@ -172,5 +173,59 @@ pub(crate) fn strip_bytes(nodes:&[Node],answer:&Option<Vec<Node>>)->Vec<u8>{
             assert!(kept.next().is_none())
         }
     }
+    v
+}
+pub(crate) fn line_bytes(w:&Wire,before:&[Node],after:&[Node],skip:usize)->Vec<u8>{
+    let mut v=vec![];
+    let offsets=&w.2[skip..];
+    for ((a,b),p) in Node::walk(before).zip(Node::walk(after)).zip(offsets) {
+        let (Node::Element{attrs:a,..},Node::Element{attrs:b,..})=(a,b)else{continue};
+        if a==b{continue}
+        assert!(b.ends_with(a));
+        let mut patch=vec![];
+        for row in &b[..b.len()-a.len()]{
+            patch.extend(row.name.as_bytes());patch.push(0);
+            if let Expr::Ternary(c,y,n,_) =&row.value{
+                let i=Node::walk(before).position(|node|matches!(node,Node::When{cond,..} if cond==c.as_ref())).unwrap();
+                patch.push(b't');patch.extend(offsets[i].to_le_bytes());
+                literal(&mut patch,y);literal(&mut patch,n);
+            }else{literal(&mut patch,&row.value)}
+        }
+        v.extend(p.to_le_bytes());v.extend((patch.len() as u32).to_le_bytes());v.extend(patch);
+    }
+    v
+}
+pub(crate) fn parent_lines(w:&Wire,n:&Node,r:&Node,sheet:Option<&[Attr]>)->Vec<u8>{
+    let (Node::Element{attrs,children,..},Node::Element{attrs:rows,children:lines,..})=(n,r)else{return vec![]};
+    let mut v=vec![];
+    assert!(rows.ends_with(attrs));
+    let extra=&rows[..rows.len()-attrs.len()];
+    if let Some(sheet)=sheet{assert_eq!(extra,sheet);v.push(b'+')}
+    else{
+        for a in extra{
+            if matches!(&*a.name,"ua:padding-top"|"ua:padding-bottom"){
+                v.extend(a.name.as_bytes());v.extend([0,b'e',0]);
+            }else{v.extend(sheet_bytes(std::slice::from_ref(a)))}
+        }
+        v.push(0)
+    }
+    v.extend(line_bytes(w,children,lines,1));v
+}
+pub(crate) fn fold_bytes(w:&Wire,label:&Node,answer:&Option<Node>)->Vec<u8>{
+    let Some(Node::Element{children,..})=answer else{return vec![]};
+    let Node::Element{positional,..}=&children[0] else{unreachable!()};
+    let mut v=vec![];
+    let mut pending=vec![&positional[0]];
+    for (node,off) in Node::walk(std::slice::from_ref(label)).zip(&w.2).skip(1){
+        let Some(&e)=pending.last() else{break};
+        match (node,e){
+            (Node::Element{positional,..},_) if positional.first()==Some(e)=>{pending.pop();}
+            (Node::When{cond,..},Expr::Ternary(c,y,n,_)) if cond==c.as_ref()=>{pending.pop();pending.extend([n.as_ref(),y.as_ref()]);}
+            (Node::Match{subject,..},Expr::Match{subject:s,some,none,..}) if subject==s.as_ref()=>{pending.pop();pending.extend([none.as_ref(),some.as_ref()]);}
+            _=>continue,
+        }
+        v.extend(off.to_le_bytes());
+    }
+    assert!(pending.is_empty());
     v
 }

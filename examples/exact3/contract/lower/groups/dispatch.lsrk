@@ -47,4 +47,12 @@ pub fn cl_groups_query(op: u32, x: Slice[u8], edit dst: Slice[u8]) -> u32:
   if op==47: return cl_grouped_check(x:, list: cl_g_tag(x:, p: 0, s: b"list"), attrs: cl_g_first(x:, p: 0), edit dst:)
   if op==48: return cl_grouped_choice(x:, edit dst:)
   if op==49: return cl_grouped_declaration_arms(x:, edit dst:)
+  if op==50: return cl_grouped_stack_lines(x:, node: 0, start: 0, edit dst:)
+  if op==51: return cl_grouped_stack_of_lines(x:, node: 0, edit dst:)
+  if op==52: return cl_grouped_subtitle(x:, node: 0, padding: cl_g_kind(x:, p: cl_g_at(x:, p: 0, index: 4))!=18, edit dst:)
+  if op==54: return cl_grouped_label(x:, edit dst:)
+  if op==55: return cl_grouped_stray_message(x:, edit dst:)
+  if op==56: return cl_g_yes(cl_grouped_text_label(x:, children: 0))
+  if op==57: return cl_g_yes(cl_grouped_folds(x:, label: cl_g_first(x:, p: 0), arms: cl_g_at(x:, p: 0, index: 1)))
+  if op==58: return cl_grouped_fold_label(x:, label: cl_g_first(x:, p: 0), arms: cl_g_at(x:, p: 0, index: 1), edit dst:)
   return CL_NONE-1
