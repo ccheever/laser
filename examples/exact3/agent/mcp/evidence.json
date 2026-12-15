@@ -82,6 +82,17 @@
         "counts": []
       },
       {
+        "command": "rustc --edition=2021 ./oracle/refusals.rs -L dependency=$WORK/deps --extern contract=$CARGO_TARGET_DIR/debug/build/contract/7518cf63d7a05037/out/libcontract-7518cf63d7a05037.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/7f6bb391de2152a5/out/libserde_json-7f6bb391de2152a5.rlib --extern exact_operation=$CARGO_TARGET_DIR/debug/build/exact-operation/ab55a63eb5c82287/out/libexact_operation-ab55a63eb5c82287.rlib --extern exact_agent_mcp=$CARGO_TARGET_DIR/debug/libexact_agent_mcp.rlib -o $WORK/refusals",
+        "exit": 0,
+        "cwd": "$RUST_TREE",
+        "counts": []
+      },
+      {
+        "command": "$WORK/refusals",
+        "exit": 0,
+        "counts": []
+      },
+      {
         "command": "rustc --edition=2021 ./oracle/harvest.rs -L dependency=$WORK/deps --extern contract=$CARGO_TARGET_DIR/debug/build/contract/7518cf63d7a05037/out/libcontract-7518cf63d7a05037.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/7f6bb391de2152a5/out/libserde_json-7f6bb391de2152a5.rlib --extern exact_operation=$CARGO_TARGET_DIR/debug/build/exact-operation/ab55a63eb5c82287/out/libexact_operation-ab55a63eb5c82287.rlib --crate-type=rlib --extern stock=$CARGO_TARGET_DIR/debug/libexact_agent_mcp.rlib -o $WORK/libharvest.rlib",
         "exit": 0,
         "cwd": "$RUST_TREE",
@@ -126,7 +137,7 @@
         "exit": 0,
         "cwd": "$RUST_TREE",
         "counts": [
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
         ]
       },
       {
@@ -161,7 +172,7 @@
         "command": "laser test cases.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test cases.lsrk: 884/884 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test cases.lsrk: 959/959 passed (Native -O3 == ASan/UBSan == Pilot)"
         ]
       },
       {
@@ -173,7 +184,15 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 884 Wasm tests"
+          "matched 959 Wasm tests"
+        ]
+      },
+      {
+        "command": "python3 -B oracle/fault.py --coverage",
+        "exit": 0,
+        "cwd": ".",
+        "counts": [
+          "matched 102 MCP function entries"
         ]
       },
       {
@@ -313,15 +332,21 @@
         "exit": 0,
         "cwd": "$WORK/overlay",
         "counts": [
-          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
           "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
           "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
           "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
           "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
         ]
+      },
+      {
+        "command": "cargo build --offline --locked -p exact-agent-mcp --message-format=json",
+        "exit": 0,
+        "cwd": "$WORK/overlay",
+        "counts": []
       },
       {
         "command": "python3 ./oracle/process.py matched",
@@ -352,20 +377,21 @@
       "stack": 65536
     },
     "cases": {
-      "declarations": 1096,
+      "declarations": 1172,
       "largest_local": 65538,
       "stack": 1048576
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
-  "k_sha256": "acb57c99b0cd2ce8467f1cbbbeefbea95e0313a9e4872b000e0758b6bb7a1e48",
+  "k_sha256": "cd34edc17054d258010b45e7baf4a91672d5a95cd09b9f4e0fadd6b19370975c",
   "lean": {
-    "approved": 2271,
-    "residual": 588,
+    "approved": 2274,
+    "residual": 592,
     "functions": 174,
-    "fully_verified": 76
+    "fully_verified": 75
   },
+  "refusal_cases": 67,
   "vectors": {
     "limit_cases": 94,
     "displays": 12,
