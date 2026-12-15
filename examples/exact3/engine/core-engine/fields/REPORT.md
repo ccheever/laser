@@ -59,8 +59,12 @@ libm results differed by zero ULP across 14 range, 11 floor and
 11 round calls.
 
 K replay rejected 39 explicit faults. See oracle/mutations for the
-nine fresh 40-trial samples on update 6. The rechecks include denied
-temporary storage for the partition fallback. The independent reviewer
+nine fresh 40-trial samples on update 6. Of 360 changes, 346 failed
+immediately and none timed out. The 14 survivors mapped to 15 operator
+positions because one Markdown line repeats a comparison. The added
+tests reject ten positions. The other five are equivalent as documented
+in mutation-survivors.tsv. Rechecks include denied temporary storage
+for the partition fallback. The independent reviewer
 had rejected 13 of 13 additional mutations.
 
 ## Cargo integration

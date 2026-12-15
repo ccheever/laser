@@ -73,7 +73,7 @@ default is the published snapshot directory in the checkout.
   the same scratch overlay as the default check. Run them in sequence.
   It also replays the additional stock test through the adapter and
   compares every emitted row with the committed Rust answers.
-* `./check.sh recheck carried effects publication sites`
+* `./check.sh recheck carried effects publication sites markdown`
   replays each matching occurrence of a surviving replacement from
   oracle/mutations. It writes separate *.retest.tsv files. Use
   `kmutate sites.lsrk --root . --run './check.sh quick sites'` to sample

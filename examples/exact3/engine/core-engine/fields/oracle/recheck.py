@@ -62,10 +62,10 @@ def run(group,output):
                 if result=='refused': print('caught under temporary row refusal',line+1,flush=True)
             print(filename,line+1,m.start()+1,old,new,result,sep='\t',file=output,flush=True)
             print(filename,line+1,m.start()+1,result,flush=True)
-            assert (result=='accepted')==((filename,str(line+1)) in equivalents)
+            assert (result=='accepted')==((filename,str(line+1),str(m.start()+1)) in equivalents)
 
 
-equivalents={(r['file'],r['line']) for r in csv.DictReader(open('mutation-survivors.tsv'),delimiter='\t')}
+equivalents={(r['file'],r['line'],r['column']) for r in csv.DictReader(open('mutation-survivors.tsv'),delimiter='\t')}
 for group in sys.argv[1:]:
     with open('oracle/mutations/'+group+'.retest.tsv','w') as output:
         print('file\tline\tcolumn\twas\tbecame\tresult',file=output)

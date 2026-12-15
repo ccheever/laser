@@ -165,7 +165,7 @@ For a source row with several identical operators, oracle/recheck.py
 tries every occurrence because kmutate records the line without a
 column number. The separate retest files report those columns. The
 driver requires each survivor to fail a K test or have an equivalence
-argument in mutation-survivors.tsv. The explicit faults in the full
+argument in mutation-survivors.tsv at the exact file, line and column. The explicit faults in the full
 check independently require failed assertions. Sampling cannot show
 that every possible mutation would be rejected.
 

@@ -93,7 +93,14 @@ the stock fixture and the four separate oracle tests still need Lake.
 See REPORT.md for the successes, failures and negative controls.
 The three-arm and Wasm replays require the deliberately seeded faults
 to fail tests. The nine fresh kmutate sweeps and their retests are
-under oracle/mutations. The equivalences are in mutation-survivors.tsv.
+under oracle/mutations. The first pass rejected 346 of 360 changes.
+The 14 survivors produced 15 column replays. Ten failed, including
+the first comparison with 128 on Markdown line 70 and the alphabet
+guard on line 71. The second comparison with 128 on line 70 is
+redundant given that alphabet guard. The five equivalent positions
+are documented in mutation-survivors.tsv along with the older sides
+example. The recheck now matches each exception by column as well
+as by file and line.
 
 I checked the nine implementation files for the update 4 forms.
 There is no match-arm break, negation of an unsigned variable or
@@ -265,11 +272,9 @@ all three site mutations and all five projection mutations.
 The two remaining changes are equivalent for the reasons in
 mutation-survivors.tsv. The first keyboard loop cannot start a step
 at the end of the chord. Rendering a node ID always emits at least one
-digit or reports failure. The archived TSV files and column replays
-are in oracle/mutations. Under compiler 9d7587d8 the updated Markdown
-file rejected all 40 new trials. The eight unchanged implementations
-retain their original samples. I reran all 18 candidate positions
-under both 9d7587d8 and 91ed8193. Only the two equivalents remain.
+digit or reports failure. The earlier samples are available in the branch history. Under compiler 9d7587d8 the updated Markdown
+file rejected all 40 new trials. That run retained the original samples from the other eight files. I reran all 18 candidate positions
+under both 9d7587d8 and 91ed8193. Only those two equivalents remained in the earlier sweep.
 
 ## Ownership and scope
 
