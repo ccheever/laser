@@ -127,7 +127,7 @@ def main():
     repeats=[]
     with ThreadPoolExecutor(max_workers=2) as executor:
         integration=executor.submit(integrated,root,rust,work,target,config,ev['rungs'][3])
-        audit=executor.submit(repeat,work,laser,source,tests+Path('oracle/boundary.lsrk').read_text(),repeats)
+        audit=executor.submit(repeat,work,laser,source,tests+Path('oracle/boundary.lsrk').read_text(),repeats,integration)
         run(2,laser,'test','replay.lsrk',vectors=n)
         total=ev['rungs'][2][-1]['total']
         run(1,laser,'build','replay.lsrk','--target=wasm32','--release','--lean','-o','bytecode.wasm')
