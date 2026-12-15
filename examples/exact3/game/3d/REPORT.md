@@ -1074,3 +1074,23 @@ for a model. The first standalone compilation caught a read-only
 second slice. A replay-only call to the white block provider also
 fell outside the production dependency closure. White bytes remain
 covered by models, with the array choice and format covered here.
+
+## Socket boundary checks
+
+The first seeded 40-change runs detected 38 in flow, 36 in resolve,
+40 in joint and 32 in vertex. I added individual short slices, an
+empty name at the last byte, a bad node span with valid names,
+degenerate matrix lengths and short shader workspaces. The second
+runs detected 40, 40 and 35 in flow, resolve and vertex. There were
+no timeouts. The final five survivors on vertex remove a redundant
+failed append or absent span check, exceed the fixed internal entry
+name length, or distinguish three-frame sizes at or beyond 4 GiB.
+The last two sizes were not allocated.
+
+The new independent checks passed 18 batches and all 109 directed
+changes at 10:43. A short mutable slice initially lost write access
+through take. An additional local array in the projection test then
+failed the Lean cutpoint check. A separate length test with its own
+arrays passed. The malformed entry case initially trapped on a
+mutated search guard. The test now checks a valid append first and
+preserves both negative cases.
