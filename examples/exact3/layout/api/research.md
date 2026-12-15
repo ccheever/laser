@@ -1858,3 +1858,17 @@ or the offer fails without publication. The provider-side solver
 algorithms, lowering, font shaping and Monospace implementation are
 separate. No general CSS equivalence follows from these three layouts.
 The shared files and adoption steps are in EXPORTS.md.
+
+At b3289756a8 the clean joined build and replay passed on 335a4d45.
+The shared files passed 51 tests (2,197/3,452 approved sites on each
+target, 1,255 residual) and rejected all 15 substitutions. Rebuilding
+the Rust fixture separately produced the same 54 words. The callback
+and walk sweeps rejected all 40 each. The job sweep rejected 38/40.
+The remaining two failure returns follow preflight checks of the
+same call, debit and child reservation. See mutation-survivors.tsv.
+The first walk sweep rejected 32 and then 37 before adding malformed
+edges, exhausted walks and storage refusal. The first job sweep
+rejected 34 before checking stale generations and changed replies.
+The fifteen implementation sweeps rejected 591/600 in their final
+runs. These cases measure the published modules independently of
+whether downstream consumers have adopted them.
