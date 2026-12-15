@@ -1,0 +1,236 @@
+// Conditions in the grammar are sequential string pairs. New conditions
+// are IDs into the operation packet. Compare the pairs independently of
+// order, then write them in the order of the line being replaced.
+fn forma_edit_same(p, t: Slice[u8], list: u32, r: FormaEditLine) -> bool:
+	facets no_gc, fuel
+	let count=p.read_u32_le(list)
+	var at: u32=0
+	var stop: u32=0
+	var stored: u32=0
+	if r.origin!=FORMA_SHORT:
+		stored=forma_edit_op(p:, i: r.origin).when
+		if count!=p.read_u32_le(stored): return false
+	else:
+		at=forma_edit_next(t:, i: r.row+20)
+		stop=r.row+t.read_u32_le(r.row)
+	var slots: Arena[u32]=arena_new(0)
+	let size=count*2+1
+	for j in 0..<size:
+		if not slots.push(FORMA_SHORT): return false
+	for i in 0..<count:
+		let pair=forma_edit_item(p:, list:, i:)
+		let a=p.read_u32_le(pair)
+		var slot=forma_edit_hash(p.tail(a+4).take(p.read_u32_le(a)))%size
+		while slots.at(slot)!=FORMA_SHORT: slot=(slot+1)%size
+		slots[slot]=pair
+	for i in 0..<count:
+		if stored!=0:
+			let pair=forma_edit_item(p:, list: stored, i:)
+			let x=p.read_u32_le(pair)
+			let y=p.read_u32_le(pair+4)
+			if not forma_edit_take_pair(p:, slots:, key: p.tail(x+4).take(p.read_u32_le(x)), value: p.tail(y+4).take(p.read_u32_le(y))): return false
+		else:
+			if at>=stop: return false
+			let y=forma_edit_next(t:, i: at)
+			if not forma_edit_take_pair(p:, slots:, key: t.tail(at+4).take(t.read_u32_le(at)), value: t.tail(y+4).take(t.read_u32_le(y))): return false
+			at=forma_edit_next(t:, i: y)
+	return at==stop
+
+fn forma_edit_take_pair(p: Slice[u8], slots: Arena[u32], key, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var slot=forma_edit_hash(key)%slots.len
+	while slots.at(slot)!=FORMA_SHORT:
+		let pair=slots.at(slot)
+		let x=p.read_u32_le(pair)
+		let y=p.read_u32_le(pair+4)
+		if forma_equal(a: key, b: p.tail(x+4).take(p.read_u32_le(x))): return forma_equal(a: value, b: p.tail(y+4).take(p.read_u32_le(y)))
+		slot=(slot+1)%slots.len
+	return false
+
+fn forma_edit_when(p, t: Slice[u8], list, row: u32, value: Slice[u8], edit buf: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var n=forma_add(edit dst: buf, pos:, s: b"when")
+	if row!=FORMA_SHORT:
+		var at=forma_edit_next(t:, i: row+20)
+		let stop=row+t.read_u32_le(row)
+		while at<stop:
+			let y=forma_edit_next(t:, i: at)
+			n=forma_add(edit dst: buf, pos: n, s: b" ")
+			n=forma_add(edit dst: buf, pos: n, s: t.tail(at+4).take(t.read_u32_le(at)))
+			n=forma_add(edit dst: buf, pos: n, s: b"=")
+			n=forma_add(edit dst: buf, pos: n, s: t.tail(y+4).take(t.read_u32_le(y)))
+			at=forma_edit_next(t:, i: y)
+	else:
+		let count=p.read_u32_le(list)
+		for i in 0..<count:
+			let pair=forma_edit_item(p:, list:, i:)
+			let x=p.read_u32_le(pair)
+			let y=p.read_u32_le(pair+4)
+			n=forma_add(edit dst: buf, pos: n, s: b" ")
+			n=forma_add(edit dst: buf, pos: n, s: p.tail(x+4).take(p.read_u32_le(x)))
+			n=forma_add(edit dst: buf, pos: n, s: b"=")
+			n=forma_add(edit dst: buf, pos: n, s: p.tail(y+4).take(p.read_u32_le(y)))
+	n=forma_add(edit dst: buf, pos: n, s: b": ")
+	return forma_fmt_trim(s: value, start: 0, end: value.len, edit dst: buf, pos: n)
+
+fn forma_edit_new_block(src, title: Slice[u8], edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit buf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=doc.last
+	while at>0 and forma_edit_blank(src:, r: lines.at(at)):
+		let ok=forma_edit_hide(edit lines:, id: at)
+		at-=1
+	doc.newline=1
+	return forma_edit_header(title:, at:, edit doc:, edit lines:, edit buf:)
+
+fn forma_edit_header(title: Slice[u8], at: u32, edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit buf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=forma_edit_end(edit dst: buf, pos: doc.used, comment: b"", cr: doc.cr)
+	n=forma_add(edit dst: buf, pos: n, s: b"\n")
+	n=forma_add(edit dst: buf, pos: n, s: title)
+	n=forma_edit_end(edit dst: buf, pos: n, comment: b"", cr: doc.cr)
+	let id=forma_edit_insert(edit lines:, after: at, lo: doc.used, hi: n, origin: FORMA_SHORT)
+	doc.used=n
+	return id
+
+fn forma_edit_default(src, p, t: Slice[u8], line: u32, op: FormaOp, respell: bool, edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit words: Slice[u32], edit tmp: Slice[u8], edit buf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let r=lines.at(line)
+	let parts=forma_edit_parts(src:, r:)
+	let indent=forma_edit_indent(src:, r:)
+	let code=src.tail(r.start+indent).take(parts.first-r.start-indent)
+	let comment=src.tail(parts.second).take(parts.third-parts.second)
+	var n=forma_edit_spaces(edit dst: buf, pos: doc.used, count: indent)
+	if respell:
+		let name=p.tail(op.name+4).take(p.read_u32_le(op.name))
+		let old=t.read_u32_le(r.row+16)
+		n=forma_add(edit dst: buf, pos: n, s: name)
+		if op.tag==7 or p.read_u32_le(op.when)!=0:
+			n=forma_add(edit dst: buf, pos: n, s: code.tail(old))
+		else:
+			let value=p.tail(op.value+4).take(p.read_u32_le(op.value))
+			let a=forma_skip(s: value, start: 0, stop: value.len)
+			let b=forma_trim(s: value, start: a, end: value.len)
+			n=forma_fmt_value(s: code.tail(old), replacement: value.tail(a).take(b-a), replace: true, dial: false, edit words:, edit tmp:, edit dst: buf, pos: n)
+	else:
+		let value=p.tail(op.value+4).take(p.read_u32_le(op.value))
+		let a=forma_skip(s: value, start: 0, stop: value.len)
+		let b=forma_trim(s: value, start: a, end: value.len)
+		n=forma_fmt_value(s: code, replacement: value.tail(a).take(b-a), replace: true, dial: op.tag==0, edit words:, edit tmp:, edit dst: buf, pos: n)
+	n=forma_edit_end(edit dst: buf, pos: n, comment:, cr: forma_edit_cr(src:, r:))
+	if not forma_edit_replace(edit lines:, line:, lo: doc.used, hi: n): return FORMA_SHORT
+	doc.used=n
+	return 0
+
+fn forma_edit_set(src, p, t: Slice[u8], line, i: u32, op: FormaOp, edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit buf: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let root=lines.at(line)
+	var indent=forma_edit_indent(src:, r: root)+2
+	var child=root.sibling
+	var after=line
+	var k: u32=0
+	var found: u32=0
+	while child!=0:
+		let r=lines.at(child)
+		if k==0 and r.origin==FORMA_SHORT: indent=forma_edit_indent(src:, r:)
+		if forma_edit_same(p:, t:, list: op.when, r:):
+			found=child
+			break
+		if k<op.at: after=child
+		k+=1
+		child=r.sibling
+	if op.tag==2 or op.tag==7:
+		if found==0: return forma_edit_error(edit err:, line:, a: b"`", b: p.tail(op.name+4).take(p.read_u32_le(op.name)), c: b"` has no such `when` line")
+		let gone=forma_edit_hide(edit lines:, id: found)
+		return 0
+	var list=op.when
+	var comment=op.comment
+	var row=FORMA_SHORT
+	if found!=0:
+		let r=lines.at(found)
+		row=r.row
+		if r.origin==FORMA_SHORT: indent=forma_edit_indent(src:, r:)
+		else:
+			let prior=forma_edit_op(p:, i: r.origin)
+			list=prior.when
+			comment=prior.comment
+			indent=r.start
+	var n=forma_edit_spaces(edit dst: buf, pos: doc.used, count: indent)
+	n=forma_edit_when(p:, t:, list:, row:, value: p.tail(op.value+4).take(p.read_u32_le(op.value)), edit buf:, pos: n)
+	if row!=FORMA_SHORT:
+		let r=lines.at(found)
+		let parts=forma_edit_parts(src:, r:)
+		n=forma_edit_end(edit dst: buf, pos: n, comment: src.tail(parts.second).take(parts.third-parts.second), cr: forma_edit_cr(src:, r:))
+	else:
+		n=forma_edit_finish(edit dst: buf, pos: n, p:, comment:, cr: doc.cr)
+	if found!=0:
+		if not forma_edit_replace(edit lines:, line: found, lo: doc.used, hi: n): return FORMA_SHORT
+	else:
+		let id=forma_edit_insert(edit lines:, after:, lo: doc.used, hi: n, origin: i)
+		if id==FORMA_SHORT: return id
+		var fresh=lines.at(id)
+		fresh.start=indent
+		lines[id]=fresh
+	doc.used=n
+	return 0
+
+fn forma_edit_unset_param(src: Slice[u8], line, count: u32, doc: FormaEditState, edit lines: Arena[FormaEditLine]) -> u32:
+	facets no_gc, fuel
+	var id=line
+	while id!=0:
+		let gone=forma_edit_hide(edit lines:, id:)
+		id=lines.at(id).sibling
+	if count>1: return 0
+	let block=forma_edit_block(src:, lines:, last: doc.last, name: b"params")
+	if block.first==FORMA_SHORT: return 0
+	for j in block.first..<block.second+1:
+		let gone=forma_edit_hide(edit lines:, id: j)
+	var next=block.second+1
+	while next<=doc.last and lines.at(next).hidden!=0: next+=1
+	if next<=doc.last and forma_edit_blank(src:, r: lines.at(next)):
+		let gone=forma_edit_hide(edit lines:, id: next)
+	else:
+		var prev=block.first-1
+		while prev>0 and forma_edit_blank(src:, r: lines.at(prev)):
+			let gone=forma_edit_hide(edit lines:, id: prev)
+			prev-=1
+	return 0
+
+fn forma_edit_params(src, p, t: Slice[u8], i: u32, op: FormaOp, edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit words: Slice[u32], edit tmp: Slice[u8], edit buf: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var key=op.name
+	if op.respell!=FORMA_SHORT: key=op.respell
+	let name=p.tail(op.name+4).take(p.read_u32_le(op.name))
+	var count: u32=0
+	var line: u32=0
+	var indent: u32=2
+	var at: u32=0
+	while at<t.len:
+		if t.read_u32_le(at+4)==6:
+			let id=at+16
+			let here=t.read_u32_le(at+8)
+			if count==0: indent=forma_edit_indent(src:, r: lines.at(here))
+			count+=1
+			if line==0 and forma_equal(a: t.tail(id+4).take(t.read_u32_le(id)), b: p.tail(key+4).take(p.read_u32_le(key))): line=here
+		at+=t.read_u32_le(at)
+	let base=p.read_u32_le(op.when)==0
+	if line==0:
+		if op.tag==7: return forma_edit_error(edit err:, line: 1, a: b"`", b: name, c: b"` has no line in the design's `params` block")
+		if not base: return forma_edit_error(edit err:, line: 1, a: b"`", b: name, c: b"` has no line in the design's `params` block: set its value before one of its `when` lines")
+		let block=forma_edit_block(src:, lines:, last: doc.last, name: b"params")
+		var end=block.second
+		if end==FORMA_SHORT: end=forma_edit_new_block(src:, title: b"params", edit doc:, edit lines:, edit buf:)
+		if end==FORMA_SHORT: return end
+		var n=forma_edit_spaces(edit dst: buf, pos: doc.used, count: indent)
+		n=forma_add(edit dst: buf, pos: n, s: name)
+		n=forma_add(edit dst: buf, pos: n, s: b" = ")
+		let v=p.tail(op.value+4).take(p.read_u32_le(op.value))
+		n=forma_fmt_trim(s: v, start: 0, end: v.len, edit dst: buf, pos: n)
+		n=forma_edit_end(edit dst: buf, pos: n, comment: b"", cr: doc.cr)
+		if forma_edit_insert(edit lines:, after: end, lo: doc.used, hi: n, origin: FORMA_SHORT)==FORMA_SHORT: return FORMA_SHORT
+		doc.used=n
+		return 0
+	if base and op.tag==7: return forma_edit_unset_param(src:, line:, count:, doc:, edit lines:)
+	if base or op.respell!=FORMA_SHORT:
+		let e=forma_edit_default(src:, p:, t:, line:, op:, respell: op.respell!=FORMA_SHORT, edit doc:, edit lines:, edit words:, edit tmp:, edit buf:)
+		if e!=0 or base: return e
+	return forma_edit_set(src:, p:, t:, line:, i:, op:, edit doc:, edit lines:, edit buf:, edit err:)

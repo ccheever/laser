@@ -1,10 +1,12 @@
 // Role rows have a system byte followed by length-prefixed UTF-8.
 // Preserve schema spelling. Only the ASCII portion folds.
 fn forma_edit_lower(b: u8) -> u8:
+	facets no_gc, fuel
 	if b>=65 and b<=90: return b+32
 	return b
 
 fn forma_edit_ascii(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
 	if a.len!=b.len: return false
 	for i in 0..<a.len:
 		if forma_edit_lower(a[i])!=forma_edit_lower(b[i]): return false

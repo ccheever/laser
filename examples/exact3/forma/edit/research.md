@@ -19,3 +19,11 @@ and Rust role vector are prepared outside the loop. K took 7.51 to
 and whole-document costs. The first benchmark build inherited the
 library's ban on generated unsafe bindings. The benchmark harness
 isolates that restriction to the stock library.
+
+The document arena preserves original physical indices and keeps a
+separate sibling link for conditional lines. A new row never moves an
+existing source offset. Restore generation compares whole physical
+lines from each end without crossing the common prefix. Duplicate
+condition keys and long axis lists use open addressing. Lean verified
+the helpers in isolation from the eventual entry. Differential and
+integrated evidence is still needed for those operations.

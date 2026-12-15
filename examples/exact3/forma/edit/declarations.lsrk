@@ -1,0 +1,135 @@
+// Each declaration has two links, one keyed by authored spelling and
+// one by role ID. Bucket chains preserve source order after reversal.
+fn forma_edit_bucket(key, tag, size: u32) -> u32:
+	facets no_gc, fuel
+	return (key+%tag)%size
+
+@export_abi
+pub fn forma_edit_names(t, roles: Slice[u8], edit heads: Slice[u32], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if heads.len==0: return FORMA_SHORT
+	for i in 0..<heads.len:
+		heads[i]=FORMA_SHORT
+	var row: u32=0
+	var at: u32=0
+	while at<t.len:
+		let tag=t.read_u32_le(at+4)
+		if tag==3 or tag==4:
+			if rows.len-row<8: return FORMA_SHORT
+			let id=at+16
+			let name=t.tail(id+4).take(t.read_u32_le(id))
+			rows[row]=id
+			rows[row+1]=t.read_u32_le(at+8)
+			rows[row+2]=t.read_u32_le(at+12)
+			rows[row+3]=FORMA_SHORT
+			rows[row+4]=0
+			rows[row+5]=FORMA_SHORT
+			if tag==3:
+				let kind=forma_edit_next(t:, i: id)
+				rows[row+3]=t.read_u32_le(kind)
+				rows[row+4]=t.read_u32_le(forma_edit_next(t:, i: kind+8))
+			else:
+				rows[row+5]=forma_edit_role(roles:, name:)
+			row+=8
+		at+=t.read_u32_le(at)
+	var i=row
+	while i>0:
+		i-=8
+		let id=rows[i]
+		var tag: u32=4
+		if rows[i+3]!=FORMA_SHORT: tag=3
+		let bucket=forma_edit_bucket(key: forma_edit_hash(t.tail(id+4).take(t.read_u32_le(id))), tag:, size: heads.len)
+		rows[i+6]=heads[bucket]
+		heads[bucket]=i
+		if rows[i+5]!=FORMA_SHORT:
+			let role=forma_edit_bucket(key: rows[i+5], tag: 5, size: heads.len)
+			rows[i+7]=heads[role]
+			heads[role]=i+1
+	return row/8
+
+@export_abi
+pub fn forma_edit_is_dial(kind: u32) -> bool:
+	facets no_gc, fuel
+	return kind!=FORMA_SHORT
+
+@export_abi
+pub fn forma_edit_declare(name, value: Slice[u8], kind, ranged: u32, edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not forma_edit_is_dial(kind): return 1
+	if ranged==0 and kind!=0 and not forma_equal(a: value, b: b"inherit"):
+		return forma_edit_error(edit err:, line: 1, a: b"`", b: name, c: b"` needs a closed range. Declare `in low..high` in app.forma before authoring this dial.")
+	return 0
+
+fn forma_edit_location(edit dst: Slice[u8], pos: u32, dial: bool, name: Slice[u8], line: u32) -> u32:
+	facets no_gc, fuel
+	var n=pos
+	if dial: n=forma_add(edit dst:, pos: n, s: b"dial `dial:")
+	else: n=forma_add(edit dst:, pos: n, s: b"token `token:")
+	n=forma_add(edit dst:, pos: n, s: name)
+	n=forma_add(edit dst:, pos: n, s: b"` at line ")
+	return forma_edit_number(edit dst:, pos: n, value: line)
+
+// Low word is a declaration ID on success. Errors carry the wire size.
+@export_abi
+pub fn forma_edit_resolve(t, roles, name: Slice[u8], heads, rows: Slice[u32], edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var skip: u32=0
+	if name.len>=5 and name.eq_at(0,b"dial:"): skip=5
+	if name.len>=6 and name.eq_at(0,b"token:"): skip=6
+	let q=name.tail(skip)
+	let role=forma_edit_role(roles:, name: q)
+	var count: u32=0
+	var first=FORMA_SHORT
+	var n=forma_open(edit dst: err, pos: 0, tag: 106, line: 1, col: 1)
+	n=forma_add(edit dst: err, pos: n, s: b"`")
+	n=forma_add(edit dst: err, pos: n, s: name)
+	n=forma_add(edit dst: err, pos: n, s: b"` is ambiguous between ")
+	for pass in 0..<2:
+		if (pass==0 and skip==6) or (pass==1 and skip==5): continue
+		var tag=pass+3
+		var key=forma_edit_hash(q)
+		if pass==1 and skip==0 and role!=FORMA_SHORT:
+			tag=5
+			key=role
+		var link=heads[forma_edit_bucket(key:, tag:, size: heads.len)]
+		while link!=FORMA_SHORT:
+			let i=link-(link%2)
+			let by_role=link!=i
+			link=rows[link+6]
+			if by_role!=(tag==5): continue
+			let dial=forma_edit_is_dial(rows[i+3])
+			if dial!=(tag==3): continue
+			let id=rows[i]
+			let authored=t.tail(id+4).take(t.read_u32_le(id))
+			if by_role:
+				if rows[i+5]!=role: continue
+			else if not forma_equal(a: q, b: authored): continue
+			if count==0: first=i/8
+			else: n=forma_add(edit dst: err, pos: n, s: b" and ")
+			n=forma_edit_location(edit dst: err, pos: n, dial:, name: authored, line: rows[i+1])
+			count+=1
+	if count==1: return as_u64(first)
+	if count==0:
+		n=forma_edit_error(edit err:, line: 1, a: b"no token or dial `", b: name, c: b"`; use its declared name")
+	else:
+		n=forma_add(edit dst: err, pos: n, s: b". Use a qualified declaration name.")
+		let size=forma_write(edit dst: err, pos: 0, v: n)
+	if n==FORMA_SHORT: return 0x200000000
+	return 0x100000000|as_u64(n)
+
+// Import has a Design without source. It lends just its token names.
+@export_abi
+pub fn forma_edit_lookup(names, roles, name: Slice[u8], edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let role=forma_edit_role(roles:, name:)
+	var fallback=FORMA_SHORT
+	var at: u32=0
+	var i: u32=0
+	while at<names.len:
+		let s=names.tail(at+4).take(names.read_u32_le(at))
+		if forma_equal(a: name, b: s): return as_u64(i)
+		if role!=FORMA_SHORT and fallback==FORMA_SHORT and forma_edit_role(roles:, name: s)==role: fallback=i
+		i+=1
+		at+=s.len+4
+	if fallback!=FORMA_SHORT: return as_u64(fallback)
+	return 0x100000000|as_u64(forma_edit_error(edit err:, line: 1, a: b"no token `", b: name, c: b"`"))
