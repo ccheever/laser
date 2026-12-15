@@ -7,6 +7,9 @@ if [[ ! -d "$tree/game" ]]; then cp -R "$RUST_TREE/game" "$tree/game"; fi
 cd "$tree/game"
 cp "$RUST_TREE/game/spatial/src/"*.rs spatial/src/
 patch -s -p1 < "$here/oracle/adapter/spatial.patch"
+# Retain the exact data declarations and the patched sides binding only.
+sed -n '1,/^impl Item {/ { /^impl Item {/!p; }; /^\/\/\/ The entries of one layer mask/,/^impl Growth {/ { /^impl Growth {/!p; }' spatial/src/members.rs >"$dir/member-values.rs"
+cat "$dir/member-values.rs" "$here/oracle/adapter/members.rs" >spatial/src/members.rs
 cp "$here/oracle/adapter/overlap.rs" spatial/src/overlap.rs
 diff -r "$RUST_TREE/game/physics/2d" physics/2d
 diff -r "$RUST_TREE/game/spatial/tests" spatial/tests

@@ -44,11 +44,13 @@ assert counts('fallback-harvest.log')==1 and read('fallback-native.log').startsw
 e['native_only'].update(fallback_tests=counts('fallback-harvest.log'),fallback_answers=read('fallback-native.log').splitlines()[0])
 e['native_only']['commands'].append('bash oracle/fallback.sh')
 e['rungs']['1']['members_lean']=lean('run-lean')
-assert counts('run-harvest.log')==parity('runs.log')==4
+assert counts('run-harvest.log')==4 and parity('runs.log')==5
+for name in ['move','find']:
+    assert 'FAIL test_space_member_callbacks' in read(name+'_mutant.log')
 assert 'FAIL test_space_edits_name_only_run_occupancy_changes' in read('run-mutant.log')
 assert 'FAIL test_space_seeded_linear_growth_is_refused' in read('growth-mutant.log')
 e['rungs']['2']['commands']+=['bash oracle/runs.sh','bash oracle/run_native.sh','bash oracle/run_mutate.sh']
-e['rungs']['2']['members']=dict(harvest=counts('run-harvest.log'),grouped=parity('runs.log'),individual=read('run-native.log').splitlines(),controls=parity('run-sample.log'),mutations_rejected=3)
+e['rungs']['2']['members']=dict(harvest=counts('run-harvest.log'),grouped=parity('runs.log'),individual=read('run-native.log').splitlines(),controls=parity('run-sample.log'),mutations_rejected=5)
 assert 'FAIL test_space_masks_grow_and_recycle' in read('spare-mutant.log')
 assert parity('narrow.log')==17 and 'FAIL test_space_extremes_a_nearest' in read('narrow-mutant.log')
 e['rungs']['2']['narrowing']=dict(three_arm_tests=parity('narrow.log'),mutations_rejected=1)
@@ -63,12 +65,12 @@ checks['total_three_arm_tests_excluding_controls']=sum([
     checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests']])
 checks['total_mutations_rejected']=sum([checks['runtime_mutations_rejected'],
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected']])
-assert checks['total_three_arm_tests_excluding_controls']==502
-assert checks['total_mutations_rejected']==24
+assert checks['total_three_arm_tests_excluding_controls']==503
+assert checks['total_mutations_rejected']==26
 assert counts('integration.log')==189 and counts('graph-integration.log')==1
 e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
-                 'scope':'Shape, grid arithmetic and persistent overlap graph. Rust maintains the ECS, index and traversal in this adapter.',
+                 'scope':'Shape, grid arithmetic and persistent overlap graph and membership runs. Rust maintains the ECS, index and traversal in this adapter.',
                  'graph_trace':1,'passed':189,'spatial':123,'steer':65,'ignored_in_steer':2,
                  'geometry':read('integration.log').strip().splitlines()[-1],
-                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs']}
+                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs']}
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

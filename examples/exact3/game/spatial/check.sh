@@ -14,7 +14,7 @@ export TMPDIR="$dir" PATH="$PWD/oracle:$dir/bin:$PATH" LASER_WASM_CC="$PWD/oracl
 export K_BINDINGS="$dir/abi/spatial.rs"
 if [[ ${1:-} == k-only ]]; then
   mkdir -p "$dir/standalone"
-  cat $(cat modules) runs.lsrk vendor/data/text.lsrk vendor/data/digest.lsrk digest.lsrk examples.lsrk >"$dir/standalone/spatial.lsrk"
+  cat $(cat modules) vendor/data/text.lsrk vendor/data/digest.lsrk digest.lsrk examples.lsrk >"$dir/standalone/spatial.lsrk"
   python3 oracle/audit.py "$dir/standalone" spatial
   "$LASER" build "$dir/standalone/spatial.lsrk" --lean --release --target=native64 --emit-abi "$dir/standalone/abi" --static-lib "$dir/standalone/libspatial.a"
   exit

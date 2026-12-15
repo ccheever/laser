@@ -100,3 +100,9 @@ eleven words per entity index and a reusable slice of neighbor indices.
 A short loan returns the required size before changing either buffer.
 The caller lends storage and visits one entity at a time. K controls
 the order, envelope retention, edge edits, clone and progress.
+
+The 97-line membership adapter keeps the exact private Rust declarations
+required by the unit tests. K returns search positions, reserve requests,
+movement spans and a sorted permutation. Rust provides storage for the
+live borrowed slices and calls each requested visitor. The three original
+private tests run unmodified in the integration build.
