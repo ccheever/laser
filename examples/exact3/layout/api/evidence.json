@@ -34,7 +34,7 @@
         "files": 7
       },
       "jobs": {
-        "files": 7
+        "files": 8
       },
       "txn": {
         "files": 15
@@ -131,6 +131,7 @@
       "jobs/scheduler.lsrk",
       "jobs/cold.lsrk",
       "jobs/shaping.lsrk",
+      "jobs/native.lsrk",
       "jobs/dispatch.lsrk",
       "jobs/handoff.lsrk",
       "txn/rollback.lsrk",
@@ -159,56 +160,65 @@
     ],
     "targets": {
       "native64": {
-        "approved": 7554,
-        "total": 13143,
-        "residual": 5589
+        "approved": 7745,
+        "total": 13698,
+        "residual": 5953
       },
       "wasm32": {
-        "approved": 7554,
-        "total": 13143,
-        "residual": 5589
+        "approved": 7745,
+        "total": 13698,
+        "residual": 5953
       }
     },
     "base": {
-      "latest": "006",
+      "latest": "007",
       "matches": {
         "lengths/vendor/base/005/libm/cube.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "lengths/vendor/base/005/libm/fused.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "lengths/vendor/base/005/libm/integral.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "lengths/vendor/base/005/libm/libm-LICENSE.txt": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "lengths/vendor/base/005/libm/power.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "lengths/vendor/base/005/libm/selection.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "text/vendor/base/text.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "tree/vendor/base/002/text.lsrk": [
-          "001",
-          "002"
+          "005",
+          "006",
+          "007"
         ],
         "vendor/base/table.lsrk": [
           "003",
           "004",
           "005",
-          "006"
+          "006",
+          "007"
         ]
       }
     },
@@ -236,26 +246,26 @@
         },
         "2": {
           "partial": {
-            "files": 5,
-            "lines": 3918
+            "files": 7,
+            "lines": 4299
           },
           "replayed": {
-            "files": 3,
-            "lines": 907
+            "files": 2,
+            "lines": 674
           }
         },
         "3": {
           "complete": {
-            "files": 36,
-            "lines": 12360
+            "files": 31,
+            "lines": 10053
           },
           "partial": {
-            "files": 7,
-            "lines": 6115
+            "files": 10,
+            "lines": 8041
           },
           "replayed": {
-            "files": 8,
-            "lines": 2063
+            "files": 9,
+            "lines": 2296
           }
         }
       },
@@ -285,11 +295,11 @@
           3
         ],
         "layout/api/src/canonical_bytes.rs": [
-          "complete",
-          3
+          "partial",
+          2
         ],
         "layout/api/src/child_list.rs": [
-          "complete",
+          "partial",
           3
         ],
         "layout/api/src/fragment.rs": [
@@ -333,8 +343,8 @@
           3
         ],
         "layout/api/src/interim.rs": [
-          "complete",
-          3
+          "partial",
+          2
         ],
         "layout/api/src/job.rs": [
           "partial",
@@ -366,7 +376,7 @@
         ],
         "layout/api/src/lines.rs": [
           "partial",
-          2
+          3
         ],
         "layout/api/src/pages.rs": [
           "partial",
@@ -389,8 +399,8 @@
           3
         ],
         "layout/api/src/receipt.rs": [
-          "complete",
-          3
+          "partial",
+          2
         ],
         "layout/api/src/retirement.rs": [
           "complete",
@@ -402,7 +412,7 @@
         ],
         "layout/api/src/shaper.rs": [
           "partial",
-          2
+          3
         ],
         "layout/api/src/space.rs": [
           "complete",
@@ -433,8 +443,8 @@
           3
         ],
         "layout/api/src/style/state.rs": [
-          "complete",
-          3
+          "partial",
+          2
         ],
         "layout/api/src/style/tests.rs": [
           "replayed",
@@ -478,7 +488,7 @@
         ],
         "layout/api/tests/line_records.rs": [
           "replayed",
-          2
+          3
         ],
         "layout/api/tests/paid_by_use.rs": [
           "replayed",
@@ -507,8 +517,8 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2627,
-    "sha256": "e276e361d2367e76d1de96870ef9da3bf5949c5c6fb25dd71bb6ff5b0fd7a89e",
+    "symbols": 2683,
+    "sha256": "a07e80a508bd4037cc93d9be65abbcd4f648c45b713fc8fd991b88ae0b4ea4ae",
     "record_module": {
       "path": "fields.lsrk",
       "records": 130,
@@ -537,6 +547,8 @@
         "shared/bookmarks_tests.lsrk": "52f8f6a10d41b1ee18b013f0711e18982c2878af9e1030a0fd7f68b178f1149d",
         "shared/cache.lsrk": "de9402907a75d863ea3c90c9585ec0f849222dac8db32635540f6894a0fe3da2",
         "shared/cache_tests.lsrk": "d1902df6f130d4823ad4544f67b91d8b2089d64fa9d465f27dbed534c73e9dc5",
+        "shared/frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
+        "shared/frames_tests.lsrk": "0ea6a5faedcade5ceb0ccd5e9c38bd346e436475391338602c9ccfaba36cb6b3",
         "shared/memos.lsrk": "20e0a7da7b06688344b295d87025dbc767137da57fd4158c9137748a97d62a31",
         "shared/memos_tests.lsrk": "979ac650cd1fde532e5432b768d48b93b657c9327fbb776e7523aa17ce69a376",
         "shared/pages.lsrk": "4d673ad5593e8373c14eb7a127d20d5c3e1209061a024df13de22678af75de03",
@@ -551,6 +563,9 @@
         "test_la_saved_ordered_view",
         "test_la_cache_transfer",
         "test_la_cache_foreign_job",
+        "test_la_frame_context_and_answer",
+        "test_la_frame_foreign_or_retired",
+        "test_la_frame_reply_boundaries",
         "test_la_memo_roundtrip",
         "test_la_page_slots",
         "test_la_page_slot_transfers",
@@ -567,7 +582,8 @@
         "test_la_saved_cache_planes",
         "test_la_patch_counter_rollback",
         "test_la_stock_tree_keys",
-        "test_la_saved_leaf_memo"
+        "test_la_saved_leaf_memo",
+        "test_la_shared_job_frames"
       ],
       "arms": [
         "native-o3",
@@ -575,14 +591,14 @@
         "pilot"
       ],
       "native64": {
-        "approved": 1122,
-        "total": 1820,
-        "residual": 698
+        "approved": 1176,
+        "total": 1914,
+        "residual": 738
       },
       "wasm32": {
-        "approved": 1122,
-        "total": 1820,
-        "residual": 698
+        "approved": 1176,
+        "total": 1914,
+        "residual": 738
       },
       "stock_pages": 822,
       "stock_tree": 23,
@@ -590,6 +606,7 @@
         "skip_exchange",
         "replace_read",
         "replace_generation",
+        "replace_frame",
         "replace_memo",
         "skip_counter",
         "replace_cache",
@@ -600,8 +617,8 @@
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 310,
-      "bytes": 368803,
+      "exports": 300,
+      "bytes": 372935,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -621,7 +638,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "552d4eb69ed59f6f69522e4e265528161d783ef0",
+  "source_revision": "b382f65888f9431bb5fc96db2b508755c41a4909",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
