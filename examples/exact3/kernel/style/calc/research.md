@@ -43,3 +43,11 @@ a truncated segment and duplicate terms that must stay separate.
 Three syntax edits remained equivalent. The guard and downstream
 decimal checks are detailed in mutation-survivors.tsv. The final
 unchanged native control passed all 55 tests.
+
+[observed] The separate arithmetic run at seed 58121077 compared
+1,000,000 random trees including nonfinite operands and optional
+percentage bases. Both implementations returned a number on 944,056
+and no number on the rest. A million narrowings and CSS rem literals
+also matched. The clean build without Rust produced a 912,920-byte
+archive and a 949,241-byte Wasm. The focused 55-test replay also
+passed on Node.

@@ -36,3 +36,10 @@ including the observer template. The two Rust adapter files
 have 200 lines and overlay.py includes further inline forwarding
 code. These scaffolding files and the Python harness are excluded
 from the port ledger.
+
+After the group check run `python3 -B extra/run.py` from this
+directory with the same CARGO_TARGET_DIR for a separate million
+expression comparison. Its 114-line Rust example uses the stock
+observer and the K static library. It also checks a million
+narrowings and rem literals. The example compares non-NaNs by
+bits, including both signed zeros, and NaNs by class.
