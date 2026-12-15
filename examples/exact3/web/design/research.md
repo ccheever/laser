@@ -159,3 +159,30 @@ separate invocations of the same executable, were 2,850,816 and
 order. These include startup and inputs. Rebuilding the table for work
 queries and scanning every filename still cost time. There is no
 performance case for replacing shipping Rust.
+
+## Integration study
+
+[observed] The first lead assembly treated the private Forma archive
+as web imports and failed with LSR0203, module types does not export
+FormaWork or FormaScan. Appending .src to the archived filenames keeps
+the sources unchanged and the private graph out of the web import search.
+The lead's build now sees all 25 design entry points on both targets.
+The four groups verify with 2,821 approved and 1,731 residual sites on
+each target. The lead's 189 wasm32 calls exercise embed. They are
+separate from the 206 design checks.
+
+[observed] Compiling out the source decision in the linked adapter turns
+the changed-action refusal into a successful table. The unmodified
+token_shape test fails at line 25. This is one negative control.
+It does not establish independent bypass coverage of every entry point.
+The 80 sampled K mutations all failed replay. The 290 committed private
+vectors exercise the retained writer, scripts, ranges and refusal order.
+The two native generators use one million cases each. The script sweep
+also compares direct lookup results with Rust at each route submission.
+
+[observed] The first public harvest matched all 169 records in stock
+Rust and the paint and Forma link. The resident cases for text, button
+and shadow all produced zero verbatim copies of host-edit-ranges.js.
+Each expects one. The original test stops at text. The extra driver
+also records all three release publications. Never count this driver
+as a passing replacement for the failed test.

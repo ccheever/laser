@@ -77,6 +77,7 @@ def finish():
     evidence['mutations']=dict(command="kmutate FILE --root . --max 10 --run './check.sh replay' --out FILE.tsv",
                                 files=mutate.results())
     evidence['integration']=suites.compare()
+    evidence['group_build']=json.loads((work/'joined.json').read_text())
     evidence['integration']['build']='python3 -B oracle/join_edits.py'
     for variant,log in [('web','broad.log'),('web_forma','next/editdep.log')]:
         approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',(work/log).read_text()).groups())
@@ -92,15 +93,20 @@ if __name__=='__main__':
         replay()
     elif mode in ['local','build','bench','routes']:
         local()
+    elif mode=='joined':
+        from group import joined
+        joined()
     elif mode=='audit':
         audit()
     elif mode=='report':
         finish()
     elif mode=='check':
         local()
+        from group import joined
+        joined()
         import suites
         suites.run()
         audit()
         finish()
     else:
-        raise SystemExit('use check, build, local, replay, bench, routes, audit or report')
+        raise SystemExit('use check, build, local, replay, bench, routes, joined, audit or report')

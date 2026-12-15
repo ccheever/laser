@@ -58,15 +58,44 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
 |---|---|
 | ./check.sh build | Standalone release with frozen sibling types and unchanged base 006. No Rust source needed. |
 | ./check.sh replay | Committed answers and private boundary checks on native O3, sanitizers and Pilot. |
-| ./check.sh local | Regenerate Rust answers, compare vectors, run the seeded native sweep, replay and run the same tests as wasm32 exports in Node. |
+| ./check.sh joined | Use the lead’s assembler on embed, edits, publication and design. Check native and wasm32 exports and run the embed calls. |
+| ./check.sh local | Regenerate Rust answers, compare vectors, run the two seeded native sweeps, replay and run the same tests as wasm32 exports in Node. |
 | ./check.sh routes | Measure packed and streaming script comparisons, including separate peak RSS runs, in routes.json. |
 | ./check.sh audit | Sample ten faults per implementation file with kmutate and replay the committed vectors for each. |
 | ./check.sh bench | Record alternating paired samples for both region forms in baseline.json. |
 | ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and exit nonzero on any unexpected failure, including a failure shared by both Cargo configurations. |
 
 The broad link replaces the design decisions and uses the edits group's
-K range writer. The supplemental link adds K source projection, direct script lookup and verdict storage, the full
-paint adapter and the Forma edit job. The production code and the test
+K range writer. The supplemental link adds K source projection, direct script lookup and verdict storage,
+the full paint adapter and the Forma edit job. The production code and the test
 fixtures stay separate. Both configurations use scratch copies of web.
 The supplemental run also stages a private copy of forma. The reference
 and every original Rust test file stay untouched.
+
+
+## Evidence boundaries
+
+There are 585 lines of production K here, excluding vendor copies.
+The adapter has 347 lines of Rust and 185 of Python. The rest of the
+oracle has 799 lines of Rust, 690 of Python, 200 of K test fixtures,
+14 of JavaScript and a seven-line shell driver. Sibling scaffolding
+includes edits' 56-line range adapter in the broad build. The extended
+build uses its full 1,067 lines of Rust and Forma's 438 adapter lines.
+These are physical line counts. No scaffolding earns port credit.
+
+The public harvest uses the test sources at the pin and stores ordered
+[SHA-256 pairs](oracle/calls.tsv) for 169 observations. The harness
+retains the actual inputs and results as capture-stock.jsonl and
+capture-linked.jsonl under the scratch directory. It checks both streams
+byte for byte. Publication calls record the exit code. The extra
+resident loop also measures the three development markers and captures
+the release pages. It allows observation past the first failed fixture.
+The primary runs use the original assertions throughout.
+
+The archived Forma sources have a .src suffix so the lead's web
+assembler will not scan their private imports as web imports. The
+extended link compares every source byte with the Forma group before
+assembling it. The [evidence](evidence.json) contains separate counts
+for the standalone, lead-joined and Rust-facing modules. Only the
+standalone module has three-arm differential tests. The full public
+driver runs on native code.

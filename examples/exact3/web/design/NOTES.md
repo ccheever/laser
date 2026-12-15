@@ -18,3 +18,9 @@ The supplemental link stages the published paint and Forma edit adapters
 and lets K manage the streaming verdict table. The caller pins the script
 storage. Contract compilation, whole publications and payload ownership
 remain open. Keep Rust installed.
+
+For the lead's assembler, vendor/forma holds .lsrk.src archives whose
+contents are byte-identical to the upstream files. Treat only the
+top-level .lsrk files as design production inputs. The design
+check.sh joined run with embed, edits and publication resolved all 25
+design exports on native64 and wasm32.
