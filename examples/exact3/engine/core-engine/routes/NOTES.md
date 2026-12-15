@@ -12,8 +12,13 @@ For the shared back_fences queue please declare CeRouteFence with
 sequence: u64, present: u64 and visit: u64 in that order. The current
 local representation is a slice of triples. Keep the existing shared
 descriptors. Assemble join.list after state and windows. Strip import
-lines when joining. packet.lsrk belongs to the provider archive only.
+lines when joining. packet.lsrk and spelling.lsrk belong to the
+provider archive only.
 The standalone check extracts the same helpers from byte copies.
+Keep CeRoutesFlight and CeRoutesSlot private to this group. The adapter
+imports their generated bindings and public CeRoutesVisit. Group joins
+supply ce_state_geometry, ce_broadcast_auth_fence_if_attached and
+base_integer once.
 
 ## Binding the group
 
@@ -31,20 +36,21 @@ and lockfile. Use it only on a fresh isolated copy. For a combined
 engine call the individual covered, routing and dialogs transforms from
 oracle/adapter/install.py on their corresponding modules. Provide the
 routes_k binding path or remap that import to the combined binding
-module. The provider accepts borrowed u64 fields and UTF-8 bytes. The templates reference the group's oracle
+module. The provider accepts borrowed u64 fields and UTF-8 bytes.
+Use providers.bundle() to include location spelling from the vendored
+study helpers. The templates reference the group's oracle
 directory relative to this directory. Retain the original tests,
 including their cfg and defect seeding. The development diagnostic
 uses thread-local transport.
 
 ## Outstanding boundaries
 
-The typed session, projection and publication APIs still consume and
-return Rust values. The queue keeps the original event and back-fence
-payloads. Dialog state exposes selected and presented to other modules.
-K decides the release mask and acknowledgement match. The adapter owns
-the buffers and performs the transfers. A shared whole-engine installer
-must preserve these loans and the order of session commit, journal
-recording, projection, target synchronization and publication.
+The session, projection and publication APIs still consume and return
+Rust values. Queue events live with state. K edits sequence and expected
+visit triples in one operation. The presented slice remains readable
+from submit.rs. The K header owns dialog selection, lengths, binding,
+release and stale acknowledgement. Keep the order of session commit,
+journal recording, projection, target synchronization and publication.
 
 Both unmodified stock and adapted contract builds report E0063 at the
 core-link fixture for the missing clipboard field. This group does not

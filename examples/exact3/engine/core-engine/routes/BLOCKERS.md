@@ -7,6 +7,25 @@ Laser reported LSR1003 on the last two writes. Each destination now has
 its own edit and type. A group-wide mode or a direct diagnostic at the
 signature would have made the mistake easier to find.
 
+Adding no-router and bar observations initially produced a positional
+call such as `ce_routes_projection(true, false, false)`. The compiler
+reported `[LSR0108] call to ce_routes_projection requires named arguments`.
+The generator now emits `ce_routes_projection(linked: true, session_route: false, spelled: false)`.
+It would help to have a suggested replacement showing all parameter
+labels in one diagnostic. These were authoring errors. Neither requires
+a compiler change to proceed.
+
+The compiler rejected an editable record slice passed to a read-only
+helper (LSR0105, SlabView). ce_routes_lower now borrows edit rows as
+well. Local fixed record arrays did not support as_mut_slice (LSR0107).
+The native oracle lends generated CeRoutesVisit rows instead. Read-only
+reborrows and fixed record arrays in K tests would simplify both.
+
+A shifted status had to be written `(step>>32)!=0` (LSR0010).
+Listing the two conflicting operators would help. The decimal loop
+uses `value=value/10` because `value/=10` produced `invalid assignment
+target`. An operator-specific diagnostic would have identified the unsupported assignment.
+
 ## Rung 3 for all six paths
 
 Both the clean scratch copy of the pin and the adapted engine reproduce
@@ -24,14 +43,6 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
 The generated fixture belongs to core-link. The pin and fixture stay
 unchanged. The full command remains in check.sh. A separate command
 runs the library and every integration target other than contract.
-
-Adding no-router and bar observations initially produced a positional
-call such as `ce_routes_projection(true, false, false)`. The compiler
-reported `[LSR0108] call to ce_routes_projection requires named arguments`.
-The generator now emits `ce_routes_projection(linked: true, session_route: false, spelled: false)`.
-It would help to have a suggested replacement showing all parameter
-labels in one diagnostic. These were authoring errors. Neither requires
-a compiler change to proceed.
 
 ## routing.rs, 883 lines held at partial
 
@@ -51,11 +62,3 @@ the strings and typed containers. A shared consumer of the same view
 would remove the mirror without changing the compiler. See NOTES.md
 for the exact lead request. The session, journal and queue are external
 engine services. The line count is the file affected, not unported LOC.
-
-### More friction
-
-The compiler rejected an editable record slice passed to a read-only
-helper (LSR0105, SlabView). ce_routes_lower now borrows edit rows as
-well. Local fixed record arrays did not support as_mut_slice (LSR0107).
-The native oracle lends generated CeRoutesVisit rows instead. Read-only
-reborrows and fixed record arrays in K tests would simplify both.
