@@ -105,8 +105,10 @@ changes. It cannot establish exhaustive coverage of the float domain.
 ## Integration and limits
 
 Standalone Lean verification approved 417 of 480 sites per target,
-leaving 63 runtime checks. Production Wasm was 55,914 bytes.
-The new compiler diagnosed three calls to gd_utf8 in the standalone
+leaving 63 runtime checks. Production Wasm was 55,917 bytes.
+The full 140-source core join passed native64 and wasm32 with 4,870
+of 8,962 sites approved on each. Tree consumes the new counter record.
+The compiler at 378c10b8 diagnosed three calls to gd_utf8 in the standalone
 digest join with LSR0102. The silent scan had counted 14 false alarms
 in unused vendor bodies. A separate missing dependency in the shared
 digest surfaced when the full standalone file compiled. Adding the
@@ -124,6 +126,14 @@ Only a single 40-byte field crosses the Rust codec boundary. The reader
 retains any trailing bytes. The low fault word selects the participating
 HierFault bits, independent of lengths and counts.
 The Rust suites below exercise the pose substitution in isolation.
+
+The coordinator changed the pin during verification. The interrupted
+archive run could not attest to a single compiler. I reran the whole
+check on 2f0700f0 from a fresh archive with rustc 1.100.1. The native
+library, ABI source and production Wasm matched the new standalone
+build. The earlier kmutate batch used 378c10b8. I repeated the five
+targeted survivor rejections on 2f0700f0 as well. This lane ran on
+Linux x86-64. The macOS arm64 path has not been run here.
 
 The first integrated suite ended with `558 passed; 1 failed; 17 ignored`
 and `Bun 1.3.14 is older than the pinned Bun 1.4.5` from
@@ -149,8 +159,8 @@ the oracle after timing. Rust uses release game/math and rustc -O
 with one codegen unit and overflow checks. K uses the native release
 library including its ABI call. Both use the same Rust harness binary.
 
-Median elapsed time was 80,360,471 ns for Rust and 136,969,700 ns for K
-per 505,000 admissions. The median of paired K/Rust ratios was 1.525.
+Median elapsed time was 22,831,693 ns for Rust and 52,499,026 ns for K
+per 505,000 admissions. The median of paired K/Rust ratios was 2.325.
 GNU time reported a median process peak of 1,536 KiB on each side.
 An earlier wait4 measurement inherited the Python launcher's 10,752 KiB
 high-water mark. The runner now invokes time via PATH and converts macOS
