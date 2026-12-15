@@ -20,3 +20,20 @@ blocks.lsrk	53	<	<=	Same as the line 53 true change.
 blocks.lsrk	62	>	>=	At close==body the byte before body is the line feed that ended the opening fence line, never a carriage return, so the extra test is always false.
 blocks.lsrk	83	>	>=	When col equals cols the assignment writes the value cols already holds.
 blocks.lsrk	98	1	2	row is only compared with zero, to place the line feed before every row after the first.
+session.lsrk	19	true	false	ha_model's result is discarded by every caller (let _=).
+session.lsrk	30	true	false	ha_label's result is discarded by every caller (let _=).
+session.lsrk	42	false	true	t.failed is never read. ha_raw writes whatever the flag says and only sets it on a short loan, and the 32-byte buffer holds every model name.
+session.lsrk	58	>	>=	At p == m.len the second test, m.len-p < 6, refuses as well.
+session.lsrk	84	-	+	ha_banner runs only when m[0] is 0: from ha_init and from /clear, which zeroes m[0] first. w.pos+0 equals w.pos-0.
+session.lsrk	99	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	107	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	109	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	114	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	129	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	130	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	139	<=	<	Only Z (90) is affected. It stays uppercase, but no needle (run, bash, approve) contains z, so no match changes.
+session.lsrk	174	false	true	Never reached. ha_finish runs only while m[6] names a live tool entry: ha_start sets it to the entry it just pushed, retire stops at it, and /clear refuses while it is set.
+session.lsrk	213	>	>=	At n == 2000 both versions return 2000.
+session.lsrk	278	14	15	After /clear no entry has an ID at or below the remembered one, because IDs are never reused. A kept memo only skips a retire that would find nothing and would set the same memo. m[15] was already zeroed at line 316.
+session.lsrk	287	false	true	pos.failed is never read. ha_raw writes whatever the flag says, and the 32-byte buffer holds appr- and any u32.
+session.lsrk	349	0	1	Two places match. model: 0 to 1 is refused by test_complete_paths. ha_row(...)!=0 to !=1 is the same test, because ha_row returns 0 or a row index of at least 24.
