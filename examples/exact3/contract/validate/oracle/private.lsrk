@@ -54,8 +54,14 @@ pub fn test_vl_prior_ast_error() -> bool:
 	h[65]=1
 	h[81]=82
 	h[82]=16
+	// The empty VM body still runs; the AST reason is the verdict.
 	let n=vl_body(t: b"", edit h: h.as_mut_slice(), edit d: d.as_mut_slice(), pos: 0, src: 80, row: 88, action: false)
-	return n<128 and d[0]==2 and h[16]==0
+	let want=b"expr outside Stage 2"
+	// Kind 2, the body name "derive " and the reason.
+	if n!=19+want.len or d[0]!=2 or d[4]!=7 or d[15]!=as_u8(want.len): return false
+	for i in 0..<want.len:
+		if d[19+i]!=want[i]: return false
+	return true
 
 pub fn test_vl_missing_entries() -> bool:
 	facets no_gc, fuel

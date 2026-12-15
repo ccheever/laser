@@ -202,27 +202,25 @@ fn plan_input(e: &contract_syntax::Expanded, p: &exact_plan::Plan, sharing: bool
     let mut resources = vec![];
     let mut mutations = vec![];
     let mut actions = vec![];
+    // Names, types, body and write ranges travel as Rust holds them. K
+    // resolves them in the order and with the panics of the Rust validator.
     for s in &p.slots {
-        let n = t.text(p.str(s.name));
-        slots.push(t.row(&[n, s.ty.0]));
+        slots.push(t.row(&[s.name.0, s.ty.0]));
     }
     for s in &p.derives {
-        let n = t.text(p.str(s.name));
-        derives.push(t.row(&[n, s.body.offset, s.body.len]));
+        derives.push(t.row(&[s.name.0, s.body.offset, s.body.len]));
     }
     for s in &p.resources {
-        let n = t.text(p.str(s.name));
-        resources.push(t.row(&[n]));
+        resources.push(t.row(&[s.name.0]));
     }
     for s in &p.mutations {
-        let n = t.text(p.str(s.name));
-        mutations.push(t.row(&[n]));
+        mutations.push(t.row(&[s.name.0]));
     }
     for s in &p.actions {
-        let n = t.text(p.str(s.name));
-        let writes = t.list(s.writes.iter().map(|w| p.write(w).slot.0));
-        actions.push(t.row(&[n, s.body.offset, s.body.len, writes]));
+        let w = s.writes;
+        actions.push(t.row(&[s.name.0, s.body.offset, s.body.len, w.start, w.len, 0]));
     }
+    t.cells[75] = t.list(p.writes.iter().map(|w| w.slot.0));
     t.cells[68] = t.list(slots);
     t.cells[69] = t.list(derives);
     t.cells[70] = t.list(resources);

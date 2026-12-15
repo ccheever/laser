@@ -773,4 +773,110 @@ fn pool_vectors() {
             }
         }
     }
+    table_vectors();
+}
+
+fn checked(f: &contract_syntax::File, e: &contract_syntax::Expanded, p: &Plan) {
+    for sharing in [true, false] {
+        if let Err(msg) = quiet(|| vector(f, e, p, sharing)) {
+            let mut d = vec![];
+            word(&mut d, u32::MAX as usize);
+            text(&mut d, &msg);
+            record(plan_input(e, p, sharing), d);
+        }
+    }
+}
+
+// Table rows hold IDs and ranges as the Plan holds them. PlanIdx reads
+// every slot, derive, resource and mutation name and each slot's type
+// first; an action's name is read only while searching for it, then its
+// write set; a body's code range is sliced even when its AST failed.
+fn table_vectors() {
+    use exact_plan::{MutationMode, MutationsRow, ResourcesRow, SlotsId, StrId, TypesId, WritesRow};
+    let (f, e, base) = read_only_plan_with_injected_store();
+    let far = StrId(base.strings.len() as u32);
+    let edits: Vec<Box<dyn Fn(&mut Plan)>> = vec![
+        Box::new(|p| p.slots[0].name = far),
+        Box::new(|p| p.slots[0].ty = TypesId(1)),
+        Box::new(|p| p.slots[0].ty = TypesId(u32::MAX)),
+        Box::new(|p| p.derives[0].name = far),
+        Box::new(|p| p.derives[0].name = StrId(u32::MAX)),
+        Box::new(|p| {
+            p.resources.push(ResourcesRow { name: far, ..resource(p.slots[0].name) });
+        }),
+        Box::new(|p| {
+            let n = p.slots[0].name;
+            p.mutations.push(MutationsRow { name: far, slot: SlotsId(0), ty: TypesId(0), refreshes: Default::default(), then: None, mode: MutationMode::Queue });
+            p.mutations.push(MutationsRow { name: n, slot: SlotsId(0), ty: TypesId(0), refreshes: Default::default(), then: None, mode: MutationMode::Queue });
+        }),
+        // A bad action name before the match panics; after it, it is not read.
+        Box::new(|p| {
+            let mut row = p.actions[0].clone();
+            row.name = far;
+            p.actions.insert(0, row);
+        }),
+        Box::new(|p| {
+            let mut row = p.actions[0].clone();
+            row.name = far;
+            p.actions.push(row);
+        }),
+        Box::new(|p| p.actions[0].writes.len = 1),
+        Box::new(|p| {
+            p.writes.push(WritesRow { slot: SlotsId(0) });
+            p.actions[0].writes.len = 2;
+        }),
+        Box::new(|p| {
+            p.writes.push(WritesRow { slot: SlotsId(7) });
+            p.actions[0].writes.len = 1;
+        }),
+        Box::new(|p| {
+            p.actions[0].writes.start = u32::MAX;
+            p.actions[0].writes.len = 1;
+        }),
+        Box::new(|p| p.actions[0].writes.start = u32::MAX),
+        Box::new(|p| p.derives[0].body.len += 1),
+        Box::new(|p| p.derives[0].body.offset = p.code.len() as u32),
+        Box::new(|p| p.derives[0].body.offset = p.code.len() as u32 + 1),
+        Box::new(|p| {
+            p.derives[0].body.offset = u32::MAX;
+            p.derives[0].body.len = 1;
+        }),
+        Box::new(|p| p.actions[0].body.offset = u32::MAX),
+        Box::new(|p| p.actions[0].body.len = u32::MAX),
+    ];
+    for edit in &edits {
+        let mut p = base.clone();
+        edit(&mut p);
+        checked(&f, &e, &p);
+    }
+    // An AST the validator cannot evaluate still decodes its VM body.
+    let span = e.root.derives[0].expr.span();
+    for code in [vec![2, 9, 0, 0, 0, 40], vec![4, 40], vec![13, 3, 0, 0, 0]] {
+        let mut e = e.clone();
+        e.root.derives[0].expr = Expr::Call("nope".into(), vec![], span);
+        let mut p = base.clone();
+        let offset = p.code.len() as u32;
+        p.code.to_mut().extend_from_slice(&code);
+        p.derives[0].body = exact_plan::Code { offset, len: code.len() as u32 };
+        checked(&f, &e, &p);
+    }
+}
+
+fn resource(name: exact_plan::StrId) -> exact_plan::ResourcesRow {
+    exact_plan::ResourcesRow {
+        name,
+        source: name,
+        args: Default::default(),
+        context: 0,
+        ty: exact_plan::TypesId(0),
+        initial: Default::default(),
+        initial_args: Default::default(),
+        reader: false,
+        placeholder: None,
+        placeholder_value: Default::default(),
+        each: Default::default(),
+        transient: false,
+        keep: false,
+        gate: Default::default(),
+    }
 }
