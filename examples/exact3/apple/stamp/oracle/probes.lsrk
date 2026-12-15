@@ -851,3 +851,49 @@ pub fn test_ast_publication_precedence() -> bool:
 	if ast_publication(state: 12,ok: false,missing: false,directory: false,present: true,name: b"keep",bundle: b"X.app")!=18: return false
 	if ast_publication(state: 12,ok: true,missing: false,directory: false,present: false,name: b"keep",bundle: b"X.app")!=13: return false
 	return ast_publication(state: 6,ok: false,missing: false,directory: true,present: true,name: b"",bundle: b"") == 18
+
+@export_abi
+pub fn test_ast_lib_diagnostic_edges() -> bool:
+	facets fuel
+	if not ast_diagnostic(code: 0,s: b"\xc2\xa0\xc2\xa1",extra: b"",expected: b"\"\\u{a0}\xc2\xa1\""): return false
+	if not ast_diagnostic(code: 36,s: b"a",extra: b"",expected: b"two template shapes use \"a\", give the assets distinct paths"): return false
+	return ast_diagnostic(code: 37,s: b"x",extra: b"bad",expected: b"icon \"x\": bad")
+
+@export_abi
+pub fn test_ast_host_manifest_empty_id() -> bool:
+	facets fuel
+	if ast_select(ids: b"\x00\x00\x00",simulator: false)!=-2: return false
+	if ast_select(ids: b"\x00\x00\x00\x00",simulator: false)!=0: return false
+	var d: FixedArray[u8,24]=fixed_new()
+	if ast_host_text(id: 16,sim: false,edit dst: d.as_mut_slice())!=19: return false
+	if not d.as_slice().eq_at(0,b"apple/manifest.json"): return false
+	return ast_host_text(id: 17,sim: false,edit dst: d.as_mut_slice())==-1
+
+fn ast_build_loan(a,b,c,d: u32) -> i64:
+	facets fuel
+	var tape: FixedArray[u32,2]=fixed_new()
+	var subset: FixedArray[u32,2]=fixed_new()
+	var key: FixedArray[u8,2]=fixed_new()
+	var buf: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	return ast_generate(s: b"{}",apple: b"{}",admission: b"",edit tape: tape.as_mut_slice().take_mut(a),edit subset: subset.as_mut_slice().take_mut(b),edit key: key.as_mut_slice().take_mut(c),edit buf: buf.as_mut_slice().take_mut(d),edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_ast_build_loan_boundaries() -> bool:
+	facets fuel
+	if ast_build_loan(a: 2,b: 2,c: 2,d: 2)!=-4: return false
+	if ast_build_loan(a: 1,b: 2,c: 2,d: 2)!=-1: return false
+	if ast_build_loan(a: 2,b: 1,c: 2,d: 2)!=-1: return false
+	if ast_build_loan(a: 2,b: 2,c: 1,d: 2)!=-1: return false
+	if ast_build_loan(a: 2,b: 2,c: 2,d: 1)!=-1: return false
+	if ast_role(role: 0,key: b"properties")!=0: return false
+	if ast_generate_test(s: b"{\"properties\":true}",apple: b"{}")!=-4: return false
+	if ast_generate_test(s: b"{\"properties\":{\"\":{}}}",apple: b"{}")!=-5: return false
+	let s=b"{\"a\":{\"x-ios-impact\":\"stamp-entitlements\"}}"
+	var tape: FixedArray[u32,64]=fixed_new()
+	var key: FixedArray[u8,16]=fixed_new()
+	var buf: FixedArray[u8,12]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var w=AstWriter(n: 0)
+	if not base_index(s:,edit tape: tape.as_mut_slice()): return false
+	return ast_emit_table(s:,tape: tape.as_slice(),obj: 0,name: b"TOP_LEVEL",scope: b"root",edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit w:,edit dst: dst.as_mut_slice())==-1
