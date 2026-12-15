@@ -1,0 +1,39 @@
+fn cl_anatomy_unpack(src: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=src.len/4
+  for i in 0..<n: dst[i]=src.read_u32_le(i*4)
+  return n
+
+fn cl_anatomy_test_reach(rows, edges: Slice[u8], name: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,96]=fixed_new()
+  var e: FixedArray[u32,256]=fixed_new()
+  var dst: FixedArray[u32,64]=fixed_new()
+  var stack: FixedArray[u32,64]=fixed_new()
+  let nt=cl_anatomy_unpack(src: rows, edit dst: t.as_mut_slice())
+  let ne=cl_anatomy_unpack(src: edges, edit dst: e.as_mut_slice())
+  let n=want.len/4
+  let got=cl_anatomy_slot_reach(tokens: t.as_slice().take(nt), edges: e.as_slice().take(ne), name:, edit todo: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))
+  if got!=n: return false
+  for i in 0..<n:
+    if dst[i]!=want.read_u32_le(i*4): return false
+  if n==0: return true
+  return cl_anatomy_slot_reach(tokens: t.as_slice().take(nt), edges: e.as_slice().take(ne), name:, edit todo: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n-1))==4294967295
+
+pub fn test_cl_anatomy_invalid() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,3]=fixed_new()
+  var e: FixedArray[u32,1]=fixed_new()
+  var d: FixedArray[u32,1]=fixed_new()
+  var s: FixedArray[u32,1]=fixed_new()
+  t[0]=2
+  e[0]=3
+  if cl_anatomy_slot_reach(tokens: t.as_slice().take(2), edges: e.as_slice(), name: 2, edit todo: s.as_mut_slice(), edit dst: d.as_mut_slice())!=4294967295: return false
+  t[1]=2
+  if cl_anatomy_slot_reach(tokens: t.as_slice(), edges: e.as_slice(), name: 2, edit todo: s.as_mut_slice(), edit dst: d.as_mut_slice())!=4294967295: return false
+  t[1]=1
+  if cl_anatomy_slot_reach(tokens: t.as_slice(), edges: e.as_slice(), name: 2, edit todo: s.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+  t[2]=1
+  if cl_anatomy_slot_reach(tokens: t.as_slice(), edges: e.as_slice(), name: 2, edit todo: s.as_mut_slice(), edit dst: d.as_mut_slice())!=4294967295: return false
+  t[1]=0
+  return cl_anatomy_slot_reach(tokens: t.as_slice(), edges: e.as_slice(), name: 2, edit todo: s.as_mut_slice().take_mut(0), edit dst: d.as_mut_slice())==4294967295
