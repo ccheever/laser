@@ -446,7 +446,7 @@ then repeated the affected samples. The [final sample](oracle/kmutate.tsv)
 has 84 refusals, one equivalent result and no timeouts. The three
 faults per partial implementation file give limited coverage.
 
-[observed] In the [current comparison](oracle/paired.txt), the paired
+[observed] In the [first comparison on this compiler](oracle/paired-before-audit.txt), the paired
 median time ratio for the adapted writer over shipping Rust was 4.167
 with inclusive quartiles 4.160 and 4.370. Raw K over the two-pass
 Rust loop was 2.094 (1.793 to 2.096). Shipping repeat over shipping
@@ -467,7 +467,7 @@ intact. The measurements do not justify adoption or a language change.
 The outstanding guest roots and executable realm are independent of
 this result. Keep the Rust implementation.
 
-## Current evidence and handoff
+## Evidence before the clean archive run
 
 [observed] Lean approved 1,101 sites on each target, leaving 578
 runtime checks. The independent build with RUST_TREE unset produced
@@ -497,3 +497,124 @@ files at rung 0. The [per-file dependencies](repro/README.md) document
 which operations still need execution, storage or URL semantics. The
 historical SDK, JVM, runner and wake limitations remain open. No
 review or integrated performance measurement was performed.
+
+## Pre-audit changes
+
+[observed] The previous check regenerated vectors and evidence in the
+checkout. It now compares Rust's fresh, unadapted answers with every
+committed vector before replay and publishes the JSON and benchmark
+only under the configured target directory. The covered paths are
+audited against all Rust files under src and tests, counting newline
+bytes as wc does. The old table counted the empty final line in each
+file. The corrected total is 19,104. No status or rung changed.
+
+[observed] The joined K verifier still rejects nonliteral needles,
+missing or duplicate names, f32 arithmetic and oversized stack arrays.
+The historical silent-findings report lists 22 false alarms for this
+crate and no confirmed hits. Each scalar host length that enters a
+narrow field now uses checked conversion. The wrapper produced by Laser
+also checks the length of every slice. A malformed cursor or an
+unrepresentable frame must refuse before a Plan lookup. The partial
+wire reader has a u32 slice limit. Inputs above 4 GiB are outside its
+equivalence claim. The experimental adapters still assume valid VM
+objects and plan tables.
+
+[observed] In the checked test profile, incrementing the maximum local
+request ID or retirement count panics. The original adapter turned the
+first case into an ordinary error. The local K protocol already had an
+exhaustion result. The carrier now returns status 8 on overflow without
+incrementing. The adapters turn both refusals into Rust's overflow
+panic. The stock trace and adapted trace compared the last valid ID,
+the panic text twice and the state after consuming retirement. The
+test initializes the private counters near the limit. This is evidence
+for the tested overflow profile only. A first supplemental attempt
+used a fixture compiled for the old Host layout and failed with
+`E0609: no field next on type local::Host`. The new fixture projects
+the same initial counter into each layout. The rerun matched byte for
+byte. The pump count is bounded by the prior 1,000-unit fuel charge.
+
+[observed] Added four generated comparisons to the eight above. Header
+cases vary length, casing, byte positions and non-ASCII suffixes.
+App selection calls the stock Plan predicate and runtime selection
+builds a plan and checks the actual signature map. The local request
+comparison uses the original Host with polling, unknown and malformed
+operations, missing parameters and valid typed or empty arguments.
+
+| Comparison | True or successful | False or refused |
+|---|---:|---:|
+| Sensitive header | 287,278 | 712,722 |
+| App source | 800,571 | 199,429 |
+| Runtime signature | 594,529 | 405,471 |
+| Local request | 477,413 | 522,587 |
+
+[observed] The local request test checks the selected operation. It
+does not claim JSON parsing or guest heap ownership. The runtime
+manifest now includes the vendored UUID formatter and covers every
+direct native call made by the adapters. The only other exported
+Ibex function is ibx_measure. Its caller is inside K, and the text
+comparisons also exercise it directly. The check rejects a successful
+Rust-only control and removes each required mark independently to
+test the validator.
+
+### Mutation results
+
+[observed] The review sample is 40 edits per file across 16 files.
+The actor, web events and HTTP carrier samples ran the three-arm
+Laser tests. The other samples compiled the same joined tests for
+Wasm and called each test in Node. This avoids starting a new native
+executable for each fault. Each file first passed unchanged. For the
+replacement counter change the sample was rerun on the final carrier.
+An earlier missing test for reusing a live worker now checks the
+unchanged replacement count.
+
+[observed] In the [sample](oracle/kmutate.tsv), 574 edits failed
+immediately and 66 survived at first. None timed out. The
+[follow-up cases](oracle/rechecked.tsv) identify 58 failures after
+adding tests. Replaying the exact edits matters. The initial truncated
+boolean check still passed without the guard because the final extent
+check rejected the same frame. With another parameter pending the
+faulty cursor requested that parameter before refusing. The new test
+checks the first request. An early response test used the reserved
+word `out` and failed with LSR0002. Renaming the buffer to `output`
+let the test exercise the original and mutated readers.
+
+[observed] Eight [equivalent edits](mutation-survivors.tsv) remain.
+At equality the saturating timer, repeat interval, log width and
+minimum length produce identical results. The wire and two origin
+checks have a following condition that rejects the same boundary.
+The last edit forces the scalar ASCII path. The argument covers
+output, limits and publication. It makes no claim about equal execution
+cost. The targeted sample is finite. The known edits do not cover
+every possible mutation.
+
+[inferred] The strongest improvements came from checking protocol
+state before the next projection and testing output buffers at their
+exact capacity. A correctness check should include the first
+observable request and the final reply. The same observations should
+survive any future effort to fuse the calls. No new language change
+is needed for the counter statuses or additional cursor checks.
+
+### Clean archive timing
+
+[observed] The [archived comparison](oracle/paired.txt) used 21
+alternating pairs of 500 calls after two warmups. The mixed UTF-16
+input is 2,176 bytes and the frame is 1,605 bytes. Output bytes agreed
+before timing. The working set here is reusable output capacity,
+excluding the VM, allocator metadata and process peak.
+
+| Paired time ratio | Median | Middle half | 95% bootstrap range | Retained bytes on each side |
+|---|---:|---:|---:|---:|
+| Adapted K / shipping Rust | 3.499 | 3.413–4.029 | 3.448–3.977 | 3,269 |
+| Raw K / two-pass Rust | 1.668 | 1.577–1.965 | 1.609–1.773 | 4,352 |
+| Shipping repeat / shipping Rust | 1.003 | 0.997–1.033 | 0.998–1.023 | 3,269 |
+
+[observed] Quartiles use inclusive interpolation on the within-pair
+ratios. The range uses the 250th and 9,750th sorted medians of 10,000
+resamples of the 21 ratios with replacement, using Python Random
+seed 1209 in table order. These ranges describe one shared-host run
+and do not account for machine or run-order effects. The targeted
+mutation replay ran concurrently. The first run and the archived run
+both show a substantial regression against shipping Rust. The change
+in ratios between runs is insufficient evidence for a speedup.
+Integrated VM latency and peak memory still need a separate comparison.
+Keep shipping Rust.
