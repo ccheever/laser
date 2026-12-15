@@ -25,3 +25,14 @@ pub fn test_g3_cluster_loss_capacity() -> bool:
 	var samples: FixedArray[u32,22]=fixed_new()
 	if g3_cluster_loss(row: G3_LOSS.take(27), short: false, edit dst: samples.as_mut_slice())!=GD_NONE: return false
 	return g3_cluster_loss(row: G3_LOSS.take(28), short: false, edit dst: samples.as_mut_slice().take_mut(21))==GD_NONE
+
+// An eye at (65535, 0, 0), a lamp at the origin and unit range
+// produce epsilon exactly one. The empty law only writes epsilon.
+@export_abi
+pub fn test_g3_cluster_loss_equality() -> bool:
+	facets fuel
+	var samples: FixedArray[u32,22]=fixed_new()
+	samples[1]=37
+	let row=b"\x00\xff\x7f\x47\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f"
+	let count=g3_cluster_loss(row:, short: false, edit dst: samples.as_mut_slice())
+	return count==0 and samples[0]==0x3f800000 and samples[1]==37

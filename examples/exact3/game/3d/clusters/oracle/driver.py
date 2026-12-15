@@ -327,6 +327,7 @@ mutations.extend([
     ('let e=(g3_cluster_extent(row)+g3_cluster_extent(row.tail(12))+r)/scale',
      'let e=(g3_cluster_extent(row)+g3_cluster_extent(row.tail(12)))/scale'),
     ('if e>=r: return 0','if e<r: return 0'),
+    ('if e>=r: return 0','if e>r: return 0'),
     ('if short: window=g3_cluster_max','if not short: window=g3_cluster_max'),
     ('if gap==1: s=r-e*half','if gap==1: s=r-e'),
 ])

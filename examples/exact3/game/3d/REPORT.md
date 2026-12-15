@@ -1488,3 +1488,14 @@ compares the existing vertex count to its maximum with an inclusive
 comparison. Valid meshes contain at least one vertex, so the adjacent
 remaining-capacity check always refuses that input. Changing either
 of the other two comparisons on the same line now fails by test.
+
+## Exact cluster tolerance
+
+The repaired cluster child passed 53 batches and rejected 80 directed
+changes on both native builds, Pilot and Wasm. The independent loss
+sweep rejected 39 of 40. The surviving `e >= r` to `e > r` change
+requires a positive range equal to the computed tolerance. An eye
+at (65535, 0, 0), a lamp at the origin and unit range produce that
+equality exactly. The added case checks the count, epsilon and a
+sentinel beyond the header. The 12:54 aggregate started before this
+additional test. The core sweep now rejects all 40 changes.
