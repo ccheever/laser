@@ -457,3 +457,14 @@ caught an early return in the adapter that two route tests missed.
 Telemetry from the revision observer includes props-only edits, node
 removals, parent changes and absent rows. The ledger leaves the host
 case partial because the session stores and indexes its keys.
+
+## Media and view baselines on 91ed8193
+
+Nine paired measurements in each group's optimized bench mode gave
+medians of 13.27 ms in Rust and 8.10 ms in K for 100,000 reads of
+a 132-byte EXVC frame. The K reader borrowed a 2,048-byte output
+array. The Rust call built and dropped the owned result. The 200,000
+native map payload splits took 3.58 ms in Rust and 25.50 ms in K.
+Both splitters borrow their input and use no output allocation.
+The K entry checks every UTF-8 byte in the loan. The Rust function
+receives a str with that invariant already established.
