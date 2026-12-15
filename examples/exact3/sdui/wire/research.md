@@ -127,3 +127,24 @@ Both implementations process the same seeded 4,096 bytes 4,096 times
 per sample with alternating order. Compare checksums and retain all three
 raw pairs and the shared process peak RSS. The workload covers hashing
 and the native call boundary. It provides no graph or layout timing.
+
+## Final run
+
+All 18 three-arm tests passed and Node ran all 11 replay groups. All
+20 source mutations were refused. On native Lean approved 1,184 of
+1,995 production sites with 811 residuals. The Wasm replay build
+reported 1,304 of 2,228. The six stock tests passed on the oracle,
+then all six and all 17 exact-sdui-host tests passed over K. These
+are runtime integration results at rung 3.
+
+The single bench invocation produced the following elapsed times
+with checksum 7880449657732362240 in both implementations.
+
+| Pair | Rust ns | K ns |
+|---|---:|---:|
+| 0 | 17,133,189 | 16,991,341 |
+| 1 | 17,038,369 | 17,014,243 |
+| 2 | 16,997,011 | 17,146,944 |
+
+The shared process peaked at 2,392 KiB. Each implementation was slower
+in at least one pair. This short run gives no reliable speed ranking.
