@@ -136,3 +136,19 @@ and both native builds returning 0. The original 8/11 became 11/11 after
 switching to component order and retaining raw names. Only the suffix sent
 to the visitor must be UTF-8. Root and ancestor paths can contain arbitrary
 Unix bytes. The host supplies paths in its native byte encoding.
+
+The new tagged sfStep record carries the script index and associated
+payload through the request frame. The host owns the actual Subject
+objects, edit arrays and immutable Crash handles. K requests creation,
+commit and observation at specific epochs, and issues nested requests for
+repair refusal, strict probing and reopened acknowledgements. K controls
+the cursor and calculates the prefix floor, witness validation, probe
+key, duplicate suppression, branch text and coverage. The Rust visitor
+body is removed in its entirety. The active explorer binary passed all
+29 active cases in the first integrated trial.
+
+The first build of sf_remember failed with
+`Lean certify gate failed on cut (570 residual site(s)): function 95 failed Lean cutpoint check`.
+Splitting the scan identified the same problem in function 96. Binding
+the base, checking capacity separately and writing four explicit length
+bytes fixed the proof. Unpublished storage lives in a caller-owned slice.
