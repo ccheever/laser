@@ -199,3 +199,10 @@ request is refused. K copies the 48-byte reply and advances the cursor.
 Only the opaque user function and Vec storage are on the host. A tail
 view of a mutable K slice lost edit permission (LSR0105), so fx_region
 takes the byte offset beside the original loan.
+
+## Look value edits
+
+fx_generation_edit owns every Emit field update including the presence
+bits and the two halves of each tick. The two component tags come from
+the K declaration list via Wasm. Rust maps those tags to type names
+for the core registration macro and converts the typed value arguments.

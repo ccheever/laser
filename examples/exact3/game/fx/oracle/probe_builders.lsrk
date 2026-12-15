@@ -1,0 +1,38 @@
+pub fn test_fx_generation_edits() -> bool:
+	var g: FixedArray[u32, 19]=fixed_new()
+	var small: FixedArray[u32, 18]=fixed_new()
+	var t: FixedArray[u32, 3]=fixed_new()
+	if not fx_trail_of(effect: 17, edit dst: t.as_mut_slice()): return false
+	if t[0]!=17 or t[1]!=0 or t[2]!=0: return false
+	if fx_component(0)!=1 or fx_component(1)!=2 or fx_component(2)!=0: return false
+	if fx_generation_edit(edit g: small.as_mut_slice(), op: 1, x: 1, y: 1): return false
+	if fx_generation_edit(edit g: g.as_mut_slice(), op: 0, x: 1, y: 1): return false
+	if fx_generation_edit(edit g: g.as_mut_slice(), op: 12, x: 1, y: 1): return false
+	if fx_emit(id: 5, burst: true, edit g: small.as_mut_slice()): return false
+	if not fx_emit(id: 5, burst: true, edit g: g.as_mut_slice()): return false
+	if fx_earlier(previous: small.as_slice(), edit dst: g.as_mut_slice()): return false
+	if fx_earlier(previous: g.as_slice(), edit dst: small.as_mut_slice()): return false
+	for op in 1..<12:
+		if not fx_generation_edit(edit g: g.as_mut_slice(), op:, x: op+40, y: op+60): return false
+		if op==1 and (g[2]!=41 or g[3]!=61 or g[7]!=0): return false
+		if op==2 and (g[5]!=42 or g[6]!=62 or g[7]!=1 or g[18]!=0): return false
+		if op==3 and (g[8]!=43 or g[18]!=1 or g[4]!=0): return false
+		if op==4 and g[4]!=44: return false
+		if op>=5 and op<=10 and g[op+4]!=op+40: return false
+		if op<11 and g[15]!=0: return false
+	return g[0]==5 and g[1]==1 and g[15]==1 and g[2]==41 and g[5]==42
+
+pub fn test_fx_look_buffers() -> bool:
+	var g: FixedArray[u32, 19]=fixed_new()
+	var small: FixedArray[u32, 18]=fixed_new()
+	var b: FixedArray[u8, 96]=fixed_new()
+	var short: FixedArray[u8, 47]=fixed_new()
+	if fx_trail(effect: 0, layer: 0, key: 0, edit dst: short.as_mut_slice()): return false
+	if fx_look(g: small.as_slice(), a: 0, b: 0, key: b"", edit dst: b.as_mut_slice())!=99: return false
+	if fx_look(g: g.as_slice(), a: 0, b: 0, key: b"", edit dst: short.as_mut_slice())!=99: return false
+	g[10]=0x7f800000
+	if fx_look(g: g.as_slice(), a: 0, b: 0, key: b"", edit dst: b.as_mut_slice())!=18: return false
+	g[10]=0
+	g[11]=0xbf800000
+	if fx_look(g: g.as_slice(), a: 0, b: 0, key: b"", edit dst: b.as_mut_slice())!=18: return false
+	return fx_density(0.0)==0 and fx_density(1.0)==65536

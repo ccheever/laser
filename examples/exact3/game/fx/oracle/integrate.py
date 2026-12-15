@@ -29,6 +29,7 @@ def install(run,root,game,work):
         println!("cargo:rerun-if-changed={}/libfxk.a",env!("FX_LIB"));
     }''')
     os.environ['FX_LIB']=str(work)
+    shutil.copy(work/'components.rs',dst)
     for n in ('full','local','definition'):
         shutil.copy(work/(n+'.wgsl'),dst)
     for n in ('vertex','picture'):
