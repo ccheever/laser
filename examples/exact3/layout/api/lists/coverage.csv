@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/api/src/child_list.rs,886,src,untouched,0,shared.lsrk,lists group. Shared declarations only. Rust owns behavior.
-layout/api/src/lanes.rs,224,src,untouched,0,shared.lsrk,lists group. Shared declarations only. Rust owns behavior.
+layout/api/src/lanes.rs,224,src,partial,0,store.lsrk lanes.lsrk,Item and snapshot implementations awaiting combined evidence.
 layout/api/src/space.rs,587,src,complete,3,store.lsrk space.lsrk,Space and token stores. Rust views borrow K-selected values. See evidence.json.

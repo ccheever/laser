@@ -1,3 +1,4 @@
+mod lane_trace;
 mod state;
 use exact_layout::*;
 mod wire;
@@ -50,6 +51,7 @@ fn main() {
     }
     let mut bytes = vec![];
     state::intern();
+    lane_trace::lanes();
     let mut hashes = vec![];
     for a in inputs {
         let v = unpack(&a);

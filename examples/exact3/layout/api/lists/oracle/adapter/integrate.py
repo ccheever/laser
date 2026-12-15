@@ -15,7 +15,12 @@ def adapt(ws,command):
     values=orig[orig.index('#[derive(Clone, Copy, Debug, Default, Eq)]'):orig.index('impl ConstraintSpace')]
     values+=orig[orig.index('#[derive',orig.index('impl Hash for ConstraintSpace')):orig.index('/// Values by id')]
     path.write_text((HERE/'space.rs').read_text().replace('// VALUES',values))
-    for module in ['lanes','child_list']:
+    path=src/'lanes.rs'
+    orig=path.read_text()
+    values=orig[orig.index('/// Stride'):orig.index('/// Persistent chunked')]
+    values+=orig[orig.index('/// Sparse checkpoint'):orig.index('pub(crate) trait LanesTable')]
+    path.write_text((HERE/'lane_view.rs').read_text().replace('// VALUES',values))
+    for module in ['child_list']:
         if (HERE/(module+'.rs')).exists():
             shutil.copyfile(HERE/(module+'.rs'),src/(module+'.rs'))
     for package in ('api','grid'):

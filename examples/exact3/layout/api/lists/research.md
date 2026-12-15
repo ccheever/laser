@@ -37,3 +37,15 @@ The stock release suite and grid passed on the space overlay (112 and
 65). An early run accepted the ID exhaustion mutant (7/7 tests still
 passed). A wrapped sentinel looked like a refusal. Added checks on the
 unpublished allocator frontier and ID sequence too.
+
+## Lane storage
+
+K owns the 64-item chunks and their reference counts. A list clone shares
+chunks, a no-op set takes no space, and truncation detaches a partial
+tail. The first 285-operation trace and two private tests passed all
+three Laser arms. The optional table keeps generation in the key. K
+copies the full payload, including track vectors, checkpoints and item
+storage, to avoid borrowed data across calls. A Rust projection keeps
+the original Rc for the public interface. This makes installation
+linear in the snapshot size. These checks do not establish P9 code
+size or constant-time append through the integration boundary.

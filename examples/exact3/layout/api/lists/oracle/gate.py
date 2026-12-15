@@ -66,6 +66,10 @@ def tests(data):
     trace=(OUT/'intern').read_bytes()
     lit=''.join(rf'\x{x:02x}' for x in trace)
     s+=f'\npub fn test_la_lists_intern() -> u32:\n\tfacets fuel\n\treturn la_lists_interner_cases(b"{lit}")\n'
+    s+=Path('oracle/lane_test.lsrk').read_text()
+    lane=(OUT/'lanes').read_bytes()
+    lit=''.join(rf'\x{x:02x}' for x in lane)
+    s+=f'\npub fn test_la_lists_lane_items() -> u32:\n\tfacets fuel\n\treturn la_lists_lane_trace(b"{lit}")\n'
     hashes=(OUT/'hashes').read_bytes()
     data=b''.join(a+b for a,b in zip([data[i:i+648] for i in range(0,len(data),648)], [hashes[i:i+8] for i in range(0,len(hashes),8)],strict=True))
     for i in range(0,len(data),656*64):
@@ -76,7 +80,7 @@ def tests(data):
 
 def main():
     e=dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler=Path(os.environ.get('KPORT','../oracle'),'compiler-pin').read_text().strip(),host=platform.platform())
-    src=join()+Path('oracle/probe.lsrk').read_text()
+    src=join()+Path('oracle/probe.lsrk').read_text()+Path('oracle/lane_abi.lsrk').read_text()
     path=OUT/'lists.lsrk'
     path.write_text(src)
     if sys.argv[1:]==['source']: return
@@ -108,11 +112,11 @@ def main():
         assert data==lzma.decompress(Path('oracle/vectors.xz').read_bytes())
         from adapter.integrate import adapt
         e['rung2']['traces']={}
-        for name in ['hashes','intern']:
+        for name,width in [('hashes',8),('intern',20),('lanes',44)]:
             raw=(OUT/name).read_bytes()
             assert raw==Path('oracle',name+'.bin').read_bytes()
-            e['rung2']['traces'][name]=len(raw)//(8 if name=='hashes' else 20)
-        e['rung3']={'suites':adapt(ws,command),'scope':'space.rs','binding':'rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 lists.rs -Lnative=. -lstatic=lists'}
+            e['rung2']['traces'][name]=len(raw)//width
+        e['rung3']={'suites':adapt(ws,command),'scope':'space.rs, lanes.rs','binding':'rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 lists.rs -Lnative=. -lstatic=lists'}
         e['passed']=True
         Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 

@@ -12,3 +12,9 @@ on capacity refusal. All offsets are in words.
   words in x, y, width, height, side order. Tokens use one word per byte.
 * Allocation and reclamation are internal. No host maps or callback
   implementations are required. No handle survives disposal of its owner.
+* Lane item lists have a separate buffer per family of clones. An empty
+  list has directory 0. Lane snapshot payloads are immutable after
+  installation. Span offsets are relative to the payload at slot + 4.
+  A lookup borrows its snapshot. Retain the slot before replacement if
+  a caller will still read it, then release when finished. The table
+  accepts no fragment hold.

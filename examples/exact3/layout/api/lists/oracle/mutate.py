@@ -2,6 +2,13 @@ import json
 import subprocess
 
 seeds=[
+    ('lane index','chunk+1+(index%64)*2\n\tlet item','chunk+1+(index%63)*2\n\tlet item'),
+    ('lane truncation','if count>=list.count: return true','if count>0: return true'),
+    ('lane detach','if a[old]==1: return old','if a[old]>=1: return old'),
+    ('lane bounds','item.span>65535: return false','item.span>65536: return false'),
+    ('lane snapshot key','(as_u64(node.generation)<<32)|as_u64(node.index)','as_u64(node.index)'),
+    ('lane snapshot lifetime','a[slot+2]=a[slot+2]+1','a[slot+2]=a[slot+2]+2'),
+    ('lane checkpoint','item_idx: as_u32(a[p])','item_idx: 0'),
     ('hash flags','(a[35]<<16)','(a[35]<<15)'),
     ('hash rare','if rare:', 'if false:'),
     ('hash mix','0x517cc1b727220a95','0x517cc1b727220a94'),
