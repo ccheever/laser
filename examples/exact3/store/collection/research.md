@@ -1014,3 +1014,23 @@ preserves the cargo commands and results. The tests in the scratch
 adapter match the reference byte for byte. The joined K module matches
 the clean archive. The ignored file-host series, isolated hourly sweep
 and browser fixture are outside this repeat.
+
+## Final clean check
+
+The default check passed on macOS arm64 in a git archive of 944125f9f
+using compiler 9d7587d8, rustc 1.100.1 and Exact3 fa6a2bcc. All 38,094
+file hashes matched afterward. Every vendored base file matched 006.
+The runner reproduced 5,691 vectors and 20,000,000 seeded comparisons.
+The optimized native, sanitizer and Pilot runs agreed on 174 main tests,
+five buffer tests and six owner tests. Wasm passed 173 main exports,
+five buffer exports and six local arena tests. All 625 main and owner
+faults and 18 buffer faults were rejected.
+
+All 668 enabled Rust instances passed. The breakdown was 313 collection,
+16 collection-host, 322 file-host collection, 14 probe and three native
+marks. The suites ignored 64 instances. CLI help, four extra boundary
+tests and the reference and adapter confirmations passed. Injecting an
+early return at each exported binding failed all 364 selected witnesses.
+There were 333 witnesses from existing suites and 31 supplementary ones.
+No exported binding went unobserved. See [evidence.json](evidence.json)
+for the exact commands, pins, comparison counts by input group and ABI witnesses.
