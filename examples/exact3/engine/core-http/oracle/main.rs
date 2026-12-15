@@ -5,6 +5,7 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|v| format!("{v:02x}")).collect()
 }
 fn main() {
+    tokens();
     numbers();
     skip_cases();
     matching::harvest();
@@ -133,5 +134,55 @@ fn skip_cases() {
                 tokens.peek().map_or(256, u32::from)
             );
         }
+    }
+}
+fn tokens() {
+    use exact_core::{codec::WireKind, keyed::Scalar};
+    for s in [
+        "[]!",
+        " [0, 255, 2e1]?",
+        "[1,]",
+        "[256]",
+        "[-1]",
+        "[1 2]",
+        "[",
+        "[1,2,3,4]",
+        "[0.1]",
+    ] {
+        for max in [0, 1, 3, 4] {
+            let mut j = Tokens::new(s.bytes(), 64);
+            let (code, b) = match j.value(WireKind::Bytes, max) {
+                Ok(Scalar::Bytes(b)) => (1, b),
+                Err(CoreFault::MalformedRecord) => (2, vec![]),
+                _ => panic!(),
+            };
+            println!(
+                "array {} {max} {code} {} {}",
+                hex(s.as_bytes()),
+                j.peek().map_or(256, u32::from),
+                hex(&b)
+            );
+        }
+    }
+    for (s, word) in [
+        ("", ""),
+        ("!", ""),
+        ("t", "true"),
+        ("true!", "true"),
+        ("trUe", "true"),
+        ("null", "false"),
+    ] {
+        let mut j = Tokens::new(s.bytes(), 64);
+        let code = if j.literal(word.as_bytes()).is_ok() {
+            1
+        } else {
+            2
+        };
+        println!(
+            "word {} {} {code} {}",
+            hex(s.as_bytes()),
+            hex(word.as_bytes()),
+            j.peek().map_or(256, u32::from)
+        );
     }
 }

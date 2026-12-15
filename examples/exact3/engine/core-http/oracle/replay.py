@@ -38,3 +38,13 @@ def replay(lines):
 	if state[10]!=4 or state[11]!=22 or state[12]!=64: return false
 	return text.as_slice().eq_at(0,b"name[{{\\"name\\":\\"hello\\"}}]")
 """
+        elif op=='array':
+            s,m,status,nxt,data=args
+            yield f"""pub fn test_http_array_{i}() -> bool:
+	return http_array_trial(s: {lit(s)}, maximum: {m}, status: {status}, next: {nxt}, expected: {lit(data)})
+"""
+        elif op=='word':
+            s,word,status,nxt=args
+            yield f"""pub fn test_http_word_{i}() -> bool:
+	return http_word_trial(s: {lit(s)}, word: {lit(word)}, status: {status}, next: {nxt})
+"""

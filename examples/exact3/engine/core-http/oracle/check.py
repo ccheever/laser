@@ -38,7 +38,7 @@ def audit(program):
     clean=re.sub(r'b"(?:\\.|[^"\\])*"|//[^\n]*',lambda m:'LITERAL' if m[0].startswith('b') else '',program)
     names=re.findall(r'^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',clean,re.M)
     assert len(names)==len(set(names)), 'duplicate K declaration'
-    builtins=set("""and or if not return as_i32 as_i64 as_mut_slice as_slice as_u32 as_u64 as_u8
+    builtins=set("""and or if while not return as_i32 as_i64 as_mut_slice as_slice as_u32 as_u64 as_u8
         at clz32 clz64 eq_at f32_from_bits f32_to_bits f32_to_f64 f64_from_bits f64_to_bits
         f64_to_f32 f64_to_i32_sat fixed_new i64_to_f64 read_u32_le read_u64_le tail tail_mut
         take take_mut""".split())
