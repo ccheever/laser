@@ -46,12 +46,17 @@ fn main() {
         (seed>>8) as usize%n
     };
     let words=["", "x","\n","\0","é","😀","\u{3000}","</script>","<!--","</style","</StyLe>","r.addEventListener('","document.body","document.currentScript","document.activeElement","window.scrollTo(","scrollTo(","new ResizeObserver(","function documentHead(){","else m?.remove();}",">","<script>","})();</script>","document.title=","const shapeData=document.currentScript.previousElementSibling,shapeSites=JSON.parse(shapeData.textContent);shapeData.remove();"];
-    let mut tmp=[0u8;2048];
+    let mut tmp=[0u8;4096];
     let mut count=0;
     for i in 0..1_000_000 {
         let mut s=String::new();
         for _ in 0..next(5) { s.push_str(words[next(words.len())]); }
         s.push(char::from(next(256) as u8));
+        if i%128==0 {
+            s.push_str(&"x".repeat(245+(i/128)%17));
+            s.push_str("docuconst r=document.currentScript.parentElement;ment.activeElement");
+            s.push_str("window.scrollTo(1);new ResizeObserver(");
+        }
         let shape=if i%3==0 {format!("<s>{}</script>",words[next(words.len())])} else {words[next(words.len())].into()};
         let mode=next(3) as u32;
         let want=render(&s,&shape,mode);

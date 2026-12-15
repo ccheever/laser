@@ -94,7 +94,7 @@ def main():
     body=prepare(work)
     src.write_text(body)
     if mode=='mutation':
-        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()+refusal.tests(stage))
+        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()+refusal.tests(stage)+Path('oracle/no_copy.lsrk').read_text())
         return
     report['rustc']=run('rustc','--version').strip()
     for target in ['native64','wasm32']:
@@ -133,6 +133,9 @@ def main():
             return
         run('rustc','oracle/effect_compare.rs','--edition=2021','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/'effect_compare')
         run('rustc','--edition=2021','oracle/refusal.rs','--cfg','compare','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/'order_compare')
+        run('rustc','--edition=2021','oracle/identity.rs','--cfg','compare','-O','-Awarnings','@'+str(work/'rust.args'),'-L',work,'-lstatic=publication','-o',work/'identity_compare')
+        stage['identity_comparisons']=int(run(work/'identity_compare'))
+        assert stage['identity_comparisons']==1000000
         stage['order_comparisons']=int(run(work/'order_compare'))
         assert stage['order_comparisons']==1000000
         stage['duration_comparisons']=int(run(work/'effect_compare'))
@@ -149,7 +152,7 @@ def main():
         run('rustc',skip/'compare.rs','--edition=2021','-O','-o',skip/'compare')
         run(skip/'compare',reject=True)
         stage['tag_bypass_refused']=True
-    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()+refusal.tests(stage)
+    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()+refusal.tests(stage)+Path('oracle/no_copy.lsrk').read_text()
     replay(body+cases)
     if mode=='k': return
     faults=[

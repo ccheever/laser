@@ -29,6 +29,8 @@ result=dict(region_combinations=regions,generated_modules=count,generated_route_
             rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
 skips=subprocess.check_output(['python3','-B','oracle/bypass.py'],text=True)
 result['bypasses_refused']=[row.split()[-1] for row in skips.splitlines() if row.startswith('skip refused ')]
-assert len(result['bypasses_refused'])==17
+assert len(result['bypasses_refused'])==18
+result['generated_warning_pairs_and_roots']=int(skips.splitlines()[-1].split()[-1])
+assert result['generated_warning_pairs_and_roots']==1000000
 print(result)
 Path('scale.json').write_text(json.dumps(result,indent=2)+'\n')

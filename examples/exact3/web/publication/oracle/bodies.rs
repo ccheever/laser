@@ -50,6 +50,14 @@ fn main() {
     for shape in [">", "></script>", ">1</script>", ">12345678</script>", ">z</script></script>", "<x>document.activeElement</script>!", "></scripT>", "xx</script>"] {
         emit("s1", &[LOAD, shape, &script(LOAD, shape, 1)]);
     }
+    for n in [255,256,257,1024] {
+        let suffix="docuconst r=document.currentScript.parentElement;ment.activeElement";
+        let input="x".repeat(n-suffix.len())+suffix;
+        emit("s1",&[&input,"",&script(&input,"",1)]);
+    }
+    let input="x".repeat(256)+LOAD;
+    let shape="<s>document.activeElement;window.scrollTo(1)</script>";
+    emit("s1",&[&input,shape,&script(&input,shape,1)]);
     for (root, scheme, mode, layout, html) in [
         ("a", None, "", "", ""),
         ("app", Some(""), "mode", "x", "<h1>Hi</h1>"),
