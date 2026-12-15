@@ -212,6 +212,8 @@ fn ja_rewrite(s: Slice[u8], edit dst: Slice[u8], end: u32, edit state: Slice[u32
       pos=ja_put(edit dst:,pos:,text:b"\x22);})()")
       if pos==JA_BAD: return JA_BAD
       cursor=stop
+      // Count completed replacements across resumptions.
+      state[5]=state[5]+1
     p=p+28+n+reason
   state[1]=pos
   state[2]=end

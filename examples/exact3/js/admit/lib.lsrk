@@ -1,3 +1,7 @@
+fn ja_invalid(origin, grants, n, capacity: u32) -> bool:
+  facets no_gc
+  return origin>1 or grants>7 or n==JA_BAD or capacity==JA_BAD
+
 // @ref LLP 0041#parallel-handoff — a status below 28 publishes nothing.
 // A private adapter loan, initially zero. Keep source and arguments fixed.
 // On 3 or 4 preserve all prefixes including this state, grow the requested
@@ -10,7 +14,7 @@ pub fn ja_resume(s: Slice[u8], origin, grants: u32, rewrite: bool, edit t: Slice
   certify no_alloc
   if state.len!=24 or state[0]>4: return 1
   if state[0]==0:
-    if origin>1 or grants>7 or s.len==JA_BAD or dst.len==JA_BAD: return 1
+    if ja_invalid(origin:,grants:,n:s.len,capacity:dst.len): return 1
     if not ja_utf8(s): return 2
     state[0]=1
     state[2]=1
@@ -32,6 +36,7 @@ pub fn ja_resume(s: Slice[u8], origin, grants: u32, rewrite: bool, edit t: Slice
       state[6]=cur.parens
       state[7]=ja_bit(cur.chunk)
       return 3
+    state[5]=0
     if err!=0:
       state[0]=4
       state[1]=err

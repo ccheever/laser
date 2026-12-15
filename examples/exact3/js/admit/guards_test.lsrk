@@ -1,0 +1,44 @@
+// Exercise token properties that can collapse to the same public result.
+@export_abi
+pub fn test_ja_guard_edges() -> bool:
+  facets no_gc, fuel
+  if ja_invalid(origin:1,grants:7,n:4294967294,capacity:4294967294): return false
+  if not ja_invalid(origin:1,grants:7,n:JA_BAD,capacity:28): return false
+  if not ja_invalid(origin:1,grants:7,n:0,capacity:JA_BAD): return false
+  if ja_expr(JA_EOF) or ja_expr(59) or ja_expr(123) or ja_expr(125) or ja_expr(JA_CTRL): return false
+  if not ja_prefix(JA_do) or not ja_ctor_operator(33): return false
+  if ja_class(65)!=2 or ja_class(90)!=2 or ja_class(97)!=2 or ja_class(122)!=2: return false
+  if ja_class(170)!=2 or ja_class(169)!=0: return false
+  var t: FixedArray[u32, 512]=fixed_new()
+  var buf: FixedArray[u8, 128]=fixed_new()
+  var cur=JaCursor(pos:0,line:1,used:0,count:0,templates:0,parens:0,chunk:false)
+  let err=ja_tokenize(s:b"Math?.('random'); Math('random'); /r/az; x()++; x[0]++",edit cur:,edit buf:buf.as_mut_slice(),edit t:t.as_mut_slice())
+  if err!=0: return false
+  let rows=t.as_slice()
+  let opt=ja_static(t:rows,buf:buf.as_slice(),i:0)
+  let call=ja_static(t:rows,buf:buf.as_slice(),i:6)
+  if opt.close!=JA_BAD or call.close!=JA_BAD: return false
+  if ja_kind(t:rows,i:11)!=JA_REGEX or ja_kind(t:rows,i:12)!=59: return false
+  if ja_kind(t:rows,i:16)!=JA_POST or ja_kind(t:rows,i:22)!=JA_POST: return false
+  if ja_postfix(t:rows,n:1,line:2,dotted:false): return false
+  if not ja_postfix(t:rows,n:1,line:1,dotted:false): return false
+  return true
+
+@export_abi
+pub fn test_ja_base_edges() -> bool:
+  facets no_gc, fuel
+  if not ja_utf8(b"\xf0\x90\x80\x80") or not ja_utf8(b"\xe0\xa0\x80"): return false
+  if base_compare(a:b"x",b:b"x")!=0 or base_find(s:b"aba",needle:b"ba",start:0)!=1: return false
+  var dst: FixedArray[u8, 8]=fixed_new()
+  dst[0]=97
+  let upper=base_ascii(edit s:dst.as_mut_slice(),upper:true)
+  if dst[0]!=65: return false
+  let lower=base_ascii(edit s:dst.as_mut_slice(),upper:false)
+  if dst[0]!=97: return false
+  if not base_follow(s:b"'A",start:0) or base_follow(s:b"' ",start:0): return false
+  if base_case(s:b"A'\xce\xa3",upper:false,edit dst:dst.as_mut_slice())!=4: return false
+  if not ja_equal(buf:dst.as_slice(),lo:0,hi:4,word:b"a'\xcf\x82"): return false
+  if base_case(s:b"A\xce\xa3'A",upper:false,edit dst:dst.as_mut_slice())!=5: return false
+  if not ja_equal(buf:dst.as_slice(),lo:0,hi:5,word:b"a\xcf\x83'a"): return false
+  if base_case(s:b"\xe2\x82\xac",upper:true,edit dst:dst.as_mut_slice())!=3: return false
+  return base_case(s:b"123456789",upper:true,edit dst:dst.as_mut_slice()) == -1
