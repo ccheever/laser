@@ -12,6 +12,7 @@ families = {
     'atom_form': ['atom_form'],
     'atom_faces': ['atom_faces'],
     'atom_names': ['atom_names'],
+    'atom_finish': ['atom_finish'],
     'decor_json': ['decor_json'],
     'decor_bind': ['decor_bind'],
     'decor_table': ['decor_table'],

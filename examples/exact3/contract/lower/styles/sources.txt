@@ -44,3 +44,4 @@ decor_json.lsrk
 atom_form.lsrk
 atom_faces.lsrk
 atom_names.lsrk
+atom_finish.lsrk

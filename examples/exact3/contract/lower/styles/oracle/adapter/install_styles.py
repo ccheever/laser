@@ -192,6 +192,9 @@ def install_styles(lower, tag_data):
         if module=='states':
             text = state_bridge(text)
         if module=='atoms/style':
+            start=text.index('    pub(crate) fn finish(')
+            end=text.index("impl Lowerer",start)
+            text=text[:start]+(here/'atom_finish.rs').read_text()+"}\n"+text[end:]
             text = length_bridge(text)
         if module=='type_tokens':
             text = type_bridge(text)

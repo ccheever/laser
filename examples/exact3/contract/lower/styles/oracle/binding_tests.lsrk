@@ -136,3 +136,13 @@ pub fn test_cl_styles_atom_names_bad_input() -> bool:
   if cl_styles_atom_names(names: b"", data: valid.take(10), scope: b"", mode: 0, syntax: true, literal: true, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_atom_names(names: b"", data: valid, scope: b"bad", mode: 1, syntax: true, literal: true, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_atom_names(names: b"z", data: valid, scope: b"", mode: 0, syntax: true, literal: true, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_atom_finish(name, input: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var border: FixedArray[u64,1]=fixed_new()
+  var message: FixedArray[u8,640]=fixed_new()
+  let result=cl_styles_atom_finish(name:, fields: as_u32(input[0]), style: as_u32(input[1]), has_width: input[2]==1, width: input.read_u64_le(3), edit border: border.as_mut_slice(), edit message: message.as_mut_slice())
+  if (result>>32)!=status: return false
+  if status==2: return as_u32(result)==expected.len and message.as_slice().eq_at(0,expected)
+  if as_u32(result)!=as_u32(expected[expected.len-1]): return false
+  return expected.len==1 or (expected.len==9 and border[0]==expected.read_u64_le(0))

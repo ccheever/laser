@@ -667,3 +667,12 @@ The plan doubles as sorting scratch for quoted names in errors.
 Reserve at least four words per token and one word per visible key
 and discard the plan on any error. The maximum u64 rejects malformed
 descriptors or insufficient space.
+
+### Measured atom styles
+
+cl_styles_atom_finish accepts the three low presence bits for padding,
+icon size and gap. Style 0 means missing, 1 means none and 2 means
+solid. Width uses binary64 bits and a presence flag. Action 1 returns
+the field mask in the low word. Bit 3 publishes a width in the separate
+border slot. Action 2 reports a diagnostic byte count. Attribute the
+error to the width span. Discard output on u64 maximum.

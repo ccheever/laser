@@ -46,7 +46,7 @@ seeds += [
     ('line_width','if cl_same(a: word, b: b"medium"):', 'if cl_same(a: word, b: b"thin"):'),
     ('measure','f64_from_bits(bits)<0.0', 'f64_from_bits(bits)<=0.0'),
     ('measure','text.len-2,b"em"', 'text.len-2,b"en"'),
-    ('measure','json: false', 'json: true'),
+    ('measure','bits:, single: false, json: false', 'bits:, single: false, json: true'),
     ('type_rows','if number[0]>65535:', 'if number[0]>=65535:'),
     ('type_rows','if not style and cl_same', 'if style and cl_same'),
     ('type_rows','b"-apple-system-"', 'b"-Apple-system-"'),
@@ -535,4 +535,15 @@ seeds += [
     ('atom_names','let other=names.tail(plan[4*j]).take(plan[4*j+1])','let other=key'),
     ('atom_names','plan[i+2]=as_u32(hit>>32)-1','plan[i+2]=as_u32(hit>>32)'),
     ('atom_names','plan[i+1]=p-start\n    plan[i+2]', 'plan[i+1]=p-start+1\n    plan[i+2]'),
+]
+
+seeds += [
+    ('atom_finish','if style==2:\n    border[0]', 'if style==1:\n    border[0]'),
+    ('atom_finish','border[0]=0x4008000000000000','border[0]=0x4000000000000000'),
+    ('atom_finish','if has_width: border[0]=width','if not has_width: border[0]=width'),
+    ('atom_finish','p: 1, size: fields+8','p: 1, size: fields+4'),
+    ('atom_finish','if style==0 and has_width','if style==1 and has_width'),
+    ('atom_finish','has_width and f64_from_bits(width)>0.0','has_width and f64_from_bits(width)>=0.0'),
+    ('atom_finish','bits: width, single: false, json: false','bits: width, single: false, json: true'),
+    ('atom_finish','p: 1, size: fields)','p: 1, size: 0)'),
 ]

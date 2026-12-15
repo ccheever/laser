@@ -794,3 +794,9 @@ and messages, including first-match aliases, hidden and empty scopes,
 sorting with the trailing backtick, and Unicode prefix overlap.
 All 47 focused native tests passed on 160 comparisons and private
 probes. Serialization and publishing the two bindings remain in Rust.
+
+The measured style driver calls the pinned AtomStyle::finish on all
+eight optional-field masks, all three border style choices and nine
+width cases. It compares field presence, border bits including signed
+zero, error detail with decimal formatting and width span. The 216
+comparisons passed in 51 focused tests.
