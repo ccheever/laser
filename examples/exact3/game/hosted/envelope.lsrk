@@ -4,8 +4,8 @@ fn hw_elapsed(now, mark: u64) -> u64:
 	if now<mark: return 0
 	return now-mark
 
-@export_abi
-pub fn hw_size(a, b, c, d: u64) -> u64:
+// Internal to the scatter plan.
+fn hw_size(a, b, c, d: u64) -> u64:
 	if a>4294967295 or b>4294967295 or c>4294967295 or d>4294967295: return 0
 	return 43+a+b+c+d
 
