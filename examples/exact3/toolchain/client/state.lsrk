@@ -1,0 +1,102 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+
+fn xtc_state_field(s: Slice[u8],st: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var key: FixedArray[u8,24]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: key.as_mut_slice())
+	if n<0 or next[0]!=st[4]: return 10
+	let k=key.as_slice()
+	if n==6 and k.eq_at(0,b"domain"): return 0
+	if n==7 and k.eq_at(0,b"channel"): return 1
+	if n==12 and k.eq_at(0,b"root_version"): return 2
+	if n==9 and k.eq_at(0,b"root_text"): return 3
+	if n==19 and k.eq_at(0,b"timestamp_seq_floor"): return 4
+	if n==16 and k.eq_at(0,b"timestamp_sha256"): return 5
+	if n==20 and k.eq_at(0,b"timestamp_floor_keys"): return 6
+	if n==17 and k.eq_at(0,b"targets_seq_floor"): return 7
+	if n==14 and k.eq_at(0,b"targets_sha256"): return 8
+	if n==10 and k.eq_at(0,b"time_floor"): return 9
+	return 10
+
+fn xtc_state_read(s: Slice[u8],st: Slice[u32],edit buf: Slice[u8],edit meta: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: buf.tail_mut(as_u32(meta[14])))
+	if n<0 or next[0]!=st[4]: return false
+	meta[14]+=as_u64(n)
+	return true
+
+fn xtc_state_digest(data: Slice[u8],edit hashes: Slice[u8],pos: u32) -> bool:
+	facets no_gc, fuel
+	return xtc_release_decode(s: data,edit dst: hashes.tail_mut(pos).take_mut(32))
+
+// Preserve the serde error order. First consume the complete object or
+// positional struct. Then report the timestamp hash, key history or targets
+// hash in that order, even when an earlier token was invalid hex.
+// meta holds three string spans, four counters, two option flags,
+// key count/start, bytes used and three deferred error flags.
+@export_abi
+pub fn xtc_trust_bridge_decode(s: Slice[u8],edit buf: Slice[u8],edit meta: Slice[u64],edit hashes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if buf.len<s.len or meta.len!=18 or hashes.len!=64: return 255
+	for i in 0..<18:
+		meta[i]=0
+	var st: FixedArray[u32,135]=fixed_new()
+	let start=base_pull(s:,edit state: st.as_mut_slice())
+	if start!=3 and start!=1: return 1
+	var mask: u32=0
+	var seq: u32=0
+	while true:
+		var tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag==start+1: break
+		var field=seq
+		if start==3:
+			if tag!=5: return 1
+			field=xtc_state_field(s:,st: st.as_slice())
+			tag=base_pull(s:,edit state: st.as_mut_slice())
+		if field>=10: return 1
+		seq+=1
+		let bit=as_u32(1)<<field
+		if (mask&bit)!=0: return 1
+		mask=mask|bit
+		if field==2 or field==4 or field==7 or field==9:
+			if tag!=9: return 1
+			var slot: u32=6
+			if field==4: slot=7
+			if field==7: slot=8
+			if field==9: slot=9
+			meta[slot]=as_u64(st[5])|(as_u64(st[6])<<32)
+			continue
+		if tag==7 and (field==5 or field==6): continue
+		if field==6:
+			if tag!=1: return 1
+			meta[11]=1
+			meta[13]=meta[14]
+			while true:
+				let entry=base_pull(s:,edit state: st.as_mut_slice())
+				if entry==2: break
+				let pos=as_u32(meta[14])
+				if entry!=6 or not xtc_state_read(s:,st: st.as_slice(),edit buf:,edit meta:): return 1
+				meta[12]+=1
+				if not xtc_client_hash(data: buf.tail(pos).take(as_u32(meta[14])-pos)): meta[16]=1
+			continue
+		let off=as_u32(meta[14])
+		if tag!=6 or not xtc_state_read(s:,st: st.as_slice(),edit buf:,edit meta:): return 1
+		let n=as_u32(meta[14])-off
+		if field==5:
+			meta[10]=1
+			if not xtc_state_digest(data: buf.tail(off).take(n),edit hashes:,pos: 0): meta[15]=1
+		else if field==8:
+			if not xtc_state_digest(data: buf.tail(off).take(n),edit hashes:,pos: 32): meta[17]=1
+		else:
+			var at=field*2
+			if field==3: at=4
+			meta[at]=as_u64(off)
+			meta[at+1]=as_u64(n)
+	if (mask&927)!=927 or base_pull(s:,edit state: st.as_mut_slice())!=0: return 1
+	if meta[15]!=0: return 2
+	if meta[11]!=0 and (meta[12]>32 or (meta[7]>0 and meta[12]==0) or meta[16]!=0): return 3
+	if meta[17]!=0: return 4
+	return 0

@@ -55,6 +55,9 @@ def assemble(root, work, selected=None):
         grants=['sha256','text','paths','codec']
         (work/'gr_windows.lsrk').write_text('from "text.lsrk" import base_compare, base_validate\n'+'\n'.join(
             (root/'vendor/grants'/(name+'.lsrk')).read_text() for name in grants))
+    if 'client' in graph and 'transport' not in graph:
+        # Use exactly the same hex decoder for trust-state hashes.
+        graph['client'].insert(0,root/'transport/wire.lsrk')
     if 'transport' in graph and 'archive' not in graph:
         # The isolated transport check uses the same membership table
         # as the joined library without adding the full installer.

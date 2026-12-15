@@ -2,7 +2,8 @@
 
 Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
 payload and storage work. [Transport](transport/coverage.csv),
-[signing](signing/coverage.csv) and [archive](archive/coverage.csv) keep separate ledgers.
+[signing](signing/coverage.csv), [archive](archive/coverage.csv),
+[origin](origin/coverage.csv) and [client](client/coverage.csv) keep separate ledgers.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
 their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
 A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
@@ -87,11 +88,11 @@ there. The CLI uses the caller's temporary directory for session work. The root 
 ledger excludes the nested API and vendored sources.
 
 Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
-`./archive/check.sh` or `./origin/check.sh`
+`./archive/check.sh`, `./origin/check.sh` or `./client/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
 The default `./check.sh` also replays payload and runs Cargo through the payload, storage,
-transport, signing, archive and origin adapters. The call audit reports K entries missing from the unmodified
+transport, signing, archive, origin and client adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
@@ -105,6 +106,9 @@ The [origin audit](origin/oracle/case-replay.json) covers both unit
 tests and all eight recovery cases. See [origin](origin/README.md)
 for staging, directory cleanup, sequence and time ownership. A stale executable from another
 workspace fails the audit even when the set of symbols matches.
+The [client audit](client/oracle/case-replay.json) covers the six HTTP
+and confined-read cases and two trust-path cases. See [client](client/README.md)
+for pending exchanges, cache rollback, clocks and saved trust metadata.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
@@ -120,9 +124,10 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,958 | 464 |
+| oracle | 1,961 | 468 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
 | signing/oracle | 1,003 | 155 |
 | archive/oracle | 2,625 | 700 |
 | origin/oracle | 938 | 282 |
+| client/oracle | 1,239 | 325 |

@@ -39,6 +39,9 @@ install_archive(base,replace)
 sys.path.insert(0,str(here.parent.parent/'origin/oracle'))
 from origin_overlay import install_origin
 install_origin(base,replace)
+sys.path.insert(0,str(here.parent.parent/'client/oracle'))
+from client_overlay import install_client
+install_client(base,replace)
 from audit import instrument,audit
 required,fingerprint=instrument(work/'xtc.rs',base/'src')
 from skip import probe

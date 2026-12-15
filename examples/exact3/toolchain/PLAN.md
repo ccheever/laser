@@ -231,3 +231,21 @@ Retain the names in iteration order for K-selected index access.
 A crash discards all work state. A new scan observes the remaining
 files. The scanner imports base_integer, base_sort64 and base_validate
 from the unmodified base snapshots.
+
+### Client and app exchange
+
+Client imports the existing transport wire helpers for digest
+decoding. Use the two independent receipt and age decisions before
+displaying an update. The optional state codec keeps an absent key
+history distinct from an empty history and returns the first refusal
+in the same order as the stored Rust schema. Use the byte and word
+loans described in client/README.md.
+
+Drive xtc_client_exchange to completion with the identity, read,
+exchange and sync effects requested by K. The host holds errors
+until the winning ticket is known. Only the disarm operation releases
+the commit guard without calling it. The initial sync can fail before
+a change is observed during recheck. Preserve both files if a later
+identity check fails. After a crash use a fresh job on the recorded
+journal. The outer updater, initial journal construction and trust
+activation still require Rust.

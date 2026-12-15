@@ -1150,3 +1150,47 @@ The same push.evolution-refused fixture failed at fixtures.rs:237.
 The archive retention test still exercised Python alone. The gate
 returned 1. combined.json ties this run to the six groups, their
 sources, and the failed joined evidence.
+
+### Update receipts, cache rollback and app exchange
+
+The loader, updater and cache guard still live in the scratch Rust
+workspace. The overlay replaces the status text, saved-receipt
+comparison, clock and pin checks, five-field trust comparison, trust
+state codec, cache confirmation and drain, and exchange finish and
+restore. See client/README.md for the lifetimes of the byte buffers,
+operation state, errors and displaced file. The original updater
+still controls the outer transaction, locks, downloads and activation.
+
+The native differential harness compiled the original private
+SavedReceipt, the age calculation and stored-state codec directly
+from the pin. It called the public Rust renderer and head comparator.
+The cache and exchange trials supplied file observations to extracted
+Rust methods. The 868 fixed cases include 191 saved receipts, 64 pin
+and age decisions, 145 summaries, 39 head pin checks, 148 cache traces,
+38 trust encodes, 171 trust decodes and 72 distinct exchange traces.
+The latter exhaust four initial identity classes and all 17-bit
+failure masks in the model, folding identical observations. Compare
+the full operation order, which error is returned and whether the
+commit guard ran. A late checkpoint error can take precedence over
+a failed sync. A later rewrite can require keeping both files.
+
+On 91ed8193 the client gate passed three-arm and optimized Wasm replay,
+one private suite, eight million generated comparisons, 168 targeted
+assertion failures and 36 of 36 sampled refusals. The first sampled
+writer pass missed inconsistent history and offset loans. Direct
+invalid-loan tests caught both edits on the rerun. Targeted seed 120
+initially trapped when a mutant accepted eight words. Checking the
+nine-word initialization before the short input exposed a wrong return
+instead. The initial witness for seed 122 never supplied status 3.
+The harvested unreadable-stage trace does. The final run accepted
+only a failing numbered assertion for every edit.
+
+The separate Unix overlay including client passed 96 of 96 and made
+85,488 calls across 93 of 102 required bindings. All 102 omission
+controls and both global controls failed as expected. The six HTTP
+and confined-path tests made 3,086 calls and the two trust-path tests
+made 34 calls in separate runs. Their individual symbol maps live in
+client/oracle/case-replay.json. Five client entries were covered by
+the differential program alone. Updating the trust loader also moved
+the last release hex decode inside K. The adapter audit still lists
+the unused external decoder along with the three earlier misses.

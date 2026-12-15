@@ -1,4 +1,4 @@
-"""Rerun each archive, target and origin case from the same Cargo build, one call log per case."""
+"""Rerun each archive, target, origin and client case from the same Cargo build, one call log per case."""
 import hashlib,re,subprocess
 from audit import audit
 
@@ -6,7 +6,7 @@ def collect(work,base,env,text,required,fingerprint):
     folder=work/'case-logs'
     folder.mkdir(exist_ok=True)
     results={}
-    for suite,number in [('archive',31),('targets',8),('trust_recovery_edges',8),('trust_publish_origin_tests',2)]:
+    for suite,number in [('archive',31),('targets',8),('trust_recovery_edges',8),('trust_publish_origin_tests',2),('confined_and_http',6),('trust_confined_paths',2)]:
         pattern=r'(?m)^ +Running tests/'+suite+r'\.rs \(([^\n]+)\)\s*$'
         unit=suite=='trust_publish_origin_tests'
         if unit:pattern=r'(?m)^ +Running unittests src/lib\.rs \(([^\n]+)\)\s*$'
@@ -34,7 +34,7 @@ def collect(work,base,env,text,required,fingerprint):
             if result.returncode or 'test result: ok. 1 passed; 0 failed;' not in output:
                 raise RuntimeError(f'{suite} {test} failed\n'+output[-800:])
             counts[test]=audit(path,required,fingerprint)['symbols']
-        if suite.startswith('trust_'):
+        if suite in ('trust_recovery_edges','trust_publish_origin_tests'):
             for test,calls in counts.items():
                 if not any(k.startswith('xtc_origin_') for k in calls):
                     raise ValueError('no K origin operation for '+test)

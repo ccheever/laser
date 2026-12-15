@@ -1,0 +1,18 @@
+from "radix.lsrk" import base_hex_digit
+
+fn xtc_client_pinned(bytes,hex: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if bytes.len!=32 or hex.len!=64: return false
+	for i in 0..<32:
+		let x=as_u32(bytes[i])
+		if hex[2*i]!=base_hex_digit(n: x>>4,upper: false): return false
+		if hex[2*i+1]!=base_hex_digit(n: x&15,upper: false): return false
+	return true
+
+@export_abi
+pub fn xtc_trust_bridge_head(head,seq: u64,commit,revision,target,platform,record,manifest,pin,core: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if seq!=head: return false
+	if commit.len!=revision.len or not commit.eq_at(0,revision): return false
+	if target.len!=platform.len or not target.eq_at(0,platform): return false
+	return xtc_client_pinned(bytes: manifest,hex: record) and xtc_client_pinned(bytes: core,hex: pin)

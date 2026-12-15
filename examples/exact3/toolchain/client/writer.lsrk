@@ -1,0 +1,73 @@
+from "json.lsrk" import base_quote
+from "text.lsrk" import base_validate
+
+fn xtc_state_quote(edit dst: Slice[u8],off: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=base_quote(s:,edit dst: dst.tail_mut(off))
+	if n<0: return 0
+	return off+as_u32(n)
+
+fn xtc_state_hex(edit dst: Slice[u8],off: u32,h: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	dst[off]=34
+	for i in 0..<32:
+		let x=as_u32(h[i])
+		dst[off+1+2*i]=base_hex_digit(n: x>>4,upper: false)
+		dst[off+2+2*i]=base_hex_digit(n: x&15,upper: false)
+	dst[off+65]=34
+	return off+66
+
+fn xtc_state_number(edit dst: Slice[u8],off: u32,v: u64) -> u32:
+	facets no_gc, fuel
+	let n=base_digits(bits: v,is_signed: false,edit dst: dst.tail_mut(off))
+	return off+as_u32(n)
+
+// The reserve call uses the six-byte JSON escape bound plus array
+// punctuation and the fixed fields. Empty key history differs from absent.
+// 0 is invalid UTF-8, 1 rejects a malformed loan. A JSON result is longer.
+@export_abi
+pub fn xtc_trust_bridge_encode(domain,channel,root: Slice[u8],numbers: Slice[u64],stamp,targets: Slice[u8],history: bool,keys: Slice[u8],ends: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if numbers.len!=4 or targets.len!=32 or (stamp.len!=0 and stamp.len!=32): return 1
+	if not history and ends.len!=0: return 1
+	if base_validate(s: root)!=as_u64(root.len): return 0
+	let need: u64=640+6*(as_u64(domain.len)+as_u64(channel.len)+as_u64(root.len)+as_u64(keys.len))+10*as_u64(ends.len)
+	if dst.len==0: return need
+	if as_u64(dst.len)<need: return 1
+	var p=xtc_client_put(edit dst:,off: 0,text: b"{\n  \x22domain\x22: ")
+	p=xtc_state_quote(edit dst:,off: p,s: domain)
+	if p==0: return 0
+	p=xtc_client_put(edit dst:,off: p,text: b",\n  \x22channel\x22: ")
+	p=xtc_state_quote(edit dst:,off: p,s: channel)
+	if p==0: return 0
+	p=xtc_client_put(edit dst:,off: p,text: b",\n  \x22root_version\x22: ")
+	p=xtc_state_number(edit dst:,off: p,v: numbers[0])
+	p=xtc_client_put(edit dst:,off: p,text: b",\n  \x22root_text\x22: ")
+	p=xtc_state_quote(edit dst:,off: p,s: root)
+	if p==0: return 0
+	p=xtc_client_put(edit dst:,off: p,text: b",\n  \x22timestamp_seq_floor\x22: ")
+	p=xtc_state_number(edit dst:,off: p,v: numbers[1])
+	if stamp.len!=0:
+		p=xtc_client_put(edit dst:,off: p,text: b",\n  \x22timestamp_sha256\x22: ")
+		p=xtc_state_hex(edit dst:,off: p,h: stamp)
+	if history:
+		p=xtc_client_put(edit dst:,off: p,text: b",\n  \x22timestamp_floor_keys\x22: [")
+		var prev: u32=0
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<prev or end>keys.len: return 1
+			if i>0: p=xtc_client_put(edit dst:,off: p,text: b",")
+			p=xtc_client_put(edit dst:,off: p,text: b"\n    ")
+			p=xtc_state_quote(edit dst:,off: p,s: keys.tail(prev).take(end-prev))
+			if p==0: return 0
+			prev=end
+		if prev!=keys.len: return 1
+		if ends.len!=0: p=xtc_client_put(edit dst:,off: p,text: b"\n  ")
+		p=xtc_client_put(edit dst:,off: p,text: b"]")
+	p=xtc_client_put(edit dst:,off: p,text: b",\n  \x22targets_seq_floor\x22: ")
+	p=xtc_state_number(edit dst:,off: p,v: numbers[2])
+	p=xtc_client_put(edit dst:,off: p,text: b",\n  \x22targets_sha256\x22: ")
+	p=xtc_state_hex(edit dst:,off: p,h: targets)
+	p=xtc_client_put(edit dst:,off: p,text: b",\n  \x22time_floor\x22: ")
+	p=xtc_state_number(edit dst:,off: p,v: numbers[3])
+	return as_u64(xtc_client_put(edit dst:,off: p,text: b"\n}\n"))

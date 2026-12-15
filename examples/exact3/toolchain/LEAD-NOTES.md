@@ -163,3 +163,13 @@ barrier through xtc_origin_scan. Modes 0 through 2 also handle
 root history and metadata probes. The original interruption matrix
 recorded 5,322 scan calls. After an interrupted cleanup, discard all
 work state and inspect the visible directory on retry.
+
+### Client
+
+The 18:09 and 18:27 UTC merges found no shared type requests or
+new group handoffs. The lead claimed client at ab637f8f0. Call
+xtc_trust_bridge_decode and xtc_trust_bridge_encode for the saved
+floors. xtc_trust_bridge_head checks all pinned fields. The case
+audit lists the exact calls in the eight original confined path
+and HTTP tests. The client still relies on Rust for the enclosing
+update and enrollment sequence.
