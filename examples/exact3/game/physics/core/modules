@@ -27,3 +27,7 @@ authoring.lsrk
 tier_authoring.lsrk
 vendor/base/order.lsrk
 tier_kinematic.lsrk
+vendor/game/core/pages/registration.lsrk
+registration.lsrk
+profile.lsrk
+cold.lsrk

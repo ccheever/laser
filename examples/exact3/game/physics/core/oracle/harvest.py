@@ -73,3 +73,9 @@ def cases(tests,s):
         for name,start,end in [('material','def.material.friction.is_finite()',',\n        "body material"'),('coefficients','def.gravity_scale.is_finite()',',\n        "body coefficients"')]:
             a=auth.index(start)
             f.write('fn '+name+'(def:BodyDefinition<Vec3,Vec3,MassProps3D>)->bool{'+auth[a:auth.index(end,a)]+'}')
+    # Deterministic sample clock. The private stage and pair counters are
+    # read inside the original module, leaving arithmetic and ordering intact.
+    profile=(tests.parent/'src/profile.rs').read_text()
+    profile=profile[profile.index('    use std'):profile.index('\n}',profile.index('    use std'))]
+    profile=profile.replace('use std::{collections::BTreeMap, time::Instant};','use std::collections::BTreeMap; struct Instant(u128); impl Instant{fn elapsed(&self)->Self{Self(self.0)}fn as_nanos(&self)->u128{self.0}}')
+    (s/'profile.rs').write_text(profile)

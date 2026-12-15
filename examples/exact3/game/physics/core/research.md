@@ -160,3 +160,22 @@ variants and defaults (layer 1, touches all). The vendored collide K has
 placement math and filters but no typed Collider constructor. The shared
 identical-write tests execute in both tiers. The profile, manifests and
 remaining cold traversal are separate steps.
+
+### Registration, profiles and cold traversal
+K emits and validates the shared, dimension and rolling list commands
+using game/core's page-declaration checks. Rust supplies typed list
+constructors. Profiles use sorted phase rows and a text buffer. A pair of
+u64s keeps Rust's u128 nanoseconds. The deterministic clock vectors and
+a separate Instant smoke test exercise accounting and printed partitions.
+The cold rebuild cursor requests low lookup, candidate lookup, subshape
+seek and a terminal low check through explicit actions. Every attempt
+consumes one quota slot, including empty ranges. 108 cursor comparisons
+cover pending, exhausted, resumed and empty scans. The adapter drives
+the original world callbacks. ColdNeighbors still retains its host Vec.
+
+The additional 3D durable_save check failed on the original too. Both
+sides printed byte-for-byte identical left and right arrays, respectively,
+in the failure at shared/durable_save.rs:132. This comparison is recorded
+as a failure on each side in evidence.json. The default check compares
+outcomes without counting either as passing. Extended runs return Cargo's
+failing status and preserve all paired assertions.

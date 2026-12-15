@@ -101,3 +101,7 @@ print(e["integration"]["passed"])
 assert e["laser"]==pin.read_text().strip()
 print(len(vectors),"vectors,",len(e["mutations"]),"mutants rejected")
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+for tier,result in e['integration']['saved_comparison'].items():
+    print('durable_save',tier,'passed/failed/ignored',result['stock']['totals'],'on each side')
+if sys.argv[1:]==["extended"]:
+    sys.exit(subprocess.run(["python3",here/"oracle/extended.py"]).returncode)

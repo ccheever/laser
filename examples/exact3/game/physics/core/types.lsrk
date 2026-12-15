@@ -204,3 +204,30 @@ record PcPrescription:
 	pose: GMPose
 	linear: GMV3
 	angular: GMV3
+
+record PcTime:
+	lo: u64
+	hi: u64
+
+record PcProfile:
+	stages: u32
+	bytes: u32
+
+record PcKey:
+	low: u64
+	high: u64
+	i: u32
+	j: u32
+
+record PcCold:
+	action: u32
+	quota: u32
+	cursor: PcKey
+	request: PcKey
+	after: PcKey
+	after_valid: bool
+	rows: u32
+	columns: u32
+	emit: bool
+	output: PcKey
+	more: bool
