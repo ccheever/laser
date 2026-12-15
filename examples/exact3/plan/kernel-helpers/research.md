@@ -362,3 +362,26 @@ On 2f0700f0 the nine paired samples in baseline.csv had medians of
 were unchanged. This heavily contended run is evidence of cost for one
 workload only. Repeating the benchmark in isolation would distinguish
 execution cost from scheduler delays.
+
+## Reproduction checks
+
+An archive of the tracked crate assembled the identical K library
+without Rust sources present. Its SHA-256 is
+907febd58ebfc620c6b77d002ca018892046fd80107f74bbd7bab8b8c9f7b3d3.
+All nine inline tests were byte-identical to their source modules'
+test sections. The entire integrated apple/stamp directory matched
+the original tree. The new repository gate passed 22/22 caps regressions,
+issue format and 1,637 references in 24,872 files with zero unchecked.
+
+The new static library approved 3,678/6,315 Lean sites, leaving 2,637
+runtime checks. All 838 main tests passed on the three arms. All 147
+main seeds failed their own tests. The combined Wasm build passed the
+Lean gate, then Node ran all 838 exports successfully. The extra audit
+matched three Rust answers and checked two private cases, with five
+successful results on each arm and in Node. Its four targeted mutations
+were refused.
+
+Under compiler 2f0700f0 Cargo passed the unchanged 9 helper and 21
+apple-stamp tests. Through the ABI adapter, the 834 main and 3 audit
+vectors were byte-identical to their stock Rust counterparts. No test
+file was converted or modified in the Rust checkout.
