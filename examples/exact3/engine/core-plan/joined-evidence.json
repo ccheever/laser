@@ -36,8 +36,8 @@
       "006"
     ],
     "bytecode/vendor/base/text.lsrk": [
-      "003",
-      "004"
+      "005",
+      "006"
     ],
     "clocks/vendor/base/004/text.lsrk": [
       "003",
@@ -55,22 +55,64 @@
       "005",
       "006"
     ],
-    "links/vendor/base/004/fields.lsrk": [
+    "links/vendor/base/fields.lsrk": [
       "003",
       "004",
       "005",
       "006"
     ],
-    "links/vendor/base/004/number.lsrk": [
-      "003",
-      "004",
-      "005"
+    "links/vendor/base/libm/binary.lsrk": [
+      "005",
+      "006"
     ],
-    "links/vendor/base/004/text.lsrk": [
-      "003",
-      "004"
+    "links/vendor/base/libm/cube.lsrk": [
+      "005",
+      "006"
     ],
-    "links/vendor/base/005/libm/integral.lsrk": [
+    "links/vendor/base/libm/elementary.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/libm/fused.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/libm/logarithm.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/libm/power.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/libm/remainder.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/libm/roots.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/libm/selection.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/libm/single.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/libm/trig.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/number.lsrk": [
+      "006"
+    ],
+    "links/vendor/base/text.lsrk": [
       "005",
       "006"
     ],
@@ -175,16 +217,16 @@
         "lists",
         "session"
       ],
-      "sha256": "3c4abf305ec7ab4aea20807966deb70f812388f05ccd3f5fa2aaf0c66304bbb7",
-      "lean_approved": 7509,
-      "lean_residual": 7180
+      "sha256": "baf6ac80d4d97639bca1d294bb41f3fdf70f8a87da9af7c6791c3b409eee74c3",
+      "lean_approved": 7525,
+      "lean_residual": 7231
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 7509,
-      "lean_residual": 7180
+      "lean_approved": 7525,
+      "lean_residual": 7231
     },
     {
       "step": "regions",
