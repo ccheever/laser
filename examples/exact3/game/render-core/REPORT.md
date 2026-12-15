@@ -15,10 +15,10 @@ including failures that changed the test strategy.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 0 | 39 | 39 | 13,297 |
+| 0 | 0 | 27 | 27 | 8,516 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 22 | 0 | 22 | 9,056 |
-| 3 | 31 | 36 | 67 | 19,063 |
+| 2 | 14 | 0 | 14 | 5,929 |
+| 3 | 39 | 48 | 87 | 26,971 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -408,3 +408,14 @@ and K assembly and scanner, and all three agree. The five million
 generated checks also passed again. The registration test is a
 host-only check on Bun source paths. The pipeline-size unit test
 checks Rust object layout. Neither supplies an input to the renderer.
+
+## Device and arrival rerun
+
+The device accounting correction passed on the combined arrival
+run. All 13 GPU, nine frame-buffer and 25 schedule2 cases were
+rerun for device output. The default 500 render-core and 236
+exact-game-2d tests passed. The extra six-event arrival law checked
+3,266,103 full frame/report pairs, 19,596,618 paired events and
+56,458,680 invariants. Sprite and tile arrival checked 28,561
+words and 114,244 events. There were 208 failed early returns.
+The receipt and model-limit routes still await a clean build.
