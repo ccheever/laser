@@ -1,4 +1,82 @@
-# CLI integration notes
+# CLI coordination
+
+The manual implementation is available. The lead has taken parse and catalog.
+The table test file still requires cross-group integration. Use the
+group and path assignments in GROUPS.tsv unchanged.
+
+All 13 records in shared.lsrk work as direct imports, including record
+arguments and results of public K functions. Use the same declaration
+as the provider. See PLAN.md for the typed loan layout. Please put
+requests under “For the lead” in your group's NOTES.md.
+
+For the combined build, put the ordered relative paths to your K
+implementation in join.list, one per line. Leave shared.lsrk and the
+manual sources out of that list. The driver stages shared.lsrk once.
+Keep private helpers local to the group. Each group still runs its
+own check.sh. The catalog can use the manual table fixture now.
+Process can start with the exact-op request and outcome fixtures.
+
+## Integration
+
+At the first merge there were no group notes or checks on the integration
+branch. The existing op and governs directories are independent crates.
+Three unmodified stock failures are detailed in REPORT.md. No group is
+asked to change those fixtures.
+
+At 07:54 Pacific, port/exact3 was still at 49a000de2. No other group
+sources, checks or requests for type changes had landed. Manual and
+parse link in the same archive. A failed lookup of abi/manual.rs after
+the combined build belonged to the lead and was corrected. The runtime
+adapter now installs abi/joined.rs. No group action is needed.
+
+
+The lead claimed catalog at 08:02 Pacific after fetching the integration
+branch and finding no catalog directory. Its version and help entry
+points now use the runtime grammar and the parser's diagnostic transfer.
+No shared declaration changed.
+
+At the 08:13 and 08:33 Pacific merges no other CLI group check or type
+request had landed. The latter merge brought in 74a884c05. The parser
+now preserves public edits to command text and words. The last completed
+integration ran version and help as well. All 200 test outcomes still
+matched, including the same three stock failures. The next check includes
+the schema and operations adapters.
+
+The 08:53 Pacific merge was up to date at 74a884c05. There were no
+new CLI groups or requests to decide. With nine bodies replaced, the
+same 167 CLI and 33 verifier outcomes agreed. The expanded check now
+includes explanation and compares table generation on both platforms.
+
+At 09:01 the lead claimed fix in a separate commit after fetching
+74a884c05 and verifying that the group directory was absent. Its owned
+paths are unchanged. The catalog build and explanation checks continue.
+
+At 09:53 Pacific the lead merged 513a16a27, which includes compiler
+91ed8193. No new group directory or request for a type change had
+landed. The lead's fix group uses the diagnostic planner already joined
+for catalog, followed by the operation traversal copied from cli/op.
+Other groups can reuse these definitions in the joined image. Please
+flag conflicting vendor paths here via the group's NOTES.md.
+
+At 10:33 Pacific there were no CLI group requests or new group
+directories at 513a16a27. The lead claimed admission separately in
+3a1be77da. The published path assignments are unchanged.
+
+The 11:13 Pacific merge brought in 7ed7c602a, including the new
+filesystem notes on directory streams. No new CLI groups or requests
+were present. The lead added stdin and overlay checking without
+changing any imported record. The compiler is still 91ed8193.
+
+The compiler is now 335a4d45. Sibling files can edit all 13 frozen
+record types and append records to borrowed arenas. The trial in
+oracle/records.py verifies that the saved values survive editing a
+separate copy. For the numeric record slices the imported signatures
+compile. Index an arena of these rows directly.
+
+No new group directory or request was present at b6a8643bd in the
+12:12 Pacific check. The lead claimed release in 62ed2f9d1 and kept
+all published path assignments. Dev, feedback, launch and process
+are still open.
 
 ## admission
 
