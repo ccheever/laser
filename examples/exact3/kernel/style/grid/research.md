@@ -31,3 +31,11 @@ statuses, emitted bytes and word tags matched. The build with
 the Rust source environment removed produced a 932,432-byte
 native archive and a 958,424-byte module. The repository check
 passed 22 tests, issue format and 1,840 references in 299 LLPs.
+
+[observed] An isolated cursor probe failed for each of the
+three changes that timed out in the full replay. Reading the
+escape past the end reset the cursor. Removing the number
+guard at a positive offset left the cursor in place. Inverting
+the check for a valid number rejected the first digit. The
+control passed. The full joined replay now includes this
+additional probe.

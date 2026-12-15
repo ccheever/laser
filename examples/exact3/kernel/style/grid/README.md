@@ -39,3 +39,8 @@ combinations of 18 short fragments. This optional Rust oracle
 adds 59 lines. It compares raw placement, canonical output, words,
 identifier validity and identifier serialization with the stock
 parser using the same compiled bindings.
+
+Run `python3 -B extra/progress.py` in the same environment to
+reproduce the three stalls as wrong cursor values. It runs
+the single progress probe so each change fails before the next
+loop can consume a non-advancing index.

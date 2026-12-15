@@ -178,3 +178,14 @@ fn test_ks_grid_repeat_span() -> bool:
 	if ks_grid_placement(s: b"2abc",edit names: names.as_mut_slice(),edit pair: pair.as_mut_slice()): return false
 	if not ks_grid_placement(s: b"span 2 abc",edit names: names.as_mut_slice(),edit pair: pair.as_mut_slice()): return false
 	return pair[0]==4 and pair[1]==2 and pair[3]==3
+
+@export_abi
+fn test_ks_grid_cursor_progress() -> bool:
+	facets fuel
+	if ks_grid_decode(s: b"\\",start: 1)!=0x10000fffd: return false
+	if ks_grid_int(s: b" !",at: 1)!=0: return false
+	if ks_grid_int(s: b" 2",at: 1)!=0x200000002: return false
+	var names: FixedArray[u8,2]=fixed_new()
+	var edge: FixedArray[u32,4]=fixed_new()
+	let end=ks_grid_edge(s: b"2",at: 0,offset: 0,edit names: names.as_mut_slice(),edit line: edge.as_mut_slice())
+	return end==0x100000000 and edge[1]==2
