@@ -1,0 +1,112 @@
+// Playtest uses lowercase unicode escapes for backspace and form feed.
+@export_abi
+pub fn pt_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(s)!=as_u64(s.len): return -2
+	if dst.len<2: return -1
+	dst[0]=34
+	var n: u32=1
+	for i in 0..<s.len:
+		let b=s[i]
+		var code=b
+		if b==10: code=110
+		if b==13: code=114
+		if b==9: code=116
+		if code!=b or b==34 or b==92:
+			if dst.len-n<2: return -1
+			dst[n]=92
+			dst[n+1]=code
+			n+=2
+		else:
+			if b<32:
+				if dst.len-n<6: return -1
+				dst[n]=92
+				dst[n+1]=117
+				dst[n+2]=48
+				dst[n+3]=48
+				dst[n+4]=BASE_HEX[as_u32(b)>>4]
+				dst[n+5]=BASE_HEX[as_u32(b)&15]
+				n+=6
+			else:
+				if n>=dst.len: return -1
+				dst[n]=b
+				n+=1
+	if n>=dst.len: return -1
+	dst[n]=34
+	return as_i64(n)+1
+
+// Placeholders in fixed protocol strings refer to raw message bytes,
+// the first u64 and the second u64. Never rescan substituted text.
+fn pt_template(pattern,msg: Slice[u8], a,b: u64, edit dst: Slice[u8]) -> i64:
+	var n: u32=0
+	for i in 0..<pattern.len:
+		let c=pattern[i]
+		if c==35:
+			if msg.len>dst.len-n: return -1
+			n=pt_append(edit dst:,at: n,data: msg)
+		else:
+			if c==36 or c==37:
+				var number=a
+				if c==37: number=b
+				let count=base_digits(bits: number,is_signed: false,edit dst: dst.tail_mut(n))
+				if count<0: return -1
+				n+=as_u32(count)
+			else:
+				if n==dst.len: return -1
+				dst[n]=c
+				n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn pt_message(tag: u32, msg: Slice[u8], a,b: u64, edit dst: Slice[u8]) -> i64:
+	if base_validate(msg)!=as_u64(msg.len): return -2
+	if tag==0: return pt_template(pattern: b"playtest session init failed: #",msg:,a:,b:,edit dst:)
+	if tag==1: return pt_template(pattern: b"step budget $ is outside 1..=%; fix: pass a budget within 1..=%",msg:,a:,b:,edit dst:)
+	if tag==2: return pt_template(pattern: b"invalid stop condition: #",msg:,a:,b:,edit dst:)
+	if tag==3: return pt_template(pattern: b"non-finite input for #; fix: pass finite floating-point coordinates",msg:,a:,b:,edit dst:)
+	if tag==4: return pt_template(pattern: b"invalid view scale: #",msg:,a:,b:,edit dst:)
+	if tag==5: return pt_template(pattern: b"out-of-range coordinate: #",msg:,a:,b:,edit dst:)
+	if tag==6: return pt_template(pattern: b"simulation refused input: #",msg:,a:,b:,edit dst:)
+	if tag==7: return pt_template(pattern: b"checkpoint table is full ($ slots); fix: overwrite an existing name or increase max_checkpoints",msg:,a:,b:,edit dst:)
+	if tag==8: return pt_template(pattern: b"unknown checkpoint '#'; fix: save the checkpoint before restoring it",msg:,a:,b:,edit dst:)
+	if tag==9: return pt_template(pattern: b"cannot export Drive while paused at tick $; fix: resume the world before exporting",msg:,a:,b:,edit dst:)
+	if tag==10: return pt_template(pattern: b"no LookProvider attached; fix: attach a LookProvider via with_look_provider",msg:,a:,b:,edit dst:)
+	if tag==11: return pt_template(pattern: b"target owner is not visible: #",msg:,a:,b:,edit dst:)
+	if tag==12: return pt_template(pattern: b"target owner is occluded by $ covering owner(s); fix: clear or dismiss occluders first",msg:,a:,b:,edit dst:)
+	if tag==13: return pt_template(pattern: b"player $ has an active input gesture '#'; fix: pass matching gesture_id or call reset_input",msg:,a:,b:,edit dst:)
+	if tag==14: return pt_template(pattern: b"gesture_id '#' is retired; fix: allocate a fresh gesture_id",msg:,a:,b:,edit dst:)
+	if tag==15: return pt_template(pattern: b"invalid gesture_id (#); fix: pass a non-empty string up to 128 bytes",msg:,a:,b:,edit dst:)
+	if tag==16: return pt_template(pattern: b"invalid JSON request: #",msg:,a:,b:,edit dst:)
+	if tag==17: return pt_template(pattern: b"JSON request line is $ bytes (limit %); fix: send smaller requests",msg:,a:,b:,edit dst:)
+	return -3
+
+// The adapter lends space for the sum of the fields and 192 bytes of
+// punctuation. An absent id is empty. A JSON null id is four bytes.
+@export_abi
+pub fn pt_envelope(ok: bool, id: Slice[u8], tick: u64, data,code,phase: Slice[u8], applied: bool, failed: u64, edit dst: Slice[u8]) -> u32:
+	let size=as_u64(id.len)+as_u64(data.len)+as_u64(code.len)+as_u64(phase.len)+192
+	if size>as_u64(dst.len): return 0
+	var n=pt_append(edit dst:,at: 0,data: b"{\"ok\":")
+	if ok: n=pt_append(edit dst:,at: n,data: b"true")
+	else: n=pt_append(edit dst:,at: n,data: b"false")
+	if id.len!=0:
+		n=pt_append(edit dst:,at: n,data: b",\"id\":")
+		n=pt_append(edit dst:,at: n,data: id)
+	n=pt_append(edit dst:,at: n,data: b",\"tick\":\"")
+	n+=as_u32(base_digits(bits: tick,is_signed: false,edit dst: dst.tail_mut(n)))
+	if ok:
+		n=pt_append(edit dst:,at: n,data: b"\",\"data\":")
+	else:
+		n=pt_append(edit dst:,at: n,data: b"\",\"refused\":\"")
+		n=pt_append(edit dst:,at: n,data: code)
+		n=pt_append(edit dst:,at: n,data: b"\",\"phase\":\"")
+		n=pt_append(edit dst:,at: n,data: phase)
+		n=pt_append(edit dst:,at: n,data: b"\",\"may_have_applied\":")
+		if applied: n=pt_append(edit dst:,at: n,data: b"true")
+		else: n=pt_append(edit dst:,at: n,data: b"false")
+		if failed!=18446744073709551615:
+			n=pt_append(edit dst:,at: n,data: b",\"failed_step\":")
+			n+=as_u32(base_digits(bits: failed,is_signed: false,edit dst: dst.tail_mut(n)))
+		n=pt_append(edit dst:,at: n,data: b",\"message\":")
+	n=pt_append(edit dst:,at: n,data:)
+	dst[n]=125
+	return n+1

@@ -7,6 +7,8 @@ include!(concat!(env!("S"), "/draw.rs"));
 include!(concat!(env!("S"), "/notes.rs"));
 include!(concat!(env!("LOC_ORACLE"), "/fixtures.rs"));
 
+include!(concat!(env!("LOC_ORACLE"), "/audit.rs"));
+
 struct Vectors {
     file: BufWriter<File>,
     n: usize,
@@ -138,7 +140,11 @@ fn main() {
         file: BufWriter::new(File::create(std::env::args().nth(1).unwrap()).unwrap()),
         n: 0,
     };
+    loan_probes();
     browsers(&mut v);
+    browser_edges(&mut v);
+    redirect_edges(&mut v);
+    model_edges(&mut v);
     fixtures(&mut v);
     declarations(&mut v);
     typed_cases(&mut v);

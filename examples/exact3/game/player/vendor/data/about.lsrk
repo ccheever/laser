@@ -1,0 +1,29 @@
+const GD_DESCRIBED: Slice[u8]=b"exact-described\x7f"
+
+// Text/default references index the declaration's UTF-8 and byte tables.
+// A missing default uses GD_NONE. Hint floating values retain their bits.
+
+
+
+
+fn gd_plain() -> GDAbout:
+	return GDAbout(kind: 0, name: GD_NONE, cap: GD_NONE, child: GD_NONE, count: 0, hint: GD_NONE)
+
+fn gd_fields(form, first, count, total: u32, marker: Slice[u8]) -> GDFields:
+	var marked=false
+	if first<=total:
+		if count<=total-first and form<3 and marker.len==16:
+			marked=gd_match(src: marker, pat: GD_DESCRIBED, at: 0)
+	return GDFields(form:, first:, count:, marked:)
+
+
+// Listing order is params, then tables, then looks. Only looks carry keys.
+fn gd_authored(row: GDRow, previous: u32, name: Slice[u8]) -> bool:
+	if row.kind<previous or row.kind>2 or not gd_utf8(name): return false
+	if row.kind!=2 and (row.count!=0 or row.bake!=GD_NONE): return false
+	return not (row.owned and row.inline_value)
+
+// Shared is a storage class, not a wire kind. A container inherits
+// its item's classification through the declaration table.
+fn gd_inline(storage: u32) -> bool:
+	return storage!=18 and storage!=19

@@ -11,7 +11,7 @@ edits = [
     ('syntax', 'return 17', 'return 18', 2, b'[1,]'),
     ('duplicates', 'x<y)', 'x>y)', 2, b'"z":3'),
     ('decimal', 'if scale<0: return f64_to_bits(x/p)', 'if scale<0: return f64_to_bits(x*p)', 2, b'0.1'),
-    ('formatter', 'b"0.0"', 'b"0.1"', 2, b'-0'),
+    ('formatter', 'buf[0]=48', 'buf[0]=49', 2, b'-0'),
     ('decode', 'return jv_put(edit buf:, x: v.count)', 'return jv_put(edit buf:, x: 0)', 4, b'[1,-0]'),
     ('reply', 'key: b"value"', 'key: b"other"', 5, b'"value":2'),
     ('encode', 'v.count=jv_word(s:, at:)', 'v.count=jv_word(s:, at:)-1', 6, b''),
@@ -25,6 +25,7 @@ edits = [
     ('graphql', 'b"the GraphQL operation failed"', 'b"unavailable"', 17, b'[{}]'),
     ('equality', 'if pair.ty==pair.id: continue', 'if pair.ty==pair.id: return false', 18, b''),
     ('clone', 'if not nodes.push(v)', 'if not nodes.push(jv_node(JV_NULL))', 11, b''),
+    ('truncation', 'for i in 0..<40:', 'for i in 0..<39:', 17, b'cut'),
     ('cache', 'if size<64', 'if size<128', 7, b''),
 ]
 src=(d/'value.lsrk').read_text()

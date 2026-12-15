@@ -1,4 +1,4 @@
-// A field is a length-prefixed UTF-8 Debug atom supplied by its type.
+// Fields are length-prefixed raw words or UTF-8 in declaration order.
 // Line kinds are accessible, drawing, covered and owned. All layout is K.
 fn painted_sep(kind, index: u32, edit dst: Slice[u8], edit w: PaintedWriter) -> bool:
 	facets no_gc, fuel
@@ -26,6 +26,7 @@ fn painted_indent(depth: u32, edit dst: Slice[u8], edit w: PaintedWriter) -> boo
 pub fn painted_line(kind, depth: u32, platform: bool, fields: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if kind>3: return -2
+	if kind>=2: return painted_ids(kind:, ids: fields, edit dst:)
 	var w=PaintedWriter(pos: 0, full: false)
 	var pos: u32=0
 	var count: u32=1
@@ -39,7 +40,6 @@ pub fn painted_line(kind, depth: u32, platform: bool, fields: Slice[u8], edit ds
 		if n>fields.len-pos: return -2
 		let rest=fields.tail(pos)
 		let word=rest.take(n)
-		if base_validate(word)!=as_u64(n): return -2
 		if kind==0 and j==6:
 			if n==0: break
 			let nl=painted_bytes(edit dst:, edit w:, s: b"\n")
@@ -47,7 +47,9 @@ pub fn painted_line(kind, depth: u32, platform: bool, fields: Slice[u8], edit ds
 			let label=painted_bytes(edit dst:, edit w:, s: b"  level=")
 		else:
 			if not painted_sep(kind:, index: j, edit dst:, edit w:): return -1
-		if not painted_bytes(edit dst:, edit w:, s: word): return -1
+		if not painted_atom(kind:, index: j, src: word, edit dst:, edit w:):
+			if w.full: return -1
+			return -2
 		pos+=n
 	if fields.len!=pos: return -2
 	if kind==0 and platform:
@@ -55,4 +57,51 @@ pub fn painted_line(kind, depth: u32, platform: bool, fields: Slice[u8], edit ds
 		if not painted_indent(depth:, edit dst:, edit w:): return -1
 		let name=painted_bytes(edit dst:, edit w:, s: b"  name=platform")
 	if not painted_bytes(edit dst:, edit w:, s: b"\n") or w.full: return -1
+	return as_i64(w.pos)
+
+fn painted_number(edit w: PaintedWriter, edit dst: Slice[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	var divisor: u32=1000000000
+	while divisor>value and divisor>1:
+		divisor=divisor/10
+	while divisor!=0:
+		if w.pos>=dst.len:
+			w.full=true
+			return false
+		dst[w.pos]=as_u8(48+((value/divisor)%10))
+		w.pos+=1
+		divisor=divisor/10
+	return true
+
+// The last two lines use numeric IDs and pairs, in paint order.
+fn painted_ids(kind: u32, ids: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ids.len==0: return 0
+	var width: u32=4
+	if kind==3: width=8
+	if ids.len%width!=0: return -2
+	var w=PaintedWriter(pos: 0, full: false)
+	let title=painted_sep(kind:, index: 0, edit dst:, edit w:)
+	let start=painted_bytes(edit dst:, edit w:, s: b"[")
+	var p: u32=0
+	while p<ids.len:
+		if p!=0:
+			let comma=painted_bytes(edit dst:, edit w:, s: b", ")
+		if kind==3:
+			let open=painted_bytes(edit dst:, edit w:, s: b"(")
+		let id=painted_number(edit w:, edit dst:, value: ids.read_u32_le(p))
+		if kind==3:
+			let sep=painted_bytes(edit dst:, edit w:, s: b", ")
+			let parent=painted_number(edit w:, edit dst:, value: ids.read_u32_le(p+4))
+			let close=painted_bytes(edit dst:, edit w:, s: b")")
+		p+=width
+	let end=painted_bytes(edit dst:, edit w:, s: b"]\n")
+	if w.full: return -1
+	return as_i64(w.pos)
+
+pub fn painted_require(tags: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if painted_clips(tags): return 0
+	var w=PaintedWriter(pos: 0, full: false)
+	if not painted_bytes(edit dst:, edit w:, s: b"clip facts are unspecified; publish clip and spatial records before rasterizing"): return -1
 	return as_i64(w.pos)

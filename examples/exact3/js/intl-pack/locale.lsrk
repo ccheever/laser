@@ -1,0 +1,72 @@
+@export_abi
+pub fn jp_calendar(name: Slice[u8]) -> u32:
+	if jp_equal(a: name, b: b"gregory"): return 1
+	if jp_equal(a: name, b: b"buddhist"): return 2
+	if jp_equal(a: name, b: b"chinese"): return 4
+	if jp_equal(a: name, b: b"coptic"): return 8
+	if jp_equal(a: name, b: b"dangi"): return 16
+	if jp_equal(a: name, b: b"ethiopian"): return 32
+	if jp_equal(a: name, b: b"hebrew"): return 64
+	if jp_equal(a: name, b: b"indian"): return 128
+	if jp_equal(a: name, b: b"islamic") or jp_equal(a: name, b: b"hijri"): return 256
+	if jp_equal(a: name, b: b"japanese"): return 512
+	if jp_equal(a: name, b: b"persian"): return 1024
+	if jp_equal(a: name, b: b"roc"): return 2048
+	return 0
+
+fn jp_matches(data: Slice[u8], at: u32, key: Slice[u8], n: u32) -> bool:
+	for i in 0..<n:
+		if jp_lower(data[at+i])!=jp_lower(key[i]): return false
+	return true
+
+fn jp_mark(key: Slice[u8], n: u32, edit keep: Slice[u8]) -> bool:
+	let count=JP_LOCALES.len/12
+	for i in 0..<count:
+		let pos=i*12
+		if as_u32(JP_LOCALES[pos])!=n: continue
+		if jp_matches(data: JP_LOCALES, at: pos+1, key:, n:):
+			keep[i]=1
+			return true
+	return false
+
+fn jp_fallback(initial: IntlTag, edit keep: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tag=initial
+	var index: FixedArray[u32, 6]=fixed_new()
+	if intl_decode(src: JP_FALLBACK, edit index: index.as_mut_slice())!=6: return false
+	var t=IntlTables(script_keys: 0, script_values: 0, scripts: 0, region_keys: 0, region_values: 0, regions: 0, lang_keys: 0, lang_values: 0, langs: 0, parent_keys: 0, parent_end: 0, parent_values: 0, parents: 0)
+	if not intl_tables(src: JP_FALLBACK, index: index.as_slice(), edit t:): return false
+	let preferred=intl_normalize(src: JP_FALLBACK, t:, priority: 0, edit tag:)
+	var chain=IntlChain(preferred:, region: 0, variant: 0, sd: 0)
+	var key: FixedArray[u8, 64]=fixed_new()
+	for step in 0..<32:
+		let n=intl_render_tag(tag:, edit dst: key.as_mut_slice())
+		let found=jp_mark(key: key.as_slice(), n:, edit keep:)
+		if tag.lang==INTL_UND and n==3: return true
+		let advanced=intl_step(src: JP_FALLBACK, t:, priority: 0, name: key.as_slice().take(n), edit tag:, edit chain:)
+	return false
+
+// Validate the full tag before changing the keep set.
+@export_abi
+pub fn jp_add(tag: Slice[u8], edit keep: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if keep.len<JP_LOCALES.len/12: return 5
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let status=jp_parse(tag:, edit loc:)
+	if status!=0: return status
+	if not jp_fallback(initial: loc, edit keep:): return 5
+	return 0
+
+@export_abi
+pub fn jp_start(edit keep: Slice[u8], calendars: bool) -> u32:
+	facets no_gc, fuel
+	if keep.len<JP_LOCALES.len/12: return 0
+	for i in 0..<keep.len:
+		keep[i]=0
+	if not jp_mark(key: b"und", n: 3, edit keep:): return 0
+	if calendars: return 0
+	return 4294967295
+
+@export_abi
+pub fn jp_select(mask: u32, name: Slice[u8]) -> u32:
+	return mask|jp_calendar(name)

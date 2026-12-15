@@ -1,0 +1,115 @@
+// Wire vector boundaries are published as index pairs for the caller
+// to borrow. No allocation depends on a count read from the store.
+fn col_segment(src: Slice[u8], at, field: u32, edit index: Slice[u32]) -> u32:
+	if at>src.len or src.len-at<4: return 0
+	let n=col_u32(src:, at:)
+	let start=at+4
+	if n>src.len-start: return 0
+	index[field]=start
+	index[field+1]=n
+	return start+n
+
+fn col_change(src, lo, hi: Slice[u8], at, field: u32, generation: u64, point: bool, edit index: Slice[u32], edit words: Slice[u64]) -> u32:
+	let end=col_segment(src:, at:, field:, edit index:)
+	if end==0 or index[field+1]<=8: return 0
+	let key=src.tail(at+4)
+	let cut=key.take(index[field+1]-8)
+	if base_compare(a: lo, b: cut)>0 or base_compare(a: cut, b: hi)>=0: return 0
+	if not point: return end
+	if src.len-end<8: return 0
+	let version=col_u64(src:, at: end-8)
+	let displaced=col_u64(src:, at: end)
+	if version>=generation or displaced>version: return 0
+	if field==6:
+		words[1]=displaced
+	else:
+		words[2]=displaced
+	return end+8
+
+// Six (offset, length) pairs for prefix, lo, hi, point, position and
+// search. Offset zero denotes an absent option, including Some(empty)
+// as a distinct nonzero offset. The last slot holds the search tag.
+@export_abi
+pub fn col_job_read(src: Slice[u8], generation: u64, edit index: Slice[u32], edit words: Slice[u64]) -> bool:
+	if index.len<13 or words.len<3: return false
+	for i in 0..<13:
+		index[i]=0
+	var at: u32=0
+	for i in 0..<3:
+		at=col_segment(src:, at:, field: i*2, edit index:)
+		if at==0: return false
+	if src.len-at<8: return false
+	words[0]=col_u64(src:, at:)
+	if words[0]>=generation: return false
+	let a=src.tail(index[2])
+	let b=src.tail(index[4])
+	let lo=a.take(index[3])
+	let hi=b.take(index[5])
+	if base_compare(a: lo, b: hi)>=0: return false
+	at+=8
+	if at==src.len: return true
+	if src[at]>1: return false
+	let point=src[at]==1
+	at+=1
+	if point:
+		at=col_change(src:, lo:, hi:, at:, field: 6, generation:, point: true, edit index:, edit words:)
+		if at==0: return false
+	if at==src.len or src[at]>1: return false
+	let position=src[at]==1
+	at+=1
+	if position:
+		at=col_segment(src:, at:, field: 8, edit index:)
+		if at==0: return false
+	if at==src.len: return false
+	let tag=as_u32(src[at])
+	if tag>5: return false
+	index[12]=tag
+	at+=1
+	if tag==1 or tag==2:
+		at=col_change(src:, lo:, hi:, at:, field: 10, generation:, point: tag==2, edit index:, edit words:)
+	return at==src.len
+
+fn col_vector(src: Slice[u8], at: u32, edit dst: Slice[u8]) -> u32:
+	let ok=col_be32(edit dst:, at:, value: src.len)
+	let done=col_copy(edit dst:, at: at+4, src:)
+	return at+4+src.len
+
+@export_abi
+pub fn col_job_write(prefix,lo,hi: Slice[u8], displaced: u64, point: Slice[u8], point_gen: u64, has_point: bool, position: Slice[u8], has_position: bool, tag: u32, search: Slice[u8], found_gen: u64, edit dst: Slice[u8]) -> u32:
+	if tag>5: return 0
+	let cursor=has_point or has_position or tag!=0
+	var size=as_u64(prefix.len)+as_u64(lo.len)+as_u64(hi.len)+20
+	if cursor: size+=3
+	if has_point: size+=as_u64(point.len)+12
+	if has_position: size+=as_u64(position.len)+4
+	if tag==1 or tag==2: size+=as_u64(search.len)+4
+	if tag==2: size+=8
+	if size>as_u64(dst.len): return 0
+	var at=col_vector(src: prefix, at: 0, edit dst:)
+	at=col_vector(src: lo, at:, edit dst:)
+	at=col_vector(src: hi, at:, edit dst:)
+	let saved=col_be64(edit dst:, at:, value: displaced)
+	at+=8
+	if not cursor: return at
+	dst[at]=0
+	if has_point:
+		dst[at]=1
+		at=col_vector(src: point, at: at+1, edit dst:)
+		let version=col_be64(edit dst:, at:, value: point_gen)
+		at+=8
+	else:
+		at+=1
+	dst[at]=0
+	if has_position:
+		dst[at]=1
+		at=col_vector(src: position, at: at+1, edit dst:)
+	else:
+		at+=1
+	dst[at]=as_u8(tag)
+	at+=1
+	if tag==1 or tag==2:
+		at=col_vector(src: search, at:, edit dst:)
+		if tag==2:
+			let version=col_be64(edit dst:, at:, value: found_gen)
+			at+=8
+	return at

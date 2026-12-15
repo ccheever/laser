@@ -1,0 +1,111 @@
+// Public arena operations. A session image contains offsets, never host
+// pointers. The typed caller can resume it or discard it after a refusal.
+fn vl_refs(edit h: Slice[u32],ids: u32) -> u32:
+	facets no_gc, fuel
+	let xs=vl_clone(edit h:, a: ids, n: h[ids]+1)
+	if h[2]!=0: return 0
+	let limit5=h[ids]
+	for i in 0..<limit5:
+		let id=vl_item(h:, a: ids, i:)
+		var child=vl_node(h:, id:)
+		if child==0:
+			if h[4]==0: return 0
+			child=vl_alloc(edit h:, n: 6)
+			if h[2]!=0: return 0
+			h[child+4]=id
+		h[xs+1+i]=child
+	return xs
+
+fn vl_map(edit h: Slice[u32],pairs: u32) -> u32:
+	facets no_gc, fuel
+	var rows: u32=0
+	let limit11=h[pairs]
+	for i in 0..<limit11:
+		let p=vl_item(h:, a: pairs, i: h[pairs]-1-i)
+		let a=vl_alloc(edit h:, n: 3)
+		if h[2]!=0: return 0
+		h[a]=h[p]
+		h[a+1]=vl_node(h:, id: h[p+1])
+		h[a+2]=rows
+		rows=a
+	return rows
+
+fn vl_observe(edit h: Slice[u32],rows: u32) -> u32:
+	facets no_gc, fuel
+	h[9]=0
+	let limit23=h[rows]
+	for i in 0..<limit23:
+		let a=vl_item(h:, a: rows, i:)
+		let done25=vl_effect(edit h:, pc: vl_node(h:, id: h[a]), tag: h[a+1], id: h[a+2], name: h[a+3], args: vl_refs(edit h:, ids: h[a+4]))
+	return h[9]
+
+fn vl_export(h: Slice[u32],edit d: Slice[u8],pos,a: u32) -> u32:
+	facets no_gc, fuel
+	var n=vl_word(edit d:, pos:, x: h[a])
+	if h[a]==1: n=vl_text(h:, edit d:, pos: n, a: h[a+1])
+	else: n=vl_word(edit d:, pos: n, x: h[a+1])
+	n=vl_word(edit d:, pos: n, x: h[a+2])
+	let args=h[a+3]
+	n=vl_word(edit d:, pos: n, x: h[args])
+	let limit35=h[args]
+	for i in 0..<limit35:
+		let child=vl_item(h:, a: args, i:)
+		n=vl_word(edit d:, pos: n, x: h[child+4])
+	return n
+
+fn vl_arena(edit h: Slice[u32],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if h[8]==0:
+		let done42=vl_new(edit h:, sharing: h[65])
+	h[4]=h[65]
+	h[5]=h[67]
+	let cmds=h[66]
+	var n: u32=0
+	let limit47=h[cmds]
+	for j in 0..<limit47:
+		let cmd=vl_item(h:, a: cmds, i: j)
+		let op=h[cmd]
+		let x=h[cmd+1]
+		let y=h[cmd+2]
+		let z=h[cmd+3]
+		let old=h[7]
+		var v: u32=0
+		if op==0:
+			let args=vl_refs(edit h:, ids: h[x+3])
+			if h[2]!=0: return 4294967295
+			if args==0: return 4294967294
+			v=vl_mk(edit h:, tag: h[x], x: h[x+1], y: h[x+2], args:)
+		if op==1: v=vl_ternary(edit h:, c: vl_node(h:, id: x), a: vl_node(h:, id: y), b: vl_node(h:, id: z))
+		if op==2: v=vl_and(edit h:, a: vl_node(h:, id: x), b: vl_node(h:, id: y))
+		if op==3: v=vl_not(edit h:, a: vl_node(h:, id: x))
+		if op==4: v=vl_node(h:, id: x)
+		if op==5:
+			let base=vl_map(edit h:, pairs: y)
+			let yes=vl_map(edit h:, pairs: z)
+			let no=vl_map(edit h:, pairs: h[cmd+4])
+			var a=vl_merge(edit h:, cond: vl_node(h:, id: x), base:, yes:, no:)
+			while a!=0 and h[2]==0:
+				n=vl_word(edit d:, pos: n, x: 1)
+				n=vl_word(edit d:, pos: n, x: h[a])
+				n=vl_word(edit d:, pos: n, x: h[h[a+1]+4])
+				a=h[a+2]
+			n=vl_word(edit d:, pos: n, x: 0)
+		if op==6:
+			h[13]=z
+			h[15]=h[y+3]
+			let writes=vl_map(edit h:, pairs: h[x+1])
+			h[10]=vl_map(edit h:, pairs: h[y+1])
+			let effects=vl_observe(edit h:, rows: h[x+2])
+			let done79=vl_observe(edit h:, rows: h[y+2])
+			let detail=vl_compare(edit h:, ast: vl_node(h:, id: h[x]), vm: vl_node(h:, id: h[y]), writes:, effects:)
+			n=vl_text(h:, edit d:, pos: n, a: detail)
+		if h[2]!=0: return 4294967295
+		if op<=4:
+			if v==0: return 4294967294
+			n=vl_word(edit d:, pos: n, x: h[v+4])
+		n=vl_word(edit d:, pos: n, x: h[5])
+		n=vl_word(edit d:, pos: n, x: h[7]-old)
+		let end=h[7]
+		for i in old..<end:
+			n=vl_export(h:, edit d:, pos: n, a: vl_node(h:, id: i))
+	return n

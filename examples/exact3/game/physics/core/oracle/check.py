@@ -28,12 +28,17 @@ def compile_rs(name,link=False):
     run(*args,cwd=game)
 run("cargo","build","--offline","--locked","--release","-p","exact-game-physics-core",
     "-p","exact-game-math","-p","exact-game-core","-p","exact-game-data",cwd=game)
-from join import join
+from join import join,reachable
+if sys.argv[1:]!=["bench"]:
+    run("cargo","build","--offline","--locked","-p","exact-game-physics-core",
+        "-p","exact-game-math","-p","exact-game-core","-p","exact-game-data",cwd=game)
+    target=target.parent/"debug"
 body=join()
 (s/"pc.lsrk").write_text(body)
 e["source_sha256"]=hashlib.sha256(body.encode()).hexdigest()
 for arch in ["native64","wasm32"]:
     report=json.loads(run(laser,"verify","pc.lsrk","--lean","--target="+arch,"--json"))
+    assert report["ok"] and report["lean_certify_ok"],report["certification_errors"][:4]
     e[arch]={k:report[k] for k in ("lean_total_sites","lean_approved_sites")}
     e[arch]["residual"]=report["lean_total_sites"]-report["lean_approved_sites"]
     print(arch,e[arch],flush=True)
@@ -55,14 +60,16 @@ assert vectors
 Path("oracle/vectors.txt").write_text("\n".join(vectors)+"\n")
 e["vectors"]=len(vectors)
 def make_suite(rows):
-    suite=Path("oracle/replay.lsrk").read_text()
+    suite=(s/"shapes.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()
     for i,v in enumerate(rows):
         suite+=f"\npub fn test_pc_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {v}\n"
     suite+="\n@export_abi\npub fn pc_replay() -> u32:\n\tfacets no_gc, fuel\n"
     for i in range(len(rows)):suite+=f"\tif not test_pc_{i}(): return {i+1}\n"
     return suite+"\treturn 0\n"
 def test(code,rows,negative=False):
-    (s/"suite.lsrk").write_text(code+"\n"+make_suite(rows))
+    program=code+"\n"+make_suite(rows)
+    if negative: program=reachable(program,["test_pc_"+str(i)+"()" for i in range(len(rows))])
+    (s/"suite.lsrk").write_text(program)
     r=run(laser,"test","suite.lsrk","--target=native64","--json",negative=negative)
     try:return json.loads(r)
     except ValueError:print(r[:800]);raise
@@ -70,7 +77,7 @@ r=test(body,vectors)
 assert r["passed"]==len(vectors),r
 e["three_arm_passed"]=r["passed"]
 print(r,flush=True)
-run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","-o","suite.wasm")
+run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs")
 e["wasm_passed"]=len(vectors)
 e["mutations"]=[]
@@ -79,7 +86,9 @@ for line in Path("oracle/mutations.tsv").read_text().splitlines():
     assert before in body,before
     rows=[v for v in vectors if any(v.startswith(f"pc_vector(op: {op},") or v.startswith(f"pc_{op}(") for op in ops.split())]
     assert rows,ops
-    r=test(body.replace(before,after,1),rows,True)
+    prefix,own=body.split("record PcSoftCoeffs:",1)
+    assert before in own,before
+    r=test(prefix+"record PcSoftCoeffs:"+own.replace(before,after,1),rows,True)
     assert r.get("failed",0)>0,(before,str(r)[:300])
     e["mutations"].append([before,after,ops,r["failed"]])
     print("rejected",before,flush=True)
@@ -92,3 +101,7 @@ print(e["integration"]["passed"])
 assert e["laser"]==pin.read_text().strip()
 print(len(vectors),"vectors,",len(e["mutations"]),"mutants rejected")
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+for tier,result in e['integration']['saved_comparison'].items():
+    print('durable_save',tier,'passed/failed/ignored',result['stock']['totals'],'on each side')
+if sys.argv[1:]==["extended"]:
+    sys.exit(subprocess.run(["python3",here/"oracle/extended.py"]).returncode)

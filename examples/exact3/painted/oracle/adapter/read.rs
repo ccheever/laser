@@ -139,13 +139,12 @@ impl Read {
                 Clip::Rectangle(_) => 2,
             })
             .collect::<Vec<_>>();
-        if k::painted_clips(&tags).unwrap() {
+        let mut message = [0; 128];
+        let n = k::painted_require(&tags, &mut message).unwrap();
+        if n == 0 {
             Ok(())
         } else {
-            Err(
-                "clip facts are unspecified; publish clip and spatial records before rasterizing"
-                    .into(),
-            )
+            Err(std::str::from_utf8(&message[..n as usize]).unwrap().into())
         }
     }
 }
@@ -154,7 +153,7 @@ mod lines {
 }
 fn emit(out: &mut String) -> impl FnMut(u32, u32, bool, &[u8]) + '_ {
     move |kind, depth, platform, fields| {
-        let mut dst = vec![0; fields.len() + depth as usize * 6 + 128];
+        let mut dst = vec![0; fields.len() * 10 + depth as usize * 6 + 1200];
         let n = k::painted_line(kind, depth, platform, fields, &mut dst).unwrap();
         out.push_str(std::str::from_utf8(&dst[..n as usize]).unwrap());
     }

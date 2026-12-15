@@ -1,11 +1,15 @@
 #![allow(dead_code)]
+mod stream;
+mod vectors;
 mod k {
     include!(env!("K_BINDINGS"));
 }
 mod adapter {
     include!("adapter/reverse.rs");
 }
-use exact_game_audio::PcmReverseRing;
+pub use exact_game_audio::*;
+mod boundaries;
+mod rows;
 use std::{hint::black_box, time::Instant};
 fn ring(i: usize, capacity: usize, input: &[f32]) {
     let mut rust = PcmReverseRing::new(capacity);
@@ -84,6 +88,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    vectors::emit();
     let case = include_str!(concat!(env!("R"), "/src/reverse.rs"));
     let values = case
         .split("ring.push_interleaved(&[")

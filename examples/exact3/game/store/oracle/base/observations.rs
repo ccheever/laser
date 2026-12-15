@@ -331,10 +331,20 @@ fn walks() {
     }
 }
 
+#[path = "../holds/advice.rs"]
+mod advice;
 #[path = "../holds/observations.rs"]
 mod holds;
+#[path = "../life/observations.rs"]
+mod life;
 #[path = "../page/observations.rs"]
 mod page;
+#[path = "../paged/observations.rs"]
+mod paged;
+#[path = "../query/observations.rs"]
+mod query;
+#[path = "../save/observations.rs"]
+mod save;
 pub fn all() {
     observations();
     identity();
@@ -343,4 +353,9 @@ pub fn all() {
     walks();
     page::trace();
     holds::trace();
+    life::trace();
+    query::trace();
+    advice::trace();
+    save::trace();
+    paged::trace();
 }

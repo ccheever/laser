@@ -1,0 +1,102 @@
+const GS_SECOND: u64=1000000000
+const GS_MAX: u64=18446744073709551615
+const GS_CAP: u64=4
+
+@export_abi
+pub fn gs_clock_live(hz: u32, cap: u64) -> GsClock:
+	// Zero/zero is the dormant state. The public constructor checks both.
+	return GsClock(cap:, last: 0, owed: 0, hz:, sampled: 0, resting: 0, settled: 0, seed: 0)
+
+@export_abi
+pub fn gs_clock_rated(hz: u32) -> GsClock:
+	if hz==0: return gs_clock_live(hz: 1, cap: GS_CAP)
+	return gs_clock_live(hz:, cap: GS_CAP)
+
+@export_abi
+pub fn gs_clock_due(edit c: GsClock, now: u64) -> u64:
+	c.resting=0
+	if c.hz==0: return 0
+	var elapsed: u64=0
+	if c.sampled!=0 and now>c.last: elapsed=now-c.last
+	if c.sampled==0 or now>c.last or c.seed==1: c.last=now
+	c.sampled=1
+	// Saturate before multiplication. Cap new time separately so a stall
+	// cannot spend any part of a previously earned fraction.
+	var cap=c.cap
+	if cap>GS_MAX/GS_SECOND: cap=GS_MAX/GS_SECOND
+	let most=cap*%GS_SECOND
+	let rate=as_u64(c.hz)
+	if elapsed>most and c.seed!=4: elapsed=most
+	// Split to avoid compiler-rt __multi3 on freestanding wasm32.
+	let upper=(elapsed>>32)*%rate
+	let lower=(elapsed&4294967295)*%rate
+	var added=(upper<<32)+%lower
+	if upper>4294967295 or added<lower:
+		if c.seed==4: return GS_MAX
+		added=(GS_MAX/rate)*%rate
+	if c.seed!=2 and added>most: added=most
+	if added>GS_MAX-c.owed: added=GS_MAX-c.owed
+	var total=c.owed+added
+	if c.seed==2 and most<=GS_MAX-999999999 and total>most+999999999:
+		total=most+999999999
+	var ticks=total/GS_SECOND
+	if ticks>c.cap: ticks=c.cap
+	c.owed=total-(ticks*%GS_SECOND)
+	return ticks
+
+@export_abi
+pub fn gs_clock_phase(c: GsClock) -> u32:
+	let phase=f64_to_f32(u32_to_f64(as_u32(c.owed))*1.0e-9)
+	if phase>=1.0 and c.seed!=2: return 1065353215
+	return f32_to_bits(phase)
+
+@export_abi
+pub fn gs_clock_until_next(c: GsClock) -> u64:
+	var rate=as_u64(c.hz)
+	if rate==0: rate=1
+	if c.owed>=GS_SECOND: return 0
+	return ((GS_SECOND-c.owed)+(rate-1))/rate
+
+@export_abi
+pub fn gs_clock_period(c: GsClock) -> u64:
+	if c.hz==0: return GS_SECOND
+	return GS_SECOND/as_u64(c.hz)
+
+@export_abi
+pub fn gs_clock_hz(c: GsClock) -> u32:
+	return c.hz
+
+@export_abi
+pub fn gs_clock_suspend(edit c: GsClock) -> u32:
+	c.sampled=0
+	return 0
+
+@export_abi
+pub fn gs_clock_stop(edit c: GsClock) -> u32:
+	c.owed=0
+	return gs_clock_suspend(edit c:)
+
+@export_abi
+pub fn gs_clock_rest(edit c: GsClock, moving: u32) -> u32:
+	if moving!=0:
+		c.resting=0
+		return 0
+	if c.seed!=3:
+		let _=gs_clock_stop(edit c:)
+	c.resting=1
+	c.settled=1
+	return 1
+
+@export_abi
+pub fn gs_clock_resting(c: GsClock) -> u32:
+	return as_u32(c.resting)
+
+@export_abi
+pub fn gs_clock_unsettled(edit c: GsClock) -> u32:
+	c.settled=0
+	return 0
+
+@export_abi
+pub fn gs_clock_present(c: GsClock, phase: u32) -> u32:
+	if c.settled!=0: return 1065353216
+	return phase

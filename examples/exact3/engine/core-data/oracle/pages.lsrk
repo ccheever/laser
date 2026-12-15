@@ -1,0 +1,79 @@
+fn cd_page_round(edit state: CdPage, edit chunks: Arena[u64], index: u32, expected: Slice[u8], page, nodes, bytes: u64, pending: u32, appended: bool) -> bool:
+	var demand: u32=1
+	if index==0: demand=0
+	let action=cd_page_ask(edit state:, changed: false, open: true, demand:)
+	if action==0 or state.index!=index or not state.pending: return false
+	var buf: FixedArray[u8, 15]=fixed_new()
+	var w=ce_writer(15)
+	if not ce_byte(edit dst: buf.as_mut_slice(), edit w:, b: 6): return false
+	if not ce_word(edit dst: buf.as_mut_slice(), edit w:, u: 1): return false
+	if index==0:
+		if not ce_byte(edit dst: buf.as_mut_slice(), edit w:, b: 4): return false
+	else:
+		if not ce_byte(edit dst: buf.as_mut_slice(), edit w:, b: 5): return false
+		if not ce_value_number(edit dst: buf.as_mut_slice(), edit w:, raw: state.token): return false
+	if w.pos!=expected.len: return false
+	for j in 0..<expected.len:
+		if buf[j]!=expected[j]: return false
+	if 16777216-state.nodes!=nodes or 67108864-state.bytes!=bytes: return false
+	var size=ce_container()
+	let child=CeSize(nodes: 1, bytes: 0, depth: 1, err: 0)
+	if cd_page_charge(state:, child:, edit size:)!=0: return false
+	if cd_page_answer(edit state:, size:, next: page, more: true, valid: true, failure: 0)!=0: return false
+	if (state.delta==2 and state.index>0)!=appended: return false
+	var simultaneous=state
+	let more=cd_page_ask(edit state: simultaneous, changed: false, open: true, demand: 1)
+	if more==0:
+		if pending!=CD_NONE: return false
+	else:
+		if pending!=simultaneous.index: return false
+	if not cd_page_install(edit chunks:, edit state:, page:): return false
+	return chunks.len==index+1
+
+fn cd_oversize(levels: u32) -> u32:
+	var state=cd_pages(10)
+	state.pending=true
+	var tree=ce_container()
+	for i in 0..<levels:
+		var next=ce_container()
+		if ce_add(edit parent: next, child: tree)!=0: return 1
+		if ce_add(edit parent: next, child: tree)!=0: return 2
+		tree=next
+	var page=ce_container()
+	if ce_add(edit parent: page, child: tree)!=0: return 3
+	var size=ce_container()
+	return cd_page_charge(state:, child: page, edit size:)
+
+pub fn test_cd_page_misuse() -> bool:
+	var state=cd_pages(10)
+	if cd_page_ask(edit state:, changed: false, open: true, demand: 0)!=1: return false
+	state.request+=1
+	var size=ce_container()
+	if cd_page_charge(state:, child: ce_container(), edit size:)!=1: return false
+	state.request-=1
+	if cd_page_answer(edit state:, size:, next: 0, more: false, valid: true, failure: 3)!=0: return false
+	if cd_page_ask(edit state:, changed: false, open: true, demand: 1)!=0: return false
+	return cd_page_ask(edit state:, changed: false, open: true, demand: 2)==1
+
+fn cd_charge_case(a, b: u64, absent: bool) -> bool:
+	var keys: Arena[CdCharge]=arena_new(0)
+	if not cd_charge_record(edit keys:, region: 7, bytes: 20): return false
+	if not cd_charge_record(edit keys:, region: 2, bytes: 30): return false
+	if not cd_charge_record(edit keys:, region: 7, bytes: 11): return false
+	let key=keys.at(cd_charge_get(keys:, region: 7))
+	let other=keys.at(cd_charge_get(keys:, region: 2))
+	return key.bytes==a and other.bytes==b and (cd_charge_get(keys:, region: 0)==CD_NONE)==absent
+
+fn cd_cache_case(previous, old, n: u32, result: u64) -> bool:
+	var prefix: FixedArray[u32, 3]=fixed_new()
+	prefix[0]=1
+	prefix[1]=old
+	var counts: FixedArray[u32, 2]=fixed_new()
+	counts[0]=n
+	counts[1]=CD_NONE
+	var views: FixedArray[u32, 3]=fixed_new()
+	views[2]=16
+	var lengths: FixedArray[u32, 3]=fixed_new()
+	let code=cd_cache_project(previous:, prefix: prefix.as_slice(), counts: counts.as_slice(), views: views.as_slice(), edit lengths: lengths.as_mut_slice())
+	if result==4294967296: return code==8589934608
+	return code==0 and as_u64(lengths[1])==result and lengths[0]==previous+1 and lengths[2]==0

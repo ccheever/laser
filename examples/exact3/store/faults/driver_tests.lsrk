@@ -1,0 +1,83 @@
+// The public disk events omit the private trace. In particular a refused
+// flush must leave both points, neither making the new file durable.
+pub fn test_sf_trace_flush() -> bool:
+	facets no_gc, fuel
+	var requests: FixedArray[u8, 85]=fixed_new()
+	for i in 0..<85:
+		requests[i]=0
+	requests[0]=6
+	requests[1]=4
+	requests[17]=15
+	requests[34]=14
+	requests[35]=5
+	requests[51]=5
+	requests[52]=4
+	requests[68]=15
+	var dst: FixedArray[u8, 78]=fixed_new()
+	dst[77]=95
+	let n=sf_driver(input: requests.as_slice(),edit output: dst.as_mut_slice())
+	if n!=77 or dst[77]!=95 or dst[0]!=0: return false
+	if dst[9]!=5 or dst[47]!=6: return false
+	for j in 0..<2:
+		let p=1+j*38
+		if dst[p]!=1 or dst[p+9]!=1 or dst[p+13]!=4: return false
+		if dst[p+21]!=1 or dst[p+25]!=3 or dst[p+26]!=4: return false
+	return true
+
+pub fn test_sf_trace_short() -> bool:
+	facets no_gc, fuel
+	var request: FixedArray[u8, 17]=fixed_new()
+	for i in 0..<17:
+		request[i]=0
+	request[0]=17
+	var dst: FixedArray[u8, 1]=fixed_new()
+	dst[0]=81
+	let n=sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())
+	if n!=13 or dst[0]!=81: return false
+	let invalid=sf_driver(input: request.as_slice().take(16),edit output: dst.as_mut_slice())
+	return invalid==SF_NONE and dst[0]==81
+
+// Same visible rows at two prefixes. The last matching prefix must win.
+pub fn test_sf_checkpoint() -> bool:
+	facets no_gc, fuel
+	var matches: FixedArray[u32, 4]=fixed_new()
+	var flushed: FixedArray[u32, 2]=fixed_new()
+	var selected: FixedArray[u32, 1]=fixed_new()
+	matches[0]=1
+	matches[1]=0
+	matches[2]=0
+	matches[3]=1
+	flushed[0]=0
+	flushed[1]=2
+	if sf_prefix(matches: matches.as_slice(),flushed: flushed.as_slice(),end: 4,takeover: false,edit selected: selected.as_mut_slice())!=0 or selected[0]!=3: return false
+	if sf_prefix(matches: matches.as_slice(),flushed: flushed.as_slice(),end: 3,takeover: false,edit selected: selected.as_mut_slice())!=1: return false
+	return sf_prefix(matches: matches.as_slice(),flushed: flushed.as_slice(),end: 3,takeover: true,edit selected: selected.as_mut_slice())==2
+
+// Immutable queries must give the same refusal as a live disk. An
+// undersized host buffer cannot publish even the status byte.
+pub fn test_sf_view_read() -> bool:
+	facets no_gc, fuel
+	var request: FixedArray[u8,37]=fixed_new()
+	var dst: FixedArray[u8,9]=fixed_new()
+	for i in 0..<37: request[i]=0
+	request[0]=9
+	request[1]=4
+	request[13]=3
+	request[17]=42
+	request[18]=43
+	request[19]=44
+	request[20]=2
+	request[21]=4
+	request[25]=1
+	request[33]=2
+	if sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())!=3 or dst[0]!=0 or dst[1]!=43 or dst[2]!=44: return false
+	var tiny: FixedArray[u8,1]=fixed_new()
+	tiny[0]=107
+	if sf_driver(input: request.as_slice(),edit output: tiny.as_mut_slice())!=3 or tiny[0]!=107: return false
+	request[33]=3
+	if sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())!=1 or dst[0]!=2: return false
+	request[21]=6
+	if sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	request[21]=4
+	request[20]=1
+	return sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())==9 and dst[0]==0 and dst[1]==3

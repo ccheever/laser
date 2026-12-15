@@ -71,3 +71,29 @@ record sfRow:
 	n: u32
 	value: u32
 	m: u32
+
+record sfComponent:
+	kind: u32
+	first: u32
+	end: u32
+
+// Step payloads arrive together with the discriminator. The step index
+// identifies the opaque edit list or file location held by the caller.
+sum sfAction:
+	Commit
+	Refuse
+	Takeover
+	Stale
+	Corrupt
+	Witness
+	Invalid
+
+record sfStep:
+	action: sfAction
+	strict: bool
+	call: u32
+	epoch: u64
+	commit: u64
+	offset: u64
+	start: u64
+	end: u64

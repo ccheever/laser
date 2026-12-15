@@ -1,7 +1,8 @@
 """Use a scratch checkout and change only the explicitly listed production bodies."""
 import shutil
 workspace=out/"integrated"
-shutil.copytree(root/"rust", workspace, symlinks=True)
+assert (root/"game/Cargo.lock").exists() and root not in workspace.parents
+shutil.copytree(root, workspace, symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
 src=workspace/"game"/crate/"src"
 def replace_body(file, signature, body):
     path=src/(file+".rs")
@@ -33,6 +34,8 @@ for name in [package,*dependents]:
     record=results(result.stdout) if "test result:" in result.stdout else {}
     if result.returncode:
         evidence["adapter_code"]=result.returncode
-        record["output"]=result.stdout[-1800:]
+        record["output"]="\n".join(re.findall(r"(?m)^.*(?:FAILED|error:|panicked at|failures:).*$",result.stdout)) or result.stdout[-1800:]
+    if "output" in record:
+        record["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",record["output"])
     evidence["adapter"][name]=record
     print(name,record,flush=True)

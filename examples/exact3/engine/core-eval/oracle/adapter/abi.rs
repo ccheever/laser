@@ -1,0 +1,319 @@
+use exact_core_eval::{self as ce, Scope, Step, Trap};
+use exact_plan::{builder::PlanBuilder, Plan, SlotsId, TypeKind, Value};
+
+struct Host(Value);
+impl Scope for Host {
+    fn slot(&mut self, _: SlotsId, _: usize) -> Result<Value, Trap> {
+        Ok(self.0.clone())
+    }
+    fn executable(&self, _: u32) -> Option<std::rc::Rc<[Step]>> {
+        None
+    }
+    fn cut(&self, _: Option<u32>) -> Option<u16> {
+        Some(0)
+    }
+}
+
+#[test]
+fn unchanged_handles() {
+    let sibling = Value::list(vec![Value::Unit]);
+    let v = Value::record(vec![
+        sibling.clone(),
+        Value::Number(f64::from_bits(0xfff8000000000300)),
+    ]);
+    let Value::Record(xs) = ce::one_nan(v) else {
+        panic!()
+    };
+    assert!(ce::same(&sibling, &xs[0]));
+    assert_eq!(xs[1].as_number().unwrap().to_bits(), ce::ONE_NAN);
+}
+
+#[test]
+fn markers_and_projected_steps() {
+    let mut host = Host(Value::list(vec![Value::Number(27.)]));
+    let wire = [3, 37, 38, 0, 0, 40];
+    let p = Plan::default();
+    let result = ce::run_marked(
+        &ce::lower(&wire).unwrap(),
+        &wire,
+        &p,
+        &mut host,
+        &[0, 2],
+        |i, _, locals, bind| {
+            assert_eq!(bind, i == 0);
+            assert_eq!(locals.len(), i);
+            Ok(bind.then_some(Value::Bool(true)))
+        },
+    )
+    .unwrap();
+    assert_eq!(result, Value::Bool(true));
+    let mut steps = ce::lower(&[6, 0, 0, 0, 0, 33, 2, 40]).unwrap();
+    steps[0].projected_length(SlotsId(0), 0);
+    assert_eq!(ce::run(&steps, &p, &mut host).unwrap(), Value::Number(27.));
+}
+
+#[test]
+fn capture_and_type_errors() {
+    let mut builder = PlanBuilder::new(0, 1);
+    let ty = builder.primitive(TypeKind::Number);
+    let p = builder.finish().unwrap();
+    let n = Value::Number(f64::INFINITY);
+    assert!(ce::check_value(&p, ty, &n, true).is_ok());
+    assert!(matches!(
+        ce::check_value(&p, ty, &n, false),
+        Err(ce::ValueError::NonFinite)
+    ));
+    assert!(matches!(
+        ce::check_value(&p, ty, &Value::Unit, true),
+        Err(ce::ValueError::Type)
+    ));
+}
+
+struct Runtime {
+    routes: ce::routes::Routes,
+    refused: Vec<String>,
+    resets: u32,
+}
+impl Scope for Runtime {
+    fn slot(&mut self, _: SlotsId, pc: usize) -> Result<Value, Trap> {
+        Err(Trap::Malformed { pc })
+    }
+    fn executable(&self, _: u32) -> Option<std::rc::Rc<[Step]>> {
+        None
+    }
+    fn cut(&self, _: Option<u32>) -> Option<u16> {
+        Some(0)
+    }
+    fn routes(&self) -> Option<&ce::routes::Routes> {
+        Some(&self.routes)
+    }
+    fn refuse(&mut self, intent: &str, message: &str) {
+        self.refused.push(format!("{intent} {message}"));
+    }
+    fn note_route_reset(&mut self) {
+        self.resets += 1;
+    }
+    fn clock(&mut self) -> Option<f64> {
+        Some(51.25)
+    }
+    fn geometry(
+        &mut self,
+        op: exact_plan::Stdlib,
+        args: &[Value],
+        pc: usize,
+    ) -> Result<Value, Trap> {
+        assert_eq!(args, &[Value::Unit]);
+        assert_eq!(pc, 1);
+        Ok(Value::Number(op as u32 as f64))
+    }
+}
+
+#[test]
+fn scope_calls_and_redirects() {
+    let plan = contract::compile(
+        r#"routes nav
+  home "/"
+    item "/item/:id: uint"
+  redirect "/old/:id: uint" -> item status = 301
+component Home
+  state name = "abc"
+  view
+    text name
+"#,
+    )
+    .unwrap();
+    // The scope may have a different plan than the executing frame.
+    let p = Plan::default();
+    let (routes, router) = ce::routes::Routes::from_launch(&plan, "/").unwrap();
+    let mut host = Runtime {
+        routes,
+        refused: vec![],
+        resets: 0,
+    };
+    let run = |host: &mut Runtime, r: &Value, id: u8, url: &str| {
+        let steps = ce::lower(&[38, 0, 0, 38, 1, 0, 33, id, 40]).unwrap();
+        ce::run_with_locals(&steps, &p, host, &[r.clone(), Value::str(url)]).unwrap()
+    };
+    for id in [8, 9, 13, 14] {
+        let redirected = run(&mut host, &router, id, "/old/42#here");
+        let direct = run(&mut host, &router, id, "/item/42#here");
+        assert_ne!(router, direct);
+        assert_eq!(redirected, direct, "verb {id}");
+    }
+    assert_eq!(host.resets, 2);
+    assert!(host.refused.is_empty());
+    let invalid = run(&mut host, &router, 9, "/old/not-a-number");
+    assert_eq!(invalid, router);
+    assert_eq!(host.refused, ["push no route matches /old/not-a-number"]);
+    let (routes, rooted) = ce::routes::Routes::from_launch_rooted(&plan, "/item/42").unwrap();
+    host.routes = routes;
+    let top = ce::lower(&[38, 0, 0, 33, 17, 40]).unwrap();
+    assert_eq!(
+        ce::run_with_locals(&top, &p, &mut host, &[rooted]).unwrap(),
+        Value::Number(1.)
+    );
+    for id in [31, 32] {
+        assert_eq!(
+            ce::run(&ce::lower(&[4, 33, id, 40]).unwrap(), &p, &mut host).unwrap(),
+            Value::Number(id as f64)
+        );
+    }
+    assert_eq!(
+        ce::run(&ce::lower(&[33, 0, 40]).unwrap(), &p, &mut host).unwrap(),
+        Value::Number(51.25)
+    );
+    assert!(matches!(
+        ce::run(
+            &ce::lower(&[33, 0, 40]).unwrap(),
+            &p,
+            &mut Host(Value::Unit)
+        ),
+        Err(Trap::TypeMismatch { pc: 0, .. })
+    ));
+}
+
+#[test]
+fn delegate_on_live_frame() {
+    fn custom(f: &mut ce::Frame<'_>, s: &Step) -> Result<(), Trap> {
+        let mut delegated = s.clone();
+        delegated.operand = 0;
+        ce::op::load_slot(f, &delegated)?;
+        ce::calls::length(f, &delegated)?;
+        delegated.operand = 2f64.to_bits();
+        ce::op::number(f, &delegated)?;
+        ce::op::add(f, s)?;
+        ce::op::finish(f, s)
+    }
+    let p = contract::compile("component Home\n  state name = \"abc\"\n  view\n    text name\n")
+        .unwrap();
+    let mut host = Host(Value::str("hello"));
+    assert_eq!(
+        ce::run(
+            &[Step {
+                run: custom,
+                pc: 7,
+                operand: 1
+            }],
+            &p,
+            &mut host
+        )
+        .unwrap(),
+        Value::Number(7.)
+    );
+}
+
+#[test]
+fn grow_after_host_effect() {
+    let mut wire = vec![38, 0, 0];
+    wire.extend(std::iter::repeat_n(4, 600));
+    wire.extend(std::iter::repeat_n(36, 600));
+    wire.extend([33, 2, 40]);
+    let large = Value::str(&"a".repeat(32768));
+    let p = Plan::default();
+    let mut count = 0;
+    let mut host = Host(Value::Unit);
+    let mut marked = vec![3, 37];
+    marked.extend(wire);
+    let result = ce::run_marked(
+        &ce::lower(&marked).unwrap(),
+        &marked,
+        &p,
+        &mut host,
+        &[0],
+        |_, _, _, bind| {
+            assert!(bind);
+            count += 1;
+            Ok(Some(large.clone()))
+        },
+    )
+    .unwrap();
+    assert_eq!(count, 1);
+    assert_eq!(result, Value::Number(32768.));
+}
+
+#[test]
+fn nested_traps() {
+    use ce::{QuestionSite as Q, ReadSite as R};
+    let p = contract::compile(
+        "component Home:\n  state n = 1\n  derive d = n\n  view:\n    text \"x\"\n",
+    )
+    .unwrap();
+    let derive = R::Derive(exact_plan::DerivesId(0));
+    for leaf in [
+        Trap::Constraint("key. reason\n\"\u{1}"),
+        Trap::SlotValue {
+            slot: 0,
+            typed: false,
+        },
+        Trap::NonFiniteSourceArgument {
+            pc: Some(7),
+            argument: 0,
+        },
+        Trap::NonFiniteSourceArgument {
+            pc: None,
+            argument: 11,
+        },
+        Trap::MissingCapability {
+            pc: 3,
+            capability: "geometry",
+        },
+        Trap::ValueTooDeep { pc: 2 },
+    ] {
+        let wrapped = leaf
+            .clone()
+            .asking(Q::List)
+            .at(R::Region(6))
+            .asking(Q::Argument(4))
+            .asking(Q::Gate);
+        let expected = format!("Trap({wrapped:?}) in derive {:?}", p.str(p.derives[0].name));
+        let outer = wrapped.at(derive);
+        assert_eq!(outer.request_message(&p), expected);
+        assert_eq!(
+            outer.message(&p),
+            format!(
+                "derive `d` refused because region 6 refused because {}",
+                leaf.message(&p)
+            )
+        );
+        assert_eq!(outer.constraint(), leaf.constraint());
+        assert!(!outer.refused());
+        assert_eq!(outer.clone().at(R::Region(42)), outer);
+    }
+    assert_eq!(
+        Trap::Constraint("key. reason").asking(Q::Key).constraint(),
+        Some("key")
+    );
+    let slot = Trap::SlotValue {
+        slot: 0,
+        typed: true,
+    };
+    assert_eq!(slot.clone().at(derive), slot);
+}
+
+#[test]
+fn copied_children_retain_distinct_handles() {
+    let a = Value::record(vec![Value::Unit]);
+    let b = Value::record(vec![Value::Unit]);
+    assert!(!ce::same(&a, &b));
+    let p = Plan::default();
+    let mut host = Host(Value::Unit);
+    let steps = ce::lower(&[38, 1, 0, 38, 0, 0, 38, 1, 0, 14, 3, 0, 0, 0, 40]).unwrap();
+    let Value::List(v) =
+        ce::run_with_locals(&steps, &p, &mut host, &[a.clone(), b.clone()]).unwrap()
+    else {
+        panic!()
+    };
+    assert!(ce::same(&v[0], &b) && ce::same(&v[1], &a) && ce::same(&v[2], &b));
+    let ys = ce::lists::sort_by(
+        &v,
+        &[Value::Number(2.), Value::Number(1.), Value::Number(2.)],
+        false,
+    )
+    .unwrap();
+    assert!(ce::same(&ys[0], &a) && ce::same(&ys[1], &b));
+    let first = ce::lower(&[38, 0, 0, 33, 24, 32, 40]).unwrap();
+    assert!(ce::same(
+        &ce::run_with_locals(&first, &p, &mut host, &[Value::List(v)]).unwrap(),
+        &b
+    ));
+}

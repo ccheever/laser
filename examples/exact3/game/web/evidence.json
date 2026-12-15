@@ -1,0 +1,31 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "binary": "ade63872c4b153fa8cbb71e1b70680e888ccc237652f9268d648f6bf4415976a",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example stamp",
+      "status": 0
+    },
+    {
+      "cmd": "laser verify web.lsrk --lean --json",
+      "status": 0
+    },
+    {
+      "cmd": "laser test suite.lsrk",
+      "status": 0
+    },
+    {
+      "cmd": "laser test bad.lsrk",
+      "status": 1
+    }
+  ],
+  "lean": {
+    "approved": 0,
+    "residual": 0,
+    "functions": 1
+  },
+  "replayed": 54,
+  "mutations": 1
+}

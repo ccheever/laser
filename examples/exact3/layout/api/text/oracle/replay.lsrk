@@ -1,0 +1,94 @@
+fn la_text_bounds(x, y, height, used, a, b, w, h: i32) -> bool:
+	let r=LaRange(start: 0, end: 0)
+	let s=LaSpan(start: 0, count: 0)
+	let ext=LaLineSelectionExtension(source: r, advance: 0)
+	let line=LaLineRecord(bytes: r, source: r, origin: LaLayoutPoint(x:, y:), height:, baseline: 0, used:, forced: false, glyphs: s, text_ranges: s, has_selection_extension: false, selection_extension: ext, inline_extent: LaUnitPair(first: 0, second: 0), atomics: s)
+	let v=la_line_record_bounds(line)
+	return v.x==a and v.y==b and v.width==w and v.height==h
+
+fn la_text_replay(raw, text, expect: Slice[u8]) -> bool:
+	facets fuel
+	var args: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	var flags: FixedArray[u8, 64]=fixed_new()
+	let n=raw.len/4
+	for j in 0..<n: args[j]=raw.read_u32_le(4*j)
+	for j in 0..<64: flags[j]=1
+	let all=args.as_slice()
+	let size=la_text_call(v: all.take(n), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())
+	if size*4!=expect.len: return false
+	if all[0]==12:
+		for j in 0..<size:
+			if as_u32(flags[j])!=expect.read_u32_le(j*4): return false
+		return true
+	for i in 0..<size:
+		if dst[i]!=expect.read_u32_le(i*4): return false
+	if all[0]==8:
+		let end=dst[2]*2
+		for i in 0..<end:
+			if flags[i]!=0: return false
+	return true
+
+pub fn test_la_text_detach() -> bool:
+	var slots: FixedArray[u32, 6]=fixed_new()
+	var store: FixedArray[u8, 8]=fixed_new()
+	let a=la_shape_paragraph_from_string(edit slots: slots.as_mut_slice(), edit store: store.as_mut_slice(), text: b"Hi")
+	if not a.ok: return false
+	var p=a.value
+	if not la_shape_paragraph_retain(edit slots: slots.as_mut_slice(), p:): return false
+	if not la_shape_paragraph_push(edit slots: slots.as_mut_slice(), edit store: store.as_mut_slice(), edit p:, ch: 0x1f980): return false
+	if la_shape_paragraph_ptr_eq(a: a.value, b: p): return false
+	if la_shape_paragraph_push(edit slots: slots.as_mut_slice(), edit store: store.as_mut_slice(), edit p:, ch: 65): return false
+	if la_shape_paragraph_push(edit slots: slots.as_mut_slice(), edit store: store.as_mut_slice(), edit p:, ch: 0xd800): return false
+	if not la_shape_paragraph_partial_eq_ref_str_eq(p:, store: store.as_slice(), text: b"Hi\xf0\x9f\xa6\x80"): return false
+	if not la_shape_paragraph_partial_eq_ref_str_eq(p: a.value, store: store.as_slice(), text: b"Hi"): return false
+	if not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: a.value): return false
+	if la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: a.value): return false
+	let b=la_shape_paragraph_from_ref_str(edit slots: slots.as_mut_slice(), edit store: store.as_mut_slice(), text: b"ok")
+	return b.ok and b.value.id==a.value.id and la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:)
+
+pub fn test_la_text_batch() -> bool:
+	var batch=LaCollectShapes(requests: LaSpan(start: 1, count: 0), posting: false)
+	var ids: FixedArray[u32, 2]=fixed_new()
+	if la_collect_shapes_reserve(edit batch:, runs: 2, capacity: 2): return false
+	if not la_collect_shapes_collect(edit batch:, edit requests: ids.as_mut_slice(), id: 8): return false
+	if la_collect_shapes_collect(edit batch:, edit requests: ids.as_mut_slice(), id: 9): return false
+	let pending=la_collect_shapes_poll_batch(edit batch:, ready: false)
+	if pending.requests.count!=1 or not batch.posting or ids[1]!=8: return false
+	if la_collect_shapes_reserve(edit batch:, runs: 1, capacity: 3): return false
+	let done=la_collect_shapes_poll_batch(edit batch:, ready: true)
+	return done.requests.count==1 and not batch.posting and batch.requests.count==0
+
+pub fn test_la_text_defaults() -> bool:
+	if la_text_defaults(op: 0, a: 0, b: 0)!=0: return false
+	if la_text_defaults(op: 1, a: 0, b: 0)!=0xffffffffffffffff: return false
+	if la_text_defaults(op: 2, a: 0, b: 0)!=0: return false
+	if la_text_defaults(op: 3, a: 8, b: 0)!=0: return false
+	if la_text_defaults(op: 4, a: 123, b: 0x7f800123)!=0x7b7f800123: return false
+	if la_text_defaults(op: 5, a: 0x9876543210, b: 0)!=0x9876543210: return false
+	if la_text_defaults(op: 6, a: 0xffffffff, b: 0)!=0xffffffff: return false
+	return LA_FALLBACK_BYTES_PER_POLL==4096
+
+pub fn test_la_text_refusal() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	var store: FixedArray[u8, 4]=fixed_new()
+	let bad=la_shape_paragraph_from_ref_str(edit slots: a.as_mut_slice(), edit store: store.as_mut_slice(), text: b"\x80")
+	if bad.ok or a[0]!=0: return false
+	let empty=la_shape_paragraph_default(edit slots: a.as_mut_slice(), limit: 4)
+	if not empty.ok: return false
+	var p=empty.value
+	if not la_shape_paragraph_push(edit slots: a.as_mut_slice(), edit store: store.as_mut_slice(), edit p:, ch: 0x10ffff): return false
+	if la_shape_paragraph_push(edit slots: a.as_mut_slice(), edit store: store.as_mut_slice(), edit p:, ch: 0x110000): return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if la_shape_paragraph_debug_fmt(p:, store: store.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	let r=LaRange(start: 0, end: 4)
+	let input=LaShapeInput(paragraph: p, target: r, context: r, font: la_font_instance_default(), features: 0, level: 0, script: 0, lang: 0, metric_revision: 0)
+	let req=la_shape_input_request(input)
+	let action=la_shaper_poll_shape(id: 7, req:)
+	if action.op!=1 or action.id!=7 or action.target.end!=4: return false
+	var words: FixedArray[u32, 4]=fixed_new()
+	words[0]=1234
+	let run=la_deterministic_shaper_shaper_shape(shaper: la_deterministic_shaper_default(), req:, store: store.as_slice(), edit words: words.as_mut_slice(), edit flags: dst.as_mut_slice())
+	if run.ok or words[0]!=1234: return false
+	let invalid=la_shaper_fallback_window(id: 4, store: store.as_slice(), target: LaRange(start: 1, end: 4))
+	return invalid.op==0

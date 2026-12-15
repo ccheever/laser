@@ -1,3 +1,7 @@
+#[path = "positions.rs"]
+mod positions;
+#[path = "builders.rs"]
+mod builders;
 #[path = "tiles.rs"]
 mod tiles;
 use super::pack;
@@ -51,6 +55,10 @@ include!(concat!(env!("S"), "/coverage.rs"));
 pub fn harvest() {
     fixtures();
     tiles::cases();
+    stack_cases();
+    builders::cases();
+    builders::arcs();
+    positions::cases();
     let id = Transform::identity();
     let far = 2f32.powi(80);
     for ps in [
@@ -165,4 +173,37 @@ pub fn harvest() {
             vector(7, &words, 0, 0, Some(answer));
         }
     }
+}
+
+fn stack_cases() {
+    let mut stack = ClipStack::new(12, 9);
+    let mut states = Vec::new();
+    let mut answers = Vec::new();
+    for (x, y, w, h) in [
+        (0., 0., 10., 9.),
+        (1., 2., 11., 6.),
+        (0.5, 0.25, 8., 6.),
+        (3., 3., 5., 4.),
+        (2.25, 2.25, 4., 5.),
+        (20., 40., 1., 1.),
+    ] {
+        let current = pack::state_words(&stack.current);
+        stack.save();
+        states.push(current.len() as u32);
+        states.extend(&current);
+        let mut src = vec![current.len() as u32];
+        src.extend(current);
+        let path = Path::rect(x, y, w, h);
+        let t = Transform::identity();
+        src.extend(pack::path_words(&path, t));
+        stack.clip(&path, FillRule::NonZero, t);
+        vector(11, &src, 0, 0, Some(pack::state_words(&stack.current)));
+    }
+    for _ in 0..6 {
+        stack.restore();
+        let v = pack::state_words(&stack.current);
+        answers.push(v.len() as u32);
+        answers.extend(v);
+    }
+    vector(12, &states, 0, 0, Some(answers));
 }

@@ -1,4 +1,5 @@
 from pathlib import Path
+from audit import scan, controls
 import os, sys, platform, struct, json, subprocess, shutil, collections, re, hashlib
 s=Path(os.environ['S'])
 r=Path(os.environ['R'])
@@ -7,13 +8,15 @@ target=Path(os.environ['CARGO_TARGET_DIR'])/'release'
 bench=sys.argv[1:]==['bench']
 log=[]
 evidence=dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-    laser=re.search('Current pin: (\\w+)',(Path(os.environ['KPORT'])/'COMPILER.md').read_text())[1],
+    laser='dc92ac9bdf9c69cb80b57c2959c232341494323a',
     host=platform.platform(),commands=log,rungs={})
 def run(*cmd,cwd=None,negative=False):
     cmd=list(map(str,cmd))
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     command=' '.join(cmd).replace(str(s),'$S').replace(str(r),'$R').replace(str(target),'$RELEASE').replace(laser,'$LASER')
+    command=re.sub(r'(-L dependency=\$RELEASE/build/[^ ]+ )+',r'-L dependency=$RELEASE/build/*/*/out (each) ',command)
     log.append(dict(cmd=command,status=p.returncode))
+    if p.returncode and not negative: (s/"failure.log").write_text(p.stdout)
     if (p.returncode!=0)!=negative:
         print(p.stdout[-2400:])
         log[-1]['output']=p.stdout[-2400:]
@@ -21,12 +24,16 @@ def run(*cmd,cwd=None,negative=False):
     return p.stdout
 
 def generate():
+    sys.path.insert(0,"oracle")
     run('cargo','build','--offline','--locked','--release','-p','exact-game-replay','-p','exact-game-core','-p','exact-game-data',cwd=r)
     shutil.copy(r/'src/keeper.rs',s/'original.rs')
+    for name in ['tests','examples']: (s/name).symlink_to(r/name)
     for f in ['malformed/cases.rs','fixtures/legacy-input.capsule.hex']:
         shutil.copy(r/'tests'/f,s)
     for file in Path('oracle').glob('*.rs'):
         shutil.copy(file,s)
+    from errors import prepare
+    prepare(r,s)
     args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',f'dependency={target}/deps']
     for d in sorted(target.glob('build/*/*/out')): args+=['-L',f'dependency={d}']
     for k in ['data','core','replay']:
@@ -40,7 +47,7 @@ def generate():
         Path('oracle/bench.csv').write_text(raw)
         return
     (s/'vectors.txt').write_text(raw)
-    assert raw.startswith(Path('oracle/envelope.txt').read_text())
+    assert raw==Path('oracle/vectors.txt').read_text(), 'stock replay vectors changed'
     groups=collections.defaultdict(list)
     for line in raw.splitlines():
         family,data=line.split()
@@ -70,9 +77,38 @@ pub fn test_gr_{family}_{start}() -> bool:
         tests[family]=test
     return tests
 
+def reachable(source, root):
+    # Compile an independent negative control from the same function bodies.
+    # A changed call to the wrong helper still includes that helper.
+    chunks=re.split(r'(?m)(?=^(?:@export_abi\n)?(?:pub )?fn )',source.replace('@export_abi\n',''))
+    decls=[]
+    funcs={}
+    for chunk in chunks:
+        pieces=re.split(r'(?m)(?=^(?:record |const |sum ))',chunk)
+        m=re.match(r'(?:pub )?fn (\w+)',pieces[0])
+        if m: funcs[m[1]]=pieces.pop(0)
+        decls.extend(pieces)
+    live=set()
+    todo=[root]
+    while todo:
+        name=todo.pop()
+        if name in live: continue
+        live.add(name)
+        todo.extend(n for n in re.findall(r'\b(\w+)\(',funcs[name]) if n in funcs)
+    return '\n'.join(decls+[v for k,v in funcs.items() if k in live])
+
+def joined():
+    # The frozen base files keep their original import for native builds.
+    # Both targets use one join because readers cross record boundaries.
+    src='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    return re.sub(r'(?m)^from "fields.lsrk" import base_Decimal, base_Width$', '', src).replace('pub record ', 'record ')
+
 def main():
-    body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    controls()
+    body=joined()
+    evidence['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
     src=s/'gr.lsrk'
+    evidence['audit']={'production':scan(body)}
     src.write_text(body)
     verified={}
     for arch in ('native64','wasm32'):
@@ -82,26 +118,22 @@ def main():
     evidence['rungs'][1]=verified
     print(verified,flush=True)
     run(laser,'build',src,'--lean','--release','--emit-abi',s/'abi','--static-lib',s/'libgr.a')
-    keeper=Path("keeper.lsrk").read_text()
-    owner=s/'pins.lsrk'
-    owner.write_text(Path('types.lsrk').read_text()+keeper+Path('owner.lsrk').read_text())
-    info=json.loads(run(laser,'verify',owner,'--lean','--json'))
-    approved=info['lean_approved_sites']
-    verified['owner']=dict(approved=approved,residual=info['lean_total_sites']-approved)
-    run(laser,'build',owner,'--owner','GrKeeper','--lean','--release','--emit-abi',s/'ka','--static-lib',s/'libpins.a')
+    if "build" in sys.argv: return
     tests=generate()
     if bench: return
     replay=Path('oracle/replay.lsrk').read_text()
     suite=s/'suite.lsrk'
-    portable=body+replay+''.join(v for k,v in tests.items() if k!='pins')
-    body+=keeper
     replay+=Path('oracle/pins.lsrk').read_text()
-    suite.write_text(body+replay+''.join(tests.values()))
+    portable=body+replay+''.join(tests.values())
+    suite.write_text(portable)
+    evidence['audit']['tests']=scan(suite.read_text())
+    evidence['audit']['portable']=scan(portable)
     result=run(laser,'test',suite)
     print(result[-800:],flush=True)
+    assert '3-arm parity test' in result and 'Native -O3 == ASan/UBSan == Pilot' in result
     suite=s/'portable.lsrk'
     suite.write_text(portable)
-    run(laser,'build',suite,'--target=wasm32','--lean','--release','-o',s/'suite.wasm')
+    run(laser,'build',suite,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
     print(wasm)
     killed=[]
@@ -109,21 +141,25 @@ def main():
         family,old,new=line.split('\t')
         assert body.count(old)==1,old
         mutant=s/'mutant.lsrk'
-        seeded=body.replace(old,new).replace(Path("vendor/data/index.lsrk").read_text(),"")
-        mutant.write_text(seeded+replay+tests[family])
+        seeded=reachable(body.replace(old,new)+replay,"gr_check_"+family)
+        mutant.write_text(seeded+tests[family])
         result=run(laser,'test',mutant,negative=True)
-        if 'test_gr_'+family not in result:
+        if 'FAIL test_gr_'+family not in result:
             raise RuntimeError(result[-1000:])
         killed.append(line)
+        log[-1]['rejected']=line
     evidence['rungs'][2]=dict(vectors=sum(evidence['vectors'].values()),mutants=killed,wasm=wasm.strip(),
                               tests=sum(t.count('pub fn test_') for t in tests.values()))
     print('mutations refused',len(killed),flush=True)
-    if 'slice' not in sys.argv:
+    if "slice" not in sys.argv:
         from adapter.run import integrate
         integrate(s,r,run,evidence)
+        evidence['rungs'][3]=dict(status='partial', integrated=evidence.pop('integrated'),
+            bypassed=['keeper directory and slot manager','refusal declaration and development renderer'],
+            adapter='oracle/adapter/replace.py and keeper.rs',crate_complete=False)
 try:
     main()
     evidence['passed']=True
 finally:
-    if not bench:
+    if not bench and "build" not in sys.argv:
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

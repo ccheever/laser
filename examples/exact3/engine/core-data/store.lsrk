@@ -1,0 +1,141 @@
+// Names reference an immutable counted plan blob. The image owns the
+// key, wire value and both validator strings in a byte arena. Replacing
+// a span invalidates no other entry. Drop the arena with its index.
+fn cd_span_eq(bytes: Arena[u8], span: CdSpan, text: Slice[u8]) -> bool:
+	if span.len!=text.len: return false
+	for i in 0..<text.len:
+		if bytes.at(span.at+i)!=text[i]: return false
+	return true
+
+fn cd_store_copy(edit bytes: Arena[u8], text: Slice[u8]) -> CdSpan:
+	let start=bytes.len
+	for i in 0..<text.len:
+		if not bytes.push(text[i]): return CdSpan(at: 0, len: CD_NONE)
+	return CdSpan(at: start, len: text.len)
+
+fn cd_store_trim(edit bytes: Arena[u8], size: u32) -> bool:
+	while bytes.len>size: bytes.pop()
+	return false
+
+fn cd_name_order(names: Slice[u8], a, b: u32) -> i32:
+	let x=names.tail(a+4)
+	let y=names.tail(b+4)
+	return base_compare(a: x.take(names.read_u32_le(a)), b: y.take(names.read_u32_le(b)))
+
+fn cd_store_find(entries: Arena[CdEntry], names: Slice[u8], name: u32) -> u32:
+	var lo: u32=0
+	var hi=entries.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=entries.at(mid)
+		if cd_name_order(names:, a: row.name, b: name)<0:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+fn cd_entry_by_key(entries: Arena[CdEntry], bytes: Arena[u8], names: Slice[u8], name: u32, key: Slice[u8]) -> u32:
+	let i=cd_store_find(entries:, names:, name:)
+	if i>=entries.len: return CD_NONE
+	let row=entries.at(i)
+	if cd_name_order(names:, a: row.name, b: name)!=0: return CD_NONE
+	if not cd_span_eq(bytes:, span: row.key, text: key): return CD_NONE
+	return i
+
+fn cd_store_record(edit entries: Arena[CdEntry], edit bytes: Arena[u8], names: Slice[u8], resources: Slice[u32], index: u32, account: bool, key, value, etag, modified: Slice[u8]) -> bool:
+	if not cd_declared(resources:, r: index) or key.len!=32: return false
+	if (resources[index*4+2]&8)!=0 and not account: return false
+	if as_u64(value.len)>CD_KEPT_ENTRY_BYTES: return false
+	let name=resources[index*4]
+	let i=cd_store_find(entries:, names:, name:)
+	let a=cd_valid_validator(etag)
+	let b=cd_valid_validator(modified)
+	let t=etag.tail(as_u32(a>>32))
+	let e=t.take(as_u32(a)-as_u32(a>>32))
+	let u=modified.tail(as_u32(b>>32))
+	let m=u.take(as_u32(b)-as_u32(b>>32))
+	var replace=false
+	if i<entries.len:
+		let old=entries.at(i)
+		replace=cd_name_order(names:, a: old.name, b: name)==0
+		if replace and cd_span_eq(bytes:, span: old.key, text: key) and cd_span_eq(bytes:, span: old.value, text: value) and cd_span_eq(bytes:, span: old.etag, text: e) and cd_span_eq(bytes:, span: old.modified, text: m): return false
+	let mark=bytes.len
+	let k=cd_store_copy(edit bytes:, text: key)
+	let v=cd_store_copy(edit bytes:, text: value)
+	let x=cd_store_copy(edit bytes:, text: e)
+	let y=cd_store_copy(edit bytes:, text: m)
+	if k.len==CD_NONE or v.len==CD_NONE or x.len==CD_NONE or y.len==CD_NONE: return cd_store_trim(edit bytes:, size: mark)
+	let item=CdEntry(name:, key: k, value: v, etag: x, modified: y)
+	if not replace:
+		var end=entries.len
+		if not entries.push(item): return cd_store_trim(edit bytes:, size: mark)
+		while end>i:
+			entries[end]=entries.at(end-1)
+			end-=1
+	entries[i]=item
+	return true
+
+fn cd_update_validators(edit entries: Arena[CdEntry], edit bytes: Arena[u8], names: Slice[u8], name: u32, key, etag, modified: Slice[u8]) -> bool:
+	let i=cd_entry_by_key(entries:, bytes:, names:, name:, key:)
+	if i==CD_NONE: return false
+	let mark=bytes.len
+	var item=entries.at(i)
+	let a=cd_valid_validator(etag)
+	let b=cd_valid_validator(modified)
+	if a!=0:
+		let t=etag.tail(as_u32(a>>32))
+		let e=t.take(as_u32(a)-as_u32(a>>32))
+		if not cd_span_eq(bytes:, span: item.etag, text: e): item.etag=cd_store_copy(edit bytes:, text: e)
+	if b!=0:
+		let t=modified.tail(as_u32(b>>32))
+		let m=t.take(as_u32(b)-as_u32(b>>32))
+		if not cd_span_eq(bytes:, span: item.modified, text: m): item.modified=cd_store_copy(edit bytes:, text: m)
+	if item.etag.len==CD_NONE or item.modified.len==CD_NONE: return cd_store_trim(edit bytes:, size: mark)
+	if bytes.len==mark: return false
+	entries[i]=item
+	return true
+
+fn cd_remove_resource(edit entries: Arena[CdEntry], names: Slice[u8], name: u32) -> bool:
+	let i=cd_store_find(entries:, names:, name:)
+	if i>=entries.len: return false
+	let row=entries.at(i)
+	if cd_name_order(names:, a: row.name, b: name)!=0: return false
+	let end=entries.len-1
+	for j in i..<end: entries[j]=entries.at(j+1)
+	entries.pop()
+	return true
+
+fn cd_span_write(bytes: Arena[u8], span: CdSpan, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let n=span.len
+	for i in 0..<n:
+		if not ce_byte(edit dst:, edit w:, b: as_u32(bytes.at(span.at+i))): return false
+	return true
+
+fn cd_store_encode(entries: Arena[CdEntry], bytes: Arena[u8], names, account: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let begin=cd_kept_begin(account:, edit dst:)
+	if begin<2: return 0
+	var w=ce_writer(CD_KEPT_IMAGE_BYTES)
+	w.pos=begin
+	let n=entries.len
+	var count: u32=0
+	for i in 0..<n:
+		let item=entries.at(i)
+		let size=names.read_u32_le(item.name)
+		if size>65535: continue
+		let total=42+size+item.value.len+item.etag.len+item.modified.len
+		if as_u64(w.pos)+as_u64(total)>CD_KEPT_IMAGE_BYTES: continue
+		let t=names.tail(item.name+4)
+		let name=t.take(size)
+		if not cd_short_text(edit dst:, edit w:, text: name): return 0
+		if not cd_span_write(bytes:, span: item.key, edit dst:, edit w:): return 0
+		if not cd_write16(edit dst:, edit w:, n: item.etag.len): return 0
+		if not cd_span_write(bytes:, span: item.etag, edit dst:, edit w:): return 0
+		if not cd_write16(edit dst:, edit w:, n: item.modified.len): return 0
+		if not cd_span_write(bytes:, span: item.modified, edit dst:, edit w:): return 0
+		if not ce_word(edit dst:, edit w:, u: item.value.len): return 0
+		if not cd_span_write(bytes:, span: item.value, edit dst:, edit w:): return 0
+		count+=1
+	dst[begin-2]=as_u8(count)
+	dst[begin-1]=as_u8(count>>8)
+	return w.pos

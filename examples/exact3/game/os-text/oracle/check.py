@@ -24,7 +24,7 @@ if (here/"oracle/audio.py").exists() and sys.platform=="linux":
     audio(target.parent/"alsa")
 
 def clean(s):
-    for a,b in [(laser,"laser"),(str(work),"$OUT"),(str(tree),"$RUST_TREE"),(str(here),"$HERE"),(str(target),"$CARGO_TARGET_DIR")]:
+    for a,b in [(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"),(laser,"laser"),(str(work),"$OUT"),(str(tree),"$RUST_TREE"),(str(here),"$HERE"),(str(target),"$CARGO_TARGET_DIR")]:
         s=s.replace(a,b)
     return s
 
@@ -58,11 +58,24 @@ def build():
     return code
 
 def oracle():
+    test=(game/"os-text/tests/os_glyphs.rs").read_text().split("#[test]")[0]
+    mock=work/"mock.rs"
+    mock.write_text(test[test.index("use exact_game_host"):]+"pub fn bridge()->impl OsTextBridge{MockAndroidBridge::new()}")
+    os.environ["GLYPHS"]=str(mock)
+    src=(game/"os-text/src/wasm_ffi.rs").read_text()
+    packet=work/"packet.rs"
+    packet.write_text("use std::sync::Mutex;"+src[src.index("const INITIAL"):src.index('#[cfg(target_arch',src.index("fn read_packet"))]+"""
+    pub fn probe(a:u32,b:u32)->(u32,u32){
+        let mut calls=0;
+        let result=WebOsTextBridge::new().call_into_scratch(|_|{calls+=1;if calls==1{a}else{b}});
+        (result.map_or(0,|v|v.len() as u32),calls)
+    }""")
+    os.environ["SCRATCH_BRIDGE"]=str(packet)
     names=[package]+cfg["libs"]
     flags=["--release"] if bench else []
     result=run("cargo","build","--message-format=json","--offline","--locked",*flags,*sum((["-p",p] for p in names),[]),cwd=game)
     lib=target/("release" if bench else "debug")
-    dirs={Path(f).parent for line in result.stdout.splitlines() if line.startswith("{")
+    dirs={Path(f).resolve().parent for line in result.stdout.splitlines() if line.startswith("{")
           for f in json.loads(line).get("filenames",[])}
     args=["rustc","--edition=2021"]+["-Ldependency="+str(d) for d in sorted(dirs)]
     for p in names:
@@ -102,16 +115,17 @@ def replay(code):
         sha256=hashlib.sha256(data.encode()).hexdigest())
 
 def cargo_tests(root,pkg):
-    r=run("cargo","test","--offline","--locked","-p",pkg,cwd=root,allow=True)
+    r=run("cargo","test","--no-fail-fast","--offline","--locked","-p",pkg,cwd=root,allow=True)
     counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",r.stdout)
     result=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*counts)]))
     if r.returncode or not counts:
-        result["error"]=clean(r.stdout[-2000:])
+        result["error"]=clean(r.stdout)[-2000:]
     print(pkg,result,flush=True)
     return result
 
 def integrated():
     info["stock"]=cargo_tests(game,package)
+    info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
     if not Path("oracle/adapter/lib.rs").exists(): return
     root=work/"copy"
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))

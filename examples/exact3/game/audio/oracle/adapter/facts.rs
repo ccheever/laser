@@ -7,7 +7,9 @@ fn bits(x: f32) -> u64 {
 impl AudioFacts {
     pub fn from_rendered(rendered: &Rendered) -> Self {
         let mut levels = vec![];
-        if let Some((_, master)) = rendered.levels.iter().find(|(id, _)| *id == BusId::MASTER) {
+        let ids: Vec<u64> = rendered.levels.iter().map(|(id, _)| id.0).collect();
+        let selected = crate::k::ga_master_index(&ids).unwrap();
+        if let Some((_, master)) = rendered.levels.get(selected as usize) {
             for l in master {
                 levels.extend([bits(l.peak), bits(l.rms), l.clipped as u64, l.silent as u64]);
             }
@@ -41,7 +43,7 @@ impl AudioFacts {
             late_commands: w[13] as _,
         }
     }
-    fn verdict(&self, e: &AudioExpect) -> (u32, u64) {
+    pub fn check(&self, e: &AudioExpect) -> Result<(), Vec<String>> {
         let flags = [
             e.no_clipping,
             e.require_audible,
@@ -56,37 +58,48 @@ impl AudioFacts {
             .enumerate()
             .fold(0, |m, (i, b)| m | ((b as u64) << i));
         let (trigger, limit) = e.max_onset_latency.unwrap_or_default();
-        let mut result = [0];
-        let errors = crate::k::ga_check(
-            &[
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                self.clipped_samples,
-                self.silent as u64,
-                bits(self.dc_offset),
-                bits(self.loop_seam_delta),
-                self.first_onset_sample.unwrap_or_default(),
-                self.dropped_voices as u64,
-                self.late_commands as u64,
-                self.first_onset_sample.is_some() as u64,
-            ],
-            &[
-                mask,
-                bits(e.max_loop_seam.unwrap_or_default()),
-                bits(e.max_dc_offset.unwrap_or_default()),
-                e.max_dropped_voices.unwrap_or_default() as u64,
-                e.max_late_commands.unwrap_or_default() as u64,
-                trigger,
-                limit,
-            ],
-            &mut result,
-        )
-        .unwrap();
-        (errors, result[0])
+        let f = [
+            self.rate as u64,
+            self.frame_count as u64,
+            bits(self.duration_seconds),
+            bits(self.peak_linear),
+            bits(self.peak_dbfs),
+            bits(self.rms_linear),
+            bits(self.rms_dbfs),
+            self.clipped_samples,
+            self.silent as u64,
+            bits(self.dc_offset),
+            bits(self.loop_seam_delta),
+            self.first_onset_sample.unwrap_or_default(),
+            self.dropped_voices as u64,
+            self.late_commands as u64,
+            self.first_onset_sample.is_some() as u64,
+        ];
+        let expect = [
+            mask,
+            bits(e.max_loop_seam.unwrap_or_default()),
+            bits(e.max_dc_offset.unwrap_or_default()),
+            e.max_dropped_voices.unwrap_or_default() as u64,
+            e.max_late_commands.unwrap_or_default() as u64,
+            trigger,
+            limit,
+        ];
+        let mut bytes = [0; 2048];
+        let mut spans = [0; 16];
+        let count = crate::k::ga_findings(&f, &expect, &mut bytes, &mut spans).unwrap();
+        match count {
+            0 => Ok(()),
+            u32::MAX => unreachable!("insufficient finding space"),
+            n => Err(spans
+                .chunks_exact(2)
+                .take(n as _)
+                .map(|span| {
+                    let off = span[0] as usize;
+                    std::str::from_utf8(&bytes[off..][..span[1] as usize])
+                        .unwrap()
+                        .to_owned()
+                })
+                .collect()),
+        }
     }
 }

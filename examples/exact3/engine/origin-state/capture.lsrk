@@ -1,0 +1,209 @@
+// A registered site has action, offset, operation, pending, result,
+// optional places and the action name. The two marker slices are built
+// together so their indices cannot drift.
+fn os_site(edit h:Arena[u32], site:u32) -> unit:
+	let sites=h[OS_SITES]
+	let _=os_add(edit h:,v:sites,x:site)
+
+fn os_markers(edit h:Arena[u32], action:u32) -> u32:
+	let sites=h[OS_SITES]
+	let n=h[sites]
+	let v=os_vec(edit h:,tag:0)
+	for i in 0..<n:
+		let site=h[h[sites+1]+i]
+		if h[site]==action:
+			let offset=h[site+1]
+			let _=os_add(edit h:,v:,x:offset)
+			let _=os_add(edit h:,v:,x:i)
+	return v
+
+fn os_extra(h:Arena[u32], finish:bool) -> u32:
+	let next=os_at(h:,v:h[OS_REPLAY],i:h[OS_CURSOR])
+	if next==0: return 0
+	if finish or os_load(h:,p:next)==os_load(h:,p:OS_EVAL): return next
+	return 0
+
+fn os_draw(edit h:Arena[u32], index,live:u32) -> u32:
+	let turn=os_load(h:,p:OS_EVAL)
+	var bytes=live
+	if h[OS_REPLAY]!=0:
+		let next=os_at(h:,v:h[OS_REPLAY],i:h[OS_CURSOR])
+		var code:u32=0
+		var arg:u32=0
+		if next==0 or os_load(h:,p:next)!=turn:
+			code=21
+		else if h[next+2]!=index:
+			code=24
+			arg=h[next+2]
+		else if h[h[next+3]]!=16:
+			code=23
+			arg=h[h[next+3]]
+		if code!=0:
+			let err=os_pack(edit h:,a:code,b:index,c:arg,d:0)
+			let stamp=os_head(edit h:,seq:turn,op:err)
+			h[OS_REFUSAL]=stamp
+			return code
+		bytes=h[next+3]
+		h[OS_CURSOR]+=1
+	else if live==0:
+		return 100
+	let item=os_pack(edit h:,a:as_u32(turn),b:as_u32(turn>>32),c:index,d:bytes)
+	let log=h[OS_DRAWS]
+	let _=os_add(edit h:,v:log,x:item)
+	let digits=b"0123456789abcdef"
+	let key=os_vec(edit h:,tag:3)
+	for i in 0..<16:
+		let b=h[h[bytes+1]+i]
+		let _=os_add(edit h:,v:key,x:as_u32(digits[b>>4]))
+		let _=os_add(edit h:,v:key,x:as_u32(digits[b&15]))
+	h[h[OS_JOB]+6]=key
+	return 0
+
+// Stage = steps, named, unnamed, refusal, run, stamped. Current job
+// also carries made key, field kinds and the pre-turn overrides.
+fn os_stage(edit h:Arena[u32]) -> u32:
+	let p=os_alloc(edit h:,n:9)
+	for i in 0..<3:
+		let v=os_vec(edit h:,tag:0)
+		h[p+i]=v
+	return p
+
+fn os_capture(edit h:Arena[u32], kinds:u32, stamped:bool) -> u32:
+	let turn=os_load(h:,p:OS_EVAL)+1
+	let _=os_store(edit h:,p:OS_EVAL,x:turn)
+	let p=os_stage(edit h:)
+	h[OS_JOB]=p
+	h[p+5]=os_bit(stamped and h[OS_ORDER]!=OS_NONE)
+	h[p+7]=kinds
+	let overrides=os_vec(edit h:,tag:0)
+	let kept=h[OS_KEPT]
+	if kept!=0:
+		let names=h[kept+1]
+		let n=h[names]
+		for i in 0..<n:
+			let entry=h[h[names+1]+i]
+			for j in 0..<2:
+				let slot=h[entry+j]
+				let val=h[entry+j+2]
+				let _=os_write(edit h:,v:overrides,slot:,val:)
+	h[p+8]=overrides
+	return overrides
+
+fn os_reach(edit h:Arena[u32], index,live:u32) -> u32:
+	let p=h[OS_JOB]
+	let site=os_at(h:,v:h[OS_SITES],i:index)
+	h[p+6]=0
+	if h[site+2]==1:
+		let error=os_draw(edit h:,index:,live:)
+		if error!=0: return error
+	let before=h[h[h[OS_KEPT]]]+h[h[h[OS_STAGED]]]
+	if before+h[h[p]]>=OS_MAX_POINTS: return 25
+	if h[site+2]==3 and h[site+5]==0: return 26
+	return 0
+
+fn os_check_field(h:Arena[u32], val,kind,fix:u32) -> u32:
+	if os_tag(h:,a:val)!=kind or kind==0 or kind>3: return fix
+	if kind==1 and not os_finite(os_load(h:,p:val)): return 29
+	return 0
+
+fn os_places(h:Arena[u32],places,n,count:u32) -> u32:
+	for i in 0..<n:
+		if h[h[places+1]+i]>=count: return 31
+	for i in 0..<n:
+		if h[h[places+1]+i]==h[OS_KEY]: return 32
+	for i in 0..<n:
+		if i>0 and h[h[places+1]+i-1]>=h[h[places+1]+i]: return 33
+	return 0
+
+fn os_point(edit h:Arena[u32], site,value:u32) -> u32:
+	let p=h[OS_JOB]
+	let kinds=h[p+7]
+	let count=h[kinds]
+	let kind=h[site+2]
+	let made=h[p+6]
+	var data:u32=0
+	var key=value
+	if kind==4:
+		if os_tag(h:,a:value)!=3: return 35
+	else if kind==3:
+		let places=h[site+5]
+		let n=h[places]
+		if os_tag(h:,a:value)!=4 or h[value]==0: return 28
+		key=h[h[value+1]]
+		if os_tag(h:,a:key)!=3: return 30
+		if h[value]-1!=n: return 28
+		let invalid=os_places(h:,places:,n:,count:)
+		if invalid!=0: return invalid
+		data=os_vec(edit h:,tag:0)
+		for i in 0..<n:
+			let at=h[h[places+1]+i]
+			let val=h[h[value+1]+i+1]
+			let error=os_check_field(h:,val:,kind:h[h[kinds+1]+at],fix:34)
+			if error!=0: return error
+			let _=os_add(edit h:,v:data,x:at)
+			let _=os_add(edit h:,v:data,x:val)
+	else:
+		if os_tag(h:,a:value)!=4 or h[value]+os_bit(kind==1)!=count: return 27
+		if kind==1 and h[OS_KEY]>h[value]: return 27
+		data=os_vec(edit h:,tag:4)
+		var j:u32=0
+		for i in 0..<count:
+			var val=made
+			if kind!=1 or i!=h[OS_KEY]:
+				val=h[h[value+1]+j]
+				j+=1
+			let error=os_check_field(h:,val:,kind:h[h[kinds+1]+i],fix:27)
+			if error!=0: return error
+			let _=os_add(edit h:,v:data,x:val)
+		key=os_key(h:,row:data)
+	let s=os_step(edit h:,kind:,key:,data:)
+	let steps=h[p]
+	let _=os_add(edit h:,v:steps,x:s)
+	return 0
+
+fn os_accept(edit h:Arena[u32], index,value,old_pending,old_result:u32, binds:bool) -> u32:
+	let site=os_at(h:,v:h[OS_SITES],i:index)
+	let p=h[OS_JOB]
+	if binds and h[p+6]!=0: h[72]+=1
+	let err=os_point(edit h:,site:,value:)
+	if not binds: h[p+6]=0
+	if err!=0: return err
+	let pending=h[site+3]
+	let result=h[site+4]
+	let named=h[p+1]
+	if result!=OS_NONE and pending!=OS_NONE:
+		if os_lookup(h:,v:named,key:result,off:1)==OS_NONE:
+			let entry=os_pack(edit h:,a:pending,b:result,c:old_pending,d:old_result)
+			let _=os_add(edit h:,v:named,x:entry)
+	else if h[p+5]!=0:
+		let unnamed=h[p+2]
+		let _=os_add(edit h:,v:unnamed,x:site)
+	return 0
+
+fn os_next_up(bits:u64) -> u64:
+	if (bits&0x7fffffffffffffff)==0: return 1
+	if (bits>>63)!=0: return bits-1
+	if bits==0x7ff0000000000000: return bits
+	return bits+1
+
+fn os_stamp(edit h:Arena[u32], steps,rows,n,field:u32, floor:u64) -> u32:
+	var high=floor
+	for i in 0..<n:
+		h[73]+=1
+		let row=h[h[rows+1]+i]
+		let val=os_load(h:,p:h[h[row+1]+field])
+		if f64_from_bits(val)>f64_from_bits(high): high=val
+	let count=h[steps]
+	for i in 0..<count:
+		h[74]+=1
+		let s=h[h[steps+1]+i]
+		let row=h[s+2]
+		let at=h[row+1]+field
+		let x=os_load(h:,p:h[at])
+		let y=os_next_up(high)
+		high=x
+		if f64_from_bits(x)<f64_from_bits(y) or f64_from_bits(x)!=f64_from_bits(x): high=y
+		let val=os_number(edit h:,bits:high)
+		h[at]=val
+		if not os_finite(high): return 36
+	return 0

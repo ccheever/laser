@@ -1,0 +1,58 @@
+// First factory invocation happens at construction. A refused construction
+// publishes no dispatcher. A later replacement counts only on success.
+fn ja_init() -> JaDispatcher:
+	return JaDispatcher(phase: 0, present: true, replacements: 0, fault: 0, retired: false, crossings: 0, draws: 0)
+
+// Resume at exactly the effect requested. 1 probe before dispatch,
+// 2 drop and create, 3 call bytes, 4 probe after a non-retiring error.
+// 5 publishes the record, 6 drops before publication. 0 rejects misuse.
+fn ja_step(edit s: JaDispatcher, event: u32, args: Slice[u8], fault: u32, dead: bool, draws: u64, crossings: u32) -> u32:
+	if s.phase!=event or fault>9: return 0
+	if event==0:
+		s.fault=0
+		s.retired=false
+		s.draws=0
+		s.crossings=0
+		if args.len==0 or args[0]!=6:
+			s.fault=9
+			return 5
+		s.phase=1
+		if not s.present: s.phase=2
+		return s.phase
+	if event==1:
+		s.phase=3
+		if dead:
+			s.present=false
+			s.phase=2
+		return s.phase
+	if event==2:
+		if fault!=0:
+			s.fault=fault
+			s.retired=true
+			s.phase=0
+			return 5
+		s.replacements+=1
+		s.present=true
+		s.phase=3
+		return 3
+	if event==3:
+		s.fault=fault
+		if fault==0:
+			s.draws=draws
+			s.crossings=crossings
+			s.phase=0
+			return 5
+		if fault!=9: s.crossings=1
+		if not ja_retires(fault):
+			s.phase=4
+			return 4
+	s.phase=0
+	if event==3 or dead:
+		s.retired=true
+		s.present=false
+		return 6
+	return 5
+
+fn ja_live(s: JaDispatcher, reported: u64) -> u64:
+	if not s.present: return 0
+	return reported

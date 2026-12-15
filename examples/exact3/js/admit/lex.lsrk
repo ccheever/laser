@@ -105,15 +105,18 @@ fn ja_comment(s: Slice[u8], edit cur: JaCursor, block: bool) -> bool:
     else: cur.pos=i+1
   return not block
 
-// Each input byte accounts for at most two tokens (including empty
-// chunks). Stack cells use separate columns in the same reservation.
+// Reserve by actual token count once the initial loan fills. Lexical
+// stacks use the spare columns of rows already reserved for their openers.
+// JA_BAD asks the caller for more rows without publishing a lexical error.
 fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Slice[u32]) -> u32:
   facets no_gc, fuel
+  let capacity=t.len/JA_STRIDE
   var templates: u32=0
   var parens: u32=0
   var chunk=false
   while cur.pos<s.len or chunk:
     if chunk:
+      if cur.count+2>capacity: return JA_BAD
       chunk=false
       let err=ja_literal(s:,edit cur:,edit buf:,edit t:,quote:96)
       if err!=0: return err
@@ -137,6 +140,7 @@ fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Sl
       if not ja_comment(s:,edit cur:,block:d==42):
         return ja_error(edit t:,code:6,line:,start:i,end:s.len)
       continue
+    if cur.count>=capacity: return JA_BAD
     // Pilot clones a whole slice at a call. Keep the unbounded
     // punctuation walk local even for the 20,000-level matrix case.
     var prev=JA_EOF
@@ -203,6 +207,7 @@ fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Sl
     cur.count=cur.count+1
   if templates!=0: return ja_error(edit t:,code:26,line:cur.line,start:s.len,end:s.len)
   let n=cur.count
+  if n+4>capacity: return JA_BAD
   for pad in 0..<4:
     let snapshot=cur
     let stop=ja_token(edit t:,k:JA_EOF,line:snapshot.line,start:s.len,lo:snapshot.used,edit cur:)

@@ -67,8 +67,8 @@ impl BlobBuilder {
 }
 
 pub struct PostcardBlobProvider {
-    bytes: Vec<u8>,
-    index: Vec<u32>,
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) index: Vec<u32>,
 }
 impl PostcardBlobProvider {
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, String> {
@@ -105,8 +105,10 @@ impl PostcardBlobProvider {
         assert!(intl_breakdown(&self.bytes, &self.index, &mut seen, &mut rows).unwrap());
         rows.chunks_exact(2)
             .map(|r| {
+                let mut hex = [0; 8];
+                assert_eq!(intl_hash_text((r[0] >> 32) as u32, &mut hex).unwrap(), 8);
                 (
-                    format!("{:08x}", r[0] >> 32),
+                    String::from_utf8(hex.into()).unwrap(),
                     r[0] as u32 as usize,
                     r[1] as usize,
                 )
@@ -121,7 +123,7 @@ impl DynamicDataProvider<BufferMarker> for PostcardBlobProvider {
         req: DataRequest,
     ) -> Result<DataResponse<BufferMarker>, DataError> {
         let mut m = [0; 4];
-        let mut resolved=[0;64];
+        let mut resolved = [0; 64];
         match intl_load(
             &self.bytes,
             &self.index,
@@ -141,9 +143,9 @@ impl DynamicDataProvider<BufferMarker> for PostcardBlobProvider {
             status => panic!("ABI status {status}"),
         }
         let mut metadata = DataResponseMetadata::default();
-        if resolved[0]!=0 {
-            let tag=std::ffi::CStr::from_bytes_until_nul(&resolved).unwrap();
-            metadata.locale=Some(tag.to_str().unwrap().parse().unwrap());
+        if resolved[0] != 0 {
+            let tag = std::ffi::CStr::from_bytes_until_nul(&resolved).unwrap();
+            metadata.locale = Some(tag.to_str().unwrap().parse().unwrap());
         }
         metadata.buffer_format = Some(BufferFormat::Postcard1);
         metadata.checksum = (m[2] & 1 != 0).then_some(m[3]);

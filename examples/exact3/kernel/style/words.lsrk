@@ -1,3 +1,5 @@
+from "base_text.lsrk" import base_scalar, base_whitespace
+
 // Rust split_ascii_whitespace and the CSS whitespace set exclude VT.
 pub fn ks_space(c: u8) -> bool:
 	return c==32 or c==9 or c==10 or c==12 or c==13
@@ -17,25 +19,7 @@ pub fn ks_trim_start(text: Slice[u8], at: u32) -> u32:
 	facets no_gc, fuel
 	var p=at
 	while p<text.len:
-		let a=text[p]
-		if ks_space(a) or a==11:
-			p+=1
-			continue
-		if text.len-p<2: break
-		let b=text[p+1]
-		if a==194 and (b==133 or b==160):
-			p+=2
-			continue
-		if text.len-p<3: break
-		let c=text[p+2]
-		if a==225 and b==154 and c==128:
-			p+=3
-		else if a==226 and b==128 and ((c>=128 and c<=138) or c==168 or c==169 or c==175):
-			p+=3
-		else if a==226 and b==129 and c==159:
-			p+=3
-		else if a==227 and b==128 and c==128:
-			p+=3
-		else:
-			break
+		let step=base_scalar(s: text, at: p)
+		if not base_whitespace(as_u32(step)): break
+		p=as_u32(step>>32)
 	return p

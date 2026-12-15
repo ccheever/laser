@@ -13,3 +13,13 @@ facts.lsrk
 command.lsrk
 wire.lsrk
 sound.lsrk
+voice.lsrk
+clock.lsrk
+admit.lsrk
+mixer.lsrk
+world.lsrk
+vendor/core/types.lsrk
+vendor/core/delivery/kinds.lsrk
+vendor/core/pose/math.lsrk
+vendor/core/pose/pose.lsrk
+refusal.lsrk

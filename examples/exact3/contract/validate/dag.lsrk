@@ -1,0 +1,173 @@
+// Handles point at immutable nodes. Word 4 of a node carries its public ID.
+// The cons chain is also the insertion log for the borrowed Rust node view.
+fn vl_new(edit h: Slice[u32],sharing: u32) -> u32:
+	facets no_gc, fuel
+	h[4]=sharing
+	h[5]=0
+	h[6]=0
+	h[7]=0
+	h[8]=vl_alloc(edit h:, n: 257)
+	return 0
+
+fn vl_node(h: Slice[u32],id: u32) -> u32:
+	facets no_gc, fuel
+	var p=h[6]
+	while p!=0:
+		if h[p+4]==id: return p
+		p=h[p+6]
+	return 0
+
+// Shared nodes can contain a NodeId before the corresponding node exists.
+// Compare public IDs so a subsequent insertion can resolve that reference.
+fn vl_same_ids(h: Slice[u32],a,b: u32) -> bool:
+	facets no_gc, fuel
+	let n=h[a]
+	if n!=h[b]: return false
+	for i in 0..<n:
+		if h[h[a+1+i]+4]!=h[h[b+1+i]+4]: return false
+	return true
+
+fn vl_mk(edit h: Slice[u32],tag,x,y,args: u32) -> u32:
+	facets no_gc, fuel
+	if h[2]!=0: return 0
+	var hash=tag
+	if tag==1:
+		let limit21=h[x]
+		for i in 0..<limit21:
+			hash=hash*%31+%h[x+1+i]
+	else:
+		hash=hash*%31+%x
+	hash=hash*%31+%y
+	var weight: u32=1
+	let limit27=h[args]
+	for i in 0..<limit27:
+		let child=h[args+1+i]
+		hash=hash*%31+%h[child+4]
+		if weight<1000000: weight+=h[child+5]
+	let bucket=h[8]+hash%257
+	if h[4]!=0:
+		var p=h[bucket]
+		while p!=0:
+			if h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args):
+				if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
+			p=h[p+7]
+		weight=1
+	if weight>1000000: weight=1000000
+	let a=vl_alloc(edit h:, n: 8)
+	if h[2]!=0: return 0
+	h[a]=tag
+	h[a+1]=x
+	h[a+2]=y
+	h[a+3]=args
+	h[a+4]=h[7]
+	h[a+5]=weight
+	h[a+6]=h[6]
+	if h[4]!=0:
+		h[a+7]=h[bucket]
+		h[bucket]=a
+	h[6]=a
+	h[7]+=1
+	h[5]+=weight
+	if h[4]==0 and h[5]>10000000: h[5]=10000000
+	return a
+
+fn vl_leaf(edit h: Slice[u32],tag,x: u32) -> u32:
+	facets no_gc, fuel
+	return vl_mk(edit h:, tag:, x:, y: 0, args: 0)
+
+fn vl_op(edit h: Slice[u32],tag,x,a,b,c: u32) -> u32:
+	facets no_gc, fuel
+	let args=vl_alloc(edit h:, n: 4)
+	h[args]=1
+	h[args+1]=a
+	if b!=0:
+		h[args]=2
+		h[args+2]=b
+	if c!=0:
+		h[args]=3
+		h[args+3]=c
+	return vl_mk(edit h:, tag:, x:, y: 0, args:)
+
+fn vl_ternary(edit h: Slice[u32],c,a,b: u32) -> u32:
+	facets no_gc, fuel
+	if a==b: return a
+	if h[c]==2:
+		if h[c+1]!=0: return a
+		return b
+	return vl_op(edit h:, tag: 13, x: 0, a: c, b: a, c: b)
+
+fn vl_and(edit h: Slice[u32],a,b: u32) -> u32:
+	facets no_gc, fuel
+	let f=vl_leaf(edit h:, tag: 2, x: 0)
+	if h[a]==2 and h[a+1]!=0: return b
+	if h[b]==2 and h[b+1]!=0: return a
+	if h[a]==2 or h[b]==2: return f
+	return vl_ternary(edit h:, c: a, a: b, b: f)
+
+fn vl_not(edit h: Slice[u32],a: u32) -> u32:
+	facets no_gc, fuel
+	if h[a]==2: return vl_leaf(edit h:, tag: 2, x: 1-h[a+1])
+	return vl_op(edit h:, tag: 10, x: 1, a:, b: 0, c: 0)
+
+// Persistent ordered map. Copy the prefix, sharing the unchanged suffix.
+fn vl_get(h: Slice[u32],rows,key: u32) -> u32:
+	facets no_gc, fuel
+	var a=rows
+	while a!=0:
+		if h[a]==key: return h[a+1]
+		a=h[a+2]
+	return 0
+
+fn vl_set(edit h: Slice[u32],rows,key,value: u32) -> u32:
+	facets no_gc, fuel
+	var a=rows
+	let head=h[1]
+	var tail: u32=0
+	while a!=0 and h[a]<key:
+		let b=vl_clone(edit h:, a:, n: 3)
+		if h[2]!=0: return 0
+		if tail!=0: h[tail+2]=b
+		tail=b
+		a=h[a+2]
+	if a!=0 and h[a]==key: a=h[a+2]
+	let b=vl_alloc(edit h:, n: 3)
+	if tail!=0: h[tail+2]=b
+	h[b]=key
+	h[b+1]=value
+	h[b+2]=a
+	return head
+
+fn vl_read(edit h: Slice[u32],rows,base,key: u32) -> u32:
+	facets no_gc, fuel
+	let a=vl_get(h:, rows:, key:)
+	if a!=0: return a
+	let b=vl_get(h:, rows: base, key:)
+	if b!=0: return b
+	return vl_leaf(edit h:, tag: 5, x: key)
+
+fn vl_merge(edit h: Slice[u32],cond,base,yes,no: u32) -> u32:
+	facets no_gc, fuel
+	var merged=base
+	for pass in 0..<2:
+		var a=yes
+		if pass==1: a=no
+		while a!=0 and h[2]==0:
+			let key=h[a]
+			let l=vl_read(edit h:, rows: yes, base:, key:)
+			let r=vl_read(edit h:, rows: no, base:, key:)
+			let v=vl_ternary(edit h:, c: cond, a: l, b: r)
+			merged=vl_set(edit h:, rows: merged, key:, value: v)
+			a=h[a+2]
+	return merged
+
+// Effects accumulate in reverse order during both traversals.
+fn vl_effect(edit h: Slice[u32],pc,tag,id,name,args: u32) -> u32:
+	facets no_gc, fuel
+	let a=vl_alloc(edit h:, n: 5)
+	h[a]=pc
+	h[a+1]=tag
+	h[a+2]=id
+	h[a+3]=name
+	h[a+4]=args
+	h[9]=vl_pair(edit h:, a:, b: h[9])
+	return a

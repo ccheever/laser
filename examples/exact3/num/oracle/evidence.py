@@ -8,8 +8,8 @@ import platform
 import re
 import subprocess
 
-root = Path(os.environ["LANE_ROOT"])
-d = root / "scratch"
+root = Path(os.environ["RUST_TREE"])
+d = Path(os.environ["d"])
 
 
 def read(name):
@@ -21,12 +21,27 @@ def sha(path):
 
 
 def counts(log):
-    tests = re.findall(r"test result: ok. (\d+) passed; 0 failed; 0 ignored;", (d / log).read_text())
-    return [int(n) for n in tests if int(n)]
+    tests = {}
+    for section in (d/log).read_text().split("Running ")[1:]:
+        title = section.splitlines()[0]
+        if title.startswith("unittests"):
+            name = re.search(r"\b(exact_num|exact_color)-[a-f0-9]+", title)[1].replace("_", "-")
+        else:
+            name = Path(title.split()[0]).stem
+        found = re.search(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out", section)
+        assert found and name not in tests, title
+        passed, failed, ignored, filtered = map(int, found.groups())
+        assert not (failed or ignored or filtered), title
+        tests[name] = dict(passed=passed, failed=failed, ignored=ignored)
+    return tests
 
 
-assert counts("reference.log") == [17]
-assert counts("adapter.log") == [22, 17]
+stock, adapter = counts("reference.log"), counts("adapter.log")
+for name, floor in [("exact-num", 17), ("custom", 7), ("color_edges", 2)]:
+    assert stock[name] == adapter[name] and stock[name]["passed"] >= floor
+assert adapter["exact-color"]["passed"] >= 22 and adapter["limits"]["passed"] >= 1
+sensitivity = (d/"sensitivity.log").read_text().splitlines()
+assert sensitivity == ["fast-window decimal_window refused", "digit-loop seventeen_digits refused"]
 lib = read("build.json")
 assert lib["ok"] and lib["verification_mode"] == "lean4"
 proof = {}
@@ -40,38 +55,64 @@ batches = read("batches.json")
 assert batches["sha256"] == sha(d/"cases.bin")
 assert batches["vectors"] == 1837619
 assert batches["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
-assert "1837619 Rust vectors harvested" in (d/"harvest.log").read_text()
-direct = (d/"tests.lsrk").read_text().count("pub fn test_num_")
+harvested = int(re.search(r"(\d+) Rust vectors harvested", (d/"harvest.log").read_text())[1])
+assert harvested == batches["vectors"]
+direct = read("literals.json")["passed"] - (d/"extra.lsrk").read_text().count("pub fn test_num_oracle_")
+assert direct == (d/"direct.lsrk").read_text().count("pub fn test_num_") >= 34
 extra = (d/"extra.lsrk").read_text().count("pub fn test_num_oracle_")
 literal = read("literals.json")
-assert literal["ok"] and literal["passed"] == direct+extra and extra == 84
+assert literal["ok"] and literal["passed"] == direct+extra and extra >= 99
 assert literal["arms"] == batches["arms"]
 refused = (d/"refused.log").read_text().splitlines()
-assert len(refused) >= 36 and all("FAIL test_num_" in row for row in refused)
+assert len(refused) >= 60 and all("FAIL test_num_" in row or "refused binary case" in row for row in refused)
+assert len({row.split()[0] for row in refused}) == len(refused)
+# The exploratory run is archived. Every non-equivalent survivor and
+# timeout must now have a live failing test, including all second-round seeds.
+with open("oracle/kmutate.tsv") as f:
+    sweep = list(csv.DictReader(f, delimiter="\t"))
+with open("mutation-survivors.tsv") as f:
+    equivalent = list(csv.DictReader(f, delimiter="\t"))
+assert all(r["result"] in {"SURVIVED", "refused", "timeout"} for r in sweep)
+outcomes = {key: sum(r["result"] == key for r in sweep) for key in ("SURVIVED", "refused", "timeout")}
+retested = sum(row.startswith("sweep-") for row in refused)
+assert retested + len(equivalent) == outcomes["SURVIVED"] + outcomes["timeout"]
+assert len(refused) == 60 + retested
+for key in ["reject-fields", "segment-origin", "segment-refusal-cursor", "css-sign-reset", "percent-multiply"]:
+    assert any(row.startswith(key+" ") and "FAIL test_num_" in row for row in refused)
+runs = []
 for log in ["normal.log", "all-checks.log"]:
     result = (d/log).read_text()
-    for message in [f"{direct}/{direct} passed", f"{batches['vectors']} K oracle records passed",
-                    f"wasm32 passed {direct} tests and {batches['vectors']} K oracle records",
-                    "standalone wasm32 matched 20000 Node strings",
-                    "20000 CSS tuples and 20000 basis points passed", "801005 civil dates and 19 names passed",
-                    "30000 template writes and 131072 UTF-8 checks passed"]:
-        assert message in result, message
+    assert f"{direct}/{direct} passed" in result
+    native = int(re.search(r"^(\d+) K oracle records passed", result, re.M)[1])
+    wasm_tests, wasm = map(int, re.search(r"wasm32 passed (\d+) tests and (\d+) K oracle records", result).groups())
+    strings = int(re.search(r"standalone wasm32 matched (\d+) Node strings", result)[1])
+    more = {k: int(n) for k, n in re.findall(r"(\w+)=(\d+)", re.search(r"^native_counts .*", result, re.M)[0])}
+    assert native == wasm == harvested and wasm_tests == direct and strings >= 20000
+    for k, minimum in dict(css_tuples=20000, basis_points=20000, dates=801005,
+                           names=19, debug=80, template_writes=30000, utf8=131072).items():
+        assert more[k] >= minimum
+    runs.append((native, more, strings))
+assert runs[0] == runs[1]
 normal = read("normal-build.json")
 forced = read("replay-build.json")
 assert forced["checks_elided"] == 0 and forced["checks_emitted"] == normal["checks_elided"]+normal["checks_emitted"]
 rows = list(csv.DictReader(Path("coverage.csv").open()))
 assert len(rows) == 8 and sum(int(row["rust_lines"]) for row in rows) == 2175
 for row in rows:
-    assert len((root/"rust"/row["rust_path"]).read_text().split("\n")) == int(row["rust_lines"])
+    assert len((root/row["rust_path"]).read_text().split("\n")) == int(row["rust_lines"])
     assert all(Path(k).is_file() for k in row["k_paths"].split())
     assert int(row["rung"]) <= 3
 
+source_hashes = {row["rust_path"]: sha(root/row["rust_path"]) for row in rows}
+source_hashes["color/src/lib.rs"] = sha(root/"color/src/lib.rs")
 evidence = {
     "crate": "exact-num",
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "laser_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+    "rust_pin": os.getenv("EXACT3_PIN"),
+    "laser_pin": os.getenv("K_PIN"),
+    "pin_source": "EXACT3_PIN and K_PIN as supplied, null if absent",
+    "source_sha256": source_hashes,
     "host": platform.platform(),
-    "rustc": subprocess.check_output(["rustc", "-V"], cwd=root/"rust", text=True).strip(),
+    "rustc": subprocess.check_output(["rustc", "-V"], cwd=root, text=True).strip(),
     "laser_sha256": sha(Path(os.environ["LASER"])),
     "library_sha256": sha(d/"num.lsrk"),
     "command": "./check.sh",
@@ -88,24 +129,34 @@ evidence = {
             "commands": ["bash oracle/stock.sh", "bash oracle/harvest.sh",
                          "laser test literals.lsrk --target=native64 --json", "python3 oracle/batches.py",
                          "python3 oracle/mutate.py", "bash oracle/build.sh", "bash oracle/build.sh --force-all-checks"],
-            "rust_tests": 17,
+            "rust_tests": stock["exact-num"]["passed"],
+            "reference": stock,
             "three_arm_binary": batches,
             "three_arm_literal_vectors": extra,
             "literal_sha256": sha(d/"extra.lsrk"),
             "direct_tests": direct,
             "mutations_refused": len(refused),
-            "native_and_wasm_vectors_each_normal_and_forced": batches["vectors"],
+            "kmutate": {
+                "initial_results": "oracle/kmutate.tsv",
+                "sha256": sha(Path("oracle/kmutate.tsv")),
+                "sampled": len(sweep), "outcomes": outcomes,
+                "equivalent": len(equivalent), "retested_and_refused": retested,
+            },
+            "mutations": {line.split()[0]: line.split("FAIL ")[-1].split(":")[0]
+                          if "FAIL " in line else line.split(" ", 1)[1] for line in refused},
+            "native_and_wasm_vectors_each_normal_and_forced": native,
             "forced_checks_emitted": forced["checks_emitted"],
-            "native_additional": dict(css_tuples=20000, basis_points=20000, dates=801005,
-                                      names=19, debug=80, template_writes=30000, utf8=131072),
-            "wasm_node_strings": 20000,
+            "native_additional": more,
+            "wasm_node_strings": strings,
         },
         "3": {
-            "commands": ["bash oracle/integrate.sh",
+            "commands": ["bash oracle/integrate.sh", "python3 oracle/sensitivity.py",
                          "cargo test --offline --locked --release -j 1 -p exact-num -p exact-color -- --test-threads=1"],
             "adapter": "oracle/adapter",
-            "tests_passed": {"exact-num": 17, "exact-color": 22},
-            "failed": 0, "ignored": 0,
+            "tests_passed": {k: v["passed"] for k, v in adapter.items()},
+            "failed": sum(v["failed"] for v in adapter.values()),
+            "ignored": sum(v["ignored"] for v in adapter.values()),
+            "dependent_sensitivity": sensitivity,
         },
     },
 }

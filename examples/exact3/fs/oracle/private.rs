@@ -15,7 +15,7 @@ fn fallback_cases() {
     let mut i = 0;
     let mut record = |doc: bool, msg: String| {
         let status = if doc { 5 } else { 7 };
-        println!("pub fn test_efs_fallback_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,80]=fixed_new()\n\tlet e=efs_platform(unix: false,windows: false,document: {doc},edit detail: buf.as_mut_slice())\n\treturn e=={status} and gr_eq(a: buf.as_slice().take({}),b: b{msg:?})",msg.len());
+        println!("pub fn test_efs_fallback_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,80]=fixed_new()\n\tif efs_fallback(item: 18,edit detail: buf.as_mut_slice())!=0: return false\n\tlet e=efs_fallback(item: {i},edit detail: buf.as_mut_slice())\n\treturn e=={status} and gr_eq(a: buf.as_slice().take({}),b: b{msg:?})",msg.len());
         i += 1;
     };
     macro_rules! fail {
@@ -117,6 +117,7 @@ fn main() {
         });
         assert!(clean);
         let kind = if source == 2 { 2 } else { source };
-        println!("pub fn test_efs_create_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_create_case(op: {},count: {},exists: {existed},kind: {kind},ok: {ok},present: {changed},bytes: {})",op as u32,part.split('/').count(),payload.len());
+        println!("pub fn test_efs_create_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_create_case(path: b\"{part}\",op: {},count: {},exists: {existed},kind: {kind},ok: {ok},present: {changed},bytes: {})",op as u32,part.split('/').count(),payload.len());
+        println!("// Published bytes {payload:?}");
     }
 }

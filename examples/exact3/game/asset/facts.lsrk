@@ -1,0 +1,230 @@
+// Each row holds six scalar values in declaration order. K owns the
+// permutation. The host projects the resulting order onto its Fact slice.
+@export_abi
+pub fn ga_facts_sort(handles: Slice[u64], edit order: Slice[u32]) -> bool:
+	return base_sort64(keys: handles, edit p: order)
+
+@export_abi
+pub fn ga_resolve(rows: Slice[u64], edit refused: Slice[u64]) -> u32:
+	let n=rows.len/6
+	for i in 0..<n:
+		let p=i*6
+		let id=rows[p]
+		let mask=rows[p+1]
+		if i>0 and rows[p-6]>=id:
+			refused[0]=id
+			return 800
+		var held: u64=0
+		if rows[p+2]!=0: held=1
+		if rows[p+3]!=0 or rows[p+4]!=0: held=held|2
+		if rows[p+5]!=0: held=held|4
+		if mask>7 or (mask&held)!=held:
+			refused[0]=id
+			return 801
+	return 0
+
+@export_abi
+pub fn ga_fact(rows: Slice[u64], id, bit: u64, edit answer: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len/6
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid*6]<=id: lo=mid+1
+		else: hi=mid
+	if lo==0: return 802
+	let p=(lo-1)*6
+	if rows[p]!=id or (rows[p+1]&bit)==0: return 802
+	if bit==1: answer[0]=as_u32(rows[p+2])
+	else if bit==2:
+		answer[0]=as_u32(rows[p+3])
+		answer[1]=as_u32(rows[p+4])
+	else: answer[0]=as_u32(rows[p+5])
+	return 0
+
+// Hand-specialized Data records. Shape tags start at zero in each row.
+// 1,2,3,5 are the public handle kinds. 7=Fact, 8=Facts.
+@export_abi
+pub fn ga_schema(kind: u32, edit fields: Slice[u32]) -> u64:
+	if kind==8:
+		fields[0]=7
+		fields[1]=1
+		return gd_fnv1a(b"exact.asset.facts")
+	if kind==7:
+		fields[0]=8
+		fields[1]=1
+		for i in 2..<6:
+			fields[i]=4
+		return gd_fnv1a(b"exact.asset.fact")
+	fields[0]=8
+	if kind==1: return gd_fnv1a(b"exact.asset.picture")
+	if kind==2: return gd_fnv1a(b"exact.asset.sound")
+	if kind==5: return gd_fnv1a(b"exact.asset.model")
+	if kind==3:
+		fields[1]=4
+		return gd_fnv1a(b"exact.asset.rectangle")
+	return 0
+
+@export_abi
+pub fn ga_data(kind: u32, values: Slice[u64], edit dst: Slice[u8]) -> u32:
+	var n: u32=1
+	var p: u32=0
+	if kind==8:
+		n=values.len/6
+		p=ga_put(edit b: dst, p:, v: n)
+	if kind==7 or kind==8:
+		for i in 0..<n:
+			p=ga_wide(edit b: dst, p:, v: values[i*6])
+			dst[p]=as_u8(values[i*6+1])
+			p+=1
+			for j in 2..<6:
+				p=ga_put(edit b: dst, p:, v: as_u32(values[i*6+j]))
+	else:
+		p=ga_wide(edit b: dst, p:, v: values[0])
+		if kind==3: p=ga_put(edit b: dst, p:, v: as_u32(values[1]))
+	return p
+
+@export_abi
+pub fn ga_decode(kind: u32, b: Slice[u8], edit values: Slice[u64]) -> u32:
+	var n: u32=1
+	var p: u32=0
+	if kind==8:
+		if b.len<4: return 820
+		n=b.read_u32_le(0)
+		p=4
+	if kind==7 or kind==8:
+		if n>(b.len-p)/25: return 820
+		if n>values.len/6: return 838
+		for i in 0..<n:
+			values[i*6]=ga_long(b:, p:)
+			values[i*6+1]=as_u64(b[p+8])
+			for j in 2..<6:
+				values[i*6+j]=as_u64(b.read_u32_le(p+1+j*4))
+			p+=25
+	else:
+		if b.len<8 or (kind==3 and b.len<12): return 820
+		values[0]=ga_long(b:, p: 0)
+		p=8
+		if kind==3:
+			values[1]=as_u64(b.read_u32_le(8))
+			p=12
+	if p!=b.len: return 827
+	return 0
+
+@export_abi
+pub fn ga_declare(kind, code, line: u32, name, path, file: Slice[u8], facts: u32, edit row: Slice[u64]) -> u32:
+	if not gd_utf8(name) or not gd_utf8(file) or not gd_utf8(path): return 824
+	if kind==3:
+		let err=ga_rectangle(b: path, edit dst: row)
+		if err!=0: return err
+	else:
+		if kind<1 or kind>5: return 822
+		row[0]=ga_named(path)
+		row[1]=0
+	row[2]=as_u64(kind)
+	row[3]=as_u64(code)
+	row[4]=as_u64(facts)
+	row[5]=as_u64(line)
+	return 0
+
+// The asset records have no retired fields, defaults or holes. The only
+// nested shapes are Picture in Rectangle, and a sequence of Fact in Facts.
+fn ga_shape_head(kind, n, at: u32, edit dst: Slice[u8]) -> u32:
+	var fields: FixedArray[u32,6]=fixed_new()
+	let id=ga_schema(kind:, edit fields: fields.as_mut_slice())
+	dst[at]=15
+	let p=ga_wide(edit b: dst, p: at+1, v: id)
+	return ga_put(edit b: dst, p:, v: n)
+
+fn ga_leaf(at, tag: u32, ty: u8, edit dst: Slice[u8]) -> u32:
+	let p=ga_put(edit b: dst, p: at, v: tag)
+	dst[p]=ty
+	return p+1
+
+@export_abi
+pub fn ga_shape(kind: u32, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if kind==8:
+		p=ga_shape_head(kind:, n: 1, at: p, edit dst:)
+		p=ga_leaf(at: p, tag: 0, ty: 12, edit dst:)
+	if kind==7 or kind==8:
+		p=ga_shape_head(kind: 7, n: 6, at: p, edit dst:)
+		p=ga_leaf(at: p, tag: 0, ty: 4, edit dst:)
+		p=ga_leaf(at: p, tag: 1, ty: 1, edit dst:)
+		for i in 2..<6:
+			p=ga_leaf(at: p, tag: i, ty: 3, edit dst:)
+		return p
+	var handle=kind
+	if kind==3:
+		p=ga_shape_head(kind:, n: 2, at: p, edit dst:)
+		p=ga_put(edit b: dst, p:, v: 0)
+		handle=1
+	if handle!=1 and handle!=2 and handle!=5: return 0
+	p=ga_shape_head(kind: handle, n: 1, at: p, edit dst:)
+	p=ga_leaf(at: p, tag: 0, ty: 4, edit dst:)
+	if kind==3: p=ga_leaf(at: p, tag: 1, ty: 3, edit dst:)
+	return p
+
+@export_abi
+pub fn ga_skip(kind: u32, src: Slice[u8], edit progress: Slice[u32]) -> u32:
+	var bytes: FixedArray[u8,64]=fixed_new()
+	var nodes: FixedArray[u64,72]=fixed_new()
+	let len=ga_shape(kind:, edit dst: bytes.as_mut_slice())
+	if len==0: return 822
+	let shape=gd_shape_decode(src: bytes.as_slice().take(len), edit nodes: nodes.as_mut_slice())
+	if shape.code!=0: return shape.code
+	let skipped=gd_skip_value(nodes: nodes.as_slice(), src:, fault: 0)
+	progress[0]=skipped.pos
+	progress[1]=skipped.at
+	return skipped.code
+
+// Field names, positional vs named, SavedField::INLINE and owned-field
+// information. There are no units, range hints or default encoders.
+@export_abi
+pub fn ga_about(kind, tag: u32, edit flags: Slice[u32], edit name: Slice[u8]) -> u32:
+	flags[0]=1
+	flags[1]=1
+	flags[2]=0
+	if kind==8:
+		flags[1]=0
+		flags[2]=1
+		return ga_copy(edit dst: name, p: 0, src: b"rows")
+	if kind==7:
+		if tag==0: return ga_copy(edit dst: name, p: 0, src: b"handle")
+		if tag==1: return ga_copy(edit dst: name, p: 0, src: b"asked")
+		if tag==2: return ga_copy(edit dst: name, p: 0, src: b"frames")
+		if tag==3: return ga_copy(edit dst: name, p: 0, src: b"width")
+		if tag==4: return ga_copy(edit dst: name, p: 0, src: b"height")
+		return ga_copy(edit dst: name, p: 0, src: b"ticks")
+	if kind==3:
+		if tag==0: return ga_copy(edit dst: name, p: 0, src: b"picture")
+		return ga_copy(edit dst: name, p: 0, src: b"key")
+	flags[0]=0
+	return ga_copy(edit dst: name, p: 0, src: b"0")
+
+// One supplied resource, resolved by ga_resolve. No other list members.
+@export_abi
+pub fn ga_register(edit resource: Slice[u64]) -> u64:
+	resource[0]=gd_fnv1a(b"exact.asset.facts")
+	resource[1]=8
+	resource[2]=1
+	return gd_fnv1a(b"exact-game-asset::exact_game_asset")
+
+
+// The native representation of Fact has padding. This continuation asks
+// the host for one row at a time without materializing a second table.
+// range = lower, upper, next row, phase. 1 requests a row. 0 publishes.
+@export_abi
+pub fn ga_probe(id, bit: u64, row: Slice[u64], edit range: Slice[u32], edit answer: Slice[u32]) -> u32:
+	if range[3]==2: return ga_fact(rows: row, id:, bit:, edit answer:)
+	if range[3]==1:
+		if row[0]<=id: range[0]=range[2]+1
+		else: range[1]=range[2]
+	if range[0]<range[1]:
+		range[2]=range[0]+(range[1]-range[0])/2
+		range[3]=1
+		return 1
+	if range[0]==0: return 802
+	range[2]=range[0]-1
+	range[3]=2
+	return 1

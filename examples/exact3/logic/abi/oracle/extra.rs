@@ -1,0 +1,573 @@
+use super::*;
+struct Echo;
+impl DataSource for Echo {
+    fn query(&mut self, _: &str, _: &[Value]) -> Result<Value, DataError> {
+        Ok(Value::Unit)
+    }
+}
+#[test]
+fn headers_and_seeded_input() {
+    let mut session = Session::new(Echo);
+    session.dispatch(&metadata_request()).unwrap();
+    metadata_reply(session.output()).unwrap();
+    session.dispatch(&activate_request()).unwrap();
+    unit_reply(session.output()).unwrap();
+    let mut seed = 0x5eed_u32;
+    for n in 0..64 {
+        let mut b = metadata_request();
+        for _ in 0..n {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            b.push((seed >> 24) as u8);
+        }
+        b[4] = (seed % 8) as u8;
+        if b[4] != 1 {
+            let _ = session.dispatch(&b);
+        }
+        let _ = read_result(&mut Reader::new(&b[4..]));
+        let _ = read_outcome(&mut Reader::new(&b[4..]));
+    }
+}
+#[test]
+fn empty_preload() {
+    let mut r = Request::get("http://x");
+    r.preload = Some("".into());
+    let mut w = Writer::default();
+    encode_result(&mut w, Ok(Answer::Later(r)));
+    assert!(read_result(&mut Reader::new(&w.into_vec()))
+        .unwrap()
+        .is_err());
+}
+#[test]
+fn target_boundary() {
+    let mut w = header(3);
+    w.string("x");
+    Value::list(vec![]).encode(&mut w);
+    w.u8(4);
+    let mut s = Session::new(Echo);
+    assert_eq!(
+        s.dispatch(&w.into_vec()).unwrap_err(),
+        "invalid call target tag"
+    );
+}
+
+struct Streams;
+impl DataSource for Streams {
+    fn query(&mut self, source: &str, _: &[Value]) -> Result<Value, DataError> {
+        Ok(Value::str(source))
+    }
+    fn parse(
+        &mut self,
+        _: &mut Store,
+        _: &str,
+        _: &[Value],
+        o: Outcome,
+    ) -> Result<Answer, DataError> {
+        Ok(Answer::Now(Value::str(&format!("{o:?}"))))
+    }
+    fn answer_for(
+        &mut self,
+        t: Target,
+        s: &mut Store,
+        _: &str,
+        _: &[Value],
+    ) -> Result<Answer, DataError> {
+        s.stage_socket(7, SocketOp::Binary(vec![0, 255]));
+        s.stage_socket(
+            7,
+            SocketOp::Close {
+                code: 3001,
+                reason: "end".into(),
+            },
+        );
+        s.stage_socket(7, SocketOp::End { connection: 4 });
+        Ok(Answer::Now(Value::str(&format!("{t:?}"))))
+    }
+    fn parse_for(
+        &mut self,
+        t: Target,
+        _: &mut Store,
+        _: &str,
+        _: &[Value],
+        o: Outcome,
+    ) -> Result<Answer, DataError> {
+        Ok(Answer::Now(Value::str(&format!("{t:?} {o:?}"))))
+    }
+    fn overlay(
+        &mut self,
+        source: &str,
+        args: &[Value],
+        answer: &Value,
+        writes: &[Write<'_>],
+    ) -> Result<Option<Overlaid>, DataError> {
+        match source {
+            "none" => Ok(None),
+            "other" => Err(DataError::UnknownSource("mixed".into())),
+            "bad" => Err(DataError::BadArguments("missing".into())),
+            _ => Ok(Some(Overlaid {
+                value: Value::list(vec![
+                    answer.clone(),
+                    Value::str(&format!("{args:?} {writes:?}")),
+                ]),
+                keep: writes.iter().map(|w| w.id).collect(),
+            })),
+        }
+    }
+    fn draw(
+        &mut self,
+        _: &exact_data_seam::DrawRequest<'_>,
+        _: &exact_data_seam::exact_canvas::Context2d,
+    ) -> exact_data_seam::Drawn {
+        exact_data_seam::Drawn::Later
+    }
+}
+#[test]
+fn routes_and_outcomes() {
+    let mut s = Session::new(Streams);
+    let mut store = Store::default();
+    store.set_socket_open(vec![(7, 91), (7, 32), (5, 30)]);
+    store.set_socket_call(SocketCall::Mutation);
+    store.set_socket_buffered(vec![(7, 100), (7, 200)]);
+    for target in [
+        Target::Resource(0),
+        Target::Mutation(u32::MAX as usize),
+        Target::Sent(3, u64::MAX),
+    ] {
+        for outcome in [None, Some(Outcome::Surface(SurfaceOutcome::Restored))] {
+            let b = call_request(Some(target), &store, "target", &[], outcome.as_ref()).unwrap();
+            s.dispatch(&b).unwrap();
+            let _ = call_reply(s.output(), &mut store);
+        }
+    }
+    let mut cases = vec![
+        Outcome::Messages(vec![]),
+        Outcome::Response(Response {
+            status: u16::MAX,
+            headers: vec![("π".into(), "🦀".into())],
+            body: vec![0, 255],
+        }),
+        Outcome::Storage(vec![255]),
+        Outcome::Surface(SurfaceOutcome::Captured(vec![])),
+        Outcome::Surface(SurfaceOutcome::Restored),
+        Outcome::Closed {
+            code: 1000,
+            reason: "ok".into(),
+            was_clean: false,
+        },
+        Outcome::Message(exact_data_seam::Message {
+            event: "m".into(),
+            id: "7".into(),
+            binary: Some(vec![0, 255]),
+            coalesced: u32::MAX,
+            ..Default::default()
+        }),
+    ];
+    for kind in [
+        FailureKind::Network,
+        FailureKind::Refused,
+        FailureKind::Unsupported,
+        FailureKind::Aborted,
+        FailureKind::Timeout,
+        FailureKind::NotFound,
+    ] {
+        cases.push(Outcome::Failed {
+            kind,
+            message: "stop".into(),
+        });
+    }
+    for o in cases {
+        let mut w = Writer::default();
+        encode_outcome(&mut w, &o);
+        read_outcome(&mut Reader::new(&w.into_vec())).unwrap();
+        let b = call_request(None, &store, "reply", &[], Some(&o)).unwrap();
+        s.dispatch(&b).unwrap();
+        let _ = call_reply(s.output(), &mut store);
+    }
+    let mut malformed = vec![11, 0, 0, 0, 0, 0, 0, 2];
+    assert!(read_outcome(&mut Reader::new(&malformed)).is_err());
+    malformed.clear();
+}
+#[test]
+fn overlay_and_plan() {
+    let mut s = Session::new(Streams);
+    let plan = exact_plan::builder::PlanBuilder::new(0, 0)
+        .finish()
+        .unwrap()
+        .encode();
+    s.dispatch(&bind_request(&plan).unwrap()).unwrap();
+    unit_reply(s.output()).unwrap();
+    let args = [
+        Value::Bool(true),
+        Value::Option(None),
+        Value::Option(Some(std::rc::Rc::new(Value::str("λ")))),
+    ];
+    for name in ["show", "none", "bad", "other"] {
+        let writes = [
+            Write {
+                id: u64::MAX,
+                source: "q",
+                args: &args,
+                mutation: "inc",
+                reply: Some(&Value::Unit),
+                answered: true,
+            },
+            Write {
+                id: 0,
+                source: "k",
+                args: &[],
+                mutation: "set",
+                reply: None,
+                answered: false,
+            },
+        ];
+        let b = overlay_request(name, &args, &Value::Number(-0.0), &writes).unwrap();
+        s.dispatch(&b).unwrap();
+        let _ = overlay_reply(s.output());
+        let mut bad = b.clone();
+        let last = bad.len() - 2;
+        bad[last] = 2;
+        assert!(s.dispatch(&bad).is_err());
+    }
+    let mut bad = header(3);
+    bad.u8(4);
+    assert!(overlay_reply(&bad.into_vec()).is_err());
+    let mut bad = header(5);
+    bad.string("s");
+    Value::list(vec![]).encode(&mut bad);
+    Value::Unit.encode(&mut bad);
+    bad.u32(1);
+    bad.u64(0);
+    bad.string("m");
+    bad.string("s");
+    Value::Unit.encode(&mut bad);
+    assert!(s.dispatch(&bad.into_vec()).is_err());
+}
+#[test]
+fn canvas_edges() {
+    use exact_data_seam::{
+        exact_canvas::{Causes, Frame, Rgba},
+        DrawRequest,
+    };
+    let mut s = Session::new(Streams);
+    let mut slots = draw::Recorders::default();
+    let req = DrawRequest {
+        canvas: u64::MAX,
+        generation: u32::MAX,
+        seq: 101,
+        surface: "π",
+        args: &[Value::Unit],
+        names: &["h".into()],
+        frame: Frame {
+            time: f64::from_bits(0x7ff8_0000_0000_0123),
+            mounted: -0.,
+            cause: Causes(15),
+            width: 31.,
+            height: 18.,
+            pixel_width: 62,
+            pixel_height: 36,
+            scale: 2.,
+        },
+        current_color: Some(Rgba {
+            r: 17,
+            g: 84,
+            b: 209,
+            a: 0.75,
+        }),
+        rtl: true,
+        p3: true,
+    };
+    let b = draw::draw_request(&req).unwrap();
+    s.draw(&mut slots, &b).unwrap();
+    draw::read_draw_reply(s.output()).unwrap();
+    let mut retire = header(5);
+    retire.u8(1);
+    retire.u64(u64::MAX);
+    let retire = retire.into_vec();
+    for _ in 0..2 {
+        s.draw(&mut slots, &retire).unwrap();
+        draw::read_draw_reply(s.output()).unwrap();
+    }
+    let mut bad = header(5);
+    bad.u8(0);
+    bad.u64(0);
+    bad.u32(0);
+    bad.u64(0);
+    bad.string("x");
+    bad.u8(3);
+    assert!(s.draw(&mut slots, &bad.into_vec()).is_err());
+    for bytes in [&b[..b.len() - 1], &metadata_request(), &[][..]] {
+        assert!(s.draw(&mut slots, bytes).is_err());
+        assert!(draw::read_draw_reply(bytes).is_err());
+    }
+}
+
+fn check_later(r: Request) {
+    let mut w = Writer::default();
+    encode_result(&mut w, Ok(Answer::Later(r)));
+    let _ = read_result(&mut Reader::new(&w.into_vec()));
+}
+
+#[test]
+fn refusal_order_and_http_edges() {
+    let base = Request::get("https://x");
+    for r in [
+        Request {
+            upload_progress: true,
+            ..base.clone()
+        },
+        Request {
+            redirect: Redirect::Manual,
+            ..base.clone()
+        },
+        Request {
+            surface: Request::capture_surface("x").surface,
+            ..base.clone()
+        },
+        Request {
+            http: HttpScheduling::Independent {
+                max_response_bytes: 4,
+            },
+            ..Request::storage(vec![])
+        },
+        Request {
+            timeout_ms: Some(3),
+            body_from: Some("x".into()),
+            ..base.clone()
+        },
+        Request {
+            socket: true,
+            stream: true,
+            ..Request::get("exact-process:")
+        },
+        Request {
+            socket: true,
+            stream: true,
+            ..Request::get("ws:")
+        },
+        Request {
+            preload: Some("a.b".into()),
+            ..base.clone()
+        },
+        Request {
+            preload: Some("π".into()),
+            prefetch: true,
+            ..Request::storage(vec![])
+        },
+        Request::get("exact-auth:").prefetch(),
+        Request::get("exact-native:").prefetch(),
+        Request::get("exact-process:").prefetch(),
+        Request::capture_canvas_as("dot", "app:/tmp/a", "image/jpeg", None),
+        Request::capture_canvas_as("dot", "p", "image/png", Some(0.)),
+    ] {
+        check_later(r)
+    }
+    for limit in [0, 1, 67108864, 67108865, u32::MAX] {
+        check_later(base.clone().independent_http(limit))
+    }
+    for (url, names) in [
+        ("wss:", vec![""]),
+        ("WS:", vec!["é"]),
+        ("ws:", vec!["v1", "v1"]),
+        ("https:", vec!["v1"]),
+        ("WsS:", vec!["A-Z.0", "!#$%&'*+-.^_`|~"]),
+    ] {
+        let mut r = Request::socket(url);
+        r.protocols = names.into_iter().map(String::from).collect();
+        check_later(r)
+    }
+    let stream = Request {
+        stream: true,
+        ..base.clone().independent_http(7)
+    };
+    for r in [
+        Request::storage(vec![]),
+        Request::get("ws:"),
+        Request::get("exact-native:"),
+        Request::post_json("http://x", "body"),
+        Request {
+            stream: true,
+            ..Request::get("ws:")
+        },
+        Request {
+            stream: true,
+            ..Request::post_json("http://x", "x")
+        },
+    ] {
+        check_later(r.long_poll("a", "b"))
+    }
+    for (cursor, from) in [
+        ("a", ""),
+        ("ok", "a.b.c"),
+        ("a", ".b"),
+        ("a", "b."),
+        ("a", "a.b"),
+        (&"é".repeat(256), "b"),
+        (&"é".repeat(257), "b"),
+        ("a", &"π".repeat(257)),
+    ] {
+        check_later(stream.clone().long_poll(cursor, from))
+    }
+    for (tag, word) in [(12, "wrong!"), (12, ""), (13, "Bad")] {
+        let mut w = Writer::default();
+        w.u8(tag);
+        w.string(word);
+        w.u8(1);
+        let _ = read_result(&mut Reader::new(&w.into_vec()));
+    }
+    let mut w = Writer::default();
+    encode_result(&mut w, Ok(Answer::Later(stream.long_poll("a", "b"))));
+    let mut b = w.into_vec();
+    *b.last_mut().unwrap() = 2;
+    assert!(read_result(&mut Reader::new(&b)).is_err());
+    let mut w = Writer::default();
+    w.u8(17);
+    w.string("n");
+    w.string("p");
+    w.string("m");
+    w.u8(2);
+    w.f64(0.);
+    assert!(read_result(&mut Reader::new(&w.into_vec())).is_err());
+    for r in [Request::get("exact-auth:"), Request::socket("wss://x")] {
+        let mut w = Writer::default();
+        w.u8(14);
+        w.u8(13);
+        w.string("ok");
+        encode_result(&mut w, Ok(Answer::Later(r)));
+        assert!(read_result(&mut Reader::new(&w.into_vec())).is_err());
+    }
+}
+
+#[test]
+fn typed_errors_and_invalid_values() {
+    for err in [
+        DataError::UnknownSource("n".into()),
+        DataError::BadArguments("a".into()),
+        DataError::Unavailable("u".into()),
+        DataError::Overrun("o".into()),
+        DataError::DeferredAtBake {
+            message: "d".into(),
+            warning: true,
+        },
+        DataError::Interface("i".into()),
+        DataError::Failed(
+            exact_data_seam::failure::FailureCode::Offline,
+            "f".into(),
+            "reason".into(),
+        ),
+    ] {
+        let mut w = Writer::default();
+        encode_result(&mut w, Err(err));
+        let b = w.into_vec();
+        assert!(read_result(&mut Reader::new(&b)).unwrap().is_err());
+        let mut unit = header(1);
+        unit.bytes(&b);
+        assert!(unit_reply(&unit.into_vec()).is_err())
+    }
+    for n in [64, 65] {
+        let mut v = vec![0];
+        v.extend(vec![5; n]);
+        v.push(3);
+        assert_eq!(read_result(&mut Reader::new(&v)).is_ok(), n == 64);
+    }
+    for b in [
+        vec![0, 2, 1, 0, 0, 0, 255],
+        vec![0, 6, 0xff, 0xff, 0xff, 0xff],
+        vec![0, 7, 1, 0, 0, 0, 77],
+        vec![0, 1],
+        vec![0, 0, 0, 0, 0, 0, 0, 0, 240, 127],
+    ] {
+        assert!(read_result(&mut Reader::new(&b)).is_err());
+    }
+    for op in [0, 1, 2, 3, 4, 5, 6, 255] {
+        let b = header(op).into_vec();
+        let _ = metadata_reply(&b);
+        let _ = unit_reply(&b);
+        let _ = overlay_reply(&b);
+        let _ = draw::read_draw_reply(&b);
+        let _ = call_reply(&b, &mut Store::default());
+    }
+}
+
+#[test]
+fn bad_effect_fields() {
+    let mut s = Session::new(Echo);
+    let mut bad = header(3);
+    bad.string("bad");
+    bad.u8(3);
+    assert!(s.dispatch(&bad.into_vec()).is_err());
+    let mut turn = call_request(None, &Store::default(), "q", &[], None).unwrap();
+    let index = turn.len() - 5;
+    turn[index] = 3;
+    assert!(s.dispatch(&turn).is_err());
+    for bad in 0..5 {
+        let mut w = header(2);
+        w.u8(if bad == 0 { 2 } else { 1 });
+        w.u32(0);
+        w.u32(0);
+        w.u32(1);
+        w.string("a");
+        w.u8(if bad == 1 { 4 } else { 0 });
+        w.u32(1);
+        w.u32(0);
+        w.u8(if bad == 2 { 3 } else { 0 });
+        w.string("ok");
+        w.u8(if bad == 3 { 2 } else { 0 });
+        w.string("");
+        w.u8(255);
+        let mut store = Store::new("secret.keep a", []);
+        assert!(call_reply(&w.into_vec(), &mut store).is_err());
+        assert_eq!(store.reads(), 0);
+    }
+}
+
+mod drawing_export {
+    crate::export_draw!(super::Streams);
+}
+
+#[test]
+fn export_draw_and_bad_bind() {
+    let mut s = crate::Session::new(Streams);
+    let p = &mut s as *mut _ as usize;
+    let mut w = header(5);
+    w.u8(1);
+    w.u64(77);
+    let b = w.into_vec();
+    unsafe {
+        assert_eq!(
+            drawing_export::exact_logic_draw(p, b.as_ptr() as usize, b.len() as u32),
+            0
+        );
+        assert_eq!(drawing_export::exact_logic_draw(p, 0, 1), 1);
+        assert_eq!(
+            drawing_export::exact_logic_draw(0, b.as_ptr() as usize, 0),
+            1
+        );
+    }
+    assert!(draw::read_draw_reply(s.output()).unwrap().lists.is_empty());
+    record("R", 1, Fields::default(), s.output(), "");
+    let saved = s.output().to_vec();
+    let mut bad = bind_request(b"invalid").unwrap();
+    bad.push(0);
+    let reason = s.dispatch(&bad).unwrap_err();
+    assert!(reason.contains("logic ABI:"));
+    record("R", 0, Fields::default(), s.output(), &reason);
+    assert_eq!(s.output(), saved);
+}
+
+#[test]
+fn size_boundary() {
+    let b = vec![0; MAX_MESSAGE - 9];
+    let accepted = bind_request(&b).unwrap();
+    assert_eq!(accepted.len(), MAX_MESSAGE);
+    assert!(bind_request(&vec![0; MAX_MESSAGE - 8]).is_err());
+    let mut session = crate::Session::new(Echo);
+    let mut zero = vec![0; MAX_MESSAGE];
+    assert_eq!(
+        session.dispatch(&zero).unwrap_err(),
+        "logic ABI version differs"
+    );
+    zero.push(0);
+    assert_eq!(
+        session.dispatch(&zero).unwrap_err(),
+        "logic ABI message too large"
+    );
+}

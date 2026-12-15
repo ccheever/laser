@@ -1,9 +1,7 @@
 #!/bin/bash
-source "${LANE_ROOT:?}/lane-env.sh"
 set -eu
-export TMPDIR="$LANE_ROOT/scratch"
-src="$LANE_ROOT/laser/examples/exact3/scene"
-cd "$LANE_ROOT/rust"
+src="$SCENE_DIR"
+cd "$RUST_TREE"
 compiler=$(rustup which rustc)
 if [ "$1" = measure ]; then
     export CARGO_TARGET_DIR="$TMPDIR/measure-oracle"
@@ -26,17 +24,31 @@ if [ "$1" = measure ]; then
 elif [ "$1" = native ]; then
     "$compiler" "${flags[@]}" "$src/oracle/native.rs" -o native-vectors
     ./native-vectors
+    "$compiler" "${flags[@]}" --cfg test "$src/oracle/positions.rs" -o positions
+    ./positions
 else
     flags+=(--extern exact_scene_images="$CARGO_TARGET_DIR/release/libexact_scene_images.rlib")
     if [ "$1" = vectors ]; then
         python3 "$src/oracle/fixtures.py" layout
         "$compiler" "${flags[@]}" "$src/oracle/harvest.rs" -o harvest
         ./harvest
+        "$compiler" "${flags[@]}" "$src/oracle/placements.rs" -o placements
+        ./placements
+        "$compiler" "${flags[@]}" "$src/oracle/rich.rs" -o rich
+        ./rich
         "$compiler" "${flags[@]}" --cfg test "$src/oracle/pairs.rs" -o pairs
         ./pairs
+        "$compiler" "${flags[@]}" --cfg test --cfg scene_images "$src/oracle/pairs.rs" -o pairs-images
+        ./pairs-images
         json=("$CARGO_TARGET_DIR"/release/build/serde_json/*/out/libserde_json-*.rlib)
         "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/select.rs" -o select
         ./select
+        "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/emit.rs" -o emit-test
+        ./emit-test
+        "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/generators.rs" -o generators
+        ./generators
+        "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/native_emit.rs" -o native-emit
+        ./native-emit
     else
         "$compiler" "${flags[@]}" "$src/oracle/main.rs" -L . -l static=scene -o compare
         ./compare "$1"

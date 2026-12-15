@@ -1,0 +1,131 @@
+// Stable slots hold id, deadline and repeat period. Zero id denotes a
+// vacant slot. A label stays with its slot until cancelled or delivered.
+// state holds now, next id, live count, mode, closed, partition epoch.
+const IBX_NEED: u32=4294967295
+
+fn ibx_deadline(now: u64, delta: i64) -> u64:
+	if delta<=0: return now
+	if as_u64(delta)>9223372036854775807-now: return 9223372036854775807
+	return now+as_u64(delta)
+
+@export_abi
+pub fn ibx_can_turn(state: Slice[u64], epoch: u64) -> u32:
+	if state.len!=6 or state[4]!=0: return 1
+	if epoch!=state[5]: return 2
+	return 0
+
+@export_abi
+pub fn ibx_schedule(edit state: Slice[u64], edit slots: Slice[u64], delay, period: i64, repeats: bool) -> u32:
+	facets no_gc, fuel
+	if state.len!=6 or state[4]!=0: return IBX_NEED-1
+	if state[3]>=2: return IBX_NEED-2
+	var free=IBX_NEED
+	let id=state[1]
+	let count=slots.len/3
+	for j in 0..<count:
+		let old=slots[3*j]
+		if old==id:
+			free=j
+			break
+		if old==0 and free==IBX_NEED: free=j
+	if free==IBX_NEED: return free
+	let i=3*free
+	if slots[i]==0: state[2]=state[2]+1
+	slots[i]=id
+	slots[i+1]=ibx_deadline(now: state[0], delta: delay)
+	var interval: u64=0
+	if repeats:
+		interval=1
+		if period>1: interval=as_u64(period)
+	slots[i+2]=interval
+	state[1]=ibx_add(a: id, b: 1)
+	return free
+
+@export_abi
+pub fn ibx_cancel(edit state: Slice[u64], edit slots: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	if id==0 or state.len!=6: return IBX_NEED
+	let count=slots.len/3
+	for j in 0..<count:
+		if slots[3*j]==id:
+			slots[3*j]=0
+			state[2]=state[2]-1
+			return j
+	return IBX_NEED
+
+// The output holds slot, id, original deadline and interval. Reserve
+// before updating the clock. A repeat is scheduled once from now even
+// when many periods elapsed, including at the saturated clock.
+@export_abi
+pub fn ibx_advance(edit state: Slice[u64], edit slots: Slice[u64], delta: i64, edit due: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len!=6 or as_u64(due.len/4)<state[2]: return IBX_NEED
+	let now=ibx_deadline(now: state[0], delta:)
+	state[0]=now
+	var n: u32=0
+	let count=slots.len/3
+	for j in 0..<count:
+		let pos=j*3
+		let id=slots[pos]
+		if id==0: continue
+		let at=slots[pos+1]
+		if at>now: continue
+		let period=slots[pos+2]
+		var p=n*4
+		while p>0:
+			let prior=due[p-2]
+			if prior<at or (prior==at and due[p-3]<id): break
+			for k in 0..<4:
+				due[p+k]=due[p-4+k]
+			p-=4
+		due[p]=as_u64(j)
+		due[p+1]=id
+		due[p+2]=at
+		due[p+3]=period
+		n+=1
+		if period==0:
+			slots[pos]=0
+			state[2]=state[2]-1
+		else:
+			slots[pos+1]=ibx_deadline(now:, delta: as_i64(period))
+	return n
+
+@export_abi
+pub fn ibx_shutdown(edit state: Slice[u64], edit slots: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let count=state[2]
+	state[4]=1
+	for j in 0..<slots.len:
+		slots[j]=0
+	state[2]=0
+	return count
+
+// Mode ordinals are local ABI tags: stateful, driven, stateless, bake.
+// One means the engine must start with a fixed epoch-zero clock.
+@export_abi
+pub fn ibx_open_actor(edit state: Slice[u64], mode, epoch: u64) -> u32:
+	if state.len!=6 or mode>3: return 2
+	state[0]=0
+	state[1]=1
+	state[2]=0
+	state[3]=mode
+	state[4]=0
+	state[5]=epoch
+	if mode==1 or mode==3: return 1
+	return 0
+
+@export_abi
+pub fn ibx_actor_result(state: Slice[u64], draws: u64) -> bool:
+	if state.len!=6: return false
+	return state[3]!=3 or draws==0
+
+@export_abi
+pub fn ibx_actor_closed(edit state: Slice[u64]) -> bool:
+	if state.len!=6 or state[4]!=1: return false
+	state[4]=2
+	return true
+
+@export_abi
+pub fn ibx_actor_meta(state: Slice[u64], field: u32) -> u64:
+	if state.len!=6 or field>=6: return 18446744073709551615
+	return state[field]

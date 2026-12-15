@@ -1,0 +1,138 @@
+const CD_MAX_SURFACE_BYTES: u64=16777216
+
+@export_abi
+pub fn cd_host_is_host_resource(source: Slice[u8]) -> bool:
+	if cd_eq(a: source, b: b"exactTime"): return true
+	if cd_eq(a: source, b: b"exactDelivery"): return true
+	if cd_eq(a: source, b: b"exactActivities"): return true
+	if cd_eq(a: source, b: b"exactSurface"): return true
+	return cd_eq(a: source, b: b"exactPage")
+
+@export_abi
+pub fn cd_host_surface_name(argc: u32, code: Slice[u8]) -> u32:
+	if argc!=1 or code.len!=6: return CD_NONE
+	if code[0]!=2 or code[5]!=40: return CD_NONE
+	return code.read_u32_le(1)
+
+@export_abi
+pub fn cd_host_reads_window(source, schema: Slice[u8], changed: bool, old, next: u32) -> bool:
+	if not cd_eq(a: source, b: b"exactPage") or schema.len<4: return false
+	let count=schema.read_u32_le(0)
+	var field=cd_empty_field()
+	field.end=4
+	for i in 0..<count:
+		let p=field.end
+		if not cd_field(schema:, at: p, edit field:): return false
+		let tail=schema.tail(field.start)
+		let name=tail.take(field.size)
+		let diff=old^next
+		if cd_eq(a: name, b: b"hasFocus") and (not changed or (diff&16)!=0): return true
+		if cd_eq(a: name, b: b"visibilityState") and (not changed or (diff&1)!=0): return true
+		if cd_eq(a: name, b: b"persisted") and (not changed or (diff&1024)!=0): return true
+		if cd_eq(a: name, b: b"restores") and (not changed or (diff>>16)!=0): return true
+	return false
+
+@export_abi
+pub fn cd_project_page(schema, platform, window: Slice[u8], bits: u32, edit dst: Slice[u8]) -> u32:
+	var field=cd_empty_field()
+	field.end=4
+	if schema.len<4: return 0
+	let count=schema.read_u32_le(0)
+	var w=ce_writer(4294967295)
+	if not cd_record(edit dst:, edit w:, fields: count): return 0
+	for i in 0..<count:
+		let p=field.end
+		if not cd_field(schema:, at: p, edit field:): return 0
+		let tail=schema.tail(field.start)
+		let name=tail.take(field.size)
+		var ok=false
+		if cd_eq(a: name, b: b"name"):
+			ok=cd_label(schema:, field:, edit dst:, edit w:, value: window)
+		else if cd_eq(a: name, b: b"platform"):
+			ok=cd_label(schema:, field:, edit dst:, edit w:, value: platform)
+		else:
+			let v=plan_page_field(page: plan_page_from_bits(bits), name:)
+			if plan_value_tag(v)==0: ok=cd_number(edit dst:, edit w:, kind: field.kind, value: plan_value_as_number(v))
+			if plan_value_tag(v)==1: ok=cd_bool(edit dst:, edit w:, kind: field.kind, value: plan_value_as_bool(v))
+			if plan_value_is_str(v):
+				var bytes: FixedArray[u8, 14]=fixed_new()
+				let size=plan_values_len(v)
+				for j in 0..<size: bytes[j]=plan_values_byte(v:, i: j)
+				let text=bytes.as_slice().take(size)
+				ok=cd_label(schema:, field:, edit dst:, edit w:, value: text)
+		if not ok: return 0
+	if field.end!=schema.len: return 0
+	return w.pos
+
+@export_abi
+pub fn cd_project_time(schema, locale, format, resolved, zone: Slice[u8], epoch, offset, seed: u64, edit dst: Slice[u8]) -> u32:
+	var field=cd_empty_field()
+	field.end=4
+	if schema.len<4: return 0
+	let count=schema.read_u32_le(0)
+	var w=ce_writer(4294967295)
+	if not cd_record(edit dst:, edit w:, fields: count): return 0
+	for i in 0..<count:
+		let p=field.end
+		if not cd_field(schema:, at: p, edit field:): return 0
+		let tail=schema.tail(field.start)
+		let name=tail.take(field.size)
+		var ok=false
+		if cd_eq(a: name, b: b"epochAtZero"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: f64_from_bits(epoch))
+		if cd_eq(a: name, b: b"utcOffset"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: f64_from_bits(offset))
+		if cd_eq(a: name, b: b"seed"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: f64_from_bits(seed))
+		if cd_eq(a: name, b: b"locale"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: locale)
+		if cd_eq(a: name, b: b"resolvedLocale"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: resolved)
+		if cd_eq(a: name, b: b"timeZone"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: zone)
+		if cd_eq(a: name, b: b"formatLocale"):
+			if format.len==0:
+				ok=cd_label(schema:, field:, edit dst:, edit w:, value: locale)
+			else:
+				ok=cd_label(schema:, field:, edit dst:, edit w:, value: format)
+		if not ok: return 0
+	if field.end!=schema.len: return 0
+	return w.pos
+
+@export_abi
+pub fn cd_project_delivery(schema, stream, sunset, compatibility, version, build, interpreted: Slice[u8], seq, embedded: u64, staged: bool, maximum: u32, edit dst: Slice[u8]) -> u32:
+	var field=cd_empty_field()
+	field.end=4
+	if schema.len<4: return 0
+	let count=schema.read_u32_le(0)
+	var w=ce_writer(4294967295)
+	if not cd_record(edit dst:, edit w:, fields: count): return 0
+	for i in 0..<count:
+		let p=field.end
+		if not cd_field(schema:, at: p, edit field:): return 0
+		let tail=schema.tail(field.start)
+		let name=tail.take(field.size)
+		var ok=false
+		if cd_eq(a: name, b: b"seq"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(seq))
+		if cd_eq(a: name, b: b"embeddedSeq"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(embedded))
+		if cd_eq(a: name, b: b"staged"): ok=cd_bool(edit dst:, edit w:, kind: field.kind, value: staged)
+		if cd_eq(a: name, b: b"stream"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: stream)
+		if cd_eq(a: name, b: b"sunset"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: sunset)
+		if cd_eq(a: name, b: b"compatibilityId"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: compatibility)
+		if cd_eq(a: name, b: b"version"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: version)
+		if cd_eq(a: name, b: b"buildNumber"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: build)
+		if cd_eq(a: name, b: b"interpreted"):
+			if field.kind!=5 or interpreted.len<4: return 0
+			let n=interpreted.read_u32_le(0)
+			if maximum!=0 and n>maximum: return 0
+			if not ce_byte(edit dst:, edit w:, b: 6): return 0
+			if not ce_word(edit dst:, edit w:, u: n): return 0
+			var position: u32=4
+			field.kind=2
+			for j in 0..<n:
+				if interpreted.len-position<4: return 0
+				let size=interpreted.read_u32_le(position)
+				position+=4
+				if size>interpreted.len-position: return 0
+				let t=interpreted.tail(position)
+				let text=t.take(size)
+				if not cd_label(schema:, field:, edit dst:, edit w:, value: text): return 0
+				position+=size
+			ok=position==interpreted.len
+		if not ok: return 0
+	if field.end!=schema.len: return 0
+	return w.pos

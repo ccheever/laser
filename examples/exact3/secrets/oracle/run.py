@@ -132,6 +132,9 @@ def integration():
     global commands
     commands=report["rung3"]["commands"]=[]
     root=prepare(rust,work)
+    probe=root/"secrets/tests/sec_publication.rs"
+    assert not (rust/"secrets/tests/sec_publication.rs").exists()
+    probe.unlink(missing_ok=True)
     env=dict(os.environ,RECORDS_RS=str(work/"native/records.rs"),SECRETS_RS=str(work/"native/sec.rs"))
     run("cargo","check","--offline","--locked","-p","exact-secrets","--target","wasm32-unknown-unknown",cwd=rust)
     report["rung3"]["rust_wasm_check"]=True
@@ -151,6 +154,14 @@ def integration():
         report["rung3"][label]=dict(exact_secrets=86,exact_pkg_local_auth=3,
              names_sha256=hashlib.sha256("\n".join(passed).encode()).hexdigest())
         print(label,counts,flush=True)
+    try:
+        probe.write_bytes(Path("oracle/publication.rs").read_bytes())
+        output=run("cargo","test","--offline","--locked","-p","exact-secrets",
+            "--features","desktop","--test","sec_publication",cwd=root,env=env)
+        assert "test publication ... ok" in output
+        report["rung3"]["additional_publication_probe"]="original emitter and adapted test passed"
+    finally:
+        probe.unlink(missing_ok=True)
     report["rung3"]["matched_cases"]=len(reference)
     report["rung3"]["case_names"]=reference
     report["rung3"]["status"]="Linux partial overlay"

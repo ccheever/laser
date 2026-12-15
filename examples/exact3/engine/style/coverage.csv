@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/style/src/core_tests.rs,99,test,replayed,3,oracle/adapter/lib.rs,Two fixtures through linked K
+engine/style/src/lib.rs,276,src,partial,3,property.lsrk trace.lsrk,K searches schema and theme and verifies token links. Rust supplies snapshots and typed output.
+engine/style/src/omitted.rs,80,src,partial,3,omitted.lsrk,Installation and indexed lookup in K. Rust projects typed records and diagnostics.
+engine/style/src/omitted_tests.rs,118,test,replayed,3,oracle/adapter/table.rs,All five cases including seeded scan and corruption
+engine/style/src/selection.rs,81,src,partial,3,selection.lsrk,K reads guard and input programs. Rust invokes eval_at and collects the typed output.
+engine/style/src/table.rs,119,src,partial,3,table.lsrk selection.lsrk,K verifies envelope and selects fields. K walks instructions. Rust supplies contract locations and the Plan object.

@@ -1,0 +1,104 @@
+{
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a"
+  },
+  "inventory": {
+    "types_sha256": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+    "groups": 28,
+    "files_by_rung": {
+      "0": 182,
+      "3": 4
+    },
+    "lines_by_rung": {
+      "0": 76150,
+      "3": 799
+    }
+  },
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "05ac7550d4fb2a00cdec9a8a1f3825da8f5a5d11958568d2bc4a4def54bcddd7",
+  "vectors_sha256": "bc5316512b0b465a2f7785c4606b3b59702154339be9f4f861e57b63a8f2ab4e",
+  "rung1": {
+    "commands": [
+      "laser verify lower.lsrk --lean",
+      "laser build lower.lsrk --release --lean --static-lib liblower.a --emit-abi abi",
+      "laser build operand.lsrk --release --lean --static-lib liboperand.a",
+      "laser build lower.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_compiler_identity --wasm-export laser_cl_next_local",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_* (one flag per test)",
+      "node oracle/wasm.js 95"
+    ],
+    "approved": 283,
+    "residual": 142,
+    "wasm_calls": 3
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style",
+      "rustc -O vectors.rs (see oracle/check.py)",
+      "./vectors",
+      "laser test parity.lsrk",
+      "laser test mutN.lsrk"
+    ],
+    "tests": 95,
+    "vectors": {
+      "identity": 1,
+      "display": 4,
+      "limit": 1,
+      "merge": 16,
+      "rank": 77,
+      "keep": 7,
+      "line": 31,
+      "lookup": 371,
+      "rename": 19,
+      "token": 291,
+      "press": 50,
+      "operand": 92,
+      "local": 8
+    },
+    "mutations_refused": 58,
+    "wasm_tests": 95,
+    "wasm_approved": 1453,
+    "wasm_residual": 150
+  },
+  "rung3": {
+    "adapter": "python3 oracle/adapter/run.py in scratch after building liblower.a",
+    "replaced": [
+      "contract/lower/src/error.rs",
+      "contract/lower/src/identity.rs",
+      "contract/lower/src/style_names.rs",
+      "contract/lower/src/warning_rank.rs"
+    ],
+    "suites": {
+      "lower": {
+        "command": "cargo test --offline --locked -p contract-lower",
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "observed": "cl_style_names_lookup"
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-engine-origin",
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "observed": "cl_style_names_lookup"
+      },
+      "width": {
+        "command": "cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "observed": "cl_style_names_lookup"
+      },
+      "sessions": {
+        "command": "cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored --test-threads=1",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "observed": "cl_style_names_lookup",
+        "ORIGIN_MODEL_SEED": "1245"
+      }
+    }
+  }
+}

@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-source /home/ccheever/k-port/lanes/engine-core-lead/lane-env.sh
 set -euo pipefail
-export TMPDIR="$LANE_ROOT/scratch"
-src="$LANE_ROOT/laser/examples/exact3/engine/core"
+src="$CORE"
 export BRIDGE="$PWD"
-CORE_RUSTC=$(cd "$LANE_ROOT/rust" && rustup which rustc)
+CORE_RUSTC=$(cd "$RUST_TREE" && rustup which rustc)
 export CORE_RUSTC
-cp -a --reflink=auto "$LANE_ROOT/rust" workspace
+cp -a --reflink=auto "$RUST_TREE" workspace
 python3 "$src/oracle/adapter/setup.py"
 for dir in engine/core/tests engine/core-eval engine/core-layout engine/core-plan engine/core-http engine/core-data sdui/host; do
-    diff -qr "workspace/$dir" "$LANE_ROOT/rust/$dir"
+    diff -qr "workspace/$dir" "$RUST_TREE/$dir"
 done
 "$LASER" verify bridge.lsrk --target=native64 --lean --json > bridge.json
 "$LASER" build bridge.lsrk --release --lean --owner CoreWindow2D --emit-abi bridge

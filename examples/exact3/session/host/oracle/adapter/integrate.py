@@ -34,14 +34,51 @@ def build(s):
         match crate::k::host_changed(before.as_bytes(),after.as_bytes(),&mut range).unwrap(){
             0=>None,1=>Some(Self{file:file.into(),range:Some(range)}),_=>panic!("bad text")
         }""")
-    s=s.replace("step.elapsed_ms = None;", """
-        if !crate::k::host_timings(false,true,step.elapsed_ms.is_some()).unwrap(){
-            step.elapsed_ms=None;
+    s=replace(s,"without_timings(","""
+        let bytes=wire::pack(self);
+        let mut dst=vec![0;bytes.len()+256];
+        loop {
+            let n=crate::k::host_build_json(&bytes,true,&mut dst).unwrap();
+            if n==-1{dst.resize(dst.len()*2,0);continue}
+            assert!(n>=0);
+            return serde_json::from_slice(&dst[..n as usize]).unwrap()
         }""")
-    return s.replace("return self.elapsed_ms;", "return self.elapsed_ms.filter(|_|crate::k::host_timings(false,false,true).unwrap());")
+    s=replace(s,"elapsed_ms(","""
+        #[cfg(target_os="ios")]
+        let value: Option<u64>=None;
+        #[cfg(not(target_os="ios"))]
+        let value=self.elapsed_ms;
+        if crate::k::host_timings(cfg!(target_os="ios"),false,value.is_some()).unwrap(){value}else{None}""")
+    return s
 
 
 def launch(s):
+    s=s.replace("collections::BTreeMap, ","").replace("BTreeMap<String, Carrier>","Bank")
+    s=s.replace(".insert(name.into(),",".insert(name,")
+    s=replace(s,"carries_in_place_style(","        self.0.carries(host,true)")
+    s=replace(s,"carries(","        self.0.carries(host,false)")
+    s=s.replace('format!("no carrier `{host}`; register it before launching")','launch_error(host,None)')
+    a=s.index("        if copy.about().host != host")
+    s=s[:a]+"""
+        let refusal=launch_error(host,Some(&copy.about().host));
+        if !refusal.is_empty(){return Err(refusal)}
+"""+s[s.index("        Ok(copy)",a):]
+    s=s[:s.index("fn design_path(")] + Path("oracle/adapter/revision.rs").read_text() + s[s.index("/// A carrier's in-memory"):]
+    for method,mask,empty,after in [
+        ("calls(",1,"None","impl Launched {"),("staged(",2,"None","impl Launched {"),
+        ("staged_at(",4,"None","impl Launched {"),("replay_candidate(",8,"Ok(None)","impl Launched {"),
+        ("replay_copy(",16,"Ok(None)","impl Host for Launched {")]:
+        begin=s.index("{",s.index("fn "+method,s.index(after)))+1
+        s=s[:begin]+f"\n        if self.operations()&{mask}==0{{return {empty}}}"+s[begin:]
+    s=s.replace("Self::Plain(_) | Self::InPlace(_) | Self::Candidate(_) | Self::Staged(_) => None,", "_ => unreachable!(),")
+    s=s.replace("Self::Plain(_) | Self::InPlace(_) => None,", "Self::Plain(_) | Self::InPlace(_) => unreachable!(),")
+    s=s.replace("Self::InPlace(_) | Self::Staged(_) | Self::Scoped(_) | Self::StagedAt(_) => Ok(None),","_ => unreachable!(),")
+    s+="\n"+Path("oracle/adapter/bank.rs").read_text()
+    s=replace(s,"superseded_edit(","""
+        let text=|field|crate::refusal_field("",verb,true,field);
+        let refusal=Diagnostic::new(exact_diag::ids::SESSION_REFUSED,text(0))
+            .lost(text(3)).fix(exact_diag::Fix::command(text(1),exact_diag::Applicability::None,["exact","help",verb]));
+        Answer{at,result:Err(Box::new(refusal))}""")
     s=replace(s,"revision_of","""
         let mut dst=[0;16];
         assert!(crate::k::host_revision(design,source,&mut dst).unwrap());
@@ -57,6 +94,43 @@ def launch(s):
 
 
 def selection(s):
+    s+="\nmod packed {\n"+Path("oracle/adapter/identity.rs").read_text()+"\n}"
+    s=replace(s,"fmt(","""
+        let src=packed::pack(Some(self));
+        let mut dst=vec![0;src.len()*8+256];
+        let mut n=crate::k::host_identity(&src,&mut dst).unwrap();
+        if f.alternate() && n>=0 {
+            let mut buf=vec![0;n as usize*24];
+            n=crate::k::host_pretty(&dst[..n as usize],&mut buf).unwrap();
+            dst=buf;
+        }
+        assert!(n>=0);
+        f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())""","impl std::fmt::Debug for Identity")
+    s+="""
+    fn keys(items:&[String])->Vec<u8>{
+        let mut b=vec![];
+        for k in items{b.extend((k.len() as u32).to_le_bytes());b.extend(k.as_bytes());}
+        b
+    }
+    fn mounted_error(node:&Mounted,reading:bool)->Result<(),String>{
+        let code=crate::k::host_presented(node.node.is_some(),node.keys.is_some()).unwrap();
+        let mut dst=[0;96];
+        let n=crate::k::host_no_identity(code,reading,&mut dst).unwrap();
+        if n==0{Ok(())}else{Err(String::from_utf8(dst[..n as usize].into()).unwrap())}
+    }
+    """
+    s=replace(s,"fmt(","""
+        let packed=keys(&self.keys);
+        let mut dst=vec![0;packed.len()+80];
+        let n=crate::k::host_mount(self.site,&packed,self.use_id.is_some(),self.use_id.unwrap_or(0),&mut dst).unwrap();
+        assert!(n>=0);
+        f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())""","impl std::fmt::Display for Mount")
+    s=replace(s,"presented_node(","""
+        mounted_error(&self.node,false)?;
+        Ok(PresentedNode{node:self.node.node.unwrap(),site:self.node.site,keys:self.node.keys.clone().unwrap(),
+            presented:self.presented_revision,source_revision:self.source_revision.clone()})""")
+    a=s.index("                if node.node.is_none()")
+    s=s[:a]+"                mounted_error(&node,true)?;\n"+s[s.index("                Ok(Self::Mounted(",a):]
     s=replace(s,"message(","""
         let mut dst=vec![0;self.file.len()+self.from_revision.len()+self.to_revision.len()+160];
         let n=crate::k::host_stale(self.reason==Stale::ComponentUse,self.file.as_bytes(),
@@ -66,8 +140,8 @@ def selection(s):
         String::from_utf8(dst).unwrap()""")
     s=replace(s,"matches(","""
         crate::k::host_matches(self.site,node.site,self.node,node.node.unwrap_or_default(),
-            node.node.is_some(),node.keys.is_some(),&serde_json::to_vec(&self.keys).unwrap(),
-            &serde_json::to_vec(&node.keys).unwrap()).unwrap()""","impl PresentedNode")
+            node.node.is_some(),node.keys.is_some(),&keys(&self.keys),
+            &keys(node.keys.as_deref().unwrap_or_default())).unwrap()""","impl PresentedNode")
     s=replace(s,"matches(","""
         let (tag,id,n)=match self{ Self::TestId(s)=>(0,s.as_str(),0),
             Self::Node(n)=>(1,"",*n), Self::Point(_)=>(2,"",0) };
@@ -81,28 +155,35 @@ def selection(s):
         }""")
     s=replace(s,"change(",tag+"""
         match crate::k::host_change(tag,identity.is_some(),current.is_some(),
-            &serde_json::to_vec(&identity).unwrap(),&serde_json::to_vec(&current).unwrap()).unwrap(){
+            &packed::pack(identity.as_ref()),&packed::pack(current)).unwrap(){
             1=>Some(None),2=>Some(identity),_=>None
         }""")
-    return s.replace("node.node.is_none() || node.keys.is_none()","crate::k::host_presented(node.node.is_some(),node.keys.is_some()).unwrap()!=0")
+    return s
 
 
 def lib(s):
     s=s.replace("    const LIMIT: usize = 16 * 1024 * 1024;", "")
     s=s.replace('#![forbid(unsafe_code)]','mod k { include!(env!("LANE_ABI")); }')
+    s+="""
+    fn refusal_field(host:&str,verb:&str,superseded:bool,field:u32)->String{
+        let mut dst=vec![0;host.len()+verb.len()+80];
+        let n=k::host_refusal(host.as_bytes(),verb.as_bytes(),superseded,field,&mut dst).unwrap();
+        assert!(n>=0);dst.truncate(n as usize);
+        String::from_utf8(dst).unwrap()
+    }
+    """
+    s=replace(s,"refusal(","""
+        let text=|field|refusal_field(&self.host,verb,false,field);
+        let fix=Fix::command(text(1),Applicability::None,["exact","help",verb]);
+        Diagnostic::new(ids::CLI_HOST_UNSUPPORTED,text(0)).lost(text(3)).host_fact(&self.host,text(2)).fix(fix)""","impl About")
     s=replace(s,"same_request","""
         k::host_same_request(before.target.as_bytes(),before.method.as_bytes(),before.url.as_bytes(),
-            &serde_json::to_vec(&before.headers).unwrap(),&before.body,before.forced,
+            &headers(&before.headers),&before.body,before.forced,
             after.target.as_bytes(),after.method.as_bytes(),after.url.as_bytes(),
-            &serde_json::to_vec(&after.headers).unwrap(),&after.body,after.forced).unwrap()""")
-    start=s.index("        let end = chunk.iter()")
-    stop=s.index("            return Err(io::Error",start)
-    s=s[:start]+"""
-        let step=k::host_reply(line.len() as u64,chunk).unwrap();
-        let count=(step as u32) as usize;
-        if step>>32==2 {
-"""+s[stop:]
-    s=s.replace("count == 0 || end.is_some()","step>>32==1")
+            &headers(&after.headers),&after.body,after.forced).unwrap()""")
+    a=s.index("pub fn read_reply(")
+    s=s[:a]+Path("oracle/adapter/reader.rs").read_text()+s[s.index("\n}",a)+2:]
+    s=s.replace('Err("state schema mismatch. Close and open the app on the current source.".into())','Err(problem(true))')
     s=replace(s,"resolve_column","""
         self.col=self.col.or_else(||{
             let n=k::host_column(source(&self.file)?.as_bytes(),self.line).unwrap();
@@ -136,6 +217,16 @@ def lib(s):
 
 
 def lease(s):
+    start=s.index("    let text = String::from_utf8(out.stdout)")
+    s=s[:start]+"""
+    let mut bounds=[0;2];
+    match crate::k::host_process(out.status.code().unwrap_or(-1) as u32,&out.stdout,&mut bounds).unwrap(){
+        0=>Ok(None),
+        1=>Ok(Some(std::str::from_utf8(&out.stdout[bounds[0] as usize..bounds[1] as usize]).unwrap().into())),
+        2=>Err("cannot inspect lease holder; check ps".into()),
+        _=>Err(String::from_utf8(out.stdout).unwrap_err().to_string()),
+    }
+"""+s[s.index("\n}",start):]
     start=s.index("        let key = resource.bytes()")
     s=s[:start]+"        let key=crate::k::host_lease_key(resource.as_bytes()).unwrap();\n"+s[s.index("        self.0.join(",start):]
     s=replace(s,"contention(","""
@@ -146,51 +237,37 @@ def lease(s):
         assert!(n>=0);
         dst.truncate(n as usize);
         String::from_utf8(dst).unwrap()""")
-    s=s.replace("if old.resource != resource {","""let action=crate::k::host_claim(true,old.resource.as_bytes(),
-            resource.as_bytes(),old.alive,old.expires_at_ms.is_some(),old.expires_at_ms.unwrap_or(0),now_ms()).unwrap();
-            if action==2 {""")
-    s=s.replace("old.alive && old.expires_at_ms.is_none_or(|t| t > now_ms())","action==3")
-    s=s.replace("taken_at_ms.saturating_add(t)","crate::k::host_expiry(taken_at_ms,t).unwrap()")
-    return s.replace("Registry::read(&path)?.token == self.lease.token","crate::k::host_release(false,true,self.lease.token.as_bytes(),Registry::read(&path)?.token.as_bytes(),false,false).unwrap()==1")
+    s=s.replace("    io,","")
+    s=s[:s.index("    fn lock(")]+s[s.index("    fn path("):]
+    s=s[:s.index("    fn read_live(")]+s[s.index("    pub fn list("):]
+    s=replace(s,"alive(","""
+        let p=process_identity(self.holder.pid)?;
+        self.alive=k::host_alive(p.is_some(),p.as_deref().unwrap_or("").as_bytes(),self.holder.process.as_bytes()).unwrap();
+        Ok(())""")
+    s=replace(s,"claim(","""
+        let (row,reclaimed,_)=self.drive(0,resource,Some(holder),ttl_ms,"",false)?;
+        Ok(Claim{registry:self.clone(),lease:row.unwrap(),reclaimed,released:false})""")
+    s=replace(s,"list(","""
+        Ok(self.drive(2,"",None,None,"",false)?.2)""")
+    s=replace(s,"release(","""
+        self.registry.drive(1,self.resource(),None,None,&self.lease.token,self.released)?;
+        self.released=true;
+        Ok(())""")
+    return s+"\n"+Path("oracle/adapter/lease.rs").read_text()
 
 
 def stage(s):
-    s=replace(s,"read(","""
-        let src=fs::read(path(dir)).map_err(|e|e.to_string())?;
-        let mut name=vec![0;src.len()];
-        let mut clock=[0];
-        let n=crate::k::host_stage_read(&src,&mut name,&mut clock).unwrap();
-        if n<0{return Err("invalid stage JSON".into())}
-        name.truncate(n as usize);
-        Ok(Stage{name:String::from_utf8(name).unwrap(),started_at_ms:clock[0]})""")
-    s=s.replace('dir.with_file_name(format!("{name}.open-stage.json"))','''let mut dst=vec![0;name.len()+32];
-    let n=crate::k::host_stage_path(name.as_bytes(),false,&mut dst).unwrap();
-    dir.with_file_name(std::str::from_utf8(&dst[..n as usize]).unwrap())''')
-    s=s.replace("serde_json::to_vec(&stage).map_err(|e| e.to_string())?",'''{
-        let mut dst=vec![0;stage.name.len()*6+96];
-        let n=crate::k::host_stage_json(stage.name.as_bytes(),stage.started_at_ms,&mut dst).unwrap();
-        assert!(n>=0);
-        dst.truncate(n as usize);
-        dst
-    }''')
-    return s.replace("if path(dir).exists()", "if crate::k::host_stage(3,1,path(dir).exists()).unwrap()==2")
+    return s[:s.index("fn path(")]+Path("oracle/adapter/stage.rs").read_text()
 
 
 def edit_timing(s):
-    s=s.replace('std::env::var_os("EXACT_WEB_EDIT_TIMING").map(|_| Instant::now())','(crate::k::host_timing(std::env::var_os("EXACT_WEB_EDIT_TIMING").is_some(),0,true).unwrap()==1).then(Instant::now)')
-    start=s.index("    let row =")
-    s=s[:start]+'''    let work=serde_json::to_vec(&work).unwrap();
-    let mut buf=vec![0;work.len()+stage.len()*6+200];
-    let n=crate::k::host_timing_json(stage.as_bytes(),&work,elapsed_ms/1000.0,
-        std::time::SystemTime::UNIX_EPOCH.elapsed().expect("system clock").as_secs_f64(),&mut buf).unwrap();
-    let row=std::str::from_utf8(&buf[..n as usize]).unwrap();
-'''+s[s.index("    let mut file ="):]
-    return s.replace('writeln!(file,','write!(file,').replace("as_secs_f64() * 1000.0","as_secs_f64()").replace("elapsed_ms/1000.0","elapsed_ms")
+    os.environ["HOST_VALUE"]=str(Path("oracle/adapter/value.rs").resolve())
+    return Path("oracle/adapter/timing.rs").read_text()
 
 
-def integrate(cargo,workspace,lane,crate,dest,report):
+def integrate(cargo,workspace,tree,crate,dest,report):
     os.environ["HOST_RECORD"]=str(Path("oracle/adapter/record.rs").resolve())
-    orig=lane/"rust"/crate
+    orig=tree/crate
     target=workspace/crate
     os.environ["LANE_ABI"]=str(dest/"host.rs")
     files=[build,launch,lib,selection,lease,stage,edit_timing]

@@ -1,0 +1,31 @@
+const PT_DEFAULT_MAX_STEP_BUDGET: u64=6000
+const PT_MAX_STOP_DEPTH: u32=8
+const PT_MAX_CHECKPOINTS: u32=32
+const PT_MAX_EVENTS_RETAINED: u32=512
+const PT_MAX_JSON_LINE_BYTES: u64=65536
+const PT_MAX_JSON_DEPTH: u32=32
+const PT_MAX_GESTURE_ID_BYTES: u64=128
+const PT_MAX_RETIRED_GESTURES: u32=64
+const PT_MAX_LOOK_OWNERS_REPORTED: u32=128
+
+record PtRect:
+	left: f32
+	top: f32
+	right: f32
+	bottom: f32
+
+record PtPoint:
+	x: f32
+	y: f32
+	valid: bool
+
+record PtJson:
+	pos: u32
+	used: u32
+	tag: u32
+	value: u64
+
+record PtWriter:
+	p: u32
+	n: u32
+	ok: bool

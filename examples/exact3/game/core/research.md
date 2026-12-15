@@ -203,3 +203,62 @@ library without test-only growth code built from outside the checkout
 with RUST_TREE unset. Both targets approved 169/243 sites with 74 residual
 checks in the eight-source join. This is the first merge at c1d03708,
 before additional group implementations.
+
+[observed] The first combined run after c1d03708 passed the eight-source
+production build, the full lead check including all 237,984 answers per
+arm, 29 mutations and the integrated Rust suites. The earlier receipt
+reported the default rustc 1.93.1 from the scratch working directory.
+That toolchain could not link the game library (E0514). The workspace
+actually builds with rustc 1.100.1. The updated receipt reads the
+version in the workspace. An attempted standalone link with only
+release/deps also failed with E0463. Use Cargo's artifact directories
+for the procedural macros. No change to the test or measured program.
+
+[observed] The newly available WORKAROUNDS.md warned about duplicate
+constants silently overriding one another. The production join now
+rejects duplicate declarations with both source locations. No variable
+eq_at needles occur in the lead sources.
+
+[observed] The join also guards unbound gc_ and gd_ helper calls. Scratch
+probes with duplicate GC_WORLD_SLOT and a missing gc_missing condition
+both failed before reaching the compiler. This scan covers these two
+prefixes. It cannot catch unknown builtins or all errors in other modules.
+
+[observed] At 4c2a6677 the eleven-source production join passed both
+targets, approving 256/493 sites with 237 checks retained. The World
+check matched 3,153 events and rejected 43 edits. The base harness
+reached 887 passing integrated core tests, 19 ignored, and 16 passing
+Drift tests. I edited the adapter script during that run. Bash then
+reported the following while reading more of the file.
+
+```text
+oracle/adapter/test.sh: line 15: unexpected EOF while looking for matching `"'
+```
+
+[observed] Both stored script versions passed bash -n. Running the
+remaining Wasm step separately matched 209,624 rolls, 9,815 blocks and
+18,545 other calls. No aggregate receipt was issued for that run.
+Subsequent checks use a fixed copy so a merge or a script change cannot
+alter an active test.
+
+[observed] At a4758abd six new groups joined World. Delivery is the sole
+production user of GDReader and its vendored codec and shape. Each of the
+29 source files joined once. Both target builds approved 834/1,468
+sites and retained 634 checks. The group checks run in manifest order.
+
+[observed] The a4758abd group checks passed for delivery, schema,
+pages, events, motion, World and pose. The pages and pose scripts log
+a negative run after their clean one. Those are intentional mutations.
+The World [observations](world/NOTES.md) give the refusal, rollback,
+scratch and resource coverage. The seven-path receipt matched 4,206
+events per arm and rejected 89 edits. The base suite runs separately.
+
+[observed] The following production build adds the dense example and
+the a4758abd store operations. It joins 36 sources with no Rust tree,
+approving 1,013/1,748 sites per target. Native emission reported 732
+checks and Lean left 735 residual. Use the verification JSON for site
+counts. See [the snapshot](world/vendor/game/SNAPSHOT) for game/store
+and game/math. World implements the missing game/store column row hash
+and root locally in dense/digest.lsrk using the published game/data
+SipHash. It implements the game/core save digest only for the closed
+Twins schema. No generic save coverage follows from that example.

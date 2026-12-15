@@ -6,9 +6,92 @@ fn low(a:u64,b:u64)->u64 {
     (e.index as u64)<<32|e.generation as u64
 }
 fn main(){
+    fixtures::run();script_digest();
     let mut seed=17u64;
     for (a,b) in [(0,1<<32),(2<<32,0),(1,0),(7,7),(u64::MAX,1<<32)]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed,seed.rotate_left(43))})) {
         println!("kin_pair_of(a: {a}, b: {b})=={}",low(a,b));
     }
+}
+mod fixtures {
+    use exact_game_core::*;
+    use exact_game_core::math::{self,Pose,Vec3,Quat};
+    use exact_game_collide::{self as collide,Collider,Shape,Contact,Phase};
+    use exact_game_physics_kinematic::{self as kinematic,Character,Limits,touching,walk};
+    use exact_game_spatial::Grid;
+    fn registration<L:Limits>()->Registration{kinematic::register::<L>(collide::register::<Two>(Registration::new()))}
+    include!(concat!(env!("S"),"/fixture.rs"));
+    fn refusals() {
+        use std::panic::{catch_unwind,AssertUnwindSafe};
+        for case in 0..15 {
+            let mut c=Character::new(0.5,2.0);
+            let mut motion=Vec3::ZERO;
+            match case {
+                0=>c.radius=0.0, 1=>c.height=0.99, 2=>c.slope=std::f32::consts::FRAC_PI_2,
+                3=>c.step=-1.0, 4=>c.snap=-1.0, 5=>c.skin=0.0, 6=>c.skin=c.radius,
+                7=>c=c.in_plane(Vec3::ZERO), 8=>c=c.in_plane(Vec3::new(f32::INFINITY,0.0,0.0)),
+                9=>motion.x=f32::NAN, 10=>c.radius=f32::INFINITY, 11=>c.height=1.0, _=>{}
+            }
+            let mut sim=Sim::new::<Walk>(Course::Flat,1,Identity::default()).unwrap();
+            let code=catch_unwind(AssertUnwindSafe(||sim.edit(|w|{
+                let t=Transform(Pose::IDENTITY);
+                let e=match case {
+                    12=>w.spawn((t,)), 13=>w.spawn((c,)),
+                    _=>w.spawn((t,c))
+                };
+                if case==14 {
+                    let parent=w.spawn((Transform(Pose::IDENTITY),));
+                    w.set_parent(e,Some(parent)).unwrap();
+                }
+                walk(w,e,motion);
+            }))).err().map_or(0,|err|{
+                let msg=err.downcast_ref::<String>().map(String::as_str)
+                    .or_else(||err.downcast_ref::<&str>().copied()).unwrap();
+                if msg.contains("give it a radius"){320}
+                else if msg.contains("has no Character"){321}
+                else if msg.contains("give it finite coordinates"){322}
+                else if msg.contains("has a parent"){323}
+                else if msg.contains("has no Transform"){324}
+                else {panic!("{msg}")}
+            });
+            let (nx,ny,nz)=c.plane.map_or((0.,0.,0.),|v|(v.x,v.y,v.z));
+            let bits=[c.radius,c.height,c.slope,c.step,c.snap,c.skin,nx,ny,nz,motion.x]
+                .into_iter().flat_map(f32::to_le_bytes).map(|n|format!("\\x{n:02x}")).collect::<String>();
+            println!("kin_check_case(data: b\"{bits}\", planar: {}, present: {}, parent: {}, transform: {})=={code}",
+                c.plane.is_some(),case!=12,case==14,case!=13);
+        }
+    }
+    pub fn run(){
+        refusals();
+        for i in [0,24,25,49,50,99] {
+            let m=bench_motion(i);
+            println!("kin_bench_case(i: {i}, x: {}, y: {}, z: {})",m.x.to_bits(),m.y.to_bits(),m.z.to_bits());
+        }
+        for &(r,h) in CASES {
+            let c=Character::new(r,h);
+            println!("kin_defaults(radius: {}, height: {}, slope: {}, step: {}, snap: {}, skin: {})",
+                r.to_bits(),h.to_bits(),c.slope.to_bits(),c.step.to_bits(),c.snap.to_bits(),c.skin.to_bits());
+        }
+        let mut sim=Sim::new::<Walk>(Course::Flat,1,Identity::default()).unwrap();
+        for i in 1..=50 {
+            let v=sim.edit(|w|{let e=character(w);walk(w,e,Vec3::new(0.1,-0.1,0.0));w.require::<Transform>(e).0.translation});
+            if [1,2,10,20,50].contains(&i) {
+                println!("kin_flat_course(n: {i}, x: {}, y: {})",v.x.to_bits(),v.y.to_bits());
+            }
+        }
+        let mut scene=Sim::new::<Scenes>(2,1,Identity::default()).unwrap();
+        let a=scene.edit(heard);
+        let b=scene.edit(heard);
+        let mut data=String::new();
+        for c in a {data.push_str(&format!("\\x{:02x}\\x{:02x}",c.low.index,c.high.index));}
+        println!("kin_sensors(expected: b\"{data}\", again: {})",b.len());
+    }
+}
+#[path="SCRIPT_PATH"]
+mod script;
+fn script_digest(){
+    use exact_game_core::{Sim,Identity};
+    let mut sim=Sim::new::<script::Crowd>((),7,Identity::default()).unwrap();
+    sim.step(script::TICKS);
+    println!("kin_digest(script: {}, world: {})=={}",sim.world().resource::<script::Digest>().0,sim.hash(),script::digest());
 }

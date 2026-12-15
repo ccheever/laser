@@ -1,0 +1,30 @@
+const SVG_NONE: u32=4294967295
+const SVG_DEPTH: u32=256
+const SVG_ELEMENTS: u32=50000
+
+record SvgScan:
+	pos: u32
+	line: u32
+	n: u32
+	used: u32
+	open: u32
+	flags: u32
+	left: u64
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+	from_line: u32
+
+record SvgTree:
+	used: u32
+	top: u32
+	depth: u32
+	count: u32
+	next: u32
+	root: u32
+	text: u32
+
+record SvgHits:
+	n: u32
+	left: u32

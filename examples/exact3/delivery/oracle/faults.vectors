@@ -31,3 +31,47 @@ del_tag(b"3691186744IP_field")==false
 del_tag(b"2652948535USER_ID_field")==false
 del_tag(b"3778938922USER_ID_field")==false
 del_tag(b"804264321USER_ID_field")==false
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==0
+del_expect_sites(kind: 0,mod_id: 0,ids: b"*\x00\x00\x00",keys: b"*\x00\x00\x00",code: b"E_REFUSED",number: 0,reason: 0,exits: 0,failed: false,message: b"contract refusal E_REFUSED",want: b"\x00")
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==0
+del_expect_sites(kind: 1,mod_id: 1,ids: b"\x80\x00\x00\x00",keys: b"\x05\x00\x00\x001:128",code: b"TypeError",number: 0,reason: 0,exits: 0,failed: false,message: b"ibex3 exception TypeError",want: b"\x00")
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==0
+del_expect_sites(kind: 2,mod_id: 0,ids: b"\x07\x00\x00\x00",keys: b"\x07\x00\x00\x00",code: b"",number: 0,reason: 0,exits: 0,failed: false,message: b"rust panic",want: b"\x00")
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==0
+del_expect_sites(kind: 3,mod_id: 0,ids: b"\x09\x00\x00\x00",keys: b"\x09\x00\x00\x00",code: b"E0001",number: 600,reason: 0,exits: 0,failed: false,message: b"game fatal E0001 at frame 600",want: b"\x00")
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==0
+del_expect_sites(kind: 4,mod_id: 0,ids: b"",keys: b"",code: b"",number: 5,reason: 0,exits: 2,failed: false,message: b"ota rollback of seq 5 (RepeatedAbnormalExitWithinStabilityWindow, 2 exits)",want: b"")
+del_identity(bundle: b"bun-WRONG",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==1
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"")==2
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==0
+del_expect_sites(kind: 2,mod_id: 0,ids: b"\x0b\x00\x00\x00",keys: b"\x07\x00\x00\x00",code: b"",number: 0,reason: 0,exits: 0,failed: true,message: b"rust file 11",want: b"")
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==0
+del_expect_sites(kind: 1,mod_id: 1,ids: b"c\x00\x00\x00\x80\x00\x00\x00c\x00\x00\x00",keys: b"\x05\x00\x00\x001:128\x04\x00\x00\x001:99",code: b"\xcf\x80",number: 0,reason: 0,exits: 0,failed: false,message: b"ibex3 exception \xcf\x80",want: b"\x01\x00\x01")
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==0
+del_expect_sites(kind: 1,mod_id: 1,ids: b"\x80\x00\x00\x00x\x03\x00\x00",keys: b"\x05\x00\x00\x001:128\x04\x00\x00\x001:99",code: b"\xcf\x80",number: 0,reason: 0,exits: 0,failed: true,message: b"ibex offset 1:888",want: b"")
+del_identity(bundle: b"bun-111",binary: b"bin-aaa",want_bundle: b"bun-111",want_binary: b"bin-aaa")==0
+del_expect_sites(kind: 1,mod_id: 1,ids: b"",keys: b"\x05\x00\x00\x001:128\x04\x00\x00\x001:99",code: b"\xcf\x80",number: 0,reason: 0,exits: 0,failed: false,message: b"ibex3 exception \xcf\x80",want: b"")
+del_expect_ring(cap: 0,count: 5,want: b"\x04")
+del_expect_ring(cap: 0,count: 3,want: b"\x02")
+del_expect_ring(cap: 0,count: 0,want: b"")
+del_expect_ring(cap: 0,count: 9,want: b"\x08")
+del_expect_ring(cap: 1,count: 5,want: b"\x04")
+del_expect_ring(cap: 1,count: 3,want: b"\x02")
+del_expect_ring(cap: 1,count: 0,want: b"")
+del_expect_ring(cap: 1,count: 9,want: b"\x08")
+del_expect_ring(cap: 2,count: 5,want: b"\x03\x04")
+del_expect_ring(cap: 2,count: 3,want: b"\x01\x02")
+del_expect_ring(cap: 2,count: 0,want: b"")
+del_expect_ring(cap: 2,count: 9,want: b"\x07\x08")
+del_expect_ring(cap: 3,count: 5,want: b"\x02\x03\x04")
+del_expect_ring(cap: 3,count: 3,want: b"\x00\x01\x02")
+del_expect_ring(cap: 3,count: 0,want: b"")
+del_expect_ring(cap: 3,count: 9,want: b"\x06\x07\x08")
+del_expect_ring(cap: 7,count: 5,want: b"\x00\x01\x02\x03\x04")
+del_expect_ring(cap: 7,count: 3,want: b"\x00\x01\x02")
+del_expect_ring(cap: 7,count: 0,want: b"")
+del_expect_ring(cap: 7,count: 9,want: b"\x02\x03\x04\x05\x06\x07\x08")
+del_expect_ring(cap: 10,count: 5,want: b"\x00\x01\x02\x03\x04")
+del_expect_ring(cap: 10,count: 3,want: b"\x00\x01\x02")
+del_expect_ring(cap: 10,count: 0,want: b"")
+del_expect_ring(cap: 10,count: 9,want: b"\x00\x01\x02\x03\x04\x05\x06\x07\x08")

@@ -1,0 +1,107 @@
+record GrPin:
+	tick: u64
+
+record GrKeeperState:
+	start: u64
+	spacing: u64
+	cap: u32
+
+// Request 1 compares the initial saves, 2 and 3 compare boundary chains,
+// 4 loads the predecessor pair, 5 folds, 6 compares post-tick saves.
+// Terminal values are 0 (equal), 7 (different) or a refusal number.
+record GrSearch:
+	request: u32
+	start: u64
+	end: u64
+	every: u64
+	low: u64
+	high: u64
+	tick: u64
+	limit: u64
+	left: u64
+	right: u64
+	comparisons: u64
+	folds: u64
+	steps: u64
+	frames: u32
+
+record GrParts:
+	headers: u32
+	recording: u32
+	hashed: u32
+	emitted: u32
+	crash: u32
+	pending: u32
+	code: u32
+	action: u32
+
+record GrFrame:
+	ordinal: u64
+	events: u32
+	code: u32
+	at: u32
+
+record GrGrowth:
+	code: u32
+	hashed: u32
+	checkpoint: u32
+	keep: u32
+	length: u64
+	end: u64
+	remaining: u64
+
+record GrRollbackReport:
+	code: u32
+	resimulated: u64
+	paused: u64
+	pages: u64
+	bytes: u64
+
+record GrProgress:
+	code: u32
+	clock: u64
+	frontier: u64
+	oldest: u64
+	slots: u64
+
+record GrHeld:
+	archive: u64
+	spilled: u64
+	copied: u64
+	copied_at: u64
+	over: u32
+	code: u32
+
+record GrSupply:
+	fed: u64
+	started: u32
+	code: u32
+	queue: u32
+
+record GrToken:
+	code: u32
+	written: u32
+	at: u32
+
+// A text part. Format 0 is empty, 1 identity, 2 hex, 3 u32,
+// 4 u64 and 5 a frame. Body indexes the still-borrowed UTF-8 line.
+record GrLine:
+	code: u32
+	tag: u32
+	required: u32
+	format: u32
+	body: u32
+	value: u64
+
+record GrDeclaration:
+	code: u32
+	args: u32
+
+record GrSpan:
+	code: u32
+	detail: u32
+	at: u32
+	tag: u32
+	required: u32
+	body: u32
+	end: u32

@@ -2,12 +2,12 @@
 
 ## What the results establish
 
-The K library has 3,490 source lines in 19 modules. It handles all the
+The K library has 3,506 source lines in 19 modules. It handles all the
 recorded inputs from 56 original unit tests, 155 fixture specifications
 and 158 fixture requests. The sweep also includes boundary values,
-missing graph references, simultaneous
-policy changes and deterministic inputs from seed 3650401. The 3,122
-observations include nested calls. They are not 3,122 independent tests.
+missing graph references, simultaneous policy changes,
+JSON scalar boundaries and deterministic inputs from seed 3650401. The 3,144
+observations include nested calls within individual tests.
 The collector builds a scratch copy with hooks at function entry and at
 the filesystem callback. It links the original crate separately for
 answers and checks that the new JSONL matches the committed file byte for
@@ -15,11 +15,11 @@ byte. There are 24 root tests, 10 policy tests, seven quoted tests, five
 subsumption tests, three each for local, presence and process, and one
 for SHA-256.
 
-The generated 117 batches return the first mismatching one-based vector
+The generated 118 batches return the first mismatching one-based vector
 index. Three K-only cases check unpublished rows and retry, all stream
 splits of a 130-byte message, and a refused second policy append followed
-by retry. The native production module verified with Lean. Of 3,035
-sites, 1,775 were approved and 1,260 retain checks. No functional
+by retry. The native production module verified with Lean. Of 3,040
+sites, 1,771 were approved and 1,269 retain checks. No functional
 postconditions are claimed. [Evidence](evidence.json) records each
 rung, both pins, source and vector hashes, tag counts, Wasm results and
 the first failing event for each line of [mutations](oracle/mutations.tsv).
@@ -96,13 +96,13 @@ https://éxample.com
 Rust Ok("https://xn--xample-9ua.com:443")
 K Ok "https://xn--example-tge.com:443"
 
-{"version":00}
-Rust "invalid grants.json: invalid number at line 1 column 13"
-K "invalid grants.json: expected value at line 1 column 12"
+{"version":1.7976931348623158e308}
+Rust "invalid grants.json: number out of range at line 1 column 33"
+K "grants.json requires integer `version: 1`"
 
-{"version":1,"app":"\u12g4"}
-Rust "invalid grants.json: invalid escape at line 1 column 26"
-K "invalid grants.json: invalid escape at line 1 column 22"
+{"version":1e99999999999999999}
+Rust "invalid grants.json: number out of range at line 1 column 23"
+K "invalid grants.json: number out of range at line 1 column 30"
 ```
 
 The parser handles the exercised percent escapes, special schemes,
@@ -110,8 +110,11 @@ width mappings and invalid encoded labels. General WHATWG normalization,
 IDNA mapping, Unicode composition and contextual checks remain incomplete.
 The encoded-label scratch holds 256 Unicode scalars. Host decoding for
 escapes and width mapping uses 4,096 temporary bytes. The JSON scanner
-checks syntax and numeric range but does not reproduce every serde_json
-number or escape diagnostic. The two JSON counterexamples both refuse.
+estimates the binary64 overflow threshold with decimal digits. The
+pinned serde_json conversion rounds before applying the exponent and
+can diagnose overflow earlier. Both versions reject the two version
+fields above, but the error differs. Range classification can also
+change which error is reported first in a larger document.
 
 The public Rust policy structs also allow programmatic values outside
 the validated v1 schema. In particular arbitrary operation strings may
@@ -149,3 +152,74 @@ a policy integration claim. These limits rule out production adoption.
   reported events 179 and 2868 for the malformed grant targets `:` and
   `1http:`. Checking the authority delimiter first for grant lines
   restored the original errors.
+* A leading zero in `00` and a malformed four-digit Unicode escape gave
+  the wrong diagnostic or column. The new scanner stops at the end of
+  a scalar and lets its enclosing container diagnose trailing bytes.
+  String parsing now consumes a complete hex quad before reporting
+  an invalid digit. The two probes now agree at columns 13 and 26.
+  They are included among 22 additional JSON observations.
+
+## Paired SHA-256 baseline
+
+One `./check.sh bench` invocation ran `sha256_4096x4096` on the shared
+arm64 Mac. Each sample hashes the same 4,096-byte buffer 4,096 times per
+arm (16 MiB each), optimized Rust first and then the native K binding.
+The driver checks the digest before timing and after each pair.
+
+| Sample | Rust ns | K ns |
+|---:|---:|---:|
+| 0 | 50,483,875 | 76,092,500 |
+| 1 | 46,405,750 | 78,287,667 |
+| 2 | 50,751,000 | 78,094,166 |
+| 3 | 50,132,375 | 79,957,000 |
+| 4 | 48,902,625 | 77,170,458 |
+
+The median was 50.13 ms for Rust and 78.09 ms for K, or 1.56 times
+the Rust duration including the binding. The combined process reached
+2,195,456 bytes maximum resident set size and 1,425,816 bytes peak
+memory footprint under `/usr/bin/time -l`. These process measurements
+cannot attribute memory to either implementation. Timing covers only
+one digest workload and includes interference from other host activity.
+
+## Parser integration follow-up
+
+K now retains the integer significand and decimal scale used by pinned
+serde_json 1.0.157. Twenty integer cutoffs express the binary64 overflow
+decision for decimal powers 289 through 308. The Rust sweep searches for
+each transition independently and tests both adjacent values. Longer
+exponents report the first i32 overflow. The two numeric counterexamples
+above now match. The staged policy_parse.rs reads a K document, including
+grant rows, presence, entitlements and package limits. The integration
+check compares the entire typed result or error for every policy vector.
+Origin parsing still shares the limitations of the lib.rs implementation.
+
+The first unsupported-method mutation bypassed the guard, trapping with
+`integer overflow: -1 outside Scalar(U32)`. The initial evidence run
+refused publication with `assert len(refused) == len(mutants)`. Changing
+the mutation to reject GET produced a nonzero mismatch on all three arms.
+The original trap remains in the lane log. The unmutated code passed.
+
+## Host normalization follow-up
+
+The joined module now uses the unchanged base 002 text snapshot for
+validation, byte comparison, scalar decoding and ASCII case conversion.
+The base JSON reader lacks serde_json error positions and the digest
+module lacks incremental SHA-256. Both needs remain local.
+
+The pinned ICU4X 2.4.0 and idna_adapter 1.2.2 data are committed as
+`ucd.lsrk`. The offline extractor in `oracle/unicode.inc` enumerates
+Unicode scalars, combining classes, canonical pairs and contextual flags.
+It never calls a grants API and runs only when revising the data. K
+performs lookup, canonical ordering, composition, joiner and bidi checks,
+and Punycode decoding and encoding. The previously divergent decomposed
+accent and its invalid pre-encoded spelling now match. The new host
+tests cover opaque schemes, Hangul, Arabic, Greek, input trimming and
+forbidden decoded bytes. The 4,112-byte escaped-host probe initially gave
+`invalid international domain name` because decoding used a 4 KiB
+temporary. Caller loans now hold decoded and normalized bytes, and two
+large inputs run in the native sweep.
+
+Typed native operations now carry eight hex digits of length before
+each UTF-8 word under tag 256. This keeps even an empty word distinct
+from an empty set. Validated JSON still uses compact comma-separated
+words, since that schema excludes commas.

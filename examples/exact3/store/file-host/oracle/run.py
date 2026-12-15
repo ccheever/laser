@@ -1,5 +1,9 @@
 """Rebuild the unmodified store subset in scratch and replay private calls."""
+import capture
+import integrate
+from replay import tests
 import csv
+import gzip
 import hashlib
 import json
 import os
@@ -11,10 +15,12 @@ import shutil
 import subprocess
 import sys
 
-lane = Path(os.environ["LANE_ROOT"])
-work = lane / "scratch/fh"
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+work = target / ("fh_bench" if sys.argv[1:] == ["bench"] else "fh")
 work.mkdir(exist_ok=True)
 if platform.system() == "Darwin":
+    for key, tool in [("FH_CLANG","clang"), ("FH_LINKER","ld")]:
+        os.environ[key] = subprocess.check_output(["xcrun", "-f", tool], text=True).strip()
     (work/"bin").mkdir(exist_ok=True)
     ar = work/"bin/ar"
     ar.unlink(missing_ok=True)
@@ -23,18 +29,29 @@ if platform.system() == "Darwin":
     os.environ["PATH"] = str(ar.parent) + os.pathsep + os.environ["PATH"]
 laser = os.environ["LASER"]
 stock = work / "stock"
-reference = lane / "rust/store"
+reference = None if sys.argv[1:] == ["build"] else Path(os.environ["RUST_TREE"]).resolve()/"store"
+pin = os.environ.get("LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+if "KPORT" in os.environ and "LASER_PIN" not in os.environ:
+    source = Path(os.environ["KPORT"])/"compiler-pin"
+    if source.exists():
+        pin = source.read_text().strip()
 evidence = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler_pin=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(),
+                compiler_pin=pin, compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
                 host=platform.platform(), rung1=dict(commands=[]), rung2=dict(commands=[]),
                 rung3=dict(commands=[], passed=0))
 
 
-def run(stage, *args, cwd=work, reject=False):
-    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
-    evidence[stage]["commands"].append(cmd)
-    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+def run(stage, *args, cwd=work, reject=False, inputs=None):
+    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(target), "$CARGO_TARGET_DIR").replace(str(Path.cwd()), "$CRATE")
+    invocation = "cd " + str(cwd).replace(str(target), "$CARGO_TARGET_DIR").replace(str(Path.cwd()), "$CRATE") + " && "
+    if inputs is not None:
+        (work/"inputs.txt").write_text(inputs)
+        cmd += " < $CARGO_TARGET_DIR/fh/inputs.txt"
+    evidence[stage]["commands"].append(invocation + cmd)
+    print(stage, cmd.split(" --json")[0], flush=True)
+    p = subprocess.run(args, cwd=cwd, input=inputs, capture_output=True, text=True)
     if (p.returncode != 0) != reject:
+        (work/"failure.log").write_text(p.stderr+p.stdout)
         raise RuntimeError(cmd + "\n" + p.stderr[-4000:] + p.stdout[-2000:])
     return p.stdout
 
@@ -53,7 +70,7 @@ def workspace(root):
     return root/"store/file-host"
 
 
-def harvest():
+def harvest(inputs):
     crate = workspace(stock)
     held = (crate/"src/held_tests.rs").read_text()
     fixture = held.split("fn a_light_request_is_32_entries_and_65_536_request_bytes()", 1)[1].split("\n}", 1)[0]
@@ -62,25 +79,14 @@ def harvest():
     values = ",".join("("+a+","+b+")" for a,b in pairs)
     (crate/"examples/held_inputs.rs").write_text(
         "fn held_inputs()->impl Iterator<Item=(u64,u64)>{[" + values + "].into_iter()}")
+    mixed = (crate/"src/service_tests.rs").read_text().split("fn mixed(",1)[1].split("\n}",1)[0]
+    with (crate/"examples/held_inputs.rs").open("a") as f:
+        f.write("\nfn mixed("+mixed+"\n}\n")
     shutil.copyfile("oracle/vectors.rs", crate/"examples/fh_vectors.rs")
     with (crate/"Cargo.toml").open("a") as f:
         f.write('\n[[example]]\nname="fh-vectors"\npath="examples/fh_vectors.rs"\n')
     return run("rung2", "cargo", "run", "--offline", "--locked", "--release",
-               "-p", "exact-store-file-host", "--features", "observe", "--example", "fh-vectors", cwd=stock)
-
-
-def tests(rows):
-    code = []
-    for i,row in enumerate(rows):
-        name,*args = row.split()
-        if name == "unit":
-            answer = f"fh_unit()=={args[0]}"
-        else:
-            assert name == "light"
-            a,b,expected = args
-            answer = f"fh_light(bytes: {a}, entries: {b})=={['false','true'][int(expected)]}"
-        code.append(f"@export_abi\npub fn test_fh_{name}_{i}() -> bool:\n\treturn {answer}\n")
-    return "\n".join(code)
+               "-p", "exact-store-file-host", "--features", "observe", "--example", "fh-vectors", cwd=stock, inputs=inputs)
 
 
 def replay(raw, code, name, reject=False):
@@ -100,39 +106,89 @@ def build(raw):
     source.write_text(raw)
     proof = json.loads(run("rung1", laser, "verify", source, "--lean", "--json"))
     assert proof["ok"] and proof["lean_certify_ok"], proof
+    assert not proof["counterexamples"], proof["counterexamples"]
     approved = proof["lean_approved_sites"]
-    evidence["rung1"].update(functions=proof["verified_fns"], approved=approved,
+    evidence["rung1"].update(verified_functions=proof["verified_fns"], total_functions=proof["total_fns"],
+                             counterexamples=proof["counterexamples"], approved=approved,
                              residual=proof["lean_total_sites"]-approved)
+    (work/"lean.json").write_text(json.dumps(proof,indent=2)+"\n")
     run("rung1", laser, "build", source, "--release", "--lean", "--emit-abi", work,
         "--static-lib", work/"libfh.a")
 
 
-def check():
+def sources():
     shutil.copyfile("types.lsrk", work/"types.lsrk")
-    files = ["vendor/web/types.lsrk", "A/pool.lsrk", "A/request.lsrk"]
-    raw = 'from "types.lsrk" import FhRequest\n' + "\n".join(Path(p).read_text() for p in files)
-    evidence.update(sources=["types.lsrk"]+files, sha256=hashlib.sha256(
+    providers = ["vendor/web/types.lsrk", "vendor/api/api.lsrk"]
+    files = ["core/pool.lsrk", "core/request.lsrk", "core/service.lsrk"]
+    raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds\n'
+    for f in providers:
+        raw += "\n".join(line for line in Path(f).read_text().splitlines() if line.startswith("const "))+"\n"
+    for f in files:
+        raw += Path(f).read_text()+"\n"
+    evidence.update(sources=["types.lsrk"]+providers+files, sha256=hashlib.sha256(
         (Path("types.lsrk").read_text()+raw).encode()).hexdigest())
-    vectors = harvest()
-    (work/"vectors.txt").write_text(vectors)
-    assert vectors == Path("oracle/vectors.txt").read_text(), "Rust reference output changed"
-    rows = vectors.splitlines()
-    evidence["rung2"].update(vectors=len(rows), rejected={})
-    code = tests(rows)
+    names = re.findall(r"^(?:pub )?(?:const|record|fn|sum|owner) (\w+)", raw, re.M)
+    assert len(names)==len(set(names)), "duplicate declaration"
+    assert set(re.findall(r"\b(fh_\w+)\(", raw)).issubset(names), "unresolved K call"
+    return raw
+
+
+def check():
+    raw = sources()
     build(raw)
-    replay(raw, code, "replay")
+    counts, distinct = capture.capture(work/"tap", workspace, run)
+    evidence["rung2"].update(observed=counts, distinct=len(distinct))
+    vectors = harvest("\n".join(distinct)+"\n")
+    (work/"vectors.txt").write_text(vectors)
+    rows = vectors.splitlines()
+    boundary, observed = rows[:-len(distinct)], rows[-len(distinct):]
+    assert boundary == Path("oracle/vectors.txt").read_text().splitlines(), "fixture vectors changed"
+    answers = dict(zip(distinct, observed))
+    assert all(answers[k].startswith(k+" ") for k in distinct)
+    trace = []
+    for line in (work/"tap/calls.txt").read_text().splitlines():
+        name, key = line.split(" ", 1)
+        trace.append(name+" "+answers[key])
+    saved = ("\n".join(trace)+"\n").encode()
+    assert gzip.decompress(Path("oracle/service.txt.gz").read_bytes()) == saved, "service trace changed"
+    ordered = boundary + [row.split(" ",1)[1] for row in trace]
+    evidence["rung2"].update(vectors=len(ordered), boundary_and_seeded=len(boundary),
+                             trace_sha256=hashlib.sha256(saved).hexdigest(),
+                             fixture_sha256=hashlib.sha256(Path("oracle/vectors.txt").read_bytes()).hexdigest(),
+                             rejected={})
+    replay(raw, tests(ordered), "replay")
+    targeted = tests(boundary)
     for name,a,b in csv.reader(Path("oracle/mutations.tsv").read_text().splitlines(), delimiter="\t"):
-        assert raw.count(a) == 1
-        n = replay(raw.replace(a,b), code, name, True)
+        assert raw.count(a) == 1, name
+        n = replay(raw.replace(a,b), targeted, name, True)
         evidence["rung2"]["rejected"][name] = n
-    print("Three arms passed", len(rows), "vectors. Mutations rejected", len(evidence["rung2"]["rejected"]))
+    print("Three arms passed", len(ordered), "vectors. Mutations rejected", len(evidence["rung2"]["rejected"]), flush=True)
+    info = evidence["rung3"]
+    info.update(scope="core pacing only, bypass src/debt.rs and src/pool.rs in scratch", whole_crate=False)
+    root = integrate.prepare(work, workspace, run)
+    integrate.suite(work, root, False, run, info)
+    integrate.suite(work, root, True, run, info)
+    integrate.suite(work, root, False, run, info, hourly=True)
+
+
+def bench():
+    import measure
+    build(sources())
+    measure.benchmark(work, workspace, run, evidence)
 
 
 if __name__ == "__main__":
-    try:
-        check()
-    except Exception as e:
-        evidence["failure"] = str(e)
-        raise
-    finally:
-        Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+    if sys.argv[1:] == ["build"]:
+        build(sources())
+    elif sys.argv[1:] == ["bench"]:
+        bench()
+    elif sys.argv[1:]:
+        raise SystemExit("usage: ./check.sh [build|bench]")
+    else:
+        try:
+            check()
+        except Exception as e:
+            evidence["failure"] = str(e)
+            raise
+        finally:
+            Path("core/evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")

@@ -1,0 +1,67 @@
+record KinCharacter:
+	radius: f32
+	height: f32
+	slope: f32
+	step: f32
+	snap: f32
+	skin: f32
+	touches: u32
+	plane: GMV3
+	planar: u32
+
+record KinBlock:
+	room: f32
+	stop: u32
+
+record KinSlide:
+	position: GMV3
+	left: GMV3
+	dir: GMV3
+	length: f32
+	rest: GMV3
+	normal: GMV3
+	a: GMV3
+	b: GMV3
+	c: GMV3
+	met: u32
+	iteration: u32
+	across: u32
+	stage: u32
+	action: u32
+	to: GMV3
+	room: f32
+	hit: u32
+
+record KinWalk:
+	start: GMV3
+	position: GMV3
+	motion: GMV3
+	vector: GMV3
+	normal: GMV3
+	snapped: GMV3
+	base: f32
+	stood: u32
+	on: u32
+	stage: u32
+	action: u32
+
+record KinStep:
+	position: GMV3
+	forward: GMV3
+	up: GMV3
+	vector: GMV3
+	reach: f32
+	rise: f32
+	length: f32
+	foot: f32
+	base: f32
+	room: f32
+	stage: u32
+	action: u32
+
+record KinWork:
+	looked: u64
+	visited: u64
+	pairs: u64
+	written: u64
+	published: u64

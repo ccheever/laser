@@ -1,0 +1,63 @@
+fn ce_hex(x: u32) -> u32:
+	if x<10: return x+48
+	return x+87
+
+fn ce_quote(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], a, z: u32) -> bool:
+	if not ce_byte(edit dst:, edit w:, b: 34): return false
+	var start=a
+	for i in a..<z:
+		let c=as_u32(s[i])
+		if c>=32 and c!=34 and c!=92: continue
+		if not ce_copy(edit dst:, edit w:, s:, a: start, z: i): return false
+		start=i+1
+		if not ce_byte(edit dst:, edit w:, b: 92): return false
+		var b=c
+		if c==9: b=116
+		if c==10: b=110
+		if c==13: b=114
+		if b<32:
+			if not ce_put(edit dst:, edit w:, s: b"u00"): return false
+			if not ce_byte(edit dst:, edit w:, b: ce_hex(b>>4)): return false
+			b=ce_hex(b&15)
+		if not ce_byte(edit dst:, edit w:, b: b): return false
+	if not ce_copy(edit dst:, edit w:, s:, a: start, z:): return false
+	return ce_byte(edit dst:, edit w:, b: 34)
+
+fn ce_atom(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], p: u32, js: bool) -> bool:
+	let t=as_u32(s[p])
+	if t==0:
+		let raw=s.read_u64_le(p+1)
+		if (raw&CE_ABS)<CE_INF: return ce_number(edit dst:, edit w:, raw:, js:)
+	if t==1: return ce_bool(edit dst:, edit w:, bit: s[p+1]!=0)
+	if t==2: return ce_quote(edit dst:, edit w:, s:, a: p+5, z: p+5+s.read_u32_le(p+1))
+	return ce_put(edit dst:, edit w:, s: b"null")
+
+pub fn ce_untyped(s, prefix: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not ce_valid_value(s) or not ce_valid(prefix): return CE_BAD
+	var w=ce_writer(4294967295)
+	if not ce_put(edit dst:, edit w:, s: prefix): return w.err
+	var left: FixedArray[u32, 65]=fixed_new()
+	var depth: u32=0
+	var p: u32=0
+	left[0]=1
+	while left[0]!=0 or depth!=0:
+		if left[depth]==0:
+			if not ce_byte(edit dst:, edit w:, b: 93): return w.err
+			depth-=1
+			continue
+		if depth!=0 and dst[w.pos-1]!=91:
+			if not ce_byte(edit dst:, edit w:, b: 44): return w.err
+		left[depth]-=1
+		while s[p]==5:
+			p+=1
+		if s[p]==13 or s[p]==14:
+			if depth==64: return CE_BAD
+			if not ce_byte(edit dst:, edit w:, b: 91): return w.err
+			depth+=1
+			left[depth]=s.read_u32_le(p+1)
+			p+=5
+		else:
+			if not ce_atom(edit dst:, edit w:, s:, p:, js: false): return w.err
+			p=ce_end(s:, at: p)
+	return w.pos

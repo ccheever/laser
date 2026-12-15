@@ -1,0 +1,157 @@
+// Persistent version for a caller that must borrow neighbors between
+// updates. The eleven words at id*11 are live, generation, six bounds,
+// and offset, length, capacity into the adjacency store. Each segment is
+// retained on removal and doubles only when a new edge would not fit.
+@export_abi
+pub fn game_space_graph_start(size: f32, coarse: u32) -> bool:
+	facets no_gc
+	return size>0.0 and f32_to_bits(size)<0x7f800000 and coarse!=0
+
+@export_abi
+pub fn game_space_graph_copy(src: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	if dst.len<src.len: return false
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return true
+
+@export_abi
+pub fn game_space_graph_span(rows: Slice[u32], id: u32) -> SpaceGraphSpan:
+	facets no_gc
+	if id>=rows.len/11: return SpaceGraphSpan(at: 0, count: 0)
+	let p=id*11
+	return SpaceGraphSpan(at: rows[p+8], count: rows[p+9])
+
+fn game_space_graph_box(rows: Slice[u32], p: u32) -> SpaceBox3:
+	facets no_gc
+	let lo=SpacePoint3(x: f32_from_bits(rows[p+2]), y: f32_from_bits(rows[p+3]), z: f32_from_bits(rows[p+4]))
+	let hi=SpacePoint3(x: f32_from_bits(rows[p+5]), y: f32_from_bits(rows[p+6]), z: f32_from_bits(rows[p+7]))
+	return SpaceBox3(lo:, hi:)
+
+fn game_space_graph_cross(rows: Slice[u32], p: u32, b: SpaceBox3) -> bool:
+	facets no_gc
+	if rows[p]==0: return false
+	let old=game_space_graph_box(rows:, p:)
+	return game_space_meet(lo: old.lo, hi: old.hi, other_lo: b.lo, other_hi: b.hi)
+
+// A zero count signals the end of the callback stream. Count two is
+// invalid input. Each successful response names one id in ascending order.
+@export_abi
+pub fn game_space_graph_next(rows: Slice[u32], start: u32, b: SpaceBox3) -> SpaceGraphStep:
+	facets no_gc
+	if not game_space_finite(p: b.lo) or not game_space_finite(p: b.hi) or not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi):
+		return SpaceGraphStep(status: 2, required: 0, used: 0)
+	let n=rows.len/11
+	for i in start..<n:
+		let p=i*11
+		if game_space_graph_cross(rows:, p:, b:): return SpaceGraphStep(status: 1, required: i, used: rows[p+1])
+	return SpaceGraphStep(status: 0, required: 0, used: 0)
+
+@export_abi
+pub fn game_space_graph_erase(edit rows: Slice[u32], edit edges: Slice[u32], id: u32) -> bool:
+	facets no_gc
+	if id>=rows.len/11: return false
+	let p=id*11
+	if rows[p]==0: return false
+	let at=rows[p+8]
+	let n=rows[p+9]
+	for i in 0..<n:
+		let q=edges[at+i]*11
+		let start=rows[q+8]
+		let count=rows[q+9]
+		var left: u32=0
+		for j in 0..<count:
+			let other=edges[start+j]
+			if other!=id:
+				edges[start+left]=other
+				left+=1
+		rows[q+9]=left
+	rows[p]=0
+	rows[p+9]=0
+	return true
+
+fn game_space_graph_grow(room, wanted: u32) -> u32:
+	facets no_gc
+	if wanted<=room: return 0
+	if wanted<4: return 4
+	if room<=0x7fffffff and room*2>=wanted: return room*2
+	return wanted
+
+// A conservative preflight can reserve space for a neighbor even if
+// unlinking the old envelope releases a slot in that same neighbor.
+fn game_space_graph_need(rows: Slice[u32], id: u32, b: SpaceBox3, used: u32) -> u64:
+	facets no_gc
+	let n=rows.len/11
+	var need=as_u64(used)
+	var count: u32=0
+	for i in 0..<n:
+		let p=i*11
+		if i==id or not game_space_graph_cross(rows:, p:, b:): continue
+		count+=1
+		need+=as_u64(game_space_graph_grow(room: rows[p+10], wanted: rows[p+9]+1))
+	return need+as_u64(game_space_graph_grow(room: rows[id*11+10], wanted: count))
+
+fn game_space_graph_room(edit rows: Slice[u32], edit edges: Slice[u32], p, wanted, used: u32) -> u32:
+	facets no_gc
+	let room=game_space_graph_grow(room: rows[p+10], wanted:)
+	if room==0: return used
+	let from=rows[p+8]
+	let n=rows[p+9]
+	for j in 0..<n:
+		edges[used+j]=edges[from+j]
+	rows[p+8]=used
+	rows[p+10]=room
+	return used+room
+
+fn game_space_graph_attach(edit rows: Slice[u32], edit edges: Slice[u32], id: u32, b: SpaceBox3, used: u32) -> u32:
+	facets no_gc
+	let p=id*11
+	let n=rows.len/11
+	var count: u32=0
+	for i in 0..<n:
+		if i!=id and game_space_graph_cross(rows:, p: i*11, b:): count+=1
+	var end=game_space_graph_room(edit rows:, edit edges:, p:, wanted: count, used:)
+	let at=rows[p+8]
+	var cursor=at
+	for i in 0..<n:
+		let q=i*11
+		if i==id or not game_space_graph_cross(rows:, p: q, b:): continue
+		let len=rows[q+9]
+		end=game_space_graph_room(edit rows:, edit edges:, p: q, wanted: len+1, used: end)
+		edges[rows[q+8]+len]=id
+		rows[q+9]=len+1
+		edges[cursor]=i
+		cursor+=1
+	rows[p+9]=count
+	return end
+
+@export_abi
+pub fn game_space_graph_update(edit rows: Slice[u32], edit edges: Slice[u32], used, id, generation: u32, b: SpaceBox3, margin: SpacePoint3) -> SpaceGraphStep:
+	facets no_gc
+	let bad=SpaceGraphStep(status: 3, required: 0, used:)
+	if not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi): return bad
+	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return bad
+	if id>=0xffffffff/11: return SpaceGraphStep(status: 5, required: 0, used:)
+	if id>=rows.len/11: return SpaceGraphStep(status: 1, required: (id+1)*11, used:)
+	let p=id*11
+	if rows[p]!=0 and rows[p+1]==generation:
+		let old=game_space_graph_box(rows:, p:)
+		if game_space_contains(lo: old.lo, hi: old.hi, other_lo: b.lo, other_hi: b.hi): return SpaceGraphStep(status: 0, required: 0, used:)
+	let lo=SpacePoint3(x: b.lo.x-margin.x, y: b.lo.y-margin.y, z: b.lo.z-margin.z)
+	let hi=SpacePoint3(x: b.hi.x+margin.x, y: b.hi.y+margin.y, z: b.hi.z+margin.z)
+	if not game_space_finite(p: lo) or not game_space_finite(p: hi): return SpaceGraphStep(status: 4, required: 0, used:)
+	let expanded=SpaceBox3(lo:, hi:)
+	let need=game_space_graph_need(rows:, id:, b: expanded, used:)
+	if need>0xffffffff: return SpaceGraphStep(status: 5, required: 0, used:)
+	if need>as_u64(edges.len): return SpaceGraphStep(status: 2, required: as_u32(need), used:)
+	let removed=game_space_graph_erase(edit rows:, edit edges:, id:)
+	let end=game_space_graph_attach(edit rows:, edit edges:, id:, b: expanded, used:)
+	rows[p]=1
+	rows[p+1]=generation
+	rows[p+2]=f32_to_bits(lo.x)
+	rows[p+3]=f32_to_bits(lo.y)
+	rows[p+4]=f32_to_bits(lo.z)
+	rows[p+5]=f32_to_bits(hi.x)
+	rows[p+6]=f32_to_bits(hi.y)
+	rows[p+7]=f32_to_bits(hi.z)
+	return SpaceGraphStep(status: 0, required: 0, used: end)
