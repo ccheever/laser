@@ -64,3 +64,7 @@ b"write edit timing row"	b"write edit row"
 if found and ok: return 3	if found and ok: return 2
 if previous==3 and ok: return 4	if previous==3 and ok: return 5
 b"Cannot read "	b"Unable to read "
+if status==1: return 12884901888	if status==1: return 17179869184
+if count>dst.len: return 21474836480	if count>=dst.len: return 21474836480
+dst[i]=chunk[i]	dst[i]=chunk[0]
+b"Host reply exceeds 16 MiB."	b"too long"

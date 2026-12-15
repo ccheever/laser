@@ -155,17 +155,12 @@ def lib(s):
         Diagnostic::new(ids::CLI_HOST_UNSUPPORTED,text(0)).lost(text(3)).host_fact(&self.host,text(2)).fix(fix)""","impl About")
     s=replace(s,"same_request","""
         k::host_same_request(before.target.as_bytes(),before.method.as_bytes(),before.url.as_bytes(),
-            &serde_json::to_vec(&before.headers).unwrap(),&before.body,before.forced,
+            &headers(&before.headers),&before.body,before.forced,
             after.target.as_bytes(),after.method.as_bytes(),after.url.as_bytes(),
-            &serde_json::to_vec(&after.headers).unwrap(),&after.body,after.forced).unwrap()""")
-    start=s.index("        let end = chunk.iter()")
-    stop=s.index("            return Err(io::Error",start)
-    s=s[:start]+"""
-        let step=k::host_reply(line.len() as u64,chunk).unwrap();
-        let count=(step as u32) as usize;
-        if step>>32==2 {
-"""+s[stop:]
-    s=s.replace("count == 0 || end.is_some()","step>>32==1")
+            &headers(&after.headers),&after.body,after.forced).unwrap()""")
+    a=s.index("pub fn read_reply(")
+    s=s[:a]+Path("oracle/adapter/reader.rs").read_text()+s[s.index("\n}",a)+2:]
+    s=s.replace('Err("state schema mismatch. Close and open the app on the current source.".into())','Err(problem(true))')
     s=replace(s,"resolve_column","""
         self.col=self.col.or_else(||{
             let n=k::host_column(source(&self.file)?.as_bytes(),self.line).unwrap();

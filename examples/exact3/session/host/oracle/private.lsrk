@@ -112,3 +112,18 @@ pub fn test_host_manifest_requests() -> bool:
 	var buf: FixedArray[u8, 64]=fixed_new()
 	let n=host_read_failure(path: b"x", error: b"missing", edit dst: buf.as_mut_slice())
 	return n>0 and host_equal(a: buf.as_slice().take(as_u32(n)), b: b"Cannot read x (missing). Restore it.")
+
+pub fn test_host_receive_retry() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if host_receive(previous: 0, status: 1, chunk: b"abc", edit dst: dst.as_mut_slice())!=12884901888: return false
+	if host_receive(previous: 0, status: 2, chunk: b"x", edit dst: dst.as_mut_slice())!=17179869184: return false
+	if host_receive(previous: 16777216, status: 0, chunk: b"x", edit dst: dst.as_mut_slice())!=8589934592: return false
+	if host_receive(previous: 0, status: 0, chunk: b"x\nz", edit dst: dst.as_mut_slice().take_mut(1))!=21474836482: return false
+	if dst[0]!=0: return false
+	if host_receive(previous: 0, status: 0, chunk: b"x\nz", edit dst: dst.as_mut_slice().take_mut(2))!=4294967298: return false
+	if dst[0]!=120 or dst[1]!=10 or dst[2]!=0: return false
+	let n=host_problem(schema: false, edit dst: dst.as_mut_slice())
+	if n<=0 or not host_equal(a: dst.as_slice().take(as_u32(n)), b: b"Host reply exceeds 16 MiB."): return false
+	let m=host_problem(schema: true, edit dst: dst.as_mut_slice())
+	return m>0 and host_equal(a: dst.as_slice().take(as_u32(m)), b: b"state schema mismatch. Close and open the app on the current source.")

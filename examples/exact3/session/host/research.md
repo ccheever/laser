@@ -98,3 +98,10 @@ consume requests in order, including optional fallback, design, entry
 and read failure. The checkpoint passed 2 host and 14 dependent tests
 and replayed the 164 answers. The callbacks themselves are still open
 implementations and include arbitrary user-supplied Rust plans.
+
+[observed] read_reply now forwards fill, interruption and failure
+completions to K. A short loan requests the full charge with no input
+consumed. K owns the copy, newline, limit, retry and diagnostic bytes.
+Request headers are length-prefixed pairs. No serde_json comparison
+is involved. All 164 integrated answers and 16 package tests matched.
+The open Host trait and its wire and borrowed fix lifetimes stay Rust.
