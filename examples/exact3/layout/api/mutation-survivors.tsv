@@ -22,3 +22,4 @@ core/slots.lsrk	18	<	<=	A valid 81-word header alone has space for zero page des
 core/slots.lsrk	56	<	<=	The first descriptor takes eight words. On a valid 81-word header both branches request 89 words.
 core/dense.lsrk	56	>	>=	At equality the chunk boundary case already returned true. A partial last chunk remains allocated even when empty. Both expressions then return false.
 core/dense.lsrk	61	<	<=	A valid 81-word header has no page descriptors. The page count is zero so lookup ends here in either case.
+core/map.lsrk	31	<	<=	A valid header of length three has no token storage. Its high water mark is zero. The first call returns zero for every starting cursor.

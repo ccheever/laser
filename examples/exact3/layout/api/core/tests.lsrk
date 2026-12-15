@@ -150,7 +150,9 @@ fn test_la_map_refuse_and_resume() -> bool:
 	facets no_gc, fuel
 	var meta: FixedArray[u64, 15]=fixed_new()
 	var buckets: FixedArray[u64, 16]=fixed_new()
-	if la_map_more(0x20000000)!=LA_MAP_BAD: return false
+	if la_map_more(0x3fffffff)!=LA_MAP_BAD: return false
+	if la_map_more(0x3ffffffe)!=0x33fffffff: return false
+	if la_map_more(0x20000000)!=0x33fffffff: return false
 	if la_map_more(0x1fffffff)!=0x33ffffffe: return false
 	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice().take_mut(0), hash: 0)!=0x300000004: return false
 	if la_map_publish(edit buckets: buckets.as_mut_slice().take_mut(12), edit meta: meta.as_mut_slice(), hash: 0)!=LA_MAP_BAD: return false
@@ -223,7 +225,8 @@ fn test_la_map_reserve_bound() -> bool:
 	if la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)!=0x320000000: return false
 	if la_map_reserve(meta: meta.as_slice(), additional: 0xffffffffffffffff)!=LA_MAP_BAD: return false
 	meta[0]=1
-	if la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)!=LA_MAP_BAD: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)!=0x33fffffff: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0x3fffffff)!=LA_MAP_BAD: return false
 	return la_map_reserve(meta: meta.as_slice(), additional: 4)==0x300000008
 
 fn test_la_map_loan_errors() -> bool:
@@ -553,3 +556,18 @@ fn test_la_page_dense_hole() -> bool:
 	if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: first)!=0x100000007: return false
 	if meta[LA_PG_BASE]!=2 or la_pg_dense_count(meta.as_slice())!=0: return false
 	return not la_pg_needs_chunk(meta: meta.as_slice(), key: first)
+
+fn test_la_map_boundary_loans() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 18]=fixed_new()
+	var buckets: FixedArray[u64, 20]=fixed_new()
+	if la_map_next(meta: meta.as_slice().take(0), after: 0)!=0: return false
+	if la_map_next(meta: meta.as_slice().take(1), after: 0)!=0: return false
+	if la_map_next(meta: meta.as_slice().take(3), after: 0)!=0: return false
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 27)!=0x100000001: return false
+	if la_map_remove(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), id: 0)!=0: return false
+	if la_map_len(meta.as_slice())!=1 or la_map_next(meta: meta.as_slice(), after: 0)!=1: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0xffffffffffffffff)!=LA_MAP_BAD: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0x3fffffff)!=LA_MAP_BAD: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0x3ffffffe)!=0x33fffffff: return false
+	return la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)==0x328000000

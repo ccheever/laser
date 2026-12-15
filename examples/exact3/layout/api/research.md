@@ -1089,3 +1089,27 @@ test the gap beyond the dense end and the left edge after eviction.
 The shared-bin wrap test also detects demoting an empty page. The
 private control passed 30/30 on all three arms. Replaying all eight
 remaining changes separately failed one or two tests per change.
+
+### Map growth on the last representable loan
+
+Of 40 changes to the token directory, 35 failed the initial replay.
+The exact header comparison is equivalent. Empty and one-word
+lookups guard the header read. Removing token zero after the first
+insertion must preserve the live chain. Two other changes skipped
+reserve guards. These guards assumed that the largest fitting power
+of two was also the largest possible capacity. The bucket probe uses
+a remainder, so neither the iterator nor a rebuild needs that limit.
+
+The new boundary test failed on all three arms (30/31). One live
+item plus 536,870,912 absent items fits. Starting with five available
+tokens requests 671,088,640 after doubling. Starting with four
+requests 1,073,741,823 on the last step. That is the largest capacity
+whose four-word bucket loan fits the slice length. Detect unsigned
+addition overflow before comparing the count. The tests assert the
+request size without allocating those loans. The actual host must
+still supply memory. Requests above the representable length retain
+LA_MAP_BAD, a limitation of this partial port.
+
+The revised control passed 31/31. Nine separate edits to lookup,
+unlink, reserve and growth each failed at least one test. No generic
+hashbrown or bucket iteration equivalence is inferred.
