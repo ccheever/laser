@@ -51,7 +51,14 @@ fn drive(
     mut graph: Option<(File, crate::sources::Sources)>,
 ) -> ResultWithSites {
     let loaded = graph.is_some() as u32;
-    let path = app.join(&entry.source);
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let paths = crate::profile_view::loan(|dst| {
+        cli_k::cli_watch_paths(app.as_os_str().as_bytes(), entry.source.as_bytes(), dst).unwrap()
+    });
+    let split = 4 + crate::profile_view::word(&paths);
+    let path = Path::new(OsStr::from_bytes(&paths[4..split])).to_owned();
+    let manifest = Path::new(OsStr::from_bytes(&paths[split..]));
     let mut source = None;
     let mut root = None;
     let mut result = None;
@@ -74,7 +81,7 @@ fn drive(
         let completion = (|| -> Result<(), Vec<CompileError>> {
             match request[3] {
                 21 => source = Some(crate::read_source(&path).map_err(|e| vec![e])?),
-                22 => root = Some(crate::app_root(&app.join("app.json"))?),
+                22 => root = Some(crate::app_root(manifest)?),
                 23 => {
                     graph = Some(crate::sources::load(
                         &path,

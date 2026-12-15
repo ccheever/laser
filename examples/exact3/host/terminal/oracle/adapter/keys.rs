@@ -74,42 +74,60 @@ impl Decoder {
         (v != 0).then(|| TermInput::Key(project(v, "")))
     }
     pub fn feed(&mut self, bytes: &[u8]) -> Vec<TermInput> {
-        let cap = crate::k::term_keys_room(&self.words, bytes.len().try_into().unwrap()).unwrap()
-            as usize;
-        if self.paste.len() < cap {
-            self.paste.resize(cap, 0);
-        }
+        self.feed_windows(bytes, 1 << 20)
+    }
+    fn feed_windows(&mut self, bytes: &[u8], limit: usize) -> Vec<TermInput> {
         let mut result = Vec::new();
-        let mut at = 0;
-        while (at as usize) < bytes.len() {
-            let r = crate::k::term_keys_decoder_feed(&mut self.words, &mut self.paste, bytes, at)
-                .unwrap();
-            at = (r >> 32) as u32;
-            let v = r as u32;
-            match v {
-                0 => break,
-                30 => result.push(TermInput::Paste(
-                    std::str::from_utf8(&self.paste[..self.words[17] as usize])
-                        .unwrap()
-                        .into(),
-                )),
-                31 => result.push(TermInput::CursorPos {
-                    row: self.words[18] as usize,
-                    col: self.words[19] as usize,
-                }),
-                32..=36 => result.push(TermInput::Mouse(MouseEvent {
-                    col: self.words[18] as i32,
-                    row: self.words[19] as i32,
-                    kind: [
-                        MouseKind::Down,
-                        MouseKind::Up,
-                        MouseKind::Move,
-                        MouseKind::WheelUp,
-                        MouseKind::WheelDown,
-                    ][(v - 32) as usize],
-                })),
-                _ => result.push(TermInput::Key(project(v, ""))),
+        let mut offset: usize = 0;
+        while offset < bytes.len() {
+            let base = offset.saturating_sub(1);
+            let stop = offset.saturating_add(limit).min(bytes.len());
+            let loan = &bytes[base..stop.saturating_add(2).min(bytes.len())];
+            let cap = crate::k::term_keys_room(&self.words, loan.len().try_into().unwrap()).unwrap()
+                as usize;
+            if self.paste.len() < cap {
+                self.paste.resize(cap, 0);
             }
+            let mut at = (offset - base).try_into().unwrap();
+            let end = (stop - base).try_into().unwrap();
+            while at < end {
+                let r = if stop == bytes.len() {
+                    crate::k::term_keys_decoder_feed(&mut self.words, &mut self.paste, loan, at)
+                } else {
+                    crate::k::term_keys_window(&mut self.words, &mut self.paste, loan, at, end)
+                }
+                .unwrap();
+                at = (r >> 32) as u32;
+                let v = r as u32;
+                if v == 0 {
+                    assert!(at >= end);
+                    break;
+                }
+                match v {
+                    30 => result.push(TermInput::Paste(
+                        std::str::from_utf8(&self.paste[..self.words[17] as usize])
+                            .unwrap()
+                            .into(),
+                    )),
+                    31 => result.push(TermInput::CursorPos {
+                        row: self.words[18] as usize,
+                        col: self.words[19] as usize,
+                    }),
+                    32..=36 => result.push(TermInput::Mouse(MouseEvent {
+                        col: self.words[18] as i32,
+                        row: self.words[19] as i32,
+                        kind: [
+                            MouseKind::Down,
+                            MouseKind::Up,
+                            MouseKind::Move,
+                            MouseKind::WheelUp,
+                            MouseKind::WheelDown,
+                        ][(v - 32) as usize],
+                    })),
+                    _ => result.push(TermInput::Key(project(v, ""))),
+                }
+            }
+            offset = base + at as usize;
         }
         result
     }

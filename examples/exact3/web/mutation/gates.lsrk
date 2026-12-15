@@ -1,0 +1,39 @@
+from "text.lsrk" import base_validate
+
+// Carry the first refusal across a series of appends.
+fn web_mutation_put(edit dst: Slice[u8], pos: i64, text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if pos<0: return pos
+	let start=as_u32(pos)
+	if text.len>dst.len-start: return -1
+	for i in 0..<text.len:
+		dst[start+i]=text[i]
+	return pos+as_i64(text.len)
+
+fn web_mutation_valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(s)==as_u64(s.len)
+
+// Only a pair has a mount condition. More than two still uses the first.
+@export_abi
+pub fn web_mutation_gate(keyed: u8, count: u32, gate, mounted, stand: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if keyed>1: return -3
+	if not web_mutation_valid(gate) or not web_mutation_valid(mounted) or not web_mutation_valid(stand): return -2
+	var n: i64=0
+	if count!=2:
+		if keyed==1: n=web_mutation_put(edit dst:, pos: 0, text: b"p0=>")
+		else: n=web_mutation_put(edit dst:, pos: 0, text: b"()=>")
+		if count==0: return web_mutation_put(edit dst:, pos: n, text: b"true")
+		return web_mutation_put(edit dst:, pos: n, text: gate)
+	if keyed==1: n=web_mutation_put(edit dst:, pos: 0, text: b"function(p0){if(!(")
+	else: n=web_mutation_put(edit dst:, pos: 0, text: b"function(){if(!(")
+	n=web_mutation_put(edit dst:, pos: n, text: mounted)
+	if keyed==1:
+		n=web_mutation_put(edit dst:, pos: n, text: b"))for(const i of this.members)resources[i].value=this.initial()")
+	else:
+		n=web_mutation_put(edit dst:, pos: n, text: b"))this.value=")
+		n=web_mutation_put(edit dst:, pos: n, text: stand)
+	n=web_mutation_put(edit dst:, pos: n, text: b";return ")
+	n=web_mutation_put(edit dst:, pos: n, text: gate)
+	return web_mutation_put(edit dst:, pos: n, text: b"}")

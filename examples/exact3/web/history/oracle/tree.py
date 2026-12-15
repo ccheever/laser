@@ -2,7 +2,7 @@ from pathlib import Path
 import os, shutil, subprocess
 env=os.environ
 work=Path(env['TMPDIR'])
-tree=work/'tree'
+tree=work/'probe-tree'
 rust=Path(env['RUST_TREE'])
 
 def restore():
@@ -21,15 +21,20 @@ def add(file,s):
 def collect(run):
     restore()
     add('lib.rs','mod history_input {\n'+Path('oracle/adapter/input.rs').read_text()+'\n}')
-    add('web_settings.rs',Path('oracle/adapter/settings.rs').read_text())
+    add('web_settings.rs',Path('oracle/adapter/settings.rs').read_text()+Path('oracle/shape.rs').read_text())
     add('route_scroll.rs',Path('oracle/adapter/scroll.rs').read_text())
+    scroll=(rust/'web/src/route_scroll.rs').read_text()
+    svg=scroll[scroll.index('    let svg ='):scroll.index('    let runtime = select_template(&runtime, "split-decl"')]
+    add('route_scroll.rs',Path('oracle/scroll.rs').read_text().replace('// SVG',svg))
     add('route_kept.rs',Path('oracle/kept.rs').read_text())
     # Take the two private statements verbatim, with the same plan and slots.
     raw=(rust/'web/src/route_instances.rs').read_text()
     depth=raw[raw.index('    let reached ='):raw.index('    if !plan.facts.flat_view.get()')]
     locals_=raw[raw.index('    let locals ='):raw.index('    if locals {')]
     add('route_instances.rs',Path('oracle/instances.rs').read_text().replace('// DEPTH',depth).replace('// LOCALS',locals_))
-    add('routes.rs',Path('oracle/probe.rs').read_text().replace('// PERSIST',Path('oracle/persist.rs').read_text()))
+    tab=(rust/'web/src/tab_keys.rs').read_text()
+    guards=tab[tab.index('    let mut guarded ='):tab.index('    for (id, node)')]
+    add('routes.rs',Path('oracle/probe.rs').read_text().replace('// GUARDS',guards).replace('// PERSIST',Path('oracle/persist.rs').read_text()))
     trace=work/'calls.tsv'
     trace.write_text('')
     log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','history_vectors','--','--nocapture',

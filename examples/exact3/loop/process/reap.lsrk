@@ -29,6 +29,27 @@ pub fn lo_process_pid(name: Slice[u8]) -> u32:
 @export_abi
 pub fn lo_process_identity(ps, token, started: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if base_validate(ps)==as_u64(ps.len):
+		return lo_process_identity_utf8(ps:, token:, started:)
+	// Rust applies from_utf8_lossy before trimming ps. Keep an invalid
+	// byte from turning a mismatched leader into an unknown identity.
+	var bytes: Arena[u8]=arena_new(0)
+	var i: u32=0
+	while i<ps.len:
+		let unit_value=base_scalar(s: ps, at: i)
+		let end=as_u32(unit_value>>32)
+		if as_u32(unit_value)==4294967295:
+			if not bytes.push(239) or not bytes.push(191) or not bytes.push(189): return 3
+			if end==0: break
+			i+=end
+		else:
+			while i<end:
+				if not bytes.push(ps[i]): return 3
+				i+=1
+	return lo_process_identity_utf8(ps: bytes.as_slice(), token:, started:)
+
+fn lo_process_identity_utf8(ps, token, started: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	let span=lo_process_trim(ps)
 	if as_u32(span)==0: return 0
 	let line=ps.tail(as_u32(span>>32)).take(as_u32(span))
@@ -116,7 +137,12 @@ fn lo_process_next_group(edit s: Slice[u64], b: Slice[u8]) -> u32:
 fn lo_process_timeout(edit s: Slice[u64], edit b: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let offset=as_u32(s[23])
-	if as_u64(b.len-offset)<(s[25]*12)+160: return lo_process_reap_error(edit s:, code: 61)
+	let total=as_u64(offset)+s[25]*12+160
+	if total>as_u64(b.len):
+		if total>4294967295 or s[4]==71: return lo_process_reap_error(edit s:, code: 61)
+		let op=lo_process_request(edit s:, op: 1, stage: 71, slot: 0)
+		s[6]=total
+		return op
 	var pos=lo_process_put(edit dst: b, at: offset, src: b"cleanup-failed: process groups [")
 	var row=as_u32(s[21])
 	var comma=false
@@ -137,8 +163,29 @@ fn lo_process_timeout(edit s: Slice[u64], edit b: Slice[u8]) -> u32:
 
 fn lo_process_reap(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	let stage=s[4]
-	if (stage==60 or stage==61 or stage==64) and r[5]>s[10]: return lo_process_reap_error(edit s:, code: 61)
+	var stage=s[4]
+	if stage==71:
+		if r[2]!=0: return lo_process_reap_error(edit s:, code: 61)
+		return lo_process_timeout(edit s:, edit b:)
+	if stage==70:
+		if r[2]!=0 or as_u64(b.len)<s[6] or r[5]!=s[29]: return lo_process_reap_error(edit s:, code: 61)
+		stage=s[28]
+	if stage==60 or stage==61 or stage==64:
+		if r[5]>4294967295: return lo_process_reap_error(edit s:, code: 61)
+		let start=s[9]
+		var needed=start+r[5]
+		// Leave space for the next row before dispatching another read.
+		if stage!=64: needed+=12
+		if needed>as_u64(b.len) and r[2]==0:
+			if needed>4294967295: return lo_process_reap_error(edit s:, code: 61)
+			let grow=lo_process_request(edit s:, op: 1, stage: 70, slot: 0)
+			s[28]=stage
+			s[29]=r[5]
+			s[6]=needed
+			s[9]=start
+			s[10]=r[5]
+			return grow
+		if r[5]>s[10]: return lo_process_reap_error(edit s:, code: 61)
 	if stage==60:
 		if r[2]!=0: return lo_process_done(edit s:)
 		s[21]=r[5]
@@ -161,6 +208,7 @@ fn lo_process_reap(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
 	if stage==64:
 		let n=b.read_u32_le(row+8)
 		let identity=lo_process_record(ps: b.tail(as_u32(s[9])).take(as_u32(r[5])), meta: b.tail(row+12).take(n))
+		if identity==3: return lo_process_reap_error(edit s:, code: 61)
 		if r[2]==0 and identity==1: return lo_process_group_request(edit s:, b:, op: 9, stage: 67)
 		s[25]+=1
 		return lo_process_request(edit s:, op: 16, stage: 65, slot: 0)

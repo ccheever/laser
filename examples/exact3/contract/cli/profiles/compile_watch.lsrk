@@ -52,3 +52,26 @@ pub fn cli_compile_loaded_watch(s, component, source: Slice[u8], edit dst: Slice
 	q=cli_pr_put(edit dst:, p: q, text: source)
 	q=cli_pr_put(edit dst:, p: q, text: b"; make it the first, or name the first")
 	return cli_pr_result(cli_pr_finish(edit dst:, p: 0, end: q, unique: false))
+
+fn cli_watch_space(prefix: u64, source: Slice[u8], capacity: u32) -> i64:
+	facets no_gc, fuel
+	var required=4+prefix+8+as_u64(source.len)
+	if source.len==0 or source[0]!=47: required+=prefix
+	if required>4294967295: return -3
+	if required>as_u64(capacity): return -1
+	return 0
+
+// Raw Unix paths use the paths group's join. A single published loan holds
+// the source length, source path and manifest path. Only source is UTF-8.
+@export_abi
+pub fn cli_watch_paths(app, source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(source)!=as_u64(source.len): return -2
+	var prefix=as_u64(app.len)
+	if app.len!=0 and app[app.len-1]!=47: prefix+=1
+	let space=cli_watch_space(prefix:, source:, capacity: dst.len)
+	if space!=0: return space
+	let n=cli_path_join(dir: app, name: source, edit dst: dst.tail_mut(4))
+	let pos=cli_pr_word(edit dst:, p: 0, word: n)
+	let m=cli_path_join(dir: app, name: b"app.json", edit dst: dst.tail_mut(pos+n))
+	return as_i64(pos+n+m)

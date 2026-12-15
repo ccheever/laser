@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+motion/tail.lsrk	7	1	or	and	refused	3	if row.len==0 or dst.len<4: return -1
+motion/tail.lsrk	8	1	==	!=	refused	0	if op==0 or op==2:
+motion/tail.lsrk	8	1	or	and	refused	3	if op==0 or op==2:
+motion/tail.lsrk	10	1	==	!=	refused	2	if op==2: return 8589934596
+motion/tail.lsrk	12	1	op==1	false	refused	3	if op==1:
+motion/tail.lsrk	13	1	dst.len<8 or text.len>dst.len-8	false	refused	4	if dst.len<8 or text.len>dst.len-8: return -1
+motion/tail.lsrk	13	1	>	>=	refused	3	if dst.len<8 or text.len>dst.len-8: return -1
+motion/tail.lsrk	18	1	==	!=	refused	3	if text.len==0: return 8589934600
+motion/tail.lsrk	18	1	text.len==0	false	refused	2	if text.len==0: return 8589934600
+motion/tail.lsrk	21	1	<	<=	refused	4	if row.len<16: return -1
+motion/tail.lsrk	23	1	mask==0	true	refused	4	if mask==0: return 0
+motion/tail.lsrk	24	1	!=	==	refused	2	var changed=row[8]!=0 or row[9]!=mask
+motion/tail.lsrk	24	1	!=	==	refused	2	var changed=row[8]!=0 or row[9]!=mask
+motion/tail.lsrk	26	1	!=	==	refused	3	if row[2+i]!=row[10+i]: changed=true
+motion/tail.lsrk	27	1	not changed	true	refused	2	if not changed: return 0
+motion/tail.lsrk	28	1	dst.len<29	true	refused	2	if dst.len<29: return -1
+motion/tail.lsrk	31	1	<	<=	refused	0	for i in 0..<6:
+motion/tail.lsrk	34	1	op==4	true	refused	3	if op==4:
+motion/tail.lsrk	34	1	op==4	false	refused	1	if op==4:
+motion/tail.lsrk	35	1	row.len<7 or dst.len<26 or text.len>dst.len-26	false	refused	3	if row.len<7 or dst.len<26 or text.len>dst.len-26: return -1
+motion/tail.lsrk	35	1	<	<=	refused	2	if row.len<7 or dst.len<26 or text.len>dst.len-26: return -1
+motion/tail.lsrk	35	1	or	and	refused	2	if row.len<7 or dst.len<26 or text.len>dst.len-26: return -1
+motion/tail.lsrk	35	1	row.len<7 or dst.len<26 or text.len>dst.len-26	true	refused	1	if row.len<7 or dst.len<26 or text.len>dst.len-26: return -1
+motion/tail.lsrk	42	1	<	<=	refused	0	for i in 0..<text.len:

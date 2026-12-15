@@ -1,0 +1,243 @@
+fn vfy_written_case(raw: Slice[u8],tag: u32,bits: u64,text: Slice[u8]) -> bool:
+  var dst: FixedArray[u8,256]=fixed_new()
+  var value: FixedArray[u64,1]=fixed_new()
+  if vfy_written(raw:,edit value: value.as_mut_slice(),edit dst: dst.as_mut_slice())!=tag: return false
+  if tag==4: return value[0]==as_u64(text.len) and dst.as_slice().eq_at(0,text)
+  if tag==1 and (bits&0x7fffffffffffffff)>0x7ff0000000000000: return (value[0]&0x7fffffffffffffff)>0x7ff0000000000000
+  return value[0]==bits
+
+@export_abi
+pub fn test_vfy_prop_read() -> bool:
+  return vfy_written_case(raw: b"1.5",tag: 1,bits: 0x3ff8000000000000,text: b"")
+
+@export_abi
+pub fn test_vfy_prop_messages() -> bool:
+  var buf: FixedArray[u8,256]=fixed_new()
+  var job: FixedArray[u64,6]=fixed_new()
+  job[0]=10
+  job[1]=11
+  job[2]=12
+  job[3]=13
+  job[4]=14
+  job[5]=15
+  if vfy_prop_text(op: 1,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x::y"): return false
+  if vfy_prop_text(op: 2,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=56 or not buf.as_slice().eq_at(0,b"static call-graph EffectFootprint closure (LLP 1196 D3a)"): return false
+  if vfy_prop_text(op: 3,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=60 or not buf.as_slice().eq_at(0,b"statically certified frame property across 99 certificate(s)"): return false
+  if vfy_prop_text(op: 4,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=67 or not buf.as_slice().eq_at(0,b"inductively certified over all reachable inputs (99 certificate(s))"): return false
+  if vfy_prop_text(op: 5,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=95 or not buf.as_slice().eq_at(0,b"binary64 safe-integer linear certificate validated by contract-certify-validator (LLP 1196 D3b)"): return false
+  if vfy_prop_text(op: 6,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=50 or not buf.as_slice().eq_at(0,b"static write-frame property could not be certified"): return false
+  if vfy_prop_text(op: 7,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=58 or not buf.as_slice().eq_at(0,b"property requires static certification or unsupported form"): return false
+  if vfy_prop_text(op: 8,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=63 or not buf.as_slice().eq_at(0,b"certificate failed independent contract-certify-validator check"): return false
+  if vfy_prop_text(op: 9,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=59 or not buf.as_slice().eq_at(0,b"property kind is not evaluated dynamically by hostless walk"): return false
+  if vfy_prop_text(op: 10,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=68 or not buf.as_slice().eq_at(0,b"reach the property's triggering transition or certify statically (x)"): return false
+  if vfy_prop_text(op: 11,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=40 or not buf.as_slice().eq_at(0,b"no reached state triggered this property"): return false
+  if vfy_prop_text(op: 12,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=42 or not buf.as_slice().eq_at(0,b"property violated at `x` (state values: y)"): return false
+  if vfy_prop_text(op: 13,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=53 or not buf.as_slice().eq_at(0,b"evaluate property expression (x); static certifier: y"): return false
+  if vfy_prop_text(op: 14,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=44 or not buf.as_slice().eq_at(0,b"boolean property expression (evaluated to x)"): return false
+  if vfy_prop_text(op: 15,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=33 or not buf.as_slice().eq_at(0,b"a counterexample that replays (x)"): return false
+  if vfy_prop_text(op: 16,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=38 or not buf.as_slice().eq_at(0,b"property did not evaluate to a boolean"): return false
+  if vfy_prop_text(op: 17,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=56 or not buf.as_slice().eq_at(0,b"property expression could not be evaluated on walk state"): return false
+  if vfy_prop_text(op: 18,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=31 or not buf.as_slice().eq_at(0,b"held across 99 reached state(s)"): return false
+  if vfy_prop_text(op: 19,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=3 or not buf.as_slice().eq_at(0,b"x=y"): return false
+  if vfy_prop_text(op: 20,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x, y"): return false
+  if vfy_prop_text(op: 21,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=3 or not buf.as_slice().eq_at(0,b"x.y"): return false
+  if vfy_prop_text(op: 22,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=58 or not buf.as_slice().eq_at(0,b"component-local: `x` (closed under host props and actions)"): return false
+  if vfy_prop_text(op: 23,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=27 or not buf.as_slice().eq_at(0,b"internal validator mismatch"): return false
+  if vfy_prop_text(op: 24,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=19 or not buf.as_slice().eq_at(0,b"non-numeric literal"): return false
+  if vfy_prop_text(op: 25,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"non-literal state initializer"): return false
+  if vfy_prop_text(op: 26,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=24 or not buf.as_slice().eq_at(0,b"expression nesting limit"): return false
+  if vfy_prop_text(op: 27,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"unknown slot `x`"): return false
+  if vfy_prop_text(op: 28,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=33 or not buf.as_slice().eq_at(0,b"`old(...)` requires a prior state"): return false
+  if vfy_prop_text(op: 29,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"`old(...)` requires a slot identifier"): return false
+  if vfy_prop_text(op: 30,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"unknown `old(x)`"): return false
+  if vfy_prop_text(op: 31,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"`!` requires bool"): return false
+  if vfy_prop_text(op: 32,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=19 or not buf.as_slice().eq_at(0,b"`-` requires number"): return false
+  if vfy_prop_text(op: 33,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=18 or not buf.as_slice().eq_at(0,b"`&&` requires bool"): return false
+  if vfy_prop_text(op: 34,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=18 or not buf.as_slice().eq_at(0,b"`||` requires bool"): return false
+  if vfy_prop_text(op: 35,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=31 or not buf.as_slice().eq_at(0,b"ternary condition requires bool"): return false
+  if vfy_prop_text(op: 36,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=25 or not buf.as_slice().eq_at(0,b"unsupported binary op `x`"): return false
+  if vfy_prop_text(op: 37,x: b"x",y: b"y",n: 99,edit dst: buf.as_mut_slice())!=57 or not buf.as_slice().eq_at(0,b"unsupported expression form in dynamic property evaluator"): return false
+  return vfy_prop_text(op: 0,x: b"",y: b"",n: 0,edit dst: buf.as_mut_slice())==0
+fn vfy_op_case(op,left,right: u32,x,y: u64,tag: u32,want: u64) -> bool:
+  var dst: FixedArray[u8,4]=fixed_new()
+  var bits: FixedArray[u64,1]=fixed_new()
+  let result=vfy_eval(op:,left:,right:,x:,y:,a: b"a",b: b"bb",edit value: bits.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if result!=tag or bits[0]!=want: return false
+  if result==4: return dst.as_slice().eq_at(0,b"abb")
+  return true
+
+fn vfy_show_case(tag: u32,bits: u64,debug: bool,expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8,400]=fixed_new()
+  let n=vfy_value_text(tag:,bits:,text: b"x",debug:,edit dst: dst.as_mut_slice())
+  return n==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+
+@export_abi
+pub fn test_vfy_prop_expr() -> bool:
+  if not vfy_op_case(op: 1,left: 1,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 31,want: 0): return false
+  if not vfy_op_case(op: 1,left: 2,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 1,left: 3,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 2,left: 2,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 32,want: 0): return false
+  if not vfy_op_case(op: 2,left: 3,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 32,want: 0): return false
+  if not vfy_op_case(op: 3,left: 1,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 33,want: 0): return false
+  if not vfy_op_case(op: 3,left: 2,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 3,left: 3,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 6,want: 0): return false
+  if not vfy_op_case(op: 4,left: 1,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 34,want: 0): return false
+  if not vfy_op_case(op: 4,left: 2,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 6,want: 0): return false
+  if not vfy_op_case(op: 4,left: 3,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 5,left: 1,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 35,want: 0): return false
+  if not vfy_op_case(op: 5,left: 2,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 8,want: 0): return false
+  if not vfy_op_case(op: 5,left: 3,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 7,want: 0): return false
+  if not vfy_op_case(op: 2,left: 1,right: 0,x: 0x4018000000000000,y: 0x4010000000000000,tag: 1,want: 0xc018000000000000): return false
+  if not vfy_op_case(op: 2,left: 1,right: 0,x: 0x0,y: 0x4010000000000000,tag: 1,want: 0x8000000000000000): return false
+  if not vfy_op_case(op: 6,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 6,left: 4,right: 4,x: 0x4018000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 6,left: 2,right: 3,x: 0x4018000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 6,left: 5,right: 5,x: 0x4018000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 6,left: 3,right: 3,x: 0x4018000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 6,left: 1,right: 1,x: 0x0,y: 0x8000000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 6,left: 1,right: 1,x: 0x7ff8000000000000,y: 0x7ff8000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 7,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 7,left: 4,right: 4,x: 0x4018000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 7,left: 2,right: 3,x: 0x4018000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 7,left: 5,right: 5,x: 0x4018000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 7,left: 3,right: 3,x: 0x4018000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 7,left: 1,right: 1,x: 0x0,y: 0x8000000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 7,left: 1,right: 1,x: 0x7ff8000000000000,y: 0x7ff8000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 8,left: 4,right: 4,x: 0x4018000000000000,y: 0x4010000000000000,tag: 4,want: 3): return false
+  if not vfy_op_case(op: 8,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 1,want: 0x4024000000000000): return false
+  if not vfy_op_case(op: 9,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 1,want: 0x4000000000000000): return false
+  if not vfy_op_case(op: 10,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 1,want: 0x4038000000000000): return false
+  if not vfy_op_case(op: 11,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 1,want: 0x3ff8000000000000): return false
+  if not vfy_op_case(op: 12,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 1,want: 0x4000000000000000): return false
+  if not vfy_op_case(op: 11,left: 1,right: 1,x: 0x3ff0000000000000,y: 0x0,tag: 1,want: 0x7ff0000000000000): return false
+  if not vfy_op_case(op: 12,left: 1,right: 1,x: 0xc018000000000000,y: 0x4010000000000000,tag: 1,want: 0xc000000000000000): return false
+  if not vfy_op_case(op: 13,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 13,left: 1,right: 1,x: 0x4010000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 13,left: 1,right: 1,x: 0x4000000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 14,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 14,left: 1,right: 1,x: 0x4010000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 14,left: 1,right: 1,x: 0x4000000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 15,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 15,left: 1,right: 1,x: 0x4010000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 15,left: 1,right: 1,x: 0x4000000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 16,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 16,left: 1,right: 1,x: 0x4010000000000000,y: 0x4010000000000000,tag: 3,want: 0): return false
+  if not vfy_op_case(op: 16,left: 1,right: 1,x: 0x4000000000000000,y: 0x4010000000000000,tag: 2,want: 0): return false
+  if not vfy_op_case(op: 8,left: 1,right: 4,x: 0x4018000000000000,y: 0x4010000000000000,tag: 36,want: 0): return false
+  if not vfy_op_case(op: 8,left: 4,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 36,want: 0): return false
+  if not vfy_op_case(op: 9,left: 5,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 36,want: 0): return false
+  if not vfy_op_case(op: 9,left: 1,right: 2,x: 0x4018000000000000,y: 0x4010000000000000,tag: 36,want: 0): return false
+  if not vfy_op_case(op: 17,left: 1,right: 1,x: 0x4018000000000000,y: 0x4010000000000000,tag: 36,want: 0): return false
+  return true
+
+@export_abi
+pub fn test_vfy_prop_show() -> bool:
+  if not vfy_show_case(tag: 0,bits: 0x0,debug: false,expected: b""): return false
+  if not vfy_show_case(tag: 2,bits: 0x0,debug: false,expected: b"false"): return false
+  if not vfy_show_case(tag: 3,bits: 0x0,debug: true,expected: b"Bool(true)"): return false
+  if not vfy_show_case(tag: 4,bits: 0x0,debug: false,expected: b"\"x\""): return false
+  if not vfy_show_case(tag: 4,bits: 0x0,debug: true,expected: b"Str(\"x\")"): return false
+  if not vfy_show_case(tag: 5,bits: 0x0,debug: false,expected: b"none"): return false
+  if not vfy_show_case(tag: 5,bits: 0x0,debug: true,expected: b"None"): return false
+  if not vfy_show_case(tag: 1,bits: 0x3ff0000000000000,debug: false,expected: b"1"): return false
+  if not vfy_show_case(tag: 1,bits: 0x8000000000000000,debug: true,expected: b"Num(-0.0)"): return false
+  if not vfy_show_case(tag: 1,bits: 0x4000000000000000,debug: true,expected: b"Num(2.0)"): return false
+  if not vfy_show_case(tag: 1,bits: 0x3f1a36e2eb1c432d,debug: true,expected: b"Num(0.0001)"): return false
+  if not vfy_show_case(tag: 1,bits: 0x3ee4f8b588e368f1,debug: true,expected: b"Num(1e-5)"): return false
+  if not vfy_show_case(tag: 1,bits: 0xbe7c2f8b88dfb80c,debug: true,expected: b"Num(-1.05e-7)"): return false
+  if not vfy_show_case(tag: 1,bits: 0x430c6bf526340000,debug: true,expected: b"Num(1000000000000000.0)"): return false
+  if not vfy_show_case(tag: 1,bits: 0x4346345785d8a000,debug: true,expected: b"Num(1.25e16)"): return false
+  if not vfy_show_case(tag: 1,bits: 0x7ff0000000000000,debug: true,expected: b"Num(inf)"): return false
+  if not vfy_show_case(tag: 1,bits: 0x7ff8000000000000,debug: true,expected: b"Num(NaN)"): return false
+  return true
+
+@export_abi
+pub fn test_vfy_prop_decisions() -> bool:
+  if vfy_prop(op: 0,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=2: return false
+  if vfy_prop(op: 0,a: true,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=2: return false
+  if vfy_prop(op: 0,a: false,b: false,c: false,n: 1,m: 0,x: b"",y: b"")!=2: return false
+  if vfy_prop(op: 0,a: true,b: false,c: false,n: 1,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 1,a: false,b: false,c: false,n: 1,m: 1,x: b"",y: b"")!=8: return false
+  if vfy_prop(op: 1,a: true,b: false,c: false,n: 1,m: 1,x: b"",y: b"")!=5: return false
+  if vfy_prop(op: 1,a: false,b: true,c: false,n: 1,m: 1,x: b"",y: b"")!=8: return false
+  if vfy_prop(op: 1,a: true,b: true,c: false,n: 1,m: 1,x: b"",y: b"")!=4: return false
+  if vfy_prop(op: 1,a: false,b: false,c: true,n: 1,m: 1,x: b"",y: b"")!=6: return false
+  if vfy_prop(op: 1,a: true,b: false,c: true,n: 1,m: 1,x: b"",y: b"")!=5: return false
+  if vfy_prop(op: 1,a: false,b: true,c: true,n: 1,m: 1,x: b"",y: b"")!=6: return false
+  if vfy_prop(op: 1,a: true,b: true,c: true,n: 1,m: 1,x: b"",y: b"")!=3: return false
+  if vfy_prop(op: 1,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=7: return false
+  if vfy_prop(op: 1,a: false,b: false,c: false,n: 1,m: 2,x: b"",y: b"")!=7: return false
+  if vfy_prop(op: 2,a: false,b: false,c: false,n: 1,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 2,a: false,b: false,c: false,n: 2,m: 0,x: b"",y: b"")!=2: return false
+  if vfy_prop(op: 2,a: true,b: false,c: false,n: 2,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 2,a: false,b: false,c: false,n: 3,m: 0,x: b"",y: b"")!=2: return false
+  if vfy_prop(op: 2,a: true,b: false,c: false,n: 3,m: 0,x: b"",y: b"")!=2: return false
+  if vfy_prop(op: 2,a: false,b: true,c: false,n: 3,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 2,a: false,b: false,c: false,n: 4,m: 0,x: b"",y: b"")!=9: return false
+  if vfy_prop(op: 3,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=10: return false
+  if vfy_prop(op: 3,a: false,b: false,c: false,n: 1,m: 0,x: b"",y: b"")!=11: return false
+  if vfy_prop(op: 4,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=13: return false
+  if vfy_prop(op: 4,a: false,b: false,c: false,n: 1,m: 0,x: b"",y: b"")!=14: return false
+  if vfy_prop(op: 4,a: false,b: false,c: false,n: 2,m: 0,x: b"",y: b"")!=12: return false
+  if vfy_prop(op: 4,a: false,b: false,c: false,n: 3,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 6,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=29: return false
+  if vfy_prop(op: 6,a: true,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=30: return false
+  if vfy_prop(op: 6,a: false,b: true,c: false,n: 0,m: 0,x: b"",y: b"")!=29: return false
+  if vfy_prop(op: 6,a: true,b: true,c: false,n: 0,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 7,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=27: return false
+  if vfy_prop(op: 7,a: true,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 7,a: false,b: true,c: false,n: 0,m: 0,x: b"",y: b"")!=2: return false
+  if vfy_prop(op: 7,a: true,b: true,c: false,n: 0,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 8,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=16: return false
+  if vfy_prop(op: 8,a: true,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=15: return false
+  if vfy_prop(op: 9,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=18: return false
+  if vfy_prop(op: 11,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 12,a: false,b: false,c: false,n: 0,m: 0,x: b"",y: b"")!=0: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 0,x: b"",y: b"")!=37: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 1,x: b"",y: b"")!=1: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 2,x: b"",y: b"")!=2: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 3,x: b"",y: b"")!=3: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 4,x: b"",y: b"")!=4: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 5,x: b"",y: b"")!=5: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 6,x: b"",y: b"")!=6: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 7,x: b"",y: b"")!=7: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 8,x: b"",y: b"")!=8: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 9,x: b"",y: b"")!=9: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 10,x: b"",y: b"")!=37: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 11,x: b"",y: b"")!=11: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 12,x: b"",y: b"")!=12: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 32,m: 13,x: b"",y: b"")!=37: return false
+  if vfy_prop(op: 5,a: true,b: false,c: false,n: 33,m: 0,x: b"",y: b"")!=25: return false
+  if vfy_prop(op: 5,a: true,b: false,c: false,n: 33,m: 7,x: b"",y: b"")!=7: return false
+  if vfy_prop(op: 5,a: true,b: false,c: false,n: 33,m: 8,x: b"",y: b"")!=25: return false
+  if vfy_prop(op: 5,a: true,b: false,c: false,n: 33,m: 9,x: b"",y: b"")!=25: return false
+  if vfy_prop(op: 5,a: true,b: false,c: false,n: 33,m: 10,x: b"",y: b"")!=25: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 33,m: 1,x: b"",y: b"")!=26: return false
+  if vfy_prop(op: 5,a: false,b: false,c: false,n: 0,m: 10,x: b"old",y: b"")!=37: return false
+  if vfy_prop(op: 5,a: false,b: true,c: false,n: 0,m: 10,x: b"old",y: b"")!=28: return false
+  if vfy_prop(op: 5,a: false,b: true,c: true,n: 0,m: 10,x: b"old",y: b"")!=10: return false
+  if vfy_prop(op: 5,a: false,b: true,c: true,n: 0,m: 10,x: b"new",y: b"")!=37: return false
+  if vfy_prop(op: 2,a: true,b: false,c: false,n: 2,m: 0,x: b"a",y: b"b")!=2: return false
+  if vfy_prop(op: 9,a: false,b: false,c: false,n: 0,m: 0,x: b"a",y: b"b")!=17: return false
+  if vfy_prop(op: 9,a: false,b: false,c: false,n: 0,m: 0,x: b"b",y: b"a")!=19: return false
+  if vfy_prop(op: 10,a: false,b: false,c: false,n: 0,m: 0,x: b"a.b.c",y: b"")!=4: return false
+  if vfy_prop(op: 10,a: false,b: false,c: false,n: 0,m: 0,x: b"a",y: b"")!=0: return false
+  if vfy_prop(op: 10,a: false,b: false,c: false,n: 0,m: 0,x: b"a.",y: b"")!=2: return false
+  if vfy_prop(op: 10,a: false,b: false,c: false,n: 0,m: 0,x: b".",y: b"")!=1: return false
+  if vfy_prop(op: 11,a: false,b: false,c: false,n: 0,m: 0,x: b"a",y: b"b")!=2: return false
+  return true
+
+@export_abi
+pub fn test_vfy_prop_buffers() -> bool:
+  var buf: FixedArray[u8,4]=fixed_new()
+  var bits: FixedArray[u64,1]=fixed_new()
+  if vfy_written(raw: b"\xff",edit value: bits.as_mut_slice(),edit dst: buf.as_mut_slice())!=0: return false
+  if vfy_written(raw: b"true",edit value: bits.as_mut_slice().take_mut(0),edit dst: buf.as_mut_slice())!=0: return false
+  if vfy_written(raw: b"words",edit value: bits.as_mut_slice(),edit dst: buf.as_mut_slice())!=0: return false
+  if vfy_written(raw: b"word",edit value: bits.as_mut_slice(),edit dst: buf.as_mut_slice())!=4: return false
+  if vfy_eval(op: 8,left: 4,right: 4,x: 0,y: 0,a: b"abc",b: b"de",edit value: bits.as_mut_slice(),edit dst: buf.as_mut_slice())!=0: return false
+  if vfy_eval(op: 8,left: 4,right: 4,x: 0,y: 0,a: b"ab",b: b"de",edit value: bits.as_mut_slice(),edit dst: buf.as_mut_slice())!=4: return false
+  if not buf.as_slice().eq_at(0,b"abde"): return false
+  return vfy_eval(op: 8,left: 4,right: 4,x: 0,y: 0,a: b"a",b: b"b",edit value: bits.as_mut_slice().take_mut(0),edit dst: buf.as_mut_slice())==0
+

@@ -1,0 +1,43 @@
+// VisitScope has one item, a record of Unit and the route name. All other
+// lookups except string literals are traps. Encode None, false, true as 0,1,2.
+@export_abi
+pub fn web_bindings_visit_answer(code, plan: Slice[u8], rows: Slice[u32], depth: u32, name: Slice[u8], edit steps: Slice[u64], edit mem: Slice[u32], edit heap: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> i32:
+	facets fuel
+	if depth>65535 or plan.len<24 or base_validate(name)!=as_u64(name.len): return 0
+	let first=as_u64(plan.read_u32_le(4))+as_u64(plan.read_u32_le(8))+1
+	if (first+as_u64(plan.read_u32_le(0)))*3!=as_u64(rows.len): return 0
+	let n=ce_lower(s: code, edit steps:)
+	if (n>>32)==as_u64(CE_SPACE): return -1
+	if (n>>32)!=0: return 0
+	var item: Arena[u8]=arena_new(0)
+	if not web_bindings_put(edit buf: item, s: b"\x0d\x02\x00\x00\x00\x04\x02"): return -1
+	for i in 0..<4:
+		if not item.push(as_u8(name.len>>(8*i))): return -1
+	if not web_bindings_put(edit buf: item, s: name): return -1
+	var state: FixedArray[u64,17]=fixed_new()
+	state[1]=n
+	var start: u32=0
+	var end: u32=0
+	var local=false
+	while true:
+		var rc: u32=0
+		if local:
+			rc=ce_drive(steps:, plan:, reply: item.as_slice(), edit state: state.as_mut_slice(), edit mem:, edit h: heap, edit tmp:, edit aux:, edit text:, edit schema:)
+		else:
+			rc=ce_drive(steps:, plan:, reply: plan.take(end).tail(start), edit state: state.as_mut_slice(), edit mem:, edit h: heap, edit tmp:, edit aux:, edit text:, edit schema:)
+		if rc==CE_SPACE or rc==CE_WORDS: return -1
+		let id=as_u32(state[12])
+		if rc==0:
+			if state[13]!=state[12]+2 or state[13]>as_u64(heap.len) or heap[id]!=1: return 0
+			if heap[id+1]==0: return 1
+			return 2
+		local=rc==110
+		if local:
+			if id!=depth: return 0
+		else:
+			if rc!=102 or id>=plan.read_u32_le(0): return 0
+			let pos=(as_u32(first)+id)*3
+			start=rows[pos]
+			if start>plan.len or rows[pos+1]>plan.len-start: return 0
+			end=start+rows[pos+1]
+	return 0

@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+requests.lsrk	7	1	>	>=	refused	4	if seen==0 or seen>count: return 4
+requests.lsrk	7	1	==	!=	refused	4	if seen==0 or seen>count: return 4
+requests.lsrk	7	1	seen==0 or seen>count	true	refused	4	if seen==0 or seen>count: return 4
+requests.lsrk	7	1	seen==0 or seen>count	false	refused	4	if seen==0 or seen>count: return 4
+requests.lsrk	7	1	or	and	refused	3	if seen==0 or seen>count: return 4
+requests.lsrk	7	3	4	3	refused	4	if seen==0 or seen>count: return 4
+requests.lsrk	7	3	4	5	refused	4	if seen==0 or seen>count: return 4
+requests.lsrk	7	3	0	1	refused	4	if seen==0 or seen>count: return 4
+requests.lsrk	8	1	!=	==	refused	3	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	1	or	and	refused	3	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	1	(first&3)!=(flags&3) or shadows!=current	false	refused	4	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	1	!=	==	refused	4	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	1	(first&3)!=(flags&3) or shadows!=current	true	refused	4	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	2	&	|	refused	3	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	2	&	|	refused	4	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	3	3	2	refused	4	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	3	3	2	refused	4	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	3	3	2	refused	3	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	3	3	4	refused	4	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	3	3	4	refused	4	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	8	3	3	4	refused	4	if (first&3)!=(flags&3) or shadows!=current: return 3
+requests.lsrk	9	1	==	!=	refused	4	if names==0: return 0
+requests.lsrk	9	1	names==0	true	refused	4	if names==0: return 0
+requests.lsrk	9	1	names==0	false	refused	4	if names==0: return 0
+requests.lsrk	9	3	0	1	refused	4	if names==0: return 0
+requests.lsrk	9	3	0	1	refused	3	if names==0: return 0
+requests.lsrk	10	1	seen<count	true	refused	3	if seen<count: return 2
+requests.lsrk	10	1	<	<=	refused	3	if seen<count: return 2
+requests.lsrk	10	1	seen<count	false	refused	4	if seen<count: return 2
+requests.lsrk	10	3	2	3	refused	3	if seen<count: return 2
+requests.lsrk	10	3	2	1	refused	4	if seen<count: return 2
+requests.lsrk	11	3	1	0	refused	4	return 1
+requests.lsrk	11	3	1	2	refused	4	return 1
+requests.lsrk	16	1	!=	==	refused	3	return names!=0 and sites!=0
+requests.lsrk	16	1	and	or	refused	4	return names!=0 and sites!=0
+requests.lsrk	16	1	!=	==	refused	4	return names!=0 and sites!=0
+requests.lsrk	16	3	0	1	refused	4	return names!=0 and sites!=0
+requests.lsrk	16	3	0	1	refused	4	return names!=0 and sites!=0

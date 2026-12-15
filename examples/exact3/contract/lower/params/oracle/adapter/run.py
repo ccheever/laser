@@ -60,6 +60,13 @@ s=s[:start]+'''
 ''' + s[end:]
 s=s.replace('#[cfg(test)]',(adapter/'groups.rs').read_text()+'\n#[cfg(test)]',1)
 replaced.append('params/rewrite::owners grouping')
+# The component and owned-style collectors use the same read grammar.
+for name, section in [('s', 'fn read(c:'), ('text', 'pub fn unused(')]:
+    start=s.index(name+'.split(|c: char|',s.index(section))
+    end=s.index('.map(str::to_string)',start)
+    assert 'starts_with(PREFIX)' in s[start:end]
+    s=s[:start]+'param_words('+name+')'+s[end:]
+    replaced.append('params/rewrite::'+name+' read words')
 begin=s.index('        let words = |text:',s.index('pub fn unused('))
 end=s.index('                errors.push(',begin)
 s=s[:begin]+"""

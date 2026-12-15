@@ -1,0 +1,146 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "source_sha256": "6cec1325836e0b5154c43bf7ec294f73a26f47e819bf70b427571b7147620844",
+  "command": [
+    "-B",
+    "oracle/check.py",
+    "replay"
+  ],
+  "runs": [
+    {
+      "id": "baseline",
+      "module": "",
+      "passed": 61,
+      "total": 61,
+      "failed": []
+    },
+    {
+      "id": "m1",
+      "module": "clocks",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_events"
+      ]
+    },
+    {
+      "id": "m2",
+      "module": "clocks",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_events"
+      ]
+    },
+    {
+      "id": "m3",
+      "module": "clocks",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_events"
+      ]
+    },
+    {
+      "id": "m4",
+      "module": "store",
+      "passed": 58,
+      "total": 61,
+      "failed": [
+        "test_aw_store_progress",
+        "test_aw_store_writes",
+        "test_aw_transaction"
+      ]
+    },
+    {
+      "id": "m5",
+      "module": "store",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_probes_384"
+      ]
+    },
+    {
+      "id": "m6",
+      "module": "store",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_probes_360"
+      ]
+    },
+    {
+      "id": "m7",
+      "module": "host",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_host_outputs"
+      ]
+    },
+    {
+      "id": "m8",
+      "module": "host",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_host_outputs"
+      ]
+    },
+    {
+      "id": "m9",
+      "module": "rendered",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_sides"
+      ]
+    },
+    {
+      "id": "m10",
+      "module": "rendered",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_anchor_equality"
+      ]
+    },
+    {
+      "id": "m11",
+      "module": "rendered",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_projection_order"
+      ]
+    },
+    {
+      "id": "m12",
+      "module": "clocks",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_readings"
+      ]
+    },
+    {
+      "id": "m13",
+      "module": "store",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_transaction"
+      ]
+    },
+    {
+      "id": "m14",
+      "module": "store",
+      "passed": 60,
+      "total": 61,
+      "failed": [
+        "test_aw_stream_store"
+      ]
+    }
+  ]
+}

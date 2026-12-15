@@ -63,16 +63,22 @@ def install(tree,rust):
     }).collect::<Vec<_>>();
     crate::web_k::web_bindings_reachable_length(&nodes,&arms).unwrap()''',
     })
-    patch('binding-constants.rs',{'pure':'crate::web_k::web_bindings_pure(f as u32).unwrap()'})
+    (src/'binding-constants.rs').write_text(Path('oracle/adapter/constants.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text())
     patch('binding-styles.rs',{
         'numeric':'''if crate::web_k::web_bindings_style(b.id.into(),false,false).unwrap()&2==0 { return None }
     StyleId::from_bit(b.id.into())''',
         'live_choice':'''b.kind==exact_plan::BindingKind::Style && crate::web_k::web_bindings_style(b.id.into(),
         crate::active::depends(plan,b.expr),crate::active::reads_state(plan,b.expr)).unwrap()&4!=0''',
     })
-    patch('binding_elide.rs',{'is_proven_o1_scalar_leaf':'''let slots=plan.slots.iter().map(|s|plan.type_(s.ty).kind as u8).collect::<Vec<_>>();
-    crate::web_k::web_bindings_scalar_leaf(plan.code(code),&slots).unwrap()'''})
+    from adapter.style import replace
+    replace(src/"binding-styles.rs")
+    old=(rust/'web/src/binding_elide.rs').read_text()
+    # Keep both original test modules, imports and the public row carrier.
+    (src/'binding_elide.rs').write_text(old[:old.index("impl RowPlan")]+
+        Path("oracle/adapter/elide.rs").read_text()+Path("oracle/adapter/rows.rs").read_text()+
+        old[old.index("#[cfg(test)]"):old.index("/// True when")]+old[old.rindex("#[cfg(test)]"):])
     patch('binding-members.rs',{
+        'visit_answer':Path('oracle/adapter/visit.rs').read_text(),
         'name_guard':'''let frames=scope.binding_frames();
     let depth=crate::web_k::web_bindings_name_guard(plan.code(code),&frames,visit.0).unwrap();
     usize::try_from(depth).ok()''',
@@ -84,24 +90,27 @@ def install(tree,rust):
         'simple_guard':'''let owned=plan.slots.iter().map(|s|s.owner.is_some() as u8).collect::<Vec<_>>();
     crate::web_k::web_binding_members_read(plan.code(code),&owned).unwrap()'''})
     patch('binding-stops.rs',{
+        'print':'''let slot=crate::expr::lower(plan,code,scope)?;
+    let bits=stops.iter().map(|n|n.to_bits()).collect::<Vec<_>>();
+    let mut css=String::new();
+    let mut ends=Vec::new();
+    loop {
+        let request=crate::web_k::web_bindings_stop_request(bits.len().try_into().unwrap(),ends.len().try_into().unwrap()).unwrap();
+        if request== -1 { break }
+        css.push_str(&map(&Value::Number(stops[usize::try_from(request).unwrap()]))?);
+        ends.push(css.len().try_into().unwrap());
+    }
+    let mut dst=vec![0;css.len()+256];
+    loop {
+        let n=crate::web_k::web_bindings_print(slot.as_bytes(),&bits,css.as_bytes(),&ends,&mut dst).unwrap();
+        if n== -1 {dst.resize(dst.len().checked_mul(2).unwrap(),0);continue}
+        dst.truncate(usize::try_from(n).unwrap());
+        return Ok(String::from_utf8(dst).unwrap())
+    }''',
         'direct_read':'''let word=crate::web_k::web_bindings_direct_read(plan.code(code)).unwrap();
     if word==0 { return None }
     Some((Opcode::from_wire(((word>>32)-1) as u8).unwrap(),word as u32))''',
-        'prove':'''let s=plan.slot(id);
-    let flags=delivered.contains(&id) as u32 | ((s.owner.is_some() as u32)<<1)
-        | ((s.persist as u32)<<2) | (([plan.router,plan.locale,plan.format].contains(&Some(id)) as u32)<<3);
-    let init=match super::constants::evaluate(plan,s.init) {Some(Value::Number(n))=>n,_=>f64::NAN};
-    let mut facts=vec![init.to_bits()];
-    for &store in stores {
-        match sources.arms(store) {
-            Ok([a,b])=>facts.extend([0,a.to_bits(),b.to_bits()]),
-            Err(e)=>facts.extend([1+e as u64,0,0]),
-        }
-    }
-    let mut dst=[0;16];
-    let n=crate::web_k::web_binding_stops_read(flags,&facts,&mut dst).unwrap();
-    if n<0 { return Err([Refusal::Writer,Refusal::Arms,Refusal::Delivery,Refusal::Persisted,Refusal::Instance,Refusal::Initializer,Refusal::Limit][(-1-n) as usize]) }
-    Ok(dst[..n as usize].iter().copied().map(f64::from_bits).collect())''',
+        'prove':Path('oracle/adapter/prove.rs').read_text(),
     })
     stops=src/'binding-stops.rs'
     body=stops.read_text()
@@ -126,6 +135,10 @@ impl Scope {
     }
 }
 """)
+    link(tree,rust)
+
+def link(tree,rust):
+    src=tree/'web/src'
     lib=src/'lib.rs'
     lib.write_text((rust/'web/src/lib.rs').read_text()+'\nextern crate web_bindings_adapter as web_k;\n')
     build=tree/'web/build.rs'

@@ -1,0 +1,28 @@
+// The clock owns nine exclusive elapsed totals, nine span counts,
+// two run counts, and a one-based active part. Zero means stopped.
+// Only the host reads an Instant or chooses the thread's storage.
+@export_abi
+pub fn sw_clock_begin(edit clock: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if clock.len!=21: return false
+	let fresh=clock[20]==0
+	for i in 0..<20:
+		clock[i]=0
+	clock[20]=1
+	return fresh
+
+@export_abi
+pub fn sw_clock_move(edit clock: Slice[u64], next: u32, elapsed: u64, count: bool) -> u32:
+	facets no_gc, fuel
+	if clock.len!=21 or clock[20]==0 or clock[20]>9 or next>9: return 0
+	let current=as_u32(clock[20])
+	clock[current-1]+=elapsed
+	if next!=0 and count: clock[8+next]+=1
+	clock[20]=as_u64(next)
+	return current
+
+@export_abi
+pub fn sw_clock_run(edit clock: Slice[u64], merged: bool) -> bool:
+	facets no_gc, fuel
+	if clock.len!=21 or clock[20]==0: return false
+	return sw_observe_run(edit totals: clock.tail_mut(18).take_mut(2), merged:)

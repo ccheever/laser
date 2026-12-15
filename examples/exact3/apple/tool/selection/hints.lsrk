@@ -1,4 +1,4 @@
-// The foreground filter reader and the K press query supply their own
+// The K foreground filter and press queries supply their own
 // results. Inspect every binding, including unreferenced declarations.
 @export_abi
 pub fn at_selection_native_hints(nodes, bindings, pool, spans, text, tabs: Slice[u8], blur, press: bool) -> bool:

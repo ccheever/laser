@@ -99,10 +99,10 @@ fn wg_cancel_trace(first, second, third, a, b, c, last: u64) -> bool:
 	if wg_next(edit session: state.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=4294967295: return false
 	if not wg_loss(edit session: state.as_mut_slice(), physical: false): return false
 	if wg_loss(edit session: state.as_mut_slice(), physical: false): return false
-	if not wg_stage(edit session: state.as_mut_slice(), active: false) or state[3]!=a: return false
-	if wg_next(edit session: state.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=0 or state[3]!=b: return false
+	if wg_cancel(edit session: state.as_mut_slice(), ids: ids.as_slice())!=1 or state[3]!=a: return false
+	if wg_cancel(edit session: state.as_mut_slice(), ids: ids.as_slice())!=2 or state[3]!=b: return false
 	if wg_compact(edit session: state.as_mut_slice(), edit ids: ids.as_mut_slice())!=1: return false
-	if wg_next(edit session: state.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=0 or state[3]!=c: return false
+	if wg_cancel(edit session: state.as_mut_slice(), ids: ids.as_slice())!=2 or state[3]!=c: return false
 	return state[7]==0 and state[8]==0 and last==0 and state[2]==1
 
 pub fn test_wg_session() -> bool:
@@ -171,6 +171,7 @@ pub fn test_wg_schedule() -> bool:
 	if wg_workers(total: 10, available: 1, serial: false)!=2: return false
 	if wg_workers(total: 10, available: 8, serial: false)!=6: return false
 	if wg_workers(total: 5, available: 8, serial: false)!=5: return false
+	if wg_workers(total: 6, available: 8, serial: false)!=6: return false
 	if wg_workers(total: 3, available: 5, serial: false)!=3: return false
 	if wg_workers(total: 7, available: 3, serial: false)!=3: return false
 	if wg_workers(total: 6, available: 6, serial: false)!=6: return false
@@ -470,3 +471,56 @@ pub fn test_wg_texture_state() -> bool:
 	if wg_depth_copy(fmt: 3) or not wg_depth_copy(fmt: 4) or wg_depth_copy(fmt: 5): return false
 	if wg_bias(constant: 4294967295, slope: 2147483648, zero: true)!=0: return false
 	return wg_bias(constant: 4294967295, slope: 2147483648, zero: false)==18446744071562067968
+
+pub fn test_wg_short_quote_and_lines() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if wg_quote(text: b"\x1b", standalone: true, edit dst: dst.as_mut_slice())!=6: return false
+	if dst[0]!=92 or dst[1]!=117 or dst[2]!=123 or dst[3]!=49: return false
+	let prefix=b"Shader '' parsing "
+	if wg_lines(edit dst: dst.as_mut_slice(), at: 0, message: prefix, start: 0, stop: prefix.len)!=0: return false
+	if wg_lines(edit dst: dst.as_mut_slice(), at: 0, message: b"a\n\n= b", start: 0, stop: 6)!=4: return false
+	return bytes_match(buf: dst.as_slice(), expected: b"a: b")
+
+pub fn test_wg_upload_limits() -> bool:
+	let top: u64=18446744073709551615
+	if wg_take(staged: top, remaining: top)!=1: return false
+	if wg_take(staged: 2097152, remaining: top)!=2097152: return false
+	if wg_take(staged: 2097151, remaining: 0)!=0: return false
+	if wg_trim(staged: 4194304, ops: 8192, free: 8, keep: false)!=0: return false
+	if wg_trim(staged: 4194305, ops: 8192, free: 8, keep: false)!=1: return false
+	if wg_trim(staged: 4194304, ops: 8193, free: 8, keep: false)!=2: return false
+	if wg_trim(staged: 4194304, ops: 8192, free: 9, keep: false)!=4: return false
+	if wg_trim(staged: top, ops: top, free: top, keep: true)!=0: return false
+	if not wg_retain(free: 2, flight: 1, keep: false): return false
+	return not wg_retain(free: 2, flight: 2, keep: false)
+
+pub fn test_wg_surface_busy_matrix() -> bool:
+	if wg_canvas(got: 4294967295)!=2: return false
+	for flags in 0..<8:
+		if wg_surface_edit(staged: true, waiting: (flags&1)!=0, present: (flags&2)!=0, attached: (flags&4)!=0)!=1: return false
+	return true
+
+pub fn test_wg_incomplete_pass() -> bool:
+	var plan: FixedArray[u32,8]=fixed_new()
+	plan[0]=1
+	plan[1]=1
+	plan[5]=11
+	plan[6]=17
+	if wg_drive(tags: b"\x00\x0c", edit plan: plan.as_mut_slice(), flush_each: true)!=7: return false
+	return plan[0]==1 and plan[1]==1 and plan[5]==11 and plan[6]==17
+
+fn wg_check_platform(code, value: u32, detail, expected: Slice[u8]) -> bool:
+	var msg: FixedArray[u8,256]=fixed_new()
+	let n=wg_platform_reason(code:, value:, detail:, edit dst: msg.as_mut_slice())
+	return n==expected.len and bytes_match(buf: msg.as_slice(), expected:)
+
+pub fn test_wg_platform_limits() -> bool:
+	if wg_interstage(default_limit: 16, available: 15)!=15: return false
+	if wg_interstage(default_limit: 16, available: 16)!=16: return false
+	if wg_interstage(default_limit: 16, available: 17)!=16: return false
+	if wg_fixture(first: true, present: true)!=1 or wg_fixture(first: true, present: false)!=0: return false
+	if wg_fixture(first: false, present: true)!=2 or wg_fixture(first: false, present: false)!=3: return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	if wg_platform_reason(code: 10, value: 0, detail: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if wg_platform_reason(code: 0, value: 0, detail: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
+	return wg_platform_reason(code: 6, value: 0, detail: b"x", edit dst: dst.as_mut_slice())==66
