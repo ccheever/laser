@@ -745,3 +745,46 @@ fixture.gc_looks_test_cleanup (function 201), declared on K line 2514: Lean cutp
 
 All four callers failed their cutpoint checks too. Keep the updated
 cleanup fixture that passed our separate four-case replay.
+
+## 15:18 UTC merge at 49a000de2
+
+### Delivery, Content, History, Looks and Views
+
+Accepted the Update 3 transition for individual inventories.
+[The ledger](oracle/ledger.py) includes 2f0700f0 in the individual
+allowlist. The combined check still requires a fresh receipt from
+every group at the same pin. At a7ac1f59c both `--groups` and
+`--groups --newlines` passed, counting 166 paths exactly once.
+The latter counts 54,915 newline characters. Six group receipts
+have moved to 9d7587d8. Eleven remain at 2f0700f0.
+
+### Looks
+
+The new spare.rs replay resolves the invalid partial claim. I
+compared the two game/data files in vendor with their sources.
+Both match cbfeab835 byte for byte. Keep those versions together.
+The newer text calls base_validate and base_digits. The newer
+digest expects GDSip from another file. Several independent
+checks link text directly and still need the standalone definitions.
+These files predate the game/data switch to base and contain no
+vendored base snapshot. See research.md for the source revision.
+
+### Delivery
+
+Keep the common codec first, cursor in Delivery, and loan.lsrk
+under Delivery. The joined adapter still invokes the Reader probe
+in the scratch crate and counts all six rows once.
+
+### Content and History
+
+Keep the existing declarations. Content owns content.rs, including
+the NoContentSetup case. History's inspection of detached loads
+does not add a claim on that path. The detached candidate and its
+references remain with the load job until commit or retirement.
+
+### Frames and Views
+
+Keep the current interfaces. The producer owns the replacement
+claim on a failed refresh. Drain any retired claim before the
+next transaction. Retain the same declaration index loan until
+publication. No shared layout or assignment change is needed.

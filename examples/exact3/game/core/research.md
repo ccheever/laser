@@ -1028,3 +1028,21 @@ the staging digest. The initial incomplete link reported unknown
 K function gd_canonical32. These observations cover the owning
 game's saved state. They leave the complete Drift save and hash
 open. The ordinary Rust test run does not exercise Miri.
+
+## Update 4 inventory at a7ac1f59c
+
+[observed] The two strict individual inventories passed with 166
+paths and 55,081 assigned lines or 54,915 newlines. The spare.rs
+replay resolves the earlier assertion. Delivery, Content, Frames,
+History, Looks and Views now report 9d7587d8. Eleven other receipts
+still report 2f0700f0. Both modes count 26 complete, 50 partial,
+78 replayed and 12 untouched paths. The combined check still
+requires a single compiler for all receipts.
+
+[observed] Comparing git show at cbfeab835 with vendor/game/data
+using cmp confirmed the exact text.lsrk and digest.lsrk files.
+The newer game/data provider at 49a000de2 expects base_validate,
+base_digits and an external GDSip declaration. The frozen provider
+is self-contained. Motion, Looks, Pose, Frames, World and Saves
+build smaller programs that include one or both files directly.
+Updating the provider requires changing those joins together.
