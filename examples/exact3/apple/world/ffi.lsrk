@@ -133,3 +133,18 @@ pub fn aw_mount_next(previous: u32, retained, ok: bool) -> u32:
 	if previous==0 and retained: return 1
 	if previous==2: return 3
 	return 2
+
+// Read the surface first, then the optional save path. An invalid name
+// terminates the request without borrowing any memory from the directory.
+// 1 borrow name, 2 borrow directory, 3 mount, 4 reject name, 5 reject path.
+@export_abi
+pub fn aw_mount_text(prior: u32, valid, directory: bool) -> u32:
+	if prior==0: return 1
+	if prior==1:
+		if not valid: return 4
+		if directory: return 2
+		return 3
+	if prior==2:
+		if valid: return 3
+		return 5
+	return 0

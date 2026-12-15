@@ -76,3 +76,13 @@ pub fn test_aw_mount_completion() -> bool:
 	if aw_mount_next(previous: 1, retained: true, ok: true)!=2 or aw_mount_next(previous: 1, retained: true, ok: false)!=4: return false
 	if aw_mount_next(previous: 2, retained: true, ok: false)!=4 or aw_mount_next(previous: 2, retained: false, ok: false)!=5: return false
 	return aw_mount_next(previous: 2, retained: true, ok: true)==3 and aw_mount_next(previous: 2, retained: false, ok: true)==3
+
+pub fn test_aw_mount_loans() -> bool:
+	if aw_mount_text(prior: 0, valid: false, directory: true)!=1: return false
+	if aw_mount_text(prior: 1, valid: false, directory: true)!=4: return false
+	if aw_mount_text(prior: 1, valid: false, directory: false)!=4: return false
+	if aw_mount_text(prior: 1, valid: true, directory: true)!=2: return false
+	if aw_mount_text(prior: 1, valid: true, directory: false)!=3: return false
+	if aw_mount_text(prior: 2, valid: true, directory: true)!=3: return false
+	if aw_mount_text(prior: 2, valid: false, directory: true)!=5: return false
+	return aw_mount_text(prior: 3, valid: true, directory: true)==0
