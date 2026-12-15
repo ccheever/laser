@@ -1,11 +1,110 @@
 # GPU painter audit response
 
-The review covered the painter at aa1a78cb3. These changes address F1–F6
-and the runtime bypass. The [coverage ledger](coverage.csv) retains three
-partial source files. The highest claimed rung is 2. A new independent
-audit remains with the coordinator.
+## Second audit at 3b5476346
 
-## F1. Maximum blur charge
+The reviewer verified the claimed rung 2 with gaps at painter revision
+66df0563a. The review found no wrong K answer on the tested inputs. The
+five surviving changes showed missing tests. All twelve reviewer changes
+now fail the corresponding family command. The new comparison uses
+compiler 9d7587d8. [Coverage](coverage.csv) keeps the ten complete,
+three partial and eight replayed rows at rung 2. Five rows remain at
+rung 0. Only the coordinator can record independent confirmation.
+
+### G1. Arc depth and zero width
+
+[Geometry modes 27 and 28](oracle/geometry.rs) use a closed triangle
+and a scaled rounded rectangle. The triangle widths are signed zeros,
+the first two positive subnormals and one. They exercise both sides
+of the half-width check, comparing contour words and remaining credit.
+The radius-one rectangle at scale 3e7 needs 76,692 serialized words
+for 38,345 points. A one-word output loan checks the exact required
+size and unspent credit. A [private test](oracle/boundaries/path.lsrk)
+also starts at depths 15 and 16 and checks point count and cost.
+
+### G2. Blur refusals
+
+[Direct tests](oracle/boundaries/blur.lsrk) cover the following pairs.
+The negative controls in [extended.py](oracle/extended.py) must fail
+a running test. A compilation failure is insufficient.
+
+| Guard | Accepted | Refused |
+|---|---|---|
+| Box divisor | left 4294967293 and right 1 | left 4294967294 and right 1 |
+| Shadow image area | 65535 × 65537 | 65536 × 65536 |
+| Blur extent with six pixels of padding | width 4294967289 | width 4294967290 |
+
+The image test also feeds sparse spans at opposite corners through
+gp_shadow, reaching the refusal before allocation. The independent
+sweep found another box boundary. Its test extracts the unchanged
+function prefix before the first loop to check admission of a line
+with n + right equal to u32::MAX. The full routine rejects one more.
+These are private storage and index limits. The public blur charge
+still accepts u64::MAX and distinguishes overflow.
+
+### G3. Hardware-dependent integration
+
+The new stock and adapted runs on Linux both fail six tests before
+rendering. The loader finds no suitable graphics adapter. No test is
+disabled or reclassified as passing. The full command writes evidence
+and exits 1. The frame comparison checks bytes before execution.
+The Metal examples and platform-specific memory, pixel and device tests
+still require a Mac with Metal and the shader bake.
+
+### G4. Wasm geometry
+
+[check.py](oracle/check.py) runs the same 408 geometry vectors on Wasm
+and all three native arms. Each mode gets a separate replay entry to
+avoid a Lean cutpoint failure. The runner refreshes the view of Wasm
+memory after growth. See [research.md](research.md) for the equivalent
+overflow test that avoids LLVM's missing wide multiplication helper.
+
+### G5. Adapter call sites
+
+[The trace](oracle/bypass.py) records the Rust caller file, line and
+column after each successful K call. It checks all 106 direct sites for
+96 bindings against both the [committed inventory](oracle/required-sites.txt)
+and the generated adapter. A cache hit and a populated raster cache in
+[the probe](oracle/bypass.rs) cover two previously unobserved glyph
+sites. Restoring five Rust modules removes 12 required bindings.
+The test also requires the gpu_blur.rs call of gp_ink to disappear
+while the glyph.rs call survives. The stock probe still checks values.
+
+### G6. Unused device snapshots
+
+Removed all seven unused device files. The sole retained dependency
+is schema.lsrk, byte-identical to the sibling device schema at this
+merge. All nine vendored base files match snapshot 006, as checked by
+[snapshots.py](oracle/snapshots.py). There was no stale base entry.
+
+### Reviewer mutation replay
+
+Run `python3 oracle/mutations.py NAME` in a temporary crate copy.
+Each unchanged family passed. Each single edit below was then tested
+against the same committed Rust answers and private cases.
+
+| Edit | NAME | First failure |
+|---|---|---|
+| a1, depth limit 15 | path | test_gp_geometry_2 |
+| a2, strict right edge | raster | test_gp_geometry_3 |
+| a3, strict adjacent span | raster | test_gp_adjacent_spans |
+| a4, three corners | path | test_gp_geometry_46 |
+| a5, charge one cap point | stroke | test_gp_geometry_31 |
+| a6, v3 run size 16 | glyph | test_gp_exgl_60 |
+| a7, checked subtraction | producer | test_gp_pair_0 |
+| a8, strict divisor guard | blur | test_gp_blur_overflow |
+| a9, omit area refusal | blur | test_gp_blur_overflow |
+| a10, omit padding refusal | blur | test_gp_blur_overflow |
+| a11, allow zero half-width | stroke | test_gp_geometry_2 |
+| a12, reject zero sigma | blur | test_gp_geometry_0 |
+
+K now returns EXGL error text, advances driver phases, computes atlas
+origins and publishes upload cursors. The [driver tests](oracle/boundaries/driver.lsrk)
+cover retries and rollback. The three source rows remain partial for
+the allocation and dispatch work described below.
+
+## Earlier audit at aa1a78cb3
+
+### F1. Maximum blur charge
 
 Commit 4712bb2f4 added the five failing examples in
 [the audit cases](oracle/boundaries/audit.lsrk) before the implementation
@@ -16,7 +115,7 @@ For the 5e9 rectangle at (-10,-10) and sigma zero, 4294967289 by
 None. Geometry mode 19 uses Rust's actual Option result. The public Rust
 probe also compares both outcomes through the adapter.
 
-## F2. Rotation, radius and Gaussian math
+### F2. Rotation, radius and Gaussian math
 
 Removed the private approximations. The committed shared code supplies
 `base_sincosf`, `base_hypotf` and `base_exp`. The two angle regressions
@@ -30,7 +129,7 @@ records differences and maximum ULP distance separately. The rotation
 vectors use sincosf and the private Rust weight oracle substitutes
 libm::exp at its sole exponential call.
 
-## F3. Descending edges
+### F3. Descending edges
 
 The strip rasterizer collects edges, performs stable bottom-up merge
 sorts and compacts duplicate cut values after sorting. Each sort takes
@@ -41,7 +140,7 @@ The scan still checks pairs of overlapping edges for crossings.
 flattening. K receives the already flattened contour. The timing is a
 growth observation on a shared host, with no speed threshold.
 
-## F4. Refusals, mutations and rerunnable file comparisons
+### F4. Refusals, mutations and rerunnable file comparisons
 
 The full check discovers every [boundary file](oracle/boundaries),
 requires a nonempty three-arm result per file and runs the following
@@ -69,7 +168,7 @@ The full command regenerates the answers from the pinned Rust tree.
 | clip | oracle/geometry.rs modes 4, 5, 11, 12 and 21 compare scissor and mask application, state words, save and restore. |
 | destination | oracle/main.rs compares all 26 operator predicates. Also run NAME copies for 30 cases from oracle/copies.rs covering regions, groups, budgets and refusals. |
 | resources | oracle/engine.py joins the stock observer for pipeline selection and 64 blur offsets. Also run NAME bindings for oracle/resources.rs with eight creates, 37 pipeline descriptors and 24 release sequences. |
-| stroke | oracle/geometry.rs modes 2 and 20 compare 57 expansions, including both open and closed paths, style choices, exhaustion and remaining credit. |
+| stroke | oracle/geometry.rs modes 2, 20 and 27 compare 62 expansions, including both open and closed paths, style choices, exhaustion and remaining credit. |
 
 The separate kmutate sweep used the command in [README](README.md) on
 every top-level implementation file. It tested each unchanged copy
@@ -79,11 +178,11 @@ compiles with Lean and forced checks and replays committed vectors and
 boundary cases. Record-only types.lsrk had no eligible sites. Shared
 immutable dependencies and test code are outside this sample.
 [Per-file counts](oracle/mutation-counts.csv) and [individual
-outcomes](oracle/kmutate.tsv) record 891 seeded changes, 864 refusals,
-zero timeouts and [27 equivalent survivors](mutation-survivors.tsv).
+outcomes](oracle/kmutate.tsv) record 891 seeded changes, 865 refusals,
+zero timeouts and [26 equivalent survivors](mutation-survivors.tsv).
 This sample is separate from the negative controls in check.sh.
 
-## F5. Public operations and adapter bypass
+### F5. Public operations and adapter bypass
 
 [Geometry adapters](oracle/adapter/geometry.py) now call K for
 Transform::map_point, Transform::clip_to_device, box_pass, RowSpan::at
@@ -108,7 +207,7 @@ cache objects and rasterizer dispatch in glyph.rs. It marshals tile and
 glyph queues and owns Step and Frame storage in encode.rs. These three
 rows remain partial. No serde derives provide codec behavior.
 
-## F6. Generated EXGL comparison
+### F6. Generated EXGL comparison
 
 [The seeded generator](oracle/generated.rs) compares 1,200,000 v3
 encodes and 1,200,000 v1–v3 decode attempts with Rust. It varies text,

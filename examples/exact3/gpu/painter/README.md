@@ -40,7 +40,7 @@ and slice arguments. The join order and exported ABI are in
 [check.py](oracle/check.py) and the modules it calls.
 
 * K owns path and raster work arenas, mask operations, clip snapshots,
-  filters, tile and copy plans, and the EXGL codec. Output loans are
+  filters, tile and copy plans, and the EXGL codec including diagnostic text. Output loans are
   published by count. A failed geometry job can spend credit. Callers
   discard unpublished buffers.
 * K owns shelf placement and eviction, raster request indices, glyph
@@ -49,7 +49,8 @@ and slice arguments. The join order and exported ABI are in
   checking and shared libm functions. The copied device schema supplies
   the descriptor tags.
 * K controls list admission, batch selection, staging limits, uniform
-  pairs, uploads, draw merging, flight slots, retries, resets and trim.
+  pairs, atlas offsets, upload cursors, draw merging, flight slots,
+  driver phases, retries, resets and trim.
   The host lends slabs, forwards status codes, polls and submits to the
   device and supplies shader or raster results by key.
 * Three rows retain Rust state. Public commands and Arc objects
@@ -67,7 +68,7 @@ absolute paths. The two directories must be writable. For the Rust
 comparisons set `RUST_TREE` to the root of the pinned Exact3 checkout,
 `RUSTUP_TOOLCHAIN` to 1.100.1 and `K_PIN` to the actual compiler commit.
 For a source archive without Git metadata also export `EXACT3_PIN`.
-Cargo uses its offline registry with locked dependencies. Python 3.10+,
+Cargo uses its offline registry with locked dependencies. Python 3.9+,
 a C compiler, Node and the Wasm linker are used by the harness.
 
 ```bash
@@ -103,10 +104,13 @@ done
 The full check exits 1 on this Linux host after writing evidence. Six
 unmodified GPU tests cannot open a graphics adapter in either stock or
 adapted Rust. Metal examples and platform-only tests require macOS.
-Geometry uses native arenas that the freestanding Wasm runtime lacks.
+All 408 geometry vectors now run with arenas in Wasm as well as native
+code. The Wasm runner reloads views after memory growth. The generated
+math comparison checks NaNs by class and distinguishes signed zeros.
+The harness disables Cargo release LTO so rustc can link the archives.
 [Research notes](research.md) give the measurement limits.
 
-The adapter has 2,318 physical Rust and Python lines. The rest of the
-harness has 5,644 source lines in oracle and check.sh including the K
+The adapter has 2,306 physical Rust and Python lines. The rest of the
+harness has 5,911 source lines in oracle and check.sh including the K
 boundary cases, benchmark launcher and math reference. The harness,
 generated bindings, shared snapshots and vector data earn no port credit.
