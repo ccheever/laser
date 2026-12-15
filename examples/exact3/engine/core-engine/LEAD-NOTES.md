@@ -21,6 +21,18 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+For src/lifecycle.rs import shared/dispatch.lsrk and the original
+CeLifecycle. In with_publisher store ce_life_publisher with scoped
+and dialog support. Replace publisher and dialog routing with
+ce_life_request. Apply ce_life_present only after completion. For
+reply select with ce_life_reply before borrowing the capability. For
+drive retain ce_life_drive and advance using ce_life_advance around
+the existing ce_clock_turn calls. Use ce_life_record in record and
+ce_life_entry in session_records. Keep the opaque API reference until
+the borrow ends. The 554-line row still needs contiguous SessionRecord
+and Turn loans, stamps and a concrete publisher in the selected product.
+
+
 In src/lib.rs build_shell import shared/services.lsrk and construct
 CeEngineServices with the scene, generation, sites, receiver epoch and
 two empty receiver arenas. Leave view and receiver zero on ce_shell_new

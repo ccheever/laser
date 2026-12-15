@@ -207,3 +207,18 @@ uses the selector and resource policy directly from snapshot/snapshot.lsrk.
 | ce_tail_put, ce_tail_find, ce_tail_read | Upsert a CeTailCell by resource index, return its one-based position or zero, and read parts 4 through 8 with the tracked opcode in the high word and value handle in the low word. |
 | ce_cache_init, ce_cache_steps | Initialize a fresh zeroed handle table. Retain one lowered program for reuse in the same scope. |
 | ce_derive_choose | Return a CeDeriveChoice using ce_snapshot_derive_source's codes and cache destination. Pass zero for an outstanding result. A completed value updates only the selected persistent cache. |
+
+## shared/dispatch.lsrk
+
+CeLifePublisher uses the frozen CeLifecycle and a registration handle.
+CeLifeCall identifies a selected operation. CeLifeDrive tracks a single
+invocation through the engine clock cursor. For standalone imports stage
+drive_clock.lsrk with the public version of oracle/clock_link.py drive().
+CeLifeEntry is the engine's journal of borrowed API input handles.
+
+| Calls | Contract |
+| --- | --- |
+| ce_life_publisher, ce_life_request, ce_life_present | Unit publisher zero, registered publisher otherwise. Operations 0 to 6 select run, take, acknowledge, refuse, take scene, acknowledge dialogs and set presented dialogs. Target zero means unsupported, 1 means engine and 2 means publisher. Mark presentation only after successful acknowledgement. |
+| ce_life_reply | Deliver (7), replay (8) or inspect the suspended session (9). |
+| ce_life_drive, ce_life_advance | Drive run (0), viewport application (10), sync (11), resize (12), recorded resize (13), insets (14) or sample (15). Use clock cursor 1 for the prior index, 2 or 3 for the call, 4 for the suffix and 5 onward for turns. Zero terminates. |
+| ce_life_record, ce_life_entry | Append a nonzero API input reference. Keep full u64 turn indices and read in zero-based arrival order. Tags 0 and 1 are activities, 2 is a reply, 3 is a wake. |

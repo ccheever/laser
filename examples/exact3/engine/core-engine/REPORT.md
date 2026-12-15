@@ -1538,3 +1538,26 @@ the two bounds errors. The last two edits are equivalent under the
 selector's tail contract. See mutation-survivors.tsv.
 The 142-input check passed on each target with 11,299 approved and
 6,881 residual sites. All 35 tests passed on three arms and Wasm.
+
+### Lifecycle dispatch
+
+The default and registered publishers, dialogs, drive cursor, reply
+selection and session-entry references are published in dispatch.lsrk.
+The cursor reuses engine/clock.lsrk. The three tests exercise selected
+and plain drives, both kinds of acknowledgement, refused replies and
+an ordered journal beyond u32. All 40 mutations were rejected. The
+554 lines in lifecycle.rs still depend on the borrowed API session
+and turn types in NEEDS.md. This work does not remove Rust ownership
+of the publisher implementation or session payloads.
+
+The earlier joined run on the hooks candidate finished while these
+changes were in progress. Both targets built with 10,844 approved and
+6,827 residual sites. Seven lead suites passed 262 tests per target.
+The native engine matched 551 observations, the worker passed 41
+tests and the unmodified library passed 90 with four ignored. The
+joined command exited 1. Both stock and adapted contract builds
+exited 101 on E0063, missing clipboard in core-link/tests/fixtures/body.expr.
+The separate scratch diagnostic passed 327 with six ignored after
+regenerating only that external fixture. These are pre-merge results.
+The new dispatch check passed with 143 inputs, 11,304 approved and
+6,881 residual sites on each target and 38 tests on every arm and Wasm.

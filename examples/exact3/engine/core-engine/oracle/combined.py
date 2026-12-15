@@ -84,6 +84,9 @@ def assemble(groups, order):
                     # implementation. Isolated graphs need just its readers.
                     if 'state' not in selected:
                         append('state/clock_arm.lsrk (readers)', clock_link.source().splitlines())
+                elif file == "drive_clock.lsrk" and relative == "shared/dispatch.lsrk":
+                    if "engine" not in selected:
+                        append("engine/clock.lsrk (cursor)", clock_link.drive().splitlines())
                 elif file == "publication.lsrk" and relative == "shared/services.lsrk":
                     if "state" not in selected:
                         append("state/state.lsrk (publication)", publication_link.source().splitlines())

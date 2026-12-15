@@ -56,11 +56,11 @@ exact_core_plan::paint::PaintInputs	payload	engine/core-engine/src/border.rs,eng
 exact_core::scene_delta::TextNode	payload	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs	681	open
 exact_scene::Sides	map	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs	681	open
 exact_plan::Plan.binding	callback	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs	681	open
-LifecyclePublisher	callback	engine/core-engine/src/lifecycle.rs	554	open
-LifecycleDialogs	callback	engine/core-engine/src/lifecycle.rs	554	open
-Lifecycle.drive	callback	engine/core-engine/src/lifecycle.rs	554	open
-Lifecycle.reply	callback	engine/core-engine/src/lifecycle.rs	554	open
-Lifecycle.records	storage	engine/core-engine/src/lifecycle.rs	554	open
+LifecyclePublisher	callback	engine/core-engine/src/lifecycle.rs	554	published
+LifecycleDialogs	callback	engine/core-engine/src/lifecycle.rs	554	published
+Lifecycle.drive	callback	engine/core-engine/src/lifecycle.rs	554	published
+Lifecycle.reply	callback	engine/core-engine/src/lifecycle.rs	554	published
+Lifecycle.records	storage	engine/core-engine/src/lifecycle.rs	554	published
 exact_engine_api::SessionRecord	payload	engine/core-engine/src/lifecycle.rs	554	open
 DevSlotLink	storage	engine/core-engine/src/style_snapshot/builder.rs	488	published
 Builder.ops	storage	engine/core-engine/src/style_snapshot/builder.rs	488	published

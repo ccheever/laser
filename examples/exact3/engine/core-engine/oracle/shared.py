@@ -17,6 +17,7 @@ def stage(root):
     root.mkdir(exist_ok=True, parents=True)
     shutil.copy('types.lsrk', root)
     (root / 'clock_reads.lsrk').write_text(clock_link.source())
+    (root / "drive_clock.lsrk").write_text("pub " + clock_link.drive())
     (root / "publication.lsrk").write_text(publication_link.sibling())
     (root / "scope.lsrk").write_text(scope_link.source())
     for path in Path('shared').glob('*.lsrk'):
