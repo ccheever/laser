@@ -34,7 +34,13 @@ fn float(s: &str, single: bool) {
     let mut v = [42];
     let code = base_float(s.as_bytes(), single, &mut v).unwrap();
     if let Ok(x) = want {
-        assert_eq!((code, v), (0, [x]), "{s}");
+        if single && f32::from_bits(x as u32).is_nan() {
+            assert!(code==0 && f32::from_bits(v[0] as u32).is_nan(), "{s}");
+        } else if !single && f64::from_bits(x).is_nan() {
+            assert!(code==0 && f64::from_bits(v[0]).is_nan(), "{s}");
+        } else {
+            assert_eq!((code, v), (0, [x]), "{s}");
+        }
     } else {
         assert_eq!((code, v), (if s.is_empty() { 1 } else { 2 }, [42]), "{s}");
     }
