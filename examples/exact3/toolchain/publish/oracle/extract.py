@@ -42,4 +42,24 @@ def extract(src):
     s+='const UNSUPPORTED:&str='+reason+';\nconst EXIT:u32='+code+';\n'
     assert body(p,'prepare_trust_bridge').count('let bridge_now = now.max(head.signed_at);')==1
     s+='fn clock(now:u64,signed_at:u64)->u64{now.max(signed_at)}\n'
-    return s
+    return s+receipt_source(src)
+
+def receipt_source(src):
+    backup=(src/'backup.rs').read_text()
+    count=backup[backup.index('const TRUST_RECEIPT_BYTES:'):backup.index('const TRUST_BACKUP_ACK_PREFIX:')]
+    i=backup.index('        let invalid =',backup.index('    fn trust_covered('))
+    j=backup.index('        let raw_receipt =',i)
+    k=backup.index('        let receipt: [u8; TRUST_RECEIPT_BYTES]',j)
+    end=backup.index('\n    }',k)
+    body=backup[i:j]+backup[k:end]
+    state='(signer.trust_ledger.floor(), signer.trust_ledger.raw_bytes())'
+    assert body.count(state)==1
+    body=body.replace(state,'(saved,raw)')
+    i=backup.index('            let mut tr = [0u8; TRUST_RECEIPT_BYTES]')
+    j=backup.index('            Some(tr)',i)
+    return count+'''use exact_toolchain::digest;
+fn receipt(floor:&OriginCheckpoint,trust_bytes:&[u8])->[u8;TRUST_RECEIPT_BYTES]{
+    let trust_hash=digest(trust_bytes);
+'''+backup[i:j]+'''tr}
+fn covered(raw_receipt:Vec<u8>,saved:Option<&OriginCheckpoint>,raw:Option<&[u8]>)->Result<bool>{
+'''+body+'\n}\n'

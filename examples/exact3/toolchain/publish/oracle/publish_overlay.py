@@ -75,3 +75,14 @@ def install_publish(base,replace):
     s=file.read_text()
     assert s.count(name)==1
     file.write_text(s.replace(name,'crate::xtc_publish::name(&id)'))
+    file=src/'backup.rs'
+    s=file.read_text()
+    i=s.index('        let behind =',s.index('    fn trust_covered('))
+    j=s.index('        let raw_receipt =',i)
+    k=s.index('        let receipt: [u8; TRUST_RECEIPT_BYTES]',j)
+    end=s.index('\n    }',k)
+    s=s[:i]+s[j:k]+'''        crate::xtc_publish::covered(&raw_receipt,signer.trust_ledger.floor(),signer.trust_ledger.raw_bytes())'''+s[end:]
+    i=s.index('            let mut tr = [0u8; TRUST_RECEIPT_BYTES]')
+    j=s.index('            Some(tr)',i)
+    s=s[:i]+'            let tr=crate::xtc_publish::receipt(floor,trust_bytes);\n'+s[j:]
+    file.write_text(s)

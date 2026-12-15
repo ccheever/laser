@@ -143,4 +143,4 @@ credit.
 | client/oracle | 1,239 | 325 |
 | catalog/oracle | 795 | 200 |
 | rotation/oracle | 254 | 0 |
-| publish/oracle | 866 | 205 |
+| publish/oracle | 1,061 | 248 |

@@ -43,14 +43,14 @@ def harvest():
     tree=Path(os.environ['RUST_TREE']).resolve()
     from extract import extract
     (work/'reference.rs').write_text(extract(tree/'toolchain/src'))
-    for name in ('main.rs','driver.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','driver.rs','generated.rs','receipts.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=publish'])
     exe=target/'release/xtc-publish-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock']
+    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated publish comparisons',flush=True)

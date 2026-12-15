@@ -8,7 +8,7 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hits = [0; 12];
+    let mut hits = [0; 13];
     let valid = "abcde012".repeat(8);
     let mut bytes = [b'x'; 521];
     let mut cmd = Command {
@@ -103,6 +103,7 @@ pub fn run() {
         };
         hits[8] += command(&cmd, false) as usize;
         hits[9] += backup(&text, &valid[..(t % 65) as usize], false) as usize;
+        hits[12] += receipts::generated(i as u64, n, t) as usize;
         hits[11] += bridge(n, t, false) as usize;
         hits[10] += name(((n as u128) << 64 | t as u128).to_le_bytes(), false) as usize;
     }
@@ -119,6 +120,7 @@ pub fn run() {
         "backup",
         "name",
         "clock",
+        "receipt",
     ]
     .into_iter()
     .zip(hits)

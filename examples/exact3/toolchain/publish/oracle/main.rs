@@ -4,6 +4,7 @@ use serde::Deserialize;
 use serde_json::json;
 mod driver;
 mod generated;
+mod receipts;
 #[allow(dead_code, unused_imports)]
 mod xtc;
 #[derive(Clone)]
@@ -391,4 +392,5 @@ fn main() {
             println!("{}", json!(["main", unix, success, code, text]));
         }
     }
+    receipts::vectors();
 }

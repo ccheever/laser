@@ -59,24 +59,24 @@ pub fn action(args: &[String]) -> u32 {
     }
     xtc::xtc_publish_step(&bytes, &ends).unwrap()
 }
+fn counts(c: &OriginCheckpoint) -> [u64; 4] {
+    [
+        c.root_version,
+        c.targets_seq,
+        c.timestamp_seq_floor,
+        c.time_floor,
+    ]
+}
+fn hashes(c: &OriginCheckpoint) -> Vec<u8> {
+    let mut out = Vec::with_capacity(96);
+    out.extend_from_slice(&c.root_sha256);
+    out.extend_from_slice(&c.targets_sha256);
+    if let Some(h) = c.timestamp_sha256 {
+        out.extend_from_slice(&h);
+    }
+    out
+}
 pub fn floor(prev: &OriginCheckpoint, next: &OriginCheckpoint) -> Result<()> {
-    fn counts(c: &OriginCheckpoint) -> [u64; 4] {
-        [
-            c.root_version,
-            c.targets_seq,
-            c.timestamp_seq_floor,
-            c.time_floor,
-        ]
-    }
-    fn hashes(c: &OriginCheckpoint) -> Vec<u8> {
-        let mut out = Vec::with_capacity(96);
-        out.extend_from_slice(&c.root_sha256);
-        out.extend_from_slice(&c.targets_sha256);
-        if let Some(h) = c.timestamp_sha256 {
-            out.extend_from_slice(&h);
-        }
-        out
-    }
     let rollback = |s: String| refusal("toolchain.trust-refused", s);
     let conflict = |s: String| refusal("toolchain.immutable-conflict", s);
     Err(
@@ -125,4 +125,36 @@ pub fn floor(prev: &OriginCheckpoint, next: &OriginCheckpoint) -> Result<()> {
             _ => unreachable!(),
         },
     )
+}
+pub fn receipt(c: &OriginCheckpoint, raw: &[u8]) -> [u8; 225] {
+    let mut buf = [0x5a; 225];
+    assert!(xtc::xtc_publish_receipt(
+        &counts(c),
+        &backup(&c.domain, &c.channel),
+        &hashes(c),
+        raw,
+        &mut buf
+    )
+    .unwrap());
+    buf
+}
+pub fn covered(bytes: &[u8], floor: Option<&OriginCheckpoint>, raw: Option<&[u8]>) -> Result<bool> {
+    let tag = match (floor, raw) {
+        (Some(c), Some(data)) => xtc::xtc_publish_covered(
+            bytes,
+            &counts(c),
+            &backup(&c.domain, &c.channel),
+            &hashes(c),
+            data,
+        ),
+        _ => xtc::xtc_publish_covered(bytes, &[], &[], &[], &[]),
+    }
+    .unwrap();
+    match tag {
+        0=>Ok(false),
+        1=>Ok(true),
+        2=>Err(refusal("toolchain.backup-pending","restore the trusted signer trust backup receipt before backing up or publishing")),
+        3=>Err(refusal("toolchain.ledger-behind","restore a signer trust floor that extends the last backup receipt, or retire this key and start a new stream")),
+        _=>unreachable!()
+    }
 }

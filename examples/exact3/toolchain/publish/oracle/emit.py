@@ -14,6 +14,14 @@ def check_case(row):
     kind,*args=row
     def check(fn,words,inputs,result):
         return 'return '+call('xtc_'+fn,words,inputs)+'=='+val(result)
+    if kind=='receipt':
+        (a,d,h),raw,encoded,data,current,tag,error=args
+        (b,e,k),buf=current if current else (([],[],[]),[])
+        wire=lambda values:b''.join(n.to_bytes(8,'little') for n in values)
+        assert len(encoded)==225
+        if error:assert error[0]=={2:'toolchain.backup-pending',3:'toolchain.ledger-behind'}[tag] and error[2] is None
+        return 'return '+call('xtc_test_publish_receipt','a d h raw encoded data b e k buf tag',
+            [wire(a),d,h,raw,encoded,data,wire(b),e,k,buf,tag])
     if kind=='sequence':
         n,want,error=args
         if error:assert error==['toolchain.sequence-exhausted','the signing sequence is exhausted; use a new stream',None]

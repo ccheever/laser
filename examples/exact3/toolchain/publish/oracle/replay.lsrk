@@ -48,6 +48,7 @@ fn xtc_test_publish_main(unix,success: bool,code: u32,expected: Slice[u8]) -> bo
 
 pub fn test_xtc_publish_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_publish_private_receipts(): return false
 	var buf: FixedArray[u8,96]=fixed_new()
 	var dst: FixedArray[u8,41]=fixed_new()
 	var a: FixedArray[u64,4]=fixed_new()
@@ -70,3 +71,33 @@ pub fn test_xtc_publish_private() -> bool:
 	if xtc_publish_floor(domain: b"",channel: b"",new_domain: b"",new_channel: b"",prev: v,next: v.take(3),old_hashes: h,new_hashes: h)!=255: return false
 	if xtc_publish_floor(domain: b"",channel: b"",new_domain: b"",new_channel: b"",prev: v,next: v,old_hashes: h.take(65),new_hashes: h)!=255: return false
 	return xtc_publish_floor(domain: b"",channel: b"",new_domain: b"",new_channel: b"",prev: v,next: v,old_hashes: h,new_hashes: h.take(65))==255
+
+fn xtc_test_publish_receipt(a,d,h,raw,encoded,data,b,e,k,buf: Slice[u8],tag: u32) -> bool:
+	facets no_gc, fuel
+	var prev: FixedArray[u64,4]=fixed_new()
+	var curr: FixedArray[u64,4]=fixed_new()
+	var result: FixedArray[u8,226]=fixed_new()
+	for i in 0..<4:
+		prev[i]=a.read_u64_le(i*8)
+		if b.len!=0: curr[i]=b.read_u64_le(i*8)
+	for i in 0..<226:
+		result[i]=90
+	if not xtc_publish_receipt(numbers: prev.as_slice(),dc: d,hashes: h,raw:,edit dst: result.as_mut_slice().take_mut(225)): return false
+	if result[225]!=90 or not result.as_slice().eq_at(0,encoded): return false
+	return xtc_publish_covered(receipt: data,numbers: curr.as_slice().take(b.len/8),dc: e,hashes: k,raw: buf)==tag
+
+fn xtc_publish_private_receipts() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u8,225]=fixed_new()
+	var src: FixedArray[u8,96]=fixed_new()
+	var nums: FixedArray[u64,4]=fixed_new()
+	let h=src.as_slice()
+	let d=h.take(32)
+	let v=nums.as_slice()
+	if xtc_publish_receipt(numbers: v.take(3),dc: d,hashes: h,raw: b"",edit dst: raw.as_mut_slice()): return false
+	if xtc_publish_receipt(numbers: v,dc: d.take(31),hashes: h,raw: b"",edit dst: raw.as_mut_slice()): return false
+	if xtc_publish_receipt(numbers: v,dc: d,hashes: h.take(95),raw: b"",edit dst: raw.as_mut_slice()): return false
+	if xtc_publish_receipt(numbers: v,dc: d,hashes: h,raw: b"",edit dst: raw.as_mut_slice().take_mut(224)): return false
+	if xtc_publish_covered(receipt: raw.as_slice(),numbers: v.take(3),dc: d,hashes: h,raw: b"")!=255: return false
+	if xtc_publish_covered(receipt: raw.as_slice(),numbers: v,dc: d.take(31),hashes: h,raw: b"")!=255: return false
+	return xtc_publish_covered(receipt: raw.as_slice(),numbers: v,dc: d,hashes: h.take(95),raw: b"")==255

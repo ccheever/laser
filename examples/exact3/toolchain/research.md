@@ -1278,3 +1278,23 @@ and 235 total calls in the two qualification cases. All six entered a
 publisher operation. The full stock suite passed 96 cases with 108 of
 121 required entries called. Populated ledger input, stage naming and
 the binary entry point account for four new missing calls.
+
+### Trust backup receipt
+
+The next publisher build verified 453 sites and left 243 residual.
+The reference extracted both the original encoder and receipt comparison.
+Each case first compared all 225 bytes, with a nonzero K destination
+to detect padding errors. It then varied one of the four counters,
+three digests, timestamp tag or padding, length, signer presence or
+signed bytes. The receipt must be validated before a missing signer
+is classified. Loading can accept a more recent floor while still
+requiring a new backup. Equal counters require the identical receipt
+digest. The original K signer-floor comparison handles monotonicity.
+
+Eighty new vectors and one million generated cases brought publishing
+to 752 fixed, one private and thirteen million generated comparisons.
+The final check rejected 139 deliberate mutations by assertion and 30
+independent samples. All six publisher cases reached K. The joined
+overlay passed 96 tests with 87,844 calls to 110 of 123 bindings.
+It wrote one receipt and checked two. Every one of the 123 single
+omissions, a complete skip and a stale artifact failed the audit.

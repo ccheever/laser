@@ -49,3 +49,18 @@ covers these with boundary values, seeded inputs and direct reference
 comparisons. The private K test checks malformed loans and sentinels.
 The [sampled sweep](oracle/mutation-sweep.tsv) uses six edits per source
 at seed 1. Regenerate it with `./publish/oracle/sweep.sh`.
+
+## Signer trust receipt
+
+`xtc_publish_receipt` writes exactly 225 bytes. Four big-endian counters
+precede the domain and channel digest, root and targets digests, one
+presence byte, a timestamp digest or 32 zeroes, and lowercase SHA-256
+of the signed trust bytes. The caller retains ownership of all inputs.
+
+`xtc_publish_covered` validates the optional field before inspecting the
+signer state. A malformed receipt returns 2. An absent or regressed
+signer, a changed identity or conflicting equal-sequence hash returns 3.
+An advanced floor returns 0, which requires a new backup. An unchanged
+floor returns 1 only when the signed bytes also match. Bad host loans
+return 255. The adapter retains process execution and durable receipt
+publication.
