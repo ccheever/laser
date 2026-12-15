@@ -44,4 +44,9 @@ pub fn web_shapes_emit(op: u32, a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 		let s=t.take(e[i]).tail(e[i-1])
 		if base_validate(s)!=as_u64(s.len): return -2
 	if op==1: return web_shapes_declare(a:, e:, t:, edit d:)
+	if op==10: return web_shapes_arms(a:, e:, t:, edit d:)
+	if op==20: return web_shapes_style(a:, e:, t:, edit d:)
+	if op==21: return web_shapes_curry(a:, e:, t:, edit d:)
+	if op==22: return web_shapes_factory(a:, e:, t:, edit d:)
+	if op==23: return web_component_factories_emit(a:, e:, t:, edit d:)
 	return -3

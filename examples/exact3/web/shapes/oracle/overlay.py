@@ -49,6 +49,11 @@ def prepare(work, capture, run):
     println!("cargo:rustc-link-search={}",env!("TMPDIR"));
     println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",env!("TMPDIR"));'''))
     install(web/'src',capture)
+    arms(web/"src",capture)
+    if capture:
+        with (web/'src/view-arms.rs').open('a') as f: f.write(Path('oracle/arm_cases.rs').read_text())
+    path=web/"src/shapes.rs" 
+    path.write_text(path.read_text().replace("    bodies: Vec<String>,","    pub(crate) bodies: Vec<String>,"))
     return tree
 
 def suites(work, capture, run, full=False):
@@ -61,6 +66,7 @@ def suites(work, capture, run, full=False):
         env['WEB_SHAPES_TRACE']=str(trace)
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(tree/'Cargo.toml'),'-p','exact-static-web']
     jobs=[['--lib','--','shapes::tests::','component_factories::tests::'],['--test','root-markup','--test','row-markup']]
+    if capture: jobs[0].append('shapes_extra_')
     if full: jobs=[[],['-p','exact-web-routes-check']]
     results={}
     for i,job in enumerate(jobs):
@@ -92,3 +98,52 @@ def harvest(work):
         rows.add(vec)
     print('observed',len(lines),'distinct',len(rows),flush=True)
     return ''.join(s+'\n' for s in sorted(rows)),keys
+def arms(src,capture):
+    path=src/'view-arms.rs'
+    s=path.read_text()
+    at=s.index('pub(super) fn emit(')
+    sig=s[at:s.index(' {',at)+2]
+    body=Path('oracle/adapter/arms.rs').read_text()
+    if capture:
+        prefix=s[:at]+s[at:].replace('fn emit(', 'fn stock_emit(',1)
+        call="""let result=stock_emit(plan,census,scope,id,kind,subject,|s|{
+          let v=key(s)?;
+          key_value=v.clone();
+          Ok(v)
+        },item,index,arms,lazy);"""
+        end="""let answer=match &result {
+          Err(reason)=>format!("E{reason}"),
+          Ok(expr)=>{
+            let tag=if code==3 && lazy.is_some(){'W'}
+                else if code==1 && census.route_selectors.contains_key(&(subject.to_owned(),format!("j{start}"))){'S'}
+                else{'N'};
+            let defs=&census.view_functions.bodies[start..];
+            let mut out=format!("{tag}{}",defs.len());
+            for text in defs {out.push_str(&format!("{:010}{text}",text.len()));}
+            out.push_str(expr);
+            out
+          }
+        };
+        crate::observe::record(10,&args,&fields,&answer);
+        result"""
+    else:
+        prefix=s[:s.index('// A sibling push')]
+        call="""if code==3 && arms.len()==1 {
+          key_value=key(&scope.with(Some(item.into()),index.map(str::to_owned),false).in_region(id as u32))?;
+        }"""
+        end="""let data=crate::shapes_bridge::emit(10,&args,&fields);
+        match data.as_bytes()[0] {
+            b'E'=>return Err(data[1..].into()),
+            b'S'=>{census.route_selectors.insert((subject.to_owned(),format!("j{start}")),route.unwrap().to_owned());},
+            b'W'=>census.list_windows.include_lazy(lazy.unwrap()),
+            b'N'=>(),
+            _=>unreachable!()
+        }
+        let mut rest=&data[2..];
+        for _ in 0..data.as_bytes()[1]-b'0' {
+            let len=rest[..10].parse::<usize>().unwrap();
+            census.view_functions.bodies.push(rest[10..10+len].to_owned());
+            rest=&rest[10+len..];
+        }
+        Ok(rest.into())"""
+    path.write_text(prefix+'\n'+sig+'\n'+body.replace('// OBSERVE',call).replace('// RESULT',end)+'}\n')

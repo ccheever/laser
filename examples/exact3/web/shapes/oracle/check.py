@@ -64,7 +64,7 @@ def build():
 
 def mutants(out):
     log['refused']=[]
-    for before,after in [('b"\\nfunction j"','b"\\nfunction k"'), ('rest%10','rest%9')]:
+    for before,after in [('b"\\nfunction j"','b"\\nfunction k"'), ('rest%10','rest%9'),('b"...each("','b"...wrong("'),('b"...("','b"...!"')]:
         s=out.read_text()
         assert before in s
         f=work/'seed.lsrk'
@@ -89,12 +89,12 @@ if mode=='bench':
     benchmark(work/'bench',dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc']))
     sys.exit()
 from overlay import suites,harvest
-if mode not in ['fast','bench']:
+if mode not in ['fast','bench','stage']:
     log['oracle']=suites(work,True,run)
     assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
 rows,log['observed']=harvest(work)
 actual=declare()+rows
-if mode=='capture': vectors.write_text(actual)
+if mode in ['capture','stage']: vectors.write_text(actual)
 assert actual==vectors.read_text()
 build()
 out=replay()

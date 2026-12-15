@@ -42,3 +42,13 @@ Capacity omits these temporaries. The Rust/Rust control varies widely.
 [inferred] Keep Rust. Measure batch construction and reserve the final
 buffer directly before considering syntax changes. A library cursor with
 sticky refusal handles this workload. No language change proposed.
+
+## View arms
+
+[observed] 240 distinct vectors passed with the matrix in
+oracle/arm_cases.rs, including missing arms, malformed arity, joined
+items and indices. K frames each emitted definition with a fixed decimal
+length so expression bytes need no sentinel. The caller lends facts and
+performs the key callback. The additional length scan and copying remain
+unmeasured. The declaration baseline above is only a shared writer cost.
+There is no proposed language change for this framing.

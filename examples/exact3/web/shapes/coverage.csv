@@ -4,6 +4,6 @@ web/src/markup-row.rs,589,src,untouched,0,,Interface only
 web/src/markup.rs,297,src,untouched,0,,Interface only
 web/src/shapes.rs,634,src,partial,2,writer.lsrk views.lsrk,ViewFunctions declare only
 web/src/shapes_tests.rs,326,test,untouched,0,,Interface only
-web/src/view-arms.rs,182,src,untouched,0,,Interface only
+web/src/view-arms.rs,182,src,partial,2,arms.lsrk,Arm declarations and calls. Rust lends frame facts and performs key callback
 web/tests/root-markup.rs,197,test,untouched,0,,Interface only
 web/tests/row-markup.rs,168,test,untouched,0,,Interface only
