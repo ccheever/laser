@@ -14,7 +14,7 @@ import groups
 import snapshots
 from mutations import changes
 import vectors
-from run import binding, commands, compiler_pin, laser, modules, native, owner, portable, reference, run, suite, tmp, workspace
+from run import binding, commands, compiler_pin, laser, modules, native, owner, portable, portable_owner, reference, run, suite, tmp, workspace
 
 evidence = Path("evidence.json")
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
@@ -142,10 +142,12 @@ def main():
               "schema":groups.schema(), "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
     if mode=="build":
+        builds["wasm32_owner"] = portable_owner(library, False)
         builds["wasm32_fixed"]=portable(library, False)
         print(builds)
         return
     replay = differential(library, reference())
+    builds["wasm32_owner"] = portable_owner(library, True)
     builds["wasm32_fixed"] = portable(library, True)
     link = binding(combined=True)
     integrated = integration(link)
@@ -166,7 +168,10 @@ def main():
         "supplemental_vertical":vertical_extra,
         "adapter_bypasses":check_bypass(link),
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,
-        "limitations":["Wasm uses bounded u64 tables instead of native arenas.",
+        "limitations":["Wasm owners live inside a batch. Separate bounded tables test storage refusal.",
+                       "Darwin cannot run the GNU link-map test. Both builds are checked with Mach-O maps.",
+                       "Three ignored instruction tests fail in both builds. See bounds/readings.json.",
+                       "An ignored insertion test fails on seed 1 in both builds. See reuse/README.md.",
                        "Separate layout-corpus comparison fails two paragraph-edge checks. See research.md."],
     }
     assert compiler_pin()==pin

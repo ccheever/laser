@@ -1,0 +1,35 @@
+// Existing mounted ID names use exclusive ends, without delimiter bytes.
+@export_abi
+pub fn web_nodes_references(value: Slice[u8], single: bool, ids: Slice[u8], ends: Slice[u32]) -> u32:
+	if not web_nodes_valid(value): return 2
+	var start: u32=0
+	for j in 0..<ends.len:
+		if ends[j]<start or ends[j]>ids.len: return 2
+		if not web_nodes_valid(ids.tail(start).take(ends[j]-start)): return 2
+		start=ends[j]
+	if start!=ids.len: return 2
+	var i: u32=0
+	var missing=false
+	while i<value.len:
+		let t=web_nodes_next(s: value, pos: i)
+		if t.count==0: break
+		if single and i!=0: return 3
+		let word=value.tail(t.start).take(t.count)
+		var hits: u32=0
+		start=0
+		for j in 0..<ends.len:
+			if ends[j]-start==word.len and ids.eq_at(start,word): hits+=1
+			start=ends[j]
+		if hits!=1: missing=true
+		i=t.start+t.count
+	if missing: return 5
+	return 0
+
+// For open IdText edges the strings can overlap. A keyed template
+// strips the prefix before matching the suffix, so it requires disjoint edges.
+@export_abi
+pub fn web_nodes_edges(name, prefix, suffix: Slice[u8], keyed: bool) -> bool:
+	if not web_nodes_valid(name) or not web_nodes_valid(prefix) or not web_nodes_valid(suffix): return false
+	if name.len<prefix.len or name.len<suffix.len: return false
+	if keyed and name.len-prefix.len<suffix.len: return false
+	return name.eq_at(0,prefix) and name.eq_at(name.len-suffix.len,suffix)

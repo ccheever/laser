@@ -103,13 +103,24 @@ pub fn ao_launch(has_list: bool,edit product: Slice[u64]) -> bool:
 	product[1]=2
 	return has_list
 
+fn ao_scope_fields(s: Slice[u8],fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 7..<fields.len:
+		let span=fields[i]
+		let off=as_u32(span)
+		if not oa_field(s: s.tail(off).take(as_u32(span>>32)-off),role: 6): return false
+	return true
+
 // Input spans come only from a successful ao_record on these bytes.
-// OAuth takes a length-prefixed scope list.
+// A nonempty wire requests a packed scope list for OAuth. Without
+// that output, validate borrowed scopes directly. URL and client
+// issues precede scope errors, and the secret check follows them.
 @export_abi
 pub fn ao_validate(s: Slice[u8],fields: Slice[u64],edit wire: Slice[u8],edit tmp: Slice[u8],edit decoded: Slice[u8],edit mapped: Slice[u8],edit endpoint: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var n: u32=0
 	for i in 7..<fields.len:
+		if wire.len==0: break
 		let span=fields[i]
 		let off=as_u32(span)
 		let wrote=ao_encode(s: s.tail(off).take(as_u32(span>>32)-off),edit dst: wire.tail_mut(n))
@@ -123,6 +134,8 @@ pub fn ao_validate(s: Slice[u8],fields: Slice[u64],edit wire: Slice[u8],edit tmp
 	let secret=s.tail(as_u32(fields[5])).take(as_u32(fields[5]>>32)-as_u32(fields[5]))
 	var urls: FixedArray[u32,2]=fixed_new()
 	let tag=oa_config(issuer:,auth:,token:,callback:,client:,secret:,scopes: wire.take(n),edit tmp:,edit decoded:,edit mapped:,edit endpoint:,edit urls: urls.as_mut_slice())
+	if wire.len==0 and tag>=7:
+		if not ao_scope_fields(s:,fields:): return 6
 	if tag>=8: return 0
 	return tag
 

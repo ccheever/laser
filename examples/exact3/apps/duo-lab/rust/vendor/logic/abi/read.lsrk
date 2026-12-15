@@ -150,10 +150,10 @@ fn labi_http(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64], tag, hel
 			let name=labi_read_span(edit r:, b:, text: true)
 			let _=labi_emit(edit r:, edit fields:, v: name)
 		if r.error!=0: return false
-		if n!=0 and not labi_prefix(b:,s: url,prefix: b"ws:",fold: true) and not labi_prefix(b:,s: url,prefix: b"wss:",fold: true): return labi_fail(edit r:, code: 30)
+		if n!=0 and not seam_request_ws(b.tail(as_u32(url)).take(labi_len(url))): return labi_fail(edit r:, code: 30)
 		for i in 0..<n:
 			let name=fields[first+i]
-			if not labi_token(b:,name:):
+			if not labi_token(b:,name:,url:):
 				r.x=name
 				return labi_fail(edit r:, code: 31)
 			for j in 0..<i:

@@ -1,0 +1,9 @@
+// Append to the publisher join. Host read completions are explicit.
+// The host must perform this read to exercise the actual CLI driver.
+pub fn test_cli_surface_read_boundary() -> bool:
+	var path: FixedArray[u8, 32]=fixed_new()
+	var row: FixedArray[u32, 1]=fixed_new()
+	var a: FixedArray[u8, 1]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	let n=cli_surface_read(keys: false,state: 0,input: b"",edit tape: row.as_mut_slice(),edit doc: a.as_mut_slice(),edit projected: b.as_mut_slice(),edit dst: path.as_mut_slice())
+	return n==21 and path.as_slice().eq_at(0,b".shells/surfaces.json")

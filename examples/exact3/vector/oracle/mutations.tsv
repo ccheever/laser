@@ -43,3 +43,6 @@ row-reuse	if slots[key]!=0: return slots[key]-1	if slots[key]!=0: return slots[k
 v_wrap	if count>=65535:	if (count&65535)>=65535:
 v_boundary	if miter<1.0 or miter>vector_RUNTIME_MAX_MITER_LIMIT:	if miter<=1.0 or miter>vector_RUNTIME_MAX_MITER_LIMIT:
 v_drop_neg_width	if width<0.0 or width>vector_RUNTIME_MAX_STROKE_WIDTH:	if width>vector_RUNTIME_MAX_STROKE_WIDTH:
+b7_segment_cap	if count>65535:	if count>65536:
+loop-reason	b"a `for` loop inside an SVG"	b"a `for` loop inside a SVG"
+when-reason	if kind==0 and has_key:	if kind==1 and has_key:

@@ -86,7 +86,7 @@ def run(case, tmp):
     # other state including parsed JSON, names, candidate data and reply.
     data = trace.read_bytes()
     pos = 0
-    packed = struct.pack("<III", proc.pid, 2 if fatal else reads, len(lines))
+    packed = struct.pack("<III", proc.pid, (2 if fatal else reads) + 4*(sys.platform == "darwin"), len(lines))
     for line, answer in zip(lines, expected):
         rows = bytearray()
         inputs = bytearray()

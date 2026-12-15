@@ -1,10 +1,12 @@
 pub fn wait_ns(settled: bool, deadline: Option<Instant>, now: Instant) -> u64 {
-    let at = deadline.unwrap_or(now);
-    crate::k::ao_wait(
+    let delta = deadline.and_then(|at| at.checked_duration_since(now));
+    let duration = delta.unwrap_or_default();
+    crate::k::ao_delay(
         settled,
         deadline.is_some(),
-        at.saturating_duration_since(now).as_nanos() as u64,
-        now.saturating_duration_since(at).as_nanos() as u64,
+        delta.is_some(),
+        duration.as_secs(),
+        duration.subsec_nanos(),
     )
     .unwrap()
 }

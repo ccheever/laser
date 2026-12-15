@@ -1,0 +1,8 @@
+// Resource gate reaches a derive that loads router slot zero.
+// A walk stopping at LoadDerive misses the address dependency.
+pub fn test_web_regions_repro_eligibility() -> bool:
+	var ops: FixedArray[u32,6]=fixed_new()
+	ops[0]=7
+	ops[3]=6
+	if web_regions_addressed(router: 0, routes: b"", ops: ops.as_slice().take(3)): return false
+	return web_regions_addressed(router: 0, routes: b"", ops: ops.as_slice())
