@@ -108,6 +108,9 @@ def assemble(groups, order):
                 elif file == "publication.lsrk" and relative == "shared/services.lsrk":
                     if "state" not in selected:
                         append("state/state.lsrk (publication)", publication_link.source().splitlines())
+                elif file == "drain.lsrk" and relative == "shared/shown.lsrk":
+                    if "publish" not in selected:
+                        append("publish/publisher.lsrk (drain)", publication_link.drain().splitlines())
                 elif file == "scope.lsrk" and relative == "shared/scope_cache.lsrk":
                     if "snapshot" not in selected:
                         append("snapshot/snapshot.lsrk (scope)", scope_link.source().splitlines())
@@ -208,7 +211,7 @@ def stage_references(root):
     # paths. Preserve their directory layout outside the writable crates.
     snapshots = Path(os.environ.get("CE_BASE_SNAPSHOTS", "../../base/snapshot")).resolve()
     exact3 = snapshots.parents[1]
-    for name in ("base", "route", "kernel/schema", "location"):
+    for name in ("base", "route", "kernel/schema", "location", "scene", "engine/core-route"):
         shutil.copytree(exact3 / name, root / name,
                         ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
     return root / "base/snapshot"

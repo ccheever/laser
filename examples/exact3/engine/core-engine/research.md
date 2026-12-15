@@ -1481,3 +1481,24 @@ Only a same-plan request requires both persistent tables. The sibling
 version of the selector borrows one entry at a time through the
 snapshot group's existing ce_snapshot_derive_source. Two different
 short-table tests distinguish both boundary checks.
+
+## Joining the six incoming groups at e8e8008207
+
+A declaration can be imported and still need a separate native provider.
+The 70 public layouts pass the two-consumer arena probe. The routes
+group had independently declared CeRoutesVisit. The production join
+compares that complete declaration to types.lsrk and emits it once.
+An incompatible local declaration fails assembly. The router packet
+transport, canonical location reader, input drop payload reader and
+drawing dependency selection each use a private symbol prefix. The
+input composition owner also has its own persistent session. The
+archive for windows keeps its route module unmodified.
+
+Reusing the full isolated installers would reset the package manifest,
+build script and lockfile, overwriting earlier adapters. The joined
+overlay uses their individual transformations, limits drawing edits to
+the core-engine sources, remaps only whole module names and shares the
+same ce-bindings package. The stock and native-feature tests remain
+separate. Scratch inputs include the scene and core-route sources for
+the groups' provenance comparisons. The full command retains fresh
+group reports even if a later phase fails.

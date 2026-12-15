@@ -15,3 +15,7 @@ paint_store.lsrk
 build_store.lsrk
 epochs.lsrk
 visit_store.lsrk
+shown.lsrk
+commands.lsrk
+canvas_store.lsrk
+facts_update.lsrk

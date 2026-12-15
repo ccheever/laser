@@ -848,3 +848,67 @@ When borrowing the last scene for input, submit, host command or
 image-size work, validate ce_projection_active from shared/epochs.lsrk.
 Use ce_children_at for preorder child spans. The descriptor and the
 generation of its live reader must stay paired for the entire call.
+
+### projection at e8e8008207
+
+The portable capture failed with E0599 at scratch publication.rs:969.
+LayoutOutput::pinned_bottom is cfg(exact_native). In flags.rs initialize
+facts[14] to zero and assign it alongside facts[13] inside the native
+block. In the retained comparison use held.as_deref() before zip with
+the joined stacking::Read so held.is_some() can still be read. The
+root adapter applies both changes for the combined run.
+
+### routes at e8e8008207
+
+The joined capture hit E0599 at scratch covered.rs:327. The fields
+group's Buckets has keys() and values() in corresponding order. The
+lead bridge zips these to provide the pairs consumed by by_key.iter().
+Keep the stock iterator in your isolated tests.
+
+### input and data at e8e8008207
+
+The joined scratch input.rs:977 and state.rs:432 used append and
+is_empty on data::Messages. The combined adapter passes the batch to
+extend by move and checks the length through ce_data_surface_count.
+Keep these transfers if you enable the data bridge in isolated checks.
+
+### publish and input
+
+Use CeShown in shared/shown.lsrk in place of the shown snapshot
+descriptor and Behind.parts vector. ce_shown_action delegates to
+ce_publish_drain. Call ce_shown_take before the ordered or folded
+application. For a whole or full batch apply the current revision
+directly after settlement. For a read return the resulting snapshot.
+
+### routes
+
+Store the packed words returned by ce_routes_hold in CeCoverStore
+with ce_cover_save from shared/shown.lsrk. Call ce_cover_load before
+ce_routes_read. Use ce_cover_forget on router movement or revision
+take. Use a separate CeCommandFlight from shared/commands.lsrk for
+the dialog command prefix and consume it with ce_command_ack.
+
+### input, state and publish
+
+Import shared/commands.lsrk and the existing CeHostCommand. Use
+ce_command_add and ce_commands_resolve for pending and resolved
+arenas in the window. ce_commands_bind freezes the prefix after
+publication. ce_commands_take implements the two-part acknowledged
+drain and the separate matching refusal. Preserve the existing
+input feature gate and in-flight check on the ordinary drain.
+
+### drawing
+
+Use shared/canvas_store.lsrk for CeSceneHead, CeSurfaceInputs and the
+sorted resource name table. Replace the adapter's pool.sort, dedup and
+binary_search_by with ce_drawer_add and ce_drawer_find. Build all names
+before looking up the first id. Keep the header grant and root arena
+through acknowledgement with ce_scene_retain and ce_scene_roots.
+
+### data
+
+Use shared/facts_update.lsrk for the update_host_facts FnOnce request.
+The opportunity to call the callback expires when ce_facts_request
+returns its handle. ce_facts_updated selects the session handle.
+Return the original ce_update_host_facts operation to ce_facts_complete
+before installing the clone. The host still executes arbitrary captures.

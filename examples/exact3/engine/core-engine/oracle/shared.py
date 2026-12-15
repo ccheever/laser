@@ -23,6 +23,7 @@ def stage(root):
     (root / "drive_clock.lsrk").write_text("pub " + clock_link.drive())
     (root / "publication.lsrk").write_text(publication_link.sibling())
     (root / "scope.lsrk").write_text(scope_link.source())
+    (root / "drain.lsrk").write_text("pub " + publication_link.drain())
     for path in Path('shared').glob('*.lsrk'):
         shutil.copy(path, root)
 

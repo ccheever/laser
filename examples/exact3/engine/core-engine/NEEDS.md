@@ -48,3 +48,9 @@ A loan includes the generation for which the rows are valid.
 | exact-engine-api | Event, Turn and reply_authority::ReplyEpoch with the current stamp, refusal and capture checks. Expose the move and release paths for DrawIdentity, DrawList and DrawRequest. | input, routes, data, drawing |
 | exact-core-route | Routes with tab-order URL bytes, navigation dispatch and typed reply loan for a pending drop or pop. | routes, input |
 | exact-image-api | ImageSize rows tied to the image source and measured dimensions for the session transaction. | projection |
+
+The dialog flight uses the same three-part receipt as the host batch.
+The exact-engine-api owner must provide DialogCommand and its target
+Node loan with the original identity through acknowledgement. This
+affects dialogs.rs (366 group lines), input.rs (1,496) and publish.rs
+(620). The shared flight stores the receipt and count.

@@ -96,6 +96,7 @@ def run_integrated(c, target):
     results['commands'].append(' '.join(args))
     capture = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True)
     probe.unlink()
+    (c.scratch / "capture.log").write_text(capture.stderr)
     assert capture.returncode == 0, capture.stderr[-2500:]
     assert capture.stdout == Path('engine/oracle/cases.jsonl').read_text(), capture.stdout[-1200:]
     results['engine_trace_rows'] = len(capture.stdout.splitlines())

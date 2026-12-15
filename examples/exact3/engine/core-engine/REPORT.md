@@ -1643,3 +1643,33 @@ committed top-level evidence.json still describes its earlier run.
 Use ./check.sh for the full group rerun, ./check.sh joined for the
 integrated suite and ./check.sh seams for the production graph and
 shared tests. The standalone audit and repository checks passed.
+
+## Coordinator merge e8e8008207
+
+The merge brought data, routes, input, projection, publish and drawing.
+The first full run stopped on the newly nested drawing vendor path.
+After fixing snapshot recognition and retaining the census kind for
+input's nested test, the 189-input joined build passed for 3214567e.
+Lean reported 12,880 approved and 8,027 residual checks per target.
+All 70 layouts, 335 fields and borrowed arenas passed. The full command
+continues in the joined2330 snapshot. Its group logs belong to that
+snapshot, before the four new publisher, command, drawing and host
+modules and the projection and visit modules.
+
+A separate run of the joined native archive using all fourteen landed
+group bridges passed 551 engine trace comparisons and 41 worker tests.
+The first adapter build failed because the scene drop reader needed
+base text helpers. After adding them, the next compile reported seven
+errors in symbol replacement, bucket and queue access, conditional
+compilation and the retained stacking read. The lead bridge now builds
+the private reader with its base provider, remaps whole module names,
+zips bucket keys with their values, moves messages into the data owner
+and takes a borrowed stacking read. Native-only layout reads stay behind
+their cfg. LEAD-NOTES.md records the group-facing changes.
+
+The merged ledgers claim 19 complete, 22 partial and 20 replayed at
+rung 2, two partial at rung 1 and 53 untouched. Rung 0 covers 26,007
+census lines, rung 1 covers 1,325 and rung 2 covers 34,068. Rungs 3
+and 4 have zero. The 24 partial rows account for 18,121 group-ledger
+lines. See SEAMS.tsv and NEEDS.md. Published means available for use.
+No partial row advanced on a declaration or scratch compile alone.

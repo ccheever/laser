@@ -283,3 +283,58 @@ split placeholder, ordinary and pushed. A missing URL never updates
 the output. Use ce_fence_store and ce_fence_read to move typed rows
 to and from the triple loan used by ce_routes_fences. Queue order and
 pop decisions remain in routes/actions.lsrk.
+
+## Shown revisions and coverage
+
+From shared/shown.lsrk import CeShown, ce_shown_new, ce_shown_action,
+ce_shown_append and ce_shown_take. Keep the snapshot handle and an
+arena of retained scene handles in the publisher. Ask for the action
+before appending a delta, applying a whole revision or reading.
+The original ce_publish_drain in publish/publisher.lsrk supplies
+0 to defer, 1 for ordered application, 2 for folded application and
+3 for an empty queue. Drain into a batch of at most 64 handles. The
+required count is returned unchanged for a short destination. Release
+each drained handle even when the scene rejects application.
+
+From the same module import CeCoverStore, ce_cover_save, ce_cover_load
+and ce_cover_forget. Use the private arena with ce_routes_hold's packed
+order interval, change signature and sorted keys. A router change
+invalidates the entire cache. A new revision retains the interval.
+A load returns the required word count and leaves short loans alone.
+
+## Commands
+
+Import CeCommandQueue, CeCommandFlight and the following functions
+from shared/commands.lsrk. Keep separate arenas of CeHostCommand from
+types.lsrk for pending and resolved commands. Retain the target, text
+and payload grants in the owning window. A refused share still has a
+slot. The dialog owner keeps a separate flight and its own typed rows.
+
+| Operation | Contract |
+| --- | --- |
+| ce_commands_new, ce_command_add | Begin empty. Append to exactly the selected pending or resolved arena. |
+| ce_commands_resolve | Move the pending prefix to the resolver. Read the returned range before writing more pending commands. |
+| ce_commands_bind | Freeze a nonempty resolved prefix for one revision. |
+| ce_command_freeze, ce_command_ack | Stamp a batch, then take the count exactly once on a matching session, generation and revision. |
+| ce_commands_take | On acknowledgement drain the matching prefix followed by later resolved commands. On mismatch drain only the latter. Refusal discards a matching prefix and keeps later commands. Read the returned span before reuse. |
+
+## Drawing
+
+From shared/canvas_store.lsrk use ce_drawer_add with the immutable plan
+string pool and one arena of CeSpan. After the last insertion use
+ce_drawer_find for stable one-based names in byte order. CeSurfaceInputs
+pairs names and plan value spans with the mounted node. CeSceneHead
+keeps the original header handle, its root range and both publication
+clocks. ce_scene_retain replaces the roots on a new core revision and
+ce_scene_roots lends the retained numbers to drawing-only revisions.
+Retire this head on replacement or session close.
+
+## Host updates
+
+Use CeFactsUpdate in shared/facts_update.lsrk with the data group's
+ce_data_fact_source and ce_update_host_facts. ce_facts_start names
+one callback, clone and optional session. ce_facts_request authorizes
+the callback once. ce_facts_updated consumes it and selects the
+session operation. ce_facts_complete returns the clone for the store
+and dirty outcomes only. Release a refused clone without replacing
+the held sample. The external caller owns its captures.

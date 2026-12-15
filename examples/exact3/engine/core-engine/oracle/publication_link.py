@@ -10,3 +10,9 @@ def source():
 
 def sibling():
     return 'from "types.lsrk" import CePublicationState\n\npub ' + source()
+
+
+def drain():
+    code = Path('publish/publisher.lsrk').read_text()
+    start = code.index('fn ce_publish_drain(')
+    return code[start:code.index('\n//', start)] + '\n'
