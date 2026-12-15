@@ -127,6 +127,8 @@ evidence["rungs"]["2"].append(dict(command="$LASER test fault.lsrk --target=nati
 if mode=="test": sys.exit()
 evidence["lean"]["production"]=verify("unit.lsrk","native64")
 run(laser,"build","unit.lsrk","--release","--lean","--target=native64","--emit-abi","native",rung=1)
+if hasattr(harvest,"generated"):
+    evidence["generated"]=harvest.generated(lib,run)
 with (tmp/"adapter.lock").open("a") as lock:
     fcntl.flock(lock,fcntl.LOCK_EX)
     run("bash",src/"oracle/group_adapter.sh",name,rung=3)

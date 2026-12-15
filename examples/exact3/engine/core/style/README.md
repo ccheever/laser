@@ -51,3 +51,11 @@ allocation refusal. Its layout driver still schedules remounts and
 restyles. The K event and inheritance tests therefore have separate
 differential evidence. The two full table seeds and descriptor vectors
 in shipped_ir.rs are also exercised by the storage group.
+
+The native generator uses seed 0x75eeb04b and composes one to four
+rules from the Rust corpus with regenerated order and inverse entries.
+It changes tags, flags, lengths, properties, subscription bytes and
+ceilings. Each public decode mode sees 1,048,576 arguments. For each
+successful input K must reconstruct exactly the bytes from the Rust
+encoder. Float payloads are wire words. A NaN used as a scale is
+tested for rejection, with no expectation about arithmetic NaN bits.

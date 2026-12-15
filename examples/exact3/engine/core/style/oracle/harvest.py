@@ -60,3 +60,12 @@ focus_keys.update({
 })
 required+=["core_style_translate","core_style_binary","core_style_grid_resolve",
            "core_style_painted_width","core_style_side","core_style_compute"]
+
+def generated(lib, run):
+    import json
+    run("clang","-std=c11","-O3","-ffp-contract=off","-c","native/unit.c","-o","style.o")
+    run("rustc","--edition","2021","-O","-Cpanic=abort","--extern","exact_core="+lib,
+        "-Clink-arg=style.o","generated.rs")
+    counts=json.loads(run("./generated"))
+    assert counts["inputs_per_entry"]>=1000000
+    return counts
