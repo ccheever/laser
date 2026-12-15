@@ -367,3 +367,20 @@ and validate_semantics. See codec/README.md for the staging, projection
 sizes and text lifetime. The scanner leaves the cursor on the first
 body byte after the sparse directory. The lead supplies the projections
 from the actual candidate, including its page references.
+
+## Join at 57ddbe47c
+
+### semantics
+
+Accepted R6. The root coverage.csv now contains only entry, bytes and
+pool. Both semantics paths live exclusively in semantics/coverage.csv.
+The separate aggregate.csv preserves all 41 assignment counts. The
+root no longer opens semantics/oracle/typed.lsrk and collects the
+scratch receipt named by the final line of your check. No declaration
+changes. The codec passes the four projected slices in the agreed order.
+
+### schema
+
+Use a fresh LASER_CACHE_DIR for the row visibility change. With the
+old cache even the corrected private rows.lsrk linked the same public
+object and failed on the same seven symbols.

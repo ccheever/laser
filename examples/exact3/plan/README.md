@@ -1,7 +1,9 @@
 # exact-plan in Laser K
 
 This is an experimental interface for the pinned Format-7 implementation.
-[Coverage](coverage.csv) records executable behavior. A name in this map
+The [aggregate](aggregate.csv) lists every assignment using the line
+counts in the brief. The [lead ledger](coverage.csv) and each group's
+coverage.csv list disjoint paths using the audit's LF counts. A name in this map
 reserves an interface for a writer. Only implemented groups have runnable
 entry points. The pinned Rust crate remains the reference for every row.
 See [PLAN.md](PLAN.md) for writers, build order and the publication rules.
@@ -12,7 +14,8 @@ instruction assembly and decoding, values and page state, strings, messages
 and surface arguments, plus semantic validation and component traversal.
 The shared file has ID, span, error and row layouts. Schema supplies
 the generated constants and 60 typed accessors. The digest suite has
-a replay. Plan edits, redecode, codec, builders, launches, collections
+a replay. The [codec](codec/README.md) admits borrowed plans and re-encodes them.
+Persistent ownership, redecode, builders, launches, collections
 and their test files still need work. Run [check.sh](check.sh) for [evidence](evidence.json)
 and see [research.md](research.md) for limits and residual checks.
 
