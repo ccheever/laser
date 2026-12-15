@@ -1,0 +1,13 @@
+clocks	ceiling-revision<span	ceiling-revision<=span
+clocks	as_u64(query_writes)+3	as_u64(query_writes)+2
+clocks	stamp>=ceiling	stamp>ceiling
+clocks	count>=max_outcomes	count>max_outcomes
+clocks	dst[1]=revision+3	dst[1]=revision+2
+clocks	dst[2]=stamp+1	dst[2]=stamp
+clocks	previous<reserved_end	previous<=reserved_end
+clocks	dst.len<3	dst.len<2
+outcomes	if keep<n: return n-1	if false: return n-1
+outcomes	if keep<forgotten: records[forgotten]=records.at(keep)	if false: records[forgotten]=records.at(keep)
+outcomes	if finalized!=0: return finalized	if false: return finalized
+outcomes	row.revision=CoreRevision(value: r.revision)	row.revision=CoreRevision(value: 0)
+outcomes	records.at(i+forgotten)	records.at(i)
