@@ -38,3 +38,11 @@ reference kind, target, type, span) per operand, and an ordered
 attribute stream for view, class and fill nodes. The library checks
 also need the theme measure and binding replies, authored design and
 icon names, shorthand split values and the lexical ID to label map.
+
+For anatomy.rs cl_anatomy_reads now resolves incoming scoped bindings
+in K and accepts the prior output separately. Its new arguments after
+inside are prior, edit slots and edit names. The syntax conversion still
+uses scoped_operands. The live job must relate each incoming scope and
+each control mark to the same pre-expansion component, and supply the
+ordered diagnostic and delayed button sinks. A node ordinal preserves
+the original span only for the lifetime of the borrowed expression.

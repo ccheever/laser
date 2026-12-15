@@ -224,3 +224,11 @@ signals a fresh traversal. The isolated comparison passed. The earlier
 stopped at ValueError: visits because I edited the mutation table during
 that run. Its compiled suite lacked the new visitor. It supplies no
 mutation evidence for this change.
+
+## Scoped free reads
+
+An unconditional match on the first binding survived the leaf-only
+sample. The leaf selector follows the theme reader's own environment.
+The free-read consumer now inspects cl_occ_resolve directly. The
+visit sweep includes its 42 Rust vectors and a private case separating
+a local name, an unrelated binding and an already published name.

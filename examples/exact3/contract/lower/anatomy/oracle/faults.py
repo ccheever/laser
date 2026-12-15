@@ -15,7 +15,7 @@ faults={
     'parameter':('if hit.end==0: return 0','if hit.end!=0: return 0'),
     'written':('if kind==3 and quote!=state[7*a+5]', 'if kind==3 and quote==state[7*a+5]'),
     'provider':('or packages[writer]!=package','or packages[writer]==package'),
-    'reads':('if bound or not under: continue','if not under: continue'),
+    'reads':('if row.ref_kind!=0: continue','if row.ref_kind==0: continue'),
     'slot':('if kind>=3: cause=kind','if kind>3: cause=kind'),
     'platform':('if kind==2 and held[facts[p+3]]==0: continue','if kind==2 and held[facts[p+3]]!=0: continue'),
     'snapshot':('if touched.len==0: selected[i]=1','if touched.len!=0: selected[i]=1'),

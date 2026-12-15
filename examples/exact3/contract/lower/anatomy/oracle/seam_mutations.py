@@ -12,7 +12,7 @@ for name in args.names:
     dest.mkdir(exist_ok=True)
     for path in ['shared/occurrences','shared/expansion','shared/classes','vendor/base/table']:
         shutil.copyfile(root/(path+'.lsrk'),dest/(path.split('/')[-1]+'.lsrk'))
-    family={'visits':'visits','free':'reads','class_rows':'classes','viewport':'viewport'}[name]
+    family={'visits':'visits','component':'reads','class_rows':'classes','viewport':'viewport'}[name]
     lines=[s for s in (here/'vectors.tsv').read_text().splitlines() if s.startswith(family+'\t')]
     assert lines
     tests=replay('\n'.join(lines))
@@ -22,7 +22,16 @@ for name in args.names:
     theme=(root/'design/theme.lsrk').read_text()
     start=theme.index('pub fn cl_theme_leaves(')
     prefix='const CL_NONE: u32=4294967295\n'+theme[start:theme.index('\n// Origin',start)]
-    files=['visits'] if name=='visits' else ['visits',name]
+    if name in ('component','visits'):
+        helper+=(here/'component_test.lsrk').read_text()
+        snapshot=(src/'snapshot.lsrk').read_text()
+        start=snapshot.index('fn cl_anatomy_contains(')
+        prefix+=snapshot[start:snapshot.index('\n// Closure',start)]
+    if name=='visits':
+        helper+=(here/'read_test.lsrk').read_text()
+        reads=replay('\n'.join(s for s in (here/'vectors.tsv').read_text().splitlines() if s.startswith('reads\t')))
+        generated+=reads[reads.index('pub fn test_cl_anatomy_reads_0('):]
+    files=['visits','component' if name=='visits' else name]
     for item in files:
         shutil.copyfile(src/(item+'.lsrk'),dest/(item+'.lsrk'))
     (dest/'tail.lsrk').write_text(prefix+'\n'+helper+'\n'+generated)
