@@ -40,7 +40,7 @@ fn generate<'a>(
         _ => name,
     };
     let f = [
-        (name.len() as u32).to_le_bytes().as_slice(),
+        u32::try_from(name.len()).unwrap().to_le_bytes().as_slice(),
         name.as_bytes(),
     ]
     .concat();

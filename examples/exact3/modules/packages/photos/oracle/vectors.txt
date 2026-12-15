@@ -604,3 +604,20 @@ pub fn test_one_photo() -> bool:
 	if ph_operation(destroyed: false, name: b"queryLibrary")!=2: return false
 	if ph_operation(destroyed: false, name: b"unknown")!=3: return false
 	return ph_operation(destroyed: true, name: b"queryLibrary")==4
+
+pub fn test_attachment_policy() -> bool:
+	var data: FixedArray[u64,4]=fixed_new()
+	if ph_default(edit policy: data.as_mut_slice().tail_mut(1))!=1: return false
+	if ph_default(edit policy: data.as_mut_slice())!=0: return false
+	if data[0]!=16 or data[1]!=52428800 or data[2]!=1 or data[3]!=1: return false
+	if ph_result(edit count: data.as_mut_slice(), take: false)!=16: return false
+	if ph_result(edit count: data.as_mut_slice(), take: true)!=17: return false
+	if data[0]!=0: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if ph_asset_json(id: b"..", kind: 1, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if ph_asset_json(id: b"a", kind: 1, edit dst: dst.as_mut_slice().tail_mut(63))!=4294967295: return false
+	let want=b"{\"id\":\"a\",\"kind\":\"image\"}"
+	if ph_asset_json(id: b"a", kind: 1, edit dst: dst.as_mut_slice())!=want.len: return false
+	if base_compare(a: dst.as_slice().take(want.len), b: want)!=0: return false
+	if ph_asset_json(id: b"a", kind: 2, edit dst: dst.as_mut_slice())!=want.len: return false
+	return dst.as_slice().eq_at(0,b"{\"id\":\"a\",\"kind\":\"video\"}")
