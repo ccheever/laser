@@ -35,7 +35,9 @@ and end-to-end bundle and product reads.
 The first default check finished the behavioural gates while the dependent
 suite was still running. It exited 1 with `RuntimeError: stale evidence
 integration.json`. The combined result requires the same K source hash
-for the default check, the sweep and integration.
+for the default check, the sweep and integration. Once integration wrote
+the matching summary, the complete default rerun passed and refreshed
+evidence.json.
 
 ## Rung 3 blockers
 
