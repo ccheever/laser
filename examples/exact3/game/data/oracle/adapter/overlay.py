@@ -155,3 +155,7 @@ assert s.count(guard)==2
 s=s.replace(guard,'''let len=r.u32()?;
 crate::codec::status(gd_ffi::gd_capacity(len,N as u32).unwrap())?;''')
 p.write_text(s)
+
+p=source/'refusal.rs'
+s=p.read_text()
+p.write_text(s[:s.index('impl Refusal {')]+Path('oracle/adapter/refusal.rs').read_text()+s[s.index('/// Raises a typed refusal'):])

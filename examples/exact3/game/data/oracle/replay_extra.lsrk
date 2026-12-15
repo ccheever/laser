@@ -120,3 +120,53 @@ fn gd_replay_seqskip(v: Slice[u8]) -> bool:
 		if r.code!=0: break
 		let word=gd_read(edit r:, src:, kind: 0)
 	return gd_outcome(r:, v:, p: n+4)
+
+fn gd_chunk_check(v: Slice[u8], p, kind, part: u32, bits: u64, data: Slice[u8]) -> u32:
+	var word: FixedArray[u8, 8]=fixed_new()
+	let r=gd_chunk(kind:, part:, bits:, data:, edit word: word.as_mut_slice())
+	if r.code!=0: return GD_NONE
+	if r.tag==0: return 0
+	if r.written!=v.read_u32_le(p): return GD_NONE
+	let expected=v.tail(p+4).take(r.written)
+	if r.tag==1 and not gd_match(src: data, pat: expected, at: 0): return GD_NONE
+	if r.tag==2 and not gd_match(src: word.as_slice(), pat: expected, at: 0): return GD_NONE
+	return p+4+r.written
+
+fn gd_replay_chunks(v: Slice[u8]) -> bool:
+	let stop=v.read_u32_le(0)
+	let tags=b"\x00\x04\x01\x02\x07\x03\x03\x05\x06"
+	let offsets=b"\x00\x05\x05\x05\x05\x05\x07\x0a\x0f\x11"
+	let data=b"E0007\xc3\xa9abcE1000\x00\xff"
+	var p: u32=4
+	var index: u32=0
+	for i in 0..<9:
+		var bits: u64=0
+		if i==1: bits=18446744073709551609
+		if i==2: bits=77
+		if i==3: bits=1
+		if i==4: bits=2
+		let start=as_u32(offsets[i])
+		let bytes=data.tail(start).take(as_u32(offsets[i+1])-start)
+		for part in 0..<4:
+			let next=gd_chunk_check(v:, p:, kind: as_u32(tags[i]), part:, bits:, data: bytes)
+			if next==GD_NONE: return false
+			if next==0: break
+			p=next
+			if index==stop: return p+5==v.len and v[p]==0 and v.read_u32_le(p+1)==index
+			index+=1
+	return p+5==v.len and v[p]==1 and v.read_u32_le(p+1)==index
+
+fn gd_replay_messages(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let id=v.read_u32_le(0)
+	var a: u64=42
+	var b: u64=0
+	if id==10:
+		a=0x3f800000
+		b=0xbf800000
+	if id==11:
+		a=0x7ff8000000000000
+		b=0x3ff0000000000000
+	let n=gd_message(id:, a:, b:, text: b"\xc3\xa9", edit dst: dst.as_mut_slice())
+	return n==v.read_u32_le(4) and gd_match(src: dst.as_slice(), pat: v.tail(8), at: 0)

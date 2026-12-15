@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, subprocess, tempfile
 edits = [
+    ('data.len<=1024-state.pos','data.len<1024-state.pos'),
     ('rows[4*j+1]==rows[p+1]','rows[4*j+1]!=rows[p+1]'),
 
     ("if found<0: return GD_NONE","if found<0: return 0"),
@@ -22,6 +23,8 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('if kind==1 or kind==4 or kind==7:', 'if kind==1 or kind==4:'),
+    ('a mixed fallback page has two backing','a mixed fallback page has one backing'),
     ('why: len+%1','why: len'),
     ('and now[q+7]==0','and now[q+7]==1'),
     ('if gd_escapes(x):','if not gd_escapes(x):'),

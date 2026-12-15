@@ -610,3 +610,22 @@ pub fn chunks(){
         w.bool(result.is_ok());w.u32(index);emit("chunks",w)
     }
 }
+
+pub fn messages(){
+    use refusal::*;
+    let hook=std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_|{}));
+    for id in [10,11,1201,1202,1203,1204,1205]{
+        let err=std::panic::catch_unwind(||match id{
+            10=>{clamp_f32(0.,1.,-1.);},
+            11=>{clamp_f64(0.,f64::NAN,1.);},
+            1201=>column_mismatch(42),1202=>column_missing(42),
+            1203=>fallback_captured("é"),1204=>fallback_populated("é"),
+            _=>mixed_page(),
+        }).unwrap_err();
+        let msg=err.downcast_ref::<String>().map(String::as_str)
+            .or_else(||err.downcast_ref::<&str>().copied()).unwrap();
+        let mut w=Writer::new();w.u32(id);w.str(msg);emit("messages",w)
+    }
+    std::panic::set_hook(hook);
+}
