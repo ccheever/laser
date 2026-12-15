@@ -29,7 +29,7 @@ def replay(group,work):
     else:
         lib=root/"cursor/oracle"
         suffix=[
-            unpack("keywords.lsrk"),root/"cursor/tests.lsrk",lib/"control_replay.lsrk",
+            unpack("keywords.lsrk"),root/"cursor/tests.lsrk",lib/"control_replay.lsrk",lib/"declaration_replay.lsrk",
             lib/"repair_replay.lsrk",unpack("repairs.lsrk"),lib/"replay.lsrk",unpack("trees.lsrk"),
         ]
     full=[work/"joined.lsrk",*suffix]

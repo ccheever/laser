@@ -322,10 +322,15 @@ const fn frame(f: Frame) -> (u32, u32) {
 }
 fn valid(row: Named, cells: u32) -> bool {
     if let Definition::Framed(_, frames) = row.definition {
-        frames.iter().all(|f| {
-            let (t, c) = frame(*f);
-            abi::fx_frame_valid(t, c, cells).unwrap()
-        })
+        let tags = frames
+            .iter()
+            .map(|&f| {
+                let (t, c) = frame(f);
+                (t << 16) | c
+            })
+            .collect::<Vec<_>>();
+        abi::fx_run_valid(frames.len() as u64).unwrap()
+            && abi::fx_validate_frames(&tags, cells).unwrap()
     } else {
         true
     }
@@ -333,6 +338,7 @@ fn valid(row: Named, cells: u32) -> bool {
 const fn checked_row(row: Named, hz: u32) -> Result<Compiled, Refusal> {
     let mut valid = true;
     if let Definition::Framed(_, frames) = row.definition {
+        valid = ct::fx_run_valid(frames.len() as u64);
         let mut i = 0;
         while i < frames.len() {
             let (t, c) = frame(frames[i]);
@@ -453,18 +459,30 @@ impl Table {
         payloads: &mut Vec<[u8; 48]>,
         mut resolve: impl FnMut(Frame) -> [u8; 48],
     ) {
-        for (i, (row, _)) in self.rows.iter().enumerate() {
-            if let Definition::Framed(_, frames) = row.definition {
-                let count = abi::fx_region(
-                    i as u32,
-                    payloads.len() as u32,
-                    frames.len() as u32,
-                    &mut payloads[i * 4 + 2],
-                )
-                .unwrap();
-                for &f in &frames[..count as usize] {
-                    payloads.push(resolve(f));
+        let runs: Vec<_> = self
+            .rows
+            .iter()
+            .map(|(r, _)| match r.definition {
+                Definition::Framed(_, frames) => frames.len() as u32,
+                _ => 0,
+            })
+            .collect();
+        let mut cursor = [0; 3];
+        loop {
+            let n = payloads.len() as u32;
+            match abi::fx_request(&runs, n, &mut cursor, payloads.as_flattened_mut()).unwrap() {
+                0 => return,
+                1 => {
+                    let Definition::Framed(_, frames) = self.rows[cursor[0] as usize].0.definition
+                    else {
+                        unreachable!()
+                    };
+                    let answer = resolve(frames[cursor[1] as usize]);
+                    let mut record = [0; 48];
+                    assert!(abi::fx_complete(&mut cursor, n, &answer, &mut record).unwrap());
+                    payloads.push(record);
                 }
+                _ => panic!("invalid region buffer"),
             }
         }
     }

@@ -6,6 +6,8 @@ import hashlib
 import json
 import os
 import platform
+import subprocess
+import shutil
 import re
 
 from mutate import run
@@ -50,9 +52,26 @@ assert (s/'stock.pcm').stat().st_size==384000*4
 assert sum(probes.values())==27900
 killed = run()
 rows = list(csv.DictReader(Path('coverage.csv').open()))
-assert len(rows)==24 and sum(int(r['rust_lines']) for r in rows)==10223
+assert len(rows)==len({r['rust_path'] for r in rows})==24
+for r in rows:
+    path=Path(os.environ['RUST_TREE'])/r['rust_path']
+    assert path.read_bytes().count(b'\n')==int(r['rust_lines']),r['rust_path']
+    assert all(Path(k).is_file() for k in r['k_paths'].split())
+    assert r['kind']!='test' or r['status']=='replayed'
+def revision(directory):
+    result=subprocess.run(['git','-C',str(directory),'rev-parse','HEAD'],
+                          capture_output=True,text=True)
+    return result.stdout.strip() if result.returncode==0 else None
+
+binary=Path(shutil.which(os.environ['LASER'])).resolve()
+# The ABI banner reflects the caller's cwd, which can be an archive.
+compiler=revision(binary.parent)
+if not compiler:
+    raise RuntimeError('Set LASER to the executable in its compiler checkout')
+reference=revision(os.environ['RUST_TREE']) or os.environ['EXACT3_PIN']
 report = dict(
-    compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],host=platform.platform(),
+    compiler=compiler,compiler_sha256=digest(binary),
+    rustc=log('rustc.version').strip(),rust=reference,host=platform.platform(),
     command='./check.sh',source_sha256=digest(s/'audio.lsrk'),
     coverage=dict(rung=Counter(r['rung'] for r in rows),status=Counter(r['status'] for r in rows)),
     rungs={
@@ -83,5 +102,5 @@ report = dict(
             dependent_passed=4,example=log('example.log').strip(),
             limitations=['Rust backs borrowed buffers and world views. The facade retains Rust const declarations.',
                          'The full Cargo cases and probes run natively. The three-arm differential uses bounded fixtures.'])})
-Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+(s/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Verified',total,'three-arm cases,',len(killed),'mutation refusals,',sum(expected),'integrated tests')

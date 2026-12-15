@@ -4,12 +4,12 @@
     }
     fn check_code_admitted<const ADMITTED:u128>(&self,c:Code)->Result<(),CodeError>{
         let mut lengths=[0;61];
-        lengths[0]=self.types.len() as u32;
-        lengths[6]=self.slots.len() as u32;
-        lengths[7]=self.derives.len() as u32;
-        lengths[8]=self.resources.len() as u32;
-        lengths[9]=self.mutations.len() as u32;
-        lengths[60]=self.strings.len() as u32;
+        lengths[0]=self.types.len().try_into().unwrap();
+        lengths[6]=self.slots.len().try_into().unwrap();
+        lengths[7]=self.derives.len().try_into().unwrap();
+        lengths[8]=self.resources.len().try_into().unwrap();
+        lengths[9]=self.mutations.len().try_into().unwrap();
+        lengths[60]=self.strings.len().try_into().unwrap();
         let pages=crate::bytecode::pages(self);
         let mut output=[0;3];
         let tag=plan_code_k::plan_code_validate(&self.code,c.offset,c.len,ADMITTED as u64,(ADMITTED>>64) as u64,&lengths,&pages,&mut output).unwrap();

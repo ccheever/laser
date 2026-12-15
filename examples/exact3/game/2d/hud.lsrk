@@ -27,3 +27,52 @@ pub fn g2_hud_text(x, y, size: u32) -> u32:
 	if not g2_finite(x) or not g2_finite(y): return 1
 	if not g2_positive(size): return as_u32(2)
 	return 0
+
+// Clip slots own four raw coordinate words and a reference count.
+// The renderer token table follows the same order. Acquire precedes
+// record publication. Release follows replacement of every record.
+fn g2_clip_find(table, key: Slice[u32], count: u32) -> u32:
+	facets fuel
+	if key.len!=4: return count
+	for i in 0..<count:
+		let p=i*5
+		if table[p]==key[0] and table[p+1]==key[1] and table[p+2]==key[2] and table[p+3]==key[3]: return i
+	return count
+
+// Result packs row, action and deferred release. Actions are none,
+// retained, shared, updated, allocated. A new row needs five spare words.
+@export_abi
+pub fn g2_clip_acquire(edit table: Slice[u32], count: u32, prior, rect: Slice[u32]) -> u64:
+	facets fuel
+	if table.len/5<=count or (prior.len!=0 and prior.len!=4) or (rect.len!=0 and rect.len!=4): return G2_REJECT
+	let old=g2_clip_find(table:, key: prior, count:)
+	let found=g2_clip_find(table:, key: rect, count:)
+	var release: u64=0
+	if prior.len==4: release=0x1000000000
+	if rect.len==0: return release
+	if found<count:
+		if old==found: return 0x100000000|as_u64(found)
+		let p=found*5+4
+		if table[p]==0xffffffff: return G2_REJECT
+		table[p]=table[p]+1
+		return release|0x200000000|as_u64(found)
+	if old<count and table[old*5+4]==1:
+		for j in 0..<4: table[old*5+j]=rect[j]
+		return 0x300000000|as_u64(old)
+	for j in 0..<4: table[count*5+j]=rect[j]
+	table[count*5+4]=1
+	return release|0x400000000|as_u64(count)
+
+@export_abi
+pub fn g2_clip_release(edit table: Slice[u32], prior: Slice[u32]) -> u32:
+	facets fuel
+	let count=table.len/5
+	let old=g2_clip_find(table:, key: prior, count:)
+	if old==count: return 0xffffffff
+	let p=old*5+4
+	if table[p]>1:
+		table[p]=table[p]-1
+		return 0xffffffff
+	let n=(count-old-1)*5
+	for i in 0..<n: table[old*5+i]=table[old*5+i+5]
+	return old

@@ -115,3 +115,27 @@ fn ce_build_step(step, present: u32, ok: bool, edit msg: Slice[u8]) -> u64:
 fn ce_build_capacity(size: u64) -> u32:
 	if size>268435391: return 0
 	return as_u32(size)*16+1024
+
+// An opaque cursor carries the next request, environment bits and failure.
+// Configuration keys can be absent. A missing output directory, read error,
+// write error or rejected catalogue permanently fails this operation.
+@export_abi
+fn ce_build_next(cursor: u32, success: bool) -> u32:
+	if cursor>=2048: return cursor
+	let step=cursor&255
+	if step>=10: return cursor
+	let next=cursor+1
+	if step==4 and (cursor&512)!=0: return next
+	if step>=2 and step<=4:
+		if success: return next|(1<<(step+6))
+		return next
+	if not success: return cursor|2048
+	return next
+
+@export_abi
+fn ce_build_request(cursor: u32, edit msg: Slice[u8]) -> u64:
+	if cursor>=2048: return 0
+	let step=cursor&255
+	let reply=ce_build_step(step:,present:cursor>>8,ok:true,edit msg:)
+	if step==6 and reply!=0: return (reply&0xffffffff00000000)|7
+	return reply

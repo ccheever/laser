@@ -69,3 +69,42 @@ fn gs_replay_layout(data: Slice[u8]) -> bool:
 			if gs_page_bytes(rows:, stride:)!=bytes: return false
 			if gs_page_layout(rows:, stride:, alignment:, ceiling: offset+bytes-1, edit result: result.as_mut_slice()): return false
 	return true
+
+fn gs_replay_marker(data: Slice[u8]) -> bool:
+	let n=data.len/32
+	for i in 0..<n:
+		let at=i*32
+		let rows=data.read_u32_le(at)
+		let len=data.read_u32_le(at+4)
+		let slots=as_u64(data.read_u32_le(at+8))
+		let previous=data.read_u32_le(at+12)
+		let backing=data.read_u32_le(at+16)
+		var plan: FixedArray[u32, 5]=fixed_new()
+		if not gs_table_run(edit plan: plan.as_mut_slice(), rows:, len:, start: 0, count: 1): return false
+		if not gs_table_run(edit plan: plan.as_mut_slice(), rows:, len:, start: len-1, count: 1): return false
+		let code=gs_table_budget(plan: plan.as_slice(), len:, each: 0, remaining: 0, slot_bytes: slots, layout: 64, nonzero: false, within_slots: previous, within_rows: backing)
+		if code!=data.read_u32_le(at+20): return false
+		var allocated: u32=0
+		if code==0: allocated=plan.at(2)
+		if allocated!=data.read_u32_le(at+24): return false
+		if 4+8*plan.at(3)!=data.read_u32_le(at+28): return false
+	return n>0
+
+fn gs_replay_generations(data: Slice[u8]) -> bool:
+	let n=data.len/24
+	for i in 0..<n:
+		let at=i*24
+		let rows=data.read_u32_le(at)
+		let len=data.read_u32_le(at+4)
+		let slots=as_u64(data.read_u32_le(at+8))
+		let remaining=as_u64(data.read_u32_le(at+12))
+		var plan: FixedArray[u32, 5]=fixed_new()
+		if not gs_table_run(edit plan: plan.as_mut_slice(), rows:, len:, start: 0, count: len): return false
+		var layout: FixedArray[u64, 3]=fixed_new()
+		if not gs_page_layout(rows:, stride: 4, alignment: 4, ceiling: 4294967295, edit result: layout.as_mut_slice()): return false
+		let code=gs_table_budget(plan: plan.as_slice(), len:, each: 4, remaining:, slot_bytes: slots, layout: layout.at(2), nonzero: true, within_slots: 0, within_rows: 0)
+		if code!=data.read_u32_le(at+16): return false
+		var allocated: u32=0
+		if code==0: allocated=plan.at(2)
+		if allocated!=data.read_u32_le(at+20): return false
+	return n>0

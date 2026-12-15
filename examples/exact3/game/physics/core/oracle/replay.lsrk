@@ -347,7 +347,7 @@ fn pc_list_test(group: u32, expected: Slice[u8]) -> bool:
 	if m!=6 or dst[0]!=1 or dst[1]!=35 or dst[2]!=36 or dst[3]!=group+1: return false
 	return dst[4]==(expected.read_u32_le(28)&255) and dst[5]==(expected.read_u32_le(32)&255)
 
-fn pc_profile_test(low, high: u64, solve: bool, n: u32, calls, work, pair, solved, supports, patches, lo, hi: u64) -> bool:
+fn pc_profile_test(low, high: u64, solve: bool, normal, count_error, points_error, work_error, n: u32, calls, work, pair, solved, supports, patches, lo, hi: u64) -> bool:
 	facets fuel, no_gc
 	var data: FixedArray[u64, 240]=fixed_new()
 	var text: FixedArray[u8, 144]=fixed_new()
@@ -355,14 +355,19 @@ fn pc_profile_test(low, high: u64, solve: bool, n: u32, calls, work, pair, solve
 	for i in 0..<4:
 		let sub=3-i
 		if not pc_profile_record(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), name: b"velocity", sub:, iter: 0, ns: PcTime(lo: low, hi: high), work: 11): return false
-		if not pc_profile_relax(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: PcTime(lo: 72, hi: 0), refresh: PcTime(lo: 33, hi: 0), sub:, refreshed: 11, relaxed: 11, solve:): return false
+		var refreshed: u64=11
+		if not solve and low==51: refreshed=10
+		if not pc_profile_relax(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: PcTime(lo: 72, hi: 0), refresh: PcTime(lo: 33, hi: 0), sub:, refreshed:, relaxed: 11, solve:): return false
 	for i in 0..<2:
 		if not pc_profile_record(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), name: b"a", sub: 1, iter: 3, ns: PcTime(lo: 100+as_u64(i)*%4, hi: 0), work: 2+as_u64(i)): return false
 	if not pc_profile_narrow(edit data: data.as_mut_slice(), a: 4, b: 2, count: 3, ns: PcTime(lo: 19, hi: 0)): return false
 	if not pc_profile_narrow(edit data: data.as_mut_slice(), a: 2, b: 4, count: 2, ns: PcTime(lo: 29, hi: 0)): return false
 	if not pc_profile_contact(edit data: data.as_mut_slice(), points: 2, supporting: 1): return false
 	if not pc_profile_contact(edit data: data.as_mut_slice(), points: 1, supporting: 1): return false
-	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 3, coordinates: 11)!=solve: return false
+	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 3, coordinates: 11)!=normal: return false
+	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 1, points: 4, coordinates: 2)!=count_error: return false
+	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 4, coordinates: 2)!=points_error: return false
+	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 3, coordinates: 2)!=work_error: return false
 	if profile.stages!=n or data[122]!=calls or data[121]!=work or data[58]!=pair: return false
 	if data[107]!=solved or data[111]!=supports or data[103]!=patches: return false
 	let t=pc_accounted(profile:, data: data.as_slice())

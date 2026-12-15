@@ -60,3 +60,23 @@ pub fn ga_ring_read(ring: Slice[u32], pcm: Slice[f32], back, count: u32, edit ds
 		dst[i*2]=pcm[p*2]
 		dst[i*2+1]=pcm[p*2+1]
 	return n
+
+// Requests count channel samples. Commit a new ring only after the loan
+// arrives. Failed replacements leave a live ring intact.
+@export_abi
+pub fn ga_ring_request(frames: u64) -> u32:
+	if frames>2147483647: return 0
+	return as_u32(ga_max(a: frames, b: 1))*2
+
+@export_abi
+pub fn ga_ring_bind(edit ring: Slice[u32], pcm: Slice[f32], frames: u64) -> bool:
+	let need=ga_ring_request(frames)
+	if need==0 or pcm.len<need: return false
+	return ga_ring_new(edit ring:, frames: as_u32(frames))!=0
+
+@export_abi
+pub fn ga_ring_output(ring: Slice[u32], back, count: u64, edit request: Slice[u32]) -> u32:
+	if ring.len<3 or request.len<2: return GD_NONE
+	request[0]=as_u32(ga_min(a: back, b: 4294967295))
+	request[1]=as_u32(ga_min(a: count, b: 4294967295))
+	return ga_ring_window(ring:, back: request[0], count: request[1])*2

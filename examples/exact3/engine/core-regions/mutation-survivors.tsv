@@ -1,0 +1,16 @@
+file	line	was	became	reason
+components.lsrk	76	>	>=	The only added case has rows[i] equal to 1. Its only possible write stores 1 again, and the use index is already validated.
+components.lsrk	85	>=	>	At start equal to rows.len the half-open loop is empty and falls through to the identical zero result.
+mounted.lsrk	98	>	>=	The equality case is 4294967293 words, an odd length already rejected by the preceding words%2 guard.
+event.lsrk	30	<	<=	At end of input base_unit returns zero before indexing, so the extra iteration returns false exactly as falling out of the loop does.
+event.lsrk	34	j==name.len	false	At end of name base_scalar returns 0xffffffff. No decoded scalar can equal that sentinel, so the comparison immediately below returns false.
+event.lsrk	63	colon>=s.len	false	base_accept already validated the entire object. Each key is followed by a colon and value before the closing brace.
+event.lsrk	68	<	<=	base_accept requires a complete object. cr_json_end stops before the next comma or closing brace, so i cannot equal the input length.
+event.lsrk	81	<	<=	The args member of the accepted object is checked to begin an array. Neither its closing bracket nor the enclosing brace can be skipped by base_space.
+argument.lsrk	26	<	<=	At i equal to s.len, base_unit returns zero and cr_member returns CR_NONE. Without that iteration the missing colon guard returns CR_NONE.
+argument.lsrk	108	>	>=	The enclosing else already excludes n equal to size.
+template.lsrk	31	>=	>	At start equal to data.len the slash loop is empty and pos==data.len returns zero. The only intervening UTF-8 check is on empty input.
+landing.lsrk	79	phase<5	false	Phases 1 through 4 now reach the phase<9 branch after bypassing the phase==5 block. Both paths return phase+1.
+gated.lsrk	30	false	true	cr_gated_render tests only whether cr_gate returns zero. Only Held yields zero, before consulting either call or sole. Changing either false argument preserves the traversal.
+walk.lsrk	53	>=	>	The second comparison can now admit branch equal to CR_NONE-start. Computing start+branch then returns the same CR_NONE. The independent count comparison is covered at equality.
+topology.lsrk	70	count==0	true	Choosing the last region instead of the first starts on another member of the same set of parent chains. Every common ancestor is on both chains in the same order. cr_ascend rejects cycles and invalid parents before the search.

@@ -1,0 +1,61 @@
+// An unbound key still permits marks. No ListId is reserved as a sentinel.
+record GcEngineEngineKey:
+	bound: bool
+	list: u64
+
+fn gc_schema_key(bound: bool, list: u64) -> GcEngineEngineKey:
+	return GcEngineEngineKey(bound:, list:)
+
+fn gc_schema_owned(key: GcEngineEngineKey, list: u64, ignore_key: bool) -> bool:
+	return (key.bound and key.list==list) or ignore_key
+
+// World executes a typed request only after admission. The capability
+// key never authorizes a different list, even for an absent component.
+fn gc_engine_insert(key: GcEngineEngineKey, list: u64, ignore_key: bool) -> bool:
+	return gc_schema_owned(key:, list:, ignore_key:)
+
+fn gc_engine_remove(key: GcEngineEngineKey, list: u64, ignore_key: bool) -> bool:
+	return gc_schema_owned(key:, list:, ignore_key:)
+
+fn gc_engine_get_mut(key: GcEngineEngineKey, list: u64, ignore_key: bool) -> bool:
+	return gc_schema_owned(key:, list:, ignore_key:)
+
+@export_abi
+pub fn gc_engine_write(op: u32, bound: bool, held, list: u64, ignore_key: bool) -> bool:
+	let key=gc_schema_key(bound:, list: held)
+	if op==0: return gc_engine_insert(key:, list:, ignore_key:)
+	if op==1: return gc_engine_remove(key:, list:, ignore_key:)
+	if op==2: return gc_engine_get_mut(key:, list:, ignore_key:)
+	return false
+
+// For the cold, non-paged resource case, bytes include the presence
+// discriminant. The resource store retains the resulting digest.
+@export_abi
+pub fn gc_engine_resource_digest(encoded: Slice[u8]) -> u64:
+	let h=gd_hash_bytes(v: gd_hasher(), data: encoded, rounds: 1)
+	return gd_finish(v: h, rounds: 1, final_rounds: 3)
+
+// Store supplies merged marks (including fallback and restore marks)
+// in ascending index order. Changed requires current effective presence.
+@export_abi
+pub fn gc_engine_marks_changed(present, live: bool) -> bool:
+	return present and live
+
+@export_abi
+pub fn gc_engine_marks_activity(skip: bool, samples: u32, live: bool) -> u32:
+	if skip: return 0
+	if samples<8 and live: return 2
+	return 1
+
+// Derived state has an empty continuation. Only restore and load
+// invalidate the cache. An unrecognized request is refused.
+record GcSchemaEffect:
+	status: u32
+	invalidate: u32
+	bytes: u64
+
+@export_abi
+pub fn gc_engine_derived_capability_invalidate(op: u32) -> GcSchemaEffect:
+	if op>3: return GcSchemaEffect(status: 1, invalidate: 0, bytes: 0)
+	if op==1 or op==3: return GcSchemaEffect(status: 0, invalidate: 1, bytes: 0)
+	return GcSchemaEffect(status: 0, invalidate: 0, bytes: 0)

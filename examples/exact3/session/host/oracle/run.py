@@ -37,7 +37,7 @@ def pin(name, expected):
 
 
 report = dict(rust_pin=pin("exact3-pin","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-              compiler_pin=pin("compiler-pin","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+              compiler_pin=pin("compiler-pin","378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"),
               host=platform.platform(), crate=package)
 os.environ.pop("EXACT_WEB_EDIT_TIMING", None)
 bench = sys.argv[1:] == ["bench"]

@@ -18,8 +18,22 @@ work = target / 'contract-check'
 work.mkdir(exist_ok=True, parents=True)
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
-evidence = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-                compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+
+
+def pin(name, variable, checkout):
+    if 'KPORT' in os.environ:
+        return subprocess.check_output(['cat', Path(os.environ['KPORT']) / name], text=True).strip()
+    if variable in os.environ:
+        return os.environ[variable]
+    return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=checkout, text=True).strip()
+
+
+def compiler_pin():
+    return pin('compiler-pin', 'LASER_PIN', Path(laser).resolve().parent)
+
+
+evidence = dict(exact3_pin=pin('exact3-pin', 'EXACT3_PIN', rust),
+                compiler_pin=compiler_pin(),
                 host=platform.platform(), rungs={'1': [], '2': [], '3': []})
 failures = []
 bench = sys.argv[1:] == ['bench']
@@ -36,7 +50,7 @@ def clean(text):
     return text
 
 
-def run(rung, name, args, cwd=work, mutant=False):
+def run(rung, name, args, cwd=work, mutant=False, audit=False):
     print(name, flush=True)
     entry = dict(name=name, cwd=clean(str(cwd)), command=clean(shlex.join(map(str, args))))
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -52,6 +66,9 @@ def run(rung, name, args, cwd=work, mutant=False):
     if mutant:
         ok = result.returncode != 0 and 'FAIL test_cli_' in text and parity is not None
         entry['refused'] = ok
+    if audit:
+        # kmutate exits 1 on a survivor. Check the actual rows below.
+        ok = result.returncode in (0, 1)
     if not ok:
         failures.append(name)
         entry['error'] = clean(text)[-1600:]
@@ -84,11 +101,13 @@ def inventory():
 
 
 def prepare():
-    for pin_file, field in [('exact3-pin', 'exact3_pin'), ('compiler-pin', 'compiler_pin')]:
-        if 'KPORT' in os.environ:
-            current = (Path(os.environ['KPORT']) / pin_file).read_text().strip()
-            if current != evidence[field]:
-                raise RuntimeError(f'{field} mismatch, found {current}')
+    version = run(2, 'toolchain', ['rustc', '--version'], rust).strip()
+    evidence['rustc_version'] = version
+    channel = re.search(r'channel = "([^"]+)"', (rust / 'rust-toolchain.toml').read_text())[1]
+    if version.split()[1] != channel:
+        raise RuntimeError('wrong Rust toolchain for the oracle')
+    if 'KPORT' in os.environ:
+        evidence['pin_commands'] = ['cat $KPORT/exact3-pin', 'cat $KPORT/compiler-pin']
     for path in [repo / 'shared.lsrk', *sorted((repo / 'render').glob('*.lsrk')),
                  *(repo / 'vendor/base' / (n+'.lsrk') for n in ('fields', 'number', 'text'))]:
         shutil.copyfile(path, work / path.name)
@@ -206,6 +225,41 @@ def mutate():
             source.write_text(body)
 
 
+def audit():
+    root = work / 'audit'
+    root.mkdir(exist_ok=True)
+    for name in ('shared', 'fields', 'number', 'text', 'cap', 'excerpt', 'diff',
+                 'cap_test', 'excerpt_test', 'diff_test'):
+        shutil.copyfile(work / (name+'.lsrk'), root / (name+'.lsrk'))
+    with (repo / 'mutation-survivors.tsv').open() as stream:
+        known = {tuple(row[:4]) for row in list(csv.reader(stream, delimiter='\t'))[1:] if row[4]}
+    seen = set()
+    for module in ('cap', 'excerpt', 'diff'):
+        path = work / (module+'-audit.tsv')
+        path.unlink(missing_ok=True)
+        command = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
+                   'exec "$LASER" test '+module+'_test.lsrk')
+        run(2, 'audit_'+module, ['kmutate', module+'.lsrk', '--root', '.', '--jobs', '2',
+            '--max', '40', '--seed', '1', '--timeout', '60', '--out', path, '--run', command],
+            cwd=root, audit=True)
+        entry = evidence['rungs']['2'][-1]
+        with path.open() as stream:
+            rows = list(csv.DictReader(stream, delimiter='\t'))
+        entry['seeded'] = len(rows)
+        entry['refused_count'] = sum(r['result']=='refused' for r in rows)
+        entry['timeouts'] = [r for r in rows if r['result']=='timeout']
+        entry['survivors'] = [r for r in rows if r['result']=='SURVIVED']
+        seen.update((r['file'],r['line'],r['was'],r['became']) for r in entry['survivors'])
+        if len(rows) != 40 or entry['refused_count']+len(entry['timeouts'])+len(entry['survivors']) != 40:
+            failures.append('incomplete mutation audit for '+module)
+        print(module, entry['refused_count'], 'refused,', len(entry['timeouts']), 'timeout,',
+              len(entry['survivors']), 'survived')
+    for fault in sorted(seen-known):
+        failures.append('unexplained survivor '+str(fault))
+    for fault in sorted(known-seen):
+        failures.append('stale survivor rationale '+str(fault))
+
+
 def wasm():
     order = ['shared', 'fields', 'text', 'number', 'excerpt', 'cap', 'diff']
     source = ''.join((work / (name+'.lsrk')).read_text() + '\n' for name in order)
@@ -309,6 +363,7 @@ def main():
         sweep()
     wasm()
     mutate()
+    audit()
     if not any(k.startswith("build_") for k in failures):
         integrate()
 
@@ -319,6 +374,8 @@ except Exception as error:
     failures.append(clean(str(error)))
     raise
 finally:
+    if compiler_pin() != evidence['compiler_pin']:
+        failures.append('compiler pin changed during check')
     if not bench:
         save()
     print('failures', failures)

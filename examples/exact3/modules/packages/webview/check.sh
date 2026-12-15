@@ -7,4 +7,5 @@ fi
 cd "$(dirname "$0")"
 export TMPDIR="$CARGO_TARGET_DIR/wv"
 mkdir -p "$TMPDIR"
+if [[ ${1:-} == survey ]]; then exec python3 -B oracle/survey.py; fi
 exec python3 -B oracle/run.py "$@"

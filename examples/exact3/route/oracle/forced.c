@@ -12,6 +12,26 @@
 #include <string.h>
 
 int main(void) {
+#ifdef PRIVATE_TESTS
+    bool ok;
+#define TEST(name) if (laser_test_route_##name(&ok) || !ok) return 4
+    TEST(crease);
+    TEST(latched_refusal);
+    TEST(unpublished);
+    TEST(observer);
+    TEST(json_depth);
+    TEST(bad_image);
+    TEST(short_location);
+    TEST(capacity);
+    TEST(value_guards);
+    TEST(location_store);
+    TEST(parse_refusals);
+    TEST(json_edges);
+    TEST(utf8_edges);
+    TEST(invalid_root);
+    TEST(owner_counter);
+    TEST(empty_columns);
+#endif
     const uint32_t cap = 1u << 21;
     uint8_t *src = malloc(cap), *dst = malloc(cap), *want = malloc(cap);
     uint32_t *words = calloc(4 * cap, sizeof(uint32_t));

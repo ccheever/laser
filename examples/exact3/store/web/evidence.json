@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "sources": [
     "vendor/api/utf8",
@@ -27,19 +27,23 @@
     "C/replay",
     "E/plan",
     "E/cut",
-    "E/table"
+    "E/table",
+    "F/segment",
+    "F/group",
+    "F/packet",
+    "F/chain"
   ],
-  "sha256": "78a168d88d908811468bd26f3fff263293891518cd8a6fcbb468abeeb66ea248",
+  "sha256": "68536d8c1c481c0e588ca513353b9456a72ea9b1d6d6082b7c47d2d428422c80",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=native64 --json",
       "$LASER build $LANE_ROOT/scratch/web/web.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/web --static-lib $LANE_ROOT/scratch/web/libweb.a"
     ],
-    "named_calls_checked": 1020,
-    "approved": 1340,
-    "residual": 1105,
-    "fully_discharged": 69,
-    "functions": 225
+    "named_calls_checked": 1186,
+    "approved": 1723,
+    "residual": 1391,
+    "fully_discharged": 76,
+    "functions": 276
   },
   "rung2": {
     "commands": [
@@ -209,22 +213,93 @@
       "$LASER test $LANE_ROOT/scratch/web/at_edge.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/across.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/leading.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/web/trailing.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/web/trailing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_header.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_short.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_zero.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_kind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/engine_size.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/engine_extra.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/engine_name.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/segment_epoch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/segment_number.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_tag.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_crc.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_logical.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_boundary.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_cover.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/group_barrier.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replica.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/before.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/empty_space.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/debt.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/copy_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/floor_pad.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/open_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/forget.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/after.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/reserved_bytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/reserved_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/reserved_extent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_tag.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_foreign.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_marker.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_verify.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_complement.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_host.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_reserved.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_truncate.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/packet_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/frame_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/host_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/read_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_session.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_kept.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_start.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_advance.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_cut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_seed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_segment.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_named.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_host_lookup.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_payload.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_disagree.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_copied.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_fallback.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_record.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_floor_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_evidence.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_read_cost.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_break.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_absent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/chain_project.lsrk --json"
     ],
     "suite_counts": {
       "arch": 1,
       "bounds": 1,
+      "chainerror": 3,
       "charge": 49,
       "corrupt": 3,
       "covers": 9,
       "crc": 84,
       "cut": 36,
+      "engine": 4,
       "entry": 15,
       "family": 12,
       "finish": 3,
+      "flatten": 1,
+      "floor": 2,
       "frame": 11,
+      "frozen": 8,
+      "group": 6,
+      "groupwork": 1,
       "header": 44,
       "heads": 24,
+      "host": 5,
       "identity": 4,
       "indices": 5,
       "initialize": 14,
@@ -233,11 +308,15 @@
       "level": 4,
       "limits": 2,
       "limits_default": 1,
+      "logfirst": 1,
       "loghead": 78,
+      "logview": 12,
       "manifest": 4,
       "matrix": 8,
       "meter": 1,
+      "mirror": 5,
       "order": 11,
+      "packet": 37,
       "pagerefusal": 6,
       "plan": 25,
       "prefix": 3,
@@ -245,24 +324,28 @@
       "readwork": 1,
       "recover": 118,
       "repair": 20,
+      "reservation": 14,
       "room": 1,
       "scan": 54,
       "search": 72,
+      "segment": 3,
+      "sessions": 3,
       "split": 8,
       "stretch": 5,
       "table": 5,
       "token": 1,
       "wide": 1,
       "window": 3,
+      "witness": 4,
       "words": 7
     },
-    "tests": 764,
+    "tests": 873,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "a456c71bfb33072ef2fdc4b009f2967f339ae702d4a34204be3ff5c35410ca08",
+    "vectors_sha256": "784a57b4cd0a84c63a7c5c1b25f9805172846cf548ac88173ba63f6e7493678a",
     "rejected": [
       {
         "name": "IEEE",
@@ -919,6 +1002,258 @@
       {
         "name": "trailing",
         "failed": 5
+      },
+      {
+        "name": "group_header",
+        "failed": 1
+      },
+      {
+        "name": "group_short",
+        "failed": 1
+      },
+      {
+        "name": "group_identity",
+        "failed": 4
+      },
+      {
+        "name": "group_zero",
+        "failed": 1
+      },
+      {
+        "name": "group_kind",
+        "failed": 6
+      },
+      {
+        "name": "engine_size",
+        "failed": 1
+      },
+      {
+        "name": "engine_extra",
+        "failed": 1
+      },
+      {
+        "name": "engine_name",
+        "failed": 2
+      },
+      {
+        "name": "segment_epoch",
+        "failed": 3
+      },
+      {
+        "name": "segment_number",
+        "failed": 3
+      },
+      {
+        "name": "group_tag",
+        "failed": 6
+      },
+      {
+        "name": "group_crc",
+        "failed": 6
+      },
+      {
+        "name": "group_logical",
+        "failed": 2
+      },
+      {
+        "name": "group_boundary",
+        "failed": 2
+      },
+      {
+        "name": "group_copy",
+        "failed": 3
+      },
+      {
+        "name": "group_cover",
+        "failed": 6
+      },
+      {
+        "name": "group_barrier",
+        "failed": 6
+      },
+      {
+        "name": "replica",
+        "failed": 5
+      },
+      {
+        "name": "before",
+        "failed": 1
+      },
+      {
+        "name": "empty_space",
+        "failed": 5
+      },
+      {
+        "name": "debt",
+        "failed": 1
+      },
+      {
+        "name": "copy_limit",
+        "failed": 1
+      },
+      {
+        "name": "floor_pad",
+        "failed": 2
+      },
+      {
+        "name": "open_floor",
+        "failed": 1
+      },
+      {
+        "name": "forget",
+        "failed": 1
+      },
+      {
+        "name": "after",
+        "failed": 1
+      },
+      {
+        "name": "reserved_bytes",
+        "failed": 10
+      },
+      {
+        "name": "reserved_copy",
+        "failed": 2
+      },
+      {
+        "name": "reserved_extent",
+        "failed": 4
+      },
+      {
+        "name": "packet_tag",
+        "failed": 26
+      },
+      {
+        "name": "packet_foreign",
+        "failed": 3
+      },
+      {
+        "name": "packet_marker",
+        "failed": 1
+      },
+      {
+        "name": "packet_verify",
+        "failed": 13
+      },
+      {
+        "name": "packet_length",
+        "failed": 7
+      },
+      {
+        "name": "packet_complement",
+        "failed": 7
+      },
+      {
+        "name": "packet_host",
+        "failed": 1
+      },
+      {
+        "name": "packet_reserved",
+        "failed": 2
+      },
+      {
+        "name": "packet_truncate",
+        "failed": 5
+      },
+      {
+        "name": "packet_work",
+        "failed": 26
+      },
+      {
+        "name": "frame_work",
+        "failed": 1
+      },
+      {
+        "name": "host_work",
+        "failed": 1
+      },
+      {
+        "name": "read_work",
+        "failed": 1
+      },
+      {
+        "name": "chain_session",
+        "failed": 2
+      },
+      {
+        "name": "chain_kept",
+        "failed": 2
+      },
+      {
+        "name": "chain_start",
+        "failed": 3
+      },
+      {
+        "name": "chain_advance",
+        "failed": 3
+      },
+      {
+        "name": "chain_cut",
+        "failed": 1
+      },
+      {
+        "name": "chain_seed",
+        "failed": 1
+      },
+      {
+        "name": "chain_segment",
+        "failed": 6
+      },
+      {
+        "name": "chain_named",
+        "failed": 6
+      },
+      {
+        "name": "chain_host_lookup",
+        "failed": 7
+      },
+      {
+        "name": "chain_payload",
+        "failed": 1
+      },
+      {
+        "name": "chain_disagree",
+        "failed": 1
+      },
+      {
+        "name": "chain_copied",
+        "failed": 1
+      },
+      {
+        "name": "chain_fallback",
+        "failed": 1
+      },
+      {
+        "name": "chain_record",
+        "failed": 3
+      },
+      {
+        "name": "chain_floor",
+        "failed": 2
+      },
+      {
+        "name": "chain_floor_copy",
+        "failed": 1
+      },
+      {
+        "name": "chain_evidence",
+        "failed": 1
+      },
+      {
+        "name": "chain_read_cost",
+        "failed": 4
+      },
+      {
+        "name": "chain_break",
+        "failed": 1
+      },
+      {
+        "name": "chain_absent",
+        "failed": 1
+      },
+      {
+        "name": "chain_project",
+        "failed": 1
       }
     ]
   },
@@ -928,11 +1263,11 @@
       "$LASER build $LANE_ROOT/scratch/web/replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $LANE_ROOT/scratch/web/web.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/web/web.wasm"
     ],
-    "approved": 1340,
-    "residual": 1105,
-    "fully_discharged": 69,
-    "functions": 225,
-    "passed": 764
+    "approved": 1723,
+    "residual": 1391,
+    "fully_discharged": 76,
+    "functions": 276,
+    "passed": 873
   },
   "rung3": {
     "commands": [
@@ -941,7 +1276,7 @@
     "passed": 456,
     "workspace": "$LANE_ROOT/scratch/web/overlay",
     "adapter": "oracle/adapter",
-    "scope": "Part planning, cutting, page codecs and search, families, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.",
+    "scope": "Native group framing, copies, settlement, packet and chain replay, part planning, cutting, page codecs and search, families, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.",
     "targets": {
       "store": {
         "passed": 347,

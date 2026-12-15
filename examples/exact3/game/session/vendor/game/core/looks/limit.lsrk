@@ -1,0 +1,126 @@
+// Preorder, three words per node: Data kind, cap/array length/variant tag,
+// exclusive subtree end. Variant nodes use tag 17. On refusal the node
+// offset identifies the named field in the declaration, including parents.
+record GcPublishPublicationRefusal:
+	node: u32
+	actual: u32
+	limit: u32
+	unit_code: u32
+
+fn gc_looks_limit_width(kind: u32) -> u32:
+	if kind==0 or kind==1 or kind==5: return 1
+	if kind==2 or kind==6: return 2
+	if kind==3 or kind==7 or kind==9: return 4
+	return 8
+
+fn gc_looks_variant(schema: Slice[u32], start, stop, tag: u32) -> u32:
+	facets fuel
+	var at=start
+	while at<stop:
+		if stop-at<3 or schema[at]!=17: return stop
+		let next=schema[at+2]
+		if next<=at or next>stop: return stop
+		if schema[at+1]==tag: return at
+		at=next
+	return stop
+
+fn gc_looks_limit_leaf(bytes: Slice[u8], pos, kind: u32) -> u32:
+	let size=gc_looks_limit_width(kind)
+	if pos>bytes.len or size>bytes.len-pos: return 2
+	if kind==0 and bytes[pos]>1: return 2
+	if kind==4 or kind==8:
+		let lo=as_u64(bytes.read_u32_le(pos))
+		let hi=as_u64(bytes.read_u32_le(pos+4))
+		var magnitude=(hi<<32)|lo
+		if kind==8 and hi>=2147483648: magnitude=0-%magnitude
+		if magnitude>9007199254740991: return 3
+	return 4
+
+// Frames remember the parent resume point, first child, end and repeat
+// count. Each descent has a strictly smaller subtree. The caller supplies
+// scratch for nesting, including variants. Unit 4 means success and 5
+// means a bad declaration or insufficient scratch.
+@export_abi
+pub fn gc_publish_limit(schema: Slice[u32], bytes: Slice[u8], edit stack: Slice[u32]) -> GcPublishPublicationRefusal:
+	facets fuel
+	var r=GcPublishPublicationRefusal(node: 0, actual: 0, limit: 0, unit_code: 5)
+	if schema.len<3 or schema[2]!=schema.len: return r
+	var node: u32=0
+	var end=schema.len
+	var sp: u32=0
+	var pos: u32=0
+	while true:
+		if node==end:
+			if sp==0: break
+			let base=sp-4
+			if stack[base+3]>1:
+				stack[base+3]=stack[base+3]-1
+				node=stack[base+1]
+			else:
+				node=stack[base]
+				end=stack[base+2]
+				sp=base
+			continue
+		r.node=node
+		r.unit_code=5
+		if node>end or end-node<3: return r
+		let kind=schema[node]
+		let next=schema[node+2]
+		if next<node+3 or next>end or kind>17: return r
+		if kind<=10:
+			r.unit_code=gc_looks_limit_leaf(bytes:, pos:, kind:)
+			if r.unit_code!=4: return r
+			pos=pos+gc_looks_limit_width(kind)
+			node=next
+			continue
+		var first=node+3
+		var stop=next
+		var times: u32=1
+		r.unit_code=2
+		if kind==11 or kind==12 or kind==16:
+			if bytes.len-pos<4: return r
+			let word=bytes.read_u32_le(pos)
+			pos=pos+4
+			if kind==16:
+				first=gc_looks_variant(schema:, start: first, stop:, tag: word)
+				if first==stop: return r
+				stop=schema[first+2]
+				first=first+3
+			else:
+				var cap=schema[node+1]
+				if cap==4294967295:
+					cap=256
+					if kind==11: cap=4096
+				if word>cap:
+					r.actual=word
+					r.limit=cap
+					r.unit_code=kind-11
+					return r
+				if kind==11:
+					if word>bytes.len-pos: return r
+					pos=pos+word
+					node=next
+					continue
+				times=word
+		if kind==13: times=schema[node+1]
+		if kind==14:
+			if pos>=bytes.len or bytes[pos]>1: return r
+			times=as_u32(bytes[pos])
+			pos=pos+1
+		r.unit_code=5
+		if first>stop: return r
+		if times==0 or first==stop:
+			node=next
+			continue
+		if stack.len-sp<4: return r
+		stack[sp]=next
+		stack[sp+1]=first
+		stack[sp+2]=end
+		stack[sp+3]=times
+		sp=sp+4
+		end=stop
+		node=first
+	r.node=0
+	r.unit_code=4
+	if pos!=bytes.len: r.unit_code=2
+	return r

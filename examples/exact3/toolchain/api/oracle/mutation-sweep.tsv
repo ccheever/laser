@@ -1,0 +1,423 @@
+file	line	was	became	initial	after_tests	witness
+android_sdk.lsrk	5	s.at(a)==5	true	SURVIVED	refused	failed test_tc_host_and_request
+android_sdk.lsrk	6	!=	==	refused	refused	-
+android_sdk.lsrk	8	j<s.at(a+1)	false	SURVIVED	refused	failed test_tc_host_and_request
+android_sdk.lsrk	8	<	<=	refused	refused	-
+android_sdk.lsrk	11	true	false	refused	refused	-
+android_sdk.lsrk	15	<	<=	refused	refused	-
+android_sdk.lsrk	16	>	>=	SURVIVED	refused	failed test_tc_host_edges
+android_sdk.lsrk	28	j!=a+5	false	refused	refused	-
+android_sdk.lsrk	55	not tc_path(s:, a: home)	false	SURVIVED	refused	failed test_tc_host_and_request
+android_sdk.lsrk	55	not	(removed)	refused	refused	-
+android_sdk.lsrk	58	sdk==0	true	refused	refused	-
+android_sdk.lsrk	59	s.at(sdk+2)>0	false	refused	refused	-
+android_sdk.lsrk	65	windows and local==0	true	refused	refused	-
+android_sdk.lsrk	69	s.at(base)==1	false	SURVIVED	refused	failed test_tc_host_edges
+android_sdk.lsrk	70	s.at(base)==6	true	refused	refused	-
+android_sdk.lsrk	71	!=	==	refused	refused	-
+android_sdk.lsrk	76	or	and	SURVIVED	refused	failed test_tc_host_edges
+android_sdk.lsrk	81	windows and s.at(local+2)==0	false	SURVIVED	refused	failed test_tc_host_edges
+android_sdk.lsrk	93	not	(removed)	refused	refused	-
+android_sdk.lsrk	97	and	or	refused	refused	-
+android_sdk.lsrk	97	==	!=	refused	refused	-
+android_sdk.lsrk	97	part.end==0 or (pos==8 and part.value<tc_TARGET_SDK)	true	refused	refused	-
+android_sdk.lsrk	98	==	!=	refused	refused	-
+android_sdk.lsrk	108	<	<=	SURVIVED	equivalent	-
+android_sdk.lsrk	111	i<s.at(a+2)	false	refused	refused	-
+android_sdk.lsrk	119	!=	==	refused	refused	-
+android_sdk.lsrk	125	rows==0 and exact==0	true	refused	refused	-
+android_sdk.lsrk	125	==	!=	refused	refused	-
+android_sdk.lsrk	126	rows==0 and allow and not tc_yes(s:, a: exact)	true	refused	refused	-
+android_sdk.lsrk	126	not	(removed)	refused	refused	-
+android_sdk.lsrk	135	s.at(name)!=5	true	refused	refused	-
+android_sdk.lsrk	136	tc_yes(s:, a: file) and tc_eq(s:, a: name, t: b"android-36")	false	refused	refused	-
+android_sdk.lsrk	136	true	false	refused	refused	-
+android_sdk.lsrk	137	allow and tc_platform(s:, a: name)	true	refused	refused	-
+android_sdk.lsrk	143	and	or	refused	refused	-
+android_sdk.lsrk	143	tc_yes(s:, a: file) and (best==0 or tc_newer(s:, a: name, b: best))	false	refused	refused	-
+android_sdk.lsrk	143	tc_yes(s:, a: file) and (best==0 or tc_newer(s:, a: name, b: best))	true	refused	refused	-
+android_sdk.lsrk	148	==	!=	refused	refused	-
+android_sdk.lsrk	152	!=	==	SURVIVED	refused	failed test_tc_host_edges
+android_sdk.lsrk	155	pinned	true	refused	refused	-
+cohort.lsrk	3	!=	==	refused	refused	-
+cohort.lsrk	7	j<s.at(rows+1)	false	refused	refused	-
+cohort.lsrk	10	tc_same(s:, a: commit, b: selector) or tc_same(s:, a: ver, b: selector)	true	refused	refused	-
+cohort.lsrk	10	or	and	refused	refused	-
+cohort.lsrk	12	>=	>	refused	refused	-
+cohort.lsrk	12	tc_num(s:, a: seq)>=max_sequence	false	refused	refused	-
+cohort.lsrk	12	tc_num(s:, a: seq)>=max_sequence	true	SURVIVED	refused	difference 349
+cohort.lsrk	16	best==0	false	refused	refused	-
+cohort.lsrk	20	true	false	refused	refused	-
+cohort.lsrk	22	not	(removed)	refused	refused	-
+cohort.lsrk	22	not allow and tc_eq(s:, a: status, t: b"withdrawn")	true	refused	refused	-
+cohort.lsrk	22	and	or	refused	refused	-
+cohort.lsrk	22	not allow and tc_eq(s:, a: status, t: b"withdrawn")	false	refused	refused	-
+cohort.lsrk	28	true	false	refused	refused	-
+cohort.lsrk	33	!=	==	refused	refused	-
+cohort.lsrk	33	false	true	refused	refused	-
+cohort.lsrk	33	s.at(a+2)!=64	false	refused	refused	-
+cohort.lsrk	34	<	<=	refused	refused	-
+cohort.lsrk	36	or	and	refused	refused	-
+cohort.lsrk	36	<	<=	refused	refused	-
+cohort.lsrk	36	(b<48 or b>57) and (b<97 or b>102)	false	refused	refused	-
+cohort.lsrk	36	false	true	refused	refused	-
+cohort.lsrk	42	<	<=	timeout	timeout	vector 268
+cohort.lsrk	42	j<s.at(a+1)	false	refused	refused	-
+cohort.lsrk	43	tc_same(s:, a: j, b: key)	true	refused	refused	-
+cohort.lsrk	45	false	true	refused	refused	-
+cohort.lsrk	49	not	(removed)	refused	refused	-
+cohort.lsrk	49	false	true	SURVIVED	refused	failed test_tc_host_and_request
+cohort.lsrk	49	not tc_strings(s:, a: candidate)	false	SURVIVED	refused	failed test_tc_host_and_request
+cohort.lsrk	49	not tc_strings(s:, a: candidate)	true	refused	refused	-
+cohort.lsrk	50	s.at(rows+2)==0	false	refused	refused	-
+cohort.lsrk	53	j<s.at(rows+1)	false	refused	refused	-
+cohort.lsrk	53	<	<=	refused	refused	-
+cohort.lsrk	57	not	(removed)	refused	refused	-
+cohort.lsrk	64	true	false	refused	refused	-
+cohort.lsrk	66	<	<=	refused	refused	-
+cohort.lsrk	67	not tc_member(s:, a: linked, key: k)	false	refused	refused	-
+cohort.lsrk	67	not tc_member(s:, a: linked, key: k)	true	refused	refused	-
+cohort.lsrk	76	j!=rows+5	true	refused	refused	-
+cohort.lsrk	76	!=	==	refused	refused	-
+core.lsrk	10	tc_lower(s.at(a+5+i))!=as_u32(t.at(i))	false	refused	refused	-
+core.lsrk	21	lower	true	SURVIVED	refused	difference 355
+core.lsrk	28	b>=240	true	refused	refused	-
+core.lsrk	35	or	and	refused	refused	-
+core.lsrk	35	or	and	refused	refused	-
+core.lsrk	35	b==34 or b==92 or b==0 or b==9 or b==10 or b==13	true	refused	refused	-
+core.lsrk	37	b==0	true	refused	refused	-
+core.lsrk	40	==	!=	refused	refused	-
+core.lsrk	43	<	<=	SURVIVED	refused	difference 355
+core.lsrk	43	==	!=	refused	refused	-
+core.lsrk	69	==	!=	refused	refused	-
+core.lsrk	74	==	!=	refused	refused	-
+core.lsrk	79	why==3	true	refused	refused	-
+core.lsrk	79	==	!=	refused	refused	-
+core.lsrk	83	why==4	false	refused	refused	-
+core.lsrk	87	why==5	false	refused	refused	-
+core.lsrk	92	==	!=	refused	refused	-
+core.lsrk	94	==	!=	refused	refused	-
+core.lsrk	96	==	!=	refused	refused	-
+core.lsrk	102	why<=2	false	refused	refused	-
+core.lsrk	102	why<=2	true	refused	refused	-
+core.lsrk	103	why==3	true	refused	refused	-
+core.lsrk	104	why==4	true	refused	refused	-
+core.lsrk	105	==	!=	refused	refused	-
+core.lsrk	109	code==0	true	SURVIVED	refused	difference 360
+core.lsrk	114	why==1	true	refused	refused	-
+core.lsrk	116	==	!=	refused	refused	-
+core.lsrk	116	and	or	refused	refused	-
+core.lsrk	131	==	!=	refused	refused	-
+core.lsrk	131	or	and	refused	refused	-
+core.lsrk	131	==	!=	refused	refused	-
+core.lsrk	150	==	!=	refused	refused	-
+core.lsrk	150	c==0 or c==1 or c==4 or c==10	true	refused	refused	-
+core.lsrk	150	==	!=	refused	refused	-
+core.lsrk	151	==	!=	refused	refused	-
+core.lsrk	151	or	and	refused	refused	-
+core.lsrk	154	c==8	true	refused	refused	-
+core.lsrk	164	>=	>	refused	refused	-
+core.lsrk	166	not check_host	false	refused	refused	-
+core.lsrk	167	and	or	refused	refused	-
+json.lsrk	26	pos>s.at(a+2) or t.len>s.at(a+2)-pos	true	refused	refused	-
+json.lsrk	28	false	true	refused	refused	-
+json.lsrk	53	tc_eq(s:, a: j, t: key)	true	refused	refused	-
+json.lsrk	61	<	<=	refused	refused	-
+json.lsrk	65	l<r	true	refused	refused	-
+json.lsrk	74	n!=s.at(b+1)-b	true	refused	refused	-
+json.lsrk	74	false	true	refused	refused	-
+json.lsrk	77	<	<=	refused	refused	-
+json.lsrk	78	or	and	SURVIVED	refused	failed test_tc_nested_types
+json.lsrk	118	==	!=	refused	refused	-
+json.lsrk	131	b>=48 and b<=57	true	refused	refused	-
+json.lsrk	134	>	>=	refused	refused	-
+json.lsrk	152	i==t.len	false	SURVIVED	refused	failed test_tc_parser_edges
+json.lsrk	157	e==92	true	refused	refused	-
+json.lsrk	171	low<56320 or low>57343	true	refused	refused	-
+json.lsrk	171	>	>=	SURVIVED	refused	failed test_tc_parser_edges
+json.lsrk	174	s.len-j<4	false	SURVIVED	refused	failed test_tc_parser_edges
+json.lsrk	186	v>=128 and v<2048	false	refused	refused	-
+json.lsrk	191	and	or	refused	refused	-
+json.lsrk	191	!=	==	refused	refused	-
+json.lsrk	191	!=	==	refused	refused	-
+json.lsrk	208	>	>=	refused	refused	-
+json.lsrk	208	<	<=	refused	refused	-
+json.lsrk	208	or	and	refused	refused	-
+json.lsrk	216	i>=t.len	true	refused	refused	-
+json.lsrk	220	==	!=	refused	refused	-
+json.lsrk	237	s.len<10	true	refused	refused	-
+json.lsrk	247	==	!=	refused	refused	-
+json.lsrk	253	==	!=	refused	refused	-
+json.lsrk	254	and	or	refused	refused	-
+json.lsrk	254	==	!=	refused	refused	-
+json.lsrk	265	true	false	refused	refused	-
+json.lsrk	269	obj and not odd and c!=34	true	refused	refused	-
+json.lsrk	269	and	or	refused	refused	-
+json.lsrk	277	c==123 or c==91	false	refused	refused	-
+json.lsrk	285	c==34	true	refused	refused	-
+json.lsrk	288	<	<=	SURVIVED	refused	failed test_tc_parser_edges
+json.lsrk	289	==	!=	refused	refused	-
+json.lsrk	301	c!=34 and c!=110 and c!=102 and c!=116	true	refused	refused	-
+json.lsrk	314	not	(removed)	refused	refused	-
+names.lsrk	7	i==4	false	refused	refused	-
+names.lsrk	8	==	!=	refused	refused	-
+names.lsrk	9	i==6	true	refused	refused	-
+names.lsrk	21	tc_eq(s:, a: a, t: b"aarch64-linux-android")	false	refused	refused	-
+names.lsrk	28	i==1	false	refused	refused	-
+names.lsrk	33	i==6	true	refused	refused	-
+names.lsrk	34	i==7	false	refused	refused	-
+names.lsrk	38	==	!=	refused	refused	-
+names.lsrk	53	tc_eq(s:, a: a, t: b"ManagedRust")	false	SURVIVED	refused	failed test_tc_exact_spans
+names.lsrk	64	==	!=	SURVIVED	refused	difference 366
+names.lsrk	65	i==6	true	SURVIVED	refused	difference 368
+names.lsrk	65	i==6	false	SURVIVED	refused	difference 367
+names.lsrk	69	==	!=	SURVIVED	refused	difference 371
+names.lsrk	69	i==10	true	SURVIVED	refused	difference 372
+names.lsrk	70	==	!=	SURVIVED	refused	difference 372
+names.lsrk	76	tc_eq(s:, a: a, t: b"javascript")	true	refused	refused	-
+names.lsrk	76	tc_eq(s:, a: a, t: b"javascript")	false	refused	refused	-
+names.lsrk	93	i==2	false	SURVIVED	refused	failed test_tc_private_shapes
+names.lsrk	94	i==3	true	SURVIVED	refused	failed test_tc_private_shapes
+names.lsrk	105	tc_eq(s:, a: a, t: b"WebBake")	true	SURVIVED	refused	failed test_tc_private_shapes
+names.lsrk	106	tc_eq(s:, a: a, t: b"Browser")	true	SURVIVED	refused	failed test_tc_private_shapes
+names.lsrk	107	tc_eq(s:, a: a, t: b"IosDeviceStamp")	true	SURVIVED	refused	failed test_tc_private_shapes
+names.lsrk	108	tc_eq(s:, a: a, t: b"IosSimStamp")	false	SURVIVED	refused	failed test_tc_private_shapes
+names.lsrk	114	==	!=	refused	refused	-
+names.lsrk	119	tc_eq(s:, a: a, t: b"active")	true	SURVIVED	refused	difference 307
+names.lsrk	126	==	!=	refused	refused	-
+names.lsrk	127	i==2	false	refused	refused	-
+names.lsrk	137	tc_eq(s:, a: a, t: b"app-drop")	true	SURVIVED	refused	difference 381
+names.lsrk	143	i==0	false	SURVIVED	refused	difference 389
+names.lsrk	147	i==4	true	SURVIVED	refused	failed test_tc_platform_end
+names.lsrk	153	tc_eq(s:, a: a, t: b"ios")	false	refused	refused	-
+names.lsrk	154	tc_eq(s:, a: a, t: b"android")	true	refused	refused	-
+names.lsrk	154	tc_eq(s:, a: a, t: b"android")	false	refused	refused	-
+names.lsrk	161	i==0	false	refused	refused	-
+names.lsrk	164	i==3	true	refused	refused	-
+names.lsrk	170	tc_eq(s:, a: a, t: b"local-no-platform-sdk")	true	SURVIVED	refused	difference 308
+names.lsrk	170	tc_eq(s:, a: a, t: b"local-no-platform-sdk")	false	SURVIVED	refused	difference 383
+names.lsrk	174	tc_eq(s:, a: a, t: b"remote-prebuilt-ios-host")	true	SURVIVED	refused	difference 388
+names.lsrk	179	==	!=	SURVIVED	refused	difference 309
+names.lsrk	186	tc_eq(s:, a: a, t: b"experimental")	true	SURVIVED	refused	difference 397
+release.lsrk	4	tc_fold(s:, a:, t: b"app-store") or tc_fold(s:, a:, t: b"appstore") or tc_fold(s:, a:, t: b"app store")	false	refused	refused	-
+release.lsrk	4	tc_fold(s:, a:, t: b"app-store") or tc_fold(s:, a:, t: b"appstore") or tc_fold(s:, a:, t: b"app store")	true	refused	refused	-
+release.lsrk	8	tc_fold(s:, a:, t: b"direct")	true	refused	refused	-
+release.lsrk	9	id==5	true	refused	refused	-
+release.lsrk	21	>=	>	refused	refused	-
+release.lsrk	23	ios	false	refused	refused	-
+release.lsrk	30	false	true	SURVIVED	refused	failed test_tc_host_and_request
+release.lsrk	30	t>=5	false	SURVIVED	refused	failed test_tc_host_and_request
+release.lsrk	31	t==1	true	refused	refused	-
+release.lsrk	32	and	or	refused	refused	-
+release.lsrk	32	and	or	refused	refused	-
+release.lsrk	32	or	and	refused	refused	-
+release.lsrk	35	and	or	refused	refused	-
+release.lsrk	35	==	!=	refused	refused	-
+release.lsrk	38	not	(removed)	refused	refused	-
+release.lsrk	39	==	!=	refused	refused	-
+release.lsrk	39	h==2	false	refused	refused	-
+release.lsrk	42	t==2	true	refused	refused	-
+release.lsrk	43	not tc_yes(s:, a: sdk)	false	refused	refused	-
+release.lsrk	43	not	(removed)	refused	refused	-
+release.lsrk	45	t==3	true	refused	refused	-
+release.lsrk	45	t==3	false	refused	refused	-
+release.lsrk	46	not	(removed)	refused	refused	-
+release.lsrk	46	h!=2 or not tc_yes(s:, a: xcode)	true	refused	refused	-
+release.lsrk	46	h!=2 or not tc_yes(s:, a: xcode)	false	refused	refused	-
+release.lsrk	46	or	and	refused	refused	-
+release.lsrk	48	t==4 and h!=3	false	refused	refused	-
+release.lsrk	48	and	or	refused	refused	-
+release.lsrk	56	not	(removed)	refused	refused	-
+release.lsrk	58	false	true	refused	refused	-
+release.lsrk	61	tc_match(s:, a: j, pos: 0, t: b"storage.") or tc_match(s:, a: j, pos: 0, t: b"fs.")	true	refused	refused	-
+release.lsrk	61	true	false	refused	refused	-
+release.lsrk	61	tc_match(s:, a: j, pos: 0, t: b"storage.") or tc_match(s:, a: j, pos: 0, t: b"fs.")	false	refused	refused	-
+release.lsrk	62	or	and	refused	refused	-
+release.lsrk	70	==	!=	refused	refused	-
+release.lsrk	70	==	!=	refused	refused	-
+release.lsrk	70	(i==0 and file) or (i==1 and defaults)	true	refused	refused	-
+release.lsrk	70	and	or	refused	refused	-
+release.lsrk	72	i==0	true	refused	refused	-
+release.lsrk	77	i==0	false	refused	refused	-
+schema.lsrk	25	==	!=	refused	refused	-
+schema.lsrk	47	s.at(a)!=7	false	SURVIVED	refused	failed test_tc_host_and_request
+schema.lsrk	63	not (s.at(f2)==2 or s.at(f2)==3)	false	SURVIVED	refused	difference 398
+schema.lsrk	135	not (tc_uint(s:, a: f1, limit: ~as_u64(0)))	true	refused	refused	-
+schema.lsrk	140	not (s.at(f2)==5)	false	SURVIVED	refused	difference 406
+schema.lsrk	145	not (s.at(f3)==5)	false	SURVIVED	refused	difference 407
+schema.lsrk	150	not (s.at(f4)==5)	true	refused	refused	-
+schema.lsrk	153	f5==1	false	SURVIVED	equivalent	-
+schema.lsrk	178	==	!=	refused	refused	-
+schema.lsrk	190	!=	==	SURVIVED	refused	failed test_tc_private_shapes
+schema.lsrk	217	s.at(a)!=7	true	SURVIVED	refused	failed test_tc_private_shapes
+schema.lsrk	237	not (s.at(f3)==5)	false	SURVIVED	refused	failed test_tc_host_and_request
+schema.lsrk	249	not	(removed)	refused	refused	-
+schema.lsrk	249	==	!=	refused	refused	-
+schema.lsrk	252	false	true	SURVIVED	refused	failed test_tc_duplicate_fields
+schema.lsrk	259	not (tc_uint(s:, a: f2, limit: ~as_u64(0)))	false	SURVIVED	refused	failed test_tc_host_and_request
+schema.lsrk	259	false	true	SURVIVED	refused	failed test_tc_host_and_request
+schema.lsrk	322	false	true	SURVIVED	refused	failed test_tc_duplicate_fields
+schema.lsrk	358	s.at(a)!=7	false	SURVIVED	refused	failed test_tc_host_and_request
+schema.lsrk	358	s.at(a)!=7	true	refused	refused	-
+schema.lsrk	373	false	true	SURVIVED	refused	difference 399
+schema.lsrk	389	not (s.at(f5)==5)	false	SURVIVED	refused	difference 400
+schema.lsrk	394	not (s.at(f6)==5)	true	refused	refused	-
+schema.lsrk	421	==	!=	refused	refused	-
+schema.lsrk	443	f1==1	false	SURVIVED	equivalent	-
+schema.lsrk	460	f0==1	true	refused	refused	-
+schema.lsrk	484	false	true	SURVIVED	refused	difference 401
+schema.lsrk	516	f3==1	false	SURVIVED	equivalent	-
+schema.lsrk	543	f3==1	false	SURVIVED	equivalent	-
+schema.lsrk	575	false	true	SURVIVED	refused	failed test_tc_duplicate_fields
+schema.lsrk	582	not (tc_uint(s:, a: f4, limit: 255))	true	SURVIVED	refused	failed test_tc_private_shapes
+schema.lsrk	594	!=	==	SURVIVED	refused	difference 403
+schema.lsrk	599	==	!=	SURVIVED	refused	difference 403
+schema.lsrk	631	f0==1	false	SURVIVED	equivalent	-
+schema.lsrk	631	==	!=	SURVIVED	refused	difference 402
+schema.lsrk	676	not tc_CatalogReleasePin_wire(edit d:, edit w:, s:, a: itema)	false	SURVIVED	refused	failed test_tc_host_and_request
+schema.lsrk	704	tc_eq(s:, a: ty, t: b"CatalogReleaseStatus")	false	refused	refused	-
+schema.lsrk	705	not (tc_CatalogReleaseStatus_id(s:, a: a)<2)	true	refused	refused	-
+schema.lsrk	716	tc_eq(s:, a: ty, t: b"HostBuildMode")	false	refused	refused	-
+schema.lsrk	735	tc_eq(s:, a: ty, t: b"CatalogPartPin")	false	refused	refused	-
+toolchain.lsrk	8	tc_eq(s:, a: op, t: b"sdk_version")	false	refused	refused	-
+toolchain.lsrk	12	tc_eq(s:, a: op, t: b"profile-at")	true	refused	refused	-
+toolchain.lsrk	15	tc_eq(s:, a: op, t: b"inventory")	false	refused	refused	-
+toolchain.lsrk	15	tc_eq(s:, a: op, t: b"inventory")	true	refused	refused	-
+toolchain.lsrk	16	tc_eq(s:, a: op, t: b"policy")	true	refused	refused	-
+toolchain.lsrk	16	tc_eq(s:, a: op, t: b"policy")	false	refused	refused	-
+toolchain.lsrk	17	tc_eq(s:, a: op, t: b"privacy")	false	refused	refused	-
+toolchain.lsrk	18	tc_eq(s:, a: op, t: b"profile")	true	refused	refused	-
+toolchain.lsrk	19	tc_eq(s:, a: op, t: b"root")	false	refused	refused	-
+toolchain.lsrk	19	tc_eq(s:, a: op, t: b"root")	true	refused	refused	-
+toolchain.lsrk	20	tc_eq(s:, a: op, t: b"jar")	false	refused	refused	-
+toolchain.lsrk	22	tc_eq(s:, a: op, t: b"native")	false	refused	refused	-
+toolchain.lsrk	22	tc_eq(s:, a: op, t: b"native")	true	refused	refused	-
+toolchain.lsrk	25	or	and	refused	refused	-
+toolchain.lsrk	25	and	or	SURVIVED	refused	failed test_tc_host_edges
+toolchain.lsrk	26	tc_eq(s:, a: os, t: b"linux") and tc_eq(s:, a: arch, t: b"aarch64")	true	SURVIVED	refused	failed test_tc_host_edges
+toolchain.lsrk	26	and	or	SURVIVED	refused	failed test_tc_host_edges
+toolchain.lsrk	28	tc_eq(s:, a: os, t: b"windows") and tc_eq(s:, a: arch, t: b"x86_64")	true	SURVIVED	refused	failed test_tc_host_edges
+toolchain.lsrk	28	and	or	SURVIVED	refused	failed test_tc_host_edges
+toolchain.lsrk	29	true	false	SURVIVED	refused	failed test_tc_host_edges
+toolchain.lsrk	34	tc_eq(s:, a: op, t: b"target") or tc_eq(s:, a: op, t: b"artifact")	true	refused	refused	-
+toolchain.lsrk	34	tc_eq(s:, a: op, t: b"target") or tc_eq(s:, a: op, t: b"artifact")	false	refused	refused	-
+toolchain.lsrk	36	t>=8 or (t>=4 and tc_eq(s:, a: op, t: b"target"))	false	refused	refused	-
+toolchain.lsrk	36	>=	>	refused	refused	-
+toolchain.lsrk	36	and	or	refused	refused	-
+toolchain.lsrk	36	>=	>	refused	refused	-
+toolchain.lsrk	39	tc_eq(s:, a: op, t: b"accepts") or tc_eq(s:, a: op, t: b"pack")	true	refused	refused	-
+toolchain.lsrk	39	tc_eq(s:, a: op, t: b"accepts") or tc_eq(s:, a: op, t: b"pack")	false	refused	refused	-
+toolchain.lsrk	42	tc_eq(s:, a: op, t: b"ota")	true	refused	refused	-
+toolchain.lsrk	43	not tc_Cohorts_wire(edit d:, edit w:, s:, a: rows)	true	refused	refused	-
+toolchain.lsrk	43	false	true	SURVIVED	refused	failed test_tc_host_and_request
+toolchain.lsrk	43	not	(removed)	refused	refused	-
+toolchain.lsrk	43	not tc_Cohorts_wire(edit d:, edit w:, s:, a: rows)	false	SURVIVED	refused	failed test_tc_host_and_request
+toolchain.lsrk	47	false	true	SURVIVED	refused	failed test_tc_host_and_request
+toolchain.lsrk	55	root==0	false	SURVIVED	refused	failed test_tc_nested_types
+toolchain.lsrk	56	root==1	false	refused	refused	-
+toolchain.lsrk	56	root==1	true	refused	refused	-
+toolchain.lsrk	57	false	true	refused	refused	-
+toolchain.lsrk	58	not tc_dispatch(edit d:, edit w:, s:, a: root)	true	refused	refused	-
+toolchain.lsrk	58	not tc_dispatch(edit d:, edit w:, s:, a: root)	false	refused	refused	-
+unicode.lsrk	5	0	1	SURVIVED	refused	failed test_tc_exact_spans
+unicode.lsrk	6	4	3	refused	refused	-
+unicode.lsrk	6	4	5	refused	refused	-
+unicode.lsrk	7	<	<=	timeout	timeout	test_tc_exact_spans
+unicode.lsrk	7	lo<hi	false	refused	refused	-
+unicode.lsrk	8	+	-	refused	refused	-
+unicode.lsrk	8	2	1	refused	refused	-
+unicode.lsrk	8	2	3	timeout	timeout	vector 290
+unicode.lsrk	9	data.read_u32_le(mid*4)<=cp	false	refused	refused	-
+unicode.lsrk	9	data.read_u32_le(mid*4)<=cp	true	refused	refused	-
+unicode.lsrk	9	<=	<	SURVIVED	refused	difference 356
+unicode.lsrk	9	4	5	refused	refused	-
+unicode.lsrk	9	4	3	refused	refused	-
+unicode.lsrk	10	+	-	timeout	timeout	vector 290
+unicode.lsrk	10	1	0	timeout	timeout	vector 290
+unicode.lsrk	10	1	2	refused	refused	-
+unicode.lsrk	13	==	!=	refused	refused	-
+unicode.lsrk	13	&	|	refused	refused	-
+unicode.lsrk	13	1	2	refused	refused	-
+unicode.lsrk	13	1	2	refused	refused	-
+unicode.lsrk	13	1	0	refused	refused	-
+unicode.lsrk	13	1	0	refused	refused	-
+update.lsrk	7	and	or	refused	refused	-
+update.lsrk	10	<	<=	SURVIVED	refused	failed test_tc_exact_spans
+update.lsrk	12	b<48 or b>57	false	refused	refused	-
+update.lsrk	12	b<48 or b>57	true	refused	refused	-
+update.lsrk	12	or	and	refused	refused	-
+update.lsrk	12	>	>=	refused	refused	-
+update.lsrk	24	part.end==0	true	refused	refused	-
+update.lsrk	24	part.end==0	false	SURVIVED	refused	difference 408
+update.lsrk	24	false	true	refused	refused	-
+update.lsrk	28	false	true	refused	refused	-
+update.lsrk	43	l.at(i)<r.at(i)	false	SURVIVED	refused	failed test_tc_host_and_request
+update.lsrk	48	b==s.at(new+2)	true	refused	refused	-
+update.lsrk	50	a==s.at(old+2)	false	SURVIVED	refused	difference 410
+update.lsrk	54	x<y	true	refused	refused	-
+update.lsrk	54	x<y	false	refused	refused	-
+update.lsrk	65	not tc_match(s:, a:, pos: i, t: prefix)	false	SURVIVED	refused	difference 354
+update.lsrk	71	!=	==	refused	refused	-
+update.lsrk	72	ok and s.at(a+5+start+len)==34	false	refused	refused	-
+update.lsrk	77	false	true	SURVIVED	refused	failed test_tc_host_and_request
+update.lsrk	77	!=	==	refused	refused	-
+update.lsrk	77	s.at(old)!=5 or s.at(new)!=5 or s.at(manifest)!=5 or s.at(sources)!=6	false	SURVIVED	refused	failed test_tc_host_and_request
+update.lsrk	79	status!=0	true	refused	refused	-
+update.lsrk	80	status==1	false	refused	refused	-
+update.lsrk	83	==	!=	refused	refused	-
+update.lsrk	83	status==2	false	refused	refused	-
+update.lsrk	86	status==3	true	refused	refused	-
+update.lsrk	86	==	!=	refused	refused	-
+update.lsrk	115	k<s.at(manifest+2)	false	refused	refused	-
+update.lsrk	115	<	<=	refused	refused	-
+update.lsrk	121	<	<=	refused	refused	-
+update.lsrk	125	not found	true	refused	refused	-
+update.lsrk	125	not found	false	refused	refused	-
+update.lsrk	135	false	true	SURVIVED	refused	failed test_tc_host_and_request
+update.lsrk	135	not tc_strings(s:, a: j) or s.at(j+2)!=2	true	refused	refused	-
+update.lsrk	147	<	<=	refused	refused	-
+update.lsrk	158	false	true	refused	refused	-
+update.lsrk	159	<	<=	SURVIVED	refused	failed test_tc_exact_source_buffer
+update.lsrk	160	s.at(body+5+i)==10	false	refused	refused	-
+update.lsrk	163	not reported and tc_match(s:, a: body, pos: i, t: b"storage.sqlite")	false	refused	refused	-
+update.lsrk	166	true	false	refused	refused	-
+writer.lsrk	11	v<10	true	refused	refused	-
+writer.lsrk	17	or	and	refused	refused	-
+writer.lsrk	17	b==34 or b==92	true	refused	refused	-
+writer.lsrk	22	b==9	true	refused	refused	-
+writer.lsrk	23	b==10	true	refused	refused	-
+writer.lsrk	23	==	!=	refused	refused	-
+writer.lsrk	24	==	!=	refused	refused	-
+writer.lsrk	25	==	!=	refused	refused	-
+writer.lsrk	42	<=	<	refused	refused	-
+writer.lsrk	44	place>0	false	refused	refused	-
+writer.lsrk	44	>	>=	refused	refused	-
+writer.lsrk	70	==	!=	refused	refused	-
+writer.lsrk	70	k==5	true	refused	refused	-
+writer.lsrk	71	k==4	false	refused	refused	-
+writer.lsrk	72	k==3	false	refused	refused	-
+writer.lsrk	72	==	!=	refused	refused	-
+writer.lsrk	73	==	!=	refused	refused	-
+writer.lsrk	78	a==0	false	SURVIVED	equivalent	-
+writer.lsrk	78	==	!=	refused	refused	-
+writer.lsrk	80	true	false	refused	refused	-
+writer.lsrk	84	s.at(j)==6	true	refused	refused	-
+writer.lsrk	84	s.at(j)==6	false	refused	refused	-
+writer.lsrk	91	s.at(j)==6	false	SURVIVED	refused	failed test_tc_parser_edges
+writer.lsrk	97	s.at(j+1)<s.at(parent+1)	true	timeout	timeout	test_tc_codec
+writer.lsrk	98	==	!=	refused	refused	-
+writer.lsrk	103	==	!=	refused	refused	-
+writer.lsrk	103	s.at(parent)==6	true	refused	refused	-
+writer.lsrk	110	true	false	refused	refused	-
+writer.lsrk	114	!=	==	refused	refused	-
+writer.lsrk	119	<	<=	refused	refused	-
+writer.lsrk	121	or	and	SURVIVED	refused	failed test_tc_parser_edges
+writer.lsrk	121	>	>=	refused	refused	-
+writer.lsrk	121	>	>=	SURVIVED	refused	failed test_tc_nested_types
+writer.lsrk	123	true	false	refused	refused	-
+writer.lsrk	129	i<s.at(a+1)	false	SURVIVED	refused	failed test_tc_host_and_request
+writer.lsrk	130	!=	==	refused	refused	-
+writer.lsrk	132	true	false	refused	refused	-
+writer.lsrk	137	<	<=	SURVIVED	refused	failed test_tc_join
+writer.lsrk	138	i!=a+5	false	SURVIVED	refused	failed test_tc_join
+writer.lsrk	138	i!=a+5	true	SURVIVED	refused	failed test_tc_join

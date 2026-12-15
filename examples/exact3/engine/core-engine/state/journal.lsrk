@@ -1,0 +1,50 @@
+// Session borrows the root indices in this order. A capacity refusal
+// leaves the destination untouched, so the caller can retry with more space.
+@export_abi
+pub fn ce_initial_writes(owned: Slice[u8], edit slots: Slice[u32]) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in 0..<owned.len:
+		if owned[i]>1: return CE_BAD
+		if owned[i]==0: count+=1
+	if count>slots.len: return CE_SPACE
+	var n: u32=0
+	for i in 0..<owned.len:
+		if owned[i]==0:
+			slots[n]=i
+			n+=1
+	return n
+
+// A write is a name followed by its formatted value. The source handle
+// is always absent. Publish only on success, with name.len as the split.
+@export_abi
+pub fn ce_write(name, value: Slice[u8], edit text: Slice[u8]) -> u32:
+	facets fuel
+	return ce_untyped(s: value, prefix: name, edit dst: text)
+
+// Each retained row owns the cause, write list, effect lists and URL.
+// URL bytes are copied into a separate loan for that row. Arrival fields
+// are complemented, preserving both signed zeros and absent observations.
+const CE_STATE_TURN_WORDS: u32=11
+@export_abi
+pub fn ce_record(edit rows: Slice[u64], n: u32, index, cause, writes: u64, verdict: u32, released, cancelled: u64, url: Slice[u8], edit saved: Slice[u8], ingress, observed: u64) -> u32:
+	facets fuel
+	if verdict>EA_REPLY_REFUSED or not ce_valid(url): return 2
+	if ingress!=0 and not ea_reading(~ingress): return 2
+	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
+	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
+	let p=n*CE_STATE_TURN_WORDS
+	for i in 0..<url.len: saved[i]=url[i]
+	rows[p]=index
+	rows[p+1]=cause
+	rows[p+2]=0
+	rows[p+3]=writes
+	rows[p+4]=as_u64(verdict)
+	rows[p+5]=released
+	rows[p+6]=cancelled
+	rows[p+7]=as_u64(url.len)
+	rows[p+8]=ingress
+	rows[p+9]=observed
+	// No refusal is attached until the reason has been reserved.
+	rows[p+10]=0
+	return 0

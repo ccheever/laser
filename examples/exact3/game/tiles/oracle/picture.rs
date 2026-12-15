@@ -1,42 +1,84 @@
-use exact_game_core::*;
-use exact_game_tiles::{Cell,Layer,Tiles,TileLayer,chunk_report};
 use exact_game_2d::Atlas;
+use exact_game_core::*;
 use exact_game_render_core::Renderer;
+use exact_game_tiles::{chunk_report, Cell, Layer, TileLayer, Tiles};
 struct Scene;
 impl Game for Scene {
- type Args=();
- fn registration()->Registration{Registration::new().list(exact_game_tiles::list()).paged::<Layer>()}
- fn setup(w:&mut World,_:&()){w.insert_resource(Layer::default());}
- fn tick(_: &mut World,_:&Input,_:&()){}
- fn view(_: &Read,v:&mut ViewTick){v.camera(Camera::new(math::Pose::IDENTITY,Lens::orthographic(64.)));}
- fn present(w:&Read,p:&mut Present,_:&Settings){
- p.global(|out|{let l=TileLayer::new(&out.resource::<Layer>(w));out.instance("tiles").look(l);});
- }
+    type Args = ();
+    fn registration() -> Registration {
+        Registration::new()
+            .list(exact_game_tiles::list())
+            .paged::<Layer>()
+    }
+    fn setup(w: &mut World, _: &()) {
+        w.insert_resource(Layer::default());
+    }
+    fn tick(_: &mut World, _: &Input, _: &()) {}
+    fn view(_: &Read, v: &mut ViewTick) {
+        v.camera(Camera::new(math::Pose::IDENTITY, Lens::orthographic(64.)));
+    }
+    fn present(w: &Read, p: &mut Present, _: &Settings) {
+        p.global(|out| {
+            let l = TileLayer::new(&out.resource::<Layer>(w));
+            out.instance("tiles").look(l);
+        });
+    }
 }
-pub fn vectors(){
- let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
- let tiles=Tiles::new(Atlas::flat(1,2,&[[255;4],[0,255,0,255]]));
- let index=tiles.report_index();
- let mut r=Renderer::new(Default::default(),1,1);
- r.add(tiles);
- let mut v=View::new(ViewId(0),Size{width:128.,height:128.},1.);
- for (i,(x,tile)) in [(0,1),(0,2),(-1,1),(1,1),(1,0),(0,1)].into_iter().enumerate(){
- let mut layer=Layer::default();
- if tile!=0{for p in [[x*8,0],[x*8+2,1]] {layer.set(p,Cell{tile,flags:12});}}
- sim.edit(|w|w.insert_resource(layer));
- r.advance(&mut sim,&mut [&mut v],0,&Settings::default());
- let report=r.report(&sim,&v,1.);
- let chunks=chunk_report(&report.seen,&index);
- println!("pub fn test_picture_{i}() -> bool:\n\tvar groups: FixedArray[i32,16]=fixed_new()\n\tvar rect: FixedArray[f32,4]=fixed_new()\n\tvar used: u32=0");
- for seen in &report.seen{
- for (j,f) in seen.placed.rect.iter().enumerate(){println!("\trect[{j}]=f32_from_bits({})",f.to_bits())}
- println!("\tused=gt_report(producer: b\"tiles\",known: true,owner: 0,x: {x},y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)");
- }
- println!("\tif used!={}: return false",chunks.len());
- for (j,ch) in chunks.iter().enumerate(){
- println!("\tif groups[{}]!= {} or groups[{}]!={}: return false",j*8+1,ch.chunk[0],j*8+3,ch.tiles);
- for (a,f)in ch.rect.iter().enumerate(){println!("\tif groups[{}]!= {}: return false",j*8+4+a,f.to_bits() as i32)}
- }
- println!("\treturn gt_replay_picture(x: {x},tile: {tile},visible: {})",report.seen.len());
- }
+pub fn vectors() {
+    let mut sim = Sim::new::<Scene>((), 0, Identity::default()).unwrap();
+    let tiles = Tiles::new(Atlas::flat(1, 2, &[[255; 4], [0, 255, 0, 255]]));
+    let index = tiles.report_index();
+    let mut r = Renderer::new(Default::default(), 1, 1);
+    r.add(tiles);
+    let mut v = View::new(
+        ViewId(0),
+        Size {
+            width: 128.,
+            height: 128.,
+        },
+        1.,
+    );
+    for (i, (x, tile)) in [(0, 1), (0, 2), (-1, 1), (1, 1), (1, 0), (0, 1)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut layer = Layer::default();
+        if tile != 0 {
+            for p in [[x * 8, 0], [x * 8 + 2, 1]] {
+                layer.set(p, Cell { tile, flags: 12 });
+            }
+        }
+        sim.edit(|w| w.insert_resource(layer));
+        r.advance(&mut sim, &mut [&mut v], 0, &Settings::default());
+        let report = r.report(&sim, &v, 1.);
+        let chunks = chunk_report(&report.seen, &index);
+        println!("pub fn test_picture_{i}() -> bool:\n\tvar groups: FixedArray[i32,16]=fixed_new()\n\tvar rect: FixedArray[f32,4]=fixed_new()\n\tvar used: u32=0");
+        for seen in &report.seen {
+            for (j, f) in seen.placed.rect.iter().enumerate() {
+                println!("\trect[{j}]=f32_from_bits({})", f.to_bits())
+            }
+            println!("\tused=gt_report(producer: b\"tiles\",known: true,owner: 0,x: {x},y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)");
+        }
+        println!("\tif used!={}: return false", chunks.len());
+        for (j, ch) in chunks.iter().enumerate() {
+            println!(
+                "\tif groups[{}]!= {} or groups[{}]!={}: return false",
+                j * 8 + 1,
+                ch.chunk[0],
+                j * 8 + 3,
+                ch.tiles
+            );
+            for (a, f) in ch.rect.iter().enumerate() {
+                println!(
+                    "\tif groups[{}]!= {}: return false",
+                    j * 8 + 4 + a,
+                    f.to_bits() as i32
+                )
+            }
+        }
+        println!(
+            "\treturn gt_replay_picture(x: {x},tile: {tile},visible: {})",
+            report.seen.len()
+        );
+    }
 }

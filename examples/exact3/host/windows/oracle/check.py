@@ -1,12 +1,24 @@
 import os, json, platform, subprocess, re, shutil, sys
 from pathlib import Path
-from startup import startup, startup_cases
+from startup import startup
+from recheck import joined, suite
 d = Path(os.environ["TMPDIR"])
 rust = Path(os.environ["RUST_TREE"])
 laser = os.environ["LASER"]
 tree = d/"tree"
 window = tree/"host/windows"
-results = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f", compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",host=platform.platform(),commands=[])
+def identify():
+    root = Path(laser).resolve().parent
+    compiler = subprocess.check_output(["git","-C",root,"rev-parse","HEAD"],text=True).strip()
+    rustc = subprocess.check_output(["rustc","--version"],text=True).strip()
+    assert rustc.startswith("rustc 1.100.1 "), rustc
+    return dict(rust=os.environ["EXACT3_PIN"],compiler=compiler,rustc=rustc,
+                host=platform.platform(),commands=[])
+
+
+results = identify()
+
+
 def run(*args, cwd=None, reject=False):
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     label=" ".join(map(str,args)).replace(laser,"laser").replace(str(d),"$TMPDIR").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
@@ -37,14 +49,9 @@ results["vectors"]=len(vectors)
 samples = startup(window,tree,d,run)
 Path("oracle/startup.json").write_text(json.dumps(samples,indent=2)+"\n")
 results["startup"]=len(samples)
-def tests():
-    yield from startup_cases(samples)
-    for i,vector in enumerate(vectors):
-        args=", ".join(k+": "+v for k,v in zip("event a b w h stale visible shows result_code x y".split(),vector.split(),strict=True))
-        yield f"@export_abi\npub fn test_win_{i}() -> bool:\n\treturn win_case({args})\n"
-code=Path("dispatch.lsrk").read_text()+Path("main.lsrk").read_text()
+code=joined()
 (d/"win.lsrk").write_text(code)
-replay=Path("oracle/replay.lsrk").read_text()+"\n".join(tests())
+replay=suite(vectors,samples)
 def check(source, reject=False):
     file=d/"cases.lsrk"
     file.write_text(source+replay)
