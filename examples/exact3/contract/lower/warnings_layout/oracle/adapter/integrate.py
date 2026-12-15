@@ -40,6 +40,12 @@ def test(work,run,stage):
     ref,src,w=stage()
     link(work,ref,src,w)
     replace(src,w)
+    # Reuse the same input constructors on the integrated Rust interface.
+    shutil.copyfile(here.parent/'harvest.rs',w/'harvest.rs')
+    inputs=re.findall(r'edit\("([0-9.]+)"\)',(src/'edits.rs').read_text())
+    assert inputs
+    (w/'edits_cases.rs').write_text(json.dumps(inputs))
+    with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] mod harvest;\n')
     results={}
     cargo=['cargo','test','--offline','--locked','-p']
     for name in ['contract-lower','exact-core-eval']:
@@ -47,7 +53,7 @@ def test(work,run,stage):
         trace.unlink(missing_ok=True)
         os.environ['WL_TRACE']=str(trace)
         cmd=cargo+[name]
-        if name=='contract-lower':cmd+=['--','--skip','warnings::forward::layout_abi']
+        if name=='contract-lower':cmd+=['--','--skip','warnings::forward::layout_abi','--skip','warnings::harvest::']
         log=run(cmd,name,ref)
         counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         passed,failed,ignored=[sum(map(int,col)) for col in zip(*counts)]
@@ -58,10 +64,21 @@ def test(work,run,stage):
     del os.environ['WL_TRACE']
     cmd=cargo+['contract-lower','--lib','--no-run','--message-format=json']
     artifacts=run(cmd,'artifacts',ref)
-    binary,=[item['executable'] for item in map(json.loads,artifacts.splitlines()) if item.get('executable') and item['target']['name']=='contract_lower']
+    binary,=[item['executable'] for item in (json.loads(l) for l in artifacts.splitlines() if l.startswith('{')) if item.get('executable') and item['target']['name']=='contract_lower']
+    extra=work/'extra.tsv'
+    extra.unlink(missing_ok=True)
+    os.environ.update(WL_CAPTURE=str(extra))
+    added=run([binary,'warnings::harvest::'],'supplement',ref)
+    assert '5 passed' in added
+    lines=extra.read_text().splitlines()
+    ref_cases=set((here.parent/'vectors.tsv').read_text().splitlines())
+    assert set(lines)<=ref_cases
+    ops=sorted(set(int(row.split('\t')[0]) for row in lines))
+    results['supplement']=dict(command='warnings::harvest::',passed=5,calls=len(lines),ops=ops)
     test=[binary,'--exact','warnings::forward::layout_abi']
     assert '1 passed' in run(test,'adapter',ref)
     ops=sorted(set(int(line.split('\t')[0]) for line in (here.parent/'vectors.tsv').read_text().splitlines()))
+    assert ops==results['supplement']['ops']
     for op in ops:
         p=subprocess.run(test,cwd=ref,env=dict(os.environ,WL_BYPASS=str(op)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (work/f'bypass{op}.log').write_text(p.stdout)

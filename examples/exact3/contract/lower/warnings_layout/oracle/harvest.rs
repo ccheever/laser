@@ -1,6 +1,9 @@
 use super::{projection::*, *};
 use std::io::Write;
 fn hex(s: &[u8]) -> String {
+    if s.is_empty() {
+        return "-".into();
+    }
     s.iter().map(|b| format!("{b:02x}")).collect()
 }
 fn save(op: u32, t: Tree, out: &[LowerError]) {
@@ -755,6 +758,114 @@ fn drag_cases() {
         c.expanded.root.view = vec![condition(expr), condition(id("guard"))];
         owners(&c, &mut vec![]);
     }
+    // Two handles on one target agree. Adding an independent target
+    // makes the first binding observable unless its outer ID can name "doc".
+    let mut repeated = target.clone();
+    if let Node::Element { children, .. } = &mut repeated {
+        let mut other = children[0].clone();
+        if let Node::Element { attrs, .. } = &mut other {
+            attrs[0].span = Span::point(33, 5);
+        }
+        children.push(other);
+    }
+    for op in [BinOp::And, BinOp::Or] {
+        for left in [Expr::Bool(false, at), Expr::Bool(true, at), id("active")] {
+            for right in [Expr::Bool(false, at), Expr::Bool(true, at), id("other")] {
+                let cond = Expr::Binary(op, Box::new(left.clone()), Box::new(right), at);
+                c.expanded.root.view = vec![Node::When {
+                    tag: 8,
+                    cond,
+                    then: vec![repeated.clone()],
+                    otherwise: vec![],
+                    span: at,
+                }];
+                owners(&c, &mut vec![]);
+                c.expanded.root.view.push(target.clone());
+                owners(&c, &mut vec![]);
+            }
+        }
+    }
+    for prefix in ["", "d", "x"] {
+        for middle in ["o", "other", "dc", "c", "do", "doc"] {
+            for suffix in ["", "c", "z"] {
+                let pattern = Expr::Template(
+                    vec![
+                        TemplatePart::Text(prefix.into()),
+                        TemplatePart::Expr(id("x")),
+                        TemplatePart::Text(middle.into()),
+                        TemplatePart::Expr(id("y")),
+                        TemplatePart::Text(suffix.into()),
+                    ],
+                    at,
+                );
+                let a = Attr {
+                    name: "id".into(),
+                    value: pattern,
+                    span: at,
+                    written: true,
+                };
+                c.expanded.root.view = vec![element("view", vec![a], vec![repeated.clone()], 1)];
+                owners(&c, &mut vec![]);
+                c.expanded.root.view.push(target.clone());
+                owners(&c, &mut vec![]);
+            }
+        }
+    }
+    let nested = Expr::Template(
+        vec![
+            TemplatePart::Text("x".into()),
+            TemplatePart::Expr(id("inner")),
+        ],
+        at,
+    );
+    for hole in [
+        nested.clone(),
+        Expr::Member(Box::new(nested), "name".into(), at),
+        id("simple"),
+    ] {
+        let pattern = Expr::Template(
+            vec![TemplatePart::Text("x".into()), TemplatePart::Expr(hole)],
+            at,
+        );
+        let a = Attr {
+            name: "id".into(),
+            value: pattern,
+            span: at,
+            written: true,
+        };
+        c.expanded.root.view = vec![element("view", vec![a], vec![repeated.clone()], 1)];
+        owners(&c, &mut vec![]);
+        c.expanded.root.view.push(target.clone());
+        owners(&c, &mut vec![]);
+    }
+    for value in [
+        Expr::Some(Box::new(Expr::Call("go".into(), vec![], at)), at),
+        Expr::None(at),
+    ] {
+        for arm in [true, false] {
+            let some = if arm { vec![repeated.clone()] } else { vec![] };
+            let none = if arm { vec![] } else { vec![repeated.clone()] };
+            let body = vec![Node::Match {
+                tag: 7,
+                subject: id("row"),
+                some: ("x".into(), some),
+                none,
+                span: at,
+            }];
+            c.expanded.root.view = vec![Node::Each {
+                tag: 6,
+                var: "row".into(),
+                index: None,
+                key: num(1.),
+                list: Expr::List(vec![value.clone()], at),
+                body,
+                span: at,
+            }];
+            owners(&c, &mut vec![]);
+            c.expanded.root.view.push(target.clone());
+            owners(&c, &mut vec![]);
+        }
+    }
     for part in [
         id("row"),
         num(4.),
@@ -816,4 +927,29 @@ fn reference_cases() {
             record(15, tree, answer.as_ref().map_or(&[], |x| x.as_slice()));
         }
     }
+}
+
+pub(super) fn rows<'a>(attrs: &'a [Attr], styles: &'a [StyleDecl]) -> Option<Vec<&'a Attr>> {
+    let resolved = width::rows(attrs, styles);
+    let (tree, refs) = Tree::refs(&attrs.iter().collect::<Vec<_>>(), styles, "");
+    let mut out = vec![u8::from(resolved.is_some())];
+    if let Some(attrs) = &resolved {
+        for a in attrs {
+            let i = refs.iter().position(|v| std::ptr::eq(*v, *a)).unwrap();
+            out.extend(u32::try_from(i).unwrap().to_le_bytes());
+        }
+    }
+    record(14, tree, &out);
+    resolved
+}
+pub(super) fn last<'a>(rows: &[&'a Attr], name: &str) -> Option<&'a Attr> {
+    let answer = width::last(rows, name);
+    let (tree, _) = Tree::refs(rows, &[], name);
+    let bytes = answer.map(|a| {
+        u32::try_from(rows.iter().rposition(|v| std::ptr::eq(*v, a)).unwrap())
+            .unwrap()
+            .to_le_bytes()
+    });
+    record(15, tree, bytes.as_ref().map_or(&[], |x| x.as_slice()));
+    answer
 }

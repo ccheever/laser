@@ -255,12 +255,28 @@ fn cl_wl_can_be(values: Arena[ClWlRead], text: Arena[u8], id: u32, literal: ClWl
     node=part.b
   return true
 
+// miswiring::Name only spells identifiers and field chains among
+// simple holes. A nested template there stays a possible match.
+fn cl_wl_spelled(values: Arena[ClWlRead], id: u32) -> bool:
+  facets no_gc, fuel
+  var node=id
+  if values.at(node).kind==31: return true
+  while node!=0:
+    let part=values.at(node)
+    var hole=values.at(part.a)
+    while hole.kind==37:
+      hole=values.at(hole.b)
+    if hole.kind!=31 and hole.kind!=32: return false
+    node=part.b
+  return true
+
 fn cl_wl_may(values: Arena[ClWlRead], text: Arena[u8], a,b: u32) -> bool:
   facets no_gc, fuel
   let x=values.at(a)
   let y=values.at(b)
   if x.kind==31 and y.kind==31: return a==b
   if (x.kind!=31 and x.kind!=44) or (y.kind!=31 and y.kind!=44): return true
+  if not cl_wl_spelled(values:, id: a) or not cl_wl_spelled(values:, id: b): return true
   if x.kind==31: return cl_wl_can_be(values:, text:, id: b, literal: x)
   if y.kind==31: return cl_wl_can_be(values:, text:, id: a, literal: y)
   for k in 0..<2:

@@ -7,7 +7,9 @@ sys.path.insert(0,str(lower/'oracle'))
 import join
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'warning_layout'
+if len(sys.argv)==1:work=work/"gate"
 if sys.argv[1:2]==["sample"]:work=work/"sample"/"trial"
+if sys.argv[1:2] in (['bench'],['record']):work=work/sys.argv[1]
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
@@ -15,8 +17,9 @@ mode=sys.argv[1] if len(sys.argv)>1 else ''
 source=join.import_records(join.library()+'\n'+'\n'.join(join.joined(root/f).expandtabs(2) for f in (root/'sources.txt').read_text().split()))
 shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
 (work/'layout.lsrk').write_text(source)
+build=[laser,'build','layout.lsrk','--lean','--release','--emit-abi','abi','--static-lib','liblayout.a']
 if mode=='build':
-    sys.exit(subprocess.call([laser,'build','layout.lsrk','--lean','--release','--emit-abi','abi','--static-lib','liblayout.a'],cwd=work))
+    sys.exit(subprocess.call(build,cwd=work))
 
 cargo=['cargo','test','--offline','--locked','-p','contract-lower']
 def run(cmd,tag,cwd=work):
@@ -42,7 +45,12 @@ def stage():
     return ref,src,w
 
 from adapter import integrate
+if mode=='bench':
+    import bench
+    run(build,'build')
+    bench.benchmark(work,run,stage);sys.exit()
 if mode=="integration":
+    run(build,'build')
     integrate.test(work,run,stage);sys.exit()
 
 def harvest():
@@ -58,6 +66,9 @@ def harvest():
         calls=calls.replace(name+'(',f'harvest::visit({op},')
     path.write_text(calls.replace('width::text_px_width(', 'harvest::text(').replace('fixed_beside::fixed_beside(', 'harvest::fixed('))
     path.write_text(path.read_text().replace('rows::row_lookup(', 'harvest::row(').replace('geometry::unnamed(', 'harvest::geo(').replace('transform::owners(', 'harvest::owners(').replace('transform_drag::check(', 'harvest::visit(12,'))
+    path.write_text(path.read_text().replace('width::rows(', 'harvest::rows(').replace('width::last(', 'harvest::last('))
+    header=w/'routeless_header.rs'
+    header.write_text(header.read_text().replace('use super::width::{last, rows};','use super::harvest::{last, rows};'))
     out=work/'capture.tsv'
     out.unlink(missing_ok=True)
     env['WL_CAPTURE']=str(out)
@@ -84,6 +95,7 @@ def suite(raw):
     data=bytearray()
     for i,line in enumerate(raw.splitlines()):
         op,d,expected=line.split('\t')
+        if expected=='-':expected=''
         counts[op]=counts.get(op,0)+1
         if data and (i%64==0 or len(data)>32000):
             batches.append(data)
@@ -102,6 +114,9 @@ if mode=="faults":
     import faults
     print(faults.refuse(work,laser,source,raw,suite));sys.exit()
 tests,counts=suite(raw)
+if mode!='sample':
+    import edge
+    tests+=edge.tests(raw,lit)
 (work/'tests.lsrk').write_text(source+'\n'+tests)
 test=[laser,'test','tests.lsrk','--pilot-fuel','200000000']
 log=run(test,'tests')
@@ -109,7 +124,6 @@ print(log[-300:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
 assert passed==total>0 and '3-arm parity' in log
 if mode in ('replay','sample'):sys.exit()
-build=[laser,'build','layout.lsrk','--lean','--release','--emit-abi','abi','--static-lib','liblayout.a']
 native=run(build,'build')
 approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
 wasmtests=tests.replace('pub fn test_', '@export_abi\npub fn test_')
@@ -122,9 +136,12 @@ if mode=='k':sys.exit()
 def digest(s):return hashlib.sha256(s).hexdigest()
 evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platform(),
     rust=run(['rustc','--version'],'rustc').strip(),compiler_sha256=digest(Path(laser).read_bytes()),
-    source=digest(source.encode()),vectors=digest(raw.encode()),
+    source=digest(source.encode()),vectors=digest(raw.encode()),types=digest((work/'types.lsrk').read_bytes()),
     rung1=dict(commands=[' '.join(['laser']+c[1:]) for c in (build,wasm)],approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa),
     rung2=dict(commands=[' '.join(cargo),' '.join(['laser']+test[1:]),'node oracle/wasm.js '+str(total)],vectors=counts,tests=total,wasm=total))
+evidence['rung2'].update(calls=len((work/'capture.tsv').read_text().splitlines()),distinct=len(raw.splitlines()))
+evidence['rung2']['commands'].append('laser test faults.lsrk --pilot-fuel 200000000')
 import faults
 evidence['rung2']['refused']=faults.refuse(work,laser,source,raw,suite)
+evidence['rung3']=integrate.test(work,run,stage)
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

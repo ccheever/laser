@@ -179,7 +179,15 @@ fn cl_wl_binding(d: Slice[u8], i, span, target: u32, edit values: Arena[ClWlRead
         var j=expr+1
         while j<cl_wl_end(d:, i: expr):
           if cl_wl_kind(d:, i: j)==59: break
-          let item=cl_wl_eval(d:, i: j, sub: cl_wl_free(), edit values:, edit text:, edit tmp:)
+          var item=cl_wl_eval(d:, i: j, sub: cl_wl_free(), edit values:, edit text:, edit tmp:)
+          // A raw list item whose payload cannot be read still selects
+          // the Some arm. Preserve its outer constructor for "taken".
+          if item==0:
+            var raw=j
+            while cl_wl_kind(d:, i: raw)==41:
+              raw=cl_wl_val(d:, i: raw)
+            if cl_wl_kind(d:, i: raw)==39:
+              item=cl_wl_intern(edit values:, text:, v: cl_wl_empty(39))
           if item==CL_NONE or not items.push(item): return false
           j=cl_wl_end(d:, i: j)
         if first==items.len: return true
