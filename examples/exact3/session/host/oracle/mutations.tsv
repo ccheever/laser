@@ -74,3 +74,8 @@ b"duplicate field \x60"	b"duplicate \x60"
 b" at line "	b" on line "
 b", expected u64"	b", expected number"
 b"invalid length "	b"bad length "
+b", use_id: "	b", use: "
+b", call: SourceIdentity { place: "	b", call: { place: "
+b"], anchor: "	b"], anchor="
+if held and host_equal(a: identity, b: current)	if held or host_equal(a: identity, b: current)
+if not empty:	if empty:

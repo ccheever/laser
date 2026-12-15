@@ -13,6 +13,9 @@ fn output(name: &str, call: &str, want: &str) {
         ),
     );
 }
+mod packed {
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/identity.rs"));
+}
 pub fn events() {
     for (i, v) in Verdict::ALL.iter().enumerate() {
         let a = Answered::Replied(*v);
@@ -193,6 +196,53 @@ pub fn events() {
         keys: vec![],
         anchor: None,
     };
+    let mut item = identity.clone();
+    for i in 0..9 {
+        let prev = item.clone();
+        match i {
+            1 => item.enclosing = Some(vec![]),
+            2 => {
+                item.call = Some(SourceIdentity {
+                    place: place.clone(),
+                    revision: "current".into(),
+                    slice: None,
+                })
+            }
+            3 => item.enclosing = Some(vec![item.call.clone().unwrap()]),
+            4 => item.call.as_mut().unwrap().slice = Some("🧰\n\"\\\u{301}".into()),
+            5 => item.use_id = Some(0),
+            6 => item.keys = vec!["".into(), "a, b".into()],
+            7 => item.anchor = Some(("é".into(), "".into())),
+            8 => item.keys = vec![", a".into(), "b".into()],
+            _ => (),
+        }
+        let pretty = format!("{item:#?}");
+        case(
+            &format!("identity_pretty_{i}"),
+            &format!(
+                "var dst: FixedArray[u8, 2048]=fixed_new()\nlet n=host_pretty(src: {}, edit dst: dst.as_mut_slice())\nreturn n=={} and host_equal(a: dst.as_slice().take({}), b: {})",
+                b(format!("{item:?}")),
+                pretty.len(),
+                pretty.len(),
+                b(pretty)
+            ),
+        );
+        let now = b(packed::pack(Some(&item)));
+        let before = b(packed::pack(Some(&prev)));
+        let changed = Query::Select(Target::Node(0)).change(Some(item.clone()), Some(&prev));
+        case(
+            &format!("identity_change_{i}"),
+            &format!(
+                "return host_change(query: 0, found: true, held: true, identity: {now}, current: {before})=={}",
+                if changed.is_some() { 2 } else { 0 }
+            ),
+        );
+        output(
+            &format!("identity_{i}"),
+            &format!("host_identity(src: {now}"),
+            &format!("{item:?}"),
+        );
+    }
     for (i, q) in [
         Query::Select(Target::Node(1)),
         Query::Deselect,

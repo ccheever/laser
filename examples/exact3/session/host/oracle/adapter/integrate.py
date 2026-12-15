@@ -83,6 +83,18 @@ def launch(s):
 
 
 def selection(s):
+    s+="\nmod packed {\n"+Path("oracle/adapter/identity.rs").read_text()+"\n}"
+    s=replace(s,"fmt(","""
+        let src=packed::pack(Some(self));
+        let mut dst=vec![0;src.len()*8+256];
+        let mut n=crate::k::host_identity(&src,&mut dst).unwrap();
+        if f.alternate() && n>=0 {
+            let mut buf=vec![0;n as usize*24];
+            n=crate::k::host_pretty(&dst[..n as usize],&mut buf).unwrap();
+            dst=buf;
+        }
+        assert!(n>=0);
+        f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())""","impl std::fmt::Debug for Identity")
     s+="""
     fn keys(items:&[String])->Vec<u8>{
         let mut b=vec![];
@@ -132,7 +144,7 @@ def selection(s):
         }""")
     s=replace(s,"change(",tag+"""
         match crate::k::host_change(tag,identity.is_some(),current.is_some(),
-            &serde_json::to_vec(&identity).unwrap(),&serde_json::to_vec(&current).unwrap()).unwrap(){
+            &packed::pack(identity.as_ref()),&packed::pack(current)).unwrap(){
             1=>Some(None),2=>Some(identity),_=>None
         }""")
     return s

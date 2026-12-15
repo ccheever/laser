@@ -113,3 +113,11 @@ tuples and multiline offsets. Host and dependent tests passed 2 and 14
 with 191 trace vectors. This is not general serde diagnostic parity.
 Binding the end of the numeric scan before the loop resolved a Lean
 cutpoint rejection.
+
+[observed] Selection.change now lends length-prefixed typed identity
+fields, including separate absent and empty enclosing lists, with no
+Rust JSON equality route. Debug uses a frozen Unicode table and emits
+compact and alternate presentations. Nine comparisons, nine compact
+and nine pretty results from Rust exercise callers, anchors, keys,
+combining marks, escapes, and enclosing identity hidden from Debug.
+Rust still stores public record payloads and serde implementations.
