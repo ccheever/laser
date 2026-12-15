@@ -175,3 +175,12 @@ attachment comparison still shows a regression.
 The pinned Rust counter fixture also exceeded its recorded budget at
 1,262 raw and 495 compressed bytes, exactly as in the mixed build.
 See oracle/stock-counter.txt. No baseline or upstream test was changed.
+
+[observed] oracle/stock-controls.json names thirteen further mixed
+failures replayed on the stock workspace. All thirteen failed on stock.
+Twelve diagnostics matched after stripping thread IDs and backtrace
+hints. The outstanding comparison from llp1184_regressions was Bun
+printing the absolute path to its eval source in the two workspaces.
+Replacing just those roots with the same marker gave thirteen matches.
+These controls establish that a fixture already fails on stock. They
+cannot certify K independently or turn a failed suite green.

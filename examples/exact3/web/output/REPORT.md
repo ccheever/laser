@@ -22,7 +22,9 @@ HTML documents and all 59218 browser module bytes. The adapter tests
 reject 23 of 23 default-result substitutions. Of 27 K mutations, 26 are
 refused and one is equivalent. The five-group join passes with 62 sources.
 
-The initial focused run passed 11 tests. The two full Cargo suites are
-running. The first library run had one source lint failure. A rebuilt
-adapter checks the escaped style independently. IP restrictions prevent
-loopback fixtures. See BLOCKERS.md for the remaining ownership gaps.
+The rebuilt style check and 11 focused web tests passed in one run.
+The first library run failed the source lint. The delivery suite passed
+three, failed one at its loopback bind after the signed builds, and ignored
+two browser tests. The mixed suite is still running. Fifteen of the first
+failures also reproduce on unmodified Rust, including provenance and
+counter bytes. See BLOCKERS.md for the remaining ownership gaps.
