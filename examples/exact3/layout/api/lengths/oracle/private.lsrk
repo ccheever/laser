@@ -119,3 +119,61 @@ pub fn test_la_lengths_no_offset() -> bool:
 	var rows: FixedArray[u32, 1]=fixed_new()
 	let result=la_relative_offset(inset: sides, basis: LaBasis(first: absent, second: absent), writing: LaWriting(mode: 0, direction: 0), table: LaCalcTable(count: 0, compare: false), rows: rows.as_slice())
 	return result.diagnostic==LU_NEEDS_INTRINSIC and result.point.x==0 and result.point.y==0
+
+pub fn test_la_lengths_helper_limits() -> bool:
+	var powers: FixedArray[u32, 1]=fixed_new()
+	powers[0]=1
+	let bad=la_calc_value_compare(function: 3, powers: powers.as_slice(), nodes: 2)
+	let empty=la_calc_value_compare(function: 1, powers: powers.as_slice().take(0), nodes: 1)
+	let deep=la_calc_value_compare(function: 0, powers: powers.as_slice(), nodes: 65)
+	if bad.error!=LA_CALC_BAD or empty.error!=LA_CALC_BAD or deep.error!=LA_CALC_BAD: return false
+	let op=la_calc_value_binary(op: 4, a: 1, b: 1, nodes: 3)
+	let oversized=la_calc_value_binary(op: 0, a: 1, b: 1, nodes: 65)
+	return op.error==LA_CALC_BAD and oversized.error==LA_CALC_BAD
+
+pub fn test_la_lengths_inactive_words() -> bool:
+	// Auto has no payload. The inactive words in a loan may be dirty.
+	let a=la_host_length(tag: LA_LENGTH_VALUE_AUTO, word: 11)
+	let b=la_host_length(tag: LA_LENGTH_VALUE_AUTO, word: 29)
+	if not la_lengths_equal(a:, b:): return false
+	var x=la_text_properties_default()
+	var y=x
+	y.tab_size=LaTabSize(tag: LA_TAB_SIZE_LENGTH, spaces: 0.0, length: 4)
+	if not la_shared_text_properties_partial_eq(a: LaSharedTextProperties(values: x), b: LaSharedTextProperties(values: y)): return false
+	x.has_tab_size=true
+	y.has_tab_size=true
+	if la_shared_text_properties_partial_eq(a: LaSharedTextProperties(values: x), b: LaSharedTextProperties(values: y)): return false
+	// Number carries only px. Appending it must clear a stale fraction.
+	var src: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u32, 7]=fixed_new()
+	src[0]=1
+	src[2]=0x40000000
+	src[4]=0x3ff00000
+	src[5]=1
+	let n=la_calc_flatten(program: src.as_slice(), edit rows: dst.as_mut_slice())
+	return n==1 and dst[1]==0x40000000 and dst[3]==0 and dst[4]==0
+
+pub fn test_la_lengths_interval_corners() -> bool:
+	// Exactly one corner produces NaN. Any such corner widens both ends.
+	let inf=f64_from_bits(0x7ff0000000000000)
+	let x=LaCalcRange(low: 0.0, high: 1.0)
+	let y=LaCalcRange(low: -inf, high: -1.0)
+	let a=la_calc_combine(tag: 6, a: x, b: y, bounds: true)
+	let b=la_calc_combine(tag: 6, a: y, b: x, bounds: true)
+	if a.low!= -inf or a.high!=inf or b.low!= -inf or b.high!=inf: return false
+	let z=LaCalcRange(low: 1.0, high: inf)
+	let c=la_calc_combine(tag: 6, a: x, b: z, bounds: true)
+	let d=la_calc_combine(tag: 6, a: z, b: x, bounds: true)
+	return c.low== -inf and c.high==inf and d.low== -inf and d.high==inf
+
+pub fn test_la_lengths_wide_rounding() -> bool:
+	// At 2^64 the ulp is 4096. A discarded low bit distinguishes
+	// half from just above half before the signed conversion.
+	let half=la_decimal_float(LuWide(hi: 1, lo: 2048))
+	let above=la_decimal_float(LuWide(hi: 1, lo: 2049))
+	if f64_to_bits(half)!=0x43f0000000000000 or f64_to_bits(above)!=0x43f0000000000001: return false
+	// Both a lost high product and a carry out of the middle word
+	// can leave a wrapped product that is smaller than the signed cap.
+	let high=la_decimal_mul(a: LuWide(hi: LU_SIGN, lo: 0), b: 2, negative: true)
+	let carry=la_decimal_mul(a: LuWide(hi: 0x5555555555555555, lo: LU_SIGN), b: 3, negative: true)
+	return high.hi==LU_SIGN and high.lo==0 and carry.hi==LU_SIGN and carry.lo==0

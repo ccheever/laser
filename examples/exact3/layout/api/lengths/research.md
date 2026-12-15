@@ -129,3 +129,42 @@ linked to the adapter produced the same bytes as the stock generator.
 See [evidence.json](evidence.json) for the commands, hashes and individual
 mutation witnesses. These results cover the five assigned runtime
 modules in this group. They do not establish a whole-crate K replacement.
+
+## Audit on the updated compiler
+
+The lead's coverage file counts the segments of a newline split. The
+same convention gives 1,342 lines here, including five final empty
+segments. The previous ledger used the 1,337 newline bytes.
+
+The lean-checked fixed-width build still needs the source join.
+LLP 0041.004 covers target sizes. All table positions and slice lengths
+here have u32 semantics on both targets. The storage follows the
+reserve-before-publication rule in LLP 0035. No entries or loans from
+the native directory and layout graph examples are retained. The K
+table uses the caller's storage so capacity refusal works on Wasm.
+The core join still supplies the vendored layout/unit code.
+
+Base snapshot 005 now supplies integer powers, libm powers and floating
+selection. The local power specialization was removed. The vendored
+cube and fused modules supply dependencies of power. The five modules
+and license compare byte for byte with the snapshot. The Rust crate uses
+powi for std and libm::pow for exact_core_no_std. The integer path is
+checked against std directly. All 638 libm power probes include exact
+result bits down through the subnormal range.
+
+The initial signed-zero comparison reported `{ count: 2012, bad: 2 }`.
+On macOS arm64 the stock two-operand folds took the negative zero for
+min and positive zero for max in either order. Rust libm 0.2.16 takes
+the second operand on a min tie and the first on a max tie. Each method
+therefore differs on one of the two inputs. Both zeros have the same
+numerical value (zero ULP distance). The sign can still affect division.
+The gate stores both bit patterns and uses libm for these four folds as
+required by PORTING.md. All other words come from stock Exact3. The
+adapter checks these folds separately from the stock byte comparison.
+
+The Cargo release archives included bitcode newer than Apple's linker
+could parse. The direct probe link failed with `Not an int attribute
+(Producer: 'LLVM23.1.5-rust-1.100.1-stable' Reader: 'LLVM APPLE_1_2100.4.1.1_0')`.
+Passing the workspace's `-Clto=thin` to rustc made it consume that bitcode.
+The interrupted first collection left `error: Broken pipe (os error 32)`
+in a Cargo subprocess. Both Rust suites subsequently ran again.

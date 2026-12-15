@@ -21,6 +21,8 @@ for(let off=0;off<data.length;count++){
     const got=buf.slice(8+n,8+n+buf[4])
     if(code || got.length!==m || dst.some((x,i)=>got[i]!==x)){
         if(bad++<6) console.log("mismatch",count,code,[...src].slice(0,20),[...dst].flatMap((x,i)=>got[i]===x?[]:[[i,x,got[i]]]).slice(0,5))
+        // A mutated loop may become unbounded on the next extreme exponent.
+        if (process.argv[4] === 'private') process.exit(1)
     }
 }
 console.log({count,bad})
