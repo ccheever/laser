@@ -211,3 +211,13 @@ original expression in the production source. The targeted reruns for
 the seven findings used the strengthened tests. The six boundary and
 journal checks passed on native-o3, native-asan-ubsan and Pilot. One is
 a repeat of the public tree trace and three come from the txn group.
+
+## Scratch adapter integrity
+
+At the final gate I compared style/tests.rs byte for byte with the
+pinned Rust source. I also compared everything from the first test
+attribute to the end of each of style/admission.rs, style/order.rs
+and style/children.rs. All four comparisons matched. These files
+contain 12, 10, 2 and 1 test cases respectively. The adapter build
+warns about unused Rust helpers, an unused order import and taking
+mutable references to temporary maximum budgets.
