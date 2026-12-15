@@ -6,12 +6,22 @@ def traced(s):
     out=s/'observed.rs'
     code='''#[path="abi/sc.rs"] mod k;
 use k::LaserError;
-thread_local! { static ENTERED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+thread_local! {
+    static ENTERED: std::cell::RefCell<std::collections::BTreeSet<&'static str>> = Default::default();
+}
+fn observe(name:&'static str){
+    if std::thread::current().name()==Some("main"){return;}
+    ENTERED.with(|seen|{
+        let mut seen=seen.borrow_mut();
+        if seen.is_empty(){eprintln!("SC_RETURN {name}");}
+        if seen.insert(name){eprintln!("SC_CALL {name}");}
+    });
+}
 '''
     for head,name,params in re.findall(r'^(pub fn (sc_\w+)\((.*?)\) -> Result<.*?>) \{',src,re.M):
         args=','.join(p.split(':')[0].strip() for p in params.split(','))
         code+=head+' {\n    let result=k::'+name+'('+args+');\n'
-        code+='    ENTERED.with(|v| if std::thread::current().name()!=Some("main") && !v.replace(true) { eprintln!("SC_RETURN '+name+'"); });\n    result\n}\n'
+        code+='    observe("'+name+'");\n    result\n}\n'
     out.write_text(code)
     return out
 

@@ -138,17 +138,19 @@ def integrated(s,r,run,ev):
              RUSTDOCFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',CARGO_PROFILE_DEV_DEBUG='0')
     counts={}
     census={}
+    bindings={}
     for name in ['scenario','playtest']:
         result=run('cargo','test','--offline','--locked','-p','exact-game-'+name,'--','--show-output',cwd=dest,env=env)
         (s/(name+'.log')).write_text(result)
         counts[name]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',result)))
         census[name]=tally(result)
+        bindings[name]=sorted(set(re.findall(r'^SC_CALL (sc_\w+)$',result,re.M)))
         assert counts[name]>0
     for src in r.glob('tests/*.rs'):
         seen=census['scenario']['tests/'+src.name]
         assert seen and all(seen.values()),seen
     assert census['playtest']['tests/playtest.rs']['input_click_owner_and_drive_parity']
-    ev['integration']=dict(passed=counts,first_k_return=census,scope='Selected bodies only. Not whole-crate rung 3.')
+    ev['integration']=dict(passed=counts,first_k_return=census,returned_bindings=bindings,scope='Selected bodies only. Not whole-crate rung 3.')
     print(counts,flush=True)
     from adapter.cli import cli
     cli(s,dest,run,env,ev)
