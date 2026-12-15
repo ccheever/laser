@@ -56,6 +56,7 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     launcher(root/'support/wharf_baked.rs', 1, True)
     gate(root/'drift-metal.rs',0)
     gate(root/'drift-vulkan.rs',1)
+    gate(root/'wharf-metal.rs',2)
 
 def launcher(path, game, baked):
     from pathlib import Path
