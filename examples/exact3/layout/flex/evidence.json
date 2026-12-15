@@ -1,0 +1,156 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "ok": true,
+  "rust_files_sha256": "459c90d8762e9f103c95c6ef7127e6b114541ccea5d8f5337a054215bbcf677c",
+  "source": {
+    "paths": [
+      "core/alignment.lsrk"
+    ],
+    "sha256": "dc0bd0678d2e3005643431b09e71c1ccaa0961fdc949939aaf903b7f7d84ab5f"
+  },
+  "rung1": {
+    "commands": [
+      "laser verify flex.lsrk --target=<target> --lean --json",
+      "laser build flex.lsrk --target=<target> --release --lean --json"
+    ],
+    "targets": {
+      "native64": {
+        "approved": 15,
+        "residual": 7,
+        "total": 22
+      },
+      "wasm32": {
+        "approved": 15,
+        "residual": 7,
+        "total": 22
+      }
+    }
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
+    "passed": 67,
+    "ignored": 0,
+    "failed": 0
+  },
+  "observed": {
+    "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
+    "passed": 67,
+    "ignored": 0,
+    "failed": 0,
+    "inputs": 6713,
+    "per_test_unique": 7131,
+    "tests": [
+      "a_border_box_basis_inside_its_padding_has_a_zero_content_base",
+      "a_half_unit_share_follows_the_binary64_ratio",
+      "a_relative_flex_item_unions_shifted_overflow_with_its_in_flow_margin_box",
+      "an_edge_size_moved_one_unit_is_refused",
+      "auto_margins_precede_alignment",
+      "calc_percent_box_edges_and_static_position",
+      "captures::captured_wrap_and_margin_rectangles",
+      "centered_absolute_child_exports_the_margin_box_origin",
+      "cold_inline_preserves_custom_block_solver_and_unlinked_refusals",
+      "definite_width_ratio_seed_refuses_losing_the_content_floor",
+      "edge_shares_are_the_measured_sizes_on_this_target",
+      "equality_refuses_dropped_maximum_and_indefinite_stretch",
+      "every_slice_matches_uninterrupted_layout",
+      "fast_path_equal_600_trees",
+      "flex_distributes_alignment_remainders_in_logical_order",
+      "flex_patcher_rejects_container_gap_and_align_items_edits_with_child_edit",
+      "flex_rounds_each_share_of_the_remaining_space",
+      "fractional_grow_and_scaled_shrink",
+      "freeze_and_redistribute",
+      "image_clamps_transferred_height_once",
+      "indefinite_cross_stretch_needs_the_line_before_placement",
+      "intrinsic_inline_size_transfers_to_ratio_height_and_percentage_children",
+      "intrinsic_ratio_height_keeps_the_content_floor",
+      "intrinsic_ratio_seed_refuses_a_lost_content_floor",
+      "intrinsic_ratio_seed_refuses_the_missing_transfer",
+      "last_baseline_centers_empty_items_in_a_vertical_column",
+      "nested_column_clamps_image_at_130",
+      "preferred_cross_stretch_uses_each_flex_line",
+      "published_tree_includes_negative_overflow_and_replays_height_proof",
+      "questions::alignment_uses_the_childs_reported_baseline",
+      "questions::an_inline_flex_measured_under_min_content_uses_the_min_content_base",
+      "questions::automatic_minimum_question_is_deferred_only_for_a_safe_base",
+      "questions::automatic_minimum_uses_the_replaced_item_size_suggestion",
+      "questions::column_text_fits_between_its_intrinsic_widths_before_alignment",
+      "questions::column_text_seed_refuses_the_offered_width_in_place_of_fit_content",
+      "questions::column_text_uses_at_most_three_questions_per_item",
+      "questions::column_text_work_seed_refuses_a_repeated_intrinsic_question",
+      "questions::eight_levels_bound_leaf_questions_and_propagate_proof",
+      "questions::empty_padded_item_keeps_its_zero_content_basis",
+      "questions::horizontal_baseline_export_uses_the_aligned_orthogonal_edge",
+      "questions::negative_space_reuses_the_base_answer",
+      "questions::zero_basis_seed_refuses_the_content_minimum_of_a_nonempty_item",
+      "ratio_content_floor_preserves_the_definite_percentage_basis",
+      "refusing_or_cancelling_an_inset_keeps_the_accepted_fragment",
+      "relative_inset_seed_refuses_the_unshifted_geometry",
+      "relative_insets_shift_placement_and_overflow_without_reflow",
+      "scrollable_extent_includes_the_end_margin_and_padding",
+      "stable_order_and_reverse_wrap",
+      "static_position_seed_refuses_centering_only_the_border_box",
+      "style_edit_self_only_relative_inset_and_margin_patch_parity",
+      "synthesized_baselines_share_an_offset",
+      "two_fractional_items_fit_on_one_line",
+      "tx_cold_inline_wrapped_and_column_flex_patches_match_fresh_and_rollback",
+      "wrapping_columns_use_the_minimum_when_the_maximum_is_smaller"
+    ]
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout-flex --message-format=json",
+      "rustc --edition=2021 -Clto=thin -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/answers.rs with Cargo artifacts",
+      "./answers",
+      "laser test replay.lsrk --target=native64 --json",
+      "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs",
+      "laser test axis_seed_N.lsrk --target=native64 --json"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "tests": 67,
+    "vectors": {
+      "axes": 8569
+    },
+    "sha256": "0c15b6fc643e0828c4c642814d1fcccdc0338657d5cea625a0b7438d9e792db2",
+    "refused": [
+      "if reverse: return free-%fx_prefix",
+      "remainder>=half",
+      "whole!=0 and remainder<half",
+      "keyword==2 or (keyword==3",
+      "keyword==3 or keyword==11",
+      "keyword==3 or keyword==8",
+      "if reverse: return free-%half",
+      "if count<=1: return 0",
+      "if reverse and rule!=FX_BETWEEN",
+      "buckets=buckets+1",
+      "if reverse: logical=count-1-index",
+      "if end!=flex_reverse",
+      "return fx_before(pack:, index: 0"
+    ]
+  },
+  "rung3": {
+    "scope": [
+      "core/alignment.lsrk"
+    ],
+    "suites": [
+      {
+        "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
+        "passed": 67,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-block --release",
+        "passed": 155,
+        "ignored": 20,
+        "failed": 0
+      }
+    ]
+  }
+}

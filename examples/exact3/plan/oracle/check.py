@@ -1,4 +1,5 @@
 """Rebuild from the lane pins. Only a successful run awards evidence."""
+import groups
 import csv
 import hashlib
 import json
@@ -69,6 +70,8 @@ def run(rung, *cmd, cwd=work, output=None):
     return log
 
 def join(name, parts):
+    if 'reader' in parts:
+        parts=['vendor/base/text',*parts]
     path = work/(name+'.lsrk')
     path.write_text(''.join((src/(p+'.lsrk')).read_text()+'\n' for p in parts))
     return path
@@ -93,15 +96,17 @@ def replay(name, parts, vectors):
     run(2,laser,'test',path,'--target=native64','--json',output=name+'-test.json')
 
 def integrated():
-    join('bridge',['types','entry','reader','writer','debug','pool',
-                   'oracle/adapter/reader','oracle/adapter/pool','oracle/adapter/owner'])
+    bridge=[p for p in groups.sources() if p.parent==src or 'vendor' in p.parts
+            or p.parent.name=='envelopes' or p==src/'schema/hash.lsrk']
+    bridge.extend(oracle/'adapter'/(k+'.lsrk') for k in ['reader','pool','owner'])
+    (work/'bridge.lsrk').write_text(groups.combine(bridge))
     run(3,laser,'build','bridge.lsrk','--release','--lean','--owner','PlanBridge',
         '--emit-abi','bridgeabi','--static-lib','libbridge.a')
     run(3,'python3',oracle/'adapter/run.py')
     flags = f'--extern plan_k_bindings={work}/libplan_k_bindings.rlib -L dependency={work}'
     env.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(work/'target'),
                CARGO_PROFILE_TEST_DEBUG="0")
-    evidence['adapter'] = dict(bypassed=['entry.rs','bytes.rs','pool.rs'],profile_test_debug=0,
+    evidence['adapter'] = dict(bypassed=['entry.rs','bytes.rs','pool.rs','build/collection.rs','build/account_origin.rs'],profile_test_debug=0,
                                rustflags=flags.replace(str(work),'$WORK'))
     for package, expected, ignored, calls in [
         ('exact-plan',164,3,[]),
@@ -136,7 +141,28 @@ def bench():
         *['-Ldependency='+p for p in dirs],'-L','.', '-l','static=entry','-o','bench')
     print(run(0,'./bench'))
 
+def combined():
+    paths=groups.sources()
+    evidence['joined_sources']=[str(p.relative_to(src)) for p in paths]
+    target=work/'all.lsrk'
+    target.write_text(groups.combine(paths))
+    run(1,'python3',oracle/'records.py',target,output='imports.log')
+    imports=json.loads((work/'imports.json').read_text())
+    evidence['imports']={k:imports[k] for k in ['supported','rejected','used','check','build','page']}
+    run(1,laser,'verify','imported.lsrk','--lean','--json',output='imported.json')
+    run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a',
+        '--emit-abi','importedabi',output='imported.log')
+    build('all')
+    results=groups.checks(work)
+    evidence['groups']=results
+    for g,r in results.items():
+        if 'evidence' in r:
+            for pin in ('exact3_pin','compiler_pin'):
+                assert r['evidence'][pin]==evidence[pin],(g,pin)
+    return results
+
 def main():
+    results=combined()
     run(2,'bash',oracle/'harvest.sh',work,output='harvest.log')
     evidence['vectors_sha256'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(work.glob('*.bin'))}
     expected = {'entry':10521,'reader':14077,'pool':336,'write':269}
@@ -177,8 +203,19 @@ def main():
     run(2,'python3',oracle/'mutate.py','pool_vectors')
     build('pool')
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=root/'rust',output='stock.log')
+    evidence["stock_target"]=env["CARGO_TARGET_DIR"]
     integrated()
     evidence['files'] = {'plan/src/entry.rs':3,'plan/src/bytes.rs':3,'plan/src/lib.rs':1,'plan/src/pool.rs':3}
+    generated=[]
+    for name in ['collection.rs','account_collection.rs','paged_collection.rs']:
+        expected=list((Path(evidence['stock_target'])/'release/build/exact-plan').glob('*/out/'+name))
+        actual=list((work/'target/release/build/exact-plan').glob('*/out/'+name))
+        assert actual and expected and all(p.read_bytes()==expected[0].read_bytes() for p in actual),name
+        generated.append(dict(name=name,bytes=actual[0].stat().st_size,
+                              sha256=hashlib.sha256(actual[0].read_bytes()).hexdigest()))
+    del evidence['stock_target']
+    evidence['adapter']['generated']=generated
+    groups.aggregate(results,evidence['files'])
     with (src/'coverage.csv').open() as f:
         rows = list(csv.DictReader(f))
     assert len({r['rust_path'] for r in rows}) == len(rows) == 41

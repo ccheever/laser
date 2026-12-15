@@ -1,0 +1,21 @@
+"""Each change must compile and produce a failing K test, not a build error."""
+changes = {
+    "left clamp": ("if left<0:", "if left>0:"),
+    "right clamp": ("if right>width:", "if right<width:"),
+    "direction": ("if direction==0:", "if direction==1:"),
+    "empty band": ("b: top)>=", "b: top)<"),
+    "right endpoint": ("right=x\n", "right=0\n"),
+    "side tag": ("if side==1:", "if side==2:"),
+    "invalid side": ("if side>4:", "if side>5:"),
+    "invalid size": ("width<=0: return true", "width<=0: return false"),
+    "small limit": ("LB_SMALL_LIMIT: u32=16", "LB_SMALL_LIMIT: u32=17"),
+    "small overlap": ("e.top<bottom and", "e.top<=bottom and"),
+    "small next": ("if e.bottom>y and", "if e.bottom>=y and"),
+    "tree half-open": ("if as_i64(top)<mid", "if as_i64(top)<=mid"),
+    "direct cover": ("a: answer,left: n.cover_l", "a: answer,left: LU_MIN"),
+    "full subtree": ("a: answer,left: n.subtree_l", "a: answer,left: LU_MIN"),
+    "successor": ("if n.min_bottom>point:", "if n.min_bottom>=point:"),
+    "promotion": ("let prior=small.at(i)", "let prior=small.at(0)"),
+    "rollback": ("while nodes.len>old:", "while nodes.len>old+1:"),
+    "promotion refusal": ("nodes.clear()\n\t\t\treturn false", "small.clear()\n\t\t\treturn false"),
+}

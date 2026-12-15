@@ -23,3 +23,22 @@ Report nine alternate-order pairs of nanoseconds, Rust first, with
 separate whole-process peak RSS. K had higher elapsed time in all nine
 initial pairs. Comparing compact tags to native drawings excludes
 packing and allocation, so this gives no integrated speed claim.
+
+[observed] Rebuilt on dc92ac9b. All 102 cases agreed under optimized
+native, ASan/UBSan, Pilot and Wasm. All 14 mutations were rejected.
+No dependent was found in the workspace manifests. The check returns
+failure after writing the evidence, preserving the pixel assertion.
+The browser file has no painted calls and its ignored test starts an
+external browser server. It remains outside the replay count.
+
+[observed] The next 16 vectors compare the exact clip refusal or the
+empty success text. The two paint list checks now lend raw IDs instead
+of Debug strings. They include zero, multiple pairs and u32::MAX.
+The remaining Debug atoms are still Rust, as are Snapshot traversal
+and the materialization of public values. The available record import
+form cannot represent float rectangles or private mixed-type writers.
+
+[observed] The expanded suite passed all 118 cases on each build and
+refused 17 mutations. The original 53 passes, one failure and one
+ignored case remain in the integration log. Both newly matched hidden
+images still trigger the original test's AWAITED assertions.

@@ -1,0 +1,135 @@
+// A single traversal for the two directions. r.written selects encoding.
+// Preserve the first failing cursor, including for compound values.
+fn ga_io(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], kind: u32, word: u64) -> u64:
+	if r.code!=0: return 0
+	if r.written==0: return gd_read(edit r:, src:, kind:)
+	let next=gd_put(edit dst:, at: r.pos, kind:, bits: word)
+	if next==GD_NONE:
+		r.code=8
+	else:
+		r.pos=next
+	return word
+
+fn ga_invalid(edit r: GDReader, at, why: u32) -> bool:
+	if r.code==0 and r.written==0: return gd_error(edit r:, code: 2, at:, why:)
+	return false
+
+fn ga_wire_track(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], p: u32) -> bool:
+	for j in 0..<2:
+		let x=ga_io(edit r:, src:, edit dst:, kind: 9, word: w[p+j])
+		let cursor=r.pos
+		if r.written==0 and not gm_finite(ga_float(x)): return ga_invalid(edit r:, at: cursor, why: 10)
+		w[p+j]=x
+	w[p+2]=ga_io(edit r:, src:, edit dst:, kind: 4, word: w[p+2])
+	w[p+3]=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+3])
+	var curve=w[p+4]
+	if w[p+5]!=0: curve=curve|128
+	let at=r.pos
+	let tag=ga_io(edit r:, src:, edit dst:, kind: 1, word: curve)
+	w[p+4]=tag&127
+	if (tag&127)>4: return ga_invalid(edit r:, at:, why: 11)
+	if tag>=128:
+		let pos=r.pos
+		w[p+5]=ga_io(edit r:, src:, edit dst:, kind: 2, word: w[p+5])
+		if w[p+5]==0 and r.fault!=11: return ga_invalid(edit r:, at: pos, why: 12)
+	else:
+		w[p+5]=0
+	return r.code==0
+
+fn ga_wire_point(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], p, n: u32) -> bool:
+	var finite=true
+	for i in 0..<n:
+		let x=ga_io(edit r:, src:, edit dst:, kind: 9, word: w[p+i])
+		w[p+i]=x
+		if not gm_finite(ga_float(x)): finite=false
+	let cursor=r.pos
+	if not finite and r.written==0: return ga_invalid(edit r:, at: cursor, why: 10)
+	return r.code==0
+
+fn ga_wire_command(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], p: u32, rate, hz: u64) -> bool:
+	w[p]=ga_io(edit r:, src:, edit dst:, kind: 4, word: w[p])
+	let pos=r.pos
+	w[p+1]=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+1])
+	if r.written==0 and r.fault!=17 and w[p+1]>=ga_tick_length(tick: w[p], rate:, hz:):
+		return ga_invalid(edit r:, at: pos, why: 8)
+	let at=r.pos
+	let tag=ga_io(edit r:, src:, edit dst:, kind: 1, word: w[p+2])
+	w[p+2]=tag
+	if r.code!=0: return false
+	if tag>8: return ga_invalid(edit r:, at:, why: 9)
+	if tag==0:
+		w[p+3]=2
+		w[p+4]=ga_io(edit r:, src:, edit dst:, kind: 4, word: w[p+4])
+		w[p+5]=ga_io(edit r:, src:, edit dst:, kind: 4, word: w[p+5])
+		w[p+6]=ga_io(edit r:, src:, edit dst:, kind: 0, word: w[p+6])
+		if w[p+6]!=0:
+			let a=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+7]>>32)
+			let b=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+7]&4294967295)
+			w[p+7]=(a<<32)|b
+		w[p+8]=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+8])
+	if tag>=1 and tag<=3:
+		let key=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+3])
+		w[p+3]=key
+		if key>1: return gd_schema_error(edit r:, code: 5, ty: gd_fnv1a(b"VoiceKey"), tag: as_u32(key))
+		if key==0:
+			let a=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+4]>>32)
+			let b=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+4]&4294967295)
+			w[p+4]=(a<<32)|b
+		else:
+			w[p+4]=ga_io(edit r:, src:, edit dst:, kind: 4, word: w[p+4])
+	if tag<=2: w[p+9]=ga_io(edit r:, src:, edit dst:, kind: 4, word: w[p+9])
+	if tag<=2 or tag==5: w[p+10]=ga_io(edit r:, src:, edit dst:, kind: 4, word: w[p+10])
+	if tag==0 or tag==5: w[p+11]=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+11])
+	if tag==0: w[p+17]=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+17])
+	if tag==1 or tag==2:
+		if not ga_wire_track(edit r:, src:, edit dst:, edit w:, p: p+11): return false
+		if not ga_wire_track(edit r:, src:, edit dst:, edit w:, p: p+17): return false
+	if tag<=2: w[p+23]=ga_io(edit r:, src:, edit dst:, kind: 0, word: w[p+23])
+	if tag==6: w[p+23]=1
+	if (tag<=2 or tag==6) and w[p+23]!=0:
+		if not ga_wire_point(edit r:, src:, edit dst:, edit w:, p: p+24, n: 3): return false
+	if tag==6: return ga_wire_point(edit r:, src:, edit dst:, edit w:, p: p+27, n: 4)
+	return r.code==0
+
+@export_abi
+pub fn ga_wire(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h: Slice[u64], writing, seed, single: u32) -> GDReader:
+	return ga_wire_rows(src:, edit dst:, edit w:, edit h:, writing:, seed:, single:, count_limit: GD_NONE)
+
+fn ga_wire_rows(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h: Slice[u64], writing, seed, single: u32, count_limit: u32) -> GDReader:
+	var r=gd_reader()
+	r.written=writing
+	r.fault=seed
+	if single!=0:
+		let ok=ga_wire_track(edit r:, src:, edit dst:, edit w:, p: 0)
+		return r
+	let version=ga_io(edit r:, src:, edit dst:, kind: 3, word: 1)
+	if version!=1:
+		let err=ga_invalid(edit r:, at: 0, why: 6)
+		return r
+	let history=ga_io(edit r:, src:, edit dst:, kind: 4, word: h[0])
+	let rate=ga_io(edit r:, src:, edit dst:, kind: 3, word: h[1])
+	let hz=ga_io(edit r:, src:, edit dst:, kind: 3, word: h[2])
+	let first=ga_io(edit r:, src:, edit dst:, kind: 4, word: h[3])
+	if r.code!=0: return r
+	if writing==0 and (hz==0 or hz>rate):
+		let err=ga_invalid(edit r:, at: 12, why: 7)
+		return r
+	var n=w.len/GA_CMD
+	if count_limit<n: n=count_limit
+	if writing==0:
+		n=gd_length(edit r:, src:, count: true)
+	else:
+		let count=ga_io(edit r:, src:, edit dst:, kind: 3, word: as_u64(n))
+	if r.code!=0: return r
+	for i in 0..<n:
+		if i>=w.len/GA_CMD:
+			r.code=8
+			return r
+		if not ga_wire_command(edit r:, src:, edit dst:, edit w:, p: i*GA_CMD, rate:, hz:): return r
+	if writing==0 and seed!=10 and not gd_end(edit r:, limit: src.len): return r
+	h[0]=history
+	h[1]=rate
+	h[2]=hz
+	h[3]=first
+	h[4]=as_u64(n)
+	return r

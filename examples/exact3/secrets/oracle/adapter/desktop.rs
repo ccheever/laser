@@ -158,18 +158,78 @@ impl JournaledFileFallback {
         if status != 0 {
             return Err(trap(status));
         }
-        let file = Self::slot_name((seq % 2) as u8);
-        refuse_symlink_in(&fd, &self.dir, file)?;
-        let tmp = self.next_tmp.fetch_add(1, Ordering::Relaxed);
-        write_atomic_private_in(&fd, &self.dir, file, &bytes, tmp)?;
-        let mut line = [0; 192];
-        let n = k::sec_journal(key.as_bytes(), seq, value.is_some(), &mut line).map_err(trap)?;
-        append_private_synced_in(
-            &fd,
-            &self.dir,
-            Self::journal_name(),
-            line.get(..n as usize).ok_or_else(|| trap(n))?,
-        )?;
-        sync_dir_fd(&fd)
+        use rustix::fs::{AtFlags, Mode, OFlags};
+        let mode = Mode::RUSR | Mode::WUSR;
+        let flags =
+            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+        let os_error = |e| io_err(std::io::Error::from(e));
+        let mut step = 0;
+        let mut error = None;
+        let mut collision = false;
+        let mut slot_name = "";
+        let mut tmp = String::new();
+        let mut nonce = 0;
+        let mut file: Option<File> = None;
+        loop {
+            step = k::sec_commit(step, seq, error.is_some(), collision).map_err(trap)?;
+            collision = false;
+            let result = match step {
+                1 | 2 => {
+                    slot_name = Self::slot_name((step - 1) as u8);
+                    refuse_symlink_in(&fd, &self.dir, slot_name)
+                        .map(|()| nonce = self.next_tmp.fetch_add(1, Ordering::Relaxed))
+                }
+                32..=95 => {
+                    tmp = format!(
+                        ".{slot_name}.{}.{nonce}.{}.tmp",
+                        std::process::id(),
+                        step - 32
+                    );
+                    match rustix::fs::openat(&fd, &tmp, flags, mode) {
+                        Ok(f) => {
+                            file = Some(File::from(f));
+                            Ok(())
+                        }
+                        Err(e) => {
+                            collision = e == rustix::io::Errno::EXIST;
+                            Err(os_error(e))
+                        }
+                    }
+                }
+                3 => rustix::fs::fchmod(file.as_ref().unwrap(), mode).map_err(os_error),
+                4 => file.as_mut().unwrap().write_all(&bytes).map_err(io_err),
+                5 => file.as_ref().unwrap().sync_all().map_err(io_err),
+                6 => {
+                    drop(file.take());
+                    refuse_symlink_in(&fd, &self.dir, slot_name)
+                }
+                7 => rustix::fs::renameat(&fd, &tmp, &fd, slot_name).map_err(os_error),
+                8 => {
+                    let mut line = [0; 192];
+                    let n = k::sec_journal(key.as_bytes(), seq, value.is_some(), &mut line)
+                        .map_err(trap)?;
+                    append_private_synced_in(
+                        &fd,
+                        &self.dir,
+                        Self::journal_name(),
+                        line.get(..n as usize).ok_or_else(|| trap(n))?,
+                    )
+                }
+                9 => sync_dir_fd(&fd),
+                10 => return Ok(()),
+                11 => {
+                    let _ = rustix::fs::unlinkat(&fd, &tmp, AtFlags::empty());
+                    continue;
+                }
+                12 => return Err(error.unwrap()),
+                13 => {
+                    return Err(SecretStoreError::Io {
+                        message: "unable to allocate unique temporary slot file".into(),
+                    })
+                }
+                _ => unreachable!(),
+            };
+            error = result.err();
+        }
     }
 }
