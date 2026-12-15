@@ -1,0 +1,88 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "2": {
+      "image_value": {
+        "commands": [
+          "laser test image_value_test.lsrk",
+          "repeat for each source mutation",
+          "laser build image_value_test.lsrk --lean --target=wasm32 --release -o image_value_test.wasm",
+          "node oracle/wasm_test.js image_value_test.wasm"
+        ],
+        "tests": 8,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "typed value refusal",
+          "typed value size",
+          "typed value copy"
+        ],
+        "wasm_tests": 8,
+        "comparison": {
+          "seed": "ce1a9e31",
+          "cases": 1000369,
+          "accepted": 101961,
+          "refused": 898408,
+          "encoded": 101982,
+          "value_cases": 1000000,
+          "value_seed": "a2ea15b0"
+        }
+      }
+    },
+    "1": {
+      "lifecycle": {
+        "commands": [
+          "laser verify lifecycle.lsrk --lean --target=native64 --json",
+          "laser build lifecycle.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liblifecycle.a",
+          "laser verify lifecycle.lsrk --lean --target=wasm32 --json",
+          "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
+        ],
+        "native64": {
+          "approved": 1039,
+          "residual": 629
+        },
+        "wasm32": {
+          "approved": 1039,
+          "residual": 629
+        }
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "coverage": {
+    "0": {
+      "files": 85,
+      "lines": 46580
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 31,
+      "lines": 14820
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116
+}

@@ -1,0 +1,18 @@
+kmutate: topology.lsrk: 729 possible faults, trying 40; unchanged copy passed in 5 s
+kmutate: topology.lsrk: 40 seeded, 36 refused, 0 timed out, 4 SURVIVED
+  SURVIVED topology.lsrk:123  `start<0` -> `false`   if start<0: return start
+  SURVIVED topology.lsrk:126  `<` -> `<=`   if n<0: return n
+  SURVIVED topology.lsrk:126  `n<0` -> `false`   if n<0: return n
+  SURVIVED topology.lsrk:254  `field==1` -> `false`   if field==1: p=web_viewport_put(edit dst:,p:,s: b"\"light\"")
+
+kmutate: viewport_fields.lsrk: 62 possible faults, trying 40; unchanged copy passed in 3 s
+kmutate: viewport_fields.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED
+
+kmutate: the command does not pass on the unchanged copy (exit 1 after 1 s); nothing was seeded
+
+Traceback (most recent call last):
+  File "oracle/audit.py", line 43, in <module>
+    else: sys.exit(main(sys.argv[1:] or Path('order').read_text().splitlines()))
+  File "oracle/audit.py", line 33, in main
+    assert p.returncode in (0,1) and 'unchanged copy passed' in (d/'log').read_text()
+AssertionError

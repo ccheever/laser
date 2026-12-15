@@ -16,6 +16,7 @@ def install(root):
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
+    shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
     shutil.copyfile(Path(__file__).with_name("window.rs"), directory / "window.rs")
     replace(state, "mod mount;", "mod root_font;", "mod mount;\nmod port;\n")
     replace(state, "    anchored_sub_arenas: BTreeMap<SlotId, u32>,", "\n", "")
@@ -136,6 +137,9 @@ def install(root):
                 state.session_port.as_ref().unwrap().modal(id, name == "showModal", &mut state.open_modals);
             }
         }""")
+    replace(directory / "actions.rs", "                for (slot, value) in &state.pending_direct_slots {",
+            "                let mut extra_writes", """                state.session_port.as_ref().unwrap().marked_snapshot(state, &mut slot_values);
+""")
     # Leave hooks and actions outside the numeric subset on their own
     # evaluation path. Both successful paths lend intents to settlement.
     replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
@@ -176,11 +180,38 @@ def install(root):
             """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
             return Some(value);
         }""")
-    replace(state, "            if let Some((_, direct)) = self\n                .state\n                .pending_direct_slots",
-            "\n        }", """            if let Some(direct) = self.state.session_port.as_ref().unwrap()
-                .direct(id, &self.state.pending_direct_slots) {
-                return Ok(direct.clone());
-            }""")
+    replace(state, "        let graph = &self.state.graph;\n        let index = id.0 as usize;", "\n    }", """        let graph = &self.state.graph;
+        let index = id.0 as usize;
+        let local = graph.slots.get(index).is_some_and(|s| s.cell.is_none());
+        let owner = if local { self.context.owner_slot(id.0).map(|(_, v)| v) } else { None };
+        let value = if local { None } else { graph.read(index, self.changes, &mut self.reads) };
+        let changed = self.changes.contains_key(&index);
+        let direct = if self.state.pending_direct_slots.is_empty() { None } else {
+            self.state.session_port.as_ref().unwrap().direct(id, &self.state.pending_direct_slots)
+        };
+        match port::slot_source(local, owner.is_some(), value.is_some(), changed, direct.is_some()) {
+            1 => Ok(owner.unwrap().clone()),
+            2 => Ok(value.unwrap().clone()),
+            3 => Ok(direct.unwrap().clone()),
+            8 => Err(Trap::Malformed { pc }),
+            19 => Err(Trap::BadScope { pc, depth: 0 }),
+            code => panic!("read status {code}"),
+        }""")
+    replace(state, "        let derived = self\n            .state\n            .derives", "            let cell = derived.slot.0 as usize;", """        let derived = self.state.derives.get(i as usize).and_then(Option::as_ref);
+        let kind = match derived.map(|row| row.alias) {
+            Some(None) => 0,
+            Some(Some(Alias::Slot(_))) => 1,
+            Some(Some(Alias::Projection(_))) => 2,
+            None => 3,
+        };
+        let flags = port::alias_sources(i, self.deriving, kind, DATA);
+        if flags == 8 { return Err(Trap::Malformed { pc }); }
+        let derived = derived.unwrap();
+        if flags & 1 != 0 {
+            self.reads.insert(self.state.graph.clock_source() - 1);
+        }
+        if flags & 2 != 0 {
+""")
     replace(directory / "settlement.rs", "            state.pending_direct_slots.clear();", "\n",
             """            assert_eq!(state.session_port.as_ref().unwrap().call(32, &mut [0; 10]), 0);
             state.pending_direct_slots.clear();""")
@@ -212,6 +243,38 @@ def install(root):
     install_spend(directory / "settlement.rs")
     install_guard(directory / "settlement.rs")
     install_intents(state, directory / "actions.rs")
+    install_live_time(root, state, directory / "turns.rs")
+    install_settings(directory)
+    install_viewport(directory)
+    install_mount(mount)
+    install_boot_order(mount)
+    replace(mount, "    if const { SELECT & crate::WINDOWS == 0 }", "\n}", """
+    if port::native::ffi::cp_session_parent(SELECT, u32::MAX, &[], &[]).unwrap() == 0 {
+        return false;
+    }
+    let node = plan.node(parent);
+    let mut bindings = Vec::with_capacity(node.bindings.len as usize * 2);
+    for id in node.bindings.iter() {
+        let b = plan.binding(id);
+        bindings.push(((b.kind as u64) << 16) | u64::from(b.id));
+        bindings.push((u64::from(b.expr.offset) << 32) | u64::from(b.expr.len));
+    }
+    let answer = port::native::ffi::cp_session_parent(
+        SELECT, node.node_type.into(), &plan.code, &bindings,
+    ).unwrap();
+    assert!(answer <= 1);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K parent {SELECT} {} {answer}",parent.0);
+    }
+    answer != 0""")
+    with state.open("a") as stream:
+        stream.write("""
+impl Session {
+    pub fn cp_window_parent<const SELECT: u32>(plan: &Plan, id: exact_plan::NodesId) -> bool {
+        mount::windowed_parent::<SELECT>(plan, id)
+    }
+}
+""")
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -744,7 +807,9 @@ def install_intents(state, actions):
             scope.declared = row.writes.iter().map(|id| plan.write(id).slot.0.into()).collect();""")
     replace(actions, "                demands: scope.demands,", "\n", "                demands: port::demands(scope.demands),")
     replace(state, "        if !DATA\n            || self.state.data.is_none()\n            || !self.allowed", "        self.sends.push(",
-            """        let slot = self.allowed.map_or(0, |(plan, _)| plan.mutations[index].slot.0);
+            """        let slot = if DATA && self.state.data.is_some() {
+            self.allowed.map_or(0, |(plan, _)| plan.mutations[index].slot.0)
+        } else { 0 };
         if port::access(1, self.allowed.is_some(), DATA, self.state.data.is_some(), false, false,
                         slot, &self.declared) != 0 {
             return Err(Trap::Malformed { pc });
@@ -770,3 +835,146 @@ def install_intents(state, actions):
             code => panic!("write admission status {code}"),
         }
 """)
+
+
+def install_live_time(root, state, turns):
+    # Preserve the original live_time unit tests. Give the provider
+    # access to the clocks exports of the same session ABI.
+    path = root / "src/live_time.rs"
+    original = path.read_text()
+    marker = "#[cfg(test)]\nmod tests"
+    assert original.count(marker) == 1
+    provider = Path(__file__).resolve().parents[3] / "clocks/oracle/adapter/live_time.rs"
+    source = provider.read_text()
+    assert source.count("clock_abi as k") == 1
+    path.write_text(source.replace("clock_abi as k", "state::clock_abi as k")
+                    + "\n" + original[original.index(marker):])
+    replace(state, "mod port;", "\n", "mod port;\npub(crate) use port::native::ffi as clock_abi;")
+    for start, next_context, skipped in [
+        ("    pub fn set_time_context(", "Some(&next_ctx)", "false"),
+        ("    pub(super) fn tick_live_times(", "None", "Vec::new()"),
+    ]:
+        source = turns.read_text()
+        body = source.index("        let Some(state)", source.index(start))
+        end = source.index("        let mut names =", body)
+        code = f"""        let live = self.state.as_ref().and_then(|s| s.live_times.as_deref());
+        if !super::port::time_stage(live.map(|lt| &lt.context), {next_context}) {{
+            return Ok({skipped});
+        }}
+        let state = self.state.as_mut().unwrap();
+        let lt = state.live_times.as_deref().unwrap();
+"""
+        turns.write_text(source[:body] + code + source[end:])
+
+
+def install_settings(directory):
+    replace(directory / "mount.rs", "    if let Some(store) = &state.settings {", "    #[cfg(exact_core_no_std)]", """    {
+        let slot = SlotsId(index as u32);
+        let mut row = [port::setting_row(plan, slot)];
+        if port::settings("restore", state.settings.is_some(), &mut row) != 0 {
+            let id = SlotsId(row[0] as u32);
+            let value = state.settings.as_ref().unwrap().load(plan, id)?;
+            let check = port::TypeCheck::default();
+            let status = check.check(plan, 2, plan.slot(id).ty, &value);
+            return (status == 0).then_some(value);
+        }
+    }
+""")
+    replace(directory / "settlement.rs", "            for &id in &written {\n                let row = self.plan.slot(id);",
+            "\n        }\n        Ok(self.rested(written))", """            let mut rows: Vec<_> = written.iter().map(|&id| port::setting_row(&self.plan, id)).collect();
+            let n = port::settings("save", true, &mut rows);
+            for &slot in &rows[..n] {
+                let id = SlotsId(slot as u32);
+                store.save(&self.plan, id, &state.graph.slots[id.0 as usize].value);
+            }""")
+
+
+def install_viewport(directory):
+    shutil.copyfile(Path(__file__).with_name("viewport.rs"), directory / "viewport.rs")
+    mount = directory / "mount.rs"
+    replace(mount, "    let points = inputs", "    let port = port::Port::new();", """    let insets = inputs.insets;
+    let initial_env = inputs.layout_env;
+    let (points, viewport_sample) = port::initial_viewport(
+        space, &inputs, crate::AdmissionHost::CURRENT.uikit_viewport(links.style_column),
+    );
+""")
+    turns = directory / "turns.rs"
+    for path in [directory / "boot.rs", turns]:
+        replace(path, "u32::try_from((space.width / 64).max(0)).unwrap_or(0)", ";",
+                "super::port::native::ffi::cp_session_split_pixels(space.width).unwrap()")
+    replace(turns, "[space.width as f32 / 64., space.height as f32 / 64.]", ",\n",
+            "super::port::layout_points(space)")
+    replace(turns, "                    let next = exact_core_data::viewport::Sample", "\n                })",
+            "                    super::port::resize(sample, &points.map(f32::to_bits), host.points())")
+    replace(turns, "sample.resize(viewport_sample, host.points())", "\n",
+            "super::port::resize(sample, &super::port::sample_words(&viewport_sample), host.points()))")
+
+
+def install_mount(path):
+    replace(path, "    let pages = if DATA && SELECT", "    let mut state = State {", """    let mutations = delivered::mutations::<DATA, SELECT>(p);
+    let links_mask = u64::from(links.data.is_some_and(|d| d.members))
+        | u64::from(links.data.is_some_and(|d| d.schedule)) << 1;
+    let [pages, first_mutation, capacity, joins, schedule, ..] = port::graph([
+        p.slots.len() as u64, p.derives.len() as u64, p.resources.len() as u64,
+        p.resource_pages.len() as u64, failure_readers.len() as u64, mutations as u64,
+        used.get("resources.each").copied().unwrap_or(0) as u64, DATA as u64,
+        u64::from(SELECT), links_mask,
+    ]);
+    let pages = usize::try_from(pages).unwrap();
+    let (root_order, dependent_joins) =
+        crate::code::derive_order::<DATA, SELECT>(p, joins != 0)?;
+    let checker = port::TypeCheck::default();
+""")
+    replace(path, "        mutation_start: p.slots.len()", "        order_members:",
+            """        mutation_start: usize::try_from(first_mutation).unwrap(),
+        graph: Bindings::new(usize::try_from(capacity).unwrap()),
+""")
+    replace(path, "        schedule: DATA && SELECT", "\n", "        schedule: schedule != 0,")
+    check = "checker.check(p, 2, row.ty, "
+    source = path.read_text()
+    for before, after in [
+        ("        if row.owner.is_some() {", """        let phase = port::initializer(p, i, false);
+        if phase == 1 {"""),
+        ("        if row.late {", "        if phase == 2 {"),
+        ("if Some(SlotsId(i as u32)) == p.router {", "if phase == 3 {"),
+        ("if !row.late {", "if port::initializer(p, i, true) == 0 {"),
+        ("if !init_value.conforms(p, row.ty) {", "if let code @ 1..=2 = " + check + "&init_value) {"),
+        ("if init_value.typed(p, row.ty) {", "if code == 2 {"),
+        ("&& live_val.conforms(p, row.ty)", "&& " + check + "live_val) == 0"),
+        ("if !value.conforms(p, row.ty) {\n                if value.typed(p, row.ty) {",
+         "if let code @ 1..=2 = " + check + "&value) {\n                if code == 2 {"),
+        ("if !value.conforms(p, row.ty) {", "if " + check + "&value) != 0 {"),
+    ]:
+        assert source.count(before) == 1, before
+        source = source.replace(before,after)
+    path.write_text(source)
+
+
+def install_boot_order(path):
+    # Both guarded phases use the same Rust callbacks. K has already
+    # decided which side of the guard each vertex belongs to.
+    source = path.read_text()
+    start = source.index("        let mut deferred_derives = BTreeSet::new();")
+    middle = source.index("        // Phase 2: enforce route guards", start)
+    final = source.index("        for index in deferred_order {", middle)
+    end = source.index("\n    }\n    for (i, row) in p.slots.iter().enumerate()", final)
+    phase = source[final:end]
+    assert phase.count("for index in deferred_order {") == 1
+    execute = phase.replace("for index in deferred_order {",
+                            "for &id in phase {\n            let index = usize::try_from(id).unwrap();")
+    # Keep one copy of the callback code in a local macro. Both
+    # invocations access the same borrowed graph and question book.
+    begin = """        let (ordered, cut) = port::boot_order(
+            p, DATA, router_slot_idx, hold_slot_idx, &guard_res, root_order,
+        );
+        macro_rules! evaluate_roots {
+            ($phase:expr) => {{
+                let phase: &[u64] = $phase;
+"""
+    finish = """
+            }};
+        }
+        evaluate_roots!(&ordered[..cut]);
+"""
+    path.write_text(source[:start]+begin+execute+finish+source[middle:final]
+                    +"        evaluate_roots!(&ordered[cut..]);"+source[end:])

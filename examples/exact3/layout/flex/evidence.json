@@ -8,7 +8,7 @@
   "combined": {
     "command": "./check.sh",
     "report": "vendor/link.json",
-    "sha256": "421e125b2f0eb7e2a9dbbc3876fc52b217e1279182695cbdad703a119db219b2",
+    "sha256": "f88170b1bf106ad0dcbabc6805571fd079eba7650b301a5e1620ef3db6f0e9b2",
     "checks": {
       "item": {
         "command": "item/check.sh",
@@ -33,11 +33,19 @@
       "patch": {
         "command": "patch/check.sh",
         "status": 0
+      },
+      "simple": {
+        "command": "simple/check.sh",
+        "status": 0
+      },
+      "frame": {
+        "command": "frame/check.sh",
+        "status": 0
       }
     },
     "targets": {
-      "native64": 3278,
-      "wasm32": 3247
+      "native64": 3338,
+      "wasm32": 3307
     },
     "schema": 1,
     "projections": 2
@@ -716,5 +724,17 @@
       }
     ],
     "adapter": "oracle/adapter/integrate.py using clang -O3 -ffp-contract=off and llvm-ar for native and wasm32"
+  },
+  "stock_debug": {
+    "command": "cargo test --offline --locked -p exact-layout-flex -- --include-ignored",
+    "passed": 68,
+    "ignored": 0,
+    "failed": 0
+  },
+  "stock_dependent": {
+    "command": "cargo test --offline --locked -p exact-layout-block --release",
+    "passed": 155,
+    "ignored": 20,
+    "failed": 0
   }
 }

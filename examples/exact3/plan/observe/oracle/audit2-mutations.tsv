@@ -1,0 +1,10 @@
+id	file	line	was	became	result
+O1	codec.lsrk	22	v>4095	v>4096	survived
+O2	codec.lsrk	214	k==6 and types[t+3]!=0	k==6 and types[t+3]>1	FAIL laser_test_obs_30
+O3	codec.lsrk	247	count>=types[p+3]	count>types[p+3]	FAIL laser_test_obs_112
+O4	codec.lsrk	238	count!=types[p+3]	count>types[p+3]	FAIL laser_test_obs_110
+O5	codec.lsrk	123	return num.status==0 and (num.bits&0x7fffffffffffffff)<0x7ff0000000000000	return num.status==0	FAIL laser_test_obs_82
+O6	codec.lsrk	115	s[digit]>57	s[digit]>58	FAIL laser_test_obs_sign_before_bad_digit
+O7	schema.lsrk	39	if stages[depth]==0 and memo[m]==0:	if stages[depth]==0:	FAIL laser_test_obs_24
+O8	codec.lsrk	87	stack[last]>1	stack[last]>=1	FAIL laser_test_obs_127
+O9	codec.lsrk	136	fields[f+2]!=size	fields[f+2]<size	FAIL laser_test_obs_36

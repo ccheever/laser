@@ -37,6 +37,8 @@ generated,rect_errors,look_errors=map(int,(w/'generated.log').read_text().split(
 assert generated>=1_000_000 and 0<rect_errors<generated and 0<look_errors<generated
 text_inputs,text_differ=map(int,(w/'text.log').read_text().split())
 assert text_inputs>=1_000_000 and text_differ==0
+fuzz_scenarios,fuzz_lines,fuzz_panics=map(int,(w/'fuzz.log').read_text().split())
+assert fuzz_scenarios>=20000 and fuzz_panics>0
 typed_refusals=int((w/'typed-refusals.log').read_text())
 errors=sum(len((w/(name+'.errors')).read_text().splitlines()) for name in ['rect','rigs'])
 data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
@@ -61,5 +63,7 @@ data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
         look_rotation_inputs=generated,look_rotation_refusals=look_errors,
         exact_panic_messages=errors,typed_refusals_compared=typed_refusals,
         text_command='rustc -O oracle/text.rs; K refusal text against format! for five templates',
-        text_inputs=text_inputs,text_templates_per_input=5,typed=counts('typed'),skip_entrypoints=bypass,skips_refused=len(bypass)))
+        text_inputs=text_inputs,
+        fuzz_command='rustc -O -Cdebug-assertions=on oracle/fuzz.rs against stock and adapter; equal transcripts',
+        fuzz_scenarios=fuzz_scenarios,fuzz_transcript_lines=fuzz_lines,fuzz_panics=fuzz_panics,text_templates_per_input=5,typed=counts('typed'),skip_entrypoints=bypass,skips_refused=len(bypass)))
 (w/'evidence.json').write_text(json.dumps(data,indent=2)+'\n')

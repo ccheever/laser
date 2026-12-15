@@ -48,7 +48,10 @@ def bypass(trace,tree,out,env):
                 refused[entry]=[Path(exe).name.split('-')[0],case]
                 break
         assert entry in refused,entry
-    assert {'st_lex','st_parse','st_canonical_path','st_near_init','st_search','st_has_seed','st_digits','st_cycles','st_structure','st_args','st_header','st_emitting'}<=refused.keys(),refused.keys()
+    required=set(Path(__file__).with_name('required.txt').read_text().split())
+    observed={entry for _,_,entry in calls(trace)}
+    assert required <= observed, ('missing runtime calls',sorted(required-observed))
+    assert observed == refused.keys(), ('entries without a failed bypass',sorted(observed-refused.keys()))
     return dict(reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
 
 def isolate(trace,tree,out,run):

@@ -4,3 +4,8 @@ admission.lsrk
 data.lsrk
 diagnostics.lsrk
 refusals.lsrk
+entries.lsrk
+sites.lsrk
+claims.lsrk
+deltas.lsrk
+session.lsrk

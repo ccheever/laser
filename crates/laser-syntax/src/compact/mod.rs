@@ -13,7 +13,7 @@ mod fixed;
 mod owners;
 mod origins;
 pub use origins::{SourceMap, Origin};
-pub use owners::{HostOwner, host_owner};
+pub use owners::{HostOwner, host_owner, native_owner};
 mod statements;
 #[cfg(test)]
 mod tests;
@@ -388,13 +388,16 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             let [field, ":", ty @ ..] = t else {
                 return Err(fail("expected a field name and type"));
             };
-            if !expressions::name(field) || !expressions::named_type(ty) {
+            if !expressions::name(field)
+                || !(expressions::named_type(ty) || expressions::fixed_field_bytes(ty).is_some())
+            {
                 return Err(fail("expected one typed field per line"));
             }
             if let Some(fields) = &mut public_fields {
-                if !matches!(ty, ["u8" | "u32" | "u64" | "i32" | "i64" | "f32" | "f64"]) {
+                // Named fields need the resolved graph, including imported children.
+                if ty.len() != 1 || ty == ["usize"] {
                     return Err(fail(
-                        "public record fields require a fixed-width integer, f32 or f64",
+                        "public record fields require a fixed-width integer, float, bool or shared record",
                     ));
                 }
                 if !fields.insert(*field) {

@@ -38,7 +38,8 @@ pub fn ibx_console(left, level, msg: u64) -> u64:
 pub fn ibx_digest(kind: u32, data: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if kind==256: return base_sha256(s: data, edit dst:)
-	if kind==384 or kind==512: return crypto_sha512(prefix: b"", data:, short: kind==384, edit dst:)
+	if kind==384: return base_sha384(s: data,edit dst:)
+	if kind==512: return base_sha512(s: data,edit dst:)
 	return 0
 
 // Issue the only allowed action for the remaining destination. Each

@@ -13,6 +13,7 @@ def main():
     os.environ['RUSTFLAGS']=(os.getenv('RUSTFLAGS','')+' '+flags).strip()
     check.evidence.update(rustflags=os.environ['RUSTFLAGS'],exact3=os.environ['EXACT3_PIN'],
                           rustc=check.run('rustc','--version').strip(),
+                          binary_sha256=hashlib.sha256(Path(check.laser).read_bytes()).hexdigest(),
                           compiler=os.getenv('K_PIN') or os.environ['LASER_PIN'])
     check.build(check.join.engine())
     data=check.run('cargo','build','--offline','--locked','-p','exact-core-engine',
@@ -42,14 +43,13 @@ def main():
         actual=stock_rows.extract(text)
         assert actual==expected and actual, 'native stock outputs differ'
         evidence['stock_native_rows']=len(actual)
-        required={'ce_fields_dialog_target','ce_pointer_target','ce_journal_lines','ce_place',
-                  'ce_retained_strings','ce_scroll_edge_row','ce_merge_sides','ce_keyed_holds'}
-        probes.require(probes.symbols(text),required)
-        evidence['stock_probe_required']=sorted(required)
+        evidence['stock_probe_required']=sorted(probes.STOCK_PROBE)
     if result.returncode:
         at=text.find('error[')
         evidence['failure']=(text[at:at+2400] if at>=0 else text[-2400:]).replace(str(check.scratch),'$TMPDIR')
     check.evidence['library']=evidence
+    if hashlib.sha256(Path(check.laser).read_bytes()).hexdigest()!=check.evidence['binary_sha256']:
+        raise RuntimeError('compiler changed during native check')
     check.evidence['passed']=result.returncode==0 and counts is not None
     print(evidence,flush=True)
     if not check.evidence['passed']: raise SystemExit(1)

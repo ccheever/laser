@@ -64,7 +64,7 @@ e={'rust_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
                  'native_comparisons':read('oracle.log').splitlines()}}}
 w=json.loads(read('wasm.json'))
 e['rungs']['1']['wasm_lean']=dict(approved=w['lean_approved'],total=w['lean_total'],residual=w['lean_total']-w['lean_approved'])
-e['rungs']['1']['wasm_scope']='Geometry, root streams and order. Dynamic arena batches are native only.'
+e['rungs']['1']['wasm_scope']='Geometry, root streams and order. Also replays a Rust batch using growing arenas.'
 e['rungs']['2']['portable_three_arm_tests']=parity('portable.log')
 e['rungs']['2']['commands']+=['bash oracle/portable.sh','bash oracle/mutations.sh']
 e['rungs']['2']['mutation_control_tests']=parity('sample.log')
@@ -99,20 +99,21 @@ e['rungs']['2']['narrowing']=dict(three_arm_tests=parity('narrow.log'),mutations
 checks=e['rungs']['2']
 assert parity('persistent.log')==read('persistent.lsrk').count('pub fn test_')
 assert 'FAIL test_space_persist' in read('erase_mutant.log') and 'FAIL test_space_graph_loans' in read('credit_mutant.log')
+assert all('FAIL test_space_'+case in read('face_mutant.log') for case in ('shared_faces','retained_envelope'))
 assert parity('table.log')==read('table_check.lsrk').count('pub fn test_') and 'FAIL test_space_table' in read('table_mutant.log')
 checks['commands']+=['bash oracle/graph_store.sh','bash oracle/table.sh']
 checks['cell_table']=dict(three_arm_tests=parity('table.log'),mutations_rejected=1)
-checks['persistent_graph']=dict(three_arm_tests=parity('persistent.log'),mutations_rejected=2)
+checks['persistent_graph']=dict(three_arm_tests=parity('persistent.log'),mutations_rejected=3)
 assert parity('rounds.log')==read('rounds_check.lsrk').count('pub fn test_')
-for mutant,name in [('budget','job_bounds'),('speed','rounds_true'),('shell','rounds_false')]:
+for mutant,name in [('stretches','stretch_width'),('budget','job_bounds'),('speed','rounds_true'),('shell','rounds_false')]:
     assert 'FAIL test_space_'+name in read(mutant+'_mutant.log')
 checks['commands'].append('source oracle/rounds.sh')
-checks['search']=dict(three_arm_tests=parity('rounds.log'),mutations_rejected=3,ring_traces=96,ray_traces=48)
+checks['search']=dict(three_arm_tests=parity('rounds.log'),mutations_rejected=4,ring_traces=96,ray_traces=48)
 assert parity('front.log')==read('front_check.lsrk').count('pub fn test_')
-for mutant in ['priority','farthest','room','credit_pick']:
+for mutant in ['priority','farthest','room','equal_room','credit_pick']:
     assert 'FAIL test_space_front_' in read(mutant+'_mutant.log')
 checks['commands'].append('source oracle/front.sh')
-checks['front']=dict(three_arm_tests=parity('front.log'),offers=768,mutations_rejected=4)
+checks['front']=dict(three_arm_tests=parity('front.log'),offers=771,mutations_rejected=5)
 assert parity('meter.log')==read('meter_check.lsrk').count('pub fn test_')
 for mutant in ['meter']:
     assert 'FAIL test_space_meter' in read(mutant+'_mutant.log')
@@ -148,16 +149,27 @@ assert read('sqrt.log').startswith('sqrt, 400000 exact libm matches, ')
 checks['commands']+=['bash oracle/sqrt.sh','laser test boundaries.lsrk --target=native64']
 checks['sqrt']=read('sqrt.log').strip()
 checks['additional_boundary_tests']=parity('boundaries.log')
+assert parity('refused.log')==read('refused.lsrk').count('pub fn test_') and 'FAIL test_space_far_refused' in read('far_mutant.log') and 'FAIL test_space_overlap_query_refused' in read('refusal_mutant.log')
+checks['commands'].append('bash oracle/refused_query.sh')
+checks['fault_injection_controls']=parity('refused.log')
+checks['refused_query_mutant_rejected']=2
 checks['cycle_mutant_rejected']=1
 checks['total_three_arm_tests_excluding_controls']=sum([checks['additional_boundary_tests'],
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
     checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests'],checks['search']['three_arm_tests'],checks['front']['three_arm_tests'],checks['meter']['three_arm_tests'],checks['exact']['three_arm_tests'],checks['swarm']['three_arm_tests'],checks['policy']['three_arm_tests'],checks['laws']['three_arm_tests']])
-checks['total_mutations_rejected']=sum([checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
+# One captured world also exercises growing Wasm storage in the
+# portable join. Keep the raw test counts but count that world once.
+def test_names(name):
+    return set(re.findall(r'pub fn (test_\w+)\(',read(name+'.lsrk')))
+repeated=test_names('portable') & (test_names('group0') | test_names('group1'))
+assert 'test_space_answers_every0' in repeated
+checks['portable_repeats']=sorted(repeated)
+checks['total_three_arm_tests_excluding_controls']-=len(repeated)
+checks['total_mutations_rejected']=sum([checks['refused_query_mutant_rejected'],checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
 assert checks['three_arm_tests']==sum(read(f'group{n}.lsrk').count('pub fn test_') for n in (0,1))
 assert checks['script']['ticks']==sum(read(f'ticks{n}.lsrk').count('pub fn test_') for n in (0,1))
-assert checks['total_mutations_rejected']==52
 assert 'test capture::graph ... ok' in read('graph-integration.log')
 assert 'test work::a_refresh_reads_what_moved_and_a_query_what_it_reaches ... ok' in read('meter-work.log')
 for name,prefix in [('exact','extremes'),('swarm','digest')]:
@@ -175,4 +187,49 @@ e['rungs']['3']={'commands':['PORT_SKIP_K=1 capture::graph (expected failure)','
                  'comparison_driver_repeat':counts('law-integrated.log'),'printed_digest':read('digest-abi.txt').strip(),'formatted_lines':int(re.search(r'(\d+) formatted lines matched',read('integration.log'))[1]),'graph_trace':counts('graph-integration.log'),'meter_adapter_cases':counts('meter-work.log'),'exact_adapter_cases':counts('exact-integration.log'),'swarm_adapter_cases':counts('swarm-integration.log'),'passed':sum(primary.values())+secondary,'spatial':primary['spatial'],'steer':primary['steer'],'ignored_in_steer':ignored['steer'],'bypass_rejected':math_and_generator(checks),
                  'geometry':read('integration.log').strip().splitlines()[-1],
                  'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs','oracle/adapter/cells.rs','oracle/adapter/search.rs','oracle/adapter/readings.rs','oracle/adapter/meter.rs','oracle/adapter/exact.rs','oracle/adapter/script.rs','oracle/adapter/spatial_digest.rs','oracle/adapter/near.rs','oracle/adapter/live.patch']}
+# Only credit tests that pass normally and fail at an actual binding.
+def cases(log, control=False):
+    results={}
+    blocks=re.split(r'^ +(?=Running |Doc-tests exact_game_)',read(log),flags=re.M)[1:]
+    for block in blocks:
+        if block.startswith('Doc-tests '):
+            target=block.splitlines()[0].split('exact_game_')[-1].strip()
+            binary='doctests'
+        else:
+            target=re.search(r'/build/exact-game-([a-z0-9-]+)/',block)[1].replace('-','_')
+            binary=block.split(' (',1)[0].strip()
+        marked=set()
+        for name,body in re.findall(r'^---- (.+?) stdout ----\n(.*?)(?=^---- |^failures:|\Z)',block,re.M|re.S):
+            if 'K entry disabled by port test' in body and re.search(r'^skipped game_',body,re.M):
+                marked.add(name)
+        for name,outcome in re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',block,re.M):
+            key=(target,binary,name)
+            assert key not in results,key
+            results[key]=outcome=='FAILED' and name in marked if control else outcome=='ok'
+    return results
+positive=cases('primary.log')
+if crate=='music':positive.update(cases('refusals-integrated.log'))
+control=cases('bypass.log',True)
+assert positive.keys()==control.keys() and all(positive.values()),(positive.keys()-control.keys(),control.keys()-positive.keys())
+assert len(positive)==sum(primary.values())+(refusals if crate=='music' else 0)
+sensitive={key for key,failed in control.items() if failed}
+by_package={p:sum(key[0]==p for key in sensitive) for p in primary}
+assert all(by_package.values())
+if crate=='music':
+    assert by_package['music']==primary['music']+refusals
+    assert {key[2] for key in sensitive if key[0]=='audio_player'}=={
+        'exm1_music_scheduler_mixes_pre_clamp_beside_player_output',
+        'music_bridge_renders_combined_player_and_exm1_stream'}
+else:
+    for prefix in ('extremes::','layers::','selection::','batch::'):
+        assert any(k[0]=='spatial' and k[2].startswith(prefix) for k in sensitive),prefix
+integration=e['rungs']['3']
+integration['commands'].append('PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)')
+integration['cargo_passes_including_repeats']=integration.pop('passed')
+integration['primary_cargo_passes']=primary
+for pkg in primary:del integration[pkg]
+integration['passed']=len(sensitive)
+integration['failed_at_disabled_entry']=by_package
+integration['outside_entry_count']=len(positive)-len(sensitive)
+integration['count_scope']='Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers.'
 (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

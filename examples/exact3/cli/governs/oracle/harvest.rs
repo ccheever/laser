@@ -103,12 +103,35 @@ fn main() {
         "/* nested /* inner */ outer */ fn r#fn() { b'a'; '\\''; 'static; c\"x\"; br##\"x\"##; }",
         "#[unclosed",
         "'\\u{1f600}' '\\\u{e9}' '\\",
+        // kmutate on discover.lsrk: raw strings and raw identifiers, and
+        // the punctuation the lexer drops.
+        "r\"mod x;\" r#\"fn y\"# fn z",
+        "r##abc br#def cr#ghi r#1x",
+        "r#Zed r#zed r#_u r#",
+        ": < > ( ) , ! - & * . ? @",
+        // kmutate on pool.lsrk: Unicode white space at a token start, and
+        // three-byte letters that share its first bytes.
+        "a\u{1680}b\u{2000}c\u{200a}d\u{2028}e\u{2029}f\u{202f}g\u{205f}h\u{3000}i\u{85}j\u{a0}k",
+        "\u{1681}x \u{1640}y \u{1000}z \u{200b}w \u{2027}v \u{2060}u \u{205e}t \u{3001}s",
     ] {
         let tokens: Vec<_> = stock_discover::oracle_lex(text)
             .into_iter()
             .map(|(kind, word)| json!([kind, word]))
             .collect();
         println!("{}", json!(["trace", {"files": {}, "ops": [[13, text]]}, tokens]));
+    }
+    // kmutate on lib.lsrk: the private `#[path]` reader (op 14).
+    for attrs in [
+        vec![],
+        vec!["path = \"a.rs\""],
+        vec!["test", "path = \"b.rs\"", "path=\"c.rs\""],
+        vec!["path", "path = x", "pathx = \"a\"", " path=\"q\" "],
+        vec!["path = \"unterminated", "path=\"\""],
+        vec!["cfg(test)"],
+    ] {
+        let attrs: Vec<String> = attrs.into_iter().map(String::from).collect();
+        let answer = stock_discover::oracle_path_attribute(&attrs);
+        println!("{}", json!(["trace", {"files": {}, "ops": [[14, attrs]]}, answer]));
     }
     #[cfg(not(bench))]
     for text in inputs() {
@@ -141,8 +164,51 @@ fn records() {
             "# LLP 2000: Other\n**Type:** RFC\n**Status:** Draft\n".into(),
         ),
     ]);
+    // kmutate on record.lsrk: pattern characters Governs refuses, a table
+    // header with no rule, a Related line, a last line ending in a bare
+    // carriage return, and one file listed twice with different text.
+    let head = "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n";
+    for text in [
+        "**Governs:** `a\\b`, `c*`, `d?`, `e[f]`, `g h`, `ok/`\n",
+        "**Governs:** `x*`\n",
+        "**Governs:** `x?`\n",
+        "**Governs:** `x[`\n",
+        "**Governs:** `x y`\n",
+        "**Governs:** `x\\`\n",
+        "**Related:** LLP 0002\n",
+        "## Properties\n| Id | Statement | Check | Status |\n| `1000/a` | S | `cargo test -p x` | holds |\n",
+        "## Properties\n| Id | Statement | Check | Status |\n|---|---|---|\n",
+        "**Governs:** `src/`\r",
+    ] {
+        cases.push(vec![("llp/1000-a.rfc.md".into(), format!("{head}{text}"))]);
+    }
+    cases.push(vec![("llp/1000-a.rfc.md".into(), "# LLP 1000: A\r\n**Type:** RFC\r\n**Status:** Draft\r".into())]);
+    for text in [
+        "# LLP 1000: A\r",
+        "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n**Bad line\r",
+        "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n| `1000/a` | S | `cargo test -p x` | holds |\r",
+        "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n## Properties\n| Id | Statement | Check | Status |\r",
+    ] {
+        cases.push(vec![("llp/1000-a.rfc.md".into(), text.into())]);
+    }
+    // The converse check reads the line from the first file of that name,
+    // even when that file's document was refused.
+    cases.push(vec![
+        ("llp/1000-a.rfc.md".into(), "bad\n\n\n\n\n**Supersedes:** LLP 2000\n".into()),
+        ("llp/1000-a.rfc.md".into(), format!("{head}**Supersedes:** LLP 2000\n")),
+    ]);
+    cases.push(vec![
+        ("llp/1000-a.rfc.md".into(), format!("{head}**Supersedes:** LLP 2000\n")),
+        ("llp/1000-a.rfc.md".into(), format!("{head}\n\n**Supersedes:** LLP 3000\n**Superseded by:** LLP 4000\n")),
+        ("llp/3000-c.rfc.md".into(), "# LLP 3000: C\n**Type:** RFC\n**Status:** Draft\n".into()),
+    ]);
     for files in cases {
         let rec = Record::parse(&files);
+        // kmutate on lib.lsrk: Record::get, as the index of the document.
+        for number in ["1000", "2000", "1177", "0000", "9999", "", "1000 "] {
+            let at = rec.get(number).map(|d| rec.documents.iter().position(|x| std::ptr::eq(x, d)).unwrap());
+            println!("{}", json!(["trace", {"files": {}, "ops": [[1, files], [100, number]]}, at]));
+        }
         let docs:Vec<_>=rec.documents.iter().map(|d| {
             let pats:Vec<_>=d.governs.iter().map(|p|json!({"text":p.text,"line":p.line})).collect();
             let props:Vec<_>=d.properties.iter().map(|p|json!({"id":p.id,"statement":p.statement,"check":p.check,"status":p.status,"line":p.line})).collect();

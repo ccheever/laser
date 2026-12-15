@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+configuration.lsrk	72	1	h!=0	false	refused	13	if h!=0:
+configuration.lsrk	99	1	>	>=	SURVIVED	14	if as_u64(pos)+3>s[20]*3: return false
+configuration.lsrk	119	1	i<as_u32(s[22])	false	refused	13	while i<as_u32(s[22]):
+configuration.lsrk	146	1	or	and	SURVIVED	13	if r[2]!=0 or s[6]>as_u64(b.len): return lo_process_reap_error(edit s:, code: 85)
+configuration.lsrk	166	1	s[4]==86	false	SURVIVED	13	if s[4]==86: return lo_process_grown(edit s:, edit b:, r:)
+configuration.lsrk	166	1	s[4]==86	true	refused	14	if s[4]==86: return lo_process_grown(edit s:, edit b:, r:)
+configuration.lsrk	173	1	!=	==	SURVIVED	13	if s[4]!=83:
+configuration.lsrk	178	1	paths>need	false	SURVIVED	14	if paths>need: need=paths
+configuration.lsrk	186	1	!=	==	refused	13	if r[2]!=0: return lo_process_reap_error(edit s:, code: r[2])
+configuration.lsrk	190	1	!=	==	refused	14	if r[2]!=0 or r[5]!=32: return lo_process_reap_error(edit s:, code: 89)

@@ -1,0 +1,126 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER build $BUILD/unit.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libunit.a --json",
+    "rustc --version",
+    "rustc --edition=2021 -O $BUILD/main.rs -L $BUILD -l static=unit -o $BUILD/ref",
+    "$BUILD/ref hex",
+    "$BUILD/ref category",
+    "$BUILD/ref verdict",
+    "$BUILD/ref",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER test $BUILD/test.lsrk --pilot-fuel 200000000 --json",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm"
+  ],
+  "approved": 336,
+  "residual": 263,
+  "source_sha256": "abc9e6f3df1c0bcd1213115a4123fa5d5f7d8ed1ec2581343d3e7dd30fba4079",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "comparisons": {
+    "hex": 1000000,
+    "category": 1000000,
+    "verdict": 1000000
+  },
+  "bypasses": [
+    "hex",
+    "category",
+    "verdict"
+  ],
+  "vectors": 177,
+  "vectors_sha256": "42cd235165dd81fdc30c56c535ed27258f25539ae0ad6b9de1b533bbb4aabf54",
+  "wasm": 45,
+  "tests": 45,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "refused": [
+    [
+      "not flat or dt_compare_project",
+      "flat or dt_compare_project"
+    ],
+    [
+      "word: b\"ran \"):\n\t\t\tif not flat",
+      "word: b\"run \"):\n\t\t\tif not flat"
+    ],
+    [
+      "if err!=0",
+      "if err==0"
+    ],
+    [
+      "if structure!=0",
+      "if structure==0"
+    ],
+    [
+      "if runner and",
+      "if not runner and"
+    ],
+    [
+      "if i>=boundary",
+      "if i>boundary"
+    ],
+    [
+      "word: b\"#types \"",
+      "word: b\"#typos \""
+    ],
+    [
+      "word: b\"#struct \"",
+      "word: b\"#struck \""
+    ],
+    [
+      "if s[i]==96",
+      "if s[i]==95"
+    ],
+    [
+      "let comma=base_find(s:, needle: b\", \"",
+      "let comma=base_find(s:, needle: b\"; \""
+    ],
+    [
+      "word: b\"BOTH\"",
+      "word: b\"BOTH!\""
+    ],
+    [
+      "word: b\"STRUCT\"",
+      "word: b\"STRUC\""
+    ],
+    [
+      "as_u32(bytes[i])&15",
+      "as_u32(bytes[i])&14"
+    ],
+    [
+      "requires bytes.len<=dst.len/2",
+      "requires bytes.len<dst.len/2"
+    ]
+  ]
+}

@@ -134,17 +134,13 @@ def run_group(group, arguments, details=None):
         shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
         env = os.environ.copy()
         env.pop("AT_WORK", None)
-        # LLD 21 cannot read the arm64e.x1 target in macOS 27 stubs.
-        # Apply the same native SDK choice as records and lead replays.
-        if env.get("AT_SDKROOT"):
-            env["SDKROOT"] = env["AT_SDKROOT"]
-            # AppKit tests invoke Swift at run time. They need the
-            # active Xcode SDK, including the macOS 27 NSView methods.
-            # A native Cargo runner changes only the child environment.
-            if sys.platform == "darwin" and not os.environ.get("SDKROOT"):
-                arch = "AARCH64" if os.uname().machine == "arm64" else "X86_64"
-                env.setdefault(f"CARGO_TARGET_{arch}_APPLE_DARWIN_RUNNER", "/usr/bin/env -u SDKROOT")
-        env.update(CARGO_TARGET_DIR=str(WORK / "groups" / group), TMPDIR=scratch)
+        # Pass AT_SDKROOT to the group. Only its native Laser calls
+        # need the older linker stubs. AppKit tests use active Xcode.
+        # Swift identifies a module by its cache path. Reusing the
+        # same Cargo target through a symlink can expose one PCM as
+        # two modules unless Cargo and the overlay agree on the path.
+        target = (WORK / "groups" / group).resolve()
+        env.update(CARGO_TARGET_DIR=str(target), TMPDIR=scratch)
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
         evidence = clone / group / "evidence.json"
         previous = evidence.stat().st_mtime_ns if evidence.is_file() else None
@@ -171,7 +167,9 @@ def aggregate(rows):
         if path.is_file():
             for row in csv.DictReader(path.read_text().splitlines()):
                 if group != "controls":
-                    row["k_paths"] = " ".join(f"{group}/{p}" for p in row["k_paths"].split())
+                    row["k_paths"] = " ".join(
+                        (ROOT / group / p).resolve().relative_to(ROOT).as_posix()
+                        for p in row["k_paths"].split())
                 local[row["rust_path"]] = row
         for rust in item["paths"].split(","):
             if rust in local:
@@ -201,7 +199,11 @@ def main():
     # A coordinated compiler update can replace the executable while
     # a mutation sweep is still running. Do not accept a mixed run.
     compiler = hashlib.sha256(Path(LASER).read_bytes()).hexdigest()
-    results = {"compiler_sha256": compiler, "base": snapshots, "compiler_pin": os.environ["K_PIN"], "exact3_pin": os.environ["EXACT3_PIN"]}
+    checker = Path(os.environ["LASER_LEAN_CHECK"])
+    proof_hash = hashlib.sha256(checker.read_bytes()).hexdigest()
+    results = {"compiler_sha256": compiler, "checker_sha256": proof_hash,
+               "base": snapshots, "compiler_pin": os.environ["K_PIN"],
+               "exact3_pin": os.environ["EXACT3_PIN"]}
     failures = []
     try:
         results["records"] = records.verify(WORK / "records")
@@ -249,6 +251,8 @@ def main():
             failures.append("linked")
     if compiler != hashlib.sha256(Path(LASER).read_bytes()).hexdigest():
         failures.append("compiler changed during check")
+    if proof_hash != hashlib.sha256(checker.read_bytes()).hexdigest():
+        failures.append("Lean checker changed during check")
     results.update(checks=checks, failures=failures)
     if mode != ["build"]:
         aggregate(rows)

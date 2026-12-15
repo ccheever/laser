@@ -1,4 +1,6 @@
-use crate::{abi::ffi, driver::*, pack::*};
+use crate::{abi::ffi, driver::*};
+#[cfg(test)]
+use crate::pack::*;
 #[cfg(test)]
 use exact_game_core::Lens;
 use exact_game_core::data::refusal::{raise_refusal, Argument, Refusal};

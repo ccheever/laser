@@ -107,4 +107,21 @@ fn second_audit() {
     for n in 1..=6 {
         pieces(&format!("{} text \x60code\x60", "#".repeat(n)));
     }
+    for k in [
+        r#"[{"name":"\uD800\uDC00","prefix":"@"}]"#,
+        r#"[{"name":"\uD800xuDC00","prefix":"@"}]"#,
+        r#"[{"name":"\uD800\xDC00","prefix":"@"}]"#,
+        r#"[{"name":"\uD800\uDC0","prefix":"@"}]"#,
+    ] {
+        parse(k, "");
+    }
+    let empty = parse("", "");
+    for i in 0..=3 {
+        plain_range("- ab", Range::new(i, 4), &empty);
+        plain_range("- [ ] ab", Range::new(i + 3, 8), &empty);
+    }
+    for middle in ["1. b", "  1. b", "    1. b", "", "  ", "   "] {
+        let s = format!("  1. a\n{middle}\n  2. c");
+        edit(&s, Range::caret(6), Command::Newline);
+    }
 }
