@@ -1,3 +1,4 @@
+include!("search.rs");
 include!("keeper.rs");
 #[allow(dead_code)]
 #[path = "cases.rs"]
@@ -49,6 +50,9 @@ fn main() {
     pins();
     records(&cases::valid());
     records(&Capsule::decode(&old).unwrap());
+    searches();
+    for src in [&data,&old] {structure(src);vector("encode",src);}
+    for c in cases::cases(){if !c.text && c.bytes.len()<4096 {structure(&c.bytes);}}
 }
 // Benchmark excludes vector generation.
 #[cfg(bench)]
@@ -87,4 +91,8 @@ fn records(c: &Capsule) {
         size+=60+frames.as_bytes().len() as u64+rec.frames.len() as u64;
     }
     assert_eq!(size,c.encode().len() as u64);
+}
+fn structure(data:&[u8]){
+    let code=Capsule::decode(data).err().map_or(0, |e|e.code()[1..].parse::<u32>().unwrap());
+    vector("structure",&[&code.to_le_bytes()[..],data].concat());
 }

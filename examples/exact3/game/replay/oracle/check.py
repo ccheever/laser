@@ -109,7 +109,8 @@ def main():
         family,old,new=line.split('\t')
         assert body.count(old)==1,old
         mutant=s/'mutant.lsrk'
-        mutant.write_text(body.replace(old,new)+replay+tests[family])
+        seeded=body.replace(old,new).replace(Path("vendor/data/index.lsrk").read_text(),"")
+        mutant.write_text(seeded+replay+tests[family])
         result=run(laser,'test',mutant,negative=True)
         if 'test_gr_'+family not in result:
             raise RuntimeError(result[-1000:])

@@ -29,3 +29,22 @@ pub fn gr_chain(previous, tick: u64, frames: Slice[u8], hashed: bool, hash: u64,
 	let bytes=facts.as_slice()
 	let v=gd_hash_bytes(v: b, data: bytes.take(n), rounds: 1)
 	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn gr_tick_range(start, end, every: u64) -> u32:
+	if every==0 or end<start: return 915
+	if every>GR_HASH_INTERVAL_CEILING: return 916
+	return 0
+
+@export_abi
+pub fn gr_interval_facts(start, tick, every: u64, frames, hash, emitted: bool, chain: u64) -> u32:
+	if tick<start or every==0: return 918
+	let due=(tick-start)%every==every-1
+	if hash!=due or emitted!=due: return 920
+	if not due and (not frames or chain!=0): return 920
+	return 0
+
+@export_abi
+pub fn gr_frame_validate(tick: u64, tag: u32, at: u64, category: u32) -> u32:
+	if at<tick or tag!=category: return 914
+	return 0

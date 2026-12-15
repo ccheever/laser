@@ -55,3 +55,17 @@ The first integration used RUSTFLAGS alone. Release replay and scenario
 binaries passed, then rustdoc failed with E0433, 'cannot find module
 or crate grbindings in this scope'. The adapter now supplies the same
 external library to rustdoc.
+
+## Tagged parts and divergence search
+
+K classifies header, tick, crash and extension tags, measures counts and
+writes the sealed envelope. Structural vectors cover both fixtures and
+seven malformed binary inputs. This stage checks framing and record
+invariants. It leaves full save inspection to core and chain verification
+to a separate pass. The Rust adapter still maps fields, error arguments
+and original bytes. The K search is a request loop. Rust answers calls
+on two Probe values, including game-specific save differences. Eleven
+traces compare requests, tick, chain comparisons and playback/fold deltas.
+The K sort is vendored game/data. The first wasm build failed with
+'undefined symbol: __multi3'. Boundary products now use explicit wrapping
+within a bound established by division. No general wrapping policy changed.
