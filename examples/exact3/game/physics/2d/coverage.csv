@@ -7,8 +7,8 @@ game/physics/2d/src/broadphase.rs,934,src,untouched,0,,Rust
 game/physics/2d/src/ccd.rs,778,src,untouched,0,,Rust
 game/physics/2d/src/ccd/search.rs,601,src,untouched,0,,Rust
 game/physics/2d/src/commit.rs,280,src,untouched,0,,Rust
-game/physics/2d/src/geometry.rs,836,src,untouched,0,,Rust
-game/physics/2d/src/lib.rs,247,src,untouched,0,,Rust
+game/physics/2d/src/geometry.rs,836,src,partial,2,geometry.lsrk,Per-record shape validation only. Rust owns tables and collision.
+game/physics/2d/src/lib.rs,247,src,partial,2,lib.lsrk,Cross product and vector reads only. Rust owns capability.
 game/physics/2d/src/query_shapes.rs,70,src,untouched,0,,Rust
 game/physics/2d/src/solver.rs,1088,src,untouched,0,,Rust
 game/physics/2d/src/solver/lanes.rs,1032,src,untouched,0,,Rust

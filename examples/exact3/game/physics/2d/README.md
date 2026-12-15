@@ -41,3 +41,7 @@ Indices are u32, counters and byte charges u64.
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
 EXACT3_PIN and RUST_TREE as described in [PORTING](../../../PORTING.md).
 Run `./check.sh`. The oracle and adapter are excluded from coverage.
+
+Use `./check.sh replay` for committed vectors without the Rust sources
+and `./check.sh bench` for the paired topology workload. The initial
+oracle has 233 source lines and no integrated adapter yet.
