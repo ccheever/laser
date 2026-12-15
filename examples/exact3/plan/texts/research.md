@@ -20,3 +20,18 @@ and this representation choice. No claim of integrated parity.
 [inferred] Keep explicit bounds and byte scanning. No language change
 is needed for this slice. The lane brief excludes other reviewers.
 The Astra, Fable and Neon seats remain open.
+
+## Strings
+
+[observed] The 290-vector run found a dynamic needle lowering defect
+even where the native, sanitized and Pilot answers agreed. See BLOCKERS.md.
+An explicit bounded comparison fixed the disagreement. Nine mutations
+failed tests. A borrowed PlanText stores two u32s and a flag. A fill
+keeps one descriptor per resolved piece before allocating output.
+Rust holds two machine words per piece. Callback replay repeats scans and
+the Rust adapter copies input. Hour lookup timings cannot establish
+interpolation or whole-plan performance. Retain shipping Rust.
+
+[inferred] Prefer the library comparison while eq_at is investigated.
+Binding a scalar loop limit and splitting expression parsing made the
+proof obligations tractable without changing the message grammar.

@@ -7,3 +7,31 @@ and `ar rcsD failed (exit status: 1)`. Use the installed llvm-ar from
 a scratch PATH. The first standalone Rust link failed with
 `could not parse bitcode object file` (Rust LLVM 23 and Apple LLVM 21).
 The Rust driver now uses rustc's own fat LTO.
+
+## Dynamic needle silently treated as empty
+
+strings.rs format_data compares an explicit cycle to "h12" and "h23".
+The input "en H12" returned h23 on all three arms instead of None.
+The C body had `_ndl_276[0] = {}` and called laser_bytes_eq_at with 0u.
+Require dynamic slice equality or reject this call. Use base_compare on
+a bounded slice. Reproducer and output follow.
+
+```
+fn plan_texts_probe(a, b: Slice[u8]) -> bool:
+	return a.eq_at(0, b)
+
+pub fn test_plan_needle() -> bool:
+	return not plan_texts_probe(a: b"H12", b: b"h23")
+  FAIL test_plan_needle: pilot=Ok(0) arm1=`test_plan_needle 0 0` arm2=`test_plan_needle 0 0`
+3-arm parity test /Users/ccheever/k-port/lanes/plan-texts/scratch/needle.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 398.16 ms
+```
+
+## Friction continued
+
+`for j in 0..<texts.len` with a PlanRange parameter failed Lean cutpoint
+checking in plan_texts_check_table and every caller. Binding `let total=texts.len`
+before the loop succeeded. I wanted the direct field loop. Separating
+expression parsing also cleared a cutpoint rejection in plan_texts_piece.
+An arena created inside the replay loop gave LSR1005 "cannot consume
+outer moved value inside a while loop". I wanted a fresh job each time.
+Creating it before the loop and clearing between calls worked.

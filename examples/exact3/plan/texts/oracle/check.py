@@ -64,19 +64,20 @@ def vectors():
     report['vectors_sha256']=hashlib.sha256(b).hexdigest()
     pos=0
     counts={}
+    batches={}
     while pos<len(b):
+        start=pos
         op=b[pos]
         pos+=1
-        pair=[]
         for _ in range(2):
             n=struct.unpack_from('<I',b,pos)[0]
-            pos+=4
-            pair.append('b"'+''.join(f'\\x{x:02x}' for x in b[pos:pos+n])+'"')
-            pos+=n
+            pos+=4+n
         counts[op]=counts.get(op,0)+1
-        s,e=pair
-        call=f'plan_hour_cycle({s})=={b[pos-1]}'
-        yield f'pub fn test_plan_texts_{op}_{counts[op]}() -> bool:\n\tfacets no_gc, fuel\n\treturn {call}\n'
+        key=(op,(counts[op]-1)//24)
+        batches[key]=batches.get(key,b'')+b[start:pos]
+    for (op,k),block in sorted(batches.items()):
+        data=''.join(f'\\x{x:02x}' for x in block)
+        yield f'pub fn test_plan_texts_{op}_{k}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_texts_replay(b"{data}")\n'
     assert pos==len(b)
     report['vectors']=counts
 
@@ -89,6 +90,9 @@ def build(name,source):
 def main():
     run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
     source=(src/'hour.lsrk').read_text()
+    parts='../types ../entry ../reader ../writer vendor/base/002/text hour common strings locales api'.split()
+    if len(sys.argv)==1:
+        source='\n'.join((src/(s+'.lsrk')).read_text() for s in parts)
     build('texts',source)
     if sys.argv[1:]==['bench']:
         env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
@@ -97,11 +101,18 @@ def main():
         print(samples)
         (src/'bench.csv').write_text(samples)
         return
-    tests=source+'\n'.join(vectors())
+    tests=source+(oracle/'replay.lsrk').read_text()+'\n'.join(vectors())
     (work/'test.lsrk').write_text(tests)
     run(2,laser,'test','test.lsrk','--json')
-    (work/'mut.lsrk').write_text(tests.replace('return 23','return 12'))
-    run(2,laser,'test','mut.lsrk',negative=True)
+    env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
+    run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'native.rs','-L.','-lstatic=texts','-o','native')
+    print(run(2,'./native'))
+    from mutations import changes
+    for label,old,new in changes:
+        path=work/(label+'.lsrk')
+        assert tests.count(old)==1,(label,tests.count(old))
+        path.write_text(tests.replace(old,new))
+        run(2,laser,'test',path,negative=True)
     report['files']={'plan/src/strings.rs':2}
     report['ok']=True
 
