@@ -25,7 +25,12 @@ sources = ["tier2.lsrk"]
 
 def run(rung, *cmd, cwd=WORK, refusal=False, **info):
     args = list(map(str,cmd))
-    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    env = os.environ.copy()
+    if sys.platform == "darwin" and args[:2] == [str(LASER), "test"]:
+        # ld64.lld 21 cannot parse the macOS 27 SDK's arm64e.x1 stubs.
+        env["CCC_OVERRIDE_OPTIONS"] = "x-fuse-ld=lld"
+        info["CCC_OVERRIDE_OPTIONS"] = env["CCC_OVERRIDE_OPTIONS"]
+    p = subprocess.run(args,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     s = p.stdout
     desc = shlex.join(args)
     for k,path in [('BUILD',WORK),('PORT',ROOT),('RUST_TREE',RUST),('TARGET',TARGET),('LASER',LASER)]:
@@ -33,7 +38,7 @@ def run(rung, *cmd, cwd=WORK, refusal=False, **info):
     entry = dict(command=desc,exit=p.returncode,**info)
     if rung:
         E["rungs"][str(rung)].append(entry)
-    m = re.search(r'(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)',s)
+    m = re.search(r'(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)',s)
     if m:
         good,total = [int(x) for x in m.groups() if x]
         entry.update(lean_approved=good,lean_residual=total-good)
@@ -76,7 +81,7 @@ def rust():
                     deps.add(Path(path).parent)
                     paths[obj["target"]["name"]]=Path(path)
     (WORK/'deps').write_text('\n'.join('-Ldependency='+str(d) for d in sorted(deps)))
-    return ['-Cpanic=abort','@deps',
+    return ['-Clto=thin','-Cpanic=abort','@deps',
             *[f'--extern={k}={paths[k]}' for k in ['exact_core_plan','exact_plan']]]
 
 
@@ -116,7 +121,7 @@ def main():
     if MODE==['bench']:
         run(0,'rustc','--edition=2024','-O',*flags,'-Lnative=abi','-lstatic=display',
             ROOT/'oracle/bench.rs','-o','bench')
-        print(run(0,'./bench'),end='')
+        print(run(0, '/usr/bin/time', '-l' if sys.platform=='darwin' else '-v', './bench'),end='')
         return
     run(2,'rustc','--edition=2024',*flags,ROOT/'oracle/harvest.rs','-o','harvest')
     data=run(2,'./harvest')

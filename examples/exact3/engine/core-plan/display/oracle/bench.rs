@@ -18,6 +18,4 @@ fn main() {
         assert_eq!(r.1,l.1);
         if i!=0 { println!("{i} {} {} {}",r.0,l.0,l.1); }
     }
-    let status=std::fs::read_to_string("/proc/self/status").unwrap();
-    println!("{}",status.lines().find(|line|line.starts_with("VmHWM")).unwrap());
 }
