@@ -7,10 +7,29 @@ payload and storage work. [Transport](transport/coverage.csv),
 [catalog](catalog/coverage.csv), [rotation](rotation/coverage.csv) and
 [publish](publish/coverage.csv) keep separate ledgers.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
-their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
-A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
-types, request words, release rules and group build order. Shipping Rust
-remains the reference. The nested [api](api/README.md) port is independent.
+their ownership and totals every row, counting missing groups at zero.
+The nested [api](api/README.md) and [web-bake](web-bake/README.md)
+ports have separate inventories.
+
+## Current boundary
+
+All ten groups have landed. Of 46 Rust files, 28 production files are
+partial and 14 test files have been replayed at rung 2. Four test and
+support files need a Windows host. No file is at rung 3. The Unix suite
+passes through the joined overlay. Its per-test logs still leave some
+K bindings uncalled, and the dependent CLI suite fails a diagnostic
+fixture with either implementation. See the [joined report](combined.json)
+and [stock comparison](oracle/cli-diagnostics.json).
+
+The table below fixes the design and includes planned functions.
+The individual coverage rows give the implemented subset. K owns
+validation, progress and cleanup in the jobs that have landed. Rust
+provides physical buffers and native handles. It still owns parts of
+the outer update, enrollment, publication and recovery transactions,
+page and manifest decoding, source traversal, tar reading, gzip
+compression, signing and network execution. The Rust reference stays
+unchanged. See [PLAN.md](PLAN.md) for request words, release rules
+and the build order.
 
 ## Public surface
 
