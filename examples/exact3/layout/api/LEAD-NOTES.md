@@ -949,3 +949,19 @@ then passed 115 layout, 22 columns, 68 flex and 65 grid tests, plus
 12 joined publication and reuse cases. All 41 refusal observations
 and 1,048,576 token comparisons matched. This confirms the helper is
 still needed. The checked-in installer remains for the graph writer.
+
+## Update 6 inventory
+
+SEAMS.tsv lists the Rust types and callbacks behind all 14 partial
+rows in the twelve ledgers at a76da6adc2. Lines use oracle/scope.tsv,
+the assignment's convention including a final empty segment. A row
+can need several seams. Count it once for totals, 11,036 lines in all.
+A published interface lets a writer switch over. Adoption requires
+the runtime check on the writer's path. A solver's own frame stays
+with its crate as listed in NEEDS.md.
+
+The first slice of Pages<V> is the typed Bookmark payload used for
+saved placements. It also needs the ordered overlay view consumed by
+ColdContext. Other specializations, callback bodies and bypass checks
+stay open until exercised in their own right. The general constructor
+is tracked separately from storage.
