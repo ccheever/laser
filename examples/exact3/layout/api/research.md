@@ -801,3 +801,18 @@ The four new cases cover stale replies, an under-sized frame loan,
 an uncharged immediate ask, a repeated saved-frame read, zero solver
 spend, a full bookmark table, a nested intrinsic answer, parent revision
 propagation, a saturated count and terminal memo publication.
+
+## Host baseline on compiler 2f0700f0
+
+At eac7146f3 the check.sh bench host sizing workload compared 1,024
+rows individually before running 15 rotated triplets of 1,048,576
+rows each. See oracle/host-update3-samples.csv. The Rust median was
+18,824,417 ns, the K median 10,929,857 ns and the repeated Rust
+control 20,553,723 ns. The median paired K difference was −27.65%.
+The two Rust timings alone differed by +8.44% at the paired median.
+The machine load average was 246.02. These samples are noisy.
+
+All arms used 40,960 bytes of input and requested zero measured heap
+bytes in the loop. The K library had no unresolved symbols. The counter
+does not measure stack frames or process memory. This workload excludes
+storage, cold work, callbacks into Rust solvers and the session driver.
