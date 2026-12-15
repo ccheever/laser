@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/buffers.rs,259,src,untouched,0,,Pending differential
+game/render-core/src/gpu.rs,860,src,untouched,0,,Pending differential
+game/render-core/src/gpu/emit.rs,215,src,untouched,0,,Pending differential
+game/render-core/src/gpu/msaa.rs,365,src,untouched,0,,Pending differential
+game/render-core/src/gpu/named.rs,330,src,untouched,0,,Pending differential
+game/render-core/src/gpu/pipelines.rs,455,src,untouched,0,,Pending differential
+game/render-core/src/zero_base.rs,141,src,untouched,0,,Pending differential
+game/render-core/tests/common/device.rs,216,test,untouched,0,,Pending differential
+game/render-core/tests/frame_buffers.rs,512,test,untouched,0,,Pending differential
+game/render-core/tests/gpu.rs,490,test,untouched,0,,Pending differential
+game/render-core/tests/lazy_pipelines.rs,162,test,untouched,0,,Pending differential
+game/render-core/tests/schedule2.rs,1289,test,untouched,0,,Pending differential
+game/render-core/tests/zero_base.rs,105,test,untouched,0,,Pending differential
