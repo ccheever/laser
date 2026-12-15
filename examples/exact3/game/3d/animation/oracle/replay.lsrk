@@ -138,6 +138,7 @@ pub fn test_g3_palette_stage() -> bool:
 pub fn test_g3_palette_mark() -> bool:
 	facets fuel
 	var dirty: FixedArray[u32,3]=fixed_new()
+	if g3_animation_mark(i: 0, n: 4, marked: true, visible: false, edit dirty: dirty.as_mut_slice()).status!=1: return false
 	if g3_animation_mark(i: 7, n: 0, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).detail!=1: return false
 	if g3_animation_mark(i: 4, n: 1, marked: false, visible: false, edit dirty: dirty.as_mut_slice()).detail!=1: return false
 	if g3_animation_mark(i: 3, n: 1, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).detail!=2: return false
@@ -170,6 +171,8 @@ pub fn test_g3_animation_view() -> bool:
 	for i in 0..<5:
 		if g3_animation_write(fresh: i==1, known: i!=2, old_revision: 0, revision: as_u64(i/3), old_phase: 0, phase: i/4)!=(i!=0): return false
 	if not g3_animation_write(fresh: false, known: true, old_revision: 5, revision: 5, old_phase: 1, phase: 2): return false
+	let bad=g3_palette_write(weights: false, start: 9, end: 8)
+	if bad.offset!=0 or bad.bytes!=0: return false
 	let w=g3_palette_write(weights: true, start: 9, end: 52)
 	let m=g3_palette_write(weights: false, start: 48, end: 144)
 	return w.offset==0 and w.bytes==52 and m.offset==48 and m.bytes==96
