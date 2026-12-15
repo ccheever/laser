@@ -15,3 +15,31 @@ impl Stream {
         }
     }
 }
+impl Parts {
+    fn stage_counts(&self) -> [u64; 7] {
+        #[cfg(any(test, feature = "observe"))]
+        {
+            let c = self.counts.get();
+            let [a, b, d, e] = c.made;
+            [c.created, c.stagings, c.first_uses, a, b, d, e]
+        }
+        #[cfg(not(any(test, feature = "observe")))]
+        [0; 7]
+    }
+    fn restore_stage_counts(&self, _words: [u64; 7]) {
+        #[cfg(any(test, feature = "observe"))]
+        {
+            let mut c = self.counts.get();
+            [
+                c.created,
+                c.stagings,
+                c.first_uses,
+                c.made[0],
+                c.made[1],
+                c.made[2],
+                c.made[3],
+            ] = _words;
+            self.counts.set(c);
+        }
+    }
+}

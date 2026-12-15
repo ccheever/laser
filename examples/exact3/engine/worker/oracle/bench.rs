@@ -13,12 +13,13 @@ fn main() {
     .unwrap();
     let mut total = 0;
     let start = std::time::Instant::now();
-    for node in 0..count as u32 {
+    for node in 0..u32::try_from(count).unwrap() {
         total += w.post(Event::Press { node }).unwrap();
     }
     assert_eq!(w.post(Event::Back), Err(Verdict::QueueFull));
     let ns = start.elapsed().as_nanos();
-    assert_eq!(total, (count as u64 * (count as u64 + 1)) / 2);
+    let count = u64::try_from(count).unwrap();
+    assert_eq!(total, (count * (count + 1)) / 2);
     println!("{ns} {total}");
     let mailbox = w.mailbox();
     drop(w);
@@ -28,5 +29,5 @@ fn main() {
     let [Notification::Stopped { unrun, panicked: false }] = &published.notifications[..] else {
         panic!("missing terminal report")
     };
-    assert!(unrun.iter().copied().eq(1..=count as u64));
+    assert!(unrun.iter().copied().eq(1..=count));
 }

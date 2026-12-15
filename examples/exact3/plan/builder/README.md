@@ -55,5 +55,35 @@ keys and values. The range of arm IDs returned by region is contiguous.
 Handler argument and look binding ranges select the input arenas and
 are rebased on append. set_looks preserves order among equal states.
 
-The differential harness has 871 lines of Rust, Python and K and a
+The differential harness has 1,054 lines of Rust, Python and K and a
 five-line launcher. Generated ABI bindings are scratch outputs.
+
+## Persistent session
+
+The integration gate replaces the scratch builder module, including
+its HashMaps, with an owner session. The Rust forwarders reuse only
+the public signatures. The K argument projections receive primitive
+arrays, string spans, values and completed bodies. Rust caches an
+immutable projection while a caller holds plan(). Each subsequent
+edit drops that projection. The owner supplies the arena sizes for
+validation, resolves pending values and decides whether to publish.
+
+The negative build inserts an early return in each of 94 generated
+session bindings in turn. Its unchanged scenario must still reproduce
+the stock bytes before the negative cases run. The adapter templates
+and generator have 649 lines, excluding generated methods and ABI.
+
+At 0c2125d90 all 22 three-arm tests passed and the eight targeted
+K edits failed. The persistent session build approved 2,258 of
+3,570 sites. All 94 omissions were detected. Debug exposes the plan
+and omits the original private index state. An invalid optional ID
+with all bits set can lose its distinction from absence in this
+projection.
+
+plan_builder_default creates a blank candidate without generic
+stacks. PlanConstruction.blank dispatches that entry. Tests cover a
+nested list, zero stacks, slot flags before edits and failures at row
+and buffer boundaries. The hash bucket now combines both halves of
+a key. This avoids placing every list maximum for one element type
+into a single chain. The bound helper added in 6086cb15f has a
+separate test for overflow of the cell count.

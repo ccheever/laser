@@ -1,0 +1,46 @@
+file	line	class	was	became	result	seconds	source
+generator/arena.lsrk	19	1	w[1]!=0	false	refused	9	if w[1]!=0: return false
+generator/arena.lsrk	21	1	==	!=	refused	8	if prev==0:
+generator/arena.lsrk	32	1	w[1]!=0	false	refused	8	if w[1]!=0: return 4
+generator/arena.lsrk	82	1	==	!=	refused	8	if w[p+6]==0: w[p+5]=as_i32(at)
+generator/arena.lsrk	161	1	!=	==	refused	6	while id!=0:
+generator/columns.lsrk	12	1	or	and	refused	8	if kind==1 or kind==2:
+generator/columns.lsrk	22	1	tag==3	false	refused	7	if tag==3: a=pct
+generator/columns.lsrk	61	1	k==7	true	refused	8	if k==7:
+generator/columns.lsrk	72	1	k==3	false	refused	8	if k==3:
+generator/columns.lsrk	117	1	lcg_chance(edit r:, n: 5)	false	refused	7	if lcg_chance(edit r:, n: 5):
+generator/generate.lsrk	5	1	w.len<16	false	refused	8	if w.len<16: return -1
+generator/generate.lsrk	21	1	f==8	true	refused	10	if f==8: root=lcg_floats(edit w:, edit r: r.as_mut_slice(), scenario:)
+generator/generate.lsrk	22	1	==	!=	refused	9	if f==9: root=lcg_scroll(edit w:, edit r: r.as_mut_slice(), scenario:)
+generator/generate.lsrk	24	1	f==11	true	refused	9	if f==11: root=lcg_sizing(edit w:, edit r: r.as_mut_slice(), scenario:)
+generator/generate.lsrk	26	1	f==13	true	refused	43	if f==13: root=lcg_deep(edit w:, edit r: r.as_mut_slice(), scenario:)
+generator/labels.lsrk	10	1	f==14	true	refused	4	if f==14: return 200
+generator/labels.lsrk	26	1	==	!=	refused	7	if f==14: return 5
+generator/labels.lsrk	27	1	f==15	true	refused	7	if f==15: return 8
+generator/labels.lsrk	115	1	i==1	false	refused	7	if i==1: return lcg_copy(s: b"legacy", edit dst:)
+generator/labels.lsrk	123	1	==	!=	refused	8	if i==0: return lcg_copy(s: b"default", edit dst:)
+generator/legacy.lsrk	25	1	==	!=	refused	8	if width==37 or width==75: t=3
+generator/legacy.lsrk	38	1	lcg_chance(edit r:, n: 5)	true	refused	8	if lcg_chance(edit r:, n: 5):
+generator/legacy.lsrk	161	1	false	true	SURVIVED	8	if w[1]!=0: return false
+generator/legacy.lsrk	275	1	==	!=	refused	10	if k==2:
+generator/legacy.lsrk	315	1	==	!=	refused	9	if width==255:
+generator/probe.lsrk	31	1	e==2	true	refused	13	if e==2: d=4
+generator/probe.lsrk	51	1	or	and	refused	8	if d==0 or d==4 or d==6 or d==8: stack[base+2]=1
+generator/probe.lsrk	52	1	or	and	refused	13	if text!=0 or e>=3 or stack[base+2]!=0: stack[base+1]=1
+generator/probe.lsrk	58	1	!=	==	refused	12	if text!=0: stack[base+6]=1
+generator/probe.lsrk	81	1	at==0	false	refused	126	if at==0: return -2
+generator/scenarios.lsrk	108	1	long_word	true	refused	8	if long_word:
+generator/scenarios.lsrk	206	1	scenario==3	true	refused	8	if scenario==3:
+generator/scenarios.lsrk	551	1	==	!=	refused	9	if scenario==7:
+generator/scenarios.lsrk	623	1	<=	<	refused	9	if scenario<=4:
+generator/scenarios.lsrk	728	1	==	!=	refused	9	if display==7:
+generator/style_families.lsrk	17	1	==	!=	refused	8	if scenario==2:
+generator/style_families.lsrk	45	1	scenario==7	true	refused	8	if scenario==7:
+generator/style_families.lsrk	86	1	name==1	false	refused	8	if name==1: return lcg_string(edit w:, id:, key:, s: b"side")
+generator/style_families.lsrk	88	1	name==3	true	refused	8	if name==3: return lcg_string(edit w:, id:, key:, s: b"foot")
+generator/style_families.lsrk	176	1	f==17	false	refused	8	if f==17: id=lcg_grid_style(edit w:, edit r:, scenario:, width:, height:)
+generator/variety.lsrk	9	1	<	<=	refused	0	for i in 0..<ends.len:
+generator/variety.lsrk	14	1	==	!=	refused	11	if result==4: return -2
+generator/variety.lsrk	15	1	==	!=	refused	12	if result==2: total+=1
+generator/variety.lsrk	17	1	at!=keys.len	false	refused	10	if at!=keys.len: return -2
+generator/variety.lsrk	26	1	f==18	true	refused	16	if f==18: return lcg_copy(s: b"calc", edit dst:)

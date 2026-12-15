@@ -23,14 +23,17 @@
         while work[0]!=0{
             for (run,cursor) in self.runs.iter().zip(disk.iter_mut()){
                 loop{
-                    if cursor.lacks(){
+                    let lacks=cursor.lacks();
+                    let entry=if lacks{None}else{cursor.entry()};
+                    let op=k::sw_scan_fetch(lacks,false,entry.is_some(),entry.map_or(&[][..],|e|e.0),lo,hi,lower,upper).unwrap();
+                    if op==1{
                         let mut files=self.files.try_borrow_mut().map_err(|_|Refusal::Busy)?;
                         cursor.load(run,&mut *files,(range.lo,range.hi),
                             #[cfg(unix)] crate::run::read_with!(run,read_block,self.defect),
                             #[cfg(test)] self.defect)?;
-                    }
-                    let Some((key,_))=cursor.entry() else{break};
-                    if k::sw_scan_covers(key,lo,hi,lower,upper).unwrap(){break}
+                        let loaded=cursor.entry();
+                        if k::sw_scan_fetch(false,true,loaded.is_some(),loaded.map_or(&[][..],|e|e.0),lo,hi,lower,upper).unwrap()==0{break}
+                    } else if op==0{break}
                     cursor.advance();
                 }
             }

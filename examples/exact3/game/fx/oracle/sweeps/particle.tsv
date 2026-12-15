@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-particle.lsrk	2	1	!=	==	refused	10	return fx_slot(tlo: as_u32(tick), thi: as_u32(tick>>32), phase:, slo: g[2], shi: g[3], start_phase: g[4], ulo: g[5], uhi: g[6], ended: g[7]!=0, offset:, period:, burst: g[1]!=0, quotient:)
-particle.lsrk	2	1	!=	==	refused	10	return fx_slot(tlo: as_u32(tick), thi: as_u32(tick>>32), phase:, slo: g[2], shi: g[3], start_phase: g[4], ulo: g[5], uhi: g[6], ended: g[7]!=0, offset:, period:, burst: g[1]!=0, quotient:)
-particle.lsrk	8	1	or	and	refused	11	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
-particle.lsrk	8	1	<	<=	refused	7	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
-particle.lsrk	8	1	or	and	refused	11	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
-particle.lsrk	8	1	or	and	refused	11	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
-particle.lsrk	8	1	<	<=	refused	9	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
-particle.lsrk	8	1	or	and	refused	10	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
-particle.lsrk	8	1	<	<=	refused	12	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
-particle.lsrk	8	1	<	<=	refused	10	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
-particle.lsrk	9	1	!=	==	refused	12	let burst=g[1]!=0
-particle.lsrk	10	1	!=	==	refused	8	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
-particle.lsrk	10	1	<	<=	refused	12	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
-particle.lsrk	10	1	burst!=(e[0]!=0) or dimensions<2 or dimensions>3	true	refused	9	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
-particle.lsrk	10	1	or	and	refused	13	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
-particle.lsrk	10	1	burst!=(e[0]!=0) or dimensions<2 or dimensions>3	false	refused	8	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
-particle.lsrk	10	1	>	>=	refused	10	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
-particle.lsrk	12	1	>	>=	refused	10	if density>65536: return 17
-particle.lsrk	12	1	density>65536	false	refused	9	if density>65536: return 17
-particle.lsrk	12	1	density>65536	true	refused	9	if density>65536: return 17
-particle.lsrk	13	1	slot>=meta[2]	false	refused	9	if slot>=meta[2]: return 0
-particle.lsrk	15	1	not burst	true	refused	10	if not burst: offset=fx_offset(slot:, q: meta[0], m: meta[1])
-particle.lsrk	15	1	not burst	false	refused	8	if not burst: offset=fx_offset(slot:, q: meta[0], m: meta[1])
-particle.lsrk	15	1	not	(removed)	refused	11	if not burst: offset=fx_offset(slot:, q: meta[0], m: meta[1])
-particle.lsrk	16	1	false	true	refused	7	let steps=fx_clock(g:, tick:, phase:, offset:, period: meta[3], quotient: false)
-particle.lsrk	17	1	steps==0xffffffff	true	refused	10	if steps==0xffffffff: return 0
-particle.lsrk	17	1	==	!=	refused	10	if steps==0xffffffff: return 0
-particle.lsrk	21	1	phase<(steps&255)	false	refused	13	if phase<(steps&255): time-=1
-particle.lsrk	21	1	phase<(steps&255)	true	refused	11	if phase<(steps&255): time-=1
-particle.lsrk	26	1	not fx_admit(draw:, density: saved.density)	true	refused	13	if not fx_admit(draw:, density: saved.density): return 0
-particle.lsrk	26	1	not	(removed)	refused	13	if not fx_admit(draw:, density: saved.density): return 0
-particle.lsrk	26	1	not fx_admit(draw:, density: saved.density)	false	refused	8	if not fx_admit(draw:, density: saved.density): return 0
-particle.lsrk	30	1	>=	>	refused	12	if age>=life: return 0
-particle.lsrk	30	1	age>=life	true	refused	15	if age>=life: return 0
-particle.lsrk	30	1	age>=life	false	refused	12	if age>=life: return 0
-particle.lsrk	35	1	<	<=	refused	1	for axis in 0..<3:
-particle.lsrk	42	1	e[23]!=0	false	refused	8	if e[23]!=0: frame=fx_frame(first: e[24], frames: e[25], fraction:)
-particle.lsrk	42	1	!=	==	refused	12	if e[23]!=0: frame=fx_frame(first: e[24], frames: e[25], fraction:)
-particle.lsrk	45	1	e[27]!=0	false	refused	11	if e[27]!=0: transform=saved.pose
-particle.lsrk	45	1	e[27]!=0	true	refused	9	if e[27]!=0: transform=saved.pose
+particle.lsrk	2	1	!=	==	refused	4	return fx_slot(tlo: as_u32(tick), thi: as_u32(tick>>32), phase:, slo: g[2], shi: g[3], start_phase: g[4], ulo: g[5], uhi: g[6], ended: g[7]!=0, offset:, period:, burst: g[1]!=0, quotient:)
+particle.lsrk	2	1	!=	==	refused	4	return fx_slot(tlo: as_u32(tick), thi: as_u32(tick>>32), phase:, slo: g[2], shi: g[3], start_phase: g[4], ulo: g[5], uhi: g[6], ended: g[7]!=0, offset:, period:, burst: g[1]!=0, quotient:)
+particle.lsrk	8	1	or	and	refused	4	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
+particle.lsrk	8	1	<	<=	refused	3	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
+particle.lsrk	8	1	or	and	refused	4	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
+particle.lsrk	8	1	or	and	refused	4	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
+particle.lsrk	8	1	<	<=	refused	4	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
+particle.lsrk	8	1	or	and	refused	4	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
+particle.lsrk	8	1	<	<=	refused	5	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
+particle.lsrk	8	1	<	<=	refused	4	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
+particle.lsrk	9	1	!=	==	refused	4	let burst=g[1]!=0
+particle.lsrk	10	1	!=	==	refused	4	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
+particle.lsrk	10	1	<	<=	refused	4	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
+particle.lsrk	10	1	burst!=(e[0]!=0) or dimensions<2 or dimensions>3	true	refused	4	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
+particle.lsrk	10	1	or	and	refused	5	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
+particle.lsrk	10	1	burst!=(e[0]!=0) or dimensions<2 or dimensions>3	false	refused	4	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
+particle.lsrk	10	1	>	>=	refused	5	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
+particle.lsrk	12	1	>	>=	refused	4	if density>65536: return 17
+particle.lsrk	12	1	density>65536	false	refused	4	if density>65536: return 17
+particle.lsrk	12	1	density>65536	true	refused	5	if density>65536: return 17
+particle.lsrk	13	1	slot>=meta[2]	false	refused	4	if slot>=meta[2]: return 0
+particle.lsrk	15	1	not burst	true	refused	4	if not burst: offset=fx_offset(slot:, q: meta[0], m: meta[1])
+particle.lsrk	15	1	not burst	false	refused	4	if not burst: offset=fx_offset(slot:, q: meta[0], m: meta[1])
+particle.lsrk	15	1	not	(removed)	refused	4	if not burst: offset=fx_offset(slot:, q: meta[0], m: meta[1])
+particle.lsrk	16	1	false	true	refused	4	let steps=fx_clock(g:, tick:, phase:, offset:, period: meta[3], quotient: false)
+particle.lsrk	17	1	steps==0xffffffff	true	refused	4	if steps==0xffffffff: return 0
+particle.lsrk	17	1	==	!=	refused	5	if steps==0xffffffff: return 0
+particle.lsrk	21	1	phase<(steps&255)	false	refused	4	if phase<(steps&255): time-=1
+particle.lsrk	21	1	phase<(steps&255)	true	refused	5	if phase<(steps&255): time-=1
+particle.lsrk	26	1	not fx_admit(draw:, density: saved.density)	true	refused	5	if not fx_admit(draw:, density: saved.density): return 0
+particle.lsrk	26	1	not	(removed)	refused	4	if not fx_admit(draw:, density: saved.density): return 0
+particle.lsrk	26	1	not fx_admit(draw:, density: saved.density)	false	refused	4	if not fx_admit(draw:, density: saved.density): return 0
+particle.lsrk	30	1	>=	>	refused	4	if age>=life: return 0
+particle.lsrk	30	1	age>=life	true	refused	4	if age>=life: return 0
+particle.lsrk	30	1	age>=life	false	refused	4	if age>=life: return 0
+particle.lsrk	35	1	<	<=	refused	0	for axis in 0..<3:
+particle.lsrk	42	1	e[23]!=0	false	refused	3	if e[23]!=0: frame=fx_frame(first: e[24], frames: e[25], fraction:)
+particle.lsrk	42	1	!=	==	refused	5	if e[23]!=0: frame=fx_frame(first: e[24], frames: e[25], fraction:)
+particle.lsrk	45	1	e[27]!=0	false	refused	4	if e[27]!=0: transform=saved.pose
+particle.lsrk	45	1	e[27]!=0	true	refused	4	if e[27]!=0: transform=saved.pose

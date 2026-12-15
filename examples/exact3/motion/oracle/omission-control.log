@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "$LANE_ROOT/scratch/independent/omit.py", line 5, in <module>
+    r=omissions(abi,d,target,["engine_index"]+entries,call)
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/negative.py", line 60, in omissions
+    assert reached and {owners[name] for name in reached}==set(counts)
+AssertionError

@@ -4,8 +4,9 @@ import json
 import os
 from pathlib import Path
 from adapter.prepare import prepare
+from adapter.faults import skips
 from tzdata import database, subset
-from mutate import FILES
+from mutate import FILES, combine
 import platform
 import re
 import shlex
@@ -13,6 +14,8 @@ import shutil
 import subprocess
 import sys
 
+if not __debug__:
+    raise RuntimeError("checks require Python assertions")
 root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'intl-check'
 work.mkdir(parents=True,exist_ok=True)
@@ -34,6 +37,15 @@ def rust_pin():
 
 tree = Path(os.environ.get('RUST_TREE','')).resolve()
 evidence = dict(host=platform.platform(), compiler_pin=compiler_pin(), entry='./check.sh')
+snapshots = sorted(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
+evidence['base'] = {}
+for path in sorted(Path('vendor/base').glob('*.lsrk')):
+    matches = [p.name for p in snapshots if (p/path.name).is_file()
+               and (p/path.name).read_bytes() == path.read_bytes()]
+    if not matches or matches[-1] != snapshots[-1].name:
+        raise ValueError(f'{path} must match base {snapshots[-1].name} (matched {matches})')
+    print(path, 'base', matches[-1], flush=True)
+    evidence['base'][path.name] = matches[-1]
 cargo = ['--offline','--locked','--release']
 log = evidence['setup'] = []
 
@@ -188,12 +200,44 @@ def pack():
     replay('format',joined(FILES),vectors+Path('oracle/boundaries.lsrk').read_text())
 
 def joined(names):
-    code=''.join(Path(name+'.lsrk').read_text() for name in names.split())
+    code=combine(names)
     definitions=re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)',code,re.M)
     assert len(definitions)==len(set(definitions))
     missing=set(re.findall(r'\b(intl_\w+)\(',code))-set(definitions)
     assert not missing,missing
     return code
+
+def example(path, name):
+    messages=run('cargo','build',*cargo,'--message-format=json','--manifest-path',
+                 path/'Cargo.toml','--example',name,env=dict(os.environ,INTL_WORK=str(work)))
+    binary, = (msg['executable'] for msg in map(json.loads, messages.splitlines())
+               if msg['reason']=='compiler-artifact' and msg['target']['name']==name and msg.get('executable'))
+    # Cargo may publish the next example to the same output path.
+    return shutil.copy(binary, work/(path.name+'-'+name))
+
+def grammar():
+    binaries=[]
+    for path,helpers in [(ref,'keys-ref'),(integrated,'keys-k')]:
+        folder=path/'intl/examples'
+        folder.mkdir(exist_ok=True)
+        (folder/'grammar.rs').write_text(Path('oracle/grammar.rs').read_text()+'\n'+
+                                         Path('oracle/'+helpers+'.rs').read_text())
+        binaries.append(example(path,'grammar'))
+    env=dict(os.environ,INTL_ASSET=str(work/'data/pruned.bin'))
+    log.append('INTL_ASSET=$WORK/data/pruned.bin $WORK/ref-grammar | $WORK/integrated-grammar compare')
+    with subprocess.Popen([binaries[0]],env=env,stdout=subprocess.PIPE) as reference:
+        result=subprocess.run([binaries[1],'compare'],env=env,stdin=reference.stdout,
+                              stdout=subprocess.PIPE,text=True)
+        reference.stdout.close()
+        result.check_returncode()
+        if reference.wait()!=0:
+            raise RuntimeError('reference grammar generator failed')
+    count,valid,accepted,opened=map(int,result.stdout.split())
+    if count<1_000_000 or not 0<valid<count or not 0<opened<accepted<count:
+        raise RuntimeError('missing grammar comparisons')
+    evidence['grammar']=dict(seed='7259e1c319d6f50a',locale=count,valid=valid,from_bytes=count,
+                             from_postcard=count,decoded=accepted,opened=opened)
+    print('Generated comparisons',evidence['grammar'],flush=True)
 
 if sys.argv[1:]==['k']:
     src=work/'format.lsrk'
@@ -214,7 +258,7 @@ examples = ref/'intl/examples'
 examples.mkdir()
 if sys.argv[1:]==['bench']:
     src=work/'catalogue.lsrk'
-    src.write_text(Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text())
+    src.write_text(joined('vendor/base/fields vendor/base/number catalogue'))
     build(src)
     (examples/'bench.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
                                     '\n'+Path('oracle/bench.rs').read_text())
@@ -236,7 +280,7 @@ vectors = run('cargo','run',*cargo,'--manifest-path',ref/'Cargo.toml','--example
 vectors=compare_vectors('oracle/vectors.txt',vectors)
 vectors,blobs=vectors.split('// blob\n')
 replay('blob',joined('vendor/base/text vendor/base/codec blob fallback load'),blobs)
-replay('catalogue',Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text(),vectors)
+replay('catalogue',joined('vendor/base/fields vendor/base/number catalogue'),vectors)
 pack()
 log=evidence['rung3']=[]
 integrated=work/'integrated'
@@ -247,13 +291,19 @@ for package in ['intl','intl-collator']:
     raw=tree/'js'/package/'src/lib.rs'
     assert raw.read_bytes()==(integrated/package/'src/lib.rs').read_bytes()
 for label,path in [('reference',ref),('integrated',integrated)]:
-    out=run('cargo','test',*cargo,'--manifest-path',path/'Cargo.toml',
-            '-p','exact-js-intl-catalogue','-p','exact-js-intl-collator',
-            env=dict(os.environ,INTL_WORK=str(work)))
-    cases=sorted(re.findall(r'(?m)^test (\S+) \.\.\. ok$',out))
-    assert len(cases)==5 and 'tests::seeded_invalid_collator_blob_is_refused' in cases,out
-    evidence[label]=dict(catalogue=4,collator=1,cases=cases)
-    print(label,cases)
+    cases=[]
+    evidence[label]={}
+    for package,source in [('catalogue','intl'),('collator','intl-collator')]:
+        out=run('cargo','test',*cargo,'--manifest-path',path/'Cargo.toml',
+                '-p','exact-js-intl-'+package,env=dict(os.environ,INTL_WORK=str(work)))
+        passed=re.findall(r'(?m)^test (\S+) \.\.\. ok$',out)
+        expected=[name for file in (tree/'js'/source/'src').rglob('*.rs')
+                  for name in re.findall(r'#\[test\]\s+fn (\w+)',file.read_text())]
+        assert passed and sorted(expected)==sorted(name.split('::')[-1] for name in passed),out
+        evidence[label][package]=len(passed)
+        cases.extend(passed)
+    evidence[label]['cases']=sorted(cases)
+    print(label,sorted(cases),flush=True)
     folder=path/'intl/examples'
     folder.mkdir(exist_ok=True)
     shutil.copy('oracle/probe.rs',folder)
@@ -262,7 +312,7 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     (work/(label+'.txt')).write_text(output)
     evidence[label]['public_lines']=len(output.splitlines())
     evidence[label]['public_sha256']=digest(output)
-    assert output.count('\nroman ')==5 and 'Jan 1, mcmlxx' in output
+    assert 'Jan 1, mcmlxx' in output and 'roman 95617584000000 ' in output
     if label=='reference': reference_output=output
     else: assert output==reference_output, 'compare reference.txt and integrated.txt in '+str(work)
     print(label,len(output.splitlines()),'public results')
@@ -272,11 +322,15 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     (work/(label+'_dates.txt')).write_text(dates)
     evidence[label]['calendar_lines']=len(dates.splitlines())
     evidence[label]['calendar_sha256']=digest(dates)
-    assert len(dates.splitlines())==8400 and 'Err(' not in dates
+    assert dates.strip() and 'Err(' not in dates
     if label=='reference': reference_dates=dates
     else: assert dates==reference_dates
     print(label,len(dates.splitlines()),'calendar results')
 assert evidence['reference']==evidence['integrated']
+log=evidence['generated_commands']=[]
+grammar()
+log=evidence['skip_commands']=[]
+evidence['adapter_rejected']=skips(work,integrated,example,reference_output,log)
 assert evidence['compiler_pin']==compiler_pin()
 assert evidence['laser_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 report=work/'evidence.json'

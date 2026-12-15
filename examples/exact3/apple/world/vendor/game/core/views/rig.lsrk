@@ -1,0 +1,217 @@
+record GcViewsBoundary:
+	history: GcLifetime
+	generation: GcLifetime
+	tick: u64
+	revision: u64
+
+record GcViewsCameraPair:
+	showing: bool
+	camera: GcCamera
+	predecessor: bool
+	before: GcCamera
+
+fn gc_views_same_vec(a, b: GcVec3) -> bool:
+	return a.x==b.x and a.y==b.y and a.z==b.z
+
+fn gc_views_same_lens(a, b: GcLens) -> bool:
+	if a.shift_x!=b.shift_x or a.shift_y!=b.shift_y: return false
+	match a.kind:
+		GcLensKind.Orthographic:
+			match b.kind:
+				GcLensKind.Orthographic: return a.height==b.height
+				GcLensKind.Perspective: return false
+		GcLensKind.Perspective:
+			match b.kind:
+				GcLensKind.Orthographic: return false
+				GcLensKind.Perspective: return a.fov_y==b.fov_y and a.near==b.near
+
+fn gc_views_same_camera(a, b: GcCamera) -> bool:
+	if not gc_views_same_vec(a: a.pose.translation, b: b.pose.translation): return false
+	if not gc_views_same_vec(a: a.pose.scale, b: b.pose.scale): return false
+	let l=a.pose.rotation
+	let r=b.pose.rotation
+	if l.x!=r.x or l.y!=r.y or l.z!=r.z or l.w!=r.w: return false
+	return gc_views_same_lens(a: a.lens, b: b.lens)
+
+fn gc_view_camera(view: GcView) -> GcViewsCameraPair:
+	let k=view.kept
+	let visible=k.showing and k.predecessor and not gc_views_same_camera(a: k.before, b: k.camera)
+	return GcViewsCameraPair(showing: k.showing, camera: k.camera, predecessor: visible, before: k.before)
+
+fn gc_rig_clone_rig(rig: GcRig) -> GcRig:
+	return rig
+
+fn gc_view_keep(view: GcView) -> GcKeptView:
+	var kept=view.kept
+	kept.rig=gc_rig_clone_rig(kept.rig)
+	return kept
+
+@export_abi
+pub fn gc_views_same_save(saved, other: Slice[u8]) -> bool:
+	if saved.len!=other.len: return false
+	return saved.eq_at(0,other)
+
+fn gc_kept_view_transfer(edit kept: GcKeptView, source, target: GcViewsBoundary, saved, other: Slice[u8]) -> u32:
+	let reason=gc_views_transfer(same_history: kept.attached and kept.history.stamp==source.history.stamp, current_generation: kept.generation.stamp==source.generation.stamp, configured: kept.configured and kept.configuration==source.tick)
+	if reason!=0: return reason
+	if not gc_views_same_save(saved:, other:): return 5
+	kept.history=target.history
+	return 0
+
+fn gc_view_put_back(edit view: GcView, world: GcViewsBoundary, kept: GcKeptView) -> u32:
+	var stepped: u64=0
+	var published: u64=0
+	var configured: u64=0
+	if kept.stepped: stepped=kept.key.at.tick.value
+	if kept.published: published=kept.publication
+	if kept.configured: configured=kept.configuration
+	let reason=gc_views_restore(id: kept.id.value, target: view.id.value, same_history: kept.attached and kept.history.stamp==world.history.stamp, stepped:, published:, configured:, now: world.tick)
+	if reason!=0: return reason
+	var next=kept
+	next.configured=true
+	next.configuration=world.tick
+	next.generation=world.generation
+	view.kept=next
+	return 0
+
+// The caller specializes Rig.cut on the motion words. Reject results for
+// another rig before resetting publication or changing attachment.
+fn gc_rig_cut(edit kept: GcKeptView, reset: GcRig) -> bool:
+	if reset.kind!=kept.rig.kind: return false
+	kept.rig=reset
+	kept.showing=false
+	kept.predecessor=false
+	kept.published=false
+	kept.moving=false
+	kept.stepped=false
+	kept.cut=true
+	return true
+
+fn gc_view_cut_rig(edit view: GcView, reset: GcRig) -> bool:
+	var kept=view.kept
+	if not gc_rig_cut(edit kept:, reset:): return false
+	view.kept=kept
+	return true
+
+fn gc_views_attach(view: GcView, world: GcViewsBoundary) -> u32:
+	let kept=view.kept
+	return gc_views_attachment(same_history: kept.attached and kept.history.stamp==world.history.stamp, stale: kept.generation.stamp!=world.generation.stamp, ready: kept.configured and not view.unfinished)
+
+fn gc_views_rebind(edit view: GcView, world: GcViewsBoundary, reset: GcRig) -> bool:
+	var kept=view.kept
+	if not gc_rig_cut(edit kept:, reset:): return false
+	kept.configured=false
+	kept.attached=true
+	kept.history=world.history
+	kept.generation=world.generation
+	view.kept=kept
+	return true
+
+fn gc_view_tick_rig(edit view: GcView, fresh: GcRig) -> bool:
+	if fresh.kind==0: return false
+	var kept=view.kept
+	let decision=gc_views_install(installed: kept.rig.kind!=0, same_type: kept.rig.kind==fresh.kind)
+	if decision==0: return false
+	kept.cut=kept.cut or decision==2
+	kept.rig=fresh
+	kept.stepped=false
+	view.kept=kept
+	return true
+
+fn gc_view_tick_clear_rig(edit view: GcView) -> bool:
+	var kept=view.kept
+	kept.rig=gc_views_empty_rig()
+	kept.stepped=false
+	view.kept=kept
+	return true
+
+fn gc_views_key(view: GcView, world: GcViewsBoundary, settings: GcSettings) -> GcViewsKey:
+	let s=view.size
+	let i=view.insets
+	let width=gc_views_extent(size: s.width, first: i.left, last: i.right)
+	let height=gc_views_extent(size: s.height, first: i.top, last: i.bottom)
+	let safe=GcRect(x: i.left, y: i.top, width:, height:)
+	let at=gc_rig_tick_new(tick: GcTick(value: world.tick), size: s, safe:, settings:)
+	return GcViewsKey(at:, scale: view.scale, revision: world.revision, anchor: view.anchor)
+
+fn gc_views_same_key(a, b: GcViewsKey) -> bool:
+	if a.scale!=b.scale or a.anchor!=b.anchor or a.revision!=b.revision: return false
+	if a.at.size.width!=b.at.size.width or a.at.size.height!=b.at.size.height: return false
+	let x=a.at.safe
+	let y=b.at.safe
+	if x.x!=y.x or x.y!=y.y or x.width!=y.width or x.height!=y.height: return false
+	let p=a.at.settings
+	let q=b.at.settings
+	if p.reduced_motion!=q.reduced_motion or p.increased_contrast!=q.increased_contrast or p.dark!=q.dark: return false
+	return p.prove_present==q.prove_present and p.prove_scratch==q.prove_scratch
+
+fn gc_views_collapsed(key: GcViewsKey) -> bool:
+	return key.at.safe.width==0.0 or key.at.safe.height==0.0
+
+fn gc_views_request(view: GcView, key: GcViewsKey) -> u32:
+	let k=view.kept
+	if k.rig.kind==0: return 0
+	return gc_views_projection(same_tick: k.stepped and k.key.at.tick.value==key.at.tick.value, collapsed: gc_views_collapsed(key), same_key: gc_views_same_key(a: k.key, b: key), cached: k.stepped)
+
+// Game-specialized step supplies candidate motion and a shot by value.
+// Validate before committing. A collapsed step still advances motion.
+fn gc_rig_step(edit view: GcView, key: GcViewsKey, motion: GcRig, shot: GcShot) -> u32:
+	var kept=view.kept
+	if motion.kind==0 or motion.kind!=kept.rig.kind: return 6
+	let reason=gc_lens_validate(shot.camera.lens)
+	if reason!=0: return reason
+	var next=shot
+	if gc_views_collapsed(key) and kept.stepped: next.camera=kept.shot.camera
+	kept.key=key
+	kept.rig=motion
+	kept.stepped=true
+	kept.shot=next
+	view.kept=kept
+	return 0
+
+fn gc_rig_reframe(previous: GcShot, replace: bool, camera: GcCamera) -> GcShot:
+	var next=previous
+	if replace: next.camera=camera
+	return next
+
+fn gc_rig_reframe_shot(edit view: GcView, key: GcViewsKey, shot: GcShot) -> u32:
+	let motion=view.kept.rig
+	return gc_rig_step(edit view:, key:, motion:, shot:)
+
+fn gc_views_show(edit kept: GcKeptView, shot: GcShot, tick: u64) -> bool:
+	let prior=gc_views_predecessor(cut: shot.cut, pending_cut: kept.cut, same_tick: kept.published and kept.publication==tick)
+	if prior==0: kept.predecessor=false
+	if prior==2:
+		kept.predecessor=kept.showing
+		kept.before=kept.camera
+	kept.moving=shot.moving
+	kept.published=true
+	kept.publication=tick
+	kept.showing=true
+	kept.camera=shot.camera
+	kept.cut=false
+	return true
+
+// In fallback mode an unchanged key must leave a hand camera in place.
+// An explicit run may reveal that same cached shot by omitting the hand.
+fn gc_views_finish(edit view: GcView, run: GcViewTick, key: GcViewsKey, step, fallback: bool, request: u32) -> bool:
+	var k=view.kept
+	if fallback and request==0: return true
+	if request==2: k.key=key
+	let now=key.at.tick.value
+	let display=gc_views_display(hand: run.hand, shot: step and k.stepped, installed: k.rig.kind!=0)
+	if display==1:
+		let _=gc_views_show(edit kept: k, shot: gc_shot_new(camera: run.camera, cut: run.cut, moving: false), tick: now)
+	if display==2:
+		var shot=k.shot
+		if gc_views_collapsed(key): shot.moving=false
+		let _=gc_views_show(edit kept: k, shot:, tick: now)
+	if display==0:
+		k.showing=false
+		k.predecessor=false
+		k.moving=false
+	if not fallback:
+		k.configured=true
+		k.configuration=now
+	view.kept=k
+	return true

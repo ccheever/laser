@@ -6,13 +6,13 @@
   "rung1": {
     "library": {
       "command": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
-      "approved": 204,
-      "residual": 160
+      "approved": 488,
+      "residual": 327
     },
     "wasm_tests": {
       "command": "laser build selection_wasm.lsrk --release --lean --target=wasm32 -o selection.wasm",
-      "approved": 14505,
-      "residual": 416
+      "approved": 31260,
+      "residual": 2337
     }
   },
   "rung2": {
@@ -20,67 +20,532 @@
       "cargo run --offline --locked -p exact-apple-tool --example at_selection",
       "cmp actual.jsonl oracle/vectors.jsonl",
       "laser test selection_test.lsrk",
-      "node ../oracle/wasm.js selection.wasm 257",
+      "node ../oracle/wasm.js selection.wasm 1072",
       "laser test seed.lsrk",
       "python3 -B oracle/matrix.py"
     ],
-    "vectors": 254,
-    "private_checks": 3,
-    "native": 257,
-    "wasm": 257,
+    "vectors": 1068,
+    "private_checks": 4,
+    "native": 1072,
+    "wasm": 1072,
     "refused": {
-      "timer": 247,
-      "list": 101,
+      "timer": 376,
+      "list": 37,
       "reports": 1,
-      "submit": 2,
+      "submit": 3,
       "input": 2,
       "change": 2,
       "edges": 2,
       "field": 9,
-      "node": 100
+      "node": 206
     },
     "kmutate": {
       "queries.lsrk": {
         "attempted": 44,
-        "refused": 44
+        "refused": 44,
+        "equivalent": 0
       },
       "fields.lsrk": {
         "attempted": 94,
-        "refused": 94
+        "refused": 94,
+        "equivalent": 0
       },
       "literals.lsrk": {
         "attempted": 42,
-        "refused": 42
+        "refused": 42,
+        "equivalent": 0
       },
       "editor.lsrk": {
         "attempted": 151,
-        "refused": 151
+        "refused": 151,
+        "equivalent": 0
       },
       "properties.lsrk": {
         "attempted": 95,
-        "refused": 95
+        "refused": 95,
+        "equivalent": 0
       },
       "native.lsrk": {
         "attempted": 115,
-        "refused": 115
+        "refused": 115,
+        "equivalent": 0
       },
       "hit.lsrk": {
         "attempted": 46,
-        "refused": 46
+        "refused": 46,
+        "equivalent": 0
       },
       "roots.lsrk": {
         "attempted": 68,
-        "refused": 68
+        "refused": 68,
+        "equivalent": 0
+      },
+      "canvas.lsrk": {
+        "attempted": 84,
+        "refused": 80,
+        "equivalent": 4
+      },
+      "widgets.lsrk": {
+        "attempted": 18,
+        "refused": 18,
+        "equivalent": 0
+      },
+      "links.lsrk": {
+        "attempted": 286,
+        "refused": 286,
+        "equivalent": 0
+      },
+      "rows.lsrk": {
+        "attempted": 52,
+        "refused": 52,
+        "equivalent": 0
+      },
+      "registry.lsrk": {
+        "attempted": 242,
+        "refused": 237,
+        "equivalent": 5
+      },
+      "access.lsrk": {
+        "attempted": 257,
+        "refused": 255,
+        "equivalent": 2
+      },
+      "styles.lsrk": {
+        "attempted": 271,
+        "refused": 271,
+        "equivalent": 0
+      },
+      "grid.lsrk": {
+        "attempted": 48,
+        "refused": 45,
+        "equivalent": 3
       }
     },
     "generated": {
       "command": "cargo rustc --offline --locked -p exact-apple-tool --example at_generated --message-format=json -- -C opt-level=3 -C debug-assertions=no -C overflow-checks=no -L native=$AT_WORK/selection -l static=selection",
       "absent": 596565,
+      "account_queries": 864472,
+      "canvas_errors": 82237,
+      "drawers": 33363,
+      "link_plans": 1000000,
       "literals": 403435,
-      "plans": 1000000
+      "plans": 1000000,
+      "registries": 703496,
+      "registry_errors": 296504,
+      "role_cases": 1000000,
+      "role_hits": [
+        693935,
+        528867,
+        551283,
+        537185
+      ],
+      "row_sets": 4608
     }
   },
   "rung3": {
     "claimed": false
+  },
+  "targeted_queries": {
+    "commands": [
+      "python3 -B oracle/harvest.py",
+      "./check.sh build",
+      "python3 -B oracle/matrix.py once",
+      "PYTHONPATH=oracle python3 -B oracle/linked.py"
+    ],
+    "scope": "Historical 48-source selection replay before adopting the core-plan bytecode reader.",
+    "sha256": "0983aeaae080e364dbbbef3b01ffe94075264b7746972c66fb5eadf8fe22ad42",
+    "vectors": 1359,
+    "native": 1364,
+    "wasm": 1364,
+    "private_checks": 5,
+    "parent_cases": 110,
+    "positive": {
+      "prompt": 8,
+      "search": 4,
+      "inline": 89,
+      "hidden": 9,
+      "alerts": 18
+    },
+    "library": {
+      "approved": 576,
+      "residual": 399
+    },
+    "wasm_tests": {
+      "approved": 34886,
+      "residual": 2771
+    },
+    "joined_lean": {
+      "sources": 48,
+      "approved": 1743,
+      "residual": 532
+    },
+    "joined": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 selection:: build::swift_hooks::",
+        "exit": 0,
+        "suites": 1,
+        "passed": 125,
+        "failed": 0,
+        "ignored": 6,
+        "measured": 0,
+        "filtered": 337
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-macos --lib -- --test-threads=1",
+        "exit": 0,
+        "suites": 1,
+        "passed": 13,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    ],
+    "adapter_probe": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --example at_field_probe --message-format=json",
+      "observed_calls": {
+        "selection_field_insets": 383,
+        "selection_content_insets": 383,
+        "selection_textarea": 383,
+        "selection_growing_textarea": 383,
+        "selection_field_policy": 383,
+        "selection_secure_field_text": 383,
+        "selection_field_handles": 1532,
+        "selection_field_submit": 383,
+        "selection_field_completion": 383,
+        "selection_required_inputs": 383,
+        "selection_literal_string": 1142,
+        "selection_reports": 383,
+        "selection_native_property": 1532,
+        "selection_heading": 383,
+        "selection_test_identifiers": 383,
+        "selection_autofocus": 383,
+        "selection_drag_links": 383,
+        "selection_drag_assets": 383,
+        "selection_spring_links": 383,
+        "selection_hrefs": 383,
+        "selection_viewport": 383,
+        "selection_navigation_chrome": 383,
+        "selection_local_drops": 383,
+        "selection_keyboard_geometry": 383,
+        "selection_native": 3086,
+        "selection_image_control_hit": 102,
+        "selection_control_kind": 75,
+        "selection_image_roots": 16,
+        "selection_select_control": 384,
+        "selection_slider": 384,
+        "selection_switch_control": 384,
+        "selection_date_picker": 384,
+        "selection_scan_required_links": 128,
+        "selection_required_rows": 179,
+        "selection_opener": 8,
+        "selection_emit_registry": 406,
+        "selection_accessibility": 283,
+        "selection_landmarks": 115,
+        "selection_status_announcements": 115,
+        "selection_separator_keys": 115,
+        "selection_authored_native_hints": 378,
+        "selection_emits_paint": 378,
+        "selection_appearance": 378,
+        "selection_colour_scopes": 378,
+        "selection_scroll_indicators": 378,
+        "selection_snap": 378,
+        "selection_visual_effects": 378,
+        "selection_appearance_effects": 378,
+        "selection_requires_label_breaks": 378,
+        "selection_text_styles": 378,
+        "selection_typography": 378,
+        "selection_registry": 84,
+        "selection_link_border_grid": 2,
+        "selection_inline_paragraphs": 110,
+        "selection_accessibility_hidden": 110,
+        "selection_alerts": 110,
+        "selection_header_search": 110,
+        "selection_prompt_fields": 110,
+        "selection_viewport_preferences": 181,
+        "selection_fold_env": 181,
+        "selection_style_reads": 543,
+        "selection_sdui": 181,
+        "selection_app_drawers_requested": 66,
+        "selection_check_canvas_colour": 60
+      },
+      "bypasses_refused": 64
+    },
+    "viewport_cases": 181,
+    "style_callbacks": 181,
+    "viewport_positive": {
+      "sdui": 13,
+      "fold": 45,
+      "prefs": 17
+    }
+  },
+  "targeted_wake": {
+    "commands": [
+      "python3 -B oracle/harvest.py",
+      "./check.sh build",
+      "python3 -B oracle/matrix.py once",
+      "PYTHONPATH=oracle python3 -B oracle/linked.py"
+    ],
+    "scope": "Targeted replay, unmutated comparison and joined probe. Earlier generated and mutation counts retain their recorded scopes.",
+    "sha256": "fda4e1d154bfb1796f005476bf9bef34ee540d92aa2a25843860cd264810045e",
+    "vectors": 1513,
+    "native": 1518,
+    "wasm": 1518,
+    "private_checks": 5,
+    "parent_cases": 115,
+    "positive": {
+      "prompt": 8,
+      "search": 4,
+      "inline": 94,
+      "hidden": 12,
+      "alerts": 19
+    },
+    "library": {
+      "approved": 822,
+      "residual": 806
+    },
+    "wasm_tests": {
+      "approved": 36594,
+      "residual": 3178
+    },
+    "joined_lean": {
+      "sources": 59,
+      "approved": 1989,
+      "residual": 939
+    },
+    "joined": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 selection:: build::swift_hooks::",
+        "exit": 0,
+        "suites": 1,
+        "passed": 125,
+        "failed": 0,
+        "ignored": 6,
+        "measured": 0,
+        "filtered": 337
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-macos --lib -- --test-threads=1",
+        "exit": 0,
+        "suites": 1,
+        "passed": 13,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    ],
+    "adapter_probe": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --example at_field_probe --message-format=json",
+      "observed_calls": {
+        "selection_field_insets": 383,
+        "selection_content_insets": 383,
+        "selection_textarea": 383,
+        "selection_growing_textarea": 383,
+        "selection_field_policy": 383,
+        "selection_secure_field_text": 383,
+        "selection_field_handles": 1532,
+        "selection_field_submit": 383,
+        "selection_field_completion": 383,
+        "selection_required_inputs": 383,
+        "selection_literal_string": 1142,
+        "selection_reports": 383,
+        "selection_native_property": 1532,
+        "selection_heading": 383,
+        "selection_test_identifiers": 383,
+        "selection_autofocus": 383,
+        "selection_drag_links": 383,
+        "selection_drag_assets": 383,
+        "selection_spring_links": 383,
+        "selection_hrefs": 383,
+        "selection_viewport": 383,
+        "selection_navigation_chrome": 383,
+        "selection_local_drops": 383,
+        "selection_keyboard_geometry": 383,
+        "selection_native": 3086,
+        "selection_image_control_hit": 102,
+        "selection_control_kind": 75,
+        "selection_image_roots": 16,
+        "selection_select_control": 384,
+        "selection_slider": 384,
+        "selection_switch_control": 384,
+        "selection_date_picker": 384,
+        "selection_scan_required_links": 128,
+        "selection_required_rows": 179,
+        "selection_opener": 8,
+        "selection_emit_registry": 406,
+        "selection_accessibility": 283,
+        "selection_landmarks": 115,
+        "selection_status_announcements": 115,
+        "selection_separator_keys": 115,
+        "selection_authored_native_hints": 378,
+        "selection_emits_paint": 378,
+        "selection_appearance": 378,
+        "selection_colour_scopes": 378,
+        "selection_scroll_indicators": 378,
+        "selection_snap": 378,
+        "selection_visual_effects": 378,
+        "selection_appearance_effects": 378,
+        "selection_requires_label_breaks": 378,
+        "selection_text_styles": 378,
+        "selection_typography": 378,
+        "selection_registry": 84,
+        "selection_link_border_grid": 2,
+        "selection_inline_paragraphs": 115,
+        "selection_accessibility_hidden": 115,
+        "selection_alerts": 115,
+        "selection_header_search": 115,
+        "selection_prompt_fields": 115,
+        "selection_viewport_preferences": 181,
+        "selection_fold_env": 181,
+        "selection_style_reads": 543,
+        "selection_sdui": 181,
+        "selection_clock": 149,
+        "selection_app_sources": 22,
+        "selection_press_haptics": 149,
+        "selection_app_drawers_requested": 66,
+        "selection_check_canvas_colour": 60
+      },
+      "bypasses_refused": 67
+    },
+    "viewport_cases": 181,
+    "style_callbacks": 181,
+    "viewport_positive": {
+      "sdui": 13,
+      "fold": 45,
+      "prefs": 17
+    },
+    "wake_cases": 149,
+    "wake": 4,
+    "press": 45,
+    "encoded_sources": 11
+  },
+  "targeted_kinds": {
+    "commands": [
+      "python3 -B oracle/harvest.py",
+      "./check.sh build",
+      "python3 -B oracle/matrix.py once",
+      "PYTHONPATH=oracle python3 -B oracle/linked.py"
+    ],
+    "scope": "Targeted replay and joined comparison. Earlier full mutation and generated results retain their recorded scope.",
+    "sha256": "6be12afa30991dc3faebe913030df80f9d28470fba26c2c6672a22082b7b9012",
+    "vectors": 1574,
+    "native": 1579,
+    "wasm": 1579,
+    "private_checks": 5,
+    "library": {
+      "approved": 844,
+      "residual": 825
+    },
+    "wasm_tests": {
+      "approved": 37272,
+      "residual": 3197
+    },
+    "joined_lean": {
+      "sources": 60,
+      "approved": 2011,
+      "residual": 958
+    },
+    "joined": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 selection:: build::swift_hooks::",
+        "exit": 0,
+        "suites": 1,
+        "passed": 125,
+        "failed": 0,
+        "ignored": 6,
+        "measured": 0,
+        "filtered": 337
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-macos --lib -- --test-threads=1",
+        "exit": 0,
+        "suites": 1,
+        "passed": 13,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    ],
+    "adapter_probe": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --example at_field_probe --message-format=json",
+      "observed_calls": {
+        "selection_field_insets": 383,
+        "selection_content_insets": 383,
+        "selection_textarea": 383,
+        "selection_growing_textarea": 383,
+        "selection_field_policy": 383,
+        "selection_secure_field_text": 383,
+        "selection_field_handles": 1532,
+        "selection_field_submit": 383,
+        "selection_field_completion": 383,
+        "selection_required_inputs": 383,
+        "selection_literal_string": 1142,
+        "selection_reports": 383,
+        "selection_native_property": 1532,
+        "selection_heading": 383,
+        "selection_test_identifiers": 383,
+        "selection_autofocus": 383,
+        "selection_drag_links": 383,
+        "selection_drag_assets": 383,
+        "selection_spring_links": 383,
+        "selection_hrefs": 383,
+        "selection_viewport": 383,
+        "selection_navigation_chrome": 383,
+        "selection_local_drops": 383,
+        "selection_keyboard_geometry": 383,
+        "selection_native": 3086,
+        "selection_image_control_hit": 102,
+        "selection_control_kind": 75,
+        "selection_image_roots": 16,
+        "selection_select_control": 384,
+        "selection_slider": 384,
+        "selection_switch_control": 384,
+        "selection_date_picker": 384,
+        "selection_scan_required_links": 128,
+        "selection_required_rows": 179,
+        "selection_opener": 8,
+        "selection_emit_registry": 406,
+        "selection_accessibility": 283,
+        "selection_landmarks": 115,
+        "selection_status_announcements": 115,
+        "selection_separator_keys": 115,
+        "selection_authored_native_hints": 378,
+        "selection_emits_paint": 378,
+        "selection_appearance": 378,
+        "selection_colour_scopes": 378,
+        "selection_scroll_indicators": 378,
+        "selection_snap": 378,
+        "selection_visual_effects": 378,
+        "selection_appearance_effects": 378,
+        "selection_requires_label_breaks": 378,
+        "selection_text_styles": 378,
+        "selection_typography": 378,
+        "selection_registry": 84,
+        "selection_link_border_grid": 2,
+        "selection_inline_paragraphs": 115,
+        "selection_accessibility_hidden": 115,
+        "selection_alerts": 115,
+        "selection_header_search": 115,
+        "selection_prompt_fields": 115,
+        "selection_viewport_preferences": 181,
+        "selection_fold_env": 181,
+        "selection_style_reads": 543,
+        "selection_sdui": 181,
+        "selection_clock": 149,
+        "selection_app_sources": 22,
+        "selection_press_haptics": 149,
+        "selection_kind_refusals": 146,
+        "selection_app_drawers_requested": 66,
+        "selection_check_canvas_colour": 60
+      },
+      "bypasses_refused": 68
+    },
+    "kind_cases": 61,
+    "refusals_by_draws": [
+      21,
+      17
+    ]
   }
 }

@@ -50,3 +50,10 @@ def canonical(shared=''):
             else:
                 parts.append(block)
     return '\n'.join(parts)
+
+
+def kept_declaration():
+    # The predicate is independent of the value decoder and hash providers.
+    kept = join('vendor/engine/core-data/kept')
+    start = kept.index('@export_abi\npub fn cd_kept_declared(')
+    return kept[start:kept.index('\n\n', start)] + '\n'

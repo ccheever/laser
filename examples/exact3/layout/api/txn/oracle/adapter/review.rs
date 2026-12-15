@@ -15,7 +15,7 @@ impl LayoutJob {
             let pop=if op==7 { heap.pop() } else { None };
             if command&256!=0 {slices.charge().await;}
             match op {
-                1 => for _ in 0..8 {self.retire_one(true);},
+                1 => for _ in 0..(command>>9) {self.retire_one(true);},
                 2 => out.retired=core::mem::take(&mut self.state.txn.retired),
                 3 => {
                     let (r,mut space,solver)=roots[phase[1] as usize-1].clone();
@@ -86,6 +86,9 @@ impl LayoutJob {
         let route=txn_k::la_txn_review_node(live,root.is_some(),marks.solved_roots.contains(&node),possible).unwrap();
         if route==0 {return Ok(());}
         let mut row=[0;14];
+        row[9]=out.nodes_revalidated.into();
+        row[10]=out.full_roots.into();
+        row[11]=out.short_circuits.into();
         if route==1 {
             marks.solved_roots.insert(node);
             self.touch_local_with_undo(node);
@@ -93,13 +96,16 @@ impl LayoutJob {
             space.layout_root=true;
             let old=self.state.accepted_roots.get(&node).map(|x|x.2);
             assert_eq!(txn_k::la_txn_review_begin(&mut row,1,true).unwrap(),1);
-            let answer=self.run_isolated(node,solver,QuestionKind::Layout(space.clone()),slices,out).await?;
+            let result=self.run_isolated(node,solver,QuestionKind::Layout(space.clone()),slices,out).await;
+            let answer=match result {
+                Ok(a)=>a,
+                Err(e)=>return Self::txn_refusal(&mut row,true,0,e),
+            };
             let FrameAnswer::Layout(id)=answer else {unreachable!()};
             let _guard=HeldFragment(self.state.arena.clone(),id);
             assert_eq!(txn_k::la_txn_review_answer(&mut row,true,0,true,old.map_or(0,|f|f.0),id.0,
                 self.state.last_root_run_serial,false,false,false,0).unwrap(),2);
-            out.nodes_revalidated+=1;
-            out.full_roots+=1;
+            Self::txn_counts(&row,out);
             let (receipt,mut consumed)=ReceiptDiffJob::diff_with_patches(&self.state.arena,old,id,
                 &self.state.patched_live,&self.state.patched_above,slices).await;
             let mut receipt=Some(receipt);
@@ -140,7 +146,6 @@ impl LayoutJob {
             let mut updated=HeldAnswers{arena:self.state.arena.clone(),answers:Vec::with_capacity(questions.len())};
             let style=self.tree.style(node).clone();
             let epoch=self.tree.epoch(node);
-            out.nodes_revalidated+=1;
             while action==1 {
                 let (solver,old)=&questions[row[1] as usize];
                 let (kind,question,prior)=match old {
@@ -148,7 +153,10 @@ impl LayoutJob {
                     ObservedAnswer::Measure{space,fragment} => (1,QuestionKind::Measure(self.state.arena.space(*space)),Some(*fragment)),
                     ObservedAnswer::Intrinsic(a) => {let mut i=a.input; i.epoch=epoch; (2,QuestionKind::Intrinsic(i),None)}
                 };
-                let answer=self.run_isolated(node,*solver,question,slices,out).await?;
+                let answer=match self.run_isolated(node,*solver,question,slices,out).await {
+                    Ok(a)=>a,
+                    Err(e)=>return Self::txn_refusal(&mut row,false,kind,e),
+                };
                 let fresh=match answer {FrameAnswer::Layout(id)=>Some(id), _=>None};
                 let equal=match (old,answer) {
                     (ObservedAnswer::Intrinsic(a),FrameAnswer::Intrinsic(s))=>s==a.sizes,
@@ -158,6 +166,7 @@ impl LayoutJob {
                 action=txn_k::la_txn_review_answer(&mut row,false,kind,fresh.is_some(),
                     prior.map_or(0,|f|f.0),fresh.map_or(0,|f|f.0),self.state.last_root_run_serial,equal,
                     !self.tree.children(node).is_empty(),self.state.patched_above.contains_key(&node),0).unwrap();
+                Self::txn_counts(&row,out);
                 if action==4 {
                     if row[7]!=0 { self.state.txn.isolated.insert(node,(fresh.unwrap(),row[6])); }
                     if let Some(f)=fresh { self.state.arena.release(f); }
@@ -179,7 +188,6 @@ impl LayoutJob {
                 updated.answers.push((*solver,entry));
             }
             if action==2 || action==3 {
-                out.short_circuits+=1;
                 let id=FragmentId(row[5] as u32);
                 let (mut receipt,mut consumed)=if action==2 {
                     let (r,c)=ReceiptDiffJob::diff_with_patches(&self.state.arena,Some(FragmentId(row[4] as u32)),id,
@@ -215,11 +223,40 @@ impl LayoutJob {
             }
             assert_eq!(action,4);
         }
-        if let Some(p)=parent.or_else(||self.tree.parent(node)).filter(|&p|self.tree.contains(p)) {
-            self.child_changed(node);
-            self.touch_local_with_undo(p);
-            if marks.queued.insert(p) { heap.push((self.depth_of(p,slices).await,p)); }
+        let tree=self.tree.parent(node);
+        let mut ops=txn_k::la_txn_escalate(parent.is_some(),
+            parent.is_some_and(|p|self.tree.contains(p)),tree.is_some_and(|p|self.tree.contains(p))).unwrap();
+        let mut selected=None;
+        while ops!=0 {
+            match ops&255 {
+                1=>selected=parent,
+                2=>selected=tree,
+                3=>self.child_changed(node),
+                4=>self.touch_local_with_undo(selected.unwrap()),
+                5=>{
+                    let p=selected.unwrap();
+                    if marks.queued.insert(p) {heap.push((self.depth_of(p,slices).await,p));}
+                }
+                _=>unreachable!()
+            }
+            ops>>=8;
         }
         Ok(())
+    }
+
+    fn txn_counts(row:&[u64;14],out:&mut RevalidationResult) {
+        out.nodes_revalidated=row[9].try_into().unwrap();
+        out.full_roots=row[10].try_into().unwrap();
+        out.short_circuits=row[11].try_into().unwrap();
+    }
+
+    fn txn_refusal(row:&mut [u64;14],root:bool,kind:u32,error:LayoutRefusal)
+        -> Result<(),LayoutRefusal> {
+        // Token one owns the one pending provider error, including its payload.
+        let action=txn_k::la_txn_review_answer(row,root,kind,false,0,0,0,false,false,false,1).unwrap();
+        match (action,row[12]) {
+            (5,1)=>Err(error),
+            _=>unreachable!(),
+        }
     }
 }

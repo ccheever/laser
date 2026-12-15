@@ -1,93 +1,178 @@
-file	line	class	was	became	result	seconds	source
-capacity.lsrk	5	1	!=	==	refused	2	return limit!=0
-capacity.lsrk	5	3	0	1	refused	3	return limit!=0
-capacity.lsrk	11	1	message.len<fix.len	false	refused	2	if message.len<fix.len: return 0
-capacity.lsrk	11	1	message.len<fix.len	true	refused	3	if message.len<fix.len: return 0
-capacity.lsrk	11	1	<	<=	refused	3	if message.len<fix.len: return 0
-capacity.lsrk	11	3	0	1	refused	3	if message.len<fix.len: return 0
-capacity.lsrk	12	1	<	<=	refused	0	for i in 0..<fix.len:
-capacity.lsrk	21	1	<	<=	refused	0	for i in 0..<5:
-capacity.lsrk	21	3	5	6	refused	3	for i in 0..<5:
-capacity.lsrk	21	3	5	4	refused	3	for i in 0..<5:
-capacity.lsrk	22	3	0	1	refused	3	fields[i]=0
-capacity.lsrk	23	3	0	1	refused	3	return 0
-state.lsrk	83	1	s[EW_ACTIVE]!=0	true	refused	3	if s[EW_ACTIVE]!=0: charged+=1
-state.lsrk	83	1	s[EW_ACTIVE]!=0	false	refused	3	if s[EW_ACTIVE]!=0: charged+=1
-state.lsrk	98	1	false	true	refused	2	if not ew_changed(a:, p:) or not ew_changed(a: b, p: q): return false
-state.lsrk	99	1	<=	<	refused	3	return a[p+2]==b[q+2] and a[p+3]==b[q+3] and a[p+4]==b[q+4] and a[p+5]==b[q+5] and a[p+6]<=b[q+6]
-state.lsrk	99	1	and	or	refused	2	return a[p+2]==b[q+2] and a[p+3]==b[q+3] and a[p+4]==b[q+4] and a[p+5]==b[q+5] and a[p+6]<=b[q+6]
-state.lsrk	103	1	==	!=	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
-state.lsrk	103	1	or	and	refused	3	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
-state.lsrk	103	1	==	!=	refused	3	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
-state.lsrk	103	1	or	and	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
-state.lsrk	107	1	s[EW_STOP]!=0	true	refused	2	if s[EW_STOP]!=0: return EA_ENDED
-state.lsrk	107	1	!=	==	refused	2	if s[EW_STOP]!=0: return EA_ENDED
-state.lsrk	118	1	op==EW_BATCH	true	refused	3	if op==EW_BATCH:
-state.lsrk	120	1	action!=EW_PUSH	false	refused	2	if action!=EW_PUSH:
-state.lsrk	120	1	action!=EW_PUSH	true	refused	3	if action!=EW_PUSH:
-state.lsrk	125	1	s[EW_STOP]!=0	false	refused	2	if s[EW_STOP]!=0: return EA_ENDED
-state.lsrk	126	1	or	and	refused	3	let sync=op==EW_SYNC or op==EW_TURNS
-state.lsrk	126	1	==	!=	refused	2	let sync=op==EW_SYNC or op==EW_TURNS
-state.lsrk	127	1	and	or	refused	2	if sync and s[EW_COUNT]>=s[EW_LIMIT]: return EW_WAIT
-state.lsrk	127	1	>=	>	refused	2	if sync and s[EW_COUNT]>=s[EW_LIMIT]: return EW_WAIT
-state.lsrk	129	1	or	and	refused	2	let merge=op==EW_COALESCE or op==EW_OR_WAKE
-state.lsrk	129	1	==	!=	refused	3	let merge=op==EW_COALESCE or op==EW_OR_WAKE
-state.lsrk	132	1	and	or	refused	3	if merge and s[EW_TAIL]!=0:
-state.lsrk	136	1	and	or	refused	3	if not sync and not replace and ew_full(s:, reserve:):
-state.lsrk	136	1	not	(removed)	refused	2	if not sync and not replace and ew_full(s:, reserve:):
-state.lsrk	137	1	post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED)	false	refused	3	if post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED):
-state.lsrk	137	1	==	!=	refused	3	if post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED):
-state.lsrk	137	1	post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED)	true	refused	2	if post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED):
-state.lsrk	140	1	and	or	refused	3	if (op==EW_OR_WAKE or op==EW_OWNER) and s[EW_LIMIT]>1: s[EW_RETRY]=1
-state.lsrk	140	1	or	and	refused	2	if (op==EW_OR_WAKE or op==EW_OWNER) and s[EW_LIMIT]>1: s[EW_RETRY]=1
-state.lsrk	142	1	post and s[EW_CLOCK]!=0	true	refused	3	if post and s[EW_CLOCK]!=0:
-state.lsrk	142	1	post and s[EW_CLOCK]!=0	false	refused	2	if post and s[EW_CLOCK]!=0:
-state.lsrk	148	1	not replace	false	refused	2	if not replace:
-state.lsrk	148	1	not replace	true	refused	2	if not replace:
-state.lsrk	150	1	slot==0	true	refused	3	if slot==0:
-state.lsrk	152	1	ew_row(slot)+EW_WIDTH>s.len	true	refused	2	if ew_row(slot)+EW_WIDTH>s.len:
-state.lsrk	171	1	not sync	false	refused	2	if not sync:
-state.lsrk	176	1	op==EW_BATCH	true	refused	2	if op==EW_BATCH:
-state.lsrk	204	1	s[EW_COUNT]==0	false	refused	2	if s[EW_COUNT]==0:
-state.lsrk	205	1	or	and	refused	3	if s[EW_PENDING]==0 or s[EW_FRAME]!=0: return EW_WAIT
-state.lsrk	216	1	<	<=	refused	0	for i in 0..<7:
-mailbox.lsrk	7	1	s[EW_APPKIT]==0 or s[EW_COUNT]!=1	true	refused	2	if s[EW_APPKIT]==0 or s[EW_COUNT]!=1: return EA_ACCEPTED
-mailbox.lsrk	9	1	not	(removed)	refused	2	if not ew_follows(a: s, p: EW_MOTION, b: s, q: tail+4): return EA_ACCEPTED
-mailbox.lsrk	35	1	!=	==	refused	2	var available=x[1]!=0 or x[2]!=0 or x[3]!=0 or x[4]!=0
-mailbox.lsrk	36	1	s[EW_ACTIVE]!=0	false	refused	2	if s[EW_ACTIVE]!=0:
-mailbox.lsrk	44	1	ew_actionable(as_u32(x[5]))	true	refused	3	if ew_actionable(as_u32(x[5])): available=true
-mailbox.lsrk	49	1	and	or	refused	2	if s[EW_RETRY]!=0 and not ew_full(s:, reserve: true):
-mailbox.lsrk	49	1	true	false	refused	2	if s[EW_RETRY]!=0 and not ew_full(s:, reserve: true):
-mailbox.lsrk	53	1	!=	==	refused	3	if x[1]!=0:
-mailbox.lsrk	74	1	==	!=	refused	2	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
-mailbox.lsrk	74	1	==	!=	refused	2	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
-mailbox.lsrk	74	1	==	!=	refused	3	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
-mailbox.lsrk	74	1	and	or	refused	3	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
-mailbox.lsrk	78	1	op==28	false	refused	2	if op==28:
-mailbox.lsrk	81	1	or	and	refused	3	if op==23 or op==24:
-mailbox.lsrk	81	1	==	!=	refused	3	if op==23 or op==24:
-mailbox.lsrk	84	1	s[EW_FRAME]!=0 and s[EW_PENDING]!=0 and s[EW_COUNT]==0	true	refused	2	if s[EW_FRAME]!=0 and s[EW_PENDING]!=0 and s[EW_COUNT]==0: y[0]=1
-mailbox.lsrk	84	1	==	!=	refused	2	if s[EW_FRAME]!=0 and s[EW_PENDING]!=0 and s[EW_COUNT]==0: y[0]=1
-mailbox.lsrk	84	1	and	or	refused	3	if s[EW_FRAME]!=0 and s[EW_PENDING]!=0 and s[EW_COUNT]==0: y[0]=1
-mailbox.lsrk	86	1	==	!=	refused	2	if op==23 or op==25 or op==26:
-mailbox.lsrk	86	1	==	!=	refused	2	if op==23 or op==25 or op==26:
-mailbox.lsrk	86	1	or	and	refused	3	if op==23 or op==25 or op==26:
-mailbox.lsrk	86	1	op==23 or op==25 or op==26	true	refused	3	if op==23 or op==25 or op==26:
-mailbox.lsrk	89	1	==	!=	refused	3	if op==23 or op==25 or op==27:
-mailbox.lsrk	114	1	s[EW_COUNT]!=0	false	refused	2	if s[EW_COUNT]!=0:
-mailbox.lsrk	116	1	y[1]!=0	true	refused	2	if y[1]!=0: y[4]=1
-mailbox.lsrk	128	1	stage==0	true	refused	3	if stage==0:
-mailbox.lsrk	132	1	==	!=	refused	3	if stage==2 and answer==0: return EA_APP_REFUSED
-mailbox.lsrk	134	1	stage==4 and answer==0	false	refused	2	if stage==4 and answer==0: return EA_ENDED
-mailbox.lsrk	143	1	==	!=	refused	2	if op==0: return ew_init(edit s:, x:)
-mailbox.lsrk	145	1	op==18	true	refused	3	if op==18: return ew_next(edit s:, edit y:)
-mailbox.lsrk	146	1	op==19	true	refused	2	if op==19: return ew_take(edit s:, edit y:)
-mailbox.lsrk	147	1	op==20	false	refused	3	if op==20: return ew_publish(edit s:, x:, edit y:)
-mailbox.lsrk	148	1	op==21	true	refused	2	if op==21: return ew_request(edit s:, edit y:)
-mailbox.lsrk	148	1	==	!=	refused	2	if op==21: return ew_request(edit s:, edit y:)
-mailbox.lsrk	150	1	ew_settled(s)	true	refused	3	if ew_settled(s): y[0]=1
-mailbox.lsrk	153	1	op==29	false	refused	3	if op==29: return ew_stop(edit s:, x:, edit y:)
-mailbox.lsrk	154	1	==	!=	refused	3	if op==30: return ew_finish(edit s:, x:, edit y:)
-mailbox.lsrk	162	1	==	!=	refused	2	if previous==0 and take==0: return 2
-mailbox.lsrk	162	1	==	!=	refused	2	if previous==0 and take==0: return 2
-mailbox.lsrk	163	1	==	!=	refused	2	if previous==5: return 0
+seed	file	line	class	was	became	result	seconds	source
+1	capacity.lsrk	5	1	!=	==	refused	2	return limit!=0
+1	capacity.lsrk	5	3	0	1	refused	2	return limit!=0
+1	capacity.lsrk	11	1	message.len<fix.len	true	refused	2	if message.len<fix.len: return 0
+1	capacity.lsrk	11	1	message.len<fix.len	false	refused	2	if message.len<fix.len: return 0
+1	capacity.lsrk	11	1	<	<=	refused	2	if message.len<fix.len: return 0
+1	capacity.lsrk	11	3	0	1	refused	2	if message.len<fix.len: return 0
+1	capacity.lsrk	12	1	<	<=	refused	0	for i in 0..<fix.len:
+1	capacity.lsrk	21	1	fields.len<5	true	refused	2	if fields.len<5: return EW_SHAPE
+1	capacity.lsrk	21	1	<	<=	refused	2	if fields.len<5: return EW_SHAPE
+1	capacity.lsrk	21	1	fields.len<5	false	refused	2	if fields.len<5: return EW_SHAPE
+1	capacity.lsrk	21	3	5	6	refused	2	if fields.len<5: return EW_SHAPE
+1	capacity.lsrk	21	3	5	4	refused	2	if fields.len<5: return EW_SHAPE
+1	capacity.lsrk	22	1	<	<=	refused	0	for i in 0..<5:
+1	capacity.lsrk	22	3	5	6	refused	3	for i in 0..<5:
+1	capacity.lsrk	22	3	5	4	refused	3	for i in 0..<5:
+1	capacity.lsrk	23	3	0	1	refused	2	fields[i]=0
+1	capacity.lsrk	24	3	0	1	refused	3	return 0
+1	state.lsrk	76	1	not ew_capacity(x[1])	true	refused	2	if not ew_capacity(x[1]): return EA_APP_REFUSED
+1	state.lsrk	89	1	true	false	refused	2	if charged>=s[EW_LIMIT]: return true
+1	state.lsrk	111	1	not	(removed)	refused	2	if not ew_changed(a:, p:) or not ew_changed(a: b, p: q): return false
+1	state.lsrk	111	1	or	and	refused	2	if not ew_changed(a:, p:) or not ew_changed(a: b, p: q): return false
+1	state.lsrk	111	1	false	true	refused	2	if not ew_changed(a:, p:) or not ew_changed(a: b, p: q): return false
+1	state.lsrk	116	1	==	!=	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+1	state.lsrk	116	1	==	!=	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+1	state.lsrk	116	1	==	!=	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+1	state.lsrk	116	1	or	and	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+1	state.lsrk	116	1	or	and	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+1	state.lsrk	120	1	!=	==	refused	2	if s[EW_STOP]!=0: return EA_ENDED
+1	state.lsrk	121	1	s[EW_LIMIT]<2	false	refused	2	if s[EW_LIMIT]<2: return EA_QUEUE_FULL
+1	state.lsrk	123	1	ew_full(s:, reserve: true)	false	refused	2	if ew_full(s:, reserve: true):
+1	state.lsrk	123	1	ew_full(s:, reserve: true)	true	refused	3	if ew_full(s:, reserve: true):
+1	state.lsrk	132	1	!=	==	refused	2	if action!=EW_PUSH:
+1	state.lsrk	138	1	==	!=	refused	2	let sync=op==EW_SYNC or op==EW_TURNS
+1	state.lsrk	138	1	or	and	refused	2	let sync=op==EW_SYNC or op==EW_TURNS
+1	state.lsrk	138	1	==	!=	refused	2	let sync=op==EW_SYNC or op==EW_TURNS
+1	state.lsrk	140	1	<=	<	refused	2	let post=op>=EW_POST and op<=EW_OR_WAKE
+1	state.lsrk	143	1	false	true	refused	2	var replace=false
+1	state.lsrk	144	1	!=	==	refused	2	if merge and s[EW_TAIL]!=0:
+1	state.lsrk	144	1	and	or	refused	2	if merge and s[EW_TAIL]!=0:
+1	state.lsrk	148	1	not	(removed)	refused	2	if not sync and not replace and ew_full(s:, reserve:):
+1	state.lsrk	148	1	and	or	refused	2	if not sync and not replace and ew_full(s:, reserve:):
+1	state.lsrk	149	1	and	or	refused	2	if post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED):
+1	state.lsrk	149	1	and	or	refused	2	if post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED):
+1	state.lsrk	155	1	x[8]==0	false	refused	2	if x[8]==0: return EW_SAMPLE
+1	state.lsrk	157	1	arrival.ingress==0	false	refused	2	if arrival.ingress==0: return EA_APP_REFUSED
+1	state.lsrk	161	1	not replace	false	refused	2	if not replace:
+1	state.lsrk	162	1	not sync and s[EW_SERIAL]==EW_MAX and (s[EW_MODE]&2)==0	false	refused	2	if not sync and s[EW_SERIAL]==EW_MAX and (s[EW_MODE]&2)==0: return EW_OVERFLOW
+1	state.lsrk	162	1	not sync and s[EW_SERIAL]==EW_MAX and (s[EW_MODE]&2)==0	true	refused	2	if not sync and s[EW_SERIAL]==EW_MAX and (s[EW_MODE]&2)==0: return EW_OVERFLOW
+1	state.lsrk	162	1	==	!=	refused	2	if not sync and s[EW_SERIAL]==EW_MAX and (s[EW_MODE]&2)==0: return EW_OVERFLOW
+1	state.lsrk	162	1	not	(removed)	refused	2	if not sync and s[EW_SERIAL]==EW_MAX and (s[EW_MODE]&2)==0: return EW_OVERFLOW
+1	state.lsrk	166	1	slot==0	false	refused	2	if slot==0:
+1	state.lsrk	167	1	s[EW_USED]==EW_MAX	true	refused	2	if s[EW_USED]==EW_MAX: return EW_STORAGE
+1	state.lsrk	183	1	not sync	false	refused	2	if not sync:
+1	state.lsrk	218	1	s[EW_COUNT]==0	false	refused	2	if s[EW_COUNT]==0:
+1	state.lsrk	218	1	==	!=	refused	2	if s[EW_COUNT]==0:
+1	state.lsrk	219	1	s[EW_PENDING]==0 or s[EW_FRAME]!=0	false	refused	2	if s[EW_PENDING]==0 or s[EW_FRAME]!=0: return EW_WAIT
+1	state.lsrk	230	1	<	<=	refused	0	for i in 0..<7:
+2	state.lsrk	77	1	<	<=	refused	0	for i in 0..<EW_HEADER:
+2	state.lsrk	89	1	>=	>	refused	3	if charged>=s[EW_LIMIT]: return true
+2	state.lsrk	89	1	charged>=s[EW_LIMIT]	true	refused	3	if charged>=s[EW_LIMIT]: return true
+2	state.lsrk	92	1	==	!=	refused	2	return left==1 or (s[EW_ACTIVE]!=0 and left==2)
+2	state.lsrk	98	1	op<=EW_BATCH	true	refused	2	if op<=EW_BATCH:
+2	state.lsrk	98	1	<=	<	refused	2	if op<=EW_BATCH:
+2	state.lsrk	116	1	or	and	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+2	state.lsrk	116	1	or	and	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+2	state.lsrk	116	1	==	!=	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+2	state.lsrk	116	1	==	!=	refused	2	return op==EW_RESERVE or op==EW_COALESCE or op==EW_OR_WAKE or op==EW_DIALOGS or op==EW_SCALE or op==EW_OWNER or op==EW_INSETS or op==EW_BATCH
+2	state.lsrk	122	1	left==0	false	refused	2	if left==0: return EA_ACCEPTED
+2	state.lsrk	122	1	==	!=	refused	2	if left==0: return EA_ACCEPTED
+2	state.lsrk	123	1	ew_full(s:, reserve: true)	true	refused	3	if ew_full(s:, reserve: true):
+2	state.lsrk	137	1	s[EW_STOP]!=0	true	refused	2	if s[EW_STOP]!=0: return EA_ENDED
+2	state.lsrk	138	1	or	and	refused	2	let sync=op==EW_SYNC or op==EW_TURNS
+2	state.lsrk	138	1	==	!=	refused	2	let sync=op==EW_SYNC or op==EW_TURNS
+2	state.lsrk	138	1	==	!=	refused	2	let sync=op==EW_SYNC or op==EW_TURNS
+2	state.lsrk	140	1	<=	<	refused	3	let post=op>=EW_POST and op<=EW_OR_WAKE
+2	state.lsrk	148	1	and	or	refused	2	if not sync and not replace and ew_full(s:, reserve:):
+2	state.lsrk	149	1	==	!=	refused	2	if post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED):
+2	state.lsrk	149	1	<	<=	refused	2	if post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED):
+2	state.lsrk	149	1	and	or	refused	2	if post and reserve and s[EW_ENDS]<s[EW_LIMIT] and x[1]==as_u64(EA_SCROLL) and x[2]==as_u64(EA_COMPLETED):
+2	state.lsrk	152	1	and	or	refused	3	if (op==EW_OR_WAKE or op==EW_OWNER) and s[EW_LIMIT]>1: s[EW_RETRY]=1
+2	state.lsrk	152	1	==	!=	refused	3	if (op==EW_OR_WAKE or op==EW_OWNER) and s[EW_LIMIT]>1: s[EW_RETRY]=1
+2	state.lsrk	155	1	x[8]==0	false	refused	2	if x[8]==0: return EW_SAMPLE
+2	state.lsrk	161	1	not replace	true	refused	2	if not replace:
+2	state.lsrk	162	1	and	or	refused	2	if not sync and s[EW_SERIAL]==EW_MAX and (s[EW_MODE]&2)==0: return EW_OVERFLOW
+2	state.lsrk	162	1	and	or	refused	2	if not sync and s[EW_SERIAL]==EW_MAX and (s[EW_MODE]&2)==0: return EW_OVERFLOW
+2	state.lsrk	163	1	==	!=	refused	2	if s[EW_COUNT]==EW_MAX: return EW_STORAGE
+2	state.lsrk	163	1	s[EW_COUNT]==EW_MAX	true	refused	2	if s[EW_COUNT]==EW_MAX: return EW_STORAGE
+2	state.lsrk	167	1	==	!=	refused	3	if s[EW_USED]==EW_MAX: return EW_STORAGE
+2	state.lsrk	174	1	s[EW_TAIL]==0	false	refused	3	if s[EW_TAIL]==0:
+2	state.lsrk	184	1	s[EW_SERIAL]==EW_MAX	false	refused	3	if s[EW_SERIAL]==EW_MAX:
+2	state.lsrk	190	1	op==EW_BATCH	false	refused	3	if op==EW_BATCH:
+2	state.lsrk	193	1	<	<=	refused	0	for i in 0..<7:
+2	state.lsrk	195	1	post	true	refused	3	if post: s[row+4+i]=x[1+i]
+2	state.lsrk	198	1	replace	true	refused	3	if replace: return EW_REPLACE
+2	state.lsrk	210	1	==	!=	refused	2	if s[EW_HEAD]==0: s[EW_TAIL]=0
+2	state.lsrk	218	1	==	!=	refused	2	if s[EW_COUNT]==0:
+2	state.lsrk	219	1	s[EW_PENDING]==0 or s[EW_FRAME]!=0	false	refused	2	if s[EW_PENDING]==0 or s[EW_FRAME]!=0: return EW_WAIT
+1	mailbox.lsrk	6	1	s[EW_COUNT]!=0	false	refused	2	if s[EW_COUNT]!=0:
+1	mailbox.lsrk	23	1	and	or	refused	2	return verdict!=EA_ACCEPTED and verdict!=EA_QUEUED and verdict!=EA_IDLE and verdict!=EA_DROPPED
+1	mailbox.lsrk	37	1	>	>=	refused	2	if x[2]>EW_MAX-s[EW_WORK] or x[3]>EW_MAX-s[EW_CANCEL]: return EW_STORAGE
+1	mailbox.lsrk	37	1	x[2]>EW_MAX-s[EW_WORK] or x[3]>EW_MAX-s[EW_CANCEL]	true	refused	2	if x[2]>EW_MAX-s[EW_WORK] or x[3]>EW_MAX-s[EW_CANCEL]: return EW_STORAGE
+1	mailbox.lsrk	38	1	or	and	refused	2	var available=x[1]!=0 or x[2]!=0 or x[3]!=0 or x[4]!=0
+1	mailbox.lsrk	46	1	true	false	refused	2	available=true
+1	mailbox.lsrk	53	1	!=	==	refused	2	if s[EW_RETRY]!=0 and not ew_full(s:, reserve: true):
+1	mailbox.lsrk	53	1	and	or	refused	3	if s[EW_RETRY]!=0 and not ew_full(s:, reserve: true):
+1	mailbox.lsrk	55	1	true	false	refused	2	available=true
+1	mailbox.lsrk	57	1	x[1]!=0	true	refused	2	if x[1]!=0:
+1	mailbox.lsrk	71	1	s[EW_STOP]==0	true	refused	2	if s[EW_STOP]==0:
+1	mailbox.lsrk	78	1	and	or	refused	2	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
+1	mailbox.lsrk	78	1	==	!=	refused	3	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
+1	mailbox.lsrk	78	1	and	or	refused	2	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
+1	mailbox.lsrk	78	1	==	!=	refused	2	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
+1	mailbox.lsrk	82	1	==	!=	refused	2	if op==28:
+1	mailbox.lsrk	88	1	and	or	refused	2	if s[EW_FRAME]!=0 and s[EW_PENDING]!=0 and s[EW_COUNT]==0: y[0]=1
+1	mailbox.lsrk	90	1	==	!=	refused	2	if op==23 or op==25 or op==26:
+1	mailbox.lsrk	90	1	op==23 or op==25 or op==26	true	refused	3	if op==23 or op==25 or op==26:
+1	mailbox.lsrk	90	1	==	!=	refused	2	if op==23 or op==25 or op==26:
+1	mailbox.lsrk	93	1	op==23 or op==25 or op==27	false	refused	2	if op==23 or op==25 or op==27:
+1	mailbox.lsrk	113	1	s[EW_ACTIVE]!=0	true	refused	2	if s[EW_ACTIVE]!=0:
+1	mailbox.lsrk	120	1	y[1]!=0	true	refused	3	if y[1]!=0: y[4]=1
+1	mailbox.lsrk	133	1	stage==0	true	refused	2	if stage==0:
+1	mailbox.lsrk	134	1	answer!=0	false	refused	2	if answer!=0: return EW_STAMPED
+1	mailbox.lsrk	137	1	==	!=	refused	3	if stage==2 and answer==0: return EA_APP_REFUSED
+1	mailbox.lsrk	138	1	stage==3 and answer==0	false	refused	2	if stage==3 and answer==0: return EW_YIELD
+1	mailbox.lsrk	139	1	==	!=	refused	2	if stage==4 and answer==0: return EA_ENDED
+1	mailbox.lsrk	139	1	and	or	refused	3	if stage==4 and answer==0: return EA_ENDED
+1	mailbox.lsrk	145	1	s.len<EW_HEADER or x.len<10 or y.len<7	true	refused	2	if s.len<EW_HEADER or x.len<10 or y.len<7: return EW_SHAPE
+1	mailbox.lsrk	146	1	x[0]>30	false	refused	2	if x[0]>30: return EA_APP_REFUSED
+1	mailbox.lsrk	150	1	==	!=	refused	2	if op==0: return ew_init(edit s:, x:)
+1	mailbox.lsrk	151	1	==	!=	refused	3	if op<=19 or op==30:
+1	mailbox.lsrk	152	1	==	!=	refused	2	if s.len==EW_HEADER: return ew_borrow(s:, op:, edit y:)
+1	mailbox.lsrk	156	1	==	!=	refused	2	if op==19: return ew_take(edit s:, edit y:)
+1	mailbox.lsrk	156	1	op==19	true	refused	2	if op==19: return ew_take(edit s:, edit y:)
+1	mailbox.lsrk	157	1	op==20	false	refused	2	if op==20: return ew_publish(edit s:, x:, edit y:)
+1	mailbox.lsrk	157	1	op==20	true	refused	3	if op==20: return ew_publish(edit s:, x:, edit y:)
+1	mailbox.lsrk	159	1	==	!=	refused	2	if op==22:
+1	mailbox.lsrk	172	1	and	or	refused	2	if previous==0 and take==0: return 2
+2	mailbox.lsrk	6	1	s[EW_COUNT]!=0	false	refused	2	if s[EW_COUNT]!=0:
+2	mailbox.lsrk	12	1	!=	==	refused	2	if s[EW_FRAME]!=0:
+2	mailbox.lsrk	23	1	!=	==	refused	2	return verdict!=EA_ACCEPTED and verdict!=EA_QUEUED and verdict!=EA_IDLE and verdict!=EA_DROPPED
+2	mailbox.lsrk	23	1	!=	==	refused	2	return verdict!=EA_ACCEPTED and verdict!=EA_QUEUED and verdict!=EA_IDLE and verdict!=EA_DROPPED
+2	mailbox.lsrk	23	1	and	or	refused	2	return verdict!=EA_ACCEPTED and verdict!=EA_QUEUED and verdict!=EA_IDLE and verdict!=EA_DROPPED
+2	mailbox.lsrk	37	1	>	>=	refused	2	if x[2]>EW_MAX-s[EW_WORK] or x[3]>EW_MAX-s[EW_CANCEL]: return EW_STORAGE
+2	mailbox.lsrk	38	1	or	and	refused	2	var available=x[1]!=0 or x[2]!=0 or x[3]!=0 or x[4]!=0
+2	mailbox.lsrk	38	1	!=	==	refused	2	var available=x[1]!=0 or x[2]!=0 or x[3]!=0 or x[4]!=0
+2	mailbox.lsrk	55	1	true	false	refused	3	available=true
+2	mailbox.lsrk	57	1	x[1]!=0	false	refused	2	if x[1]!=0:
+2	mailbox.lsrk	57	1	!=	==	refused	2	if x[1]!=0:
+2	mailbox.lsrk	71	1	s[EW_STOP]==0	true	refused	2	if s[EW_STOP]==0:
+2	mailbox.lsrk	78	1	==	!=	refused	2	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
+2	mailbox.lsrk	78	1	==	!=	refused	2	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
+2	mailbox.lsrk	85	1	==	!=	refused	2	if op==23 or op==24:
+2	mailbox.lsrk	90	1	==	!=	refused	2	if op==23 or op==25 or op==26:
+2	mailbox.lsrk	90	1	op==23 or op==25 or op==26	true	refused	2	if op==23 or op==25 or op==26:
+2	mailbox.lsrk	90	1	op==23 or op==25 or op==26	false	refused	2	if op==23 or op==25 or op==26:
+2	mailbox.lsrk	93	1	or	and	refused	2	if op==23 or op==25 or op==27:
+2	mailbox.lsrk	105	1	x[1]!=0 and x[2]==0	false	refused	2	if x[1]!=0 and x[2]==0: y[0]=1
+2	mailbox.lsrk	120	1	!=	==	refused	3	if y[1]!=0: y[4]=1
+2	mailbox.lsrk	133	1	==	!=	refused	2	if stage==0:
+2	mailbox.lsrk	136	1	and	or	refused	2	if stage==1 and answer==EA_QUEUED: return EW_RUN
+2	mailbox.lsrk	137	1	stage==2 and answer==0	true	refused	2	if stage==2 and answer==0: return EA_APP_REFUSED
+2	mailbox.lsrk	139	1	and	or	refused	2	if stage==4 and answer==0: return EA_ENDED
+2	mailbox.lsrk	139	1	stage==4 and answer==0	false	refused	2	if stage==4 and answer==0: return EA_ENDED
+2	mailbox.lsrk	139	1	==	!=	refused	2	if stage==4 and answer==0: return EA_ENDED
+2	mailbox.lsrk	145	1	s.len<EW_HEADER or x.len<10 or y.len<7	false	refused	2	if s.len<EW_HEADER or x.len<10 or y.len<7: return EW_SHAPE
+2	mailbox.lsrk	145	1	<	<=	refused	3	if s.len<EW_HEADER or x.len<10 or y.len<7: return EW_SHAPE
+2	mailbox.lsrk	151	1	<=	<	refused	2	if op<=19 or op==30:
+2	mailbox.lsrk	152	1	==	!=	refused	2	if s.len==EW_HEADER: return ew_borrow(s:, op:, edit y:)
+2	mailbox.lsrk	152	1	s.len==EW_HEADER	false	refused	2	if s.len==EW_HEADER: return ew_borrow(s:, op:, edit y:)
+2	mailbox.lsrk	152	1	s.len==EW_HEADER	true	refused	2	if s.len==EW_HEADER: return ew_borrow(s:, op:, edit y:)
+2	mailbox.lsrk	155	1	op==18	false	refused	2	if op==18: return ew_next(edit s:, edit y:)
+2	mailbox.lsrk	156	1	op==19	true	refused	2	if op==19: return ew_take(edit s:, edit y:)
+2	mailbox.lsrk	158	1	op==21	true	refused	2	if op==21: return ew_request(edit s:, edit y:)
+2	mailbox.lsrk	160	1	ew_settled(s)	true	refused	2	if ew_settled(s): y[0]=1
+2	mailbox.lsrk	164	1	op==30	false	refused	2	if op==30: return ew_finish(edit s:, x:, edit y:)
+2	mailbox.lsrk	173	1	>=	>	refused	2	if previous>=5: return 0
+2	mailbox.lsrk	173	1	previous>=5	true	refused	2	if previous>=5: return 0

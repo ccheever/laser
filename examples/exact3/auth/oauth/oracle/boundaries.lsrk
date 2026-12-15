@@ -1,0 +1,380 @@
+// Test the individual guards in isolation, including short work buffers.
+// They may be redundant in the public entry after canonicalization.
+pub fn test_oa_config_guards() -> bool:
+  facets no_gc, fuel
+  var short: FixedArray[u8,2]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var decoded: FixedArray[u8,256]=fixed_new()
+  var mapped: FixedArray[u8,256]=fixed_new()
+  if oa_address(s: b"x%",custom: false,local: false): return false
+  if oa_special_host(s: b"x-a",edit decoded: decoded.as_mut_slice(),edit mapped: mapped.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+  if decoded[0]!=0 or mapped[0]!=0: return false
+  if oa_address(s: b"x%6G",custom: false,local: false): return false
+  if oa_address(s: b"x%G1",custom: false,local: false): return false
+  if oa_target(s: b"https://x/a b",role: 1)!=5: return false
+  if oa_target(s: b"http://localhost",role: 6)!=0 or oa_target(s: b"https://x",role: 5)!=0: return false
+  if oa_domain(host: b"bad.123",edit dst: dst.as_mut_slice())!=0: return false
+  if oa_special_host(s: b"%65xample.org",edit decoded: decoded.as_mut_slice(),edit mapped: mapped.as_mut_slice(),edit dst: dst.as_mut_slice())!=11: return false
+  if not dst.as_slice().eq_at(0,b"example.org"): return false
+  if oa_special_host(s: b"xn--",edit decoded: decoded.as_mut_slice(),edit mapped: mapped.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if oa_url_escape(s: b"^" ,part: 1,p: 0,edit dst: dst.as_mut_slice())!=3: return false
+  if oa_url_escape(s: b"\x60{}",part: 1,p: 0,edit dst: dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"%60%7B%7D"): return false
+  if oa_custom(s: b"app://host",sep: 3,edit dst: dst.as_mut_slice())!=4: return false
+  if not dst.as_slice().eq_at(0,b"host"): return false
+  if oa_custom(s: b"app://host:3/y",sep: 3,edit dst: dst.as_mut_slice())!=8: return false
+  if not dst.as_slice().eq_at(0,b"host:3/y"): return false
+  if oa_custom(s: b"app://host:3/y",sep: 3,edit dst: short.as_mut_slice())!=gr_NONE: return false
+  return oa_path(s: b"/x/../x",start: 0,edit dst: short.as_mut_slice())==gr_NONE
+
+pub fn test_oa_transport_guards() -> bool:
+  facets no_gc, fuel
+  var p: FixedArray[u64,12]=fixed_new()
+  var tiny: FixedArray[u8,96]=fixed_new()
+  var d: FixedArray[u8,160]=fixed_new()
+  if not oa_eq(d: b"aa",x: oa_span(p: 0,n: 1),y: oa_span(p: 1,n: 1)): return false
+  if oa_eq(d: b"aa",x: oa_span(p: 0,n: 1),y: oa_span(p: 0,n: 2)): return false
+  if not oa_contains(issuer: b"\xff",subject: b"x",a: b"y",b: b"z"): return false
+  if not oa_contains(issuer: b"i",subject: b"s",a: b"0",b: b"1"): return false
+  if oa_refusal(status: 401,s: b"{")!=65937: return false
+  if oa_http_result(sent: true,status: 401,read_ok: true,s: b"{\"error\":\"invalid_grant\"}")!=OA_InvalidGrant: return false
+  if oa_http_request(s: b"http://localhost/",local: true,edit policy: p.as_mut_slice(),edit dst: tiny.as_mut_slice()): return false
+  if not oa_http_request(s: b"http://localhost?q=1",local: true,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+  return p[6]-p[5]==9 and d.as_slice().eq_at(as_u32(p[5]),b"localhost")
+
+pub fn test_oa_browser_encoding() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u8,512]=fixed_new()
+  var info: FixedArray[u64,3]=fixed_new()
+  let text=b"Z0*.-_+%2F%C3%A9"
+  if oa_form(edit dst: w.as_mut_slice(),start: 0,name: b"",s: b"Z0*.-_ /\xc3\xa9")!=text.len: return false
+  if not w.as_slice().eq_at(0,text): return false
+  if oa_url64(s: b"\xff\xff\xff",edit dst: w.as_mut_slice())!=4 or not w.as_slice().eq_at(0,b"____"): return false
+  if oa_callback(raw: b"xyz:/x?state=x&code=y",expected: b"app:/x",state: b"x",issuer: b"i",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())!=OA_InvalidCallback: return false
+  return oa_callback(raw: b"app:/x?state=x&code=y#",expected: b"app:/x",state: b"x",issuer: b"i",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())==OA_InvalidCallback
+
+pub fn test_oa_browser_scope() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u8,512]=fixed_new()
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,140]=fixed_new()
+  m[OA_AUTH]=oa_span(p: 0,n: 2)
+  let expected=b"x?response_type=code&client_id=&redirect_uri=&code_challenge=&code_challenge_method=S256&state="
+  let n=oa_authorize(m: m.as_slice(),d: b"x?ab",challenge: b"",edit w: w.as_mut_slice())
+  if n!=expected.len or not w.as_slice().eq_at(0,expected): return false
+  m[OA_SCOPE]=oa_span(p: 2,n: 2)
+  if oa_authorize(m: m.as_slice(),d: b"x?ab",challenge: b"",edit w: w.as_mut_slice())!=n+9 or not w.as_slice().eq_at(n,b"&scope=ab"): return false
+  m[OA_REPLY]=oa_span(p: 0,n: 63)
+  if oa_begin(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=OA_RandomUnavailable: return false
+  m[OA_REPLY]=oa_span(p: 0,n: 64)
+  m[0]=64
+  return oa_begin(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())==OA_Storage
+
+pub fn test_oa_refresh_completions() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,512]=fixed_new()
+  var w: FixedArray[u8,512]=fixed_new()
+  m[48]=1
+  m[72]=1
+  m[75]=1
+  if oa_standing(m: m.as_slice(),d: b"",same_store: true)!=1: return false
+  m[1]=100
+  m[2]=4
+  if oa_prepare(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=4: return false
+  m[2]=0
+  m[1]=104
+  m[OA_REPLY]=oa_span(p: 0,n: 1)
+  if oa_prepare(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[OA_STORE]==0: return false
+  m[1]=105
+  m[OA_REPLY]=0
+  if oa_prepare(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=10: return false
+  m[1]=120
+  m[2]=4
+  if oa_refresh_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[16]!=1 or m[2]!=4: return false
+  m[1]=122
+  m[2]=0
+  m[16]=0
+  m[OA_REPLY]=oa_span(p: 0,n: 1)
+  if oa_refresh_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=2 or m[16]!=1: return false
+  m[1]=123
+  m[16]=0
+  m[2]=0
+  m[40]=20
+  if oa_refresh_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=20 or m[16]!=0: return false
+  m[1]=124
+  m[2]=0
+  if oa_refresh_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=8: return false
+  m[1]=143
+  m[90]=3
+  m[2]=4
+  return oa_refresh_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())==0 and m[20]==5
+
+pub fn test_oa_install_receipt() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,512]=fixed_new()
+  var w: FixedArray[u8,512]=fixed_new()
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_ISSUER,s: b"i")
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"[\"TOK\",null,\"u\",\"i\",0,\"Bearer\"]")
+  if oa_answer(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice(),refresh: false)!=OA_ExpiredToken: return false
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"[\"TOK\",null,\"u\",\"i\",1,\"Bearer\"]")
+  m[32]=1
+  m[33]=47
+  if oa_answer(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice(),refresh: false)!=0 or m[13]!=1000000047: return false
+  m[26]=1000000047
+  if oa_prewrite(edit m: m.as_mut_slice(),e: 4)!=0 or m[2]!=23: return false
+  m[1]=91
+  m[2]=0
+  m[36]=23
+  return oa_install(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())==0 and m[2]==23
+
+pub fn test_oa_install_fences() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,64]=fixed_new()
+  var w: FixedArray[u8,64]=fixed_new()
+  for pc in 86..<90:
+    for first in 0..<2:
+      for e in 6..<8:
+        var m: FixedArray[u64,135]=fixed_new()
+        m[1]=as_u64(pc)
+        m[35]=as_u64(first)
+        m[2]=as_u64(e)
+        if oa_install(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=as_u64(e): return false
+        let fence=(pc==86 and e==7) or (pc>86 and (first==1 or (pc==89 and e==7)))
+        if (m[7]==1)!=fence: return false
+        if (m[9]==2)!=(pc==86 and e==6 or (pc==87 and first==0 and e==6)): return false
+  return true
+
+pub fn test_oa_install_previous() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,1024]=fixed_new()
+  var w: FixedArray[u8,1024]=fixed_new()
+  var m: FixedArray[u64,135]=fixed_new()
+  m[1]=82
+  if oa_install(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=8: return false
+  m[1]=83
+  m[2]=0
+  if oa_install(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=8: return false
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"old-refresh")
+  let _=oa_digest(s: b"old-refresh",edit dst: w.as_mut_slice())
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: 59,s: w.as_slice().take(64))
+  m[OA_SUBJECT]=m[OA_REPLY]
+  m[1]=83
+  m[2]=0
+  if oa_install(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=22: return false
+  m[48]=1
+  m[49]=1
+  let n=oa_encode(r: m.as_slice().tail(48),d: d.as_slice(),edit dst: w.as_mut_slice())
+  var tagged: FixedArray[u8,68]=fixed_new()
+  let _=oa_tag(raw: w.as_slice().take(n),access: b"old",edit dst: tagged.as_mut_slice())
+  let _=gr_put(edit dst: tagged.as_mut_slice(),p: 64,s: b"\nold")
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: tagged.as_slice())
+  m[1]=82
+  m[2]=0
+  if oa_install(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=5 or m[1]!=83: return false
+  m[1]=62
+  m[OA_REPLY]=oa_span(p: 75,n: 68)
+  return oa_header(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())==0 and m[2]==0 and oa_len(m[OA_HEADER])==3
+
+pub fn test_oa_session_restore() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,512]=fixed_new()
+  var w: FixedArray[u8,512]=fixed_new()
+  for i in 0..<4:
+    m[6]=9
+    m[54]=1
+    var e: u32=6
+    if i==1: e=4
+    if i==2: m[6]=0
+    if i==3: m[54]=0
+    let _=oa_load_error(edit m: m.as_mut_slice(),error: e,loading: i!=0)
+    if m[6]!=as_u64(e): return false
+  m[6]=0
+  m[14]=2
+  m[1]=10
+  m[2]=0
+  if oa_restore(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=14 or m[1]!=11: return false
+  if oa_restore(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0: return false
+  m[1]=11
+  m[48]=1
+  m[4]=3
+  m[9]=1
+  if oa_restore(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=8: return false
+  m[1]=13
+  if oa_restore(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=1 or m[1]!=50 or m[4]!=4 or m[9]!=0: return false
+  m[1]=13
+  m[9]=1
+  if oa_restore(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=1 or m[9]!=1: return false
+  m[1]=16
+  m[2]=3
+  if oa_restore(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[6]!=3 or m[5]!=2: return false
+  m[1]=16
+  m[2]=4
+  return oa_restore(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())==6 and m[1]==17
+
+pub fn test_oa_session_fenced_signout() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,1024]=fixed_new()
+  var w: FixedArray[u8,1024]=fixed_new()
+  for i in 0..<3:
+    var m: FixedArray[u64,135]=fixed_new()
+    let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_SECRET,s: b"secret")
+    m[55]=m[OA_SECRET]
+    m[1]=30
+    m[49]=9
+    if i==0:
+      m[7]=2
+      m[8]=9
+    else:
+      m[54]=3
+    if oa_sign_out(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=8: return false
+    m[1]=32
+    let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"{\"v\":1,\"state\":\"signed_out\",\"rev\":9,\"access_secret\":\"secret\",\"cleanup\":[0,1]}")
+    if i==2: m[49]=8
+    let action=oa_sign_out(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())
+    if i==2:
+      if action!=0 or m[2]!=14: return false
+    else if action!=1 or m[1]!=50 or m[4]!=9: return false
+  return true
+
+pub fn test_oa_session_recovery_row() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,1024]=fixed_new()
+  var w: FixedArray[u8,1024]=fixed_new()
+  m[1]=32
+  m[4]=OA_MAX
+  if oa_sign_out(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=24: return false
+  m[1]=32
+  m[2]=0
+  m[4]=1
+  m[60]=1
+  m[61]=1
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_SECRET,s: b"secret")
+  m[67]=m[OA_SECRET]
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: 68,s: b"i")
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: 69,s: b"s")
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"[1,\"secret\",0,1,\"i\",\"s\",null,null,null,2]")
+  return oa_sign_out(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())==15 and m[85]==2
+
+pub fn test_oa_session_header() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,512]=fixed_new()
+  var w: FixedArray[u8,512]=fixed_new()
+  m[1]=60
+  if oa_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=14 or m[1]!=61: return false
+  m[48]=1
+  if oa_header(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=14: return false
+  m[1]=61
+  m[2]=0
+  m[49]=1
+  m[52]=1
+  m[53]=1000000000
+  m[26]=1000000000
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_SECRET,s: b"secret")
+  m[55]=m[OA_SECRET]
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: 56,s: b"i")
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: 57,s: b"s")
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"[1,\"secret\",0,1,\"i\",\"s\",null,1,null]")
+  return oa_header(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())==0 and m[2]==23
+
+pub fn test_oa_flow_dispatch() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,1024]=fixed_new()
+  var w: FixedArray[u8,1024]=fixed_new()
+  m[14]=4
+  m[9]=2
+  m[12]=1
+  m[27]=1
+  if oa_start(edit m: m.as_mut_slice(),d: b"")!=0 or m[2]!=22: return false
+  m[14]=7
+  m[48]=1
+  if oa_start(edit m: m.as_mut_slice(),d: b"")!=2 or m[1]!=60: return false
+  m[14]=8
+  if oa_start(edit m: m.as_mut_slice(),d: b"")!=3 or m[1]!=60: return false
+  m[1]=73
+  if oa_browser(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=1: return false
+  m[1]=74
+  m[27]=0
+  if oa_browser(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=23: return false
+  m[1]=74
+  m[9]=2
+  m[13]=1
+  m[30]=15
+  if oa_browser(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=15: return false
+  m[1]=76
+  m[2]=0
+  if oa_browser(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0 or m[2]!=14: return false
+  m[1]=77
+  if oa_browser(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=10: return false
+  if not d.as_slice().eq_at(0,b"grant_type=authorization_code&"): return false
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_ISSUER,s: b"i")
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"[\"TOK\",null,\"u\",\"i\",1,\"Bearer\"]")
+  m[26]=1000000000
+  return oa_browser(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())==0 and m[2]==23
+
+pub fn test_oa_flow_time() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  m[9]=2
+  m[12]=1
+  m[14]=4
+  if not oa_needs_time(m.as_slice()): return false
+  m[14]=5
+  if oa_needs_time(m.as_slice()): return false
+  m[6]=3
+  if not oa_needs_time(m.as_slice()): return false
+  m[15]=1
+  if oa_needs_time(m.as_slice()): return false
+  m[14]=1
+  m[15]=0
+  if oa_needs_time(m.as_slice()): return false
+  m[1]=82
+  if oa_needs_time(m.as_slice()): return false
+  m[2]=6
+  if not oa_needs_time(m.as_slice()): return false
+  m[1]=88
+  return not oa_needs_time(m.as_slice())
+
+pub fn test_oa_frame_limits() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,64]=fixed_new()
+  var m: FixedArray[u64,135]=fixed_new()
+  m[0]=4294967296
+  if oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"x"): return false
+  if oa_room(306783231)!=4294967282 or oa_room(306783232)!=0: return false
+  if oa_bank_room(2147483647)!=4294967295 or oa_bank_room(2147483648)!=0: return false
+  if oa_key(binding: b"auth.access",kind: 0,slot: 0,edit dst: d.as_mut_slice())!=28: return false
+  return d.as_slice().eq_at(0,b"auth.slot.e0030a19e74580a6.0")
+
+pub fn test_oa_frame_records() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  var m: FixedArray[u64,135]=fixed_new()
+  if oa_match(m: m.as_slice(),d: b"",row: OA_LIVE,login: true): return false
+  m[49]=1
+  if oa_match(m: m.as_slice(),d: b"",row: OA_LIVE,login: false): return false
+  let _=oa_project(edit m: m.as_mut_slice(),edit d: d.as_mut_slice())
+  return m[5]==0 and m[OA_ACCOUNT]==0
+
+pub fn test_oa_frame_compact() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,256]=fixed_new()
+  for op in 4..<11:
+    for error in 0..<2:
+      var m: FixedArray[u64,135]=fixed_new()
+      m[14]=as_u64(op)
+      m[2]=as_u64(error)
+      m[55]=oa_span(p: 1,n: 1)
+      m[OA_ISSUER]=oa_span(p: 2,n: 1)
+      m[OA_FORM]=oa_span(p: 3,n: 1)
+      m[OA_HEADER]=oa_span(p: 4,n: 1)
+      if not oa_compact(edit m: m.as_mut_slice(),d: b"abcde",edit dst: d.as_mut_slice()): return false
+      if m[55]!=oa_span(p: 0,n: 1) or m[OA_ISSUER]!=oa_span(p: 1,n: 1): return false
+      if (m[OA_FORM]!=0)!=((op==4 and error==0) or op==9): return false
+      if (m[OA_HEADER]!=0)!=((op==7 or op==8) and error==0): return false
+  return true

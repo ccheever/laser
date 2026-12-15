@@ -1,0 +1,6 @@
+// A replacement device can fail after creation. A late loss callback
+// from the old device must not end the new generation.
+pub fn test_wg_repro_replacement() -> bool:
+	if wg_recover(loss: 2, generation: 1, physical: true, web: false, forced: false, done: 0)!=2: return false
+	if wg_recover(loss: 2, generation: 1, physical: true, web: false, forced: true, done: 1)!=9: return false
+	return wg_receive(generation: 2, incoming: 1, loss: 0, ended: true)==0

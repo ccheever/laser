@@ -14,6 +14,10 @@ record GcQueueGuard:
 	detached: bool
 
 @export_abi
+pub fn gc_queue_new_guard() -> GcQueueGuard:
+	return GcQueueGuard(generation: 0, capsule: false, detached: false)
+
+@export_abi
 pub fn gc_queue_begin(edit live: GcQueueOwner, capsule: bool, pending: Slice[u8], reuse: bool) -> u32:
 	var lease=gc_sim_record_inputs(active: live.active, spent: live.next_generation)
 	if capsule: lease=gc_sim_record_capsule_inputs(pending:, active: live.active, spent: live.next_generation)

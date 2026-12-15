@@ -265,11 +265,29 @@ pub fn test_gc_frames_first_miss() -> bool:
 	marks[2]=11
 	marks[5]=12
 	var ids: FixedArray[u32, 1]=fixed_new()
-	var members: FixedArray[u32, 1]=fixed_new()
+	var members: FixedArray[u32, 2]=fixed_new()
+	members[0]=11
+	members[1]=12
 	var p=gc_frames_begin(edit s:, old: marks.as_slice(), marks: marks.as_slice(), now: 1, revision: 1, reset: 0, settings: 0)
 	p.turn=1
 	let n=gc_frames_targets(edit p:, s:, old: marks.as_slice(), marks: marks.as_slice(), members: members.as_slice().take(0), column: 0, always: false, edit ids: ids.as_mut_slice().take_mut(0))
-	return n==0 and p.status==2
+	if n!=0 or p.status!=2: return false
+	p.status=0
+	let full=gc_frames_targets(edit p:, s:, old: marks.as_slice(), marks: marks.as_slice(), members: members.as_slice(), column: 0, always: true, edit ids: ids.as_mut_slice().take_mut(0))
+	if full!=0 or p.status!=2: return false
+	p.status=0
+	let one=gc_frames_targets(edit p:, s:, old: marks.as_slice(), marks: marks.as_slice(), members: members.as_slice().take(1), column: 0, always: true, edit ids: ids.as_mut_slice())
+	return one==1 and p.status==0 and ids[0]==11
+
+pub fn test_gc_frames_sparse_overrides() -> bool:
+	facets fuel
+	for mask in 0..<16:
+		let accepted=gc_frames_sparse(cross: (mask&1)!=0, whole: (mask&2)!=0, member: (mask&4)!=0, force: (mask&8)!=0, pages: 1, world: 2049)
+		if accepted!=(mask==0): return false
+	let max: u64=18446744073709551615
+	let last=(max-1)/2048
+	if not gc_frames_sparse(cross: false, whole: false, member: false, force: false, pages: last, world: max): return false
+	return not gc_frames_sparse(cross: false, whole: false, member: false, force: false, pages: last+1, world: max)
 
 pub fn test_gc_frames_entity_ownership() -> bool:
 	if gc_sim_seed_present(bits: 0, bit: 64)!=0: return false
@@ -284,3 +302,55 @@ pub fn test_gc_frames_entity_ownership() -> bool:
 	if not gc_out_look(edit p:, edit runs: runs.as_mut_slice(), keys: b"", writer: right, look: 2, value: 11, deadline: 8): return false
 	if gc_out_look(edit p:, edit runs: runs.as_mut_slice(), keys: b"", writer: right, look: 1, value: 12, deadline: 7): return false
 	return p.status==4 and p.used==2 and runs[5]==10 and runs[12]==11
+
+pub fn test_gc_frames_retired_member() -> bool:
+	var s=gc_frames_new()
+	var active: FixedArray[u64, 1]=fixed_new()
+	var next: FixedArray[u64, 4]=fixed_new()
+	var old: FixedArray[u64, 4]=fixed_new()
+	var p=gc_frames_begin(edit s:, old: old.as_slice(), marks: old.as_slice().take(0), now: 1, revision: 1, reset: 0, settings: 0)
+	p.turn=1
+	let scope=gc_frames_prepare(edit p:, edit active: active.as_mut_slice(), edit next: next.as_mut_slice(), index: 4, live: false, always: false)
+	if scope!=4 or p.active!=1 or active[0]!=4 or p.status!=0: return false
+	if p.entries!=0 or p.report.scopes_rerun!=0 or p.report.scopes_always!=0: return false
+	p.active=2
+	if gc_frames_sleepers(edit p:, s:, old: old.as_slice(), active: active.as_slice(), edit next: next.as_mut_slice()) or p.status!=3: return false
+	p.status=0
+	p.active=1
+	p.entries=2
+	if gc_frames_sleepers(edit p:, s:, old: old.as_slice(), active: active.as_slice(), edit next: next.as_mut_slice()) or p.status!=3: return false
+	p.status=0
+	p.entries=1
+	return gc_frames_sleepers(edit p:, s:, old: old.as_slice(), active: active.as_slice(), edit next: next.as_mut_slice()) and p.status==0
+
+pub fn test_gc_frames_break_limits() -> bool:
+	var breaks: FixedArray[u64, 1]=fixed_new()
+	let first=GcEntity(index: 3, generation: 1)
+	let second=GcEntity(index: 3, generation: 2)
+	if gc_frames_push(edit breaks: breaks.as_mut_slice(), count: 0, e: first)!=1: return false
+	if gc_frames_push(edit breaks: breaks.as_mut_slice(), count: 2, e: second)!=GC_FRAMES_WORLD: return false
+	if breaks[0]!=12884901889: return false
+	if gc_frames_push(edit breaks: breaks.as_mut_slice(), count: 1, e: second)!=1: return false
+	return breaks[0]==12884901890
+
+pub fn test_gc_frames_existing_owner() -> bool:
+	var looks=gc_looks_default()
+	looks.slots=1
+	looks.live=1
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var active: FixedArray[u64, 1]=fixed_new()
+	rows[1]=7
+	rows[3]=11
+	rows[4]=1
+	rows[6]=8
+	active[0]=8
+	var key=GcLooksKey(instance: false, pair: 7, span: 0, look: 12)
+	if gc_frames_claimed(looks:, rows: rows.as_slice(), keys: b"", active: active.as_slice(), count: 0, key:, scope: 4): return false
+	key.look=11
+	if not gc_frames_claimed(looks:, rows: rows.as_slice(), keys: b"", active: active.as_slice(), count: 0, key:, scope: 4): return false
+	if gc_frames_claimed(looks:, rows: rows.as_slice(), keys: b"", active: active.as_slice(), count: 1, key:, scope: 4): return false
+	if gc_frames_claimed(looks:, rows: rows.as_slice(), keys: b"", active: active.as_slice(), count: 0, key:, scope: 8): return false
+	rows[0]=1
+	key.instance=true
+	key.look=12
+	return gc_frames_claimed(looks:, rows: rows.as_slice(), keys: b"", active: active.as_slice(), count: 0, key:, scope: 4)

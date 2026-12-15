@@ -1,0 +1,57 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "0bb31875b530f9539a8a25afe55572728673233083212a05181946420b72f3e7",
+  "rung1": {
+    "commands": [
+      "$LASER verify $WORK/ios.lsrk --lean --target=native64 --json",
+      "$LASER verify $WORK/ios.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/ios.lsrk --lean --release --static-lib $WORK/libios.a --emit-abi $WORK",
+      "$LASER build $WORK/ios.lsrk --lean --release --target=wasm32 -o $WORK/ios.wasm"
+    ],
+    "native64": {
+      "approved": 16,
+      "residual": 16
+    },
+    "wasm32": {
+      "approved": 16,
+      "residual": 16
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O $WORK/expiry.rs -o $WORK/expiry",
+      "$WORK/expiry",
+      "$LASER test $WORK/suite.lsrk --json",
+      "$LASER build $WORK/suite.lsrk --target=wasm32 --release --lean -o $WORK/suite.wasm",
+      "node oracle/wasm.js $WORK/suite.wasm",
+      "$LASER test $WORK/suite.lsrk --json",
+      "$LASER test $WORK/suite.lsrk --json"
+    ],
+    "vectors": 25,
+    "private": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        ">=600000",
+        ">600000"
+      ],
+      [
+        "if released: return 0",
+        "if released: return 1"
+      ]
+    ],
+    "wasm": 30
+  },
+  "rung3": {
+    "commands": [],
+    "passed": 0
+  },
+  "ok": true
+}

@@ -1,0 +1,8 @@
+// FNV-1a of exact.collide.collider. Dispatch rejects the column before
+// consulting its bytes. A Transform with the same empty input reaches
+// length validation. The world has only one presence bit per entity.
+pub fn test_world_column() -> bool:
+	let empty=b""
+	let c=gc_world_row_status(column: 7097749882869325402, k: 0, count: 1, occupied: false, bytes: empty)
+	let t=gc_world_row_status(column: GC_WORLD_TRANSFORM, k: 0, count: 1, occupied: false, bytes: empty)
+	return c.status==GC_STAGE_COLUMN and t.status==GC_STAGE_END

@@ -72,20 +72,15 @@ The contract error is reproduced by the unmodified Cargo command
 above, before any test can call K. A minimal K program cannot exhibit
 either the missing Rust field or the absent Lake executable.
 
-At origin/port/exact3 57ddbe47c the root assembly stops with
-`FileNotFoundError` for vendor/base/002/text.lsrk, the first entry
-in windows/join.list. Without windows, it reports
-`ValueError: NumDecimal declared in snapshot/oracle (selected dependencies) and snapshot/vendor/num/records.lsrk`.
-See oracle/combined.log. Both paths belong to other writers. Fields
-uses the lead's current dependency projection. State supplies its
-two selected libm functions. No change to shared types is needed.
+The earlier combined assembly and coverage problems cleared by
+aa1a78cb3. No shared declaration edit is required.
 
 ## Friction continued
 
-The group join cannot use native record imports for explicit native64
-and wasm32 targets. One source still has to contain the implementations
-for these targets. The dependency snapshots also use different indentation.
-For example, the combination below models base 004 digest and the XST
+Compiler update 3 supports record imports with explicit targets. The
+group still shares private helpers through one joined file. Dependency
+sources have different indentation conventions. The example below models
+the base 006 digest and the XST
 reader in sites.rs.
 
 ```
@@ -99,17 +94,10 @@ fn ce_fields_identity(x: u32) -> u32:
 The first scratch join reported
 `K line 3879: mixed indentation. Use one tab or two spaces per level throughout the file`.
 Both joins normalize indentation in scratch and leave the vendored
-base 004 digest unchanged. Allowing separate source
+base 006 digest unchanged. Allowing separate source
 units per target with one indentation convention per source would remove
 this issue. Importing a record layout alone does not remove the need to
 join private functions.
-
-## Coverage handoff
-
-The lead table still includes the four fields paths with stale claims at
-57ddbe47c. For R6, use only the fields table for these paths and
-remove the duplicates from the lead table. That last edit belongs to
-the lead. The group instructions restrict our edits to fields/.
 
 ## Rust oracle needs Lake
 

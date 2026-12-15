@@ -15,7 +15,7 @@ static void loader_record_entry(const char *name) {
     if (!log || fprintf(log, "%s\n", name) < 0 || fclose(log)) abort();
 }
 """
-DEFINITION = re.compile(r"^(?:static )?uint32_t (?:laser|launch)_(loader_\w+)\(.*?\) \{", re.M)
+DEFINITION = re.compile(r"^(?:static )?uint32_t (?:laser|launch|provider)_(loader_\w+|plan_adapter_decode|plan_semantics_lookup)\(.*?\) \{", re.M)
 
 def instrument(directory):
     counters=slots()
@@ -24,7 +24,7 @@ def instrument(directory):
     loader_calls[%d]++;\n    static atomic_flag visited = ATOMIC_FLAG_INIT;
     if (!atomic_flag_test_and_set(&visited)) loader_record_entry("%s");""" % (counters[match[1]],match[1])
     declared = set()
-    for module in ("loader", "launch"):
+    for module in ("loader", "launch", "provider"):
         code = (directory/f"{module}.c").read_text()
         declared.update(DEFINITION.findall(code))
         src = directory/f"observed_{module}.c"
@@ -47,8 +47,12 @@ void loader_rejected(const char *site) {
     return declared
 
 def functions():
-    return {p.name: sorted(re.findall(r"^(?:pub )?fn (loader_\w+)\(", p.read_text(), re.M))
+    local={p.name: sorted(re.findall(r"^(?:pub )?fn (loader_\w+)\(", p.read_text(), re.M))
             for p in sorted(Path(".").glob("*.lsrk"))}
+
+    local["vendor/plan/codec/oracle/adapter/decode.lsrk"]=["plan_adapter_decode"]
+    local["vendor/plan/semantics/oracle/adapter/edits.lsrk"]=["plan_semantics_lookup"]
+    return local
 
 def coverage(log):
     called = set(log.read_text().splitlines())
@@ -73,7 +77,7 @@ def observe_sites(src=None,update=None):
             site=f"{key}.{seen[key]}"
             sites.append(site)
             return f'crate::observed!("{site}", {counters[name]}, {name}, '
-        observed=re.sub(r'\b(loader_\w+|model_delivered)\(',wrap,original)
+        observed=re.sub(r'\b(loader_\w+|model_delivered|plan_adapter_decode|plan_semantics_lookup)\(',wrap,original)
         if src and observed!=original:
             file=src/p.name
             source=file.read_text()

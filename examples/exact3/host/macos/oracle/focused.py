@@ -1,0 +1,34 @@
+from pathlib import Path
+import re, subprocess, os, sys, tempfile
+from replay import metadata_cases
+name=sys.argv[1]
+paths=['vendor/base/text','bytes','config','validate']
+cases=[]
+if name=="manifest": paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
+if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','plist'])
+if name in ['plist','validate']:
+    paths.extend(['vendor/base/fields','vendor/base/number','plist'])
+    for case in metadata_cases():
+        if ('test_mac_plist_' in case)==(name=='plist'):
+            cases.append(case)
+else:
+    paths.append(name)
+for part in Path('oracle/protocol.lsrk').read_text().split('pub fn ')[1:]:
+    if part.startswith('test_mac_'+name+'_'):
+        cases.append('pub fn '+part)
+if name in ['prebuilt','build','admit','resources','documents']:
+    if name=='prebuilt':
+        paths.extend(['vendor/base/digest','vendor/base/radix'])
+    if name=='documents':paths.append('resources')
+    from more import extra_cases
+    cases.extend(c for c in extra_cases() if 'test_mac_'+name+'_' in c)
+assert cases
+with tempfile.TemporaryDirectory() as root:
+    data='\n'.join(Path(f+'.lsrk').read_text() for f in paths)
+    data=re.sub(r'^from .* import .*$', '', data, flags=re.M)
+    data=re.sub(r'^(  )+',lambda m:'\t'*(len(m[0])//2),data,flags=re.M)
+    path=Path(root)/'one.lsrk'
+    path.write_text(data+'\n'+'\n'.join(cases))
+    env=os.environ.copy()
+    if 'MAC_TEST_SDK' in env:env['SDKROOT']=env['MAC_TEST_SDK']
+    sys.exit(subprocess.run([env['LASER'],'test',path,'--json'],env=env).returncode)

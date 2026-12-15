@@ -1,0 +1,55 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "source_sha256": "813782224351684793da6bfe4bc9e7b621a16037e0e92d056f967c444fb679ca",
+  "build": {
+    "commands": [
+      "laser verify paint.lsrk --lean --target=native64 --json",
+      "laser build paint.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libpaint.a",
+      "laser verify paint.lsrk --lean --target=wasm32 --json",
+      "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
+    ],
+    "native64": {
+      "approved": 665,
+      "residual": 392
+    },
+    "wasm32": {
+      "approved": 665,
+      "residual": 392
+    }
+  },
+  "replay": {
+    "commands": [
+      "rustc ancestors.rs with stock and adapted resolve_vector_paint",
+      "laser test palette_test.lsrk",
+      "repeat for each source mutation",
+      "laser build palette_test.lsrk --lean --target=wasm32 --release -o palette_test.wasm",
+      "node oracle/wasm_test.js palette_test.wasm"
+    ],
+    "tests": 32,
+    "arms": [
+      "Native -O3",
+      "forced ASan/UBSan",
+      "Pilot"
+    ],
+    "refused": [
+      "chain site",
+      "chain advance",
+      "chain missing",
+      "chain dark",
+      "chain role",
+      "chain message"
+    ],
+    "wasm_tests": 32,
+    "vectors": 199,
+    "kinds": {
+      "tint": 50,
+      "unsupported": 9,
+      "vector": 140
+    },
+    "ancestor_traces": 256
+  }
+}

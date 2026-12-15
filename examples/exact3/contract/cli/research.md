@@ -462,3 +462,123 @@ best sample of 13.255608 ms. The same test had failed on both sides
 in a previous run. It remains a failure. The [group evidence](render/evidence.json)
 records the comparison. This run used snapshot 005 for the three render
 modules before adoption of 006 for strict JSON escapes.
+
+### Workspace patterns and package manifests
+
+glob 0.3.4 MatchOptions::default folds ASCII case. Its new() constructor
+would instead compare case-sensitively. The local K glob module implements
+the workspace subset with required literal separators. One byte per path
+offset records possible prefix matches. Unicode scalar classes and ranges
+are parsed in K. The seeded comparison matched a million patterns and
+paths. Two initial class mutations survived. Added exact ASCII range
+endpoints, multiple nonrange letters and a trailing hyphen.
+
+Manifest inspection uses the same base 006 reader for memberships,
+dependency versions, export mappings and design paths. A first generated
+case with root / and export ./ correctly returned no parent, but still
+published the name length. K now clears it. The next million cases
+matched, including 375,910 negative results. The three-arm replay passed
+97 cases. Two faults in the condition traversal previously timed out.
+The reader now bounds the traversal by the number of table words, which
+exceeds the number of edge traversals in a finite preorder tree.
+
+The glob sweep (seed 44a1be37) checked one million pattern and path
+pairs against glob 0.3.4. The first 40 seeded mutations exposed a
+missing ASCII range endpoint and a bracket starting with a literal
+dash. Four more cases cover both. The manifest sweep (75ee2093)
+compares workspace membership, nearest dependency keys, entry paths,
+and named or inferred Forma files. An absent parent in the last
+case incorrectly published a name length on refusal. The corrected
+implementation matched all one million cases, including 375,910
+negative responses. A second exports audit exposed the minimum
+diagnostic buffer size, now tested at 127 and 128 bytes.
+
+The f871cbfb9 integration update brings the dependency inventory to 898
+non-base K files, with trig and the semantics reproduction codec removed
+upstream. All 18 vendored base modules still match snapshot 006.
+The root and standalone group checks compare the bytes with the published
+snapshots before any build. They fail on an unpublished or outdated file.
+
+The separate paths run before the outer resolver was installed used
+base 006. K replayed 67 SDK, 133 policy, 165 read, 86 walk and 143
+export tests in all three modes. The first export audit had 37
+refusals, one survivor and two timeouts. Its rerun after the bounded
+condition walk and extra capacity tests refused all 40. The old
+integration returned 2275 passes, 116 failures and 4 ignored on both
+sides. Of those failures, 115 were common. The Rust-only failure was
+the newest-job assertion in forma_check.rs:470 and the adapter-only
+failure was a 12.047806 ms row write in forma_rows_check.rs:478.
+All 19 MCP cases passed both ways. The detailed output remains in
+the paths evidence history.
+
+Comparing the public result alone missed an extra internal request.
+All eight failing scripted traces were view lookups of missing entries.
+The original supplies a throwaway unreadable field there. K now produces
+the same final refusal directly for a view and asks to publish an
+unreadable export only for source resolution. All 276 package traces
+and all 154 specifier and relative-path tests then passed.
+
+## Agent group
+
+The release Cargo log has two serde_json artifacts with the same version
+and distinct features. Using the first for a public Value passed to
+contract caused E0308. The shared group driver now chooses release target
+libraries for --extern and keeps the full dependency search path.
+The face sweep (5ca7a117) compared a million cases each for canonical
+JSON, type text, tool signatures and SHA-256 face digests. Both loan
+growth and original borrowed arguments were exercised. The initial
+52 vectors gave 37 face and 16 value tests including the extra ordering
+and short-buffer test. All three injected bypasses changed the result.
+
+The initial package mutation run refused 27 of 40 changes. Four
+looped until the timeout and nine survived. The timeout cases forced
+phases 1, 13, 14 or 30 even on a different response. The revised
+transition loop bounds one step by the number of phase labels. All
+valid cycles require an intervening host request, so the bound is
+independent of input size, including directory depth. Five more
+declaration transcripts cover membership, invalid locations and
+non-string versions. A separate loan test checks retry before mutation.
+The revised package suite passed 282 cases and the million-input
+resolver run still agreed, including 934337 refusals.
+
+### Tool effect and manifest checks
+
+The initial 22 complete manifests matched with the sends fact from
+exact_plan_analysis. This boundary was removed. The compiler refused
+a duplicated base_compare export when pa_scans and base/text were
+joined separately. Merely importing base_validate failed the no_alloc
+certificate on plan_utf8 and plan_reader_str. Keeping the unchanged
+text source with the plan-analysis scans join, staged as text.lsrk in
+scratch, passed the Lean gate. This arrangement shares both the symbols
+and the certificate. The vendored plan/code decoder is the upstream
+plan version, with the additional error fields and iterator.
+
+The new adapter passes through four columns of the original plan.
+The K scan matched a million bodies, including 129016 positive cases.
+The compositional replay still passed 22/22 with the real code pool
+and derive indirection. The JSON reader matched 1000000 cases, including
+490066 refusals and 92697 invalid encodings. Bypasses for the manifest
+entry and the five individual to_json methods produced mismatches. The
+five methods were checked as free functions with the same bodies in the
+probe because Rust forbids adding inherent methods to external types.
+
+### Resolver mutation follow-up
+
+With the finite transition loop the first recheck had six survivors
+and no timeouts. Exercising each backing slice independently, including
+the exact 515-byte minimum for a one-byte specifier, invalid state,
+a zero-length ancestor and a full arena, left one redundant check.
+The latest isolated three-mode replay passed 282 cases. The new
+package audit rejected 39 out of 40 mutations, with the remaining
+case documented in paths/mutation-survivors.tsv. The combined run
+that began before the guard still uses the former transition loop.
+
+The first combined agent run stopped at the projection harness with
+E0432 (missing exact_plan). The standalone projection probe already
+had that dependency. Selecting the release artifact in the group
+driver fixes the discrepancy. A separate complete entry comparison
+ran 1,000,000 generated plans at seed da7a17c9. The Rust and K results
+agreed on all 250094 refusals and 749906 complete manifests. The
+generator varied the actual Send body, nested shape, consequence,
+route, query and face. It included 499840 Send bodies. The adapter
+comparison includes the domain-separated hash of every success.

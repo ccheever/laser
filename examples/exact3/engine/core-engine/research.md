@@ -892,3 +892,168 @@ combinations exercise both kinds of submit, ordinary shown input, a
 native event and other input. The adapted method and K replay matched
 all 640 results and call sequences. These are isolated synthetic peers
 for the gate, not evidence for the implementation of the receiver.
+
+## Tracking spent clock owners
+
+[observed] The drive fixture captures all 338 combinations of clock
+selection and two optional turns. A turn varies cause, step presence,
+schedule and verdict. Before the run an accepted wake is already in
+the engine, outside the suffix. The pinned drive method and K driver
+agree on the call order, the returned publisher result and the spent
+owners, including zero and u64 maximum. The fixture uses synthetic
+engine and publisher peers. The K table remains the sorted key store
+from paint/index.lsrk. The adapter holds the borrow while K indexes it.
+
+## Storage boundary mutations after the snapshot refresh
+
+A 40-site sample on the old stacking index timed out after 600 seconds
+when lower_bound used <= on an empty interval. The suite now starts
+with a loan containing only the count word. Six changes survived.
+They affected invalid storage, count growth or equality. The capacity
+function now has direct tests at the last usable count and the doubling
+cutoff. At 1,073,741,821 entries the doubled size plus nine is exactly
+4,294,967,293, the clamped size. Equality cases now include the same
+count with different values and the same count with different keys.
+The earlier sample is not a pass.
+
+The stacking sample left eleven changes including four eligibility
+comparisons. The new tests exercise every style ID in the list,
+malformed UTF-8 in each field, node metadata, invalid and decreasing
+spans, truncated scratch and a missing child with an existing parent.
+Field 65536 has ID zero under both tags and neither accepts it.
+All 72 stacking tests passed on the three native arms.
+
+The border sample missed two loan checks and an early parent refusal.
+The 20 border checks on native and Wasm include all 256 role bytes,
+with three targeted changes refused. The lifecycle sample also missed
+a truncated queue and an empty progress token. The added assignment at
+the outstanding count tie has no effect. Seeded reruns are pending.
+
+## Vector paint parent chain
+
+[observed] The old bridge retained six more words for every parent
+and ce_parent rescanned the prefix after each lookup. The live K
+request loop now retains a twelve-word header and two channels, with
+six incoming words reused for every step. Once a channel is present,
+more distant rows cannot overwrite it. Failure to find a site advances
+to the next row. Failure to find the parent ends the walk. The Rust
+reader still supplies the node, site and paint on request.
+
+The oracle compiles the original resolve_vector_paint and the adapter
+against the same synthetic reader. It records reader calls in base four
+and compares call order, the exact refusal or all eleven result words
+on 256 four-edge chains. The first K replay used the reserved name out
+and failed with LSR0002. Naming the output resolved fixed the parse.
+The K failure formatter uses base 006 base_digits for tint roles and
+catalogue line and column numbers. Repeating the generated catalogue
+comparison matched 585,410 visitors and 414,590 refusal messages.
+
+## Catalogue workspace requests
+
+[observed] The old ce_sides path treated a failed image or offset
+reservation like malformed input. On a valid document the error formatter
+could then produce the Option unwrap panic. The build adapter hid this
+by reserving two byte arrays of 16 times the input length plus 1,024,
+and one u32 per input byte plus a sentinel.
+
+ce_catalogue now distinguishes syntax from both storage failures.
+ce_build_render grows just the loan that ran out. It repeats only the
+pure translation using the existing immutable input. No file read or
+Cargo directive repeats. On a refusal K requests room for the error,
+and the bridge reuses the expired image loan. The conservative
+ce_build_capacity helper remains available for single-call clients.
+
+[observed] The 67 tests now include empty loans, terminal growth and
+independent image, offset and output retries. Thirty targeted changes
+were refused. Both interfaces reproduced all one million Rust results,
+including complete failure payloads. Additional host comparisons forced
+wide arrays, dense visitor output, an 8 KiB invalid feature and 64 KiB of
+leading whitespace. No data above the previous size ceiling was allocated.
+
+## Pending counts on custom engines
+
+[observed] The built-in input ring has a bound of 16. CoreLifecycle
+also lets a publisher supply a usize count. The earlier adapter narrowed
+this value with try_into().unwrap() and the earlier K drain packed its
+progress marker into bit 40. A 64-bit count could not survive this path.
+The private queue now retains 68 u64 words, an increase of 272 bytes per
+wrapper. A direct drain borrows a pair of u64 words for the previous
+viewport and event counts. Each count can only fall while draining a
+viewport prefix. A change to either count establishes progress without
+adding the counts or reserving any high bits.
+
+The public probe retains its 96 low-count read traces and adds 116
+high-count traces, including 2^32, 2^40 and usize::MAX minus 16 on
+native64. Direct cases at these counts exercise suspension and stalled
+producers. Successful drains with billions of independent publisher
+calls are excluded. Single-step runs include producers that consume
+one event. A private test crosses the 32-bit boundary with two
+viewports and a large external drain.
+
+## Turn effects across product configurations
+
+The adapter previously made the post-journal arrival decision in Rust.
+ce_turn_next now requests the effects and next index, the optional write
+count, the journal transfer and any post-journal work. Accepted and
+CommitRefused both commit arrival on hosted builds. ce_forget_next
+orders developer and session cleanup after the log reports its new
+index. ce_install_clock checks retirement before borrowing a live clock.
+
+[observed] The test compiles the three pinned methods and the adapter
+against the same trace publisher. The eight builds vary hosted versus
+freestanding, development and product. Each observes zero or one session,
+both retirement states, arrivals present or absent and four verdicts.
+The 256 results compare the effect trace, journal payload, forgotten
+index, clock callback and return value. The K replay checks action order.
+The adapter supplies typed Rust loans. The real arm and journal use the
+state group's implementations in the aggregate overlay.
+
+## Short-circuit binding reads
+
+[observed] The packed ce_stack_bindings client above still copied
+every descriptor before the first K test. The live client now lends
+one descriptor in response to ce_stack_query. The cursor holds the
+absolute ordinal plus four as a u64 so the protocol fits even the last
+binding in a u32-length table. The packed client uses the same predicate.
+
+The trace wraps the real plan in a reader recording each binding lookup.
+Both methods receive that reader in the probe. For 85 declarations from
+the opacity fixtures, the original and the adapter read the same 111
+binding IDs in order, skipping 156 further lookups. The list view
+sentinel made no binding reads. The old temporary descriptor buffer
+is gone. Rust retains the live plan and supplies the requested rows.
+
+## Development colour lookup
+
+[observed] The previous bridge built two words per node and three
+per binding before it could report a single colour. The live bridge
+now lends only the requested node range, binding and string. Packed
+callers use the same ce_colour_step controller. Its four-word cursor
+keeps the node, local binding offset, requested ID and style. String
+replies precede publication, and a skipped colour immediately resumes
+the binding walk. Both Rust configurations still produce 199 matching
+rows. The targeted stale-cursor change resets the offset when yielding
+the string request, the same state transition as the old packed loop.
+
+## Resource eligibility before opening
+
+[observed] The old bridge evaluated has_kept_declared eagerly even
+when session, data and image state ruled out a saved-image boot.
+The pinned ordinary method checks for an empty image before touching
+the plan. The account method checks the key and can still create an
+empty account store. The new ce_kept_scan tests the same gates through
+ce_open_kept, then requests one resource at a time. The unmodified
+cd_kept_declared from vendor/engine/core-data/kept.lsrk checks the
+other flags before requesting a fetch. The second call uses the actual
+fetch presence bit. The adapter only looks up the named source when
+requested and stops at the first qualifying row. The dependency
+remains responsible for image decoding and conformance.
+
+The oracle compiles the original open methods and both core-data
+eligibility functions against a counted resource table. The image
+fixture supplies empty bytes, failed decoding, successful hydration
+and a seeded boot failure followed by a cold retry. The probe checks
+the returned URL or complete refusal, the stored image and the exact
+order of count, row, fetch, decode and boot calls. All 960 combinations
+matched. The two resource tests plus the shared Unicode test passed on
+all three arms and Wasm, and eight targeted changes failed value tests.

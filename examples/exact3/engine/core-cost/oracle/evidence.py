@@ -35,7 +35,7 @@ for mode in ('reference','adapter'):
         result['supplemental']=suite(mode+'.portable')
         for key in ('passed','failed','ignored'):
             result[key]-=result['supplemental'][key]
-    log[mode]=dict(suite=result,examples=lines(mode+'.examples'),profile=lines(mode+'.held'))
+    log[mode]=dict(suite=result,examples=lines(mode+'.examples'),profile=lines(mode+'.held'),debug_edges=lines(mode+'.cc_edges'),release_edges=lines(mode+'.release_edges'))
     for test in ('counted','table','heap'):
         label=mode+'.'+test
         code=int((w/(label+'.exit')).read_text())
@@ -51,9 +51,9 @@ assert len(vectors)==len(lines("adapter.cc_vectors"))
 assert len(table)>0 and len(lines("reference.cc_harvest"))>0
 data=dict(coverage_files=len(pinned),coverage_lines=sum(pinned.values()),rust_pin=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],host=platform.platform(),
           rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
-          rung1=dict(commands=["laser build library.lsrk --release --lean --emit-abi abi","laser build library.lsrk --release --lean --target=wasm32 -o library.wasm"],
+          rung1=dict(base=lines("vendor"),commands=["python3 oracle/vendor.py","laser build library.lsrk --release --lean --emit-abi abi","laser build library.lsrk --release --lean --target=wasm32 -o library.wasm"],
                      lean=matches('build','CheckIr sites')[0].strip(),wasm=lines('wasm')[0]),
-          rung2=dict(commands=["rustc --edition 2021 oracle/grid.rs","rustc --edition 2021 source.rs","bash oracle/build_trace.sh","bash oracle/generated.sh","bash oracle/integrate.sh","bash oracle/observe.sh reference","laser test replay.lsrk","laser build wtests.lsrk --target=wasm32 --release --lean","node oracle/wasm.js tests.wasm","bash oracle/km.sh $(grep -v vendor modules)"],
+          rung2=dict(audit_mutants=lines("audit"),commands=["python3 oracle/audit.py","rustc --edition 2021 oracle/grid.rs","rustc --edition 2021 source.rs","bash oracle/build_trace.sh","bash oracle/generated.sh","bash oracle/integrate.sh","bash oracle/observe.sh reference","laser test replay.lsrk","laser build wtests.lsrk --target=wasm32 --release --lean","node oracle/wasm.js tests.wasm","bash oracle/km.sh $(grep -v vendor modules)"],
                      build_effects=len(lines('build.trace')),launches=len(lines('launch.trace')),products=len(lines('products.trace')),turn_names=len(lines('turns.trace')),grid=len(lines('grid.tsv')),source=len(lines('source.tsv')),generated=lines('gen')+lines('domain'),
                      vectors={key:sum(line.startswith(key+' ') for line in vectors) for key in ['row','result','schedule','marks','delta','phase']},
                      distinct_brackets=len(lines('reference.cases')),groups=len(lines('reference.events')),matched_judge_output_lines=len(lines('reference.cc_harvest')),actions=len(lines('reference.cc_trace')),

@@ -11,6 +11,30 @@ from schema import probe, projections
 from workspace import LASER, OUT, run
 
 
+def base_files():
+    root = Path("vendor/base")
+    published = sorted(p for p in Path("../../base/snapshot").iterdir() if p.name.isdigit())
+    matches = {}
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        if path.name == "snapshot":
+            label = path.read_text().strip()
+            assert any(p.name == label for p in published)
+            continue
+        relative = path.relative_to(root)
+        if relative.parts[0].isdigit():
+            relative = Path(*relative.parts[1:])
+        data = path.read_bytes()
+        equal = [p.name for p in published
+                 if (p/relative).is_file() and (p/relative).read_bytes() == data]
+        print(path, "matches base", equal)
+        assert equal, f"{path} differs from all published snapshots"
+        matches[str(path)] = equal
+    assert matches
+    return matches
+
+
 def coverage():
     rows = []
     with open("GROUPS.tsv") as f:
@@ -120,7 +144,7 @@ def check_groups(groups):
 
 def link(checks):
     groups = assignments()
-    data = dict(assignments=groups, targets={}, imports=probe())
+    data = dict(assignments=groups, base=base_files(), targets={}, imports=probe())
     if checks:
         data["checks"] = check_groups(groups)
         data["projections"] = projections()

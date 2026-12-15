@@ -1,0 +1,331 @@
+// Style rows use layout/api discriminants. A property unsupported by
+// layout wins over any local refusal on the same row.
+@export_abi
+pub fn ct_wrap(rows: Slice[u32]) -> u32:
+	facets fuel
+	if rows.len==0 or rows.len%11!=0: return 0xffffffff
+	var wrap: u32=0
+	for i in 0..<rows.len/11:
+		let s=rows.tail(i*11)
+		if s[10]!=0: return i+16
+		if s[0]>=1 and s[0]<=3: return 3
+		if s[1]==2: return 4
+		if s[2]==2: return 5
+		if s[3]==5: return 6
+		var this: u32=0
+		if not te_wraps(mode: s[3]) or s[2]==1: this=2
+		else if s[0]==4 or s[1]==1: this=1
+		if s[4]!=0 or s[5]!=0: return 7
+		if (i>0 and wrap!=this) or rows[3]!=s[3] or rows[6]!=s[6] or rows[7]!=s[7]: return 8
+		wrap=this
+	if rows[8]>2: return 9
+	if rows[9]==5: return 10
+	return wrap
+
+@export_abi
+pub fn ct_unit_px(px: f64, mode: u32) -> i32:
+	let v=lu_saturating(px:, mode:)
+	if v.diagnostic!=0: return LU_MAX
+	return v.raw
+
+const CT_ALLOWANCE: f64=0.001
+
+@export_abi
+pub fn ct_begin(units: Slice[u32], start: u32, collapse, rtl: bool, left, available, indent, ask: f64, retry: bool, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if start>=units.len or dst.len<4: return 0xffffffff
+	var p=start
+	if collapse:
+		while p<units.len and units[p]==32: p=p+1
+		if p==units.len: p=start
+	var pad: f64=0.0
+	if start==0: pad=indent
+	var width=available-pad
+	if width<0.0: width=0.0
+	var offset=pad
+	if not rtl: offset=left+pad
+	var request=width+CT_ALLOWANCE
+	if retry: request=ask
+	dst[0]=f64_to_bits(pad)
+	dst[1]=f64_to_bits(width)
+	dst[2]=f64_to_bits(offset)
+	dst[3]=f64_to_bits(request)
+	return p
+
+@export_abi
+pub fn ct_break(units: Slice[u32], start: u32, count: i64, never: bool) -> u32:
+	facets fuel
+	if start>=units.len: return 0xffffffff
+	if never:
+		var p=start
+		while p<units.len:
+			if units[p]==10: return p+1
+			p=p+1
+		return p
+	if count<1: return start+1
+	if count>=as_i64(units.len-start): return units.len
+	return start+as_u32(count)
+
+@export_abi
+pub fn ct_tail(units: Slice[u32], end, limit: u32, keep, hard: bool) -> u32:
+	facets fuel
+	var p=end
+	if not keep and not hard:
+		while p<units.len and units[p]==32: p=p+1
+	if p>limit: return limit
+	return p
+
+@export_abi
+pub fn ct_space(advance, space, width: f64, mode: u32, last: bool, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if dst.len<4: return false
+	let ink=advance-space
+	var used=ink
+	var trailing=space
+	var retained: f64=0.0
+	if mode==2:
+		used=advance
+		trailing=0.0
+	else if mode==1 and last:
+		retained=width-ink
+		if retained<0.0: retained=0.0
+		if retained>space: retained=space
+	dst[0]=f64_to_bits(ink)
+	dst[1]=f64_to_bits(used)
+	dst[2]=f64_to_bits(trailing)
+	dst[3]=f64_to_bits(retained)
+	return true
+
+// A negative result accepts a fitting line, zero accepts overflow.
+// Each glyph contributes (own byte, CF index, advance bits).
+@export_abi
+pub fn ct_retry(ink, hyphen, width, ask: f64, tries, count: u32, never: bool, trim: u64, glyphs: Slice[u64]) -> f64:
+	facets fuel
+	let over=ink+hyphen-(width+CT_ALLOWANCE)
+	if over<=0.0: return -1.0
+	if tries>=8 or never or count<=1: return 0.0
+	var sum: f64=0.0
+	var index: u64=0
+	var last: f64=0.0
+	for i in 0..<glyphs.len/3:
+		if glyphs[i*3]<trim:
+			let ix=glyphs[i*3+1]
+			let a=f64_from_bits(glyphs[i*3+2])
+			sum=sum+a
+			if ix>index:
+				index=ix
+				last=0.0
+			if ix==index: last=last+a
+	var shorter=sum-last/2.0
+	if shorter>ask-over: shorter=ask-over
+	if shorter>0.0: return shorter
+	return 0.0
+
+@export_abi
+pub fn ct_origin(left, indent, width, used, retained: f64, align: u32, rtl: bool) -> f64:
+	var free=width-used-retained
+	if free<0.0: free=0.0
+	var factor: f64=1.0
+	if align==2 or (align==0 and not rtl) or (align==1 and rtl): factor=0.0
+	else if align==4: factor=0.5
+	var origin=left
+	if not rtl: origin=origin+indent
+	return origin+free*factor
+
+// The host lends [block, probe, move count, band end]. An exhausted band
+// advances the cursor, a taller line retries the same band at its height.
+@export_abi
+pub fn ct_band(edit state: Slice[i32], event: u32, height: i32, fits: bool, available, width: f64) -> u32:
+	facets fuel
+	if state.len<4: return 4
+	if event==0:
+		state[1]=height
+		if height<1: state[1]=1
+		state[2]=0
+	else if event==1:
+		if not fits and available<width: return 1
+		if height<=state[1]:
+			state[0]=lu_add(a: state[0], b: height)
+			return 2
+		state[1]=height
+	else if event==2:
+		if state[2]==4096: return 3
+		state[0]=lu_add(a: state[0], b: state[1])
+		state[2]=state[2]+1
+	else: return 4
+	state[3]=lu_add(a: state[0], b: state[1])
+	return 0
+
+// Flow cells carry (UTF-16 position, style, flags). Validate the full
+// paragraph before issuing any attributed-string range requests.
+@export_abi
+pub fn ct_prepare(cells: Slice[u32], edges: bool, edit units: Slice[u32], edit spans: Slice[u32]) -> u32:
+	facets fuel
+	if edges or cells.len%3!=0 or spans.len<cells.len: return 0xffffffff
+	for j in 0..<cells.len/3:
+		if (cells[j*3+2]&1)!=0 or cells[j*3]>=units.len: return 0xffffffff
+	var n: u32=0
+	for j in 0..<cells.len/3:
+		let p=cells[j*3]
+		let style=cells[j*3+1]
+		if (cells[j*3+2]&2)!=0: units[p]=10
+		if n==0 or spans[n-3]!=style:
+			spans[n]=style
+			spans[n+1]=p
+			n=n+3
+		spans[n-1]=units.len
+		if j+1<cells.len/3: spans[n-1]=cells[j*3+3]
+	return n
+
+@export_abi
+pub fn ct_soft(cells: Slice[u8], start, end: u32) -> u64:
+	facets fuel
+	if start>=end or end>cells.len: return 0xffffffffffffffff
+	var p=end
+	while p>start and cells[p-1]==1: p=p-1
+	if p==start or cells[p-1]!=2: return 0xffffffffffffffff
+	if p==end: return as_u64(p-1)
+	var after=end
+	while after<cells.len and cells[after]==1: after=after+1
+	if after<cells.len: after=after+1
+	return (as_u64(after)<<32)|as_u64(p-1)
+
+// Each row holds an index, position, advance. No retry once a tab
+// has already limited the line. The earliest offending tab must move.
+@export_abi
+pub fn ct_tab(units: Slice[u32], rows: Slice[u64], first, start: u32, width: f64) -> u32:
+	facets fuel
+	var best: u32=0xffffffff
+	for i in 0..<rows.len/3:
+		let index=as_u32(rows[i*3])
+		if index<first or index>=units.len or index>=best or units[index]!=9: continue
+		let x=f64_from_bits(rows[i*3+1])
+		if x+f64_from_bits(rows[i*3+2])>width+CT_ALLOWANCE: best=index
+	if best<=start: return 0xffffffff
+	return best
+
+@export_abi
+pub fn ct_box(faces: Slice[u64], authored: bool, line: f64, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if faces.len<3 or faces.len%3!=0 or dst.len<2: return false
+	var a=f64_from_bits(faces[0])
+	var d=f64_from_bits(faces[1])
+	var gap=f64_from_bits(faces[2])
+	for j in 1..<faces.len/3:
+		let x=f64_from_bits(faces[j*3])
+		let y=f64_from_bits(faces[j*3+1])
+		let z=f64_from_bits(faces[j*3+2])
+		if x>a: a=x
+		if y>d: d=y
+		if z>gap: gap=z
+	var height=a+d+gap
+	var baseline=a
+	if authored:
+		height=line
+		baseline=(height-a-d)/2.0+a
+	dst[0]=f64_to_bits(height)
+	dst[1]=f64_to_bits(baseline)
+	return true
+
+// Starts include glyphless boundaries and any visible soft hyphen.
+// Each output ends at the next greater start, clipped at visible.
+@export_abi
+pub fn ct_sources(edit starts: Slice[u32], glyphs: Slice[u32], visible: u32, edit ends: Slice[u32]) -> bool:
+	facets fuel
+	if ends.len<glyphs.len: return false
+	let count=ct_boundaries(edit values: starts)
+	for j in 0..<glyphs.len:
+		var lo: u32=0
+		var hi=count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if starts[mid]<=glyphs[j]: lo=mid+1
+			else: hi=mid
+		ends[j]=visible
+		if lo<count and starts[lo]<visible: ends[j]=starts[lo]
+	return true
+
+// Locate the preceding cluster in logical order, then its outer edge
+// in visual order. Only the backward letter moves with the suffix.
+@export_abi
+pub fn ct_place(rows: Slice[u64], shown: u32, present, rtl: bool, origin, used, hyphen: f64, edit positions: Slice[u64]) -> f64:
+	facets fuel
+	if rows.len%4!=0 or positions.len<rows.len/4: return origin
+	var found=false
+	var letter: u32=0
+	for i in 0..<rows.len/4:
+		let c=as_u32(rows[4*i])
+		if c<shown and (not found or c>letter):
+			letter=c
+			found=true
+	var backward=false
+	var first=true
+	var at=origin
+	if not rtl: at=origin+used-hyphen
+	if found:
+		for i in 0..<rows.len/4:
+			if as_u32(rows[4*i])!=letter: continue
+			let x=f64_from_bits(rows[4*i+1])
+			if first: backward=rows[4*i+3]!=0
+			if backward:
+				if first or x<at: at=x
+			else:
+				let end=x+f64_from_bits(rows[4*i+2])
+				if first or end>at: at=end
+			first=false
+	for i in 0..<positions.len:
+		let x=f64_from_bits(positions[i])
+		let same=i<rows.len/4 and found and as_u32(rows[i*4])==letter
+		if present and x>=at-0.000001 and (not same or backward): positions[i]=f64_to_bits(x+hyphen)
+	return at
+
+// Pairs of raw inline units and rounded advances. Ranges add the flow
+// byte as a stable tie breaker. Output triples are ordinal, count, gap.
+@export_abi
+pub fn ct_intervals(g, ranges: Slice[u32], origin: i32, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if g.len%2!=0 or ranges.len%3!=0 or dst.len<ranges.len: return false
+	for i in 0..<ranges.len/3:
+		var j=i
+		while j>0:
+			let a=dst[(j-1)*3]*3
+			if as_i32(ranges[a])<as_i32(ranges[i*3]): break
+			if ranges[a]==ranges[i*3] and ranges[a+2]<=ranges[i*3+2]: break
+			dst[j*3]=dst[(j-1)*3]
+			j=j-1
+		dst[j*3]=i
+	var pen=origin
+	var previous: u32=0
+	for i in 0..<ranges.len/3:
+		let p=dst[3*i]*3
+		let x=as_i32(ranges[p])
+		var lo: u32=0
+		var hi=g.len/2
+		while lo<hi:
+			let m=lo+(hi-lo)/2
+			if as_i32(g[m*2])<x: lo=m+1
+			else: hi=m
+		if lo>previous: pen=lu_add(a: as_i32(g[lo*2-2]), b: as_i32(g[lo*2-1]))
+		dst[3*i+1]=lo
+		dst[3*i+2]=as_u32(lu_sub(a: x, b: pen))
+		previous=lo
+		pen=lu_add(a: x, b: as_i32(ranges[p+1]))
+	return true
+
+// Zero indicates no glyph. 1 requests the preceding character alone,
+// 2 and 3 request a pair, 4 and 5 the authored face alone. 6 commits.
+@export_abi
+pub fn ct_hyphen(previous: u32, available, own: bool) -> u32:
+	if previous==0: return 1
+	if previous==1:
+		if available: return 2
+		return 4
+	if previous>=2 and previous<=5:
+		if available and own: return 6
+		if previous<5: return previous+1
+	return 0
+
+@export_abi
+pub fn ct_hyphen_unit(op: u32) -> u32:
+	if op==2 or op==4: return 0x2010
+	return 45

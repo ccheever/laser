@@ -29,3 +29,28 @@ def declarations(rust_tree, logs):
             else: raise AssertionError((rel,name))
         modules[rel]=dict(passed=len(ok),ignored=ignored)
     return modules
+
+
+def inventory(rust_tree,stock,adapter):
+    """Check the pin's actual file list, wc -l and every test module's bytes."""
+    import csv
+    from collections import Counter
+    with Path('coverage.csv').open() as f:
+        rows=list(csv.DictReader(f))
+    index={r['rust_path']:r for r in rows}
+    paths={p.relative_to(rust_tree).as_posix() for p in (rust_tree/'store/collection').rglob('*.rs')}
+    assert len(rows)==len(index) and paths==index.keys()
+    files=Counter()
+    lines=Counter()
+    for rel,row in index.items():
+        raw=(rust_tree/rel).read_bytes()
+        count=raw.count(b'\n')
+        assert count==int(row['rust_lines']),rel
+        status=row['status']
+        assert (status=='replayed')==(row['kind']=='test'),rel
+        if status=='replayed':
+            assert raw==(stock/rel).read_bytes()==(adapter/rel).read_bytes(),rel
+        assert all(Path(name).is_file() for name in row['k_paths'].split()),rel
+        files[status]+=1
+        lines[status]+=count
+    return dict(files=files,lines=lines)

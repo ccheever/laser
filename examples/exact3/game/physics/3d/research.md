@@ -132,3 +132,17 @@ record. A third module checks every field. All five calls passed native
 optimized, forced sanitizer, Pilot and Wasm. The two target verifications
 approved all five sites. The release join is still needed for nested
 bodies, geometry, solver tables, flags and noninteger arithmetic.
+
+## Resynchronization after mesh
+
+The complete two-group run was made on a scratch snapshot so later
+convex edits could not change its inputs. Rotation returned 1 and mesh
+returned 0. Both stock and adapted 3D retained the two pinned byte
+failures. Root evidence lists the exact groups in each build. Paths in
+nested Cargo transcripts are relative to CARGO_TARGET_DIR even when
+P3_BUILD is several levels deeper.
+
+The merge of f871cbfb9 brought 56 added or changed vendor files.
+The vendored set now has 288 unchanged K files across seven providers.
+The three production source digests (rotation, mesh and convex) were
+unchanged after replacing the providers.

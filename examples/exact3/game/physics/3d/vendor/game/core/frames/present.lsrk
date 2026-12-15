@@ -95,6 +95,7 @@ fn gc_frames_stage(edit p: GcPresent, edit runs: Slice[u64], keys: Slice[u8], sc
 	if p.status!=0: return false
 	if scope==GC_FRAMES_OUTSIDE or not gc_span_fits(span: gc_looks_span(key.span), limit: keys.len): return gc_frames_refuse(edit p:, code: 3)
 	let n=p.used
+	if n>runs.len/7: return gc_frames_refuse(edit p:, code: 3)
 	for i in 0..<n:
 		let at=i*7
 		let prev=gc_looks_read_key(data: runs, at:)

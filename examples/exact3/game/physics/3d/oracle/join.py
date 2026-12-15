@@ -28,9 +28,12 @@ def paths(group):
 
 def library(extra="",groups=("rotation",)):
     parts = [item for group in groups for item in paths(group)]
+    if "convex" in groups:
+        # The open source facet uses the same expansion as mesh sealing.
+        parts=list(dict.fromkeys([Path("mesh/normal.lsrk"), *parts]))
     body = "\n".join(p.read_text() for p in parts)
     deps = {}
-    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector"]), (core, ["math", "wide"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
+    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector"]), (core, ["math", "wide", "lanes"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
         for name in files:
             source = (module / (name + ".lsrk")).read_text()
             for part in re.split(r"(?m)(?=^(?:pub )?fn )", source):

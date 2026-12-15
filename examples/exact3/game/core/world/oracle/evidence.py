@@ -123,11 +123,26 @@ assert proof == dict(start=14, done=7, mismatch=7, tick=37, open=37, clear_opene
                      clear_loaded=37, step_loaded=37, step_opened=37, step_kept=37, kept=37,
                      loaded=37, opened=37, drop_loaded=37, drop_opened=37)
 assert '4 passed; 0 failed; 1 ignored' in Path('proof.log').read_text()
-assert 'Wasm matched proof.bin' in Path('wasm.log').read_text()
+assert Path('wasm.log').read_text().splitlines().count('Wasm matched proof.bin') == 2
+game_edits = [line.split()[1] for line in Path('games-mutants.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(game_edits)) == len(game_edits) == 12
 assert '2/2 passed' in Path('proof-tests.log').read_text()
 proof_edits = [line.split()[1] for line in Path('proof-mutants.log').read_text().splitlines()
                if line.startswith('rejected ')]
 assert len(set(proof_edits)) == len(proof_edits) == 21
+history = Path('scratch_restore')
+assert '1 passed; 0 failed' in (history/'record.log').read_text()
+assert digest('scratch_restore/scratch.save') == (root/'oracle/scratch_restore/scratch.sha256').read_text().split()[0]
+history_rows = (history/'hashes.txt').read_text().splitlines()
+assert history_rows == (root/'oracle/scratch_restore/hashes.txt').read_text().splitlines()
+history_bytes = (history/'scratch.save').stat().st_size
+history_total = (history/'example.bin').stat().st_size
+assert history_total == history_bytes + len(history_rows)*32
+assert f'Wasm matched {history_total} example restore bytes' in (history/'wasm.log').read_text()
+history_edits = [line.split()[1] for line in (history/'mutations.log').read_text().splitlines()
+                 if line.startswith('rejected ')]
+assert len(set(history_edits)) == len(history_edits) == 10
 owned = json.loads(Path('owned/owned-counts.json').read_text())
 assert owned == dict(start=2, end=2, share=4, read=204, alias=85, count=25, put=21, take=21, push=8)
 assert '2 passed; 0 failed' in Path('owned/rust.log').read_text()
@@ -202,6 +217,31 @@ assert order == dict(cases=35, visits=81020, ticks=244)
 assert '3 passed; 0 failed' in Path('order/rust.log').read_text()
 assert 'Wasm matched the order trace' in Path('order/wasm.log').read_text()
 assert '2/2 passed' in Path('order/control.log').read_text()
+emissions = Path('emission/observed.txt').read_text().splitlines()
+assert emissions == (root/'oracle/emission/observed.txt').read_text().splitlines()
+counts = emissions.pop().split()
+assert counts[0] == 'counts'
+emission_size = Path('emission/emission.bin').stat().st_size
+assert f'Wasm matched {emission_size} emission trace bytes' in Path('emission/wasm.log').read_text()
+emission_edits = [line.split()[1] for line in Path('emission/mutations.log').read_text().splitlines()
+                  if line.startswith('rejected ')]
+assert len(set(emission_edits)) == len(emission_edits) == 14
+reasons = Path('resource_text/observed.txt').read_text().splitlines()
+assert reasons == (root/'oracle/resource_text/observed.txt').read_text().splitlines()
+resource_text_size = Path('resource_text/reasons.bin').stat().st_size
+assert f'Wasm matched {resource_text_size} refusal trace bytes' in Path('resource_text/wasm.log').read_text()
+resource_text_edits = [line.split()[1] for line in Path('resource_text/mutations.log').read_text().splitlines()
+                  if line.startswith('rejected ')]
+assert len(set(resource_text_edits)) == len(resource_text_edits) == 12
+message_trace = Path('diagnostics/message.bin')
+message_size = message_trace.stat().st_size
+assert message_trace.read_bytes() == (root/'oracle/diagnostics/message.bin').read_bytes()
+assert f'Wasm matched {message_size} message trace bytes' in Path('diagnostics/wasm.log').read_text()
+scalar_count = int(re.fullmatch(r'Matched (\d+) Unicode scalars', Path('diagnostics/native.log').read_text().strip())[1])
+assert scalar_count == 0x110000 - 0x800
+message_edits = [line.split()[1] for line in Path('diagnostics/mutations.log').read_text().splitlines()
+                 if line.startswith('rejected ')]
+assert len(set(message_edits)) == len(message_edits) == 14
 order_tests = re.search(r'(\d+)/(\d+) passed', Path('order/tests.log').read_text())
 assert order_tests and order_tests[1] == order_tests[2] == '36'
 order_edits = [line.split()[1] for line in Path('order/mutations.log').read_text().splitlines()
@@ -231,6 +271,23 @@ assert len(set(checkpoint_edits)) == len(checkpoint_edits) == 12
 checkpoint_steps = sum(line.startswith('tick ') for path in Path('checkpoints').glob('trace-*-ordinary.txt')
                        for line in path.read_text().splitlines())
 assert checkpoint_steps == 1959
+saves = list(Path('checkpoints').glob('save-*'))
+save_bytes = sum(p.stat().st_size for p in saves)
+assert len(saves) == 16 and save_bytes == 332591
+for log in ('native', 'wasm'):
+    assert f'matched {len(saves)} saves and {save_bytes} bytes' in Path(f'checkpoints/{log}-save.log').read_text()
+wire_edits = [line.split()[1] for line in Path('checkpoints/wire-mutations.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(wire_edits)) == len(wire_edits) == 12
+reload_hashes = sum(int(p.name.split('-')[1])-int(p.stem.split('-')[3])+1 for p in saves)
+for log in ('native', 'wasm'):
+    assert f'reloaded {len(saves)} saves and matched {reload_hashes} hashes' in Path(f'checkpoints/{log}-load.log').read_text()
+load_edits = [line.split()[1] for line in Path('checkpoints/load-mutations.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(load_edits)) == len(load_edits) == 12
+generated_loads = json.loads(Path('checkpoints/generated.json').read_text())
+assert generated_loads['accepted'] + generated_loads['refused'] >= 1_000_000
+assert min(generated_loads['accepted'], generated_loads['refused']) > 0
 dense = json.loads(Path('dense/counts.json').read_text())
 dense_tests = re.search(r'(\d+)/(\d+) passed', Path('dense/dense-tests.log').read_text())
 assert dense_tests and dense_tests[1] == dense_tests[2] == '16'
@@ -281,6 +338,8 @@ mutations += [f'change_{name}' for name in change_edits]
 mutations += [f'drift_{name}' for name in drift_edits]
 mutations += [f'wide_{name}' for name in wide_edits]
 mutations += [f'entity_{name}' for name in entity_edits]
+mutations += [f'scratch_restore_{name}' for name in history_edits]
+mutations += [f'games_{name}' for name in game_edits]
 mutations += [f'proof_{name}' for name in proof_edits]
 mutations += [f'owned_{name}' for name in owned_edits]
 mutations += [f'directory_{name}' for name in directory_edits]
@@ -290,7 +349,12 @@ mutations += [f'column_{name}' for name in column_edits]
 mutations += [f'map_{name}' for name in map_edits]
 mutations += [f'guard_{name}' for name in guard_edits]
 mutations += [f'cow_{name}' for name in cow_edits]
+mutations += [f'resource_text_{name}' for name in resource_text_edits]
+mutations += [f'emission_{name}' for name in emission_edits]
+mutations += [f'message_{name}' for name in message_edits]
 mutations += [f'order_{name}' for name in order_edits]
+mutations += [f'load_{name}' for name in load_edits]
+mutations += [f'wire_{name}' for name in wire_edits]
 mutations += [f'checkpoints_{name}' for name in checkpoint_edits]
 mutations += [f'readers_{name}' for name in reader_edits]
 mutations += [f'interrupt_{name}' for name in interrupt_edits]
@@ -300,13 +364,21 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'emission/tests', 'resource_text/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
-             'callbacks/tests', 'capabilities/tests', 'difference/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
+             'callbacks/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
     assert passed == total and int(total) > 0, path
     native_tests[path] = int(total)
+generated_rows = json.loads(Path('generated/counts.json').read_text())
+assert len(generated_rows['counts']) == 5 and min(generated_rows['counts']) > 0
+assert sum(generated_rows['counts']) >= 1_000_000
+assert generated_rows['committed'] >= generated_rows['transforms'] == generated_rows['counts'][0]
+bypasses = json.loads(Path('bypass/refused.json').read_text())
+assert bypasses and all(v for v in bypasses.values())
+assert 'gc_world_emission' in bypasses and 'gc_resource_reason' in bypasses
+assert 'gc_scratch_text' in bypasses and 'gc_scratch_probe' in bypasses and 'gc_delivery_loan' in bypasses
 evidence = {
     'crate': 'exact-game-core', 'group': 'world', 'entry': './check.sh',
     'compiler_pin': Path('compiler-pin').read_text().strip(),
@@ -320,6 +392,7 @@ evidence = {
                         'game/core/tests/scratch_boundaries.rs'],
               'scope': 'tick projections, ordered capability search and boundary hooks, typed resource guard admission and release, saved game column lookup before typed staging, listed resource slots, sealed and paged bindings, resource hash source, cache decisions, digest and byte charges, retained identity comparison and presence labels, capture seals, ordered restore writes, first write and detach decisions, stamp publication and delayed release, scratch metadata sizing, epochs, ticket admission and release, clear policy, proof history scheduling, first mismatch, release order and key order',
               'host': 'typed probes and downcasts, hook bodies, RefCell backing, registered typed storage and row decoders, paged hash callbacks, encoding, cache cells, reference counts, pinning, clone, destruction and store clock, typed payloads, opaque type tokens, callback code, counter sink, unwinding and execution of the requested simulation operations',
+              'adapter_bypasses_refused': bypasses,
               'public_replays': {'resources': 6, 'capabilities': 4, 'differences': 1},
               'commands': ['bash ../oracle/adapter/test.sh $out', 'bash oracle/resources/adapter.sh $out',
                            'cargo test --offline --locked -p exact-game-core',
@@ -330,7 +403,7 @@ evidence = {
                            'laser build joined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libjoined.a',
                            'laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm']},
         '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
-              'scope': 'empty bundles, Transform staging, direct edits, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling and comparison, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
+              'scope': 'empty bundles, Transform staging, direct edits, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling, Example and Delay scratch callbacks and their simulation hashes, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
               'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
@@ -343,7 +416,10 @@ evidence = {
               'drift_bodies': drift_rows, 'drift_sha256': digest('drift/drift.bin'),
               'map_snapshots': wide_rows, 'map_traces_sha256': digest('entities/ergonomics.txt'),
               'entities': entities, 'entities_vectors_sha256': digest('entities/entities.bin'),
-              'proof': proof, 'proof_vectors_sha256': digest('proof.bin'),
+              'proof': proof, 'computed_scratch_hashes': sum(proof[k] for k in ('kept', 'loaded', 'opened')),
+              'proof_vectors_sha256': digest('proof.bin'),
+              'scratch_restore': {'save_bytes': history_bytes, 'hashes': len(history_rows)*3,
+                                  'sha256': digest('scratch_restore/example.bin')},
               'owned': owned, 'owned_vectors_sha256': digest('owned/owned.bin'),
               'directory': directory, 'directory_vectors_sha256': digest('directory.bin'),
               'writes': writes, 'write_vectors_sha256': digest('writes.bin'),
@@ -356,6 +432,9 @@ evidence = {
               'order': order, 'order_vectors_sha256': digest('order/trace.bin'),
               'dense': dense, 'dense_sha256': digest('dense/dense.txt'),
               'dense_mutations_wasm': len(dense_edits),
+              'dense_reloads': {'resumed_hashes': reload_hashes, 'files': len(saves),
+                                'mutations_wasm': len(load_edits), 'generated': generated_loads},
+              'dense_saves': {'files': len(saves), 'bytes': save_bytes, 'mutations_wasm': len(wire_edits)},
               'dense_checkpoints': {'steps': checkpoint_steps, 'mutations_wasm': len(checkpoint_edits),
                                     'cases': Path('checkpoints/cases.txt').read_text().splitlines()},
               'dense_readers': {'layouts': [1, 12, 513, 1600], 'three_arm': [1, 12], 'frames': 160,
@@ -364,17 +443,24 @@ evidence = {
                                   'panic_sha256': digest('interrupt/panic.txt'), 'mutations_wasm': len(interrupt_edits)},
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
               'scratch_rust': {'passed': 10, 'ignored': 1},
+              'resource_refusals': len(reasons), 'resource_refusals_sha256': digest('resource_text/reasons.bin'),
+              'emission_requests': {'operations': len(emissions), 'messages': int(counts[1]),
+                                    'cues': int(counts[2]), 'mutations': len(emission_edits)},
+              'scratch_diagnostics': {'scalars': scalar_count, 'trace_bytes': message_size,
+                                      'mutations': len(message_edits)},
+              'scratch_type_requests': sum(t['events'].get('take', 0) for t in loans.values()),
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
+              'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
               'native_tests': sum(native_tests.values()), 'native_tests_by_suite': native_tests,
               'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
-              'commands': ['bash oracle/record.sh $out', 'bash oracle/dense/check.sh $out', 'bash oracle/interrupt/check.sh $out', 'bash oracle/readers/check.sh $out', 'bash oracle/checkpoints/check.sh $out',
+              'commands': ['bash oracle/record.sh $out', 'bash oracle/generated/check.sh $out', 'bash oracle/dense/check.sh $out', 'bash oracle/interrupt/check.sh $out', 'bash oracle/readers/check.sh $out', 'bash oracle/checkpoints/check.sh $out',
                            'bash oracle/callbacks/record.sh $out', 'python3 oracle/callbacks/vectors.py',
                            'laser test callback_tests.lsrk --target=native64',
                            'laser build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm',
@@ -399,7 +485,9 @@ evidence = {
                            'node oracle/ergonomics/wasm.mjs', 'python3 oracle/ergonomics/mutate.py',
                            'bash oracle/proof/check.sh $out', 'laser test proof_test.lsrk --target=native64',
                            'laser build proof_driver.lsrk --lean --release --target=wasm32 -o proof.wasm',
-                           'python3 oracle/mutate.py proof',
+                           'python3 oracle/mutate.py proof', 'laser test games_test.lsrk --target=native64',
+                           'laser build games_driver.lsrk --lean --release --target=wasm32 -o games.wasm',
+                           'python3 oracle/mutate.py games', 'bash oracle/scratch_restore/check.sh $out',
                            'bash oracle/transform/check.sh $out', 'laser test transform_tests.lsrk --target=native64',
                            'laser build transform_driver.lsrk --lean --release --target=wasm32 -o transform.wasm',
                            'node oracle/transform/wasm.mjs', 'python3 oracle/mutate.py transform',
@@ -426,7 +514,7 @@ evidence = {
                            'laser build restore_driver.lsrk --lean --release --target=wasm32 -o restore.wasm',
                            'python3 oracle/mutate.py restore', 'bash oracle/hash/check.sh $out', 'laser test hash_test.lsrk --target=native64',
                            'laser build hash_driver.lsrk --lean --release --target=wasm32 -o hash.wasm',
-                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
+                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'bash oracle/diagnostics/check.sh $out', 'bash oracle/emission/check.sh $out', 'bash oracle/resource_text/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
                            'node oracle/order/wasm.mjs', 'python3 oracle/order/mutate.py',
                            'bash oracle/cow/check.sh $out', 'laser test tests.lsrk --target=native64 (cow)',
                            './native', 'node oracle/cow/wasm.mjs', 'python3 oracle/cow/mutate.py',

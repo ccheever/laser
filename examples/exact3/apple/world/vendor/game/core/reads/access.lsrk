@@ -1,0 +1,42 @@
+// Access sequencing is part of the read contract. The provider owns a
+// guard's lifetime and may refuse before returning it. Query shape checks
+// happen in store, which calls the observer as each term is acquired.
+const GC_READ_PLAIN: u32=0
+const GC_READ_PRIOR: u32=1
+const GC_READ_ON_SUCCESS: u32=2
+const GC_READ_BIND: u32=3
+
+@export_abi
+pub fn gc_read_access(op: u32, recording: bool) -> u32:
+	if op>17: return GC_READ_FULL
+	if not recording: return GC_READ_PLAIN
+	if op==3: return GC_READ_BIND
+	if op==4: return GC_READ_ON_SUCCESS
+	return GC_READ_PRIOR
+
+@export_abi
+pub fn gc_read_query(recording: bool) -> bool:
+	return gc_read_access(op: 3, recording:)==GC_READ_BIND
+
+// The ABI carries mixed clock, slot and entity words. Check only fields
+// narrowed by the selected operation. Raw Look keys, deadlines, revision
+// numbers and diagnostic usize column payloads retain all 64 bits.
+fn gc_read_fits(op: u32, x, y, z: u64) -> bool:
+	let last: u64=4294967295
+	if op>17: return false
+	if op==16:
+		if x>=11: return false
+		if x==0: return z<=last
+		if x==4 or x==6: return y<=last
+		return true
+	if op<=2 or op==17 or op==15: return x<=last and y<=last and z<=last
+	if op==3 or op==4 or op==7 or (op>=11 and op<=14): return x<=last
+	return true
+
+// Resolve the result of a mandatory row loan. No registration or borrow
+// failure can reach this step. The provider reports those during get.
+@export_abi
+pub fn gc_read_required(present, alive: bool) -> u32:
+	if present: return 0
+	if alive: return 1
+	return 2

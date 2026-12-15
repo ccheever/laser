@@ -1,0 +1,59 @@
+const AW_RECORD: u64=65536
+const AW_ANCHORS: u64=128
+
+@export_abi
+pub fn aw_safe(x: f32) -> f32:
+	if gh_finite(x) and x>0.0: return x
+	return 0.0
+
+fn aw_points(px: u32, scale: f32) -> f32:
+	var n=px
+	if n==0: n=1
+	if n>8192: n=8192
+	return f64_to_f32(u32_to_f64(n))/scale
+
+@export_abi
+pub fn aw_view(width, height: u32, scale, top, right, bottom, left: f32) -> GhView:
+	var s=scale
+	if not gh_finite(s) or s<=0.0: s=1.0
+	return GhView(x: aw_points(px: width, scale: s), y: aw_points(px: height, scale: s), scale: s, top: aw_safe(top), right: aw_safe(right), bottom: aw_safe(bottom), left: aw_safe(left))
+
+@export_abi
+pub fn aw_layer(facts: GhView) -> GhPixels:
+	return gh_pixels(facts)
+
+@export_abi
+pub fn aw_wants(ready, bound, ended: bool) -> bool:
+	return ready and bound and not ended
+
+@export_abi
+pub fn aw_button(button: u8) -> bool:
+	return button<=16
+
+@export_abi
+pub fn aw_axis(axis: u8, value: f32) -> bool:
+	return axis<=5 and gh_finite(value)
+
+@export_abi
+pub fn aw_fits(size, capacity: u64) -> bool:
+	return size<=capacity and size<=AW_RECORD
+
+@export_abi
+pub fn aw_pause(visible_message, value: bool) -> bool:
+	if visible_message: return not value
+	return value
+
+@export_abi
+pub fn aw_open(name: Slice[u8]) -> bool:
+	facets fuel
+	if not gh_utf8(s: name): return false
+	return aw_skip(s: name, start: 0)<name.len
+
+fn aw_skip(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var n=start
+	while n<s.len:
+		let word=base_scalar(s:, at: n)
+		if not base_whitespace(as_u32(word)): break
+		n=as_u32(word>>32)
+	return n

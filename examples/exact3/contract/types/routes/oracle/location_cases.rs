@@ -68,6 +68,7 @@ fn location_cases() {
     for part in [
         "/",
         "/p/hello",
+        "/different/hello",
         "/p/",
         "/p/hi/extra",
         "/p/s p",

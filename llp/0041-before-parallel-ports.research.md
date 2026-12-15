@@ -550,3 +550,149 @@ forwarding, explicit writeback and borrowed slice updates. The same
 21 assembled Exact3 inputs used for loop comparisons plus route and
 device passed check with no diagnostics. No field projection syntax
 or writeback ordering has been added.
+
+## Wasm storage
+
+[observed] [Request 09](https://github.com/ccheever/laser/blob/ff3c572c6e5741613aaaebf9c3cf221f6aa1b16e/examples/exact3/feedback/COMPILER-REQUESTS.md)
+blocks 17 lanes. The [storage trial](0041.006-wasm-container-storage.rfc.md)
+keeps the K owners inside the instance and lets hosts reserve their
+own pages. The two reported programs now run without imports. All six
+plan/table checks including the original 32-byte rollback pass in Node.
+The trial retains Rust for production.
+
+## Scalar operators
+
+[observed] On 9a3ef77 the K expression let n:u32=-1 yielded
+4294967295 in both native arms. Pilot reported overflow. A dynamic
+unsigned negation had no check site. Mixed float widths, numeric
+operators on booleans and a u64 counted-loop limit also passed check.
+
+[observed] The [expression checker](../crates/laser-ir/src/elaborate_expr.rs)
+now diagnoses negative unsigned literals and unsupported scalar
+combinations. For a computed unsigned value it lowers negation to
+checked subtraction from zero. This reuses the subtraction proof,
+status and trace in bodies and predicates. A counted loop requires
+two u32 bounds. The [tests](../crates/laser-cli/tests/outcomes/operators.rs)
+cover u8, u32, u64, a proved zero guard, the reversed guard, native
+and Wasm overflow and preservation of the result on error. All 23
+assembled Exact3 inputs from the edit check still pass.
+
+## Pilot test costs
+
+[observed] [Request 13](https://github.com/ccheever/laser/blob/ff3c572c6e5741613aaaebf9c3cf221f6aa1b16e/examples/exact3/feedback/COMPILER-REQUESTS.md)
+reports twelve lanes splitting tests or reducing Pilot coverage. The
+[test command](../crates/laser-cli/src/main.rs) now accepts
+--pilot-fuel N or --pilot-fuel=N. Each case receives that many steps.
+The default remains 5,000,000. JSON includes pilot_fuel and the number
+of cases with fuel_exhausted. Native arms and proof checks are unchanged.
+
+[observed] [Slice views](../crates/laser-pilot/src/slice_views.rs)
+hold a range in a shared buffer. They detach before writes. Direct
+stores propagate a single element along the existing mutable alias
+chain. An edit call can write any part of its view. The caller-facing
+Pilot API still takes and returns owned values. The interpreter's new
+Val::View variant needs a case in exhaustive Rust matches on Val.
+
+[observed] For local calls the [interpreter](../crates/laser-pilot/src/eval_builtins.rs)
+lends a whole container or edited slice to a nested frame after all
+argument expressions have run. The caller waits. A repeated argument
+gets a separate value. The interpreter restores the loan after checking
+postconditions. It never lends caller-owned inputs at the outermost
+entry. An ensures failure previously wrote edit parameters back before
+reporting a trap. The interpreter now withholds those edits as for
+other traps. A host calling native code must still discard its job
+on a checked error. No native rollback guarantee follows from this.
+
+[observed] The reported 2 MiB array and 2,048 calls passed in all
+three arms in 0.81 seconds versus 46.05 before. Peak RSS fell from
+173 MB to 73 MB. The 33,554,432 increment case exhausts the default
+and passes with --pilot-fuel 40000000. The Rust-derived game/spatial
+replay from [the Wasm trial](0041.006-wasm-container-storage.rfc.md)
+passed its two groups of 76 and 75 tests including the graph case
+in both. Wall times were 58 and 29 seconds versus 334 and 381.
+Peak RSS on the new runs was 280 and 273 MB. These are individual
+three-arm runs under varying host load. They include compiler and
+native costs. They measure test turnaround only. Regression coverage
+includes [fuel limits and aliases](../crates/laser-cli/tests/outcomes/pilot.rs),
+a pointer identity check, postcondition refusal and traced edits.
+
+## Record slice input
+
+[observed] The [nested row trial](0040.002.000-nested-row-slices.rfc.md)
+implements the record slice part of request 18. K now accepts both
+ordinary read parameters and initialized edit parameters on nested
+numeric records. The other parts of request 18 concern fixed arrays
+and larger scratch. The layout measurement matched Rust, while small
+edits regressed. Keep the trial experimental.
+
+## Operand order
+
+[observed] Testing [arena byte loans](0041.007-arena-byte-loans.rfc.md)
+exposed an independent lowering error. With an empty arena, the call
+before(a.len, a.push(1)) passed 1 as the first argument on both native
+builds and Pilot. The [left-to-right evaluation rule](0001.002-fire-language.spec.md#15-determinism)
+requires 0. A later operand contributed statements to the enclosing
+block before a deferred read of the earlier operand.
+
+[observed] [K lowering](../crates/laser-ir/src/sequence.rs) now binds
+affected earlier copy values before such statements. Keep actual
+places for moves and edits. Cover calls, constructors, eager binary
+operators, indices and fill counts. A checked arithmetic expression
+can also trap before the later operand. The short-circuit path stays
+separate. [Tests](../crates/laser-cli/tests/outcomes/loans.rs) check
+the source answers on native, Pilot and Wasm. Agreement between these
+backends alone could not detect this bug.
+
+[observed] In the first workspace run, saving the checked index at+2
+before a load in [fragment_batch](../examples/fragment_batch.lsrk)
+cost a proof. The verifier omitted the temporary and Lean approved
+68/69 sites. Allocate temporary integer bindings only from remaining
+slots after lengths, named locals, results, fields and loop ends.
+The original test again proves 69/69 and rejects the shortened rows
+and weakened guard. No change to the 32-slot limit or Lean rules.
+
+## Feedback on filenames and test output
+
+[observed] On 2cd94a8, request 33 at port/exact3 dafe3507f still
+failed in Clang before comparing the byte constant. Request 43
+reported a failing count with no name or per-arm results. While
+exercising the driver I found its fallback allocated u32 for
+both i64 and u8 and it formatted u64 as signed. The
+[CLI regression](../crates/laser-cli/tests/outcomes/reports.rs)
+uses both widths, full u64 maximum, a false test, a constant
+needle and four filenames including a dash and a leading digit.
+
+[inferred] Keep the raw filename for display and file output.
+In generated C separate escaped header guards and byte constants
+from the conventional names. Encode invalid components as hex
+bytes after a distinct marker. Use the same mapping for consumers.
+Existing named-module restrictions on experimental routes still
+apply. Use the actual integer representation in the test caller
+and prototype. Reject unsupported test result types. Report failed
+test names and all three answers, including process success, in
+a failures list alongside the existing counts. Keep the human
+diagnostic. A passing result still requires a true bool or zero
+integer and agreement of the three arms.
+
+## Missing fields and literal lengths
+
+[observed] During the local array negative controls I found that
+on 2cd94a8 a function returning n.missing with n of type u32
+passes check and build --release --lean. Both native test arms
+compare the result equal to zero. Pilot reports an unsupported
+operand. In a second case the generated C compares zero with
+three for b"abc".len == 3. The [field branch](../crates/laser-ir/src/elaborate_expr.rs)
+could return a recovery hole with the expected type, with no
+diagnostic. A length from a byte literal lacked a lowering case.
+Integer casts from a slice also passed the front end.
+
+[inferred] Reject unknown fields in K even in unobserved bindings,
+entry guards and postconditions. Require any K expression recovered
+as a hole to be accompanied by a compilation error. Compute byte
+literal length from decoded bytes, including interior zeros. Permit
+the integer inputs and ordinary boolean conversions that both
+execution paths implement. Reject aggregate, floating and boolean
+sign-extension operands to these integer operations. Leave dedicated
+float conversions unchanged. The [regression](../crates/laser-cli/tests/outcomes/operators.rs)
+exercises all test arms, native and Wasm builds, warm invalidation
+and re-entry after a failed build.

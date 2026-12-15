@@ -1,0 +1,243 @@
+# Static web study
+
+## Shadow CSS
+
+The first slice owns shadow_css, including the case where html,body
+introduces a colon that completes a media prefix. A single byte scan can
+implement the three ordered replacements by leaving the terminal colon
+for the next iteration. The input from the embedded-history assertion in
+multi_window_1212 plus boundary and seeded inputs produced 31 byte vectors.
+The exact-capacity and one-byte-short checks passed in all three arms
+and Wasm. Changing the selector to :root failed the replay.
+
+The Rust oracle links the pinned release rlib unmodified. Its first link
+reported E0463 because the search path held rlibs alone. Cargo's artifact
+list also needs the proc-macro library directories. No Rust code generates
+K output at build time. The K implementation uses base snapshot 006
+validation. History, light CSS and publication remain in Rust at this step.
+Caller storage is borrowed for one operation. Negative results discard
+the private prefix. No heap-backed state or host operation is required.
+This initial slice had no measurements. Writer samples follow below.
+
+## Embed defaults, scripts and light scope
+
+The entry imports two plain records by name from the single types file.
+Both targets build the eight-module graph without a source join. This
+removes the need for local mirrors of options or a joined production
+writer. The Rust boundary takes scalar tags and borrowed bytes. K chooses
+the output loan and the JSON insertion point, quotes the URL with base 006,
+selects history and returns the length to publish. The Rust adapter lends
+that storage, checks the length and moves the prefix into a String.
+The first adapter prototype only covers one u32 loan per argument/result.
+No other crate implementation, stand-in or platform operation is used by
+these functions. The templates are committed K constants from the pin.
+
+The expanded check replays 91 vectors and three K-only checks, including
+the default mismatch between standalone and embedded publication. It
+compares 1,065,159 valid inputs per writer and validates rejection on
+134,841 malformed byte strings, with the initial seed 0x121200234ac0.
+All five independently bypassed Rust adapter entries and twelve targeted
+K faults failed differential comparison. See evidence.json for the exact
+arms, proof sites and Wasm counts. Checks in the mutation loop use a
+scratch join of the five necessary base definitions and two imported
+descriptors. The full graph is checked separately.
+
+The first benchmark XOR-reduced repeated results to zero, which made it
+a poor control. The revised workload hashes every byte with FNV-1a,
+compares each result outside the timed interval and requires a nonzero
+matching checksum. See baseline.json at commit 53a458b90 for the initial pairs. On the
+shared machine the order reversed across pairs. Median elapsed time per
+92,160 calls was 87.92 ms with K and 83.08 ms with Rust. Largest returned
+String capacity was 2,039 and 3,690 bytes respectively. Process peak RSS
+was identical at 18,087,936 bytes. That gauge includes startup and can be
+dominated by the process launcher. Result capacities exclude intermediate
+allocations. No claim about total live heap or performance parity follows.
+
+## Whole strings and loans
+
+A Rust str can exceed the range of a portable Slice. A single output can
+also exceed that range even if the input fits. The first prototype missed
+both. The new path uses u64 remaining bytes and bounded K-issued loans.
+A nonfinal window keeps 32 bytes of lookahead. The longest combined match
+is `@media (min-widthhtml,body` at 26 bytes, so inspecting the preceding
+25 start positions suffices. The scanner rolls back before a matching
+token or UTF-8 continuation. The same small writers emit each fragment.
+K chooses the offsets that remove duplicate framing, quotes and delimiters.
+The final byte string is published once. The input, output and progress
+loans are disjoint. No pointer persists between loans.
+
+The two embed sources are joined to share private helpers and constants.
+types.lsrk and the unedited base files remain separate. The 530 long
+comparisons cover both sides of 65,536 bytes, more than two loans and
+every split of the overlapping replacement patterns, escaped controls and
+a four-byte character. The u64 offer test reaches 2^32. No multi-gigabyte
+allocation was exercised. The differential generator checks malformed
+bytes using Rust UTF-8 admission. Rust str itself cannot carry malformed
+input. The serialization fallback in the Rust JS emitter is unreachable
+for str written into a growable String.
+
+## Inputs and comparison
+
+The original five tests calling these writers passed with 18 observed
+entries. Three distinct indirectly produced stylesheet and hash pairs
+added six byte vectors to the original 91. Only two of the seven cases
+in multi_window_1212 call this owner. The other five need publication,
+routing, authentication or layout work. A green Rust result alone cannot
+earn this file a replay row. The harness changes only the module binding
+and link instructions in a scratch copy. It records the arguments after
+successful direct writes and compares them with the committed inputs.
+
+An exploratory check stopped at the control-count assertion when an
+additional refusal test was added between the two builds (105 versus
+106 tests). The full and reduced graphs now share the same in-memory
+snapshot of the generated calls. The first mutation pass also found
+private errors whose caller mapped different values to the same status.
+Direct tests now check the failing helper itself. The split test covers
+a run of continuation bytes back to offset zero.
+
+## Updated benchmark
+
+The expanded batch has 96 writes, repeated 1,024 times per sample. On this
+shared host the median over nine alternating pairs was 186.08 ms for K
+and 152.75 ms for Rust. The K median was about 22 percent higher. The
+peak RSS reading was 19,660,800 bytes in both arms. Largest returned
+capacity was 2,039 bytes for K and 3,690 for Rust. Capacities across one
+batch summed to 34,215 and 60,184 bytes. These sums count sequential
+results, so they do not measure simultaneous heap usage. The new samples
+include the extra calls at the loan boundary and the harvested styles.
+The earlier timings used a different batch.
+
+The latest differential run passed 106 checks on each of native-o3,
+native-asan-ubsan and Pilot. The Wasm probe made 189 export calls. The
+full graph had 529 approved and 400 residual Lean sites on each target.
+The module alone had 60 approved and 36 residual sites. All 16 targeted
+K mutations and all five independently bypassed adapter entries were
+refused. These results cover the two embed source files. They give no
+evidence of K ownership for another group.
+
+## Interface and timing controls
+
+[Interface checks](interfaces.json) instantiate 111 records with 527
+fields in a caller, send them to a sibling and check the returned fields.
+Each type has one declaration in types.lsrk. All 111 checks passed in
+each test arm and in Wasm. The first Wasm probe wrote its return byte
+at __heap_base without requesting space. With no static data that was
+exactly the end of the first page, causing `RuntimeError: memory access
+out of bounds`. Growing memory for the return slot fixed the probe.
+This exercise covers record transport only. Each consumer still needs
+its own validation of handles, states, generations and flags.
+
+The median paired K/Rust ratio was 1.31. The second-smallest and
+second-largest ratios were 0.75 and 1.62. This order-statistic interval
+would have 96 percent coverage for the median of independent continuous
+samples. Shared machine loads can correlate neighboring observations.
+Nine further pairs ran the same Rust arm twice as a control. The ratio
+of second to first time ranged from 0.68 to 1.86. [Raw pairs](baseline.json)
+show substantial variation. Keep shipping Rust. This measures the writers
+and adapter, with no integrated site timing or peak allocation breakdown.
+
+## Original Rust controls
+
+[Stock output](oracle/failures/stock.txt) records ten selected controls.
+Run with CARGO_PROFILE_TEST_DEBUG=0, CARGO_NET_OFFLINE=true,
+RUST_TEST_THREADS=2 and canonical CARGO_TARGET_DIR and TMPDIR under scratch.
+On this Linux lane the command was
+
+```bash
+python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast \
+  --manifest-path "$RUST_TREE/Cargo.toml" -p exact-static-web --lib \
+  --test authored_data --test delivery-cold-scroll --test browser_fixture \
+  --test multi_window_1212 --test route_conformance --test feed \
+  --test llp1184_regressions -- --exact \
+  app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases \
+  world::bundle::tests::listed_game_files_share_an_address_and_remain_inside_the_bundle \
+  snapshot_constant_data_preserves_delivery cold_scroll_publications counter_closure_ratchet \
+  embedded_memory_and_hash_history_adapters_and_shadow_css_isolate_host_page \
+  first_class_embed_build_emits_isolated_es_module_without_host_leaks_1212_002 \
+  web_emitted_routing_matches_rust_oracles_and_refuses_seeded_drifts \
+  feed_closure_and_handwritten_bytes r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
+```
+
+Four passed, including all three selected controls using embed output and
+the real-directory test. The missing esbuild binary, delivered-byte digest,
+counter size, cold scroll anchor, feed size and style trace failures all
+reproduced on the original code. This comparison concerns those six
+specific failures only.
+
+## Exhaustive mutation audit
+
+kmutate with seed 1212 tried all 405 offered changes. The main writer
+refused [217 of 238](oracle/kmutate/route_embed.tsv) and the loan code
+refused [163 of 167](oracle/kmutate/windows.tsv). There were no timeouts.
+[The remaining 25](mutation-survivors.tsv) have a reason per edit. Of
+these, 21 are in the main writer, including impossible zero-length
+prefixes and equivalent clamp arms. In the window path, two edits change
+only the choice of branch at equality, one accepts a tag that immediately
+fails the inner check with the same error, and one changes a starting
+value overwritten in every arm. The earlier sweep missed two rollback
+edits before the all-continuations test was added.
+
+Each exhaustive trial builds a reduced Wasm module from the changed
+implementation and unchanged imported definitions, compares the frozen
+vectors and calls the nine private tests. A build refusal or trap also
+rejects an edit. The driver requires the unchanged copy to pass and the
+survivor multiset to equal the reviewed file. Separately, each targeted
+change must compile and yield a failing `laser test` result. An independent
+`./check.sh k` run from a fresh output directory with RUST_TREE unset
+passed all 106 cases, the targeted faults and the Wasm replay.
+
+## Whole-package integration
+
+The full command used an isolated copy of the reference. It substituted
+one module declaration and added build-script link instructions, keeping
+every libtest case unchanged. The separate adapter links the static K
+library. The first exploratory run used a symlinked scratch path and
+excluded three direct TCP cases. A Bun test started an indirect loopback
+fixture. That run was stopped. The recorded full run uses canonical
+paths and a Linux wrapper that denies IPv4 and IPv6 socket creation.
+This allows every test to run under the offline lane rule. Network
+tests see EPERM. A preliminary browser run also reported a missing
+playwright-core module. The lane cannot install it or the pinned
+TypeScript tools. The Node fixture's fixed temporary prefix is mapped
+to TMPDIR. No assertions, expectations or error paths are replaced.
+
+| Package | Passed | Failed | Ignored | Output |
+|---|---:|---:|---:|---|
+| exact-static-web | 1,033 | 50 | 250 | [Failures](oracle/failures/exact-static-web.txt) |
+| exact-web-routes-check | 85 | 6 | 21 | [Failures](oracle/failures/exact-web-routes-check.txt) |
+
+The web documentation target also failed to compile in that invocation.
+rustdoc could not find seven crates (E0463). An isolated [rerun](oracle/failures/doc-retry.txt)
+after Cargo rebuilt exact-engine-slice passed the one compile-fail test.
+This retry is separate from the totals above. The first results parser
+expected integration binaries under tests/. The dependent's check.rs is
+at the package root. The current parser recognizes both layouts and
+uses the last summary for each Cargo target, avoiding nested Bun fixtures.
+The table and evidence were regenerated from both original Cargo logs.
+
+All five tests that actually invoked a writer passed. Each of the 18
+observed calls had an input in the harvested vectors. There was no
+writer call from the dependent. Its tests link the new module via the
+web crate and still exercise unported Rust paths. The lead suite passed
+all seven tests, including its two uses of the writer. This leaves the
+source at rung 2 and its test at rung 0. No row is claimed at rung 3.
+
+## Comparison of all failed cases
+
+The [control run](stock.json) copied the original Rust workspace into
+another scratch tree with no adapter or link changes. It selected exactly
+the failed cases from the two Cargo logs and applied the same socket and
+temporary-directory settings. [All 50 web cases](oracle/failures/stock-exact-static-web.txt)
+and [all six routes cases](oracle/failures/stock-exact-web-routes-check.txt)
+failed there too. Each failed at the same Rust source location. This
+comparison checks names and panic locations. It does not assert identical
+diagnostic text, timings, file names or temporary paths.
+
+The failures include unavailable pinned esbuild, unavailable loopback
+sockets, stale content digests and size limits, changed fixture anchors,
+missing route records and retired source syntax. The six routes cases
+cover two missing-record checks, split bytes, a keyboard seed, a reference
+server and a script cost limit. The complete integration command still
+returns failure. No recorded expectation was updated. The coordinator
+needs the other 43 groups and passing integration before treating the
+whole crate as ported.

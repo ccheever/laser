@@ -5,6 +5,8 @@ fn gs_run_hash(words, own: Slice[u64], split, primary: bool) -> u64:
 	while at<end:
 		let run=gs_dense_next(words:, start: at)
 		if run.count==0: break
+		if run.first<at or run.first>=end: return 18446744073709551615
+		if run.count>end-run.first: return 18446744073709551615
 		at=run.first
 		let last=at+run.count
 		while at<last:
@@ -15,7 +17,7 @@ fn gs_run_hash(words, own: Slice[u64], split, primary: bool) -> u64:
 				let piece=gs_dense_piece(own:, start: at, count: n)
 				n=piece.count
 				source=as_u64(piece.first)
-			if n==0: return 18446744073709551615
+			if n==0 or n>last-at: return 18446744073709551615
 			let code=(as_u64(at)<<11)|(as_u64(n)<<1)|source
 			hash=(hash*%1048583)+%code
 			at+=n

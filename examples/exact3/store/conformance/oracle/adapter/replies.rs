@@ -94,7 +94,20 @@ impl Wire for VisitorReads {
     }
 }
 fn same<T: Wire>(a: &T, b: &T) -> bool {
-    sc_k::sc_reply(true, true, &a.packet(), &b.packet()).unwrap() == 0
+    let (a, b) = (a.packet(), b.packet());
+    let mut pos = 0usize;
+    loop {
+        let end = pos + (a.len().max(b.len()) - pos).min(u32::MAX as usize);
+        let x = &a[pos..end.min(a.len())];
+        let y = &b[pos..end.min(b.len())];
+        if sc_k::sc_reply(true, true, x, y).unwrap() != 0 {
+            return false;
+        }
+        if end == a.len().max(b.len()) {
+            return true;
+        }
+        pos = end;
+    }
 }
 
 struct Check {
@@ -126,9 +139,12 @@ impl Check {
             return Ok(());
         }
         let mut dst = vec![0; 1060];
+        // The extra scalar preserves the truncation signal at byte 512.
+        let expected = format!("{expected:?}");
+        let found = format!("{found:?}");
         let n = sc_k::sc_difference(
-            format!("{expected:?}").as_bytes(),
-            format!("{found:?}").as_bytes(),
+            &expected.as_bytes()[..expected.floor_char_boundary(516)],
+            &found.as_bytes()[..found.floor_char_boundary(516)],
             &mut dst,
         )
         .unwrap();
@@ -312,10 +328,13 @@ fn refusal_fields(error: &Refusal) -> (u32, u64, u64, &str) {
 }
 fn refusal_text(error: &Refusal) -> String {
     let (tag, a, b, text) = refusal_fields(error);
-    let mut dst = vec![0; text.len() + 128];
-    let n = sc_k::sc_refusal(tag, a, b, text.as_bytes(), &mut dst).unwrap();
-    dst.truncate(n as usize);
-    String::from_utf8(dst).unwrap()
+    // Only the three free-form reasons carry text, always as the suffix.
+    let (reason, tail) = text.split_at(text.floor_char_boundary(65536));
+    let mut dst = vec![0; 128 + reason.len()];
+    let n = sc_k::sc_refusal(tag, a, b, reason.as_bytes(), &mut dst).unwrap();
+    let mut message = String::from_utf8(dst[..n as usize].to_vec()).unwrap();
+    message.push_str(tail);
+    message
 }
 fn owed_text(count: u64) -> String {
     let mut dst = [0; 64];

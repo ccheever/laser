@@ -533,3 +533,81 @@ pull and number bytes. That writer has the refresh request. The
 published audit spreadsheet associates those files with earlier
 versions that had identical contents. The local check compares newest
 first. See LEAD-NOTES.md for the request to repeat that group's check.
+
+The separate 005 origin workload with seed 1245 passed both ignored
+tests. The additional spelling probe passed. See the trace markers
+in join_bindings, including both token selection and binding publication
+from the default suites. This gives 208 lower and 179 origin passes
+for the adapter slices. The 006 rebuild approved 10,302 of 17,486
+sites on 190 inputs. Its aggregate check is a separate run.
+
+The styles bridge requests BaselineShift admission from the generated
+kernel StyleProps::set_dynamic. This external dynamic assignment is
+still Rust. The K side owns vertical-align parsing, both diagnostics
+and expression choices. See styles/research.md.
+
+The 191-input vertical alignment build approved 10,335 of 17,524
+sites. The class defaults probe extends the K side to comparing
+unwritten rows and deciding when two arms need longhand projection.
+The [style notes](styles/research.md) describe the remaining services.
+
+The 192-input release verified 10,366 of 17,571 sites on 006.
+The lower adapter passed 205 default cases and reached both class
+operations. The lower trace must now contain both markers. The
+corresponding 006 tag group passed its full standalone driver.
+
+## Positioning and conditional classes on base 006
+
+The f871cbfb9 aggregate built 193 inputs. Lean approved 10,562 of
+17,844 sites. The adapter passed 208 lower and 179 origin cases,
+including five normally ignored cases, plus the separate spelling
+probe. The subsequent 195-input build passed 205 default lower tests
+and its trace now includes class_absolute, class_find and class_select.
+Require those calls in the stock lower suite. A direct longhand
+projection is still covered by differential cases only. See the
+[style study](styles/research.md) for what the projection retains
+in Rust and which checkpoints have complete mutation runs.
+
+The 195-input selection checkpoint also passed 177 default origin
+tests. Both suites reached class_find and class_absolute. The
+dependent did not call class_select. The style suite at this
+checkpoint passed 1,231 cases on all three engines and 1,231 on
+Wasm against 18,876 Rust answers. The next 196-input build with
+paired class rows approved 10,654 of 17,961 sites. The calls to
+class_pairs still need integration evidence on that revision.
+
+The 197-input aggregate passed 205 default lower tests with both
+class_pairs and class_merge in the call trace. The default origin
+run passed 177 tests. The 198-input library built with 10,730 of
+18,049 sites approved after adding declaration validation. Current
+evidence for the newest helpers remains separate from the stock
+tests.
+
+The first mutation run for merging paired values exposed a hole in
+the fixture. Removing either side's metric flag passed every case.
+All 1,694 comparisons used false for both flags because the apparent
+metric name was unknown to this kernel. Keep these cases and add
+confirmed names and nested metric values to each arm independently.
+
+All five adapter workloads on the class_merge library finished. The
+205 lower tests, three ignored lower tests, 177 origin tests, two
+ignored origin tests and spelling probe passed. The declaration
+checkpoint passed 1,421 native three-arm and 1,421 portable cases
+over 21,872 Rust answers. On f871cbfb9 the aggregate also passed
+the tags and locales drivers. The latter exercised 145 native and
+145 portable cases, 30,168 ICU comparisons and 19 adapter omissions.
+
+The class covering build joined 200 inputs. Lean approved 10,761
+of 18,089 sites. The default lower and origin suites exercised
+class_index. The lower suite also reached class_check and class_publish.
+Require these markers on subsequent builds. The covering rule has
+isolated evidence in styles, including seven rejected mutations.
+The new metric cases caught both original omissions of the metric guard.
+
+The 200-input adapter passed all three operand limit cases, both
+ignored origin model tests with seed 1245 and the spelling probe.
+The f871cbfb9 aggregate then passed termination with 101 three-arm
+tests and 1,858 Wasm sites. Its Rust overlay passed 205 lower tests,
+three ignored lower cases, 177 origin tests, 110 CLI library tests,
+12 termination tests and one extra service test. The next 201-input
+build, with decoration paint, approved 10,794 of 18,122 sites.

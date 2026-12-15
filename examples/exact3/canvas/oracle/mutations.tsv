@@ -33,7 +33,7 @@ zero-image	the image is zero-sized	the image is ready
 units	4.0/3.0	3.0/4.0
 family	if quoted: return 0	if quoted: return 1
 bold	b"bold "	b"BOLD "
-font-size	k< -6 or k>20	k< -6 or k>0
+font-size	let result=num_js(edit dst:,bits: f64_to_bits(size))	let result=num_js(edit dst:,bits: f64_to_bits(0.0))
 sweep-angles	e=s-canvas_TAU	e=s+canvas_TAU
 tangent	4.0/3.0*base_m_tan	2.0/3.0*base_m_tan
 collinear	1.0/4096.0*l1*l2	0.0*l1*l2
@@ -86,3 +86,4 @@ image-resume	next[0]=used	next[0]=0
 seal	as_u64(operands)*8+8>canvas_SEAL_BYTES	as_u64(operands)*8+8>=canvas_SEAL_BYTES
 pattern	b"repeat-x")==0: return 1	b"repeat-x")==0: return 2
 gradient	if a[5]<0.0: return 3	if a[5]<0.0: return 2
+c_wrap	return as_u64(id)+1	return as_u64(as_u32(as_u64(id)+1))

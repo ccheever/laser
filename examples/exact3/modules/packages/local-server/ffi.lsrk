@@ -27,3 +27,27 @@ pub fn ls_status(bind, ok, refused: bool) -> i32:
 pub fn ls_jni(status: i32, value: i64) -> i64:
 	if status!=0: return -as_i64(status)
 	return value
+
+// C ids retain all 64 bits. Only the Java view rejects a negative id.
+@export_abi
+pub fn ls_id_ok(id: i64) -> bool:
+	return id>=0
+
+// A negative ffi command requests a lock (or exclusive access on drop).
+// A poisoned lock still owns the session. Request its inner guard before
+// continuing the selected operation. The guard lasts through the effect.
+@export_abi
+pub fn ls_guard(command: i32, poisoned: bool) -> i32:
+	if poisoned: return -6
+	return command
+
+// Publish the C layout only after a successful bind. Status and payload
+// have separate slots, so a failure cannot overwrite the caller's record.
+@export_abi
+pub fn ls_publish(ok, refused: bool, id, port, family: u64, edit record_words: Slice[u64]) -> i32:
+	let code=ls_status(bind: true, ok:, refused:)
+	if code!=0: return code
+	record_words[0]=id
+	record_words[1]=port
+	record_words[2]=family
+	return 0

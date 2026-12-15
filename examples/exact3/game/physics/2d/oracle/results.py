@@ -8,7 +8,11 @@ def counts(log):
     return dict(binaries=len(results),counts=totals,failures=failed)
 
 def failures(log):
-    details=re.findall(r'(?ms)^---- .*? stdout ----\n.*?(?=^---- .*? stdout ----|^failures:|\Z)',log)
+    # --show-output also prints successful tests under "successes:".
+    # Preserve their reports separately, without treating timing as a panic.
+    failed={name.removesuffix(' - should panic') for name in counts(log)['failures']}
+    blocks=re.finditer(r'(?ms)^---- ([^\n]+?) stdout ----\n.*?(?=^---- [^\n]+ stdout ----|^failures:|^successes:|\Z)',log)
+    details=[block[0] for block in blocks if block[1] in failed]
     return re.sub(r'\(\d+\) panicked','panicked','\n'.join(details))
 
 def stock_logs(log):
@@ -97,9 +101,20 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
             texts=[(release/arm/(name+'.log')).read_text() for arm in ('reference','adapter')]
             comparison[name]=summary(*texts)
             if name=='drawn-wide':
+                import difflib
                 counts_seen=[list(map(int,re.findall(r'drawn: (\d+) scenes in ',x))) for x in texts]
+                def draw_report(text):
+                    lines=text.split('---- drawn::wide stdout ----\n',1)[-1]
+                    lines=re.split(r'(?m)^(?:successes|failures):',lines)[0]
+                    return re.sub(r'(?m)^(drawn: \d+ (?:scenes in|reduced by)) [0-9.]+(?:s|ms|µs|ns)$',r'\1 <elapsed>',lines)
+                left,right=map(draw_report,texts)
+                diff=list(difflib.unified_diff(left.splitlines(),right.splitlines(),n=1,lineterm=''))
                 e['drawn']={'seeds':'physics/awaited.toml [drawn] within and outside',
-                            'threads':1,'stock':counts_seen[0],'adapter':counts_seen[1]}
+                            'threads':1,'stock':counts_seen[0],'adapter':counts_seen[1],
+                            'summaries':[re.findall('(?m)^(?:== planar|awaited:|-- Slow ).*',t) for t in texts],
+                            'reference_sha256':hashlib.sha256(left.encode()).hexdigest(),
+                            'adapter_sha256':hashlib.sha256(right.encode()).hexdigest(),
+                            'report_diff_excluding_elapsed':diff}
     if trace is not None:
         observed=json.loads((trace/'calls.json').read_text())
         assert observed['source_sha256']==e['source_sha256']
@@ -122,6 +137,8 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
     e["test_profile"]={"opt_level":int(__import__("os").environ["CARGO_PROFILE_TEST_OPT_LEVEL"]),"debug_assertions":True}
     claim=all(r['same_cases_and_results'] and r['same_assertions'] and r['adapter']['counts'][1]==0
               for r in comparison.values()) and not e.get('trace',{}).get('failures')
+    if release is not None:
+        claim=claim and not e['drawn']['report_diff_excluding_elapsed']
     if selected is not None:
         claim=claim and not swept['different_logs'] and all(v['same'] for v in swept['captures'].values())
     e['integration']=dict(passed=claim,commands=commands,counts_order=['passed','failed','ignored'],
