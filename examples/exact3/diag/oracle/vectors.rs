@@ -298,4 +298,47 @@ fn builders() {
     let mut reversed = files;
     reversed.reverse();
     send(21, &pack(&reversed), b"", &sorted);
+    let cmd = [FixtureFile {
+        path: "command",
+        bytes: b"a\xf0\x90\x80b \r\n",
+    }];
+    send(
+        17,
+        &pack(&cmd),
+        b"",
+        rust::catalog::show_files(&cmd).as_bytes(),
+    );
+    let custom = rust::Id {
+        name: "example.other",
+        class: rust::Class::Internal,
+        severity: rust::Severity::Warning,
+        title: "custom",
+    };
+    send(
+        23,
+        &serde_json::to_vec(&(custom.name, custom.class, custom.severity)).unwrap(),
+        b"m",
+        &json(&Diagnostic::new(custom, "m")),
+    );
+    let mut paths = vec![];
+    let make = |name: &str| FileEdit {
+        file: name.to_owned(),
+        revision: rust::revision(b""),
+        replacements: vec![],
+    };
+    let files = [make("z"), make("a"), make("z")];
+    rust::plan_edits(&files.iter().collect::<Vec<_>>(), |path| {
+        part(&mut paths, path.as_bytes());
+        Ok::<_, String>(vec![])
+    })
+    .unwrap();
+    send(12, &serde_json::to_vec(&files).unwrap(), b"", &paths);
+    for (index, level) in [MachineApplicable, PossiblyWrong, None].iter().enumerate() {
+        send(19, &[1 + index as u8], b"", level.describe().as_bytes());
+    }
+    send(18, custom.name.as_bytes(), b"", custom.doc().as_bytes());
+    let id = ENTRIES.last().unwrap().id.name;
+    let item = rust::catalog::find(id).unwrap();
+    let index = ENTRIES.iter().position(|e| e.id == item.id).unwrap();
+    send(20, id.as_bytes(), b"", index.to_string().as_bytes());
 }
