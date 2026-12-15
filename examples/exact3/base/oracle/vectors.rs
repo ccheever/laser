@@ -89,6 +89,133 @@ fn main(){
     match std::env::args().nth(1).unwrap().as_str(){
         "text"=>text(),
         "vector"=>vector(),
+        "number"=>number(),
+        "order"=>order(),
+        "table"=>table(),
+        "codec"=>codec(),
+        "json"=>json(),
+        "digest"=>digest(),
         _=>panic!("unknown module")
+    }
+}
+
+fn number(){
+    use std::num::IntErrorKind::*;
+    for (i,s) in ["","-0","-9223372036854775808","18446744073709551616","1.25","5e-324","NaN","1e400","-2.6e-10",&seed(894859403).to_string()].iter().enumerate(){
+        start(i);
+        println!("\tvar val: FixedArray[u64, 1]=fixed_new()\n\tvar buf: FixedArray[u8, 350]=fixed_new()");
+        for flag in [false,true] {
+            let want=if flag{s.parse::<i64>().map(|v|v as u64)}else{s.parse::<u64>()};
+            let code=want.as_ref().map_or_else(|e|match e.kind(){Empty=>1, InvalidDigit=>2,PosOverflow=>3,NegOverflow=>4,_=>panic!()},|_|0);
+            let x=want.unwrap_or(42);
+            let input=lit(s.as_bytes());
+            println!("\tval[0]=42\n\tif base_integer(s: {input}, is_signed: {flag}, edit dst: val.as_mut_slice())!={code} or val[0]!={x}: return false");
+            if code==0 {
+                let text=if flag{(x as i64).to_string()}else{x.to_string()};
+                println!("\tif base_digits(bits: {x}, is_signed: {flag}, edit dst: buf.as_mut_slice())!={}: return false",text.len());
+                bytes("buf",text.as_bytes());
+            }
+            let want=if flag{s.parse::<f32>().map(|x|(x.to_bits() as u64,x.to_string()))}else{s.parse::<f64>().map(|x|(x.to_bits(),x.to_string()))};
+            let code=if want.is_ok(){0}else if s.is_empty(){1}else{2};
+            let (bits,text)=want.unwrap_or((42,String::new()));
+            println!("\tval[0]=42\n\tif base_float(s: {input}, single: {flag}, edit dst: val.as_mut_slice())!={code} or val[0]!={bits}: return false");
+            if code==0 {
+                println!("\tif base_display(bits: {bits}, single: {flag}, json: false, edit dst: buf.as_mut_slice())!={}: return false",text.len());
+                bytes("buf",text.as_bytes());
+            }
+        }
+        end();
+    }
+}
+fn order(){
+    for (i,suffix) in ["32","64","_signed"].iter().enumerate(){
+        start(i);
+        let ty=if i==0 {"u32"}else{"u64"};
+        let mut keys=[0,3,u64::MAX,1<<63,seed(823748),3,0,seed(717857)];
+        if i==0 {for k in &mut keys{*k=*k as u32 as u64;}}
+        println!("\tvar keys: FixedArray[{ty}, 8]=fixed_new()\n\tvar p: FixedArray[u32, 8]=fixed_new()");
+        for (j,k) in keys.iter().enumerate(){println!("\tkeys[{j}]={k}");}
+        let key=|j:&usize|if i==2 {keys[*j] as i64 as i128}else{keys[*j] as i128};
+        let mut p:Vec<_>=(0..keys.len()).collect();
+        p.sort_by_key(key);
+        println!("\tif not base_sort{suffix}(keys: keys.as_slice(), edit p: p.as_mut_slice()): return false");
+        for (j,k) in p.iter().enumerate(){println!("\tif p[{j}]!={k}: return false");}
+        for x in [0,1,3,4]{
+            println!("\tif base_lower{suffix}(keys: keys.as_slice(), p: p.as_slice(), key: {x})!={}: return false",p.partition_point(|j| key(j)<x));
+        }
+        end();
+    }
+}
+
+fn table(){
+    for i in 0..2 {
+        start(i);
+        let mut map=std::collections::HashMap::new();
+        println!("\tvar slots: FixedArray[u64, 4]=fixed_new()");
+        let data=b"xyxz";
+        for (j,(at,op)) in [(0,1),(1,1),(3,1),(2,0),(2,1),(1,2),(3,1),(1,0),(2,2),(0,0),(3,0)].into_iter().enumerate(){
+            let key=data[at];
+            let value=seed(j as u64) as u32;
+            let prev=map.get(&key).copied();
+            let mut result=prev.map_or(0,|x:u32|0x100000000|x as u64);
+            if op==1 {
+                if map.len()==2 && prev.is_none(){result=0x300000000;}
+                else {if prev.is_none(){result=0x200000000;}map.insert(key,value);}
+            }
+            if op==2{map.remove(&key);}
+            let call=if i==0 {format!("64(edit slots: slots.as_mut_slice(), key: {key}")}else{format!("_bytes(edit slots: slots.as_mut_slice(), data: {}, at: {at}, n: 1",lit(data))};
+            println!("\tif base_map{call}, op: {op}, value: {value})!={result}: return false");
+        }
+        end();
+    }
+}
+fn codec(){
+    use base64::{Engine,engine::general_purpose::STANDARD};
+    for (i,&s) in [b"" as &[u8],b"f",b"fo",b"foo",&seed(785).to_be_bytes()].iter().enumerate(){
+        start(i);
+        println!("\tvar buf: FixedArray[u8, 64]=fixed_new()");
+        let h:String=s.iter().map(|b|format!("{b:02x}")).collect();
+        for (a,b,value) in [("hex","unhex",h),("encode64","decode64",STANDARD.encode(s))] {
+            println!("\tif base_{a}(s: {}, edit dst: buf.as_mut_slice())!={}: return false",lit(s),value.len());
+            bytes("buf",value.as_bytes());
+            println!("\tif base_{b}(s: {}, edit dst: buf.as_mut_slice())!={}: return false",lit(value.as_bytes()),s.len());
+            bytes("buf",s);
+        }
+        for invalid in [b"Zh==" as &[u8],b"Zg",b"=abc"]{
+            assert!(STANDARD.decode(invalid).is_err());
+            println!("\tif base_decode64(s: {}, edit dst: buf.as_mut_slice())!=-2: return false",lit(invalid));
+        }
+        end();
+    }
+}
+fn json(){
+    let random=format!("[null,{},-0.0,1.25]",seed(723648));
+    for (i,s) in [r#"{"z":1,"a":null,"\u0061":[{},2]}"#,"[1,]","1e400","-0","true","9e308",r#""\ud800""#,r#""\ud83d\ude00""#,"1.2e-40",&random].iter().enumerate(){
+        let input=lit(s.as_bytes());
+        let value=serde_json::from_str::<serde_json::Value>(s);
+        start(i);
+        println!("\tvar tape: FixedArray[u32, 128]=fixed_new()\n\tvar buf: FixedArray[u8, 256]=fixed_new()");
+        println!("\tif base_accept({input})!={}: return false",value.is_ok());
+        let want=value.map(|v|serde_json::to_vec(&v).unwrap());
+        println!("\tif base_json(s: {input}, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())!={}: return false",want.as_ref().map_or(-2,|v|v.len() as i64));
+        if let Ok(v)=want {bytes("buf",&v);}
+        let quoted=serde_json::to_vec(s).unwrap();
+        println!("\tif base_quote(s: {input}, edit dst: buf.as_mut_slice())!={}: return false",quoted.len());
+        bytes("buf",&quoted);
+        end();
+    }
+}
+
+fn digest(){
+    use sha2::{Sha256,Sha512,Digest};
+    let random=seed(1498314).to_le_bytes().repeat(16);
+    for (i,s) in [b"" as &[u8],b"abc",&random[..55],&random[..56],&random[..64],&random[..111],&random[..112],&random[..128]].iter().enumerate(){
+        start(i);
+        println!("\tvar buf: FixedArray[u8, 64]=fixed_new()");
+        for (width,v) in [(256,Sha256::digest(s).to_vec()),(512,Sha512::digest(s).to_vec())]{
+            println!("\tif base_sha{width}(s: {}, edit dst: buf.as_mut_slice())!={}: return false",lit(s),v.len());
+            bytes("buf",&v);
+        }
+        end();
     }
 }
