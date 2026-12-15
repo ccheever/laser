@@ -13,12 +13,12 @@ root yet. No shared kind number has been added or repurposed.
 Stage the shared schema once, then use the dependency list in
 [oracle/join.py](oracle/join.py). It selects private declarations from
 unchanged vendored files, normalizes indentation and lifts imports.
-The local order is segment, location store and URL, route_pages, num,
+The local order is segment, location store and URL, route_pages, lower bytes and selector, num,
 core_eval declarations, vnext, assert_scenarios, previews, why, snapshots,
-page_errors, page_pass, assert_flow, turns. Stage base 006 files as siblings. In an aggregate join use
+page_errors, page_pass, assert_flow, turns, matches. Stage base 006 files as siblings. In an aggregate join use
 one copy of each dependency declaration and keep the shared CeWriter
 helpers in the same module. All group-owned definitions use cli_, CLI_
-or test_cli_. Base, location, number and evaluator symbols retain their
+or test_cli_. Base, location, lower, number and evaluator symbols retain their
 upstream names. The group checks build independently of the Rust tree
 until the differential harvest.
 
@@ -65,3 +65,21 @@ After the table check, publish the Rust map only on 100. Rust still
 owns the providers described in README.md, including the actual file
 calls. The early-return checks target the generated bindings in the
 linked oracle. They do not measure coverage of individual Cargo tests.
+
+## Selection and query inputs
+
+The lower selector reads rows of four u32 words giving route ordinal,
+name offset, byte length and external-call bit. The returned ordinals
+index attribute loans including the original spans. An empty selection
+ends the pass. On a nonempty selection Rust still compiles the plan and
+checks the item count before the K page cursor runs.
+
+`cli_why_select` accepts mode 0 for bare names, 1 for a member with
+optional owner and 2 for an API with optional endpoint. The adapter
+passes names separately without building the dotted string.
+`cli_why_refs` takes tagged AST events, a scratch u32 index and a byte
+destination. Each event has one tag byte, a little-endian u32 length
+and a UTF-8 name. Tag 0 is ignored, 1 denotes an identifier and 2 a
+call. The output consists of sorted unique length-prefixed names.
+The adapter supplies the walk and decodes those names into the caller's
+Rust collection.
