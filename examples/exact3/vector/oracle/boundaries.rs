@@ -95,7 +95,7 @@ fn file(root: &Path, path: &str, kind: &str) -> bool {
     v
 }
 mod convergence {
-    include!(concat!(env!("TMPDIR"), "/vector/convergence.rs"));
+    include!(concat!(env!("work"), "/convergence.rs"));
     fn check_gpu_leaf(m: &serde_json::Value, p: &str) -> Result<(), String> {
         let r = oracle_gpu_leaf(m, p);
         crate::edges(m, 0, p, r.is_ok());
@@ -117,7 +117,7 @@ mod convergence {
     }
 }
 mod kernel {
-    include!(concat!(env!("TMPDIR"), "/vector/kernel.rs"));
+    include!(concat!(env!("work"), "/kernel.rs"));
     fn check_no_forbidden(names: &BTreeSet<String>) -> Result<(), String> {
         let mut a = vec![];
         for name in names {
