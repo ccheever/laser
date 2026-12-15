@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/authoring.rs,660,src,untouched,0,,content
 game/core/src/authoring/command_value.rs,149,src,untouched,0,,content
-game/core/src/content.rs,671,src,untouched,0,,content
+game/core/src/content.rs,671,src,partial,2,content.lsrk,Length-prefixed source hash
 game/core/src/look_read.rs,113,src,untouched,0,,content
 game/core/src/look_rows.rs,313,src,untouched,0,,content
 game/core/tests/content.rs,530,test,untouched,0,,content

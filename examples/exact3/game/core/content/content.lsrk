@@ -1,0 +1,5 @@
+// Hasher::bytes includes a u64 length prefix even for an empty source.
+@export_abi
+pub fn gc_content_hash(bytes: Slice[u8]) -> u64:
+	let h=gd_hash_bytes(v: gd_hasher(), data: bytes, rounds: 1)
+	return gd_finish(v: h, rounds: 1, final_rounds: 3)
