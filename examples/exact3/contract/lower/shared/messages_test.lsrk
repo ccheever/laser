@@ -47,5 +47,6 @@ pub fn test_cl_messages_refusal() -> bool:
   if cl_messages_add(edit rows:, edit data:, generation: 3, origin: 0, span: span.as_slice(), id: b"ok", message: b"")!=none: return false
   if cl_messages_add(edit rows:, edit data:, generation: 3, origin: 0, span: span.as_slice().take(4), id: b"ok", message: b"")!=none: return false
   if cl_messages_add(edit rows:, edit data:, generation: 3, origin: 0, span: span.as_slice().take(5), id: b"\x80", message: b"x")!=none: return false
+  if rows.len!=1 or data.len!=1 or data.at(0)!=120: return false
   if cl_messages_add(edit rows:, edit data:, generation: 3, origin: 0, span: span.as_slice().take(5), id: b"abc", message: b"\xc2")!=none: return false
   return rows.len==1 and data.len==1 and data.at(0)==120
