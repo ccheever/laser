@@ -22,3 +22,17 @@ The browser, document and engine lanes retain ownership of their own
 operations. Inline provides the case inputs and receives their outputs.
 The real capture digests and seeded assertions are the oracle. Coverage
 reports what has been exercised through this interface.
+
+Run `./check.sh` for the locked recording and full replay, or
+`./check.sh replay` with only the committed vectors and K toolchain.
+The original 15 traversals produce 1,783 cases. The direct LTR mixed
+path reuses the eight recorded outputs at the end of the leading series.
+The input family and index are the only inputs to each K producer.
+A packed test holds up to 12 neighboring cases. Each case checks short
+and exact capacity. Each traversal checks exhaustion and the largest
+possible index. Unknown families publish nothing.
+
+The parent check overlays the 15 original producer bodies in a separate
+workspace. It keeps the Rust tests, including their capture names,
+annotations, seeds and assertions. The host recorder is 118 Rust lines
+and the initial tree adapter is 111 Rust lines. Neither counts as K.

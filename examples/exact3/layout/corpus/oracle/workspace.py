@@ -130,7 +130,9 @@ def process_test(run,root,env):
 def integrate(run):
     root=adapter()
     env={'LC_LIB':str(OUT),'RUSTFLAGS':f'-Lnative={OUT}'}
-    result={}
+    sys.path.insert(0,str(Path('inline/oracle').resolve()))
+    from overlay import attach
+    result={'inline':attach(root)}
     for package in ['parity','corpus']:
         result[package]={'stock':suite(run,package,RUST),
                          'adapter':suite(run,package,root,env)}

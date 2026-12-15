@@ -3,29 +3,44 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "families": {
-    "1": 64
+    "0": 44,
+    "1": 64,
+    "2": 95,
+    "3": 8,
+    "4": 114,
+    "5": 60,
+    "6": 48,
+    "7": 68,
+    "8": 54,
+    "9": 30,
+    "10": 144,
+    "11": 42,
+    "12": 158,
+    "13": 646,
+    "14": 208,
+    "15": 8
   },
-  "cases": 64,
+  "cases": 1791,
   "replay": {
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 8,
+    "passed": 172,
     "failed": 0
   },
   "native": {
-    "approved": 72,
-    "total": 125,
-    "residual": 53
+    "approved": 919,
+    "total": 1222,
+    "residual": 303
   },
   "wasm32": {
-    "approved": 93,
-    "total": 154,
-    "residual": 61
+    "approved": 1104,
+    "total": 1415,
+    "residual": 311
   },
-  "wasm_tests": 8,
+  "wasm_tests": 172,
   "commands": [
     "laser test $TMPDIR/replay.lsrk --json",
     "laser build $TMPDIR/inline.lsrk --release --lean --static-lib $TMPDIR/native/libinline.a --emit-abi $TMPDIR/native --json",

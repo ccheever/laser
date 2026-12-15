@@ -12,7 +12,7 @@ PARENT=Path(os.environ.get('LC_PARENT',BASE.parent/'oracle')).resolve()
 sys.path.insert(0,str(PARENT))
 from check import COMMANDS, OUT, RUST, join, native, run, test, wasm, words
 
-FAMILIES={1:'justify_spaces'}
+FAMILIES={0: 'inline', 1: 'justify_spaces', 2: 'leading', 3: 'leading', 4: 'bidi_wrap', 5: 'bidi_pieces', 6: 'trailing_space', 7: 'vertical_align', 8: 'wrapping', 9: 'wrapping', 10: 'wrapping', 11: 'wrapping', 12: 'repairs', 13: 'paragraph_edges', 14: 'paragraph_edges'}
 
 
 def sources():
@@ -25,6 +25,7 @@ def replay(groups):
         group,index,tape=json.loads(line)
         assert index==len(cases[group]) and tape[0]==len(tape)
         cases[group].append(tape)
+    cases[15]=cases[2][-8:]
     tests=[]
     counts={}
     for group in groups:
@@ -52,7 +53,7 @@ def main():
         from record import harvest
         data=harvest()
         assert data==lzma.decompress(Path('oracle/cases.jsonl.xz').read_bytes())
-    tests,n,counts=replay(FAMILIES)
+    tests,n,counts=replay([*FAMILIES,15])
     report={'compiler_pin':os.environ['K_PIN'],'exact3_pin':os.environ['EXACT3_PIN'],
             'host':platform.platform(),'families':counts,'cases':sum(counts.values())}
     report['replay']=test(src+'\n'+tests,n)

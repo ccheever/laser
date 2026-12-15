@@ -1,4 +1,13 @@
 tags.lsrk
 tape.lsrk
+inline.lsrk
 justify_spaces.lsrk
+leading.lsrk
+bidi_wrap.lsrk
+bidi_pieces.lsrk
+trailing_space.lsrk
+vertical_align.lsrk
+wrapping.lsrk
+repairs.lsrk
+paragraph_edges.lsrk
 cases.lsrk
