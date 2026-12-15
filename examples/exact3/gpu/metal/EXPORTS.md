@@ -84,3 +84,22 @@ The source tag is 0 for the layer, 1 for an optional display drawable or
 2 for a paced update. Held state is 0 for no update, 1 for an update
 without a drawable or 2 for an update with one. A bare display miss and
 a paced update without a drawable have different fallback behavior.
+
+## Resource payloads
+
+[gm_objects.lsrk](shared/gm_objects.lsrk) borrows GmObject from the
+[frozen definitions](shared.lsrk) and uses gm_directory_find. Live and
+staged directories have independent loans. A missing result is u64 MAX.
+For a hit the low word is the slot and the upper word selects live (0)
+or staged (1).
+
+* gm_object_resolve checks both loan lengths and returns the staged
+  hit first. The live slot is probed only on a miss.
+* gm_object_write appends at the arena length or replaces an existing
+  row. It reports allocation failure. Use arena_new(0) for an empty table.
+* gm_object_read checks the slot, kind and index before borrowing the
+  native token and the data row. A failed read preserves its result loan.
+
+The arena is internal to a K invocation. Only the resolution operation
+has a host ABI. The Rust overlay still retains the actual SDK objects,
+device descriptors and manifest payloads.

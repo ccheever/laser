@@ -69,6 +69,7 @@
       "gm_accounting",
       "gm_directory",
       "gm_layers",
+      "gm_objects",
       "gm_surface",
       "ticks",
       "duration",
@@ -93,9 +94,9 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 146,
-    "approved": 370,
-    "residual": 391,
+    "exports": 147,
+    "approved": 372,
+    "residual": 392,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -108,9 +109,9 @@
       ]
     },
     "wasm32": {
-      "approved": 370,
-      "residual": 391,
-      "size": 36793,
+      "approved": 372,
+      "residual": 392,
+      "size": 36860,
       "joined": true,
       "thread_products": 17
     },
@@ -118,13 +119,13 @@
       "map_operations": 1152,
       "layer_operations": 384,
       "memory_snapshots": 40,
-      "passed": 65,
+      "passed": 67,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm32": 65
+      "wasm32": 67
     },
     "tests": 1,
     "arms": [
@@ -942,6 +943,10 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test registration archive_does_not_publish_a_pipeline_from_an_aborted_batch",
       "exit": 101
     },
@@ -1160,6 +1165,7 @@
       "accounting: steady_indexed_indirect_frames_make_zero_allocations",
       "accounting: steady_indexed_indirect_frames_make_zero_allocations",
       "accounting: steady_indexed_indirect_frames_make_zero_allocations",
+      "objects: layer_presents_on_the_frame_command_buffer",
       "pipeline: archive_does_not_publish_a_pipeline_from_an_aborted_batch",
       "resources: steady_indexed_indirect_frames_make_zero_allocations",
       "resources: parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu",

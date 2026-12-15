@@ -7,6 +7,8 @@ def overlay(tree):
     p=root/"resources.rs"
     section(p,"pub(super) type Map =", "pub(super) struct Resources", Path("shared/adapter/directory.rs").read_text())
     replace(p,"use std::collections::HashMap;","")
+    replace(p,"self.staged.get(&key).unwrap_or_else(|| &self.live[&key])","self.object(key)")
+    p.write_text(p.read_text()+binding("objects")+Path("shared/adapter/objects.rs").read_text())
     replace(p,"{BuildHasherDefault, Hasher}","Hasher")
     section(p,"    fn finish_pipelines(", "fn sampler(",Path("resources/oracle/adapter/batch.rs").read_text())
     section(p,"        for &b in bytes {","    fn finish(&self)", """        for part in bytes.chunks(u32::MAX as usize) {
@@ -71,7 +73,9 @@ fn gm_compare_map_hash(){
          "steady_indexed_indirect_frames_make_zero_allocations") for anchor in
          ["        let mut request = k::gm_account_open", "            request = k::gm_account_reply",
           "        let [device, textures, buffers, belt_idle, in_flight, retired, snapshots, zeros]"]])
-    return hashes+directory+memory+controls(tree,cargo,run,"pipeline",[
+    objects=controls(tree,cargo,run,"objects",[
+        ("resources.rs","        let at = resolved as u32", "        let resolved = u64::MAX;","surface","layer_presents_on_the_frame_command_buffer")])
+    return hashes+directory+memory+objects+controls(tree,cargo,run,"pipeline",[
         ("resources.rs","        let mut op=gm_resources::gm_resources_batch",
          '        return Err(Refusal{command_index:0,reason:"skip pipeline".into()});',"registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")])+controls(tree,cargo,run,"resources",[
         ("indirect.rs",anchor,early,"indexed_indirect",test) for anchor,early,test in [

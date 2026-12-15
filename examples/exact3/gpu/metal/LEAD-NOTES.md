@@ -20,6 +20,9 @@ replays, the joined native and wasm32 graphs and the Apple integration.
 
 ## reports
 
+Keep memory.rs on the live directory only. gm_object_read in
+gm_objects.lsrk checks the token before lending an object projection.
+
 For memory.rs the snapshot token remains a raw SDK loan. Selection
 ignores visibility. A hidden surface can still own a snapshot.
 
@@ -33,6 +36,12 @@ request and subsequent request and overwrites the final answer separately.
 
 ## resources
 
+In resources.rs import gm_object_resolve from gm_objects.lsrk to replace
+staged.get().unwrap_or_else(live). Use gm_object_write and
+gm_object_read on the frozen GmObject arena for K-only batches. Move
+retains with their rows. The adapter still projects device and manifest
+types.
+
 Replace the resources.rs Map alias with the loans in
 shared/adapter/directory.rs. Import GmDirectory and the six gm_directory_*
 operations from gm_directory.lsrk. The live and staged maps use a
@@ -42,11 +51,18 @@ that directory. Pipeline objects and native command issuance remain.
 
 ## validation
 
+Validate.rs must pass the live loan to gm_object_read in gm_objects.lsrk
+and check both kind and index. The full device view remains in NEEDS.md.
+
 Use gm_directory_find in gm_directory.lsrk to resolve existing shader
 and pipeline keys in validate.rs. The Rust Map::get bridge already
 does this. The typed validation view is still requested in NEEDS.md.
 
 ## passes
+
+Render.rs and compute.rs now obtain the staged or live slot from
+gm_object_resolve in gm_objects.lsrk. The projected view and pipeline
+data remain host borrows.
 
 Render.rs and compute.rs use the staged map first and the live map on
 a miss. Both resource accessors use gm_directory_find from
@@ -54,6 +70,9 @@ gm_directory.lsrk. Replace the retained value with its token at the
 encoder boundary. Bind-group payloads still need a separate owner.
 
 ## transfers
+
+Use gm_object_resolve in gm_objects.lsrk for transfer.rs texture, buffer
+and snapshot reads, including staged uploads.
 
 Transfer.rs calls gm_surface_missing before snapshot allocation and
 gm_surface_drawable on acquisition. Both are in gm_surface.lsrk.
@@ -66,6 +85,9 @@ Transfer.rs resolves each present target with gm_layers_find from
 gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 
 ## queue
+
+Use gm_object_write in gm_objects.lsrk before publishing a live payload
+in lib.rs. Release the old retain after taking the old row.
 
 Lib.rs keeps the native retains at the slot gm_layers_find selects. Do
 not move a borrowed frame over an edit to GmSurfaceState in
@@ -83,6 +105,9 @@ the live prefix for device loss. The remaining retirement queue owns
 the retained layers after detach.
 
 ## surfaces
+
+Surface.rs uses the resolved texture from gm_object_resolve in
+gm_objects.lsrk before the extent and format test.
 
 In surface.rs import GmSurfaceState and the gm_surface_* operations from
 gm_surface.lsrk. Replace the private config fields with the typed state

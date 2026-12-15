@@ -75,3 +75,20 @@ if (api.laser_gm_surface_drawable) {
   fails(() => api.laser_gm_surface_observe(p, 0, 0, 0, 0n, 0n, p + 152))
   fails(() => api.laser_gm_surface_missing(p, 3, 0, 0, 0, 0, p + 152))
 }
+if (api.laser_gm_object_resolve) {
+  word(8, p + 40)
+  word(12, 1)
+  word(16, p + 48)
+  word(20, 2)
+  word(24, p + 56)
+  word(28, 1)
+  word(32, p + 64)
+  word(36, 1)
+  const resolve = () => api.laser_gm_object_resolve(p + 8, p + 16, p + 24, p + 32, 4n, p + 152)
+  fails(resolve)
+  word(20, 1)
+  word(36, 2)
+  view.setBigUint64(p + 40, 4n, true)
+  word(48, 2) // A staged hit must not hide a malformed live loan.
+  fails(resolve)
+}

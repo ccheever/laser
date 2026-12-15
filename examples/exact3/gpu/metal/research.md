@@ -553,3 +553,17 @@ claiming the rest of surface.rs. The check passed 26 modules, 65 shared
 tests on each native arm and wasm32, 247 Metal and 60 painter tests,
 and rejected all 68 bypasses. Of 89 mutations, 88 failed. The one
 equivalent extends a private array by one unused word.
+
+## Staged payload precedence
+
+The object visitor now calls gm_object_resolve for both live and staged
+loans. The selected slot contains the native retain. The K-only arena
+stores complete GmObject values across sibling calls, refusing an incorrect
+kind or index without changing the result. The first fixture used
+arena_new(4), which starts with four initialized rows. Using arena_new(0)
+exercises real growth. The combined check passed 27 modules, 67 shared
+tests per native arm and wasm32, 247 Metal tests, 60 painter tests and
+69 controls. The initial sweep accepted a weaker pair-length check.
+A staged hit with a malformed live loan caught it. All 30 seeds failed
+on the repeat. This publishes the typed payload protocol. Host object
+variants and device-owned descriptors remain under resources.rs.
