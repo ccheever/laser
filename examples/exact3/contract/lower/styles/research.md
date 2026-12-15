@@ -1304,3 +1304,12 @@ Lean-certified)` at cl_styles_test_border. Extracting the whole reply
 comparison passed in a reduced example. The replay still compares
 every byte, diagnostic status, field offset and length in both slots.
 The next run includes this change and the class cursor together.
+
+The live cursor and extracted border test at f0dba3069 passed 239
+focused tests on three arms with 112 declaration, 112 registry,
+1,222 component and 1,312 border vectors. The native library verified
+5,287 of 8,355 sites. Its generator compared one million inputs per
+entry, including 499,968 invalid UTF-8 inputs. It now visits a
+parameterized homonym before each declaration and checks the cursor,
+duplicate message and publication action against the Rust maps.
+All 14 injected binding bypasses produced a differential failure.

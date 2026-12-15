@@ -6348,5 +6348,48 @@
       "portable.cl_styles_test_border (function 840), declared on K line 17386: Lean cutpoint check failed. Function not proved. See loops on K lines 17396, 17406."
     ],
     "suite_sha256": "9777838e2c22b9dcfc119e80aac29f14a2eb772473e4eb8114a192c7d3058b62"
+  },
+  "cursor": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-forma -p exact-num -p exact-plan -p serde_json",
+      "python3 -B styles/oracle/capture.py (scratch) and cmp answers.tsv styles/oracle/vectors.tsv",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "oracle/bypass.py instrument, rustc -O styles/oracle/generate.rs, ./generate and ./generate NAME for each bypass"
+    ],
+    "source_sha256": "6aaabd7f8ace47874e53705e134e957446c9eb0044919af8bc0b100592538fc3",
+    "vectors_sha256": "86989f4b0cf7fb27a8b92fa412fd70c956463403c0a3986102fd4aaf27540e57",
+    "approved": 5287,
+    "residual": 3068,
+    "tests": 239,
+    "vectors": {
+      "class_index": 112,
+      "class_store": 112,
+      "component": 1222,
+      "border": 1312
+    },
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+    "generated": 1000000,
+    "invalid_utf8": 499968,
+    "skipped_entries_refused": [
+      "cl_styles_absolute",
+      "cl_styles_bundled_faces",
+      "cl_styles_class_index",
+      "cl_styles_class_publish",
+      "cl_styles_class_read",
+      "cl_styles_class_store",
+      "cl_styles_computed_link",
+      "cl_styles_fold_grow",
+      "cl_styles_fold_link",
+      "cl_styles_line_width",
+      "cl_styles_px",
+      "cl_styles_px_or_em",
+      "cl_styles_type_longhands",
+      "cl_styles_words"
+    ],
+    "indices_seed": "0x11212026"
   }
 }
