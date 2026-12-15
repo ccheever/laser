@@ -1,0 +1,44 @@
+fn sw_test_path(trace: Slice[u8], index: u32, found: bool) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var order: i32=0
+	for i in 0..<32:
+		let code=sw_path(edit s: state.as_mut_slice(), count: trace.len, order:)
+		if code!=1: return (code==2)==found and state[2]==index
+		let at=state[2]
+		if at>=trace.len: return false
+		order=0
+		if trace[at]==0: order=-1
+		if trace[at]==2: order=1
+	return false
+
+fn sw_test_append(edit s: Slice[u64], length, record, checksum, entries, budget, limit: u64, strict: bool, trace: Slice[u8], fault: u32, ok: bool) -> bool:
+	facets no_gc, fuel
+	var phase: u32=0
+	for i in 0..<3:
+		phase=sw_append(edit s:, phase:, length:, record:, checksum:, entries:, budget:, limit:, strict:, early: false)
+		if phase==3: return ok and trace.len==i
+		if i>=trace.len or as_u32(trace[i])!=phase: return false
+		if phase==fault: return not ok and trace.len==i+1
+	return false
+
+fn sw_test_commit(limit: u64, flush, flushed, over, writer, failed, wrote: bool, want: u32, stopped: bool, pressure: u64) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,5]=fixed_new()
+	s[1]=limit
+	var reply: u32=0
+	var sent=false
+	for i in 0..<12:
+		let op=sw_commit(edit s: s.as_mut_slice(), reply:, stopped: false, flush_only: flush, flushed:, over:, retry: false)
+		reply=0
+		if op==1 and writer: reply=1
+		if op==5:
+			sent=true
+			if failed: reply=1
+		if op>=10:
+			if op!=want or s[3]!=pressure or sent!=wrote: return false
+			if stopped:
+				s[0]=0
+				return sw_commit(edit s: s.as_mut_slice(), reply: 0, stopped:, flush_only: flush, flushed:, over:, retry: false)==16
+			return true
+	return false

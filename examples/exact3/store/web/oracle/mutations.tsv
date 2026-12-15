@@ -436,3 +436,46 @@ readscan	scan_limit	work[0]-=1	work[0]-=0
 readscan	scan_gap	(not delivered or gap)	(delivered or gap)
 readscan	scan_reset	if delivered: work[i]=0	if not delivered: work[i]=0
 readscan	scan_adjacent	adjacent[at]<work[i]	adjacent[at]>work[i]
+path	path_equal	if order==0: return 2	if order==0: return 0
+path	path_left	if order<0:	if order>0:
+path	path_high	s[1]=count	s[1]=0
+lease	lease_shared	exclusive and state[0]!=0	exclusive and state[0]==0
+lease	lease_conflict	if state[1]!=0 or	if state[1]==0 or
+lease	lease_count	state[0]+=1	state[0]+=2
+lease	lease_exclusive	if exclusive: state[1]=1	if exclusive: state[1]=0
+lease	lease_epoch	epoch>state[3]	epoch<state[3]
+lease	lease_generation	generation>state[2]	generation<state[2]
+lease	lease_release	state[0]-=1	state[0]-=0
+lease	lease_keep	if named and state[0]==0	if not named and state[0]==0
+lease	lease_retain	and state[2]==0 and state[3]==0	and state[2]!=0
+fence	fence_same	requested>=recorded	requested>recorded
+fence	fence_epoch	generation>published	generation>=published
+advance	advance_full	fields[0]==SW_LIMIT	fields[0]==0
+advance	advance_first	fields[3]=1	fields[3]=0
+advance	advance_next	fields[0]+=1	fields[0]+=2
+advance	advance_epoch	fields[1]=epoch	fields[1]=0
+advance	advance_log	fields[2]=log	fields[2]=0
+requests	request_absent	if present.len==0: largest=1	if present.len==0: largest=0
+requests	request_largest	present[i]>largest	present[i]<largest
+requests	request_max	if next>largest	if next>=largest
+requests	request_finished	if file<2: return true	if file<1: return true
+requests	request_live	if live[i]==file: return true	if live[i]==file: return false
+requests	request_order	files[n]=present[i]	files[n]=present[0]
+append	append_length	var end=s[0]+length	var end=s[0]+record
+append	append_sync	if strict and not early	if strict and early
+append	append_through	s[3]=s[2]+1	s[3]=s[2]
+append	append_boundary	end=sw_boundary(offset: end)	end=sw_boundary(offset: s[0])
+append	append_sequence	s[2]+=1	s[2]+=2
+append	append_charge	s[5]+=end-s[0]	s[5]+=end
+append	append_count	s[1]+=record	s[1]+=record+1
+append	append_sum	s[4]=checksum	s[4]=0
+append	append_share	left=left>>1	left=left>>2
+append	append_saturate	amount=sw_space_sat(x: amount, y: amount)	amount=budget
+append	append_limit	return sum/limit	return sum
+commit	commit_stop	if stopped: return 16	if stopped: return 10
+commit	commit_writer	if reply!=0: return 14	if reply!=0: return 13
+commit	commit_flushed	and flushed and over	and not flushed and over
+commit	commit_pressure	if s[4]==0 and over:	if s[4]!=0 and over:
+commit	commit_wait	if s[1]==0: return 11	if s[1]==0: return 12
+commit	commit_append	if retry:	if not retry:
+sequence	sequence_limit	if previous==SW_LIMIT: return 0	if previous==0: return 0

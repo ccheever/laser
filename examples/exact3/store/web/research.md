@@ -442,3 +442,17 @@ matches 46 rows at rung 3, including eleven partial sources. See
 scratch/fourteenthjoin.log and scratch/web/extended.log. Cargo
 waited for the scratch target during concurrent development
 and rebuilt the overlay before running the scheduled cases.
+
+## Lease and commit histories
+
+[observed] The 658 focused cases include the earlier policy and
+read vectors. The three arms and Wasm passed, as did 347 store,
+three allocation and 106 dependent tests. All 43 added seeds were
+rejected. The recorder compares the guard counts and published
+pairs after claims, failed claims, release and repeated records.
+It asks Rust for the outcome of an append at the last two sequence
+numbers. Other cases inject a lost writer and refused write or
+flush, check event order, and repeat a commit after sticky failure.
+See scratch/lprobe3.log, lmut1.log, lmut2.log and labi1.log.
+The traces cover zero and one inline slice. The longer histories
+in the real store also check a host allowance changing in flight.

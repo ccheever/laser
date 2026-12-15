@@ -168,9 +168,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 4,990 lines and the benchmark has 32. The adapter
-has 3,346 lines including its overlay scripts. Python and JS runners
-add 391 lines. K replay helpers use 1,003 lines. These counts exclude
+The Rust harness has 5,346 lines and the benchmark has 32. The adapter
+has 3,551 lines including its overlay scripts. Python and JS runners
+add 391 lines. K replay helpers use 1,047 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -354,3 +354,21 @@ The adapter supplies callbacks, cursor lifetimes and result storage.
 The extra scheduled run covers open, replay, run, ahead, law,
 room and upgrade tests. It clears EXACT_STORE_WRITE_FIXTURE so the
 fixture writer produces the images without updating the oracle.
+
+## Leases and commits
+
+The registry holds an unnamed state and a sorted set of named states.
+Each has four words for count, exclusive bit, generation and epoch.
+K probes paths by their platform comparison, retains the greatest
+published pair and erases an unrecorded named entry after its final
+release. Rust supplies Path comparisons, weak handles and backing
+storage. Worker grants remain a separate host policy.
+
+The commit cursor distinguishes a writer refusal from a retryable
+quota refusal. It requests a fresh reservation check after every
+forced slice and charges backpressure only once after success.
+The encoded record and a seven-word candidate stay private through
+the write and any required barrier. K computes the aligned end,
+strict prefix, checksum and saturating share of the replay budget.
+Rust holds the actual file, error text and row loans. The adapter
+still invokes the row edits and the maintenance code on request.

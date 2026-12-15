@@ -383,6 +383,8 @@ def install(lane,work):
     shutil.copytree(lane/"rust/store/web/src",src,dirs_exist_ok=True)
     path=src/"lib.rs"
     text=path.read_text()+"\n"+(here/"codec.rs").read_text()
+    from adapter.lease import change_directory
+    text=change_directory(text,replace,forward)
     text=replace(text,"admit", """let runs=options.list_runs;
         #[cfg(test)]
         let runs=if defect==checks::Defect::ListOfSeven && runs==7 {6} else {runs};

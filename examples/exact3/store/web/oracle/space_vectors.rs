@@ -1,3 +1,5 @@
+include!("commit_vectors.rs");
+include!("lease_vectors.rs");
 include!("read_vectors.rs");
 use exact_store_api::{Operation, StoreDirectory};
 use std::cell::{Cell, RefCell};
@@ -20,6 +22,8 @@ fn case(suite: &str, i: usize) {
 
 #[derive(Clone, Default)]
 struct Fixture {
+    events: Rc<RefCell<Vec<u8>>>,
+    fail: Rc<Cell<u8>>,
     bytes: Rc<RefCell<BTreeMap<u32, Vec<u8>>>>,
     limit: Rc<Cell<Option<u64>>>,
     asked: Rc<Cell<u32>>,
@@ -28,6 +32,9 @@ struct Fixture {
 }
 impl FileLayer for Fixture {
     fn len(&mut self, file: u32) -> Result<u64, FileRefusal> {
+        if self.fail.get() == 3 {
+            return Err(FileRefusal::Host("lost writer".into()));
+        }
         self.calls.borrow_mut().push(file);
         if self.fault.get() == Some(file) {
             return Err(FileRefusal::Host("length".into()));
@@ -48,6 +55,10 @@ impl FileLayer for Fixture {
         Ok(())
     }
     fn write(&mut self, file: u32, at: u64, b: &[u8]) -> Result<(), FileRefusal> {
+        self.events.borrow_mut().push(1);
+        if self.fail.get() == 1 {
+            return Err(FileRefusal::NoSpace);
+        }
         let mut bytes = self.bytes.borrow_mut();
         let data = bytes.get_mut(&file).ok_or(FileRefusal::NotFound)?;
         let end = at as usize + b.len();
@@ -64,6 +75,10 @@ impl FileLayer for Fixture {
         Ok(())
     }
     fn flush(&mut self, _: u32) -> Result<(), FileRefusal> {
+        self.events.borrow_mut().push(2);
+        if self.fail.get() == 2 {
+            return Err(FileRefusal::NoSpace);
+        }
         Ok(())
     }
 }
@@ -262,6 +277,9 @@ fn measured() {
 }
 
 pub fn vectors() {
+    append_vectors();
+    commit_vectors();
+    lease_vectors();
     read_vectors();
     heap_vectors();
     bound_vectors();

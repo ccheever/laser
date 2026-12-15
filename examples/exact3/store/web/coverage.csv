@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/web/src/format.rs,285,src,partial,3,A/crc.lsrk A/format.lsrk A/work.lsrk,"CRC32C scalar and wide tables, entry bytes, headers, words, alignment, file status and counters. Rust retains table allocation, platform dispatch and spans."
 store/web/src/format/native.rs,141,src,partial,3,A/crc.lsrk A/eight.lsrk,"Parts checksum and IEEE capability selection. Rust retains platform detection, hardware paths, observation and CRC32C dispatch."
-store/web/src/lib.rs,1297,src,partial,3,A/header.lsrk,Directory options admission only. Rust owns store and directory.
+store/web/src/lib.rs,1297,src,partial,3,A/header.lsrk H/leases.lsrk H/commit.lsrk,Options and lease registry plus writer fencing and file requests and commit state machine. Rust retains open and destroy and store storage.
 store/web/src/log.rs,590,src,complete,3,C/log.lsrk C/frame.lsrk C/replay.lsrk,"Head, initialization, framing, replay requests, validation and repair. Host performs I/O and supplies requested buffers. Rows is provided by group B."
 store/web/src/maintenance.rs,1258,src,partial,3,G/policy.lsrk G/trigger.lsrk,Job choice and bounds plus freeze and replay triggers and cache sharing. Job execution remains Rust.
 store/web/src/manifest.rs,213,src,complete,3,C/manifest.lsrk,"Slot state and requests, validation, selection, name and run projections, encoding. Host performs I/O."
@@ -61,7 +61,7 @@ store/web/tests/checks/law.rs,160,test,replayed,3,C/log.lsrk C/replay.lsrk G/tri
 store/web/tests/checks/levels.rs,581,test,untouched,0,,group D
 store/web/tests/checks/maintenance.rs,568,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
 store/web/tests/checks/mod.rs,658,test,untouched,0,,group H
-store/web/tests/checks/next.rs,546,test,untouched,0,,group H
+store/web/tests/checks/next.rs,546,test,replayed,3,H/leases.lsrk H/commit.lsrk C/manifest.lsrk,All 16 writer and lease tests including four expected panics.
 store/web/tests/checks/open_law.rs,569,test,replayed,3,B/rows.lsrk B/order.lsrk C/log.lsrk C/replay.lsrk A/crc.lsrk,All 15 workloads including three scheduled cases. Directory and inventory remain Rust.
 store/web/tests/checks/owed.rs,1223,test,untouched,0,,group G
 store/web/tests/checks/owed/drop.rs,393,test,untouched,0,,group G

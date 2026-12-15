@@ -4,5 +4,6 @@ include!(env!("SW_QUOTA"));
 fn main() {
     println!("{}",include_str!("space_tests.lsrk"));
     println!("{}",include_str!("read_tests.lsrk"));
+    println!("{}",include_str!("lease_tests.lsrk"));
     space::vectors();
 }
