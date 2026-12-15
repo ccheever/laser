@@ -109,3 +109,31 @@ pub fn gm_sha256(s: Slice[u8], edit dst: Slice[u8]) -> u64:
 	if dst.len<32: return GM_SPACE
 	let _=gm_hash(s:, p: 0, n: s.len, mode: 0, edit dst:)
 	return 32
+
+// Opaque continuation for loans that cannot be represented by one Slice.
+// Position includes the domain separator. The adapter only carries the state.
+@export_abi
+pub fn gm_sha_chunk(mode: u32, first, last: bool, s: Slice[u8], edit state: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if state.len<104: return GM_SPACE
+	var h: FixedArray[u32, 24]=fixed_new()
+	var at: u64=0
+	if first:
+		let _=gm_init(edit h:)
+		if mode==5:
+			at=gm_tag(edit h:, at:, tag: b"exact-gpu-shader-v1\x00")
+			at=gm_tag(edit h:, at:, tag: GM_SHADER_TRANSLATOR)
+			at=gm_tag(edit h:, at:, tag: b"\x00")
+		if mode==4: at=gm_tag(edit h:, at:, tag: GM_LAYOUT_TAG)
+	else:
+		for i in 0..<24:
+			h[i]=state.read_u32_le(i*4)
+		at=state.read_u64_le(96)
+	if at>0xffffffffffffffff-as_u64(s.len)-72: return GM_BAD
+	at=gm_tag(edit h:, at:, tag: s)
+	if last:
+		let _=gm_finish(edit h:, at:, edit dst: state)
+		return 32
+	for i in 0..<24:
+		let _=gm_put(edit dst: state, at: 4*i, v: as_u64(h.at(i)), n: 4)
+	return as_u64(gm_put(edit dst: state, at: 96, v: at, n: 8))

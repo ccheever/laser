@@ -1,0 +1,681 @@
+file	line	class	was	became	result	seconds	source
+color.lsrk	2	1	and	or	refused	14	return a.len==b.len and term_match(s: a,at: 0,word: b)
+color.lsrk	5	1	>=	>	refused	36	return term.len>=name.len and term_match(s: term,at: 0,word: name) and (term.len==name.len or term[name.len]==45)
+color.lsrk	5	1	or	and	refused	15	return term.len>=name.len and term_match(s: term,at: 0,word: name) and (term.len==name.len or term[name.len]==45)
+color.lsrk	10	1	or	and	refused	14	if disabled or term_equal(a: term,b: b"dumb") or term_equal(a: term,b: b"unknown"): return 0
+color.lsrk	12	1	>=	>	refused	11	if term.len>=7 and term.eq_at(term.len-7,b"-direct"): return 24
+color.lsrk	12	1	term.len>=7 and term.eq_at(term.len-7,b"-direct")	false	refused	11	if term.len>=7 and term.eq_at(term.len-7,b"-direct"): return 24
+color.lsrk	13	1	term_equal(a: term,b: b"xterm-kitty") or term_equal(a: term,b: b"wezterm")	false	refused	16	if term_equal(a: term,b: b"xterm-kitty") or term_equal(a: term,b: b"wezterm"): return 24
+color.lsrk	15	1	base_find(s: term,needle: b"256color",start: 0)>=0	false	refused	14	if base_find(s: term,needle: b"256color",start: 0)>=0: return 8
+color.lsrk	15	1	>=	>	refused	5	if base_find(s: term,needle: b"256color",start: 0)>=0: return 8
+color.lsrk	16	1	hint.len>0	true	refused	16	if hint.len>0: return 4
+color.lsrk	18	1	or	and	refused	16	if term_family(term:,name: b"tmux") or term_family(term:,name: b"rxvt"): return 4
+color.lsrk	18	1	term_family(term:,name: b"tmux") or term_family(term:,name: b"rxvt")	false	refused	13	if term_family(term:,name: b"tmux") or term_family(term:,name: b"rxvt"): return 4
+color.lsrk	19	1	term_family(term:,name: b"linux") or term_family(term:,name: b"ansi") or term_family(term:,name: b"cygwin")	true	refused	13	if term_family(term:,name: b"linux") or term_family(term:,name: b"ansi") or term_family(term:,name: b"cygwin"): return 4
+color.lsrk	32	1	i==0	true	refused	9	if i==0: return 0
+color.lsrk	36	1	<	<=	refused	22	if x<48: return 0
+color.lsrk	38	1	<=	<	refused	16	if x<=155: return 2
+color.lsrk	39	1	x<=195	false	refused	13	if x<=195: return 3
+color.lsrk	48	1	>=	>	refused	15	if i>=9: level=255
+color.lsrk	50	1	>=	>	refused	18	if i>=232: return (8+10*(i-232))*0x010101
+color.lsrk	50	1	i>=232	true	refused	29	if i>=232: return (8+10*(i-232))*0x010101
+color.lsrk	55	1	depth==4	true	refused	28	if depth==4:
+color.lsrk	60	1	d<dist	true	refused	31	if d<dist:
+color.lsrk	70	1	>=	>	SURVIVED	4	if average>=8: gray=gray+((average-3)/10)
+color.lsrk	71	1	gray>255	false	refused	10	if gray>255: gray=255
+color.lsrk	72	1	term_distance(a: rgb,b: term_palette(gray))<term_distance(a: rgb,b: term_palette(cube))	true	refused	15	if term_distance(a: rgb,b: term_palette(gray))<term_distance(a: rgb,b: term_palette(cube)): return gray
+color.lsrk	72	1	term_distance(a: rgb,b: term_palette(gray))<term_distance(a: rgb,b: term_palette(cube))	false	refused	18	if term_distance(a: rgb,b: term_palette(gray))<term_distance(a: rgb,b: term_palette(cube)): return gray
+color.lsrk	78	1	depth==24	false	refused	10	if depth==24: return rgb
+color.lsrk	78	1	==	!=	refused	6	if depth==24: return rgb
+color.lsrk	84	1	value>=100	true	refused	7	if value>=100:
+color.lsrk	87	1	value>=10	true	refused	38	if value>=10:
+color.lsrk	96	1	depth==0	true	refused	8	if depth==0: return 0
+color.lsrk	96	1	==	!=	refused	7	if depth==0: return 0
+color.lsrk	97	1	dst.len<17 or rgb>0xffffff	true	refused	25	if dst.len<17 or rgb>0xffffff: return 0xffffffff
+color.lsrk	99	1	bg	true	refused	13	if bg: code=40
+color.lsrk	100	1	depth==4	true	refused	14	if depth==4:
+color.lsrk	105	1	depth==8	false	refused	13	if depth==8:
+color.lsrk	115	1	dst.len<3 or value>255	false	refused	15	if dst.len<3 or value>255: return 0
+color.lsrk	124	1	>	>=	refused	9	if at>s.len or word.len>s.len-at: return false
+color.lsrk	124	1	false	true	refused	22	if at>s.len or word.len>s.len-at: return false
+color.lsrk	126	1	s[at+i]!=word[i]	true	refused	61	if s[at+i]!=word[i]: return false
+grid.lsrk	9	1	false	true	refused	6	if c<x or r<y: return false
+grid.lsrk	11	1	as_i64(right)!=as_i64(x)+as_i64(w)	false	refused	7	if as_i64(right)!=as_i64(x)+as_i64(w): return true
+grid.lsrk	12	1	c>=right	false	refused	5	if c>=right: return false
+grid.lsrk	25	1	as_i64(b+%v)!=as_i64(b)+as_i64(v)	true	refused	6	if as_i64(b+%v)!=as_i64(b)+as_i64(v): return 1
+grid.lsrk	52	1	false	true	refused	5	if url.len==0: return false
+grid.lsrk	64	1	rgb==0x1000000	false	refused	11	if rgb==0x1000000:
+grid.lsrk	79	1	(before>>56)!=0	true	refused	7	if (before>>56)!=0: initial=0x80000040000000
+grid.lsrk	87	1	(was&now&3)!=(was&3)	false	refused	6	if (was&now&3)!=(was&3):
+grid.lsrk	92	1	(old&bit)!=(now&bit)	false	refused	9	if (old&bit)!=(now&bit):
+grid.lsrk	95	1	i==5	false	refused	7	if i==5: code=9
+grid.lsrk	98	1	false	true	refused	5	p=term_sgr_channel(old: as_u32(initial>>6)&0x1ffffff,rgb: fg,depth:,bg: false,p:,edit dst:)
+grid.lsrk	119	1	end!=mid and not term_grid_link_valid(data.tail(mid).take(end-mid))	false	SURVIVED	6	if end!=mid and not term_grid_link_valid(data.tail(mid).take(end-mid)): return false
+grid.lsrk	127	1	prev.len==0	true	refused	10	if prev.len==0: return false
+grid.lsrk	155	1	rows!=0	false	refused	7	if rows!=0:
+grid.lsrk	173	1	mode>4 or count>as_u64(data.len/24)	false	refused	6	if mode>4 or count>as_u64(data.len/24): return bad
+grid.lsrk	174	1	as_u64(data.len)+(count+as_u64(rows)+1)*128>as_u64(dst.len)	false	refused	8	if as_u64(data.len)+(count+as_u64(rows)+1)*128>as_u64(dst.len): return bad
+grid.lsrk	183	1	mode==3	false	refused	5	if mode==3:
+grid.lsrk	189	1	==	!=	refused	5	if mode==1:
+grid.lsrk	195	1	or	and	refused	4	if data.read_u32_le(k+4)!=begin+1 or data[begin]!=32: break
+grid.lsrk	195	1	data.read_u32_le(k+4)!=begin+1 or data[begin]!=32	false	refused	4	if data.read_u32_le(k+4)!=begin+1 or data[begin]!=32: break
+grid.lsrk	202	1	term_grid_same(data:,prev:,i: base+x)	true	refused	4	if term_grid_same(data:,prev:,i: base+x):
+grid.lsrk	213	1	not	(removed)	refused	4	if mode>=3 and j>x and not term_grid_empty(data:,i:) and term_grid_same(data:,prev:,i:): break
+grid.lsrk	217	1	!=	==	refused	6	if mode!=0:
+grid.lsrk	224	1	style!=current	false	refused	9	if style!=current:
+grid.lsrk	230	1	j<=x	false	SURVIVED	5	if j<=x: return bad
+grid.lsrk	235	1	pos<n	false	refused	6	while pos<n:
+grid.lsrk	238	1	not base_whitespace(as_u32(cp))	true	refused	5	if not base_whitespace(as_u32(cp)): ink=pos
+grid.lsrk	241	1	link!=0	false	refused	5	if link!=0: n=term_grid_link(url: b"",at: n,edit dst:)
+grid.lsrk	266	1	not	(removed)	refused	8	if not term_grid_link_valid(url): return 0
+grid.lsrk	271	1	end-start==url.len and term_match(s: data,at: start,word: url)	true	refused	6	if end-start==url.len and term_match(s: data,at: start,word: url):
+grid.lsrk	282	1	start>=end or end>row.len	false	SURVIVED	9	if start>=end or end>row.len: return 0xffffffffffffffff
+grid.lsrk	289	1	wide and i>=start and i<end and (empty or i>start)	true	refused	6	if wide and i>=start and i<end and (empty or i>start): row[i]=1
+grid.lsrk	296	1	<	<=	SURVIVED	4	if dst.len<n: n=dst.len
+grid.lsrk	296	1	dst.len<n	true	refused	8	if dst.len<n: n=dst.len
+grid.lsrk	296	1	dst.len<n	false	refused	8	if dst.len<n: n=dst.len
+grid.lsrk	297	1	n==0	true	refused	7	if n==0: return 0
+grid.lsrk	299	1	src.len>n and src[n]!=0	false	refused	4	if src.len>n and src[n]!=0:
+grid.lsrk	302	1	!=	==	refused	5	if dst.len>n and dst[n]!=0:
+grid.lsrk	323	1	id==0 or id>ends.len	false	refused	7	if id==0 or id>ends.len: return 0
+grid.lsrk	326	1	>	>=	refused	6	if id>1: start=ends[id-2]
+handlers.lsrk	6	1	ends.len%2!=0	false	SURVIVED	3	if ends.len%2!=0: return 0xffffffff
+handlers.lsrk	7	1	!=	==	refused	2	if base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len) or base_validate(data)!=as_u64(data.len): return 0xffffffff
+handlers.lsrk	7	1	!=	==	refused	3	if base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len) or base_validate(data)!=as_u64(data.len): return 0xffffffff
+handlers.lsrk	11	1	<	<=	refused	0	for i in 0..<n:
+handlers.lsrk	14	1	mid<start or end<mid or end>data.len	true	refused	7	if mid<start or end<mid or end>data.len: return 0xffffffff
+handlers.lsrk	14	1	>	>=	refused	6	if mid<start or end<mid or end>data.len: return 0xffffffff
+handlers.lsrk	15	1	and	or	refused	5	if method.len==mid-start and url.len==end-mid and term_match(s: data,at: mid,word: url):
+handlers.lsrk	19	1	>=	>	refused	3	if c>=97 and c<=122: c=c-32
+handlers.lsrk	19	1	and	or	refused	4	if c>=97 and c<=122: c=c-32
+handlers.lsrk	20	1	as_u32(data[start+j])!=c	false	refused	6	if as_u32(data[start+j])!=c: same=false
+handlers.lsrk	21	1	same	false	refused	4	if same: found=i+1
+handlers.lsrk	30	1	op>5	true	refused	4	if op>5: return 0xffffffff
+handlers.lsrk	33	1	op==5	false	refused	6	if op==5: return term_copy(edit dst:,p: 0,s: b"application/json")
+handlers.lsrk	35	1	==	!=	refused	4	if op==1: n=term_copy(edit dst:,p: n,s: b"unhandled call \x60")
+handlers.lsrk	36	1	==	!=	refused	5	if op==2: n=term_copy(edit dst:,p: n,s: b"no HTTP executor configured for ")
+handlers.lsrk	36	1	op==2	true	refused	5	if op==2: n=term_copy(edit dst:,p: n,s: b"no HTTP executor configured for ")
+handlers.lsrk	37	1	op==3	false	refused	3	if op==3: n=term_copy(edit dst:,p: n,s: b"{\x22error\x22:\x22no fixture for ")
+handlers.lsrk	38	1	op==0 or op==3	false	refused	4	if op==0 or op==3:
+handlers.lsrk	38	1	op==0 or op==3	true	refused	2	if op==0 or op==3:
+handlers.lsrk	38	1	or	and	refused	6	if op==0 or op==3:
+handlers.lsrk	39	1	>	>=	refused	4	if n>dst.len or method.len>dst.len-n: return 0xffffffff
+handlers.lsrk	39	1	or	and	refused	4	if n>dst.len or method.len>dst.len-n: return 0xffffffff
+handlers.lsrk	39	1	n>dst.len or method.len>dst.len-n	false	refused	14	if n>dst.len or method.len>dst.len-n: return 0xffffffff
+handlers.lsrk	42	1	>=	>	SURVIVED	4	if c>=97 and c<=122: c=c-32
+handlers.lsrk	42	1	<=	<	refused	6	if c>=97 and c<=122: c=c-32
+handlers.lsrk	42	1	c>=97 and c<=122	true	refused	7	if c>=97 and c<=122: c=c-32
+handlers.lsrk	45	1	==	!=	refused	4	if op==0: return n
+handlers.lsrk	45	1	op==0	true	refused	3	if op==0: return n
+handlers.lsrk	48	1	==	!=	refused	2	if op==1: n=term_copy(edit dst:,p: n,s: b"\x60")
+handlers.lsrk	64	1	!=	==	refused	2	if entries.len!=ends.len/2: return bad
+handlers.lsrk	66	1	i>entries.len	false	SURVIVED	7	if i>entries.len: return bad
+handlers.lsrk	69	1	n>dst.len	false	refused	4	if n>dst.len: return bad
+handlers.lsrk	69	1	>	>=	SURVIVED	3	if n>dst.len: return bad
+handlers.lsrk	72	1	>	>=	refused	4	if entry.status>65535 or entry.at>bodies.len or entry.size>bodies.len-entry.at or entry.size>dst.len: return bad
+handlers.lsrk	72	1	>	>=	SURVIVED	2	if entry.status>65535 or entry.at>bodies.len or entry.size>bodies.len-entry.at or entry.size>dst.len: return bad
+handlers.lsrk	72	1	entry.status>65535 or entry.at>bodies.len or entry.size>bodies.len-entry.at or entry.size>dst.len	true	refused	4	if entry.status>65535 or entry.at>bodies.len or entry.size>bodies.len-entry.at or entry.size>dst.len: return bad
+handlers.lsrk	72	1	entry.status>65535 or entry.at>bodies.len or entry.size>bodies.len-entry.at or entry.size>dst.len	false	refused	4	if entry.status>65535 or entry.at>bodies.len or entry.size>bodies.len-entry.at or entry.size>dst.len: return bad
+handlers.lsrk	72	1	or	and	SURVIVED	3	if entry.status>65535 or entry.at>bodies.len or entry.size>bodies.len-entry.at or entry.size>dst.len: return bad
+handlers.lsrk	72	1	>	>=	SURVIVED	5	if entry.status>65535 or entry.at>bodies.len or entry.size>bodies.len-entry.at or entry.size>dst.len: return bad
+handlers.lsrk	73	1	<	<=	refused	0	for j in 0..<entry.size: dst[j]=bodies[entry.at+j]
+host.lsrk	7	1	or	and	refused	2	if ids.len!=ages.len or slots.len%2!=0 or slots.len/2<ids.len or next.len<shown.len: return false
+host.lsrk	7	1	ids.len!=ages.len or slots.len%2!=0 or slots.len/2<ids.len or next.len<shown.len	true	refused	3	if ids.len!=ages.len or slots.len%2!=0 or slots.len/2<ids.len or next.len<shown.len: return false
+host.lsrk	11	1	!=	==	refused	3	if inserted!=0x200000000: return false
+host.lsrk	27	1	term_equal(a: block,b: b"start")	true	refused	3	if term_equal(a: block,b: b"start"):
+host.lsrk	33	1	term_equal(a: block,b: b"end")	false	refused	5	if term_equal(a: block,b: b"end"):
+host.lsrk	36	1	rel<cur	false	refused	1	if rel<cur:
+host.lsrk	39	1	>	>=	refused	2	if rel+h>cur+view: desired=rel+h-view
+host.lsrk	41	1	desired<zero	true	refused	3	if desired<zero: return zero
+host.lsrk	48	1	st.len<3 or st[0]>6	true	refused	2	if st.len<3 or st[0]>6: return 0xffffffff
+host.lsrk	48	1	>	>=	SURVIVED	2	if st.len<3 or st[0]>6: return 0xffffffff
+host.lsrk	48	1	<	<=	refused	2	if st.len<3 or st[0]>6: return 0xffffffff
+host.lsrk	50	1	done==6	false	SURVIVED	2	if done==6: return 0
+host.lsrk	51	1	done!=3 and progress	false	refused	3	if done!=3 and progress: st[2]=1
+host.lsrk	51	1	!=	==	refused	2	if done!=3 and progress: st[2]=1
+host.lsrk	52	1	done==3 and progress	true	refused	3	if done==3 and progress: return 3
+host.lsrk	54	1	==	!=	refused	3	if done==0 or done==5:
+host.lsrk	54	1	or	and	refused	2	if done==0 or done==5:
+host.lsrk	57	1	done==5	false	refused	3	if done==5:
+host.lsrk	59	1	==	!=	refused	5	if st[2]==0 or st[1]>=64: request=6
+host.lsrk	62	1	==	!=	refused	3	if request==6: return 0
+host.lsrk	67	1	not held	false	refused	5	if not held: return 3
+host.lsrk	68	1	applied	true	refused	4	if applied: return 2
+host.lsrk	68	1	applied	false	refused	5	if applied: return 2
+host.lsrk	85	1	==	!=	refused	4	if old.len==0: return 0
+host.lsrk	89	1	==	!=	refused	5	if row.used==0: return 0
+host.lsrk	89	1	row.used==0	false	SURVIVED	3	if row.used==0: return 0
+host.lsrk	90	1	row.node==node	false	refused	4	if row.node==node: return p+1
+host.lsrk	90	1	==	!=	refused	2	if row.node==node: return p+1
+host.lsrk	92	1	p==old.len	true	SURVIVED	2	if p==old.len: p=0
+host.lsrk	99	1	!=	==	refused	2	if cap<shown.len or (ages.len!=0 and ages.len!=shown.len): return false
+host.lsrk	99	1	!=	==	refused	2	if cap<shown.len or (ages.len!=0 and ages.len!=shown.len): return false
+host.lsrk	99	1	and	or	refused	3	if cap<shown.len or (ages.len!=0 and ages.len!=shown.len): return false
+host.lsrk	99	1	or	and	refused	3	if cap<shown.len or (ages.len!=0 and ages.len!=shown.len): return false
+host.lsrk	99	1	<	<=	refused	3	if cap<shown.len or (ages.len!=0 and ages.len!=shown.len): return false
+host.lsrk	101	1	not rows.push(TermShown(node: 0,used: 0,frame: 0))	false	refused	2	if not rows.push(TermShown(node: 0,used: 0,frame: 0)): return false
+host.lsrk	105	1	!=	==	refused	2	if ages.len!=0:
+host.lsrk	109	1	!=	==	refused	5	if idx!=0: age=old[idx-1].frame
+host.lsrk	117	1	p==cap	false	refused	2	if p==cap: p=0
+host.lsrk	117	1	==	!=	refused	1	if p==cap: p=0
+host.lsrk	124	1	not term_shown_table(old:,frame:,shown:,ages:,cap: dst.len,edit rows:)	true	SURVIVED	4	if not term_shown_table(old:,frame:,shown:,ages:,cap: dst.len,edit rows:): return false
+ibex.lsrk	5	1	>	>=	refused	2	if faults.len==0 or status>2: return 3
+ibex.lsrk	5	1	or	and	refused	8	if faults.len==0 or status>2: return 3
+ibex.lsrk	5	1	==	!=	refused	3	if faults.len==0 or status>2: return 3
+ibex.lsrk	5	1	faults.len==0 or status>2	true	refused	9	if faults.len==0 or status>2: return 3
+ibex.lsrk	5	1	faults.len==0 or status>2	false	refused	2	if faults.len==0 or status>2: return 3
+ibex.lsrk	6	1	==	!=	refused	4	if status==0: return 0
+ibex.lsrk	6	1	status==0	true	refused	7	if status==0: return 0
+ibex.lsrk	6	1	status==0	false	refused	31	if status==0: return 0
+ibex.lsrk	8	1	==	!=	refused	5	if status==2 and retired: return 2
+ibex.lsrk	8	1	and	or	refused	5	if status==2 and retired: return 2
+ibex.lsrk	8	1	status==2 and retired	false	refused	7	if status==2 and retired: return 2
+ibex.lsrk	8	1	status==2 and retired	true	refused	8	if status==2 and retired: return 2
+ibex.lsrk	15	1	faults.len!=1 or done>3	true	refused	19	if faults.len!=1 or done>3: return 0
+ibex.lsrk	15	1	>	>=	refused	32	if faults.len!=1 or done>3: return 0
+ibex.lsrk	15	1	faults.len!=1 or done>3	false	refused	13	if faults.len!=1 or done>3: return 0
+ibex.lsrk	15	1	or	and	refused	6	if faults.len!=1 or done>3: return 0
+ibex.lsrk	15	1	!=	==	refused	5	if faults.len!=1 or done>3: return 0
+ibex.lsrk	16	1	done==0	true	refused	73	if done==0: return 1
+ibex.lsrk	16	1	==	!=	refused	4	if done==0: return 1
+ibex.lsrk	16	1	done==0	false	refused	1	if done==0: return 1
+ibex.lsrk	17	1	done==3	true	refused	5	if done==3:
+ibex.lsrk	17	1	done==3	false	refused	7	if done==3:
+ibex.lsrk	17	1	==	!=	refused	4	if done==3:
+ibex.lsrk	18	1	ok	true	refused	9	if ok: return 6
+ibex.lsrk	18	1	ok	false	refused	4	if ok: return 6
+ibex.lsrk	20	1	==	!=	refused	8	if done==1:
+ibex.lsrk	20	1	done==1	true	refused	50	if done==1:
+ibex.lsrk	20	1	done==1	false	refused	5	if done==1:
+ibex.lsrk	21	1	ok	false	refused	2	if ok: return 2
+ibex.lsrk	21	1	ok	true	refused	2	if ok: return 2
+ibex.lsrk	23	1	==	!=	refused	4	if action==2: return 3
+ibex.lsrk	23	1	action==2	true	refused	19	if action==2: return 3
+ibex.lsrk	23	1	action==2	false	refused	16	if action==2: return 3
+ibex.lsrk	25	1	ok	true	refused	6	if ok: return 4
+ibex.lsrk	25	1	ok	false	refused	2	if ok: return 4
+ibex.lsrk	26	1	false	true	SURVIVED	4	let failure=term_ibex_finish(edit faults:,status: 1,retired: false)
+ibex.lsrk	32	1	base_validate(error)!=as_u64(error.len)	false	refused	4	if base_validate(error)!=as_u64(error.len): return 0xffffffff
+ibex.lsrk	32	1	base_validate(error)!=as_u64(error.len)	true	refused	5	if base_validate(error)!=as_u64(error.len): return 0xffffffff
+ibex.lsrk	34	1	init	true	refused	46	if init:
+ibex.lsrk	34	1	init	false	refused	8	if init:
+image.lsrk	12	1	<	<=	refused	14	if png.len<33: return 0
+image.lsrk	22	1	>	>=	refused	11	if len<33 or len>33554432 or progress>33554432: return 0
+image.lsrk	22	1	<	<=	refused	5	if len<33 or len>33554432 or progress>33554432: return 0
+image.lsrk	27	1	eof	true	refused	6	if eof: return 0xffffffff
+image.lsrk	32	1	or	and	refused	6	if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return 0x1000000
+image.lsrk	32	1	or	and	SURVIVED	6	if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return 0x1000000
+image.lsrk	36	1	>=	>	refused	11	if row>=h: row=h-1
+image.lsrk	49	1	<	<=	refused	12	return x<y or (x==y and a<b)
+image.lsrk	58	1	!=	==	refused	8	if paths.len==0 or rows[a*3+1]!=rows[b*3+1]: return term_image_older(rows:,a:,b:)
+image.lsrk	75	1	charge.len==0 or rows.len/3!=keys.len or slots.len<keys.len	false	refused	6	if charge.len==0 or rows.len/3!=keys.len or slots.len<keys.len: return 0xffffffff
+image.lsrk	81	1	heap[i]!=0	false	refused	12	if heap[i]!=0: rows[i*3+2]+=1
+image.lsrk	85	1	remove[i]!=0	true	refused	6	if remove[i]!=0:
+image.lsrk	94	1	or	and	SURVIVED	7	if rows.len%3!=0 or heap.len<n or remove.len<n: return 0xffffffff
+image.lsrk	103	1	(flags&1)!=0	false	refused	12	if (flags&1)!=0: continue
+image.lsrk	104	1	prune and (flags&2)==0	false	refused	6	if prune and (flags&2)==0:
+image.lsrk	108	1	bytes<cost	false	refused	5	if bytes<cost: bytes=cost
+image.lsrk	120	1	bytes<=limit and count<=cap	false	refused	7	if bytes<=limit and count<=cap: return visits
+image.lsrk	120	1	<=	<	refused	8	if bytes<=limit and count<=cap: return visits
+image.lsrk	122	1	and	or	refused	12	while used>0 and (bytes>limit or count>cap):
+image.lsrk	126	1	bytes<size	false	refused	8	if bytes<size: bytes=size
+image.lsrk	134	1	child+1<used and term_image_before(rows:,data:,paths:,a: heap[child+1],b: heap[child])	true	refused	9	if child+1<used and term_image_before(rows:,data:,paths:,a: heap[child+1],b: heap[child]): child+=1
+image.lsrk	136	1	not term_image_before(rows:,data:,paths:,a: next,b: last)	false	refused	5	if not term_image_before(rows:,data:,paths:,a: next,b: last): break
+image.lsrk	148	1	>=	>	refused	9	if base_find(s: term,needle: b"kitty",start: 0)>=0: return 1
+image.lsrk	148	1	base_find(s: term,needle: b"kitty",start: 0)>=0	false	refused	7	if base_find(s: term,needle: b"kitty",start: 0)>=0: return 1
+image.lsrk	149	1	term_equal(a: program,b: b"ghostty") or term_equal(a: program,b: b"WezTerm")	false	refused	8	if term_equal(a: program,b: b"ghostty") or term_equal(a: program,b: b"WezTerm"): return 1
+image.lsrk	167	1	!=	==	refused	7	if protocol!=1 and protocol!=2: return 0xffffffff
+image.lsrk	170	1	as_u64(dst.len)<encoded+128+chunks*12	true	refused	29	if as_u64(dst.len)<encoded+128+chunks*12: return 0xffffffff
+image.lsrk	178	1	==	!=	refused	9	if p==0:
+image.lsrk	186	1	p+size<png.len	true	refused	7	if p+size<png.len: dst[n]=49
+image.lsrk	186	1	p+size<png.len	false	refused	6	if p+size<png.len: dst[n]=49
+image.lsrk	190	1	==	!=	refused	7	if p==0:
+image.lsrk	198	1	==	!=	refused	5	if protocol==1: n=term_append(edit dst:,at: n,s: b"\x1b\x5c")
+image.lsrk	200	1	protocol==2	true	refused	5	if protocol==2:
+image.lsrk	200	1	protocol==2	false	refused	9	if protocol==2:
+image.lsrk	212	1	and	or	refused	6	if up and u32_to_f64(n)<v: return n+1
+image.lsrk	218	1	or	and	SURVIVED	9	if rows==0 or cols==0: return true
+image.lsrk	218	1	true	false	refused	16	if rows==0 or cols==0: return true
+image.lsrk	219	1	or	and	refused	5	if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return false
+image.lsrk	219	1	==	!=	refused	13	if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return false
+image.lsrk	237	1	<	<=	refused	5	while y<yb:
+inline.lsrk	13	1	!=	==	refused	2	if lead==i and (flags[i]&2)!=0: lead+=1
+inline.lsrk	13	1	and	or	refused	5	if lead==i and (flags[i]&2)!=0: lead+=1
+inline.lsrk	14	1	!=	==	refused	5	if settled==flags.len and (flags[i]&1)!=0: settled=i
+inline.lsrk	14	1	and	or	refused	3	if settled==flags.len and (flags[i]&1)!=0: settled=i
+inline.lsrk	22	1	>=	>	refused	4	if up>=rows: up=term_sub(a: rows,b: 1)
+inline.lsrk	24	1	overlay<extra	false	refused	3	if overlay<extra: extra=overlay
+inline.lsrk	29	1	as_u64(remaining)+as_u64(layer)<as_u64(room)	true	refused	5	if as_u64(remaining)+as_u64(layer)<as_u64(room): show=remaining+layer
+inline.lsrk	30	1	show==0	false	refused	4	if show==0: show=1
+inline.lsrk	32	1	start<top	false	refused	7	if start<top: start=top
+inline.lsrk	32	1	start<top	true	refused	3	if start<top: start=top
+inline.lsrk	44	1	dst.len<128	true	refused	5	if dst.len<128: return 0xffffffffffffffff
+inline.lsrk	56	1	finish	true	refused	2	if finish: return as_u64(term_append(edit dst:,at: n,s: b"\x0d\x0a"))
+inline.lsrk	61	1	mouse!=want	false	refused	4	if mouse!=want:
+inline.lsrk	61	1	mouse!=want	true	refused	3	if mouse!=want:
+inline.lsrk	61	1	!=	==	refused	3	if mouse!=want:
+inline.lsrk	67	1	want and pending<16	false	refused	7	if want and pending<16:
+inline.lsrk	81	1	>	>=	refused	13	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
+inline.lsrk	81	1	op>2 or count>rows.len or count>limit or used>data.len or limit==0	true	refused	6	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
+inline.lsrk	81	1	>	>=	refused	6	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
+inline.lsrk	81	1	op>2 or count>rows.len or count>limit or used>data.len or limit==0	false	SURVIVED	4	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
+inline.lsrk	90	1	authored and size==id.len and term_match(s: data,at:,word: id)	false	refused	6	if authored and size==id.len and term_match(s: data,at:,word: id):
+inline.lsrk	91	1	op==0	true	refused	5	if op==0: return 1
+inline.lsrk	91	1	==	!=	refused	4	if op==0: return 1
+inline.lsrk	92	1	op==1	false	refused	3	if op==1: return (as_u64(count)<<32)|as_u64(used)
+inline.lsrk	92	1	==	!=	refused	4	if op==1: return (as_u64(count)<<32)|as_u64(used)
+inline.lsrk	93	1	==	!=	refused	2	if i==0: first=size
+inline.lsrk	93	1	i==0	false	refused	5	if i==0: first=size
+inline.lsrk	99	1	and	or	refused	3	if not authored and as_u32(row)==node:
+inline.lsrk	99	1	not	(removed)	refused	9	if not authored and as_u32(row)==node:
+inline.lsrk	99	1	not authored and as_u32(row)==node	false	refused	3	if not authored and as_u32(row)==node:
+inline.lsrk	99	1	not authored and as_u32(row)==node	true	refused	4	if not authored and as_u32(row)==node:
+inline.lsrk	100	1	op==0	false	refused	2	if op==0: return 1
+inline.lsrk	102	1	!=	==	refused	2	if at!=used: return bad
+inline.lsrk	102	1	at!=used	false	SURVIVED	9	if at!=used: return bad
+inline.lsrk	103	1	==	!=	refused	3	if op==0: return 0
+inline.lsrk	106	1	n==limit	false	refused	3	if n==limit:
+inline.lsrk	111	1	>=	>	SURVIVED	5	if n>=rows.len: return bad
+inline.lsrk	112	1	authored	false	refused	10	if authored:
+inline.lsrk	112	1	authored	true	refused	2	if authored:
+inline.lsrk	113	1	id.len>data.len-at	true	refused	7	if id.len>data.len-at: return bad
+input.lsrk	6	1	text.len>dst.len or base_validate(text)!=as_u64(text.len)	true	refused	6	if text.len>dst.len or base_validate(text)!=as_u64(text.len): return 0xffffffff
+input.lsrk	15	1	and	or	refused	5	if cp==13 and i<text.len and text[i]==10: i+=1
+input.lsrk	15	1	cp==13 and i<text.len and text[i]==10	true	refused	4	if cp==13 and i<text.len and text[i]==10: i+=1
+input.lsrk	17	1	multi	true	refused	6	if multi: dst[n]=10
+input.lsrk	20	1	not base_control(cp)	false	refused	6	if not base_control(cp):
+input.lsrk	29	1	allowed.len!=ids.len	false	refused	6	if allowed.len!=ids.len: return 0xffffffff
+input.lsrk	35	1	not back	false	refused	3	if not back: i+=1
+input.lsrk	43	1	allowed[i]!=0	true	refused	6	if allowed[i]!=0: return i+1
+input.lsrk	44	1	not	(removed)	SURVIVED	6	if not back: i+=1
+input.lsrk	53	1	or	and	SURVIVED	5	if count>ends.len or base_validate(replacement)!=as_u64(replacement.len): return 0xffffffffffffffff
+input.lsrk	65	1	>	>=	refused	5	if need>as_u64(dst.len) or need>as_u64(ends.len): return 0xffffffffffffffff
+input.lsrk	71	1	n>ends.len	true	refused	4	if n>ends.len: return 0xffffffffffffffff
+input.lsrk	73	1	==	!=	refused	5	while caret<n and (caret==0 or ends[caret-1]<after) and after>0: caret+=1
+input.lsrk	73	1	<	<=	SURVIVED	3	while caret<n and (caret==0 or ends[caret-1]<after) and after>0: caret+=1
+input.lsrk	79	1	==	!=	refused	4	if chord.len==0 or base_validate(list)!=as_u64(list.len) or base_validate(chord)!=as_u64(chord.len): return false
+input.lsrk	79	1	or	and	SURVIVED	4	if chord.len==0 or base_validate(list)!=as_u64(list.len) or base_validate(chord)!=as_u64(chord.len): return false
+input.lsrk	83	1	==	!=	refused	3	if c==32 or c==9 or c==10 or c==12 or c==13:
+input.lsrk	83	1	==	!=	refused	4	if c==32 or c==9 or c==10 or c==12 or c==13:
+input.lsrk	83	1	or	and	refused	3	if c==32 or c==9 or c==10 or c==12 or c==13:
+input.lsrk	83	1	or	and	refused	3	if c==32 or c==9 or c==10 or c==12 or c==13:
+input.lsrk	86	1	==	!=	refused	8	return list.len-start==chord.len and term_match(s: list,at: start,word: chord)
+input.lsrk	94	1	multi and (up or term_equal(a: name,b: b"ArrowDown"))	false	refused	12	if multi and (up or term_equal(a: name,b: b"ArrowDown")):
+input.lsrk	94	1	or	and	refused	4	if multi and (up or term_equal(a: name,b: b"ArrowDown")):
+input.lsrk	95	1	not present	false	refused	5	if not present: return 0x200000000
+input.lsrk	98	1	false	true	refused	13	let count=term_paint_layout(text:,limit: width,multi: true,secure:,placeholder: false,focused: false,caret: 0,rect: unused.as_slice().take(0),edit ends:,edit stops:,edit draw: dst.as_mut_slice())
+input.lsrk	99	1	count==0xffffffff	true	refused	5	if count==0xffffffff: return 0x300000000
+input.lsrk	99	1	count==0xffffffff	false	refused	3	if count==0xffffffff: return 0x300000000
+input.lsrk	99	1	==	!=	refused	29	if count==0xffffffff: return 0x300000000
+input.lsrk	101	1	caret<as_u64(pos)	false	refused	12	if caret<as_u64(pos): pos=as_u32(caret)
+input.lsrk	101	1	<	<=	SURVIVED	3	if caret<as_u64(pos): pos=as_u32(caret)
+input.lsrk	106	1	<	<=	SURVIVED	4	if caret<as_u64(n): pos=as_u32(caret)
+input.lsrk	106	1	caret<as_u64(n)	false	refused	8	if caret<as_u64(n): pos=as_u32(caret)
+input.lsrk	107	1	term_equal(a: name,b: b"ArrowLeft")	true	refused	5	if term_equal(a: name,b: b"ArrowLeft"):
+input.lsrk	114	1	not	(removed)	refused	4	if not home and not term_equal(a: name,b: b"End"): return 0x100000000
+input.lsrk	114	1	not	(removed)	refused	6	if not home and not term_equal(a: name,b: b"End"): return 0x100000000
+input.lsrk	117	1	<	<=	refused	0	for i in 0..<n:
+input.lsrk	119	1	i>0	false	refused	3	if i>0: at=ends[i-1]
+input.lsrk	120	1	==	!=	refused	13	if text[at]==10 or text[at]==13:
+input.lsrk	121	1	>=	>	refused	2	if i>=pos:
+input.lsrk	122	1	not home	false	refused	5	if not home: return as_u64(i)
+keys.lsrk	12	1	term_equal(a: spec,b: b"Escape") or term_equal(a: spec,b: b"Esc")	true	refused	8	if term_equal(a: spec,b: b"Escape") or term_equal(a: spec,b: b"Esc"): return 2
+keys.lsrk	18	1	term_equal(a: spec,b: b"ArrowRight")	false	refused	10	if term_equal(a: spec,b: b"ArrowRight"): return 8
+keys.lsrk	22	1	term_equal(a: spec,b: b"PageUp")	true	refused	16	if term_equal(a: spec,b: b"PageUp"): return 12
+keys.lsrk	29	1	at<spec.len	false	refused	19	if at<spec.len:
+keys.lsrk	45	1	key==18	false	refused	13	if key==18: return term_copy(edit dst:,p: 0,s: b"Shift+Tab")
+keys.lsrk	72	1	and	or	refused	10	if ss3 and b>=80 and b<=83: return b-66
+keys.lsrk	72	1	and	or	refused	11	if ss3 and b>=80 and b<=83: return b-66
+keys.lsrk	90	1	and	or	refused	23	if bare and b==126 and p==200:
+keys.lsrk	94	1	bare and b==126 and p==201	true	refused	11	if bare and b==126 and p==201:
+keys.lsrk	110	1	and	or	refused	16	if bare and b==82 and st[5]>=1:
+keys.lsrk	111	1	and	or	timeout	65	if st[3]==0 and p==1 and q>=2 and q<=16: return term_keys_modified(key: 16,mods: q)
+keys.lsrk	111	1	>=	>	refused	21	if st[3]==0 and p==1 and q>=2 and q<=16: return term_keys_modified(key: 16,mods: q)
+keys.lsrk	117	1	b==126	false	refused	21	if b==126: c=st[8]
+keys.lsrk	124	1	c==32 and q>1 and ((q-1)&63)!=0	true	refused	14	if c==32 and q>1 and ((q-1)&63)!=0: k=21
+keys.lsrk	124	1	and	or	refused	44	if c==32 and q>1 and ((q-1)&63)!=0: k=21
+keys.lsrk	132	1	p==5	true	refused	37	if p==5: key=12
+keys.lsrk	138	1	>=	>	SURVIVED	16	if b>=64 and b<=126:
+keys.lsrk	170	1	!=	==	timeout	65	if st[2]!=0:
+keys.lsrk	174	1	st[1]==0	false	refused	16	if st[1]==0: return 0x1000000|c
+keys.lsrk	192	1	or	and	refused	14	if b==13 or b==10:
+keys.lsrk	205	1	!=	==	refused	11	if st[1]!=0: return 0
+keys.lsrk	209	1	st[4]>=10	false	refused	5	if st[4]>=10:
+keys.lsrk	212	1	b>=48 and b<64	false	refused	9	if b>=48 and b<64:
+keys.lsrk	218	1	or	and	refused	14	if st[4]==3 or st[4]==4 or st[4]==5:
+keys.lsrk	221	1	and	or	refused	5	if st[4]!=0 and b>=128: return 0
+keys.lsrk	255	1	b>=64	false	timeout	65	if b>=64: st[4]=0
+keys.lsrk	262	1	b<64	false	refused	12	if b<64:
+keys.lsrk	293	1	b>=240	true	refused	30	if b>=240:
+keys.lsrk	301	1	or	and	refused	15	if b==9 or b==10 or b==13: return term_keys_print(edit st:,edit paste:,c: b)
+keys.lsrk	303	1	b==13	false	refused	21	if b==13: return 1
+keys.lsrk	304	1	b==9	true	refused	10	if b==9: return 3
+keys.lsrk	305	1	==	!=	refused	14	if b==8: return 4
+keys.lsrk	320	1	or	and	refused	17	if st.len<23 or start>stop or stop>bytes.len: return 0xffffffff
+keys.lsrk	327	1	==	!=	refused	16	let isolated=st[0]!=0 and (b==13 or b==10)
+keys.lsrk	329	1	or	and	refused	14	var bad=b<128 or b>191 or st[0]!=0
+keys.lsrk	332	1	and	or	timeout	65	if st[14]==13 and b>=160: bad=true
+keys.lsrk	333	1	st[13]==3	false	SURVIVED	17	if st[13]==3:
+keys.lsrk	334	1	==	!=	SURVIVED	11	if st[14]==0 and b<144: bad=true
+keys.lsrk	339	1	repl!=0	true	refused	15	if repl!=0: return (as_u64(i)<<32)|as_u64(repl)
+keys.lsrk	344	1	!=	==	refused	18	if st[22]!=0 and st[13]==1 and st[15]==128 and b>=128 and b<=191 and bytes.len-i>=3:
+measure.lsrk	7	1	not (v>0.0)	false	refused	9	if not (v>0.0): return 0
+measure.lsrk	17	1	ends.len!=widths.len or base_validate(text)!=as_u64(text.len)	true	refused	15	if ends.len!=widths.len or base_validate(text)!=as_u64(text.len): return 0xffffffff
+measure.lsrk	19	1	<	<=	refused	0	for j in 0..<ends.len:
+measure.lsrk	20	1	or	and	refused	19	if ends[j]<=last or ends[j]>text.len or widths[j]>4: return 0xffffffff
+measure.lsrk	21	1	<	<=	refused	19	if ends[j]<text.len and (text[ends[j]]&192)==128: return 0xffffffff
+measure.lsrk	31	1	true	false	refused	9	while true:
+measure.lsrk	33	1	i>0	false	refused	9	if i>0: start=ends[i-1]
+measure.lsrk	46	1	true	false	refused	18	newline=true
+measure.lsrk	50	1	and	or	refused	12	let space=end-pos==1 and text[pos]==32
+measure.lsrk	51	1	==	!=	refused	7	if size==0:
+measure.lsrk	59	1	next!=0	true	refused	7	if next!=0:
+measure.lsrk	66	1	not	(removed)	refused	16	if not trim or not space:
+measure.lsrk	69	1	not	(removed)	refused	16	if space and (not trim or cols>1):
+measure.lsrk	73	1	!=	==	refused	9	if first or cols!=0:
+measure.lsrk	74	1	dst.len-n<3	false	refused	7	if dst.len-n<3: return 0xfffffffe
+measure.lsrk	79	1	not first and cols==0 and not newline and i<ends.len	true	refused	22	if not first and cols==0 and not newline and i<ends.len: return 0xffffffff
+measure.lsrk	89	1	==	!=	refused	13	if g.len==1 and g[0]==9: return 4
+measure.lsrk	91	1	false	true	refused	20	var emoji=false
+measure.lsrk	97	1	cp>=0x1f300	false	refused	11	if cp>=0x1f300: emoji=true
+measure.lsrk	100	1	>=	>	SURVIVED	18	if natural>=2 or (natural==0 and emoji): return 2
+measure.lsrk	100	1	==	!=	refused	5	if natural>=2 or (natural==0 and emoji): return 2
+measure.lsrk	106	1	dims.len<3 or triples.len%3!=0	false	refused	29	if dims.len<3 or triples.len%3!=0: return false
+measure.lsrk	106	1	dims.len<3 or triples.len%3!=0	true	refused	22	if dims.len<3 or triples.len%3!=0: return false
+measure.lsrk	108	1	<	<=	refused	8	for i in 0..<(triples.len/3):
+measure.lsrk	110	1	>	>=	SURVIVED	10	if cols>width: width=cols
+measure.lsrk	121	1	and	or	refused	8	if prev==TT_GCB_CR and cls==TT_GCB_LF: return paragraph
+measure.lsrk	122	1	prev==TT_GCB_Control or prev==TT_GCB_CR or prev==TT_GCB_LF	true	refused	9	if prev==TT_GCB_Control or prev==TT_GCB_CR or prev==TT_GCB_LF: return true
+measure.lsrk	122	1	==	!=	refused	7	if prev==TT_GCB_Control or prev==TT_GCB_CR or prev==TT_GCB_LF: return true
+measure.lsrk	130	1	not	(removed)	refused	12	return not (odd and cls==TT_GCB_RegionalIndicator)
+measure.lsrk	140	1	false	true	refused	3	var emoji=false
+measure.lsrk	142	1	at<text.len	false	refused	12	while at<text.len:
+measure.lsrk	149	1	at!=0 and term_measure_break(prev:,cls:,odd:,linked:,joined:,consonant: indic==TT_INCB_Consonant,pict:,paragraph:)	true	refused	12	if at!=0 and term_measure_break(prev:,cls:,odd:,linked:,joined:,consonant: indic==TT_INCB_Consonant,pict:,paragraph:):
+measure.lsrk	153	1	==	!=	refused	15	odd=not odd and cls==TT_GCB_RegionalIndicator
+measure.lsrk	154	1	==	!=	refused	9	linked=indic==TT_INCB_Linker or (linked and indic==TT_INCB_Extend)
+measure.lsrk	155	1	and	or	refused	11	joined=emoji and cls==TT_GCB_ZWJ
+measure.lsrk	159	1	at==0	false	refused	18	if at==0: return 0
+measure.lsrk	172	1	(TERM_WIDTH_CHANGES.read_u32_le(mid*4)>>8)<=cp	true	refused	20	if (TERM_WIDTH_CHANGES.read_u32_le(mid*4)>>8)<=cp:
+measure.lsrk	202	1	space==1 or space==2	true	refused	9	if space==1 or space==2: flags=0x200000000
+measure.lsrk	208	1	>	>=	SURVIVED	22	if cols>0xffffffff: cols=0xffffffff
+measure.lsrk	222	1	==	!=	refused	12	if text.len==1 and text[0]==9: return 260
+paint.lsrk	8	1	<	<=	SURVIVED	4	if v<0.0: return f64_to_i32_sat(v-0.5)
+paint.lsrk	13	1	false	true	refused	5	if dst.len<4: return false
+paint.lsrk	46	1	end<=start or end>text.len	true	refused	3	if end<=start or end>text.len: return false
+paint.lsrk	47	1	false	true	refused	3	if end<text.len and (text[end]&192)==128: return false
+paint.lsrk	59	1	or	and	refused	3	let newline=term_equal(a: g,b: b"\x0a") or term_equal(a: g,b: b"\x0d") or term_equal(a: g,b: b"\x0d\x0a")
+paint.lsrk	60	1	multi and newline	true	refused	4	if multi and newline:
+paint.lsrk	65	1	<	<=	refused	5	while j<end:
+paint.lsrk	67	1	as_u32(s>>32)<=j	false	SURVIVED	6	if as_u32(s>>32)<=j: return false
+paint.lsrk	76	1	not	(removed)	refused	3	if not rows.push(TermField(start:,end:,row:,col:,width: w,tag:)): return false
+paint.lsrk	90	1	or	and	refused	3	if ends.len!=widths.len or cells.len/4<=ends.len: return false
+paint.lsrk	90	1	<=	<	refused	3	if ends.len!=widths.len or cells.len/4<=ends.len: return false
+paint.lsrk	94	1	<	<=	refused	0	for i in 0..<rows.len:
+paint.lsrk	112	1	not term_build_fields(text:,ends: ends.take(count),supplied: false,widths: b"",limit:,multi:,secure: secure and not placeholder,edit rows:)	false	refused	4	if not term_build_fields(text:,ends: ends.take(count),supplied: false,widths: b"",limit:,multi:,secure: secure and not placeholder,edit rows:): return 0xffffffff
+paint.lsrk	113	1	rect.len==0	true	refused	3	if rect.len==0:
+paint.lsrk	114	1	<	<=	refused	0	for i in 0..<rows.len:
+paint.lsrk	118	1	rect.len!=8 or draw.len<4 or limit==0	false	refused	4	if rect.len!=8 or draw.len<4 or limit==0: return 0xffffffff
+paint.lsrk	118	1	<	<=	SURVIVED	3	if rect.len!=8 or draw.len<4 or limit==0: return 0xffffffff
+paint.lsrk	118	1	!=	==	refused	5	if rect.len!=8 or draw.len<4 or limit==0: return 0xffffffff
+paint.lsrk	118	1	or	and	refused	3	if rect.len!=8 or draw.len<4 or limit==0: return 0xffffffff
+paint.lsrk	125	1	rect[3]>1	true	SURVIVED	4	if rect[3]>1: height=as_u32(rect[3])
+paint.lsrk	127	1	cur.row>=height	false	refused	6	if cur.row>=height: top=cur.row-height+1
+paint.lsrk	131	1	multi	true	refused	7	if multi:
+paint.lsrk	134	1	<	<=	refused	6	if cur.col-t.col<limit: break
+paint.lsrk	151	1	or	and	refused	3	if (not multi and px>=rect[0]+rect[2]) or py>=rect[5]+rect[7]: break
+paint.lsrk	151	1	>=	>	refused	3	if (not multi and px>=rect[0]+rect[2]) or py>=rect[5]+rect[7]: break
+paint.lsrk	151	1	(not multi and px>=rect[0]+rect[2]) or py>=rect[5]+rect[7]	false	refused	4	if (not multi and px>=rect[0]+rect[2]) or py>=rect[5]+rect[7]: break
+paint.lsrk	152	1	not	(removed)	refused	2	if not placeholder and py>=rect[5] and px<rect[4]+rect[6]:
+paint.lsrk	158	1	t.width>0 and px+as_i32(t.width)<=rect[0]+rect[2]	false	refused	3	if t.width>0 and px+as_i32(t.width)<=rect[0]+rect[2]:
+paint.lsrk	158	1	<=	<	refused	2	if t.width>0 and px+as_i32(t.width)<=rect[0]+rect[2]:
+paint.lsrk	174	1	!=	==	refused	7	if stops.len%2!=0: return 0xffffffff
+paint.lsrk	177	1	lo<hi	false	refused	4	while lo<hi:
+paint.lsrk	187	1	!=	==	refused	3	if stops.len%2!=0 or pos>=stops.len/2: return 0xffffffff
+paint.lsrk	190	1	up	true	refused	4	if up:
+paint.lsrk	201	1	and	or	refused	3	if night and dark!=0: chosen=dark
+paint.lsrk	202	1	(chosen&255)==0	true	refused	3	if (chosen&255)==0: return 0x1000000
+paint.lsrk	202	1	(chosen&255)==0	false	refused	5	if (chosen&255)==0: return 0x1000000
+paint.lsrk	209	1	>	>=	SURVIVED	4	if not (left>zero or right>zero or top>zero or bottom>zero): return true
+paint.lsrk	213	1	right>zero	true	refused	3	if right>zero: rect[2]-=1
+paint.lsrk	214	1	>	>=	refused	4	if top>zero:
+paint.lsrk	218	1	rect[2]<0	false	SURVIVED	3	if rect[2]<0: rect[2]=0
+pointer.lsrk	6	1	n>0	false	refused	8	while n>0:
+pointer.lsrk	8	1	checked and term_grid_cell_rect_overflows(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:)	false	refused	10	if checked and term_grid_cell_rect_overflows(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return 0xffffffff
+pointer.lsrk	8	1	checked and term_grid_cell_rect_overflows(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:)	true	refused	4	if checked and term_grid_cell_rect_overflows(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return 0xffffffff
+pointer.lsrk	8	1	and	or	refused	8	if checked and term_grid_cell_rect_overflows(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return 0xffffffff
+pointer.lsrk	9	1	term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:)	false	refused	10	if term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return n
+pointer.lsrk	14	1	layer.len==0	false	refused	4	if layer.len==0: return false
+pointer.lsrk	14	1	==	!=	refused	16	if layer.len==0: return false
+pointer.lsrk	14	1	layer.len==0	true	refused	18	if layer.len==0: return false
+pointer.lsrk	15	1	not	(removed)	refused	59	return not term_grid_cell_rect_contains(x: layer[0],y: layer[1],w: layer[2],h: layer[3],c:,r:)
+pointer.lsrk	20	1	!=	==	refused	9	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	20	1	and	or	refused	12	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	20	1	(layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0	true	refused	3	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	20	1	or	and	refused	12	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	20	1	or	and	refused	3	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	21	1	term_pointer_outside(layer:,c:,r:)	false	refused	29	if term_pointer_outside(layer:,c:,r:): return 0x80000000
+pointer.lsrk	21	1	term_pointer_outside(layer:,c:,r:)	true	refused	5	if term_pointer_outside(layer:,c:,r:): return 0x80000000
+pointer.lsrk	22	1	false	true	SURVIVED	17	let link=term_pointer_at(rects: runs,c:,r:,checked: false)
+pointer.lsrk	23	1	!=	==	refused	10	if link!=0: return 0x40000000|link
+pointer.lsrk	23	1	link!=0	false	refused	8	if link!=0: return 0x40000000|link
+pointer.lsrk	23	1	link!=0	true	refused	5	if link!=0: return 0x40000000|link
+pointer.lsrk	29	1	(layer.len!=0 and layer.len!=4) or rects.len%4!=0	false	refused	29	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	29	1	or	and	refused	12	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	29	1	and	or	refused	14	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	29	1	!=	==	refused	24	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	29	1	!=	==	refused	11	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+pointer.lsrk	30	1	term_pointer_outside(layer:,c:,r:)	false	refused	7	if term_pointer_outside(layer:,c:,r:): return 0
+pointer.lsrk	35	1	count==0	true	refused	6	if count==0: return 0
+pointer.lsrk	43	1	layer.len!=0	true	refused	7	if layer.len!=0:
+pointer.lsrk	43	1	layer.len!=0	false	refused	49	if layer.len!=0:
+pointer.lsrk	43	1	!=	==	refused	10	if layer.len!=0:
+pointer.lsrk	45	1	==	!=	refused	11	if modal==0: return false
+pointer.lsrk	45	1	false	true	refused	6	if modal==0: return false
+pointer.lsrk	46	1	modal==0xffffffff	false	refused	13	if modal==0xffffffff: return true
+pointer.lsrk	46	1	true	false	refused	35	if modal==0xffffffff: return true
+pointer.lsrk	46	1	==	!=	refused	5	if modal==0xffffffff: return true
+pointer.lsrk	47	1	true	false	refused	4	let run=term_pointer_at(rects: runs,c:,r:,checked: true)
+pointer.lsrk	48	1	run!=0	false	refused	9	if run!=0: return run==0xffffffff
+pointer.lsrk	48	1	!=	==	refused	8	if run!=0: return run==0xffffffff
+pointer.lsrk	48	1	run!=0	true	refused	14	if run!=0: return run==0xffffffff
+pointer.lsrk	49	1	==	!=	refused	24	return term_pointer_at(rects: hits,c:,r:,checked: true)==0xffffffff
+raster.lsrk	5	1	m==0	true	refused	4	if m==0: return 32
+raster.lsrk	5	1	m==0	false	refused	8	if m==0: return 32
+raster.lsrk	16	1	<	<=	SURVIVED	3	if n<1: return 1
+raster.lsrk	23	1	or	and	refused	2	if w<=0 or h<=0 or sw==0 or sh==0 or fit<1 or fit>3: return false
+raster.lsrk	23	1	==	!=	refused	4	if w<=0 or h<=0 or sw==0 or sh==0 or fit<1 or fit>3: return false
+raster.lsrk	23	1	or	and	refused	4	if w<=0 or h<=0 or sw==0 or sh==0 or fit<1 or fit>3: return false
+raster.lsrk	23	1	w<=0 or h<=0 or sw==0 or sh==0 or fit<1 or fit>3	true	refused	3	if w<=0 or h<=0 or sw==0 or sh==0 or fit<1 or fit>3: return false
+raster.lsrk	23	1	or	and	refused	6	if w<=0 or h<=0 or sw==0 or sh==0 or fit<1 or fit>3: return false
+raster.lsrk	24	1	rect.len<4 or src.len<4	false	refused	2	if rect.len<4 or src.len<4: return false
+raster.lsrk	24	1	false	true	refused	5	if rect.len<4 or src.len<4: return false
+raster.lsrk	41	1	==	!=	refused	6	if fit==1:
+raster.lsrk	41	1	fit==1	true	refused	3	if fit==1:
+raster.lsrk	50	1	fit==2	true	refused	3	if fit==2:
+raster.lsrk	50	1	==	!=	refused	5	if fit==2:
+raster.lsrk	52	1	>	>=	SURVIVED	3	if width/height>aspect:
+raster.lsrk	52	1	width/height>aspect	false	refused	6	if width/height>aspect:
+raster.lsrk	58	1	true	false	refused	4	return true
+raster.lsrk	64	1	<=	<	refused	4	if cp<32 or (cp>=127 and cp<=159): return 0x1000020
+raster.lsrk	64	1	cp<32 or (cp>=127 and cp<=159)	true	refused	2	if cp<32 or (cp>=127 and cp<=159): return 0x1000020
+raster.lsrk	65	1	not	(removed)	refused	5	if not tt_is_scalar(cp): return 0
+raster.lsrk	66	1	<=	<	SURVIVED	6	if cp<127 or (cp>=0x2500 and cp<=0x25ff) or (cp>=0x2800 and cp<=0x28ff) or (cp>=0x1fb00 and cp<=0x1fbff): return 0x1000000|cp
+raster.lsrk	66	1	cp<127 or (cp>=0x2500 and cp<=0x25ff) or (cp>=0x2800 and cp<=0x28ff) or (cp>=0x1fb00 and cp<=0x1fbff)	true	refused	3	if cp<127 or (cp>=0x2500 and cp<=0x25ff) or (cp>=0x2800 and cp<=0x28ff) or (cp>=0x1fb00 and cp<=0x1fbff): return 0x1000000|cp
+raster.lsrk	66	1	and	or	refused	3	if cp<127 or (cp>=0x2500 and cp<=0x25ff) or (cp>=0x2800 and cp<=0x28ff) or (cp>=0x1fb00 and cp<=0x1fbff): return 0x1000000|cp
+raster.lsrk	66	1	<=	<	SURVIVED	5	if cp<127 or (cp>=0x2500 and cp<=0x25ff) or (cp>=0x2800 and cp<=0x28ff) or (cp>=0x1fb00 and cp<=0x1fbff): return 0x1000000|cp
+raster.lsrk	66	1	or	and	refused	4	if cp<127 or (cp>=0x2500 and cp<=0x25ff) or (cp>=0x2800 and cp<=0x28ff) or (cp>=0x1fb00 and cp<=0x1fbff): return 0x1000000|cp
+raster.lsrk	69	1	<=	<	refused	4	if size<=1: return 0x1000020
+raster.lsrk	80	1	rect.len!=8	true	refused	6	if rect.len!=8: return 0xffffffff
+raster.lsrk	81	1	or	and	SURVIVED	5	if rect[2]<=0 or rect[3]<=0 or rect[6]<=0 or rect[7]<=0 or cols==0: return 0
+raster.lsrk	81	1	rect[2]<=0 or rect[3]<=0 or rect[6]<=0 or rect[7]<=0 or cols==0	true	refused	4	if rect[2]<=0 or rect[3]<=0 or rect[6]<=0 or rect[7]<=0 or cols==0: return 0
+raster.lsrk	86	1	<	<=	SURVIVED	3	if as_u32(rect[3])<height: height=as_u32(rect[3])
+raster.lsrk	91	1	or	and	SURVIVED	6	if y<rect[5] or y>=rect[5]+rect[7]: continue
+raster.lsrk	91	1	y<rect[5] or y>=rect[5]+rect[7]	false	SURVIVED	7	if y<rect[5] or y>=rect[5]+rect[7]: continue
+raster.lsrk	91	1	y<rect[5] or y>=rect[5]+rect[7]	true	refused	7	if y<rect[5] or y>=rect[5]+rect[7]: continue
+raster.lsrk	93	1	col<width	false	refused	4	while col<width:
+raster.lsrk	95	1	i>=as_u64(data.len/12)	true	refused	8	if i>=as_u64(data.len/12): break
+raster.lsrk	95	1	i>=as_u64(data.len/12)	false	refused	4	if i>=as_u64(data.len/12): break
+raster.lsrk	101	1	<=	<	refused	3	if x>=rect[4] and x+as_i32(w)<=rect[4]+rect[6]:
+raster.lsrk	102	1	dst.len-n<6	false	refused	6	if dst.len-n<6: return 0xffffffff
+raster.lsrk	110	1	(flags&2)!=0	true	SURVIVED	4	if (flags&2)!=0: dst[n+4]=term_raster_rgb(data:,at: p+8)
+raster.lsrk	110	1	!=	==	refused	3	if (flags&2)!=0: dst[n+4]=term_raster_rgb(data:,at: p+8)
+reload.lsrk	10	1	!=	==	refused	3	if (matches[i]&1)!=0: return i+1
+reload.lsrk	10	1	(matches[i]&1)!=0	false	refused	5	if (matches[i]&1)!=0: return i+1
+reload.lsrk	11	1	and	or	refused	6	if fallback==0 and (matches[i]&2)!=0: fallback=i+1
+reload.lsrk	16	1	<	<=	refused	6	if colors.len<2 or tone>3: return 0xffffffff
+reload.lsrk	16	1	>	>=	refused	3	if colors.len<2 or tone>3: return 0xffffffff
+reload.lsrk	16	1	or	and	refused	4	if colors.len<2 or tone>3: return 0xffffffff
+reload.lsrk	17	1	==	!=	refused	3	if cols==0 or limit==0 or (not headline and details==0): return 0
+reload.lsrk	17	1	cols==0 or limit==0 or (not headline and details==0)	true	refused	4	if cols==0 or limit==0 or (not headline and details==0): return 0
+reload.lsrk	17	1	not	(removed)	refused	11	if cols==0 or limit==0 or (not headline and details==0): return 0
+reload.lsrk	20	1	==	!=	refused	4	if tone==1:
+reload.lsrk	20	1	tone==1	true	refused	7	if tone==1:
+reload.lsrk	20	1	tone==1	false	refused	5	if tone==1:
+reload.lsrk	23	1	tone==2	true	refused	8	if tone==2:
+reload.lsrk	23	1	==	!=	refused	5	if tone==2:
+reload.lsrk	26	1	tone==3	true	refused	3	if tone==3:
+reload.lsrk	29	1	>=	>	refused	3	if details>=limit: return limit
+reload.lsrk	29	1	details>=limit	true	refused	5	if details>=limit: return limit
+reload.lsrk	37	1	false	true	refused	3	let n=term_measure_boundaries(text:,paragraph: false,edit ends:)
+reload.lsrk	42	1	<	<=	refused	0	for i in 0..<n:
+reload.lsrk	44	1	or	and	refused	4	if text[start]==13 or text[start]==10: break
+reload.lsrk	44	1	==	!=	refused	4	if text[start]==13 or text[start]==10: break
+reload.lsrk	47	1	w>0 and text[start]!=9	false	refused	8	if w>0 and text[start]!=9:
+reload.lsrk	47	1	and	or	refused	7	if w>0 and text[start]!=9:
+reload.lsrk	48	1	w>cols-x	false	refused	3	if w>cols-x: break
+reload.lsrk	48	1	w>cols-x	true	refused	6	if w>cols-x: break
+reload.lsrk	49	1	spans.len-used<3	true	refused	8	if spans.len-used<3: return 0xffffffff
+reload.lsrk	63	1	or	and	refused	3	if keys.len<2 or keys.len%2!=0: return 0xffffffff
+reload.lsrk	63	1	<	<=	SURVIVED	4	if keys.len<2 or keys.len%2!=0: return 0xffffffff
+reload.lsrk	63	1	keys.len<2 or keys.len%2!=0	false	refused	5	if keys.len<2 or keys.len%2!=0: return 0xffffffff
+reload.lsrk	64	1	<	<=	refused	0	for i in 0..<keys.len:
+reload.lsrk	66	1	key.size!=0xffffffff and (key.at>data.len or key.size>data.len-key.at)	false	refused	5	if key.size!=0xffffffff and (key.at>data.len or key.size>data.len-key.at): return 0xffffffff
+reload.lsrk	66	1	>	>=	refused	5	if key.size!=0xffffffff and (key.at>data.len or key.size>data.len-key.at): return 0xffffffff
+reload.lsrk	66	1	>	>=	refused	13	if key.size!=0xffffffff and (key.at>data.len or key.size>data.len-key.at): return 0xffffffff
+reload.lsrk	67	1	<	<=	refused	3	for kind in 0..<2:
+reload.lsrk	69	1	goal.size==0xffffffff	false	refused	5	if goal.size==0xffffffff: continue
+reload.lsrk	69	1	==	!=	refused	3	if goal.size==0xffffffff: continue
+reload.lsrk	69	1	goal.size==0xffffffff	true	refused	4	if goal.size==0xffffffff: continue
+reload.lsrk	73	1	goal.size==row.size and term_match(s: data,at: row.at,word: target)	true	refused	5	if goal.size==row.size and term_match(s: data,at: row.at,word: target): return i
+reload.lsrk	73	1	==	!=	refused	6	if goal.size==row.size and term_match(s: data,at: row.at,word: target): return i
+reload.lsrk	73	1	and	or	refused	7	if goal.size==row.size and term_match(s: data,at: row.at,word: target): return i
+surface.lsrk	9	1	slot.len<9 or op>5	true	refused	4	if slot.len<9 or op>5: return 0xffffffff
+surface.lsrk	15	1	op==4	true	refused	3	if op==4:
+surface.lsrk	22	1	!=	==	refused	2	if guarded and a!=slot[3]: return 2
+surface.lsrk	22	1	guarded and a!=slot[3]	false	refused	3	if guarded and a!=slot[3]: return 2
+surface.lsrk	24	1	slot[4]>slot[5]	false	refused	5	if slot[4]>slot[5]: result=3
+surface.lsrk	29	1	and	or	refused	3	let visible=slot[1]>0 and slot[2]>0
+surface.lsrk	31	1	not	(removed)	refused	5	if slot[0]==0 and not visible: return 0
+surface.lsrk	31	1	and	or	SURVIVED	3	if slot[0]==0 and not visible: return 0
+surface.lsrk	40	1	!=	==	refused	4	let moved=op==0 and next!=slot[0]
+surface.lsrk	41	1	>	>=	SURVIVED	4	let bump=a>0 and b>0 and (not visible or moved)
+surface.lsrk	41	1	not	(removed)	refused	4	let bump=a>0 and b>0 and (not visible or moved)
+surface.lsrk	41	1	>	>=	SURVIVED	4	let bump=a>0 and b>0 and (not visible or moved)
+surface.lsrk	48	1	==	!=	refused	6	if not bump and slot[1]==a and slot[2]==b: return 0
+surface.lsrk	48	1	not	(removed)	refused	3	if not bump and slot[1]==a and slot[2]==b: return 0
+surface.lsrk	64	1	>=	>	refused	6	return ((cross<<32)+%low)>=low
+surface.lsrk	70	1	==	!=	refused	7	if needed.len==0 or (stride!=12 and stride!=3 and stride!=4): return 4
+surface.lsrk	70	1	needed.len==0 or (stride!=12 and stride!=3 and stride!=4)	false	refused	5	if needed.len==0 or (stride!=12 and stride!=3 and stride!=4): return 4
+surface.lsrk	70	1	and	or	refused	3	if needed.len==0 or (stride!=12 and stride!=3 and stride!=4): return 4
+surface.lsrk	73	1	not term_fits(a: area,b: as_u64(stride))	true	refused	3	if not term_fits(a: area,b: as_u64(stride)): return 1
+surface.lsrk	73	1	not term_fits(a: area,b: as_u64(stride))	false	refused	3	if not term_fits(a: area,b: as_u64(stride)): return 1
+surface.lsrk	77	1	count>available	true	refused	4	if count>available: return 3
+surface.lsrk	77	1	>	>=	refused	6	if count>available: return 3
+surface.lsrk	88	1	term_equal(a: s,b: b"contain")	true	refused	4	if term_equal(a: s,b: b"contain"): return 1
+surface.lsrk	89	1	term_equal(a: s,b: b"cover")	false	refused	4	if term_equal(a: s,b: b"cover"): return 2
+surface.lsrk	89	1	term_equal(a: s,b: b"cover")	true	refused	2	if term_equal(a: s,b: b"cover"): return 2
+surface.lsrk	95	1	term_equal(a: s,b: b"sextant") or term_equal(a: s,b: b"sextants")	true	refused	8	if term_equal(a: s,b: b"sextant") or term_equal(a: s,b: b"sextants"): return 1
+surface.lsrk	96	1	term_equal(a: s,b: b"halfblock") or term_equal(a: s,b: b"half-block") or term_equal(a: s,b: b"blocks")	false	refused	3	if term_equal(a: s,b: b"halfblock") or term_equal(a: s,b: b"half-block") or term_equal(a: s,b: b"blocks"): return 2
+surface.lsrk	96	1	or	and	refused	3	if term_equal(a: s,b: b"halfblock") or term_equal(a: s,b: b"half-block") or term_equal(a: s,b: b"blocks"): return 2
+surface.lsrk	97	1	term_equal(a: s,b: b"quadrant") or term_equal(a: s,b: b"quadrants")	false	refused	5	if term_equal(a: s,b: b"quadrant") or term_equal(a: s,b: b"quadrants"): return 3
+surface.lsrk	98	1	term_equal(a: s,b: b"braille")	false	refused	4	if term_equal(a: s,b: b"braille"): return 4
+surface.lsrk	98	1	term_equal(a: s,b: b"braille")	true	refused	4	if term_equal(a: s,b: b"braille"): return 4
+surface.lsrk	99	1	term_equal(a: s,b: b"ascii")	false	refused	5	if term_equal(a: s,b: b"ascii"): return 5
+surface.lsrk	101	1	or	and	refused	5	if term_equal(a: s,b: b"mosaic") or term_equal(a: s,b: b"art") or term_equal(a: s,b: b"artistic"): return 7
+surface.lsrk	101	1	term_equal(a: s,b: b"mosaic") or term_equal(a: s,b: b"art") or term_equal(a: s,b: b"artistic")	false	refused	2	if term_equal(a: s,b: b"mosaic") or term_equal(a: s,b: b"art") or term_equal(a: s,b: b"artistic"): return 7
+surface.lsrk	108	1	status==0	false	refused	4	if status==0: return 0
+surface.lsrk	108	1	==	!=	refused	2	if status==0: return 0
+surface.lsrk	112	1	==	!=	refused	3	if stride==12:
+surface.lsrk	112	1	stride==12	true	refused	3	if stride==12:
+surface.lsrk	139	1	(result>>32)>2	false	SURVIVED	5	if (result>>32)>2: return false
+surface.lsrk	143	1	(hit>>32)>1	false	refused	3	if (hit>>32)>1: return false
+unix.lsrk	7	1	s[0]==43	false	refused	3	if s[0]==43: pos=1
+unix.lsrk	12	1	or	and	refused	4	if d==16 or value>0xfffffff: return bad
+unix.lsrk	24	1	or	and	refused	4	if span.len<2 or base_validate(buf)!=as_u64(buf.len): return 0
+unix.lsrk	24	1	span.len<2 or base_validate(buf)!=as_u64(buf.len)	true	refused	4	if span.len<2 or base_validate(buf)!=as_u64(buf.len): return 0
+unix.lsrk	30	1	end<0	false	refused	4	if end<0:
+unix.lsrk	32	1	end<0	false	refused	3	if end<0: return 0
+unix.lsrk	36	1	!=	==	refused	4	if base_split(s: body,sep: 47,edit ends: parts.as_mut_slice())!=3: return 0
+unix.lsrk	41	1	r<zero or g<zero or b<zero	false	refused	3	if r<zero or g<zero or b<zero: return 0
+unix.lsrk	41	1	or	and	refused	4	if r<zero or g<zero or b<zero: return 0
+unix.lsrk	59	1	(input&readable)!=0	false	refused	2	if (input&readable)!=0: result=1
+unix.lsrk	59	1	!=	==	refused	3	if (input&readable)!=0: result=1
+unix.lsrk	60	1	!=	==	refused	3	if (wake&rd)!=0: result=result|2
+unix.lsrk	60	1	(wake&rd)!=0	false	refused	3	if (wake&rd)!=0: result=result|2
+unix.lsrk	61	1	!=	==	refused	3	if (wake&closed)!=0: result=result|4
+unix.lsrk	62	1	!=	==	refused	3	if (extra&readable)!=0: result=result|8
+unix.lsrk	62	1	(extra&readable)!=0	true	refused	7	if (extra&readable)!=0: result=result|8
+unix.lsrk	63	1	!=	==	refused	3	if (extra&wr)!=0: result=result|16
+unix.lsrk	73	1	not ok	true	refused	2	if not ok: return true
+unix.lsrk	76	1	>	>=	refused	2	if x>0 and y>0 and cols>0 and rows>0:
+unix.lsrk	76	1	and	or	refused	3	if x>0 and y>0 and cols>0 and rows>0:
+unix.lsrk	76	1	>	>=	refused	5	if x>0 and y>0 and cols>0 and rows>0:
+unix.lsrk	76	1	x>0 and y>0 and cols>0 and rows>0	true	refused	3	if x>0 and y>0 and cols>0 and rows>0:
+unix.lsrk	79	1	<	<=	refused	0	for i in 0..<4:
+unix.lsrk	80	1	==	!=	refused	3	if dims[i]==0: dims[i]=1
+unix.lsrk	80	1	dims[i]==0	false	refused	3	if dims[i]==0: dims[i]=1
+unix.lsrk	81	1	true	false	refused	3	return true
+unix.lsrk	89	1	step.len==0 or dst.len<64	true	refused	3	if step.len==0 or dst.len<64: return 0xffffffff
+unix.lsrk	91	1	p<4 and not ok	false	refused	4	if p<4 and not ok: return 0xffffffff
+unix.lsrk	92	1	==	!=	refused	3	if p==0 and not alt: p=1
+unix.lsrk	93	1	p==5 and not alt	false	refused	2	if p==5 and not alt: p=6
+unix.lsrk	93	1	==	!=	refused	3	if p==5 and not alt: p=6
+unix.lsrk	94	1	p>7	true	refused	3	if p>7: return 0
+unix.lsrk	96	1	==	!=	refused	2	if p==0: return term_copy(edit dst:,p: 0,s: b"\x1b[?1049h\x1b[2J\x1b[H")
+unix.lsrk	97	1	==	!=	refused	2	if p==1:
+unix.lsrk	98	1	alt	false	SURVIVED	2	if alt: return term_copy(edit dst:,p: 0,s: b"\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b[>1u")
+unix.lsrk	100	1	==	!=	refused	2	if p==2 or p==6: return 65
+unix.lsrk	101	1	p==3	true	refused	6	if p==3: return 0
+unix.lsrk	103	1	==	!=	refused	1	if p==5: return term_copy(edit dst:,p: 0,s: b"\x1b[?1049l")
+unix.lsrk	103	1	p==5	false	refused	6	if p==5: return term_copy(edit dst:,p: 0,s: b"\x1b[?1049l")
+unix.lsrk	113	1	code==0	true	refused	3	if code==0: return 0
+vt.lsrk	3	1	total<=seen	false	refused	20	if total<=seen: return 0
+vt.lsrk	3	1	<=	<	SURVIVED	3	if total<=seen: return 0
+vt.lsrk	5	1	delta<=rows	true	refused	2	if delta<=rows: return as_u64(delta)
+vt.lsrk	5	1	delta<=rows	false	refused	6	if delta<=rows: return as_u64(delta)
+vt.lsrk	13	1	and	or	refused	5	if bytes.len-i>=4 and bytes.eq_at(i,b"\x1b[6n"): count+=1
+vt.lsrk	21	1	start>=bytes.len	false	refused	2	if start>=bytes.len: return 0
+vt.lsrk	22	1	<	<=	refused	0	for i in start..<bytes.len:
+vt.lsrk	23	1	==	!=	refused	6	if bytes[i]==10: return i+1
+vt.lsrk	31	1	<	<=	refused	3	while at<line.len:
+vt.lsrk	31	1	at<line.len	false	refused	9	while at<line.len:
+vt.lsrk	33	1	as_u32(item)==0xffffffff	false	refused	6	if as_u32(item)==0xffffffff: return 0xffffffff
+vt.lsrk	33	1	as_u32(item)==0xffffffff	true	refused	2	if as_u32(item)==0xffffffff: return 0xffffffff
+vt.lsrk	35	1	or	and	SURVIVED	69	if next<=at or next>line.len: return 0xffffffff
+vt.lsrk	35	1	<=	<	SURVIVED	11	if next<=at or next>line.len: return 0xffffffff
+vt.lsrk	35	1	next<=at or next>line.len	true	refused	11	if next<=at or next>line.len: return 0xffffffff
+vt.lsrk	37	1	not	(removed)	refused	10	if not base_whitespace(as_u32(item)): last=at
+vt.lsrk	37	1	not base_whitespace(as_u32(item))	true	refused	2	if not base_whitespace(as_u32(item)): last=at
+vt.lsrk	37	1	not base_whitespace(as_u32(item))	false	refused	6	if not base_whitespace(as_u32(item)): last=at
+vt.lsrk	46	1	==	!=	refused	9	if ends.len==0: return bad
+vt.lsrk	46	1	ends.len==0	true	refused	13	if ends.len==0: return bad
+vt.lsrk	46	1	ends.len==0	false	refused	7	if ends.len==0: return bad
+vt.lsrk	49	1	next>0	false	refused	8	if next>0: at=ends[next-1]
+vt.lsrk	49	1	>	>=	refused	10	if next>0: at=ends[next-1]
+vt.lsrk	50	1	at>=data.len	false	refused	2	if at>=data.len: return bad
+vt.lsrk	50	1	at>=data.len	true	refused	10	if at>=data.len: return bad
+vt.lsrk	51	1	>	>=	refused	6	if missed>0:
+vt.lsrk	51	1	missed>0	false	refused	7	if missed>0:
+vt.lsrk	54	1	>=	>	SURVIVED	9	if at>=data.len: return bad
+vt.lsrk	54	1	at>=data.len	true	refused	6	if at>=data.len: return bad
+vt.lsrk	58	1	>=	>	refused	4	if size>=data.len-at: return bad
+vt.lsrk	58	1	size>=data.len-at	true	refused	10	if size>=data.len-at: return bad
+vt.lsrk	60	1	>=	>	refused	2	if at>=data.len: return bad
+vt.lsrk	60	1	at>=data.len	false	refused	10	if at>=data.len: return bad
+vt.lsrk	68	1	skip>=as_u64(ends.len)	true	refused	6	if skip>=as_u64(ends.len): return 0
+vt.lsrk	68	1	>=	>	refused	5	if skip>=as_u64(ends.len): return 0
+vt.lsrk	70	1	>	>=	refused	7	if skip>0: at=ends[as_u32(skip)-1]
+vt.lsrk	70	1	skip>0	true	refused	5	if skip>0: at=ends[as_u32(skip)-1]
+vt.lsrk	71	1	at>data.len	false	refused	28	if at>data.len: return 0xffffffff
+vt.lsrk	71	1	at>data.len	true	refused	8	if at>data.len: return 0xffffffff
+vt.lsrk	71	1	>	>=	refused	11	if at>data.len: return 0xffffffff

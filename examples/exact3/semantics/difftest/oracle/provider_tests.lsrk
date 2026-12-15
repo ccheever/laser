@@ -1,0 +1,20 @@
+from "cc_shared.lsrk" import CliSourceMap
+from "ct_shared.lsrk" import CtChecked
+from "cp_types.lsrk" import CpSessionRoot
+from "os_time.lsrk" import os_wall, os_place
+
+// Validate the exact provider projections used at our group boundaries.
+// Constructing these descriptors does not execute the provider's session.
+pub fn test_dt_provider_imports() -> u32:
+	let absent: u32=0xffffffff
+	let map=CliSourceMap(sites: 1, sources: 2, snapshot_input: absent, graph_base: 3, event_streams: 4, wrote_notfound: 0, collection: absent)
+	let checked=CtChecked(file: 7, types: 8, expanded: 9)
+	let session=CpSessionRoot(core: 10, styles: 11, plan: 12, state: 13, mounted: 14, journal: 15, now_bits: 0, data_enabled: 1, selection: 16)
+	if map.sites!=1 or map.collection!=absent or map.wrote_notfound!=0: return 1
+	if checked.types!=8 or checked.expanded!=9 or checked.file!=7: return 2
+	if session.plan!=12 or session.mounted!=14 or session.data_enabled!=1: return 3
+	if not os_wall(epoch: session.now_bits, offset: 0): return 4
+	if os_wall(epoch: 0x7ff0000000000000, offset: 0): return 5
+	if not os_place(locale: b"en-US", zone: b"UTC", format: b"", seed: 0): return 6
+	if os_place(locale: b"en-US", zone: b"bad zone", format: b"", seed: 0): return 7
+	return 0

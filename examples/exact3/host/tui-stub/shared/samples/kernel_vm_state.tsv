@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+kernel_vm_state.lsrk	14	1	rows.push(item)	true	refused
+kernel_vm_state.lsrk	14	1	rows.push(item)	false	refused
+kernel_vm_state.lsrk	15	3	0xffffffff	0x100000000	refused
+kernel_vm_state.lsrk	15	3	0xffffffff	0xfffffffe	refused
+kernel_vm_state.lsrk	20	1	i!=0	false	refused
+kernel_vm_state.lsrk	20	1	!=	==	refused
+kernel_vm_state.lsrk	20	3	0	1	refused
+kernel_vm_state.lsrk	21	3	1	0	refused
+kernel_vm_state.lsrk	21	3	1	2	refused
+kernel_vm_state.lsrk	23	1	r.owner==owner and r.token==token	false	refused
+kernel_vm_state.lsrk	23	1	==	!=	refused
+kernel_vm_state.lsrk	23	1	r.owner==owner and r.token==token	true	refused
+kernel_vm_state.lsrk	23	1	and	or	refused
+kernel_vm_state.lsrk	23	1	==	!=	refused
+kernel_vm_state.lsrk	24	3	0xffffffff	0xfffffffe	refused
+kernel_vm_state.lsrk	24	3	0xffffffff	0x100000000	refused
+kernel_vm_state.lsrk	27	1	<	<=	SURVIVED
+kernel_vm_state.lsrk	29	1	r.owner!=item.owner or r.token!=item.token	true	refused
+kernel_vm_state.lsrk	29	1	false	true	refused
+kernel_vm_state.lsrk	29	1	!=	==	refused
+kernel_vm_state.lsrk	29	1	or	and	refused
+kernel_vm_state.lsrk	29	1	r.owner!=item.owner or r.token!=item.token	false	refused
+kernel_vm_state.lsrk	29	1	!=	==	refused
+kernel_vm_state.lsrk	31	1	true	false	refused

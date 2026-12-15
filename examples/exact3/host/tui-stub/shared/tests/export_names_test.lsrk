@@ -1,0 +1,26 @@
+from "export_names.lsrk" import TuiExportNamesRow, tui_export_names_create, tui_export_names_find, tui_export_names_edit
+
+pub fn test_tui_export_names_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiExportNamesRow]=arena_new(0)
+	var full: Arena[TuiExportNamesRow]=arena_new(1)
+	var item=TuiExportNamesRow(owner: 1, token: 1, name: 1, origin: 1, ordinal: 1)
+	if tui_export_names_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_export_names_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_export_names_create(edit rows:,item:)!=0: return false
+	if tui_export_names_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_export_names_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_export_names_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.name=2
+	item.owner=2
+	if tui_export_names_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_export_names_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).name!=1: return false
+	if tui_export_names_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_export_names_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).name!=2: return false
+	if tui_export_names_create(edit rows:,item:)!=2: return false
+	return tui_export_names_find(rows:,owner: 1,token: 1)==2 and tui_export_names_find(rows:,owner: 1,token: 2)==1

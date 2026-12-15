@@ -22,9 +22,9 @@ def trace(match):
     definitions[name] = re.findall(r'Laser(?:Mut)?SliceU(?:8|32)', params)
     return match[0] + f'\n    schema_hits[{len(definitions)-1}]=1;'
 
-pattern = r'(?m)^(?:static )?uint32_t laser_(ms_\w+)\(([^)]*)\) \{'
+pattern = r'(?m)^(?:static )?uint32_t laser_((?:ms_|schema_)\w+)\(([^)]*)\) \{'
 source = re.sub(pattern, trace, Path('schema.c').read_text())
-expected = set(re.findall(r'(?m)^(?:pub )?fn (ms_\w+)\(', Path('schema.lsrk').read_text()))
+expected = set(re.findall(r'(?m)^(?:pub )?fn ((?:ms_|schema_)\w+)\(', Path('schema.lsrk').read_text()))
 assert definitions.keys() == expected, definitions.keys() ^ expected
 Path('trace.c').write_text(f'unsigned char schema_hits[{len(expected)}];\n'+source)
 cc = shlex.split(os.environ.get('CC') or 'clang')
@@ -51,7 +51,7 @@ for i, line in enumerate(Path(sys.argv[1]).read_bytes().splitlines()):
         if out.value != -1:
             break
         size *= 2
-    value = bytes.fromhex(answer) if job=='materialize' else answer.encode()
+    value = bytes.fromhex(answer) if job=='materialize' or (job=='add_sources' and ok and data[9]==7) else answer.encode()
     assert out.value == (-2 if ok is None else len(value) if ok else -3-len(value)), (i, job)
     assert buffers[-1].raw[:len(value)] == value, (i, job)
 missing = [name for name, hit in zip(definitions, hits) if not hit]

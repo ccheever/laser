@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/jobs.lsrk	13	1	event==0 or event==3 or event>6 or (event!=2 and tickets.len!=0)	true	refused	2	if event==0 or event==3 or event>6 or (event!=2 and tickets.len!=0): return 8
+shared/jobs.lsrk	13	1	>	>=	refused	2	if event==0 or event==3 or event>6 or (event!=2 and tickets.len!=0): return 8
+shared/jobs.lsrk	38	1	result==2	true	refused	2	if result==2: code=LcDelivery.Refusal

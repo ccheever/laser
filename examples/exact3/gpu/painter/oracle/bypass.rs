@@ -2,6 +2,7 @@
 // report a name only after the actual K invocation returned successfully.
 fn main() {
     compare_atlas();
+    compare_refusals();
     let red = Color {
         r: 255,
         g: 0,
@@ -210,4 +211,99 @@ fn compare_atlas() {
             atlas.clear();
         }
     }
+}
+
+// Drive all formatted errors through both versions of the public painter
+// or through the crate's copy planner. The synthetic rows deliberately
+// overfill a single tile, independent of how a path would be rasterized.
+fn compare_refusals() {
+    #[derive(Debug)]
+    struct Sample;
+    impl Shade for Sample {
+        fn sample(&self, _: u32, _: u32) -> [f32; 4] {
+            [0.5; 4]
+        }
+    }
+    use CompositeOp::*;
+    let span = RowSpan {
+        x: 0,
+        y: 0,
+        width: 64,
+        bytes: vec![127; 64],
+    };
+    let rect = exact_gpu_device::Rect {
+        x: 0,
+        y: 0,
+        width: 64,
+        height: 64,
+    };
+    for op in [
+        SourceIn,
+        SourceOut,
+        DestinationIn,
+        DestinationAtop,
+        Multiply,
+        Overlay,
+        Darken,
+        Lighten,
+        ColorDodge,
+        ColorBurn,
+        HardLight,
+        SoftLight,
+        Difference,
+        Exclusion,
+        Hue,
+        Saturation,
+        Color,
+        Luminosity,
+    ] {
+        let text = destination::batches(
+            op,
+            vec![span.clone(); 240],
+            Some(vec![span.clone()]),
+            Ink::Shaded(std::sync::Arc::new(Sample)),
+            rect.clone(),
+            &mut destination::Copies::default(),
+            &mut std::collections::VecDeque::new(),
+        )
+        .unwrap_err();
+        println!("refusal {text}");
+    }
+    let many = (0..257)
+        .map(|i| RowSpan {
+            x: i * 256,
+            ..span.clone()
+        })
+        .collect();
+    let text = destination::batches(
+        Multiply,
+        many,
+        None,
+        Ink::Solid([1.; 4]),
+        rect,
+        &mut destination::Copies::default(),
+        &mut std::collections::VecDeque::new(),
+    )
+    .unwrap_err();
+    println!("refusal {text}");
+    let list = PaintList(vec![PainterCommand::Blurred {
+        path: Path::rect(0., 0., 2048., 2048.).into(),
+        rule: FillRule::NonZero,
+        ink: Ink::Solid([1.; 4]),
+        sigma: 2.,
+    }]);
+    use exact_gpu_device::{Frame, Handle, ShaderKey, SubmissionId};
+    let mut replay = Replay::new(Handle::new(1, 1), Handle::new(1, 1), 2048, 2048, &list);
+    let mut painter = Painter::new(ShaderKey([0; 32]), 16, SubmissionId(1));
+    let text = painter
+        .encode_step(
+            1,
+            &mut replay,
+            &mut Frame {
+                bytes: vec![],
+                commands: vec![],
+            },
+        )
+        .unwrap_err();
+    println!("refusal {text}");
 }

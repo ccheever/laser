@@ -1,0 +1,45 @@
+from "shared.lsrk" import CliWorkspacePolicy, CliActivePolicy
+
+// The caller lends one active policy per compile. A path ID alone
+// cannot identify it, since independent calls can share their root.
+pub record CliReadAllowance:
+	index: u32
+	root: u32
+	used: u64
+	limit: u64
+	pending: bool
+
+pub fn cli_policy_activate(edit policies: Arena[CliActivePolicy], policy: CliWorkspacePolicy) -> u32:
+	facets no_gc
+	requires policy.root!=4294967295
+	let index=policies.len
+	if not policies.push(CliActivePolicy(root: policy.root,max_file_bytes: policy.max_file_bytes,max_total_read_bytes: policy.max_total_read_bytes,total_read_bytes: 0)): return 4294967295
+	return index
+
+pub fn cli_policy_remaining(policy: CliActivePolicy) -> u64:
+	if policy.total_read_bytes>=policy.max_total_read_bytes: return 0
+	return policy.max_total_read_bytes-policy.total_read_bytes
+
+// Select the root before doing the component-wise containment check
+// in paths/read.lsrk. Static data always uses the workspace root.
+pub fn cli_policy_request(policies: Arena[CliActivePolicy], index, supplied: u32, pinned, data: bool, requested: u64) -> CliReadAllowance:
+	requires index<policies.len
+	let p=policies.at(index)
+	var limit=cli_policy_remaining(p)
+	if p.max_file_bytes<limit: limit=p.max_file_bytes
+	if data and requested<limit: limit=requested
+	var root=p.root
+	if pinned and not data: root=supplied
+	return CliReadAllowance(index: index,root: root,used: p.total_read_bytes,limit: limit,pending: root!=4294967295)
+
+// Bounded reads charge bytes only after IO succeeds, before UTF-8
+// validation. One completion consumes the request, even on IO failure.
+pub fn cli_policy_charge(edit policies: Arena[CliActivePolicy], edit request: CliReadAllowance, success: bool, count: u64) -> bool:
+	if not request.pending or request.index>=policies.len: return false
+	var policy=policies.at(request.index)
+	request.pending=false
+	if not success or policy.total_read_bytes!=request.used or count>request.limit: return false
+	if count>policy.max_file_bytes or count>cli_policy_remaining(policy): return false
+	policy.total_read_bytes+=count
+	policies[request.index]=policy
+	return true

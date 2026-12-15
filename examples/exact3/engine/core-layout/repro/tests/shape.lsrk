@@ -1,0 +1,4 @@
+// The job has to supply a live ticket, its input and the corresponding run.
+fn cl_probe_shape(s: LaSessionShapes, rows: Slice[u64]) -> LaSessionShapeLoan:
+	facets fuel
+	return la_session_shape_loan(s:, rows:)

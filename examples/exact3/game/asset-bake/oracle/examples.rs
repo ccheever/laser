@@ -65,6 +65,7 @@ pub fn bundles(){
                         "asset bundle encode refused: E0835"=>1835,
                         other=>panic!("{other}"),
                     };
+                    println!("bundlefault {} {} {} {}",c/1000,c%1000,hex(e.message.as_bytes()),hex(e.fix.as_bytes()));
                     (c,vec![])
                 }
             };

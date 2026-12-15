@@ -12,16 +12,9 @@ fn at_ci_wrapper(events: Slice[u32], text: Slice[u8], at: u32) -> bool:
 	let value=text.tail(events[at+5]).take(events[at+7])
 	return at_ci_equal(a: value,b: b"device/remap-rustc")
 
-// Snapshot 006 uses 13-word events. Count linked children because
-// words 8 and 9 are scratch for tables in this snapshot.
+// Base 007 stores the table cardinality in word 8 of each 16-word event.
 fn at_ci_count(events: Slice[u32], parent: u32) -> u32:
-	facets no_gc, fuel
-	var node=events[parent+10]
-	var count: u32=0
-	while node!=0:
-		count+=1
-		node=events[node+11]
-	return count
+	return events[parent+8]
 
 // The event and decoded byte buffers are scratch only. Modes 0 and 1
 // classify user and release configuration. Mode 2 asks if Cargo metadata

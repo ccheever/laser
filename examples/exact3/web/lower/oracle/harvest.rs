@@ -53,5 +53,6 @@ fn lower_vectors() {
     }
     include!("more.rs");
     include!("bodies.rs");
+    include!("extra.rs");
     std::fs::write(std::env::var("WEB_VECTORS").unwrap(),rows).unwrap();
 }

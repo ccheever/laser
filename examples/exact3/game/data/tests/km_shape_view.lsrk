@@ -114,3 +114,38 @@ pub fn test_gd_km_schema_read_before_room() -> bool:
 	if wide.code!=2 or wide.why!=3: return false
 	let kind=gd_shape_decode(src: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x07\x00\x00\x00", edit nodes: nodes.as_mut_slice())
 	return kind.code==1 and kind.at==17
+
+// A short id stops decoding where it began, even when enough bytes
+// remain for the field count that would follow it.
+@export_abi
+pub fn test_gd_km_schema_short_id() -> bool:
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	let r=gd_shape_decode(src: b"\x0f\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
+	return r.code==1 and r.at==5 and r.pos==1
+
+// A declaration held in memory may nest Options past the wire limit.
+// path_names unwraps all of them, as Rust's loop does.
+@export_abi
+pub fn test_gd_km_path_deep_options() -> bool:
+	var nodes: FixedArray[u64, 576]=fixed_new()
+	for i in 0..<70:
+		nodes[8*i]=14
+		nodes[8*i+4]=576
+		if i>0: nodes[8*i+6]=as_u64(8*(i-1))
+	nodes[560]=15
+	nodes[561]=1
+	nodes[562]=1
+	nodes[564]=576
+	nodes[566]=552
+	nodes[568]=1
+	nodes[571]=3
+	nodes[572]=576
+	nodes[574]=560
+	var names: FixedArray[u8, 289]=fixed_new()
+	names[284]=1
+	names[288]=120
+	var path: FixedArray[u32, 1]=fixed_new()
+	path[0]=3
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let n=gd_path_names(nodes: nodes.as_slice(), names: names.as_slice(), path: path.as_slice(), edit dst: dst.as_mut_slice())
+	return n==1 and dst.at(0)==120

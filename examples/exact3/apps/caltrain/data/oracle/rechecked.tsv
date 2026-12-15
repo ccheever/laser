@@ -1,8 +1,40 @@
 file	line	was	became	outcome
-lib.lsrk	106	<	<=	refused
-map.lsrk	6	>=	>	matched
-map.lsrk	95	<	<=	matched
-schedule.lsrk	61	>=	>	matched
-schedule.lsrk	114	<=	<	matched
-widget.lsrk	24	2	3	matched
-wire.lsrk	52	true	false	refused
+lib.lsrk	29	false	true	equivalent
+lib.lsrk	56	or	and	refused
+lib.lsrk	56	a[loc]!=3 or ct_count(a:, p: loc+1)!=2	false	refused
+lib.lsrk	95	<	<=	refused
+lib.lsrk	95	0	1	refused
+lib.lsrk	98	9	10	equivalent
+lib.lsrk	114	>	>=	equivalent
+lib.lsrk	114	q>0	true	equivalent
+lib.lsrk	138	w.failed	false	refused
+lib.lsrk	138	0	1	refused
+map.lsrk	6	>=	>	equivalent
+map.lsrk	14	ct_fields(a:, p:)	true	refused
+map.lsrk	17	a[k]==0	false	equivalent
+map.lsrk	27	ct_skip(a:, start: 0)==0	false	refused
+map.lsrk	27	0	1	refused
+map.lsrk	95	<	<=	equivalent
+map.lsrk	95	>=	>	refused
+map.lsrk	108	w.failed	false	refused
+map.lsrk	108	0	1	refused
+schedule.lsrk	52	100	99	equivalent
+schedule.lsrk	61	>=	>	equivalent
+schedule.lsrk	89	true	false	equivalent
+schedule.lsrk	102	>=	>	equivalent
+schedule.lsrk	113	1000	1001	equivalent
+schedule.lsrk	113	1000	1001	equivalent
+schedule.lsrk	114	<=	<	equivalent
+value.lsrk	11	-	+	refused
+value.lsrk	11	4	3	refused
+value.lsrk	14	n>a.len-i	false	refused
+value.lsrk	14	-	+	refused
+value.lsrk	18	a.len-i<8	false	refused
+value.lsrk	18	-	+	refused
+value.lsrk	18	0	1	refused
+value.lsrk	18	8	7	refused
+value.lsrk	23	depth==0	false	refused
+value.lsrk	23	0	1	refused
+value.lsrk	44	0x7ff8000000000000	0x7ff8000000000001	equivalent
+widget.lsrk	24	2	3	equivalent
+wire.lsrk	32	0	1	equivalent

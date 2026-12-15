@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "inventory": {
     "files": 120,
     "lines": 48021,
@@ -98,7 +98,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-54650307b6d0f25e.rlib",
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-0960309fa3e8d10c.rlib",
       "exit": 0
     },
     {
@@ -178,75 +178,59 @@
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_buffer_usage $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_buffer_usage $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_clamp_anisotropy $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_clamp_anisotropy $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_convert $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_convert $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_grant $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_grant $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_profile_names $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_profile_names $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_profile_refusal $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_profile_refusal $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_profile_select $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_profile_select $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_supported_capabilities $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_supported_capabilities $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_texture_usage $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_texture_usage $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_timing_step $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=gv_timing_step $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=slots_find $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=slots_find $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=slots_set $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=slots_set $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=slots_word $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "command": "GV_BYPASS=slots_word $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
       "exit": 0
     },
     {
       "command": "$LASER test $S/replay.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "kmutate core/convert.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/convert.prefix\" convert.lsrk \"$S/convert.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/convert.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate core/timing.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/timing.prefix\" timing.lsrk \"$S/timing.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/timing.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate core/slots.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/slots.prefix\" slots.lsrk \"$S/slots.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/slots.tsv",
-      "exit": 1
-    },
-    {
-      "command": "kmutate core/profile.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/profile.prefix\" profile.lsrk \"$S/profile.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/profile.tsv",
       "exit": 0
     },
     {
@@ -331,11 +315,11 @@
   ],
   "rung1": {
     "owner": "GvSlots",
-    "approved": 196,
+    "approved": 197,
     "total": 273,
-    "unapproved": 77,
-    "checks_elided": 120,
-    "residual": 77
+    "unapproved": 76,
+    "checks_elided": 121,
+    "residual": 76
   },
   "rung2": {
     "vectors": 7301,
@@ -374,25 +358,33 @@
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "timed_out": 0
+      "timed_out": 0,
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "d2323e2cb588457f449c9ab2412570b70c8db1e35db238c6419fb6e0c9e560dc"
     },
     "timing": {
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "timed_out": 0
+      "timed_out": 0,
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "801d54864b7277ac819c6bba25fabb0e20d940fcd227da22bf1e4d93a53bdea9"
     },
     "slots": {
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "timed_out": 0
+      "timed_out": 0,
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "6e1d066ffbc49f29ccc658e7f28542a41f4dbdd47f73b0530b6b4f789d9eb140"
     },
     "profile": {
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "timed_out": 0
+      "timed_out": 0,
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "79ff142dba6741fb1f0a4a84db084431e9d2bcc7b826c2f05656a2ea07cf7708"
     }
   },
   "integration": {

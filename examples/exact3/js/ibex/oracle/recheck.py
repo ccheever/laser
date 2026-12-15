@@ -49,6 +49,12 @@ def check(name, program, temp):
             raise RuntimeError(run.stderr[-1000:])
         return failed[1]
     assert int(run.stdout.split()[-1]) == count
+    if name == "payloads":
+        labels = subprocess.run(["node","oracle/label_rows.js",wasm],capture_output=True,text=True,timeout=60)
+        if labels.returncode:
+            if "Error: laser_test_ibx_label_rows" in labels.stderr:
+                return "laser_test_ibx_label_rows"
+            raise RuntimeError(labels.stderr[-1000:])
     if name == "wire":
         limit = subprocess.run(["node","oracle/wire_limit.js",wasm],capture_output=True,text=True,timeout=60)
         if limit.returncode:
@@ -61,7 +67,7 @@ def check(name, program, temp):
 
 
 def main():
-    samples = ["oracle/kmutate.tsv","oracle/audit-sample.tsv"]
+    samples = ["oracle/kmutate.tsv","oracle/audit-sample.tsv","oracle/storage-sample.tsv"]
     rows = [row for file in samples for row in read(file)]
     reasons = {key(row) for row in read("mutation-survivors.tsv") if row["reason"].strip()}
     survivors = list({key(row):row for row in rows if row["result"] == "SURVIVED"}.values())

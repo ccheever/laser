@@ -176,6 +176,7 @@ pub fn ab_read_animation(t: Slice[u32], text,bin: Slice[u8], index,hz,common: u3
 	s[2]=1
 	s[4]=0
 	s[5]=0
+	s[6]=0
 	s[7]=0
 	let samplers=ab_get(t:, text:, node:a, key:b"samplers")
 	let channels=ab_get(t:, text:, node:a, key:b"channels")

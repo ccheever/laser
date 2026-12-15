@@ -1,0 +1,6 @@
+from "types.lsrk" import SesShift
+from "shift_capture.lsrk" import SesShiftCapture, ses_shift_capture
+pub fn test_reversed_cut() -> bool:
+	var a: Arena[SesShiftCapture]=arena_new(0)
+	var bytes: FixedArray[u8,33]=fixed_new()
+	return ses_shift_capture(edit dst: a,edit bytes: bytes.as_mut_slice(),file: b"x",revisions: b"00000000000000001111111111111111",limit: 2,start: 2,end: 1,delta: -1)

@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/files.lsrk	5	1	false	true	refused	2	if first>=14 or n==0 or n>14-first: return false
+shared/files.lsrk	5	1	==	!=	refused	2	if first>=14 or n==0 or n>14-first: return false
+shared/files.lsrk	31	1	==	!=	refused	2	if code==0:

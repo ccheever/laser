@@ -50,17 +50,18 @@ only to the named operations.
 | lex | st_lex advances a scalar cursor, indentation, nesting, spans and an ordered fault arena. Token tags, position words, decoded string payloads and faults share one result buffer. | Retry on a short window, project tags and UTF-8 ranges into the private Rust token type. |
 | parse, grammar | st_parse owns cursor, nesting stack, preorder tree, recovery and joining charges. st_grammar_fault and st_key_fix produce the text. st_span and st_alone decide value extent and single-value acceptance. st_is_key and st_is_ident expose the name grammar. | Supply token text and cumulative ends, reify the returned tree as typed Rust values for subsequent Rust callers. |
 | near | st_near_init, st_has_seed, st_account and st_search own six state words, admission, distance, winner bytes and requests for candidates. st_some_of and st_offer_limit bound and format suggestions. | Loan storage, advance the lazy iterator on request and return a Rust String. |
-| value | st_digits, st_decimal, st_ticks, st_float and st_color return magnitudes, fraction status, IEEE bits and srgb8 channels. | Shape walk, field semantics, signed ranges, unit messages, reference and parameter holes, turns and final Checked bytes. |
-| desc | st_envelope, st_structure, st_names and st_listed_path validate integrity, graph edges, depth, name ceilings and path charges. st_type renders types and st_fit directs compatibility descent. Core content checks command extents. | Decoding, Description storage, suffix directories and name resolution. |
+| index | StKey carries byte ranges and numeric keys for st_order, st_bound and st_range. These operations rank the original rows and search the permutation. | Project strings, lend space and put the typed payloads at their returned positions. |
+| value | st_bind assigns fields and default slots, reports duplicate and unknown keys and counts probes. st_digits, st_decimal, st_ticks, st_float and st_color return magnitudes, fraction status, IEEE bits and srgb8 channels. | Shape walk, field decoding, signed ranges, unit messages, reference and parameter holes, turns and final Checked bytes. |
+| desc | st_envelope, st_structure, st_names and st_listed_path validate integrity, graph edges, depth, name ceilings and path charges. st_type renders types and st_fit directs compatibility descent. st_register deduplicates full paths and indexes endings in the same pool. Core content checks command extents. | Decoding, Description storage, component lookup and selecting a search mode. |
 | edit | st_edit_next directs checking, file iteration, candidate construction and publication. st_canonical_path, st_trim, st_locate, st_splice, st_tuning, st_ambiguity and st_refusal implement the edit operations. | Lend files and candidate buffers, request qualified names from Desc, call scene::check and materialize the result or refusal. |
-| scene | st_cycles owns iterative DFS, cycle edges, postorder and visit charges. st_chain formats a bounded chain. st_expand and st_path_charge compute depth, expansion, widest child and storage limits. | Declaration, key and component lookup, path materialization, references, tables, fault assembly and verdict ownership. |
-| bake | st_emitting and st_shape_size own transitive emission and wire-size memoization. st_bake_charge admits schema and row bytes. st_digest hashes a description and encoded look rows. | Resolving names, constructing shapes, expanding instances and holes, sorting schemas and tables, encoding and publishing the bundle. |
-| describe | st_default renders quoted and colour defaults. st_transparent, st_member and st_control select fields and render control objects. | Read nonliteral defaults, traverse reflected shapes, collect hints and assemble rows. |
+| scene | st_scene_keys owns ID buckets, spelling conflicts and first owners for parts, table rows and expanded paths. st_order ranks input files, faults and handles. st_cycles owns iterative DFS, cycle edges, postorder and visit charges. st_chain formats a bounded chain. st_expand and st_path_charge compute depth, expansion, widest child and storage limits. | Part payloads and component lookup, path materialization, references, tables, fault assembly and verdict ownership. |
+| bake | st_table computes FNV IDs, ranks, inverse permutation, offsets and packed values. st_order ranks parts, tables and look rows. st_emitting and st_shape_size own transitive emission and wire-size memoization. st_bake_charge admits schema and row bytes. st_digest hashes a description and encoded look rows. | Resolving names, constructing shapes, expanding instances and holes, schema assembly, encoding and publishing the bundle. |
+| describe | st_display traverses StDisplay and StProperty slices with a K stack and emits the full shape object. st_default renders quoted and colour defaults. st_transparent, st_member and st_control select fields and render control objects. | Read nonliteral defaults, project the reflection graph, collect hints and assemble rows. |
 | development | st_dev_select, st_catalog, st_command_split, st_admit, st_topic and st_command_reply drive tool and variant lookup, catalog output, admission, topic and payload. Core content checks the declared bytes. | Project names, forms and tags. Service parse, field check and command validation requests. |
-| inspect | st_visit directs nested visits. st_canonical, st_field_start, st_subpath and st_projection write tuning paths and JSON. st_same compares checked values including hole and field projections. | Traverse typed rows, perform lookups, invoke value and member visitors and project checked data including failure state. |
-| lib | st_diagnostic, st_fault_text and st_report write faults, fixes and ordered reports. Numeric limits are in types.lsrk. | Typed Fault, Work and Verdict, public check entry and field storage. |
-| command | st_args admits options. st_publish, st_lease and st_files request lock, staging, callback, cleanup and publication steps. | Discover inputs, prepare assets, hold guards, perform filesystem calls and map errors. |
-| resident | st_session drives header, request, write and flush transitions. st_header, st_payload, st_end_mark, st_inline, st_refresh and st_quote implement framing, inline descriptions, cache choice and escaping. st_verb routes operations, st_diagnostics emits diagnostic arrays, st_baked_fields encodes part bytes and digests, and st_response writes checked, baked and refused replies. | Own the description cache, issue calls to the mixed checker, select the bake operation and build edit replies. |
+| inspect | st_scan owns row and side selection, lookup, failure and equality short circuit. st_visit directs nested visits. st_canonical, st_field_start, st_subpath and st_projection write tuning paths and JSON. st_same compares checked values including hole and field projections. | Project typed rows, service lookup requests, invoke value and member visitors and project checked data including failure state. |
+| lib | st_work charges a shared StWork record. st_diagnostic, st_fault_text and st_report write faults, fixes and ordered reports. Numeric limits are in types.lsrk. | Public Fault, Work and Verdict, public check entry and field storage. |
+| command | st_args admits options. st_directory drives directory iteration and UTF-8 file reads. st_publish, st_lease and st_files request lock, staging, callback, cleanup and publication steps. | Service std::fs calls, prepare assets, hold guards, perform filesystem calls and map errors. |
+| resident | st_session drives header, request, write and flush transitions. st_header, st_payload, st_end_mark, st_inline, st_refresh and st_quote implement framing, inline descriptions, cache choice and escaping. st_verb routes operations, st_diagnostics emits diagnostic arrays, st_baked_fields encodes part bytes and digests, and st_response writes checked, baked and refused replies. st_change_next drives edit requests and charges actual calls. st_change renders read, rewrite, splice and edit results. | Own the description cache, issue calls to the mixed checker, select the bake operation and supply file and edit payloads. |
 
 A parser row is five u32 words. A value has a tag, first token, exclusive
 token end, optional field token and exclusive subtree end. An absent token
@@ -123,14 +124,14 @@ observed binding in turn and requires a test failure. A second control
 changes the answer after a successful call and requires a named test to
 fail. For example, the acceptance suite must fail when the lexer returns
 K's valid stream for empty input. See [the audit response](AUDIT-RESPONSE.md)
-for the dropped-answer reproduction and scope of these controls.
+for the original dropped-answer reproduction. A separate temporary consumer checks exact table bytes, nonzero work and the declared field shape. It runs after the unchanged suites and contributes no cases to their counts. Its successful run must fail independently for a changed st_table, st_work or st_display result.
 The checked-in required.txt prevents silent loss of entries. st_is_ident, st_candidate
 and st_field_start run inside other K calls in the integrated suite.
 st_default has standalone replay coverage only.
 
-The 4,463 lines of differential and build scaffolding include check.sh,
+The 5,326 lines of differential and build scaffolding include check.sh,
 the top-level Rust, Python, K and Node files under oracle. Integration
-adds 2,211 lines in oracle/adapter including the required binding
+adds 2,752 lines in oracle/adapter including the required binding
 list and 157 lines of vendored core adapter source. These counts exclude
 generated bindings, vectors, logs, provider implementations and documents. None is credited as ported Rust.
 
@@ -149,7 +150,8 @@ only at the boundaries that consume them. Release builds disable them.
 | DurationProduct, F32ThroughF64, ColourOfFour | st_ticks, st_float and st_color |
 | ChainCollected, IncludeDepthUnchecked, ExpansionUnchecked, PathsUnbounded | st_cycles, st_expand and st_path_charge |
 | AssetsBeforeSceneStage, DescriptionHeld | st_publish and st_refresh |
-| FirstOnly, KeysPerLevel, ParentInPath, LinearKeyScan, IdsInScenesAlone, SceneIncludeRoot, CyclesByPath, WidestScanned | Rust checker |
+| LinearKeyScan, IdsInScenesAlone | st_scene_keys flag bits 0 and 1, with Rust still providing the domain and IDs for other lookups |
+| FirstOnly, KeysPerLevel, ParentInPath, SceneIncludeRoot, CyclesByPath, WidestScanned | Rust checker |
 | CapacityAtField, DurationUnchecked, SignOnUnsigned, TurnThroughF64, TurnNotFinite, VariantTransparent, UnderscoreAnywhere, PathByFieldsAlone, SeqWithoutCount, SuggestionUnsigned, ParamTagOfPlace | Rust value checker |
 | FirstListed, ListedByNode, EndingBeforePath, ListRebuilt, EndingsCopied, LongNamesRead | Rust description and name indexes |
 | BundleUnlocked, DirectBundleWrite, StageBesideDestination, BroadStagingCleanup, EmptyParentAsIs | st_lease and st_files, with Rust also choosing the parent path |

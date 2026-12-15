@@ -1,0 +1,88 @@
+
+pub fn test_cl_components_registry_routes() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,12]=fixed_new()
+  var order: FixedArray[u32,4]=fixed_new()
+  var tags: FixedArray[u32,5]=fixed_new()
+  rows[0]=2
+  rows[1]=CL_NONE
+  rows[3]=2
+  rows[4]=1
+  rows[5]=7
+  rows[6]=1
+  rows[9]=2
+  rows[10]=1
+  rows[11]=255
+  if cl_sharing_registry(owners: rows.as_slice(),table: rows.as_slice(),edit order: order.as_mut_slice(),edit result: tags.as_mut_slice())!=3: return false
+  if tags[0]!=255 or tags[1]!=1 or tags[2]!=CL_NONE: return false
+  if not cl_sharing_alias(owners: rows.as_slice(),left: 1,right: 1,equal: true): return false
+  if cl_sharing_alias(owners: rows.as_slice(),left: 1,right: 3,equal: true): return false
+  if cl_sharing_alias(owners: rows.as_slice(),left: 2,right: 2,equal: false): return false
+  if cl_sharing_alias(owners: rows.as_slice(),left: 4,right: 4,equal: true): return false
+  if cl_sharing_registry(owners: rows.as_slice(),table: rows.as_slice(),edit order: order.as_mut_slice(),edit result: tags.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  if cl_sharing_registry(owners: rows.as_slice(),table: rows.as_slice(),edit order: order.as_mut_slice().take_mut(3),edit result: tags.as_mut_slice())!=CL_NONE: return false
+  rows[11]=256
+  if cl_sharing_registry(owners: rows.as_slice(),table: rows.as_slice(),edit order: order.as_mut_slice(),edit result: tags.as_mut_slice())!=CL_NONE: return false
+  rows[11]=0
+  rows[9]=3
+  if cl_sharing_registry(owners: rows.as_slice(),table: rows.as_slice(),edit order: order.as_mut_slice(),edit result: tags.as_mut_slice())!=CL_NONE: return false
+  rows[0]=0
+  rows[2]=3
+  rows[3]=42
+  rows[4]=CL_NONE
+  rows[5]=0
+  if cl_sharing_route(routes: rows.as_slice().take(6),tag: 3,fallback: 6)!=42: return false
+  if cl_sharing_route(routes: rows.as_slice().take(6),tag: 0,fallback: 6)!=CL_NONE: return false
+  if cl_sharing_route(routes: rows.as_slice().take(6),tag: CL_NONE,fallback: 6)!=0: return false
+  if cl_sharing_route(routes: rows.as_slice().take(6),tag: 2,fallback: 6)!=6: return false
+  return cl_sharing_route(routes: rows.as_slice().take(5),tag: 3,fallback: 6)==CL_NONE
+
+pub fn test_cl_components_registry_owner() -> bool:
+  facets no_gc, fuel
+  if cl_sharing_owner(op: 0,depth: 47,count: 1,kind: 0,equal: false,reachable: false)!=1: return false
+  if cl_sharing_owner(op: 0,depth: 48,count: 1,kind: 0,equal: true,reachable: true)!=0: return false
+  if cl_sharing_owner(op: 0,depth: 0,count: 0,kind: 0,equal: true,reachable: true)!=0: return false
+  if cl_sharing_owner(op: 1,depth: 0,count: 1,kind: 0,equal: true,reachable: false)!=2: return false
+  if cl_sharing_owner(op: 1,depth: 0,count: 1,kind: 1,equal: true,reachable: false)!=2: return false
+  if cl_sharing_owner(op: 1,depth: 0,count: 1,kind: 2,equal: true,reachable: false)!=3: return false
+  if cl_sharing_owner(op: 1,depth: 0,count: 1,kind: 2,equal: false,reachable: false)!=0: return false
+  if cl_sharing_owner(op: 1,depth: 0,count: 1,kind: 3,equal: true,reachable: false)!=0: return false
+  if cl_sharing_owner(op: 2,depth: 0,count: 1,kind: 2,equal: true,reachable: false)!=0: return false
+  if cl_sharing_owner(op: 3,depth: 0,count: 1,kind: 2,equal: true,reachable: true)!=0: return false
+  return cl_sharing_owner(op: 2,depth: 0,count: 1,kind: 2,equal: true,reachable: true)==4
+
+pub fn test_cl_components_registry_types() -> bool:
+  facets no_gc, fuel
+  var cache: FixedArray[u32,2]=fixed_new()
+  var stack: FixedArray[u32,5]=fixed_new()
+  var state: FixedArray[u32,4]=fixed_new()
+  var types: FixedArray[u32,1]=fixed_new()
+  if cl_sharing_receipt(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice(),edit types: types.as_mut_slice(),op: 0,id: 0,arm: 7,instance: 3,count: 0)!=3: return false
+  if state[0]!=7 or state[1]!=3: return false
+  state[2]=13
+  if cl_sharing_receipt(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice(),edit types: types.as_mut_slice(),op: 1,id: 0,arm: 0,instance: 0,count: 0)!=5: return false
+  if cl_sharing_receipt(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice(),edit types: types.as_mut_slice(),op: 1,id: 0,arm: 0,instance: 0,count: 5)!=1: return false
+  if state[0]!=0 or state[1]!=0 or types[0]!=5 or state[3]!=4: return false
+  state[2]=0
+  state[3]=0
+  if cl_sharing_receipt(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice(),edit types: types.as_mut_slice(),op: 0,id: 0,arm: 7,instance: 3,count: 6)!=1: return false
+  if state[2]!=13 or state[3]!=4: return false
+  if cl_sharing_receipt(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice(),edit types: types.as_mut_slice(),op: 0,id: 0,arm: 7,instance: 3,count: 4)!=5: return false
+  if cl_sharing_receipt(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice().take_mut(3),edit types: types.as_mut_slice(),op: 0,id: 0,arm: 7,instance: 3,count: 6)!=5: return false
+  return cl_sharing_receipt(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice(),edit types: types.as_mut_slice(),op: 0,id: 1,arm: 7,instance: 3,count: 6)==5
+
+pub fn test_cl_components_registry_boundaries() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,6]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
+  var tags: FixedArray[u32,3]=fixed_new()
+  rows[0]=2
+  rows[1]=7
+  rows[2]=7
+  if cl_sharing_registry(owners: rows.as_slice(),table: rows.as_slice(),edit order: order.as_mut_slice(),edit result: tags.as_mut_slice())!=2: return false
+  if tags[0]!=7 or tags[1]!=7: return false
+  if cl_sharing_registry(owners: rows.as_slice().take(5),table: rows.as_slice(),edit order: order.as_mut_slice(),edit result: tags.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_registry(owners: rows.as_slice(),table: rows.as_slice().take(5),edit order: order.as_mut_slice(),edit result: tags.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_alias(owners: rows.as_slice(),left: 2,right: 1,equal: true): return false
+  if cl_sharing_alias(owners: rows.as_slice(),left: 1,right: 2,equal: true): return false
+  return not cl_sharing_alias(owners: rows.as_slice(),left: 0,right: 0,equal: false)

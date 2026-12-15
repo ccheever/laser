@@ -1,0 +1,62 @@
+from "types.lsrk" import TuiRequest
+
+pub record TuiReloadHookRow:
+	owner: u64
+	token: u64
+	hook: u32
+	target: u32
+	callback: u32
+	receiver: u32
+	generation: u64
+	index: u64
+
+pub fn tui_reload_hook_create(edit rows: Arena[TuiReloadHookRow],item: TuiReloadHookRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_reload_hook_find(rows: Arena[TuiReloadHookRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_reload_hook_edit(edit rows: Arena[TuiReloadHookRow],slot: u32,item: TuiReloadHookRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true
+
+sum TuiReloadHookAction:
+	Refused
+	Commit
+	Dispose
+	Status
+
+fn tui_reload_hook_action(hook: u32) -> TuiReloadHookAction:
+	if hook==1: return TuiReloadHookAction.Commit
+	if hook==2: return TuiReloadHookAction.Dispose
+	if hook==3: return TuiReloadHookAction.Status
+	return TuiReloadHookAction.Refused
+
+fn tui_reload_hook_present(target: u32) -> bool:
+	return target!=0xffffffff
+
+fn tui_reload_hook_allowed(target: u32,accept: fn(u32) -> bool) -> bool:
+	return accept(target)
+
+pub fn tui_reload_hook_request(item: TuiReloadHookRow,owner: u64,start,count: u32) -> TuiRequest:
+	var op: u32=0
+	if item.owner==owner and tui_reload_hook_allowed(item.target,tui_reload_hook_present):
+		let action=tui_reload_hook_action(item.hook)
+		match action:
+			TuiReloadHookAction.Refused: op=0
+			TuiReloadHookAction.Commit: op=1
+			TuiReloadHookAction.Dispose: op=2
+			TuiReloadHookAction.Status: op=3
+	return TuiRequest(op:,handle: item.target,epoch: item.owner,ticket: item.token,start:,count:,flags: 0)

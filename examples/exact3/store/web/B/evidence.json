@@ -1,0 +1,371 @@
+{
+  "group": "B",
+  "needs": [
+    "A"
+  ],
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_files": [
+    "B/rows.lsrk",
+    "B/order.lsrk"
+  ],
+  "join_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+  "rows": [
+    {
+      "rust_path": "store/web/src/rows.rs",
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/checks/replay_law.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/checks/rows.rs",
+      "status": "replayed",
+      "rung": 3
+    }
+  ],
+  "rung1": {
+    "lean_join": {
+      "native64": {
+        "approved": 4468,
+        "residual": 2512
+      },
+      "wasm32": {
+        "approved": 4468,
+        "residual": 2512
+      }
+    },
+    "note": "Lean verifies the joined crate; the group's files build only inside that join."
+  },
+  "rung2": {
+    "suites": {
+      "order": 11,
+      "puts": 1,
+      "room": 1,
+      "split": 8
+    },
+    "tests": 21,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm32_passed": 21,
+    "rejected": [
+      {
+        "name": "room_floor",
+        "suite": "room",
+        "failed": 1
+      },
+      {
+        "name": "room_own",
+        "suite": "room",
+        "failed": 1
+      },
+      {
+        "name": "room_keep",
+        "suite": "room",
+        "failed": 1
+      },
+      {
+        "name": "put_bytes",
+        "suite": "puts",
+        "failed": 1
+      },
+      {
+        "name": "put_key",
+        "suite": "puts",
+        "failed": 1
+      },
+      {
+        "name": "max_key",
+        "suite": "puts",
+        "failed": 1
+      },
+      {
+        "name": "seek",
+        "suite": "split",
+        "failed": 8
+      },
+      {
+        "name": "match_key",
+        "suite": "split",
+        "failed": 7
+      },
+      {
+        "name": "split_leaf",
+        "suite": "split",
+        "failed": 6
+      },
+      {
+        "name": "insert_at",
+        "suite": "split",
+        "failed": 8
+      },
+      {
+        "name": "front",
+        "suite": "split",
+        "failed": 2
+      },
+      {
+        "name": "back",
+        "suite": "split",
+        "failed": 8
+      },
+      {
+        "name": "apply_key",
+        "suite": "order",
+        "failed": 11
+      },
+      {
+        "name": "handle_offset",
+        "suite": "order",
+        "failed": 11
+      },
+      {
+        "name": "gather_prefix",
+        "suite": "order",
+        "failed": 10
+      },
+      {
+        "name": "run_order",
+        "suite": "order",
+        "failed": 1
+      },
+      {
+        "name": "newer",
+        "suite": "order",
+        "failed": 9
+      },
+      {
+        "name": "tie_key",
+        "suite": "order",
+        "failed": 1
+      },
+      {
+        "name": "put_histogram",
+        "suite": "order",
+        "failed": 11
+      },
+      {
+        "name": "ordered_charge",
+        "suite": "order",
+        "failed": 10
+      },
+      {
+        "name": "key_order",
+        "suite": "runseek",
+        "failed": 24
+      },
+      {
+        "name": "build_depth",
+        "suite": "runbuild",
+        "failed": 6
+      },
+      {
+        "name": "reserve_value",
+        "suite": "spacerecord",
+        "failed": 36
+      },
+      {
+        "name": "append_sequence",
+        "suite": "append",
+        "failed": 15
+      },
+      {
+        "name": "block_evict",
+        "suite": "blockroom",
+        "failed": 10
+      },
+      {
+        "name": "open_bootstrap",
+        "suite": "directoryopen",
+        "failed": 6
+      },
+      {
+        "name": "writerRows",
+        "suite": "walkwriter",
+        "failed": 6
+      },
+      {
+        "name": "writerDeletes",
+        "suite": "walkwriter",
+        "failed": 4
+      },
+      {
+        "name": "reqCount",
+        "suite": "pointbatch",
+        "failed": 5
+      },
+      {
+        "name": "appendOverrun",
+        "suite": "appendplaces",
+        "failed": 31
+      },
+      {
+        "name": "cursorUpper",
+        "suite": "cursorwalk",
+        "failed": 12
+      },
+      {
+        "name": "holderCalls",
+        "suite": "holdstep",
+        "failed": 33
+      },
+      {
+        "name": "reserveCount",
+        "suite": "heldreserve",
+        "failed": 27
+      },
+      {
+        "name": "mtShortFull",
+        "suite": "mtshort",
+        "failed": 3
+      },
+      {
+        "name": "rwRows",
+        "suite": "rwrow",
+        "failed": 21
+      },
+      {
+        "name": "rwDeletes",
+        "suite": "rwrow",
+        "failed": 9
+      },
+      {
+        "name": "fillEnd",
+        "suite": "fillblock",
+        "failed": 24
+      },
+      {
+        "name": "fillRowsPush",
+        "suite": "fillrows",
+        "failed": 24
+      },
+      {
+        "name": "queryNext",
+        "suite": "iqbatch",
+        "failed": 16
+      },
+      {
+        "name": "transferLatch",
+        "suite": "mccopy",
+        "failed": 42
+      },
+      {
+        "name": "transferCount",
+        "suite": "mccopy",
+        "failed": 96
+      }
+    ],
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/group-B.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/groups-335a4d45/group-B.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $LANE_ROOT/scratch/groups-335a4d45/group-B.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/groups-335a4d45/group-B.wasm",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-room_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-room_own.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-room_keep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-put_bytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-put_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-max_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-seek.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-match_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-split_leaf.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-insert_at.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-front.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-back.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-apply_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-handle_offset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-gather_prefix.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-run_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-newer.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-tie_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-put_histogram.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-ordered_charge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-key_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-build_depth.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-reserve_value.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-append_sequence.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-block_evict.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-open_bootstrap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-writerRows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-writerDeletes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-reqCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-appendOverrun.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-cursorUpper.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-holderCalls.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-reserveCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-mtShortFull.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-rwRows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-rwDeletes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-fillEnd.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-fillRowsPush.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-queryNext.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-transferLatch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/B-transferCount.lsrk --json"
+    ]
+  },
+  "rung3": {
+    "source": "root evidence.json of the same join",
+    "root_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+    "targets": {
+      "store": {
+        "passed": 347,
+        "ignored": 100
+      },
+      "allocations": {
+        "passed": 3,
+        "ignored": 0
+      },
+      "web_host": {
+        "passed": 106,
+        "ignored": 41
+      },
+      "docs": {
+        "passed": 0,
+        "ignored": 0
+      },
+      "file_host": {
+        "passed": 1007,
+        "ignored": 117,
+        "binaries": 8
+      }
+    },
+    "negative_control": {
+      "command": "EXACT_WEB_TEST_SKIP_K=1 cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "entries": 514,
+      "rejected": "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "exit_status": 101
+    },
+    "replayed_files": {
+      "store/web/tests/checks/replay_law.rs": {
+        "ordinary": [
+          "checks::replay_law::ordering_holds_the_gathered_handles_and_one_merge_of_them",
+          "checks::replay_law::seeded_ordering_copies_its_handles",
+          "checks::replay_law::seeded_replay_checksums_and_copies_twice",
+          "checks::replay_law::seeded_replay_copies_its_handles",
+          "checks::replay_law::seeded_replay_inserts_each_entry",
+          "checks::replay_law::web_replay_law"
+        ],
+        "scheduled": [
+          "checks::replay_law::hourly_replay_stage_table"
+        ],
+        "observe_only": []
+      },
+      "store/web/tests/checks/rows.rs": {
+        "ordinary": [
+          "checks::rows::memtable_agrees_with_an_ordered_map",
+          "checks::rows::seeded_memtable_merge_keeps_the_older_edit",
+          "checks::rows::seeded_memtable_split_loses_a_key"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      }
+    }
+  }
+}

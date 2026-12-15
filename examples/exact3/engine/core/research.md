@@ -894,3 +894,609 @@ emitter is a yield and resume point and can terminate execution.
 Directly calling the product's driver or measurement closure is still
 limited by the function-valued field problem. The external loan
 cannot outlive a resume point.
+
+## Fields
+
+A node's field record is one K byte string: a 16-bit presence mask,
+a section byte, the present words and strings, then the choice,
+carried-column and choice-pair sections. `PropertyStorage::update`
+becomes one K function, `core_fields_update`, that copies the current
+record into a caller's buffer with one field changed. An equal write
+reports "unchanged", and the adapter then keeps the pooled handle,
+as Rust's `Rc` sharing does. Rust's wire section byte is the OR of
+the section bits it writes, so two different section sets can encode
+to the same byte. K therefore keeps its own flag byte inside the
+record and computes Rust's byte only when it encodes the wire.
+
+The column set has 12-byte rows in ordinal order, so a binary search
+finds the same row as Rust's `binary_search_by_key`, and equal sets
+are equal bytes. The adapter still allocates each record and set from
+the length K reports. The product link's number formatter, refusal
+line and text interner stay in Rust. K returns `CORE_COLUMN_FORMAT`
+or `CORE_COLUMN_INTERN` where Rust would call them.
+
+R9: with K's exact 64-bit integer test in `core_column_accept`
+removed, all three tests in the unmodified `tests/columns.rs` fail
+through the adapter.
+
+The first full check refused 46 seeded mutations, and 5 survived.
+Three seeds checked reader branches that the first records file never
+reached: a `dialog` semantic tag, a bare `heading` role without a level,
+and a `symbol:` image source. The other two were boundaries: `Z` in the
+ASCII case fold of role matching, and a role table entry one byte longer
+than what remains. Each now has a direct case in `display_edges`. Two of
+the five mutants fault with an out-of-bounds view, which every arm traps.
+An earlier BLOCKERS entry said such a view traps only in Pilot. That came
+from misreading the failure line, where the first number after the test
+name is the arm's trap code, and the entry is withdrawn.
+
+`exact-core-engine`'s contract test target does not compile on the
+unmodified tree (a fixture lacks the `clipboard` link). The adapter
+runs that package's library and every other test target.
+
+## Demand
+
+K owns the demand graph: one `u64` table per session with a 16-word
+header and a 44-word row per cell, of which 26 words are journaled state,
+and a work area of `78 × cap + 2 + 65 × 26` words for one turn's
+candidates, frontier, changes and log. The expression rules, the guarded
+pull with its explicit frame stack and depth budget, the live walk,
+scoped roots, settlement, reconciliation and commit are K, and so are
+`DependencyOrder` (a CSR Kahn order) and `Candidate::stage`. Rust keeps
+the enums at the boundary, the session's text-binding index, arena
+liveness and the formatting of mounted text. It sizes the tables K
+reports and forwards K's first-touch log to `TxnJournal`, restoring the
+unforwarded tail newest first if the journal refuses.
+
+R12: the table's word offsets are `u32`, so K can address at most
+55,063,661 cells (`core_demand_max_cap`). Rust's `Vec` has no such
+limit. The adapter grows by doubling up to that cap and refuses past it
+with `AllocationRefused`. An earlier extra limit of 2^24 bodies in
+`core_demand_order` had no Rust counterpart and was removed.
+
+The first full check rejected all 59 seeded mutations after the
+survivors of earlier runs were re-keyed to direct tests in
+`eval_edges`. The integrated run passed exact-core (233 functions
+counted in K), exact-sdui-host and exact-core-plan `hello` (186). Three
+unit tests that write private Rust fields read the K tables instead
+(listed in `demand/README.md`).
+
+The kmutate survey of `graph.lsrk` (40 of 868 possible faults) left 6
+survivors. Four are now rejected by `survey_edges`: a body defined with
+a value keeps an empty sample, growth from tables of exactly the old
+size, the retirement counter of an unlink that withdraws a proof, and a
+reader result one word short. Two are defensive checks that valid
+tables cannot reach: a log that is full when a link touches its input
+(the log holds every cell once per stamp, and one call touches fewer),
+and a reader list whose neighbour port does not exist. Both are logged
+in `mutation-survivors.tsv`.
+
+### Timing baseline
+
+Workloads and the timing rule were fixed before measuring
+(`demand/oracle/bench/bench.rs`). `tree` is 64 sources under a balanced
+`Add` tree, with 2,000 turns that each write a source and read the root.
+`fan` is one source read by 512 retained bodies over 400 turns. `define`
+defines 20,000 sources and 20,000 bodies in a fresh session. Each binary
+warms up once, then runs 15 rounds of all three. Both builds use
+`rustc -C opt-level=3 -C panic=abort` over a release `exact-core`. The K
+build links an uninstrumented bridge (`laser build --release`,
+`clang -O3`). The digests of every read value are equal. The runs
+alternated stock, K, stock, K on a machine with a load average of
+about 260 (shared, 8,192 sessions), so the spread is wide. Medians in ms,
+with min–max in brackets:
+
+| workload | stock run 1 | K run 1 | stock run 2 | K run 2 |
+|---|---|---|---|---|
+| tree | 20.4 (18.7–38.6) | 53.4 (37.8–139) | 38.5 (20.0–73.2) | 108 (61.2–161) |
+| fan | 26.6 (23.7–48.4) | 66.1 (46.9–165) | 49.0 (23.8–74.9) | 142 (48.2–195) |
+| define | 0.75 (0.71–12.1) | 140 (92.0–306) | 0.89 (0.77–14.1) | 247 (127–348) |
+
+K is slower on every workload: about 2.5 to 2.9 times on the turn
+workloads, and two orders of magnitude on `define`. [inferred] Most of
+`define`'s cost is allocation. Each doubling zeroes a new graph and a
+new work area of 122 words a cell (about 128 MB in all for 40,000 cells),
+where Rust's `Vec` of cells grows in place. The turn workloads pay for
+the adapter's per-call checks of the three tables, the first-touch log
+copied through the journal, and fuel counting in the K loops. They
+were not profiled. Separating these and shrinking the work area (sized
+by the turn's need, not by the capacity) is left for the optimization
+pass. Rust stays the shipping path.
+
+## Layout
+
+The layout seam's tree state moves to K (`layout/tree.lsrk`): one `u64`
+table of 20 words a slot, holding a row's tag, kind, parent and
+sibling links, inheritance chain links, root space and settled geometry,
+plus the journal stamp of its first touch in a turn. Mount, move,
+unmount with its orphaned children, re-subscription, settlement, kind
+switches, root spaces, the paragraph and its run order, and the solver's
+next sibling are K calls. Rust keeps the style cascade's inputs and
+results, the scroll interior, the subscriber heads, `insets.rs` and every
+driver call.
+
+One integration detail was not visible from the sources alone. A turn
+settles the geometry of the rows its journal saw edited
+(`layout_touched`). When K first touched a row, the row first went
+unmarked and seven exact-core tests failed on stale rectangles. The
+adapter now marks every row K logs with `before_layout` too, which is
+what each Rust edit did. With that change, all exact-core tests,
+exact-core-layout's `fresh` tests and exact-core-plan's `hello` pass
+through the adapter.
+
+The probe for this group drives the unmodified seam through 120 seeded
+scripts (about 3,300 turns, about a third refused). Hooks in a scratch
+copy report each change to the tree, and the K replay must reach the
+same per-turn hashes of every row and of the tree's queries. Before the
+full check, all 60 seeded mutations were screened against focused tests.
+Eleven that first survived the scripts were changes the scripts cannot
+observe: generation and stamp checks the adapter never exercises in one
+turn, a `was_last` the replay does not compare, a parent check that a
+root-level sibling satisfies, a container switched by a pair of kinds
+other than its own, and a grandchild's root space. Each now has a direct
+case in `tree_edges`. Two seed lines first failed to parse because a
+tab escape was lost, and one first looped (a box placed before itself).
+These were the seed file's faults, and they were replaced.
+
+### Timing baseline
+
+The workloads were fixed before measuring (`layout/oracle/bench/bench.rs`)
+and run through a solver double that settles every staged box on every
+flush. `build` mounts 1,089 boxes in one turn and removes the 64
+containers in a second. `restyle` switches the root of that tree between
+two sites that inherit different inputs, 200 times, so every container
+re-subscribes and its readers restyle. `churn` runs 400 turns that each
+mount 4 leaves and remove the 4 before. Flags, rounds and alternation
+are as in the demand baseline, and the digests are equal. Medians in ms
+(min–max), load average about 190–260:
+
+| workload | stock run 1 | K run 1 | stock run 2 | K run 2 |
+|---|---|---|---|---|
+| build | 11.0 (4.1–17.4) | 11.4 (5.2–24.7) | 10.6 (4.8–14.4) | 11.4 (5.6–20.9) |
+| restyle | 737 (471–985) | 633 (310–850) | 701 (432–867) | 667 (419–963) |
+| churn | 57.1 (22.7–79.7) | 68.6 (33.6–112) | 50.4 (22.8–69.9) | 71.2 (37.0–108) |
+
+`build` and `restyle` are inconclusive: the K medians fall inside the
+stock ranges, and on this machine the spread is wider than the
+difference. `churn` is slower in K by about 20 to 40 percent in both runs.
+[inferred] Each mount and unmount now takes two or three K calls, each
+with its log and the journal forwarding (`before_layout_k` beside
+`before_layout`), where Rust edited fields in place. The K table also
+grows by doubling into a fresh zeroed vector. The journal keeps the
+Rust row's image as well as the K row's, so a touched row is copied
+twice. Dropping the Rust copy where only K state changed would need the
+journal's touched set to be separate from its row images. That is left
+to the optimization pass, and Rust stays the shipping path.
+
+## Scene
+
+The scene's persistent radix directory (`Tree` in `scene_delta.rs`) moves
+to K (`scene/radix.lsrk`). Its pages live in one `u64` table per family of
+directories that share pages, 19 words a page. K owns page allocation,
+reference counts, the copy of a shared page before a write, the refusal
+part way down that gives back what the write took, release, rank,
+selection, the levels-visited and pages-prepared counts, and the reset of
+an emptied pool. A second table counts each directory's references to a
+row by token, so a copied leaf holds its rows once more without touching
+Rust's handles. A row whose last reference goes waits on a dead list
+until the adapter drops its handle. The pending delta's decisions and
+counts (`Pending::compose`, `EditRecord::bytes`, the update XOR, the
+delta's bytes) and the scene's take, acknowledgement and freeze are K
+(`scene/compose.lsrk`). `HostPublication` is K (`scene/host.lsrk`). Rust
+keeps the rows in its pools, the wire encoder, the projections' other
+directories and `scene_names.rs`.
+
+[observed] Two things the sources did not make obvious:
+
+- The write's copied row count is dead. Every page on a write's path has
+  its rows counted again before the write returns, including on a
+  refusal. A seeded mutation that zeroed the copied count survived the
+  scripts and the edge tests, so the store was removed.
+- The pool's refusal hook is per chunk of 16 entries. The K replay keeps
+  the page table's length where Rust's pool keeps its pages, sixteen at a
+  time, and refuses one growth after a refusal step. Only with that model
+  do the 375 refused writes in the vectors refuse at the same level.
+  The adapter grows by doubling instead and refuses its next growth.
+
+The compose vectors come from the crate's own tests (32,949 distinct
+records over 45 decisions, with up to 24 of each kept). None of those
+tests reaches a refused or overflowing compose, nor an unchanged row whose
+base had extended state. The edge tests cover these. A mutation dropping
+`old and` from the old row's parent fact survived. The host computes that
+fact only for an old row, so the redundant conjunct was removed.
+
+### Timing baseline
+
+`scene/oracle/bench/bench.rs`, workloads fixed before measuring:
+
+- `mount`: create 2,000 text nodes in one turn, publish, then remove them all and publish.
+- `update`: 500 turns that each set 8 texts and publish.
+- `churn`: 500 turns that each remove 4 nodes and create 4, then publish.
+
+Each publication takes the revision, encodes it and acknowledges it. Each
+process runs one warm-up and then 15 rounds, and each round times each
+workload once. The two builds were alternated, four processes each, with
+`-C opt-level=3 -C panic=abort` over the stock release rlib and the
+adapter's. The digests of every encoded revision are equal. Medians in ms
+(min–max), load average 157–204:
+
+| workload | stock 1 | K 1 | stock 2 | K 2 | stock 3 | K 3 | stock 4 | K 4 |
+|---|---|---|---|---|---|---|---|---|
+| mount | 20.2 (11.1–73.4) | 18.7 (13.0–27.2) | 8.5 (4.9–18.4) | 21.0 (5.7–43.1) | 5.0 (4.8–9.0) | 12.5 (5.4–35.2) | 23.1 (8.1–30.3) | 5.7 (4.9–12.8) |
+| update | 44.0 (22.3–57.5) | 36.9 (21.7–65.3) | 10.0 (8.8–34.6) | 49.4 (11.4–81.3) | 9.9 (9.6–15.9) | 23.9 (10.6–91.1) | 39.1 (28.6–95.8) | 11.2 (10.4–23.2) |
+| churn | 42.4 (24.9–59.3) | 42.8 (26.6–66.4) | 12.1 (11.6–44.2) | 49.7 (12.3–64.9) | 11.7 (11.5–17.8) | 23.7 (10.5–69.2) | 48.2 (26.2–74.3) | 11.8 (7.9–25.5) |
+
+The comparison is inconclusive. Medians move by a factor of four between
+processes of the same build, more than any difference between builds. The
+quietest processes give a rough bound only:
+
+| workload | stock min (ms) | K min (ms) |
+|---|---|---|
+| mount | 4.8 | 4.9 |
+| update | 8.8 | 10.4 |
+| churn | 11.5 | 7.9 |
+
+[inferred] K's costs:
+
+- each directory write makes two K calls (need, then set);
+- each row takes a token;
+- the adapter drains the dead list after each write;
+- `drop_with_async` gives every page back synchronously and only then
+  yields, where Rust yielded every sixteen pages as it went. That changes
+  the budget a stepped drop spends between checkpoints, and is unmeasured.
+
+A quiet machine and a paired, interleaved run are needed before any claim.
+Rust stays the shipping path.
+
+### Checks
+
+`scene/check.sh` (`scene/evidence.json`, run 2026-12-15) passed:
+
+- 10 replay and edge tests on each of the three arms (native -O3, ASan/UBSan, Pilot), plus 10 wasm tests;
+- Lean on native64 (713 approved, 331 residual), wasm32 (713 / 331) and the production build (236 / 183);
+- all 50 seeded mutations rejected;
+- adapter integration: exact-core 233, exact-sdui-host 17, exact-core-plan 186 and exact-core-engine 248 tests, all passing.
+
+A first full run stopped because the compose probe allocated inside
+`order_allocation`'s refusing allocator. The probe now writes from stack
+buffers to a path the harvest patches in.
+
+## Keyed
+
+K now owns a keyed collection's receipt admission (`keyed/receipt.lsrk`,
+`KeyedCollection::validate`), a complete snapshot's order reconciliation
+(`replace_order`), a move-before's target, and all of `keyed/schedule.rs`
+(`keyed/schedule.lsrk`): the mount order, the intervals, the region
+forest's grouping and the walk. Rust keeps:
+
+- the rows, their fields and key strings;
+- the field and key comparisons, which it reports to K as facts;
+- `update_matching`'s loop over the caller's closures;
+- the glue over session state in `children.rs`, `instances.rs`, `text.rs`
+  and `tree.rs`.
+
+See `keyed/README.md`.
+
+[observed] Findings:
+
+- **Rust's validate allocates per receipt.** It reserves room for the
+  receipt's deletes and refuses the receipt with `AllocationRefused` if
+  the room is not there. `order_allocation.rs` relies on that refusal.
+  K's validation therefore runs in chunks of 16 edits over a stack
+  buffer, after the adapter reserves the same `2 × deletes` words Rust
+  did. Records where Rust's status is 11 (the allocator's refusal) never
+  reach K, so they are excluded from the vectors.
+- **A redundant check in the mount order's chain walk.** The visited check
+  can never fire: a revisited node makes the chain's length reach the
+  node count first. Its seeded mutation survived, so the check was
+  removed.
+- **Lean cutpoints.** Lean could not find a cutpoint for a loop inside
+  `core_keyed_topology_case`, which is a long test function with several
+  loops. Moving each loop into its own small helper fixed it. See
+  BLOCKERS.md.
+- **Uncovered paths.** The probes found that the crates' tests never reach
+  these paths, so `oracle/edge_tests.lsrk` covers them instead:
+  - a move's destination at the length;
+  - an anchor deleted earlier in the receipt;
+  - a delete that empties the collection;
+  - the walk's depth limit at 129 levels.
+
+### Timing baseline
+
+`keyed/oracle/bench/bench.rs` is built twice by `bench/build.sh`, as an
+example of exact-core in two scratch copies of the tree, with the
+workspace's release profile. `stock` builds the unmodified crate; `kbench`
+builds the K adapter with an uninstrumented bridge.
+
+The workloads were fixed before measuring:
+
+- receipts: 300 turns, each applying 8 edits to 1,000 rows, then publishing;
+- replace: 200 turns, each reconciling a 500-row snapshot that rotates by 7, drops 3 and adds 3, then publishing;
+- order: 200 mount orders of a 2,000-node tree with a repeated interval;
+- forest: 200 groupings and walks of a 2,000-node region forest.
+
+Timing rule: each process runs one warm-up and then 15 rounds, and each
+round times every workload once. The builds were alternated, four
+processes each. The digests of every revision and order are equal. Raw
+nanoseconds are in `keyed/oracle/bench/run1/` and `run2/`, and
+`bench/stats.py` gives the table below. The interval is a bootstrap 95%
+interval of the ratio of the medians, pooling all 60 rounds of each build.
+In run 1, order and forest were timed together as `schedule`. The load
+average was 100–140.
+
+| workload | stock median (ms) | K median (ms) | K/stock | 95% interval |
+|---|---|---|---|---|
+| receipts (run 1) | 954.6 | 966.1 | 1.012 | 0.931–1.080 |
+| replace (run 1) | 2422.0 | 2428.3 | 1.003 | 0.942–1.038 |
+| schedule (run 1) | 95.6 | 203.5 | 2.129 | 2.078–2.187 |
+| receipts (run 2) | 873.6 | 863.9 | 0.989 | 0.950–1.028 |
+| replace (run 2) | 2331.9 | 2177.4 | 0.934 | 0.901–0.960 |
+| order (run 2) | 42.2 | 121.4 | 2.875 | 2.812–2.974 |
+| forest (run 2) | 39.8 | 71.7 | 1.801 | 1.768–1.846 |
+
+Results:
+
+- **Receipts: inconclusive.** Both intervals cross 1.
+- **Replace: 6.6% faster in run 2, parity in run 1.** It is not claimed as
+  a win until a quiet machine repeats it.
+- **Order and forest: clear losses,** 2.9× and 1.8×.
+
+[inferred] The schedule's cost is mostly the adapter, not K's algorithm:
+
+- The adapter numbers the caller's generic ids with a sort.
+- For `common`, it gathers each site's ancestors through the caller's
+  parent function.
+- It evaluates every arm function up front.
+- It keeps a copy of the grouped sites so that `children` can return a
+  slice.
+- K's sort is a heap sort over three-word entries, where Rust used
+  `sort_unstable_by_key` on small tuples.
+
+Separating these costs needs a profile of the order workload with the
+numbering hoisted out. That belongs to the optimization pass. Rust stays
+the shipping path for the schedule. For receipts and replace, the
+evidence is parity at best, which is not enough to replace Rust either.
+
+### Checks
+
+`keyed/check.sh` (`keyed/evidence.json`, run 2026-12-15) passed:
+
+- 15 replay and edge tests on each of the three arms, plus 15 wasm tests;
+- Lean on native64 (603 approved, 829 residual), wasm32 (603 / 829) and the production build (187 / 439);
+- all 45 seeded mutations rejected;
+- adapter integration: exact-core 233, exact-sdui-host 17, exact-core-plan 223 (`hello`, `regions`, `row_slots`), exact-core-regions 3 and exact-core-http 6 tests, all passing.
+
+The first full run failed its integration audit. No test of exact-core
+applies a move-before edit, so `core_keyed_move_to` was never called
+there. Only the HTTP matcher emits one. The audit now requires the call
+from exact-core-http's library and `streaming` tests.
+
+Exact-core-http's `cost_controls` test also fails on the unmodified tree:
+`extra_linear_row_work` counts 4 children where it pins 10. It is
+therefore left out of the integration run. The reproducer is
+`cargo test -p exact-core-http --test cost_controls`, run on a plain copy
+of `rust/` (`scratch/stock-http/run.log`).
+
+## Session
+
+K now owns the turn's gates and the window (`session/turn.lsrk`,
+`session/window.lsrk`):
+
+- a turn's admission: busy writer, open document, epoch overflow, in Rust's
+  order;
+- whether new effects fit under the session's limit;
+- how a removed row retires;
+- what a refused completion becomes;
+- a document's entry rule and which refused binding reads are no value;
+- the window's ten-word state, each request kind's queue ring, the member
+  ring over the visible range, the range differences, each seek's plan,
+  departures, arrivals and the settle.
+
+Rust keeps the session's composition of the other groups' state, turn
+execution, the async stepping and the guarded closures, and in a seek the
+rendering and the layout nodes. See `session/README.md`.
+
+The adapter is generated: `oracle/adapter/make.py` and `make_window.py`
+apply asserted replacements to the unmodified `lib.rs`, `stepped.rs`,
+`document.rs` and `window.rs` in the scratch copy. No adapted copy of
+those files is kept.
+
+[observed] Findings:
+
+- **The crates' tests never refuse a turn's completion.** The probe saw 31
+  distinct gate records and no completion refusal, so
+  `core_turn_finish_fault` is reached only by the edge tests and their
+  seeds, and the integration audit does not require it.
+- **Every recorded seek completed.** All 26 distinct seek records have
+  status 0. The refusals (a stale version, an exhausted sequence, a short
+  ring) come from the edge tests.
+- **Lean cutpoints again.** `core_wt_follow` held the departure, arrival
+  and member loops of a seek's replay in one function. Lean found no
+  cutpoint until each loop moved into its own helper. This is the same
+  friction as keyed's (BLOCKERS.md).
+- **A precedence slip in the first adapter.** The document's packed parent
+  was first written so that the `+ 1` applied outside the `map_or`. That
+  made the top level equal to slot 0. Exact-core's document tests caught
+  it. The pack is now `id.map_or(0, |id| id.bits() + 1)`.
+- **The release sizes check fails on the unmodified tree.**
+  `release_observation` pins `CoreSession` at 1,512 bytes and `LayoutSeam`
+  at 96. The pin's release build measures 1,552 and 128. The adapter's
+  release build prints exactly the same sizes
+  (`oracle/release_sizes.sh` runs both trees and compares them), so K
+  adds no byte to any owner the check measures. The window's K state is
+  a `[u64; 10]` beside three request rings and a member ring, each a
+  `Vec<u64>`. These take the place of Rust's `Window` fields, its three
+  `RequestQueue`s and its `Directory` of members. Windows live in a
+  `Directory` the keyed state holds, so `CoreSession`'s size does not
+  change.
+  [inferred] A member costs 8 bytes in K's ring over the visible range,
+  against Rust's directory pages; neither was measured per window.
+
+### Timing baseline
+
+`session/oracle/bench/bench.rs` is built like keyed's
+(`bench/build.sh`): stock and the K adapter, each as an example of
+exact-core in a scratch copy with the workspace's release profile.
+
+The workloads were fixed before measuring:
+
+- turns: 20,000 turns, each setting the text of one of 64 nodes; every
+  100th turn takes, encodes and acknowledges the revision;
+- seek: a window over 100,000 rows, with 1,000 seeks of a 40-row range
+  moving by 7 rows (33 kept, 7 departing, 7 arriving), each queued in one
+  turn, applied in a document and published;
+- jump: 1,000 seeks alternating between rows 0..40 and 50,000..50,040,
+  so every row departs and arrives, each published.
+
+Timing rule: one warm-up and then 15 rounds per process, each round timing
+every workload once, four alternating processes per build. Both builds
+print digest `15cfe160e6c2244d` over every encoded revision. Raw
+nanoseconds are in `session/oracle/bench/run1/` and `run2/`, and
+`bench/stats.py` gives the bootstrap 95% interval of the ratio of medians.
+The load average was 92–117.
+
+| workload | stock median (ms) | K median (ms) | K/stock | 95% interval |
+|---|---|---|---|---|
+| turns (run 1) | 3.4 | 3.8 | 1.100 | 1.076–1.130 |
+| seek (run 1) | 232.5 | 237.0 | 1.020 | 0.944–1.052 |
+| jump (run 1) | 447.6 | 451.0 | 1.008 | 0.953–1.043 |
+| turns (run 2) | 3.4 | 3.4 | 1.020 | 0.748–1.087 |
+| seek (run 2) | 213.3 | 200.7 | 0.941 | 0.899–1.006 |
+| jump (run 2) | 432.7 | 394.2 | 0.911 | 0.834–0.981 |
+
+Results:
+
+- **Turns: a 10% loss in run 1, inconclusive in run 2.** Each turn
+  crosses the boundary three times (admission, effects, retirement) where
+  Rust tested two fields inline. [inferred] At about 170 ns a turn, three
+  calls through the bridge are a visible share.
+- **Seek: inconclusive.** Both intervals cross 1.
+- **Jump: inconclusive in run 1, 8.9% faster in run 2.** One run is not a
+  win; it needs a quiet machine.
+
+Seeks are dominated by rendering and layout, which stay Rust. The
+window's own work is a small share of these workloads, and no workload
+shows parity across both runs that would justify replacing Rust.
+
+### Checks
+
+`session/check.sh` (`session/evidence.json`, run 2026-12-15) passed:
+
+- 6 replay and edge tests on each of the three arms, plus 6 wasm tests;
+- Lean on native64 (274 approved, 181 residual), wasm32 (274 / 181) and
+  the production build (61 / 54);
+- all 38 seeded mutations rejected;
+- adapter integration: exact-core 233, exact-sdui-host 17, exact-core-plan
+  186 (`hello`) and exact-core-engine 248 (6 ignored) tests, all passing;
+- the release sizes check: it fails on both trees with equal sizes, which
+  the check requires (`release_sizes.sh`). The coverage row for
+  `tests/release_observation/check.rs` claims rung 2, not 3, because the
+  test does not pass.
+
+The first full run failed at that release check. The failure turned out
+to be the unmodified tree's own. It is recorded in BLOCKERS.md with its
+reproducer.
+
+## Isolation
+
+K now owns the sub-arena accounting and the poison-pill table
+(`isolation/arena.lsrk`, `isolation/poison.lsrk`):
+
+- the table's state and each arena's entry: incarnation, profile, quotas,
+  live and quarantined slots, live bytes;
+- registration, quota changes, unregistration and the profile scope;
+- a slot's admission and a byte change's check, each refusal in Rust's
+  order;
+- a removal's accounting, the quarantined batches and their release on an
+  acknowledgement, the slot list's detach and each rollback step;
+- the poison table: sorted 4-word entries, the write-ahead mark, blessing,
+  quarantine, the merge of persisted marks, the restore after a refused
+  save, and the 1,024-entry bound with its three evictions.
+
+Rust keeps the slot usage map (each slot's owner, position and field
+lengths), the undo log, the ledger trait object and the turn. See
+`isolation/README.md`.
+
+[observed] Findings:
+
+- **A replay that accepted either answer.** The first quarantine replay
+  checked only that K returned 0 or 1, the "changed" flag that tells the
+  host to save the ledger. A seeded mutation that skipped every first
+  quarantine survived. The probe now records whether Rust's entry was
+  already quarantined, and the replay requires K's flag to match. The
+  crates' tests quarantine exactly one widget. That record fell in the
+  second vector file, so the seed is keyed to the edge test, which
+  quarantines twice and checks 1 and then 0.
+- **The plan crate never reaches the table.** Exact-core-plan keeps its
+  own map of anchored arena ids. The generic audit requires each group's
+  calls in the plan's `hello` test, and it failed with no call. For this
+  group the audit now requires each operation's call from the SDUI host
+  instead: registration, admission, the byte checks, removal, the ack
+  release, detach and the poison operations (`plan_calls = False` in the
+  harvest).
+- **No test refuses a ledger save,** so `core_poison_restore` is reached
+  only by the edge tests and their seeds.
+- **K's eviction order is the map's.** Rust keeps the poison table in a
+  `BTreeMap` keyed by (message, hash) and evicts the first unquarantined
+  entry it iterates to. K's sorted table gives the same order. The edge
+  test fills all 1,024 entries and checks each of the three evictions.
+- **Memory.** [inferred, not measured] An arena entry is seven words plus
+  its slot list in K. Rust's `ArenaEntry` is about the same size. A poison
+  entry is 32 bytes in K's flat table, against a `BTreeMap` entry of 16
+  bytes of key and a few bytes of state, plus node overhead. The
+  quarantined batches are 5 words each in both.
+
+### Timing baseline
+
+`isolation/oracle/bench/bench.rs`, built like keyed's. The workloads were
+fixed before measuring:
+
+- churn: a sandboxed and a first-party arena, then 2,000 sub-arena turns.
+  Each turn creates 4 texts, sets the text of 4 live ones and removes the
+  4 oldest once 64 are live. Each turn is published and acknowledged, and
+  its ack is advanced.
+- refuse: 2,000 turns that create 2 texts and set one past the byte
+  quota. Each is refused and rolled back.
+- poison: 3,000 widgets, each begun, then begun again (which quarantines
+  it). One in 3 is blessed before a third attempt, and one in 5 is
+  quarantined at once. The table passes its 1,024-entry bound.
+
+The timing rule and runs are as for session. Both builds print digest
+`9443c0fe5144d2fe` over every revision, slot count and verdict. Raw
+nanoseconds are in `isolation/oracle/bench/run1/` and `run2/`. The load
+average was 92–94.
+
+| workload | stock median (ms) | K median (ms) | K/stock | 95% interval |
+|---|---|---|---|---|
+| churn (run 1) | 30.7 | 37.7 | 1.227 | 1.098–1.319 |
+| refuse (run 1) | 1.6 | 1.9 | 1.172 | 1.093–1.464 |
+| poison (run 1) | 11.0 | 9.0 | 0.818 | 0.758–1.038 |
+| churn (run 2) | 34.0 | 37.4 | 1.100 | 1.048–1.223 |
+| refuse (run 2) | 1.6 | 1.9 | 1.141 | 1.102–1.266 |
+| poison (run 2) | 10.8 | 9.1 | 0.841 | 0.702–1.151 |
+
+Results:
+
+- **Churn: a loss in both runs,** 10–23%.
+- **Refuse: a loss in both runs,** 14–17%.
+- **Poison: inconclusive.** Both medians are lower, but both intervals
+  cross 1.
+
+[inferred] The adapter keeps Rust's slot usage map and adds K calls
+beside it. Each admission, byte change and removal crosses the boundary
+once or more. A refused turn also runs K's rollback steps, one call
+per undo entry. The
+poison table's flat sorted array may beat the `BTreeMap` on lookups, but
+the evidence does not show it. Rust stays the shipping path.
+
+### Checks
+
+`isolation/check.sh` (`isolation/evidence.json`, run 2026-12-15) passed:
+
+- 8 replay and edge tests on each of the three arms, plus 8 wasm tests;
+- Lean on native64 (500 approved, 353 residual), wasm32 (500 / 353) and
+  the production build (179 / 154);
+- all 41 seeded mutations rejected;
+- adapter integration: exact-core 233, exact-sdui-host 17 and
+  exact-core-plan 186 (`hello`) tests, all passing, with every required
+  call made in exact-core and in the SDUI host.

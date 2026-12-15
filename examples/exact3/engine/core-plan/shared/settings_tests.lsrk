@@ -1,0 +1,70 @@
+from "settings_types.lsrk" import CpRootSettings
+from "settings.lsrk" import cp_settings_start
+from "settings.lsrk" import cp_settings_next
+from "settings.lsrk" import cp_settings_answer
+
+fn cp_test_setting_end(edit cursor: CpRootSettings, rows: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	return cp_settings_next(edit cursor:, rows:)==0 and not cursor.waiting
+
+pub fn test_cp_settings_load() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,6]=fixed_new()
+	rows[0]=0x300000001
+	rows[1]=0x100000007
+	rows[2]=0xffffffff
+	rows[3]=0x1ffffffff
+	rows[4]=0x100000007
+	rows[5]=0x100000009
+	var c=cp_settings_start(store: 42, phase: 1, size: 5, committed: false)
+	if cp_settings_next(edit cursor: c, rows: rows.as_slice())!=1 or c.slot!=7: return false
+	if cp_settings_next(edit cursor: c, rows: rows.as_slice())!=3 or c.next!=2: return false
+	if cp_settings_answer(edit cursor: c, store: 41, slot: 7, present: true, conforms: true)!=3: return false
+	if cp_settings_answer(edit cursor: c, store: 42, slot: 8, present: true, conforms: true)!=3: return false
+	if cp_settings_answer(edit cursor: c, store: 42, slot: 7, present: false, conforms: true)!=0: return false
+	if cp_settings_next(edit cursor: c, rows: rows.as_slice())!=1 or c.slot!=0xffffffff: return false
+	if cp_settings_answer(edit cursor: c, store: 42, slot: 0xffffffff, present: true, conforms: false)!=0: return false
+	if cp_settings_next(edit cursor: c, rows: rows.as_slice())!=1 or c.slot!=7: return false
+	if cp_settings_answer(edit cursor: c, store: 42, slot: 7, present: true, conforms: true)!=1: return false
+	if cp_settings_answer(edit cursor: c, store: 42, slot: 7, present: true, conforms: true)!=3: return false
+	return cp_test_setting_end(edit cursor: c, rows: rows.as_slice())
+
+pub fn test_cp_settings_save() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,3]=fixed_new()
+	rows[0]=0x100000000
+	rows[1]=0x300000009
+	rows[2]=0x100000001
+	var c=cp_settings_start(store: 17, phase: 2, size: 3, committed: true)
+	for i in 0..<2:
+		if cp_settings_next(edit cursor: c, rows: rows.as_slice())!=2 or c.slot!=i: return false
+		if cp_settings_answer(edit cursor: c, store: 17, slot: i, present: false, conforms: false)!=2: return false
+	return cp_test_setting_end(edit cursor: c, rows: rows.as_slice())
+
+pub fn test_cp_settings_disabled() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,1]=fixed_new()
+	rows[0]=0x100000000
+	var absent=cp_settings_start(store: 0, phase: 1, size: 1, committed: true)
+	var refused=cp_settings_start(store: 1, phase: 2, size: 1, committed: false)
+	var empty=cp_settings_start(store: 1, phase: 1, size: 0, committed: false)
+	return cp_test_setting_end(edit cursor: absent, rows: rows.as_slice()) and cp_test_setting_end(edit cursor: refused, rows: rows.as_slice()) and cp_test_setting_end(edit cursor: empty, rows: rows.as_slice())
+
+pub fn test_cp_settings_invalid_phase() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,1]=fixed_new()
+	rows[0]=0x100000000
+	var c=cp_settings_start(store: 0, phase: 1, size: 1, committed: false)
+	if c.phase!=0 or c.slot!=0 or c.next!=0 or c.waiting: return false
+	c.phase=1
+	if not cp_test_setting_end(edit cursor: c, rows: rows.as_slice()): return false
+	c.store=7
+	c.phase=3
+	return cp_settings_next(edit cursor: c, rows: rows.as_slice())==3 and c.next==0 and not c.waiting
+
+pub fn cp_settings_contract(phase, size, next: u32) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,1]=fixed_new()
+	var c=cp_settings_start(store: 8, phase:, size:, committed: false)
+	c.next=next
+	return cp_settings_next(edit cursor: c, rows: rows.as_slice())

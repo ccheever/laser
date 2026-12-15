@@ -1,0 +1,26 @@
+from "wire_header.lsrk" import TuiWireHeaderRow, tui_wire_header_create, tui_wire_header_find, tui_wire_header_edit
+
+pub fn test_tui_wire_header_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiWireHeaderRow]=arena_new(0)
+	var full: Arena[TuiWireHeaderRow]=arena_new(1)
+	var item=TuiWireHeaderRow(owner: 1, token: 1, kind: 1, pid: 1, profile: 1, mode: 1, auto_reload: 1, phase: 1, pending_contract: 1, pending_ts: 1, diagnostics: 1, sequence: 1, plan_length: 1, ibc_length: 1, path: 1, ok: 1, generation: 1, rolled_back: 1, slots: 1, route_reset: 1, duration: 1, request_id: 1, enabled: 1, name: 1)
+	if tui_wire_header_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_wire_header_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_wire_header_create(edit rows:,item:)!=0: return false
+	if tui_wire_header_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_wire_header_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_wire_header_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.kind=2
+	item.owner=2
+	if tui_wire_header_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_wire_header_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).kind!=1: return false
+	if tui_wire_header_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_wire_header_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).kind!=2: return false
+	if tui_wire_header_create(edit rows:,item:)!=2: return false
+	return tui_wire_header_find(rows:,owner: 1,token: 1)==2 and tui_wire_header_find(rows:,owner: 1,token: 2)==1

@@ -107,7 +107,7 @@ fn xtc_publish_private_receipts() -> bool:
 
 fn xtc_test_publish_stage(action: u32,size: u64,events: Slice[u8],written: u64,visible: bool,outcome: u64) -> bool:
 	facets no_gc, fuel
-	var j: FixedArray[u64,7]=fixed_new()
+	var j: FixedArray[u64,9]=fixed_new()
 	var start: u32=0
 	if action>=5: start=action
 	var op=xtc_publish_stage(action: start,event: 0,ticket: 0,value: size,edit job: j.as_mut_slice())
@@ -124,12 +124,24 @@ fn xtc_test_publish_stage(action: u32,size: u64,events: Slice[u8],written: u64,v
 		let value=events.read_u64_le(10*i+2)
 		op=xtc_publish_stage(action: 1,event:,ticket:,value:,edit job: j.as_mut_slice())
 		ticket+=1
-	return op==0 and j[0]==0 and j[2]==outcome and j[4]==written and (j[5]==1)==visible
+	return op==0 and j[0]==0 and j[8]==0 and j[2]==outcome and j[4]==written and (j[5]==1)==visible
 
 fn xtc_publish_private_stage() -> bool:
 	facets no_gc, fuel
-	var job: FixedArray[u64,7]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	if xtc_stage_text(tag: 99,edit dst: buf.as_mut_slice())!=0: return false
+	if xtc_stage_text(tag: 11,edit dst: buf.as_mut_slice().take_mut(6))!=0 or buf[0]!=0: return false
+	if xtc_stage_text(tag: 11,edit dst: buf.as_mut_slice().take_mut(7))!=7 or not buf.as_slice().eq_at(0,b"commits"): return false
+	if xtc_stage_text(tag: 8,edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"head.json"): return false
+	if xtc_stage_text(tag: 2,edit dst: buf.as_mut_slice())!=b"remove the directory at head.json under the origin, then run --repair-head ORIGIN PRIVATE_KEY_DER".len: return false
+	if not buf.as_slice().eq_at(0,b"remove the directory at head.json under the origin, then run --repair-head ORIGIN PRIVATE_KEY_DER"): return false
+	if xtc_stage_text(tag: 3,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"cannot name publication stage"): return false
+	if xtc_stage_text(tag: 7,edit dst: buf.as_mut_slice())!=28 or not buf.as_slice().eq_at(0,b"failed to write whole buffer"): return false
+	var job: FixedArray[u64,9]=fixed_new()
 	if xtc_publish_stage(action: 0,event: 0,ticket: 0,value: 0,edit job: job.as_mut_slice().take_mut(6))!=255: return false
+	job[8]=1
+	if xtc_publish_stage(action: 0,event: 0,ticket: 0,value: 0,edit job: job.as_mut_slice())!=255: return false
+	job[8]=0
 	job[6]=1
 	if xtc_publish_stage(action: 0,event: 0,ticket: 0,value: 0,edit job: job.as_mut_slice())!=255: return false
 	job[6]=0
@@ -141,6 +153,10 @@ fn xtc_publish_private_stage() -> bool:
 	if xtc_publish_stage(action: 2,event: 0,ticket: 1,value: 0,edit job: job.as_mut_slice())!=255: return false
 	if xtc_publish_stage(action: 1,event: 0,ticket: 1,value: 0,edit job: job.as_mut_slice())!=2: return false
 	if xtc_publish_stage(action: 1,event: 0,ticket: 2,value: 0,edit job: job.as_mut_slice())!=3: return false
+	if job[7]!=1 or job[8]!=1: return false
+	job[7]=2
+	if xtc_publish_stage(action: 1,event: 0,ticket: 3,value: 1,edit job: job.as_mut_slice())!=255: return false
+	job[7]=1
 	if xtc_publish_stage(action: 1,event: 0,ticket: 3,value: 5,edit job: job.as_mut_slice())!=255: return false
 	if job[1]!=3 or job[4]!=0: return false
 	if xtc_publish_stage(action: 1,event: 0,ticket: 3,value: 4,edit job: job.as_mut_slice())!=4: return false
@@ -151,9 +167,15 @@ fn xtc_publish_private_stage() -> bool:
 	if xtc_publish_stage(action: 4,event: 0,ticket: 6,value: 0,edit job: job.as_mut_slice())!=9: return false
 	if xtc_publish_stage(action: 1,event: 1,ticket: 7,value: 0,edit job: job.as_mut_slice())!=0: return false
 	if xtc_publish_stage(action: 0,event: 0,ticket: 7,value: 1,edit job: job.as_mut_slice())!=255: return false
+	if job[7]!=2 or job[8]!=0: return false
+	if xtc_publish_stage(action: 4,event: 0,ticket: 7,value: 0,edit job: job.as_mut_slice())!=0: return false
+	// Exercise unknown opcodes independently of the retired generation.
 	job[0]=14
+	job[7]=0
 	if xtc_publish_stage(action: 1,event: 0,ticket: 7,value: 1,edit job: job.as_mut_slice())!=255: return false
 	job[0]=3
+	job[7]=1
+	job[8]=1
 	job[4]=5
 	if xtc_publish_stage(action: 1,event: 0,ticket: 7,value: 0,edit job: job.as_mut_slice())!=255: return false
 	job[1]=0xffffffffffffffff

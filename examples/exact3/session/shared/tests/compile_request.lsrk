@@ -1,0 +1,20 @@
+pub fn test_ses_compile_request() -> bool:
+	var a: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,6]=fixed_new()
+	var op: FixedArray[u32,5]=fixed_new()
+	for i in 0..<4:
+		a[2*i]=i+1
+		a[2*i+1]=9+i
+	a[6]=2
+	if ses_compile_plain(entry: 1,path: 2,after: 8,held: a.as_slice().take(7),edit dst: b.as_mut_slice(),edit op: op.as_mut_slice()): return false
+	if ses_compile_plain(entry: 1,path: 2,after: 8,held: a.as_slice(),edit dst: b.as_mut_slice(),edit op: op.as_mut_slice().take_mut(4)): return false
+	if ses_compile_plain(entry: 1,path: 2,after: 8,held: a.as_slice(),edit dst: b.as_mut_slice().take_mut(1),edit op: op.as_mut_slice()): return false
+	if ses_compile_plain(entry: 1,path: 2,after: 8,held: a.as_slice(),edit dst: b.as_mut_slice().take_mut(2),edit op: op.as_mut_slice()): return false
+	if b[0]!=1 or b[1]!=9 or op[0]!=0: return false
+	if ses_compile_plain(entry: 1,path: 2,after: 8,held: a.as_slice(),edit dst: b.as_mut_slice().take_mut(5),edit op: op.as_mut_slice()): return false
+	if op[0]!=0: return false
+	if not ses_compile_mapped(entry: 1,path: 2,after: 8,design: 31,held: a.as_slice(),edit dst: b.as_mut_slice(),edit op: op.as_mut_slice()): return false
+	if op[0]!=2 or op[1]!=1 or op[2]!=2 or op[3]!=31 or op[4]!=3: return false
+	if b[0]!=1 or b[1]!=9 or b[2]!=3 or b[3]!=11 or b[4]!=2 or b[5]!=8: return false
+	if not ses_compile_plain(entry: 3,path: 4,after: 7,held: a.as_slice().take(0),edit dst: b.as_mut_slice().take_mut(2),edit op: op.as_mut_slice()): return false
+	return op[0]==1 and op[1]==3 and op[2]==4 and op[3]==0 and op[4]==1 and b[0]==4 and b[1]==7

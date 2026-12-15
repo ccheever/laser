@@ -1,0 +1,36 @@
+// Durable per-cell projection with explicit source and style.
+// The byte lookup returns the first cell that starts at or after byte.
+pub record TeCellColumn:
+	byte: u32
+	limit: u32
+	source_start: u32
+	source_end: u32
+	style: u32
+
+pub fn te_column_push(edit rows: Arena[TeCellColumn], byte, limit, source_start, source_end, style: u32) -> bool:
+	if limit<=byte or limit-byte>4 or source_end<source_start: return false
+	if rows.len==0:
+		if byte!=0: return false
+	else:
+		if rows.at(rows.len-1).limit!=byte: return false
+	return rows.push(TeCellColumn(byte:, limit:, source_start:, source_end:, style:))
+
+pub fn te_column_find(rows: Arena[TeCellColumn], byte: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if as_u64(rows.at(mid).byte)<byte: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn te_column_change(edit rows: Arena[TeCellColumn], index, start, end, style: u32) -> bool:
+	requires index<rows.len
+	if start>end: return false
+	var row=rows.at(index)
+	row.source_start=start
+	row.source_end=end
+	row.style=style
+	rows[index]=row
+	return true
