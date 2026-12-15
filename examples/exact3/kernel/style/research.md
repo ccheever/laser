@@ -128,3 +128,8 @@ That difference and the foreign call are part of the measured workload.
 The fixed schedule, shared machine and short samples give weak timing
 evidence. This is one section, with no tuned Rust or whole-system
 comparison and no recommendation to replace shipping Rust.
+
+[observed] On merging 4c2a6677 the motion provider also supplied
+path, spring and uikit. Copied all three unchanged. Compared every
+vendored file byte for byte against its provider. Base 002 remains
+the latest numbered snapshot in that tree.
