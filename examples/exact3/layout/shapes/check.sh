@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
-if [[ -z ${CARGO_TARGET_DIR:-} ]]; then CARGO_TARGET_DIR=$(mktemp -d); fi
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then CARGO_TARGET_DIR=$(python3 -c 'import tempfile; print(tempfile.mkdtemp(prefix="shapes-"))'); fi
 : "${LASER_CACHE_DIR:=$CARGO_TARGET_DIR/laser-cache}"
 if [[ ${1:-} != k ]]; then
     : "${RUST_TREE:=${EXACT3_BASE:-}}"
