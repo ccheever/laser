@@ -286,3 +286,14 @@ origin-space predicate used in production.
 The first repository check timed out at the 60-second gate in ref-check.
 An unchanged npm run check retry passed in 40.86 seconds, including
 22 regression tests and 2,233 references in 54,251 files.
+
+The final unmodified group check passed after the frame change. The
+fresh reference files and oracle/vectors.tsv have SHA-256
+80b57b95ec363b97505c08d85a1f5cfc7fb41fb3afd43a2246053239d0f2e9d3.
+The replay passed 130 tests on native optimized, native sanitizers,
+Pilot and Wasm. All 56 K seeds and 56 binding skips failed as intended.
+The generator completed 1,000,000 cases. The lower suite passed 205
+default and three explicit width tests. exact-core-eval passed 25.
+Separate traces contain 43, five and three distinct exports respectively.
+The entry points without a default-suite trace remain covered by the
+direct probes. These counts establish the tested boundaries only.
