@@ -6,4 +6,5 @@
     python3 "$GROUP/oracle/owner.py" > providers
     . "$GROUP/oracle/owner.sh"
     python3 "$GROUP/oracle/owner_controls.py"
+    python3 "$GROUP/oracle/owner_replay.py"
 )

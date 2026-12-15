@@ -5,14 +5,16 @@ src=Path('abi/sealed.rs').read_text()
 methods=[]
 def trace(m):
     name=m[2]
+    if name in {"destroy","restart"}: return m[1]
     methods.append(name)
+    answer="Err(Error::Trap)" if name in {"new","create"} else "Ok(Default::default())"
     return m[1]+f'''
         if std::env::var("CONTENT_OWNER_SKIP").as_deref()==Ok("{name}") {{
             eprintln!("skipped {name}");
-            return Ok(Default::default());
+            return {answer};
         }}'''
-traced=re.sub(r'^(    pub fn r#(\w+)\(.*\{)$',trace,src,flags=re.M)
-assert set(methods)==set("begin admit seal capture restore inspect read release".split())
+traced=re.sub(r'^(    pub fn (?:r#)?(\w+)\(.*\{)$',trace,src,flags=re.M)
+assert set(methods)==set("new create begin admit seal capture restore inspect read release".split())
 Path("abi/controls.rs").write_text(traced)
 subprocess.run(["rustc","--edition=2021","-O","-Lnative=.","-lstatic=sealed",
                 Path(os.environ["GROUP"])/"oracle/owner.rs","-o","controls"],

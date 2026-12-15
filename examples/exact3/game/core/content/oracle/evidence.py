@@ -73,10 +73,14 @@ histories=int((owner/"owner.count").read_text())
 ref=sum(ln.startswith(("origins ","sealed ")) for ln in Path("vectors").read_text().splitlines())
 assert histories==ref and ref>=11
 negative=(owner/"skipped").read_text().splitlines()
-assert len(negative)==8
+assert len(negative)==10
+wasm_histories=int((owner/"wasm.count").read_text())
+assert wasm_histories==histories
+assert f'{histories}/{histories} passed' in (owner/"tests.log").read_text()
 steps=int((owner/"churn.count").read_text())
 assert steps>=100000
-receipt["rung2"]["native_owner"]={"steps":steps,"histories":histories,"detected_skips":negative}
+receipt["rung2"]["native_owner"]={"steps":steps,"histories":histories,"detected_skips":negative,
+                                  "wasm_histories":wasm_histories,"three_arm_histories":histories}
 receipt["rung2"]["additional_commands"].append("oracle/native.sh using GcLiveSeal with --owner")
 receipt["rung2"]["release_bake_requests"]=int(Path("bake-probe.count").read_text())
 receipt["rung2"]["additional_commands"].append("python3 oracle/adapter/bake_probe.py")

@@ -721,3 +721,65 @@ The stock accessor checks pointer identity across checkpoint, fork
 and restore and compares the loaded bytes. Each original world ran
 setup once. Opened and loaded worlds each reported zero setups.
 The adapted and stock oracle streams matched byte for byte.
+
+## Persistent sealed roots on 3214567e49
+
+[Observed] The normal join supports the executable shared providers.
+The same sibling import under --owner failed. The isolated failing
+command is `./repro/owner.sh` and the diagnostic is in BLOCKERS.md.
+The native build uses the lead's private source projection. The owner
+has three arenas for cells, bytes and views. Each view holds argument
+state, a payload root and a digest. The single resource is immutable,
+so all nonempty views refer to one generation. A handle never gets a
+different view after release. A separate game creates a fresh domain.
+
+[Observed] The caller cleared its writer scratch immediately after
+sealing. All eleven stock observations matched. The fork read the
+original bytes after the checkpoint, original and opened claims had
+been dropped. The host also distinguished a live empty Blob from an
+absent one. The 100,000-step model used seed 5ca1ed379b6f2a01.
+Each of the eight method bypasses failed, including release and restore.
+These are private native checks. The World API still lends the original
+concrete resource. The published pool cannot by itself supply that
+borrow, type-directed destruction or deferred game callbacks.
+
+[Observed] The supplemental sweep used SAMPLE_SEED=19, SAMPLE_SIZE=8
+and SAMPLE_JOBS=1 on the three edited production files only. The first
+content.lsrk sample left a guard mutation alive on line 346 (`>` to
+`>=`). The added sample-budget.lsrk cases cover full and short storage.
+The first native_owner.lsrk run left an inactive-view check alive on
+line 77 (`or` to `and`). Restoring a released view in either position
+now fails, including when both views hold an absent resource. Both
+reruns caught all eight mutations apiece. The roots.lsrk run returned
+nonzero with two survivors out of eight. Each changes the return on
+an unreachable failure branch. See mutation-survivors.tsv and the
+three sample logs under oracle. Removing the share operation itself
+was detected.
+
+[Observed] The combined build without a Rust tree passed both targets
+on the new compiler. All 873 public functions were present in the
+585,175-byte Wasm module. The lead's shared checks also matched 192
+Rust argument and 160 Rust resource observations. The earlier GcStatus
+probe failure is resolved. No shared or compiler sources changed here.
+
+[Observed] The two extra substitution controls in repro/substitute.sh
+used the full7 archive of 84d2584e68. The unchanged bindings passed
+their original tests with the control disabled. Returning the current
+word as the setup word after K succeeded failed the original save test.
+Returning 42 for both stock digest calls failed the changed-content test.
+The failures included the following messages.
+
+```text
+its own save loads: ContentMismatch { id: 2363720101798437390, name: "content-test.Blob", saved: 2672080395463474262, current: 13256461398139419403 }
+changed content loaded
+```
+
+[Observed] The portable driver starts with the exact native owner
+source. The first call used positional arguments and reported
+`expected capture(index) with named values only`. Named arguments
+worked. All eleven cases passed on the three test arms and Wasm.
+The 29,989-byte driver passed Lean with 181 of 278 sites approved.
+Two further bypasses cover Session::new and create. All ten failed
+when bypassed. oracle/benchmark-shared.txt records nine paired samples
+with equal checksums. The process peaked at 9,984 KiB. The shared
+host had other checks running during measurement.

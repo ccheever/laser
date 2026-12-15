@@ -7,11 +7,12 @@ The aggregate uses the same bodies through oracle/shared.py. Include
 the nine local production files in join order. History supplies the
 apply and restore-input declarations in the standalone adapter check.
 
-The closed Blob is a plain sequence of bytes. Its detached K pool can
-share one immutable root across capture, open and fork. In the live
-adapter the host still needs a resource of the original concrete type
-to satisfy World::resource and retain pointer identity. Please supply
-a World-owned lifetime for the pool and its cells across ABI calls,
+The closed Blob is a plain sequence of bytes. GcLiveSeal now retains
+an immutable root across capture, open, restore, fork and release in
+a separate native owner. The portable replay uses a detached pool.
+The live Cargo adapter still needs the original type to satisfy
+World::resource and retain pointer identity. Please supply a binding
+between the World pool and the slot in each ResourceCapture,
 a typed projection from a GcPayload to a game resource, and a release
 operation tied to ResourceCapture retirement. For open resources we
 also need a registered type's Clone, drop, codec and maker operations
@@ -166,3 +167,13 @@ with compiler 335a4d45. Each approved 6,908 of 12,535 checks. The group
 ledger passed for 166 rows. The aggregate import probe still fails as
 described above. The Content check guards the pin and both binary
 hashes, recorded as laser_sha256 and lean_checker_sha256.
+
+
+## Shared provider validation
+
+The aggregate at e8e8008207 with the Content join passed on 3214567e49
+without RUST_TREE. The change to oracle/imports.py in 1c8318c03b
+resolved the earlier GcStatus probe failure. The 230-source join
+approved 7,255 of 13,035 checks per target and exported all 873 Wasm
+functions. The native GcLiveSeal specialization builds separately.
+Use shared/join once and leave native_owner.lsrk out of the flat join.
