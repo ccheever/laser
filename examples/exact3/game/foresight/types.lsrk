@@ -1,0 +1,7 @@
+record FsResult:
+	code: u32
+	at: u32
+	size: u64
+	logic: u64
+	content: u64
+	tick: u64
