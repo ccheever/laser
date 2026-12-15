@@ -193,12 +193,15 @@ unsafe fn dispatch(
         50 => {
             let file = File::open(path.text());
             match ad_file(live, file.is_ok()).unwrap() {
-                13 => Err(format!(
-                    "{}{}: {}",
-                    message(13),
-                    path.text(),
-                    file.unwrap_err()
-                )),
+                13 => {
+                    let detail = file.unwrap_err().to_string();
+                    let fill = |dst: &mut [u8]| {
+                        ad_file_error(path.bytes(), detail.as_bytes(), dst).unwrap() as usize
+                    };
+                    let mut bytes = vec![0; fill(&mut [])];
+                    assert_eq!(fill(&mut bytes), bytes.len());
+                    Err(String::from_utf8(bytes).unwrap())
+                }
                 106 => h
                     .session
                     .as_mut()

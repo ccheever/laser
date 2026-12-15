@@ -147,7 +147,7 @@ artifacts('exact-apple-delivery')
 
 compile_rs(root/'oracle/adapter/lib.rs','libmixed.rlib','exact_delivery','--crate-name','mixed','--crate-type','rlib')
 probe('exact_apple_delivery exact_delivery')
-controls('ad_open ad_step ad_handle ad_file ad_finish ad_error ad_clock del_prior'.split(),'exact_apple_delivery exact_delivery')
+controls('ad_open ad_step ad_file_error ad_handle ad_file ad_finish ad_error ad_clock del_prior'.split(),'exact_apple_delivery exact_delivery')
 libs['exact_apple_delivery']=str(work/'libmixed.rlib')
 compile_rs(crate/'tests/delivery_host.rs','mixed_test','exact_delivery exact_apple_delivery ring sha2 tempfile serde_json','--test')
 report['integrated']=tests('./mixed_test')

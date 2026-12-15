@@ -72,6 +72,7 @@ fn main() {
                 ad_step(2, true, 0, b"x", b"", b"", &mut [0; 32], &mut [0; 32]).unwrap(),
                 102
             );
+            assert_eq!(ad_file_error(b"x",b"e",&mut []).unwrap(),21);
             assert_eq!(ad_file(true, true).unwrap(), 106);
             assert_eq!(ad_finish(1, true, true, true).unwrap(), 2);
             assert!(ad_handle(true, false, false).unwrap());
@@ -141,9 +142,17 @@ fn main() {
                 println!("ad_case(op: {op}, bad: 0, previous: 3, s: {}, blob: {}, path: {}, expected: {})",bytes(HEX),bytes(blob),bytes(path),bytes(&err));
             }
         } else {
+            for path in ["missing/sub/file", "missing/🧪", "nul\0path"] {
+                let expected = run(h, 6, 0, HEX, HEX, path.as_bytes());
+                let detail = std::fs::File::open(path).unwrap_err().to_string();
+                let mut buf = [0; 256];
+                let n = ad_file_error(path.as_bytes(), detail.as_bytes(), &mut buf).unwrap();
+                assert_eq!(expected, &buf[..n as usize], "{path:?}");
+            }
+            assert!(!exact_delivery_open_asset(h,ptr::null(),1,ptr::null_mut(),ptr::null_mut()));
             let mut seed = 71827u64;
             let mut count = 0;
-            let mut last = 3;
+            let mut last = 1;
             let mut buf = [b'a'; 65];
             for i in 0..1_000_000 {
                 seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);

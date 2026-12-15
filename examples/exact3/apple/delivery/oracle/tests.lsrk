@@ -80,3 +80,12 @@ fn ad_message(code: u32, expected: Slice[u8]) -> bool:
 pub fn test_ad_late_errors() -> bool:
   facets no_gc, fuel
   return ad_message(code: 11,expected: b"delivery host failed to open") and ad_message(code: 12,expected: b"output pointers must be non-null") and ad_message(code: 13,expected: b"open staged blob ")
+
+pub fn test_ad_file_error() -> bool:
+  facets no_gc, fuel
+  var short: FixedArray[u8,20]=fixed_new()
+  if ad_file_error(path: b"x",detail: b"e",edit dst: short.as_mut_slice())!=21 or short[0]!=0: return false
+  var exact: FixedArray[u8,21]=fixed_new()
+  let len=ad_file_error(path: b"x",detail: b"e",edit dst: exact.as_mut_slice())
+  let bytes=exact.as_slice()
+  return len==21 and bytes.eq_at(0,b"open staged blob x: e")

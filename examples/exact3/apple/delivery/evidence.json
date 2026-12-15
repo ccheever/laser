@@ -48,6 +48,14 @@
       "status": 1
     },
     {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
       "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-delivery",
       "status": 0
     },
@@ -96,6 +104,10 @@
       "status": 101
     },
     {
+      "command": "OMIT=ad_file_error ./skip control",
+      "status": 101
+    },
+    {
       "command": "OMIT=ad_handle ./skip control",
       "status": 101
     },
@@ -133,19 +145,20 @@
     "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "vendor/delivery/host.lsrk": "6d2623a34b2fb5bb987f89bcecc5f0175965f730e062ebd58ad934f3d1d17aaa",
     "vendor/delivery/wire.lsrk": "c1130a716934d2da862d9cf1e2e5c642d7d6070e3544960a224a5f22229b39b3",
+    "file.lsrk": "389e7862b3e82a96dd2eed6e0f3a4ea75297a04a7a069025c13c0eb93cd2d6d3",
     "host.lsrk": "da40ad3a4d68b52242905bb45f479cd4fdfeaed795cd0c44af26d722ada98162"
   },
   "base": "006",
   "vectors": 42,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "126/228 CheckIr sites approved by Lean, 102 residual",
+  "lean": "130/235 CheckIr sites approved by Lean, 105 residual",
   "wasm": {
-    "tests": 48,
-    "lean": "209/313"
+    "tests": 49,
+    "lean": "217/324"
   },
   "laser_test": {
     "ok": true,
-    "passed": 48,
+    "passed": 49,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -155,7 +168,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1240.535
+    "elapsed_ms": 1222.095
   },
   "stock": [
     "apple_c_abi_handles_null_and_empty_inputs_without_ub",
@@ -173,90 +186,91 @@
     ],
     "pairs": [
       [
-        1688708,
-        10140833,
-        2216250
+        1327792,
+        4395542,
+        1662458
       ],
       [
-        2156208,
-        5815208,
-        2157042
+        1210584,
+        4211167,
+        1211959
       ],
       [
-        2162167,
-        5445750,
-        2156459
+        1208958,
+        4361791,
+        1208417
       ],
       [
-        1206000,
-        4285916,
-        12088959
+        2163959,
+        4556959,
+        2221000
       ],
       [
-        4852834,
-        5630959,
-        3211584
+        1387792,
+        4431375,
+        1997667
       ],
       [
-        6105875,
-        5203791,
-        2387583
+        1904000,
+        4792541,
+        1327958
       ],
       [
-        2161167,
-        4080792,
-        2157458
+        1978167,
+        4124500,
+        2028750
       ],
       [
-        2157250,
-        4088042,
-        2157500
+        1203167,
+        4633167,
+        1228583
       ],
       [
-        2159875,
-        4079084,
-        2157542
+        2176292,
+        4487334,
+        1377500
       ],
       [
-        2156584,
-        4272917,
-        1242041
+        1208375,
+        4048666,
+        1203792
       ],
       [
-        1198959,
-        4135500,
-        1203917
+        1201417,
+        4046500,
+        1203375
       ],
       [
-        7194167,
-        8164334,
+        1204125,
+        4032625,
         1202625
       ],
       [
-        2135667,
-        7121125,
-        2157750
+        1202250,
+        4028375,
+        1199708
       ],
       [
-        2155416,
-        4194333,
-        2160125
+        1198584,
+        4031166,
+        1201042
       ],
       [
-        1923875,
-        4335792,
-        2157750
+        1197792,
+        4030583,
+        1194625
       ]
     ],
-    "median_ratio": 1.9813357606288464,
+    "median_ratio": 3.350504603289542,
     "range": [
-      0.8522596679427601,
-      6.00508376818254
+      2.0619172427229433,
+      3.8508095717385866
     ]
   },
   "skips_refused": [
     "ad_open",
     "ad_step",
+    "ad_file_error",
     "ad_handle",
     "ad_file",
     "ad_finish",
@@ -272,16 +286,18 @@
     "swift_delivery_host_streams_bounded_update_refuses_redirects_and_rolls_back"
   ],
   "mutations": {
+    "file": 9,
     "host": 40
   },
-  "seeded_faults": 3,
+  "seeded_faults": 4,
   "lines": {
     "check.sh": 6,
+    "file.lsrk": 12,
     "host.lsrk": 94,
-    "oracle/adapter/lib.rs": 502,
+    "oracle/adapter/lib.rs": 505,
     "oracle/check.py": 155,
-    "oracle/probe.rs": 198,
-    "oracle/tests.lsrk": 82,
+    "oracle/probe.rs": 207,
+    "oracle/tests.lsrk": 91,
     "oracle/wasm.js": 14,
     "vendor/base/radix.lsrk": 58,
     "vendor/base/text.lsrk": 229,
