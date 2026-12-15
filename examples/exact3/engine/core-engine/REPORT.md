@@ -25,6 +25,24 @@ The root coverage.csv contains the four paint paths. Partial counts
 include lines still implemented in Rust. Twelve group directories
 remain absent.
 
+## Integration at 247617322 on 91ed8193
+
+The joined run with the repaired fields bridge completed. The
+root evidence.json records this frozen revision. It predates the
+saved-value codec change at 01ef04130. Both production builds passed
+with 10,701 Lean approvals and 6,757 residual checks apiece. The seven
+lead suites passed 259 tests per native arm and Wasm, rejecting 143
+targeted changes. All eight landed groups participated in the adapter.
+It matched 551 engine observations and passed 41 worker tests and
+90 library tests with four ignored. The table-address regression passed.
+
+Stock and adapted contract builds still exited 101 on E0063. The
+separate scratch diagnostic with the regenerated external fixture
+passed 327 tests with six ignored. The joined check exited 1.
+The individual checks run separately under the full command.
+
+## Earlier integrations
+
 The merge at f871cbfb9 updated native without changing aggregate
 coverage. The common schema now provides SC_SHORT without a native
 exception. Nine older base files remain in group trees. No lead-owned
@@ -1110,3 +1128,11 @@ targeted changes were rejected. See engine/oracle/value-comparison.json.
 The full engine check for this revision has 228 lifecycle changes
 in addition to four initial-value changes. The bc72548b7 combined
 run predates these value codec changes.
+
+
+The full bc72548b7 run repeated state on 91ed8193. It passed
+321 K tests per native arm and Wasm, rejecting 28 targeted changes.
+Worker passed 41. The engine library passed 89 with four ignored,
+other unmodified suites passed 159 with two ignored, and the
+regenerated contract passed 78. The group exited 1 after the
+stock and adapted contract both failed with E0063.
