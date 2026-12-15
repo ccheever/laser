@@ -2,7 +2,10 @@ include!("fixture.rs");
 
 fn widths(space: i32, minima: &[i32], factors: &[f32]) -> Vec<i32> {
     let result = reference(space, minima, factors);
-    println!("{space}\t{minima:?}\t{:?}\t{result:?}", factors.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+    println!(
+        "{space}\t{minima:?}\t{:?}\t{result:?}",
+        factors.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+    );
     result
 }
 

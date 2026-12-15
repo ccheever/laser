@@ -22,3 +22,18 @@ vendored layout unit. The synchronous path skips intrinsic flex expansion
 when there is no definite basis. Allocation failure returns an out-of-unit
 sentinel and the caller discards the draft. The shared arithmetic still
 needs overflow, gap and alignment comparisons.
+
+## Resumable owner
+
+The prefix array also indexes span groups, with key zero for the flexible
+group. Item links keep collection order and allow the four-entry backward
+search. The allocator releases all arenas on owner destruction. Local K
+spread helpers keep the planned maximum in a per-track slot and pop the
+dirty list in reverse order. Definite and intrinsic flexible searches
+reuse candidate storage with a fresh count. The vendored layout API and
+unit snapshot are supplied by the grid lead. No base helper was needed.
+
+Initial three-arm runs matched 56 axes including per-step progress and
+debug limit work. A separate native overlay passed grid and the default
+block suite. An extra ignored block run found a failure on uncached seed
+1. The stock run emitted the same two debug trees byte for byte.

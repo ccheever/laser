@@ -1,4 +1,4 @@
-import hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
+import shutil, struct, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
@@ -42,8 +42,24 @@ def harness(tree, name):
         *["--extern="+n+"="+str(deps[n]) for n in ("exact_layout","exact_layout_grid")],"-o",dest,cwd=tree)
     return dest
 
+def trace():
+    logs=run("cargo","build","--offline","--locked","-p","exact-layout-grid","--message-format=json",cwd=rust)
+    deps={}
+    for line in logs.splitlines():
+        for f in json.loads(line).get("filenames",[]):
+            if f.endswith(".rlib"):
+                deps[Path(f).stem[3:].split("-")[0]]=Path(f)
+    src=work/"src"
+    shutil.copytree(rust/"layout/grid/src",src)
+    shutil.copyfile("oracle/trace.rs",src/"trace.rs")
+    (src/"driver.rs").write_text((src/"lib.rs").read_text()+"\nmod trace; fn main() { trace::traces(); }\n")
+    run("rustc","--edition=2021","-Cpanic=abort",src/"driver.rs",
+        *["-Ldependency="+str(d) for d in sorted({p.parent for p in deps.values()})],
+        "--extern=exact_layout="+str(deps["exact_layout"]),"-o",work/"trace",cwd=rust)
+    return run(work/"trace")
+
 def source():
-    return "\n".join(Path(p).read_text() for p in ["../vendor/layout/unit/lib.lsrk","../shared.lsrk","flex.lsrk","track_math.lsrk","spread.lsrk","axis.lsrk"])
+    return "\n".join(Path(p).read_text() for p in ["../vendor/layout/unit/lib.lsrk","../shared.lsrk","flex.lsrk","track_math.lsrk","spread.lsrk","axis.lsrk","groups.lsrk","step.lsrk"])
 
 def replay(raw):
     for i,line in enumerate(raw.splitlines()):
@@ -68,6 +84,14 @@ def replay(raw):
             yield f"\tif t{j}.base!={y} or t{j}.start!={sum(expected[:j])}: return false"
         yield "\treturn true"
 
+def trace_suite(raw):
+    for line in raw.splitlines():
+        case,steps,vals=line.split("\t")
+        v=json.loads(vals)
+        data=struct.pack("<"+"q"*len(v),*v)
+        literal="".join("\\x%02x"%b for b in data)
+        yield f'pub fn test_gd_sz_axis_{case}() -> u32:\n\tfacets no_gc, fuel\n\treturn gd_sz_replay(v: b"{literal}", steps: {steps})\n'
+
 def main():
     src=work/"sizing.lsrk"
     src.write_text(source())
@@ -78,10 +102,12 @@ def main():
     if sys.argv[1:]==["build"]: return
     raw=run(harness(rust,"harvest"))
     Path("oracle/fractional.tsv").write_text(raw)
-    src.write_text(source()+Path("oracle/fixture.lsrk").read_text()+"\n".join(replay(raw))+"\n")
+    axes=trace()
+    Path("oracle/traces.tsv").write_text(axes)
+    src.write_text(source()+Path("oracle/fixture.lsrk").read_text()+"\n".join(replay(raw))+"\n"+Path("oracle/replay.lsrk").read_text()+"\n".join(trace_suite(axes)))
     result=json.loads(run(laser,"test",src,"--json"))
     print(result)
-    assert result["ok"] and result["passed"]==len(raw.splitlines())==8
+    assert result["ok"] and result["passed"]==len(raw.splitlines())+len(axes.splitlines())==64
     evidence["slice"]=result
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
