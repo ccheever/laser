@@ -1,10 +1,17 @@
 const fs = require("node:fs")
 const w = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports
 const ptr=w.memory.grow(1)*65536
+// Directory counts and byte lengths from the pinned provider export.
+const expectedSizes = [
+  [545, 34929, 32+2*(561784+3395519)],
+  [545, 285, 32+2*(4952+1404156)],
+]
 function size(field) {
   const values=[0,1].map(coll=>{
     if(w.laser_jp_workspace(coll,field,ptr+32))throw Error("workspace")
-    return new DataView(w.memory.buffer).getUint32(ptr+32,true)
+    const n=new DataView(w.memory.buffer).getUint32(ptr+32,true)
+    if(n!==expectedSizes[coll][field])throw Error("workspace "+coll+" "+field+" "+n)
+    return n
   })
   return Math.max(...values)
 }

@@ -1,7 +1,7 @@
 n>=2	n>2
 i>=3	i>3
 JP_LOCALES[pos])!=n	JP_LOCALES[pos])==n
-if ids[slot]==0	if ids[slot]!=1
+if ids[slot]==0	if ids[slot]==1
 ids[slot]-1	ids[slot]-0
 n=n>>7	n=n>>8
 let row=order[j]	let row=order[0]
