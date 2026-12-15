@@ -1,9 +1,11 @@
 # Contract CLI integration notes
 
 [SEAMS.tsv](SEAMS.tsv) tracks CLI-owned boundaries. [NEEDS.md](NEEDS.md)
-lists the providers outside this crate. The projection group's
-`tests/it/tests_decl.rs` awaits only a syntax provider. The 26 partial
-rows at the initial inventory span 17,387 assigned lines. The assignment
+lists the providers outside this crate. At 549c1a092f the 43 partial rows
+span 24,630 assigned lines. The coordinator can still track the adopted
+402-line grant row. Projection's tests_decl and profiles' control_roles
+are now replayed and have left the waiting list. The original 26 partial
+rows covered 17,387 lines. The assignment
 counts the final empty segment in each file. A row is counted once per
 relevant seam, so adding the seam totals would double count work.
 
@@ -70,6 +72,10 @@ and query data are still required.
 
 ## publish
 
+Use the shared/diagnostics.lsrk batch for src/surface.rs read and
+plan validation failures. Leave the map and Plan leases live through
+conversion of the diagnostic's location.
+
 Import `shared/source_table.lsrk`. In `src/reach.rs` pass the same source table to
 `check_build` for package and manifest locations. Use `cli_source_unit`
 by source ID for the path and origin. Auth checks still belong to the
@@ -84,6 +90,10 @@ Keep the first failure while continuing the rollback requests. Typed
 journal failures and auth and hatch providers remain open.
 
 ## proof
+
+In src/lean/components.rs and src/lean/sharing.rs send the checked
+document producer's errors through shared/diagnostics.lsrk in source
+order. Keep the checked document until the writer has returned.
 
 Import `shared/source_table.lsrk`. For `src/lean.rs` use `cli_source_unit` for source
 text and home lookup after `sources::load`. Keep the table alive for
@@ -141,6 +151,12 @@ is `cli_history_compare` to avoid the agent comparator name.
 
 ## emit
 
+For src/rust.rs replace CompileCx::empty with `cli_context_empty`
+in shared/context.lsrk. Use shared/source_graph.lsrk to start and seal
+the source lease with `cli_graph_begin` and `cli_graph_seal`, then use
+shared/source_table.lsrk for its ordered units. Publish read and
+compilation failures through the diagnostic batch above.
+
 Import `CliCompileCx` from `shared.lsrk` and the overlay operations from
 `shared/context.lsrk`. For `tests/it/typescript.rs` use `cli_contract_text`
 at `cli_emit_resume` request 21 and preserve the context for requests
@@ -167,6 +183,13 @@ original order. Keep warning and fatal lists separate when calling
 12 inputs once the design-row producer is available.
 
 ## session
+
+For src/cx.rs and src/session.rs use shared/context.lsrk for both
+sides of the overlay map. Insert with `cli_overlay_set` and replace
+the BTreeMap reads with `cli_contract_text` for the canonical and raw
+keys. In src/retained.rs call `cli_verification_edit` against the
+context before selecting the verification path. Route src/session.rs
+and src/retained.rs errors through the diagnostic batch above.
 
 Stage `shared/session_state.lsrk` with `shared/context.lsrk` and
 `shared.lsrk`. In `src/session.rs`, replace `new`, `set_workspace_policy`,
@@ -256,6 +279,37 @@ layout unit conversion. Replace `frames.insert` with
 if the style operation batch fails. These calls remove the frame
 map from Rust. The layout solver and kernel providers in NEEDS.md
 remain necessary.
+
+## locations
+
+For src/map.rs and src/selection_sites.rs create a fresh context with
+`cli_context_empty` in shared/context.lsrk and use the plan's path IDs
+in shared/source_graph.lsrk. Replace graph creation, manifest collection
+and publication with `cli_graph_begin`, `cli_graph_manifests` and
+`cli_graph_seal`. For both files and src/omitted_sites.rs and
+src/style_sites.rs use `cli_source_find` and the table operations in
+shared/source_table.lsrk for the originating source. Carry the diagnostic
+batch above for the first three paths.
+
+## paths
+
+For src/resolve.rs use `cli_held_contract_text` from shared/context.lsrk
+for a single overlay lookup or `cli_contract_text` for canonical and
+raw keys. Keep the table in the same store as the session.
+
+## forma_emit
+
+In src/forma_import_css.rs stage the design in shared/session_state.lsrk
+with `cli_session_design`. Call `cli_session_enter` and `cli_session_leave`
+around each compile attempt. Read the selected design with
+`cli_design_text` from shared/context.lsrk and publish the refusal
+through the diagnostic batch above.
+
+## vocabulary
+
+Use the diagnostic batch above for the first or all compile errors in
+tests/it/docs.rs, tests/it/vocab.rs and tests/it/vocab/entries.rs. Keep
+the file and span of each error on the same lease as the compiled text.
 
 ## Verification
 
