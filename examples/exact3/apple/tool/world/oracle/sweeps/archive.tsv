@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-archive.lsrk	33	1	!=	==	refused	10	var error=c[5]!=0
-archive.lsrk	59	1	and	or	refused	24	else if phase==17 and (flags&1)==0: next=0
-archive.lsrk	72	1	j[5]!=0	true	refused	13	if j[5]!=0: return 2
-archive.lsrk	133	1	!=	==	refused	1	if p!=s.len: return -4294967296
+archive.lsrk	33	1	!=	==	refused	12	var error=c[5]!=0
+archive.lsrk	59	1	and	or	refused	11	else if phase==17 and (flags&1)==0: next=0
+archive.lsrk	72	1	j[5]!=0	true	refused	11	if j[5]!=0: return 2
+archive.lsrk	133	1	!=	==	refused	11	if p!=s.len: return -4294967296

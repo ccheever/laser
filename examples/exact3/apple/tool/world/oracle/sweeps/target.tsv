@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-target.lsrk	18	1	and	or	refused	11	if j[3]==0: return j[2]==0 and c[2]==0
-target.lsrk	19	1	and	or	refused	11	return c[0]==j[0] and c[1]==j[1] and c[2]==j[3] and c[3]==j[12]
+target.lsrk	18	1	and	or	refused	12	if j[3]==0: return j[2]==0 and c[2]==0
+target.lsrk	19	1	and	or	refused	12	return c[0]==j[0] and c[1]==j[1] and c[2]==j[3] and c[3]==j[12]
 target.lsrk	56	1	j[2]>1 and c[5]!=0	false	refused	11	if j[2]>1 and c[5]!=0:
-target.lsrk	59	1	n>d.len	false	refused	12	if n>d.len: return -as_i64(n)
+target.lsrk	59	1	n>d.len	false	refused	11	if n>d.len: return -as_i64(n)

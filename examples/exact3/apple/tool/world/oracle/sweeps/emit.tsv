@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
 emit.lsrk	56	1	end==0	true	refused	11	if end==0: return -4294967296
-emit.lsrk	56	1	==	!=	refused	10	if end==0: return -4294967296
+emit.lsrk	56	1	==	!=	refused	12	if end==0: return -4294967296
 emit.lsrk	61	1	<	<=	refused	1	for i in 0..<name.len:
 emit.lsrk	73	1	<	<=	refused	1	for i in 0..<s.len:

@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-walk.lsrk	13	1	==	!=	refused	11	if end==0: return false
-walk.lsrk	17	1	or	and	refused	13	if path.len<4 or not path.eq_at(path.len-3,b".rs") or path[path.len-4]==47: continue
-walk.lsrk	42	1	n>d.len	false	refused	12	if n>d.len: return -as_i64(n)
-walk.lsrk	49	1	==	!=	refused	13	if end==0: return -4294967296
+walk.lsrk	13	1	==	!=	refused	14	if end==0: return false
+walk.lsrk	17	1	or	and	refused	11	if path.len<4 or not path.eq_at(path.len-3,b".rs") or path[path.len-4]==47: continue
+walk.lsrk	42	1	n>d.len	false	refused	10	if n>d.len: return -as_i64(n)
+walk.lsrk	49	1	==	!=	refused	11	if end==0: return -4294967296

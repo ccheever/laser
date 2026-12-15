@@ -120,3 +120,16 @@ world builder fixtures. The separate join with controls, diagnostics,
 symbols, selection and seeds built 222 source files, with 8,986 approved
 and 5,267 residual sites. The group alone built with 2,256 approvals and
 1,336 residuals. Residual checks still execute at run time.
+
+## Cargo cache isolation
+
+The second and final overlays shared a Cargo target with the stock controls.
+The carrier uses the build-time CARGO_MANIFEST_DIR to locate the tree.
+Reusing it from another checkout produced a duplicate exact-canvas path
+in one resident test. The original full-suite failure stays visible.
+A repeat of the entire library with a fresh Cargo target passed that test
+and all other library tests except the pre-existing Swift ceiling.
+The [isolated library result](oracle/controls/isolated.json) records 424
+passes, one failure and 43 ignored tests with the same K library. The
+default runner and stock controls now use separate target directories.
+No assertion was skipped and no source from the reference was changed.

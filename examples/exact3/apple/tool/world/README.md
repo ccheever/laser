@@ -83,7 +83,9 @@ EXACT3_PIN, RUSTUP_TOOLCHAIN and RUST_TREE. Use the pinned Rust checkout
 and offline Cargo cache. The full run needs macOS, Xcode, the simulator SDK,
 Node, Python 3, and the game toolchain. Run commands from this directory.
 Build products stay under CARGO_TARGET_DIR. WORLD_WORK selects a private
-subdirectory, defaulting to world.
+subdirectory, defaulting to world. The full check reserves a separate
+linked-world Cargo target. The stock controls use a different target
+because Exact3 embeds the path to its tree in the carrier crate.
 
 | Command | Result |
 | --- | --- |
