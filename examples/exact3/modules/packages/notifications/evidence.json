@@ -1,5 +1,4 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
@@ -8,13 +7,14 @@
     "cargo run --offline --locked --quiet -p exact-pkg-notifications --example vectors"
   ],
   "base": "006",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
-  "source_sha256": "23b385e56ac8b56e20509bb321d763eda5f119e1653e159dcbc042d7f0aac2a3",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "38a7d0c32302ad13476006b90dc5b225f2859f78bd74d28b47ac90fd2a6fd6b9",
   "rung2": {
     "vectors": 178,
-    "private": 10,
-    "sha256": "050b5de564faaed3310dfe8b7b4e0d177353f2574fe297cbdb65a1897a73cea3",
+    "private": 18,
+    "sha256": "5310463db8f7bc45bce399ddc076b2d93dd028ef5bcdb33dbd4a6648162070d3",
     "commands": [
       "$LASER test $SCRATCH/notifications/replay.lsrk --json",
       "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
@@ -81,7 +81,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 188
+    "passed": 196
   },
   "rung1": {
     "commands": [
@@ -92,14 +92,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 782,
-      "residual": 555
+      "approved": 781,
+      "residual": 551
     },
     "wasm32": {
-      "approved": 782,
-      "residual": 555
+      "approved": 781,
+      "residual": 551
     },
-    "wasm_tests": 188
+    "wasm_tests": 196
   },
   "rung3": {
     "commands": [
@@ -109,14 +109,15 @@
       "cargo test --offline --locked --lib -p exact-module-registry",
       "cargo test --offline --locked --no-run --message-format=json --lib -p exact-pkg-notifications"
     ],
+    "platform_skips": [],
     "tests": {
       "swift_tests.rs": "0bff66749f7f3e2ec31ef82c8e3aafca076e51200477a10138bf1ef9defd5731",
       "tests.rs": "9bbb22fc46816a4985dce771048294037d6df8928d6b787daaf77e71ed372d65"
     },
     "adapter": {
-      "native.rs": "ea410cbea02af250f456ec495d6f3909410de47453a9e47cc669b463c87404c4",
-      "lib.rs": "ed61eeafe25598e69c33523d11ab067221179557f0b25f43dafe22ea36ca63aa",
-      "store.rs": "e891b3f321690aaef9fdeac73dc1aa566302a16afe38a4ffa3e2cf1571105707"
+      "lib.rs": "8bfb2ad334d6c75e0bf0d08fee0e588d68d00e9785eba934649ecaff9818718e",
+      "native.rs": "5c0c6e499c3e4eccbe095ab19f3d2af8fced2e6d8bf24e05981131dfdb76a321",
+      "store.rs": "f5dbb29f65d671f988814176bc58dabae10c01bdde3c1fbab514cab26ef01121"
     },
     "comparison": {
       "source_sha256": "78cd9475e7f8e52329d68fafe3981e1d20ac0de865be0126ded016a4d674ee38",
@@ -129,18 +130,18 @@
       }
     },
     "crate": [
-      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
-      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
       "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
       "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
       "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
+      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
       "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
       "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
-      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
       "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
       "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
-      "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
-      "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice"
+      "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice",
+      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
+      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
+      "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url"
     ],
     "crate_passed": 12,
     "crate_ignored": [
@@ -149,12 +150,12 @@
     ],
     "dependent": [
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
