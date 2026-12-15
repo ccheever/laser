@@ -158,3 +158,36 @@ pub fn test_efs_private_remove_depth() -> bool:
 	stack[1]=12
 	if efs_remove_drive(edit stack: stack.as_mut_slice(),event: 12,err: 0,count: 0,same: false)!=10: return false
 	return stack[0]==1 and stack[1]==12
+
+pub fn test_efs_private_more_limits() -> bool:
+	facets no_gc, fuel
+	var shortbuf: FixedArray[u64,1]=fixed_new()
+	if efs_locks(edit slots: shortbuf.as_mut_slice(),command: 1,handle: b"bad")!=0: return false
+	if efs_number(s: b"2",trim: false,edit dst: shortbuf.as_mut_slice().tail_mut(1)): return false
+	if efs_number(s: b"\xff",trim: true,edit dst: shortbuf.as_mut_slice()): return false
+	var slots: FixedArray[u64,3]=fixed_new()
+	slots[0]=efs_MAX
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")!=1: return false
+	slots[1]=2
+	if efs_lock_count(slots.as_slice())!=gr_NONE: return false
+	if efs_access_mode(b"")!=efs_MAX or efs_access_mode(b"\xff")!=efs_MAX: return false
+	if efs_access_mode(b"-2147483648")!=2147483648: return false
+	if efs_access_mode(b"2147483647")!=2147483647: return false
+	if efs_access_mode(b"2147483648")!=efs_MAX: return false
+	return efs_access_mode(b"invalid")==efs_MAX
+
+pub fn test_efs_private_digest_boundary() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var small: FixedArray[u32,26]=fixed_new()
+	var wide: FixedArray[u64,25]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	if efs_digest_error(alg: b"\xff",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	state[1]=32
+	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	if efs_stream(edit state: state.as_mut_slice(),event: 0,err: 0,bytes: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	// Supply a smaller loan to exercise the exact capacity boundary.
+	state[2]=3
+	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"abc",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	return gr_eq(a: dst.as_slice().take(state[2]),b: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
