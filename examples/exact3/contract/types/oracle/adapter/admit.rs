@@ -26,7 +26,9 @@ pub fn admit_url_scheme(raw: &str, sink: UrlSink, schemes: &[&str]) -> Result<()
         })),
         2 => Err(UrlRefusal::DisallowedDataUrl),
         3 => Err(UrlRefusal::SchemeRelative),
-        4 => Err(UrlRefusal::UndeclaredScheme(String::from_utf8(dst).unwrap())),
+        4 => Err(UrlRefusal::UndeclaredScheme(
+            String::from_utf8(dst).unwrap(),
+        )),
         5 => Err(UrlRefusal::ControlCharacter),
         _ => unreachable!("invalid adapter capacity or UTF-8"),
     }

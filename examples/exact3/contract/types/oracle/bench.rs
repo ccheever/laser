@@ -22,7 +22,9 @@ mod trace {
             unsafe { System.dealloc(p, layout) }
         }
     }
-    pub fn snapshot() -> (u64,u64) { (CALLS.load(Relaxed), BYTES.load(Relaxed)) }
+    pub fn snapshot() -> (u64, u64) {
+        (CALLS.load(Relaxed), BYTES.load(Relaxed))
+    }
 }
 
 const INPUTS: &[(&str, UrlSink)] = &[
@@ -35,33 +37,46 @@ const INPUTS: &[(&str, UrlSink)] = &[
     ("x-Custom:42", UrlSink::ImageSrc),
     ("\u{80}", UrlSink::Href),
 ];
-const SCHEMES: &[&str] = &["javascript","myapp","data","myapp"];
-type Admit = fn(&str,UrlSink,&[&str]) -> Result<(),UrlRefusal>;
+const SCHEMES: &[&str] = &["javascript", "myapp", "data", "myapp"];
+type Admit = fn(&str, UrlSink, &[&str]) -> Result<(), UrlRefusal>;
 
 fn main() {
-    let reference = INPUTS.iter().map(|&(s,k)| url::admit_url_scheme(s,k,SCHEMES)).collect::<Vec<_>>();
-    let arms: [Admit;3] = [url::admit_url_scheme, url::admit_url_scheme, admit_url_scheme];
-    let rounds = if cfg!(trace) {1} else {24};
+    let reference = INPUTS
+        .iter()
+        .map(|&(s, k)| url::admit_url_scheme(s, k, SCHEMES))
+        .collect::<Vec<_>>();
+    let arms: [Admit; 3] = [
+        url::admit_url_scheme,
+        url::admit_url_scheme,
+        admit_url_scheme,
+    ];
+    let rounds = if cfg!(trace) { 1 } else { 24 };
     for i in 0..rounds {
-        let mut samples = [0;3];
+        let mut samples = [0; 3];
         for j in 0..3 {
             let at = (i + j) % 3;
             let f = black_box(arms[at]);
             #[cfg(trace)]
             let before = trace::snapshot();
             let start = Instant::now();
-            for _ in 0..if cfg!(trace) {1} else {8192} {
-                for (r,&(s,k)) in reference.iter().zip(black_box(INPUTS)) {
-                    assert_eq!(r, &f(s,k,black_box(SCHEMES)));
+            for _ in 0..if cfg!(trace) { 1 } else { 8192 } {
+                for (r, &(s, k)) in reference.iter().zip(black_box(INPUTS)) {
+                    assert_eq!(r, &f(s, k, black_box(SCHEMES)));
                 }
             }
             samples[at] = start.elapsed().as_nanos();
             #[cfg(trace)]
             {
                 let after = trace::snapshot();
-                println!("arm {at} allocations {} bytes {} per 8 calls",after.0-before.0,after.1-before.1);
+                println!(
+                    "arm {at} allocations {} bytes {} per 8 calls",
+                    after.0 - before.0,
+                    after.1 - before.1
+                );
             }
         }
-        if i>=3 {println!("{} {} {}",samples[0],samples[1],samples[2]);}
+        if i >= 3 {
+            println!("{} {} {}", samples[0], samples[1], samples[2]);
+        }
     }
 }

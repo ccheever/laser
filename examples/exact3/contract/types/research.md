@@ -52,3 +52,29 @@ algorithm takes loans. This cost includes flattening the scheme list,
 validating text again and allocating output even when none is returned.
 The Rust reference and shipping body coincide. The trace counts Rust
 allocator requests, excluding C runtime, stack and peak process memory.
+
+## URL policy and origins
+
+[observed] The widened oracle runs the original admission test body
+and contract-lower's origin test body with recording forwards. It checks
+347 vectors, including ordered normalized lists, rendered JS and regex
+text, static raster strings, all URL errors and origin text. A first
+run reported `12/24 passed`. Two diagnostics printed escaped bytes
+literally. Fixing the K literals restored all 24 cases without changing
+the oracle. The unmodified suites run in a scratch overlay with every
+URL function replaced. Rust retains the two public enum declarations.
+Constants are materialized from K, not copied from the reference.
+The reference and overlay both pass 78 types, 2 analyze and 205 lower
+tests, with three lower tests ignored by the reference.
+
+[observed] [Repeat after completing URL](oracle/bench-url.txt) on the
+same input and timing rule gave +369.26% [+361.30, +390.24], Rust
+control −0.01% [−0.11, +0.19]. Requested bytes stayed 55 versus
+411. Timing includes the adapter. Passing the full dependent suite
+is correctness evidence only. No shipping change.
+
+[inferred] If profiling the integrated checker shows URL traffic
+matters, try a borrowed scheme list flattened once per configuration.
+Measure Rust with the same reuse and include both configuration setup
+and hits. Defer syntax changes. A dedicated language construct is
+unjustified by the cost of one adapter.

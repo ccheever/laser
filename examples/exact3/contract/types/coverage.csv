@@ -60,7 +60,7 @@ contract/types/src/surface_arguments.rs,30,src,untouched,0,,records group
 contract/types/src/tagged_enums.rs,232,src,untouched,0,,algebra group
 contract/types/src/tasks.rs,160,src,untouched,0,,calls group
 contract/types/src/tasks/sequences.rs,213,src,untouched,0,,calls group
-contract/types/src/url.rs,292,src,partial,2,lead/url.lsrk,Admission and refusal payloads only. Rust retains lists and origin.
+contract/types/src/url.rs,292,src,complete,3,lead/url.lsrk,All URL calls bypassed in contract-types and contract-lower.
 contract/types/src/uses.rs,567,src,untouched,0,,components group
 contract/types/src/vnext.rs,1026,src,untouched,0,,holes group
 contract/types/tests/origin_collections.rs,1009,test,untouched,0,,collections group

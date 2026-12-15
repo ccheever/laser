@@ -34,6 +34,7 @@ def run(*args, cwd=work, reject=False):
     stage["commands"].append(info.replace(str(lane), "$LANE_ROOT"))
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if bool(p.returncode) != reject:
+        (work/"failure.log").write_text(info+"\n"+p.stdout)
         print(cmd[:130], p.stdout[-1350:])
         raise RuntimeError(f"unexpected exit {p.returncode}")
     return p.stdout
@@ -57,7 +58,7 @@ def render(rows):
         if i%16==0:
             if i: text+="\treturn true\n"
             text+=f"\npub fn test_ct_url_{i}() -> bool:\n\tfacets no_gc, fuel\n"
-        code = ["admit"].index(op)
+        code = ["admit","list","pattern","js","origin","prefix","raster"].index(op)
         text += (f"\tif not ct_case(op: {code}, raw: {lit(bytes.fromhex(raw))}, sink: {sink}, "
                  f"custom: {lit(b''.join(chunks))}, sizes: {lit(bytes(map(len,chunks)))}, "
                  f"tag: {tag}, expected: {lit(bytes.fromhex(expected))}): return false\n")
@@ -83,10 +84,17 @@ def check():
     case = work/"case.rs"
     case.write_text(test)
     os.environ["CT_CASE"] = str(case)
+    dep = (rust/"contract/lower/src/fetches.rs").read_text()
+    start = dep.index("    fn an_origin_is_the_literal_head_of_the_url()")
+    origin = work/"origin.rs"
+    origin.write_text(dep[start:dep.index("    #[test]",start)])
+    os.environ["CT_ORIGIN"] = str(origin)
     compile_rust("url")
     vectors = run("./url")
     rows = list(csv.reader(vectors.splitlines(), delimiter="\t"))
-    assert len(rows)>28
+    from collections import Counter
+    r["operations"]=dict(Counter(row[0] for row in rows))
+    assert r["operations"]=={"admit":204,"pattern":16,"list":12,"origin":107,"prefix":4,"raster":1,"js":3}
     tests = render(rows)
     code = Path("lead/url.lsrk").read_text()
     (work/"cases.lsrk").write_text(code+"\n"+tests)
@@ -123,7 +131,12 @@ def check():
     print("Wasm",w["passed"])
     Path("oracle/url.tsv").write_text(vectors)
     report["hashes"]={str(p):sha(p) for p in [Path("shared.lsrk"),Path("lead/url.lsrk"),Path("oracle/url.tsv")]}
-    report["rung3"]={"commands":[],"status":"pending"}
+    from integrate import integrate
+    integration = step("rung3")
+    integration["bypassed"]=["src/url.rs"]
+    bindings()
+    integrate(run,rust,root,work,integration)
+    report["rust_inputs"] = {p.name:sha(p) for p in [src/"url.rs",rust/"contract/lower/src/fetches.rs"]}
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def bindings():

@@ -17,15 +17,32 @@
       "(cd $WORK && $LASER test $WORK/wrong_raster.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/wrong_custom.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/wrong_scheme.lsrk --json)",
-      "(cd $WORK && $LASER test $WORK/wrong_payload.lsrk --json)"
+      "(cd $WORK && $LASER test $WORK/wrong_payload.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_list.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_pattern.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_dedup.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_js.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_origin.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_space.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_origin_error.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_regex.lsrk --json)"
     ],
+    "operations": {
+      "admit": 204,
+      "pattern": 16,
+      "origin": 107,
+      "prefix": 4,
+      "raster": 1,
+      "list": 12,
+      "js": 3
+    },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 14,
-    "vectors": 204,
+    "tests": 24,
+    "vectors": 347,
     "rejected": [
       "blocked",
       "relative",
@@ -33,7 +50,15 @@
       "raster",
       "custom",
       "scheme",
-      "payload"
+      "payload",
+      "list",
+      "pattern",
+      "dedup",
+      "js",
+      "origin",
+      "space",
+      "origin_error",
+      "regex"
     ]
   },
   "rung1": {
@@ -42,12 +67,12 @@
       "(cd $WORK && $LASER build url.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libct.a)"
     ],
     "url": {
-      "approved": 49,
-      "residual": 13
+      "approved": 111,
+      "residual": 37
     },
     "native_graph": {
-      "approved": 91,
-      "residual": 43
+      "approved": 153,
+      "residual": 67
     }
   },
   "wasm32": {
@@ -56,17 +81,42 @@
       "(cd $WORK && $LASER build wasm.lsrk --lean --release --target=wasm32 -o ct.wasm)",
       "(cd $WORK && node $LANE_ROOT/laser/examples/exact3/contract/types/oracle/wasm.js ct.wasm)"
     ],
-    "approved": 306,
-    "residual": 49,
-    "passed": 14
+    "approved": 526,
+    "residual": 73,
+    "passed": 24
   },
   "hashes": {
     "shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
-    "lead/url.lsrk": "1a0b597257a9e25d78c1223e150ad5c463b6c7a9769279911f749a7f31680485",
-    "oracle/url.tsv": "e7fe68ca9e9a038a50f52bbde6b5a3a89941505cf8777f290cd66bee13a9b4a0"
+    "lead/url.lsrk": "72f124ee0bff0af5e0aa31db7aba375ac7165c1305d9689f7619e9b6a2d6ae82",
+    "oracle/url.tsv": "a6f280991aa8daa1811ef5c2776394fd03a3d75874b84b7049f8792c6018a874"
   },
   "rung3": {
-    "commands": [],
-    "status": "pending"
+    "commands": [
+      "(cd $LANE_ROOT/rust && rustc --edition=2021 -O --crate-name ct_ffi --crate-type=rlib $WORK/abi/url.rs -Lnative=$WORK -lstatic=ct -o $WORK/libct_ffi.rlib)",
+      "(cd $LANE_ROOT/rust && rustc --edition=2021 $LANE_ROOT/laser/examples/exact3/contract/types/oracle/adapter/constants.rs --extern ct_ffi=$WORK/libct_ffi.rlib -o $WORK/constants)",
+      "(cd $WORK && ./constants)",
+      "(cd $WORK/integration && cargo test --offline --locked -p contract-types)",
+      "(cd $WORK/integration && cargo test --offline --locked -p contract-analyze)",
+      "(cd $WORK/integration && cargo test --offline --locked -p contract-lower)"
+    ],
+    "bypassed": [
+      "src/url.rs"
+    ],
+    "contract-types": {
+      "passed": 78,
+      "ignored": 0
+    },
+    "contract-analyze": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "contract-lower": {
+      "passed": 205,
+      "ignored": 3
+    }
+  },
+  "rust_inputs": {
+    "url.rs": "0f698a007d0c0ba97b69609fd9a5d79229121b61c7554bc38a60b23769c1b7a9",
+    "fetches.rs": "698561dec4d5fd8697af1ab1b7625da3fb557ba753095bb570938f9d34171ec9"
   }
 }

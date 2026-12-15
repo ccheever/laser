@@ -142,4 +142,21 @@ See the plan for storage, rollback and release rules.
 From this directory source the lane's lane-env.sh and run `./check.sh`.
 Use `./check.sh bench` for paired measurements. All build artifacts
 belong in lane scratch. The adapter and Rust oracle are scaffolding
-and earn no coverage. Rust oracle 54 lines and adapter 0 lines. Runner 130 Python plus 11 shell and 11 Node lines. K replay helper 28 lines.
+and earn no coverage.
+The lead implementation has native scalar and slice entry points. Stage
+shared.lsrk and vendor/base/text.lsrk as siblings of lead/url.lsrk.
+A custom scheme array consists of concatenated UTF-8 plus exclusive
+u32 ends, including empty entries. All URL functions return a u64 with
+status high and committed byte count low. Status 0 means success.
+For admission use the refusal tags in shared.lsrk. For origin status
+1 carries diagnostic text. Status 6 rejects malformed input, 7 a
+short loan. Neither changes the destination. The list writer joins
+valid schemes with commas, which never occur inside a valid scheme.
+
+The original Rust checker still owns type inference, scope management
+and every file without a K evidence row. The scratch adapter for URL
+keeps Rust public enum definitions and borrows generated K constants.
+It packs and unpacks caller data and does no policy work. The URL
+oracle has 192 Rust lines, its benchmark 82 and the adapter 99
+including 17 for constant extraction. The harness has 217 Python,
+11 shell and 11 Node lines plus 48 lines of K replay support.

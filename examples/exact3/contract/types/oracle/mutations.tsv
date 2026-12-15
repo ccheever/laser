@@ -5,3 +5,11 @@ raster	sink.tag==1 and ct_url_raster	sink.tag==2 and ct_url_raster
 custom	if not ct_url_scheme(s): return false	if false: return false
 scheme	if sink.tag==1 or sink.tag==2: return false	if sink.tag==1: return false
 payload	dst[i]=ct_url_lower(raw[result.start+i])	dst[i]=raw[result.start+i]
+list	b"http,https"	b"https,http"
+pattern	c==43 or c==46	c==43
+dedup	if ct_url_declared(s:, custom:, ends: ends.take(i)): continue	if false: continue
+js	b"'http','https','mailto','tel'"	b"'http','https','tel'"
+origin	port.eq_at(0, b"443")	port.eq_at(0, b"444")
+space	c==8239 or c==8287	c==8239 or c==8288
+origin_error	b"the URL names no host"	b"no host"
+regex	png|jpeg|webp|gif	png|jpg|webp|gif
