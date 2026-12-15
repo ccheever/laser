@@ -1,0 +1,136 @@
+"""Rebuild the plan readers, then compare the publication decisions."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from replay import module, replay
+from rust import compile_oracle
+
+env = os.environ
+work = Path(env['TMPDIR'])
+laser = env['LASER']
+mode = sys.argv[1:] or ['check']
+evidence = dict(compiler_pin=env.get('K_PIN') or env['LASER_PIN'], rust_pin=env['EXACT3_PIN'],
+                host=platform.platform(), failures=[])
+stage = evidence['rung1'] = {'commands': []}
+
+
+def clean(text):
+    for k in ('LASER', 'TMPDIR', 'CARGO_TARGET_DIR', 'RUST_TREE', 'LASER_CACHE_DIR'):
+        if k in env:
+            text = text.replace(env[k], '$'+k).replace(str(Path(env[k]).resolve()), '$'+k)
+    return text.replace(str(Path.cwd()), '$FACTS')
+
+
+def run(*cmd, reject=False, **kwargs):
+    label = clean(shlex.join(list(map(str,cmd))))
+    stage['commands'].append(label)
+    print(label[:128], flush=True)
+    p = subprocess.run(cmd, capture_output=True, text=True, **kwargs)
+    if bool(p.returncode) != reject:
+        raise RuntimeError(label+'\n'+p.stdout[-1400:]+p.stderr[-2600:])
+    return p.stdout
+
+
+def build():
+    for path in sorted(Path('vendor').rglob('*.lsrk')):
+        rel = path.relative_to('vendor')
+        upstream = Path('../../')/rel
+        if rel.parts[0] == 'base':
+            base = Path('../../base/snapshot')
+            version = max(p.name for p in base.iterdir() if p.name.isdigit())
+            upstream = base/version/path.name
+        if path.read_bytes() != upstream.read_bytes():
+            raise ValueError(f'{path} differs from {upstream}')
+    src = work/'webfacts.lsrk'
+    src.write_text(module(Path('.')))
+    stage['sha256'] = hashlib.sha256(src.read_bytes()).hexdigest()
+    for target in ['native64','wasm32']:
+        result = json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
+        assert result['ok'] and result['lean_certify_ok'] and result['verification_mode']=='lean4'
+        args = (['--static-lib',work/'libwebfacts.a','--emit-abi',work] if target=='native64'
+                else ['--target=wasm32','-o',work/'webfacts.wasm'])
+        output = run(laser,'build',src,'--release','--lean',*args)
+        a,t = map(int,re.search(r'(?:LEAN |^  )(\d+)/(\d+)(?: CheckIr sites approved by Lean|\)|,)',output,re.M).groups())
+        stage[target] = dict(approved=a,residual=t-a)
+    return src.read_text()
+
+
+def compare():
+    root = Path(env['RUST_TREE'])
+    version = run('rustc','--version').strip()
+    assert version.split()[1] == re.search(r'channel = "(.*?)"', (root/'rust-toolchain.toml').read_text())[1]
+    evidence['rustc'] = version
+    result = run(compile_oracle(work,run))
+    if result != Path('oracle/vectors.jsonl').read_text():
+        raise ValueError('Rust oracle differs from the committed vectors')
+    stage['vectors'] = len(result.splitlines())
+    stage['sha256'] = hashlib.sha256(result.encode()).hexdigest()
+    shutil.copyfile(root/'web/src/baked_arms.rs',work/'reference.rs')
+    shutil.copyfile('oracle/compare.rs',work/'compare.rs')
+    run('rustc','--edition=2021','-Cpanic=abort','-O',work/'compare.rs','@'+str(work/'deps.args'),
+        '-L',work,'-lstatic=webfacts','-o',work/'compare',env=dict(env,BINDINGS=str(work/'webfacts.rs')))
+    yes,no = map(int,run(work/'compare','2100000').split())
+    assert yes+no==2100000 and min(yes,no)>=1000000
+    stage['generated'] = dict(seed='7acc98b144ca29d1',marked=yes,unmarked=no)
+
+
+def tests(src):
+    cases = replay(Path('.'))
+    path = work/'testfacts.lsrk'
+    path.write_text(src+cases)
+    result = json.loads(run(laser,'test',path,'--json'))
+    assert result['ok'] and result['passed']==cases.count('pub fn test_')
+    assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+    stage.update(passed=result['passed'], arms=result['arms'])
+    wasm = work/'replay.wasm'
+    run(laser,'build',path,'--release','--lean','--target=wasm32','-o',wasm)
+    calls = int(run('node','oracle/wasm.mjs',wasm,str(result['passed'])))
+    assert calls == result['passed']
+    stage['wasm_calls'] = calls
+    faults = [
+        ('arm polarity','if value==0: return 1','if value==0: return 0'),
+        ('guard spelling','#app-data-guard-true','#app-data-guard-truE'),
+        ('alias chase','first.op==7 and second.op==40','first.op==8 and second.op==40'),
+        ('selected only','selected[id]==0','selected[id]==1'),
+        ('Boolean check','plan_value_tag(value)!=1','plan_value_tag(value)!=0'),
+        ('return suffix','last.op!=40','last.op!=39'),
+        ('reuse','if guards[test]==0:', 'if guards[test]>=0:'),
+        ('room','if dst.len-used<3:', 'if dst.len-used<=3:'),
+        ('guard body','dst[n+3]=7','dst[n+3]=8')]
+    path = work/'seeded.lsrk'
+    stage['refused'] = []
+    for label, good, bad in faults:
+        assert src.count(good)==1, good
+        path.write_text(src.replace(good,bad)+cases)
+        refused = json.loads(run(laser,'test',path,'--json', reject=True))
+        assert not refused['ok'] and refused['failed']>0
+        stage['refused'].append(label)
+
+
+def main():
+    global stage
+    if mode not in (['check'],['k']):
+        raise SystemExit('usage: ./check.sh [k]')
+    src = build()
+    stage = evidence['rung2'] = {'commands': []}
+    if mode == ['check']:
+        compare()
+    tests(src)
+    print('passed',stage['passed'],'wasm',stage['wasm_calls'],'faults',len(stage['refused']))
+
+
+try:
+    main()
+except Exception as error:
+    evidence['failures'].append(clean(str(error) or repr(error)))
+    raise
+finally:
+    if mode == ['check']:
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

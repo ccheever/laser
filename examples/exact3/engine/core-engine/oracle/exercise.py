@@ -10,7 +10,8 @@ work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'ce-exercise'
 work.mkdir(exist_ok=True)
 os.environ['TMPDIR'] = str(work)
 if 'RUST_TREE' not in os.environ:
-    os.environ['RUST_TREE'] = str(Path(os.environ['LANE_ROOT']) / 'rust')
+    os.environ['RUST_TREE'] = (str(Path(os.environ['LANE_ROOT']) / 'rust')
+                              if os.environ.get('LANE_ROOT') else os.environ['EXACT3_BASE'])
 
 import check as c
 from adapter.run import overlay

@@ -436,3 +436,68 @@ Lean approved 1,505 of 5,774 sites in both the full and standalone runs.
 Both retained 4,269 dynamic checks on identical joined source and compiler
 hashes. See [the audit response](AUDIT-RESPONSE.md) and [evidence](evidence.json)
 for the current results. Earlier measurements describe prior revisions.
+
+## Second review on compiler update 4
+
+The reviewer confirmed the ten source rows outside lib.rs and
+segment.rs. The new regressions in 116aae996 failed on the merged
+compiler before I changed K. The three large tests failed with
+
+    Markdown workspace exceeds u32: TryFromIntError(PosOverflow)
+    Markdown length or count exceeds u32: TryFromIntError(PosOverflow)
+
+The exhaustive snapshot check reported 41 mapping differences. The
+first four were U+0277, U+027C, U+A7DD and U+A7E2. The 006 text table
+corrected them. The new quoted-atom and repeated-s timestamp cases
+detect the other two faults in the review.
+
+### Storage
+
+The native caller used to multiply a pessimistic word estimate by four
+before narrowing it for the byte ABI. This failed before K saw the
+request. Compiler update 4 removes the old Pilot word-copy problem.
+K now accepts a mutable u32 slice. All callers pass a count of elements,
+including the direct C and Wasm replayers. Only source fields are byte
+slices. The integration adapter supplies a small first loan, then grows
+using K's checked request and the current capacity. Only a successful
+request publishes an interval. The segment limit conversion saturates
+because the test is against a distance between two input byte indices.
+
+On a general request, rows for blocks are bounded by the number of LF
+bytes plus one. Segmenting needs the source and columns through NEXT.
+It does not build the inline index or convert a document to UTF-16.
+Other operations use separate bounds, including seven words per byte
+for JSON escaping, three for applying replacements, and a three-word
+empty reply for an overlong source. The caller still needs enough
+contiguous memory for the computed bound and output. With 12 million
+bytes, a general parse requests at least 612 million words. The new
+tests compare both plain and wire style on a structured document this
+large. This is still expensive.
+
+The replay driver retains its original conservative 1 MiB budget for a
+single Pilot workspace, independently of the production request size.
+A FixedArray of 1,048,577 u32 elements still fails with LSR0102 on
+update 4. The compiler limit counts elements. The smaller budget also
+keeps the existing fuel-tested batches and their paired Rust captures
+comparable across these revisions.
+
+### Time
+
+A first change to the region alone reduced the 9 MB segment call from
+302,053 to 102,257 µs. Scanning a single text line in groups of eight
+bytes and skipping the block table reduced it to 511 µs. The high-bit
+test rejects non-ASCII groups before subtracting a repeated space
+byte. For groups of ASCII bytes, the first byte below 32 borrows and
+sets its high bit, so propagation into a later lane cannot hide a
+control byte. The tail uses scalar checks. Other input goes through
+the general parser with full UTF-8 validation.
+
+Nested emphasis had a different cost. Every matched pair repainted
+its entire content range. Each consumed delimiter can belong to only
+one pair. Store a start event at the final opening delimiter byte and
+an end event at the first closing delimiter byte. The style scan
+removes ends before visiting each byte and applies starts afterward.
+Three counters preserve overlapping and nested styles. The low flags
+for links and code survive this pass. The full paired timing series is
+in [the audit response](AUDIT-RESPONSE.md). The original one-shot
+video-suffix workload above was not repeated.

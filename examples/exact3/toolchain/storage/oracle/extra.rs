@@ -442,6 +442,40 @@ pub fn resolve_pairs() -> usize {
             }
         }
     }
+    let a = tree.join("a");
+    let other = tree.join("other");
+    let pending = tree.join("future");
+    let paths = [a.as_path(), pending.as_path(), other.as_path()];
+    let original = local::separate(&paths, None).unwrap();
+    let current = resolver::separate(&paths, None).unwrap();
+    let first = fs::File::open(&a).unwrap();
+    let second = fs::File::open(&other).unwrap();
+    for step in 0..6 {
+        match step {
+            1 => fs::create_dir(&pending).unwrap(),
+            2 => fs::rename(&other, tree.join("renamed")).unwrap(),
+            3 => fs::create_dir(&other).unwrap(),
+            4 => fs::rename(&a, tree.join("moved")).unwrap(),
+            5 => fs::create_dir(&a).unwrap(),
+            _ => {}
+        }
+        assert_eq!(
+            view(original.confirm()),
+            view(resolver::recheck(&current, None)),
+            "confirm {step}"
+        );
+        count += 1;
+        for (i, place) in current.iter().enumerate() {
+            for held in [&first, &second] {
+                assert_eq!(
+                    view(original.holds(i, held)),
+                    view(resolver::recheck(std::slice::from_ref(place), Some(held))),
+                    "held {step} row {i}"
+                );
+                count += 1;
+            }
+        }
+    }
     fs::remove_dir_all(tree).unwrap();
     count
 }

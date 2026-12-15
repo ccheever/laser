@@ -13,9 +13,9 @@ Append the files in [join](join) once, in order.
 | chance::CHANCE_ID, RollKey::words (Entity, u64, &str, custom), roll | GC_CHANCE_ID, GcRollKey, gc_roll_key_words_entity, gc_roll_key_words_u64, gc_roll_key_words_str, gc_roll_key_words, gc_roll | Pure address fold. World lends seed and tick. |
 | save::lz::MIN_BYTES, compress, decompress | GC_LZ_MIN_BYTES, gc_lz_compress, gc_lz_decompress, gc_delivery_loan | K caps the first decode loan at 1 MiB and validates before authorizing a larger retry. |
 | tests/roll_at Garden, Drawn, drawn and both laws | base/roll_at.lsrk | Garden owns draw rows until comparison. |
-| Message { tick, topic, payload }, Message::value | GcMessage, gc_message_value | Outbox stores canonical bytes. The consumer supplies the Data shape. |
+| Message { tick, topic, payload }, Message::value | GcMessage, gc_message_value, gc_message_read | Outbox stores canonical bytes. The caller supplies a declaration or requests fields while decoding. |
 | CueKind { id, name }, CueKind::named | GcCueKind, gc_cue_kind_named | The list retains name bytes. K admits UTF-8 and computes FNV-1a. |
-| CueKey { tick, kind, source, n }, Cue { key, payload }, Cue::value | GcCueKey, GcCue, gc_cue_value | Outbox assigns a per-tick, kind and optional entity ordinal. Payload lives with its key. |
+| CueKey { tick, kind, source, n }, Cue { key, payload }, Cue::value | GcCueKey, GcCue, gc_cue_value, gc_cue_read | Outbox assigns a per-tick, kind and optional entity ordinal. Payload lives with its key. |
 | Outbound::{Message,Cue,Replayed}, Policy::{Live,Staged,Replay} | GcOutbound, GcEmission, GcPolicy | History chooses policy and confirmation. The recipient owns transferred rows. |
 | Delivery::new, lifetime, through | GcDelivery, gc_delivery_new | Host holds the cursor. History issues lifetime stamps. |
 | Outbox::{default,message,cue,take,discard}, messages, cues, digest | GcOutbox, gc_outbox_new, gc_outbox_message, gc_outbox_cue, gc_outbox_take, gc_outbox_discard | Session owns two pending streams and one independent rolling digest. |
@@ -32,8 +32,9 @@ reclaim their ranges. Retain the digest across handoff and discard.
 Checkpoints retain both streams and the digest.
 
 The scratch adapter supplies backing storage, Rust interface types and
-the surrounding simulation. Rust still runs T::decode after successful
-K admission. K decodes
+the surrounding simulation. Rust calls T::decode with a reader
+that gets its scalar bits, ranges, progress and errors from K. Rust
+chooses the field sequence and constructs the concrete T. K decodes
 list headers and projects admitted rows through gc_delivery_row. Rust
 copies the returned spans, converts the validated topic to a String
 and constructs the host records. World, history and saves stay with their
@@ -46,7 +47,7 @@ the projected GDReader and unchanged game/data codec and shape snapshots.
 The next two supply GDSeq and the game/data fixed container helpers.
 The combined core join takes the first three from base/data.join once.
 The remaining entries define kind admission, stream state, numbering,
-handoff, value access, policy and LZ loan sizing in dependency order. Native plain record
+handoff, value access, policy, LZ loan sizing and typed field access in order. Native plain record
 imports cannot carry GcCueKey's optional source or a GcPolicy tag.
 
 A fresh gc_outbox_new header uses five empty loans. Each stream has a
@@ -81,13 +82,22 @@ faults, and debug false suppresses both faults and returns zero steps.
   each string or sequence, including u32::MAX for growing fields. An empty
   metadata slice selects the uncapped wire format. Error 6 returns capacity
   in at and rejected length in why. GDReader carries the error or consumed range and
-  scalar bits. The Rust adapter projects to the game's concrete T.
+  scalar bits. This is the standalone schema interface.
   Provide eight u64 words per declaration node. Eight times the byte
   length of the declaration suffices. Parent links and pending work live
   in this loan. Typed reads have no fixed nesting limit. The separate
   game/data wire Shape decoder retains its own schema limit.
-  Custom game Data methods, derive metadata and generic type construction
-  belong to their provider. See [research](research.md) for limits.
+* gc_message_read and gc_cue_read take bytes, the current offset, an
+  operation and a u64 argument. Start at offset zero and keep the
+  returned pos even after an error. On success ty contains the bits
+  or span length. The caller lends storage for the duration of a read.
+  Operations 0–10 are the game/data scalar kinds. Operations 11–17
+  request a byte span of the argument size, length, count, bytes,
+  UTF-8, section and finish respectively. For 18 and 19 the argument
+  is the Seq or Str capacity. For 20 it is the prior offset of a
+  growing item. The scratch Rust adapter uses this interface without
+  asking for T::shape. Data derives, custom field dispatch, concrete
+  construction and lifetime Rc remain Rust work. See [research](research.md) for limits.
 
 ## Reproduction
 
@@ -110,7 +120,10 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
   a disposable copy. It writes [evidence.json](evidence.json) on success.
   It also compares a million generated inputs per native decoder or
   name entry, and requires the adapter probe to fail when each of its
-  K bindings is skipped in turn. Scalar wire reads transport bits,
+  K bindings is skipped in turn. Shared LZ calls are tested separately
+  on compression and decompression. Two controls replace just one
+  direction with the original Rust implementation. Each typed reader
+  is faulted for every operation. Scalar wire reads transport bits,
   including NaN payloads and signed zeros. No floating-point arithmetic
   or math-library result is compared.
   See [mixed.csv](oracle/mixed.csv) for the retained mixed-history rows.
@@ -120,6 +133,8 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
 * `bash oracle/sweep.sh "$CARGO_TARGET_DIR/sweep"` runs kmutate with
   its default 40-fault budget per implementation. It uses Lean Wasm
   for the portable tests and laser test for the Garden Arena.
+  The full check also runs all five Garden cases on Wasm. Use the
+  Update 4 compiler or newer for freestanding Arena support.
   The [survivor list](mutation-survivors.tsv) records equivalent edits.
   The runner checks those explanations against the actual fault locations
   and writes sweep.json in the requested output directory. See the
@@ -134,10 +149,10 @@ feature settings. No tests or reference files are edited.
 
 ## Accounting
 
-The local production K occupies 672 lines including the two record
+The local production K occupies 711 lines including the two record
 projections. This excludes vendored sources and the lead base. The
-oracle has 2,086 lines outside the 720-line adapter. check.sh adds 66.
+oracle has 2,191 lines outside the 964-line adapter. check.sh adds 66.
 These counts exclude generated bindings, CSV and JSON data and scratch
-copies. The shared base supplies a 116-line overlay and 57 lines of
+copies. The shared base supplies a 152-line overlay and 57 lines of
 chance forwarding. Delivery replaces its LZ forwarding in the scratch
 tree. No scaffolding earns coverage.

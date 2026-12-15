@@ -37,7 +37,7 @@ def compile_fixture(tree,env,package,src,exe,release):
     lib,paths=artifacts(cargo,package)
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',lib,
         *paths,f'-Lnative={bridge}',src,'-o',exe,env=env)
-    return run('./'+exe)
+    return run('./'+exe,env=env)
 
 
 def vectors():
@@ -118,15 +118,20 @@ def replay(actual,keysizes,sparse):
     return dict(tests=passed,sha256=hashlib.sha256(src.encode()).hexdigest(),witnesses=witnesses)
 
 
-def typed():
+def typed(name='typed'):
     env=dict(os.environ,CARGO_PKG_NAME='exact-game-core')
-    src=here/'adapter/typed.rs'
-    stock=compile_fixture(game,env,'exact-game-core',src,'stock',True)
+    src=here/'adapter'/(name+'.rs')
+    stock=compile_fixture(game,env,'exact-game-core',src,'stock_'+name,True)
     env.update(CARGO_TARGET_DIR=str(bridge/'adapter-target'),FRAME_ABI=str(bridge/'abi/frames.rs'),
                CARGO_ENCODED_RUSTFLAGS=f'-Lnative={bridge}')
-    adapted=compile_fixture(bridge/'integrated/game',env,'exact-game-core',src,'adapted',True)
+    if name=='retained':
+        marker=work/'retained-completion'
+        assert not marker.exists()
+        env['FRAME_RETAINED']=str(marker)
+    adapted=compile_fixture(bridge/'integrated/game',env,'exact-game-core',src,'adapted_'+name,True)
     assert stock and adapted==stock,(stock,adapted)
-    path=here/'typed.txt'
+    if name=='retained': assert marker.read_bytes()==bytes([7])
+    path=here/(name+'.txt')
     assert stock==path.read_text()
     return stock.splitlines()
 
@@ -138,6 +143,7 @@ if __name__=='__main__':
     settle=replay(index,sizes,sparse)
     if 'only' in sys.argv: sys.exit()
     rows=typed()
+    retained=typed("retained")
     path=work/'evidence.json'
     result=json.loads((work/'main.json').read_text())
     assert result['compiler_pin']==os.environ['K_PIN']
@@ -151,6 +157,7 @@ if __name__=='__main__':
     r['mutations_refused']+=len(settle['witnesses'])
     r['witnesses'].extend(settle['witnesses'])
     result['rungs']['3']['typed_retry']=rows
+    result['rungs']['3']['retained_dependency']=retained
     result['supplement']=commands
     path.write_text(json.dumps(result,indent=2)+'\n')
     print('settled',settle['tests'],'typed calls',rows)

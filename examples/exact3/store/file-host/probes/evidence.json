@@ -1,0 +1,109 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh && $LASER verify $CARGO_TARGET_DIR/fh/host.lsrk --lean --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
+    ],
+    "verified_functions": 2,
+    "total_functions": 3,
+    "counterexamples": 0,
+    "approved": 5,
+    "residual": 5
+  },
+  "rung2": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --crate-name fh_k --crate-type=rlib host.rs -Lnative=. -lstatic=fh -o $CARGO_TARGET_DIR/fh/libfh_k.rlib",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh compare.rs -o $CARGO_TARGET_DIR/fh/compare",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/compare",
+      "$CARGO_TARGET_DIR/fh/compare fh_edit_step (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_ledger_findings (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_guest_compare (expect missing call)",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_delete.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_end.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_word.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_dash.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_colon.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_plus.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_low.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_high.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_digit.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_key.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_length.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_maximum.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_field.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_key_state.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_prefix.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_accumulator.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_promise.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_matched.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_epoch.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_missing.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_destroy.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_strict.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_fallback.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_host.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_damage.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_reader.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_equal.lsrk --json"
+    ],
+    "generated": {
+      "fh_edit_step": 1000000
+    },
+    "vectors": 848,
+    "omission_rejected": [
+      "fh_edit_step",
+      "fh_ledger_findings",
+      "fh_guest_compare"
+    ],
+    "tests": 106,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": {
+      "delete": 13,
+      "end": 1,
+      "word": 2,
+      "dash": 1,
+      "colon": 2,
+      "plus": 3,
+      "low": 12,
+      "high": 12,
+      "digit": 36,
+      "key": 1,
+      "length": 1,
+      "maximum": 1,
+      "field": 2,
+      "key_state": 1,
+      "prefix": 23,
+      "accumulator": 23,
+      "promise": 10,
+      "matched": 28,
+      "epoch": 32,
+      "missing": 41,
+      "destroy": 14,
+      "strict": 13,
+      "fallback": 13,
+      "host": 2,
+      "damage": 2,
+      "reader": 2,
+      "equal": 1
+    }
+  },
+  "rung3": {
+    "commands": [],
+    "passed": 0
+  },
+  "group": "probes",
+  "sources": [
+    "probes/probes.lsrk"
+  ],
+  "sha256": "1d156610b12f0945139adbcebfbe3dba9c70fdda06cb56c9f308d24ca3535f4c",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

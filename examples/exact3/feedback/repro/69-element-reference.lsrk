@@ -1,0 +1,2 @@
+fn borrow(values: Slice[u32], i: u32) -> &u32:
+	return &values[i]

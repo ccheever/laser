@@ -1,0 +1,165 @@
+// The only externally visible bytes are dst[0..result] on success.
+fn web_chunks_put(edit dst: Slice[u8], edit pos: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if text.len>dst.len-pos: return false
+	for i in 0..<text.len:
+		dst[pos+i]=text[i]
+	pos+=text.len
+	return true
+
+fn web_chunks_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn web_chunks_prefix(s, prefix: Slice[u8]) -> bool:
+	return prefix.len<=s.len and s.eq_at(0,prefix)
+
+fn web_chunks_span(store: Slice[u8], start, count: u32) -> bool:
+	return start<=store.len and count<=store.len-start
+
+@export_abi
+pub fn web_inline_digest(bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var hash: FixedArray[u8,32]=fixed_new()
+	let n=base_sha256(s: bytes, edit dst: hash.as_mut_slice())
+	return base_encode64(s: hash.as_slice(), edit dst:)
+
+@export_abi
+pub fn web_digest(bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<43: return -1
+	var buf: FixedArray[u8,44]=fixed_new()
+	let n=web_inline_digest(bytes:, edit dst: buf.as_mut_slice())
+	for i in 0..<43:
+		var b=buf[i]
+		if b==43: b=45
+		if b==47: b=95
+		dst[i]=b
+	return 43
+
+fn web_chunks_sha(s: Slice[u8]) -> bool:
+	var hash: FixedArray[u8,32]=fixed_new()
+	return s.len==44 and base_decode64(s:, edit dst: hash.as_mut_slice())==32
+
+fn web_chunks_connect(s: Slice[u8]) -> bool:
+	facets fuel
+	var start: u32=0
+	if web_chunks_prefix(s:, prefix: b"https://"): start=8
+	if web_chunks_prefix(s:, prefix: b"http://"): start=7
+	if web_chunks_prefix(s:, prefix: b"wss://"): start=6
+	if web_chunks_prefix(s:, prefix: b"ws://"): start=5
+	if start==0 or start==s.len: return false
+	for i in start..<s.len:
+		let b=s[i]
+		if b<=32 or b==127 or b==42 or b==59 or b==39 or b==34 or b==47 or b==63 or b==35 or b==92: return false
+	return true
+
+fn web_chunks_letter(b: u8) -> bool:
+	return (b>=65 and b<=90) or (b>=97 and b<=122)
+
+fn web_chunks_frame(s: Slice[u8]) -> bool:
+	facets fuel
+	if not web_chunks_prefix(s:, prefix: b"https://"): return false
+	let a=s.tail(8)
+	if a.len==0 or a.len>255: return false
+	var dot=true
+	for i in 0..<a.len:
+		let b=a[i]
+		if b==58:
+			let port=a.tail(i+1)
+			if dot or port.len==0 or port.len>5: return false
+			var value: u32=0
+			for j in 0..<port.len:
+				let digit=port[j]
+				if digit<48 or digit>57: return false
+				value=value*10+(as_u32(digit)-48)
+			return value<=65535
+		if b==46:
+			if dot: return false
+			dot=true
+		else:
+			if not web_chunks_letter(b) and (b<48 or b>57) and b!=45: return false
+			dot=false
+	return not dot
+
+fn web_chunks_finish(edit dst: Slice[u8], edit pos: u32, caps: WebChunkCapabilities) -> bool:
+	if caps.links_verified_workers!=0:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"; worker-src blob:"): return false
+	else:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"; worker-src 'none'"): return false
+	return web_chunks_put(edit dst:, edit pos:, text: b"; object-src 'none'; base-uri 'none'; frame-ancestors 'self'")
+
+fn web_chunks_hash_token(edit dst: Slice[u8], edit pos: u32, digest: Slice[u8]) -> bool:
+	if not web_chunks_put(edit dst:, edit pos:, text: b" 'sha256-"): return false
+	if not web_chunks_put(edit dst:, edit pos:, text: digest): return false
+	return web_chunks_put(edit dst:, edit pos:, text: b"'")
+
+fn web_chunks_seen(store: Slice[u8], rows: Slice[u32], start, end: u32, name: Slice[u8]) -> bool:
+	facets fuel
+	for i in start..<end:
+		let other=store.tail(rows[i*2]).take(rows[i*2+1])
+		if web_chunks_equal(a: other, b: name): return true
+	return false
+
+// Rows are (start,count) pairs in script, style, origin order. Each
+// spelling is validated separately so no scalar can straddle two rows.
+fn web_chunks_csp(store: Slice[u8], rows: Slice[u32], scripts, styles: u32, allow_self, wasm, workers, mode: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let count=rows.len/2
+	if rows.len%2!=0 or scripts>count or styles>count-scripts: return -3
+	if allow_self>1 or wasm>1 or workers>1: return -3
+	let caps=WebChunkCapabilities(links_wasm: wasm, links_verified_workers: workers)
+	let hashes=scripts+styles
+	if mode!=2 and scripts==0: return -4
+	for i in 0..<count:
+		let start=rows[i*2]
+		let n=rows[i*2+1]
+		if not web_chunks_span(store:, start:, count: n): return -3
+		let s=store.tail(start).take(n)
+		if base_validate(s)!=as_u64(n): return -2
+		if i<hashes:
+			if not web_chunks_sha(s): return -4
+		else:
+			if mode==2:
+				if not web_chunks_frame(s): return -5
+			else:
+				if not web_chunks_connect(s): return -4
+	var pos: u32=0
+	if not web_chunks_put(edit dst:, edit pos:, text: b"script-src"): return -1
+	if allow_self!=0:
+		if not web_chunks_put(edit dst:, edit pos:, text: b" 'self'"): return -1
+	else:
+		if scripts==0 and wasm==0:
+			if not web_chunks_put(edit dst:, edit pos:, text: b" 'none'"): return -1
+	for i in 0..<scripts:
+		if not web_chunks_hash_token(edit dst:, edit pos:, digest: store.tail(rows[i*2]).take(44)): return -1
+	if wasm!=0:
+		if not web_chunks_put(edit dst:, edit pos:, text: b" 'wasm-unsafe-eval'"): return -1
+	if mode==2:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"; style-src 'self'"): return -1
+		for i in scripts..<hashes:
+			if not web_chunks_hash_token(edit dst:, edit pos:, digest: store.tail(rows[i*2]).take(44)): return -1
+		if not web_chunks_put(edit dst:, edit pos:, text: b"; frame-src"): return -1
+		if count==hashes:
+			if not web_chunks_put(edit dst:, edit pos:, text: b" 'none'"): return -1
+	if mode==1:
+		if not web_chunks_finish(edit dst:, edit pos:, caps:): return -1
+		if not web_chunks_put(edit dst:, edit pos:, text: b"; connect-src 'self'"): return -1
+	for i in hashes..<count:
+		let origin=store.tail(rows[i*2]).take(rows[i*2+1])
+		if mode==1 and web_chunks_seen(store:, rows:, start: hashes, end: i, name: origin): continue
+		if not web_chunks_put(edit dst:, edit pos:, text: b" "): return -1
+		if not web_chunks_put(edit dst:, edit pos:, text: origin): return -1
+	if mode!=1:
+		if not web_chunks_finish(edit dst:, edit pos:, caps:): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_build_document_csp(store: Slice[u8], rows: Slice[u32], wasm, workers: u8, edit dst: Slice[u8]) -> i64:
+	return web_chunks_csp(store:, rows:, scripts: rows.len/2, styles: 0, allow_self: 1, wasm:, workers:, mode: 0, edit dst:)
+
+@export_abi
+pub fn web_build_document_csp_with_connect(store: Slice[u8], rows: Slice[u32], scripts: u32, wasm, workers: u8, edit dst: Slice[u8]) -> i64:
+	return web_chunks_csp(store:, rows:, scripts:, styles: 0, allow_self: 1, wasm:, workers:, mode: 1, edit dst:)
+
+@export_abi
+pub fn web_build_document_csp_v2(store: Slice[u8], rows: Slice[u32], scripts, styles: u32, allow_self, wasm, workers: u8, edit dst: Slice[u8]) -> i64:
+	return web_chunks_csp(store:, rows:, scripts:, styles:, allow_self:, wasm:, workers:, mode: 2, edit dst:)

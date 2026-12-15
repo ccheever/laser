@@ -1,0 +1,46 @@
+// An explicitly supplied file is accepted regardless of its extension,
+// except for a sidecar. Inside a directory only .contract files descend.
+@export_abi
+pub fn dt_collect(path: Slice[u8], explicit, regular, directory: bool) -> u32:
+	if not explicit and not directory:
+		if path.len<=9 or not path.eq_at(path.len-9,b".contract"): return 0
+		if path[path.len-10]==47: return 0
+	if not regular: return 2
+	if path.len>=14 and path.eq_at(path.len-14,b".test.contract"): return 0
+	return 1
+
+// Directory stack entries are host handles indexed by job[1]. The
+// previous request is job[0]. job[2] keeps the first failure status.
+// Reply 0 succeeds, 1 means yes or end of directory, 2 error, 3 cancel.
+@export_abi
+pub fn dt_directory(gate: bool, path: Slice[u8], reply: u32, edit job: Slice[u32]) -> u32:
+	requires job.len>=3
+	let previous=job[0]
+	if previous==2 and reply==0: job[1]+=1
+	if previous==6: job[1]-=1
+	if reply>=2 and job[2]==0: job[2]=reply
+	if job[2]!=0:
+		if job[1]!=0:
+			job[0]=6
+			return 6
+		return 7
+	var op: u32=3
+	if previous==0:
+		op=1
+		if gate: op=2
+	if previous==1:
+		let decision=dt_collect(path:, explicit: true, regular: reply==1, directory: false)
+		if decision==1: op=5
+		if decision==2: op=2
+	if previous==3:
+		op=4
+		if reply==1: op=6
+	if previous==4:
+		if gate:
+			op=5
+			if reply==1: op=2
+		else:
+			if dt_collect(path:, explicit: false, regular: false, directory: reply==1)==2: op=1
+	if op==3 and job[1]==0: op=0
+	job[0]=op
+	return op

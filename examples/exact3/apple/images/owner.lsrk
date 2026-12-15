@@ -1,0 +1,37 @@
+owner AimStore:
+	slots: Arena[u32]=arena_new(0)
+	head: u32=0
+	count: u32=0
+	rows: Arena[AimDimension]=arena_new(0)
+
+	fn append() -> u32:
+		facets fuel
+		return aim_enqueue(edit slots:,edit head:,edit count:)
+
+	fn index(i: u32) -> u32:
+		return aim_slot(slots:,head:,count:,index: i)
+
+	fn pop() -> u32:
+		return aim_consume(slots:,edit head:,edit count:)
+
+	fn pending() -> u32:
+		return count
+
+	fn put(node: u32, dims: u64, clear: bool) -> bool:
+		facets fuel
+		return aim_size_map(edit rows:,node:,dims:,clear:)
+
+	fn has(node: u32) -> bool:
+		facets fuel
+		let at=aim_find(rows:,node:)
+		if at>=rows.len: return false
+		let row=rows.at(at)
+		return row.node==node
+
+	fn get(node: u32) -> u64:
+		facets fuel
+		let at=aim_find(rows:,node:)
+		if at>=rows.len: return 0
+		let row=rows.at(at)
+		if row.node!=node: return 0
+		return row.dims

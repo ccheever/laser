@@ -27,7 +27,7 @@ for g in groups:
         if source.suffix=='.lsrk': cat='replay'
         if source.suffix=='.rs':
             cat='Rust oracle'
-            if 'adapter' in source.parts or source.stem in ['adapter','legacy_adapter','solve','project','pack','ranges','tree']:
+            if source.stem.endswith('_adapter') or 'adapter' in source.parts or source.stem in ['adapter','legacy_adapter','solve','project','pack','ranges','tree']:
                 cat='Rust bridge'
         counts[cat]+=len(source.read_bytes().splitlines())
     rows.append(f"| {name} | {counts['Rust bridge']:,} | {counts['Rust oracle']:,} | {counts['replay']:,} | {counts['scripts']:,} |")

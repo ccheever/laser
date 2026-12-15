@@ -1,0 +1,13 @@
+from "escape.lsrk" import cli_decode_grant
+
+fn cli_verify_escape(src: Slice[u8], ts: bool, want: i64, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if src.len>0:
+		if cli_decode_grant(text: src, ts:, edit dst: dst.as_mut_slice().take_mut(src.len-1))!=-1: return false
+	let n=cli_decode_grant(text: src, ts:, edit dst: dst.as_mut_slice().take_mut(src.len))
+	return n==want and (want<0 or dst.as_slice().eq_at(0,data))
+
+pub fn test_cli_bad_utf8() -> bool:
+	facets no_gc, fuel
+	return cli_verify_escape(src: b"\xff", ts: false, want: -2, data: b"")

@@ -1,0 +1,103 @@
+// A page frame holds its level, entry count, absolute request or
+// removal range, insertion range and a local grouping or edit cursor.
+// The eight reply words contain operation, depth, child, the two
+// absolute ranges and expected level. No borrowed key crosses a step.
+// 1 read root, 2 read child, 3 finish page, 4 merge a leaf, 5 reject
+// a level, 6..9 search, 10 visit, 11 test a subtree, 12 keep, 13
+// fetch the successor fence and current removal and insertion keys.
+fn sw_tree_send(edit s: Slice[u32], op: u32) -> u32:
+	s[0]=op
+	return op
+
+fn sw_tree_enter(edit s: Slice[u32], edit stack: Slice[u32], level, entries: u32) -> bool:
+	facets no_gc, fuel
+	if s[1]>=33 or not sw_table_level(level:, expected: s[7]): return false
+	let p=13*s[1]
+	stack[p]=level
+	stack[p+1]=entries
+	for i in 0..<4: stack[p+2+i]=s[3+i]
+	for i in 0..<7: stack[p+6+i]=0
+	s[1]+=1
+	return true
+
+fn sw_tree_route(edit s: Slice[u32], edit f: Slice[u32], result: u32) -> u32:
+	facets no_gc, fuel
+	let inner=f[0]!=0
+	let entries=f[1]
+	let base=f[2]
+	let limit=f[3]
+	let keys=limit-base
+	let op=sw_tree_group(edit c: f.tail_mut(6).take_mut(5), inner:, entries:, keys:, result:)
+	if op==0:
+		s[1]-=1
+		return 3
+	if op>5: return SW_NONE
+	s[2]=f[8]
+	if op==5:
+		s[3]=base+f[9]
+		s[4]=base+f[10]
+		if not inner: return 10
+		s[7]=f[0]-1
+		return 2
+	s[3]=base+f[7]
+	s[4]=limit
+	return 5+op
+
+fn sw_tree_rewrite(edit s: Slice[u32], edit f: Slice[u32], fence, drop_key, insert: Slice[u8], reaches, whole: bool) -> u32:
+	facets no_gc, fuel
+	if f[0]==0:
+		for i in 0..<4: s[3+i]=f[2+i]
+		s[1]-=1
+		return 4
+	let below=f[0]-1
+	if s[0]==13 or s[0]==11:
+		let children=f[1]
+		let removed=f[3]-f[2]
+		let added=f[5]-f[4]
+		let op=sw_tree_edit(edit c: f.tail_mut(6), children:, removed:, added:, fence:, drop_key:, insert:, reaches:, whole:)
+		if op==0:
+			s[1]-=1
+			return 3
+		if op==2:
+			s[2]=f[6]
+			s[7]=below
+			return 11
+		if op==3 or op==4:
+			s[2]=f[12]
+			if op==3: return 12
+			s[3]=f[2]+f[9]
+			s[4]=f[2]+f[7]
+			s[5]=f[4]+f[10]
+			s[6]=f[4]+f[8]
+			s[7]=below
+			return 2
+		if op!=1: return SW_NONE
+	s[2]=f[6]
+	s[3]=f[2]+f[7]
+	s[4]=f[3]
+	s[5]=f[4]+f[8]
+	s[6]=f[5]
+	return 13
+
+@export_abi
+pub fn sw_tree_frames(edit s: Slice[u32], edit stack: Slice[u32], writing: bool, count, added, expected, level, entries, result: u32, fence, drop_key, insert: Slice[u8], reaches, whole: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=8 or stack.len!=429 or s[1]>33: return SW_NONE
+	if s[0]==0:
+		s[1]=0
+		s[3]=0
+		s[4]=count
+		s[5]=0
+		s[6]=added
+		s[7]=expected
+		return sw_tree_send(edit s:, op: 1)
+	if s[0]==1 or s[0]==2:
+		if not sw_tree_enter(edit s:, edit stack:, level:, entries:): return sw_tree_send(edit s:, op: 5)
+	if s[1]==0: return 0
+	let p=13*(s[1]-1)
+	var next: u32=0
+	if writing:
+		next=sw_tree_rewrite(edit s:, edit f: stack.tail_mut(p).take_mut(13), fence:, drop_key:, insert:, reaches:, whole:)
+	else:
+		next=sw_tree_route(edit s:, edit f: stack.tail_mut(p).take_mut(13), result:)
+	return sw_tree_send(edit s:, op: next)

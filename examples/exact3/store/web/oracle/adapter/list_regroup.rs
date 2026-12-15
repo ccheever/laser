@@ -7,7 +7,9 @@ for (i,p) in old.iter().enumerate(){
     let start=c[1] as usize;
     let pool=c[0] as usize;
     let end=crate::k::sw_list_span(&keys,c[1],below.is_some(),below.unwrap_or(0)).unwrap();
-    let same=p.items==items[start..end as usize];
+    let left=p.items.iter().map(identity).collect::<Vec<_>>();
+    let right=items[start..end as usize].iter().map(identity).collect::<Vec<_>>();
+    let same=crate::k::sw_list_same(left.as_flattened(),right.as_flattened()).unwrap();
     let mut op=crate::k::sw_list_regroup(&mut c,level,end,same,false,false,false).unwrap();
     if op==1{
         op=crate::k::sw_list_regroup(&mut c,level,end,same,true,moving(p.at.file),false).unwrap();

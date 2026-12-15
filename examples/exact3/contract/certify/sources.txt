@@ -1,6 +1,7 @@
-vendor/base/002/text
-vendor/base/002/number
-vendor/base/002/digest
+vendor/base/006/text
+vendor/base/006/fields
+vendor/base/006/number
+vendor/base/006/digest
 vendor/certify-validator/types
 vendor/certify-validator/json
 vendor/certify-validator/writer

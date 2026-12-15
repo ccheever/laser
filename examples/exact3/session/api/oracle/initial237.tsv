@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+record.lsrk	65	1	sa_is(s:, pos: obj, word: b"accepted")	false	refused	11	if sa_is(s:, pos: obj, word: b"accepted"):
+record.lsrk	122	1	<	<=	timeout	200	while p<s.len:
+record.lsrk	244	1	sa_is(s:, pos: k, word: b"absent")	false	refused	12	if sa_is(s:, pos: k, word: b"absent"):
+record.lsrk	286	1	kind>6	false	SURVIVED	11	if kind>6: return -2
+wire.lsrk	38	1	v.child==s.len	false	refused	10	if v.child==s.len:
+wire.lsrk	113	1	or	and	refused	12	if kind==1 or kind==9:
+wire.lsrk	122	1	false	true	refused	11	if base_integer(s: s.tail(p).take(end-p), is_signed: false, edit dst: value.as_mut_slice())!=0: return -2
+wire.lsrk	123	1	>	>=	refused	11	if kind==104 and value[0]>65535: return -2
+wire.lsrk	57	1	and	or	refused	10	let unit_tag=tagged and s[p]==34
+wire.lsrk	156	1	kind<10 or kind>79	false	SURVIVED	11	if kind<10 or kind>79: return -2
+wire.lsrk	229	1	>=	>	SURVIVED	11	if p>=s.len or s[p]!=91: return 2
+wire.lsrk	236	1	!=	==	refused	12	if sa_first(s:, p:)!=v.cursor:

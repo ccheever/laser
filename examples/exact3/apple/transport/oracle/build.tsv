@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+build.lsrk	12	1	pattern[i]==64	false	refused	0	if pattern[i]==64:
+build.lsrk	17	1	n<as_u64(dst.len)	true	refused	0	if n<as_u64(dst.len): dst[as_u32(n)]=pattern[i]
+build.lsrk	17	1	n<as_u64(dst.len)	false	refused	0	if n<as_u64(dst.len): dst[as_u32(n)]=pattern[i]
+build.lsrk	39	1	not	(removed)	refused	0	if not ok: return 10
+build.lsrk	39	1	not ok	true	refused	1	if not ok: return 10
+build.lsrk	47	1	state==5 and selected	false	refused	0	if state==5 and selected: return 6
+build.lsrk	48	1	==	!=	refused	0	if state==5 or state==6: return 7
+build.lsrk	49	1	==	!=	refused	0	if state==7: return 8
+build.lsrk	49	1	state==7	true	refused	0	if state==7: return 8
+build.lsrk	57	1	==	!=	refused	0	if i==12: return 101
+build.lsrk	59	1	i==16	true	refused	0	if i==16:
+build.lsrk	62	1	i==18	false	refused	0	if i==18: return 105
+build.lsrk	62	1	==	!=	refused	0	if i==18: return 105
+build.lsrk	64	1	==	!=	refused	0	if i==22 or i==23:
+build.lsrk	64	1	==	!=	refused	0	if i==22 or i==23:
+build.lsrk	66	1	==	!=	refused	0	if i==24 and not selected: return 99
+build.lsrk	66	1	and	or	refused	0	if i==24 and not selected: return 99
+build.lsrk	75	1	==	!=	refused	0	if id==3: return at_expand(pattern: b"-swift-version",prefix: b"",start: 0,edit dst:)
+build.lsrk	75	1	id==3	true	refused	0	if id==3: return at_expand(pattern: b"-swift-version",prefix: b"",start: 0,edit dst:)
+build.lsrk	79	1	==	!=	refused	0	if id==7: return at_expand(pattern: b"-static",prefix: b"",start: 0,edit dst:)
+build.lsrk	80	1	id==8	false	refused	0	if id==8: return at_expand(pattern: b"-emit-module",prefix: b"",start: 0,edit dst:)
+build.lsrk	80	1	==	!=	refused	0	if id==8: return at_expand(pattern: b"-emit-module",prefix: b"",start: 0,edit dst:)
+build.lsrk	80	1	id==8	true	refused	0	if id==8: return at_expand(pattern: b"-emit-module",prefix: b"",start: 0,edit dst:)
+build.lsrk	83	1	==	!=	refused	1	if id==11: return at_expand(pattern: b"-sdk",prefix: b"",start: 0,edit dst:)
+build.lsrk	84	1	==	!=	refused	0	if id==13: return at_expand(pattern: b"-target",prefix: b"",start: 0,edit dst:)
+build.lsrk	84	1	id==13	false	refused	0	if id==13: return at_expand(pattern: b"-target",prefix: b"",start: 0,edit dst:)
+build.lsrk	85	1	==	!=	refused	0	if id==15: return at_expand(pattern: b"-import-objc-header",prefix: b"",start: 0,edit dst:)
+build.lsrk	88	1	==	!=	refused	0	if id==20: return at_expand(pattern: b"apple/include",prefix: b"",start: 0,edit dst:)
+build.lsrk	89	1	id==22	true	refused	0	if id==22: return at_expand(pattern: b"-D",prefix: b"",start: 0,edit dst:)
+build.lsrk	90	1	id==23	false	refused	0	if id==23: return at_expand(pattern: b"DEVELOPMENT",prefix: b"",start: 0,edit dst:)
+build.lsrk	91	1	id==24	true	refused	0	if id==24: return at_expand(pattern: b"CarrierSelection.swift",prefix: b"",start: 0,edit dst:)
+build.lsrk	93	1	id==26	true	refused	0	if id==26: return at_expand(pattern: b"-emit-module-path",prefix: b"",start: 0,edit dst:)
+build.lsrk	93	1	==	!=	refused	0	if id==26: return at_expand(pattern: b"-emit-module-path",prefix: b"",start: 0,edit dst:)
+build.lsrk	94	1	==	!=	refused	1	if id==27: return at_expand(pattern: b"ExactTransport.swiftmodule",prefix: b"",start: 0,edit dst:)
+build.lsrk	95	1	==	!=	refused	0	if id==28: return at_expand(pattern: b"-o",prefix: b"",start: 0,edit dst:)
+build.lsrk	96	1	id==29	false	refused	0	if id==29: return at_expand(pattern: b"libExactTransport.a",prefix: b"",start: 0,edit dst:)
+build.lsrk	97	1	id==30	true	refused	0	if id==30: return at_expand(pattern: b"Carrier.h",prefix: b"",start: 0,edit dst:)
+build.lsrk	101	1	id==34	true	refused	0	if id==34: return at_expand(pattern: b"notes",prefix: b"",start: 0,edit dst:)
+build.lsrk	101	1	id==34	false	refused	0	if id==34: return at_expand(pattern: b"notes",prefix: b"",start: 0,edit dst:)
+build.lsrk	108	1	index==0	false	refused	0	if index==0: return 33

@@ -1,6 +1,6 @@
 {
   "group": "delivery",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "entry": "./check.sh",
   "host": {
@@ -12,7 +12,7 @@
     "bun": "1.4.5",
     "node": "v26.9.0"
   },
-  "join_sha256": "ef108d8c61753ab92749e02ba4588a504970f4d9371446bc328aa2f20713c3a7",
+  "join_sha256": "6a369e7409fe3b9c48a23c16e15c1629fedc943535d550d5118ee23b3ebfb606",
   "base": {
     "evidence": "../evidence.json",
     "rows": [
@@ -32,18 +32,18 @@
         "laser verify tests.lsrk --lean --target=native64 --json"
       ],
       "native64": {
-        "approved": 498,
-        "total": 831,
+        "approved": 509,
+        "total": 842,
         "residual": 333
       },
       "wasm32": {
-        "approved": 498,
-        "total": 831,
+        "approved": 509,
+        "total": 842,
         "residual": 333
       },
       "tests": {
-        "approved": 739,
-        "total": 1133,
+        "approved": 769,
+        "total": 1163,
         "residual": 394
       }
     },
@@ -59,6 +59,7 @@
         "bash oracle/fixtures.sh $out stock",
         "python3 oracle/folds.py",
         "bash oracle/wasm.sh",
+        "bash delivery/oracle/fault.sh garden-wasm",
         "python3 oracle/mutate.py"
       ],
       "generated_native": {
@@ -91,6 +92,14 @@
           "name_words": {
             "accepted": 66196,
             "refused": 933804
+          },
+          "message_read": {
+            "accepted": 572176,
+            "refused": 427824
+          },
+          "cue_read": {
+            "accepted": 572176,
+            "refused": 427824
           }
         }
       },
@@ -109,8 +118,9 @@
       ],
       "base_tests": 24,
       "base_wasm": 19,
+      "with_garden_wasm": 24,
       "edges_sha256": "184999c096de84014cfac8f9926462d5eb6cbf2d3677f5dfcfbaba33290957e5",
-      "replay_tests": 59,
+      "replay_tests": 60,
       "vectors_sha256": "978e502b598ec6374eae9655639265183498a214b6e5f5d4a3f518347f47c580",
       "mixed_samples_sha256": "dbf62dddbb651db05884c813e3d2b2c37ff6690a6e6bcb1a080ac58ca0dfed5f",
       "fixture_tests": {
@@ -124,15 +134,16 @@
       },
       "fold_sha256": "c622744fdd9cc169c67fd6380ac64c74a206867e1cb2e529a134fecaf656f88f",
       "wasm": {
-        "tests": 59,
+        "tests": 60,
         "folds": 129318
       },
-      "mutations_rejected": 58,
+      "mutations_rejected": 63,
       "mutations_survived": 0
     },
     "3": {
       "commands": [
         "bash oracle/adapter/test.sh $out",
+        "bash oracle/adapter/directions.sh $out",
         "cargo build --offline --locked -p exact-game-data",
         "RUSTC_BOOTSTRAP=gc_names rustc --edition 2021 --crate-name gc_names --crate-type rlib oracle/adapter/names.rs (adapter only)",
         "cargo test --offline --locked -p exact-game-core",
@@ -142,19 +153,62 @@
         "python3 oracle/adapter/skip.py $out $probe",
         "diff -qr stock-trace integrated-trace"
       ],
-      "public_comparisons": 41,
+      "public_comparisons": 131,
       "skipped_calls_rejected": [
         "gc_entity_words",
         "gc_roll_key_words_u64",
         "gc_name_words",
         "gc_clock_draw",
         "gc_lz_candidate",
-        "gc_delivery_loan",
-        "gc_section_append",
+        "gc_delivery_loan:compress",
+        "gc_delivery_loan:decompress",
+        "gc_delivery_loan:retry",
+        "gc_section_append:compress",
+        "gc_section_append:decompress",
         "gc_cue_kind_named",
         "gc_delivery_start_tick",
-        "gc_message_value",
-        "gc_cue_value",
+        "gc_message_read:bool",
+        "gc_message_read:u8",
+        "gc_message_read:u16",
+        "gc_message_read:u32",
+        "gc_message_read:u64",
+        "gc_message_read:i8",
+        "gc_message_read:i16",
+        "gc_message_read:i32",
+        "gc_message_read:i64",
+        "gc_message_read:f32",
+        "gc_message_read:f64",
+        "gc_message_read:take",
+        "gc_message_read:length",
+        "gc_message_read:count",
+        "gc_message_read:bytes",
+        "gc_message_read:text",
+        "gc_message_read:section",
+        "gc_message_read:finish",
+        "gc_message_read:seq",
+        "gc_message_read:str",
+        "gc_message_read:progress",
+        "gc_cue_read:bool",
+        "gc_cue_read:u8",
+        "gc_cue_read:u16",
+        "gc_cue_read:u32",
+        "gc_cue_read:u64",
+        "gc_cue_read:i8",
+        "gc_cue_read:i16",
+        "gc_cue_read:i32",
+        "gc_cue_read:i64",
+        "gc_cue_read:f32",
+        "gc_cue_read:f64",
+        "gc_cue_read:take",
+        "gc_cue_read:length",
+        "gc_cue_read:count",
+        "gc_cue_read:bytes",
+        "gc_cue_read:text",
+        "gc_cue_read:section",
+        "gc_cue_read:finish",
+        "gc_cue_read:seq",
+        "gc_cue_read:str",
+        "gc_cue_read:progress",
         "gc_outbox_new",
         "gc_outbox_snapshot",
         "gc_outbox_message",
@@ -164,11 +218,20 @@
         "gc_outbox_discard",
         "gc_delivery_list",
         "gc_outbox_equal",
-        "gc_delivery_open",
+        "gc_delivery_open:message",
+        "gc_delivery_open:cue",
         "gc_outbox_open",
         "gc_delivery_plan",
-        "gc_delivery_row"
+        "gc_delivery_row:message",
+        "gc_delivery_row:cue"
       ],
+      "one_sided_rust_controls": {
+        "gc_delivery_loan:compress": "compress",
+        "gc_delivery_loan:decompress": "decompress",
+        "gc_delivery_loan:retry": "decompress",
+        "gc_section_append:compress": "compress",
+        "gc_section_append:decompress": "decompress"
+      },
       "files": [
         "game/core/src/chance.rs",
         "game/core/src/save/lz.rs",

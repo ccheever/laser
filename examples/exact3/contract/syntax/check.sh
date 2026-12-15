@@ -19,6 +19,7 @@ if [[ ${1:-} != build ]]; then
         printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN to the reference commit}" > exact3-pin
     fi
 fi
+python3 -B "$src/../../base/refresh.py" "$src/vendor/base" | tee base.log
 python3 "$src/oracle/join.py" "$here"
 "$LASER" verify joined.lsrk --lean --target=native64 > joined.verify.log || { tail -30 joined.verify.log; exit 1; }
 grep "LEAN " joined.verify.log
@@ -61,7 +62,7 @@ if [[ $# == 0 ]]; then
         # across them if they share a target directory.
         (
             export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
-            mkdir -p "$CARGO_TARGET_DIR" && cd "$here/sources/$group" && exec bash ./check.sh
+            mkdir -p "$CARGO_TARGET_DIR" && cd "$here/workspace/contract/syntax/$group" && exec bash ./check.sh
         ) </dev/null > "$here/$group.log" 2>&1
         status=$?
         set -e

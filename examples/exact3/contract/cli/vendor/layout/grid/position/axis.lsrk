@@ -1,0 +1,42 @@
+// Each logical axis is ten words. Missing insets and margins use
+// the first integer beyond LayoutUnit::MAX so every i32 is legal.
+const GD_POS_AUTO: i64=2147483648
+
+fn gd_pos_value(word: i64) -> i32:
+	if word==GD_POS_AUTO: return 0
+	return as_i32(word)
+
+fn gd_position_room(a: Slice[i64],p: u32) -> i32:
+	facets fuel
+	var room=as_i32(a[p])
+	for i in 2..<6: room=lu_sub(a: room,b: gd_pos_value(a[p+i]))
+	return room
+
+fn gd_position_end(align: u32) -> bool:
+	return align==LA_ALIGN_SELF_END or align==LA_ALIGN_SELF_FLEX_END or align==LA_ALIGN_SELF_LAST_BASELINE
+
+fn gd_position_adjust(a: Slice[i64],p,axis: u32,extent: i32) -> i32:
+	facets fuel
+	let free=lu_sub(a: gd_position_room(a:,p:),b: extent)
+	if a[p+4]==GD_POS_AUTO:
+		if a[p+5]!=GD_POS_AUTO: return free
+		if axis==1 or free>=0: return free/2
+		return 0
+	if a[p+5]==GD_POS_AUTO or (a[p+9]!=0 and free<0): return 0
+	let align=as_u32(a[p+8])
+	if gd_position_end(align): return free
+	if align==LA_ALIGN_SELF_CENTER: return free/2
+	return 0
+
+fn gd_position_shift(a: Slice[i64],p,axis: u32,extent: i32) -> i32:
+	facets fuel
+	let origin=as_i32(a[p+1])
+	if a[p+2]!=GD_POS_AUTO:
+		let lo=lu_add(a: origin,b: as_i32(a[p+2]))
+		let start=lu_add(a: lo,b: gd_pos_value(a[p+4]))
+		if a[p+3]==GD_POS_AUTO: return start
+		return lu_add(a: start,b: gd_position_adjust(a:,p:,axis:,extent:))
+	if a[p+3]==GD_POS_AUTO: return as_i32(a[p+6])
+	let end=lu_add(a: origin,b: as_i32(a[p]))
+	let high=lu_sub(a: end,b: as_i32(a[p+3]))
+	return lu_sub(a: lu_sub(a: high,b: extent),b: gd_pos_value(a[p+5]))

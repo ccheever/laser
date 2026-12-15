@@ -20,13 +20,13 @@ including every tagged union across groups. Its SHA-256 is
 `39321ca65f332809e260b9490e25610f7914e8adb316e49e75c6449ccec360c5`.
 Only the lead changes this contract. No functions in this file. Stage it
 unchanged beside the consumer in scratch. Use direct named imports at
-both ends of a native call that shares a flat public record on 2f0700f0.
+both ends of a native call that shares a flat public record on 9d7587d8.
 Every field is a fixed-width integer. Keep checked constructors, private
 state and specialized scratch inside the implementing group. Use dt_ for
 functions, Dt for types, DT_ for constants and test_dt_ for tests.
 Use the group name after the prefix for private helpers.
 
-### Build recipe on 2f0700f0
+### Build recipe on 9d7587d8
 
 All 42 layouts qualify. The 194 fields survive both parameter and return
 across a sibling module, including the high bits. Run
@@ -109,7 +109,7 @@ loans unless the operation explicitly takes a hold.
 | compare | 1,702 | dt_compile, dt_prepare, dt_check and dt_expectations_on own complete plan and pair leases, corpus sidecars, first differing line and batch order. dt_shrink_divergence and dt_shrink_runner retain the best candidate and release rejected ones. dt_gate_run owns digest and recording. Drop batches after result transfer. |
 | validation | 1,221 | dt_lowering_run and dt_expansion_check consume case IDs and batch size, own emission tables, report counts, projections and reproductions. Preserve case order and drop comparison loans after copying outcomes. |
 | verification | 1,665 | dt_walk_generate(plan, prefix, seed, steps), dt_verify_run(file, options), dt_receipt_print own adaptive input counts, locations, evidence, candidates and receipt denominators. Release walks after confirmation and all holds after receipt publication. |
-| commands | 959 | dt_quick_run(args) selects paths and seeds. dt_main(args) owns parsed options, job queue, output ordering, reproduction requests and exit status. End the session after cleanup and output. |
+| commands | 959 | dt_quick_run(args) selects paths and seeds. dt_main(args) owns parsed options, job queue, output ordering, reproduction requests and exit status. End the session after cleanup and output. Start with argv dispatch and watched paths, using captured command results until validation and verification land. |
 
 The compare writer owns lib.rs, including wiring the shared classifier,
 and credits that file only once. Use lifted functions for seed_of, compile

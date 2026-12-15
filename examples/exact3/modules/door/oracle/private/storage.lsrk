@@ -1,0 +1,43 @@
+@export_abi
+pub fn test_collection_limits() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[DoorRow]=arena_new(0)
+	var events: Arena[DoorRow]=arena_new(72)
+	var done: Arena[DoorId]=arena_new(8)
+	var packets: Arena[DoorChar]=arena_new(0)
+	var kept: Arena[DoorChar]=arena_new(2)
+	let blank=door_put(edit r: rows,v: door_row(t: 0,a: 0,b: 0))
+	let marker=door_put(edit r: rows,v: door_row(t: 131,a: 0,b: 0))
+	let first=door_put(edit r: rows,v: door_row(t: 96,a: 1,b: 0))
+	let second=door_put(edit r: rows,v: door_row(t: 96,a: 2,b: 0))
+	if door_collect(edit rows:,edit loans: packets,edit events:,edit done:,snapshots: false): return false
+	if events.len!=1: return false
+	rows[first].t=114
+	rows[second].t=114
+	if door_collect(edit rows:,edit loans: packets,edit events:,edit done:,snapshots: false): return false
+	if done.len!=1: return false
+	let id=door_save(edit text: packets,data: b"word")
+	rows[first]=door_row(t: 127,a: id,b: 0)
+	if door_repack_into(edit rows:,edit blob: packets,edit kept:): return false
+	if door_replace(edit dst: kept,src: packets): return false
+	kept.clear()
+	rows[first]=door_row(t: 73,a: 0,b: 0)
+	rows[first].c=5
+	rows[first].d=4294967296
+	rows[second]=door_row(t: 92,a: 1,b: 0)
+	rows[second].c=2
+	if door_collect_into(edit rows:,edit loans: packets,edit events:,edit done:,snapshots: false,edit kept:): return false
+	kept.clear()
+	rows[first].b=4294967296
+	rows[first].c=0
+	if door_collect_into(edit rows:,edit loans: packets,edit events:,edit done:,snapshots: false,edit kept:): return false
+	// A detached child cannot contribute to the first root's new index.
+	// An absent staged value must not inherit data from response slot 0.
+	rows[blank].g=19
+	rows[marker]=door_row(t: 73,a: 99,b: 0)
+	rows[first]=door_row(t: 73,a: 0,b: 0)
+	rows[second]=door_row(t: 47,a: 1,b: 2)
+	rows[second].c=2
+	if not door_mark_snapshots(edit rows:): return false
+	let frozen=rows.at(second)
+	return frozen.c==1 and frozen.d==0

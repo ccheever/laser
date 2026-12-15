@@ -15,10 +15,12 @@ fn main() {
             2 => f64::from_bits(seed & 0xffef_ffff_ffff_ffff),
             _ => f64::from_bits(seed >> 12 | ((seed % 130 + 954) << 52)),
         };
+        let x = match i { 0=>f64::NAN, 1=>-f64::NAN, 2=>-0., 3=>f64::INFINITY, 4=>f64::NEG_INFINITY, _=>x };
         let v = x * 64.;
         let expected = libm::round(v);
         let native = v.round();
-        let distance = expected.to_bits().abs_diff(native.to_bits());
+        assert_eq!(native.is_nan(), expected.is_nan());
+        let distance = if expected.is_nan() {0} else {expected.to_bits().abs_diff(native.to_bits())};
         if distance != 0 {
             differences += 1;
             max_ulp = max_ulp.max(distance);

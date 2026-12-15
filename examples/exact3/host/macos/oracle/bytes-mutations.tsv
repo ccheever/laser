@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+bytes.lsrk	5	2	+	-	refused	7	let end=n+as_u64(value.len)
+bytes.lsrk	6	1	end<=as_u64(dst.len)	false	refused	7	if end<=as_u64(dst.len):
+bytes.lsrk	6	1	<=	<	refused	9	if end<=as_u64(dst.len):
+bytes.lsrk	6	1	end<=as_u64(dst.len)	true	refused	9	if end<=as_u64(dst.len):
+bytes.lsrk	8	1	<	<=	refused	1	for i in 0..<value.len:
+bytes.lsrk	9	2	+	-	refused	6	dst[start+i]=value[i]
+bytes.lsrk	16	3	0	1	refused	7	var at: u32=0
+bytes.lsrk	17	1	at<names.len	false	refused	7	while at<names.len:
+bytes.lsrk	17	1	<	<=	SURVIVED	7	while at<names.len:
+bytes.lsrk	18	1	<	<=	refused	11	if names.len-at<4: return false
+bytes.lsrk	18	1	names.len-at<4	false	refused	9	if names.len-at<4: return false
+bytes.lsrk	18	1	false	true	refused	9	if names.len-at<4: return false
+bytes.lsrk	18	1	names.len-at<4	true	refused	7	if names.len-at<4: return false
+bytes.lsrk	18	2	-	+	refused	7	if names.len-at<4: return false
+bytes.lsrk	18	3	4	5	refused	7	if names.len-at<4: return false
+bytes.lsrk	18	3	4	3	refused	7	if names.len-at<4: return false
+bytes.lsrk	20	3	4	5	refused	8	at+=4
+bytes.lsrk	20	3	4	3	refused	7	at+=4
+bytes.lsrk	21	1	>	>=	refused	9	if size>names.len-at: return false
+bytes.lsrk	21	1	false	true	refused	8	if size>names.len-at: return false
+bytes.lsrk	21	1	size>names.len-at	true	refused	7	if size>names.len-at: return false
+bytes.lsrk	21	1	size>names.len-at	false	refused	7	if size>names.len-at: return false
+bytes.lsrk	21	2	-	+	refused	8	if size>names.len-at: return false
+bytes.lsrk	22	1	size==value.len and names.eq_at(at,value)	false	refused	8	if size==value.len and names.eq_at(at,value): return true
+bytes.lsrk	22	1	size==value.len and names.eq_at(at,value)	true	refused	9	if size==value.len and names.eq_at(at,value): return true
+bytes.lsrk	22	1	==	!=	refused	8	if size==value.len and names.eq_at(at,value): return true
+bytes.lsrk	22	1	and	or	refused	9	if size==value.len and names.eq_at(at,value): return true
+bytes.lsrk	22	1	true	false	refused	7	if size==value.len and names.eq_at(at,value): return true
+bytes.lsrk	24	1	false	true	refused	8	return false
+bytes.lsrk	28	1	n>=as_u64(size)	false	refused	8	if n>=as_u64(size): return size
+bytes.lsrk	28	1	n>=as_u64(size)	true	refused	9	if n>=as_u64(size): return size
+bytes.lsrk	28	1	>=	>	SURVIVED	7	if n>=as_u64(size): return size
