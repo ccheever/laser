@@ -246,3 +246,13 @@ The portable state machine publishes the size only on successful
 encoding. An undersized destination can be grown and retried with
 the same index. This tests byte order and caller-owned storage. Browser rendering
 and GPU performance are outside the measurement.
+
+## Point and spot timing
+
+The 141 independent inputs are prepacked once for both sides. The
+benchmark repeats that stream 1,024 times. Each pass checks all three
+output words after timing. A separate typed Rust path returns f32s.
+The median of the paired K changes was +92.7%, with considerable
+machine load and a wide spread. The medians of the two Rust output
+word runs differed by 1.632 ms. The observed 16 KiB peak RSS difference
+is a process reading. It does not isolate the lamp owner.

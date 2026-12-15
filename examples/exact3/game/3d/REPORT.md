@@ -176,6 +176,19 @@ revision and slice frames. With explicit stream retry and the seed
 setter, both targets verified with 989 approved and 605 residual sites.
 The separate binding probe rejected all 108 early returns.
 
+The local-light benchmark repeated the 141 illuminance cases 1,024
+times per sample. The median output-word time was 1.211 ms in Rust
+and 4.364 ms in K. Peak RSS was 2,113,536 and 2,129,920 bytes
+respectively. The paired median change was +92.7%. The machine was
+busy and the middle half ranged from +42.4% to +238.0%. See
+clusters/oracle/bench.json for all 11 pairs.
+
+The repository gate later reported `spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` The four separate checks passed.
+All seven budget categories and 22 cap tests passed. Issue format
+passed and the reference checker found 1,707 links in 32,214 files
+across 271 documents with zero errors and zero unchecked references.
+
 ## Remaining work
 
 Ten ready groups remain open. The lead is verifying local lights

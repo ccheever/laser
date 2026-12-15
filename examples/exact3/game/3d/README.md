@@ -122,6 +122,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh integrate` | Run just the build and disposable integration |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
+| `./clusters/check.sh bench` | Measure the pinned 141 point and spot cases repeated 1,024 times |
 | `./sun/check.sh` | Run the standalone directional shader, registration and camera differential |
 | `./sun/check.sh bench` | Measure shifted perspective fitting at three cascades |
 
@@ -156,8 +157,8 @@ The default gate runs a separate compiler invocation per mutation.
 
 The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
-The root, sun and cluster oracles outside the adapters contain 3,379
-Rust, 1,141 Python, 1,050 K and 14 JavaScript lines. The adapters contain
+The root, sun and cluster oracles outside the adapters contain 3,498
+Rust, 1,143 Python, 1,050 K and 14 JavaScript lines. The adapters contain
 1,787 Rust and 498 Python lines including templates and observers.
 The three shell drivers have 31 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded

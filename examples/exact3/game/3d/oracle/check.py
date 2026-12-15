@@ -228,6 +228,8 @@ if mode=='bench':
     from bench import measure
     if focus=='sun':
         measure(run,work,driver.base,src,harvest(),'three high-quality shifted cascades')
+    elif focus=='clusters':
+        measure(run,work,driver.base,src,harvest(),'144384 point and spot illuminance samples')
     else:
         measure(run,work,oracle,src)
     sys.exit()
