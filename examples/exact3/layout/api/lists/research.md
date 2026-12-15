@@ -140,3 +140,23 @@ publication. The interner checks whether the entire header and payload
 could ever fit a u32-indexed buffer before asking the caller to grow it.
 The largest admissible payload has 4,294,967,092 words. A scalar test
 checks both sides of this limit. No allocation that large was attempted.
+
+## Independent fault seeds
+
+Each of the four implementation files was sampled with kmutate's default
+40 edits and seed 1. A copied group used the lead's original definitions
+and ran the committed vectors through the native executable. These
+samples are separate from the hand-selected three-arm faults in the gate.
+The first pass accepted 12 allocator, six space, 11 lane and seven child
+edits. A later sample exposed additional gaps after validation changed.
+The new cases check exact hole reuse, copy refusal and retry, dropping
+shared lanes, malformed snapshot spans, high rectangle words, short
+interner loans, token hash tails, edge credit and reader lifetimes.
+
+The [per-edit results](oracle/kmutate.tsv) show 154 refusals out of
+160, with no timeouts reported by kmutate. A native loop that consumes
+the CPU limit also causes the check command to fail. Six equivalent
+changes survived, five in store and one in child_list. The
+[explanations](mutation-survivors.tsv) also cover two equivalent
+space edits from earlier samples. These tests sample the fault space.
+They do not prove exhaustive coverage of all operators.

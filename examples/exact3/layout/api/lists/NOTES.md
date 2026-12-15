@@ -1,5 +1,11 @@
 ## For the lead
 
+The build at d45a2a5d3 stopped in the lead's coverage_summary before
+joining K. The first difference is layout/api/src/calculation.rs with
+558 in lengths/coverage.csv and 559 in oracle/scope.tsv. Please align
+that group with the inventory. Lists uses 886, 224 and 587 in the
+same order as oracle/scope.tsv.
+
 No shared declaration changes requested. Join in SOURCES order. The group
 uses the shared unit copy and core hints. Give each domain a distinct
 zero-filled, growable u64 slice. Preserve its prefix and extend with zeroes
