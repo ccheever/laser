@@ -1,0 +1,50 @@
+from "read.lsrk" import cli_workspace_read, cli_policy_limits
+
+fn cli_read_trace(mode: u32, raw: Slice[u8], terminal: i32, expected, rel, trace: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 7]=fixed_new()
+	var relative: FixedArray[u8, 80]=fixed_new()
+	var output: FixedArray[u8, 80]=fixed_new()
+	var at: u32=0
+	var status: u32=0
+	while at<=trace.len:
+		let code=cli_workspace_read(mode:, status:, active: false, pinned: false, root: b"/w", supplied: b"", raw:, canon: b"", reply: b"hello", file_limit: 16384, total_limit: 262144, used: 0, requested: 5, edit state: state.as_mut_slice(), edit relative: relative.as_mut_slice(), edit output: output.as_mut_slice())
+		if code<0 or as_u64(code)!=state[0]: return false
+		if code>=10:
+			if code!=terminal or at!=trace.len: return false
+			if code==11: return true
+			if state[2]!=as_u64(expected.len) or not output.as_slice().eq_at(0,expected): return false
+			if code==10 and (state[5]!=as_u64(rel.len) or not relative.as_slice().eq_at(0,rel)): return false
+			return true
+		if trace.len-at<4 or code!=as_i32(trace[at]): return false
+		status=as_u32(trace[at+1])
+		if code==7 and state[3]!=as_u64(trace[at+2]): return false
+		let n=as_u32(trace[at+3])
+		at+=4
+		if n>trace.len-at or state[2]!=as_u64(n): return false
+		if not output.as_slice().eq_at(0,trace.tail(at).take(n)): return false
+		at+=n
+	return false
+
+fn cli_charge(mode, status: u32, phase: u64, active, pinned: bool, raw, canon, reply: Slice[u8], remaining: u64, answer: i32, used: u64) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 7]=fixed_new()
+	var relative: FixedArray[u8, 80]=fixed_new()
+	var output: FixedArray[u8, 80]=fixed_new()
+	state[0]=phase
+	state[4]=3
+	let code=cli_workspace_read(mode:, status:, active:, pinned:, root: b"/w", supplied: b"/s", raw:, canon:, reply:, file_limit: 7, total_limit: remaining+3, used: 3, requested: 5, edit state: state.as_mut_slice(), edit relative: relative.as_mut_slice(), edit output: output.as_mut_slice())
+	if code!=answer or state[4]!=used: return false
+	if phase==0 and code==3:
+		if state[3]!=remaining: return false
+		if pinned or not active: return output.as_slice().eq_at(0,b"/s")
+		return output.as_slice().eq_at(0,b"/w")
+	return true
+
+pub fn test_cli_limits() -> bool:
+	facets no_gc
+	if cli_policy_limits(field: 1,file: 7,total: 8)!=7: return false
+	if cli_policy_limits(field: 2,file: 7,total: 8)!=8: return false
+	if cli_policy_limits(field: 3,file: 7,total: 8)!=0: return false
+	if cli_policy_limits(field: 4,file: 0,total: 0)!=16384: return false
+	return cli_policy_limits(field: 5,file: 0,total: 0)==262144

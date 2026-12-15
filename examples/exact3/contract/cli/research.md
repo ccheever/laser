@@ -403,3 +403,27 @@ An SDK test deliberately unsets both checkout variables. Cargo's former
 test target directory sat outside the temporary checkout, so its binary
 correctly failed to find a checkout in both test arms. The test target
 now lives inside the scratch checkout. The tests still run unchanged.
+
+## Paths progress
+
+The Unix SDK machine addresses both real and mocked host completions. A
+nonadvancing delimiter mutant hit 180 s. Bounding the iteration by input
+length and doing the same for the lossy formatter eliminated two timeout
+cases. New vectors cover exact capacities, a forged parent cursor,
+terminal resumption and valid multibyte names before the end of the
+display path. Both root.lsrk and workspace_policy.lsrk refused 40/40
+sampled changes on the rerun. Ordered transcript replay passed 67 SDK and
+133 policy tests. The initial policy replay had 47/133 passing. An eq_at
+call with too few bytes in the message caused a bounds trap. I added
+a remaining-length check. One million generated cases then matched for
+each group of readers. No malformed UTF-8 is passed as a Rust str.
+
+The real Directory comparison initially found an unhandled status 15 in
+the adapter for an outside static-data read. The correction passed 8,404
+comparisons. The first read protocol replay failed test_cli_read_charge_15
+because its inactive-policy case expected the active root. Checking the
+supplied root when there is no policy restored 155/155. The walk replay
+passed 84/84. The synthetic host sweep agreed on a million operations
+per entry, including 952,157 read errors and 417,079 truncated walks.
+These results exercise the CLI policy. The dependency itself still runs
+in Rust in the real host comparison.

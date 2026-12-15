@@ -48,5 +48,15 @@ pub fn test_cli_root_protocol() -> bool:
 	state[0]=2
 	if cli_find_for_executable(ok: false, named: b"./x", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(),edit path: path.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
 	if not dst.as_slice().eq_at(0,b"./x/contract/cli/Cargo.toml"): return false
+	state[0]=1
+	if cli_find_for_executable(ok: true, named: b"/x", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(), edit path: path.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice().take_mut(140))!=3: return false
+	state[0]=7
+	state[1]=0
+	state[4]=1
+	if cli_find_for_executable(ok: false, named: b"", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(), edit path: path.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	state[0]=3
+	state[1]=3
+	if cli_find_for_executable(ok: true, named: b"", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(), edit path: path.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	state[1]=0
 	state[0]=9
 	return cli_find_for_executable(ok: true, named: b"", cwd: b"", manifest: b"", exe: b"", edit state: state.as_mut_slice(),edit path: path.as_mut_slice(),edit dst: dst.as_mut_slice())==-2

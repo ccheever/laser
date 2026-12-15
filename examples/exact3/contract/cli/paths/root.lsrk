@@ -60,7 +60,8 @@ fn cli_absolute(named, cwd: Slice[u8], ok: bool, edit dst: Slice[u8]) -> u32:
 		if not ok: return cli_root_copy(s: named, pos: 0, edit dst:)
 		n=cli_root_copy(s: cwd, pos: 0, edit dst:)
 	var i: u32=0
-	while i<named.len:
+	for turn in 0..<named.len:
+		if i>=named.len: break
 		if named[i]==47:
 			i+=1
 			continue
@@ -77,7 +78,8 @@ fn cli_root_refusal(path: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var n=cli_root_copy(s: b"EXACT_ROOT is ", pos: 0, edit dst:)
 	var i: u32=0
-	while i<path.len:
+	for turn in 0..<path.len:
+		if i>=path.len: break
 		let pair=base_scalar(s: path, at: i)
 		let high=as_u32(pair>>32)
 		if as_u32(pair)==4294967295:

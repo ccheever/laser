@@ -88,6 +88,8 @@ fn fixed() -> Vec<Case> {
         b"/\xff/\xe2\x82",
         b"///./",
         b"/../x/.",
+        b"/\xc3\xa9/x",
+        b"/\xf0\x9f\x99\x82\xffx",
     ] {
         for hit in 0..=1 {
             cases.push(Case {
