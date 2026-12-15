@@ -3,6 +3,14 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("scaled test_ppm","while start<src.len:","while start<=src.len:","ppm 0 "),
+    ("fits_edge","n<=2147483647","n<2147483647","test_lx_frame_extra"),
+    ("intersect_fits rect","not lx_fits_edge(end) or not lx_fits_edge(other)","false","test_lx_frame_extra"),
+    ("rect","not lx_intersect_fits(a: a.x,b: a.w,x: s[4],y: s[6])","false","test_lx_frame_extra"),
+    ("contains_status","if lx_contains(l:,t:,w:,h:,x:,y:):","if true:","test_lx_frame_extra"),
+    ("contains_status","if lx_contains(l:,t:,w:,h:,x:,y:):","if false:","test_lx_frame_extra"),
+    ("picture","if lx_empty(w: r.w,h: r.h): return true","if lx_empty(w: r.w,h: r.h): return false","test_lx_frame_extra"),
+    ("raster","not lx_inner(s:, edit dst: tmp.as_mut_slice())","false","test_lx_frame_extra"),
     ("measure","lines>maximum/LX_LINE/scale","false","test_lx_measure_limits"),
     ("measure","as_u32(result>>32)>maximum/scale","false","test_lx_measure_limits"),
     ("caret face","if not caret:", "if true:","test_lx_paint_boundaries"),

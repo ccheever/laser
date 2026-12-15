@@ -617,3 +617,37 @@ pub fn test_lx_measure_limits() -> bool:
   if lx_wrap_room(2147483647)!=4294967295 or lx_wrap_room(2147483648)!=4294967297: return false
   if lx_edit_room(4294967291)!=4294967295 or lx_edit_room(4294967292)!=4294967296: return false
   return lx_ppm_room(1431655755)==4294967294 and lx_ppm_room(1431655756)==4294967297
+
+pub fn test_lx_frame_extra() -> bool:
+  facets fuel
+  if not lx_fits_edge(2147483647) or lx_fits_edge(2147483648): return false
+  if not lx_fits_edge(-2147483648) or lx_fits_edge(-2147483649): return false
+  if lx_contains_status(l: 1,t: 2,w: 3,h: 4,x: 1,y: 2)!=1: return false
+  if lx_contains_status(l: 1,t: 2,w: 3,h: 4,x: 1,y: 6)!=0: return false
+  var s: FixedArray[i32,33]=fixed_new()
+  var d: FixedArray[i32,4]=fixed_new()
+  s[0]=2147483647
+  s[2]=1
+  s[4]=1
+  s[6]=1
+  if lx_rect(s: s.as_slice(),inset: false,edit dst: d.as_mut_slice()): return false
+  s[0]=2147483646
+  if not lx_rect(s: s.as_slice(),inset: false,edit dst: d.as_mut_slice()): return false
+  s[4]=2147483647
+  if lx_rect(s: s.as_slice(),inset: false,edit dst: d.as_mut_slice()): return false
+  s[0]=0
+  s[2]=0
+  var px: FixedArray[u32,100]=fixed_new()
+  var c: FixedArray[u32,4]=fixed_new()
+  if not lx_picture(edit pixels: px.as_mut_slice(),w: 10,h: 10,s: s.as_slice(),image: c.as_slice(),pw: 2,ph: 2): return false
+  s[2]=10
+  s[3]=10
+  for i in 4..<12:
+    s[i]=5
+  for i in 12..<16:
+    s[i]=1
+  s[18]=10
+  s[19]=10
+  c[3]=0x123456ff
+  if not lx_raster(edit pixels: px.as_mut_slice(),w: 10,h: 10,op: 1,s: s.as_slice(),colours: c.as_slice()): return false
+  return px[11]==0xff123456 and px[13]==0

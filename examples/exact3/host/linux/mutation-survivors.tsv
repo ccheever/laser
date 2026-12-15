@@ -8,3 +8,7 @@ frame.lsrk	337	upper false	upper true	Decimal output never uses alphabetic digit
 frame.lsrk	216	hole.h>0	hole.h>=0	The enclosing branch requires y at or below the top inset and above the bottom inset. A zero-height hole cannot contain such a row for representable geometry. The width alternative is separately seeded.
 paint.lsrk	68	<	<=	A tie invokes the stable sort earlier. It orders signed ranks with original index as tie breaker, so an already ordered prefix has the same identity permutation.
 paint.lsrk	68	i>0 and as_i64(ranks[i])<as_i64(ranks[i-1])	true	Invoking the stable sort for every nonempty input also returns identity on sorted input. The length guard precedes either path. Only the sorting cost changes.
+frame.lsrk	106	alpha==255	false	With alpha 255 the under term vanishes and (channel * 255 + 127) / 255 is exactly channel. Both paths restore an opaque high byte.
+frame.lsrk	110	<	<=	The extra update replaces a nonnegative scale ratio with the same fraction by cross-multiplication. The following integer division sees the same scaled radii.
+frame.lsrk	238	false	true	The enclosing guard already requires 33 input elements. The local destination has exactly 12. lx_inner always succeeds on those loans, so its failure return cannot run.
+frame.lsrk	327	>	>=	No integer square equals 4294967295. Adjacent squares are 4294836225 and 4294967296.

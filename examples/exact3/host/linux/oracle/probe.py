@@ -12,7 +12,7 @@ groups={
     'bdf':('atlas','compile bdf_refusal bdf_edges'),
     'typing':('edit','edits device stroke tab'),
     'pointer':('hit','contact release pointer_edges'),
-    'frame':('guard draw inner ppm colour snap contains','frame_bounds collapsed decimal'),
+    'frame':('guard draw inner ppm colour snap contains','frame_bounds collapsed decimal frame_extra'),
     'font':('glyph scale width wrap','font_bounds widest measure_limits'),
     'keymap':('key','keymap_bounds'),
     'keys':('bit held chord name','key_bounds'),
