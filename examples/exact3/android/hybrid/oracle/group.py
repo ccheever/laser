@@ -133,9 +133,7 @@ def main():
     c.run([c.LASER,"build","cases.lsrk","--target=wasm32","--release","--lean",*config.get("WASM_TEST_FLAGS",[]),"-o","cases.wasm"])
     c.run(["node",str(c.ROOT/"oracle/group.js"),name])
     adapter=bridge.exercise(c,name,config["TARGETS"]) if "install" in config else {}
-    if c._lease:
-        c._lease.close()
-        c._lease=None
+    c.release_workspace()
     faults=review.directed(c,src,config["CHANGES"])
     mechanical=review.audit(c,name,mode=="audit")
     result = dict(adapter=adapter,mechanical=mechanical,faults=faults,compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],

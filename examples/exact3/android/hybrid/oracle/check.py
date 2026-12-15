@@ -77,6 +77,14 @@ def assignments():
 _lease = None
 
 
+def release_workspace():
+    # The remaining mutation checks read only the group's own K output.
+    global _lease
+    if _lease is not None:
+        _lease.close()
+        _lease=None
+
+
 def workspace():
     # Cargo can drop its build lock before rustdoc reads the dependency
     # artifacts. Keep one stable path and one writer until the process
@@ -267,6 +275,7 @@ def main():
     assert set(evidence["native_comparisons"]) == {"utf16","traits","reconcile","hints"}
     assert all(n>=1_000_000 for n,count in evidence["native_comparisons"].values())
     evidence["adapter"] = integration.integration(ROOT,WORK,FLAGS,FEATURES,LOG)
+    release_workspace()
     LOG.append("$LASER test replay.lsrk for each fault in oracle/mutations.py")
     evidence["rung2"] = dict(refused=mutations.directed(WORK,LASER))
     evidence["mechanical"] = dict(
