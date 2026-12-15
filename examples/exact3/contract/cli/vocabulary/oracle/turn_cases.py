@@ -1,10 +1,14 @@
 """Compare the production calls observed in unmodified integration cases."""
 import json, subprocess
+from pathlib import Path
 from collections import Counter
 
 # File-specific probes use passing tests so a pre-existing panic cannot
 # reject a seeded adapter fault by accident.
 probes = [
+    ('docs::every_pattern_compiles_with_expected_diagnostics', 'id'),
+    ('docs::content_design_readout_has_no_width_ceiling_warning', 'stock'),
+    ('docs::every_split_app_in_the_guides_compiles_assembled', 'skip'),
     ('vocab::an_iframe_takes_a_frame_name', 'id'),
     ('vocab::every_content_part_ends_with_one_working_call', 'skip'),
     ('vocab::an_empty_symbol_name_is_no_symbol', 'stock'),
@@ -52,7 +56,12 @@ def collect(base,cases):
     for name,_ in probes:
         assert data.get(name), name
     assert data.get('vocab::every_concepts_code_compiles_and_its_names_are_its_own')
+    docs=[n for n in cases if n.startswith('docs::')]
+    assert len(docs)==6 and all(data.get(n) for n in docs)
+    assert {r['kind'] for n in docs for r in data[n]}=={'text','path_all','source_all','warned'}
     extra=data.pop('supplemental')
+    assert {r['kind'] for r in extra}=={'text','path_all','source_all','warned'}
+    assert any(r['stages']==(10,1) for r in extra)
     return dict(cases=data, supplemental=extra, supplemental_command=json.loads((base/'extra-command.json').read_text()), faults=json.loads((base/'turn-faults.json').read_text()))
 
 def supplemental_source(it):
@@ -62,7 +71,8 @@ def supplemental_source(it):
     body=vocab.split('fn contextual_attributes_are_refused_elsewhere() {',1)[1]
     before=body[:body.index('    let listed:')]
     loop=body[body.index('    for (name, tag, attr)'):body.index('        let error = contract::compile')]
-    return '''#[test]
+    paths=Path(__file__).with_name('path_inputs.rs').read_text()
+    return paths+'''#[test]
 fn contextual_sources() {
 '''+before+loop+'''
         let _ = name;

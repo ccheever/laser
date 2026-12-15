@@ -27,3 +27,8 @@ file, spans and related payloads alive until K publishes the prefix.
   from those producers. The shared driver chooses requests and handles
   refusals. Bake, runner and the separate help, symbols and OS pipe
   paths also need coverage.
+* tests/it/docs.rs also needs stage 10 read_source_in and stage 11
+  path lowering. Expose the joined refusal list, raw syntax refusal
+  flag, unsorted warning rows and ranks, and the optional SourceMap
+  with the Plan. K decides warning suppression and order. The guides
+  also use contract::tests, Forma checks and Runner::boot.
