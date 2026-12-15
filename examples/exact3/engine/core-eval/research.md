@@ -32,3 +32,12 @@ using a prefixed local copy of examples/decimal, retaining more exponent
 range for long input. The three rounding rules differ at ties.
 4,105 inputs times four modes matched Rust including subnormals.
 This spends stack and repeated conversions to avoid a host float printer.
+
+After merging the revised parallel rules the Rust harness collects test
+inputs by inserting observation calls in scratch copies of the test
+callers. Assertions stay active. Public results come from the unmodified
+path dependency. HTML is private so a scratch include compiles the same
+pinned helper. The original remainder test uses Rust % as its oracle.
+The deliberately unchecked string test catches three expected panics.
+Rows carry operand bits, length-delimited bytes and exact output or error.
+The first observer compile lacked Ordering (E0433), fixed by re-exporting it.

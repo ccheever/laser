@@ -22,9 +22,6 @@ fn ce_uint(edit dst: Slice[u8], edit w: CeWriter, value: u64, width: u32) -> boo
 		if not ce_byte(edit dst:, edit w:, b: 48+as_u32(rev[n-1-j])): return false
 	return true
 
-record CeDigits:
-	point: i64
-	n: u32
 
 // Scale m*2^e to an exact integer divided by a power of ten.
 // At worst 53 + ceil(1074 log2(5)) bits, at most 768 digits.
