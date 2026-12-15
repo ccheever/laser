@@ -47,6 +47,8 @@ a detached executable, supply its build revision in `LASER_COMMIT`.
 The adapter uses the host triple reported by rustc. Clang and llvm-ar
 come from PATH, with overrides `CLANG` and `LLVM_AR`. On macOS, provide
 llvm-nm on PATH or via `LLVM_NM` for the stock paid-by-use test.
+The benchmark invokes the system `time` via PATH or `TIME_TOOL`, using
+the platform's maximum resident set size format.
 Fresh reports are `$CARGO_TARGET_DIR/leaf/evidence.json` and
 `$CARGO_TARGET_DIR/leaf/bench.json`. A regular run leaves the versions
 tracked here untouched. The lead also receives a report in its isolated
@@ -106,5 +108,5 @@ is excluded from coverage.
 | Rust generator, observer, extra inputs and boundary checks | 873 |
 | Rust benchmark | 63 |
 | K transport, private checks and replay | 523 |
-| Python build, integration and mutation drivers | 469 |
+| Python build, integration and mutation drivers | 472 |
 | Node Wasm replay and shell entry point | 47 |
