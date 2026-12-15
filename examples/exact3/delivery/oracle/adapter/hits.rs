@@ -17,3 +17,24 @@ fn observed(symbol:&'static str){
         out.write_all(format!("{symbol}\n").as_bytes()).unwrap();
     });
 }
+
+// Used only by the separate response-dependence tests. A regular call is
+// unchanged. In a challenge the K function runs, then its reply is inverted.
+thread_local! {
+    static INVERT: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+}
+fn flip(name:&'static str, answer:bool)->bool {
+    INVERT.with(|slot| {
+        if slot.get()==Some(name) {
+            slot.set(None);
+            !answer
+        } else { answer }
+    })
+}
+pub fn challenge(name:&'static str, expected:bool, mut run:impl FnMut()->bool) {
+    assert_eq!(run(),expected,"wrong ordinary result for {name}");
+    INVERT.with(|slot| slot.set(Some(name)));
+    let changed=run();
+    INVERT.with(|slot| assert!(slot.take().is_none(),"skipped K entry {name}"));
+    assert_eq!(changed,!expected,"ignored result of {name}");
+}

@@ -25,7 +25,7 @@ def tests(run,work,rust,modules):
     from hits import bindings,compare,MissingCall
     os.environ["TMPDIR"]=str(Path(os.environ["TMPDIR"]).resolve())
     baseline=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
-               "--","--nocapture",env=dict(os.environ,RUST_TEST_THREADS="3"),cwd=rust)
+               env=dict(os.environ,RUST_TEST_THREADS="1"),cwd=rust)
     (work/"baseline.log").write_text(baseline)
     hits=work/"hits"
     hits.mkdir(exist_ok=True)
@@ -79,14 +79,16 @@ def tests(run,work,rust,modules):
     print("generated",generated,accepted,flush=True)
     env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
              CARGO_ENCODED_RUSTDOCFLAGS="\x1f".join([f"-Ldependency={work}","--extern",f"delivery_k={work}/libdelivery_k.rlib"]),
-             DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
+             DELIVERY_LIB=str(work),RUST_TEST_THREADS="1")
     result=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
-               "--","--nocapture",env=env,cwd=dst)
+               env=env,cwd=dst)
     result+="\n"
     (work/"integrated.log").write_text(result)
     sums = re.findall(r"^test result: ok. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
-    counts,rejected,dependent=compare(work,rust,baseline,result)
-    return dict(tests_by_file=counts,dependent_calls=dependent,missing_entry_controls=rejected,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
+    counts,rejected,dependent,external=compare(work,rust,baseline,result)
+    from dependence import challenge
+    probes=challenge(run,work,env,workspace_wrapper)
+    return dict(tests_by_file=counts,reply_controls=probes,external_tests=external,dependent_calls=dependent,missing_entry_controls=rejected,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
                 fixture_skips=counts["delivery/tests/clean_machine.rs"]["passed"] if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
                 generated=generated,accepted=accepted,stock_substitution_rejected=True,overlay=True,crate_complete=False)
 
