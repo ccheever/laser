@@ -250,29 +250,37 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "checked_names": 257,
-  "source_sha256": "f73a628daae640b6779f94a7274ce2def468ac1bb733896c0170c62c94691696",
+  "checked_names": 260,
+  "source_sha256": "cbe2ca75e6b751819ed41bccdb0b0563fb9b9005425ac494440a6ba662554c30",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 1030,
-    "lean_total_sites": 1419,
-    "residual": 389
+    "lean_approved_sites": 1058,
+    "lean_total_sites": 1448,
+    "residual": 390
   },
   "wasm32": {
-    "lean_approved_sites": 1030,
-    "lean_total_sites": 1419,
-    "residual": 389
+    "lean_approved_sites": 1058,
+    "lean_total_sites": 1448,
+    "residual": 390
   },
-  "vectors": 326,
-  "three_arm_passed": 335,
-  "wasm_passed": 326,
+  "vectors": 344,
+  "three_arm_passed": 354,
+  "wasm_passed": 344,
   "mutations": [
     [
       "x^0x80000000",
@@ -523,6 +531,16 @@
       "if n.d>tol*(1.0/256.0)",
       "if true",
       1
+    ],
+    [
+      "token>=16 and token<26",
+      "token>16 and token<26",
+      19
+    ],
+    [
+      "start=ends[j-1]",
+      "start=0",
+      15
     ]
   ],
   "integration": {
