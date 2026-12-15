@@ -113,6 +113,9 @@ if mode!='replay':
     inspect=(src/'inspect.rs').read_text()
     private+=resident[resident.index('pub(crate) fn opt'):resident.index('/// An answer that refuses')]
     private+='fn project_row(path:&str,identity:&str,file:&str,text:Option<&str>,canonical:&str)->String{let mut out=Vec::new();'+inspect[inspect.index('    let (p, f, text)'):inspect.index('    crate::describe::members')].replace('&file.0','file')+'out.pop().unwrap()}\n'
+    fmt=render[render.index('        out.push(format!'):render.index('    });\n    out.join')]
+    fmt=fmt.replace('q(&m.name)','q(name)').replace('q(desc.type_name(m.node))','q(ty)').replace('q(&m.unit)','q(unit)').replace('shape(desc, m.node)','shape').replace('hints(desc, m.node)','hints')
+    private+='fn control(name:&str,ty:&str,unit:&str,variants:&str,effective:Option<&str>,raw:Option<&str>,source:bool,shape:&str,children:&str,hints:&str)->String{let mut out=vec![];'+fmt+'out.pop().unwrap()}\n'
     tick=value[value.index("        let (whole, frac) = number.split_once"):value.index("        let signed = neg &&")]
     tick=tick[:tick.index("            let message")]+"            return (3,0);\n"+tick[tick.index("        }\n        let frac"):]
     tick=tick[:tick.index("        let past =")]+"        let past = || (2,0);\n"+tick[tick.index("        if self.near.has"):]
@@ -142,6 +145,8 @@ if mode!='replay':
     lex=run('./probe','lex')
     if mode=='record': Path('oracle/lex.hex').write_text(lex)
     assert lex==Path('oracle/lex.hex').read_text()
+    controls=int(run("./probe","gencontrols"))
+    assert controls>=1000000
     projections=int(run("./probe","genprojection"))
     assert projections>=1000000
     panels=int(run("./probe","genpanel"))
@@ -156,7 +161,7 @@ if mode!='replay':
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
+    for name in ['controls','types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
@@ -177,7 +182,7 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('controls','st_controls'),('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -199,6 +204,8 @@ mutants=[
     ('shapes', 'if paths[i]>ST_TYPE_PATH', 'if paths[i]>=ST_TYPE_PATH'),
     ('shapes', 'if tag==5: d+=1', 'if tag==6: d+=1'),
     ('shapes', 'v: tag)\n\tif base_hex', 'v: 0)\n\tif base_hex'),
+    ('controls','shape==16 and index<count','shape==16 and index<=count'),
+    ('controls','not source or not written','not source and not written'),
     ('types','a==0 or a>b','a==0 or a>=b'),
     ('types','if k==1: return st_emit','if k==9: return st_emit'),
     ('projection','if role==3:', 'if role==4:'),
@@ -237,7 +244,7 @@ mutants=[
     ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
 ]
 for family,before,after in mutants:
-    tests=re.sub(r'(?m)^pub fn test_(types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
+    tests=re.sub(r'(?m)^pub fn test_(controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
     assert source.count(before)==1,before
     print("mutate",repr(before),flush=True)
     mutations[before]=dict(family=family,change=after,failures=test(source.replace(before,after),True))
@@ -247,6 +254,6 @@ integrated=integrate(here,out,root,run,env)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

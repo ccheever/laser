@@ -4,6 +4,7 @@ mod lexical;
 use exact_game_scene_text as reference;
 use std::{env, hint::black_box, time::Instant};
 mod cycles;
+mod controls;
 mod projection;
 mod panel;
 mod edit_cases;
@@ -128,6 +129,7 @@ fn main() {
         return exact::run(mode == "exact");
     }
     if mode=="types" {return shape::types()}
+    if mode=="controls" || mode=="gencontrols" {return controls::run(mode=="controls")}
     if mode == "cycles" {
         return cycles::record();
     }

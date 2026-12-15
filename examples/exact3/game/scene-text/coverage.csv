@@ -3,7 +3,7 @@ game/scene-text/src/bake.rs,851,src,partial,3,bake.lsrk,K memoizes emission and 
 game/scene-text/src/command.rs,580,src,partial,3,command.lsrk,"K admits flags and directs lock acquisition, staging, callbacks, cleanup and rename. Rust handles input discovery, asset preparation and host calls."
 game/scene-text/src/command_defaults.rs,112,src,partial,3,desc.lsrk development.lsrk,Test module classified as src in scope. Two of three tests reach K. The first exercises core export alone.
 game/scene-text/src/desc.rs,508,src,partial,3,desc.lsrk,"Envelope, graph validation and depth, name limits, type spelling, parameter compatibility, command extents and path ceiling. Rust decodes description, indexes names and resolves tools."
-game/scene-text/src/describe.rs,280,src,partial,2,describe.lsrk,String and srgb8 defaults matched Rust in replay. No default literal call observed in the suite. Rust traverses shapes and emits controls.
+game/scene-text/src/describe.rs,280,src,partial,2,describe.lsrk,K unwraps positional records, selects fields and writes controls. Rust walks shapes and decodes nonliteral defaults. Literal rendering has replay evidence.
 game/scene-text/src/development.rs,103,src,partial,2,development.lsrk,K selects tools and variants and formats catalogs and directs admission. Adapter serves parse and field checks.
 game/scene-text/src/edit.rs,309,src,partial,1,edit.lsrk grammar.lsrk,K schedules lookup, splice, checking and publication, detects conflicts, selects rows and writes refusal text. Rust services checker and description requests.
 game/scene-text/src/edit_tests.rs,537,test,replayed,3,edit.lsrk grammar.lsrk,10 of 10 cases traced to K.

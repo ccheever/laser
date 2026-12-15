@@ -554,3 +554,31 @@ pub fn test_st_fit_edges() -> bool:
 	if st_fit(same: false, param: 3, place: 3, a: 4, b: 4)!=2: return false
 	if st_fit(same: false, param: 3, place: 3, a: 4, b: 5)!=0: return false
 	return st_fit(same: false, param: 4, place: 4, a: 0, b: 0)==2
+
+fn st_controls(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,9]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let flags=data[at]
+		let tag=as_u32(data[at+1])
+		let index=as_u32(data[at+2])
+		let selected=data.read_u32_le(at+3)
+		for j in 0..<9:
+			ends[j]=data.read_u32_le(at+7+4*j)
+		at+=43
+		let pool=data.tail(at).take(ends[8])
+		at+=pool.len
+		let want=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+want.len
+		let name=pool.tail(ends[4]).take(ends[5]-ends[4])
+		if st_member(shape: tag, index:, count: 3, pool: pool.take(ends[2]), ends: ends.as_slice().take(3), name:)!=selected: return at
+		let n=st_control(pool:, ends: ends.as_slice(), effective: (flags&1)!=0, written: (flags&2)!=0, source: (flags&4)!=0, edit dst: buf.as_mut_slice().take_mut(want.len))
+		if n!=as_i64(want.len) or not buf.as_slice().eq_at(0,want): return at
+	return 0
+
+pub fn test_st_wrappers() -> bool:
+	if st_transparent(form: 1, count: 0) or st_transparent(form: 1, count: 2): return false
+	if st_transparent(form: 0, count: 1) or st_transparent(form: 2, count: 1): return false
+	return st_transparent(form: 1, count: 1)
