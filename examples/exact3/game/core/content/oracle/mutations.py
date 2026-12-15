@@ -209,3 +209,7 @@ faults.extend([
     (['gc_content_codec'],'if bytes[0]>1:', 'if true:',460),
     (['gc_content_part_unpack'],'if r.code!=0: return r', 'if false: return r',461),
 ])
+strides=['lists.len%2!=0','columns.len%6!=0','tools.len%3!=0','nodes.len%9!=0',
+         'members.len%6!=0','assets.len%7!=0']
+for a,b in zip(strides,strides[1:]):
+    faults.append(([writer],a+' or '+b,a+' and '+b,462))

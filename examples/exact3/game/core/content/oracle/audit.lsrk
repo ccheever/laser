@@ -85,3 +85,19 @@ pub fn test_gc_content_private_part_trailing() -> bool:
 	if short.code!=7 or short.at!=44: return false
 	let exact=gc_content_part_unpack(bytes: wire.as_slice().take(44), edit entries: slots.as_mut_slice())
 	return exact.code==0 and exact.count==1 and slots[0]==37
+
+pub fn test_gc_content_private_table_strides() -> bool:
+	var words: FixedArray[u64, 1]=fixed_new()
+	var sizes: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 36]=fixed_new()
+	let header=GcAuthoringDescription(format: 2, hz: 60, chance: 0)
+	let pool=words.as_slice()
+	for i in 0..<7:
+		if i<6: sizes[i]=1
+		let n=gc_authoring_description_unchecked(header:, lists: pool.take(sizes[0]), columns: pool.take(sizes[1]), tools: pool.take(sizes[2]), nodes: pool.take(sizes[3]), members: pool.take(sizes[4]), names: pool.take(0), assets: pool.take(sizes[5]), text: b"", keep_names: true, edit dst: dst.as_mut_slice())
+		if i<6:
+			if n!=0 or dst[0]!=0: return false
+			sizes[i]=0
+		else:
+			if n!=36 or dst[0]!=2: return false
+	return true
