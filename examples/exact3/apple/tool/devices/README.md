@@ -33,3 +33,16 @@ Run `./check.sh` with the sourced lane environment and RUST_TREE set to
 the pinned checkout. `./check.sh bench` measures positive launch PID
 extraction over the same corpus with paired optimized wall times and
 process peak memory. Samples are descriptive only.
+
+## Call boundaries
+
+The shared declarations remain in the lead's types.lsrk. Device functions
+use the scalar and slice ABI. Text windows are UTF-8, lengths and indices
+are u32. Zero from at_parse_launch_pid means absent. The independent
+Simulator.start parser takes an i32 and accepts either sign. No PID from
+the interactive parser transfers ownership to the session pool.
+
+The two modules contain nine unit tests. The eleven integration files
+include ignored native product qualification and pure checks in test
+helpers. Count their inputs separately from the module tests. Use
+exact-session-ios as the dependent for the simulator pool.
