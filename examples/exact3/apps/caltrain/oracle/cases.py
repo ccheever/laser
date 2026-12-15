@@ -6,9 +6,10 @@ assert vectors==record.read_text(), 'pinned oracle changed'
 data['vectors_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
 replay(vectors+Path("oracle/test.lsrk").read_text())
 assert Path('contract.txt').read_bytes()==(src/'app.contract').read_bytes()
+exec(Path('oracle/data.py').read_text())
 libs['reference']=libs.pop('caltrain')
 deps=deps.replace('caltrain ','reference ')
-rust('libcaltrain.rlib',root/'oracle/adapter/lib.rs',['--crate-name','caltrain','--crate-type=rlib','--cfg','differential'])
+rust('libcaltrain.rlib',root/'oracle/adapter/lib.rs',['--crate-name','caltrain','--crate-type=rlib','--cfg','differential','-Cmetadata=k_app'])
 libs['caltrain']=str(work/'libcaltrain.rlib')
 deps+=' caltrain'
 rust('suite',src/'tests/app.rs',['--test'],True)
