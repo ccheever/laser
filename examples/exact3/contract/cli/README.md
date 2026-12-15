@@ -72,6 +72,10 @@ runs all three test arms, a native sweep, Wasm, 62 targeted mutations,
 the original and adapted Rust suites. It records both pins, counts,
 commands and failures in [render/evidence.json](render/evidence.json).
 The root [evidence.json](evidence.json) indexes group checks and their exits.
+The runner also saves the shared build, four lead groups and combined
+Cargo result to `lead-evidence.json` before starting independent checks.
+Run `./check.sh --lead` to repeat just that stage. Pending groups are
+listed explicitly. This stage never awards crate-wide integration credit.
 Render, paths, agent and grants share a single integration build.
 The root stages each of these four libraries and its Rust comparisons.
 Each driver waits at the audit boundary for the root to schedule its
@@ -124,6 +128,7 @@ The table counts harness source lines separately from ported code.
 | Paths | 4,379 | 1,691 |
 | Agent | 2,160 | 792 |
 | Grants | 2,438 | 512 |
+| Shared | 309 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See
