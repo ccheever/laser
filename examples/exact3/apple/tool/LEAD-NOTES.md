@@ -121,6 +121,15 @@ The 189-line seed_patches.rs remains partial at rung 1.
 
 ## diagnostics
 
+The 513a16a27 retry passed the label checks. The root checker now
+resolves its group directory before invoking Cargo. With the same
+physical Swift module cache, all 128 macOS tests passed and the linked
+tool passed 424 tests. The stock ratchet and the linked tool still fail
+at ratchets_tests.rs:119 with “Swift has 23066 lines, ceiling 23000;
+reduce its source”. Both commands and the six macOS and four tool
+failures from the earlier duplicate module paths are preserved in
+merge-retry-update5.json. No group change is requested for the path.
+
 The DIAG_ROOT rebuild directives have landed. The next problem is on
 the lead side. The 513a16a27 check stopped at diagnostic_labels.rs:41
 with E0425 for views::stamp_inputs. Restored the reference helper and

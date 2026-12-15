@@ -34,6 +34,21 @@ suspension inputs were replayed with the baseline failure below.
 
 ## Checks
 
+The 513a16a27 retry after restoring the label helper built 185 sources.
+The selection, macOS, account and label filters passed 125, 13, 13
+and one test. The combined command still exited 1. The unmodified
+ratchet control and the linked tool both reported “Swift has 23066
+lines, ceiling 23000; reduce its source”. The linked tool passed 420,
+failed five and ignored 43. The dependent passed 122, failed six and
+ignored 77. Swift loaded _DarwinFoundation1 from two spellings of the
+same module cache. Resolving the group work path before invoking Cargo
+removed all ten additional failures. The same checks then passed 424
+tool tests and 128 macOS tests, with 43 and 77 ignored. Only the tool
+ratchet failed on that retry. The symbols guard still reported
+“RuntimeError: stale evidence mutations.json” on the old compiler pin.
+See merge-retry-update5.json for both diagnostic commands, the control,
+failed test names, the retry and the following clean 186-source build.
+
 The 180-source archive now decodes app_sources directly in K. I compared
 14 valid images, including one with 13 source names, and 91 rejections
 across nine error categories. The first Wasm run stopped at
@@ -70,8 +85,7 @@ none in 14 suites with the SDK override removed. In a disposable
 overlay, invalidating the Cargo build script on DIAG_ROOT changes
 also fixed the label link. The one test reported six calls to each
 of three K functions. This isolated check reused the earlier 9d7587d8
-archive after the new Lean gate stopped its rebuild. The group checker
-still needs the fix from its owner.
+archive after the new Lean gate stopped its rebuild. The group has since added the DIAG_ROOT rebuild directives.
 
 Merge 74a884c05 built all 136 production sources with 5,115 of
 8,111 check sites approved. Diagnostics reports the same Swift ratchet
