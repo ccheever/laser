@@ -35,7 +35,7 @@ def comparison(output):
 
 def integrated(run,evidence):
     from probe import probe
-    probe(run)
+    evidence['ordered_index']=probe(run)
     original=Path(os.environ['RUST_TREE']).resolve()/'game'
     packages=['-p','exact-game-physics-2d','-p','exact-game-physics-3d']
     def test(cwd,*args,label):
