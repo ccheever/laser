@@ -7,6 +7,7 @@ pub fn ga_ledger_init(edit state: Slice[u64], seed: u32) -> u32:
 	state[0]=0
 	state[1]=0
 	state[2]=as_u64(seed)
+	if state.len>=4: state[3]=0
 	return GA_LEDGER*5
 
 @export_abi
@@ -55,3 +56,55 @@ pub fn ga_ledger_push(edit state: Slice[u64], edit rows: Slice[u64], tick, kind,
 	for j in 0..<5:
 		rows[lo*5+j]=key[j]
 	return lo
+
+// Rust derives equality including the most recent words() snapshot.
+// The snapshot survives clear until the caller asks for words again.
+@export_abi
+pub fn ga_ledger_words(state, rows: Slice[u64], edit snapshot: Slice[u64]) -> u32:
+	let n=as_u32(state[0])*5
+	for i in 0..<n:
+		snapshot[i]=rows[i]
+	return n
+
+@export_abi
+pub fn ga_ledger_equal(left, right, a, b, last_a, last_b: Slice[u64]) -> bool:
+	for i in 0..<3:
+		if left[i]!=right[i]: return false
+	let n=as_u32(left[0])*5
+	for i in 0..<n:
+		if a[i]!=b[i]: return false
+	if last_a.len!=last_b.len: return false
+	for i in 0..<last_a.len:
+		if last_a[i]!=last_b[i]: return false
+	return true
+
+// A view update is a retained prefix, insertion index and full five-word
+// row. No view update is issued for an unretained key. Codes 8 and 0
+// distinguish a short loan from a successful push that discarded the key.
+@export_abi
+pub fn ga_ledger_apply(edit state: Slice[u64], edit rows: Slice[u64], key: Slice[u64], edit change: Slice[u64]) -> u32:
+	if state.len<3 or change.len<7 or key.len<5: return 8
+	let live=state[0]
+	if live>as_u64(GA_LEDGER): return 8
+	let need=ga_min(a: live+1, b: as_u64(GA_LEDGER))
+	if as_u64(rows.len/5)<need: return 8
+	let at=ga_ledger_push(edit state:, edit rows:, tick: key[0], kind: key[1], present: key[2], source: key[3], ordinal: key[4])
+	if as_u64(at)==state[0]: return 0
+	change[0]=state[0]-1
+	change[1]=as_u64(at)
+	for i in 0..<5:
+		change[i+2]=rows[at*5+i]
+	return 1
+
+@export_abi
+pub fn ga_ledger_beyond(state: Slice[u64]) -> u64:
+	return state[1]
+
+@export_abi
+pub fn ga_ledger_snapshot(edit state: Slice[u64], rows: Slice[u64], edit snapshot: Slice[u64]) -> u32:
+	if state.len<4 or state[0]>as_u64(GA_LEDGER): return GD_NONE
+	let n=as_u32(state[0])*5
+	if rows.len<n or snapshot.len<n: return GD_NONE
+	let size=ga_ledger_words(state:, rows:, edit snapshot:)
+	state[3]=as_u64(size)
+	return size

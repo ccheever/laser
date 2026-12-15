@@ -3,3 +3,9 @@ if c==10:|if c==11:
 m[2]=m[t+5]|m[2]=0
 if q.len==0: return 0|if q.len==0: return 1
 b"NORMAL"|b"NORM"
+B written|B saved
+if dirty: return 3|if dirty: return 4
+b"redone"|b"undone"
+b"yanked"|b"copied"
+b"E486: Pattern not found: "|b"Not found: "
+m[6]=255|m[6]=254

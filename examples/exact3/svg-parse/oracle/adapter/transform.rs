@@ -1,6 +1,6 @@
 use crate::k;
 pub type Affine = [f32; 6];
-pub const IDENTITY: Affine = [1., 0., 0., 1., 0., 0.];
+pub use crate::constants::IDENTITY;
 pub(crate) fn encode([a, b, c, d, e, f]: Affine) -> k::SvgAffine {
     k::SvgAffine {
         a,
@@ -87,7 +87,7 @@ impl TransformFn {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TransformList(pub Vec<TransformFn>);
 impl TransformList {
-    pub const MAX: usize = 32;
+    pub const MAX: usize = crate::constants::MAX;
     pub fn parse(s: &str) -> Option<Self> {
         let mut buf = [0; Self::MAX * 7];
         let n = k::svg_parse_transforms(s.as_bytes(), &mut buf).unwrap();

@@ -202,14 +202,14 @@ pub fn rest(p: &mut dyn ParagraphLines, e: Option<&Exclusions<'_>>) -> Result<Ve
     }
 }
 pub fn law(lines: &[Line], f: &Flow, t: &[TextStyle], direction: Direction) -> Result<(), String> {
-    let v = pack::pack(lines, f, t, direction);
+    let v = pack::pack(lines, f, t, direction)?;
     let mut work = vec![0; v.len()];
     let mut dst = vec![0; 128];
     loop {
         let n = k::typeset_law(f.text.as_bytes(), &v, &mut work, &mut dst).unwrap();
         match n {
             0 => return Ok(()),
-            0xfffffffe..=0xffffffff => panic!("invalid flow or storage"),
+            0xfffffffe..=0xffffffff => return Err("invalid flow or storage".into()),
             _ if n as usize > dst.len() => dst.resize(n as usize, 0),
             _ => {
                 dst.truncate(n as usize);

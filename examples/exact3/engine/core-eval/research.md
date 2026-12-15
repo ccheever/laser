@@ -92,11 +92,12 @@ temporary values because the backing buffer keeps all intermediates.
 
 ## Final differential and integration
 
-The final joined unit contains 4,142 local K lines including tests.
-The base Unicode table and case mapper came from 3303f80b. The shared
-route value, codec and URL files came from c26088e8. Each vendor directory
-pins its unmodified copies by commit because this checkout has no numbered
-release manifest. Local additions cover Exact3's plan type and opcode
+The two modules contain 4,613 local K lines including tests. The
+base Unicode table and case mapper come from snapshot 002. The shared
+route value, codec and URL files came from c26088e8. The core-route
+declarations and location sources came from f751932a. The build
+joins the latter in their published order, removing the individual
+import and export directives as the upstream harness does. Local additions cover Exact3's plan type and opcode
 projections, core value budgets and NaN policy, core-route positional
 records, route matching and transitions, stdlib text, number and calendar
 helpers, exact-num decimal conversion and motion's pinned libm sine and
@@ -108,17 +109,22 @@ The reference produces 26,824 rows across 46 files, 7,749,884 bytes
 excluding the locale data files. Of these, 615 exercise calls, mapping
 and arithmetic, 82 exercise routes and 160 exercise error messages.
 The 896 link comparisons include 880 successful Rust literals, each
-also type-checked against the adapter. There are 411 passing three-arm
-tests in the replay unit, including its ten embedded tests. Testing the
-core alone passed those ten, also run as Wasm exports in Node. The final
-Wasm file occupied 320,396 bytes. Lean approved 2,256 of 3,547 sites
-with 1,291 residual checks. The verify result applies to the declared
-portable claims. It does not establish functional equivalence.
+also type-checked against the adapter. The full replay passed 413 of 413
+three-arm tests. The evaluator exports 12 embedded tests,
+including the largest-finite-number formatter, callback rebase,
+context and copied-handle checks. The redirect module has two tests.
+All 14 pass on native, ASan/UBSan, Pilot and Wasm. The Wasm modules
+occupied 336,403 and 157,601 bytes. Lean approved 2,406 of 3,835
+evaluator sites and 2,214 of 2,555 redirect sites. The remaining
+1,770 checks stay in the generated code. Verification covers the
+declared portable claims. Functional equivalence requires separate
+evidence.
 
 The depth fault on the inner walk survived (11/11 passed) because the
 outer container rejected that same depth. The replacement at parent
-aggregation failed at row 64. All 34 retained faults fail their targeted
-tests. The focused compiler input removes unreachable helper functions
+aggregation failed at row 64. All 39 retained mutations were rejected.
+The list and results are in oracle/mutate.py and evidence.json. The focused compiler input
+removes unreachable helper functions
 and unrelated cases of the test interpreter. The unmodified run always
 executes the complete interpreter. Earlier strings tests predate the
 change in replay policy. Later K tests target private bookkeeping.
@@ -127,11 +133,11 @@ The isolated workspace uses the original integration tests by path and
 the inline test modules verbatim. The reference's host trait declarations
 and enum layouts come from the pinned file. The first adapter build
 failed with E0425 for escape_html. Adding its K forwarding function
-restored all six assertions. The final adapter run passed 12 inline
-tests, 13 integration tests, ten core-data tests and three additional
-ABI tests for handle retention, marker and projected reads, and
-capture versus state validation. Actual scope implementations and
-host effects remain external. No Rust fallback evaluates an opcode.
+restored all six assertions. The adapter passed 12 inline and
+13 integration cases plus ten core-data cases. Eight additional ABI
+tests passed in both the reference and adapter. Actual scope implementations
+and host effects remain external. The Rust side contains the signatures
+and symbol table for generated code. Every selected opcode runs in K.
 
 The shared workaround catalogue clarified the f64_floor failure.
 An unresolved call can return zero even in a successful build. A scan
@@ -141,31 +147,60 @@ No dynamic eq_at calls or duplicate top-level names appeared. The
 route copy uses the same explicit scratch discipline. Scoping a view
 inside an if true block ends its read loan before buffer reuse.
 
-## Limits observed
+## Completing calls and evaluation
 
-The adapter passes actual public table fields and identity query keys.
-A projection probe on the unmodified dependency failed with E0616
-for rooted, redirects and typed_params. Only ordinary launches are
-projected. Redirect resolution, rooted seating, typed URL policy and
-unusual route precedence remain weak or missing. The Rust interface
-can now compile the existing linked literals via generated symbol
-tokens. Generic function parameters still fail with LSR0005. External
-Step overrides can signal failure or effects, but cannot directly
-compose K stack operations in a Rust callback. The error descriptor
-retains one question and reader and uses JSON quoting for names.
-Deep wrapper chains, unusual debug escapes and extended request
-causes can differ. The unmodified untrusted test covers the three
-panics from the injected invalid handler.
+The initial E0616 result reflected private data in exact-core-route.
+The test workspace now builds a separate copy of that dependency with
+visibility widened on the stored route data. This keeps the original
+oracle intact. The projection uses the actual scope even for a frame
+running a different plan. The optional fifth field selects K request
+167. K performs typed canonicalization before the verb, falls back to
+the raw URL on refusal and consumes the reply once. The first Wasm
+fixture lacked the id=id parameter mapping. It failed with
+“Error: laser_test_ce_redirect 0”. Adding the mapping from the compiled
+route declaration exercises both the successful and rejected path.
 
-The wire expands repeated children. The bridge reuses returned input
-handles and preserves unchanged branches during in-place NaN repair.
-It cannot preserve every interior alias of a newly built aggregate.
-The adapter reserves 26 MiB of buffer capacity per active frame
-(16 MiB values, 4 MiB result scratch, 4 MiB indices, 2 MiB schema and
-text), plus state and wire inputs. A large valid evaluation can exhaust
-those buffers before hitting Exact3's limits. A retry after effects
-would require a scope transaction. The Wasm Arena failure is reproduced
-in the lane report. These constraints keep lib.rs and calls.rs partial.
+Generic callable parameters still fail with LSR0005. The closed
+handler table and events 161 and 168 let a host-defined handler
+delegate one instruction at a time to its live frame. A regression
+loads a slot, invokes length, pushes a number, adds and finishes
+through this path. The exception representation now stores one row
+per nested context. The K formatter walks these rows iteratively,
+including question placement and the debug cause in request failures.
+
+The host lends variable-capacity buffers. K owns offsets, growth
+requests and relocation. Only the live word ranges need saving before
+a pure interval. The byte cursor rolls back over unpublished writes.
+A regression forces both kinds of growth after a marked read and
+checks that the effect count stays one. This avoids portable Arena
+support. Storage still scales with expanded occurrences and the sum
+of intermediate values. The u32 ABI requires addressable buffers.
+
+K records the source and destination interval of a clone. ce_origin
+follows the ordered intervals backwards. The adapter uses these
+offsets to recover Rust allocations, including equal but distinct
+children in a stable sort. A check already underway when the adapter
+changed failed with E0425 for ce_origin and ce_list_handles against
+the previous generated bindings. A fresh build regenerated both.
+A release build that selected only the oracle crate exposed E0463
+for exact_core_eval and exact_plan. Cargo placed dependencies in
+separate build directories. The harness now passes rustc all output
+directories from Cargo's JSON records. The native comparison then
+matched all formatter, number, string and order samples. A standalone
+archive of this crate passed check.sh build from a different directory
+with RUST_TREE and all lane variables unset. It produced both Wasm
+modules and ran the 14 exported tests.
+The two vendored location files codec.lsrk and model.lsrk have a
+trailing blank line in their published versions. They remain byte
+identical to their sources.
+
+oracle/audit.py checks both joined programs for unresolved calls,
+duplicate declarations, eq_at, Slice[i64], suffixed float literals
+and fixed arrays. The f32 round trip uses two typed conversion
+operations. The Wasm linker reserves one MiB for the stack.
+Tests cover boundaries in the pinned programs and selected extra
+inputs. Unseen URL grammars, Unicode diagnostic escaping and extreme
+floating point inputs still merit independent differential testing.
 
 ## One baseline run
 

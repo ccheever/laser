@@ -75,6 +75,50 @@ fn intl_data_at(src: Slice[u8], index: Slice[u32], hash: u32) -> u32:
 	if id>=index[0]: return 0
 	return index[id+2]
 
+// ZeroMap lookup keys are unvalidated TinyStr. Values have typed ULEs.
+// Invalid values disable the entire optional fallbacker.
+fn intl_valid_part(src: Slice[u8], pos, kind: u32) -> bool:
+	var size: u32=3
+	if kind==1: size=4
+	for i in 0..<size:
+		let x=src[pos+i]
+		if kind==2:
+			if src[pos+2]==0:
+				if i<2 and (x<65 or x>90): return false
+			else:
+				if x<48 or x>57: return false
+		else:
+			if kind==0 and i==2 and x==0: return true
+			if kind==1 and i==0:
+				if x<65 or x>90: return false
+			else:
+				if x<97 or x>122: return false
+	return true
+
+fn intl_valid_values(src: Slice[u8], t: IntlTables, default_at: u32) -> bool:
+	facets no_gc, fuel
+	let scripts=t.scripts
+	let regions=t.regions
+	let langs=t.langs
+	let parents=t.parents
+	for i in 0..<scripts:
+		if not intl_valid_part(src:, pos: t.script_values+3*i, kind: 2): return false
+	for i in 0..<regions:
+		if not intl_valid_part(src:, pos: t.region_values+4*i, kind: 1): return false
+	for i in 0..<langs:
+		let p=t.lang_values+7*i
+		if not intl_valid_part(src:, pos: p, kind: 1) or not intl_valid_part(src:, pos: p+4, kind: 2): return false
+	if not intl_valid_part(src:, pos: default_at, kind: 0): return false
+	if not intl_valid_part(src:, pos: default_at+3, kind: 1): return false
+	if not intl_valid_part(src:, pos: default_at+7, kind: 2): return false
+	for i in 0..<parents:
+		let p=t.parent_values+12*i
+		if not intl_valid_part(src:, pos: p, kind: 0): return false
+		if src[p+3]>1 or src[p+8]>1: return false
+		if src[p+3]==1 and not intl_valid_part(src:, pos: p+4, kind: 1): return false
+		if src[p+8]==1 and not intl_valid_part(src:, pos: p+9, kind: 2): return false
+	return true
+
 fn intl_tables(src: Slice[u8], index: Slice[u32], edit t: IntlTables) -> bool:
 	facets no_gc, fuel
 	let likely=intl_data_at(src:, index:, hash: 1279452765)
@@ -99,6 +143,7 @@ fn intl_tables(src: Slice[u8], index: Slice[u32], edit t: IntlTables) -> bool:
 	t.lang_values=intl_span(src:, edit c:, text: false)
 	if d%3!=0 or as_u64(c.at-t.lang_values)!=as_u64(t.langs)*7: return false
 	if c.err!=0 or c.at>limit or limit-c.at<10: return false
+	let default_at=c.at
 	c.at=parent
 	let size=intl_length(src:, edit c:)
 	let end=c.at+size
@@ -116,7 +161,8 @@ fn intl_tables(src: Slice[u8], index: Slice[u32], edit t: IntlTables) -> bool:
 			last=stop
 	t.parent_end=c.at
 	t.parent_values=intl_span(src:, edit c:, text: false)
-	return c.err==0 and c.at<=end and c.at-t.parent_values==count*12
+	if c.err!=0 or c.at>end or c.at-t.parent_values!=count*12: return false
+	return intl_valid_values(src:, t:, default_at:)
 
 fn intl_language(src: Slice[u8], t: IntlTables, language: u64) -> u64:
 	facets no_gc, fuel

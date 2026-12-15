@@ -1,7 +1,6 @@
-source /Users/ccheever/k-port/lanes/layout-unit/lane-env.sh
 set -eu
-export TMPDIR="$LANE_ROOT/scratch" CARGO_NET_OFFLINE=true
-d="$TMPDIR/u"
+d="$OUT_DIR"
+export CARGO_TARGET_DIR="$d/workspace-target"
 cd "$d/workspace"
 for pkg in exact-layout{,-unit,-block,-flex,-grid,-columns,-shapes} seeded_float_sum; do
     args=(-p "$pkg" --lib)

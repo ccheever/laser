@@ -9,10 +9,11 @@ src="$LANE_ROOT/rust/trust/tests/explorer.rs"
   cat oracle/packet.rs oracle/harvest.rs
   echo 'fn main(){'
   sed -n '/^#\[test\]/{n;s/^fn \([a-z0-9_]*\)().*/println!("case \1"); \1();/p;}' "$src"
-  echo 'println!("case boundary");extra();}'
+  echo 'println!("case boundary");extra();security_edges();}'
 } >"$s/explorer.rs"
+python3 oracle/edges.py >"$s/edges.txt"
 cd "$s"
-ring=$(cargo build --manifest-path ref/Cargo.toml --offline --locked --release --message-format=json | python3 -c 'import sys,json; print(next(a["filenames"][0] for a in map(json.loads,sys.stdin) if a.get("target",{}).get("name")=="ring"))')
+ring=$(cargo build --manifest-path ref/Cargo.toml --offline --locked --release --message-format=json | python3 -c 'import sys,json; print(next(a["filenames"][0] for a in list(map(json.loads,sys.stdin)) if a.get("target",{}).get("name")=="ring"))')
 rustc -O -C lto=thin -C panic=abort --edition=2021 -L dependency="$deps" --extern ring="$ring" --extern exact_trust="$CARGO_TARGET_DIR/release/libexact_trust.rlib" explorer.rs -o harvest-trust
 ./harvest-trust >trust.vectors
 cut -d' ' -f1 trust.vectors | sort | uniq -c

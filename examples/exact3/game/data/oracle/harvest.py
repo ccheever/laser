@@ -46,5 +46,16 @@ for name in ['slots','nested','ambiguous_shapes','hash','text','byte_list','skip
         src=src.replace('let inserted = index.put(key);','super::index_row(0,key); let inserted = index.put(key);')
         src=src.replace('let moves = index.moves();','super::index_row(0,key); let moves = index.moves();')
         src=src.replace('if !index.take(key)', 'super::index_row(1,key); if !index.take(key)').replace('if !index.take(40)', 'super::index_row(1,40); if !index.take(40)')
-        src+='''pub fn capture(){exhaustion_law(bounded(IndexFault::None)[0].as_mut()).unwrap();}'''
+        for method in ['shared_sort_by_with','shared_sort_by_key_with']:
+            head='    '+method+'(&mut values,'
+            assert src.count(head)==1
+            src=src.replace(head,'    let before=values;\n'+head)
+        src=src.replace('    let expected = [(', '    super::sort_row(&before,&values,fault==SortFault::ReverseEqual);\n    let expected = [(')
+        src+='''pub fn capture(){
+            exhaustion_law(bounded(IndexFault::None)[0].as_mut()).unwrap();
+            for fault in [SortFault::None,SortFault::ReverseEqual] {
+                let _=sort_law(fault);
+                let _=sort_key_law(fault);
+            }
+        }'''
     (scratch/(name.replace('/','_')+'.rs')).write_text(src)

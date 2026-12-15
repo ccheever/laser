@@ -1,0 +1,9 @@
+// Page offers cover a half-open interval. A supplied row can overwrite
+// an older stamp, but a live newer row requires a coverage lookup first.
+@export_abi
+pub fn col_offer(at, lo, hi: Slice[u8], prefix, unique: bool) -> bool:
+	return prefix and unique and base_compare(a: lo,b: at)<=0 and base_compare(a: at,b: hi)<0
+
+@export_abi
+pub fn col_omit(order, current: Slice[u8], stamp, capture: u64) -> bool:
+	return stamp<=capture and col_eq(a: order,b: current)

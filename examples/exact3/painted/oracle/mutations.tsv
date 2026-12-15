@@ -15,3 +15,14 @@ b" paint="	b" painted="
 b"clip facts are unspecified; publish clip and spatial records before rasterizing"	b"missing"
 value/divisor	value%divisor
 b"owned="	b"owner="
+if painted_escaped(cp):	if not painted_escaped(cp):
+b"GraphicsObject"	b"Graphics"
+b"Some(RoleDrawing { role: "	b"Some(Role { role: "
+b", bottom_left_y: "	b", bottom_left: "
+b"Some(Font { node: "	b"Some(Font { id: "
+b"Some(TextColour { node: "	b"Some(Text { node: "
+b"Rectangle("	b"Rect("
+mag>=0x38d1b717	mag>0x38d1b717
+mag<0x5a0e1bca	mag<=0x5a0e1bca
+if first>dot:	if first<dot:
+if src[0]!=1: return false	if src[0]==1: return false

@@ -1,0 +1,75 @@
+// File requests. 1 uses the supplied path, 2 uses the current path,
+// 3 publishes an empty buffer for a new file, 0 refuses a missing name.
+@export_abi
+pub fn vim_file(write: bool,target,current: bool) -> u32:
+	if target: return 1
+	if not write: return 3
+	if current: return 2
+	return 0
+
+// Message codes 1..10 follow ex actions. 11..14 are history and search,
+// 15..18 are register, load, write and unnamed-buffer completions.
+@export_abi
+pub fn vim_message(code: u32,s: Slice[u8],i,n: u32,edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+	var w=VimWriter(pos: 0,failed: false)
+	if code==1:
+		let _=vim_raw(edit b:, edit w:, s: b"line ")
+		let _=vim_dec(edit b:, edit w:, n: i+1)
+	else if code==3:
+		let _=vim_raw(edit b:, edit w:, s: b"E37: No write since last change (add ! to override)")
+	else if code==6:
+		let _=vim_raw(edit b:, edit w:, s: b"E32: No file name")
+	else if code==7:
+		let _=vim_raw(edit b:, edit w:, s: b"E37: No write since last change")
+	else if code==10:
+		let _=vim_raw(edit b:, edit w:, s: b"E492: Not an editor command: ")
+		let _=vim_raw(edit b:, edit w:, s:)
+	else if code==11:
+		if i==1:
+			let _=vim_raw(edit b:, edit w:, s: b"undone")
+		else:
+			let _=vim_raw(edit b:, edit w:, s: b"Already at oldest change")
+	else if code==12:
+		if i==1:
+			let _=vim_raw(edit b:, edit w:, s: b"redone")
+		else:
+			let _=vim_raw(edit b:, edit w:, s: b"Already at newest change")
+	else if code==13 or code==14:
+		if s.len==0:
+			if code==14:
+				let _=vim_raw(edit b:, edit w:, s: b"E35: No previous search pattern")
+		else if n==0:
+			let _=vim_raw(edit b:, edit w:, s: b"E486: Pattern not found: ")
+			let _=vim_raw(edit b:, edit w:, s:)
+		else:
+			let _=vim_tag(edit b:, edit w:, v: 47)
+			let _=vim_raw(edit b:, edit w:, s:)
+			let _=vim_raw(edit b:, edit w:, s: b" [")
+			let _=vim_dec(edit b:, edit w:, n: i)
+			let _=vim_tag(edit b:, edit w:, v: 47)
+			let _=vim_dec(edit b:, edit w:, n:)
+			let _=vim_tag(edit b:, edit w:, v: 93)
+	else if code==15:
+		if i!=0:
+			let _=vim_dec(edit b:, edit w:, n:)
+			let _=vim_raw(edit b:, edit w:, s: b" line")
+			if n!=1:
+				let _=vim_tag(edit b:, edit w:, v: 115)
+			let _=vim_tag(edit b:, edit w:, v: 32)
+		let _=vim_raw(edit b:, edit w:, s: b"yanked")
+	else if code==16 or code==17:
+		let _=vim_tag(edit b:, edit w:, v: 34)
+		let _=vim_raw(edit b:, edit w:, s:)
+		let _=vim_raw(edit b:, edit w:, s: b"\" ")
+		let _=vim_dec(edit b:, edit w:, n: i)
+		let _=vim_tag(edit b:, edit w:, v: 76)
+		if code==17:
+			let _=vim_raw(edit b:, edit w:, s: b", ")
+			let _=vim_dec(edit b:, edit w:, n:)
+			let _=vim_raw(edit b:, edit w:, s: b"B written")
+	else if code==18:
+		let _=vim_raw(edit b:, edit w:, s: b"[No Name]")
+	if w.failed: return 0xffffffff
+	return w.pos

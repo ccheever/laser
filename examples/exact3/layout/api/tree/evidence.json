@@ -11,27 +11,74 @@
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=$TARGET/release/libexact_layout.rlib -Ldependency=$TARGET/release -Ldependency=$TARGET/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$TARGET/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$TARGET/release/build/hashbrown/ddc7cf17f48196e1/out $TREE/oracle/answers.rs -o $OUT/answers",
     "./answers",
     "laser test replay.lsrk --json",
-    "laser test mutant.lsrk --json"
+    "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=tree large.rs",
+    "./large",
+    "node $TREE/oracle/large.mjs",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c tree.c -o $OUT/wasm/tree.o",
+    "llvm-ar rcs $OUT/wasm/libtree.a $OUT/wasm/tree.o",
+    "rustc --edition=2024 --crate-type=rlib --crate-name=tree_k -Copt-level=3 $OUT/tree.rs -Lnative=$OUT -lstatic=tree -o $OUT/libtree_k.rlib",
+    "rustc --edition=2024 --crate-type=rlib --crate-name=tree_k -Copt-level=3 --target wasm32-unknown-unknown $OUT/tree.rs -Lnative=$OUT/wasm -lstatic=tree -o $OUT/wasm/libtree_k.rlib"
   ],
   "rung1": {
     "native64": {
-      "approved": 181,
-      "residual": 36
+      "approved": 1955,
+      "residual": 1424
     },
     "wasm32": {
-      "approved": 181,
-      "residual": 36
+      "approved": 1955,
+      "residual": 1424
     }
   },
-  "vectors": 85,
+  "vectors": 99,
   "rung2": {
-    "passed": 85,
+    "passed": 103,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
-    ]
+    ],
+    "order_traces_per_target": 8
   },
-  "mutations_refused": 1
+  "mutations_refused": 14,
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+        "passed": 112,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout-flex -- --include-ignored",
+        "passed": 67,
+        "ignored": 0,
+        "failed": 0
+      }
+    ],
+    "bypassed": [
+      "style/children.rs",
+      "TextScan",
+      "renders_text",
+      "job_tree.rs",
+      "style/order.rs",
+      "RefusingChildren",
+      "style/admission.rs projections",
+      "Display"
+    ]
+  }
 }

@@ -1,0 +1,140 @@
+fn gc_events_header(edit dst: Slice[u8], pos: u32, tick: u64, pl, kind: u32) -> u32:
+	let i=gc_events_tick(edit dst:, at: pos, tick:)
+	let j=gc_events_byte(edit dst:, pos: i, value: pl)
+	return gc_events_word(edit dst:, at: j, value: kind)
+
+fn gc_events_held_sample(src: Slice[u8], p: u32, phase: u8, edit dst: Slice[u8], at: u32) -> u32:
+	let n=4+gc_events_pointer_size(src:, p: p+4)
+	let pos=gc_events_copy(edit dst:, at:, src:, first: p, n:)
+	if pos!=GC_EVENTS_BAD: dst[at+24]=phase
+	return pos
+
+// The same detached input frame as admit. Ignore buffered presses.
+// Only synthetic held events receive the next tick as their timestamp.
+@export_abi
+pub fn gc_sim_holding(src: Slice[u8], tick: u64, edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var state=GcInput(used: 0, visits: 0, tick:, fold: false, fault: 0, args: 0)
+	var r=gc_events_start()
+	if not gc_events_held(src:, edit r:, edit rows:, edit state:): return GC_EVENTS_BAD
+	if not gc_events_presses(src:, edit r:, edit rows:, edit state:): return GC_EVENTS_BAD
+	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return GC_EVENTS_BAD
+	let start=r.pos
+	if not gc_events_skip_queue(src:, edit r:, slots: true) or r.pos!=src.len: return GC_EVENTS_BAD
+	var n=src.read_u32_le(start)
+	var pos: u32=4
+	let count=state.used/5
+	for i in 0..<count:
+		let v=gc_events_get(edit rows:, i: i*5)
+		let p=v.p
+		if v.kind==GC_EVENTS_ACTION or v.kind==GC_EVENTS_AXIS:
+			var size=src.read_u32_le(p)+4
+			var tag: u32=0
+			if v.kind==GC_EVENTS_AXIS:
+				tag=2
+				size+=8
+			pos=gc_events_header(edit dst:, pos:, tick:, pl: v.pl, kind: tag)
+			pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: size)
+			n+=1
+		if v.kind==GC_EVENTS_PRIMARY:
+			pos=gc_events_header(edit dst:, pos:, tick:, pl: v.pl, kind: 3)
+			if pos>dst.len or dst.len-pos<25: return GC_EVENTS_BAD
+			for j in 0..<25: dst[pos+j]=0
+			let _=gc_events_word(edit dst:, at: pos+16, value: src.read_u32_le(p))
+			pos+=25
+			n+=1
+		if v.kind==GC_EVENTS_SLOT:
+			pos=gc_events_header(edit dst:, pos:, tick:, pl: v.pl, kind: 7)
+			pos=gc_events_held_sample(src:, p:, phase: 0, edit dst:, at: pos)
+			n+=1
+	let _=gc_events_word(edit dst:, at: 0, value: n)
+	return gc_events_copy(edit dst:, at: pos, src:, first: start+4, n: src.len-start-4)
+
+// Input is contacts, both anchor lists, queue and held moves. Apply
+// pending samples to the copy so projecting a cancellation has no effect.
+@export_abi
+pub fn gc_sim_contact_cancellations(src: Slice[u8], tick: u64, edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var state=GcInput(used: 0, visits: 0, tick:, fold: false, fault: 0, args: 0)
+	var r=gc_events_start()
+	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return GC_EVENTS_BAD
+	for group in 0..<2:
+		let count=gc_events_count(src:, edit r:)
+		var later=false
+		for i in 0..<count:
+			let at=r.pos
+			if not gc_events_event(src:, edit r:, slots: true): return GC_EVENTS_BAD
+			let t=src.read_u64_le(at)
+			if group==0 and t>tick: later=true
+			if later or t!=tick or src[at+9]!=7: continue
+			if not gc_events_apply_pointer(src:, edit rows:, edit state:, pl: as_u32(src[at+8]), p: at+13, slot: true): return GC_EVENTS_BAD
+	if r.error!=0 or r.pos!=src.len or dst.len<4: return GC_EVENTS_BAD
+	let limit=state.used/5
+	var n: u32=0
+	var pos: u32=4
+	for j in 0..<limit:
+		let v=gc_events_get(edit rows:, i: j*5)
+		if v.kind!=GC_EVENTS_SLOT: continue
+		pos=gc_events_header(edit dst:, pos:, tick:, pl: v.pl, kind: 7)
+		pos=gc_events_held_sample(src:, p: v.p, phase: 3, edit dst:, at: pos)
+		n+=1
+	let _=gc_events_word(edit dst:, at: 0, value: n)
+	return pos
+
+fn gc_events_hash_key(src: Slice[u8], at: u32, anchors: bool) -> u64:
+	if anchors: return (as_u64(src[at])<<32)|as_u64(src.read_u32_le(at+1))
+	let pl=as_u64(src[at+8])
+	var p=at+13
+	var slot: u64=0
+	if src[at+9]==7:
+		slot=as_u64(src[p])+1
+		p+=4
+	return (pl<<34)|(as_u64(src.read_u32_le(p+16))<<2)|slot
+
+// Emit raw Hasher::bytes frames. Slot storage is already sorted.
+// This leaves the surrounding digest and scratch reuse with Saves.
+@export_abi
+pub fn gc_events_hash_moves(src: Slice[u8], omit: bool, edit offsets: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var r=gc_events_start()
+	var pos: u32=0
+	for group in 0..<3:
+		let start=r.pos
+		let n=gc_events_count(src:, edit r:)
+		if r.error!=0 or n>offsets.len: return GC_EVENTS_BAD
+		if n==0: continue
+		for i in 0..<n:
+			let p=r.pos
+			if group==0:
+				if not gc_events_event(src:, edit r:, slots: true): return GC_EVENTS_BAD
+				if src[p+9]!=3 and src[p+9]!=7: return GC_EVENTS_BAD
+			if group==1:
+				if not gc_events_take(src:, edit r:, n: 13): return GC_EVENTS_BAD
+			if group==2:
+				if not gc_events_take(src:, edit r:, n: 1): return GC_EVENTS_BAD
+				if not gc_events_slot(src:, edit r:): return GC_EVENTS_BAD
+				if not gc_events_pointer(src:, edit r:): return GC_EVENTS_BAD
+				if not gc_events_take(src:, edit r:, n: 9): return GC_EVENTS_BAD
+				continue
+			let key=gc_events_hash_key(src:, at: p, anchors: group==1)
+			var j=i
+			while j>0 and gc_events_hash_key(src:, at: offsets[j-1], anchors: group==1)>key:
+				offsets[j]=offsets[j-1]
+				j-=1
+			offsets[j]=p
+		if group==0 and omit: continue
+		let size=r.pos-start
+		var bytes=as_u64(size)
+		if group>0: bytes+=1
+		pos=gc_events_tick(edit dst:, at: pos, tick: bytes)
+		if group>0: pos=gc_events_byte(edit dst:, pos:, value: group)
+		if group==2:
+			pos=gc_events_copy(edit dst:, at: pos, src:, first: start, n: size)
+			continue
+		pos=gc_events_word(edit dst:, at: pos, value: n)
+		for j in 0..<n:
+			let p=offsets[j]
+			var len: u32=13
+			if group==0:
+				if src[p+9]==7: len+=4
+				len+=gc_events_pointer_size(src:, p: p+len)
+			pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: len)
+	if r.pos!=src.len: return GC_EVENTS_BAD
+	return pos

@@ -1,0 +1,210 @@
+fn cc_number(h: Slice[u32],e: u32) -> cv_Wide:
+	facets no_gc, fuel
+	let bits=cc_u64(h:, a: e+1)
+	let v=f64_from_bits(bits)
+	if v!=v or v>9007199254740991.0 or v< -9007199254740991.0: return cv_bad()
+	let x=f64_to_i64_sat(v)
+	if i64_to_f64(x)!=v: return cv_bad()
+	if x<0: return cv_neg(cv_small(as_u64(-x)))
+	return cv_small(as_u64(x))
+
+fn cc_constant(h: Slice[u32],expr: u32) -> bool:
+	facets no_gc, fuel
+	var e=expr
+	while h[e]==6 or (h[e]==9 and h[e+1]==0):
+		e=h[h[e+3]+1]
+	if h[e]!=1: return false
+	let x=cc_number(h:, e:)
+	return not x.bad
+
+fn cc_bad_fn(h: Slice[u32],n: u32) -> bool:
+	facets no_gc, fuel
+	if cc_is(h:, a: n, t: b"sin"): return true
+	if cc_is(h:, a: n, t: b"cos"): return true
+	if cc_is(h:, a: n, t: b"tan"): return true
+	if cc_is(h:, a: n, t: b"asin"): return true
+	if cc_is(h:, a: n, t: b"acos"): return true
+	if cc_is(h:, a: n, t: b"atan"): return true
+	if cc_is(h:, a: n, t: b"atan2"): return true
+	if cc_is(h:, a: n, t: b"sqrt"): return true
+	if cc_is(h:, a: n, t: b"pow"): return true
+	if cc_is(h:, a: n, t: b"exp"): return true
+	if cc_is(h:, a: n, t: b"log"): return true
+	if cc_is(h:, a: n, t: b"log10"): return true
+	if cc_is(h:, a: n, t: b"floor"): return true
+	if cc_is(h:, a: n, t: b"ceil"): return true
+	if cc_is(h:, a: n, t: b"round"): return true
+	if cc_is(h:, a: n, t: b"sum"): return true
+	if cc_is(h:, a: n, t: b"map"): return true
+	if cc_is(h:, a: n, t: b"filter"): return true
+	if cc_is(h:, a: n, t: b"every"): return true
+	if cc_is(h:, a: n, t: b"reduce"): return true
+	if cc_is(h:, a: n, t: b"flatMap"): return true
+	return false
+
+fn cc_supported(edit h: Slice[u32],expr: u32) -> u32:
+	facets no_gc, fuel
+	let mark=h[1]
+	var stack=cc_pair(edit h:, a: expr, b: 0)
+	while stack!=0 and h[2]==0:
+		let item=h[stack]
+		let e=item&2147483647
+		stack=h[stack+1]
+		let tag=h[e]
+		let x=h[e+1]
+		let xs=h[e+3]
+		if item!=e:
+			if not cc_constant(h:, expr: h[xs+1]) and not cc_constant(h:, expr: h[xs+2]): return cc_nonlinear(edit h:)
+			continue
+		h[4]+=1
+		if tag==1 and not cc_constant(h:, expr: e):
+			var buf: FixedArray[u8, 400]=fixed_new()
+			let n=base_display(bits: cc_u64(h:, a: e+1),single: false,json: false,edit dst: buf.as_mut_slice())
+			let s=cc_str(edit h:, t: buf.as_slice().take(as_u32(n)))
+			return cc_named(edit h:, left: b"unsupported: non-integral `", a: s, right: b"`")
+		if tag==10 and (x==3 or x==4): return cc_error(edit h:, t: b"unsupported: division/remainder")
+		if tag==10 and x==2: stack=cc_pair(edit h:, a: e|2147483648, b: stack)
+		if tag==12 and cc_bad_fn(h:, n: x): return cc_named(edit h:, left: b"unsupported: `", a: x, right: b"`")
+		var j=h[xs]
+		while j!=0:
+			stack=cc_pair(edit h:, a: h[xs+j], b: stack)
+			j-=1
+	h[1]=mark
+	return 1
+
+fn cc_symbol(edit h: Slice[u32],name: u32) -> u32:
+	facets no_gc, fuel
+	return cc_triple(edit h:, a: 3, b: name, c: 0)
+
+fn cc_variable(edit h: Slice[u32],name: u32) -> u32:
+	facets no_gc, fuel
+	return cc_triple(edit h:, a: 1, b: 0, c: cc_term(edit h:, key: name, x: cv_small(1)))
+
+fn cc_atom(edit h: Slice[u32],st,e: u32) -> u32:
+	facets no_gc, fuel
+	let tag=h[e]
+	let x=h[e+1]
+	let args=h[e+3]
+	if tag==1: return cc_triple(edit h:, a: 1, b: cc_save(edit h:, x: cc_number(h:, e:)), c: 0)
+	if tag==2: return cc_symbol(edit h:, name: cc_wrap(edit h:, left: b"str::", a: x, right: b""))
+	if tag==3: return cc_triple(edit h:, a: 2, b: 0, c: x)
+	if tag==14: return cc_symbol(edit h:, name: cc_cat(edit h:, a: cc_wrap(edit h:, left: b"tag::", a: x, right: b"::"), b: h[e+2]))
+	if tag==8:
+		let v=cc_get(h:, rows: h[st+6], name: x)
+		if v!=0: return v
+		let d=cc_find(h:, rows: h[st], name: x)
+		if d==0: return cc_symbol(edit h:, name: x)
+		if h[d+1]==0: return cc_named(edit h:, left: b"`", a: x, right: b"` lacks finiteness (NaN)")
+		return cc_variable(edit h:, name: x)
+	if tag==12 and cc_is(h:, a: x, t: b"old") and h[args]==1:
+		let id=h[args+1]
+		if h[id]!=8: return cc_error(edit h:, t: b"`old` needs bare slot")
+		let name=h[id+1]
+		let v=cc_get(h:, rows: h[st+7], name:)
+		if v==0: return cc_named(edit h:, left: b"unknown `old(", a: name, right: b")`")
+		return v
+	return cc_error(edit h:, t: b"outside linear fragment")
+
+fn cc_eval(edit h: Slice[u32],st,expr: u32) -> u32:
+	facets no_gc, fuel
+	var f=cc_triple(edit h:, a: expr, b: 0, c: 0)
+	var v: u32=0
+	while f!=0 and h[2]==0:
+		let e=h[f]
+		let tag=h[e]
+		let x=h[e+1]
+		let args=h[e+3]
+		if v==0:
+			h[4]+=1
+			if cc_supported(edit h:, expr: e)==0: return 0
+			if tag==6 or tag==9 or (tag==10 and x<=2):
+				f=cc_triple(edit h:, a: h[args+1], b: f, c: 0)
+				continue
+			v=cc_atom(edit h:, st:, e:)
+		else if tag==9:
+			if x==0:
+				if h[v]!=1: return cc_error(edit h:, t: b"neg on non-number")
+				v=cc_scaled(edit h:, a: 0, b: v, factor: cv_neg(cv_small(1)))
+			else:
+				if h[v]!=2: return cc_error(edit h:, t: b"not on non-bool")
+				v=cc_triple(edit h:, a: 2, b: h[v+1], c: 1-h[v+2])
+		else if tag==10:
+			if h[f+2]==0:
+				h[f+2]=v
+				f=cc_triple(edit h:, a: h[args+2], b: f, c: 0)
+				v=0
+				continue
+			v=cc_arith(edit h:, st:, op: x, x: h[f+2], y: v)
+		if v==0: return 0
+		f=h[f+1]
+	return v
+
+fn cc_bool(edit h: Slice[u32],st,key,value: u32) -> u32:
+	facets no_gc, fuel
+	var name=key
+	if name==0: name=cc_str(edit h:, t: b"$t")
+	h[st+2]=cc_pair(edit h:, a: cc_pair(edit h:, a: name, b: value), b: h[st+2])
+	if key==0: h[st+2]=cc_pair(edit h:, a: cc_pair(edit h:, a: name, b: 1), b: h[st+2])
+	return 1
+
+fn cc_invert(op: u32) -> u32:
+	facets no_gc, fuel
+	if op==5: return 6
+	if op==6: return 5
+	return 17-op
+
+fn cc_compare(edit h: Slice[u32],st,op,a,b: u32) -> u32:
+	facets no_gc, fuel
+	if h[a]!=h[b]: return cc_error(edit h:, t: b"unsupported comparison")
+	let x=h[a+1]
+	let y=h[b+1]
+	if h[a]==1:
+		if cc_fi(edit h:, st:, v: a)==0 or cc_fi(edit h:, st:, v: b)==0: return 0
+		if op==6: return cc_error(edit h:, t: b"disjunctive `!=`")
+		if op==5 and cc_ineq(edit h:, st:, a:, b:, strict: false)==0: return 0
+		if op==7 or op==8: return cc_ineq(edit h:, st:, a:, b:, strict: op==7)
+		return cc_ineq(edit h:, st:, a: b, b: a, strict: op==9)
+	if h[a]==2:
+		var value=h[a+2]^h[b+2]
+		if op==5: value=value^1
+		if x==0: return cc_bool(edit h:, st:, key: y, value:)
+		if y==0: return cc_bool(edit h:, st:, key: x, value:)
+		if cc_eq(h:, a: x, b: y): return cc_bool(edit h:, st:, key: 0, value:)
+		return cc_error(edit h:, t: b"unsupported comparison")
+	var slot=st+4
+	if op==5: slot=st+3
+	h[slot]=cc_pair(edit h:, a: cc_pair(edit h:, a: x, b: y), b: h[slot])
+	return 1
+
+fn cc_assume(edit h: Slice[u32],st,expr,negated: u32) -> u32:
+	facets no_gc, fuel
+	var stack=cc_triple(edit h:, a: expr, b: negated, c: 0)
+	while stack!=0 and h[2]==0:
+		let e=h[stack]
+		let neg=h[stack+1]
+		stack=h[stack+2]
+		let tag=h[e]
+		let x=h[e+1]
+		let args=h[e+3]
+		h[4]+=1
+		if tag==3:
+			let done178=cc_bool(edit h:, st:, key: 0, value: x^neg)
+		else if tag==9 and x==1:
+			stack=cc_triple(edit h:, a: h[args+1], b: neg^1, c: stack)
+		else if tag==10 and x==11+neg:
+			stack=cc_triple(edit h:, a: h[args+2], b: neg, c: stack)
+			stack=cc_triple(edit h:, a: h[args+1], b: neg, c: stack)
+		else if tag==10 and x>=5 and x<=10:
+			let a=cc_eval(edit h:, st:, expr: h[args+1])
+			if a==0: return 0
+			let b=cc_eval(edit h:, st:, expr: h[args+2])
+			if b==0: return 0
+			var op=x
+			if neg!=0: op=cc_invert(op: x)
+			if cc_compare(edit h:, st:, op:, a:, b:)==0: return 0
+		else if tag==8:
+			let v=cc_get(h:, rows: h[st+6], name: x)
+			if h[v]!=2: return cc_named(edit h:, left: b"non-boolean `", a: x, right: b"`")
+			let done195=cc_bool(edit h:, st:, key: h[v+1], value: h[v+2]^neg)
+		else: return cc_error(edit h:, t: b"unsupported connective")
+	return 1

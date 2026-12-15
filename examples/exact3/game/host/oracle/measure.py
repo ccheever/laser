@@ -1,9 +1,10 @@
 """One raw pair on the same generated input sequence."""
+import shutil
 import subprocess
 
 
 def sample(mode):
-    p = subprocess.run(['/usr/bin/time', '-f', '%M', './diff', mode],
+    p = subprocess.run([shutil.which('time'), '-f', '%M', './diff', mode],
                        capture_output=True, text=True, check=True)
     label, n, digest, ns = p.stdout.split()
     assert label == mode and n == "2000000"
