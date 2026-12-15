@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/style.rs,1088,src,partial,3,style_viewport.lsrk words.lsrk vendor/num,Only parse_pixel_length. Other row operations await the rows group.
+kernel/style/src/style/css.rs,164,src,untouched,0,,Group rows
+kernel/style/src/style/finite.rs,50,src,untouched,0,,Group rows
+kernel/style/src/style/finite_tests.rs,86,test,untouched,0,,Group rows
+kernel/style/src/style/sides.rs,220,src,untouched,0,,Group rows
