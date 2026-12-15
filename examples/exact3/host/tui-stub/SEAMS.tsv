@@ -15,7 +15,7 @@ KernelMetricsEntry	storage	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ker
 ControlMsg	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/supervisor.rs	3127	published
 HotReloadCtx	map	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	published
 ReloadHook	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	published
-TimerHooks	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	open
+TimerHooks	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	published
 GenerationRing	storage	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs	2598	open
 SecurityPolicy	map	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs	2514	adopted
 HttpReply	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
