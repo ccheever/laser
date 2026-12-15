@@ -30,7 +30,7 @@ def save():
 def run(rung, name, args, cwd=Path(".")):
     entry = dict(name=name, cwd=str(cwd), command=shlex.join(str(a) for a in args))
     for k in ("cwd", "command"):
-        entry[k] = entry[k].replace(str(s), "$TMPDIR").replace(laser, "$LASER")
+        entry[k] = entry[k].replace(str(s), "$TMPDIR").replace(laser, "$LASER").replace(pins["FS_FIXTURES"], "$FS_FIXTURES")
     path = s / f"check-{name}.log"
     print(f"running {name}", flush=True)
     with path.open("w") as log:
@@ -120,7 +120,7 @@ if not build["exit"] and not harvest["exit"]:
         if adapter["passed"] <= reference["passed"]:
             failed.append("incomplete integration")
         run(3, "bypass", ["python3", "-u", "oracle/bypass.py"])
-        dep = run(3, "contract", ["cargo", "test", "--offline", "--locked", "-p", "contract",
+        dep = run(3, "contract", ["env", "TMPDIR=" + pins["FS_FIXTURES"], "cargo", "test", "--offline", "--locked", "-p", "contract",
                                   "--no-fail-fast", "--", "--test-threads=2"], s / "overlay")
         if dep["exit"]:
             stock = stage(3, "stock")

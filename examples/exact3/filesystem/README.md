@@ -52,6 +52,7 @@ Cargo cache, clang, ar, Python 3, Node and kmutate. Set `RUST_TREE` to
 the unmodified Exact3 checkout. Its default is `EXACT3_BASE`. Use a
 dedicated `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`. The driver
 recreates a disposable copy at `$CARGO_TARGET_DIR/filesystem-work/overlay`.
+The dependent uses fixtures under `$LASER_CACHE_DIR/filesystem-fixtures` so its temporary paths can be outside Cargo’s target directory.
 No source generation from Rust is needed to compile K.
 
 ```bash
@@ -171,5 +172,5 @@ under [repro](repro/) document the unqualified range. Keep shipping Rust.
 Local K sources contain 2,059 lines including 323 lines of tests.
 Excluded scaffolding comprises 616 Rust lines under oracle/adapter
 (282 library, 221 host, 96 private test bridge and 17 CLI), 1,468 lines
-of harness code directly under oracle/ and 21 lines of check.sh.
+of harness code directly under oracle/ and 25 lines of check.sh.
 Vendor files, fixtures, compiler probes and bindings are separate.

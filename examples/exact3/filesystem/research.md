@@ -290,3 +290,11 @@ line 104 failed with "AssertionError: operate reply". The other edit
 makes the loop guard inclusive after validating a relative path.
 The last component returns from the loop and the guard never sees
 the end offset. See mutation-survivors.tsv.
+
+[observed] The initial comparison on 91ed8193 used TMPDIR under the
+Cargo target. The unmodified gallery test at gallery.rs line 296
+explicitly assumes that none of the components in its temporary path
+is named target or node_modules. It reached a package-lookup refusal
+instead of the expected destination check. Both variants now use the
+same separate temporary directory under LASER_CACHE_DIR. Bindings
+and archives use FS_BUILD_DIR irrespective of the test temporary path.
