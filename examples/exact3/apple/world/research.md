@@ -63,3 +63,64 @@ Rejoining a consistent tree fixed it. The first native clock compile
 gave Rust E0382 for a consumed Result. Passing the optional Duration
 fixed that ownership error. A K test indexing a literal gave
 `index a named slice`. Binding the literal first worked.
+
+## Session and scene
+
+The session driver executes K action lists for refusal, reporting, wake,
+mount, unmount, join and reaper handoff. The frame host keeps an eight-slot
+cursor under the same native lock as the payloads. A full FIFO drops
+the incoming queue entry while the independent latest-refusal slot is
+updated. The view record retains the last good pixel size and scale.
+The record inbox replaces an older entry even if the newer one cannot
+fit yet. Its waiting bit distinguishes an empty record from no record.
+
+The hosted scene tracks generation, serial wrap, live texture state,
+resize, visibility, interruption and skipped presents. Texture view
+retirement precedes texture retirement. A lost generation forgets its
+handles. A held contact ends on cancellation, and K chooses which
+held key entries survive replacement. The native implementation still
+calls the generic game, owns the queue and materializes GPU command
+payloads. Unchanged guest implementations are exercised as Rust.
+Session and window events cross the existing native synchronization
+boundary. Treat this as a mixed integration.
+
+## Reproduction and limitations
+
+The Rust probes are appended to scratch copies of the original modules
+to access private code. They do not replace the measured functions.
+The record probe uses the test game and reads twice to distinguish
+consumption from a repeated refusal. The native generated loop compares
+malformed envelopes through the point where the reference reads the
+simulation. Its random small payloads are not successful simulation
+restores. Valid games and save/relaunch are exercised by the live tests.
+
+The build joins the needed declarations from 268 unchanged K files
+across the dependency and base snapshots. Only game/host and base
+declarations enter this library. The Rust game, mount, session, hosted
+renderer, GPU device and Metal boundaries are still invoked in the
+overlay. No hand-rolled substitute for another lane's guest world is
+used. Local helpers cover checked addition, elapsed time, binary
+Duration conversion, UTF-8 prefix selection, percent encoding policy
+and target-specific request tags. The base snapshot provides the
+underlying UTF-8 scalar, classification, rounding and percent routines.
+The SDK detection was adapted from game/hosted. The per-thread call
+audit follows the delivery experiment. A boolean or f32-bearing shared
+record still needs the fixed join.
+
+The first scene overlay also matched a fixture field and Rust refused
+it with E0063, missing field visible. Limiting that edit to the hosted
+world restored the fixture. The dependent audit first expected aw_open.
+Chronobounce builds a RenderedWorld directly. Its test actually calls
+aw_rendered, aw_notify and aw_record. The audit now requires those
+three successful calls. The Rust test bodies, inline test modules and
+dependent sources are compared with the pin before execution.
+
+Calls are logged after successful native status return, once per symbol
+and thread. The audit attributes only exact thread-name matches. Tracing
+is excluded from timing and from the million-case differential. It adds
+IO on the first invocation of each symbol in a thread. Two headless wait
+tests spawn unnamed workers. The seeded uniform-clear image check, D33
+game benchmark and standalone Swift controller check do not cross the
+Apple world entry points. No test was added to force a spurious hit.
+The complete default test input stream is not a portable vector set.
+The native guest, scheduling and GPU portions run live in the overlay.
