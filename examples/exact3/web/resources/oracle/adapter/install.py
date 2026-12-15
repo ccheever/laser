@@ -67,9 +67,19 @@ def prepare():
     body=patch(body,'    let template =\n        crate::routes::select_template(RUNTIME,','    let template = request_mount(','''
     let template=draft(RUNTIME.len(),|dst|web_resource_template(turned as u8,sources::can_reask(plan) as u8,dst).unwrap())?;
 ''')
+    for name in ['link_color','live','independent_turns','ordinary_live','independent_live','has_live_style','transactional_fact']:
+        start=body.index('fn '+name+'(')
+        start=body.rfind('\n',0,start)+1
+        body=body[:start]+body[body.index('\n}',start)+2:]
+    start=body.index("pub(crate) fn slots<'a>")
+    body=body[:start]+body[body.index('\n}',start)+2:]
     from script import install
     body=install(body,patch)
-    (src/'resource.rs').write_text(body+'\n'+(here/'resource.rs').read_text())
+    import views
+    body=views.install(body,patch)
+    import decisions
+    body=decisions.install(body,patch)
+    (src/'resource.rs').write_text(body+'\n'+(here/'resource.rs').read_text()+'\n'+(here/'live.rs').read_text())
     subprocess.run(['rustfmt','--edition','2021','--config','skip_children=true',src/'resource.rs'],check=True)
     subprocess.run(['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','resources_abi',
                     '-L','native='+str(work),'-l','static=resources',work/'webresources.rs','-o',work/'libresources_abi.rlib'],check=True)

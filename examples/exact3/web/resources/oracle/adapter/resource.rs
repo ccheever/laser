@@ -74,7 +74,21 @@ pub(crate) fn repeat_keys_qualified(plan: &Plan, instances: bool, session_select
     .unwrap()
 }
 
-fn runtime_patch(phase:u8,src:&str,action:&str)->Checked<String> {
-    draft(src.len()+action.len()+128,|dst|
-        web_resource_runtime_patch(phase,src.as_bytes(),action.as_bytes(),dst).unwrap())
+fn runtime_patch(phase: u8, src: &str, action: &str) -> Checked<String> {
+    draft(src.len() + action.len() + 128, |dst| {
+        web_resource_runtime_patch(phase, src.as_bytes(), action.as_bytes(), dst).unwrap()
+    })
+}
+
+fn pack(args: &[&str]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for s in args {
+        bytes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+        bytes.extend(s.as_bytes());
+    }
+    bytes
+}
+
+pub(crate) fn resource_failure(code: u32) -> String {
+    draft(96, |dst| web_resource_failure(code, dst).unwrap()).unwrap()
 }

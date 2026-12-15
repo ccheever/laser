@@ -140,3 +140,74 @@ pub fn web_resource_children(order, ends: Slice[u32], rows, initializers: Slice[
 	if initializers.len!=0:
 		if not web_resources_put(edit dst:, edit pos:, s: b")"): return -1
 	return as_i64(pos)
+
+// Publication queries these facts lazily. A query can itself register
+// reachability, so preserve the Rust short circuits. Reply 0/1 is final,
+// 2+n requests fact n, with answers packed in declaration order.
+@export_abi
+pub fn web_resource_turn_query(known, answers: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<11:
+		let mask=as_u32(1)<<i
+		if (known&mask)==0: return i+2
+		if (answers&mask)!=0: return 1
+	if (known&2048)==0: return 13
+	if (answers&2048)!=0:
+		if (known&4096)==0: return 14
+		if (answers&4096)!=0: return 1
+		if (known&8192)==0: return 15
+		if (answers&8192)==0 and (known&16384)==0: return 16
+		if (answers&24576)!=0:
+			if (known&32768)==0: return 17
+			if (answers&32768)==0: return 1
+	for i in 16..<22:
+		let mask=as_u32(1)<<i
+		if (known&mask)==0: return i+2
+		if (answers&mask)!=0: return 1
+	if (known&4194304)==0: return 24
+	if (answers&4194304)!=0:
+		if (known&8388608)==0: return 25
+		if (answers&8388608)!=0: return 1
+	if (known&16777216)==0: return 26
+	if (answers&16777216)!=0: return 1
+	return 0
+
+@export_abi
+pub fn web_resource_slot_source(cold: u8) -> u8:
+	if cold==1: return 1
+	return 0
+
+// A query returns 0/1 for the answer or 2 plus the next provider.
+// The early exits here also prevent a recursive control admission query.
+@export_abi
+pub fn web_resource_probe(which, known, facts: u32) -> u32:
+	facets no_gc, fuel
+	// transactional_fact: independent through extended, controlled
+	// unless outside, then platforms through reach/navigate.
+	if which==0:
+		for i in 0..<14:
+			let mask=as_u32(1)<<i
+			if i==6 and (facts&32)==0: continue
+			if (known&mask)==0: return 2+i
+			if i==5: continue
+			if i==6:
+				if (facts&64)==0: return 1
+			else if (facts&mask)!=0:
+				return 1
+		return 0
+	// Both live paths share independent, resources, routes and reach.
+	if which==1 or which==2:
+		for i in 0..<4:
+			let mask=as_u32(1)<<i
+			if (known&mask)==0: return 2+i
+			if (facts&mask)!=0: return 1
+		if which==2:
+			if (known&16)==0: return 6
+			if (facts&16)!=0: return 1
+		if (known&32)==0: return 7
+		if (facts&32)==0: return 0
+		if which==1: return 1
+		if (known&64)==0: return 8
+		if (facts&64)==0: return 1
+		return 0
+	return 4294967295
