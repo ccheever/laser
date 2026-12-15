@@ -106,3 +106,18 @@ AVL storage, stable sorting and explicit reference slots remain local.
 fixed storage, rewrite, and merge observations. Five pages passed on
 all three native arms. Seeded controls replay a small deterministic
 selection of these and the earlier schema, cursor and count cases.
+
+[observed] Ran ./check.sh bench once at dc92ac9b on Darwin arm64.
+digest-16MiB starts timing after allocation and initialization and
+includes the entry call. Rust and K both produced 6f75c818f992c56b.
+
+| First | Rust ns | K ns |
+|---|---:|---:|
+| Rust | 3630750 | 3806500 |
+| K | 3385042 | 3556792 |
+| Rust | 3463667 | 3552291 |
+
+The combined process peaked at 18,792,448 resident bytes by Darwin
+time -l. No per-arm memory attribution. K took longer on each pair.
+One shared-host run of a fixed stream is weak evidence for whole-crate
+performance. No timing gate or tuning followed.
