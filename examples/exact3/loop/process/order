@@ -6,6 +6,7 @@ vendor/base/ignore.lsrk
 vendor/base/json.lsrk
 policy.lsrk
 effects.lsrk
+debug_table.lsrk
 lease.lsrk
 run.lsrk
 reap.lsrk
@@ -14,3 +15,5 @@ watch.lsrk
 step.lsrk
 commands.lsrk
 diagnostics.lsrk
+launch.lsrk
+host.lsrk

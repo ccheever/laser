@@ -32,11 +32,11 @@ pub fn audit_probe() -> String {
     let reply = seam::reply(r#"{"lists":["YWJj"],"frame":true,"notes":["hello"]}"#);
     let path = subject::Path2d::new();
     let exceptions = [
-        path.arc(0.,0.,-0.125,0.,1.).unwrap_err(),
-        path.arc_to(1.,2.,3.,4.,-5.).unwrap_err(),
-        path.round_rect_with_radii(0.,0.,2.,3.,&[]).unwrap_err(),
+        path.arc(0., 0., -0.125, 0., 1.).unwrap_err(),
+        path.arc_to(1., 2., 3., 4., -5.).unwrap_err(),
+        path.round_rect_with_radii(0., 0., 2., 3., &[]).unwrap_err(),
     ];
-    let more = (more(), exceptions);
+    let more = (more(), exceptions, pen_probe(), subject::Frame::default());
     format!(
         "{more:?} {causes:?} {invalid:?} {valid} {lengths:?} {fonts:?} {spacing} {data:?} {reply:?}"
     )
@@ -92,9 +92,79 @@ fn more() -> String {
     let equal = (gradient == gradient.clone(), pattern == pattern.clone());
     let path = Path2d::new();
     path.add_path(&Path2d::new_with_path_string("M0 0L1 1"));
+    let other = path.clone();
+    other.add_path(&other);
+    ctx.stroke_with_path(&other);
     ctx.stroke_with_path(&path);
     format!(
         "{style:?} {metrics:?} {text:?} {equal:?} {:?}",
         ctx.take_lists()
+    )
+}
+
+fn pen_probe() -> String {
+    use subject::{color, Context2d};
+    let c = Context2d::new();
+    let mut got = Vec::new();
+    for name in [
+        "invalid",
+        "round",
+        "square",
+        "butt",
+        "bevel",
+        "miter",
+        "low",
+        "high",
+        "medium",
+        "copy",
+        "luminosity",
+        "source-over",
+        "",
+    ] {
+        c.set_line_cap(name);
+        c.set_line_join(name);
+        c.set_global_composite_operation(name).unwrap();
+        c.set_image_smoothing_quality(name);
+        got.push((
+            c.line_cap(),
+            c.line_join(),
+            c.global_composite_operation(),
+            c.image_smoothing_quality(),
+        ));
+    }
+    c.save();
+    c.set_image_smoothing_enabled(false);
+    c.set_line_dash(&[1., -0., 2.]).unwrap();
+    c.set_line_dash(&[f64::NAN]).unwrap();
+    let saved = (c.image_smoothing_enabled(), c.get_line_dash());
+    c.restore();
+    let restored = (c.image_smoothing_enabled(), c.get_line_dash());
+    let mut colors = vec![];
+    color::link_wide();
+    for s in [
+        "red",
+        "red",
+        "none",
+        "currentColor",
+        "color(display-p3 0.2 0.5 1)",
+        "color(display-p3 0.2 0.5 1)",
+        "green",
+        "blue",
+        "black",
+        "transparent",
+        "#112233",
+        "red",
+        "#123",
+        "#444",
+        "green",
+        "red",
+        "currentColor",
+    ] {
+        c.set_fill_style_str(s);
+        colors.push(c.fill_style());
+    }
+    format!(
+        "{got:?} {saved:?} {restored:?} {colors:?} {:?}",
+        c.take_lists()
     )
 }

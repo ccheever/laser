@@ -121,7 +121,7 @@ Phase::MinimumAnswer=>{
  let it=&mut self.items[self.i];
  it.read_content(ctx,self.space.available[a],&self.c);
  let q=cold(50,&cold_input(&[self.proved as u32,a as u32,(ctx.child_proof==Some(HeightProof::Unproved)) as u32,it.minimum.unwrap().raw() as u32,self.i as u32]));
- self.phase=next_phase(q[0]);self.proved=q[1]!=0;self.targets[self.i].css.min=u(q[2]);self.i=q[3] as usize;
+ self.phase=next_phase(q[0]);self.proved=q[1]!=0;self.targets.set_min(self.i,q[2] as i32);self.i=q[3] as usize;
 }
 Phase::CrossFitAnswer(offer)=>{
  let FrameAnswer::Intrinsic(sizes)=child_answer(ctx) else{panic!("expected hypothetical cross contributions")};

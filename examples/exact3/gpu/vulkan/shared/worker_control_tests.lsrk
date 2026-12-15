@@ -1,0 +1,32 @@
+from "worker_control.lsrk" import GvPacingWorker, gv_worker_control_find, gv_worker_control_store, gv_worker_control_stop, gv_worker_control_collect
+
+@export_abi
+pub fn test_gv_worker_control_table() -> bool:
+	facets fuel
+	var rows: Arena[GvPacingWorker]=arena_new(0)
+	var item=GvPacingWorker(run: 4294967400, thread: 4294967401, control: 17, opened: 18, stopping: 19, collected: 1)
+	if not gv_worker_control_store(edit rows:, item:): return false
+	let alt0=GvPacingWorker(run: 1, thread: 4294967401, control: 17, opened: 18, stopping: 19, collected: 1)
+	if not gv_worker_control_store(edit rows:, item: alt0): return false
+	if gv_worker_control_find(rows:, run: alt0.run)!=1: return false
+	item.collected=0
+	if not gv_worker_control_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_worker_control_find(rows:, run: item.run)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.collected!=0 or other.collected!=1: return false
+	item.stopping=0
+	if gv_worker_control_collect(edit row: item, returned: true): return false
+	if not gv_worker_control_stop(edit row: item) or item.stopping!=1: return false
+	if gv_worker_control_stop(edit row: item): return false
+	if gv_worker_control_collect(edit row: item, returned: false) or item.collected!=0: return false
+	if not gv_worker_control_collect(edit row: item, returned: true) or item.collected!=1: return false
+	item.stopping=0
+	return not gv_worker_control_stop(edit row: item)
+
+@export_abi
+pub fn reject_2_worker_control(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvPacingWorker]=arena_new(0)
+	let item=GvPacingWorker(run: 4294967400, thread: 4294967401, control: 17, opened: 18, stopping: 19, collected: n)
+	return gv_worker_control_store(edit rows:, item:)

@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 
 from join import manifest
+import subprocess
 from adapter.routes import check, direct
 
 
@@ -20,10 +21,26 @@ def publish(work):
         assert (staged/name).read_bytes() == (root/name).read_bytes(), name
     for path in (root/'vendor').rglob('*.lsrk'):
         assert (staged/path.relative_to(root)).read_bytes() == path.read_bytes(), path
+    joined['shared'] = json.loads((work/'shared.json').read_text())
+    # This checks the Wasm entry guards, including unchanged caller memory.
+    # Run it on the same linked graph before exporting any group evidence.
+    subprocess.run(['node',root/'shared/edges.js'],cwd=work/'shared',check=True)
+    joined['shared']['commands'].append('node $crate/shared/edges.js')
     joined['coverage_by_rung'] = counts
     integration = report['rungs']['3']
     integration['trace_summary'] = check(work)
     integration['direct_probes'] = direct(work, integration['refused_bypasses'])
+    expected = {
+        'rc_registration_set':'displayed tick and phase: None',
+        'rc_uniform_publish':'displayed tick and phase: None',
+        'rc_registration_has':'one time field per requester',
+        'rc_splice_time':'one time field per requester',
+        'rc_displayed_tick':'displayed tick and phase: Some([0, 0, 0, 0])'
+    }
+    assert set(expected) <= set(integration['refused_replacements'])
+    for name,message in expected.items():
+        assert message in (work/('replace-'+name+'.log')).read_text(), name
+    integration['diagnostics'] = expected
     cases = dict(integration['group_cases'])
     cases['storage'] = dict(integration['storage_cases'], order=integration['order_queries'],
                             pose_ends_readback=integration['pose_ends_readback'])
@@ -38,6 +55,10 @@ def publish(work):
             ('archive_sha256','programs','packages','exact_game_post_selected')
         }
         proof.update(cases=results,command='./check.sh at render-core root')
+        if group=='producer':
+            proof['diagnostics'] = expected
+            proof['refused_bypasses'] = {key:integration['refused_bypasses'][key] for key in expected}
+            proof['shared'] = joined['shared']
         report[group] = data['rungs']
         outputs[root/group/'evidence.json'] = data
     outputs[root/'evidence.json'] = report

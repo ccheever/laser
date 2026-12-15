@@ -33,6 +33,11 @@ for target in native64 wasm32; do
 done
 "$LASER" build pages.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libpages.a > build.log
 "$LASER" build pages.lsrk --release --lean --target=wasm32 -o pages.wasm
+cp "$g/cells.lsrk" "$g/oracle/cell_graph.lsrk" .
+"$LASER" verify cell_graph.lsrk --lean --target=native64 --json > graph-native64.json
+"$LASER" verify cell_graph.lsrk --lean --target=wasm32 --json > graph-wasm32.json
+"$LASER" build cell_graph.lsrk --target=native64 --release --lean --emit-abi graph --static-lib libgraph.a > graph-build.log
+"$LASER" build cell_graph.lsrk --target=wasm32 --release --lean -o graph.wasm | tee graph-wasm-build.log
 if [[ ${1:-check} == build ]]; then exit 0; fi
 rustc --version | tee rustc.log
 printf '%s\n' "${K_PIN:-${LASER_PIN:-${COMPILER_PIN:?provide the compiler commit}}}" > compiler.log
@@ -76,6 +81,12 @@ cmp order.bin "$g/oracle/order.bin"
 cmp maps.bin "$g/oracle/maps.bin"
 node "$g/oracle/wasm.mjs" | tee wasm.log
 node "$g/oracle/block_wasm.mjs" | tee block-wasm.log
+node "$g/oracle/cell_wasm.mjs" | tee cell-wasm.log
+cp "$g/oracle/cell_graph.rs" .
+rustc --edition 2021 -Lnative=. -lstatic=graph cell_graph.rs -o graph_test
+./graph_test | tee graph-native.log
+node "$g/oracle/graph_wasm.mjs" | tee graph-wasm.log
+cmp graph-native.log graph-wasm.log
 cmp registration.txt "$g/oracle/registration.txt"
 cmp index.bin "$g/oracle/index.bin"
 python3 "$g/oracle/generate.py" > vectors.lsrk

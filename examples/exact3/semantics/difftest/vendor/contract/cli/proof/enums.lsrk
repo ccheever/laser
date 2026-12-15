@@ -1,0 +1,133 @@
+// Payload records reserve every variant's fields. Inactive fields
+// receive the same typed zeros as the checked Contract expansion.
+fn cli_proof_zero(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let t=cli_proof_field(p:, id: id, i: 0)
+	let name=cli_proof_field(p:, id: id, i: 1)
+	if t==3 or (t==1 and cli_proof_field(p:, id: id, i: 2)==1): cli_proof_bytes(s: b"(.num 0x0000000000000000)", edit q:, edit w:)
+	else if t==0 and cli_proof_count(p:, id: name)>0:
+		cli_proof_bytes(s: b"(.str ", edit q:, edit w:)
+		cli_proof_ref(x: cli_proof_field(p:, id: name, i: 0), edit q:, edit w:)
+		cli_proof_bytes(s: b")", edit q:, edit w:)
+	else if t==5: cli_proof_bytes(s: b"(.bool false)", edit q:, edit w:)
+	else if t==7: cli_proof_bytes(s: b".none", edit q:, edit w:)
+	else if t==8 or t==9: cli_proof_bytes(s: b"(.list [])", edit q:, edit w:)
+	else if t==10 or t==2:
+		let root=w.root
+		let map=cli_proof_field(p:, id: root, i: 2)
+		if w.depth>=cli_proof_count(p:, id: map)+1:
+			w.error=-2
+			return
+		w.depth+=1
+		let shape=cli_proof_find(p:, rows: map, name:)
+		let fields=cli_proof_field(p:, id: shape, i: 1)
+		cli_proof_fmt(p:, id: id, f: b"(.record $1 .none [", edit q:, edit w:)
+		let n=cli_proof_count(p:, id: fields)
+		for i in 0..<n:
+			if i!=0: cli_proof_bytes(s: b", ", edit q:, edit w:)
+			let f=cli_proof_field(p:, id: fields, i: i)
+			cli_proof_bytes(s: b"(", edit q:, edit w:)
+			cli_proof_job(op: 1, x: cli_proof_field(p:, id: f, i: 0), edit q:, edit w:)
+			cli_proof_bytes(s: b", ", edit q:, edit w:)
+			cli_proof_job(op: 3, x: cli_proof_field(p:, id: f, i: 1), edit q:, edit w:)
+			cli_proof_bytes(s: b")", edit q:, edit w:)
+		cli_proof_bytes(s: b"])", edit q:, edit w:)
+		cli_proof_job(op: 4, x: 0, edit q:, edit w:)
+	else: cli_proof_bytes(s: b"(.str \"\")", edit q:, edit w:)
+
+fn cli_proof_field_name(variant, field: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	cli_proof_bytes(s: b"\"", edit q:, edit w:)
+	cli_proof_raw(x: variant, edit q:, edit w:)
+	cli_proof_bytes(s: b"__", edit q:, edit w:)
+	cli_proof_raw(x: field, edit q:, edit w:)
+	cli_proof_bytes(s: b"\"", edit q:, edit w:)
+
+fn cli_proof_variant(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let root=w.root
+	let info=cli_proof_find(p:, rows: cli_proof_field(p:, id: root, i: 11), name: cli_proof_field(p:, id: id, i: 0))
+	let variants=cli_proof_field(p:, id: info, i: 1)
+	let args=cli_proof_field(p:, id: id, i: 2)
+	let n=cli_proof_count(p:, id: variants)
+	cli_proof_fmt(p:, id: id, f: b"(.record $0 .none [(\"@\", (.str $1))", edit q:, edit w:)
+	for i in 0..<n:
+		let v=cli_proof_field(p:, id: variants, i: i)
+		let variant=cli_proof_field(p:, id: v, i: 0)
+		let fields=cli_proof_field(p:, id: v, i: 1)
+		let active=cli_proof_same(p:, a: variant, b: cli_proof_field(p:, id: id, i: 1))
+		let count=cli_proof_count(p:, id: fields)
+		for j in 0..<count:
+			if active and j>=cli_proof_count(p:, id: args): break
+			let field=cli_proof_field(p:, id: fields, i: j)
+			cli_proof_bytes(s: b", (", edit q:, edit w:)
+			cli_proof_field_name(variant:, field: cli_proof_field(p:, id: field, i: 0), edit q:, edit w:)
+			cli_proof_bytes(s: b", ", edit q:, edit w:)
+			if active: cli_proof_ref(x: cli_proof_field(p:, id: args, i: j), edit q:, edit w:)
+			else: cli_proof_job(op: 3, x: cli_proof_field(p:, id: field, i: 1), edit q:, edit w:)
+			cli_proof_bytes(s: b")", edit q:, edit w:)
+	cli_proof_bytes(s: b"])", edit q:, edit w:)
+
+fn cli_proof_bindings(p: Slice[u8], arm: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let root=w.root
+	let enums=cli_proof_field(p:, id: root, i: 11)
+	let variant=cli_proof_field(p:, id: arm, i: 0)
+	let bindings=cli_proof_field(p:, id: arm, i: 1)
+	let n=cli_proof_count(p:, id: enums)
+	var closes: u32=0
+	for i in 0..<n:
+		let e=cli_proof_field(p:, id: enums, i: i)
+		let v=cli_proof_find(p:, rows: cli_proof_field(p:, id: e, i: 1), name: variant)
+		if v==0: continue
+		let fields=cli_proof_field(p:, id: v, i: 1)
+		let count=cli_proof_count(p:, id: fields)
+		for j in 0..<count:
+			if j>=cli_proof_count(p:, id: bindings): break
+			let binding=cli_proof_field(p:, id: bindings, i: j)
+			if cli_proof_eq(p:, id: binding, s: b"_"): continue
+			let f=cli_proof_field(p:, id: fields, i: j)
+			cli_proof_bytes(s: b"(.letE ", edit q:, edit w:)
+			cli_proof_ref(x: binding, edit q:, edit w:)
+			cli_proof_bytes(s: b" (.member (.var \"#enum\") ", edit q:, edit w:)
+			cli_proof_field_name(variant:, field: cli_proof_field(p:, id: f, i: 0), edit q:, edit w:)
+			cli_proof_bytes(s: b") ", edit q:, edit w:)
+			closes+=1
+		break
+	cli_proof_ref(x: cli_proof_field(p:, id: arm, i: 2), edit q:, edit w:)
+	for i in 0..<closes:
+		cli_proof_bytes(s: b")", edit q:, edit w:)
+
+fn cli_proof_enum_match(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let arms=cli_proof_field(p:, id: id, i: 1)
+	let n=cli_proof_count(p:, id: arms)
+	cli_proof_fmt(p:, id: id, f: b"(.letE \"#enum\" $0 ", edit q:, edit w:)
+	var closes: u32=1
+	for i in 0..<n:
+		let arm=cli_proof_field(p:, id: arms, i: i)
+		let t=cli_proof_tag(p:, id: arm)
+		if t==35:
+			cli_proof_ref(x: cli_proof_field(p:, id: arm, i: 0), edit q:, edit w:)
+			break
+		if i+1<n:
+			closes+=1
+			cli_proof_bytes(s: b"(.ternary ", edit q:, edit w:)
+			if t==33:
+				cli_proof_fmt(p:, id: arm, f: b"(.binary .eq (.member (.var \"#enum\") \"@\") (.str $0)) ", edit q:, edit w:)
+			else:
+				let lits=cli_proof_field(p:, id: arm, i: 0)
+				let k=cli_proof_count(p:, id: lits)
+				if k==0:
+					w.error=-19
+					return
+				for j in 1..<k:
+					cli_proof_bytes(s: b"(.binary .or ", edit q:, edit w:)
+				for j in 0..<k:
+					if j!=0: cli_proof_bytes(s: b" ", edit q:, edit w:)
+					cli_proof_bytes(s: b"(.binary .eq (.var \"#enum\") (.str ", edit q:, edit w:)
+					cli_proof_ref(x: cli_proof_field(p:, id: lits, i: j), edit q:, edit w:)
+					cli_proof_bytes(s: b"))", edit q:, edit w:)
+					if j!=0: cli_proof_bytes(s: b")", edit q:, edit w:)
+				cli_proof_bytes(s: b" ", edit q:, edit w:)
+		if t==33: cli_proof_bindings(p:, arm:, edit q:, edit w:)
+		else if t==34: cli_proof_ref(x: cli_proof_field(p:, id: arm, i: 1), edit q:, edit w:)
+		else: w.error=-2
+		if i+1<n: cli_proof_bytes(s: b" ", edit q:, edit w:)
+	for i in 0..<closes:
+		cli_proof_bytes(s: b")", edit q:, edit w:)

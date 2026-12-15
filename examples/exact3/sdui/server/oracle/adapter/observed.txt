@@ -13,7 +13,7 @@ ss_demo_envelope_digest
 ss_demo_frames
 ss_describe
 ss_diagnostic
-ss_dry_run_widget
+ss_preview_scan
 ss_envelope_manifest
 ss_envelope_manifest_from_plan
 ss_fanout
@@ -22,8 +22,9 @@ ss_jsonl_compile_document
 ss_jsonl_counter
 ss_jsonl_feed_line_checked
 ss_jsonl_new
+ss_jsonl_storage
 ss_layout_diagram
-ss_line_span
+ss_preview_storage
 ss_listen
 ss_lower_math_rules_to_vector
 ss_parse_tex_to_math_ast
@@ -49,6 +50,7 @@ ss_screen_session_checkpoint_deltas
 ss_screen_session_diff
 ss_screen_template_compile
 ss_session_compact
+ss_session_seed
 ss_suggest_closest
 ss_template_error
 ss_tex_message

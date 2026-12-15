@@ -100,17 +100,7 @@ pub(crate) fn batches(
         match code {
             0 => return Ok(()),
             1..=3 => {}
-            4 => {
-                return Err(format!(
-                    "a list's destination reads exceed the painter's budget of {} copies, {} pass breaks and {} copied pixels; fix: draw fewer or smaller operators that read the destination",
-                    COPY_BUDGET.copies, COPY_BUDGET.breaks, COPY_BUDGET.pixels
-                ));
-            }
-            5 => {
-                return Err(format!(
-                    "{op:?} under a fractional clip with a {SMALL_TILE}-pixel tile past one submission; simplify the clip or the shape"
-                ));
-            }
+            4 | 5 => return Err(refusal(code, op as u32)),
             _ => panic!("invalid copy plan loan"),
         }
         if code >= 2 {
@@ -136,4 +126,11 @@ pub(crate) fn batches(
             });
         }
     }
+}
+
+pub(crate) fn refusal(code: u32, op: u32) -> String {
+    let mut dst = [0; 192];
+    let n = gp_copy::gp_refusal(code, op, &mut dst).unwrap() as usize;
+    assert!(n > 0);
+    std::str::from_utf8(&dst[..n]).unwrap().into()
 }

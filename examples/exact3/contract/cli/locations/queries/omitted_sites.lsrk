@@ -68,3 +68,85 @@ pub fn cli_omitted_site(row, app: u32, name,data: Slice[u8], emitted,tokens,dial
 		dst[1]=i
 		return 0
 	return 2
+
+// Resolve the visible omission text in the same write as the range data.
+fn cli_loc_omission(data: Slice[u8],docs,r: Slice[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if r.len<3: return -2
+	if r[0]!=0:
+		if r[0]<2 or r[0]>4: return -2
+		var pos=cli_loc_raw(p:,bytes: b"{\"refused\":\"dial-provenance.",edit dst:)
+		if r[0]==2: pos=cli_loc_raw(p: pos,bytes: b"chain",edit dst:)
+		else if r[0]==3: pos=cli_loc_raw(p: pos,bytes: b"when",edit dst:)
+		else: pos=cli_loc_raw(p: pos,bytes: b"kind",edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b": omitted ",edit dst:)
+		if pos<0: return pos
+		let end=cli_loc_field(data:,first: r[1],size: r[2],p: pos,edit dst:)
+		if end<0: return end
+		dst[as_u32(pos)]=96
+		dst[as_u32(end)-1]=96
+		if r[0]==4: return cli_loc_raw(p: end,bytes: b" is not a colour; query an omitted colour, or rebuild after length provenance is supported\"}",edit dst:)
+		return cli_loc_raw(p: end,bytes: b" needs supported provenance; use one unconditional alias to an inherited dial and rebuild development sites\"}",edit dst:)
+	if r.len!=20: return -2
+	let a=cli_loc_raw(p:,bytes: b"{\"alias\":",edit dst:)
+	let b=cli_loc_range_json(data:,docs:,r: r.tail(10),p: a,edit dst:)
+	let c=cli_loc_raw(p: b,bytes: b",\"applying\":",edit dst:)
+	let d=cli_loc_range_json(data:,docs:,r: r.tail(5),p: c,edit dst:)
+	let e=cli_loc_raw(p: d,bytes: b",\"declaration\":",edit dst:)
+	let f=cli_loc_range_json(data:,docs:,r: r.tail(15),p: e,edit dst:)
+	let g=cli_loc_raw(p: f,bytes: b",\"dial\":",edit dst:)
+	let h=cli_loc_field(data:,first: r[3],size: r[4],p: g,edit dst:)
+	let i=cli_loc_raw(p: h,bytes: b",\"kind\":\"color\",\"token\":",edit dst:)
+	let j=cli_loc_field(data:,first: r[1],size: r[2],p: i,edit dst:)
+	return cli_loc_raw(p: j,bytes: b",\"value\":\"inherit\"}",edit dst:)
+
+// Input requests are node, style, emitted interval, token window and
+// five source coordinates. The variable-length output uses the same
+// index as token selections. A skipped request publishes no member.
+@export_abi
+pub fn cli_loc_omitted_rows(app,base: u32,data: Slice[u8],emitted,requests,tokens,dials,aliases,declarations: Slice[u32],edit records: Slice[u32],edit index: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if requests.len%11!=0 or tokens.len%6!=0 or dials.len%6!=0: return -2
+	if aliases.len!=tokens.len/3 or declarations.len!=dials.len/3: return -2
+	let n=requests.len/11
+	var result: FixedArray[u32,2]=fixed_new()
+	var pos: u32=0
+	var count: u32=0
+	for i in 0..<n:
+		let r=requests.tail(11*i)
+		if r[2]>emitted.len or r[3]>emitted.len-r[2]: return -2
+		if r[4]>data.len or r[5]>data.len-r[4]: return -2
+		let rc=cli_omitted_site(row: r[1],app:,name: data.tail(r[4]).take(r[5]),data:,emitted: emitted.tail(r[2]).take(r[3]),tokens:,dials:,edit dst: result.as_mut_slice())
+		if rc<0: return rc
+		if rc==1: continue
+		if count>=index.len/4 or records.len-pos<3: return -1
+		let at=count*4
+		index[at]=2
+		index[at+1]=cli_loc_pos(line: r[0],col: r[1])
+		index[at+2]=as_u64(base)+as_u64(pos)
+		records[pos]=as_u32(rc)
+		records[pos+1]=r[4]
+		records[pos+2]=r[5]
+		pos+=3
+		if rc==0:
+			if records.len-pos<17: return -1
+			let t=result[0]
+			let d=result[1]
+			records[pos]=dials[d*6+1]
+			records[pos+1]=dials[d*6+2]
+			for j in 0..<5: records[pos+2+j]=r[6+j]
+			let file=tokens[t*6]
+			records[pos+7]=file
+			records[pos+8]=aliases[2*t]
+			records[pos+9]=aliases[2*t+1]
+			records[pos+10]=aliases[2*t]
+			records[pos+11]=CLI_LOC_NONE
+			records[pos+12]=file
+			records[pos+13]=declarations[2*d]
+			records[pos+14]=declarations[2*d+1]
+			records[pos+15]=declarations[2*d]
+			records[pos+16]=CLI_LOC_NONE
+			pos+=17
+		index[at+3]=as_u64(base)+as_u64(pos)
+		count+=1
+	return as_i64(count)

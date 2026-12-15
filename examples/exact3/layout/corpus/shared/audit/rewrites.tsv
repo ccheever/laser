@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/rewrites.lsrk	12	1	>=	>	refused	3	if last.box>=4294967294: return false
+shared/rewrites.lsrk	17	1	==	!=	refused	3	if rule==1 and node.has_size==0 and nonblank and node.text_count!=0:
+shared/rewrites.lsrk	18	1	target==4294967294	true	refused	3	if target==4294967294: return false

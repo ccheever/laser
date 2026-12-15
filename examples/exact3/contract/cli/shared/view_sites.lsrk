@@ -1,0 +1,22 @@
+from "shared.lsrk" import CliTreeBuilder
+from "tree_builder.lsrk" import cli_builder_alloc
+
+// View IDs are dense and start at one. Store one site per allocation.
+// This is the build's unpublished site table until cli_builder_publish.
+pub record CliViewSite:
+	node: u32
+
+pub fn cli_view_site_add(edit builder: CliTreeBuilder, edit sites: Arena[CliViewSite], node: u32) -> u32:
+	facets no_gc
+	requires builder.plan!=4294967295
+	requires node!=4294967295
+	var candidate=builder
+	let id=cli_builder_alloc(edit builder: candidate)
+	if id==0 or sites.len!=id-1: return 0
+	if not sites.push(CliViewSite(node: node)): return 0
+	builder=candidate
+	return id
+
+pub fn cli_view_site_get(sites: Arena[CliViewSite], view: u32) -> u32:
+	if view==0 or view>sites.len: return 4294967295
+	return sites.at(view-1).node

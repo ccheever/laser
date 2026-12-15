@@ -1,8 +1,8 @@
 # Contract CLI assertion study
 
-The sections through the update 4 replay form a development log.
-The independent audit follow-up and [evidence](evidence.json) record
-the current check.
+The earlier verification and independent audit sections form a
+development log. The update 6 sections and [evidence](evidence.json)
+record the current check.
 
 ## Route segments
 
@@ -24,10 +24,9 @@ the index after an encoded dot. These remain checked at runtime.
 
 [Raw pairs](baseline.json) cover 410,000 calls per sample including
 validation. Checksums all equal 734000. Across five pairs,
-median wall times were 27.75 ms in Rust and 14.15 ms in K. Observed
-ranges were 18.51–33.69 ms and 8.89–18.56 ms. Peak process RSS was
-9,216 KiB for all Rust runs and 9,216–9,984 KiB for K, including
-startup and fixture compilation. This measures only the segment
+Rust had a median of 13.31 ms (range 13.03–14.47 ms), peak RSS 9,984 KiB.
+K had a median of 9.09 ms (range 8.77–11.16 ms), peak RSS 9,216 KiB.
+RSS includes startup and fixture compilation. This measures only the segment
 validator on a busy shared host. The first link attempt using
 release/deps produced E0463 "can't find crate". Reading Cargo's JSON
 artifact list fixed it. kmutate refused 40 of 40 faults on segment.lsrk.
@@ -411,7 +410,7 @@ requires no modification of the shared K schema. No coverage row takes
 credit for Rust serde, evaluator execution or an unvisited driver test.
 
 
-## Runtime observations
+## Runtime observations on update 5
 
 All 21 bindings reached in the full adapted suite were also observed
 in passing tests. The initial six focused tests reached 20. The seventh
@@ -436,3 +435,94 @@ path-validation tests stop before this group's passes, the syntax test
 calls the CST parser and formatter directly, and the editor test uses
 other providers. The case names and actual binding sets are in the
 suite report. The test file remains untouched at rung 0.
+
+## Storage changes on update 6
+
+The pre-change rerun used the newly pinned compiler for native and
+Wasm builds, the generated stream, Rust-free replay, targeted mutations,
+both unmodified Cargo runs, controls and repository gate. Stock passed
+2,275 Contract tests and failed 116. The initial adapted run passed
+2,274 and failed 117. The additional failure was
+`four_times_the_uses_compile_in_about_four_times_as_long`, with 250
+uses taking 1.630339452 s and 1,000 taking 7.707352353 s. This
+observation predates the new K storage. The full baseline is in the
+update 6 baseline commit. Both runs passed the 19 dependent tests.
+
+The new shared record has two u32 fields for a byte interval. Tests
+exercise a short byte buffer before and after the boundary, absent
+values, corrupt spans, nested values, duplicate writes, reading the
+old slot within a turn and rejecting an uncommitted draft. The
+original private `PureScenario::act` runs on a generated numeric state
+in every round. The stored results are compared through the prefix
+encoding. Both range bounds, the input and the preview number cycle
+through signed zeros, infinities, a NaN and signed subnormal values
+as well as arbitrary bit patterns. The assertion comparison uses the
+reference's NaN rules. Copying an existing value preserves its actual
+bytes.
+
+The provider and injector indexes use a heap sort on declaration IDs
+with a tie break by original ordinal. Two binary searches recover the
+range for one key. The differential uses a Rust BTreeMap with vectors
+of matching declarations. Equal keys, empty names, missing keys,
+interior NUL and non-ASCII names occur in the fixed comparison. The
+unmodified multifile test also checks the actual named provider of
+a component injection.
+
+The page list pass indexes top-level strings in already validated
+values. It can revisit the stored bytes on publication without keeping
+an array of Rust Values. Tests distinguish a zero-length string from
+a non-string, reject invalid prefixes, and check 4,096 and 4,097
+elements. The generated differential compares the indexed names with
+`Value::as_str`. The external route table and VM still use Rust.
+
+The shared row declaration can be imported directly. A local fixed
+array of the same record does not support a writable slice, as the
+[small probe](repro/rows/local.lsrk) demonstrates. Pilot tests exercise
+the scalar row logic, and native Rust and Node exercise the mutable
+array ABI. The payload mutation command tests both paths. The original
+12 module sweeps retain the compiler pin in their entries. The three
+new implementations each received a fresh sweep. The first payload
+sweep motivated canonicalizing missing spans and eliminating a
+redundant conditional write. The second sweep covers the final code.
+
+A focused regression caught a short loan when a transaction left two
+slots without initializers. K originally shared a single Unit byte for
+both rows and needed two bytes to compact them. The host now lends the
+used byte count plus one byte per slot. The generated driver also
+checks the first snapshot with zero, one and two Unit slots and a
+seven-slot mixture containing negative zero. The original two-slot
+case failed at the host assertion on the snapshot return. The revised
+loan passed all four cases and 10,000 generated rounds before the
+full rerun.
+
+## Verification on update 6
+
+The final default check on 335a4d45 ran in one invocation. Rust 1.100.1
+at the pinned Exact3 revision fa6a2bcc reproduced all 1,046 vectors.
+The three-arm comparison agreed on 1,058/1,058 and Wasm on 1,046/1,046.
+The standalone K run also passed. Lean approved 1,437 of 2,080 sites
+during verification and 1,904 of 2,913 in each release target.
+The million generated rounds included 32,259 short writes. All 43
+binding skips and 45 targeted changes failed as expected. The three
+new sweeps caught 118/120 faults on 335a4d45 and the twelve unchanged
+sweeps retained 477/480 on 91ed8193. The [five equivalent changes](mutation-survivors.tsv)
+had no effect at their guards. None timed out. The repository checks
+passed all 22 caps cases, issue formatting and reference validation.
+
+The adapted Cargo run recorded 30 distinct bindings after successful
+K calls. Fifteen passing isolated cases reproduced all 30, and each
+of 30 individual omissions failed its selected case. The other 13
+exports have differential controls only. The scratch trees contained
+all 382 CLI test files and four dependent test files byte-identical to
+the pin. The inline transaction test, ProductPicker, all ten assigned
+cases and all 19 dependent cases passed in both runs.
+
+The full check exited 1. Both Cargo runs exited 101 with 2,275 Contract
+passes, 116 failures and four ignored. The failure names and panic
+locations matched. The first observed failure was a table refusal
+for `regions.container` in alert_parts.rs at line 38. Only the first
+panic line for the forma_rows_check write budget differed, measuring
+10.814286 ms in stock and 11.001035 ms in the adapter. The growth test
+that failed before the storage changes passed on both final runs.
+The adapter still warned about unused icu_casemap. No common cause
+for the 116 failures was established.

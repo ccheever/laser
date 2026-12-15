@@ -67,3 +67,60 @@ pub fn term_host_revision(held,applied: bool) -> u32:
 	if not held: return 3
 	if applied: return 2
 	return 0
+
+// Persistent slots use generated bindings. Empty slots do not reserve a
+// node ID or a frame number. A rebuild never needs tombstones.
+pub record TermShown:
+	node: u32
+	used: u32
+	frame: u64
+
+fn term_home(id,cap: u32) -> u32:
+	requires cap>0
+	return (id*%2654435761)%cap
+
+@export_abi
+pub fn term_host_armed(old: Slice[TermShown],node: u32) -> u32:
+	facets fuel
+	if old.len==0: return 0
+	var p=term_home(id: node,cap: old.len)
+	for step in 0..<old.len:
+		let row=old[p]
+		if row.used==0: return 0
+		if row.node==node: return p+1
+		p+=1
+		if p==old.len: p=0
+	return 0
+
+// Reload supplies remapped IDs and ages in lockstep. A normal flush
+// keeps an age only if the same ID was present at the last flush.
+fn term_shown_table(old: Slice[TermShown],frame: u64,shown: Slice[u32],ages: Slice[u64],cap: u32,edit rows: Arena[TermShown]) -> bool:
+	facets fuel
+	if cap<shown.len or (ages.len!=0 and ages.len!=shown.len): return false
+	for i in 0..<cap:
+		if not rows.push(TermShown(node: 0,used: 0,frame: 0)): return false
+	for i in 0..<shown.len:
+		let node=shown[i]
+		var age=frame
+		if ages.len!=0:
+			age=ages[i]
+		else:
+			let idx=term_host_armed(old:,node:)
+			if idx!=0: age=old[idx-1].frame
+		var p=term_home(id: node,cap:)
+		for step in 0..<cap:
+			let entry=rows[p]
+			if entry.used==0 or entry.node==node:
+				rows[p]=TermShown(node:,used: 1,frame: age)
+				break
+			p+=1
+			if p==cap: p=0
+	return true
+
+@export_abi
+pub fn term_host_publish(old: Slice[TermShown],frame: u64,shown: Slice[u32],ages: Slice[u64],edit dst: Slice[TermShown]) -> bool:
+	facets fuel
+	var rows: Arena[TermShown]=arena_new(0)
+	if not term_shown_table(old:,frame:,shown:,ages:,cap: dst.len,edit rows:): return false
+	for i in 0..<rows.len: dst[i]=rows[i]
+	return true

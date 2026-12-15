@@ -39,7 +39,11 @@ fn sr_logs(edit b: Arena[u8], files: Arena[srFile], root,h: u32, synced: bool, e
 			until=as_u32(minimum)
 		var n=f.size
 		if synced:
-			let limit=sr_limit(b: b, h: h, p: p, minimum: minimum)
+			// A file holding both segments is cut at the lower of their ends.
+			var limit=sr_limit(b: b, h: h, p: p, minimum: minimum)
+			if frozen and not apart:
+				let other=sr_limit(b: b, h: h, p: live, minimum: minimum)
+				if other<limit: limit=other
 			if limit<as_u64(n): n=as_u32(limit)
 		if n>SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE
 		let owner=b.len
@@ -113,6 +117,7 @@ fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64,
 	var wanted: u64=0
 	if synced and h!=SR_NONE: wanted=sr64(b: b, p: h+152)
 	let status=sr_roots(b: b, base: base, lo: lo, hi: hi, wanted: wanted, edit sel: sel)
+	var cut=synced
 	if wanted!=0 and sel.under==SR_NONE:
 		// The synced path looks for the requested generation before full validation.
 		var newest: u64=0
@@ -122,6 +127,9 @@ fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64,
 			if g==wanted: found=true
 			if g>newest: newest=g
 		if not found and newest>=wanted: return SR_MISSING
+		// A head above every valid root is damage: the newest root is read
+		// whole, with no log cut at that head's ends.
+		if not found: cut=false
 	if not partition: return SR_MISSING
 	if version!=0: return version
 	if status!=0: return status
@@ -134,7 +142,7 @@ fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64,
 	let parts=sr_parts(b: b, files: files, root: root, edit rows: rows, edit ids: ids)
 	if parts!=0: return parts
 	var state=srStore(epoch: sr64(b: b, p: root+40),last: sr64(b: b, p: root+144),reserved: 0,runs: ids.len,logs: 0)
-	let logs=sr_logs(edit b: b, files: files, root: root, h: h, synced: synced, edit state: state, edit ids: ids, edit rows: rows)
+	let logs=sr_logs(edit b: b, files: files, root: root, h: h, synced: cut, edit state: state, edit ids: ids, edit rows: rows)
 	if logs!=0: return logs
 	return sr_publish(b: b, state: state, ids: ids, rows: rows, edit dst: dst)
 
@@ -161,7 +169,7 @@ const SR_REFRESH: u32=23
 const SR_REPLACE: u32=24
 
 @export_abi
-pub fn sr_moving(partition_lo,partition_hi: u64, selector,previous,input,names: Slice[u8], sizes: Slice[u32], attempts: u32, edit progress: Slice[u32], edit dst: Slice[u8]) -> u32:
+pub fn sr_moving(partition_lo,partition_hi: u64, selector,previous,input,names: Slice[u8], sizes: Slice[u32], attempts: u64, edit progress: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if progress.len<2 or progress[1]>1: return SR_INVALID
 	let again=progress[1]==1
@@ -194,7 +202,7 @@ pub fn sr_moving(partition_lo,partition_hi: u64, selector,previous,input,names: 
 	if again: return result
 	if progress[0]==SR_NONE: return SR_INVALID
 	progress[0]+=1
-	if result==SR_MISSING and progress[0]<attempts:
+	if result==SR_MISSING and as_u64(progress[0])<attempts:
 		progress[1]=1
 		return SR_REFRESH
 	return result

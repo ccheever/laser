@@ -159,46 +159,6 @@ producer/rows.lsrk	22	gone	false	refused	-
 producer/rows.lsrk	22	0	1	refused	-
 producer/rows.lsrk	23	3	2	refused	-
 producer/rows.lsrk	23	3	4	refused	-
-producer/time.lsrk	3	not	(removed)	refused	-
-producer/time.lsrk	3	not (y>0.0)	false	refused	-
-producer/time.lsrk	3	not (y>0.0)	true	refused	-
-producer/time.lsrk	3	>	>=	SURVIVED	Both signed zeros convert to zero. NaN still takes the early return.
-producer/time.lsrk	4	y>=2147483648.0	false	refused	-
-producer/time.lsrk	4	y>=2147483648.0	true	refused	-
-producer/time.lsrk	4	>=	>	refused	-
-producer/time.lsrk	4	-	+	refused	-
-producer/time.lsrk	4	|	&	refused	-
-producer/time.lsrk	4	0x80000000	0x7fffffff	refused	-
-producer/time.lsrk	4	0x80000000	0x80000001	refused	-
-producer/time.lsrk	10	false	true	refused	-
-producer/time.lsrk	10	as_u64(base.len)+16!=as_u64(dst.len)	false	refused	-
-producer/time.lsrk	10	!=	==	refused	-
-producer/time.lsrk	10	as_u64(base.len)+16!=as_u64(dst.len)	true	refused	-
-producer/time.lsrk	10	+	-	refused	-
-producer/time.lsrk	13	0	1	refused	-
-producer/time.lsrk	14	tick!=0 and p!=1.0	false	refused	-
-producer/time.lsrk	14	!=	==	refused	-
-producer/time.lsrk	14	and	or	refused	-
-producer/time.lsrk	14	!=	==	refused	-
-producer/time.lsrk	14	tick!=0 and p!=1.0	true	refused	-
-producer/time.lsrk	15	1	0	refused	-
-producer/time.lsrk	17	<	<=	refused	-
-producer/time.lsrk	18	<	<=	refused	-
-producer/time.lsrk	18	&	|	refused	-
-producer/time.lsrk	18	+	-	refused	-
-producer/time.lsrk	18	>>	<<	refused	-
-producer/time.lsrk	18	8	9	SURVIVED	The extra store is inside the validated tail and the first phase byte immediately overwrites it before the loan returns.
-producer/time.lsrk	19	<	<=	refused	-
-producer/time.lsrk	20	&	|	refused	-
-producer/time.lsrk	20	>>	<<	refused	-
-producer/time.lsrk	20	+	-	refused	-
-producer/time.lsrk	20	+	-	refused	-
-producer/time.lsrk	20	255	254	refused	-
-producer/time.lsrk	20	8	9	refused	-
-producer/time.lsrk	21	+	-	refused	-
-producer/time.lsrk	21	+	-	refused	-
-producer/time.lsrk	21	0	1	refused	-
-producer/time.lsrk	22	true	false	refused	-
 producer/splice.lsrk	6	0	1	refused	-
 producer/splice.lsrk	7	<	<=	refused	-
 producer/splice.lsrk	8	"src.len-i>=4 and src.eq_at(i,b"">,\n}"")"	true	refused	-
@@ -234,3 +194,43 @@ producer/adding.lsrk	14	or	and	refused	-
 producer/adding.lsrk	14	!=	==	refused	-
 producer/adding.lsrk	14	0x100000000	0x100000001	refused	-
 producer/adding.lsrk	14	0x100000000	0xffffffff	refused	-
+producer/time.lsrk	6	not	(removed)	refused	-
+producer/time.lsrk	6	>	>=	SURVIVED	The changed case is either sign of zero. The saturated signed conversion also returns zero. The comparison is false for NaN in both forms.
+producer/time.lsrk	6	not (y>0.0)	true	refused	-
+producer/time.lsrk	6	not (y>0.0)	false	refused	-
+producer/time.lsrk	7	y>=2147483648.0	false	refused	-
+producer/time.lsrk	7	y>=2147483648.0	true	refused	-
+producer/time.lsrk	7	>=	>	refused	-
+producer/time.lsrk	7	-	+	refused	-
+producer/time.lsrk	7	|	&	refused	-
+producer/time.lsrk	13	not rc_uniform_timed(state:)	false	refused	-
+producer/time.lsrk	13	not	(removed)	refused	-
+producer/time.lsrk	13	not rc_uniform_timed(state:)	true	refused	-
+producer/time.lsrk	14	base.len!=dst.len	true	refused	-
+producer/time.lsrk	14	!=	==	refused	-
+producer/time.lsrk	14	false	true	refused	-
+producer/time.lsrk	14	base.len!=dst.len	false	refused	-
+producer/time.lsrk	15	<	<=	refused	-
+producer/time.lsrk	16	true	false	refused	-
+producer/time.lsrk	17	as_u64(base.len)+16!=as_u64(dst.len)	false	refused	-
+producer/time.lsrk	17	false	true	refused	-
+producer/time.lsrk	17	!=	==	refused	-
+producer/time.lsrk	17	as_u64(base.len)+16!=as_u64(dst.len)	true	refused	-
+producer/time.lsrk	21	and	or	refused	-
+producer/time.lsrk	21	tick!=0 and p!=1.0	false	refused	-
+producer/time.lsrk	21	tick!=0 and p!=1.0	true	refused	-
+producer/time.lsrk	21	!=	==	refused	-
+producer/time.lsrk	21	!=	==	refused	-
+producer/time.lsrk	24	<	<=	refused	-
+producer/time.lsrk	25	<	<=	refused	-
+producer/time.lsrk	25	>>	<<	refused	-
+producer/time.lsrk	25	&	|	refused	-
+producer/time.lsrk	25	+	-	refused	-
+producer/time.lsrk	26	<	<=	refused	-
+producer/time.lsrk	27	+	-	refused	-
+producer/time.lsrk	27	+	-	refused	-
+producer/time.lsrk	27	&	|	refused	-
+producer/time.lsrk	27	>>	<<	refused	-
+producer/time.lsrk	28	+	-	refused	-
+producer/time.lsrk	28	+	-	refused	-
+producer/time.lsrk	29	true	false	refused	-

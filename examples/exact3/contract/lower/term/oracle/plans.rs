@@ -344,6 +344,9 @@ fn main() {
     }
     apps();
     corpus();
-    // graph.lsrk prefer: a Row input yields only to a reply, mutation or route input.
-    generated::picks(&[41164]);
+    // Generated plans past the committed 20,000 that refuse a mutant:
+    // 21839 Text form of a library read (calls.lsrk f==18), 31895 the
+    // Unknown result forms of four calls, 91396 Add of two nonnegative
+    // numbers.
+    generated::picks(&[21839, 31895, 91396]);
 }

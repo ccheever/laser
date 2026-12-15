@@ -1,0 +1,29 @@
+// Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once.
+pub record GvQueuedFault:
+	ordinal: u64
+	serial: u64
+	submission: u64
+	command: u32
+	reason_start: u32
+	reason_count: u32
+	published: u32
+
+pub fn gv_device_fault_find(rows: Arena[GvQueuedFault], ordinal: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.ordinal==ordinal: return i
+	return rows.len
+
+pub fn gv_device_fault_store(edit rows: Arena[GvQueuedFault], item: GvQueuedFault) -> bool:
+	facets fuel
+	requires item.published<2
+	let i=gv_device_fault_find(rows:, ordinal: item.ordinal)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_device_fault_publish(edit row: GvQueuedFault, through: u64) -> bool:
+	if row.published!=0 or row.serial>through: return false
+	row.published=1
+	return true

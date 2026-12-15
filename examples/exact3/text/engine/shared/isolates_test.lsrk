@@ -1,0 +1,31 @@
+from "isolates.lsrk" import TeBidiStatus, TeIsolateLink, te_status_push, te_status_pop, te_isolate_enter, te_isolate_close
+
+@export_abi
+fn test_te_isolates() -> bool:
+	var rows: Arena[TeBidiStatus]=arena_new(0)
+	if te_status_push(edit rows:, level: 2, direction: 0, isolate: false): return false
+	if te_status_push(edit rows:, level: 1, direction: 1, isolate: false): return false
+	if te_status_push(edit rows:, level: 0, direction: 0, isolate: true): return false
+	if not te_status_push(edit rows:, level: 1, direction: 0, isolate: false): return false
+	if te_status_pop(edit rows:, pdi: false) or te_status_push(edit rows:, level: 1, direction: 0, isolate: false): return false
+	if not te_status_push(edit rows:, level: 2, direction: 1, isolate: false): return false
+	if te_status_pop(edit rows:, pdi: true) or rows.len!=2: return false
+	if not te_status_pop(edit rows:, pdi: false): return false
+	if not te_status_push(edit rows:, level: 3, direction: 0, isolate: true): return false
+	if te_status_pop(edit rows:, pdi: false): return false
+	if te_status_push(edit rows:, level: 126, direction: 1, isolate: false): return false
+	if not te_status_push(edit rows:, level: 125, direction: 2, isolate: false): return false
+	if not te_status_pop(edit rows:, pdi: true) or rows.len!=1: return false
+	var links: Arena[TeIsolateLink]=arena_new(0)
+	if te_isolate_enter(edit links:, cell: 1, outer: 0): return false
+	if te_isolate_enter(edit links:, cell: 0xffffffff, outer: 0xffffffff): return false
+	if not te_isolate_enter(edit links:, cell: 1, outer: 0xffffffff): return false
+	if te_isolate_enter(edit links:, cell: 1, outer: 0): return false
+	if not te_isolate_enter(edit links:, cell: 2, outer: 0): return false
+	if te_isolate_close(edit links:, head: 2, cell: 4) or te_isolate_close(edit links:, head: 1, cell: 2): return false
+	if te_isolate_close(edit links:, head: 1, cell: 0xffffffff): return false
+	if not te_isolate_close(edit links:, head: 1, cell: 3): return false
+	if te_isolate_close(edit links:, head: 1, cell: 4) or te_isolate_enter(edit links:, cell: 4, outer: 1): return false
+	if not te_isolate_close(edit links:, head: 0, cell: 4): return false
+	if links.len<2: return false
+	return links.at(0).mate==4 and links.at(1).outer==0 and links.at(1).mate==3

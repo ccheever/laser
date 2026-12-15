@@ -18,7 +18,7 @@ selection arms, omitted spans, calls and budgets.
 | states::choose, press_row, fold_states | cl_styles_state_choose, cl_styles_state_slots, cl_styles_state_press and cl_styles_state_place plan branches and press rows. cl_styles_state_route, cl_styles_state_conditions, cl_styles_state_order, cl_styles_state_under, cl_styles_state_write and cl_styles_state_source control the fold. Rust supplies type and selection services. |
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint_batch, cl_styles_paint, cl_styles_paint_append, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
 | type_tokens::tokens_named, theme_stacks, type_font, family_token | cl_styles_tokens_named, cl_styles_theme_stacks and cl_styles_type_bindings select and bind rows. The caller supplies measured theme values and stores stack IDs. |
-| keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_class_find selects the first exact declaration for constant. cl_styles_fold modes 0 through 3 evaluate projected expressions. cl_styles_tokens substitutes theme values and cl_styles_fold_diagnostic renders the first budget error. The caller supplies function references and buffers. |
+| keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_class_find selects the first exact declaration for constant. cl_styles_fold_next owns pending calls and their patches. cl_styles_fold modes 0 through 3 evaluate projected expressions. cl_styles_tokens substitutes theme values and cl_styles_fold_diagnostic renders the first budget error. The caller supplies function references and buffers. |
 | atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_declare, cl_styles_atom_form, cl_styles_atom_style, cl_styles_atom_store, cl_styles_atom_capacity and cl_styles_atom_pack. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
 
 See [coverage](coverage.csv) for the tested scope of each file and
@@ -268,20 +268,27 @@ A row is a tag and four little-endian u32 words. Pointers are absolute
 byte offsets. Strings use start and byte length. Lists are arrays of
 u32 row offsets. Each function has one shared body, even in a cycle.
 
-The [name index](fold_link.lsrk) uses the base byte map. Each graph
-has one append-only name buffer and a zeroed u64 slice holding a
-count followed by key and metadata pairs. Only K writes the index.
-Pass the name at the end of the buffer and the byte offset of the
-call's target word to cl_styles_fold_link for keyframes (call tag
-6) or cl_styles_computed_link for shorthands (call tag 7). The
-keyframe target is a byte offset and the shorthand target is a node
-number. A new graph needs a fresh index. Zero reserves the first
-use. Patch that word with the body row or CL_NONE before the next
-lookup. A high word of one reuses the low word as the target and
-allows discarding the duplicate name. Two requests a larger slice.
-Call cl_styles_fold_grow with the old slice and replace it only on
-success. Three indicates malformed input. Drop the index and its
-name storage once the graph is resolved.
+For keyframes, start with a zeroed three-word state, a zeroed index
+of 17 u64 words and a reply of zero. Each projected call initially
+holds a length-prefixed name offset in its first word. The fourth
+word is K's pending link. [cl_styles_fold_next](fold_requests.lsrk)
+walks the projected body with the shared occurrence arena. It requests
+each distinct function name once in reverse discovery order. Tag 1
+identifies a name offset. Append the requested function projection
+and return its definition offset, or CL_NONE on a miss. On tag 2
+call cl_styles_fold_grow with the full graph and replace the index
+only on success. A zero result publishes the linked graph. Discard
+malformed data on tag 3. Rust supplies only the projected input and
+the function lookup callback. K patches references and reuses misses
+and recursive definitions.
+
+The [name index](fold_link.lsrk) uses the base byte map. Its first
+word holds a count followed by key and metadata pairs. Only K writes
+the index. Earlier names may occur after the current name in the graph,
+so keep all bytes visible during lookup. The standalone low-level
+cl_styles_fold_link and cl_styles_computed_link accept a name at the
+end of the buffer. Computed lists retain their separate node-number
+protocol. The table below describes the linked graph.
 
 | Tag | Row words in order |
 |---|---|

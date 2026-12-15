@@ -26,17 +26,19 @@ fn sf_insert(edit bits: Slice[u32], n, all, v: u32) -> u32:
 	return n+1
 
 @export_abi
-pub fn sf_masks(sectors: u32, edit dst: Slice[u32]) -> u32:
+pub fn sf_masks(sectors: u64, edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if sectors>=32: return 4294967295
 	var bits: FixedArray[u32, 104]=fixed_new()
-	let all=(as_u32(1)<<sectors)-1
+	let shift=as_u32(sectors&31)
+	let all=(as_u32(1)<<shift)-1
 	var n: u32=0
-	for i in 0..<sectors:
+	var limit: u32=32
+	if sectors<32: limit=as_u32(sectors)
+	for i in 0..<limit:
 		let one=as_u32(1)<<i
 		n=sf_insert(edit bits: bits.as_mut_slice(), n: n, all: all, v: one)
 		n=sf_insert(edit bits: bits.as_mut_slice(), n: n, all: all, v: one-1)
-		n=sf_insert(edit bits: bits.as_mut_slice(), n: n, all: all, v: all^(one-1))
+		n=sf_insert(edit bits: bits.as_mut_slice(), n: n, all: all, v: all&(0xffffffff^(one-1)))
 	n=sf_insert(edit bits: bits.as_mut_slice(), n: n, all: all, v: 0x55555555&all)
 	n=sf_insert(edit bits: bits.as_mut_slice(), n: n, all: all, v: 0xaaaaaaaa&all)
 	var seed: u64=0x11720026

@@ -1,0 +1,21 @@
+from "shared.lsrk" import LcCase, LcSpan
+from "table.lsrk" import base_map_bytes
+from "keys.lsrk" import lc_key_get
+
+pub fn lc_named_index(edit rows: Arena[LcCase], names: Slice[u8], edit slots: Slice[u64]) -> bool:
+	facets fuel
+	if (slots.len&1)!=0: return false
+	for i in 0..<slots.len: slots[i]=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let status=base_map_bytes(edit slots:, data: names, at: row.name_first, n: row.name_count, op: 1, value: i)
+		if (status>>32)>2:
+			for j in 0..<slots.len: slots[j]=0
+			return false
+	return true
+
+pub fn lc_named_case(edit slots: Slice[u64], names: Slice[u8], name: LcSpan) -> u32:
+	facets fuel
+	let found=lc_key_get(edit slots:, data: names, key: name)
+	if (found>>32)!=1: return 4294967295
+	return as_u32(found)

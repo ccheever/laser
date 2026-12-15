@@ -21,7 +21,9 @@ blocks/rtl_placement.lsrk	4	1	<	<=	refused	5	if index>=432 or row.len<5: return 
 blocks/rtl_placement.lsrk	15	1	<	<=	refused	5	if index>=96 or row.len<5: return false
 blocks/style_support.lsrk	4	1	<	<=	refused	4	if index>=2 or row.len<1: return false
 blocks/style_support.lsrk	11	1	<	<=	refused	4	if index>=3 or row.len<1: return false
-blocks/viewport_direction.lsrk	8	1	==	!=	refused	4	if (index/4)%3==2: row[1]=961
-blocks/viewport_direction.lsrk	14	1	(index/4)%3==2	false	refused	4	if (index/4)%3==2: row[3]=41
+blocks/viewport_direction.lsrk	4	1	<	<=	refused	7	if index>=24 or row.len<6: return false
+blocks/viewport_direction.lsrk	11	1	(index/4)%3==2	false	refused	10	if (index/4)%3==2: row[2]=421
+blocks/viewport_direction.lsrk	23	1	not lc_blocks_viewport(index:, edit row: params.as_mut_slice())	false	refused	10	if not lc_blocks_viewport(index:, edit row: params.as_mut_slice()): return -2
+blocks/viewport_direction.lsrk	90	1	dst.len<need	false	refused	9	if dst.len<need: return -1
 blocks/writing_mode.lsrk	4	1	==	!=	refused	5	if count==0: return -1
 blocks/writing_mode.lsrk	4	1	count==0	false	refused	4	if count==0: return -1

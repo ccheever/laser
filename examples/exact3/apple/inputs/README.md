@@ -156,7 +156,17 @@ pass f32 measurements as raw u32 words.
   the changed module with the declarations its tests need. The unchanged
   copy must pass first. The replay uses committed vectors and checks all
   Wasm test exports that depend on that module.
-  `./check.sh local` combines verification with those mutations.
+  `./check.sh` and `./check.sh local` reuse each recorded sweep when
+  the SHA-256 of the file, joined tests and dependencies, and replay
+  driver matches. They check the raw per-site results against the
+  current source and equivalence notes. Compiler upgrades preserve the
+  pin of each original measurement. A changed replay triggers a fresh
+  sweep for each affected module. Use `./check.sh seeds` to explicitly
+  rerun all sweeps. Updated reports go to `mutations.json` in scratch.
+  For one independent sweep, run
+  `kmutate worker.lsrk --root . --run './check.sh mutant worker.lsrk'`
+  with the desired local filename in both positions.
+  `./check.sh local` combines verification with the same mutation checks.
 - `./check.sh integrate` combines verification with linked and mixed checks.
   The adapter changes a scratch copy of implementation bodies. It checks
   test source identity, compares test names and results and observes
@@ -185,6 +195,6 @@ change this trace.
 Physical lines exclude generated bindings and original Rust sources.
 The local K modules contain 837 lines and vendored K contains 4,570.
 The scratch adapter has 1,186 lines and the unchanged worker driver and its tracer
-contain 747 lines. Other oracle files contain 954 Python, 575 Rust, 536 K and 14
+contain 747 lines. Other oracle files contain 998 Python, 575 Rust, 536 K and 14
 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.

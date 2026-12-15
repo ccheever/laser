@@ -1,0 +1,60 @@
+from "rows.lsrk" import GmPacingSlot
+from "gm_visitors.lsrk" import gm_link_begin, gm_link_deliver, gm_link_detached, gm_variant_find
+
+pub fn test_shared_variants() -> bool:
+	facets fuel
+	var keys: FixedArray[u8,192]=fixed_new()
+	var shader: FixedArray[u8,32]=fixed_new()
+	var layout: FixedArray[u8,32]=fixed_new()
+	keys[31]=3
+	keys[63]=5
+	keys[95]=3
+	keys[127]=6
+	keys[159]=4
+	keys[191]=5
+	for id in 0..<6:
+		shader[31]=as_u8(id)
+		var first: u32=3
+		if id==3: first=0
+		if id==4: first=2
+		if gm_variant_find(keys: keys.as_slice(),shader: shader.as_slice(),layout: b"")!=first: return false
+		for n in 0..<8:
+			layout[31]=as_u8(n)
+			var expected: u32=3
+			if id==3 and n==5: expected=0
+			if id==3 and n==6: expected=1
+			if id==4 and n==5: expected=2
+			if gm_variant_find(keys: keys.as_slice(),shader: shader.as_slice(),layout: layout.as_slice())!=expected: return false
+	shader[0]=1
+	shader[31]=3
+	if gm_variant_find(keys: keys.as_slice(),shader: shader.as_slice(),layout: b"")!=3: return false
+	if gm_variant_find(keys: b"?",shader: shader.as_slice(),layout: b"")!=0xffffffff: return false
+	if gm_variant_find(keys: b"",shader: b"",layout: b"")!=0xffffffff: return false
+	return gm_variant_find(keys: b"",shader: shader.as_slice(),layout: b"?")==0xffffffff
+
+pub fn test_shared_delegate() -> bool:
+	facets fuel
+	var slot=GmPacingSlot(pending: 0,awaiting_resize: 1,idle: 2,paused: 0,delivered: 13,fault: 0,last_update_ns: 27,last_resumed_ns: 5,frame_thread: 6,begun: 9,generation: 10,stopping: 0,detached: 0,orphan: 0x100000001)
+	if gm_link_begin(edit slot:)!=10 or slot.begun!=10: return false
+	if gm_link_deliver(edit slot:,generation: 9,now: 91,incoming: 12,drops_paused: true)!=0: return false
+	slot.stopping=1
+	if gm_link_deliver(edit slot:,generation: 10,now: 91,incoming: 12,drops_paused: true)!=0: return false
+	if slot.awaiting_resize!=1 or slot.delivered!=13 or slot.last_update_ns!=27: return false
+	slot.stopping=0
+	for i in 0..<5:
+		let action=gm_link_deliver(edit slot:,generation: 10,now: 923+as_u64(i),incoming: 21+i,drops_paused: true)
+		if i<4:
+			if action!=2 or slot.pending!=21+i or slot.paused!=0: return false
+		else if action!=3 or slot.pending!=0 or slot.paused!=1: return false
+		if slot.idle!=i or slot.delivered!=14+as_u64(i) or slot.awaiting_resize!=0 or slot.last_update_ns!=923+as_u64(i): return false
+	if gm_link_deliver(edit slot:,generation: 10,now: 999,incoming: 42,drops_paused: true)!=1 or slot.delivered!=18: return false
+	if gm_link_detached(edit slot:,ok: false)!=0 or slot.detached!=2 or slot.orphan!=0x100000001: return false
+	if gm_link_detached(edit slot:,ok: true)!=0x100000001 or slot.detached!=1 or slot.orphan!=0: return false
+	return gm_link_detached(edit slot:,ok: true)==0
+
+pub fn test_shared_variant_stride() -> bool:
+	facets fuel
+	var keys: FixedArray[u8,4032]=fixed_new()
+	var shader: FixedArray[u8,32]=fixed_new()
+	shader[0]=4
+	return gm_variant_find(keys: keys.as_slice(),shader: shader.as_slice(),layout: b"")==63

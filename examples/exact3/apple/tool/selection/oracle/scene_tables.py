@@ -28,4 +28,4 @@ def source(tree):
 def validate(tree):
     names,labels=source(tree)
     assert Path('catalogue.lsrk').read_text().startswith(names)
-    assert Path('oracle/adapter/views.rs').read_text().endswith(labels)
+    assert Path('oracle/style_labels.rs').read_text()==labels

@@ -379,6 +379,27 @@ pub fn test_key_refusals() -> bool:
 	return ha_redactions(s: b"ab",keys: b"\x01\x01\x00\x00\x00b",edit tmp: t.as_mut_slice(),edit b: e.as_mut_slice())==11
 
 // Driver steps past the operation, unknown operations and short loans.
+// Two records: every cut inside the second is refused.
+fn ha_twocut(rows: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var two: FixedArray[u8,128]=fixed_new()
+	var t: FixedArray[u8,256]=fixed_new()
+	if 2*rows.len>two.len: return false
+	let _=ha_append(edit rows: two.as_mut_slice(),at: 0,s: rows)
+	let _=ha_append(edit rows: two.as_mut_slice(),at: rows.len,s: rows)
+	if ha_publish(rows: two.as_slice().take(2*rows.len),edit b: t.as_mut_slice())==0: return false
+	for k in rows.len+1..<2*rows.len:
+		if ha_publish(rows: two.as_slice().take(k),edit b: t.as_mut_slice())!=0: return false
+	return true
+
+// A last row without its line feed renders when it has every column.
+fn ha_tablecase(s,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	var w=HaWriter(pos: 0,failed: false)
+	if not ha_table(edit b: b.as_mut_slice(),edit w:,s:): return false
+	return ha_eq(s: b.as_slice().take(w.pos),t: expected)
+
 // ha_blocks refuses invalid UTF-8 and a short loan; ha_publish refuses every
 // cut of a record and accepts the smallest whole one.
 pub fn test_block_refusals() -> bool:
@@ -399,6 +420,9 @@ pub fn test_block_refusals() -> bool:
 	if ha_publish(rows:,edit b: t.as_mut_slice().take_mut(whole))!=whole: return false
 	for k in 1..<rows.len:
 		if ha_publish(rows: rows.take(k),edit b: t.as_mut_slice())!=0: return false
+	if not ha_twocut(rows:): return false
+	if not ha_tablecase(s: b"A\x00B\x00",expected: b"A \xe2\x94\x82 B"): return false
+	if not ha_tablecase(s: b"A\x00\nB\x00C\x00",expected: b"A\nB \xe2\x94\x82 C"): return false
 	let small=b"\x03\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00"
 	if ha_publish(rows: small,edit b: t.as_mut_slice())!=26: return false
 	if not ha_eq(s: t.as_slice().take(26),t: b"\x04\x03\x01\x02\x00\x00\x00b0\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00"): return false
@@ -465,8 +489,48 @@ fn ha_hashbytes(h: u32,s: Slice[u8]) -> u32:
 		g=g*%31+%as_u32(s[i])
 	return g
 
-// The whole view with the blocks of every assistant and notice entry
-// reduced to the tag 11, as session_hash in ref.rs encodes it.
+fn ha_mdput(s: Slice[u8],edit md: Slice[u8],n: u32) -> u32:
+	facets no_gc, fuel
+	if n==0xffffffff or s.len>md.len-n: return 0xffffffff
+	for i in 0..<s.len:
+		md[n+i]=s[i]
+	return n+s.len
+
+// Assistant and notice blocks as one Markdown text, as md_of in ref.rs:
+// K's deferred source as it is, and a list of text and code blocks
+// written back as Markdown. Any other list is hashed in full.
+fn ha_mdhash(h: u32,s: Slice[u8],a,z: u32) -> u32:
+	facets no_gc, fuel
+	let g=h*%31+%11
+	if s[a]==11: return ha_hashv(h: g,s:,a: a+1,z:)
+	var md: FixedArray[u8,8192]=fixed_new()
+	var n: u32=5
+	var q=a+1
+	var count: u32=0
+	while s[q]!=0:
+		let k=ha_skipv(s:,p: q+1)
+		let l=ha_skipv(s:,p: k)
+		let body=ha_skipv(s:,p: l)
+		let kind=s.tail(k+5).take(s.read_u32_le(k+1))
+		if count>0: n=ha_mdput(s: b"\n\n",edit md: md.as_mut_slice(),n:)
+		count+=1
+		if ha_eq(s: kind,t: b"text"): n=ha_mdput(s: s.tail(body+5).take(s.read_u32_le(body+1)),edit md: md.as_mut_slice(),n:)
+		else if ha_eq(s: kind,t: b"code"):
+			n=ha_mdput(s: b"```",edit md: md.as_mut_slice(),n:)
+			n=ha_mdput(s: s.tail(l+5).take(s.read_u32_le(l+1)),edit md: md.as_mut_slice(),n:)
+			n=ha_mdput(s: b"\n",edit md: md.as_mut_slice(),n:)
+			n=ha_mdput(s: s.tail(body+5).take(s.read_u32_le(body+1)),edit md: md.as_mut_slice(),n:)
+			n=ha_mdput(s: b"\n```",edit md: md.as_mut_slice(),n:)
+		else: return ha_hashv(h:,s:,a:,z:)
+		if n==0xffffffff: return 0
+		q=ha_skipv(s:,p: q)
+	md[0]=1
+	for i in 0..<4:
+		md[1+i]=as_u8(((n-5)>>(8*i))&255)
+	return ha_hashbytes(h: g,s: md.as_slice().take(n))
+
+// The whole view with the blocks of every assistant and notice entry as
+// one Markdown text (ha_mdhash), as session_hash in ref.rs encodes it.
 fn ha_vhash2(h: u32,s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var p: u32=1
@@ -482,7 +546,7 @@ fn ha_vhash2(h: u32,s: Slice[u8]) -> u32:
 		let end=ha_skipv(s:,p: e)
 		g=ha_hashv(h: g,s:,a: p,z: e)
 		let kind=s.tail(k+5).take(s.read_u32_le(k+1))
-		if ha_eq(s: kind,t: b"assistant") or ha_eq(s: kind,t: b"notice"): g=g*%31+%11
+		if ha_eq(s: kind,t: b"assistant") or ha_eq(s: kind,t: b"notice"): g=ha_mdhash(h: g,s:,a: e,z: end)
 		else: g=ha_hashv(h: g,s:,a: e,z: end)
 		g=g*%31+%as_u32(s[end])
 		p=end+1
@@ -565,3 +629,210 @@ fn ha_play(steps: Slice[u8],expected: u32) -> bool:
 		if nv==0: return false
 		hash=ha_vhash2(h: hash,s: view.as_slice().take(nv))
 	return hash==expected
+
+// ha_init refuses a short table and invalid UTF-8; rows refuse at exact
+// capacity and a payload that does not fit leaves the table unchanged.
+pub fn test_session_capacity() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,37]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	if ha_init(edit m: m.as_mut_slice().take_mut(29),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	if ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/\xff",mask: 0): return false
+	if not ha_init(edit m: m.as_mut_slice().take_mut(30),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	if m[1]!=1 or m[24]!=1 or m[28]!=0 or m[29]!=m[0]: return false
+	if ha_push(edit m: m.as_mut_slice().take_mut(35),edit b: b.as_mut_slice(),kind: 2,model: 0,s: b"x"): return false
+	if m[1]!=1: return false
+	if not ha_push(edit m: m.as_mut_slice().take_mut(36),edit b: b.as_mut_slice(),kind: 2,model: 0,s: b"x"): return false
+	if m[1]!=2 or m[30]!=2 or m[35]!=1: return false
+	if ha_push(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),kind: 2,model: 0,s: b"y"): return false
+	m[1]=3
+	if ha_row(edit m: m.as_mut_slice(),kind: 2,model: 0,len: 0)!=0: return false
+	m[1]=1
+	let used=m[0]
+	if ha_push(edit m: m.as_mut_slice(),edit b: b.as_mut_slice().take_mut(used),kind: 2,model: 0,s: b"z"): return false
+	return m[0]==used and m[1]==1
+
+fn ha_stresscase(s: Slice[u8],n: u32) -> bool:
+	return ha_stress(s:)==n
+
+// Line i of /stress 1000 as Rust renders it.
+fn ha_stressline(i: u32,text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,6100]=fixed_new()
+	var b: FixedArray[u8,80000]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	if not ha_notice(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cmd: b"stress",arg: b"1000"): return false
+	let p=24+6*i
+	if m[1]!=1001 or m[p+1]!=5: return false
+	return ha_eq(s: b.as_slice().tail(m[p+4]).take(m[p+5]),t: text)
+
+// Retiring through an entry moves the remaining payloads and offsets down
+// by the bytes of every retired entry.
+pub fn test_retire_offsets() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,60]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	if not ha_push(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),kind: 2,model: 3,s: b"abc"): return false
+	if not ha_push(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),kind: 4,model: 2,s: b"defgh"): return false
+	if not ha_push(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),kind: 2,model: 0,s: b"ij"): return false
+	if not ha_push(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),kind: 2,model: 0,s: b"klm"): return false
+	let _=ha_retire(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),printed: b"3")
+	if m[0]!=5 or m[1]!=2 or m[3]!=3 or m[24]!=4 or m[28]!=0 or m[29]!=2 or m[30]!=5 or m[34]!=2 or m[35]!=3: return false
+	return ha_eq(s: b.as_slice().take(5),t: b"ijklm")
+
+// IDs up to the largest u32 retire like any other. The table is forged
+// with a high next ID; reaching it through calls takes four billion entries.
+pub fn test_retire_high_ids() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,80]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	m[2]=4294967289
+	for i in 0..<6:
+		if not ha_push(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),kind: 2,model: 0,s: b"x"): return false
+	if m[60]!=4294967295: return false
+	let _=ha_retire(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),printed: b"4294967290")
+	if m[1]!=5 or m[3]!=2 or m[14]!=4294967290: return false
+	let _=ha_retire(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),printed: b"4294967295")
+	return m[1]==0 and m[3]==7 and m[0]==0
+
+fn ha_fitcopy(m: Slice[u32],b,q,t: Slice[u8],edit m2: Slice[u32],edit b2: Slice[u8],edit q2: Slice[u8],edit t2: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<m.len:
+		m2[i]=m[i]
+	for i in 0..<b.len:
+		b2[i]=b[i]
+	for i in 0..<q.len:
+		q2[i]=q[i]
+	for i in 0..<t.len:
+		t2[i]=t[i]
+	return true
+
+fn ha_fitsame(m: Slice[u32],b,q,t: Slice[u8],m2: Slice[u32],b2,q2,t2: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let rows=24+6*m[1]
+	for i in 0..<rows:
+		if m[i]!=m2[i]: return false
+	return ha_eq(s: b.take(m[0]),t: b2.take(m[0])) and ha_eq(s: q.take(m[18]),t: q2.take(m[18])) and ha_eq(s: t.take(m[15]),t: t2.take(m[15]))
+
+fn ha_fitcall(edit m: Slice[u32],edit b: Slice[u8],edit q: Slice[u8],edit t: Slice[u8],seq: i64,kind,s,arg: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let notice=ha_eq(s: kind,t: b"notice")
+	return ha_session(edit m:,edit b:,edit queue: q,edit toast: t,cwd: b"/w",printed: b"",seq:,kind:,s:,arg:,notice:)
+
+fn ha_fitlimit(edit m: Slice[u32],edit b: Slice[u8],edit q: Slice[u8],edit t: Slice[u8],which,limit: u32,seq: i64,kind,s,arg: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if which==0: return ha_fitcall(edit m: m.take_mut(limit),edit b:,edit q:,edit t:,seq:,kind:,s:,arg:)
+	if which==1: return ha_fitcall(edit m:,edit b: b.take_mut(limit),edit q:,edit t:,seq:,kind:,s:,arg:)
+	if which==2: return ha_fitcall(edit m:,edit b:,edit q: q.take_mut(limit),edit t:,seq:,kind:,s:,arg:)
+	return ha_fitcall(edit m:,edit b:,edit q:,edit t: t.take_mut(limit),seq:,kind:,s:,arg:)
+
+// Run one call with ample loans, then with each loan (table, log, queue,
+// toast) cut to every size from what is in use: every call refuses until
+// the loan fits and the first that answers leaves the ample state.
+fn ha_fitstep(edit m: Slice[u32],edit b: Slice[u8],edit q: Slice[u8],edit t: Slice[u8],seq: i64,kind,s,arg: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ma: FixedArray[u32,400]=fixed_new()
+	var ba: FixedArray[u8,2048]=fixed_new()
+	var qa: FixedArray[u8,256]=fixed_new()
+	var ta: FixedArray[u8,256]=fixed_new()
+	var mc: FixedArray[u32,400]=fixed_new()
+	var bc: FixedArray[u8,2048]=fixed_new()
+	var qc: FixedArray[u8,256]=fixed_new()
+	var tc: FixedArray[u8,256]=fixed_new()
+	var id: FixedArray[u8,32]=fixed_new()
+	var w=HaWriter(pos: 0,failed: false)
+	if ha_eq(s: kind,t: b"approve"):
+		let _=ha_raw(edit b: id.as_mut_slice(),edit w:,s: b"appr-")
+		let _=ha_dec(edit b: id.as_mut_slice(),edit w:,n: m[7])
+	else: let _=ha_raw(edit b: id.as_mut_slice(),edit w:,s:)
+	let a=id.as_slice().take(w.pos)
+	let _=ha_fitcopy(m:,b:,q:,t:,edit m2: ma.as_mut_slice(),edit b2: ba.as_mut_slice(),edit q2: qa.as_mut_slice(),edit t2: ta.as_mut_slice())
+	if not ha_fitcall(edit m: ma.as_mut_slice(),edit b: ba.as_mut_slice(),edit q: qa.as_mut_slice(),edit t: ta.as_mut_slice(),seq:,kind:,s: a,arg:): return false
+	for which in 0..<4:
+		var limit: u32=0
+		if which==0: limit=24+6*m[1]
+		if which==1: limit=m[0]
+		if which==2: limit=m[18]
+		var fits=false
+		while not fits:
+			let _=ha_fitcopy(m:,b:,q:,t:,edit m2: mc.as_mut_slice(),edit b2: bc.as_mut_slice(),edit q2: qc.as_mut_slice(),edit t2: tc.as_mut_slice())
+			fits=ha_fitlimit(edit m: mc.as_mut_slice(),edit b: bc.as_mut_slice(),edit q: qc.as_mut_slice(),edit t: tc.as_mut_slice(),which:,limit:,seq:,kind:,s: a,arg:)
+			if fits and not ha_fitsame(m: ma.as_slice(),b: ba.as_slice(),q: qa.as_slice(),t: ta.as_slice(),m2: mc.as_slice(),b2: bc.as_slice(),q2: qc.as_slice(),t2: tc.as_slice()): return false
+			limit+=1
+	return ha_fitcopy(m: ma.as_slice(),b: ba.as_slice(),q: qa.as_slice(),t: ta.as_slice(),edit m2: m,edit b2: b,edit q2: q,edit t2: t)
+
+pub fn test_session_loans() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,400]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	var q: FixedArray[u8,256]=fixed_new()
+	var t: FixedArray[u8,256]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 1,kind: b"submit",s: b"hello",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 2,kind: b"submit",s: b"run ls",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 3,kind: b"submit",s: b"queued one",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 4,kind: b"submit",s: b"bash two",arg: b""): return false
+	if m[18]==0: return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 5,kind: b"approve",s: b"",arg: b"yes"): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 6,kind: b"submit",s: b"run z",arg: b""): return false
+	if m[6]==0: return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 7,kind: b"interrupt",s: b"",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 8,kind: b"submit",s: b"run w",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 9,kind: b"submit",s: b"bash three",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 10,kind: b"approve",s: b"",arg: b"always"): return false
+	if m[9]==0 or m[6]!=0: return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 11,kind: b"submit",s: b"run v",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 12,kind: b"submit",s: b"/stress 3",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 13,kind: b"submit",s: b"/nope",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 14,kind: b"submit",s: b"/model mock-fast",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 15,kind: b"setModel",s: b"nope",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 16,kind: b"setKey",s: b"bogus",arg: b"x"): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 0,kind: b"notice",s: b"**note**",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 17,kind: b"submit",s: b"/clear",arg: b""): return false
+	if not ha_fitstep(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 18,kind: b"submit",s: b"/ascii",arg: b""): return false
+	return m[1]==2
+
+// Sequence numbers past 2^32 keep both words; a call at or below the last
+// accepted number changes nothing. Invalid UTF-8 in either text refuses.
+pub fn test_session_seq_and_utf8() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,200]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var q: FixedArray[u8,64]=fixed_new()
+	var t: FixedArray[u8,64]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	if not ha_fitcall(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 4294967297,kind: b"submit",s: b"a",arg: b""): return false
+	if m[1]!=3 or m[20]!=1 or m[21]!=1: return false
+	if not ha_fitcall(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 4294967296,kind: b"submit",s: b"b",arg: b""): return false
+	if not ha_fitcall(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 2,kind: b"submit",s: b"b",arg: b""): return false
+	if m[1]!=3: return false
+	if not ha_fitcall(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 8589934592,kind: b"submit",s: b"c",arg: b""): return false
+	if m[1]!=5 or m[20]!=2 or m[21]!=0: return false
+	if ha_fitcall(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 8589934593,kind: b"submit",s: b"\xc3",arg: b""): return false
+	if ha_fitcall(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 8589934593,kind: b"setKey",s: b"openai",arg: b"\xc3"): return false
+	if m[1]!=5 or m[21]!=0: return false
+	return ha_fitcall(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit q: q.as_mut_slice(),edit t: t.as_mut_slice(),seq: 8589934593,kind: b"submit",s: b"\xc3\xa9",arg: b"\xc3\xa9") and m[1]==7
+
+// Host completions: none pending refuses and changes nothing; a failed
+// image adds the error entry Rust pushes; a failed key write is the toast.
+pub fn test_complete_paths() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,200]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u8,64]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	let used=m[0]
+	if ha_complete(edit m: m.as_mut_slice(),edit log: b.as_mut_slice(),edit b: t.as_mut_slice(),mask: 0,failed: false,cleared: false,s: b"x"): return false
+	if m[1]!=1 or m[0]!=used: return false
+	m[16]=1
+	if ha_complete(edit m: m.as_mut_slice(),edit log: b.as_mut_slice().take_mut(used+18),edit b: t.as_mut_slice(),mask: 0,failed: true,cleared: false,s: b"denied"): return false
+	m[16]=1
+	if not ha_complete(edit m: m.as_mut_slice(),edit log: b.as_mut_slice().take_mut(used+19),edit b: t.as_mut_slice(),mask: 0,failed: true,cleared: false,s: b"denied"): return false
+	let p=24+6
+	if m[1]!=2 or m[16]!=0 or m[p+1]!=9 or m[p+2]!=0 or m[p+5]!=19: return false
+	if not ha_eq(s: b.as_slice().tail(m[p+4]).take(19),t: b"image error: denied"): return false
+	m[16]=3
+	if not ha_complete(edit m: m.as_mut_slice(),edit log: b.as_mut_slice(),edit b: t.as_mut_slice(),mask: 0,failed: true,cleared: false,s: b"disk full"): return false
+	return m[1]==2 and m[15]==9 and ha_eq(s: t.as_slice().take(9),t: b"disk full")

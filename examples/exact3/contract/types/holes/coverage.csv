@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/types/src/holes.rs,1440,src,partial,1,holes/format.lsrk holes/parse.lsrk holes/describe.lsrk holes/scope.lsrk holes/publish.lsrk holes/suppress.lsrk holes/attr.lsrk holes/expect.lsrk holes/call.lsrk,"K messages, candidates, scope ordering, site publication, suppression and expectations. Walker integration and remaining contexts in progress."
-contract/types/src/vnext.rs,1026,src,untouched,0,,Original Rust body remains.
+contract/types/src/holes.rs,1440,src,complete,3,holes/format.lsrk holes/parse.lsrk holes/scope.lsrk holes/describe.lsrk holes/publish.lsrk holes/suppress.lsrk holes/attr.lsrk holes/expect.lsrk holes/call.lsrk holes/bind.lsrk holes/site.lsrk holes/plan.lsrk,"K owns the diagnostic codec, frame membership, site ordering, suppression, declaration visits and child expectations."
+contract/types/src/vnext.rs,1026,src,complete,3,holes/plan.lsrk holes/review.lsrk holes/action.lsrk holes/lookup.lsrk holes/resource.lsrk,"K orders file, child and root visits, checks assertions, action signatures, props and resource reads, and publishes failures."
