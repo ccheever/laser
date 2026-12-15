@@ -10,14 +10,14 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "package": "exact-session-api",
   "base_snapshot": "006",
-  "source_sha256": "14ac5f5277e5367c3b9d46637c4d3e059297949a093dfb5a6eaec8f09b02dade",
+  "source_sha256": "dd19346202aa9c32acafa1824b8088326af22df0436c6b1915a8ad4414ecbfb9",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact-session-api/port.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/exact-session-api/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-api/abi --static-lib $CARGO_TARGET_DIR/exact-session-api/abi/libport.a"
     ],
-    "approved": 1820,
-    "residual": 761
+    "approved": 1836,
+    "residual": 765
   },
   "rung2": {
     "commands": [
@@ -32,6 +32,10 @@
       "$CARGO_TARGET_DIR/debug/examples/probe_api receive_record",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send",
       "$CARGO_TARGET_DIR/debug/examples/probe_api display",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api send_deep",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api send_value",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api send_record",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api delivery_errors",
       "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example generated_api -- -Copt-level=3 -L $CARGO_TARGET_DIR/exact-session-api/abi -lstatic=port",
       "$CARGO_TARGET_DIR/debug/examples/generated_api",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_00.lsrk --json",
@@ -82,13 +86,19 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_45.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_46.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_47.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_48.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_48.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_49.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_50.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_51.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_52.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_53.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_54.lsrk --json"
     ],
-    "corpus_sha256": "efc72ad797bbf448fd868d3c5632f000fd4e32d533c5ed0e8c8c3ec1a1681bb7",
-    "vectors_sha256": "fff28a960f73b866ce674c5741821cae70b5bb7b033117de35abe859bb80eb18",
-    "vectors": 253,
-    "private_tests": 17,
-    "tests": 253,
+    "corpus_sha256": "2483cab6b7d467654bddb963f80fc751cb2de419c7e50cfaba5240e7bcd49b7d",
+    "vectors_sha256": "4396034494a5fcfe941e3efc520124a51d4b6607bad00f82d1517d9055b33350",
+    "vectors": 274,
+    "private_tests": 22,
+    "tests": 274,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -173,7 +183,7 @@
       [
         "line[value.len]=10",
         "line[value.len]=32",
-        1
+        11
       ],
       [
         "if not base_accept(line)",
@@ -188,7 +198,7 @@
       [
         "result=06 text=01",
         "result=06 label=01",
-        8
+        9
       ],
       [
         "unstored_replies!02",
@@ -339,10 +349,41 @@
         "if kind>6: return -2",
         "if false: return -2",
         1
+      ],
+      [
+        "if p<s.len and s[p]!=110: return false",
+        "if false: return false",
+        4
+      ],
+      [
+        "return event>=16",
+        "return event>=17",
+        1
+      ],
+      [
+        "if kind>=SA_OUTBOUND:",
+        "if false:",
+        7
+      ],
+      [
+        "not base_accept(value) and not sa_output_json",
+        "not base_accept(value) or not sa_output_json",
+        7
+      ],
+      [
+        "if id==5:",
+        "if false:",
+        1
+      ],
+      [
+        "code>8 or message.len",
+        "code>9 or message.len",
+        1
       ]
     ],
-    "probe_lines": 9,
-    "probe_sha256": "b2c93845f8ea8703f34160cbddfef2b78f4a3851c951370e1e2fd4350d60e6be",
+    "delivery_errors": 1000000,
+    "probe_lines": 36,
+    "probe_sha256": "0a6d682fcb8e09b975613f043dffdd4a8fa68e31a8a3fbcd9e6513adfd98c773",
     "generated": {
       "cases": 1000000,
       "accepted": 623117,
@@ -369,7 +410,11 @@
       "$CARGO_TARGET_DIR/debug/examples/probe_api receive_deep",
       "$CARGO_TARGET_DIR/debug/examples/probe_api receive_record",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send",
-      "$CARGO_TARGET_DIR/debug/examples/probe_api display"
+      "$CARGO_TARGET_DIR/debug/examples/probe_api display",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api send_deep",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api send_value",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api send_record",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api delivery_errors"
     ],
     "exact-session-api": {
       "passed": 1,
@@ -379,7 +424,7 @@
       "passed": 14,
       "ignored": 0
     },
-    "matching_oracle_answers": 236,
+    "matching_oracle_answers": 252,
     "entry_skip_rejected": {
       "receive": [
         "sa_fill",
@@ -409,10 +454,48 @@
       "display": [
         "sa_encode",
         "sa_render"
+      ],
+      "send_deep": [
+        "sa_encode",
+        "sa_send",
+        "sa_write"
+      ],
+      "send_value": [
+        "sa_encode",
+        "sa_send",
+        "sa_write"
+      ],
+      "send_record": [
+        "sa_encode",
+        "sa_send",
+        "sa_write"
       ]
     },
-    "probe_lines": 9,
-    "probe_sha256": "b2c93845f8ea8703f34160cbddfef2b78f4a3851c951370e1e2fd4350d60e6be",
+    "wire_bytes_verified": {
+      "send": [
+        "original",
+        "sa_encode",
+        "sa_send"
+      ],
+      "send_deep": [
+        "original",
+        "sa_encode",
+        "sa_send"
+      ],
+      "send_value": [
+        "original",
+        "sa_encode",
+        "sa_send"
+      ],
+      "send_record": [
+        "original",
+        "sa_encode",
+        "sa_send"
+      ]
+    },
+    "delivery_errors": 1000000,
+    "probe_lines": 36,
+    "probe_sha256": "0a6d682fcb8e09b975613f043dffdd4a8fa68e31a8a3fbcd9e6513adfd98c773",
     "runtime_calls": {
       "vectors": [
         "sa_checkpoint",
@@ -471,6 +554,6 @@
       "$LASER build $CARGO_TARGET_DIR/exact-session-api/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-api/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-api/port.wasm"
     ],
-    "passed": 253
+    "passed": 274
   }
 }

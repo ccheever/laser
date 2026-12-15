@@ -1,0 +1,2 @@
+  viewport.web_viewport_resource (function 30), declared on K line 536: Lean cutpoint check failed. Function not proved. See loops on K lines 543, 545, 549.
+    [LEAN_CUTPOINT_FAIL] web_viewport_resource (line 535:1 (28036..28047)) [fn_cutpoint]: Lean Checker rejected function `web_viewport_resource` cutpoints or acyclicity check (entire function mask revoked fail-closed)

@@ -33,6 +33,17 @@ fn audit_image_entries() {
         unsafe { (*context.cast::<Vec<(u32, bool)>>()).push((node, modal)) }
     }
 
+    for actual in [None, Some(2), Some(3), Some(4), Some(5)] {
+        println!("OBS live {actual:?} {}", audit_live(actual, 3));
+    }
+    for bytes in [&[255u8][..], &[0xf0, 0x90], b"a\xe2(", "a😀".as_bytes()] {
+        let answer = unsafe { crate::read(bytes.as_ptr(), bytes.len()) };
+        println!("OBS read {bytes:?} {answer:?}");
+    }
+    for len in [0, 1] {
+        let answer = unsafe { crate::read(std::ptr::null(), len) };
+        println!("OBS null {len} {answer:?}");
+    }
     for (kind, value) in [
         (NativeEvent::Key, "x\nKeyX\nfalse\nfalse"),
         (NativeEvent::HoverEnter, ""),

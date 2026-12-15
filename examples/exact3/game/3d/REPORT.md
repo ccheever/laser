@@ -1,18 +1,32 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters, effects, geometry, visibility and models. The 13 groups cover
+The lead owns values, sun, clusters, effects, geometry, visibility, models and animation. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
 Values, sun, clusters, effects, geometry and visibility have evidence on
-every row. Six open groups have no landed work here. Model looks have
-differential evidence and upload integration is in progress.
+every row. Five open groups have no landed work here. Animation was reserved at 09:01. The models group has
+joined evidence through arrival and development evidence for rigid sync.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 79 | 22,037 | 19 sources, 54 tests and six examples |
-| 1 only | 0 | 0 | No rows |
-| 2 only | 7 | 1,877 | Three model sources, three tests and one example. Includes partial models.rs. |
-| 3, integrated | 56 | 13,459 | Nineteen sources (5,456), 36 test files (7,964) and one example (39) |
+| Awaiting evidence | 73 | 20,783 | 15 sources, 53 tests and five examples |
+| 1 only | 1 | 736 | Partial animate.rs reservation and dirty-list code |
+| 2 only | 6 | 546 | Three animation sources, cluster slack and two model examples |
+| 3, integrated | 62 | 15,308 | 22 sources (7,064), 39 test files (8,205) and one example (39). Includes partial models.rs. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Joined run through model arrival
+
+At 09:00 the combined suite passed all seven child and library stages.
+Both targets had 3,219 approved sites and 2,150 residual checks.
+The root passed 30 batches and 21 mutation checks. The six child
+receipts passed 201 batches and 532 mutation checks. The model slice
+is preserved in models/oracle/receipts/arrival.json. The unmodified
+release run passed 232 tests in 3D and five in sky, with 31 ignored.
+Terrain and foliage each passed four more tests. The 16 shader and
+96 capacity comparisons passed. All 234 native early returns were
+refused. Of 43 additional debug model tests, 40 reached K model calls,
+including all five setup and picture layer tests. The next full run
+includes the subsequent sync and browser additions.
 
 ## Joined run through visibility
 
@@ -681,3 +695,79 @@ the bound, subtraction returns zero. When either section is empty,
 the index check still refuses part or picture zero. The other change
 joins two capacity guards with AND. Separate shortages for order
 and slot storage are now in the repeat suite.
+
+## Model scene and browser inputs
+
+The repeat stopped at `test_g3_refuse_192` on all three arms. Negating
+the products on both parent edges had cancelled. A one-edge identity
+case now distinguishes them. The targeted repeat also caught a missing
+intermediate observation at `test_g3_refuse_201`. Swapping two disjoint
+shader edits changed neither final output. The first expected length
+was off by four bytes and failed `test_g3_model_metadata`. The corrected
+intermediate size is 380 bytes, followed by 384 bytes. The repeated
+checks at indices 190 through 223 all passed, including all 27 original
+batches. The separate Wasm replay and all 257 native early-return checks
+passed. The full combined run is pending.
+
+The development overlay passed the 43 model tests again, plus eight
+focused cases. The latter include three unmodified ignored tests for
+a three-model contact sheet, the census input with 1,000 owners and
+the 90-tick measurement at 1,000 and 8,000 owners. The census release
+file was already present. No separate memory claim uses that run. Five
+additional checks covered the original reserved IDs, colour mismatch,
+24 compressed or reference records, browser bundle contents and every
+byte of the two exported GPU frames. The device produced a 1,920 by 96
+contact sheet and three manifest entries. This is a generated corpus.
+The browser test uses the original renderer to supply frame inputs.
+
+The upload sweep improved from 36 to 39 refusals out of 40. The one
+surviving conjunction now has separate short-state and short-plan
+cases. One trial was suspended between compiler jobs during a release
+build to respect the host process limit. The timed interval includes
+that pause. The 08:58 merge found no upstream changes or group requests.
+
+## Model gate with clock-independent sync
+
+The follow-up gate passed all 27 original batches on optimized native,
+sanitized native, Pilot and Wasm. All 224 directed mutations were refused.
+Both targets have 1,062 approved sites and 1,131 residual checks. The
+root receipt still refers to the arrival version archived above until
+the joined run with the later implementation finishes.
+
+## Clock and palette bytes
+
+The standalone gate passed four batches on all three arms and Wasm,
+with 156 approvals and 54 residual sites on each target. All 21 directed
+changes were refused. The first repeat failed on `test_g3_refuse_4`.
+The old and new IDs had happened to match during a same-tick edit.
+The replacement test keeps three distinct rows. The independent sweep
+rejected 40/40 clock and 21/23 palette edits. One palette edit leaves
+the row count unchanged at equality. The other now has a 49-row input
+with room for 50. All 264 native early returns were refused.
+
+The development run passed 40 cases, 37 with direct clock or byte
+encoder entries. The ignored paused-owner case failed at the same
+assertion in the overlay and unmodified Rust. See BLOCKERS.md for the
+stock command result and why that test is excluded from the pass count.
+The initial mixed-precedence expression in the K replay failed with
+LSR0010. Parenthesizing the packed selector fixed the build.
+
+The sync, metadata and bundle sweeps rejected 38, 36 and 36 changes
+respectively out of 40 each. The repeat adds disabled colour channels,
+one bad channel at a time, truncated and exact catalogue rows, u32
+vertex totals, slot capacity, an exact device arena and exact frame
+output lengths. Wasm passed these additions. The sole equivalent bundle
+edit is recorded in models/mutation-survivors.tsv.
+
+## Palette staging and repository check
+
+The upload gate passed seven batches on all three native arms and
+Wasm, with 184 approvals and 84 residual checks per target. All 50
+directed edits and 272 native early-return probes were refused. The
+observer captured 1,152 bytes, including gaps, and all three ranges.
+Integrated evidence is pending for this slice.
+
+At 09:15 the repository check passed in 19.89 seconds. The budget
+checks and 22 cap tests passed, issue format passed, and reference
+validation checked 1,978 references in 43,482 files and 299 documents
+with no errors or unchecked references.
