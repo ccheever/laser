@@ -8,7 +8,9 @@ def install(game,work):
             shutil.copyfile(f,src/"schema"/f.name)
             continue
         if f.name=='build.rs':
-            shutil.copyfile(f,game/'web'/f.name)
+            shutil.copyfile(f,game/"web"/"web_link.rs")
+            manifest=game/"web"/"Cargo.toml"
+            manifest.write_text(manifest.read_text().replace("[package]", '[package]\nbuild = "web_link.rs"'))
         else:
             shutil.copyfile(f,src/f.name)
     bridge=src/'bridge.rs'
@@ -21,6 +23,7 @@ def install(game,work):
     code=walk.read_text().replace('.hz(60)', '.hz(exact_game_web::k::gw_canvas(1).unwrap() as u32)')
     code=code.replace('logic: 0x43414e5641533244','logic: exact_game_web::k::gw_canvas(2).unwrap()')
     walk.write_text(code[:code.index('        let step')] + """
+        if player.pressed("left")==player.pressed("right"){return;}
         let mut sprite=world.resource_mut::<Sprite>();
         let bits=u32::from_le_bytes([sprite.x,sprite.cell,sprite.score,0]);
         let next=exact_game_web::k::gw_walk(bits,player.pressed("left"),player.pressed("right")).unwrap();

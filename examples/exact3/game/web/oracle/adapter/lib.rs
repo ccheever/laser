@@ -68,7 +68,7 @@ pub struct Session {
     inspect: fn(&Sim) -> String,
     arena: u32,
     staged: bool,
-    pending_stamp: Option<f64>,
+    pending_stamp: [u64; 1],
     queued: Vec<Queued>,
     clamped: u64,
 }
@@ -96,7 +96,7 @@ impl Session {
             inspect: |_| "{}".into(),
             arena: 0,
             staged: false,
-            pending_stamp: None,
+            pending_stamp: [f64::NAN.to_bits()],
             queued: vec![],
             clamped: 0,
         }
@@ -109,8 +109,7 @@ impl Session {
 
     #[inline]
     pub fn stamp(&mut self, at: f64) {
-        let stamp = f64::from_bits(k::gw_stamp(at.to_bits()).unwrap());
-        self.pending_stamp = (!stamp.is_nan()).then_some(stamp);
+        self.pending_stamp[0] = k::gw_stamp(at.to_bits()).unwrap();
     }
 
     #[inline]
@@ -120,7 +119,8 @@ impl Session {
 
     #[doc(hidden)]
     pub fn take_stamp(&mut self) -> Option<f64> {
-        self.pending_stamp.take()
+        let value = f64::from_bits(k::gw_consume(&mut self.pending_stamp).unwrap());
+        (!value.is_nan()).then_some(value)
     }
 
     #[doc(hidden)]
@@ -200,7 +200,7 @@ impl Session {
     fn reset_queue(&mut self, op: u32, ok: bool) {
         let mask = k::gw_reset(op, ok).unwrap();
         if mask & 1 != 0 {
-            self.pending_stamp = None;
+            self.take_stamp();
         }
         if mask & 2 != 0 {
             self.queued.clear();
@@ -371,7 +371,7 @@ impl Session {
 
     #[inline]
     pub fn input(&mut self) -> u32 {
-        let stamp = self.pending_stamp.take();
+        let stamp = self.take_stamp();
         let event = self.session.healthy().and_then(|()| {
             let event = data::decode::<InputEvent>(&self.bytes);
             event.map_err(|e| refusal::bad_input(refusal::decode_error(e)))
