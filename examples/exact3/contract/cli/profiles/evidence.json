@@ -11,6 +11,14 @@
         "exit": 0,
         "approved": 970,
         "residual": 481
+      },
+      {
+        "name": "wasm_build",
+        "command": "$LASER build profiles.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_admission --wasm-export laser_cli_watch_admits --wasm-export laser_cli_watch_admits_prop --wasm-export laser_cli_check_manifest --wasm-export laser_cli_terminal_check --wasm-export laser_cli_handled --wasm-export laser_cli_picker_check_manifest --wasm-export laser_cli_watch_check --wasm-export laser_cli_compile_watch_with_sites --wasm-export laser_cli_compile_watch --wasm-export laser_cli_compile_loaded_watch -o profiles.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 970,
+        "residual": 481
       }
     ],
     "2": [
@@ -55,18 +63,565 @@
         "command": "$LASER test tests.lsrk",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 272,
-        "tests": 272
+        "passed": 317,
+        "tests": 317
+      },
+      {
+        "name": "wasm",
+        "command": "node $PROFILES/oracle/wasm.js $PROFILES/oracle/columns.tsv",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "compile_sweep",
+        "command": "rustc @sweep.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "sweep",
+        "command": "./sweep",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "probe_link",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O abi/profiles.rs -L native=. -l static=profiles -o libprobe_k.rlib",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "compile_probe",
+        "command": "rustc @probe.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "control_picker_handled",
+        "command": "./probe_cli picker_handled",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_picker_handled",
+        "command": "./probe_cli picker_handled picker_handled",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_picker_check_manifest",
+        "command": "./probe_cli picker_check_manifest",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_picker_check_manifest",
+        "command": "./probe_cli picker_check_manifest picker_check_manifest",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_terminal_admission",
+        "command": "./probe_cli terminal_admission",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_terminal_admission",
+        "command": "./probe_cli terminal_admission terminal_admission",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_terminal_check",
+        "command": "./probe_cli terminal_check",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_terminal_check",
+        "command": "./probe_cli terminal_check terminal_check",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_orientationlock_check_manifest",
+        "command": "./probe_cli orientationlock_check_manifest",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_orientationlock_check_manifest",
+        "command": "./probe_cli orientationlock_check_manifest orientationlock_check_manifest",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_watch_admits",
+        "command": "./probe_cli watch_admits",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_watch_admits",
+        "command": "./probe_cli watch_admits watch_admits",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_watch_admits_prop",
+        "command": "./probe_cli watch_admits_prop",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_watch_admits_prop",
+        "command": "./probe_cli watch_admits_prop watch_admits_prop",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_watch_check",
+        "command": "./probe_cli watch_check",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_watch_check",
+        "command": "./probe_cli watch_check watch_check",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_watch_compile_watch",
+        "command": "./probe_cli watch_compile_watch",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_watch_compile_watch",
+        "command": "./probe_cli watch_compile_watch watch_compile_watch",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_watch_compile_watch_with_sites",
+        "command": "./probe_cli watch_compile_watch_with_sites",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_watch_compile_watch_with_sites",
+        "command": "./probe_cli watch_compile_watch_with_sites watch_compile_watch_with_sites",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "control_watch_compile_loaded_watch",
+        "command": "./probe_cli watch_compile_loaded_watch",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "bypass_watch_compile_loaded_watch",
+        "command": "./probe_cli watch_compile_loaded_watch watch_compile_loaded_watch",
+        "cwd": "$WORK",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "targeted",
+        "command": "python3 oracle/negative.py",
+        "cwd": "$PROFILES",
+        "seeded": 23,
+        "refused": 23,
+        "cases": [
+          {
+            "name": "orientation_box",
+            "refused": true,
+            "witness": "test_cli_orientation_box_1_18"
+          },
+          {
+            "name": "orientation_set",
+            "refused": true,
+            "witness": "test_cli_orientation_set_1_8"
+          },
+          {
+            "name": "terminal_tag",
+            "refused": true,
+            "witness": "test_cli_terminal_tag_3_5"
+          },
+          {
+            "name": "terminal_cell",
+            "refused": true,
+            "witness": "test_cli_terminal_cell_3_0"
+          },
+          {
+            "name": "terminal_number",
+            "refused": true,
+            "witness": "test_cli_terminal_number_3_0"
+          },
+          {
+            "name": "terminal_attr",
+            "refused": true,
+            "witness": "test_cli_terminal_attr_3_2"
+          },
+          {
+            "name": "picker_dynamic",
+            "refused": true,
+            "witness": "test_cli_picker_dynamic_2_5"
+          },
+          {
+            "name": "picker_mime",
+            "refused": true,
+            "witness": "test_cli_picker_mime_2_1"
+          },
+          {
+            "name": "picker_accept",
+            "refused": true,
+            "witness": "test_cli_picker_accept_2_1"
+          },
+          {
+            "name": "picker_route",
+            "refused": true,
+            "witness": "test_cli_picker_route_2_19"
+          },
+          {
+            "name": "picker_hint",
+            "refused": true,
+            "witness": "test_cli_picker_hint_2_13"
+          },
+          {
+            "name": "watch_image",
+            "refused": true,
+            "witness": "test_cli_watch_image_4_65"
+          },
+          {
+            "name": "watch_class",
+            "refused": true,
+            "witness": "test_cli_watch_class_4_5"
+          },
+          {
+            "name": "watch_scroll",
+            "refused": true,
+            "witness": "test_cli_watch_scroll_4_47"
+          },
+          {
+            "name": "watch_tabs",
+            "refused": true,
+            "witness": "test_cli_watch_tabs_4_17"
+          },
+          {
+            "name": "watch_calc",
+            "refused": true,
+            "witness": "test_cli_watch_calc_4_1"
+          },
+          {
+            "name": "watch_state",
+            "refused": true,
+            "witness": "test_cli_watch_state_4_8"
+          },
+          {
+            "name": "watch_duplicates",
+            "refused": true,
+            "witness": "test_cli_watch_duplicates_4_5"
+          },
+          {
+            "name": "columns_terminal",
+            "refused": true,
+            "witness": "test_cli_columns_terminal_admission"
+          },
+          {
+            "name": "columns_watch",
+            "refused": true,
+            "witness": "test_cli_columns_watch_watch_admits"
+          },
+          {
+            "name": "columns_prop",
+            "refused": true,
+            "witness": "test_cli_columns_prop_watch_admits_prop"
+          },
+          {
+            "name": "compile_cancel",
+            "refused": true,
+            "witness": "test_cli_compile_cancel_protocol"
+          },
+          {
+            "name": "compile_admit",
+            "refused": true,
+            "witness": "test_cli_compile_admit_protocol"
+          }
+        ]
+      },
+      {
+        "command": [
+          "kmutate",
+          "columns.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pre columns.lsrk tests > sample.lsrk && exec \"$LASER\" test sample.lsrk",
+          "--max",
+          "5",
+          "--timeout",
+          "360",
+          "--seed",
+          "1",
+          "--out",
+          "$WORK/columns-mutations.tsv"
+        ],
+        "exit": 0,
+        "seeded": 5,
+        "refused": 5,
+        "survivors": [],
+        "name": "kmutate_columns",
+        "cwd": "$WORK/audit_columns"
+      },
+      {
+        "command": [
+          "kmutate",
+          "walk.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pre walk.lsrk tests > sample.lsrk && exec \"$LASER\" test sample.lsrk",
+          "--max",
+          "5",
+          "--timeout",
+          "360",
+          "--seed",
+          "1",
+          "--out",
+          "$WORK/walk-mutations.tsv"
+        ],
+        "exit": 0,
+        "seeded": 5,
+        "refused": 5,
+        "survivors": [],
+        "name": "kmutate_walk",
+        "cwd": "$WORK/audit_walk"
+      },
+      {
+        "command": [
+          "kmutate",
+          "orientationlock.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pre orientationlock.lsrk tests > sample.lsrk && exec \"$LASER\" test sample.lsrk",
+          "--max",
+          "5",
+          "--timeout",
+          "360",
+          "--seed",
+          "1",
+          "--out",
+          "$WORK/orientationlock-mutations.tsv"
+        ],
+        "exit": 1,
+        "seeded": 5,
+        "refused": 4,
+        "survivors": [
+          {
+            "file": "orientationlock.lsrk",
+            "line": "41",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "9",
+            "source": "while a<end and cli_pr_kind(s:, i: a)==CLI_PR_ATTR:",
+            "reason": "At the exclusive end of a typed element there is only another node, a top-level row, a command or the end of input. Attributes precede children and cannot follow an element. The kind guard still stops."
+          }
+        ],
+        "name": "kmutate_orientationlock",
+        "cwd": "$WORK/audit_orientationlock"
+      },
+      {
+        "command": [
+          "kmutate",
+          "terminal.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pre terminal.lsrk tests > sample.lsrk && exec \"$LASER\" test sample.lsrk",
+          "--max",
+          "5",
+          "--timeout",
+          "360",
+          "--seed",
+          "1",
+          "--out",
+          "$WORK/terminal-mutations.tsv"
+        ],
+        "exit": 0,
+        "seeded": 5,
+        "refused": 5,
+        "survivors": [],
+        "name": "kmutate_terminal",
+        "cwd": "$WORK/audit_terminal"
+      },
+      {
+        "command": [
+          "kmutate",
+          "share.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pre share.lsrk tests > sample.lsrk && exec \"$LASER\" test sample.lsrk",
+          "--max",
+          "5",
+          "--timeout",
+          "360",
+          "--seed",
+          "1",
+          "--out",
+          "$WORK/share-mutations.tsv"
+        ],
+        "exit": 0,
+        "seeded": 5,
+        "refused": 5,
+        "survivors": [],
+        "name": "kmutate_share",
+        "cwd": "$WORK/audit_share"
+      },
+      {
+        "command": [
+          "kmutate",
+          "picker.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pre picker.lsrk tests > sample.lsrk && exec \"$LASER\" test sample.lsrk",
+          "--max",
+          "5",
+          "--timeout",
+          "360",
+          "--seed",
+          "1",
+          "--out",
+          "$WORK/picker-mutations.tsv"
+        ],
+        "exit": 1,
+        "seeded": 5,
+        "refused": 4,
+        "survivors": [
+          {
+            "file": "picker.lsrk",
+            "line": "148",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "if i<list.len: i+=1",
+            "reason": "The extra increment at end of text is discarded by the outer loop guard. The payload is shorter than u32::MAX because the containing row has a 13-byte header."
+          }
+        ],
+        "name": "kmutate_picker",
+        "cwd": "$WORK/audit_picker"
+      },
+      {
+        "command": [
+          "kmutate",
+          "watch.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pre watch.lsrk tests > sample.lsrk && exec \"$LASER\" test sample.lsrk",
+          "--max",
+          "5",
+          "--timeout",
+          "360",
+          "--seed",
+          "1",
+          "--out",
+          "$WORK/watch-mutations.tsv"
+        ],
+        "exit": 0,
+        "seeded": 5,
+        "refused": 5,
+        "survivors": [],
+        "name": "kmutate_watch",
+        "cwd": "$WORK/audit_watch"
+      },
+      {
+        "command": [
+          "kmutate",
+          "compile_watch.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pre compile_watch.lsrk tests > sample.lsrk && exec \"$LASER\" test sample.lsrk",
+          "--max",
+          "5",
+          "--timeout",
+          "360",
+          "--seed",
+          "1",
+          "--out",
+          "$WORK/compile_watch-mutations.tsv"
+        ],
+        "exit": 1,
+        "seeded": 5,
+        "refused": 4,
+        "survivors": [
+          {
+            "file": "compile_watch.lsrk",
+            "line": "54",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "return cli_pr_result(cli_pr_finish(edit dst:, p: 0, end: q, unique: false))",
+            "reason": "Deduplication searches the preceding diagnostic prefix. This root error is written at offset zero, so that prefix is empty."
+          }
+        ],
+        "name": "kmutate_compile_watch",
+        "cwd": "$WORK/audit_compile_watch"
       }
     ],
     "3": []
   },
   "failed_steps": [],
+  "pin_commands": [
+    "cat $KPORT/exact3-pin",
+    "cat $KPORT/compiler-pin"
+  ],
+  "base_snapshot": "006",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 142,
-  "vectors2": 32,
-  "vectors3": 25,
-  "vectors4": 67,
+  "vectors": 143,
+  "vectors2": 33,
+  "vectors3": 26,
+  "vectors4": 69,
   "vectors5": 3,
-  "columns": 582
+  "vectors6": 2,
+  "vectors7": 28,
+  "vectors8": 6,
+  "columns": 582,
+  "wasm": {
+    "columns": 582,
+    "vectors": 310
+  },
+  "native_sweep": {
+    "seed": 1133029,
+    "per_entry": 1000000,
+    "invalid": 132118
+  },
+  "bypasses": 11,
+  "pending": [
+    "stock",
+    "adapter"
+  ]
 }

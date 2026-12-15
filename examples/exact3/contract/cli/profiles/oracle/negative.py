@@ -52,7 +52,8 @@ def run():
         proc=subprocess.run([laser,'test','seed.lsrk'],cwd=files,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         text=proc.stdout
         (work/(module+'-seed.log')).write_text(text)
-        failed=re.findall(r'FAIL (test_cli_\w+)',text)
+        failed=re.findall(r'FAIL (test_cli_\w+): pilot=Ok\(0\) arm1=`\1 0 0` arm2=`\1 0 0`',text)
+        assert "3-arm parity test seed.lsrk:" in text and len(failed)==text.count("FAIL test_cli_"),module
         for label,old,new in faults:
             found=[c for c in failed if c.startswith('test_cli_'+label+'_')]
             print(label,len(found),flush=True)

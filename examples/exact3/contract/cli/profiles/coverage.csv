@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/orientationlock.rs,98,src,complete,2,profiles/orientationlock.lsrk profiles/walk.lsrk,Manifest string view and plan analysis masks
-contract/cli/src/picker.rs,242,src,partial,1,profiles/picker.lsrk profiles/share.lsrk profiles/walk.lsrk,Pending mutation and adapter checks on the projected tree
+contract/cli/src/orientationlock.rs,98,src,complete,2,profiles/orientationlock.lsrk profiles/walk.lsrk,Top-layer ancestry and plan analysis masks over the syntax and orientation views
+contract/cli/src/picker.rs,242,src,partial,2,profiles/picker.lsrk profiles/share.lsrk profiles/walk.lsrk,K handles declarations targets tokens and routes. Rust projects nested action bodies
 contract/cli/src/terminal.rs,226,src,complete,2,profiles/columns.lsrk profiles/terminal.lsrk profiles/walk.lsrk,Lowering supplies completed attribute targets and collection errors
-contract/cli/src/watch.rs,502,src,partial,2,profiles/columns.lsrk profiles/watch.lsrk profiles/compile_watch.lsrk,Columns at rung 2. Admission and callback checks in progress
-contract/cli/tests/it/control_roles.rs,385,test,untouched,0,,profiles
-contract/cli/tests/it/orientationlock.rs,140,test,partial,2,profiles/orientationlock.lsrk,All bake inputs plus text projections. Runner and lowering assertions await integration
-contract/cli/tests/it/wakelock.rs,83,test,untouched,0,,profiles
+contract/cli/src/watch.rs,502,src,partial,2,profiles/columns.lsrk profiles/watch.lsrk profiles/compile_watch.lsrk,K checks rows and sequences requests. Rust supplies path joins and graph lowering and snapshot results
+contract/cli/tests/it/control_roles.rs,385,test,partial,2,profiles/picker.lsrk,28 view and host projections from all 12 tests. Control warnings and design data await lowering
+contract/cli/tests/it/orientationlock.rs,140,test,replayed,2,profiles/orientationlock.lsrk,All four cases supply inputs. Runner and lowering assertions still use Rust
+contract/cli/tests/it/wakelock.rs,83,test,partial,2,profiles/picker.lsrk,Six compilation inputs projected only. No K holder or test-step JSON check

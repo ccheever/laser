@@ -3,3 +3,22 @@
 No shared type change requested. The group keeps the seven line counts
 from GROUPS.tsv and the original coverage table. The aggregate inventory
 uses newline count plus one, yielding 1,676 versus 1,669 with wc -l.
+
+The group has no dependency on a preceding CLI group in the join order.
+Join the modules listed in order after shared.lsrk and the declarations
+selected by oracle/join.py. Emit each dependency declaration only once.
+The K admission exports are immediately callable on discriminants.
+Provide a syntax projection and foreign results for the other calls.
+The private projection uses exclusive byte ends and interned spans.
+It cannot be substituted for a CliStoreRow array. For a direct join we
+need a producer of the same view from the pinned syntax and manifest
+leases. The temporary source is oracle/adapter/view.rs. The watch driver
+expects completion identities followed by one status word for local ops
+21 through 25. Rust still holds source paths, graph, source map and plan.
+
+The stock test gate fails before the adapter is installed. Reproduce in
+the scratch tree using the document test named in the lane blockers.
+Do not infer end-to-end warning or runner coverage from a picker call
+on a control or wakelock fixture. Control warnings need the design_rows
+group of contract/lower. Wakelock test steps need the CLI projection
+and the test parser. The profile API does not consume those steps.

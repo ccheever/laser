@@ -19,17 +19,17 @@ def stage(module,prefix='audit_'):
     groups={
         'columns':('columns',column_tests()),
         'orientationlock':('walk orientationlock',suite(1)),
-        'walk':('walk orientationlock',suite(1)),
+        'walk':('walk orientationlock',suite(1)+Path('oracle/row_tests.lsrk').read_text()),
         'terminal':('columns walk terminal',suite(3)),
         'share':('walk share picker',suite(2)),
         'picker':('walk share picker',suite(2)+suite(5)),
         'watch':('columns walk watch',suite(4)),
-        'compile_watch':('columns walk watch compile_watch',(Path('oracle/protocol.lsrk')).read_text()+suite(4))
+        'compile_watch':('columns walk watch compile_watch',(Path('oracle/protocol.lsrk')).read_text()+suite(4)+suite(6))
     }
     names,tests=groups[module]
     src='\n'.join(Path(n+'.lsrk').read_text() for n in names.split())
     if module in ['watch','compile_watch']:
-        src+=Path('picker.lsrk').read_text().split('fn cli_pr_trim')[1].split('@export_abi')[0].join(('\nfn cli_pr_trim',''))
+        src+=Path('picker.lsrk').read_text().split('fn cli_pr_trim')[1].split('fn cli_picker_tokens')[0].join(('\nfn cli_pr_trim',''))
     src=src.replace(Path(module+'.lsrk').read_text(),'')
     body=src+tests
     full=body+Path(module+'.lsrk').read_text()

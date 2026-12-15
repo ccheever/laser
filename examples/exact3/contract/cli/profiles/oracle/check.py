@@ -1,5 +1,4 @@
 """Rebuild the K library, collect pinned Rust answers and replay in scratch."""
-import csv
 import json
 import os
 import platform
@@ -25,6 +24,8 @@ failures = []
 def pin(file, var, cwd):
     if 'KPORT' in os.environ:
         return (Path(os.environ['KPORT'])/file).read_text().strip()
+    if var=='LASER_PIN' and os.getenv('K_PIN'):
+        return os.environ['K_PIN']
     return os.environ.get(var) or subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=cwd, text=True).strip()
 
 
@@ -48,12 +49,12 @@ def run(rung, name, cmd, cwd=work, reject=False):
     (work/(name+'.log')).write_bytes(result.stdout)
     text = result.stdout.decode(errors='replace')
     entry['exit'] = result.returncode
-    if m := re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean', text):
+    if m := re.search(r'(?:LEAN )?(\d+)/(\d+)(?: CheckIr sites approved by Lean|\))', text):
         entry.update(approved=int(m[1]), residual=int(m[2])-int(m[1]))
     if m := re.search(r'(\d+)/(\d+) passed \(Native', text):
         entry.update(passed=int(m[1]), tests=int(m[2]))
     if reject:
-        entry['refused'] = bool(result.returncode and 'FAIL test_cli_' in text)
+        entry['refused'] = result.returncode==7 and text.strip()=='mismatch '+reject
     if (not entry['refused'] if reject else result.returncode):
         failures.append(name)
         entry['output'] = clean(text[-2500:])
@@ -65,8 +66,9 @@ def run(rung, name, cmd, cwd=work, reject=False):
 def compile_rs(name, link=False):
     artifacts = [json.loads(l) for l in (work/'rust.log').read_text().splitlines() if l.startswith('{')]
     libs = {a['target']['name']:f for a in artifacts if a.get('reason')=='compiler-artifact'
-            for f in a['filenames'] if f.endswith('.rlib')}
-    cmd = ['rustc','--edition=2024','-O',work/(name+'.rs') if name in ('bench','harvest') else oracle/(name+'.rs'),'-o',name]
+            for f in a['filenames'] if f.endswith('.rlib')
+            and (a['target']['name']!='serde_json' or 'raw_value' in a['features'])}
+    cmd = ['rustc','--edition=2024','-O',work/(name+'.rs') if name in ('bench','harvest','sweep') else oracle/(name+'.rs'),'-o',name]
     for folder in sorted({Path(f).parent for a in artifacts if a.get('reason')=='compiler-artifact'
                           for f in a['filenames'] if f.endswith(('.rlib','.so','.dylib'))}):
         cmd.extend(['-L','dependency='+str(folder)])
@@ -81,8 +83,9 @@ def compile_rs(name, link=False):
 
 def record(name, contents):
     file = oracle/(name+'.tsv')
-    if not file.exists() and os.getenv('PROFILES_CAPTURE')=='1':
-        file.write_text(contents)
+    # A dash in the last column represents a zero-byte answer.
+    if name.startswith('vectors'):
+        contents=contents.replace('\t\n','\t-\n')
     if file.read_text()!=contents:
         raise ValueError(name+' differs from pinned Rust')
     evidence[name] = len(contents.splitlines())
@@ -133,6 +136,16 @@ def bench():
 
 
 def main():
+    if sys.argv[1:] not in ([],['bench']):
+        raise SystemExit('usage: ./check.sh [bench]')
+    if os.environ.get('K_PIN'):
+        assert evidence['compiler_pin']==os.environ['K_PIN']
+    if 'KPORT' in os.environ:
+        evidence['pin_commands']=['cat $KPORT/exact3-pin','cat $KPORT/compiler-pin']
+    snap = (root/'vendor/base/SNAPSHOT').read_text().strip()
+    for path in (root/'vendor/base').glob('*.lsrk'):
+        assert path.read_bytes()==(root/'../../../base/snapshot'/snap/path.name).read_bytes(),path
+    evidence['base_snapshot']=snap
     evidence['rustc_version']=run(2,'rustc',['rustc','--version']).strip()
     assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     run(2,'rust',['cargo','build','--offline','--locked','-p','contract','--lib','--message-format=json'],rust)
@@ -148,32 +161,41 @@ def main():
     prepare(rust,oracle,work,[1,3,4])
     compile_rs('harvest')
     data=run(2,'harvest',['./harvest'])
-    for kind in sorted(set(line[0] for line in data.splitlines())):
+    assert {line[0] for line in data.splitlines()}==set('12345678')
+    for kind in '12345678':
         record('vectors' if kind=='1' else 'vectors'+kind,''.join(l for l in data.splitlines(True) if l.startswith(kind)))
-    replay = columns()+vectors(data,lit)
+    replay = columns()+vectors(data,lit)+(oracle/'protocol.lsrk').read_text()+(oracle/'private.lsrk').read_text()+(oracle/'row_tests.lsrk').read_text()
     (work/'tests.lsrk').write_text(source+'\n'+replay)
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert steps['2'][-1]['passed']==replay.count('pub fn test_cli_')
-    if os.getenv('PROFILES_DEV')=='1': return
-    for name,old,new in csv.reader((oracle/'faults.tsv').open(),delimiter='\t'):
-        assert source.count(old)==1,name
-        kind={'orientation':'1','terminal':'3','watch':'4','picker':'2'}[name.split('_')[0]]
-        subset=''.join(l for l in data.splitlines(True) if l.startswith(kind))
-        (work/'fault.lsrk').write_text(source.replace(old,new)+'\n'+vectors(subset,lit))
-        run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
-    for fn,old in [('terminal','as_u32(CLI_TERMINAL[row])'),
-                   ('watch_style','as_u32(CLI_WATCH_STYLE[row])'),
-                   ('watch_prop','as_u32(CLI_WATCH_PROP[row])')]:
-        assert source.count(old)==1
-        (work/'fault.lsrk').write_text((root/'columns.lsrk').read_text().replace(old,'0')+'\n'+replay.split('pub fn test_cli_profiles_1_')[0])
-        run(2,'reject_'+fn,[laser,'test','fault.lsrk'],reject=True)
+    from wasm import wasm
+    assert wasm(work,oracle,laser,run).strip()==f"Wasm {evidence['columns']} {len(data.splitlines())}"
+    evidence['wasm'] = dict(columns=evidence['columns'],vectors=len(data.splitlines()))
+    for entry in steps['1']:
+        assert 'approved' in entry and 'residual' in entry
+    src=(oracle/'sweep.rs').read_text().replace('mod terminal;',f'#[path="{rust}/contract/cli/src/terminal.rs"] mod terminal;')
+    (work/'sweep.rs').write_text(src)
+    harvest=(oracle/'harvest.rs').read_text()
+    (work/'result.rs').write_text(harvest[harvest.index('fn result('):harvest.index('fn check(')])
+    compile_rs('sweep',True)
+    answer=run(2,'sweep',['./sweep'])
+    m=re.fullmatch(r'seed (\d+) per_entry (\d+) invalid (\d+)\s*',answer)
+    assert m and int(m[2])>=1000000
+    evidence['native_sweep']=dict(seed=int(m[1]),per_entry=int(m[2]),invalid=int(m[3]))
+    from bypass import probe
+    evidence['bypasses']=probe(work,rust,oracle,run)
+    assert evidence['bypasses']==11
 
 
-try:
-    main()
-except Exception as exc:
-    if not failures:
-        failures.append(clean(repr(exc)))
-    raise
-finally:
-    if sys.argv[1:]!=['bench']: (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+if __name__=='__main__':
+    try:
+        main()
+    except Exception as exc:
+        if not failures:
+            failures.append(clean(repr(exc)))
+        raise
+    finally:
+        if not sys.argv[1:]:
+            (work/'diff.json').write_text(json.dumps(evidence,indent=2)+'\n')
+            if failures:
+                shutil.copyfile(work/'diff.json',root/'evidence.json')

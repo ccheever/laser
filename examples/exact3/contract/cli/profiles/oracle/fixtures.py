@@ -33,8 +33,23 @@ def prepare(rust,oracle,work,profiles):
             snippets.append(f'check({profile},{literal},Manifest::default());')
         if name=='watch':
             snippets.append('check(4,include_str!(concat!(env!("RUST_TREE"),"/apps/caltrain/watch.contract")),Manifest::default());')
+    notes=(test.parent/'collection_port.rs').read_text().split('const NOTES: &str = ')[1].split('"#;')[0]+'"#'
+    for profile in [3,4]:
+        snippets.append(f'check({profile},{notes},Manifest::default());')
     audit=(test.parent/'audit_regressions.rs').read_text()
     case=audit.split('let bad_picker = ')[1].split('"#;')[0]+'"#'
     snippets.append('check(2,'+case+',Manifest::default());')
+    # Observe the actual generated combinations at the fixture constructor.
+    controls=(test/'control_roles.rs').read_text()
+    names=re.findall(r'#\[test\]\s*fn (\w+)\(',controls)
+    controls=controls.replace('#[test]','')
+    start=controls.index('{',controls.index('fn app('))+1
+    controls=controls[:start]+'\n    super::control(view,targets);\n'+controls[start:]
+    (work/'controls.rs').write_text(controls+'\npub fn all(){'+' '.join(n+'();' for n in names)+'}')
+    snippets.append('controls::all();')
+    wake=(test/'wakelock.rs').read_text()
+    snippets.append('wakelock('+re.search(r'let src = (".*");',wake)[1]+');')
+    snippets.append(re.search(r'for value in .*?let src = format!\(.*?;',wake,re.S)[0]+'wakelock(&src);}')
+    snippets.append('wakelock('+re.search(r'contract::compile\(("component .*?keepScreenOn.*?)\)',wake)[1]+');')
     snippets.append('}')
     (work/'fixtures.rs').write_text('\n'.join(snippets))

@@ -39,7 +39,8 @@ for (const [i,row] of rows.entries()) {
   const dst=slice(Buffer.alloc(32768,0xab))
   let n
   if(kind==='1') n=invoke('check_manifest',a,arg,dst)
-  if(kind==='2') {
+  if(kind==='6') n=invoke('compile_loaded_watch',a,arg,slice(Buffer.from('watch.contract')),dst)
+  if(['2','7','8'].includes(kind)) {
     const list=slice(Buffer.alloc(2048))
     const count=invoke('handled',arg,list)
     assert(count>=0)
