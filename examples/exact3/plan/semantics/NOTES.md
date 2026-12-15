@@ -10,8 +10,9 @@ after texts/hour. The evidence file is written in scratch. Its path
 is the last output line of a full check. Read the run's file there.
 
 No shared declaration changes. Supply schema/rows and generated typed
-accessors once. The standalone harness freezes the schema group's K
-output in oracle/typed.lsrk. Omit this snapshot from a production join.
+accessors once. The standalone harness now uses the same generated
+K files as the production join. A missing scratch evidence file is
+created exclusively for collection by the lead.
 For components pass tables, cells and the table loan. Table and field IDs
 on BadReference are zero-based schema positions. PLAN_NONE denotes the
 header. Extra fields are list_maxima.count = 1 and resource_pages.args

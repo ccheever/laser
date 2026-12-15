@@ -54,6 +54,30 @@ pub fn test_plan_lookup_limits() -> bool:
 	var dst: Arena[u8]=arena_new(1)
 	var pages: Arena[PlanText]=arena_new(0)
 	var ids: Arena[u32]=arena_new(4)
-	if plan_route_guard_resources(s: b"1,2", edit dst: ids) or ids.len!=0: return false
+	if not ids.push(41): return false
+	if plan_route_guard_resources(s: b"1,2", edit dst: ids) or ids.len!=1 or ids.at(0)!=41: return false
 	if plan_route_static_pages(name: b"@static", bytes: b"\x06\x01\x00\x00\x00\x02\x03\x00\x00\x00\x61\x62\x63", edit dst:, edit pages:): return false
 	return dst.len==0 and pages.len==0
+
+
+pub fn test_plan_package_refusals() -> bool:
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var dst: Arena[u64]=arena_new(8)
+	let data=b"\x0d\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let text=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	if not plan_semantics_load(edit tables:, edit cells:, data:, owned: false): return false
+	if not plan_semantics_spans(text:, edit spans:): return false
+	if plan_package_extensions(tables:, cells:, data:, spans:, text:, edit dst:): return false
+	if dst.len!=1 or dst.at(0)!=4294967296: return false
+	var dirty: Arena[u64]=arena_new(0)
+	if not dirty.push(0): return false
+	if plan_package_extensions(tables:, cells:, data:, spans:, text:, edit dst: dirty): return false
+	return dirty.len==1
+
+pub fn test_plan_extra_event_instruction() -> bool:
+	var result: FixedArray[u64,2]=fixed_new()
+	var output: FixedArray[u8,2]=fixed_new()
+	let data=b"\x0b\x01\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00"
+	return plan_semantics_lookup(data:, text: b"\x0c\x00\x00\x00exact:event:", name: b"", other: b"\x02\x00\x00\x00\x00\x28\x28", op: 7, start: 0, len: 1, event: 8, edit result: result.as_mut_slice(), edit output: output.as_mut_slice())==PLAN_NONE

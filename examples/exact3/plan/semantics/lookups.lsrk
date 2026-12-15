@@ -69,7 +69,8 @@ fn plan_route_guard_resources(s: Slice[u8], edit dst: Arena[u32]) -> bool:
 		if valid and i>start and not dst.push(value):
 			while dst.len>mark: dst.pop()
 			return false
-		if i<s.len: i+=1
+		if i==s.len: return true
+		i+=1
 	return true
 
 @export_abi

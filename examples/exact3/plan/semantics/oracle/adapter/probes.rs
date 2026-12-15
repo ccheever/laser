@@ -21,6 +21,48 @@ fn main() {
     let input = b.str("0,01,+2,-2, ,4294967295,4294967296,,4");
     let mut p = b.finish().unwrap();
     println!("{:?}", p.redecode().is_ok());
+    println!(
+        "{:?}",
+        (
+            ResourceSource::unscoped("exactPage").host_owned(),
+            ResourceSource::unscoped("custom").host_owned(),
+            p.is_component_region(RegionsId(0)),
+            p.component_action_prop(ActionsId(0)),
+            p.component_prop(0),
+            p.def_frame(ComponentDefsId(0)).is_none(),
+            p.use_frame(ComponentUsesId(0)).is_none()
+        )
+    );
+    let mut pages = PlanBuilder::new(0, 0);
+    let cursor = pages.primitive(TypeKind::String);
+    let item = pages.option(cursor);
+    let list = pages.list_with_maximum(item, core::num::NonZeroU32::new(3));
+    let next = pages.constant(&Value::Unit);
+    let rid = pages.resource("page", "feed", &[], list, None);
+    let key = pages.constant(&Value::list(vec![]));
+    pages.resource_pages(rid, cursor, key, next, 3);
+    let page = pages.plan();
+    println!(
+        "{:?}",
+        (
+            page.pagination(rid),
+            page.pagination(ResourcesId(1)),
+            page.list_maximum(list),
+            page.list_length_violation(list, 3),
+            page.list_length_violation(list, 1usize << 32)
+        )
+    );
+    let mut theme = PlanBuilder::new(1, 1);
+    theme.theme_entry("ink", "", "red");
+    let before = theme.finish().unwrap();
+    let mut next = before.clone();
+    next.strings.set(before.theme[0].value.0 as usize, "blue");
+    println!(
+        "{:?}",
+        before
+            .with_design(&next)
+            .map(|p| p.str(p.theme[0].value).to_owned())
+    );
     for variant in [
         ResourceSource::Runner,
         ResourceSource::Account,

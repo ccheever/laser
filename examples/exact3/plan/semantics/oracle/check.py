@@ -9,7 +9,7 @@ rust = Path(env['RUST_TREE']).resolve() if 'RUST_TREE' in env else None
 target = Path(env['CARGO_TARGET_DIR'])
 work = Path(tempfile.mkdtemp(prefix='semantics.', dir=env['TMPDIR']))
 print(work, flush=True)
-result = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+result = dict(exact3_pin=env.get('EXACT3_PIN', 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
               compiler_pin=env.get('K_PIN') or env['LASER_PIN'],
               compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
               host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
@@ -170,6 +170,20 @@ def integrated():
         answers=run(3,'cargo','run','--offline','--locked','--quiet','-p','exact-plan','--example','refusals',cwd=path)
         assert answers.endswith("12 refusals, ownership precedence, empty slice, and interned suffix agree\n")
     result['panic_cases']=12
+    # Rebuild the same drivers against the adapter and compare their
+    # entire outputs with the release reference. Only scratch examples change.
+    result['runtime_replays']={}
+    for name in ('sources','validate','edits'):
+        example='replay_'+name
+        folder=tree/'plan/examples'/example
+        folder.mkdir()
+        shutil.copy(work/(name+'.rs'),folder/'main.rs')
+        for part in ('projection','fields','labels','sample','waits','settled','settled_case','pages','ranges'):
+            shutil.copy(work/(part+'.rs'),folder)
+        answers=run(3,'cargo','run','--offline','--locked','--quiet','-p','exact-plan','--example',example,cwd=tree)
+        stock_output=run(2,'./'+name)
+        assert answers.endswith(stock_output),name
+        result['runtime_replays'][name]=hashlib.sha256(stock_output.encode()).hexdigest()
     result['extra_output_lines']=len(expected.splitlines())
     result['extra_sha256']=hashlib.sha256(expected.encode()).hexdigest()
 
@@ -264,20 +278,30 @@ def full():
     integrated()
 
 def mutation_receipt():
-    path=src/'oracle/component-mutations.tsv'
-    with path.open() as file:
-        rows=list(csv.DictReader(file,delimiter='\t'))
-    with (src/'mutation-survivors.tsv').open() as file:
-        explanations=list(csv.DictReader(file,delimiter='\t'))
-    source=(src/'components.lsrk').read_text().splitlines()
-    for r in rows:
-        assert r['source']==source[int(r['line'])-1].strip()
     def key(r):
         return tuple(r[k] for k in ('file','line','was','became'))
-    assert {key(r) for r in rows if r['result']=='SURVIVED'}=={key(r) for r in explanations if r['reason']}
-    assert len(rows)==40 and all(r['result'] in ('refused','SURVIVED') for r in rows)
-    result['kmutate_receipt']=dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-        sampled=len(rows), refused=sum(r['result']=='refused' for r in rows), equivalent=len(explanations))
+    with (src/'mutation-survivors.tsv').open() as file:
+        explanations=list(csv.DictReader(file,delimiter='\t'))
+    survivors=[]
+    receipts={}
+    implementations=(src/'order').read_text().split()
+    assert set(implementations)=={p.name for p in src.glob('*.lsrk')}
+    for name in implementations:
+        source=(src/name).read_text().splitlines()
+        path=(src/'oracle/mutations'/name).with_suffix('.tsv')
+        with path.open() as file:
+            rows=list(csv.DictReader(file,delimiter='\t'))
+        assert len(rows)==40
+        for r in rows:
+            assert r['file']=='semantics/'+name and r['source']==source[int(r['line'])-1].strip()
+            assert r['result'] in ('refused','SURVIVED')
+            if r['result']=='SURVIVED':
+                survivors.append(key(r))
+        receipts[name]=dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+            sampled=len(rows), refused=sum(r['result']=='refused' for r in rows))
+    assert sorted(survivors)==sorted(key(r) for r in explanations if r['reason'])
+    result['kmutate_receipt']=dict(files=receipts, sampled=sum(r['sampled'] for r in receipts.values()),
+        refused=sum(r['refused'] for r in receipts.values()), equivalent=len(explanations))
 
 def main():
     narrow=join('../types','../vendor/base/text','paths','sources')
@@ -309,7 +333,13 @@ def main():
     mutation_receipt()
     assert result['compiler_sha256']==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     assert result['diagnostics']==45 and result['components']==174 and result['edits']==8
-    result['files']={'plan/src/components.rs':3,'plan/src/lib.rs':3}
+    with (src/'coverage.csv').open() as file:
+        coverage=list(csv.DictReader(file))
+    result['files']={row['rust_path']:int(row['rung']) for row in coverage}
+    assert len(coverage)==2 and result['files']=={'plan/src/components.rs':3,'plan/src/lib.rs':3}
+    for row in coverage:
+        assert int(row['rust_lines'])==(rust/row['rust_path']).read_bytes().count(b'\n')
+    result['coverage']=coverage
     result['mutations_rejected']=sum('edit' in x for x in result['rungs']['2'])
     result['ok']=True
 
@@ -317,5 +347,11 @@ try:
     main()
 finally:
     if not sys.argv[1:]:
-        (work/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+        report=json.dumps(result,indent=2)+'\n'
+        (work/'evidence.json').write_text(report)
+        # The lead removes evidence in its scratch copy before launching us.
+        # Exclusive creation preserves any existing file in a checkout.
+        if result['ok'] and not (src/'evidence.json').exists():
+            with (src/'evidence.json').open('x') as out:
+                out.write(report)
         print(work/'evidence.json', flush=True)
