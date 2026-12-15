@@ -34,7 +34,10 @@ def collect():
     refused=collections.Counter(re.findall(r'mutant \d+ (\w+) refused',mutations))
     assert sum(refused.values())==len(Path('oracle/mutations.tsv').read_text().splitlines())
     result['rungs'][2]=dict(commands=['bash oracle/record.sh','cmp oracle/vectors.tsv $S/vectors.tsv','laser test schema.lsrk --target=native64','oracle/main.rs via oracle/run.sh','python3 oracle/mutate.py'],tests=tests,vector_count=sum(cases.values()),vectors=cases,refused=refused,extra_native=[x for x in text.splitlines() if x.startswith(('alert ','controls ','detent ','vocabulary ','tables ','bars ','enums ','text '))])
-    result['rungs'][3]=dict(commands=[],counts={})
+    integrated=run(['python3','oracle/adapter/run.py'],'integrated.log')
+    counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',integrated)
+    assert len(counts)==2 and counts[0][0]=='12' and int(counts[1][0])>0
+    result['rungs'][3]=dict(commands=['python3 oracle/adapter/run.py'],counts={key:dict(passed=int(x),ignored=int(y)) for key,(x,y) in zip(['exact-schema','exact-scene-images'],counts)})
     result['passed']=True
 try:
     collect()
