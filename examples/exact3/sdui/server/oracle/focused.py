@@ -3,8 +3,8 @@ from pathlib import Path
 import os,re,subprocess,sys,tempfile
 suites={
     "sdk":"url urlguard","diagram":"diagram kind scale angle diagramguard","diagnostics":"edit closest fields field schema fix","math":"tex rule rulelimit mathguard",
-    "template":"session stream init preset","push":"ring resume snapshot override publish tx",
-    "demo":"demo artifact demoguard","expr_parser":"formula","jsonl":"cell line","example":"query host",
+    "template":"session stream init preset presetguard","push":"ring resume snapshot override publish tx",
+    "demo":"demo artifact demoguard","expr_parser":"formula","jsonl":"cell line lineguard","example":"query host",
     "manifest":"manifest","lower":"tree","contract_screen":"plan planguard","demo_screen":"showcase frames frameguard",
     "capabilities":"caps typeguard","widget":"doc","node":"doc","stream":"doc","patch":"doc",
     "hints":"doc","builder":"builder builderguard","preview":"doc","demo_widgets":"payload widgetguard",
