@@ -21,3 +21,6 @@ window_origin.lsrk	147	1	>	>=	The cursor equal to count has already returned 12 
 positions.lsrk	9	1	n==0	false	The following loop cannot start with zero length and the second n==0 check immediately returns 0 with no intervening writes.
 positions.lsrk	133	1	<	<=	With plain.len equal to 7 the remaining capacity is zero and at < end forces a nonempty suffix. The next comparison already rejects this size.
 spans.lsrk	11	1	<	<=	The only difference is p equal to zero. The following if p==0 block overwrites skip unconditionally before it is read.
+job.lsrk	186	1	<	<=	A two-word source holds only the header and cannot contain a five-word entry. Its count is zero and the adjacent count check returns 0.
+job.lsrk	228	1	<	<=	This changes the first comparison on h.len. An index of length two holds only the header so the search visits zero records and returns false.
+primary.lsrk	148	1	key==0	false	Every failed col_in_values sets a sticky heap error. The following ca_pair calls ca_alloc which returns zero on that error without writing anything.

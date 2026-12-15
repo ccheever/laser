@@ -154,6 +154,11 @@ for line in vectors.splitlines():
     name,raw=line.split()
     cases[name].append(bytes.fromhex(raw))
 test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/point_apply.lsrk').read_text()+Path('oracle/batch.lsrk').read_text()+Path('oracle/marks.lsrk').read_text()+Path('oracle/reap.lsrk').read_text()+Path('oracle/notice.lsrk').read_text()+Path('oracle/lease.lsrk').read_text()+Path('oracle/reader.lsrk').read_text()+Path('oracle/run.lsrk').read_text()+Path('oracle/engine.lsrk').read_text()+Path('oracle/worker.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()+Path('oracle/requests.lsrk').read_text()
+# Corrupt point following a long prefix and an otherwise valid interval.
+# If the decoder restarts at offset zero, the prefix length looks like a tag.
+prefix=b'\x00\x09'+bytes(65534)
+bad_point=b''.join(len(part).to_bytes(4,'big')+part for part in (prefix,b'a',b'z'))+bytes(8)+b'\x01'
+test=test.replace('BAD_JOB_POINT',literal(bad_point))
 rows=cases['write']
 trace=b''.join(bytes([len(row)])+row for row in rows)
 wtest=Path('oracle/writes.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
