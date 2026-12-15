@@ -21,7 +21,7 @@ cp joined.lsrk syntax.lsrk
 source "$group_src/oracle/prepare.sh"
 python3 -B "$group_src/oracle/pack.py"
 python3 -B "$src/oracle/audit.py" cursor --compare
-cat syntax.lsrk keywords.lsrk "$group_src/tests.lsrk" "$group_src/oracle/control_replay.lsrk" "$group_src/oracle/declaration_replay.lsrk" "$group_src/oracle/repair_replay.lsrk" repairs.lsrk "$group_src/oracle/replay.lsrk" trees.lsrk >cursor_tests.lsrk
+cat syntax.lsrk keywords.lsrk "$group_src/tests.lsrk" "$group_src/oracle/control_replay.lsrk" "$group_src/oracle/declaration_replay.lsrk" "$group_src/oracle/args_replay.lsrk" "$group_src/oracle/repair_replay.lsrk" repairs.lsrk closing.lsrk "$group_src/oracle/replay.lsrk" trees.lsrk >cursor_tests.lsrk
 "$LASER" test cursor_tests.lsrk | tee parity.log
 python3 -B "$group_src/oracle/negative.py" | tee negative.log
 "$LASER" verify syntax.lsrk --lean --target=native64 >verify.log
@@ -31,8 +31,8 @@ python3 -B "$src/oracle/harvest.py" setup
 export CS_CST="$group_src/oracle/cst_build.rs"
 source "$src/oracle/adapter/test.sh"
 "$LASER" build syntax.lsrk --release --lean --target=wasm32 \
-    --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst \
+    --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst \
     --wasm-export laser_cs_cst_address --wasm-export laser_cs_lex_cst \
-    --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw | tee wasm.log
+    --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw | tee wasm.log
 node "$group_src/oracle/wasm.js" | tee -a wasm.log
 python3 -B "$group_src/oracle/evidence.py"

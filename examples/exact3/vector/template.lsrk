@@ -56,7 +56,7 @@ fn vector_template(bounds,paths: Slice[u8],even_odd: bool,edit rows: Slice[u32],
 		if dest.len-pos<20: return 23
 		let result=vector_path_data(s: paths.tail(at).take(end-at),edit rows:,edit commands:,edit dest: dest.tail_mut(pos+19))
 		if as_u32(result)!=0: return as_u64(as_u32(result))
-		if dest[pos+19]>65535 or dest[2]==65535: return 35
+		if vector_template_full(segments: dest[pos+19],nodes: dest[2]): return 35
 		for j in 0..<19:
 			dest[pos+j]=0
 		dest[pos]=65535
@@ -73,3 +73,6 @@ fn vector_template(bounds,paths: Slice[u8],even_odd: bool,edit rows: Slice[u32],
 		if end==paths.len: break
 		at=end+1
 	return as_u64(pos)<<32
+
+fn vector_template_full(segments,nodes: u32) -> bool:
+	return segments>65535 or nodes==65535

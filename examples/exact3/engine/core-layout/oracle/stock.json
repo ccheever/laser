@@ -1,0 +1,45 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "command": "cargo test --offline --locked --no-fail-fast -p exact-core-layout -p exact-core-plan -p exact-core-http -p exact-core-cost",
+  "exit": 101,
+  "results": {
+    "exact-core-cost": {
+      "passed": 35,
+      "failed": 0,
+      "ignored": 17,
+      "failures": [],
+      "targets": 14
+    },
+    "exact-core-http": {
+      "passed": 6,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "extra_linear_row_work"
+      ],
+      "targets": 4
+    },
+    "exact-core-layout": {
+      "passed": 146,
+      "failed": 3,
+      "ignored": 34,
+      "failures": [
+        "table::every_site_names_a_call",
+        "a_long_ascii_run_keeps_one_grapheme_table",
+        "census::every_public_call_has_a_place"
+      ],
+      "targets": 13
+    },
+    "exact-core-plan": {
+      "passed": 457,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "app_and_declared_fixture_plans"
+      ],
+      "targets": 14
+    }
+  }
+}

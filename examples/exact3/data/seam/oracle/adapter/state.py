@@ -48,31 +48,60 @@ def install(replace):
         let transport:Vec<_>=store.socket_buffered.iter().flat_map(|&(r,n)|[r as u64,n]).collect();
         let staged:Vec<_>=store.sockets.iter().flat_map(|(r,op)|[*r as u64,0,op.size() as u64]).collect();
         seam_k::seam_store_socket_amount(&rows,&transport,&staged,self.resource as u64,self.ticket).unwrap()''')
+    replace("store/socket","new",'''let mut pair=[0;2];
+        assert!(seam_k::seam_store_socket_set(&[resource as u64,ticket],&mut pair).unwrap());
+        Self{resource:pair[0] as usize,ticket:pair[1]}''')
+    for field in ("resource","ticket"):
+        replace("store/socket",field,f"Self::new(self.resource,self.ticket).{field}")
+    replace("store/socket","set_socket_open",'''let rows:Vec<_>=open.iter().flat_map(|&(r,t)|[r as u64,t]).collect();
+        let mut dst=vec![0;rows.len()];
+        assert!(seam_k::seam_store_socket_set(&rows,&mut dst).unwrap());
+        self.socket_open=dst.chunks_exact(2).map(|r|(r[0] as usize,r[1])).collect();''')
+    encode='''let (mode,r,t)=match call{
+            SocketCall::None=>(0,0,0),
+            SocketCall::Mutation=>(1,0,0),
+            SocketCall::Mapper(s)=>(2,s.resource as u64,s.ticket)
+        };
+        let mut state=[0;4];
+        assert!(seam_k::seam_store_socket_begin(mode,r,t,&mut state).unwrap());
+        '''
+    decode='''match state[0]{0=>SocketCall::None,1=>SocketCall::Mutation,2=>SocketCall::Mapper(Socket::new(state[1] as usize,state[2])),_=>unreachable!()}'''
+    replace("store/socket","set_socket_call",encode+'self.socket_call='+decode+';if state[3]==0{self.socket_overload=None;}')
+    replace("store/socket","socket_call",'let call=self.socket_call;'+encode+decode)
+    replace("store/socket","socket",'let call=self.socket_call;'+encode+'seam_k::seam_store_socket_mapper(&state).unwrap().then(||Socket::new(state[1] as usize,state[2]))')
+    replace("store/socket","end_socket_call",'let call=self.socket_call;'+encode+'''state[3]=self.socket_overload.is_some() as u64;
+        let override_result=seam_k::seam_store_socket_end(&mut state,0).unwrap();
+        self.socket_call='''+decode+''';
+        let why=self.socket_overload.take();
+        match override_result{0=>result,_=>Err(DataError::Unavailable(why.unwrap()))}''')
+    replace("store/socket","note_socket_overload",'''self.socket_overload=Some(crate::wire::text(why.len(),|b|seam_k::seam_store_socket_note(why.as_bytes(),b)))''')
+    replace("store/socket","socket_overload",'''let s=self.socket_overload.as_deref()?;
+        let n=seam_k::seam_store_socket_note(s.as_bytes(),&mut vec![0;s.len()]).unwrap();
+        s.get(..n as usize)''')
     replace("store/socket","send",'''let rows:Vec<_>=store.socket_open.iter().flat_map(|&(r,t)|[r as u64,t]).collect();
         let transport:Vec<_>=store.socket_buffered.iter().flat_map(|&(r,n)|[r as u64,n]).collect();
         let mut staged:Vec<_>=store.sockets.iter().flat_map(|(r,op)|[*r as u64,2*(matches!(op,SocketOp::Close{..}) as u64),op.size() as u64]).collect();
         staged.extend([0;3]);
-        let (mode,resource,ticket,label)=match store.socket_call{
-            SocketCall::None=>(0,0,0,""),
-            SocketCall::Mapper(s)=>(2,s.resource as u64,s.ticket,"mapper call"),
-            SocketCall::Mutation=>(1,0,0,"mutation")
-        };
-        let mut call=[mode,resource,ticket,0,store.sockets.len() as u64];
-        let (kind,code,size)=match &op{SocketOp::Text(s)=>(0,0,s.len()),SocketOp::Binary(b)=>(1,0,b.len()),SocketOp::Close{code,reason}=>(2,*code as u32,reason.len()),_=>(3,0,0)};
-        let result=seam_k::seam_store_socket_send(&rows,&transport,&mut staged,&mut call,self.resource as u64,self.ticket,kind,code,size as u64).unwrap();
-        let message=match result {
-            0=>{store.sockets.push((self.resource,op));return Ok(())}
-            1=>"InvalidAccessError: invalid socket close code".into(),
-            2=>"SyntaxError: socket close reason exceeds 123 UTF-8 bytes".into(),
-            3=>"a socket handle sends text, binary or a close".into(),
-            4=>return Err(invalid("a mapper sends only on its own socket")),
-            5=>return Err(invalid("a socket sends only from a mutation's answer or its own mapper")),
-            6=>return Err(invalid("the socket is not open")),
-            7=>format!("QuotaExceededError: socket {label} exceeds 256 operations"),
-            8=>format!("QuotaExceededError: socket {label} exceeds 1 MiB"),
-            9=>"QuotaExceededError: socket buffer exceeds 1 MiB".into(),
-            _=>unreachable!()
-        };
+        let call=store.socket_call;
+        '''+encode+'''let mut call=[state[0],state[1],state[2],0,store.sockets.len() as u64];
+        let (kind,code,data)=match &op{SocketOp::Text(s)=>(0,0,s.as_bytes()),SocketOp::Binary(b)=>(1,0,b.as_slice()),SocketOp::Close{code,reason}=>(2,*code as u32,reason.as_bytes()),_=>(3,0,&[][..])};
+        let result=seam_k::seam_store_socket_send(&rows,&transport,&mut staged,&mut call,self.resource as u64,self.ticket,kind,code,data.len() as u64).unwrap();
+        if result==0{
+            let mut hdr=[0;3];
+            let mut dst=vec![0;data.len()];
+            let p=3*(call[4] as usize-1);
+            let n=seam_k::seam_store_socket_payload(&staged[p..],code,data,&mut hdr,&mut dst).unwrap();
+            assert_eq!(n as usize,dst.len());
+            let item=match hdr[1]{
+                0=>SocketOp::Text(String::from_utf8(dst).unwrap()),
+                1=>SocketOp::Binary(dst),
+                2=>SocketOp::Close{code:hdr[2] as u16,reason:String::from_utf8(dst).unwrap()},
+                _=>unreachable!()
+            };
+            store.sockets.push((hdr[0] as usize,item));
+            return Ok(())
+        }
+        let message=crate::wire::text(128,|b|seam_k::seam_store_socket_error(result,seam_k::seam_store_socket_mapper(&call)?,b));
         if call[3]!=0{store.socket_overload=Some(message.clone())}
         Err(DataError::Unavailable(message))''')
     replace('store','is_granted','''let mut names=Vec::new();
@@ -110,3 +139,58 @@ def install(replace):
         }))''')
     replace("failure","error",'''let mut fields=[0;3];assert!(seam_k::seam_failure_new(message.as_bytes(),&mut fields).unwrap());
         Failure{code:FailureCode::ALL[fields[0] as usize-1],message:message[..fields[1] as usize].into(),reason:message[..fields[2] as usize].into()}''')
+    for fn,locked in [('locked_message','true'),('unsupported_message','false')]:
+        replace('store/presence',fn,f'crate::wire::text(160+name.len(),|dst|seam_k::seam_store_presence_message(name.as_bytes(),{locked},dst))')
+    replace('store/presence','entry_name','crate::wire::text(name.len()+Store::PRESENCE.len(),|dst|seam_k::seam_store_presence_key(name.as_bytes(),dst))')
+    index='''let mut names=vec![];
+        let mut ends=vec![];
+        for (k,_) in presence{names.extend_from_slice(k.as_bytes());ends.push(names.len() as u32);}
+        '''
+    for fn,mode in [('presence_entry',1),('admits_entry',2)]:
+        replace('store/presence',fn,index+f'seam_k::seam_store_presence_select({mode},name.as_bytes(),&names,&ends).unwrap()==1')
+    replace('store/presence','presence_of','let presence=&self.presence;'+index+'''let id=seam_k::seam_store_presence_select(0,name.as_bytes(),&names,&ends).unwrap();
+        presence.get(id as usize).map(|p|&p.1)''')
+    replace('store/presence','call_snapshot','''let mut names=vec![];
+        let mut ends=vec![];
+        for k in granted{names.extend_from_slice(k.as_bytes());ends.push(names.len() as u32);}
+        self.snapshot().into_iter().filter(|(k,_)|seam_k::seam_store_presence_select(3,k.as_bytes(),&names,&ends).unwrap()==1).collect()''')
+    replace('store/presence','occupancy','''self.presence_of(name)?;
+        let said=self.values.get(&entry_name(name)).and_then(|w|Occupancy::from_word(w)).map_or(0,|o|1+o as u32);
+        let id=seam_k::seam_store_presence_settle(2,said,self.values.contains_key(name)).unwrap();
+        [Occupancy::Absent,Occupancy::Plain,Occupancy::Pending,Occupancy::Locked].get(id as usize-1).copied()''')
+    replace('store/presence','presence_capable','seam_k::seam_store_presence_capable(self.values.get(Self::PRESENCE).map_or(&[],Vec::as_slice)).unwrap()')
+    replace('store/presence','set_presence_capable','''let mut marker=[0];
+        match seam_k::seam_store_presence_capability(capable,&mut marker).unwrap(){
+            0=>{self.values.remove(Self::PRESENCE);}
+            n=>{self.values.insert(Self::PRESENCE.into(),marker[..n as usize].to_vec());}
+        }''')
+    replace('store/presence','locked','''self.reads.set(self.reads.get()+1);
+        seam_k::seam_store_presence_locked(self.is_granted(name),self.occupancy(name).map_or(0,|o|o as u32+1)).unwrap()''')
+    replace('store/presence','take_locked_read','''let mut latch=self.locked_read.borrow_mut();
+        let name=latch.as_deref().unwrap_or("");
+        let copy=crate::wire::optional(name.len(),|dst|seam_k::seam_store_presence_take(latch.is_some(),name.as_bytes(),dst));
+        if copy.is_some(){*latch=None;}
+        copy''')
+    for fn,tag in [('set_locked',1),('written_plain',2),('absent',3)]:
+        change=f'''let mask=seam_k::seam_store_presence_change({tag},self.occupancy(name).map_or(0,|o|o as u32+1),self.presence_capable()).unwrap();
+        let key=entry_name(name);
+        '''
+        if tag==1:
+            change+='''if mask==u32::MAX{return Err(StoreError::NotSupported(name.into()))}
+        if mask&8!=0{
+            self.remember(name);
+            self.remember(&key);
+            self.values.remove(name);
+            self.revision+=1;
+        }
+        '''
+        change+='''if mask&7!=0{
+            let marker=[Occupancy::Absent,Occupancy::Plain,Occupancy::Pending,Occupancy::Locked][(mask&7) as usize-1];
+            if mask&8==0{self.remember(&key);}
+            self.values.insert(key,marker.word().as_bytes().to_vec());
+        }'''
+        if tag==1:
+            change+='''
+        if mask&16!=0{self.writes.push(StoreWrite{durable:false,name:name.to_owned(),value:Some(value.into())});}
+        Ok(())'''
+        replace('store/presence',fn,change)

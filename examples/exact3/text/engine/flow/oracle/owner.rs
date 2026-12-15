@@ -10,6 +10,8 @@ fn fresh() -> Session {
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
     assert_eq!(s.count(0).unwrap(), -1);
+    assert_eq!(s.properties(0).unwrap(), -1);
+    assert!(!s.project(0, 0, &mut []).unwrap());
     assert_eq!(s.edge_count(0).unwrap(), -1);
     assert!(!s.read(0, 0, &mut []).unwrap());
     assert!(!s.read_edges(0, 0, &mut []).unwrap());
@@ -56,12 +58,25 @@ fn main() {
                 assert_eq!(status, 0);
                 let n = s.count(0).unwrap() as u32;
                 assert_eq!(n, 780);
+                assert_eq!(s.properties(0).unwrap(), 1);
+                assert!(!s.project(0, n, &mut [0;7]).unwrap());
+                assert!(!s.project(0, n+1, &mut []).unwrap());
+                assert!(!s.project(0, 0, &mut [0;6]).unwrap());
+                assert!(s.project(0, n, &mut []).unwrap());
+                let mut page = [0; 7 * 2];
+                assert!(s.project(0, 1, &mut page).unwrap());
+                assert_eq!(page, [1,32,1,3,0,u32::MAX,u32::MAX,2,98,3,4,0,u32::MAX,u32::MAX]);
                 assert!(s.read(0, n, &mut []).unwrap());
                 assert!(!s.read(0, n, &mut [0;6]).unwrap());
                 assert!(!s.read(0, 0, &mut [0;5]).unwrap());
                 assert!(!s.read_edges(0, 1, &mut []).unwrap());
                 assert!(!s.read_edges(0, 0, &mut [0]).unwrap());
                 assert_eq!(s.finish(0).unwrap(), -1);
+                // A second finish refuses the operation and invalidates the session.
+                assert_eq!(s.count(0).unwrap(), -1);
+                assert_eq!(s.properties(0).unwrap(), -1);
+                assert!(!s.project(0, 0, &mut []).unwrap());
+                assert!(!s.read(0, 0, &mut []).unwrap());
                 break;
             }
         }

@@ -30,3 +30,17 @@ pub fn pc_joint_distance(a, b: u64, rest_length: f32) -> PcJointDefinition:
 
 pub fn pc_joint_pin(a, b: u64) -> PcJointDefinition:
 	return pc_joint_distance(a:, b:, rest_length: 0.0)
+
+// A body asks the caller for V::default then A::default. A joint asks
+// for two independent V::default values. The type parameters are open,
+// so the completions are host slots, not a baked-in zero representation.
+@export_abi
+pub fn pc_default_request(joint: bool, done: u32) -> u32:
+	if done==0: return 1
+	if done!=1: return 0
+	if joint: return 1
+	return 2
+
+pub fn pc_shape_from(primitive: bool, kind: u32, extent: GMV3, table, ordinal: u32) -> PcShape:
+	if primitive: return PcShape(kind:, extent:, table_kind: 0, ordinal: 0)
+	return PcShape(kind: 3, extent: gm_v3_zero(), table_kind: table, ordinal:)

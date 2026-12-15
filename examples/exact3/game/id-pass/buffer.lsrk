@@ -22,7 +22,9 @@ pub fn idp_size(width, height: u32, stride, actual, limit: u64, padded: bool) ->
 
 @export_abi
 pub fn idp_unpack(raw: Slice[u8], edit dst: Slice[u8], pitch, width: u32) -> u32:
+	if width==0 or width>1073741823: return 0
 	let row=width*4
+	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0
 	for i in 0..<dst.len:
 		dst[i]=raw.at((i/row)*pitch+(i%row))
 	return dst.len
@@ -177,6 +179,7 @@ pub fn idp_audit(state: IdpAudit, seen, rejected: u32, matched: bool, extent: u3
 
 @export_abi
 pub fn idp_bin_words(records: u32) -> u32:
+	if records>715827882: return 0
 	return 1+6*records
 
 @export_abi

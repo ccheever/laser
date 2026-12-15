@@ -1,9 +1,12 @@
 """Build only the packages under test, with the original versions and test sources."""
 from pathlib import Path
-import json, os, re, shutil, subprocess
+import json, os, re, shutil, subprocess, tempfile
 ROOT=Path(__file__).resolve().parents[1]
 API=Path(os.environ.get('OBS_API',ROOT.parent)).resolve()
+if not os.environ.get('CARGO_TARGET_DIR'):
+    os.environ['CARGO_TARGET_DIR']=tempfile.mkdtemp(prefix='observe-')
 OUT=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'observe'
+os.environ.setdefault('LASER_CACHE_DIR',str(OUT/'cache'))
 OUT.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR']=str(OUT)
 os.environ['CARGO_NET_OFFLINE']='true'

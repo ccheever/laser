@@ -318,3 +318,23 @@ pub fn mcp_paths(s: Slice[u8], fix: bool, edit dst: Slice[u8]) -> u64:
 		row=mcp_next(s:, p: row)
 	n=mcp_put(edit dst:, at: n, text: s.tail(pos).take(mcp_end(s:, p: value)-pos))
 	return mcp_done(tag: 0, n:)
+
+// Caller loans the file and aggregate read budgets. Host keeps the
+// WorkspacePolicy and CompileSession handles across calls.
+@export_abi
+pub fn mcp_workspace(op: u32, request: Slice[u8], failed: bool, edit limits: Slice[u32]) -> u32:
+	if failed or limits.len<2: return 0
+	limits[0]=MCP_MAX_SOURCE_BYTES
+	limits[1]=MCP_MAX_COMPILE_READ_BYTES
+	// Construct policy, then compiler. A failed open never creates a cache.
+	if op==0: return 1
+	if op==1: return 2
+	if op==10: return 10
+	if op==11:
+		let path=mcp_begin(s: request, p: 1)
+		let source=mcp_next(s: request, p: path)
+		if mcp_tag(s: request, p: source)==34: return 12
+		return 13
+	// Resolve the buffer path or read a file before checking its source.
+	if op==12 or op==13: return 14
+	return 0

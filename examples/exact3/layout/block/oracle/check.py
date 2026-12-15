@@ -1,4 +1,4 @@
-"""Reproduce the evidence for the bands group. No Rust tree needed in build mode."""
+"""Reproduce block evidence and run landed groups. Build mode needs no Rust tree."""
 import hashlib
 import json
 import lzma
@@ -12,9 +12,8 @@ import bench
 import groups
 from mutations import changes
 import vectors
-from run import binding, commands, laser, modules, native, owner, portable, reference, run, suite, tmp, workspace
+from run import binding, commands, compiler_pin, laser, modules, native, owner, portable, reference, run, suite, tmp, workspace
 
-pins = Path(os.environ.get("KPORT", "oracle"))
 evidence = Path("evidence.json")
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 
@@ -106,14 +105,15 @@ def main():
         raise SystemExit("Usage: check.sh [build|bench|corpus|paragraph]")
     if mode=="check":
         evidence.unlink(missing_ok=True)
-    pin = (pins/"compiler-pin").read_text().strip()
+    pin = compiler_pin()
     library, built = native()
     if mode=="bench":
         reference()
         bench.bench(run, binding(), tmp/"target-reference/release")
         return
     if mode in ("corpus","paragraph"):
-        corpus(binding(), mode=="corpus")
+        groups.combined()
+        corpus(binding(combined=True), mode=="corpus")
     builds = {"native_owner":built, "native_modules":modules(),
               "schema":groups.schema(), "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
@@ -136,14 +136,15 @@ def main():
     report = {
         "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "compiler_pin":pin, "host":platform.platform(), "rustc":run("rustc","--version").decode().strip(),
-        "scope":"bands.rs, margin_trim.rs, logical.rs and the tested subset of geometry.rs",
+        "scope":"bands.rs, margin_trim.rs, logical.rs and geometry.rs",
         "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"] if Path(name,"evidence.json").exists()},
         "supplemental_vertical":vertical_extra,
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,
         "limitations":["Wasm uses bounded u64 tables instead of native arenas.",
                        "Separate layout-corpus comparison fails two paragraph-edge checks. See research.md."],
     }
-    assert (pins/"compiler-pin").read_text().strip()==pin
+    assert compiler_pin()==pin
+    Path("aggregate.csv").write_bytes((tmp/"aggregate.csv").read_bytes())
     evidence.write_text(json.dumps(report,indent=2)+"\n")
     print("Wrote",evidence)
 

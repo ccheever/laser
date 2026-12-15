@@ -395,3 +395,103 @@ f7255f63706ab6f3, the same executable used for the storage checkpoint.
 For reproducibility, resolve the latest announcement in the checkout
 and record the executable hash, rustc --version and Exact3 environment
 pin. The earlier evidence named the launcher's compiler revision.
+
+## Main generator and row grouping
+
+[observed] An integrated preflight of ks_generate reproduced all
+211,712 bytes. The first combined run failed during mutation testing.
+The driver_grid mutant moved the grid decode call to the next row.
+The input batches placed both rows side by side. Neither emitted
+other bytes between them, so the changed source was invisible.
+
+```text
+RuntimeError: $LASER test $CARGO_TARGET_DIR/ks-build/driver_grid.lsrk --json returned 0
+{"ok":true,"passed":20,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":6285.680}
+```
+
+[observed] Retained this mutation and added one schema per grid
+field, each containing only that row. The driver cases also cover
+eight-row batches, an empty schema, a missing u8 keyword and ordinary
+fields using tracks, placement and two integer codecs.
+
+[observed] At ff3c572c6 the new vendor inputs were the motion
+animation parser and the schema image and emitter. None of the
+fifteen other style directories had landed. There were no type
+requests. The revised platform-math rule requires no substitution
+in the lead group. Its floating operations use the numeric provider,
+IEEE arithmetic and comparisons, with no platform trig, powers or
+other math-library calls.
+
+[observed] The rerun matched 3,896 vectors in 162 tests per arm
+and on Wasm, and rejected all 148 mutations. A second standalone
+build during the check re-sourced the lane settings and lost its
+explicit target override. This removed the scratch stock workspace.
+The subsequent Cargo phase failed with the following output.
+
+```text
+cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture returned 101
+error: manifest path `$CARGO_TARGET_DIR/ks-build/stock/Cargo.toml` does not exist
+```
+
+[observed] check.sh now preserves the supplied target when the
+environment is already sourced. Repeated the standalone build into
+a separate directory and verified both its Wasm file and the stock
+Cargo manifest survived. The retry reharvests all inputs, checks
+the joined SHA-256 and compares the entire replay module before
+resuming the full Cargo stage.
+
+[observed] Recovery passed all 153 style and 30 SVG tests in
+each workspace. The unmodified style tests entered SafeArea::bits
+nine times. The generated file again matched in full. Among 2,484
+runtime comparisons are 285 safe-area cases and 872 error cases.
+The latter cover all nine style-domain conversions, 86 decode
+variants, 40 value errors, the nested motion tags, all style and
+property IDs and their compact displays. The adapter does not
+replace Rust's derived Debug, Clone, PartialEq or Eq implementations.
+The standalone K names are constants from the pinned declarations.
+No claim here covers the generated Rust row runtime.
+
+[observed] The differential holds 1,412 generator vectors, including
+44 full driver cases. The main writer uses the first occurrence of
+each conversion for group order and compares conversion bytes before
+joining the row arms. The complete code-generation result includes
+the source path from build/codec.rs. The K storage writer, driver
+and formatter each build without reading Rust source.
+
+## Raw input and build operations
+
+[observed] The integrated build now supplies the unmodified schema
+bytes to ks_build_schema. The vendored schema image compiler supplies
+offsets. build_shape checks the included Schema tables. build_input
+validates style fields, packs numeric and text columns and invokes
+ks_generate. build_host sequences four input registrations, the read,
+generation, OUT_DIR lookup and write. The Rust shim performs requests
+and transports their results. The ordinary output remains schema.rs.
+
+[observed] The stock build entry ran with instrumented host functions.
+One successful trace and four injected failures capture the sequence
+through the failing operation, including the path or diagnostic label.
+K-only tests also check cancellation, terminal transitions, invalid
+inputs, short output buffers and the maximum u32 size. In the first
+130 JSON cases, 107 inputs are invalid. The comparison requires a
+refusal for those and compares the complete generated text otherwise.
+The reader inherits the provider's depth limit of 64. It does not
+recreate serde's error text, line and column or claim equivalence on
+arbitrary malformed or deeply nested data. build.rs remains partial.
+
+[observed] ./check.sh matched 4,031 vectors in 213 tests on native
+O3, forced ASan and UBSan, Pilot and Wasm, and rejected 168 faults.
+Lean approved 1,222 sites and kept 519 residuals on native64.
+Wasm had 1,222 approved and 519 residuals. Stock and
+integrated builds each passed 153 style and 30 SVG tests. The integrated
+adapter matched 2,484 runtime cases and 1,542 generator cases. Both
+outputs have 211,712 bytes and SHA-256
+9242c309f80051a0e40a8e45a60e17dcf48aea67e5d2df7511eb065cf31cab29.
+After the check wrote evidence with no failures, the outer interactive
+shell reported `zsh:76: read-only variable: status` when saving its exit
+code. The next invocation runs the script as the last command.
+
+[observed] The merge of 95645d51d brought nine new motion engine
+files. Copied them unchanged. The other 132 vendored files still
+match. There were no style writer directories or requests. Compiler
+update 2 still applies.

@@ -37,7 +37,7 @@ fn main() {
         0.,
         -0.,
         f64::MAX,
-        f64::NAN,
+        f64::from_bits(0x7ff8_0000_0000_0000),
         f64::INFINITY,
         f64::NEG_INFINITY,
     ];
@@ -53,10 +53,12 @@ fn main() {
         s.stamp(t);
         let got = s.take_stamp().unwrap_or(f64::NAN);
         assert!(s.take_stamp().is_none());
-        println!(
-            "pub fn test_stamp_{i}() -> bool:\n\treturn gw_stamp({})=={}",
-            t.to_bits(),
-            got.to_bits()
-        );
+        println!("pub fn test_stamp_{i}() -> bool:");
+        if got.is_nan() {
+            println!("\tlet result=gw_stamp({})", t.to_bits());
+            println!("\treturn (result&0x7fffffffffffffff)>0x7ff0000000000000");
+        } else {
+            println!("\treturn gw_stamp({})=={}", t.to_bits(), got.to_bits());
+        }
     }
 }

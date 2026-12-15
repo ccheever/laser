@@ -1,0 +1,79 @@
+fn motion_commit_input(r: Slice[u8], edit bytes: Slice[u8]) -> bool:
+	let tag=as_u32(r[1])
+	let has=r[2]!=0
+	if motion_gesture_commit_kind_wire_id(tag)!=as_u32(r[3]) or motion_gesture_commit_wire_id(tag)!=as_u32(r[3]): return false
+	var row: FixedArray[f64,6]=fixed_new()
+	for i in 0..<6:
+		row[i]=f64_from_bits(r.read_u64_le(5+8*i))
+	let values=row.as_slice()
+	let item=r.tail(57).take(r.read_u32_le(53))
+	let b=57+item.len
+	let before=r.tail(b+4).take(r.read_u32_le(b))
+	let f=b+4+before.len
+	let source=r.tail(f+4).take(r.read_u32_le(f))
+	let t=f+4+source.len
+	let target=r.tail(t+4).take(r.read_u32_le(t))
+	let text=r.tail(t+4+target.len)
+	let valid=r[4]!=0
+	if motion_gesture_commit_is_valid(tag:, numbers: values, item:, before:, source:, target:, has_before: has)!=valid: return false
+	if motion_gesture_commit_kind_is_valid(tag:, numbers: values, item:, before:, source:, target:, has_before: has)!=valid: return false
+	let w=motion_gesture_commit_format_payload(tag:, numbers: values, item:, before:, source:, target:, has_before: has, edit dst: bytes)
+	if w.status!=0 or w.end!=text.len: return false
+	for i in 0..<text.len:
+		if bytes[i]!=text[i]: return false
+	return true
+
+fn motion_commit_events(r: Slice[u8]) -> bool:
+	let payload=as_u32(r[1])
+	let phase=as_u32(r[2])
+	var active=r[5]!=0
+	var commands=motion_commit_actions(payload:, phase:, taps: as_u32(r[3]), observed: r[4]!=0, active:)
+	let velocity=motion_commit_velocity(payload:, phase:, x: f64_from_bits(r.read_u64_le(7)), y: f64_from_bits(r.read_u64_le(15)))
+	var at=23
+	while commands!=0:
+		let cmd=as_u32(commands)&255
+		commands=commands>>8
+		if cmd==6:
+			if r[6]==0: break
+			active=true
+		else if cmd==10 or cmd==11: active=false
+		else if cmd!=4 and cmd!=5 and cmd!=7:
+			if at>=r.len or as_u32(r[at])!=cmd: return false
+			at+=1
+			if cmd==8 or cmd==13:
+				if f64_to_bits(velocity.x)!=r.read_u64_le(at): return false
+				if f64_to_bits(velocity.y)!=r.read_u64_le(at+8): return false
+				at+=16
+	return active==(r[6]!=0) and at==r.len
+
+@export_abi
+fn motion_commit_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_GESTURE_COMMIT_VECTORS
+	var bytes: FixedArray[u8,4096]=fixed_new()
+	var pos=0
+	var line=0
+	while pos<data.len:
+		line+=1
+		let n=as_u32(data[pos])+256*as_u32(data[pos+1])
+		let r=data.tail(pos+2).take(n)
+		if r[0]==0:
+			if not motion_commit_input(r:, edit bytes: bytes.as_mut_slice()): return line
+		else if not motion_commit_events(r): return line
+		pos+=n+2
+	return 0
+
+@export_abi
+pub fn test_motion_gesture_commit() -> bool:
+	facets no_gc, fuel
+	return motion_commit_diff()==0
+
+@export_abi
+pub fn test_motion_commit_staging() -> bool:
+	var short: FixedArray[u8,4]=fixed_new()
+	let bad=motion_gesture_commit_format_reorder_drop_payload(item: b"\xff", before: b"", source: b"a", target: b"b", has_before: false, edit dst: short.as_mut_slice())
+	if bad.status!=2 or bad.end!=0: return false
+	let w=motion_gesture_commit_format_reorder_drop_payload(item: b"k", before: b"", source: b"a", target: b"b", has_before: false, edit dst: short.as_mut_slice())
+	if w.status!=1 or w.end!=0 or w.needed!=18: return false
+	if motion_commit_actions(payload: 2, phase: 0, taps: 0, observed: false, active: false)!=0x090807060504: return false
+	return motion_commit_actions(payload: 2, phase: 2, taps: 0, observed: true, active: true)==0x0c0d0a0504

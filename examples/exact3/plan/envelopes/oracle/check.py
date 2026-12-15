@@ -68,7 +68,7 @@ def loans():
     code='\n'.join((src.parent/(name+'.lsrk')).read_text() for name in parts)
     (work/'loans.lsrk').write_text(code)
     run(2,laser,'test','loans.lsrk','--target=native64','--json')
-    assert proof['rungs']['2'][-1]['passed']==4
+    assert proof['rungs']['2'][-1]['passed']==7
     for name,old,new,test in [
         ('empty_offset','text.offset=r.pos','text.offset=r.pos-1','empty'),
         ('empty_prefix','if not dst.push(0) or not dst.push(0) or',
@@ -99,12 +99,14 @@ def main():
     code='\n'.join(re.sub('(?m)^from .* import .*\n','',p.read_text()) for p in paths)
     (work/'env.lsrk').write_text(code)
     kernels(code)
-    (work/'limits.lsrk').write_text(code+'\n'+(src/'oracle/limits.lsrk').read_text())
+    omitted=run(2,'python3',src/'oracle/body.py')
+    (work/'limits.lsrk').write_text(code+'\n'+(src/'oracle/limits.lsrk').read_text()+omitted)
     run(2,laser,'test','limits.lsrk','--target=native64','--json')
+    assert proof['rungs']['2'][-1]['passed']==24
     replay=run(2,'python3',src/'oracle/embed.py')
     (work/'replay.lsrk').write_text(code+'\n'+replay)
     run(2,laser,'test','replay.lsrk','--target=native64','--json')
-    assert proof['rungs']['2'][-1]['passed']==len(rows)+1
+    assert proof['rungs']['2'][-1]['passed']==len(rows)+2
     samples={}
     for key,old,new,test in [
         ('policy','edit dst:, n: policy','edit dst:, n: policy+1','0'),

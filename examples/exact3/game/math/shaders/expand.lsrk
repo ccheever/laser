@@ -1,9 +1,7 @@
 fn gm_matches(s: Slice[u8], at: u32, token: Slice[u8]) -> bool:
 	if at>s.len: return false
 	if token.len>s.len-%at: return false
-	for i in 0..<token.len:
-		if s[at+%i]!=token[i]: return false
-	return true
+	return s.eq_at(at,token)
 
 // CPU expansion from the same tokens as gm_typed. Definitions and imported
 // signatures share the labels table. Only the requested module is emitted.

@@ -2,6 +2,7 @@ from workspace import method
 from scheduler import span
 
 def install(s):
+    s=s.replace("assert!(cur.remaining > 0,", "assert!(jobs_k::ffi::la_jobs_resume(cur.remaining).unwrap(),")
     s=s.replace("s.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(s.pass_serial).unwrap()")
     s=s.replace("self.state.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(self.state.pass_serial).unwrap()")
     s=s.replace("(mark.fragment == prev)","jobs_k::ffi::la_jobs_bookmark(true,mark.fragment.0,prev.0).unwrap()")
@@ -26,4 +27,88 @@ def install(s):
                     0=>Solver::Block,1=>Solver::Flex,2=>Solver::Grid,_=>continue
                 };
 ''')
+    s=method(s,"truncate_obs",body="""
+        if let Some(s)=self.obs.as_deref_mut() {
+            let mut counts=[s.records.len().try_into().unwrap(),s.bookmarks.len().try_into().unwrap()];
+            jobs_k::ffi::la_jobs_truncate(&mut counts,mark.0.try_into().unwrap(),mark.1.try_into().unwrap()).unwrap();
+            s.records.truncate(counts[0] as usize);
+            s.bookmarks.truncate(counts[1] as usize);
+        }
+    """)
+    s=s.replace("if rec.child_run.is_some() {","""let action=|after| jobs_k::ffi::la_jobs_drain(rec.child_run.is_some(),rec.intrinsic_sizes.is_some(),rec.measure_unconstrained_block,after).unwrap();
+            if action(0)==1 {""")
+    s=s.replace("if let Some(sizes) = rec.intrinsic_sizes {","if action(1)==2 {let sizes=rec.intrinsic_sizes.unwrap();")
+    s=s.replace("if rec.measure_unconstrained_block {","if action(2)==3 {")
+    s=method(s,"has_patched",body="""
+        jobs_k::ffi::la_jobs_patched(self.any_patched,
+            self.patched_live.is_some_and(|p|p.contains_key(&node)),
+            self.caches.is_some_and(|c|c.observation(&node).is_some_and(|o|o.has_patched_descendant))).unwrap()
+    """)
+    s=method(s,"has_builtin_leaf",body="""
+        jobs_k::ffi::la_jobs_builtin_leaf(!self.registry.is_default(),self.registry.has_leaf_factory()).unwrap()
+    """)
+    for start,end,states in [
+        ("pub fn has_builtin(&mut self", "        self.probe_builtin(solver, slot)","self.builtin"),
+        ("pub(crate) fn has_builtin_solver(", "        let mut dummy =", "&work.builtin_solvers")
+    ]:
+        pos=s.index(start)
+        s=s[:pos]+span(s[pos:],"        if !self.registry.is_default()",end,"""
+        match jobs_k::ffi::la_jobs_builtin(STATES,solver as u32,!self.registry.is_default()).unwrap(){
+            1=>return false,
+            2=>return true,
+            _=>{}
+        }
+""".replace("STATES",states))
+    s=s.replace("self.probe_builtin(solver, slot)","self.probe_builtin(solver,Work::pool_slot(solver).unwrap())")
+    s=s.replace("self.builtin[slot] = if ok { 2 } else { 1 };","jobs_k::ffi::la_jobs_probe(solver as u32,ok,false,self.builtin).unwrap();")
+    s=s.replace("self.pool[slot].len() < MAX_POOLED_FRAMES", "jobs_k::ffi::la_jobs_can_pool(solver as u32,self.pool[slot].len() as u32).unwrap()")
+    s=span(s,"        if ctx.provisional.is_some()", "        let saved_prev", """
+        let mut a=0;
+        let mut reply=ctx.provisional.is_some();
+        let mut frame=None;
+        loop {
+            a=jobs_k::ffi::la_jobs_attempt(a,reply).unwrap();
+            reply=match a {
+                0=>return None,
+                1=>self.has_builtin(solver),
+                2=>self.cold_declined.contains(&ctx.node),
+                3=>{frame=self.pool[Work::pool_slot(solver)?].pop();frame.is_some()},
+                4=>{frame=self.registry.frame_non_leaf(&Question{solver,node:ctx.node,kind:kind.clone()}).ok();frame.is_some()},
+                5=>frame.as_ref().unwrap().allows_cold_inline_dispatch(),
+                6=>frame.as_mut().unwrap().prepare_for_pool(),
+                7=>break,
+                _=>unreachable!()
+            };
+        }
+        let slot=Work::pool_slot(solver)?;
+        let frame=frame.unwrap();
+""")
+    s=s.replace("if res.is_none() && !transient && can_memo_decline(kind) {",
+        "if jobs_k::ffi::la_jobs_complete(matches!(res,Some(Ok(_))),matches!(res,Some(Err(_))),transient,can_memo_decline(kind)).unwrap() {")
+    s=span(s,"        let allow_cold =\n            (!work.record_observations","        let ctx = StepContext", """        let allow_cold=jobs_k::ffi::la_jobs_inline_allowed(work.record_observations,record_tx_cold,work.cold_declined.contains(&q.node)).unwrap();
+""")
+    s=span(s,"                if !self.tree.contains(cnode)", "                let cs = self.tree.style(cnode);", """
+                let present=self.tree.contains(cnode);
+                let same=present && !cprov.is_some() && cspace!=SpaceId::default() && self.tree.epoch(cnode)==cepoch;
+                match jobs_k::ffi::la_jobs_dirty(present,cprov.is_some(),cspace!=SpaceId::default(),same,has_children,seed_caches,dirty_prev.len().try_into().unwrap()).unwrap(){
+                    0=>continue,
+                    1=>{dirty_prev.push((cnode,cid));stack.push(cid);continue},
+                    2=>{stack.push(cid);continue},
+                    3=>{},
+                    _=>unreachable!()
+                }
+""")
+    s=span(s,"        if !self.registry.is_default() || budget.remaining <= 1", "            w.stack.push(top);", """
+        if !jobs_k::ffi::la_jobs_root_ready(self.registry.is_default(),budget.remaining).unwrap(){return None;}
+        let top=w.stack.pop()?;
+        let mode=jobs_k::ffi::la_jobs_root_mode(w.record_observations,top.solver_id as u32,
+            matches!(top.input,CacheInput::Box(..)),matches!(top.input,CacheInput::Box(CacheKind::Layout,..)),
+            self.state.patched_live.contains_key(&top.node),top.provisional.is_some()).unwrap();
+        let is_tx_grid_box=mode>=2;
+        let record_tx_cold=mode==3;
+        if mode==0 || !top.solver.allows_cold_inline_dispatch() {
+""")
+    s=s.replace("let prev_root = if is_tx_grid_box {","let prev=jobs_k::ffi::la_jobs_root_prev(mode,self.state.txn.active,self.state.any_patched_descendant).unwrap(); let prev_root = if prev==2 {")
+    s=s.replace("} else if !self.state.txn.active && !self.state.any_patched_descendant {","} else if prev==1 {")
+    s=s.replace("s == prev_space && e != prev_epoch","jobs_k::ffi::la_jobs_warm(mode,s==prev_space,e==prev_epoch).unwrap()")
     return s

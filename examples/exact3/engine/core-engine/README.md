@@ -311,6 +311,21 @@ mode runs the paint vectors and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 2,022 lines of lead oracle code, 805 lines under
-engine/oracle and 1,465 adapter lines. The lead and engine check.sh scripts add 11 and 10 lines.
+Scaffolding includes 2,273 lines of lead oracle code, 867 lines under
+engine/oracle and 1,676 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
+
+The combined graph takes the state evaluator closure from state/oracle/join.py,
+uses native/modules and shares base 004 text, fields, radix and decimal
+input by content hash. Windows supplies checksum and fields supplies digest.
+The evaluator span stays private. One engine types.lsrk precedes all
+group implementations. For integration after a merge, inspect the group
+claims and run `python3 -B oracle/inventory.py --write` to reconcile the
+coverage by path. All line counts in the root table use the lead brief.
+
+Run `python3 -B oracle/exercise.py --test multi_window_1212` from here
+to build the joined targets and exercise an unchanged Rust suite in
+scratch. Substitute `--lib fuzz_tests` to select library cases. The command
+accepts Cargo test arguments after the selector. It never rewrites the
+external fixture. It gives no coverage credit by itself. Verify which
+functions reach K, vectorize their inputs, and retain mutation checks.

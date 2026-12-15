@@ -2,18 +2,20 @@
 from pathlib import Path
 import os,re,subprocess,sys,tempfile
 suites={
-    "sdk":"url","diagram":"diagram kind","diagnostics":"edit closest fields field schema fix","math":"tex rule",
+    "sdk":"url","diagram":"diagram kind scale angle diagramguard","diagnostics":"edit closest fields field schema fix","math":"tex rule rulelimit mathguard",
     "template":"session stream init preset","push":"ring resume snapshot override publish",
-    "demo":"demo artifact","expr_parser":"formula","jsonl":"cell line","example":"query host",
-    "manifest":"manifest","lower":"tree","contract_screen":"plan","demo_screen":"showcase",
+    "demo":"demo artifact demoguard","expr_parser":"formula","jsonl":"cell line","example":"query host",
+    "manifest":"manifest","lower":"tree","contract_screen":"plan","demo_screen":"showcase frames frameguard",
     "capabilities":"caps","widget":"doc","node":"doc","stream":"doc","patch":"doc",
-    "hints":"doc","builder":"builder","preview":"doc","demo_widgets":"payload",
-    "demo_payload":"payload","lib":"batch",
+    "hints":"doc","builder":"builder","preview":"doc","demo_widgets":"payload widgetguard",
+    "demo_payload":"payload payloadguard","lib":"batch",
 }
 def program(module):
-    if module=="transport":return "\n".join(Path(s).read_text() for s in ("transport.lsrk","oracle/http_replay.lsrk","oracle/http.txt"))
+    if module in ("transport","messages","scope","hub","request","parser_messages"):
+        from http_checks import support
+        return support()+"\n"+Path("oracle/http_replay.lsrk").read_text()+"\n"+Path("oracle/http.txt").read_text()
     sources=[Path(m+".lsrk") for m in Path("order").read_text().split()]
-    sources += [Path("oracle/replay.lsrk"),Path("oracle/vectors.txt")]
+    sources += [Path("oracle/replay.lsrk"),Path("oracle/vectors.txt"),Path("oracle/angles.txt"),Path("oracle/guards.txt")]
     raw="\n".join(re.sub(r"^from .* import .*\n|^@export_abi\n","",p.read_text(),flags=re.M) for p in sources)
     return prune(raw,module)
 
@@ -21,7 +23,7 @@ def prune(raw,module):
     raw=re.sub(r"^@export_abi\n","",raw,flags=re.M)
     items=list(re.finditer(r"^(?:pub )?(?:fn|const|record|sum) (\w+)[^\n]*\n(?:\t[^\n]*\n|\n)*",raw,re.M))
     defs={m[1]:m[0] for m in items}
-    targets=[m[1] for m in items if m[0].startswith("pub fn test_")] if module is None else [name for name in defs if name.startswith("test_ss_") and name[8:].rsplit("_",1)[0] in suites[module].split()]
+    targets=[m[1] for m in items if m[1].startswith("test_")] if module is None else [name for name in defs if name.startswith("test_ss_") and name[8:].rsplit("_",1)[0] in suites[module].split()]
     assert targets
     needed=set()
     pending=targets[:]

@@ -1,0 +1,64 @@
+@export_abi
+pub fn test_ce_fields_reader() -> bool:
+	var id: FixedArray[u32,1]=fixed_new()
+	var slot: FixedArray[u64,1]=fixed_new()
+	var live: FixedArray[u64,1]=fixed_new()
+	var fields: FixedArray[u32,2]=fixed_new()
+	var dest: FixedArray[u32,2]=fixed_new()
+	id[0]=10
+	slot[0]=0x100000003
+	live[0]=0x200000003
+	if ce_fields_properties(session:true,node:10,hosts:id.as_slice(),held:slot.as_slice(),live:live.as_slice(),resolved:id.as_slice(),fallback:true)!=-1: return false
+	if ce_fields_properties(session:true,node:10,hosts:fields.as_slice().take(1),held:slot.as_slice(),live:live.as_slice(),resolved:id.as_slice(),fallback:true)!=0: return false
+	if ce_journal_lines(session:false,lines:id.as_slice(),edit dst:dest.as_mut_slice())!=0: return false
+	if ce_journal_lines(session:true,lines:id.as_slice(),edit dst:dest.as_mut_slice())!=1 or dest[0]!=10: return false
+	if ce_retained_strings(live:false,props:id.as_slice(),fields:fields.as_slice(),edit dst:dest.as_mut_slice())!=16: return false
+	if ce_retained_strings(live:true,props:id.as_slice(),fields:fields.as_slice(),edit dst:dest.as_mut_slice())!=0 or dest[1]!=10: return false
+	fields[1]=1
+	if ce_retained_strings(live:true,props:id.as_slice(),fields:fields.as_slice(),edit dst:dest.as_mut_slice())!=9: return false
+	if ce_place(has_site:true,declaration:12,first_key:5,utf8:true,edit result:dest.as_mut_slice())!=0: return false
+	if dest[0]!=12 or dest[1]!=5: return false
+	var child: FixedArray[u64,4]=fixed_new()
+	if ce_windowed_children(node:4,present:31,declaration:0xffffffff,list:8,key:b"gap/12",edit result:child.as_mut_slice())!=0: return false
+	if child[0]!=4 or child[1]!=8 or child[2]!=1 or child[3]!=13: return false
+	if ce_windowed_children(node:4,present:31,declaration:0xffffffff,list:8,key:b"row/a",edit result:child.as_mut_slice())!=0: return false
+	if child[2]!=0 or child[3]!=4: return false
+	return ce_windowed_children(node:4,present:30,declaration:0xffffffff,list:8,key:b"row/a",edit result:child.as_mut_slice())==5
+
+@export_abi
+pub fn test_ce_fields_columns() -> bool:
+	var rows: FixedArray[u64,9]=fixed_new()
+	var shown: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u8,10]=fixed_new()
+	rows[2]=0x100000002
+	rows[3]=1
+	rows[4]=2
+	rows[5]=0xffffffffffffffff
+	rows[6]=3
+	rows[7]=1
+	if ce_carried(rows:rows.as_slice(),text:b"xyz",edit shown:shown.as_mut_slice(),edit dst:dst.as_mut_slice())!=9: return false
+	if shown[7]!=4 or shown[8]!=5 or not dst.as_slice().eq_at(0,b"yz-1false"): return false
+	rows[8]=1
+	if ce_carried(rows:rows.as_slice(),text:b"xyz",edit shown:shown.as_mut_slice(),edit dst:dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(4,b"true"): return false
+	rows[6]=1
+	return ce_carried(rows:rows.as_slice(),text:b"xyz",edit shown:shown.as_mut_slice(),edit dst:dst.as_mut_slice())==-2
+
+@export_abi
+pub fn test_ce_fields_projection_capacity() -> bool:
+	var lines: FixedArray[u32,2]=fixed_new()
+	var one: FixedArray[u32,1]=fixed_new()
+	var small: FixedArray[u8,1]=fixed_new()
+	var dot: FixedArray[u8,2]=fixed_new()
+	if ce_journal_lines(session:true,lines:lines.as_slice(),edit dst:one.as_mut_slice())!=-1: return false
+	if ce_fields_debug_float(bits:5357498594607601382,edit dst:dot.as_mut_slice())!=-1: return false
+	return ce_fields_debug_float(bits:4532020583610935537,edit dst:small.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ce_fields_fallback() -> bool:
+	var dst: FixedArray[u64,1]=fixed_new()
+	if ce_fields_slot(session:false,numbered:true,host_key:7,resolved:true,found:true,reader_key:8,edit dst:dst.as_mut_slice())!=5: return false
+	if ce_fields_slot(session:true,numbered:false,host_key:7,resolved:false,found:false,reader_key:8,edit dst:dst.as_mut_slice())!=3: return false
+	if ce_fields_slot(session:true,numbered:false,host_key:7,resolved:true,found:false,reader_key:8,edit dst:dst.as_mut_slice())!=5: return false
+	if ce_fields_slot(session:true,numbered:false,host_key:7,resolved:true,found:true,reader_key:8,edit dst:dst.as_mut_slice())!=0 or dst[0]!=8: return false
+	return ce_fields_slot(session:true,numbered:true,host_key:0,resolved:true,found:true,reader_key:8,edit dst:dst.as_mut_slice())==0 and dst[0]==0

@@ -1,0 +1,255 @@
+// Block rows contain start/end, wire kind and level, depth, quote count,
+// first content, quote end, language bounds, group bounds, symbol bounds,
+// figure target and caption start. Content lines are linked by their starts.
+
+fn md_line(a: u32, w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let b=md_find(a:, b: w.read_u32_le(4*MD_END), c: 10, w:)
+	if b>a and w.read_u32_le(4*(b-1))==13: return b-1
+	return b
+
+fn md_after(b: u32, w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=b
+	if i<w.read_u32_le(4*MD_END) and w.read_u32_le(4*i)==13: i+=1
+	if i<w.read_u32_le(4*MD_END) and w.read_u32_le(4*i)==10: i+=1
+	return i
+
+fn md_quote(a: u32, b: u32, mark: bool, edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=a
+	var n: u32=0
+	while n<255:
+		let j=md_run(a: i, b:, c: 32, w:)
+		if j>=b or j-i>3 or w.read_u32_le(4*j)!=62: break
+		i=j+1
+		if i<b and w.read_u32_le(4*i)==32: i+=1
+		if mark:
+			let _=md_store(i: w.read_u32_le(4*MD_COL_H)+j, x: 1, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_COL_H)+i-1, x: 1, edit w:)
+		n+=1
+	return i
+
+fn md_hide(a: u32, b: u32, edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in a..<b:
+		let _=md_store(i: w.read_u32_le(4*MD_COL_H)+i, x: 1, edit w:)
+	return b
+
+fn md_prefix(a: u32, b: u32, p: u32, mark: bool, edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let base=md_quote(a:, b:, mark:, edit w:)
+	var q: u32=0
+	for x in a..<base:
+		if w.read_u32_le(4*x)==62: q+=1
+	let _=md_store(i: p, x: a, edit w:)
+	let _=md_store(i: p+1, x: b, edit w:)
+	let _=md_store(i: p+5, x: q, edit w:)
+	let _=md_store(i: p+7, x: base, edit w:)
+	let t=md_left(a: base, b:, w:)
+	let _=md_store(i: p+6, x: t, edit w:)
+	let _=md_store(i: p+12, x: t, edit w:)
+	let _=md_store(i: p+13, x: t, edit w:)
+	let _=md_store(i: p+2, x: 0, edit w:)
+	let _=md_store(i: p+3, x: 0, edit w:)
+	let _=md_store(i: p+4, x: 0, edit w:)
+	let h=md_run(a: base, b:, c: 35, w:)
+	if h>base and h-base<=6 and (h==b or w.read_u32_le(4*h)==32):
+		let _=md_store(i: p+2, x: 1, edit w:)
+		let _=md_store(i: p+3, x: h-base, edit w:)
+		let _=md_store(i: p+6, x: md_run(a: h, b:, c: 32, w:), edit w:)
+		return base
+	var j=base
+	var cols: u32=0
+	while j<b and (w.read_u32_le(4*j)==9 or w.read_u32_le(4*j)==32):
+		cols+=1+md_bit(x: w.read_u32_le(4*j)==9)
+		j+=1
+	if j>=b: return base
+	var k=j+1
+	var kind: u32=2
+	if not md_has(c: w.read_u32_le(4*j), pat: b"-*+"):
+		k=j
+		while k<b and md_digit(c: w.read_u32_le(4*k)) and k-j<9: k+=1
+		if k==j or k==b or (w.read_u32_le(4*k)!=46 and w.read_u32_le(4*k)!=41): return base
+		k+=1
+		kind=3
+	if k<b and w.read_u32_le(4*k)!=32: return base
+	var c=md_min(a: k+1, b:)
+	let _=md_store(i: p+12, x: j, edit w:)
+	let _=md_store(i: p+13, x: k, edit w:)
+	if kind==2 and c+3<=b and w.read_u32_le(4*c)==91 and md_has(c: w.read_u32_le(4*(c+1)), pat: b" xX") and w.read_u32_le(4*(c+2))==93 and (c+3==b or w.read_u32_le(4*(c+3))==32):
+		kind=4
+		let _=md_store(i: p+3, x: md_bit(x: w.read_u32_le(4*(c+1))!=32), edit w:)
+		c=md_min(a: c+4, b:)
+	let _=md_store(i: p+2, x: kind, edit w:)
+	let _=md_store(i: p+4, x: md_min(a: cols/2, b: 255), edit w:)
+	let _=md_store(i: p+6, x: c, edit w:)
+	return base
+
+fn md_rule(a: u32, b: u32, w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a>=b or not md_has(c: w.read_u32_le(4*a), pat: b"-*_"): return false
+	var n: u32=0
+	for i in a..<b:
+		if w.read_u32_le(4*i)==w.read_u32_le(4*a): n+=1
+		else if w.read_u32_le(4*i)!=32: return false
+	return n>=3
+
+fn md_alignment(a: u32, b: u32, w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let t=md_left(a:, b:, w:)
+	let e=md_right(a: t, b:, w:)
+	if md_find(a: t, b: e, c: 45, w:)==e or md_find(a: t, b: e, c: 124, w:)==e: return false
+	for i in t..<e:
+		if not md_has(c: w.read_u32_le(4*i), pat: b"|-: "): return false
+	return true
+
+fn md_fence(a: u32, b: u32, w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let t=md_run(a:, b:, c: 32, w:)
+	if t>=b or t-a>3 or (w.read_u32_le(4*t)!=96 and w.read_u32_le(4*t)!=126): return 0
+	let j=md_run(a: t, b:, c: w.read_u32_le(4*t), w:)
+	if j-t<3 or (w.read_u32_le(4*t)==96 and md_find(a: j, b:, c: 96, w:)<b): return 0
+	return j
+
+fn md_block(a: u32, b: u32, k: u32, edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let p=w.read_u32_le(4*MD_BLOCK)+w.read_u32_le(4*MD_NB)*MD_BS
+	let _=md_store(i: MD_NB, x: w.read_u32_le(4*MD_NB)+(1), edit w:)
+	let _=md_store(i: p, x: a, edit w:)
+	let _=md_store(i: p+1, x: b, edit w:)
+	let _=md_store(i: p+2, x: k, edit w:)
+	let _=md_store(i: p+6, x: b, edit w:)
+	let _=md_store(i: p+10, x: a, edit w:)
+	let _=md_store(i: p+11, x: b, edit w:)
+	return p
+
+fn md_fenced(a: u32, b: u32, j: u32, edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let ch=w.read_u32_le(4*(j-1))
+	let len=j-md_run(a:, b:, c: 32, w:)
+	let start=md_after(b:, w:)
+	var i=start
+	var e=b
+	var close: u32=0
+	var last=b
+	while i<w.read_u32_le(4*MD_END):
+		e=md_line(a: i, w:)
+		let r=md_fence(a: i, b: e, w:)
+		if r!=0 and w.read_u32_le(4*(r-1))==ch and r-md_run(a: i, b: e, c: 32, w:)>=len and md_left(a: r, b: e, w:)==e:
+			close=i
+			break
+		last=e
+		i=md_after(b: e, w:)
+	let p=md_block(a:, b:, k: 6, edit w:)
+	let info=md_left(a: j, b:, w:)
+	let _=md_store(i: p+8, x: info, edit w:)
+	let _=md_store(i: p+9, x: md_right(a: info, b:, w:), edit w:)
+	let _=md_store(i: p+11, x: e, edit w:)
+	let _=md_hide(a:, b:, edit w:)
+	if start<i:
+		let q=md_block(a: start, b: last, k: 7, edit w:)
+		let _=md_store(i: q+8, x: info, edit w:)
+		let _=md_store(i: q+9, x: w.read_u32_le(4*(p+9)), edit w:)
+		let _=md_store(i: q+10, x: a, edit w:)
+		let _=md_store(i: q+11, x: e, edit w:)
+	if close!=0:
+		let q=md_block(a: close, b: e, k: 6, edit w:)
+		let _=md_store(i: q+10, x: a, edit w:)
+		let _=md_hide(a: close, b: e, edit w:)
+	return md_after(b: e, w:)
+
+fn md_replace(a: u32, b: u32, k: u32, edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let _=md_store(i: w.read_u32_le(4*MD_COL_R)+a, x: k, edit w:)
+	let _=md_store(i: w.read_u32_le(4*MD_COL_REND)+a, x: b, edit w:)
+	return b
+
+fn md_blocks(edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var a=MD_TEXT
+	var pending: u32=0
+	var tail: u32=0
+	while a<w.read_u32_le(4*MD_END):
+		let b=md_line(a:, w:)
+		let p=w.read_u32_le(4*MD_BLOCK)+w.read_u32_le(4*MD_NB)*MD_BS
+		let base=md_prefix(a:, b:, p:, mark: true, edit w:)
+		let t=md_left(a: base, b:, w:)
+		let nxt=md_after(b:, w:)
+		if t==b:
+			for j in a..<b:
+				let _=md_store(i: w.read_u32_le(4*MD_COL_H)+j, x: 0, edit w:)
+			pending=0
+			a=nxt
+			continue
+		let q=w.read_u32_le(4*(p+5))
+		let f=md_fence(a: base, b:, w:)
+		if q==0 and f!=0:
+			for j in 0..<MD_BS:
+				let _=md_store(i: p+j, x: 0, edit w:)
+			a=md_fenced(a:, b:, j: f, edit w:)
+			pending=0
+			continue
+		let _=md_store(i: p+10, x: a, edit w:)
+		let _=md_store(i: p+11, x: b, edit w:)
+		var k=w.read_u32_le(4*(p+2))
+		var c=w.read_u32_le(4*(p+6))
+		var end=b
+		let m=w.read_u32_le(4*(p+12))
+		let y=w.read_u32_le(4*(p+13))
+		let z=md_find(a: base, b:, c: 93, w:)
+		if k==1:
+			let _=md_hide(a: base, b: c, edit w:)
+		else if md_rule(a: t, b: md_right(a: t, b:, w:), w:):
+			k=5
+			c=b
+			let _=md_store(i: p+4, x: 0, edit w:)
+			let _=md_replace(a: base, b:, k: 4, edit w:)
+		else if md_starts(a: base, b:, pat: b"[^", w:) and z>base+2 and z+1<b and w.read_u32_le(4*(z+1))==58 and md_word(a: base+2, b: z, w:)==z:
+			k=8
+			c=md_run(a: z+2, b:, c: 32, w:)
+			let _=md_replace(a: base, b: c, k: 6, edit w:)
+			let _=md_store(i: p+13, x: z, edit w:)
+		else if k==2:
+			let _=md_replace(a: m, b: y, k: 1, edit w:)
+		else if k==3:
+			for j in m..<y:
+				let _=md_store(i: w.read_u32_le(4*MD_COL_F)+j, x: MD_MARKER, edit w:)
+		else if k==4:
+			let _=md_hide(a: m, b: y+1, edit w:)
+			let _=md_replace(a: y+1, b: y+4, k: 2+w.read_u32_le(4*(p+3)), edit w:)
+		else if q==0 and md_find(a: base, b:, c: 124, w:)<b and nxt<w.read_u32_le(4*MD_END) and md_alignment(a: nxt, b: md_line(a: nxt, w:), w:):
+			k=9
+			c=a
+			end=md_line(a: nxt, w:)
+			var j=md_after(b: end, w:)
+			while j<w.read_u32_le(4*MD_END):
+				let l=md_line(a: j, w:)
+				if md_find(a: j, b: l, c: 124, w:)==l: break
+				end=l
+				j=md_after(b: l, w:)
+		else if pending!=0 and (q==0 or q==w.read_u32_le(4*(pending+5))):
+			let _=md_store(i: pending+1, x: b, edit w:)
+			let _=md_store(i: pending+11, x: b, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_COL_NEXT)+tail, x: t, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_COL_STOP)+t, x: b, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_COL_CONTENT)+t, x: 1, edit w:)
+			tail=t
+			a=nxt
+			continue
+		else:
+			c=base
+		let _=md_store(i: p+1, x: end, edit w:)
+		let _=md_store(i: p+2, x: k, edit w:)
+		let _=md_store(i: p+6, x: c, edit w:)
+		let _=md_store(i: p+11, x: end, edit w:)
+		if k==9:
+			let _=md_store(i: p+4, x: 0, edit w:)
+		let _=md_store(i: w.read_u32_le(4*MD_COL_STOP)+c, x: b, edit w:)
+		let _=md_store(i: w.read_u32_le(4*MD_COL_CONTENT)+c, x: 1, edit w:)
+		let _=md_store(i: MD_NB, x: w.read_u32_le(4*MD_NB)+(1), edit w:)
+		pending=0
+		if k==0 or k==8 or (k>=2 and k<=4): pending=p
+		tail=c
+		a=md_after(b: end, w:)
+	return w.read_u32_le(4*MD_NB)

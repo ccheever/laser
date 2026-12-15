@@ -6,15 +6,18 @@ vendor/game/collide/wide.lsrk
 vendor/game/collide/near.lsrk
 vendor/game/collide/pair.lsrk
 vendor/game/collide/placed.lsrk
+vendor/base/libm/integral.lsrk base_m_integral base_floor base_ceil
 query.lsrk
 text.lsrk
 picture.lsrk
 kept.lsrk
 vendor/game/data/types.lsrk
-vendor/game/data/text.lsrk gd_hex16 gd_utf8
+vendor/game/data/text.lsrk GD_NONE gd_copy gd_hex16 gd_utf8
 vendor/game/data/digest.lsrk
 vendor/game/asset/lib.lsrk ga_put ga_wide ga_copy ga_hash
 vendor/game/asset/record.lsrk ga_palette ga_put_rect ga_body ga_write_rects ga_write_picture
 vendor/game/asset/catalogue.lsrk ga_write_catalogue
 examples.lsrk
 payload.lsrk
+scopes.lsrk
+save.lsrk

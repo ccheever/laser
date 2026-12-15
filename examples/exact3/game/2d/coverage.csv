@@ -1,70 +1,70 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/2d/examples/lantern_sparks_wasm.rs,24,example,untouched,0,,Rust host
-game/2d/examples/layered_wasm.rs,26,example,untouched,0,,Rust host
-game/2d/examples/particles_wasm.rs,26,example,untouched,0,,Rust host
-game/2d/examples/picture_wait_wasm.rs,86,example,untouched,0,,Rust host
-game/2d/examples/text_layout_hash.rs,3,example,untouched,0,,Rust host
-game/2d/examples/text_layout_hash_wasm.rs,4,example,untouched,0,,Rust host
-game/2d/src/atlas.rs,254,src,partial,3,atlas.lsrk,Admission flat pixels and UV. Rust sprite constructors and backing Vec
+game/2d/examples/lantern_sparks_wasm.rs,24,example,partial,2,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
+game/2d/examples/layered_wasm.rs,26,example,partial,2,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
+game/2d/examples/particles_wasm.rs,26,example,partial,2,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
+game/2d/examples/picture_wait_wasm.rs,86,example,untouched,0,,"Host Game, Sim, Shelf and Renderer. Original example drives K late updates in the native harness"
+game/2d/examples/text_layout_hash.rs,3,example,complete,2,examples.lsrk,Digest and exact line or scalar. Console and ABI belong to host
+game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,2,examples.lsrk,Digest and exact line or scalar. Console and ABI belong to host
+game/2d/src/atlas.rs,254,src,complete,2,atlas.lsrk,"K tagged Sprite builders and edits, atlas admission, grid, flat bytes and lookup. Rust lends pixels and projects types"
 game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
-game/2d/src/font.rs,268,src,partial,3,font.lsrk,K raster format and glyph logic. Host supplies Vec storage
-game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,Anchor validation and key. Rust owns clips and producer
+game/2d/src/font.rs,268,src,complete,3,font.lsrk,"K raster sizes and bytes, baked rows, glyphs, metrics and right-relative columns. Host supplies output windows"
+game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,"Clips, layout, validation, anchor and key. Rust owns renderer ids and records"
 game/2d/src/kinds.rs,14,src,complete,3,kinds.lsrk,Directory
-game/2d/src/late.rs,157,src,partial,3,late.lsrk,Arrival payload rewrite. Rust owns wait maps and renderer calls
+game/2d/src/late.rs,157,src,partial,3,late.lsrk,"Wait, cancel and payload rewrite on real arrival. Ordered K lookup and drain plan pending replay. Host retains renderer tokens"
 game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,Allocation sizing and array placement and sample. Rust owns shelf and texture storage
 game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,Fault and cutout policy. Rust owns producer installation and passes
 game/2d/src/numbers.rs,156,src,partial,3,numbers.lsrk,Digit metrics and placement. Rust owns Number and record lifetime
 game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,Display clock. Rust owns particle evaluation and projection
-game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,Whole owner credit and generation identity. Rust owns history and scope rows
+game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"Install, generation, admission, payload, deadline and writes. Rust retains scope and history"
 game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,Pending frame cursor and bytes. Rust owns shelf and glyph pictures
-game/2d/src/pixel.rs,180,src,partial,3,pixel.lsrk,Parallax checks and lookup. Rust owns storage and view registration
+game/2d/src/pixel.rs,180,src,partial,3,pixel.lsrk,"Camera bytes, parallax lookup and refusal. Rust owns table storage, view and projection"
 game/2d/src/refusal.rs,77,src,partial,3,refusal.lsrk,Delivery codes and typed arguments. Rust retains formatting and raising
-game/2d/src/report.rs,251,src,partial,3,report.lsrk,Architecture digest. Rust report and projection
-game/2d/src/shader.rs,428,src,partial,3,shader.lsrk,Source and patch engine. Host owns callback order and storage
+game/2d/src/report.rs,251,src,partial,3,report.lsrk,"Decode, local bounds and tint in the suite. Digest at rung 2. Rust projects and publishes"
+game/2d/src/shader.rs,428,src,complete,3,shader.lsrk,"K Parts flags, WGSL, sizing, assembly requests and completion in producer order. Host lends strings and invokes callbacks"
 game/2d/src/shapes.rs,280,src,partial,3,shapes.lsrk,Geometry and validation. Rust registers and synchronizes
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
-game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,Order faults and glyph reuse and digest. Rust owns cache storage and record updates
-game/2d/src/text.rs,768,src,partial,3,text.lsrk,UTF-8 layout and glyph lookup. Rust table preparation and retained parts
-game/2d/tests/common/mod.rs,198,test,untouched,0,,Rust oracle
-game/2d/tests/fields/mod.rs,349,test,untouched,0,,Rust oracle
-game/2d/tests/final_fixes.rs,326,test,untouched,0,,Rust oracle
-game/2d/tests/fixes.rs,423,test,untouched,0,,Rust oracle
-game/2d/tests/glyph_text.rs,111,test,untouched,0,,Rust oracle
-game/2d/tests/gpu.rs,927,test,untouched,0,,Rust oracle
-game/2d/tests/inventory.rs,217,test,untouched,0,,Rust oracle
-game/2d/tests/lantern_counters.rs,123,test,untouched,0,,Rust oracle
-game/2d/tests/lantern_frames/mod.rs,136,test,untouched,0,,Rust oracle
-game/2d/tests/lantern_sparks.rs,127,test,untouched,0,,Rust oracle
-game/2d/tests/layered/mod.rs,236,test,untouched,0,,Rust oracle
-game/2d/tests/layers.rs,488,test,untouched,0,,Rust oracle
-game/2d/tests/metrics.rs,66,test,untouched,0,,Rust oracle
-game/2d/tests/particle_admission.rs,196,test,untouched,0,,Rust oracle
-game/2d/tests/particle_arrival.rs,49,test,untouched,0,,Rust oracle
-game/2d/tests/particle_arrival/mod.rs,211,test,untouched,0,,Rust oracle
-game/2d/tests/particle_arrival/wasm.rs,25,test,untouched,0,,Rust oracle
-game/2d/tests/particle_content.rs,35,test,untouched,0,,Rust oracle
-game/2d/tests/particle_density/mod.rs,189,test,untouched,0,,Rust oracle
-game/2d/tests/particle_frames/mod.rs,187,test,untouched,0,,Rust oracle
-game/2d/tests/particle_history.rs,309,test,untouched,0,,Rust oracle
-game/2d/tests/particle_laws.rs,428,test,untouched,0,,Rust oracle
-game/2d/tests/particle_measure/mod.rs,132,test,untouched,0,,Rust oracle
-game/2d/tests/particle_notifications.rs,126,test,untouched,0,,Rust oracle
-game/2d/tests/particle_order.rs,161,test,untouched,0,,Rust oracle
-game/2d/tests/particle_quad/mod.rs,69,test,untouched,0,,Rust oracle
-game/2d/tests/particle_readback.rs,593,test,untouched,0,,Rust oracle
-game/2d/tests/particle_regions/mod.rs,129,test,untouched,0,,Rust oracle
-game/2d/tests/particle_report.rs,293,test,untouched,0,,Rust oracle
-game/2d/tests/particle_restore.rs,419,test,untouched,0,,Rust oracle
-game/2d/tests/particle_surface/mod.rs,83,test,untouched,0,,Rust oracle
-game/2d/tests/particle_timing.rs,50,test,untouched,0,,Rust oracle
-game/2d/tests/particles.rs,158,test,untouched,0,,Rust oracle
-game/2d/tests/pixel_art.rs,554,test,untouched,0,,Rust oracle
-game/2d/tests/pixel_fixes.rs,370,test,untouched,0,,Rust oracle
-game/2d/tests/pose_notifications.rs,240,test,untouched,0,,Rust oracle
-game/2d/tests/review.rs,357,test,untouched,0,,Rust oracle
-game/2d/tests/screen_hud.rs,1139,test,untouched,0,,Rust oracle
-game/2d/tests/sprites.rs,1065,test,untouched,0,,Rust oracle
-game/2d/tests/text.rs,639,test,untouched,0,,Rust oracle
-game/2d/tests/unit/particle_pending.rs,72,test,replayed,3,pictures.lsrk,Both visitor scenarios. Retained frame seed refused
+game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,"Order, reuse and digest. K ordered-slot search pending replay. Rust retains renderer handles and record publication"
+game/2d/src/text.rs,768,src,partial,3,text.lsrk,"Inline bytes, set validation, sort, atlas, layout. Host owns Vec and retained parts"
+game/2d/tests/common/mod.rs,198,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/fields/mod.rs,349,test,replayed,3,shapes.lsrk,All 3 cases through g2_geometry in mixed integration. See oracle/visits.tsv
+game/2d/tests/final_fixes.rs,326,test,replayed,3,encode.lsrk,All 6 cases through g2_encode_payload in mixed integration. See oracle/visits.tsv
+game/2d/tests/fixes.rs,423,test,untouched,0,,Mixed integration. No per-case claim for every fix
+game/2d/tests/glyph_text.rs,111,test,untouched,0,,Rust still emits glyph-picture declarations
+game/2d/tests/gpu.rs,927,test,replayed,3,encode.lsrk shader.lsrk,All 10 cases through g2_encode_payload in mixed integration. See oracle/visits.tsv
+game/2d/tests/inventory.rs,217,test,replayed,3,numbers.lsrk font.lsrk report.lsrk,All 1 cases through g2_digit in mixed integration. See oracle/visits.tsv
+game/2d/tests/lantern_counters.rs,123,test,replayed,3,numbers.lsrk text.lsrk,All 3 cases through g2_digit in mixed integration. See oracle/visits.tsv
+game/2d/tests/lantern_frames/mod.rs,136,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/lantern_sparks.rs,127,test,replayed,3,particles.lsrk,All 6 cases through g2_particle_bytes in mixed integration. See oracle/visits.tsv
+game/2d/tests/layered/mod.rs,236,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/layers.rs,488,test,replayed,3,layers.lsrk,All 10 cases through g2_layer_bytes in mixed integration. See oracle/visits.tsv
+game/2d/tests/metrics.rs,66,test,replayed,3,numbers.lsrk text.lsrk,All 2 cases through g2_digit in mixed integration. See oracle/visits.tsv
+game/2d/tests/particle_admission.rs,196,test,replayed,3,particles.lsrk,All 4 cases through g2_admit in mixed integration. See oracle/visits.tsv
+game/2d/tests/particle_arrival.rs,49,test,replayed,3,particles.lsrk pictures.lsrk,All 5 cases through g2_particle_bytes in mixed integration. See oracle/visits.tsv
+game/2d/tests/particle_arrival/mod.rs,211,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/particle_arrival/wasm.rs,25,test,untouched,0,,Web device packet and host pointer
+game/2d/tests/particle_content.rs,35,test,untouched,0,,Placed size test has no K input
+game/2d/tests/particle_density/mod.rs,189,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/particle_frames/mod.rs,187,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/particle_history.rs,309,test,replayed,3,particles.lsrk,All 7 cases through g2_particle_bytes in mixed integration. See oracle/visits.tsv
+game/2d/tests/particle_laws.rs,428,test,replayed,3,particles.lsrk,All 13 cases through g2_particle_bytes in mixed integration. See oracle/visits.tsv
+game/2d/tests/particle_measure/mod.rs,132,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/particle_notifications.rs,126,test,replayed,3,sync.lsrk,All 5 cases through g2_sync_order in mixed integration. See oracle/visits.tsv
+game/2d/tests/particle_order.rs,161,test,replayed,3,particles.lsrk,All 2 cases through g2_particle_update in mixed integration. See oracle/visits.tsv
+game/2d/tests/particle_quad/mod.rs,69,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/particle_readback.rs,593,test,untouched,0,,Some seeded shader cases reach only setup and shader assembly
+game/2d/tests/particle_regions/mod.rs,129,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/particle_report.rs,293,test,replayed,3,sync.lsrk particle_report.lsrk,All 7 cases through g2_sync_order in mixed integration. See oracle/visits.tsv
+game/2d/tests/particle_restore.rs,419,test,replayed,3,particles.lsrk,All 6 cases through g2_particle_deadline in mixed integration. See oracle/visits.tsv
+game/2d/tests/particle_surface/mod.rs,83,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
+game/2d/tests/particle_timing.rs,50,test,replayed,3,particles.lsrk,All 1 cases through g2_particle_bytes in mixed integration. See oracle/visits.tsv
+game/2d/tests/particles.rs,158,test,untouched,0,,Includes invalid FX definitions rejected in Rust
+game/2d/tests/pixel_art.rs,554,test,replayed,3,pixel.lsrk,All 14 cases through g2_parallax in mixed integration. See oracle/visits.tsv
+game/2d/tests/pixel_fixes.rs,370,test,replayed,3,encode.lsrk pixel.lsrk,All 16 cases through g2_encode_payload in mixed integration. See oracle/visits.tsv
+game/2d/tests/pose_notifications.rs,240,test,replayed,3,sort.lsrk,All 5 cases through g2_rekey_y in mixed integration. See oracle/visits.tsv
+game/2d/tests/review.rs,357,test,untouched,0,,Mixed integration. No per-case claim for every review case
+game/2d/tests/screen_hud.rs,1139,test,untouched,0,,Records clip lifecycle exercises render-core directly
+game/2d/tests/sprites.rs,1065,test,untouched,0,,Arc track diagnostic has no K input
+game/2d/tests/text.rs,639,test,replayed,3,text.lsrk font.lsrk,"All 13 cases reach inline validation, set validation, layout or built-in lookup. See oracle/visits.tsv"
+game/2d/tests/unit/particle_pending.rs,72,test,replayed,3,pictures.lsrk,All 2 cases through g2_pending_step in mixed integration. See oracle/visits.tsv
 game/2d/tests/unit/refusal.rs,85,test,replayed,3,refusal.lsrk,Delivery build with both settings of exact_2d_seed_refusal
-game/2d/tests/uploads.rs,500,test,untouched,0,,Rust oracle
+game/2d/tests/uploads.rs,500,test,replayed,3,layers.lsrk,All 11 cases through g2_layer_bytes in mixed integration. See oracle/visits.tsv

@@ -1,6 +1,6 @@
 # Core engine windows
 
-This group implements the app module. The following interface is the target.
+This group implements the app module. The tables map app.rs to the joined K build.
 [Coverage](coverage.csv) records the verified subset. Use the environment
 in PORTING.md and run `./check.sh` here. Use `./check.sh bench` for the
 paired workload. Keep the original Exact3 source tree read-only.
@@ -11,6 +11,9 @@ paired workload. Keep the original Exact3 source tree read-only.
 | WindowWaker | CeWindowWaker | host callback lease, K closed flag |
 | ExactApp | CeExactApp | instance registry, scheme and fence |
 | NavSnapshot and its four fields | CeNavSnapshot with schema_version, plan_route_digest, auth_epoch, router | decoded snapshot |
+
+| Rust owner | Methods | K entry points | Group |
+| --- | --- | --- | --- |
 | `WindowWaker` | `new`, `close`, `is_closed`, `wake` | `ce_window_waker_new`, `ce_window_waker_close`, `ce_window_waker_is_closed`, `ce_window_waker_wake` | windows |
 | `ExactApp` | `new`, `app_scheme`, `set_app_scheme`, `plan` | `ce_exact_app_new`, `ce_exact_app_app_scheme`, `ce_exact_app_set_app_scheme`, `ce_exact_app_plan` | windows |
 | `ExactApp` | `auth_epoch`, `fence_snapshot`, `register_window`, `update_window_target` | `ce_exact_app_auth_epoch`, `ce_exact_app_fence_snapshot`, `ce_exact_app_register_window`, `ce_exact_app_update_window_target` | windows |
@@ -21,8 +24,8 @@ paired workload. Keep the original Exact3 source tree read-only.
 | `CoreEngine` | `set_webpage_origin`, `set_window_name`, `attach_app`, `take_window_intents` | `ce_set_webpage_origin`, `ce_set_window_name`, `ce_attach_app`, `ce_take_window_intents` | windows |
 | `CoreEngine` | `pop_window_intent`, `target_content_identifier`, `sync_auth_fence`, `seen_auth_epoch` | `ce_pop_window_intent`, `ce_target_content_identifier`, `ce_sync_auth_fence`, `ce_seen_auth_epoch` | windows |
 | `CoreEngine` | `export_nav_snapshot`, `restore_nav_snapshot` | `ce_export_nav_snapshot`, `ce_restore_nav_snapshot` | windows |
-| CoreEngine::sync_window_target | ce_sync_window_target | attached registration |
-| CoreEngine::broadcast_auth_fence_if_attached | ce_broadcast_auth_fence_if_attached | app issues, origin records epoch |
+| CoreEngine | sync_window_target | ce_sync_window_target | windows |
+| CoreEngine | broadcast_auth_fence_if_attached | ce_broadcast_auth_fence_if_attached | windows |
 
 The app holds a plan lease. The registry owns session order and optional
 targets. Registration replaces and closes the old callback before unlocking.
@@ -36,6 +39,106 @@ intent order, the seen epoch and restore admission. A failed decode discards
 scratch. Callers lend storage, publish only successful results and keep
 the previous state on ordinary capacity refusal.
 
-Time a batch of identical live and closed WindowWaker probes on both
-optimized implementations. Report raw pairs and memory without a speed gate.
-The initial Rust probe has 44 lines. Generated bindings are build output.
+## Calling the group
+
+The production join in [build.py](oracle/build.py) places the two base
+004 prerequisites before the shared declarations and the seven local
+modules. The private registry stores a live count followed by sorted
+triples of session ID, target span and one-based callback slot. The
+target span puts length above the one-based offset. An empty target
+uses span 1 even if the pool is full. Span 0 means no target. Host code can lend
+zeroed initial storage or call ce_windows_reserve after a capacity
+refusal. Keep rows and the byte pool private to one app and exclusively
+borrow both when editing. A replacement returns the slot whose prior
+lease must be closed before unlock. The closure flags are atomic host
+samples indexed by slot minus one. Retain the returned slots before
+unlocking. Scheme stores and epoch stores use release ordering.
+
+Snapshot words are ordered like the wire fields. A string word carries
+length above a zero-based offset into a separate UTF-8 slice. For decode
+the original wire buffer is that slice. Keep it alive through transfer.
+A successful high word of zero publishes the low word count of bytes
+(encode) or fields (decode). Status 1 asks for more space, 2 indicates
+an invalid descriptor and 3 through 6 denote a magic, truncation, text
+or suffix failure. The plan digest borrows trusted typed plan rows with
+the four table lengths first. K owns the order, separators and hashing.
+Use u32-addressable buffers and validated plan handles. Never pass raw
+wire bytes as private descriptor storage. Discard unpublished scratch
+on error or trap. The adapter materializes typed Rust values at the
+boundary. Its JSON conversions serve the exact-route request ABI.
+
+## Host protocol
+
+[effects.lsrk](effects.lsrk) owns the schedule behind the public API.
+Call ce_windows_begin with a private 15-word frame, nonzero invocation
+epoch, job and argument. Each nonzero result except 255 requests one
+operation. Zero ends the job. Code 255 rejects an invalid start or a
+stale reply. Only the owner may modify the frame. Words 0 through 5
+follow CeRequest in types.lsrk. Return the same serial, epoch, operation
+and handle to ce_windows_complete with the completion status and two
+operation-specific data words. A mismatched reply leaves the request
+outstanding. The answer and first failure are in words 8 and 12.
+A synchronous nested call gets a new epoch and separate frame.
+
+A registration request may issue one growth request and retry before
+exchanging a lease. K closes the replaced lease before requesting unlock.
+Publishing the fence precedes unlocking and collecting sibling slots.
+The host retains those slots while locked. K orders unlock, closed-flag
+sample, optional invocation and release separately for each retained
+lease. Cancellation releases outstanding resources and keeps the first
+failure. Host unwinding also drops guards and retained references.
+
+K consumes session observations in order for modal commit, attachment,
+queue invalidation, intent transfer and restore. A failed stage issues no
+later requests. Single-effect methods use their K policy result directly.
+The adapter's operation constants and NAV_SNAPSHOT_SCHEMA come from K.
+The Rust interface still uses Rust values and platform synchronization.
+This is completion of app.rs within its owner boundary. The shared
+engine and the dependent crates are outside that claim.
+
+## Evidence and limitations
+
+Run with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+K_PIN, LASER_PIN, EXACT3_PIN and RUST_TREE set as in the port
+environment. With only the shared environment loaded the driver uses
+EXACT3_BASE as the reference and creates private Cargo and Laser caches
+when needed. The script reads the inputs
+from RUST_TREE and writes the overlay only in scratch. CE_STOCK_TARGET
+optionally separates the stock Cargo cache. CE_WINDOWS_TMP can
+select a private build directory under CARGO_TARGET_DIR. The default check records
+a failed full-crate gate in evidence.json and exits nonzero if the stock
+contract fixture failure recurs. An independent oracle run also
+reproduces the stock failure when Lake is unavailable. Every failed
+gate exits nonzero. The shared engine build uses [join.list](join.list)
+and reuses the lead's copy of the text primitives.
+
+The Rust oracle has 358 lines across wake.rs, reference.rs and fixtures.rs.
+It also reads the original host helper and app literals from the assigned
+test file. The Rust adapter has 935 lines across five files including
+76 lines of field conversion shared with the oracle. Generated bindings
+are build output. No scaffolding counts as ported lines.
+
+Rust executes the requested synchronization and callback operations,
+retains Arc resources, lends physical storage, converts typed records and
+invokes the requested engine dependencies. Session, link, guard, layout, input, publication and
+commit owners outside this group stay in the reference engine. A separate
+vendored K exact-route archive supplies restored-router validation and
+active split projection. The Linux integration exercises the default
+engine configuration. The AppKit name path and native back-guard flags
+have portable decision tests only.
+
+Floating point results compare by NaN class and otherwise by exact bits,
+including signed zero. The default command samples up to 40 mutations
+per implementation file. Run
+`./oracle/mutate.sh wake registry digest snapshot bounds window effects`
+to repeat just that sample. The per-file TSVs in scratch distinguish
+build rejections from successful commands only by their exit codes.
+The independent 30 directed changes in [faults.py](oracle/faults.py)
+must each fail a value test. See [mutation-survivors.tsv](mutation-survivors.tsv)
+for the two equivalent changes and [oracle/mutations.tsv](oracle/mutations.tsv)
+for every sampled site. The trace omits elapsed time.
+
+Run `./check.sh bench` to alternate optimized Rust and K on 500,000
+acquire loads of live and closed wakers per sample. Each arm must observe
+250,000 closed samples. It prints paired nanoseconds and peak resident
+memory for the shared process.

@@ -1,8 +1,10 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify port.lsrk --lean --json",
       "exit": 0
@@ -69,7 +71,9 @@
         "test_hf_validate19",
         "test_hf_validate20",
         "test_hf_validate21",
-        "test_hf_read_guards"
+        "test_hf_read_guards",
+        "test_hf_narrow_grid",
+        "test_hf_refusal_order"
       ]
     },
     {
@@ -113,7 +117,9 @@
         "test_hf_mesh0",
         "test_hf_mesh1",
         "test_hf_big",
-        "test_hf_read_guards"
+        "test_hf_read_guards",
+        "test_hf_narrow_grid",
+        "test_hf_refusal_order"
       ]
     },
     {
@@ -121,7 +127,8 @@
       "exit": 1,
       "detected_by": [
         "test_hf_validate0",
-        "test_hf_validate1"
+        "test_hf_validate1",
+        "test_hf_refusal_order"
       ]
     },
     {
@@ -129,7 +136,8 @@
       "exit": 1,
       "detected_by": [
         "test_hf_validate2",
-        "test_hf_validate3"
+        "test_hf_validate3",
+        "test_hf_refusal_order"
       ]
     },
     {
@@ -137,7 +145,8 @@
       "exit": 1,
       "detected_by": [
         "test_hf_validate4",
-        "test_hf_validate5"
+        "test_hf_validate5",
+        "test_hf_refusal_order"
       ]
     },
     {
@@ -145,7 +154,9 @@
       "exit": 1,
       "detected_by": [
         "test_hf_validate8",
-        "test_hf_validate9"
+        "test_hf_validate9",
+        "test_hf_refusal_order",
+        "test_hf_next_float"
       ]
     },
     {
@@ -153,7 +164,9 @@
       "exit": 1,
       "detected_by": [
         "test_hf_validate10",
-        "test_hf_validate11"
+        "test_hf_validate11",
+        "test_hf_refusal_order",
+        "test_hf_next_float"
       ]
     },
     {
@@ -176,7 +189,8 @@
       "exit": 1,
       "detected_by": [
         "test_hf_mesh0",
-        "test_hf_mesh1"
+        "test_hf_mesh1",
+        "test_hf_narrow_grid"
       ]
     },
     {
@@ -325,7 +339,8 @@
         "test_hf_validate19",
         "test_hf_validate20",
         "test_hf_validate21",
-        "test_hf_read_guards"
+        "test_hf_read_guards",
+        "test_hf_refusal_order"
       ]
     },
     {
@@ -333,7 +348,9 @@
       "exit": 1,
       "detected_by": [
         "test_hf_validate10",
-        "test_hf_validate11"
+        "test_hf_validate11",
+        "test_hf_refusal_order",
+        "test_hf_next_float"
       ]
     },
     {
@@ -354,8 +371,8 @@
         "seeded_wrong_ray_position_and_smaller_sphere_are_refused_by_the_reference",
         "the_fourth_lantern_falls_across_the_save_and_settles_on_the_slope",
         "rays_and_spheres_agree_with_all_triangles_before_a_step_after_a_step_and_after_load",
-        "seeded_reload_losing_the_lantern_velocity_fails_the_three_histories - should panic",
         "continuous_reloaded_and_fresh_games_pin_the_same_world_and_save",
+        "seeded_reload_losing_the_lantern_velocity_fails_the_three_histories - should panic",
         "the_sixty_tick_survey_resumes_at_its_midpoint_pin",
         "seeded_wrong_endpoint_fails_the_final_scenario_line",
         "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
@@ -377,8 +394,8 @@
         "rays_and_spheres_agree_with_all_triangles_before_a_step_after_a_step_and_after_load",
         "seeded_reload_losing_the_lantern_velocity_fails_the_three_histories - should panic",
         "continuous_reloaded_and_fresh_games_pin_the_same_world_and_save",
-        "the_sixty_tick_survey_resumes_at_its_midpoint_pin",
         "seeded_wrong_endpoint_fails_the_final_scenario_line",
+        "the_sixty_tick_survey_resumes_at_its_midpoint_pin",
         "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
         "tests::the_largest_admitted_grid_seals_and_one_extra_cell_is_refused"
       ],
@@ -386,13 +403,17 @@
       "failed": 0
     }
   ],
-  "k_sha256": "b95be4bcf348bf41cc58fe1cadde6ee6fc41d7b66ac9102f4bd0c405a21ef59f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "k_sha256": "d6e6a2f5f6f801d6be4da6e8504dd43774afbb49b271b8aa595d8f5cdad1cbf3",
   "lean": {
     "approved": 57,
     "residual": 60
   },
-  "vectors_sha256": "dfe50042c500e6a2e91c20f83a98c66cdca65773a7063236dfad1ae9c61ae5bc",
-  "three_arm_tests": 37,
+  "vectors_sha256": "95d4f21fd415537a292c9e459a6300599a579d5631d7e03a348b6e158d8db0d4",
+  "three_arm_tests": 40,
   "refused_mutations": 30,
   "integrated": {
     "dependent": "exact-game-lantern-isle",

@@ -118,7 +118,7 @@ matches the recorder. The isolated unmodified block suite also passed
 
 ## Assembly and coverage
 
-The [assignment list](GROUPS.tsv) agrees with PLAN.md and coverage.csv on
+The [assignment list](GROUPS.tsv) agrees with PLAN.md and aggregate.csv on
 all 66 paths. The [assembly check](oracle/groups.py) imports all 34 frozen
 records into a fresh native sibling, constructs and reads every field and
 checks the schema digest. The combined native build includes the vendored
@@ -298,3 +298,138 @@ The 1,004 integrated replies then matched all the stock bytes. The two
 passes retain caller-owned lists, asking for output capacity before any
 placement change. The API graph, scroll and out-of-flow K services handle
 child clipping, scroll reachability and forwarding.
+
+## Intrinsic and empty-frame replay
+
+At ff3c572c6 the 93 vendored K files matched their sources byte for byte.
+The new tree manifest omits a redundant base text entry. No sibling block
+group or request had arrived. Rust reference recording used seed 0x463a95ed.
+The 15,113 distinct calls split into 1,548 clear operations, 1,186 floats,
+1,436 contributions, 937 child updates and 10,006 empty queries. There are
+546 NanInput diagnostics. All 454 batches and the private graph test passed
+on three arms. Both Wasm builds matched, with Lean approving 1,188 of
+1,672 sites on each target. The adapter writes the five K run fields back
+to the parent, which still owns its scheduling. It inserts a successful
+answer in the caller's Rust arena. The production K publisher independently
+uses the La graph. The private test checks keys, proof, offsets, overflow,
+padding, release, short rows, full slots and refusal before publication.
+
+The first Rust probe panicked at layout/api/src/space.rs:411:52 with
+`unknown interned value`. A synthetic break ID used to decline a request
+cannot also serve as an internable key. Intern a real default key and
+keep the synthetic input local to the refused request. Another failure was
+`immutable_store_visits_are_linear_across_nested_layout_questions` at
+tree_stores.rs:106:5 with `[(16, 152, 171), (64, 618, 699), (256, 2482, 2812)]`.
+Reading child and text fields unconditionally in a recorder changed the
+count. Record the stock decision as it happens. In the integrated path K
+requests only those fields the active decision needs. Text remains unread
+when children already disqualify the shortcut.
+
+The first mutation sample missed the keyword fast path. Combining an
+intrinsic maximum with a fixed minimum or bad padding exposed the skipped
+work. SimpleTree normalizes mixed overflow, so a private check supplies a
+raw one-axis pair. Comparing the unread text marker with 1 distinguishes
+it from a true text result and catches deletion of the children guard.
+An untyped zero offset failed compilation. An i32 mutation survived the
+small sample until it included successful nonzero strut and BFC offsets.
+
+## Joined runner and mutation audit
+
+The runner uses an isolated copy for each sibling check, collects failures
+in assignment order and still attempts the production link. In a temporary
+two-group probe, the first check returned 27. Both original evidence files
+were unchanged, the second check emitted its report and the joined archive
+was built before the runner reported the first failure. The ledger counted
+only the three assigned paths in a simulated claim over all 66 rows. This
+probe used no sibling code and earns no coverage.
+
+The first kmutate sweep tested the native index and its private tests.
+Starting promotion at one active node escaped the native traces because
+reserve initializes all arena rows. The same change skips root installation
+in a dirty Wasm table. The committed Wasm comparison rejected it with
+`AssertionError [ERR_ASSERTION]: Expected values to be strictly equal`.
+The runner now uses both storage models for shared index sources.
+
+The first joined check with all four geometry source files passed 436
+tests with 67 ignored. The combined native library approved 6,032 of
+10,370 Lean sites. The portable band harness approved 176 of 273. The
+nine feature cases were rerun separately after the full integration with
+per-call markers in the adapter. Each ratio case reached Metrics, each
+length-math case reached dimension resolution and each trim case reached
+the K traversal. No case or threshold in the Rust tests was changed.
+
+The remaining local projection of scroll-container behavior had duplicated
+the API's mixed-axis predicate, nonnegative gutter, padding-edge inset and
+specified border-size logic. The lead now passes a LaScrollStyle directly
+to views/scroll.lsrk for those operations. The block ratio rules still
+follow geometry.rs, which subtracts the gutter from the transfer edges.
+Before replacing the old helpers, a scratch assembly passed the committed
+geometry, sizing, dimension, frame, vertical and trim vectors on Wasm.
+The revised gutter and growth mutations were refused. The exact vendor
+sources on disk remain untouched.
+
+## Integration at 95645d51d
+
+The separate API jobs, observation and transaction code and the text engine
+flow implementation now link after their prerequisites. All 111 vendor K
+files matched the source checkout. The three sibling record probes, the
+joined library and the portable band build passed. No sibling block group
+had landed. To follow R6 the complete inventory moved to aggregate.csv.
+The lead ledger contains only its assigned seven rows. The runner takes
+the toolchain commit from K_PIN or LASER_PIN, verifies it against the
+coordinator pin where present, and records rustc --version for both the
+group and root evidence. The checked-in fallback pin is gone.
+
+A fault replacing a right-edge minimum by an unconditional write escaped
+the initial tree sweep. Insert the same interval twice with right edges 3
+and 4. Both the partial query and the private cover row must keep 3. Moving
+the reservation guard into a pure predicate lets the check distinguish
+4,294,967,166 from its successor without allocating the arena. The six
+private tests passed and each targeted fault failed on the three-arm run.
+Some fully contained subtrees can be visited in full without changing the
+answer. The surviving mutations table identifies these performance-only
+changes and assignments that merely write an equal value.
+
+`npm run check` hit `LLP references and metadata: spawnSync python3
+ETIMEDOUT` and `Gate exceeded its 60-second budget.` after the merge.
+I reran the four commands in COMPILER.md individually. The seven cap
+categories passed, caps.test passed 22/22, issue format passed and
+ref-check reported 271 LLP docs, 1,497 refs, 0 errors and 0 unchecked.
+
+## Checking inactive and default fields
+
+The orthogonal-space adapter previously sent only changed fields back
+to Rust. Six edits to defaults survived. The Rust encoder now checks the
+other fields against the full stock default. K sets an error bit on an
+unexpected constraint or stale payload. The adapter rejects that bit.
+All 1,729 recorded child spaces passed eleven batches. Mutating clearance,
+IDs, fixed dimensions, definiteness, the layout-root bit, BFC offset or
+fragmentainer was caught. The predicate that checks a columns container
+also has direct tests for FlowRoot and InlineBlock. Their earlier return
+from separate hid the effect of the predicate in the original sample.
+
+A shift of one byte in the authored percentage's high coefficient and
+one in the box-sizing tag survived. A private wire check puts distinct
+bytes on each side of the field boundary. Both changes now fail. A second
+private check exercises calculation window lengths of 7, 8, 39 and 40
+bytes, a 65-node table with a 64-node loan, distinct rebasing for the four
+sides and a missing ID. This verifies the private conversion to the API
+layout, including zero, negative zero and the smallest nonzero pixel bits.
+
+## Size and allocation boundaries
+
+A disabled diagnostic in lb_measure_axis survived the first sample.
+The extra Rust driver now sets each axis's size, minimum and maximum to
+NaN and positive infinity in separate calls. The new calls produced six
+length errors and six valid answers. The altered size branch now fails.
+The 10,301 distinct cases passed 233 batches on all three arms and both
+Wasm runs in a separate assembly with the 125 K dependencies at d45a2a5d3.
+Its sizing link approved 730 of 976 sites on both targets.
+
+Of eleven surviving edits to the resolver, the private calculation check
+caught nine. A header with zero terms already rejects all IDs, and setting
+the term count to its current value changes nothing. The trim protocol
+now checks a fresh state with a stale depth or a stale draft, the largest
+legal depth and draft and the two attainable capacities adjacent to the
+doubling cutoff. Five more edits failed. The exact cutoff is unreachable
+because each candidate word count is a multiple of three.

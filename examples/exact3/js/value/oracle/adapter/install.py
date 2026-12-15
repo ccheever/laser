@@ -4,16 +4,24 @@ import shutil, os
 
 root = Path(os.environ['RUST_TREE'])
 out = Path(os.environ['JV_OUT'])
-dst = out/'integrated'
-if not dst.exists():
-    def ignore(directory, names):
-        # An auditor can place all build output inside the reference checkout.
-        skipped = set(shutil.ignore_patterns('.git', 'target')(directory, names))
-        for n in names:
-            if (Path(directory)/n).resolve() in (out.resolve(),out.parent.resolve()):
-                skipped.add(n)
-        return skipped
-    shutil.copytree(root, dst, symlinks=True, ignore=ignore)
+dst = out/'adapter-src'
+def ignore(directory, names):
+    skipped = set(shutil.ignore_patterns('.git', 'target')(directory, names))
+    outputs = {out.resolve(), out.parent.resolve(), Path(os.environ['LASER_CACHE_DIR']).resolve()}
+    for n in names:
+        if (Path(directory)/n).resolve() in outputs:
+            skipped.add(n)
+    return skipped
+
+# Refresh the private workspace even when Cargo caches survive a pin change.
+# Never follow a previous adapter's links into the source tree.
+stamp = out/'installed-by-js-value'
+if dst.exists():
+    if dst.is_symlink() or not stamp.is_file():
+        raise RuntimeError('use a fresh CARGO_TARGET_DIR for the adapter workspace')
+    shutil.rmtree(dst)
+stamp.touch()
+shutil.copytree(root, dst, symlinks=True, ignore=ignore)
 src = root/'js/value/src'
 here = dst/'js/value/src'
 shutil.copy(out/'adapter-build/value.rs', here/'k.rs')
@@ -69,7 +77,6 @@ items = items.replace('Clone, PartialEq, Default)]\npub struct Object','Default)
 (here/'json.rs').write_text(items + Path('oracle/adapter/json.rs').read_text()
     + section('impl FromIterator','impl Json {')
     + section('impl fmt::Display','impl Index<usize>')
-    + section('impl PartialEq<bool>', 'impl PartialEq<str>')
     + section('impl From<bool>', 'impl From<i64>')
     + section('impl From<f64>', 'impl From<Json>')
     + json[json.rindex('#[cfg(test)]'):])

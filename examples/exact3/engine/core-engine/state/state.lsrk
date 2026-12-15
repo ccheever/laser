@@ -119,14 +119,7 @@ fn ce_session_inputs(host: CeHostConfig, window: CeWindowState, env: CeBoxedEnv,
 pub fn ce_state_scaled_metric(bits, scale: u32) -> u32:
 	let factor=f32_from_bits(scale)
 	let product=f32_from_bits(bits)*factor
-	let raw=f32_to_bits(product)
-	var rounded=product
-	if (raw&0x7fffffff)<0x4b000000 and product!=0.0:
-		let whole=f64_to_f32(i64_to_f64(f64_to_i64_sat(f32_to_f64(product))))
-		rounded=whole
-		let one: f32=1.0
-		if whole<product: rounded=whole+one
-		if rounded==0.0: rounded=f32_from_bits(raw&0x80000000)
+	let rounded=f32_from_bits(base_ceilf(f32_to_bits(product)))
 	return f32_to_bits(rounded/factor)
 
 fn ce_kept_new() -> CeKeptStore:
@@ -288,3 +281,27 @@ pub fn ce_pending_projection(based, edits, change, created, removed, parents, ro
 	if not structural: return 1
 	if last: return 3
 	return 2
+
+// header = forgotten, turn count, refusal count. The counts delimit
+// initialized prefixes. Both release loans must fit before either owner
+// changes. The caller returns each released handle to its originating pool.
+@export_abi
+pub fn ce_state_forget_log(before: u64, edit header: Slice[u64], edit turns: Slice[u32], edit reasons: Slice[u32], edit indices: Slice[u64], edit released_turns: Slice[u32], edit released_reasons: Slice[u32]) -> u32:
+	facets fuel
+	if header.len<3: return 2
+	if header[1]>as_u64(turns.len) or header[2]>as_u64(reasons.len) or header[2]>as_u64(indices.len): return 2
+	if header[1]>0xffffffffffffffff-header[0]: return 2
+	let n=as_u32(header[1])
+	let m=as_u32(header[2])
+	let to=ce_forget(forgotten: header[0], before:, count: n)
+	let drop=as_u32(to-header[0])
+	let cut=ce_state_lower_bound(indices: indices.take(m), turn: to)
+	if drop>released_turns.len or cut>released_reasons.len: return 1
+	let saved=ce_state_compact(edit ids: turns, count: n, drop:, edit released: released_turns)
+	let kept=ce_state_compact(edit ids: reasons, count: m, drop: cut, edit released: released_reasons)
+	for i in 0..<kept: indices[i]=indices[i+cut]
+	for i in kept..<m: indices[i]=0
+	header[0]=to
+	header[1]=as_u64(saved)
+	header[2]=as_u64(kept)
+	return 0

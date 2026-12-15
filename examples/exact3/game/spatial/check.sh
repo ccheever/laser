@@ -20,6 +20,9 @@ if [[ ${1:-} == k-only ]]; then
 fi
 export RUST_TREE="${RUST_TREE:?Set RUST_TREE to the Exact3 reference checkout}"
 export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+export K_PIN="${K_PIN:-${LASER_PIN:?Set K_PIN or LASER_PIN to the compiler revision}}"
+rustc --version >"$dir/rustc-version"
+grep -q '^rustc 1\.100\.1 ' "$dir/rustc-version"
 source oracle/rust.sh >"$dir/harvest.log"
 cat "$dir/harvest.log"
 src="$dir/spatial.lsrk"
@@ -29,7 +32,11 @@ cat $(cat modules) >"$src"
 driver=main
 if [[ ${1:-} == bench ]]; then driver=bench; fi
 (cd "$RUST_TREE/game"; rustc --edition 2021 -O -C overflow-checks=yes "${deps[@]}" "$here/oracle/$driver.rs" -L "native=$dir" -l static=spatial -o "$dir/$driver")
-if [[ $driver == bench ]]; then command time -l "$dir/bench"; exit; fi
+if [[ $driver == bench ]]; then
+  if [[ $(uname -s) == Darwin ]]; then command time -l "$dir/bench"
+  else command time -v "$dir/bench"; fi
+  exit
+fi
 "$dir/main" "$dir/vectors" | tee "$dir/oracle.log"
 source oracle/examples.sh
 source oracle/rounds.sh
@@ -71,4 +78,11 @@ if [[ $status != 0 ]]; then exit 1; fi
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
 python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check rounds_check front_check policy_check swarm_check exact_check meter_check
 source oracle/layer_cases.sh
+bash -eu -o pipefail oracle/sqrt.sh
+cat $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >"$dir/boundaries.lsrk"
+"$LASER" test "$dir/boundaries.lsrk" --target=native64 2>&1 | tee "$dir/boundaries.log"
+python3 oracle/audit.py "$dir" boundaries
+sed 's/if kind==3: edge=/if kind!=3: edge=/' "$dir/boundaries.lsrk" >"$dir/cycle_mutant.lsrk"
+if "$LASER" test "$dir/cycle_mutant.lsrk" >"$dir/cycle_mutant.log" 2>&1; then exit 1; fi
+grep 'FAIL test_space_root_schedule' "$dir/cycle_mutant.log"
 python3 oracle/evidence.py "$dir"

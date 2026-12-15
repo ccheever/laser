@@ -223,3 +223,90 @@ pub fn gr_name_pair(first, second: Slice[u8], same: bool) -> u32:
 	if not same: return 0
 	if base_compare(a: first, b: second)!=0: return 932
 	return 1
+
+// A declaration key occupies two words. The second word holds a u32
+// variant tag. The order permutation refers to the original name loans.
+fn gr_key_compare(keys: Slice[u64], i: u32, id, tag: u64) -> u32:
+	let a=keys[2*i]
+	let b=keys[2*i+1]
+	if a<id or (a==id and b<tag): return 0
+	if a==id and b==tag: return 1
+	return 2
+
+@export_abi
+pub fn gr_name_order(keys: Slice[u64], edit order, edit work: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=keys.len/2
+	if keys.len%2!=0 or order.len<n or work.len<n: return false
+	var q=GDOrder(width: 0, start: 0, a: 0, b: 0, at: 0, left: 0, right: 0, request: 0)
+	var answer: u32=0
+	while true:
+		q=gd_sort_step(state: q, edit order:, edit work:, n:, answer:, reverse: false)
+		if q.request!=1: return q.request==2
+		let j=2*q.right
+		answer=gr_key_compare(keys:, i: q.left, id: keys[j], tag: keys[j+1])
+	return false
+
+@export_abi
+pub fn gr_named(keys: Slice[u64], id: u64, tag: u32) -> u32:
+	var low: u32=0
+	var high=keys.len/2
+	for i in 0..<32:
+		if low==high: break
+		let mid=low+(high-low)/2
+		let c=gr_key_compare(keys:, i: mid, id:, tag: as_u64(tag))
+		if c==0: low=mid+1
+		else: high=mid
+	if low<keys.len/2 and gr_key_compare(keys:, i: low, id:, tag: as_u64(tag))==1: return low
+	return GD_NONE
+
+// Rows of (enum id, variant tag, derived fingerprint).
+@export_abi
+pub fn gr_print(prints: Slice[u64], id: u64, tag: u32) -> u64:
+	let n=prints.len/3
+	for i in 0..<n:
+		if prints[3*i]==id and prints[3*i+1]==as_u64(tag): return prints[3*i+2]
+	return 0
+
+// Select the next new enum. An already declared enum suppresses its
+// whole subtree. The host projects static labels, absent from shape bytes.
+@export_abi
+pub fn gr_enum_next(nodes, seen: Slice[u64], start: u32) -> u32:
+	if nodes.len<8 or nodes[4]>as_u64(nodes.len): return GD_NONE
+	let limit=nodes.len/8
+	var p=start
+	for i in 0..<limit:
+		if as_u64(p)>=nodes[4] or nodes.len-p<8: break
+		if nodes[p]==16:
+			var known=false
+			for j in 0..<seen.len:
+				if seen[j]==nodes[p+1]:
+					known=true
+					break
+			if not known: return p
+			p=as_u32(nodes[p+4])
+		else: p+=8
+	return GD_NONE
+
+// InputEvent declarations at the pinned schema. Contacts add exactly
+// one InputKind and one enum. Zero denotes a declaration we do not know.
+@export_abi
+pub fn gr_fingerprint(id: u64, tag: u32, contacts: bool) -> u64:
+	if id==12636697160415451601:
+		if tag==0: return 8234578009042223665
+		if tag==1: return 16704470345192206050
+		if tag==2: return 13172501348014856464
+		if tag==3: return 14291090200771719806
+		if tag==4: return 2800240973681212675
+		if tag==5: return 6596451922087893800
+		if tag==6: return 14843155769450605654
+		if contacts and tag==7: return 12236532558014769719
+	if id==230576590181802929:
+		if tag==0: return 7928978631813848321
+		if tag==1: return 13295322410292270992
+		if tag==2: return 8405902251000766868
+		if tag==3: return 11875160719146765231
+	if contacts and id==17533732182600729999:
+		if tag==0: return 12751754024871349483
+		if tag==1: return 8748860979263443959
+	return 0

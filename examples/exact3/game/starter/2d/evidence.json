@@ -1,8 +1,10 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify port.lsrk --lean --json",
       "exit": 0
@@ -65,7 +67,8 @@
         "test_st_trace3",
         "test_st_trace5",
         "test_st_trace8",
-        "test_st_trace9"
+        "test_st_trace9",
+        "test_st_saved_overflow"
       ]
     },
     {
@@ -79,7 +82,8 @@
         "test_st_trace6",
         "test_st_trace8",
         "test_st_trace9",
-        "test_st_trace10"
+        "test_st_trace10",
+        "test_st_saved_overflow"
       ]
     },
     {
@@ -128,7 +132,8 @@
         "test_st_trace2",
         "test_st_trace3",
         "test_st_trace8",
-        "test_st_trace9"
+        "test_st_trace9",
+        "test_st_saved_overflow"
       ]
     },
     {
@@ -151,7 +156,8 @@
       "exit": 1,
       "detected_by": [
         "test_st_view390",
-        "test_st_zero_pixels"
+        "test_st_zero_pixels",
+        "test_st_limits"
       ]
     },
     {
@@ -223,7 +229,8 @@
       "command": "$LASER test mutant18.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_st_short"
+        "test_st_short",
+        "test_st_saved_overflow"
       ]
     },
     {
@@ -268,7 +275,8 @@
         "test_st_trace2",
         "test_st_trace3",
         "test_st_trace8",
-        "test_st_trace9"
+        "test_st_trace9",
+        "test_st_saved_overflow"
       ]
     },
     {
@@ -293,17 +301,59 @@
       ]
     },
     {
+      "command": "$LASER test mutant28.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_saved_overflow"
+      ]
+    },
+    {
+      "command": "$LASER test mutant29.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_saved_overflow"
+      ]
+    },
+    {
+      "command": "$LASER test mutant30.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_saved_overflow"
+      ]
+    },
+    {
+      "command": "$LASER test mutant31.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_saved_overflow"
+      ]
+    },
+    {
+      "command": "$LASER test mutant32.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_saved_overflow"
+      ]
+    },
+    {
+      "command": "$LASER test mutant33.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_saved_overflow"
+      ]
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --no-fail-fast",
       "exit": 0,
       "cases": [
-        "a_save_loads_back_to_an_equal_hash",
         "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "the_first_tick_moves_the_marker_and_tells_its_host",
-        "seeded_moved_pin_is_refused",
         "a_press_sends_the_marker_one_stride",
+        "a_save_loads_back_to_an_equal_hash",
+        "seeded_moved_pin_is_refused",
         "seeded_missing_message_is_refused",
-        "the_track_frames_the_marker_at_the_start_and_both_stops",
-        "the_drive_plays_to_its_pins"
+        "the_drive_plays_to_its_pins",
+        "the_track_frames_the_marker_at_the_start_and_both_stops"
       ],
       "passed": 8,
       "failed": 0
@@ -333,17 +383,24 @@
       "exit": 0
     },
     {
+      "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "case": "real compiled Rust game (live O14 reload, witness, restart, and back)"
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --no-fail-fast",
       "exit": 0,
       "cases": [
         "a_save_loads_back_to_an_equal_hash",
-        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "the_first_tick_moves_the_marker_and_tells_its_host",
-        "a_press_sends_the_marker_one_stride",
+        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "seeded_missing_message_is_refused",
+        "a_press_sends_the_marker_one_stride",
         "seeded_moved_pin_is_refused",
-        "the_track_frames_the_marker_at_the_start_and_both_stops",
-        "the_drive_plays_to_its_pins"
+        "the_drive_plays_to_its_pins",
+        "the_track_frames_the_marker_at_the_start_and_both_stops"
       ],
       "passed": 8,
       "failed": 0
@@ -371,6 +428,13 @@
     {
       "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
       "exit": 0
+    },
+    {
+      "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "case": "real compiled Rust game (live O14 reload, witness, restart, and back)"
     },
     {
       "command": "clang -O3 -std=c11 -ffp-contract=off --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -c native/port.c -o web.o",
@@ -381,11 +445,11 @@
       "exit": 0
     },
     {
-      "command": "cargo build --offline --locked -p exact-game-starter-2d --release --target wasm32-unknown-unknown --lib",
+      "command": "cargo build --offline --locked -p exact-game-starter-2d --release --target wasm32-unknown-unknown --lib --message-format=json",
       "exit": 0
     },
     {
-      "command": "cargo build --offline --locked -p exact-game-starter-2d --release --target wasm32-unknown-unknown --lib",
+      "command": "cargo build --offline --locked -p exact-game-starter-2d --release --target wasm32-unknown-unknown --lib --message-format=json",
       "exit": 0
     },
     {
@@ -393,20 +457,25 @@
       "exit": 0
     }
   ],
-  "k_sha256": "69003839c120c68adcaec37b4872abeaa03db2badf1308393369728e13cac405",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "k_sha256": "9a33b0f85a2a35165547c2bc63118b02f62e6e2884c15f0975cd06e5d6d60e1a",
   "lean": {
-    "approved": 62,
+    "approved": 63,
     "residual": 6
   },
-  "vectors_sha256": "2b66e7ca9ba6cebfeed5cad74dc28281e15b57c4d2bc2e3159a0242e0541790e",
-  "three_arm_tests": 18,
-  "refused_mutations": 28,
+  "vectors_sha256": "143f2f45cfa0e2641c47562e7b6dc7ea571ea6b378ddb1a9d1be2ae65ad78223",
+  "three_arm_tests": 20,
+  "refused_mutations": 34,
   "integrated": {
     "dependent": null,
     "reference": 8,
     "passed": 8
   },
   "matching_program_outputs": {
+    "native_reload": 1,
     "pins": [
       "11 0x25cc586d945b8e6f 0xe78ffa6bc917e2cd",
       "77 0x95f39fcf72440ada 0x522d47a17c3d196f"

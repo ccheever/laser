@@ -19,7 +19,11 @@ def prepare():
     text=text.replace("budget.remaining += withheld;","budget.remaining=jobs_k::ffi::la_jobs_credit(budget.remaining,withheld).unwrap();")
     from scheduler import install
     text=install(text)
-    path.write_text(text)
+    text=text.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
+    text=text.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
+    text=text.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
+    text=text.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
+    path.write_text(text+"\n"+(here/"writes.rs").read_text()+"\n"+(here/"stack.rs").read_text())
     import cold
     path=src/"job/cold.rs"
     path.write_text(cold.install(path.read_text()))

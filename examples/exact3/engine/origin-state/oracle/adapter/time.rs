@@ -95,7 +95,12 @@ impl Place {
 }
 pub fn reads_wall_clock(plan: &exact_plan::Plan) -> bool {
     let v = Vm::new();
-    let resources = v.vec(0, plan.resources.iter().map(|r| v.text(plan.str(r.source))));
+    let resources = v.vec(
+        0,
+        plan.resources
+            .iter()
+            .map(|r| u32::from(k::os_source(plan.str(r.source).as_bytes()).unwrap())),
+    );
     v.call(48, &[resources]) != 0
 }
 impl Default for Place {

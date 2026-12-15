@@ -99,3 +99,76 @@ pub fn test_loader_invalid_rows() -> bool:
 	g[18]=1
 	if loader_waiter(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), p: 8, edit result: result.as_mut_slice())!=2: return false
 	return result[0]==6 and w[0]==0
+
+pub fn test_loader_view_order() -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[u64, 9]=fixed_new()
+	var ix: FixedArray[u64, 2]=fixed_new()
+	var q: FixedArray[u64, 2]=fixed_new()
+	var r: FixedArray[u64, 1]=fixed_new()
+	v[0]=1
+	v[1]=8
+	v[2]=1
+	v[3]=1
+	ix[0]=9
+	ix[1]=2
+	q[0]=1
+	q[1]=1
+	if loader_view(index: ix.as_slice().take(1), groups: v.as_slice(), ready: q.as_slice(), edit reason: r.as_mut_slice())!=11: return false
+	if loader_view(index: ix.as_slice(), groups: v.as_slice(), ready: q.as_slice(), edit reason: r.as_mut_slice())!=1: return false
+	ix[1]=1
+	if loader_view(index: ix.as_slice(), groups: v.as_slice(), ready: q.as_slice(), edit reason: r.as_mut_slice())!=2: return false
+	ix[0]=8
+	if loader_view(index: ix.as_slice(), groups: v.as_slice(), ready: q.as_slice(), edit reason: r.as_mut_slice())!=3: return false
+	v[2]=0
+	if loader_view(index: ix.as_slice(), groups: v.as_slice(), ready: q.as_slice(), edit reason: r.as_mut_slice())!=4: return false
+	let empty=ix.as_slice().take(0)
+	if loader_view(index: empty, groups: v.as_slice(), ready: q.as_slice(), edit reason: r.as_mut_slice())!=5 or r[0]!=1: return false
+	q[1]=2
+	if loader_view(index: empty, groups: v.as_slice(), ready: q.as_slice(), edit reason: r.as_mut_slice())!=6: return false
+	v[2]=1
+	if loader_view(index: empty, groups: v.as_slice(), ready: q.as_slice(), edit reason: r.as_mut_slice())!=7: return false
+	v[8]=1
+	if loader_view(index: empty, groups: v.as_slice(), ready: q.as_slice(), edit reason: r.as_mut_slice())!=8: return false
+	v[3]=0
+	v[2]=0
+	if loader_view(index: empty, groups: v.as_slice(), ready: empty, edit reason: r.as_mut_slice())!=9: return false
+	v[6]=1
+	if loader_view(index: empty, groups: v.as_slice(), ready: empty, edit reason: r.as_mut_slice())!=10: return false
+	v[7]=1
+	if loader_view(index: empty, groups: v.as_slice(), ready: empty, edit reason: r.as_mut_slice())!=0: return false
+	return not loader_announced(verdict: EA_SUSPENDED, seed: 0) and loader_announced(verdict: EA_ACCEPTED, seed: 0)
+
+pub fn test_loader_closed_and_conditional() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 32]=fixed_new()
+	var w: FixedArray[u64, 6]=fixed_new()
+	var q: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 20]=fixed_new()
+	var r: FixedArray[u64, 6]=fixed_new()
+	var c: FixedArray[u64, 1]=fixed_new()
+	if not loader_push(edit q: q.as_mut_slice(), id: 8) or q[2]!=8: return false
+	q[0]=0
+	g[3]=1
+	if loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), key: 8, flags: 5, ticket: 2, now: 0, force: false, cancelled: c.as_slice(), seed: 0, edit result: r.as_mut_slice())!=0: return false
+	g[3]=0
+	b[11]=1
+	b[16]=128
+	if loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), key: 8, flags: 5, ticket: 2, now: 0, force: false, cancelled: c.as_slice(), seed: 0, edit result: r.as_mut_slice())!=4: return false
+	if loader_complete(edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), id: 1, same: true, life: 1, code: 400, size: 0, now: 3, merged: false, seed: 0, edit result: r.as_mut_slice())!=1: return false
+	if g[14]!=0 or g[19]!=1: return false
+	return loader_remember(edit g: g.as_mut_slice(), p: 8, seed: 0, delivered: false)==2
+
+pub fn test_loader_invalid_slots() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 20]=fixed_new()
+	var w: FixedArray[u64, 3]=fixed_new()
+	var q: FixedArray[u64, 2]=fixed_new()
+	var b: FixedArray[u64, 8]=fixed_new()
+	g[4]=1
+	g[8]=1
+	if loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice()): return false
+	g[15]=1
+	if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice()): return false
+	g[16]=1
+	return not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice())

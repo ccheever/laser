@@ -1,5 +1,7 @@
 """Build outside the source tree. No production K is generated from Rust."""
 import collections
+from concurrent.futures import ThreadPoolExecutor
+import audit
 from tree import orphan_source
 import hashlib
 import json
@@ -46,7 +48,31 @@ def join(paths):
 production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/003/text.lsrk","text_edit.lsrk",
     "vendor/layout/api/core/budget.lsrk","lib.lsrk","undo.lsrk","unmount.lsrk","state.lsrk",
     "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk"])
+def unique_names(k):
+    names = re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([a-zA-Z_]\w*)", k, re.M)
+    duplicates = [name for name,n in collections.Counter(names).items() if n>1]
+    if duplicates:
+        raise ValueError(f"duplicate joined names {duplicates}")
+
+unique_names(production)
 (work/"cl.lsrk").write_text(production)
+# The lane environment can lag the deployed binary. Check Update 2
+# independently and retain both the supplied pin and executable hash.
+probe = work/"undeclared.lsrk"
+probe.write_text("pub fn probe(x: u32) -> u32:\n\treturn missing_call(x)\n")
+out = subprocess.run([laser,"check",probe],capture_output=True,text=True)
+assert out.returncode and "LSR0102" in out.stdout+out.stderr
+commands[rung].append("laser check undeclared.lsrk (expect LSR0102)")
+compiler = dict(environment=env["K_PIN"], sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest())
+if "KPORT" in env:
+    doc=Path(env["KPORT"])/"COMPILER.md"
+    versions=re.findall(r"^Pin: ([0-9a-f]{8,40})", doc.read_text(), re.M)
+    if versions:
+        pin=subprocess.run(["git","rev-parse","--verify",versions[-1]+"^{commit}"],cwd=root,capture_output=True,text=True)
+        if pin.returncode==0:
+            compiler["deployment_note"]=pin.stdout.strip()
+            commands[rung].append("git rev-parse --verify "+versions[-1]+"^{commit}")
+
 rustc = run("rustc","--version").strip()
 proof = {}
 for target in ("native64", "wasm32"):
@@ -69,15 +95,16 @@ put(src/"templates.rs", (original/"templates.rs").read_text()+"""
 pub fn reference(t: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridAutoRepeat>) {
     resolve_tracks(t, rem)
 }
-""")
+"""+join(["oracle/columns.rs"]))
 fixture = (rust/crate/"tests/generated/mod.rs").read_text()
 columns = re.search(r'let columns = (\[Track::Size.*?\]);', fixture)[1]
 (src/"bin").mkdir(exist_ok=True)
-put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::scroll;pub use inline::font_index;pub use undo::trace;pub use observations::observation;pub use leaf::select_case;pub use text_edit::{copy_trace,comparison};\n"+join(["oracle/turn.rs"]))
+put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::scroll;pub use inline::font_index;pub use undo::{trace,payload_trace};pub use observations::observation;pub use leaf::{select_case,option_case};pub use text_edit::{copy_trace,comparison,poll_trace};\n"+join(["oracle/turn.rs"]))
 put(src/"table.rs",(original/"table.rs").read_text()+"\n"+join(["oracle/table.rs"]))
 for module in ["inline","leaf","modal","terminal","observations","undo"]:
     name=module+".rs"
     access=join(["oracle/"+name])
+    if module=="undo": access=join(["oracle/adapter/undo_codec.rs"])+access
     if module=="leaf": access+="\n"+join(["oracle/select.rs"])
     if module=="terminal":
         access=join(["oracle/adapter/terminal.rs"]).split("pub(crate) fn quantize")[0]+access
@@ -104,9 +131,7 @@ vectors = run(exe)
 (work/"vectors.txt").write_text(vectors)
 if (root/"oracle/vectors.txt").read_text()!=vectors:
     raise SystemExit("oracle changed, inspect $work/vectors.txt")
-suite=production+"\n"+orphan_source()+join(["oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
-common=suite
-cases=collections.defaultdict(list)
+suite=production+"\n"+orphan_source()+join(["oracle/poll_replay.lsrk","oracle/undo_replay.lsrk","oracle/reservation_replay.lsrk","oracle/select_replay.lsrk","oracle/columns_replay.lsrk","oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
 counts=collections.Counter()
 for index,line in enumerate(vectors.splitlines()):
     words=list(map(int,line.split()))
@@ -116,21 +141,30 @@ for index,line in enumerate(vectors.splitlines()):
     literal="".join(f"\\x{x:02x}" for x in data)
     case=f'\npub fn test_cl_{index}() -> bool:\n\tfacets fuel\n\treturn cl_case(b"{literal}")\n'
     suite+=case
-    cases[words[0]].append(case)
+unique_names(suite)
 (work/"replay.lsrk").write_text(suite)
 tests=json.loads(run(laser,"test","replay.lsrk","--target=native64","--json"))
 assert tests["ok"] and len(tests["arms"])==3 and tests["passed"]>sum(counts.values())
-run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","-o","replay.wasm")
+run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","replay.wasm")
 wasm=int(run("node",root/"oracle/wasm.cjs","replay.wasm"))
 assert wasm==tests["passed"]
 mutations={}
+# One mutation test, one wasm build and at most two Cargo jobs.
+pool=ThreadPoolExecutor(max_workers=2)
+for result_file in ("integration.json","sweep.json"):
+    (work/result_file).unlink(missing_ok=True)
+integration_run=pool.submit(subprocess.run,[sys.executable, "oracle/integrate.py"])
+sweep_run=pool.submit(subprocess.run,[sys.executable, "oracle/sweep.py"])
 for line in (root/"oracle/mutations.txt").read_text().splitlines():
     if line.startswith("#"):
         ops=list(map(int,line[1:].split()))
+        group=next(files for which,files in audit.modules.items() if set(ops)<=set(which))
+        common=audit.suite(group[-1],ops)
         continue
     name,a,b=line.split(" | ")
     assert production.count(a)==1,(name,a)
-    mutant=common.replace(a,b,1)+"".join(test for op in ops for test in cases[op])
+    assert common.count(a)==1,(name,a)
+    mutant=common.replace(a,b,1)
     (work/"bad.lsrk").write_text(mutant)
     bad=json.loads(run(laser,"test","bad.lsrk","--target=native64","--json",reject=True))
     assert bad["failed"]>0 and bad["failed"]+bad["passed"]==mutant.count("pub fn test_cl_")
@@ -138,12 +172,20 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
     mutations[name]=bad["failed"]
     print(name,bad["failed"],file=sys.stderr)
 del tests["elapsed_ms"]
-result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],rustc=rustc,host=platform.platform(),
+result=dict(rust=env["EXACT3_PIN"],laser=compiler.get("deployment_note",env["K_PIN"]),compiler=compiler,rustc=rustc,host=platform.platform(),
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
             rungs={"1":dict(commands=commands["1"],lean=proof),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,tests=tests,
                             wasm=wasm,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
                             rejected_mutations=list(mutations)),
                    "3":dict(commands=[],passed=0)})
+pool.shutdown()
+sweep_run.result().check_returncode()
+result["rungs"]["2"]["kmutate"]=json.loads((work/"sweep.json").read_text())
+integration=json.loads((work/"integration.json").read_text())
+assert integration["digest"]==result["k_sha256"]
+result["rungs"]["3"]=dict(command="python3 oracle/integrate.py",
+                          packages=integration["results"], complete=False)
 (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 print(tests,proof,counts,wasm,len(mutations))
+sys.exit(integration_run.result().returncode)

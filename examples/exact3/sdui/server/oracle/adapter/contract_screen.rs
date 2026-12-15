@@ -34,10 +34,14 @@ pub fn compile_plan_to_screen(
             6 => "UNSUPPORTED_TEXT_EXPR",
             _ => "WIRE_LIMIT",
         };
+        let pair =
+            ss_bindings::ffi::ss_plan_error(result as u32, links[0], &s, &p, &mut pool).unwrap();
+        assert_ne!(pair, 0);
+        let (message, fix) = pool[..(pair >> 32) as usize].split_at(pair as u32 as usize);
         return Err(TemplateError {
             code,
-            message: code.into(),
-            fix: None,
+            message: std::str::from_utf8(message).unwrap().into(),
+            fix: Some(std::str::from_utf8(fix).unwrap().into()),
         });
     }
     pool.truncate((result >> 32) as usize);

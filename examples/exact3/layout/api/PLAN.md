@@ -22,6 +22,11 @@ as your group name and keep your own coverage.csv and check.sh there.
 Put requests for changes to shared.lsrk under `## For the lead` in your
 group's NOTES.md. Read LEAD-NOTES.md on each merge.
 
+Each writer lists its own Rust files once in coverage.csv. The root ledger
+covers the five core assignments. oracle/scope.tsv is the inventory, with
+line counts and file kinds only. The combined check matches these paths
+against GROUPS.tsv and Rust, then summarizes the individual claims.
+
 ## Order and interfaces
 
 Read from top to bottom for link order. Peers with the same prerequisites can work in
@@ -54,7 +59,10 @@ implement K logic. Product tests and cross-group cases run once their services j
 ## Shared contract
 
 Join `shared.lsrk` first, then the production files in group order, then the requested
-tests. Use one translation unit until record imports preserve identity. Prefix types
+tests. Append the lead's projection.lsrk and boundary.lsrk after txn and before the tests
+in the full production join. It uses the completed service manifests
+without any adapter source. Use one translation unit until record imports
+preserve identity. Prefix types
 with La, functions with la_, constants with LA_ and discoverable tests with test_la_.
 Use snake case receiver then method, e.g. la_node_key_owner. See README for the full
 name index. Keep helper names group-specific. Private storage records, cursor internals

@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/../.."
 python3 oracle/adapter/negative.py
-reference=$(find "$CARGO_TARGET_DIR/release" -name 'libexact_operation-*.rlib' | head -1)
+reference="$rlib"
 rustc=$(cd "$R" && rustup which rustc)
 for mode in reference adapter; do
     lib="$reference"

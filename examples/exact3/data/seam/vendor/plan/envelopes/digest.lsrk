@@ -1,5 +1,5 @@
-// Canonical order comes from base_json. Exclusions apply only to root
-// keys. Nested prose is removed at every level as in format_digest.
+// plan_schema_read has sorted keys and stripped prose. Exclusions apply only to root
+// keys. The schema group supplies the digest domain and hash.
 fn plan_env_omit(s: Slice[u8], k, mode: u32) -> bool:
 	facets no_gc
 	if mode!=5 and plan_env_match(s:, pos: k, text: b"account_origin_"): return true
@@ -11,50 +11,41 @@ fn plan_env_omit(s: Slice[u8], k, mode: u32) -> bool:
 
 fn plan_env_digest(s: Slice[u8], mode: u32) -> u64:
 	facets no_gc, fuel
-	let domain=b"EXACT.PLAN.FORMAT.SHA256.V1\x00"
-	var bytes: FixedArray[u8, 16384]=fixed_new()
-	if s.len>16384-domain.len: return 0
-	for j in 0..<domain.len:
-		bytes[j]=domain[j]
-	var n=domain.len
-	var i: u32=0
-	var depth: u32=0
-	while i<s.len:
-		let c=s[i]
-		if c==34:
-			let end=plan_env_string_end(s:, pos: i)
-			if end<s.len and s[end]==58:
-				if s[i+1]==95 or (depth==1 and plan_env_omit(s:, k: i+1, mode:)):
-					i=plan_env_end(s:, pos: end+1)
-					if i<s.len and s[i]==44:
-						i+=1
-					else:
-						if bytes[n-1]==44: n-=1
-					continue
-			for j in i..<end:
-				bytes[n]=s[j]
+	var selected: FixedArray[u8, 8192]=fixed_new()
+	if s.len>8192: return 0
+	selected[0]=123
+	var n: u32=1
+	var k=plan_env_first(s:, pos: 0, kind: 123)
+	while k<s.len:
+		let v=plan_env_value(s:, key: k)
+		let end=plan_env_end(s:, pos: v)
+		if not plan_env_omit(s:, k: k+1, mode:):
+			if n!=1:
+				selected[n]=44
 				n+=1
-			i=end
-			continue
-		if c==91 or c==123: depth+=1
-		if c==93 or c==125: depth-=1
-		bytes[n]=c
-		n+=1
-		i+=1
-	let all=bytes.as_slice()
-	return plan_schema_hash(all.take(n))
+			for i in k..<end:
+				selected[n]=s[i]
+				n+=1
+		k=s.len
+		if end<s.len and s[end]==44: k=end+1
+	selected[n]=125
+	let json=selected.as_slice()
+	var bytes: FixedArray[u8, 16384]=fixed_new()
+	let digest=plan_digest(s: json.take(n+1), edit dst: bytes.as_mut_slice())
+	if not digest.ok: return 0
+	return digest.bits
 
 // Both framing schemes have exactly one settings block and one body.
 fn plan_env_order(s: Slice[u8], frame: u32, body: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let header=plan_env_first(s:, pos: frame, kind: 91)
-	if not plan_env_is(s:, pos: header, text: b"digest:u64"): return PLAN_NONE
+	if not plan_schema_is(s:, p: header, text: b"digest:u64"): return PLAN_NONE
 	let first=plan_env_next(s:, pos: header)
 	let second=plan_env_next(s:, pos: first)
 	if plan_env_next(s:, pos: second)!=s.len: return PLAN_NONE
 	let settings=b"settings:bytes32"
-	if plan_env_is(s:, pos: first, text: settings) and plan_env_is(s:, pos: second, text: body): return 0
-	if plan_env_is(s:, pos: first, text: body) and plan_env_is(s:, pos: second, text: settings): return 1
+	if plan_schema_is(s:, p: first, text: settings) and plan_schema_is(s:, p: second, text: body): return 0
+	if plan_schema_is(s:, p: first, text: body) and plan_schema_is(s:, p: second, text: settings): return 1
 	return PLAN_NONE
 
 fn plan_env_write_order(edit dst: Arena[u8], order: u32) -> bool:

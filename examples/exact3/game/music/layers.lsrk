@@ -84,6 +84,9 @@ pub fn game_music_accept(s: MusicScheduler, cmd: MusicCommand, header: MusicHead
 			quiet=i
 	r.waiting=false
 	if cmd.stop: return r
+	if r.fired==0xffffffff:
+		r.error=10
+		return r
 	var kept: u32=0
 	var occupied: u32=0
 	for i in 0..<n:
@@ -135,6 +138,10 @@ pub fn game_music_request(s: MusicScheduler, cmd: MusicCommand) -> MusicSchedule
 	facets no_gc
 	if not cmd.stop and s.count!=0:
 		let lead=game_music_layer(s:, i: s.count-1)
+		if cmd.transition==1 and lead.header.bar==0:
+			var bad=s
+			bad.error=11
+			return bad
 		let delay=game_music_trigger(cursor: lead.queue.cursor, end: lead.header.end, bar: lead.header.bar, transition: cmd.transition)
 		if delay>0:
 			var r=s
@@ -156,6 +163,7 @@ pub fn game_music_request(s: MusicScheduler, cmd: MusicCommand) -> MusicSchedule
 pub fn game_music_schedule(s: MusicScheduler, cmd: MusicCommand, bank: Slice[u8], edit tags: Slice[u64], edit pcm: Slice[f32]) -> MusicScheduler:
 	facets no_gc
 	let r=game_music_request(s:, cmd:)
+	if r.error!=0: return r
 	if r.waiting and r.trigger<=r.now: return game_music_activate(s: r, cmd:, bank:, edit tags:, edit pcm:)
 	return r
 
@@ -170,10 +178,11 @@ fn game_music_play(l: MusicLayer, tags: Slice[u64], pcm: Slice[f32], edit dst: S
 @export_abi
 pub fn game_music_render_tick(s: MusicScheduler, tick: u64, bank: Slice[u8], edit tags: Slice[u64], edit pcm: Slice[f32], edit dst: Slice[f32]) -> MusicScheduler:
 	facets no_gc
-	let frames=game_music_tick(tick:, rate: s.rate, hz: s.hz)
+	let clock=game_music_checked_tick(tick:, rate: s.rate, hz: s.hz)
+	let frames=clock.frames
 	var r=s
 	r.error=0
-	if frames>dst.len/2 or tick==0xffffffffffffffff or as_u64(frames)>0xffffffffffffffff-s.now:
+	if clock.error!=0 or frames>dst.len/2 or as_u64(frames)>0xffffffffffffffff-s.now:
 		r.error=7
 		return r
 	let samples=frames*2
@@ -217,8 +226,14 @@ pub fn game_music_until(s: MusicScheduler, remaining: u32) -> u32:
 @export_abi
 pub fn game_music_render_one(l: MusicLayer, tags: Slice[u64], pcm: Slice[f32], edit dst: Slice[f32], frames: u32) -> MusicLayer:
 	facets no_gc
-	let gain=f64_to_f32(u32_to_f64(game_music_level(l:))/65536.0)
+	let level=game_music_level(l:)
 	var r=l
+	if level>65536:
+		var failed=l.queue
+		failed.error=level
+		r.queue=failed
+		return r
+	let gain=f64_to_f32(u32_to_f64(level)/65536.0)
 	r.queue=game_music_render(q: l.queue, tags:, pcm:, edit dst:, frames:, gain:, start: l.header.start, end: l.header.end)
 	r.elapsed=game_music_advance(elapsed: l.elapsed, total: l.duration, frames: as_u64(frames))
 	return r
@@ -235,6 +250,9 @@ pub fn game_music_finish(s: MusicScheduler, frames: u32) -> MusicScheduler:
 			r=game_music_store(s: r, i: kept, layer: l)
 			kept+=1
 	r.count=kept
+	if as_u64(frames)>0xffffffffffffffff-r.now:
+		r.error=12
+		return r
 	r.now+=as_u64(frames)
 	return r
 

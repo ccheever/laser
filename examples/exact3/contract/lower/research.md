@@ -246,3 +246,112 @@ The compiler has no version subcommand. The driver reads the deployed
 compiler pin and records the executable hash before and after the check.
 The environment's older K_PIN disagreed with the deployment file, so
 the deployment file is authoritative on this machine.
+
+## Foundation mutation follow-up
+
+The wider kmutate sample found missing checks of private operand refusal
+values, the even overflowing local count, an empty ID at the pool end,
+a colour insertion at the start of a message, a JSON hint at the end
+and a short final repair buffer. Additional Rust examples exercise
+token boundaries with leading digits and letters and near-miss URL
+prefixes. Private checks cover the case-folding endpoints. The capacity
+guard now excludes the reserved all-ones cursor before writing, using
+a predicate testable without a 4 GiB allocation. The two operand
+survivors were both refused in the second 40-fault pass.
+[Equivalent mutations](mutation-survivors.tsv) lists redundant length,
+cursor and digit tests and a search that cannot start at zero.
+
+## Tag group
+
+The [tag study](tags/research.md) covers the literal tables, role and
+spelling traversal, diagnostics and host-transform selection. All
+implementations use the common prefix. The first differential slice
+checked 2,349 vectors. Its integrated run against the native joined
+library passed 205 default crate and 177 default dependent tests plus
+all three operand cases and both model sessions. Both default suites
+reached tag, attribute, valued, rows and role calls. Spelling needed a
+separate adapter probe. The expanded group records the subsequent
+validation and tree results separately. A source snapshot must stay
+fixed across the positive and mutation runs. One early run re-read
+a changing foundation length during mutation generation and produced
+a truncated module. The driver now captures the prefix once.
+
+## Joined library on base 004
+
+The full tag library, the combined build and the adapter input have the
+same source digest bc94c6db89239e404db15efb98bc98755e91c41898927c357a90bb7030b58f2e.
+The tag driver passed 2,581 fixtures and 61 seeded mutations. Its own
+coverage stops at rung 2. The root adapter adds rung 3 for all four
+tag files. All 205 default crate tests and 177 default dependent tests
+passed with tag, valued, role, row, validation, link and recipient calls
+observed in both. The 3 ignored width tests and 2 ignored model tests
+passed separately. One additional adapter probe reached spelling.
+The original driver has 224 three-arm and portable tests. The private
+spelling boundary case later increased both counts to 225 in separate
+replays. Five unused Rust declarations in other modules generate
+warnings because K now selects the literal descriptors.
+
+## First styles projection
+
+The partial files and new local state_attr projection are listed in
+[styles](styles/research.md). The group reuses the tag stream and
+shorthand descriptors. The first five partial rows passed 21 seeded
+mutations. State admission then increased the suite to 2,216 Rust
+fixtures with 145 three-arm and Wasm tests. The word baseline K/Rust
+ratio is 1.60. Styles has no complete file. Its partial runtime adapter
+is installed alongside the tag and foundation adapters for the next
+combined check. The Rust job still owns expression emission, folding,
+typed bindings and collection publication.
+
+## Coordinator merge d45a2a5d3
+
+Seven new group drivers landed. The initial joined build has 65 files
+and 8,532 lines, proved with 2,417/4,260 sites and 1,843 residuals.
+The release static library and generated ABI built. Dependency order is
+in oracle/groups.py. Term uses the vendored plan reader and decoder,
+assets the portable path rule and digest, sources the shared URL
+projection and base table, locales the common number module. The
+initial aggregate projection adds 20 claims from those groups, five
+complete and fifteen partial, at their own evidence rungs. The
+standalone assets driver excludes confined.lsrk and that file has no
+coverage credit. The aggregate builds it. The sources and assets
+host calls remain outside the end-to-end overlay.
+
+The styles harness originally failed to locate crate::theme and the
+first K verification rejected shift precedence. The corrected harness
+replays the original helper with a root import and explicit parentheses.
+The first scratch aggregation command imported an unrelated local
+groups.py and failed to locate BRIEF.md. Running with the safe Python
+search path loaded the crate driver and passed.
+
+## Base 005 and syntax
+
+The next joined build uses 70 files and 10,173 lines. Lean approved
+2,524/4,404 sites with 1,880 residuals. The native release library
+built with the same frozen types. The tag prefix scanner and style key
+formatter use the producer's cs_state_of and cs_state_attr now.
+Direct base imports are from 005. Nested vendor snapshots stay as their
+producers supplied them and are omitted from this join. Group checks
+run on a scratch copy to avoid writing another owner's evidence and
+to prevent a passing run from recycling a stale evidence file.
+
+## Joining the first seven group implementations
+
+On the d45a2a5d3 merge, the independent locales, term, assets,
+sources, params, sites and transforms drivers passed 20, 62, 80,
+8, 33, 2 and 10 three-arm tests on the base 004 snapshot. The base
+005 join includes the syntax state operations. Its 70 files built
+with 2,524 of 4,404 sites approved. The overlay passed all 205 and
+177 default cases, all three width cases, both session cases with seed
+1245 and the spelling probe. The trace includes style field checks
+and longhands in both default suites. This covers helpers only.
+The root evidence keeps that library digest and those invocation
+records under base005_helper_integration, separate from the earlier
+full base 004 run and its own source digest.
+
+The 74-file join extends the previous overlay with the num decimal
+producer and the direct string path in shorthands::sides. Lean accepted
+2,670 of 4,652 sites. Both default suites reached sides_literal. All
+208 crate cases, 179 dependent cases and the supplemental spelling
+probe passed. See literal_sides_integration for the recorded commands
+and digest. The eight styles files remain partial.

@@ -239,3 +239,155 @@ pub fn after_else_capture(src: &str) -> (usize, Option<SyntaxError>) {
     let result = p.after_else("if");
     (p.pos, result.err())
 }
+
+/// Input ranges collected by the grammar before the line projection.
+pub fn margin_capture(src: &str) -> Vec<(Span, Span, Span)> {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 47));
+    assert!(errors.is_empty());
+    let mut parser = Parser::for_file(tokens, src);
+    let _ = parser.file_all_raw();
+    parser.margin_ranges
+}
+
+/// Observe the error and edit paired by the original parser method.
+pub fn retired_capture(replacement: &str) -> (SyntaxError, (Span, Span, String)) {
+    let mut p = Parser::new(Lexer::tokenize("when", 1).unwrap());
+    let at = p.peek().span;
+    p.retired_view(at, replacement);
+    assert_eq!((p.retired.len(), p.edits.len()), (1, 1));
+    (
+        p.retired.pop().unwrap(),
+        crate::migrate::unpack(p.edits.pop().unwrap()),
+    )
+}
+
+/// Feed one pending call into the original file-finalization pass.
+/// Declaration parsing, hidden-name lookup, deferral and edit publication
+/// all run in the existing parser.
+pub fn resolve_capture(
+    name: &str,
+    declared: bool,
+    hidden: bool,
+    host: bool,
+    in_block: bool,
+    method: bool,
+) -> (Vec<SyntaxError>, Vec<Deferred>, Vec<String>) {
+    let mut s = String::from("fn unrelated() -> number = 1\n");
+    if declared {
+        s.push_str(&format!("fn {name}() -> number = 2\n"));
+    }
+    if host {
+        s.push_str("component App\n  members \"./m.contract\"\n  view\n    text \"ok\"\n");
+    }
+    let mut p = Parser::for_file(Lexer::tokenize(&s, 1).unwrap(), &s);
+    let span = Span::point(47, 3);
+    for key in [
+        "unrelated".to_owned(),
+        if hidden {
+            name.to_owned()
+        } else {
+            format!("{name}X")
+        },
+    ] {
+        p.hidden.push(Hidden {
+            name: key,
+            kind: "fn".into(),
+            component: None,
+            lines: None,
+        });
+    }
+    if method {
+        p.methods.push((name.into(), span, in_block));
+    } else {
+        let err = SyntaxError {
+            id: "syntax-method-form",
+            message: "captured free call".into(),
+            span,
+        };
+        let edits = ["first", "second"]
+            .map(|s| crate::migrate::Edit::new(span, span, s))
+            .into();
+        p.free.push((name.into(), err, edits, in_block));
+    }
+    let (file, errors) = match p.file_all_raw() {
+        Ok(file) => (file, vec![]),
+        Err(partial) => (
+            *partial.file.expect("expected partial root"),
+            partial.errors,
+        ),
+    };
+    assert!(errors.iter().all(|e| e.span == span), "{s:?} {errors:?}");
+    assert!(p.free.is_empty() && p.methods.is_empty());
+    let edits = p
+        .edits
+        .into_iter()
+        .map(|e| crate::migrate::unpack(e).2)
+        .collect();
+    (errors, file.deferred, edits)
+}
+
+/// Observe file close with queued refusals in a known insertion order.
+/// The parser never sees a lexical error or recovers a declaration here.
+pub fn close_capture(input: Vec<SyntaxError>) -> Vec<SyntaxError> {
+    let mut p = Parser::for_file(Lexer::tokenize("", 1).unwrap(), "");
+    p.retired = input;
+    match p.file_all_raw() {
+        Ok(_) => vec![],
+        Err(partial) => {
+            assert!(partial.file.is_some());
+            partial.errors
+        }
+    }
+}
+
+/// Invoke the unchanged style and keyframe grammar, including child
+/// expression parsing. Expose token IDs for the resulting attribute rows.
+pub fn literal_capture(
+    src: &str,
+    context: &str,
+) -> (usize, Result<Vec<[usize; 3]>, SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 51));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    let result = p.literal_line(context).map(|attrs| {
+        attrs.into_iter().map(|attr| {
+            assert!(attr.written);
+            let head = p.tokens.iter().position(|t| t.span == attr.span).unwrap();
+            assert_eq!(p.tokens[head].kind, TokenKind::Ident(attr.name));
+            let tag = match attr.value {
+                Expr::Number(..) => 0,
+                Expr::Str(..) => 1,
+                Expr::Bool(..) => 3,
+                Expr::Ident(..) => 7,
+                _ => unreachable!(),
+            };
+            let last = p.tokens.iter().position(|t| t.span == attr.value.span()).unwrap();
+            [head, tag, last + 1]
+        }).collect()
+    });
+    (p.pos, result)
+}
+
+/// Observe complete declarations with elementary parameter types and
+/// bodies. Keep the original parser position on every refusal.
+pub fn signature_capture(
+    src: &str,
+    action: bool,
+) -> (usize, Result<Vec<[usize; 2]>, SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 83));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    let params = if action {
+        p.action("Screen").map(|x| x.params)
+    } else {
+        p.fn_decl().map(|x| x.params)
+    };
+    let rows = params.map(|params| {
+        params.into_iter().map(|param| {
+            let name = p.tokens.iter().position(|t| t.span == param.span).unwrap();
+            assert_eq!(p.tokens[name].kind, TokenKind::Ident(param.name));
+            [name, param.ty.is_some() as usize]
+        }).collect()
+    });
+    (p.pos, rows)
+}

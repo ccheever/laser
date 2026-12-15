@@ -1,0 +1,24 @@
+{
+  "workload": "alignment",
+  "pairs": 15,
+  "k_change_percent": [
+    110.03,
+    204.07,
+    208.84
+  ],
+  "rust_control_change_percent": [
+    -6.91,
+    -0.03,
+    0.06
+  ],
+  "rust_rss_bytes": [
+    2605056,
+    2605056,
+    2605056
+  ],
+  "k_rss_bytes": [
+    2605056,
+    2605056,
+    2605056
+  ]
+}

@@ -11,7 +11,7 @@ root=Path(__file__).resolve().parents[1]
 vectors=root/"oracle/vectors"
 fixtures={
     "lex":["query_data.lsrk","replay_data.lsrk","type_data.lsrk"],
-    "cursor":["keywords.lsrk","repairs.lsrk","trees.lsrk"],
+    "cursor":["keywords.lsrk","repairs.lsrk","closing.lsrk","trees.lsrk"],
 }
 
 def unpack(name):
@@ -29,8 +29,8 @@ def replay(group,work):
     else:
         lib=root/"cursor/oracle"
         suffix=[
-            unpack("keywords.lsrk"),root/"cursor/tests.lsrk",lib/"control_replay.lsrk",lib/"declaration_replay.lsrk",
-            lib/"repair_replay.lsrk",unpack("repairs.lsrk"),lib/"replay.lsrk",unpack("trees.lsrk"),
+            unpack("keywords.lsrk"),root/"cursor/tests.lsrk",lib/"control_replay.lsrk",lib/"declaration_replay.lsrk",lib/"args_replay.lsrk",
+            lib/"repair_replay.lsrk",unpack("repairs.lsrk"),unpack("closing.lsrk"),lib/"replay.lsrk",unpack("trees.lsrk"),
         ]
     full=[work/"joined.lsrk",*suffix]
     (work/"audit.lsrk").write_bytes(b"".join(x.read_bytes() if isinstance(x,Path) else x for x in full))

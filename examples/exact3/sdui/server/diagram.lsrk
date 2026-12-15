@@ -130,47 +130,50 @@ fn ss_float(n: u32) -> f32:
 	return f64_to_f32(u32_to_f64(n))
 
 // Typed operands force binary32 arithmetic in native builds.
-const SS_PT_0: f32=0.0
-const SS_HALF: f32=0.5
-const SS_PT_2: f32=2.0
-const SS_PT_4: f32=4.0
-const SS_PT_6: f32=6.0
-const SS_PT_8: f32=8.0
-const SS_PT_10: f32=10.0
-const SS_PT_16: f32=16.0
-const SS_PT_18: f32=18.0
-const SS_PT_20: f32=20.0
-const SS_PT_24: f32=24.0
-const SS_PT_28: f32=28.0
-const SS_PT_30: f32=30.0
-const SS_PT_32: f32=32.0
-const SS_PT_34: f32=34.0
-const SS_PT_36: f32=36.0
-const SS_PT_42: f32=42.0
-const SS_PT_54: f32=54.0
-const SS_PT_55: f32=55.0
-const SS_PT_56: f32=56.0
-const SS_PT_60: f32=60.0
-const SS_PT_64: f32=64.0
-const SS_PT_80: f32=80.0
-const SS_PT_90: f32=90.0
-const SS_PT_96: f32=96.0
-const SS_PT_110: f32=110.0
-const SS_PT_112: f32=112.0
-const SS_PT_116: f32=116.0
-const SS_PT_128: f32=128.0
-const SS_PT_148: f32=148.0
-const SS_PT_158: f32=158.0
-const SS_PT_160: f32=160.0
-const SS_PT_190: f32=190.0
-const SS_PT_220: f32=220.0
-
 fn ss_angle(i,n: u32) -> u64:
 	return f64_to_bits((0.0-1.5707963267948966)+u32_to_f64(i)/u32_to_f64(n)*6.283185307179586)
 
+fn ss_grid_width(cols: u32) -> f32:
+	let margin: f32=8.0
+	let step: f32=160.0
+	return margin+ss_float(cols)*step
+
+fn ss_grid_left(w: f32,count: u32) -> f32:
+	let inset: f32=32.0
+	let step: f32=160.0
+	let half: f32=0.5
+	return (w+inset-ss_float(count)*step)*half
+
 fn ss_nodes(k,n,m: u32, edges: Slice[u32], texts: Slice[u64], edit pos: Slice[f32], edit r: Slice[u32],edit scene: SsScene,edit t: Slice[u64]) -> unit:
-	var w: f32=SS_PT_0
-	var h: f32=SS_PT_0
+	let pt_0: f32=0.0
+	let half: f32=0.5
+	let pt_2: f32=2.0
+	let pt_4: f32=4.0
+	let pt_6: f32=6.0
+	let pt_8: f32=8.0
+	let pt_18: f32=18.0
+	let pt_20: f32=20.0
+	let pt_24: f32=24.0
+	let pt_34: f32=34.0
+	let pt_36: f32=36.0
+	let pt_42: f32=42.0
+	let pt_54: f32=54.0
+	let pt_55: f32=55.0
+	let pt_56: f32=56.0
+	let pt_64: f32=64.0
+	let pt_80: f32=80.0
+	let pt_90: f32=90.0
+	let pt_110: f32=110.0
+	let pt_112: f32=112.0
+	let pt_116: f32=116.0
+	let pt_128: f32=128.0
+	let pt_148: f32=148.0
+	let pt_158: f32=158.0
+	let pt_160: f32=160.0
+	let pt_190: f32=190.0
+	let pt_220: f32=220.0
+	var w: f32=pt_0
+	var h: f32=pt_0
 	if k==0:
 		let _=ss_title(edit r:,edit scene:,title: b"Flowchart diagram")
 		scene.fill=0xeff6ffff
@@ -185,54 +188,54 @@ fn ss_nodes(k,n,m: u32, edges: Slice[u32], texts: Slice[u64], edit pos: Slice[f3
 			let row=rank[i]
 			counts[row]+=1
 			if counts[row]>cols: cols=counts[row]
-		w=SS_PT_8+ss_float(cols)*SS_PT_160
-		h=ss_float(rows)*SS_PT_90-SS_PT_8
+		w=ss_grid_width(cols)
+		h=ss_float(rows)*pt_90-pt_8
 		for row in 0..<rows:
-			var x=(w+SS_PT_32-ss_float(counts[row])*SS_PT_160)*SS_HALF
-			let y: f32=SS_PT_20+ss_float(row)*SS_PT_90
+			var x=ss_grid_left(w:,count: counts[row])
+			let y: f32=pt_20+ss_float(row)*pt_90
 			for i in 0..<n:
 				if rank[i]!=row: continue
-				pos[i*2]=x+SS_PT_64
+				pos[i*2]=x+pt_64
 				pos[i*2+1]=y
-				let _=ss_box(edit r:,edit scene:,x:,y:,w: SS_PT_128,h: SS_PT_42,radius: SS_PT_8)
-				let _=ss_label(edit t:,edit scene:,x:,y:,w: SS_PT_128,h: SS_PT_42,text: texts[i])
-				x+=SS_PT_160
+				let _=ss_box(edit r:,edit scene:,x:,y:,w: pt_128,h: pt_42,radius: pt_8)
+				let _=ss_label(edit t:,edit scene:,x:,y:,w: pt_128,h: pt_42,text: texts[i])
+				x+=pt_160
 	else if k==1:
 		let _=ss_title(edit r:,edit scene:,title: b"Sequence diagram")
 		scene.fill=0xf0fdfaff
 		scene.dark=0x134e4aff
 		scene.stroke=0x0d9488ff
 		scene.night=0x2dd4bfff
-		w=SS_PT_4+SS_PT_148*ss_float(n)
-		h=SS_PT_116+SS_PT_42*ss_float(m)
-		if m==0: h=SS_PT_158
+		w=pt_4+pt_148*ss_float(n)
+		h=pt_116+pt_42*ss_float(m)
+		if m==0: h=pt_158
 		for i in 0..<n:
-			let x: f32=SS_PT_20+SS_PT_148*ss_float(i)
-			pos[2*i]=x+SS_PT_56
-			let _=ss_box(edit r:,edit scene:,x:,y: SS_PT_20,w: SS_PT_112,h: SS_PT_34,radius: SS_PT_6)
+			let x: f32=pt_20+pt_148*ss_float(i)
+			pos[2*i]=x+pt_56
+			let _=ss_box(edit r:,edit scene:,x:,y: pt_20,w: pt_112,h: pt_34,radius: pt_6)
 			let _=ss_begin_path(edit r:,edit scene:,dash: true,n: 2)
-			let _=ss_pt(edit r:,edit scene:,verb: 0,x: x+SS_PT_56,y: SS_PT_54)
-			let _=ss_pt(edit r:,edit scene:,verb: 1,x: x+SS_PT_56,y: h-SS_PT_20)
-			let _=ss_label(edit t:,edit scene:,x:,y: SS_PT_20,w: SS_PT_112,h: SS_PT_34,text: texts[i])
+			let _=ss_pt(edit r:,edit scene:,verb: 0,x: x+pt_56,y: pt_54)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: x+pt_56,y: h-pt_20)
+			let _=ss_label(edit t:,edit scene:,x:,y: pt_20,w: pt_112,h: pt_34,text: texts[i])
 	else:
 		let _=ss_title(edit r:,edit scene:,title: b"State diagram")
 		scene.fill=0xfef3c7ff
 		scene.dark=0x78350fff
 		scene.stroke=0xd97706ff
 		scene.night=0xfbbf24ff
-		var radius: f32=SS_PT_24*ss_float(n)
-		if radius<SS_PT_80: radius=SS_PT_80
-		if radius>SS_PT_220: radius=SS_PT_220
-		w=radius*SS_PT_2+SS_PT_190
-		h=radius*SS_PT_2+SS_PT_116
+		var radius: f32=pt_24*ss_float(n)
+		if radius<pt_80: radius=pt_80
+		if radius>pt_220: radius=pt_220
+		w=radius*pt_2+pt_190
+		h=radius*pt_2+pt_116
 		for i in 0..<n:
 			let theta=ss_angle(i:,n:)
-			let x: f32=w*SS_HALF+radius*f64_to_f32(f64_from_bits(base_cos(theta)))
-			let y: f32=h*SS_HALF+radius*f64_to_f32(f64_from_bits(base_sin(theta)))
+			let x: f32=w*half+radius*f64_to_f32(f64_from_bits(base_cos(theta)))
+			let y: f32=h*half+radius*f64_to_f32(f64_from_bits(base_sin(theta)))
 			pos[2*i]=x
 			pos[2*i+1]=y
-			let _=ss_box(edit r:,edit scene:,x: x-SS_PT_55,y: y-SS_PT_18,w: SS_PT_110,h: SS_PT_36,radius: SS_PT_18)
-			let _=ss_label(edit t:,edit scene:,x: x-SS_PT_55,y: y-SS_PT_18,w: SS_PT_110,h: SS_PT_36,text: texts[i])
+			let _=ss_box(edit r:,edit scene:,x: x-pt_55,y: y-pt_18,w: pt_110,h: pt_36,radius: pt_18)
+			let _=ss_label(edit t:,edit scene:,x: x-pt_55,y: y-pt_18,w: pt_110,h: pt_36,text: texts[i])
 	r[6]=f32_to_bits(w)
 	r[7]=f32_to_bits(h)
 	t[0]=as_u64(r[6])
@@ -240,35 +243,49 @@ fn ss_nodes(k,n,m: u32, edges: Slice[u32], texts: Slice[u64], edit pos: Slice[f3
 	return
 
 fn ss_edge(k,j: u32, sx,sy,ex,ey: f32, text: u64, edit r: Slice[u32],edit scene: SsScene,edit t: Slice[u64]) -> unit:
+	let pt_0: f32=0.0
+	let half: f32=0.5
+	let pt_4: f32=4.0
+	let pt_6: f32=6.0
+	let pt_8: f32=8.0
+	let pt_10: f32=10.0
+	let pt_16: f32=16.0
+	let pt_18: f32=18.0
+	let pt_28: f32=28.0
+	let pt_30: f32=30.0
+	let pt_42: f32=42.0
+	let pt_60: f32=60.0
+	let pt_64: f32=64.0
+	let pt_96: f32=96.0
 	if k==1:
-		let y: f32=SS_PT_96+SS_PT_42*ss_float(j)
+		let y: f32=pt_96+pt_42*ss_float(j)
 		if sx==ex:
 			let _=ss_begin_path(edit r:,edit scene:,dash: false,n: 4)
-			let _=ss_pt(edit r:,edit scene:,verb: 0,x: sx,y: y-SS_PT_8)
-			let _=ss_pt(edit r:,edit scene:,verb: 1,x: sx+SS_PT_28,y: y-SS_PT_8)
-			let _=ss_pt(edit r:,edit scene:,verb: 1,x: sx+SS_PT_28,y: y+SS_PT_8)
-			let _=ss_pt(edit r:,edit scene:,verb: 1,x: sx,y: y+SS_PT_8)
+			let _=ss_pt(edit r:,edit scene:,verb: 0,x: sx,y: y-pt_8)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: sx+pt_28,y: y-pt_8)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: sx+pt_28,y: y+pt_8)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: sx,y: y+pt_8)
 		else:
-			var d: f32=SS_PT_6
-			if ex<sx: d=SS_PT_0-SS_PT_6
+			var d: f32=pt_6
+			if ex<sx: d=pt_0-pt_6
 			let _=ss_begin_path(edit r:,edit scene:,dash: false,n: 5)
 			let _=ss_pt(edit r:,edit scene:,verb: 0,x: sx,y:)
 			let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex,y:)
-			let _=ss_pt(edit r:,edit scene:,verb: 0,x: ex-d,y: y-SS_PT_4)
+			let _=ss_pt(edit r:,edit scene:,verb: 0,x: ex-d,y: y-pt_4)
 			let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex,y:)
-			let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex-d,y: y+SS_PT_4)
+			let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex-d,y: y+pt_4)
 		if text!=0:
 			var x=sx
 			var w=ex-sx
 			if ex<sx:
 				x=ex
 				w=sx-ex
-			if w<SS_PT_64: w=SS_PT_64
-			let _=ss_label(edit t:,edit scene:,x:,y: y-SS_PT_18,w:,h: SS_PT_16,text:)
+			if w<pt_64: w=pt_64
+			let _=ss_label(edit t:,edit scene:,x:,y: y-pt_18,w:,h: pt_16,text:)
 		return
 	var from_y=sy
-	if k==0: from_y+=SS_PT_42
-	let mid=(from_y+ey)*SS_HALF
+	if k==0: from_y+=pt_42
+	let mid=(from_y+ey)*half
 	if k==0:
 		let _=ss_begin_path(edit r:,edit scene:,dash: false,n: 5)
 		let _=ss_pt(edit r:,edit scene:,verb: 0,x: sx,y: from_y)
@@ -279,15 +296,15 @@ fn ss_edge(k,j: u32, sx,sy,ex,ey: f32, text: u64, edit r: Slice[u32],edit scene:
 		r[p+2]=f32_to_bits(ex)
 		r[p+3]=f32_to_bits(ey)
 		scene.used=p+4
-		let _=ss_pt(edit r:,edit scene:,verb: 0,x: ex-SS_PT_4,y: ey-SS_PT_6)
+		let _=ss_pt(edit r:,edit scene:,verb: 0,x: ex-pt_4,y: ey-pt_6)
 		let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex,y: ey)
-		let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex+SS_PT_4,y: ey-SS_PT_6)
+		let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex+pt_4,y: ey-pt_6)
 	else:
 		let _=ss_begin_path(edit r:,edit scene:,dash: false,n: 2)
 		let _=ss_pt(edit r:,edit scene:,verb: 0,x: sx,y: sy)
 		let _=ss_pt(edit r:,edit scene:,verb: 1,x: ex,y: ey)
 	if text!=0:
-		let _=ss_label(edit t:,edit scene:,x: (sx+ex)*SS_HALF-SS_PT_30,y: mid-SS_PT_10,w: SS_PT_60,h: SS_PT_18,text:)
+		let _=ss_label(edit t:,edit scene:,x: (sx+ex)*half-pt_30,y: mid-pt_10,w: pt_60,h: pt_18,text:)
 	return
 
 // Node ID and label pairs, followed by edge source, target, optional label.

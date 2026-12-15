@@ -90,7 +90,9 @@ section('devices/data.rs','        let value = match axis {','        Self::Axis
 ''')
 section('devices/data.rs','pub(super) fn check(', '/// The digest',Path('oracle/adapter/resume.rs').read_text())
 section('devices/travel.rs','#[derive(Default, Clone)]','#[derive(Default)]',Path('oracle/adapter/travel.rs').read_text())
-replace('devices/travel.rs','delta.iter().all(|v| v.abs() <= (1u64 << 53) as f64)','crate::ffi::gs_travel_valid(delta[0],delta[1]).unwrap()')
+path=src/'devices/travel.rs'
+path.write_text(path.read_text().split('#[derive(Default)]')[0]+Path('oracle/adapter/wheel.rs').read_text())
+replace('devices/travel.rs','if ticks == 0 {','if !crate::ffi::gs_device_advancing(ticks).unwrap() {')
 section('views.rs','    fn remove_dirty(', '    fn touch_dirty(','''
     fn remove_dirty(&mut self,at:usize,last:usize){
         let slot=|i:usize| self.dirty_at[i].map_or(0,|p|(p+1).try_into().unwrap());
@@ -109,12 +111,8 @@ section('views.rs','    fn remove_dirty(', '    fn touch_dirty(','''
 section('views.rs','    if [top, right, bottom, left]', '        Ok(())','''
     if crate::ffi::gs_safe(top,right,bottom,left).unwrap(){
 ''')
-section('origin.rs','    let at = bytes.len().saturating_sub(4);','    let (source, _, _) = supplied', '''
-    let at=bytes.len().saturating_sub(4);
-    let save=crate::ffi::gs_split_blob(bytes).unwrap();
-    if save>u32::MAX as u64{return Err(refused(exact_game_core::LoadError::NotASave));}
-    let save=save as usize;
-''')
+path=src/'origin.rs'
+path.write_text(path.read_text().split('impl Origin {')[0]+Path('oracle/adapter/origin.rs').read_text())
 section('arrive.rs','    let mut set = EncodingSet::RGBA8;', '    set\n}', '''
     let mask=crate::ffi::gs_encodings(caps.0).unwrap();
     let mut set=EncodingSet::EMPTY;
@@ -128,16 +126,30 @@ assert path.read_text().count(test)==2
 path.write_text(path.read_text().replace(test,'if crate::ffi::gs_open(a.written,a.written && renderer.writing(),copied).unwrap()'))
 replace('arrive.rs','[a.bound, BOUND][usize::from(ignored)]','crate::ffi::gs_bound(a.bound,ignored).unwrap()')
 replace('hosted/native.rs','Format::Rgba8Unorm | Format::Bgra8Unorm => Ok(())','f if crate::ffi::gs_supported(f as u32).unwrap() => Ok(())')
-replace('lib.rs','if generation <= s.generation {','let action=ffi::gs_rebuild(s.generation,generation,s.seeded(Seed::RebuildCommitsFirst)).unwrap(); if action==0 {')
-replace('lib.rs','if s.seeded(Seed::RebuildCommitsFirst) {','if action==2 {')
-replace('lib.rs','s.arriving |= s.arrive.is_some() && !s.seeded(Seed::RebuildLeavesGateOpen);','s.arriving=ffi::gs_reopen(s.arriving,s.arrive.is_some(),s.seeded(Seed::RebuildLeavesGateOpen)).unwrap();')
-replace('keys.rs','if self.renderer.is_some() {','if !crate::ffi::gs_keys(self.renderer.is_some(),true).unwrap() {')
-replace('keys.rs','self.renderer.as_ref().ok_or(', 'self.renderer.as_ref().filter(|_|crate::ffi::gs_keys(true,false).unwrap()).ok_or(')
-replace('publications.rs','if !reset && held.born() == value.born() && held.bytes() == value.bytes() {',
-    'if !crate::ffi::gs_changed(reset,held.born(),value.born(),held.bytes(),value.bytes()).unwrap() {')
-replace('publications.rs','if lifetime_changed || self.reset != sim.looks().reset_serial() {',
-    'let epoch=crate::ffi::gs_history(self.epoch,self.reset,sim.looks().reset_serial(),lifetime_changed).unwrap(); if self.epoch!=epoch {')
-replace('publications.rs','self.epoch = self.epoch.wrapping_add(1);','self.epoch=epoch;')
+section('lib.rs','    pub(crate) fn rebuild_inner(', '    /// The world, to read;',Path('oracle/adapter/rebuild.rs').read_text())
+section('hosted/native.rs','        let rebuild = |renderer:', '    /// The world', '''        Ok(self.rebuild_inner(generation,Some(format))?)
+    }
+
+''')
+with (src/'hosted/native.rs').open('a') as file:
+    file.write('''
+pub(crate) fn rebuild_for(renderer:&mut crate::Renderer,generation:u32,format:Format)->Result<(),Refusal>{
+    renderer.rebuild_for(generation, format).map_err(rebuild_refused)
+}
+''')
+(src/'hosted.rs').write_text('''
+#[cfg(not(target_arch="wasm32"))]
+mod native;
+#[cfg(not(target_arch="wasm32"))]
+pub(crate) use native::rebuild_for;
+impl<V: crate::ViewStorage> crate::Session<V> {
+    pub fn rebuild(&mut self,generation:u32)->Result<(),crate::Refusal>{
+        self.rebuild_inner(generation,None)
+    }
+}
+''')
+shutil.copyfile('oracle/adapter/keys.rs',src/'keys.rs')
+section('publications.rs','use crate::{Refusal, Session};','impl<V: crate::ViewStorage> Session<V>',Path('oracle/adapter/publications.rs').read_text())
 section('tape.rs','        let holds = self.taped', '            let anchor = match slot','''
         let action=crate::ffi::gs_queue(p.phase==PointerPhase::Move,next,self.taped.is_some(),
             self.seeded(Seed::CoalesceOnlyTaped),self.supplied,self.seeded(Seed::FlushEveryContact)).unwrap();
@@ -212,3 +224,103 @@ section(elapsed,'        if let Some(previous) = self.previous.replace(now_ns)',
         self.pending_ns=session_k::ffi::gs_pending(self.pending_ns,previous.unwrap_or(0),now_ns,
             previous.is_some(),sim.world().resource::<Level>().phase==Phase::Playing).unwrap();
 ''')
+
+path=src/'settings.rs'
+path.write_text(path.read_text().split('impl<V: crate::ViewStorage> Session<V>')[0]+Path('oracle/adapter/restore.rs').read_text())
+
+section('devices/data.rs','impl Held {','pub(super) fn check(',Path('oracle/adapter/control.rs').read_text())
+path=src/'devices/data.rs'
+path.write_text(path.read_text().split('/// The digest resume data')[0]+Path('oracle/adapter/digest.rs').read_text())
+replace('devices/data.rs','use exact_game_core::data::Hasher;','')
+replace('devices/data.rs','use super::{KEYS, MOUSE};','')
+replace('devices/data.rs','named_late, pad, pad_absent','named_late, pad_absent')
+replace('devices/data.rs','AxisConfig, Bindings','Bindings')
+section('deliver.rs','/// Holds confirmation','    /// Lets go what every reader',Path('oracle/adapter/deliver.rs').read_text()+'\nimpl Deliveries {\n')
+replace('deliver.rs','if let (Some(q), Some(sim)) = (of(&mut s.queue), s.sim.as_mut()) {\n        q.deliver(sim);','''let queue=of(&mut s.queue);
+    if ffi::gs_reader_request(queue.is_some(),s.sim.is_some(),false,false).unwrap()==1 {
+        queue.unwrap().deliver(s.sim.as_mut().unwrap());''')
+section('deliver.rs','    let q = of(&mut s.queue)?;', '    Some(())', '''    let queue=of(&mut s.queue);
+    if ffi::gs_reader_request(queue.is_some(),s.sim.is_some(),true,false).unwrap()!=2{return None;}
+    let q=queue.unwrap();
+    f(s.sim.as_ref().unwrap(),q.unread(reader)?);
+    if ffi::gs_reader_request(true,true,true,true).unwrap()==3 {q.read(reader);}
+''')
+replace('deliver.rs','if plan.valid==0 {return None;}','if plan.valid==0 {return None;} if plan.valid==2 {let _=self.readers[reader.index];}')
+section('tape.rs','    fn taped(&mut self, n:', '\n}\n\n/// Identifies a held move',Path('oracle/adapter/tape.rs').read_text())
+replace('tape.rs','let key = (event.player, p.view, slot);','let key=contact_token(&event);')
+replace('tape.rs','e.at == event.at && contact(e) == key','crate::ffi::gs_contact_match(e.at.0,contact_token(e),event.at.0,key).unwrap()')
+replace('tape.rs','let key = contact(&first);','let key=contact_token(&first);')
+replace('tape.rs','at + usize::from(moves.get(at).is_some_and(|e| contact(e) == key))','crate::ffi::gs_release_after(at.try_into().unwrap(),moves.get(at).is_some_and(|e|contact_token(e)==key)).unwrap() as usize')
+replace('tape.rs','while !self.sim_mut().held_moves().is_empty() {','while crate::ffi::gs_tape_delivery(self.taped.is_some(),!self.sim_mut().held_moves().is_empty()).unwrap()!=0 {')
+replace('tape.rs','if let Some((_, admit, _)) = self.taped {','if crate::ffi::gs_tape_delivery(self.taped.is_some(),true).unwrap()==2 { let (_,admit,_)=self.taped.unwrap();')
+with (src/'tape.rs').open('a') as file:
+    file.write('''
+fn contact_token(e:&InputEvent)->u64{
+    let (player,view,slot)=contact(e);
+    view as u64 | ((player.0 as u64)<<32) | (slot.map_or(0,|i|i as u64+1)<<40)
+}
+''')
+section('live.rs','        match self.restored {', '    #[cfg(debug_assertions)]\n    fn release_at_tick', '''
+        match crate::ffi::gs_live_resume(2,self.restored.is_some(),false,self.seeded(Seed::RestoreCallsNobody)).unwrap(){
+            5=>self.restored.unwrap()(self,turn),
+            _=>Ok(())
+        }
+    }
+    fn resume_if(&mut self,late:bool)->Result<(),Refusal>{
+        match crate::ffi::gs_live_resume(1,self.resume.is_some(),late,false).unwrap(){
+            1=>{let (resume,held)=self.resume.take().unwrap();resume(self,held)}
+            _=>Ok(())
+        }
+    }
+    fn run_resume(&mut self)->Result<(),Refusal>{self.resume_if(false)}
+    pub(crate) fn run_resume_before_input(&mut self)->Result<(),Refusal>{
+        self.resume_if(self.seeded(Seed::LiveResumeAtTick))
+    }
+''')
+replace('live.rs','if self.seeded(Seed::LiveResumeDoesNothing) {','if crate::ffi::gs_live_release(1,false,self.seeded(Seed::LiveResumeDoesNothing)).unwrap()==0 {')
+section('live.rs','            let kind = match event.kind {','            self.queue(InputEvent', '''
+            let tag=match &event.kind{K::Pressed(_)=>1,K::Released(_)=>2,K::Axis(..)=>3,_=>4};
+            let cancel=event.kind.cancelled_pointer();
+            let kind=match (crate::ffi::gs_live_release(tag,cancel.is_some(),false).unwrap(),event.kind){
+                (0,_)=>continue,
+                (1,K::Pressed(name)|K::Released(name))=>K::Released(name),
+                (2,K::Axis(name,_))=>K::Axis(name,[0.;2]),
+                (3,_)=>cancel.unwrap(),
+                _=>unreachable!()
+            };
+''')
+section('live.rs','            if let Some(rules) = s.restored','            Ok(())\n        })', '''
+            match crate::ffi::gs_live_resume(0,s.restored.is_some(),s.seeded(Seed::LiveResumeAtTick),false).unwrap(){
+                2=>return s.restored.unwrap()(s,devices::DeviceTurn::Replace),
+                3=>s.resume=Some((Self::release_saved,s.sim.as_ref().unwrap().holding())),
+                #[cfg(debug_assertions)]
+                4=>s.resume=Some((Self::release_at_tick,vec![])),
+                _=>unreachable!()
+            }
+''')
+for marker in ['            let draw = s.wanting();','            Ok(Turn {']:
+    section('live.rs',marker,'\n        })', '''
+            let draw=s.wanting();
+            let t=crate::ffi::gs_turn(&s.clock.state,ticks,phase.to_bits(),draw).unwrap();
+            Ok(Turn{ticks:t.ticks,phase:f32::from_bits(t.phase),draw:t.draw!=0})''')
+replace('live.rs','let moving = owed || self.nudged || self.wants();','let check=!crate::ffi::gs_moving(owed,self.nudged,false).unwrap(); let moving=crate::ffi::gs_moving(owed,self.nudged,check && self.wants()).unwrap();')
+section('live.rs','            if !(0.0..=1.0).contains(&phase)', '            #[cfg(debug_assertions)]\n            s.visit_view();','''
+            let phase=match crate::ffi::gs_draw_request(false,phase,s.arriving,s.seeded(Seed::ShowsArriving),s.seeded(Seed::WallPhase)).unwrap(){
+                4=>return Err(refusal::invalid_frame_phase()),
+                6=>return Err(refusal::arriving()),
+                3=>wall_phase(),
+                1=>phase,
+                _=>unreachable!()
+            };
+''')
+section('live.rs','            if let Some(slots) = s\n', '            let bytes = drawn.bytes;', '''
+            let slots=s.view_slots.indexed_mut().and_then(|index|index.0.as_mut());
+            let plan=crate::ffi::gs_drawn(s.pending.len().try_into().unwrap(),drawn.commands.len().try_into().unwrap(),slots.is_some()).unwrap();
+            if plan.dirty!=0 {slots.unwrap().dirty(at);}
+            let mut commands=std::mem::take(&mut s.pending);
+            let made=plan.prefix as usize;
+            commands.extend(drawn.commands);
+            assert_eq!(commands.len() as u64,plan.total);
+''')
+replace('live.rs','if !(0.0..=1.0).contains(&phase) {','if crate::ffi::gs_draw_request(true,phase,false,false,false).unwrap()==5 {')
+replace('live.rs','now.map_or(0, |t| t.subsec_nanos()) as f32 / 1e9','crate::ffi::gs_wall_phase(now.map_or(0, |t| t.subsec_nanos())).unwrap()')

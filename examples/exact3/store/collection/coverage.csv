@@ -9,12 +9,12 @@ store/collection/src/coverage/spans.rs,56,src,complete,3,types.lsrk bytes.lsrk s
 store/collection/src/layout.rs,73,src,complete,3,layout.lsrk vendor/collection-api/layout.lsrk,K selects reads and probes and stages the layout batch. Rust translates host requests and materializes the result
 store/collection/src/lib.rs,785,src,partial,3,engine.lsrk,Delivery and commit decisions. Rust still owns engine state and drives staging
 store/collection/src/origin.rs,256,src,complete,3,origin.lsrk origin_records.lsrk vendor/collection-api/origin.lsrk,K selects catalog recovery authorization edit checks and retained refusal. Rust performs requested store calls and projects results
-store/collection/src/origin/records.rs,482,src,partial,3,origin_records.lsrk,K serializes and checks catalog and heads. Rust still stages edits
-store/collection/src/pages.rs,248,src,partial,3,pages.lsrk,Page membership and omission decisions integrated. Rust owns supplied set and staging
+store/collection/src/origin/records.rs,482,src,complete,3,origin_records.lsrk primary.lsrk positions.lsrk,K owns catalog and head codecs identity validation primary scans both gathers edit ordering collision checks and charged output. Rust forwards Store requests
+store/collection/src/pages.rs,248,src,partial,3,pages.lsrk,K supplied index offer and omission. Rust coordinates replacement
 store/collection/src/point.rs,411,src,partial,3,point.lsrk bytes.lsrk types.lsrk,K pending write owner and charges. Rust still gathers rows and stages point edits
 store/collection/src/reclaim.rs,382,src,partial,3,reclaim.lsrk,K requests commits and drains and selects pressure fallback and validates cuts. Rust computes the deletion plan and holds jobs
 store/collection/src/reclaim/job.rs,241,src,complete,3,job.lsrk coverage.lsrk window_read.lsrk,K owns range loading and error priority plus durable codecs and the sorted job index. Test-only key view in Rust
-store/collection/src/served_page.rs,568,src,partial,3,served_page.lsrk,Paged head framing and UTF8. Rust serves and commits
+store/collection/src/served_page.rs,568,src,complete,3,served_page.lsrk pages.lsrk checkpoint.lsrk space.lsrk,K directs admission resume row walk rank retries strict commit and debt. Rust projects typed rows and invokes the point and mark modules
 store/collection/src/served_page/checkpoint.rs,251,src,complete,3,checkpoint.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/base/004/digest.lsrk,K owns initialization row encoding SHA framing admission and retirement. Adapter lends typed descriptor and row values
 store/collection/src/served_page/space.rs,339,src,complete,3,space.lsrk storage.lsrk,K owns visibility mapping range commands and retained delete log. Rust forwards Store calls and materializes batches
 store/collection/src/served_page/space_tests.rs,71,test,replayed,3,space.lsrk,Unmodified complete private range test plus visibility and refusal vectors

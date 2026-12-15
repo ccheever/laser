@@ -11,8 +11,26 @@ The owner still has to dispatch destruction for those payloads.
 build and the private APIs directly from their Rust module paths. Only
 the pool and its Pages dependency are exercised from the private slot
 module. Journal signatures are unreachable. See `evidence.json` for the
-test inputs and mutations. Logical resets retain arena capacity until
-the owner is destroyed.
+test inputs and mutations. A contiguous arena can retain its capacity
+until the owner is destroyed.
+
+## Native word pool
+
+Use `CoreWordPool` with the native paged provider to release the backing
+allocation on `give_back`. Open once with a fresh nonzero pool id. A put
+returns zero on refusal. Otherwise the token holds the id in the high
+32 bits and the slot in the low 32. Keep one token per acquired reference
+and discard it after release, even when the last reference remains with
+another caller. A slot may be reused immediately. Use a nonempty output
+loan for `read` and `take_sole`. An empty loan leaves the token live.
+Only the final release returns true and writes the word. The return
+from `give_back` counts issued slots after the operation.
+
+The paged build projects the three required declarations from the
+common file and uses the same shared implementation. Keep the owner
+last in `join.txt` so the storage replay can append a private refusal
+method before its tests. The native page probe uses the unmodified
+production owner.
 
 ## For the lead
 
@@ -64,6 +82,13 @@ Work counts include hashed bytes, directory requests and probes.
 The clone retains each collision head, so writes can split a shared
 chain without exposing the edit to an earlier root.
 
+A successful `core_keyed_index_value_mut` returns the prior value and
+the one-based `entry` of the exclusive replacement. A caller that lends
+the word to a host may finish the write through that entry before the
+next operation on this root. Never keep an arena address during that
+loan. Other roots may grow the same arena. An erase, refusal or miss
+returns zero in `entry`.
+
 `core_byte_table_new` returns the status in the table record. Give
 the table its own index arenas, a u32 free stack and a u8 row arena.
 A lookup result holds a byte offset within that arena. The stride
@@ -72,8 +97,8 @@ a physical pointer. Use `core_byte_table_copy` for an exact-length
 destination. Delta encoding appends to a separate u8 arena.
 
 The three-arm inputs and additional native cases are listed in
-[evidence.json](evidence.json). Index and descriptor traces run in
-full on all arms. The large pool, tree and table traces use generated
-native bindings. The storage paths remain partial at rung 2 because
+[evidence.json](evidence.json). Index, descriptor and directory traces
+run in full on all arms. The large pool, ordered map and table traces
+use generated native bindings. The storage paths remain partial at rung 2 because
 the session still supplies Rust typed ownership, async scheduling and
 physically aligned borrows.

@@ -1,5 +1,5 @@
 """A mutation is caught only if the intended K assertion fails."""
-import os,subprocess
+import os,re,subprocess
 from pathlib import Path
 
 tests=Path('cursor_tests.lsrk').read_text()
@@ -37,7 +37,7 @@ seeds=[
     ('slashdash','mark: frame[3], kind: 8','mark: frame[3], kind: 7','blocks'),
     ('list','items[count]=item.value','items[count]=item.value+1','blocks'),
     ('suppress','if line==rows[j*3]:','if line!=rows[j*3]:','errors'),
-    ('sort','if l<line or (l==line','if l>line or (l==line','errors'),
+    ('sort','return rows[i]<rows[j]','return rows[i]>rows[j]','errors'),
     ('budget','n=CS_MAX_REFUSALS','n=CS_MAX_REFUSALS-1','errors'),
     ('retired','and not retired and n>CS_MAX_REFUSALS','and n>CS_MAX_REFUSALS','errors'),
     ('path','ext: b".contract"','ext: b".contractx"','uses'),
@@ -67,21 +67,93 @@ seeds=[
     ('legacy_shape','shape Name','shape Identifier','declarations'),
     ('import_message','only a \\x60.contract','only the \\x60.contract','declarations'),
     ('route_duplicate','start==p.pos and has_routes','start!=p.pos and has_routes','cursor_decl_capacity'),
+    ('arg_depth','if p.last>frame[1]:','if p.last<frame[1]:','args'),
+    ('arg_key','for i in 0..<words:\n    if i!=0:', 'for i in 0..<words:\n    if i!=1:', 'args'),
+    ('arg_value','cells[1]=as_u64(value)', 'cells[1]=as_u64(span)', 'args'),
+    ('arg_colon','named arguments use','named arguments prefer','args'),
+    ('arg_comma','items[frame[0]]=arg','items[frame[0]]=0','args'),
+    ('after_else','fn cs_p_after_else(edit p: CsParser, tokens: Slice[u32]) -> CsResult:\n  return cs_p_newline(edit p:, tokens:)', 'fn cs_p_after_else(edit p: CsParser, tokens: Slice[u32]) -> CsResult:\n  return CsResult(status: CS_OK, value: p.pos)', 'after_else'),
+    ('margin_column','at.end_col=width+1','at.end_col=width','margins'),
+    ('margin_break','dst[pos]=10\n      pos+=1','dst[pos]=13\n      pos+=1','margins'),
+    ('margin_fit','if pos==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)','if pos==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 1)','margins'),
+    ('margin_utf8','src[i]>=192','src[i]>=128','cursor_invalid_margin'),
+    ('retired_when','replacement.len==2 and','replacement.len==3 and','retired'),
+    ('retired_edit','edits[i+2]=replacement_id','edits[i+2]=token','retired'),
+    ('retired_budget','p.edits>=edits.len/3','p.edits>edits.len/3','retired'),
+    ('hidden_free','known or cs_p_name_present','known and cs_p_name_present','resolve'),
+    ('deferred','host or calls[j+2]!=0','host and calls[j+2]!=0','resolve'),
+    ('shadow','plans[i]=CS_CALL_SHADOW','plans[i]=CS_CALL_FORM','resolve'),
+    ('length_property','if name.len!=6 or','if name.len!=5 or','resolve'),
+    ('call_edits','order[written]=k','order[written]=k+1','resolve'),
+    ('order_tie','  return a<b\n\nfn cs_p_sink','  return a>b\n\nfn cs_p_sink','cursor_file_order'),
+    ('order_col','return rows[i+1]<rows[j+1]','return rows[i+1]>rows[j+1]','cursor_file_order'),
+    ('order_empty','arrange: lexed!=0','arrange: true','cursor_file_order'),
+    ('property_files','components==0 or properties==0','components==0 and properties==0','cursor_properties'),
+    ('property_msg','src: b"a property lives in the test','src: b"a property lives in a test','cursor_properties'),
+    ('css_hint',"CSS's declaration; a line","CSS's rule; a line",'literals'),
+    ('css_quote','quote: true, at: n, edit dst:', 'quote: false, at: n, edit dst:', 'literals'),
+    ('attr_token','p.pos=id+2','p.pos=id+1','literals'),
+    ('attr_name','name.len==17 and cs_matches','name.len==16 and cs_matches','literals'),
+    ('attr_form','tag==0 or tag==1 or tag==3','tag==0 or tag==1 or tag==4','literals'),
+    ('attr_extent','attrs[i+2]=p.pos','attrs[i+2]=head','literals'),
+    ('unit_col','next.span.col!=at.end_col','next.span.col==at.end_col','literals'),
+    ('attr_unit','a bare number is pixels','a bare number is points','literals'),
+    ('attr_row_fit','if index>=attrs.len/3:', 'if index+1>=attrs.len/3:', 'cursor_literal_loans'),
+    ('attr_row_value','attrs[i+1]=value','attrs[i+1]=head','cursor_literal_loans'),
+    ('attr_unit_line','next.span.line!=at.line','next.span.line==at.line','cursor_literal_loans'),
+    ('attr_unit_msg','if n==CS_NONE: return full\n  error.line=at.line','if n==CS_NONE: return ok\n  error.line=at.line','cursor_literal_loans'),
+    ('sig_bare','params[2*count+1]=CS_NONE','params[2*count+1]=type_id','signatures'),
+    ('sig_type','params[2*count+1]=type_id','params[2*count+1]=request.value','signatures'),
+    ('sig_duplicate','word: key):\n      return CsResult(status: CS_SIG_REPEATED','word: b"never"):\n      return CsResult(status: CS_SIG_REPEATED','signatures'),
+    ('sig_limit','if count>=params.len/2:', 'if count+1>=params.len/2:', 'signatures'),
+    ('sig_function','function parameter','function argument','signatures'),
+    ('sig_legacy','legacy \\x60: ReturnType','legacy \\x60: ResultType','signatures'),
+    ('sig_writes','effects are inferred','effects are explicit','signatures'),
+    ('sig_body','p.pos=p.pos+2\n    return CsResult(status: CS_SIG_BLOCK','p.pos=p.pos+1\n    return CsResult(status: CS_SIG_BLOCK','signatures'),
+    ('sig_empty','body after \\x60:\\x60 needs','body after \\x60:\\x60 requires','signatures'),
+    ('pending_group','if child.status==CS_P_GROUPED: return child','if false: return child','cursor_decl_capacity'),
+    ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),
 ]
+# Keep the intended test family and the transitive closure of its
+# declarations. The positive run exercises every test in the full join.
+# Mutation still has to fail that exact family on the three-arm runner.
+def declarations(code):
+    heads=list(re.finditer(r"(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|record|sum|const) (\w+)",code))
+    units={}
+    for i,head in enumerate(heads):
+        assert head[1] not in units
+        stop=heads[i+1].start() if i+1<len(heads) else len(code)
+        units[head[1]]=code[head.start():stop]
+    return units
+
+def family(prefix):
+    todo=[n for n in units if n.startswith(prefix)]
+    assert todo,prefix
+    keep=set()
+    while todo:
+        name=todo.pop()
+        if name in keep: continue
+        keep.add(name)
+        todo.extend(dependencies[name]-keep)
+    return ''.join(body for name,body in units.items() if name in keep)
+
+units=declarations(tests)
+dependencies={}
+for symbol,body in units.items():
+    code=re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*','',body)
+    dependencies[symbol]=set(re.findall(r'\b\w+\b',code)) & units.keys()
+
+assert len(set(x[0] for x in seeds))==len(seeds)
 for name,old,new,test in seeds:
+    prefix='test_cs_cursor_' if test in ['credit','hidden','reserved'] else 'test_cs_cst_' if test=='crossing' else 'test_cs_'
     assert tests.count(old)==1,old
-    source=tests.replace(old,new)
-    if test in ['credit','hidden','reserved','crossing']:
-        source=source.split('fn cs_verify_blocks(')[0]
-    elif test!='green':
-        source=source.split('fn cs_verify_tree(')[0]
-    else:
-        source=source.split('const CS_TREES_2:')[0]
+    source=family(prefix+test)
+    assert source.count(old)==1,(name,old)
+    source=source.replace(old,new)
     path=Path(f"change_{name}.lsrk")
     path.write_text(source)
     outcome=subprocess.run([os.environ['LASER'],'test',str(path)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     path.with_suffix('.log').write_text(outcome.stdout)
-    prefix='test_cs_cursor_' if test in ['credit','hidden','reserved'] else 'test_cs_cst_' if test=='crossing' else 'test_cs_'
     if outcome.returncode==0 or "FAIL "+prefix+test not in outcome.stdout:
         raise SystemExit(f"{name} survived or failed unexpectedly\n{outcome.stdout[-550:]}")
     print(name,"rejected",flush=True)

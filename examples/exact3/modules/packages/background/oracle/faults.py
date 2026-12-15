@@ -10,9 +10,26 @@ def pack(x):
     return x.to_bytes(4,'little') if isinstance(x,int) else pack(len(x.encode()))+x.encode()
 
 def run(name,args):
-    subprocess.run(args,check=True)
+    # A mutated cursor can stop advancing. Bound only the Node replay.
+    if name=='node':
+        # A version manager can leave a child running if only its shim dies.
+        binary=subprocess.check_output(['node','-p','process.execPath'],text=True).strip()
+        args=[binary,*args[1:]]
+    try:
+        subprocess.run(args,check=True,timeout=15 if name=='node' else None)
+    except subprocess.TimeoutExpired:
+        root=Path.cwd()
+        if 'KMUTATE_ROOT' in os.environ and 'TMPDIR' in os.environ:
+            # Keep the exact mutated sources for inspection after kmutate cleanup.
+            import tempfile, shutil
+            out=Path(tempfile.mkdtemp(prefix='stalled-'))
+            for unit in root.glob('*.lsrk'):
+                if unit.name!='background.lsrk':
+                    shutil.copyfile(unit,out/unit.name)
+        raise
 
-src='\n'.join(line for p in Path("order").read_text().split() for line in Path(p+'.lsrk').read_text().split('\n') if not line.startswith("from "))
+from module import joined
+src=joined()
 private=Path('oracle/private.lsrk').read_text().replace('pub fn test_', 'fn test_')
 src+='\n'+private+'\n@export_abi\npub fn bg_private() -> u32:\n\tfacets fuel\n'
 for fn in private.split('fn test_')[1:]:
@@ -20,4 +37,4 @@ for fn in private.split('fn test_')[1:]:
 src+='\treturn 0\n'
 Path('background.lsrk').write_text(src)
 rows=[json.loads(line) for line in Path('oracle/vectors.jsonl').read_text().split('\n') if line]
-replay_wasm(Path.cwd(),rows,wire,pack,os.environ['LASER'],run)
+replay_wasm(Path.cwd(),rows,wire,pack,os.environ['LASER'],run,profile='--dev')

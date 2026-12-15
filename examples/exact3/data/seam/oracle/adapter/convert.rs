@@ -196,3 +196,70 @@ pub fn upload(start: bool, loaded: u64, total: u64) -> crate::Message {
     });
     crate::Message { event, id, data, ..Default::default() }
 }
+
+pub fn static_text(
+    words: &'static [&'static str],
+    write: impl FnOnce(&mut [u8]) -> Result<u32, seam_k::LaserError>,
+) -> &'static str {
+    let mut bytes = [0; 192];
+    let n = write(&mut bytes).unwrap() as usize;
+    words.iter().copied().find(|w| w.as_bytes() == &bytes[..n]).unwrap()
+}
+
+pub fn http_reason(preload: bool) -> &'static str {
+    static_text(&["exactPreload must match ^[a-z][a-z0-9-]*$",
+        "exactPrefetch requires a plain HTTP read"],
+        |b| seam_k::seam_request_http_reason(preload,b))
+}
+
+pub fn offer(url: &str, names: impl IntoIterator<Item = impl Into<String>>) -> Result<Vec<String>, String> {
+    let mut tape = Vec::new();
+    let mut ends = Vec::new();
+    for name in names {
+        tape.extend(name.into().into_bytes());
+        ends.push(tape.len().try_into().unwrap());
+    }
+    let mut bytes = vec![0; tape.len()];
+    let mut offsets = vec![0; ends.len()];
+    let result = seam_k::seam_request_socket_offer(url.as_bytes(), &tape, &ends, &mut bytes, &mut offsets).unwrap();
+    if result != 0 {
+        let i = (result >> 32) as usize;
+        let begin = if i == 0 { 0 } else { ends[i-1] as usize };
+        let name = &tape[begin..ends[i] as usize];
+        return Err(text(96 + name.len()*10, |dst| seam_k::seam_request_socket_error(result as u32, name, dst)));
+    }
+    let mut p = 0;
+    Ok(offsets.into_iter().map(|n| {
+        let s = String::from_utf8(bytes[p..n as usize].to_vec()).unwrap();
+        p = n as usize;
+        s
+    }).collect())
+}
+
+pub fn request_new(tag:u32,url:&str,data:&[u8],token:u64,listen:Option<crate::listen::Listen>)->Request {
+    let mut f=[0;9];
+    let mut tape=vec![0;url.len()+data.len()+64];
+    let n=seam_k::seam_request_new(tag,url.as_bytes(),data,token,&mut f,&mut tape).unwrap() as usize;
+    let text=|i:usize,j:usize|String::from_utf8(tape[i..j].to_vec()).unwrap();
+    let field=|i:usize|text(f[i-1] as usize,f[i] as usize);
+    let bytes=||tape[f[4] as usize..n].to_vec();
+    let bits=f[5];
+    Request{
+        module:None,http:if bits&2048!=0{HttpScheduling::Independent{max_response_bytes:f[6] as u32}}else{HttpScheduling::Ordered},
+        continuation:(bits&1!=0).then_some(f[8]),storage:(bits&2!=0).then(bytes),
+        surface:match f[7]{
+            0=>None,
+            1=>Some(Box::new(crate::SurfaceRequest::Capture{name:field(4)})),
+            2=>Some(Box::new(crate::SurfaceRequest::Restore{name:field(4),bytes:bytes()})),
+            _=>unreachable!()
+        },
+        grants:None,method:text(0,f[0] as usize),url:field(1),
+        headers:(bits&65536!=0).then(||(field(2),field(3))).into_iter().collect(),
+        body:(bits&4096!=0).then(bytes).unwrap_or_default(),
+        stream:bits&8!=0,socket:bits&16!=0,protocols:vec![],bytes:false,
+        upload_progress:false,long_poll:None,timeout_ms:None,idle_timeout_ms:None,
+        body_from:None,body_to:None,redirect:crate::Redirect::Follow,cache:crate::CacheMode::Unspecified,
+        preload:None,prefetch:false,held:false,reach:Default::default(),
+        listen:(bits&32!=0).then(||Box::new(listen.unwrap())),due_ms:None,wake_ms:None,fetch:None,
+    }
+}

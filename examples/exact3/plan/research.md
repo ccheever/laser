@@ -407,3 +407,150 @@ and across the maximum. Pool tests exercise one invalid store component
 at a time and check ID and generation exhaustion. The first test with
 fresh per-iteration arenas failed LSR1005. Scoping each destination
 in a helper passed all four pool tests.
+
+## Quoting
+
+The second pool sweep rejected 38 of 40 edits. Its two survivors changed
+the leading E0 threshold and reported success halfway through a quoted
+scalar. A private three-byte destination stops after the opening quote
+and two bytes of U+0800. A five-byte destination succeeds exactly.
+All five private tests passed. Both survivors now fail the added test
+and are part of the ordinary mutation gate.
+
+## Repeating the entry workload on 378c10b8
+
+The [15 pairs](oracle/entry_378c10b8.csv) used the same five inputs,
+200,000 calls, acceptance check and alternating order. Median times
+were 9,100,701 ns Rust, 2,005,560 ns K and 9,132,679 ns Rust control.
+Median paired change was −32.8% with inclusive quartiles −77.7% and
+−13.6%. One pair was 31.5% slower in K. The repeated Rust control
+ranged from −14.8% to +250.6% relative to its paired Rust sample.
+This shared-machine run is too noisy for a speed claim. Both predicates
+still borrow the input with zero heap allocations by inspection.
+
+## Schema output boundaries
+
+The 40-fault generator sample missed the short end array on the inner
+publication and the check after stripping prose. The outer ABI had a
+short-output check of its own. The private entry now receives just two
+end slots with initialized sentinels and a valid full declaration. A
+separate compact root check rejects an object that loses its twentieth
+member and a twenty-element array. These cases, the account limits and
+the full generator pass on all three arms. A zero-length successful
+JSON document is impossible at this interface.
+
+## Span limits and failed string reads
+
+Compare byte, code and iterator limits with a u64 sum for 192 triples,
+including empty ranges and u32 overflow. All four shared tests passed
+on the three arms. The tests cover all 38 internal status tags and
+the unused code error fields. The writer has an explicit end offset
+for private word writes, matching byte writes. A trial that skipped
+the check wrote across a reserved end. Ignoring the reader error at
+a past-end cursor tried to create an invalid tail. The writer tests
+refused both changes. The ordinary mutation gate includes both.
+
+The base 004 cursor uses two u32s of sticky state and writes into
+a fixed slice. The plan reader preserves full-width needed and
+available payloads and permits ordinary recovery. The plan writer
+owns append and rollback over an arena. Retain those operations in
+K. Base 002 still supplies UTF-8, decimal, JSON and digest work across
+the current joined writers.
+
+## Capturing the ignored tail input
+
+The new optional damaged command writes in scratch after WATCH stops.
+It retains every original assertion. It verified that the second byte
+string changes only the body size and loses one final byte. The
+instrumented run, like the original test, exited 101 after checking
+Truncated with four needed and three available. It reported one
+8,906-byte allocation where the ignored test requires zero. This
+is a pinned Rust failure. No K allocation claim follows.
+
+## Schema link test on 378c10b8
+
+The production join has one text module. In the writer integration
+test the generator and rows archives both exported the same seven
+base text symbols when the lead supplied the reader's dependency.
+The first error was `rust-lld: error: duplicate symbol: laser_base_compare`.
+The scratch row reader now has private text helpers. The generator
+keeps its exports. The targeted integration check passed 164 tests
+in exact-plan with three ignored and three in exact-plan-observe.
+
+## Mutation probes on 378c10b8
+
+The Unicode boundary search in debug.lsrk had 23 possible mutations.
+Seventeen were refused and four failed to terminate within 15 seconds.
+These changed the loop condition, pivot expression or low-bound update.
+The two equivalent changes are documented in mutation-survivors.tsv.
+The low bound may skip the first boundary because the only caller
+handles U+0000 first. The ternary pivot still computes the upper bound.
+The account generator refused all 40 sampled changes after the partial
+output tests were added. A sampled projection sweep originally let
+eight changes through. The new direct tests check the return values
+even when a later generator would independently refuse the input.
+
+## Intermediate builder results
+
+The format probes already recorded both sides of 92 finish calls,
+but a final wire image loses which operation returned an existing
+index. The separate builder command runs the same query, list_maxima
+and format tests with 12 method probes. Two passes reproduced 648
+operations and all original output hashes. Three primitive calls,
+three string interning calls, two bounded list calls and a record call
+left the plan unchanged. The typed arguments and returned IDs distinguish
+them. Private pending values and cache state still require a construction
+sequence. The snapshots alone cannot resume arbitrary builder calls.
+This is test input for builder and gives no additional coverage.
+
+## Writer refresh at d45a2a5d3
+
+All writer checks now include their own dependencies. Schema keeps
+the two text definitions from colliding by suppressing the row export.
+The scratch tree uses the original launchers and sources without any
+injection. The Exact3 tree exported to this lane has no Git directory.
+Pass its companion pin to each writer. The combined gate compares it
+with the root pin and compares each reported compiler revision with
+the current pin. It also measures the compiler binary on both sides
+of each check.
+
+The writer receipts moved to 378c10b8. Several ledgers now use the LF
+count. The lead keeps the assignment's 19,080 fields and reconciles
+a one-line difference only after counting the LF bytes in the pinned
+file and checking the final byte. These changes add several value
+and semantic paths to existing rows without raising their status.
+
+## Mutation results by source
+
+[The sweep table](mutation-results.tsv) records 543 seeded changes
+across 14 implementation files. It selects one sweep per file, using
+the later pool, writer, account, generator and layout runs. The source
+hashes name the implementation files. The harness evolved between
+runs. The selected runs refused 472, timed out on five and accepted 66.
+Direct replays after expanding the tests refused another 52. The
+[remaining fourteen](mutation-survivors.tsv) have equivalence arguments.
+The five timeouts are four binary search edits in debug.lsrk (15 seconds)
+and the search for an absent table in envelopes/body.lsrk (90 seconds).
+They are excluded from the refusal count.
+
+Direct replays used the changed line from the sweep and the private
+test that covers it, with an unchanged control on all three arms. If
+the changed literal occurred more than once on that line, each position
+was tried independently. Returning true on malformed magic initially
+escaped the missing-key case. Without the type guard, a final number
+with five digits takes six bytes to the end sentinel, just like a quoted
+four-byte name. The numeric case caught the error. The shared tests
+also check every public tag and limit numerically to catch accidental
+renumbering. None of these test changes alters the shared declarations.
+
+## Envelope rerun at 378c10b8
+
+The first full rerun stopped because the check still expected four
+loan cases after that suite grew to seven. The receipt showed seven
+passing on each arm. Requiring all seven and all 24 private generator
+checks passed. The five suites now contribute 7, 26, 24, 90 and 1
+tests respectively. The last suite compares 426 runtime field traces.
+Of the 88 schema inputs 24 are accepted. Of the 26 kernel inputs seven
+are accepted. All 35 targeted changes were refused in the intended
+test. Lean approved 1,194 of 1,702 sites. The standalone evidence is
+rung 2. The root gate separately tests publication by the Cargo build.

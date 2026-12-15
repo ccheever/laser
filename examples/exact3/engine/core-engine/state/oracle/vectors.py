@@ -10,7 +10,7 @@ def test(name,lines):
 def journal(data):
     tests=Path('oracle/journal_tests.lsrk').read_text()
     count=0
-    for line in data.splitlines():
+    for line in data.rstrip('\n').split('\n'):
         tag,*args=line.split('\t')
         if tag=='roots':
             owners,indices=args
@@ -35,9 +35,30 @@ def journal(data):
         else: continue
         tests+=test('journal_'+str(count),lines)
         count+=1
+    # The first writes are the entire initial batch in root order.
+    source=expected=''
+    ends=[]
+    rows=[]
+    for line in [line for line in data.rstrip('\n').split('\n') if line.startswith('write\t')][:len(ids)]:
+        _,name,value,output=line.split('\t')
+        source+=name
+        ends.append(len(source)//2)
+        source+=value
+        ends.append(len(source)//2)
+        rows.extend([len(expected)//2,(len(expected)+len(name))//2])
+        expected+=output
+        rows.extend([len(expected)//2,0])
+    lines=[f'var ends: FixedArray[u32, {len(ends)}]=fixed_new()',
+        f'var rows: FixedArray[u32, {len(rows)}]=fixed_new()',
+        f'var dst: FixedArray[u8, {len(expected)//2}]=fixed_new()']
+    lines+=[f'ends[{i}]={v}' for i,v in enumerate(ends)]
+    lines+=[f'if ce_state_write_batch(input: {lit(source)}, ends: ends.as_slice(), edit text: dst.as_mut_slice(), edit rows: rows.as_mut_slice())!={len(ids)}: return false',
+            f'if not dst.as_slice().eq_at(0,{lit(expected)}): return false']
+    lines+=[f'if rows[{i}]!={v}: return false' for i,v in enumerate(rows)]
+    tests+=test('initial_batch',lines)
     return tests,count
 
-faults={'journal':[('if owned[i]==0: count+=1', 'if owned[i]!=0: count+=1'),('prefix: name','prefix: b""'),('rows[p+6]=cancelled','rows[p+6]=released')]}
+faults={'journal':[('rows[p+1]=used+name.len','rows[p+1]=used'),('if owned[i]==0: count+=1', 'if owned[i]!=0: count+=1'),('prefix: name','prefix: b""'),('rows[p+6]=cancelled','rows[p+6]=released')]}
 
 def utf(text):
     return lit(text.encode().hex())
@@ -48,8 +69,8 @@ def boolean(x):
 def refusal(data):
     tests=Path('oracle/refusal_tests.lsrk').read_text()
     count=0
-    for line in data.splitlines():
-        case,a,b,*_=line.split('\t')
+    for line in data.rstrip('\n').split('\n'):
+        case,a,b,*_=(line+'\t').split('\t')
         lines=['var dst: FixedArray[u8, 256]=fixed_new()']
         if case=='fault':
             kind,core,layout,field,names,trap,x,y,name,named=json.loads(a)
@@ -74,14 +95,17 @@ def refusal(data):
         count+=1
     return tests,count
 
-faults['refusal']=[('core==0 or core==1','core==1'),('action.retry','action.again'),('if detailed:', 'if not detailed:'),('router=0','router=1')]
+faults['refusal']=[('if y>=92:', 'if y>=91:'),('if key>=14:', 'if key>=13:'),('if at<=c:', 'if at<c:'),('core==0 or core==1','core==1'),('action.retry','action.again'),('if detailed:', 'if not detailed:'),('router=0','router=1')]
 
 def state(data):
     tests=Path('oracle/state_tests.lsrk').read_text()
     count=0
-    for line in data.splitlines():
+    for line in data.rstrip('\n').split('\n'):
         tag,*args=line.split('\t')
-        if tag=='forget':
+        if tag=='metric':
+            sample,scale,result,platform=args
+            lines=[f'if ce_state_scaled_metric(bits: {sample}, scale: {scale})!={result}: return false']
+        elif tag=='forget':
             old,n,before,kept,nxt,result=map(int,args)
             lines=[f'if ce_forget(forgotten: {old}, before: {before}, count: {n})!={result}: return false',
                    f'if ce_next_index(forgotten: {old}, count: {n})!={nxt}: return false',
@@ -96,15 +120,37 @@ def state(data):
         tests+=test('state_'+str(count),lines)
         count+=1
     return tests,count
-faults['state']=[('count: count-1','count: count'),('64.0','63.0'),('and not recovering','and recovering'),('if indices[mid]<turn','if indices[mid]<=turn')]
+faults['state']=[('header[2]=as_u64(kept)','header[2]=as_u64(m)'),('count: count-1','count: count'),('64.0','63.0'),('and not recovering','and recovering'),('if indices[mid]<turn','if indices[mid]<=turn')]
 
 def clock_arm(data):
     tests=Path('oracle/clock_arm_tests.lsrk').read_text()
     count=0
     lines=['var q: FixedArray[u64, 211]=fixed_new()','var arm=ce_clock_arm_new()',
            'let item=CeQueuedInput(arrival_ms: 0, event: 1, present: 0, secure: 0, captured: 0, wake: 0, arrival: 0, order: 0, worker_ms: 0)']
-    for line in data.splitlines():
+    for line in data.rstrip('\n').split('\n'):
         tag,*args=line.split('\t')
+        if tag=='mode':
+            clock,shown,mode,refused=args
+            lines.append(f'if ce_state_mode(clock: {clock}, shown: {shown})!={mode} or ce_refuses_raw_clock(mode: {mode}, selected: false, live: false, clock: true)!={refused}: return false')
+            count+=1
+            continue
+        if tag=='worker':
+            live,floor,stamp,v,a,o,w=args
+            seq=['var plan: FixedArray[u64, 5]=fixed_new()',
+                f'if ce_post_worker_input(count: 1, refused: 0, live: {live}, floor: f64_from_bits({floor}), stamp: {stamp}, edit plan: plan.as_mut_slice())!={v}: return false',
+                f'if plan[0]!={a} or plan[1]!={o} or plan[2]!={w}: return false']
+            tests+=test('worker_'+str(count),seq)
+            count+=1
+            continue
+        if tag=='settle':
+            order,worker,ingress,obs,commit,now,v,by,sampled,observation,settled,end=json.loads(args[0])
+            seq=['var plan: FixedArray[u64, 5]=fixed_new()',
+                f'if ce_settle_timed_arrival(ingress: {ingress}, observed: {obs}, order: {order}, worker: f64_from_bits({worker}), live: true, opened: true, sample: 20.0, now: f64_from_bits({now}), edit plan: plan.as_mut_slice())!={v}: return false',
+                f'if plan[0]!={by} or plan[1]!={ingress} or plan[2]!={observation} or plan[4]!={sampled}: return false',
+                f'if f64_to_bits(ce_finish_timed_arrival(committed: {boolean(commit)}, opened: true, sample: plan[4], now: f64_from_bits({settled})))!={end}: return false']
+            tests+=test('settled_'+str(count),seq)
+            count+=1
+            continue
         if tag!='post': continue
         i,n,bits,v,after=args
         lines+=[f'if ce_posted_len(q.as_slice())!={n}: return false',
@@ -117,3 +163,4 @@ def clock_arm(data):
     return tests,count
 
 faults['clock_arm']=[('return serial+1','return serial+2'),('key=src[p]-%base','key=src[p]+%base'),('deadline<=f64_from_bits','deadline<f64_from_bits'),('if live or halted:','if live and halted:')]
+faults['clock_arm'] += [('row[1]=row[0]', 'row[1]=row[0]+1'), ('slots[2]=released', 'slots[2]=0')]
