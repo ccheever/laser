@@ -150,3 +150,28 @@ the original source lint and all 11 focused cases passed together with
 the added guard. The wrapper now creates a missing trace file on open.
 The full integration driver already created the trace before each run.
 See oracle/guard.txt, oracle/guard2.txt and oracle/guard3.txt.
+
+## Integrated publication measurement
+
+[observed] In publication-baseline.json, nine pairs run the upstream
+`identical_artifacts_share_brotli_measurement` test on the original
+workspace and the output overlay. This exercises three installed files
+with two distinct revisions. It checks bytes, sizes, deduplication and
+revisions. Both use Cargo's unoptimized test profile with debug info
+off. The mixed run links the release K archive. The timer includes
+process startup, the test, the artifact reads and cleanup, with tracing
+off. The control repeats Rust in a new process. One untimed invocation
+of each executable precedes the alternating pairs.
+
+Median elapsed times were 74.75 ms for Rust, 39.88 ms for mixed and
+56.61 ms for the Rust control. Median peak RSS was 16,400,384 bytes for
+Rust and 16,482,304 for mixed. The paired mixed/Rust ratio was 0.49
+with second and eighth order statistics 0.36 and 0.70. The same
+control/Rust statistics were 0.63, 0.36 and 1.84. Startup noise and
+the unoptimized Rust builds make this unsuitable for an adoption
+decision. No speedup or parity claim. The standalone optimized
+attachment comparison still shows a regression.
+
+The pinned Rust counter fixture also exceeded its recorded budget at
+1,262 raw and 495 compressed bytes, exactly as in the mixed build.
+See oracle/stock-counter.txt. No baseline or upstream test was changed.

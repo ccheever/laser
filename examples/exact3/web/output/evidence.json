@@ -17,6 +17,11 @@
     "python3 -B oracle/skip.py",
     "python3 -B oracle/supplement.py",
     "kmutate FILE.lsrk --root . --max 3 --run ./check.sh replay (using isolated environment, see oracle/sweep.py)",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo test --offline --locked -p exact-static-web --test authored_data -- --exact snapshot_constant_data_preserves_delivery",
+    "cargo test --offline --locked -p exact-static-web --test browser_fixture -- --exact counter_closure_ratchet",
+    "python3 -B oracle/publication_bench.py \"$STOCK\" \"$MIXED\"",
     "cargo test --offline --locked -p exact-static-web --lib -- --test-threads=2 output:: agent_manifest_tests::"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -45,7 +50,27 @@
   },
   "wasm_passed": 258,
   "provenance": "Stages run individually. check.sh repeats the pipeline in one invocation.",
-  "harvest": "207 Cargo vectors plus four pinned DeliveryBootstrap serde cases and 25 private Rust collision cases and 12 Rust scheduling cases compiled separately using rustc and pinned dependencies",
+  "harvest": "All 248 vectors and all ICU scalar tables reharvested via Cargo against the original Rust workspace. Three invocations of output_harvest with distinct harnesses.",
+  "baselines": [
+    "initial.json",
+    "baseline.json",
+    "publication-baseline.json"
+  ],
+  "stock_controls": [
+    "oracle/stock-authored-data.txt",
+    "oracle/stock-counter.txt"
+  ],
+  "retry": {
+    "outputs": [
+      "oracle/guard.txt",
+      "oracle/guard2.txt",
+      "oracle/guard3.txt"
+    ],
+    "passed": 12,
+    "failed": 0,
+    "calls": 678,
+    "command": "exact_static_web --test-threads=1 output:: agent_manifest_tests:: publisher_lint_has_zero"
+  },
   "unicode": "all scalar mappings compared",
   "vector_types": {
     "local": 64,
@@ -70,7 +95,7 @@
       "output"
     ],
     "sources": 62,
-    "sha256": "7b541bf6033aecb1088a0b9df0e0f6850b46e313c0bc8dbb92777afc36a2a435"
+    "sha256": "f47c427e1ca3a75d0924373521ef1a2cc71a50bd2058299d0cdbcad056ae38bf"
   },
   "native_fuzz": {
     "local": 1000000,

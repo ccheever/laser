@@ -67,3 +67,9 @@ draft. The publisher keeps one private job per attempt, retires each
 request exactly once and publishes only after rename. See NOTES.md for
 the word layout and BLOCKERS.md for the remaining Rust owners. All counts
 in coverage.csv describe the named K portion of a row.
+
+For the optional integrated control, point STOCK at an unmodified scratch
+workspace and MIXED at the installed adapter workspace. With TMPDIR in the
+scratch tree run `python3 -B oracle/publication_bench.py "$STOCK" "$MIXED"`.
+It builds both library test binaries and writes publication-baseline.json.
+The full check measures correctness. Timing samples are separate.
