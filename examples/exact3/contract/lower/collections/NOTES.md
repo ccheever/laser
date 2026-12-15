@@ -65,3 +65,8 @@ a terminal newline into an extra empty line per file gives 3,587.
   left, last request and rescan seed. Reply with the last request ID,
   actual site count and success. The success state is 8 and failure
   is 9. The host retains typed dependency results between calls.
+
+Using the parent oracle/groups.py assemble() at 9a723f226 included
+all seven production files in a 140-file join. The release static
+library built with --lean on 2f0700f0. It approved 7,551 of 13,120
+sites with 5,569 residual. No duplicate symbol or schema edits.
