@@ -25,30 +25,11 @@ pub(crate) fn atom_style_row(
     assert_ne!(result, u64::MAX);
     let op = result >> 32;
     let text = std::str::from_utf8(&output[..result as u32 as usize]).unwrap();
-    let state = ["", "hover", "checked"][plan[0] as usize];
-    if plan[9] != 0 {
-        style.rows(state);
-    }
     if op == 3 {
+        style.apply(&plan, "", attr.span, 3);
         let (id, detail) = text.split_once('\0').unwrap();
         assert_eq!(id, "lower-atom-style");
         return err("lower-atom-style", detail, attr.span);
-    }
-    let number = f64::from_bits(plan[5]);
-    let width = (plan[8] != 0).then_some((number, attr.span));
-    let line = Some((plan[7] != 0, attr.span));
-    match plan[6] {
-        0 => (),
-        1 => style.padding = Some(text.into()),
-        2 => style.icon_size = Some(text.into()),
-        3 => style.gap = Some(text.into()),
-        4 => style.border_width = width,
-        5 => style.border_style = line,
-        6 => {
-            style.border_style = line;
-            style.border_width = width;
-        }
-        _ => panic!("invalid atom measurement request"),
     }
     let first = plan[2] as usize;
     let ids = &StyleId::ALL[first..first + plan[3] as usize];
@@ -58,15 +39,13 @@ pub(crate) fn atom_style_row(
             value: Expr::Str(text.to_string(), attr.span),
             ..attr.clone()
         };
-        self.check_style(&probe, ids, &Ty::String, &[], &Scope::default())?;
+        if let Err(error) = self.check_style(&probe, ids, &Ty::String, &[], &Scope::default()) {
+            style.apply(&plan, text, attr.span, 2);
+            return Err(error);
+        }
     } else {
         assert_eq!(op, 1);
     }
-    for id in ids {
-        style.rows(state).push(json!([*id as u16, text]));
-    }
-    if plan[4] != 0 {
-        style.rows(state).push(json!([plan[4], number]));
-    }
+    style.apply(&plan, text, attr.span, 1);
     Ok(())
 }
