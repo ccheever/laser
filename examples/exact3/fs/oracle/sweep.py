@@ -19,7 +19,7 @@ def prepare():
     pin = sp.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
     src = work / pin
     src.mkdir(exist_ok=True)
-    archive = sp.check_output(["git", "-C", root, "archive", pin, "Cargo.toml", "Cargo.lock", "crates"])
+    archive = sp.check_output(["git", "-C", root, "archive", pin, "Cargo.toml", "Cargo.lock", "crates", "std"])
     sp.run(["tar", "-x", "-C", src], input=archive, check=True)
     build = work / "build"
     libs = ["laser-ir", "laser-pilot", "laser-syntax"]

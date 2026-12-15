@@ -4,6 +4,7 @@ use exact_fs::*;
 use exact_grants::GrantSet;
 use std::io::Read;
 fn main() {
+    window_edges();
     let dir = tempfile::tempdir().unwrap();
     direct(dir.path());
     nested(dir.path());
@@ -237,5 +238,28 @@ fn host_edges(dir: &std::path::Path) {
                 e.to_string().replace(dir.to_str().unwrap(), "<root>")
             ))
         );
+    }
+}
+
+fn window_edges() {
+    let edge = 1usize << 20;
+    for n in [edge - 1, edge, edge + 1] {
+        let path = "/".repeat(n);
+        println!("root {n} {:?}", normalize(&path).unwrap());
+    }
+    for (a, b) in [
+        ("/x/", "/../z"),
+        ("/x/", "/./.."),
+        ("/", "/../.."),
+        ("x/", "/.."),
+    ] {
+        let path = format!("{a}{}{b}", "é".repeat(edge / 2));
+        match normalize(&path) {
+            Ok(p) => println!("window {p:?}"),
+            Err(e) => {
+                let message = e.message().unwrap();
+                println!("window error {}", message.strip_suffix(&path).unwrap());
+            }
+        }
     }
 }

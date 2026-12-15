@@ -5,7 +5,7 @@ fs/src/app_fs_publish.rs,57,src,complete,2,app_fs_publish.lsrk,Indexed source by
 fs/src/app_fs_unix.rs,1131,src,complete,2,app_fs_unix.lsrk + app_fs_create.lsrk,K requests descriptor operations and manages names and removal stack. Unix host performs syscalls and holds opaque handles and IO loans
 fs/src/app_fs_windows.rs,509,src,untouched,0,,Platform-specific Windows handles. No NT test host
 fs/src/documents.rs,417,src,complete,2,documents.lsrk,Indexed lease storage provider access target actions guest errors and location requests. Unix host calls providers and performs IO with retained guards and descriptors. Host supplies native path and handle identity. NT effects untested
-fs/src/fs.rs,1023,src,complete,2,fs.lsrk + app_fs_unix.lsrk,K dispatches native walk and link actions and manages reentrant result limits. Host provides paths and handles and performs file IO
+fs/src/fs.rs,1023,src,complete,2,fs.lsrk + wide.lsrk + app_fs_unix.lsrk,K dispatches native walk and link actions and manages reentrant result limits. Host provides paths and handles and performs file IO
 fs/src/fs_known_windows.rs,160,src,untouched,0,,Platform-specific Windows handles. No NT test host
 fs/src/fs_more.rs,244,src,complete,2,fs_more.lsrk + fs.lsrk + vendor/base/006/number.lsrk,K directs flock clock sleep slot growth streaming SHA and extended operation requests. Host supplies mutex and file storage and performs flock sleep clock and IO calls. K owns hash chains and free slots
 fs/src/fs_roots.rs,466,src,complete,2,fs_roots.lsrk + fs.lsrk,Indexed guard sets resolver effects and namespace policy. Host invokes resolver and reads metadata. Public known-folder grant unreachable at pin. K indexes rows with an AVL tree

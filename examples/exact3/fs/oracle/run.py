@@ -293,6 +293,14 @@ def integrate():
     creates=run(s/"k_create")
     assert creates==Path("oracle/private.txt").read_text()[Path("oracle/private.txt").read_text().index("pub fn test_efs_create_0"):]
     phase["private_creates"]=creates.count("pub fn test_efs_")
+    compile_rs("oracle/wide.rs","wide","--extern","adapter="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_fs","libc","tempfile"))
+    result=run(s/"wide").splitlines()
+    seed, count = map(int, result[0].split()[1::2])
+    lengths = [int(line.split()[0]) for line in result[1:]]
+    assert sorted(lengths)==[2**32-1,2**32,2**32+1] and count>=1_000_000
+    phase["normalization_windows"]=dict(seed=seed,cases=count,slash_lengths=lengths)
+    print("Normalization windows",phase["normalization_windows"],flush=True)
     bypass()
     individual(Path(os.environ["K_BINDINGS"]))
 

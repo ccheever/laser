@@ -692,7 +692,7 @@ pub fn test_efs_take_8() -> bool:
 pub fn test_efs_failure_0() -> bool:
 	facets no_gc
 	let view=efs_failure_view(status: 1,family: 0,length: 10)
-	return (view>>32)==1 and as_u32(view)==3 and efs_detail(denied: true,length: 15)==4294967295
+	return (view>>32)==1 and as_u32(view)==3 and efs_detail(denied: true,length: 15)==18446744073709551615
 pub fn test_efs_failure_1() -> bool:
 	facets no_gc
 	let view=efs_failure_view(status: 2,family: 0,length: 10)
@@ -728,11 +728,11 @@ pub fn test_efs_failure_8() -> bool:
 pub fn test_efs_failure_9() -> bool:
 	facets no_gc
 	let view=efs_failure_view(status: 10,family: 0,length: 10)
-	return (view>>32)==1 and as_u32(view)==4 and efs_detail(denied: true,length: 16)==4294967295
+	return (view>>32)==1 and as_u32(view)==4 and efs_detail(denied: true,length: 16)==18446744073709551615
 pub fn test_efs_failure_10() -> bool:
 	facets no_gc
 	let view=efs_failure_view(status: 11,family: 0,length: 10)
-	return (view>>32)==1 and as_u32(view)==6 and efs_detail(denied: true,length: 19)==4294967295
+	return (view>>32)==1 and as_u32(view)==6 and efs_detail(denied: true,length: 19)==18446744073709551615
 pub fn test_efs_failure_11() -> bool:
 	facets no_gc
 	let view=efs_failure_view(status: 12,family: 0,length: 10)

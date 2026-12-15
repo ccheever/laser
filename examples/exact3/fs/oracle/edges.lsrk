@@ -485,3 +485,35 @@ pub fn test_efs_private_route_limits() -> bool:
 	if not gr_eq(a: dst.as_slice().take(c),b: b"filesystem: unknown app directory"): return false
 	let d=efs_dispatch_error(route: 5,status: 7,op: 9,context: 0,path: b"home:/x",to: b"home:/y",has: true,direct: false,edit dst: dst.as_mut_slice())
 	return gr_eq(a: dst.as_slice().take(d),b: b"unsupported: no home: directory here")
+
+pub fn test_efs_private_window() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64,6]=fixed_new()
+	let high: u64=4294967296
+	st[0]=high+2
+	st[1]=high+2
+	st[3]=high+2
+	if efs_normalize_window(edit st: st.as_mut_slice(),base: high,part: b".x",first: 47,total: high+2)!=1: return false
+	if st[0]!=high or st[1]!=high+2 or st[5]!=1: return false
+	if efs_normalize_window(edit st: st.as_mut_slice(),base: high-2,part: b"a/",first: 47,total: high+2)!=2: return false
+	if st[3]!=high-1 or st[0]!=high-1 or st[4]!=high+2: return false
+	if efs_detail(denied: false,length: high+40)!=high+40: return false
+	// /a/b/../c scanned in the windows /a/b/. and ./c
+	st[0]=9
+	st[1]=9
+	st[3]=9
+	if efs_normalize_window(edit st: st.as_mut_slice(),base: 6,part: b"./c",first: 47,total: 9)!=2: return false
+	if st[0]!=7 or st[3]!=7 or st[4]!=9: return false
+	if efs_normalize_window(edit st: st.as_mut_slice(),base: 6,part: b".",first: 47,total: 9)!=1: return false
+	if efs_normalize_window(edit st: st.as_mut_slice(),base: 0,part: b"/a/b/.",first: 47,total: 9)!=2: return false
+	if st[0]!=0 or st[3]!=5 or st[4]!=2 or st[2]!=0: return false
+	if efs_normalize_window(edit st: st.as_mut_slice(),base: 0,part: b"",first: 47,total: 9)!=3: return false
+	st[0]=3
+	st[1]=3
+	st[3]=3
+	if efs_normalize_window(edit st: st.as_mut_slice(),base: 0,part: b"/./",first: 47,total: 3)!=4: return false
+	st[0]=3
+	st[1]=3
+	if efs_normalize_window(edit st: st.as_mut_slice(),base: 0,part: b"./x",first: 46,total: 3)!=8: return false
+	if efs_normalize_window(edit st: st.as_mut_slice(),base: 0,part: b"/..",first: 47,total: 3)!=6: return false
+	return st[2]==1

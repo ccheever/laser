@@ -5,6 +5,7 @@ vendor/grants/text.lsrk
 vendor/grants/sha256.lsrk
 vendor/grants/paths.lsrk
 fs.lsrk
+wide.lsrk
 windows_path.lsrk
 lib.lsrk
 fs_roots.lsrk
