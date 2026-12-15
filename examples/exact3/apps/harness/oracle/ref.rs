@@ -73,8 +73,10 @@ fn examples() {
         "",
         "\n",
         "Z=0\n",
+        "Y=1\r",
+        "X\nY=1",
     ] {
-        for value in ["", "new"] {
+        for value in ["", "v", "new"] {
             std::fs::write(dir.join("keys"), old).unwrap();
             keys::write_line(&dir, "X", value).unwrap();
             let expected = std::fs::read_to_string(dir.join("keys")).unwrap();
@@ -217,6 +219,10 @@ fn extra() {
         ("OPENAI_API_KEY=value1", " value2 "),
         ("OPENAI_API_KEY=\"fixture\"\nOPENAI_API_KEY=  ", ""),
         ("# comment", ""),
+        ("OPENAI_API_KEY='abcdef'", ""),
+        ("OPENAI_API_KEY=\"abcdef\"", ""),
+        ("OPENAI_API_KEY=abcdefg\nOPENAI_API_KEY", ""),
+        ("OPENAI_API_KEY=abcdefg\nOPENAI_API_KEY='\"'", ""),
     ] {
         std::fs::write(dir.join("keys"), file).unwrap();
         std::env::set_var("OPENAI_API_KEY", env);
@@ -245,6 +251,54 @@ fn extra() {
         "ha_ordered(first: b\"{}\", second: b\"{}\")",
         list[0], list[1]
     );
+    // Arbitrary set sequences: names and secrets in Keys order.
+    for ops in [
+        &[("Z", "zzzzzz"), ("A", "aaaaaa")][..],
+        &[
+            ("B", "bbbbbbb"),
+            ("A", "short"),
+            ("C", "cccccc"),
+            ("B", ""),
+            ("A", "aaaaaaa"),
+        ],
+        &[("M", "mmmmmm"), ("M", "nnnnnn"), ("A", ""), ("N", "")],
+    ] {
+        let mut keys = keys::Keys::default();
+        let mut encoded = vec![];
+        for (name, value) in ops {
+            keys.set(name, value).unwrap();
+            for s in [name, value] {
+                encoded.push(1);
+                encoded.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+                encoded.extend(s.as_bytes());
+            }
+        }
+        let debug = format!("{keys:?}");
+        let inner = debug.split_once('[').unwrap().1.split_once(']').unwrap().0;
+        let names: Vec<&str> = inner
+            .split(", ")
+            .filter(|n| !n.is_empty())
+            .map(|n| n.trim_matches('"'))
+            .collect();
+        let list = |items: &[&str]| {
+            let mut b = vec![4u8];
+            for s in items {
+                b.push(1);
+                b.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+                b.extend(s.as_bytes());
+            }
+            b.push(0);
+            b.iter().map(|x| format!("\\x{x:02x}")).collect::<String>()
+        };
+        let secrets = keys.secrets();
+        let secrets: Vec<&str> = secrets.iter().map(|s| s.as_str()).collect();
+        let ops = encoded.iter().map(|x| format!("\\x{x:02x}")).collect::<String>();
+        println!(
+            "ha_setcase(ops: b\"{ops}\", names: b\"{}\", values: b\"{}\")",
+            list(&names),
+            list(&secrets)
+        );
+    }
 }
 fn completions() {
     let mut d = HarnessData::new(Options::offline(None));
@@ -362,4 +416,10 @@ fn key_edges() {
             bytes(&keys::scrub(s, &keys))
         );
     }
+    // The empty key last leaves exactly one five-byte record header.
+    let keys = vec!["xy".to_string(), String::new()];
+    println!(
+        "ha_manycase(s: b\"xyz\",keys: b\"\\x01\\x02\\x00\\x00\\x00xy\\x01\\x00\\x00\\x00\\x00\",expected: b\"{}\")",
+        bytes(&keys::scrub("xyz", &keys))
+    );
 }

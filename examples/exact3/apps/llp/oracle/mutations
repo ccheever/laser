@@ -14,3 +14,4 @@ b"table"|b"plain"
 for i in 0..<20:|for i in 0..<19:
 if head>0:|if head>1:
 if number.len==needle.len:|if number.len<needle.len:
+if i==a or count>=keys.len|if count>=keys.len

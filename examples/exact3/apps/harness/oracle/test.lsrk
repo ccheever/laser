@@ -246,3 +246,84 @@ pub fn test_png_capacity() -> bool:
 	short[0]=91
 	if ha_png(edit b: short.as_mut_slice())!=0 or short[0]!=91: return false
 	return ha_png(edit b: b.as_mut_slice())==1620 and b[0]==137
+
+fn ha_be32(s: Slice[u8], p: u32) -> u32:
+	return (as_u32(s[p])<<24)|(as_u32(s[p+1])<<16)|(as_u32(s[p+2])<<8)|as_u32(s[p+3])
+
+// Walk the PNG as a decoder does: every chunk length must reach the next
+// chunk exactly, every chunk CRC covers its type and data, and the file
+// ends with an empty IEND. The native check decodes the pixels with Rust.
+pub fn test_png_chunks() -> bool:
+	var b: FixedArray[u8,1620]=fixed_new()
+	if ha_png(edit b: b.as_mut_slice())!=1620: return false
+	let s=b.as_slice()
+	var p: u32=8
+	var chunks: u32=0
+	while p<1620:
+		if 1620-p<12: return false
+		let n=ha_be32(s:, p:)
+		if n>1620-p-12: return false
+		let crc=base_crc32(prior: 0,s: s.tail(p+4).take(n+4),castagnoli: false)
+		if crc!=ha_be32(s:, p: p+8+n): return false
+		if chunks==0 and (n!=13 or not ha_eq(s: s.tail(p+4).take(4),t: b"IHDR")): return false
+		if chunks==1 and not ha_eq(s: s.tail(p+4).take(4),t: b"IDAT"): return false
+		if chunks==2 and (n!=0 or not ha_eq(s: s.tail(p+4).take(4),t: b"IEND")): return false
+		p=p+12+n
+		chunks+=1
+	return chunks==3 and p==1620
+
+// Apply name/value str records with ha_update, then list names and secrets.
+fn ha_setcase(ops,names,values: Slice[u8]) -> bool:
+	var a: FixedArray[u8,256]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var n: u32=0
+	var p: u32=0
+	var flip=false
+	while p<ops.len:
+		let k=ops.read_u32_le(p+1)
+		let name=ops.tail(p+5).take(k)
+		p+=5+k
+		let m=ops.read_u32_le(p+1)
+		let value=ops.tail(p+5).take(m)
+		p+=5+m
+		if flip: n=ha_update(data: b.as_slice().take(n),name:,value:,edit b: a.as_mut_slice())
+		else: n=ha_update(data: a.as_slice().take(n),name:,value:,edit b: b.as_mut_slice())
+		if n==0xffffffff: return false
+		flip=not flip
+	if flip: return ha_listed(data: b.as_slice().take(n),names:,values:)
+	return ha_listed(data: a.as_slice().take(n),names:,values:)
+
+fn ha_listed(data,names,values: Slice[u8]) -> bool:
+	var l: FixedArray[u8,256]=fixed_new()
+	let x=ha_list(data:,names: true,edit b: l.as_mut_slice())
+	if not ha_eq(s: l.as_slice().take(x),t: names): return false
+	let y=ha_list(data:,names: false,edit b: l.as_mut_slice())
+	return ha_eq(s: l.as_slice().take(y),t: values)
+
+// Loans one byte short of an answer and invalid UTF-8 refuse exactly.
+pub fn test_key_refusals() -> bool:
+	var tiny: FixedArray[u8,4]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	if ha_name(id: 0,edit b: b.as_mut_slice())!=0 or ha_name(id: 5,edit b: b.as_mut_slice())!=0: return false
+	if ha_name(id: 1,edit b: tiny.as_mut_slice())!=0: return false
+	if ha_dir(home: b"/h",edit b: tiny.as_mut_slice())!=0: return false
+	if ha_keys(file: b"",name: b"A",env: b"abcdef",edit b: tiny.as_mut_slice())!=0xffffffff: return false
+	if ha_write(file: b"",name: b"X",value: b"abc",edit b: tiny.as_mut_slice())!=0xffffffff: return false
+	if ha_write(file: b"\xff",name: b"X",value: b"v",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_write(file: b"",name: b"\xff",value: b"v",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_write(file: b"",name: b"X",value: b"\xff",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_scrub(s: b"abcdef",secret: b"",edit b: tiny.as_mut_slice())!=0xffffffff: return false
+	if ha_scrub(s: b"\xff",secret: b"x",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_scrub(s: b"x",secret: b"\xff",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_update(data: b"",name: b"A",value: b"abcdef",edit b: tiny.as_mut_slice())!=0xffffffff: return false
+	if ha_update(data: b"",name: b"\xff",value: b"v",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_update(data: b"",name: b"A",value: b"\xff",edit b: b.as_mut_slice())!=0xffffffff: return false
+	let n=ha_update(data: b"",name: b"A",value: b"abcdef",edit b: b.as_mut_slice())
+	if n!=17 or ha_list(data: b.as_slice().take(n),names: true,edit b: tiny.as_mut_slice())!=0: return false
+	if ha_key_error(status: 21,path: b"p",reason: b"r",edit b: tiny.as_mut_slice())!=0: return false
+	if ha_key_error(status: 0,path: b"p",reason: b"r",edit b: b.as_mut_slice())!=0: return false
+	if ha_key_error(status: 23,path: b"p",reason: b"r",edit b: b.as_mut_slice())!=0: return false
+	var t: FixedArray[u8,16]=fixed_new()
+	var e: FixedArray[u8,11]=fixed_new()
+	if ha_redactions(s: b"x",keys: b"\x01\x01\x00\x00\x00y\x01",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	return ha_redactions(s: b"ab",keys: b"\x01\x01\x00\x00\x00b",edit tmp: t.as_mut_slice(),edit b: e.as_mut_slice())==11

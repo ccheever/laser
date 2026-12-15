@@ -127,13 +127,15 @@ fn order() {
             }
             let mut actual = vec![0; n as usize];
             let mut expected: Vec<_> = (0..n).collect();
+            let start = std::time::Instant::now();
             expected.sort_by_key(|i| keys[*i as usize]);
+            let rust_ns = start.elapsed().as_nanos();
             let start = std::time::Instant::now();
             assert!(k::llp_order(&rows, &keys, b"", &mut actual).unwrap());
             let ns = start.elapsed().as_nanos();
             assert_eq!(actual, expected, "order {n} reverse={reverse}");
             if reverse && n >= 2000 {
-                println!("reverse {n} in {ns} ns");
+                println!("reverse {n} in {ns} ns, Rust sort_by_key {rust_ns} ns");
             }
         }
     }

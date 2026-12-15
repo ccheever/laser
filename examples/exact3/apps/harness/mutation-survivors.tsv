@@ -1,3 +1,8 @@
 file	line	was	became	reason
 text.lsrk	15	>	>=	The trim range starts at a scalar boundary in validated UTF-8. At j == start the byte is never a continuation byte. The extra iteration immediately breaks without changing j.
 png.lsrk	16	false	true	The 1620-byte preflight guarantees capacity. The PNG writer never branches on the failure latch. ha_tag checks position only, ha_raw uses tag results, and every ha_be and ha_crc result is discarded. Bytes and returned position are identical.
+png.lsrk	44	w.failed	false	ha_png refuses any loan shorter than 1620 bytes before writing, and it writes exactly 1620 bytes, so the writer cannot fail. test_png_capacity covers the preflight.
+png.lsrk	44	0	1	Same reason as the line above: this return is unreachable after the 1620-byte preflight.
+keys.lsrk	65	<	<=	The extra pass starts at i==file.len, where the line is empty. An empty line has no name and never matches, so left and right keep their values and the loop ends.
+keys.lsrk	74	>	>=	The extra pass runs only when z==a. If file[a-1] is a quote, z drops below a, and the following test z>a is false, as it is for z==a. ha_left and ha_right return their start and end unchanged for an empty or reversed range, and file[z-1] stays at or after the equals sign.
+keys.lsrk	153	>=	>	ha_update receives data sorted by name with unique names. When order is 0 the old entry is dropped by order!=0. Under > the new entry is placed at the next greater name or at the end, which is the same position, so the output is identical.
