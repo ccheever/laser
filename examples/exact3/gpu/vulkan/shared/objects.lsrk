@@ -1,0 +1,29 @@
+// Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation.
+pub record GvObjectEntry:
+	namespace: u32
+	id: u32
+	generation: u32
+	native: u64
+	payload: u32
+	retained: u32
+	staged: u32
+
+pub fn gv_objects_find(rows: Arena[GvObjectEntry], namespace: u32, id: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.namespace==namespace and row.id==id: return i
+	return rows.len
+
+pub fn gv_objects_store(edit rows: Arena[GvObjectEntry], item: GvObjectEntry) -> bool:
+	facets fuel
+	requires item.staged<2
+	let i=gv_objects_find(rows:, namespace: item.namespace, id: item.id)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_objects_publish(edit row: GvObjectEntry, generation: u32) -> bool:
+	if row.generation!=generation or row.staged==0: return false
+	row.staged=0
+	return true

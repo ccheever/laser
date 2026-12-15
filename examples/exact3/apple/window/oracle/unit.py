@@ -1,3 +1,9 @@
+import os, runpy
+from pathlib import Path
+controller=runpy.run_path(str(Path(__file__).with_name('controller.py')))
+def supplement(work,src,mode):
+    return controller['check'](work,src,mode)
+
 paths=['src/window.rs','src/window/controller.rs','src/window/launch.rs','src/window/share.rs','src/viewport.rs']
 base='base_scalar base_validate'
 def segment(s,a,b):return s[s.index(a):s.index(b,s.index(a))]
@@ -114,12 +120,16 @@ def install(tree):
     s=s.replace('core::str::from_utf8(slice).ok()','''crate::k_window::apple_window_utf8(!bytes.is_null(),false,slice).unwrap()
         .then(||core::str::from_utf8_unchecked(slice))''')
     w.write_text(s)
-    c.write_text(c.read_text().replace('''let Some(&report) = sample.as_ref() else {
-                    return -1;
-                };''','''if !$crate::apple_window_controller(false,!sample.is_null()).unwrap(){return -1;}
-                let report=*sample;'''))
+    c.write_text(controller['install'](c.read_text()))
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'apple-unit-window/control'
     with (tree/'src/lib.rs').open('a') as f:
-        f.write('\n#[doc(hidden)] pub use k_window::{apple_window_controller,apple_window_columns};\n')
+        f.write(f'\n#[allow(dead_code,unused_imports)] #[path="{work}/abi/entry.rs"] mod k_controller;\n')
+        f.write('#[doc(hidden)] pub use k_controller::apple_control_update;\n')
+        f.write('#[doc(hidden)] pub use k_window::{apple_window_controller,apple_window_columns};\n')
+    build=tree/'build.rs'
+    build.write_text(build.read_text().rsplit('}',1)[0]+
+        f'    println!("cargo:rustc-link-search=native={work}");\n'
+        '    println!("cargo:rustc-link-lib=static=apple_control");\n}\n')
     s=l.read_text()
     l.write_text(s.replace(segment(s,'    let (Some(mut handle), Ok(name))','    handle.window_name'),'''    let handle=retain_app(raw);
     let name=super::read(bytes,len);

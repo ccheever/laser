@@ -1,0 +1,86 @@
+from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_find, cl_typed_commit
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_resolve
+
+pub fn test_cl_typed_local() -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var scratch: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  rows[0]=7
+  rows[4]=10
+  let id=cl_occ_add(edit rows: visits, generation: 1, node: 0, parent: 4294967295, scope: 2)
+  if not cl_occ_resolve(edit rows: visits, generation: 1, scope: 2, id:, kind: 10, target: 0, type_id: 0): return false
+  let body=cl_typed_emit(visits:, generation: 1, scope: 2, id:, type_id: 0, locals: 1, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)
+  if body!=0 or bytes.len!=4 or bodies.len!=1: return false
+  if cl_typed_find(bodies:, generation: 1, scope: 2, id:, body:)!=0: return false
+  if bytes.at(0)!=38 or bytes.at(1)!=0 or bytes.at(2)!=0 or bytes.at(3)!=40: return false
+  if not cl_typed_commit(edit bodies:, generation: 1, scope: 2, id:, body:, code_id: 19): return false
+  if cl_typed_commit(edit bodies:, generation: 1, scope: 2, id:, body:, code_id: 20): return false
+  let piece=cl_typed_emit(visits:, generation: 1, scope: 2, id:, type_id: 0, locals: 1, fragment: true, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)
+  if piece!=1 or bytes.len!=7 or bodies.len!=2: return false
+  if cl_typed_commit(edit bodies:, generation: 1, scope: 2, id:, body: piece, code_id: 1): return false
+  return bodies.at(1).length==3 and bodies.at(1).start==4 and bodies.at(0).code_id==19
+
+pub fn test_cl_typed_reject() -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var scratch: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  rows[0]=7
+  rows[4]=10
+  let id=cl_occ_add(edit rows: visits, generation: 1, node: 0, parent: 4294967295, scope: 2)
+  if cl_typed_emit(visits:, generation: 1, scope: 2, id:, type_id: 0, locals: 1, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=4294967295: return false
+  if not cl_occ_resolve(edit rows: visits, generation: 1, scope: 2, id:, kind: 10, target: 0, type_id: 0): return false
+  if cl_typed_emit(visits:, generation: 1, scope: 1, id:, type_id: 0, locals: 1, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=4294967295: return false
+  if cl_typed_emit(visits:, generation: 1, scope: 2, id:, type_id: 1, locals: 1, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=4294967295: return false
+  if cl_typed_emit(visits:, generation: 1, scope: 2, id:, type_id: 0, locals: 1, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice().take_mut(3), edit bodies:, edit bytes:)!=4294967295: return false
+  rows[3]=9
+  if cl_typed_emit(visits:, generation: 1, scope: 2, id:, type_id: 0, locals: 1, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=4294967295: return false
+  rows[3]=0
+  rows[4]=7
+  if cl_typed_emit(visits:, generation: 1, scope: 2, id:, type_id: 0, locals: 1, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=4294967295: return false
+  return bodies.len==0 and bytes.len==0
+
+pub fn test_cl_typed_literal() -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var scratch: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  rows[0]=3
+  rows[3]=1
+  let id=cl_occ_add(edit rows: visits, generation: 100, node: 0, parent: 4294967295, scope: 0)
+  let body=cl_typed_emit(visits:, generation: 100, scope: 0, id:, type_id: 2, locals: 0, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)
+  if body!=0 or bytes.len!=3 or bodies.len!=1: return false
+  if bytes.at(0)!=1 or bytes.at(1)!=1 or bytes.at(2)!=40: return false
+  if cl_typed_find(bodies:, generation: 100, scope: 0, id:, body: 1)!=4294967295: return false
+  if cl_typed_find(bodies:, generation: 100, scope: 0, id: 1, body:)!=4294967295: return false
+  if cl_typed_find(bodies:, generation: 100, scope: 1, id:, body:)!=4294967295: return false
+  if cl_typed_commit(edit bodies:, generation: 1, scope: 0, id:, body:, code_id: 19): return false
+  let row=bodies.at(body)
+  return row.type_id==2 and row.start==0 and row.length==3 and row.fragment==0 and row.code_id==4294967295
+
+pub fn test_cl_typed_retry() -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var scratch: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,11]=fixed_new()
+  rows[5]=3
+  rows[8]=1
+  let id=cl_occ_add(edit rows: visits, generation: 1, node: 1, parent: 4294967295, scope: 0)
+  if cl_typed_emit(visits:, generation: 1, scope: 0, id:, type_id: 1, locals: 0, fragment: false, rows: rows.as_slice().take(5), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=4294967295: return false
+  if cl_typed_emit(visits:, generation: 1, scope: 0, id:, type_id: 1, locals: 0, fragment: true, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=4294967295: return false
+  let done=cl_typed_emit(visits:, generation: 1, scope: 0, id:, type_id: 1, locals: 0, fragment: false, rows: rows.as_slice().take(10), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice().take_mut(3), edit bodies:, edit bytes:)
+  if done!=0 or bytes.len!=3 or bodies.len!=1: return false
+  var other: Arena[ClOccurrence]=arena_new(0)
+  let stale=cl_occ_add(edit rows: other, generation: 2, node: 1, parent: 4294967295, scope: 0)
+  if cl_typed_emit(visits: other, generation: 2, scope: 0, id: stale, type_id: 1, locals: 0, fragment: false, rows: rows.as_slice().take(10), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=4294967295: return false
+  if cl_typed_emit(visits:, generation: 1, scope: 0, id:, type_id: 1, locals: 0, fragment: true, rows: rows.as_slice().take(10), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice().take_mut(1), edit bodies:, edit bytes:)!=4294967295: return false
+  return bytes.len==3 and bytes.at(1)==1 and bodies.len==1 and bodies.at(0).occurrence==id

@@ -36,7 +36,7 @@ def input_digest():
     # A merge may land while a long writer replay is running. Do not
     # associate its new coverage ledger with tests from the older sources.
     digest = hashlib.sha256()
-    folders = ['oracle','generated','vendor',*groups.landed()]
+    folders = ['oracle','generated','vendor','shared',*groups.landed()]
     paths = list(src.glob('*.lsrk'))+[src/'check.sh',src/'coverage.csv',src/'aggregate.csv',src/'GROUPS.tsv']
     for folder in folders:
         paths.extend(p for p in (src/folder).rglob('*') if p.is_file()
@@ -219,6 +219,10 @@ def combined():
     run(1,laser,'build','all.lsrk','--target=wasm32','--release','--lean','-o','all.wasm')
     run(1,laser,'build','page_user.lsrk','--target=native64','--release','--lean','--static-lib','libpage.a','--emit-abi','pageabi')
     run(1,laser,'build','page_user.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
+    # The published K modules (shared/): fresh, Lean-verified and tested
+    # by a separate importing module on both targets, with R9 skips.
+    log=run(2,'bash',src/'shared/check.sh',output='shared.log')
+    evidence['shared']=json.loads(log.strip().splitlines()[-1])
     results=groups.checks(work, ['envelopes'] if lead_only else None)
     evidence['groups']=results
     for g,r in results.items():

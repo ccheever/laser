@@ -125,6 +125,10 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('origin Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/prepared/check.sh'])
+        report['prepared_sha256']=sha((root/'shared/prepared/evidence.json').read_bytes())
+        run(2,[root/'shared/sync/check.sh'])
+        report['sync_sha256']=sha((root/'shared/sync/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

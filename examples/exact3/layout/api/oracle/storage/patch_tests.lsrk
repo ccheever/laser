@@ -1,0 +1,33 @@
+pub fn test_la_patch_counter_rollback() -> bool:
+	var links: Arena[LaPatchLink]=arena_new(0)
+	var pool=LaPatchPool(free: 0)
+	var rows: Arena[LaPatchRow]=arena_new(0)
+	var reply: FixedArray[u32, 1]=fixed_new()
+	var meta: FixedArray[u64, 161]=fixed_new()
+	var storage: FixedArray[u64, 1024]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	for i in 0..<2:
+		if not la_patch_reserve(edit rows:): return false
+		if la_patch_publish(edit rows:, slot: i, node: 123, fragment: 77, edit reply: reply.as_mut_slice())!=1: return false
+	for i in 0..<65:
+		if not la_patch_append(edit links:, edit pool:, edit rows:, slot: 1, node: 123, parent: as_u64(i)): return false
+	for turn in 0..<2:
+		let live=rows.at(0).count
+		let held=live+rows.at(1).count
+		let request=la_txn_patch_request(tag: LA_TXN_CHAIN, live:, held:, saved: true)
+		if as_u32(request)!=4 or as_u32(request>>32)!=64+turn: return false
+		for i in live..<as_u32(request>>32):
+			let key=links.at(rows.at(1).head-1).node
+			if key!=as_u64(i): return false
+			if la_counter_change(edit meta: meta.as_mut_slice(), edit pool: storage.as_mut_slice(), op: 20, node: key, edit reply: result.as_mut_slice())!=0: return false
+			if result[0]!=0: return false
+			if not la_patch_restore(edit links:, edit rows:, saved: 1, slot: 0, node: 123, parent: key): return false
+		if la_pages_len(meta.as_slice())!=rows.at(0).count: return false
+	for i in 0..<65:
+		let key=links.at(rows.at(0).tail-1).node
+		if key!=as_u64(64-i): return false
+		if la_counter_change(edit meta: meta.as_mut_slice(), edit pool: storage.as_mut_slice(), op: 23, node: key, edit reply: result.as_mut_slice())!=0: return false
+		if result[0]!=(LA_PAGE_SOME|1): return false
+		if not la_patch_pop(edit links:, edit pool:, edit rows:, slot: 0, node: 123, parent: key): return false
+		if la_pages_len(meta.as_slice())!=64-i: return false
+	return rows.at(0).count==0 and rows.at(1).count==0 and links.len==65

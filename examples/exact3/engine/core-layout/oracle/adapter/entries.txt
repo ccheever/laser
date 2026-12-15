@@ -13,11 +13,14 @@ cl_hist_words
 cl_interior
 cl_keyboard_depth
 cl_leaf_sizing
+cl_lines
 cl_measured
 cl_natural_final
 cl_option_labels
+cl_order
 cl_orphans
 cl_overflow
+cl_paragraph
 cl_place
 cl_quantize_terminal_style
 cl_res_change
@@ -28,6 +31,7 @@ cl_scroll_bounds
 cl_select_measure
 cl_select_refresh
 cl_shift
+cl_sizes
 cl_summary
 cl_terminal_kind
 cl_text_work

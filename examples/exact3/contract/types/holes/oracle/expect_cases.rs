@@ -25,6 +25,15 @@ pub(crate) fn expect_cases() {
             Ty::Action(Some(vec![Ty::Record("Widget".into())])),
         ),
     ]);
+    types
+        .shapes
+        .map
+        .insert("Open".into(), vec![("key".into(), Ty::Unknown)]);
+    s.push(vec![(
+        "bounded".into(),
+        Ref::Local(3),
+        Ty::BoundedList(Box::new(Ty::Record("Item".into())), 2),
+    )]);
     for styled in [false, true] {
         types.shapes.style_attr = styled.then_some((|_: &str| true) as fn(&str) -> bool);
         let mut holes = Default::default();
@@ -120,6 +129,133 @@ pub(crate) fn expect_cases() {
             w.check_expr(&x, &exp, "ctx", &s, None);
             w.probe(sp)
         };
+        if kind == 12 {
+            let num = Expr::Number(12., at);
+            for (receiver, t) in [
+                (num.clone(), 3),
+                (Expr::Str("abc".into(), at), 4),
+                (var("bounded"), 9),
+            ] {
+                let r = run(Expr::Call("includes".into(), vec![receiver, h.clone()], at));
+                let code = match r.expected.as_str() {
+                    "any" => 0,
+                    "string" => 3,
+                    "Item" => 13,
+                    x => panic!("{x}"),
+                };
+                record(
+                    "call",
+                    &[1, 0, 0, 0, 0, 1, 2, 0, 12, t, 12, 0, 0],
+                    "includes",
+                    "arg",
+                    "",
+                    "",
+                    code,
+                    r.context.as_bytes(),
+                );
+            }
+            let mapped = Expr::Call(
+                "map".into(),
+                vec![
+                    var("list"),
+                    Expr::Arrow {
+                        params: vec!["k".into()],
+                        body: Box::new(h.clone()),
+                        span: at,
+                    },
+                ],
+                at,
+            );
+            for (needle, t) in [(num.clone(), 3), (var("missing"), 12)] {
+                let r = run(Expr::Call(
+                    "includes".into(),
+                    vec![mapped.clone(), needle],
+                    at,
+                ));
+                let code = match r.expected.as_str() {
+                    "any" => 0,
+                    "number" => 12,
+                    x => panic!("{x}"),
+                };
+                assert_eq!(r.context, "map callback");
+                record(
+                    "call",
+                    &[1, 0, 0, 0, 0, 0, 2, 0, 12, t, 12, 0, 1],
+                    "includes",
+                    "arg",
+                    "",
+                    "",
+                    code,
+                    b"includes receiver",
+                );
+            }
+            let named = |x: Expr| Expr::NamedArg("key".into(), Box::new(x), at);
+            for args in [
+                vec![h.clone()],
+                vec![named(h.clone())],
+                vec![h.clone(), named(num)],
+            ] {
+                let label = matches!(&args[0], Expr::NamedArg(..));
+                let n = args.len() as u32;
+                let r = run(Expr::Call("Open".into(), args, at));
+                let code = match r.expected.as_str() {
+                    "?" => 10,
+                    "Open" => 11,
+                    x => panic!("{x}"),
+                };
+                record(
+                    "call",
+                    &[
+                        1,
+                        1,
+                        0,
+                        (n == 2 || label) as u32,
+                        label as u32,
+                        0,
+                        n,
+                        0,
+                        12,
+                        12,
+                        12,
+                        (n == 1) as u32,
+                        0,
+                    ],
+                    "Open",
+                    "key",
+                    "",
+                    "",
+                    code,
+                    r.context.as_bytes(),
+                );
+            }
+            let mut holes = Default::default();
+            let mut w = HoleWalker {
+                file: &file,
+                types: &types,
+                holes: &mut holes,
+            };
+            w.check_stmts(
+                &[Stmt::Command {
+                    name: "run".into(),
+                    args: vec![h.clone()],
+                    span: at,
+                }],
+                &s,
+                &file.components[0],
+            );
+            let r = w.probe(sp);
+            assert_eq!(r.expected, "Widget");
+            record(
+                "call",
+                &[0, 0, 0, 0, 0, 0, 1, 0, 12, 12, 10, 0, 0],
+                "run",
+                "arg",
+                "",
+                "",
+                10,
+                r.context.as_bytes(),
+            );
+        }
         let check = |op: u32, v: &[u32], x: Expr| {
             let mut p = vec![op, kind];
             p.extend(v);

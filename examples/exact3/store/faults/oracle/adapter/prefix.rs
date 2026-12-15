@@ -27,11 +27,26 @@ fn include(&mut self, edits: &[Edit]) {
     );
 }
 
+// Encode each retained prefix and the rows read; K compares them (sf_prefix).
 fn select(&self, rows: &Rows, end: usize, takeover: bool) -> Result<usize, Rule> {
-    let same: Vec<u32> = self.prefixes.iter().map(|p| u32::from(p == rows)).collect();
+    fn encode_rows(out: &mut Vec<u8>, rows: &Rows) {
+        out.extend((u32::try_from(rows.len()).unwrap()).to_le_bytes());
+        for (key, value) in rows {
+            for field in [key, value] {
+                out.extend((u32::try_from(field.len()).unwrap()).to_le_bytes());
+                out.extend(field);
+            }
+        }
+    }
+    let mut prefixes = Vec::new();
+    for prefix in &self.prefixes {
+        encode_rows(&mut prefixes, prefix);
+    }
+    let mut observed = Vec::new();
+    encode_rows(&mut observed, rows);
     let flushed: Vec<u32> = self.flushed.iter().map(|&i| u32::try_from(i).unwrap()).collect();
     let mut index = [0];
-    match kcuts::sf_prefix(&same, &flushed, u32::try_from(end).unwrap(), takeover, &mut index).unwrap() {
+    match kcuts::sf_prefix(&prefixes, &observed, &flushed, u32::try_from(end).unwrap(), takeover, &mut index).unwrap() {
         0 => Ok(index[0] as usize),
         1 => Err(Rule::Strict),
         2 => Err(Rule::WholePrefix),

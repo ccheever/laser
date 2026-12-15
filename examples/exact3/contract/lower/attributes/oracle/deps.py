@@ -1,0 +1,24 @@
+from pathlib import Path
+import re,sys
+def prefix(root,body,join,vendor):
+    from groups import sources,vendor_deps
+    files=[root/'vendor'/(k+'.lsrk') for k in vendor_deps['styles'] if k.startswith(('kernel/','num/'))]
+    for g in ['tags','locales','values','styles','transforms']:
+        files+=sources(root/g)
+    files+=[p for p in sources(root/'expressions') if p.is_relative_to(root/'expressions/vendor/plan')]
+    files+=vendor
+    raw=join.library(syntax=True)+'\n'+'\n'.join(join.joined(p).expandtabs(2) for p in files)
+    declarations=join.joined(root/'types.lsrk')
+    blocks={}
+    for part in re.split(r'\n(?=[^ \t\n])',raw.replace(declarations,'')):
+        m=re.match(r'(?:pub )?(?:fn|const|record|sum) (\w+)',part)
+        if m: blocks[m[1]]=part
+    live=set()
+    todo=[body]
+    while todo:
+        for name in re.findall(r'\b\w+\b',todo.pop()):
+            if name in blocks and name not in live:
+                live.add(name)
+                todo.append(blocks[name])
+    return declarations+'\n'+'\n'.join(b for name,b in blocks.items() if name in live)+'\n'
+

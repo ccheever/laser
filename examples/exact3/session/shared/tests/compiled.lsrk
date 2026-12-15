@@ -1,0 +1,15 @@
+pub fn test_ses_compiled_nodes() -> bool:
+	var rows: Arena[SesMappedNode]=arena_new(0)
+	let c=ses_compiled_new(plan: 12,source_map: 4,nodes: 3)
+	if c.plan!=12 or c.source_map!=4 or c.nodes!=3: return false
+	if ses_compiled_bind(c:,edit rows:,node: 3,rank: 1,line: 2,col: 1): return false
+	if not ses_compiled_bind(c:,edit rows:,node: 0,rank: 1,line: 2,col: 1): return false
+	if ses_compiled_bind(c:,edit rows:,node: 0,rank: 1,line: 3,col: 1): return false
+	if not ses_compiled_bind(c:,edit rows:,node: 1,rank: 1,line: 2,col: 3): return false
+	if not ses_compiled_bind(c:,edit rows:,node: 2,rank: 1,line: 2,col: 1): return false
+	if ses_compiled_next(edit rows:,start: 0,rank: 2,line: 2,col: 1)!=0: return false
+	if ses_compiled_next(edit rows:,start: 0,rank: 1,line: 3,col: 1)!=0: return false
+	let first=ses_compiled_next(edit rows:,start: 0,rank: 1,line: 2,col: 1)
+	if first!=1 or rows[0].node!=0: return false
+	let second=ses_compiled_next(edit rows:,start: first,rank: 1,line: 2,col: 1)
+	return second==3 and rows[2].node==2 and ses_compiled_next(edit rows:,start: second,rank: 1,line: 2,col: 1)==0

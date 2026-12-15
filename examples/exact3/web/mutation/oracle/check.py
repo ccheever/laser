@@ -65,12 +65,23 @@ def stage():
         print(p.name,'matches snapshot',latest.name)
         shutil.copy(p,work)
     path = work/'webmutation.lsrk'
-    files=[Path(f) for f in Path('order').read_text().splitlines()]
+    files=[Path(f) for f in (Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines()]
     for f in files:
+        if f.parts[0]=='vendor' and f.parts[1] in ('routing','draw'):
+            assert f.read_bytes()==(Path('..')/f.relative_to('vendor')).read_bytes()
         if f.parts[:2]==('vendor','plan'): assert f.read_bytes()==(Path('../..')/f.relative_to('vendor')).read_bytes()
     unit=re.sub(r'(?m)^from .* import .*\n','','\n'.join(p.read_text() for p in files))
+    unit='from "types.lsrk" import WebTransport, WebSpan\n'+unit
+    unit=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),unit)
     sanitize=Path('../sanitize/sanitize.lsrk').read_text()
-    path.write_text(unit+'\n'+sanitize[sanitize.index('fn web_sanitize_append'):sanitize.index('@export_abi\npub fn web_escape_inline_style')])
+    # Link the unchanged functions used from sources, including its span
+    # splice. The web join takes these directly from the owning group.
+    append=Path('../sources/append.lsrk').read_text()
+    gates=Path('../sources/gates.lsrk').read_text()
+    helpers=append[append.index('fn web_sources_put'):append.index('fn web_sources_number')]
+    helpers+=append[append.index('fn web_sources_valid'):append.index('fn web_sources_section')]
+    helpers+=gates[gates.index('pub fn web_sources_request_mount'):gates.index('pub fn web_sources_scalar_gate_rows')]
+    path.write_text(unit+'\n'+sanitize[sanitize.index('fn web_sanitize_append'):sanitize.index('@export_abi\npub fn web_escape_inline_style')]+helpers)
     return path
 
 def replay(source,extra=""):
@@ -84,6 +95,25 @@ def replay(source,extra=""):
     report['replay']=data
 
 def build(path):
+    # Keep the record module separate for both release targets. FixedArray
+    # fixtures need local declarations, so only replay uses the local copy.
+    rows=Path('code/mutation_rows.lsrk')
+    directory=work/'release'
+    directory.mkdir(exist_ok=True)
+    shutil.copy(rows,directory)
+    shutil.copy('../types.lsrk',directory)
+    names=re.findall(r'(?m)^pub record (\w+):',rows.read_text())
+    imports='from "mutation_rows.lsrk" import '+', '.join(names)+'\n'
+    source=path.read_text()
+    assert source.count(rows.read_text())==1
+    path=directory/path.name
+    source=source.replace(rows.read_text(),'')
+    saved=Path('oracle/saves/rows.lsrk')
+    shutil.copy(saved,directory)
+    source=source.replace(saved.read_text(),'')
+    names=re.findall(r'(?m)^pub record (\w+):',saved.read_text())
+    imports+='from "rows.lsrk" import '+', '.join(names)+'\n'
+    path.write_text(imports+source)
     for target in ['native64','wasm32']:
         args=['--emit-abi',work,'--static-lib',work/'libwebmutation.a'] if target=='native64' else ['--target=wasm32','-o',work/'webmutation.wasm']
         log=run(laser,'build',path,'--release','--lean',*args)
@@ -119,9 +149,14 @@ def successful(results):
 
 def main():
     import matrix,mutants,faults,summary,compare_suites
+    import scenarios,mount,wire
     path=stage()
     source=path.read_text()
-    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)
+    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)+'\n'+scenarios.tests(lit)+'\n'+mount.tests(lit)+"\n"+wire.tests(lit)
+    base_cases=tests()+'\n'+extra
+    regressions=sorted(Path('oracle/regressions').glob('*.lsrk'))
+    for path_regression in regressions:
+        extra+='\n'+path_regression.read_text()
     cases=tests()+'\n'+extra
     if mode=='mutate':
         mutants.audit(source,cases,int(sys.argv[2]) if len(sys.argv)>2 else 5)
@@ -146,16 +181,14 @@ def main():
     report['rustc']=run('rustc','--version').strip()
     harvest()
     report['frame_rows']=frames.harvest(work,run,mode=='harvest')
+    report['mount']=mount.harvest(work,item,run,mode=='harvest')
     if mode=='harvest': return
     if mode=='bench':
         build(path)
         bench()
         return
-    if mode=='check' or mode=='focused':
+    if mode in ('check','focused','resume'):
         report['reference']=suites.suites(work,True,run)
-        successful(report['reference'])
-    if mode=='resume':
-        report['reference']=json.loads((work/'reference.json').read_text())
         successful(report['reference'])
     if mode!='matrix':
         report['observed']=vectors.harvest(work,False)
@@ -165,37 +198,72 @@ def main():
     assert rows==vectors.matrix_rows()
     report['boundary_rows']=len(rows)
     report['random_native']=matrix.compare(work,run)
+    report['generated_wire']=wire.generated(work,item,run)
+    report['generated_mount']=mount.generated(work,run)
+    report['generated_scripts']=frames.generated(work,run)
     if mode=='matrix': return
+    import table_cases,defaults
+    report["style_defaults"]=defaults.check(work,run)
+    report['generated_tables']=table_cases.generated(work,item,run)
     report['wasm_rows']=int(run('node','oracle/wasm.mjs',work/'webmutation.wasm'))
     assert report['wasm_rows']==len(vectors.load())+len(rows)
     report['faults']=faults.reject(source,cases,work,run,laser)
-    if mode=='resume':
-        folder=work/'updated'
-        report['focused']=json.loads((folder/'linked.json').read_text())
-        assert (folder/'webmutation.lsrk').read_bytes()==path.read_bytes()
-        report['record']='Resumed from saved cargo and kmutate logs. Prior attempt predates K action decoding, reachability and slots. Current full attempt used the focused adapter.'
-    else:
-        folder=work
-        report['focused']=suites.suites(work,False,run)
+    folder=work
+    report['focused']=suites.suites(work,False,run)
     successful(report['focused'])
     report['linked_calls']=summary.calls(folder)
+    import call_audit
+    report['bypass']=call_audit.bypass(folder)
+    report['save_vectors']=scenarios.fixtures(work,run)
+    report['scenarios']=scenarios.audit(folder)
     if mode=='focused': return
-    if mode=='check':
-        mutants.audit(source,cases,5)
+    if mode in ('check','resume'):
+        import resume
+        stamp=resume.fingerprint(source,cases,['../types.lsrk','order','oracle/saves/order','oracle/mutants.py'])
+        stamp.update(limit=5)
+        root=work/'audit'
+        reused=mode=='resume' and resume.verify(root,stamp)
+        rerun=[]
+        if not reused and mode=='resume' and regressions:
+            prior=dict(stamp,cases=resume.digest(base_cases.encode()))
+            if resume.verify(root,prior):
+                rerun=[p.stem for p in regressions]
+                env['AUDIT_ONLY']=','.join(rerun)
+                results=mutants.audit(source,cases,5)
+                assert set(results)=={p.name for p in regressions}
+                del env['AUDIT_ONLY']
+                resume.seal(root,stamp)
+                reused=True
+        if not reused: mutants.audit(source,cases,5)
+        report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=env['K_PIN'])
+        if reused and (root/'source_logs.json').exists():
+            report['mutation_inputs']['samples']=json.loads((root/'source_logs.json').read_text())
         (work/'dep-retry.log').unlink(missing_ok=True)
         suites.suites(work,False,run,True,prepared=True)
-        compare_suites.contrast(work)
+        report["mode_repeats"]=suites.mode_repeats(work)
         suites.hourly(work)
+        compare_suites.contrast(work)
         suites.hourly(work,True)
+        import history_results
+        report['stock_histories']=history_results.stock(work,mode=='resume')
+        report['equal_histories']=report['stock_histories']['reports']==report['scenarios']['reports']
     report['sample']=summary.sample(work)
     report['joins']=combine.check(work)
     report['integration']=summary.suite_log(work,folder)
     report['hourly']=summary.hourly(folder,work)
+    with Path('oracle/integration-output.txt').open('a') as notes:
+        for label in ['linked','stock']:
+            notes.write('\n'+label+' history audit\n'+(work/(label+'-history-summary.txt')).read_text())
+    hourly=report['hourly']
+    report['hourly_observed']=bool(hourly['adapter']['calls'] and not hourly['rust']['calls']
+        and hourly['adapter']['batches'] and hourly['rust']['batches'])
     report['rung3']=False
-    report['ownership_gap']='Borrowed plan and census state, projection and transport still need sibling owners.'
+    report['ownership_gap']='Borrowed plan and census state, projection and edit publication still need sibling owners.'
     report['suites_passed']=all(not r['exit'] and r['passed'] for r in report['integration']['linked'].values())
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-    if not report['suites_passed'] or report['hourly']['adapter']['exit']:
+    if not report['hourly_observed']:sys.exit('Missing linked or stock hourly observations')
+    if (not report['suites_passed'] or any(hourly[side]['exit'] for side in ('adapter','rust'))
+        or report['stock_histories']['exit'] or report['scenarios']['exit'] or not report['equal_histories']):
         sys.exit('Integrated suites failed. See oracle/integration-output.txt and evidence.json')
     if any(r['exit'] for r in report['joins']): sys.exit('Sibling join failed. See evidence.json')
 main()

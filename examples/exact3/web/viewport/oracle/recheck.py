@@ -18,7 +18,7 @@ def tests():
 def replay(work,files):
     work.mkdir(parents=True,exist_ok=True)
     for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),
-              Path('../types.lsrk'),Path('../sanitize/sanitize.lsrk')]:
+              Path('../types.lsrk'),Path('oracle/vendor/web/sanitize/sanitize.lsrk')]:
         shutil.copy(p,work)
     stage(work)
     units={p:Path(p).read_text() for p in Path('order').read_text().splitlines()}

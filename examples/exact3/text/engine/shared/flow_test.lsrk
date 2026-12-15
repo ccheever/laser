@@ -1,0 +1,31 @@
+from "flow.lsrk" import TeFlowSlot, te_slot, te_slots_append, te_slots_at, te_slot_scalar, te_slot_place, te_slot_outside, te_slot_tag
+
+@export_abi
+fn test_te_slot_order() -> bool:
+	var rows: Arena[TeFlowSlot]=arena_new(0)
+	if te_slots_append(edit rows:, byte: 1, packed: 32): return false
+	if not te_slots_append(edit rows:, byte: 0, packed: 32): return false
+	if te_slots_append(edit rows:, byte: 0, packed: 0): return false
+	if not te_slots_append(edit rows:, byte: 1, packed: 0x0800fffc): return false
+	if rows.len<2: return false
+	var c=te_slots_at(rows:, index: 1)
+	if not te_slot_place(c) or c.index!=1 or c.byte!=1: return false
+	if not te_slot_tag(edit row: c, tag: 5): return false
+	if te_slot_place(c) or not te_slot_outside(c): return false
+	if te_slot_scalar(c)!=0xfffc: return false
+	if rows.len<2: return false
+	return te_slot_place(te_slots_at(rows:, index: 1))
+
+@export_abi
+fn test_te_slot_valid() -> bool:
+	var rows: Arena[TeFlowSlot]=arena_new(0)
+	if te_slots_append(edit rows:, byte: 0, packed: 0x09000000): return false
+	if te_slots_append(edit rows:, byte: 0, packed: 0x200000): return false
+	if te_slots_append(edit rows:, byte: 0, packed: 0x110000): return false
+	if te_slots_append(edit rows:, byte: 0, packed: 0xd800): return false
+	if te_slots_append(edit rows:, byte: 0, packed: 0xdfff): return false
+	if not te_slots_append(edit rows:, byte: 0, packed: 0x10ffff): return false
+	if not te_slots_append(edit rows:, byte: 4, packed: 0xd7ff): return false
+	if not te_slots_append(edit rows:, byte: 7, packed: 0xe000): return false
+	let c=te_slot(index: 1, byte: 0, packed: 0x04000020)
+	return te_slot_outside(c) and not te_slot_place(c) and rows.len==3

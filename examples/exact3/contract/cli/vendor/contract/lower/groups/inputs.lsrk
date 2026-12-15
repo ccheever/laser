@@ -1,0 +1,77 @@
+fn cl_g_attrs(x: Slice[u8], node: u32) -> u32:
+  if cl_g_kind(x:, p: node)!=1: return CL_NONE
+  return cl_g_first(x:, p: node)
+
+pub fn cl_grouped_column_row(x: Slice[u8], node: u32) -> bool:
+  let e=cl_g_value(x:, attrs: cl_g_attrs(x:, node:), key: b"flex-direction")
+  if e==CL_NONE: return cl_g_tag(x:, p: node, s: b"column")
+  return cl_g_kind(x:, p: e)==12 and cl_g_prefix(x:, p: e, s: b"column")
+
+pub fn cl_grouped_hidden(x: Slice[u8], node: u32) -> bool:
+  let e=cl_g_value(x:, attrs: cl_g_attrs(x:, node:), key: b"display")
+  return cl_g_str(x:, p: e, s: b"none")
+
+fn cl_g_lower(c: u8) -> u8:
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn cl_g_type(x: Slice[u8], node: u32, name: Slice[u8]) -> bool:
+  if cl_g_kind(x:, p: node)!=1: return false
+  let e=cl_g_value(x:, attrs: cl_g_first(x:, p: node), key: b"type")
+  if e==CL_NONE: return cl_same(a: name, b: b"text")
+  if cl_g_kind(x:, p: e)!=12 or cl_g_body(x:, p: e)-e-9!=name.len: return false
+  for i in 0..<name.len:
+    if name[i]!=cl_g_lower(x[e+9+i]): return false
+  return true
+
+pub fn cl_grouped_input_type(x: Slice[u8], node: u32, edit dst: Slice[u8]) -> u32:
+  if cl_g_kind(x:, p: node)!=1: return 0
+  let e=cl_g_value(x:, attrs: cl_g_first(x:, p: node), key: b"type")
+  if e==CL_NONE: return cl_put(edit dst:, pos: 0, part: b"Ytext")
+  if cl_g_kind(x:, p: e)!=12: return 0
+  let n=cl_g_body(x:, p: e)-e-9
+  if n>=dst.len: return CL_NONE
+  dst[0]=89
+  for i in 0..<n:
+    dst[i+1]=cl_g_lower(x[e+9+i])
+  return n+1
+
+pub fn cl_grouped_switch(x: Slice[u8], node: u32) -> bool:
+  if not cl_g_type(x:, node:, name: b"checkbox"): return false
+  let attrs=cl_g_first(x:, p: node)
+  var j=cl_g_body(x:, p: attrs)
+  while j<cl_g_end(x:, p: attrs):
+    if cl_g_is(x:, p: j, s: b"role") and cl_g_str(x:, p: cl_g_first(x:, p: j), s: b"switch"): return true
+    j=cl_g_end(x:, p: j)
+  if not cl_g_tag(x:, p: node, s: b"input"): return false
+  let args=cl_g_at(x:, p: node, index: 1)
+  j=cl_g_body(x:, p: args)
+  while j<cl_g_end(x:, p: args):
+    if cl_g_kind(x:, p: j)==13 and cl_g_is(x:, p: j, s: b"switch"): return true
+    j=cl_g_end(x:, p: j)
+  return false
+
+pub fn cl_grouped_text_field(x: Slice[u8], node: u32) -> bool:
+  return cl_g_type(x:, node:, name: b"text") or cl_g_type(x:, node:, name: b"email") or cl_g_type(x:, node:, name: b"url") or cl_g_type(x:, node:, name: b"tel") or cl_g_type(x:, node:, name: b"password") or cl_g_type(x:, node:, name: b"number")
+
+// Optional ClField tag plus one. Zero is no field.
+pub fn cl_grouped_field_kind(x: Slice[u8], node: u32) -> u32:
+  if cl_g_tag(x:, p: node, s: b"select"): return 2
+  if not cl_g_tag(x:, p: node, s: b"input"): return 0
+  if cl_grouped_text_field(x:, node:): return 1
+  if cl_g_type(x:, node:, name: b"date") or cl_g_type(x:, node:, name: b"time") or cl_g_type(x:, node:, name: b"datetime-local") or cl_g_type(x:, node:, name: b"month") or cl_g_type(x:, node:, name: b"week"): return 2
+  return 0
+
+pub fn cl_grouped_field_beside_label(x: Slice[u8], children: u32) -> u32:
+  var first=true
+  var i=cl_g_body(x:, p: children)
+  while i<cl_g_end(x:, p: children):
+    if not cl_grouped_hidden(x:, node: i):
+      if first:
+        if not cl_g_tag(x:, p: i, s: b"text"): return 0
+        first=false
+      else:
+        let kind=cl_grouped_field_kind(x:, node: i)
+        if kind!=0: return kind
+    i=cl_g_end(x:, p: i)
+  return 0

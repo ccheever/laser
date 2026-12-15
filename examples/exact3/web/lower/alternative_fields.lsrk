@@ -1,0 +1,67 @@
+from "text.lsrk" import base_validate
+
+fn web_lower_password(s: Slice[u8]) -> bool:
+	facets fuel
+	return web_derives_field(value: s, autocomplete: 0, sensitive: 0)==1
+
+fn web_lower_autocomplete(s: Slice[u8]) -> bool:
+	facets fuel
+	return web_derives_field(value: s, autocomplete: 1, sensitive: 0)==1
+
+// One span pair per value or fragment. Rows group a leaf's spans and
+// carry a choice tag, known direction and child indexes for a branch.
+fn web_lower_any_field(rows: Slice[u32], root: u32, spans: Slice[u32], text: Slice[u8], accept: fn(Slice[u8]) -> bool) -> i64:
+	facets fuel
+	if rows.len%6!=0 or root>=rows.len/6 or spans.len%2!=0: return -3
+	var pending: Arena[u32]=arena_new(0)
+	if not pending.push(root): return -1
+	while pending.len>0:
+		let id=pending.at(pending.len-1)
+		pending.pop()
+		let i=id*6
+		if rows[i]!=0:
+			let taken=rows[i+1]
+			let yes=rows[i+2]
+			let no=rows[i+3]
+			if yes>=id or no>=id or taken>2: return -3
+			if taken!=2 and not pending.push(no): return -1
+			if taken!=1 and not pending.push(yes): return -1
+			continue
+		let first=rows[i+4]
+		let count=rows[i+5]
+		if first>spans.len/2 or count>spans.len/2-first: return -3
+		for j in first..<first+count:
+			let at=spans[j*2]
+			let n=spans[j*2+1]
+			if at>text.len or n>text.len-at: return -3
+			let part=text.tail(at).take(n)
+			if base_validate(part)!=as_u64(n): return -2
+			if accept(part): return 1
+	return 0
+
+@export_abi
+pub fn web_lower_field_matches(rows: Slice[u32], root, evidence, prop: u32, spans: Slice[u32], text: Slice[u8]) -> i64:
+	facets fuel
+	if prop>1: return -3
+	if (evidence&255)>64:
+		if (evidence&256)!=0: return 1
+		return 0
+	if prop==0: return web_lower_any_field(rows:, root:, spans:, text:, accept: web_lower_password)
+	return web_lower_any_field(rows:, root:, spans:, text:, accept: web_lower_autocomplete)
+
+// No leaf callback may run after the 64th. The prefix still describes
+// all earlier calls if the requested expansion exceeds the limit.
+@export_abi
+pub fn web_lower_expand(edit nodes: Slice[u32], roots: Slice[u32], spans: Slice[u32], text: Slice[u8], edit tape: Slice[u32], edit events: Slice[u32]) -> i64:
+	facets fuel
+	if nodes.len%4!=0 or spans.len%2!=0 or nodes.len/4!=spans.len/2: return -3
+	if events.len==0: return -1
+	var keys: Arena[WebLowerKey]=arena_new(0)
+	for i in 0..<nodes.len/4:
+		let start=spans[i*2]
+		nodes[i*4]=0
+		if start==0xffffffff: continue
+		let id=web_lower_key(edit keys:, text:, start:, count: spans[i*2+1])
+		if id<0: return id
+		nodes[i*4]=as_u32(id)
+	return web_lower_schedule(nodes:, roots:, edit tape:, edit events:)

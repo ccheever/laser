@@ -1,0 +1,47 @@
+from "shared.lsrk" import CliLayoutFrame
+from "layout_frames.lsrk" import CliViewFrame, cli_layout_child, cli_view_frame_find, cli_view_frame_set, cli_view_frame_at, cli_view_frame_get, cli_view_frame_clear
+
+const CLI_FRAME_41_0: u32=3196059648
+const CLI_FRAME_41_1: u32=1052770304
+const CLI_FRAME_41_2: u32=1066401792
+const CLI_FRAME_41_3: u32=1077411840
+const CLI_FRAME_42_0: u32=0
+const CLI_FRAME_42_1: u32=0
+const CLI_FRAME_42_2: u32=0
+const CLI_FRAME_42_3: u32=0
+
+pub fn test_cli_fragment_coordinates() -> bool:
+	facets no_gc, fuel
+	var frames: Arena[CliViewFrame]=arena_new(0)
+	let missing=cli_view_frame_get(frames,42)
+	if missing.x!=0 or missing.y!=0 or missing.width!=0 or missing.height!=0: return false
+	let root=CliLayoutFrame(x: 1065353216,y: 1073741824,width: 0,height: 0)
+	let child=cli_layout_child(origin: root,dx: 1073741824,dy: 3212836864,width: 1082130432,height: 1084227584)
+	if child.x!=1077936128 or child.y!=1065353216 or child.width!=1082130432 or child.height!=1084227584: return false
+	if not cli_view_frame_set(edit frames:,view: 0,frame: root): return false
+	if not cli_view_frame_set(edit frames:,view: 4294967295,frame: child): return false
+	if cli_view_frame_find(frames,0)!=0 or cli_view_frame_find(frames,4294967295)!=1: return false
+	if cli_view_frame_find(frames,1)!=4294967295: return false
+	if cli_view_frame_at(frames,1).height!=1084227584: return false
+	if not cli_view_frame_set(edit frames:,view: 4294967295,frame: root): return false
+	if cli_view_frame_get(frames,4294967295).x!=1065353216: return false
+	if not cli_view_frame_set(edit frames:,view: 0,frame: child): return false
+	if frames.len!=2 or cli_view_frame_get(frames,0).width!=1082130432: return false
+	if cli_view_frame_clear(edit frames:)!=2: return false
+	if frames.len!=0 or cli_view_frame_get(frames,0).width!=0: return false
+	return cli_view_frame_clear(edit frames:)==0
+
+pub fn test_cli_fractional_offsets() -> bool:
+	facets no_gc, fuel
+	var frames: Arena[CliViewFrame]=arena_new(0)
+	let root=CliLayoutFrame(x: 1056964608,y: 1040187392,width: 1077936128,height: 1082130432)
+	if not cli_view_frame_set(edit frames:,view: 41,frame: root): return false
+	let child=cli_layout_child(origin: root,dx: 3208642560,dy: 1048576000,width: 1066401792,height: 1077411840)
+	if not cli_view_frame_set(edit frames:,view: 41,frame: child): return false
+	let hit=cli_view_frame_get(frames,41)
+	let miss=cli_view_frame_get(frames,42)
+	if hit.x!=CLI_FRAME_41_0 or hit.y!=CLI_FRAME_41_1 or hit.width!=CLI_FRAME_41_2 or hit.height!=CLI_FRAME_41_3: return false
+	if miss.x!=CLI_FRAME_42_0 or miss.y!=CLI_FRAME_42_1 or miss.width!=CLI_FRAME_42_2 or miss.height!=CLI_FRAME_42_3: return false
+	var short: Arena[CliViewFrame]=arena_new(1)
+	if cli_view_frame_set(edit frames: short,view: 0,frame: child): return false
+	return short.len==0 and frames.len==1

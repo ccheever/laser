@@ -1,0 +1,86 @@
+// The host lends storage across invocations. Only K builds the sorted
+// index and writes its byte pool. No reference to an input escapes.
+pub record WebTransactionCacheRow:
+	begin: u32
+	content: u32
+	shape: u32
+	end: u32
+	handle: u32
+
+fn web_transaction_cache_row(rows: Slice[u32], at: u32) -> WebTransactionCacheRow:
+	requires at+5<=rows.len
+	return WebTransactionCacheRow(begin: rows[at], content: rows[at+1], shape: rows[at+2], end: rows[at+3], handle: rows[at+4])
+
+fn web_transaction_cache_position(rows: Slice[u32], pool, key: Slice[u8], count, used: u32, edit view: Slice[u32]) -> i64:
+	facets fuel
+	requires view.len>=4
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=web_transaction_cache_row(rows:, at: 5*mid)
+		if row.handle==0 or row.begin>row.content or row.content>row.shape or row.shape>row.end or row.end>used: return -3
+		let cmp=base_compare(a: pool.tail(row.begin).take(row.content-row.begin), b: key)
+		if cmp==0:
+			view[0]=row.content
+			view[1]=row.shape
+			view[2]=row.end
+			return as_i64(row.handle)
+		if cmp<0:
+			lo=mid+1
+		else:
+			hi=mid
+	view[3]=lo
+	return 0
+
+fn web_transaction_cache_commit(edit rows: Slice[u32], count, pos: u32, row: WebTransactionCacheRow) -> u32:
+	facets fuel
+	var i=count*5
+	let p=pos*5
+	while i>p:
+		i-=1
+		rows[i+5]=rows[i]
+	rows[p]=row.begin
+	rows[p+1]=row.content
+	rows[p+2]=row.shape
+	rows[p+3]=row.end
+	rows[p+4]=row.handle
+	return count+1
+
+// State is count, hits, publications, bytes in use. A zero candidate
+// probes. Retry needs a larger loan and leaves the committed prefix intact.
+@export_abi
+pub fn web_transaction_cache(edit rows: Slice[u32], edit pool: Slice[u8], key, activation, shape: Slice[u8], candidate: u32, edit state: Slice[u32], edit view: Slice[u32]) -> i64:
+	facets fuel
+	if state.len<4 or view.len<4: return -3
+	let n=state[0]
+	let start=state[3]
+	if n>rows.len/5 or start>pool.len: return -3
+	let hit=web_transaction_cache_position(rows:,pool:,key:,count: n,used: start,edit view:)
+	if hit>0 and candidate==0:
+		if state[1]==4294967295: return -3
+		state[1]+=1
+	if hit!=0 or candidate==0: return hit
+	if state[2]==4294967295: return -3
+	if n==rows.len/5 or key.len>pool.len-start: return -1
+	let a=start+key.len
+	if activation.len>pool.len-a: return -1
+	let b=a+activation.len
+	if shape.len>pool.len-b: return -1
+	var cursor=start
+	if not web_transaction_append(edit dst: pool,edit used: cursor,part: key): return -1
+	if not web_transaction_append(edit dst: pool,edit used: cursor,part: activation): return -1
+	if not web_transaction_append(edit dst: pool,edit used: cursor,part: shape): return -1
+	let row=WebTransactionCacheRow(begin: start,content: a,shape: b,end: cursor,handle: candidate)
+	let updated=web_transaction_cache_commit(edit rows:,count: n,pos: view[3],row:)
+	state[3]=cursor
+	state[2]+=1
+	state[0]=updated
+	return as_i64(candidate)
+
+@export_abi
+pub fn web_transaction_merge_flags(edit current: Slice[u32], flags: Slice[u32]) -> bool:
+	facets fuel
+	if current.len!=flags.len: return false
+	for i in 0..<flags.len: current[i]=current[i]|flags[i]
+	return true

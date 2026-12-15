@@ -11,8 +11,8 @@ pub fn exercise() -> usize {
             for calls in [true,false] {
                 let mut g=Gen::new(seed,&size);
                 g.calls=calls;
-                g.program();
-                g.events();
+                let expected=(g.program(),g.events(),g.called);
+                assert_eq!(crate::candidate::run(seed,&size,calls),expected,"{seed} {size:?} {calls}");
                 n+=1;
             }
         }
@@ -46,5 +46,118 @@ pub fn examples() {
         let mut row=format!("N x{}",crate::hex(s));
         for w in reads::original(s) {row.push(' '); row.push_str(&crate::hex(&w));}
         println!("{row}");
+    }
+}
+
+// Oracle only. Check the full visible order even where the generator itself
+// observes only membership. The production adapter never decodes these rows.
+fn unpack(mut bytes:&[u8])->Vec<&[u8]> {
+    let mut result=Vec::new();
+    while !bytes.is_empty(){
+        let n=u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
+        result.push(&bytes[4..4+n]);
+        bytes=&bytes[4+n..];
+    }
+    result
+}
+fn strings(bytes:&[u8])->Vec<&str>{
+    unpack(bytes).into_iter().map(|b|std::str::from_utf8(b).unwrap()).collect()
+}
+fn table(bytes:&[u8])->std::collections::BTreeMap<&str,Vec<&str>> {
+    let rows=unpack(bytes);
+    let mut result=std::collections::BTreeMap::new();
+    for pair in rows.chunks(2) {
+        let key=std::str::from_utf8(pair[0]).unwrap();
+        assert_eq!(result.insert(key,strings(pair[1])), None);
+    }
+    result
+}
+pub fn sequences()->usize{
+    let mut rng=Rng::new(73);
+    let words=["a","b","_c","a9","d","", "y","x","longlonglonglonglonglonglonglong","β","💙","x\0a"];
+    let terms=[" ", " .", " = b\n", "a","b","_c","x","y",".field","(b)", "a9", "\u{2004}", "let a = ","💙","\0", "9"];
+    for i in 0..1_000_000 {
+        let bypass=i%13==12;
+        let size=Size{stale_reads:bypass,..Size::default()};
+        let size_k=crate::candidate::Size{stale_reads:bypass,..Default::default()};
+        let mut g=Gen::new(1,&size);
+        let mut k=crate::candidate::Gen::new(1,&size_k);
+        let mut text=String::from("a ");
+        for _ in 0..rng.below(12){text.push_str(rng.pick(&terms));}
+        let slot=if i==0 {"a"} else {*rng.pick(&words)};
+        let other=*rng.pick(&words);
+        let key=*rng.pick(&words);
+        for (name,expr) in [("x",text.as_str()),("y","x.b + x + b"),(key,"x + y + d")] {
+            g.note_reads(name,expr);
+            k.note_reads(name,expr);
+        }
+        let map=table(&k.reads);
+        assert_eq!(map.len(),g.reads.len(),"sequence {i}, {text:?}, {key:?}");
+        for (n,v) in &g.reads {assert_eq!(map.get(n.as_str()).unwrap(),v,"{i} {text:?} {key:?} {n}");}
+        g.wrote(slot);
+        k.wrote(slot);
+        assert_eq!(strings(&k.written),g.written,"{i} {slot:?}");
+        let mut left=Vec::new();
+        let mut left_k=Vec::new();
+        std::mem::swap(&mut left,&mut g.written);
+        std::mem::swap(&mut left_k,&mut k.written);
+        for x in [other,other] { g.wrote(x); k.wrote(x); }
+        g.join_written(left);
+        k.join_written(left_k);
+        assert_eq!(strings(&k.written),g.written,"{i} {slot:?} {other:?}");
+        let pad=*rng.pick(&["", " ", "\t\t","💙\n"]);
+        for name in [slot,"y",other,key,"x","d"] {
+            assert_eq!(k.stale(name),g.stale(name),"{i} {text:?} {key:?} {name:?} {slot:?} {other:?}");
+            let path=format!("{name}{}",rng.pick(&["",".",".a.💙","..","._name123456789012345"]));
+            assert_eq!(k.readable(&path),g.readable(&path),"{i} {text:?} {key:?} {path:?} {slot:?} {other:?}");
+        }
+        assert_eq!(strings(&k.snapshots),g.snapshots,"{i} {text:?}");
+        assert_eq!(k.snapshot_lets(pad),g.snapshot_lets(pad),"{i} {text:?} {pad:?}");
+        assert_eq!(k.snapshot_lets(pad),g.snapshot_lets(pad),"{i} second drain");
+        assert_eq!(strings(&k.snapshots),g.snapshots);
+    }
+    1_000_000
+}
+
+fn packed(words:&[String])->Vec<u8> {
+    let mut bytes=Vec::new();
+    for s in words {bytes.extend((s.len() as u32).to_le_bytes()); bytes.extend(s.as_bytes());}
+    bytes
+}
+pub fn vectors(){
+    for (text,slot,arm,key,path,pad,bypass) in [
+        ("a.a + b + a","a","b","z","y.field.next","  ",false),
+        ("a = z\nlet a = b.c","c","c","q","x.field","",false),
+        ("a","a","a","x","x","",false),
+        ("a","a","b","x","x.β","",true),
+        ("_a9","_a9","d","y","y.","\t",false),
+        ("","💙","a","a","💙.β","💙",false),
+        ("","v","","","..","",false),
+        ("a + z","a","b","a","y.longlonglonglonglonglonglonglong","  ",false),
+        ("z","p","q","z","a.b","",false),
+        ("a = b.c","a","p","z","x"," ",false),
+        ("let q = a\r\n z","z","b","z","y","",false),
+        ("x.y + q.q","d","d","d","x.y","",false)] {
+        let size=Size{stale_reads:bypass,..Size::default()};
+        let mut g=Gen::new(1,&size);
+        for (n,t) in [("x",text),("y","x.b + x + b"),(key,"x + y + d")] { g.note_reads(n,t); }
+        g.wrote(arm);
+        let branch=std::mem::take(&mut g.written);
+        g.wrote(slot);
+        g.wrote(slot);
+        g.join_written(branch);
+        let stale=g.stale(path.split('.').next().unwrap());
+        let shown=g.readable(path);
+        g.readable(path);
+        let extra=g.readable(arm);
+        let saved=packed(&g.snapshots);
+        let bindings=g.snapshot_lets(pad);
+        print!("R {} {}",bypass as u8,stale as u8);
+        for s in [text,slot,arm,key,path,pad,&shown,&extra,&bindings] {print!(" x{}",crate::hex(s));}
+        for bytes in [packed(&g.written),saved,packed(&g.reads[key])] {
+            print!(" x");
+            for b in bytes { print!("{b:02x}"); }
+        }
+        println!();
     }
 }

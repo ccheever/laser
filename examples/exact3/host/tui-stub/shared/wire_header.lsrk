@@ -1,0 +1,47 @@
+pub record TuiWireHeaderRow:
+	owner: u64
+	token: u64
+	kind: u32
+	pid: u32
+	profile: u32
+	mode: u32
+	auto_reload: u32
+	phase: u32
+	pending_contract: u32
+	pending_ts: u32
+	diagnostics: u32
+	sequence: u64
+	plan_length: u64
+	ibc_length: u64
+	path: u32
+	ok: u32
+	generation: u64
+	rolled_back: u32
+	slots: u32
+	route_reset: u32
+	duration: u32
+	request_id: u64
+	enabled: u32
+	name: u32
+
+pub fn tui_wire_header_create(edit rows: Arena[TuiWireHeaderRow],item: TuiWireHeaderRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_wire_header_find(rows: Arena[TuiWireHeaderRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_wire_header_edit(edit rows: Arena[TuiWireHeaderRow],slot: u32,item: TuiWireHeaderRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

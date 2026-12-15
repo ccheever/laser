@@ -42,6 +42,9 @@ def bindings(work):
 
 def install(work,src,rust):
     literals=bindings(work)
+    # Borrow the private range for transport, leaving sibling code intact.
+    with (src/'regions.rs').open('a') as f:
+        f.write('\nimpl Edit {pub(crate) fn hook_range(&mut self)->&mut std::ops::Range<usize>{&mut self.range}}\n')
     lib=src/'lib.rs'
     lib.write_text(lib.read_text()+'\nextern crate hook_ffi;\n')
     build=src.parent/'build.rs'
@@ -60,6 +63,13 @@ def install(work,src,rust):
     # Only the sibling predicates and Reader definition are needed.
     text=(src/'control/text.rs').read_text()
     header=s[:s.index('#[path = "control/ordinary.rs"]')]
+    # The old writer's private facts::door depends on its private pick().
+    # Only include sibling providers reached outside that removed writer.
+    facts=(src/'control/facts.rs').read_text()
+    providers=section(facts,'use super::','/// `if(a||b)').replace('pick, ','')
+    providers+=section(facts,'impl ColdControls {','impl Hooks {')
+    providers+=section(facts,'impl Hooks {','    /// The selector')+'}\n'
+    header=header.replace('#[path = "control/facts.rs"]\nmod facts;', 'mod facts {\n'+providers+'}\n')
     header+='mod text {use super::Hooks;\n'+section(text,'#[derive','    pub(super) fn text_activation')+'}}\n'
     header+=section(s,'use crate::control_emission','/// A request kernel')
     header+='pub(crate) use crate::control_emission::COLD_MODELS;\n'
@@ -68,4 +78,4 @@ def install(work,src,rust):
     header+=masks(s,'Hooks')+masks(s,'ColdControls')
     flags=Path('../controls/oracle/adapter/flags.rs').read_text()
     header+='impl Hooks { '+flags[flags.index('fn control_reader'):]
-    path.write_text(header+(here/'control.rs').read_text()+s[s.index('fn pick('):])
+    path.write_text(header+(here/'control.rs').read_text()+s[s.index('#[cfg(test)]'):])

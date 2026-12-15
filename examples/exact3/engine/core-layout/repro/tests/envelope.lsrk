@@ -1,0 +1,7 @@
+// The fixture checks metadata in growth/envelopes.rs before a driver runs.
+// One axis has no size in the core session and apps envelopes.
+fn cl_probe_envelope(queued: bool, envelope: u32) -> bool:
+	return not queued or envelope==1 or envelope==3
+
+pub fn test_envelope_fixture() -> bool:
+	return not cl_probe_envelope(queued: true, envelope: 0) and cl_probe_envelope(queued: true, envelope: 1) and not cl_probe_envelope(queued: true, envelope: 2) and cl_probe_envelope(queued: true, envelope: 3) and cl_probe_envelope(queued: false, envelope: 0)

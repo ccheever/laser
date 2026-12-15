@@ -1,0 +1,64 @@
+from "fields.lsrk" import P2RestBody, P2Edge
+
+fn p2_prescribed(b: P2RestBody) -> bool:
+	return p2_moving(target: b.target!=0, prescribed: GMV2(x: b.px, y: b.py), spin: b.spin)
+
+fn p2_below(v, limit: f32) -> bool:
+	let zero: f32=0.0
+	return v==zero or v<limit
+
+fn p2_quiet(b: P2RestBody, linear, angular: f32, limit: u32, reset: bool) -> u32:
+	if reset or b.wake!=0 or (b.mode&128)!=0: return 0
+	if not p2_below(v: gm_v2_length(GMV2(x: b.vx, y: b.vy)), limit: linear): return 0
+	if not p2_below(v: gm_abs(b.spin), limit: angular): return 0
+	if b.ticks>=limit: return limit
+	return b.ticks+1
+
+// Each body owns its quiet count. Only a zero minimum resets its peers.
+// Return the first invalid body plus 3, preserving earlier pose checks.
+pub fn p2_sleep(bodies: Slice[P2RestBody], edges: Slice[P2Edge], linear, angular: f32, ticks: u32, reset, keep: bool, edit saved: Slice[u32]) -> u32:
+	facets fuel
+	requires saved.len>=bodies.len*5
+	var minima: Arena[u32]=arena_new(0)
+	if not minima.fill(bodies.len,65535): return 2
+	for i in 0..<bodies.len:
+		let b=bodies[i]
+		if b.root>=bodies.len: return 1
+		let k=i*5
+		saved[k]=b.ticks
+		saved[k+1]=b.flags
+		saved[k+2]=f32_to_bits(b.sx)
+		saved[k+3]=f32_to_bits(b.sy)
+		saved[k+4]=f32_to_bits(b.angular)
+		if b.kind==2:
+			let n=p2_quiet(b:, linear:, angular:, limit: ticks&65535, reset:)
+			saved[k]=n
+			if n<minima.at(b.root): minima[b.root]=n
+	for i in 0..<edges.len:
+		let e=edges[i]
+		if e.a>=bodies.len or e.b>=bodies.len: return 1
+		let a=bodies[e.a]
+		let b=bodies[e.b]
+		if p2_prescribed(a) or p2_prescribed(b):
+			minima[a.root]=0
+			minima[b.root]=0
+	for i in 0..<bodies.len:
+		let b=bodies[i]
+		if b.kind!=2: continue
+		let n=minima.at(b.root)
+		let k=i*5
+		if n==0: saved[k]=0
+		saved[k+1]=0
+		if n>=ticks:
+			saved[k+1]=1
+			if not keep:
+				saved[k+2]=0
+				saved[k+3]=0
+				saved[k+4]=0
+				continue
+		let v=p2_velocity(linear: GMV2(x: b.vx, y: b.vy), angular: b.spin)
+		if not v.ok: return i+3
+		saved[k+2]=f32_to_bits(v.v.x)
+		saved[k+3]=f32_to_bits(v.v.y)
+		saved[k+4]=f32_to_bits(v.spin)
+	return 0

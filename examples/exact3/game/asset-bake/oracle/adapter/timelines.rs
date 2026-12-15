@@ -15,7 +15,7 @@ fn collect_sheets(rows:impl Iterator<Item=(String,String,Sheet)>)->Result<Vec<(S
         if p==u32::MAX{continue;}
         let (file,_,next)=rows[i].take().unwrap();
         let (prior,_,target)=rows[p as usize].as_mut().unwrap();
-        join(target,next).map_err(|why|(file,format!("{why} (compared with {prior})")))?;
+        join(target,next).map_err(|why|(file,render(|dst|ab_bridge::ab_compared(why.as_bytes(),prior.as_bytes(),dst).unwrap())))?;
     }
     Ok(order[..size as usize].iter().map(|i|{
         let (file,group,sheet)=rows[*i as usize].take().unwrap();

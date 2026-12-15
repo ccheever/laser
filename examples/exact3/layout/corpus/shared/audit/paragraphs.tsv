@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/paragraphs.lsrk	10	1	n==0	true	refused	2	if n==0: return true
+shared/paragraphs.lsrk	20	1	false	true	refused	2	if p.control_first>controls.len or p.control_count!=controls.len-p.control_first: return false
+shared/paragraphs.lsrk	22	1	>	>=	refused	2	if value.scalar>1114111 or (value.scalar>=55296 and value.scalar<=57343): return false

@@ -1,0 +1,8 @@
+from "compiled.lsrk" import SesCompiled, SesMappedNode, ses_compiled_new, ses_compiled_bind, ses_compiled_next
+pub fn test_bad_plan_rank() -> bool:
+	var rows: Arena[SesMappedNode]=arena_new(0)
+	let c=ses_compiled_new(plan: 1,source_map: 1,nodes: 1)
+	return ses_compiled_bind(c:,edit rows:,node: 0,rank: 0,line: 1,col: 1)
+pub fn test_bad_mapped_rank() -> bool:
+	var rows: Arena[SesMappedNode]=arena_new(0)
+	return ses_compiled_next(edit rows:,start: 0,rank: 0,line: 1,col: 1)==0

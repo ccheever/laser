@@ -11,7 +11,7 @@ laser = env['LASER']
 if not env.get('CARGO_TARGET_DIR'):
     env['CARGO_TARGET_DIR'] = tempfile.mkdtemp(prefix='lower-check.')
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-env['CARGO_TARGET_DIR'] = str(target)
+env['CARGO_TARGET_DIR'] = str(target/'reference')
 env.setdefault('LASER_CACHE_DIR', str(target/'laser-cache'))
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='collections.', dir=target))
@@ -45,7 +45,7 @@ def suite(rows):
     code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
-        labels = dict(overflow='n descriptor admission',dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
+        labels = dict(names='text ends expected',notice='code name horizontal expected',overflow='n descriptor admission',dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
             graphql='path ok',paths='text fields expected',write='input expected',
             slot='subject i name init',status='name slots expected',subject='reads expected',
             order='key field served ordered descending account paged result',
@@ -54,7 +54,8 @@ def suite(rows):
         if len(labels)!=len(values):
             raise ValueError(f'vector {i} ({tag}) expects {len(labels)} fields, got {len(values)}')
         args = ', '.join(f'{k}: {lit(v)}' for k,v in zip(labels,values))
-        code += f'\npub fn test_cl_col_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_col_test_{tag}({args})\n'
+        effects = 'fuel' if tag=='names' else 'no_gc, fuel'
+        code += f'\npub fn test_cl_col_{tag}_{i}() -> bool:\n  facets {effects}\n  return cl_col_test_{tag}({args})\n'
     return code
 
 def parity(source, tests, label, reject=False):
@@ -96,7 +97,7 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
+    tags=dict(symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
@@ -215,7 +216,7 @@ if not mode:
     print(comparison,flush=True)
     generated=dict(v.split('=') for v in comparison.split())
     seed=generated.pop('seed')
-    assert set(generated)=={'reach','graphql','fetch','paths','port','draft','subject'}
+    assert set(generated)=={'symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
     draft_ns={n:int(ns) for n,ns in (line.split() for line in (work/'index-times').read_text().splitlines())}
     generated={name:int(n) for name,n in generated.items()}
     assert min(generated.values())>=1_000_000
@@ -227,6 +228,9 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('symbols','if ticket==next: next+=1','if ticket!=next: next+=1'),
+    ('symbols','pair[1]=statuses[p+1]','pair[1]=statuses[p]'),
+    ('refusals','if code==19:', 'if code==18:'),
     ('served','count>127','count>=127'),
     ('actions','table[p+3]<at[3]', 'at[3]<table[p+3]'),
     ('actions','0..<4:\n    if table[(lo*6)+i]', '0..<3:\n    if table[(lo*6)+i]'),

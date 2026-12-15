@@ -1,0 +1,200 @@
+from "shared.lsrk" import DtDriver, DtControl, DtCoreRunner, DtObserveError, DtStepped
+
+// observe::Driver. Keep plan, optional live runner, oracle and current step together.
+pub fn dt_driver_row_find(rows: Arena[DtDriver], plan_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.plan_id==plan_id: return i
+	return 0xffffffff
+
+pub fn dt_driver_row_add(edit rows: Arena[DtDriver], value: DtDriver, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_driver_row_set(edit rows: Arena[DtDriver], id: u32, value: DtDriver) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// observe::Control. Index currently rendered controls by test ID. Keep press and change labels separate.
+pub fn dt_live_control_find(rows: Arena[DtControl], id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.id==id: return i
+	return 0xffffffff
+
+pub fn dt_live_control_add(edit rows: Arena[DtControl], value: DtControl, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_live_control_set(edit rows: Arena[DtControl], id: u32, value: DtControl) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// CoreRunner.persisted. Store a slot byte list keyed by the name rank, replacing existing slots even at capacity.
+pub record DtPersistedSlot:
+	name: u32
+	bytes: u32
+
+pub fn dt_persisted_slot_find(rows: Arena[DtPersistedSlot], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_persisted_slot_put(edit rows: Arena[DtPersistedSlot], value: DtPersistedSlot, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.name==value.name:
+			rows[i]=value
+			return i
+		if (row.name>value.name):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at
+
+// observe::CoreRunner. Track each linked session, host queues, persisted map, held input and optional trace.
+pub fn dt_core_runner_find(rows: Arena[DtCoreRunner], session: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.session==session: return i
+	return 0xffffffff
+
+pub fn dt_core_runner_add(edit rows: Arena[DtCoreRunner], value: DtCoreRunner, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_core_runner_set(edit rows: Arena[DtCoreRunner], id: u32, value: DtCoreRunner) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// observe::DeliveryError. Distinguish a runner error from HeldInputLimit.
+pub record DtDeliveryError:
+	tag: u32
+	runner_error: u32
+
+pub fn dt_delivery_error_find(rows: Arena[DtDeliveryError], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_delivery_error_add(edit rows: Arena[DtDeliveryError], value: DtDeliveryError, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=2: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_delivery_error_set(edit rows: Arena[DtDeliveryError], id: u32, value: DtDeliveryError) -> bool:
+	requires id<rows.len
+	if value.tag>=2: return false
+	rows[id]=value
+	return true
+
+// observe::HeldInput. Retain the target generation, optional value, clock bits and remaining fire budget across calls.
+pub record DtHeldInput:
+	slot: u32
+	generation: u32
+	event_kind: u32
+	payload: u32
+	target_bits: u64
+	action_name: u32
+	remaining_fires: u64
+
+pub fn dt_held_input_find(rows: Arena[DtHeldInput], slot: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.slot==slot: return i
+	return 0xffffffff
+
+pub fn dt_held_input_add(edit rows: Arena[DtHeldInput], value: DtHeldInput, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_held_input_set(edit rows: Arena[DtHeldInput], id: u32, value: DtHeldInput) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// observe::ObserveError. Keep the 16 observation error variants and their original payload order.
+pub fn dt_observe_error_find(rows: Arena[DtObserveError], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_observe_error_add(edit rows: Arena[DtObserveError], value: DtObserveError, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=16: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_observe_error_set(edit rows: Arena[DtObserveError], id: u32, value: DtObserveError) -> bool:
+	requires id<rows.len
+	if value.tag>=16: return false
+	rows[id]=value
+	return true
+
+// observe::Stepped. Retain receipt count, optional error and pending-apply flag.
+pub fn dt_stepped_row_find(rows: Arena[DtStepped], receipts: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.receipts==receipts: return i
+	return 0xffffffff
+
+pub fn dt_stepped_row_add(edit rows: Arena[DtStepped], value: DtStepped, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.needs_apply>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_stepped_row_set(edit rows: Arena[DtStepped], id: u32, value: DtStepped) -> bool:
+	requires id<rows.len
+	if value.needs_apply>1: return false
+	rows[id]=value
+	return true

@@ -53,4 +53,24 @@ pub fn repair_samples() {
             println!("element {ahead} {result:?} {attrs:?} {positional:?} {} {} {:?}", p.pos, p.last, p.margin_ranges);
         }
     }
+    for raw in [false, true] {
+        for source in [
+            "component A\n  view\n    column margin-top=-5%\n".to_owned(),
+            "fn f() -> string = `${(1 + 2)}`\n".to_owned(),
+            "component App\n  view\n    input margin-top=- 8 margin-bottom=42\n".to_owned(),
+            "component A\n  view\n    text \"unknown\\q\"\n".to_owned(),
+            "component A\n  view\n    column margin-left=(2 + 5)\n".to_owned(),
+            "component A\n  view\n    column margin-top=-8\n".to_owned() + &"bad\n".repeat(12),
+            "fn f(rows: list<number>) -> number = length(rows)\n".to_owned() + &"bad\n".repeat(12),
+            (0..27).map(|i| format!("fn test{i}(rows: list<number>) -> number = length(rows)\n")).collect(),
+        ] {
+            let (result, edits) = migration::parsed_with_edits_mode(&source, 73, !raw);
+            let file = match &result {
+                Ok(file) => Some(file),
+                Err(partial) => partial.file.as_deref(),
+            };
+            println!("session {:?} {:?} {}", file.map(|f| (&f.names.margin_values, f.names.expressions.0.get(&73))),
+                result.as_ref().err().map(|p| &p.errors), edits.len());
+        }
+    }
 }

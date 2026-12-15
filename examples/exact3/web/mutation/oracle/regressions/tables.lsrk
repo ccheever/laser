@@ -1,0 +1,12 @@
+pub fn test_web_mutation_table_end_indices() -> bool:
+	facets fuel
+	var rows: FixedArray[WebMutationValue, 5]=fixed_new()
+	var scratch: FixedArray[u8, 8]=fixed_new()
+	var sites: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var cut: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<5: rows[i]=WebMutationValue(kind: 7, start: 0, end: 0, bits: 0)
+	rows[3]=WebMutationValue(kind: 6, start: 0, end: 0, bits: 0)
+	if web_mutation_tables(rows: rows.as_slice(), bytes: b"", edit_only: 0, styles: 4, edit boundary: cut.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit sites: sites.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_mutation_tables(rows: rows.as_slice(), bytes: b"", edit_only: 0, styles: 5, edit boundary: cut.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit sites: sites.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	return cut[0]==0

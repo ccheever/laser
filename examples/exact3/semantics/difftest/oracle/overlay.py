@@ -131,6 +131,14 @@ mod dt_columns;
             script=Path(row['group'],'oracle','spec.py')
             if script.exists():
                 lib=runpy.run_path(str(script))['install'](src,lib)
+        # Use the owner's literal writer in every job that emits a Lean term.
+        for module in ('expansion','leanrun','lowering','script'):
+            target=src/(module+'.rs')
+            text=target.read_text()
+            assert 'contract::lean::string' in text,module
+            target.write_text(text.replace('contract::lean::string','crate::dt_lean_string::string'))
+    shutil.copyfile('oracle/adapter/lean_string.rs',src/'dt_lean_string.rs')
+    lib+='\nmod dt_lean_string;\n'
     (src/'lib.rs').write_text(lib)
     os.environ.update(DT_OUTPUT=str(build),RUST_TEST_THREADS='2',DIFFTEST_JOBS='2',LEAN_NUM_THREADS='1')
 
@@ -147,7 +155,7 @@ def calls(abi):
     # Log the first completed call to each generated binding in each
     # process. Do not edit the binding, the adapter or any test.
     code=['use super::dt_bindings::ffi as k;', 'use k::LaserError;']
-    for name,args,ret in re.findall(r'pub fn (dt_\w+)\(([^)]*)\) -> ([^\n{]+) \{',abi):
+    for name,args,ret in re.findall(r'pub fn (dt_\w+|cli_string)\(([^)]*)\) -> ([^\n{]+) \{',abi):
         values=', '.join(arg.split(':')[0].strip() for arg in args.split(','))
         code.append(f'''
 pub fn {name}({args}) -> {ret} {{

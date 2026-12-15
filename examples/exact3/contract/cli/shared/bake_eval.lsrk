@@ -1,0 +1,68 @@
+from "shared.lsrk" import CliResult
+
+// Values, compiled programs and failure triples stay on their owners'
+// leases. These rows own the mutable per-run selection and cache.
+pub record CliBakeResource:
+	value: u32
+	failure: u32
+	pending: u32
+	current: u32
+
+pub record CliBakeDerive:
+	owner: u32
+	steps: u32
+	cached: u32
+
+pub fn cli_bake_resource_empty() -> CliBakeResource:
+	return CliBakeResource(value: 4294967295, failure: 4294967295, pending: 0, current: 0)
+
+// ResourcePart defaults for an out-of-range read match BakeScope.
+pub fn cli_bake_resource_at(resources: Arena[CliBakeResource], index: u32) -> CliBakeResource:
+	if index>=resources.len: return cli_bake_resource_empty()
+	return resources.at(index)
+
+pub fn cli_bake_resource_put(edit resources: Arena[CliBakeResource], index: u32, row: CliBakeResource) -> bool:
+	facets no_gc
+	requires row.pending<=1
+	requires row.current<=1
+	if index>resources.len: return false
+	if index==resources.len: return resources.push(row)
+	resources[index]=row
+	return true
+
+pub fn cli_bake_derive_add(edit derives: Arena[CliBakeDerive], owner, steps: u32) -> bool:
+	facets no_gc
+	return derives.push(CliBakeDerive(owner: owner, steps: steps, cached: 4294967295))
+
+// Call after checking a component property. A pending result names
+// the executable. Only unowned derives share results across frames.
+pub fn cli_bake_derive_request(derives: Arena[CliBakeDerive], index, depth: u32) -> CliResult:
+	if depth>=64: return CliResult(status: 7,value: 4294967295,progress: 0,remaining: 0)
+	if index<derives.len:
+		let row=derives.at(index)
+		if row.owner==4294967295 and row.cached!=4294967295:
+			return CliResult(status: 0,value: row.cached,progress: 0,remaining: 64-depth)
+		if row.steps!=4294967295:
+			return CliResult(status: 4,value: row.steps,progress: 1,remaining: 63-depth)
+	return CliResult(status: 1,value: 4294967295,progress: 0,remaining: 64-depth)
+
+pub fn cli_bake_derive_save(edit derives: Arena[CliBakeDerive], index, value: u32) -> bool:
+	requires value!=4294967295
+	if index>=derives.len: return false
+	var row=derives.at(index)
+	if row.steps==4294967295: return false
+	if row.owner==4294967295:
+		row.cached=value
+		derives[index]=row
+	return true
+
+pub fn cli_bake_derive_reset(edit derives: Arena[CliBakeDerive]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<derives.len:
+		var row=derives.at(i)
+		if row.cached!=4294967295:
+			row.cached=4294967295
+			derives[i]=row
+			n+=1
+	return n

@@ -1,0 +1,15 @@
+fn even(i: u32) -> bool:
+	return i%2==0
+
+fn query(ids: Slice[u32], hit: fn(u32) -> bool) -> bool:
+	facets fuel
+	for i in 0..<ids.len:
+		if hit(ids[i]): return true
+	return false
+
+pub fn test_selected() -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 2]=fixed_new()
+	ids[0]=3
+	ids[1]=4
+	return not query(ids.as_slice().take(1), even) and query(ids.as_slice(), even)

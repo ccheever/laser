@@ -3,7 +3,7 @@ import os,re,shutil,subprocess,runpy
 from pathlib import Path
 from integrate import overlay,baseline,outcomes
 
-GROUPS=("algebra","events","routes","collections","data","checks","calls","patterns","components","facts")
+GROUPS=("algebra","events","routes","collections","data","checks","calls","patterns","components","facts","holes","driver")
 
 def extern(library):
     return [item for owner in ("ct",*GROUPS)
@@ -27,6 +27,12 @@ def make(ctx,faults=False):
             return m[0]+f'\nif std::env::var("CT_SUPPRESS").as_deref()==Ok("{name}") {{return Ok(Default::default());}}\n'
         input=re.sub(r"(?m)^pub fn (ct_\w+)\(.*\) -> Result<\w+, LaserError> \{",early,input)
         assert set(names)==referenced,(set(names)-referenced,referenced-set(names))
+        # Let K run, then return a valid but wrong one-row type. This
+        # catches callers that invoke the decoder and ignore its output.
+        i=input.index("    Ok(out_ret)",input.index("pub fn ct_surface_types("))
+        input=input[:i]+('    if out_ret==4 && std::env::var("CT_SUPPRESS").as_deref()==Ok("replace_surface_row") '
+                         '{ rows[0]=6; }\n')+input[i:]
+        names.append("replace_surface_row")
     for m in modules:
         input+=f'\npub mod {m} {{ pub use crate::ffi; }}\n'
     lib=work/("libfaults.rlib" if faults else "libct_ffi.rlib")
@@ -88,7 +94,7 @@ def compare(ctx,tree,info):
         if p.returncode==0 and p.stdout==stock:missed.append(name)
         info["calls"].append({"name":name,"exit":p.returncode})
     assert not missed,missed
-    print("Detected",len(names),"suppressed lead bindings")
+    print("Detected",len(names)-1,"suppressed lead bindings and a substituted surface row")
 
 def generated(ctx,tree,lib):
     info=ctx.step("generated")
@@ -97,6 +103,8 @@ def generated(ctx,tree,lib):
     shutil.copytree(tree/"contract/types/src",src)
     for module in ["url","literals"]:
         shutil.copy(ctx.src/(module+".rs"),src/("stock_"+module+".rs"))
+    (src/"generated").mkdir()
+    shutil.copy(ctx.src/"surface_arguments.rs",src/"generated/stock_surface.rs")
     shutil.copy(ctx.root/"oracle/generated.rs",src)
     with (src/"lib.rs").open("a") as f:
         f.write("\nmod stock_url; mod stock_literals; mod generated; fn main(){generated::run()}\n")
@@ -106,7 +114,7 @@ def generated(ctx,tree,lib):
     count,invalid=map(int,ctx.run("./generate").split())
     assert count>=1_000_000 and invalid>0
     info.update(per_entry=count,invalid_utf8=invalid,generator=ctx.sha(ctx.root/"oracle/generated.rs"))
-    print("Generated URLs and literals",count,invalid)
+    print("Generated URLs, literals and surface arguments",count,invalid)
 
 def check(ctx):
     info=ctx.step("combined")

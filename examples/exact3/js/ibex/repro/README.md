@@ -33,7 +33,7 @@ dependency gaps. Numeric handles describe VM objects and cannot execute
 their methods. The complete command output for the K probes was
 
 ```
-13 boundary witnesses ['native-o3', 'native-asan-ubsan', 'pilot']
+15 boundary witnesses ['native-o3', 'native-asan-ubsan', 'pilot']
 ```
 
 For the letter e followed by U+0301 in the first label of example.com,
@@ -45,6 +45,68 @@ was `xn--example-tge.com`. Turning a relative Location into a complete
 URL still calls Rust url::Url::join. The witness checks that K requests
 the follow and recognizes the resulting host. It does not implement
 the join.
-Additional work remains to own the ledger keys, full shape graph and
+K owns ledger key lookup. Remaining work includes the full shape graph and
 bytecode verifier. Declaring Rust VM calls to be platform I/O would
 hide those costs and ownership obligations.
+
+## Test files missing full replay
+
+| Rust test under js/ibex | Lines without full replay | Required operation | K witness |
+|---|---:|---|---|
+| src/tests.rs | 1236 | ibex_vm realm snapshots and pooled roots | [lib.lsrk](repro/lib.lsrk) |
+| tests/burst_and_pay_for_use.rs | 1222 | ibex_vm execution profiles for burst calls | [lib.lsrk](repro/lib.lsrk) |
+| tests/capsec_phase_b.rs | 1173 | ibex_vm provider registration and revocation | [capsec.lsrk](repro/capsec.lsrk) |
+| tests/carrier_direct_bytes.rs | 473 | ibex_vm execution of verified app exports | [carrier.lsrk](repro/carrier.lsrk) |
+| tests/conformance_1209.rs | 178 | ibex_vm execution of actor turns | [actor.lsrk](repro/actor.lsrk) |
+| tests/fault_locations.rs | 411 | ibex_bc instruction offsets and fault frames from execution | [ibc.lsrk](repro/ibc.lsrk) |
+| tests/host_copies.rs | 349 | ibex_vm backing store allocation tracing | [host.lsrk](repro/host.lsrk) |
+| tests/ibc_fuzz.rs | 604 | ibex_bc binary verification | [ibc.lsrk](repro/ibc.lsrk) |
+| tests/ota_fuzz_and_profiles.rs | 893 | ibex_vm installation of resolved profile capabilities | [capsec.lsrk](repro/capsec.lsrk) |
+| tests/pair_c_and_containment.rs | 1265 | ibex_vm realm rollback after a fault | [lib.lsrk](repro/lib.lsrk) |
+| tests/sdk_matrix/burst.rs | 258 | ibex_vm reset between SDK calls | [lib.lsrk](repro/lib.lsrk) |
+| tests/sdk_matrix/ledger.rs | 216 | ibex_vm accounting of SDK turns | [actor.lsrk](repro/actor.lsrk) |
+| tests/sdk_matrix/replay.rs | 357 | ibex_vm replay of SDK modules | [actor.lsrk](repro/actor.lsrk) |
+| tests/sdk_matrix/turn_host.rs | 192 | ibex_vm host loan across microtask drains | [turn_host.lsrk](repro/turn_host.lsrk) |
+| tests/sdk_matrix_15.rs | 727 | SDK module execution including unavailable S2_BUNDLES | [actor.lsrk](repro/actor.lsrk) |
+| tests/slab_wire.rs | 115 | ibex_seam::TypedSlab view of native and web writers outside the Ibex crate | [slab.lsrk](repro/slab.lsrk) |
+| tests/web_events_and_bounds.rs | 1239 | ibex_vm traced listener objects and guest callbacks | [web_events.lsrk](repro/web_events.lsrk) |
+
+Each count covers the full test file whose inputs lack a complete K
+replay. It does not count lines executed on the host or estimate the
+size of a compiler change. Several files share one dependency witness.
+The IBC probe computes an extent from an invalid zero-filled input
+to show why an earlier verifier is required. The slab probe checks
+the actual UTF-8 cell from the cross-writer test. That test calls
+ibex_seam and exact-js-value directly and never enters the Ibex adapter.
+The value lane's existing K slab code does not supply this native consumer.
+
+## Friction during the storage pass
+
+The following are three intentionally rejected inputs on compiler
+`335a4d45`. Run `$LASER check repro/limits/label_rows.lsrk` and the
+corresponding command for each of the other two files. Keep them
+outside the directory of passing probes.
+
+* [label_rows.lsrk](limits/label_rows.lsrk) comes from the
+  timer labels in actor.rs. I wanted to edit local fixed records in
+  the same K test as the byte pool. The compiler returned
+  ``[LSR0107] Error line 13:2 (246..290): unknown method `as_mut_slice` for this receiver``.
+  I passed initialized rows into K at the native and Wasm boundaries.
+  The K test covers the packed bytes separately.
+* [lookup.lsrk](limits/lookup.lsrk) comes from the budget and
+  signature maps in capsec.rs and runtime.rs. I wanted a read loan
+  ending before insertion. The compiler returned
+  ``[LSR0105] Error line 11:2 (185..206): argument `rows` of `first`: expected `SlabView[Entry]`, found `Slice[Entry]` ``.
+  The index uses two calls around the host's backing allocation.
+  K does the search and row movement.
+* [callback.lsrk](limits/callback.lsrk) comes from stored listeners
+  in web_events.rs. The compiler returned
+  `K line 2: expected one typed field per line`. A named operation
+  parameter works for the closed comparator. Saving a captured VM
+  function across collections additionally needs a traced root with
+  explicit removal. The VM still holds those roots. For the closed
+  host and Intl tables K chooses names and tags.
+
+The compiler diagnostics describe three specific operations. They do
+not explain the whole size of the outstanding VM or URL dependencies.
+The Rust line estimates above refer to those dependencies.

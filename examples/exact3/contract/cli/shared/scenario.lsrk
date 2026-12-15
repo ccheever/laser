@@ -1,0 +1,104 @@
+// One scenario owns separate slot and derive arenas. The provider
+// retains the plan, code and value tables for the scenario lifetime.
+pub record CliPureScenario:
+	plan: u32
+	phase: u32
+	next: u32
+
+pub record CliScenarioCell:
+	name: u32
+	owner: u32
+	code: u32
+	value: u32
+	staged: u32
+	allowed: bool
+
+pub fn cli_scenario_new(plan: u32) -> CliPureScenario:
+	requires plan!=4294967295
+	return CliPureScenario(plan: plan,phase: 3,next: 0)
+
+pub fn cli_scenario_add(edit cells: Arena[CliScenarioCell], name, owner, code, initial: u32) -> bool:
+	facets no_gc
+	requires name!=4294967295
+	return cells.push(CliScenarioCell(name: name,owner: owner,code: code,value: initial,staged: initial,allowed: false))
+
+pub fn cli_scenario_find(cells: Arena[CliScenarioCell], name: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<cells.len:
+		let row=cells.at(i)
+		if row.owner==4294967295 and row.name==name: return row.value
+	return 4294967295
+
+// The action reads committed values while store writes into staged.
+// On a trap or type mismatch nothing in the old snapshot has changed.
+pub fn cli_scenario_action(edit state: CliPureScenario, edit slots: Arena[CliScenarioCell], writes: Slice[u32], expected, actual: u32, conforms: bool) -> bool:
+	facets no_gc, fuel
+	if state.phase!=0 or expected!=actual or not conforms: return false
+	for i in 0..<writes.len:
+		if writes[i]>=slots.len: return false
+	for i in 0..<slots.len:
+		var row=slots.at(i)
+		row.staged=row.value
+		row.allowed=false
+		slots[i]=row
+	for i in 0..<writes.len:
+		let id=writes[i]
+		var row=slots.at(id)
+		row.allowed=true
+		slots[id]=row
+	state.phase=1
+	return true
+
+pub fn cli_scenario_recompute(edit state: CliPureScenario, edit derives: Arena[CliScenarioCell], success, conforms: bool) -> bool:
+	facets no_gc, fuel
+	if state.phase!=1 and state.phase!=3: return false
+	if not success or not conforms:
+		state.phase=0
+		return false
+	for i in 0..<derives.len:
+		var row=derives.at(i)
+		row.staged=4294967295
+		derives[i]=row
+	state.next=0
+	state.phase=2
+	return true
+
+// Compute only unowned, successfully lowered derives in plan order.
+pub fn cli_scenario_next(edit state: CliPureScenario, derives: Arena[CliScenarioCell]) -> u32:
+	facets no_gc, fuel
+	if state.phase!=2: return 4294967295
+	while state.next<derives.len:
+		let row=derives.at(state.next)
+		if row.owner==4294967295 and row.code!=4294967295: return state.next
+		state.next+=1
+	return 4294967295
+
+pub fn cli_scenario_derived(edit state: CliPureScenario, edit derives: Arena[CliScenarioCell], index, value: u32, conforms: bool) -> bool:
+	if state.phase!=2 or state.next!=index or index>=derives.len: return false
+	var row=derives.at(index)
+	if row.owner!=4294967295 or row.code==4294967295: return false
+	if not conforms or value==4294967295:
+		state.phase=0
+		return false
+	row.staged=value
+	derives[index]=row
+	state.next+=1
+	return true
+
+fn cli_scenario_commit(edit cells: Arena[CliScenarioCell]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<cells.len:
+		var row=cells.at(i)
+		row.value=row.staged
+		row.allowed=false
+		cells[i]=row
+	return true
+
+pub fn cli_scenario_publish(edit state: CliPureScenario, edit slots: Arena[CliScenarioCell], edit derives: Arena[CliScenarioCell]) -> bool:
+	facets no_gc, fuel
+	if state.phase!=2 or state.next!=derives.len: return false
+	let wrote=cli_scenario_commit(edit cells: slots)
+	let cached=cli_scenario_commit(edit cells: derives)
+	state.next=0
+	state.phase=0
+	return wrote and cached

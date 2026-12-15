@@ -20,3 +20,27 @@ channels, locks and the weak reference. It projects operations, work
 metadata, verdicts and refusal codes. Host record decoding, style
 literal validation, design path resolution and the Forma index remain
 outside the K slice. The iOS test requires a dedicated simulator.
+
+## Verification
+
+Run the crate check for the unchanged session tests and dependent,
+including the separately ignored hourly web test. The standalone
+`./jobs/check.sh` builds both targets, regenerates 61 Rust observations,
+runs the portable cases, compares one million generated inputs,
+omits each of 15 bindings in turn and tries 28 seeded faults.
+`./jobs/check.sh replay` needs only the K sources and saved inputs.
+`./jobs/check.sh bench` alternates Rust and K on the same host names.
+
+The key and wait loans use u32 lengths. An incomplete output string
+publishes no bytes. The reserved empty-deadline value is u64::MAX
+nanoseconds. The adapter assumes a session lasts less than 584 years.
+A key must be unique. Keep the sender list in the same order as the
+wait rows. Drain a scan to its terminating zero before appending.
+Every paint target refers to a standalone Forma file with source ID
+zero. Only the path and three nonconstant span coordinates are stored.
+
+The Rust probes live in child modules appended to copies in scratch.
+They preserve the original private owners. A failed wait's changing
+elapsed time is normalized to 42 ms after checking the decimal suffix.
+The clock subtraction runs separately in K. The snapshots replace
+the absolute design directory with the basename for portable replay.

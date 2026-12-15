@@ -1,0 +1,42 @@
+from "shared.lsrk" import CliResult
+from "bake_eval.lsrk" import CliBakeResource, CliBakeDerive, cli_bake_resource_empty, cli_bake_resource_at, cli_bake_resource_put, cli_bake_derive_add, cli_bake_derive_request, cli_bake_derive_save, cli_bake_derive_reset
+
+pub fn test_cli_bake_resource_state() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliBakeResource]=arena_new(0)
+	let missing=cli_bake_resource_at(rows,0)
+	if missing.value!=4294967295 or missing.failure!=4294967295 or missing.pending!=0 or missing.current!=0: return false
+	let first=CliBakeResource(value: 7,failure: 9,pending: 1,current: 0)
+	let second=CliBakeResource(value: 8,failure: 4294967295,pending: 0,current: 1)
+	if cli_bake_resource_put(edit resources: rows,index: 1,row: first): return false
+	if not cli_bake_resource_put(edit resources: rows,index: 0,row: first): return false
+	if not cli_bake_resource_put(edit resources: rows,index: 1,row: second): return false
+	if cli_bake_resource_at(rows,0).failure!=9 or cli_bake_resource_at(rows,1).current!=1: return false
+	if not cli_bake_resource_put(edit resources: rows,index: 0,row: second): return false
+	if rows.len!=2 or cli_bake_resource_at(rows,0).value!=8: return false
+	if cli_bake_resource_at(rows,2).value!=4294967295: return false
+	var short: Arena[CliBakeResource]=arena_new(1)
+	return not cli_bake_resource_put(edit resources: short,index: 0,row: cli_bake_resource_empty())
+
+pub fn test_cli_bake_cache() -> bool:
+	facets no_gc, fuel
+	var d: Arena[CliBakeDerive]=arena_new(0)
+	if not cli_bake_derive_add(edit derives: d,owner: 4294967295,steps: 11): return false
+	if not cli_bake_derive_add(edit derives: d,owner: 5,steps: 12): return false
+	if not cli_bake_derive_add(edit derives: d,owner: 4294967295,steps: 4294967295): return false
+	let pending=cli_bake_derive_request(derives: d,index: 0,depth: 63)
+	if pending.status!=4 or pending.value!=11 or pending.remaining!=0 or pending.progress!=1: return false
+	if not cli_bake_derive_save(edit derives: d,index: 0,value: 0): return false
+	let hit=cli_bake_derive_request(derives: d,index: 0,depth: 1)
+	if hit.status!=0 or hit.value!=0 or hit.remaining!=63 or hit.progress!=0: return false
+	if cli_bake_derive_request(derives: d,index: 0,depth: 64).status!=7: return false
+	if not cli_bake_derive_save(edit derives: d,index: 1,value: 42): return false
+	let local=cli_bake_derive_request(derives: d,index: 1,depth: 0)
+	if local.status!=4 or local.value!=12 or local.remaining!=63 or d.at(1).cached!=4294967295: return false
+	if cli_bake_derive_save(edit derives: d,index: 2,value: 3): return false
+	if cli_bake_derive_save(edit derives: d,index: 3,value: 3): return false
+	for i in 2..<4:
+		let bad=cli_bake_derive_request(derives: d,index: i,depth: 2)
+		if bad.status!=1 or bad.value!=4294967295 or bad.remaining!=62: return false
+	if cli_bake_derive_reset(edit derives: d)!=1 or cli_bake_derive_reset(edit derives: d)!=0: return false
+	return cli_bake_derive_request(derives: d,index: 0,depth: 0).status==4

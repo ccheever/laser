@@ -1,0 +1,70 @@
+// Replay of the poison table's operations the crates' tests produced
+// (oracle/isolation_probe.rs): 176 words a record. 9, the operation (1
+// begin, 2 bless, 3 quarantine, 4 is_quarantined, 5 a ledger merge), the
+// key, the result (a status; whether quarantined; for a quarantine, whether
+// it already was), begin's attempts and
+// quarantine (or the entries merged), the entries before and after (10,
+// 11), the table before (16..80) and after (80..144), the merged entries
+// (144..176).
+
+// Merge each of n loaded entries at byte `at`.
+fn core_it_merge(data: Slice[u8], at, n: u32, edit st: Slice[u64], edit p: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for k in 0..<n:
+		let e=at+k*32
+		if core_poison_merge(edit state: st, edit poison: p, msg: data.read_u64_le(e), hash: data.read_u64_le(e+8), attempts: data.read_u64_le(e+16), quarantined: data.read_u64_le(e+24)!=0)!=CORE_OK: return false
+	return true
+
+fn core_it_poison(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64, 4]=fixed_new()
+	var p: FixedArray[u64, 80]=fixed_new()
+	var res: FixedArray[u64, 5]=fixed_new()
+	let op=data.read_u64_le(at+8)
+	let msg=data.read_u64_le(at+16)
+	let hash=data.read_u64_le(at+24)
+	let result=data.read_u64_le(at+32)
+	let before=data.read_u64_le(at+80)
+	let after=data.read_u64_le(at+88)
+	if before>16 or after>16: return false
+	if not core_it_copy(data:, at: at+128, edit into: p.as_mut_slice().take_mut(64)): return false
+	st[CORE_ST_POISON]=before
+	if op==1:
+		let code=core_poison_begin(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg:, hash:, edit res: res.as_mut_slice())
+		if result==0:
+			if code!=CORE_OK or res[0]!=data.read_u64_le(at+40) or res[1]!=data.read_u64_le(at+48): return false
+		else:
+			if result==as_u64(CORE_STALE_SCOPE):
+				if code!=CORE_STALE_SCOPE and code!=CORE_POISON_MARKED: return false
+			else:
+				// The ledger refused the mark: K's entry goes back as it was.
+				if code!=CORE_OK: return false
+				if core_poison_restore(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg:, hash:, existed: res[2]==1, attempts: res[3], quarantined: res[4]!=0)!=CORE_OK: return false
+	else:
+		if op==2:
+			let changed=core_poison_bless(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg:, hash:)
+			if changed and before!=after: return false
+		else:
+			if op==3:
+				// K changes the entry (1) exactly where Rust found it not yet
+				// quarantined (result 0).
+				let code=core_poison_quarantine(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg:, hash:)
+				if result>1 or as_u64(code)+result!=1: return false
+			else:
+				if op==4:
+					let q=core_poison_quarantined(state: st.as_slice(), poison: p.as_slice(), msg:, hash:)
+					if q and result==0: return false
+					if result!=0 and not q: return false
+				else:
+					if op!=5 or data.read_u64_le(at+40)>8: return false
+					if not core_it_merge(data:, at: at+144*8, n: as_u32(data.read_u64_le(at+40)), edit st: st.as_mut_slice(), edit p: p.as_mut_slice()): return false
+	if st[CORE_ST_POISON]!=after: return false
+	return core_it_same(words: p.as_slice().take(as_u32(after)*4), data:, at: at+640)
+
+fn core_isolation_poisons(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_it_each(data:, words: 176, kind: 3)==0
+
+fn core_isolation_poisons_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_it_each(data:, words: 176, kind: 3)==0

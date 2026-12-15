@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/clusters.lsrk	20	1	a.text!=b.text	false	refused	3	if a.text!=b.text: return a.text<b.text
+shared/clusters.lsrk	21	1	<	<=	refused	3	return a.html<b.html
+shared/clusters.lsrk	36	1	false	true	refused	2	if old.count==18446744073709551615: return false

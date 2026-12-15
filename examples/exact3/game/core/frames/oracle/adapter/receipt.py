@@ -16,8 +16,10 @@ def bridge():
         'present.lsrk': 'record GcGlobalOut',
         'publish.lsrk': '// Pool layout',
         'shared.lsrk': None,
+        'cleanup.lsrk': None,
     }
-    assert list(sections)+['warm.lsrk','keys.lsrk']==(home/'join').read_text().splitlines()
+    joined=(home/'join').read_text().splitlines()
+    assert [p for p in joined if p not in ['warm.lsrk','keys.lsrk']]==list(sections)
     parts=[(home.parent/'reads/recorder.lsrk').read_text()]
     for path, end in sections.items():
         src=(home/path).read_text()

@@ -1,0 +1,56 @@
+from "fields.lsrk" import EfsWinStep
+
+// mkdir starts at 3 with one slot per component. Request 1 creates
+// component index under the preceding held slot (or the retained root).
+// Request 2 deletes and closes slots[index]. Preserve failed deletions
+// in the vacated slots so the caller can report them deepest first.
+pub fn efs_win_mkdir(edit s: EfsWinStep, result: u32, held: u64, edit slots: Slice[u64]) -> bool:
+	let op=s.request
+	if op==3:
+		s.request=0
+		if slots.len==0: return false
+		s.request=1
+		return true
+	let i=s.index
+	if i>=slots.len: return false
+	if op==1:
+		if result==0:
+			slots[i]=held
+			s.index=i+1
+			if s.index<slots.len: return true
+			s.request=0
+			return false
+		s.error=result
+	else if op==2:
+		slots[i]=as_u64(result)
+	else: return false
+	if i==0:
+		s.request=0
+		return false
+	s.index=i-1
+	s.request=2
+	return true
+
+// atomic. Token, exclusive create, write, sync, callback, rename_new.
+// Delete through the still-open handle on failure. Never unlink by name.
+pub fn efs_win_exclusive(edit s: EfsWinStep, result: u32) -> bool:
+	let op=s.request
+	if op==0 or op>8: return false
+	if op==8:
+		s.request=0
+		return false
+	if op==7:
+		s.request=8
+		return true
+	if result!=0:
+		s.error=result
+		if op<=2:
+			s.request=0
+			return false
+		s.request=7
+		return true
+	if op==6:
+		s.request=8
+		return true
+	s.request=op+1
+	return true
