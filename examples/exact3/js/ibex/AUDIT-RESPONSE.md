@@ -105,3 +105,22 @@ One earlier run on the superseded insertion loop stalled after a
 decrement became zero. It is excluded. Rewrote the shift as a
 bounded loop and reran all 40 edits for that file. The historical
 58 non-equivalent survivors also failed named tests on update 6.
+
+## Final verification
+
+The exported crate and base snapshots at ed62bc4aa passed the
+build with RUST_TREE unset and the full check. All 369 exported
+files retained their contents and metadata. The two joins matched.
+The checker reported 1,157 approved sites and 584 residual checks
+on each target. All 25 harvest tests passed. The 17 replays passed
+555 tests per mode and refused 142 directed edits. The nine generated
+tests compared 14,224,128 outcomes plus 3,537 UTF-16 block cases.
+
+The unchanged Ibex and Android suites passed 170 and 41 tests
+respectively. One SDK bundle test and one JVM test were ignored
+upstream. The suites reached 89 symbols and seven supplemental tests
+raised the union to 96. Every single-symbol omission failed validation.
+The writer check recorded 12 matches, eight rejected discards and
+four exposed traps. The five passing stock writer tests alone were
+rejected with zero K calls. These results apply to the named partial
+paths and the complete writer on this host.

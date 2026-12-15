@@ -789,3 +789,35 @@ apply to this sample. The table also includes two historical edits.
 Replaying the union rejected all 58 earlier and all eight newer
 non-equivalent survivors with named failures. No finite sample
 establishes that all possible mutations are guarded.
+
+### Final archive under update 6
+
+[observed] Built a git archive of the crate and base snapshots at
+ed62bc4aa with RUST_TREE unset, then ran the full check in the
+same export. All 369 files retained their contents, mode, size,
+mtime and ctime. The earlier export at cff83fea2 also passed and
+supplied the writer timing. The 3,167-line K joins for both runs
+and the no-Rust build had identical SHA-256 digests. The compiler
+crates match 335a4d45 and all 104 vendored K files match upstream.
+A temporary copy with the older label or an extra byte in either
+base file failed its respective snapshot check.
+
+[observed] On each target, Lean approved 1,157 sites with 584
+checks remaining. All 25 harvest tests passed, with 149 text inputs
+and 447 limit decisions. Replayed 555 tests per mode across 17
+modules and rejected 142 directed edits. The nine generated tests
+compared 14,224,128 results in 14 families, plus 3,537 block cases
+and a million corresponding actor grant decisions. Rust refused
+472,692 other headers before the K section cursor. They are excluded
+from the K comparison count.
+
+[observed] Both exports passed the unchanged 170 Ibex and 41 Android
+tests with one ignore each. Seven supplemental tests covered the
+remaining projections and publication controls. The combined 96
+required symbols include 89 reached in the unchanged suites.
+All 96 single omissions were rejected and the Rust-only run passed
+five writer tests but failed the K observation requirement. The final
+[record](evidence.json) contains the commands, pins, hashes and
+counts. All 18 Rust test files still match the pin. Only the five
+writer fixtures have complete replay. The other seventeen files
+remain at rung zero.
