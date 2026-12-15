@@ -458,3 +458,11 @@ and origin admission. Only the environment reads and materialization of
 borrowed fields stay on the host. The truncation guard and a cursor test
 address nontermination observed in mutated programs. Neither hang was
 observed in the unchanged implementation.
+
+### Request construction
+
+Ten tags produce method, URL, header, payload and scheduling fields.
+Empty storage differs from no storage and zero continuation differs
+from no continuation. The integrated replay including the auth changes
+matched 1,750 records after 192 replacements. Subsequent arbitrary work
+and callback retention remain outside this slab.

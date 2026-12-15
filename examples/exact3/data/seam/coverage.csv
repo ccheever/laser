@@ -13,7 +13,7 @@ data/seam/src/listen.rs,308,src,complete,3,listen.lsrk text.lsrk,K owns option d
 data/seam/src/local_network.rs,241,src,complete,3,local_network.lsrk vendor/grants/local.lsrk,K orders fact and callback requests and owns state policy. Host performs Once and atomic primitives
 data/seam/src/presence.rs,48,src,complete,3,presence.lsrk vendor/grants/presence.lsrk,Occupancy codec and locked predicate. Policy aliases use grants
 data/seam/src/process.rs,176,src,complete,3,process.lsrk encoding.lsrk request.lsrk,K constructor tape and flags plus operation size and spellings classification and JSON summary. WorkClock uses a request and completion keyed by host clock.
-data/seam/src/request.rs,1440,src,partial,3,request.lsrk,Class flags limits reply transitions and summaries integrated. Rust retains payloads callback objects and construction
+data/seam/src/request.rs,1440,src,partial,3,request.lsrk,Ten constructors plus class flags limits reply transitions and summaries integrated. Rust owns retained payload edits callback objects and work delivery.
 data/seam/src/request_http.rs,117,src,complete,3,request_http.lsrk request.lsrk,K publishes preload bytes prefetch flags all names and refusal text. Rust binds static strings and the enclosing Request
 data/seam/src/request_preload.rs,210,src,complete,3,request_preload.lsrk launch_env.lsrk,Launch slots and context requests plus URL ordering indexed secret table and template assembly in K. Host supplies callbacks and opaque URL equality and lends request defaults.
 data/seam/src/request_reply_tests.rs,83,test,replayed,3,request.lsrk oracle/tests.lsrk,All four cases including reply drop and both independent limits

@@ -1,3 +1,23 @@
+seam_test_new(tag: 0,url: b"",data: b"",token: 0,method: b"GET",target: b"",k: b"",v: b"",name: b"",payload: b"",flags: 0,limit: 0,surface: 0,continuation: 0)
+seam_test_new(tag: 1,url: b"",data: b"",token: 0,method: b"POST",target: b"exact-native:",k: b"",v: b"",name: b"",payload: b"",flags: 2048,limit: 1048576,surface: 0,continuation: 0)
+seam_test_new(tag: 2,url: b"",data: b"",token: 0,method: b"POST",target: b"exact-auth:",k: b"",v: b"",name: b"",payload: b"",flags: 2048,limit: 65536,surface: 0,continuation: 0)
+seam_test_new(tag: 3,url: b"",data: b"",token: 0,method: b"GET",target: b"",k: b"",v: b"",name: b"",payload: b"",flags: 2072,limit: 1048576,surface: 0,continuation: 0)
+seam_test_new(tag: 4,url: b"",data: b"",token: 0,method: b"POST",target: b"",k: b"content-type",v: b"application/json",name: b"",payload: b"",flags: 65536,limit: 0,surface: 0,continuation: 0)
+seam_test_new(tag: 5,url: b"",data: b"",token: 0,method: b"GET",target: b"",k: b"",v: b"",name: b"",payload: b"",flags: 2,limit: 0,surface: 0,continuation: 0)
+seam_test_new(tag: 6,url: b"",data: b"",token: 0,method: b"GET",target: b"",k: b"",v: b"",name: b"",payload: b"",flags: 4,limit: 0,surface: 1,continuation: 0)
+seam_test_new(tag: 7,url: b"",data: b"",token: 0,method: b"GET",target: b"",k: b"",v: b"",name: b"",payload: b"",flags: 4,limit: 0,surface: 2,continuation: 0)
+seam_test_new(tag: 8,url: b"",data: b"",token: 0,method: b"GET",target: b"",k: b"",v: b"",name: b"",payload: b"",flags: 48,limit: 0,surface: 0,continuation: 0)
+seam_test_new(tag: 9,url: b"",data: b"",token: 0,method: b"GET",target: b"",k: b"",v: b"",name: b"",payload: b"",flags: 1,limit: 0,surface: 0,continuation: 0)
+seam_test_new(tag: 0,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"GET",target: b"https://e.test/\xe9\x9b\xaa",k: b"",v: b"",name: b"",payload: b"",flags: 0,limit: 0,surface: 0,continuation: 0)
+seam_test_new(tag: 1,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"POST",target: b"exact-native:",k: b"",v: b"",name: b"",payload: b"a\x00b",flags: 6144,limit: 1048576,surface: 0,continuation: 0)
+seam_test_new(tag: 2,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"POST",target: b"exact-auth:",k: b"",v: b"",name: b"",payload: b"a\x00b",flags: 6144,limit: 65536,surface: 0,continuation: 0)
+seam_test_new(tag: 3,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"GET",target: b"https://e.test/\xe9\x9b\xaa",k: b"",v: b"",name: b"",payload: b"",flags: 2072,limit: 1048576,surface: 0,continuation: 0)
+seam_test_new(tag: 4,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"POST",target: b"https://e.test/\xe9\x9b\xaa",k: b"content-type",v: b"application/json",name: b"",payload: b"a\x00b",flags: 69632,limit: 0,surface: 0,continuation: 0)
+seam_test_new(tag: 5,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"GET",target: b"",k: b"",v: b"",name: b"",payload: b"a\x00b",flags: 2,limit: 0,surface: 0,continuation: 0)
+seam_test_new(tag: 6,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"GET",target: b"",k: b"",v: b"",name: b"https://e.test/\xe9\x9b\xaa",payload: b"",flags: 4,limit: 0,surface: 1,continuation: 0)
+seam_test_new(tag: 7,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"GET",target: b"",k: b"",v: b"",name: b"https://e.test/\xe9\x9b\xaa",payload: b"a\x00b",flags: 4,limit: 0,surface: 2,continuation: 0)
+seam_test_new(tag: 8,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"GET",target: b"https://e.test/\xe9\x9b\xaa",k: b"",v: b"",name: b"",payload: b"",flags: 48,limit: 0,surface: 0,continuation: 0)
+seam_test_new(tag: 9,url: b"https://e.test/\xe9\x9b\xaa",data: b"a\x00b",token: 18446744073709551615,method: b"GET",target: b"",k: b"",v: b"",name: b"",payload: b"",flags: 1,limit: 0,surface: 0,continuation: 18446744073709551615)
 seam_request_http_cache_parse(b"default")==1
 seam_request_http_cache_parse(b"no-store")==2
 seam_request_http_cache_parse(b"reload")==3

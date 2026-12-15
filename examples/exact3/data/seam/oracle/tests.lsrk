@@ -576,3 +576,17 @@ fn seam_test_auth_admit(grant,origin: Slice[u8]) -> bool:
 	var tmp: FixedArray[u8,256]=fixed_new()
 	var error: FixedArray[u8,256]=fixed_new()
 	return seam_auth_admits(grant:,origin:,edit spec: spec.as_mut_slice(),edit host: host.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: error.as_mut_slice())
+
+fn seam_test_new(tag: u32,url,data: Slice[u8],token: u64,method,target,k,v,name,payload: Slice[u8],flags,limit,surface,continuation: u64) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var f: FixedArray[u64,9]=fixed_new()
+	let n=seam_request_new(tag:,url:,data:,token:,edit fields: f.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n==SEAM_NONE or f[5]!=flags or f[6]!=limit or f[7]!=surface or f[8]!=continuation: return false
+	let s=dst.as_slice().take(n)
+	if not gr_eq(a: s.take(as_u32(f[0])),b: method): return false
+	if not gr_eq(a: s.take(as_u32(f[1])).tail(as_u32(f[0])),b: target): return false
+	if not gr_eq(a: s.take(as_u32(f[2])).tail(as_u32(f[1])),b: k): return false
+	if not gr_eq(a: s.take(as_u32(f[3])).tail(as_u32(f[2])),b: v): return false
+	if not gr_eq(a: s.take(as_u32(f[4])).tail(as_u32(f[3])),b: name): return false
+	return gr_eq(a: s.tail(as_u32(f[4])),b: payload)

@@ -47,3 +47,10 @@ def install(replace):
         crate::wire::environment(name,|s|std::env::var(s).ok(),&mut CACHE.lock().unwrap_or_else(|e|e.into_inner()))''')
     for hook, tag in [('begin_effect',9),('finish',10)]:
         replace('secrets', hook, f'assert!(seam_k::seam_secrets_default({tag}).unwrap()); Ok(())')
+    for tag,(fn,args) in enumerate([
+        ('get','url,&[],0,None'),('native','"",&body,0,None'),('auth','"",&body,0,None'),
+        ('socket','url,&[],0,None'),('post_json','url,json.as_bytes(),0,None'),
+        ('storage','"",&payload,0,None'),('capture_surface','&name.into(),&[],0,None'),
+        ('restore_surface','&name.into(),&bytes,0,None'),('listen','address,&[],0,Some(options)'),
+        ('continuation','"",&[],token,None')]):
+        replace('request',fn,f'crate::wire::request_new({tag},{args})')
