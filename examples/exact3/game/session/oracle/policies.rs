@@ -453,6 +453,26 @@ pub fn record(w: &mut impl Write) {
         }
         writeln!(w).unwrap();
     }
+    for (x, limit) in [
+        (f32::NAN, 4u32),
+        (f32::NEG_INFINITY, 4),
+        (0.5, 4),
+        (f32::from_bits(0.5f32.to_bits() + 1), 0),
+        (f32::from_bits(0.5f32.to_bits() + 1), 4),
+        (16_777_216.0, 16_777_217),
+        (16_777_218.0, 16_777_217),
+        (16_777_218.0, 16_777_216),
+        (16_777_218.0, 16_777_218),
+        (16_777_220.0, 16_777_219),
+        (f32::MAX, 4_294_967_167),
+        (f32::MAX, 4_294_967_168),
+        (4_294_967_296.0, 4_294_967_168),
+        (4_294_967_296.0, u32::MAX),
+        (f32::INFINITY, u32::MAX),
+    ] {
+        let out = (x - 0.5).ceil().max(0.).min(limit as f32) as u32;
+        writeln!(w, "edge {} {limit} {out}", x.to_bits()).unwrap();
+    }
 }
 mod rebuild_trace {
     use super::{refusal, Format, Refusal, Seed};

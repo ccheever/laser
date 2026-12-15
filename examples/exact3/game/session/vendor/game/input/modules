@@ -1,5 +1,5 @@
-quantize.lsrk control.lsrk
-vendor/base/number.lsrk vendor/base/text.lsrk storage.lsrk
+quantize.lsrk control.lsrk tags.lsrk
+vendor/base/fields.lsrk vendor/base/number.lsrk vendor/base/text.lsrk storage.lsrk
 types.lsrk
 refusal.lsrk errors.lsrk
 bindings.lsrk
