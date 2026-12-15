@@ -275,5 +275,21 @@ four extended served occurrences. The largest holds 65,536 field names
 and occupies 262,272 bytes. The native K replay matched all 251 with
 the name, declaration and optional served suffix in a single loan.
 The group gate also exercises every field separately on three arms.
-The additional whole-block three-arm job is long-running. A successful
+The initial whole-block diagnostic was stopped after 16 minutes.
+The largest block consists of a 128-byte prefix and 65,536 empty
+names, each encoded in four bytes. Passing the full slice through each
+helper costs a copy per call in Pilot. On a 4,096-name subcase the
+three-arm test took 25.65 seconds. Handling empty spans directly inside
+the loop reduced that run to 1.21 seconds. The K code retains the
+original offset after each length word and validates lent spans before
+writing. A scratch trial routing those writes back through a helper was
+stopped after the direct loop succeeded. A hyphenated scratch module
+name also failed in generated C. An underscore fixed it. BLOCKERS.md
+includes the minimized compiler probe.
+
+The full fixture command passed the same 251 occurrences over 32
+distinct blocks on all three arms in 5.69 seconds. Lean approved 218 of
+270 sites in the isolated native build. Across the 123 non-ignored
+fixture tests, the combined harvest recorded 6,446 observations. All
+eight driver reports reproduced the earlier hashes. A successful
 declaration replay alone earns no claim for checking the body.

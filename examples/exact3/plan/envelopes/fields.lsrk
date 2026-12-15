@@ -119,8 +119,15 @@ fn plan_env_read_texts(edit r: PlanReader, data: Slice[u8], edit texts: Arena[Pl
 	let start=texts.len
 	let n=plan_env_count_rows(edit r:, data:, width: 4)
 	for i in 0..<n:
-		let text=plan_env_take(edit r:, data:)
-		if plan_sticky_failed(r): break
+		// Empty entity names are common. The loan starts just after the
+		// length word. Avoid copying the entire input into another call.
+		var text=PlanText(offset: r.pos, len: 0, lent: true)
+		if r.pos<=data.len and data.len-r.pos>=4 and data.read_u32_le(r.pos)==0:
+			r.pos+=4
+			text.offset=r.pos
+		else:
+			text=plan_env_take(edit r:, data:)
+			if plan_sticky_failed(r): break
 		if not texts.push(text):
 			r.error=plan_error(tag: PLAN_CAPACITY, x: as_u64(n), y: as_u64(i))
 			break
@@ -137,8 +144,15 @@ fn plan_env_write_texts(edit dst: Arena[u8], data: Slice[u8], texts: Arena[PlanT
 	let n=span.len
 	if not plan_writer_u32(edit dst:, v: n): return false
 	for i in 0..<n:
-		if not plan_env_write_text(edit dst:, data:, text: texts.at(span.start+i)):
-			return plan_writer_rollback(edit dst:, mark:)
+		let text=texts.at(span.start+i)
+		if text.len==0 and text.lent and text.offset<=data.len:
+			// A zero-length string still has a four-byte wire prefix.
+			if dst.len>PLAN_NONE-4: return plan_writer_rollback(edit dst:, mark:)
+			if not dst.push(0) or not dst.push(0) or not dst.push(0) or not dst.push(0):
+				return plan_writer_rollback(edit dst:, mark:)
+		else:
+			if not plan_env_write_text(edit dst:, data:, text:):
+				return plan_writer_rollback(edit dst:, mark:)
 	return true
 
 fn plan_env_read_served(edit r: PlanReader, data: Slice[u8], edit texts: Arena[PlanText], extended: bool) -> PlanServedPart:
