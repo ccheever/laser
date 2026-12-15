@@ -1,0 +1,48 @@
+fn gc_events_reason_case(code: u32, delivery: bool, want: Slice[u8]) -> bool:
+	var a: FixedArray[u8, 128]=fixed_new()
+	let n=gc_development_reason(code:, delivery:, edit dst: a.as_mut_slice())
+	return gc_events_test_bytes(got: a.as_slice(), want:, n:)
+
+pub fn test_gc_events_dev_reasons() -> bool:
+	if not GC_DEVELOPMENT_DELIVERY: return false
+	if not gc_events_reason_case(code: 760, delivery: true, want: b"E0760"): return false
+	if not gc_events_reason_case(code: 761, delivery: true, want: b"E0761"): return false
+	if not gc_events_reason_case(code: 760, delivery: false, want: b"E0760: a delivery refuses development commands; use a development build"): return false
+	if not gc_events_reason_case(code: 761, delivery: false, want: b"E0761: development commands cannot be recorded until capsules mark them; stop recording first"): return false
+	var a: FixedArray[u8, 128]=fixed_new()
+	if gc_development_reason(code: 762, delivery: false, edit dst: a.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_events_delivery_check(pending: false, delivery: true)!=0: return false
+	if gc_events_delivery_check(pending: true, delivery: false)!=0: return false
+	return gc_events_delivery_check(pending: true, delivery: true)==760
+
+pub fn test_gc_events_dev_invalid() -> bool:
+	var a: FixedArray[u8, 34]=fixed_new()
+	if gc_development_topic(name: b"\xff", edit dst: a.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_development_event(tick: 0, name: b"\xff", payload: b"", edit dst: a.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_input_development(topic: b"Xxact.dev/Q", name: b"Q"): return false
+	if gc_input_development(topic: b"exact.dev/\xff", name: b"\xff"): return false
+	if gc_input_development(topic: b"exact.dev/Q", name: b"Z"): return false
+	a[8]=77
+	let bad=gc_development_event(tick: 0, name: b"Q", payload: b"abc", edit dst: a.as_mut_slice())
+	if bad!=GC_EVENTS_BAD or a[8]!=77: return false
+	let n=gc_development_event(tick: 0, name: b"Q", payload: b"ab", edit dst: a.as_mut_slice())
+	return n==34 and gc_development_size(name: 4294967295, payload: 4294967295)==8589934621
+
+pub fn test_gc_events_dev_fields() -> bool:
+	var a: FixedArray[u8, 8]=fixed_new()
+	if gc_development_field(kind: 0, bits: 2, edit dst: a.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_development_field(kind: 9, bits: 0x7f800012, edit dst: a.as_mut_slice())!=4: return false
+	if a[0]!=0 or a[2]!=192 or a[3]!=127: return false
+	let n=gc_development_field(kind: 3, bits: 18, edit dst: a.as_mut_slice())
+	return n==4 and a[0]==18 and a[3]==0
+
+pub fn test_gc_events_dev_select() -> bool:
+	let list=b"\x03\x00\x00\x00\x0b\x00\x00\x00exact.dev/A\x0b\x00\x00\x00exact.dev/B\x0b\x00\x00\x00exact.dev/A"
+	var a: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u32, 1]=fixed_new()
+	let bad=gc_development_select(topics: b"\x01\x00\x00\x00\x01\x00\x00\x00\xff", name: b"A", edit indices: a.as_mut_slice())
+	if bad.status!=3 or bad.length!=0: return false
+	let short=gc_development_select(topics: list, name: b"A", edit indices: b.as_mut_slice())
+	if short.status!=9 or short.length!=0: return false
+	let ok=gc_development_select(topics: list, name: b"A", edit indices: a.as_mut_slice())
+	return ok.status==0 and ok.length==2 and a[0]==0 and a[1]==2

@@ -54,9 +54,18 @@ pub fn topic<T: DevelopmentCommands>() -> String {
 
 #[exact_game_derive::development_only]
 pub fn event<T: DevelopmentCommands>(at: crate::Tick, command: T) -> InputEvent {
-    let payload = data::encode(&command);
-    let mut buf = vec![0; 31 + T::NAME.len() + payload.len()];
-    let n = k::gc_development_event(at.0, T::NAME.as_bytes(), &payload, &mut buf).unwrap();
+    let mut fields = data::Writer::event_fields(|kind, bits, dst| {
+        k::gc_development_field(kind, bits, dst).unwrap() as usize
+    });
+    command.encode(&mut fields);
+    let payload = fields.as_bytes();
+    let size = k::gc_development_size(
+        T::NAME.len().try_into().unwrap(),
+        payload.len().try_into().unwrap(),
+    )
+    .unwrap();
+    let mut buf = vec![0; size.try_into().unwrap()];
+    let n = k::gc_development_event(at.0, T::NAME.as_bytes(), payload, &mut buf).unwrap();
     data::decode(&buf[..n as usize]).unwrap()
 }
 
@@ -65,9 +74,19 @@ impl crate::Input {
     pub fn development<'a, T: DevelopmentCommands + 'a>(
         &'a self,
     ) -> impl Iterator<Item = Result<T, data::DecodeError>> + 'a {
-        self.messages()
-            .iter()
-            .filter(|m| k::gc_input_development(m.topic.as_bytes(), T::NAME.as_bytes()).unwrap())
-            .map(crate::Inbound::value::<T>)
+        let messages = self.messages();
+        let mut topics = data::Writer::new();
+        topics.len(messages.len());
+        for m in messages {
+            topics.str(&m.topic);
+        }
+        let mut indices = vec![0; messages.len()];
+        let selected =
+            k::gc_development_select(topics.as_bytes(), T::NAME.as_bytes(), &mut indices).unwrap();
+        assert_eq!(selected.status, 0);
+        indices.truncate(selected.length as usize);
+        indices
+            .into_iter()
+            .map(move |i| messages[i as usize].value::<T>())
     }
 }
