@@ -29,6 +29,7 @@ fn collect_values() {
     overflow_cases(&mut buf);
     height_cases(&mut buf);
     edit_cases(&mut buf);
+    box_cases(&mut buf);
     position_cases(&mut buf);
     std::fs::write(std::env::var("CL_VALUES_VECTORS").unwrap(), buf).unwrap();
 }

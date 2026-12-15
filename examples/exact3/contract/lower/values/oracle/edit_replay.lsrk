@@ -31,3 +31,8 @@ fn cl_values_test_edit(name, text: Slice[u8], error: u32, folds, probes, expecte
       if r==0: return expected.len==0
       return (r>>32)==1 and as_u32(r)==expected.len and cl_same(a: dst.as_slice().take(expected.len), b: expected)
   return false
+
+pub fn test_cl_values_unknown_spelling() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  return cl_values_spelled(fix: 5, edit dst: dst.as_mut_slice())==0

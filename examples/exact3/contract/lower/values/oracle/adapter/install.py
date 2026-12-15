@@ -17,7 +17,7 @@ def strings(data):
     return json.dumps(data.decode().split('\0'),ensure_ascii=False)
 
 def install(lower):
-    for module in ['metrics','containment']:
+    for module in ['metrics','containment','box_transform']:
         shutil.copy(here/(module+'.rs'),lower)
     shutil.copy(here/'common.rs',lower/'values_ffi.rs')
     with (lower/'lib.rs').open('a') as f:
