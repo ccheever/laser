@@ -31,6 +31,7 @@
     "facts/vendor/base/006/pull.lsrk",
     "facts/vendor/base/006/json.lsrk",
     "facts/list_maximum.lsrk",
+    "facts/list_hint.lsrk",
     "lower/vendor/base/006/digest.lsrk",
     "lower/vendor/plan/code/bytecode.lsrk",
     "lower/expr_calls.lsrk",
@@ -72,30 +73,34 @@
     "expressions/dataset_map.lsrk",
     "expressions/page.lsrk",
     "expressions/arguments.lsrk",
-    "expressions/group.lsrk"
+    "expressions/group.lsrk",
+    "expressions/entry.lsrk",
+    "expressions/finish.lsrk",
+    "expressions/walk.lsrk",
+    "expressions/frames.lsrk"
   ],
   "sha256": {
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "9b42dc92fe7be18f71bca1a84397c23c45a15fe30374485c81a64dec2a4d15bc"
+    "webjoined.lsrk": "d333ce37ef9eba9e476acfd540969d9821ffdb0e6ac0c84615d1e980c3ce20a8"
   },
   "native64": {
-    "approved": 3412,
-    "residual": 1812
+    "approved": 3881,
+    "residual": 2073
   },
   "wasm32": {
-    "approved": 3412,
-    "residual": 1812
+    "approved": 3881,
+    "residual": 2073
   },
   "public_functions": {
     "embed": 10,
     "sanitize": 16,
-    "facts": 23,
+    "facts": 24,
     "lower": 54,
-    "expressions": 30
+    "expressions": 39
   },
   "embed": {
     "calls": 189,
-    "bytes": 452682
+    "bytes": 488187
   },
   "lower_roster": 63
 }

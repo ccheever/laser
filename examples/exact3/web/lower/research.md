@@ -120,7 +120,7 @@ that replay using the same Rust reference data.
 
 ## Audit
 
-The 20 deliberately changed expressions each produced test failures.
+All 21 directed changes produced test failures on the latest pin.
 The separate kmutate sweep sampled 40 faults each in the call roster,
 helper writer and bounded expansion, and eight in each other production
 file. Of 208 sampled changes, 202 were refused. Six have an equivalence
@@ -141,7 +141,7 @@ including 22 budget tests and all 1,978 document references. See
 
 The 91ed8193 rerun includes the list writer and sanitizer in the
 facts join, as well as the new expression reader. The joined binaries
-exposed 133 functions, including all 54 from lower. Lean approved
+initially exposed 133 functions, including all 54 from lower. Lean approved
 3,412 sites and retained 1,812 checks on each target. The updated
 timing pairs above include the same workload on a busy machine.
 
@@ -160,3 +160,12 @@ The earlier integration driver was retired during the mechanism matrix
 when the compiler pin changed. [The completed batches](oracle/v4-batches.txt)
 belong to 9d7587d8. The fresh run builds new bindings and schedules the
 single-threaded matrix batch alongside other test targets.
+
+
+The next expressions merge added WebExprFrame reads, checked PC
+alignment and result handling. The join now exposes 143 functions.
+Lean approved 3,881 sites and retained 2,073 per architecture. The
+standalone build approved 1,504 and retained 871. All 575 tests passed
+in each arm. Replacing the finite conditional delimiter with a colon
+failed all three fixture choice replays. The script still requires
+the separate direct publication comparison to pass.
