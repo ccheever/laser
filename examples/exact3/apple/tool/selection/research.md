@@ -1039,3 +1039,25 @@ each growth request, the two-word result bound and final sentinels.
 The 4,034-vector harvest produced 4,039 checks per target and the linked
 probe rejected all 100 bypasses. These are targeted results. The full
 automatic sweep has a different recorded source list.
+
+## Origin registry on 91ed8193
+
+The product entry uses the admitted declaration and borrows the body
+again after collection normalization. That exposes the same packed
+binding and node columns used by the ordinary registry. A private K
+projection maps only the columns read by the core-plan wake query.
+Origin's clock implementation consumes opcode and operand-zero pairs.
+The first attempt passed operand one. The served-products fixture
+then selected the monotonic opener and produced 670 bytes instead of
+588. plan_code_decode puts operand zero at word two and the argument
+count at word three for Call. Send still needs word three for its
+source string. The corrected comparison retained both assertions.
+
+The harvest covers all four openers, write-only geometry, a write-only
+elapsed read, a timer with no authored elapsed call, wall alone, a
+projected account collection, a damaged account resource and field,
+and framing an unrelated or served collection as an account. Ten
+successful frames (five flat, two projected and three notebook) matched
+both strings and the router bit. All 34 errors matched byte for byte.
+The native C comparison retries from zero and checks the final sentinels.
+K tests also exercise reuse of the same initialized work loans.

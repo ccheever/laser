@@ -161,3 +161,5 @@ wire_registry.lsrk
 ../vendor/plan/collection/write_sites.lsrk
 ../vendor/engine/origin/clock.lsrk
 wire_origin.lsrk
+wire_clock.lsrk
+wire_product.lsrk

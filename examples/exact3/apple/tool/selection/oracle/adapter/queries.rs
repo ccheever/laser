@@ -677,3 +677,36 @@ pub fn native_hints(plan: &exact_plan::Plan) -> bool {
     crate::at_bridge::at_selection_native_hints(&v.nodes,&v.bindings,&plan.code,&v.spans,&v.text,
         &tabs,foreground_blur(plan),press_haptics(plan)).unwrap()
 }
+
+pub(crate) fn swift_origin_registry(envelope: &[u8]) -> crate::Result<((String,String),bool)> {
+    let mut packed=Vec::new();
+    let mut normalized=Vec::new();
+    let mut scratch=Vec::new();
+    let mut map=Vec::new();
+    let mut message=Vec::new();
+    let mut out=[0u64;2];
+    loop {
+        match crate::at_bridge::at_selection_wire_origin_registry(&mut packed,envelope,&mut normalized,&mut scratch,
+                                                         &mut map,&mut message,&mut out).unwrap() {
+            0=>{
+                let header=u32::from_le_bytes(message[..4].try_into().unwrap()) as usize;
+                let frame=std::str::from_utf8(&message[4..out[0] as usize]).unwrap();
+                let (c,swift)=frame.split_at(header);
+                return Ok(((c.to_owned(),swift.to_owned()),out[1]!=0));
+            }
+            1=>return Err(String::from_utf8(message[..out[0] as usize].to_vec()).unwrap().into()),
+            u32::MAX=>{
+                let size=usize::try_from(out[1]).unwrap();
+                match out[0] {
+                    0 if size>normalized.len()=>normalized.resize(size,0),
+                    1 if size>scratch.len()=>scratch.resize(size,0),
+                    2 if size>map.len()=>map.resize(size,0),
+                    3 if size>message.len()=>message.resize(size,0),
+                    4 if size>packed.len()=>packed.resize(size,0),
+                    _=>panic!("invalid collection request {out:?}")
+                }
+            }
+            status=>panic!("collection ABI {status}")
+        }
+    }
+}

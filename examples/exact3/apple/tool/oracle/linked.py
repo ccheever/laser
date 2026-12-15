@@ -31,12 +31,6 @@ def install_selection(tool):
             a=source.index("    pub(crate) fn for_envelope(",source.index("impl OriginCollection {"))
             b=source.index("\n}",a)
             source=source[:a]+(adapter/"origin_impl.rs").read_text()+source[b:]
-            a=source.index("    let open = origin_open(&opened);")
-            b=source.index("    Ok(((header, swift), router))",a)
-            source=source[:a]+"""    let (c,code)=at_origin_suffix(ClockEntries::for_plan(&opened));
-    header.push_str(&c);
-    swift.push_str(&code);
-"""+source[b:]
             source+="\n"+(adapter/"origin.rs").read_text()
             source += "\nmod at_views;\n"
             for unit in ("conflicts", "glyph", "handles", "blur"):

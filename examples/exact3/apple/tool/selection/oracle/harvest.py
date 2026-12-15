@@ -48,7 +48,10 @@ def harvest(work, root):
         start = selection.index(name)
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])
-    for name in ["fn registry(", "pub(crate) fn link_border_grid(", "fn emit_registry("]:
+    a=selection.index("    fn for_plan(",selection.index("impl OriginCollection {"))
+    b=selection.index("\n    }",a)+6
+    excerpts.append("use exact_plan::collection::{Admission,CollectionPlan};\nuse exact_engine_origin::notebook_write_stamps;\nimpl OriginCollection {\n"+selection[a:b]+"\n}")
+    for name in ["pub(crate) fn swift_origin_registry(", "pub(crate) fn origin_open(", "pub(crate) fn required_collection_links(", "fn registry(", "pub(crate) fn link_border_grid(", "fn emit_registry("]:
         start = selection.index(name)
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])

@@ -75,7 +75,7 @@ fn at_wire_put_spans(spans: Arena[PlanText], edit packed: Slice[u8]) -> u32:
 		packed[i*8+7]=as_u8(span.len>>24)
 	return spans.len*8
 
-fn at_wire_finish(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64], work: Slice[u32], packed: Slice[u8], found: bool, edit dst: Slice[u64]) -> u32:
+fn at_wire_finish(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64], work: Slice[u32], packed: Slice[u8], found, origin: bool, extra: u32, edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let sources=tables.at(PLAN_TABLE_SOURCES)
 	let resources=tables.at(PLAN_TABLE_RESOURCES)
@@ -90,27 +90,35 @@ fn at_wire_finish(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], 
 	let pool=code.take(view.code.len)
 	let units=work.tail(unit_start)
 	if resources.rows!=0 and not account:
-		if work[4]!=0: account=at_wire_account_send(data:, spans:, pool:, units:)
+		if work[4]!=0: account=at_wire_account_send(data:, spans:, pool:, units: units.take(units.len-extra))
 		if not account: account=at_wire_fetch_flag(data:, spans:, tables:, cells:)
 	let nodes=tables.at(PLAN_TABLE_NODES).source
 	let bindings=tables.at(PLAN_TABLE_BINDINGS).source
 	var result: FixedArray[u32, 11]=fixed_new()
-	let status=at_selection_scan_required_links(nodes: data.tail(nodes.offset).take(nodes.len), bindings: data.tail(bindings.offset).take(bindings.len), meta: work.take(12), sources: work.tail(12).take(sources.rows), resources: work.tail(rbase).take(resources.rows), slots: work.tail(sbase).take(slots.rows*2), units:, derives: work.tail(dbase).take(derives.rows*5), pool:, spans: packed, text: data, origin: false, account: 1+at_selection_bit(flag: account), edit result: result.as_mut_slice())
+	let status=at_selection_scan_required_links(nodes: data.tail(nodes.offset).take(nodes.len), bindings: data.tail(bindings.offset).take(bindings.len), meta: work.take(12), sources: work.tail(12).take(sources.rows), resources: work.tail(rbase).take(resources.rows), slots: work.tail(sbase).take(slots.rows*2), units:, derives: work.tail(dbase).take(derives.rows*5), pool:, spans: packed, text: data, origin:, account: 1+at_selection_bit(flag: account), edit result: result.as_mut_slice())
 	if status!=0: return PLAN_INVALID
 	for i in 0..<11: dst[i]=as_u64(result[i])
 	return 0
 
+fn at_wire_site_codes(sites: Arena[PlanWriteSite], start: u32, edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<sites.len:
+		let argument=sites.at(i).argument
+		work[start+i*2]=argument.offset
+		work[start+i*2+1]=argument.len
+	return start+sites.len*2
+
 // The reader can lend both 33-byte nodes and 12-byte bindings directly.
 // Work holds only the scalar columns and each_code pairs. Packed holds
 // the (offset, length) string index into data, without copying text.
-fn at_wire_link_rows(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64], edit work: Slice[u32], edit packed: Slice[u8], edit dst: Slice[u64]) -> u32:
+fn at_wire_link_rows(origin: bool, sites: Arena[PlanWriteSite], data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64], edit work: Slice[u32], edit packed: Slice[u8], edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let sources=tables.at(PLAN_TABLE_SOURCES)
 	let resources=tables.at(PLAN_TABLE_RESOURCES)
 	let slots=tables.at(PLAN_TABLE_SLOTS)
 	let derives=tables.at(PLAN_TABLE_DERIVES)
 	let words=12+as_u64(sources.rows)+as_u64(resources.rows)+as_u64(slots.rows)*2+as_u64(derives.rows)*5
-	let pairs=at_wire_codes(tables:, cells:, data:, start: 0, write: false, edit work:)
+	let pairs=as_u64(sites.len)*2+at_wire_codes(tables:, cells:, data:, start: 0, write: false, edit work:)
 	let bytes=as_u64(spans.len)*8
 	if words+pairs>as_u64(work.len) or bytes>as_u64(packed.len):
 		dst[0]=words+pairs
@@ -153,7 +161,8 @@ fn at_wire_link_rows(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText
 		work[p+3]=at_selection_bit(flag: d.unsettled)
 		work[p+4]=d.ty
 	let end=at_wire_codes(tables:, cells:, data:, start: as_u32(words), write: true, edit work:)
-	return at_wire_finish(data:, view:, spans:, tables:, cells:, work: work.take(as_u32(end)), packed: packed.take(size), found: account, edit dst:)
+	let total=at_wire_site_codes(sites:, start: as_u32(end), edit work:)
+	return at_wire_finish(data:, view:, spans:, tables:, cells:, work: work.take(total), packed: packed.take(size), found: account, origin:, extra: sites.len*2, edit dst:)
 
 @export_abi
 pub fn at_selection_wire_links(data: Slice[u8], edit work: Slice[u32], edit packed: Slice[u8], edit dst: Slice[u64]) -> u32:
@@ -169,4 +178,5 @@ pub fn at_selection_wire_links(data: Slice[u8], edit work: Slice[u32], edit pack
 		dst[1]=0
 		return PLAN_NONE
 	if e.tag!=0: return at_wire_error(e:, edit dst:)
-	return at_wire_link_rows(data:, view:, spans:, tables:, cells:, edit work:, edit packed:, edit dst:)
+	let sites: Arena[PlanWriteSite]=arena_new(0)
+	return at_wire_link_rows(origin: false, sites:, data:, view:, spans:, tables:, cells:, edit work:, edit packed:, edit dst:)

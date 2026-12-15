@@ -523,8 +523,8 @@ use the nine-word at_selection_wire_diagnostic convention above.
 
 Status zero publishes the same eleven values as
 at_selection_scan_required_links in AtRequiredLinks field order.
-The ordinary reader supplies its own account decision. Collection
-callers still pass declaration sites and use the collection provider.
+The ordinary reader supplies its own account decision. The origin
+reader includes write arguments after the ordinary code pairs.
 The node and binding loans expire when the query returns. Only the
 eleven integers survive a successful call.
 
@@ -556,3 +556,19 @@ all work loans after the call. K owns the reader, the order of checks,
 the sites, the normalized body and the diagnostic. A refusal may borrow
 the declaration name from the envelope and a source name from the inner
 plan. Both loans survive through formatting.
+
+## Origin registry
+
+Use at_selection_wire_origin_registry with the same work loans and
+a separate byte slice for the packed string index. Growth selector 4
+names that slice. The message loan carries either the complete refusal
+or the successful frame. The first four bytes of a success give the
+little-endian C header length. The remaining bytes after the header
+are the Swift source. Result word zero is the frame length and word
+one is the router bit. Reject short result arrays before doing any work.
+
+This entry selects a constructor directly from an admitted envelope.
+It does not check a previously selected constructor against the input.
+The normalized inner plan supplies the ordinary code units. Write-site
+arguments follow them for link and elapsed-clock selection only. The
+account check and never_wakes inspect the ordinary units alone.
