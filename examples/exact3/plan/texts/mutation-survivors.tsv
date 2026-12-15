@@ -1,0 +1,5 @@
+file	line	was	became	reason
+texts/audit.lsrk	17	<	<=	The preceding equality branch returns true when c == 0. On every remaining path c < 0 and c <= 0 agree.
+texts/common.lsrk	30	x.len!=s.len	false	Valid spans reach base_compare, which compares bytes and lengths. With unequal lengths it cannot return zero even for a common prefix.
+texts/hour.lsrk	10	<	<=	Only start == len takes an extra iteration. The inner loop returns zero at p == len before any byte access. The original falls through to zero.
+texts/surface.lsrk	72	n<0	false	base_digits formats one unsigned byte into three bytes. Values 0 through 255 always fit, so its only negative return (insufficient capacity) is unreachable.

@@ -252,3 +252,31 @@ pub fn mcp_label(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 		p=mcp_next(s:, p:)
 	n=mcp_put(edit dst:, at: n, text: b"]")
 	return n
+
+// Rust error traits borrow this UTF-8 rendering for the duration of fmt.
+@export_abi
+pub fn mcp_display(tag: u32, msg: Slice[u8], a, b: u64, edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	if tag==1: return mcp_put(edit dst:, at: 0, text: b"name must not be empty")
+	if tag==7: return mcp_put(edit dst:, at: 0, text: b"query must declare at least one read collection")
+	if tag==2: n=mcp_put(edit dst:, at: 0, text: b"duplicate name `")
+	if tag==4: n=mcp_put(edit dst:, at: 0, text: b"invalid parameter name `")
+	if tag==5: n=mcp_put(edit dst:, at: 0, text: b"duplicate parameter name `")
+	if n>0:
+		n=mcp_put(edit dst:, at: n, text: msg)
+		return mcp_put(edit dst:, at: n, text: b"`")
+	if tag==6: n=mcp_put(edit dst:, at: 0, text: b"invalid handoff route: ")
+	if tag==8: n=mcp_put(edit dst:, at: 0, text: b"invalid active route: ")
+	if tag==11: n=mcp_put(edit dst:, at: 0, text: b"invalid context entry: ")
+	if n>0: return mcp_put(edit dst:, at: n, text: msg)
+	if tag==3: n=mcp_put(edit dst:, at: 0, text: b"expected ")
+	if tag==9 or tag==10: n=mcp_put(edit dst:, at: 0, text: b"context has ")
+	if tag==12: n=mcp_put(edit dst:, at: 0, text: b"serialized context is ")
+	n=mcp_num(edit dst:, at: n, v: a)
+	if tag==3: n=mcp_put(edit dst:, at: n, text: b" parameter names, found ")
+	if tag==9: n=mcp_put(edit dst:, at: n, text: b" query_params (limit ")
+	if tag==10: n=mcp_put(edit dst:, at: n, text: b" selection entries (limit ")
+	if tag==12: n=mcp_put(edit dst:, at: n, text: b" bytes (limit ")
+	n=mcp_num(edit dst:, at: n, v: b)
+	if tag!=3: n=mcp_put(edit dst:, at: n, text: b")")
+	return n

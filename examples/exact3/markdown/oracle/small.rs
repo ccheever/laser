@@ -100,7 +100,7 @@ fn document_witness(s: &str, op: u32, r: Range) -> (String, Range) {
         }
         let text = parts.join("\n\n");
         let sel = if op == 5 && r.start != 0 && s.len() > r.start as usize {
-            Range::caret((text.len() as u32 / 2).max(1))
+            Range::caret((u32::try_from(text.len()).unwrap() / 2).max(1))
         } else {
             r
         };
@@ -115,7 +115,7 @@ fn document_witness(s: &str, op: u32, r: Range) -> (String, Range) {
             at = i;
             break;
         }
-        units += c.len_utf16() as u32;
+        units += u32::try_from(c.len_utf16()).unwrap();
     }
     let lo = s[..at].rfind('\n').map_or(0, |x| x + 1);
     let hi = s[at..].find('\n').map_or(s.len(), |x| x + at);
@@ -144,11 +144,11 @@ fn document_witness(s: &str, op: u32, r: Range) -> (String, Range) {
     } else {
         ""
     };
-    let a = (prefix.len() + s[start..at].encode_utf16().count()) as u32;
+    let a = u32::try_from(prefix.len() + s[start..at].encode_utf16().count()).unwrap();
     let b = a + r
         .end
         .saturating_sub(r.start)
-        .min(s[at..end].encode_utf16().count() as u32);
+        .min(u32::try_from(s[at..end].encode_utf16().count()).unwrap());
     (
         format!("{prefix}{}{suffix}", &s[start..end]),
         Range::new(a, b),

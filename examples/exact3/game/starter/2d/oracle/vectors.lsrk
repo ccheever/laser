@@ -684,3 +684,13 @@ pub fn test_st_config() -> bool:
 	if st_register()!=60 or st_list(0)!=1 or st_list(1)!=2 or st_list(2)!=3 or st_list(3)!=0: return false
 	if st_window(0)!=640 or st_window(1)!=360 or st_drive()!=1 or st_producers()!=4294967295: return false
 	return st_binding(0)==257 and st_binding(1)==258 and st_binding(2)==515 and st_binding(3)==516 and st_binding(4)==0
+
+pub fn test_st_short() -> bool:
+	var short: FixedArray[u32, 2]=fixed_new()
+	short[0]=88
+	if st_tick(at: 0, target: 0, stride: 4, lh: false, lp: false, rh: true, rp: false, edit dst: short.as_mut_slice())!=8: return false
+	if st_view(w: 1, h: 1, slot: 0, edit row: short.as_mut_slice()): return false
+	return short[0]==88
+
+pub fn test_st_zero_pixels() -> bool:
+	return st_camera(w: 0, h: 0)==7.0 and st_camera(w: 0, h: 2)==14.0

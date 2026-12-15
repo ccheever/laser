@@ -48,3 +48,45 @@ fn fh_probe_class(data: Slice[u8], cut, kind: u32) -> bool:
 	let leaf=data.take(cut)
 	let parent=data.tail(cut)
 	return fh_name_class(leaf:, parent:)==kind
+
+@export_abi
+pub fn test_fh_fault_order() -> bool:
+	var f=FhFault(calls: 0, files: 1, at: 2, kind: 3, injected: 0, torn: 10)
+	if fh_fault_step(edit state: f, call: 9, file: 2, at: 0, length: 0)!=0: return false
+	if f.calls!=1 or f.injected!=0: return false
+	if fh_fault_step(edit state: f, call: 7, file: 2, at: 0, length: 513)!=3: return false
+	if f.calls!=2 or f.torn!=10 or f.injected!=1: return false
+	if fh_fault_step(edit state: f, call: 10, file: 2, at: 0, length: 0)!=6 or f.calls!=2: return false
+	f.calls=4294967295
+	return fh_fault_step(edit state: f, call: 0, file: 2, at: 0, length: 0)==6 and f.calls==4294967295
+
+@export_abi
+pub fn test_fh_empty_leaf() -> bool:
+	facets no_gc, fuel
+	return fh_name_class(leaf: b"", parent: b"root")==0
+
+fn fh_probe_stage(data: Slice[u8], cut: u32) -> bool:
+	facets no_gc, fuel
+	let input=data.take(cut)
+	let expected=data.tail(cut)
+	var output: FixedArray[u8, 64]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	small[0]=246
+	if expected.len>1:
+		if fh_stage_path(path: input, edit dst: small.as_mut_slice())!=as_u64(expected.len): return false
+		if small[0]!=246: return false
+	if fh_stage_path(path: input, edit dst: output.as_mut_slice())!=as_u64(expected.len): return false
+	let actual=output.as_slice()
+	return actual.eq_at(0, expected)
+
+@export_abi
+pub fn test_fh_stage_capacity() -> bool:
+	facets no_gc, fuel
+	var exact: FixedArray[u8, 7]=fixed_new()
+	if fh_stage_path(path: b"m.a", edit dst: exact.as_mut_slice())!=7: return false
+	let answer=exact.as_slice()
+	if not answer.eq_at(0,b"m.stage"): return false
+	var parent: FixedArray[u8, 12]=fixed_new()
+	parent[2]=241
+	if fh_stage_path(path: b"..", edit dst: parent.as_mut_slice())!=2: return false
+	return parent[0]==46 and parent[1]==46 and parent[2]==241

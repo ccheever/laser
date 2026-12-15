@@ -28,3 +28,23 @@ The lead claimed tags at d0770942e. Continue using the foundation style
 lookup for plain style rows. The new group supplies tag, attribute,
 valued attribute, spelling, and role functions. It does not own the
 shorthand, image or class passes.
+
+## locales
+
+Accepted at ff3c572c6. Keep your 909 physical lines. The aggregate counts
+915 with the trailing empty segment per file. The combined library supplies
+base and types once and places your code after foundation and tags.
+
+## term
+
+Accepted at ff3c572c6. The aggregate supplies the shared declarations
+once. Keep the order in oracle/join.py available as sources.txt so both
+builds consume the same list. No frozen layout change is needed.
+
+## vocabulary and values
+
+Ready against the first tags slice. See tags/README.md for ordinal,
+expression and descriptor layouts. Names use UTF-8. Consume the five
+production sources in tags/sources.txt after foundation. No private copy
+of tables or types is needed. All tag and attribute lookup results, the
+head vocabulary, target rows and spelling functions are available now.

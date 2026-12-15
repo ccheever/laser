@@ -67,7 +67,7 @@ fn plan_schema_tables(s: Slice[u8], ends: Slice[u32], tables: u32) -> bool:
 		let fields=plan_schema_get(s:, ends:, obj: p, key: b"fields")
 		if not plan_schema_fields(s:, ends:, fields:, header: false): return false
 		let n=plan_schema_count(s:, ends:, arr: fields)
-		if n==0 or n>64: return false
+		if n==0: return false
 		if plan_schema_is(s:, p: name, text: b"bindings"): bindings=true
 		if plan_schema_is(s:, p: name, text: b"nodes"): nodes=true
 		if not plan_schema_bool(s:, ends:, obj: p, key: b"format_extension"): return false

@@ -42,6 +42,7 @@ fn declared(
         VoiceKey::Instance(i) => (1, i),
     };
     let pose = at
+        .filter(|_| k::ga_query_place(tag, true).unwrap())
         .and_then(|e| {
             read.get::<WorldPose>(e)
                 .map(|p| read.admit_world_pose(e, &p))
@@ -61,16 +62,17 @@ fn declared(
     .unwrap();
     rows::command(&row)
 }
-fn scan(s: &mut [u64; 12], looks: &Looks) -> Option<Entity> {
-    s[5] = 0;
+fn scan(s: &mut [u64; 12], looks: &Looks) {
     for c in looks.changes(0) {
         let e = match c.owner() {
             Owner::Entity(e) => Some(*e),
             _ => None,
         };
-        match k::ga_listener(
+        match k::ga_scan_row(
             s,
-            c.look() == Listener::ID && looks.row::<Listener>(c.owner()).is_some(),
+            c.look(),
+            Listener::ID,
+            looks.row::<Listener>(c.owner()).is_some(),
             e.is_none(),
             e.map_or(0, rows::pack),
         )
@@ -89,127 +91,134 @@ fn scan(s: &mut [u64; 12], looks: &Looks) -> Option<Entity> {
             _ => (),
         }
     }
-    (s[5] != 0).then(|| rows::entity(s[6]))
 }
-fn changed(
+fn pull(
     looks: &Looks,
-    since: u64,
+    since: Option<u64>,
     read: &Read,
+    revision: Option<Revision>,
+    placed: &[Entity],
     seed: Option<Fault>,
-    inspected: &mut u64,
-) -> Vec<AudioCommand> {
+) -> (Vec<AudioCommand>, [u64; 2]) {
     let mut s = [0; 12];
     let mut out = Vec::new();
     let init = k::ga_changes(
         &mut s,
         read.tick().0,
         seed.map_or(0, |x| x as u64 + 1),
-        looks.starts_over(since),
+        since.is_some_and(|n| looks.starts_over(n)),
     )
     .unwrap();
+    let none = VoiceKey::Instance(0);
     if init != 0 {
-        out.push(declared(
-            init,
-            s[0],
-            VoiceKey::Instance(0),
-            None,
-            None,
-            read,
-        ));
+        out.push(declared(init, s[0], none, None, None, read));
     }
-    for c in looks.changes(since) {
-        let owner = c.owner();
-        let v = if c.look() == Voice::ID {
-            looks.row::<Voice>(owner).map(|x| x.0)
-        } else {
-            None
-        };
-        let tag = k::ga_look(
-            &mut s,
-            c.look(),
-            Voice::ID,
-            Listener::ID,
-            c.change() as _,
-            v.is_some(),
-        )
-        .unwrap();
-        if tag != 0 {
-            let at = match owner {
-                Owner::Entity(e) if tag != 3 => Some(*e),
-                _ => None,
-            };
-            out.push(declared(tag, s[0], VoiceKey::of(owner), v, at, read));
+    let mut done = 0;
+    loop {
+        done = k::ga_query_next(&mut s, done, since.is_some(), revision.is_some()).unwrap();
+        match done {
+            0 => return (out, [s[9], s[4]]),
+            1 => {
+                for c in looks.changes(since.unwrap()) {
+                    let owner = c.owner();
+                    let v = looks.row::<Voice>(owner).map(|x| x.0);
+                    let tag = k::ga_look(
+                        &mut s,
+                        c.look(),
+                        Voice::ID,
+                        Listener::ID,
+                        c.change() as _,
+                        v.is_some(),
+                    )
+                    .unwrap();
+                    if tag != 0 {
+                        out.push(look_command(tag, s[0], owner, v, read))
+                    }
+                }
+            }
+            2 => {
+                scan(&mut s, looks);
+                let mut request = [0; 3];
+                let tag = k::ga_query_listener(&s, &mut request).unwrap();
+                let at = (request[1] != 0).then(|| rows::entity(request[2]));
+                out.insert(request[0] as _, declared(tag, s[0], none, None, at, read));
+            }
+            3 => {
+                for (owner, v) in looks.instances::<Voice>() {
+                    let tag =
+                        k::ga_look(&mut s, Voice::ID, Voice::ID, Listener::ID, 1, true).unwrap();
+                    out.push(look_command(tag, s[0], owner, Some(v), read));
+                }
+            }
+            4 => {
+                for (e, present) in read.poses_marked(revision.unwrap()) {
+                    let v = e.and_then(|e| looks.get::<Voice>(e));
+                    let listener = e.is_some_and(|e| looks.get::<Listener>(e).is_some());
+                    let mut tags = k::ga_mark(
+                        &mut s,
+                        0,
+                        e.map_or(0, rows::pack),
+                        e.is_some(),
+                        present,
+                        v.is_some(),
+                        listener,
+                    )
+                    .unwrap();
+                    if tags == 7 {
+                        scan(&mut s, looks);
+                        tags = k::ga_mark(&mut s, 3, 0, false, false, false, false).unwrap();
+                    }
+                    while tags != 0 {
+                        out.push(declared(
+                            tags & 255,
+                            s[0],
+                            VoiceKey::Entity(e.unwrap()),
+                            v,
+                            e,
+                            read,
+                        ));
+                        tags >>= 8;
+                    }
+                }
+            }
+            5 => {
+                for &e in placed {
+                    let v = looks.get::<Voice>(e);
+                    let tag = k::ga_mark(
+                        &mut s,
+                        1,
+                        rows::pack(e),
+                        true,
+                        read.has::<WorldPose>(e),
+                        v.is_some(),
+                        false,
+                    )
+                    .unwrap();
+                    if tag != 0 {
+                        out.push(declared(tag, s[0], VoiceKey::Entity(e), v, None, read))
+                    }
+                }
+            }
+            6 => {
+                let tag = k::ga_mark(&mut s, 2, 0, false, false, false, false).unwrap();
+                if tag != 0 {
+                    out.push(declared(tag, s[0], none, None, None, read))
+                }
+            }
+            _ => unreachable!(),
         }
     }
-    if s[2] != 0 {
-        let e = scan(&mut s, looks);
-        out.insert(
-            s[3] as _,
-            declared(6, s[0], VoiceKey::Instance(0), None, e, read),
-        );
-    }
-    if s[1] == 2 {
-        for (owner, v) in looks.instances::<Voice>() {
-            let tag = k::ga_look(&mut s, Voice::ID, Voice::ID, Listener::ID, 1, true).unwrap();
-            let at = match owner {
-                Owner::Entity(e) => Some(*e),
-                _ => None,
-            };
-            out.push(declared(tag, s[0], VoiceKey::of(owner), Some(v), at, read));
-        }
-    }
-    *inspected = s[4];
-    out
 }
-fn poses(
-    looks: &Looks,
-    since: Revision,
+fn look_command(
+    tag: u32,
+    tick: u64,
+    owner: &Owner,
+    v: Option<&Voice>,
     read: &Read,
-    placed: &[Entity],
-    (seed, inspected): (Option<Fault>, &mut u64),
-) -> Vec<AudioCommand> {
-    let mut s = [0; 12];
-    let mut out = Vec::new();
-    k::ga_changes(
-        &mut s,
-        read.tick().0,
-        seed.map_or(0, |x| x as u64 + 1),
-        false,
-    )
-    .unwrap();
-    for (e, present) in read.poses_marked(since) {
-        let v = e.and_then(|e| looks.get::<Voice>(e));
-        let listener = e.is_some_and(|e| looks.get::<Listener>(e).is_some());
-        let flags = k::ga_pose(&mut s, 0, e.is_some(), present, v.is_some(), listener).unwrap();
-        if flags & 4 != 0 {
-            scan(&mut s, looks);
-        }
-        if flags & 1 != 0 {
-            out.push(declared(2, s[0], VoiceKey::Entity(e.unwrap()), v, e, read));
-        }
-        if flags & 2 != 0 {
-            out.push(declared(6, s[0], VoiceKey::Instance(0), None, e, read));
-        }
-    }
-    for &e in placed {
-        let v = looks.get::<Voice>(e);
-        if k::ga_pose(
-            &mut s,
-            1,
-            true,
-            read.has::<WorldPose>(e),
-            v.is_some(),
-            false,
-        )
-        .unwrap()
-            != 0
-        {
-            out.push(declared(2, s[0], VoiceKey::Entity(e), v, None, read));
-        }
-    }
-    if k::ga_pose(&mut s, 2, false, false, false, false).unwrap() != 0 {
-        out.push(declared(6, s[0], VoiceKey::Instance(0), None, None, read));
-    }
-    *inspected = s[4];
-    out
+) -> AudioCommand {
+    let at = match owner {
+        Owner::Entity(e) => Some(*e),
+        _ => None,
+    };
+    declared(tag, tick, VoiceKey::of(owner), v, at, read)
 }

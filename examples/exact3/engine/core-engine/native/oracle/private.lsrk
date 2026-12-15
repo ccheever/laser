@@ -1,0 +1,32 @@
+// Capacity refusal must leave the published scene alone. These calls use
+// distinct result loans with poison in every non-published header.
+@export_abi
+fn test_ce_native_retry() -> bool:
+	var r: FixedArray[u32,64]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,64]=fixed_new()
+	r[32]=7
+	r[35]=7
+	r[36]=1
+	r[39]=2
+	dst[0]=100
+	let shortfall=ce_native_dialog_publish(r:r.as_slice(),e:edges.as_slice().take(0),pool:b"",mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(63))
+	if shortfall!=1 or dst[0]!=100: return false
+	let ok=ce_native_dialog_publish(r:r.as_slice(),e:edges.as_slice().take(0),pool:b"",mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return ok==0 and dst[38]==2 and dst[0]==0
+
+@export_abi
+fn test_ce_native_descriptors() -> bool:
+	var r: FixedArray[u32,64]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	if ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	edges[0]=32
+	r[33]=33
+	if ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	r[33]=0
+	r[38]=2
+	if ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	r[38]=1
+	if not ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	return not ce_native_valid(pool:b"xx\x01\x00\x00\x00\xff",h:2) and not ce_native_valid(pool:b"xx",h:2) and not ce_native_valid(pool:b"xx\x02\x00\x00\x00a",h:2)

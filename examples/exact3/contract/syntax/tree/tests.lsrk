@@ -1,0 +1,18 @@
+pub fn test_cs_tree_failed_attribute() -> bool:
+  var dst: FixedArray[u8, 3]=fixed_new()
+  dst[0]=42
+  if cs_part_attr(part: b"aa", property: b"b", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_state_attr(state: b"abc", property: b"", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_part_attr(part: b"\xff", property: b"a", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_state_attr(state: b"a", property: b"\xff", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_state_of(b":hover \xff")!=CS_NONE or dst[0]!=42: return false
+  return cs_part_attr(part: b"a", property: b"b", edit dst: dst.as_mut_slice())==3 and dst[0]==97 and dst[1]==32 and dst[2]==98
+
+fn cs_tree_test_attr(mode: u32, a, b, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8, 512]=fixed_new()
+  var n: u32=0
+  if mode==0:
+    n=cs_part_attr(part: a, property: b, edit dst: dst.as_mut_slice())
+  else:
+    n=cs_state_attr(state: a, property: b, edit dst: dst.as_mut_slice())
+  return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)

@@ -71,8 +71,13 @@ impl Provider {
         }
     }
     fn insert_code(&mut self, key: String, code: Code) {
-        self.state.m[6] = self.code_ttl.as_nanos() as u64;
-        let issued = code.issued.duration_since(self.state.epoch).as_nanos() as u64;
+        self.state.m[6] = self.code_ttl.as_nanos().try_into().unwrap();
+        let issued = code
+            .issued
+            .duration_since(self.state.epoch)
+            .as_nanos()
+            .try_into()
+            .unwrap();
         self.restore(
             1,
             issued,

@@ -1,4 +1,3 @@
-// Local painter blur_samples for outlines containing only lines.
 fn cp_max(a,b: f64) -> f64:
 	if a>b: return a
 	return b
@@ -7,33 +6,25 @@ fn cp_min(a,b: f64) -> f64:
 	if a<b: return a
 	return b
 
+// The canvas graph stores polylines. Feed those points directly to the
+// painter's blur bounds and extent functions without packing curve slots.
 fn cp_blur(h: Slice[u64],path: u32,sigma: f32) -> u64:
 	facets no_gc, fuel
-	if sigma>gp_limit: return cp_BLUR+1
-	let pi: f32=3.141592653589793
-	let d=gp_uint(sigma*gp_float(3)*f32_sqrt(gp_two*pi)/gp_float(4)+gp_half)
-	let r=u32_to_f64(3*(d/2+1))
-	var area: u64=1
+	let d=gp_kernel(sigma)
+	if d==4294967295: return gp_unavailable
+	let reach=3*(d/2+1)
+	let inf=f64_from_bits(0x7ff0000000000000)
+	var box=gp_Box(x: inf,y: inf,r: -inf,b: -inf)
 	let n=as_u32(h[path])
-	for k in 0..<2:
-		var lo=1.0e40
-		var hi=-1.0e40
-		for i in 0..<n:
-			let at=path+1+2*i
-			if h[at]==5: continue
-			let point=cp_point(h[at+1])
-			var v=f32_to_f64(point.x)
-			if k==1: v=f32_to_f64(point.y)
-			lo=cp_min(a: lo,b: v)
-			hi=cp_max(a: hi,b: v)
-		if lo>hi: return 0
-		let cap=u32_to_f64(as_u32(h[k+1]))+r
-		let a=cp_max(a: cp_max(a: cp_floor(lo),b: -r)-r,b: -r)
-		let b=cp_min(a: cp_min(a: -cp_floor(-hi),b: cap)+r,b: cap)
-		let span=as_u64(f64_to_i64_sat(cp_max(a: b-a,b: 0.0)))
-		if span!=0 and area>cp_BLUR/span: area=cp_BLUR+1
-		else: area=area*span
-	return area
+	for i in 0..<n:
+		let at=path+1+2*i
+		if h[at]!=5:
+			let _=gp_grow(edit box:,p: cp_point(h[at+1]),radius: gp_zero)
+	if box.x>box.r: return 0
+	let width=gp_extent(lo: box.x,hi: box.r,size: as_u32(h[1]),reach:)
+	let height=gp_extent(lo: box.y,hi: box.b,size: as_u32(h[2]),reach:)
+	if width>0 and height>gp_unavailable/width: return gp_unavailable
+	return width*height
 
 fn cp_shadow(h: Slice[u64]) -> bool:
 	return cp_f(h:,i: 60)!=gp_zero and (cp_d(h:,i: 61)!=0.0 or cp_d(h:,i: 62)!=0.0 or cp_d(h:,i: 63)!=0.0)

@@ -28,7 +28,7 @@ fn gc_pose_roots(data: Slice[u8]) -> u32:
 		let k=d.read_u32_le(0)
 		let row=GcWorldPose(pose: gc_pose_decode(d.tail(8)))
 		let got=gc_world_admit_world_pose(row:, pages: k!=0, own: k==2, copy_raw: k==3, debug: true, count: 7)
-		if gc_world_pose_admissions(got.count)!=7+as_u64(d.read_u32_le(4)): return i+1
+		if got.overflow or gc_world_pose_admissions(got.count)!=7+as_u64(d.read_u32_le(4)): return i+1
 		if not gc_pose_words_equal(a: got.pose, b: gc_pose_decode(d.tail(48))): return i+2
 		i+=88
 	return 0
@@ -59,13 +59,18 @@ fn gc_pose_packet(d: Slice[u8]) -> u32:
 	if op==0:
 		let child=gc_pose_child(src: src.take(26), local: src.tail(26), has_matrix: has, present:, root:, faults:, edit dst: buf.as_mut_slice())
 		let charges=gc_pose_compositions(count: 13, present:, faults:)
-		answer=gc_pose_flag(child)+2*as_u32(charges-13)
+		if charges.overflow: return 30
+		answer=gc_pose_flag(child)+2*as_u32(charges.count-13)
 	if op==1:
 		let request=gc_pose_stored_request(entity: (flags&8)!=0, parented: root)
 		answer=gc_pose_flag(gc_pose_stored(request:, src: src.take(26), present:, has_matrix: has, faults:, edit dst: buf.as_mut_slice()))
 	if op==2:
 		let _=gc_pose_affine(src: src.take(26), has_matrix: has, edit dst: buf.as_mut_slice().take_mut(16))
 	if op==3:
+		var canonical: FixedArray[f32, 16]=fixed_new()
+		if not gc_pose_columns(src: src.take(16), edit dst: canonical.as_mut_slice()): return 28
+		for i in 0..<16:
+			if f32_to_bits(canonical[i])!=f32_to_bits(src[i]): return 29
 		let _=gc_pose_mul(a: src.take(16), b: src.tail(16).take(16), edit dst: buf.as_mut_slice().take_mut(16))
 	if op==4:
 		let _=gc_pose_inverse(src: src.take(16), faults:, edit dst: buf.as_mut_slice().take_mut(16))
@@ -77,7 +82,9 @@ fn gc_pose_packet(d: Slice[u8]) -> u32:
 	if op==9: answer=gc_pose_flag(gc_pose_affine_shears(m: gc_pose_affine_read(src), faults:))
 	if op==10:
 		let own=present and gc_pose_needs_slot(pages: has, copy_raw: root, debug: true)
-		answer=as_u32(gc_pose_admit(src: src.take(10), pages: has, own:, copy_raw: root, debug: true, count: 0, edit dst: buf.as_mut_slice().take_mut(10)))
+		let admitted=gc_pose_admit(src: src.take(10), pages: has, own:, copy_raw: root, debug: true, count: 0, edit dst: buf.as_mut_slice().take_mut(10))
+		if admitted.overflow: return 31
+		answer=as_u32(admitted.count)
 	if answer!=d.read_u32_le(12): return 1
 	return gc_pose_compare(want: d.tail(160), dst: buf.as_slice())
 
@@ -91,8 +98,46 @@ pub fn gc_pose_packets(data: Slice[u8]) -> u32:
 		i+=264
 	return 0
 
+// Only a charged call can overflow. Failure must not publish the result.
+fn gc_pose_limits() -> bool:
+	facets fuel
+	let max: u64=0xffffffffffffffff
+	let pass=gc_pose_compositions(count: max, present: false, faults: 134217728)
+	if pass.overflow or pass.count!=max: return false
+	let charged=gc_pose_compositions(count: max, present: true, faults: 134217728)
+	if not charged.overflow or charged.count!=max: return false
+	let missing=gc_pose_compositions(count: max, present: false, faults: 0)
+	if not missing.overflow or missing.count!=max: return false
+	let last=gc_pose_compositions(count: max-1, present: true, faults: 0)
+	if last.overflow or last.count!=max: return false
+	var src: FixedArray[f32, 10]=fixed_new()
+	var dst: FixedArray[f32, 10]=fixed_new()
+	let _=gc_pose_default(edit dst: src.as_mut_slice())
+	let full=gc_pose_admit(src: src.as_slice(), pages: true, own: false, copy_raw: false, debug: true, count: max, edit dst: dst.as_mut_slice())
+	if not full.overflow or full.count!=max: return false
+	for i in 0..<10:
+		if f32_to_bits(dst[i])!=0: return false
+	let limit=gc_pose_admit(src: src.as_slice(), pages: false, own: false, copy_raw: false, debug: true, count: max-1, edit dst: dst.as_mut_slice())
+	if limit.overflow or limit.count!=max: return false
+	let row=GcWorldPose(pose: gc_pose_unpack(src.as_slice()))
+	let own=gc_world_admit_world_pose(row:, pages: true, own: true, copy_raw: false, debug: true, count: max)
+	let raw=gc_world_admit_world_pose(row:, pages: false, own: false, copy_raw: true, debug: true, count: max)
+	let release=gc_world_admit_world_pose(row:, pages: false, own: false, copy_raw: false, debug: false, count: max)
+	if own.overflow or raw.overflow or release.overflow: return false
+	if own.count!=max or raw.count!=max or release.count!=max: return false
+	if gc_pose_stored_refusal(request: 2, available: false, alive: true)!=1: return false
+	if gc_pose_stored_refusal(request: 2, available: false, alive: false)!=2: return false
+	if gc_pose_stored_refusal(request: 2, available: true, alive: true)!=0: return false
+	if gc_pose_stored_refusal(request: 1, available: false, alive: true)!=0: return false
+	if gc_pose_stored_refusal(request: 0, available: false, alive: false)!=0: return false
+	return gc_data_skip_pose(4294967295)==40
+
 // Exercise the private read protocol, invalid binding directions and release mode.
 fn gc_pose_protocol() -> bool:
+	facets fuel
+	if gd_variant_fingerprint(name: b"exact-game-core", variant: b"exact_game_core::pose")!=gc_pose_list_id(): return false
+	if gd_variant_fingerprint(name: b"\xff", variant: b"pose")!=0: return false
+	if gd_variant_fingerprint(name: b"core", variant: b"\xc0\x80")!=0: return false
 	if gc_read_admit_world_pose()!=2 or gc_read_admit_pose_slot()!=1: return false
 	if not gc_pose_bind_fallback(source: 0, destination: 2): return false
 	if gc_pose_bind_fallback(source: 2, destination: 0): return false
@@ -121,6 +166,7 @@ fn gc_pose_check_schema(d: Slice[u8], world: bool) -> bool:
 @export_abi
 pub fn gc_pose_data_vectors(data: Slice[u8]) -> u32:
 	facets fuel
+	if not gc_pose_limits(): return 20
 	if not gc_pose_protocol(): return 15
 	if gc_pose_list_id()!=data.read_u64_le(17468): return 16
 	for j in 0..<5:

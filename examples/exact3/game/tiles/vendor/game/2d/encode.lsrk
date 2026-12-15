@@ -1,0 +1,46 @@
+// Send raw words across the ABI. Binary32 conversions canonicalize NaNs.
+@export_abi
+pub fn g2_payload_size() -> u32:
+	return 48
+
+@export_abi
+pub fn g2_quad(vertex, axis: u32) -> u32:
+	let bit=vertex*2+axis
+	if ((as_u32(0xb34)>>bit)&1)!=0: return 0x3f000000
+	return 0xbf000000
+
+fn g2_float(v: u32) -> f32:
+	return f64_to_f32(u32_to_f64(v))
+
+@export_abi
+pub fn g2_uv(x, y, w, h, aw, ah, flip: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+	let u=flip&1
+	let v=(flip>>1)&1
+	let width=g2_float(aw)
+	let height=g2_float(ah)
+	dst[u*2]=f32_to_bits(g2_float(x)/width)
+	dst[2-u*2]=f32_to_bits(g2_float(x+w)/width)
+	dst[1+v*2]=f32_to_bits(g2_float(y)/height)
+	dst[3-v*2]=f32_to_bits(g2_float(y+h)/height)
+	return true
+
+@export_abi
+pub fn g2_encode_payload(words: Slice[u32], edit dst: Slice[u8]) -> bool:
+	if words.len!=12 or dst.len!=48: return false
+	for i in 0..<12:
+		let v=words[i]
+		dst[i*4]=as_u8(v)
+		dst[i*4+1]=as_u8(v>>8)
+		dst[i*4+2]=as_u8(v>>16)
+		dst[i*4+3]=as_u8(v>>24)
+	return true
+
+@export_abi
+pub fn g2_word(kind, blend, by_y, glyph, layer: u32) -> u32:
+	return (kind&15)|(blend<<4)|(by_y<<6)|(glyph<<8)|(layer<<16)
+
+@export_abi
+pub fn g2_alpha(blend, alpha: u32) -> u32:
+	if blend==0 and alpha!=255: return 204
+	return 0

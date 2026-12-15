@@ -18,9 +18,15 @@ def harvest(work, workspace, run):
     published.unlink(missing_ok=True)
     os.environ["FH_PUBLISH_TRACE"]=str(published)
     paths.append(published)
+    with (package/"src/native/names.rs").open("a") as out:
+        out.write("\n"+Path("core/oracle/writes.rs").read_text())
+    writes=root/"writes.txt"
+    writes.unlink(missing_ok=True)
+    os.environ["FH_WRITE_TRACE"]=str(writes)
+    paths.append(writes)
     output=run("rung2","cargo","test","--offline","--locked","--release",
                "-p","exact-store-file-host","--features","observe","--lib","fh_core_","--","--test-threads=1",cwd=root)
-    assert "3 passed; 0 failed; 0 ignored" in output, output
+    assert "4 passed; 0 failed; 0 ignored" in output, output
     return "".join(path.read_text() for path in paths)
 
 
@@ -42,4 +48,6 @@ def adapt(package):
     src=splice(src,"    /// A call begins:","    /// Every sync,")
     src=splice(src,"    /// Syncs the descriptor that wrote","    /// Random bits from the kernel")
     src=splice(src,"    /// Random bits from the kernel", "    /// A file's or a session's")
+    assert src.count("file.write_all_at(b, at)")==1
+    src=src.replace("file.write_all_at(b, at)","fh_positioned(file, at, b)")
     names.write_text(src+"\n"+Path("core/oracle/adapter/names.rs").read_text())

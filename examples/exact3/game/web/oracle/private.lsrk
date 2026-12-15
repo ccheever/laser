@@ -26,6 +26,7 @@ pub fn test_flush() -> bool:
 	return q[1]==1 and q[2]==0 and gw_due(ticks: 256, arriving: false)==255 and gw_due(ticks: 1, arriving: true)==0 and gw_due(ticks: 2, arriving: false)==2
 
 pub fn test_time() -> bool:
+	if gw_ns(1.0000005)!=1000001: return false
 	var pair: FixedArray[u64, 2]=fixed_new()
 	if gw_time(bits: f64_to_bits(-1.0), truncated: false, edit pair: pair.as_mut_slice()): return false
 	if gw_time(bits: 0x7ff0000000000000, truncated: false, edit pair: pair.as_mut_slice()): return false
@@ -166,3 +167,146 @@ pub fn test_walk_edges() -> bool:
 	if gw_walk(sprite: 0, left: true, right: false)!=0 or gw_walk(sprite: 7, left: false, right: true)!=7: return false
 	if gw_walk(sprite: 0x070104, left: true, right: true)!=0x070104: return false
 	return gw_walk(sprite: 0x070104, left: true, right: false)==0x070003
+
+pub fn test_stamp_odd_nan() -> bool:
+	return gw_stamp(0x7ff0000000000001)==0x7ff8000000000000
+
+pub fn test_receipt_guards() -> bool:
+	var b: FixedArray[u8, 1024]=fixed_new()
+	if gw_receipt(edit dst: b.as_mut_slice().take_mut(1023), state: 0, mode: 0, chunk: b"")==0: return false
+	if gw_receipt(edit dst: b.as_mut_slice(), state: 65536, mode: 0, chunk: b"x")!=65536: return false
+	if gw_receipt(edit dst: b.as_mut_slice(), state: 1025, mode: 0, chunk: b"x")!=GW_BAD: return false
+	if gw_receipt(edit dst: b.as_mut_slice(), state: 0, mode: 0, chunk: b"\xff")!=GW_BAD: return false
+	let limit=1024-GW_CUT.len
+	b[limit]=128
+	let n=gw_receipt(edit dst: b.as_mut_slice(), state: limit, mode: 0, chunk: b"1234567890123456789012345678901234567890123456789012345678901234567890")
+	return n==66560
+
+pub fn test_bad_keys() -> bool:
+	var b: FixedArray[u8, 20]=fixed_new()
+	if gw_key(edit dst: b.as_mut_slice(), owner: b"", id: 1, variant: false)!=18: return false
+	if gw_key(edit dst: b.as_mut_slice(), owner: b"\xff", id: 1, variant: false)!=GW_BAD: return false
+	if gw_canvas(3)!=0: return false
+	if gw_collision(old: b"v", name: b"v", was: true, has: true, equal: true)!=0: return false
+	if gw_include(compact: true, maps: 1, scoped: true, record_value: true, name: b"Entry"): return false
+	if not gw_include(compact: false, maps: 0, scoped: true, record_value: true, name: b"Entry"): return false
+	if not gw_include(compact: true, maps: 1, scoped: false, record_value: true, name: b"Entry"): return false
+	if not gw_include(compact: true, maps: 1, scoped: true, record_value: false, name: b"Entry"): return false
+	return gw_include(compact: true, maps: 1, scoped: true, record_value: true, name: b"Else")
+
+pub fn test_index_bounds() -> bool:
+	var e: FixedArray[u32, 4]=fixed_new()
+	var s: FixedArray[u32, 2]=fixed_new()
+	let bad=GW_BAD-1
+	s[0]=1
+	s[1]=1
+	if gw_index(keys: b"", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 2, row: 1)!=bad: return false
+	if gw_index(keys: b"", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 0, row: 4)!=bad: return false
+	if gw_index(keys: b"", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 0, row: 0)!=bad: return false
+	if gw_index(keys: b"", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 0, row: 1)!=GW_BAD: return false
+	if gw_index(keys: b"", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 1, row: 2)!=1: return false
+	s[0]=4
+	if gw_index(keys: b"", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 1, row: 2)!=bad: return false
+	s[0]=1
+	e[1]=2
+	if gw_index(keys: b"a", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 1, row: 3)!=bad: return false
+	if gw_index(keys: b"a", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 0, row: 1)!=bad: return false
+	if gw_index(keys: b"ab", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 0, row: 2)!=bad: return false
+	e[0]=3
+	return gw_index(keys: b"abc", ends: e.as_slice(), edit sorted: s.as_mut_slice(), count: 1, row: 3)==bad
+
+pub fn test_binding_bounds() -> bool:
+	var words: FixedArray[u32, 11]=fixed_new()
+	if gw_binding(src: b"", start: 1, edit spans: words.as_mut_slice())!=GW_BAD: return false
+	if gw_binding(src: b"", start: 0, edit spans: words.as_mut_slice().take_mut(10))!=GW_BAD: return false
+	if gw_binding(src: b"a b c d e f g", start: 0, edit spans: words.as_mut_slice())!=8: return false
+	if words[10]!=13: return false
+	if gw_binding(src: b"a b c d e", start: 0, edit spans: words.as_mut_slice())!=5: return false
+	if words[9]!=9 or words[8]!=8 or gw_control(kind: 4, index: 0, bits: 0): return false
+	if gw_binding(src: b"a b c d e f\xff", start: 0, edit spans: words.as_mut_slice())!=7 or words[10]!=9: return false
+	return gw_binding(src: b"\xff", start: 0, edit spans: words.as_mut_slice())==7
+
+pub fn test_word_bounds() -> bool:
+	var buf: FixedArray[u8, 10]=fixed_new()
+	if GW_BAD!=4294967295: return false
+	if gw_word(edit dst: buf.as_mut_slice(), pos: 0, width: 9, bits: 0)!=GW_BAD: return false
+	if gw_word(edit dst: buf.as_mut_slice(), pos: 11, width: 0, bits: 0)!=GW_BAD: return false
+	if gw_word(edit dst: buf.as_mut_slice(), pos: 10, width: 0, bits: 0)!=10: return false
+	if gw_word(edit dst: buf.as_mut_slice(), pos: 2, width: 8, bits: 1)!=10: return false
+	if gw_num(edit dst: buf.as_mut_slice(), pos: 0, x: 1, hex: true)!=GW_BAD: return false
+	buf[0]=255
+	if gw_turn(edit dst: buf.as_mut_slice().take_mut(8), draw: false, rest: false, phase: 0, ticks: 0)!=GW_BAD: return false
+	if buf[0]!=255: return false
+	if gw_turn(edit dst: buf.as_mut_slice().take_mut(9), draw: true, rest: true, phase: 42, ticks: 8)!=9: return false
+	if buf[0]!=3 or buf[1]!=42 or buf[5]!=8: return false
+	var text: FixedArray[u8, 128]=fixed_new()
+	return gw_state(edit dst: text.as_mut_slice(), tick: 1, hash: 2, cap: 4, game: b"\xff")==GW_BAD
+
+pub fn test_consume() -> bool:
+	var pending: FixedArray[u64, 1]=fixed_new()
+	if gw_consume(edit pending: pending.as_mut_slice().take_mut(0))!=0x7ff8000000000000: return false
+	pending[0]=0x8000000000000000
+	if gw_consume(edit pending: pending.as_mut_slice())!=0x8000000000000000: return false
+	return gw_consume(edit pending: pending.as_mut_slice())==0x7ff8000000000000
+
+pub fn test_bridge_guards() -> bool:
+	var b: FixedArray[u8, 24]=fixed_new()
+	if gw_held(edit map: b.as_mut_slice(), used: 0, name: b"\xff", op: 1, size: 0)!=GW_BAD: return false
+	if gw_held(edit map: b.as_mut_slice().take_mut(8), used: 0, name: b"x", op: 0, size: 5)!=GW_BAD: return false
+	if b[0]!=0: return false
+	b[4]=1
+	if gw_held(edit map: b.as_mut_slice(), used: 8, name: b"y", op: 1, size: 0)!=GW_BAD: return false
+	if gw_refusal(edit dst: b.as_mut_slice().take_mut(9), unit: 5, actual: 1, limit: 1, field: b"x")!=GW_BAD or b[0]!=0: return false
+	if gw_reject(edit dst: b.as_mut_slice(), flags: 3, name: 7, size: 3, previous: 0, held: 0)!=17 or b[1]!=37: return false
+	if gw_row(edit dst: b.as_mut_slice(), used: 3, count: 0, kind: 1, name: b"", data: b"")!=GW_BAD: return false
+	if gw_row(edit dst: b.as_mut_slice(), used: 4, count: 0, kind: 1, name: b"abcdefghijk", data: b"")!=24: return false
+	if gw_row(edit dst: b.as_mut_slice(), used: 4, count: 0, kind: 1, name: b"", data: b"abcdefghijk")!=24: return false
+	return gw_take(old: 0, epoch: 0, pending: false, publications: true, room: false, messages: true)==20
+
+pub fn test_dispatch_limit() -> bool:
+	var q: FixedArray[u64, 3]=fixed_new()
+	if gw_dispatch(edit state: q.as_mut_slice(), k: 1, hz: 60, began: 0, stamp: 0, pending: false, paused: false, ack: 2)!=0: return false
+	q[0]=254
+	if gw_dispatch(edit state: q.as_mut_slice(), k: 255, hz: 60, began: 0, stamp: 0, pending: true, paused: false, ack: 0)!=1: return false
+	return q[2]==0 and q[1]==1
+
+pub fn test_reload_limits() -> bool:
+	var state: FixedArray[u64, 3]=fixed_new()
+	if gw_adopt(src: b"\x00\x00\x00\x00abcdefgh", narrow: true, edit parts: state.as_mut_slice())!=0: return false
+	var b: FixedArray[u8, 40]=fixed_new()
+	if gw_diagnostic(code: 2, edit dst: b.as_mut_slice())!=29 or not b.as_slice().eq_at(0,b"adopt payload header overflow"): return false
+	if gw_quote(edit dst: b.as_mut_slice().take_mut(1), start: 0, text: b"x")!=GW_BAD: return false
+	if gw_quote(edit dst: b.as_mut_slice(), start: 0, text: b" ")!=3 or b[1]!=32: return false
+	if gw_holding(edit dst: b.as_mut_slice(), pos: 0, player: 0, name: b"\xff")!=GW_BAD: return false
+	var a: FixedArray[u32, 6]=fixed_new()
+	if gw_actions(src: b"0\t\n2550\tbad\n1\tx\r", edit triples: a.as_mut_slice())!=6: return false
+	return a[2]==2 and a[5]==16
+
+pub fn test_shape_edges() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	if gw_name(table: 0, name: b"z\xc2\x9f", seen: false)!=3: return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 2, arg: 0, ordinal: 0, caps: true, label: b"")!=5 or not b.as_slice().eq_at(0,b"'U16'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 6, arg: 0, ordinal: 0, caps: true, label: b"")!=5 or not b.as_slice().eq_at(0,b"'I16'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 12, arg: 0, ordinal: 0, caps: true, label: b"")!=5 or not b.as_slice().eq_at(0,b"{seq:"): return false
+	for i in 45..<49:
+		if i!=46:
+			if gw_shape(edit dst: b.as_mut_slice(), op: i, arg: 0, ordinal: 0, caps: true, label: b"")!=2 or not b.as_slice().eq_at(0,b"]}"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 17, arg: 1, ordinal: 0, caps: true, label: b"x")!=3 or not b.as_slice().eq_at(0,b"[x,"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 18, arg: 32, ordinal: 1, caps: true, label: b"x")!=10 or not b.as_slice().eq_at(0,b",[32, x, ["): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 18, arg: 0, ordinal: 0, caps: true, label: b"\xff")!=GW_BAD: return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 11, arg: 5, ordinal: 0, caps: true, label: b"")!=7 or not b.as_slice().eq_at(0,b"{str:5}"): return false
+	return gw_export(edit dst: b.as_mut_slice(), slot: 1, value: b"\xff", number: 0)==GW_BAD
+
+pub fn test_diagnostics() -> bool:
+	var b: FixedArray[u8, 160]=fixed_new()
+	if gw_reason(edit dst: b.as_mut_slice(), code: 2, table: b"t", label: b"x", size: 65507)==GW_BAD or not b.as_slice().eq_at(0,b"t: name is 65507 bytes; fix: shorten it to 65506 UTF-8 bytes"): return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 5, table: b"t", label: b"x", size: 0)==GW_BAD or not b.as_slice().eq_at(0,b"t: duplicate x; fix: declare the name once in this table"): return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 6, table: b"t", label: b"x", size: 0)==GW_BAD or not b.as_slice().eq_at(0,b"t: x; fix: use an enum for nested options because both absent cases decode as null"): return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 7, table: b"t", label: b"x", size: 0)==GW_BAD or not b.as_slice().eq_at(0,b"t: x; fix: rename the variant field `name` because it holds the variant discriminator"): return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 8, table: b"t", label: b"x", size: 0)!=GW_BAD: return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 1, table: b"\xff", label: b"x", size: 0)!=GW_BAD: return false
+	if gw_reason(edit dst: b.as_mut_slice(), code: 1, table: b"t", label: b"\xff", size: 0)!=GW_BAD: return false
+	if gw_clash(edit dst: b.as_mut_slice(), code: 1, held: b"\xff", name: b"n", key: b"k")!=GW_BAD: return false
+	if gw_clash(edit dst: b.as_mut_slice(), code: 1, held: b"h", name: b"\xff", key: b"k")!=GW_BAD: return false
+	if gw_clash(edit dst: b.as_mut_slice(), code: 1, held: b"h", name: b"n", key: b"\xff")!=GW_BAD: return false
+	return gw_clash(edit dst: b.as_mut_slice(), code: 1, held: b"h", name: b"n", key: b"k")!=GW_BAD and b.as_slice().eq_at(0,b"`h` and `n` have one id, k; fix:")

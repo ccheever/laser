@@ -16,3 +16,30 @@ and LASER_CACHE_DIR set. The test overlay uses exact-game-storm.
 Run `./check.sh bench` for six alternating optimized pairs measuring oriented box
 with matching checksums and process peak RSS. Compare medians descriptively.
 See coverage.csv for implementation status. A trap discards unpublished work.
+
+mg_plan requests exact detached tails. mg_emit writes them, advancing
+both counts together. Short backing can retry. mg_finish validates the
+published prefix and returns an error with the first offending ordinal.
+The adapter supplies resizable storage, renders status messages and calls
+the 3D heightfield dependency and user closures. Imported shape loans
+must fit in a u32 count of words, with seven words per vertex.
+
+## Reproduction
+
+Scaffolding has 734 harness lines (check.sh, Python, JS, Rust
+observers, benchmark and K test helpers) and 326 Rust adapter lines.
+The vector transcript, vendor code, generated bindings and data files are
+excluded from both counts. None of the scaffolding counts as ported code.
+
+The joined implementation follows `modules` and uses reachable declarations
+from unchanged vendor sources. Set RUST_TREE to the reference checkout and
+use its pinned rustc. Supply LASER_COMMIT when the compiler has no adjacent
+Git checkout or KPORT pin file. `./check.sh` verifies and builds native and
+Wasm, compares fresh stock and adapter vectors, runs laser test and Node,
+rejects the edits in oracle/mutations.tsv, then tests an isolated Cargo
+overlay. The committed transcript is checked, never overwritten by default.
+
+To repeat the independent scan for each file in `modules`, use
+`kmutate FILE.lsrk --root . --run './check.sh replay'` in that environment.
+Replay builds the K tests and committed transcript for Node without Cargo.
+See oracle/km.tsv for scan results and research.md for follow-up tests.

@@ -1,0 +1,58 @@
+fn la_jobs_release_case(n, units, want, spent: u32, done: bool) -> bool:
+	facets fuel
+	var links: FixedArray[u32, 6]=fixed_new()
+	let owner_id=la_layout_releases_default(1)
+	let live=la_layout_releases_into_job(owner_id: owner_id.handle, edit links: links.as_mut_slice())
+	if not live.owned or not la_live_job_handoff(edit links: links.as_mut_slice(), slot: live.slot): return false
+	var b=la_budget_new(units)
+	var rows=n
+	var fresh=true
+	for poll in 0..<21:
+		let slot=la_layout_releases_step(edit links: links.as_mut_slice(), edit budget: b)
+		if slot<5: return (slot==0)==done and b.remaining==want and b.spent==spent
+		var c=la_job_release_begin(fresh)
+		fresh=false
+		for hop in 0..<400:
+			if c==0 or c==23: break
+			let op=c&255
+			var reply=op==22
+			if op==20 and rows!=0:
+				rows=rows-1
+				reply=true
+			c=la_job_release_next(cursor: c, reply:)
+		if c!=0 and c!=23: return false
+		if c==23:
+			if rows!=0 or not la_layout_releases_finish(edit links: links.as_mut_slice(), slot:): return false
+	return false
+
+pub fn test_la_jobs_release_handoff() -> bool:
+	var q: FixedArray[u32, 7]=fixed_new()
+	let a=la_layout_releases_job(owner_id: 7, edit links: q.as_mut_slice(), owned: false)
+	let b=la_layout_releases_job(owner_id: 7, edit links: q.as_mut_slice(), owned: false)
+	let full=la_layout_releases_job(owner_id: 7, edit links: q.as_mut_slice(), owned: false)
+	if a.slot!=5 or b.slot!=6 or full.slot!=0: return false
+	if not la_live_job_handoff(edit links: q.as_mut_slice(), slot: b.slot): return false
+	if la_live_job_handoff(edit links: q.as_mut_slice(), slot: b.slot): return false
+	if not la_live_job_handoff(edit links: q.as_mut_slice(), slot: a.slot): return false
+	var budget=la_budget_new(3)
+	if la_layout_releases_step(edit links: q.as_mut_slice(), edit budget:)!=6: return false
+	if la_layout_releases_finish(edit links: q.as_mut_slice(), slot: 5): return false
+	if la_layout_releases_step(edit links: q.as_mut_slice(), edit budget:)!=6: return false
+	if not la_layout_releases_finish(edit links: q.as_mut_slice(), slot: 6): return false
+	if la_layout_releases_step(edit links: q.as_mut_slice(), edit budget:)!=5: return false
+	let again=la_layout_releases_job(owner_id: 7, edit links: q.as_mut_slice(), owned: false)
+	return again.slot==6 and budget.remaining==0
+
+pub fn test_la_jobs_release_protocol() -> bool:
+	facets fuel
+	var cursor=la_job_release_begin(true)
+	for i in 1..<11:
+		if i!=cursor: return false
+		cursor=la_job_release_next(cursor:, reply: i==10)
+	if cursor!=0 or la_job_release_begin(false)!=10: return false
+	if la_job_release_next(cursor: 22, reply: false)!=0: return false
+	cursor=la_job_release_next(cursor: 10, reply: false)
+	for j in 11..<22:
+		if cursor!=j or la_job_release_next(cursor:, reply: true)!=267: return false
+		cursor=la_job_release_next(cursor:, reply: false)
+	return cursor==22

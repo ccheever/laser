@@ -33,7 +33,16 @@ impl Profile{
         assert!(pc_profile_contact(&mut self.data,points.try_into().unwrap(),supporting.try_into().unwrap()).unwrap());
     }
     pub fn check_pile(&self,manifolds:u64,points:u64,coordinates:u64){
-        assert!(pc_check_pile(self.profile,&self.data,&self.text,manifolds,points,coordinates).unwrap());
+        match pc_check_pile(self.profile,&self.data,&self.text,manifolds,points,coordinates).unwrap(){
+            0=>(),
+            1=>panic!("solved manifold count"),
+            2=>panic!("solved point count"),
+            code=>{
+                let name=["velocity","refresh","relax"][((code-3)%3) as usize];
+                let sub=(code-3)/3;
+                panic!("{name} pass {sub} must account for every coordinate");
+            }
+        }
     }
     pub fn print(&self,names:&[&str],tick_ns:u128){
         let t=pc_accounted(self.profile,&self.data).unwrap();

@@ -133,6 +133,6 @@ pub fn gw_waiting(pending, paused: bool) -> bool:
 pub fn gw_stage(tags: Slice[u8]) -> bool:
 	facets fuel
 	for i in 0..<tags.len:
-		let tag=tags[i]
-		if tag<=8 or tag==26 or tag==31 or tag==39 or tag==40: return true
+		let tag=as_u32(tags[i])
+		if tag<=gd_Command_CreateRenderPipeline or tag==gd_Command_CreateMipTexture or tag==gd_Command_CreateComputePipeline or tag==gd_Command_CreateTextureViewMip or tag==gd_Command_CreateAnisotropicSampler: return true
 	return false

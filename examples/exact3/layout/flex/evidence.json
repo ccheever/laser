@@ -1,18 +1,31 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "ok": true,
+  "combined": {
+    "command": "./check.sh",
+    "report": "vendor/link.json",
+    "sha256": "a4b010e3e61876d9ac15fa6c782a5a3b38fa52875c2762423c5b025768b9e53b",
+    "checks": {},
+    "targets": {
+      "native64": 2149,
+      "wasm32": 2119
+    },
+    "schema": 1,
+    "projections": 2
+  },
   "rust_files_sha256": "459c90d8762e9f103c95c6ef7127e6b114541ccea5d8f5337a054215bbcf677c",
   "source": {
     "paths": [
+      "vendor/base/libm/integral.lsrk",
       "shared.lsrk",
       "core/alignment.lsrk",
       "core/distribution.lsrk"
     ],
-    "sha256": "e132b63dd351b3bb3ee6ac1b807cba936f757d27dbdeee7fe8d4326f900c3a46"
+    "sha256": "8d47ab9434e522d63594fef95433412aeaa311a8322d6634693a861c4c5d2987"
   },
   "rung1": {
     "commands": [
@@ -22,33 +35,33 @@
     ],
     "targets": {
       "native64": {
-        "approved": 43,
+        "approved": 56,
         "residual": 9,
-        "total": 52
+        "total": 65
       },
       "wasm32": {
-        "approved": 43,
+        "approved": 56,
         "residual": 9,
-        "total": 52
+        "total": 65
       },
       "native_imports": {
-        "approved": 28,
-        "total": 30,
-        "residual": 2
+        "approved": 40,
+        "total": 43,
+        "residual": 3
       }
     },
     "geometry_library": {
-      "sha256": "f18a5014f6897e06a018ed182f1fe9aceec2492174a5d8a2b71a3594e85a44f1",
+      "sha256": "1d551fbb838f697d5d5f0bf9ef01f237d180b4d649d61d892c9597ac1453bf32",
       "targets": {
         "native64": {
-          "approved": 435,
-          "total": 585,
-          "residual": 150
+          "approved": 686,
+          "total": 916,
+          "residual": 230
         },
         "wasm32": {
-          "approved": 435,
-          "total": 585,
-          "residual": 150
+          "approved": 686,
+          "total": 916,
+          "residual": 230
         }
       }
     }
@@ -154,7 +167,8 @@
     "sha256": {
       "axes": "0c15b6fc643e0828c4c642814d1fcccdc0338657d5cea625a0b7438d9e792db2",
       "weights": "a6e2f85a1b8cb7488f01118b83be906d72eabd05cdf7fbba01de6f14ad55146d",
-      "lines": "7a9eda37b26f2855ba4b4bd147a9ecead9616a40fe120f15d2706f90f257e44a"
+      "lines": "7a9eda37b26f2855ba4b4bd147a9ecead9616a40fe120f15d2706f90f257e44a",
+      "integral": "645d6522ec2d3b4e903db9461a472c1925ba287d4c71439863b9fb26ae87542e"
     },
     "batch": {
       "lines": 2607,
@@ -190,7 +204,7 @@
           "if n>limit: return n"
         ],
         [
-          "f64_round(i64_to_f64(remaining)*ratio)",
+          "f64_from_bits(base_round(f64_to_bits(i64_to_f64(remaining)*ratio)))",
           "i64_to_f64(remaining)*ratio"
         ],
         [
@@ -367,6 +381,32 @@
         ]
       ]
     },
+    "libm": {
+      "command": "cargo build --release --offline --locked -p libm@0.2.16 --message-format=json",
+      "input_count": 46492,
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "platform_ulp": {
+        "round": {
+          "0": 46492
+        },
+        "trunc": {
+          "0": 46492
+        }
+      },
+      "original_answers_identical": true,
+      "reference": "oracle/answers.rs with --cfg exact_core_no_std and --extern libm",
+      "tests": 182,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": true,
+      "commands": [
+        "laser test integral.lsrk --target=native64 --json",
+        "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs integral=N"
+      ]
+    },
     "geometry": {
       "observation": {
         "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
@@ -376,13 +416,13 @@
       },
       "supplemental": 1,
       "observations_by_operation": {
-        "0": 10058,
-        "1": 7587,
+        "0": 10063,
+        "1": 7593,
         "2": 387,
         "3": 1976,
-        "4": 6902,
-        "5": 1903,
-        "6": 14841,
+        "4": 6906,
+        "5": 1906,
+        "6": 14843,
         "7": 6781,
         "8": 4864,
         "9": 15,
@@ -398,14 +438,14 @@
         "19": 488,
         "20": 445
       },
-      "vectors": 66310,
-      "tests": 960,
+      "vectors": 66330,
+      "tests": 961,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "sha256": "ba30d870ff15eb4c9171a426735f01cdaf76f4ea5073795c890058c47a6d548e",
+      "sha256": "db7fea19936f9545afd4513b5db05c703d2e1c0445bf0e10f81789d75367aeea",
       "refused": [
         [
           "if raw>2147483647: return 2147483647",
@@ -492,6 +532,22 @@
           "need=8"
         ],
         [
+          "live<=n/2",
+          "live<=n"
+        ],
+        [
+          "dst.len<=rows.len",
+          "dst.len<rows.len"
+        ],
+        [
+          "dst[i]=rows[s.head+i]",
+          "dst[i]=rows[i]"
+        ],
+        [
+          "or s.length>rows.len-s.head: return false",
+          "or s.length>=rows.len-s.head: return false"
+        ],
+        [
           "rows[i]=rows[s.head+i]",
           "rows[i]=rows[i]"
         ],
@@ -500,19 +556,19 @@
           "or dst.len>0"
         ],
         [
-          "tag==LA_LENGTH_VALUE_PERCENT:",
-          "tag==99:"
+          "if value.tag==LA_LENGTH_VALUE_PERCENT:",
+          "if value.tag==99:"
         ],
         [
-          "if not has and not edge: return none",
-          "if not has and edge: return none"
+          "and not basis.present:\n\t\toffer=",
+          "and basis.present:\n\t\toffer="
         ],
         [
-          "if word>=calc.len/7: return nan",
-          "if word>=calc.len/7: return none"
+          "word>=rows.len/7: return invalid",
+          "word>=rows.len/7: return none"
         ],
         [
-          "if (word&0x7fffffff)>=0x7f800000: return nan",
+          "if (word&0x7fffffff)>=0x7f800000: return invalid",
           "if (word&0x7fffffff)>=0x7f800000: return none"
         ],
         [
@@ -520,20 +576,20 @@
           "diagnostic: LU_NAN_INPUT"
         ],
         [
-          "if not fx_has(mask: d[12], axis: i)",
-          "if fx_has(mask: d[12], axis: i)"
+          "trimmed: as_u8(d[12])",
+          "trimmed: as_u8(d[12]^15)"
         ],
         [
-          "if not pad.ok: return pad.diagnostic",
-          "if not pad.ok: return 0"
+          "if pad.diagnostic!=0: return pad.diagnostic",
+          "if pad.diagnostic!=0: return 0"
         ],
         [
-          "if reserve: gutter[side]",
-          "if not reserve: gutter[side]"
+          "if d[13]!=0: inset=",
+          "if d[13]==0: inset="
         ],
         [
-          "if d[2]==LA_BOX_SIZING_CONTENT_BOX",
-          "if d[2]!=LA_BOX_SIZING_CONTENT_BOX"
+          "sizing: d[2], length: r.value.raw",
+          "sizing: d[2]^1, length: r.value.raw"
         ],
         [
           "if not r.ok: return r.diagnostic",
@@ -588,12 +644,13 @@
         "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored (geometry taps and one supplemental test)",
         "laser test geometry.lsrk --target=native64 --json",
         "laser build probe.lsrk --target=wasm32 --release --lean --wasm-export laser_fx_replay_geometry --wasm-ld-arg --export=__heap_base -o probe.wasm",
-        "node oracle/wasm.mjs geometry=66310 (original and each mutation)"
+        "node oracle/wasm.mjs geometry=66330 (original and each mutation)"
       ]
     }
   },
   "rung3": {
     "scope": [
+      "vendor/base/libm/integral.lsrk",
       "shared.lsrk",
       "core/alignment.lsrk",
       "core/distribution.lsrk",

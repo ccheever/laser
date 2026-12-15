@@ -40,6 +40,7 @@ fn prop(kind: PropertyKind, form: PropertyForm) -> PropertyDecl {
 pub fn cases() {
     for (initial, expr) in [
         ("0", "n + 1"),
+        ("0", "identity(x)"),
         ("0", "n"),
         ("0", "-1"),
         ("0", "-0"),
@@ -58,6 +59,7 @@ pub fn cases() {
         ("0", "n - 1"),
     ] {
         let src=format!("component App\n  state n = {initial}\n  derive mirror = n\n  action write(x: number)\n    n = {expr}\n  view\n    button \"run\" press=write(1)\n");
+        let src=if expr.starts_with("identity") {format!("fn identity(a: number) -> number = a\n{src}")} else {src};
         let f = parse(&src).unwrap();
         let e = expand(&f).unwrap();
         let mut ps = vec![];

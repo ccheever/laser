@@ -1,0 +1,28 @@
+@export_abi
+pub fn test_ce_state_router_detail() -> bool:
+	var router: u32=2
+	let a=ce_action_refusal_new(action: 1, has_action: 1, error: 42, retry: 0, kind: 13, development: false, edit router:)
+	if router!=2 or a.detail!=0 or a.action!=1 or a.has_action!=1 or a.error!=42 or a.retry!=0: return false
+	let b=ce_action_refusal_new(action: 0, has_action: 0, error: 5, retry: 1, kind: 12, development: true, edit router:)
+	if router!=2 or b.detail!=0 or b.retry!=1: return false
+	let c=ce_action_refusal_new(action: 0, has_action: 0, error: 7, retry: 0, kind: 13, development: true, edit router:)
+	return router==0 and c.detail==2
+
+@export_abi
+pub fn test_ce_state_refusal_bounds() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if ce_reason_key(tag: 1, kind: 0, leaf: 0, outer: 0, retry: false, layout: false, selection: 0, text: b"", edit dst: dst.as_mut_slice())!=13: return false
+	if not dst.as_slice().eq_at(0,b"reply.refused"): return false
+	if ce_reason_key(tag: 3, kind: 0, leaf: 0, outer: 0, retry: false, layout: false, selection: 0, text: b"", edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if ce_reason_key(tag: 2, kind: 14, leaf: 0, outer: 0, retry: false, layout: false, selection: 0, text: b"", edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if ce_reason_key(tag: 2, kind: 3, leaf: 0, outer: 0, retry: false, layout: true, selection: 0, text: b"layout", edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"layout"): return false
+	if ce_reason_key(tag: 2, kind: 2, leaf: 22, outer: 1, retry: true, layout: false, selection: 65536, text: b"k. fix", edit dst: dst.as_mut_slice())!=1 or dst[0]!=107: return false
+	if ce_reason_key(tag: 2, kind: 2, leaf: 21, outer: 5, retry: false, layout: false, selection: 0, text: b"", edit dst: dst.as_mut_slice())!=11: return false
+	if ce_reason_key(tag: 2, kind: 2, leaf: 21, outer: 0, retry: false, layout: false, selection: 0, text: b"", edit dst: dst.as_mut_slice())!=CE_SPACE: return false
+	if ce_reason_key(tag: 0, kind: 0, leaf: 0, outer: 0, retry: false, layout: false, selection: 0, text: b"\xff", edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	var trap: FixedArray[u32, 4]=fixed_new()
+	if ce_action_refusal_message(kind: 13, retry: false, named: true, detailed: true, action: b"x", field: b"why", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"why"): return false
+	if ce_action_refusal_message(kind: 13, retry: true, named: true, detailed: true, action: b"x", field: b"why", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
+	return ce_action_refusal_message(kind: 13, retry: false, named: false, detailed: false, action: b"", field: b"", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())==CE_SPACE
