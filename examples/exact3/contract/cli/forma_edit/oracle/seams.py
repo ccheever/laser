@@ -94,3 +94,9 @@ def install():
         assert s.count(before)==1
         s=s.replace(before,'    crate::CompileSession::new().'+name+'('+args+')')
     p.write_text(s)
+    # The snapshot entry must consume the supplied root bytes even when
+    # the path on disk has moved since the watcher observed them.
+    p=src/'lib.rs'
+    s=p.read_text()
+    i=s.index('    compile_path_output(path, src, mapped)',s.index('pub fn compile_path_source_all('))
+    p.write_text(s[:i]+'''    CompileSession::new().with_cx(|cx|compile_path_output_in(cx,path,src,mapped))'''+s[s.index('\n}',i):])

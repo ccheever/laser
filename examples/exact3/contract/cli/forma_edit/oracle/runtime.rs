@@ -43,6 +43,7 @@ let dir=std::env::temp_dir().join(format!("fe-probe-{}",std::process::id()));
 std::fs::create_dir_all(&dir).unwrap();
 let file=dir.join("app.contract");
 std::fs::write(&file,"component App\n  view\n    column\n").unwrap();
+out!(contract::compile_path_source_all(&file,"component Snapshot\n  view\n    column\n",false).is_ok(),contract::compile_path_source_all(&file,"style S\n",false).is_err());
 out!(owned(&dir,&contract::source_graph(&file)));
 let loaded=contract::forma_params::params_of(&file);
 out!(loaded.failed,loaded.identities,loaded.library.len(),contract::forma_params::params_of(&dir.join("absent.contract")).failed);

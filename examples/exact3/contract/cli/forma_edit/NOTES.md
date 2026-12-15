@@ -110,3 +110,12 @@ the refusal path. The line editor still needs parsed component and param
 spans from a Contract syntax provider. Please expose those spans with a
 source and generation, plus a loan on the same declaration list that
 cli_contract_declared uses.
+
+### forma_rows_style.rs
+
+The supplied-source compile now enters the shared session and passes
+the exact observed bytes into the loader. Its probe uses a different
+disk file and includes a refusal. A typed compiler callback must accept
+that byte loan instead of reopening the path, and publish real lowered
+style rows and source spans. The session records alone cannot provide
+those results.
