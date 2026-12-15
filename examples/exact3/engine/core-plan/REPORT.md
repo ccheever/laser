@@ -1201,3 +1201,15 @@ first wasm32 trace failed to prove cp_session_replay. Factoring
 the loan dispatch into its own helper restored verification with
 7,095/9,720 approved sites. All ten targeted mutations failed.
 Mounted adoption and the remaining sweep are pending.
+
+### New timer cost failure
+
+The first timer overlay at ed9663e21f failed the original
+exact-core-cost test the_first_revision_holds_what_its_rows_use
+at engine/core-cost/tests/phases.rs:158. Output was
+`HELD first revision: one row 155844 bytes, 10,000 rows 81684132, 8153 a row`
+and `155844 bytes at one row`. Stock passed 25 and ignored six.
+The adapter passed 24, ignored six and failed this one. The limit
+is 155,000 bytes. A new persistent arena charges an inline block
+even when the session has no timers. Both the session and a new
+separate CpTimerStore compile. The revised overlay is under test.

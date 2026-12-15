@@ -559,3 +559,30 @@ Keeping these functions public in the original shared module works
 for direct imports. The session join changes the helpers to private
 functions and keeps the table inside each trace. The three shared
 timer tests passed on native and wasm32.
+
+### Timer table overhead on 335a4d45
+
+Adding `timers: Arena[u64]=arena_new(0)` as a sixth persistent
+CpSession arena at ed9663e21f charges the inline storage even on
+a plan without timers. The one-row check failed with 155,844
+bytes against the 155,000-byte limit. The earlier five-arena
+layout held 154,984. I wanted empty storage to be allocated only
+after the first push. The revised adapter asks for a separate
+CpTimerStore on the first timer request and releases it with
+the rest of the session.
+
+### Additional session replay dispatch on 335a4d45
+
+The first style trace added a branch to oracle/replay.lsrk in
+the session group, just ahead of the OWNER_SEND fallback.
+
+```lsrk
+		else if op==137: answer=cp_style_trace(code: key, edit msg: msg.as_mut_slice())
+```
+
+The full decoder reported "trace.cp_session_replay (function 773),
+declared on K line 11836: Lean cutpoint check failed. Function
+not proved. See loops on K lines 11875, 11887, 11891, 11902."
+The failure depends on the surrounding harness. Grouping the
+admission, Image, evaluator and style cases in cp_session_loan_trace
+preserved all comparisons and passed 402/402 on both targets.
