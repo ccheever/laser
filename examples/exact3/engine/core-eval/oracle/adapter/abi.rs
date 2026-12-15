@@ -317,3 +317,59 @@ fn copied_children_retain_distinct_handles() {
         &b
     ));
 }
+
+#[test]
+fn dynamic_selection_and_boundaries() {
+    use ce::{Demand::*, ValueSize};
+    use exact_plan::{bytes::Reader, Opcode, Stdlib};
+    for op in Opcode::ALL {
+        assert_eq!(ce::supports(&format!("{op:?}")), ce::supported_opcode(op));
+        assert_eq!(
+            ce::handler(op).is_some(),
+            ce::supported_opcode(op) && !matches!(op, Opcode::Call)
+        );
+    }
+    assert!(!ce::supports("number"));
+    assert!(ce::calls::supports(Stdlib::Frame));
+    assert!(ce::calls::handler(Stdlib::Frame).is_some());
+    let (op, args) = ce::instruction(&mut Reader::new(&[6, 1, 0, 0, 0])).unwrap();
+    assert!(matches!(op, Opcode::LoadSlot));
+    assert_eq!(args, [1, 0, 0]);
+    for bytes in [&[6, 1, 0, 0][..], &[255][..], &[]] {
+        assert!(matches!(
+            ce::instruction(&mut Reader::new(bytes)),
+            Err(Trap::Malformed { pc: 0 })
+        ));
+    }
+    assert_eq!(More.merge(Retry), MoreOrRetry);
+    assert_eq!(Observe.merge(More), More);
+    assert_eq!(Refresh.merge(Retry), Refresh);
+    assert_eq!(Retry.merge(Retry), Retry);
+    let mut acc = ValueSize::container();
+    assert_eq!(acc.remaining(), (16_777_215, 67_108_864));
+    for _ in 0..23 {
+        acc.add(acc, 5).unwrap()
+    }
+    acc.add(acc, 5).unwrap();
+    assert_eq!(acc.remaining().0, 0);
+    assert!(matches!(
+        acc.add(ValueSize::container(), 7),
+        Err(Trap::ValueTooLarge { pc: 7 })
+    ));
+    assert_eq!(ce::held_bits(f64::NAN), ce::ONE_NAN);
+    assert_eq!(ce::equal(&Value::Unit, &Value::Unit), Some(true));
+    assert!(!ce::equivalent(&Value::Number(0.), &Value::Number(-0.)));
+    assert!(ce::format::format_day(&[]).is_none());
+    assert!(ce::format::format_date(&[]).is_none());
+    assert!(ce::format::format_number(&[]).is_none());
+    assert_eq!(
+        ce::run_at_depth(
+            &ce::lower(&[4, 40]).unwrap(),
+            &Plan::default(),
+            &mut Host(Value::Unit),
+            1
+        )
+        .unwrap(),
+        Value::Unit
+    );
+}

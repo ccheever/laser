@@ -287,11 +287,7 @@ pub fn supports(name: &str) -> bool {
     k::ce_opcode(name.as_bytes()).unwrap() != BAD
 }
 pub fn handler(op: Opcode) -> Option<Handler> {
-    if matches!(op, Opcode::Call) {
-        None
-    } else {
-        symbol(op as u32)
-    }
+    symbol(k::ce_handler(op as u32, false).unwrap())
 }
 pub fn linked_body(bytes: &[u8]) -> Result<String, String> {
     let mut steps = vec![0; bytes.len() * 2];
