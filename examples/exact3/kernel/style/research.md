@@ -1247,3 +1247,37 @@ base 006. It passed 1,714 replay tests, 101 seeded changes and 287
 skipped binding checks. Neither interrupted run is joined evidence.
 The color publication and probes are in gradients/research.md.
 The stale outline coverage path now refers to base 007.
+
+## Contract interfaces
+
+[observed] Separate importing K modules passed with compiler
+335a4d45 on O3, checked ASan with UBSan, Pilot and Node Wasm.
+The table records the first successful builds with each consumer.
+These are importer tests. The upstream contract leads determine
+whether their rows can be marked adopted.
+
+| Entry | Tests | Wasm checks elided | Wasm checks retained |
+|---|---:|---:|---:|
+| value | 5 | 391 | 662 |
+| tree | 1 | 73 | 81 |
+| scale | 3 | 163 | 266 |
+| mono | 1 | 132 | 58 |
+| theme | 1 | 0 | 1 |
+| shadows | 2 | 241 | 316 |
+
+[observed] The first style importer had unresolved motion_finite
+and spring configuration calls. Selecting whole declarations from
+the existing motion, schema and libm copies fixed this. LSR1003
+rejected a local fixed array of an imported record. The public
+value table instead takes three words per value. Two first-run
+test failures found incorrect Display and Animation IDs in the
+consumer and a missing light-dark pair of legacy colors. The
+separate ordinary pair reader now precedes the wide parser. The
+first tree consumer had read-only second buffers in a shared edit
+declaration. Each parameter now explicitly says edit.
+
+[limitation] Scope, unsupported codecs and payload lifetimes are
+documented per entry in EXPORTS.md. An atomic tree batch returns
+its new topology and edit sequence on success. The original
+style_tree.rs applies edits sequentially. Its adapter keeps this
+behavior and does not promise rollback.

@@ -224,3 +224,26 @@ the active handle or u32::MAX when absent or on another thread.
 After child emission, including on error, call ks_theme_restore
 with the binding. Restore rejects stale, out-of-order and cross-
 thread use without changing state. Do not share a mutable context.
+
+### BoxShadows and TextShadow for contract/lower
+
+Vendor entry `shadows` from [shadows.lsrk](shared/linked/shadows.lsrk).
+Import KsShadowList, ks_shadow_new, ks_shadow_link, ks_shadow_find,
+ks_shadow_css and ks_shadow_reason. The [consumer example](shared/oracle/shadows_tests.lsrk)
+covers the two readers used by the same 209-line scale file.
+
+Pass substituted text with kind 1 for a box list and 2 for a text
+shadow. Reserve ten u32s per row, at most eight rows for boxes
+and one for text. A KsShadowList contains kind, status, count and
+byte offset at. Status zero publishes the live prefix. Discard
+the buffer on failure. Status 21 requests more rows. Codes 3
+through 13 have messages from ks_shadow_reason. Find returns
+a word offset, or u32::MAX. Each row holds inset, x, y, blur,
+spread, color start and byte count, tag and two payload words.
+The four lengths are f32 bits. Colors use fixed RGBA, light and
+dark RGBA, or a borrowed role or wide color spelling. Tag 8
+preserves the current text color. The same source must outlive
+the rows. ks_shadow_css writes the list and returns its required
+length. Retry with that much storage. All ones rejects an invalid
+list. For platform and registered profile references, substitute
+the resolved color before linking.

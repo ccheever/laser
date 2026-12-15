@@ -256,3 +256,11 @@ Use the theme entry in shared/vendor.py. In style/theme.rs and
 bake/tree.rs, store the ks_theme_bind result through child emission
 and call ks_theme_restore on success and on failure. Keep both
 table IDs live in the emitter. The emitter owns the context.
+
+### effects, colors and contract/lower
+
+Use the shadows entry in shared/vendor.py. In scale.rs pass each
+column's substituted text to ks_shadow_link and report the first
+failure with ks_shadow_reason. In style/shadow.rs store the typed
+rows through their final CSS read. In style/wide/marks.rs use
+ks_shadow_find to address the retained color spans.

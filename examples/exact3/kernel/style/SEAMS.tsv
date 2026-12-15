@@ -108,8 +108,8 @@ ThemeScope	storage	contract/cli/src/bake/tree.rs,kernel/style/src/style/theme.rs
 intern::Table	map	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	906	open
 intern::Value	storage	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	906	open
 intern::Weak_upgrade	callback	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	906	open
-BoxShadows	storage	contract/lower/src/scale.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	802	open
-TextShadow	storage	contract/lower/src/scale.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	802	open
+BoxShadows	storage	contract/lower/src/scale.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	802	published
+TextShadow	storage	contract/lower/src/scale.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	802	published
 exact_schema::ScaleCell	payload	kernel/style/src/style/scale.rs	796	open
 exact_schema::ScaleRow	storage	kernel/style/src/style/scale.rs	796	open
 exact_schema::ScaleSource	payload	kernel/style/src/style/scale.rs	796	open
