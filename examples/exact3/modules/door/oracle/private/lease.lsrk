@@ -1,0 +1,11 @@
+// A tombstoned request can never recover a grant during a drain.
+@export_abi
+pub fn test_cancelled_wait() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[DoorRow]=arena_new(0)
+	let zero=door_put(edit r: rows,v: door_row(t: 0,a: 0,b: 0))
+	var waiter=door_row(t: 55,a: 1,b: 1)
+	waiter.c=17
+	let queued=door_put(edit r: rows,v: waiter)
+	let cancelled=door_put(edit r: rows,v: door_row(t: 58,a: 17,b: 0))
+	return door_drain(edit r: rows)==0 and door_count(r: rows,t: 55)==0

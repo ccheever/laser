@@ -42,29 +42,49 @@ Rust in oracle/ is test scaffolding only. The shipping crate remains unchanged.
 
 ## Run
 
-From this directory in the lane, run `./check.sh`. The script sources
-the lane environment, sets the scratch directory and links the release
-static library. It requires the pinned Rust checkout, the compiler,
-Lean checker, cached Cargo dependencies, Python 3 and Node. Cargo runs
-offline with both scratch workspaces locked.
+Run `./check.sh` from any checkout with `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR`, `CARGO_TARGET_DIR` and `RUST_TREE` set. Use absolute
+directories and tool paths. `RUST_TREE` contains the reference workspace,
+including `sdui/wire`. Use the reference toolchain (Rust 1.100.1), cached
+Cargo dependencies, a C compiler, Python 3 and Node. Both scratch
+workspaces run locked and offline. `COMPILER_PIN` and `EXACT3_PIN`
+override the pinned revisions in the report. Build logs and scratch
+sources go under `$CARGO_TARGET_DIR/sdui-wire`.
+
+`./check.sh k-only` runs the full three-arm replay and Lean verification
+without Cargo, a Rust source tree or vector generation. Join the paths
+listed in `order` for production. The replay appends `oracle/replay.lsrk`,
+`oracle/private.lsrk` and `oracle/committed.lsrk`. The latter contains
+the committed Rust observations encoded as K byte strings.
 
 1. Rebuild the Rust recorder and byte-compare its observations to
    decompressed `oracle/vectors.gz`. The scratch harvest redirects calls
    in a copy of every original case to recording delegates.
-2. Generate K test inputs in scratch and run all three arms. Run
-   individual source mutations. A build failure does not count as a
-   refusal. Each mutation has to fail a test in its target group.
+2. Regenerate K inputs in scratch and compare them byte for byte with
+   committed K. Run all three arms. Require a named test failure for
+   each of the 20 original mutations (three arms) and the 28 audit
+   mutations (Lean-checked native development build). A build failure
+   does not count as a refusal in either set.
 3. Verify and build the production module with Lean. Run the original
    Rust tests and additional native comparisons. Build the replay module
    for Wasm32 and invoke the exported groups from Node.
 4. Build the separate integration workspace. Run the original wire tests
    by source path and the unchanged host tests over the adapter.
    `evidence.json` records commands, pins, counts, and the final outcome.
-   The full logs stay in lane scratch.
+   See AUDIT-RESPONSE.md for the separate kmutate sweep.
 
 `./check.sh bench` runs the separate skeleton ID workload and writes
 `bench.json`. Its three pairs share input, process and allocator. The
 reported memory high-water mark covers that process as a whole.
+
+## Wasm stack
+
+Use an **8 MiB stack** for the joined Wasm replay. Pass the linker options
+as separate arguments, `--wasm-ld-arg -z --wasm-ld-arg stack-size=8388608`.
+The default can trap in graph and stream tests or silently corrupt math
+results. Replay uses a 1 MiB stream buffer and a separate 1 MiB zero
+chunk, in addition to the production decoder's depth array, graph stacks
+and layout scratch. The check exports and calls every local test in Node.
 
 ## Storage and failure
 
@@ -81,7 +101,9 @@ The caller reuses or frees the buffers when the last reader is done.
   `oracle/adapter/tape.rs`. Lists start with counts. Expressions use
   preorder. Pass the exact typed input prefix to the encoder. Input
   tapes represent constructed values, so their structure and span
-  provenance are trusted. Untrusted network bytes go to the decoders.
+  provenance are trusted. Checked encoding borrows the tape exclusively
+  while traversing interpolation lists and restores the overwritten links
+  before validation. Untrusted network bytes go to the decoders.
 - `sw_decode` charges a mutable budget, also on a failed parse, and
   returns a word count and status. Keep the source bytes with successful
   tapes. `sw_encode` returns the byte count on success. A checked frame
@@ -118,7 +140,12 @@ engine-wire. The reference tree is unchanged. The adapter uses std and
 runtime calls even for the Rust preset methods declared const. It tests
 runtime consumers and does not provide a const-evaluation or no_std build.
 
-There are 1,528 harness lines including check.sh and Cargo.in, and 1,478
+Rust constants in the integration fixture come from the reference
+declarations. K has its own committed name tables, tag maps and bounds.
+The name replay calls K for the canonical spellings and all 256 byte tags.
+
+There are 3,232 harness lines including check.sh and Cargo.in, and 1,478
 adapter lines including setup.py and the shared tape writer counted once.
-These counts exclude locks, binary vectors and generated bindings. None
-of this scaffolding contributes to the source coverage totals.
+These counts exclude locks, binary vectors, the 120 generated K vector
+lines and generated bindings. None of this scaffolding contributes to
+the source coverage totals.

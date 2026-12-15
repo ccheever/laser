@@ -80,6 +80,12 @@ for i,line in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
              'if not ec_summary(rows: a.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: stats.as_mut_slice()): return false']+
             exact(f'ec_report(meta: meta.as_slice(), stats: stats.as_slice(), pubs: pubs.as_slice(), names: {literal(strings)}, edit d: buf.as_mut_slice())',want))
     if kind=='drive':
+        labels={'open+list-reply':'O','press':'P','list-reply':'L','detail-reply':'D','type':'T',
+                'back':'B','send':'S','mutation-reply':'M','refresh-reply':'R','layout+scene':'V',
+                'acknowledge':'A','blocked-publication':'K'}
+        for label in y['phases']:
+            op=ord(labels[label])
+            tests[f'label_{op}']=exact(f'ec_phase(op: {op}, edit dst: buf.as_mut_slice())',label)
         for payload in y['bodies']:
             if payload[0]=='[':
                 mode=min(2,payload.count('x"'))
@@ -93,7 +99,11 @@ code=(s/'cost.lsrk').read_text()+Path('oracle/private.lsrk').read_text()
 def host(kind,x,y):
     if kind=='counter':
         a,b,c,d,e=x
-        return ['var dst: FixedArray[u64, 3]=fixed_new()',f'if ec_marked(a: {a}, before: {b}, ns: {c}, b: {d}, after: {e}, edit dst: dst.as_mut_slice())!=0: return false','return '+' and '.join(f'dst[{i}]=={v}' for i,v in enumerate(y))]
+        steps=['var state: FixedArray[u64, 4]=fixed_new()','var dst: FixedArray[u64, 3]=fixed_new()']
+        for x0,y0,op in [(0,0,1),(a,b,2),(c,0,1),(d,e,0)]:
+            steps.append(f'if ec_bracket(edit state: state.as_mut_slice(), supported: true, success: true, checked: false, value: {x0}, system: {y0}, edit result: dst.as_mut_slice())!={op}: return false')
+        steps.append('if '+' or '.join(f'dst[{i}]!={v}' for i,v in enumerate(y))+': return false')
+        return steps+[f'if ec_marked(a: {a}, before: {b}, ns: {c}, b: {d}, after: {e}, edit dst: dst.as_mut_slice())!=0: return false','return '+' and '.join(f'dst[{i}]=={v}' for i,v in enumerate(y))]
     size,align=x
     idx,block,asked,reused,grown,moved=y
     assert reused and grown and moved

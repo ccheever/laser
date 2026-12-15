@@ -1,0 +1,255 @@
+// Arena slots hold u64 scalars or (byte offset, count) in two u32s.
+// Structs point to consecutive child slots. Their declaration order
+// differs from the manifest. The wire order and widths live here.
+// Type numbers are shared with oracle/adapter/values.rs. Lists add 64
+// to the element type, with byte arrays stored as contiguous bytes.
+fn gm_column(t, i: u32) -> u32:
+	facets no_gc
+	if t==11:
+		if i==0: return 6
+		if i<=6: return i-1
+	if t==12 or t==13:
+		if i==0: return 2
+		if i<=2: return i-1
+		if i==3: return 4
+		return 3
+	return i
+
+fn gm_child(t, i: u32) -> u32:
+	facets no_gc
+	if t>=64: return t-64
+	// Metal seal, key, layout hash, layouts, ABI, reflection, stages, libraries.
+	if t==11:
+		if i<=2: return 5
+		if i==3: return 64+14
+		if i==4: return 16
+		if i==5: return 17
+		if i==6: return 64+20
+		if i==7: return 64+65
+	// Vulkan and DXIL share all but the final payload element type.
+	if t==12 or t==13:
+		if i==0: return 5
+		if i==1: return 17
+		if i==2: return 64+5
+		if i==3: return 64+24
+		if i==4 and t==12: return 64+66
+		if i==4: return 64+65
+	if t==14:
+		if i==0: return 3
+		if i==1: return 27
+		if i==2: return 64+15
+	if t==15:
+		if i==0: return 28
+		if i==1: return 3
+		if i==2: return 2
+	if t==16:
+		if i==0: return 2
+		if i==1: return 29
+		if i==2: return 6
+		if i==3: return 23
+		if i==4: return 30
+		if i==5: return 9
+		if i<9: return 6
+	if t==17:
+		if i==0: return 5
+		if i==1: return 64+18
+	if t==18:
+		if i==0: return 6
+		if i==1: return 31
+		if i==2: return 64+19
+		if i==3: return 64+2
+	if t==19:
+		if i<2: return 2
+		if i==2: return 31
+		if i==3: return 32
+		if i==4: return 3
+	if t==20:
+		if i<2: return 6
+		if i==2: return 31
+		if i==3: return 64+21
+		if i==4: return 65
+		if i==5: return 7
+		if i==6: return 64+7
+		if i<9: return 9
+		if i<12: return 1
+		if i==12: return 22
+	if t==21:
+		if i<2: return 2
+		if i==2: return 31
+		if i<6: return 7
+		if i==6: return 8
+	if t==22 and i<3: return 2
+	if t==23 and i<2: return 1
+	if t==24 and i<2: return 64+25
+	if t==25:
+		if i==1: return 33
+		if i<3: return 2
+	return 0
+
+// Element minima used by the Metal field corruption test.
+fn gm_minimum(t: u32) -> u32:
+	facets no_gc
+	if t==75: return 201
+	if t==78: return 17
+	if t==79 or t==85: return 13
+	if t==82: return 25
+	if t==83: return 18
+	if t==84: return 59
+	if t==66: return 4
+	if t==129: return 8
+	return 1
+
+fn gm_trace(edit c: GMCodec, edit dst: Slice[u8], size, min: u32) -> u32:
+	facets no_gc, fuel
+	if size==0: return c.trace
+	c.trace=gm_put(edit dst:, at: c.trace, v: as_u64(size)|(as_u64(min)<<32), n: 8)
+	return c.trace
+
+// Walk a bounded-depth schema with a frame per nested list or object.
+// Mode 31 writes fields, 32 constructs the arena, 33 reports spans.
+fn gm_convert(mode, root: u32, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let read=mode==32
+	let trace=mode==33
+	var c=GMCodec(wire: 0, trace: 0, arena: 8)
+	var bases: FixedArray[u32, 16]=fixed_new()
+	var counts: FixedArray[u32, 16]=fixed_new()
+	var indices: FixedArray[u32, 16]=fixed_new()
+	var types: FixedArray[u32, 16]=fixed_new()
+	if root>130: return GM_BAD
+	if read and dst.len<8: return GM_SPACE
+	counts[0]=1
+	types[0]=64+root
+	var depth: u32=0
+	while true:
+		let i=indices.at(depth)
+		if i==counts.at(depth):
+			if depth==0: break
+			depth-=1
+			continue
+		indices[depth]=i+1
+		let parent=types.at(depth)
+		let slot=bases.at(depth)+gm_column(t: parent, i:)*8
+		var t=gm_child(t: parent, i:)
+		var x: u64=0
+		if not read:
+			if slot>s.len or s.len-slot<8: return GM_BAD
+			x=s.read_u64_le(slot)
+		if t==7 or t==8 or t==26:
+			var present=x!=0xffffffffffffffff
+			if read:
+				if c.wire>=s.len or s.at(c.wire)>1: return GM_BAD
+				present=s.at(c.wire)==1
+				c.wire+=1
+			else if trace:
+				if gm_trace(edit c:, edit dst:, size: 1, min: 0)==GM_NONE: return GM_SPACE
+			else:
+				if c.wire>=dst.len: return GM_SPACE
+				dst[c.wire]=0
+				if present: dst[c.wire]=1
+				c.wire+=1
+			if not present:
+				if read:
+					let _=gm_put(edit dst:, at: slot, v: 0xffffffffffffffff, n: 8)
+				continue
+			if t==7: t=1
+			else if t==8: t=2
+			else: t=24
+		if (t>=1 and t<=3) or t==9 or (t>=27 and t<=33):
+			var width: u32=1
+			if t==2: width=4
+			if t==3: width=8
+			if read:
+				if width>s.len-c.wire: return GM_BAD
+				x=as_u64(s.at(c.wire))
+				if t==2: x=as_u64(s.read_u32_le(c.wire))
+				if t==3: x=s.read_u64_le(c.wire)
+				c.wire+=width
+			else if t>=27:
+				if x==0: return GM_BAD
+				x-=1
+			if width==4 and x>4294967295: return GM_BAD
+			if width==1:
+				var max: u64=255
+				if t==9 or t==27 or t==30: max=1
+				if t==28: max=5
+				if t==29: max=6
+				if t==31: max=3
+				if t==32: max=12
+				if t==33: max=2
+				if x>max: return GM_BAD
+			if read:
+				if t>=27: x+=1
+				let _=gm_put(edit dst:, at: slot, v: x, n: 8)
+			else if trace:
+				// The Rust fixture traces the MSL version pair as one raw span.
+				if parent==23:
+					if i==0 and gm_trace(edit c:, edit dst:, size: 2, min: 0)==GM_NONE: return GM_SPACE
+				else if gm_trace(edit c:, edit dst:, size: width, min: 0)==GM_NONE: return GM_SPACE
+			else:
+				c.wire=gm_put(edit dst:, at: c.wire, v: x, n: width)
+				if c.wire==GM_NONE: return GM_SPACE
+			continue
+		var n: u32=0
+		if t==6 or t>=64:
+			if read:
+				if s.len-c.wire<8: return GM_BAD
+				let length=s.read_u64_le(c.wire)
+				c.wire+=8
+				if length>as_u64(s.len-c.wire): return GM_BAD
+				n=as_u32(length)
+			else:
+				n=as_u32(x>>32)
+				if trace:
+					var min: u32=0
+					if t>=64 and (t!=65 or parent==20): min=gm_minimum(t:)
+					if gm_trace(edit c:, edit dst:, size: 8, min:)==GM_NONE: return GM_SPACE
+				else:
+					c.wire=gm_put(edit dst:, at: c.wire, v: as_u64(n), n: 8)
+					if c.wire==GM_NONE: return GM_SPACE
+		else if t==5: n=32
+		else if t>=11 and t<=25:
+			while gm_child(t:, i: n)!=0:
+				n+=1
+		else: return GM_BAD
+		var base=as_u32(x)
+		if t==5 or t==6 or t==65:
+			if read:
+				if n>s.len-c.wire: return GM_BAD
+				if t==6 and not gm_utf8(s:, p: c.wire, n:): return GM_BAD
+				var v=as_u64(c.arena)
+				if t!=5: v=v|(as_u64(n)<<32)
+				let _=gm_put(edit dst:, at: slot, v:, n: 8)
+				c.arena=gm_copy(edit dst:, at: c.arena, s:, p: c.wire, n:)
+				if c.arena==GM_NONE: return GM_SPACE
+				c.wire+=n
+			else:
+				if base>s.len or n>s.len-base: return GM_BAD
+				if t==6 and not gm_utf8(s:, p: base, n:): return GM_BAD
+				if trace:
+					if t==65 and parent==20:
+						for j in 0..<n:
+							if gm_trace(edit c:, edit dst:, size: 1, min: 0)==GM_NONE: return GM_SPACE
+					else if gm_trace(edit c:, edit dst:, size: n, min: 0)==GM_NONE: return GM_SPACE
+				else:
+					c.wire=gm_copy(edit dst:, at: c.wire, s:, p: base, n:)
+					if c.wire==GM_NONE: return GM_SPACE
+			continue
+		if read:
+			if n>(dst.len-c.arena)/8: return GM_SPACE
+			base=c.arena
+			c.arena+=n*8
+			var v=as_u64(base)
+			if t>=64: v=v|(as_u64(n)<<32)
+			let _=gm_put(edit dst:, at: slot, v:, n: 8)
+		else if base>s.len or n>(s.len-base)/8: return GM_BAD
+		if depth>=15: return GM_BAD
+		depth+=1
+		bases[depth]=base
+		counts[depth]=n
+		types[depth]=t
+		indices[depth]=0
+	if trace: return as_u64(c.trace)
+	if not read: return as_u64(c.wire)
+	if c.wire!=s.len: return GM_BAD
+	return as_u64(c.arena)

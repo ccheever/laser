@@ -1,0 +1,30 @@
+// Nearest-even binary64 results for reciprocal, subnormal and halfway cases.
+pub fn test_ea_decimal_paths() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,1]=fixed_new()
+	if base_float(s: b"000.0250", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3f9999999999999a: return false
+	if base_float(s: b"125e2", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x40c86a0000000000: return false
+	if base_float(s: b"1.00000000000000011102230246251565404236316680908203125", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3ff0000000000000: return false
+	if base_float(s: b"1.00000000000000033306690738754696212708950042724609375", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3ff0000000000002: return false
+	if base_float(s: b"1.00000000000000011102230246251565404236316680908203126", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3ff0000000000001: return false
+	if base_float(s: b"9.999999999999999999999999999999", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x4024000000000000: return false
+	if base_float(s: b"1234567890123456789012345", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x44f056e0f36a6444: return false
+	if base_float(s: b"1e-324", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x0000000000000000: return false
+	if base_float(s: b"3e-324", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x0000000000000001: return false
+	if base_float(s: b"2.2250738585072014e-308", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x0010000000000000: return false
+	if base_float(s: b"9007199254740993e0", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x4340000000000000: return false
+	if base_float(s: b"987654321012345679e-6", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x426cbe991e6e8b10: return false
+	if base_float(s: b"987654321012345679e-7", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x4236fee0e5253c0d: return false
+	if base_float(s: b"987654321012345679e-9", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x41cd6f345881948b: return false
+	if base_float(s: b"987654321012345679e-10", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x41978c29e067aa09: return false
+	if base_float(s: b"987654321012345679e-18", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3fef9add3c100918: return false
+	if base_float(s: b"987654321012345679e-19", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3fb948b0fcd9a0e0: return false
+	if base_float(s: b"987654321012345679e-22", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3f19e40934120d2f: return false
+	if base_float(s: b"987654321012345679e-23", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3ee4b66dc341a426: return false
+	if base_float(s: b"987654321012345679e-24", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3eb091f16901501e: return false
+	if base_float(s: b"987654321012345679e-25", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x3e7a831bdb354cfd: return false
+	if base_float(s: b"987654321012345679e3", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x444ac53a82126a3e: return false
+	if base_float(s: b"987654321012345679e9", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x458987bf8033d7da: return false
+	if base_float(s: b"987654321012345679e16", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x46fe6f3804674d48: return false
+	if base_float(s: b"987654321012345679e23", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x487223eda50bec9e: return false
+	return true

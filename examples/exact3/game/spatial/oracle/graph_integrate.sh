@@ -11,3 +11,16 @@ cp "$here/oracle/meter.rs" spatial/examples/meter_abi/main.rs
 cp "$here/oracle/adapter/meter.rs" spatial/examples/meter_abi/body.rs
 cargo run --offline --locked -p exact-game-spatial --example meter_abi -- "$dir/meter/integrated"
 cmp "$dir/meter/data" "$dir/meter/integrated"
+cp "$here/oracle/adapter/exact.rs" spatial/tests/graph_abi/exact.rs
+cargo test --offline --locked -p exact-game-spatial --test graph_abi extremes:: -- --test-threads=1 2>&1 | tee "$dir/exact-integration.log"
+# Repeat the original digest tests in the secondary driver with only the
+# script module redirected to the K bindings.
+cp "$here/oracle/adapter/script.rs" spatial/tests/graph_abi/swarm.rs
+sed 's#../common/script.rs#swarm.rs#' "$RUST_TREE/game/spatial/tests/spatial/digest.rs" >spatial/tests/graph_abi/digest.rs
+cargo test --offline --locked -p exact-game-spatial --test graph_abi digest:: -- --test-threads=1 2>&1 | tee "$dir/swarm-integration.log"
+mkdir -p spatial/examples/reference
+cp "$here/oracle/adapter/script.rs" spatial/examples/reference/script.rs
+cp "$here/oracle/adapter/spatial_digest.rs" spatial/examples/digest_abi.rs
+cargo run --release --offline --locked -p exact-game-spatial --example digest_abi >"$dir/digest-abi.txt"
+cargo run --release --offline --locked -p exact-game-spatial --example spatial_digest >"$dir/digest-stock.txt"
+cmp "$dir/digest-stock.txt" "$dir/digest-abi.txt"

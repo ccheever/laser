@@ -79,15 +79,15 @@ prop:15	id==KH_PropId_BackgroundMaterial and	id!=KH_PropId_BackgroundMaterial an
 prop:33	b"cm") or gr_ci(a:,b:b"mm"	b"cm") or gr_ci(a:,b:b"mmm"
 prop:19	if spec!=1: return kh_length(s)	if spec==1: return kh_length(s)
 prop:24	spec==2 or spec==4	spec==4
-prop:44	id>=KH_PROP_KIND.len or KH_PROP_KIND[id]==48: return 0x100000000	id>=KH_PROP_KIND.len or KH_PROP_KIND[id]==48: return 0x200000000
+prop:44	if flags==SC_NONE: return 0x100000000	if flags==SC_NONE: return 0x200000000
 prop:86	x>=9223372036854775808.0	x>9223372036854775808.0
 prop:93,prop:94	while id==KH_PropId_Popover	while id!=KH_PropId_Popover
 prop:99	if n>64: return KH_NO	if n>=64: return KH_NO
 prop:103	if kh_bad_float(bits): return KH_NO	if not kh_bad_float(bits): return KH_NO
 prop:104	if bits==0x8000000000000000: bits=0	if bits==0: bits=0
-wake:1	id<kh_count(p:,t:8) and	id>kh_count(p:,t:8) and
+wake:1	id>=pa_count(s:, t: 4)	id<=pa_count(s:, t: 4)
 wake:4	b"(height "	b"(width "
-wake:2	b"not all and "	b"not all or "
+wake:2	var negate=op==22	var negate=op==21
 wake:7	b"(prefers-reduced-motion: reduce)"	b"(motion: reduce)"
 wake:10	b"(prefers-reduced-transparency: reduce)"	b"(transparency: reduce)"
 wake:13	b"(prefers-color-scheme: dark)"	b"(prefers-color-scheme: light)"
@@ -95,20 +95,13 @@ wake:16	b"(prefers-contrast: "	b"(contrast: "
 wake:19	b"(display-mode: "	b"(display: "
 wake:22	b"(hover: "	b"(hover "
 wake:25	b"(pointer: "	b"(pointer "
-wake:28	if fact==23: return 0	if fact==22: return 0
-wake:38	x!=0 and x!=23	x==0 and x!=23
-wake:40	cmp=op+2	cmp=op
-wake:41	q[w+i]=result	q[w+i]=0
-wake:43	q[w*5+j]=param	q[w*5+j]=0
-wake:46	and kh_same_const(p:,a:value	and not kh_same_const(p:,a:value
-wake:47	r.n+=1	r.n+=0
 unset:4	b"revert") or gr_ci(a:b,b:b"revert-layer"	b"reverter") or gr_ci(a:b,b:b"revert-layer"
-unset:3	(flags&2)!=0 and gr_ci	(flags&2)==0 and gr_ci
+unset:3	(flags&4096)!=0 and gr_ci	(flags&4096)==0 and gr_ci
 style:3	if index>=stacks:	if index>stacks:
 style:5	x<4503599627370496.0	x<0.0
 style:7	and kh_auto(s): return 5	and kh_auto(s): return 4
 style:8	payload[0]=num.bits	payload[0]=0
-style:11	metric:): return 7	metric:): return 1
+style:11	column:): return 7	column:): return 1
 mode:0	as_u64(as_u32(result))+1	as_u64(as_u32(result))+2
 mode:1	if written: return bits|mask	if not written: return bits|mask
 theme:2	k=n-1	k=0
@@ -136,3 +129,16 @@ paint:8	j[parent+2]!=i	j[parent+2]==i
 paint:9	kh_face_color(raw:buf.take(as_u32(result))	kh_face_color(raw:buf.take(0)
 syntax:0	s: b"EOF while parsing a value"	s: b"EOF at value"
 syntax:8	s: b"number out of range"	s: b"bad number"
+wake:28	if query and fact==22: continue	if query and fact==21: continue
+wake:38	d[v-1]=2	d[v-1]=0
+wake:40	op==24: return op+2	op==24: return op
+wake:41	v=w[state.returns+x]	v=0
+wake:43	w[params+i]=v	w[params+i]=0
+wake:46	and pa_same(s:, v:, d:, p: i)	and not pa_same(s:, v:, d:, p: i)
+wake:47	if as_u32(d[i])==id:	if as_u32(d[i])!=id:
+events	\x00\x01\x25\x0d	\x00\x01\x26\x0d
+events	KH_WOKEN: Slice[u8]=b"\x3c"	KH_WOKEN: Slice[u8]=b"\x3b"
+events	exactViewport,exactDelivery	exactViewport,exactDeliveryX
+unset:12	if m.tag==1:	if m.tag==3:
+paint:10	kh_fallback(row:,col:col+1)	kh_fallback(row:,col:col)
+field:3	image,canonical,robots	image,robots,canonical

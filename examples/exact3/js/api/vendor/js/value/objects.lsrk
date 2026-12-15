@@ -1,0 +1,94 @@
+// Native bindings use the same tree for clone, conversion and equality.
+// 0 clones without normalization, 1 converts to serde, 2 sorts a bulk
+// constructor, 3 imports a native map whose iteration order may differ.
+@export_abi
+fn jv_copy_tree(op: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	if not jv_import(s:, edit t:, edit pool:): return JV_END
+	if op<2:
+		var nodes: Arena[JvNode]=arena_new(0)
+		var bytes: Arena[u8]=arena_new(0)
+		if not jv_clone(t:, pool:, native: op==1, edit nodes:, edit bytes:): return JV_END
+		if not jv_send(t: nodes, pool: bytes, edit b:): return JV_END
+	else:
+		let n=t.len
+		for i in 0..<n:
+			if op==2 and i>0: break
+			let v=t[i]
+			if v.tag==JV_OBJECT and not jv_sort(edit t:, pool:, id: i): return JV_END
+		if not jv_send(t:, pool:, edit b:): return JV_END
+	return jv_publish(dst_in: b, status: 0, edit dst:)
+
+@export_abi
+fn jv_equal_tree(x, y: Slice[u8]) -> bool:
+	var a: Arena[JvNode]=arena_new(0)
+	var b: Arena[JvNode]=arena_new(0)
+	var left: Arena[u8]=arena_new(0)
+	var right: Arena[u8]=arena_new(0)
+	if not jv_import(s: x, edit t: a, edit pool: left): return false
+	if not jv_import(s: y, edit t: b, edit pool: right): return false
+	return jv_equal(a:, b:, left:, right:, x: 0, y: 0)
+
+// The low word is the native handle index. The high word directs the
+// host to borrow (1), insert (2), replace (3), remove (4) or do nothing.
+@export_abi
+fn jv_member(op: u32, names, key: Slice[u8]) -> u64:
+	var at: u32=0
+	var i: u32=0
+	var found=false
+	for step in 0..<names.len:
+		if at==names.len: break
+		if names.len-at<4: return 0
+		let n=jv_word(s: names, at:)
+		at+=4
+		if n>names.len-at: return 0
+		var smaller=n<key.len
+		found=n==key.len
+		for j in 0..<n:
+			if j==key.len: break
+			if names[at+j]!=key[j]:
+				smaller=names[at+j]<key[j]
+				found=false
+				break
+		if not smaller: break
+		at+=n
+		i+=1
+	var action: u64=0
+	if found:
+		action=1
+		if op==1: action=3
+		if op==2: action=4
+	else:
+		if op==1 or op==3: action=2
+	return (action<<32)|as_u64(i)
+
+@export_abi
+fn jv_accessible(tag: u32, bits: u64, request: u32) -> bool:
+	var v=jv_node(tag)
+	v.bits=bits
+	if request==JV_POS: return jv_as_u64(v)
+	if request==JV_NEG: return jv_as_i64(v)
+	if request==JV_FLOAT: return jv_as_f64(v)
+	return tag==request
+
+@export_abi
+fn jv_payload(tag: u32, bits: u64, request: u32) -> u64:
+	var v=jv_node(tag)
+	v.bits=bits
+	if request==JV_FLOAT: return jv_number_bits(v)
+	if request==8:
+		if (bits>>63)==0: return as_u64(JV_POS)
+		return as_u64(JV_NEG)
+	if request==9 and tag==JV_NULL: return as_u64(JV_OBJECT)
+	if request==9: return as_u64(tag)
+	return bits
+
+@export_abi
+fn jv_borrow(count, index: u64) -> bool:
+	return index<count
+
+@export_abi
+fn jv_strings(a, b: Slice[u8]) -> bool:
+	return base_compare(a:, b:)==0

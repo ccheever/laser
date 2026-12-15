@@ -1,6 +1,7 @@
 use crate::{k, result};
 impl OwnedAnimatedModel {
     pub fn read(bytes: Vec<u8>) -> Result<Self, Refused> {
+        crate::count(bytes.len())?;
         let mut state = [u32::MAX, 0];
         let mut pairs = [0; 28];
         result(k::ga_owner_open(&bytes, 0, &mut state, &mut pairs).unwrap())?;
@@ -24,7 +25,7 @@ impl OwnedAnimatedModel {
             .chunks_exact_mut(2)
             .zip(self.geometry.iter().chain(&self.sections))
         {
-            dst.copy_from_slice(&[lo as u32, hi as u32]);
+            dst.copy_from_slice(&[lo.try_into().unwrap(), hi.try_into().unwrap()]);
         }
         let mut loans = [0; 28];
         result(k::ga_owner_loans(&self.state, &pairs, &mut loans).unwrap()).unwrap();

@@ -366,3 +366,112 @@ compare the full note text. Use 128 batches per timed arm, three warmups,
 21 rotating triples and a separate allocator trace for one batch. The
 shared syntax tree is outside the timer. The adapter must pay for
 marshalling the public Rust map. Keep the shipping reference.
+
+[observed] The [shadow benchmark](oracle/bench-shadows.txt) took
++300.98% [+297.69, +317.51] against Rust, with a repeat of −0.45%
+[−1.19, +0.92]. The adapter allocated 10,001 bytes across 103 requests
+against Rust's 2,587 across 27. The oracle covers all 63 names from
+Stdlib::ALL and exercises first insertion, a prior declaration, lifted
+names and ambiguous component ownership. All 120 vectors passed in 21
+three-arm and Wasm tests. Ten mutations were rejected.
+
+[inferred] Converting the full map on every lookup likely explains
+part of the overhead. Keep it in one generation in the integrated
+pass. ct_shadow_standard holds a local roster until exact-plan ships
+a callable Stdlib::from_name. No faster-than-Rust claim.
+
+## Strings measurement plan
+
+Use eight calls with two locale choices, explicit fills, missing and
+unused arguments, a duplicate and a typo. Require exact results and
+spans. Include base-table selection and all adapter work, leave syntax
+and tables outside the timer. Use 128 batches, three warmups and 21
+rotating triples against a Rust repeat. Count allocation requests and
+bytes on one isolated batch. Repeat the integrated checker comparison
+with the new provider linked. Keep shipping Rust pending a measured
+improvement on every primary workload.
+
+[observed] The [strings workload](oracle/bench-strings.txt) cost
++416.64% [+355.58, +437.50]. Repeat −0.14% [−3.77, +3.99]. Requests
+rose from 16 for 2,932 bytes to 94 for 8,300 bytes. Strings passed 295
+Rust observations across 38 tests on the three native arms and Wasm,
+including the point at which to infer each child, and rejected 16
+faults. Metadata compilation first reported missing documentation for
+base_table and is_text_call. Both methods now carry documentation.
+The first harvester failed E0451 constructing Shapes from private
+fields. It now sets the public strings field after Default.
+
+[observed] The message scanner comes directly from the Plan types
+and texts snapshots. oracle/pieces.py extracts the unchanged private
+declarations from their files for native and Wasm. This avoids the
+writer, readers and arenas of the other Plan operations. PlanText
+contains a bool, outside the integer-only import subset. The spelling
+helpers ct_str_close, ct_str_edit and ct_str_hint stand in for the
+syntax suggestion provider. No callable provider landed at e1c90be60.
+
+[inferred] Revalidating the rows after each inferred child scales
+poorly. The future driver could retain the validated view across calls
+and keep the selected table in the check generation. A benchmark
+must include the cost of creating and releasing that view.
+
+## Placeholder measurement plan
+
+Measure zero, nested default fields, a constant list, a field override
+and an ordered multi-error refusal together. Include type and syntax
+projection, result construction and every error. Use 128 batches,
+three warmups, 21 rotating triples, a same-binary Rust repeat and
+separate requested-byte samples. Rerun the integrated checker after
+adding the provider. The host remains responsible for unported
+declaration storage and Ty display.
+
+## Mutation audit
+
+[observed] Ran kmutate on each of the first four files below with its
+default 40 faults and seed 1. The command in the copied root sources
+lane-env.sh and runs python3 oracle/mutant.py MODULE. That entry joins
+the changed code and replays committed Rust rows on native, sanitizer
+and Pilot. Keep the directed mutations in the main check as well.
+
+| File | First survivors | After extra tests |
+|---|---:|---:|
+| sink | 2 | 0 |
+| surface_arguments | 11 | 1 |
+| frame | 7 | 1 |
+| frames | 3 | 3 |
+
+[observed] Added cases for both text ranges, invalid stored offsets,
+empty values at capacity, disagreement on both sides, frame metadata,
+an unreadable key and equal text at different addresses sharing one
+index slot. See mutation-survivors.tsv for each equivalent change.
+Rebuilding an index unnecessarily is equivalent in result only.
+
+## Resource placeholders
+
+[observed] K uses independent iterative stacks for shape expansion
+and override evaluation, separate value and diagnostic words and
+a private text loan. The K projection preserves f64 bits, including
+negation of positive zero. Lists stop on the first bad value. Records
+keep field errors in source order. The caller publishes no value if
+any error was reported. A short loan discards the entire candidate.
+The adapter still obtains tagged-enum field rows and type displays
+from their assigned providers in Rust. Plan value construction in
+Rust is limited to materializing the K result.
+
+[observed] A bare slot-writer call first gave "use an explicit return,
+binding or assignment". The production code now consumes its result.
+The first Wasm replay gave a Lean cutpoint failure at ct_ph_case.
+Separating the error loop into its own function with an explicit count
+fixed that failure. All 119 vectors passed in 26 tests per arm and
+Wasm. The scratch overlay passed the original 285 active tests.
+
+[observed] [Paired samples](oracle/bench-nine.txt) give +324.32%
+[+317.36, +342.15] against the Rust placeholder batch, repeat −0.06%
+[−0.28, +1.14]. Requested bytes rose from 2,703 in 61 allocations to
+27,400 in 151. The integrated checker measured +36.92% [+35.32, +44.33]
+with repeat −0.57% [−1.58, +5.83]. Allocations rose from 1,732 for
+166,300 bytes to 2,039 for 211,012 bytes.
+
+[inferred] Copying the declaration graph and retrying with fresh
+scratch loans are likely expensive. Reuse the generation's existing
+declarations and size the stacks separately during the optimization
+pass. The current experiment retains the whole conversion cost.

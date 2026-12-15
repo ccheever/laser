@@ -1,62 +1,88 @@
-# game-scenario
+# Game scenario port
 
-The branch is lane/game-scenario. The interface, port and harness live in
-laser/examples/exact3/game/scenario. This is an experimental partial port.
-Whole-crate rung 3 remains blocked.
+The branch is lane/game-scenario. The crate is partial. Eleven of the
+sixteen implementation files reached integrated K execution. All nine
+Rust integration files exercise K. Four source files still contain
+substantial Rust ownership, and the Rust reexport facade is untouched.
+Whole-crate rung 3 remains open.
 
-| Highest rung | Files | Status |
+| Highest rung | Files | Rust lines | Status |
+|---|---:|---:|---|
+| 3 | 20 | 4,466 | 11 complete including the example, 9 replayed |
+| 2 | 4 | 1,905 | report, run, run/types, start |
+| 1 | 0 | 0 | None |
+| 0 | 1 | 44 | lib.rs facade |
+| Total | 25 | 6,415 | See coverage.csv for each row |
+
+The completed files are drive, feedback, program, run/observe, run/replay,
+run/rollback, shrink, sweep, wasm, why and the Wasm counter example.
+K issues requests for typed external operations. Rust still supplies
+backing allocations, the event and game-argument codecs, the live engines,
+game callbacks, scoped threads, filesystem operations and Wasm addresses.
+The first-return census records which tests ran K. It does not make
+every method called by those tests a K implementation.
+
+## Checks
+
+The source-only build passed on native64 and wasm32. Both Lean runs
+approved 1,094 sites and left 508 runtime checks. The full suite used
+687 stock vectors in 44 batches and 29 private tests. All 73 passed per
+build on optimized native, ASan/UBSan, Pilot and standalone Wasm. Source
+and suite joins passed the silent-result audit. All 82 vendor files
+matched the integration checkout byte for byte.
+
+The reference and overlay each passed 68 scenario checks. The overlay
+reached K in all 59 integration cases and all eight unit tests. The
+compile-fail doctest has no runtime result. The harvesting workspace
+passed 74 tests, including extra fixtures, and supplied 93 report frames.
+The playtest dependent passed 19 checks. Two called K directly. The
+runtime census observed 80 distinct native scenario bindings and four
+playtest bindings. Twelve CLI comparisons agreed on files, output streams
+and exit status.
+
+The original and K counter examples each ran 1,000 valid and 1,000
+refused drives in one Wasm instance. Memory stayed at 1,245,184 bytes.
+Both refused a 0xffffffff-byte reservation and recovered. Both upstream
+JS seeds were detected. The installed Bun 1.4.2 is below the 1.4.5 pin.
+Node executed the upstream assertions and seed loop with the offline
+Cargo build hook. The link used the generated C and freestanding clang.
+
+All 34 unmodified mutation controls passed. Each of 151 individual
+K substitutions failed its intended test family. The repository check
+passed 22 regression cases, budgets, issue format and LLP validation.
+
+## Remaining ownership
+
+The lane's BLOCKERS.md and repro/ contain exact source ranges, minimal
+K files and compiler output. The percentages charge mixed source ranges
+in full. They measure affected lines, not the fraction of tests passing.
+
+| Source | Affected lines | Missing capability |
 |---|---:|---|
-| 3 | 11 | why complete, shrink partial, nine Rust integration files replayed |
-| 2 | 13 | partial, including the example |
-| 1 | 0 | none |
-| 0 | 1 | Rust lib.rs module and reexport facade |
-| Total | 25 | 6,415 Rust lines in scope |
+| lib.rs | 44/44 (100%) | Reexport the public Rust module graph and conditional generic API. |
+| report.rs | 118/448 (26.3%) | Own publicly mutable typed collections of line, pin and journal values. |
+| run.rs | 296/761 (38.9%) | Own a registered game, Sim and renderer session. The dependency snapshots lack the live engine. |
+| run/types.rs | 280/464 (60.3%) | Retain typed step and expectation payloads with caller-defined read-only predicates. |
+| start.rs | 131/232 (56.5%) | Freeze arbitrary caller-defined Data arguments and nested saved values. |
 
-The joined library verifies on native64 and wasm32 with 767 approved and
-429 residual checks per target. The full suite passed 593 Rust vectors
-in 39 batches plus six private tests on native optimized, ASan/UBSan,
-Pilot and standalone Wasm. All 68 scenario checks and 19 playtest checks
-passed with selected bodies replaced. All 59 integration cases and eight
-unit tests returned from K. The last scenario check is a compile-fail
-doctest. Two playtest cases directly executed the K drive. Both Wasm examples
-completed 1,000 valid/refused pairs with unchanged 1,245,184-byte
-memory, refused a 0xffffffff-byte input and recovered. Both original
-JS seeds were detected under Node. All 32 mutation controls passed
-and 73 individual K substitutions failed in their intended test groups. The repository check passed
-all 22 regression cases, issue format, budgets and LLP validation.
+The next integration work is replacing these specific backing types and
+live engine operations as their K interfaces become available. The K
+tag tables, request sequences and checked byte windows are in use now.
 
-The latest local integration merge brings in a4758abd. Compiler pin
-dc92ac9bdf9c69cb80b57c2959c232341494323a. Exact3 pin
-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. See BLOCKERS.md for minimal
-reproducers. The Rust runtime still owns typed games, Sim, renderer and
-replay effects, object storage, host IO, views and Wasm pointer loans.
+## Timing and reproducibility
 
+Ten alternating history-600k pairs gave equal checksums. K took
+8.71–10.52 ms and Rust 0.60–0.90 ms. Combined peak RSS was 2,146,304
+bytes. This parser workload regressed in K. The K measurement includes
+its ABI and UTF-8 checks. Neither result measures a complete scenario.
 
-## Timing and limits
-
-Ten alternating history-600k pairs produced equal checksums. The final
-ranges were 0.53–0.68 ms for Rust and 7.04–8.04 ms for K, including the
-K ABI and UTF-8 validation. Maximum resident size was 2,129,920 bytes
-for the combined process. This single workload regressed in K. No
-whole-scenario performance claim follows.
-
-The dependency snapshots do not yet implement an end-to-end K Sim,
-renderer or recorder playback. K lacks the callable Rust game and
-predicate interface, generic typed storage and portable fallible
-allocation with stable Wasm loans needed here. The Rust adapter also
-retains input event serialization, drive decoding, save/load and transfer
-effects, owned report data, generic cause interning, scoped workers,
-platform IO and contextual errors. Only why.rs is marked complete.
-
-The installed Bun is 1.4.2 against 1.4.5. Node ran the upstream check
-and seed bodies with an offline build hook. The Wasm object came from
-freestanding compilation of the generated C. Compiler workarounds and
-earlier failing outputs are recorded in research.md and the lane's
-BLOCKERS.md. The only git diff --check warnings are inherited blank
-lines in vendor/core/delivery/reader.lsrk and vendor/core/pose/math.lsrk.
-All 82 dependency files were verified byte for byte.
-
-The next integration step needs the real engine operations and portable
-object ownership above. Replace the corresponding host effects, rerun
-the complete checks and reassess each partial source row before granting
-whole-crate rung 3. No push or compiler edit was made.
+The Laser integration base was a4758abd. The compiler pin was
+378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe. Exact3 was
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f with Rust 1.100.1. See
+laser/examples/exact3/game/scenario for check.sh, evidence.json, the
+paired timings and research.md. Earlier failed checks, including the
+lost allocation reason and Lean readback cutpoint, are recorded with
+their corrections in research.md and BLOCKERS.md. The only whitespace
+warnings against the integration base are inherited blank lines in the
+unchanged vendor/core/delivery/reader.lsrk and vendor/core/pose/math.lsrk.
+No compiler changes or push were made.

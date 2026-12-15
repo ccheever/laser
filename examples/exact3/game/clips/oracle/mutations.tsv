@@ -46,3 +46,9 @@ sampled	return gd_digest(words)	return gd_fnv1a(words)
 position	s.frame%120)<<10	s.frame%120)<<9
 rotations	s.digest+%as_u64(bits[i])	s.digest+%as_u64(bits[0])
 snapshot	lo: to-from, hi: 0	lo: 0, hi: 0
+ease	t=t*t*(3.0-2.0*t)	t=t*t*(3.0-1.0*t)
+requests	if w.action==2: w.action=4	if w.action==2: w.action=3
+anchor	s.start=now	s.start=0
+spring_decode	s.start=src.read_u64_le(12)	s.start=src.read_u64_le(8)
+absent_step	steps: false, ok: false	steps: true, ok: false
+half_series	if y<0.5:	if y<=0.5:

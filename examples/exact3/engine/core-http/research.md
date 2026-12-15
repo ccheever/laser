@@ -150,3 +150,33 @@ on each target. Seven release tests, both example runs, 32 dependent
 tests and the 58 supplemental comparisons passed. Six debug tests
 passed. The seventh failed at the same layout count as stock Rust.
 The gate wrote evidence.json and exited nonzero.
+
+## Compiler 378c10b8 and Rust 1.100.1
+
+[observed] The joined library and replay passed the call, declaration,
+needle, numeric and storage audit. The initial kmutate sample accepted
+59 of 200 edits. The new Rust vectors include signed numbers, a final
+zero near the signed limit and an invalid Unicode escape. K tests
+exercise private byte and depth limits, schema and grammar guards,
+hash collisions, cursor deletion and each example request. Four edits
+survived the second run. Two assign the same value, an earlier return
+handles the terminal phase and the cursor and queue cannot consume
+an old rank twice. No run timed out.
+
+[observed] Both standalone targets built without a Rust tree. Lean
+approved 596 sites and retained 726 checks on each. All 346 vectors
+and 15 private checks passed on all three arms and wasm32. The 16
+targeted changes failed. All 32 fetch tests, seven release tests, two
+example runs and 58 companion counter comparisons passed. The full
+check failed after recording six debug passes and the same failure
+as Rust alone at cost_controls.rs:385. The layout move returned
+(2, 4, 0, 1) against (2, 10, 0, 1). No HTTP row reaches rung 3.
+
+[observed] For the same iterator and escaped string, 15 pairs gave
+median times of 31.80 ns Rust and 178.41 ns K. The paired median
+change was +459.05% with inclusive quartiles +453.39% and +466.39%.
+Rust repeat quartiles were −0.65% and +0.18%. The 16-byte output,
+16-byte K cursor and 116 bytes of token loans are unchanged. Clang
+reported a 96-byte string frame and zero bytes for the cursor. This
+measures token decoding through the adapter. Whole-session cost
+remains open. Keep Rust and profile the per-byte calls separately.

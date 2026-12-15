@@ -459,7 +459,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 725 Rust lines and the adapters have 510. The benchmark
+The harness has 816 Rust lines and the adapters have 569. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -500,3 +500,11 @@ arrays. K checks integer bounds before conversion, resolves color names
 in order and writes the actual Rust expression or refusal message.
 debug_data.lsrk contains the pinned non-ASCII escape ranges. The Rust
 regeneration tool in oracle/ is included in the harness line total.
+
+`ks_emit_storage` writes the full storage section or its rare, cold
+or separate subsections. Each row starts with four u32 lengths for the
+field, codec, default text and numeric words. The flags and JSON tag
+precede those three strings. Numeric words and color names travel in
+separate slices. Bit 33 requests scratch capacity. K checks storage
+overlap, selects fields, evaluates defaults and orders declarations.
+The constant templates in build_templates.lsrk supply Rust syntax.

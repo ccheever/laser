@@ -1,0 +1,281 @@
+file	line	class	was	became	result	source
+core/budget.lsrk	9	1	reimport	false	refused	if reimport: return FORMA_REIMPORT_WORK_LIMIT
+core/budget.lsrk	17	1	state.len!=4 or state[2]>=4294967295	true	refused	if state.len!=4 or state[2]>=4294967295: return 2
+core/budget.lsrk	17	1	>=	>	refused	if state.len!=4 or state[2]>=4294967295: return 2
+core/budget.lsrk	18	1	state[2]==0	true	refused	if state[2]==0:
+core/budget.lsrk	30	1	state[2]==0	false	refused	if state[2]==0:
+core/budget.lsrk	38	1	state.len!=4	false	refused	if state.len!=4: return 0
+core/budget.lsrk	50	1	!=	==	refused	if state.len!=4: return 2
+core/budget.lsrk	50	1	state.len!=4	false	refused	if state.len!=4: return 2
+core/budget.lsrk	52	1	>	>=	refused	if amount>state[1]:
+core/budget.lsrk	52	1	amount>state[1]	false	refused	if amount>state[1]:
+core/budget.lsrk	61	1	==	!=	refused	return state.len==4 and state[2]>0 and state[3]!=0
+core/budget.lsrk	67	1	>	>=	refused	if state.len!=4 or state[2]>4294967295 or state[3]>1: return 0
+core/budget.lsrk	67	1	or	and	refused	if state.len!=4 or state[2]>4294967295 or state[3]>1: return 0
+core/budget.lsrk	67	1	state.len!=4 or state[2]>4294967295 or state[3]>1	false	refused	if state.len!=4 or state[2]>4294967295 or state[3]>1: return 0
+core/budget.lsrk	69	1	==	!=	refused	if snapshot.depth==0 or snapshot.over==0: return 0
+core/budget.lsrk	69	1	or	and	refused	if snapshot.depth==0 or snapshot.over==0: return 0
+core/budget.lsrk	74	1	dst.len<a.len+n+b.len	true	refused	if dst.len<a.len+n+b.len: return 0xffffffff
+core/budget.lsrk	90	1	nodes.len==0 or nodes.len%3!=0	false	refused	if nodes.len==0 or nodes.len%3!=0: return 0xffffffffffffffff
+core/budget.lsrk	91	1	!=	==	refused	if members and nodes[0]!=5: return 0xffffffffffffffff
+core/budget.lsrk	91	1	members and nodes[0]!=5	false	refused	if members and nodes[0]!=5: return 0xffffffffffffffff
+core/budget.lsrk	91	1	and	or	refused	if members and nodes[0]!=5: return 0xffffffffffffffff
+core/budget.lsrk	95	1	<	<=	refused	for i in 0..<count:
+core/budget.lsrk	96	1	need==0	false	refused	if need==0: return 0xffffffffffffffff
+core/budget.lsrk	101	1	>	>=	refused	if tag>5 or key>4294967295 or n>4294967295: return 0xffffffffffffffff
+core/budget.lsrk	101	1	>	>=	refused	if tag>5 or key>4294967295 or n>4294967295: return 0xffffffffffffffff
+core/budget.lsrk	101	1	tag>5 or key>4294967295 or n>4294967295	true	refused	if tag>5 or key>4294967295 or n>4294967295: return 0xffffffffffffffff
+core/budget.lsrk	101	1	or	and	refused	if tag>5 or key>4294967295 or n>4294967295: return 0xffffffffffffffff
+core/budget.lsrk	101	1	>	>=	refused	if tag>5 or key>4294967295 or n>4294967295: return 0xffffffffffffffff
+core/budget.lsrk	102	1	or	and	refused	if i!=0 or not members: cost+=8
+core/budget.lsrk	104	1	==	!=	refused	if tag==3: cost+=n
+core/budget.lsrk	105	1	tag>=4	false	refused	if tag>=4: need+=n
+core/budget.lsrk	105	1	>=	>	refused	if tag>=4: need+=n
+core/budget.lsrk	106	1	!=	==	refused	if need!=0: return 0xffffffffffffffff
+core/budget.lsrk	113	1	==	!=	refused	if charge==0xffffffffffffffff: return 2
+core/budget.lsrk	122	1	!=	==	refused	if error.len<code.len+2 or nodes.len==0 or nodes[0]!=5: return 2
+core/budget.lsrk	122	1	error.len<code.len+2 or nodes.len==0 or nodes[0]!=5	true	refused	if error.len<code.len+2 or nodes.len==0 or nodes[0]!=5: return 2
+core/budget.lsrk	122	1	or	and	refused	if error.len<code.len+2 or nodes.len==0 or nodes[0]!=5: return 2
+core/budget.lsrk	122	1	error.len<code.len+2 or nodes.len==0 or nodes[0]!=5	false	refused	if error.len<code.len+2 or nodes.len==0 or nodes[0]!=5: return 2
+core/budget.lsrk	122	1	<	<=	refused	if error.len<code.len+2 or nodes.len==0 or nodes[0]!=5: return 2
+core/budget.lsrk	124	1	result==1	false	refused	if result==1:
+core/conditions.lsrk	6	1	and	or	refused	"return name.len>7 and name.eq_at(0,b""-exact-"") and forma_is_ident(name.tail(7))"
+core/conditions.lsrk	16	1	i==0 or start!=0	true	refused	if i==0 or start!=0: return false
+core/conditions.lsrk	20	1	dot==name.len	true	SURVIVED	if dot==name.len: dot=i
+core/conditions.lsrk	21	1	!=	==	refused	else if b!=47 and b!=64 and not forma_name_rest(b):
+core/conditions.lsrk	21	1	!=	==	refused	else if b!=47 and b!=64 and not forma_name_rest(b):
+core/conditions.lsrk	21	1	b!=47 and b!=64 and not forma_name_rest(b)	false	refused	else if b!=47 and b!=64 and not forma_name_rest(b):
+core/conditions.lsrk	21	1	b!=47 and b!=64 and not forma_name_rest(b)	true	refused	else if b!=47 and b!=64 and not forma_name_rest(b):
+core/conditions.lsrk	21	1	and	or	refused	else if b!=47 and b!=64 and not forma_name_rest(b):
+core/conditions.lsrk	23	1	==	!=	refused	if dot==name.len: return false
+core/conditions.lsrk	23	1	dot==name.len	true	refused	if dot==name.len: return false
+core/conditions.lsrk	33	1	<	<=	refused	while i<b and j<d:
+core/conditions.lsrk	35	1	>	>=	refused	if s[i]>s[j]: return 2
+core/conditions.lsrk	35	1	s[i]>s[j]	true	refused	if s[i]>s[j]: return 2
+core/conditions.lsrk	38	1	<	<=	refused	if i<b: return 2
+core/conditions.lsrk	38	1	i<b	false	refused	if i<b: return 2
+core/conditions.lsrk	39	1	j<d	true	refused	if j<d: return 0
+core/conditions.lsrk	39	1	<	<=	refused	if j<d: return 0
+core/conditions.lsrk	46	1	x!=1	true	refused	if x!=1: return x
+core/conditions.lsrk	46	1	x!=1	false	refused	if x!=1: return x
+core/conditions.lsrk	51	1	==	!=	refused	return cmp==2 or (cmp==1 and a>b)
+core/conditions.lsrk	51	1	==	!=	refused	return cmp==2 or (cmp==1 and a>b)
+core/conditions.lsrk	56	1	<	<=	refused	while i<n/2:
+core/conditions.lsrk	58	1	j+1<n and forma_after_pair(s:, spans:, a: order[j+1], b: order[j])	true	refused	if j+1<n and forma_after_pair(s:, spans:, a: order[j+1], b: order[j]): j+=1
+core/conditions.lsrk	61	1	not	(removed)	refused	if not forma_after_pair(s:, spans:, a: y, b: x): break
+core/conditions.lsrk	61	1	not forma_after_pair(s:, spans:, a: y, b: x)	true	refused	if not forma_after_pair(s:, spans:, a: y, b: x): break
+core/conditions.lsrk	71	1	or	and	refused	if base_validate(s)!=as_u64(s.len) or spans.len%3!=0 or order.len<n: return false
+core/conditions.lsrk	71	1	base_validate(s)!=as_u64(s.len) or spans.len%3!=0 or order.len<n	false	refused	if base_validate(s)!=as_u64(s.len) or spans.len%3!=0 or order.len<n: return false
+core/conditions.lsrk	74	1	>	>=	refused	if spans[at]>spans[at+1] or spans[at+1]>spans[at+2] or spans[at+2]>s.len: return false
+core/conditions.lsrk	74	1	>	>=	refused	if spans[at]>spans[at+1] or spans[at+1]>spans[at+2] or spans[at+2]>s.len: return false
+core/conditions.lsrk	77	1	>	>=	refused	while parent>0:
+core/conditions.lsrk	81	1	>	>=	SURVIVED	while end>1:
+core/conditions.lsrk	87	1	true	false	refused	return true
+core/conditions.lsrk	95	1	!=	==	refused	if split!=count/2 or count%2!=0 or spans.len%3!=0 or order.len<count: return false
+core/conditions.lsrk	95	1	!=	==	refused	if split!=count/2 or count%2!=0 or spans.len%3!=0 or order.len<count: return false
+core/conditions.lsrk	95	1	false	true	refused	if split!=count/2 or count%2!=0 or spans.len%3!=0 or order.len<count: return false
+core/conditions.lsrk	98	1	i<count	false	refused	while i<count:
+core/conditions.lsrk	102	1	i<count and forma_compare_pair(s:, spans:, a: first, b: order[i])==1	false	refused	while i<count and forma_compare_pair(s:, spans:, a: first, b: order[i])==1:
+core/conditions.lsrk	102	1	<	<=	refused	while i<count and forma_compare_pair(s:, spans:, a: first, b: order[i])==1:
+core/conditions.lsrk	104	1	order[i-1]<split	false	refused	if order[i-1]<split: return false
+core/conditions.lsrk	104	1	order[i-1]<split	true	refused	if order[i-1]<split: return false
+core/fmt.lsrk	12	1	eq==s.len	false	refused	if eq==s.len: return forma_add(edit dst:, pos:, s:)
+core/fmt.lsrk	35	1	cut>=rest.len	false	refused	if cut>=rest.len: return forma_add(edit dst:, pos:, s:)
+core/fmt.lsrk	57	1	or	and	refused	if colon<eq or dial:
+core/fmt.lsrk	71	1	i<count	false	refused	if i<count: end=forma_trim(s: value, start: 0, end: words[i*2])
+core/fmt.lsrk	73	1	"dial and i<count and words[i*2+1]-words[i*2]==2 and value.eq_at(words[i*2],b""in"")"	true	refused	"if dial and i<count and words[i*2+1]-words[i*2]==2 and value.eq_at(words[i*2],b""in""):"
+core/fmt.lsrk	78	1	i<count	false	refused	"if i<count: n=forma_add(edit dst:, pos: n, s: b"" "")"
+core/fmt.lsrk	89	1	base_validate(s)!=as_u64(s.len) or base_validate(replacement)!=as_u64(replacement.len)	false	refused	if base_validate(s)!=as_u64(s.len) or base_validate(replacement)!=as_u64(replacement.len): return 0x300000000
+core/fmt.lsrk	104	1	<	<=	timeout	while at<src.len:
+core/fmt.lsrk	114	1	comment and cut==raw.len	false	refused	if comment and cut==raw.len:
+core/fmt.lsrk	114	1	and	or	refused	if comment and cut==raw.len:
+core/fmt.lsrk	119	1	indent<cut and raw[indent]==32	false	refused	while indent<cut and raw[indent]==32:
+core/fmt.lsrk	125	1	!=	==	refused	if entry!=0 and indent>entry: level=2
+core/fmt.lsrk	132	1	entry==0 or entry==indent	true	refused	else if entry==0 or entry==indent:
+core/fmt.lsrk	132	1	==	!=	refused	else if entry==0 or entry==indent:
+core/fmt.lsrk	132	1	==	!=	refused	else if entry==0 or entry==indent:
+core/fmt.lsrk	138	1	>	>=	refused	if n>0 and (opens or (blank and not opened)):
+core/fmt.lsrk	141	1	==	!=	refused	previous=comment and level==0
+core/fmt.lsrk	143	1	false	true	refused	blank=false
+core/fmt.lsrk	145	1	level==2	true	refused	"if level==2: n=forma_add(edit dst:, pos: n, s: b""  "")"
+core/fmt.lsrk	148	1	and	or	refused	if level==0 and block==1:
+core/fmt.lsrk	151	1	==	!=	refused	else if level==1 and block==2:
+core/fmt.lsrk	153	1	==	!=	refused	else if (level==1 and block>=3 and block<=6) or (level==2 and block==8):
+core/fmt.lsrk	153	1	(level==1 and block>=3 and block<=6) or (level==2 and block==8)	true	refused	else if (level==1 and block>=3 and block<=6) or (level==2 and block==8):
+core/fmt.lsrk	153	1	and	or	refused	else if (level==1 and block>=3 and block<=6) or (level==2 and block==8):
+core/fmt.lsrk	153	1	and	or	refused	else if (level==1 and block>=3 and block<=6) or (level==2 and block==8):
+core/fmt.lsrk	153	1	<=	<	refused	else if (level==1 and block>=3 and block<=6) or (level==2 and block==8):
+core/fmt.lsrk	154	1	==	!=	refused	"n=forma_fmt_value(s:, replacement: b"""", replace: false, dial: block==3 or block==8, edit words:, edit tmp:, edit dst:, pos: n)"
+core/fmt.lsrk	154	1	or	and	refused	"n=forma_fmt_value(s:, replacement: b"""", replace: false, dial: block==3 or block==8, edit words:, edit tmp:, edit dst:, pos: n)"
+core/fmt.lsrk	159	1	cut<raw.len	false	refused	if cut<raw.len:
+core/fmt.lsrk	160	1	not comment	false	refused	"if not comment: n=forma_add(edit dst:, pos: n, s: b""  "")"
+core/fmt.lsrk	164	1	==	!=	refused	if n==FORMA_SHORT: return n
+core/fmt.lsrk	171	1	end==FORMA_SHORT	true	refused	if end==FORMA_SHORT: return 0x200000000
+core/fmt.lsrk	180	1	start==FORMA_SHORT	true	refused	if start==FORMA_SHORT: return 0x200000000
+core/fmt.lsrk	180	1	start==FORMA_SHORT	false	refused	if start==FORMA_SHORT: return 0x200000000
+core/fmt.lsrk	195	1	==	!=	refused	if (parsed>>32)==1: return forma_fmt_errors(rows: tape.take(as_u32(parsed)), wrapped: false, edit dst:)
+core/fmt.lsrk	195	1	(parsed>>32)==1	false	refused	if (parsed>>32)==1: return forma_fmt_errors(rows: tape.take(as_u32(parsed)), wrapped: false, edit dst:)
+core/fmt.lsrk	196	1	(parsed>>32)!=0	true	refused	if (parsed>>32)!=0: return parsed
+core/fmt.lsrk	198	1	==	!=	refused	if n==FORMA_SHORT: return 0x200000000
+core/fmt.lsrk	200	1	==	!=	refused	if (checked>>32)==1: return forma_fmt_errors(rows: tape.take(as_u32(checked)), wrapped: true, edit dst:)
+core/fmt.lsrk	201	1	(checked>>32)!=0	true	refused	if (checked>>32)!=0: return checked
+core/grammar.lsrk	22	1	pos>dst.len or dst.len-pos<s.len	false	refused	if pos>dst.len or dst.len-pos<s.len: return FORMA_SHORT
+core/grammar.lsrk	51	1	j>start and (s[j]&192)==128	false	refused	while j>start and (s[j]&192)==128:
+core/grammar.lsrk	53	1	not forma_white(as_u32(forma_next(s:, at: j)))	true	refused	if not forma_white(as_u32(forma_next(s:, at: j))): break
+core/grammar.lsrk	61	1	!=	==	refused	if a[i]!=b[i]: return false
+core/grammar.lsrk	113	1	eq==s.len	false	refused	"if eq==s.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: b""an axis is `name = value | value \xe2\x80\xa6`"")"
+core/grammar.lsrk	120	1	stop<s.len	true	refused	if stop<s.len:
+core/grammar.lsrk	137	1	not	(removed)	refused	if not forma_is_ident(value): ok=false
+core/grammar.lsrk	157	1	"ranged and (meta or (w.len==2 and w.eq_at(0,b""in"")))"	false	refused	"if ranged and (meta or (w.len==2 and w.eq_at(0,b""in""))): return i"
+core/grammar.lsrk	173	1	(decoded>>32)==1	false	refused	if (decoded>>32)==1:
+core/grammar.lsrk	189	1	kind==2	false	refused	"if kind==2: return forma_add(edit dst:, pos: 0, s: b""number"")"
+core/grammar.lsrk	200	1	forma_meta_key(w)!=0	true	refused	if forma_meta_key(w)!=0: break
+core/grammar.lsrk	209	1	colon==s.len	true	refused	if colon==s.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: shape)
+core/grammar.lsrk	216	1	not	(removed)	refused	if not forma_is_ident(name):
+core/grammar.lsrk	216	1	not forma_is_ident(name)	false	refused	if not forma_is_ident(name):
+core/grammar.lsrk	220	1	c==d	true	refused	if c==d:
+core/grammar.lsrk	227	1	end==0	false	refused	if end==0:
+core/grammar.lsrk	240	1	and	or	refused	"if i<count and words[i*2+1]-words[i*2]==2 and value.eq_at(words[i*2],b""in""):"
+core/grammar.lsrk	240	1	<	<=	refused	"if i<count and words[i*2+1]-words[i*2]==2 and value.eq_at(words[i*2],b""in""):"
+core/grammar.lsrk	264	1	!=	==	refused	if x>=s.len or s[x]!=61:
+core/grammar.lsrk	267	1	eq>=s.len	false	refused	"if eq>=s.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: b""a token is `name = value`"")"
+core/grammar.lsrk	304	1	or	and	refused	"if s.len<5 or not s.eq_at(0,b""when ""): return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: shape)"
+core/grammar.lsrk	304	1	"s.len<5 or not s.eq_at(0,b""when "")"	false	refused	"if s.len<5 or not s.eq_at(0,b""when ""): return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: shape)"
+core/grammar.lsrk	307	1	cut>=rest.len	true	refused	if cut>=rest.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: shape)
+core/grammar.lsrk	325	1	true	false	refused	any=true
+core/grammar.lsrk	335	1	==	!=	refused	"if word.len==4 and word.eq_at(0,b""axes""): return 2"
+core/grammar.lsrk	335	1	"word.len==4 and word.eq_at(0,b""axes"")"	false	refused	"if word.len==4 and word.eq_at(0,b""axes""): return 2"
+core/grammar.lsrk	341	1	"word.len==9 and word.eq_at(0,b""component"")"	false	refused	"if word.len==9 and word.eq_at(0,b""component""): return 8"
+core/grammar.lsrk	347	1	==	!=	refused	if lines[6*i]==0: return i
+core/grammar.lsrk	347	1	lines[6*i]==0	true	refused	if lines[6*i]==0: return i
+core/grammar.lsrk	354	1	==	!=	refused	if dst.read_u32_le(pos+4)==tag and dst.read_u32_le(pos+16)==name.len:
+core/grammar.lsrk	441	1	==	!=	refused	else if i==first:
+core/grammar.lsrk	509	1	entry==0	true	refused	if entry==0: entry=indent
+core/grammar.lsrk	510	1	>	>=	refused	"if indent>entry and s.len>=5 and s.eq_at(0,b""when ""):"
+core/grammar.lsrk	519	1	and	or	refused	if block>=4 and block<=6:
+core/grammar.lsrk	521	1	!=	==	refused	if not token or (deeper!=0 and deeper!=indent):
+core/grammar.lsrk	536	1	block==2	false	refused	else if block==2:
+core/grammar.lsrk	536	1	==	!=	refused	else if block==2:
+core/grammar.lsrk	538	1	==	!=	refused	else if block==3:
+core/grammar.lsrk	548	1	>=	>	refused	if dst.read_u32_le(pos+4)>=100: failed=true
+core/grammar.lsrk	558	1	or	and	refused	if count>as_u64(lines.len/6) or words.len<=src.len or tmp.len<src.len or tmp.len<48: return 0x200000000
+core/lex.lsrk	7	1	<	<=	SURVIVED	if c<128: return c==32 or (c>=9 and c<=13)
+core/lex.lsrk	12	1	==	!=	refused	return before==0xffffffff or forma_white(before) or before==61 or before==40 or before==44 or before==58
+core/lex.lsrk	18	1	b<128	true	refused	if b<128: return (as_u64(at+1)<<32)|as_u64(b)
+core/lex.lsrk	31	1	!=	==	refused	if scan.escaped!=0:
+core/lex.lsrk	36	1	==	!=	refused	else if c==34 or (mode!=2 and c==39 and forma_opens(before)):
+core/lex.lsrk	36	1	==	!=	refused	else if c==34 or (mode!=2 and c==39 and forma_opens(before)):
+core/lex.lsrk	40	1	==	!=	refused	else if c==41:
+core/lex.lsrk	54	1	base_validate(s)!=as_u64(s.len)	false	refused	if base_validate(s)!=as_u64(s.len): return 0xffffffffffffffff
+core/lex.lsrk	62	1	i==s.len	true	refused	if i==s.len: return 0xfffffffffffffffe
+core/lex.lsrk	70	1	base_validate(s)!=as_u64(s.len)	false	refused	if base_validate(s)!=as_u64(s.len): return 0xffffffffffffffff
+core/lex.lsrk	97	1	!=	==	refused	while at<src.len and src[at]!=10:
+core/lex.lsrk	97	1	<	<=	refused	while at<src.len and src[at]!=10:
+core/lex.lsrk	102	1	<	<=	refused	while start<end and src[start]==32:
+core/lex.lsrk	107	1	p>start and (src[p]&192)==128	false	refused	while p>start and (src[p]&192)==128:
+core/lex.lsrk	111	1	==	!=	refused	if start==trim: continue
+core/lex.lsrk	115	1	src[start]==9	false	refused	if src[start]==9: tag=1
+core/lex.lsrk	140	1	id	true	refused	if id:
+core/lex.lsrk	140	1	id	false	refused	if id:
+core/lex.lsrk	141	1	dst.len<code.len	true	refused	if dst.len<code.len: return 0x200000000|as_u64(code.len)
+core/lex.lsrk	150	1	dst.len<s.len	true	refused	if dst.len<s.len: return 0x200000000|as_u64(s.len)
+core/lex.lsrk	155	1	at<s.len	false	refused	while at<s.len:
+core/lex.lsrk	155	1	<	<=	refused	while at<s.len:
+core/lex.lsrk	159	1	c==61	false	refused	if c==61:
+core/lex.lsrk	159	1	c==61	true	refused	if c==61:
+core/lex.lsrk	164	1	not forma_white(c)	true	refused	else if not forma_white(c):
+core/lex.lsrk	178	1	room<48	false	refused	if room<48: room=48
+core/lex.lsrk	179	1	<	<=	refused	if dst.len<room: return 0x200000000|as_u64(room)
+core/lex.lsrk	195	1	and	or	refused	else if b!=34 and b!=92 and b!=96 and b!=36:
+core/lex.lsrk	195	1	!=	==	refused	else if b!=34 and b!=92 and b!=96 and b!=36:
+core/lex.lsrk	221	1	false	true	refused	var escaped=false
+core/lex.lsrk	222	1	<	<=	refused	while at<s.len:
+core/lex.lsrk	222	1	at<s.len	false	refused	while at<s.len:
+core/lex.lsrk	225	1	c==0xffffffff	true	refused	if c==0xffffffff: return 0xffffffffffffffff
+core/lex.lsrk	225	1	==	!=	refused	if c==0xffffffff: return 0xffffffffffffffff
+core/lex.lsrk	229	1	c==92	false	refused	if c==92: escaped=true
+core/lex.lsrk	235	1	at<s.len and forma_word_char(s[at])	false	refused	while at<s.len and forma_word_char(s[at]):
+core/lex.lsrk	237	1	before!=35 and (at==s.len or s[at]!=40)	true	refused	if before!=35 and (at==s.len or s[at]!=40):
+core/lex.lsrk	237	1	!=	==	refused	if before!=35 and (at==s.len or s[at]!=40):
+core/lex.lsrk	250	1	or	and	refused	if base_validate(prefix)!=as_u64(prefix.len) or base_validate(answer)!=as_u64(answer.len): return 0x300000000
+core/lex.lsrk	260	1	s.len==0	true	refused	if s.len==0: return 0xffffffff
+core/name.lsrk	4	1	<=	<	refused	return (b>=65 and b<=90) or (b>=97 and b<=122) or b==95
+core/name.lsrk	4	1	and	or	refused	return (b>=65 and b<=90) or (b>=97 and b<=122) or b==95
+core/name.lsrk	4	1	or	and	refused	return (b>=65 and b<=90) or (b>=97 and b<=122) or b==95
+core/name.lsrk	4	1	==	!=	refused	return (b>=65 and b<=90) or (b>=97 and b<=122) or b==95
+core/name.lsrk	4	1	and	or	refused	return (b>=65 and b<=90) or (b>=97 and b<=122) or b==95
+core/name.lsrk	7	1	>=	>	refused	return forma_name_start(b) or (b>=48 and b<=57) or b==45
+core/name.lsrk	7	1	or	and	refused	return forma_name_start(b) or (b>=48 and b<=57) or b==45
+core/name.lsrk	7	1	or	and	refused	return forma_name_start(b) or (b>=48 and b<=57) or b==45
+core/name.lsrk	7	1	and	or	refused	return forma_name_start(b) or (b>=48 and b<=57) or b==45
+core/name.lsrk	7	1	==	!=	refused	return forma_name_start(b) or (b>=48 and b<=57) or b==45
+core/name.lsrk	7	1	<=	<	refused	return forma_name_start(b) or (b>=48 and b<=57) or b==45
+core/name.lsrk	12	1	==	!=	refused	if s.len==0 or not forma_name_start(s[0]): return false
+core/name.lsrk	12	1	not	(removed)	refused	if s.len==0 or not forma_name_start(s[0]): return false
+core/name.lsrk	12	1	s.len==0 or not forma_name_start(s[0])	false	refused	if s.len==0 or not forma_name_start(s[0]): return false
+core/name.lsrk	12	1	s.len==0 or not forma_name_start(s[0])	true	refused	if s.len==0 or not forma_name_start(s[0]): return false
+core/name.lsrk	12	1	or	and	refused	if s.len==0 or not forma_name_start(s[0]): return false
+core/name.lsrk	12	1	false	true	refused	if s.len==0 or not forma_name_start(s[0]): return false
+core/name.lsrk	13	1	<	<=	refused	for i in 1..<s.len:
+core/name.lsrk	14	1	false	true	refused	if not forma_name_rest(s[i]): return false
+core/name.lsrk	14	1	not	(removed)	refused	if not forma_name_rest(s[i]): return false
+core/name.lsrk	14	1	not forma_name_rest(s[i])	true	refused	if not forma_name_rest(s[i]): return false
+core/name.lsrk	15	1	true	false	refused	return true
+core/name.lsrk	20	1	true	false	refused	var initial=true
+core/name.lsrk	21	1	<	<=	refused	for i in 0..<s.len:
+core/name.lsrk	23	1	initial	true	refused	if initial:
+core/name.lsrk	23	1	initial	false	refused	if initial:
+core/name.lsrk	24	1	not forma_name_start(b)	false	refused	if not forma_name_start(b): return false
+core/name.lsrk	24	1	not	(removed)	refused	if not forma_name_start(b): return false
+core/name.lsrk	24	1	not forma_name_start(b)	true	refused	if not forma_name_start(b): return false
+core/name.lsrk	24	1	false	true	refused	if not forma_name_start(b): return false
+core/name.lsrk	25	1	false	true	refused	initial=false
+core/name.lsrk	26	1	b==46	false	refused	else if b==46:
+core/name.lsrk	26	1	b==46	true	refused	else if b==46:
+core/name.lsrk	26	1	==	!=	refused	else if b==46:
+core/name.lsrk	27	1	true	false	refused	initial=true
+core/name.lsrk	28	1	not	(removed)	refused	else if not forma_name_rest(b):
+core/name.lsrk	28	1	not forma_name_rest(b)	false	refused	else if not forma_name_rest(b):
+core/name.lsrk	28	1	not forma_name_rest(b)	true	refused	else if not forma_name_rest(b):
+core/name.lsrk	29	1	false	true	refused	return false
+core/name.lsrk	30	1	not	(removed)	refused	return not initial
+core/selectors.lsrk	1	3	4096	4095	refused	const FORMA_SELECTORS: u32=4096
+core/selectors.lsrk	14	1	size>n	false	refused	if size>n: return 0
+core/selectors.lsrk	14	1	>	>=	refused	if size>n: return 0
+core/selectors.lsrk	14	1	size>n	true	refused	if size>n: return 0
+core/selectors.lsrk	14	3	0	1	refused	if size>n: return 0
+core/selectors.lsrk	15	1	size>pick.len	true	refused	if size>pick.len: return 2
+core/selectors.lsrk	15	1	size>pick.len	false	refused	if size>pick.len: return 2
+core/selectors.lsrk	15	1	>	>=	refused	if size>pick.len: return 2
+core/selectors.lsrk	15	3	2	1	refused	if size>pick.len: return 2
+core/selectors.lsrk	16	1	first	false	refused	if first:
+core/selectors.lsrk	16	1	first	true	refused	if first:
+core/selectors.lsrk	17	1	<	<=	refused	for i in 0..<size:
+core/selectors.lsrk	19	3	1	2	refused	return 1
+core/selectors.lsrk	21	3	0	1	SURVIVED	var previous: u32=0
+core/selectors.lsrk	22	1	<	<=	refused	for i in 0..<size:
+core/selectors.lsrk	24	1	or	and	refused	if p>=n or (i>0 and p<=previous): return 3
+core/selectors.lsrk	24	1	and	or	refused	if p>=n or (i>0 and p<=previous): return 3
+core/selectors.lsrk	24	1	>	>=	refused	if p>=n or (i>0 and p<=previous): return 3
+core/selectors.lsrk	24	1	<=	<	refused	if p>=n or (i>0 and p<=previous): return 3
+core/selectors.lsrk	24	1	p>=n or (i>0 and p<=previous)	false	refused	if p>=n or (i>0 and p<=previous): return 3
+core/selectors.lsrk	24	1	>=	>	refused	if p>=n or (i>0 and p<=previous): return 3
+core/selectors.lsrk	24	1	p>=n or (i>0 and p<=previous)	true	refused	if p>=n or (i>0 and p<=previous): return 3
+core/selectors.lsrk	24	3	3	4	refused	if p>=n or (i>0 and p<=previous): return 3
+core/selectors.lsrk	24	3	0	1	refused	if p>=n or (i>0 and p<=previous): return 3
+core/selectors.lsrk	25	1	p<n-size+i	true	refused	if p<n-size+i: pivot=i
+core/selectors.lsrk	25	1	p<n-size+i	false	refused	if p<n-size+i: pivot=i
+core/selectors.lsrk	25	1	<	<=	refused	if p<n-size+i: pivot=i
+core/selectors.lsrk	25	2	-	+	refused	if p<n-size+i: pivot=i
+core/selectors.lsrk	25	2	+	-	refused	if p<n-size+i: pivot=i
+core/selectors.lsrk	27	1	pivot==size	false	refused	if pivot==size: return 0
+core/selectors.lsrk	27	1	==	!=	refused	if pivot==size: return 0
+core/selectors.lsrk	27	1	pivot==size	true	refused	if pivot==size: return 0
+core/selectors.lsrk	27	3	0	1	refused	if pivot==size: return 0
+core/selectors.lsrk	28	2	+	-	refused	let base=pick[pivot]+1
+core/selectors.lsrk	28	3	1	2	refused	let base=pick[pivot]+1
+core/selectors.lsrk	28	3	1	0	refused	let base=pick[pivot]+1
+core/selectors.lsrk	29	1	<	<=	refused	for i in pivot..<size:
+core/selectors.lsrk	30	2	-	+	refused	pick[i]=base+(i-pivot)
+core/selectors.lsrk	30	2	+	-	refused	pick[i]=base+(i-pivot)
+core/selectors.lsrk	31	3	1	0	refused	return 1

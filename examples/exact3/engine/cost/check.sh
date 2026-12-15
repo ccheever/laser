@@ -4,6 +4,11 @@ if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then source "$LANE_RO
 cd "$(dirname "$0")"
 export EC_DIR="${CARGO_TARGET_DIR:?}/ec-audit"
 if [[ ${1:-} == bench ]]; then export EC_DIR="$CARGO_TARGET_DIR/ec-bench"; fi
+if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then
+    export EC_COMPILER_PIN=$(cat "$KPORT/compiler-pin")
+else
+    export EC_COMPILER_PIN="${K_PIN:?}"
+fi
 export TMPDIR="$EC_DIR" EC_WORK="$EC_DIR/reference"
 mkdir -p "$EC_DIR/abi"
 grep -hv '^from ' $(cat modules) > "$EC_DIR/cost.lsrk"
@@ -21,6 +26,7 @@ fi
 python3 oracle/host.py > "$EC_DIR/host.jsonl"
 cmp oracle/host.jsonl "$EC_DIR/host.jsonl"
 python3 oracle/replay.py
+python3 oracle/audit.py "$EC_DIR/replay.lsrk" | tee "$EC_DIR/audit.log"
 "$LASER" build "$EC_DIR/replay.lsrk" --target=wasm32 --release --lean -o "$EC_DIR/test.wasm" | tee "$EC_DIR/wasm-test.log"
 node oracle/wasm.js "$EC_DIR/test.wasm" | tee -a "$EC_DIR/wasm-test.log"
 (
@@ -32,7 +38,11 @@ node oracle/wasm.js "$EC_DIR/test.wasm" | tee -a "$EC_DIR/wasm-test.log"
         if [[ -n $rel && -d "${root%/}/$rel" ]]; then export SDKROOT="${root%/}/$rel"; fi
     fi
     "$LASER" test "$EC_DIR/replay.lsrk" 2>&1 | tee "$EC_DIR/test.log"
+    ./oracle/km.sh *.lsrk > "$EC_DIR/automatic.log" 2>&1 &
+    km_pid=$!
     python3 -u oracle/mutate.py | tee "$EC_DIR/mutations.log"
+    wait "$km_pid" || { tail -20 "$EC_DIR/automatic.log"; exit 1; }
+    tail -10 "$EC_DIR/automatic.log"
 )
 
 # Record both sides even when the pinned suite itself fails. Each Cargo

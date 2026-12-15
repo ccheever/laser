@@ -14,10 +14,10 @@ data/seam/src/local_network.rs,241,src,partial,3,local_network.lsrk vendor/grant
 data/seam/src/presence.rs,48,src,complete,3,presence.lsrk vendor/grants/presence.lsrk,Occupancy codec and locked predicate. Policy aliases use grants
 data/seam/src/process.rs,176,src,partial,3,process.lsrk,Kind/program summaries integrated. Clock trait and request assembly still Rust
 data/seam/src/request.rs,1440,src,partial,3,request.lsrk,Class flags limits reply transitions and summaries integrated. Rust retains payloads callback objects and construction
-data/seam/src/request_http.rs,117,src,partial,3,request_http.lsrk,Mode codecs and preload/prefetch checks. Request storage in caller
+data/seam/src/request_http.rs,117,src,partial,3,request_http.lsrk request.lsrk,Setters modes and refusal decisions integrated. Request holds returned text and static errors cross via tags
 data/seam/src/request_preload.rs,210,src,partial,3,request_preload.lsrk,K orders validation marker and secret reads. Rust carries LaunchContext comparison callback and fill assembly
 data/seam/src/request_reply_tests.rs,83,test,replayed,3,request.lsrk oracle/tests.lsrk,All four cases including reply drop and both independent limits
-data/seam/src/request_socket.rs,106,src,partial,3,request_socket.lsrk,Protocol validation and refusal. Rust retains Vec construction and diagnostic formatting
+data/seam/src/request_socket.rs,106,src,partial,3,request_socket.lsrk request_socket_native.lsrk vendor/plan/pool.lsrk,Token validation and refusal integrated. Native K renders diagnostics. Rust retains ordered Vec construction
 data/seam/src/request_tests.rs,223,test,replayed,3,request.lsrk request_http.lsrk grants.lsrk oracle/tests.lsrk,All eight cases. HTTP field differences and body-written replay plus integrated tests. Rust retains derived equality
 data/seam/src/retirement.rs,46,src,partial,2,retirement.lsrk,Generation and instance trace. Rust retains shared ownership and publication
 data/seam/src/secrets.rs,44,src,partial,1,secrets.lsrk,Serialized lease actions. Broker and futures remain host interfaces
@@ -25,5 +25,5 @@ data/seam/src/source.rs,1151,src,partial,3,source.lsrk,Target text native handle
 data/seam/src/store.rs,1252,src,partial,3,store.lsrk,Access and write decisions integrated. Indexed rollback differential. Rust owns retained maps other queues and full checkpoint
 data/seam/src/store/presence.rs,424,src,partial,3,store/presence.lsrk,Settlement adoption presence and write checks integrated. Rust owns snapshot and read latch
 data/seam/src/store/socket.rs,209,src,partial,3,store/socket.lsrk,Ticket validation buffer accounting send and overload integrated. Rust holds operation payloads
-data/seam/src/upload.rs,247,src,partial,3,upload.lsrk,Progress bytes and parser plus admission. Host constructs message
+data/seam/src/upload.rs,247,src,partial,3,upload.lsrk text.lsrk request.lsrk,Admission flag and event id data assembly plus parsing. Caller lends buffers. Static refusal strings via tags
 data/seam/tests/request_class.rs,139,test,replayed,3,request.lsrk fetches_native.lsrk oracle/native.lsrk,Both original cases. Method flags portable. DAG and descending records native

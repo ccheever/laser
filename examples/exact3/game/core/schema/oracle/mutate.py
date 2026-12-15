@@ -136,6 +136,20 @@ seed("refs", "gc_schema_retain", "root.refs==0", "root.refs==1")
 seed("doors", "gc_engine_marks_activity", "and live", "and true")
 
 
+seed(142, "gc_content_hash", "final_rounds: 3", "final_rounds: 2")
+seed(143, "gc_content_node", "node[1]", "node[2]")
+seed(154, "gc_engine_denial", "hierarchy", "owner")
+seed(155, "gc_engine_denial", "only the key", "the key")
+seed(156, "gc_engine_marks_changed_pages", "run[2]=row+1", "run[2]=row")
+seed(157, "gc_engine_activity_step", "if event==4: state[1]=1", "if event==4: state[1]=2")
+seed(158, "gc_engine_denial", "no key writes", "a key writes")
+seed("append", "gc_schema_append", "r.hook=makers", "r.hook=lists")
+seed("append", "gc_registration_settings", "if change_hz", "if not change_hz")
+seed("kinds", "gc_schema_kinds", "columns+=1", "columns+=2")
+seed("kinds", "gc_registration_saved_slot", "slot+=1", "slot+=2")
+seed("collision_order", "gc_schema_duplicates", "prior<id", "prior<=id")
+
+
 def clone(index, test, target, old, new):
     # Clone precisely the call paths that this substitution affects.
     changed = {target}

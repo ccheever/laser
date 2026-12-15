@@ -225,3 +225,93 @@ fn test_la_map_reserve_bound() -> bool:
 	meta[0]=1
 	if la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)!=LA_MAP_BAD: return false
 	return la_map_reserve(meta: meta.as_slice(), additional: 4)==0x300000008
+
+fn test_la_map_loan_errors() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 15]=fixed_new()
+	var buckets: FixedArray[u64, 16]=fixed_new()
+	var other: FixedArray[u64, 18]=fixed_new()
+	if la_map_reserve(meta: meta.as_slice().take(2), additional: 0)!=LA_MAP_BAD: return false
+	if la_map_reserve(meta: meta.as_slice().take(4), additional: 1)!=LA_MAP_BAD: return false
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice().take_mut(14), hash: 0)!=LA_MAP_BAD: return false
+	if la_map_publish(edit buckets: other.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 0)!=LA_MAP_BAD: return false
+	if la_map_probe(edit buckets: buckets.as_mut_slice().take_mut(15), meta: meta.as_slice(), hash: 1, id: 0, equal: 0)!=LA_MAP_BAD: return false
+	if la_map_len(meta.as_slice())!=0: return false
+	meta[1]=5
+	if la_map_rebuild(edit buckets: buckets.as_mut_slice(), meta: meta.as_slice())!=1: return false
+	meta[1]=0
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 0)!=0x100000001: return false
+	if la_map_rebuild(edit buckets: buckets.as_mut_slice(), meta: meta.as_slice())!=1: return false
+	if la_map_remove(edit buckets: other.as_mut_slice().take_mut(16), edit meta: meta.as_mut_slice(), id: 1)!=0: return false
+	if la_map_len(meta.as_slice())!=1: return false
+	return la_map_probe(edit buckets: buckets.as_mut_slice(), meta: meta.as_slice(), hash: 0, id: 0, equal: 0)==0x200000001
+
+fn test_la_mark_loan_roundtrip() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u64, 6914]=fixed_new()
+	// A missing header is an empty table. The first insert must ask
+	// for the header and one chunk before publishing anything.
+	let first=la_mark_change(edit buf: buf.as_mut_slice().take_mut(0), op: 10, index: 8, generation: 1)
+	if first!=0x30200000000 or buf[0]!=0: return false
+	if la_mark_change(edit buf: buf.as_mut_slice().take_mut(770), op: 10, index: 8, generation: 1)!=1: return false
+	if la_mark_query(buf: buf.as_slice(), op: 11, index: 8, generation: 1)!=1: return false
+	// A full chunk with one spare node cannot take a two-node split.
+	buf[0]=255
+	let grow=la_mark_change(edit buf: buf.as_mut_slice().take_mut(770), op: 10, index: 72, generation: 1)
+	if (grow>>32)!=1538 or buf[0]!=255 or buf[1]!=1: return false
+	if la_mark_query(buf: buf.as_slice(), op: 11, index: 72, generation: 1)!=0: return false
+	if la_mark_change(edit buf: buf.as_mut_slice().take_mut(1538), op: 10, index: 72, generation: 1)!=1: return false
+	if buf[0]!=257 or buf[1]!=2: return false
+	let small=la_mark_change(edit buf: buf.as_mut_slice().take_mut(6146), op: 14, index: 0, generation: 0)
+	if small!=0x30200000000 or buf[0]!=0 or buf[1]!=0: return false
+	let large=la_mark_change(edit buf: buf.as_mut_slice(), op: 14, index: 0, generation: 0)
+	if large!=0: return false
+	buf[0]=2049
+	return la_mark_change(edit buf: buf.as_mut_slice(), op: 15, index: 0, generation: 0)==9 and buf[0]==0
+
+fn test_la_mark_overflow_refuses_without_edit() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 9]=fixed_new()
+	var marks=la_node_marks_default()
+	let key=LaNodeKey(index: 0, generation: 0)
+	let neighbor=LaNodeKey(index: 1, generation: 0)
+	let distant=LaNodeKey(index: 64, generation: 0)
+	if la_node_marks_insert(edit marks:, edit nodes: nodes.as_mut_slice(), key:)!=LA_MARK_INSERTED: return false
+	marks.count=0xffffffff
+	if la_node_marks_insert(edit marks:, edit nodes: nodes.as_mut_slice(), key:)!=LA_MARK_DUPLICATE: return false
+	if la_node_marks_insert(edit marks:, edit nodes: nodes.as_mut_slice(), key: neighbor)!=LA_MARK_LIMIT: return false
+	if la_node_marks_insert(edit marks:, edit nodes: nodes.as_mut_slice(), key: distant)!=LA_MARK_LIMIT: return false
+	if marks.count!=0xffffffff or nodes[2]!=1: return false
+	marks.count=1
+	marks.entries=1431655764
+	if la_node_marks_insert(edit marks:, edit nodes: nodes.as_mut_slice(), key: distant)!=LA_MARK_LIMIT: return false
+	return marks.count==1 and nodes[2]==1 and marks.entries==1431655764
+
+fn test_la_page_node_cursor() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 89]=fixed_new()
+	var pool: FixedArray[u64, 8]=fixed_new()
+	var reply: FixedArray[u64, 3]=fixed_new()
+	let key=LaPageKey(lo: 0x8000000780000001, hi: 0xffffffff)
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key:, value: 0)!=0: return false
+	if la_pages_nodes(meta: meta.as_slice(), pool: pool.as_slice(), edit reply: reply.as_mut_slice().take_mut(2))!=LA_PAGE_LIMIT: return false
+	if reply[0]!=0: return false
+	if la_pages_nodes(meta: meta.as_slice(), pool: pool.as_slice(), edit reply: reply.as_mut_slice())!=LA_PAGE_SOME: return false
+	if reply[1]!=0x80000001 or reply[2]!=0x80000007: return false
+	if la_pages_nodes(meta: meta.as_slice(), pool: pool.as_slice(), edit reply: reply.as_mut_slice())!=0: return false
+	return la_pages_nodes(meta: meta.as_slice(), pool: pool.as_slice(), edit reply: reply.as_mut_slice())==0
+
+fn test_la_map_refused_unlink_keeps_bucket() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 15]=fixed_new()
+	var buckets: FixedArray[u64, 16]=fixed_new()
+	var other: FixedArray[u64, 16]=fixed_new()
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 19)!=0x100000001: return false
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 19)!=0x100000002: return false
+	// A mismatched loan holds the same hash but a different chain.
+	if base_map64(edit slots: other.as_mut_slice(), key: 19, op: 1, value: 3)!=0x200000000: return false
+	if la_map_remove(edit buckets: other.as_mut_slice(), edit meta: meta.as_mut_slice(), id: 2)!=0: return false
+	if base_map64(edit slots: other.as_mut_slice(), key: 19, op: 0, value: 0)!=0x100000003: return false
+	if la_map_len(meta.as_slice())!=2: return false
+	if la_map_remove(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), id: 2)!=1: return false
+	return la_map_probe(edit buckets: buckets.as_mut_slice(), meta: meta.as_slice(), hash: 19, id: 0, equal: 0)==0x200000001

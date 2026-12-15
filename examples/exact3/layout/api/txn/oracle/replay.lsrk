@@ -1,0 +1,15 @@
+// An isolated tree fixture lends the prior limits in journal order.
+fn la_txn_poll_limit(edit cursor: LaTxnEnd, edit budget: LaBudget, edit count: u32, edit dirty: bool, edit limit: u32, prior: Slice[u32]) -> bool:
+	facets fuel
+	while true:
+		let action=la_txn_next(edit cursor:, edit budget:, pending: false, wide: false, retiring: false, removed: false, undo: count!=0, dirty:, saved: false, calc: false)
+		if action==LA_TXN_YIELD: return false
+		if action==LA_TXN_DRAIN:
+			cursor.done=true
+			return true
+		if action==LA_TXN_DIRTY:
+			dirty=false
+		else:
+			count=count-1
+			if action==LA_TXN_RESTORE: limit=prior[count]
+	return false

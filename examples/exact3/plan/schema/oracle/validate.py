@@ -4,6 +4,8 @@ import json
 import os
 import subprocess
 
+ACCEPTED={'valid','prose','duplicate_header','empty_owned','null_extension'}
+
 def cases(source):
     yield 'valid',source
     def edit(path,value):
@@ -20,6 +22,14 @@ def cases(source):
     indexes={t['name']:i for i,t in enumerate(tables)}
     for label,path,v in [
         ('prose',['_about'],'a'),
+        ('duplicate_header',['header',1,'name'],source['header'][0]['name']),
+        ('empty_owned',['tables',-1,'fields'],[]),
+        ('null_extension',['opcodes',0,'format_extension'],None),
+        ('bad_header_name',['header',0,'name'],None),
+        ('nodes_width',['tables',indexes['nodes'],'fields'],[]),
+        ('bad_pages',['tables',0,'paginated_extension'],1),
+        ('invalid_digits',['stdlib',0,'params'],['0..=12x']),
+        ('nonfinal_range',['stdlib',0,'params'],['0..=1 | "x"']),
         ('version',['formatVersion'],6),('shape',['formatVersion'],'7'),
         ('missing',['tables'],None),('duplicate',['tables',0,'name'],tables[1]['name']),
         ('missing_lent',['tables',indexes['nodes'],'name'],'no_nodes'),
@@ -83,7 +93,7 @@ def validate(run, work, rust, binary):
             p=subprocess.run([binary],cwd=folder,env=dict(os.environ,OUT_DIR=str(output)),
                              stdout=subprocess.PIPE,stderr=subprocess.PIPE)
             ok=p.returncode==0
-            assert ok==(label in ['valid','prose']),(label,p.stderr)
+            assert ok==(label in ACCEPTED),(label,p.stderr)
             if not ok: assert b'panicked at' in p.stderr
             answers.append(label)
             out.write(len(data).to_bytes(4,'little')+bytes([ok])+data)

@@ -94,6 +94,7 @@ fn buffers() {
         (Some(json!({"$byteLength":8})), vec![]),
         (Some(json!([1, 2])), vec![]),
         (None, vec![0]),
+        (None, vec![10]),
     ]
     .into_iter()
     .enumerate()
@@ -124,7 +125,7 @@ fn buffers() {
         let bytes = [7; 17];
         let parts = lengths
             .iter()
-            .map(|&len| (if i == 4 { "jpeg" } else { "png" }, &bytes[..len]))
+            .map(|&len| (if i == 4 || i == 9 { "jpeg" } else { "png" }, &bytes[..len]))
             .collect::<Vec<_>>();
         for (name, buf) in &parts {
             step(

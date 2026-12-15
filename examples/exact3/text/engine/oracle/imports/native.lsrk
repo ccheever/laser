@@ -1,0 +1,7 @@
+from "fields.lsrk" import Row
+@export_abi
+pub fn demo(n: u32) -> u32:
+	let r=Row(value: n)
+	return r.value
+pub fn test_demo() -> bool:
+	return demo(5)==5

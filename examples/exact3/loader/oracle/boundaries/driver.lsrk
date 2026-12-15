@@ -1,0 +1,101 @@
+pub fn test_loader_wire_boundaries() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 32]=fixed_new()
+	var w: FixedArray[u64, 6]=fixed_new()
+	var q: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 20]=fixed_new()
+	var r: FixedArray[u64, 6]=fixed_new()
+	var c: FixedArray[u64, 1]=fixed_new()
+	c[0]=1
+	if not loader_init(edit g: g.as_mut_slice(), edit book: b.as_mut_slice(), bound: 4, cap: 8, default_cap: false): return false
+	if b[1]!=8 or g[0]!=4: return false
+	if loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), key: 8, flags: 1, ticket: 1, now: 0, force: false, cancelled: c.as_slice(), seed: 0, edit result: r.as_mut_slice())!=0: return false
+	if loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), key: 8, flags: 4, ticket: 2, now: 0, force: false, cancelled: c.as_slice(), seed: 0, edit result: r.as_mut_slice())!=1: return false
+	if g[8]!=1 or b[19]!=0: return false
+	if loader_complete(edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), id: 1, same: false, life: 1, code: 200, size: 5, now: 3, merged: false, seed: 0, edit result: r.as_mut_slice())!=EA_WRONG_SESSION: return false
+	if loader_complete(edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), id: 2, same: true, life: 12, code: 200, size: 5, now: 3, merged: false, seed: 0, edit result: r.as_mut_slice())!=12: return false
+	if loader_complete(edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), id: 1, same: true, life: 1, code: 200, size: 5, now: 3, merged: false, seed: 0, edit result: r.as_mut_slice())!=1: return false
+	if r[1]!=1 or g[14]!=1 or g[19]!=0 or g[13]!=3: return false
+	if loader_complete(edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), id: 1, same: true, life: 1, code: 200, size: 5, now: 3, merged: false, seed: 0, edit result: r.as_mut_slice())!=12: return false
+	if loader_ready(g: g.as_slice(), edit q: q.as_mut_slice(), held: true, seed: 0, edit result: r.as_mut_slice())!=2 or q[1]!=1: return false
+	if loader_ready(g: g.as_slice(), edit q: q.as_mut_slice(), held: true, seed: 0, edit result: r.as_mut_slice())!=0: return false
+	if loader_remember(edit g: g.as_mut_slice(), p: 8, seed: 0, delivered: false)!=1: return false
+	if loader_remember(edit g: g.as_mut_slice(), p: 8, seed: 0, delivered: false)!=0: return false
+	if loader_waiter(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), p: 8, edit result: r.as_mut_slice())!=2: return false
+	return loader_waiter(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), p: 8, edit result: r.as_mut_slice())==0
+pub fn test_loader_leases_0() -> bool:
+	facets no_gc, fuel
+	return loader_leases(forced: b"\x00\x00", cancel: b"\x01\x02", expected: b"\x00\x01", started: b"\x01")
+
+pub fn test_loader_leases_1() -> bool:
+	facets no_gc, fuel
+	return loader_leases(forced: b"\x01\x00\x00", cancel: b"\x01\x03\x02", expected: b"\x00\x00\x01", started: b"\x01")
+
+pub fn test_loader_leases_2() -> bool:
+	facets no_gc, fuel
+	return loader_leases(forced: b"\x01\x01\x00\x00", cancel: b"\x02\x04\x01\x03", expected: b"\x00\x00\x01\x02", started: b"\x01\x02")
+
+pub fn test_loader_leases_3() -> bool:
+	facets no_gc, fuel
+	return loader_leases(forced: b"\x00\x01\x00\x00\x00", cancel: b"\x03\x05\x02\x04\x01", expected: b"\x00\x00\x00\x02\x01", started: b"\x01\x02")
+
+
+pub fn test_loader_revalidation() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 32]=fixed_new()
+	var w: FixedArray[u64, 6]=fixed_new()
+	var q: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 20]=fixed_new()
+	var r: FixedArray[u64, 6]=fixed_new()
+	var drive: FixedArray[u64, 5]=fixed_new()
+	var keys: FixedArray[u8, 2]=fixed_new()
+	if not loader_init(edit g: g.as_mut_slice(), edit book: b.as_mut_slice(), bound: 4, cap: 8, default_cap: true): return false
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"a")!=8: return false
+	b[3]=1
+	b[4]=8
+	b[5]=8
+	b[11]=1
+	b[14]=1
+	b[15]=3
+	b[16]=144
+	if loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), key: 8, flags: 1, ticket: 1, now: 1, force: false, cancelled: drive.as_slice().take(0), seed: 0, edit result: r.as_mut_slice())!=5: return false
+	if r[3]!=20 or r[4]!=2 or r[5]!=9223372036854775809 or b[19]!=20: return false
+	if loader_complete(edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: b.as_mut_slice(), id: 2, same: true, life: 1, code: 200, size: 4, now: 2, merged: false, seed: 0, edit result: r.as_mut_slice())!=1: return false
+	if r[1]!=0 or g[26]!=0 or g[31]!=1 or q[0]!=2: return false
+	if loader_release_key(g: g.as_slice(), edit book: b.as_mut_slice(), edit keys: keys.as_mut_slice(), key: 8): return false
+	if not loader_begin(edit q: q.as_mut_slice(), already: 1, held: true) or q[1]!=1 or q[2]!=2 or q[3]!=1: return false
+	drive[0]=3
+	if loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 0, event: false, edit drive: drive.as_mut_slice())!=5 or drive[4]!=20: return false
+	if not loader_retire(edit g: g.as_mut_slice(), edit book: b.as_mut_slice(), p: 20): return false
+	drive[0]=3
+	q[1]=0
+	if loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 0, event: true, edit drive: drive.as_mut_slice())!=4 or drive[4]!=8: return false
+	if loader_primary(prior: 1, verdict: 2)!=1: return false
+	return loader_primary(prior: 1, verdict: 0)==0
+
+pub fn test_loader_invalid_rows() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 32]=fixed_new()
+	var w: FixedArray[u64, 6]=fixed_new()
+	var q: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 20]=fixed_new()
+	var result: FixedArray[u64, 1]=fixed_new()
+	if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice().take(0)): return false
+	q[1]=1
+	if loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice()): return false
+	q[0]=2
+	q[2]=8
+	q[3]=8
+	if loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice()): return false
+	q[0]=0
+	q[1]=0
+	w[0]=8
+	w[1]=6
+	if loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice()): return false
+	g[8]=1
+	g[4]=1
+	g[18]=2
+	if loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice()): return false
+	g[18]=1
+	if loader_waiter(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), p: 8, edit result: result.as_mut_slice())!=2: return false
+	return result[0]==6 and w[0]==0

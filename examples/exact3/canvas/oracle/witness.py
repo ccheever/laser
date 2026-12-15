@@ -16,7 +16,6 @@ families = {
     'malformed': 'list-display',
     'scalars': 'list-scalar',
     'layout': 'layout-lines layout-bytes layout-round layout-escape layout-pixels',
-    'write': 'append',
     'base64': 'padding',
     'reply': 'surrogate pair array frame',
     'causes': 'causes extent',
@@ -28,10 +27,14 @@ families = {
     'image': 'pixels',
     'outline': 'rectangle through',
     'opposite': 'opposite',
-    'images': 'pending release subscription zero-image',
+    'images': 'image-resume pending release subscription zero-image',
     'font': 'units family bold font-size',
     'angle': 'sweep-angles',
-    'curve': 'tangent collinear corner mirror',
+    'detached': 'path-append path-radius',
+    'gradient': 'gradient',
+    'pattern': 'pattern seal',
+    'trig': 'limb',
+    'curve': 'radius-sign tangent collinear corner mirror',
     'svg': 'reflect arc-end svg-number',
     'array': 'array-empty array-width array-height',
     'draw': 'draw-target draw-negative',
@@ -40,13 +43,20 @@ families = {
     'color': 'wide-link alpha-byte',
     'serialize': 'hex-digit alpha-places',
     'convert': 'to-p3 to-srgb',
+    'spacing': 'spacing-ex font-dedupe',
+    'attribute': 'text-word',
+    'raw': 'raw-finite measure-letter',
+    'write': 'append iterator',
 }
 family = {name: k for k, names in families.items() for name in names.split()}
 
 
-def subset(k, kind):
+def subset(k, kind, extras=()):
+    kinds = [kind] if isinstance(kind, str) else kind
+    roots = ['canvas_replay_' + item for item in kinds]
+    kind = '_'.join(kinds)
     calls = [line for line in k.splitlines()
-             if line.startswith('\tif not canvas_replay_' + kind + '(')]
+             if line.startswith(tuple('\tif not ' + root + '(' for root in roots))]
     assert calls, kind
     prefix = k.split('@export_abi\nfn test_canvas_vectors_0()')[0]
     pattern = r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|const) (\w+)'
@@ -56,8 +66,11 @@ def subset(k, kind):
         end = starts[i + 1].start() if i + 1 < len(starts) else len(prefix)
         assert m[1] not in definitions, m[1]
         definitions[m[1]] = prefix[m.start():end]
+    private = 'test_canvas_private_' + kind
+    if private in definitions:
+        extras = list(extras) + [private]
     needed = set()
-    stack = ['canvas_replay_' + kind]
+    stack = roots + list(extras)
     while stack:
         name = stack.pop()
         if name in needed or name not in definitions:

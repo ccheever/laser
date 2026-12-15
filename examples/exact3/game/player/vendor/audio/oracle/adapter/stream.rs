@@ -1,16 +1,16 @@
 use crate::{k, rows};
+#[cfg(test)]
 pub(crate) fn div_u32(n: u128, d: u32) -> u128 {
     let w = k::ga_div32((n >> 64) as _, n as _, d).unwrap();
+    assert_eq!(w.valid, 1);
     (w.hi as u128) << 64 | w.lo as u128
 }
+#[cfg(test)]
 pub(crate) fn div_ceil_u64(n: u128, d: u64) -> u128 {
     let w = k::ga_ceil64((n >> 64) as _, n as _, d).unwrap();
+    assert_eq!(w.valid, 1);
     (w.hi as u128) << 64 | w.lo as u128
 }
-pub(crate) fn tick_length(t: Tick, rate: u32, hz: u32) -> u128 {
-    k::ga_tick_length(t.0, rate as _, hz as _).unwrap() as _
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct Stream {
     state: [u64; 9],
@@ -27,20 +27,28 @@ impl Stream {
     pub fn batch(&mut self, commands: impl IntoIterator<Item = AudioCommand>) -> Batch {
         let mut commands: Vec<_> = commands.into_iter().collect();
         let words: Vec<_> = commands.iter().flat_map(rows::row).collect();
-        let room = self.state[6] as usize + commands.len();
-        self.places.resize(room, 0);
-        self.undo.resize(2 * room, 0);
+        let mut request = [0; 2];
+        assert!(k::ga_stream_room(
+            &self.state,
+            commands.len().try_into().unwrap(),
+            &mut request
+        )
+        .unwrap());
+        self.places.resize(request[0] as _, 0);
+        self.undo.resize(request[1] as _, 0);
         let mut h = [0; 5];
-        match k::ga_batch(
+        let mut prefix = [0; 32];
+        match k::ga_batch_finish(
             &mut self.state,
             &mut self.places,
             &mut self.undo,
             &words,
             &mut h,
+            &mut prefix,
         )
         .unwrap()
         {
-            1 => commands.insert(0, AudioCommand::at(Tick(h[1]), AudioKind::History)),
+            1 => commands.insert(0, rows::command(&prefix)),
             0 => (),
             _ => unreachable!(),
         }
@@ -85,7 +93,7 @@ impl Stream {
     }
     #[cfg(debug_assertions)]
     pub fn seeded(mut self, seed: Fault) -> Self {
-        self.state[8] = seed as u64 + 1;
+        k::ga_seed_stream(&mut self.state, seed as u32 + 1).unwrap();
         self
     }
 }
