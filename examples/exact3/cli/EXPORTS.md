@@ -34,3 +34,25 @@ It names a CLI result and is separate from the provider's syntax span.
 * `xcli_source_replace` edits a slot to refer to a later text for an equivalent path. The ordinal must be at least the current text ordinal.
 * `xcli_authored_range(points, row)` constructs a row from four words. The whole row must be in bounds.
 * `xcli_authored_find(paths, files, points, ordered, edit order)` owns a source index and the selected ranges for one call. Each file gives its byte offset and length in paths followed by its offset and length in the separate text loan. Each location has two rows of four words, preferred then fallback. Use u32::MAX for an absent source. A present preferred row wins. Ordered mode preserves duplicates and input order. Otherwise the result is a sorted set keyed by native path components, line, column, last column and source identity. Each output pair gives the chosen point ordinal and text ordinal. Allow two words per input location. The result is the pair count or u32::MAX on malformed storage or allocation failure. No offsets remain valid after the loans expire.
+
+## shared/receipt.lsrk
+
+`XcliReceipt` holds `kind, length` as u32. A zero tag means absent,
+one an error, two a delivery manifest and three a native release.
+Length excludes the one-byte tag. Provider loans expire at return.
+
+* `xcli_receipt_empty()` makes a zero record. Call
+  `xcli_receipt_choose(edit r:,state:,native:,syntax:)` with that record.
+  A nonempty provider loan means a complete successful projection of
+  the first JSON value. Syntax failure takes priority, then state,
+  then native. The fallback is the CLI shape error.
+* `xcli_receipt_store` writes that decision and its payload.
+  `xcli_receipt_document` also accepts the independent end-of-input
+  error, used only if the first value matched.
+* `xcli_receipt_find` reads a stored tag and length. A missing payload
+  or unknown tag returns the zero record. This is a private typed
+  packet boundary, never a validator for arbitrary file bytes.
+* `xcli_receipt_pair` requests operation 3 for two state records or
+  4 for two native records. Supply two tagged packets and a mutable
+  destination. The three writers return the byte count or zero for
+  a short destination or incompatible pair. Failure publishes no bytes.

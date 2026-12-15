@@ -196,8 +196,9 @@ on a recovery failure. It emits the first error and makes no later
 requests. On success it checks the typed pair before looking at
 the check flag. This preserves refusal precedence. Both dispatches
 use existing K providers. The temporary join selects the transitive
-dependencies of del_evolution and ms_release_check. Packing and
-serde receipt decoding remain in Rust. The 313-line typed loan
+dependencies of del_evolution and ms_release_check. At this stage packing and
+serde receipt decoding remained in Rust. The receipt study below
+replaces the untagged enum and paired packet assembly. The 313-line typed loan
 helper is vendored unchanged. The harness adjusts its crate import
 when relocating it into the private adapter.
 
@@ -357,3 +358,44 @@ count before changing K syntax. Ask the toolchain provider for its
 table count alongside emission if the scan matters. Compare a
 single cursor for both checklist forms with the current framed row
 buffer. Keep ordered errors and retry behavior in both trials.
+
+## Typed receipt storage
+
+[observed] The [focused comparison](receipt-comparison.json) on 335a4d45
+matched all 196 shipping push results and their traces, 25 document
+cases, and 1,000,000 generated requests. Skipping either the selection
+or the packet call, or replacing either answer after the call with a
+different valid typed sample, changed 48 public results apiece.
+The receipt replay matched 29 distinct pairs on optimized native,
+sanitized native and Pilot. The Wasm driver also retries short loans.
+The new independent client checks both bounds on either side of a
+full header and first payload. A first attempt passed a read-only
+slice to edit and failed with LSR0105. Separate fixed buffers passed.
+An early archive build lost two cache entries during assembly. The
+unchanged retry succeeded. A missing import of the document operation
+in the private test was added before the final run.
+
+[correctness] Input 4, `[]!`, originally produced “trailing characters
+at line 1 column 3” instead of “data did not match any variant of
+untagged enum Receipt”. The shipping decoder tests the first value
+before checking EOF. Passing these as two separate completions lets K
+preserve both errors in the correct order. The Rust conversion still
+uses serde and the foreign delivery and native release decoders.
+The CLI receipt record, tag selection, refusal precedence and packet
+assembly are K. Keep release.rs partial.
+
+[ergonomics] A single flat imported record and explicit mutable
+destination worked for native and Wasm. The two payloads need different
+length prefixes. K checks both extents before the first write. Allocation
+and decoding of provider loans still cost three traversals of the JSON.
+Avoid assuming parity until an integrated profile measures this cost.
+
+[performance] The [paired rerun](oracle/receipt-timing.json) used 18
+balanced triples of 1,664 receipt-bearing push requests. Median batches
+were 161.015 ms for shipping Rust and 163.702 ms through K. The median
+paired difference was +2.36% with a bootstrap 95% interval from
+−10.11% to +15.94%. The repeated Rust control was −6.64% with an
+interval from −11.55% to +12.54%. Peak RSS was 10,403,840 bytes
+for Rust and 9,977,856 for the adapter. The earlier +19.47% result
+predates the document error fix. Both comparisons are unresolved.
+Keep shipping Rust.

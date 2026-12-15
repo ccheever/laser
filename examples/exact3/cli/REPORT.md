@@ -130,6 +130,19 @@ On 3214567e the combined K check passed 6,102 tests per arm,
 46,489 Wasm calls, 13 layout tests and 7 shared tests.
 The native join approved 6,571 sites with 3,846 checks retained.
 Wasm approved 6,571 with 3,846 retained.
+The first scratch receipt check passed the join, then failed to
+find base/refresh.py. The rerun with the original base directory
+linked in passed. See scratch/receipt/combined-missing-base.log.
+K now chooses and pairs release receipts. All 196 push cases,
+25 document cases and one million generated requests agreed. Each of
+four adapter controls changed 48 results. The incorrect error for
+[]! was fixed. The final shared sweep refused 39 of 40. See
+release/research.md for the equivalent guard and the paired +2.36%
+change with an interval spanning zero.
+On 3214567e the combined K check passed 6,131 tests per arm,
+46,692 Wasm calls, 13 layout tests and 12 shared tests.
+The native join approved 6,595 sites with 3,864 checks retained.
+Wasm approved 6,595 with 3,864 retained.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

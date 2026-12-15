@@ -629,3 +629,13 @@ and request ownership, the compiler limitations, control results
 and paired time and memory. The Contract declaration is vendored
 unchanged. The CLI does not publish its own version. Both stream
 comparisons regressed. The compiler mirror and graph work are open.
+
+## Shared receipt storage
+
+See the [release study](release/research.md) for the document error
+ordering fix, four ownership controls, 29 replay packets, paired timings
+and peak RSS. Rust still supplies serde and the typed foreign decoders.
+The new CLI record holds a tag and length. K copies the successful
+payload into the caller loan and pairs only two compatible records.
+This removes the CLI enum from the adapter. It does not free another
+source file or establish performance parity.

@@ -97,8 +97,10 @@ last word indicates that the requested pair has been packed.
 Requests 1 and 2 read recovery and candidate in order. The host
 retains both completions, including any error. Requests 3 and 4
 make private delivery and module schema loans respectively. The
-adapter decodes the original untagged Receipt enum, then transfers
-only the pair K requested. K validates the evolution extents and
+adapter supplies independent typed projections of the first JSON
+value and the syntax and trailing errors. xcli_push_receipt chooses
+the tagged completion and xcli_push_pair constructs only the pair
+K requested. See [the shared interface](../EXPORTS.md). K validates the evolution extents and
 calls the unchanged del_evolution or ms_release_check. The module
 rows are private typed values, never arbitrary file bytes. Output 0
 is a diagnostic, 5 a successful local check and 6 a refusal carrying

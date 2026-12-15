@@ -14,5 +14,21 @@
       "approved": 359,
       "residual": 58
     }
+  },
+  "receipt_tests": {
+    "tests": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 47,
+      "residual": 18
+    },
+    "wasm32": {
+      "approved": 47,
+      "residual": 18
+    }
   }
 }

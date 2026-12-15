@@ -213,4 +213,23 @@ for(const [label,inventory,prior,root,trace,expected] of JSON.parse(fs.readFileS
         }
     }
 }
+for(const [tag,left,right,packet] of JSON.parse(fs.readFileSync('receipt.json'))){
+    const tagged=(s,i)=>{
+        const state=loan(0,tag===2?s:[]),native=loan(1,tag===3?s:[])
+        for(const cap of [s.length,s.length+1]){
+            assert.equal(k.laser_xcli_push_receipt(state,native,loan(2,[]),loan(6,[]),slice(i,cap),base+128),0)
+            calls++
+            assert.equal(mem.readUInt32LE(base+128),cap===s.length?0:cap)
+        }
+        assert.deepEqual(mem.subarray(at(i),at(i)+s.length+1),Buffer.from([tag,...s]))
+        return slice(i,s.length+1)
+    }
+    const a=tagged(left,3),b=tagged(right,4)
+    for(const n of [0,packet.length-1,packet.length]){
+        assert.equal(k.laser_xcli_push_pair(tag+1,a,b,slice(5,n),base+128),0)
+        calls++
+        assert.equal(mem.readUInt32LE(base+128),n===packet.length?n:0)
+    }
+    assert.deepEqual(mem.subarray(at(5),at(5)+packet.length),Buffer.from(packet))
+}
 console.log(calls)

@@ -1,7 +1,7 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path[:0]=['oracle','release/oracle','fix/oracle']
-import run,join,verify,vectors_verify,updates,vectors_update,why,vectors_why,setups,vectors_setup,pushes,vectors_push,symbols,vectors_symbols,migrations,vectors_migrate
+import run,join,verify,vectors_verify,updates,vectors_update,why,vectors_why,setups,vectors_setup,pushes,vectors_push,vectors_receipt,symbols,vectors_symbols,migrations,vectors_migrate
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','bench','sample')
@@ -19,7 +19,8 @@ if mode!='sample':
     migration_tests=vectors_migrate.replay(oracle)
     symbol_tests=vectors_symbols.replay(oracle)
     push_tests=vectors_push.replay(oracle)
-    report['tests']=run.replay(body,tests+update_tests+why_tests+setup_tests+push_tests+symbol_tests+migration_tests)
+    receipt_tests=vectors_receipt.replay(oracle)
+    report['tests']=run.replay(body,tests+update_tests+why_tests+setup_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     vectors_verify.wasm(oracle,w)
@@ -29,6 +30,7 @@ if mode!='bench':
     vectors_migrate.wasm(oracle,w)
     vectors_symbols.wasm(oracle,w)
     vectors_push.wasm(oracle,w)
+    vectors_receipt.wasm(oracle,w)
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
@@ -37,6 +39,7 @@ if mode!='bench':
         '--wasm-export','laser_xcli_revision','--wasm-export','laser_xcli_why',
         '--wasm-export','laser_xcli_why_result','--wasm-export','laser_xcli_setup',
         '--wasm-export','laser_xcli_setup_probe','--wasm-export','laser_xcli_signing_unavailable',
+        '--wasm-export','laser_xcli_push_receipt','--wasm-export','laser_xcli_push_pair',
         '--wasm-export','laser_xcli_push','--wasm-export','laser_xcli_symbolicate',
         '--wasm-export','laser_xcli_symbols','--wasm-export','laser_xcli_migrate','--json'))
     assert data['ok'] and data['verification_mode']=='lean4'
@@ -54,6 +57,7 @@ if mode in ('all','bench'):
     why.generated(run,oracle,w)
     setups.compare(run,oracle,w)
     pushes.compare(run,oracle,w)
+    if mode=="all": pushes.controls(run,oracle,w)
     symbols.compare(run,oracle,w)
     migrations.compare(run,oracle,w)
 if mode=='bench':

@@ -127,3 +127,10 @@ Do not recreate the clipboard predicate or rebuild an index of authored
 sites in release. This removes one dependency from
 `cli/src/ops/release.rs` (1,156). Its packaging and provider seams
 remain separate.
+
+Import `xcli_receipt_document` and `xcli_receipt_pair` from
+`shared/receipt.lsrk` through `release/receipt_client.lsrk`.
+Use these instead of the untagged Receipt enum and pair assembly in
+`cli/src/ops/release.rs` (1,156). Keep the foreign projections separate
+from the syntax and end-of-input completions. K chooses the diagnostic
+and the payload. The row stays partial for the other release services.
