@@ -30,3 +30,12 @@ first matching program, conflicts and diagnostic strings.
 Presence uses ordered nibbles and one policy byte. 2,048 sequences matched
 the reference including exact diagnostic text. The K line parser shares
 the single-word transition with policy JSON to preserve token boundaries.
+
+Origin parsing and JSON escapes are local K code. Host checks include
+strict grant authority spelling, compressed IPv6, numeric URL IPv4 and
+RFC 3492 encoding. This is not full WHATWG/UTS 46 coverage. In particular
+percent-encoded hosts, Unicode mappings, arbitrary schemes, malformed
+punycode and special URL forms remain a compatibility gap. Nine direct
+origin vectors matched. The first Lean run reported LEAN CERTIFY_FAILED
+(552/914 sites), including gr_number and gr_label_ascii. Bounded digit
+loops and stable range endpoints removed the cutpoint failures.
