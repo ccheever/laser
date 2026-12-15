@@ -194,6 +194,8 @@ fn codec() {
         r#"["a","b","c",[1,2,255]]"#,
         "[null,null,null]",
         "[null,null,null,null,null]",
+        r#"{"t'itle":"663\uD800"}"#,
+        r#"{"title":"663\uD800"}"#,
         &deep,
     ];
     for (i, wire) in wires.into_iter().enumerate() {

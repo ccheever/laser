@@ -178,6 +178,22 @@ fn bi_ws(s: Slice[u8],start: u32) -> u32:
     p+=1
   return p
 
+// Serde checks the shape of escapes while skipping a value. Only a
+// decoded string requires paired surrogates. bi_unquote does that check.
+fn bi_skip_string(s: Slice[u8],start: u32) -> u32:
+  facets no_gc, fuel
+  var p=start+1
+  while p<s.len:
+    if s.len-p>=6 and s[p]==92 and s[p+1]==117:
+      if bi_quad(s:,at: p+2)>65535: return BI_BAD
+      p+=6
+    else:
+      let x=bi_unit(s:,at: p)
+      if x==0: return BI_BAD
+      p=as_u32(x>>32)
+      if as_u32(x)==0: return p
+  return BI_BAD
+
 fn bi_end(s: Slice[u8],start: u32) -> u32:
   facets no_gc, fuel
   var p=start
@@ -185,12 +201,8 @@ fn bi_end(s: Slice[u8],start: u32) -> u32:
   while p<s.len:
     let c=s[p]
     if c==34:
-      p+=1
-      while p<s.len:
-        let x=bi_unit(s:,at: p)
-        if x==0: return BI_BAD
-        p=as_u32(x>>32)
-        if as_u32(x)==0: break
+      p=bi_skip_string(s:,start: p)
+      if p==BI_BAD: return BI_BAD
       if depth==0: return p
       continue
     if c==123 or c==91:
@@ -326,9 +338,8 @@ fn bi_scan_stack(s: Slice[u8],edit stack: Slice[u8]) -> u64:
       continue
     done=true
     if c==34:
-      let val=bi_string(s:,start: p,write: false,edit dst: empty.as_mut_slice(),at: 0)
-      if val.status!=0: return bi_fail(code: 6,p: s.len)
-      p=val.end
+      p=bi_skip_string(s:,start: p)
+      if p==BI_BAD: return bi_fail(code: 6,p: s.len)
     else if c==45 or bi_digit(c):
       let end=bi_number_end(s:,at: p)
       if end==BI_BAD: return bi_fail(code: 14,p: p+1)

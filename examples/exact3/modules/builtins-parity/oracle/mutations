@@ -17,3 +17,5 @@ state[1]==0 and state[3]|state[1]!=0 and state[3]
 png.len<8|png.len<9
 (c>=48 and c<=57)|(c>=48 and c<=56)
 i-start>dst.len|i-start>=dst.len
+home<=hole or home>i|home<=hole and home>i
+if bi_quad(s:,at: p+2)>65535|if bi_quad(s:,at: p+2)>55295
