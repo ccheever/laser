@@ -7,24 +7,49 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 2,
-        "residual": 0
+        "approved": 13,
+        "residual": 35
       },
       "wasm32": {
-        "approved": 2,
-        "residual": 0
+        "approved": 13,
+        "residual": 35
       }
     },
     "2": {
       "vectors": [
-        "bank"
+        "cursor_and_refusal",
+        "bank",
+        "history"
       ],
-      "three_arm": 1,
-      "wasm": 1,
+      "three_arm": 3,
+      "wasm": 3,
       "rejected": [
-        "bank"
+        "bank",
+        "lost",
+        "world",
+        "drop",
+        "cursor",
+        "ledger",
+        "history",
+        "order",
+        "accept",
+        "pause",
+        "count",
+        "close"
       ],
-      "sha256": "7e5d868234ca442ab94e4250d5ab713dcb7bc75b657bb73a041c3b42fbb0ebbe"
+      "sha256": "04c06826071e89ac30fa639820e189ef5d2ef26f89a736d692f3eb5d159dea3a"
+    },
+    "3": {
+      "exact-game-sound": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-game-audio-player": {
+        "passed": 31,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   },
   "commands": [
@@ -57,11 +82,23 @@
       "code": 0
     },
     {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/5a7079ddecbc094b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/14d1bac18f4fefb4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/0a89b301d48b085d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/4fa56ab71df720a8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/debug/libexact_game_audio.rlib --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib --crate-type=rlib --crate-name exact_game_sound $HERE/oracle/adapter/lib.rs -o $OUT/libexact_game_sound.rlib",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/5a7079ddecbc094b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/14d1bac18f4fefb4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/0a89b301d48b085d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/4fa56ab71df720a8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/debug/libexact_game_audio.rlib --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib --extern exact_game_sound=$OUT/libexact_game_sound.rlib -Lnative=$OUT -lstatic=port $HERE/oracle/vectors.rs -o $OUT/through",
+      "code": 0
+    },
+    {
       "command": "rustc --edition=2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/06976b66a4ef5e58/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/5a7079ddecbc094b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/4cebd7e7b9c95802/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/7bed1733dd48c23c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/a1c6dc81130b9343/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/51bf27593df7486f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/14d1bac18f4fefb4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/0992a99be01ddd8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/d2337be777a11c8c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/0a89b301d48b085d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/4fa56ab71df720a8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/e7a410d4803d6f6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/dcf85d054e03483d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/2e7dfea845874444/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/a6a090f0412d2bb0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/be259f7ed97a9291/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/23c349ebaff7ef90/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/d090f0b543e748fd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5921bf86c675d7ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/9bfdae31441112e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b3d146ea572e66ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/4f8496e21f971570/out --extern exact_game_sound=$CARGO_TARGET_DIR/debug/libexact_game_sound.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/debug/libexact_game_audio.rlib --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib $HERE/oracle/vectors.rs -o $OUT/record",
       "code": 0
     },
     {
       "command": "./record",
+      "code": 0
+    },
+    {
+      "command": "./through",
       "code": 0
     },
     {
@@ -73,8 +110,52 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_bank",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_bank laser_test_history",
       "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
     },
     {
       "command": "laser test mutant.lsrk",
@@ -83,9 +164,18 @@
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-sound",
       "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-sound",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-audio-player",
+      "code": 0
     }
   ],
-  "source_sha256": "2aacca46d397c8fbf0ceef9d434820f90d158136684109169709a293faba47bb",
+  "source_sha256": "da4ce85d17790200f557100766bf9c3f5aacf9dcd008d221f3cda03593fbdeef",
+  "adapter_vectors_equal": true,
   "stock": {
     "passed": 0,
     "failed": 0,

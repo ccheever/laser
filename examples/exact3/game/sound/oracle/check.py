@@ -87,11 +87,28 @@ def oracle():
         args+=["-O","-C","overflow-checks=yes"]
     if bench:
         args+=["-Lnative="+str(work),"-lstatic=port"]
+    if not bench and Path("oracle/adapter/lib.rs").exists():
+        # Compile the exact same vector producer with the facade substituted.
+        alias=package.replace("-","_")
+        facade=work/("lib"+alias+".rlib")
+        kargs=[a for a in args if not a.startswith(alias+"=")]
+        idx=args.index(next(a for a in args if a.startswith(alias+"=")))
+        del kargs[idx-1]
+        run(*kargs,"--crate-type=rlib","--crate-name",alias,here/"oracle/adapter/lib.rs","-o",facade,cwd=game)
+        kargs+=["--extern",alias+"="+str(facade),"-Lnative="+str(work),"-lstatic=port"]
+        run(*kargs,here/"oracle/vectors.rs","-o",work/"through",cwd=game)
     run(*args,here/"oracle"/("bench.rs" if bench else "vectors.rs"),"-o",work/"record",cwd=game)
 
 def replay(code):
     data=run("./record").stdout
     assert data.strip()
+    if (work/"through").exists():
+        observed=run("./through").stdout
+        if data!=observed:
+            (work/"expected").write_text(data)
+            (work/"observed").write_text(observed)
+            raise ValueError("adapter vector mismatch, compare expected and observed")
+        info["adapter_vectors_equal"]=True
     Path("oracle/vectors.txt").write_text(data)
     tests=code+Path("oracle/replay.lsrk").read_text()+"\n"+data
     groups=re.findall(r"pub fn test_(\w+)",tests)
