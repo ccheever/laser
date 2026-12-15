@@ -92,6 +92,9 @@ pub fn test_ses_archive_limits() -> bool:
 	if not ses_archive_new(edit s: a.as_mut_slice(), ram: 0, disk: 1, session: 8, epoch: 5): return false
 	if ses_archive_has_reference(a.as_slice()): return false
 	if a[16896]!=1 or a[16897]!=2: return false
+	let c=SesCapability(session: 8, generation: 1, owner: 7, kind: 1, ticket: 2)
+	if ses_archive_put(edit s: a.as_mut_slice(), entry: SesAbandoned(capability: 0, requested: 1, sequence: 0), c:)!=0: return false
+	if ses_archive_put(edit s: a.as_mut_slice(), entry: SesAbandoned(capability: 1, requested: 0, sequence: 0), c:)!=0: return false
 	if ses_archive_insert(edit s: a.as_mut_slice(), session: 0, generation: 0, owner: 1, kind: 4, ticket: 0, payload: 8)!=0: return false
 	if ses_archive_insert(edit s: a.as_mut_slice(), session: 0, generation: 0, owner: 1, kind: 3, ticket: 0, payload: 0)!=0: return false
 	if ses_archive_insert(edit s: a.as_mut_slice(), session: 0, generation: 0, owner: 1, kind: 3, ticket: 0, payload: 9)!=1: return false
@@ -214,7 +217,7 @@ fn ses_archive_read_case(s: Slice[u8], capacity: u32) -> i64:
 
 pub fn test_ses_archive_wire_cuts() -> bool:
 	facets fuel
-	let data=b"[{ \"kind\":{\"Durable\":{\"Unknown\":null}},\"ticket\":99,\"owner\":0,\"session\":0,\"generation\":1,\"extra\":[true,{}]},null,1]"
+	let data=b"[{ \"\":0,\"\":1,\"kind\":{\"Durable\":{\"Unknown\":null}},\"ticket\":99,\"owner\":0,\"session\":0,\"generation\":1,\"extra\":[true,{}]},null,1]"
 	for i in 0..<data.len:
 		if ses_archive_read_case(s: data.take(i), capacity: 64)!=-2: return false
 	for i in 0..<8:
@@ -227,3 +230,16 @@ pub fn test_ses_archive_wire_cuts() -> bool:
 	if ses_archive_read_case(s: b"[[0,0,0,0,\"OneShot\"],null,18446744073709551616]", capacity: 64)!=-2: return false
 	if ses_archive_read_case(s: b"[[0,0,0,0,\"OneShot\"],null,1]x", capacity: 64)!=-2: return false
 	return ses_archive_read_case(s: b"[{\"ticket\":0,\"ticket\":0,\"session\":0,\"generation\":0,\"owner\":0,\"kind\":\"OneShot\"},null,1]", capacity: 64)==-2
+
+pub fn test_ses_archive_wire_maps() -> bool:
+	facets fuel
+	let data=b"[[0,0,0,0,\"OneShot\"],{\"ticket\":0,\"issued\":[0,\"id\",\"back\"],\"handler\":\"absent\"},1]"
+	let n=ses_archive_read_case(s: data, capacity: 64)
+	if n!=14: return false
+	for i in 0..<14:
+		if ses_archive_read_case(s: data, capacity: i)!=-1: return false
+	if ses_archive_read_case(s: b"[[0,0,0,0,{\"OneShot\":true}],null,0]", capacity: 64)!=-2: return false
+	if ses_archive_read_case(s: b"[[0,0,0,0,{\"OneShot\":null,\"x\":3}],null,0]", capacity: 64)!=-2: return false
+	if ses_archive_read_case(s: b"[{},null,0]", capacity: 64)!=-2: return false
+	if ses_archive_read_case(s: b"[[false,0,0,0,\"OneShot\"],null,1]", capacity: 64)!=-2: return false
+	return ses_archive_read_case(s: b"[[0,0,0,0,\"OneShot\"],null,-1]", capacity: 64)==-2
