@@ -1,0 +1,6 @@
+pub fn test_md_video() -> bool:
+	facets no_gc
+	if md_video(s: b"a/b.webm#t=3")!=1: return false
+	if md_video(s: b"a.png")!=0 or md_video(s: b"mp4")!=0: return false
+	if md_video(s: b"x.Mp4?x.png")!=1: return false
+	return md_video(s: b"\xff.mov")==2

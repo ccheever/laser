@@ -1,0 +1,26 @@
+@export_abi
+pub fn loc_run(edit a: Slice[u32], op: u32, raw: Slice[u8], key: Slice[u8], config: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if a.len<32: return 0
+  for i in 0..<32: a[i]=0
+  a[0]=32
+  let s=loc_lit(edit a: a, b: raw)
+  let name=loc_lit(edit a: a, b: key)
+  if a[1]!=0: return 0
+  if not loc_valid(a: a, s: s) or not loc_valid(a: a, s: name): return loc_error(edit a: a, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
+  if op==0: return loc_url_canonical(edit a: a, s: s)
+  if op==1: return loc_fragment_of(edit a: a, s: s)
+  if op==2: return loc_encode_fragment(edit a: a, s: s)
+  if op==3: return loc_location_of(edit a: a, raw: s)
+  if op==4:
+    let t=loc_lit(edit a: a, b: config)
+    if not loc_valid(a: a, s: t): return loc_error(edit a: a, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
+    return loc_protocol(edit a: a, s: s, name: name, t: t)
+  if op==5: return loc_component(edit a: a, s: s)
+  if op==6: return loc_segment(edit a: a, s: s)
+  if op==7: return loc_fragment_id(edit a: a, s: s)
+  if op==8 or op==9: return loc_decode(edit a: a, s: s, plus: op==9, mode: 2)
+  if op==10: return loc_search(edit a: a, s: s, name: name)
+  if loc_table(edit a: a, config: config)==0: return 0
+  if op==11: return loc_buf(edit a: a, n: 0)
+  return 0
