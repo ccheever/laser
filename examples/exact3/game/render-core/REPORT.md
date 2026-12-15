@@ -15,10 +15,10 @@ including failures that changed the test strategy.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 0 | 27 | 27 | 8,516 |
+| 0 | 0 | 17 | 17 | 6,536 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 14 | 0 | 14 | 5,929 |
-| 3 | 39 | 48 | 87 | 26,971 |
+| 2 | 10 | 0 | 10 | 3,862 |
+| 3 | 43 | 58 | 101 | 31,018 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -419,3 +419,12 @@ exact-game-2d tests passed. The extra six-event arrival law checked
 56,458,680 invariants. Sprite and tile arrival checked 28,561
 words and 114,244 events. There were 208 failed early returns.
 The receipt and model-limit routes still await a clean build.
+
+## Fresh integration target
+
+The combined sync check passed the two default suites, both
+shelf laws and 227 separately suppressed K entries. A fresh target
+reached rc_receipt_part from the typed receipt case. Both model_limit
+cases reached gmsh_limit, the seeded case reaching that entry alone.
+The mesh guard was copied unchanged from the provider. The two
+coverage rows held back after the earlier trace now have evidence.

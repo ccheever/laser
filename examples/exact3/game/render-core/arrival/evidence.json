@@ -197,7 +197,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "8d01825875da9abdfd93df31b17aac0a5101fbcaf940bf9c088cfdb6db0294f8",
+      "archive_sha256": "5dfccf5f71f5538ffe7dd910e2b052c0bc1a537f5016a797307a47f3bd453557",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -212,8 +212,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "arrival::tests": [
-          "registration_and_cancellation_visit_only_the_named_scope",
           "cancellation_keeps_the_other_shelf",
+          "registration_and_cancellation_visit_only_the_named_scope",
           "seeded_scope_scan_is_refused"
         ],
         "shelf_waits": [
@@ -246,12 +246,12 @@
           "constructors::kept_sprites_require_a_ready_shelf",
           "constructors::sprites_require_a_ready_shelf",
           "constructors::tiles_require_a_ready_shelf",
-          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
           "pending_draws_keep_their_pose_order_and_payload_slot_before_arrival",
           "readiness_visits_only_eight_and_sixty_four_pending_payloads",
           "seeded_readiness_scan_is_refused_by_the_pending_work_bound",
           "sprite_and_kept_tile_resolve_when_another_picture_completes_the_shelf",
-          "sprite_and_tile_arrival_law_through_two_events"
+          "sprite_and_tile_arrival_law_through_two_events",
+          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose"
         ],
         "shelf_ready::pictures::constructors": [
           "each_constructor_check_refuses_a_waiting_seed",
