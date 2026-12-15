@@ -17,3 +17,4 @@ cmp expected.out traced.out
 cmp stock.out actual.out
 wc -l expected.out stock.out
 python3 "$view/oracle/trace.py"
+python3 "$view/oracle/edges.py" | tee edges.log

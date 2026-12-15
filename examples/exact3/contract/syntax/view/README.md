@@ -49,7 +49,7 @@ error location. Cancel discards scratch and a retry starts with fresh lengths.
 
 ## Runtime contract
 
-`sources.txt` selects 19 production files, 1,959 lines. The lead join
+`sources.txt` selects 19 production files, 1,967 lines. The lead join
 supplies the shared rows, snapshot 004 base helpers, lexer tokens, tree
 vocabulary, members and cursor. There is no separate runtime dependency
 on exact-motion in the nine Rust modules. The group builds without Rust
@@ -77,8 +77,8 @@ A zero status returns the result or publication handle. Status 101 through
 failed child propagates immediately. Diagnostics 401 through 429 carry a
 token, child span or attribute index. Low nonzero statuses signal a failed
 loan. Drop an unfinished frame on cancellation or refusal. Retry with
-fresh scratch. Internal phases and name tables are trusted parser state,
-not a serialized input format. The adapter reserves six row words per
+fresh scratch. Only a trusted driver may provide saved phases and name
+tables. The adapter reserves six row words per
 token plus eight, four words per event and a growable byte loan.
 
 The K code chooses grammar, progress, nesting, lowering, field values,
@@ -103,13 +103,15 @@ only after successful checks. Use `./check.sh build` for just the Lean
 and target builds and `./check.sh bench` for the matched extent workload.
 
 The frozen fixtures in `oracle/` are `extents.txt`, zlib-compressed Rust
-output in `answers.zlib` and zlib-compressed ABI transactions in
-`calls.zlib`. The differential run reproduces each from scratch. The
+output in `answers.zlib` and `edges.zlib` and compressed ABI transactions
+in `calls.zlib`. `nonprogress.json` lists every input where the reference
+failed to return under bounded execution. These have a separate K refusal
+test outside the comparison count. The differential run reproduces each from scratch. The
 private frames include intermediate K state. `observe.py` obtains
 independent Rust cursors and diagnostic exits for direct comparisons.
 See [research.md](research.md) for what these projections omit.
 
 The adapter directory contains 1,493 lines, including tracing and scratch
-setup. Other harness code, check scripts and private tests total 904 lines.
+setup. Other harness code, check scripts and private tests total 993 lines.
 These figures exclude data files, generated code and the shared lead
 harness. None of the scaffolding counts toward port coverage.

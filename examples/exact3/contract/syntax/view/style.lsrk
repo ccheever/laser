@@ -174,4 +174,4 @@ fn cs_p_parse_indented_style_rows_pub(edit p: CsParser, tokens: Slice[u32], text
   if cs_p_at_ident(p:, tokens:, text:, word: b"when"): return CsResult(status: CS_VIEW_WHEN, value: f[7])
   if action!=CS_P_DISCARD and cs_p_at_punct(p:, tokens:, text:, word: b"@") and cs_p_at_ident(p: q, tokens:, text:, word: b"media"): return cs_p_parse_media_style_block(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
   if f[7]!=0: return cs_p_parse_one_style_row(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
-  return CsResult(status: CS_VIEW_LITERAL, value: action)
+  return cs_view_literal_row(p:, tokens:, text:, action: action, edit f:, edit dst:)

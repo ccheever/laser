@@ -1,6 +1,6 @@
 """Write evidence only after every comparison and expected rejection passed."""
 from pathlib import Path
-import csv, json, os, platform, re, hashlib
+import csv, json, os, platform, re, hashlib, zlib
 
 root=Path(__file__).resolve().parents[1]
 def pin(name,key):
@@ -37,7 +37,7 @@ sites=set(map(int,re.findall(r'FAIL test_cs_view_op(\d+)_',read('changes.log')))
 assert sites==set(range(1,31)) and 'FAIL test_cs_view_extent' in read('mutant.log')
 n=parity('requests.log')
 traces=json.loads(read('traces.json'))
-assert n==traces['requests']+4
+assert n==traces['requests']+5
 wasm=read('wasm-test.log').splitlines()
 assert int(wasm[0].split()[0])==lines('extents.txt')
 assert int(wasm[1].split()[0])==traces['requests']
@@ -52,11 +52,13 @@ rungs={
         approved=yes,residual=total-yes,builds=2),
     2:dict(commands=['cargo test --offline --locked -p contract-syntax',
         'cargo build --offline --locked --release -p contract-syntax','./vectors',
-        'source oracle/compare.sh','node oracle/wasm.js',
+        'source oracle/compare.sh','python3 oracle/edges.py','node oracle/wasm.js',
         'laser test tests.lsrk','laser test requests.lsrk','laser test mutant.lsrk',
         'laser test changes.lsrk','kmutate FILE --root . --run "python3 -B oracle/trial.py" --max 1 --seed 1139'],
         harvest=read('harvest.txt'),stock_tests=stock,extent_vectors=lines('extents.txt'),
         harvested_raw=lines('stock.out'),extra_raw_and_cst=lines('expected.out'),
+        additional_raw=len(zlib.decompress((root/'oracle/edges.zlib').read_bytes()).splitlines()),
+        rust_without_result=json.loads(read('limits.json')),
         three_arm_checks=n+parity('parity.log'),wasm=wasm,frames=traces,
         mutations_rejected=len(mutations)+1+len(sites),extent_mutations=1,
         operation_mutations=len(sites),kmutate=mutations),

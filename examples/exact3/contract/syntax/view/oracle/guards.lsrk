@@ -66,3 +66,28 @@ pub fn test_cs_view_probes() -> bool:
   if not cs_view_probe(op: 8, tokens: t.as_slice(), text: b":"): return false
   if cs_view_probe(op: 7, tokens: t.as_slice(), text: b":"): return false
   return not cs_view_probe(op: 7, tokens: t.as_slice().take(11), text: b":")
+
+// This bad block has no Rust result. On a fresh continuation each owner
+// must reject its closing brace without asking for a zero-length child.
+pub fn test_cs_view_nonprogress() -> bool:
+  var t: FixedArray[u32, 22]=fixed_new()
+  t[0]=CS_T_PUNCT
+  t[7]=1
+  t[11]=CS_T_EOF
+  var rows: FixedArray[u32, 1]=fixed_new()
+  var f: FixedArray[u32, 32]=fixed_new()
+  f[0]=3
+  let r=cs_view_test_step(op: 4, tokens: t.as_slice(), text: b"}", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice())
+  if r.status!=403 or r.value!=0 or f[2]!=0: return false
+  f[0]=1
+  f[7]=1
+  f[20]=CS_P_ITEM
+  f[16]=25
+  f[13]=CS_NONE
+  let part=cs_view_test_step(op: 7, tokens: t.as_slice(), text: b"}", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice())
+  if part.status!=403 or part.value!=0 or f[2]!=0: return false
+  f[0]=1
+  f[7]=0
+  f[20]=CS_P_ITEM
+  let style=cs_view_test_step(op: 29, tokens: t.as_slice(), text: b"}", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice())
+  return style.status==403 and style.value==0 and f[2]==0
