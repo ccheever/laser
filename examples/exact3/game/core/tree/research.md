@@ -457,3 +457,19 @@ Their results are excluded from the runtime totals. The separate
 Rust-free build of the final production join passed for both targets
 with 1,613 of 2,806 sites approved each. The combined 170-file join
 passed native64 and wasm32 with 5,947 of 10,813 sites approved each.
+
+### Archive replay and timing
+
+The [seven new pairs](oracle/bench-audit.csv) came from the archived
+check script. All checksums matched. On this shared Linux x86-64 host
+Rust took 63.72 ms and K took 75.04 ms at the median, 17.8 percent
+longer. Both median peak resident sizes were 2,304 KiB.
+
+After extending the sort tests, the clean archive replay passed 66
+tests in the three arms. It refused 110 seeded changes. Each change
+had a named failure, with 175 failing cases in the aggregate mutant
+run and no failures among the original tests. Node checked 261
+cursor inputs on Wasm. Both million-input decoder comparisons
+reproduced the exact acceptance and refusal counts above. Across
+the 30,193 archived files, SHA-256 manifests before and after the
+replay were identical.
