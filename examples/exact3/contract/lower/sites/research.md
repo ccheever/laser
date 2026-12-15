@@ -276,3 +276,12 @@ first Rust run. Process peak RSS was 11,520 KiB using a dedicated
 Python parent and getrusage on Linux. That figure can include the
 launcher footprint before exec. The earlier external time samples and
 this measurement use different instrumentation.
+
+## Mutation rerun
+
+The updated [arm results](oracle/arms.tsv) show all eight sampled edits
+refused. The rerun tried the same edits as the failed run on each file,
+including both positions on line 131. Of the 32 samples, 30 were
+refused and none timed out. The [survivors](mutation-survivors.tsv)
+affect the unreachable zero end of a decimal write and an input
+capacity test whose second condition rejects the equality case.
