@@ -8,7 +8,7 @@ def verify(run,evidence):
     laser=os.environ['LASER']
     folder=work/'limits'
     folder.mkdir(exist_ok=True)
-    shutil.copyfile('vendor/base/006/fields.lsrk',folder/'fields.lsrk')
+    shutil.copyfile('vendor/base/007/fields.lsrk',folder/'fields.lsrk')
     suite=assemble()+'\n'+Path('oracle/private.lsrk').read_text()+'\n'+Path('oracle/boundaries.lsrk').read_text()
     src=folder/'limits.lsrk'
     src.write_text(suite)

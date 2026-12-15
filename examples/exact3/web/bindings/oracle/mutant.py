@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,subprocess,tempfile,shutil
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
-    shutil.copyfile('vendor/base/006/fields.lsrk',Path(d,'fields.lsrk'))
+    shutil.copyfile('vendor/base/007/fields.lsrk',Path(d,'fields.lsrk'))
     from assembly import assemble
     from faults import with_limits
     body=assemble()

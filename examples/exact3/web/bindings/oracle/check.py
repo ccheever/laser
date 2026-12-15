@@ -48,7 +48,7 @@ def build():
     stage['inventory']=audit(body)
     src.write_text(body)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    shutil.copyfile('vendor/base/006/fields.lsrk',work/'fields.lsrk')
+    shutil.copyfile('vendor/base/007/fields.lsrk',work/'fields.lsrk')
     stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
     for target in ['native64','wasm32']:
         r=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
