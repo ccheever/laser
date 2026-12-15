@@ -485,3 +485,19 @@ core/oracle/lookup.txt matched a stock Rust observation. The native
 probe runs on a separate overlay after the unchanged suites. Its count
 is separate from the 1,065 integrated cases. Earlier evidence predates
 this additional test.
+
+## Cargo cache isolation
+
+A focused run immediately after the new observer probe showed 372
+filtered tests instead of 371. Listing the integration workspace
+revealed 391 cases including native::names::fh_core_metadata. The
+extra function was absent from the integration source. Both copies
+had used the same Cargo target directory. Rewriting the source and
+touching names.rs still left the extra name in the executable.
+
+With disjoint integration-target and lookup-target directories, the
+integration list had 390 cases before and after the 45-observation
+probe, with no extra test. Those names matched the stock suite after
+accounting for the single ` - should panic` annotation that appears
+in execution output and is absent from the list. The full check now
+also rejects any observer case in the default file-host suite.

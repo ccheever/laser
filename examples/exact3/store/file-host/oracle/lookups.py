@@ -18,7 +18,8 @@ def check(work, root, run, info):
     os.environ["FH_METADATA_TRACE"] = str(trace)
     case = "native::names::fh_core_metadata"
     result = run("rung3", "cargo", "test", "--offline", "--locked", "--release",
-                 "-p", "exact-store-file-host", "--lib", case, "--", "--exact", cwd=copies)
+                 "--target-dir", work/"lookup-target", "-p", "exact-store-file-host",
+                 "--lib", case, "--", "--exact", cwd=copies)
     assert "1 passed; 0 failed; 0 ignored" in result and f"test {case} ... ok" in result
     rows = trace.read_text().splitlines()
     assert len(rows) == 45 and rows == Path("core/oracle/lookup.txt").read_text().splitlines()
