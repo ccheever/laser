@@ -48,6 +48,7 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 * For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/reads.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`, replace `gen::Gen` with `DtGenState` via `shared/generator.lsrk`. Use `dt_gen_row_` with add, find, set. Hold separate normal and persistence RNG streams, declaration tables and branch state by handle.
 * For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`, replace `gen::Ty` with `DtGenTy` via `shared/generator.lsrk`. Use `dt_gen_ty_` with add, find, set, persistable, needs_list. Represent Num, Str, Bool, Opt, List and Rec. Child names an earlier type or a shape index.
 * For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::Env` with `DtGenEnv` via `shared/generator.lsrk`. Use `dt_gen_env_` with add, find, set. Store a scoped variable list, clock permission and count of callable functions.
+* For `gen/mod.rs`, replace `walk::Inputs` with `DtWalkInputs` via `shared/walk_rows.lsrk`. Use `dt_walk_inputs_` with add, find, set. Keep authored test inputs distinct from source literals.
 
 ### driver
 
@@ -68,6 +69,7 @@ Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for
 * For `script.rs`, `settle.rs`, replace `script::Scripted` with `DtScripted` via `shared/cases.lsrk`. Use `dt_scripted_row_` with add, find, set. Associate one program with interleaved authored items and delivery progress.
 * For `script.rs`, `settle.rs`, replace `script::Delivery` with `DtDelivery` via `shared/cases.lsrk`. Use `dt_delivery_row_` with add, find, set. Retain stop location, ordered event spans, clock counts and expansion state.
 * For `settle.rs`, replace `observe::Driver` with `DtDriver` via `shared/runner.lsrk`. Use `dt_driver_row_` with add, find, set. Keep plan, optional live runner, oracle and current step together.
+* For `script.rs`, replace `walk::Inputs` with `DtWalkInputs` via `shared/walk_rows.lsrk`. Use `dt_walk_inputs_` with add, find, set. Keep authored test inputs distinct from source literals.
 
 ### properties
 
@@ -116,6 +118,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `walk.rs`, `verify.rs`, replace `observe::Driver` with `DtDriver` via `shared/runner.lsrk`. Use `dt_driver_row_` with add, find, set. Keep plan, optional live runner, oracle and current step together.
 * For `walk.rs`, `receipt.rs`, `verify.rs`, replace `BTreeSet<String>` with `DtStrings` via `shared/ordered.lsrk`. Use `dt_set_` with insert, rank. Insert unique byte strings in lexical order and return the rank. Import DtStrings from strings.lsrk.
 * For `walk.rs`, `verify.rs`, replace `observe::Control` with `DtControl` via `shared/runner.lsrk`. Use `dt_live_control_` with add, find, set. Index currently rendered controls by test ID. Keep press and change labels separate.
+* For `walk.rs`, `verify.rs`, replace `walk::Inputs` with `DtWalkInputs` via `shared/walk_rows.lsrk`. Use `dt_walk_inputs_` with add, find, set. Keep authored test inputs distinct from source literals.
 
 ### commands
 

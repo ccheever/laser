@@ -1,0 +1,24 @@
+// walk::Inputs. Keep authored test inputs distinct from source literals.
+pub record DtWalkInputs:
+	authored: u32
+	literals: u32
+
+pub fn dt_walk_inputs_find(rows: Arena[DtWalkInputs], authored: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.authored==authored: return i
+	return 0xffffffff
+
+pub fn dt_walk_inputs_add(edit rows: Arena[DtWalkInputs], value: DtWalkInputs, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_walk_inputs_set(edit rows: Arena[DtWalkInputs], id: u32, value: DtWalkInputs) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
