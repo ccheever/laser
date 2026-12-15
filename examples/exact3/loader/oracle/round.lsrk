@@ -1,0 +1,10 @@
+fn loader_round(s: Slice[u8], clear: bool, expected: u32) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 572]=fixed_new()
+	let err=loader_decode(s:, plan: b"abc", check: true, clear:, edit m: m.as_mut_slice())
+	if err!=expected: return false
+	if err!=0: return true
+	var buf: FixedArray[u8, 256]=fixed_new()
+	if loader_encode(s:, digest: s.read_u64_le(8), edit m: m.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if m[2]!=s.len: return false
+	return loader_eq(s:, pat: buf.as_slice().take(m[2]))

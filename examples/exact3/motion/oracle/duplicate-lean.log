@@ -1,0 +1,14 @@
+stock {'exact-motion': 273, 'exact-web-motion': 13}
+Traceback (most recent call last):
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 287, in <module>
+    main()
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 242, in main
+    body=build()
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 154, in build
+    verify(src,"native64")
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 137, in verify
+    v = json.loads(call(laser,"verify",src,"--target="+arch,"--lean","--json"))
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 51, in call
+    raise RuntimeError(f"{cmd} exited {p.returncode}\n{p.stdout}")
+RuntimeError: $LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=native64 --lean --json exited 1
+motion: duplicate Lean function 315

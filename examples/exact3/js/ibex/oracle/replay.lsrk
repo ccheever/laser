@@ -1,0 +1,10 @@
+fn ibx_compare(raw: Slice[u8], wide: bool, expected: Slice[u8], edit dst: Slice[u8], limit, want: u32) -> bool:
+	facets no_gc, fuel
+	dst[0]=3
+	dst[1]=93
+	let end=ibx_string(raw:, wide:, edit dst:, start: 1, limit: as_u64(limit))
+	if want!=end or dst[0]!=3: return false
+	if want==0: return dst[1]==93
+	for i in 0..<end:
+		if dst[i]!=expected[i]: return false
+	return true

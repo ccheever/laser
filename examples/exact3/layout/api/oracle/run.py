@@ -4,14 +4,14 @@ import os
 from pathlib import Path
 import subprocess
 
-ROOT = Path(os.environ["LANE_ROOT"])
+RUST = Path(os.environ.get("RUST_TREE",".")).resolve()
 LASER = os.environ["LASER"]
-OUT = ROOT / "scratch" / "core"
-OUT.mkdir(exist_ok=True)
+OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "layout-api"
+OUT.mkdir(exist_ok=True, parents=True)
 os.environ["TMPDIR"] = str(OUT)
 API = Path(__file__).resolve().parents[1]
 os.chdir(API)
-SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "core/budget.lsrk", "core/ratio.lsrk", "core/types.lsrk", "core/host.lsrk"]
+SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "core/budget.lsrk", "core/ratio.lsrk", "core/types.lsrk", "core/host.lsrk", "core/lib.lsrk", "core/pages.lsrk", "core/marks.lsrk", "core/radix.lsrk", "core/dense.lsrk", "core/slots.lsrk"]
 
 
 def run(*args, capture=False, cwd=API, env=None):
@@ -19,7 +19,7 @@ def run(*args, capture=False, cwd=API, env=None):
                           stdout=subprocess.PIPE if capture else None).stdout
 
 
-def rust(work=ROOT / "rust", *opts, env=None):
+def rust(work=RUST, *opts, env=None):
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                     "-p", "exact-layout", "--message-format=json", *opts, cwd=work, capture=True, env=env)
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())
@@ -58,6 +58,6 @@ def generate():
         flags = rust(OUT / "harvest", "--target-dir", OUT / "target-harvest") if observed else rust()
         if observed:
             flags += ["--cfg", "observed", "-Aunused", "-Aunreachable_code"]
-        run("rustc", *flags, API / "oracle/check.rs", "-o", OUT / "make", cwd=ROOT / "rust")
+        run("rustc", *flags, API / "oracle/check.rs", "-o", OUT / "make", cwd=RUST)
         run(OUT / "make", wire, OUT / "inputs.txt")
     return wire

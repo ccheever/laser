@@ -135,3 +135,12 @@ pub fn sw_extend(prior: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> u64:
 	if bytes.len>dst.len: return 4294967296
 	let count=sa_copy(edit dst:, pos: 0, src: bytes)
 	return as_u64(sw_checksum(prior:, bytes:))
+
+// Word loans are checked before narrowing a host position.
+@export_abi
+pub fn sw_word(b: Slice[u8], pos: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pos>as_u64(b.len): return false
+	let tail=b.tail(as_u32(pos))
+	if dst.len>tail.len: return false
+	return sa_copy(edit dst:, pos: 0, src: tail.take(dst.len))==dst.len

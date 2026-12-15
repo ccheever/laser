@@ -1,3 +1,4 @@
+from . import engine
 from pathlib import Path
 import os,re,shutil,subprocess
 here=Path(__file__).parent
@@ -40,9 +41,23 @@ def integrate(s,r,run,e):
     replace(src/'raster.rs','pub(crate) fn raster_contours(',"""let words=crate::pack::contour_words(cs);
         let result=crate::adapter::output(|dst|gp_k::gp_raster(&words,rule as u32,w,h,cfg!(debug_assertions),dst).unwrap()).unwrap();
         crate::adapter::mask(&result)""")
-    replace(src/'clip.rs','fn integer_rect(', """let mut dst=[0;4];
-        gp_k::gp_scissor(&crate::pack::path_words(path,t),w,h,&mut dst).unwrap()
-        .then(||Rect{x:dst[0],y:dst[1],width:dst[2],height:dst[3]})""")
+    file=src/'clip.rs'
+    file.write_text(file.read_text().replace('stack: Vec<ClipState>', 'stack: Vec<u32>').replace('stack: vec![],','stack: vec![0],'))
+    replace(file,'pub fn save(', '''let state=crate::pack::state_words(&self.current);
+        self.stack.resize(2+self.stack[0] as usize+state.len(),0);
+        assert!(gp_k::gp_save(&mut self.stack,&state).unwrap())''')
+    replace(file,'pub fn restore(', '''let state=crate::adapter::output(|dst|gp_k::gp_restore(&mut self.stack,dst).unwrap()).unwrap();
+        if !state.is_empty(){self.current=crate::adapter::state(&state)}''')
+    replace(file,'pub fn clip(', '''let current=crate::pack::state_words(&self.current);
+        let src=crate::pack::path_words(path,t);
+        let state=crate::adapter::output(|dst|
+            gp_k::gp_push_clip(&current,&src,rule as u32,self.width,self.height,cfg!(debug_assertions),dst).unwrap()).unwrap();
+        self.current=crate::adapter::state(&state)''')
+    replace(file,'pub(crate) fn extent(', '''match &self.current {
+        ClipState::Mask(m)=>(**m).clone(),
+        ClipState::ScissorRect(r)=>crate::adapter::clip(&SparseStripMask::default(),&[r.x,r.y,r.width,r.height],4),
+        _=>crate::adapter::clip(&SparseStripMask::default(),&[0,0,self.width,self.height],4)
+    }''')
     replace(src/'clip.rs','pub fn apply(',"""match &self.current {
         ClipState::Unclipped=>shape,
         ClipState::ScissorRect(r)=>crop(&shape,r),
@@ -75,15 +90,32 @@ def integrate(s,r,run,e):
         let mut dst=[0;64];
         assert!(gp_k::gp_uniform(&words,&mut dst).unwrap());
         std::array::from_fn(|i|dst[i/4].to_le_bytes()[i%4])""")
+    shutil.copyfile(here/'document.rs',src/'document.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('extern crate self as exact_gpu_painter;\nmod document;\n')
+    replace(src/'glyph.rs','pub fn decode_exgl(', """let mut words=vec![0;bytes.len()+5];
+        let n=gp_exgl::gp_decode_exgl(bytes,&mut words).unwrap();
+        if n<0{return Err(crate::document::ERRORS[(-n) as usize])}
+        Ok(crate::document::unpack(&words[..n as usize]))""")
+    replace(src/'glyph.rs','pub fn encode_exgl_v3(', """let words=crate::document::words(doc);
+        let mut bytes=vec![0;words.len()*4];
+        let n=gp_exgl::gp_encode_exgl_v3(&words,&mut bytes).unwrap();
+        bytes.truncate(usize::try_from(n).unwrap());
+        bytes""")
+    engine.install(src,replace)
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
     results={}
-    for name,subdir in [('exact-gpu-painter','gpu'),('exact-canvas-painter','.')]:
-        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',name]
+    for name,subdir in [('exact-gpu-painter','gpu'),('exact-gpu-painter-ignored','gpu'),('exact-canvas-painter','.')]:
+        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',name.removesuffix('-ignored')]
+        if name.endswith('-ignored'):
+            cmd.extend(['--lib','--','--ignored','--test-threads=1'])
         p=subprocess.run(cmd,cwd=work/subdir,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (s/(name+'.log')).write_text(p.stdout)
         totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',p.stdout)
         failures=re.findall(r'^test (\S+) \.\.\. FAILED$',p.stdout,re.M)
         results[name]=dict(command=' '.join(cmd),exit=p.returncode,counts=[sum(map(int,col)) for col in zip(*totals)],failed=failures)
+        if failures:
+            results[name]["diagnostics"]=sorted(set(re.findall(r'^called .+ on an .+ value: .+$',p.stdout,re.M)))
         print(results[name],flush=True)
         if p.returncode and not failures: print(p.stdout[-1800:])
     e["integration"]=results

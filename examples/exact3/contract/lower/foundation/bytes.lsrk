@@ -1,0 +1,37 @@
+from "text.lsrk" import base_validate
+from "text.lsrk" import base_compare
+from "text.lsrk" import base_find
+
+const CL_NONE: u32=4294967295
+
+fn cl_text(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return base_validate(data)==as_u64(data.len)
+
+fn cl_same(a, b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if a.len!=b.len: return false
+  return base_compare(a:, b:)==0
+
+// A failed append poisons the cursor. Only the successful prefix is lent back.
+fn cl_put(edit dst: Slice[u8], pos: u32, part: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if pos==CL_NONE or pos>dst.len: return CL_NONE
+  if part.len>dst.len-pos: return CL_NONE
+  for i in 0..<part.len:
+    dst[pos+i]=part[i]
+  return pos+part.len
+
+fn cl_decimal(edit dst: Slice[u8], pos, value: u32) -> u32:
+  facets no_gc, fuel
+  var left=value
+  var n: u32=1
+  while left>=10:
+    left=left/10
+    n+=1
+  if pos>dst.len or n>dst.len-pos: return CL_NONE
+  left=value
+  for j in 0..<n:
+    dst[pos+n-1-j]=as_u8(48+left%10)
+    left=left/10
+  return pos+n

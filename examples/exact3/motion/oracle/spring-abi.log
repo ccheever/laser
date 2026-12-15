@@ -1,0 +1,24 @@
+error[E0308]: mismatched types
+   --> motion/src/spring.rs:109:41
+    |
+109 |           k::motion_spring_sample_at_rest(&k::MotionSpringSample {
+    |  _________-------------------------------_^
+    | |         |
+    | |         arguments to this function are incorrect
+110 | |             displacement,
+111 | |             velocity,
+112 | |         })
+    | |_________^ expected `MotionSpringSample`, found `&MotionSpringSample`
+    |
+note: function defined here
+   --> /Users/ccheever/k-port/lanes/motion-lead/scratch/motion/abi/motion.rs:548:8
+    |
+548 | pub fn motion_spring_sample_at_rest(s: MotionSpringSample) -> Result<bool, LaserError> {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: consider removing the borrow
+    |
+109 -         k::motion_spring_sample_at_rest(&k::MotionSpringSample {
+109 +         k::motion_spring_sample_at_rest(k::MotionSpringSample {
+    |
+
+For more information about this error, try `rustc --explain E0308`.

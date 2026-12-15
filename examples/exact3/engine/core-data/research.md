@@ -1,0 +1,108 @@
+# Core data experiment under LLP 0042
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+[confirmed] The lane brief limits the experiment to the crate directory,
+excludes independent review, and keeps production Rust in place. Astra 6.3,
+Fable and Neon seats remain open.
+
+## Timing rule
+
+[inferred] Measure live poll rescheduling on one retained entry over 200,000
+clocks with missed beats. Compare release K via the generated binding to
+shipping release Rust with the same entry reads and writes. Warm once and
+rotate three runs for 15 rounds including a Rust repeat as noise control.
+Require equal checksums. Report median paired time ratio and middle half,
+plus min and max. Count storage separately from build artifacts. No adoption
+from these measurements. Full turn and additional workloads remain necessary.
+
+## Poll clock
+
+[observed] 33 vectors through Samples.reschedule_live include all nine
+embedded cases. The first 32 let a change from <= to < through. The extra
+first-beat cutoff (10,10,20) killed it. Lean approved 7/7 sites. See
+oracle/bench.csv. Paired K/Rust median 1.383, middle half 1.261–1.634,
+range 0.911–1.722. Rust repeat median 1.033, range 0.868–1.369.
+Each arm retains the same 72-byte Rust entry outside the loop. The K
+clock is scalar with certified no allocation. Stack and process peaks
+were not measured. [inferred] Keep Rust. Test batching separately.
+No language change proposed for this calculation.
+
+## Hosted state
+
+[observed] oracle/state.txt includes both refresh sizes, both seed modes,
+the release batch, nine tree updates and eight member settlements. The
+initial result was 47/48. The oracle reports eight cancellations. A first
+repair counted those correctly but lost the repeated releases in the total.
+Now 48/48 pass including a refused allocation. Seeded edits to tie order,
+refresh, cancellation, visit count and phase all fail. Deadline storage
+is two 16-byte nodes per row before capacity rounding. A CdMember row
+has a u64 value handle and metadata. The eager path adds one u64 per
+member. Each native arena includes 1024 inline bytes. These sizes exclude
+referents. The clock baseline does not measure a complete turn.
+
+[inferred] Keep state in hosted arenas. Keep immutable Rust test cases and
+collect observations from temporary instrumented copies in scratch. The
+separate integration run must restore all originals. The K experiment uses
+opaque numeric value handles for members. It has no authority to dereference
+a Rust pointer. No language extension is needed for tree propagation.
+
+## Pages and integration
+
+[observed] 84 native tests including one dependency test, 49 portable Wasm
+cases and 11 rejected edits. The ten app calls compare cursor bytes, staged
+next indices, appended status and both budgets. The oversized shared tree
+is charged by repeated doubling before the continuation. Projection vectors
+retain actual derive bytecode and use list lengths for the repeated numbers.
+The singleton cache replays one materialized item. They do not exercise
+the plan VM or whole object graph. Page budgets use the vendored evaluator
+CeSize and ce_add. lib.lsrk supplies the missing plan finite wire walk and
+projection.lsrk the narrow checked-shape derive recognizer. Neither modifies
+the frozen plan or core records.
+
+[observed] The scratch overlay ran the original 10 core-data and 32
+core-fetch tests. It replaces the deadline tree, poll clock, failure
+constructor and selected page, projection and mutation decisions.
+Rust still binds and stores the book. This is partial integration only.
+The dependency rlib must be compiled in the Rust workspace with its pinned
+rustc. The Laser checkout selects a different compiler.
+
+[inferred] Prefer the existing joined module for record calls. The owner
+interface takes scalar messages. References into a lazy aggregate require a
+separate publishing protocol. No change to record syntax proposed.
+
+## Samples and sweeps
+
+[observed] 102 tests, 65 portable Wasm and 16 rejected edits. The three
+dependent families ordered 2, 1, 0. New roots are settled in binding order,
+including dependencies whose declaration order is reversed. This test does
+not cover every source of a binding. K returns source and argument IDs to
+the reload caller. The sample inputs include an unknown terminal field,
+a sequence of u64::MAX, a printed multibyte value and four viewport
+preference combinations. The field schema is a local stand-in for the
+missing typed plan value interface. It carries kinds, UTF-8 names and
+string constraints. The target sample record is resolved at the boundary.
+A viewport has 34 u32 words. The output buffer belongs to the caller and
+a zero length discards it. Terminal projection and field validation need
+no heap storage. The host still owns incoming strings and layout facts.
+
+[inferred] Keep ordinary explicit copies until the caller can supply
+an immutable native record projection. Insertion sort on edits and the
+linear derive lookup may cost more than the Rust maps for large sweeps.
+Use the same order cases to compare a direct lookup table before adoption.
+
+## Kept data
+
+[observed] 127 three-arm tests including the evaluator order test and
+90 portable cases. Snapshot 002 supplies SHA-256. Two unmodified
+request_key_scoped results agree, including account framing. The oracle
+supplies the eleven encoded declaration members. Header parsing trims
+Unicode White_Space. The image scan returns a five-word index per row.
+The byte budget bounds each publication. A caller must still check plan
+membership and type conformance before accepting a decoded span. The
+decoder is not a substitute for the full KeptImage API. Duplicate checks
+are quadratic in the number of rows. No cache throughput claim.

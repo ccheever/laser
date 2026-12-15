@@ -1,5 +1,6 @@
 """Only exercise isolated copies of the two Rust packages and their closure."""
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -11,7 +12,8 @@ import shutil
 import struct
 import subprocess
 import sys
-from fixtures import fixture
+from fixtures import fixture, declarations
+import gzip
 
 lane = Path(os.environ["LANE_ROOT"])
 rust = lane / "rust"
@@ -22,8 +24,10 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math"]
-color = ["vendor/color/"+f for f in ("common","math","trig")]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition"]
+module_paths = {k:("color/css" if k=="color_css" else k)+".rs" for k in entries}
+color_math = ["vendor/color/"+f for f in ("common","math","trig")]
+color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 bench = sys.argv[1:] == ["bench"]
@@ -92,10 +96,18 @@ def suites(folder, env=None):
 def vectors(entry, lib):
     fixture(d, entry)
     src=shutil.copy(oracle/(entry+".rs"),d)
-    call("rustc","--edition=2021",src,"--extern","stock="+str(lib/"libexact_motion.rlib"),
+    extras=[]
+    if entry in ["spring","uikit"]:
+        libm, = (lib/"deps").glob("liblibm-*.rlib")
+        extras=["--extern","libm="+str(libm)]
+    call("rustc","--edition=2021",src,*extras,"--extern","stock="+str(lib/"libexact_motion.rlib"),
          "-L","dependency="+str(lib/"deps"),"-o",d/("harvest_"+entry))
     raw = call(d/("harvest_"+entry))
-    assert raw and raw==(oracle/(entry+".txt")).read_text(), "vector drift in "+entry
+    packed=oracle/(entry+".bin.gz")
+    if packed.exists():
+        assert raw and bytes.fromhex(raw)==gzip.decompress(packed.read_bytes()), "vector drift in "+entry
+    else:
+        assert raw and raw==(oracle/(entry+".txt")).read_text(), "vector drift in "+entry
     stage["vectors"][entry]=len(raw.splitlines())
     data = "".join("\\x%02x"%b for b in bytes.fromhex(raw))
     return 'const MOTION_'+entry.upper()+'_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/(entry+".lsrk")).read_text()
@@ -120,7 +132,7 @@ def harvest():
     tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
 
 
-    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:]}}
+    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry!="color_css"}}
 
 
 def verify(src, arch):
@@ -138,7 +150,15 @@ def source(files):
 
 def build():
     src = d/"motion.lsrk"
-    body = source(num+color+["types","wasm_runtime"]+entries)
+    files=num+color+["types","wasm_runtime"]+entries
+    seen={}
+    for name in files:
+        for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
+            assert item not in seen, (item,seen.get(item),name)
+            seen[item]=name
+    for entry,label,before,after in csv.reader((oracle/"mutations.tsv").read_text().splitlines(),delimiter="\t"):
+        assert source([entry]).count(before)==1 and before!=after, (entry,label)
+    body = source(files)
     src.write_text(body)
     stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
     verify(src,"native64")
@@ -159,21 +179,44 @@ def replay(body):
     result = json.loads(call(laser,"test",src,"--json"))
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
-    for entry, label, before, after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        deps = {"velocity":[], "word":num, "math":color, "easing":num+["velocity","word"]}[entry]
+    with open(oracle/"mutations.tsv") as f:
+        mutations = list(csv.reader(f,delimiter="\t"))
+    def refuse(row):
+        entry, label, before, after = row
+        deps = {
+            "velocity": [], "word": num, "math": color_math,
+            "easing": num+["velocity","word"],
+            "spring": num+color_math+entries[:4],
+            "uikit": num+color_math+entries[:5],
+            "property": num+color+["velocity"],
+            "color_css": num+color+["velocity","property","color"],
+            "color": num+color+["velocity","property","color_css"],
+            "path": num+["velocity"],
+            "transition": num+color+["velocity","word","easing","math","spring","property"]
+        }[entry]
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        mutant.write_text(source(deps+["types"])+original.replace(before,after)+cases[entry])
+        replay_case=cases["color" if entry=="color_css" else entry]
+        mutant.write_text(source(deps+["types"])+original.replace(before,after)+replay_case)
         v = json.loads(call(laser,"test",mutant,"--json",reject=True))
-        assert v["failed"]>0 and v["arms"]==arms and not v["ok"]
-        stage["refused"].append(entry+"/"+label)
+        assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
+        return entry+"/"+label
+
+    # Each test may spawn a compiler. Keep at most two tests in flight
+    # and run Cargo separately. Never reuse a previous mutation result.
+    start=len(stage["commands"])
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for refused in pool.map(refuse,mutations):
+            stage["refused"].append(refused)
+    stage["commands"][start:]=sorted(stage["commands"][start:])
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
     stage = report["wasm32"]
     verify(d/"motion.lsrk","wasm32")
     for module in ("motion","replay"):
         meta = json.loads(call(laser,"build",d/(module+".lsrk"),"--release","--lean",
-                               "--target=wasm32","--wasm-shim",oracle/"wasm_abi.c","-o",d/(module+".wasm"),"--json"))
+                               "--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576",
+                               "--wasm-shim",oracle/"wasm_abi.c","-o",d/(module+".wasm"),"--json"))
         stage[module+"_bytes"]=meta["wasm_bytes"]
     stage["tests"]=json.loads(call("node",oracle/"wasm.mjs",d/"replay.wasm"))
     stage["wide_products"]=1024
@@ -222,12 +265,47 @@ def main():
     stage=report["rung1"]
     body=build()
     if not bench: replay(body)
+    integrate()
+
+
+def integrate():
+    global stage
     stage=report["rung3"]
     base=workspace("integrated")
     for entry in entries:
-        dest=base/"motion/src"/(entry+".rs")
+        dest=base/"motion/src"/module_paths[entry]
         original=dest.read_text()
-        impl=(adapt/dest.name).read_text()
+        impl=(adapt/(entry+".rs")).read_text()
+        if entry=="transition":
+            decl=declarations(original,["TransitionProperty","TimingFunction","Transition","TransitionError"],["MAX_TRANSITIONS"])
+            for name,following in [("pub struct Transitions","impl Transitions"),("pub(crate) struct Running","impl Running")]:
+                start=original.rindex("\n\n",0,original.index(name))
+                decl+=original[start:original.index(following)]
+            names="".join(re.search(r"MOTION_"+name+r'_NAMES: Slice\[u8\]=b"([^"]*)"',source([name.lower()]))[1]
+                          for name in ["PROPERTY","TRANSITION"])
+            decl+='\nconst NAMES:&str="'+names+'";\n'
+            assert "fn " not in decl
+            impl=impl.replace("// DECLARATIONS",decl)
+        if entry=="color_css":
+            impl=impl.replace("// DECLARATIONS",declarations(original,["Rgba","Parsed"]))
+        if entry=="property":
+            decl=declarations(original,["Property","Value"])
+            names=re.search(r'MOTION_PROPERTY_NAMES: Slice\[u8\]=b("[^"]*")',source(["property"]))[1]
+            decl+='\nconst NAMES: &str = '+names+';\n'
+            consts=original[original.index("    /// Every authorable"):original.index("    /// The CSS property name")]
+            impl=impl.replace("// DECLARATIONS",decl).replace("// CONSTANTS",consts)
+        if entry=="path":
+            decl=declarations(original,["PathCommand"])
+            decl+=original[original.index("/// A path's data"):original.index("impl PathValue")]
+            impl=impl.replace("// DECLARATIONS",decl)
+        if entry=="uikit":
+            decl = declarations(original,["Branch","Resolved","UikitError"],
+                                ["EPSILON","MIN_DURATION","MAX_END","MIN_RATIO"])
+            impl=impl.replace("// DECLARATIONS",decl)
+        if entry=="spring":
+            decl = declarations(original,["SpringConfig","SpringError","SpringSample","Keyframe"],
+                                ["REST_THRESHOLD","MAX_DURATION","SAMPLE_RATE"])
+            impl=impl.replace("// DECLARATIONS",decl)
         if entry=="easing":
             decl = original[original.index("/// Where"):original.index("impl StepPosition")]
             decl += original[original.index("///",original.index("\n}",original.index("impl StepPosition"))):original.index("impl std::fmt::Display")]
@@ -241,7 +319,7 @@ def main():
         stage = report["bench"]={}
         timings(env)
     else:
-        stage["bypassed"]=["motion/src/"+e+".rs" for e in entries]
+        stage["bypassed"]=["motion/src/"+module_paths[e] for e in entries]
         stage["passed"]=suites("integrated",env)
     assert pin.read_text().strip()==report["compiler_pin"], "compiler changed, repeat the run"
 

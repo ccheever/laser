@@ -1,0 +1,200 @@
+fn gi_config(dz,scale: u32) -> gi_Config:
+	var zero=dz
+	if zero==0x80000000: zero=0
+	if (zero&0x7fffffff)>0x7f800000: zero=zero|0x400000
+	return gi_Config(dz: zero,scale:)
+
+fn gi_default() -> gi_Config:
+	return gi_config(dz: 0,scale: 0x3f800000)
+
+fn gi_config_error(edit h: Slice[u32],cfg: gi_Config,limit: u32) -> u32:
+	if cfg.dz>=0x3f800000 and cfg.dz!=0x80000000:
+		return gi_bad_config(edit h:,code: 403,bits: cfg.dz)
+	let mag=cfg.scale&0x7fffffff
+	if mag==0 or mag>limit: return gi_bad_config(edit h:,code: 404,bits: cfg.scale)
+	return 0
+
+fn gi_valid_target(s: Slice[u8]) -> bool:
+	if s.len==0: return false
+	for i in 0..<s.len:
+		if s[i]<33 or s[i]>126 or s[i]==35: return false
+	return true
+
+// The canonical sort key puts control labels before target names.
+fn gi_before(h: Slice[u32],a,b: u32) -> bool:
+	if h[a]!=h[b]: return h[a]<h[b]
+	if h[a+1]!=h[b+1]: return h[a+1]<h[b+1]
+	for i in 0..<4:
+		if i!=0 and h[a+1]!=2: break
+		let x=h[a+2+i]
+		let y=h[b+2+i]
+		if x!=y: return GI_ORDER[x]<GI_ORDER[y]
+	return gi_by_name(a: h,r: a,b: h,t: b)<0
+
+@export_abi
+pub fn gi_validate(edit h: Slice[u32]) -> u32:
+	let _=gi_reset(edit h:)
+	var seen: FixedArray[u32,147]=fixed_new()
+	let count=gi_count(h)
+	var start: u32=0
+	for i in 0..<count:
+		let r=gi_row(i)
+		if h[r+1]!=0:
+			let cfg=gi_Config(dz: h[r+6],scale: h[r+7])
+			let err=gi_config_error(edit h:,cfg:,limit: 0x44800000)
+			if err!=0: return err
+		let n=gi_channels(h:,r:)
+		for j in 0..<n:
+			let c=gi_part(h:,r:,i: j)
+			let prev=seen[c]
+			if prev!=0 and h[prev]==h[r]:
+				return gi_overlap(edit h:,a: prev,b: r,ch: c)
+			seen[c]=r
+		let end=i+1
+		if end==count or h[r+GI_ROW]!=h[r]:
+			for j in start..<end:
+				let a=gi_row(j)
+				if h[a+1]!=0: break
+				for k in start..<end:
+					let b=gi_row(k)
+					if h[b+1]!=0 and gi_by_name(a: h,r: a,b: h,t: b)==0:
+						return gi_overlap(edit h:,a:,b:,ch: GI_NONE)
+			start=end
+	return 0
+
+fn gi_delete_row(edit h: Slice[u32],i: u32) -> unit:
+	let r=gi_row(i)
+	let pos=h[r+8]
+	let n=h[r+9]
+	let _=gi_remove(edit h:,section: 1,pos:,n:)
+	let _=gi_remove(edit h:,section: 0,pos: i*GI_ROW,n: GI_ROW)
+	let count=gi_count(h)
+	for j in 0..<count:
+		let x=gi_row(j)+8
+		if h[x]>pos: h[x]-=n
+
+fn gi_insert_row(edit h: Slice[u32],p,tag: u32,s: Slice[u8],keys: FixedArray[u32,4],cfg: gi_Config,check,now: bool) -> u32:
+	if check and not gi_valid_target(s): return gi_bad_name(edit h:,code: 406,s:)
+	if as_u64(s.len)+as_u64(GI_ROW)>as_u64(gi_space(h)): return GI_FULL
+	let count=gi_count(h)
+	let name=gi_len(h:,section: 1)
+	let x=gi_append(edit h:,section: 1,n: s.len)
+	let _=gi_copy(edit h:,at: x,s:)
+	let r=gi_append(edit h:,section: 0,n: GI_ROW)
+	h[r]=p
+	h[r+1]=tag
+	for j in 0..<4:
+		h[r+2+j]=keys[j]
+	h[r+6]=cfg.dz
+	h[r+7]=cfg.scale
+	h[r+8]=name
+	h[r+9]=s.len
+	var at=count
+	for i in 0..<count:
+		let a=gi_row(i)
+		if gi_before(h:,a: r,b: a) or (now and not gi_before(h:,a:,b: r)):
+			at=i
+			break
+	for i in at..<count:
+		let a=gi_row(count-i+at)
+		for j in 0..<GI_ROW:
+			let tmp=h[a+j]
+			h[a+j]=h[a+j-GI_ROW]
+			h[a+j-GI_ROW]=tmp
+	if not now: return 0
+	let result=gi_validate(edit h:)
+	if result!=0:
+		let _=gi_delete_row(edit h:,i: at)
+	return result
+
+fn gi_allowed(c,tag: u32) -> bool:
+	if c>=GI_COUNT: return false
+	if tag==2: return c<GI_BUTTON
+	if tag==1: return not gi_digital(c)
+	return gi_digital(c)
+
+@export_abi
+pub fn gi_bind(edit h: Slice[u32],p,tag: u32,s,a,b,c,d: Slice[u8],dz,scale: u32) -> u32:
+	let _=gi_reset(edit h:)
+	if p>255 or tag>2 or not gi_utf8(s) or not gi_utf8(a): return GI_INVALID
+	var keys: FixedArray[u32,4]=fixed_new()
+	keys[0]=gi_parse_control(a)
+	if not gi_allowed(c: keys[0],tag:): return gi_bad_name(edit h:,code: 402,s: a)
+	if tag==2:
+		if not gi_utf8(b) or not gi_utf8(c) or not gi_utf8(d): return GI_INVALID
+		keys[1]=gi_parse_control(b)
+		keys[2]=gi_parse_control(c)
+		keys[3]=gi_parse_control(d)
+		if keys[1]>=GI_BUTTON: return gi_bad_name(edit h:,code: 402,s: b)
+		if keys[2]>=GI_BUTTON: return gi_bad_name(edit h:,code: 402,s: c)
+		if keys[3]>=GI_BUTTON: return gi_bad_name(edit h:,code: 402,s: d)
+	var cfg=gi_Config(dz:,scale:)
+	if tag==0: cfg=gi_default()
+	return gi_insert_row(edit h:,p:,tag:,s:,keys:,cfg:,check: true,now: true)
+
+@export_abi
+pub fn gi_unbind(edit h: Slice[u32],p: u32) -> u32:
+	let _=gi_reset(edit h:)
+	let n=gi_count(h)
+	for j in 0..<n:
+		let i=n-1-j
+		if h[gi_row(i)]==p:
+			let _=gi_delete_row(edit h:,i:)
+	return gi_count(h)
+
+@export_abi
+pub fn gi_wants(h: Slice[u32],p: u32) -> u32:
+	var mask: u32=0
+	let n=gi_count(h)
+	for i in 0..<n:
+		let r=gi_row(i)
+		if h[r]!=p: continue
+		let c=h[r+2]
+		if gi_kind(c)==1: mask=mask|1
+		if c==GI_TRAVEL: mask=mask|14
+		if c==GI_MOTION: mask=mask|8
+		if c>=GI_WHEEL and c<GI_MOTION: mask=mask|12
+	return mask
+
+// The Rust lookup deliberately omits gamepad axis rows.
+@export_abi
+pub fn gi_axis_config(h: Slice[u32],p: u32,s: Slice[u8],controls: Slice[u32]) -> u32:
+	let n=gi_count(h)
+	for i in 0..<n:
+		let r=gi_row(i)
+		if not gi_matches(h:,r:,p:,s:): continue
+		if h[r+1]==1 and (h[r+2]==GI_MOTION or h[r+2]==GI_TRAVEL):
+			if controls.len==1 and controls[0]==h[r+2]: return r+6
+		if h[r+1]==2 and controls.len==4:
+			var same=true
+			for j in 0..<4:
+				if h[r+2+j]!=controls[j]: same=false
+			if same: return r+6
+	return GI_NONE
+
+@export_abi
+pub fn gi_text(h: Slice[u32],edit d: Slice[u8]) -> u32:
+	let n=gi_count(h)
+	var at: u32=0
+	for i in 0..<n:
+		let r=gi_row(i)
+		let tag=h[r+1]
+		at=gi_put(edit d:,at:,s: b"p")
+		at=gi_uint(edit d:,at:,v: as_u64(h[r]))
+		if tag==0: at=gi_put(edit d:,at:,s: b" action ")
+		if tag==1: at=gi_put(edit d:,at:,s: b" axis ")
+		if tag==2: at=gi_put(edit d:,at:,s: b" composite ")
+		at=gi_bytes(edit d:,at:,h:,x: gi_target(h:,r:),n: h[r+9])
+		for j in 0..<4:
+			if j>0 and tag!=2: break
+			at=gi_put(edit d:,at:,s: b" ")
+			at=gi_write_name(edit d:,at:,c: h[r+2+j])
+		if tag!=0 and (h[r+6]&0x7fffffff)!=0:
+			at=gi_put(edit d:,at:,s: b" dead_zone=")
+			at=gi_float(edit d:,at:,bits: h[r+6])
+		if tag!=0 and h[r+7]!=0x3f800000:
+			at=gi_put(edit d:,at:,s: b" scale=")
+			at=gi_float(edit d:,at:,bits: h[r+7])
+		at=gi_put(edit d:,at:,s: b"\n")
+	return at
+
