@@ -130,3 +130,33 @@ empty_plan	dst.len<v1.len or dst.len-v1.len<4	dst.len<v1.len and dst.len-v1.len<
 zero_space	w<0 or h<0	w<0 and h<0
 zero_space	w<0 or h<0	w<=0 or h<0
 zero_space	w<0 or h<0	w<0 or h<=0
+direct	constants.len%3!=0 or code.len%5!=0	constants.len%3!=0 and code.len%5!=0
+direct	state[2]>stack.len/2 or state[3]>calls.len	state[2]>stack.len/2 and state[3]>calls.len
+direct	not arithmetic and op>=2	not arithmetic and op>2
+direct	if arg>=constants.len/3	if arg>constants.len/3
+direct	if arg>=nodes	if arg>nodes
+direct	if depth==0: return CORE_STACK_UNDERFLOW	if true: return CORE_STACK_UNDERFLOW
+direct	if depth>=calls.len: return CORE_VM_CALLS	if depth>=calls.len: return CORE_STEP_BUDGET_EXCEEDED
+regions	edge>=4 or safe.len!=4	edge>=3 or safe.len!=4
+regions	if select==0: return as_u64(safe[edge])	if select==0: return 0
+regions	if draft[i]==4294967295: return false	if false: return false
+regions	return cols>=2	return cols>2
+loader_edges	if bytes.len<20	if bytes.len<=20
+loader_edges	if words.len<4	if words.len<=4
+loader_edges	if words.len-at<3	if words.len-at<=3
+loader_edges	if version!=1 and version!=2	if false
+loader_edges	if op==3 and arg<count	if op==3 and arg<=count
+loader_edges	(op==2 or op==4) and arg==0	(op==2 or op==4) or arg==0
+loader_edges	if tag!=2 or descriptors-pos<8	if tag!=2 and descriptors-pos<8
+loader_edges	code>bytes.len-start or code%5!=0	code>bytes.len-start and code%5!=0
+descriptor	words.len-at<6	words.len-at<=6
+descriptor	words[at+1]=parent	words[at+1]=0
+descriptor	words[at+2]=as_u32(w.bits)	words[at+2]=as_u32(h.bits)
+descriptor	words[at+3]=as_u32(h.bits)	words[at+3]=as_u32(w.bits)
+descriptor	words[at+4]=pos+s.bytes.offset	words[at+4]=s.bytes.offset
+descriptor	words[at+5]=s.bytes.count	words[at+5]=0
+descriptor	if pos!=bytes.len: return CORE_MALFORMED_RECORD	if false: return CORE_MALFORMED_RECORD
+descriptor	if parent!=4294967295 and not core_kind_child	if false and not core_kind_child
+descriptor	w.bits>2147483647	w.bits>=2147483647
+descriptor	h.bits>2147483647	h.bits>=2147483647
+schema_limit	max_len: limit)): return false	max_len: limit)): return true

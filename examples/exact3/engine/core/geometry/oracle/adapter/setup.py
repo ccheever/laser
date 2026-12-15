@@ -203,3 +203,12 @@ s=section(s,"        self.refs\n", "        Ok(())","""        if self.spans.len
         self.refs.push(id);
 """)
 p.write_text(s)
+p=src/"layout_seam/env.rs"
+s=method(p.read_text(),"ViewportFold","pub const fn is_vertical_split(","core_k::core_env_vertical(self.cols as u32).unwrap()")
+s=s.replace("pub const fn is_vertical_split", "pub fn is_vertical_split")
+s=method(s,"LayoutRegions","pub fn inset_or(","""let v=core_k::core_env_inset(self.present,region as u32,edge as u32,&safe_area.map(f32::to_bits),&k_regions(self)).unwrap();
+        u32::try_from(v).ok().map(f32::from_bits)""")
+s=method(s,"LayoutRegions","pub fn units(","""let mut v=[0;20];
+        core_k::core_env_report(self.present,&k_regions(self),&mut v).unwrap()
+            .then(||core::array::from_fn(|r|core::array::from_fn(|i|v[4*r+i] as i32)))""")
+p.write_text(s)
