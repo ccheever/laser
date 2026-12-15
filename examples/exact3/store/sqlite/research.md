@@ -206,3 +206,9 @@ The replay passed 296 cases and rejected 81 explicit faults. Lean
 approved 272 sites and retained 127 runtime checks. The ten generated
 entries each matched one million Rust results. All 34 altered answers
 and all 34 bypasses were detected. The two stock observations passed.
+
+## Fifth compiler update
+
+The nine paired samples in oracle/paired-91ed8193.csv give medians
+of 3.629 ms for Rust and 4.740 ms for K. The placement checksum
+matches the fourth update and both sides still allocate zero bytes.
