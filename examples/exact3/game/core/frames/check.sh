@@ -1,18 +1,29 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${K_PIN:?}"
 here=$(cd "$(dirname "$0")" && pwd -P)
-mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export CARGO_TARGET_DIR=$(realpath "$CARGO_TARGET_DIR") LASER_CACHE_DIR=$(realpath "$LASER_CACHE_DIR")
-case ${1:-check} in
-  build|replay|extra|folds) ;;
-  bench|check|harvest) export RUST_TREE=$(realpath "${RUST_TREE:?}") ;;
+mode=${1:-check}
+case "$mode" in
+  build|replay|extra|folds|mutation) ;;
+  bench|check) RUST_TREE=$(cd "${RUST_TREE:?}" && pwd -P); export RUST_TREE ;;
   *) exit 2 ;;
 esac
-export TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/frames.XXXXXXXX")
+if [[ -n ${LASER_CACHE_DIR:-} ]]; then
+    mkdir -p "$LASER_CACHE_DIR"
+    LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd -P)
+fi
+work=${CARGO_TARGET_DIR:-${TMPDIR:-$(python3 -c 'import tempfile; print(tempfile.gettempdir())')}}
+mkdir -p "$work"
+work=$(cd "$work" && pwd -P)
+TMPDIR=$(mktemp -d "$work/frames.XXXXXXXX")
+export TMPDIR
 cd "$TMPDIR"
 echo "$PWD"
-python3 -B "$here/oracle/run.py" "${1:-check}"
-case ${1:-check} in
-  check|harvest) exec python3 -B "$here/oracle/supplement.py" "${1:-check}" ;;
-esac
+mkdir -p "${LASER_CACHE_DIR:-$TMPDIR/cache}"
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then work=$TMPDIR/target; fi
+export CARGO_TARGET_DIR="$work" LASER_CACHE_DIR="${LASER_CACHE_DIR:-$TMPDIR/cache}"
+python3 -B "$here/oracle/run.py" "$mode"
+if [[ $mode == check ]]; then
+    python3 -B "$here/oracle/supplement.py" check
+    echo "Receipt saved in $PWD/evidence.json"
+fi

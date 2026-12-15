@@ -1,5 +1,5 @@
 file	line	was	became	reason
-keys.lsrk	14	start==GD_NONE	false	gd_put at GD_NONE returns GD_NONE before writing. Its offset exceeds every shorter slice and a maximal length slice has zero bytes remaining there. The ordinal requires four bytes.
+keys.lsrk	17	start==GD_NONE	false	gd_put at GD_NONE returns GD_NONE before writing. Its offset exceeds every shorter slice and a maximal length slice has zero bytes remaining there. The ordinal requires four bytes.
 shared.lsrk	33	start!=1	false	The local slot is 0 or 5. Calling step with state 0 and event 0 on either valid slot always returns 1.
 shared.lsrk	34	false	true	The recorder tests earliest only when the tag is GC_READ_BEFORE. This call always passes GC_READ_COLUMN.
 shared.lsrk	45	gc_frames_fold_step(state:, event: 2, slot:)!=5	false	An unpublished local sum reaches this guard in state 2 or 3 with slot 0. Completing either always returns 5. No nested callback exists in the u32 sum.

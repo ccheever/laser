@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 out=$PWD
 script=$(cd "$(dirname "$0")" && pwd)
@@ -10,7 +10,12 @@ export CARGO_TARGET_DIR="$out/adapter-target" CARGO_PROFILE_DEV_DEBUG=0 RUST_TES
 python3 -B "$script/overlay.py"
 cd integrated/game
 version=$(python3 -c 'import json;print(json.load(open("../package.json"))["packageManager"].split("@")[1])')
-export PATH="$HOME/.bun-$version/bin:$PATH"
+# Prefer an explicitly supplied executable or an already matching PATH.
+if [[ -n ${BUN:-} ]]; then
+    export PATH="$(dirname "$BUN"):$PATH"
+elif [[ $(bun --version 2>/dev/null || true) != "$version" && -x "$HOME/.bun-$version/bin/bun" ]]; then
+    export PATH="$HOME/.bun-$version/bin:$PATH"
+fi
 for pkg in core drift; do
     cargo test --offline --locked -p "exact-game-$pkg" > "$out/$pkg.log" 2>&1 || {
         tail -60 "$out/$pkg.log"

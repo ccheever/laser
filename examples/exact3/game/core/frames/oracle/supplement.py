@@ -47,7 +47,6 @@ def vectors():
     Path('settle.rs').write_text(src)
     actual=compile_fixture(game,os.environ,'exact-game-store','settle.rs','settle',False)
     path=here/'settle.txt'
-    if sys.argv[1]=='harvest': path.write_text(actual)
     assert actual and actual==path.read_text()
     return actual
 
@@ -61,7 +60,6 @@ def scratch_vectors():
     Path('scratch.rs').write_text(src)
     actual=compile_fixture(game,os.environ,'exact-game-core','scratch.rs','scratch',True)
     path=here/'scratch.txt'
-    if sys.argv[1]=='harvest': path.write_text(actual)
     assert actual and actual==path.read_text()
     return actual
 
@@ -73,7 +71,6 @@ def sparse_vectors():
     Path('sparse.rs').write_text(src)
     actual=compile_fixture(game,os.environ,'exact-game-store','sparse.rs','sparse',False)
     path=here/'sparse.txt'
-    if sys.argv[1]=='harvest': path.write_text(actual)
     assert actual and actual==path.read_text()
     return actual
 
@@ -130,7 +127,6 @@ def typed():
     adapted=compile_fixture(bridge/'integrated/game',env,'exact-game-core',src,'adapted',True)
     assert stock and adapted==stock,(stock,adapted)
     path=here/'typed.txt'
-    if sys.argv[1]=='harvest': path.write_text(stock)
     assert stock==path.read_text()
     return stock.splitlines()
 
@@ -142,7 +138,7 @@ if __name__=='__main__':
     settle=replay(index,sizes,sparse)
     if 'only' in sys.argv: sys.exit()
     rows=typed()
-    path=home/'evidence.json'
+    path=work/'evidence.json'
     result=json.loads(path.read_text())
     r=result['rungs']['2']
     assert hashlib.sha256(Path('tests.lsrk').read_bytes()).hexdigest()==r['replay_sha256']

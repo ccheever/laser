@@ -41,14 +41,9 @@ def run(rung, *cmd, cwd=None):
 
 
 def pin():
-    if env.get('K_PIN'): return env['K_PIN']
-    if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
-        return (Path(env['KPORT'])/'compiler-pin').read_text().strip()
-    repo = Path(laser).resolve().parent
-    head = sp.run(['git','-C',repo,'rev-parse','HEAD'],text=True,capture_output=True)
-    if head.returncode==0:
-        return head.stdout.strip()
-    return env.get('COMPILER_PIN') or (Path(env['KPORT'])/'compiler-pin').read_text().strip()
+    value=env['K_PIN']
+    assert re.fullmatch('[0-9a-f]{40}',value)
+    return value
 
 
 def library(full=True):
@@ -111,9 +106,18 @@ def harvest():
     del env['CARGO_PKG_NAME']
     if mode=='bench':
         print('Two overlapping ranges, 2000 repetitions\nround,rust_ns,k_ns')
-        print(run(2,'/usr/bin/time','-f','peak_rss_kib=%M','./order','bench'))
+        import tempfile
+        with tempfile.TemporaryFile() as log:
+            proc=sp.Popen(['./order','bench'],stdout=log)
+            _,status,usage=os.wait4(proc.pid,0)
+            proc.returncode=os.waitstatus_to_exitcode(status)
+            if proc.returncode: raise sp.CalledProcessError(proc.returncode,proc.args)
+            log.seek(0)
+            print(log.read().decode())
+            rss=usage.ru_maxrss
+            print('peak_rss_kib='+str(rss//1024 if sys.platform=='darwin' else rss))
         sys.exit()
-    delta.harvest(game,run,mode)
+    delta.harvest(game,run)
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',
         f'exact_game_core={release}/libexact_game_core.rlib',*paths,
         '-Lnative=.','-lstatic=frames',oracle/'generated.rs')
@@ -123,19 +127,13 @@ def harvest():
     run(2,'rustc','--edition=2021','-O','--extern',f'exact_game_core={release}/libexact_game_core.rlib',
         *paths,oracle/'keys.rs')
     encoded=run(2,'./keys')
-    if mode=='harvest':
-        (oracle/'keys.txt').write_text(encoded)
     assert encoded and encoded==(oracle/'keys.txt').read_text()
     rows = run(2,'./order')
     for name in ['world','fold','outside','headless','turns']:
         trace=''.join(x[len(name)+1:] for x in rows.splitlines(True) if x.startswith(name+' '))
-        if mode=='harvest':
-            (oracle/(name+'.txt')).write_text(trace)
         assert trace and trace==(oracle/(name+'.txt')).read_text()
     rows = ''.join(x for x in rows.splitlines(True) if x.startswith('['))
     Path('order.txt').write_text(rows)
-    if mode=='harvest':
-        (oracle/'order.txt').write_text(rows)
     assert rows==(oracle/'order.txt').read_text()
 
 
@@ -189,11 +187,21 @@ def replay():
         payload=''.join('\\x%02x'%int(x) for line in rows[i*4:i*4+4] for x in line.split())
         tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
                   f'\treturn gc_frames_test_outside(b"{payload}")']
+    if mode=='mutation':
+        return check_cases(library()+'\n'+'\n'.join(tests)+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
     return check_cases(library(False)+'\n'+'\n'.join(tests)+'\n')
 
 
 def check_cases(body):
     Path('tests.lsrk').write_text(body)
+    if mode=='mutation':
+        body=body.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_')
+        Path('mutate.lsrk').write_text(body)
+        run(2,laser,'build','mutate.lsrk','--target=wasm32','--dev','--lean','-o','tests.wasm')
+        tested=body.count('pub fn test_gc_frames_')
+        assert tested
+        print(run(2,'node',oracle/'wasm.mjs',str(tested)))
+        return tested
     log=run(2,laser,'test','tests.lsrk')
     Path('tests.log').write_text(log)
     n,m=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
@@ -213,7 +221,14 @@ if mode=='folds':
 if mode=='extra':
     check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
     sys.exit()
-if mode=='replay':
+if mode=='mutation' and env.get('FRAMES_SUBJECT')=='keys':
+    core=Path(env.get('FRAMES_CORE',home.parent))
+    parts=[(core/p).read_text() for p in ['vendor/game/data/text.lsrk',*extra.codec,'looks/decisions.lsrk']]
+    cases=extra.cases()
+    body=cases[:cases.index('// The private clock')]+cases[cases.index('pub fn test_gc_frames_key_0('):cases.index('pub fn test_gc_frames_break_queue_0(')]
+    check_cases('\n'.join(parts+[(home/'keys.lsrk').read_text(),body]))
+    sys.exit()
+if mode in ('replay','mutation'):
     replay()
     sys.exit()
 compiler=pin()
@@ -248,4 +263,4 @@ finish(result,output,integrated)
 assert compiler==pin()
 if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
     assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
-(home/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+(output/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
