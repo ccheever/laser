@@ -244,6 +244,21 @@ fn more() {
         };
         println!("pub fn test_es_omit_{i}() -> bool:\n\treturn es_record(s: {}, key: {key}, expect: {status}, visits: {visits})",literal(&input));
     }
+    for (i, (a, b)) in [("1", "01"), ("01", "1"), ("+1", "01"), ("1", "1")]
+        .into_iter()
+        .enumerate()
+    {
+        let input =
+            format!(r#"{{"omitted":{{"{a}":{{"refused":"first"}},"{b}":{{"refused":"last"}}}}}}"#);
+        bytes.truncate(start);
+        bytes.extend_from_slice(input.as_bytes());
+        bytes.extend_from_slice(&Sha256::digest(&bytes));
+        let reason = SelectionTable::read(&bytes, &plan)
+            .unwrap()
+            .omitted(1)
+            .unwrap_err();
+        println!("pub fn test_es_alias_{i}() -> bool:\n\treturn es_record_error(s: {}, key: 1, expected: {})",literal(input.as_bytes()),literal(reason.as_bytes()));
+    }
     let mut wire = b"XST\x02".to_vec();
     wire.extend_from_slice(&[0; 36]);
     wire.extend_from_slice(b"{}");

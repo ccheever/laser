@@ -97,3 +97,6 @@ if i==5: return style_write(edit dst:, p: 0, s: b"kind") => if true: return styl
 if size>7: return es_bad_width(n: size, kind: 3, pos:, edit dst:) => if true: return es_bad_width(n: size, kind: 3, pos:, edit dst:)
 if p>=dst.len: return STYLE_BAD\n\t\t\tlet n=sc_name => if false: return STYLE_BAD\n\t\t\tlet n=sc_name
 if n>=SC_SHORT: return STYLE_BAD => if n>SC_SHORT: return STYLE_BAD
+if base_compare(a: earlier, b: spelling)>0: => if base_compare(a: earlier, b: spelling)>=0:
+if base_compare(a: earlier, b: spelling)>0: => if base_compare(a: earlier, b: spelling)<0:
+and n[0]==key: return true => and n[0]!=key: return true
