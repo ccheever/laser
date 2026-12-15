@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/build.rs,118,build,untouched,0,,E1 fonts
+engine/core/src/style_ir/face.rs,44,src,partial,1,../types.lsrk,E1 text face. Operations remain in Rust.
+engine/core/src/style_ir/literal.rs,675,src,untouched,0,,E1 fonts
+engine/core/src/style_ir/named.rs,486,src,partial,1,../types.lsrk,E1 font start. Operations remain in Rust.
+engine/core/src/style_ir/range.rs,69,src,untouched,0,,E1 fonts
+engine/core/src/style_ir/typography.rs,189,src,partial,1,../types.lsrk,E1 typography rows. Operations remain in Rust.

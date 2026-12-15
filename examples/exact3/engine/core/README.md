@@ -1,7 +1,7 @@
 # exact-core in Laser K
 
-Experimental hostless engine port. [Coverage](coverage.csv) records actual
-behavior by file. [The plan](PLAN.md) assigns the work and specifies who
+Experimental hostless engine port. The [lead ledger](coverage.csv) covers group A. Each other group has
+its own coverage.csv. The root check validates the union by file. [The plan](PLAN.md) assigns the work and specifies who
 can charge, publish and destroy each allocation. Shipping Exact3 remains
 the reference. This checkout uses the supplied Exact3 export at
 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` and the lane compiler recorded
@@ -41,7 +41,7 @@ The full gate retains its named mutations and longer traces.
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
 the integration order. The lead owns the common definitions, group A
-and storage. Use the root and group coverage ledgers for actual claims.
+and storage, and is taking the open groups in dependency order. Use the root and group coverage ledgers for actual claims.
 Native sources join `types.lsrk` once, followed by base snapshot 002
 and the production sources in the order recorded by the build. The
 shared file is frozen at commit `c4524635`. See [PLAN.md](PLAN.md) for
