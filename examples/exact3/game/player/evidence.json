@@ -101,34 +101,50 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 98,
+    "declarations": 108,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 0,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "d2d124a5ef3c6c796d51c77950b7f0c0be29161cb3db68a68abaf99dc26b56b3",
+  "source_sha256": "04daa8f2a4c9f6d8ebe27dcbad2d8607c318a5c96017f5634d2d65f300c9ccae",
   "native64": {
-    "lean_approved_sites": 182,
-    "lean_total_sites": 286,
+    "lean_approved_sites": 188,
+    "lean_total_sites": 296,
     "lean_certify_ok": true,
-    "residual": 104
+    "residual": 108
   },
   "wasm32": {
-    "lean_approved_sites": 182,
-    "lean_total_sites": 286,
+    "lean_approved_sites": 188,
+    "lean_total_sites": 296,
     "lean_certify_ok": true,
-    "residual": 104
+    "residual": 108
   },
   "reference_passed": 32,
-  "vectors": 114,
+  "vectors": 126,
   "replay_audit": {
-    "declarations": 217,
+    "declarations": 241,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 4220,
@@ -139,8 +155,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 114,
-  "wasm_passed": 114,
+  "three_arm_passed": 126,
+  "wasm_passed": 126,
   "mutations": [
     [
       "rate/1000",
@@ -150,7 +166,7 @@
     [
       "q.count>=q.capacity",
       "q.count>q.capacity",
-      1
+      8
     ],
     [
       "level>1000",
@@ -206,6 +222,26 @@
       "if not gd_utf8(data): return v",
       "if true: return v",
       3
+    ],
+    [
+      "if cap<32",
+      "if cap<31",
+      1
+    ],
+    [
+      "bytes>r.maximum",
+      "bytes>=r.maximum",
+      1
+    ],
+    [
+      "result==0: d.applied",
+      "result!=0: d.applied",
+      7
+    ],
+    [
+      "meta[at]=arrived",
+      "meta[at]=0",
+      5
     ]
   ],
   "integration": {

@@ -41,15 +41,15 @@ The owner of each row is specified by its module above. Public fields and cases 
 | handoff | BatchQueue | PlyRing, metadata triples, packed payload and host mutex |
 | handoff | BatchQueue::new | ply_queue |
 | handoff | BatchQueue::try_push | ply_admit, ply_packet_write |
-| handoff | BatchQueue::drain_into | ply_clear, ply_packet_read and host dispatch |
+| handoff | BatchQueue::drain_into | ply_clear, ply_drain and host dispatch |
 | handoff | BatchQueue::len | PlyRing.count |
 | handoff | BatchQueue::is_empty | PlyRing.count |
 | handoff | BatchQueue::dropped | PlyRing.dropped |
-| handoff | MusicBridge | PlyBridge and host scheduler, gain and sample storage |
-| handoff | MusicBridge::new | host scheduler construction |
+| handoff | MusicBridge | PlyMusic, PlyBridge and a host scheduler with sample loans |
+| handoff | MusicBridge::new | ply_music_new and an opaque scheduler |
 | handoff | MusicBridge::scheduler_mut | host scheduler loan |
-| handoff | MusicBridge::set_gains | host gain fields passed to game_music_mix |
-| handoff | MusicBridge::render_mixed | ply_bridge, game_music_mix, ply_apply, ply_music_trim |
+| handoff | MusicBridge::set_gains | ply_music_gains |
+| handoff | MusicBridge::render_mixed | ply_music_step, ply_bridge, game_music_mix, ply_apply, ply_music_trim |
 | output | MAX_REALTIME_CHUNK | ply_max_realtime_chunk |
 | output | MAX_REALTIME_COMMANDS | ply_max_realtime_commands |
 | output | AudioStreamState | ply_stream packed generation and rate |

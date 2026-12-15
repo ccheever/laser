@@ -11,14 +11,15 @@ impl BatchQueue {
         Self(Arc::new(Mutex::new(QueueState{state,meta:[0;3*MAX_HANDOFF_BATCHES],data:Vec::new()})))
     }
     pub fn try_push(&self,arrived:u64,bytes:&[u8])->Result<(),HandoffError>{
+        status(0,bytes.len())?;
         let mut lock=self.0.lock().unwrap_or_else(|e|e.into_inner());
         let q=&mut *lock;
-        let index=q.state.count;
+        let plan=laser_k::ply_plan(&q.state,q.data.len() as u32,bytes.len() as u64).unwrap();
         let next=laser_k::ply_admit(&q.state,bytes.len() as u64,0).unwrap();
         if next.status==0 {
             let start=q.data.len();
-            q.data.resize(start+bytes.len(),0);
-            laser_k::ply_packet_write(&mut q.meta,&mut q.data,index,start as u32,arrived,bytes).unwrap();
+            q.data.resize(plan.need as usize,0);
+            laser_k::ply_packet_write(&mut q.meta,&mut q.data,plan.index,start as u32,arrived,bytes).unwrap();
         }
         q.state=next;
         status(next.status,bytes.len())
@@ -30,16 +31,26 @@ impl BatchQueue {
             q.state=laser_k::ply_clear(&old).unwrap();
             (old.count,q.meta,std::mem::take(&mut q.data))
         };
-        let mut applied=0;
-        for i in 0..count {
-            let p=laser_k::ply_packet_read(&meta,i).unwrap();
+        let mut d=laser_k::ply_drain(&meta,count,0,0,0).unwrap();
+        while d.request!=0 {
+            let p=d.packet;
             player.input.clear();
             player.input.extend_from_slice(&data[p.start as usize..p.end as usize]);
-            applied+=usize::from(player.push(p.arrived)==0);
+            let result=player.push(p.arrived);
+            d=laser_k::ply_drain(&meta,d.count,d.index,d.applied,result).unwrap();
         }
-        applied
+        d.applied as usize
     }
     pub fn len(&self)->usize{self.0.lock().unwrap_or_else(|e|e.into_inner()).state.count as usize}
-    pub fn is_empty(&self)->bool{self.len()==0}
+    pub fn is_empty(&self)->bool{laser_k::ply_empty(self.len() as u32).unwrap()}
     pub fn dropped(&self)->u64{self.0.lock().unwrap_or_else(|e|e.into_inner()).state.dropped}
+}
+
+pub(crate) fn status(tag:u32,bytes:usize)->Result<(),HandoffError>{
+    let e=laser_k::ply_envelope(bytes as u64,tag).unwrap();
+    match e.status {
+        0=>Ok(()),1=>Err(HandoffError::Empty),
+        2=>Err(HandoffError::Oversized{bytes:e.bytes as usize,max:e.maximum as usize}),
+        3=>Err(HandoffError::Full),_=>unreachable!()
+    }
 }

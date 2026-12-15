@@ -84,6 +84,18 @@ gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\x70\x6c\x61\x79\x65\x72", roun
 gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xe9\x9f\xb3\xf0\x9f\x8e\xb5", rounds: 1), rounds: 1, final_rounds: 3)==1375056978991535114
 gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xe0\x80\x80", rounds: 1), rounds: 1, final_rounds: 3)==6430443921827041953
 gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xf0\x9f", rounds: 1), rounds: 1, final_rounds: 3)==6430443921827041953
+ply_packets(cap: 0, count: 1, dropped: 34, applied: 0, last: 0, empty: true)
+ply_packets(cap: 1, count: 1, dropped: 34, applied: 0, last: 0, empty: true)
+ply_packets(cap: 2, count: 2, dropped: 33, applied: 0, last: 1, empty: true)
+ply_packets(cap: 31, count: 31, dropped: 4, applied: 0, last: 30, empty: true)
+ply_packets(cap: 32, count: 32, dropped: 3, applied: 0, last: 31, empty: true)
+ply_packets(cap: 33, count: 32, dropped: 3, applied: 0, last: 31, empty: true)
+ply_packets(cap: 18446744073709551615, count: 32, dropped: 3, applied: 0, last: 31, empty: true)
+ply_packet_size(n: 0, status: 1, actual: 0, limit: 65536)
+ply_packet_size(n: 1, status: 0, actual: 1, limit: 65536)
+ply_packet_size(n: 65535, status: 0, actual: 65535, limit: 65536)
+ply_packet_size(n: 65536, status: 0, actual: 65536, limit: 65536)
+ply_packet_size(n: 65537, status: 2, actual: 65537, limit: 65536)
 ply_stretch(0)==1
 ply_stretch(1)==1
 ply_stretch(999)==1

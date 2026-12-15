@@ -55,3 +55,34 @@ fn ply_callback_case(active, rate, n, outcome: u32, rendered: u64) -> bool:
 			if op.frames>512: return false
 			at=at+as_u64(op.frames)
 	return false
+
+fn ply_packets(cap: u64, count: u32, dropped: u64, applied, last: u32, empty: bool) -> bool:
+	var q=ply_queue(cap)
+	var meta: FixedArray[u64, 96]=fixed_new()
+	var bytes: FixedArray[u8, 64]=fixed_new()
+	var packet: FixedArray[u8, 2]=fixed_new()
+	var used: u32=0
+	for i in 0..<35:
+		let p=ply_plan(q:, used:, bytes: 2)
+		q=ply_admit(q:, bytes: 2, commands: 0)
+		if p.status!=q.status: return false
+		if q.status==0:
+			packet[0]=as_u8(i)
+			packet[1]=255
+			used=ply_packet_write(edit meta: meta.as_mut_slice(), edit data: bytes.as_mut_slice(), index: p.index, start: used, arrived: as_u64(i), src: packet.as_slice())
+			if p.need!=used: return false
+	if q.count!=count or q.dropped!=dropped: return false
+	q=ply_clear(q)
+	var d=ply_drain(meta: meta.as_slice(), count:, index: 0, applied: 0, result: 0)
+	var value: u32=0
+	for i in 0..<count:
+		if d.request==0 or d.packet.arrived!=as_u64(i): return false
+		if d.packet.end!=d.packet.start+2: return false
+		value=as_u32(bytes.at(d.packet.start))
+		// The oracle uses an unopened player, so each submission is refused.
+		d=ply_drain(meta: meta.as_slice(), count:, index: d.index, applied: d.applied, result: 1)
+	return d.request==0 and value==last and d.applied==applied and ply_empty(q.count)==empty and q.dropped==dropped
+
+fn ply_packet_size(n: u64, status: u32, actual, limit: u64) -> bool:
+	let r=ply_envelope(bytes: n, status: 0)
+	return r.status==status and r.bytes==actual and r.maximum==limit

@@ -1,6 +1,6 @@
 use exact_game_audio_player::*;
 fn main(){
-    extra();clocks();callback();text_digest();
+    extra();clocks();callback();text_digest();handoff();
     let mut seed=33u32;
     for rate in [0,1,999,1000,1999,2000,8000,24000,44100,48000,192000,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -91,5 +91,29 @@ fn text_digest(){
         if let Ok(s)=std::str::from_utf8(raw){h.str(s);}
         let data=raw.iter().map(|v|format!("\\x{v:02x}")).collect::<String>();
         println!("gd_finish(v: gd_hash_str(v: gd_hasher(), data: b\"{data}\", rounds: 1), rounds: 1, final_rounds: 3)=={}",h.finish());
+    }
+}
+
+fn handoff() {
+    for cap in [0,1,2,31,32,33,usize::MAX] {
+        let q=BatchQueue::new(cap);
+        let mut p=Player::new(8000,60,2,true);
+        for i in 0..35 {
+            let _=q.try_push(i,&[i as u8,0xff]);
+        }
+        let count=q.len();
+        let applied=q.drain_into(&mut p);
+        println!("ply_packets(cap: {cap}, count: {count}, dropped: {}, applied: {applied}, last: {}, empty: {})",
+            q.dropped(),p.input[0],q.is_empty());
+    }
+    for size in [0,1,65535,65536,65537] {
+        let q=BatchQueue::new(1);
+        let (status,actual,limit)=match q.try_push(1,&vec![0;size]) {
+            Ok(())=>(0,size,MAX_BATCH_BYTES),
+            Err(HandoffError::Empty)=>(1,size,MAX_BATCH_BYTES),
+            Err(HandoffError::Oversized{bytes,max})=>(2,bytes,max),
+            _=>unreachable!()
+        };
+        println!("ply_packet_size(n: {size}, status: {status}, actual: {actual}, limit: {limit})");
     }
 }

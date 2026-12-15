@@ -11,3 +11,7 @@ current==expected	current!=expected
 rate!=active	rate==active
 if remaining>512	if remaining>514
 if not gd_utf8(data): return v	if true: return v
+if cap<32	if cap<31
+bytes>r.maximum	bytes>=r.maximum
+result==0: d.applied	result!=0: d.applied
+meta[at]=arrived	meta[at]=0
