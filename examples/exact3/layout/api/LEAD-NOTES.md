@@ -108,3 +108,31 @@ four times capacity words. Release the old buckets after success and
 retry publication. LA_MAP_BAD rejects a malformed request or size limit.
 Use la_map_next with previous token zero to begin enumeration. Stop on
 zero and discard the cursor before editing. The order follows tokens.
+
+## Merge at ff3c572c6
+
+Eight groups now join after core. The native64 and wasm32 release builds
+each passed Lean with 4,895 of 8,712 sites approved. The combined file
+has 1,826 distinct declarations. No shared changes were requested.
+
+### scene
+
+Keep the immutable graph projection and preserve the shared chunk tokens
+until the diff completes. Use the core page directory for receipt slots.
+
+### views
+
+Keep the private LaScrollStyle projection. The lead will check the scroll
+inset against the corresponding core forwarding projection.
+
+### leaf
+
+Keep the frame protocol and axis projections. Jobs must replay with the
+initial memo and all completed immutable replies. Publish a dirty memo
+even on a terminal refusal after a successful measure.
+
+### lengths, text, lists, tree and graph
+
+The existing manifests work together. Only text includes the base text
+validator. Keep the seven-word calculation rows and the tree's raw walk
+checkpoint. LaHostAction remains the request type for length resolution.
