@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/material.rs,284,src,untouched,0,,Pending group check.
+android/hybrid/src/dynamic_colours.rs,786,src,untouched,0,,Pending group check.
+android/hybrid/src/dynamic_colours_tests.rs,535,test,untouched,0,,Pending group check.
+android/hybrid/tests/material.rs,468,test,untouched,0,,Pending group check.
+android/hybrid/tests/dynamic_colours.rs,1462,test,untouched,0,,Pending group check.
