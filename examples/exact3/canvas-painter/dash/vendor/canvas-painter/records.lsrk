@@ -42,6 +42,7 @@ fn cp_color(s: Slice[u8],start: u32,edit h: Slice[u64],p: u32) -> u32:
 	facets no_gc, fuel
 	for i in 0..<4:
 		var v=cp_x(s:,i: start+i)
+		if v<0.0: return 13
 		if i<3: v=v/255.0
 		if v<0.0 or v>1.0: return 13
 		h[p+i]=cp_bits(f64_to_f32(v))

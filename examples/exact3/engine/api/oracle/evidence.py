@@ -7,10 +7,6 @@ import os
 import platform
 import re
 
-def pin(name, fallback):
-    if 'KPORT' in os.environ:
-        return (Path(os.environ['KPORT'])/name).read_text().strip()
-    return os.environ.get(name.replace('-', '_').upper(),fallback)
 reference = Path(os.environ['RUST_TREE'])
 scratch = Path(os.environ['EA_BUILD'])
 
@@ -85,6 +81,7 @@ for cfg in cfgs:
 rows = list(csv.DictReader(Path('coverage.csv').open()))
 assert len(rows)==len(set(row['rust_path'] for row in rows))==22
 for row in rows:
+    assert int(row['rust_lines'])==(reference/row['rust_path']).read_bytes().count(b'\n'),row
     assert all(Path(path).is_file() for path in row['k_paths'].split())
     if row['status']=='replayed':
         module = Path(row['rust_path']).stem
@@ -118,10 +115,11 @@ rungs = {
              wire_cases=len(read('wire.adapter').splitlines()), image_batches=len(read('batches').splitlines()),
              dependent={'exact-engine-worker':tests('worker.adapter')})
 }
-results = dict(rust=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),compiler=pin('compiler-pin','unreported'),
+versions=json.loads(read('versions.json'))
+results = dict(**versions,
                host=platform.platform(), command='bash check.sh',rungs=rungs,
                upstream_ignored=dict(commands=['bash oracle/ignored.sh '+phase for phase in failures],failed=failures,
                    observed=re.findall(r'^\[\(.*$',read('ignored.stock'),re.M)),
                rows_by_rung=dict(Counter(r['rung'] for r in rows)))
-Path('evidence.json').write_text(json.dumps(results,indent=2)+'\n')
+(scratch/'evidence.json').write_text(json.dumps(results,indent=2)+'\n')
 print('K checks',passed+matrix_n,'vectors',sum(answers.values())+matrix_n,'mutations refused',mutations+matrix_mutations,'Lean',proofs)

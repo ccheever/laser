@@ -1,0 +1,134 @@
+from "text.lsrk" import base_compare
+from "text.lsrk" import base_validate
+from "number.lsrk" import base_digits
+
+// Exact3 plan Stdlib::ALL names in wire order at fa6a2bcc.
+// This data is part of the K build. The oracle checks every entry.
+const CT_STANDARD_NAMES: Slice[u8]=b"performanceNow formatTime length isEmpty toString floor max min open push replace back select go reset stack top depth params searchParam encodeURIComponent encodeRouteSegment includes trim first t map filter join formatDate formatNumber frame measure at startsWith endsWith slice replaceAll toLowerCase concat indexOf split elementFromPoint elementsFromPoint querySelectorAll parseNumber ceil round calendarDiff toFixed formatDecimal formatDay sin cos sum sortBy toUpperCase range flat rangeFrame sharedFiles fragment escapeHtml "
+
+fn ct_shadow_standard(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	let names=CT_STANDARD_NAMES
+	for i in 0..<names.len:
+		if names[i]!=32: continue
+		if i-start==name.len and base_compare(a: names.tail(start).take(i-start), b: name)==0: return true
+		start=i+1
+	return false
+
+fn ct_shadow_range(data: Slice[u8], at, n: u32) -> bool:
+	facets no_gc, fuel
+	if at>data.len or n>data.len-at: return false
+	return base_validate(data.tail(at).take(n))==as_u64(n)
+
+fn ct_shadow_valid(data: Slice[u8], rows: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if rows.len%7!=0: return false
+	let n=rows.len/7
+	for i in 0..<n:
+		let j=i*7
+		if not ct_shadow_range(data:, at: rows[j], n: rows[j+1]): return false
+		if not ct_shadow_range(data:, at: rows[j+2], n: rows[j+3]): return false
+		if not ct_shadow_range(data:, at: rows[j+4], n: rows[j+5]): return false
+	return true
+
+fn ct_shadow_order(data: Slice[u8], rows: Slice[u32], a, b: u32) -> i32:
+	facets no_gc, fuel
+	let first=base_compare(a: data.tail(rows[a]).take(rows[a+1]), b: data.tail(rows[b]).take(rows[b+1]))
+	if first!=0: return first
+	return base_compare(a: data.tail(rows[a+2]).take(rows[a+3]), b: data.tail(rows[b+2]).take(rows[b+3]))
+
+// Input rows are component, name, kind (all byte ranges), then line.
+// Existing public entries precede actions and functions. Positions
+// address the complete original payloads including source coordinates.
+// Return a key-ordered first-wins map in the committed prefix of order.
+@export_abi
+pub fn ct_shadows_declare(data: Slice[u8], rows: Slice[u32], existing: u32, edit order: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let n=rows.len/7
+	if existing>n or not ct_shadow_valid(data:, rows:): return 0x300000000
+	if order.len<n: return 0x200000000
+	var used: u32=0
+	for i in 0..<n:
+		let p=i*7
+		if i>=existing and not ct_shadow_standard(data.tail(rows[p+2]).take(rows[p+3])): continue
+		var lo: u32=0
+		var hi=used
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if ct_shadow_order(data:, rows:, a: order[mid]*7, b: p)<0:
+				lo=mid+1
+			else:
+				hi=mid
+		if lo<used and ct_shadow_order(data:, rows:, a: order[lo]*7, b: p)==0: continue
+		var j=used
+		while j>lo:
+			order[j]=order[j-1]
+			j-=1
+		order[lo]=i
+		used+=1
+	return as_u64(used)
+
+fn ct_shadow_select(data: Slice[u8], rows: Slice[u32], base, component: Slice[u8], present: u32, lifted: bool) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/7
+	var candidate=rows.len
+	var matches: u32=0
+	for i in 0..<n:
+		let p=i*7
+		if base_compare(a: base, b: data.tail(rows[p+2]).take(rows[p+3]))!=0: continue
+		if present==0:
+			if rows[p+1]==0: return p
+			continue
+		if not lifted and base_compare(a: component, b: data.tail(rows[p]).take(rows[p+1]))==0: return p
+		if rows[p+1]!=0:
+			candidate=p
+			matches+=1
+	if matches==1: return candidate
+	return rows.len
+
+fn ct_shadow_copy(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+@export_abi
+pub fn ct_shadows_note(name, component: Slice[u8], present: u32, data: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if present>1 or not ct_shadow_valid(data:, rows:): return 0x300000000
+	if base_validate(name)!=as_u64(name.len) or base_validate(component)!=as_u64(component.len): return 0x300000000
+	var n=name.len
+	for i in 0..<name.len:
+		if name[i]==35:
+			n=i
+			break
+	let base=name.take(n)
+	let p=ct_shadow_select(data:, rows:, base:, component:, present:, lifted: n!=name.len)
+	if p==rows.len: return 0
+	let kind=data.tail(rows[p+4]).take(rows[p+5])
+	var line: FixedArray[u8, 10]=fixed_new()
+	let digits=base_digits(bits: as_u64(rows[p+6]), is_signed: false, edit dst: line.as_mut_slice())
+	let a=b"; `"
+	let b=b"` here is your "
+	let c=b" at line "
+	let d=b", which shadows the standard function `"
+	let e=b"` (`contract vocab "
+	let f=b"`): rename the "
+	let g=b" to call the standard one"
+	let fixed=as_u64(a.len+b.len+c.len+d.len+e.len+f.len+g.len)
+	let need=fixed+as_u64(digits)+as_u64(n)*%3+as_u64(kind.len)*%2
+	if need>as_u64(dst.len): return 0x200000000
+	var pos=ct_shadow_copy(edit dst:, pos: 0, s: a)
+	pos=ct_shadow_copy(edit dst:, pos:, s: base)
+	pos=ct_shadow_copy(edit dst:, pos:, s: b)
+	pos=ct_shadow_copy(edit dst:, pos:, s: kind)
+	pos=ct_shadow_copy(edit dst:, pos:, s: c)
+	pos=ct_shadow_copy(edit dst:, pos:, s: line.as_slice().take(as_u32(digits)))
+	pos=ct_shadow_copy(edit dst:, pos:, s: d)
+	pos=ct_shadow_copy(edit dst:, pos:, s: base)
+	pos=ct_shadow_copy(edit dst:, pos:, s: e)
+	pos=ct_shadow_copy(edit dst:, pos:, s: base)
+	pos=ct_shadow_copy(edit dst:, pos:, s: f)
+	pos=ct_shadow_copy(edit dst:, pos:, s: kind)
+	return as_u64(ct_shadow_copy(edit dst:, pos:, s: g))

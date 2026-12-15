@@ -1,5 +1,14 @@
 # Wire port study
 
+## Audit revision
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and evidence.json for
+current ownership, counts, toolchains and limits. Earlier results
+below are historical. Their Rust compiler version was unrecorded.
+The timing samples predate the audit fixes and do not measure them.
+
+## Earlier experiments
+
 At the first checkpoint 10,000 allocation decisions matched Rust, including
 saturating multiplication. Lean approved 5/5 sites on both targets. Changing
 the ratio to 63 failed the prefix test. The cap is computed without allocation.

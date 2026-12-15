@@ -127,6 +127,33 @@ fn cases(mut emit: impl FnMut(u32, String)) {
         emit(2, format!(r#"{{"kind":"default","owner":"css","x":{x}}}"#));
         emit(4, format!(r#"["f",{x},2,3,4,5,6]"#));
     }
+    for s in [
+        r#"["\ud800\udc00",1,2,3,4,5,6]"#,
+        r#"["\uffff\b\f\r",1,2,3,4,5,6]"#,
+        r#"["\ud800\uE000",1,2,3,4,5,6]"#,
+        r#"["\ud800\nDC00",1,2,3,4,5,6]"#,
+        r#" ["f", 1,2,3,4,5,6] "#,
+        r#"[null,1,2,3,4,5,6]"#,
+    ] {
+        emit(4, s.into());
+    }
+    for val in ["1e+3", "1e-3", "1e", "1e+", "1e-", "[1,]", "{1:0}", "[0]"] {
+        emit(4, format!(r#"{{"extra":{val},{fields}}}"#));
+    }
+    for depth in [125, 126, 127] {
+        let prefix = r#"["token","t","#.repeat(depth);
+        let suffix = ",[]]".repeat(depth);
+        emit(2, format!(r#"{prefix}["default","css"]{suffix}"#));
+    }
+    for depth in [123, 124, 125, 126, 127] {
+        for (open, close) in [("[", "]"), (r#"{"x":"#, "}")] {
+            let extra = format!("{}0{}", open.repeat(depth), close.repeat(depth));
+            emit(
+                0,
+                format!(r#"[[0,"w","v",{{"kind":"default","owner":"css","extra":{extra}}}]]"#),
+            );
+        }
+    }
     let mut omitted = row(3)["origin"]["record"].clone();
     emit(7, omitted.to_string());
     omitted["unknown"] = json!(1);

@@ -249,3 +249,22 @@ fn gs_replay_present_tags(data: Slice[u8]) -> bool:
 	if data.read_u32_le(164)!=GS_PRESENT_FAULT_CHECKED_ROW_PROBES: return false
 	if data.read_u32_le(168)!=GS_PRESENT_FAULT_SPARE_AT_NEXT_EDIT: return false
 	return data.len==GS_PRESENTFAULT_SIZE*4
+
+fn gs_replay_identity(data: Slice[u8]) -> bool:
+	let n=data.len/40
+	for i in 0..<n:
+		let pos=i*40
+		let a=data.read_u32_le(pos)
+		let ga=data.read_u32_le(pos+4)
+		let b=data.read_u32_le(pos+8)
+		let gb=data.read_u32_le(pos+12)
+		let order=gs_entity_compare(a:, generation_a: ga, b:, generation_b: gb)
+		if order!=data.read_u32_le(pos+16): return false
+		if (order==1)!=(data.read_u32_le(pos+20)!=0): return false
+		let feed=gs_entity_hash(index: a, generation: ga)
+		if as_u32(feed>>32)!=data.read_u32_le(pos+24): return false
+		if as_u32(feed)!=data.read_u32_le(pos+28): return false
+		let zero=gs_entity_default()
+		if zero.index!=data.read_u32_le(pos+32): return false
+		if zero.generation!=data.read_u32_le(pos+36): return false
+	return n!=0

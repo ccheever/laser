@@ -215,10 +215,22 @@ denotes a function prefix. See coverage.csv for implementation status.
 
 ## Reproduce
 
-From this directory run `./check.sh` with the lane environment, or
-`./check.sh bench` for nine paired samples and peak resident memory.
-The runner sources lane-env.sh and keeps artifacts under scratch.
-It validates [group assignments](GROUPS.tsv), probes the shared records,
+Run `./check.sh` for the combined check or `./check.sh bench` for
+nine paired samples and peak resident memory. Supply LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE
+through the environment. Use the Rust toolchain from the reference.
+If LANE_ROOT is set, the launcher sources its lane-env.sh and defaults
+RUST_TREE to its rust directory. It takes a scratch snapshot under
+CARGO_TARGET_DIR for the duration of each check. The committed
+[identity file](oracle/identity.json) binds the 76 Rust sources, lock,
+workspace manifest and toolchain to the reference. A local compiler
+pin comes from KPORT/compiler-pin, LASER_PIN or COMPILER_PIN. For a
+standalone audit with no declared pin, identical binary hashes recover
+the recorded commit. A different binary is identified by its digest.
+`python3 oracle/production.py` supplies the joined K source without
+consulting the Rust tree.
+
+The combined runner validates [group assignments](GROUPS.tsv), probes the shared records,
 runs each landed check in a scratch copy in dependency order, and verifies
 and archives the combined production sources. Core integration evidence
 covers only the files listed in its bypass list. Group checks and the
@@ -230,6 +242,16 @@ builds use release with LTO off. Compiler 378c10b8 supports the system archiver.
 the Rust compiler, checks the K pin for drift, and separately runs
 the three ignored full-width dependent cases in a single thread.
 See [evidence](evidence.json) for the exact commands, pins and counts.
+
+## Native mutation audit
+
+With kmutate on PATH, `./check.sh audit` reruns the separate fixed-seed
+campaign against the committed K vector readers. Each command operates
+on an independent copy, runs its unchanged control first and samples
+40 faults per implementation file. The regular check retains its own
+three-arm replay and all 78 targeted mutations. See the
+[raw campaign](oracle/mutation-audit.tsv), [counts](oracle/mutation-audit.json)
+and [equivalence explanations](mutation-survivors.tsv).
 
 ## Core entry points
 
@@ -307,8 +329,8 @@ See [research](research.md) for the comparison and limitations.
 | Scaffolding | Handwritten lines |
 |---|---:|
 | Rust adapter including the 25-line shared JSON projection | 427 |
-| Other Rust examples, K replay and smoke entry, Python and Node runner | 1611 |
-| Shell launcher | 8 |
+| Other Rust examples, K replay and smoke entry, Python and Node runner | 1954 |
+| Shell launcher | 11 |
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and
 vendored dependencies. Scaffolding contributes zero ported rows.

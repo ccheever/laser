@@ -35,3 +35,38 @@ fn test_core_discarded_page_reuse() -> bool:
 	if core_pages_ensure(edit directory:, edit cells:, slot: 67)!=0: return false
 	let read=core_paged_column_get(directory:, cells:, id: core_slot_id_initial(67))
 	return cells.len==128 and not read.present and core_pages_get(directory:, slot: 67)==index
+
+fn test_core_column_budget() -> bool:
+	facets no_gc, fuel
+	// Fail after a populated page and require rollback to preserve its last row.
+	var existing: Arena[u32]=arena_new(0)
+	var bounded: Arena[CoreColumnCell]=arena_new(1600)
+	let id=core_slot_id_initial(63)
+	if core_paged_column_insert(edit directory: existing, edit cells: bounded, id:, value: 42)!=0: return false
+	if core_pages_ensure(edit directory: existing, edit cells: bounded, slot: 64)!=CORE_ALLOCATION_REFUSED: return false
+	if bounded.len!=64 or core_pages_get(directory: existing, slot: 64)!=CORE_NO_SLOT: return false
+	let last=core_paged_column_get(directory: existing, cells: bounded, id:)
+	if not last.present or last.value!=42: return false
+	var one: Arena[u32]=arena_new(4)
+	var cells: Arena[CoreColumnCell]=arena_new(120)
+	if core_pages_ensure(edit directory: one, edit cells:, slot: 0)!=CORE_ALLOCATION_REFUSED: return false
+	if one.len!=1 or cells.len!=0: return false
+	var directory: Arena[u32]=arena_new(0)
+	if core_pages_ensure(edit directory:, edit cells:, slot: 64)!=CORE_ALLOCATION_REFUSED: return false
+	if directory.len!=3 or cells.len!=0 or core_pages_get(directory:, slot: 64)!=CORE_NO_SLOT: return false
+	if core_pages_ensure(edit directory:, edit cells:, slot: 65536)!=CORE_ALLOCATION_REFUSED: return false
+	return cells.len==0 and directory.len==3 and core_pages_get(directory:, slot: 65536)==65536
+
+fn test_core_column_directory_edges() -> bool:
+	facets no_gc, fuel
+	var directory: Arena[u32]=arena_new(0)
+	var cells: Arena[CoreColumnCell]=arena_new(0)
+	if core_pages_ensure(edit directory:, edit cells:, slot: 0)!=0: return false
+	if core_pages_get(directory:, slot: 64)!=CORE_NO_SLOT: return false
+	if core_pages_discard_page(edit directory:, edit cells:, slot: 63)!=0: return false
+	let freed=cells.at(0)
+	if freed.present or freed.value!=0 or freed.generation!=CORE_NO_SLOT: return false
+	// Even an extra directory entry cannot extend the session's slot range.
+	for i in 2..<1026:
+		if not directory.push(0): return false
+	return core_pages_get(directory:, slot: 65536)==65536 and core_pages_get(directory:, slot: 65537)==65536

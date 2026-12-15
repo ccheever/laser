@@ -53,7 +53,7 @@ fn mcp_remaining(limit, used: u64) -> u64:
 // Caller delivers the completion exactly once after all scratch retries.
 @export_abi
 pub fn mcp_publish(edit st: Slice[u64], tag: u32, committed: bool, rows, fields: u64, entries: u32) -> u32:
-	if st.len<12 or ((tag&31)>9 and (tag&31)!=20): return 0
+	if st.len<12 or ((tag&31)>9 and (tag&31)!=20 and (tag&31)!=21): return 0
 	if tag==9: st[9]=1
 	if (tag&32)!=0 and st[4]<st[0]: st[4]+=1
 	st[11]=st[11]+%as_u64(entries)
@@ -99,7 +99,7 @@ pub fn mcp_reply(s: Slice[u8], tag: u32, payload: Slice[u8], edit dst: Slice[u8]
 	var id=mcp_get(s:, p: 1, key: b"id")
 	if mcp_tag(s:, p: id)==91 or mcp_tag(s:, p: id)==123 or mcp_tag(s:, p: id)==116 or mcp_tag(s:, p: id)==102: id=0
 	var n: u32=0
-	if kind>=4 and kind<=8:
+	if (kind>=4 and kind<=8) or kind==21:
 		n=mcp_put(edit dst:, at: n, text: b"{\"error\":{\"code\":-")
 		if kind==4:
 			n=mcp_put(edit dst:, at: n, text: b"32600")
@@ -109,6 +109,8 @@ pub fn mcp_reply(s: Slice[u8], tag: u32, payload: Slice[u8], edit dst: Slice[u8]
 			n=mcp_put(edit dst:, at: n, text: b"32602")
 		if kind==7:
 			n=mcp_put(edit dst:, at: n, text: b"32002")
+		if kind==21:
+			n=mcp_put(edit dst:, at: n, text: b"32603")
 		if kind==8:
 			n=mcp_put(edit dst:, at: n, text: b"32700")
 		n=mcp_put(edit dst:, at: n, text: b",\"message\":\"")
@@ -148,14 +150,59 @@ pub fn mcp_frame_error(status: u32, edit dst: Slice[u8]) -> u64:
 
 @export_abi
 pub fn mcp_parse_error(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-	let start=base_space(s:, start: 0)
-	if start==s.len:
-		let n=mcp_put(edit dst:, at: 0, text: b"parse error: EOF while parsing a value at line 1 column ")
-		return mcp_num(edit dst:, at: n, v: as_u64(start))
-	if s[start]==123:
-		let i=base_space(s:, start: start+1)
-		if i<s.len and s[i]!=34 and s[i]!=125:
-			let n=mcp_put(edit dst:, at: 0, text: b"parse error: key must be a string at line 1 column ")
-			return mcp_num(edit dst:, at: n, v: as_u64(i)+1)
-	let n=mcp_put(edit dst:, at: 0, text: b"parse error: expected value at line 1 column ")
-	return mcp_num(edit dst:, at: n, v: as_u64(start)+1)
+
+	facets fuel
+	var state: FixedArray[u32, 135]=fixed_new()
+	var code: u32=1
+	while code>0 and code<16:
+		code=base_pull(s:, edit state: state.as_mut_slice())
+	if code==0 or code>35: return 0
+	var line: u64=1
+	var col: u64=0
+	let offset=state[0]
+	for i in 0..<offset:
+		if s[i]==10:
+			line+=1
+			col=0
+		else:
+			col+=1
+	var n=mcp_put(edit dst:, at: 0, text: b"parse error: ")
+	if code==16: n=mcp_put(edit dst:, at: n, text: b"EOF while parsing a list")
+	if code==17: n=mcp_put(edit dst:, at: n, text: b"EOF while parsing an object")
+	if code==18: n=mcp_put(edit dst:, at: n, text: b"EOF while parsing a string")
+	if code==19: n=mcp_put(edit dst:, at: n, text: b"EOF while parsing a value")
+	if code==20: n=mcp_put(edit dst:, at: n, text: b"expected `:`")
+	if code==21: n=mcp_put(edit dst:, at: n, text: b"expected `,` or `]`")
+	if code==22: n=mcp_put(edit dst:, at: n, text: b"expected `,` or `}`")
+	if code==23: n=mcp_put(edit dst:, at: n, text: b"expected ident")
+	if code==24: n=mcp_put(edit dst:, at: n, text: b"expected value")
+	if code==25: n=mcp_put(edit dst:, at: n, text: b"invalid escape")
+	if code==26: n=mcp_put(edit dst:, at: n, text: b"invalid number")
+	if code==27: n=mcp_put(edit dst:, at: n, text: b"number out of range")
+	if code==28: n=mcp_put(edit dst:, at: n, text: b"invalid unicode code point")
+	if code==29: n=mcp_put(edit dst:, at: n, text: b"control character (\\\\u0000-\\\\u001F) found while parsing a string")
+	if code==30: n=mcp_put(edit dst:, at: n, text: b"key must be a string")
+	if code==31: n=mcp_put(edit dst:, at: n, text: b"lone leading surrogate in hex escape")
+	if code==32: n=mcp_put(edit dst:, at: n, text: b"trailing comma")
+	if code==33: n=mcp_put(edit dst:, at: n, text: b"trailing characters")
+	if code==34: n=mcp_put(edit dst:, at: n, text: b"unexpected end of hex escape")
+	if code==35: n=mcp_put(edit dst:, at: n, text: b"recursion limit exceeded")
+
+	n=mcp_put(edit dst:, at: n, text: b" at line ")
+	n=mcp_num(edit dst:, at: n, v: line)
+	n=mcp_put(edit dst:, at: n, text: b" column ")
+	return mcp_num(edit dst:, at: n, v: col)
+
+// Publish the same sequence to both views. Bit 0 evicts the oldest
+// general entry, bit 1 adds a commit and bit 2 evicts the oldest commit.
+@export_abi
+pub fn mcp_log(seq: u64, index, used, commits: u32, committed: bool, edit plan: Slice[u64]) -> bool:
+	if plan.len<2: return false
+	plan[0]=seq+%as_u64(index)+%1
+	var flags: u64=0
+	if mcp_audit(len: used, commits: false): flags=1
+	if committed:
+		flags+=2
+		if mcp_audit(len: commits, commits: true): flags+=4
+	plan[1]=flags
+	return true

@@ -265,3 +265,67 @@ newline condition. 581 vectors and 120 seeds passed with both test suites.
 The machine changed compiler pins during this check, so use the subsequent
 rerun for final evidence. The schema generator's eq_at entry is classified
 as a false alarm in SILENT-FINDINGS.md. It always emits literal bytes.
+
+## Native release records, 378c10b8 and shared snapshot 004
+
+K requests provider loans and per-file digests, normalizes and length-prefixes
+relative names, pins framework alias destinations, decodes SwiftPM identities
+and hashes each canonical pin. It folds grants, callbacks, view defaults and
+origins into the implementation digest. record.lsrk constructs a standalone
+direct plan, calls the K closure solver and emits the main executable surface
+and grants. inspect.lsrk supplies the unavailable Plan::package_extensions
+projection. It merges modules, views and events by extension, keeps the last
+package, deduplicates local packages and resolves app.id. The three input
+tables come from Plan's public rows. The vendored frozen Plan and Contract
+types are unchanged. Contract has lexer and cursor pieces but no parser for
+the required declaration grammar as of integration e1c90be60.
+
+The 12 local cases are harvested from the original test file. A recording
+call around release_for observes the original result and captures its
+workspace inputs, consulted bytes and approvals. The separate linked tests
+still use the unmodified file. The fixture apps exercise the actual Rust
+implementation and pin hashes. The plan selection vectors use table fixtures
+and a Rust projection, weaker evidence than a full Plan decoding fixture.
+
+Adopted unchanged base 004 fields, text, number, codec, radix, digest, pull
+and json. base_unquote now replaces the local decoder, base_digits formats
+integers, and base_whitespace replaces the local classification. The shared
+pretty writer sorts keys. The schema pretty printer must also retain struct
+order for releases and generated files. 18 malformed documents exercise
+four entry points including non-UTF-8 and bad escapes. Android initially
+omitted "app.json: " on every malformed case. Corrected the prefix.
+On the updated pin, the full run passed 773 three-arm vectors and refused
+143 mutations. Four Wasm declaration tests trapped with "RuntimeError:
+memory access out of bounds" after a harness capacity increase for SwiftPM.
+Restoring the declaration-specific capacity gave 773 Wasm successes, 34
+schema tests and 6 receipts tests in the isolated rerun. The complete
+check is repeated with the TOML reader.
+
+## Typed TOML
+
+The local TOML reader keeps an arena of ordered child and sibling links.
+The second traversal interprets known keys using the schema's field and
+variant tables, checks scalar types and fills defaults. Protocol predicates
+are flattened into the top-level document. JSON on this boundary is an ABI
+for the result. Neither adapter constructor calls the TOML library.
+The differential includes complete round trips of the media, maps,
+two-slice and declaration sample schemas, plus inline tables, arrays of
+tables, dotted keys, multiline and escaped strings, missing keys, bad enum
+variants and duplicate declarations. The 37 focused cases for TOML and path
+comparison passed on three builds. The combined 810 tests ran on Wasm and
+the original linked suites passed. A separate client now compares exact
+release bytes and inspected records for a real Plan built with add_view,
+plus both TOML constructors, before and after the overlay.
+
+The Rust dependency is toml 1 with serde. There is no corresponding shared
+TOML decoder in base 004. The schema reader does not implement the whole
+external grammar. For example, dates in ignored fields and malformed
+numeric separators require stricter tokenization. Some errors use a general
+schema type mismatch instead of all of the source library's visitor-specific
+messages. That affects both lib.rs and predicates.rs. No Rust fallback.
+
+The full 832-case check on 378c10b8 caught all 152 mutations and passed
+Wasm, 34 schema tests, six receipts tests and 16 additional linked API
+outputs. Lean approved 4,743 sites with 2,128 residual on both targets.
+The package extension oracle now constructs a real Plan via add_view and
+reads its published extensions. It exercises competing entries and order.

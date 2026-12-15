@@ -1,0 +1,22 @@
+fn fetch_short_failure(body: Slice[u8], budget, text: u32) -> bool:
+	var message: Arena[u8]=arena_new(text)
+	var code: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(budget)
+	return not fetch_envelope(body:, source: b"s", name: b"n", path: b"/x", graphql: true, maximum: 0, edit message:, edit code:, edit dst:)
+
+@export_abi
+pub fn test_fetch_short_diagnostics() -> bool:
+	let err=b"{\"errors\":[{\"message\":\"oops\",\"extensions\":{\"code\":\"long\"}}]}"
+	if not fetch_short_failure(body: err, budget: 1, text: 0): return false
+	if not fetch_short_failure(body: err, budget: 6, text: 0): return false
+	if not fetch_short_failure(body: err, budget: 128, text: 1): return false
+	if not fetch_short_failure(body: b"!", budget: 10, text: 0): return false
+	if not fetch_short_failure(body: b"{}", budget: 6, text: 0): return false
+	if not fetch_short_failure(body: b"{\"x\":1}", budget: 6, text: 0): return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return fetch_failure(spec: b"", name: b"", source: b"s", path: b"", body: b"{}", ty: 0, graphql: false, page: true, maximum: 2, edit dst: dst.as_mut_slice())>1 and dst[0]==0
+
+@export_abi
+pub fn test_fetch_native_overflow() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	return fetch_failure(spec: b"", name: b"T", source: b"s", path: b"", body: b"1.7976931348623158e308", ty: 0, graphql: false, page: true, maximum: 0, edit dst: dst.as_mut_slice())>5 and dst[0]==2

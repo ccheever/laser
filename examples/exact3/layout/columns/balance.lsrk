@@ -74,6 +74,7 @@ fn lc_tallest_run(runs: Arena[LcRun]) -> u32:
 fn lc_first_height(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,edit runs: Arena[LcRun]) -> u32:
 	facets no_gc, fuel
 	let n=runs.len
+	if n==0: return 905
 	var count=frame.count
 	if count<n: count=n
 	// A lone run always receives every implicit break.
@@ -129,6 +130,7 @@ fn lc_balance_step(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,
 	var parent=lc_borrow(f: boxes.at(0),id: 0,x: 0,y: 0)
 	let err=lc_column_in(boxes:,lines:,edit pieces:,edit opened:,edit cut:,edit parent:,limit:)
 	if err!=0: return err
+	if lc_more(column: cut.at.column,more: cut.stop.at.valid)!=0: return 906
 	let next=lc_next(cut:,opened:)
 	let more=cut.stop.at.valid
 	if frame.phase==1:
@@ -141,6 +143,7 @@ fn lc_balance_step(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,
 		return 0
 	if cut.shortage>0 and (frame.least==0 or cut.shortage<frame.least): frame.least=cut.shortage
 	if cut.violates and more: frame.broken=true
+	if frame.column==LC_NONE: return 906
 	frame.column+=1
 	frame.at=next
 	if more and frame.column<frame.target: return 0

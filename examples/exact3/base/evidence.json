@@ -1,7 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "setup": [
@@ -93,7 +94,7 @@
           "residual": 30
         }
       },
-      "source_sha256": "4214be60be35e992e01b32eb515a321d2302b6bcdbab353c0c5bdea8781bab3f",
+      "source_sha256": "a69b34288d252c35e58dbf218f08db4f27cba60098e5eec6972104582b421b24",
       "joined_audit": {
         "duplicate_names": {},
         "files": 1,
@@ -192,7 +193,7 @@
       "wasm32": {
         "approved": 221,
         "residual": 14,
-        "blocked": "<stdin>:1370:5: error: use of undeclared identifier 'LaserArena'"
+        "blocked": "<stdin>:1377:5: error: use of undeclared identifier 'LaserArena'"
       },
       "rung": 2
     },
@@ -1016,7 +1017,7 @@
         ],
         "native_differential": [
           "954 unique literals from the pinned serde_json tests tree",
-          "215367 documents, 130597 exact errors, 278160 events including EOF",
+          "215367 documents, 130111 exact errors, 287394 events including EOF",
           "120038 numeric vectors including three million-digit inputs"
         ]
       },
@@ -1189,7 +1190,7 @@
       "$LASER build $WORK/bulk/bulk.lsrk --target=wasm32 --lean --release -o $WORK/bulk/test.wasm",
       "node oracle/wasm.js $WORK/bulk/test.wasm"
     ],
-    "source_sha256": "714d985857d6a715fefdd51388ebe5dee895204520773a81ad691bfe3dbe44ba",
+    "source_sha256": "fcf0d7e84dd748da01babeb59a1637e7302cb960c3c60b3e9eb701fa8e1af006",
     "joined_audit": {
       "duplicate_names": {},
       "files": 1,

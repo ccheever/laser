@@ -1,0 +1,34 @@
+pub fn test_gc_looks_hint_flags() -> bool:
+	if not gc_looks_hint(born: 2, actual: 2, stale: false, search: false): return false
+	if not gc_looks_hint(born: 2, actual: 3, stale: true, search: false): return false
+	if gc_looks_hint(born: 2, actual: 3, stale: false, search: false): return false
+	if gc_looks_hint(born: 2, actual: 2, stale: true, search: true): return false
+	if gc_looks_hint(born: 2, actual: 0, stale: true, search: false): return false
+	if gc_looks_hint(born: 0, actual: 2, stale: true, search: false): return false
+	return gc_looks_birth(epoch: 2, prior: 1)==1 and gc_looks_birth(epoch: 2, prior: 0)==2
+
+pub fn test_gc_looks_removal_edges() -> bool:
+	if gc_looks_can_remove(same_scope: false, touched: 0, epoch: 1): return false
+	if gc_looks_can_remove(same_scope: true, touched: 1, epoch: 1): return false
+	if not gc_looks_can_remove(same_scope: true, touched: 0, epoch: 1): return false
+	if gc_looks_retire_next(cursor: 3, total: 3)!=3 or gc_looks_retire_next(cursor: 4, total: 3)!=3: return false
+	if gc_looks_retire_next(cursor: 1, total: 3)!=2: return false
+	if gc_looks_declaration(added: false, changed: false, log_kept: true)!=4: return false
+	return gc_looks_declaration(added: false, changed: false, log_kept: false)==0
+
+pub fn test_gc_looks_serial_edges() -> bool:
+	if gc_looks_starts_over(serial: 9, emptied: 7, since: 9): return false
+	if gc_looks_starts_over(serial: 9, emptied: 7, since: 10): return false
+	if gc_looks_starts_over(serial: 9, emptied: 7, since: 7): return false
+	if not gc_looks_starts_over(serial: 9, emptied: 0, since: 6): return false
+	if not gc_looks_starts_over(serial: 9, emptied: 9, since: 8): return false
+	if gc_looks_before_visible(changed: 1, serial: 2): return false
+	return gc_looks_before_visible(changed: 2, serial: 2)
+
+pub fn test_gc_looks_ordinal_edges() -> bool:
+	let key=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if gc_owner_ordered_ordinal(instance: false, key:, channel: b"")!=0: return false
+	if gc_owner_ordered_ordinal(instance: true, key:, channel: b"")!=4294967296: return false
+	let invalid=b"\x01\x00\x00\x00\xff\x01\x02\x03\x04"
+	if gc_owner_ordered_ordinal(instance: true, key: invalid, channel: b"\xff")!=0: return false
+	return gc_owner_ordered_ordinal(instance: true, key:, channel: b"abc")==0

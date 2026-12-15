@@ -1,0 +1,157 @@
+// Capacity refusal and retry cannot be expressed by the Rust Vec API.
+pub fn test_ee_queue() -> bool:
+	var q: FixedArray[u64, 8]=fixed_new()
+	if not ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 3, action: 0, refusal: 1): return false
+	if not ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 4, action: 65535, refusal: 0): return false
+	if ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 5, action: 1, refusal: 1): return false
+	if q[0]!=2 or q[1]!=1 or q[2]!=3: return false
+	if not ee_queue(edit q: q.as_mut_slice(), op: 2, owner: 0, action: 0, refusal: 0): return false
+	if q[0]!=1 or q[1]!=0 or q[2]!=4 or q[3]!=65535 or q[4]!=0: return false
+	if not ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 5, action: 1, refusal: 1): return false
+	if not ee_queue(edit q: q.as_mut_slice(), op: 0, owner: 0, action: 0, refusal: 0): return false
+	return q[0]==0 and q[1]==0
+
+pub fn test_ee_publication() -> bool:
+	var rows: FixedArray[u64, 4]=fixed_new()
+	if ee_store(edit rows: rows.as_mut_slice(), count: 0, key: 2, value: 4)!=1: return false
+	if ee_store(edit rows: rows.as_mut_slice(), count: 1, key: 1, value: 7)!=2: return false
+	if ee_store(edit rows: rows.as_mut_slice(), count: 2, key: 2, value: 6)!=2: return false
+	if ee_store(edit rows: rows.as_mut_slice(), count: 2, key: 0, value: 5)!=4294967295: return false
+	if rows[0]!=1 or rows[1]!=7 or rows[2]!=2 or rows[3]!=6: return false
+	var writes: FixedArray[u64, 4]=fixed_new()
+	writes[0]=1
+	writes[1]=10
+	writes[2]=1
+	writes[3]=7
+	var fresh: FixedArray[u64, 8]=fixed_new()
+	fresh[0]=37
+	if ee_turn(old: rows.as_slice(), writes: writes.as_slice(), verdict: 0, edit fresh: fresh.as_mut_slice().take_mut(4))!=4294967295 or fresh[0]!=37: return false
+	if ee_turn(old: rows.as_slice(), writes: writes.as_slice(), verdict: 0, edit fresh: fresh.as_mut_slice())!=4: return false
+	if ee_revision(previous: 1, turns: 0, old: rows.as_slice(), fresh: fresh.as_slice().take(4))!=1: return false
+	writes[3]=21
+	if ee_turn(old: rows.as_slice(), writes: writes.as_slice(), verdict: 15, edit fresh: fresh.as_mut_slice())!=4: return false
+	if fresh[1]!=7: return false
+	return ee_revision(previous: 1, turns: 2, old: rows.as_slice(), fresh: fresh.as_slice().take(4))==3
+
+pub fn test_ee_loans() -> bool:
+	var tickets: FixedArray[u64, 4]=fixed_new()
+	tickets[0]=11
+	tickets[1]=9
+	tickets[2]=2
+	tickets[3]=9
+	var missing: FixedArray[u64, 4]=fixed_new()
+	if ee_project(releases: tickets.as_slice(), waiting: 1, held: 0, edit missing: missing.as_mut_slice().take_mut(3))!=18446744073709551615: return false
+	if ee_project(releases: tickets.as_slice(), waiting: 1, held: 0, edit missing: missing.as_mut_slice())!=4294967298: return false
+	if missing[0]!=2 or missing[1]!=9: return false
+	return ee_project(releases: tickets.as_slice(), waiting: 6, held: 1, edit missing: missing.as_mut_slice())==9223372054034644992
+
+pub fn test_ee_arm() -> bool:
+	var clock: FixedArray[u64, 4]=fixed_new()
+	if not ee_timer(edit clock: clock.as_mut_slice(), present: true, due: 5, serial: 7): return false
+	if ee_timer(edit clock: clock.as_mut_slice(), present: true, due: 5, serial: 7): return false
+	if ee_activity(edit clock: clock.as_mut_slice(), suspended: true, verdict: 7): return false
+	if not ee_activity(edit clock: clock.as_mut_slice(), suspended: true, verdict: 0): return false
+	if ee_timer(edit clock: clock.as_mut_slice(), present: true, due: 5, serial: 8): return false
+	if ee_configure(clock: clock.as_slice(), current: true) or clock[3]!=7: return false
+	if ee_activity(edit clock: clock.as_mut_slice(), suspended: false, verdict: 0): return false
+	if not ee_timer(edit clock: clock.as_mut_slice(), present: true, due: 5, serial: 8): return false
+	if ee_holds(due: 5, serial: 8, saved: 5, id: 7): return false
+	return ee_holds(due: 0, serial: 7, saved: 9223372036854775808, id: 7)
+
+pub fn test_ee_bad_text() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	dst[0]=99
+	if ee_controls(app: 0, names: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
+	if ee_policy_text(tag: 2, edit dst: dst.as_mut_slice())!=25 or dst[0]!=99: return false
+	if ee_state_key(inputs: b"a\x00b\x00", edit dst: dst.as_mut_slice())!=3: return false
+	if dst[1]!=10 or dst[2]!=98: return false
+	var slot: FixedArray[u64, 3]=fixed_new()
+	if ee_slot(name: b"p65536", text: b"1", edit pair: slot.as_mut_slice()): return false
+	if ee_slot(name: b"p0", text: b"0.5", edit pair: slot.as_mut_slice()): return false
+	if ee_slot(name: b"p0", text: b"9223372036854775808", edit pair: slot.as_mut_slice()): return false
+	if not ee_slot(name: b"p65535", text: b"-1", edit pair: slot.as_mut_slice()): return false
+	if slot[0]!=65535 or slot[1]!=18446744073709551615: return false
+	if ee_serial(text: b"timer:18446744073709551616", edit dst: slot.as_mut_slice())!=2: return false
+	return ee_serial(text: b"timer:44", edit dst: slot.as_mut_slice())==1 and slot[0]==44
+
+pub fn test_ee_controller() -> bool:
+	for i in 0..<5:
+		if ee_prepare(app: 2, completed: i, failed: true)!=128+i: return false
+	if ee_harness(has_root: false, element: false)!=1 or ee_harness(has_root: true, element: false)!=2: return false
+	if ee_subject(app: 5, lifecycle: true)!=3: return false
+	var counts: FixedArray[u64, 3]=fixed_new()
+	if ee_compare(edit report: counts.as_mut_slice(), blocked: true, witness: true, dropped: false, expected: 1, actual: 0)!=0: return false
+	if ee_compare(edit report: counts.as_mut_slice(), blocked: false, witness: true, dropped: false, expected: 1, actual: 0)!=1: return false
+	if ee_compare(edit report: counts.as_mut_slice(), blocked: false, witness: false, dropped: true, expected: 4, actual: 0)!=2: return false
+	if ee_compare(edit report: counts.as_mut_slice(), blocked: false, witness: false, dropped: false, expected: 4, actual: 0)!=7: return false
+	return counts[0]==1 and counts[1]==1 and counts[2]==2
+
+pub fn test_ee_dispatch() -> bool:
+	var before: FixedArray[u64, 32]=fixed_new()
+	var after: FixedArray[u64, 32]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	var senders: FixedArray[u64, 2]=fixed_new()
+	before[6]=14
+	before[14]=2
+	before[15]=3
+	before[21]=4
+	senders[0]=3
+	senders[1]=4
+	cmd[1]=4
+	let press=ee_drive(before: before.as_slice(), after: after.as_slice(), cmd: cmd.as_slice(), senders: senders.as_slice(), app: 1, verdict: 1, host: true)
+	if press!=14: return false
+	cmd[0]=13
+	let close=ee_drive(before: before.as_slice(), after: after.as_slice(), cmd: cmd.as_slice(), senders: senders.as_slice(), app: 1, verdict: 0, host: true)
+	if close!=1: return false
+	before[2]=1
+	cmd[0]=14
+	let reopen=ee_drive(before: before.as_slice(), after: after.as_slice(), cmd: cmd.as_slice(), senders: senders.as_slice(), app: 1, verdict: 0, host: false)
+	if reopen!=2: return false
+	if ee_press(queued: 0, refuse: true, sync: true, mode: 5)!=3: return false
+	if ee_press(queued: 1, refuse: true, sync: true, mode: 0)!=0: return false
+	if ee_dequeue(7) or ee_dequeue(2) or not ee_dequeue(15): return false
+	if ee_settle(current: false, verdict: 0) or not ee_settle(current: true, verdict: 12): return false
+	if ee_drop(current: false, clock: true, held: false, settled: false, target: b"")!=38: return false
+	if ee_drop(current: true, clock: true, held: false, settled: false, target: b"")!=39: return false
+	if ee_drop(current: true, clock: false, held: false, settled: true, target: b"primary")!=40: return false
+	if ee_drop(current: true, clock: false, held: false, settled: false, target: b"again")!=3: return false
+	return ee_cancelled(verdict: 0, clock: true, cancelled: false, held: false) and not ee_cancelled(verdict: 15, clock: false, cancelled: true, held: false)
+
+// Both policies can return WrongSession from the model. Check destruction
+// of the binding itself even when the externally visible verdict agrees.
+pub fn test_ee_retention() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 128]=fixed_new()
+	var obs: FixedArray[u64, 14]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	var released: FixedArray[u64, 1]=fixed_new()
+	cmd[0]=13
+	for policy in 0..<2:
+		if not ee_expect_new(edit m: m.as_mut_slice(), app: 1, policy:): return false
+		m[11]=96
+		m[9]=101
+		m[10]=101
+		let v=ee_expect(edit m: m.as_mut_slice(), before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), released: released.as_slice().take(0), verdict: 0)
+		if v!=0 or m[4]!=1 or m[9]!=0 or m[10]!=0: return false
+		if m[11]!=as_u64(policy)*96: return false
+	return true
+
+// The public pin has only gaps. Exercise nonempty, missing and ill-typed
+// finding rows at the internal parser boundary.
+pub fn test_ee_document() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 12]=fixed_new()
+	let s=b"[[finding]]\nname='alpha'\nhost='keep'\nschedule='A'\ncontrol='B'\n[[finding]]\nname='C'\nhost=2\n"
+	if ee_findings(s:, row: 0, field: 0, edit dst: b.as_mut_slice())!=5 or not b.as_slice().eq_at(0,b"alpha"): return false
+	if ee_findings(s:, row: 0, field: 1, edit dst: b.as_mut_slice())!=4 or not b.as_slice().eq_at(0,b"keep"): return false
+	if ee_findings(s:, row: 0, field: 2, edit dst: b.as_mut_slice())!=1 or b[0]!=65: return false
+	if ee_findings(s:, row: 0, field: 3, edit dst: b.as_mut_slice())!=1 or b[0]!=66: return false
+	if ee_findings(s:, row: 1, field: 0, edit dst: b.as_mut_slice())!=1 or b[0]!=67: return false
+	if ee_findings(s:, row: 1, field: 1, edit dst: b.as_mut_slice())!=4294967295: return false
+	if ee_findings(s:, row: 1, field: 3, edit dst: b.as_mut_slice())!=4294967295: return false
+	if ee_findings(s:, row: 2, field: 0, edit dst: b.as_mut_slice())!=4294967294: return false
+	if ee_findings(s:, row: 3, field: 0, edit dst: b.as_mut_slice())!=4294967293: return false
+	if ee_findings(s:, row: 4, field: 0, edit dst: b.as_mut_slice())!=0: return false
+	if ee_findings(s: b"bad =", row: 0, field: 0, edit dst: b.as_mut_slice())!=4294967295: return false
+	if ee_findings(s: b"", row: 0, field: 0, edit dst: b.as_mut_slice())!=4294967295: return false
+	return ee_findings(s: b"finding=3", row: 0, field: 0, edit dst: b.as_mut_slice())==4294967295

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/authoring.rs,660,src,partial,2,authoring.lsrk,Numeric classification and command extents plus canonical description writer
-game/core/src/authoring/command_value.rs,149,src,partial,2,command_value.lsrk,Validation and structured diagnostics. Rust renders text
+game/core/src/authoring/command_value.rs,149,src,partial,2,command_value.lsrk display.lsrk,Byte validation and exact diagnostics including shortest real display
 game/core/src/content.rs,671,src,partial,2,content.lsrk,Source insertion and specialized Blob session including reuse and admission
 game/core/src/look_read.rs,113,src,partial,2,look_read.lsrk,Bake and declaration checks plus dependency and selection
 game/core/src/look_rows.rs,313,src,partial,2,look_rows.lsrk,Sorted rows and transport with specialized codecs

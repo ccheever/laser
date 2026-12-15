@@ -53,10 +53,14 @@ def harvest(c):
 
 
 def test(c, src):
-    import struct
-    from sides import literal
     captured = harvest(c)
     assert captured == Path("oracle/paint.jsonl").read_text()
+    replay(c, src, captured)
+
+
+def replay(c, src, captured):
+    import struct
+    from sides import literal
     rows = [json.loads(row) for row in captured.splitlines()]
     tests = Path("oracle/row_test.lsrk").read_text()
     for i in range(0, len(rows), 6):

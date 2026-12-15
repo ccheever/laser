@@ -1,0 +1,114 @@
+// Exact3 LLP 1212.000 D4. The engine provides queue, reply, guard and
+// session operations. K decides which operations to issue and in what order.
+@export_abi
+pub fn ce_drop(attached: bool) -> bool:
+	return attached
+
+@export_abi
+pub fn ce_attach_app(attached, native_host, primary: bool) -> u32:
+	// Detach, select declared guards, sample epoch, install primary bit,
+	// resolve the committed target, then register the new lease.
+	var actions: u32=4
+	if attached: actions=actions|1
+	if native_host: actions=actions|2
+	if primary: actions=actions|8
+	return actions
+
+@export_abi
+pub fn ce_target_content_identifier(routes, has_url, session, table: bool) -> bool:
+	return routes and has_url and session and table
+
+@export_abi
+pub fn ce_sync_window_target(attached: bool) -> bool:
+	return attached
+
+@export_abi
+pub fn ce_set_webpage_origin(present: bool, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not present: return 0
+	if dst.len<src.len: return 1
+	if base_validate(src)!=as_u64(src.len): return 2
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return 3
+
+@export_abi
+pub fn ce_set_window_name(opened: bool, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if opened: return 2
+	return ce_set_webpage_origin(present: true, src:, edit dst:)
+
+@export_abi
+pub fn ce_broadcast_auth_fence_if_attached(attached: bool) -> bool:
+	return attached
+
+@export_abi
+pub fn ce_seen_auth_epoch(seen: u64) -> u64:
+	return seen
+
+@export_abi
+pub fn ce_windows_fence_due(attached: bool, seen, sample: u64) -> bool:
+	return attached and seen!=sample
+
+// A zero mask means no publication. Otherwise publish the seen epoch
+// before clearing input (1), clearing back state (2), rotating replies (4),
+// filtering pre-fence intents (8), resetting (16) and issuing close (32).
+@export_abi
+pub fn ce_sync_auth_fence(seen, epoch: u64, back, replies, routes, session, primary, guarded: bool, issued: Slice[u64], edit keep: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if epoch==seen: return 0
+	if keep.len<issued.len: return 64
+	var actions: u32=9
+	if back: actions=actions|2
+	if replies: actions=actions|4
+	if routes and session: actions=actions|16
+	if not primary and guarded: actions=actions|32
+	for i in 0..<issued.len:
+		keep[i]=0
+		if issued[i]>=epoch: keep[i]=1
+	return actions
+
+@export_abi
+pub fn ce_take_window_intents(count: u32, synchronized: bool) -> u32:
+	if not synchronized: return 0
+	return count
+
+@export_abi
+pub fn ce_pop_window_intent(count: u32, synchronized: bool) -> u32:
+	if ce_take_window_intents(count:, synchronized:)==0: return 0
+	return 1
+
+@export_abi
+pub fn ce_export_nav_snapshot(routes, session, table, router, attached: bool, seen, epoch, digest: u64, edit header: Slice[u64]) -> bool:
+	if not routes or not session or not table or not router or header.len<3: return false
+	header[0]=as_u64(CE_NAV_SNAPSHOT_SCHEMA)
+	header[1]=digest
+	header[2]=seen
+	if attached: header[2]=epoch
+	return true
+
+// The adapter calls only the requested dependency, then supplies the next
+// stage. Stop at the first rejection. Codes 10..16 identify failures and
+// codes 1..6 request sync/decode, digest, epoch, validation, guards, apply.
+@export_abi
+pub fn ce_restore_nav_snapshot(stage: u32, routes: bool, schema: u32, expected, actual: u64, session, table: bool, guard: u32, accepted: bool) -> u32:
+	if not routes: return 10
+	if stage==0: return 1
+	if stage==1:
+		if schema!=CE_NAV_SNAPSHOT_SCHEMA: return 11
+		return 2
+	if stage==2:
+		if actual!=expected: return 12
+		return 3
+	if stage==3:
+		if actual!=expected: return 13
+		if not session: return 14
+		if not table: return 15
+		return 4
+	if stage==4: return 5
+	if stage==5:
+		if guard==0: return 6
+		if guard==1: return 7
+		return 16
+	if stage==6 and accepted: return 0
+	return 17

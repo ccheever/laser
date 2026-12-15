@@ -222,6 +222,22 @@ The desired target builds consume the same graph as native.
 For now the joined build removes import lines and includes each
 provider exactly once.
 
+## Compiler update
+
+At 378c10b8 system ar can build static libraries. The solver still
+needs a local bound for a computed range such as rows.len/6. The
+strings scan first gave Lean cutpoint failures for functions 17, 20
+and 23. Binding count before each loop fixed all three. The silent
+findings report lists three unchecked invariants in vendored route
+sources. None of those files is in the current production manifest.
+Keep the snapshot unchanged until route supplies its corrections.
+
+The route snapshot at ff3c572c6 includes the invariant corrections.
+The placeholder replay initially failed the Wasm Lean cutpoint check
+in ct_ph_case and its callers. Moving the error loop from below the
+zero/materialize branch into ct_ph_check_errors fixed certification.
+The production code was unchanged.
+
 ## Group integration
 
 The accepted split is in GROUPS.tsv. The lead now also owns the

@@ -1,8 +1,8 @@
 // Layer flags and depth from game/tiles. The centre and its eight
 // neighbours arrive in X-major order, with a missing cell read as zero.
 fn rg_kind(flags: u64) -> u64:
-	if (flags&2)!=0: return 2
-	return flags&1
+	if gt_platform(as_i32(flags<<16)): return as_u64(GT_ONE_WAY)
+	return flags&as_u64(GT_SOLID)
 
 fn rg_at(block: Slice[u64],x,y: i32) -> u64:
 	return rg_kind(block[as_u32(4+3*x+y)])

@@ -1,9 +1,8 @@
-#!/bin/bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+#!/usr/bin/env bash
 set -euo pipefail
 export TMPDIR="$S"
 export K_BINDINGS="$S/abi/audio.rs"
-if [[ ! -d "$S/overlay" ]]; then cp -a --reflink=auto "$RUST_TREE" "$S/overlay"; fi
+if [[ ! -d "$S/overlay" ]]; then cp -R "$RUST_TREE" "$S/overlay"; fi
 export CONST_BRIDGE="$PWD/oracle/adapter/const.rs"
 export DISPATCH="$PWD/oracle/adapter/dispatch.rs"
 python3 oracle/adapter/overlay.py

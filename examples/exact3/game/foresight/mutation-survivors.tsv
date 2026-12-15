@@ -1,0 +1,3 @@
+file	line	was	became	equivalence
+hitstop.lsrk	22	>	>=	At equality gain already has the unique binary32 encoding of +1.0, exactly the bits written by the additional assignment. NaNs compare false both ways.
+moment.lsrk	130	>	>=	At equality the stored-block cap assigns 65535 to a length that is already 65535.

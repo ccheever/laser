@@ -37,7 +37,6 @@ impl Registry {
         self.ends.pop();
         self.keys.truncate(*self.ends.last().unwrap() as usize);
         let (held, was) = &mut self.rows[at as usize - 1].1;
-        let fix = "fix: give one a distinct #[data(name = \"…\")]";
         match k::gw_collision(
             held.as_bytes(),
             name.as_bytes(),
@@ -47,11 +46,17 @@ impl Registry {
         )
         .unwrap()
         {
-            1 => return Err(format!("`{held}` and `{name}` have one id, {key}; {fix}")),
-            2 => {
-                return Err(format!(
-                    "two types named `{name}` have one id, {key}, and different shapes; {fix}"
-                ))
+            code @ (1 | 2) => {
+                let mut dst = vec![0; 128 + key.len() + held.len() + name.len()];
+                let n = k::gw_clash(
+                    &mut dst,
+                    code,
+                    held.as_bytes(),
+                    name.as_bytes(),
+                    key.as_bytes(),
+                )
+                .unwrap();
+                return Err(written(dst, n));
             }
             3 => *was = shape.cloned(),
             _ => {}

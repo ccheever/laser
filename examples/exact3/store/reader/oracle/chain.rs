@@ -5,7 +5,7 @@ fn harvest_native_chain(){
     let mut f=std::fs::File::create(std::env::var("CHAIN").unwrap()).unwrap();
     let mut emit=|tag:u8,b:&[u8],out:&[u64]|{
         f.write_all(&[tag]).unwrap();
-        for n in [b.len(),out.len()]{f.write_all(&(n as u32).to_le_bytes()).unwrap();}
+        for n in [b.len(),out.len()]{f.write_all(&(u32::try_from(n).unwrap()).to_le_bytes()).unwrap();}
         f.write_all(b).unwrap();
         for v in out {f.write_all(&v.to_le_bytes()).unwrap();}
     };
