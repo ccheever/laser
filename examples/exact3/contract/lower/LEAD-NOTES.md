@@ -164,3 +164,12 @@ projects the function-body map once. K owns lookup scope, depth, choice
 limits, whitespace, the refusing span and the longhand suggestion.
 All 302 style tests passed on three arms and Wasm. The expanded
 116-file build verified 5,927 of 10,165 sites.
+
+## Literal choice and text box consumers
+
+At 42c79f829 the styles manifest includes cl_styles_literals,
+cl_styles_portable_literal and cl_styles_text_box. The first call
+retains absent arms as an empty possibility. The second refuses them.
+Use the [literal choice representation](styles/README.md#literal-choices)
+for the result nodes. The complete style replay passed 362 tests
+on the three engines and 362 on Wasm across 5,455 vectors.
