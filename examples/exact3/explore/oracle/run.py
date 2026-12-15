@@ -154,8 +154,10 @@ def main():
         old,new,*selected=line.split('\t')
         assert old in raw,old
         mutant=work/'mutant.lsrk'
-        parts=re.split(r'(?=^pub fn test_)',vectors,flags=re.M)
-        subset=parts[0]+''.join(f for f in parts[1:] if not selected or any(f.startswith('pub fn test_'+k+'(') for k in selected))
+        # Keep every helper definition; drop only the unselected tests.
+        parts=re.split(r'(?=^(?:pub )?(?:fn|const|record|sum|owner) )',vectors,flags=re.M)
+        subset=''.join(f for f in parts if not selected or not f.startswith('pub fn test_')
+                       or any(f.startswith('pub fn test_'+k+'(') for k in selected))
         mutant.write_text(raw.replace(old,new,1)+'\n'+subset)
         failed=json.loads(run(laser,'test',mutant,'--json',refuse=True))
         assert failed['failed']>0,line
