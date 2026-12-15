@@ -49,6 +49,8 @@ def adapt(abi):
     (src.parent / "build.rs").write_text(
         'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
     replace_bodies('wire')
+    change('wire',[(expr+'.min(RESERVE)','crate::k::ibx_reserve('+expr+' as u64).unwrap() as usize')
+                   for expr in ['items.len()','fields.len()','count']])
     replace_bodies('typed')
     replace_bodies('response')
     engine()
@@ -78,6 +80,9 @@ def extra_harvest(names):
             with (src/'actor.rs').open('a') as f:
                 print('#[cfg(test)] mod origins {use super::*; mod harvest {',extra,'}}',file=f)
             continue
+        if name == 'capsec':
+            cases=(src.parent/'tests/capsec_phase_b.rs').read_text()
+            extra+=cases[cases.index('const POLICY_JSON:'):cases.index('struct MapResolver')]
         if name == 'response':
             cases=(src.parent/'tests/capsec_phase_b.rs').read_text()
             extra+=cases[cases.index('const POLICY_JSON:'):cases.index('struct MapResolver')]
@@ -113,6 +118,7 @@ def change(stem, edits):
 def engine():
     replace_bodies('actor')
     replace_bodies('lib')
+    cache_projection()
     change('lib',[('(self.config.max_stack_bytes / 256).clamp(8, 4_096)',
                    'k::ibx_frames(self.config.max_stack_bytes as u64).unwrap() as usize')])
     with (src/'lib.rs').open('a') as f:
@@ -141,7 +147,13 @@ def hosts():
     for name,adapter in [('capsec','usage'),('host','seed')]:
         with (src/(name+'.rs')).open('a') as f:
             print(Path('oracle/adapter',adapter+'.rs').read_text(),file=f)
-    change('capsec', [('''if state.session_epoch != self.session_epoch {
+    change('capsec', [
+        ('state.revoked || expected.is_some_and(|epoch| epoch != state.session_epoch)',
+         '!crate::k::ibx_live(state.session_epoch,expected.unwrap_or_default(),expected.is_some(),state.revoked).unwrap()'),
+        ('state.revoked || state.session_epoch != lease.session_epoch',
+         '!crate::k::ibx_live(state.session_epoch,lease.session_epoch,true,state.revoked).unwrap()'),
+        ('!app_ok || !pkg_ok','!crate::k::ibx_commit(app_ok,pkg_ok).unwrap()'),
+        ('''if state.session_epoch != self.session_epoch {
             return;
         }''','let current=state.session_epoch;'),
                       ('acc.in_flight.saturating_sub(1)',
@@ -150,7 +162,11 @@ def hosts():
         ('agent: Option<AgentStream>', 'agent: Option<[u32;33]>'),
         ('AgentStream::new(seed, "typescript")','ibx_agent(seed,false)'),
         ('AgentStream::new(seed, "")','ibx_agent(seed,true)'),
-        ('stream.fill(out);','assert!(crate::k::ibx_fill(stream,out).unwrap());'),
+        ('while !out.is_empty() {','loop { let request=crate::k::ibx_draw(out.len() as u64,false,true,self.offset as u32).unwrap(); if request==0 {return Ok(())}'),
+        ('if self.offset == ENTROPY_BUFFER_BYTES {','if request==3 {'),
+        ('self.offset = 0;', 'self.offset=crate::k::ibx_refilled(self.offset as u32,true).unwrap() as usize;'),
+        ('data_ptr.is_null() || byte_offset.saturating_add(byte_len) > avail',
+         '!crate::k::ibx_view(byte_offset as u64,byte_len as u64,ab_len as u64,ept_len as u64,!data_ptr.is_null()).unwrap()'),
         ('''            let count = out.len().min(ENTROPY_BUFFER_BYTES - self.offset);
             let (head, tail) = out.split_at_mut(count);
             head.copy_from_slice(&self.bytes[self.offset..self.offset + count]);''',
@@ -164,14 +180,31 @@ def hosts():
         assert_eq!(crate::k::ibx_digest(kind,input,&mut digest).unwrap(),kind/8);''')])
 
 
+    path=src/'host.rs'
+    s=path.read_text()
+    a=s.index('let sha = match alg_str')
+    b=s.index('let data_live =',a)
+    s=s[:a]+"""let sha=match crate::k::ibx_algorithm(alg_str.as_bytes()).unwrap(){
+            256=>Sha::Sha256,384=>Sha::Sha384,512=>Sha::Sha512,
+            _=>{vm.pop_roots(saved);return Err(vm.make_type_error(&format!("unsupported digest algorithm: {}",alg_str.to_ascii_uppercase())));}
+        };
+        """+s[b:]
+    a=s.index('let cbs: [CapCallback; PRELUDE_CAP_COUNT]')
+    b=s.index('for (name, cb)',a)
+    s=s[:a]+'let cbs:[CapCallback;PRELUDE_CAP_COUNT]=std::array::from_fn(|i|ibx_prelude_cb(&st,i));\n'+s[b:]
+    path.write_text(s.replace('for name in names {','for (i,name) in names.into_iter().enumerate() { assert_eq!(crate::k::ibx_prelude(i as u32,true).unwrap(),8);'))
+
+
 def dispatch():
     replace_bodies('turn_host')
     change("turn_host",[("Rc<Cell<BoundHost>>","Rc<RefCell<(u32,BoundHost)>>")])
     with (src/"turn_host.rs").open("a") as f:
         print(Path("oracle/adapter/turn_helper.rs").read_text(),file=f)
     replace_bodies('intl')
-    change('runtime', [('if name.starts_with("exact") {',
-                        'if !crate::k::ibx_signature(name.as_bytes()).unwrap() {')])
+    option_projection()
+    change('intl',[('if min > max {','if !crate::k::ibx_digits(min.into(),max.into()).unwrap() {')])
+    replace_bodies('runtime')
+    replace_bodies('carrier')
     change('carrier', [('''if exact_plan::host_owned_source(name)
                 || plan.module_named(name).is_some()
                 || plan.fetch_named(name).is_some()''',
@@ -213,6 +246,7 @@ def dispatch():
         ('if !n.is_finite() || !(0.0..=21.0).contains(&n) {',
          'let digits=crate::k::ibx_fraction(n.to_bits()).unwrap(); if digits==256 {'),
         ('Ok(Some(n as u8))','Ok(Some(digits as u8))')])
+    replace_bodies('web_events')
     change('web_events',[
         ('array_len(vm, arr_ptr).min(backing)',
          'crate::k::ibx_stored(array_len(vm, arr_ptr) as u32,backing as u32).unwrap() as usize'),
@@ -248,3 +282,54 @@ def dispatch():
          "if crate::k::ibx_local_wait(&self.host.borrow().ids,true).unwrap() =>")])
     with (src/"carrier/local.rs").open("a") as f:
         print(Path("oracle/adapter/local.rs").read_text(),file=f)
+
+
+def option_projection():
+    import re
+    path=src/'intl.rs'
+    groups=iter([1,2,3,4,5,6,7,7,8])
+    tags=iter([1,2,1,2,1,2,3,1,2,3,2,1,1,2,3,1,2,3,1,2,3,1,2])
+    code=re.sub(r'match (read_opt_str\(.*?\?\.|style_str\.)as_deref\(\)',
+                lambda m:f'match pick({next(groups)}, {m[1]}as_deref())',path.read_text())
+    code=re.sub(r'(?:None \| )?Some\("[A-Za-z]+"\) =>',lambda m:f'Ok({next(tags)}) =>',code)
+    assert not list(groups) and not list(tags) and code.count("Some(other) =>")==9
+    code=code.replace("Some(other) =>","Ok(_)=>unreachable!(), Err(other) =>")
+    path.write_text(code+"""
+fn pick(group:u32,word:Option<&str>)->Result<u32,&str>{
+    let text=word.unwrap_or_default();
+    match crate::k::ibx_option(group,word.is_some(),text.as_bytes()).unwrap(){
+        0=>Err(text), n=>Ok(n)
+    }
+}
+""")
+
+
+def cache_projection():
+    path=src/'lib.rs'
+    code=path.read_text()
+    a=code.index('        match init_res {')
+    b=code.index('                    // Module drew entropy',a)
+    code=code[:a]+"""        let micro=if init_res.is_ok(){init_vm.drain_microtasks().err()}else{None};
+        let err=init_res.as_ref().err().or(micro.as_ref());
+        let action=k::ibx_cache(init_res.is_err(),matches!(init_res,Err(VmError::Thrown(_))),
+            err.is_some_and(|e|is_containment(e,&init_vm)),micro.is_some(),
+            init_rng_draws.load(Ordering::Relaxed),init_clock_reads.load(Ordering::Relaxed),
+            init_cap_calls.load(Ordering::Relaxed)).unwrap();
+        match action {
+            3=>{
+                let fault=self.map_vm_error(err.unwrap().clone(),Some(&init_vm));
+                Err(self.finalize_fault(fault))
+            }
+            2=>{
+"""+code[b:]
+    a=code.index('                init_vm.set_deadline(None);',a)
+    code=code[:a]+"""            1=>{
+                let exports_val=init_res.unwrap();
+"""+code[a:]
+    a=code.index('            Err(err) if is_containment',a)
+    b=code.index('    /// Prepare a fresh',a)
+    path.write_text(code[:a]+"""            _=>unreachable!()
+        }
+    }
+
+"""+code[b:])

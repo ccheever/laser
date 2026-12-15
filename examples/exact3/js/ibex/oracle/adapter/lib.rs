@@ -28,3 +28,35 @@ fn exc_fault() {
         _ => RuntimeFault::RuntimeError { detail: msg },
     }
 }
+fn unwrap_promise() {
+    let p = val.as_ptr().and_then(|ptr| unsafe {
+        let raw = vm.heap.ptr_to_raw(ptr);
+        let hdr = *(raw as *const CellHeader);
+        if hdr.kind() == Some(CellKind::Promise) {
+            let cell = &*(raw as *const PromiseCell);
+            Some((cell.header.aux(), cell.result))
+        } else {
+            None
+        }
+    });
+    let action = k::ibx_promise(
+        p.is_some(),
+        p.map_or(0, |x| x.0 as u32),
+        PROMISE_FULFILLED as u32,
+        PROMISE_REJECTED as u32,
+    )
+    .unwrap();
+    match action {
+        0 => Ok(val),
+        1 => Ok(vm.unpack_small_value(p.unwrap().1)),
+        2 => {
+            let inner = vm.unpack_small_value(p.unwrap().1);
+            let (msg, timed, oom) = exc_facts(vm, inner);
+            Err(exc_fault(config, msg, timed, oom))
+        }
+        3 => Err(RuntimeFault::UnsettledMicrotask {
+            detail: format!("export `{export}` returned an unsettled Promise"),
+        }),
+        _ => unreachable!(),
+    }
+}

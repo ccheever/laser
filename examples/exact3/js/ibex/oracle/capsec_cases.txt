@@ -1,4 +1,41 @@
 @export_abi
+pub fn test_ibx_epochs_0() -> bool:
+	facets no_gc, fuel
+	var clock: FixedArray[u64, 3]=fixed_new()
+	clock[0]=4
+	clock[1]=4
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=4 or clock[1]!=5 or clock[2]!=0: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 3)!=3: return false
+	if clock[0]!=5 or clock[1]!=5 or clock[2]!=1: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=5 or clock[1]!=6 or clock[2]!=1: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 2)!=2: return false
+	if clock[0]!=6 or clock[1]!=1 or clock[2]!=0: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=6 or clock[1]!=2 or clock[2]!=0: return false
+	return true
+@export_abi
+pub fn test_ibx_epochs_1() -> bool:
+	facets no_gc, fuel
+	var clock: FixedArray[u64, 3]=fixed_new()
+	clock[0]=18446744073709551615
+	clock[1]=18446744073709551615
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=18446744073709551615 or clock[2]!=0: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 3)!=3: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=18446744073709551615 or clock[2]!=1: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=18446744073709551615 or clock[2]!=1: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 2)!=2: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=1 or clock[2]!=0: return false
+	if ibx_epoch(edit words: clock.as_mut_slice(), event: 1)!=1: return false
+	if clock[0]!=18446744073709551615 or clock[1]!=2 or clock[2]!=0: return false
+	return true
+@export_abi
+pub fn test_ibx_atomic() -> bool:
+	return ibx_live(current: 2,expected: 1,check: false,revoked: false) and not ibx_live(current: 2,expected: 1,check: true,revoked: false) and not ibx_live(current: 2,expected: 2,check: true,revoked: true) and ibx_live(current: 2,expected: 2,check: true,revoked: false) and not ibx_commit(app: true,package: false) and not ibx_commit(app: false,package: true) and ibx_commit(app: true,package: true)
+@export_abi
 pub fn test_ibx_budget_0() -> bool:
 	facets no_gc, fuel
 	var usage: FixedArray[u64, 5]=fixed_new()

@@ -1,0 +1,28 @@
+@export_abi
+pub fn test_ibx_draw_requests() -> bool:
+	if ibx_draw(left: 65537,agent: true,open: false,offset: 0)!=5: return false
+	if ibx_draw(left: 65536,agent: true,open: false,offset: 0)!=1: return false
+	if ibx_draw(left: 0,agent: false,open: false,offset: 0)!=0: return false
+	if ibx_draw(left: 1,agent: false,open: false,offset: 0)!=2: return false
+	if ibx_draw(left: 2,agent: false,open: true,offset: 4095)!=4: return false
+	if ibx_draw(left: 1,agent: false,open: true,offset: 4096)!=3: return false
+	if ibx_draw(left: 1,agent: false,open: true,offset: 4097)!=6: return false
+	if ibx_refilled(offset: 4096,success: false)!=4096: return false
+	return ibx_refilled(offset: 4096,success: true)==0
+
+@export_abi
+pub fn test_ibx_view_refusal() -> bool:
+	if ibx_view(offset: 1,length: 4,buffer: 5,external: 4,live: true): return false
+	if ibx_view(offset: 1,length: 4,buffer: 4,external: 5,live: true): return false
+	if ibx_view(offset: 18446744073709551615,length: 1,buffer: 1,external: 1,live: true): return false
+	if ibx_view(offset: 0,length: 0,buffer: 0,external: 0,live: false): return false
+	return ibx_view(offset: 1,length: 4,buffer: 5,external: 5,live: true)
+
+@export_abi
+pub fn test_ibx_host_tags() -> bool:
+	facets no_gc, fuel
+	for j in 0..<7:
+		if ibx_prelude(index: j,probe: false)!=j+1 or ibx_prelude(index: j,probe: true)!=8: return false
+	if ibx_prelude(index: 7,probe: false)!=0: return false
+	if ibx_algorithm(b"Sha-256")!=256 or ibx_algorithm(b"sha-384")!=384 or ibx_algorithm(b"SHA-512")!=512: return false
+	return ibx_algorithm(b"SHA-257")==0 and ibx_algorithm(b"SHA256")==0 and ibx_algorithm(b"XYZ-256")==0

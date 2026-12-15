@@ -1,0 +1,7 @@
+@export_abi
+pub fn test_ibx_row_errors() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 2]=fixed_new()
+	if ibx_row(edit cursor: c.as_mut_slice(), rows: 2, params: 2, done: 2, include_row: true, ok: false)!=6: return false
+	if ibx_row(edit cursor: c.as_mut_slice(), rows: 2, params: 2, done: 3, include_row: true, ok: false)!=7: return false
+	return ibx_answer(1,true)==1 and ibx_answer(1,false)==2 and ibx_answer(2,false)==3 and ibx_answer(3,false)==4

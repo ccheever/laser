@@ -177,11 +177,16 @@ else:
         ("count>67108864","count>=67108864",wire_cases),
         ("if target>limit: return limit","if target>limit: return target",wire_cases),
         ("state[0]&1023","state[0]&511",wire_cases),
-        ("48+as_u8(v%10)","49+as_u8(v%10)",wire_cases)])
+        ("48+as_u8(v%10)","49+as_u8(v%10)",wire_cases),
+        ("shaped and arity!=count","shaped and arity==count",wire_cases),
+        ("cursor[0]<count","cursor[0]<=count",wire_cases),
+        ("if not ok: return 5","if not ok: return 4",wire_cases),
+        ("shape==1: return 9","shape==1: return 8",wire_cases),
+        ("count>1024: return 1024","count>1024: return 1025",wire_cases)])
     for name in extra:
         if subset and name not in subset: continue
         vs=Path("oracle/"+name+"_cases.txt").read_text()
-        if name in ("typed","response","turn_host","local"): vs=Path("oracle",name+".lsrk").read_text()+vs
+        if Path("oracle",name+".lsrk").is_file(): vs=Path("oracle",name+".lsrk").read_text()+vs
         changes=[row.split("\t") for row in Path('oracle/mutations.tsv').read_text().splitlines()]
         prefix = core if name in ("host","capsec","actor","local") else ""
         if name in ("carrier","runtime","intl","lib","typed"):

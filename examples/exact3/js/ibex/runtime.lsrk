@@ -5,3 +5,33 @@ pub fn ibx_signature(name: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if base_validate(name)!=as_u64(name.len): return false
 	return name.len<5 or not name.eq_at(0,b"exact")
+
+// Table row and next argument index. Request a row, parameter shape,
+// result shape or insertion. The shape arena owns the returned handles.
+@export_abi
+pub fn ibx_row(edit cursor: Slice[u64], rows, params: u64, done: u32, include_row, ok: bool) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=2: return 0
+	if not ok:
+		if done==2: return 6
+		if done==3: return 7
+		return 0
+	if done==3: return 4
+	if done==2: cursor[1]+=1
+	if done==2 or (done==1 and include_row):
+		if cursor[1]<params: return 2
+		return 3
+	if done==1 or done==4:
+		cursor[0]+=1
+		cursor[1]=0
+	if cursor[0]>=rows: return 5
+	return 1
+
+// Typed call completion. The payload is an index into the current
+// invocation's reply table, consumed by the matching projection.
+@export_abi
+pub fn ibx_answer(kind: u32, decoded: bool) -> u32:
+	if kind==1 and decoded: return 1
+	if kind==1: return 2
+	if kind==2: return 3
+	return 4
