@@ -979,3 +979,15 @@ and distinguished all 113 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 3,439 approved and 1,397 residual
 sites. Wasm had 3,439 approved and 1,397 residual sites.
+
+## Gradients integration
+
+[observed] The schema line and color interpolation method are
+available from the providers already on disk. Their dependencies
+join the shapes provider before declaration selection. The
+gradient grammar also uses ASCII classification from roles.
+The fixed tests store each token sent to the color owner and
+compare its exact spelling. The cursor-based replay keeps color
+resolution failures ahead of position errors on the same stop.
+See gradients/research.md for the zero-box abort and early build
+diagnostics.

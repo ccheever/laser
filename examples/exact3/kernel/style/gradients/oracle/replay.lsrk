@@ -1,0 +1,162 @@
+fn ks_gt_reason(code: u32,t: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ks_grad_diagnostic(code:,edit dst: dst.as_mut_slice())
+	return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_gt_split(sep: u32,s,t: Slice[u8]) -> bool:
+	var parts: FixedArray[u64,32]=fixed_new()
+	let n=ks_grad_split(s:,sep:,edit parts: parts.as_mut_slice())
+	if n>32: return false
+	var p: u32=0
+	for i in 0..<n:
+		let pair=parts[i]
+		let len=as_u32(pair>>32)
+		if p+4+len>t.len or t.read_u32_le(p)!=len: return false
+		if not t.eq_at(p+4,s.tail(as_u32(pair)).take(len)): return false
+		p+=4+len
+	return p==t.len
+
+fn ks_gt_mix(code: u32) -> u32:
+	if code==0: return 0
+	let spaces=b"\x01\x02\x03\x04\x05\x06\x07\x0a\x0b\x08\x0e\x09\x0f\x00\x00\x00\x0c\x0d"
+	return as_u32(spaces[code&31])|(((code>>5)&3)<<8)
+
+fn ks_gt_arg(s,trace: Slice[u8],conic: bool,edit offsets: Slice[u32],edit stops: Slice[u64]) -> u32:
+	var names: FixedArray[u8,320]=fixed_new()
+	var words: FixedArray[u64,320]=fixed_new()
+	var request: FixedArray[u64,4]=fixed_new()
+	let rc=ks_grad_stop(s:,conic:,edit words: words.as_mut_slice(),edit text: names.as_mut_slice(),edit request: request.as_mut_slice())
+	var kind: u32=0
+	if request[0]!=0:
+		let p=offsets[0]
+		if p+8>trace.len: return 255
+		let length=trace.read_u32_le(p)
+		if length!=as_u32(request[0]) or p+8+length>trace.len: return 255
+		if not trace.eq_at(p+8,names.as_slice().take(length)): return 255
+		kind=trace.read_u32_le(p+4)
+		offsets[0]=p+8+length
+	let err=ks_grad_result(position: rc,color: kind)
+	if err!=0: return err
+	for i in 0..<as_u32(request[1]):
+		if offsets[2]>=stops.len: return 255
+		stops[offsets[2]]=request[2+i]
+		offsets[2]=offsets[2]+1
+	return 0
+
+fn ks_gt_layer(s,t,trace: Slice[u8],failed: bool,edit offsets: Slice[u32]) -> u32:
+	var words: FixedArray[u64,320]=fixed_new()
+	var v: FixedArray[u32,13]=fixed_new()
+	var stops: FixedArray[u64,128]=fixed_new()
+	let error=ks_grad_header(text: s,edit words: words.as_mut_slice(),edit v: v.as_mut_slice())
+	if error!=0: return error
+	offsets[2]=0
+	if v[12]!=0:
+		let args=s.tail(v[10]).take(v[11]-v[10])
+		let n=ks_grad_split(s: args,sep: 44,edit parts: words.as_mut_slice())
+		if n>320: return 255
+		for j in 0..<n:
+			let pos=words[j]
+			let result=ks_gt_arg(s: args.tail(as_u32(pos)).take(as_u32(pos>>32)),trace:,conic: v[0]==2,edit offsets:,edit stops: stops.as_mut_slice())
+			if result!=0: return result
+	let count=offsets[2]
+	let rc=ks_grad_finish(radial: v[0]==3,edit stops: stops.as_mut_slice().take_mut(count))
+	if rc!=0 or failed: return rc
+	let start=offsets[1]
+	if start+44+count*8>t.len: return 255
+	for j in 0..<8:
+		if t.read_u32_le(start+4*j)!=v[j]: return 255
+	if ks_gt_mix(v[8])!=t.read_u32_le(start+32) or v[9]!=t.read_u32_le(start+36) or count!=t.read_u32_le(start+40): return 255
+	for j in 0..<count:
+		if stops[j]!=t.read_u64_le(start+44+j*8): return 255
+	offsets[1]=start+44+count*8
+	return 0
+
+fn ks_gt_image(s,t,trace: Slice[u8],mask,failed: bool) -> bool:
+	var parts: FixedArray[u64,4]=fixed_new()
+	var offsets: FixedArray[u32,3]=fixed_new()
+	let n=ks_grad_layers(s:,edit parts: parts.as_mut_slice())
+	if n>4: return failed and ks_gt_reason(code: 7,t:) and trace.len==0
+	offsets[1]=4
+	for i in 0..<n:
+		let layer=parts[i]
+		let err=ks_gt_layer(s: s.tail(as_u32(layer)).take(as_u32(layer>>32)),t:,trace:,failed:,edit offsets: offsets.as_mut_slice())
+		if err!=0: return failed and offsets[0]==trace.len and ks_gt_reason(code: err,t:)
+	if offsets[0]!=trace.len: return false
+	if mask and not ks_grad_mask(n): return failed and ks_gt_reason(code: 8,t:)
+	return not failed and t.read_u32_le(0)==n and offsets[1]==t.len
+
+fn ks_gt_geometry(s,t: Slice[u8]) -> bool:
+	var v: FixedArray[u32,8]=fixed_new()
+	var result: FixedArray[u32,5]=fixed_new()
+	for i in 0..<8:
+		v[i]=s.read_u32_le(i*4)
+	if not ks_grad_geometry(v: v.as_slice(),width: s.read_u32_le(32),height: s.read_u32_le(36),edit dst: result.as_mut_slice()): return false
+	for i in 0..<5:
+		if result[i]!=t.read_u32_le(i*4): return false
+	return true
+
+fn ks_gt_ramp(s,t: Slice[u8]) -> bool:
+	var v: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u64,64]=fixed_new()
+	for j in 0..<(s.len/8):
+		v[j]=s.read_u64_le(j*8)
+	let n=ks_grad_premultiply(stops: v.as_slice().take(s.len/8),edit dst: dst.as_mut_slice().take_mut(0))
+	if n!=as_u64(t.len/8): return false
+	if ks_grad_premultiply(stops: v.as_slice().take(s.len/8),edit dst: dst.as_mut_slice().take_mut(as_u32(n)))!=n: return false
+	for j in 0..<as_u32(n):
+		if dst[j]!=t.read_u64_le(j*8): return false
+	return true
+
+fn ks_gt_place(meta: u32,s,t,trace: Slice[u8]) -> bool:
+	var stops: FixedArray[u64,8]=fixed_new()
+	var g: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u64,160]=fixed_new()
+	let n=trace.len/4
+	for i in 0..<5:
+		g[i]=s.read_u32_le(4*i)
+	for i in 0..<n:
+		stops[i]=s.read_u64_le(20+i*8)
+	let repeating=(meta&1)!=0
+	if ks_grad_needs_box(repeating:,stops: stops.as_slice().take(n))!=((meta&2)!=0): return false
+	let count=ks_grad_place(repeating:,edit stops: stops.as_mut_slice().take_mut(n),edit g: g.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if g[5]==2: return (meta&4)!=0 and t.eq_at(0,b"index out of bounds: the len is 0 but the index is 0")
+	if (meta&4)!=0 or count>160: return false
+	for i in 0..<5:
+		if g[i]!=t.read_u32_le(4*i): return false
+	let m=as_u32(count)
+	for i in 0..<m:
+		let id=as_u32(dst[i]>>32)
+		if id>=n: return false
+		let color=trace.read_u32_le(id*4)
+		var at=ks_grad_at(dst[i])
+		if g[5]==1: at=at/100.0
+		dst[i]=ks_grad_point(at:,rgba: color)
+	if g[5]==1:
+		let pixel=ks_grad_average(dst.as_slice().take(m))
+		return t.len==36 and t.read_u64_le(20)==ks_grad_point(at: 0.0,rgba: pixel) and t.read_u64_le(28)==ks_grad_point(at: 100.0,rgba: pixel)
+	if t.len!=20+8*m: return false
+	for i in 0..<m:
+		if dst[i]!=t.read_u64_le(20+i*8): return false
+	return true
+
+fn ks_gt_record(mode,meta: u32,s,t,trace: Slice[u8]) -> bool:
+	if mode==0: return ks_gt_split(sep: meta,s:,t:)
+	if mode==1: return ks_gt_reason(code: ks_grad_refused(s:,only: false),t:)
+	if mode==2 or mode==3: return ks_gt_image(s:,t:,trace:,mask: mode==3,failed: meta!=0)
+	if mode==4: return ks_grad_axis(corner: meta==1,value: s.read_u32_le(0))==t.read_u64_le(0) and meta==t.read_u32_le(8)
+	if mode==5: return ks_gt_geometry(s:,t:)
+	if mode==6: return ks_gt_ramp(s:,t:)
+	if mode==7: return ks_gt_place(meta:,s:,t:,trace:)
+	return false
+
+fn ks_replay_gradients(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let a=data.read_u32_le(i+8)
+		let b=data.read_u32_le(i+12)
+		let c=data.read_u32_le(i+16)
+		let body=data.tail(i+20)
+		if not ks_gt_record(mode: data.read_u32_le(i),meta: data.read_u32_le(i+4),s: body.take(a),t: body.tail(a).take(b),trace: body.tail(a+b).take(c)): return false
+		i+=20+a+b+c
+	return true

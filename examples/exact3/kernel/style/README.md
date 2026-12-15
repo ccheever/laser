@@ -703,3 +703,11 @@ Every build checks the base 006 files against the recorded
 snapshot digests. A checkout with the shared base tree also
 compares its most recent snapshot byte for byte. The output
 lists the matching snapshot for every file.
+
+The [gradient group](gradients/README.md) maps the image and
+mask grammar to ks_grad_layers, ks_grad_header, ks_grad_stop,
+ks_grad_result and ks_grad_finish. It also provides ks_grad_axis,
+ks_grad_geometry, ks_grad_premultiply and the placement sequence
+in [the ABI notes](gradients/NOTES.md). Rust still dispatches
+theme and wide lookups, interpolates resolved colors and produces
+the two text formats.
