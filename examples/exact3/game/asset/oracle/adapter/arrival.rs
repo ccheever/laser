@@ -16,7 +16,7 @@ impl Shelved {
 }
 impl Shelf {
     pub fn ready(&self) -> bool {
-        self.0.borrow().state[0] != 0
+        k::ga_ready(&self.0.borrow().state).unwrap()
     }
     pub fn arrays(&self) -> Option<(u32, [u32; 2])> {
         self.0.borrow().view().map(|c| (c.layer, c.pools))
@@ -42,12 +42,15 @@ impl Shelf {
         )
         .unwrap();
         match slot {
-            838 => panic!("more pictures are kept as producers' own textures than there are arrays for them (8): bake tiles drawn together into one atlas, and glyph sets into one picture"),
-            832 => {
-                let keepers=s.view().and_then(|c|c.find(handle)).map_or(0, |e|e.keepers);
-                let mut indices=[0;8];
-                let kept=k::ga_owners(&s.state,handle,false,false,&mut indices).unwrap();
-                panic!("the picture {handle:#018x} is kept by more producers than its settings state ({keepers}), each an array the bake's ledger counts: write `keepers {}` beside its `tiles` or `glyphs`", kept+1)
+            832 | 838 => {
+                let mut text = [0; 256];
+                let n = k::ga_keep_error(&s.cat, &s.state, handle, slot, &mut text).unwrap();
+                let message = std::str::from_utf8(&text[..n as usize]).unwrap();
+                if slot == 838 {
+                    static ERROR: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+                    std::panic::panic_any(ERROR.get_or_init(|| message.to_owned()).as_str());
+                }
+                panic!("{message}")
             }
             i => KEPT[i as usize],
         }
@@ -59,11 +62,12 @@ impl Shelf {
         indices[..n as usize]
             .iter()
             .map(|&i| {
-                let p = 3 + i as usize * 3;
+                let mut triple = [0; 3];
+                assert!(k::ga_owned(&s.state, i, &mut triple).unwrap());
                 Owned {
-                    handle: s.state[p],
+                    handle: triple[0],
                     name: KEPT[i as usize],
-                    size: [s.state[p + 1] as _, s.state[p + 2] as _],
+                    size: [triple[1] as _, triple[2] as _],
                 }
             })
             .collect()
@@ -75,11 +79,11 @@ impl Shelf {
         self.list(handle, false)
     }
     pub fn seeded(&self, seed: ReadSeed) -> bool {
-        self.0.borrow().state[1] == seed as u64 + 1
+        k::ga_seeded(&self.0.borrow().state, seed as u32).unwrap()
     }
     #[cfg(debug_assertions)]
     pub fn seed(&self, seed: ReadSeed) {
-        self.0.borrow_mut().state[1] = seed as u64 + 1
+        k::ga_set_seed(&mut self.0.borrow_mut().state, seed as u32).unwrap();
     }
     fn locate(&self, picture: u64, frame: u32, array: bool) -> Option<Found> {
         let s = self.0.borrow();
@@ -142,6 +146,7 @@ impl Arrival {
         models: bool,
     ) -> Result<Self, Refused> {
         let mut s = [0; 16];
+        let mut sizes = [0; 4];
         let (mut order, mut slots) = (vec![], vec![]);
         let sh = &mut *shelf.0.borrow_mut();
         loop {
@@ -156,12 +161,13 @@ impl Arrival {
                 &mut slots,
             )
             .unwrap();
+            k::ga_storage(&s, &mut sizes).unwrap();
             if code != 1 {
                 result(code)?;
                 break;
             }
-            order.resize(s[13] as usize, 0);
-            slots.resize(s[13] as usize * 13, 0);
+            order.resize(sizes[0] as usize, 0);
+            slots.resize(sizes[1] as usize, 0);
         }
         sh.info = Catalogue::read(&catalogue)?.info;
         sh.cat = Rc::new(catalogue);
@@ -172,10 +178,10 @@ impl Arrival {
             s,
             order,
             slots,
-            transfers: vec![0; s[13] as usize],
-            buffers: vec![None; s[13] as usize],
-            staging: vec![0; s[10] as usize],
-            above: vec![0; s[11] as usize],
+            transfers: vec![0; sizes[0] as usize],
+            buffers: vec![None; sizes[0] as usize],
+            staging: vec![0; sizes[2] as usize],
+            above: vec![0; sizes[3] as usize],
             rows: 0,
             visits: 0,
         })
@@ -297,11 +303,13 @@ impl Arrival {
                 2 => (),
                 c => return Err((result(c).unwrap_err(), self.s[15])),
             }
-            for i in 0..req[6] as usize {
-                let target = if req[15] == 2 {
-                    Target::Own(KEPT[req[7 + i] as usize])
-                } else {
-                    Target::Array(record::sampling(req[16]), req[17])
+            for i in 0.. {
+                let mut ticket = [0; 2];
+                let target = match k::ga_target(&req, i, &mut ticket).unwrap() {
+                    0 => break,
+                    1 => Target::Array(record::sampling(ticket[1]), ticket[0]),
+                    2 => Target::Own(KEPT[ticket[0] as usize]),
+                    _ => unreachable!(),
                 };
                 write(
                     target,

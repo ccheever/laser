@@ -6,3 +6,12 @@ sum GaMove:
 record GaTransfer:
 	op: GaMove
 	slot: u32
+
+sum GaSurface:
+	Finished
+	Array
+	Own
+record GaWrite:
+	surface: GaSurface
+	index: u32
+	sampling: u32
