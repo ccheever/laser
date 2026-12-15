@@ -46,6 +46,9 @@ assert all(sum(c.values())>=1000000 for c in generated.values())
 disabled=int(re.search(r'Disabled (\d+) K bindings',log('integration')).group(1))
 skipped=int(re.search(r'test result: FAILED.*? (\d+) failed',log('skip')).group(1))
 assert disabled and skipped
+bridge_tests,bridge_total=map(int,re.search(r'(\d+)/(\d+) passed',log('bridge-tests')).groups())
+assert bridge_tests and bridge_tests==bridge_total
+assert f'{n} native vectors, 0 mismatches' in log('runner')
 scale=log('scale').splitlines()
 assert scale and all('Rust ' in row and 'K ' in row for row in scale)
 assert f'{n} native vectors, 0 mismatches' in log('compare')
@@ -80,7 +83,7 @@ data={
    'vectors':n,'vector_sha256':digest(S/'vectors'),'laser_test':total,'laser_test_frames':frames,'fips_checkpoints':checkpoints,'pilot_unsplit_long_calls':long_calls,'scale_cases':len(scale),
    'native64':n,'forced_asan_ubsan':n,'wasm32':n,'mutations_refused':len(mutants)},
   '3':{'commands':['bash oracle/integrate.sh','cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1','cargo test --offline --locked --release -p exact-gpu-bake'],
-       'skipped_k_control':dict(bindings_disabled=disabled,tests_failed=skipped),
+       'bridge_tests':bridge_tests,'skipped_k_control':dict(bindings_disabled=disabled,tests_failed=skipped),
        'manifest':manifest,'corruptions':corruptions,'dependent':'exact-gpu-bake','unit':unit,'integration':integration},
  }}
 import tempfile

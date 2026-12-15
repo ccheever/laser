@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
-set -eu
+set -euo pipefail
+# Exercise the private ABI separately from the public Rust tests. Build
+# the unmutated driver too, so a broken runner cannot reject every mutant.
+cat "$S/gm.lsrk" tests.lsrk boundaries.lsrk oracle/refusals.lsrk > "$S/bridge_tests.lsrk"
+"$LASER" test "$S/bridge_tests.lsrk" 2>&1 | tee "$S/bridge-tests.log"
+"$LASER" build "$S/bridge_tests.lsrk" --dev --lean --target=native64 --static-lib "$S/bridge-tests.a" > "$S/bridge-build.log"
+read -ra libs < "$S/native-libs"
+clang "$S/librunner.a" "$S/bridge-tests.a" "${libs[@]}" -o "$S/runner"
+"$S/runner" > "$S/runner.log"
 python3 oracle/adapter/overlay.py integrated
 cat > "$S/integrated/manifest/build.rs" <<'RS'
 fn main() {
