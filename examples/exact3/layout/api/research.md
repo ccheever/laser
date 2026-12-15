@@ -296,3 +296,11 @@ replacement and deletion with u32 values. The crate's public hashbrown
 reexports have a wider generic contract, including keys with caller-defined
 equality, borrowing, iteration, entry construction and explicit hashers.
 Mere inclusion of the provider gives no credit for those behaviors.
+
+oracle/storage/maps.rs calls the original public reexports. It encodes
+16,916 operations on 68 pairs of maps and sets. A separate mask gives
+unequal keys identical hashes. The sequence covers empty probes, entries,
+replacement, value updates, deletion, reuse, set duplicates and membership.
+Iteration compares a commutative checksum because these hashbrown tables
+do not promise a particular key order. The first two runs matched. This
+additional corpus has no coverage credit on its own.
