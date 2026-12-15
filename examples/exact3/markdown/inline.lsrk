@@ -30,7 +30,9 @@ fn md_index(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 	i=a
 	while i<b:
 		let c=w.read_u32_le(4*i)
-		if c==92 and i>=ignore:
+		// Destination pairs ignore escaped parentheses even inside a code
+		// span skipped by the separate bracket matcher.
+		if c==92:
 			i+=2
 			continue
 		if c==40:
@@ -222,7 +224,7 @@ fn md_scan(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 			if close!=0 and close+(j-i)<=hi:
 				var x=j
 				var y=close
-				if w.read_u32_le(4*x)==32 and w.read_u32_le(4*(y-1))==32 and md_run(a: x, b: y, c: 32, w:)<y:
+				if w.read_u32_le(4*(w.read_u32_le(4*MD_COL_CONTENT)+y))==0 and w.read_u32_le(4*x)==32 and w.read_u32_le(4*(y-1))==32 and md_run(a: x, b: y, c: 32, w:)<y:
 					x+=1
 					y-=1
 				j=md_construct(a: i, x:, y:, b: close+(j-i), k: MD_CODE, h: 0, edit w:)
