@@ -41,6 +41,26 @@ fn proof(tag: u64) -> HeightProof {
         _ => unreachable!(),
     }
 }
+fn span_len(n: usize) -> u32 {
+    u32::try_from(n).expect("graph length out of range")
+}
+fn check_fragment(f: &Fragment) {
+    match k::la_graph_payload_status(
+        f.scroll.is_some(),
+        f.baselines.first.is_some() || f.baselines.last.is_some(),
+        f.size.height.raw(),
+        f.children.len() as u64,
+        f.out_of_flow.len() as u64,
+    )
+    .unwrap()
+    {
+        1 => (),
+        2 => panic!("assertion failed: min <= max"),
+        3 => panic!("child list length out of range"),
+        4 => panic!("out of flow length out of range"),
+        _ => unreachable!(),
+    }
+}
 fn encode(f: &Fragment, directory: u32) -> [u64; 26] {
     let (port, overflow) = f
         .scroll
@@ -49,8 +69,8 @@ fn encode(f: &Fragment, directory: u32) -> [u64; 26] {
         .unwrap_or_default();
     [
         key(f.node),
-        pair(f.index, f.key.0 .0),
-        f.key.1 .0,
+        pair(f.index, f.key.0.0),
+        f.key.1.0,
         xy(f.size.width, f.size.height),
         pair(directory, f.children.len().try_into().unwrap()),
         opt(f.lines.map(|id| id.0)),
@@ -71,7 +91,7 @@ fn encode(f: &Fragment, directory: u32) -> [u64; 26] {
         xy(f.end_margin_strut.positive, f.end_margin_strut.negative),
         opt(f.exclusions_out.map(|id| id.0)),
         opt(f.break_token.map(|id| id.0)),
-        f.out_of_flow.len() as u64,
+        u64::from(span_len(f.out_of_flow.len())),
         pair(
             f.proof as u32,
             (f.self_collapsing as u32) << 1 | f.provisional.is_some() as u32,

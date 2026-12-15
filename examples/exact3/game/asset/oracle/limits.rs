@@ -120,6 +120,18 @@ fn audit_edges() {
         check_bytes(3, &wire);
     }
 
+    let colours: Vec<_> = (0u32..256).flat_map(u32::to_le_bytes).collect();
+    let mut indexed = record::write_picture(
+        [256, 1],
+        Sampling::Nearest,
+        0,
+        record::Cut::Grid { cols: 1, rows: 1 },
+        &colours,
+    );
+    for count in [256, 257, 0, 255] {
+        models::word(&mut indexed, 28, count);
+        check_bytes(1, &indexed);
+    }
     let mut multi = multi_fixture();
     let trailer = multi.windows(5).position(|w| w == b"EXCV1").unwrap();
     let at = trailer + 12;

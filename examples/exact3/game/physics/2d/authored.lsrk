@@ -1,0 +1,35 @@
+pub fn p2_validate_mass(centre: GMV2, inverse, angular: f32, dynamic: bool) -> bool:
+	let zero: f32=0.0
+	if not p2_finite(centre) or not gm_finite(inverse) or not gm_finite(angular): return false
+	return inverse>=zero and (not dynamic or inverse>zero) and angular>=zero
+
+pub fn p2_inertia(inverse: f32) -> f32:
+	let one: f32=1.0
+	let zero: f32=0.0
+	if inverse>zero: return one/inverse
+	return f32_from_bits(0x7f800000)
+
+pub fn p2_mass_scale(reach: f32) -> f32:
+	let one: f32=1.0
+	if not gm_valid_length(reach): return one
+	let size=gm_floor(gm_log2(reach))
+	let exponent=f64_to_i32_sat(f32_to_f64(size))
+	if exponent < -60: return f32_from_bits(0x5d800000)
+	if exponent>60: return f32_from_bits(0x21800000)
+	return f32_from_bits(as_u32(127-exponent)<<23)
+
+pub fn p2_velocity(linear: GMV2, angular: f32) -> P2CheckedVelocity:
+	let ok=p2_finite(linear) and gm_finite(angular)
+	return P2CheckedVelocity(ok:, v: p2_zero(linear), spin: pc_norm_zero(angular))
+
+pub fn p2_integrate(p: GMPose, linear: GMV2, angular, dt: f32) -> P2Prescription:
+	facets fuel
+	let zero: f32=0.0
+	let angle=angular*dt
+	if not (gm_abs(angle)<f32_from_bits(0x40490fdb)): return P2Prescription(ok: false, pose: p)
+	let translation=gm_v3_add(a: p.t, b: p2_space(gm_v2_scale(a: linear, k: dt)))
+	var q=p.q
+	if angular!=zero:
+		let turn=gm_axis(axis: gm_v3_z(), angle:)
+		q=gm_q_normalize(gm_q_mul(a: turn, b: q))
+	return P2Prescription(ok: true, pose: GMPose(t: translation, q:, s: p.s))

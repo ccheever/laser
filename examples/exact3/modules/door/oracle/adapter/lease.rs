@@ -228,3 +228,49 @@ impl LeaseManager {
         self.0.transaction(reg, 67, &[s]);
     }
 }
+
+// Transport the seven typed tables across an exclusive transaction.
+// Names and key indices are local to the destination. K resolves parent
+// references, discards retired edges and rebuilds resource links.
+impl Store {
+    pub(crate) fn lend_leases(&self, dst: &Store) {
+        dst.call(116, &[]);
+        for tag in 52..=58 {
+            for p in self.rows(tag) {
+                let mut row = [0; 10];
+                for (i, value) in row[..9].iter_mut().enumerate() {
+                    *value = self.get(p, i as u64);
+                }
+                match tag {
+                    52 => row[0] = dst.resource(&self.key(row[0])),
+                    54 | 55 => row[3] = dst.name(&self.text(row[3])),
+                    56 | 57 => {
+                        row[9] = self.get(row[0], 8);
+                        row[0] = self.get(row[0], 0);
+                        row[1] = if tag == 56 {
+                            dst.resource(&self.key(row[1]))
+                        } else {
+                            dst.name(&self.text(row[1]))
+                        };
+                    }
+                    _ => {}
+                }
+                dst.call(116, &row);
+            }
+        }
+    }
+}
+
+impl crate::ModuleDoor {
+    pub(crate) fn lease_transaction(
+        &self,
+        reg: &mut HostCoordinatorRegistry,
+        op: u32,
+        args: &[u64],
+    ) -> u64 {
+        self.leases.0.lend_leases(&self.session);
+        let status = self.session.transaction(reg, op, args);
+        self.session.lend_leases(&self.leases.0);
+        status
+    }
+}

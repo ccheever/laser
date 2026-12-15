@@ -47,4 +47,5 @@ fn main() {
     tracks::record();
     publications::record();
     tracks::boundary();
+    tracks::fields();
 }

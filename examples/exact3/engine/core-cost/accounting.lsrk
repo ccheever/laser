@@ -1,0 +1,38 @@
+// The caller supplies capability, never an invented zero instruction
+// reading. Code 2 refuses extraction on a host without the counter.
+@export_abi
+pub fn cc_meter(supported, extract: bool) -> u32:
+	if supported: return 1
+	if extract: return 2
+	return 0
+
+@export_abi
+pub fn cc_publish(bytes, changes: u64, edit sample: Slice[u64]) -> bool:
+	if sample.len!=3: return false
+	if bytes>0xffffffffffffffff-sample[0] or changes>0xffffffffffffffff-sample[1] or sample[2]==0xffffffffffffffff: return false
+	sample[0]=sample[0]+bytes
+	sample[1]=sample[1]+changes
+	sample[2]=sample[2]+1
+	return true
+
+@export_abi
+pub fn cc_work(count: u32, method, expected, url, suffix: Slice[u8]) -> u32:
+	facets fuel
+	if count!=1: return 1
+	if base_compare(a: method, b: expected)!=0: return 2
+	if suffix.len>url.len or not url.eq_at(url.len-suffix.len, suffix): return 3
+	return 0
+
+@export_abi
+pub fn cc_decoder_sample(i: u32, best, instructions: u64) -> u64:
+	if i>=2 and i<9:
+		if instructions<best: return instructions
+	return best
+
+// During unmetered heap observations drain without a sample or a frame
+// clone. Acknowledgements release revisions before the next host mark.
+@export_abi
+pub fn cc_drain(step: u32, revision: bool) -> u32:
+	if step==0 or step==3: return 1
+	if step==1 and not revision: return 0
+	return step+1

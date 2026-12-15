@@ -1,0 +1,30 @@
+pub fn cp_native_bar(p: Slice[u32]) -> u32:
+	facets fuel
+	let nb=p[2]
+	for i in 0..<nb:
+		let key=p[cp_sites_binding(p:,id:i)]
+		if key==51 or key==259 or key==220: return 16384
+	return 0
+
+pub fn cp_tabs(p: Slice[u32]) -> u32:
+	facets fuel
+	let nr=p[18]
+	for i in 0..<nr:
+		if p[p[19]+i]==1: return 8192
+	return 0
+
+fn cp_sites_deferred(p: Slice[u32]) -> u32:
+	facets fuel
+	let nn=p[0]
+	var count: u32=0
+	for i in 0..<nn:
+		var n=cp_sites_node(p:,id:i)
+		if cp_sites_literal(p:,n:,key:CP_SITES_ROLE)!=6: continue
+		for j in 0..<nn:
+			let parent=cp_sites_enclosing_row(p:,n:)
+			if parent==CP_SITES_NONE: break
+			n=cp_sites_node(p:,id:parent)
+			if cp_sites_has(p:,n:,key:51):
+				if cp_sites_has(p:,n:,key:52): count+=1
+				break
+	return count

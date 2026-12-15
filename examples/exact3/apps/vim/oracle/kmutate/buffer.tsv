@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+buffer.lsrk	20	1	!=	==	refused	15	return (c&192)!=128
+buffer.lsrk	31	1	==	!=	refused	11	if d[i]==255: return i
+buffer.lsrk	51	1	not insert and len!=0	false	refused	14	if not insert and len!=0: limit-=1
+buffer.lsrk	62	1	<	<=	refused	15	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
+buffer.lsrk	114	1	q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0	false	refused	15	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
+buffer.lsrk	133	1	n==0	true	refused	12	if n==0: return 0xffffffff
+buffer.lsrk	136	1	not forward	true	refused	10	if not forward: j=n-1-i
+buffer.lsrk	139	1	or	and	refused	7	if forward and (r>row or (r==row and c>col)): return j
+buffer.lsrk	140	1	not forward and (r<row or (r==row and c<col))	false	refused	15	if not forward and (r<row or (r==row and c<col)): return j
+buffer.lsrk	161	1	used<m[5]	true	refused	11	if used<m[5]: p=m[16+10*used+6]
+buffer.lsrk	176	1	==	!=	refused	9	else if mode==1 or mode==3 or mode==32: tag=3
+buffer.lsrk	189	1	<	<=	refused	1	for j in 0..<255:
+buffer.lsrk	210	1	and	or	refused	16	if (mode&2)!=0 and c==10: c=255
+buffer.lsrk	212	1	!=	==	refused	12	if (mode&1)!=0: d[pos+s.len]=255
+buffer.lsrk	231	1	==	!=	refused	14	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	231	1	and	or	refused	12	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	247	1	p>m[0] or old>m[0]-p	true	refused	4	if p>m[0] or old>m[0]-p: return false
+buffer.lsrk	254	1	tag==3	false	refused	15	else if tag==3:
+buffer.lsrk	287	1	true	false	refused	12	return true
+buffer.lsrk	306	1	==	!=	refused	12	if op==1: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: text, mode: 0, row: r, col: c)
+buffer.lsrk	307	1	==	!=	refused	12	if op==2: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: b"", mode: 5, row: r, col: c)
+buffer.lsrk	308	1	op==3	true	refused	13	if op==3:
+buffer.lsrk	309	1	p==0	false	refused	11	if p==0:
+buffer.lsrk	323	1	or	and	refused	10	if op==4 or op==5:
+buffer.lsrk	328	1	false	true	refused	12	if tmp.len<q-p: return false
+buffer.lsrk	338	1	==	!=	refused	12	if op==8 or op==9:
+buffer.lsrk	345	1	right<left	false	refused	14	if right<left: right=left
+buffer.lsrk	345	1	right<left	true	refused	14	if right<left: right=left
+buffer.lsrk	360	1	true	false	refused	5	return true
+buffer.lsrk	364	1	after or (r==0 and endrow==last)	true	refused	12	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+buffer.lsrk	383	1	and	or	refused	13	if after and length>0:
+buffer.lsrk	386	1	<	<=	SURVIVED	14	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
+buffer.lsrk	394	1	m.len<2576 or m[0]==0 or m[0]>d.len or m[7]>h.len	true	refused	10	if m.len<2576 or m[0]==0 or m[0]>d.len or m[7]>h.len: return false
+buffer.lsrk	396	1	not	(removed)	refused	14	if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
+buffer.lsrk	400	1	<	<=	refused	1	for i in 0..<stop:
+buffer.lsrk	403	1	or	and	refused	10	if op==9 or op>=11:
+buffer.lsrk	414	1	success	false	refused	13	if success: m[3]=m[2]
+buffer.lsrk	430	1	>	>=	refused	15	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
+buffer.lsrk	434	1	>	>=	refused	11	if z<p or z>data.len: return 0xffffffff
+buffer.lsrk	453	1	false	true	refused	14	var w=VimWriter(pos: 0,failed: false)

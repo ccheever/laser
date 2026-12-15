@@ -1,19 +1,157 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "lean": [
-    "  LEAN CHECKED (265.90 ms, 0/5 sites Lean-certified, fail-closed mask applied)"
-  ],
-  "rung1": [
-    "laser verify walk.lsrk --lean --target=native64",
-    "laser build walk.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libwalk.a",
-    "laser build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_binds_is_empty"
-  ],
-  "differential": {
-    "command": "laser test cases.lsrk",
-    "observations": 39,
-    "output": "3-arm parity test cases.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 1512.28 ms\n"
+  "scope": "walk",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "reproduce": "./check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify walk.lsrk --lean --target=native64",
+        "laser build walk.lsrk --release --lean --target=native64 --emit-abi \"$here/abi\" --static-lib \"$here/libwalk.a\"",
+        "laser build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_step_span --wasm-export laser_cs_visit_spans --wasm-export laser_cs_span_request --wasm-export laser_cs_spans_commit",
+        "laser verify joined.lsrk --lean --target=native64",
+        "laser build joined.lsrk --release --lean --target=native64 --emit-abi joined_abi --static-lib libjoined.a",
+        "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_visit_spans"
+      ],
+      "walk": {
+        "approved": 173,
+        "residual": 259,
+        "total": 432,
+        "sha256": "b72f0aafeee142a067999cfdb0b0d9464a7a2cb100665d583f1320e50f799f6d",
+        "wasm_bytes": 18444
+      },
+      "joined": {
+        "approved": 1483,
+        "residual": 1035,
+        "total": 2518,
+        "sha256": "5ee5fd672dba6f5c606164b6b072167c86f05f5a814f901a58a9742db757ad7f",
+        "wasm_bytes": 15812
+      },
+      "join": "python3 -B ../oracle/join.py <scratch> lex tree members walk"
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax --message-format=json",
+        "./driver vectors",
+        "./driver locations",
+        "./driver binds",
+        "node oracle/wasm.js",
+        "laser test cases.lsrk",
+        "python3 -B oracle/seeds.py",
+        "cargo test --offline --locked -p contract-syntax (boundary capture)",
+        "./driver corpus",
+        "./driver probe (reference)"
+      ],
+      "frozen": {
+        "binds.txt": {
+          "lines": 39,
+          "sha256": "fe9f47ffeaba952d09877e9a06adf957acabd760cd708c477a385b263a73c0a9"
+        },
+        "vectors.txt": {
+          "lines": 13,
+          "sha256": "96ba7ea9ce5a345e4621c0dcc21a27a9d4a737f4ee1c9ca91a4096ce0c76bd15"
+        },
+        "locations.txt": {
+          "lines": 6,
+          "sha256": "98bfa8b78df64c34f62e1fe1592452a2bbd0b47e77664f18242cfc7eb19963a7"
+        }
+      },
+      "three_arm": 27,
+      "output": "3-arm parity test cases.lsrk: 27/27 passed (Native -O3 == ASan/UBSan == Pilot) in 36059.91 ms",
+      "wasm": {
+        "queries": 309,
+        "locations": 158
+      },
+      "mutations": {
+        "count": 27,
+        "names": [
+          "empty",
+          "order",
+          "spelling",
+          "padding",
+          "opposite",
+          "match",
+          "arm",
+          "gate",
+          "attr",
+          "template",
+          "arrow",
+          "slot",
+          "preorder",
+          "stack",
+          "step",
+          "component",
+          "capability",
+          "map",
+          "occurrence",
+          "empty_source",
+          "source_cmp",
+          "source",
+          "replies",
+          "request_limit",
+          "maps_limit",
+          "opaque_map",
+          "dispatch"
+        ]
+      },
+      "capture": {
+        "calls": 159284,
+        "unique": 13142,
+        "producers": 162,
+        "bytes": 535990
+      },
+      "native_corpus": {
+        "inputs": 13142,
+        "trees": 13086,
+        "nodes": 21625,
+        "exprs": 190486,
+        "spans": 315517
+      },
+      "spelling": {
+        "comparisons": 1000000
+      }
+    },
+    "3": {
+      "commands": [
+        "python3 -B oracle/adapter/install.py",
+        "python3 -B oracle/adapter/bypass.py inject",
+        "cargo test --offline --locked -p contract-syntax -p contract-validate",
+        "cargo build --offline --locked -p contract-syntax --example walk_probe --message-format=json",
+        "python3 -B oracle/adapter/bypass.py compare"
+      ],
+      "replaced": [
+        "contract/syntax/src/spans.rs",
+        "contract/syntax/src/walk.rs"
+      ],
+      "syntax": 167,
+      "validate": 1,
+      "dependent_tests": [
+        "empty_write_allowlist_refuses_store_slot_in_actions_and_derives"
+      ],
+      "skipped_calls_refused": {
+        "count": 12,
+        "names": [
+          "cs_binds_is_empty",
+          "cs_binds_at",
+          "cs_binds_contains",
+          "cs_walk_arm",
+          "cs_walk_pop",
+          "cs_walk_collect",
+          "cs_step_span",
+          "cs_span_request",
+          "cs_visit_spans",
+          "cs_spans_commit",
+          "cs_walk_dispatch",
+          "cs_walk_map_step"
+        ]
+      }
+    }
+  },
+  "reference_lines": {
+    "contract/syntax/src/spans.rs": 632,
+    "contract/syntax/src/walk.rs": 676
   }
 }

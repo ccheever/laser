@@ -48,13 +48,13 @@ fn main() {
         "// banner\nforma p\n\n// comment\ntheme\n  // before\n  z = blue   // bang\n  // after\n// end\n",
         "forma p\nicons\n  logo = icon(svg \"http://abc\")\n    when a=b: icon(aa)\n",
     ];
-    let choices=["","\n","\t"," ","    ","\r\n","\u{2003}","'","\"","\\","\\q","//","/","#","=","x=2",":","(",")","|","..","©","☃","_","in","a.b"," under "," when ","\n  when b=x: c\n","\ncomponent C\n  params\n","\n  params\n","\n  x = y\n"," @ "];
+    let choices=["","\n","\t"," ","    ","\r\n","\u{2003}","'","\"","\\","\\q","//","/","#","=","x=2",":","(",")","|","..","©","☃","_","in","a.b"," under "," when ","\n  when b=x: c\n","\ncomponent C\n  params\n","\n  params\n","\n  x = y\n"," @ ","\0","\u{7f}","\u{b}","f(\n\"x\")","((()))","\r","\u{85}"];
     let mut seed=1773u32;
     let mut rng=|| { seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);(seed>>8) as usize };
     let mut fail=0;
     let mut n=0;
     for base in bases {
-        for _ in 0..3000 {
+        for _ in 0..166667 {
             let mut s=base.to_owned();
             for _ in 0..1+rng()%3 {
                 let a=rng()%s.len();
@@ -63,9 +63,9 @@ fn main() {
             }
             n+=1;
             fail+=check(&s);
-            if fail>=30 {break;}
+            if fail!=0 {break;}
         }
-        if fail>=30 {break;}
+        if fail!=0 {break;}
     }
     println!("{} comparisons, {fail} failures",2*n);
 }

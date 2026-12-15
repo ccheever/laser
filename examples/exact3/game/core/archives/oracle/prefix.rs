@@ -1,11 +1,5 @@
 use exact_game_core::{assemble_autosave, AutosaveError};
 use exact_game_durable::FaultStore;
-#[cfg(bench_k)]
-#[allow(dead_code, unused_imports)]
-mod gc {
-    include!(env!("GC_ABI"));
-}
-
 fn main() {
     let source = include_str!(concat!(
         env!("RUST_TREE"),
@@ -40,7 +34,6 @@ fn main() {
         AutosaveError::NoCommittedRoot => 4,
         e => panic!("{e:?}"),
     };
-    #[cfg(not(bench_k))]
     {
         println!("pub fn test_gc_archives_prefixes() -> bool:");
         println!("\tlet empty=gc_archives_select(valid: 0, a: 0, b: 0)");
@@ -54,36 +47,5 @@ fn main() {
             }
         }
         println!("\treturn true");
-    }
-    #[cfg(bench_k)]
-    {
-        let run = |k: bool| {
-            let start = std::time::Instant::now();
-            let mut sum = 0;
-            for _ in 0..1000 {
-                for s in &cases {
-                    let v = std::hint::black_box(s);
-                    sum += if k {
-                        let x = gc::gc_archives_prefix(v.as_bytes()).unwrap();
-                        if x == 0 {
-                            gc::gc_archives_select(0, 0, 0).unwrap()
-                        } else {
-                            x
-                        }
-                    } else {
-                        reference(v)
-                    };
-                }
-            }
-            (sum, start.elapsed().as_nanos())
-        };
-        println!("calls,rust_ns,k_ns");
-        for i in 0..9 {
-            let a = run(i % 2 == 1);
-            let b = run(i % 2 == 0);
-            let (r, k) = if i % 2 == 0 { (a, b) } else { (b, a) };
-            assert_eq!(r.0, k.0);
-            println!("{},{},{}", 1000 * cases.len(), r.1, k.1);
-        }
     }
 }

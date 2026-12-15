@@ -56,7 +56,7 @@ def main():
         raise ValueError("pinned session vectors changed")
     source = implementation()
     suite, count = tests(data)
-    for name in ["types.lsrk", "clock.lsrk"]:
+    for name in ["types.lsrk", "clock.lsrk", "turns.lsrk"]:
         shutil.copyfile(Path(".." if name == "types.lsrk" else ".") / name, WORK / name)
     run(1, LASER, "build", "clock.lsrk", "--release", "--lean", "--emit-abi", "clock", "--static-lib", "clock/libclock.a")
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())

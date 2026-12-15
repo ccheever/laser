@@ -1,0 +1,3 @@
+file	line	was	became	reason
+owner.lsrk	11	33554432	33554433	A publication and its staged replacement are each at most 16777216 bytes. No push can use an extra byte.
+session.lsrk	12	mark!=0	true	With an empty old publication the loop only copies each byte to itself and the pop loop runs zero times.

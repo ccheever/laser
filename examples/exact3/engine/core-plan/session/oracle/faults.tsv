@@ -31,3 +31,31 @@ session/turns.lsrk	15	1	==	!=	refused	7	if group==0 or msg[1]==0: return 0
 session/turns.lsrk	16	1	>	>=	refused	5	if group>0xffffffff or msg[2]>1 or msg[3]>0xffffffff or msg[4]>0xffffffff: return 8
 session/turns.lsrk	21	1	==	!=	refused	4	if w==0 or h==0: return 5
 session/turns.lsrk	24	1	msg[5]==0	true	refused	5	if msg[5]==0: return 7
+session/journal.lsrk	13	1	<	<=	refused	0	for j in 0..<width:
+session/journal.lsrk	24	1	false	true	refused	13	if as_u32(ends[found-1])-prior==width and text.eq_at(prior,line): return false
+session/journal.lsrk	41	1	not	(removed)	refused	26	if not chosen.push(i): return 6
+session/journal.lsrk	75	1	not cp_session_gap(edit rows:, at: s.journal_end, width:)	false	refused	22	if not cp_session_gap(edit rows:, at: s.journal_end, width:): return 6
+session/queues.lsrk	20	1	<	<=	refused	0	for j in 0..<n:
+session/queues.lsrk	130	1	not	(removed)	refused	15	if not cp_session_selected(rows:, start: pos, key:, mode:, arity:):
+session/queues.lsrk	150	1	<	<=	refused	31	while pos<end:
+session/queues.lsrk	154	1	offset<as_u64(width)	true	SURVIVED	15	if offset<as_u64(width):
+session/frames.lsrk	12	1	stop<as_u64(first) or stop>as_u64(keys.len)	false	refused	26	if stop<as_u64(first) or stop>as_u64(keys.len): return 8
+session/frames.lsrk	25	1	size+as_u64(suffix)>0xffffffff	false	SURVIVED	35	if size+as_u64(suffix)>0xffffffff: return 6
+session/frames.lsrk	28	1	>	>=	SURVIVED	32	if end>old:
+session/frames.lsrk	67	1	msg[1]==0	false	refused	29	if msg[1]==0: return 15
+session/queues.lsrk	20	1	<	<=	refused	1	for j in 0..<n:
+session/queues.lsrk	130	1	not	(removed)	refused	26	if not cp_session_selected(rows:, start: pos, key:, mode:, arity:):
+session/queues.lsrk	150	1	<	<=	refused	28	while pos<end:
+session/queues.lsrk	154	1	offset<as_u64(width)	true	refused	28	if offset<as_u64(width):
+session/state.lsrk	19	1	false	true	refused	15	return CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, frame_end: 0, journal_end: 0, modal_end: 0)
+session/state.lsrk	34	1	<	<=	refused	21	if i<n: anchors[i]=updated
+session/state.lsrk	34	1	i<n	false	refused	18	if i<n: anchors[i]=updated
+session/state.lsrk	39	1	i==n	false	refused	19	if i==n: return 0
+session/owner.lsrk	2	1	false	true	refused	27	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, frame_end: 0, journal_end: 0, modal_end: 0)
+session/owner.lsrk	2	1	false	true	refused	31	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, frame_end: 0, journal_end: 0, modal_end: 0)
+session/owner.lsrk	2	1	false	true	refused	33	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, frame_end: 0, journal_end: 0, modal_end: 0)
+session/owner.lsrk	5	3	0	1	refused	28	drained: Arena[u64]=arena_new(0)
+session/dispatch.lsrk	8	1	or	and	refused	17	if msg[1]>1 or msg[2]>1 or msg[3]>0xffffffff: return 8
+session/dispatch.lsrk	26	1	>=	>	refused	27	if op>=3 and op<=5:
+session/dispatch.lsrk	74	1	op==11	true	refused	26	if op==11:
+session/dispatch.lsrk	75	1	s.mounted	false	refused	11	if s.mounted:

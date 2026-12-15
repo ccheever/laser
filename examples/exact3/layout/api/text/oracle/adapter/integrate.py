@@ -65,7 +65,7 @@ def install_shape(src):
     patch("default","reserve_paragraph(0,true)","impl Default for ShapeParagraph")
     for op,name in enumerate(["as_str","as_ref","deref"],11):
         patch(name,f"paragraph_view(self,{op})")
-    patch("ptr_eq","text_k::la_text_defaults(10,u64::from(!alloc::rc::Rc::ptr_eq(&self.0,&other.0)),0).unwrap()!=0")
+    patch("ptr_eq","text_k::la_text_defaults(10,alloc::rc::Rc::as_ptr(&self.0) as usize as u64,alloc::rc::Rc::as_ptr(&other.0) as usize as u64).unwrap()!=0")
     patch("push","append(self,ch)")
     patch("from","paragraph(text,false)")
     patch("from","paragraph(&text,true)","impl From<String>")
@@ -74,7 +74,7 @@ def install_shape(src):
         call(&[16,index(self.len()),a as _,(a>>32) as _,b as _,(b>>32) as _,u32::from(!self.ptr_eq(other))],&bytes)[0]!=0""")
     patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
         call(&[11,index(self.len()),0,0],&bytes)[0]!=0""","impl PartialEq<&str>")
-    patch("fmt",'''let mut dst=vec![0;self.len()*10+2];
+    patch("fmt",'''let cap=self.len()*10+2;index(cap);let mut dst=vec![0;cap];
         let n=text_k::la_text_call(&[12],self.as_bytes(),&mut [],&mut dst).unwrap();
         assert_ne!(n,0);f.write_str(core::str::from_utf8(&dst[..n as usize]).unwrap())''')
     patch("cmp","compare(self,other,9)")

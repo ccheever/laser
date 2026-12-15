@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+a11y_merge.lsrk	6	1	!=	==	refused	23	if tree[i*12]==0 and cl_tx_attr(data:, tree:, attrs:, node: i, name: b"a11y-merge", last: false)!=CL_NONE: return true
+a11y_merge.lsrk	90	1	and	or	SURVIVED	59	if cl_tx_match(data:, id: name, name: b"display") and cl_tx_string(data:, attrs:, at: j, text: b"none"): hidden=true

@@ -1,21 +1,22 @@
-file	line	was	became	why_equivalent
-clock.lsrk	50	>	>=	Zero frames leaves shift equal to old, so the second comparison still fails.
-clock.lsrk	141	>	>=	Each size is a multiple of eight or the u64 maximum. No size is 2147483647.
-lib.lsrk	19	n<=4294967295	false	For n fitting u32 the high word is zero and the sticky adjustment is inactive. Both paths convert the exact integer via f64 to f32.
-lib.lsrk	19	<=	<	For n fitting u32 the high word is zero and the sticky adjustment is inactive. Both paths convert the exact integer via f64 to f32.
-lib.lsrk	23	>=	>	Only high word 0x100000 differs. Integers there fit f64 exactly. Rounding boundaries for f32 are multiples of 2^28. The sticky change preserves exact boundaries and keeps other values strictly inside the same interval.
-lib.lsrk	27	>	>=	Only signed zeros enter the extra path. Saturating conversion gives integer zero for either sign.
-lib.lsrk	28	>=	>	For x at or above 2^64 the fallback saturates x minus 2^63 to i64 max, then sets the high bit, giving u64 max.
-lib.lsrk	28	x>=18446744073709551616.0	false	For x at or above 2^64 the fallback saturates x minus 2^63 to i64 max, then sets the high bit, giving u64 max.
-lib.lsrk	33	>	>=	Only equal unsigned operands switch branches. The maximum stays the same.
-lib.lsrk	37	<	<=	Only equal unsigned operands switch branches. The minimum stays the same.
-lib.lsrk	45	>	>=	At a equal to u64 max minus b the exact sum already equals the saturation result.
-modal.lsrk	60	freq<floor	false	Every live frequency is at least 220 Hz before dividing by at most 8. The Nyquist cap is at least 3600 Hz. The 20 Hz exclusion cannot apply.
-oracle/replay.lsrk	6	192	193	The bank holds eight full 24-word rows either way. Only the declared prefix is passed on.
-oracle/replay.lsrk	8	1024	1025	A command occupies 32 words. Both sizes admit exactly 32 commands and the caller takes only the decoded prefix.
-oracle/replay.lsrk	11	8	9	The scratch error array is local. All required fields fit in eight words and only the returned status is observed.
-oracle/replay.lsrk	16	5760	5761	Reports use whole 20-word rows. Both sizes admit 288 rows and the scratch report is discarded.
-oracle/replay.lsrk	28	buf[i]!=batch[i]	false	After successful decode and equal encoded length, all fields are canonical. Invalid booleans, nonfinite floats, invalid curves, extended zero phases and trailing bytes have already failed. Re-encoding preserves each accepted bit.
-oracle/replay.lsrk	29	5	4	Mixer creation cannot fail here. Decode enforces at most three whole buses and eight whole sounds, the header validates positive rate, plain is false and the mixer has room for all three buses.
-oracle/replay.lsrk	29	0	1	Seed one affects world-change collection only. This replay consumes already encoded commands and never runs a world query.
-reverse.lsrk	49	<	<=	At equality both returns are count, which equals n minus back.
+file	line	was	became	why_equivalent	origin
+clock.lsrk	50	>	>=	Zero frames leaves shift equal to old, so the second comparison still fails.	kmutate
+clock.lsrk	151	>	>=	Each size is a multiple of eight or the u64 maximum. No size is 2147483647.	kmutate
+lib.lsrk	19	n<=4294967295	false	For n fitting u32 the high word is zero and the sticky adjustment is inactive. Both paths convert the exact integer via f64 to f32.	kmutate
+lib.lsrk	19	<=	<	For n fitting u32 the high word is zero and the sticky adjustment is inactive. Both paths convert the exact integer via f64 to f32.	kmutate
+lib.lsrk	23	>=	>	Only high word 0x100000 differs. Integers there fit f64 exactly. Rounding boundaries for f32 are multiples of 2^28. The sticky change preserves exact boundaries and keeps other values strictly inside the same interval.	kmutate
+lib.lsrk	27	>	>=	Only signed zeros enter the extra path. Saturating conversion gives integer zero for either sign.	kmutate
+lib.lsrk	28	>=	>	For x at or above 2^64 the fallback saturates x minus 2^63 to i64 max, then sets the high bit, giving u64 max.	kmutate
+lib.lsrk	28	x>=18446744073709551616.0	false	For x at or above 2^64 the fallback saturates x minus 2^63 to i64 max, then sets the high bit, giving u64 max.	kmutate
+lib.lsrk	33	>	>=	Only equal unsigned operands switch branches. The maximum stays the same.	kmutate
+lib.lsrk	37	<	<=	Only equal unsigned operands switch branches. The minimum stays the same.	kmutate
+lib.lsrk	45	>	>=	At a equal to u64 max minus b the exact sum already equals the saturation result.	kmutate
+modal.lsrk	60	<	<=	Every live frequency is at least 220 Hz before dividing by at most 8. The Nyquist cap is at least 3600 Hz. The 20 Hz exclusion cannot apply.	kmutate
+oracle/replay.lsrk	6	192	193	The bank holds eight full 24-word rows either way. Only the declared prefix is passed on.	kmutate
+oracle/replay.lsrk	8	1024	1025	A command occupies 32 words. Both sizes admit exactly 32 commands and the caller takes only the decoded prefix.	kmutate
+oracle/replay.lsrk	11	8	9	The scratch error array is local. All required fields fit in eight words and only the returned status is observed.	kmutate
+oracle/replay.lsrk	16	5760	5761	Reports use whole 20-word rows. Both sizes admit 288 rows and the scratch report is discarded.	kmutate
+oracle/replay.lsrk	28	buf[i]!=batch[i]	false	After successful decode and equal encoded length, all fields are canonical. Invalid booleans, nonfinite floats, invalid curves, extended zero phases and trailing bytes have already failed. Re-encoding preserves each accepted bit.	kmutate
+oracle/replay.lsrk	29	5	4	Mixer creation cannot fail here. Decode enforces at most three whole buses and eight whole sounds, the header validates positive rate, plain is false and the mixer has room for all three buses.	kmutate
+oracle/replay.lsrk	29	0	1	Seed one affects world-change collection only. This replay consumes already encoded commands and never runs a world query.	kmutate
+reverse.lsrk	49	<	<=	At equality both returns are count, which equals n minus back.	kmutate
+facts.lsrk	3	<=	<	Only the exact f32 floor 0x358637bd switches paths. Both the fixed branch and the log formula return -120.0 there. See test_ga_rms_tie.	audit L

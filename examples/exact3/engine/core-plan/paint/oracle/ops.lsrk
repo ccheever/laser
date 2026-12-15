@@ -53,3 +53,27 @@ pub fn test_cp_paint_projection() -> bool:
 	op[1]=11
 	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=1: return false
 	return cp_paint_pivot(extent: 0x43480000, bits: 0x42480000, relative: true)==0
+
+@export_abi
+pub fn test_cp_paint_role_slots() -> bool:
+	var op: FixedArray[u32,6]=fixed_new()
+	var change: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4:
+		if cp_paint_op(code: 7, a: 42, b: 0, sub: 31|(i<<8), edit op: op.as_mut_slice())!=0: return false
+		if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=0: return false
+		if change[0]!=40+i or change[2]!=42: return false
+	op[0]=45
+	op[1]=2
+	op[2]=42
+	op[3]=37
+	op[5]=32
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=0: return false
+	if change[0]!=45 or change[1]!=1 or change[2]!=42 or change[3]!=37: return false
+	op[0]=0
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=1: return false
+	op[0]=45
+	op[1]=0
+	if cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())!=1: return false
+	op[1]=2
+	op[5]=0
+	return cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())==1

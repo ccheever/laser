@@ -1,6 +1,10 @@
-vendor/base/checksum vendor/base/text vendor/base/radix vendor/base/ascii
+vendor/base/checksum vendor/base/text vendor/base/radix vendor/base/ascii vendor/base/pull
 vendor/schema/wire crc identity png
 schema
 types entities tags
 html
 writer apple_writer ffi
+tracker reducer
+spill native
+publication
+declaration

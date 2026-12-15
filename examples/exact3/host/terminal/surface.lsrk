@@ -1,0 +1,100 @@
+// One locked slot. Node id + 1, cols, rows, mount generation, submitted,
+// presented, last flush, retained frame token and store generation.
+// op 0 sync, 1 rebind, 2 unmount, 3 present, 4 clear, 5 flush.
+// Returns 1 for changed/ack, 2 for stale, 3 for replaced, 0 for no event.
+@export_abi
+pub fn term_surface_transition(edit slot: Slice[u64],op,node: u32,a,b,token: u64,guarded: bool) -> u32:
+	if slot.len<9 or op>5: return 0xffffffff
+	if op==5:
+		slot[6]=a
+		if slot[5]==slot[4]: return 0
+		slot[5]=slot[4]
+		return 1
+	if op==4:
+		slot[5]=slot[4]
+		if slot[7]==0: return 0
+		slot[7]=0
+		slot[8]=slot[8]+%1
+		return 1
+	if op==3:
+		if guarded and a!=slot[3]: return 2
+		var result: u32=1
+		if slot[4]>slot[5]: result=3
+		slot[4]=slot[4]+%1
+		slot[7]=token
+		slot[8]=slot[8]+%1
+		return result
+	let visible=slot[1]>0 and slot[2]>0
+	if op==2:
+		if slot[0]==0 and not visible: return 0
+		slot[0]=0
+		slot[1]=0
+		slot[2]=0
+		slot[3]=slot[3]+%1
+		slot[5]=slot[4]
+		slot[7]=0
+		return 1
+	let next=as_u64(node)+1
+	let moved=op==0 and next!=slot[0]
+	let bump=a>0 and b>0 and (not visible or moved)
+	if bump:
+		if moved and slot[0]!=0:
+			slot[5]=slot[4]
+			slot[7]=0
+		slot[3]=slot[3]+%1
+	slot[0]=next
+	if not bump and slot[1]==a and slot[2]==b: return 0
+	slot[1]=a
+	slot[2]=b
+	return 1
+
+// A MAX / h guard followed by multiplication becomes an unavailable
+// wide multiply in the wasm linker. Cross terms fit after the first guard.
+fn term_fits(a,b: u64) -> bool:
+	let ah=a>>32
+	let bh=b>>32
+	if ah!=0 and bh!=0: return false
+	let al=a&0xffffffff
+	let bl=b&0xffffffff
+	let cross=(ah*%bl)+%(al*%bh)
+	if cross>0xffffffff: return false
+	let low=al*%bl
+	return ((cross<<32)+%low)>=low
+
+// Frame wire size errors are ordered as in PixelFrame::new and CellFrame::new.
+// 1 overflow, 2 empty pixels, 3 truncated. No write on overflow.
+@export_abi
+pub fn term_surface_frame(w,h: u64,stride: u32,available: u64,edit needed: Slice[u64]) -> u32:
+	if needed.len==0 or (stride!=12 and stride!=3 and stride!=4): return 4
+	if not term_fits(a: w,b: h): return 1
+	let area=w*%h
+	if not term_fits(a: area,b: as_u64(stride)): return 1
+	let count=area*%as_u64(stride)
+	if stride!=12 and area==0: return 2
+	needed[0]=count
+	if count>available: return 3
+	return 0
+
+@export_abi
+pub fn term_surface_pixel_format_parse(s: Slice[u8]) -> u32:
+	if term_equal(a: s,b: b"rgb24") or term_equal(a: s,b: b"rgb"): return 1
+	if term_equal(a: s,b: b"rgba") or term_equal(a: s,b: b"rgba32"): return 2
+	return 0
+
+@export_abi
+pub fn term_surface_scale_fit_parse(s: Slice[u8]) -> u32:
+	if term_equal(a: s,b: b"contain"): return 1
+	if term_equal(a: s,b: b"cover"): return 2
+	if term_equal(a: s,b: b"stretch"): return 3
+	return 0
+
+@export_abi
+pub fn term_surface_raster_mode_parse(s: Slice[u8]) -> u32:
+	if term_equal(a: s,b: b"sextant") or term_equal(a: s,b: b"sextants"): return 1
+	if term_equal(a: s,b: b"halfblock") or term_equal(a: s,b: b"half-block") or term_equal(a: s,b: b"blocks"): return 2
+	if term_equal(a: s,b: b"quadrant") or term_equal(a: s,b: b"quadrants"): return 3
+	if term_equal(a: s,b: b"braille"): return 4
+	if term_equal(a: s,b: b"ascii"): return 5
+	if term_equal(a: s,b: b"shape") or term_equal(a: s,b: b"shapes") or term_equal(a: s,b: b"ansi"): return 6
+	if term_equal(a: s,b: b"mosaic") or term_equal(a: s,b: b"art") or term_equal(a: s,b: b"artistic"): return 7
+	return 0

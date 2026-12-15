@@ -51,9 +51,12 @@ pub fn symbolicate(record:&FaultRecord,archive:&SymbolArchive)->Result<Symbolica
         2=>return Err(SymbolicationError::BinaryDigestMismatch{expected:archive.binary_digest.clone(),got:id.binary_digest.clone()}),
         _=>unreachable!(),
     }
-    let s=packet::SiteInput::from(record,archive);
-    let mut ordinals=vec![0;s.ids.len()];
-    let n=k::del_sites(s.kind,s.module,s.ids.len() as u32,&s.ids,&s.keys,&mut ordinals).unwrap() as usize;
+    let mut s=packet::SiteInput::from(record,archive);
+    let mut count=[0];
+    let request=k::del_fault_request(s.kind,s.ids.len() as u32,&mut count).unwrap();
+    s.load(request,record,archive);
+    let mut ordinals=vec![0;count[0] as usize];
+    let n=k::del_sites(s.kind,s.module,count[0],&s.ids,&s.keys,&mut ordinals).unwrap() as usize;
     let mut dst=vec![0;128+s.code.len()];
     if n!=s.ids.len(){
         let len=k::del_unknown(s.kind,s.module,s.ids[n],&mut dst).unwrap();

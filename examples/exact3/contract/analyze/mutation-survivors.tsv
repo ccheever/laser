@@ -1,4 +1,19 @@
 file	line	change	reason
-clock.lsrk	53	return true to return false	Both ca_settle calls bind the result to unused locals (functions and derives). The loop and workspace updates finish before this return.
-facts.lsrk	46	return true to return false	All three ca_argument_values callers discard the result (call or handler). The joined argument values have already been written to the workspace.
-limits.lsrk	26	0..<6 to 0..<7	The extra iteration checks props without injects. Passing iteration zero already established enough props including injects. Counts are immutable and the extra iteration emits nothing.
+advice.lsrk	197	if true: p=ca_payload(x:, i:, declaration: false, edit d:, pos: p)	Every ca_payload event with a nonempty description also has nonzero ca_handler_min at zero supplied arguments. On the additional calls ca_payload returns pos without writing.
+candidate.lsrk	9	if false:	A call argument subtree contains expressions and binding markers only. The prepass reacts only to statement tags. Expr::Match is EXPR and Expr::Let is LOCAL. Descending these arguments cannot set prior or report a statement.
+chords.lsrk	174	while j<=key:	The extra iteration starts at key. The inner loop requires end below key and output requires end above j, so it writes zero ranges and exits.
+chords.lsrk	176	while end<=key and x[end]!=43:	When j is below key, a separating plus precedes key. The inner cursor stops on that plus before reaching key. With no modifiers the outer loop never starts.
+clock.lsrk	53	return false	Both ca_settle callers ignore its boolean. The workspace fixed point is already complete.
+events.lsrk	10	if true:	ca_is immediately checks the same candidate length against ca_len. The suffix passed to it is exactly b-a bytes.
+events.lsrk	51	else if control!=3:	The iframe case runs first. For both other controls the pinned cs_typed_event maps selectionchange to beforeinput and copies every other name verbatim.
+events.lsrk	55	if n<=64:	A 64-byte name fits dst but equals neither framenavigate nor beforeinput. Both paths fall through to the same lookup.
+facts.lsrk	46	return false	Every ca_argument_values caller discards its boolean after the parameter joins have already occurred.
+footprint.lsrk	39	if false: w[12]=w[12]|1	The second loop in ca_effect sets the same bit for every focus command in the component. A command reached by ca_action is inside one of these action subtrees, including expanded calls and local then targets. The bit is only accumulated.
+format.lsrk	93	if true: p=ca_byte(edit d:, p:, v: x[j])	Scientific output for tiny numbers starts after the decimal point. For large magnitudes the branch requires at least 17 integer digits, beyond 2^53, so a finite f64 has no fractional digits and Display has no decimal point to skip.
+format.lsrk	95	if start>=point:	start names a nonzero digit and point names a dot or the end. A zero literal cannot enter the scientific branch. Equality is impossible for decimal strings emitted by the caller.
+limits.lsrk	26	for j in 0..<7:	Iteration six repeats the immutable prop count without injects. Iteration zero has already required at least that count plus the injects or exited.
+rereads.lsrk	175	if false: return CA_FULL	Each active frame visits a distinct expression row. Syntax children are unique and expansion refuses an already active derive before entering its body. Each row consumes at least 25 document bytes and a frame uses four words. The x.len word budget cannot bind.
+sets.lsrk	89	if true: pending=w[a+19]	With a zero pending head the extra load reads w[19] into a dead local before the loop exits on a==0. The workspace always contains the 26-word document minimum.
+tree.lsrk	45	if false: return false	A row ending before its own text cannot pop from the parent stack. A child ending after its parent can only pop after the parent end has passed. The cursor advances strictly and the final parent==0 check therefore rejects either tree.
+values.lsrk	52	if a<7 or b<=7: return false	Literal handles are booleans 5 and 6 or row offsets starting at 26, optionally with a sign bit. No literal can have handle 7.
+values.lsrk	60	if ca_len(x:, i: j)>=ca_len(x:, i:):	On equal-length numbers with unequal sign flags, swapping the two equal-length references still fails the immediately following requirement of a one-byte length difference.

@@ -1,0 +1,32 @@
+const AT_EDITOR_PREFIX: Slice[u8]=b"@MainActor @inline(__always) func textAreaViewType(_ view: SessionView) -> UIView.Type? { "
+const AT_EDITOR_SUFFIX: Slice[u8]=b".self }\n"
+const AT_SELECT_PREFIX: Slice[u8]=b"@MainActor @inline(__always) func selectViewType(_ view: SessionView) -> UIView.Type? { SceneSelect.self }\n                 @MainActor @inline(__always) func makeSelectViewHook(_ view: SessionView, _ type: UIView.Type) -> UIView? { guard type == SceneSelect.self else { return nil }; let s = SceneSelect(type: .system); s.host = view; return s }\n                 @MainActor @inline(__always) func selectFaceHook(_ view: SessionView, _ id: UInt32) { view.syncSelectFace(id) }\n                 @MainActor @inline(__always) func resetRecycledSelectHook(_ view: SessionView, _ child: UIView) { view.resetRecycledSelect(child) }\n                 extension SessionView { func deliverSelectValue(_ id: UInt32, _ value: String) { guard let session, let snapshot, let n = snapshot.node(id), !snapshot.inert(n.node), n.flags & SceneFlag.disabled == 0 else { return }; let target = ExactSceneTarget(revision: snapshot.header.revision, node: n.node, generation: n.generation); "
+const AT_SELECT_SHOWN: Slice[u8]=b"guard let shown = snapshot.shown(target) else { return }; var t = shown.target; var queued = false; let ok = Array(value.utf8).withUnsafeBufferPointer { exact_session_text(session, &t, shown.authority.raw, $0.baseAddress, $0.count, &queued) }; if !ok { refuse(sessionError()) }; if queued { runPosted(shown: true) }"
+const AT_SELECT_DIRECT: Slice[u8]=b"var t = target; let ok = Array(value.utf8).withUnsafeBufferPointer { exact_session_text(session, &t, $0.baseAddress, $0.count) }; if !ok { refuse(sessionError()) }; runPosted()"
+const AT_SELECT_SUFFIX: Slice[u8]=b" } }\n"
+const AT_DATE_PICKER: Slice[u8]=b"@MainActor @inline(__always) func datePickerType(_ view: SessionView) -> UIView.Type? { SceneDatePicker.self }\n@MainActor @inline(__always) func datePickerFace(_ view: SessionView, _ id: UInt32) { view.syncDatePicker(id) }\n@MainActor @inline(__always) func isDatePicker(_ view: SessionView, _ child: UIView) -> Bool { child is SceneDatePicker }\n"
+
+@export_abi
+pub fn at_emit_textarea_type(growing_textarea: bool, start: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if growing_textarea:
+		return at_controls_write(a: AT_EDITOR_PREFIX, b: b"GrowingTextArea", c: AT_EDITOR_SUFFIX, d: b"", start:, edit dst:)
+	return at_controls_write(a: AT_EDITOR_PREFIX, b: b"SceneTextArea", c: AT_EDITOR_SUFFIX, d: b"", start:, edit dst:)
+
+fn at_controls_select(shown: bool, extra: Slice[u8], start: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if shown:
+		return at_controls_write(a: AT_SELECT_PREFIX, b: AT_SELECT_SHOWN, c: AT_SELECT_SUFFIX, d: extra, start:, edit dst:)
+	return at_controls_write(a: AT_SELECT_PREFIX, b: AT_SELECT_DIRECT, c: AT_SELECT_SUFFIX, d: extra, start:, edit dst:)
+
+@export_abi
+pub fn at_emit_control_hooks(select_control, captured_shown, canvas_field_events, date_picker: bool, start: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if select_control:
+		let shown=captured_shown or canvas_field_events
+		if date_picker:
+			return at_controls_select(shown:, extra: AT_DATE_PICKER, start:, edit dst:)
+		return at_controls_select(shown:, extra: b"", start:, edit dst:)
+	if date_picker:
+		return at_controls_write(a: AT_DATE_PICKER, b: b"", c: b"", d: b"", start:, edit dst:)
+	return at_controls_write(a: b"", b: b"", c: b"", d: b"", start:, edit dst:)

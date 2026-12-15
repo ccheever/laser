@@ -1,0 +1,22 @@
+// Plan strings and row ownership are borrowed for one lookup. A plan
+// replacement therefore cannot leave stale name indices in the session.
+fn cp_session_named(mounted: bool, text: Slice[u8], ends: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg[0]>as_u64(text.len): return 8
+	let width=as_u32(msg[0])
+	let query=text.take(width)
+	if base_validate(query)!=as_u64(width): return 8
+	var first=width
+	var found: u64=0xffffffff
+	for i in 0..<ends.len:
+		let row=ends[i]
+		let end=as_u32(row)
+		if end<first or end>text.len or (row>>32)>1: return 8
+		let size=end-first
+		if base_validate(text.tail(first).take(size))!=as_u64(size): return 8
+		if mounted and (row>>32)==0 and found==0xffffffff and size==width:
+			if text.eq_at(first,query): found=as_u64(i)
+		first=end
+	if first!=text.len: return 8
+	msg[0]=found
+	return 0
