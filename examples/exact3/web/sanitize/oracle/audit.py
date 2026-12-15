@@ -42,7 +42,7 @@ FAULTS = [
     ('compacted ring','for k in 0..<10:','for k in 0..<9:'),
     ('head length','total<=as_u64(4294967295)','total<as_u64(4294967295)'),
     ('part minimum','s.len<WEB_SANITIZE_PART','s.len<=WEB_SANITIZE_PART'),
-    ('cut scalar','valid>as_u64(s.len): return -2','valid>as_u64(s.len)+1: return -2'),
+    ('cut scalar','if last==1 or valid>as_u64(s.len)','if valid>as_u64(s.len)'),
 ]
 
 
