@@ -103,3 +103,8 @@ fn completed(parts: &mut Vec<TemplatePart>, tokens: &Tokens) -> bool {
         .collect();
     true
 }
+
+fn call_name(call: &str) -> &str {
+    let range = cl_ffi::cl_var_tokens_call_name(call.as_bytes()).unwrap();
+    &call[range as u32 as usize..(range >> 32) as usize]
+}

@@ -1,0 +1,113 @@
+warning: unused import: `HashSet`
+  --> web/src/routing_linked.rs:11:34
+   |
+11 | use std::collections::{BTreeSet, HashSet};
+   |                                  ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `active`
+ --> web/src/route_requests.rs:2:13
+  |
+2 | use crate::{active, mutation, plan::Plan, regions, resource::quote, resource::sources};
+  |             ^^^^^^
+
+warning: variable does not need to be mutable
+   --> web/src/routing_linked.rs:556:9
+    |
+556 |     let mut source = scroll_session(
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `is_scheme_relative` is never used
+   --> web/src/routing_linked.rs:138:4
+    |
+138 | fn is_scheme_relative(trimmed: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `RETIRE_LAUNCH` is never used
+ --> web/src/route_requests.rs:8:7
+  |
+8 | const RETIRE_LAUNCH: &str = "launch.retire();launch=null;";
+  |       ^^^^^^^^^^^^^
+
+warning: constant `TRACE_REQUEST` is never used
+  --> web/src/route_requests.rs:74:7
+   |
+74 | const TRACE_REQUEST: &str = "const {request}=entry,forced=entry.forced||false;work.push({ticket,forced,method:request.method,url:req...
+   |       ^^^^^^^^^^^^^
+
+warning: constant `LAUNCH_TAKE` is never used
+  --> web/src/route_requests.rs:76:7
+   |
+76 | const LAUNCH_TAKE: &str = "const {request,forced=false}=entry,held=launch?.take(entry.resource,request,forced,routeTop()[2]);if(held...
+   |       ^^^^^^^^^^^
+
+warning: constant `LAUNCH_TAKE_KEYED` is never used
+  --> web/src/route_requests.rs:77:7
+   |
+77 | const LAUNCH_TAKE_KEYED: &str = "const {request,forced=false}=entry,held=launch?.take(resources[entry.resource]?.family??entry.resou...
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `STARTUP_BOUNDARY` is never used
+  --> web/src/route_requests.rs:80:7
+   |
+80 | const STARTUP_BOUNDARY: &str = concat!(
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `STARTUP_ACCEPTS` is never used
+   --> web/src/route_requests.rs:103:7
+    |
+103 | const STARTUP_ACCEPTS: &str = concat!(
+    |       ^^^^^^^^^^^^^^^
+
+warning: constant `STARTUP_ACCEPTS_RELEASE` is never used
+   --> web/src/route_requests.rs:109:7
+    |
+109 | const STARTUP_ACCEPTS_RELEASE: &str = concat!(
+    |       ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `exact-static-web` (lib test) generated 11 warnings (run `cargo fix --lib -p exact-static-web --tests` to apply 3 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 1.23s
+     Running unittests src/lib.rs ($TMPDIR/linked-target/debug/build/exact-static-web/a13a3b63122dd84e/out/exact_static_web-a13a3b63122dd84e)
+
+running 1 test
+test route_tests::route_shell_builds_one_document_per_pattern ... FAILED
+
+failures:
+
+---- route_tests::route_shell_builds_one_document_per_pattern stdout ----
+URL shell bytes: [{"brotli":2385,"file":"404.html","raw":6848},{"brotli":2367,"file":"index.html","raw":6729},{"brotli":74,"file":"routes.json","raw":93},{"brotli":2378,"file":"routes/1.html","raw":6748}]
+
+thread 'route_tests::route_shell_builds_one_document_per_pattern' (1015465456) panicked at web/src/route_tests.rs:139:5:
+bun test v1.4.2 (744846f84)
+
+web/tests/routes/browser.test.mjs:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/linked/web/tests/routes/declared-split-bytes.mjs'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [1.56s]
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    route_tests::route_shell_builds_one_document_per_pattern
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 571 filtered out; finished in 1.95s
+
+error: test failed, to rerun pass `-p exact-static-web --lib`
+error: 1 target failed:
+    `-p exact-static-web --lib`

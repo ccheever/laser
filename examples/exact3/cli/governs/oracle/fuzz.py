@@ -51,11 +51,15 @@ def private(rust, out):
 
 def build(s, rust, libs, run):
     out = s / "fuzz"
-    shutil.rmtree(out, ignore_errors=True)
+    if out.is_dir():
+        shutil.rmtree(out)
+    elif out.exists():
+        out.unlink()
     out.mkdir()
     shutil.copy(Path(__file__).with_name("fuzz.rs"), out / "main.rs")
+    shutil.copy(Path(__file__).parent / "adapter/kjson.rs", out / "kjson.rs")
     private(rust, out)
-    flags = ["--edition=2021", "-O", "-Cpanic=abort", "-Clto=thin", "-L", str(s)]
+    flags = ["--edition=2021", "-O", "-Cpanic=abort", "-L", str(s)]
     for path in sorted(set(Path(x).parent for x in libs.values())):
         flags.extend(["-L", str(path)])
     for name in ["serde", "serde_json", "toml", "exact_governs"]:

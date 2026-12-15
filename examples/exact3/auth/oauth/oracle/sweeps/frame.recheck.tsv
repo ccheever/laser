@@ -1,18 +1,4 @@
 file	line	offset	was	became	failures
-frame	63	5	login and a[0]!=1	false	1
-frame	64	5	a[1]!=b[1]	false	1
-frame	105	5	not oa_digest(s: binding,edit dst: hash.as_mut_slice())	false	1
-frame	191	5	m[48]==1	true	1
-frame	216	8	<	<=	1
-frame	216	26	<	<=	1
-frame	222	9	==	!=	2
-frame	222	18	==	!=	1
-frame	222	36	==	!=	1
-frame	223	10	==	!=	1
-frame	223	19	==	!=	1
-frame	223	29	==	!=	1
-frame	223	49	==	!=	1
-frame	223	7	(op==7 or op==8) and i==OA_HEADER and m[2]==0	false	1
-frame	224	9	==	!=	2
-frame	224	18	==	!=	1
-frame	224	34	true	false	1
+frame	109	5	kind==2	false	1
+frame	156	18	or	and	1
+frame	216	7	i<108 and (i-48)%12<7	false	1

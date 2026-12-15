@@ -1,0 +1,51 @@
+// Mode 0 projects declared routes, 1 projects required path and optional
+// shared query parameters, 2 selects non-fallback rows with their parents,
+// 3 produces the static domains for validation.
+@export_abi
+pub fn web_routespec_locations(d: Slice[u8], mode, limit: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>3: return -3
+	var rows: Arena[WebRoutespecRow]=arena_new(0)
+	let err=web_routespec_decode(d:, edit rows:)
+	if err!=0: return err
+	var w=web_routespec_writer()
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.tag!=1: continue
+		if mode==0:
+			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: r.y, z: r.z&19, a: d.tail(r.a).take(r.b-r.a), b: d.tail(r.b).take(r.c-r.b), c: b"")
+		if mode==1:
+			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: 0, z: 0, a: b"", b: b"", c: b"")
+			let _=web_routespec_paths(d:, rows:, route: r, declared: false, edit w:, edit dst:)
+			for j in 0..<rows.len:
+				let q=rows.at(j)
+				if q.tag==4:
+					let _=web_routespec_send(edit w:, edit dst:, tag: 3, x: r.x, y: 0, z: 0, a: d.tail(q.a).take(q.b-q.a), b: b"", c: b"")
+		if mode==2 and r.x<limit and (r.z&2)==0:
+			var parent=i
+			if r.y!=0:
+				parent=web_routespec_find(rows:, tag: 1, x: r.y-1)
+				if parent==rows.len: return -3
+			let p=rows.at(parent)
+			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: r.y, z: r.z&1, a: d.tail(r.a).take(r.b-r.a), b: d.tail(r.b).take(r.c-r.b), c: d.tail(p.a).take(p.b-p.a))
+		if mode==3 and (r.z&18)==16:
+			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: 0, z: 16, a: d.tail(r.a).take(r.b-r.a), b: b"", c: b"")
+		if (mode==0 or (mode==3 and (r.z&2)==0)) and (r.z&16)!=0:
+			for j in 0..<rows.len:
+				let page=rows.at(j)
+				if page.tag==9 and page.x==r.x:
+					let _=web_routespec_copy(edit w:, edit dst:, d:, r: page)
+	return web_routespec_done(w)
+
+// Slot 0 is the cached outcome. A fresh owner starts at zero. Only a
+// completed validation may install a table (1) or a refusal (2).
+@export_abi
+pub fn web_routespec_lookup(edit state: Slice[u32], bypass, completion: u32) -> i64:
+	if state.len<1: return -1
+	if bypass>1 or completion>2 or state[0]>2: return -3
+	if bypass==1: return as_i64(completion)
+	if completion!=0:
+		if state[0]!=0: return -3
+		state[0]=completion
+	return as_i64(state[0])
+

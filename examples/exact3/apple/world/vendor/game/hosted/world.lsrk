@@ -83,9 +83,16 @@ pub fn hw_unhex(text: Slice[u8], edit pin: Slice[u8]) -> u32:
 			end=next
 		i=next
 	if end-start!=64: return 1
+	// The shared codec permits a leading plus per byte. Hosted pins accept digits only.
+	for j in start..<end:
+		if text[j]==43: return 2
 	let rest=text.tail(start)
 	if base_unhex(s: rest.take(64), edit dst: pin)!=32: return 2
 	return 0
+
+// Use the shared byte loop for dynamic equality, including host origin words.
+fn gh_eq(a, b: Slice[u8]) -> bool:
+	return base_compare(a:, b:)==0
 
 @export_abi
 pub fn hw_pin(bundle, expected: Slice[u8]) -> bool:

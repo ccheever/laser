@@ -1,0 +1,39 @@
+// Narrow has the default empty present callback. The first publication
+// still advances Looks and carries every pending spawn break.
+@export_abi
+pub fn gc_drift_publish(expected: Slice[u8]) -> u32:
+	facets fuel
+	if expected.len<96: return 1
+	var storage: FixedArray[u32, 5106]=fixed_new()
+	let store=storage.as_mut_slice()
+	if not gc_world_new(edit store:): return 2
+	for i in 0..<150:
+		let e=gc_world_spawn(edit store:, bytes: b"")
+		if e.index!=i: return 3
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var free_slots: FixedArray[u32, 1]=fixed_new()
+	var log: FixedArray[u64, 8]=fixed_new()
+	var retired: FixedArray[u64, 1]=fixed_new()
+	var edits: FixedArray[u64, 10]=fixed_new()
+	var looks=gc_looks_default()
+	if not gc_looks_prepare(edit s: looks): return 4
+	if expected.read_u64_le(0)!=as_u64(looks.adding): return 5
+	if expected.read_u64_le(8)!=as_u64(looks.staged): return 6
+	if expected.read_u64_le(16)!=as_u64(looks.removing): return 7
+	// Nothing declared, no scopes or outside reads in this game.
+	for i in 3..<8:
+		if expected.read_u64_le(8*i)!=0: return 8
+	let breaks=GcSpan(first: 0, count: store[4])
+	if not gc_looks_publish(edit s: looks, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edits: edits.as_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), breaks:): return 9
+	if expected.read_u64_le(64)!=gc_looks_serial(looks): return 10
+	if expected.read_u64_le(72)!=gc_looks_reset_serial(looks): return 11
+	if expected.read_u64_le(80)!=as_u64(gc_looks_len(looks)): return 12
+	let batch=gc_looks_breaks(looks)
+	if expected.read_u64_le(88)!=as_u64(batch.count) or expected.len!=96+16*batch.count: return 13
+	for i in 0..<batch.count:
+		let e=gc_world_break(store:, i: batch.first+i)
+		if expected.read_u64_le(96+i*16)!=as_u64(e.index): return 14
+		if expected.read_u64_le(104+i*16)!=as_u64(e.generation): return 15
+	if not gc_world_release_breaks(edit store:) or store[4]!=0: return 16
+	return 0

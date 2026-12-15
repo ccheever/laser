@@ -8,6 +8,8 @@ from mutate import closure
 from replay import tests
 
 changes = [
+    ('end<start or end>ids.len', 'false'),
+    ('if found<0 and as_u64', 'if found<=0 and as_u64'),
     ('if a.command and not b.command:', 'if false:'),
     ('\treturn false\n\nfn web_census_under','\treturn true\n\nfn web_census_under'),
     ('literal arms",start: 0)>=0','literal arms",start: 0)>0'),
@@ -34,8 +36,18 @@ program='\n'.join(Path(f).read_text() for f in Path('order').read_text().split()
 tail=tests()
 observed=[]
 for good,bad in [('', '')]+changes:
-    if good: assert program.count(good)==1,good
-    src.write_text(closure(program.replace(good,bad))+'\n'+tail)
+    if good:
+        target = 'census.lsrk' if good == 'data.len-pos<9' else None
+        if target:
+            body = Path(target).read_text()
+            assert body.count(good)==1
+            changed = program.replace(body,body.replace(good,bad))
+        else:
+            assert program.count(good)==1,good
+            changed = program.replace(good,bad)
+    else:
+        changed = program
+    src.write_text(closure(changed)+'\n'+tail)
     subprocess.run([os.environ['LASER'],'build',src,'--dev','--lean','--target=wasm32','-o',wasm],
                    check=True,stdout=subprocess.DEVNULL)
     result=subprocess.run(['node','oracle/wasm.mjs',wasm,str(tail.count('pub fn test_web_'))],

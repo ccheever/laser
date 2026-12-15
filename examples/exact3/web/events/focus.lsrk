@@ -124,3 +124,33 @@ pub fn web_focus_row(enabled, has_id, repeated, named: u32, alias: Slice[u8], ed
 		let _=web_events_quote(s: alias, edit dst:, edit pos:)
 	let _=web_events_put(edit dst:, edit pos:, s: b",k]")
 	return pos
+
+// Value tags 1 and 2 carry a boolean and a list length respectively.
+// Other tags need the subject bytecode only in an Each region.
+@export_abi
+pub fn web_focus_arm(kind, arm, yes, no, tag, payload: u32, ops: Slice[u32], callee, bits: u64) -> u32:
+	if kind==0 and tag==1:
+		if payload!=0: return as_u32(arm==yes)
+		return as_u32(arm==no)
+	if kind!=2: return 2
+	if tag==2: return payload
+	if ops.len!=3: return 0xffffffff
+	return web_focus_range(number: as_u32(ops[0]==0), call_range: as_u32(ops[1]==33 and callee==57), terminal: as_u32(ops[2]==40), bits:)
+
+@export_abi
+pub fn web_focus_named(present: u32, name, id: Slice[u8]) -> bool:
+	return present!=0 and web_commands_reaches(value: name, name: id)
+
+@export_abi
+pub fn web_focus_error(command, id: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(command)!=as_u64(command.len): return -2
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"browser Command ")
+	let _=web_events_put(edit dst:, edit pos:, s: command)
+	let _=web_events_put(edit dst:, edit pos:, s: b" target ")
+	let _=web_events_debug(text: id, edit dst:, edit pos:)
+	let _=web_events_put(edit dst:, edit pos:, s: b" is ambiguous; use an id unique to the mount or call ")
+	let _=web_events_put(edit dst:, edit pos:, s: command)
+	let _=web_events_put(edit dst:, edit pos:, s: b" from its keyed row")
+	return pos

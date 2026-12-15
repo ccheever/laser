@@ -39,3 +39,11 @@ pub fn test_web_styles_token_cursors() -> bool:
 	if web_styles_decimal(s: b"1E-12cqw", at: 0)!=5: return false
 	if web_styles_decimal(s: b"1e+15cqw", at: 0)!=5: return false
 	return web_styles_decimal(s: b"1x2", at: 0)==1
+
+pub fn test_web_styles_url_escape_eof() -> bool:
+	facets fuel
+	let raw=b"\\61"
+	let token=web_styles_url(s: raw, at: 0)
+	if token.start!=raw.len or token.count!=3: return false
+	let end=b"width: close the CSS function, block or string before the end of the length"
+	return web_styles_scan_case(text: b"'x\ry'", expected: end, mask: 0, flags: 4)

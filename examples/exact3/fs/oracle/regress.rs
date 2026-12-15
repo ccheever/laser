@@ -8,6 +8,30 @@ pub fn cases() {
     publication();
     arguments();
     copies();
+    for (i, s) in [
+        "+2147483647\n",
+        "599999",
+        "600000",
+        "600001",
+        "2047",
+        "2048",
+        "4095",
+        "4096",
+        "0",
+        "4294967296",
+        "-1",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mode = s
+            .trim()
+            .parse::<u32>()
+            .map(|n| n & 0o7777)
+            .unwrap_or(u32::MAX);
+        let timeout = s.trim().parse::<u64>().unwrap_or(0).min(600_000);
+        println!("pub fn test_efs_numeric_{i}() -> bool:\n\tfacets no_gc, fuel\n\tlet data={}\n\treturn efs_mode(data)=={mode} and efs_timeout(data)=={timeout}",bytes(s.as_bytes()));
+    }
     for c in [0u8, 1, 7, 8, 9, 10, 11, 12, 13, 14, 31, 32, 34, 92, 127] {
         let v = [c];
         let n = serde_json::to_vec(std::str::from_utf8(&v).unwrap())
@@ -30,6 +54,10 @@ pub fn cases() {
         ("", "/a"),
         ("../a", "../a/b"),
         ("//a", "/a/."),
+        ("././", "\0/\0.a//\0"),
+        ("././", "./x"),
+        ("./", "x"),
+        ("..", "../x"),
     ]
     .into_iter()
     .enumerate()

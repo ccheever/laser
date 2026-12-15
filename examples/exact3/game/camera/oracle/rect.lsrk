@@ -1,10 +1,19 @@
 fn cam_rect_vectors(v: Slice[u8]) -> bool:
 	facets fuel
 	var a: FixedArray[u32, 6]=fixed_new()
-	for i in 0..<(v.len/52):
-		let base=i*52
+	var zero: FixedArray[u32, 200]=fixed_new()
+	var fields: FixedArray[u32, 7]=fixed_new()
+	var base: u32=0
+	while base<v.len:
 		for j in 0..<6: a[j]=v.read_u32_le(base+j*4)
-		if cam_rect(edit words: a.as_mut_slice())!=v.read_u32_le(base+48): return false
+		let status=cam_rect(edit words: a.as_mut_slice())
+		if status!=v.read_u32_le(base+48): return false
 		for j in 0..<6:
 			if a[j]!=v.read_u32_le(base+24+j*4): return false
+		base=base+52
+		if status!=0:
+			// The adapter raises a rectangle refusal with no rig state.
+			let _=cam_refusal(status: 100+status, kind: 0, op: 0, a: zero.as_slice().take(50), state: zero.as_slice(), edit fields: fields.as_mut_slice())
+			base=cam_text_matches(data: v, at: base, fields: fields.as_slice())
+			if base==GD_NONE: return false
 	return true
