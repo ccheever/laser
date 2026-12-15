@@ -125,3 +125,24 @@ artifacts were being rebuilt. A separate scratch replay with
 `cargo test --offline --locked -p exact-explore-engine --doc`
 passed the one compile-fail test in host.rs. That rerun does not
 change the census result.
+
+## Runtime evidence
+
+[Observed] The default integration ran 205 lower tests, including the
+four unchanged SVG cases. Cargo ignored three full-width operand tests.
+All 25 exact-core-eval tests and all 18 tests in the separate explorer
+findings target passed. A fresh marker after `cl_svg_in_svg` confirmed
+at least one successful K return in each run. Fourteen private probes
+on each side then produced 2,669 identical JSON lines, including the
+order in which the SVG conditions were requested. Re-reading the logs,
+the original test file, the joined programs, and all recorded checksums
+confirmed the evidence. A zsh wrapper assignment to the reserved name
+`status` failed after `check.sh` wrote the file. No such assignment is
+in the checked-in launcher.
+
+[Observed] The repository's combined `npm run check` timed out three
+times, most recently with `Gate exceeded its 60-second budget.` and
+`4 check(s) failed in 60.14s.`. The budget scan passed seven categories.
+The remaining commands passed separately with 22/22 regression tests,
+a successful issue format check and zero errors or unchecked references
+across 328 LLP documents and 2,177 references. The time limit is unchanged.
