@@ -25,3 +25,4 @@ UpgradeConfig	upgrade_config	TuiUpgradeConfigRow
 WsOutbound	ws_outbound	TuiWsOutboundRow
 SurfaceJsContext	surface_js_context	TuiSurfaceJsContextRow
 SurfaceListener	surface_listener	TuiSurfaceListenerRow
+VmRasterKernelOverride	vm_raster_kernel_override	TuiVmRasterKernelOverrideRow

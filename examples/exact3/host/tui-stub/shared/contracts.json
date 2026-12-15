@@ -547,6 +547,27 @@
       "boundary_refusals": 1,
       "approved": 6,
       "residual": 3
+    },
+    "vm_raster_kernel_override": {
+      "inputs": "e3e2233af044f246a687c31646600329d6e95c6afdbabf1ce9056532d109ef08",
+      "commands": [
+        "laser test vm_raster_kernel_override_test.lsrk --json",
+        "laser build vm_raster_kernel_override_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
+        "node wasm.js run.wasm",
+        "laser test invalid.lsrk (requires)",
+        "laser test invalid.lsrk (weakened requires)"
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "per_arm": 1,
+      "wasm": 1,
+      "mutations": 24,
+      "boundary_refusals": 1,
+      "approved": 3,
+      "residual": 3
     }
   }
 }
