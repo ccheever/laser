@@ -18,9 +18,10 @@ out = Path.cwd()/'format-inputs'
 out.mkdir()
 report = {}
 builder = sys.argv[1:]==['builder']
-assert builder or len(sys.argv)==1
+codec = sys.argv[1:]==['codec']
+assert builder or codec or len(sys.argv)==1
 groups = ('collection','served_extended','collection_add_id','collection_allocation','launch_set','query','list_maxima','format')
-for group in groups[-3:] if builder else groups:
+for group in groups[-3:] if builder or codec else groups:
     text = (root/f'plan/tests/{group}.rs').read_text()
     # The ignored binary-symbol inspection belongs to an unstripped Rust executable.
     if group=='list_maxima':

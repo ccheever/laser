@@ -3,6 +3,71 @@
 This is the params group of [contract-lower](../PLAN.md). The table fixes
 the interface before implementation. See coverage.csv for what runs.
 
+## What runs
+
+All five source rows are partial. The interface table below describes
+the intended public surface. Only the functions in sources.txt are
+implemented. A function accepting a borrowed text, ordered table or
+column projection does no AST traversal. Coverage follows the Rust
+file containing the replaced operation. See research.md for test limits.
+
+| File | K owns | Rust still owns |
+|---|---|---|
+| params.rs | Component identity choice and name construction, collision ordinals, diagnostic spelling, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and construction, metadata conversion, package and profile integration, cached Shown map, checked folds and range probes, converting ordinals into original spans |
+| params/rewrite.rs | Word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults | AST traversal, determining owners, style and argument scope, naming callback, editing syntax and final errors |
+| motion.rs | Row membership, text edits, ordered token sites, layout messages, fold choice and result filtering | Forma calls, helper and expression visitor, style and keyframe walks, Site allocation and publication |
+| scale.rs | Nine base names and measurements, CSS alternatives, px rendering, distinct expansion and first tuple placement | Declaration storage, expression evaluation, shadow codecs and refusal, conversion to column pairs |
+| var_tokens.rs | Declaration zip and hiding, call and owner scanners, whole variable, text rewrite and fallback order, template completion and warning | Lazy file state, token acquisition, AST and carried row handling, role and kind candidates, row removal, refusal rendering and publication |
+
+The synchronous projection borrows checked input and disjoint scratch.
+K validates the table, reserves offsets and selects result prefixes.
+Rust supplies backing memory and maps ranges into the caller's objects.
+A pair is two little-endian u32 byte lengths followed by the key and
+value, both UTF-8. The source table, derived offsets and any resolver
+index form one generation. Never pair slots with a different table.
+The resolver uses linear probing with distinct full, short, owner and
+token keys. The first declaration of a token wins. See NOTES.md for
+sizing, domains and entry record details.
+
+The 13 group files contain 1,387 lines of production K. The six num
+sources contribute 854 unchanged lines. Scaffolding is separate.
+The Rust driver and benchmark total 1,031 lines, the Rust adapter 657
+and its installer 143. The other Python scripts total 320 lines.
+The K replay has 320 lines, the two shell scripts 24 and the Wasm
+runner 13. The 534 vector records are data. Generated checks, joined
+sources and ABI files live only below CARGO_TARGET_DIR.
+
+## Reproduction
+
+Source the lane environment in each shell. Elsewhere set LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE and
+RUSTUP_TOOLCHAIN. Supply EXACT3_PIN for an exported source tree and
+KPORT pointing at the deployment pin, or use Git checkouts.
+Use the pinned toolchain and a populated offline Cargo cache.
+
+* `./check.sh` builds the unchanged release oracle, compares regenerated
+  vectors byte for byte, verifies and builds K, runs all three test
+  engines, checks seeded faults, runs Wasm with Node and uses the
+  generated ABI in a scratch copy of the tree. The three unmodified
+  suites are contract-lower, exact-core-eval and the extra contract CLI.
+  A failed extra suite also returns nonzero. See evidence.json for
+  separate counts and failures and REPORT.md for the control run.
+* `python3 -B oracle/adapter/supplement.py` uses the preserved overlay
+  for a focused CLI comparison and the direct explore-engine dependent.
+  It retains both results under CARGO_TARGET_DIR/cl_params/supplement.json
+  and exits nonzero on failure. See research.md for the control command.
+* `./check.sh replay` runs the committed K tests and vectors.
+  `./check.sh harvest` replaces the vectors from the oracle.
+  `./check.sh bench` measures optimized token names in alternating order.
+* `./oracle/mutations.sh` samples four changes per group file with
+  seed 1245. Each trial builds against the lead's same foundation.
+  Reports under CARGO_TARGET_DIR/cl_params are separate from the
+  behavior-specific mutations in check.sh.
+* `python3 -B oracle/join.py` writes the production module from the
+  K checkout alone. Pass --body for the lead's aggregate.
+
+## Planned interfaces
+
 The caller lends one checked syntax and design generation and disjoint
 scratch slices. K owns cursor movement, name decisions, edits and failure.
 A successful return publishes only the indicated prefix to the job.
@@ -30,7 +95,7 @@ Shared records come from ../types.lsrk once, in the lead's build order.
 | `params::ParamToken` | `ClParamToken` | Job token rows and diagnostic map |
 | `params::ParamToken.{token, full, identity, param, package, root}` | `ClParamToken.{token, full, identity, param, package, root}` | Job token rows and diagnostic map |
 | `params::Resolver` | `ClResolver` | Resolver borrows parameter rows and owns lookup indices |
-| `params::Resolver::lines` | `cl_params_resolver_lines` | Resolver borrows parameter rows and owns lookup indices |
+| `params::Resolver::lines` | `cl_params_entries (first rows)` | Resolver borrows parameter rows and owns lookup indices |
 | `params::Resolver::names_a_param` | `cl_params_resolver_names_a_param` | Resolver borrows parameter rows and owns lookup indices |
 | `params::Resolver::new` | `cl_params_resolver_new` | Resolver borrows parameter rows and owns lookup indices |
 | `params::Resolver::resolve` | `cl_params_resolver_resolve` | Resolver borrows parameter rows and owns lookup indices |
@@ -41,7 +106,7 @@ Shared records come from ../types.lsrk once, in the lead's build order.
 | `params::collisions` | `cl_params_collisions` | Job token rows and diagnostic map |
 | `params::declared` | `cl_params_declared` | Job token rows and diagnostic map |
 | `params::design_tokens` | `cl_params_design_tokens` | Job token rows and diagnostic map |
-| `params::entry_errors` | `cl_params_entry_errors` | Job token rows and diagnostic map |
+| `params::entry_errors` | `cl_params_entries (codes 3 and 4)` | Job token rows and diagnostic map |
 | `params::escaped` | `cl_params_escaped` | Rewrite pass, style owners and use marks |
 | `params::folded` | `cl_params_folded` | Fold pass borrows checked values and owns indices |
 | `params::folded_in` | `cl_params_folded_in` | Fold pass borrows checked values and owns indices |
@@ -56,7 +121,7 @@ Shared records come from ../types.lsrk once, in the lead's build order.
 | `params::shown` | `cl_params_shown` | Job token rows and diagnostic map |
 | `params::token_name` | `cl_params_token_name` | Job token rows and diagnostic map |
 | `params::tokens` | `cl_params_tokens` | Job token rows and diagnostic map |
-| `params::unknown` | `cl_params_unknown` | Job token rows and diagnostic map |
+| `params::unknown` | `cl_params_entries (code 1)` | Job token rows and diagnostic map |
 | `params::unused` | `cl_params_unused` | Rewrite pass, style owners and use marks |
 | `params::written_ranges` | `cl_params_written_ranges` | Job token rows and diagnostic map |
 | `var_tokens::Rewritten` | `ClRewritten` | Job declaration cache, refusals and fallback spans |

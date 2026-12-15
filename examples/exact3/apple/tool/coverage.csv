@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/control_hooks.rs,49,src,untouched,0,,Pending controls replay
+apple/tool/src/build/gesture_hooks.rs,81,src,untouched,0,,Pending controls replay
+apple/tool/src/build/pan_tests.rs,57,test,untouched,0,,Pending controls replay
+apple/tool/tests/date_picker.rs,80,test,untouched,0,,Pending controls replay
+apple/tool/tests/gestures.rs,114,test,untouched,0,,Pending controls replay
+apple/tool/tests/s2_textarea.rs,759,test,untouched,0,,Pending controls replay

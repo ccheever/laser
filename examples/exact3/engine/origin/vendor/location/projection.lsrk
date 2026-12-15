@@ -1,0 +1,89 @@
+// Each column or modal links to the previous pane. A pane stores the node
+// bearing its address and a last-in-first-out list of destinations.
+fn loc_pane(edit a: Slice[u32], projection: u32, modal: u32, address: u32) -> u32:
+  facets no_gc, fuel
+  let pane=loc_alloc(edit a: a, n: 4)
+  let _=loc_set(edit a: a, p: pane, i: 0, v: loc_get(a: a, p: projection, i: modal))
+  let _=loc_set(edit a: a, p: pane, i: 1, v: address)
+  let _=loc_set(edit a: a, p: projection, i: modal, v: pane)
+  let _=loc_set(edit a: a, p: projection, i: 2+modal, v: loc_get(a: a, p: projection, i: 2+modal)+1)
+  return pane
+
+fn loc_project(edit a: Slice[u32], nodes: u32, phone: bool) -> u32:
+  facets no_gc, fuel
+  if nodes==0: return 0
+  let projection=loc_alloc(edit a: a, n: 4)
+  let bound15=loc_len(a: a, s: nodes)
+  for i in 0..<bound15:
+    let v=loc_byte(a: a, s: nodes, i: i)
+    var modal=loc_modal(a: a, v: loc_owner(a: a, v: v))
+    var pane: u32=0
+    var e=loc_head(a: a, xs: loc_chain_of(a: a, v: v))
+    while e!=0 and not loc_failed(a):
+      let d=loc_key(a: a, e: e)
+      let presentation=loc_presentation(a: a, row: loc_route_of(a: a, v: d))
+      if presentation==1 or (presentation==2 and phone):
+        modal=1
+        pane=0
+      if modal==0 and phone: pane=loc_get(a: a, p: projection, i: 0)
+      if pane==0 or (modal==0 and not phone and i==0):
+        pane=loc_pane(edit a: a, projection: projection, modal: modal, address: v)
+      let top=loc_alloc(edit a: a, n: 2)
+      let _=loc_set(edit a: a, p: top, i: 0, v: loc_get(a: a, p: pane, i: 2))
+      let _=loc_set(edit a: a, p: top, i: 1, v: d)
+      let _=loc_set(edit a: a, p: pane, i: 2, v: top)
+      let _=loc_set(edit a: a, p: pane, i: 3, v: loc_get(a: a, p: pane, i: 3)+1)
+      e=loc_next(a: a, e: e)
+    let _=loc_set(edit a: a, p: v, i: 11, v: modal)
+  return projection
+
+fn loc_last_pane(a: Slice[u32], projection: u32) -> u32:
+  facets no_gc, fuel
+  if loc_get(a: a, p: projection, i: 1)!=0: return loc_get(a: a, p: projection, i: 1)
+  return loc_get(a: a, p: projection, i: 0)
+
+fn loc_active(a: Slice[u32], projection: u32) -> u32:
+  facets no_gc, fuel
+  return loc_key(a: a, e: loc_get(a: a, p: loc_last_pane(a: a, projection: projection), i: 2))
+
+fn loc_pop(edit a: Slice[u32], projection: u32) -> u32:
+  facets no_gc, fuel
+  var modal: u32=0
+  if loc_get(a: a, p: projection, i: 1)!=0: modal=1
+  let pane=loc_get(a: a, p: projection, i: modal)
+  if pane==0: return 0
+  let top=loc_get(a: a, p: pane, i: 2)
+  let _=loc_set(edit a: a, p: pane, i: 2, v: loc_next(a: a, e: top))
+  let _=loc_set(edit a: a, p: pane, i: 3, v: loc_get(a: a, p: pane, i: 3)-1)
+  if loc_next(a: a, e: top)==0:
+    let _=loc_set(edit a: a, p: projection, i: modal, v: loc_next(a: a, e: pane))
+    let _=loc_set(edit a: a, p: projection, i: 2+modal, v: loc_get(a: a, p: projection, i: 2+modal)-1)
+  return loc_key(a: a, e: top)
+
+fn loc_cold_back(edit a: Slice[u32], nodes: u32, phone: bool) -> u32:
+  facets no_gc, fuel
+  let projection=loc_project(edit a: a, nodes: nodes, phone: phone)
+  let _=loc_pop(edit a: a, projection: projection)
+  return projection
+
+// A lossless trace of pane boundaries, addresses and destinations in pop order.
+fn loc_trace(edit a: Slice[u32], projection: u32) -> u32:
+  facets no_gc, fuel
+  if projection==0 or loc_failed(a): return 0
+  let dst=loc_buf(edit a: a, n: 0)
+  let _=loc_emit_num(edit a: a, dst: dst, n: as_u64(loc_get(a: a, p: projection, i: 3)))
+  let _=loc_emit_num(edit a: a, dst: dst, n: as_u64(loc_get(a: a, p: projection, i: 2)))
+  while loc_active(a: a, projection: projection)!=0 and not loc_failed(a):
+    let pane=loc_last_pane(a: a, projection: projection)
+    var address=loc_key(a: a, e: pane)
+    let _=loc_emit_num(edit a: a, dst: dst, n: as_u64(loc_depth(a: a, v: address)))
+    while loc_owner(a: a, v: address)!=0:
+      let _=loc_emit_text(edit a: a, dst: dst, s: loc_edge(a: a, v: address))
+      address=loc_owner(a: a, v: address)
+    let n=loc_get(a: a, p: pane, i: 3)
+    let _=loc_emit_num(edit a: a, dst: dst, n: as_u64(n))
+    for j in 0..<n:
+      let d=loc_active(a: a, projection: projection)
+      if loc_pop(edit a: a, projection: projection)!=d: return 0
+      let _=loc_emit_dest(edit a: a, dst: dst, v: d)
+  return dst

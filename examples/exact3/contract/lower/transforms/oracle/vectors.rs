@@ -29,5 +29,27 @@ fn harvest_transforms() {
         }
         tag(&s);
     }
+    typed(&mut vectors);
+    attributes(&mut vectors);
+    schema_cases(&mut vectors);
+    view_cases(&mut vectors);
     fs::write(env::var("TRANSFORM_VECTORS").unwrap(), vectors).unwrap();
+}
+
+include!("typed.rs");
+include!("schema_cases.rs");
+
+fn attributes(v:&mut String) {
+    use crate::{cx::LowerCx,native::*};
+    use contract_syntax::{Attr,Expr};
+    let cx=LowerCx::default();
+    for tag in ["ghostty-terminal","exact-fixture","text","input"] {
+        for name in include!("attr_inputs.rs") {
+            if tag=="text" && name!="appearance" || tag=="input" && name!="value"{continue;}
+            let span=Default::default();
+            let a=Attr{name:name.into(),value:Expr::Ident("v".into(),span),span,written:true};
+            let msg=refused(&cx,tag,&a).map(|e|e.message).unwrap_or_default();
+            writeln!(v,"attr\t{}\t{}\t{}\t{}",hex(tag.as_bytes()),hex(name.as_bytes()),leftover(tag,&a),hex(msg.as_bytes())).unwrap();
+        }
+    }
 }

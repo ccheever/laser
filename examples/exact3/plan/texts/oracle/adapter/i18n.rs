@@ -1,5 +1,5 @@
 //! K localization interface.
-use crate::strings::{call, callbacks, number, text, wire::*};
+use crate::strings::{call, fill, number, text, wire::*};
 use std::collections::{BTreeMap, BTreeSet};
 
 // TYPES
@@ -104,7 +104,21 @@ impl CompiledMessage {
         let mut x = compiled(self);
         string(&mut x, locale);
         x.extend((limit as u64).to_le_bytes());
-        callbacks(16, x, value)
+        loop {
+            let mut v = call(26, &x);
+            match v.remove(0) {
+                0 => return None,
+                1 => return fill(&text(v), value, limit),
+                2 => {
+                    let answer = value(&text(v));
+                    x.push(answer.is_some() as u8);
+                    if let Some(val) = answer {
+                        string(&mut x, val);
+                    }
+                }
+                _ => unreachable!(),
+            }
+        }
     }
 }
 /// Ordered catalog issues from K.

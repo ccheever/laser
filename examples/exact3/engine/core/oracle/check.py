@@ -3,7 +3,7 @@ import fcntl, shutil, csv, hashlib, json, os, platform, re, shlex, subprocess, s
 from pathlib import Path
 from collections import Counter
 
-from join import diagnosis, groups, join, production
+from join import diagnosis, groups, ledgers, join, production
 src=Path(__file__).resolve().parent.parent
 out=Path(tempfile.mkdtemp(prefix="core.",dir=os.environ["TMPDIR"]))
 print(out,flush=True)
@@ -265,13 +265,22 @@ def integration():
     assert any("CoreWindow2D_call_scroll_step" in k and n for k,n in entry["exact-core"]["generated_C_calls"].items())
 
 def inventory():
-    rows=list(csv.DictReader((src/"coverage.csv").open()))
+    rows=[]
+    hashes={}
+    for ledger in ledgers():
+        hashes[str(ledger.relative_to(src))]=sha(ledger)
+        with ledger.open() as f:
+            part=list(csv.DictReader(f))
+        for row in part:
+            for path in row["k_paths"].split():
+                unit=(ledger.parent/path).resolve()
+                assert unit.is_file() and src in unit.parents,unit
+        rows.extend(part)
     files={p.relative_to(rust).as_posix():len(p.read_bytes().split(b"\n")) for p in (rust/"engine/core").rglob("*.rs")}
     assert len(files)==len(rows)==94 and sum(files.values())==39628
     assert files=={r["rust_path"]:int(r["rust_lines"]) for r in rows}
     assert all(r["kind"] in {"build","src","test","example"} and 0<=int(r["rung"])<=3 for r in rows)
-    assert all((src/p).is_file() for r in rows for p in r["k_paths"].split())
-    evidence["coverage"]={"sha256":sha(src/"coverage.csv"),"rows":len(rows),
+    evidence["coverage"]={"ledgers":hashes,"rows":len(rows),
         "status":dict(Counter(r["status"] for r in rows)),"rung":dict(Counter(r["rung"] for r in rows))}
     print(evidence["coverage"])
     assert evidence["compiler_pin"]==pin(),"compiler changed during this run"

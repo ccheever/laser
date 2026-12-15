@@ -46,7 +46,10 @@ def digest(path):
 
 def sources():
     files = [home.parent / 'types.lsrk']
-    files += [home.parent / 'world' / f for f in ['world.lsrk', 'staged.lsrk']]
+    world = home.parent / 'world'
+    providers = (world / 'join').read_text().splitlines()
+    files += [world / f for f in providers[:providers.index('staged.lsrk')+1]]
+    files.append(home.parent / 'tree/api.lsrk')
     files += [home / f for f in (home / 'join').read_text().splitlines()]
     return '\n'.join(f.read_text() for f in files)
 
@@ -96,7 +99,7 @@ def replay(rows):
     assemble(sources(), rows)
     result = run([laser, 'test', 'tests.lsrk', '--target=native64'], 2, log='tests.log')
     count, total = re.search(r'(\d+)/(\d+) passed', result).groups()
-    assert count == total and int(count) >= 34
+    assert count == total and int(count) >= 35
     print(result, flush=True)
     run([laser, 'build', 'driver.lsrk', '--target=wasm32', '--release', '--lean',
          '-o', 'driver.wasm'], 2, log='driver.log')

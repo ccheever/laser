@@ -10,9 +10,25 @@ fn labi_next(edit w: LabiWriter, f: Slice[u64]) -> u64:
 	w.index+=1
 	return v
 
+// A count is checked even when it is only used to traverse the
+// descriptor loan and never written (filtered slots and socket ops).
+fn labi_amount(edit w: LabiWriter, n: u64) -> u32:
+	facets no_gc
+	if w.error!=0: return 0
+	if n>4294967295:
+		w.error=20
+		return 0
+	return as_u32(n)
+
 fn labi_put(edit w: LabiWriter, edit dst: Slice[u8], width: u32, v: u64) -> bool:
 	facets no_gc, fuel
 	if w.error!=0: return false
+	if width==4 and v>4294967295:
+		w.error=20
+		return false
+	if (width==1 and v>255) or (width==2 and v>65535):
+		w.error=57
+		return false
 	let pos=w.pos
 	if width>PLAN_NONE-pos:
 		w.error=20
@@ -145,7 +161,7 @@ fn labi_sequence(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slic
 	facets no_gc, fuel
 	let count=labi_next(edit w:, f:)
 	let _=labi_put(edit w:, edit dst:, width: 4, v: count)
-	let n=as_u32(count)
+	let n=labi_amount(edit w:,n: count)
 	for i in 0..<n:
 		if w.error!=0: return false
 		if kind==3:

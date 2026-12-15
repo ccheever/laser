@@ -35,8 +35,12 @@ fn ce_end(s: Slice[u8], at: u32) -> u32:
 			left+=as_u64(n)
 	return p
 
+// Reserve the error sentinel even when a physical buffer could fit it.
+fn ce_value_len(n: u32) -> bool:
+	return n<CE_BAD
+
 fn ce_valid_value(s: Slice[u8]) -> bool:
-	return s.len<CE_BAD and ce_end(s:, at: 0)==s.len
+	return ce_value_len(s.len) and ce_end(s:, at: 0)==s.len
 
 fn ce_word(edit dst: Slice[u8], edit w: CeWriter, u: u32) -> bool:
 	for j in 0..<4:
