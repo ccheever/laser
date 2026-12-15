@@ -60,3 +60,43 @@ pub fn test_gn_lock_failure_precedence() -> bool:
 			if step!=7: return false
 			if gn_blob(op:,request: step,reply: 1,skip: false,fail_sync: false,name: b"x",edit prior: p.as_mut_slice())!=wanted: return false
 	return true
+
+fn gn_order_case(names: Slice[u8], edit order: Slice[u32]) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<order.len: order[i]=i
+	var op: u32=0
+	for i in 0..<512:
+		if op==1 or op==2:
+			let a=order[s[4]]*65
+			let b=order[s[5]]*65
+			op=gn_store_order(step: op,count: order.len,a: names.tail(a+1).take(as_u32(names[a])),b: names.tail(b+1).take(as_u32(names[b])),edit s: s.as_mut_slice())
+		else:
+			op=gn_store_order(step: op,count: order.len,a: b"",b: b"",edit s: s.as_mut_slice())
+		if op==0: return true
+		if op==3 or op==4:
+			let tmp=order[s[4]]
+			order[s[4]]=order[s[5]]
+			order[s[5]]=tmp
+	return false
+
+pub fn test_gn_list_effects() -> bool:
+	if gn_list(step: 0,reply: 0)!=1 or gn_list(step: 1,reply: 0)!=2: return false
+	if gn_list(step: 2,reply: 0)!=3 or gn_list(step: 3,reply: 0)!=4: return false
+	if gn_list(step: 4,reply: 0)!=5 or gn_list(step: 5,reply: 0)!=2: return false
+	if gn_list(step: 2,reply: 4)!=6 or gn_list(step: 6,reply: 0)!=100: return false
+	if gn_list(step: 3,reply: 4)!=2 or gn_list(step: 4,reply: 4)!=2: return false
+	for e in 1..<4:
+		for i in 1..<4:
+			if gn_list(step: i,reply: e)!=100+e: return false
+	return gn_list(step: 7,reply: 0)==101
+
+pub fn test_gn_heap_boundaries() -> bool:
+	var s: FixedArray[u32, 6]=fixed_new()
+	if gn_store_order(step: 0,count: 0,a: b"",b: b"",edit s: s.as_mut_slice())!=0: return false
+	if gn_store_order(step: 0,count: 1,a: b"",b: b"",edit s: s.as_mut_slice())!=0: return false
+	if gn_store_order(step: 0,count: 2,a: b"",b: b"",edit s: s.as_mut_slice())!=2: return false
+	if gn_store_order(step: 2,count: 2,a: b"x",b: b"x",edit s: s.as_mut_slice())!=4: return false
+	if gn_store_order(step: 4,count: 2,a: b"",b: b"",edit s: s.as_mut_slice())!=0: return false
+	if gn_store_order(step: 5,count: 0,a: b"",b: b"",edit s: s.as_mut_slice())!=5: return false
+	return gn_store_order(step: 0,count: 1,a: b"",b: b"",edit s: s.as_mut_slice().take_mut(5))==5

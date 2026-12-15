@@ -27,3 +27,15 @@
 [observed] The clean archive passed 82 Rust vectors and 14 supplemental K tests on the three arms and Wasm, including 44 malformed input comparisons. Both native unit tests, ten registry tests and two supplemental tests passed. The check rejected 26 edits. The mutation sweep seeded 280 edits across local K files and 30 in dependencies. Fields declares records and had zero candidate edits. The added tests distinguish a 129-byte unknown key, a malformed field with no value, short and exact buffers, a second leading digit, malformed escape suffixes, decimal ties and subnormal rounding. Equivalent edits are listed in mutation-survivors.tsv.
 
 [observed] Rust still supplies four public generic Serde implementations, so the source row is partial. The committed seven-pair baseline for 200,000 SAF validations measured medians of 3.148 ms in Rust and 71.213 ms in K, with median process RSS of 1,966,080 bytes for each. These measurements include the binding and UTF-8 checks.
+
+## Rounds 2 and 3
+
+[observed] The first public probe reproduced the accepted extra identity key, refusal of compact positional manifests at 10 rows and a 4294967295 slice end after 43 empty names. Counting raw input bytes is insufficient to predict canonical encoded size. K reports a short output loan and the caller retries with larger unpublished storage. The repaired 44-row case saved 8353 bytes with the same SHA-256 as Rust. Unsorted input is hashed before heapsort. For equal numbers the span offset preserves input order, so the final row wins.
+
+[observed] Generated case 17 exposed the error cursor following U+DBFF and a backslash followed by n. The grammar comparison now exercises this case along with control bytes, invalid UTF-8, ignored nested values, all four identity variants and typed checksum failures. The full check compares one million public Rust file opens with the in-memory K-backed parser. It also compares policy codes, SAF results, stream bytes and headers. This leaves untested combinations of syntax and schema errors, especially which error Serde raises first.
+
+[observed] Of 310 seeded edits, 37 initially survived. The added tests distinguish stale index slots, last-wins duplicates, one-byte-short loans, truncated syntax, invalid field types and boundary Unicode scalars. The remaining edits have local equivalence explanations.
+
+[observed] On compiler 91ed8193 the clean archive passed 88 reference and 21 supplemental cases on each native arm, Pilot and Wasm. Lean approved 953 sites and retained checks at 483 per target. The full run refused 31 fixed edits, matched 4,000,000 generated comparisons and rejected all 10 Rust bypasses. The adapter passed 2 crate, 10 registry and 2 supplemental tests.
+
+[observed] Seven release pairs for 200,000 SAF checks gave median Rust and K times of 6.905 and 100.326 ms. Median peak RSS was 1,966,080 and 1,966,080 bytes respectively. These measurements replace the earlier baseline on a shared macOS arm64 host.

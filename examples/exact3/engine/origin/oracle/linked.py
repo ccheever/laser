@@ -29,9 +29,10 @@ def build(run,work,laser):
         print('linked',name,result,flush=True)
         return dict(sites=result,sha256=hashlib.sha256(code.encode()).hexdigest())
     results={}
+    url=Path('url.lsrk').read_text()+Path('repro/paged.lsrk').read_text()
     with package('core-fetch'):
         join=runpy.run_path('oracle/join.py')
-        results['fetch']=lib('fetch',join['joined'](),'abi')
+        results['fetch']=lib('fetch',join['joined']()+'\n'+url,'abi')
         results['diagnose']=lib('diagnose',join['diagnostic'](),'diag','--target=native64')
     with package('origin-state'):
         join=runpy.run_path('oracle/join.py')
@@ -51,6 +52,11 @@ def install(tree,stage):
         crate=stage/'engine/core-fetch'
         for f in Path('oracle/adapter').glob('*.rs'):
             shutil.copyfile(f,crate/'src'/('select' if f.name=='bound.rs' else '')/f.name)
+        paging=crate/'src/paging.rs'
+        original=paging.read_text()
+        call='k::fetch_normalize(s.as_bytes(), clean,'
+        assert original.count(call)==1
+        paging.write_text(original.replace(call,'k::eo_first_url(s.as_bytes(), &mut vec![0;s.len()], clean,'))
         (crate/'build.rs').write_text('''fn main() {
             for (sub,name) in [("abi","fetch"),("diag","diagnose")] {
                 let dir=format!("{}/{}",env!("FETCH_OUT"),sub);

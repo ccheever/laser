@@ -8,6 +8,9 @@ def adapter():
     aliases=re.findall(r'^pub type [^;]+;',s,re.M)
     assert len(aliases)==5
     impl="\n".join((Path("oracle/adapter")/f).read_text() for f in ["session.rs","abi.rs","visitor.rs"])
+    # Keep the type projection in its own module beside the bindings.
+    shutil.copyfile("oracle/adapter/storage.rs",d/"gestures.rs.storage")
+    impl+='\ninclude!(concat!(env!("GESTURE_BINDINGS"), ".storage"));\n'
     assert sorted(re.findall(r'fn (exact_gesture_\w+)',impl))==sorted(re.findall(r'fn (exact_gesture_\w+)',s))
     return head+"\n".join(aliases)+"\n"+impl+"\n"+s[s.index('#[cfg(test)]'):]
 

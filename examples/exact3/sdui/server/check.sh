@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 set -eu
-# The lane bootstrap is optional in an independent audit checkout.
 cd "$(dirname "$0")"
-if test -f ../../../../../lane-env.sh && test -z "${RUST_TREE:-}"; then
-    source ../../../../../lane-env.sh
-fi
 : "${EXACT3_PIN:?set the Exact3 revision}" "${K_PIN:?set the Laser revision}"
 : "${LASER:?set the K compiler}" "${LASER_LEAN_CHECK:?set the Lean checker}"
 : "${CARGO_TARGET_DIR:?set the Cargo output directory}" "${LASER_CACHE_DIR:?set the Laser cache}"
-if test -z "${RUST_TREE:-}" && test -n "${LANE_ROOT:-}"; then export RUST_TREE="$LANE_ROOT/rust"; fi
+export CARGO_PROFILE_RELEASE_LTO=false
+export SS_INTEGRATION_TARGET="$CARGO_TARGET_DIR"
+export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/sdui-server"
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE}}"
 export TMPDIR="$CARGO_TARGET_DIR/sdui-server-work"
 mkdir -p "$TMPDIR/bin"

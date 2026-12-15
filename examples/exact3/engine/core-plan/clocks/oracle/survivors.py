@@ -11,7 +11,7 @@ def rows(path):
         return list(csv.DictReader(stream, delimiter='\t'))
 
 
-known = {(r['file'],r['line'],r['change']) for r in rows('mutation-survivors.tsv')}
+known = {(r['file'],r['line'],r['change']) for r in rows('mutation-survivors.tsv') if r['sample']=='41'}
 found = set()
 results={}
 for file in ['timers','format','live_time']:

@@ -64,15 +64,14 @@ pub fn test_ha_png_fields() -> bool:
 
 pub fn test_ha_segment_bounds() -> bool:
 	var b: FixedArray[u8,96]=fixed_new()
-	var widths: FixedArray[u32,2]=fixed_new()
 	var w=HaWriter(pos: 0,failed: false)
 	if ha_select(src: b"session",edit b: b.as_mut_slice())!=0: return false
 	if ha_contains(s: b"a",needle: b"ab"): return false
-	if not ha_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00\nC\x00\n",edit widths: widths.as_mut_slice(),reader: false): return false
+	if not ha_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00\nC\x00\n"): return false
 	if not ha_eq(s: b.as_slice().take(w.pos),t: b"A │ B\nC"): return false
 	w.pos=0
-	if ha_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00\nC\x00",edit widths: widths.as_mut_slice(),reader: false): return false
-	return ha_blocks(tag: 65,label: b"",s: b"unclosed",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())==0
+	if ha_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00\nC\x00"): return false
+	return ha_blocks(tag: 65,label: b"",s: b"unclosed",edit b: b.as_mut_slice())==0
 
 pub fn test_ha_approval_without_queue() -> bool:
 	var m: FixedArray[u32,64]=fixed_new()
@@ -108,10 +107,8 @@ pub fn test_ha_fence_at_eof() -> bool:
 	var w=HaWriter(pos: 0,failed: false)
 	var b: FixedArray[u8,64]=fixed_new()
 	// A final fence without a newline must keep the body start in range.
-	if not ha_text(edit b: b.as_mut_slice(),edit w:,s: b"```",reader: false): return false
-	if w.pos!=0: return false
-	if not ha_text(edit b: b.as_mut_slice(),edit w:,s: b"```",reader: true): return false
-	return w.pos>0 and not w.failed
+	if not ha_text(edit b: b.as_mut_slice(),edit w:,s: b"```"): return false
+	return w.pos==0 and not w.failed
 
 pub fn test_ha_model_credit() -> bool:
 	var m: FixedArray[u32,36]=fixed_new()

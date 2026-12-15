@@ -1,0 +1,17 @@
+// 5552 is the largest full chunk whose worst-case partial sum fits u32.
+@export_abi
+pub fn ab_adler32(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var a: u32=1
+	var b: u32=0
+	var start: u32=0
+	while start<data.len:
+		var n=data.len-start
+		if n>5552: n=5552
+		for i in 0..<n:
+			a+=as_u32(data[start+i])
+			b+=a
+		a=a%65521
+		b=b%65521
+		start+=n
+	return (b<<16)|a

@@ -5,9 +5,14 @@ fn cp_display_flag(b: bool) -> u32:
 	if b: return 1
 	return 0
 
+// Keep this check independent of storage so even u32-sized spans can be tested.
+fn cp_display_fits(limit, pos, size: u32) -> bool:
+	if pos>limit or size>limit-pos: return false
+	return true
+
 fn cp_display_append(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
 	facets fuel
-	if pos>dst.len or s.len>dst.len-pos: return CP_DISPLAY_NONE
+	if not cp_display_fits(limit: dst.len, pos:, size: s.len): return CP_DISPLAY_NONE
 	for i in 0..<s.len:
 		dst[pos+i]=s[i]
 	return pos+s.len

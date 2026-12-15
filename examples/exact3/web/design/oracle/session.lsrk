@@ -1,0 +1,79 @@
+fn web_design_fixture() -> WebDesign:
+	return web_design_read(app: 1, path: 2, fragment: 3, selection: 1, launch: 4, current: 5, source: 6, imports: 7, assets: 8, fresh: 9)
+
+pub fn test_web_design_session() -> bool:
+	var s=web_design_fixture()
+	if s.revision!=9 or s.launched_imported!=7 or s.shape!=0 or s.launched_paint!=0: return false
+	if web_design_publish(edit state: s, success: false, launch: 10, shape: 11, assets: 12, paint: 13, fresh: 14)!=5: return false
+	if s.assets!=8 or s.revision!=9: return false
+	if web_design_publish(edit state: s, success: true, launch: 10, shape: 11, assets: 12, paint: 13, fresh: 14)!=0: return false
+	if s.launched!=10 or s.launched_shape!=11 or s.assets!=12 or s.launched_paint!=13 or s.revision!=14: return false
+	let a=WebSourceEdit(table: 15, source: 16, imported: 17, shape: 0, assets: 18, paint: 19, base: 14, fallback: 0)
+	if web_design_accept_source(edit state: s, item: a, fresh: 14)!=2: return false
+	if web_design_accept_source(edit state: s, item: a, fresh: 20)!=0: return false
+	if s.source!=16 or s.imported!=17 or s.shape!=11 or s.assets!=18 or s.paint!=19 or s.revision!=20: return false
+	if web_design_accept_source(edit state: s, item: a, fresh: 21)!=5: return false
+	var b=WebTokenEdit(table: 21, design: 22, reopen: 0, shape: 23, assets: 24, paint: 25, base: 14, fallback: 0)
+	if web_design_accept_token_edit(edit state: s, item: b, fresh: 26)!=5: return false
+	b.base=20
+	if web_design_accept_token_edit(edit state: s, item: b, fresh: 26)!=0: return false
+	if s.current!=22 or s.source!=16 or s.imported!=17 or s.shape!=23 or s.assets!=24 or s.paint!=25 or s.revision!=26: return false
+	let launch=web_design_copy(state: s, launch: 27, design: 5, source: 6, accepted: false, fresh: 28)
+	let accepted=web_design_copy(state: s, launch: 29, design: 5, source: 6, accepted: true, fresh: 30)
+	if launch.current!=5 or launch.source!=6 or launch.imported!=7 or launch.assets!=24 or launch.paint!=0: return false
+	if accepted.current!=22 or accepted.source!=16 or accepted.imported!=17 or accepted.shape!=0 or accepted.revision!=30: return false
+	if accepted.app!=1 or accepted.design_path!=2 or accepted.fragment!=3 or accepted.selection!=1: return false
+	b.base=26
+	if web_design_replacement(edit state: s, item: b, launch: 31, fresh: 32)!=7: return false
+	b.reopen=1
+	if web_design_accept_token_edit(edit state: s, item: b, fresh: 32)!=6: return false
+	var next=s
+	if web_design_replacement(edit state: next, item: b, launch: 31, fresh: 32)!=0: return false
+	if next.shape!=0 or next.paint!=0 or next.assets!=24 or next.revision!=32: return false
+	if web_design_reset(edit state: s, design: 5, source: 6, fresh: 33)!=0: return false
+	if web_design_replacement(edit state: s, item: b, launch: 31, fresh: 34)!=7: return false
+	return s.current==5 and s.source==6 and s.imported==7 and s.shape==11 and s.assets==24 and s.paint==13 and s.revision==33
+
+pub fn test_web_design_transition() -> bool:
+	facets fuel
+	var w: FixedArray[u32, 7]=fixed_new()
+	if web_design_transition(op: 0, reopen: 0, shape: 1, revision: 1, base: 1, fresh: 2, edit slots: w.as_mut_slice().take_mut(6))!=1: return false
+	if web_design_transition(op: 8, reopen: 0, shape: 1, revision: 1, base: 1, fresh: 2, edit slots: w.as_mut_slice())!=2: return false
+	if web_design_transition(op: 1, reopen: 2, shape: 1, revision: 1, base: 1, fresh: 2, edit slots: w.as_mut_slice())!=2: return false
+	if web_design_transition(op: 1, reopen: 1, shape: 2, revision: 1, base: 1, fresh: 2, edit slots: w.as_mut_slice())!=2: return false
+	if web_design_transition(op: 6, reopen: 0, shape: 1, revision: 1, base: 2, fresh: 3, edit slots: w.as_mut_slice())!=5: return false
+	if w[0]!=0: return false
+	for i in 0..<7:
+		var reopen: u8=0
+		if i==4: reopen=1
+		if web_design_transition(op: as_u8(i), reopen:, shape: 1, revision: 1, base: 1, fresh: 2, edit slots: w.as_mut_slice())!=0: return false
+		if i==0 and (w[3]!=3 or w[4]!=3 or w[5]!=3 or w[6]!=3): return false
+		if i==1 and (w[0]!=2 or w[1]!=2 or w[2]!=2 or w[3]!=2 or w[5]!=2): return false
+		if i==2 and (w[0]!=2 or w[1]!=2 or w[2]!=2 or w[3]!=0): return false
+		if i==3 and (w[0]!=1 or w[1]!=1 or w[2]!=1 or w[3]!=0): return false
+		if i==4 and (w[0]!=3 or w[3]!=0 or w[4]!=3 or w[6]!=3): return false
+		if i==5 and (w[0]!=3 or w[1]!=1 or w[3]!=3 or w[5]!=3): return false
+		if i==6 and (w[0]!=1 or w[1]!=3 or w[2]!=3 or w[3]!=3 or w[5]!=3): return false
+	return web_design_transition(op: 7, reopen: 0, shape: 1, revision: 1, base: 1, fresh: 2, edit slots: w.as_mut_slice())==5
+
+pub fn test_web_design_bad_handles() -> bool:
+	var s=web_design_fixture()
+	if web_design_publish(edit state: s, success: true, launch: 0, shape: 11, assets: 12, paint: 13, fresh: 14)!=2: return false
+	if web_design_publish(edit state: s, success: true, launch: 10, shape: 0, assets: 12, paint: 13, fresh: 14)!=2: return false
+	if web_design_publish(edit state: s, success: true, launch: 10, shape: 11, assets: 12, paint: 13, fresh: 0)!=2: return false
+	if web_design_reset(edit state: s, design: 0, source: 6, fresh: 10)!=2: return false
+	if web_design_reset(edit state: s, design: 5, source: 0, fresh: 10)!=2: return false
+	if web_design_reset(edit state: s, design: 5, source: 6, fresh: 9)!=2: return false
+	var t=WebTokenEdit(table: 1, design: 0, reopen: 0, shape: 0, assets: 0, paint: 0, base: 9, fallback: 0)
+	if web_design_accept_token_edit(edit state: s, item: t, fresh: 11)!=2: return false
+	t.reopen=1
+	if web_design_replacement(edit state: s, item: t, launch: 2, fresh: 11)!=2: return false
+	t.design=2
+	if web_design_replacement(edit state: s, item: t, launch: 0, fresh: 11)!=2: return false
+	if web_design_replacement(edit state: s, item: t, launch: 2, fresh: 9)!=2: return false
+	var a=WebSourceEdit(table: 1, source: 0, imported: 1, shape: 0, assets: 0, paint: 0, base: 9, fallback: 0)
+	if web_design_accept_source(edit state: s, item: a, fresh: 11)!=2: return false
+	a.source=1
+	a.imported=0
+	if web_design_accept_source(edit state: s, item: a, fresh: 11)!=2: return false
+	return s.revision==9 and s.current==5 and s.source==6 and s.launched==4 and s.imported==7 and s.assets==8

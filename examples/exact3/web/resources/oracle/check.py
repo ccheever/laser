@@ -1,5 +1,5 @@
 from pathlib import Path as P
-import script, regions
+import script, regions, shards, plans
 import os, sys, json, platform, subprocess, shutil, re, shlex
 env=os.environ
 work=P(env['TMPDIR'])
@@ -52,8 +52,13 @@ def tests():
             test+=f'''\tif not buf.as_slice().eq_at(0,{lit(data)}): return false
 \treturn web_resource_each_runtime(source:, flat: {flat}, scoped: {scoped}, edit dst: buf.as_mut_slice().take_mut({n-1}))==-1
 '''
+        elif code<0:
+            test+=f'''\tvar why: FixedArray[u8,{len(data)}]=fixed_new()
+\tif web_resource_hook_error(reason: {-code}, edit dst: why.as_mut_slice())!={len(data)}: return false
+\treturn why.as_slice().eq_at(0,{lit(data)})
+'''
         else: test+='\treturn true\n'
-        yield test
+        yield test.replace('facets no_gc, fuel','facets fuel') if code<0 else test
     yield '''pub fn test_web_resources_bad_input() -> bool:
 \tfacets no_gc, fuel
 \tvar buf: FixedArray[u8,1]=fixed_new()
@@ -70,7 +75,17 @@ def main():
         shutil.copy(p,work)
     shutil.copy(web/'types.lsrk',work)
     shutil.copy(web/'routing/bytes.lsrk',work)
-    shutil.copy(web/'expressions/number_rows.lsrk',work)
+    expressions=web/'expressions'
+    (work/'number_rows.lsrk').write_text((expressions/'number_rows.lsrk').read_text()+'\n'+
+                                         (expressions/'expr_script.lsrk').read_text())
+    events=web/'events'
+    edits=(events/'edits.lsrk').read_text()
+    first=edits.index('@export_abi\npub fn web_events_hook_error(')
+    last=edits.index('@export_abi',first+1)
+    put=(events/'bytes.lsrk').read_text().split('fn web_events_copy(')[0]
+    diagnostic=(events/'diagnostic.lsrk').read_text().splitlines()
+    diagnostic.sort(key=lambda s: not s.startswith('from '))
+    (work/'diagnostic.lsrk').write_text('\n'.join(diagnostic)+'\n'+put+edits[first:last])
     sanitize=(web/'sanitize/sanitize.lsrk').read_text()
     start=sanitize.index('fn web_sanitize_append(')
     end=sanitize.index('@export_abi\npub fn web_escape_inline_style')
@@ -81,6 +96,7 @@ def main():
     (work/'expr_print.lsrk').write_text('from "text.lsrk" import base_validate\n'+form+put)
     src=work/'webresources.lsrk'
     body='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk')))
+    body+='\n'+P('oracle/adapter/siblings.lsrk').read_text()
     lines=body.splitlines()
     body='\n'.join([s for s in lines if s.startswith('from ')]+[s for s in lines if not s.startswith('from ')])+'\n'
     src.write_text(body)
@@ -89,6 +105,9 @@ def main():
         harvest()
         script.harvest(work,run,mode)
         regions.harvest(work,run,mode)
+        shards.harvest(work,run,mode)
+        if mode in ('plans','integrate'):
+            stage['reference']=plans.collect(mode=='plans')
     if mode!='replay':
         for target in ['native64','wasm32']:
             result=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -102,29 +121,27 @@ def main():
     if mode=='bench':
         shutil.copy('oracle/bench.rs',work)
         run('rustc','--edition=2021','-O',work/'bench.rs','-L',work,'-lstatic=resources','-o',work/'bench')
-        samples=run(work/'bench')
+        samples=run('python3','-B','oracle/rss.py',work/'bench')
         print(samples)
         P('baseline.txt').write_text(samples)
         return
-    if mode=='integrate':
-        stage=report['integration']={'commands':[]}
-        try:
-            run('python3','-B','oracle/adapter/install.py')
-        finally:
-            if P('integration.json').exists(): stage.update(json.loads(P('integration.json').read_text()))
     stage=report['rung2']={'commands':[]}
     replay=work/'replay.lsrk'
-    cases=list(tests())+list(script.cases(lit))+list(regions.cases(lit))
+    cases=list(tests())+list(script.cases(lit))+list(regions.cases(lit))+list(shards.cases(lit))+list(plans.cases(lit))
     for file in sorted(P('oracle').glob('*.lsrk')):
         cases.extend('pub fn test_web_'+t for t in file.read_text().split('pub fn test_web_')[1:])
     replay.write_text(body+'\n'+'\n'.join(cases))
+    stage['plan_reference']=json.loads(P('oracle/plan-harvest.json').read_text())
+    stage['vectors']={f.stem:len(f.read_text().splitlines()) for f in sorted(P('oracle').glob('*.tsv'))}
     result=json.loads(run(laser,'test',replay,'--json','--pilot-fuel','200000000'))
     assert result['ok'] and result['passed']==len(cases) and result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
     print(result,flush=True)
     if mode=='replay': return
     bad=work/'fault.lsrk'
-    faults=[('code==6:', 'code==16:', 'decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
+    faults=[('level==0: level=2','level==0: level=3','plan_tag_73'),('session==1 and uses==1','session==1 or uses==1','plan_keys_3'),
+            ('web_escape_inline_script(raw: scratch.take(as_u32(n)),','web_escape_inline_script(raw: scratch.take(as_u32(n)-1),','plan_quote_6'),
+            ('tag.len==6 and tag.eq_at','tag.len==6 or tag.eq_at','property()'),('code==31: return web_expr_print','code==99: return web_expr_print','fragment_31'),('code==6:', 'code==16:', 'projection_decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
             ('b==126','b==127','substitute_5'),('flags>7','flags>=7','region_15'),('order[prev]<=order[i]','order[prev]<order[i]','view_rows')]
     changed=body
     selected=[]
@@ -137,6 +154,13 @@ def main():
     assert not rejected['ok'] and rejected['failed']==len(faults),rejected
     stage['mutations_refused']=len(faults)
     stage['faults']=faults
+    if mode=='integrate':
+        stage=report['integration']={'commands':[]}
+        try:
+            run('python3','-B','oracle/adapter/install.py')
+        finally:
+            if P('integration.json').exists(): stage.update(json.loads(P('integration.json').read_text()))
+
 
 try:
     main()
@@ -144,4 +168,4 @@ except Exception as e:
     report['failure']=str(e)
     raise
 finally:
-    if mode in ('check','harvest','integrate'): P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode in ('check','harvest','integrate','plans'): P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

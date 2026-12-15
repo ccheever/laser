@@ -1,0 +1,5 @@
+from "ops.lsrk" import append
+pub fn test_gap() -> bool:
+	var gaps: Arena[u32]=arena_new(4)
+	if not append(edit gaps:, bits: 7): return false
+	return gaps.at(0)==7 and not append(edit gaps:, bits: 8)

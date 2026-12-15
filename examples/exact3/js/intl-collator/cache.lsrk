@@ -113,6 +113,12 @@ pub fn jc_attempt(b: Slice[u8], table, state: Slice[u32], slot: u32, a, other: S
 	let first=(state[at+3]&4)!=0
 	let upper=(state[at+3]&2)!=0
 	let skip=jc_prefix(b:, d: data, a:, other:, numeric:)
+	if a.len-skip>64 or other.len-skip>64:
+		let l=jc_leading(b:, d: data, text: a.tail(skip))
+		let r=jc_leading(b:, d: data, text: other.tail(skip))
+		if l!=0 and r!=0 and l!=r:
+			if l<r: return 1
+			return 3
 	let ca=jc_decompose(b:, d: data, text: a.tail(skip), edit chars:)
 	if ca>chars.len: return 5
 	let na=jc_weights(b:, d: data, edit chars:, count: ca, numeric:, first:, upper:, edit dst: left)

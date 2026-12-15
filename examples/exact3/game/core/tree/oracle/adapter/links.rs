@@ -15,6 +15,16 @@ fn entity(id: u64) -> Option<Entity> {
     (id != u64::MAX).then_some(unpack(id))
 }
 
+/// Presence travels beside the bits: a forged all-ones handle has the
+/// sentinel's bits but is present.
+fn some(e: Option<Entity>) -> u32 {
+    e.is_some() as u32
+}
+
+fn opt(id: u64, present: u32) -> Option<Entity> {
+    (present & 1 != 0).then_some(unpack(id))
+}
+
 fn flags(_h: &Hier) -> u64 {
     #[cfg(debug_assertions)]
     return _h.faults.get();
@@ -27,12 +37,6 @@ fn fields(l: Links) -> [Option<Entity>; 5] {
 }
 
 fn publish(w: &mut World, e: Entity, old: Links, after: Links) {
-    let presence = |l| {
-        fields(l)
-            .iter()
-            .enumerate()
-            .fold(0, |mask, (i, e)| mask | ((e.is_some() as u32) << i))
-    };
     match k::gc_world_forge_links(
         &fields(old).map(bits),
         &fields(after).map(bits),
@@ -48,9 +52,17 @@ fn publish(w: &mut World, e: Entity, old: Links, after: Links) {
     }
 }
 
+fn presence(l: Links) -> u32 {
+    fields(l)
+        .iter()
+        .enumerate()
+        .fold(0, |mask, (i, e)| mask | (some(*e) << i))
+}
+
 fn splice(w: &mut World, child: Entity, parent: Option<Entity>) {
     let c = links(w, child);
     let last = parent.and_then(|e| links(w, e).last);
+    let mask = some(c.parent) | some(c.prev) << 1 | some(c.next) << 2 | some(parent) << 3 | some(last) << 4;
     for i in 0..6 {
         let p = k::gc_tree_patch(
             i,
@@ -60,23 +72,24 @@ fn splice(w: &mut World, child: Entity, parent: Option<Entity>) {
             bits(c.next),
             bits(parent),
             bits(last),
+            mask,
             w.hier.fault(HierFault::DetachKeepsLast),
         )
         .unwrap();
-        if let Some(e) = entity(p.entity) {
+        if let Some(e) = opt(p.entity, p.some) {
             let old = links(w, e);
             let [a, b, c, d, f] = fields(old).map(bits);
-            let r = k::gc_tree_links(a, b, c, d, f, p.field, p.value, p.prev).unwrap();
+            let r = k::gc_tree_links(a, b, c, d, f, presence(old), p.field, p.value, p.prev, p.some >> 1).unwrap();
             publish(
                 w,
                 e,
                 old,
                 Links {
-                    parent: entity(r.parent),
-                    prev: entity(r.prev),
-                    next: entity(r.next),
-                    first: entity(r.first),
-                    last: entity(r.last),
+                    parent: opt(r.parent, r.some),
+                    prev: opt(r.prev, r.some >> 1),
+                    next: opt(r.next, r.some >> 2),
+                    first: opt(r.first, r.some >> 3),
+                    last: opt(r.last, r.some >> 4),
                 },
             );
         }
@@ -94,15 +107,16 @@ fn after(w: &World, x: Entity, top: Entity) -> Option<Entity> {
             bits(l.parent),
             bits(l.next),
             bits(l.first),
+            some(l.parent) | some(l.next) << 1 | some(l.first) << 2,
             climbing,
         )
         .unwrap();
-        match entity(step.climb) {
+        match opt(step.climb, step.some >> 1) {
             Some(up) => {
                 at = up;
                 climbing = true;
             }
-            None => return entity(step.value),
+            None => return opt(step.value, step.some),
         }
     }
 }

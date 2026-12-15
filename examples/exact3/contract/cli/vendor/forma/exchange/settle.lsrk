@@ -1,0 +1,40 @@
+// Sources can repeat a name. Insert backwards so the linked lists
+// retain both the order of the source groups and of their entries.
+@export_abi
+pub fn forma_import_settle(s,refused: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 84)
+	let m=forma_count(s:,field: 48)
+	if tab.len<7*n+3 or refused.len!=m: return FORMA_SHORT
+	let count=2*n+1
+	let base=3*count
+	for i in 0..<count: tab[3*i+2]=0
+	var j=n
+	while j!=0:
+		j-=1
+		let row=forma_entry(s:,field: 84,i: j)
+		let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),table: tab,start: 0,count:)
+		tab[base+j]=tab[slot+2]
+		let placed=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(row)+4,size: forma_count(s:,field: row),value: j+1)
+	var moved: u32=0
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	for i in 0..<m:
+		if refused[i]==0:
+			p=forma_write(edit dst:,pos: p,v: i)
+			p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+			continue
+		let token=forma_entry(s:,field: 48,i:)
+		var id=forma_xlookup(s:,key: s.tail(s.read_u32_le(token)+4).take(forma_count(s:,field: token)),tab:,start: 0,count:)
+		while id!=0:
+			let row=forma_entry(s:,field: 84,i: id-1)
+			let size=forma_count(s:,field: row+4)
+			for k in 0..<size:
+				let field=forma_xfield(s:,field: row+4,i: k)
+				p=forma_write(edit dst:,pos: p,v: i)
+				p=forma_write(edit dst:,pos: p,v: id-1)
+				p=forma_write(edit dst:,pos: p,v: k)
+				if p==FORMA_SHORT: return p
+				if not forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: b"(derived)"): moved+=1
+			id=tab[base+id-1]
+	let size=forma_write(edit dst:,pos: 0,v: moved)
+	return p

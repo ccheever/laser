@@ -77,6 +77,7 @@ def controls(run, required, binaries):
         finally:
             os.environ.pop("PORT_SKIP_ENTRY")
         assert "@skip="+name+"\n" in r.stdout, (name, r.stdout[-500:])
+        assert r.returncode != 0, (name, "skipping K still passed", r.stdout[-500:])
         try:
             require([name],r.stdout)
         except AssertionError:

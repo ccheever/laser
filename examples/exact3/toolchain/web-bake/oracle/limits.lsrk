@@ -1,19 +1,23 @@
 // Large private cases for the extended mutation sweep.
 pub fn test_wb_sleb_sign() -> bool:
-	var p: u32=0
-	let n=wb_leb(s: b"\x7f", edit p:, wide: true, signed: true)
-	if n!=0xffffffffffffffff or p!=1: return false
-	p=0
-	let x=wb_leb(s: b"\xbf\x7f", edit p:, wide: false, signed: true)
-	return x==0xffffffffffffffbf and p==2
+	var r=wb_rd(start: 0, end: 1)
+	let n=wb_signed(s: b"\x7f", edit r:, kind: 1)
+	if n!=0xffffffffffffffff or r.pos!=1 or r.code!=0: return false
+	r=wb_rd(start: 0, end: 2)
+	let x=wb_signed(s: b"\xbf\x7f", edit r:, kind: 0)
+	if x!=0xffffffbf or r.pos!=2: return false
+	r=wb_rd(start: 0, end: 5)
+	let y=wb_signed(s: b"\xff\xff\xff\xff\x4f", edit r:, kind: 0)
+	return r.code!=0
 
 pub fn test_wb_artifact_limit() -> bool:
 	facets fuel
 	var data: Arena[u8]=arena_new(0)
-	var msg: FixedArray[u8,16]=fixed_new()
+	var msg: FixedArray[u8,512]=fixed_new()
+	var idx: FixedArray[u32,64]=fixed_new()
 	if not data.fill(16777217,0): return false
-	if wb_admit(s: data.as_slice().take(16777216), edit msg: msg.as_mut_slice())!=1: return false
-	return wb_admit(s: data.as_slice(), edit msg: msg.as_mut_slice())==6
+	if wb_compile(s: data.as_slice().take(16777216), edit idx: idx.as_mut_slice(), edit msg: msg.as_mut_slice())!=1: return false
+	return wb_compile(s: data.as_slice(), edit idx: idx.as_mut_slice(), edit msg: msg.as_mut_slice())==6
 
 pub fn test_wb_request_limit() -> bool:
 	facets fuel

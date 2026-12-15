@@ -16,7 +16,9 @@ def scan(source):
     duplicates = [k for k,v in collections.Counter(names).items() if v != 1]
     assert not duplicates, duplicates
     calls = set(re.findall(r'\b([a-zA-Z_]\w*)\s*\(',s))-{'if','or','and','not','while','return'}
-    missing = calls-set(names)-BUILTINS
+    # Update 6 checks operator types and statically binds each caller.
+    ops = set(re.findall(r"\b(\w+): fn\(", s))
+    missing = calls-set(names)-BUILTINS-ops-{"fn"}
     assert not missing, missing
     for line in s.splitlines():
         if '.eq_at(' in line:
@@ -26,6 +28,7 @@ def scan(source):
     for fn in re.split('(?m)^(?:pub )?fn ',s):
         frame = sum(int(bits)//8 * int(n) for bits,n in
                     re.findall(r'FixedArray\[[iuf](\d+),\s*(\d+)\]',fn))
+        frame += sum(12*int(n) for n in re.findall(r"FixedArray\[IbxName,\s*(\d+)\]",fn))
         largest=max(largest,frame)
     assert largest < STACK//2, largest
     return dict(names=len(names),call_names=len(calls),max_local_array_bytes=largest)

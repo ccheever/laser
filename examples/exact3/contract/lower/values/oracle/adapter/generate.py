@@ -38,4 +38,6 @@ def generated(tree,work,run):
     results={k:int(n) for k,n in re.findall(r'compared (\w+) (\d+)',log)}
     listed=(here/'generated.rs').read_text().split('for name in [')[-1].split(']')[0]
     assert set(results)==set(re.findall(r'"(\w+)"',listed)) and min(results.values())>=1000000,results
-    return results
+    wide=int(re.search(r'wide stream (\d+) literal bytes',log)[1])
+    assert wide>2**32
+    return results,wide

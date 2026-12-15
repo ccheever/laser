@@ -49,13 +49,22 @@ def survivors(here):
         same={(r["file"], r["line"], r["was"], r["became"])
               for r in csv.DictReader(stream,delimiter="\t")}
     samples=[]
-    for path in ["sample.tsv","sample3.tsv"]:
+    for path in ["sample.tsv","sample3.tsv","sample4.tsv"]:
         with (here/path).open() as stream:
             samples.extend(csv.DictReader(stream,delimiter="\t"))
+    # A sampled line that a later fix rewrote is restated, or retired with
+    # the reason and the vectors that now refuse its faults.
+    with (here/"restated.tsv").open() as stream:
+        restated={r["source"]:r["now"] for r in csv.DictReader(stream,delimiter="\t")}
     equivalent=set()
+    seen={}
     for i,row in enumerate(samples):
         if row["result"]!="SURVIVED":
             continue
+        if row["source"] in restated:
+            if not restated[row["source"]]:
+                continue
+            row=dict(row,source=restated[row["source"]])
         lines=(here.parent/row["file"]).read_text().splitlines()
         at=int(row["line"])-1
         # A later edit may move an unchanged sampled line.
@@ -72,5 +81,24 @@ def survivors(here):
         if key in same:
             equivalent.add(key)
             continue
-        yield ("sample"+str(i),original,original.replace(old,new,1),target)
+        # kmutate names the line, not the column. A word operator matches
+        # whole words only, and the k-th row of one key on one line takes
+        # the k-th occurrence, so repeated rows seed distinct faults.
+        nth=seen.get(key,0)
+        seen[key]=nth+1
+        pattern=r"\b"+re.escape(old)+r"\b" if old.isalpha() else re.escape(old)
+        spot=list(re.finditer(pattern,original))[nth]
+        # Whole lines with their newline, so a line that prefixes another
+        # (if r.at<roots: and if r.at<roots: r.op=6) still names one place,
+        # and the lines before it until the text is unique in its function
+        # (gc_tree_root has two lines "if dense:").
+        start=lines.index(header)
+        end=next((j for j in range(at+1,len(lines)) if re.match(r"^(?:@|(?:pub )?fn )",lines[j])),len(lines))
+        body="\n".join(lines[start:end])+"\n"
+        before=0
+        while body.count("\n".join(lines[at-before:at+1])+"\n")>1:
+            before+=1
+        context="".join(line+"\n" for line in lines[at-before:at])
+        mutated=original[:spot.start()]+new+original[spot.end():]
+        yield ("sample"+str(i),context+original+"\n",context+mutated+"\n",target)
     assert same==equivalent, same-equivalent

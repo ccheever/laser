@@ -1,0 +1,193 @@
+from "shared.lsrk" import CtFrame
+from "shared.lsrk" import CtBinding
+from "text.lsrk" import base_validate
+
+// A frame occupies a single exclusive word loan. Five header words,
+// four per binding, then two slots per reserved binding. Position+1
+// leaves zero as the empty bucket even when the first key is zero.
+const CT_ABSENT: u32=4294967295
+const CT_INVALID: u32=4294967294
+const CT_INDEXED: u32=16
+
+@export_abi
+pub fn ct_frame_space(count: u32) -> u32:
+	facets no_gc, fuel
+	if count>536870912: return 0
+	var cap: u32=1
+	while cap<count:
+		cap=cap*2
+	return 5+cap*6
+
+fn ct_frame_header(w: Slice[u32]) -> CtFrame:
+	return CtFrame(names: w[0], count: w[1], region: w[2], slots: w[3], width: w[4])
+
+fn ct_frame_publish(edit w: Slice[u32], f: CtFrame) -> bool:
+	w[0]=f.names
+	w[1]=f.count
+	w[2]=f.region
+	w[3]=f.slots
+	w[4]=f.width
+	return true
+
+fn ct_frame_valid(w: Slice[u32], f: CtFrame) -> bool:
+	if f.names!=5 or f.region>1 or f.slots<5 or f.slots>w.len: return false
+	if f.count>(f.slots-5)/4: return false
+	let cap=(f.slots-5)/4
+	if cap==0 or f.slots!=5+cap*4: return false
+	if cap>(w.len-5)/6: return false
+	if f.width==0: return true
+	return f.width==2*cap
+
+// With native interned keys, text is empty. For the Rust bridge a text
+// ID addresses a little-endian byte count followed by the UTF-8 bytes.
+fn ct_frame_key(text: Slice[u8], name: u32) -> bool:
+	facets no_gc, fuel
+	if name==CT_ABSENT: return false
+	if text.len==0: return true
+	if name>text.len or text.len-name<4: return false
+	let n=text.read_u32_le(name)
+	let rest=text.tail(name+4)
+	if n>rest.len: return false
+	return base_validate(rest.take(n))==as_u64(n)
+
+fn ct_frame_hash(bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var h: u32=2166136261
+	for i in 0..<bytes.len:
+		h=(h^as_u32(bytes[i]))*%16777619
+	return h
+
+fn ct_frame_equal(text: Slice[u8], id, name: u32, query: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if text.len==0: return id==name
+	if id>text.len or text.len-id<4: return false
+	let n=text.read_u32_le(id)
+	if n!=query.len or n>text.len-id-4: return false
+	for j in 0..<n:
+		if text[id+4+j]!=query[j]: return false
+	return true
+
+// Keep only the first occurrence in the table. The ordered rows retain
+// every binding, including later duplicates that a scan never returns.
+fn ct_frame_index(edit w: Slice[u32], f: CtFrame, text: Slice[u8], pos: u32) -> bool:
+	facets no_gc, fuel
+	let id=w[f.names+pos*4]
+	var hash=id*%2654435761
+	if text.len!=0:
+		let n=text.read_u32_le(id)
+		hash=ct_frame_hash(text.tail(id+4).take(n))
+	var at=hash%f.width
+	let width=f.width
+	for i in 0..<width:
+		let slot=f.slots+at
+		if w[slot]==0:
+			w[slot]=pos+1
+			return true
+		let prior=w[f.names+4*(w[slot]-1)]
+		if id==prior: return true
+		if text.len!=0:
+			let n=text.read_u32_le(id)
+			if ct_frame_equal(text:, id: prior, name: id, query: text.tail(id+4).take(n)): return true
+		at+=1
+		if at==width: at=0
+	return false
+
+fn ct_frame_rebuild(edit w: Slice[u32], f: CtFrame, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let width=f.width
+	let count=f.count
+	for i in 0..<width:
+		w[f.slots+i]=0
+	for i in 0..<count:
+		if not ct_frame_index(edit w:, f:, text:, pos: i): return false
+	return true
+
+fn ct_frame_write(edit w: Slice[u32], pos: u32, b: CtBinding) -> bool:
+	let p=5+pos*4
+	w[p]=b.name
+	w[p+1]=b.kind
+	w[p+2]=b.index
+	w[p+3]=b.ty
+	return true
+
+@export_abi
+pub fn ct_frame_new(edit w: Slice[u32], region: u32, text: Slice[u8], entries: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if region>1 or entries.len%4!=0: return 3
+	let count=entries.len/4
+	let size=ct_frame_space(count)
+	if size==0 or size>w.len: return 2
+	for i in 0..<count:
+		if entries[i*4+1]>10 or not ct_frame_key(text:, name: entries[i*4]): return 3
+	let cap=(size-5)/6
+	let f=CtFrame(names: 5, count:, region:, slots: 5+4*cap, width: 0)
+	for i in 0..<entries.len:
+		w[5+i]=entries[i]
+	let ok=ct_frame_publish(edit w:, f:)
+	return 0
+
+// The branch calls prepare once before sharing the frame for lookup.
+@export_abi
+pub fn ct_frame_prepare(edit w: Slice[u32], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len<5: return 3
+	var f=ct_frame_header(w)
+	if not ct_frame_valid(w:, f:): return 3
+	if f.width!=0 or f.count<CT_INDEXED: return 0
+	let count=f.count
+	for i in 0..<count:
+		if not ct_frame_key(text:, name: w[5+i*4]): return 3
+	let width=(f.slots-5)/2
+	if width>w.len-f.slots: return 2
+	f.width=width
+	if not ct_frame_rebuild(edit w:, f:, text:): return 3
+	let ok=ct_frame_publish(edit w:, f:)
+	return 0
+
+@export_abi
+pub fn ct_frame_push_name(edit w: Slice[u32], text: Slice[u8], name, kind, index, ty: u32) -> u32:
+	facets no_gc, fuel
+	if w.len<5 or kind>10 or not ct_frame_key(text:, name:): return 3
+	var f=ct_frame_header(w)
+	if not ct_frame_valid(w:, f:): return 3
+	let size=ct_frame_space(f.count+1)
+	if size==0 or size>w.len: return 2
+	let cap=(size-5)/6
+	let growing=f.slots!=5+cap*4
+	f.slots=5+cap*4
+	let pos=f.count
+	let saved=ct_frame_write(edit w:, pos:, b: CtBinding(name:, kind:, index:, ty:))
+	f.count+=1
+	if f.width!=0:
+		if growing:
+			f.width=cap*2
+			if not ct_frame_rebuild(edit w:, f:, text:): return 3
+		else:
+			if not ct_frame_index(edit w:, f:, text:, pos:): return 3
+	let ok=ct_frame_publish(edit w:, f:)
+	return 0
+
+@export_abi
+pub fn ct_frame_find(w: Slice[u32], text: Slice[u8], name: u32, query: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len<5 or base_validate(query)!=as_u64(query.len): return CT_INVALID
+	let f=ct_frame_header(w)
+	if not ct_frame_valid(w:, f:): return CT_INVALID
+	let count=f.count
+	if f.width==0:
+		for i in 0..<count:
+			if ct_frame_equal(text:, id: w[f.names+4*i], name:, query:): return i
+		return CT_ABSENT
+	var hash=name*%2654435761
+	if text.len!=0: hash=ct_frame_hash(query)
+	let width=f.width
+	var at=hash%width
+	for i in 0..<width:
+		let v=w[f.slots+at]
+		if v==0: return CT_ABSENT
+		if v>count: return CT_INVALID
+		let pos=v-1
+		if ct_frame_equal(text:, id: w[f.names+4*pos], name:, query:): return pos
+		at+=1
+		if at==width: at=0
+	return CT_INVALID
