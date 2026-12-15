@@ -1,0 +1,13 @@
+// Tiny values magnify accidental promotions to binary64. The direct
+// conversion probes fail when a builtin call silently returns zero.
+@export_abi
+pub fn test_ga_precision() -> bool:
+	let one: f32=1.0
+	let small=f32_from_bits(0x33000000)
+	if f32_to_bits((one+small)-one)!=0: return false
+	if ga_real(4294967295)!=f32_from_bits(0x4f800000): return false
+	if ga_as_float(0x8000008000000001)!=f32_from_bits(0x5f000001): return false
+	if ga_trunc(17.75)!=17: return false
+	if f32_sqrt(4.0)!=ga_real(2) or f64_sqrt(9.0)!=3.0: return false
+	if clz32(1)!=31 or clz64(1)!=63: return false
+	return ga_bits(ga_float(0x3f800001))==0x3f800001

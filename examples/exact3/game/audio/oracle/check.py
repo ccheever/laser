@@ -59,7 +59,7 @@ report = dict(
         '1':dict(
             commands=['laser verify audio.lsrk --lean --json',
                       'laser build audio.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libaudio.a',
-                      'laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o suite.wasm'],
+                      'laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o suite.wasm'],
             approved=lean['lean_approved_sites'],total=lean['lean_total_sites'],
             residual=lean['lean_total_sites']-lean['lean_approved_sites'],ok=lean['lean_certify_ok'],
             verified_fns=lean['verified_fns'],total_fns=lean['total_fns'],

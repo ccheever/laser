@@ -15,10 +15,11 @@ export PATH="$PWD/oracle:$S/bin:$PATH"
 source oracle/prepare.sh
 export GA_CLANG
 cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) oracle/replay.lsrk oracle/fixtures.lsrk oracle/digest.lsrk >"$S/audio.lsrk"
+python3 oracle/audit.py "$S/audio.lsrk"
 "$LASER" verify "$S/audio.lsrk" --lean --json > "$S/lean.json"
 "$LASER" build "$S/audio.lsrk" --lean --release --target=native64 --emit-abi "$S/abi" --static-lib "$S/libaudio.a" >"$S/build.log"
 if [[ ${1-} == build ]]; then
-  "$LASER" build "$S/audio.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o "$S/audio.wasm"
+  "$LASER" build "$S/audio.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o "$S/audio.wasm"
   exit
 fi
 export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"
@@ -40,14 +41,16 @@ if [[ ${1-} == bench ]]; then
   exit
 fi
 "$S/oracle" > "$S/vectors.lsrk"
+cat oracle/storage.lsrk >>"$S/vectors.lsrk"
 cmp oracle/fixtures.lsrk "$S/fixed.lsrk"
 rustc --edition 2021 -O oracle/example.rs -L "native=$S" -l static=audio -o "$S/example"
 "$S/example" | tee "$S/example.log"
 (cd "$R"; cargo run --offline --locked -p exact-game-audio --example audio_digest) >"$S/reference-example.log"
 cmp "$S/reference-example.log" "$S/example.log"
 cat "$S/audio.lsrk" "$S/vectors.lsrk" >"$S/suite.lsrk"
+python3 oracle/audit.py "$S/suite.lsrk"
 "$LASER" test "$S/suite.lsrk" | tee "$S/test.log"
-"$LASER" build "$S/suite.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o "$S/suite.wasm"
+"$LASER" build "$S/suite.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o "$S/suite.wasm"
 node oracle/wasm.mjs | tee "$S/wasm.log"
 (cd "$R"; cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music) > "$S/reference.log" 2>&1 || { tail -60 "$S/reference.log"; exit 1; }
 bash oracle/adapter/run.sh
