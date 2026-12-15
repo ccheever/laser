@@ -1,0 +1,5 @@
+case_2 sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes
+case_16 r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
+  FAIL test_web_sanitize_case_2: pilot=Ok(0) arm1=`test_web_sanitize_case_2 0 0` arm2=`test_web_sanitize_case_2 0 0`
+  FAIL test_web_sanitize_case_16: pilot=Ok(0) arm1=`test_web_sanitize_case_16 0 0` arm2=`test_web_sanitize_case_16 0 0`
+3-arm parity test $TMPDIR/callers.lsrk: 26/28 passed (Native -O3 == ASan/UBSan == Pilot) in 1517.37 ms

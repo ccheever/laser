@@ -115,3 +115,9 @@ disables Internet sockets including loopback. Several upstream browser
 and session tests require them. Both session packages use the Cargo
 target directory for temporary IPC paths because the broker appends
 a digest, process ID and timestamp to the socket name.
+
+For the two tests with no adapter calls, [the reproducer](repro/trace.py)
+builds a diagnostic using the 14-line K reader in [trace.lsrk](repro/trace.lsrk).
+The 25-line Python driver accepts the name of a trace under the check
+scratch directory. See [BLOCKERS.md](BLOCKERS.md) for the commands
+and the interpretation of the two failed reachability tests.

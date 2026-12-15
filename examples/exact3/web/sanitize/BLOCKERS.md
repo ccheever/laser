@@ -1,15 +1,37 @@
 # Web sanitizer
 
-## Integration
+## Cases that never call the sanitizer
 
-The original regression r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
-fails in Bun with and without the adapter. See web/tests/llp1184_regressions.rs
-line 25. The two sides of the mounted-caller template in host-dev.js
-are adjacent when evaluated directly. Bun reports `Expected ";" but found "{"`
-at [eval] line 110. This test never enters sanitize. The publisher source
-lint in sanitize_tests.rs also makes no sanitizer call. The group may
-change neither test nor the JavaScript fixture. These two test files
-therefore cannot claim full replay.
+No missing K construct holds back any of the 329 implementation
+lines. Two Rust tests have no call for an adapter to forward.
+The coverage rule applies to the whole test file.
+
+| File | Case span at the pin, including the test attribute | Effect |
+|---|---|---|
+| web/src/sanitize_tests.rs | 787–953, 167 of 1,142 lines (14.6%) | Four of five cases exercise K. All 1,142 lines stay at rung 0. |
+| web/tests/llp1184_regressions.rs | 1035–1086, 52 of 1,477 lines (3.5%) | Fifteen of sixteen cases exercise K. All 1,477 lines stay at rung 0. |
+
+The publisher lint checks Rust and JavaScript source files and
+explicitly skips sanitize.rs. Its test-only scanner inspects text
+such as the spelling of an escaper call. There is no runtime sanitizer
+request to replay. The lint passes with both implementations.
+
+The style trace sends the template in host-dev.js to Bun without
+selecting the mounted-caller branch. Both alternatives occur next to
+each other. Bun reports `Expected ";" but found "{"` at eval line 110.
+The Rust panic is at web/tests/llp1184_regressions.rs:25:5 in both
+runs. Fixing the fixture would require changing upstream input outside
+the sanitizer. The tests must remain verbatim.
+
+### Reproduce the two gaps
+
+From the group directory, run `python3 -B repro/trace.py` after the
+package check. For the stock capture use `python3 -B repro/trace.py
+stock.tsv` after `./check.sh capture`. The driver extracts test names
+from the three pinned sources and unique callers from the trace.
+The small K reader in `repro/trace.lsrk` checks whole names. Its two
+missing callers cause a diagnostic exit of 1. This measures reachability
+only and contributes no differential test credit.
 
 ## Package tests
 
