@@ -1029,3 +1029,76 @@ The parent now accounts for the named bypass dictionary, grouped
 counts and skipped entry lists. I checked the aggregation across
 all ten stored evidence files. It counted 514 of 518 caught for
 display and all recorded seeds for each other group.
+
+## Nested expression guards
+
+The reference guard fixture and observer are described in
+session/research.md. At the 2,857-call snapshot the adapted
+expressions consumed the same steps in all 14 entries. Routes
+passed 5/5, state 2/2 and regions 34/34. The stock side of the
+base 006 full run passed 457 plan tests and failed the census
+at tests/census.rs:344. The cost package passed 25 and ignored
+six. The one-row measurement held 149,396 bytes and the 10,000
+row measurement held 81,677,684.
+
+## Lists and paint at 49a000de2
+
+The lists group brought two base 006 files and a complete margin
+parser. Both native and wasm32 passed 2/2 on 96 vectors. The
+generated Rust comparison agreed over 1,000,000 inputs with
+851,256 rejections. Its third-length mutation failed one of the
+two tests. The parent now selects base fields and number once
+from 006 for links and lists. The links version differs by the
+order of a single equality test. The paint group uses the same
+base 006 whitespace tables as the parent. There are now 23
+checked group copies, ten due for refresh.
+
+Refreshed six files under vendor/plan, including one new format
+source. All 434 K dependencies and the two regions adapter files
+matched their published sources by byte comparison. The compiler
+pin and instructions did not change.
+
+The first eleven-group build retained the import of base_Decimal
+and base_Width in the newly selected decimal reader. Verification
+and native compilation both reported “K line 3485: imports require
+a native K project or a script entry”. I routed the published reader
+through the same import handling as the group fragments. This
+checks that the graph defines both names. Verification of the
+corrected source approved 5,100 of 10,091 sites.
+
+The base 006 index overlay passed 457 plan tests and failed only
+the same census. The stock and adapted candidates compared equal
+by cmp with SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost suites passed 25 and ignored six. The adapted phase test
+held 154,936 bytes for one row and 81,683,020 bytes for 10,000,
+8,153 bytes per additional row. The one-row budget is 155,000.
+This measurement predates the new failure observer and traversal.
+
+## Index and mounted harvest at bf8535200
+
+The full index stage caught all 146 mutations. The mounted adapter
+matched every byte of the 2,764-operation session harvest on 006.
+The paired package test outcomes and allocation counts above are
+from this stage. The command returned 1 for the two census failures.
+The retained index evidence now records this pass through the
+workload. It does not include subsequent session features or lists.
+
+## Sharing traversal storage
+
+An attachment prefix in CpSession's traversal arena removed one
+arena per owner. The one-row measurement dropped by 1,618 bytes.
+The mounted replay matched 3,031 operations. See session/research.md
+for the interleaving test and a mutation that required resetting a
+word before reusing the message buffer.
+
+## Action argument types and captures
+
+The mounted adapter now gives canonical private value loans and
+the plan's declared type rows to K. The shared core-eval checker
+decides conformance and failure precedence. Native generation
+covered 1,000,000 typed and 62,500 malformed loans, plus four
+text-limit cases. Session replay passed 212/212 on each target.
+The mounted replay matched 3,074 operations. See session/research.md
+for the exact error counts. Evaluation of mixed action bodies and
+host hooks and publication into the graph still depend on Rust.

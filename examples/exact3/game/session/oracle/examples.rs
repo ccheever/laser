@@ -11,16 +11,7 @@ struct Level {
     elapsed_ns: u64,
     splits: Vec<u64>,
 }
-struct Message {
-    topic: String,
-    n: u64,
-    valid: bool,
-}
-impl Message {
-    fn value<T: From<u64>>(&self) -> Option<T> {
-        (self.topic == "elapsed" && self.valid).then(|| T::from(self.n))
-    }
-}
+use exact_game_core::Inbound as Message;
 struct Messages(Vec<Message>);
 impl Messages {
     fn messages(&self) -> &[Message] {
@@ -110,7 +101,7 @@ pub fn record(w: &mut impl Write) {
     }
     for position in [8, 9, 10, u32::MAX - 1, u32::MAX] {
         for (start, delta, valid) in [
-            (u64::MAX - 1, 1, true),
+            (u64::MAX - 1, 1u64, true),
             (u64::MAX, 1, true),
             (u64::MAX, 1, false),
         ] {
@@ -122,8 +113,11 @@ pub fn record(w: &mut impl Write) {
             };
             let input = Messages(vec![Message {
                 topic: "elapsed".into(),
-                n: delta,
-                valid,
+                payload: if valid {
+                    exact_game_core::data::encode(&delta)
+                } else {
+                    vec![]
+                },
             }]);
             let code = match catch_unwind(AssertUnwindSafe(|| tick(&mut level, &input))) {
                 Ok(()) => 0,
@@ -178,8 +172,7 @@ pub fn record(w: &mut impl Write) {
                 seq.iter()
                     .map(|&i| Message {
                         topic: topics[i].into(),
-                        n: 19,
-                        valid: true,
+                        payload: exact_game_core::data::encode(&19u64),
                     })
                     .collect(),
             );

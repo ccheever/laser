@@ -1,0 +1,46 @@
+// An outer box covers one contiguous subtree, including its own attributes.
+// Nested boxes cannot shorten that interval. Component boundaries never
+// inherit it. Manifest words without a fixed device mask have mask zero.
+fn cli_orientation_error(s: Slice[u8], attr: u32, allowed: Slice[u8], boxed: bool, edit dst: Slice[u8], p: u32) -> u32:
+	let span=cli_pr_span(s:, i: attr)
+	if boxed:
+		let head=cli_pr_start(edit dst:, p:, span:, id: b"orientationlock-in-top-layer")
+		let end=cli_pr_put(edit dst:, p: head, text: b"`orientationlock` inside a `dialog` or popover holds nothing on any host: whether the box is open is the host's state, not the tree's. A dialog over a locked screen leaves its lock as it is; put the lock on the screen's content")
+		return cli_pr_finish(edit dst:, p:, end:, unique: false)
+	let value=cli_pr_child(s:, i: attr)
+	if cli_pr_kind(s:, i: value)!=CLI_PR_STR: return p
+	let word=s.tail(value+13).take(cli_pr_len(s:, i: value))
+	let lock=pa_orientation(word)
+	let mask=pa_orientation(allowed)
+	if mask==0 or lock==0 or lock==PA_ALL or (lock&mask)!=0: return p
+	var q=cli_pr_start(edit dst:, p:, span:, id: b"orientationlock-outside-manifest")
+	q=cli_pr_put(edit dst:, p: q, text: b"`orientationlock=\"")
+	q=cli_pr_put(edit dst:, p: q, text: word)
+	q=cli_pr_put(edit dst:, p: q, text: b"\"` shares no orientation with the manifest's `\"orientation\": \"")
+	q=cli_pr_put(edit dst:, p: q, text: allowed)
+	q=cli_pr_put(edit dst:, p: q, text: b"\"`, and a lock narrows the manifest, never widens it (iOS refuses a screen outside the app's Info.plist). Widen the manifest's `orientation` (to `\"any\"`) and lock the screens that need ")
+	q=cli_pr_put(edit dst:, p: q, text: allowed)
+	q=cli_pr_put(edit dst:, p: q, text: b" with `orientationlock=\"")
+	q=cli_pr_put(edit dst:, p: q, text: allowed)
+	q=cli_pr_put(edit dst:, p: q, text: b"\"`")
+	return cli_pr_finish(edit dst:, p:, end: q, unique: false)
+
+@export_abi
+pub fn cli_check_manifest(s, allowed: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not cli_pr_valid(s) or base_validate(allowed)!=as_u64(allowed.len): return -2
+	var p: u32=0
+	var i: u32=0
+	var until: u32=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_ELEMENT:
+			let end=cli_pr_end(s:, i:)
+			if i>=until and (cli_pr_is(s:, i:, key: b"dialog") or cli_pr_attr(s:, parent: i, key: b"popover")!=s.len):
+				until=end
+			var a=cli_pr_first(s:, i:)
+			while a<end and cli_pr_kind(s:, i: a)==CLI_PR_ATTR:
+				if cli_pr_is(s:, i: a, key: b"orientationlock"):
+					p=cli_orientation_error(s:, attr: a, allowed:, boxed: i<until, edit dst:, p:)
+				a=cli_pr_end(s:, i: a)
+		i=cli_pr_first(s:, i:)
+	return cli_pr_result(p)

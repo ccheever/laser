@@ -1,0 +1,62 @@
+// The counter is a host service. Each bracket has at most four initial
+// readings, four rereads and one cold reading in the pinned fixture.
+fn lb_cost_witness(kind,site,after: u32,asked,target: u64) -> bool:
+	if kind==0: return asked>=target
+	if kind==1: return after==1
+	if kind==2: return site==1
+	if kind==3: return site==2
+	return site==3
+
+fn lb_cost_split(edit d: Slice[u32],at: u32,value: u64) -> void:
+	d[at]=as_u32(value)
+	d[at+1]=as_u32(value>>32)
+
+@export_abi
+pub fn lb_cost_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<256 or dst.len<16: return false
+	if row.read_u32_le(0)!=40: return false
+	let n=row.read_u32_le(4)
+	let kind=row.read_u32_le(8)
+	let target=row.read_u64_le(12)
+	let site=row.read_u32_le(20)
+	let after=row.read_u32_le(24)
+	let which=row.read_u32_le(28)
+	if n>9 or which>=n or kind>4 or site>3: return false
+	var own: u64=0xffffffffffffffff
+	for i in 0..<n:
+		let system=row.read_u64_le(48+24*i)
+		if system<own: own=system
+	for i in 0..<16: dst[i]=0
+	var least: u64=0xffffffffffffffff
+	var most: u64=0
+	var quiet: u32=0
+	for i in 0..<n:
+		let pos=40+24*i
+		let raw=row.read_u64_le(pos)
+		let delta=row.read_u64_le(pos+8)-own
+		let asked=row.read_u64_le(pos+16)
+		if delta>0xffffffffffffffff/909: return false
+		let allowance=delta*909
+		var cost: u64=0
+		if raw>allowance: cost=raw-allowance
+		let bit: u32=1<<i
+		if delta>400 and delta>raw/25000:
+			dst[0]=dst[0]|bit
+		else:
+			quiet+=1
+			if raw<least: least=raw
+		if cost>most: most=cost
+		if cost>1000000: dst[9]=dst[9]|bit
+		if raw>1000000:
+			dst[2]=dst[2]|bit
+			dst[15]+=1
+			if cost<=1000000: dst[4]+=1
+			if which==i: let _=lb_cost_split(edit d: dst,at: 13,value: allowance)
+		else: dst[3]=1
+		if lb_cost_witness(kind:,site:,after:,asked:,target:): dst[10]=dst[10]|bit
+		if which==i: let _=lb_cost_split(edit d: dst,at: 11,value: cost)
+	if quiet>=2: dst[1]=1
+	let _=lb_cost_split(edit d: dst,at: 5,value: least)
+	let _=lb_cost_split(edit d: dst,at: 7,value: most)
+	return true

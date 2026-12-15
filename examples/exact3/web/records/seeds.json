@@ -1,0 +1,120 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "refused": [
+    {
+      "before": "c=47",
+      "after": "c=48",
+      "test": "laser_test_web_records_limits"
+    },
+    {
+      "before": "if text[i]==10:",
+      "after": "if text[i]==11:",
+      "test": "laser_test_web_records_lines_32"
+    },
+    {
+      "before": "WEB_RECORDS_REGION_FALLBACK: u32=1",
+      "after": "WEB_RECORDS_REGION_FALLBACK: u32=8",
+      "test": "laser_test_web_records_diagnostic_35"
+    },
+    {
+      "before": "No site is published.",
+      "after": "No site is publishEd.",
+      "test": "laser_test_web_records_diagnostic_34"
+    },
+    {
+      "before": "\"usage\\\",\\\"exit_code",
+      "after": "\"usagg\\\",\\\"exit_code",
+      "test": "laser_test_web_records_usage_42"
+    },
+    {
+      "before": "pointer=as_u32(split)",
+      "after": "pointer=0",
+      "test": "laser_test_web_records_compiler_46"
+    },
+    {
+      "before": "No build record was read.",
+      "after": "No build record was Read.",
+      "test": "laser_test_web_records_refusal_43"
+    },
+    {
+      "before": "if v.bits!=1:",
+      "after": "if v.bits!=2:",
+      "test": "laser_test_web_records_why_96"
+    },
+    {
+      "before": "if steps!=1:",
+      "after": "if steps!=2:",
+      "test": "laser_test_web_records_receipt_159"
+    },
+    {
+      "before": "if app_mode==1 and",
+      "after": "if app_mode==0 and",
+      "test": "laser_test_web_records_receipt_161"
+    },
+    {
+      "before": "-build-",
+      "after": "-buiLd-",
+      "test": "laser_test_web_records_sidecar_153"
+    },
+    {
+      "before": "if kind==0 and not dg_utf(data):",
+      "after": "if kind==0 and dg_utf(data):",
+      "test": "laser_test_web_records_inputs_156"
+    },
+    {
+      "before": "if had_wasm!=has_wasm",
+      "after": "if had_wasm==has_wasm",
+      "test": "laser_test_web_records_inputs_157"
+    },
+    {
+      "before": "if urls.len!=0:",
+      "after": "if urls.len==0:",
+      "test": "laser_test_web_records_inputs_156"
+    },
+    {
+      "before": "if line==0 or not dg_utf(text):",
+      "after": "if line!=0 or not dg_utf(text):",
+      "test": "laser_test_web_records_binding_53"
+    },
+    {
+      "before": "if display:",
+      "after": "if not display:",
+      "test": "laser_test_web_records_path_components"
+    },
+    {
+      "before": "b\".forma\"",
+      "after": "b\".formb\"",
+      "test": "laser_test_web_records_consult_89"
+    },
+    {
+      "before": "bit==166",
+      "after": "bit==165",
+      "test": "laser_test_web_records_css_130"
+    },
+    {
+      "before": "JSON.stringify({",
+      "after": "JSAN.stringify({",
+      "test": "laser_test_web_records_expression_140"
+    },
+    {
+      "before": "component_default",
+      "after": "component_DEFAULT",
+      "test": "laser_test_web_records_origin_133"
+    },
+    {
+      "before": "if session:",
+      "after": "if not session:",
+      "test": "laser_test_web_records_site_135"
+    },
+    {
+      "before": "is outside the app directory",
+      "after": "is Outside the app directory",
+      "test": "laser_test_web_records_input_error_122"
+    },
+    {
+      "before": "if timed:",
+      "after": "if not timed:",
+      "test": "laser_test_web_records_stage_bounds"
+    }
+  ]
+}

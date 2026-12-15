@@ -26,7 +26,7 @@ fn vl_debug_str(edit h: Slice[u32],a: u32) -> u32:
 
 fn vl_id(edit h: Slice[u32],node: u32) -> u32:
 	facets no_gc, fuel
-	return vl_wrap(edit h:, left: b"NodeId(", a: vl_num(edit h:, n: h[node+4]), right: b")")
+	return vl_wrap(edit h:, left: b"NodeId(", a: vl_decimal(edit h:, x: vl_wide(h:, p: node)), right: b")")
 
 fn vl_comma(edit h: Slice[u32],a,b: u32) -> u32:
 	facets no_gc, fuel
@@ -106,7 +106,7 @@ fn vl_same_writes(h: Slice[u32],rows,other: u32) -> bool:
 	var a=rows
 	var b=other
 	while a!=0 and b!=0:
-		if h[a]!=h[b] or h[a+1]!=h[b+1]: return false
+		if h[a]!=h[b] or not vl_same(h:, a: h[a+1], b: h[b+1]): return false
 		a=h[a+2]
 		b=h[b+2]
 	return a==b
@@ -118,8 +118,8 @@ fn vl_same_fx(h: Slice[u32],rows,other: u32) -> bool:
 	while a!=0 and b!=0:
 		let x=h[a]
 		let y=h[b]
-		if h[x]!=h[y] or h[x+1]!=h[y+1] or h[x+2]!=h[y+2]: return false
-		if not vl_eq(h:, a: h[x+3], b: h[y+3]) or not vl_eq(h:, a: h[x+4], b: h[y+4]): return false
+		if not vl_same(h:, a: h[x], b: h[y]) or h[x+1]!=h[y+1] or h[x+2]!=h[y+2]: return false
+		if not vl_eq(h:, a: h[x+3], b: h[y+3]) or not vl_same_ids(h:, a: h[x+4], b: h[y+4]): return false
 		a=h[a+1]
 		b=h[b+1]
 	return a==b
@@ -131,7 +131,12 @@ fn vl_mismatch(edit h: Slice[u32],prefix: Slice[u8],a,b: u32) -> u32:
 fn vl_compare(edit h: Slice[u32],ast,vm,writes,effects: u32) -> u32:
 	facets no_gc, fuel
 	if h[15]==0: return vl_str(edit h:, t: b"VM body wrote slot outside declared action write allowlist")
-	if ast!=vm: return vl_mismatch(edit h:, prefix: b"return mismatch: ", a: vl_debug_node(edit h:, node: ast), b: vl_debug_node(edit h:, node: vm))
+	if not vl_same(h:, a: ast, b: vm):
+		let x=vl_live(edit h:, p: ast)
+		if x==0: return 0
+		let y=vl_live(edit h:, p: vm)
+		if y==0: return 0
+		return vl_mismatch(edit h:, prefix: b"return mismatch: ", a: vl_debug_node(edit h:, node: x), b: vl_debug_node(edit h:, node: y))
 	if not vl_same_writes(h:, rows: writes, other: h[10]): return vl_mismatch(edit h:, prefix: b"write mismatch: ", a: vl_writes(edit h:, rows: writes), b: vl_writes(edit h:, rows: h[10]))
 	var a=h[10]
 	while a!=0:

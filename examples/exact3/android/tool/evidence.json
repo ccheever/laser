@@ -4,35 +4,159 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
+    "audit": {
+      "declarations": 404,
+      "duplicates": [],
+      "nonliteral_needles": 9,
+      "max_numeric_local_array_bytes": 3400,
+      "signed_slices": 0,
+      "float32_types": 0
+    },
     "command": "laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json",
     "native": {
       "ok": true,
-      "lean_approved": 933,
-      "lean_total": 1521,
-      "checks_emitted": 544,
-      "checks_elided": 635,
-      "residual": 588
+      "lean_approved": 2134,
+      "lean_total": 3493,
+      "checks_emitted": 1225,
+      "checks_elided": 1318,
+      "residual": 1359
     },
     "wasm32": {
       "ok": true,
-      "lean_approved": 933,
-      "lean_total": 1521,
-      "checks_emitted": 544,
-      "checks_elided": 635,
-      "residual": 588
-    }
+      "lean_approved": 2134,
+      "lean_total": 3493,
+      "checks_emitted": 1225,
+      "checks_elided": 1318,
+      "residual": 1359
+    },
+    "wasm_command": "laser build android.lsrk --release --lean --target=wasm32 -o android.wasm --json"
   },
   "rung2": {
     "command": "laser test suite.lsrk --json",
     "oracle": "cargo build --offline --locked -p exact-android-tool --lib --message-format=json",
-    "private_vectors": 218,
-    "generated_iterations": 1000000,
+    "private_vectors": 719,
+    "generated_iterations": {
+      "apk": 1000000,
+      "app_json": 1000000,
+      "asset_bundle": 1000000,
+      "attribute": 1000000,
+      "class_name": 1000000,
+      "command": 1000000,
+      "defines_checked": 1000000,
+      "dex": 1000000,
+      "directory": 1000000,
+      "driver": 1000000,
+      "dynamic": 1000000,
+      "elf": 1000000,
+      "entry": 1000000,
+      "exports": 1000000,
+      "extraction": 1000000,
+      "game": 1000000,
+      "gradle_relative": 1000000,
+      "half": 1000000,
+      "hybrid_args": 1000000,
+      "java_file": 1000000,
+      "jdk": 1000000,
+      "launchable": 1000000,
+      "ledger": 1000000,
+      "literal": 1000000,
+      "naga": 1000000,
+      "product": 1000000,
+      "resource": 1000000,
+      "scheme": 1000000,
+      "shader_bundle": 1000000,
+      "signature": 1000000,
+      "signer": 1000000,
+      "stdlib": 1000000,
+      "text": 1000000,
+      "vectors": 1000008,
+      "wgsl": 1000000,
+      "world_stem": 1000000
+    },
+    "adapter_bypass": {
+      "rejected": [
+        "at_activity",
+        "at_class_step",
+        "at_java_file",
+        "at_class_name",
+        "at_strings_xml",
+        "at_class_text",
+        "at_output",
+        "at_link_args",
+        "at_build_step",
+        "at_delivery",
+        "at_hex",
+        "at_test_key",
+        "at_signed_root",
+        "at_bootstrap_json",
+        "at_fixture_step",
+        "at_dex",
+        "at_defines",
+        "at_shader",
+        "at_asset",
+        "at_signer",
+        "at_game",
+        "at_package",
+        "at_dex_index",
+        "at_media",
+        "at_parse_args",
+        "at_vectors",
+        "at_ledger",
+        "at_read_ledger",
+        "at_command",
+        "at_product",
+        "at_attribute",
+        "at_launch",
+        "at_scheme",
+        "at_badging",
+        "at_bound",
+        "at_digest",
+        "at_rust_src",
+        "at_jdk",
+        "at_std",
+        "at_forbidden",
+        "at_exports",
+        "at_dynamic",
+        "at_wgsl",
+        "at_export_list",
+        "at_export_names",
+        "at_product_text",
+        "at_check_sizes",
+        "at_part_name",
+        "at_size_text",
+        "at_preflight",
+        "at_directory",
+        "at_signature",
+        "at_entry",
+        "at_elf",
+        "at_measure",
+        "at_verify_next",
+        "at_verify_text",
+        "at_extract_ok",
+        "at_read_half",
+        "at_world_stem",
+        "at_app_worlds",
+        "at_gradle",
+        "at_gradle_relative",
+        "at_gradle_step",
+        "at_gradle_text",
+        "at_merge_pin",
+        "at_literal",
+        "at_resource",
+        "ms_assemble_android_manifest",
+        "cl_plan_uses_vectors",
+        "cl_plan_uses_native_views"
+      ],
+      "entry": "world_stem",
+      "exit": 101
+    },
+    "wasm_command": "node oracle/wasm.js suite.wasm",
     "world_vectors": 73,
     "world_generated": 1000000,
-    "wasm_tests": 305,
+    "wasm_tests": 825,
     "tests": {
       "ok": true,
-      "passed": 305,
+      "passed": 825,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -48,6 +172,26 @@
         "world_table.lsrk",
         "first+11",
         "first+10"
+      ],
+      [
+        "world_table.lsrk",
+        "if multiple: status=3",
+        "if multiple: status=4"
+      ],
+      [
+        "verify.lsrk",
+        "if directory<32 or directory>data.len",
+        "if directory<32 and directory>data.len"
+      ],
+      [
+        "manifest.lsrk",
+        "if counts[j]!=1",
+        "if counts[j]==1"
+      ],
+      [
+        "symbols.lsrk",
+        "mask==511",
+        "mask==510"
       ],
       [
         "verify.lsrk",
@@ -66,6 +210,16 @@
       ],
       [
         "game.lsrk",
+        "parts[id-1]=size",
+        "parts[4]=size"
+      ],
+      [
+        "dex.lsrk",
+        "if not found: return 28",
+        "if found: return 28"
+      ],
+      [
+        "game.lsrk",
         "data.len>=13",
         "data.len>13"
       ],
@@ -73,6 +227,11 @@
         "game.lsrk",
         "data.len-pos>8",
         "data.len-pos>=8"
+      ],
+      [
+        "hybrid_verify.lsrk",
+        "if slots[k]!=0",
+        "if slots[k]==0"
       ],
       [
         "hybrid_verify.lsrk",
@@ -91,6 +250,11 @@
       ],
       [
         "ledger.lsrk",
+        "if n!=676",
+        "if n==676"
+      ],
+      [
+        "ledger.lsrk",
         "limits[j]%4096",
         "limits[j]%4095"
       ],
@@ -103,6 +267,21 @@
         "delivery_fixture.lsrk",
         "base_hex_digit(n: v>>4",
         "base_hex_digit(n: v>>3"
+      ],
+      [
+        "sdk.lsrk",
+        "return major>=17",
+        "return major>17"
+      ],
+      [
+        "main.lsrk",
+        "b\"hello\"",
+        "b\"hell\""
+      ],
+      [
+        "native_views/libraries.lsrk",
+        "or not at_eq",
+        "and not at_eq"
       ],
       [
         "sdk.lsrk",
@@ -165,7 +344,7 @@
       "errors": [
         "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
         "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
-        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.53s",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 2.78s",
         "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
         "error: 1 target failed:"
       ]
@@ -181,7 +360,7 @@
       "errors": [
         "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
         "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
-        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.86s",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 2.84s",
         "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
         "error: 1 target failed:"
       ]

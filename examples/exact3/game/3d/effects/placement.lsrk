@@ -45,6 +45,10 @@ fn g3_particles_tint(p: Slice[u8]) -> u32:
 		rgba=rgba|(b<<(i*8))
 	return rgba
 
+fn g3_particles_corner(corner,i: u32, half: f32) -> f32:
+	if ((corner>>i)&1)==0: return -half
+	return half
+
 // Report the union of projected visible corners and the emitter origin.
 // A center behind the eye or a short payload is deliberately not placed.
 @export_abi
@@ -72,8 +76,7 @@ pub fn g3_particles_3d_report(view, center: Slice[u32], payload: Slice[u8], edit
 	dst[4]=point[2]
 	for corner in 0..<8:
 		for i in 0..<3:
-			var shift=f32_from_bits(half[i])
-			if ((corner>>i)&1)==0: shift=-shift
+			let shift=g3_particles_corner(corner:, i:, half: f32_from_bits(half[i]))
 			query[i]=f32_to_bits(f32_from_bits(center[i])+shift)
 		if rc_view_project(m: m.as_slice(), query: query.as_slice(), edit dst: point.as_mut_slice())==0:
 			let x=f32_from_bits(point[0])

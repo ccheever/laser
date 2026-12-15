@@ -10,6 +10,9 @@ def production(unit,build):
         gate=Path('gate.lsrk').read_text()
         source=source.replace('import base_find','import base_find, base_compare')
         source+='\n'+gate[gate.index('fn dt_gate_less'):gate.index('fn dt_gate_length')]
+    if unit=='record':
+        for name in ['text.lsrk','radix.lsrk','fields.lsrk','number.lsrk','pull.lsrk','json.lsrk']:
+            shutil.copyfile(Path('../vendor/base')/name,build/name)
     if unit=='batch':
         shutil.copyfile('../vendor/base/radix.lsrk',build/'radix.lsrk')
     if unit=='gate':

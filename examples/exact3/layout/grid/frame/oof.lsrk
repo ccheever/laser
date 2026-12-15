@@ -1,0 +1,104 @@
+// Direct children have priority. Only those advance the placement index.
+// A forwarded entry already carries the child's static rectangle.
+@export_abi
+fn gd_frame_next(direct,queued: u32) -> u32:
+	if direct!=0: return 1
+	if queued!=0: return 2
+	return 3
+
+@export_abi
+fn gd_frame_contain(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	if a.len!=7 or dst.len<3: return 0
+	let inherited=a[0]!=0
+	let block=a[1]!=0 or (a[2]!=0 and a[3]==0)
+	let contains=block or a[4]!=0 or a[5]!=0
+	dst[0]=as_i64(block)
+	dst[1]=as_i64(contains)
+	dst[2]=as_i64(block and a[6]!=0 and a[1]==0)
+	if not contains and inherited: return 2
+	return 1
+
+@export_abi
+fn gd_frame_ask(contains,intrinsic,measure: u32) -> u32:
+	if contains==0: return 1
+	if intrinsic!=0: return 2
+	if measure!=0: return 3
+	return 4
+
+// Slots 0..11 carry child and parent geometry, 12..19 the previous first
+// and last baseline keys and values. Each axis then lends the ordinary
+// offset, baseline choice, shared distance, origin, extent and margins.
+fn gd_frame_offset(a: Slice[i64],p: u32) -> i64:
+	if a[p+1]==0 or a[p+4]==0: return a[p]
+	if a[p+2]==0: return a[p+6]+a[p+5]-a[p+3]
+	return a[p+6]+a[p+7]-a[p+5]-a[p+3]
+
+fn gd_frame_earlier(row,col,other_row,other_col: i64) -> bool:
+	return row<other_row or (row==other_row and col<other_col)
+
+@export_abi
+fn gd_frame_flow(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=40 or dst.len<12: return 0
+	let w=LaWriting(mode: as_u32(a[0]),direction: as_u32(a[1]))
+	let parent=LaUnitPair(first: as_i32(a[2]),second: as_i32(a[3]))
+	let child=LaUnitPair(first: as_i32(a[4]),second: as_i32(a[5]))
+	let x=gd_frame_offset(a:,p: 20)
+	let y=gd_frame_offset(a:,p: 30)
+	let flow=gd_physical_offset(writing: w,parent:,child:,inline_pos: x,block_pos: y)
+	dst[0]=as_i64(flow.x)
+	dst[1]=as_i64(flow.y)
+	var first=a[5]
+	var last=a[5]
+	if a[6]==0:
+		if a[7]!=2147483648: first=a[7]
+		last=first
+		if a[8]!=2147483648: last=a[8]
+	for i in 0..<3:
+		dst[2+i]=a[13+i]
+		dst[5+i]=a[17+i]
+	if a[12]==0 or gd_frame_earlier(row: a[9],col: a[11],other_row: a[13],other_col: a[14]):
+		dst[2]=a[9]
+		dst[3]=a[11]
+		dst[4]=as_i64(lu_narrow(y+first))
+	if a[16]==0 or not gd_frame_earlier(row: a[10],col: a[11],other_row: a[17],other_col: a[18]):
+		dst[5]=a[10]
+		dst[6]=a[11]
+		dst[7]=as_i64(lu_narrow(y+last))
+	for axis in 0..<2:
+		let edge=gd_logical_edges(writing: w,axis:)
+		dst[8+edge.first]=a[28+10*axis]
+		dst[8+edge.second]=a[29+10*axis]
+	return 1
+
+@export_abi
+fn gd_frame_translate(edit dst: Slice[i64],x,y: i32) -> u32:
+	if dst.len<2: return 0
+	dst[0]=as_i64(lu_add(a: as_i32(dst[0]),b: x))
+	dst[1]=as_i64(lu_add(a: as_i32(dst[1]),b: y))
+	return 1
+
+@export_abi
+fn gd_frame_publish(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=16 or dst.len<8: return 0
+	let w=LaWriting(mode: as_u32(a[0]),direction: as_u32(a[1]))
+	let parent=LaUnitPair(first: as_i32(a[2]),second: as_i32(a[3]))
+	let physical=gd_physical_size(writing: w,size: parent)
+	dst[0]=as_i64(physical.width)
+	dst[1]=as_i64(physical.height)
+	dst[2]=as_i64(LA_HEIGHT_PROOF_UNPROVED)
+	if a[4]!=0 and a[5]==a[6]:
+		dst[2]=as_i64(LA_HEIGHT_PROOF_DEFINITE)
+	else if a[7]!=0: dst[2]=as_i64(LA_HEIGHT_PROOF_MEASURED)
+	for i in 3..<8: dst[i]=0
+	if a[8]!=0 and a[9]!=0:
+		let span=LaUnitPair(first: lu_narrow(a[11]-a[10]),second: lu_narrow(a[13]-a[12]))
+		let offset=gd_physical_offset(writing: w,parent:,child: span,inline_pos: a[14]+a[10],block_pos: a[15]+a[12])
+		let size=gd_physical_size(writing: w,size: span)
+		dst[3]=1
+		dst[4]=as_i64(offset.x)
+		dst[5]=as_i64(offset.y)
+		dst[6]=as_i64(size.width)
+		dst[7]=as_i64(size.height)
+	return 1

@@ -1,0 +1,445 @@
+// Split widths live in the route table. Its hash is intentionally distinct
+// from the deployment id used by window messages.
+fn web_history_fnv(seed: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var value=seed
+	for i in 0..<s.len:
+		value=(value^as_u64(s[i]))*%1099511628211
+	return value
+
+fn web_history_pane_hash(m: Slice[u32], data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var h: u64=0xcbf29ce484222325
+	if m[2]!=0:
+		let app=data.tail(m[1])
+		return web_history_fnv(seed: h, s: app.take(m[2]))
+	for i in 0..<m[0]:
+		let at=3+i*5
+		let name=data.tail(m[at])
+		let pattern=data.tail(m[at+2])
+		h=web_history_fnv(seed: h, s: name.take(m[at+1]))
+		h=web_history_fnv(seed: h, s: b":")
+		h=web_history_fnv(seed: h, s: pattern.take(m[at+3]))
+		h=web_history_fnv(seed: h, s: b";")
+	return h
+
+// Route prefix followed by enabled, development, controls, embed, modal,
+// scoped bindings, authored inert, position, and 5 words per split.
+@export_abi
+pub fn web_route_split_emit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_history_routes(m:, data:): return -2
+	let at=3+m[0]*5
+	if m.len-at<8 or (m.len-at-8)%5!=0: return -3
+	if m[at]==0: return 0
+	let start=at+8
+	let count=(m.len-start)/5
+	let declared=count!=0
+	let embed=m[at+3]==1
+	let fold=declared and not embed
+	var resize=false
+	var min_px: u32=900
+	for i in 0..<count:
+		let row=start+5*i
+		if i==0 or m[row+2]<min_px: min_px=m[row+2]
+		if m[row+4]>m[row+3]: resize=true
+	var n=web_history_add(edit dst:, pos: 0, s: b"const routeSplitMedia=matchMedia('(min-width:")
+	n=web_history_number(edit dst:, pos: n, x: min_px)
+	n=web_history_add(edit dst:, pos: n, s: b"px)');")
+	if declared:
+		n=web_history_add(edit dst:, pos: n, s: b"const routeSplits=")
+		n=web_history_map(m:, data:, start:, count:, stride: 5, resizable: resize, edit dst:, pos: n)
+		if fold: n=web_history_add(edit dst:, pos: n, s: b",routeFoldMedia=matchMedia('(horizontal-viewport-segments:2)')")
+		if resize:
+			n=web_history_add(edit dst:, pos: n, s: b",routeSplitKeyPrefix='exact:pane:")
+			if n<0: return n
+			n=base_padded(x: web_history_pane_hash(m:, data:), hex: true, upper: false, width: 16, at: as_u32(n), edit dst:)
+			n=web_history_add(edit dst:, pos: n, s: b":'")
+		n=web_history_add(edit dst:, pos: n, s: b";")
+	if n<0: return n
+	var script: Arena[u8]=arena_new(0)
+	if not web_history_store(edit buf: script, s: b"let routeSplitPane, routeSplitShown=false, routeSplitProject"): return -1
+	if m[at+6]==1:
+		if not web_history_store(edit buf: script, s: b", routeSplitAuthored=false"): return -1
+	if not web_history_store(edit buf: script, s: b";\n"): return -1
+	if declared:
+		if not web_history_store(edit buf: script, s: b"const routeSplitNodes=new Map(),routeSplitPanes=[];let routeSplitHostEl=null,routeSplitMeasuredW=null,routeSplitRo=null;\nfunction routeSplitHost(){\n  for(const [n]of routeSplitNodes)if(n.isConnected&&n.parentElement)return n.parentElement;\n  return r;\n}\nfunction routeSplitObserve(host){\n  if(!host||host===routeSplitHostEl)return;\n  if(routeSplitRo)routeSplitRo.disconnect();\n  routeSplitHostEl=host;\n  routeSplitMeasuredW=null;\n  if(typeof ResizeObserver==='function'){\n    routeSplitRo=new ResizeObserver(entries=>{\n      const e=entries[entries.length-1];\n      const w=e?.contentBoxSize?.[0]?.inlineSize??host.clientWidth;\n      if(w!==routeSplitMeasuredW){routeSplitMeasuredW=w;routeSplitDeclCommit();}\n    });\n    routeSplitRo.observe(host);\n  }\n}\nfunction routeSplitWidth(){\n  const host=routeSplitHost();\n  routeSplitObserve(host);\n  if(routeSplitMeasuredW!==null)return routeSplitMeasuredW;\n  const cw=host?.clientWidth||0;\n  return cw>0?cw:0;\n}\nfunction routeSplitCleanup(){if(routeSplitRo){routeSplitRo.disconnect();routeSplitRo=null;}routeSplitHostEl=null;routeSplitMeasuredW=null;}\n"): return -1
+		if resize:
+			if not web_history_store(edit buf: script, s: b"const routeSplitUserW=new Map();let routeSplitRail=null;\nfunction routeSplitStorageKey(name){return routeSplitKeyPrefix+(typeof routeEmbedStorageKey==='string'&&routeEmbedStorageKey?routeEmbedStorageKey+':':'')+name;}\nfunction routeSplitLoadW(name,defW){\n  if(routeSplitUserW.has(name))return routeSplitUserW.get(name);\n  let v=defW;\n  try{const raw=localStorage.getItem(routeSplitStorageKey(name));if(raw!==null){const n=Number(raw);if(Number.isFinite(n)&&n>0)v=n;}}catch{}\n  routeSplitUserW.set(name,v);\n  return v;\n}\nfunction routeSplitSaveW(name,w){\n  routeSplitUserW.set(name,w);\n  try{localStorage.setItem(routeSplitStorageKey(name),String(Math.round(w)));}catch{}\n}\nfunction routeSplitClamp(pref,spec,w,otherSum){\n  const lo=spec[2],hi=Math.max(lo,Math.min(spec[3],w-otherSum-240));\n  return Math.max(lo,Math.min(hi,pref));\n}\nfunction routeSplitSyncRail(host,activeCols,w,fold,modal){\n  if(fold||modal||!activeCols.some(c=>c.spec[3]>c.spec[2])){\n    if(routeSplitRail&&routeSplitRail.parentElement)routeSplitRail.style.display='none';\n    return;\n  }\n  if(!routeSplitRail||routeSplitRail.parentElement!==host){\n    routeSplitRail=document.createElement('div');\n    routeSplitRail.dataset.routeSplitRail='';\n    host.appendChild(routeSplitRail);\n  }\n  routeSplitRail.style.display='';\n  const keep=new Set();\n  for(const col of activeCols){\n    if(!(col.spec[3]>col.spec[2]))continue;\n    keep.add(col.name);\n    let sep=Array.from(routeSplitRail.children).find(n=>n.dataset.routeSplitSep===col.name);\n    if(!sep){\n      sep=document.createElement('div');\n      sep.dataset.routeSplitSep=col.name;\n      sep.setAttribute('role','separator');\n      sep.setAttribute('aria-orientation','vertical');\n      sep.tabIndex=0;\n      sep.addEventListener('pointerdown',e=>{\n        if(e.button!==0)return;\n        e.preventDefault();\n        sep.setPointerCapture?.(e.pointerId);\n        const startX=e.clientX,startW=sep._curW||col.spec[0];\n        const rtl=typeof getComputedStyle==='function'&&getComputedStyle(host).direction==='rtl';\n        const onMove=ev=>{\n          const dx=rtl?startX-ev.clientX:ev.clientX-startX;\n          const next=routeSplitClamp(startW+dx,sep._spec,routeSplitWidth(),sep._otherSum||0);\n          routeSplitSaveW(col.name,next);\n          routeSplitDeclCommit();\n        };\n        const onUp=ev=>{\n          sep.releasePointerCapture?.(ev.pointerId);\n          sep.removeEventListener('pointermove',onMove);\n          sep.removeEventListener('pointerup',onUp);\n          sep.removeEventListener('pointercancel',onUp);\n        };\n        sep.addEventListener('pointermove',onMove);\n        sep.addEventListener('pointerup',onUp);\n        sep.addEventListener('pointercancel',onUp);\n      });\n      sep.addEventListener('keydown',e=>{\n        const rtl=typeof getComputedStyle==='function'&&getComputedStyle(host).direction==='rtl';\n        const step=e.shiftKey?64:16;\n        let next=null;\n        if(e.key==='ArrowLeft')next=(sep._curW||col.spec[0])+(rtl?step:-step);\n        else if(e.key==='ArrowRight')next=(sep._curW||col.spec[0])+(rtl?-step:step);\n        else if(e.key==='Home')next=sep._spec[2];\n        else if(e.key==='End')next=sep._spec[3];\n        else if(e.key==='Enter')next=sep._spec[0];\n        if(next!==null){\n          e.preventDefault();\n          routeSplitSaveW(col.name,routeSplitClamp(next,sep._spec,routeSplitWidth(),sep._otherSum||0));\n          routeSplitDeclCommit();\n        }\n      });\n      sep.addEventListener('dblclick',()=>{\n        routeSplitSaveW(col.name,sep._spec[0]);\n        routeSplitDeclCommit();\n      });\n      routeSplitRail.appendChild(sep);\n    }\n    sep._spec=col.spec;\n    sep._curW=col.curW;\n    sep._otherSum=col.otherSum;\n    sep.setAttribute('aria-valuemin',String(col.spec[2]));\n    sep.setAttribute('aria-valuemax',String(Math.max(col.spec[2],Math.min(col.spec[3],w-col.otherSum-240))));\n    sep.setAttribute('aria-valuenow',String(Math.round(col.curW)));\n    sep.style.insetInlineStart=col.endOffset+'px';\n  }\n  for(const child of Array.from(routeSplitRail.children)){\n    if(!keep.has(child.dataset.routeSplitSep))child.remove();\n  }\n}"): return -1
+		if not web_history_store(edit buf: script, s: b"\n"): return -1
+	if not web_history_store(edit buf: script, s: b"\n"): return -1
+	if m[at+4]==1:
+		if not web_history_store(edit buf: script, s: b"const routeSplitModals=new Map();let routeSplitBlocked=false;\nfunction routeSplitModal(){\n  const selected=new Set(nav.stack.slice(1).map(visit=>String(visit[0])));\n  let blocked=false;\n  for(const [node,visit]of routeSplitModals){\n    if(!node.isConnected)routeSplitModals.delete(node);\n    else if(selected.has(visit))blocked=true;\n  }\n  if(!blocked){\n    for(let i=1;i<nav.stack.length;i++){\n      const pr=routeRows.find(r=>r.name===nav.stack[i][1])?.presentation;\n      if(pr==='sheet'||pr==='fullscreen'||(pr==='modalOnCompact'&&"): return -1
+		if declared:
+			if not web_history_store(edit buf: script, s: b"routeSplitWidth()<600"): return -1
+		else:
+			if not web_history_store(edit buf: script, s: b"typeof matchMedia==='function'&&matchMedia('(max-width:599px)').matches"): return -1
+		if not web_history_store(edit buf: script, s: b")){blocked=true;break;}\n    }\n  }\n  return blocked;\n}\n"): return -1
+	if not web_history_store(edit buf: script, s: b"\n"): return -1
+	if m[at+1]==1:
+		if not web_history_store(edit buf: script, s: b"let routeSplitMeasuring=false;"): return -1
+	if not web_history_store(edit buf: script, s: b"\n"): return -1
+	if m[at+7]==1:
+		if not web_history_store(edit buf: script, s: b"let routeSplitActive,routeSplitRetained;\nfunction routeSplitKeep(pane){\n  routeSplitRetained=pane===routeSplitActive?pane:undefined;\n  routeSplitActive=pane;\n}\n"): return -1
+	if not web_history_store(edit buf: script, s: b"\nfunction routeSplitRoot(key){return String(nav.stack[0][0])===key;}\nfunction routeSplitRemember(node,row){\n  "): return -1
+	if m[at+4]==1:
+		if not web_history_store(edit buf: script, s: b"const modal=row.attrs['data-route-modal'];\n  if(modal!==undefined)routeSplitModals.set(node,modal);"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  "): return -1
+	if declared:
+		if not web_history_store(edit buf: script, s: b"if(row.attrs['data-route-top']!==undefined&&row.key)routeSplitNodes.set(node,row);"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  "): return -1
+	if m[at+1]==1:
+		if not web_history_store(edit buf: script, s: b"if(routeSplitMeasuring)$work.splitRows=($work.splitRows||0)+1;"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  if(row.split){\n    routeSplitPane=node;\n    routeSplitProject=row.splitProject;\n    "): return -1
+	if m[at+6]==1:
+		if not web_history_store(edit buf: script, s: b"routeSplitAuthored=row.attrs.inert==='';"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  }else if(routeSplitPane===node){\n    routeSplitPane=undefined;\n    "): return -1
+	if m[at+6]==1:
+		if not web_history_store(edit buf: script, s: b"routeSplitAuthored=false;"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  }\n}\nfunction routeSplitInert(pane,next){\n  "): return -1
+	if m[at+6]==1:
+		if not web_history_store(edit buf: script, s: b"next=next||routeSplitAuthored;"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  if(pane.inert===next)return;\n  if(next){\n    const active="): return -1
+	if embed:
+		if not web_history_store(edit buf: script, s: b"r.getRootNode()"): return -1
+	else:
+		if not web_history_store(edit buf: script, s: b"document"): return -1
+	if not web_history_store(edit buf: script, s: b".activeElement;\n    if(active&&pane.contains(active))active.blur?.();\n  }\n  pane.inert=next;\n  "): return -1
+	if m[at+2]==1:
+		if not web_history_store(edit buf: script, s: b"if(next)controlInside(pane,controlEnd);"): return -1
+	if not web_history_store(edit buf: script, s: b"\n}\nfunction routeSplitCommit(){\n  "): return -1
+	if declared:
+		if not web_history_store(edit buf: script, s: b"routeSplitDeclCommit();"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  const pane=routeSplitPane;\n  "): return -1
+	if m[at+4]==1:
+		if not web_history_store(edit buf: script, s: b"const modal=routeSplitModal();"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  if(!pane?.isConnected){\n    routeSplitPane=routeSplitProject=undefined;\n    "): return -1
+	if declared:
+		if not web_history_store(edit buf: script, s: b"routeSplitShown=routeSplitPanes.length>0;"): return -1
+	else:
+		if not web_history_store(edit buf: script, s: b"routeSplitShown=false;"): return -1
+	if not web_history_store(edit buf: script, s: b"\n    "): return -1
+	if m[at+7]==1:
+		if not web_history_store(edit buf: script, s: b"routeSplitKeep(undefined);"): return -1
+	if not web_history_store(edit buf: script, s: b"\n    return;\n  }\n  const top=pane.dataset.routeTop==='true';\n  routeSplitShown=top||routeSplitMedia.matches;\n  "): return -1
+	if m[at+7]==1:
+		if not web_history_store(edit buf: script, s: b"routeSplitKeep(routeSplitShown?pane:undefined);"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  "): return -1
+	if m[at+4]==1:
+		if not web_history_store(edit buf: script, s: b"routeSplitBlocked=!top&&modal;"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  routeSplitInert(pane,!routeSplitShown"): return -1
+	if m[at+4]==1:
+		if not web_history_store(edit buf: script, s: b"||routeSplitBlocked"): return -1
+	if not web_history_store(edit buf: script, s: b");\n}\nfunction routeSplitView(key,shown,read){\n  "): return -1
+	if m[at+5]==1:
+		if not web_history_store(edit buf: script, s: b"const id='split|'+key,owner=routeSeen;\n  let current=scopeCapture(id,()=>read(shown));\n  return {children:current.value,splitProject:()=>{\n    const previous=routeSeen;\n    routeSeen=scopeNew();\n    let next;\n    try{next=scopeCapture(id,()=>read(true));}finally{routeSeen=previous;}\n    scopeRetire(current.scope,next.scope);\n    owner.children.set(id,next.scope);\n    current=next;\n    return next.value;\n  }};"): return -1
+	else:
+		if not web_history_store(edit buf: script, s: b"return {children:read(shown),splitProject:()=>read(true)};"): return -1
+	if not web_history_store(edit buf: script, s: b"\n}\nrouteSplitMedia.addEventListener('change',({matches})=>{\n  const pane=routeSplitPane;\n  if(!pane?.isConnected||pane.dataset.routeTop==='true'||matches===routeSplitShown)return;\n  "): return -1
+	if m[at+7]==1:
+		if not web_history_store(edit buf: script, s: b"routeScrollResize(()=>{"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  if(matches&&routeSplitProject){\n    "): return -1
+	if m[at+1]==1:
+		if not web_history_store(edit buf: script, s: b"$work.splitRegions=($work.splitRegions||0)+1;\n    routeSplitMeasuring=true;\n    try{"): return -1
+	if not web_history_store(edit buf: script, s: b"\n    patch(pane,routeSplitProject());\n    "): return -1
+	if m[at+1]==1:
+		if not web_history_store(edit buf: script, s: b"}finally{routeSplitMeasuring=false;}"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  }\n  routeSplitShown=matches;\n  "): return -1
+	if m[at+7]==1:
+		if not web_history_store(edit buf: script, s: b"routeSplitKeep(matches?pane:undefined);if(!matches)routeScrollFinishList(pane);"): return -1
+	if not web_history_store(edit buf: script, s: b"\n  routeSplitInert(pane,!matches"): return -1
+	if m[at+4]==1:
+		if not web_history_store(edit buf: script, s: b"||routeSplitBlocked"): return -1
+	if not web_history_store(edit buf: script, s: b");\n  "): return -1
+	if m[at+7]==1:
+		if not web_history_store(edit buf: script, s: b"});"): return -1
+	if not web_history_store(edit buf: script, s: b"\n});\n"): return -1
+	if declared:
+		if not web_history_store(edit buf: script, s: b"function routeSplitDeclCommit(){\n  routeSplitPanes.length=0;\n  for(const [n]of routeSplitNodes)if(!n.isConnected)routeSplitNodes.delete(n);\n  const host=routeSplitHost();\n  const stack=nav.stack,w=routeSplitWidth(),fold="): return -1
+		if fold:
+			if not web_history_store(edit buf: script, s: b"routeFoldMedia.matches"): return -1
+		else:
+			if not web_history_store(edit buf: script, s: b"false"): return -1
+		if not web_history_store(edit buf: script, s: b";\n  const modal=typeof routeSplitModal==='function'&&routeSplitModal();\n  const cols=new Array(stack.length).fill(0);\n  if(!modal){\n    let col=0,prevBase=-1;\n    const colOwner=[-1,-1,-1];\n    for(let i=0;i<stack.length;i++){\n      const rIdx=routeRows.findIndex(x=>x.name===stack[i][1]);\n      if(i>0&&rIdx>=0&&prevBase>=0&&col<2){\n        const rRow=routeRows[rIdx],prevSpec=routeSplits[routeRows[prevBase]?.name];\n        const isDesc=Array.isArray(rRow.anc)&&rRow.anc.includes(prevBase);\n        if(prevSpec&&isDesc&&(fold||w>=prevSpec[1])&&colOwner[col]===prevBase)col++;\n      }\n      cols[i]=col;\n      if(colOwner[col]<0)colOwner[col]=rIdx;\n      prevBase=rIdx;\n    }\n  }\n  const maxCol=cols.length?Math.max(...cols):0;\n  const byVisit=new Map();\n  for(const [node]of routeSplitNodes){\n    const m=/,\"(\\d+):0\"\\]\\]$/.exec(node.dataset.k||'');\n    if(m)byVisit.set(Number(m[1]),node);\n  }\n  const hasEmpty=!!(host&&host.querySelector(':scope>[data-route-split-empty]'));\n  const activeSpecIndices=[];\n  for(let i=0;i<stack.length;i++){\n    const isTop=i===stack.length-1,c=cols[i],spec=routeSplits[stack[i][1]];\n    const activeSplit=!isTop&&spec&&c<maxCol&&!modal&&(fold||w>=spec[1]);\n    const topWithEmpty=isTop&&spec&&hasEmpty&&!modal&&(fold||w>=spec[1]);\n    if(activeSplit||topWithEmpty)activeSpecIndices.push(i);\n  }\n  const activeWidths=new Map();\n  "): return -1
+		if resize:
+			if not web_history_store(edit buf: script, s: b"\n  const totalBase=activeSpecIndices.reduce((acc,idx)=>{\n    const sp=routeSplits[stack[idx][1]];\n    return acc+(sp[3]>sp[2]?sp[2]:sp[0]);\n  },0);\n  let spare=Math.max(0,w-240-totalBase);\n  for(const idx of activeSpecIndices){\n    const name=stack[idx][1],sp=routeSplits[name];\n    if(sp[3]>sp[2]){\n      const pref=routeSplitLoadW(name,sp[0]);\n      const extra=Math.max(0,Math.min(sp[3]-sp[2],pref-sp[2],spare));\n      spare-=extra;\n      activeWidths.set(idx,sp[2]+extra);\n    }else{\n      activeWidths.set(idx,sp[0]);\n    }\n  }\n  const totalAllocated=activeSpecIndices.reduce((acc,idx)=>acc+(activeWidths.get(idx)??0),0);\n  "): return -1
+		else:
+			if not web_history_store(edit buf: script, s: b"\n  for(const idx of activeSpecIndices)activeWidths.set(idx,routeSplits[stack[idx][1]][0]);\n  "): return -1
+		if not web_history_store(edit buf: script, s: b"\n  let offset=0;\n  "): return -1
+		if resize:
+			if not web_history_store(edit buf: script, s: b"const activeCols=[];"): return -1
+		if not web_history_store(edit buf: script, s: b"\n  for(let i=0;i<stack.length;i++){\n    const node=byVisit.get(stack[i][0]);\n    if(!node)continue;\n    const isTop=i===stack.length-1,c=cols[i],name=stack[i][1],spec=routeSplits[name];\n    node.dataset.routeCol=String(c);\n    const activeSplit=!isTop&&spec&&c<maxCol&&!modal&&(fold||w>=spec[1]);\n    const topWithEmpty=isTop&&spec&&hasEmpty&&!modal&&(fold||w>=spec[1]);\n    if(activeSplit||topWithEmpty){\n      const colW=activeWidths.get(i)??spec[0];\n      node.dataset.routeList=String(spec[0]);\n      node.dataset.routeMin=String(spec[1]);\n      node.style.setProperty('--exact-col-offset',offset+'px');\n      node.style.setProperty('--exact-col-width',colW+'px');\n      if(fold&&maxCol>=2&&c===0)node.dataset.routeSplitFoldHide='';else delete node.dataset.routeSplitFoldHide;\n      offset+=colW;\n      "): return -1
+		if resize:
+			if not web_history_store(edit buf: script, s: b"activeCols.push({name,spec,curW:colW,otherSum:totalAllocated-colW,endOffset:offset});"): return -1
+		if not web_history_store(edit buf: script, s: b"\n      routeSplitPanes.push(node);\n      routeSplitInert(node,false);\n    }else{\n      delete node.dataset.routeSplitFoldHide;\n      if(isTop&&spec){node.dataset.routeList=String(spec[0]);node.dataset.routeMin=String(spec[1]);}\n      else{delete node.dataset.routeList;delete node.dataset.routeMin;}\n      if(isTop){node.style.setProperty('--exact-detail-offset',offset+'px');routeSplitInert(node,false);}\n      else routeSplitInert(node,true);\n    }\n  }\n  if(host&&host.style)host.style.setProperty('--exact-detail-offset',offset+'px');\n  routeSplitShown=routeSplitPanes.length>0;\n  "): return -1
+		if resize:
+			if not web_history_store(edit buf: script, s: b"if(host)routeSplitSyncRail(host,activeCols,w,fold,modal);"): return -1
+		if not web_history_store(edit buf: script, s: b"\n}\n"): return -1
+		if fold:
+			if not web_history_store(edit buf: script, s: b"routeFoldMedia.addEventListener('change',routeSplitDeclCommit);"): return -1
+	if not web_history_store(edit buf: script, s: b"\n"): return -1
+	return web_history_lines(s: script.as_slice(), edit dst:, pos: n)
+
+// Preserve first appearance within each breakpoint. Child selectors are
+// emitted after all single-pane rules at the same minimum width.
+fn web_history_single(w, min_w: u32, container: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	var n=pos
+	n=web_history_add(edit dst:, pos: n, s: b"[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: min_w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=false],[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: min_w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=true]:has(~[data-route-split-empty]),[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: min_w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=false]~[data-route-top=true]:not([data-route-modal]),[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: min_w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=true]~[data-route-split-empty]{")
+	n=web_history_add(edit dst:, pos: n, s: container)
+	n=web_history_add(edit dst:, pos: n, s: b"position:absolute!important;box-sizing:border-box!important;min-inline-size:0!important;max-inline-size:none!important}[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: min_w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=false],[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: min_w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=true]:has(~[data-route-split-empty]){visibility:visible;pointer-events:auto;inset-inline-start:var(--exact-col-offset,0px)!important;inset-inline-end:auto!important;inline-size:var(--exact-col-width,")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"px)!important}[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: min_w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=false]~[data-route-top=true]:not([data-route-modal]){inset-inline-start:var(--exact-detail-offset,")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"px)!important;inset-inline-end:0!important;inline-size:auto!important}[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: min_w)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=true]~[data-route-split-empty]{display:block!important;inset-inline-start:var(--exact-detail-offset,")
+	n=web_history_number(edit dst:, pos: n, x: w)
+	n=web_history_add(edit dst:, pos: n, s: b"px)!important;inset-inline-end:0!important;inline-size:auto!important}")
+	return n
+
+fn web_history_pair(pw, pmin, cw, cmin: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	var n=pos
+	let sum=pw+%cw
+	n=web_history_add(edit dst:, pos: n, s: b"[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: pw)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: pmin)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-col=\"0\"][data-route-top=false]~[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: cw)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: cmin)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-col=\"1\"][data-route-top=false],[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: pw)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: pmin)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-col=\"0\"][data-route-top=false]~[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: cw)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: cmin)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-col=\"1\"][data-route-top=true]:has(~[data-route-split-empty]){inset-inline-start:var(--exact-col-offset,")
+	n=web_history_number(edit dst:, pos: n, x: pw)
+	n=web_history_add(edit dst:, pos: n, s: b"px)!important;inline-size:var(--exact-col-width,")
+	n=web_history_number(edit dst:, pos: n, x: cw)
+	n=web_history_add(edit dst:, pos: n, s: b"px)!important;visibility:visible;pointer-events:auto}[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: pw)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: pmin)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-col=\"0\"][data-route-top=false]~[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: cw)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: cmin)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-col=\"1\"][data-route-top=false]~[data-route-top=true]:not([data-route-modal]),[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: pw)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: pmin)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-col=\"0\"][data-route-top=false]~[data-route-list=\"")
+	n=web_history_number(edit dst:, pos: n, x: cw)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-min=\"")
+	n=web_history_number(edit dst:, pos: n, x: cmin)
+	n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-col=\"1\"][data-route-top=true]~[data-route-split-empty]{inset-inline-start:var(--exact-detail-offset,")
+	n=web_history_number(edit dst:, pos: n, x: sum)
+	n=web_history_add(edit dst:, pos: n, s: b"px)!important}")
+	return n
+
+fn web_history_ancestor(m: Slice[u32], parent, node: u32) -> bool:
+	facets fuel
+	var cur=node
+	for i in 0..<m[0]:
+		if cur>=m[0]: break
+		cur=m[7+cur*5]
+		if cur==parent: return true
+	return false
+
+fn web_history_pairs(m, rows: Slice[u32], min_w: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var n=pos
+	let count=rows.len/5
+	for i in 0..<count:
+		let p=i*5
+		for j in 0..<count:
+			let c=j*5
+			if rows[c+2]!=min_w or rows[p]==rows[c] or not web_history_ancestor(m:, parent: rows[p], node: rows[c]): continue
+			var repeated=false
+			for a in 0..<i+1:
+				let x=a*5
+				if rows[x+1]!=rows[p+1] or rows[x+2]!=rows[p+2]: continue
+				for b in 0..<count:
+					if a==i and b>=j: break
+					let y=b*5
+					if rows[y+1]!=rows[c+1] or rows[y+2]!=min_w or rows[x]==rows[y]: continue
+					if web_history_ancestor(m:, parent: rows[x], node: rows[y]): repeated=true
+			if not repeated: n=web_history_pair(pw: rows[p+1], pmin: rows[p+2], cw: rows[c+1], cmin: min_w, edit dst:, pos: n)
+	return n
+
+fn web_history_media(rows: Slice[u32], container: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: i64=0
+	if rows.len%2!=0: return -3
+	var previous: u64=0
+	n=web_history_add(edit dst:, pos: n, s: b"[data-route-top=false]{visibility:hidden}@media (width<900px){[data-route-list][data-route-top=false],[data-route-list][data-route-top=false] *{visibility:hidden!important}}@media (min-width:900px){")
+	for pass in 0..<rows.len/2:
+		var value: u64=0x7ff0000000000000
+		for i in 0..<rows.len/2:
+			let bits=as_u64(rows[i*2])|(as_u64(rows[i*2+1])<<32)
+			if bits==0 or bits>=0x7ff0000000000000: return -3
+			if bits>previous and bits<value: value=bits
+		if value==0x7ff0000000000000: break
+		previous=value
+		var buf: FixedArray[u8,340]=fixed_new()
+		let size=base_display(bits: value, single: false, json: false, edit dst: buf.as_mut_slice())
+		if size<0: return -3
+		let digits=buf.as_slice()
+		let width=digits.take(as_u32(size))
+		n=web_history_add(edit dst:, pos: n, s: b"[data-route-list=\"")
+		n=web_history_add(edit dst:, pos: n, s: width)
+		n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=false],[data-route-list=\"")
+		n=web_history_add(edit dst:, pos: n, s: width)
+		n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=false]~[data-route-top=true]:not([data-route-modal]){")
+		n=web_history_add(edit dst:, pos: n, s: container)
+		n=web_history_add(edit dst:, pos: n, s: b"position:absolute!important;box-sizing:border-box!important;min-inline-size:0!important;max-inline-size:none!important}[data-route-list=\"")
+		n=web_history_add(edit dst:, pos: n, s: width)
+		n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=false]{visibility:visible;inset-inline-start:0!important;inset-inline-end:auto!important;inline-size:")
+		n=web_history_add(edit dst:, pos: n, s: width)
+		n=web_history_add(edit dst:, pos: n, s: b"px!important}[data-route-list=\"")
+		n=web_history_add(edit dst:, pos: n, s: width)
+		n=web_history_add(edit dst:, pos: n, s: b"\"][data-route-top=false]~[data-route-top=true]:not([data-route-modal]){inset-inline-start:")
+		n=web_history_add(edit dst:, pos: n, s: width)
+		n=web_history_add(edit dst:, pos: n, s: b"px!important;inset-inline-end:0!important;inline-size:auto!important}")
+	return web_history_add(edit dst:, pos: n, s: b"}")
+
+// Route prefix, selected, embed, container units, declared count.
+// Follow with declared rows or raw positive f64 widths, low word first.
+@export_abi
+pub fn web_split_style(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_history_routes(m:, data:): return -2
+	let at=3+5*m[0]
+	if m.len-at<4 or m[at]>1 or m[at+1]>1 or m[at+2]>1: return -3
+	if m[at]==0: return 0
+	let rows=m.tail(at+4)
+	let count=m[at+3]
+	let container_text=b"container-type:inline-size;"
+	var container_size: u32=0
+	if m[at+2]==1: container_size=container_text.len
+	let container=container_text.take(container_size)
+	if count==0: return web_history_media(rows:, container:, edit dst:)
+	if rows.len%5!=0 or count!=rows.len/5: return -3
+	var resize=false
+	for a in 0..<count:
+		if rows[a*5]>=m[0]: return -3
+		if rows[a*5+4]>rows[a*5+3]: resize=true
+	var n: i64=0
+	n=web_history_add(edit dst:, pos: n, s: b"[data-route-top=false]{visibility:hidden;pointer-events:none}[data-route-split-empty]{display:none}[data-route-split-host],:has(>[data-route-top]){container:exact-split/inline-size;min-inline-size:0}")
+	if resize:
+		n=web_history_add(edit dst:, pos: n, s: b"[data-route-split-rail]{position:absolute;inset:0;pointer-events:none;z-index:2}[data-route-split-sep]{position:absolute;top:0;bottom:0;inline-size:8px;margin-inline-start:-4px;cursor:col-resize;pointer-events:auto;touch-action:none;user-select:none}[data-route-split-sep]:focus-visible{outline:2px solid currentColor;outline-offset:-2px}")
+	var previous: u32=0
+	for step in 0..<count:
+		var best=count
+		for i in 0..<count:
+			let x=rows[i*5+2]
+			if step>0 and x<=previous: continue
+			if best==count or x<rows[best*5+2]: best=i
+		if best==count: break
+		let min_w=rows[best*5+2]
+		previous=min_w
+		n=web_history_add(edit dst:, pos: n, s: b"@container exact-split (min-width:")
+		n=web_history_number(edit dst:, pos: n, x: min_w)
+		n=web_history_add(edit dst:, pos: n, s: b"px){")
+		for j in 0..<count:
+			if rows[5*j+2]!=min_w: continue
+			let w=rows[5*j+1]
+			var seen=false
+			for k in 0..<j:
+				if rows[5*k+2]==min_w and rows[5*k+1]==w: seen=true
+			if not seen: n=web_history_single(w:, min_w:, container:, edit dst:, pos: n)
+		n=web_history_pairs(m:, rows:, min_w:, edit dst:, pos: n)
+		n=web_history_add(edit dst:, pos: n, s: b"}")
+	if m[at+1]==0:
+		let hide_rail_text=b"[data-route-split-rail]{display:none!important}"
+		var hide_rail_size: u32=0
+		if resize: hide_rail_size=hide_rail_text.len
+		let hide_rail=hide_rail_text.take(hide_rail_size)
+		n=web_history_add(edit dst:, pos: n, s: b"@media (horizontal-viewport-segments:2){[data-route-list][data-route-top=false],[data-route-list][data-route-top=true]:has(~[data-route-split-empty]){")
+		n=web_history_add(edit dst:, pos: n, s: container)
+		n=web_history_add(edit dst:, pos: n, s: b"position:absolute!important;box-sizing:border-box!important;visibility:visible;pointer-events:auto;inset-inline:auto!important;left:env(viewport-segment-left 0 0)!important;width:env(viewport-segment-width 0 0)!important}[data-route-list][data-route-top=false]~[data-route-top=true]:not([data-route-modal]),[data-route-list][data-route-top=true]~[data-route-split-empty]{")
+		n=web_history_add(edit dst:, pos: n, s: container)
+		n=web_history_add(edit dst:, pos: n, s: b"display:block!important;position:absolute!important;box-sizing:border-box!important;inset-inline:auto!important;left:env(viewport-segment-left 1 0)!important;width:env(viewport-segment-width 1 0)!important}:dir(rtl) [data-route-list][data-route-top=false],:dir(rtl) [data-route-list][data-route-top=true]:has(~[data-route-split-empty]){left:env(viewport-segment-left 1 0)!important;width:env(viewport-segment-width 1 0)!important}:dir(rtl) [data-route-list][data-route-top=false]~[data-route-top=true]:not([data-route-modal]),:dir(rtl) [data-route-list][data-route-top=true]~[data-route-split-empty]{left:env(viewport-segment-left 0 0)!important;width:env(viewport-segment-width 0 0)!important}[data-route-col=\"0\"][data-route-split-fold-hide]{visibility:hidden!important;pointer-events:none!important}")
+		n=web_history_add(edit dst:, pos: n, s: hide_rail)
+		n=web_history_add(edit dst:, pos: n, s: b"}")
+	return n
+
+// Split property rows contain key/back/presentation presence, then the
+// literal split and presentation spans. Zero bits mean no positive width.
+fn web_history_width(s: Slice[u8]) -> u64:
+	facets fuel
+	var start=s.len
+	var end: u32=0
+	var at: u32=0
+	while at<s.len:
+		let c=base_scalar(s:, at:)
+		if not base_whitespace(as_u32(c)):
+			if start==s.len: start=at
+			end=as_u32(c>>32)
+		at=as_u32(c>>32)
+	if start>=end: return 0
+	let tail=s.tail(start)
+	var bits: FixedArray[u64,1]=fixed_new()
+	if base_float(s: tail.take(end-start), single: false, edit dst: bits.as_mut_slice())!=0: return 0
+	if bits[0]>=0x7ff0000000000000: return 0
+	return bits[0]
+
+@export_abi
+pub fn web_split_site(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len!=7 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+	if not web_history_span(m:, at: 3, data:) or not web_history_span(m:, at: 5, data:): return -2
+	if dst.len<14: return -1
+	let pane=m[0]==1 and m[1]==0
+	let text=data.tail(m[3])
+	let split=text.take(m[4])
+	let pres=data.tail(m[5])
+	let modal=web_history_equal(a: pres.take(m[6]), b: b"modal")
+	let placeholder=web_history_equal(a: split, b: b"placeholder")
+	var width: u64=0
+	if pane: width=web_history_width(s: split)
+	for i in 0..<6:
+		dst[i]=0
+	if pane: dst[0]=1
+	if placeholder: dst[1]=1
+	if modal: dst[2]=1
+	if pane and m[2]==1: dst[3]=1
+	if width!=0 or placeholder or (pane and web_history_equal(a: split, b: b"none")): dst[4]=1
+	if pane and modal: dst[5]=1
+	for j in 0..<8:
+		dst[j+6]=as_u8(width>>(j*8))
+	return 14

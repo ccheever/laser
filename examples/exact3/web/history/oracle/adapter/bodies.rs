@@ -1,0 +1,128 @@
+// Each section replaces the entire named body in the scratch copy.
+// @route_moves stores_live
+let mut input=Input::new(&[router as u32,(router>>32) as u32,allow_shrinking as u32]);
+input.code(plan,code);
+(input.bytes(ffi::web_stores_live,"stores_live")==[1]).then_some(())
+// @route_instances code_replace
+let mut input=Input::default();
+for x in [source,from,to] {input.text(x);}
+input.string(ffi::web_route_instances,"code_replace")
+// @web_keep eligible_indices
+Input::keep(plan,census).bytes(ffi::web_keep_indices,"keep_indices").into_iter()
+    .enumerate().filter_map(|(i,b)|(b!=0).then_some(i)).collect()
+// @web_keep plan_digest12
+Input{m:vec![],data:plan.encode()}.string(ffi::web_keep_digest,"keep_digest")
+// @web_keep runtime
+Input{m:indices.iter().map(|&i|i as u32).collect(),data:plan_digest12(plan).into_bytes()}
+    .string(ffi::web_web_keep_emit,"web_keep_emit")
+// @web_keep wire_runtime
+let mut args=Input::new(&[0,routed as u32,(!plan.resource_pages.is_empty()) as u32]);
+args.m.extend(indices.iter().map(|&i|i as u32));
+args.data=if indices.is_empty(){vec![0;12]}else{plan_digest12(plan).into_bytes()};
+args.data.extend(runtime.as_bytes());
+let result=args.string(ffi::web_keep_wire,"keep_wire");
+args.data.truncate(12);
+args.m[0]=1;
+args.data.extend(head.as_bytes());
+*head=args.string(ffi::web_keep_wire,"keep_wire");
+result
+// @web_persist wrap_init
+let mut args=Input::new(&[reached_i as u32]);
+args.m.extend(persisted.iter().map(|(i,_)|*i as u32));
+args.data=init.into_bytes();
+args.string(ffi::web_persist_init,"persist_init")
+// @web_persist wire_commit
+Input{m:vec![has_persisted as u32],data:runtime.into_bytes()}.string(ffi::web_persist_commit,"persist_commit")
+// @tab_keys emit
+let args=Input{m:vec![authored as u32,root.is_some() as u32],data:root.unwrap_or_default().as_bytes().to_vec()};
+html.extend(args.bytes(ffi::web_tab_emit,"tab_emit"));
+// @tab_keys idempotent_inline_install
+Input::new(&[authored as u32]).string(ffi::web_tab_install,"tab_install")
+// @route_window app_id_hash
+Input::routes(plan,app_id).string(ffi::web_window_hash,"window_hash")
+// @route_window has_link_window
+let mut args=Input::new(&[0,0]);
+args.targets(plan);
+args.bytes(ffi::web_window_enabled,"window_link")[0]!=0
+// @route_window enabled
+let mut args=Input::new(&[plan.router.is_some() as u32,crate::commands::selected(plan).open_window as u32]);
+args.targets(plan);
+args.bytes(ffi::web_window_enabled,"window_enabled")[1]!=0
+// @route_window runtime
+Input::window(plan,app_id,webpage_origin).string(ffi::web_window_emit,"window_emit")
+// @route_scroll scroll_selector
+Input::selector(plan,kinds,literal).string(ffi::web_scroll_selector,"scroll_selector")
+// @route_split runtime_for
+Input::split(plan,development,controls,embed,app_id).string(ffi::web_route_split_emit,"route_split_emit")
+// @route_kept instances
+let mut args=Input::new(&[dev as u32,delayed as u32,startup as u32,slots.ordinary as u32,plan.facts.binding_graph.get() as u32]);
+let reached=crate::resource::slots(plan);
+for (pos,slot) in slots.kept.iter().enumerate(){
+    args.m.push(slot.index as u32);
+    let ty=plan.slot(SlotsId(reached[slot.index])).ty;
+    let check=if crate::list_maximum::contains(plan,ty){crate::list_maximum::admit(plan,ty,format!("row[{pos}]"),"kept value")}else{String::new()};
+    args.text(&check);
+}
+args.string(ffi::web_route_kept_emit,"route_kept_emit")
+// @web_persist eligible_slots
+Input::persisted(plan,census,reached).bytes(ffi::web_persist_slots,"persist_slots")[1..]
+    .iter().enumerate().filter_map(|(i,&ok)|(ok!=0).then_some((i,reached[i]))).collect()
+// @web_persist has_persisted_slots
+Input::persisted(plan,&crate::census::Census::default(),&[]).bytes(ffi::web_persist_slots,"persist_has")[0]!=0
+// @web_persist runtime
+let mut bytes=Input::persist(plan,persisted,settings).bytes(ffi::web_persist_emit,"persist_emit");
+let tag=bytes.remove(0);
+let text=String::from_utf8(bytes).unwrap();
+if tag==0 {Ok(text)}else{Err(text)}
+// @route_scroll scroll_session
+let input=history_scroll_input(plan,kinds,retained,task,carry,private,(keep_rows,document_window));
+Ok(input.string(ffi::web_route_scroll_emit,"route_scroll_emit"))
+// @route_fragments fragment_link
+Input::fragments(plan,code).bytes(ffi::web_fragment_link,"fragment_link")[0]!=0
+// @tab_keys select
+let flags=Input::tab(plan).bytes(ffi::web_tab_select,"tab_select");
+Selection{enabled:flags[0]!=0,authored:flags.iter().skip(1).enumerate().filter_map(|(i,&b)|(b!=0).then_some(i as u32)).collect()}
+// @route_split style_for
+Input::style(plan,embed).string(ffi::web_split_style,"split_style")
+// @route_fragments fragment_href
+let mut bytes=Input{m:vec![],data:source.as_bytes().to_vec()}.bytes(ffi::web_fragment_href,"fragment_href");
+let status=bytes.remove(0);
+let text=String::from_utf8(bytes).unwrap();
+if status==0 {Ok(text)}else{Err(text)}
+// @web_settings read
+let Some(raw)=manifest.get("web_settings") else{return Ok(None)};
+let mut settings:Self=serde_json::from_value(raw.clone()).map_err(|why|format!("web_settings: {why}"))?;
+if raw.get("namespace").is_none(){settings.namespace=manifest["app"]["id"].as_str().unwrap_or_default().to_owned();}
+let mut input=Input::default();
+input.text(&settings.namespace);
+input.m.push(plan.slots.len() as u32);
+for slot in &plan.slots {
+    input.m.push(slot.persist as u32|((slot.owner.is_some() as u32)<<1));
+    input.text(plan.str(slot.name));
+}
+for (name,slot) in &settings.slots {
+    input.text(name);
+    input.m.push(slot.from.len() as u32);
+    for source in &slot.from {input.text(&source.key);}
+}
+let message=input.string(ffi::web_settings_read,"settings_read");
+if message.is_empty(){Ok(Some(settings))}else{Err(message)}
+// @route_split pane
+Input::split_site(plan,site).bytes(ffi::web_split_site,"pane")[0]!=0
+// @route_split is_placeholder
+Input::split_site(plan,site).bytes(ffi::web_split_site,"placeholder")[1]!=0
+// @route_split modal
+Input::split_site(plan,site).bytes(ffi::web_split_site,"modal")[2]!=0
+// @route_split owns_modal_presentation
+Input::split_site(plan,site).bytes(ffi::web_split_site,"owns_modal_presentation")[3]!=0
+// @route_split owns_property
+let row=Input::split_site(plan,site).bytes(ffi::web_split_site,"owns_property");
+match property {
+    PropId::NavigationSplit=>row[4]!=0,
+    PropId::NavigationPresentation=>row[5]!=0,
+    _=>false,
+}
+// @route_split width
+let row=Input::split_site(plan,site).bytes(ffi::web_split_site,"split_width");
+let bits=u64::from_le_bytes(row[6..].try_into().unwrap());
+(bits!=0).then(||f64::from_bits(bits))

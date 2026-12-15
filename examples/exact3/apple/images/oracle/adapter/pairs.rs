@@ -16,7 +16,9 @@ pub(super) fn collect(
         .removals
         .iter()
         .filter(|x| x.table == scene::Table::Node as u32)
-        .map(|x| x.key as u32)
+        // A scene Node removal packs generation above the node ID.
+        // Pairing compares IDs alone, as in scene/src/row_pairs.rs.
+        .map(|x| u32::try_from(x.key & u64::from(u32::MAX)).unwrap())
         .collect();
     let mut packet = vec![
         r.header.whole,

@@ -1,0 +1,126 @@
+const WEB_DRAW_CONSTANT: Slice[u8]=b"export draw_layout as a constant function () -> i32"
+const WEB_DRAW_HEAP: Slice[u8]=b"export __heap_base as an immutable i32 global at a positive address aligned to 8 bytes"
+
+fn web_draw_fixed(edit buf: Arena[u8],pages: u32) -> bool:
+	if not web_draw_put(edit buf:, s: b"use one fixed memory of "): return false
+	if not web_draw_num(edit buf:, x: as_u64(pages)): return false
+	if not web_draw_put(edit buf:, s: b" pages as declared in memory_pages"): return false
+	return true
+
+fn web_draw_import(s: Slice[u8],pages: u32,edit buf: Arena[u8]) -> bool:
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	if web_draw_index(s:,edit c:)==0: return c.bad==0
+	let module=web_draw_block(s:,edit c:)
+	let name=web_draw_block(s:,edit c:)
+	let kind=web_draw_byte(s:,edit c:)
+	if c.bad!=0: return false
+	if kind==2: return web_draw_fixed(edit buf:,pages:)
+	if not web_draw_put(edit buf:, s: b"remove import `"): return false
+	if not web_draw_put_span(edit buf:,s:,span: module): return false
+	if not web_draw_put(edit buf:, s: b"::"): return false
+	if not web_draw_put_span(edit buf:,s:,span: name): return false
+	if not web_draw_put(edit buf:, s: b"`; the drawer uses no imports"): return false
+	return true
+
+fn web_draw_memory(s: Slice[u8],pages: u32) -> bool:
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	if web_draw_index(s:,edit c:)!=1 or web_draw_byte(s:,edit c:)!=1: return false
+	if web_draw_index(s:,edit c:)!=pages or web_draw_index(s:,edit c:)!=pages: return false
+	return c.bad==0 and c.pos==s.len
+
+fn web_draw_check_exports(edit buf: Arena[u8],abi: WebDrawAbi,functions: Arena[u32],globals: Arena[u64],pages,size: u32) -> bool:
+	if abi.fixed==0: return web_draw_fixed(edit buf:,pages:)
+	if abi.signature.start==0: return web_draw_put(edit buf:,s: b"layout signature: call has a checked signature, module has none; rebuild the drawer")
+	if abi.layout>=functions.len or functions.at(abi.layout)!=0: return web_draw_put(edit buf:,s: WEB_DRAW_CONSTANT)
+	var needed=as_u64(size)+120
+	if (abi.present&2)!=0:
+		if (abi.present&1)!=0: return web_draw_put(edit buf:,s: b"choose one output export, draw_run or draw_rgba")
+		if abi.rgba>=functions.len or functions.at(abi.rgba)!=4: return web_draw_put(edit buf:,s: b"export draw_rgba as (i32, i32, i32, i32) -> i32")
+		needed=as_u64(size)+4
+	else if abi.run>=functions.len or functions.at(abi.run)!=3:
+		return web_draw_put(edit buf:,s: b"export draw_run as (i32, i32, i32) -> i32")
+	if abi.memory!=0: return web_draw_put(edit buf:,s: b"export the fixed memory as memory")
+	if abi.heap>=globals.len: return web_draw_put(edit buf:,s: WEB_DRAW_HEAP)
+	let value=globals.at(abi.heap)
+	let base=as_u64(as_u32(value))
+	if value<8589934592 or base<8 or base>=2147483648 or base%8!=0: return web_draw_put(edit buf:,s: WEB_DRAW_HEAP)
+	if base<abi.data_end:
+		if not web_draw_put(edit buf:, s: b"__heap_base at byte "): return false
+		if not web_draw_num(edit buf:, x: as_u64(base)): return false
+		if not web_draw_put(edit buf:, s: b" is below the active data end at byte "): return false
+		if not web_draw_num(edit buf:, x: as_u64(abi.data_end)): return false
+		if not web_draw_put(edit buf:, s: b"; move the heap base to or beyond the end of initialized data"): return false
+		return true
+	var available: u64=0
+	let total=as_u64(pages)*65536
+	if total>base: available=total-base
+	if available<needed:
+		if not web_draw_put(edit buf:, s: b"the drawer needs "): return false
+		if not web_draw_num(edit buf:, x: as_u64(needed)): return false
+		if not web_draw_put(edit buf:, s: b" bytes for one call, "): return false
+		if not web_draw_num(edit buf:, x: as_u64(available)): return false
+		if not web_draw_put(edit buf:, s: b" available after __heap_base; increase the fixed memory or lower the heap base"): return false
+		return true
+	if abi.id==WEB_DRAW_UNKNOWN: return web_draw_put(edit buf:,s: WEB_DRAW_CONSTANT)
+	return true
+
+fn web_draw_read_module(edit buf: Arena[u8],s,layout: Slice[u8],pages: u32,edit abi: WebDrawAbi,edit served: Arena[u8]) -> bool:
+	if s.len<8 or not s.eq_at(0,b"\x00asm\x01\x00\x00\x00"): return web_draw_put(edit buf:,s: b"needs a WebAssembly module")
+	var parts: Arena[WebDrawPart]=arena_new(0)
+	if web_draw_scan(s: layout,edit parts:,edit buf:)!=0: return false
+	let size=as_u32(web_draw_layout_info(parts))
+	var types: Arena[u32]=arena_new(0)
+	var functions: Arena[u32]=arena_new(0)
+	var globals: Arena[u64]=arena_new(0)
+	var c=WebDrawCursor(pos: 8,bad: 0)
+	if not web_draw_put(edit buf: served,s: s.take(8)): return false
+	while c.pos<s.len:
+		let start=c.pos
+		let tag=web_draw_byte(s:,edit c:)
+		let span=web_draw_block(s:,edit c:)
+		if c.bad!=0: return false
+		let rest=s.tail(span.start)
+		let data=rest.take(span.count)
+		if tag==0:
+			var cur=WebDrawCursor(pos: 0,bad: 0)
+			let name=web_draw_block(s: data,edit c: cur)
+			if cur.bad!=0: return false
+			if name.count==WEB_DRAW_SECTION.len and web_draw_matches(s: data,at: name.start,word: WEB_DRAW_SECTION):
+				if abi.signature.start!=0: return web_draw_put(edit buf:,s: b"module has more than one layout signature")
+				abi.signature=WebSpan(start: span.start+cur.pos,count: data.len-cur.pos)
+			continue
+		if tag==1 and not web_draw_types(s: data,edit types:): return false
+		if tag==2:
+			if not web_draw_import(s: data,pages:,edit buf:): return false
+			if buf.len!=0: return true
+		if tag==3 and not web_draw_functions(s: data,types:,edit functions:): return false
+		if tag==5:
+			if abi.fixed!=0 or not web_draw_memory(s: data,pages:): return web_draw_fixed(edit buf:,pages:)
+			abi.fixed=1
+		if tag==6 and not web_draw_globals(s: data,edit globals:): return false
+		if tag==7 and not web_draw_exports(s: data,edit abi:): return false
+		if tag==8: return web_draw_put(edit buf:,s: b"remove the Wasm start section; initialize the drawer in its drawing function")
+		if tag==10 and not web_draw_code(s: data,edit abi:): return false
+		if tag==11 and not web_draw_data(s: data,globals:,edit abi:):
+			return web_draw_put(edit buf:,s: b"use a statically known i32 offset for each active data segment")
+		let section=s.tail(start)
+		if not web_draw_put(edit buf: served,s: section.take(c.pos-start)): return false
+	if not web_draw_check_exports(edit buf:,abi:,functions:,globals:,pages:,size:): return false
+	if buf.len!=0: return true
+	let raw=s.tail(abi.signature.start)
+	return web_draw_verify(edit buf:,s: layout,signature: raw.take(abi.signature.count),id: as_u32(abi.id))
+
+@export_abi
+pub fn web_draw_module(s,layout: Slice[u8],pages: u32,edit info: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if info.len<2: return -1
+	if pages==0 or pages>65536: return -3
+	var abi=WebDrawAbi(layout: WEB_DRAW_NONE,rgba: WEB_DRAW_NONE,run: WEB_DRAW_NONE,memory: WEB_DRAW_NONE,heap: WEB_DRAW_NONE,present: 0,fixed: 0,id: WEB_DRAW_UNKNOWN,data_end: 0,signature: WebSpan(start: 0,count: 0))
+	var buf: Arena[u8]=arena_new(0)
+	var served: Arena[u8]=arena_new(0)
+	if not web_draw_read_module(edit buf:,s:,layout:,pages:,edit abi:,edit served:): return -3
+	info[0]=5
+	info[1]=0
+	if buf.len!=0: return web_draw_copy(s: buf.as_slice(),edit dst:)
+	info[0]=0
+	info[1]=abi.present>>1
+	return web_draw_copy(s: served.as_slice(),edit dst:)

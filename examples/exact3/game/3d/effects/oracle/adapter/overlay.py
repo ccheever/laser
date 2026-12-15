@@ -87,8 +87,6 @@ def surface_scenes(run,work,game):
         entries[test].add(entry)
     assert any('g3_effects_forget' in es for es in entries.values())
     assert any('g3_effects_text' in es for es in entries.values())
-    # The geometry-only case belongs to a different producer. Keep its
-    # empty trace visible until shape construction enters joined K.
     wave=[es for t,es in entries.items() if t.startswith('wave0_')]
     assert len(wave)==5 and all(wave),entries
     assert sum('g3_emitter_check' in es for es in wave)==4

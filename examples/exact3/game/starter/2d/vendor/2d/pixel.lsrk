@@ -17,3 +17,60 @@ pub fn g2_parallax(layer: u32, table: Slice[u32], ignore: bool) -> u32:
 		for i in 0..<count:
 			if table[i*2]==layer: return table[i*2+1]
 	return 0x3f800000
+
+// Keep the fourth word little-endian even when snapping is disabled.
+// Unused Z must be positive zero unless the debug fault is requested.
+@export_abi
+pub fn g2_pixel_view(x, y, z: u32, snap, seed: bool, edit dst: Slice[u8]) -> bool:
+	if dst.len<16: return false
+	var depth: u32=0
+	var snapping: u32=0
+	if seed: depth=z
+	if snap: snapping=1
+	for i in 0..<4:
+		let shift=i*8
+		dst[i]=as_u8(x>>shift)
+		dst[4+i]=as_u8(y>>shift)
+		dst[8+i]=as_u8(depth>>shift)
+		dst[12+i]=as_u8(snapping>>shift)
+	return true
+
+// Grid width, height, flags (integer scale and snapping), bar RGBA.
+// The implicit colour is opaque black even with integer scaling off.
+@export_abi
+pub fn g2_grid(op, w, h, bars: u32, edit config: Slice[u32]) -> bool:
+	if config.len!=4 or op>2: return false
+	if op==0:
+		config[0]=w
+		config[1]=h
+		config[2]=0
+		config[3]=0xff000000
+	else if op==1:
+		config[2]=config[2]|1
+		config[3]=bars
+	else:
+		config[2]=config[2]|2
+	return true
+
+@export_abi
+pub fn g2_pixel_register(fractional, bilinear, z: bool) -> u32:
+	var request: u32=0x100500
+	if not fractional: request=request|1
+	if not bilinear: request=request|2
+	if z: request=request|4
+	return request
+
+@export_abi
+pub fn g2_parallax_add(layer, factor: u32, table: Slice[u32], edit pair: Slice[u32]) -> u32:
+	facets fuel
+	if pair.len!=2 or table.len%2!=0: return 1
+	let err=g2_parallax_check(layer:, factor:, table:)
+	if err!=0: return err
+	pair[0]=layer
+	pair[1]=factor
+	return 0
+
+@export_abi
+pub fn g2_pixel_report(layers: bool) -> u32:
+	if layers: return 2
+	return 1

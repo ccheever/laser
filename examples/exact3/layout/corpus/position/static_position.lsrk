@@ -1,0 +1,160 @@
+// static_position.rs, before. Fastest axis last.
+@export_abi
+pub fn lc_position_before(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=176 or row.len<4: return false
+	row[0]=as_i32((index/16))
+	row[1]=as_i32((index/8)%2)
+	row[2]=as_i32((index/2)%4)
+	row[3]=as_i32(index%2)
+	return true
+
+// static_position.rs, text. Fastest axis last.
+@export_abi
+pub fn lc_position_text(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=48 or row.len<4: return false
+	row[0]=as_i32((index/12))
+	row[1]=as_i32((index/6)%2)
+	row[2]=as_i32((index/2)%3)
+	row[3]=as_i32(index%2)
+	return true
+
+// static_position.rs, outer. Fastest axis last.
+@export_abi
+pub fn lc_position_outer(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=48 or row.len<4: return false
+	row[0]=as_i32((index/24))
+	row[1]=as_i32((index/8)%3)
+	row[2]=as_i32((index/4)%2)
+	row[3]=as_i32(index%4)
+	return true
+
+fn lcp_inset(edit w: Slice[i32], element, inset: i32) -> u32:
+	facets fuel
+	let child=lcp_absolute(edit w:, element:)
+	if inset==1:
+		let _=lcg_put(edit w:, id: child, key: 26, t: 1, a: 10)
+	if inset==2:
+		let _=lcg_put(edit w:, id: child, key: 24, t: 1, a: 10)
+	if inset==3:
+		let _=lcg_put(edit w:, id: child, key: 23, t: 1, a: 5)
+		let _=lcg_put(edit w:, id: child, key: 14, t: 1, a: 3)
+		let _=lcg_put(edit w:, id: child, key: 12, t: 1, a: 8)
+	return child
+
+fn lcp_prefix(edit w: Slice[i32], root: u32, before: i32) -> u32:
+	facets fuel
+	if before==1 or before==3:
+		let text=b"XX XX "
+		let _=lcg_text(edit w:, id: root, s: text.take(5+as_u32(before/3)), copies: 1)
+	if before==2:
+		let _=lcg_text(edit w:, id: root, s: b"XXXXX XXXXX XXXXX XXX", copies: 1)
+	if before==4:
+		let _=lcg_text(edit w:, id: root, s: b"XXXXX XXXXX XXXXX ", copies: 1)
+	if before>=5 and before<=7:
+		let box=lcg_box(edit w:, width: 50, height: 20)
+		var tag=before-2
+		if before==7: tag=1
+		let _=lcg_put(edit w:, id: box, key: 30, t: tag, a: 0)
+		let _=lcg_attach(edit w:, parent: root, child: box)
+		if before==7:
+			let x=lcp_span(edit w:, s: b"XX")
+			let _=lcg_attach(edit w:, parent: root, child: x)
+	if before==8 or before==9:
+		let _=lcg_text(edit w:, id: root, s: b"XX ", copies: 1)
+		let y=lcp_span(edit w:, s: b"YYY")
+		if before==9:
+			let _=lcg_put(edit w:, id: y, key: 22, t: 0, a: 2)
+			let _=lcg_put(edit w:, id: y, key: 16, t: 1, a: 3)
+		let _=lcg_attach(edit w:, parent: root, child: y)
+		return y
+	if before==10:
+		let _=lcg_text(edit w:, id: root, s: b"XX", copies: 1)
+		let a=lcg_box(edit w:, width: 20, height: 12)
+		let _=lcg_put(edit w:, id: a, key: 0, t: 4, a: 0)
+		let _=lcg_attach(edit w:, parent: root, child: a)
+	return root
+
+fn lcp_nested(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,4]=fixed_new()
+	if not lc_position_outer(index:, edit row: p.as_mut_slice()): return 0
+	let root=lcg_node(edit w:)
+	let mid=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 300)
+	let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 3, t: 1-p[0], a: 0)
+	let _=lcg_attach(edit w:, parent: root, child: mid)
+	let _=lcg_put(edit w:, id: mid, key: 5, t: 1, a: 200)
+	let _=lcg_put(edit w:, id: mid, key: 14, t: 1, a: 19)
+	let _=lcg_put(edit w:, id: mid, key: 12, t: 1, a: 31)
+	let _=lcg_put(edit w:, id: mid, key: 18, t: 1, a: 2)
+	let _=lcg_put(edit w:, id: mid, key: 16, t: 1, a: 13)
+	let _=lcg_put(edit w:, id: mid, key: 3, t: 1, a: 0)
+	if p[1]==1:
+		let _=lcg_text(edit w:, id: mid, s: b"XXX", copies: 1)
+	if p[1]==2:
+		let f=lcg_box(edit w:, width: 30, height: 15)
+		let _=lcg_put(edit w:, id: f, key: 30, t: 2, a: 0)
+		let _=lcg_attach(edit w:, parent: mid, child: f)
+		let clear=lcg_box(edit w:, width: 20, height: 4)
+		let _=lcg_put(edit w:, id: clear, key: 31, t: 3, a: 0)
+		let _=lcg_attach(edit w:, parent: mid, child: clear)
+	let child=lcp_inset(edit w:, element: p[2], inset: p[3])
+	let _=lcg_attach(edit w:, parent: mid, child: child)
+	return root
+
+// The first 88 combinations each have two block successors and one
+// inline successor. Only a block successor has a child direction override.
+fn lcp_static(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	if index>=312: return lcp_nested(edit w:, index: index-312)
+	let root=lcg_node(edit w:)
+	var p: FixedArray[i32,4]=fixed_new()
+	var child: u32=0
+	var before: i32=0
+	var width: i32=300
+	var inline_after=false
+	if index<264:
+		var pair=(index/3)*2
+		inline_after=index%3==2
+		if inline_after: pair+=1
+		if not lc_position_before(index: pair, edit row: p.as_mut_slice()): return 0
+		before=p[0]
+		child=lcp_inset(edit w:, element: p[1], inset: p[2])
+		if index%3==1:
+			let _=lcg_put(edit w:, id: child, key: 3, t: 0, a: 0)
+	else:
+		if not lc_position_text(index: index-264, edit row: p.as_mut_slice()): return 0
+		let prefix=b"\x00\x01\x05\x07"
+		let alignment=b"\x04\x01\x02"
+		before=as_i32(prefix[as_u32(p[0])])
+		width=301
+		child=lcp_inset(edit w:, element: p[1], inset: p[3]*3)
+		let tag=as_i32(alignment[as_u32(p[2])])
+		let _=lcg_put(edit w:, id: root, key: 81, t: tag, a: 0)
+	let parent=lcp_prefix(edit w:, root:, before:)
+	let _=lcg_attach(edit w:, parent: parent, child: child)
+	if inline_after:
+		let z=lcp_span(edit w:, s: b"ZZ")
+		let _=lcg_attach(edit w:, parent: root, child: z)
+	let end=lcp_block(edit w:)
+	let _=lcg_put(edit w:, id: end, key: 5, t: 0, a: 0)
+	let _=lcg_attach(edit w:, parent: root, child: end)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: width)
+	let _=lcg_put(edit w:, id: root, key: 18, t: 1, a: 5)
+	let _=lcg_put(edit w:, id: root, key: 16, t: 1, a: 17)
+	let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 3, t: 1, a: 0)
+	return root
+
+@export_abi
+pub fn lc_position_tree(kind, index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var w: FixedArray[i32,512]=fixed_new()
+	w[0]=16
+	var root: u32=0
+	if kind==0: root=lcp_simple(edit w: w.as_mut_slice(), index:)
+	if kind==1: root=lcp_end(edit w: w.as_mut_slice(), index:)
+	if kind==2: root=lcp_static(edit w: w.as_mut_slice(), index:)
+	if root==0: return -2
+	return lcg_publish(w: w.as_slice(), root:, edit dst:)

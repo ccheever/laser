@@ -274,3 +274,22 @@ pub fn test_ai_module_replacement() -> bool:
 	if stamp[0]!=44: return false
 	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 5, stamp: 0, payload: 8, start: false, stream: false)!=0: return false
 	return state[0]==0 and state[1]==1 and notices[2]==9
+
+pub fn test_ai_publication() -> bool:
+	facets fuel
+	var state: FixedArray[u64,3]=fixed_new()
+	if ai_publish(edit state: state.as_mut_slice().take_mut(2), op: 0, appkit: false, worker: true)!=-1: return false
+	if ai_publish(edit state: state.as_mut_slice(), op: 3, appkit: false, worker: true)!=-1: return false
+	if ai_publish(edit state: state.as_mut_slice(), op: 0, appkit: false, worker: true)!=1 or state[0]!=1: return false
+	if ai_publish(edit state: state.as_mut_slice(), op: 1, appkit: false, worker: true)!=3 or state[2]!=1: return false
+	if ai_publish(edit state: state.as_mut_slice(), op: 2, appkit: false, worker: true)!=13 or state[1]!=1: return false
+	state[2]=0xffffffffffffffff
+	if ai_publish(edit state: state.as_mut_slice(), op: 1, appkit: false, worker: true)!=1 or state[2]!=0: return false
+	if ai_publish(edit state: state.as_mut_slice(), op: 2, appkit: true, worker: true)!=5: return false
+	return ai_publish(edit state: state.as_mut_slice(), op: 2, appkit: false, worker: false)==5
+
+pub fn test_ai_stale_completion() -> bool:
+	var c: FixedArray[u32,1]=fixed_new()
+	if ai_advance(edit cursor: c.as_mut_slice(), mode: 0, completed: 1, modules: false, window: false, kept: false, success: true)!=-1: return false
+	if ai_advance(edit cursor: c.as_mut_slice(), mode: 3, completed: 0, modules: false, window: false, kept: false, success: true)!=-1: return false
+	return c[0]==0

@@ -6,6 +6,11 @@
     {
       "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
       "exit": 0,
+      "cwd": "geometry"
+    },
+    {
+      "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
+      "exit": 0,
       "cwd": "clusters"
     },
     {
@@ -557,6 +562,10 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- shapes:: arch_heightfield:: --test-threads=2",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --release --no-fail-fast -p exact-game-terrain -- --test-threads=2",
       "exit": 0
     },
@@ -710,6 +719,30 @@
     },
     {
       "command": "env G3_BYPASS=g3_effects_until ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_burst ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_check ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_count ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_edit ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_encode ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_emitter_stream ./bypass",
       "exit": 101
     },
     {
@@ -1021,6 +1054,66 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_particle_blend ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particle_shape ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particle_spawn ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_draw ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_forget ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_key ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_register ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_report ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_space ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_symbol ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_sync ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_3d_until ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_list ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_particles_name ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_room_begin ./bypass",
       "exit": 101
     },
@@ -1078,6 +1171,82 @@
     },
     {
       "command": "env G3_BYPASS=g3_shadows_size ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_bounds ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_bytes ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_capsule ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_cone ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_cuboid ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_cylinder ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_empty ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_height_accept ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_height_finish ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_height_limit ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_height_next ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_heightfield ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_plan ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_plane ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_ring ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_sizes ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_sphere ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_torus ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shape_try_heightfield_bounds ./bypass",
       "exit": 101
     },
     {
@@ -1163,17 +1332,29 @@
     {
       "command": "env G3_BYPASS=g3_values_name ./bypass",
       "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_vertex_colour ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_vertex_layout ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_vertex_new ./bypass",
+      "exit": 101
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1258,
-        "residual": 829
+        "approved": 1732,
+        "residual": 1056
       },
       "wasm32": {
-        "approved": 1258,
-        "residual": 829
+        "approved": 1732,
+        "residual": 1056
       }
     },
     "2": {
@@ -1284,8 +1465,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_bounds::perspective_and_orthographic_cells_hold_their_reaching_light": [
             "g3_bytes",
@@ -1314,7 +1500,12 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_bounds::removing_all_lights_clears_the_cells": [
             "g3_bytes",
@@ -1343,8 +1534,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_bounds::strong_point_light_survives_cell_overflow": [
             "g3_bytes",
@@ -1373,8 +1569,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_pixels::carried_light_moves_in_reports_and_pixels": [
             "g3_bytes",
@@ -1404,7 +1605,12 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_pixels::enabled_clusters_without_lamps_preserve_the_picture": [
             "g3_bytes",
@@ -1436,10 +1642,20 @@
             "g3_material_roughness",
             "g3_override_apply",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_capsule",
+            "g3_shape_cuboid",
+            "g3_shape_cylinder",
+            "g3_shape_plan",
+            "g3_shape_plane",
+            "g3_shape_sphere",
             "g3_solid_base",
             "g3_solid_new",
             "g3_sun_new",
-            "g3_sun_shadows"
+            "g3_sun_shadows",
+            "g3_vertex_colour",
+            "g3_vertex_new"
           ],
           "cluster_pixels::intensity_and_distance_are_linear_before_tone_mapping": [
             "g3_bytes",
@@ -1468,7 +1684,12 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_pixels::room_picture": [
             "g3_bytes",
@@ -1497,8 +1718,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_pixels::seeded_missing_falloff_is_refused": [
             "g3_bytes",
@@ -1528,7 +1754,12 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_pixels::seeded_squared_intensity_is_refused": [
             "g3_bytes",
@@ -1558,7 +1789,12 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_pixels::seeded_tick_pose_is_refused": [
             "g3_bytes",
@@ -1589,7 +1825,12 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_pixels::spot_cone_changes_pixels": [
             "g3_bytes",
@@ -1619,8 +1860,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_rank::a_lamp_before_the_near_plane_displaces_no_visible_lamp": [
             "g3_bytes",
@@ -1650,7 +1896,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_rank::cone_aware_overflow_preserves_lower_index_ties": [
             "g3_bytes",
@@ -1679,8 +1928,11 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_rank::seeded_cone_blind_rank_is_refused": [
             "g3_bytes",
@@ -1709,8 +1961,11 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_reference::every_three_event_sequence_matches_the_whole_grid": [
             "g3_bytes",
@@ -1739,7 +1994,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_reference::fixed_random_sequences_cover_selection_and_overflow": [
             "g3_bytes",
@@ -1769,7 +2027,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_reference::stale_camera_removal_and_reused_storage_are_refused": [
             "g3_bytes",
@@ -1798,7 +2059,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_revision::a_close_axial_spot_matches_a_lamp": [
             "g3_bytes",
@@ -1827,8 +2091,11 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_revision::a_quarter_turn_outer_angle_is_legal": [
             "g3_bytes",
@@ -1857,8 +2124,11 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_revision::a_reused_view_has_no_old_light": [
             "g3_bytes",
@@ -1887,7 +2157,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_revision::negative_and_nonfinite_ranges_remain_refused": [
             "g3_bytes",
@@ -1902,7 +2175,10 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_revision::positive_zero_positive_range_changes_pixels": [
             "g3_bytes",
@@ -1931,7 +2207,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_revision::seeded_clamped_spot_direction_is_refused": [
             "g3_bytes",
@@ -1960,8 +2239,11 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_revision::the_light_point_has_no_incident_direction": [
             "g3_bytes",
@@ -1990,8 +2272,11 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "cluster_slack::a_fragment_within_the_tolerance_of_a_range_end_loses_a_second_order_fraction": [
             "g3_bytes",
@@ -2020,7 +2305,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_slack::seeded_window_short_of_zero_at_the_range_is_refused": [],
           "cluster_slack::the_law_is_empty_where_the_tolerance_passes_the_range": [],
@@ -2051,7 +2339,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_slices::seeded_next_slice_is_refused": [
             "g3_bytes",
@@ -2080,7 +2371,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "cluster_slices::seeded_previous_slice_is_refused": [
             "g3_bytes",
@@ -2109,7 +2403,10 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_solid_new",
+            "g3_vertex_new"
           ],
           "clusters::lights_admit_only_a_changed_endpoint": [
             "g3_bytes",
@@ -2138,8 +2435,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "clusters::local_motion_refits_no_sun_and_camera_motion_refits_only_its_passes": [
             "g3_bytes",
@@ -2172,6 +2474,10 @@
             "g3_material_roughness",
             "g3_override_default",
             "g3_shadows_new",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
             "g3_splits",
             "g3_spot_new",
@@ -2179,7 +2485,8 @@
             "g3_sun_plan",
             "g3_sun_reads",
             "g3_sun_shadows",
-            "g3_sun_text"
+            "g3_sun_text",
+            "g3_vertex_new"
           ],
           "clusters::moving_camera_work_is_bounded_by_reaching_lights": [
             "g3_bytes",
@@ -2208,8 +2515,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "clusters::one_light_moves_only_its_cells": [
             "g3_bytes",
@@ -2238,8 +2550,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "clusters::ranking_and_upload_work_is_bounded": [
             "g3_bytes",
@@ -2268,8 +2585,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "clusters::seeded_extra_candidates_and_allocated_ranks_are_refused": [
             "g3_bytes",
@@ -2298,8 +2620,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "clusters::seeded_grid_rebuild_is_refused": [
             "g3_bytes",
@@ -2329,8 +2656,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "clusters::seeded_instance_work_is_refused": [
             "g3_bytes",
@@ -2360,8 +2692,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "clusters::seeded_readmitting_every_light_exceeds_the_bound": [
             "g3_bytes",
@@ -2391,8 +2728,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ],
           "clusters::still_frames_write_nothing": [
             "g3_bytes",
@@ -2421,8 +2763,13 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
+            "g3_shape_bounds",
+            "g3_shape_bytes",
+            "g3_shape_cuboid",
+            "g3_shape_plan",
             "g3_solid_new",
-            "g3_spot_new"
+            "g3_spot_new",
+            "g3_vertex_new"
           ]
         },
         "frames": 3524,
@@ -2601,7 +2948,12 @@
           "g3_material_new",
           "g3_material_pattern"
         ],
-        "effects_and_particles::cone_ring_torus_have_unit_normals_and_valid_indices": [],
+        "effects_and_particles::cone_ring_torus_have_unit_normals_and_valid_indices": [
+          "g3_shape_cone",
+          "g3_shape_plan",
+          "g3_shape_ring",
+          "g3_shape_torus"
+        ],
         "effects_and_particles::dither_discard_false_omits_discard_from_opaque_lit_shade_and_renders": [
           "g3_atmosphere_default",
           "g3_atmosphere_words",
@@ -2651,10 +3003,20 @@
           "g3_material_surface_fx",
           "g3_material_sway",
           "g3_override_default",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_list",
           "g3_shadows_cascades",
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cone",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_ring",
+          "g3_shape_torus",
           "g3_solid_new",
           "g3_splits",
           "g3_sun_new",
@@ -2682,6 +3044,10 @@
           "g3_effects_space",
           "g3_effects_sync",
           "g3_effects_text",
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_emitter_edit",
+          "g3_emitter_stream",
           "g3_encode",
           "g3_environment_day",
           "g3_fill_new",
@@ -2713,10 +3079,24 @@
           "g3_material_surface_fx",
           "g3_material_sway",
           "g3_override_default",
+          "g3_particle_spawn",
+          "g3_particles_3d_draw",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_3d_space",
+          "g3_particles_3d_sync",
+          "g3_particles_list",
           "g3_shadows_cascades",
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cone",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_ring",
+          "g3_shape_torus",
           "g3_solid_new",
           "g3_splits",
           "g3_sun_new",
@@ -2750,12 +3130,27 @@
           "g3_material_pattern",
           "g3_material_roughness",
           "g3_override_default",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_sizes",
           "g3_solid_new",
           "g3_sun_colour",
           "g3_sun_new",
-          "g3_sun_shadows"
+          "g3_sun_shadows",
+          "g3_vertex_new"
         ],
-        "wave0_effects_and_particles::alpha_particle_emitters_render_back_to_front_on_gpu": [],
+        "wave0_effects_and_particles::alpha_particle_emitters_render_back_to_front_on_gpu": [
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_emitter_edit",
+          "g3_particle_spawn",
+          "g3_particles_3d_draw",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_3d_space",
+          "g3_particles_3d_sync",
+          "g3_particles_list"
+        ],
         "wave0_effects_and_particles::calm_atmosphere_water_and_view_surface_fx_drive_wants_frame_and_forget_view": [
           "g3_atmosphere_default",
           "g3_atmosphere_words",
@@ -2777,11 +3172,164 @@
           "g3_material_pattern",
           "g3_material_surface_fx",
           "g3_override_default",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new"
         ],
-        "wave0_effects_and_particles::particles_effective_durations_recompute_per_view_and_forget_view": [],
-        "wave0_effects_and_particles::particles_refuse_invalid_emitter_before_mutating_prior_state": [],
-        "wave0_effects_and_particles::particles_refuse_non_finite_kinematics_colours_sizes_and_spawn": []
+        "wave0_effects_and_particles::particles_effective_durations_recompute_per_view_and_forget_view": [
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_emitter_edit",
+          "g3_emitter_stream",
+          "g3_particle_spawn",
+          "g3_particles_3d_draw",
+          "g3_particles_3d_forget",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_3d_report",
+          "g3_particles_3d_space",
+          "g3_particles_3d_sync",
+          "g3_particles_3d_until",
+          "g3_particles_list"
+        ],
+        "wave0_effects_and_particles::particles_refuse_invalid_emitter_before_mutating_prior_state": [
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_emitter_edit",
+          "g3_particle_spawn",
+          "g3_particles_3d_draw",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_3d_report",
+          "g3_particles_3d_space",
+          "g3_particles_3d_sync",
+          "g3_particles_3d_until",
+          "g3_particles_list"
+        ],
+        "wave0_effects_and_particles::particles_refuse_non_finite_kinematics_colours_sizes_and_spawn": [
+          "g3_emitter_burst",
+          "g3_emitter_check",
+          "g3_particle_spawn",
+          "g3_particles_3d_new",
+          "g3_particles_3d_register",
+          "g3_particles_list"
+        ]
+      },
+      "geometry_entries": {
+        "arch_heightfield::architectural_and_organic_shapes_validate_and_have_outward_winding": [
+          "g3_shape_bounds",
+          "g3_shape_empty",
+          "g3_shape_height_accept",
+          "g3_shape_height_finish",
+          "g3_shape_height_next",
+          "g3_shape_heightfield",
+          "g3_shape_sizes",
+          "g3_vertex_colour",
+          "g3_vertex_new"
+        ],
+        "arch_heightfield::seeded_arch_shorter_than_radius_is_refused": [
+          "g3_shape_sizes"
+        ],
+        "arch_heightfield::seeded_degenerate_polygon_is_refused": [
+          "g3_shape_sizes"
+        ],
+        "arch_heightfield::seeded_oversized_bevel_is_refused": [
+          "g3_shape_sizes"
+        ],
+        "arch_heightfield::seeded_try_heightfield_bounds_refuses_overflow_cap_and_bad_inputs": [
+          "g3_shape_height_accept",
+          "g3_shape_height_next",
+          "g3_shape_try_heightfield_bounds"
+        ],
+        "arch_heightfield::starter_3d_and_sub_1e5_heightfields_are_bit_identical_to_reference": [
+          "g3_shape_height_accept",
+          "g3_shape_height_finish",
+          "g3_shape_height_next",
+          "g3_shape_heightfield",
+          "g3_vertex_new"
+        ],
+        "shapes::a_blended_material_without_panes_is_refused": [
+          "g3_bytes",
+          "g3_check",
+          "g3_material_alpha",
+          "g3_material_new",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_plan",
+          "g3_shape_plane"
+        ],
+        "shapes::a_casting_sun_without_cascades_is_refused": [
+          "g3_bytes",
+          "g3_check_sun",
+          "g3_list",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_sun_new",
+          "g3_sun_shadows"
+        ],
+        "shapes::a_normal_not_of_unit_length_is_refused": [
+          "g3_shape_bounds",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_vertex_new"
+        ],
+        "shapes::a_second_sun_and_a_view_s_own_are_refused": [
+          "g3_bytes",
+          "g3_check_sun",
+          "g3_list",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_sun_new"
+        ],
+        "shapes::cascades_out_of_their_range_are_refused": [
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size"
+        ],
+        "shapes::every_primitive_is_closed_and_turns_out": [
+          "g3_shape_capsule",
+          "g3_shape_cuboid",
+          "g3_shape_cylinder",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_sphere"
+        ],
+        "shapes::out_of_range_parameters_and_bad_shapes_are_refused": [
+          "g3_check",
+          "g3_material_new",
+          "g3_material_roughness",
+          "g3_shape_plan",
+          "g3_shape_plane"
+        ],
+        "shapes::seeded_open_seam_is_refused": [
+          "g3_shape_capsule",
+          "g3_shape_cuboid",
+          "g3_shape_cylinder",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_sphere"
+        ],
+        "shapes::seeded_reversed_face_is_refused": [
+          "g3_shape_capsule",
+          "g3_shape_cuboid",
+          "g3_shape_cylinder",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_sphere"
+        ],
+        "shapes::turned_primitives_close_at_every_segment_count": [
+          "g3_shape_capsule",
+          "g3_shape_cylinder",
+          "g3_shape_plan",
+          "g3_shape_sphere"
+        ]
       },
       "sun_tests": 17,
       "sun_entries": {
@@ -2805,13 +3353,23 @@
           "g3_override_apply",
           "g3_override_default",
           "g3_shadows_new",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_capsule",
+          "g3_shape_cuboid",
+          "g3_shape_cylinder",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_sphere",
           "g3_solid_base",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "cascades::a_turned_sun_rewrites_its_payload_and_refits_once": [
           "g3_bytes",
@@ -2833,13 +3391,23 @@
           "g3_override_apply",
           "g3_override_default",
           "g3_shadows_new",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_capsule",
+          "g3_shape_cuboid",
+          "g3_shape_cylinder",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_sphere",
           "g3_solid_base",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "cascades::moving_solids_write_their_poses_alone": [
           "g3_bytes",
@@ -2861,13 +3429,23 @@
           "g3_override_apply",
           "g3_override_default",
           "g3_shadows_new",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_capsule",
+          "g3_shape_cuboid",
+          "g3_shape_cylinder",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_sphere",
           "g3_solid_base",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "cascades::seeded_materials_rewritten_with_the_sun_are_refused": [
           "g3_bytes",
@@ -2889,13 +3467,23 @@
           "g3_override_apply",
           "g3_override_default",
           "g3_shadows_new",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_capsule",
+          "g3_shape_cuboid",
+          "g3_shape_cylinder",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_sphere",
           "g3_solid_base",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "cascades::seeded_refit_each_frame_is_refused": [
           "g3_bytes",
@@ -2917,13 +3505,23 @@
           "g3_override_apply",
           "g3_override_default",
           "g3_shadows_new",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_capsule",
+          "g3_shape_cuboid",
+          "g3_shape_cylinder",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_shape_sphere",
           "g3_solid_base",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "cover::a_receiver_at_a_cascade_s_edge_is_shadowed": [
           "g3_bytes",
@@ -2946,12 +3544,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "cover::seeded_fixed_padding_is_refused": [
           "g3_bytes",
@@ -2974,12 +3579,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "seams::a_seam_steps_on_a_shadow_s_edge_alone": [
           "g3_bytes",
@@ -3002,12 +3614,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::a_caster_outside_the_view_shadows_what_is_inside": [
           "g3_bytes",
@@ -3030,12 +3649,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::a_cut_out_casts_its_shape": [
           "g3_bytes",
@@ -3058,12 +3684,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::a_flattened_solid_is_lit_by_a_finite_normal": [
           "g3_bytes",
@@ -3080,9 +3713,16 @@
           "g3_material_receives",
           "g3_material_roughness",
           "g3_override_default",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
-          "g3_sun_shadows"
+          "g3_sun_shadows",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::a_material_that_declines_casts_no_shadow": [
           "g3_bytes",
@@ -3105,12 +3745,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::a_material_that_declines_receives_no_shadow": [
           "g3_bytes",
@@ -3133,12 +3780,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::a_pane_casts_no_shadow": [
           "g3_bytes",
@@ -3161,12 +3815,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::a_shadow_s_edge_at_a_texel_s_edge_is_filtered": [
           "g3_bytes",
@@ -3189,12 +3850,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::a_still_shadow_stands_still_as_the_camera_moves": [
           "g3_bytes",
@@ -3217,12 +3885,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::a_surface_under_a_low_sun_does_not_shadow_itself": [
           "g3_bytes",
@@ -3245,12 +3920,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::camera_planes_drop_the_offscreen_shadow_caster": [
           "g3_bytes",
@@ -3273,12 +3955,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::crossing_a_cell_keeps_the_owner_order_of_equal_depth_panes": [
           "g3_bytes",
@@ -3294,7 +3983,14 @@
           "g3_material_receives",
           "g3_material_roughness",
           "g3_override_default",
-          "g3_solid_new"
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_solid_new",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_cascade_at_the_view_is_refused": [
           "g3_bytes",
@@ -3317,12 +4013,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_cascade_unsnapped_is_refused": [
           "g3_bytes",
@@ -3345,12 +4048,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_cut_out_whole_in_depth_is_refused": [
           "g3_bytes",
@@ -3373,12 +4083,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_declined_cast_drawn_is_refused": [
           "g3_bytes",
@@ -3401,12 +4118,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_declined_receive_shaded_is_refused": [
           "g3_bytes",
@@ -3429,12 +4153,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_normal_over_scale_is_refused": [
           "g3_bytes",
@@ -3451,9 +4182,16 @@
           "g3_material_receives",
           "g3_material_roughness",
           "g3_override_default",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
-          "g3_sun_shadows"
+          "g3_sun_shadows",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_pane_in_a_cascade_is_refused": [
           "g3_bytes",
@@ -3476,12 +4214,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_panes_in_submission_order_are_refused": [
           "g3_bytes",
@@ -3497,7 +4242,14 @@
           "g3_material_receives",
           "g3_material_roughness",
           "g3_override_default",
-          "g3_solid_new"
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_solid_new",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_receiver_unmoved_and_casters_unbiased_are_refused": [
           "g3_bytes",
@@ -3520,12 +4272,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::seeded_shadow_unfiltered_is_refused": [
           "g3_bytes",
@@ -3548,12 +4307,19 @@
           "g3_shadows_distance",
           "g3_shadows_new",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
           "g3_solid_new",
           "g3_sun_new",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_shadows",
-          "g3_sun_text"
+          "g3_sun_text",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::shadow_capacity_refusals_keep_a_code_without_float_values": [
           "g3_shadows_cascades",
@@ -3575,7 +4341,14 @@
           "g3_material_receives",
           "g3_material_roughness",
           "g3_override_default",
-          "g3_solid_new"
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_solid_new",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow::two_panes_draw_in_order_from_both_sides": [
           "g3_bytes",
@@ -3591,7 +4364,14 @@
           "g3_material_receives",
           "g3_material_roughness",
           "g3_override_default",
-          "g3_solid_new"
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
+          "g3_shape_plane",
+          "g3_solid_new",
+          "g3_vertex_colour",
+          "g3_vertex_new"
         ],
         "shadow_quality::shadow_quality_cascade_blend_and_outer_fadeout_refuse_skip_blend": [
           "g3_bytes",
@@ -3612,6 +4392,10 @@
           "g3_shadows_new",
           "g3_shadows_quality",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
           "g3_solid_new",
           "g3_sun_fault",
           "g3_sun_new",
@@ -3651,6 +4435,10 @@
           "g3_shadows_new",
           "g3_shadows_quality",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
           "g3_solid_new",
           "g3_sun_fault",
           "g3_sun_new",
@@ -3666,6 +4454,10 @@
           "g3_material_new",
           "g3_shadows_new",
           "g3_shadows_quality",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
           "g3_sun_fault",
           "g3_sun_plan",
           "g3_sun_reads",
@@ -3683,6 +4475,10 @@
           "g3_shadows_new",
           "g3_shadows_quality",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
           "g3_sun_plan",
           "g3_sun_reads",
           "g3_sun_text"
@@ -3706,6 +4502,10 @@
           "g3_shadows_new",
           "g3_shadows_quality",
           "g3_shadows_size",
+          "g3_shape_bounds",
+          "g3_shape_bytes",
+          "g3_shape_cuboid",
+          "g3_shape_plan",
           "g3_solid_new",
           "g3_sun_fault",
           "g3_sun_new",
@@ -3726,9 +4526,9 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "cc01ea0be2f954443ff89cb3b60e64fa89d8a94e46d87bfcf0b77eb90e24844f",
+      "archive_sha256": "8f660845ddd98654aa43630dd32100ef3506098cf818e84a9c6e7f89cb45a691",
       "live_fits": 161,
-      "early_returns_refused": 141
+      "early_returns_refused": 184
     }
   },
   "base_snapshots": {
@@ -3747,9 +4547,42 @@
     ]
   },
   "group_checks": {
-    "clusters": {
+    "geometry": {
       "command": 0,
-      "sha256": "d4e7786d37c190285263f536e92c1782e537b0e35fe284cf66e0e15a80e45bf6",
+      "sha256": "8acd11810613e0b48c9cf2daffb34050dda25050af7e6f5d9ab782a53591eae1",
+      "rungs": {
+        "1": {
+          "native64": {
+            "approved": 417,
+            "residual": 182
+          },
+          "wasm32": {
+            "approved": 417,
+            "residual": 182
+          }
+        },
+        "2": {
+          "test": {
+            "ok": true,
+            "passed": 12,
+            "failed": 0,
+            "pilot_fuel": 5000000,
+            "fuel_exhausted": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "failures": [],
+            "wasm": 12
+          },
+          "mutations_refused": 62
+        }
+      }
+    },
+    "clusters": {
+      "command": 1,
+      "sha256": "369a60d41545606eec00cc5817bd4c19850eb3de06aa03e802d31945b9e5d30f",
       "rungs": {
         "1": {
           "native64": {
@@ -3764,7 +4597,7 @@
         "2": {
           "test": {
             "ok": true,
-            "passed": 51,
+            "passed": 52,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -3774,30 +4607,30 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 51
+            "wasm": 52
           },
           "mutations_refused": 75
         }
       }
     },
     "effects": {
-      "command": 1,
-      "sha256": "d888396e97c6d5abe62c856a1b9ac253ad3e7637328d14237828463494763c5e",
+      "command": 2,
+      "sha256": "3a3048202049aa247772b8aa7c0032a6e31c831ec3a216ae716791e6513daab5",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 441,
-            "residual": 275
+            "approved": 723,
+            "residual": 368
           },
           "wasm32": {
-            "approved": 441,
-            "residual": 275
+            "approved": 723,
+            "residual": 368
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 29,
+            "passed": 39,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -3807,14 +4640,14 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 29
+            "wasm": 39
           },
-          "mutations_refused": 56
+          "mutations_refused": 101
         }
       }
     },
     "sun": {
-      "command": 2,
+      "command": 3,
       "sha256": "44ec9efc5070a2bc64ad218200724a7758441fecc3479d5a51577b06af2dad9e",
       "rungs": {
         "1": {
@@ -3863,6 +4696,10 @@
         "files": 6,
         "lines": 820
       },
+      "geometry": {
+        "files": 7,
+        "lines": 2680
+      },
       "clusters": {
         "files": 22,
         "lines": 3386
@@ -3876,7 +4713,7 @@
         "lines": 2143
       }
     },
-    "vendor_files": 317,
+    "vendor_files": 320,
     "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
     "fields": 502,
     "records_tested": 91,
@@ -3891,11 +4728,15 @@
   "joined": {
     "groups": [
       "values",
+      "geometry",
       "clusters",
       "effects",
       "sun"
     ],
     "sources": [
+      "geometry/vertices.lsrk",
+      "geometry/shapes.lsrk",
+      "geometry/heightfield.lsrk",
       "clusters/illuminance.lsrk",
       "clusters/projection.lsrk",
       "clusters/grid.lsrk",
@@ -3910,6 +4751,9 @@
       "effects/effects.lsrk",
       "effects/deadlines.lsrk",
       "effects/surface_shader.lsrk",
+      "effects/emitter.lsrk",
+      "effects/particles.lsrk",
+      "effects/placement.lsrk",
       "sun/shadow_quality.lsrk",
       "sun/cascade.lsrk",
       "sun/templates.lsrk",
