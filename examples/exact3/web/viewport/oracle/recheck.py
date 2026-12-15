@@ -22,7 +22,10 @@ def replay(work,files):
         shutil.copy(p,work)
     stage(work)
     units={p:Path(p).read_text() for p in Path('order').read_text().splitlines()}
-    extra=tests()
+    from pressure import limited
+    def extra_for(parts):
+        return tests()+limited(parts['pointer.lsrk'])
+    extra=extra_for(units)
     src=work/'edges.lsrk'
     wasm=work/'edges.wasm'
     joined='\n'.join(units.values())
@@ -36,7 +39,7 @@ def replay(work,files):
                 tests_sha256=hashlib.sha256(extra.encode()).hexdigest(),private=result['passed'],
                 arms=result['arms'],trials={},retested=[])
     def run(parts,strict=False):
-        src.write_text('\n'.join(parts.values())+'\n'+extra.replace('pub fn test_', '@export_abi\npub fn test_'))
+        src.write_text('\n'.join(parts.values())+'\n'+extra_for(parts).replace('pub fn test_', '@export_abi\npub fn test_'))
         subprocess.run([laser,'build',src,'--target=wasm32','--release','--lean','-o',wasm],
                        check=True,stdout=subprocess.DEVNULL)
         p=subprocess.run(['node','oracle/wasm.mjs',wasm,str(result['passed'])],capture_output=True,text=True)
@@ -51,6 +54,14 @@ def replay(work,files):
         faults=table(Path('oracle/audit')/(f+'.tsv'))
         assert len(faults)==40
         report['trials'][f]=len(faults)
+        # Include the new survivors found after the ownership changes.
+        current=Path('oracle/audit/current')/(f+'.tsv')
+        if current.exists():
+            known={key(r) for r in faults if r['result']=='SURVIVED'}
+            for r in table(current):
+                if r['result']=='SURVIVED' and key(r) not in known:
+                    faults.append(r)
+                    known.add(key(r))
         for row in faults:
             if row['result']=='refused': continue
             assert row['result']=='SURVIVED' and row['file']==f

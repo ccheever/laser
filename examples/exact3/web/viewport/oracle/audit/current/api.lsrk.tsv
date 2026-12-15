@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+api.lsrk	5	1	status.len==0	true	refused	8	if status.len==0: return -1
+api.lsrk	5	1	==	!=	refused	7	if status.len==0: return -1
+api.lsrk	5	1	status.len==0	false	refused	9	if status.len==0: return -1
+api.lsrk	5	2	-	+	refused	0	if status.len==0: return -1
+api.lsrk	7	1	!=	==	refused	14	if base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len): return -2
+api.lsrk	7	1	!=	==	refused	13	if base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len): return -2
+api.lsrk	7	1	base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len)	true	refused	9	if base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len): return -2
+api.lsrk	7	1	base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len)	false	refused	8	if base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len): return -2
+api.lsrk	7	1	or	and	refused	7	if base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len): return -2
+api.lsrk	7	2	-	+	refused	0	if base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len): return -2
+api.lsrk	9	1	op<=7	false	refused	11	if op<=7: result=web_viewport_list_emit(op:,flags:,id:,source:,extra:,edit dst:)
+api.lsrk	9	1	op<=7	true	SURVIVED	7	if op<=7: result=web_viewport_list_emit(op:,flags:,id:,source:,extra:,edit dst:)
+api.lsrk	9	1	<=	<	refused	8	if op<=7: result=web_viewport_list_emit(op:,flags:,id:,source:,extra:,edit dst:)
+api.lsrk	10	1	>=	>	refused	7	if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	10	1	op>=8 and op<=14	false	refused	7	if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	10	1	and	or	refused	13	if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	10	1	op>=8 and op<=14	true	refused	8	if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	10	1	<=	<	refused	6	if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	11	1	>=	>	refused	7	if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	11	1	<=	<	refused	7	if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	11	1	op>=15 and op<=16	true	refused	13	if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	11	1	and	or	refused	8	if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	11	1	op>=15 and op<=16	false	refused	7	if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	12	1	>=	>	refused	7	if op>=17 and op<=18: result=web_viewport_wire(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	12	1	op>=17 and op<=18	true	refused	7	if op>=17 and op<=18: result=web_viewport_wire(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	12	1	op>=17 and op<=18	false	refused	8	if op>=17 and op<=18: result=web_viewport_wire(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	12	1	<=	<	refused	7	if op>=17 and op<=18: result=web_viewport_wire(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	12	1	and	or	refused	15	if op>=17 and op<=18: result=web_viewport_wire(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	13	1	and	or	refused	7	if op>=19 and op<=21: result=web_viewport_pointer_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	13	1	op>=19 and op<=21	false	refused	10	if op>=19 and op<=21: result=web_viewport_pointer_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	13	1	>=	>	refused	17	if op>=19 and op<=21: result=web_viewport_pointer_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	13	1	op>=19 and op<=21	true	refused	8	if op>=19 and op<=21: result=web_viewport_pointer_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	13	1	<=	<	refused	9	if op>=19 and op<=21: result=web_viewport_pointer_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+api.lsrk	14	1	result<=-4	false	refused	12	if result<=-4:
+api.lsrk	14	1	result<=-4	true	refused	7	if result<=-4:
+api.lsrk	14	1	<=	<	SURVIVED	6	if result<=-4:
+api.lsrk	16	2	-	+	refused	0	return -4-result
+api.lsrk	17	1	result>=0	true	refused	8	if result>=0: status[0]=0
+api.lsrk	17	1	result>=0	false	refused	10	if result>=0: status[0]=0
+api.lsrk	17	1	>=	>	refused	7	if result>=0: status[0]=0
