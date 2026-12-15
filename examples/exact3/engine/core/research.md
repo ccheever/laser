@@ -5,7 +5,7 @@
 The lead assignment covers one common file, group A and storage. The plan
 partitions 94 paths across 15 groups. Shared declarations alone leave
 the corresponding implementations partial. The integration experiment
-replaces three modules in a disposable copy. The rest of the session
+replaces three modules and the binary record part of a fourth in a disposable copy. The rest of the session
 and the other groups are still Rust. No dependency crate was ported
 locally. There are no normal Rust dependencies in exact-core.
 
@@ -135,7 +135,7 @@ the input allocation and temporary old storage during reallocation.
 The adapter links generated no_std bindings as a separate library so
 that exact-core keeps its unsafe-code ban. The original source tree and
 test files stay unchanged. A temporary copy swaps the implementations
-of Window2D, TableWork and VM action. For the closure-shaped TableWork
+of Window2D, TableWork, VM action, BinaryCodec and RecordView. For the closure-shaped TableWork
 interface the Rust Cell holds an opaque array between calls. K decodes,
 publishes and reads the counts. The released Rust API still needs its
 owned strings and delta vectors, so the adapter copies K's result bytes
@@ -275,3 +275,22 @@ sites. The current native production join of A and storage approved
 415 of 825. A first version of the row replay failed the Lean cutpoint
 check. Moving one row's probe to a separate helper passed with the
 same field, byte, offset and count comparisons.
+
+
+## Integrated binary record slice
+
+The ABI takes integer lanes for the field descriptors and a payload
+loan for bytes and UTF-8. Encoding first asks K for the required size,
+then lets K fill the caller's buffer. Validation returns the body's start
+for a borrowed view. Field offsets address the original immutable input.
+The scratch Rust interface reconstructs Rust values, including the safe
+UTF-8 conversion, from K's returned bits and spans. Its ABI buffers and
+the extra sizing call can change allocation costs.
+
+A scratch run of the original shipped_ir tests passed 12 of 12. The
+profile recorded 18 K encode calls, eight validations and 62 decodes.
+The borrowed field entry had no hits there. A separate layout_seam run
+passed 25 of 25 with 15 K field reads, three validations and two encodes.
+The expanded bridge had 212 approved sites and 176 residual. Only the
+binary-record portion of codec.rs uses this adapter. The file-wide
+claim remains partial at rung 2.

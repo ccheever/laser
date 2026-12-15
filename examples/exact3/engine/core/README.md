@@ -80,16 +80,18 @@ A `replayed` row requires every input in the file.
 
 The adapter builds a separate no_std binding library. On a scratch copy,
 it retains the original public declarations and replaces window, table
-work and VM action implementations. It compares the test and dependent trees before running
-Cargo. The required suites are exact-core and exact-sdui-host. The
+work, VM action, BinaryCodec and RecordView implementations. It compares
+the test and dependent trees before running Cargo. Binary records use
+the K codec. KeyedIndex and ByteTable still use Rust in the adapter,
+so the codec.rs row keeps its file-wide differential rung. The required suites are exact-core and exact-sdui-host. The
 runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 1,651 lines of harness and measurement
-code outside `oracle/adapter/`, which has 362 lines of adapter scaffolding.
+`oracle/` and `check.sh` contain 1,654 lines of harness and measurement
+code outside `oracle/adapter/`, which has 620 lines of adapter scaffolding.
 The storage check and its oracle contribute another 1,305 lines.
-These counts exclude generated code. Neither is counted as ported source.
+These counts exclude generated code. All scaffolding is excluded from ported source.
 
 ## Interface contract
 
