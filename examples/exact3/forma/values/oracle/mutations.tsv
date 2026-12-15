@@ -14,3 +14,14 @@ family	invalid	name[i]==59	name[i]==58
 shadow	nest	s[i]==44 and depth==0	s[i]==44 and depth==1
 measure	shortest	(bits<<1)==0	bits==0
 measure	order	if kind==i:	if kind!=i:
+residual	subtract	v=f64_from_bits(work[j*2+1])+v	v=f64_from_bits(work[j*2+1])-v
+residual	cancel	if f64_from_bits(work[j*2+1])!=0.0:	if true:
+residual	divide	v=v/factor	v=v*factor
+residual	compare	if max and b>a:	if max and b<a:
+residual	term	if tag!=0: count+=1	if tag==0: count+=1
+residual	not_finite	finite=0	finite=1
+residual	base_order	if op==12:	if op==11:
+residual	censor	if value!=value: value=0.0	if value!=value: value=1.0
+residual	parentheses	s: b"calc("	s: b"calx("
+tokens	marker	kind>=4	kind>4
+tokens	font_weight	weight>65535	weight>=65535

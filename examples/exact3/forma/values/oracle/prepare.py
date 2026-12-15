@@ -27,4 +27,10 @@ def bypass(c, src, group):
     c.write(path,orig[:orig.index("impl Kind {")]+(group/'oracle/adapter/measure.rs').read_text()
             +orig[orig.index("/// A folded length"):orig.index("/// A number as CSS")]
             +orig[orig.index("/// The kind a value"):])
-    return ['css.rs','motion.rs','typeface.rs::family_names','shadow.rs::split','measure.rs::{num,Kind}']
+    path=src/'residual.rs'
+    orig=path.read_text()
+    assert "const FORMA_ATOMS: u32=256" in (group/'residual.lsrk').read_text()
+    assert "MAX_RESIDUAL_ATOMS: usize = 256" in orig
+    c.write(path,orig[:orig.index("impl Residual {")]+(group/'oracle/packet.rs').read_text()
+            +(group/'oracle/adapter/residual.rs').read_text()+orig[orig.index("#[cfg(test)]"):])
+    return ['css.rs','motion.rs','residual.rs','typeface.rs::family_names','shadow.rs::split','measure.rs::{num,Kind}']

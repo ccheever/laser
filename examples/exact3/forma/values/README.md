@@ -40,3 +40,21 @@ module's own four test inputs and corpus assignments, and includes
 boundary, malformed and generated inputs. On a short buffer K leaves
 unpublished bytes and the adapter retries. See the [ledger](coverage.csv)
 for the scope actually integrated.
+
+## Residual lengths and typed constants
+
+`forma_residual` uses length-delimited nodes. Each has a u32 extent,
+a u32 tag and an f64 word. A sum holds its px and terms. Each term
+holds its coefficient and either the bytes of a base or a list of
+sums. K validates every extent before traversal, keeps first occurrence
+order, computes cancellations and walks picks and clamps without
+recursion. The borrowed work space holds four u64 words per node.
+A fold requests one base offset at a time. The adapter supplies the
+observed answers in order, forwarding missing bases explicitly.
+
+`forma_tokens_token_new` carries the marker and caller's name id.
+`forma_tokens_font` projects a font with explicit optional field ids.
+The Rust surface has a const constructor used by generated declarations.
+Rust rejects a call to a foreign function from its const body with
+E0015. The Rust constructor stays in place and this file cannot get
+integrated credit through that API.
