@@ -1,0 +1,123 @@
+const CL_ANATOMY_SLOT_UNFOLDED: Slice[u8]=b"?"
+
+@export_abi
+pub fn cl_anatomy_rows_of(name, text: Slice[u8], nodes: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  let at=cl_tags_state_offset(name)
+  return cl_tags_rows(name: name.tail(at),text:,nodes:,edit dst:)
+
+fn cl_anatomy_is(value, list: Slice[u8], fold: bool) -> bool:
+  facets no_gc, fuel
+  if value.len==0: return false
+  var i: u32=0
+  while i<list.len:
+    let start=i
+    while i<list.len and list[i]!=32: i+=1
+    if i-start==value.len:
+      var same=true
+      for k in 0..<value.len:
+        var c=value[k]
+        if fold and c>=65 and c<=90: c+=32
+        if list[start+k]!=c:
+          same=false
+          break
+      if same: return true
+    if i<list.len: i+=1
+  return false
+
+fn cl_anatomy_digits(v: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  var i=start
+  while i<v.len and v[i]>=48 and v[i]<=57: i+=1
+  return i
+
+fn cl_anatomy_sign(v: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  if start<v.len and (v[start]==43 or v[start]==45): return start+1
+  return start
+
+// 0 unread, 1 positive, 2 either zero, 3 negative. The decimal
+// conversion includes underflow and signed zero. An e without digits
+// can be the first byte of a unit.
+fn cl_anatomy_number(v: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let start=cl_anatomy_sign(v:,start: 0)
+  var i=cl_anatomy_digits(v:,start:)
+  var digits=i-start
+  if i<v.len and v[i]==46:
+    let frac=i+1
+    i=cl_anatomy_digits(v:,start: frac)
+    digits+=i-frac
+  if digits==0: return 0
+  if i<v.len and (v[i]==69 or v[i]==101):
+    let exp=cl_anatomy_sign(v:,start: i+1)
+    let end=cl_anatomy_digits(v:,start: exp)
+    if end>exp: i=end
+  if i<v.len and not cl_anatomy_is(value: v.tail(i),list: b"% px em rem ch lh vw vh vmin vmax svh lvh dvh svw lvw dvw pt pc in cm mm q",fold: true): return 0
+  var bits: FixedArray[u64,1]=fixed_new()
+  if base_float(s: v.take(i),single: false,edit dst: bits.as_mut_slice())!=0: return 0
+  if (bits[0]<<1)==0: return 2
+  if (bits[0]>>63)!=0: return 3
+  return 1
+
+fn cl_anatomy_show(row,v: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_anatomy_is(value: v,list: b"inherit initial unset revert",fold: true): return 0
+  if cl_same(a: row,b: b"display"):
+    if cl_anatomy_is(value: v,list: b"none",fold: true): return 3
+    if cl_anatomy_is(value: v,list: b"flex inline-flex block inline inline-block grid inline-grid contents flow-root list-item",fold: true): return 0
+  else:
+    if cl_anatomy_is(value: v,list: b"hidden collapse",fold: true): return 3
+    if cl_anatomy_is(value: v,list: b"visible",fold: true): return 0
+  return 2
+
+// Kernel reply: 0 unread, 1 positive length or recognized relative
+// name, 2 folded zero, 3 negative, 4 parsed transform. Font parts
+// are checked by submitting size then optional leading separately.
+fn cl_anatomy_deny_code(row,v: Slice[u8], reply: u32, det: f64) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: v,b: CL_ANATOMY_SLOT_UNFOLDED): return 1
+  if cl_anatomy_is(value: row,list: b"display visibility",fold: false): return cl_anatomy_show(row:,v:)
+  if cl_same(a: row,b: b"popover"): return 7
+  if cl_anatomy_is(value: row,list: b"hidden inert aria-hidden",fold: false):
+    if cl_same(a: v,b: b"false"): return 0
+    if v.len==0 or cl_same(a: v,b: b"true"): return 8
+    return 2
+  if cl_same(a: row,b: b"transform"):
+    if reply!=4 or not (det>=-1.7976931348623157e308 and det<=1.7976931348623157e308): return 2
+    if det> -1.0e-12 and det<1.0e-12: return 6
+    return 0
+  if cl_same(a: row,b: b"font"):
+    if reply==1: return 0
+    return 2
+  let scale=cl_anatomy_is(value: row,list: b"scale opacity",fold: false)
+  if not scale and not cl_anatomy_is(value: row,list: b"width height max-width max-height font-size line-height",fold: false): return 0
+  if cl_anatomy_is(value: v,list: b"auto none normal inherit initial unset revert max-content min-content fit-content stretch full",fold: true): return 0
+  var n=cl_anatomy_number(v:)
+  if n==0 and not scale: n=reply
+  if n==0 or n>3: return 2
+  if scale and n>=2: return 4
+  if n==2: return 5
+  return 0
+
+@export_abi
+pub fn cl_anatomy_slot_denied(row,value: Slice[u8],reply: u32,det: f64,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(row) or not cl_text(value): return CL_NONE
+  let range=cl_params_trim(value)
+  let v=value.tail(range.start).take(range.length)
+  let code=cl_anatomy_deny_code(row:,v:,reply:,det:)
+  if code==0: return 0
+  if code==7: return cl_put(edit dst:,pos: 0,part: b"`popover` takes it out of the page until shown")
+  var p=cl_put(edit dst:,pos: 0,part: b"`")
+  p=cl_put(edit dst:,pos: p,part: row)
+  if code==1: return cl_put(edit dst:,pos: p,part: b"` is computed, so the check can't fold it")
+  if code==8: return cl_put(edit dst:,pos: p,part: b"` hides it")
+  p=cl_put(edit dst:,pos: p,part: b": ")
+  p=cl_put(edit dst:,pos: p,part: v)
+  if code==2: return cl_put(edit dst:,pos: p,part: b"` is a value the check can't read")
+  if code==3: return cl_put(edit dst:,pos: p,part: b"` hides it")
+  if code==4: return cl_put(edit dst:,pos: p,part: b"` makes it vanish")
+  if code==5: return cl_put(edit dst:,pos: p,part: b"` gives it no room")
+  return cl_put(edit dst:,pos: p,part: b"` collapses its area")

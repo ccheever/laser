@@ -1,0 +1,125 @@
+// Snapshot stream from a parsed IR. The input owner interns string
+// values once. An entry is (library boolean, first key, key count).
+// Keys are the trimmed row values followed by explicit tokens per node.
+// Publish the selected entry ordinals and (key, chain ordinal) pairs.
+// Repeated keys on one chain contribute only one pair.
+@export_abi
+pub fn cl_anatomy_slot_slot_chains_from_ir(entries, keys: Slice[u32], edit chains: Slice[u32], edit index: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if entries.len%3!=0: return 0xffffffffffffffff
+  var count: u32=0
+  var used: u32=0
+  let total=entries.len/3
+  for i in 0..<total:
+    let at=i*3
+    if entries[at]!=1: continue
+    let start=entries[at+1]
+    let n=entries[at+2]
+    if start>keys.len or n>keys.len-start or count>=chains.len: return 0xffffffffffffffff
+    chains[count]=i
+    let base=used
+    for j in 0..<n:
+      let key=keys[start+j]
+      var seen=false
+      for k in base..<used:
+        if index[k*2]==key:
+          seen=true
+          break
+      if seen: continue
+      if used>=index.len/2: return 0xffffffffffffffff
+      index[2*used]=key
+      index[2*used+1]=count
+      used+=1
+    count+=1
+  return (as_u64(count)<<32)|as_u64(used)
+
+fn cl_anatomy_contains(names: Slice[u32], key: u32) -> bool:
+  facets no_gc, fuel
+  for i in 0..<names.len:
+    if names[i]==key: return true
+  return false
+
+// Closure is computed over the candidate generation, including base
+// edges. Empty touched selects even chains that named no token.
+@export_abi
+pub fn cl_anatomy_slot_check_slots(tokens, edges, index, touched: Slice[u32], edit todo: Slice[u32], edit reached: Slice[u32], edit selected: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if index.len%2!=0: return 5
+  for i in 0..<selected.len:
+    selected[i]=0
+    if touched.len==0: selected[i]=1
+  let pairs=index.len/2
+  for i in 0..<pairs:
+    let chain=index[2*i+1]
+    if chain>=selected.len: return 5
+    if selected[chain]!=0: continue
+    let name=index[2*i]
+    if cl_anatomy_contains(names: touched,key: name):
+      selected[chain]=1
+      continue
+    let size=cl_anatomy_slot_reach(tokens:,edges:,name:,edit todo:,edit dst: reached)
+    if size==4294967295: return 2
+    for j in 0..<size:
+      if cl_anatomy_contains(names: touched,key: reached[j]):
+        selected[chain]=1
+        break
+  return 0
+
+// Span and reason IDs are canonical within a single chain node. For
+// a compiler check retain each distinct pair. A server check selects
+// only the first failure per authored row, even across many columns.
+// Each observation holds row ordinal, span ID, reason or CL_NONE.
+@export_abi
+pub fn cl_anatomy_slot_check(observations: Slice[u32], server: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if observations.len%3!=0: return 4294967295
+  var count: u32=0
+  let n=observations.len/3
+  for i in 0..<n:
+    let p=3*i
+    let reason=observations[p+2]
+    if reason==4294967295: continue
+    var duplicate=false
+    for j in 0..<count:
+      let q=3*dst[j]
+      if server:
+        if observations[p]==observations[q]: duplicate=true
+      else:
+        if observations[p+1]==observations[q+1] and reason==observations[q+2]: duplicate=true
+      if duplicate: break
+    if duplicate: continue
+    if count>=dst.len: return 4294967295
+    dst[count]=i
+    count+=1
+  return count
+
+fn cl_anatomy_at(design: Slice[u32], name: u32) -> u64:
+  facets no_gc, fuel
+  let n=design.len/3
+  for i in 0..<n:
+    let p=i*3
+    if design[p]!=name: continue
+    if design[p+1]>=268435456: return 0xffffffffffffffff
+    return (as_u64(design[p+1])<<32)|as_u64(design[p+2])
+  return 0xffffffffffffffff
+
+// Ordered removed-name candidates include the old closure, base names,
+// then words with their closures. In the candidate generation all
+// direct word locations precede indirect ones.
+@export_abi
+pub fn cl_anatomy_slot_line(current, before, removed, words, indirect: Slice[u32], value: u32) -> u64:
+  facets no_gc, fuel
+  for i in 0..<removed.len:
+    let key=removed[i]
+    if cl_anatomy_at(design: current,name: key)!=0xffffffffffffffff: continue
+    let prior=cl_anatomy_at(design: before,name: key)
+    if prior!=0xffffffffffffffff: return prior
+  let direct=cl_anatomy_at(design: current,name: value)
+  if direct!=0xffffffffffffffff: return direct
+  for i in 0..<words.len:
+    let at=cl_anatomy_at(design: current,name: words[i])
+    if at!=0xffffffffffffffff: return at
+  for i in 0..<indirect.len:
+    let at=cl_anatomy_at(design: current,name: indirect[i])
+    if at!=0xffffffffffffffff: return at
+  return 4294967297

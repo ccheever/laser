@@ -1,0 +1,36 @@
+// Folded tokens in declaration order: name ID, edge start, edge count.
+// Each list has all names before all bases. Missing tokens are leaves.
+// The traversal stack is distinct from discovery order, including on cycles.
+@export_abi
+pub fn cl_anatomy_slot_reach(tokens, edges: Slice[u32], name: u32, edit todo: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if tokens.len%3!=0: return 4294967295
+  var used: u32=0
+  var top: u32=0
+  var current=name
+  while true:
+    for i in 0..<tokens.len/3:
+      let p=i*3
+      if tokens[p]!=current: continue
+      let start=tokens[p+1]
+      let count=tokens[p+2]
+      if start>edges.len or count>edges.len-start: return 4294967295
+      for j in 0..<count:
+        let child=edges[start+j]
+        if child==name: continue
+        var seen=false
+        for k in 0..<used:
+          if dst[k]==child:
+            seen=true
+            break
+        if seen: continue
+        if used>=dst.len or top>=todo.len: return 4294967295
+        dst[used]=child
+        used+=1
+        todo[top]=child
+        top+=1
+      break
+    if top==0: return used
+    top-=1
+    current=todo[top]
+  return used

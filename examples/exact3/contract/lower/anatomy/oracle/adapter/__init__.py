@@ -1,0 +1,77 @@
+"""Install only in the disposable lower source tree."""
+from pathlib import Path
+import os,re,shutil
+here=Path(__file__).resolve().parent
+
+def replace(path,start,body):
+    old=path.read_text()
+    first=old.index(start)
+    last=old.index('\n}',first)+2
+    path.write_text(old[:first]+body+old[last:])
+
+def install(lower):
+    a=lower/'anatomy.rs'
+    a.write_text(a.read_text().replace('use crate::{tags, LowerError, Lowerer};',
+                                        'use crate::{LowerError, Lowerer};'))
+    replace(a,'fn holds(','''fn holds(group:&str,id:StyleId)->bool {
+        let mask=cl_ffi::cl_anatomy_group(group.as_bytes()).unwrap();
+        cl_ffi::cl_anatomy_groups_for(id as u32).unwrap() & mask != 0
+    }''')
+    replace(a,'fn control_rows(','''fn control_rows(button:bool,id:StyleId)->bool {
+        cl_ffi::cl_anatomy_control_rows(button,id as u32,crate::controls::native_row(id)).unwrap()
+    }''')
+    replace(a,'fn word(','''fn word(name:&str)->bool {
+        cl_ffi::cl_anatomy_word(name.as_bytes()).unwrap()
+    }''')
+    replace(a,'fn reads(',(here/'reads.rs').read_text())
+    replace(a,'pub(crate) fn rows_of(',(here/'rows.rs').read_text())
+    replace(lower/'anatomy/library.rs','fn knob(','''fn knob(id:StyleId)->bool {
+        cl_ffi::cl_anatomy_library_knob(id as u32).unwrap()
+    }''')
+    slot=lower/'anatomy/slot.rs'
+    project=(here.parent/'vectors.rs').read_text().split('fn project(',1)[1].split('fn emit(',1)[0]
+    replace(slot,'pub fn reach(', (here/'reach.rs').read_text()+'\nfn project('+project.replace('&Folding','&exact_forma::Folding'))
+
+def overlay(tree,dst,components):
+    dst.mkdir(exist_ok=True)
+    for p in tree.iterdir():
+        target=dst/p.name
+        if p.name==components[0]:
+            if len(components)>1:
+                overlay(p,target,components[1:])
+            else:
+                if target.exists(): shutil.rmtree(target)
+                shutil.copytree(p,target,symlinks=True)
+        elif p.name not in ('.git','target') and not target.is_symlink():
+            if p.name in ('Cargo.lock','Cargo.toml'): shutil.copyfile(p,target)
+            else: target.symlink_to(p,target_is_directory=p.is_dir())
+
+def integrate(work,run,abi,lib):
+    tree=Path(os.environ['RUST_TREE']).resolve()
+    temp=work/'overlay'
+    overlay(tree,temp,['contract','lower'])
+    install(temp/'contract/lower/src')
+    run('rustc','--edition=2024','--crate-name','cl_ffi','--crate-type=rlib',
+        abi,'-L','.', '-l','static='+lib)
+    old=os.environ.copy()
+    results={}
+    try:
+        os.environ.update(ANATOMY_FFI=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
+                          RUST_TEST_THREADS='2',CARGO_PROFILE_TEST_DEBUG='0',
+                          CARGO_TARGET_DIR=str(work/'it-target'))
+        for package in ('contract-lower','exact-core-eval'):
+            trace=work/(package+'.trace')
+            trace.write_bytes(b'')
+            os.environ['ANATOMY_TRACE']=str(trace)
+            command=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
+            log=run(*command,cwd=temp,log=package+'.log')
+            rows=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+            passed,failed,ignored=[sum(map(int,x)) for x in zip(*rows)]
+            calls=trace.stat().st_size
+            print(package,passed,failed,ignored,calls,flush=True)
+            if not passed or failed: raise RuntimeError(package)
+            results[package]=dict(passed=passed,failed=failed,ignored=ignored,k_rows_calls=calls)
+    finally:
+        os.environ.clear()
+        os.environ.update(old)
+    return results
