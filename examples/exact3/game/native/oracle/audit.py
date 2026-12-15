@@ -55,6 +55,8 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     hits={row['thread'].split('::')[-1]:row['entered'].split() for row in traces
           if row['package']=='exact-game-native'}
     calls=set(packages['exact-game-native']['entries'])
+    normal,mutant=e['rung2']['cursor_retry']['runs']
+    assert normal['exit']==0 and mutant['exit']!=0 and normal['tests']==mutant['tests']
     samples=e['rung3']['examples']
     for sample in samples.values(): calls.update(sample['entries'])
     skipped=set()

@@ -48,7 +48,10 @@ fn gn_grab_words(start: u32, expected: Slice[u8]) -> bool:
 	return true
 
 pub fn test_gn_grab_protocol() -> bool:
-	if gn_grab(request: 2, success: true)!=3: return false
+	let fallback=gn_grab(request: 1, success: false)
+	if fallback!=2: return false
+	if gn_grab(request: fallback, success: true)!=3: return false
+	if gn_grab(request: fallback, success: false)!=4: return false
 	if gn_grab(request: 5, success: true)!=6 or gn_grab(request: 5, success: false)!=6: return false
 	if gn_grab(request: 6, success: false)!=7 or gn_grab(request: 6, success: true)!=8: return false
 	if gn_press(state: 1, focused: false): return false
