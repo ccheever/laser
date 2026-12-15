@@ -45,3 +45,14 @@ pub fn test_del_atomic_protocol() -> bool:
         op=del_replace(edit j: j.as_mut_slice(),completed: event,status: 0,count: 4,total: 8)
       if failure==0 and (op!=8 or j[4]!=1): return false
   return true
+
+@export_abi
+pub fn test_del_record_fields() -> bool:
+  facets no_gc
+  if del_record_floor(prior: 19,active: 20)!=20 or del_record_floor(prior: 21,active: 20)!=21: return false
+  if del_record_selection(present: true,embedded_only: true): return false
+  if del_record_selection(present: false,embedded_only: false): return false
+  if not del_record_selection(present: true,embedded_only: false): return false
+  if del_read_attempt(present: true,actual: 7,expected: 8): return false
+  if del_read_attempt(present: false,actual: 0,expected: 0): return false
+  return del_read_attempt(present: true,actual: 7,expected: 7)

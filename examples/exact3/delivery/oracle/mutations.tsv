@@ -118,3 +118,6 @@ transfer	if job.len!=5 or words.len!=8 or block.len!=64 or digest.len!=32	if fal
 transfer	if status!=0 or n!=0	if false
 transfer	if op>DEL_PROBE or length!=job[1]	if op>DEL_PROBE and length!=job[1]
 transfer	if status==4: return DEL_CANCEL	if false: return DEL_CANCEL
+record	if active>prior	if active<prior
+record	present and not embedded_only	present or not embedded_only
+record	present and actual==expected	present or actual==expected
