@@ -1,5 +1,5 @@
 group	paths	needs	ready	state
-schedule	loop/src/hourly/schedule.rs,loop/src/hourly/schedule_tests.rs,loop/src/hourly/pool_tests.rs	-	yes	lead
+schedule	loop/src/hourly/schedule.rs,loop/src/hourly/schedule_tests.rs,loop/src/hourly/pool_tests.rs	-	yes	done
 process	loop/src/process.rs,loop/src/process_tests.rs,loop/src/lease.rs,loop/src/tests/environment.rs,loop/tests/support/mod.rs	-	yes	open
 inventory	loop/build.rs,loop/src/lib.rs,loop/src/tree.rs,loop/src/work.rs,loop/src/work/selection_tests.rs,loop/src/lock.rs,loop/src/lockfiles.rs,loop/tests/lockfiles.rs,loop/src/tests/lock.rs,loop/src/tests/work_law.rs	process	yes	open
 policy	loop/src/owners.rs,loop/src/pieces.rs,loop/src/pieces/tests.rs,loop/tests/pieces.rs,loop/src/queue/owner_coverage_tests.rs,loop/src/queue/tests/growth.rs	-	yes	open
