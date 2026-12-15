@@ -4,6 +4,11 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": {
+    "fields.lsrk": "006",
+    "json.lsrk": "006",
+    "number.lsrk": "006",
+    "pull.lsrk": "006",
+    "radix.lsrk": "006",
     "text.lsrk": "006"
   },
   "rung1": {
@@ -14,12 +19,12 @@
       "$LASER build $BUILD/sources.lsrk --lean --release --target=wasm32 -o $BUILD/sources.wasm"
     ],
     "native64": {
-      "approved": 131,
-      "residual": 106
+      "approved": 182,
+      "residual": 156
     },
     "wasm32": {
-      "approved": 131,
-      "residual": 106
+      "approved": 182,
+      "residual": 156
     }
   },
   "rung2": {
@@ -51,11 +56,27 @@
       "$LASER test $BUILD/mutant_18.lsrk --json",
       "$LASER test $BUILD/mutant_19.lsrk --json",
       "$LASER test $BUILD/mutant_20.lsrk --json",
-      "$LASER test $BUILD/mutant_21.lsrk --json"
+      "$LASER test $BUILD/mutant_21.lsrk --json",
+      "$LASER test $BUILD/mutant_22.lsrk --json",
+      "$LASER test $BUILD/mutant_23.lsrk --json",
+      "$LASER test $BUILD/mutant_24.lsrk --json",
+      "$LASER test $BUILD/mutant_25.lsrk --json",
+      "$LASER test $BUILD/mutant_26.lsrk --json",
+      "$LASER test $BUILD/mutant_27.lsrk --json",
+      "$LASER test $BUILD/mutant_28.lsrk --json",
+      "$LASER test $BUILD/mutant_29.lsrk --json",
+      "$LASER test $BUILD/mutant_30.lsrk --json",
+      "$LASER test $BUILD/mutant_31.lsrk --json",
+      "$LASER test $BUILD/mutant_32.lsrk --json",
+      "$LASER test $BUILD/mutant_33.lsrk --json",
+      "$LASER test $BUILD/mutant_34.lsrk --json",
+      "$LASER test $BUILD/mutant_35.lsrk --json",
+      "$LASER test $BUILD/mutant_36.lsrk --json"
     ],
     "invalid_utf8": 499968,
     "iterations": 1000000,
-    "stale": 522598,
+    "named_manifests": 490947,
+    "stale": 521721,
     "adapter_skips_rejected": [
       "ses_shift_range",
       "ses_shift_new",
@@ -65,21 +86,27 @@
       "ses_sources_accept",
       "ses_sources_revision",
       "ses_sources_verify",
+      "ses_sources_contract",
       "ses_sources_read",
       "ses_sources_check",
       "ses_sources_resolve",
       "ses_provenance_request",
-      "ses_provenance_callers"
+      "ses_provenance_callers",
+      "ses_sources_unique",
+      "ses_sources_anchor",
+      "ses_sources_manifest",
+      "ses_sources_parent",
+      "ses_sources_name"
     ],
-    "passed": 156,
+    "passed": 199,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 156,
-    "vectors": 157,
-    "sha256": "2c55bc65814d0d5e48f8112cf3dab4bdeee4c715b1a828bc4db0a9653c11279a",
+    "wasm": 199,
+    "vectors": 195,
+    "sha256": "0f331285dc31ce1603638d855b926d76c5a3d0babfd4c23dea0306422d0cf9ab",
     "rejected": [
       "if first>=limit:\tif first>limit:",
       "if last>=limit:\tif last>limit:",
@@ -102,7 +129,22 @@
       "if saved and unique==0: return 1\tif saved and unique==0: return 2",
       "if literal==2: return 6\tif literal==2: return 7",
       "if ses_src_same(a: revision, b: prior): return 4\tif true: return 4",
-      "if ses_src_same(a: pool.tail(t[at+2]).take(t[at+3]), b: result): return 0\tif true: return 0"
+      "if ses_src_same(a: pool.tail(t[at+2]).take(t[at+3]), b: result): return 0\tif true: return 0",
+      "if t[row]>cut:\tif t[row]<cut:",
+      "cursor==0 and app!=0\tcursor!=0 and app!=0",
+      "cursor!=0 and cursor!=app\tcursor!=0 or cursor!=app",
+      "return as_i64(column)\treturn 0",
+      "return start==paths.len\treturn false",
+      "if match_found or first!=start\tif match_found and first!=start",
+      "or last-first!=needle.len\tor last-first==needle.len",
+      "if not literal or not ses_src_same\tif literal or not ses_src_same",
+      "if previous or dst.len<3\tif not previous or dst.len<3",
+      "if event==5 and st[1]==1:\tif event==5 and st[1]==2:",
+      "if event==6: slot=st[3]\tif event==7: slot=st[3]",
+      "if event>=16: return -1\tif event>=16: break",
+      "if not in_package and contains_app: return 0\tif in_package and contains_app: return 0",
+      "if relative[i]==92:\tif relative[i]==47:",
+      "if dst.len<text.len: return -2\tif dst.len<=text.len: return -2"
     ]
   }
 }

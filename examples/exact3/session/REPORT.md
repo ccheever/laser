@@ -9,8 +9,8 @@ have separate writer assignments.
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
 | 0 | 103 | 45,034 | Open groups and two engine style tests |
-| 1 | 1 | 102 | Partial provenance bridge |
-| 2 | 5 | 1,440 | Three partial sources and two replayed tests |
+| 1 | 0 | 0 | No build-only rows |
+| 2 | 6 | 1,542 | Four partial sources and two replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 The rows are in checks/coverage.csv and sources/coverage.csv. GROUPS.tsv is the
@@ -23,7 +23,7 @@ cases and failure output are in checks/evidence.json.
 * The inventory check accounted for each Rust file exactly once.
   Compiler 9d7587d8 passed the 49 cross-file record calls on all
   three native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 378 Lean approvals and 358 residual sites
+  The joined library had 429 Lean approvals and 408 residual sites
   per target.
 * For checks, native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
   All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
@@ -36,17 +36,17 @@ cases and failure output are in checks/evidence.json.
 * The 11 paired samples for owned failure messages gave a median
   paired overhead of 58.1% for K. Each process peaked at 1.5 MiB RSS.
   See checks/bench.json for raw samples.
-* The source suite regenerated 157 stock vectors and ran 156 cases
-  per arm, including wasm32. Lean approved 131 sites and left 106
-  residual checks per target. The reader, index and shift mutation
-  samples refused 18 of 18 after three reader regressions were added.
-  The check rejected 22 seeded faults and 13 dropped adapter calls.
-  A million generated edits matched stock Rust, including 522,598
-  stale results. The UTF-8 suffix probe refused 499,968 inputs.
-  The range workload gave medians of 43.11 ms for Rust and 92.23 ms
+* The source suite regenerated 195 stock vectors and ran 199 cases
+  per arm, including wasm32. Lean approved 182 sites and retained
+  156 residual checks per target. The check rejected 37 seeded
+  faults and 19 dropped adapter calls. One million generated edits
+  matched Rust, including 521,721 stale results. All 499,968 invalid
+  UTF-8 suffixes were refused. A million manifest inputs agreed,
+  including 490,947 with names.
+* The range workload gave medians of 43.11 ms for Rust and 92.23 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
-* The previous repository gate passed all seven budget categories, 22 cap tests,
-  issue format and 1,709 references with zero errors or unchecked items.
+* The last repository gate passed 22 cap tests, issue formatting
+  and 1,840 references with zero errors or unchecked items.
 
 ## Open integration gate
 

@@ -80,6 +80,9 @@ def check(rows,mode,library):
                   for name in landed]
         return not any(outcomes)
     assert mode in ("all","--collect")
+    previous={}
+    if mode=="--collect" and Path("evidence.json").exists():
+        previous=json.loads(Path("evidence.json").read_text())
     summary=inventory(rows)
     print(summary["files"],"files,",summary["lines"],"lines,",len(rows),"groups",flush=True)
     build=joined(landed,library) if mode=="all" else json.loads(Path("joined.json").read_text())
@@ -108,6 +111,14 @@ def check(rows,mode,library):
                 if path.stat().st_mtime_ns==prev:
                     raise RuntimeError("no new group evidence")
             stats=read_group(name,row)
+            if mode=="--collect":
+                earlier=previous.get("groups",{}).get(name,{})
+                prior=previous.get("lead",{}) if name=="checks" else earlier.get("evidence",{})
+                if "exit" in earlier and prior.get("sha256")==stats["sha256"]:
+                    entry["exit"]=earlier["exit"]
+                    ok=ok and not entry["exit"]
+                else:
+                    ok=False
             if name=="checks":
                 summary["lead"]=stats
                 print(json.dumps(stats["rung3"],indent=2))

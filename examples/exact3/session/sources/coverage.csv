@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/src/authored.rs,687,src,partial,2,shift.lsrk graph.lsrk readers.lsrk anchors.lsrk names.lsrk,Index and source selection in K. Rust supplies graph discovery and parser spans and typed identity assembly and host paths
-session/src/provenance.rs,102,src,partial,1,readers.lsrk,Column request and caller path validation in K. Rust retains engine and projections
+session/src/provenance.rs,102,src,partial,2,readers.lsrk,Column request and caller path validation in K. Rust retains engine and projections
 session/tests/pinned_sources.rs,21,test,replayed,2,graph.lsrk readers.lsrk,Stock clipboard graph pin and app bytes replayed
 session/tests/style_origins.rs,137,test,untouched,0,,Style engine tests bypass the session interface
 session/tests/style_cost.rs,180,test,untouched,0,,Ignored macOS instruction counts cannot run on Linux

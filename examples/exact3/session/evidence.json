@@ -20,18 +20,74 @@
       "exit": 0,
       "evidence": {
         "path": "sources/evidence.json",
-        "sha256": "7b164b970ceea0ba75753553bf1b1f8c7c54cffbf284358c979fb9eb8257a375",
+        "sha256": "de79ba70a2c8bc277de4ec5e480e2c0178f9f2a3abea883ac2799164879c8666",
         "command": "./sources/check.sh",
         "rungs": {
-          "2": 2,
-          "1": 1,
+          "2": 3,
           "0": 2
         },
         "status": {
           "partial": 2,
           "replayed": 1,
           "untouched": 2
-        }
+        },
+        "rust_lines_by_rung": {
+          "2": 810,
+          "0": 317
+        },
+        "rung1": {
+          "commands": [
+            "$LASER verify $BUILD/sources.lsrk --lean --target=native64 --json",
+            "$LASER verify $BUILD/sources.lsrk --lean --target=wasm32 --json",
+            "$LASER build $BUILD/sources.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libsources.a",
+            "$LASER build $BUILD/sources.lsrk --lean --release --target=wasm32 -o $BUILD/sources.wasm"
+          ],
+          "native64": {
+            "approved": 182,
+            "residual": 156
+          },
+          "wasm32": {
+            "approved": 182,
+            "residual": 156
+          }
+        },
+        "rung2": {
+          "invalid_utf8": 499968,
+          "iterations": 1000000,
+          "named_manifests": 490947,
+          "stale": 521721,
+          "adapter_skips_rejected": [
+            "ses_shift_range",
+            "ses_shift_new",
+            "ses_shift_advance",
+            "ses_shift_apply",
+            "ses_sources_find",
+            "ses_sources_accept",
+            "ses_sources_revision",
+            "ses_sources_verify",
+            "ses_sources_contract",
+            "ses_sources_read",
+            "ses_sources_check",
+            "ses_sources_resolve",
+            "ses_provenance_request",
+            "ses_provenance_callers",
+            "ses_sources_unique",
+            "ses_sources_anchor",
+            "ses_sources_manifest",
+            "ses_sources_parent",
+            "ses_sources_name"
+          ],
+          "passed": 199,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": 199,
+          "vectors": 195,
+          "sha256": "0f331285dc31ce1603638d855b926d76c5a3d0babfd4c23dea0306422d0cf9ab"
+        },
+        "seeds_rejected": 37
       }
     },
     "waits": {
@@ -183,23 +239,23 @@
       "rust_abi": 49,
       "borrowed": 27
     },
-    "sha256": "b86c0bcea04fc97bf8c56c421a07d5929396e96ecc988a5f28307508931d3df4",
+    "sha256": "5d33a852c338cd8dc7f3e0cf269d51da3de05bdc4d3fc6ddbbded4c8d737a7d0",
     "native64": {
-      "approved": 378,
-      "residual": 358
+      "approved": 429,
+      "residual": 408
     },
     "wasm32": {
-      "approved": 378,
-      "residual": 358
+      "approved": 429,
+      "residual": 408
     },
     "artifacts": {
-      "libsession.a": 257720,
-      "session.wasm": 208366
+      "libsession.a": 262496,
+      "session.wasm": 212636
     }
   },
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "5030f1d8eaa24e14b7062068774409b3a99966c4d689eda095d29fdd1a5bed95",
+    "sha256": "5a36f842aa79cb4a51022c78597604f6c09378aa23eae2af766d6fc0073cc38a",
     "command": "./checks/check.sh",
     "rungs": {
       "2": 3
@@ -207,6 +263,9 @@
     "status": {
       "partial": 2,
       "replayed": 1
+    },
+    "rust_lines_by_rung": {
+      "2": 732
     },
     "rung1": {
       "commands": [
@@ -268,18 +327,26 @@
       "sha256": "a0427b3acb395843b756f157378b39e0273c078e3f54b6b3e6cc56fcea1bf85b"
     },
     "seeds_rejected": 24,
+    "adapter_groups": [
+      "checks",
+      "sources"
+    ],
     "stock": {
       "exact-session": {
         "passed": 428,
         "failed": 16,
         "ignored": 73,
-        "exit": 101
+        "exit": 101,
+        "pinned_cases": [
+          "a_checkout_pin_is_outside_the_session_authored_sources"
+        ]
       },
       "exact-session-verify": {
         "passed": 114,
         "failed": 6,
         "ignored": 16,
-        "exit": 101
+        "exit": 101,
+        "pinned_cases": []
       }
     },
     "rung3": {
@@ -288,6 +355,9 @@
         "failed": 16,
         "ignored": 73,
         "exit": 101,
+        "pinned_cases": [
+          "a_checkout_pin_is_outside_the_session_authored_sources"
+        ],
         "only_with_k": [],
         "only_in_stock": []
       },
@@ -296,15 +366,19 @@
         "failed": 6,
         "ignored": 16,
         "exit": 101,
+        "pinned_cases": [],
         "only_with_k": [],
         "only_in_stock": []
       }
     }
   },
   "rungs": {
-    "2": 5,
-    "0": 103,
-    "1": 1
+    "2": 6,
+    "0": 103
+  },
+  "rust_lines_by_rung": {
+    "2": 1542,
+    "0": 45034
   },
   "crate_rung3": false
 }
