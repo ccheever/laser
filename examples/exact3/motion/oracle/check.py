@@ -24,7 +24,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 module_paths["engine_first_frame"]="engine/first_frame.rs"
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
@@ -149,6 +149,9 @@ def engine_cases():
 def vectors(entry, lib):
     if entry=="engine_slots":
         raw=internal_cases()
+    elif entry=="engine_played":
+        from tracks import probe
+        raw=probe(workspace("tracks")/"motion",cargo)
     elif entry=="engine_animate":
         from players import probe
         raw=probe(workspace("players")/"motion",cargo)
@@ -194,7 +197,7 @@ def harvest():
     tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
 
 
-    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline")}}
+    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline","engine_path")}}
 
 
 def verify(src, arch):
@@ -249,6 +252,8 @@ def replay(body):
         playback=["engine_first_frame","engine_schedule","engine_clock"]
         playback_deps=["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","animation"]
         deps = {
+            "engine_played": playback_deps+["engine_slots","engine_links","engine","engine_path"],
+            "engine_path": playback_deps+["engine_slots","engine_links","engine","engine_played"],
             "engine_animate": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_timeline"],
             "engine_timeline": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_animate"],
             **{e:playback_deps+[f for f in playback if f!=e] for e in playback},
@@ -273,7 +278,7 @@ def replay(body):
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine","engine_first_frame":"engine_clock","engine_schedule":"engine_clock","engine_timeline":"engine_animate"}.get(entry,entry)]
+        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine","engine_first_frame":"engine_clock","engine_schedule":"engine_clock","engine_timeline":"engine_animate","engine_path":"engine_played"}.get(entry,entry)]
         mutant.write_text(source(deps+["types"])+original.replace(before,after)+replay_case)
         v = json.loads(call(laser,"test",mutant,"--json",reject=True))
         assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
@@ -396,6 +401,10 @@ def integrate():
         impl=(adapt/(entry+".rs")).read_text()
         if entry=="engine_links": impl=link_adapter(original,impl)
         if entry=="engine": impl=engine_adapter(original,impl)
+        if entry=="engine_path":
+            impl=impl.replace("// DECLARATIONS",original[original.index("/// One path"):original.index("impl PathTrack {")])
+        if entry=="engine_played":
+            impl=impl.replace("// DECLARATIONS",original[original.index("use super::*;"):original.index("impl Engine {")])
         if entry=="engine_timeline":
             impl=impl.replace("// DECLARATIONS",original[original.index("/// What a consumer"):original.index("/// The timelines, in declaration order")])
         if entry=="engine_animate":

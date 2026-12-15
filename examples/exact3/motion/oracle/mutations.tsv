@@ -286,3 +286,22 @@ engine_timeline	missing	else if held: local=prior	else if held: local=0.0
 engine_timeline	seek	local=progress*end	local=progress+end
 engine_timeline	moved	var moved=not held	var moved=held
 engine_timeline	unbind	return motion_result(now-prior)	return motion_result(now+prior)
+engine_path	remove	if tracked: return 1	if tracked: return 0
+engine_path	observe	if not tracked: return 2	if not tracked: return 0
+engine_path	coverage	if explicit and not covered	if explicit and covered
+engine_path	compare	not starts or not compatible	not starts or compatible
+engine_path	reverse	if easing and reverses	if easing and not reverses
+engine_path	shorten	progress*shortening	progress+shortening
+engine_path	settled	if had_slot: return 222	if had_slot: return 158
+engine_path	ends	return tracked and running	return tracked or running
+engine_path	present	if not motion_engine_path_ends	if motion_engine_path_ends
+engine_played	ownership	if owned or not running or not ready	if not running or not ready
+engine_played	copy	if spring: curve=1	if not spring: curve=1
+engine_played	start	pending: s[43], now:	pending: now, now:
+engine_played	wait	waits: r.pending!=MOTION_NONE	waits: r.pending==MOTION_NONE
+engine_played	handoff	MOTION_ENGINE_UNINDEX|0x40000	MOTION_ENGINE_UNINDEX|0
+engine_played	reclaim	if not played: return 0	if played: return 0
+engine_played	restore	if restore: return retire	if not restore: return retire
+engine_played	resume	if not done: return retire|MOTION_ENGINE_PRESENT|MOTION_ENGINE_INDEX	if not done: return retire|MOTION_ENGINE_PRESENT
+engine_played	path	return played and running and tracked	return running and tracked
+engine_played	retire	if running and not done	if running and done
