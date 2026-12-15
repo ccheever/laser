@@ -171,3 +171,17 @@ pub fn col_declaration(shape, version, holding: u32, fields, primary, order: Sli
 	for i in 0..<8:
 		let wrote=col_be32(edit dst:, at: 4*i, value: h[i])
 	return true
+
+@export_abi
+pub fn col_checkpoint_new(id: u64,page: u32,more: bool,edit state: Slice[u64]) -> bool:
+	if state.len<8: return false
+	state[0]=id
+	state[1]=as_u64(page)
+	for i in 2..<8:
+		state[i]=0
+	if more: state[2]=1
+	return true
+
+@export_abi
+pub fn col_reloaded(active,staging: u32) -> bool:
+	return active!=0 or staging!=0

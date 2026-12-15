@@ -100,17 +100,28 @@ fn emit(
             s.timestamp_sha256.is_some() as u64,
             s.timestamp_floor_keys
                 .as_ref()
-                .map_or(33, |v| v.len() as u64),
+                .map_or(u64::MAX, |v| v.len() as u64),
         ]);
-        r[16] = s.root_bytes.len() as u64;
         bytes = pins(s);
-        bytes.extend(&s.root_bytes);
+        if data[280] != 2 {
+            r[16] = s.root_bytes.len() as u64;
+            bytes.resize(192, 0);
+            bytes.extend(&s.root_bytes);
+        }
+        if let Some(ids) = &s.timestamp_floor_keys {
+            if !ids.is_empty() && ids.len() <= 32 {
+                bytes.resize(8384, 0);
+                for id in ids {
+                    label(&mut bytes, id);
+                }
+            }
+        }
     }
     if let Some(TrustError::DomainMismatch { got, .. } | TrustError::ChannelMismatch { got, .. }) =
         error
     {
-        bytes.resize(9280, 0);
-        bytes.extend(got.as_bytes())
+        bytes.resize(bytes.len().max(64 + got.len()), 0);
+        bytes[64..64 + got.len()].copy_from_slice(got.as_bytes())
     }
     r[12..16].copy_from_slice(&[
         counts.root_steps as u64,
@@ -201,7 +212,7 @@ fn record_release(
     _: &dyn Ed25519Verifier,
     p: VerifierPolicy,
 ) -> Result<VerifiedOutcome, TrustError> {
-    let d = packet(2, &root.next_state, n, &[], ts, g, p, root.counts);
+    let d = release_packet(root, n, ts, g, p);
     let t = Trace::default();
     let r = exact_trust::verify_release(root, n, ts, g, &t, p);
     match &r {
@@ -345,13 +356,16 @@ fn security_edges() {
         let ok = ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, &key)
             .verify(&msg, &sig)
             .is_ok();
-        if name.starts_with("rfc") || name == "t4" {
+        if name.starts_with("rfc") || matches!(name, "t4" | "k:fit_valid" | "k:s_bit" | "k:s_low_bits") {
             assert!(ok, "{name}");
+        }
+        if matches!(name, "k:fit_r_bit" | "k:s_high_bit") {
+            assert!(!ok, "{name}");
         }
         if name == "t1" || name == "t2" {
             assert!(!ok);
         }
-        if name.starts_with("rfc") || matches!(name, "t1" | "t2" | "t4" | "scalar") {
+        if name.starts_with("rfc") || name.starts_with("k:") || matches!(name, "t1" | "t2" | "t4" | "scalar") {
             println!("ed {} {}{}{}", ok as u8, hex(&key), hex(&sig), hex(&msg));
         }
     }

@@ -69,7 +69,7 @@ fn value(
             )),
             (12, true) => {
                 let value =
-                    gr_sequence(words.next()?.as_bytes(), words.left as u32, q.empty != 0).unwrap();
+                    gr_sequence(words.next()?.as_bytes(), u32::try_from(words.left).map_err(|_|refusal::event_count())?, q.empty != 0).unwrap();
                 answer = value.written;
                 match value.code {
                     956 => return Err(refusal::nothing_held(answer as usize, r.position())),
@@ -80,7 +80,7 @@ fn value(
                 w.u32(answer);
             }
             (12, false) => {
-                answer = crate::codec::count(r, usize::from(q.empty == 0))? as u32;
+                answer = u32::try_from(crate::codec::count(r, usize::from(q.empty == 0))?).map_err(|_|refusal::event_count())?;
                 words.out.push(answer.to_string());
             }
             (14, true) => {

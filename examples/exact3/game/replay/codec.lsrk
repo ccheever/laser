@@ -57,10 +57,10 @@ pub fn gr_envelope(src: Slice[u8]) -> u32:
 	return 905
 
 @export_abi
-pub fn gr_count(count: u32, left, least: u64) -> u32:
+pub fn gr_count(count, left, least: u64) -> u32:
 	if count==0: return 0
 	if least==0: return 956
-	if as_u64(count)>left/least: return 929
+	if count>4294967295 or count>left/least: return 929
 	return 0
 
 @export_abi
@@ -115,7 +115,7 @@ pub fn gr_frame_data(src: Slice[u8], tag: u32, tick: u64, contacts: bool) -> GrF
 	if src.len<12: return frame
 	frame.ordinal=src.read_u64_le(0)
 	let n=src.read_u32_le(8)
-	let code=gr_count(count: n, left: as_u64(src.len-12), least: 17)
+	let code=gr_count(count: as_u64(n), left: as_u64(src.len-12), least: 17)
 	if code!=0:
 		frame.code=code
 		frame.at=8
@@ -281,7 +281,7 @@ pub fn gr_frame_open(src: Slice[u8], trust: bool) -> GrFrame:
 	f.events=src.read_u32_le(8)
 	f.at=8
 	f.code=0
-	if not trust: f.code=gr_count(count: f.events, left: as_u64(src.len-12), least: 17)
+	if not trust: f.code=gr_count(count: as_u64(f.events), left: as_u64(src.len-12), least: 17)
 	return f
 
 @export_abi
@@ -340,3 +340,15 @@ pub fn gr_checkpoints(ticks: Slice[u64], edit order: Slice[u32], edit work: Slic
 	for i in 1..<n:
 		if ticks[order[i-1]]==ticks[order[i]]: q.code=910
 	return q
+
+// Host lengths arrive at full width. No borrowed slice is formed before
+// the capsule size check. Internal counts are carried as u32 on both ABIs.
+@export_abi
+pub fn gr_binary_gate(length: u64) -> u32:
+	if length>GR_MAX_CAPSULE_BYTES: return 900
+	return 0
+
+@export_abi
+pub fn gr_length(length: u64) -> GrToken:
+	if length>4294967295: return GrToken(code: 929, written: 0, at: 0)
+	return GrToken(code: 0, written: as_u32(length), at: 0)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+vm.lsrk	8	1	h[2]!=0	false	SURVIVED	1	if h[2]!=0: return 0
+vm.lsrk	14	1	op==10 or op==11 or op==31 or op==32 or op>=43	true	refused	5	if op==10 or op==11 or op==31 or op==32 or op>=43: return vl_unknown(edit h:, op:)
+vm.lsrk	14	1	or	and	refused	8	if op==10 or op==11 or op==31 or op==32 or op>=43: return vl_unknown(edit h:, op:)
+vm.lsrk	14	1	or	and	refused	2	if op==10 or op==11 or op==31 or op==32 or op>=43: return vl_unknown(edit h:, op:)
+vm.lsrk	14	1	or	and	refused	1	if op==10 or op==11 or op==31 or op==32 or op>=43: return vl_unknown(edit h:, op:)
+vm.lsrk	19	1	or	and	refused	4	if op==1 or op==33:
+vm.lsrk	19	1	==	!=	refused	1	if op==1 or op==33:
+vm.lsrk	25	1	arity==255	true	refused	8	if arity==255: return vl_error(edit h:, t: b"bad stdlib")
+vm.lsrk	27	1	==	!=	refused	1	if op==9 or op==12 or op==38: h[a+2]=plan_reader_u16(edit r:,data:)
+vm.lsrk	28	1	<=	<	SURVIVED	5	if op==2 or (op>=6 and op<=8) or op==13 or op==14 or op==29 or op==30 or op==34 or op==35 or op==41 or op==42:
+vm.lsrk	28	1	==	!=	refused	5	if op==2 or (op>=6 and op<=8) or op==13 or op==14 or op==29 or op==30 or op==34 or op==35 or op==41 or op==42:
+vm.lsrk	30	1	op==41	false	refused	1	if op==41: h[a+3]=plan_reader_u32(edit r:,data:)
+vm.lsrk	57	1	<	<=	refused	0	for i in 0..<limit50:
+vm.lsrk	58	1	vl_item(h:, a: decl, i:)==slot	true	SURVIVED	4	if vl_item(h:, a: decl, i:)==slot: return true
+vm.lsrk	70	1	n>vl_len(h:, x: h[14])	false	SURVIVED	3	if n>vl_len(h:, x: h[14]): return vl_error(edit h:, t: b"underflow")
+vm.lsrk	86	1	==	!=	refused	1	if op==1: v=vl_leaf(edit h:, tag: 2, x:)
+vm.lsrk	88	1	op==3 or op==4	false	refused	5	if op==3 or op==4: v=vl_leaf(edit h:, tag: op, x: 0)
+vm.lsrk	91	1	op==7 or op==8	true	refused	6	if op==7 or op==8: v=vl_leaf(edit h:, tag: op, x:)
+vm.lsrk	93	1	==	!=	refused	5	if op==12: v=vl_op(edit h:, tag: 17, x:, a: vl_pop(edit h:), b: 0, c: 0)
+vm.lsrk	107	1	xs==0	true	refused	2	if xs==0: return 0
+vm.lsrk	113	1	or	and	refused	6	if (op>=15 and op<=19) or (op>=21 and op<=26) or op==28:
+vm.lsrk	122	1	op==34	true	refused	8	if op==34:
+vm.lsrk	124	1	not vl_allowed(h:, slot: x)	true	SURVIVED	1	if not vl_allowed(h:, slot: x): h[15]=0
+vm.lsrk	131	1	op==36	true	refused	10	if op==36: return vl_pop(edit h:)
+vm.lsrk	138	1	<	<=	refused	0	for j in 0..<skip:
+vm.lsrk	142	1	h[11]==0	true	refused	1	if h[11]==0: return vl_error(edit h:, t: b"drop local")
+vm.lsrk	144	1	v!=0	true	refused	3	if v!=0: h[14]=vl_pair(edit h:, a: v, b: h[14])
+vm.lsrk	144	1	v!=0	false	refused	7	if v!=0: h[14]=vl_pair(edit h:, a: v, b: h[14])
+vm.lsrk	153	1	!=	==	SURVIVED	2	while a!=0 and h[2]==0:
+vm.lsrk	153	1	==	!=	SURVIVED	1	while a!=0 and h[2]==0:
+vm.lsrk	170	1	i>=end	true	refused	4	if i>=end:
+vm.lsrk	171	1	f==0	true	refused	7	if f==0:
+vm.lsrk	172	1	h[14]==0	false	refused	4	if h[14]==0: return vl_leaf(edit h:, tag: 4, x: 0)
+vm.lsrk	175	1	!=	==	refused	1	if h[f+9]!=0:
+vm.lsrk	195	1	op==40	false	SURVIVED	2	if op==40:
+vm.lsrk	198	1	op==29	true	refused	3	if op==29:
+vm.lsrk	200	1	to==0	false	refused	1	if to==0: return vl_error(edit h:, t: b"bad jump")
+vm.lsrk	201	1	to<=i	true	refused	3	if to<=i: return vl_error(edit h:, t: b"backward jump outside Stage 2")
+vm.lsrk	209	1	<=	<	SURVIVED	1	if other<=i or other>end: return vl_error(edit h:, t: b"non-structured branch")
+vm.lsrk	212	1	==	!=	refused	1	if other>i+5 and h[other-4]==29:

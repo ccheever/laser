@@ -132,6 +132,7 @@ fn la_scene_flow_bytes(edit w: LaSceneWriter, edit dst: Slice[u8], data: Slice[u
 		let _=la_scene_put(edit w:, edit dst:, v: data[p+i], n: 1)
 	if data[p+4]!=0:
 		let _=la_scene_xy(edit w:, edit dst:, v: data[p+5])
+		let _=la_scene_put(edit w:, edit dst:, v: 2, n: 8)
 		let _=la_scene_put(edit w:, edit dst:, v: data[p+6], n: 1)
 		let _=la_scene_put(edit w:, edit dst:, v: data[p+7], n: 1)
 	let _=la_scene_put(edit w:, edit dst:, v: data[p+8], n: 1)
@@ -181,23 +182,28 @@ fn la_scene_fragment_bytes(edit w: LaSceneWriter, edit dst: Slice[u8], data: Sli
 
 fn la_scene_space_bytes(edit w: LaSceneWriter, edit dst: Slice[u8], data: Slice[u64], at: u32) -> void:
 	facets fuel
+	let _=la_scene_put(edit w:, edit dst:, v: 2, n: 8)
 	for i in 0..<2:
 		let p=at+i*2
 		let _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)
 		if data[p]==0:
 			let _=la_scene_put(edit w:, edit dst:, v: data[p+1], n: 4)
+	let _=la_scene_put(edit w:, edit dst:, v: 2, n: 8)
 	for i in 0..<2:
 		let p=at+4+i*3
 		let _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)
 		if data[p]!=0:
 			let _=la_scene_put(edit w:, edit dst:, v: data[p+1], n: 4)
 			let _=la_scene_put(edit w:, edit dst:, v: data[p+2], n: 1)
+	let _=la_scene_put(edit w:, edit dst:, v: 2, n: 8)
 	for i in 0..<2:
 		let p=at+10+i*2
 		let _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)
 		if data[p]!=0:
 			let _=la_scene_put(edit w:, edit dst:, v: data[p+1], n: 4)
 	for i in 14..<20:
+		if i==14 or i==16:
+			let _=la_scene_put(edit w:, edit dst:, v: 2, n: 8)
 		let _=la_scene_put(edit w:, edit dst:, v: data[at+i], n: 1)
 	let _=la_scene_put(edit w:, edit dst:, v: data[at+20], n: 4)
 	let _=la_scene_put(edit w:, edit dst:, v: data[at+21], n: 4)

@@ -1,0 +1,163 @@
+fn gc_views_fixture_world() -> GcViewsBoundary:
+	return GcViewsBoundary(history: GcLifetime(stamp: 1), generation: GcLifetime(stamp: 1), tick: 0, revision: 0)
+
+fn gc_views_fixture_view() -> GcView:
+	return gc_view_new(id: GcViewId(value: 1), size: GcSize(width: 100.0, height: 100.0), scale: 1.0)
+
+fn gc_views_fixture_camera(x: f32) -> GcCamera:
+	var pose=gc_views_identity()
+	pose.translation=GcVec3(x:, y: 0.0, z: 0.0)
+	return GcCamera(pose:, lens: gc_lens_orthographic(10.0))
+
+fn gc_views_fixture_reset(view: GcView) -> GcRig:
+	var motion=view.kept.rig
+	motion.a=0
+	return motion
+
+fn gc_views_fixture_run(edit view: GcView, world: GcViewsBoundary, settings: GcSettings, mode: u32, prepare, fallback: bool, hand: f32) -> bool:
+	var run=gc_views_tick()
+	if not fallback:
+		var action=gc_sim_view(view:, world:, poisoned: false)
+		if prepare: action=gc_sim_prepare_view(view:, world:, poisoned: false)
+		if action==0: return true
+		if action==2:
+			let reset=gc_views_fixture_reset(view)
+			if not gc_views_rebind(edit view:, world:, reset:): return false
+		if (mode&1)!=0:
+			let _=gc_view_tick_rig(edit view:, fresh: GcRig(kind: 1, a: 0, b: 0, c: 0, d: 0))
+			var kept=view.kept
+			var rig=kept.rig
+			rig.b=as_u64(mode>>3)
+			kept.rig=rig
+			view.kept=kept
+		else:
+			let _=gc_view_tick_clear_rig(edit view:)
+		if (mode&2)!=0:
+			if gc_view_tick_camera(edit run:, camera: gc_views_fixture_camera(hand))!=0: return false
+		if (mode&4)!=0:
+			let _=gc_view_tick_cut_camera(edit run:)
+	let key=gc_views_key(view:, world:, settings:)
+	var request: u32=0
+	if not prepare: request=gc_views_request(view:, key:)
+	if request==1 or request==3:
+		var rig=view.kept.rig
+		if request==1: rig.a=rig.a+1
+		let camera=gc_views_fixture_camera(f64_to_f32(u32_to_f64(as_u32(rig.a+rig.b))))
+		let shot=gc_shot_new(camera:, cut: false, moving: not settings.reduced_motion)
+		if request==1:
+			if gc_rig_step(edit view:, key:, motion: rig, shot:)!=0: return false
+		else:
+			if gc_rig_reframe_shot(edit view:, key:, shot:)!=0: return false
+	return gc_views_finish(edit view:, run:, key:, step: not prepare, fallback:, request:)
+
+fn gc_views_sample(view: GcView, data: Slice[u8], pos, reason: u32) -> bool:
+	let pair=gc_view_camera(view)
+	var current: u32=4294967295
+	var before: u32=4294967295
+	if pair.showing: current=f32_to_bits(pair.camera.pose.translation.x)
+	if pair.predecessor: before=f32_to_bits(pair.before.pose.translation.x)
+	if reason!=data.read_u32_le(pos) or current!=data.read_u32_le(pos+4): return false
+	return before==data.read_u32_le(pos+8) and gc_view_rig_moving(view)==(data.read_u32_le(pos+12)!=0)
+
+fn gc_views_fixture_restore(edit view: GcView, world: GcViewsBoundary, kept: GcKeptView, n: u32) -> u32:
+	var other=world
+	other.history=GcLifetime(stamp: 100)
+	if n==0: return gc_view_put_back(edit view:, world:, kept:)
+	if n==1:
+		var wrong=gc_views_fixture_view()
+		wrong.id=GcViewId(value: 2)
+		return gc_view_put_back(edit view: wrong, world:, kept:)
+	if n==2: return gc_view_put_back(edit view:, world: other, kept:)
+	var copy=kept
+	if n==3: return gc_kept_view_transfer(edit kept: copy, source: world, target: other, saved: b"save", other: b"save")
+	return gc_kept_view_transfer(edit kept: copy, source: world, target: other, saved: b"save", other: b"same")
+
+fn gc_views_replay_rig(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		var world=gc_views_fixture_world()
+		var view=gc_views_fixture_view()
+		var settings=gc_views_settings()
+		var checkpoint=world
+		var kept=gc_view_keep(view)
+		var mode=data.read_u32_le(at)
+		let count=data.read_u32_le(at+4)
+		at+=8
+		for i in 0..<count:
+			let op=data.read_u32_le(at)
+			let n=data.read_u32_le(at+4)
+			var reason: u32=0
+			if op<=1:
+				if not gc_views_fixture_run(edit view:, world:, settings:, mode:, prepare: op==1, fallback: false, hand: 90.0): return false
+			if op==2: world.tick=world.tick+as_u64(n)
+			if op==3:
+				mode=n
+				world.revision=world.revision+1
+			if op==4:
+				let _=gc_view_resize(edit view:, size: GcSize(width: f64_to_f32(u32_to_f64(n)), height: 100.0), scale: 1.0)
+			if op==5: settings.reduced_motion=n!=0
+			if op==6:
+				let reset=gc_views_fixture_reset(view)
+				if not gc_view_cut_rig(edit view:, reset:): return false
+			if op==7: checkpoint=world
+			if op==8:
+				world=checkpoint
+				world.generation=GcLifetime(stamp: 2)
+			if op==9: kept=gc_view_keep(view)
+			if op==10: reason=gc_views_fixture_restore(edit view:, world:, kept:, n:)
+			if op==11: world.history=GcLifetime(stamp: 3)
+			if op==12:
+				let _=gc_view_set_safe_area(edit view:, area: GcInsets(top: 0.0, right: 0.0, bottom: 0.0, left: f64_to_f32(u32_to_f64(n))))
+			if op==13:
+				let _=gc_view_resize(edit view:, size: GcSize(width: 100.0, height: 100.0), scale: f64_to_f32(u32_to_f64(n)))
+			if not gc_views_sample(view:, data:, pos: at+8, reason:): return false
+			at+=24
+	return true
+
+fn gc_views_replay_machine(data: Slice[u8]) -> bool:
+	facets fuel
+	var view=gc_views_fixture_view()
+	var world=gc_views_fixture_world()
+	let n=data.len/24
+	for i in 0..<n:
+		let at=i*24
+		world.tick=as_u64(data.read_u32_le(at))
+		let width=data.read_u32_le(at+4)
+		let _=gc_view_resize(edit view:, size: GcSize(width: f64_to_f32(u32_to_f64(width)), height: 50.0), scale: 1.0)
+		var mode: u32=0
+		if width<300: mode=1
+		if width<100: mode=3
+		if not gc_views_fixture_run(edit view:, world:, settings: gc_views_settings(), mode:, prepare: false, fallback: false, hand: 9.0): return false
+		if not gc_views_sample(view:, data:, pos: at+8, reason: 0): return false
+	return true
+
+fn gc_views_replay_init(data: Slice[u8]) -> bool:
+	facets fuel
+	let n=data.len/20
+	for i in 0..<n:
+		let at=i*20
+		let world=gc_views_fixture_world()
+		var view=gc_views_fixture_view()
+		let route=data.read_u32_le(at)
+		let reset=gc_views_fixture_reset(view)
+		if not gc_views_rebind(edit view:, world:, reset:): return false
+		// The first scene invocation failed before it could configure the rig.
+		if gc_sim_prepare_view(view:, world:, poisoned: false)!=1: return false
+		if not gc_views_fixture_run(edit view:, world:, settings: gc_views_settings(), mode: 3, prepare: route!=2, fallback: false, hand: 9.0): return false
+		if route==1:
+			if not gc_views_fixture_run(edit view:, world:, settings: gc_views_settings(), mode: 3, prepare: false, fallback: true, hand: 9.0): return false
+		if not gc_views_sample(view:, data:, pos: at+4, reason: 0): return false
+	return true
+
+fn gc_views_replay_retry(data: Slice[u8]) -> bool:
+	facets fuel
+	var view=gc_views_fixture_view()
+	var world=gc_views_fixture_world()
+	for i in 0..<3:
+		if not gc_views_fixture_run(edit view:, world:, settings: gc_views_settings(), mode: 1, prepare: false, fallback: false, hand: 9.0): return false
+		world.tick=1
+		if i==1:
+			view.unfinished=true
+			if gc_views_attach(view:, world:)!=1 or not gc_views_sample(view:, data:, pos: 0, reason: 1): return false
+	return gc_views_sample(view:, data:, pos: 16, reason: 0) and view.kept.rig.a==as_u64(data.read_u32_le(36))

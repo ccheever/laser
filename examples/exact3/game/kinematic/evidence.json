@@ -244,13 +244,15 @@
     "audit_turning",
     "audit_wall",
     "audit_track_clock",
-    "audit_track_values"
+    "audit_track_values",
+    "audit_math_text",
+    "audit_refusal_precedence"
   ],
   "replay_audit": {
-    "declarations": 584,
+    "declarations": 589,
     "unresolved": [],
     "duplicates": [],
-    "largest_fixed_locals_bytes": 1920,
+    "largest_fixed_locals_bytes": 8192,
     "wasm_stack_bytes": 1048576
   },
   "arms": [
@@ -258,8 +260,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 109,
-  "wasm_passed": 109,
+  "three_arm_passed": 111,
+  "wasm_passed": 111,
   "mutations": [
     [
       "a<b",
@@ -294,37 +296,37 @@
     [
       "c.skin>=c.radius",
       "c.skin>c.radius",
-      1
+      2
     ],
     [
       "c.slope>=v_kin_right",
       "c.slope>v_kin_right",
-      1
+      2
     ],
     [
       "if not present: return 321",
       "if not present: return 320",
-      1
+      2
     ],
     [
       "if parent: return 323",
       "if parent: return 324",
-      1
+      2
     ],
     [
       "if not transform: return 324",
       "if not transform: return 321",
-      1
+      2
     ],
     [
       "if not gm_finite3(motion): return 322",
       "if not gm_finite3(motion): return 320",
-      1
+      2
     ],
     [
       "c.height<c.radius+c.radius",
       "c.height<=c.radius+c.radius",
-      2
+      3
     ],
     [
       "GMPose(t: translation, q: gm_identity()",
@@ -741,7 +743,12 @@
       },
       "kinematic_bench": {
         "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_bench",
-        "operations": 9000
+        "operations": 9000,
+        "by_query": [
+          3000,
+          3000,
+          3000
+        ]
       }
     }
   }

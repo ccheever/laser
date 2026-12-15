@@ -1,0 +1,378 @@
+// Frozen 3D exchange records. Prepend the unmodified game/math and
+// game/physics/core type declarations once. Only the integer headers
+// below are importable today. See PLAN.md for ownership of each table.
+pub record P3Span:
+	start: u32
+	count: u32
+
+pub record P3Result:
+	status: u32
+	detail: u32
+	done: u32
+	left: u64
+
+pub record P3Pair:
+	low: u64
+	high: u64
+
+pub record P3PartPair:
+	i: u32
+	j: u32
+
+pub record P3StepReport:
+	active_bodies: u64
+	manifolds: u64
+	points: u64
+	support_manifolds: u64
+	support_points: u64
+	scalar_visits: u64
+	changed_manifold_rows: u64
+	uncertified_prescribed: u64
+
+// These six entries are always xx yy zz xy xz yz, even at a lock.
+record P3Sym:
+	xx: f32
+	yy: f32
+	zz: f32
+	xy: f32
+	xz: f32
+	yz: f32
+
+record P3Basis:
+	first: GMV3
+	second: GMV3
+
+record P3Rotation:
+	status: u32
+	q: GMQuat
+
+record P3Tensor:
+	x: PcPoint
+	y: PcPoint
+	z: PcPoint
+
+sum P3Axes:
+	Free
+	Steady
+	Singular
+
+record P3Spin:
+	rot: GMQuat
+	inverse: P3Sym
+	axes: P3Axes
+	spin: GMV3
+	held: bool
+	momentum: PcPoint
+
+record P3FreeSpin:
+	active: bool
+	a: P3Tensor
+	w: PcPoint
+	m: PcPoint
+	momentum: PcPoint
+
+record P3Turn:
+	rate: GMV3
+	held: bool
+	momentum: PcPoint
+
+record P3VolumeMoment:
+	volume: f32
+	centre: GMV3
+	inertia: P3Sym
+
+record P3Mass:
+	centre: GMV3
+	inv_mass: f32
+	inverse: P3Sym
+
+record P3MassProperties:
+	centre: GMV3
+	mass: f32
+	inertia: P3Sym
+
+// Unpacked working body. The saved rows are keyed by id in the world.
+// v and angular.spin can change independently of those rows in a pass.
+record P3Body:
+	id: u64
+	pose: GMPose
+	has_target: bool
+	target: GMPose
+	motion: u32
+	ccd_mode: u32
+	gravity_scale: f32
+	linear_damping: f32
+	angular_damping: f32
+	mass: P3Mass
+	force: GMV3
+	torque: GMV3
+	saved_linear: GMV3
+	saved_angular: GMV3
+	flags: u32
+	quiet: u32
+	p: GMV3
+	angular: P3Spin
+	inertia: P3Sym
+	v: GMV3
+	prescribed_linear: GMV3
+	endpoint_moves: bool
+	wake: bool
+	radius: f32
+
+record P3Box:
+	lo: GMV3
+	hi: GMV3
+
+record P3Hull:
+	vertices: P3Span
+	faces: P3Span
+	normals: P3Span
+	edges: P3Span
+	bounds: P3Box
+	inner_radius: f32
+
+record P3Mesh:
+	vertices: P3Span
+	triangles: P3Span
+	normals: P3Span
+	neighbors: P3Span
+	incident: P3Span
+	clusters: P3Span
+	representatives: P3Span
+	interior: P3Span
+	spans: P3Span
+	plane_eps: f32
+	nodes: P3Span
+	bounds: P3Box
+
+record P3Shapes:
+	hulls: P3Span
+	meshes: P3Span
+
+sum P3Kind:
+	Empty
+	Round
+	Box
+	Hull
+	Mesh
+
+record P3Geometry:
+	kind: P3Kind
+	radius: f32
+	half: GMV3
+	ordinal: u32
+	centre: GMV3
+	x: GMV3
+	y: GMV3
+	z: GMV3
+
+record P3Part:
+	geometry: P3Geometry
+	index: u32
+
+record P3Witness:
+	a: GMV3
+	b: GMV3
+	i: u32
+	j: u32
+
+record P3Patch:
+	n: GMV3
+	count: u32
+	p0: P3Witness
+	p1: P3Witness
+	p2: P3Witness
+	p3: P3Witness
+	degraded: bool
+	has_lower: bool
+	lower: f32
+
+record P3GeoScratch:
+	has_side: bool
+	side: GMV3
+	has_travel: bool
+	start: GMV3
+	end: GMV3
+	clip: P3Span
+	buffer: P3Span
+	points: P3Span
+	cluster: P3Span
+	region_visits: u64
+	node_visits: u64
+	triangle_tests: u64
+
+record P3Proxy:
+	id: u64
+	body: P3Body
+	collider: u32
+	material: u32
+	rolling: f32
+	parts: P3Geometry
+	core_reach: f32
+	bound: P3Box
+	placed: P3Geometry
+	inputs: u32
+
+record P3Derived:
+	has_since: bool
+	since: u64
+	rows_current: bool
+	rolling: bool
+	shape_digest: u64
+	slots: P3Span
+	tree: u32
+	movers: P3Span
+	children: P3Span
+	adjacent: P3Span
+	saved_pairs: P3Span
+	joints: P3Span
+	known: P3Span
+	retry: P3Span
+	retry_targets: P3Span
+	classified: u64
+	has_classified: bool
+
+record P3BodyVel:
+	v: GMV3
+	spin: GMV3
+
+record P3BodyPose:
+	p: GMV3
+	rot: GMQuat
+
+record P3Roll:
+	arm: f32
+	spent: GMV3
+
+// Per-point and per-lane storage stays in solver tables, never in a loan.
+record P3Row:
+	ends: P3PartPair
+	key: PcKey
+	bucket: i32
+	has_joint: bool
+	joint: u64
+	locator: u32
+	anchors: P3Span
+	n: GMV3
+	mu: f32
+	depth: f32
+	thin: bool
+	restitution: f32
+	rest: f32
+	has_coeff: bool
+	coeff: PcSoftCoeffs
+	impulses: P3Span
+	swept: bool
+	count: u32
+	basis: P3Basis
+
+record P3RowPoints:
+	support_slop: f32
+	order: P3Span
+	coupling: GMV2
+	points: P3Span
+
+record P3Group:
+	rows: P3Span
+	lanes: bool
+	pack: u32
+
+sum P3Op:
+	Prepare
+	Capture
+	Warm
+	Velocity
+	RelaxFirst
+	Relax
+	Refresh
+	Bounce
+
+record P3Sweep:
+	key: PcKey
+	ends: P3PartPair
+	at: f32
+	normal: GMV3
+	support: u32
+
+sum P3Event:
+	Miss
+	Impact
+	Clamp
+
+record P3Hit:
+	event: P3Event
+	normal: GMV3
+	a: GMV3
+	b: GMV3
+	at: f32
+	vn: f32
+	k: f32
+
+record P3Flight:
+	at: f32
+	turn: P3Turn
+	advances: u32
+	clamped: bool
+	fixed_by: u32
+	projected: bool
+	projected_at: f32
+	planes: P3Span
+	normal: GMV3
+	anchor: u32
+	carrier: u32
+
+record P3Drift:
+	sweeps: P3Span
+	impacts: P3Span
+	discovered: P3Span
+	clamped: u64
+	over_capacity: u64
+	flight: P3Span
+	loads: P3Span
+	changed_paths: P3Span
+	uncertified: P3Span
+	uncertified_prescribed: u64
+
+record P3Solver:
+	bodies: P3Span
+	vels: P3Span
+	poses: P3Span
+	rows: P3Span
+	rolls: P3Span
+	groups: P3Span
+	packs: P3Span
+	scalar_points: P3Span
+	pushes: P3Span
+	previous: P3Span
+	observations: P3Span
+	maps: P3Span
+	deleted: P3Span
+	inserted: u64
+	degraded: u64
+	visits: u64
+	batch_setups: u64
+	ccd: P3Drift
+
+record P3ToolReport:
+	report: P3StepReport
+	work: PcWork
+	indices: u32
+	impacts_over_capacity: u64
+	batch_setups: u64
+
+sum P3Kernel:
+	Ordinary
+	Windows
+	Sources
+
+record P3Physics:
+	key: u64
+	derived: u32
+	buffers: u32
+	solver: u32
+	last: P3ToolReport
+	owed: PcOwed
+	reopened: bool
+	initialised: bool
+	rolling: bool
+	kernel: P3Kernel

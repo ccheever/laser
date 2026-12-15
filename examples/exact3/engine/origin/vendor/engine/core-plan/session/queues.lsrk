@@ -1,0 +1,150 @@
+// One arena holds [journal | modals | commands]. Insertion reserves
+// before shifting the suffix. Drain touches only the last partition.
+// A frame contains a header, packed UTF-8 bytes and argument words.
+// A logical queue owns its bytes. Erasing a frame immediately reuses
+// its space. The drained queue lasts until the next successful drain.
+fn cp_session_words(n: u32) -> u32:
+	facets no_gc
+	return n/8+as_u32((as_u64(n%8)+7)/8)
+
+fn cp_session_width(header: u64) -> u32:
+	facets no_gc
+	return 1+cp_session_words(as_u32(header>>32))+as_u32(header)
+
+fn cp_session_pack(key: Slice[u8], i: u32) -> u64:
+	facets no_gc, fuel
+	let offset=i*8
+	if key.len-offset>=8: return key.read_u64_le(offset)
+	var word: u64=0
+	let n=key.len-offset
+	for j in 0..<n:
+		word=word|(as_u64(key[offset+j])<<(j*8))
+	return word
+
+fn cp_session_match(rows: Arena[u64], start: u32, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let header=rows.at(start)
+	if as_u32(header>>32)!=key.len: return false
+	let n=cp_session_words(key.len)
+	for i in 0..<n:
+		if rows.at(start+1+i)!=cp_session_pack(key:, i:): return false
+	return true
+
+fn cp_session_insert(edit rows: Arena[u64], key: Slice[u8], args: Slice[u64], at: u32) -> bool:
+	facets no_gc, fuel
+	let n=cp_session_words(key.len)
+	let size=rows.len
+	if as_u64(size)+as_u64(n)+1+as_u64(args.len)>0xffffffff: return false
+	let width=1+n+args.len
+	for i in 0..<width:
+		if not rows.push(0):
+			while rows.len>size: rows.pop()
+			return false
+	let start=at
+	if at<size:
+		var j=size
+		while j>at:
+			j-=1
+			let old=rows.at(j)
+			rows[j+width]=old
+	rows[start]=(as_u64(key.len)<<32)|as_u64(args.len)
+	for i in 0..<n:
+		let word=cp_session_pack(key:, i:)
+		rows[start+1+i]=word
+	for i in 0..<args.len:
+		rows[start+1+n+i]=args[i]
+	return true
+
+fn cp_session_erase(edit rows: Arena[u64], at: u32) -> bool:
+	facets no_gc, fuel
+	let width=cp_session_width(rows.at(at))
+	let n=rows.len-width
+	for i in at..<n:
+		let v=rows.at(i+width)
+		rows[i]=v
+	while rows.len>n: rows.pop()
+	return true
+
+fn cp_session_modal(edit s: CpSessionMeta, edit rows: Arena[u64], key: Slice[u8], show: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=s.modal_end
+	let commands=rows.len-n
+	var i=s.journal_end
+	while i<n:
+		if cp_session_match(rows:, start: i, key:): break
+		i+=cp_session_width(rows.at(i))
+	if show:
+		if not cp_session_insert(edit rows:, key:, args: msg.take(0), at: n): return 6
+	msg[0]=0
+	if i<n:
+		let erased=cp_session_erase(edit rows:, at: i)
+		msg[0]=1
+	s.modal_end=rows.len-commands
+	return 0
+
+fn cp_session_selected(rows: Arena[u64], start: u32, key: Slice[u8], mode, arity: u32) -> bool:
+	facets no_gc, fuel
+	if mode==0: return true
+	if mode==2 and as_u32(rows.at(start))!=arity: return false
+	return cp_session_match(rows:, start:, key:)
+
+fn cp_session_drain(edit rows: Arena[u64], edit drained: Arena[u64], first: u32, key: Slice[u8], mode, arity: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if mode>2: return 8
+	let mark=drained.len
+	let size=rows.len
+	var pos=first
+	var count: u64=0
+	// Save a complete result first. A refusal preserves both queues.
+	while pos<size:
+		let width=cp_session_width(rows.at(pos))
+		if cp_session_selected(rows:, start: pos, key:, mode:, arity:):
+			for i in 0..<width:
+				let word=rows.at(pos+i)
+				if not drained.push(word):
+					while drained.len>mark: drained.pop()
+					return 6
+			count+=1
+		pos+=width
+	let result=drained.len-mark
+	for i in 0..<result:
+		let word=drained.at(mark+i)
+		drained[i]=word
+	while drained.len>result: drained.pop()
+	pos=first
+	var dst=first
+	while pos<size:
+		let width=cp_session_width(rows.at(pos))
+		if not cp_session_selected(rows:, start: pos, key:, mode:, arity:):
+			for i in 0..<width:
+				let word=rows.at(pos+i)
+				rows[dst]=word
+				dst+=1
+		pos+=width
+	while rows.len>dst: rows.pop()
+	msg[0]=count
+	return 0
+
+// Return the number of rows, the requested row's complete width and up
+// to eight words starting at the requested offset, including its header.
+// An absent row has width zero, distinct from an empty name and payload.
+fn cp_session_read(rows: Arena[u64], first, end: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let wanted=msg[0]
+	let offset=msg[1]
+	msg[1]=0
+	var pos=first
+	var index: u64=0
+	while pos<end:
+		let width=cp_session_width(rows.at(pos))
+		if index==wanted:
+			msg[1]=as_u64(width)
+			if offset<as_u64(width):
+				let start=as_u32(offset)
+				for i in 0..<8:
+					if i>=width-start: break
+					msg[i+2]=rows.at(pos+start+i)
+		index+=1
+		pos+=width
+	msg[0]=index
+	return 0

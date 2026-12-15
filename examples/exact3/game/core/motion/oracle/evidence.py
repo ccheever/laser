@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+import shutil
 import sys
 from vectors import frames
 
@@ -58,6 +59,7 @@ assert Path('generated.wgsl').read_bytes() == Path('sampling.wgsl').read_bytes()
 counts = json.loads(Path("counts.json").read_text())
 counts["phase"], counts["boundaries"] = map(int, re.search(
     r'(\d+) phase calls and (\d+) boundaries', Path("phases.log").read_text()).groups())
+assert counts["refusals"] == 672
 assert counts["boundaries"] == 6291426 and counts["phase"] == 90599
 edges = Path("edges.log").read_text()
 counts["frames"], counts["staged"], counts["running"] = map(int, re.search(
@@ -73,14 +75,17 @@ assert arms["bells.lsrk"] == len(list(Path().glob("bell_*.bin"))) == 9
 assert len(arms) == 6 and sampling >= 22 and keeper >= 33
 with (here/'coverage.csv').open() as stream:
     rows = list(csv.DictReader(stream))
-assert len(rows) == 6 and sum(int(row["rust_lines"]) for row in rows) == 2064
+assert len(rows) == 6 and len({row["rust_path"] for row in rows}) == 6
 for row in rows:
+    path = Path(os.environ["RUST_TREE"]) / row["rust_path"]
+    assert path.read_bytes().count(b"\n") == int(row["rust_lines"]), path
+    assert row["status"] == {"src":"complete", "test":"replayed"}[row["kind"]]
     for source in row["k_paths"].split():
         assert (here.parent / source).is_file()
 vectors = sorted([*Path().glob('*.bin'), Path('sampling.wgsl'), Path('ranges.txt')])
 evidence = {
     "crate": "exact-game-core", "group": "motion", "entry": "./check.sh",
-    "compiler_pin": pin, "exact3_pin": reference, "library_sha256": digest("motion.lsrk"),
+    "compiler_pin": pin, "compiler_sha256": digest(shutil.which(os.environ["LASER"])), "exact3_pin": reference, "library_sha256": digest("motion.lsrk"),
     "host": {"platform": platform.platform(), "rust": version("rustc"),
              "clang": version("clang"), "node": version("node"),
              "bun": None},
@@ -99,7 +104,7 @@ evidence = {
         "2": {
             "commands": [
                 "source oracle/record.sh (cargo build --offline --locked -p exact-game-core and rustc harnesses)",
-                "python3 oracle/replay.py", "python3 oracle/phase.py", "python3 oracle/bells.py",
+                "python3 oracle/audit.py compare", "python3 oracle/replay.py", "python3 oracle/phase.py", "python3 oracle/bells.py",
                 "node oracle/wasm.mjs", "python3 oracle/mutate.py",
                 "python3 oracle/edges.py (shader, projections, node oracle/wakes.mjs, keeper mutations)",
                 "laser test for each listed replay program",
@@ -115,6 +120,7 @@ evidence = {
 }
 if "--differential" not in sys.argv:
     evidence["host"]["bun"] = Path("bun-version").read_text().strip()
+    assert Path("panic-probe/refusals.bin").read_bytes() == Path("refusals.bin").read_bytes()
     core = Path("exact-game-core.log").read_text()
     assert 'test every_test_file_is_registered ... ok' in core
     cases = {}
@@ -127,8 +133,8 @@ if "--differential" not in sys.argv:
                      "cargo test --offline --locked -p exact-game-core",
                      "cargo test --offline --locked -p exact-game-clips"],
         "core": rust("exact-game-core"), "dependent": "exact-game-clips",
-        "dependent_tests": rust("exact-game-clips"), "assigned_tests": cases,
+        "adapter_refusal_cases": counts["refusals"], "dependent_tests": rust("exact-game-clips"), "assigned_tests": cases,
         "scope": [row["rust_path"] for row in rows],
     }
-(here/"evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
 print("Recorded", sum(arms.values()), "three-arm tests and", sampling+keeper, "refused mutations")

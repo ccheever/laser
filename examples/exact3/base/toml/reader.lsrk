@@ -1,7 +1,9 @@
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_compare
 from "number.lsrk" import base_float
 
 // Event offsets are multiples of 13. Zero is the root and the null link.
+// Internal only. Conversion follows the completed tree, after syntax checks.
+const bt_conversion: u32=15
 const bt_stride: u32=13
 const bt_full: i64=-4294967297
 
@@ -9,7 +11,7 @@ record bt_Cursor:
 	pos: u32
 	used: u32
 	err: i64
-	late: i64
+	late: bool
 	table_error: i64
 	width: u32
 	bits: u64
@@ -246,11 +248,11 @@ fn bt_fraction(s: Slice[u8], start: u32) -> i64:
 	if i!=s.len: return bt_error(i)
 	return 0
 
-fn bt_float(clean: Slice[u8], edit p: bt_Cursor, at: u32) -> u32:
+fn bt_float(clean: Slice[u8], edit p: bt_Cursor) -> u32:
 	var bits: FixedArray[u64, 1]=fixed_new()
 	let code=base_float(s: clean, single: false, edit dst: bits.as_mut_slice())
 	if code!=0 or (bits[0]&0x7fffffffffffffff)==0x7ff0000000000000:
-		if p.late==0: p.late=bt_error(at)
+		return bt_conversion
 	p.bits=bits[0]
 	return 8
 
@@ -333,8 +335,8 @@ fn bt_number(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, at: u32) -> 
 			let d=bt_digit(b)
 			if d>=radix or value>((limit-as_u64(d))/as_u64(radix)): overflow=true
 			value=value*%as_u64(radix)+%as_u64(d)
-	if real: return bt_float(clean: text.tail(at).take(dst-at), edit p:, at:)
-	if overflow and p.late==0: p.late=bt_error(at)
+	if real: return bt_float(clean: text.tail(at).take(dst-at), edit p:)
+	if overflow: return bt_conversion
 	if neg: value=as_u64(0)-%value
 	p.bits=value
 	return 7
@@ -367,8 +369,9 @@ pub fn base_toml_get(events: Slice[u32], text: Slice[u8], parent: u32, key: Slic
 	if parent>=events.len or events.len-parent<bt_stride: return 0
 	if events[parent]<1 or events[parent]>4: return 0
 	var node=events[parent+10]
-	var prev=parent
-	while node>prev and node<events.len:
+	// Sorted siblings can point backwards. Limit visits even on malformed tapes.
+	var left=events.len/bt_stride
+	while node>parent and node<events.len and left>0:
 		if events.len-node<bt_stride: return 0
 		let a=events[node+2]
 		if a<=text.len and key.len<=text.len-a and events[node+4]==key.len:
@@ -378,7 +381,7 @@ pub fn base_toml_get(events: Slice[u32], text: Slice[u8], parent: u32, key: Slic
 					same=false
 					break
 			if same: return node
-		prev=node
+		left-=1
 		node=events[node+11]
 	return 0
 
@@ -580,6 +583,7 @@ fn bt_scalar(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_
 		p.pos=end
 		let kind=bt_number(s: s.tail(a).take(end-a), edit text:, edit p:, at: a)
 		e[node]=kind
+		if kind==bt_conversion: p.late=true
 		e[node+8]=as_u32(p.bits)
 		e[node+9]=as_u32(p.bits>>32)
 		if kind>=10 and kind<=13:
@@ -671,14 +675,50 @@ fn bt_value(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_C
 			if p.pos==s.len: return bt_error(last)
 	return bt_full
 
-@export_abi
-pub fn base_toml(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> i64:
+// Rewire only sibling chains. Physical offsets, parents, arrays and
+// decoded bytes stay put. link is the slot pointing at the insertion site.
+fn bt_sort(edit e: Slice[u32], text: Slice[u8], used: u32) -> bool:
+	facets fuel
+	var parent: u32=0
+	while parent<used:
+		if e[parent]<=4:
+			var node=e[parent+10]
+			e[parent+10]=0
+			while node!=0:
+				let rest=e[node+11]
+				let key=text.tail(e[node+2]).take(e[node+4])
+				var link=parent+10
+				while e[link]!=0:
+					let other=e[link]
+					if base_compare(a: key, b: text.tail(e[other+2]).take(e[other+4]))<0: break
+					link=other+11
+				e[node+11]=e[link]
+				e[link]=node
+				if e[node+11]==0: e[parent+12]=node
+				node=rest
+		parent+=bt_stride
+	return true
+
+// Rust converts numbers during a depth-first walk of the BTreeMaps.
+fn bt_first_error(e: Slice[u32]) -> i64:
+	facets fuel
+	var node=e[10]
+	while node!=0:
+		if e[node]==bt_conversion: return bt_error(e[node+5])
+		if e[node+10]!=0:
+			node=e[node+10]
+		else:
+			while node!=0 and e[node+11]==0:
+				node=e[node+1]
+			node=e[node+11]
+	return 0
+
+fn bt_read(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], sorted: bool) -> i64:
 	facets no_gc, fuel
-	certify no_alloc
 	if events.len<bt_stride or text.len<s.len: return bt_full
 	let valid=as_u32(base_validate(s))
 	if valid!=s.len: return bt_error(valid)
-	var p=bt_Cursor(pos: 0, used: 0, err: 0, late: 0, table_error: 0, width: 0, bits: 0)
+	var p=bt_Cursor(pos: 0, used: 0, err: 0, late: false, table_error: 0, width: 0, bits: 0)
 	let root=bt_add(edit e: events, edit p:, parent: 0, tag: 1, start: 0, end: 0, size: 0)
 	events[6]=s.len
 	if s.len>=3 and s.eq_at(0,b"\xef\xbb\xbf"): p.pos=3
@@ -717,5 +757,19 @@ pub fn base_toml(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) ->
 		p.pos=end
 	if p.err!=0: return p.err
 	if p.table_error!=0: return p.table_error
-	if p.late!=0: return p.late
+	if sorted or p.late:
+		let ordered=bt_sort(edit e: events, text:, used: p.used)
+		if p.late: return bt_first_error(events)
 	return as_i64(p.used)
+
+@export_abi
+pub fn base_toml(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	return bt_read(s:, edit events:, edit text:, sorted: false)
+
+@export_abi
+pub fn base_toml_sorted(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	return bt_read(s:, edit events:, edit text:, sorted: true)
