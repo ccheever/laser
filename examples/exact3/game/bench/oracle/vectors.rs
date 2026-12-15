@@ -8,9 +8,67 @@ fn main() {
         bytes.extend(reference::scramble(i).to_le_bytes());
     }
     emit("mix", &bytes, 137);
+    laws();
 }
 fn emit(tag:&str, bytes:&[u8], n:usize) {
     print!("{tag} {n} ");
     for b in bytes {print!("{b:02x}");}
     println!();
+}
+fn laws(){
+    use reference::{copies::*,joins::Shape,hier::Grove};
+    let mut data=vec![];
+    let mut count=0;
+    for (i,c) in cells().iter().enumerate(){
+        for v in [i as u32,c.moving.entities,c.moving.percent,c.moving.clustered as u32,c.rows as u32,c.cadence as u32] {
+            data.extend(v.to_le_bytes());
+        }
+    }
+    emit("cells",&data,cells().len());
+    data.clear();
+    for mut c in cells().into_iter().take(30) {
+        for n in [0,1,63,64,65,511,512,513,1025] {
+            c.moving.entities=n;
+            for v in [n,c.moving.percent,c.moving.clustered as u32,c.rows as u32,c.cadence as u32] {
+                data.extend(v.to_le_bytes());
+            }
+            let law=c.law();
+            for v in [law.pages,law.copied,law.hashed] { data.extend(v.to_le_bytes()); }
+            count+=1;
+        }
+    }
+    emit("copies",&data,count);
+    data.clear();
+    for entities in [0,1,63,64,65,513,1025] {
+        for rows in [512,64] {
+            for one_in in [0,1,4,20,100] {
+                let law=Shape{entities,one_in}.law(rows);
+                for v in [entities,rows,one_in] {data.extend(v.to_le_bytes());}
+                for v in [law.matched,law.words,law.pages] {data.extend(v.to_le_bytes());}
+            }
+        }
+    }
+    emit("joins",&data,data.len()/36);
+    data.clear();
+    for entities in [0,99,100,64000,u32::MAX] {
+        for trees in [false,true] {
+            for leaves in [false,true] {
+                data.extend(entities.to_le_bytes());
+                data.extend([trees as u8,leaves as u8]);
+                data.extend(Grove{entities,trees,leaves}.law().to_le_bytes());
+            }
+        }
+    }
+    emit("hier",&data,data.len()/14);
+    data.clear();
+    let shape=Shape{entities:129,one_in:4};
+    let (mut a,mut b,mut c)=(vec![],vec![],vec![]);
+    for i in (0..shape.entities).filter(|i|shape.matches(*i)){
+        let (x,y,z)=shape.rows(i);
+        a.push(x);b.push(y);c.push(z);
+    }
+    data.extend(reference::joins::read_packed(&a,&b,&c).to_le_bytes());
+    reference::joins::write_packed(&a,&b,&mut c);
+    for i in 0..a.len(){ for x in [a[i].x,b[i].y,c[i].z]{data.extend(x.to_le_bytes());} }
+    emit("packed",&data,a.len());
 }
