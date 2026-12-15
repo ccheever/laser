@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/tui-stub/src/worker.rs,1455,src,partial,2,worker.lsrk,K controls per-source refresh and completion plus busy and timeout decisions. Rust retains VM promises tickets channels locks and threads.
+host/tui-stub/tests/tui_integration.rs,400,test,untouched,0,,Mixed offline test execution only. VM remains Rust.

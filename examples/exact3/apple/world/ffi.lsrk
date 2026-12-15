@@ -60,3 +60,76 @@ pub fn aw_planar(left, right: u64, frames: u32) -> bool:
 	return right-left>=bytes
 
 const AW_NAMES: Slice[u8]=b"KeyA        KeyB        KeyC        KeyD        KeyE        KeyF        KeyG        KeyH        KeyI        KeyJ        KeyK        KeyL        KeyM        KeyN        KeyO        KeyP        KeyQ        KeyR        KeyS        KeyT        KeyU        KeyV        KeyW        KeyX        KeyY        KeyZ        Digit1      Digit2      Digit3      Digit4      Digit5      Digit6      Digit7      Digit8      Digit9      Digit0      Enter       Escape      Backspace   Tab         Space       Minus       Equal       BracketLeft BracketRightBackslash   Semicolon   Quote       Backquote   Comma       Period      Slash       ArrowRight  ArrowLeft   ArrowDown   ArrowUp     ControlLeft ShiftLeft   AltLeft     MetaLeft    ControlRightShiftRight  AltRight    MetaRight   "
+
+// Validate a whole UTF-8 prefix. The driver supplies a lookahead byte
+// whenever a larger loan follows, so the boundary can bisect a scalar.
+@export_abi
+pub fn aw_utf8_part(bytes: Slice[u8], more: bool) -> i32:
+	facets fuel
+	var n=bytes.len
+	if more:
+		if n<2: return -1
+		n=aw_prefix(text: bytes, capacity: as_u64(n-1))
+		if n==0: return -1
+	if not aw_valid(bytes.take(n)): return -1
+	return as_i32(n)
+
+// Borrow at most the last three bytes before the cut and the next byte.
+@export_abi
+pub fn aw_cut(total, capacity: u64) -> u64:
+	let end=aw_drain(count: total, capacity:)
+	if end<=3: return 0
+	return end-3
+
+// 0 stop, 1 compare the next row, 2 select the last compared row.
+@export_abi
+pub fn aw_lookup(count, cursor: u64, matched: bool) -> u32:
+	if matched: return 2
+	if cursor<count: return 1
+	return 0
+
+// 1 query the session audio slot, 2 retain the live reference.
+@export_abi
+pub fn aw_audio(stage: u32, observed: bool) -> u32:
+	if stage==0 and not observed: return 1
+	if stage==1 and observed: return 2
+	return 0
+
+// Close steps: 1 join detached, 2 drop wake, 3 enqueue layer release.
+@export_abi
+pub fn aw_close_request(previous: u32, live, layer: bool) -> u32:
+	if previous==0 and live: return 1
+	if previous<2: return 2
+	if previous==2 and live and layer: return 3
+	return 0
+
+@export_abi
+pub fn aw_snapshot(destination: bool, capacity, bytes: u64) -> bool:
+	return destination and bytes!=0 and capacity>=bytes
+
+// Select mount failure text. Tags 4 and 7 insert the host payload.
+@export_abi
+pub fn aw_mount_diagnostic(code: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<80: return 0
+	if code==1: return aw_put(edit dst:, pos: 0, data: b"world surface name is null or not valid UTF-8")
+	if code==2: return aw_put(edit dst:, pos: 0, data: b"world save directory is not valid UTF-8")
+	if code==3: return aw_put(edit dst:, pos: 0, data: b"world surface name is missing")
+	if code==4: return aw_put(edit dst:, pos: 0, data: b"the world table names no surface \"")
+	if code==5: return aw_put(edit dst:, pos: 0, data: b"invalid world drawable size or scale")
+	if code==6: return aw_put(edit dst:, pos: 0, data: b"CAMetalLayer must be mounted on the main thread")
+	if code==7: return aw_put(edit dst:, pos: 0, data: b"Metal host layer setup failed: ")
+	if code==8: return aw_put(edit dst:, pos: 0, data: b"CAMetalLayer pointer is unsupported on non-Apple targets")
+	if code==9: return aw_put(edit dst:, pos: 0, data: b"\"")
+	return 0
+
+// After construction, 1 size the retained layer, 2 launch, 3 publish,
+// 4 release and report, 5 report without releasing a nonexistent layer.
+@export_abi
+pub fn aw_mount_next(previous: u32, retained, ok: bool) -> u32:
+	if not ok:
+		if retained: return 4
+		return 5
+	if previous==0 and retained: return 1
+	if previous==2: return 3
+	return 2

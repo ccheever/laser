@@ -74,3 +74,43 @@ pub fn test_g3_room_retry() -> bool:
 	if g3_room_stream(kind: 1, value: 0, edit s: s.as_mut_slice(), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
 	if s[0]!=1 or s[2]!=40 or dst[0]!=36: return false
 	return g3_room_stream(kind: 1, value: 1, edit s: s.as_mut_slice(), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_g3_room_guard() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 7]=fixed_new()
+	s[0]=3
+	s[3]=23
+	s[4]=23
+	if g3_room_complete(kind: 3, bytes: 1, edit s: s.as_mut_slice())!=0 or s[4]!=23 or s[6]!=0: return false
+	if g3_room_capacity(prior: 4, words: 128)!=1064: return false
+	if g3_room_capacity(prior: 4, words: 536870906)!=0xfffffff8: return false
+	if g3_room_capacity(prior: 4, words: 536870907)!=0: return false
+	var frame: FixedArray[u32, 170]=fixed_new()
+	var dst: FixedArray[u8, 1400]=fixed_new()
+	frame[0]=170
+	frame[1]=128
+	frame[128]=130
+	frame[129]=169
+	frame[130]=1
+	frame[131]=132
+	// Native CreateBakedShaderModule, handle (5,7), then a 32-byte
+	// shader key and an empty byte vector borrowing its last zero.
+	frame[132]=28
+	frame[133]=136
+	frame[134]=138
+	frame[136]=5
+	frame[137]=7
+	if g3_room_stream(kind: 0, value: 1, edit s: s.as_mut_slice().take_mut(2), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if g3_room_stream(kind: 0, value: 1, edit s: s.as_mut_slice(), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=0: return false
+	if g3_room_stream(kind: 0, value: 0, edit s: s.as_mut_slice().take_mut(3), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=2: return false
+	if g3_room_stream(kind: 1, value: 0, edit s: s.as_mut_slice(), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	s[1]=2
+	if g3_room_stream(kind: 2, value: 0, edit s: s.as_mut_slice(), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if g3_room_stream(kind: 1, value: 1, edit s: s.as_mut_slice(), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	s[2]=0
+	if g3_room_stream(kind: 1, value: 0, edit s: s.as_mut_slice(), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if s[0]!=0 or dst.read_u32_le(0)!=0: return false
+	s[2]=4
+	if g3_room_stream(kind: 1, value: 0, edit s: s.as_mut_slice(), edit frame: frame.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	return s[0]==1 and s[2]>40 and dst.read_u32_le(0)==s[2]-4

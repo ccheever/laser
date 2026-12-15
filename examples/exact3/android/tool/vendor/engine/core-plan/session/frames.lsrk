@@ -1,0 +1,91 @@
+// The first n words are offsets into the sorted table. The first
+// offset is n. Keys and all four raw coordinates follow the offsets.
+fn cp_session_replace_frames(edit s: CpSessionMeta, edit rows: Arena[u64], keys: Slice[u8], args: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if args.len%5!=0: return 8
+	let n=args.len/5
+	var size=as_u64(n)
+	var previous: u32=0
+	var first: u32=0
+	for i in 0..<n:
+		let stop=args[i*5]
+		if stop<as_u64(first) or stop>as_u64(keys.len): return 8
+		let width=as_u32(stop)-first
+		let id=keys.tail(first).take(width)
+		if base_validate(id)!=as_u64(width): return 8
+		if i!=0:
+			let before=keys.tail(previous).take(first-previous)
+			if base_compare(a: before, b: id)>=0: return 8
+		size+=5+as_u64(cp_session_words(width))
+		previous=first
+		first=as_u32(stop)
+	if first!=keys.len: return 8
+	let old=s.frame_end
+	let suffix=rows.len-old
+	if not cp_session_frame_capacity(size:, suffix:): return 6
+	let end=as_u32(size)
+	// Reserve before shifting the journal, modals and commands.
+	if end>old:
+		if not cp_session_gap(edit rows:, at: old, width: end-old): return 6
+	if end<old:
+		for i in 0..<suffix:
+			let word=rows.at(old+i)
+			rows[end+i]=word
+		let needed=end+suffix
+		while rows.len>needed: rows.pop()
+	first=0
+	var pos=n
+	for i in 0..<n:
+		let at=i*5
+		let stop=as_u32(args[at])
+		let id=keys.tail(first).take(stop-first)
+		rows[i]=as_u64(pos)
+		let written=cp_session_put(edit rows:, key: id, args: args.tail(at+1).take(4), start: pos)
+		pos+=written
+		first=stop
+	s.journal_end=s.journal_end-old+end
+	s.modal_end=s.modal_end-old+end
+	s.frame_end=end
+	return 0
+
+fn cp_session_frame_compare(rows: Arena[u64], at: u32, key: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	let n=as_u32(rows.at(at)>>32)
+	for i in 0..<n:
+		if i>=key.len: return 1
+		let word=rows.at(at+1+i/8)
+		let byte=as_u32(word>>((i%8)*8))&255
+		if byte<as_u32(key[i]): return -1
+		if byte>as_u32(key[i]): return 1
+	if n<key.len: return -1
+	return 0
+
+fn cp_session_geometry(s: CpSessionMeta, rows: Arena[u64], key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	// Unknown capability takes precedence over a missing string argument.
+	if msg[0]>1: return 16
+	if msg[1]==0: return 15
+	if msg[1]!=1 or base_validate(key)!=as_u64(key.len): return 8
+	for i in 0..<5:
+		msg[i]=0
+	msg[5]=1
+	if s.frame_end==0: return 0
+	var lo: u32=0
+	var hi=as_u32(rows.at(0))
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=as_u32(rows.at(mid))
+		let order=cp_session_frame_compare(rows:, at:, key:)
+		if order==0:
+			let coords=at+1+cp_session_words(key.len)
+			for i in 0..<4:
+				msg[i]=rows.at(coords+i)
+			msg[5]=0
+			return 0
+		if order<0: lo=mid+1
+		else: hi=mid
+	return 0
+
+fn cp_session_frame_capacity(size: u64, suffix: u32) -> bool:
+	facets no_gc
+	return size<=0xffffffff-as_u64(suffix)

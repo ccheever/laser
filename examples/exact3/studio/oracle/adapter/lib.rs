@@ -64,8 +64,19 @@ pub struct Board {
 fn close(mut c: Copy) {
     let _ = c.send(Record::Close);
 }
+fn fits(n: usize) -> bool {
+    ffi::studio_fits(n as u64).unwrap()
+}
+fn index(n: u64) -> usize {
+    // Slot indices and counts can only originate in this process's
+    // usize-sized collections or in K's checked u32 layout.
+    usize::try_from(n).expect("invalid carrier index")
+}
 type ReplyData = (u64, u64, u64, u64);
 fn step(b: &mut [u64], (x, y, z, w): ReplyData, a: &str, other: &str) -> u32 {
+    if !fits(a.len()) || !fits(other.len()) {
+        return ffi::studio_call(b, 2, 0, 0, 0, &[], &[]).unwrap();
+    }
     ffi::studio_call(b, x, y, z, w, a.as_bytes(), other.as_bytes()).unwrap()
 }
 fn ack(b: &mut [u64], x: u64) -> u32 {
@@ -79,7 +90,7 @@ impl Board {
         launcher: Arc<Hosts>,
         bounds: Bounds,
     ) -> Result<Self, Refused> {
-        let mut state = vec![0; ffi::studio_size(0).unwrap() as usize];
+        let mut state = vec![0; index(ffi::studio_size(0).unwrap())];
         let r = revision(app);
         if !ffi::studio_new(
             &mut state,
@@ -145,16 +156,16 @@ impl Board {
         let mut done = None;
         let mut pc = step(&mut self.state, (tag, arg, fault, 0), "", "");
         loop {
-            let at = self.state[SB_AT] as usize;
-            let scan = self.state[SB_SCAN] as usize;
+            let at = index(self.state[SB_AT]);
+            let scan = index(self.state[SB_SCAN]);
             let mut x = 0;
             match pc {
                 0 => {
                     return Ok(Some(Said::Board(Shown {
                         design: self.design.clone(),
                         bounds: Bounds {
-                            live: self.state[SB_LIMIT] as usize,
-                            refreshes: self.state[SB_BOUND] as usize,
+                            live: index(self.state[SB_LIMIT]),
+                            refreshes: index(self.state[SB_BOUND]),
                         },
                         cards,
                     })))
@@ -169,7 +180,7 @@ impl Board {
                     return Ok(Some(Said::Ticked {
                         started,
                         finished,
-                        running: self.state[SB_BUSY] as usize,
+                        running: index(self.state[SB_BUSY]),
                     }))
                 }
                 3 => return Ok(None),
@@ -195,7 +206,17 @@ impl Board {
                     pc = step(&mut self.state, (0, 0, 0, 0), &batch[at].name, &other.name);
                     continue;
                 }
-                12 => x = self.launcher.carries(&batch[at].host).into(),
+                12 => {
+                    let s = &batch[at];
+                    x = if fits(s.name.len())
+                        && fits(s.host.len())
+                        && fits(s.cached.as_ref().map_or(0, |m| m.design.len()))
+                    {
+                        self.launcher.carries(&s.host).into()
+                    } else {
+                        2
+                    };
+                }
                 13 => {
                     let s = &batch[at];
                     self.slots.push(Slot {
@@ -290,7 +311,7 @@ impl Board {
                             let mut ok = 1;
                             loop {
                                 let event = ack(b, ok);
-                                let i = b[SB_AT] as usize;
+                                let i = index(b[SB_AT]);
                                 match event {
                                     21 => {
                                         let r = slots[i]
@@ -431,6 +452,7 @@ impl Board {
                 102 | 103 => return Err(refuse(pc - 100, &batch[at].name, &batch[at].host, "", 0)),
                 105 => return Err(made.take().unwrap().unwrap_err()),
                 106 => return Err(refuse(6, "", "", &message, 0)),
+                108 => return Err(refuse(19, "", "", "", 0)),
                 107 => {
                     let size = self.state[SB_FLAGS];
                     self.state.resize(size.try_into().unwrap(), 0);

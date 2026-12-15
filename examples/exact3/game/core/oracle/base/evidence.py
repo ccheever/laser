@@ -11,6 +11,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from samples import samples
+from receipts import collect
 
 g = Path(__file__).resolve().parents[2]
 
@@ -57,7 +58,7 @@ assert shared in text(g / 'PLAN.md')
 scope = ['game/core/' + p for p in ('src/chance.rs', 'src/save/lz.rs', 'src/world.rs',
                                     'tests/roll_at.rs')]
 with Path('coverage.csv').open('w') as f:
-    subprocess.run([sys.executable, g/'oracle/ledger.py', '--groups'], stdout=f, check=True)
+    subprocess.run([sys.executable, g/'oracle/ledger.py', '--groups', '--receipts', 'receipts'], stdout=f, check=True)
 with Path('coverage.csv').open() as f:
     rows = list(csv.DictReader(f))
 assert len(rows) == len(set(r['rust_path'] for r in rows)) == 166
@@ -88,11 +89,7 @@ bypasses = read('bypass/refused.json')
 assert bypasses and all(v for v in bypasses.values())
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
-groups = {}
-for group in text('checks').splitlines():
-    path = g / group / 'evidence.json'
-    if path.is_file():
-        groups[group] = {'evidence': str(path.relative_to(g)), 'sha256': digest(path)}
+groups = collect(Path('receipts'), text('checks').splitlines(), text('compiler-pin'), text('exact3-pin'))
 probes = {}
 if 'delivery' in groups:
     results = text('delivery-audit/probe.log').splitlines()

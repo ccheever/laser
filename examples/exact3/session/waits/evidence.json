@@ -1,0 +1,28 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 215,
+    "residual": 144
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 18,
+    "failed": 0,
+    "fuel_exhausted": 0
+  },
+  "commands": [
+    "rustc --edition=2021 oracle/harvest.rs -o $OUT_DIR/harvest",
+    "$OUT_DIR/harvest",
+    "rustc --version",
+    "$LASER verify $OUT_DIR/suite.lsrk --lean --json",
+    "$LASER test $OUT_DIR/suite.lsrk --json"
+  ],
+  "vectors": 18
+}

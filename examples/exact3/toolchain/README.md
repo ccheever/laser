@@ -1,7 +1,8 @@
 # exact-toolchain in Laser K
 
 Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
-payload and storage work. Each other group keeps its own coverage.csv.
+payload and storage work. [Transport](transport/coverage.csv) and other
+group writers keep their own coverage.csv.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
 their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
 A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
@@ -87,10 +88,27 @@ ledger excludes the nested API and vendored sources.
 
 Run `./storage/check.sh` for the isolated storage tests and
 `./check.sh joined` for the record probes, group checks and linked build.
-The default `./check.sh` also replays payload and runs Cargo through both
-adapters. The call audit reports K entries missing from the unmodified
-crate tests, even when a separate oracle invokes those entries. See
+The default `./check.sh` also replays payload and runs Cargo through the payload, storage
+and transport adapters. The call audit reports K entries missing from the unmodified
+crate tests, even when a separate oracle invokes those entries.
+The integration gate also compiles early-success copies of the generated
+bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
+
+## Scaffolding
+
+Physical source lines beneath each oracle directory are counted by
+`python3 -B oracle/lines.py`. The harness includes replay tests,
+generators and audit scripts. The adapter includes handwritten bridges
+and workspace overlay code. Both counts exclude generated bindings,
+reference extracts, manifests and vector files. Neither earns K source
+credit.
+
+| Directory | Harness | Adapter |
+|---|---:|---:|
+| oracle | 1,935 | 367 |
+| storage/oracle | 2,949 | 1,274 |
+| transport/oracle | 1,502 | 508 |

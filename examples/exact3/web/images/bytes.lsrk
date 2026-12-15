@@ -1,0 +1,25 @@
+fn web_images_put(edit dst: Slice[u8], pos: i64, data: Slice[u8]) -> i64:
+	if pos<0 or pos>as_i64(dst.len): return -1
+	let start=as_u32(pos)
+	if data.len>dst.len-start: return -1
+	for i in 0..<data.len: dst[start+i]=data[i]
+	return as_i64(start+data.len)
+
+fn web_images_number(edit dst: Slice[u8], pos: i64, x: u32) -> i64:
+	if pos<0: return -1
+	var buf: FixedArray[u8,10]=fixed_new()
+	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: buf.as_mut_slice())
+	return web_images_put(edit dst:, pos:, data: buf.as_slice().take(as_u32(n)))
+
+fn web_images_end(s: Slice[u8]) -> u32:
+	for i in 0..<s.len:
+		if s[i]==63 or s[i]==35: return i
+	return s.len
+
+// An optional name is a byte offset and length in the submitted source.
+@export_abi
+pub fn web_images_name(s: Slice[u8]) -> u64:
+	if s.len==0 or (s.len>=2 and s.eq_at(0,b"//")) or base_validate(s)!=as_u64(s.len): return 0
+	var start: u32=0
+	if s[0]==47: start=1
+	return (as_u64(start)<<32)|as_u64(web_images_end(s.tail(start)))

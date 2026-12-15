@@ -256,7 +256,7 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The harness has 2,939 lines across check.sh and the top-level Rust,
+The harness has 2,940 lines across check.sh and the top-level Rust,
 include, Python, JavaScript and shell sources in oracle/. The adapter
 has 908 lines including its overlay installer. Neither figure includes
 data, K sources, generated bindings or the unmodified Rust test files.

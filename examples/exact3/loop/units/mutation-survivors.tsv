@@ -5,3 +5,25 @@ table_checks.lsrk	9	48	47	The only additional byte is / which is already in the 
 table_checks.lsrk	9	57	58	The only additional byte is : which is already in the punctuation list.
 table_checks.lsrk	23	5	6	Both states are rejecting. Neither accepts another word or passes the final state test.
 table_checks.lsrk	34	5	6	Both states are rejecting. Neither accepts another word or passes the final state test.
+rank.lsrk	7	>	>=	The containing branch already proved that the two prices differ.
+rank.lsrk	24	<=	<	Only 2^63 minus one takes the other path. Both conversions round to exactly 2^62 after halving.
+rank.lsrk	24	0x7fffffffffffffff	0x7ffffffffffffffe	Only 2^63 minus one changes branch. Both conversions round to exactly 2^62 after halving.
+rank.lsrk	31	2	1	The extra heapify calls start at leaves. Each writes the same index back without reading children.
+rank.lsrk	39	>	>=	On equality the assignment copies the existing limit.
+rank.lsrk	45	last!=0	true	Sifting the vacated root with count zero writes its own value back. The array still has the input capacity.
+rank.lsrk	45	0	1	With count zero or one the root has no children. Sifting copies the root back unchanged in either case.
+rank.lsrk	53	>=	>	For odd length only the middle index is touched once more. It swaps with itself.
+rank.lsrk	53	1	0	The stopping index is unchanged for even lengths. For odd lengths the extra middle element exchanges with itself.
+rank.lsrk	68	>	>=	When the length is exactly five the cap writes five back unchanged.
+rank.lsrk	68	5	4	The changed comparison caps a length of five to five. All other lengths take the same branch.
+closure.lsrk	32	1	2	Only zero denotes unseen. A nonzero mark always skips repeated discovery and emits the same package slot.
+budget.lsrk	27	1	0	The scratch ranges shift left together and remain disjoint. Only the first sorted slot can overlap a future rank field. That slot is consumed before any rank write. The tree is cleared afterwards.
+budget.lsrk	32	<	<=	An extra width equal to n copies one sorted run to the other buffer. The returned offset selects that copy.
+budget.lsrk	37	>	>=	Assigning mid to n on equality leaves its value unchanged.
+budget.lsrk	38	>	>=	Assigning high to n on equality leaves its value unchanged.
+budget.lsrk	70	1	0	Starting at first compares the group head with itself. This always succeeds once before the same remaining members are tested.
+budget.lsrk	90	>	>=	On equality the candidates have the same numeric value.
+budget.lsrk	100	(a&1)!=0	true	For even a the extra maximum includes a node already in the range. Incrementing an even index before the shift gives the same parent. A duplicate cannot change a maximum.
+budget.lsrk	100	&	|	OR with one makes the low bit test unconditional. For even a the extra node is in range and the parent index is unchanged. For odd a the branch already ran.
+budget.lsrk	102	1	2	The increment runs only at odd a. The next operation halves a with truncation so adding one or two reaches the same parent.
+diagnostic.lsrk	6	0	1	The first boundary is U+0001. NUL uses a short escape before this search, so every search key already includes that boundary.

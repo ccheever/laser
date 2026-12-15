@@ -11,6 +11,35 @@ mod k {
 }
 
 fn main() {
+    // Measure just the mixed line workload, outside the two timed loops.
+    if std::env::args_os().nth(1).is_none() {
+        let mut time = std::process::Command::new("time");
+        if cfg!(target_os = "macos") {
+            time.arg("-l");
+        } else {
+            time.args(["-f", "%M maximum resident set size"]);
+        }
+        let output = time
+            .arg(std::env::current_exe().unwrap())
+            .arg("pairs")
+            .output()
+            .unwrap();
+        let stats = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{stats}");
+        let line = stats
+            .lines()
+            .find(|s| s.contains("maximum resident set size"))
+            .unwrap();
+        let rss: u64 = line.split_whitespace().next().unwrap().parse().unwrap();
+        let bytes = if cfg!(target_os = "macos") {
+            rss
+        } else {
+            rss * 1024
+        };
+        print!("{}", String::from_utf8(output.stdout).unwrap());
+        println!("# Peak RSS bytes,{bytes}");
+        return;
+    }
     use GridLine::*;
     let p = placement::Placement::new(
         [2, 2],
@@ -67,9 +96,5 @@ fn main() {
         let b = measure(i % 2 == 1);
         let (r, k) = if i % 2 == 0 { (b, a) } else { (a, b) };
         println!("{},{r},{k}", cases.len() * 8000);
-    }
-    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-    if let Some(line) = status.lines().find(|line| line.starts_with("VmHWM")) {
-        println!("# {line}");
     }
 }

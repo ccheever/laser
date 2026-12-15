@@ -576,3 +576,176 @@ pub fn test_cs_cursor_key_commit() -> bool:
   if limit.status!=CS_OVERFLOW or cells[0]!=0: return false
   let row=cs_p_named_row(last: 8, name: 7, value: 4, span: 3, edit cells: cells.as_mut_slice())
   return row.status==0 and row.value==11 and cells[0]==7 and cells[1]==4 and cells[2]==3 and cells[3]==9
+
+// Empty token text is an empty write at the end of the loan.
+pub fn test_cs_cursor_atom_edge() -> bool:
+  var rows: FixedArray[u32, 11]=fixed_new()
+  rows[0]=CS_T_EOF
+  let t=cs_token_at(tokens: rows.as_slice(), idx: 0)
+  var dst: FixedArray[u8, 1]=fixed_new()
+  dst[0]=97
+  let edge=cs_p_print_atom(t:, text: b"", edit dst: dst.as_mut_slice(), pos: 1)
+  let past=cs_p_print_atom(t:, text: b"", edit dst: dst.as_mut_slice(), pos: 2)
+  return edge==1 and past==CS_NONE and dst[0]==97
+
+pub fn test_cs_cursor_query_refusal() -> bool:
+  var events: FixedArray[u32, 18]=fixed_new()
+  var stack: FixedArray[u32, 3]=fixed_new()
+  var state: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u8, 1]=fixed_new()
+  state[0]=99
+  for i in 0..<9:
+    var n: u32=18
+    events[0]=0
+    events[6]=1
+    events[8]=0
+    events[10]=1
+    events[12]=2
+    if i==0: n=0
+    if i==1: n=17
+    if i==2: n=12
+    if i==3: events[0]=1
+    if i==4: events[0]=2
+    if i==5: events[6]=3
+    if i==6: events[6]=2
+    if i==7: events[8]=2
+    if i==8: events[10]=2
+    let r=cs_cst_query(events: events.as_slice().take(n), text: b"x", offset: 0, edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if r.status!=CS_NONE or state[0]!=99: return false
+  events[10]=1
+  let short=cs_cst_query(events: events.as_slice(), text: b"x", offset: 0, edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())
+  return short.status==CS_NONE and state[0]==99
+
+pub fn test_cs_cursor_body_retry() -> bool:
+  var raw: FixedArray[u32, 96]=fixed_new()
+  var rows: FixedArray[u32, 220]=fixed_new()
+  var errors: FixedArray[u32, 14]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 80]=fixed_new()
+  var dst: FixedArray[u8, 160]=fixed_new()
+  var state: FixedArray[u32, 7]=fixed_new()
+  var items: FixedArray[u32, 1]=fixed_new()
+  var events: FixedArray[u32, 8]=fixed_new()
+  let r=cs_tokenize(src: b"header:\n  name\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: rows.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0: return false
+  let tokens=rows.as_slice().take(r.count*11)
+  let bytes=text.as_slice().take(r.bytes)
+  state[5]=77
+  let invalid=cs_p_body_step(start: 1, child: 0, seq: 33, required: 1, tokens:, text: bytes, construct: b"header", edit state: state.as_mut_slice(), edit items: items.as_mut_slice(), edit events: events.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if invalid.status!=CS_NONE or state[5]!=77: return false
+  let small=cs_p_body_step(start: 1, child: CS_NONE, seq: 33, required: 1, tokens:, text: bytes, construct: b"header", edit state: state.as_mut_slice(), edit items: items.as_mut_slice(), edit events: events.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice())
+  if small.status!=CS_NONE or state[5]!=77: return false
+  let open=cs_p_body_step(start: 1, child: CS_NONE, seq: 33, required: 1, tokens:, text: bytes, construct: b"header", edit state: state.as_mut_slice(), edit items: items.as_mut_slice(), edit events: events.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if open.status!=CS_P_ITEM or open.value!=4 or state[5]!=4 or state[6]!=0: return false
+  let stalled=cs_p_body_step(start: 4, child: 17, seq: 33, required: 1, tokens:, text: bytes, construct: b"header", edit state: state.as_mut_slice(), edit items: items.as_mut_slice(), edit events: events.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if stalled.status!=CS_NONE or state[5]!=4: return false
+  let short=cs_p_body_step(start: 6, child: 17, seq: 33, required: 1, tokens:, text: bytes, construct: b"header", edit state: state.as_mut_slice(), edit items: items.as_mut_slice().take_mut(0), edit events: events.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if short.status!=CS_NONE or state[1]!=0 or state[5]!=4: return false
+  let done=cs_p_body_step(start: 6, child: 17, seq: 33, required: 1, tokens:, text: bytes, construct: b"header", edit state: state.as_mut_slice(), edit items: items.as_mut_slice(), edit events: events.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if done.status!=CS_OK or items[0]!=17 or state[1]!=1 or state[6]!=1 or events[3]!=33: return false
+  let bad=cs_p_body_step(start: 0, child: CS_NONE, seq: CS_NONE, required: 0, tokens:, text: bytes, construct: b"", edit state: state.as_mut_slice(), edit items: items.as_mut_slice(), edit events: events.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))
+  return bad.status==CS_NONE and state[1]==1 and state[6]==1
+
+pub fn test_cs_cursor_chain() -> bool:
+  var arms: FixedArray[u32, 9]=fixed_new()
+  var rows: FixedArray[u64, 12]=fixed_new()
+  rows[0]=71
+  for i in 0..<3:
+    let stored=cs_p_if_then(head: 5+i, condition: 11+i, body: 31+i, count: i, edit arms: arms.as_mut_slice())
+    if stored.status!=0 or stored.value!=i+1: return false
+  let short=cs_p_if_chain(arms: arms.as_slice(), otherwise: 46, edit rows: rows.as_mut_slice().take_mut(11))
+  if short.status!=CS_NONE or short.value!=3 or rows[0]!=71: return false
+  let partial=cs_p_if_chain(arms: arms.as_slice().take(7), otherwise: 46, edit rows: rows.as_mut_slice())
+  if partial.status!=CS_NONE or rows[0]!=71: return false
+  let empty=cs_p_if_chain(arms: arms.as_slice().take(0), otherwise: 46, edit rows: rows.as_mut_slice())
+  if empty.status!=CS_NONE or rows[0]!=71: return false
+  let overflow=cs_p_if_chain(arms: arms.as_slice(), otherwise: CS_NONE-2, edit rows: rows.as_mut_slice())
+  if overflow.status!=CS_NONE or rows[0]!=71: return false
+  let full=cs_p_if_chain(arms: arms.as_slice(), otherwise: 46, edit rows: rows.as_mut_slice())
+  if full.status!=CS_ST_IF or full.value!=3: return false
+  for i in 0..<3:
+    if rows[i*4]!=as_u64(13-i) or rows[i*4+1]!=as_u64(33-i): return false
+    if rows[i*4+2]!=as_u64(46+i) or rows[i*4+3]!=as_u64(7-i): return false
+  return true
+
+pub fn test_cs_cursor_isolation() -> bool:
+  if cs_p_if_return(depth: 61, entered: 52)!=52: return false
+  var saved: FixedArray[u32, 10]=fixed_new()
+  var child: FixedArray[u32, 10]=fixed_new()
+  var restored: FixedArray[u32, 10]=fixed_new()
+  for i in 0..<10:
+    saved[i]=i+12
+    child[i]=91
+    restored[i]=77
+  let empty=saved.as_slice().take(0)
+  if cs_p_side_frame(active: saved.as_slice().take(9), saved: empty, edit next: child.as_mut_slice()): return false
+  if cs_p_side_frame(active: saved.as_slice(), saved: empty, edit next: child.as_mut_slice().take_mut(9)): return false
+  if child[0]!=91 or child[9]!=91: return false
+  if not cs_p_side_frame(active: saved.as_slice(), saved: empty, edit next: child.as_mut_slice()): return false
+  for i in 0..<9:
+    if i==5:
+      if child[i]!=CS_NONE: return false
+    else if child[i]!=0: return false
+  if child[9]!=21: return false
+  for i in 0..<10:
+    child[i]=80+i
+  if cs_p_side_frame(active: child.as_slice(), saved: saved.as_slice().take(9), edit next: restored.as_mut_slice()): return false
+  if restored[0]!=77 or restored[9]!=77: return false
+  if not cs_p_side_frame(active: child.as_slice(), saved: saved.as_slice(), edit next: restored.as_mut_slice()): return false
+  for i in 0..<10:
+    if restored[i]!=i+12: return false
+  return true
+
+pub fn test_cs_cursor_position() -> bool:
+  var raw: FixedArray[u32, 96]=fixed_new()
+  var tokens: FixedArray[u32, 220]=fixed_new()
+  var errors: FixedArray[u32, 14]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  let r=cs_tokenize(src: b"alpha = 2\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=5: return false
+  let rows=tokens.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  let empty=cs_p_position(start: 2, count: 0)
+  if empty.status!=CS_NONE or empty.value!=2 or cs_p_lookahead(start: 2, count: 0)!=CS_NONE: return false
+  for i in 0..<7:
+    let at=cs_p_position(start: i, count: r.count)
+    let after=cs_p_lookahead(start: i, count: r.count)
+    if i<4:
+      if at.status!=i or at.value!=i+1 or after!=i+1: return false
+    else:
+      if at.status!=4 or at.value!=i or after!=4: return false
+  let extreme=cs_p_position(start: CS_NONE, count: 1)
+  if extreme.status!=0 or extreme.value!=CS_NONE: return false
+  if cs_p_lookahead(start: CS_NONE, count: 1)!=0: return false
+  let hit=cs_p_word(mode: 0, start: 0, tokens: rows, text: bytes, word: b"alpha")
+  if hit.status!=1 or hit.value!=0: return false
+  let miss=cs_p_word(mode: 1, start: 0, tokens: rows, text: bytes, word: b"alpha")
+  if miss.status!=0 or miss.value!=0: return false
+  let punct=cs_p_word(mode: 1, start: 1, tokens: rows, text: bytes, word: b"=")
+  if punct.status!=1 or punct.value!=1: return false
+  let eat=cs_p_word(mode: 2, start: 1, tokens: rows, text: bytes, word: b"=")
+  if eat.status!=1 or eat.value!=2: return false
+  let eof=cs_p_word(mode: 2, start: 7, tokens: rows, text: bytes, word: b"")
+  if eof.status!=0 or eof.value!=7: return false
+  let bad=cs_p_word(mode: 3, start: 1, tokens: rows, text: bytes, word: b"=")
+  if bad.status!=CS_NONE or bad.value!=1: return false
+  let truncated=cs_p_word(mode: 1, start: 1, tokens: rows.take(44), text: bytes, word: b"=")
+  return truncated.status==CS_NONE and truncated.value==1
+
+pub fn test_cs_cursor_recovery_mode() -> bool:
+  if cs_p_optional_pass(src: b"optio") or cs_p_optional_pass(src: b"Option"): return false
+  if cs_p_optional_pass(src: b"opTion") or not cs_p_optional_pass(src: b"option"): return false
+  if not cs_p_optional_pass(src: b"prefix-option") or not cs_p_optional_pass(src: b"options"): return false
+  let absent=cs_p_recovery_result(lexed: 0, file: CS_NONE, margins: 7)
+  if absent.status!=0 or absent.value!=0: return false
+  let normal=cs_p_recovery_result(lexed: 0, file: 0, margins: 4)
+  if normal.status!=0 or normal.value!=4: return false
+  let broken=cs_p_recovery_result(lexed: 1, file: 8, margins: 3)
+  if broken.status!=1 or broken.value!=3: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: CS_NONE)!=6: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: 7)!=6: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: 8)!=CS_NONE: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: 6)!=CS_NONE: return false
+  if cs_p_attribute_boundary(start: 4, count: 6, after: CS_NONE)!=CS_NONE: return false
+  return cs_p_attribute_boundary(start: CS_NONE, count: 8, after: CS_NONE)==CS_NONE

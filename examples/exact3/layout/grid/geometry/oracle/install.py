@@ -1,7 +1,19 @@
-"""Replace only the identified geometry routines and retain the rest in Rust."""
+"""Install both full modules for cargo, or selected probes for the old rustc harvest."""
 from pathlib import Path
 
-def install(grid):
+def install(grid,readers=False):
+    if (grid.parent/'api/src').is_dir():
+        from runpy import run_path
+        full=Path('geometry/oracle/full')
+        if not readers: run_path(str(full/'api.py'))['access'](grid.parent.parent)
+        src=grid/'src'
+        for name in ('geometry','wire'):
+            body=(full/'adapter'/(name+'.rs')).read_text()
+            (src/(name+'.rs')).write_text(body.replace('gd_native::gd_geometry_call','gd_native::geo::gd_geometry_call'))
+        with (src/'lib.rs').open('a') as out:
+            print("\nmod wire;",file=out)
+        return
+    # The private natural_box budget probe requires the original private method.
     file = grid/'src/geometry.rs'
     src = file.read_text()
     for start, end in [

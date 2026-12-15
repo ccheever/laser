@@ -123,6 +123,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh integrate` | Run just the build and disposable integration |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
+| `./effects/check.sh` | Compare glow owners, timelines, atmosphere values, shader edits, particle payloads and render requests |
 | `./clusters/check.sh bench` | Measure the pinned 141 point and spot cases repeated 1,024 times |
 | `./sun/check.sh` | Run the standalone directional shader, registration and camera differential |
 | `./sun/check.sh bench` | Measure shifted perspective fitting at three cascades |
@@ -134,7 +135,7 @@ command index in [evidence.json](evidence.json). The overlay adds a local
 FFI dependency and a lock entry to a disposable copy. The release run
 includes all tests for 3D, sky, terrain and foliage
 with two test threads. The additional development run selects the five
-sun modules and eight cluster modules. It feeds observed light rows,
+sun modules, the cluster cases and the glow and surface suites. It feeds observed light rows,
 cameras and exact GPU submissions into a second process that runs the
 unchanged private Rust grid and compares every write. The combined evidence
 records each successful K entry seen on their test threads. A second
@@ -147,21 +148,21 @@ only after the unchanged tests finish. See [research.md](research.md)
 for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the separate
 development-profile failure.
 
-For a second check use `G3_BATCHED_FAULTS=1 ./check.sh`. The original
+The default gate tests up to ten faults per compiler invocation. The original
 suite runs unchanged. The extra tests clone the edited function and
 each of its callers under distinct names, with one edit per copy.
 Each edit has its own test that fails if every affected comparison
 still passes. The receipt lists the affected tests for each fault.
-The default gate runs a separate compiler invocation per mutation.
+Use `G3_BATCHED_FAULTS=0 ./check.sh` for a separate compiler invocation per mutation.
 
 ## Scaffolding
 
 The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
-Effects currently add 41.
-The root, sun, cluster and effects oracles outside the adapters contain 3,607
-Rust, 1,190 Python, 1,127 K and 14 JavaScript lines. The adapters contain
-1,839 Rust and 531 Python lines including templates and observers.
+Effects currently add 919.
+The root, sun, cluster and effects oracles outside the adapters contain 4,490
+Rust, 1,364 Python, 1,799 K and 14 JavaScript lines. The adapters contain
+2,703 Rust and 618 Python lines including templates and observers.
 The four shell drivers have 38 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

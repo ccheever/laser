@@ -172,3 +172,56 @@ pub fn col_gather_check(wanted,actual: u64,expected,position: Slice[u8]) -> bool
 @export_abi
 pub fn col_gather_size(keys,values: u32) -> bool:
 	return keys==values
+
+// Collect the pending rows in index order. The journal records only
+// the command and its typed loan number. Skip deletions at replay,
+// preserve the original order of ready and fetched rows.
+@export_abi
+pub fn col_patch_push(edit log: Slice[u32],slot,action: u32) -> u32:
+	if log.len<2 or slot>=log.len-2: return 0
+	if slot!=log[0] or action<1 or action>3: return 0
+	log[2+slot]=action
+	log[0]+=1
+	if action==3: return 2
+	return 1
+
+@export_abi
+pub fn col_patch_next(edit log: Slice[u32]) -> u32:
+	if log.len<2 or log[0]>log.len-2: return 17
+	while log[1]<log[0]:
+		let i=log[1]
+		log[1]=i+1
+		if log[2+i]!=1: return log[2+i]
+	return 0
+
+// The absent apart loan can only be filled from a held row if the
+// record has a field column. An absent primary in a gather is damage.
+@export_abi
+pub fn col_reader_loan(columns,present: bool) -> bool:
+	return columns and not present
+
+@export_abi
+pub fn col_read_reply(count: u64,edit index: Slice[u64],present: bool) -> u32:
+	if index.len==0 or index[0]>count: return 17
+	if index[0]==count: return 0
+	if not present: return 17
+	index[0]+=1
+	return 1
+
+// Commands for the get_many loan. State holds key number, whether
+// the apart key was requested and total key count.
+@export_abi
+pub fn col_reader_key(edit state: Slice[u64],count: u64,apart: bool) -> u32:
+	if state.len<3: return 17
+	if state[1]!=0:
+		state[1]=0
+		state[0]+=1
+		if apart:
+			state[2]+=1
+			return 2
+	if state[0]==count:
+		if state[2]==0: return 0
+		return 3
+	state[1]=1
+	state[2]+=1
+	return 1

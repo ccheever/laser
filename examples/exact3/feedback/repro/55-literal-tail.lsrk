@@ -1,0 +1,3 @@
+pub fn test_literals() -> bool:
+	let producer=b"spritesanother".tail(0).take(7)
+	return producer.len==7

@@ -1,0 +1,56 @@
+// Target tags are 1 resource, 2 tail, 3 mutation. Lookup requests a
+// resource name first, then a mutation. A matching completion returns
+// the tag plus 4. The caller keeps the row index and the plan loan.
+@export_abi
+pub fn vfy_target(resources, mutations, row: u32, mutation, supplied: bool, name, actual: Slice[u8]) -> u32:
+  if supplied and name.len==actual.len and name.eq_at(0,actual):
+    if mutation: return 7
+    return 5
+  if not mutation and row<resources: return 1
+  if not mutation and mutations>0: return 3
+  if mutation and row<mutations: return 3
+  return 0
+
+// 4 asks for pending_more. Do not observe a mutation or tail twice.
+@export_abi
+pub fn vfy_release(kind: u32, supplied, pending: bool) -> u32:
+  if kind!=1: return kind
+  if not supplied: return 4
+  if pending: return 2
+  return 1
+
+// 1 read schema, 2 observe resource, 3 observe mutation, 4 propagate
+// the original schema error without consulting the engine.
+@export_abi
+pub fn vfy_read(kind, completion: u32) -> u32:
+  if completion==0: return 1
+  if completion==2: return 4
+  if kind==3: return 3
+  return 2
+
+// The three admissible opcodes at this pin all take exactly one LE32
+// operand. Only a bare guard followed immediately by Return can match.
+@export_abi
+pub fn vfy_guard(kind: u32, index: u64, code: Slice[u8]) -> bool:
+  if code.len!=6: return false
+  if code[5]!=40: return false
+  let op=code[0]
+  if kind==1 and op!=45: return false
+  if kind==2 and op!=59: return false
+  if kind==3 and op!=51: return false
+  let lo=as_u64(code[1])+(as_u64(code[2])<<8)
+  let hi=as_u64(code[3])+(as_u64(code[4])<<8)
+  return index==lo+(hi<<16)
+
+// Ask in sequence for arms, direct code, then optional alias. A success
+// terminates the whole search. Failure only advances the current iterator.
+// 0 advance, 1 arms, 2 subject, 3 alias, 4 emit the current literal ID.
+@export_abi
+pub fn vfy_witness(step: u32, literal, conditional, first, shared, positive: bool) -> u32:
+  if not literal: return 0
+  if step==0: return 1
+  if not conditional or not first: return 0
+  if step==1: return 2
+  if positive: return 4
+  if step==2 and shared: return 3
+  return 0

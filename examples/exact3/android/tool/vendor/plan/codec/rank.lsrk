@@ -1,0 +1,181 @@
+// Design structure serializes string ranks. Equal UTF-8 bytes can
+// denote distinct IDs, so the permutation of equal keys is observable.
+// Match the pinned Rust sort of (usize, &str) using only ID moves.
+fn plan_codec_before(a, b: u32, spans: Arena[PlanText], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let left=spans.at(a)
+	let right=spans.at(b)
+	let cmp=base_compare(a: text.tail(left.offset).take(left.len), b: text.tail(right.offset).take(right.len))
+	return cmp<0
+
+// Max-heap in the index vector. Leave all text bytes and IDs untouched.
+fn plan_codec_sift(edit order: Arena[u32], base, start, stop: u32, spans: Arena[PlanText], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i=start
+	while i<stop/2:
+		var child=i*2+1
+		if child+1<stop and plan_codec_before(a: order.at(base+child), b: order.at(base+child+1), spans:, text:): child+=1
+		let parent=order.at(base+i)
+		let high=order.at(base+child)
+		if not plan_codec_before(a: parent, b: high, spans:, text:): break
+		order[base+i]=high
+		order[base+child]=parent
+		i=child
+	return true
+
+fn plan_codec_exchange(edit order: Arena[u32], a, b: u32) -> bool:
+	facets no_gc
+	let tmp=order.at(a)
+	order[a]=order.at(b)
+	order[b]=tmp
+	return true
+
+fn plan_codec_heap(edit order: Arena[u32], base, size: u32, spans: Arena[PlanText], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=size/2
+	while n>0:
+		n-=1
+		let _=plan_codec_sift(edit order:, base:, start: n, stop: size, spans:, text:)
+	n=size
+	while n>1:
+		n-=1
+		let _=plan_codec_exchange(edit order:, a: base, b: base+n)
+		let _=plan_codec_sift(edit order:, base:, start: 0, stop: n, spans:, text:)
+	return true
+
+// The small sort of a three-word item preserves equal-key order.
+fn plan_codec_insert(edit order: Arena[u32], base, size: u32, spans: Arena[PlanText], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 1..<size:
+		let key=order.at(base+i)
+		var j=base+i
+		while j>base and plan_codec_before(a: key, b: order.at(j-1), spans:, text:):
+			order[j]=order.at(j-1)
+			j-=1
+		order[j]=key
+	return true
+
+fn plan_codec_median(order: Arena[u32], a, b, c: u32, spans: Arena[PlanText], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let ab=plan_codec_before(a: order.at(a), b: order.at(b), spans:, text:)
+	let ac=plan_codec_before(a: order.at(a), b: order.at(c), spans:, text:)
+	if ab!=ac: return a
+	let bc=plan_codec_before(a: order.at(b), b: order.at(c), spans:, text:)
+	if bc!=ab: return c
+	return b
+
+// Sample octants 0, 4 and 7 recursively. Enumerate the ternary
+// leaves in order and reduce complete triples immediately. u32 admits
+// at most ten divisions by eight and two pending indexes per level.
+fn plan_codec_pivot(order: Arena[u32], base, size: u32, spans: Arena[PlanText], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var leaves: u32=1
+	var width=size
+	while width>=8:
+		width=width/8
+		leaves=leaves*3
+	var stack: FixedArray[u32,24]=fixed_new()
+	var top: u32=0
+	for i in 0..<leaves:
+		var step=leaves
+		var length=size
+		var at=base
+		while step>1:
+			step=step/3
+			length=length/8
+			let digit=(i/step)%3
+			if digit==1: at+=length*4
+			if digit==2: at+=length*7
+		var k=i
+		while k%3==2:
+			top-=2
+			at=plan_codec_median(order:, a: stack[top], b: stack[top+1], c: at, spans:, text:)
+			k=k/3
+		stack[top]=at
+		top+=1
+	return stack[0]
+
+// Move the pivot to the front. Rotate the first remaining ID through
+// one moving gap, filling it from the boundary before inserting the
+// next ID. The saved ID is compared last.
+fn plan_codec_partition(edit order: Arena[u32], base, size, pivot: u32, equal: bool, spans: Arena[PlanText], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let _=plan_codec_exchange(edit order:, a: base, b: pivot)
+	let key=order.at(base)
+	let saved=order.at(base+1)
+	var boundary=base+1
+	for i in 1..<size:
+		var item=saved
+		if i+1<size: item=order.at(base+i+1)
+		var take=false
+		if equal:
+			take=not plan_codec_before(a: key, b: item, spans:, text:)
+		else:
+			take=plan_codec_before(a: item, b: key, spans:, text:)
+		order[base+i]=order.at(boundary)
+		order[boundary]=item
+		if take: boundary+=1
+	let index=boundary-1
+	let _=plan_codec_exchange(edit order:, a: base, b: index)
+	return index
+
+fn plan_codec_sort(edit order: Arena[u32], spans: Arena[PlanText], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var size=order.len
+	if size<2: return true
+	var increasing=true
+	var decreasing=true
+	for i in 1..<size:
+		if plan_codec_before(a: order.at(i), b: order.at(i-1), spans:, text:):
+			increasing=false
+		else:
+			decreasing=false
+		if not increasing and not decreasing: break
+	if increasing: return true
+	if decreasing:
+		for i in 0..<size/2:
+			let _=plan_codec_exchange(edit order:, a: i, b: size-1-i)
+		return true
+	var limit: u32=0
+	var n=size
+	while n>1:
+		n=n/2
+		limit+=2
+	// At most 62 pending right partitions for a u32 length. Each
+	// carries the lower bound ID inherited from its parent pivot.
+	var stack: FixedArray[u32,256]=fixed_new()
+	var top: u32=0
+	var base: u32=0
+	var ancestor=PLAN_NONE
+	while true:
+		if size<=32 or limit==0:
+			if size<=32:
+				let _=plan_codec_insert(edit order:, base:, size:, spans:, text:)
+			else:
+				let _=plan_codec_heap(edit order:, base:, size:, spans:, text:)
+			if top==0: break
+			top-=4
+			base=stack[top]
+			size=stack[top+1]
+			ancestor=stack[top+2]
+			limit=stack[top+3]
+			continue
+		limit-=1
+		let pivot=plan_codec_pivot(order:, base:, size:, spans:, text:)
+		let key=order.at(pivot)
+		let equal=ancestor!=PLAN_NONE and not plan_codec_before(a: ancestor, b: key, spans:, text:)
+		let split=plan_codec_partition(edit order:, base:, size:, pivot:, equal:, spans:, text:)
+		let after=split+1
+		let remaining=base+size-after
+		if equal:
+			base=after
+			size=remaining
+			ancestor=PLAN_NONE
+		else:
+			stack[top]=after
+			stack[top+1]=remaining
+			stack[top+2]=key
+			stack[top+3]=limit
+			top+=4
+			size=split-base
+	return true

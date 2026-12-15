@@ -57,3 +57,32 @@ fn config_cases() {
         }
     }
 }
+
+fn permission_cases(){
+    let mut file=std::fs::File::create("permissions.tsv").unwrap();
+    for i in 0u32..16 {
+        let mut purposes=std::collections::BTreeMap::<String,String>::new();
+        let mut callbacks=BTreeSet::<String>::new();
+        if i&1!=0 {purposes.insert("NSCameraUsageDescription".into(),"Capture <&> 'x'".into());}
+        if i&2!=0 {purposes.insert("NSMicrophoneUsageDescription".into(),"音声".into());}
+        if i&4!=0 {callbacks.extend(["one".into(),"two&".into()]);}
+        let (attr,tag,s)=if i&8!=0 {
+            (r#"-exact-menu-keys="close-window=Control+Meta+&""#,1u8,"close-window=Control+Meta+&")
+        } else {
+            (r#"-exact-menu-remove="minimize""#,2u8,"minimize")
+        };
+        let plan=contract::compile(&format!("component App:\n  view:\n    column {attr}:\n      text \"Panel\"\n")).unwrap();
+        let c=MacosAppConfig::defaults_for("Panel");
+        let expected=plist::render_plan_permissions(&c,false,&plan,&purposes,&callbacks).unwrap();
+        let plain=exact_macos::plist::render_info_plist(&c).unwrap();
+        let (a,b)=plain.split_once("  <key>ExactStartURL</key>").unwrap();
+        let fragment=expected.strip_prefix(a).unwrap().strip_suffix(b).unwrap().strip_suffix("  <key>ExactStartURL</key>").unwrap();
+        let schemes=pack(&callbacks.into_iter().collect::<Vec<_>>());
+        let pairs=pack(&purposes.iter().flat_map(|(n,v)|[n.clone(),v.clone()]).collect::<Vec<_>>());
+        let usage=pack(&purposes.keys().cloned().collect::<Vec<_>>());
+        let ent=plist::capture_entitlements(&purposes);
+        let values=pack(&[s.to_string()]);
+        writeln!(file,"{}\t{}\t{}\t{}\t{}\t{}\t{}",hex(&schemes),hex(&pairs),tag,hex(&values),
+            hex(fragment.as_bytes()),hex(&usage),hex(ent.as_bytes())).unwrap();
+    }
+}
