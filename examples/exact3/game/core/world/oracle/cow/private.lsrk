@@ -1,0 +1,49 @@
+// The original engine never receives an undersized backing or a bad
+// word index. Refuse both before mutating data or counters.
+pub fn test_gc_column_loans() -> bool:
+	var a: FixedArray[u32, 20]=fixed_new()
+	let short=a.as_mut_slice()
+	var small=gc_column_new(edit memory: short, n: 1, rows: 64)
+	if small.rows!=0 or gc_column_checkpoint(edit c: small, edit memory: short): return false
+	var b: FixedArray[u32, 21]=fixed_new()
+	let memory=b.as_mut_slice()
+	let bad=gc_column_new(edit memory:, n: 1, rows: 32)
+	if bad.rows!=0: return false
+	var c=gc_column_new(edit memory:, n: 1, rows: 64)
+	if c.rows!=64 or gc_column_release(edit c:): return false
+	if gc_column_restore(edit c:, edit memory:): return false
+	if gc_column_word(c:, memory:, row: 0, captured: true)!=GS_NONE: return false
+	if gc_column_word(c:, memory:, row: 1, captured: false)!=GS_NONE: return false
+	if not gc_column_checkpoint(edit c:, edit memory:): return false
+	if gc_column_checkpoint(edit c:, edit memory:): return false
+	if gc_column_write(edit c:, edit memory:, row: 1, lane: 0, word: 1): return false
+	if gc_column_write(edit c:, edit memory:, row: 0, lane: 10, word: 2): return false
+	if c.writes!=0 or c.copies!=0 or memory[0]!=0: return false
+	if not gc_column_write(edit c:, edit memory:, row: 0, lane: 9, word: 17): return false
+	return memory[20]==17 and memory[10]==0
+
+// Release the first checkpoint, pin the opposite bank, edit it and
+// restore twice. Keep an untouched lane and two distinct subpages.
+pub fn test_gc_column_repin() -> bool:
+	var backing: FixedArray[u32, 1301]=fixed_new()
+	let memory=backing.as_mut_slice()
+	var c=gc_column_new(edit memory:, n: 65, rows: 512)
+	memory[650]=93
+	if not gc_column_checkpoint(edit c:, edit memory:): return false
+	if not gc_column_write(edit c:, edit memory:, row: 0, lane: 1, word: 7): return false
+	if not gc_column_write(edit c:, edit memory:, row: 4, lane: 2, word: 11): return false
+	if not gc_column_write(edit c:, edit memory:, row: 64, lane: 0, word: 5): return false
+	if c.writes!=3 or c.copies!=1 or c.pieces!=2: return false
+	let saved=gc_column_word(c:, memory:, row: 0, captured: true)
+	let live=gc_column_word(c:, memory:, row: 0, captured: false)
+	if saved==live or memory[live+649]!=93 or memory[saved+1]!=0: return false
+	if not gc_column_release(edit c:): return false
+	if not gc_column_checkpoint(edit c:, edit memory:): return false
+	if not gc_column_reset(edit c:, edit memory:): return false
+	if not gc_column_write(edit c:, edit memory:, row: 0, lane: 1, word: 18): return false
+	if memory[live+1]!=7 or memory[saved+1]!=18: return false
+	// Reset analytics while bank 1 is pinned. Only the two bank bits may survive.
+	if not gc_column_reset(edit c:, edit memory:): return false
+	if not gc_column_restore(edit c:, edit memory:): return false
+	if not gc_column_restore(edit c:, edit memory:): return false
+	return gc_column_word(c:, memory:, row: 0, captured: false)==live and memory[live+1]==7

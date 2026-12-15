@@ -144,3 +144,18 @@ run in 30 tests. Of 117 rejected edits, 90 failed laser test and
 27 failed the Wasm comparison. Both World production targets approved
 428/756 sites with 328 residual. The larger dense runs are recorded
 separately. The copy audit is still a Rust-only input.
+
+[observed] The trace also records a fold of every Hot word and entity
+index after each action. The first full native run matched. On Wasm
+a checked byte product emitted `undefined symbol: __multi3`, followed
+by ENOENT when the probe tried to open driver.wasm. The store's existing
+saturating byte helper avoids the unavailable intrinsic and preserves
+the projection comparison. The Wasm replay matched all 150 snapshots.
+
+[observed] The pinned-bank mutation initially reported
+`14/14 passed`. When the second bank was pinned, the copied bit
+happened to equal the captured bank number. The new private test
+resets attribution before restoring. This clears only the counters
+and copy mask. The mutation now fails. The clean three-arm test still
+passed 14/14 and all 20 edits were refused. The fixtures cover one
+checkpoint at a time. Rust still owns the map cases.

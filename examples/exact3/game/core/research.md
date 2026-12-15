@@ -280,3 +280,10 @@ file list remains conservative. The original 237,984 answers per arm,
 The World receipt from that run is committed at e853767d. Its successor
 adds the dense example and store operations. The 09:20 fetch was up
 to date at a4758abd and started a clean 36-source run at 67758244.
+
+[observed] The Hot specialization in world/column.lsrk uses two
+exclusive row banks and a per-page directory. It supplies the missing
+game/store behavior for one checkpoint and one ten-word Copy type.
+World vendored the published a4758abd column_stats.lsrk unchanged.
+The audit comparison is test scaffolding. Sim.copy_audit and general
+paged maps stay with their assigned groups.
