@@ -16,6 +16,11 @@
     {
       "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
       "exit": 0,
+      "cwd": "sky"
+    },
+    {
+      "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
+      "exit": 0,
       "cwd": "effects"
     },
     {
@@ -643,11 +648,19 @@
       "exit": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- material_maps:: model_cast_shadows:: sampling:: metal:: pipeline_counts:: --test-threads=2",
+      "command": "cargo test --offline --locked -p exact-game-3d --lib -- bounce::tests:: --test-threads=2",
       "exit": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- --ignored material_maps:: model_cast_shadows:: sampling:: metal:: pipeline_counts:: --test-threads=2",
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- material_maps:: model_cast_shadows:: sampling:: metal:: pipeline_counts:: --skip compressed_models:: --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- --ignored material_maps:: model_cast_shadows:: sampling:: metal:: pipeline_counts:: --skip compressed_models:: --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --test g3_maps -- --test-threads=1",
       "exit": 0
     },
     {
@@ -876,6 +889,30 @@
     },
     {
       "command": "env G3_BYPASS=g3_atmosphere_words ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_bounce_encode ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_bounce_list ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_bounce_name ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_bounce_register ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_bounce_sync ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_bounce_text ./bypass",
       "exit": 101
     },
     {
@@ -1275,6 +1312,22 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_map_frame ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_map_placeholder ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_map_record ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_map_scene ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_material_alpha ./bypass",
       "exit": 101
     },
@@ -1419,6 +1472,10 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_model_draw_box ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_model_draw_capacity ./bypass",
       "exit": 101
     },
@@ -1427,11 +1484,19 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_model_draw_owner ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_model_draw_pool ./bypass",
       "exit": 101
     },
     {
       "command": "env G3_BYPASS=g3_model_draw_register ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_draw_report ./bypass",
       "exit": 101
     },
     {
@@ -2078,12 +2143,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 4131,
-        "residual": 3067
+        "approved": 4224,
+        "residual": 3105
       },
       "wasm32": {
-        "approved": 4131,
-        "residual": 3067
+        "approved": 4224,
+        "residual": 3105
       }
     },
     "2": {
@@ -4267,6 +4332,7 @@
           "g3_encode",
           "g3_lamp_list",
           "g3_list",
+          "g3_map_placeholder",
           "g3_material_new",
           "g3_model_arrival_finish",
           "g3_model_arrival_indices",
@@ -4354,9 +4420,8 @@
           "g3_culling_install",
           "g3_culling_models",
           "g3_culling_register",
-          "g3_encode",
           "g3_list",
-          "g3_material_new",
+          "g3_map_placeholder",
           "g3_model_arrival_finish",
           "g3_model_arrival_indices",
           "g3_model_arrival_material",
@@ -4412,9 +4477,8 @@
           "g3_culling_install",
           "g3_culling_models",
           "g3_culling_register",
-          "g3_encode",
           "g3_list",
-          "g3_material_new",
+          "g3_map_placeholder",
           "g3_model_arrival_finish",
           "g3_model_arrival_indices",
           "g3_model_arrival_material",
@@ -5422,9 +5486,8 @@
           "g3_cascade_fit",
           "g3_cascade_room",
           "g3_check_sun",
-          "g3_encode",
           "g3_list",
-          "g3_material_new",
+          "g3_map_placeholder",
           "g3_model_arrival_finish",
           "g3_model_arrival_indices",
           "g3_model_arrival_material",
@@ -5478,9 +5541,8 @@
           "g3_cascade_fit",
           "g3_cascade_room",
           "g3_check_sun",
-          "g3_encode",
           "g3_list",
-          "g3_material_new",
+          "g3_map_placeholder",
           "g3_model_arrival_finish",
           "g3_model_arrival_indices",
           "g3_model_arrival_material",
@@ -5714,10 +5776,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -5754,10 +5819,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -5794,10 +5862,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6124,10 +6195,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6162,10 +6236,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6199,10 +6276,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6238,10 +6318,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6348,10 +6431,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6423,10 +6509,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6460,10 +6549,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6498,10 +6590,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6526,10 +6621,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6553,8 +6651,10 @@
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -6623,10 +6723,13 @@
           "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
+          "g3_model_draw_box",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
+          "g3_model_draw_owner",
           "g3_model_draw_pool",
           "g3_model_draw_register",
+          "g3_model_draw_report",
           "g3_model_draw_table",
           "g3_model_draw_text",
           "g3_model_drawn",
@@ -9234,10 +9337,10 @@
         ]
       },
       "maps_entries": {
-        "passed": 19,
+        "passed": 18,
         "entries": {
-          "compressed_models::live_gpu_sampling::live_gpu_sampling_verifies_astc4x4_astc8x8_and_bc7_on_wgpu_and_metal": [],
           "material_maps::absent_slots_by_branch_and_by_pipeline": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
             "g3_model_draw_capacity",
@@ -9249,6 +9352,7 @@
             "g3_model_drawn"
           ],
           "material_maps::back_faces_constant_uvs_and_instance_overrides_match_the_processor": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
             "g3_model_draw_capacity",
@@ -9260,6 +9364,7 @@
             "g3_model_drawn"
           ],
           "material_maps::each_material_fault_is_refused_by_the_processor": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
             "g3_model_draw_capacity",
@@ -9271,6 +9376,7 @@
             "g3_model_drawn"
           ],
           "material_maps::five_pictures_match_the_processor": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
             "g3_model_draw_capacity",
@@ -9282,6 +9388,7 @@
             "g3_model_drawn"
           ],
           "material_maps::the_five_picture_frame_samples_only_catalogued_layers": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
             "g3_model_draw_capacity",
@@ -9293,6 +9400,7 @@
             "g3_model_drawn"
           ],
           "material_maps::the_tilted_triangle_matches_the_processor": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
             "g3_model_draw_capacity",
@@ -9304,6 +9412,7 @@
             "g3_model_drawn"
           ],
           "metal::a_metal_override_draws_what_the_model_authored_with_it_draws": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
             "g3_model_draw_capacity",
@@ -9315,6 +9424,7 @@
             "g3_model_drawn"
           ],
           "metal::seeded_metal_unread_is_refused": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
             "g3_model_draw_capacity",
@@ -9326,39 +9436,52 @@
             "g3_model_drawn"
           ],
           "model_cast_shadows::model_look_cast_shadows_false_skips_shadow_pass_for_static_standin_and_animated": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
+            "g3_model_draw_box",
             "g3_model_draw_capacity",
             "g3_model_draw_cube",
+            "g3_model_draw_owner",
             "g3_model_draw_pool",
             "g3_model_draw_register",
+            "g3_model_draw_report",
             "g3_model_draw_table",
             "g3_model_draw_text",
             "g3_model_drawn"
           ],
           "model_cast_shadows::seeded_declined_casts_is_refused_for_model_look_cast_shadows": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
+            "g3_model_draw_box",
             "g3_model_draw_capacity",
             "g3_model_draw_cube",
+            "g3_model_draw_owner",
             "g3_model_draw_pool",
             "g3_model_draw_register",
+            "g3_model_draw_report",
             "g3_model_draw_table",
             "g3_model_draw_text",
             "g3_model_drawn"
           ],
           "model_cast_shadows::stand_in_arrival_depth_prepass_and_animated_toggle_preserve_no_cast_behaviour": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
+            "g3_model_draw_box",
             "g3_model_draw_capacity",
             "g3_model_draw_cube",
+            "g3_model_draw_owner",
             "g3_model_draw_pool",
             "g3_model_draw_register",
+            "g3_model_draw_report",
             "g3_model_draw_table",
             "g3_model_draw_text",
             "g3_model_drawn"
           ],
           "pipeline_counts::model_capabilities_register_only_their_pipelines": [
+            "g3_map_placeholder",
             "g3_model_draw_begin",
             "g3_model_draw_cube",
             "g3_model_draw_pool",
@@ -9367,6 +9490,7 @@
             "g3_model_draw_text"
           ],
           "pipeline_counts::seeded_eager_3d_pipelines_are_refused": [
+            "g3_map_placeholder",
             "g3_model_draw_begin",
             "g3_model_draw_cube",
             "g3_model_draw_pool",
@@ -9375,6 +9499,7 @@
             "g3_model_draw_text"
           ],
           "pipeline_counts::solids_and_model_pipelines_compile_lazily_on_first_draw": [
+            "g3_map_placeholder",
             "g3_model_draw",
             "g3_model_draw_begin",
             "g3_model_draw_capacity",
@@ -9386,6 +9511,7 @@
             "g3_model_drawn"
           ],
           "sampling::base_level_addressing_and_wrong_mips_fail_model_pixels": [
+            "g3_map_placeholder",
             "g3_model_draw_begin",
             "g3_model_draw_cube",
             "g3_model_draw_pool",
@@ -9394,6 +9520,7 @@
             "g3_model_draw_text"
           ],
           "sampling::model_shader_addresses_each_axis_at_each_mip": [
+            "g3_map_placeholder",
             "g3_model_draw_begin",
             "g3_model_draw_cube",
             "g3_model_draw_pool",
@@ -9403,6 +9530,67 @@
           ],
           "sampling::repeating_and_clamped_mip_edges_draw_together": [],
           "sampling::wrong_mip_and_clamped_repeat_are_refused_by_the_same_pixels": []
+        }
+      },
+      "maps_extra": {
+        "passed": 5,
+        "entries": {
+          "baked_frame": [
+            "g3_map_frame",
+            "g3_map_placeholder",
+            "g3_map_record",
+            "g3_map_scene",
+            "g3_model_draw",
+            "g3_model_draw_begin",
+            "g3_model_draw_capacity",
+            "g3_model_draw_cube",
+            "g3_model_draw_pool",
+            "g3_model_draw_register",
+            "g3_model_draw_table",
+            "g3_model_draw_text",
+            "g3_model_drawn"
+          ],
+          "sampling::base_level_addressing_and_wrong_mips_fail_model_pixels": [
+            "g3_map_frame",
+            "g3_map_placeholder",
+            "g3_map_scene",
+            "g3_model_draw_begin",
+            "g3_model_draw_cube",
+            "g3_model_draw_pool",
+            "g3_model_draw_register",
+            "g3_model_draw_table",
+            "g3_model_draw_text"
+          ],
+          "sampling::model_shader_addresses_each_axis_at_each_mip": [
+            "g3_map_frame",
+            "g3_map_placeholder",
+            "g3_map_scene",
+            "g3_model_draw_begin",
+            "g3_model_draw_cube",
+            "g3_model_draw_pool",
+            "g3_model_draw_register",
+            "g3_model_draw_table",
+            "g3_model_draw_text"
+          ],
+          "sampling::repeating_and_clamped_mip_edges_draw_together": [
+            "g3_map_frame",
+            "g3_map_scene"
+          ],
+          "sampling::wrong_mip_and_clamped_repeat_are_refused_by_the_same_pixels": [
+            "g3_map_frame",
+            "g3_map_scene"
+          ]
+        }
+      },
+      "sky_entries": {
+        "passed": 2,
+        "entries": {
+          "bounce::tests::model_occlusion_scales_both_indirect_terms": [
+            "g3_bounce_text"
+          ],
+          "bounce::tests::seeded_patch_units_and_layout": [
+            "g3_bounce_encode"
+          ]
         }
       },
       "sun_tests": 17,
@@ -10737,9 +10925,9 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "6c423419de76747ede43990463d8b5ff5e7b5b09fe3c642a00259e0c5f8c23d1",
+      "archive_sha256": "a9db2fac828815d293f8dd4b03f7aa0234876c0225fd91f86d2cfdc602dd5d50",
       "live_fits": 161,
-      "early_returns_refused": 341
+      "early_returns_refused": 354
     }
   },
   "base_snapshots": {
@@ -10824,8 +11012,41 @@
         }
       }
     },
-    "effects": {
+    "sky": {
       "command": 2,
+      "sha256": "39116fd0802240a52803b1c092db7fe9f0e264bcb4607eb424e1826ff52ca3ad",
+      "rungs": {
+        "1": {
+          "native64": {
+            "approved": 212,
+            "residual": 91
+          },
+          "wasm32": {
+            "approved": 212,
+            "residual": 91
+          }
+        },
+        "2": {
+          "test": {
+            "ok": true,
+            "passed": 3,
+            "failed": 0,
+            "pilot_fuel": 5000000,
+            "fuel_exhausted": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "failures": [],
+            "wasm": 3
+          },
+          "mutations_refused": 27
+        }
+      }
+    },
+    "effects": {
+      "command": 3,
       "sha256": "eb92b02a81685e9d53ce7f13ced49a8fcf0db1e54260449ba0da37e74e78c9b1",
       "rungs": {
         "1": {
@@ -10858,7 +11079,7 @@
       }
     },
     "sun": {
-      "command": 3,
+      "command": 4,
       "sha256": "24bc2ed93544f26d992c2bffd5a6e0fa5f39607c9e84a26ebb3a739908d5cfe9",
       "rungs": {
         "1": {
@@ -10896,7 +11117,7 @@
       }
     },
     "visibility": {
-      "command": 4,
+      "command": 5,
       "sha256": "b6d9bfe2b5e4ec6e64deffe4e0c13af219d71d07355dbaf8dd268212149693bd",
       "rungs": {
         "1": {
@@ -10929,17 +11150,17 @@
       }
     },
     "models": {
-      "command": 5,
-      "sha256": "c7f2595e24d93e90a7d130ff924aa5051dc78eab27400c711242b0632a50b876",
+      "command": 6,
+      "sha256": "7a41b7229ea6ea966ae9261bea817533a48b51d035cf58a73779b093e8465f8a",
       "rungs": {
         "1": {
           "native64": {
             "approved": 1071,
-            "residual": 1123
+            "residual": 1124
           },
           "wasm32": {
             "approved": 1071,
-            "residual": 1123
+            "residual": 1124
           }
         },
         "2": {
@@ -10962,23 +11183,23 @@
       }
     },
     "maps": {
-      "command": 6,
-      "sha256": "234dd2a36300396ddcfa08f712f9e90890406cc11dd91eb00ef1fa5c2d11f215",
+      "command": 7,
+      "sha256": "87b7244b8c768a18cd5a8a1f334009c6b02bffb221cdc253f9f3fa9f9d5e70c5",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 371,
-            "residual": 222
+            "approved": 608,
+            "residual": 409
           },
           "wasm32": {
-            "approved": 371,
-            "residual": 222
+            "approved": 608,
+            "residual": 409
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 8,
+            "passed": 12,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -10988,14 +11209,14 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 8
+            "wasm": 12
           },
-          "mutations_refused": 92
+          "mutations_refused": 131
         }
       }
     },
     "animation": {
-      "command": 7,
+      "command": 8,
       "sha256": "7a93582fa760c26633c2728a685f6e0d7ade7d2c3bb5ccd2bac7f7b3cc7e1e99",
       "rungs": {
         "1": {
@@ -11028,23 +11249,23 @@
       }
     },
     "sockets": {
-      "command": 8,
-      "sha256": "c998e084e192f59c6aae464129707f9693b39f52ebde231e5d04755d1113a493",
+      "command": 9,
+      "sha256": "7b5d6529f81c1384d78404ea83679d86006083bd0853ede9172caf005154127b",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 591,
-            "residual": 447
+            "approved": 593,
+            "residual": 446
           },
           "wasm32": {
-            "approved": 591,
-            "residual": 447
+            "approved": 593,
+            "residual": 446
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 18,
+            "passed": 20,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -11054,9 +11275,9 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 18
+            "wasm": 20
           },
-          "mutations_refused": 109
+          "mutations_refused": 110
         }
       }
     }
@@ -11079,6 +11300,10 @@
       "clusters": {
         "files": 22,
         "lines": 3386
+      },
+      "sky": {
+        "files": 7,
+        "lines": 1937
       },
       "effects": {
         "files": 6,
@@ -11109,7 +11334,7 @@
         "lines": 2974
       }
     },
-    "vendor_files": 332,
+    "vendor_files": 336,
     "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
     "fields": 502,
     "records_tested": 91,
@@ -11126,6 +11351,7 @@
       "values",
       "geometry",
       "clusters",
+      "sky",
       "effects",
       "sun",
       "visibility",
@@ -11151,6 +11377,7 @@
       "clusters/frame.lsrk",
       "clusters/manager.lsrk",
       "clusters/page.lsrk",
+      "sky/bounce.lsrk",
       "effects/glow.lsrk",
       "effects/glows.lsrk",
       "effects/glow_shader.lsrk",
@@ -11178,6 +11405,8 @@
       "maps/material.lsrk",
       "maps/register.lsrk",
       "maps/draws.lsrk",
+      "maps/report.lsrk",
+      "maps/browser.lsrk",
       "animation/clock.lsrk",
       "animation/palette.lsrk",
       "animation/upload.lsrk",

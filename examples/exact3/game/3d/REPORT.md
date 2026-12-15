@@ -10,8 +10,8 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 |---|---:|---:|---|
 | Awaiting evidence | 22 | 6,946 | 5 sources (2,386), 16 test files (4,525), 1 example (35) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 14 | 3,257 | 5 sources (1,683), 6 test files (1,521), 3 examples (53) |
-| 3, integrated | 106 | 27,170 | 31 sources (9,331), 71 test files (17,742), 4 examples (97). Includes the partial animation_states test file. |
+| 2 only | 7 | 2,001 | 3 sources (815), 3 test files (1,178), 1 example (8) |
+| 3, integrated | 113 | 28,426 | 33 sources (10,199), 74 test files (18,085), 6 examples (142). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Carried-light frames and socket shader
@@ -1247,3 +1247,18 @@ output checking preserved all 24 scenes and passed the Wasm replay.
 The initial native harness failed E0308 at local_shadows.rs:279:52
 in both generic implementations. The generated binding takes the
 two-word G3LocalShadowWork by value. Removed the extra borrow.
+
+At 11:48 the final verification started and finished under 91ed8193
+for the map and bounce join passed 310 replay batches and rejected
+1,104 directed changes. Each target recorded 4,224 Lean approvals and
+3,105 residual checks. All 354 early returns were refused. The release
+suite passed 232 3D tests and five sky tests, with 31 ignored. The
+additional traces contain 18 original map cases, five map clients
+and two bounce cases. The rerun of independent map edits rejected
+36, 39, 40, 38 and 40 of 40 respectively, leaving only the seven
+documented equivalent changes.
+
+At 11:49 the merge to b6a8643bd picked up 335a4d45. All 336 providers
+were unchanged. No outside group or request appeared. The current
+published aggregate still records 91ed8193. A complete rerun began
+at 11:49 under 335a4d45. The two receipts must stay distinct.
