@@ -105,6 +105,11 @@ fn images(fixtures: &Value) {
         png(&v);
     }
     png(&[sig.as_slice(), b"\xff\xff\xff\xffIHDR\0\0\0\0"].concat());
+    for i in 0..sig.len() {
+        let mut wrong = *sig;
+        wrong[i] ^= 1;
+        png(&wrong);
+    }
     let mut image = sig.to_vec();
     for name in ALLOWED_PNG_CHUNKS.iter().filter(|&&n| n != *b"IEND") {
         image.extend(chunk(name, b""))
@@ -149,8 +154,14 @@ fn markup(fixtures: &Value) {
         html(v["input"].as_str().unwrap());
     }
     for s in ["", "<", "</", "a<?xml?>b<!-- ok -->c", "a<a HreF = ' HTTP://a b '/>t", "<a href href=https://abc>hi", "<a href=mailto:>a</a>", "<a href=HTTP://>a", "<a href='\u{7f}https://\tq\n\u{1f} '>", "<b>\0&#0;&#1114111;&#x110000;&#xD800;&#xDFFF;&#xD7FF;&#57344;&#X1F951; &amp;&gt;&lt;&quot;&apos;&#99999999999999;&#X;&#;</b>", "<p>a<br><hr>b</p><p>c</p>", "<title>xxx</titler>a</TITLE />b", "<noscript></noscript", "<a href='oops", "<a href=", "<b>_</b> <p>x\n</p><div>y", "<b>Fish &amp; chips</b>","<p onclick=\"x()\">Safe<script>evil()</script></p>","<b onclick=x>b</b>","<b>old</b>", "<img src=x onerror=alert(1)>","<p onclick=\"x()\">p</p>","<a href=\"java&#x73;cript:x\">x</a>","<a href='javascript:alert(1)'>x</a>"]{html(s)}
+    for entity in ["&apos;", "&amp;", "&lt;", "&gt;", "&quot;", "&apos", "&amp", "&lt", "&gt", "&quot"] { html(entity) }
     html("<p>a</p>between<b>bold</b>tail");
-    html(&("<b>".repeat(MAX_DEPTH + 10) + "x"));
+    for depth in [MAX_DEPTH - 1, MAX_DEPTH, MAX_DEPTH + 1, MAX_DEPTH + 10] {
+        html(&("<b>".repeat(depth) + "x"));
+    }
+    for raw in ["x<P>y</P>z", "x<span>y</span>z", "x<DIV>y</DIV>z", "<a href='https:/'>x", "<a href='https://'>y", "<a href='http:/'>x", "<a href='mailto'>x", "<a href='hTtP://'>x", "&#x0;&#1;&#x10ffff;&#x110000;", "<script></SCRIPT><p>b</p>"] {
+        html(raw);
+    }
     for tag in ALLOWED_TAGS.iter().chain(DROP_BODY_TAGS) {
         html(&format!("before<{}>body</{tag}>after", tag.to_uppercase()));
     }

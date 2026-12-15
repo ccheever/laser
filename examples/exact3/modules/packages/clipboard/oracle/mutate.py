@@ -9,7 +9,7 @@ for path in sorted(Path('.').glob("*.lsrk")):
     print('Testing',path,flush=True)
     tsv=work/(path.stem+'.tsv')
     tsv.unlink(missing_ok=True)
-    r=subprocess.run(['kmutate',path.name,'--root','.', '--max','4','--seed','1','--run',command,'--out',tsv],env=env)
+    r=subprocess.run(['kmutate',path.name,'--root','.', '--max','40','--jobs',os.environ.get('CLIP_JOBS','1'),'--seed','1','--run',command,'--out',tsv],env=env)
     assert r.returncode in (0,1) and tsv.exists(),path
 rows=[]
 for path in sorted(Path('.').glob("*.lsrk")):

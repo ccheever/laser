@@ -144,3 +144,11 @@ pub fn test_clip_publication_short() -> bool:
 	if clip_publish(action: 0, request: 91, edit fields: fields.as_mut_slice()): return false
 	if not clip_publish(action: 5, request: 91, edit fields: fields.as_mut_slice()): return false
 	return fields[0]==91 and fields[1]==0 and fields[4]==3
+
+pub fn test_clip_projection_case() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 8]=fixed_new()
+	if clip_plain(s: b"a<P>b", edit dst: b.as_mut_slice())!=2: return false
+	if not b.as_slice().eq_at(0, b"ab"): return false
+	if clip_plain(s: b"a<p>b", edit dst: b.as_mut_slice())!=3: return false
+	return b.as_slice().eq_at(0, b"a\x0ab")

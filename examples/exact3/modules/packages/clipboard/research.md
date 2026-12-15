@@ -162,3 +162,20 @@ The check now passes `--test-threads=1` to each package suite, including
 stock Rust. All three test source hashes and all 33 cases are checked.
 The registry still runs with its default scheduling. No assertions or
 test files changed.
+
+## Update 3 audit
+
+Clipboard had no entry in the silent findings list. The joined declaration
+scan found no duplicates. The implementation uses no i64 slices or floating
+arithmetic. Its largest local is the 1 KiB HTML stack. Two nonliteral
+comparisons now use bounded Base byte comparisons. The corpus flips each
+signature byte, exercises uppercase block names, and probes both sides of
+the depth and scheme limits. The first enlarged mutation sample also found
+a missing exact-length apos reference. Each named entity now appears alone
+with and without the semicolon.
+
+The optimized oracle calls the pinned stock package and generated K bindings
+in the same process. The first million seeded HTML documents, their plain
+projections, another million malformed UTF-8 byte strings and a million PNG
+streams with checksums all agreed. Of those images 280,885 were accepted and
+719,115 refused. This is a seeded sample, with counts recorded by the run.

@@ -24,7 +24,7 @@ def stage(n):
     global data
     data=evidence[n]=dict(commands=[])
 def run(*args,cwd=work,fail=False):
-    command=shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(work),"$WORK")
+    command=shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(work),"$WORK").replace(str(target),"$CARGO_TARGET_DIR")
     data["commands"].append(command)
     r=subprocess.run(args,cwd=cwd,text=True,capture_output=True,env=env)
     if fail and r.returncode and '"failed"' in r.stdout and json.loads(r.stdout)["failed"]:
@@ -91,7 +91,10 @@ shutil.copyfile("oracle/host.rs",examples/"host.rs")
 raw=cargo("run","-q","--example","vectors")
 rows=[json.loads(s) for s in raw.splitlines()]
 vectors=Path("oracle/vectors.jsonl")
-if mode==["capture"]: vectors.write_text(raw)
+if mode==["capture"]:
+    vectors.write_text(raw)
+    print(len(rows),"stock rows")
+    sys.exit()
 assert vectors.read_text()==raw
 tests=list(replay(rows))
 private=Path("oracle/private.lsrk").read_text().expandtabs(2)
@@ -117,13 +120,22 @@ for mutation in Path("oracle/mutations").read_text().splitlines():
     data["refused"][old]=run(laser,"test","mutant.lsrk","--json",fail=True)
 print(len(tests),"replays,",len(data["refused"]),"mutations refused",flush=True)
 if not mode:
+    shutil.copyfile("oracle/generated.rs", examples/"generated.rs")
+    shutil.copyfile(work/"clipboard.rs",examples/"clipboard.rs")
+    cargo("rustc","--release","--example","generated","--","-Lnative="+str(work),"-lstatic=clipboard")
+    generated=json.loads(run(target/"release/examples/generated"))
+    assert min(generated[k] for k in ("html","plain","invalid_utf8","crc","png"))>=1_000_000
+    assert generated["png_accepted"]+generated["png_refused"]==generated["png"]
+    assert min(generated["png_accepted"],generated["png_refused"])>0
+    data["generated"]=generated
+    print("Generated",generated,flush=True)
     integration()
     print("Checking independent fault samples",flush=True)
     assert sampler.wait()==0, (work/"faults.log").read_text()[-2000:]
     fault_log.close()
     outcomes=Path("oracle/kmutate.tsv").read_text().splitlines()[1:]
     assert outcomes and all(r.split("\t")[5]=="refused" for r in outcomes)
-    evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py",seed=1,max_per_file=4,
+    evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py",seed=1,max_per_file=40,
         refused=len(outcomes),files=sorted(p.name for p in Path(".").glob("*.lsrk")))
     (work/"pending.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print("kmutate",len(outcomes),"refused",flush=True)

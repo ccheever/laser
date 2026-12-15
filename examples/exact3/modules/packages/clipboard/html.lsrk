@@ -99,7 +99,7 @@ pub fn clip_plain(s: Slice[u8], edit dst: Slice[u8]) -> u64:
 			line=clip_void(name)
 			let id=clip_tag_id(table: CLIP_BLOCK, name:)
 			let block=CLIP_BLOCK.tail(id>>8)
-			if id!=0 and block.eq_at(0, name):
+			if id!=0 and base_compare(a: block.take(id&255), b: name)==0:
 				separate=n>0 and dst[n-1]!=10
 		if first==part.len and not line: continue
 		if separate:
