@@ -61,9 +61,13 @@ def parity(source, tests, label, reject=False):
         return n
 
 source = library()
+names = re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',source)
+duplicates=[name for name,n in Counter(names).items() if n>1]
+if duplicates: sys.exit(f'duplicate declarations: {duplicates}')
 pin=Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None
 def compiler():
-    return ((pin.read_text().strip() if pin else env['K_PIN']),
+    if pin and pin.read_text().strip()!=env['K_PIN']: sys.exit('refresh the compiler environment')
+    return (env['K_PIN'],
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
@@ -229,7 +233,7 @@ for name,item in integrated.items():
 counts['by_case_file']=dict(sorted(Counter(case.split('::')[0] for case in cases_seen).items()))
 counts['by_operation']=dict(Counter(json.loads(line)[0] for line in raw.splitlines()))
 exact=run('git','rev-parse','HEAD',cwd=tree).strip() if (tree/'.git').exists() else env['EXACT3_PIN']
-info=dict(exact3=exact,laser=pin.read_text().strip() if pin else env['K_PIN'],
+info=dict(exact3=exact,laser=started[0],
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
           rust=run('rustc','--version').strip(),host=platform.platform(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
