@@ -22,7 +22,7 @@ fn hex() {
 fn compare_hex(s: &str) {
     assert_eq!(k::svg_parse_hex(s.as_bytes()).unwrap(), r::parse_hex(s).map_or(0, |v| (1<<32)|u64::from(v)), "{s}");
 }
-fn main() { boxes(); colours(); ids(); hex(); }
+fn main() { transforms(); boxes(); colours(); ids(); hex(); }
 
 fn ids(){
     for v in 0..=255u8 {
@@ -106,4 +106,46 @@ fn boxes(){
         }
     }
     println!("{} view boxes x 7 mappings",cases.len());
+}
+
+fn transform(s:&str){
+    use r::TransformFn::*;
+    let mut dst=[0;224];
+    let n=k::svg_parse_transforms(s.as_bytes(),&mut dst).unwrap();
+    let Some(list)=r::TransformList::parse(s) else{assert_eq!(n,u32::MAX,"{s}");return};
+    assert_eq!(n as usize,list.0.len(),"{s}");
+    for (i,t) in list.0.iter().enumerate(){
+        let (kind,vals)=match *t{
+            Matrix(m)=>(1,m.to_vec()), Translate(x,y)=>(2,vec![x,y]),Scale(x,y)=>(3,vec![x,y]),
+            Rotate(a,b,c)=>(4,vec![a,b,c]),Skew(a,b)=>(5,vec![a,b])
+        };
+        let row=&dst[7*i..][..7];
+        assert_eq!(row[0],kind,"{s}");
+        for (u,v) in row[1..].iter().zip(vals){assert_eq!(*u,bits(v),"{s}");}
+        let [x,y,z,d,e,f]=<[u32;6]>::try_from(&row[1..]).unwrap().map(f32::from_bits);
+        let got=k::svg_function_matrix(&k::SvgTransform{kind,x,y,z,d,e,f}).unwrap();
+        assert_eq!(matrix(got).unwrap(),t.matrix().map(bits),"{s}");
+    }
+    assert_eq!(matrix(k::svg_matrix(&dst,n).unwrap()).unwrap(),list.matrix().map(bits),"{s}");
+    assert_eq!(k::svg_is_finite(&dst,n).unwrap(),list.is_finite(),"{s}");
+    let mut buf=[0;16384];
+    let end=k::svg_css(&dst,n,&mut buf).unwrap() as usize;
+    assert_eq!(std::str::from_utf8(&buf[..end]).unwrap(),list.css(),"{s}");
+    assert_eq!(k::svg_css(&dst,n,&mut buf[..end-1]).unwrap(),u32::MAX);
+}
+fn transforms(){
+    let fixed=["","none",",,,","translate(4px, 2px) scale(2)","translate(10%)","translate(1px)","translateX(5) translateY(-10px)","scaleX(4) scaleY(5)","skewX(90)skewY(-90)","skew(22 46)","scale(-0,0.5)","rotate(45deg 10 -20)","rotate(2rad)","rotate(12grad)","rotate(.25turn)","rotate(3e38turn)","rotate(0 1)","rotate(90)","matrix(1,2,3,4,5,6)","scale(1e-45,3.4028235e38)","translate(-0.2 0.1)","scale(1 2 3)","unknown()","translate(2PX)","rotate(1e40)","scale(3e38) scale(5)","skew(-0)"];
+    for s in fixed{transform(s);}
+    for n in [32,33]{transform(&"scale(2)".repeat(n));}
+    let mut seed=9277;
+    for _ in 0..1024{
+        let d=f32::from_bits(next(&mut seed));
+        transform(&format!("rotate({d}deg) skew({d}) translate({d}px)"));
+        if d.is_finite(){assert_eq!(matrix(k::svg_rotate(d).unwrap()).unwrap(),r::rotate(d).map(bits),"{d}");}
+    }
+    for s in ["1px"," 2px ","-0","3e-45px","NaN","1%","1 px","2PX","3.4e39","1.2e-40"]{
+        let x=k::svg_parse_length(s.as_bytes()).unwrap();
+        assert_eq!(x.ok.then(||bits(x.value)),r::transform::parse_length(s).map(bits));
+    }
+    println!("{} transform lists and 10 lengths",fixed.len()+1026);
 }
