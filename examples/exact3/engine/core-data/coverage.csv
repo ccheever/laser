@@ -1,0 +1,18 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-data/src/book.rs,758,src,untouched,0,,Rust reference
+engine/core-data/src/host_facts.rs,675,src,untouched,0,,Rust reference
+engine/core-data/src/kept.rs,585,src,untouched,0,,Rust reference
+engine/core-data/src/lib.rs,1379,src,untouched,0,,Rust reference
+engine/core-data/src/members.rs,693,src,untouched,0,,Rust reference
+engine/core-data/src/members/sweeps.rs,135,src,untouched,0,,Rust reference
+engine/core-data/src/mutations.rs,477,src,untouched,0,,Rust reference
+engine/core-data/src/mutations/due.rs,44,src,untouched,0,,Rust reference
+engine/core-data/src/mutations/tests.rs,115,test,untouched,0,,Rust reference
+engine/core-data/src/pages.rs,501,src,untouched,0,,Rust reference
+engine/core-data/src/pages/projection.rs,308,src,untouched,0,,Rust reference
+engine/core-data/src/pages/projection/tests.rs,81,test,untouched,0,,Rust reference
+engine/core-data/src/pages/tests.rs,186,test,untouched,0,,Rust reference
+engine/core-data/src/polls.rs,261,src,untouched,0,,Rust reference
+engine/core-data/src/terminal_reload.rs,83,src,untouched,0,,Rust reference
+engine/core-data/src/terminal_surface.rs,68,src,untouched,0,,Rust reference
+engine/core-data/src/viewport.rs,177,src,untouched,0,,Rust reference
