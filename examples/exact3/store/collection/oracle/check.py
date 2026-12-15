@@ -17,6 +17,9 @@ def compiler():
     if os.environ.get('KPORT'): assert revision('compiler-pin',None)==value
     return value
 start=compiler()
+if Path(sys.argv[0]).name=="check.py":
+    import snapshots
+    base_matches=snapshots.verify()
 build_only=sys.argv[1:]==['build']
 if not build_only:
     rustc=subprocess.check_output(['rustc','--version'],text=True).strip()
@@ -816,7 +819,7 @@ from cases import declarations,inventory
 cases_run=declarations(rust_tree,[s/'integrated.log',s/'collection.log',s/'collection_probe.log',s/'native_collection.log'])
 assert compiler()==start
 evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc=rustc,
-    host=platform.platform(),coverage=inventory(rust_tree,stock,root),rungs={1:dict(commands=r1,lean=lean),
+    host=platform.platform(),base_snapshots=base_matches,coverage=inventory(rust_tree,stock,root),rungs={1:dict(commands=r1,lean=lean),
     2:dict(commands=r2,generated=comparisons,portable_buffers=portable_buffers,wasm_arenas=wasm_arenas,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=int(re.search(r'(\d+)/\d+ passed',(s/'write0.log').read_text())[1]),spans_tests=int(re.search(r'(\d+)/\d+ passed',(s/'span0.log').read_text())[1]),wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
     3:dict(commands=commands,early_returns=skips,boundary=boundary,stock_and_adapter_confirmation=True,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
