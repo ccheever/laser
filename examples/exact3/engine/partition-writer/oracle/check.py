@@ -50,6 +50,23 @@ if mode=='bench':
     sys.exit()
 rung1=dict(approved=approved,residual=total-approved,commands=commands.copy())
 commands.clear()
+seeds=[('id>1 and x[6]', 'id>2 and x[6]'),('1-x[13]','x[13]')]
+seeds.extend([('if served: s[4]=1','if served: s[4]=0'),('tag==2 and limit>','tag==2 and limit>='),('debt[0]==16','debt[0]==15'),('first and q[0]==1','first and q[0]==2')])
+seeds.extend([
+    ('seq==s[5] and id==s[6]','seq!=s[5] and id==s[6]'),
+    ('s[at]<PW_PASSES','s[at]<=PW_PASSES'),
+    ('rank[1]>=position','rank[1]>position'),
+    ('before+1==head','before+2==head'),
+    ('if rc==2: return rc','if rc==1: return rc'),
+    ('q[16]=q[16]+%1','q[16]=q[16]+%2'),
+    ('if result==1: return 7','if result==1: return 0'),
+    ('if b[0]==0: return 0','if b[0]!=0: return 0'),
+    ('meta[9]=1','meta[9]=2'),
+    ('completion==2 or completion==3','completion==2 and completion==3')
+])
+seeds.extend([('if used>=56:', 'if used>56:'),('if q[16]==4294967295:','if q[16]==4294967294:'),
+              ('completion==5: return 6','completion==5: return 5')])
+for before,_ in seeds:assert source.count(before)==1,before
 if mode=='full':
     from concurrent.futures import ThreadPoolExecutor
     import calls,extended,generated
@@ -83,22 +100,6 @@ wasm=base/'pw.wasm'
 wasm_log=run(laser,'build',test,'--lean','--release','--target=wasm32','-o',wasm)
 wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm_log).groups())
 ntests=int(run('node','oracle/wasm.js',wasm))
-seeds=[('id>1 and x[6]', 'id>2 and x[6]'),('1-x[13]','x[13]')]
-seeds.extend([('if served: s[4]=1','if served: s[4]=0'),('tag==2 and limit>','tag==2 and limit>='),('debt[0]==16','debt[0]==15'),('first and q[0]==1','first and q[0]==2')])
-seeds.extend([
-    ('seq==s[5] and id==s[6]','seq!=s[5] and id==s[6]'),
-    ('s[at]<PW_PASSES','s[at]<=PW_PASSES'),
-    ('rank[1]>=position','rank[1]>position'),
-    ('before+1==head','before+2==head'),
-    ('if rc==2: return rc','if rc==1: return rc'),
-    ('q[16]+=1','q[16]+=2'),
-    ('if result==1: return 7','if result==1: return 0'),
-    ('if b[0]==0: return 0','if b[0]!=0: return 0'),
-    ('meta[9]=1','meta[9]=2'),
-    ('completion==2 or completion==3','completion==2 and completion==3')
-])
-seeds.extend([('if used>=56:', 'if used>56:'),('if q[16]==4294967295:','if q[16]==4294967294:'),
-              ('completion==5: return 6','completion==5: return 5')])
 for before,after in seeds:
     assert source.count(before)==1
     mutant=base/'fault.lsrk'
