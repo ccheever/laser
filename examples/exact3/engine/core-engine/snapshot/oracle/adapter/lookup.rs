@@ -1,28 +1,36 @@
         let mut cache = self.pk_indices.borrow_mut();
-        let index = cache.entry((derive_id,field_idx)).or_insert_with(|| {
-            let mut names = HashMap::new();
-            let mut keys = vec![];
+        let pair = (derive_id,field_idx);
+        if cache.get(&pair).is_none() {
+            let mut names = vec![];
+            let mut fields = vec![];
             let mut rows = vec![];
             if let Value::List(items) = list_val {
                 for item in items.iter() {
                     let field = match item {
-                        Value::Record(fields) => fields.get(field_idx as usize).and_then(Value::as_str),
+                        Value::Record(values) => values.get(field_idx as usize).and_then(Value::as_str),
                         _ => None,
                     };
-                    let next = names.len() as u32+1;
-                    keys.push(field.map_or(0,|s| *names.entry(s.to_owned()).or_insert(next)));
+                    fields.push(names.len() as u32);
+                    fields.push(field.map_or(u32::MAX, |s| {
+                        names.extend_from_slice(s.as_bytes());
+                        names.len() as u32
+                    }));
                     rows.push(item.clone());
                 }
             }
-            let mut table = vec![0; 2*keys.len()+1];
+            let mut keys = vec![0; rows.len()];
+            let mut symbols = vec![0; 2*keys.len()+1];
+            assert_eq!(snapshot_abi::code::ce_snapshot_intern(&fields, &names, &mut symbols, &mut keys).unwrap(),0);
+            let mut table = vec![0; symbols.len()];
             let status = snapshot_abi::code::ce_snapshot_pk_index(
                 matches!(list_val,Value::List(_)), &keys, &mut table).unwrap();
-            match status {
+            cache.insert(pair, match status {
                 5 => None,
-                0 => Some(SnapshotKeys{names,rows,keys,table}),
+                0 => Some(SnapshotKeys{names,fields,symbols,rows,keys,table}),
                 _ => unreachable!(),
-            }
-        });
-        Some(index.as_ref()?.lookup(key).map_or(Value::NONE,|v|Value::some(v.clone())))
+            });
+        }
+        let index=cache.get(&pair)?.as_ref()?;
+        Some(index.lookup(key).map_or(Value::NONE,|v|Value::some(v.clone())))
     }
 }

@@ -153,3 +153,187 @@ pub fn ce_snapshot_steps(data: Slice[u8], offset, length: u32, edit directory: S
 	cursor[0]=count+1
 	cursor[1]=used+as_u32(result)
 	return as_i64(count+1)
+
+// Open-addressed two-word keys for Step, PkFind and lazy list caches.
+// Slots contain (left, right, one-based payload). An empty slot ends
+// the probe. Failed list indexing still has a nonzero payload.
+fn ce_snapshot_probe(left, right, size: u32) -> u32:
+	return as_u32(((as_u64(left)*65537)+as_u64(right))%as_u64(size))
+
+@export_abi
+pub fn ce_snapshot_search(entries: Slice[u32], left, right: u32) -> u32:
+	let n=entries.len/3
+	if n==0: return 0
+	var slot=ce_snapshot_probe(left:, right:, size: n)
+	for i in 0..<n:
+		let p=3*slot
+		if entries[p+2]==0: return 0
+		if entries[p]==left and entries[p+1]==right: return entries[p+2]
+		slot=(slot+1)%n
+	return 0
+
+@export_abi
+pub fn ce_snapshot_publish(edit entries: Slice[u32], left, right, handle: u32) -> u32:
+	let n=entries.len/3
+	if handle==0: return 2
+	if n==0: return 1
+	var slot=ce_snapshot_probe(left:, right:, size: n)
+	for i in 0..<n:
+		let p=3*slot
+		if entries[p+2]==0 or (entries[p]==left and entries[p+1]==right):
+			entries[p]=left
+			entries[p+1]=right
+			entries[p+2]=handle
+			return 0
+		slot=(slot+1)%n
+	return 1
+
+@export_abi
+pub fn ce_snapshot_grow(entries: Slice[u32], edit larger: Slice[u32]) -> u32:
+	facets fuel
+	if larger.len<=entries.len: return 1
+	for i in 0..<larger.len: larger[i]=0
+	let n=entries.len/3
+	for i in 0..<n:
+		let p=i*3
+		if entries[p+2]==0: continue
+		if ce_snapshot_publish(edit entries: larger, left: entries[p], right: entries[p+1], handle: entries[p+2])!=0: return 1
+	return 0
+
+// Select the adjacency slice by one-based owner. A specified parent
+// takes priority even when it is outside this plan.
+@export_abi
+pub fn ce_snapshot_children(parent, arm, nodes, arms: u32) -> u32:
+	if parent>nodes: return 4294967295
+	if parent!=0: return parent
+	if arm==0: return 0
+	if arm>arms or arm>=4294967295-nodes: return 4294967295
+	return nodes+arm
+
+// Errors retain the same spelling, including byte offsets, as resolve().
+fn ce_snapshot_message(text: Slice[u8], edit output: Slice[u8]) -> u32:
+	if text.len>output.len: return 0
+	for i in 0..<text.len: output[i]=text[i]
+	return text.len
+
+fn ce_snapshot_diagnostic(kind, detail: u32, edit output: Slice[u8]) -> u32:
+	facets fuel
+	if output.len<32: return 0
+	if kind==2: return ce_snapshot_message(text: b"invalid roster operand", edit output:)
+	if kind==4: return ce_snapshot_message(text: b"send.operand-range", edit output:)
+	if kind==3:
+		var name: u32=0
+		var pos: u32=0
+		for i in 0..<CE_SNAPSHOT_ROSTER.len:
+			if CE_SNAPSHOT_ROSTER[i]!=0: continue
+			if name==detail:
+				if i-pos>output.len-7: return 0
+				let j=ce_snapshot_message(text: b"stdlib.", edit output:)
+				return j+ce_snapshot_message(text: CE_SNAPSHOT_ROSTER.tail(pos).take(i-pos), edit output: output.tail_mut(j))
+			name+=1
+			pos=i+1
+		return 0
+	var at: u32=0
+	if kind==1: at=ce_snapshot_message(text: b"Malformed { pc: ", edit output:)
+	if kind==5: at=ce_snapshot_message(text: b"backward jump at ", edit output:)
+	if kind==6: at=ce_snapshot_message(text: b"invalid jump target ", edit output:)
+	if at==0: return 0
+	var divisor: u32=1000000000
+	while divisor>1 and divisor>detail: divisor=divisor/10
+	while divisor>0:
+		output[at]=as_u8(48+(detail/divisor)%10)
+		divisor=divisor/10
+		at+=1
+	if kind==1:
+		output[at]=32
+		output[at+1]=125
+		at+=2
+	return at
+
+// Non-negative is the count, negative the length of the diagnostic.
+// -2147483648 requests additional scratch without publishing any entry.
+@export_abi
+pub fn ce_snapshot_uncached(raw: Slice[u8], edit words: Slice[u64], edit message: Slice[u8]) -> i64:
+	let result=ce_snapshot_lower(s: raw, edit steps: words)
+	let kind=as_u32(result>>32)
+	if kind==0: return as_i64(result)
+	let n=ce_snapshot_diagnostic(kind:, detail: as_u32(result), edit output: message)
+	if n==0: return -2147483648
+	return 0-as_i64(n)
+
+// Field spans use inclusive start and exclusive end in a UTF-8 pool.
+// An end of BAD marks a missing/non-string field. Collision resolution
+// compares the original bytes, including empty and embedded NUL keys.
+fn ce_snapshot_same(bytes: Slice[u8], at: u32, key: Slice[u8]) -> bool:
+	if at>bytes.len or key.len>bytes.len-at: return false
+	for i in 0..<key.len:
+		if bytes[at+i]!=key[i]: return false
+	return true
+
+fn ce_snapshot_hash(bytes: Slice[u8], n: u32) -> u32:
+	var h: u64=0
+	for i in 0..<bytes.len:
+		h=(h*257+as_u64(bytes[i]))%as_u64(n)
+	return as_u32(h)
+
+@export_abi
+pub fn ce_snapshot_intern(fields: Slice[u32], bytes: Slice[u8], edit table: Slice[u32], edit keys: Slice[u32]) -> u32:
+	facets fuel
+	let count=fields.len/2
+	if fields.len%2!=0 or table.len<=count or keys.len<count: return 1
+	for i in 0..<table.len: table[i]=0
+	for i in 0..<count:
+		let a=fields[i*2]
+		let z=fields[i*2+1]
+		if z==CE_SNAPSHOT_BAD or a>z or z>bytes.len:
+			keys[i]=0
+			continue
+		let word=bytes.tail(a).take(z-a)
+		var slot=ce_snapshot_hash(bytes: word, n: table.len)
+		for j in 0..<table.len:
+			let id=table[slot]
+			if id==0:
+				table[slot]=i+1
+				keys[i]=i+1
+				break
+			let p=(id-1)*2
+			if fields[p+1]-fields[p]==word.len and ce_snapshot_same(bytes:, at: fields[p], key: word):
+				keys[i]=id
+				break
+			slot=(slot+1)%table.len
+	return 0
+
+@export_abi
+pub fn ce_snapshot_symbol(fields: Slice[u32], bytes: Slice[u8], table: Slice[u32], key: Slice[u8]) -> u32:
+	if table.len==0: return 0
+	var slot=ce_snapshot_hash(bytes: key, n: table.len)
+	for i in 0..<table.len:
+		let id=table[slot]
+		if id==0 or id>fields.len/2: return 0
+		let p=(id-1)*2
+		let a=fields[p]
+		let z=fields[p+1]
+		if a<=z and z<=bytes.len and z-a==key.len and ce_snapshot_same(bytes:, at: a, key:): return id
+		slot=(slot+1)%table.len
+	return 0
+
+// Plan program tags in transport order: derive, slot, region subject,
+// region key, binding, component argument. Every body can back steps.
+// Only derives are addressable by derive ID. Slots, region keys and
+// arguments cannot install primary-key shortcuts even on a code hit.
+// Result: step handle, publish derive?, optional PkFind (length at 6).
+@export_abi
+pub fn ce_snapshot_index_program(data: Slice[u8], flags: Slice[u32], tag, offset, length: u32, edit directory: Slice[u32], edit steps: Slice[u64], edit cursor: Slice[u32], edit row: Slice[u32], edit key: Slice[u64]) -> u32:
+	if row.len<7: return 1
+	if tag>5: return 2
+	let handle=ce_snapshot_steps(data:, offset:, length:, edit directory:, edit steps:, edit cursor:)
+	if handle== -1: return 1
+	if handle<0: return 2
+	row[0]=as_u32(handle)
+	row[1]=0
+	row[6]=0
+	if tag==0: row[1]=1
+	if length==0 or (tag!=0 and tag!=2 and tag!=4): return 0
+	let result=ce_snapshot_detect_pk_find(raw: data.tail(offset).take(length), flags:, edit result_row: row.tail_mut(2), edit steps: key)
+	if result==5: return 0
+	return result

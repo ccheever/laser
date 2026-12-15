@@ -249,6 +249,31 @@ fn code_vectors(plan: &Plan) {
 }
 
 fn synthetic_codes() {
+    for bytes in [
+        vec![],
+        vec![4, 40],
+        vec![4, 255],
+        vec![33, 255],
+        vec![33, 25],
+        vec![41, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+        vec![29, 0, 0, 0, 0],
+        vec![29, 255, 255, 255, 255],
+        vec![29, 5, 0, 0, 0],
+    ] {
+        let mut p = PlanBuilder::new(0, 0).plan().clone();
+        p.code = bytes.clone().into();
+        let index = index::PlanIndex::new(Arc::new(p));
+        let code = Code {
+            offset: 0,
+            len: bytes.len() as u32,
+        };
+        let (size, err) = match index.steps(code) {
+            Ok(steps) => (steps.len(), String::new()),
+            Err(e) => (0, e),
+        };
+        println!("{}", json!(["uncached", bytes, size, err]));
+    }
+
     let mut b = PlanBuilder::new(0, 0);
     let ty = b.primitive(TypeKind::Number);
     let mut data = vec![];

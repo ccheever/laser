@@ -118,7 +118,7 @@ def tests(part):
         'snapshot':{'scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
         'index':{'index':'n a data d e p'},
-        'code':{'cache':'raw requests expected','constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
+        'code':{'uncached':'raw count error','cache':'raw requests expected','constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
         'viewport':{'candidate':'plan ty kind source names kinds vp initial default_bytes expected','viewport':'kind names kinds vp expected'},
         'helpers':{'keys':'address valid text ends','resources':'data expected flags'}
     }[part]
@@ -163,7 +163,7 @@ mutations={
                 ('segments','dst, p:, v: 6)','dst, p:, v: 5)')],
     'code':[('step cache','directory[i*4]==offset','directory[i*4]!=offset'),('constant derives','meta[pos]!=0','meta[pos]==0'),
             ('find shape','raw[target+1]!=24','raw[target+1]!=25'),
-            ('first hit','return id\n','return 0\n')],
+            ('first hit','if keys[id-1]==key: return id\n','if keys[id-1]==key: return 0\n')],
     'index' :[('stable ties','+4]<=order','+4]<order'),
                     ('first each','each[parent-1]==0','each[parent-1]!=0')]}
 

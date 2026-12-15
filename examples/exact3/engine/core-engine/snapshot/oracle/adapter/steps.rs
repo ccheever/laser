@@ -20,14 +20,22 @@ fn unpack_steps(words: &[u64]) -> Rc<[Step]> {
 }
 
 pub(super) struct SnapshotKeys {
-    names: HashMap<String, u32>,
+    names: Vec<u8>,
+    fields: Vec<u32>,
+    symbols: Vec<u32>,
     rows: Vec<Value>,
     keys: Vec<u32>,
     table: Vec<u32>,
 }
 impl SnapshotKeys {
     fn lookup(&self, name: &str) -> Option<&Value> {
-        let key = self.names.get(name).copied().unwrap_or(0);
+        let key = snapshot_abi::code::ce_snapshot_symbol(
+            &self.fields,
+            &self.names,
+            &self.symbols,
+            name.as_bytes(),
+        )
+        .unwrap();
         let handle =
             snapshot_abi::code::ce_snapshot_try_pk_lookup(&self.keys, &self.table, key).unwrap();
         self.rows.get(handle.checked_sub(1)? as usize)
@@ -35,5 +43,48 @@ impl SnapshotKeys {
     #[cfg(test)]
     fn contains_key(&self, name: &str) -> bool {
         self.lookup(name).is_some()
+    }
+}
+
+// K allocates the table slots. This side keeps only typed payloads (including
+// the negative entry for a non-indexable list) and grants backing memory.
+pub(super) struct Directory<T> {
+    slots: Vec<u32>,
+    pool: Vec<T>,
+}
+
+impl<T> Directory<T> {
+    fn new() -> Self {
+        Self {
+            slots: vec![],
+            pool: vec![],
+        }
+    }
+
+    pub(super) fn get(&self, &(a, b): &(u32, u32)) -> Option<&T> {
+        let id = snapshot_abi::code::ce_snapshot_search(&self.slots, a, b).unwrap();
+        self.pool.get(id.checked_sub(1)? as usize)
+    }
+
+    fn insert(&mut self, (a, b): (u32, u32), payload: T) {
+        if self.pool.len() * 6 >= self.slots.len() {
+            let mut next = vec![0; self.slots.len() * 2 + 9];
+            assert_eq!(
+                snapshot_abi::code::ce_snapshot_grow(&self.slots, &mut next).unwrap(),
+                0
+            );
+            self.slots = next;
+        }
+        self.pool.push(payload);
+        assert_eq!(
+            snapshot_abi::code::ce_snapshot_publish(&mut self.slots, a, b, self.pool.len() as u32)
+                .unwrap(),
+            0
+        );
+    }
+
+    #[cfg(test)]
+    fn values(&self) -> impl Iterator<Item = &T> {
+        self.pool.iter()
     }
 }

@@ -20,7 +20,7 @@ def dep(part):
     if part=='code':
         wire=read('eval/wire')
         return ('\n'.join(l for l in read('eval/strings').splitlines() if l.startswith(('const CE_BAD:', 'const CE_SPACE:')))+'\n'+
-                '\n'.join(l for l in wire.splitlines() if l.startswith(('const CE_WIDTH:', 'const CE_ARITY:')))+'\n'+
+                '\n'.join(l for l in wire.splitlines() if l.startswith(('const CE_WIDTH:', 'const CE_ARITY:', 'const CE_ROSTER:')))+'\n'+
                 wire[wire.index('pub fn ce_roster'):wire.index('fn ce_named')]).replace('ce_', 'ce_snapshot_').replace('CE_', 'CE_SNAPSHOT_')
     return ''
 
