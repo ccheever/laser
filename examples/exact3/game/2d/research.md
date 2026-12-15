@@ -281,3 +281,20 @@ address truncated to u32 in the last payload word. The Rust test
 requires rejection of unequal frames. Keep the real input and compare
 all its bytes within the run. The SHA of captured.txt is specific to
 that run. The main vectors are not affected.
+
+## Follow-up portability audit
+
+[observed] After merging d45a2a5d3, the compiler environment supplies
+378c10b8 and rustc 1.100.1. The silent-findings list contains no game/2d
+entry. Scanning the joined program and the test driver found no duplicate
+declarations. The compiler now rejects unknown calls. Both eq_at sites
+check length first and use literal needles. No exported arena or signed
+64-bit slice occurs. Binary32 operations use local values. The largest
+implementation local is a 768-word glyph table. The replay uses two
+20,000-byte shader arrays and a 32,768-byte boundary fixture. Relinking
+the exact failing unoptimized driver with a 1 MiB stack ran all 143 of
+its cases. The full gate now repeats the combined corpus unoptimized
+with the larger stack in addition to optimized Wasm and native parity.
+The implementation library retains the default stack. Base snapshot 005
+supplies the UTF-8 helpers. The updated renderer storage includes owner
+and generation data, but the producer and records groups remain open.

@@ -129,3 +129,10 @@ and the adapter 1,394, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.
+
+Arithmetic NaN results compare by class. Other arithmetic results compare
+bit for bit, including signed zero. Encoded words and payload bytes always
+compare exactly, including NaN payloads. The build reads K_PIN or LASER_PIN
+and EXACT3_PIN from the environment and records rustc --version. The test
+driver requests a 1 MiB Wasm stack. Its last run combines both vector sets
+without optimization to check the large local arrays.
