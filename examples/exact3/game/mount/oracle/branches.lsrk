@@ -456,3 +456,26 @@ pub fn test_gm_poll_schedule() -> bool:
 	s[GM_RUNS]=2147483648
 	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 42)!=0: return false
 	return s[GM_FAILED_F]==9 and s[GM_SERIAL_F]==1
+
+// The clock passed in by the host has four consecutive wire fields.
+// An expiry row selected before recovery cannot become a settle mode.
+pub fn test_gm_timing_fields() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	s[66]=31
+	s[67]=32
+	s[68]=17
+	s[69]=1
+	s[GM_SERIAL_F]=5
+	s[GM_COMMAND_F]=3
+	s[GM_PICTURE_F]=1
+	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 46)!=0: return false
+	if s[161]!=31 or s[162]!=32 or s[163]!=17 or s[164]!=1: return false
+	if gm_observe(s: s.as_slice(), field: 7)!=5: return false
+	s[GM_ROW_F]=160
+	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: b.as_mut_slice(), pc: 253)!=0: return false
+	if s[GM_ROW_F]!=160 or s[GM_SETTLING_F]!=2: return false
+	let clear=gm_retire(edit s: s.as_mut_slice())
+	return gm_observe(s: s.as_slice(), field: 7)==0 and s[GM_FIRST]==5
