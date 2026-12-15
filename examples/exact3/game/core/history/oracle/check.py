@@ -62,6 +62,8 @@ def record():
         assert generated >= 1_000_000
         (work / 'generated-count').write_text(str(generated))
         print('Seeded Identity and diagnostic comparisons per entry', generated, flush=True)
+    (work / 'loaded.rs').write_text((game / 'core/tests/content.rs').read_text() +
+                                   (here / 'loaded.rs').read_text())
     (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
                                     (here / 'interruptions.rs').read_text() +
                                     (here / 'adapter/scenario.rs').read_text())
@@ -131,6 +133,9 @@ if mode == 'check':
     adapter = pool.submit(run, 'bash', here / 'adapter/test.sh', work)
 mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL', ''),
              ('if s.revision==GC_HISTORY_NONE: return GC_HISTORY_FULL', ''),
+             ('if not gc_history_pin(edit pins:, c: source): return false', 'if false: return false'),
+             ('job.phase!=2 or job.boundary.taken', 'job.phase!=2 and job.boundary.taken'),
+             ('job.outgoing=gc_history_retire(job.candidate.state)', 'job.outgoing=gc_history_retire(gc_history_empty())'),
              ('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
              ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),

@@ -10,7 +10,7 @@ echo "$out"
 python3 oracle/pilot.py build
 python3 oracle/pilot.py
 if [[ $# == 0 ]]; then
-    set -- control.lsrk delivery.lsrk types.lsrk checkpoints.lsrk sim.lsrk physics.lsrk
+    set -- control.lsrk delivery.lsrk types.lsrk checkpoints.lsrk sim.lsrk loaded.lsrk physics.lsrk
 fi
 for f in "$@"; do
     kmutate "$f" --root . --jobs 1 --max 5000 --seed 1 --out "$out/$f.tsv" \
