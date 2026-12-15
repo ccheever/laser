@@ -296,3 +296,13 @@ pub fn test_rc_fill_window() -> bool:
 	let full=rc_mirror_prepare(edit m:,edit data: data.as_mut_slice(),fill: b"abcd",start: 1,count: 2,writing: true)
 	if full.first!=0 or data[0]!=97 or data[3]!=100 or data[4]!=0 or data[11]!=0: return false
 	return true
+
+pub fn test_rc_empty_suffix() -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[u8,4]=fixed_new()
+	var data: FixedArray[u8,4]=fixed_new()
+	var runs: FixedArray[u64,2]=fixed_new()
+	var m=rc_mirror_new(root: 1,fill: b"abcd",edit held: held.as_mut_slice())
+	if rc_mirror_set(edit m:,edit data: data.as_mut_slice(),edit runs: runs.as_mut_slice(),fill: held.as_slice(),index: 0,src: b"test")!=4: return false
+	if rc_mirror_set_slice(edit m:,edit data: data.as_mut_slice(),edit runs: runs.as_mut_slice(),fill: held.as_slice(),start: 1,src: b"")!=0: return false
+	return m.elements==1 and m.dirty==1 and data[3]==116
