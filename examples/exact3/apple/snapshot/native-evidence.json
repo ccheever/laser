@@ -5,22 +5,22 @@
   "commands": [
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 1.582,
+      "seconds": 0.282,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.161,
+      "seconds": 0.048,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 60.999,
+      "seconds": 7.419,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 11.873,
+      "seconds": 8.04,
       "exit": 0
     }
   ],
@@ -28,10 +28,10 @@
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 317
+    "lean_approved": 320
   },
   "lean": {
-    "approved": 317,
+    "approved": 320,
     "residual": 461
   },
   "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission",
