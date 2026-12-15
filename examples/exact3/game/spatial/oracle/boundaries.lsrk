@@ -432,3 +432,26 @@ pub fn test_space_row_invalid_high() -> bool:
 	let one=SpacePoint3(x: 1.0, y: 0.0, z: 0.0)
 	let backwards=game_space_row(id: 1, generation: 0, mask: 1, box: SpaceBox3(lo: one, hi: z), index:)
 	return not big.live and not backwards.live
+
+pub fn test_space_utf8_lead_boundaries() -> bool:
+	facets no_gc
+	return not gd_utf8(src: b"\xc1\xbf") and not gd_utf8(src: b"\xe0\x9f\xbf") and gd_utf8(src: b"\xe0\xa0\x80") and gd_utf8(src: b"\xed\x9f\xbf") and not gd_utf8(src: b"\xed\xa0\x80") and gd_utf8(src: b"\xf4\x8f\xbf\xbf") and not gd_utf8(src: b"\xf5\x80\x80\x80")
+
+pub fn test_space_prefix_full_width() -> bool:
+	facets no_gc
+	var ends: FixedArray[u64, 2]=fixed_new()
+	ends[0]=1
+	ends[1]=0xfffffffffffffffe
+	if not game_space_starts(edit ends: ends.as_mut_slice(), narrow: false) or ends[1]!=1: return false
+	ends[0]=1
+	ends[1]=0xffffffffffffffff
+	return not game_space_starts(edit ends: ends.as_mut_slice(), narrow: false)
+
+pub fn test_space_grid_and_key_edges() -> bool:
+	facets no_gc
+	let bad=game_space_register(size: f32_from_bits(0x7f800000), coarse: 1, offsets: false)
+	let ok=game_space_register(size: f32_from_bits(0x7f7fffff), coarse: 1, offsets: false)
+	let a=SpaceGridKey(x: -1, y: 2, z: 1)
+	let b=SpaceGridKey(x: 0, y: 1, z: 1)
+	let c=SpaceGridKey(x: -1, y: 2, z: 2)
+	return bad.error==1 and ok.error==0 and game_space_earlier(a:, b:) and not game_space_earlier(a: b, b: a) and game_space_same_key(a:, b: a) and not game_space_same_key(a:, b: c)

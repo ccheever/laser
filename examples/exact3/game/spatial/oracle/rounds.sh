@@ -16,8 +16,9 @@ for rays,n,size,step in [('false',96,20,12),('true',48,28,24)]:
 assert p==len(data)
 PY
 "$LASER" test "$dir/rounds_check.lsrk" 2>&1 | tee "$dir/rounds.log"
-for mutant in shell speed budget; do
+for mutant in shell speed budget stretches; do
   case "$mutant" in
+    stretches) change='s/x>=18446744073709551616.0/x>=9223372036854775808.0/'; name=stretch_width ;;
     shell) change='s/radius: radius-1/radius: radius/'; name=rounds_false ;;
     speed) change='s@w.step=cell_size/game_space_magnitude(v: d)@w.step=cell_size@'; name=rounds_true ;;
     budget) change='s/if n>budget and/if n>=budget and/'; name=job_bounds ;;

@@ -64,7 +64,7 @@ e={'rust_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
                  'native_comparisons':read('oracle.log').splitlines()}}}
 w=json.loads(read('wasm.json'))
 e['rungs']['1']['wasm_lean']=dict(approved=w['lean_approved'],total=w['lean_total'],residual=w['lean_total']-w['lean_approved'])
-e['rungs']['1']['wasm_scope']='Geometry, root streams and order. Dynamic arena batches are native only.'
+e['rungs']['1']['wasm_scope']='Geometry, root streams and order. Also replays a Rust batch using growing arenas.'
 e['rungs']['2']['portable_three_arm_tests']=parity('portable.log')
 e['rungs']['2']['commands']+=['bash oracle/portable.sh','bash oracle/mutations.sh']
 e['rungs']['2']['mutation_control_tests']=parity('sample.log')
@@ -99,20 +99,21 @@ e['rungs']['2']['narrowing']=dict(three_arm_tests=parity('narrow.log'),mutations
 checks=e['rungs']['2']
 assert parity('persistent.log')==read('persistent.lsrk').count('pub fn test_')
 assert 'FAIL test_space_persist' in read('erase_mutant.log') and 'FAIL test_space_graph_loans' in read('credit_mutant.log')
+assert all('FAIL test_space_'+case in read('face_mutant.log') for case in ('shared_faces','retained_envelope'))
 assert parity('table.log')==read('table_check.lsrk').count('pub fn test_') and 'FAIL test_space_table' in read('table_mutant.log')
 checks['commands']+=['bash oracle/graph_store.sh','bash oracle/table.sh']
 checks['cell_table']=dict(three_arm_tests=parity('table.log'),mutations_rejected=1)
-checks['persistent_graph']=dict(three_arm_tests=parity('persistent.log'),mutations_rejected=2)
+checks['persistent_graph']=dict(three_arm_tests=parity('persistent.log'),mutations_rejected=3)
 assert parity('rounds.log')==read('rounds_check.lsrk').count('pub fn test_')
-for mutant,name in [('budget','job_bounds'),('speed','rounds_true'),('shell','rounds_false')]:
+for mutant,name in [('stretches','stretch_width'),('budget','job_bounds'),('speed','rounds_true'),('shell','rounds_false')]:
     assert 'FAIL test_space_'+name in read(mutant+'_mutant.log')
 checks['commands'].append('source oracle/rounds.sh')
-checks['search']=dict(three_arm_tests=parity('rounds.log'),mutations_rejected=3,ring_traces=96,ray_traces=48)
+checks['search']=dict(three_arm_tests=parity('rounds.log'),mutations_rejected=4,ring_traces=96,ray_traces=48)
 assert parity('front.log')==read('front_check.lsrk').count('pub fn test_')
-for mutant in ['priority','farthest','room','credit_pick']:
+for mutant in ['priority','farthest','room','equal_room','credit_pick']:
     assert 'FAIL test_space_front_' in read(mutant+'_mutant.log')
 checks['commands'].append('source oracle/front.sh')
-checks['front']=dict(three_arm_tests=parity('front.log'),offers=768,mutations_rejected=4)
+checks['front']=dict(three_arm_tests=parity('front.log'),offers=771,mutations_rejected=5)
 assert parity('meter.log')==read('meter_check.lsrk').count('pub fn test_')
 for mutant in ['meter']:
     assert 'FAIL test_space_meter' in read(mutant+'_mutant.log')
@@ -157,7 +158,7 @@ checks['total_mutations_rejected']=sum([checks['cycle_mutant_rejected'],checks['
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
 assert checks['three_arm_tests']==sum(read(f'group{n}.lsrk').count('pub fn test_') for n in (0,1))
 assert checks['script']['ticks']==sum(read(f'ticks{n}.lsrk').count('pub fn test_') for n in (0,1))
-assert checks['total_mutations_rejected']==52
+assert checks['total_mutations_rejected']==55
 assert 'test capture::graph ... ok' in read('graph-integration.log')
 assert 'test work::a_refresh_reads_what_moved_and_a_query_what_it_reaches ... ok' in read('meter-work.log')
 for name,prefix in [('exact','extremes'),('swarm','digest')]:

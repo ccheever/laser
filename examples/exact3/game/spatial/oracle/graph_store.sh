@@ -7,3 +7,7 @@ grep 'FAIL test_space_persist' "$dir/erase_mutant.log"
 sed 's/if need>as_u64(edges.len):/if need>=as_u64(edges.len):/' "$dir/persistent.lsrk" >"$dir/credit_mutant.lsrk"
 if "$LASER" test "$dir/credit_mutant.lsrk" >"$dir/credit_mutant.log" 2>&1; then exit 1; fi
 grep 'FAIL test_space_graph_loans' "$dir/credit_mutant.log"
+sed 's/lo.y<=other_lo.y/lo.y<other_lo.y/' "$dir/persistent.lsrk" >"$dir/face_mutant.lsrk"
+if "$LASER" test "$dir/face_mutant.lsrk" >"$dir/face_mutant.log" 2>&1; then exit 1; fi
+grep 'FAIL test_space_shared_faces' "$dir/face_mutant.log"
+grep 'FAIL test_space_retained_envelope' "$dir/face_mutant.log"

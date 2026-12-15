@@ -74,7 +74,8 @@ impl View<'_>{
             }
         }
         assert!(k::game_space_job_order(homes.as_flattened_mut()).unwrap());
-        for group in homes.chunk_by(|a,b|a[..3]==b[..3]){
+        let home=|v:&[u32;4]|grid([v[0] as i32,v[1] as i32,v[2] as i32]);
+        for group in homes.chunk_by(|a,b|k::game_space_same_key(home(a),home(b)).unwrap()){
             let (a,b)=self.occupied.expect("a grid that holds boxes");
             let bounds=k::SpaceCellSpan{lo:grid(a),hi:grid(b),ok:1};
             let c=fronts[group[0][3] as usize].f.c;
