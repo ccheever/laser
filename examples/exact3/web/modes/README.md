@@ -99,6 +99,6 @@ their source selections in oracle/stage.py. The standalone build imports
 the base modules beside the unchanged shared types file.
 
 The adapter contains 951 Rust lines. Other scaffolding in oracle
-contains 2,741 lines of Python, Rust, JavaScript and K tests. Counts
+contains 2,790 lines of Python, Rust, JavaScript and K tests. Counts
 exclude vectors, logs, generated bindings, check.sh and vendored code.
 There are 1,279 lines of production K in this group.
