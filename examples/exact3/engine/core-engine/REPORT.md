@@ -1573,3 +1573,29 @@ A restricted Wasm instance forces a failed clone and checks that no
 write is charged or published. The final sweep rejected all 40.
 The 144-input check passed with 11,343 approved and 6,903 residual
 sites on each target. All 41 tests passed on three arms and Wasm.
+
+### Catalogue and file operations
+
+The build adapter uses CeSourceJob and CeBuildBuffers to issue each
+host operation, check its completion and choose the exact output length.
+The host supplies environment and filesystem results and backing storage.
+The shared K byte arena can hold a visitor within one call. The u32
+reference stack and cross-call buffers still require loans. The row
+holds 55 lines and remains partial.
+
+A mutant deleting the allocation also deleted the original loop's only
+progress. That run was terminated, with exit 143. The replacement uses
+a counted range and a Wasm allocation-refusal probe. The next sweep
+rejected 37 changes. An exact-size output loan catches the stricter
+destination bound. The final sweep rejected 38 with two equivalent
+empty ranges. No timed-out run is counted as a rejection.
+The final 145-input production graph passed on both targets with
+11,344 approved and 6,905 residual sites. All 44 tests passed on every
+arm and Wasm. Each of three substitutions in the build adapter changed
+the observable result. The ordinary adapter wrote the expected 7,683
+bytes. The dedicated sides check passed 69 tests on the same targets,
+all eight catalogue flag combinations, four host failures and 1,000,000
+generated catalogues (585,410 accepted and 414,590 rejected). Its
+standalone graph had 655 approved and 383 residual sites per target.
+See shared/build-evidence.json and shared/evidence.json. The latter is
+from ./check.sh seams and covers all fifteen published modules.

@@ -77,5 +77,5 @@ Retained.inputs	map	engine/core-engine/src/stacking.rs	240	published
 Written	storage	engine/core-engine/src/stacking.rs	240	published
 Reader.table_work.count	callback	engine/core-engine/src/stacking.rs	240	published
 exact_scene::Tables	object	engine/core-engine/src/stacking.rs	240	open
-sides_visit output and scratch loans	storage	engine/core-engine/build.rs	55	open
-std::fs catalogue and generated source I/O	callback	engine/core-engine/build.rs	55	open
+sides_visit output and scratch loans	storage	engine/core-engine/build.rs	55	published
+std::fs catalogue and generated source I/O	callback	engine/core-engine/build.rs	55	adopted

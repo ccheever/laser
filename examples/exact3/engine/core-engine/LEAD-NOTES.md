@@ -728,6 +728,16 @@ for the selected action.
 
 ## paint
 
+For engine/core-engine/build.rs import shared/build_store.lsrk.
+Keep CeSourceJob next to CeBuildBuffers. Use ce_source_offer and
+ce_source_complete around each actual host operation. Use
+ce_buffers_accept for each render reply and resize exactly one loan
+before retrying. ce_buffer_reserve and ce_buffer_publish supply the
+in-call byte storage path. The effect adapter in oracle/adapter/build.rs
+still lends the backing buffers across calls. The 55 lines remain
+partial at the slice and offset stack bounds.
+
+
 For src/border.rs use shared/paint_store.lsrk and the original
 CeVectorNodeRow. Populate a dedicated parent map keyed by ce_paint_slot.
 At request 2 of ce_vector_next call ce_vector_site. Declaration zero

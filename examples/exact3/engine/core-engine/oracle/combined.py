@@ -88,6 +88,9 @@ def assemble(groups, order):
                 elif file == "drive_clock.lsrk" and relative == "shared/dispatch.lsrk":
                     if "engine" not in selected:
                         append("engine/clock.lsrk (cursor)", clock_link.drive().splitlines())
+                elif file == "build_cursor.lsrk" and relative == "shared/build_store.lsrk":
+                    if "paint" not in selected:
+                        append("paint/sides.lsrk (cursor)", paint_link.cursor().splitlines())
                 elif file == "paint_reads.lsrk" and relative == "shared/paint_store.lsrk":
                     if "paint" not in selected:
                         append("paint (vector and counters)", paint_link.source().splitlines())

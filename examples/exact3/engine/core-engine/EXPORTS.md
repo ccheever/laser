@@ -1,6 +1,10 @@
 # Stable engine interfaces
 
-Stage the listed files as siblings with one unmodified copy of
+From this crate run `python3 -B oracle/stage_shared.py DEST` to stage the
+production modules in a new scratch directory. The command includes
+the group-owned readers and constructors used by the sibling tests.
+It refuses to overwrite an existing directory. Each staged graph
+contains one unmodified copy of
 [types.lsrk](types.lsrk). Import each named type from its defining file.
 [shared/join.list](shared/join.list) gives production order for consumers
 that still assemble one source. Tests and oracle code stay outside it.
@@ -237,3 +241,16 @@ and paint/stacking.lsrk directly.
 | ce_paint_clone, ce_paint_compare | Clone the active prefix into fresh storage sharing the counter. Count both sibling comparison passes. |
 | ce_paint_pack | Lend the live keys and values to ce_stack_project. Refuse an undersized loan before writing. |
 | ce_vector_site, ce_vector_resolve | Read a parent declaration by slot and generation. Resolve a vector into CeVectorNodeRow using ce_vector. Status 1 indicates an unsupported colour, 2 malformed input and 3 allocation failure. |
+
+## shared/build_store.lsrk
+
+CeBuildBuffers owns the catalogue loan sizes, used length and status.
+CeSourceJob retains one outstanding host effect. Stage build_cursor.lsrk
+with the public version of oracle/paint_link.py cursor(). The combined
+build uses paint/sides.lsrk directly.
+
+| Calls | Contract |
+| --- | --- |
+| ce_buffers_new, ce_buffers_accept | Decode ce_build_render. Grow image bytes, offset words or output bytes on phases 1, 2 or 3. Refuse on 4. Publish exactly used bytes on 5. |
+| ce_buffer_reserve, ce_buffer_publish | Reserve initialized K arena bytes. Copy only a completed visitor, leaving a short destination untouched. |
+| ce_source_new, ce_source_offer, ce_source_complete | Record the action and payload length from ce_build_request. Complete only that action before offering another. Stop on 0 or 5. |

@@ -11,3 +11,9 @@ def source():
 
 def sibling():
     return source().replace('@export_abi\nfn ', '@export_abi\npub fn ')
+
+
+def cursor():
+    code = Path('paint/sides.lsrk').read_text()
+    start = code.index('fn ce_build_next(')
+    return code[start:code.index('\n\n', start)] + '\n'
