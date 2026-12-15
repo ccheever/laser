@@ -50,3 +50,11 @@ The same four failures reproduced with stock Rust. Additional dependent
 attempts stopped at an engine fixture missing Links.clipboard and the
 Apple source limits on Swift lines and static state. See lane BLOCKERS.md.
 No successful integrated dependent suite yet.
+
+[observed] Also tried exact-session-verify with a prebuilt CLI. Its
+unmodified tests gave 114 passed, six failed, 16 ignored. Two reports
+expected a different number of held claims. The remaining failures
+involved a missing value, a static inventory, retired syntax and a
+missing Notes guard. See lane BLOCKERS.md for locations. This attempt
+did not establish whether the observation port affected the failures.
+The reproducible gate remains contract-difftest.

@@ -56,7 +56,8 @@ def bench():
     log=run(d/'bench')
     print(log)
     Path('oracle/bench.csv').write_text(log)
-if 'bench' in sys.argv and (d/'port.c').exists():
+if 'bench' in sys.argv:
+    run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
     bench()
     sys.exit()
 compile_rs('main')
