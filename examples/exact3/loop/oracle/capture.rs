@@ -119,6 +119,7 @@ fn variations() {
         vec![
             fixture(Some("blue"), &[]),
             fixture(Some("blue2"), &["blue"]),
+            fixture(Some("lime"), &["blue", "blue2", "lime"]),
         ],
     ] {
         publisher_dependencies(rows.iter().map(Option::as_ref));

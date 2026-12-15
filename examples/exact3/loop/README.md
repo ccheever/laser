@@ -59,10 +59,70 @@ Use the base 006 dependencies in vendor/base, including toml, with that
 graph. The scheduler requires no piece-table call. The other groups and
 their host effects are still Rust at this checkpoint.
 
+## Scheduler implementation
+
+The lead port is [schedule/admission.lsrk](schedule/admission.lsrk).
+It imports the frozen LoJob projection. Only the test and benchmark
+harnesses need a Rust checkout. A standalone build needs that source and
+types.lsrk staged together. The public K calls take borrowed arrays and
+UTF-8 names projected from typed inputs. All ranges, job IDs and required
+output sizes are private caller invariants.
+
+| Rust in hourly/schedule.rs | K counterpart and result |
+|---|---|
+| Job, Pools, both Default implementations, default_simulators, default_browsers, one_simulator | LoJob, LoPools and lo_schedule_defaults write the nine initial words |
+| EARLY_TARGET, EARLY_TARGETS | lo_schedule_early_name and word 6 of lo_schedule_defaults supply the two Rust constants |
+| Pools::limit, Job::slots, Job::reserved_simulator_slots | lo_schedule_limit, lo_schedule_slots, lo_schedule_reserved distinguish an absent limit or reservation from zero |
+| publisher_dependencies | lo_schedule_dependencies writes ordered edges into private scratch. The caller publishes on success |
+| next, next_counted | lo_schedule_next selects the job and reports credit and status. lo_schedule_probes quotes the visit count for an unlimited scan |
+
+The caller owns immutable job data, eligible indices and running workers.
+K keeps all tentative ranking and resource state on the stack. A denied
+probe erases the candidate and counts the attempt. Status 0 ends a scan,
+1 cancels it, 2 reports debug slot addition overflow. A result of
+0xffffffff means no winner. The adapter runs the two actual counters and
+replays a refused prefix through K. No partially evaluated choice is
+published. The dispatcher alone can start work or release a reservation.
+The production host contains no scheduler call into Rust from K.
+
 ## Reproduction
 
 Set LASER, LASER_LEAN_CHECK, K_PIN or LASER_PIN, RUST_TREE, EXACT3_PIN,
-CARGO_TARGET_DIR and LASER_CACHE_DIR. Use the reference toolchain from
-rust-toolchain.toml and a populated offline Cargo cache. The lead commands
-are `bash check.sh` and `bash check.sh bench`. Evidence and scaffold counts
-follow the first differential slice.
+CARGO_TARGET_DIR and LASER_CACHE_DIR. Use Rust from rust-toolchain.toml,
+an offline Cargo cache, Bash, Node 24, Python 3.10+ and a native linker.
+The lane environment defaults to its own rust directory. For a separate
+audit, RUST_TREE takes priority over EXACT3_BASE and missing output and cache
+directories default to temporary storage. The benchmark and checks share
+scratch directories. Run them sequentially.
+
+```bash
+bash check.sh
+bash check.sh bench
+bash check.sh fault
+kmutate schedule/admission.lsrk --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
+```
+
+The check writes [evidence.json](evidence.json). Stock runs the thirteen
+assigned cases in the original workspace. A scratch copy adds call capture
+around the private Rust functions and checks all frozen answers against
+their original bodies. Every fresh and frozen input runs in three K modes
+after deduplication. The Node runner uses the production Wasm ABI on every
+call, repetitions included. An optimized Rust comparison generates a
+million cases. The adapter workspace replaces schedule.rs bodies, keeps the
+two Rust data carriers and uses both original test files unchanged. It
+also runs two internal replay tests and a separate bypass check. The
+adapter build gets the two constants from compiled K. All nonconstant
+decisions run at call time. Only test builds observe completed calls.
+
+The isolated mutation command needs the local K sources and committed
+vectors. [Research](research.md) covers the evidence limits, failed trials
+and [raw paired times](oracle/bench.csv). Keep shipping Rust.
+
+## Scaffolding
+
+Physical lines exclude generated build products and reference tests.
+The oracle outside adapter/ uses 753 Rust lines (capture, frozen, bench),
+494 Python lines, 119 JavaScript lines and a 54-line K test template.
+The adapter directory contains 270 lines of Rust marshalling, constants
+and forwarding, 34 lines of test code and a 37-line Python installer.
+The 21-line Bash launcher is separate. None counts as ported Rust.

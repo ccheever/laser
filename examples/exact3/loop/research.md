@@ -105,3 +105,68 @@ error: test failed, to rerun pass `-p exact-loop --lib`
   active rows covered every eligible resource. Three additional distinct
   names give a feasible case with a nonempty answer. The timed check
   still requires a winner and exact agreement.
+
+## Mutation follow-up
+
+With the extra probes and explicit range check, the second run reported
+`308 seeded, 303 refused, 0 timed out, 5 SURVIVED`. One deletion replaced
+the final publisher byte comparison with true. The corpus distinguished
+different-length names and repeated identical names but missed two
+different names of the same length. The new Rust case gives publishers
+blue, blue2 and lime, with a reader requesting all three in that order.
+There is a separate explicit mutation for the equality check.
+
+The [survivor register](mutation-survivors.tsv) distinguishes changes to
+private capacity and redundant strictness from changes to the chosen
+row, resource decisions, output bytes or refusal. The short-loan checks
+call the Wasm ABI directly. The public precondition must fail before any
+write on a too-small fixed result. The variable-length edge list instead
+has a recoverable capacity status, verified on a one-short loan.
+
+The [final sweep](oracle/kmutate.tsv) exited 1 with the following output.
+The four listed changes are equivalent for the reasons in the register.
+None of the original name comparison faults remains.
+
+```
+kmutate: schedule/admission.lsrk: 308 seeded, 304 refused, 0 timed out, 4 SURVIVED
+  SURVIVED schedule/admission.lsrk:115  `1` -> `2`   var limit: FixedArray[u64, 1]=fixed_new()
+  SURVIVED schedule/admission.lsrk:144  `>` -> `>=`   if left.publishes!=right.publishes: return left.publishes>right.publishes
+  SURVIVED schedule/admission.lsrk:145  `>` -> `>=`   if left.seconds_bits!=right.seconds_bits: return lo_schedule_rank(left.seconds_bits)>lo_schedule_rank(right.se
+  SURVIVED schedule/admission.lsrk:146  `<` -> `<=`   return a<b
+```
+
+## Baseline for a mixed-resource admission scan
+
+[Raw samples](oracle/bench.csv) come from `bash check.sh bench`. One
+optimized executable runs [the driver](oracle/bench.rs) with the pinned
+schedule.rs unchanged and calls the Lean-checked native release through
+the generated ABI. The input is 32 jobs, 4 active, 28 pending, 10 resource
+names and 28 visits. This tests selection and charge with no rejected
+probes. Winner and progress must agree before timing and each arm must
+produce the same checksum. There is one warm-up and 11 measured pairs of
+4,000 scans. Each pair brackets prepared and repacked K with two Rust
+runs and alternates their order.
+
+| Path | Median ns per scan | Median paired time / Rust | Range of paired ratios | Heap requests per scan | Bytes requested per scan |
+|---|---:|---:|---:|---:|---:|
+| Rust | 1,116 | 1.00 | 1.00–1.00 | 0 | 0 |
+| Rust repeat | 1,115 | 1.00 | 0.60–2.08 | unrecorded | unrecorded |
+| K with prepared input | 2,832 | 2.57 | 2.44–3.18 | 0 | 0 |
+| Rust projection and K | 4,449 | 3.99 | 3.94–6.17 | 20 | 7,050 |
+
+Ratios use each sample's own Rust denominator. Ranges show observed
+variation on a shared machine. All 11 K measurements took longer than
+their Rust controls. The prepared K time includes the ABI and a scan of
+nine-word job projections with name spans. The last row also copies
+the strings, packs rows and narrows indices. It excludes adapter logging,
+external callbacks, worker threads and the rest of the hourly run.
+The counting allocator records Rust heap requests and K certifies no
+allocation in the scan. Stack, peak RSS and retained capacity were not
+measured. There is no parity claim. Retain the Rust implementation.
+
+The record import worked on both targets. Storing Slice[u8] directly in
+a record gave LSR1001 and the callback probe gave LSR0101 and LSR0102.
+The operation only needs a count and a possible first denial. A credit
+parameter and temporary projections suffice. Reusing the prepared packet
+in dispatch is worth testing before any language change. The measurement
+does not isolate a compiler cost or support a language change on its own.

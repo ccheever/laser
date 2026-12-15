@@ -1,4 +1,5 @@
 """One reproducible lead check. All generated K, workspaces and ABI files are disposable."""
+import csv
 import json
 import os
 from pathlib import Path
@@ -77,6 +78,58 @@ def dependencies():
         assert path.read_bytes() == (Path('../piece-table') / path.name).read_bytes(), path
     assert digest(Path('types.lsrk')) in Path('PLAN.md').read_text()
     return version
+
+
+def inventory():
+    tree = Path(os.environ['RUST_TREE']).resolve()
+    seen, groups, lead = set(), set(), set()
+    with Path('GROUPS.tsv').open() as stream:
+        for group in csv.DictReader(stream, delimiter='\t'):
+            assert group['group'] not in groups
+            assert set(group['needs'].split(',')) <= groups | {'-'}
+            groups.add(group['group'])
+            for name in group['paths'].split(','):
+                assert name not in seen, name
+                seen.add(name)
+                if group['group'] == 'schedule':
+                    lead.add(name)
+    assert seen == {p.relative_to(tree).as_posix() for p in (tree / 'loop').rglob('*.rs')}
+    with Path('coverage.csv').open() as stream:
+        for row in csv.DictReader(stream):
+            name = row['rust_path']
+            lead.remove(name)
+            assert int(row['rust_lines']) == len((tree / name).read_bytes().splitlines())
+    assert not lead
+    cmd = ['cargo', 'metadata', '--offline', '--locked', '--no-deps', '--format-version', '1']
+    output = run(cmd, cwd=tree, env=cargo_env('stock'))
+    metadata, = [json.loads(line) for line in output.splitlines() if line.startswith('{')]
+    dependents = [p['name'] for p in metadata['packages']
+                  if any(d['name'] == 'exact-loop' for d in p['dependencies'])]
+    return dict(command=' '.join(cmd), groups=len(groups), files=len(seen),
+                lines=sum(len((tree / name).read_bytes().splitlines()) for name in seen),
+                dependents=dependents)
+
+
+def audit_record():
+    # The full mutation tool is an independent sweep. Validate its saved
+    # source locations and reasons separately from the fresh seeded tests.
+    with Path('oracle/kmutate.tsv').open() as stream:
+        rows = list(csv.DictReader(stream, delimiter='\t'))
+    with Path('mutation-survivors.tsv').open() as stream:
+        reasons = list(csv.DictReader(stream, delimiter='\t'))
+    source = impl.read_text().splitlines()
+    for row in rows:
+        assert row['file'] == str(impl)
+        assert source[int(row['line'])-1].strip().startswith(row['source'])
+        assert row['result'] in ('refused', 'SURVIVED')
+    def key(r):
+        return r['file'], r['line'], r['was'], r['became']
+    actual = [key(r) for r in rows if r['result'] == 'SURVIVED']
+    assert rows and actual == [key(r) for r in reasons if r['reason'].strip()]
+    return dict(command="kmutate schedule/admission.lsrk --root . --run 'bash check.sh fault' "
+                        "--max 500 --jobs 2 --timeout 40",
+                source='oracle/kmutate.tsv', seeded=len(rows), refused=len(rows)-len(actual),
+                explained=len(actual), timed_out=0)
 
 
 def versions():
@@ -234,6 +287,8 @@ def main():
             driver(directory, 'bench')
             return
         try:
+            evidence['inventory'] = inventory()
+            evidence['prior_sweep'] = audit_record()
             evidence['base'] = dependencies()
             evidence['rung1'] = build_k(directory)
             print(evidence['rung1'], flush=True)

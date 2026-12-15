@@ -93,7 +93,7 @@ the command projection. An upstream group never drives its caller.
 
 | Group | Step operations or pure interface in order | K owner and publication |
 |---|---|---|
-| schedule | probes, next, dependencies, defaults, slots, limit, reserved | A scan borrows LoJob rows. It charges the visit budget, publishes one index or none and drops scratch. Caller owns the active set. |
+| schedule | probes, next, dependencies, defaults, slots, limit, reserved, early_name | A scan borrows LoJob rows. It charges the visit budget, publishes one index or none and drops scratch. Caller owns the active set. |
 | process | capture, run, reap, lease, environment | Process job retains group identities, deadlines, logs and lease generation until wait and close. Only its own groups can be signaled. |
 | inventory | inventory, snapshot, lock projection, lock check, implementation key, cache IO | Invocation owns LoWork, listings, counts, links and tree bytes. Freeze before lending inputs. Retire on snapshot release. |
 | policy | owners parse, lookup, coverage, authorization, pieces transition, replay bounds | Policy owns main's prefix table and shared rows. Publish after validation. Release after authorization. Use vendor/piece_table. |
@@ -122,11 +122,12 @@ order. Later publishers of the same name win.
 
 Pass the same jobs, names, text, pending and active lists throughout a scan.
 lo_schedule_probes computes the requested visits before callbacks.
-lo_schedule_next receives available u64 credit and a debug excess flag,
-returns a u32 index or 0xffffffff, and writes visits, remaining credit and
-cancellation to three words. The denied probe counts. No candidate survives
-cancellation. Eligibility and prerequisite completion remain with dispatch
-and replay. These entries are synchronous and need no host step.
+lo_schedule_next receives available u64 credit, a debug excess flag and a
+checked-addition flag. It returns a u32 index or 0xffffffff and writes
+visits, remaining credit and status to three words. Status 0 ends a scan,
+1 cancels and 2 signals checked slot overflow. The denied probe counts.
+No candidate survives cancellation. Eligibility and prerequisite completion
+remain with dispatch and replay. These entries are synchronous and need no host step.
 
 ## Evidence boundary
 

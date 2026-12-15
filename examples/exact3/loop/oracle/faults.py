@@ -25,6 +25,7 @@ edits = {
     'cancellation': ('progress[2]=1', 'progress[2]=0'),
     'winner': ('return best', 'return LO_SCHEDULE_NONE'),
     'last_publisher': ('let index=count-1-i', 'let index=i'),
+    'publisher_name': ('text.eq_at(as_u32(start), needle)', 'true'),
     'missing_publisher': ('0x100000000|as_u64(n)', '0x200000000|as_u64(n)'),
     'short_output': ('0x200000000|as_u64(n)', '0x100000000|as_u64(n)'),
     'edge_order': ('dst[n]=index', 'dst[n]=i'),
