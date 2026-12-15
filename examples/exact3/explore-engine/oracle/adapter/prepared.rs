@@ -1,0 +1,274 @@
+use crate::ffi::*;
+use exact_model::fixtures::Fixture;
+use exact_model::*;
+use exact_plan::Plan;
+use std::{fmt, sync::Arc};
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct CannotTake {
+    pub transition: String,
+    pub lacks: String,
+}
+
+impl fmt::Display for CannotTake {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut dst = vec![0; self.transition.len() + self.lacks.len() + 14];
+        let n =
+            ee_cannot_take(self.transition.as_bytes(), self.lacks.as_bytes(), &mut dst).unwrap();
+        f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
+    }
+}
+impl std::error::Error for CannotTake {}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HostPolicy {
+    Discard,
+    Keep,
+}
+
+impl HostPolicy {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        match ee_policy(text.as_bytes()).unwrap() {
+            0 => Ok(Self::Discard),
+            1 => Ok(Self::Keep),
+            v => Err(policy(v)),
+        }
+    }
+    pub fn as_str(self) -> &'static str {
+        match policy(self as u32).as_str() {
+            "discard" => "discard",
+            "keep" => "keep",
+            _ => unreachable!(),
+        }
+    }
+}
+fn policy(v: u32) -> String {
+    let mut dst = [0; 32];
+    let n = ee_policy_text(v, &mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+}
+
+#[derive(Clone)]
+pub struct Prepared {
+    pub(crate) app: Fixture,
+    plan: Arc<Plan>,
+    config: u32,
+}
+impl Prepared {
+    pub fn with_host(mut self, host: HostPolicy) -> Self {
+        self.config = ee_config(self.app as u32, host as u32).unwrap();
+        self
+    }
+    pub fn host(&self) -> HostPolicy {
+        [HostPolicy::Discard, HostPolicy::Keep][(self.config >> 4) as usize]
+    }
+    pub fn subject_id(&self) -> u16 {
+        (self.config & 15) as u16
+    }
+    pub fn plan(&self) -> &Plan {
+        &self.plan
+    }
+    pub fn source(app: Fixture) -> &'static str {
+        let mut buf = [0; 4096];
+        let n = ee_source(app as u32, &mut buf).unwrap();
+        SOURCES
+            .into_iter()
+            .find(|s| s.as_bytes() == &buf[..n as usize])
+            .unwrap()
+    }
+    pub fn compile(app: Fixture) -> Result<Self, String> {
+        let plan = compile_plan(app, None).map_err(|e| format!("{app:?}: {e}"))?;
+        Ok(Self {
+            app,
+            plan: Arc::new(plan),
+            config: ee_config(app as u32, 0).unwrap(),
+        })
+    }
+}
+
+pub fn catalogue_replays() -> Result<Vec<(String, HostPolicy, Schedule, Schedule)>, String> {
+    let mut result = vec![];
+    for row in 0.. {
+        let read = |field| {
+            let mut dst = [0; 1024];
+            let n = ee_catalogue(row, field, &mut dst).unwrap();
+            String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+        };
+        let name = read(0);
+        if name.is_empty() {
+            break;
+        }
+        result.push((
+            name,
+            HostPolicy::parse(&read(1))?,
+            Schedule::from_text(&read(2))?,
+            Schedule::from_text(&read(3))?,
+        ));
+    }
+    Ok(result)
+}
+pub fn schedules(prepared: &Prepared, bound: usize) -> Vec<Schedule> {
+    let mut dst = vec![0; 65536];
+    let mut m = vec![0; 1024];
+    let mut obs = vec![0; 256];
+    let mut abc = vec![0; 512];
+    let end = loop {
+        let n = ee_schedules(
+            prepared.app as u32,
+            bound.try_into().unwrap(),
+            &mut dst,
+            &mut m,
+            &mut obs,
+            &mut abc,
+        )
+        .unwrap();
+        if n != 0 {
+            break n as usize;
+        }
+        for v in [&mut dst, &mut m, &mut obs, &mut abc] {
+            v.resize(v.len() * 2, 0)
+        }
+    };
+    let mut result = vec![];
+    let mut p = 1 + dst[0] as usize * 6;
+    while p < end {
+        let next = p + 1 + dst[p] as usize * 6;
+        result.push(Schedule {
+            scenario: prepared.subject_id(),
+            seed: 0,
+            commands: dst[p + 1..next]
+                .chunks_exact(6)
+                .map(|v| unpack(v, &[]))
+                .collect(),
+        });
+        p = next;
+    }
+    result
+}
+fn unpack(row: &[u64], images: &[DurableState]) -> Command {
+    let (a, b, c, d, e) = (row[1], row[2], row[3], row[4], row[5]);
+    fn answer(tag: u64, n: u64) -> Answer {
+        if tag == 0 {
+            Answer::Value(n as i64)
+        } else {
+            Answer::Failed(n as u16)
+        }
+    }
+    match row[0] {
+        0 => Command::Call {
+            owner: a,
+            call: if b == 0 {
+                Call::Posted
+            } else {
+                Call::Sync(SyncCall::ALL[b as usize - 1])
+            },
+            action: c as _,
+        },
+        1 => Command::Drain,
+        2 => Command::Deliver {
+            ticket: a,
+            completion: Completion {
+                sequence: b,
+                answer: answer(c, d),
+            },
+        },
+        3 => Command::ForeignDelivery {
+            session: a,
+            ticket: b,
+            completion: Completion {
+                sequence: c,
+                answer: answer(d, e),
+            },
+        },
+        4 => Command::Delay,
+        5 => Command::Drop(a),
+        6 => Command::Retire(a),
+        7 => Command::Life {
+            owner: a,
+            life: [
+                Life::Active,
+                Life::HiddenKept,
+                Life::HiddenPaused,
+                Life::Inactive,
+                Life::Retired,
+            ][b as usize],
+        },
+        8 => Command::Create {
+            parent: a,
+            kind: [
+                OwnerKind::Session,
+                OwnerKind::Visit,
+                OwnerKind::Component,
+                OwnerKind::Argument,
+            ][b as usize],
+            key: c,
+        },
+        9 => Command::Suspend,
+        10 => Command::Resume,
+        11 => Command::Reload,
+        12 => Command::RefuseNext,
+        13 => Command::End,
+        14 => Command::Restore,
+        15 => Command::RestoreFrom(Box::new(images[a as usize].clone())),
+        _ => panic!("command {row:?}"),
+    }
+}
+
+// Return a static borrow of the selected immutable K bytes.
+const SOURCES: [&str; 10] = [
+    include_str!("../apps/counter.contract"),
+    include_str!("../apps/durable-ordered.contract"),
+    include_str!("../apps/durable.contract"),
+    include_str!("../apps/mutation-refetch.contract"),
+    include_str!("../apps/overlap.contract"),
+    include_str!("../apps/refused-commit.contract"),
+    include_str!("../apps/retired-reply.contract"),
+    include_str!("../apps/subscription.contract"),
+    include_str!("../apps/timer.contract"),
+    include_str!("../apps/unrecoverable.contract"),
+];
+
+pub(crate) fn compile_plan(
+    app: Fixture,
+    parsed: Option<&contract_syntax::File>,
+) -> Result<Plan, String> {
+    let file = std::cell::OnceCell::new();
+    let mut checked = None;
+    let mut analysis = None;
+    let mut plan = None;
+    let mut error = None;
+    let mut done = parsed.is_some() as u32;
+    loop {
+        let request = ee_prepare(app as _, done, error.is_some()).unwrap();
+        match request {
+            0 => return Ok(plan.unwrap()),
+            1 => match contract_syntax::parse(Prepared::source(app)) {
+                Ok(v) => {
+                    assert!(file.set(v).is_ok())
+                }
+                Err(e) => error = Some(format!("{e:?}")),
+            },
+            2 => match contract_types::check(
+                parsed.or(file.get()).unwrap(),
+                contract_lower::tags::style,
+            ) {
+                Ok(v) => checked = Some(v),
+                Err(e) => error = Some(format!("{e:?}")),
+            },
+            3 => match contract_analyze::check(checked.as_ref().unwrap()) {
+                Ok(v) => analysis = Some(v),
+                Err(e) => error = Some(format!("{e:?}")),
+            },
+            4 => match contract_lower::lower(
+                checked.as_ref().unwrap(),
+                analysis.as_ref().unwrap(),
+                None,
+            ) {
+                Ok(v) => plan = Some(v),
+                Err(e) => error = Some(format!("{e:?}")),
+            },
+            _ => return Err(error.unwrap()),
+        }
+        done = request;
+    }
+}

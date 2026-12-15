@@ -43,3 +43,38 @@ side including allocated errors. Ten alternating pairs put Rust between
 KiB peak RSS for both together. The control repeats Rust. FFI and the
 extra error copy are included. This is a loss on a small workload and
 does not estimate integrated performance.
+
+## Runtime boundary and private state
+
+K receives the six-word command and offsets from the explore packer.
+The adapter keeps opaque Rust model, snapshot, plan, engine and capability
+objects. The control names, queue order, settlement directory, slot
+updates, timer identity, reply encoding and revision changes run in K.
+A typed Rust view remains necessary for direct mutation by the unit
+tests. The compiler cannot call the generic Engine callback. The first
+integrated run passed 95, failed the same six census cases and ignored the
+same reader test as stock. That run still had Rust queue and barrier
+storage. A second build moved these into K. When changing the link
+directory Cargo reused the previous build script output. The resulting
+undefined laser_ee_queue and related symbols disappeared after invalidating
+the script cache and tracking K_DIR in build.rs.
+
+The reference projection uses a relocatable region in check.lsrk. Reserve
+two work rows before a step. Reuse the waiting node as a binding when
+the model releases its ticket. A discard clears the binding list head.
+Keep retains old session tags. The public WrongSession verdict survived
+a swapped cleanup predicate. The retention test now inspects private
+binding and FIFO heads directly. This does not show reclamation of the
+engine's own resources. The oracle grows monotonically until comparison
+return. The caller loans 96 words plus ten per scheduled command.
+
+The private harness opens a child of check.rs around the original Rust
+implementation to observe expectation channels. It also evaluates the
+original control builder and action formatter. The separate public
+oracle links exact-explore-engine unchanged. The projection vectors
+include verdict, releases, pending occupancy through later choices, call
+order, writes, deadline and content. The gate vectors compare the
+diagnostic on the real explorer alphabet and selected additional inputs.
+They cover all regression and stream files as comparison prefixes, not
+every variation generated inside every engine test. The adapter suites
+supply the much larger population of actual backend calls.

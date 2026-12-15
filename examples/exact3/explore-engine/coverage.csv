@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-explore-engine/src/check.rs,708,src,untouched,0,,Rust reference
-explore-engine/src/fixture.rs,148,src,partial,1,fixture.lsrk,Control generation and text width. Rust backend still constructs engine.
-explore-engine/src/host.rs,287,src,untouched,0,,Rust reference
-explore-engine/src/lib.rs,585,src,untouched,0,,Rust reference
+explore-engine/src/check.rs,708,src,partial,1,check.lsrk,K owns fixture oracle and comparison decisions. Rust forwards model and formats and stores reports.
+explore-engine/src/fixture.rs,148,src,partial,1,fixture.lsrk,"K builds controls, validates root shape and measures width. Rust provider constructs plan and backend."
+explore-engine/src/host.rs,287,src,partial,1,host.lsrk subject.lsrk,"K owns timer identity, responses, slot extraction and changes. Rust forwards engine calls and owns snapshot, controls and typed effects."
+explore-engine/src/lib.rs,585,src,partial,1,subject.lsrk,"Admission, drive requests, cancellation, queue, slots and projection. Rust retains typed witnesses, capability objects and call dispatch."
 explore-engine/src/prepared.rs,174,src,partial,2,prepared.lsrk data.lsrk bfs.lsrk,Policy and fixture bytes plus stream catalogue and breadth-first histories. Contract compiler remains external.
 explore-engine/src/tests.rs,1421,test,untouched,0,,Rust reference
 explore-engine/src/tests/suspended_controls.rs,1020,test,untouched,0,,Rust reference

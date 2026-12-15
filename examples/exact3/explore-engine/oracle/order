@@ -19,3 +19,8 @@ vendor/model/trace.lsrk
 vendor/explore/alphabet.lsrk
 bfs.lsrk
 fixture.lsrk
+subject.lsrk
+vendor/base/fields.lsrk
+vendor/base/number.lsrk
+host.lsrk
+check.lsrk

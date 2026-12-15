@@ -1,0 +1,305 @@
+// Offsets follow the explore observation ABI. Owner rows include a
+// presence bit because session owner zero is a valid parent.
+fn ee_owner(obs: Slice[u64], id: u64) -> u32:
+	let start=as_u32(obs[6])
+	let n=as_u32(obs[start])
+	for i in 0..<n:
+		let p=start+1+6*i
+		if obs[p]==id: return p
+	return 0
+
+@export_abi
+pub fn ee_live(obs: Slice[u64], id: u64, hide: bool, hidden: u64) -> bool:
+	facets no_gc, fuel
+	var who=id
+	let bound=as_u32(obs[as_u32(obs[6])])
+	for i in 0..<bound:
+		if hide and hidden==who: return false
+		let p=ee_owner(obs:, id: who)
+		if p==0 or obs[p+5]>1: return false
+		if obs[p+1]==0: return true
+		who=obs[p+2]
+	return false
+
+fn ee_hides(obs: Slice[u64], id, hidden: u64) -> bool:
+	facets no_gc, fuel
+	return ee_live(obs:, id:, hide: false, hidden:) and not ee_live(obs:, id:, hide: true, hidden:)
+
+fn ee_retires(obs: Slice[u64], hidden: u64) -> bool:
+	facets no_gc, fuel
+	let caps=as_u32(obs[7])
+	let issued=as_u32(obs[caps])
+	for i in 0..<issued:
+		let p=caps+1+17*i
+		if obs[p+14]==0 and ee_hides(obs:, id: obs[p+3], hidden:): return true
+	let held=as_u32(obs[11])
+	let n=as_u32(obs[held])
+	for i in 0..<n:
+		if ee_hides(obs:, id: obs[held+2+9*i], hidden:): return true
+	return false
+
+fn ee_stream(obs: Slice[u64], ticket: u64) -> bool:
+	let caps=as_u32(obs[7])
+	let issued=as_u32(obs[caps])
+	for i in 0..<issued:
+		let p=caps+1+17*i
+		if obs[p]==ticket and obs[p+4]==1: return true
+	return false
+
+// A single fixture control covers every sender. Check partial visibility
+// before checking the posting queue. Refusal order is observable.
+fn ee_visibility(obs, after, senders: Slice[u64], hide: bool, id: u64, app, queued: u32) -> u32:
+	facets no_gc, fuel
+	var first=false
+	var hiding=false
+	for i in 0..<senders.len:
+		let who=senders[i]
+		let live=ee_live(obs:, id: who, hide: false, hidden: 0)
+		let change=live!=ee_live(obs: after, id: who, hide: false, hidden: 0)
+		if i==0: first=change
+		if change!=first:
+			if first: return 13
+			return 14
+		if hide and ee_hides(obs:, id: who, hidden: id): hiding=true
+	if hiding and queued!=0: return 15
+	if hiding and app!=0 and app!=5 and ee_retires(obs:, hidden: id): return 16
+	return 0
+
+@export_abi
+pub fn ee_gate(obs, after, cmd, senders: Slice[u64], app, queued: u32, refusal, lifecycle: bool) -> u32:
+	facets no_gc, fuel
+	let op=cmd[0]
+	if obs[2]!=0 and op!=15: return 0
+	if (op==9 or op==10) and not lifecycle: return 1
+	if op==7 and cmd[2]==2: return 2
+	if op==6 or op==7:
+		if obs[3]!=0: return 3
+		return ee_visibility(obs:, after:, senders:, hide: op==6 or cmd[2]>=3, id: cmd[1], app:, queued:)
+	if op==5 and obs[3]!=0: return 4
+	if op==11: return 5
+	if op==15: return 6
+	if op==0 and cmd[2]!=0 and cmd[2]!=5: return 7
+	if op==2 and ee_stream(obs:, ticket: cmd[1]): return 8
+	if op==12 and queued!=0: return 9
+	if op==2 and refusal: return 10
+	if op==2 and queued!=0 and app==5: return 11
+	if op==5 and queued!=0: return 17
+	return 0
+
+@export_abi
+pub fn ee_reason(tag: u32, edit dst: Slice[u8]) -> u32:
+	if tag==1: return ee_copy(edit dst:, text: b"Engine has no selected lifecycle receiver")
+	if tag==2: return ee_copy(edit dst:, text: b"Engine has no entry to pause one owner")
+	if tag==3: return ee_copy(edit dst:, text: b"a fixture control is a press, which a suspended session queues until resume")
+	if tag==4: return ee_copy(edit dst:, text: b"no host cancellation door")
+	if tag==5: return ee_copy(edit dst:, text: b"Engine has no code reload preserving state and advancing generation")
+	if tag==6: return ee_copy(edit dst:, text: b"Engine has no durable checkpoint import")
+	if tag==7: return ee_copy(edit dst:, text: b"the fixture has no action attached to this synchronous question")
+	if tag==8: return ee_copy(edit dst:, text: b"the completion door has no numbered stream receiver")
+	if tag==9: return ee_copy(edit dst:, text: b"a fixture refusal must be chosen before its press is posted")
+	if tag==10: return ee_copy(edit dst:, text: b"a queued press already carries the fixture refusal")
+	if tag==11: return ee_copy(edit dst:, text: b"fixture timer payload configuration cannot overtake queued presses")
+	if tag==13: return ee_copy(edit dst:, text: b"the fixture's visibility control covers a sibling sender the model's step leaves as it was")
+	if tag==14: return ee_copy(edit dst:, text: b"the fixture has no control for a sibling sender's visibility alone")
+	if tag==15: return ee_copy(edit dst:, text: b"fixture visibility cannot overtake queued presses")
+	if tag==16: return ee_copy(edit dst:, text: b"hiding the sender cannot retire or inactivate its root-owned work")
+	if tag==17: return ee_copy(edit dst:, text: b"authored cancellation cannot overtake earlier queued presses")
+	return 0
+
+// Drive requests. No request is issued until the caller has a witness.
+// 1 destroy, 2 reopen, 3 remember argument, 4 witness, 5 press, 6
+// activity, 7 run, 8 deliver, 9 foreign, 10 suspended, 11 drop,
+// 12 show, 13 retire. Values starting at 32 are witness-only reasons.
+@export_abi
+pub fn ee_drive(before, after, cmd, senders: Slice[u64], app, verdict: u32, host: bool) -> u32:
+	facets no_gc, fuel
+	let op=cmd[0]
+	if op==13 and before[2]==0: return 1
+	if op==14 and before[2]!=0: return 2
+	if op==8 and cmd[2]==3:
+		if verdict==0 and (senders.len==0 or (app==1 and senders.len==1)): return 3
+		return 4
+	if not host:
+		if verdict==17: return 32
+		return 33
+	if op==0:
+		for i in 0..<senders.len:
+			if senders[i]==cmd[1] and ee_live(obs: before, id: cmd[1], hide: false, hidden: 0):
+				if i==1: return 14
+				return 5
+		return 34
+	if op==9: return 6
+	if op==10: return 15
+	if op==1: return 7
+	if op==2: return 8
+	if op==3 and cmd[2]==1 and cmd[1]!=before[0]: return 9
+	if op==5:
+		if verdict==7: return 10
+		return 11
+	if op==6 or op==7:
+		if senders.len==0: return 35
+		let live=ee_live(obs: after, id: senders[0], hide: false, hidden: 0)
+		if live==ee_live(obs: before, id: senders[0], hide: false, hidden: 0): return 36
+		if live: return 12
+		return 13
+	return 37
+
+@export_abi
+pub fn ee_press(queued: u32, refuse, sync: bool, mode: u64) -> u32:
+	var bits: u32=0
+	if queued==0 and refuse: bits=1
+	if sync and mode!=0: bits+=2
+	return bits
+
+@export_abi
+pub fn ee_dequeue(verdict: u32) -> bool:
+	return verdict!=2 and verdict!=7
+
+@export_abi
+pub fn ee_settle(current: bool, verdict: u32) -> bool:
+	return current and (model_delivered(verdict) or verdict==12 or verdict==14)
+
+@export_abi
+pub fn ee_drop(current, clock, held, settled: bool, target: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not current: return 38
+	if clock:
+		if held: return 4
+		return 39
+	if settled: return 40
+	if base_compare(a: target, b: b"primary")==0: return 1
+	if base_compare(a: target, b: b"secondary")==0: return 2
+	if base_compare(a: target, b: b"again")==0: return 3
+	return 41
+
+@export_abi
+pub fn ee_cancelled(verdict: u32, clock, cancelled, held: bool) -> bool:
+	if verdict!=0: return false
+	if clock: return not held
+	return cancelled
+
+@export_abi
+pub fn ee_revision(previous, turns: u64, old, fresh: Slice[u64]) -> u64:
+	if turns!=0: return previous+turns
+	if old.len!=fresh.len: return previous+1
+	for i in 0..<old.len:
+		if old[i]!=fresh[i]: return previous+1
+	return previous
+
+// Match releases to the FIFO without advancing on a missing work item.
+// Publish pairs as indices into opaque host storage. Duplicate missing
+// tickets are recorded once in sorted order for the diagnostic.
+@export_abi
+pub fn ee_project(releases: Slice[u64], waiting: u32, held: u32, edit missing: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if missing.len<releases.len: return 18446744073709551615
+	var used: u32=0
+	var n: u32=0
+	for i in 0..<releases.len:
+		if used<waiting:
+			used+=1
+			continue
+		let ticket=releases[i]
+		var pos: u32=0
+		while pos<n and missing[pos]<ticket:
+			pos+=1
+		if pos<n and missing[pos]==ticket: continue
+		var j=n
+		while j>pos:
+			missing[j]=missing[j-1]
+			j-=1
+		missing[pos]=ticket
+		n+=1
+	var status=as_u64(used)<<32
+	if waiting-used>held: status=status|9223372036854775808
+	return status|as_u64(n)
+
+@export_abi
+pub fn ee_state_key(inputs: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(inputs)!=as_u64(inputs.len): return 4294967295
+	if inputs.len==0: return 0
+	let n=inputs.len-1
+	if n>dst.len: return n
+	for i in 0..<n:
+		var c=inputs[i]
+		if c==0: c=10
+		dst[i]=c
+	return n
+
+// The owner lends room for the largest possible publication. The first
+// two words hold length and number of refusal-bearing queued presses.
+@export_abi
+pub fn ee_queue(edit q: Slice[u64], op: u32, owner, action, refusal: u64) -> bool:
+	facets no_gc, fuel
+	if q.len<2: return false
+	let n=as_u32(q[0])
+	if n>(q.len-2)/3: return false
+	if op==0:
+		q[0]=0
+		q[1]=0
+		return true
+	if op==1:
+		if n==(q.len-2)/3 or action>65535 or refusal>1: return false
+		let p=2+3*n
+		q[p]=owner
+		q[p+1]=action
+		q[p+2]=refusal
+		q[1]+=refusal
+		q[0]+=1
+		return true
+	if op!=2: return false
+	if n==0: return true
+	q[1]-=q[4]
+	let limit=2+3*(n-1)
+	for i in 2..<limit:
+		q[i]=q[i+3]
+	q[0]-=1
+	return true
+
+// Sorted key/value storage for a turn and the settlement directory.
+// Last write wins. A refusal leaves the published prefix unchanged.
+@export_abi
+pub fn ee_locate(rows: Slice[u64], count: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=count
+	while low<high:
+		let middle=low+(high-low)/2
+		if rows[2*middle]<key:
+			low=middle+1
+		else:
+			high=middle
+	return low
+
+@export_abi
+pub fn ee_store(edit rows: Slice[u64], count: u32, key, value: u64) -> u32:
+	facets no_gc, fuel
+	if count>rows.len/2: return 4294967295
+	let p=ee_locate(rows:, count:, key:)
+	if p<count and rows[2*p]==key:
+		rows[2*p+1]=value
+		return count
+	if count==rows.len/2: return 4294967295
+	var n=count
+	while n>p:
+		rows[2*n]=rows[2*n-2]
+		rows[2*n+1]=rows[2*n-1]
+		n-=1
+	rows[2*p]=key
+	rows[2*p+1]=value
+	return count+1
+
+@export_abi
+pub fn ee_turn(old, writes: Slice[u64], verdict: u32, edit fresh: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if (old.len&1)!=0 or (writes.len&1)!=0 or old.len>fresh.len: return 4294967295
+	if verdict==0 and writes.len>fresh.len-old.len: return 4294967295
+	for i in 0..<old.len:
+		fresh[i]=old[i]
+	var n=old.len/2
+	if verdict==0:
+		let count=writes.len/2
+		for j in 0..<count:
+			n=ee_store(edit rows: fresh, count: n, key: writes[j*2], value: writes[j*2+1])
+	return n*2
