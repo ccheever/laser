@@ -56,6 +56,7 @@ fn record_chains(trace: &str, p: &Plan, s: &Session, failure: bool) {
         answer.extend(chain.iter().map(|&id| id as u64));
         if failure {
             assert!(!s.failure_read_target(&[node.id], Some(0), None).unwrap());
+            visible_path(trace, p, s, node.id, &chain, false, false);
             record(trace, 52, "", &[], &[1, 1, 0, 0, 0], 0, &[1]);
         }
         record(trace, 64, address, &defs, &[0], 0, &answer);
@@ -105,6 +106,7 @@ fn visible_reads() {
             if kind != 3 {
                 record(trace, 52, "", &[], &[(kind == 1) as u64, 1, 1, (kind == 2) as u64, 0], 0, &[kind]);
             }
+            visible_path(trace, &p, &s, slot, &[], sees, false);
             if name.ends_with("Error") {
                 record_enter(trace, &p, 0, 65_536, true);
             }
@@ -151,6 +153,7 @@ component Child(tag: string, detail: string):
         assert_eq!(chain.len(), 2);
         let sees = s.failure_read_target(&[slot], Some(0), None).unwrap();
         assert_eq!(sees, name == "first");
+        visible_path(trace, &p, &s, slot, &chain, sees, false);
         record(trace, 52, "", &[], &[1, 1, 0, 0, 0], 0, &[1]);
         record(trace, 64, address, &defs, &[0], 0, &[2, chain[0] as u64, chain[1] as u64]);
         let mut ranges = Vec::new();

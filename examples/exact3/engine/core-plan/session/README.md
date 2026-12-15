@@ -494,3 +494,15 @@ that order of precedence. Otherwise the high half gives the nested
 depth and the low half gives the remaining steps. Restore only
 the depth on return. A derive charges its step before lowering.
 A component argument charges its step on successful lowering.
+
+Op 68 advances the visible-read cursor. The first six words are
+the kind of row supplied, its id, the active caller count, remaining
+binding count, parent plus one and arm plus one. Start with kind 0
+and the node's binding range. For a binding (1), give its kind and
+id, then the constants Prop and TestId in the last four words. For
+an ancestor node (2) or a component use (4), lend its parent and
+arm. For an arm (3), lend the region links and the component flag
+in word 6. The answer gives the next kind and id, new caller count,
+remaining bindings, links and an evaluate flag. Evaluate the current
+row before following the next request. Kind 0 in the reply ends
+the walk. A component selects an index into the enclosing use chain.

@@ -363,3 +363,18 @@ EDITS.update({
     "enter_new_nested": ("as_u64(depth+1)<<32", "as_u64(depth)<<32"),
     "enter_new_charge": ("|as_u64(remaining-1)", "|as_u64(remaining)"),
 })
+
+EDITS.update({
+    "walk_new_order": ("if arm!=0:\n\t\tmsg[0]=3", "if arm!=0 and parent==0:\n\t\tmsg[0]=3"),
+    "walk_new_prop": ("msg[6]==msg[8] and msg[7]==msg[9]", "msg[6]==msg[8] or msg[7]==msg[9]"),
+    "walk_new_label": ("msg[7]==msg[9]", "msg[7]!=msg[9]"),
+    "walk_new_empty": ("if count>kind:", "if count>=kind:"),
+    "walk_new_next": ("msg[1]=id+kind", "msg[1]=id"),
+    "walk_new_count": ("msg[3]=count-kind", "msg[3]=count"),
+    "walk_new_parent": ("msg[1]=parent-1", "msg[1]=parent"),
+    "walk_new_arm": ("msg[1]=arm-1", "msg[1]=arm"),
+    "walk_new_slot": ("msg[1]=depth-1", "msg[1]=depth"),
+    "walk_new_pop": ("msg[2]=depth-1", "msg[2]=depth"),
+    "walk_new_empty_use": ("if depth==0: return 0", "if depth==0: return 8"),
+    "walk_new_subject": ("msg[6]=1\n\telse:\n\t\tmsg[6]=0", "msg[6]=0\n\telse:\n\t\tmsg[6]=0"),
+})

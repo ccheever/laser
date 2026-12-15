@@ -1,5 +1,8 @@
 fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==68:
+		if not s.mounted or msg.len!=10: return 8
+		return cp_session_failure_visit(edit msg:)
 	if op==67:
 		if not s.mounted or msg.len!=10 or msg[0]>64 or msg[1]>0xffffffff or msg[2]>1: return 8
 		msg[0]=cp_session_enter(depth: as_u32(msg[0]), remaining: as_u32(msg[1]), present: msg[2]!=0)

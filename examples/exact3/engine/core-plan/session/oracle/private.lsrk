@@ -836,3 +836,36 @@ pub fn test_cp_argument_shadow() -> bool:
 	ranges[6]=0xffffffff
 	if cp_session_argument(ranges: ranges.as_slice(), derive: 11)!=0x2ffffffff: return false
 	return cp_session_argument(ranges: ranges.as_slice(), derive: 12)==0
+
+pub fn test_cp_read_cursor() -> bool:
+	facets no_gc
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=1
+	msg[1]=0xffffffff
+	msg[3]=2
+	if cp_session_failure_visit(edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	msg[3]=0
+	if cp_session_failure_visit(edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	msg[3]=1
+	msg[4]=15
+	msg[5]=12
+	msg[6]=1
+	msg[7]=19
+	msg[8]=2
+	msg[9]=19
+	if cp_session_failure_visit(edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=3 or msg[1]!=11 or msg[6]!=1: return false
+	msg[6]=1
+	if cp_session_failure_visit(edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=0 or msg[6]!=0: return false
+	msg[0]=3
+	msg[2]=6
+	msg[6]=1
+	if cp_session_failure_visit(edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=4 or msg[1]!=5 or msg[2]!=5: return false
+	msg[5]=0
+	msg[4]=0x100000000
+	if cp_session_failure_visit(edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==2 and msg[1]==0xffffffff and msg[6]==0

@@ -1065,3 +1065,12 @@ a native K project or a script entry”. I routed the published reader
 through the same import handling as the group fragments. This
 checks that the graph defines both names. Verification of the
 corrected source approved 5,100 of 10,091 sites.
+
+The base 006 index overlay passed 457 plan tests and failed only
+the same census. The stock and adapted candidates compared equal
+by cmp with SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost suites passed 25 and ignored six. The adapted phase test
+held 154,936 bytes for one row and 81,683,020 bytes for 10,000,
+8,153 bytes per additional row. The one-row budget is 155,000.
+This measurement predates the new failure observer and traversal.

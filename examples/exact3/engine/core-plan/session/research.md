@@ -740,3 +740,22 @@ All 2,857 operations matched SHA-256
 All six targeted mutations changed results. Native and wasm32
 each passed 202/202. The reference receiver tests entry alone.
 The overlay still uses Rust to lower and evaluate arbitrary code.
+
+## Visible binding and ancestor paths
+
+The adapter lends the current plan row to op 68 and evaluates
+only on request. The reference harness records the node's bindings
+and ancestor links and stops at the hit reported by the pinned
+query. A separate conditional puts the read on a region subject,
+so walking only the bindings misses it. Across all four fixtures
+the adapter matched 101 cursor steps, including the TestId skips,
+parent ascents and caller-context pops. The two sides produced
+2,989 identical operations with SHA-256
+f5871857d6bf2bed349680c6061293d6d4f0f2144f9a6cfc3852dfd3f3252196.
+All 12 targeted mutations failed. Native and wasm32 passed 204/204.
+
+The first verify reported LSR0102 for cp_session_visit, a name
+already used by the router. The new helper is cp_session_failure_visit.
+The first adapter build refused an ambiguous replacement because
+canvas evaluation also used the same occurrence lookup. The edit
+now includes the surrounding slot loop and matches exactly once.

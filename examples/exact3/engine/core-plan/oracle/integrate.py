@@ -160,11 +160,17 @@ def adapted_session(work, dest, env, records):
     if not entries or re.findall(r"^K enter ([0-9,]+) (\d+)$", log, re.M) != entries:
         raise RuntimeError("derive and component guard decisions differ from stock")
     item["observer_entries"] = len(entries)
+    visits = [(row[4], row[6]) for row in resources if row[1] == "68"]
+    measured = [(args.replace(" ", ""), result.replace(" ", "")) for args, result in
+                re.findall(r"^K visit \[([0-9, ]+)\] \[([0-9, ]+)\]$", log, re.M)]
+    if not visits or measured != visits:
+        raise RuntimeError(f"failure path differs from stock {len(measured)} of {len(visits)}")
+    item["failure_steps"] = len(visits)
     chains = []
     for line in expected.splitlines():
         row = line.split("\t")
         if row[1] == "64":
-            chains.extend([row[6].split(",")[1:]] * (2 if row[0] in ("resource_components", "resource_arguments") else 1))
+            chains.extend([row[6].split(",")[1:]] * (2 if row[0] in ("resource_components", "resource_arguments", "resource_condition") else 1))
     observed = [re.findall(r"\d+", row) for row in re.findall(r"^K component (.*)$", log, re.M)]
     if not chains or observed != chains:
         raise RuntimeError(f"component chains differ from Rust {observed}, expected {chains}")
@@ -200,6 +206,9 @@ def adapted_session(work, dest, env, records):
     for name in dict.fromkeys(r[0] for r in scene):
         wanted.extend([("0", r[4].split(",")[1]) for r in scene
                        if r[0] == name and r[4].split(",")[2] == "0"] * 2)
+    for row in resources:
+        if row[1] == "54":
+            wanted.extend([("0", row[6])] * 2)
     if not wanted or re.findall(r"^K site (\d+) result (\d+)$", log, re.M) != wanted:
         raise RuntimeError("site lookup calls differ from Rust")
     if not roles or re.findall(r"^K role (\d+) shown (\d+)$", log, re.M) != roles:
