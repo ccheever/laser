@@ -16,13 +16,13 @@ def check_faults(root, name):
                       'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2),
                       'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
                       'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
-                      'checked_job': ('checked', 7)}[name]
+                      'checked_job': ('checked', 7), 'scans': ('scan', 3)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
                      'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
                      'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text', 'font_store',
-                     'filters', 'inherit_ops', 'checked_job'):
+                     'filters', 'inherit_ops', 'checked_job', 'scans', 'scan_ops'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -30,7 +30,9 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='checked':
+        if service=='scan':
+            changes=[('if not rows.push(ClRetainedScan(', 'if bound==42 or not rows.push(ClRetainedScan(')]
+        elif service=='checked':
             changes=[('if not regions.push(region):', 'if owner_id==42 or not regions.push(region):')]
         elif service=='font_store':
             changes=[('or not values.push(value)', 'or (name==41 and i==1) or not values.push(value)'),

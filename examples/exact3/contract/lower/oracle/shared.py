@@ -4,6 +4,7 @@ import re
 import runpy
 import shutil
 from cli import check_cli, reachable, stage_cli
+from parity_report import parity_report
 from join import import_records, joined, library
 
 
@@ -37,9 +38,15 @@ def stage_inherit(src, work):
     (work/'inherit_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_inherit_partition']))
 
 
+def stage_scan(src, work):
+    text=library()+'\n'+joined(src/'design/retained.lsrk')
+    (work/'scan_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_retained_scan']))
+
+
 def shared_checks(run, src, work, laser):
     stage_expressions(src,work)
     stage_inherit(src,work)
+    stage_scan(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(src/'vendor/base/text.lsrk',work/'text.lsrk')
     shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
@@ -56,7 +63,7 @@ def shared_checks(run, src, work, laser):
         names=re.findall(r'^pub fn (test_cl_\w+)\(',text,re.M)
         assert names
         name=path.stem.removesuffix('_test')
-        result=run(laser,'test',path.name,log=name+'_native').stdout
+        result=parity_report(run(laser,'test','--json',path.name,log=name+'_native').stdout, path.name, names)
         assert '3-arm parity' in result and f'{len(names)}/{len(names)} passed' in result
         print(result.strip(),flush=True)
         (work/'suite.lsrk').write_text(text)

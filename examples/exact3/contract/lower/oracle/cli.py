@@ -7,6 +7,7 @@ import re
 import runpy
 import shutil
 from pathlib import Path
+from parity_report import parity_report
 from join import import_records, joined, library
 
 
@@ -102,11 +103,12 @@ def check_cli(src,work):
     def run(*args):
         result=subprocess.run(args,cwd=work,env=dict(os.environ,TMPDIR=str(work.resolve())),
                               text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-        print(result.stdout.strip(),flush=True)
+        if result.returncode or '--json' not in args: print(result.stdout.strip(),flush=True)
         result.check_returncode()
         return result.stdout
     laser=os.environ['LASER']
-    native=run(laser,'test','suite.lsrk')
+    native=parity_report(run(laser,'test','--json','suite.lsrk'),'suite.lsrk',names)
+    print(native,flush=True)
     assert '3-arm parity' in native and f'{len(names)}/{len(names)} passed' in native
     flags=[arg for name in names for arg in ('--wasm-export','laser_'+name)]
     build=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*flags)

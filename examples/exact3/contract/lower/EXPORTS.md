@@ -510,3 +510,29 @@ come from their owners. Use a fresh generation for a fallback.
 
 The [tests](shared/checked_job_test.lsrk) lower and admit a resolved
 local load and reject stale, duplicate and cross-builder completions.
+
+## Retained design scans
+
+Stage [scans.lsrk](shared/scans.lsrk) with types and scan_ops from
+stage_scan in oracle/shared.py. Import ClDesignScan, ClTyping and
+ClLowerCapture from types. Use one ClScanOwner and one private
+ClRetainedScan arena per validated expansion. cl_scan_open starts
+empty. Intern structural equality for declared fonts and file
+observations, ordered views and carried attributes separately.
+
+cl_scan_request calls the design group's reuse decision. A lite
+pass returns zero and preserves the offer. Full passes return
+bits for typing, reuse or grouping, and optional row publication.
+Keep the returned state.ticket and obtain a fresh binding against
+the requested design even on reuse. For a fresh scan provide the
+read, grouped row and leftover IDs to cl_scan_bind. A reuse keeps
+the original read, typing, rows and leftovers. Both retain the scan.
+A stopped pass leaves capture.rows and capture.left alone.
+
+Call cl_scan_find before using an ID. A changed input invalidates
+the old snapshot on request. Call cl_scan_drop on abandonment or
+final release. Only the matching generation and ticket may consume
+the offer. Release backing tables when their row ceases to be live.
+A capacity refusal leaves the pending request intact for retry.
+[Tests](shared/scans_test.lsrk) exercise all three invalidations,
+lite and stopped scans, stale completions and double release.

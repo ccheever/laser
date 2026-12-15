@@ -1570,3 +1570,25 @@ unprojected expressions. Do not treat an emitted length as a code ID.
 Use the active ClTyping scope and shapes on each request. Preserve
 that pairing with the retained record. Use an independent job for a
 lazy before check and keep its results out of the active builder.
+
+## Retained design scans
+
+Import ClDesignScan, ClTyping and ClLowerCapture from types. Import
+ClRetainedScan, ClScanOwner and the cl_scan operations from
+[shared/scans.lsrk](shared/scans.lsrk). Stage scan_ops using the
+[production decision](EXPORTS.md#retained-design-scans).
+
+### design
+
+For theme.rs, theme/retained.rs and theme/scan.rs use cl_scan_open
+once per validated expansion. Request with the declared, views and
+carried equality IDs. Rebind the selected read against the current
+design and pass its context to cl_scan_bind. A lite visit leaves
+the offer alone. Drop a failed full visit via cl_scan_drop.
+
+### design_rows
+
+For theme/rows.rs keep grouped rows, file observations, font tables
+and the ClTyping behind each live snapshot. cl_scan_find validates
+the borrowed generation. Replacement invalidates the previous ID.
+Keep an independent owner for a lazy before binding.

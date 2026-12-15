@@ -2,6 +2,7 @@
 from pathlib import Path
 from contextlib import contextmanager
 import csv,fcntl,hashlib,json,os,re,shutil
+from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
 from shared import PLAN_ROWS, shared_checks
@@ -246,7 +247,8 @@ def build_join(run,work,laser,source,paths):
     services=shared_checks(run,src,work,laser)
     records,fields=probe(src,work)
     run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
-    output=run(laser,'test','records.lsrk',log='records').stdout
+    names=re.findall(r'^pub fn (test_cl_import_\w+)\(', (work/'records.lsrk').read_text(), re.M)
+    output=parity_report(run(laser,'test','--json','records.lsrk',log='records').stdout,'records.lsrk',names)
     assert f'{records}/{records} passed' in output
     print(output.strip(),flush=True)
     print(portable(run,work,laser,records).strip(),flush=True)
