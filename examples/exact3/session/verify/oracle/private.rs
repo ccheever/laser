@@ -1,3 +1,4 @@
+mod url_cases;
 mod served_cases;
 mod fact_cases;
 mod admit;
@@ -128,6 +129,7 @@ pub fn run() {
         "call_ordering" => ordering::run(),
         "results" => outcomes::run(),
         "properties" => property_cases::run(),
+        "urls" => url_cases::run(),
         "served" => served_cases::run(),
         "facts" => fact_cases::run(),
         "authored" => author::run(),
@@ -141,6 +143,7 @@ pub fn run() {
 
 fn bench() {
     calls::bench();
+    url_cases::bench();
     served_cases::bench();
     fact_cases::bench();
     property_cases::bench();

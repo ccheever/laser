@@ -53,6 +53,12 @@ link = ['-Lnative='+str(out),'-lstatic=vfy']
 private=out/'private_src'
 package=tree/'session/verify'
 shutil.copytree(package/'src',private,dirs_exist_ok=True)
+url_adapter=Path('oracle/adapter/urls.rs').read_text()
+# The private probe's context carries a Rust Projection. Construct its K
+# counterpart over the same plan, only in the side-by-side binary.
+(out/'k_urls.rs').write_text(url_adapter.replace("let projection = context.urls;", "let projection = &Projection::new(context.plan).unwrap();"))
+with (private/'urls.rs').open('a') as f:
+    print(Path('oracle/url_probe.rs').read_text(),file=f)
 with (private/'served.rs').open('a') as f:
     print('\npub fn oracle_seed()->Option<crate::Seed>{seeded()}',file=f)
 with (private/'requests.rs').open('a') as f:
