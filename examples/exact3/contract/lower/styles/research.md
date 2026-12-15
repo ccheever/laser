@@ -1014,3 +1014,9 @@ per-slot helper passes cursor state explicitly. The extra stock
 fixture uses both site modes, class and own state rows, dynamic
 aria-pressed, active opacity and a focus outline. Its two Rust plan
 encodings have SHA-256 eeb638a84c822eee09455ea08036a5813364ee1241d81f722313e6880d527d86.
+
+The helper with only its per-slot body extracted still failed Lean at
+both loops (33,246 of 36,703 sites approved). Checking the five words
+explicitly and passing the count to a separate traversal preserved the
+trace, class, destination and final cardinality assertions. All 1,841
+Wasm tests passed, with 33,471 of 36,712 sites approved.

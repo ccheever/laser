@@ -213,14 +213,28 @@ pub fn test_cl_styles_state_route_capacity() -> bool:
   if cl_styles_state_route(names:, target: 2, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_state_route(names: names.take(16), target: 0, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())==CL_TAGS_BAD
 
-fn cl_styles_test_state_place(input, expected: Slice[u8]) -> bool:
+fn cl_styles_test_press_entry(plan: Slice[u32], expected: Slice[u8], i: u32, edit cursor: Slice[u32]) -> bool:
   facets no_gc, fuel
-  var plan: FixedArray[u32,50]=fixed_new()
-  let folds=as_u32(input[1])
-  let count=cl_styles_state_place(names: input.tail(3), inherited: as_u32(input[0]), folded: folds, styled: input[2]==1, edit plan: plan.as_mut_slice())
-  if count==CL_NONE or expected.len<7: return false
-  for i in 0..<5:
-    if as_u32(expected[i])!=plan[i]: return false
+  let at=5+3*i
+  let op=plan[at+1]
+  let dest=plan[at+2]
+  if op==0: return true
+  if op!=3:
+    if cursor[1]>=expected.len or as_u32(expected[cursor[1]])!=i: return false
+    cursor[1]+=1
+  if op==1: return true
+  if dest>=plan[0] or as_u32(expected[7+dest])!=i: return false
+  cursor[2]+=1
+  if op==4:
+    if cursor[0]>=cursor[3] or as_u32(expected[cursor[0]])!=dest: return false
+    cursor[0]+=1
+  if op==2 or op==5:
+    if dest<plan[3]: return false
+    if (expected[7+plan[0]+dest-plan[2]]==1)!=(op==5): return false
+  return true
+
+fn cl_styles_test_press_slots(plan: Slice[u32], expected: Slice[u8], count, folds: u32) -> bool:
+  facets no_gc, fuel
   let size=plan[0]
   let base=plan[2]
   let pressed=plan[3]
@@ -229,26 +243,26 @@ fn cl_styles_test_state_place(input, expected: Slice[u8]) -> bool:
   let early=classes+size-base
   let trace=early+as_u32(expected[5])
   if trace+as_u32(expected[6])!=expected.len: return false
-  var e=early
-  var t=trace
-  var rows: u32=0
+  var cursor: FixedArray[u32,4]=fixed_new()
+  cursor[0]=early
+  cursor[1]=trace
+  cursor[3]=trace
   for i in 0..<count:
-    let at=5+3*i
-    let op=plan[at+1]
-    let dest=plan[at+2]
-    if op==0: continue
-    if op!=3:
-      if t>=expected.len or as_u32(expected[t])!=i: return false
-      t+=1
-    if op==1: continue
-    if dest>=size or as_u32(expected[7+dest])!=i: return false
-    rows+=1
-    if op==4:
-      if e>=trace or as_u32(expected[e])!=dest: return false
-      e+=1
-    if op==2 or op==5:
-      if dest<pressed or (expected[classes+dest-base]==1)!=(op==5): return false
-  return rows+folds==size and t==expected.len and e==trace
+    if not cl_styles_test_press_entry(plan:, expected:, i:, edit cursor: cursor.as_mut_slice()): return false
+  return cursor[2]+folds==size and cursor[1]==expected.len and cursor[0]==trace
+
+fn cl_styles_test_state_place(input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,50]=fixed_new()
+  let folds=as_u32(input[1])
+  let count=cl_styles_state_place(names: input.tail(3), inherited: as_u32(input[0]), folded: folds, styled: input[2]==1, edit plan: plan.as_mut_slice())
+  if count==CL_NONE or expected.len<7: return false
+  if as_u32(expected[0])!=plan[0]: return false
+  if as_u32(expected[1])!=plan[1]: return false
+  if as_u32(expected[2])!=plan[2]: return false
+  if as_u32(expected[3])!=plan[3]: return false
+  if as_u32(expected[4])!=plan[4]: return false
+  return cl_styles_test_press_slots(plan: plan.as_slice(), expected:, count:, folds:)
 
 pub fn test_cl_styles_state_place_capacity() -> bool:
   facets no_gc, fuel

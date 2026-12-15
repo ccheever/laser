@@ -818,3 +818,8 @@ exact-core-eval cases and five supplemental cases. Marked the group
 done. The combined check remains separate. Before this landing
 the 220-file placement library built with 11,675 of 19,675 sites
 approved, preserving the other checks.
+
+Moving the press slot body to its own helper left both cutpoints
+unproved. With the header checked explicitly and a separate traversal,
+1,841 placement tests passed in Wasm on 28,237 answers. No vector or
+expected result changed.
