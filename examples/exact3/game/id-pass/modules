@@ -1,3 +1,4 @@
+vendor/base/checksum.lsrk
 vendor/device/wire.lsrk
 types.lsrk
 encoding.lsrk
