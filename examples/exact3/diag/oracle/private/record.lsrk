@@ -1,7 +1,7 @@
 pub fn test_dg_bounds() -> bool:
 	facets no_gc, fuel
-	var out: FixedArray[u64,4]=fixed_new()
-	if dg_in_text(s: b"\xff", start: 0, end: 0, edit result: out.as_mut_slice()): return false
+	var slots: FixedArray[u64,4]=fixed_new()
+	if dg_in_text(s: b"\xff", start: 0, end: 0, edit result: slots.as_mut_slice()): return false
 	if dg_clamp(s: b"a", v: 4294967296)!=1: return false
 	if dg_clamp(s: b"\x80", v: 0)!=0: return false
 	var t: FixedArray[u64,32]=fixed_new()
