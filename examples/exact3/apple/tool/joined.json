@@ -40,12 +40,21 @@
       "selection/queries.lsrk",
       "selection/fields.lsrk",
       "selection/literals.lsrk",
-      "selection/editor.lsrk"
+      "selection/editor.lsrk",
+      "selection/properties.lsrk",
+      "vendor/kernel/schema/common.lsrk",
+      "vendor/kernel/schema/control.lsrk",
+      "vendor/engine/core_plan/sites/clock.lsrk",
+      "vendor/engine/core_plan/sites/facts.lsrk",
+      "vendor/engine/core_plan/sites/sites.lsrk",
+      "selection/native.lsrk",
+      "selection/hit.lsrk",
+      "selection/roots.lsrk"
     ],
     "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-    "sha256": "bec4cac05969ee11048e43fe3c06bb0693045023c4b036257514983ce02b981d",
-    "approved": 1303,
-    "residual": 206
+    "sha256": "85eca7f62ba6e7b0eb9c040a0f94e2c86fb8ab7b55c1890d0cccf5f9ffddd0a3",
+    "approved": 1406,
+    "residual": 313
   },
   "linked": [
     {
@@ -72,20 +81,36 @@
   "selection_probe": {
     "command": "cargo build --offline --locked -p exact-apple-tool --example at_field_probe --message-format=json",
     "observed_calls": {
-      "selection_field_insets": 121,
-      "selection_content_insets": 121,
-      "selection_textarea": 121,
-      "selection_growing_textarea": 121,
-      "selection_field_policy": 121,
-      "selection_secure_field_text": 121,
-      "selection_field_handles": 484,
-      "selection_field_submit": 121,
-      "selection_field_completion": 121,
-      "selection_required_inputs": 121,
-      "selection_literal_string": 580,
-      "selection_reports": 121
+      "selection_field_insets": 254,
+      "selection_content_insets": 254,
+      "selection_textarea": 254,
+      "selection_growing_textarea": 254,
+      "selection_field_policy": 254,
+      "selection_secure_field_text": 254,
+      "selection_field_handles": 1016,
+      "selection_field_submit": 254,
+      "selection_field_completion": 254,
+      "selection_required_inputs": 254,
+      "selection_literal_string": 926,
+      "selection_reports": 254,
+      "selection_native_property": 1016,
+      "selection_heading": 254,
+      "selection_test_identifiers": 254,
+      "selection_autofocus": 254,
+      "selection_drag_links": 254,
+      "selection_drag_assets": 254,
+      "selection_spring_links": 254,
+      "selection_hrefs": 254,
+      "selection_viewport": 254,
+      "selection_navigation_chrome": 254,
+      "selection_local_drops": 254,
+      "selection_keyboard_geometry": 254,
+      "selection_native": 2958,
+      "selection_image_control_hit": 98,
+      "selection_control_kind": 72,
+      "selection_image_roots": 16
     },
-    "bypasses_refused": 12
+    "bypasses_refused": 28
   },
   "checks": {
     "controls": {
