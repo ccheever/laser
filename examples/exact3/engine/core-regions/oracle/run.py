@@ -134,6 +134,9 @@ with ThreadPoolExecutor(max_workers=2) as pool:
     for cmd,rejected in pool.map(reject_mutant,enumerate(seeds)):
         section["commands"].append(cmd)
         section["rejected"].append(rejected)
+# kmutate is an external sampler. Replay all changed survivors from the
+# committed campaign locally so an independent build needs no lane tools.
+section["kmutate"]=json.loads(run("python3","oracle/recheck.py").splitlines()[-1])
 section=report["rung1"]={}
 proof=json.loads(run(laser,"verify",src,"--lean","--json"))
 assert proof["ok"] and proof["lean_certify_ok"]
