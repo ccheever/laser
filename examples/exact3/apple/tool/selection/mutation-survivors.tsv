@@ -93,3 +93,22 @@ selection/rulings.lsrk	47	2	3	The extra bit tests for a gesture. For id 83 the p
 selection/hints.lsrk	17	id!=KH_StyleId_BackgroundImage	false	The layer reader sees one validated key. Only background image sets bit 1. The earlier continue only saves the other lookups.
 selection/hints.lsrk	19	2	3	The reader sees only id 141 here. The extra bit is set only for id 57. A valid row cannot exhaust the one-entry animation buffer.
 selection/blur.lsrk	6	6	7	ks_svg_filter checks rows.len/6. Both loans hold exactly one complete row and cl_blur reads only its tag and radius.
+selection/theme.lsrk	13	<	<=	The shortest possible stripped body must contain two seven-byte colours and a comma. A shorter prefix guard cannot admit a 12-byte value.
+selection/theme.lsrk	13	12	11	The shortest possible stripped body must contain two seven-byte colours and a comma. A shorter prefix guard cannot admit a 12-byte value.
+selection/theme.lsrk	13	12	13	The shortest possible stripped body must contain two seven-byte colours and a comma. A shorter prefix guard cannot admit a 12-byte value.
+selection/theme.lsrk	14	11	10	Index 10 is the opening parenthesis. A comma at index 11 would leave an empty day colour. A later comma cannot hide that earlier comma inside valid hex.
+selection/theme.lsrk	14	11	12	Index 10 is the opening parenthesis. A comma at index 11 would leave an empty day colour. A later comma cannot hide that earlier comma inside valid hex.
+selection/theme.lsrk	15	>=	>	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	middle>=s.len-1	false	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	-	+	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	1	0	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	1	2	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	28	>=	>	For the whole word px, parsing either the empty prefix or the unit alone fails. Longer values keep the same unit check.
+selection/theme.lsrk	28	2	3	For the whole word px, parsing either the empty prefix or the unit alone fails. Longer values keep the same unit check.
+selection/theme.lsrk	29	>=	>	For rem alone, both the empty prefix and the r left by the em suffix fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	29	3	4	For rem alone, both the empty prefix and the r left by the em suffix fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	30	>=	>	For em alone the empty prefix and the unit both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	30	2	3	For em alone the empty prefix and the unit both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	31	>=	>	For the percent sign alone the empty prefix and the sign both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	31	1	2	For the percent sign alone the empty prefix and the sign both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	33	0x7f800000	0x7f800001	Only the mask operand survives. Finite numbers lack at least one exponent bit. Decimal overflow has a zero significand. The low bit changes neither comparison.

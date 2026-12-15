@@ -171,6 +171,27 @@ def boundaries():
     # the production catalogue cannot hide a fault in the later policy.
     return r"""
 {
+    /* A zero-length role can start beyond the first 24 address
+       bits. Reading length from the preceding byte changes zero. */
+    static uint8_t far_text[16777217];
+    far_text[0]='x';far_text[1]='5';
+    uint32_t index[]={0,1,1,1,16777216,0},row[]={0,1,2,2,0};
+    uint8_t words[3];
+    LaserSliceU8 strings={(const uint8_t*)index,24},values={far_text,16777217};
+    LaserSliceU32 rows={row,5};
+    LaserMutSliceU8 destination={words,3};
+    if(laser_at_selection_theme_words(strings,values,rows,destination,&id)||id!=3||words[0]!=1)return 1;
+    row[3]=6;
+    if(laser_at_selection_theme_words(strings,values,rows,destination,&id)||id!=3||words[0])return 1;
+    row[3]=0;
+    const char *malformed[]={"wrong-dark(#000000,#ffffff)","light-dark(#000000,#ffffff!"};
+    for(int i=0;i<2;i++){
+        index[3]=(uint32_t)strlen(malformed[i]);
+        memcpy(far_text+1,malformed[i],index[3]);
+        if(laser_at_selection_theme_words(strings,values,rows,destination,&id)||id!=3||words[0])return 1;
+    }
+}
+{
     uint8_t nodes[33*32]={0},scope[32]={0},pan[32]={0},binding[12]={1,174,0,0,0,0,0,6};
     uint8_t code[6]={2,0,0,0,0,40},spans[8]={0,0,0,0,4},reply[1]={0};
     LaserSliceU8 body={code,6},refs={spans,8},text={(const uint8_t*)"text",4};

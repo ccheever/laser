@@ -1005,3 +1005,12 @@ errors still match exactly. Short frames do not change byte zero.
 All 4,004 cases passed on native, sanitizer, Pilot and Wasm. The joined
 probe made 249 registry calls, 213 link calls, 213 source calls and
 546 diagnostic calls including retries. It rejected all 99 bypasses.
+
+The theme sweep rejected 206 of 228 changes. I repeated each token
+position for the remaining 22. Bad light-dark delimiters, a numeric
+value in a family row and an empty role at byte 16,777,216 catch
+three further changes. All five variants of the comma bound, the
+short unit checks and the remaining mask and prefix changes preserve
+the result. See the 19 entries for theme.lsrk in mutation-survivors.tsv.
+The first scratch retry lacked its selection subdirectory. The complete
+run used the same ABI declarations as the clean native checker.

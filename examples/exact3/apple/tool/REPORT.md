@@ -403,3 +403,7 @@ and 6,633 of 10,631 Lean approvals. Compiler and checker hashes matched
 before and after. The Rust capture includes 36 accepted images, ten
 account decisions and four routers, plus 91 errors. The repository gate
 passed 22 of 22 tests and its issue and reference checks.
+
+The theme mutation sweep rejected 206 of 228 changes. New delimiter,
+kind and offset checks rejected three more on replay. The remaining
+19 changes and the reason for each are in selection/mutation-survivors.tsv.
