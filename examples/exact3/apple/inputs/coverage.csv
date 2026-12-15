@@ -9,7 +9,7 @@ apple/inputs/tests.rs,1500,test,partial,0,entries.lsrk captured.lsrk,Six of 24 c
 apple/inputs/tests/scroll_window_cost.rs,628,test,untouched,0,,Ignored macOS instruction counter requires a dedicated release run.
 apple/inputs/tests/turn_retention.rs,461,test,partial,0,captured.lsrk,Eight of 14 cases active and traced. Native reader cases need exact_native.
 apple/inputs/tests/window_dialogs.rs,112,test,untouched,0,,Both cases require exact_native and its window carrier.
-apple/inputs/worker.rs,1500,src,partial,3,worker.lsrk lifecycle.lsrk location.lsrk,K normalizes worker URLs and sequences run open resize publication close clock and scroll. Rust holds session synchronization and typed engine payloads.
+apple/inputs/worker.rs,1500,src,partial,3,worker.lsrk lifecycle.lsrk location.lsrk,K selects context release and normalizes worker URLs and sequences run open resize publication close clock and scroll. Rust holds session synchronization and typed engine payloads.
 apple/inputs/worker_carrier.rs,397,src,partial,3,worker_carrier.lsrk fixture.lsrk debug.lsrk entries.lsrk,K selects delivery rollback and deadline outputs. Traced polling retirement retry kept and wake. JSON is differentially tested only. Rust retains exchange ownership and private syntax details are lost.
 apple/inputs/worker_commands.rs,79,src,partial,3,worker_commands.lsrk,K schedules producers and accumulates wake. Clipboard uses the batch lock protocol and detached cursor. Host holds callback and UTF8 buffers. Checking feature build.
 apple/inputs/worker_haptics.rs,41,src,partial,3,worker_haptics.lsrk,K requests lock and storage growth and owns FIFO copying wake and detached callback cursor. Host supplies byte loans and lock and invokes callbacks. Rechecking the mixed suite.
