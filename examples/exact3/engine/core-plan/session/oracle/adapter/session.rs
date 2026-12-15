@@ -1059,3 +1059,43 @@ impl Port {
         })
     }
 }
+
+include!("params.rs");
+
+pub(super) fn check_parameters(
+    p: &super::Plan,
+    row: &exact_plan::ActionsRow,
+    params: &[super::Value],
+) -> Result<(), super::ActionError> {
+    use exact_core_eval::ValueError;
+    if params.is_empty() { return Ok(()); }
+    let table = ParamSchema::new(p);
+    let mut stack = [0; 192];
+    let mut extra = Vec::new();
+    for (id, arg) in row.params.iter().zip(params) {
+        let param = p.param(id);
+        let name = p.str(param.name);
+        let status = loop {
+            let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
+            let n = native::ffi::cp_session_param(
+                name.as_bytes(), param.ty.0, &table.rows, &table.fields, &table.names,
+                &mut arg.to_bytes(), frames,
+            ).unwrap();
+            if n != u32::MAX - 7 { break n; }
+            let size = frames.len() * 2;
+            extra.resize(size, 0);
+        };
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K param {name} {} {status}", param.ty.0);
+        }
+        let error = match status {
+            0 => continue,
+            1 => ValueError::Type,
+            2 => ValueError::NonFinite,
+            3 => ValueError::StringTooLong,
+            _ => panic!("parameter status {status}"),
+        };
+        return Err(super::ActionError::argument(error, p.str(row.name), name));
+    }
+    Ok(())
+}

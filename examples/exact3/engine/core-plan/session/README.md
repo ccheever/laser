@@ -520,3 +520,21 @@ depth of the slot just visited. The current slot must match the
 stack top. Empty and repeated roots are valid. Canvas evaluation
 and design replacement consume the resulting order. Rust retains
 the surface expressions, geometry and style patch publication.
+
+## Action arguments
+
+Trace op 70 calls the typed cp_session_param ABI after the id and
+arity checks. Lend the parameter name, type id, type rows, field
+pairs and counted UTF-8 field names. A type row contains the
+evaluator tag, element id, first field, field count and list maximum.
+A field pair gives its type and the byte offset of its name.
+
+The value argument is a private mutable copy of Value::to_bytes().
+K translates the four differing tags in place, then passes the
+whole value and an explicit stack to core-eval's ce_check_value.
+The stack needs three u32 words per open level. On CE_WORDS, retry
+with a larger stack and a fresh copy. The final statuses are 0 for
+success, 1 for a type error, 2 for a nonfinite number and 3 for a
+string above the public limit. A leading @ selects capture semantics.
+Only a typed value loan enters the production check. This entry does
+not implement the plan file reader.

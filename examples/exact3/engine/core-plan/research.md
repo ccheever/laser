@@ -1091,3 +1091,14 @@ arena per owner. The one-row measurement dropped by 1,618 bytes.
 The mounted replay matched 3,031 operations. See session/research.md
 for the interleaving test and a mutation that required resetting a
 word before reusing the message buffer.
+
+## Action argument types and captures
+
+The mounted adapter now gives canonical private value loans and
+the plan's declared type rows to K. The shared core-eval checker
+decides conformance and failure precedence. Native generation
+covered 1,000,000 typed and 62,500 malformed loans, plus four
+text-limit cases. Session replay passed 212/212 on each target.
+The mounted replay matched 3,074 operations. See session/research.md
+for the exact error counts. Evaluation of mixed action bodies and
+host hooks and publication into the graph still depend on Rust.

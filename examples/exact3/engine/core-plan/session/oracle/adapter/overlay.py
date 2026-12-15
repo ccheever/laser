@@ -15,6 +15,7 @@ def install(root):
     state = root / "src/state.rs"
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
+    shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     replace(state, "mod mount;", "mod root_font;", "mod mount;\nmod port;\n")
     replace(state, "    anchored_sub_arenas: BTreeMap<SlotId, u32>,", "\n", "")
     replace(state, "    core: CoreSession,", "\n", "    core: CoreSession,\n    port: port::Port,")
@@ -93,6 +94,8 @@ def install(root):
         }
         let row = maybe.unwrap();
 """)
+    replace(directory / "actions.rs", "        for (id, value) in row.params.iter().zip(params)",
+            "        let writes = |plan: &Plan", "        port::check_parameters(&plan, row, params)?;\n")
     replace(directory / "turns.rs", "        if modal_group == 0", "        let snapshot = state.split_saved_styles.clone();", """        let state = self.state.as_mut();
         let prior = state.as_ref().and_then(|s| s.split_saved_styles.modal_bounds.get(&modal_group).copied());
         let (w, h) = bounds.unwrap_or_default();

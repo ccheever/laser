@@ -921,3 +921,26 @@ pub fn test_cp_anchor_during_walk() -> bool:
 	msg[0]=roots[1]
 	if cp_session_anchor(edit s:, edit walk:, op: 4, edit msg: msg.as_mut_slice())!=0: return false
 	return msg[0]==1 and msg[1]==42
+
+pub fn test_cp_param_options() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,10]=fixed_new()
+	rows[0]=5
+	rows[1]=1
+	rows[5]=4
+	var raw: FixedArray[u8,2]=fixed_new()
+	var stack: FixedArray[u32,6]=fixed_new()
+	raw[0]=5
+	raw[1]=3
+	if cp_session_param(name: b"x", ty: 0, rows: rows.as_slice(), fields: rows.as_slice().take(0), names: b"", edit value: raw.as_mut_slice(), edit stack: stack.as_mut_slice().take_mut(3))!=CE_WORDS: return false
+	raw[1]=3
+	if cp_session_param(name: b"x", ty: 0, rows: rows.as_slice(), fields: rows.as_slice().take(0), names: b"", edit value: raw.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	raw[0]=4
+	if cp_session_param(name: b"x", ty: 0, rows: rows.as_slice(), fields: rows.as_slice().take(0), names: b"", edit value: raw.as_mut_slice().take_mut(1), edit stack: stack.as_mut_slice())!=0: return false
+	raw[0]=4
+	if cp_session_param(name: b"", ty: 1, rows: rows.as_slice(), fields: rows.as_slice().take(0), names: b"", edit value: raw.as_mut_slice().take_mut(1), edit stack: stack.as_mut_slice())!=1: return false
+	for i in 0..<8:
+		raw[0]=as_u8(i)
+		raw[1]=255
+		if cp_session_param(name: b"", ty: 0, rows: rows.as_slice(), fields: rows.as_slice().take(0), names: b"", edit value: raw.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	return true

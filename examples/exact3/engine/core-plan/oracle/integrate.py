@@ -207,6 +207,19 @@ def adapted_session(work, dest, env, records):
     if not preorder or re.findall(r"^K preorder (\d+) ([0-9,]+)$", log, re.M) != preorder:
         raise RuntimeError("canvas or design preorder differs from stock")
     item["preorder_steps"] = len(preorder)
+    params = []
+    for line in expected.splitlines():
+        _, op, key, _, arg, _, status = line.split("\t")
+        if op == "70":
+            ty, _, size, _ = arg.split(",")
+            name = bytes.fromhex(key)[:int(size)].decode()
+            if not name.startswith("@"):
+                params.append((name, ty, status))
+    observed = re.findall(r"^K param (\S+) (\d+) (\d+)$", log, re.M)
+    tested = {name for name, _, _ in params}
+    if not params or [entry for entry in observed if entry[0] in tested] != params:
+        raise RuntimeError("parameter errors differ from stock")
+    item.update(checked_parameters=len(observed), parameter_cases=len(params))
     for name in dict.fromkeys(r[0] for r in scene):
         wanted.extend([("0", r[4].split(",")[1]) for r in scene
                        if r[0] == name and r[4].split(",")[2] == "0"] * 2)

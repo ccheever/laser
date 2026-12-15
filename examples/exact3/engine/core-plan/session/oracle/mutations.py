@@ -395,3 +395,14 @@ EDITS.update({
     "compact_guard": ("if n-bottom<2", "if n<2"),
     "compact_order": ("if size-bottom<2", "if size<2"),
 })
+
+EDITS.update({
+    "argument_new_capture": ("name.len>0 and name[0]==64", "name.len>0 and name[0]==63"),
+    "argument_new_unit": ("tag==3: value[at]=4", "tag==3: value[at]=3"),
+    "argument_new_none": ("tag==4: value[at]=3", "tag==4: value[at]=4"),
+    "argument_new_some": ("else if tag!=5:", "else if tag!=4:"),
+    "argument_new_list": ("tag==6: value[at]=14", "tag==6: value[at]=13"),
+    "argument_new_record": ("else: value[at]=13", "else: value[at]=14"),
+    "argument_new_enum": ("ce_check_value(s: value, ty:, capture:", "ce_check_value(s: value, ty: 0, capture:"),
+    "argument_new_text": ("if count>value.len-pos: return 1", "if count>=value.len-pos: return 1"),
+})

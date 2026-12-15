@@ -28,7 +28,7 @@ including a final empty split in each of 115 files. The ledger uses
 The combined check includes [catalogue](catalogue/README.md),
 [bytecode](bytecode/README.md), [clocks](clocks/README.md),
 [links](links/README.md), [sites](sites/README.md) and
-[native](native/README.md). It also includes [paint](paint/README.md)
+[native](native/README.md). It also includes [lists](lists/README.md), [paint](paint/README.md)
 and [display](display/README.md). All other group directories are pending.
 The pinned census fails in both stock and adapted plan suites.
 See [the report](REPORT.md) for counts, [evidence](evidence.json)
@@ -92,7 +92,8 @@ the full public session harvest against that overlay, including modal
 readback across multiple calls. For a dense numeric snapshot the
 adapter asks K for ordered action stores and their program counters.
 It handles up to 256 root slots and 512 parameter and declared-write
-words. Hooks, unsupported actions, mixed values and graph settlement
+words. Before evaluation K checks typed parameters and capture rules
+against the declared plan schema. Hooks, mixed action bodies and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
 cp_session_once. The owner reserves and publishes the selected
@@ -169,9 +170,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,683 lines and the index Rust adapter has 598. The
-session oracle has 4,747 lines and its adapter has 1,061 lines of Rust
-and 546 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 3,696 lines and the index Rust adapter has 598. The
+session oracle has 5,061 lines and its adapter has 1,138 lines of Rust
+and 549 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 

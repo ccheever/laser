@@ -796,3 +796,36 @@ all 3,031 operations and passed routes 5/5, state 2/2, regions
 34/34, the page test and the design test. Four cost phases passed
 and one was ignored. At one row the reading fell to 153,318 bytes
 and at 10,000 rows to 81,681,964 bytes.
+
+## Action parameter validation
+
+The provider's value checker uses expression tags and the Rust
+boundary uses plan value tags. The first implementation translates
+Unit, None, List and Record inside a value loan. It keeps payload
+bytes intact, including NaNs and embedded NUL. The checker sees
+all children before it returns a nonfinite error. The type error
+takes precedence for a wrong child later in a record or list.
+
+The first harness failed E0277 on the missing Debug implementation
+for ValueError. The first K replay failed LSR0105 when take returned
+a read-only view. The diagnostic now displays the actual ActionError
+and the replay lends a writable prefix with take_mut.
+
+The fixture asks Rust for 42 answers, including the same 21 values
+with and without capture rules. For the 21 direct calls it checks
+the public error variants and names. The mounted adapter checked
+221 arguments and matched 3,074 operations with SHA-256
+bc5d982f3b513eec9eb26c067b552ff34a5cd316c67a372f88c6a3fca2b9c444.
+The eight targeted mutations were caught. The mounted routes, state,
+regions, original page and design cases passed 5, 2, 34, 1 and 1.
+Four cost phases passed, one ignored, with 153,880 bytes at one
+row and 81,681,964 at 10,000 rows.
+
+The seeded comparison ran one million typed loans through the
+native ABI. Both sides accepted 607,544, returned the type error
+for 364,351 and reported nonfinite numbers for 28,105. All 62,500
+corruptions were refused. These include empty and truncated loans,
+a trailing byte cycling through all 256 values and malformed UTF-8.
+The comparison covers 2^26 minus one, exactly 2^26 and 2^26 plus
+one bytes of text and the last case again as a compiler capture.
+The 176 traces and 36 private tests passed on native and wasm32.
