@@ -20,3 +20,30 @@ anisotropy, the presence of panes and timber, and the sky switch.
 A view owns a 71-word fit row. K compares the camera, viewport and
 sun direction before requesting a new fit, writes the result, and
 compacts the retained rows in order when a view is forgotten.
+
+## Registration and rendering
+
+The K schedule consumes feature bits in shader order and issues at
+most 48 registration commands. It closes the session before the first
+callback. It controls the optional extensions, the two shader choices,
+the winding rule, the forward and reversed geometry runs, and the
+per-pass pipeline sequence. Missing geometry and missing pane support
+are explicit failure commands at different points in the sequence.
+
+The renderer retains opaque IDs and lends pose, material and record
+fields to K. K returns the previous allocation action, shared or private
+payload policy, new key, ownership bit and release request. A diagnostic
+ownership scan compares full handle identities, including generations.
+Light admission runs before the first write. Removals precede arrivals.
+The adapter invokes the typed callbacks, submits the requested buffer
+ranges and returns the requested layer loan.
+
+The native example client borrows all three variants of the original
+scene builder. It runs every frame through the device codec and K page
+writer, then compares all bytes with the original framing loop. The
+lighting witness reuses the Rust tests' quadrature and input grids.
+K evaluates the two terms of direct illumination and the fitted glossy
+pair. The renderer continues to consume the original shader language.
+
+Run `./producer/check.sh` for the standalone oracle and `./check.sh`
+from the parent for the joined library and unchanged test programs.

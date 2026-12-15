@@ -158,3 +158,255 @@ pub fn test_g3_producer_publish() -> bool:
 	if g3_solids_publish_fit(at: 23, count: 3, replace: true, present: true, matrices: matrices.as_slice().take(47), edit fits: fits.as_mut_slice())!=GD_NONE: return false
 	if g3_solids_publish_fit(at: 24, count: 3, replace: true, present: true, matrices: matrices.as_slice(), edit fits: fits.as_mut_slice())!=GD_NONE: return false
 	return g3_solids_publish_fit(at: 23, count: 3, replace: true, present: false, matrices: matrices.as_slice(), edit fits: fits.as_mut_slice())==0
+
+@export_abi
+pub fn test_g3_solids_lights() -> bool:
+	facets fuel
+	let sun=g3_sun_new(dx: 0x3f800000, dy: 0xc0000000, dz: 0x40400000, illuminance: 0x41a80000)
+	let fill=g3_fill_new(dx: 0xc0400000, dy: 0x40000000, dz: 0x3f800000, illuminance: 0x40800000)
+	let env=g3_environment_day()
+	var b: FixedArray[u8,128]=fixed_new()
+	for i in 0..<16:
+		if not g3_solids_lights(mask: i, mip: 0x3f000000, radius: 0x40000000, sun:, fill:, env:, edit dst: b.as_mut_slice()): return false
+		if not G3_PRODUCER_LIGHTS.eq_at(i*128,b.as_slice()): return false
+	return true
+
+@export_abi
+pub fn test_g3_solids_records() -> bool:
+	facets fuel
+	var s: FixedArray[u32,11]=fixed_new()
+	s[2]=10
+	s[3]=5
+	var m=g3_material_new(r: 0, g: 0, b: 0)
+	for i in 0..<12:
+		m.double_sided=i&1
+		m.casts=1-((i>>1)&1)
+		m.alpha=i/4
+		let expected=G3_PRODUCER_CLASSES.read_u32_le(i*4)
+		if g3_solids_class(m)!=expected: return false
+		m.pattern=i
+		let q=g3_solids_record(flags: 8192, key: 0x8000000000000000, shape: 3, material: 4, index: 13, state: s.as_slice(), m:, private: true, release: true)
+		if q.serial!=(0x800000030000000d|(as_u64(expected)<<56)) or q.target!=0x80000003 or q.generation!=GD_NONE: return false
+		if (q.op==7)!=(i==8) or (q.op&5)!=5: return false
+	for i in 0..<3:
+		m.surface_fx=1
+		let q=g3_solids_record(flags: 0, key: 0, shape: 9+i/2, material: 4+i%2, index: 2, state: s.as_slice(), m:, private: false, release: false)
+		if i==0 and (q.op!=3 or q.target!=9 or q.generation!=0): return false
+		if i!=0 and q.op!=0: return false
+	return true
+
+@export_abi
+pub fn test_g3_solids_geometry() -> bool:
+	facets fuel
+	var scale: FixedArray[u32,3]=fixed_new()
+	var other: FixedArray[u32,3]=fixed_new()
+	var tint: FixedArray[u8,4]=fixed_new()
+	scale[0]=0xbf800000
+	if g3_solids_handed(key: 9, scale: scale.as_slice(), enabled: true)!=0x400000000000009: return false
+	if g3_solids_handed(key: 0x400000000000009, scale: scale.as_slice(), enabled: false)!=9: return false
+	if g3_solids_cross(before: scale.as_slice(), now: other.as_slice(), flags: 0)!=1: return false
+	if g3_solids_cross(before: scale.as_slice(), now: other.as_slice(), flags: 4194304)!=2: return false
+	scale[1]=0xbf800000
+	if g3_solids_cross(before: scale.as_slice(), now: other.as_slice(), flags: 0)!=0: return false
+	if g3_solids_handed(key: 0xffffffffffffffff, scale: scale.as_slice(), enabled: true)!=0xfbffffffffffffff: return false
+	if g3_solids_tint(second: 0xaa123456, payload: b"\x00\x00\x00\x3f\x00\x00\x80\xbf\x00\x00\x00\x40\x00\x00\x80\x3e", edit dst: tint.as_mut_slice())!=0x123456: return false
+	return tint[0]==128 and tint[1]==0 and tint[2]==255 and tint[3]==64
+
+@export_abi
+pub fn test_g3_solids_programs() -> bool:
+	facets fuel
+	if g3_solids_pipeline(kind: 0, depth: false, entry: b"lit_opaque", local: true, flags: 0)!=10: return false
+	if g3_solids_pipeline(kind: 0, depth: false, entry: b"lit_opaque2", local: false, flags: 0)!=12: return false
+	if g3_solids_pipeline(kind: 3, depth: true, entry: b"", local: true, flags: 0)!=5: return false
+	if g3_solids_pipeline(kind: 2, depth: true, entry: b"", local: false, flags: 0)!=13: return false
+	if g3_solids_pipeline(kind: 2, depth: true, entry: b"", local: false, flags: 134217728)!=12: return false
+	if g3_solids_pipeline(kind: 1, depth: true, entry: b"", local: false, flags: 0x800000000020)!=8: return false
+	var ops: FixedArray[u32,32]=fixed_new()
+	if g3_solids_text(features: 1023, mip: 0, host: true, debug: true, high: true, edit ops: ops.as_mut_slice())!=14: return false
+	for i in 0..<14:
+		var op=i
+		if i==3: op=10
+		if i>3 and i<11: op=i-1
+		if ops[i]!=op: return false
+	if g3_solids_text(features: 12, mip: 0x3f800000, host: false, debug: false, high: true, edit ops: ops.as_mut_slice())!=2: return false
+	return ops[0]==2 and ops[1]==3
+
+@export_abi
+pub fn test_g3_solids_batch() -> bool:
+	facets fuel
+	var at: FixedArray[u32,6]=fixed_new()
+	var held: FixedArray[u32,4]=fixed_new()
+	for j in 0..<6: at[j]=j*10
+	for j in 0..<4: held[j]=j+3
+	for i in 0..<32:
+		let q=g3_solids_batch(key: 0, flags: 0, cls: i, shape: 7, sun: 1, lit: 1, colour: true, atlas: false, at: at.as_slice(), held: held.as_slice())
+		var want=30+i%4
+		if i>=16: want=50+i%2
+		if q.op!=1 or q.target!=want or q.first!=3+i/4%2 or q.count!=5 or q.generation!=6: return false
+		if q.serial!=((as_u64(i)<<56)|(as_u64(7)<<32)) or q.offset-q.serial!=4294967296: return false
+		let z=g3_solids_batch(key: 0, flags: 0, cls: i, shape: 7, sun: 1, lit: 0, colour: false, atlas: false, at: at.as_slice(), held: held.as_slice())
+		if (z.op==1)!=(i<8) or (i<8 and z.target!=40+i%4): return false
+		let a=g3_solids_batch(key: 0, flags: 0x410000000, cls: i, shape: 7, sun: 0, lit: 0, colour: false, atlas: true, at: at.as_slice(), held: held.as_slice())
+		if a.op!=1: return false
+		if i<16 and a.target!=10+i%4: return false
+		if i>=16 and a.target!=10+i%2: return false
+	return true
+
+@export_abi
+pub fn test_g3_solids_payload() -> bool:
+	facets fuel
+	if g3_solids_previous(flags: 0, second: 0x80000000, row: true, payload: true, present: false, effects: true)!=13: return false
+	if g3_solids_previous(flags: 16384, second: 0, row: true, payload: true, present: true, effects: true)!=2: return false
+	if g3_solids_previous(flags: 0, second: 4, row: true, payload: true, present: true, effects: true)!=0: return false
+	let found=g3_solids_scan(b"\x00\x01\x01")
+	let own=g3_solids_scan(b"\x00\x00")
+	if found.status!=0 or found.detail!=2 or own.status!=1 or own.detail!=2: return false
+	if g3_solids_payload(flags: 0, mask: 0, glow: false, shared: false, own: true)!=3: return false
+	if g3_solids_payload(flags: 0, mask: 1, glow: false, shared: false, own: false)!=17: return false
+	if g3_solids_payload(flags: 32768, mask: 1, glow: false, shared: false, own: true)!=8: return false
+	if g3_solids_payload(flags: 16, mask: 0, glow: true, shared: true, own: false)!=36: return false
+	if g3_solids_payload(flags: 0, mask: 0, glow: true, shared: false, own: false)!=49: return false
+	return true
+
+@export_abi
+pub fn test_g3_solids_light_changes() -> bool:
+	if g3_solids_check_light(view: true, removal: false, held: 2, incoming: 2)!=1: return false
+	if g3_solids_check_light(view: false, removal: false, held: 2, incoming: 0)!=2: return false
+	if g3_solids_check_light(view: false, removal: true, held: 2, incoming: 2)!=3: return false
+	if g3_solids_check_light(view: false, removal: true, held: 2, incoming: 0)!=0: return false
+	if g3_solids_check_light(view: false, removal: false, held: 1, incoming: 1)!=0: return false
+	if g3_solids_light(pass: 0, value: false, same: true, sky: true, found: false, late: false)!=3: return false
+	if g3_solids_light(pass: 0, value: false, same: true, sky: false, found: false, late: false)!=1: return false
+	if g3_solids_light(pass: 0, value: true, same: true, sky: true, found: false, late: false)!=0: return false
+	if g3_solids_light(pass: 1, value: true, same: false, sky: true, found: true, late: false)!=4: return false
+	return g3_solids_light(pass: 1, value: true, same: false, sky: true, found: false, late: true)==28
+
+@export_abi
+pub fn test_g3_solids_register() -> bool:
+	facets fuel
+	var s: FixedArray[u32,11]=fixed_new()
+	var ops: FixedArray[u32,48]=fixed_new()
+	var chosen: FixedArray[u32,3]=fixed_new()
+	if not g3_solids_new(edit state: s.as_mut_slice()): return false
+	if g3_solids_selection(mask: 10, cascades: 3, flags: 0x100000800, edit chosen: chosen.as_mut_slice())!=3: return false
+	if chosen[0]!=3 or chosen[1]!=1 or chosen[2]!=1: return false
+	if g3_solids_selection(mask: 0, cascades: 0, flags: 0, edit chosen: chosen.as_mut_slice())!=0: return false
+	for j in 0..<3:
+		s[0]=0
+		s[2]=j
+		s[8]=j
+		s[6]=0x3f000000
+		var mask: u32=0
+		if j==2: mask=32767
+		let n=g3_solids_register(mask:, flags: 1, edit state: s.as_mut_slice(), edit ops: ops.as_mut_slice())
+		if n==0 or n>48 or s[0]!=1: return false
+		if j==0 and ops[n-1]!=23: return false
+		if j==1 and ops[n-1]!=25: return false
+		if j==2:
+			if n!=34: return false
+			for i in 0..<22:
+				if ops[i]!=i+1: return false
+			if ops[22]!=24: return false
+			for i in 0..<8:
+				if ops[i+23]!=32+i: return false
+			if ops[31]!=27 or ops[32]!=28 or ops[33]!=29: return false
+	return g3_solids_register(mask: 0, flags: 0, edit state: s.as_mut_slice(), edit ops: ops.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_g3_solids_triangles() -> bool:
+	facets fuel
+	var s: FixedArray[u32,11]=fixed_new()
+	let dummy=g3_solids_ranges(first: 0, state: s.as_slice())
+	if dummy.completed!=28 or dummy.remaining!=3: return false
+	s[4]=6
+	s[5]=4
+	let r=g3_solids_ranges(first: 3, state: s.as_slice())
+	if r.detail!=9 or r.completed!=112 or r.remaining!=12: return false
+	var ix: FixedArray[u32,12]=fixed_new()
+	var sky: FixedArray[u8,24]=fixed_new()
+	for i in 0..<6: ix[i]=i+10
+	if not g3_solids_geometry(forward: 6, edit indices: ix.as_mut_slice(), edit corners: sky.as_mut_slice()): return false
+	for i in 0..<6:
+		if ix[i]!=i+10: return false
+		if (sky.as_slice().read_u32_le(i*4)==0x40400000)!=(i%3==2): return false
+	if ix[6]!=10 or ix[7]!=12 or ix[8]!=11 or ix[9]!=13 or ix[10]!=15 or ix[11]!=14: return false
+	if g3_solids_geometry(forward: 4, edit indices: ix.as_mut_slice(), edit corners: sky.as_mut_slice()): return false
+	if not g3_solids_geometry(forward: 0, edit indices: ix.as_mut_slice(), edit corners: sky.as_mut_slice()): return false
+	return ix[0]==0 and ix[1]==0 and ix[2]==0
+
+@export_abi
+pub fn test_g3_solids_schedule() -> bool:
+	facets fuel
+	var o: FixedArray[u32,24]=fixed_new()
+	if g3_solids_frame(mask: 127, phase: 0, edit ops: o.as_mut_slice())!=2 or o[0]!=1 or o[1]!=2: return false
+	if g3_solids_frame(mask: 16, phase: 0, edit ops: o.as_mut_slice())!=0: return false
+	if g3_solids_frame(mask: 127, phase: 1, edit ops: o.as_mut_slice())!=3: return false
+	if g3_solids_frame(mask: 127, phase: 2, edit ops: o.as_mut_slice())!=5: return false
+	for i in 0..<5:
+		if o[i]!=3+i: return false
+	if g3_solids_until(a: 9, b: 9, first: true, second: true)!=1: return false
+	if g3_solids_until(a: 2, b: 3, first: true, second: true)!=2: return false
+	if g3_solids_until(a: 0, b: 2, first: false, second: false)!=0: return false
+	if g3_solids_sync(mask: 32767, flags: 1, casts: true, edit ops: o.as_mut_slice())!=20: return false
+	for i in 0..<20:
+		var want=i+1
+		if i>=3: want+=1
+		if o[i]!=want: return false
+	if g3_solids_sync(mask: 0, flags: 65536, casts: true, edit ops: o.as_mut_slice())!=1 or o[0]!=4: return false
+	if g3_solids_sync(mask: 0, flags: 256, casts: false, edit ops: o.as_mut_slice())!=8 or o[7]!=21: return false
+	let a=g3_solids_sync_options(flags: 0, light: 0, changed: true)
+	let b=g3_solids_sync_options(flags: 0x80000010100, light: 1, changed: true)
+	if a.status!=4 or a.detail!=65532 or b.status!=3 or b.detail!=65534: return false
+	let q=g3_solids_stand(key: 0x9000000000000000, first: 0, second: 4, model: 0x20000000, payload: 1, present: true)
+	if q.status!=7 or q.detail!=0x20000004 or q.completed!=1: return false
+	return g3_solids_stand(key: 0, first: 3, second: 0, model: 4, payload: 3, present: true).status==0
+
+@export_abi
+pub fn test_g3_solids_draw() -> bool:
+	facets fuel
+	let a=g3_solids_draw(mask: 5, colour: true, linear: true, cascade: false, atlas: true, reads: true, sky: true)
+	if a.op!=7 or a.first!=1 or a.count!=1 or a.serial!=0x2000000000000000 or a.offset!=0x2100000000000000: return false
+	if g3_solids_draw(mask: 0, colour: true, linear: false, cascade: false, atlas: false, reads: false, sky: true).op!=0: return false
+	let b=g3_solids_draw(mask: 0, colour: false, linear: false, cascade: false, atlas: true, reads: true, sky: true)
+	if b.op!=1 or b.first!=0 or b.count!=0: return false
+	if g3_solids_prefix(0x20000000)!=GD_NONE or g3_solids_prefix(0x1f123456)!=0x123456: return false
+	if g3_solids_report(mask: 0x400c, sort: 0x7f00000000000000)!=14: return false
+	if g3_solids_report(mask: 0, sort: 0x2000000000000000)!=0 or g3_solids_report(mask: 8, sort: 0)!=5: return false
+	if g3_solids_layer(mask: 0, binding: 0, layer: 0).status!=1: return false
+	let l=g3_solids_layer(mask: 4, binding: 8, layer: 99)
+	if l.status!=0 or l.detail!=8 or l.completed!=99: return false
+	var v: FixedArray[u32,26]=fixed_new()
+	var m: FixedArray[f32,12]=fixed_new()
+	var bounds: FixedArray[f32,5]=fixed_new()
+	if g3_solids_socket(world: m.as_slice(), view: v.as_slice(), edit bounds: bounds.as_mut_slice())!=1: return false
+	v[15]=0x3f800000
+	v[18]=100
+	v[19]=50
+	if g3_solids_socket(world: m.as_slice(), view: v.as_slice(), edit bounds: bounds.as_mut_slice())!=0: return false
+	return bounds[0]==48.0 and bounds[1]==23.0 and bounds[2]==52.0 and bounds[3]==27.0 and bounds[4]==0.0
+
+@export_abi
+pub fn test_g3_solids_page() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	let a=g3_solids_page(mode: 1, used: 0, row: b"\x02\x00\x00\x00ab", edit dst: dst.as_mut_slice())
+	if a.status!=0 or a.detail!=6 or a.completed!=2 or dst.as_slice().read_u32_le(0)!=6: return false
+	let b=g3_solids_page(mode: 2, used: 6, row: b"\x02\x00\x00\x00cd", edit dst: dst.as_mut_slice())
+	if b.status!=0 or b.completed!=1 or b.detail!=12 or not dst.as_slice().eq_at(8,b"ab\x02\x00\x00\x00cd"): return false
+	if g3_solids_page(mode: 1, used: 12, row: b"\x00\x00\x00\x00", edit dst: dst.as_mut_slice()).status!=2: return false
+	if g3_solids_page(mode: 0, used: 0, row: b"\x03\x00\x00\x00ab", edit dst: dst.as_mut_slice()).status!=2: return false
+	return g3_solids_page(mode: 3, used: 0, row: b"", edit dst: dst.as_mut_slice()).status==1
+
+@export_abi
+pub fn test_g3_solids_radiance() -> bool:
+	facets fuel
+	var row: FixedArray[u64,9]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	for i in 0..<48:
+		let b=G3_PRODUCER_INTEGRAL.tail(i*104)
+		for j in 0..<9: row[j]=b.read_u64_le(j*8)
+		if not g3_solids_glossy(roughness: row[8], cosine: row[4], edit dst: dst.as_mut_slice()): return false
+		if dst[0]!=b.read_u64_le(72) or dst[1]!=b.read_u64_le(80): return false
+		if not g3_solids_direct(row: row.as_slice(), edit dst: dst.as_mut_slice()): return false
+		if dst[0]!=b.read_u64_le(88) or dst[1]!=b.read_u64_le(96): return false
+	return true

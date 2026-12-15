@@ -1317,3 +1317,21 @@ bank, unknown operations, removal of an absent key, an invalid
 atlas and both exponent boundaries for squared distance. All 11
 batches and the 105 directed refusals passed after those additions
 with 386 approvals and 309 residual checks per target.
+
+## Producer scheduling and rendering
+
+The full producer adapter passed the same 50 unchanged cases in the
+development profile. The intermediate library through record and
+pipeline selection refused 414 bypasses. The first Rust compile of
+the schedule failed with E0597 at the stand-in loop in the adapter.
+An explicit borrowed Owner argument let that callback accept rows
+from distinct change feeds. The 50-case result is after the fix.
+
+The first directed run against the full schedule failed in batch
+81–90. The change from kind >= 2 to kind > 2 was missed, and a seeded
+extra mip operation exceeded the test buffer at slot 14. The replay
+now includes kind 2 with no seeded diagnostic and reserves scratch
+space for the erroneous extra operations. Both original fault edits
+are retained. The numeric harness adds 48 rows with separate direct
+terms and both glossy coefficients. The initial K replay passed.
+The coverage ledger still reflects the earlier published checks.

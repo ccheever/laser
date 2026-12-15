@@ -4,8 +4,8 @@
 
 All 13 assignments remain fixed in GROUPS.tsv. The lead has implemented
 values, sun, clusters, effects, geometry, visibility, models, animation,
-sockets, maps and sky. Atlas verification is in progress. The original
-producer still connects the hooks in the disposable mixed workspace.
+sockets, maps, sky, atlas and the producer. The final producer checks
+are in progress. The typed renderer callbacks run in the disposable workspace.
 The release and development results are reported separately.
 
 ## Development suite

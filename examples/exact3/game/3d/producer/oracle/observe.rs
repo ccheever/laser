@@ -1,6 +1,8 @@
 include!("diagnostics.rs");
 fn main(){
     config();
+    cores();
+    integrals();
     let mut buf=vec![];
     let entries=entries();
     for i in 0u32..48{
@@ -57,4 +59,56 @@ fn config(){
         for w in [x.to_bits(),2f32.to_bits(),3f32.to_bits(),0,n.to_bits(),count as u32,top,status]{buf.extend(w.to_le_bytes());}
     }
     std::fs::write("mesh.bin",buf).unwrap();
+}
+
+use exact_game_3d::{Material,AlphaMode,Environment,Fill,Sun,Shadows,ShadowQuality,HIGH_CASCADE_BLEND_FRAC};
+use exact_game_core::math::Vec3;
+struct Lighting {
+    sun:Option<((),Sun)>,fill:Option<((),Fill)>,environment:Option<((),Environment)>,
+    shadows:Option<(Shadows,())>,mip_grad_scale:f32
+}
+const PAYLOAD:usize=128;
+const NO_CAST:u64=8;
+const BLENDED:u64=16;
+include!("reference.rs");
+fn cores(){
+    let mut bytes=Vec::new();
+    for i in 0..16u32{
+        let w=Lighting{
+            sun:(i&1!=0).then(|| ((),Sun::new(Vec3::new(1.,-2.,3.),21.))),
+            fill:(i&2!=0).then(|| ((),Fill::new(Vec3::new(-3.,2.,1.),4.))),
+            environment:(i&4!=0).then(|| ((),Environment::day())),
+            shadows:Some((Shadows::new().quality(if i&8!=0{ShadowQuality::High}else{ShadowQuality::Standard}).filter_radius(2.),())),
+            mip_grad_scale:0.5
+        };
+        bytes.extend(w.lights());
+    }
+    std::fs::write("lights.bin",bytes).unwrap();
+    let mut bytes=vec![];
+    for i in 0..12{
+        let mut m=Material::new([1.;3]);
+        m.double_sided=i&1!=0;
+        m.casts=i&2==0;
+        m.alpha=[AlphaMode::Opaque,AlphaMode::CutOut(0.5),AlphaMode::Blended][i/4];
+        bytes.extend((class(&m) as u32).to_le_bytes());
+    }
+    std::fs::write("classes.bin",bytes).unwrap();
+}
+
+mod integral;
+fn integrals(){
+    let mut buf=vec![];
+    for i in 0..48usize{
+        let rough=[0.0,0.045,0.2,0.5,0.85,1.2][i%6];
+        let nv=[0.,0.0001,0.03,0.2,0.4,0.6,0.8,1.0][i/6];
+        let v=integral::view(nv);
+        let l=integral::view([-0.1,0.,0.5,0.8,1.][i%5]);
+        let metal=[0.,1.,0.5][i%3];
+        let (a,b)=integral::pair(rough,nv);
+        let (s,d)=integral::terms(l,v,0.75,metal,rough);
+        for w in [l[0],l[1],l[2],v[0],v[1],v[2],0.75,metal,rough,a,b,s,d]{
+            buf.extend(w.to_le_bytes());
+        }
+    }
+    std::fs::write("integral.bin",buf).unwrap();
 }
