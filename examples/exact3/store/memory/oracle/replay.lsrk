@@ -5,7 +5,7 @@ fn sm_emit_error(edit dst: Slice[u8], p: u32, r: SaResult) -> u32:
 	if r.status==SA_SUPERSEDED:
 		let end=sm_write64(edit db: dst, offset: n, value: r.detail)
 		return sm_write64(edit db: dst, offset: end, value: r.recorded)
-	if r.status==SA_RECOVERY: return sa_copy(edit dst:, pos: n, src: b"the epoch cannot advance")
+	if r.status==SA_RECOVERY: return sa_copy(edit dst:, pos: n, src: SM_EPOCH_ERROR)
 	return n
 
 fn sm_observe(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, key: Slice[u8], edit dst: Slice[u8], p: u32) -> u32:
