@@ -1007,3 +1007,10 @@ of each survivor, early row indices, class flags and offsets across
 zero, one or two synthetic folds. The disabled look combines a state
 read with the separate disabled_look service. All 59 focused native
 tests passed. The adapter materializes Attr values at K positions.
+
+The initial 1,841 native tests passed before Wasm rejected the
+placement test helper at its pair of loop cutpoints. The new
+per-slot helper passes cursor state explicitly. The extra stock
+fixture uses both site modes, class and own state rows, dynamic
+aria-pressed, active opacity and a focus outline. Its two Rust plan
+encodings have SHA-256 eeb638a84c822eee09455ea08036a5813364ee1241d81f722313e6880d527d86.

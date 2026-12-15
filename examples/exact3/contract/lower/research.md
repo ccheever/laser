@@ -798,3 +798,10 @@ Its foundation passed 111 tests on each backend, three Wasm ABI
 probes, 58 mutations and 19 adapter bypass checks. In the 218-file
 overlay the dependent passed 177 tests with two ignored. Press
 placement added 204 Rust answers and passed 59 focused tests.
+
+The 49a000de2 locales check passed 147 tests on each backend and
+205, 177, three and two stock cases. npm run check passed with 299
+LLPs and 1,889 references. Placement passed 1,841 native tests.
+Wasm rejected the two loops of cl_styles_test_state_place at lines
+15385 and 15398 of the generated portable suite. The first helper
+was retained in scratch with the original failing log.

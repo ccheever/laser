@@ -93,3 +93,45 @@ component App:
     assert_eq!(rows, [(286, false), (287, false), (288, true)]);
     assert!(plan.strings.iter().any(|entry| entry == "@A"));
 }
+
+#[test]
+fn lower_adapter_states_probe() {
+    use sha2::{Digest, Sha256};
+    let source = r#"style Tint
+  color="gray"
+  :disabled
+    color="red"
+  :checked
+    color="blue"
+  :hover
+    color="green"
+
+component App
+  state pressed = "mixed"
+  state muted = true
+  view
+    div class=Tint aria-pressed=pressed aria-selected="true" disabled=muted
+      :checked
+        color="orange"
+        background-color="yellow"
+      :focus-visible
+        outline="1px solid red"
+      :hover
+        color="purple"
+      :active
+        opacity=0.8
+      :disabled
+        background-color="gray"
+"#;
+    let file = contract_syntax::parse(source).unwrap();
+    for mapped in [false, true] {
+        let checked = contract_types::check_all(&file, mapped, crate::tags::style, None).unwrap();
+        let analysis = contract_analyze::check(&checked).unwrap();
+        let (plan, _) =
+            crate::lower_all(&checked, &analysis, None, mapped, crate::Profile::Web, None).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(plan.encode())),
+            "eeb638a84c822eee09455ea08036a5813364ee1241d81f722313e6880d527d86"
+        );
+    }
+}

@@ -389,6 +389,8 @@ do not request spelling suggestions on this pin. A separate scratch
 probe calls both spelling entry points after all stock tests finish.
 Another checks the scoped decoration table and prop rows in a textarea.
 Three more check atom forms, style bindings and face publication.
+The state probe checks complete encoded plans for class and node
+rows in both mapping modes.
 The dependent is exact-engine-origin, whose
 tests call lower_with_collection_port. See [evidence](evidence.json)
 for commands and counts, and [research](research.md) for two additional
@@ -431,11 +433,11 @@ Data, generated bindings and constant projections are excluded.
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
 | oracle | 824 | 848 | 220 | 36 | 26 |
-| oracle/adapter | 212 | 133 | 0 | 0 | 0 |
+| oracle/adapter | 212 | 135 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 6,763 | 1,427 | 1,596 | 13 | 27 |
-| styles/oracle/adapter | 3,061 | 373 | 0 | 0 | 0 |
+| styles/oracle/adapter | 3,103 | 373 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory
