@@ -15,15 +15,23 @@ descriptor transport. Give gc_schema_new eight u32 words per descriptor,
 including maker responses, and keep the parsed name bytes with the
 published table. In a describe-only call omit maker rows and pass zero
 for makers. gc_schema_check_layouts uses a separate workspace of at most
-three u64 words per input byte for the ordered shape stream. A row read
-needs eight u64 words per pre-order node including enum alternatives,
-one u32 capacity per node (all ones for uncapped), and scratch bytes
-equal to the input length. Only GDReader.code zero publishes written.
-For gc_registration_read_rows pass store_run=true for a registration run,
-then the 64-row Kind's page_bytes() and payload offset in bytes (u64).
-The latter includes alignment after the presence mask. For plain data
-decoding pass false and two zeroes. The store has 16-byte slots on
-the 64-bit reference hosts. The Wasm replay models that wire producer.
+three u64 words per input byte for the ordered shape stream.
+
+For a registered column call gc_registration_plan_rows with count,
+remaining byte length (u64), 64-row Kind page_bytes(), aligned payload
+offset and 12 writable header bytes. A refusal publishes nothing.
+Zero written on success means an empty run. Otherwise pass the
+returned prefix and the original bytes to the store's typed reader.
+The store uses 16-byte slots on the 64-bit reference hosts. The Wasm
+replay models that producer.
+
+For structural inputs only, gc_registration_read_rows needs eight u64
+words per preorder node including enum alternatives, one u32 capacity
+per node (all ones for uncapped), and scratch equal to the input length.
+Only GDReader.code zero publishes written. Set store_run=true to model
+a standard saved run with the two layout values above. Plain structural
+data uses false and two zeroes. A game-defined reader must process its
+original bytes, even if a structural reader would refuse them.
 The production group needs no additional frozen declarations.
 
 ## For the lead

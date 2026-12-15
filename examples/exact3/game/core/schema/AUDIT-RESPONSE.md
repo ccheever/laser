@@ -6,7 +6,81 @@ and Rust versions, measured counts and input hashes in [evidence.json](evidence.
 The [reproduction instructions](README.md#reproduction) also cover the
 separate Rust-free build and the independent mutation sample.
 
-## F2. Store allocation limits
+## Review of d3a131274
+
+This review found an incorrect replacement of a registered decoder
+and two gaps in how the port demonstrated its behavior. The previous
+review is retained below for the original cases.
+
+### F1. Preserve the column's own reader
+
+I added the [public API cases](oracle/limits.rs) first, in 06bb8ddc3.
+I ran them against the previous integrated library with and without
+the stock reader. Both descending and duplicate PagedMap keys were
+accepted as 20 bytes. A Limit of 1001 was accepted as four bytes
+and 7 stayed 7. A second invalid row after 7 was also accepted.
+When a custom error preceded trailing data, the structural decoder
+reported the later error at byte 20 instead of the custom error at 12.
+
+The [adapter](oracle/adapter/read_rows.rs) now uses the K saved-column
+lookup and [run planner](rows.lsrk). K handles the zero-row case,
+allocation and row-count refusals, and encodes the dense run header.
+The byte count crosses the ABI as u64. The original source bytes go
+straight to Store::decode_column so the registered reader decides
+which values to accept. Only after finish succeeds does the adapter
+append the registered encoder's bytes. Rust owns typed decoding,
+canonical encoding, the scratch store and its own allocation checks.
+Structural K replay is separate and cannot certify arbitrary callbacks.
+
+The repaired probe matches stock Rust. Both key errors are at 24.
+The limit refusal is at 12, 7 becomes 6 and 1000 succeeds. A bad
+second Limit is reported at 16. A preexisting byte survives every
+refusal. The check compares a further million generated saved runs
+through the public API in both executables. It checks each result,
+error location and message, output bytes and input, and reports the
+first differing line. The seed is 0x375d4e31.
+
+### F2. Derived columns may read resources
+
+[The private replay](oracle/private.lsrk) uses the audit's exact LRD
+descriptors. A resource with id 5 satisfies the derived column's read.
+Replacing it with a look gives code 6 and indices 2 and 3. The
+[mutation gate](oracle/mutate.py) seeds A4 verbatim. It must return
+false in all three native modes. The generated registration pool now
+includes a derived column with a resource in its own list, a missing
+resource, and a resource supplied in another list. The Rust and
+integrated [observation programs](oracle/effects.rs) also register
+a derived column that reads a resource and exercise it in a real Sim.
+
+A11 affects rows.lsrk at the subtraction in gc_schema_next_value.
+This path enters only a parent with a positive pending count. A zero
+count immediately leaves that parent, so wrapping and checked subtraction
+have identical results. [The equivalence ledger](mutation-survivors.tsv)
+records this separately from [the kmutate sample](oracle/kmutate.tsv).
+
+### F3. Require the caller to use K's answer
+
+The [binding controls](oracle/adapter/calls.py) compare the ordinary
+output of the same program in the original and overlaid libraries.
+A small [observation bridge](oracle/adapter/observe.rs) exposes private
+calls in both builds. A separate run for each binding alters one
+successful return after the generated ABI status check. The program
+must exit successfully and the corresponding caller output must
+change. A panic or missing observation fails the check. This covers
+the audit's layout, owner, cue and name probes as well as read_rows.
+The receipt stores the before and after lines.
+
+The [overlay](oracle/adapter/overlay.py) also reproduces the specific
+fault. It runs the integrated candidate on a throwaway writer and
+returns the original Rust answer. The ordinary output and return
+markers match. The injected refusal at 37 disappears, so the result
+check must reject that adapter. The alternate data entry independently
+injects an End at 37 and requires that error to reach the Opt65 caller.
+The original skip controls and positive unmodified suites still run.
+
+## Earlier review of aa1a78cb3
+
+### F2. Store allocation limits
 
 I committed the four counterexamples in [limits.rs](oracle/limits.rs)
 before changing the reader. Both oversized tables succeeded in K.
@@ -29,7 +103,7 @@ Both refusals must leave the Writer empty. The private
 the boundary, including generation refusal at byte 16, single-page
 grace, zero-width rows, row-count precedence and overflowing metadata.
 
-## F1. Declared shapes beyond 64 levels
+### F1. Declared shapes beyond 64 levels
 
 The original Opt65 input failed at byte 64 and Deep64 at byte 80,
 both with reason 7. The declared-type reader now calls the shared
@@ -43,7 +117,7 @@ Deep64 registration to write 65 bytes. The alternate data entry also
 decodes Opt65. `test_gc_schema_declared_depth` checks depths 64, 65 and
 200 with complete and truncated input on native and Wasm.
 
-## F3. Portable replay
+### F3. Portable replay
 
 [replay.py](oracle/replay.py) and [camp_replay.py](oracle/camp_replay.py)
 check equal column lengths before using ordinary zip. This preserves
@@ -54,7 +128,7 @@ and pin settings with the lane root and KPORT unset. The separate
 `./check.sh build` also ran with RUST_TREE unset. Cargo dependencies
 come from its JSON artifact messages.
 
-## F4. Runtime calls and skipped adapters
+### F4. Runtime calls and skipped adapters
 
 [calls.py](oracle/adapter/calls.py) marks a generated binding after its
 successful return from K. [test.py](oracle/adapter/test.py) requires
@@ -73,7 +147,7 @@ repeat of both test binaries produces none. Stock tests remain
 unchanged. The extra probe and repeated test cases do not increase the
 reported core and Drift totals.
 
-## F5. Surviving mutations
+### F5. Surviving mutations
 
 The [private tests](oracle/private.lsrk) cover a descriptor before a
 list (M3), excess maker rows (M4) and kind 17 with an otherwise valid
@@ -91,7 +165,7 @@ See the [raw outcomes](oracle/kmutate.tsv) and the [four explanations](mutation-
 The independent command-exit metric is separate from the strict
 three-arm mutation gate.
 
-## F6. Generated comparisons
+### F6. Generated comparisons
 
 [The seeded generator](oracle/fuzz.rs) runs inside the check with seed
 0x20c3b10d. It compares a million inputs each for typed data, store runs,
@@ -104,7 +178,7 @@ renders the panic payloads without unwinding. Invalid UTF-8 and short
 output buffers use the K transport contract. All six counts come from
 the run. No serde adapter or platform math is involved.
 
-## F7. Coverage and shared files
+### F7. Coverage and shared files
 
 Removed all five private game/data copies. [The test join](oracle/audit.py)
 uses game/data, the newest published base snapshot and the shared

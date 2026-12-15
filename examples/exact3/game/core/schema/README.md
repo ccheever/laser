@@ -86,7 +86,7 @@ gc_schema_has_cue and gc_schema_name.
 | function `Registration::pause` | `gc_registration_pause` | schema | src/registry.rs#633 |
 | function `Registration::lists` | `gc_registration_lists` | schema | src/registry.rs#639 |
 | function `Registration::saved_column` | `gc_registration_saved_column` | schema | src/registry.rs#644 |
-| function `Registration::read_rows` | `gc_registration_read_rows` | schema | src/registry.rs#656 |
+| function `Registration::read_rows` | `gc_registration_plan_rows` and the registered Rust codec | schema | src/registry.rs#656 |
 | enum `SimError` &nbsp; InitialContent (0), DuplicateId (name, other), DuplicateList (name), DerivedReadsNothing (name), DerivedReadsUnknown (name, id), Shape (what), Pause (field, why), DuplicateCapability (name, first, second), Content (id, why) · impl Clone, Debug, Display, Eq, Error, PartialEq, StructuralPartialEq | `GcSimError` | schema | src/registry.rs#700 |
 
 ## Runtime ownership
@@ -109,14 +109,20 @@ The full core join includes the rest of delivery and the other groups.
   repeated named subtrees and computes identities for the two shared
   paged shapes. `diagnostics.lsrk` renders all SimError variants
   except InitialContent, whose fragment belongs to the content owner.
-* `rows.lsrk` resolves a structural read using shape bytes and a separate
-  capacity per node. A refusal leaves the destination Writer unchanged.
-  Only success transfers the canonical bytes. Parent links and pending
-  counts in the node workspace support declared types beyond depth 64.
-  For saved runs, K charges the dense generation table and the column's
-  actual page footprint against the store's 64× and 16 MiB limits.
-  Rust supplies the physical layout, typed constructors and custom
-  Data readers. The live store continues to own pages and allocations.
+* `rows.lsrk` separates registered runs from structural decoding.
+  For `Registration::read_rows`, K locates the saved column, checks
+  zero rows, row count and the 64× and 16 MiB allocation limits, and
+  writes a 12-byte dense run header. The store uses it for the
+  allocator and column. Rust owns the pages and physical layout,
+  rechecks the budget and dispatches the registered decoder and
+  encoder. The caller's Writer receives bytes only after an exact
+  read succeeds. A custom type can refuse or rewrite a structurally
+  valid value, including by validating PagedMap key order.
+* `gc_registration_read_rows` is the structural reader. It is tested
+  independently against standard wire types and used by the alternate
+  data entry and Camp comparisons. Parent links and pending counts
+  support declared types beyond depth 64. Shape and capacity metadata
+  alone cannot specify a game's custom codec.
 * `engine.lsrk` admits writes, filters changed entities, selects live
   activity samples, builds half-open page ranges, formats refusal text
   and decides derived cache invalidation and cost.
@@ -183,10 +189,13 @@ The runner also checks for that version in the user's versioned Bun directory.
   derive_names tests to the alternate row entry. The final gate writes
   [evidence.json](evidence.json). The run checks stock and integrated
   depth and allocation limits, observes successful ABI calls, requires
-  rejection of skipped calls and runs six seeded million-case comparisons.
+  rejection of skipped calls and discarded answers, and runs seven
+  seeded million-case comparisons. The seventh compares the public
+  registration entry with stock Rust on custom and PagedMap rows.
+  [The observation program](oracle/effects.rs) checks which caller
+  outputs change after each K binding returns an altered result.
   The scratch store exposes one additional getter for the payload offset.
-  The overlay
-  checks the original test files byte for byte. The differential harvest
+  The overlay checks the original test files byte for byte. The differential harvest
   instruments separate copies. All logs stay in the printed build directory.
 * `python3 oracle/check_mutations.py` reproduces the separate kmutate
   sample of 40 faults per production file. It runs the transitively
@@ -203,8 +212,8 @@ including both signs of zero.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 963 K lines. The oracle has 1,890 Rust lines
-(including the benchmark), 951 Python lines, 494 K lines of private
-checks and 15 JavaScript lines. The adapter adds 442 Rust lines and
-295 Python lines. The shell entry has 15 lines. Shared source files
+The production group has 989 K lines. The oracle has 2,064 Rust lines
+(including the benchmark), 969 Python lines, 545 K lines of private
+checks and 15 JavaScript lines. The adapter adds 482 Rust lines and
+428 Python lines. The shell entry has 16 lines. Shared source files
 in the adapter count once. No scaffolding earns source coverage.
