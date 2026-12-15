@@ -278,7 +278,23 @@ mod fixture {
         checked
     }
 
+    pub(super) fn parser_edges() -> usize {
+        let mut n = 0;
+        for size in [65535, 65536, 65537, 1048576] {
+            let text = format!("\"{}\"", "a".repeat(size - 2));
+            let original = original::Parser::parse(&text).unwrap();
+            let parsed = mixed::Parser::parse(&text).unwrap();
+            equal(&original, parsed.root());
+            let (mut a, mut b) = pair();
+            let reply = handle_json_line(&mut a, &text);
+            assert_eq!(reply, ported::handle_json_line(&mut b, &text));
+            n += 1;
+        }
+        n
+    }
+
     pub(super) fn compare() {
+        let long_strings = parser_edges();
         let panics = capacity();
         let chunks = chunk_boundaries();
         const SEED: u64 = 0xc0de3ead;
@@ -444,7 +460,7 @@ mod fixture {
                 std::process::exit(1)
             }
         }
-        println!(r#"{{"seed":{SEED},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#);
+        println!(r#"{{"seed":{SEED},"long_strings":{long_strings},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#);
     }
 }
 fn main() {

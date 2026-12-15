@@ -120,6 +120,9 @@ fn check(s: &str, exact: bool) {
 }
 pub fn run() {
     fields::run();
+    for b in 0u8..=31 {
+        check(&format!("\"\\{}\"", char::from(b)), true);
+    }
     quote(&String::from_iter((0..32).map(char::from)));
     quote("line1\nline2\t\"quoted\"\\\u{0007}");
     quote("boss-🚀-ok");

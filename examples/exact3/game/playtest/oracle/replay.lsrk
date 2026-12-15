@@ -1123,3 +1123,38 @@ pub fn test_pt_stream_refusals() -> bool:
 	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice().tail_mut(start+1))!=6: return false
 	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice().tail_mut(start))!=((text.len<<8)|2): return false
 	return pt_equal(a: dst.as_slice().tail(start),b: text)
+
+// Mixed zero bounds from the arm64 audit. Both rows name the same owner.
+@export_abi
+pub fn test_pt_owners_arm_zero() -> bool:
+	var a: FixedArray[u8,82]=fixed_new()
+	var dst: FixedArray[u32,19]=fixed_new()
+	a[8]=1
+	let _=pt_put(edit dst: a.as_mut_slice(),p: 21,x: 0x80000000)
+	let _=pt_put(edit dst: a.as_mut_slice(),p: 33,x: 0x80000000)
+	let _=pt_put(edit dst: a.as_mut_slice(),p: 58,x: 0x80000000)
+	let _=pt_put(edit dst: a.as_mut_slice(),p: 62,x: 0x80000000)
+	if pt_owners(src: a.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	return dst[3]==0x80000000 and dst[4]==0x80000000 and dst[5]==0 and dst[6]==0
+
+fn pt_check_projection(v: Slice[u8]) -> bool:
+	var vertices: FixedArray[f32,15]=fixed_new()
+	var matrix: FixedArray[f32,16]=fixed_new()
+	var indices: FixedArray[u32,3]=fixed_new()
+	for i in 0..<15:
+		vertices[i]=f32_from_bits(v.read_u32_le(i*4))
+	for i in 0..<16:
+		matrix[i]=f32_from_bits(v.read_u32_le(60+i*4))
+	indices[1]=1
+	indices[2]=2
+	var depth: FixedArray[f32,64]=fixed_new()
+	var rgba: FixedArray[u8,256]=fixed_new()
+	let mask=IdpMask(w: 0,h: 0,cutoff: 0)
+	if idp_validate(id: 1,vertices: vertices.as_slice(),mvp: matrix.as_slice(),indices: indices.as_slice(),mask:,bytes: 0,limit: 4294967295,present: false)!=0: return false
+	let _=idp_rasterize_geometry_id(width: 8,height: 8,id: 1,vertices: vertices.as_slice(),matrix: matrix.as_slice(),indices: indices.as_slice(),mask:,alpha: b"",edit depth: depth.as_mut_slice(),edit rgba: rgba.as_mut_slice())
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	for i in 0..<64:
+		if idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),width: 8,height: 8,x: i%8,y: i/8)!=as_u64(v[124+i]): return false
+	return true
