@@ -1,3 +1,9 @@
+fn gc_pages_bytes_match(bytes, b: Slice[u8], pos, size: u32) -> u32:
+	facets fuel
+	for i in 0..<size:
+		if bytes[i]!=b[pos+i]: return 100+i
+	return 0
+
 fn gc_pages_map_trace(b: Slice[u8], set_only: bool) -> u32:
 	facets fuel
 	var p: FixedArray[u64, 4100]=fixed_new()
@@ -41,30 +47,38 @@ fn gc_pages_map_trace(b: Slice[u8], set_only: bool) -> u32:
 	for i in 0..<changed:
 		if keys[i]!=as_u64(b.read_u32_le(pos)): return 62
 		pos=pos+4
+	let result=gc_pages_snapshots(edit p: p.as_mut_slice(), m:, frozen:, b:, start: pos, before: before.key, set_only:)
+	if result!=0: return result
+	if not gc_pages_drop(edit p: p.as_mut_slice(), m: frozen): return 79
+	if not gc_pages_drop(edit p: p.as_mut_slice(), m:): return 80
+	if p[0]!=p[2]: return 81
+	return 0
+
+fn gc_pages_snapshots(edit p: Slice[u64], m, frozen: GcPagedMap, b: Slice[u8], start: u32, before: u64, set_only: bool) -> u32:
+	facets fuel
+	var pos=start
 	for j in 0..<2:
 		var root=m
 		if j==1: root=frozen
 		let hash=b.read_u64_le(pos)
 		let size=b.read_u32_le(pos+8)
 		pos=pos+12
-		let sum=gc_paged_map_digest(edit p: p.as_mut_slice(), m: root, layout: 0, cached: true)
+		let sum=gc_paged_map_digest(edit p: p, m: root, layout: 0, cached: true)
 		if sum.kind!=0 or sum.key!=hash: return 70+j
-		if j==1 and before.key!=hash: return 72
-		let hit=gc_paged_map_digest(edit p: p.as_mut_slice(), m: root, layout: 0, cached: true)
+		if j==1 and before!=hash: return 72
+		let hit=gc_paged_map_digest(edit p: p, m: root, layout: 0, cached: true)
 		if hit.key!=hash or hit.visits!=0: return 73
-		let fresh=gc_paged_map_digest(edit p: p.as_mut_slice(), m: root, layout: 0, cached: false)
+		let fresh=gc_paged_map_digest(edit p: p, m: root, layout: 0, cached: false)
 		if fresh.key!=hash or fresh.visits==0: return 74
 		var bytes: FixedArray[u8, 768]=fixed_new()
-		if gc_paged_map_encode(p: p.as_slice(), m: root, layout: 0, edit dst: bytes.as_mut_slice())!=size: return 75
-		for i in 0..<size:
-			if bytes[i]!=b[pos+i]: return 100+i
-		let load=gc_paged_map_decode(edit p: p.as_mut_slice(), src: bytes.as_slice().take(size), layout: 0, set_only:)
+		if gc_paged_map_encode(p: p, m: root, layout: 0, edit dst: bytes.as_mut_slice())!=size: return 75
+		let mismatch=gc_pages_bytes_match(bytes: bytes.as_slice(), b:, pos:, size:)
+		if mismatch!=0: return mismatch
+		let load=gc_paged_map_decode(edit p: p, src: bytes.as_slice().take(size), layout: 0, set_only:)
 		if load.status!=0 or load.at!=size: return 760+load.status
 		let loaded=GcPagedMap(index: load.index, rows: load.rows)
-		if not gc_paged_map_equal(p: p.as_slice(), now: root, was: loaded): return 77
-		if not gc_pages_drop(edit p: p.as_mut_slice(), m: loaded): return 78
+		if not gc_paged_map_equal(p: p, now: root, was: loaded): return 77
+		if not gc_pages_drop(edit p: p, m: loaded): return 78
 		pos=pos+size
-	if not gc_pages_drop(edit p: p.as_mut_slice(), m: frozen): return 79
-	if not gc_pages_drop(edit p: p.as_mut_slice(), m:): return 80
-	if pos!=b.len or p[0]!=p[2]: return 81
+	if pos!=b.len: return 81
 	return 0
