@@ -211,3 +211,11 @@ pub fn test_wb_retained_failure() -> bool:
 	if wb_step(mode: orphan, completed: 0)!=1: return false
 	if wb_finish(wb_step(mode: 1, completed: 7))!=5: return false
 	return wb_finish(wb_step(mode: 2, completed: 6))==5
+
+pub fn test_wb_memory_capacity() -> bool:
+	var index: FixedArray[u32,16]=fixed_new()
+	index[1]=1024
+	if wb_capacity(index.as_slice())!=67108864: return false
+	if wb_capacity(index.as_slice().take(15))!=0: return false
+	index[1]=1025
+	return wb_capacity(index.as_slice())==0

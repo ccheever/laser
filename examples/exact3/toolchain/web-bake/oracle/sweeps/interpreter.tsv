@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-interpreter.lsrk	13	1	!=	==	refused	3	if err.tag!=PLAN_OK:
-interpreter.lsrk	18	1	!=	==	refused	3	if plan_value_tag(root)!=7: return 11
-interpreter.lsrk	37	1	ctx.len<2 or index.len<wb_words(s.len) or index.len<WB_HDR	false	refused	4	if ctx.len<2 or index.len<wb_words(s.len) or index.len<WB_HDR: return 99
-interpreter.lsrk	46	1	opened!=0	true	refused	6	if opened!=0: return opened
-interpreter.lsrk	57	1	copied==WB_BAD	true	refused	3	if copied==WB_BAD: return 99
-interpreter.lsrk	67	1	true	false	refused	4	if true:
-interpreter.lsrk	91	1	completed==0	true	refused	4	if completed==0:
-interpreter.lsrk	99	1	mode==1	true	refused	4	if mode==1: return 4
+interpreter.lsrk	37	1	or	and	refused	13	if ctx.len<2 or index.len<wb_words(s.len) or index.len<WB_HDR: return 99
+interpreter.lsrk	46	1	opened!=0	false	refused	17	if opened!=0: return opened
+interpreter.lsrk	95	1	==	!=	refused	32	if mode==1: return 3
+interpreter.lsrk	112	1	not	(removed)	refused	24	if expected.len!=got.len or not expected.eq_at(0,got): return 18
+interpreter.lsrk	112	1	or	and	refused	13	if expected.len!=got.len or not expected.eq_at(0,got): return 18
+interpreter.lsrk	112	1	expected.len!=got.len or not expected.eq_at(0,got)	true	refused	18	if expected.len!=got.len or not expected.eq_at(0,got): return 18
+interpreter.lsrk	117	1	index.len<WB_HDR or index[1]>1024	false	refused	25	if index.len<WB_HDR or index[1]>1024: return 0
+interpreter.lsrk	117	1	>	>=	refused	13	if index.len<WB_HDR or index[1]>1024: return 0

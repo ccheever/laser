@@ -161,6 +161,12 @@ fn module_cases(tests: &str, reply: &str) {
     let req = Value::record(vec![Value::str(name), Value::list(vec![])]).to_bytes();
     let clean = reply.replace("BODY", "i64.const 8589934592");
     case(&clean, Some(&req));
+    let trap_open = clean.replace(
+        r#"(export "open") (result i32) i32.const 0"#,
+        r#"(export "open") (result i32) unreachable"#,
+    );
+    assert_ne!(trap_open, clean);
+    case(&trap_open, Some(&req));
     for body in tests
         .split_once("for (body, id)")
         .unwrap()
