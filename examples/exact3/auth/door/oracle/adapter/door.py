@@ -78,26 +78,6 @@ def install(d):
     replace(f,'if own {','if next<0 {')
     change(f,'const RETRY: Duration','const RETRIES: u32 = 100;', 'fn retry_delay()->Duration { Duration::from_millis(ad_bindings::ad_retry_ms().unwrap()) }')
     f.write_text(f.read_text().replace('const RETRIES: u32 = 100;','').replace(' + RETRY',' + retry_delay()'))
-    p=d/'product.rs'
-    change(p,'            let platform = (self.platform)();','\n        })','''
-            let mut last=0;
-            let mut platform=None;
-            let mut inputs=Some((selection,origin));
-            let mut result=None;
-            loop {
-                last=ad_bindings::ad_product(last,matches!(result,Some(Ok(_))),cfg!(not(target_os="android"))).unwrap();
-                match last {
-                    0|4=>return result.unwrap(),
-                    1=>platform=Some((self.platform)()),
-                    2=>{
-                        let (selection,origin)=inputs.take().unwrap();
-                        result=Some(Collecting::opened_with_accounts(selection,session,platform.take().unwrap(),viewport,origin));
-                    }
-                    #[cfg(not(target_os="android"))]
-                    3=>result.as_mut().unwrap().as_mut().unwrap().set_row_pairs(self.row_pairs),
-                    _=>unreachable!(),
-                }
-            }''')
     change(f,'/// Maximum size of an account-scoped','#[cfg(test)]',Path(__file__).with_name('kept.inc').read_text())
     change(f,'    pub fn deadline(&self)', '\n    }','''    pub fn deadline(&self)->Option<Instant>{
         let busy=self.contended.then(||Instant::now()+retry_delay());

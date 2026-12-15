@@ -13,8 +13,8 @@ mod decisions;
 mod support;
 mod workflow;
 fn main() {
-    workflow::cases();
     store::cases();
+    workflow::cases();
     decisions::cases();
     headers();
     let mut seed = 0x975ab31u32;

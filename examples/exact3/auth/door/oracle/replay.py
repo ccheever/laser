@@ -6,6 +6,25 @@ def replay(vectors):
     slots=''
     for i,line in enumerate(vectors.splitlines()):
         kind,*args=line.split('\t')
+        if kind=='product':
+            session,epoch,calls,ok=args
+            tests.append(f"""pub fn test_ad_product_{i}() -> bool:
+	var j: FixedArray[u64, 3]=fixed_new()
+	var made: u32=0
+	for step in 0..<6:
+		let request=ad_opener(edit job: j.as_mut_slice(), session: {session}, epoch: {epoch}, opened: {ok}, pairs: true)
+		if request==1: made+=1
+		if request==0 or request==4: return (request==0)=={ok} and made=={calls} and j[1]=={session} and j[2]=={epoch}
+	return false
+""")
+            continue
+        if kind=='lease':
+            wait,revision,mode,count,status=args
+            tests.append(f"""pub fn test_ad_lease_{i}() -> bool:
+	let result=ad_hold(lease: {mode}, readable: {str(mode=='0').lower()}, expected: {revision}, committed: 0)
+	return result=={status} and (result==0)=={str(count=='1').lower()}
+""")
+            continue
         if kind in ('error','classified','scrub','spent'):
             from decisions import decision
             tests.append(decision(i,kind,args,lit))

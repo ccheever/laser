@@ -1,7 +1,6 @@
 // Requests are consumed in order. A refused engine never receives a
 // row-pair configuration. The opener owns a new platform for every call.
-@export_abi
-pub fn ad_product(last: u32, opened, pairs_supported: bool) -> u32:
+fn ad_product(last: u32, opened, pairs_supported: bool) -> u32:
 	if last==0: return 1
 	if last==1: return 2
 	if last==2:
@@ -27,3 +26,25 @@ pub fn ad_startup(last: u32, failed: bool) -> u32:
 	if last==5: return 6
 	if failed or last>5: return 0
 	return last+1
+
+// One invocation owns the session and launch epoch. Host slots contain
+// the app id, selection, draw closure, viewport, platform and engine.
+// 5 constructs a live draw provider. 1 asks for a fresh platform, 2
+// consumes both slots, 3 configures the engine. 0/4 publish Ok/Err.
+// A terminal frame cannot issue another request.
+@export_abi
+pub fn ad_opener(edit job: Slice[u64], session, epoch: u64, opened, pairs: bool) -> u32:
+	if job.len!=3 or job[0]>5: return 6
+	let last=as_u32(job[0])
+	if last==0:
+		job[1]=session
+		job[2]=epoch
+		job[0]=5
+		return 5
+	if last==5:
+		job[0]=1
+		return 1
+	let next=ad_product(last:, opened:, pairs_supported: pairs)
+	job[0]=as_u64(next)
+	if next==0 or next==4: job[0]=6
+	return next

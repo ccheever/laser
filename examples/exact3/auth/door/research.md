@@ -231,3 +231,19 @@ state_name	7	2294709	1163459	9000000
 state_name	8	2293625	1161083	9000000
              5931008  maximum resident set size
 ```
+
+## Update 3 follow-up
+
+The joined source passed the compiler name check with no duplicates.
+The three nonliteral eq_at sites concern a seal and two test comparisons.
+The pinned compiler handles nonliteral needles. The growth and refusal
+tests now also cover unequal bytes and a short remaining prefix. The
+largest fixed local in the initial replay was 512 elements. There are no
+production floating-point computations, stored arenas or signed i64 slices.
+The first negative-control run exercised 67 early returns. Each failed a
+previously successful Rust example or test with the injected error.
+
+The product invocation now has a three-word frame. It transfers session
+and epoch to the open operation, builds a fresh draw provider and platform,
+and selects terminal error or row-pair installation. A counted platform
+factory observes two real launches, one per epoch, using the original plan.

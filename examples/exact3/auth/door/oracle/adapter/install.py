@@ -40,6 +40,17 @@ path = "lib.rs"
     }'''.replace('FN',m[1])
     src,n=re.subn(r'^pub fn (ad_\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',trace,src,flags=re.M)
     assert n
+    def skip(m):
+        return m[0]+"""
+    static ONCE: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+    if std::env::var("AD_SKIP").as_deref()==Ok("%s")
+        && std::env::var("AD_THREAD").map_or(true,|v|std::thread::current().name()==Some(v.as_str()))
+        && !ONCE.swap(true,std::sync::atomic::Ordering::Relaxed) {
+        return Err(LaserError::Fail(987654));
+    }
+""" % m[1]
+    src,count=re.subn(r'^pub fn (ad_\w+)\(.*\{',skip,src,flags=re.M)
+    assert count==n
     (bindings/'lib.rs').write_text(src)
     manifest=door/'Cargo.toml'
     manifest.write_text(manifest.read_text().replace('[dependencies]\n','[dependencies]\nad-bindings = { path = "bindings" }\n'))

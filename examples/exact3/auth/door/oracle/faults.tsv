@@ -14,3 +14,4 @@ kept.lsrk	if completion==2 and job[1]<15	if completion==2 and job[1]<16
 sign_in.lsrk	state[3]=state[0]	state[3]=state[0]+1
 refresh.lsrk	if done[i]!=ticket[i]	if done[i]==ticket[i]
 product.lsrk	if last==5: return 6	if last==5: return 0
+product.lsrk	job[2]=epoch	job[2]=session

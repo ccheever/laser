@@ -3,6 +3,10 @@ from pathlib import Path
 
 env = os.environ
 root = Path.cwd()
+if 'CARGO_TARGET_DIR' not in env:
+    import tempfile
+    env['CARGO_TARGET_DIR']=tempfile.mkdtemp(prefix='auth-door-')
+env.setdefault('LASER_CACHE_DIR',str(Path(env['CARGO_TARGET_DIR'])/'laser-cache'))
 work = Path(env['CARGO_TARGET_DIR']).resolve() / 'auth_door'
 work.mkdir(exist_ok=True, parents=True)
 env.update(TMPDIR=str(work), RUST_TEST_THREADS='2')
@@ -15,6 +19,8 @@ if mode==['mutate']:
     sys.exit()
 if not env.get('RUST_TREE') and env.get('LANE_ROOT'):
     env['RUST_TREE']=str(Path(env['LANE_ROOT'])/'rust')
+if not env.get('RUST_TREE') and env.get('EXACT3_BASE'):
+    env['RUST_TREE']=env['EXACT3_BASE']
 tree = work / 'tree'
 door = tree / 'auth/door'
 evidence = dict(compiler=env['K_PIN'], reference=env['EXACT3_PIN'], host=platform.platform(),
@@ -119,9 +125,11 @@ def integrate():
             manifest=set(re.findall(r'#\[test\]\s+fn (\w+)',links))
             assert names-reached==manifest,(names-reached,manifest)
         else:
-            assert len(reached)>=32, 'dependent test coverage regressed'
+            tracked=Path('oracle/'+pkg+'.tsv').read_text().splitlines()[1:]
+            required_names={row.split('\t')[0] for row in tracked if not row.endswith('\t-')}
+            assert reached and required_names.intersection(names)<=reached, (required_names & names)-reached
         invoked={f for _,f in calls}
-        required={'ad_product','ad_pump','ad_fill','ad_record','ad_next_header','ad_awaiting','ad_attempt','ad_claim','ad_issue','ad_startup','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
+        required={'ad_opener','ad_pump','ad_fill','ad_record','ad_next_header','ad_awaiting','ad_attempt','ad_claim','ad_issue','ad_startup','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
         assert required<=invoked, required-invoked
         if not mode:
             rows=['test\tcompleted_K_calls']
@@ -147,6 +155,8 @@ def integrate():
     evidence['linked_exports']=len(covered)
     evidence['linked_vector_functions']=sorted(reached)
     evidence['linked_vectors']=len(linked.splitlines())
+    from skip import reject_skips
+    evidence['skips_refused']=reject_skips(run,tree,work,exports,reached)
     save()
 def generated():
     env.update(AD_ABI=str(abi),AD_SOURCE=str(root/'oracle/adapter'))
@@ -164,7 +174,9 @@ if mode==['integrate']:
     sys.exit()
 vectors=run('cargo','run','--offline','--locked','-p','exact-auth-door','--example','door_vectors',cwd=tree)
 gold=Path('oracle/vectors.tsv')
-if mode==['record']: gold.write_text(vectors)
+if mode==['record']:
+    (work/'candidate.tsv').write_text(vectors)
+    sys.exit()
 assert vectors==gold.read_text()
 suite=source+Path('oracle/private.lsrk').read_text()+replay(vectors)
 (work/'replay.lsrk').write_text(suite)

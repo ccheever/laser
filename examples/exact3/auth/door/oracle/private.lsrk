@@ -421,3 +421,32 @@ pub fn test_ad_next_flight() -> bool:
 	long[1]=1
 	if ad_claim(edit flight: long.as_mut_slice(), ticket: a.as_slice(), done: a.as_slice()): return false
 	return ad_claim(edit flight: f.as_mut_slice(), ticket: a.as_slice(), done: a.as_slice())
+
+pub fn test_ad_variable_needles() -> bool:
+	if ad_check_name(value: b"xa", at: 1, name: b"b"): return false
+	if not ad_check_name(value: b"xa", at: 1, name: b"a"): return false
+	var job: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let seal=b"ab"
+	if ad_fill(header: b"X", value: b"\x01acx\x01", seal:, reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	job[0]=0
+	job[2]=0
+	return ad_fill(header: b"X", value: b"\x01a", seal:, reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())==5
+
+pub fn test_ad_open_slot() -> bool:
+	var short: FixedArray[u64, 2]=fixed_new()
+	if ad_opener(edit job: short.as_mut_slice(), session: 0, epoch: 0, opened: false, pairs: false)!=6: return false
+	for variant in 0..<3:
+		var job: FixedArray[u64, 3]=fixed_new()
+		if ad_opener(edit job: job.as_mut_slice(), session: 9, epoch: 7, opened: false, pairs: false)!=5: return false
+		if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: false, pairs: false)!=1: return false
+		if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: false, pairs: false)!=2: return false
+		if job[1]!=9 or job[2]!=7: return false
+		let action=ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: variant!=0, pairs: variant==2)
+		if variant==0 and action!=4: return false
+		if variant==1 and action!=0: return false
+		if variant==2:
+			if action!=3: return false
+			if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: true, pairs: true)!=0: return false
+		if job[0]!=6 or ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: true, pairs: true)!=6: return false
+	return true

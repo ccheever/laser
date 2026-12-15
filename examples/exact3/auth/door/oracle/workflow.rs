@@ -22,6 +22,8 @@ fn observe(step: &str, h: &Host<'_>) {
 }
 pub fn cases() {
     let world = World::new();
+    opener(&world);
+    leases(&world);
     let mut h = world.launch();
     h.settle();
     observe("cold", &h);
@@ -40,4 +42,44 @@ pub fn cases() {
     let current = h.door.generation();
     let held = h.door.dispatch(&work, |_| ()).is_ok();
     println!("dispatch\t{issued}\t{current}\t{held}");
+}
+
+fn opener(world: &World) {
+    use exact_engine_origin::CollectionLinks;
+    use exact_origin_start::Launched;
+    use exact_plan::collection::{Admission, CollectionPlan};
+    use std::{cell::Cell, rc::Rc};
+    let mut product = crate::support::product(world.draws.clone());
+    let calls = Rc::new(Cell::new(0));
+    let (observed, make) = (calls.clone(), product.platform.clone());
+    product.platform = Rc::new(move || {
+        observed.set(observed.get()+1);
+        make()
+    });
+    let session = product.session;
+    let open = product.opener();
+    for epoch in [0, 37] {
+        let before = calls.get();
+        let plan = CollectionPlan::decode_with_account(&world.envelope,Admission::Open,
+            CollectionPlan::decode_extended).unwrap();
+        let selection = CollectionLinks::for_admitted_plan(&plan).select(plan).unwrap();
+        let app_id = selection.plan().plan().app_id.clone();
+        let result = open(selection, Launched { app_id,epoch });
+        println!("product\t{session}\t{epoch}\t{}\t{}",calls.get()-before,result.is_ok());
+    }
+}
+
+fn leases(world: &World) {
+    for (wait, revision, mode) in [(true,0,0),(false,0,0),(true,1,0),
+                                   (true,0,1),(false,0,2),(true,0,2)] {
+        if mode==1 { world.store.backend().refuse_leases(1); }
+        if mode==2 { world.store.backend().fail_lease(0); }
+        let mut count = 0;
+        let held = world.store.committed().holding(revision,wait,&mut || count+=1);
+        use exact_auth_door::Unheld;
+        let result = match held {
+            Ok(())=>0, Err(Unheld::Busy)=>1, Err(Unheld::Unreadable)=>2, Err(Unheld::Moved)=>3,
+        };
+        println!("lease\t{wait}\t{revision}\t{mode}\t{count}\t{result}");
+    }
 }
