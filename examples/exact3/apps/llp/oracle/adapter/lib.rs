@@ -310,7 +310,9 @@ fn blocks(s: &str) -> Vec<(String, u32, String, String)> {
                 };
                 result.push((
                     f[0].as_str().unwrap().into(),
-                    f[1].as_number().unwrap() as u32,
+                    (0..=6)
+                        .find(|level| Some(f64::from(*level)) == f[1].as_number())
+                        .expect("invalid K block level"),
                     f[2].as_str().unwrap().into(),
                     f[3].as_str().unwrap().into(),
                 ))
