@@ -155,3 +155,15 @@ pub fn test_gm_guard_lexer() -> bool:
 	var buf: FixedArray[u8, 10]=fixed_new()
 	let r=gm_typed(text: b" 1.0x1f32", edit dst: buf.as_mut_slice())
 	return r.status==0 and r.size==7 and buf[6]==102 and buf[7]==0
+
+pub fn test_gm_guard_calls() -> bool:
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 16]=fixed_new()
+	let unknown=gm_shader_fns(s: b"x()", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if unknown!=0: return false
+	let trailing=gm_shader_fns(s: b"x", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if trailing!=1 or buf[0]!=120: return false
+	let call=gm_shader_fns(s: b"x()", defs: b"fn x()", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if call!=6: return false
+	let result=buf.as_slice()
+	return result.eq_at(0,b"gm_x()")

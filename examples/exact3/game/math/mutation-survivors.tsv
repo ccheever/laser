@@ -1,3 +1,4 @@
 file	line	was	became	reason
 shader_fns.lsrk	9	>	>=	Only signed zeros change branch. Both convert through f64_to_i32_sat to 0, exactly the early return. NaN takes the same branch in both.
 shader_fns.lsrk	10	x>=high+high	false	For x >= 2^32 including positive infinity, x - 2^31 saturates to i32::MAX. OR with 0x80000000 gives the original 0xffffffff. All smaller values follow the same path.
+shaders/expand.lsrk	116	lit.status!=0	false	gm_typed_length already rejected each bad literal in the same immutable bytes. Words consume all adjacent digits and literals skip to lit.end in both passes, so every digit reached by expansion starts a previously checked literal.
