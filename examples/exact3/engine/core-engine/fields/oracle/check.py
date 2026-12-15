@@ -1,0 +1,147 @@
+"""Rebuild the Rust reference, compare committed vectors, verify and replay K."""
+from pathlib import Path
+import csv, hashlib, json, os, platform, re, subprocess, sys
+
+scratch = Path(os.environ['TMPDIR'])
+rust = Path(os.environ['RUST_TREE']).resolve()
+src = rust / 'engine/core-engine/src'
+abi = scratch / 'abi'
+laser = os.environ['LASER']
+commands = []
+evidence = dict(host=platform.platform(), commands=commands, rungs={}, passed=False)
+
+
+def run(*cmd, cwd=None, reject=False):
+    args = ' '.join(map(str, cmd))
+    for a, b in [(laser, 'laser'), (os.environ['KPORT']+'/compiler-pin', '$KPORT/compiler-pin'), (str(scratch), '$TMPDIR'), (str(rust), '$RUST_TREE'),
+                 (os.environ['CARGO_TARGET_DIR'], '$CARGO_TARGET_DIR')]:
+        args = args.replace(a, b)
+    commands.append(args if not args.startswith('rustc -O') else 'rustc -O oracle/reference.rs (see compile_reference)')
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    if reject:
+        if p.returncode and 'FAIL test_ce_' in p.stdout + p.stderr:
+            return
+        raise RuntimeError('mutation did not fail replay: ' + p.stdout[-400:])
+    if p.returncode:
+        print((p.stdout + p.stderr)[-3000:])
+        p.check_returncode()
+    return p.stdout
+
+
+def compile_reference():
+    artifacts = run('cargo', 'build', '--locked', '--offline', '-p', 'exact-core-engine',
+                    '--message-format=json', cwd=rust)
+    paths = {}
+    search = set()
+    for line in artifacts.splitlines():
+        obj = json.loads(line)
+        for f in obj.get('filenames', []):
+            if f.endswith(('.rlib','.so','.dylib')):
+                paths[obj['target']['name']] = Path(f)
+                search.add(Path(f).parent)
+    code = (src/'carried.rs').read_text()
+    start = code.index('fn video_flags(')
+    original = scratch/'original.rs'
+    original.write_text(code[start:code.index('\n}', start)+2])
+    cases = scratch/'cases.rs'
+    cases.write_text((src/'carried/video_tests.rs').read_text().removeprefix('#[test]\n'))
+    os.environ.update(CE_ORIGINAL=str(original), CE_CASES=str(cases), CE_BINDINGS=str(abi/'fields.rs'))
+    deps = ['exact_core_engine','exact_core','exact_core_plan']
+    run('rustc', '-O', '--edition=2021', '-Awarnings', 'oracle/reference.rs',
+        '-L', abi, '-lstatic=fields',
+        *[a for d in sorted(search) for a in ('-L',d)],
+        *[a for name in deps for a in ('--extern',f'{name}={paths[name]}')],
+        '-o', scratch/'reference')
+
+
+def read(name):
+    return Path(name+'.lsrk').read_text()+'\n'
+
+
+def build(code):
+    path = scratch/'fields.lsrk'
+    path.write_text(code)
+    info = {}
+    for target in ['native64','wasm32']:
+        flags = ['--lean','--target='+target]
+        stats = json.loads(run(laser,'verify',path,*flags,'--json'))
+        assert stats['ok'] and stats['lean_certify_ok'] and stats['verification_mode']=='lean4'
+        n = stats['lean_approved_sites']
+        info[target] = dict(approved=n, residual=stats['lean_total_sites']-n)
+        output = ['-o',scratch/'fields.wasm'] if target=='wasm32' else [
+            '--emit-abi',abi,'--static-lib',abi/'libfields.a']
+        run(laser,'build',path,*flags,'--release',*output)
+    evidence['rungs'][1] = info
+    print(info, flush=True)
+
+
+def video_tests(rows):
+    tests = ''
+    for i in range(0,len(rows),12):
+        tests += f'\n@export_abi\npub fn test_ce_fields_video_{i}() -> bool:\n'
+        for _,word,bundled,result in rows[i:i+12]:
+            tests += f'\tif ce_fields_video_flags(columns:{word}, bundled:{bundled})!={result}: return false\n'
+        tests += '\treturn true\n'
+    return tests
+
+
+def replay(name, code, tests, count, faults, quick=False):
+    path = scratch/(name+'_tests.lsrk')
+    path.write_text(code+tests)
+    log = run(laser,'test',path)
+    a,b = map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+    assert a==b and a>0 and '3-arm parity' in log
+    if quick: return
+    wasm = path.with_suffix('.wasm')
+    run(laser,'build',path,'--lean','--release','--target=wasm32','-o',wasm)
+    assert int(run('node','oracle/wasm.js',wasm))==a
+    for old,new in faults:
+        assert code.count(old)==1,old
+        path.write_text(code.replace(old,new)+tests)
+        run(laser,'test',path,reject=True)
+    path.write_text(code+tests)
+    entry = dict(tests=a, wasm_tests=a, vectors=count, refused=faults)
+    evidence['rungs'].setdefault(2,{})[name]=entry
+    print(name,entry,flush=True)
+
+
+def main(mode):
+    video = read('video')
+    if mode=='build':
+        build(read('../types')+video)
+        return
+    vectors = Path('oracle/vectors.tsv')
+    if mode!='quick':
+        evidence.update(rustc=run('rustc','--version').strip(), exact3=os.environ['EXACT3_PIN'],
+                        compiler=run('cat', Path(os.environ['KPORT'])/'compiler-pin').strip(),
+                        binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
+        files = list(csv.DictReader(open('coverage.csv')))
+        digest = hashlib.sha256()
+        for row in files:
+            data = (rust/row['rust_path']).read_bytes()
+            assert data.count(b'\n')==int(row['rust_lines'])
+            digest.update(data)
+        evidence['source_sha256'] = digest.hexdigest()
+        assert digest.hexdigest()=='f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3'
+        build(read('../types')+video)
+        compile_reference()
+        if mode=='bench':
+            print(run(scratch/'reference','bench'),end='')
+            return
+        actual = run(scratch/'reference')
+        (scratch/'vectors.tsv').write_text(actual)
+        assert actual==vectors.read_text(), 'stale vectors'
+    rows = list(csv.reader(vectors.open(), delimiter='\t'))
+    replay('video',video,video_tests(rows),len(rows),
+           [('paused==2','paused==1'),(')!=8',')==8'),('==32','!=32'),('==128','!=128'),
+            ('==512','!=512'),('if bundled','if not bundled'),('==2048','!=2048')],mode=='quick')
+    evidence['passed']=True
+
+
+if __name__=='__main__':
+    mode = sys.argv[1] if len(sys.argv)>1 else ''
+    try:
+        main(mode)
+    finally:
+        if not mode:
+            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

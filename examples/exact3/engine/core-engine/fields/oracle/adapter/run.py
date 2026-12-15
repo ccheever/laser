@@ -1,0 +1,69 @@
+"""Keep the reference tree read-only. Change only implementation bodies in scratch."""
+import os, re, shutil, subprocess
+from pathlib import Path
+
+
+def overlay(rust, scratch, abi):
+    root = scratch/'overlay'
+    if not root.exists():
+        shutil.copytree(rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git','target','.lake'))
+    package = root/'engine/core-engine'
+    bindings = package/'fields-bindings'
+    bindings.mkdir(exist_ok=True)
+    (bindings/'Cargo.toml').write_text("""[package]
+name = "fields-bindings"
+version = "0.1.0"
+edition = "2021"
+[lib]
+path = "lib.rs"
+""")
+    (bindings/'lib.rs').write_text('include!("fields.rs");\n')
+    shutil.copy(abi/'fields.rs', bindings/'fields.rs')
+    (bindings/'build.rs').write_text("""
+fn main() {
+    println!("cargo:rustc-link-search=native={}", env!("FIELDS_ABI"));
+    println!("cargo:rustc-link-lib=static=fields");
+}
+""")
+    os.environ['FIELDS_ABI']=str(abi)
+    manifest=package/'Cargo.toml'
+    original = (rust/'engine/core-engine/Cargo.toml').read_text()
+    manifest.write_text(original.replace('[dependencies]', '[dependencies]\nfields-bindings = { path = "fields-bindings" }'))
+    lock=(rust/'Cargo.lock').read_text()
+    pos=lock.index('dependencies = [',lock.index('name = "exact-core-engine"'))+len('dependencies = [')
+    (root/'Cargo.lock').write_text(lock[:pos]+'\n "fields-bindings",'+lock[pos:]+
+        '\n[[package]]\nname = "fields-bindings"\nversion = "0.1.0"\n')
+    source=rust/'engine/core-engine/src'
+    code=(source/'carried.rs').read_text()
+    a=code.index('fn video_flags(')
+    b=code.index('\n}',a)+2
+    code=code[:code.index('{',a)]+'''{
+    fields_bindings::ce_fields_video_flags(video_columns(set), bundled).unwrap()
+}
+#[cfg(any(test, exact_native))]
+'''+Path('oracle/adapter/video.rs').read_text()+code[b:]
+    (package/'src/carried.rs').write_text(code)
+    return root
+
+
+def integrated(rust, scratch, abi):
+    root=overlay(rust,scratch,abi)
+    report={}
+    for label, tree, package, args in [
+        ('worker',root,'exact-engine-worker',[]),
+        ('library',root,'exact-core-engine',['--lib']),
+        ('engine',root,'exact-core-engine',[]),
+        ('stock',rust,'exact-core-engine',['--test','contract'])]:
+        cmd=['cargo','test','--offline','--locked','-p',package,*args]
+        print(label,*cmd,flush=True)
+        log=scratch/(label+'.log')
+        with log.open('w') as f:
+            result=subprocess.run(cmd,cwd=tree,stdout=f,stderr=subprocess.STDOUT)
+        output=log.read_text()
+        counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
+        report[label]=dict(command=' '.join(cmd),exit=result.returncode,
+                           passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+        if result.returncode:
+            report[label]['failure']=output[-1600:].replace(str(tree),'$TREE').replace(str(scratch),'$TMPDIR')
+        print(report[label],flush=True)
+    return report
