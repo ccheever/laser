@@ -83,11 +83,11 @@ K build.
 
 ### Parent integration
 
-At 2cd2451f3 the parent build list includes the missing numeric
+At 3b5476346 the parent build list includes the missing numeric
 modules. All seven group rows appear once across the port. The
 group uses the lead's shared base 006 files. No schema edit or
 private copy is needed.
 
-The 199-file aggregate built from the parent assemble() and
+The 201-file aggregate built from the parent assemble() and
 import_records() with the staged shared types. The library included
-all seven collections files and certified 10,798 of 18,162 sites.
+all seven collections files and certified 10,837 of 18,201 sites.

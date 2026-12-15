@@ -93,6 +93,8 @@ evidence.json it also provides a copy for the parent driver.
   Compare vectors.jsonl in the printed directory with oracle/vectors.jsonl
   before accepting a new reference.
 * `./check.sh bench` runs the two implementations with alternating order.
+  This is the only release Cargo build. It disables thin LTO so the
+  standalone rustc invocation can link the benchmark on macOS.
 * `python3 -B oracle/adapter/audit.py BUILD` replays each assigned test
   separately using the Cargo executables in BUILD's contract-lower.log.
   Compare its output with [the trace table](oracle/reach.tsv). A dash
@@ -136,7 +138,7 @@ and private tests. The ordinary parity test includes the whole join.
 The seven production K files total 1,362 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
 contains 1,893 lines. The remaining oracle programs and check scripts
-total 2,671 lines including 1,151 in the K replay. The reproducers add
-71 lines. Counts exclude data, generated bindings and reports.
+total 2,673 lines including 1,151 in the K replay. The reproducers add
+74 lines. Counts exclude data, generated bindings and reports.
 Only production K counts toward the port. The four Rust integration
 files and the original work test module run from the reference tree.
