@@ -1,6 +1,5 @@
 file	line	was	became	reason
 number.lsrk	9	<	<=	Only negative finite f64 reaches this branch. base_render writes the sign before the digits, even for negative zero. base_display therefore returns at least one or returns -1 for capacity. Neither comparison can see zero.
-check_code.lsrk	57	body.pc<branch.pc	body.pc<=branch.pc	The only branch sharing this pc is the callback itself. Its target equals the callback end. Both the inside and outside crossing checks accept that equality.
 vendor/base/number.lsrk	132	!=	==	base_exact is only on the input parsing path. No plan-code entry parses decimal text. The sole vendor call is base_display on binary64 bits, which never calls base_exact.
 vendor/base/number.lsrk	136	n!=1 or a[0]!=0	false	base_exact is only on the input parsing path. No plan-code entry parses decimal text. The sole vendor call is base_display on binary64 bits, which never calls base_exact.
 vendor/base/number.lsrk	136	n!=1 or a[0]!=0	true	base_exact is only on the input parsing path. No plan-code entry parses decimal text. The sole vendor call is base_display on binary64 bits, which never calls base_exact.

@@ -19,8 +19,8 @@ and validation on three arms. The first run let the index comparison
 change from >= to >. Adding a slot operand exactly equal to the row
 count exposed it. The next run rejected all 25 changes. See
 [evidence](evidence.json) and [mutations](oracle/mutations.tsv).
-A separate four-byte Arena probe still fails on native. See BLOCKERS.md
-in the lane root. The native assembler owner uses unbounded arenas.
+A separate four-byte Arena probe failed on dc92ac9b and passed on
+378c10b8. The native assembler owner uses unbounded arenas.
 
 [observed] PLAN.md fixes the shared types, order and reader implementation.
 The schema dependency was absent at the first merge. I spent additional
@@ -53,14 +53,14 @@ published run uses an odd iteration count and a nonzero checksum.
 for profiling. Try batched iteration and constant-width reads before a
 language change. This baseline cannot establish integrated parity.
 
-[observed] The final repeat took median 0.660 ms in Rust, 0.958 ms in
-K and 0.663 ms in the Rust control per 200,004 decoded instructions.
-The median paired change was +45.47% for K, with sample quartiles
-+41.02% and +99.59%. The repeated Rust arm changed +0.22% with
-quartiles −0.02% and +0.90%. K varied considerably during concurrent
-work on this host. The previous baseline at f38b4323 was +44.57%
-[+43.71%, +45.50%]. These are sample spreads, not confidence bounds.
-Keep shipping Rust. Integrated performance remains unmeasured.
+[observed] With the updated compiler and pinned Rust the median times
+per 200,004 instructions were 0.783 ms for Rust, 1.387 ms for K and
+0.712 ms for the Rust control. The median paired change for K was
++48.29% with inclusive sample quartiles of −0.03% and +98.47%.
+The control changed −0.26% with quartiles of −36.93% and +0.76%.
+The control shows substantial interference during concurrent work.
+These are sample spreads. Integrated latency and peak memory remain
+unmeasured. Retain shipping Rust.
 
 ## Ownership and authoring
 
@@ -121,36 +121,66 @@ only. It gives no bound on native allocations through C.
   prototype build-time Stdlib/operator lookup with live calls. Rust
   loses const evaluation of those four helpers in this temporary overlay.
   Code in other groups remains Rust in the integration test.
-* The toolchain on this host needed llvm-ar for deterministic archives
-  and Rust ThinLTO for the oracle link. The scratch runner resolves both
-  without touching compiler sources. The pin's workarounds also exposed
-  two dynamic eq_at test expressions. Both now compare bytes explicitly.
+* The first compiler needed llvm-ar for deterministic archives. Update 2
+  uses the system archiver. The new name checker rejected a reader join
+  without base_validate. Including the lead's shared text snapshot fixed
+  the join. I had to repeat the build and every focused mutation because
+  the reader pulls in that dependency even for a byte-only client.
+* Rust ThinLTO needs Cargo's artifact directories. On this host Cargo
+  shards rlibs below release/build. Assuming release/deps failed with
+  E0463. The driver discovers the directories from actual artifacts.
+  The ordinary Rust oracle and the overlay share no production changes.
 
 [inferred] Keep the current syntax for this port. A local binding before
 stack indexing satisfied Lean without wrapping arithmetic. For repeated
 owner and callback diagnostics see the lane BLOCKERS.md. The existing
-record-import trial and Arena budget issue cover the actionable compiler
-work. No new language feature is proposed here. The large residual count
+record-import trial covers the remaining module constraints. No new language feature is proposed here. The large residual count
 and the costs of projection, key deduplication and per-call marshalling
 remain work for a separate integrated pass.
 
+## Audit preparation
+
+[observed] A Label from another assembler can acquire a local target
+after the jump is written. Rust checks that reference at finish. The
+session now defers it too. Immediate place and is_placed calls still
+refuse invalid labels. The session probe checks publication, retry,
+invalid arity, width, jumps and independent writers. New negative cases
+distinguish bad plan references from a missing projection and preserve
+the owner callback order before dereferencing a body. The validator
+keeps the first operand error. The internal row-order check also keeps
+the reader's needed and available byte counts.
+
+[observed] The first run on Update 2 stopped at the undeclared reader
+dependency. A run started with the old line counter subsequently failed
+when the CSV switched to wc -l. Both the driver and ledger now count
+newline bytes. The archived driver runs from a fresh directory with
+ordinary tools, including the system archiver. The K-only run unsets
+RUST_TREE. No platform math function occurs in these four files.
+
+[inferred] The separate Rust integration target is useful here because
+a K-only replay would miss owner routing and adapter mistakes. The
+same target exercises the original crate and the K overlay, including
+all assembler convenience methods, every opcode and Stdlib entry,
+15 byte streams and the refusal cases. The two upstream suites retain
+their original test bodies and run separately.
+
 ## Final checks
 
-[observed] The native and freestanding checks in evidence.json ran
-against Exact3 fa6a2bcc and compiler dc92ac9b. The owner had 605 of
-931 sites approved by Lean. The other 326 retain runtime checks.
-The 17 K tests passed on all three arms, including all 61 opcode
-layouts, 721 decode steps, 456 validator cases, 166 query keys,
-14 pairs of page projections and 42 number cases. Node replayed all
-721 decode steps against Wasm. The 54 mutations each failed their
-named test. A prior run rejected 50 mutations before adding the
-convenience methods and retry probes.
+[observed] The compiler at 378c10b8 verified the joined owner with
+671 of 1,026 sites approved by Lean and 355 residual runtime checks.
+The ordinary library had 437 of 611 approved and 174 residual sites.
+The three-arm tests cover 61 opcodes, 721 decode steps, 456 validator
+cases, 166 query keys, 14 pairs of page projections and 42 number
+inputs, plus the protocol boundaries. Node replays all 721 steps on
+Wasm. Freestanding Arena consumers still fail to compile. The native
+session uses unbounded arenas and explicitly tests short host output.
 
-[observed] Stock and overlay each passed 164 exact-plan checks including
-doctests and 28 exact-plan-analysis checks. The same three upstream
-ignores remained in both runs. Two require unstripped binaries and one
-concerns a full body allocation in the ordinary collection decoder.
-The overlay regenerated the K descriptors in the Cargo build script
-and checked them against the linked library's input. The standalone
-build succeeded with RUST_TREE pointing to a nonexistent directory.
-These results cover the four assigned files through rung 3 only.
+[observed] The first mutation sweep exposed tests missing a branch
+beginning exactly at a callback end and another targeting its header.
+Two search mutations made the loops repeat forever. Probing beyond
+the last jump boundary and looking up a page in an empty slice first
+turn those changes into observable checked failures. Other survivors
+led to cases for a future label, a missing patch, prefix spellings in
+the schema, the first forbidden Stdlib ordinal, page row bounds, a full
+visit set and the shortest decimal on the rounding boundary at 1e23.
+The repeated sweep tests unchanged controls in isolated copies.
