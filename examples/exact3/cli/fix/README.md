@@ -20,3 +20,21 @@ when the input has consequences nested below other records.
 This is the interface plan. Only the rows supported by evidence in
 the coverage ledger count as implemented. The four original test files
 remain Rust. All file effects in tests use private scratch directories.
+
+## First implementation
+
+The rows loan has a twelve-byte header followed by length-prefixed
+strings and offset lists. The first two words point to items and
+records. These are projections from trusted typed Rust values. K groups
+items by the full outcome and the components of the resolved Unix path.
+It builds one linked list per row in 5 + 4n writable words. An index
+back into the original loan preserves the first path and the identity
+of each member. The projections share the parser's byte writers.
+
+Run `./fix/check.sh` at the CLI root to recapture the model, compare
+all lists and check the stored vectors. Query zero projects everything.
+Queries one through four produce counts and row membership, JSON, text
+and artifacts respectively. A short output or work slice returns −1.
+Discard the unpublished result in full. Rust materializes foreign
+values and retains references to the original items. It still owns
+command selection, findings and all file operations.

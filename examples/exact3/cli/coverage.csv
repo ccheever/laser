@@ -21,7 +21,7 @@ cli/src/ops/feedback/session.rs,664,src,untouched,0,,feedback
 cli/src/ops/feedback/surface.rs,83,src,untouched,0,,feedback
 cli/src/ops/fix.rs,227,src,untouched,0,,fix
 cli/src/ops/fix/file.rs,130,src,untouched,0,,fix
-cli/src/ops/fix/model.rs,364,src,untouched,0,,fix
+cli/src/ops/fix/model.rs,364,src,partial,2,fix/model.lsrk,Rows counts artifacts JSON and text. Rust still owns next commands and findings.
 cli/src/ops/fix/model_tests.rs,224,test,untouched,0,,fix
 cli/src/ops/fix/replace.rs,134,src,untouched,0,,fix
 cli/src/ops/fix/replace_tests.rs,164,test,untouched,0,,fix
