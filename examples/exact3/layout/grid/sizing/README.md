@@ -26,3 +26,38 @@ frame can retry with a fresh axis. No loan survives a call.
 Run `./check.sh` with the environment in PORTING.md. The differential
 reference is the pinned grid crate. Integration replaces sizing.rs in
 a disposable copy and keeps the original grid and block tests.
+
+## Running the checks
+
+Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
+and `RUST_TREE` to absolute paths. The lane environment supplies defaults.
+Use the compiler and Rust revisions in [evidence.json](evidence.json).
+The checks use Python 3, Node, Clang, LLVM ar, GNU time and the offline
+Cargo cache. All generated bindings and scratch trees go under the target
+directory.
+
+* `./check.sh build` builds the optimized native owner with Lean and
+  verifies the join with the vendored layout API. It needs no Rust tree.
+* `./check.sh` checks the committed vectors against Rust, runs the
+  three-arm replay, Wasm replay and negative tests, then runs grid and
+  block through the adapter. It also compares a known ignored block
+  failure to the pinned reference and writes evidence.json.
+* `./check.sh bench` prints the paired job samples and saves them under
+  oracle. See [the study](research.md) for limitations and failures.
+
+The lead's [plan](../PLAN.md) defines the exchange fields. [NOTES.md](NOTES.md)
+lists the source order, call contract and local track helpers.
+`GdSizing` owns the native arenas. Destroying the generated session slot
+discards a suspended or refused draft. On a trap the work charge is
+unknown. Rust owns the enclosing job, diagnostic slot and session handle.
+It forwards only the requested line to the original repeat and track
+providers and borrows coverage from placement. K decides which line,
+whether to collapse it, and every transition. Rust forwards collection
+answers, debug work counts and simple output rows. No original sizing
+body is linked in the overlay. Other grid modules remain Rust.
+
+K production totals 1,039 lines including the standalone owner and
+local track helpers. The adapter has 289 Rust lines. Oracle scaffolding
+excluding that adapter and recorded data totals 1,066 lines across Rust,
+Python, K and JavaScript. The shell entry adds 11 lines. These are excluded
+from port totals.

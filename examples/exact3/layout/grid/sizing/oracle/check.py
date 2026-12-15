@@ -18,12 +18,14 @@ def run(*args, cwd=root, reject=False):
     evidence["commands"].append(cmd)
     print(cmd,flush=True)
     p=subprocess.run(args,cwd=cwd,text=True,capture_output=True)
+    if cwd!=root:
+        evidence["commands"][-1]=("cd $RUST_TREE && " if cwd==rust else "cd $WORK/overlay && ")+cmd
     if (p.returncode != 0) != reject:
         print(p.stdout[-3000:],p.stderr[-3000:])
         raise RuntimeError(cmd)
-    return p.stdout
+    return p.stdout+p.stderr if reject else p.stdout
 
-def harness(tree, name):
+def harness(tree, name, bench=False):
     logs=run("cargo","build","--offline","--locked","--release","-p","exact-layout-grid","--message-format=json",cwd=tree)
     deps={}
     for line in logs.splitlines():
@@ -36,7 +38,7 @@ def harness(tree, name):
     head,tail=cases.split("fn fractional_tracks_keep")
     (work/"fixture.rs").write_text(tests+head.replace("fn widths(","fn reference(")+"fn fractional_tracks_keep"+tail)
     dest=work/name
-    (work/(name+".rs")).write_text(Path("oracle/harvest.rs").read_text())
+    (work/(name+".rs")).write_text(Path("oracle/bench.rs" if bench else "oracle/harvest.rs").read_text())
     run("rustc","--edition=2021","-O","-Cpanic=abort","-Clto=thin",work/(name+".rs"),
         *["-Ldependency="+str(d) for d in sorted({p.parent for p in deps.values()})],
         *["--extern="+n+"="+str(deps[n]) for n in ("exact_layout","exact_layout_grid")],"-o",dest,cwd=tree)
@@ -58,8 +60,9 @@ def trace():
         "--extern=exact_layout="+str(deps["exact_layout"]),"-o",work/"trace",cwd=rust)
     return run(work/"trace")
 
-def source():
-    return "\n".join(Path(p).read_text() for p in ["../vendor/layout/unit/lib.lsrk","../shared.lsrk","flex.lsrk","track_math.lsrk","spread.lsrk","axis.lsrk","groups.lsrk","step.lsrk"])
+def source(grid_only=False):
+    first=[] if grid_only else ["../vendor/layout/unit/lib.lsrk"]
+    return "\n".join(Path(p).read_text() for p in first+["../shared.lsrk","flex.lsrk","track_math.lsrk","spread.lsrk","axis.lsrk","groups.lsrk","step.lsrk"])
 
 def replay(raw):
     for i,line in enumerate(raw.splitlines()):
@@ -92,24 +95,108 @@ def trace_suite(raw):
         literal="".join("\\x%02x"%b for b in data)
         yield f'pub fn test_gd_sz_axis_{case}() -> u32:\n\tfacets no_gc, fuel\n\treturn gd_sz_replay(v: b"{literal}", steps: {steps})\n'
 
-def main():
+def mutations(prefix,suite):
+    prod=source()
+    tests={m[1]:m[0] for m in re.finditer(r"(?ms)^pub fn test_gd_sz_(\w+)\(\).*?(?=^pub fn test_gd_sz_|\Z)",suite)}
+    rejected=[]
+    for row in Path("oracle/mutations.tsv").read_text().splitlines():
+        case,name,old,new=row.split("\t")
+        old=old.replace("\\n","\n").replace("\\t","\t")
+        new=new.replace("\\n","\n").replace("\\t","\t")
+        assert prod.count(old)==1,name
+        src=work/("mut_"+case+".lsrk")
+        src.write_text(prod.replace(old,new)+prefix+tests[case])
+        output=run(laser,"test",src,reject=True)
+        assert "FAIL test_gd_sz_"+case+":" in output and "0/1 passed" in output,output
+        rejected.append(dict(mutation=name,refused_by=case))
+        print("rejected",name,flush=True)
+    return rejected
+
+
+def build():
     src=work/"sizing.lsrk"
-    src.write_text(source())
-    proof=json.loads(run(laser,"verify",src,"--lean","--json"))
+    abi=work/"abi"
+    src.write_text(source()+Path("owner.lsrk").read_text())
+    if shutil.which("llvm-ar"):
+        (work/"ar").symlink_to(shutil.which("llvm-ar"))
+        os.environ["PATH"]=str(work)+os.pathsep+os.environ["PATH"]
+    report=json.loads(run(laser,"build",src,"--owner","GdSizing","--lean","--release",
+                          "--emit-abi",abi,"--static-lib",abi/"libgd.a","--json"))
+    assert report["verification_mode"]=="lean4"
+    sites=report["lean_ir"]
+    info=dict(approved=sites["approved"],residual=sites["total"]-sites["approved"],
+              source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),owner=report["owner"])
+    files=["../vendor/layout/api/shared.lsrk","../vendor/layout/unit/lib.lsrk"]
+    files+=["../vendor/layout/api/core/"+n+".lsrk" for n in ("types","ratio","host","budget")]
+    joined=work/"joined.lsrk"
+    text="\n".join(Path(f).read_text() for f in files)+"\n"+source(grid_only=True)
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",text)
+    assert len(names)==len(set(names))
+    joined.write_text(text)
+    proof=json.loads(run(laser,"verify",joined,"--lean","--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
     approved=proof["lean_approved_sites"]
-    evidence["rung1"]=dict(approved=approved,residual=proof["lean_total_sites"]-approved)
-    if sys.argv[1:]==["build"]: return
+    info["layout_join"]=dict(approved=approved,residual=proof["lean_total_sites"]-approved)
+    evidence["rung1"]=info
+    print(info,flush=True)
+    return abi
+
+def targets(axes):
+    from wasm import bounded
+    src=work/"portable.lsrk"
+    output=work/"axes.wasm"
+    flags=["--target=wasm32","--release","--lean","-o",output]
+    kernel=source()+Path("oracle/replay.lsrk").read_text().replace("fn gd_sz_replay(", "@export_abi\npub fn gd_sz_replay(")
+    src.write_text(kernel)
+    error=run(laser,"build",src,*flags,reject=True)
+    assert "LaserArena" in error
+    src.write_text(bounded(kernel))
+    run(laser,"build",src,*flags,"--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576")
+    count=int(run("node","oracle/wasm.js",output))
+    assert count==len(axes.splitlines())
+    return dict(arena_error=error.splitlines()[:2],bounded_axes=count,rows_per_array=32)
+
+def main():
+    from integration import overlay,integrated,extra_tests
+    args=sys.argv[1:]
+    if args not in ([],["build"],["bench"]):
+        raise SystemExit("usage: ./check.sh [build|bench]")
+    abi=build()
+    if args==["build"]:
+        print(abi)
+        return
+    if args==["bench"]:
+        from bench import benchmark
+        benchmark(run,harness,rust,overlay(rust,abi,work),work)
+        return
+    shutil.copyfile("oracle/owner.rs",abi/"owner.rs")
+    run("rustc","--edition=2021","-O",abi/"owner.rs","-Lnative="+str(abi),"-lstatic=gd","-o",work/"owner",cwd=rust)
+    evidence["owner_cycles"]=int(run(work/"owner"))
+    assert evidence["owner_cycles"]==96
     raw=run(harness(rust,"harvest"))
-    Path("oracle/fractional.tsv").write_text(raw)
     axes=trace()
-    Path("oracle/traces.tsv").write_text(axes)
-    src.write_text(source()+Path("oracle/fixture.lsrk").read_text()+"\n".join(replay(raw))+"\n"+Path("oracle/replay.lsrk").read_text()+"\n".join(trace_suite(axes)))
+    hashes={}
+    for name,data in [("fractional",raw),("traces",axes)]:
+        path=Path(f"oracle/{name}.tsv")
+        assert path.read_text()==data, f"Rust answers changed in {path}"
+        hashes[name]=hashlib.sha256(data.encode()).hexdigest()
+    prefix=Path("oracle/fixture.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()
+    suite="\n".join(replay(raw))+"\n"+"\n".join(trace_suite(axes))+Path("oracle/private.lsrk").read_text()
+    src=work/"replay.lsrk"
+    src.write_text(source()+prefix+suite)
     result=json.loads(run(laser,"test",src,"--json"))
-    print(result)
-    assert result["ok"] and result["passed"]==len(raw.splitlines())+len(axes.splitlines())==64
-    evidence["slice"]=result
+    print(result,flush=True)
+    assert result["ok"] and result["passed"]==suite.count("pub fn test_gd_sz_")
+    assert len(raw.splitlines())==8 and len(axes.splitlines())==64
+    evidence["targets"]=targets(axes)
+    evidence["rung2"]=dict(tests=result["passed"],arms=result["arms"],widths=8,axes=64,
+                            steps=sum(int(line.split("\t")[1]) for line in axes.splitlines()),
+                            vectors_sha256=hashes,rejected=mutations(prefix,suite))
+    dst=overlay(rust,abi,work)
+    evidence["rung3"]=integrated(run,dst)
+    evidence["supplemental"]=extra_tests(run,rust,dst)
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    print(evidence["supplemental"])
 
 if __name__=="__main__":
     main()

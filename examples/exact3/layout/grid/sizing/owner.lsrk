@@ -15,9 +15,11 @@ owner GdSizing:
 	dirty: Arena[u32]=arena_new(0)
 	failed: bool=false
 
-	fn init(first: i64, count: u32, gap: i32, definite: bool, basis, lower, upper: i32, min_content: bool, align: u32) -> bool:
+	fn init(first, end: i64, gap: i32, definite: bool, basis, lower, upper: i32, min_content: bool, align: u32) -> bool:
 		facets no_gc, fuel
 		if states.len!=0 or tracks.len!=0 or failed: return false
+		if end<first or as_u64(end)-%as_u64(first)>4294967294: return false
+		let count=as_u32(end-first)
 		return states.push(gd_axis_sizing_new(first:, count:, gap:, definite:, basis:, lower:, upper:, min_content:, align:))
 
 	fn options(ratio, cyclic, fit: u8, first, end: i64) -> bool:

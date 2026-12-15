@@ -80,7 +80,7 @@ impl AxisSizing {
             .init(
                 0,
                 bounds.start,
-                (bounds.end - bounds.start).try_into().unwrap(),
+                bounds.end,
                 gap.raw(),
                 basis.is_some(),
                 basis.unwrap_or_default().raw(),
