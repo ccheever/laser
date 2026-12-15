@@ -1,0 +1,17 @@
+record CaRange:
+	lowest: u32
+	written: u32
+
+fn ca_valid(r: CaRange) -> bool:
+	return r.lowest>=1 and r.lowest<=r.written
+
+fn ca_reads(r: CaRange, v: u32) -> bool:
+	return ca_valid(r) and v>=r.lowest and v<=r.written
+
+// Staged recovery carries both written versions, already held by the caller.
+@export_abi
+fn ca_rollback(low, prior, floor, next: u32) -> u32:
+	let previous=CaRange(lowest: low, written: prior)
+	if not ca_valid(previous) or not ca_valid(CaRange(lowest: floor, written: next)): return 1
+	if not ca_reads(r: previous, v: next): return 2
+	return 0

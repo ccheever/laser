@@ -1,0 +1,4 @@
+pub fn test_ca_seeded_incompatible_format_range_requires_staged_recovery() -> bool:
+	if ca_rollback(low: 1, prior: 1, floor: 2, next: 2)!=2: return false
+	if ca_rollback(low: 1, prior: 2, floor: 2, next: 2)!=0: return false
+	return ca_rollback(low: 0, prior: 1, floor: 1, next: 1)==1

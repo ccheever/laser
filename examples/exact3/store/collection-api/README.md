@@ -55,3 +55,21 @@ use the runner's required test_ca_ prefix.
 | Apart.fill_row/complete/same/fill, Puts, Apart.puts | ca_apart_* and field index | staged row, borrowed batch |
 | Access.read_many/visit, Apart.open/rows | K store view, ca_apart_open, ca_apart_rows | caller supplies store contents or failure, K selects records and stages operations |
 | Layout.is_paged/read/require_unmarked/edit | ca_is_paged, ca_layout, ca_unmarked, ca_layout_edit | layout call |
+
+## Replay
+
+From the lane root in Bash, with the supplied environment and populated
+Cargo registry, run
+
+```bash
+source "$PWD/lane-env.sh"
+cd laser/examples/exact3/store/collection-api
+(source oracle/stock.sh)
+(source oracle/check.sh)
+python3 oracle/mutate.py
+```
+
+oracle/stock.sh links unmodified Rust sources into a scratch workspace
+and prunes unrelated workspace dependencies from the copied lockfile.
+oracle/main.rs is test scaffolding linked against that crate and generated
+bindings. The port itself requires neither. Build artifacts live in scratch.

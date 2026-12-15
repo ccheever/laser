@@ -2,8 +2,8 @@ rust_path,rust_lines,status,k_paths,evidence,notes
 store/collection-api/src/apart.rs,573,untouched,,,
 store/collection-api/src/descriptor.rs,384,untouched,,,
 store/collection-api/src/digest.rs,33,untouched,,,
-store/collection-api/src/evolution.rs,138,untouched,,,
-store/collection-api/src/evolution_tests.rs,91,untouched,,,
+store/collection-api/src/evolution.rs,138,partial,evolution.lsrk,10000 pairs,remaining durability and field digest
+store/collection-api/src/evolution_tests.rs,91,partial,evolution_tests.lsrk,laser test,remaining four tests
 store/collection-api/src/lib.rs,49,untouched,,,
 store/collection-api/src/ordered.rs,439,untouched,,,
 store/collection-api/src/ordered_tests.rs,167,untouched,,,
