@@ -427,3 +427,15 @@ through 3 for observation, rename and an optional notice. States 4
 and 5 are success and failure. Both functions require a state from
 1 through 5. The rename consumes the stage even on failure.
 Run `./shared/staged/check.sh`.
+
+## shared/appstage/xtc_appstage.lsrk
+
+`xtc_appstage_new(mode)` creates an XtcAppStage.
+`xtc_appstage_name(id, edit dst)` accepts exactly 16 random bytes and
+emits 45 bytes including the .trust-stage- prefix. A short destination
+returns zero unchanged. `xtc_appstage_mode(row)` supplies the initial
+private mode and the requested final mode.
+`xtc_appstage_finish(edit row, op, ok)` requires the outstanding operation.
+Pending runs from 1 to 9 for random, open, write, chmod, sync, transfer,
+unlink, released and failed. At transfer a false reply means discard.
+Unlink preserves the original failure. Run `./shared/appstage/check.sh`.

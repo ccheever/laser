@@ -817,3 +817,16 @@ generation-checked stage from src/origin.rs until Pending::install
 in src/publish.rs receives the rename request from xtc_publish_staged.
 The optional notice holds the old name after the stage is consumed.
 A failed rename returns its own error without emitting the notice.
+
+## App exchange stage
+
+### client
+
+Import XtcAppStage, xtc_appstage_new, xtc_appstage_name,
+xtc_appstage_mode and xtc_appstage_finish from
+shared/appstage/xtc_appstage.lsrk. These replace naming, exclusive
+creation, permissions and cleanup order in src/app_exchange.rs.
+In src/trust_bridge.rs and src/update.rs keep the stage attached to
+the app directory until the journal is installed. A transfer reply
+disarms automatic unlink. A pending journal remains responsible for
+recovery. The Rust drop guard and journal codec are still in use.

@@ -2189,3 +2189,13 @@ contract violations and all twelve sampled mutations were refused.
 The linked build on 3214567e approved 6,487 sites and kept 3,114
 runtime checks. Wasm replay and all seven stock and overlaid rotation
 cases passed, including the 433 live traces and seven trace mutations.
+
+### App exchange stage
+
+Rank 29 covers 1,309 overlapping client lines. The shared protocol
+owns the 45-byte name, creation mode, final mode, transfer and cleanup.
+Native and Wasm passed, including all failure positions and six bad
+contracts. The six sampled changes failed. Joined build and Wasm
+replay passed on 3214567e at 6,487 approved and 3,114 residual.
+The app journal still retains its Rust guard, so the interface is
+published without adoption credit.
