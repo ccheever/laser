@@ -1162,3 +1162,24 @@ would exceed depth eight. The captured padding vector for a
 self-recursive two-node graph matches the returned ID and every
 diagnostic byte. The new probe requires this error and its span and
 still checks all three lookup traces. See join_computed.wide11_partial.
+
+### 7ed7c602af
+
+This merge added graphics predicates and updated expressions, values,
+layout warnings and the termination audit. The 288-file build at
+0232a8c5e4 verified 15,684 of 25,119 sites and emitted the library.
+Its entry in evidence.json is join_7ed. The repository check covered
+310 LLPs and 2,120 references in 49,066 files. The parent inventory
+initially failed because the reopened termination rows still belonged
+to a done group. The open state now agrees with the reduced claims.
+
+The temporary expression evaluator also needs the shared class registry.
+The adapter initially failed the omitted_styles assertion on the new
+default initializer in asserts.rs. The installer now recognizes both
+pinned and generated constructors and retains the stale-field check.
+Preflight after installing all four graphics predicates found 105
+unchanged inline lower tests and 282 external test sources. The group
+supplies content and membership decisions. Rust renders the error
+text and span from the numeric content code. A scratch-only probe
+compares 440 tag inputs with the group's Rust capture and distinguishes
+an absent parent, an empty parent and an invalid placement.
