@@ -22,14 +22,47 @@ function slice(data, width) {
     cursor += (data.length + 7) & ~7;
     return at;
 }
-function verify(fn, ...args) {
-    assert.equal(fn(...args, start), 0);
-    assert.equal(mem.getUint32(start,true), 0);
+// The adapter retries a capacity refusal (status 2) with more scratch.
+// Start each pass small and double, so every plan also refuses and
+// recovers at several sizes; the published answer must not change.
+const CELLS = 600000;
+let grown = 0;
+function check(...args) {
+    for (let cells = 192; ; cells = Math.min(2*cells, CELLS)) {
+        mem.setUint32(m + 4, cells, true);
+        assert.equal(api.laser_cl_termination_check(m, ...args, start), 0);
+        const status = mem.getUint32(start, true);
+        if (status !== 2) {
+            assert.equal(status, 0, current);
+            return;
+        }
+        assert.ok(cells < CELLS, current + " still refuses at " + CELLS + " cells");
+        grown++;
+    }
+}
+// Warnings run on a published analysis. On status 2 restore that
+// analysis and offer more scratch, as the adapter does.
+function warn(...args) {
+    let cells = mem.getUint32(m + 4, true);
+    const base = mem.getUint32(m, true);
+    const saved = raw.slice(base, base + 8*cells);
+    for (; ; cells = Math.min(2*cells, CELLS)) {
+        raw.set(saved, base);
+        mem.setUint32(m + 4, cells, true);
+        assert.equal(api.laser_cl_termination_check_warnings(m, ...args, start), 0);
+        const status = mem.getUint32(start, true);
+        if (status !== 2) {
+            assert.equal(status, 0, current);
+            return;
+        }
+        assert.ok(cells < CELLS, current + " warnings still refuse at " + CELLS + " cells");
+        grown++;
+    }
 }
 let total = 0;
 // One scratch area serves every plan. K starts each pass from its own header.
 cursor = start + 8;
-const m = slice(Buffer.alloc(8*600000), 8);
+const m = slice(Buffer.alloc(8*CELLS), 8);
 const first = cursor;
 const files = process.argv.slice(4);
 const lines = (files.length ? files : ["plans.txt"]).flatMap(f => fs.readFileSync(f,"utf8").trim().split("\n"));
@@ -43,9 +76,9 @@ for (const line of lines) {
     const cell = i => mem.getBigUint64(m+8+i*8,true);
     const u = i => Number(cell(i));
     // Pass::run does not request iteration-site tracking.
-    verify(api.laser_cl_termination_check,m,p,t,c,0,0);
+    check(p,t,c,0,0);
     assert.equal(u(38),0,name);
-    verify(api.laser_cl_termination_check,m,p,t,c,Number(mode),0);
+    check(p,t,c,Number(mode),0);
     if(name==="target") assert.equal(u(44),0,"both jumps use one target");
     let off=0;
     function word(n) {
@@ -70,8 +103,8 @@ for (const line of lines) {
     assert.equal(off,d.length);
     let pos=0;
     for (const rows of [0, Number(spans.length!==0)]) {
-        if(pos) verify(api.laser_cl_termination_check,m,p,t,c,Number(mode),0);
-        verify(api.laser_cl_termination_check_warnings,m,b,p,t,s,rows,0);
+        if(pos) check(p,t,c,Number(mode),0);
+        warn(b,p,t,s,rows,0);
         assert.equal(u(55),w.readUInt32LE(pos),name);
         pos+=4;
         for(let at=u(53);at;at=u(at)){
@@ -92,7 +125,7 @@ for (const line of lines) {
     }
     assert.equal(pos,w.length);
 }
-console.log(total,"Wasm sites");
+console.log(total,"Wasm sites,",grown,"capacity refusals retried");
 if (process.argv[3]) {
     for(const line of fs.readFileSync(process.argv[3],"utf8").trim().split("\n")){
         const [tag,n,yes]=line.split(" ");
