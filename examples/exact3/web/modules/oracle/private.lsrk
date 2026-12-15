@@ -410,3 +410,12 @@ pub fn test_web_modules_bridge_diagnostic_negative_zero() -> bool:
 	let expected=b"invalid type: floating point \x60-0.0\x60, expected a sequence at line 2 column 10"
 	let n=web_world_bridge_diagnostic(manifest: raw, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
 	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_modules_bridge_diagnostic_duplicate() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var stack: FixedArray[u8, 32]=fixed_new()
+	let raw=b"{\"files\":[],\"files\"\n[]}"
+	let expected=b"duplicate field \x60files\x60 at line 2 column 0"
+	let n=web_world_bridge_diagnostic(manifest: raw, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

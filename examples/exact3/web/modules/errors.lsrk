@@ -132,6 +132,11 @@ pub fn web_world_bridge_diagnostic(manifest: Slice[u8], edit stack, edit dst: Sl
 				break
 			messages=true
 	var cursor=state[0]
+	// A duplicate is raised by the struct visitor. serde calls end_map
+	// before attaching its location, consuming whitespace after the key.
+	if code==36 or code==37:
+		cursor=web_modules_jspace(s: manifest, start: cursor)
+		if cursor<manifest.len and manifest[cursor]==125: cursor+=1
 	if code!=0:
 		if not web_modules_problem(code:, edit dst:, edit pos:): return -1
 	else:
