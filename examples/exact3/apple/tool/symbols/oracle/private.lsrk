@@ -67,3 +67,13 @@ pub fn test_at_symbols_short_report() -> bool:
 	var buf: Arena[u8]=arena_new(1)
 	if at_symbols_scan(s: b"# Symbols:\nx\t1\t[0] __RC3std",edit buf:): return false
 	return buf.len==1 and buf.at(0)==2
+
+@export_abi
+pub fn test_at_symbols_prefix_window() -> bool:
+	facets fuel
+	let list=b"X__ZN"
+	let word=list.tail(1)
+	if at_symbols_starts(s: b"__Z",word:): return false
+	if at_symbols_starts(s: b"__ZX1a",word:): return false
+	if not at_symbols_starts(s: b"__ZN",word:): return false
+	return at_symbols_starts(s: b"__ZN1a",word:) and at_symbols_starts(s: b"",word: b"")

@@ -3,7 +3,9 @@ from "radix.lsrk" import base_padded, base_nibble, base_hex_digit
 from "types.lsrk" import AtSpan, AtLedgerEntry
 
 fn at_symbols_starts(s, word: Slice[u8]) -> bool:
-	return s.len>=word.len and s.eq_at(0, word)
+	facets fuel
+	if s.len<word.len: return false
+	return base_compare(a: s.take(word.len),b: word)==0
 
 fn at_symbols_alpha(c: u8) -> bool:
 	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
