@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -7,6 +7,10 @@
     "groups": 14,
     "files": 74,
     "lines": 39733,
+    "coverage_rows": {
+      "lead": 2,
+      "navigation": 6
+    },
     "lead_files": 2,
     "lead_lines": 848
   },
@@ -27,6 +31,7 @@
     "lead/utf16.lsrk",
     "vendor/scene/types.lsrk",
     "vendor/scene/revision.lsrk",
+    "vendor/scene/presented_stack.lsrk",
     "vendor/scene/entry_index.lsrk",
     "navigation/vendor/route/project.lsrk",
     "navigation/wire.lsrk",
@@ -34,12 +39,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 466,
-      "residual": 319
+      "approved": 507,
+      "residual": 345
     },
     "wasm32": {
-      "approved": 466,
-      "residual": 319
+      "approved": 507,
+      "residual": 345
     }
   },
   "differential": {
@@ -290,7 +295,16 @@
       },
       "navigation": {
         "command": "./check.sh",
-        "exit": 0
+        "exit": 0,
+        "evidence": "navigation/evidence.json",
+        "vectors": 586,
+        "wasm": 586,
+        "native": {
+          "cases": 1000000,
+          "accepted": 600000,
+          "rejected": 400000
+        },
+        "faults": 14
       }
     },
     "shared": {
