@@ -948,3 +948,25 @@ trees passed 153 style tests and 30 SVG tests. The two library
 targets each reported 3,261 approved and 1,295 residual sites.
 The pending roles directory had only its initial ledger during
 this run. Its sources enter the next check.
+
+## Roles integration
+
+[observed] The published schema ROM supplies the catalog. Selecting
+complete functions and the ROM constant from the unchanged vendor
+files kept a single sc_eq and a single copy of the catalog. No
+local replacement for the color or SVG parsers was needed. The
+Rust comparison uses the stock reference, and captures arguments
+at the scanner sink to distinguish repeated canonical names.
+
+[decision] Apply changes to a table of input indices before
+filtering unknown ids and direct self references. On duplicate
+keys only the first position is rewritten. The replacement may
+point at another role. Resolve one additional hop, including
+cycles, as in the reference. The host holds the Rc, maintains
+TLS visibility, obtains a wide Keep before releasing the previous
+one and reserves the session counter.
+
+[observed] All active base files already came from snapshot 006.
+Removed unused copies of 002, 003 and 004 and checked every file
+against the published bytes. The isolated build checks the same
+SHA-256 values even without a neighboring base directory.
