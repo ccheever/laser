@@ -5,6 +5,8 @@ distinguishes the tested portions from the remaining Rust work. The private
 adapter bypasses all four original production modules. The engine, contract,
 plan and style API types are still supplied by their Rust crates.
 
+See the [audit response](AUDIT-RESPONSE.md) for the two reviews, fixes and regression cases.
+
 ## Interface
 
 Names in the second column have the `es_` prefix. K takes UTF-8, plan bytes
@@ -21,7 +23,7 @@ caller drops a private result on an evaluation failure or trap.
 | SelectionTable and Deref to contract::DevelopmentTable | install checks the envelope and rebuilds the location catalogue for contract. Rust holds the public target of Deref. |
 | SelectionTable::read | install, parse and decode verify the SHA and install omitted records in an indexed tape |
 | selection, token_selection | lookup and token select by row, tuple and darkness. A Rust OnceLock keeps a borrowed JSON view alive. |
-| selection_program | program validates and extracts the byte array. The external Plan decoder constructs the evaluation object. |
+| selection_program | program validates and extracts the byte array. program_error reports malformed values. The external Plan decoder constructs the evaluation object. |
 | selection_reads | walk, reads and order decode instructions, manage pending derives and sort and deduplicate path indexes |
 | omitted, omitted_counted | counted and omitted probe the installed index and charges visits including deferred failure and the test-only scan |
 | selection::resolve (internal) | select, completion, code and resolve control the winner, guards, input type, read requests and diagnostic codes. Rust invokes eval_at and projects the requested return values. |
@@ -42,7 +44,8 @@ the offline cache before running the Rust comparison.
 The normal run verifies the joined [K sources](order) with Lean for
 native64 and wasm32, compares freshly recorded Rust output with the
 committed vectors, checks three native arms, runs release Wasm in Node
-and requires a failing test for each directed mutation. MUTATION_JOBS
+and requires a failing native replay and a failing development Wasm
+test for each directed mutation. MUTATION_JOBS
 defaults to one. A fresh disposable copy of Exact3 links the native K
 library. Each test group records successful returns through generated
 bindings in its own directory. A recorded call proves execution of that
@@ -53,9 +56,10 @@ Unexercised functions have build evidence only.
 The full run includes `./check.sh generate`. This builds a release
 example against stock Rust and the linked K library, compares seeded
 inputs and reports per-operation counts. In integration the harness
-also makes each native binding reached by the linked vector example
-return early, one at a time. Each such run must fail after emitting the
-matching marker.
+makes each observed binding return early in a binary that used it.
+Each run must fail after emitting the matching marker. This includes
+bindings outside the vector example. The earlier ABI call must have
+returned successfully to qualify as a witness.
 
 Run `./check.sh build` with RUST_TREE unset for the independent K build.
 The normal command writes `$CARGO_TARGET_DIR/port_style/evidence.json`.

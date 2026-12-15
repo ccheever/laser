@@ -1,6 +1,14 @@
 file	line	was	became	equivalence
-diagnostics.lsrk	37	<	<=	base_digits writes at least one digit even for zero and returns -1 on failure. Its result is never zero.
+diagnostics.lsrk	63	<	<=	base_digits writes at least one digit even for zero and returns -1 on failure. Its result is never zero.
 requests.lsrk	42	<	<=	base_digits always emits one or more bytes on success and -1 on failure. There is no zero-width integer.
 requests.lsrk	55	>=	>	If p equals capacity the remaining slice is empty. Every schema spelling is nonempty. sc_name returns SC_SHORT or SC_NONE and the next guard returns STYLE_BAD.
 property.lsrk	56	<	<=	Column 138 compares spellings after an equal distance. The 256 style names in the committed schema are nonempty and distinct (lengths 1 to 27). Every occupied slot holds an earlier row, so lexical equality cannot occur. An unused slot holds the empty spelling.
-diagnostics.lsrk	39	<	<=	The same base_digits check as line 37 of the earlier run. Success includes at least one digit, and the only failure value is -1.
+diagnostics.lsrk	21	end>as_u64(dst.len)	false	ks_debug_escape only counts positions past the end without writing. With the guard removed p exceeds dst.len, and every later style_escape (p>=dst.len) and style_write (p>dst.len) returns STYLE_BAD, which also propagates through es_bad_type. The result is STYLE_BAD either way and no byte is written out of range.
+diagnostics.lsrk	49	<	<=	base_display writes at least one character for every f64 and returns -1 on failure. Zero is unreachable.
+diagnostics.lsrk	99	>=	>	At p equal to dst.len the tail is empty. es_string either refuses or writes nothing for an empty name, and the following style_write of the nonempty suffix at p equal to dst.len returns STYLE_BAD in both programs.
+diagnostics.lsrk	116	<	<=	Each rank visits a different coordinate index, so i never equals the current missing index.
+omitted.lsrk	34	false	true	The loop exits without deciding only when both decoded keys end together, i.e. the keys decode to the same text. Either choice names the same decoded field in the unknown-field message.
+omitted.lsrk	184	>	>=	es_chain returns 0 to 9 or unknown+32 where unknown is a token index of at least a+4, so 32 is never a verdict code.
+table.lsrk	40	>=	>	base_read_number returns 9, 10 or 11 on success and 18, 19, 26, 27, 34 or 36 on failure. It never returns 16.
+selection.lsrk	80	<	<=	The cmp==0 case breaks out of the search on the line before, so cmp<=0 and cmp<0 select the same branch.
+trace.lsrk	59	<	<=	base_json writes at least one byte for every accepted value and returns a negative length on refusal. Zero is unreachable.

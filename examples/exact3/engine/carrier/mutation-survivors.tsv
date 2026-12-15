@@ -5,6 +5,15 @@ value.lsrk	58	>=	>	At equality the empty tail cannot hold a formatted number. ba
 graph.lsrk	41	<	<=	The equal case returns immediately on the preceding branch. Only strictly negative or positive comparisons reach this test.
 walk.lsrk	47	false	true	The preceding tag update succeeded using the very same state, tail and digest buffers. ec_hash refuses only on short buffers, which cannot change length between those two calls.
 value.lsrk	62	<	<=	base_digits starts at size 1, adds a sign and digit count as needed, and returns either -1 or that positive size. Zero is unreachable.
-manifest.lsrk	95	>=	>	At equality base_emit needs at least one byte and returns the unchanged cursor without writing. The following next==p check therefore returns the same STYLE_BAD.
 cargo.lsrk	14	p==STYLE_BAD	false	After a failed path write every later style_copy and style_write at that cursor returns STYLE_BAD without advancing or writing. The rest of this loop only reads a validated finite event list.
 cargo.lsrk	30	<	<=	base_toml returns negative on failure. Even an empty successful document includes the 13-word root event, so zero cannot occur.
+drawing.lsrk	46	>	>=	At x equal to zero (or negative zero) the remaining steps give n=0 and x-n<0.5, so ec_pixel returns 0 either way.
+drawing.lsrk	58	false	true	ec_queue with op 1 returns STYLE_BAD when stopped and the slot count otherwise. It reads retire only for op 2.
+value.lsrk	39	left[depth]==0	false	Unreachable block. Every path that leaves a frame empty (count 0 at line 99 or a finished value) runs the pop loop at line 103 before the next iteration, so at the loop head left[depth] is nonzero unless depth is 0 and the loop has ended.
+value.lsrk	40	!=	==	Inside the unreachable block at line 39.
+value.lsrk	40	and	or	Inside the unreachable block at line 39.
+graph.lsrk	62	kind==3	false	With kind 3 the next test (kind==1) fails and the function returns kind, which is 3.
+build.lsrk	26	<	<=	At start==s.len the line is empty: stop-p is 0, so nothing is counted, and end==s.len breaks the loop.
+manifest.lsrk	117	false	true	ec_toml_quoted writes the newline prefix only for encodings 2 and 3; literal encoding 1 ignores the flag.
+process.lsrk	92	step==0	false	ec_unquote reads only string tokens that style_parse already published, and style_parse refuses the invalid UTF-8, bad escapes and truncation for which base_unit returns 0.
+manifest.lsrk	116	false	true	ec_toml_quoted writes the newline prefix only for encodings 2 and 3; basic encoding 0 ignores the flag.

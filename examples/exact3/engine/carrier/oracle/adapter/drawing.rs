@@ -129,11 +129,9 @@ impl<C: Send + 'static> DrawCarrier<C> {
         })
     }
     pub fn room(&self) -> usize {
-        match ffi::ec_queue(
+        match ffi::ec_room(
             u32::try_from(self.room.load(Acquire)).expect("queue credit"),
             self.stopped.load(Acquire),
-            false,
-            1,
         )
         .unwrap()
         {
@@ -310,6 +308,7 @@ struct Roster {
     names: Vec<u8>,
     ends: Vec<u32>,
     arities: Vec<usize>,
+    slots: Vec<u32>,
 }
 impl Roster {
     fn new(rows: Vec<(String, usize)>) -> Self {
@@ -321,14 +320,20 @@ impl Roster {
             ends.push(names.len().try_into().unwrap());
             arities.push(arity);
         }
+        let mut slots = vec![0; crate::extent(ends.len(), 2, 0).expect("roster index")];
+        assert_eq!(
+            ffi::ec_index(&names, &ends, &mut slots).unwrap() as usize,
+            ends.len()
+        );
         Self {
+            slots,
             names,
             ends,
             arities,
         }
     }
     fn get(&self, name: &str) -> Option<&usize> {
-        let index = ffi::ec_roster(&self.names, &self.ends, name.as_bytes()).unwrap();
+        let index = ffi::ec_roster(&self.names, &self.ends, &self.slots, name.as_bytes()).unwrap();
         self.arities.get(index as usize)
     }
 }
@@ -350,7 +355,7 @@ impl Handles {
                 }
                 4 => {
                     self.ids.resize(
-                        crate::extent(self.ids.len(), 2, 2).expect("recorder capacity"),
+                        crate::extent(self.ids.len(), 2, 8).expect("recorder capacity"),
                         0,
                     );
                     continue;
@@ -367,4 +372,53 @@ impl Handles {
         let i = self.step(key, false);
         &mut self.handles[i]
     }
+}
+
+#[test]
+fn room_tracks_stop_and_credit() {
+    let (send, _receive) = mpsc::sync_channel(1);
+    let carrier = DrawCarrier::<()> {
+        send,
+        reply: Arc::new(|_, _| {}),
+        stopped: Arc::new(AtomicBool::new(false)),
+        room: Arc::new(AtomicUsize::new(11)),
+    };
+    assert_eq!(carrier.room(), 11);
+    carrier.stopped.store(true, Release);
+    assert_eq!(carrier.room(), usize::MAX);
+}
+
+#[test]
+fn retained_handles_and_surface_index() {
+    let mut h = Handles::default();
+    let mut rows = Vec::new();
+    for i in 0..5000 {
+        assert_eq!(h.step(i, false), i as usize);
+        rows.push((i.to_string(), i as usize));
+    }
+    rows.push(("3".into(), 99));
+    let roster = Roster::new(rows);
+    for i in 0..5000 {
+        assert_eq!(
+            roster.get(&i.to_string()),
+            Some(&if i == 3 { 99 } else { i })
+        );
+        assert_eq!(h.step(i as u64, false), i);
+    }
+    assert_eq!(roster.get("absent"), None);
+    for i in 0..2500 {
+        assert_eq!(h.step(i, true), i as usize);
+        assert_eq!(h.step(4999 - i, false), i as usize);
+    }
+    for i in 0..2500 {
+        assert_eq!(h.step(i, false), i as usize + 2500);
+    }
+}
+
+#[test]
+fn abi_error_through_drawing() {
+    assert_eq!(
+        abi_error(21u64 << 32),
+        DrawFailure::Unavailable("logic ABI version differs".to_string())
+    );
 }

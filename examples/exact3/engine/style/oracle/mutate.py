@@ -7,8 +7,13 @@ import tempfile
 import sys
 
 root = Path.cwd()
+def indent(line):
+    # Snapshot digest uses two spaces per level. Joined K needs one convention.
+    body=line.lstrip(" ")
+    return "\t"*((len(line)-len(body))//2)+body
+
 parts = Path('order').read_text().split() + ['oracle/replay.lsrk', 'oracle/vectors.lsrk']
-src = '\n'.join(line for part in parts for line in Path(part).read_text().splitlines()
+src = '\n'.join(indent(line) for part in parts for line in Path(part).read_text().splitlines()
                 if not line.startswith('from '))
 with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR') or os.environ['CARGO_TARGET_DIR']) as d:
     path = Path(d)/'replay.lsrk'
