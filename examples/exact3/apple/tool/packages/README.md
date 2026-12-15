@@ -83,6 +83,8 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   vectors in a private copy of Exact3, compares them byte for byte,
   runs three native arms and Wasm, rejects the hand-seeded faults,
   and runs the linked tests. See evidence.json for commands and counts.
+  Set AT_PACKAGE_SERIAL=1 to finish mutation checks before the host
+  build if other compiles are sharing the machine.
 * `./check.sh replay` runs only native replay. `./check.sh verify`
   includes Wasm and hand-seeded faults without Cargo.
 * `./oracle/sweep.sh reuse sdk` samples four mutations per named
@@ -98,13 +100,15 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   test that targets PID 1. Both preserve the exit code in separate
   evidence files. If the scratch device catalogue is missing,
   `./oracle/device.sh` builds the 50 offline archive recipes before
-  rerunning the device check. `./check.sh extended device-direct`
-  runs the same test binary in the catalogue publisher's environment.
+  running the same test executable from the publisher's shell.
+  `./check.sh extended device-direct` launches the compiled binary
+  from the Python harness without Cargo. These launchers can produce
+  different catalogue keys.
   `./check.sh extended appkit` selects the ignored dependent cases for
   these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 604 adapter lines and 1,887 other lines of check scripts, Rust
+The 604 adapter lines and 1,900 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.
 

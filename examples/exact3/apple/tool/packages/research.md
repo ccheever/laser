@@ -339,3 +339,25 @@ versioned tools via EXACT_TS_TOOLS_DIR and compare with an isolated
 copy of the same Rust pin. The stock harness checks that every Rust
 source in apple/tool and host/macos matches the pin before invoking
 Cargo on the selected tests.
+
+## Shared reader and device catalogue
+
+[observed] The merge at 3dfd1fda9d removed the plan collisions.
+The full graph still failed, now with missing base_toml, base_toml_get
+and base_toml_sorted. The two TOML readers became identical. The join
+renames the first and removes the second by digest. With a byte
+equality check followed by disabling scoped_toml in the scratch
+Python process only, the 353-source graph passed native and Wasm
+with 13,753 approvals and 7,732 residual sites. All five Wasm smoke
+calls passed. The unchanged six-group subset built 267 sources with
+9,596 approvals and 5,754 residual sites. See NOTES.md for the fix.
+The previous 328-source failure remains in joined-failure.json.
+
+[observed] The device publisher refused its first commit with “the
+archive source list changed” after the probe and adapter were updated
+during compilation. On a fixed tree it restored all 50 archives
+and verified the publication. The ordinary Cargo launcher and the
+Python direct launcher still asked for catalogue fc1250d7, while the
+publisher verified 1b570b3f. Running the same test binary immediately
+after prebuild in its shell proceeded to product compilation. No
+stamp or product verification was modified.

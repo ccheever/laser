@@ -165,13 +165,15 @@ def main():
     a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     print(run(['node',Path('oracle/wasm.js').resolve(),'packages.wasm',str(replay.count('pub fn test_'))]))
     evidence['wasm']=dict(approved=a,residual=t-a,passed=replay.count('pub fn test_'))
+    serial=os.environ.get('AT_PACKAGE_SERIAL')=='1'
     if not mode:
         import linked
         evidence['linked']=linked.build(work,laser,run)
         print('Linked',evidence['linked']['approved'],'approved',flush=True)
-        from concurrent.futures import ThreadPoolExecutor
-        pool=ThreadPoolExecutor(max_workers=1)
-        future=pool.submit(integration.integrated)
+        if not serial:
+            from concurrent.futures import ThreadPoolExecutor
+            pool=ThreadPoolExecutor(max_workers=1)
+            future=pool.submit(integration.integrated)
     from faults import faults
     evidence["refused"]=[]
     for name,old,new,kind in faults:
@@ -183,8 +185,11 @@ def main():
         evidence['refused'].append(name)
         print("refused",name,flush=True)
     if not mode:
-        evidence['integration']=future.result()
-        pool.shutdown()
+        if serial:
+            evidence['integration']=integration.integrated()
+        else:
+            evidence['integration']=future.result()
+            pool.shutdown()
     Path("evidence.json" if not mode else work/"differential.json").write_text(json.dumps(evidence,indent=2)+'\n')
 
     if any(x['exit'] for x in evidence.get('integration',[])): raise SystemExit(1)
