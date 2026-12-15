@@ -175,3 +175,8 @@ clock	if op==1: return state|2	if op==1: return 2
 schedule	if not admitted: return 9	if admitted: return 9
 stream	if not success: return 5	if not success: return 0
 stream	if line==3: return 4	if line==3: return 0
+protocol	if t[p]!=6: return 31	if t[p]==6: return 31
+protocol	if frame[0]<frame[1]:	if frame[0]>frame[1]:
+protocol	if t[stop]!=1: return 63	if t[stop]==1: return 63
+input_detail	if code==17: span=d[8]	if code==17: span=d[1]
+protocol	if op==11: return 0x0e0d0c0b	if op==11: return 0x0e0c0d0b

@@ -792,3 +792,59 @@ pub fn test_pt_stream_completions() -> bool:
 	if pt_io(previous: 0,line: 3,success: true,bytes: b"",edit dst: buf.as_mut_slice())!=4: return false
 	let invalid=pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: buf.as_mut_slice())
 	return (invalid&255)==2 and (invalid>>8)>0 and buf[0]==123
+
+@export_abi
+pub fn test_pt_protocol_stack() -> bool:
+	var t: FixedArray[u64,257]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var f: FixedArray[u64,8]=fixed_new()
+	let src=b"{\"steps\":[{},{}],\"stop_on_error\":false,\"observe\":[\"events\"],\"view\":9}"
+	if pt_parse(s: src,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_batch_open(t: t.as_slice(),text: text.as_slice(),obj: 1,edit frame: f.as_mut_slice())!=0: return false
+	if f[2]!=2 or f[3]!=0 or f[6]!=8 or f[7]!=9: return false
+	if pt_batch_turn(t: t.as_slice(),completed: false,ok: false,applied: false,edit frame: f.as_mut_slice())!=0x700000001: return false
+	if pt_batch_turn(t: t.as_slice(),completed: true,ok: false,applied: true,edit frame: f.as_mut_slice())!=1044: return false
+	if pt_batch_turn(t: t.as_slice(),completed: false,ok: false,applied: false,edit frame: f.as_mut_slice())!=0x900000001: return false
+	if pt_batch_turn(t: t.as_slice(),completed: true,ok: true,applied: false,edit frame: f.as_mut_slice())!=19: return false
+	if pt_batch_turn(t: t.as_slice(),completed: false,ok: false,applied: false,edit frame: f.as_mut_slice())!=2: return false
+	if f[5]!=1: return false
+	if pt_parse(s: b"{\"steps\":[{},0]}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_batch_open(t: t.as_slice(),text: text.as_slice(),obj: 1,edit frame: f.as_mut_slice())!=31: return false
+	if pt_parse(s: b"{\"steps\":[{},{}]}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_batch_open(t: t.as_slice(),text: text.as_slice(),obj: 1,edit frame: f.as_mut_slice())!=0: return false
+	if f[3]!=1: return false
+	f[4]=1
+	return pt_batch_turn(t: t.as_slice(),completed: true,ok: false,applied: false,edit frame: f.as_mut_slice())==0x100000004
+
+@export_abi
+pub fn test_pt_diagnostic_optional() -> bool:
+	var t: FixedArray[u64,65]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	var answer: FixedArray[u64,1]=fixed_new()
+	if pt_parse(s: b"{\"a\":2,\"b\":-1}",edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if not pt_uint(t: t.as_slice(),text: text.as_slice(),obj: 1,key: b"a",fallback: 0,edit dst: answer.as_mut_slice()): return false
+	if answer[0]!=2: return false
+	if pt_uint(t: t.as_slice(),text: text.as_slice(),obj: 1,key: b"b",fallback: 0,edit dst: answer.as_mut_slice()): return false
+	if not pt_uint(t: t.as_slice(),text: text.as_slice(),obj: 1,key: b"x",fallback: 3,edit dst: answer.as_mut_slice()): return false
+	return answer[0]==3
+
+fn pt_check_input_detail(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	var t: FixedArray[u64,257]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var d: FixedArray[u64,64]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if pt_parse(s: data.take(n),edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if pt_input_request(t: t.as_slice(),text: text.as_slice(),obj: 1,edit dst: d.as_mut_slice())!=0: return false
+	let size=pt_input_detail(text: text.as_slice(),d: d.as_slice(),edit dst: dst.as_mut_slice())
+	return size>=0 and pt_equal(a: dst.as_slice().take(as_u32(size)),b: data.tail(n))
+
+@export_abi
+pub fn test_pt_protocol_readers() -> bool:
+	if pt_operands(1)!=197121 or pt_operands(2)!=1284: return false
+	if pt_operands(3)!=329478 or pt_operands(4)!=0: return false
+	if pt_operands(5)!=8 or pt_operands(6)!=8: return false
+	if pt_operands(7)!=0 or pt_operands(8)!=0 or pt_operands(9)!=0: return false
+	if pt_operands(10)!=2569 or pt_operands(11)!=235736075: return false
+	return pt_operands(12)==135183

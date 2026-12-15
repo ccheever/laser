@@ -1,11 +1,12 @@
 mod encode;
 mod parse;
 use self::encode::{
-    encode_advance_with_observe, encode_json_scalar, encode_observation, format_error, format_ok, Wire,
+    encode_advance_with_observe, encode_json_scalar, encode_observation, format_error, format_ok,
+    Wire,
 };
 use self::parse::{
-    hex_decode, opt_u64, parse_filter, parse_inline_observe_spec, parse_mask, parse_stop, req, Json,
-    Parser,
+    hex_decode, opt_u64, parse_filter, parse_inline_observe_spec, parse_mask, parse_stop, req,
+    Json, Parser,
 };
 use crate::{
     ErrorPhase, LookFilter, PlaytestAdapter, PlaytestError, PlaytestSession, MAX_JSON_LINE_BYTES,
@@ -50,7 +51,14 @@ pub fn handle_json_line<G: Game, A: PlaytestAdapter<G>>(
     let mut failed = None;
     match dispatch(s, obj, &mut changed, &mut failed) {
         Ok(data) => format_ok(id.as_deref(), s.tick().0, &data),
-        Err(e) => format_error(id.as_deref(), s.tick().0, &e, phase(&e, changed), changed, failed),
+        Err(e) => format_error(
+            id.as_deref(),
+            s.tick().0,
+            &e,
+            phase(&e, changed),
+            changed,
+            failed,
+        ),
     }
 }
 
@@ -65,34 +73,176 @@ fn dispatch<G: Game, A: PlaytestAdapter<G>>(
     changed: &mut bool,
     failed: &mut Option<usize>,
 ) -> Result<String, PlaytestError> {
-    let name = req(o, "op")?.as_str("op")?;
-    let op = pt::pt_dispatch(0, name.as_bytes()).unwrap();
+    struct Frame {
+        state: [u64; 8],
+        parts: Wire,
+    }
+    let mut stack: Vec<Frame> = Vec::new();
+    let mut next = Some(o);
+    let mut completed = None;
+    loop {
+        if let Some(item) = next.take() {
+            *changed = false;
+            *failed = None;
+            let name = req(item, "op").and_then(|v| v.as_str("op"));
+            let op = name
+                .as_ref()
+                .map(|name| pt::pt_dispatch(0, name.as_bytes()).unwrap());
+            completed = Some(match op {
+                Err(e) => Err(e.clone()),
+                Ok(13) => {
+                    let mut state = [0; 8];
+                    let error = pt::pt_batch_open(o.t, o.s, item.p, &mut state).unwrap();
+                    if error == 0 {
+                        let mut parts = Wire::default();
+                        parts.count(state[2] as usize);
+                        stack.push(Frame { state, parts });
+                        continue;
+                    }
+                    let field = match error {
+                        64 | 65 => "steps",
+                        63 => "stop_on_error",
+                        130 => item.at((state[6] >> 32) as u32).as_str("").unwrap(),
+                        _ => "",
+                    };
+                    Err(parse::bad(error, field, 0))
+                }
+                Ok(0) => Err(parse::bad(75, name.unwrap(), 0)),
+                Ok(tag) => leaf(s, item, tag, changed),
+            });
+        }
+        let Some(frame) = stack.last_mut() else {
+            return completed.unwrap();
+        };
+        let result = completed.take();
+        let reply = pt::pt_batch_turn(
+            o.t,
+            result.is_some(),
+            result.as_ref().is_some_and(Result::is_ok),
+            *changed,
+            &mut frame.state,
+        )
+        .unwrap();
+        *changed = frame.state[5] != 0;
+        match reply & 255 {
+            1 => next = Some(o.at((reply >> 32) as u32)),
+            2 | 3 => {
+                let mut frame = stack.pop().unwrap();
+                *failed = None;
+                frame.parts.optional(
+                    (reply == 2).then_some((
+                        crate::ObserveMask(frame.state[6] as u32),
+                        ViewId(frame.state[7] as u32),
+                    )),
+                    |w, (mask, view)| {
+                        w.string(&encode_observation(&s.observe(
+                            mask,
+                            &LookFilter::default(),
+                            view,
+                        )));
+                    },
+                );
+                completed = Some(Ok(frame.parts.render(21)));
+            }
+            4 => {
+                stack.pop();
+                *failed = Some((reply >> 32) as usize);
+                completed = result;
+            }
+            19 | 20 => {
+                let mut part = Wire::default();
+                match result.unwrap() {
+                    Ok(data) => part.string(&data),
+                    Err(e) => {
+                        let applied = reply & 1024 != 0;
+                        part.string(e.code());
+                        part.string(phase(&e, applied).as_str());
+                        part.flag(applied);
+                        part.string(&e.to_string());
+                    }
+                }
+                frame.parts.string(&part.render((reply & 255) as u32));
+            }
+            _ => unreachable!(),
+        }
+    }
+}
+
+fn leaf<G: Game, A: PlaytestAdapter<G>>(
+    s: &mut PlaytestSession<G, A>,
+    o: Json,
+    op: u32,
+    changed: &mut bool,
+) -> Result<String, PlaytestError> {
+    let mut mask = None;
+    let mut view = ViewId(0);
+    let mut filter = LookFilter::default();
+    let mut ticks = 0;
+    let mut inline = None;
+    let mut stop = None;
+    let mut key = "";
+    let mut bytes = vec![];
+    let mut baseline = None;
+    let mut actions = vec![];
+    let (mut x, mut y) = (0, 0);
+    let mut readers = pt::pt_operands(op).unwrap();
+    while readers != 0 {
+        match readers & 255 {
+            1 => mask = Some(parse_mask(o)?),
+            2 => view = ViewId(opt_u64(o, "view", 0)? as u32),
+            3 => filter = parse_filter(o)?,
+            4 => ticks = req(o, "ticks")?.as_u64("ticks")?,
+            5 => inline = parse_inline_observe_spec(o)?,
+            6 => stop = Some(parse_stop(req(o, "stop")?)?),
+            7 => ticks = opt_u64(o, "max_ticks", s.max_step_budget())?,
+            8 => key = req(o, "name")?.as_str("name")?,
+            9 => bytes = crate::base64_decode(req(o, "capsule_b64")?.as_str("capsule_b64")?)?,
+            10 => {
+                baseline = o
+                    .get("baseline_capsule_b64")
+                    .map(|v| crate::base64_decode(v.as_str("baseline_capsule_b64")?))
+                    .transpose()?
+            }
+            11 => bytes = crate::base64_decode(req(o, "save_b64")?.as_str("save_b64")?)?,
+            12 => ticks = opt_u64(o, "ticks", 0)?,
+            13 => {
+                if let Some(a) = o.get("actions") {
+                    for item in a.as_arr("actions")? {
+                        actions.push(item.as_str("actions[]")?.to_owned());
+                    }
+                }
+            }
+            14 => {
+                baseline = o
+                    .get("baseline_save_b64")
+                    .filter(|v| !v.is_null())
+                    .map(|v| crate::base64_decode(v.as_str("baseline_save_b64")?))
+                    .transpose()?
+            }
+            15 => x = req(o, "x")?.as_u64("x")? as u32,
+            16 => y = req(o, "y")?.as_u64("y")? as u32,
+            _ => unreachable!(),
+        }
+        readers >>= 8;
+    }
     let mut w = Wire::default();
     let kind = match op {
         1 => {
-            let mask = parse_mask(o)?;
-            let view = ViewId(opt_u64(o, "view", 0)? as u32);
-            let filter = parse_filter(o)?;
+            let mask = mask.unwrap();
             *changed = pt::pt_destructive(mask.0).unwrap();
             return Ok(encode_observation(&s.observe(mask, &filter, view)));
         }
         2 | 3 => {
-            let (out, inline) = if op == 2 {
-                let ticks = req(o, "ticks")?.as_u64("ticks")?;
-                let inline = parse_inline_observe_spec(o)?;
-                (s.step(ticks)?, inline)
+            let out = if op == 2 {
+                s.step(ticks)?
             } else {
-                let stop = parse_stop(req(o, "stop")?)?;
-                let max = opt_u64(o, "max_ticks", s.max_step_budget())?;
-                let inline = parse_inline_observe_spec(o)?;
-                (s.run_until(&stop, max)?, inline)
+                s.run_until(&stop.unwrap(), ticks)?
             };
-            *changed = true;
+            *changed = pt::pt_changed_command(op).unwrap();
             return Ok(encode_advance_with_observe(s, &out, inline));
         }
         4 => input(s, o, &mut w)?,
         5 | 6 => {
-            let key = req(o, "name")?.as_str("name")?;
             let tick = if op == 5 {
                 s.save_checkpoint(key)?
             } else {
@@ -122,13 +272,9 @@ fn dispatch<G: Game, A: PlaytestAdapter<G>>(
             op + 1
         }
         10 => {
-            let candidate = crate::base64_decode(req(o, "capsule_b64")?.as_str("capsule_b64")?)?;
-            let r = match o.get("baseline_capsule_b64") {
-                Some(v) => s.compare_capsule_bytes(
-                    &crate::base64_decode(v.as_str("baseline_capsule_b64")?)?,
-                    &candidate,
-                )?,
-                None => s.replay_capsule_bytes(&candidate)?,
+            let r = match baseline {
+                Some(base) => s.compare_capsule_bytes(&base, &bytes)?,
+                None => s.replay_capsule_bytes(&bytes)?,
             };
             w.flag(r.matched);
             w.number(r.end_tick);
@@ -139,19 +285,7 @@ fn dispatch<G: Game, A: PlaytestAdapter<G>>(
             11
         }
         11 => {
-            let held = crate::base64_decode(req(o, "save_b64")?.as_str("save_b64")?)?;
-            let ticks = opt_u64(o, "ticks", 0)?;
-            let mut actions = vec![];
-            if let Some(a) = o.get("actions") {
-                for item in a.as_arr("actions")? {
-                    actions.push(item.as_str("actions[]")?.to_owned());
-                }
-            }
-            let baseline = match o.get("baseline_save_b64") {
-                Some(v) if !v.is_null() => Some(crate::base64_decode(v.as_str("baseline_save_b64")?)?),
-                _ => None,
-            };
-            let r = s.verify_held_save(&held, ticks, &actions, baseline.as_deref())?;
+            let r = s.verify_held_save(&bytes, ticks, &actions, baseline.as_deref())?;
             w.string(r.outcome.as_str());
             w.optional(r.refusal.as_deref(), Wire::string);
             w.number(r.end_tick);
@@ -163,9 +297,7 @@ fn dispatch<G: Game, A: PlaytestAdapter<G>>(
             12
         }
         12 => {
-            let x = req(o, "x")?.as_u64("x")? as u32;
-            let y = req(o, "y")?.as_u64("y")? as u32;
-            let r = s.pick_pixel(x, y, ViewId(opt_u64(o, "view", 0)? as u32))?;
+            let r = s.pick_pixel(x, y, view)?;
             w.number(r.x.into());
             w.number(r.y.into());
             w.optional(r.id, |w, x| w.number(x.into()));
@@ -174,85 +306,21 @@ fn dispatch<G: Game, A: PlaytestAdapter<G>>(
             w.optional(r.opaque, Wire::flag);
             13
         }
-        13 => {
-            let steps = req(o, "steps")?.as_arr("steps")?;
-            let stop = o
-                .get("stop_on_error")
-                .map(|v| v.as_bool("stop_on_error"))
-                .transpose()?
-                .unwrap_or(true);
-            let inline = parse_inline_observe_spec(o)?;
-            for item in &steps {
-                item.as_obj()?;
-            }
-            w.count(steps.len());
-            for (i, item) in steps.into_iter().enumerate() {
-                let mut applied = false;
-                let result = dispatch(s, item, &mut applied, &mut None);
-                let state = pt::pt_batch(*changed, applied, result.is_ok(), stop, i as u32).unwrap();
-                *changed = state & 1 != 0;
-                let mut part = Wire::default();
-                let tag = match result {
-                    Ok(data) => {
-                        part.string(&data);
-                        19
-                    }
-                    Err(e) => {
-                        if state & 2 != 0 {
-                            *failed = Some((state >> 32) as usize - 1);
-                            return Err(e);
-                        }
-                        part.string(e.code());
-                        part.string(phase(&e, state & 4 != 0).as_str());
-                        part.flag(state & 4 != 0);
-                        part.string(&e.to_string());
-                        20
-                    }
-                };
-                w.string(&part.render(tag));
-            }
-            w.optional(inline, |w, (mask, view)| {
-                *changed |= pt::pt_destructive(mask.0).unwrap();
-                w.string(&encode_observation(&s.observe(
-                    mask,
-                    &LookFilter::default(),
-                    view,
-                )));
-            });
-            return Ok(w.render(21));
-        }
-        _ => return Err(PlaytestError::InvalidJson(format!("unknown op '{name}'"))),
+        _ => unreachable!(),
     };
     *changed = pt::pt_changed_command(op).unwrap();
     Ok(w.render(kind))
 }
 
 fn input_error(o: Json, d: &[u64]) -> PlaytestError {
-    use PlaytestError::*;
-    let index = (d[0] >> 8) as u32;
-    let key = if index == 0 {
-        ""
-    } else {
-        crate::types::name(2, index - 1)
-    };
-    InvalidJson(match d[0] & 255 {
-        1 => format!("{key} must be a bool"),
-        3 => format!("{key} must be a finite number"),
-        4 => format!("{key} must be a string"),
-        7 => format!("{key} must be a non-negative integer"),
-        10 => format!("missing '{key}'"),
-        11 => format!("{key} must be an array"),
-        12 if index == 22 => "entity must be [index, generation]".into(),
-        12 if index == 7 => "axis value must be a 2-element array [x, y]".into(),
-        12 => format!("{key} must be a 2-element array [x, y]"),
-        n @ 13..=14 if index == 22 => format!("entity[{}] must be a non-negative integer", n - 13),
-        n @ 13..=14 if index == 7 => format!("value[{}] must be a finite number", n - 13),
-        13 | 14 => format!("{key} must be a finite number"),
-        15 => format!("player {} out of u8 range", d[2]),
-        16 => format!("unknown input kind '{}'", o.text(d[1])),
-        17 => format!("unknown phase '{}'", o.text(d[8])),
-        n => return crate::gestures::flick_error((n - 20) as u32),
-    })
+    let code = (d[0] & 255) as u32;
+    if code > 20 {
+        return crate::gestures::flick_error(code - 20);
+    }
+    let mut dst = vec![0; o.s.len() + 96];
+    let n = pt::pt_input_detail(o.s, d, &mut dst).unwrap();
+    dst.truncate(usize::try_from(n).unwrap());
+    PlaytestError::InvalidJson(String::from_utf8(dst).unwrap())
 }
 fn input<G: Game, A: PlaytestAdapter<G>>(
     s: &mut PlaytestSession<G, A>,

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/playtest/src/actionability.rs,127,src,complete,3,actionability.lsrk types.lsrk,All resolver and grouping bodies bypassed
 game/playtest/src/gestures.rs,350,src,complete,3,gestures.lsrk input.lsrk,Timed transaction including refusal and lease commit. Host binds look and admission requests
-game/playtest/src/json.rs,552,src,partial,3,json.lsrk request.lsrk reply.lsrk,Input command arguments and all response formatting plus batch mutation. Host invokes session callbacks and iterates child commands
+game/playtest/src/json.rs,552,src,complete,3,json.lsrk request.lsrk reply.lsrk diagnostic.lsrk,K chooses typed readers commands nested batch continuations and all response formatting. Host binds session services
 game/playtest/src/json/encode.rs,296,src,complete,3,encode.lsrk render.lsrk vendor/base/codec.lsrk,All JSON encoders. Host supplies typed observations
 game/playtest/src/json/parse.rs,513,src,complete,3,parse.lsrk fields.lsrk diagnostic.lsrk request.lsrk,Grammar tape and typed readers plus defaults and diagnostics. Host binds Rust StopOn
 game/playtest/src/lib.rs,33,src,untouched,0,,Interface only
