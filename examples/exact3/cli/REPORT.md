@@ -98,8 +98,12 @@ individual groups include the previously recorded runs.
   with an unrelated array after findings. The other preserves the
   requested length. The handler timings in fix/research.md leave
   parity unresolved on all three workloads.
-  Diagnostic field validation and producer value conversion still use
-  Rust. See fix/input-comparison.json and fix/input-faults.json.
+  A second generated million matched the Rust typed decoder with
+  499,996 accepted forests and 500,004 refusals. The 100 new replay
+  cases passed on all three arms and caught twelve directed faults.
+  There were 11,668 Wasm calls across fix. Rust still supplies exact
+  field errors and alternate representations. See fix/decode-comparison.json
+  and fix/research.md. Malformed inputs regressed 41.41% at the median.
 * The schedule matched 20 runs and 40 paths. Its 50 distinct vectors
   passed on all three builds. All twelve directed faults and 32 automatic
   samples were rejected after expanding the boundary checks.
@@ -214,8 +218,8 @@ and fix model linked. Single-id explanation regressed by 45.6% with
 a 95% interval of +31.8% to +69.7%. No other request establishes parity.
 See oracle/process.json for raw data and research.md for memory costs.
 
-Admission, dev, feedback, release, launch and process have frozen
-interfaces. None of those six directories was present at the 10:13
-Pacific fetch of 513a16a27. No shared-type request was pending.
+The lead took admission after the 10:33 Pacific fetch of 513a16a27.
+The formatter is next. Dev, feedback, release, launch and process
+were absent. No shared-type request was pending.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

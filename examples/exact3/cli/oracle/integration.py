@@ -47,11 +47,14 @@ def install_fix(oracle,src):
     controller=src/'ops/fix.rs'
     original=controller.read_text()
     prefix=original[:original.index('fn malformed(')]
+    prefix=prefix.replace('struct Records {','mod decode;\nstruct Records {\n    selected: Vec<u8>,')
+    shutil.copy(oracle.parent/'fix/oracle/adapter/decode.rs',src/'ops/fix')
     prefix+=(oracle.parent/'fix/oracle/adapter/input.rs').read_text()+'\n'
     suffix=original[original.index('pub fn run('):]
+    suffix=suffix.replace('Records { records, producer }','Records { records, producer, selected }')
     start=suffix.index('    let records: Vec<&Diagnostic>')
     end=suffix.index('    Envelope {',start)
-    suffix=suffix[:start]+"""    let (records, asked, loan) = schedule(&records, &request.cwd);
+    suffix=suffix[:start]+"""    let (records, asked, loan) = schedule_bytes(&records, &request.cwd, &selected);
     let items = decide(asked, &loan, dry_run);
 """+suffix[end:]
     controller.write_text(prefix+(oracle.parent/'fix/oracle/adapter/schedule.rs').read_text()+'\n'+suffix)

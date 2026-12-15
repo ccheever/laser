@@ -102,8 +102,7 @@ every member of that list. A reader-only edit receives its own reason.
 K supplies both the group numbers and skipped details. The host carries
 out the ordered file calls and translates indices back to native fields.
 
-The adapter still decodes individual typed records and encodes
-Diagnostic trees for the operation interface. The JSON input boundary
+The JSON input boundary
 and the final conversion of a K result to serde_json::Value remain
 partial. Run ./fix/check.sh bench at the CLI root for file and order
 measurements in addition to the projections.
@@ -124,7 +123,22 @@ keys after unescaping them. An argv must be an array of strings. The
 eight result words are status, two source ranges, a point offset and
 its line and column. Discard all eight on −1 and grow the byte loan.
 xcli_fix_malformed supplies the location choice, exact text, expected
-input, remedy and actual value. The host still materializes the
-producer arguments and the selected values using serde_json. It
-validates Diagnostic and supplies serde's field error if that fails.
+input, remedy and actual value.
+
+## Diagnostic decoding
+
+xcli_fix_decode takes a selected JSON range and a schema number. Code
+20 selects a forest and 29 selects an argument list. K validates fields
+with the same diagnostic reader as the catalog. It restores declaration
+order, inserts absent optionals and emits schema codes, counts, strings,
+u64 values and action tags in preorder. The decoder follows indices to
+parents and siblings. Its work stack uses no recursive host calls.
+
+A negative result asks for larger scratch. A positive count is the
+required output length. The adapter constructs native values from
+these fields. For ordinary records the scheduler borrows the selected
+input bytes, including escaped keys. The command does not have to
+serialize the forest again. A zero result still requires the Rust
+compatibility path. This preserves the field error, treats the last
+duplicate key as authoritative and handles serde's alternate forms.
 No file is scheduled before the entire records input succeeds.

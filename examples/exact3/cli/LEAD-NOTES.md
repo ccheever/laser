@@ -57,3 +57,7 @@ landed. The lead's fix group uses the diagnostic planner already joined
 for catalog, followed by the operation traversal copied from cli/op.
 Other groups can reuse these definitions in the joined image. Please
 flag conflicting vendor paths here via the group's NOTES.md.
+
+At 10:33 Pacific there were no CLI group requests or new group
+directories at 513a16a27. The lead claimed admission separately in
+3a1be77da. The published path assignments are unchanged.

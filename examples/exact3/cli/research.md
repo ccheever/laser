@@ -413,3 +413,20 @@ file controllers. The newer schedule and input reader have separate
 [handler evidence](fix/input-comparison.json). The latter agreed on
 84 examples and on a million generated selections. The diagnostic
 record decoder still crosses the Rust boundary. Keep shipping Rust.
+
+## Reading the diagnostic forest
+
+[observed] The [typed decoder](fix/research.md) matched one million
+generated inputs, then the full handler on 84 cases. The original
+selected bytes can feed the operation visitor after the diagnostic
+reader approves them. The remaining boundary is serde's alternate
+forms, duplicate keys and exact failures. Keep this section partial.
+
+[inferred] Indexed parent and sibling links permit iteration with
+bounded control stack. A schema-directed transfer still needs an
+explicit length for every list and repeated code checks in the typed
+consumer. The main cost to revisit is reparsing the same bytes for
+ordering. A view over the validated diagnostic pool could serve the
+operation visitor if both dependency owners support that representation.
+No compiler change is necessary for correctness. Malformed input regressed
+and the other intervals include a slowdown. Keep shipping Rust.

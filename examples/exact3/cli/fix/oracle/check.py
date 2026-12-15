@@ -2,7 +2,7 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path.insert(0,str(Path('oracle').resolve()))
-import join,run,vectors,replacement,decision,order,inputs
+import join,run,vectors,replacement,decision,order,inputs,decoder
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','sample','bench')
@@ -30,14 +30,16 @@ if mode!='sample':
     decisions=decision.replay(oracle)
     schedules=order.replay(oracle)
     reading=inputs.replay(oracle)
-    report['tests']=run.replay(body,tests+traces+decisions+schedules+reading)
+    decoded=decoder.replay(oracle)
+    report['tests']=run.replay(body,tests+traces+decisions+schedules+reading+decoded)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
+    decoder.wasm(oracle,w)
     (w/'manual.lsrk').write_text(body+'\n'+(oracle/'probes.lsrk').read_text())
     info=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
                          '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152','--wasm-export','laser_xcli_fix_rows','--wasm-export','laser_xcli_fix_class','--wasm-export','laser_xcli_fix_probe','--wasm-export','laser_xcli_fix_replace','--wasm-export','laser_xcli_fix_file','--wasm-export','laser_xcli_fix_io',
                          '--wasm-export','laser_xcli_fix_emit','--wasm-export','laser_xcli_fix_identity','--wasm-export','laser_xcli_fix_schedule','--wasm-export','laser_xcli_fix_groups',
-                         '--wasm-export','laser_xcli_fix_records','--wasm-export','laser_xcli_fix_read','--wasm-export','laser_xcli_fix_malformed','--json'))
+                         '--wasm-export','laser_xcli_fix_records','--wasm-export','laser_xcli_fix_read','--wasm-export','laser_xcli_fix_malformed','--wasm-export','laser_xcli_fix_decode','--json'))
     assert info['ok'] and info['verification_mode']=='lean4'
     report['wasm32']=dict(approved=info['lean_approved'],residual=info['lean_total']-info['lean_approved'],
                           calls=int(run.run('node',oracle/'wasm.mjs')))
@@ -65,11 +67,12 @@ if mode in ('all','bench'):
     decision.check_files(run,oracle,w,source)
     order.check_files(run,oracle,w,source)
     inputs.compare(run,oracle,w)
+    decoder.compare(run,oracle,w)
 if mode=='bench':
     from timing import measure
     measure(w,oracle,report)
 if mode=='all':
     from faults import mutations
-    report['mutations']=mutations(run,body,tests)+replacement.mutations(run,body,traces)+decision.mutations(run,body,decisions)+order.mutations(run,body,schedules)+inputs.mutations(run,body,reading)
+    report['mutations']=mutations(run,body,tests)+replacement.mutations(run,body,traces)+decision.mutations(run,body,decisions)+order.mutations(run,body,schedules)+inputs.mutations(run,body,reading)+decoder.mutations(run,body,decoded)
     (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 shutil.rmtree(w)

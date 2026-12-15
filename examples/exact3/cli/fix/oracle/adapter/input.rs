@@ -53,10 +53,18 @@ fn parse_records(request: &Request, path: &str, bytes: &[u8]) -> Result<Records,
     let slice = |i: usize| &bytes[result[i] as usize..result[i + 1] as usize];
     let producer = match result[4] {
         0 => None,
-        _ => Some(serde_json::from_slice(slice(3)).unwrap()),
+        _ => Some(decode::arguments(slice(3))),
     };
-    // Typed Diagnostic validation and serde's exact field error remain
-    // the explicit partial boundary. Preserve Value's duplicate-key rules.
+    let selected = slice(1);
+    if let Some(records) = decode::records(selected) {
+        return Ok(Records {
+            records,
+            producer,
+            selected: selected.to_vec(),
+        });
+    }
+    // Rust still handles exact field errors, duplicate keys and alternate
+    // serde representations. Normalize only those inputs for scheduling.
     let values: Vec<Value> = serde_json::from_slice(slice(1)).unwrap();
     let mut records = Vec::new();
     for (i, item) in values.into_iter().enumerate() {
@@ -64,7 +72,12 @@ fn parse_records(request: &Request, path: &str, bytes: &[u8]) -> Result<Records,
             .map_err(|e| malformed(request, path, 3, i.try_into().unwrap(), &e.to_string(), &[]))?;
         records.push(d);
     }
-    Ok(Records { records, producer })
+    let selected = serde_json::to_vec(&records).unwrap();
+    Ok(Records {
+        records,
+        producer,
+        selected,
+    })
 }
 
 fn read_records(request: &Request, path: &str) -> Result<Records, Box<Diagnostic>> {
