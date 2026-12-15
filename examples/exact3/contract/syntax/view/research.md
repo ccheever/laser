@@ -1,5 +1,16 @@
 # Contract syntax view experiment
 
+## Results
+
+The current join verified 3,138 of 5,117 check sites with Lean. Runtime
+checks remain at 1,979 sites. The 21,326 returning raw inputs matched,
+including a CST comparison on 447. Three-arm parity passed 3,906 tests.
+Wasm passed 224 suffixes and 3,886 parser calls. The nine modules were
+bypassed for all 167 syntax tests and the dependent validate test. Eighteen
+other inputs have no reference answer and are listed separately below.
+See [evidence.json](evidence.json) for the recorded pins, commands, counts
+and output hashes.
+
 ## Scope and ownership
 
 The nine parser files span 2,234 physical lines at the pin. The K join
@@ -133,7 +144,9 @@ Rust's reverse position scan. K includes the generated ABI call. Both
 borrow their inputs and allocate nothing in the search. The [raw pairs](oracle/bench.txt)
 show substantial variation on the shared machine. Median elapsed time
 was 4.68 ms for K and 1.01 ms for Rust. The paired process reported
-2,540 KiB high-water RSS. This measurement cannot separate language RSS
+2,540 KiB high-water RSS. A [repeat](oracle/bench-repeat.txt) after
+the progress guard gave medians of 1.75 ms K and 1.09 ms Rust, with
+2,552 KiB peak RSS. This measurement cannot separate language RSS
 or establish whole-parser throughput. K was slower on this workload.
 The adapter also reserves fresh scratch per outstanding production and
 rechecks text on resume. Reusing these buffers and validating immutable
