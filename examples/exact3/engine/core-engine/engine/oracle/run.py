@@ -7,6 +7,7 @@ import struct
 import sys
 import check as c
 import join
+import measure
 from sides import literal
 from stack import boolean, driver
 
@@ -95,7 +96,7 @@ fn test_ce_life_read_effects() -> bool:
 		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u32_le(at+4),expected:data.read_u32_le(at+8),order:data.read_u64_le(at+12)): return false
 	return true
 """
-    return tests
+    return tests + measure.tests()
 
 
 def mutations():
@@ -135,6 +136,14 @@ def mutations():
         ('development', 'question==4 and std and development', 'question==4 and std'),
         ('no decode on empty', 'if image: return 3', 'if true: return 3'),
         ('fresh image', 'if previous==5: return 7', 'if previous!=5: return 7'),
+        ('refused revision', 'refused[mid]<revision', 'refused[mid]<=revision'),
+        ('flight before lookup', 'if flight: return false', 'if not flight: return false'),
+        ('zero revision', 'revision!=0 and revision==shown', 'revision==shown'),
+        ('native generation', 'actual==wanted', 'actual!=wanted'),
+        ('native kind', 'found and kind==native', 'found or kind==native'),
+        ('subnormal height', 'height==0 or height>=0x7f800000', 'height<=1 or height>=0x7f800000'),
+        ('infinite width', 'width>=0x7f800000', 'width>0x7f800000'),
+        ('layout refused', 'if not success: return 1\n\treturn 4', 'if success: return 1\n\treturn 4'),
         ('skip recount', 'return ce_life_valid(q) and q[2]!=0', 'return ce_life_valid(q) and q[2]==0'),
         ('unscoped read', 'if scoped: return 2', 'if not scoped: return 2'),
         ('scoped read', 'return (prior<<3)|2', 'return (prior<<3)|1'),
@@ -206,12 +215,17 @@ def main():
         return
     c.source_check()
     assert harvest() == text
+    assert measure.capture(c) == (base / 'measure.jsonl').read_text()
     c.build('lifecycle', source)
+    assert measure.capture(c, adapted=True) == (base / 'measure.jsonl').read_text()
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(read_traces=counts.count("reads"), wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
+    entry.update(measurements=len((base / 'measure.jsonl').read_text().splitlines()),
+                 read_traces=counts.count('reads'), wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
-    entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
+    entry['commands'] += ['rustc engine/oracle/measure.rs with pinned set_native_intrinsic then ce_measure',
+                          'rustc same fixture with oracle/adapter/measure.rs and liblifecycle.a then ce_measure_k',
+                          'cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']
     c.report['passed'] = True
 

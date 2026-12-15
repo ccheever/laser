@@ -138,3 +138,15 @@ token on the next call. The low three bits request a run on 1, an event
 count on 2 and a stalled return on 3. Execute the direct operation only
 on 0. A viewport prefix uses its own progress measure. A scoped input
 drain reuses the last count and requires a strict decrease.
+
+## Native widget measurements
+
+Check the receiver's borrowed, sorted refused revisions with
+ce_measure_lookup before requesting a displayed target. For every
+snapshot the target owner presents, check the revision first and
+then pass the item's kind and generation to ce_measure_item. Use the
+original binary32 words in ce_measure_next, even for an invalid size.
+On 3, set the intrinsic dimension once and return the layout result
+with applied true. On 4, mark the view changed. The other results
+report dropped (0), refused (1) or ended (2) without publication.
+The native-specific fixture is isolated from the default product.

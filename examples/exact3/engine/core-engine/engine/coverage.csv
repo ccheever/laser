@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-engine/src/failure_tests.rs,817,test,untouched,0,,engine
 engine/core-engine/src/initial_tests.rs,134,test,untouched,0,,engine
-engine/core-engine/src/lib.rs,1374,src,partial,2,engine/lib.lsrk engine/product.lsrk engine/queue.lsrk engine/launch.lsrk vendor/engine/core-route/declarations.lsrk engine/run.lsrk engine/revision.lsrk,Launch ordering and viewport and tabs and retention decisions plus revision and link selection and ring and launch decisions. Private turn ordering tests. Rust supplies session and effects and query payloads
+engine/core-engine/src/lib.rs,1374,src,partial,2,engine/lib.lsrk engine/product.lsrk engine/measure.lsrk engine/queue.lsrk engine/launch.lsrk vendor/engine/core-route/declarations.lsrk engine/run.lsrk engine/revision.lsrk,Widget measurement and launch ordering and viewport and tabs and retention decisions plus revision and link selection and ring and launch decisions. Private turn ordering tests. Rust supplies session and effects and query payloads
 engine/core-engine/src/lifecycle.rs,554,src,partial,2,engine/lifecycle.lsrk engine/session.lsrk,Activity changes and session log and viewport order. Rust lends publisher and opaque stamps and materializes typed slices
 engine/core-engine/src/work_tests.rs,1495,test,untouched,0,,engine
 engine/core-engine/tests/oracle.rs,4,test,untouched,0,,engine

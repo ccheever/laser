@@ -489,3 +489,36 @@ fn ce_check_reads(flags, count, expected: u32, order: u64) -> bool:
 		else: return false
 		if not direct: return expected==verdict and order==trace
 	return false
+
+fn ce_test_measure(mask, width, height: u32, reject: bool, expected: u32) -> bool:
+	facets fuel
+	var rev: u64=4294967300
+	if (mask&2)!=0: rev=0
+	var refused: FixedArray[u64,4]=fixed_new()
+	refused[0]=1
+	refused[1]=4
+	refused[2]=18446744073709551615
+	var n: u32=3
+	if reject:
+		refused[3]=refused[2]
+		refused[2]=rev
+		n=4
+	if not ce_measure_lookup(flight:(mask&1)!=0,refused:refused.as_slice().take(n),revision:rev): return expected==0
+	var seen=rev
+	if (mask&4)!=0: seen+=1
+	var displayed=false
+	var trace: u32=4
+	if ce_measure_revision(revision:rev,shown:seen):
+		trace=trace|8
+		var kind: u32=27
+		var actual: u64=4294967303
+		if (mask&16)!=0: kind+=1
+		if (mask&32)!=0: actual+=1
+		displayed=ce_measure_item(found:(mask&8)==0,kind:,native:27,actual:,wanted:4294967303)
+	let session=(mask&64)==0
+	var action=ce_measure_next(displayed:,session:,width:,height:,applied:false,success:false)
+	if action==3:
+		trace=trace|16
+		action=ce_measure_next(displayed:,session:,width:,height:,applied:true,success:(mask&128)==0)
+	if action==4: return (trace|32|3)==expected
+	return action<3 and (trace|action)==expected

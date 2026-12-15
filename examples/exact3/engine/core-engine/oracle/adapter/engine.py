@@ -93,6 +93,8 @@ def install(package):
     src = replace(src, 'queue: VecDeque::new()', 'queue: InputQueue::new()')
     src = replace(src, '(links.property_mask & allow_mask) & !TABS | tabs(&plan)',
                   'ce_bindings::ce_link_mask(links.property_mask, allow_mask, TABS, tabs(&plan)).unwrap()')
+    src = splice(src, '        if self.view.status.in_flight()\n            || self',
+                 '    /// Set the display grid', Path('oracle/adapter/measure.rs').read_text())
     from . import product
     src = product.install(src, replace, splice)
     src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:', '''
