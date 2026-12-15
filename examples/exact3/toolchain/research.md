@@ -181,3 +181,10 @@ Building in a new scratch target with RUST_TREE unset gave the same
 native objects remain outside the port. Group contributions for storage,
 transport, signing, archive, client, catalog, origin, rotation and publish
 were absent at the coordinated head. Their 44 files remain uncredited.
+
+The same fixture failed without K. Running
+`cargo test --offline --locked -p exact-cli --test fixtures` in the
+unmodified Rust export exited 101 with zero passed and one failed.
+The failure at cli/tests/fixtures.rs:237 showed the same two messages.
+No test or fixture was changed. The pinned Rust mismatch prevents a
+clean dependent result even when the session temporary path is short.
