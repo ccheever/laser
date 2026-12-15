@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/world/src/clocks.rs,91,src,untouched,0,,Interface only
+apple/world/src/clocks.rs,91,src,partial,1,clocks.lsrk,Exact binary timestamp conversion and fallback request
 apple/world/src/ffi.rs,1303,src,untouched,0,,Interface only
 apple/world/src/host.rs,634,src,untouched,0,,Interface only
 apple/world/src/hosted.rs,1053,src,untouched,0,,Interface only

@@ -1,0 +1,3 @@
+record AwTime:
+	valid: bool
+	ns: u64
