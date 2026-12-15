@@ -410,3 +410,26 @@ the stored-view and callback failures for that path. The pinned
 tests in paint/ends.rs seed a whole walk between yields. The new
 adapter preserves that switch so the cost test still detects the
 change. No result covers direct K publication of a typed Line.
+
+## Selection and current pin
+
+Run `"$LASER" verify vendor/base/005/libm/remainder.lsrk --target=native64 --lean --json`.
+The private unconstrained base_m_mod has one counterexample. Remainder
+uses two integer remainder operations, and the verifier cannot infer
+the divisor contract of the callers. See research.md for the joined
+precondition and the two differential runs.
+
+The selector in lines/balance.rs is a function pointer returning a
+boxed BalanceSearch. Its poll takes a mutable closure that may
+suspend a measurement. The callback in oracle/limits/request.lsrk
+is a minimal failing type. The same limit affects the exclusion-band
+provider. oracle/limits/loan.lsrk covers the outstanding measurement
+over a borrowed PreparedRef. End-to-end Rust tests keep these host
+traits. Style admission and exclusion intervals are still Rust.
+Use `selection/check.sh` to reproduce the substituted widths and
+the unchanged assertion on invalid balanced ends.
+
+On compiler 2f0700f0 the earlier argument and explicit target limits
+are historical. Run the probes in oracle/schema.py to check the
+remaining import forms. Neither partial group claims independent
+ownership of the paragraph's borrowed data.

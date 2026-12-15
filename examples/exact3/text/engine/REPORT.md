@@ -7,10 +7,10 @@ Shipping Rust stays in place.
 
 | Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
-| 0 | 7 | 3148 | 7 | 2863 |
+| 0 | 4 | 1565 | 4 | 1518 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 1 | 230 |
-| 3 | 17 | 9539 | 5 | 1187 |
+| 3 | 20 | 11122 | 8 | 2532 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12687 | 13 | 4280 |
 
@@ -24,8 +24,9 @@ Shipping Rust stays in place.
 | [itemize](itemize/evidence.json) | 401 | 14 | 14 | 16 |
 | [prepare](prepare/evidence.json) | 158 | 4 | 4 | 13 |
 | [paint](paint/evidence.json) | 833 | 13 | 13 | 16 |
+| [selection](selection/evidence.json) | 7384 | 37 | 37 | 16 |
 
-Next groups in order are selection, walk, edit.
+Next groups in order are walk, edit.
 
 Each group runs in isolation. The combined check links their K bodies
 together. The [research log](research.md) keeps the earlier comparisons
@@ -50,9 +51,9 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `src/lib.rs` | core | src | 31 | untouched | 0 |
 | `src/linebreak.rs` | core | src | 338 | complete | 3 |
 | `src/linebreak/css.rs` | bidi | src | 698 | partial | 3 |
-| `src/lines.rs` | selection | src | 1211 | untouched | 0 |
-| `src/lines/balance.rs` | selection | src | 215 | untouched | 0 |
-| `src/lines/hyphen.rs` | selection | src | 157 | untouched | 0 |
+| `src/lines.rs` | selection | src | 1211 | partial | 3 |
+| `src/lines/balance.rs` | selection | src | 215 | partial | 3 |
+| `src/lines/hyphen.rs` | selection | src | 157 | partial | 3 |
 | `src/lines/paint.rs` | paint | src | 1277 | partial | 3 |
 | `src/lines/paint/alignment.rs` | paint | src | 382 | partial | 3 |
 | `src/lines/paint/ends.rs` | paint | src | 337 | partial | 3 |
@@ -62,15 +63,15 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `src/lines/prepare.rs` | prepare | src | 907 | partial | 3 |
 | `src/lines/prepared.rs` | prepare | src | 494 | partial | 3 |
 | `src/lines/scheduling_tests.rs` | prepare | test | 168 | partial | 3 |
-| `src/lines/tests.rs` | selection | test | 267 | untouched | 0 |
+| `src/lines/tests.rs` | selection | test | 267 | partial | 3 |
 | `src/lines/walk.rs` | walk | src | 752 | untouched | 0 |
 | `src/shaping.rs` | itemize | src | 668 | partial | 3 |
 | `src/whitespace.rs` | flow | src | 344 | partial | 3 |
 | `src/work.rs` | core | src | 202 | partial | 3 |
 | `tests/collapse_normal.rs` | flow | test | 66 | replayed | 3 |
-| `tests/css_text_and_shaping.rs` | selection | test | 866 | untouched | 0 |
+| `tests/css_text_and_shaping.rs` | selection | test | 866 | partial | 3 |
 | `tests/inline_edits.rs` | edit | test | 338 | untouched | 0 |
-| `tests/place_rule.rs` | selection | test | 212 | untouched | 0 |
+| `tests/place_rule.rs` | selection | test | 212 | partial | 3 |
 | `tests/prepared_footprint.rs` | prepare | test | 226 | replayed | 3 |
 | `tests/streaming_edits.rs` | edit | test | 445 | untouched | 0 |
 | `tests/support/mod.rs` | core | test | 90 | untouched | 0 |

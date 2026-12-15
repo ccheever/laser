@@ -664,3 +664,56 @@ difference. The first phase mutation also timed out at 45 seconds.
 The replay now enforces the linear step bound as well as the number
 of yields. The sampled rerun rejects 24 of 25 changes. The remaining
 equality assignment is documented in paint/mutation-survivors.tsv.
+
+## Line selection experiment
+
+K computes tab advance in 1/64-pixel units, settled and discretionary
+offers, candidate actions, admission to the balance search and the
+validation of its answer. Hyphen visibility and decoration use lu_fits
+from the pinned layout unit port. Tests enumerate 6,820 short lists,
+counts and end limits, plus sixteen admission cases. Replaying 336
+tab inputs against the no_std fmod path agreed bit for bit. The std
+rem_euclid path changed zero answers, maximum zero ULP. This includes
+negative positions and saturation beyond each LayoutUnit boundary.
+The shared remainder.lsrk comes from snapshot 005. The recording
+workspace adds libm 0.2.16 as a test dependency only.
+
+The first verification reported one counterexample in the private
+base_m_mod helper. The same result occurs with remainder.lsrk alone.
+Both public callers return before the modulo for zero divisors and
+pass the constant precision 52 or 23. The assembler now declares
+that domain on the helper in memory. The shared file and arithmetic
+are unchanged. Selection runs all three arms with the unmodified
+source first and again with the domain contract. The integrated
+program and Wasm use the contracted version. A separate contract
+declaration at the import site could remove this assembly step.
+
+The host retains the selector callback, its pending paint job, the
+prefix arrays and the chosen Vec. The K validation adapter projects
+one u64 per chosen end. A K-owned candidate table could remove this
+copy and let a pending selector hold indices across charge boundaries.
+
+## Compiler and runtime checks
+
+The compiler changed from 378c10b8 to 2f0700f0 during the combined
+prepare and paint checks. Both hit the compiler_pin assertion. The
+former had completed the three release tests. Neither run supplies
+new evidence. The new compiler imports plain record arguments and
+accepts explicit targets in the sibling build. The layout, result,
+mutable loan and owner probes record each actual outcome separately.
+
+The generated engine binding now records the first successful native
+return at each entry during integration only. Removing every event
+for one required entry must invalidate the trace even with matching
+Rust results. This negative control detects a path that always falls
+back to the stock answer. It is an entry-level check. It cannot
+detect skipping just one of many calls to the same function. Timed
+binaries have no event writes or counters.
+
+The first combined native call audit refused six missing entries.
+The stock suites never reached te_bit_safe, te_flow_styles_valid,
+te_grapheme_advance, te_grapheme_new, te_mandatory or te_parts_take.
+A supplemental comparison after the unchanged suites now exercises
+all six. The two 292-value traces matched and all 87 required entries
+through selection had at least one successful K return. These calls
+are counted separately from the crate's own tests.

@@ -9,6 +9,12 @@ from workspace import prepare, scratch, src, here
 adapter = here / "adapter"
 
 
+def flags_for(only_engine):
+    ext = f"--extern engine_k={scratch}/libengine_k.rlib --extern release_k={scratch}/librelease_k.rlib --extern scan_k={scratch}/libscan_k.rlib --extern paragraph_k={scratch}/libparagraph_k.rlib -L native={scratch} -L dependency={scratch}"
+    if only_engine: ext = f"--extern engine_k={scratch}/libengine_k.rlib -L native={scratch} -L dependency={scratch}"
+    return dict(RUSTFLAGS=ext, RUSTDOCFLAGS=ext)
+
+
 def suite(run, workspace, package, integrated=False, hourly=False, only_engine=False):
     args = ["cargo", "test", "--locked", "--offline", "-p", package]
     if hourly:
@@ -21,11 +27,7 @@ def suite(run, workspace, package, integrated=False, hourly=False, only_engine=F
                 assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
             args.extend(["--test", "unicode_conformance"])
         args.extend(["--", "--ignored"])
-    flags = {}
-    if integrated:
-        ext = f"--extern engine_k={scratch}/libengine_k.rlib --extern release_k={scratch}/librelease_k.rlib --extern scan_k={scratch}/libscan_k.rlib --extern paragraph_k={scratch}/libparagraph_k.rlib -L native={scratch} -L dependency={scratch}"
-        if only_engine: ext = f"--extern engine_k={scratch}/libengine_k.rlib -L native={scratch} -L dependency={scratch}"
-        flags = dict(RUSTFLAGS=ext, RUSTDOCFLAGS=ext)
+    flags = flags_for(only_engine) if integrated else {}
     log = run(*args, cwd=workspace, env=dict(os.environ, **flags))
     suffix = "-hourly" if hourly else ""
     (workspace / f"{package}{suffix}.log").write_text(log)
@@ -81,6 +83,8 @@ def stage(name):
 
 
 def integrate(run):
+    import runtime_calls
+    runtime_calls.instrument()
     link(run)
     run("rustc", "--crate-type=rlib", "--crate-name", "scan_k", "--edition=2021", "-O",
         "-L", "native=.", "-l", "static=scan", "scan/scan.rs", "-o", "libscan_k.rlib")
