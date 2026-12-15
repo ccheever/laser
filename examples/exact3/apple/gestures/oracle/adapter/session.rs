@@ -119,7 +119,7 @@ impl AppleGestureSession {
             let row = CommitStorage::from_motion(c, c.node);
             assert!(self
                 .store
-                .append_commit(0, c.node, &row.words, &row.pool)
+                .append_commit(0, c.node, u32::MAX, &row.words, &row.pool)
                 .unwrap());
         }
         assert!(self

@@ -52,7 +52,8 @@ operation, generation, ticket and loan. Native callbacks cannot suspend.
 The generated native session holds one AppleGestureStore. Its five
 K arenas retain haptic nodes and kinds, commit nodes, packed payload
 rows and variable-length bytes. Detach compacts those bytes in place.
-The byte arena and each column have the K u32 length limit. K packs nine commit
+The store uses u32 counts. The generated native owner methods reject
+single slice arguments longer than i32::MAX. K packs nine commit
 wire variants into seven words per row and a byte pool. Optional keys
 distinguish absent and empty strings. The host projects typed commits
 on entry and drain. K validates each text range before publication.
@@ -93,7 +94,7 @@ use the same toolchain for the isolated cases and Cargo workspace.
   One warmup pair is excluded from the seven stored pairs.
 
 The oracle directory is scaffolding. The adapter has 1,112 Rust lines.
-The rest has 484 Rust lines, 694 Python lines, 14 JavaScript lines and
-456 K test lines. The launcher has eight shell lines. There are 184
+The rest has 484 Rust lines, 700 Python lines, 14 JavaScript lines and
+466 K test lines. The launcher has eight shell lines. There are 184
 recorded rows. The 656 local implementation lines exclude the unchanged
 vendor tree, the lead's shared types, the reproducer and generated bindings.

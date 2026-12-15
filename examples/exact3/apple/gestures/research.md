@@ -136,7 +136,23 @@ A direct drain on the owner's u64 arenas produced LSR0107 for
 `as_mut_slice`. The adapter lends temporary columns to the K drain and
 saves the live prefix back to the K owner. The host never stores a
 pending typed commit or haptic across calls. The store uses u32 element
-counts and at most 2^32−1 bytes in the compacted pool. The native Rust
+counts and at most 2^32−1 bytes in the compacted pool. The generated
+owner binding also refuses slice arguments over i32::MAX. The native Rust
 projection expects those grants to succeed. Exhaustion can fail an
 assertion in the adapter. The unbounded Rust API does not promise this
 limit, so giant allocations remain outside the comparison.
+
+The first fault pass exposed masked comparisons in the style guard, short
+queue headers, overlong haptic grants, UTF-8 checks for non-leading
+fields, positive completion statuses, hidden rows and bounded overlay
+outputs. Two further faults exposed the full-pool refusal and reuse of a
+compacted descriptor. The append method accepts a byte limit. The native
+adapter supplies u32::MAX and the test fills a six-byte grant exactly,
+rejects an overrun and reads the replaced descriptor.
+
+After moving the queues the first skip run reported
+`missing K completion take_commits` on the unmodified trace. It observed
+only the scalar API. The K owner has a separate generated status decoder.
+The test now observes both after success, requires instrumentation of
+each generated method and still injects an early return into each C entry.
+The run was restarted with those changes.

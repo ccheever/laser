@@ -29,9 +29,15 @@ def audit(run):
     assert names and len(names)==impl.count('fn exact_gesture_')
     (root/'gestures.rs').write_text(impl)
     bindings=(d/"gestures.rs").read_text()
+    # Scalar exports and owner methods use different status decoders.
+    # Observe completion only after the generated decoder accepted it.
+    increment=' crate::CALLS.fetch_add(1,std::sync::atomic::Ordering::Relaxed);'
     mark="LaserError::from_status(st)?;"
     assert mark in bindings
-    (root/"bindings.rs").write_text(bindings.replace(mark,mark+' crate::CALLS.fetch_add(1,std::sync::atomic::Ordering::Relaxed);'))
+    bindings=bindings.replace(mark,mark+increment)
+    bindings,n=re.subn(r'^        status\((?:\(pair >> 32\) as u32|unsafe \{ method[0-9]+\(.*\) \})\)\?;',lambda m:m[0]+increment,bindings,flags=re.M)
+    assert n==bindings.count("pub fn r#") and n>0,n
+    (root/"bindings.rs").write_text(bindings)
     shutil.copyfile(d/"gestures.rs.storage",root/"bindings.rs.storage")
     abi=d/"motion/abi"
     run(*cmd,"--cfg","adapted","--extern",f"exact_motion={abi}/libexact_motion.rlib","-Ldependency="+str(abi),"-Lnative="+str(d),"-lstatic=gestures","-o",root/"actual",env=dict(os.environ,GESTURE_BINDINGS=str(root/"bindings.rs")))

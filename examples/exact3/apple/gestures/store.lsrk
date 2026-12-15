@@ -21,10 +21,10 @@ owner AppleGestureStore:
 	live: u32=0
 	used: u32=0
 
-	fn append_commit(node: u64, words: Slice[u64], text: Slice[u8]) -> bool:
+	fn append_commit(node: u64, byte_limit: u32, words: Slice[u64], text: Slice[u8]) -> bool:
 		facets no_gc
 		if words.len!=7 or live>=nodes.len or nodes.at(live)!=node: return false
-		if text.len>0xffffffff-used: return false
+		if as_u64(used)+as_u64(text.len)>as_u64(byte_limit): return false
 		let r=AppleGesturePacked(start: used, size: text.len, wire: words[0], a: words[1], b: words[2], c: words[3], d: words[4], e: words[5], f: words[6])
 		for i in 0..<text.len:
 			if used+i<data.len: data[used+i]=text[i]

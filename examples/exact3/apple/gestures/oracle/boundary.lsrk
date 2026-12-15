@@ -369,13 +369,13 @@ pub fn test_gesture_storage() -> bool:
 	if s.transfer(ids: ids.as_slice().take(2), ops: ops.as_slice())!= -1: return false
 	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice())!=0: return false
 	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice())!= -1: return false
-	if s.append_commit(node: 12, words: words.as_slice(), text: b"x"): return false
-	if s.append_commit(node: 13, words: words.as_slice().take(7), text: b"x"): return false
+	if s.append_commit(node: 12, byte_limit: 6, words: words.as_slice(), text: b"x"): return false
+	if s.append_commit(node: 13, byte_limit: 6, words: words.as_slice().take(7), text: b"x"): return false
 	for i in 0..<7: words[i]=as_u64(i)+40
-	if not s.append_commit(node: 12, words: words.as_slice().take(7), text: b"x"): return false
-	if not s.append_commit(node: 24, words: words.as_slice().take(7), text: b"live"): return false
-	if not s.append_commit(node: 36, words: words.as_slice().take(7), text: b"n"): return false
-	if s.append_commit(node: 36, words: words.as_slice().take(7), text: b"n"): return false
+	if not s.append_commit(node: 12, byte_limit: 6, words: words.as_slice().take(7), text: b"x"): return false
+	if not s.append_commit(node: 24, byte_limit: 6, words: words.as_slice().take(7), text: b"live"): return false
+	if not s.append_commit(node: 36, byte_limit: 6, words: words.as_slice().take(7), text: b"n"): return false
+	if s.append_commit(node: 36, byte_limit: 6, words: words.as_slice().take(7), text: b"n"): return false
 	ops[0]=1
 	ops[1]=1
 	ids[0]=24
@@ -401,5 +401,15 @@ pub fn test_gesture_storage() -> bool:
 	if s.lend_rows(edit ids: a.as_mut_slice().take_mut(2), edit codes: b.as_mut_slice(), edit commits: c.as_mut_slice()): return false
 	if not s.lend_rows(edit ids: a.as_mut_slice(), edit codes: b.as_mut_slice(), edit commits: c.as_mut_slice()): return false
 	if a[0]!=24 or b[1]!=2 or c[1]!=36: return false
-	if s.clear_commits(edit h: h.as_mut_slice())!=2 or h[4]!=0: return false
+	// Replace a retired slot. The two survivors use five bytes.
+	ops[0]=0
+	ops[1]=1
+	ops[2]=0x100000000
+	ids[2]=99
+	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice())!=2: return false
+	if s.append_commit(node: 99, byte_limit: 6, words: words.as_slice().take(7), text: b"zz"): return false
+	if not s.append_commit(node: 99, byte_limit: 6, words: words.as_slice().take(7), text: b"z"): return false
+	if s.read_commit(index: 2, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())!=1 or words[0]!=99 or words[1]!=36 or bytes[0]!=122: return false
+	h[4]=3
+	if s.clear_commits(edit h: h.as_mut_slice())!=3 or h[4]!=0: return false
 	return s.read_commit(index: 0, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())== -1
