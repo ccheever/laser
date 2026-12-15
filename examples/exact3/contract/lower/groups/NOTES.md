@@ -4,7 +4,7 @@ No shared type change. Join sources.txt after foundation, tags, styles
 and assets. The extra base module is table. Use the normal vendor key
 deduplication for num, color, motion and kernel schema. All 41 vendor
 files match the corresponding parent files. The 333-file parent join
-built on 335a4d45 with 18,783 of 29,708 sites certified.
+built on 335a4d45 with 18,780 of 29,708 sites certified.
 
 The entry is cl_groups_query. Keep syntax, source spans, instances,
 expression occurrences and the class provider alive through every edit.
@@ -24,3 +24,12 @@ Keep the current meaning of the private op numbers in dispatch.lsrk
 if you reuse the vectors. The service accepts a projection from a
 checked syntax tree. A byte stream from an arbitrary external client
 would need a schema validator before this interface.
+
+
+The standalone check now publishes CARGO_TARGET_DIR/lower_groups/evidence.json.
+The lead's staging step removes the group receipt before each run. A
+stage without a receipt also gets a new local evidence.json. A checkout
+that already contains the committed receipt keeps its original bytes.
+The standalone join imports no route files. The six unchecked route
+invariants listed under contract/lower in SILENT-FINDINGS.md are outside
+this group and its dependency list.

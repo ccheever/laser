@@ -21,14 +21,16 @@ median paired ratios. Check sums must match. Both borrow input and allocate
 no payload. Measure process peak RSS separately where available. A positive
 result here alone cannot establish parity on integrated lowering.
 
-[observed] The accessory experiment in baseline.txt used the earlier
-91ed8193 compiler. It passed 34 vectors,
-four parity tests and four Wasm tests. The spelling mutation failed.
-The safe ABI's median time was 3.68 times Rust (range 1.51 to 4.96).
-Rust control median was 1.06. Both use borrowed UTF-8 with zero dynamic
-storage per operation. Peak bytes are for the combined benchmark process.
-[inferred] The call boundary merits a separate batched comparison. No
-language change is justified from this run.
+[observed] The latest accessory experiment in baseline.txt used
+335a4d45 and rustc 1.100.1. The safe ABI's median time was 3.56
+times Rust (range 0.98 to 8.25). The Rust control median was 1.00.
+Both implementations borrow UTF-8 inputs and allocate no payload
+per call. The combined benchmark child peaked at 2,539,520 bytes.
+The timing includes the generated ABI and excludes compilation.
+[inferred] Variation on the shared machine makes any single sample
+weak evidence. The median across pairs favors the Rust classifier.
+An integrated comparison with identical surrounding providers is
+still required. Keep the shipping implementation.
 
 ## Ordered projections
 
@@ -49,8 +51,8 @@ no measured integrated win. No compiler or shared record change proposed.
 [observed] This lane has 13 source files and no assigned Rust test file.
 The group builds from 18 top-level K files plus 41 vendored files.
 The compiler version string is the authority for the tool actually run.
-The joined parent build used 333 files, with 18,783 sites certified
-out of 29,708. The group on its own has 4,460 of 7,402 sites certified.
+The joined parent build used 333 files, with 18,780 sites certified
+out of 29,708. The group on its own has 4,457 of 7,402 sites certified.
 The remaining checks stay active.
 
 [observed] K walks occurrence ranges. Locals and arenas hold pending
@@ -79,7 +81,7 @@ location-bearing None. Both regressions are in the replay corpus.
 accessory answers and 599 intermediate K edit programs. The programs
 are regression snapshots from independently compared whole responses.
 They are not independent expected byte strings. Four extra tests
-compared 651 ordered hashes of complete Rust syntax trees, diagnostics,
+compared 656 ordered hashes of complete Rust syntax trees, diagnostics,
 symbols and class results. The initial live pass covered 2,957
 distinct replies across 76 operations. A link and an image bearing
 symbol:sf/info.circle lacked raw snapshots. Adding both to the symbol
@@ -89,7 +91,7 @@ passed with 2,959 checked replies across 76 operations and zero
 unmatched inputs. Owner collection has its own direct vectors and
 runs during ordinary lowering.
 
-[observed] All 1,044 tests agreed on optimized native, sanitizer and
+[observed] All 1,047 tests agreed on optimized native, sanitizer and
 Pilot builds and passed on Wasm. They include three schema tests.
 The native Rust ABI loop compared all 18,729 wire cases and observed
 85 operation IDs. A result perturbation at every ID plus a changed
@@ -97,7 +99,7 @@ accessory spelling caused at least one failing test for each of 86
 targets. A separate control skipped each of nine generated bindings
 and required each omission to fail. The mutation campaign sampled
 two sites per top-level implementation file with seed 371. The final
-ledger has 33 refusals and three equivalent changes. The two missed
+ledger has 34 refusals and two equivalent changes. The two missed
 non-element cases found in earlier samples have explicit regressions.
 
 [inferred] These checks support the group interface with checked
@@ -129,3 +131,54 @@ reported first at a proof cutpoint. The production prefix check now
 compares length before eq_at. An explicit continuation stack replaces
 recursion on both arms. The K mutation trials used the parity and
 native ABI replays in successive batches.
+
+## Audit of limits and independent replay
+
+[observed] The earlier ABI comparison supplied 4,096 bytes to every
+query. It missed nine one-byte grouped choices that required a full
+style name as temporary storage. It also missed 1,894 empty results
+that requested space for intermediate writes. Both names now live
+in local fixed arrays. Split and unsheet can discover that no edits
+are needed without requiring storage for a discarded prefix. A real
+short output returns CL_NONE and remains unpublished. The three-arm
+replay and native ABI loop both check exact size, a one-byte shortage
+and a successful retry. Empty replies also run with no destination.
+
+[observed] A new sample at the end of the child range accepted a
+sibling text as a button label. The regression places an empty
+button immediately before a text and checks a labelled button in the
+same stream. The seeded change now fails. The count decoder rejects
+an empty spelling and has direct tests at the largest u32, immediately
+above it and at a prefix that would wrap after multiplication. The
+two surviving sampled edits have individual equivalence arguments.
+The update 6 exception retains the samples from the other 16 files.
+
+[observed] The group has no f32 arithmetic. The reported route
+invariants appear in other vendor trees. No route module enters
+the group join. Its eight base inputs match snapshot 006. Byte
+validation spans malformed offsets, truncated children, invalid
+UTF-8, all tag bytes, controls and nested lists. Production inputs
+still require operation-specific syntax supplied by the lowering
+job. Tests near 2^32 use encoded lengths and counts. They do not
+allocate a four-gigabyte tree. Update 6 accepts named functions
+without captures. The provider closures in this interface capture
+the caller's live state, so they remain caller services.
+
+[observed] Seed 2062766537 drove one million comparisons each for
+accessory classification, the occurrence decoder and row-look test,
+symbol translation, section transitions, card transitions and animation
+checks. The generator calls the original Rust implementations and the
+linked K functions in the same test. For the private wire format the
+Rust oracle uses a recursive decoder bounded by the enclosing record.
+The six million comparisons included 474,599 invalid wire inputs and
+327,657 animation refusals. The check compares diagnostic text and
+source selection and varies the spans when several attributes can fail.
+A bypass build also returned absence ahead of K for one observable
+case per operation. The ABI comparator detected all 85 mismatches.
+
+[observed] A git archive of d682a322f ran the default check on macOS
+arm64. Before and after SHA-256 manifests agreed for all 108 group
+files. The K-only join with RUST_TREE unset had the same source
+and type declarations as the archived integrated run. Traces from
+successful binding calls cover all 85 operation IDs and the separate
+accessory entry. Linux x86-64 was not available on this machine.
