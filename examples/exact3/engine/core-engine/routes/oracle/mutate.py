@@ -6,7 +6,7 @@ name=sys.argv[1]
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     src=P(d)/'mutant.lsrk'
     if name=='cache':
-        code=providers.take('vendor/base/006/number.lsrk','base_integer').replace('  ','\t')+P('cache.lsrk').read_text()+P('oracle/tests.lsrk').read_text()
+        code=providers.take('vendor/base/007/number.lsrk','base_integer').replace('  ','\t')+P('cache.lsrk').read_text()+P('oracle/tests.lsrk').read_text()
     elif name=='routing':
         replay=P('oracle/replay.lsrk').read_text()
         body=replay[replay.index('fn ce_routes_check_entry'):replay.index('fn ce_routes_check_batch')]
