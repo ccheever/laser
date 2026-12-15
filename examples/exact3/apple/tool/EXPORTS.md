@@ -190,3 +190,7 @@ result, including after a successful rename.
 ## File observations and optional digests
 
 `shared/file_state.lsrk` exports `AtFileState`, `at_file_state_new`, `at_file_state_digest`, `at_file_state_publish`, `at_file_state_find` and `at_file_state_write`. Digest words are little endian. The destination receives the existing 12-word or 16-word observation including presence and link identity. Short output returns zero unchanged. A missing slot returns u32 MAX.
+
+## Discovery settings
+
+`shared/settings.lsrk` uses the frozen `AtSettings(hash, bypass, wrapper, sysroot, host)` layout. `at_settings_new` starts with an unresolved hash, `at_settings_bypass` retains the first reason, `at_settings_publish` stores a copy with the final digest and `at_settings_find` searches by digest handle. Slot zero is valid throughout.

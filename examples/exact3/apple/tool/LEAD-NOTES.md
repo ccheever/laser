@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `AtSettings` directly from `types.lsrk` and the functions from `shared/settings.lsrk`. In `settings` create the row with `at_settings_new`, pass each discovered reason to `at_settings_bypass`, then frame the first reason and workspace if present. Use `at_settings_publish` after finalizing the digest. In `Inputs::load_from` pass the stored record to `at_inputs_new` and use the sysroot and host slots for library lookup.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/file_state.lsrk`. Replace `at_ci_observation` and Rust `FileState` storage with `at_file_state_new` using target stat fields and the symlink entry fields separately. Keep the bits of signed timestamps. Use your `at_catalogue_recent` before `at_file_state_digest`. Publish to the job, store its slot on `AtWatchedInput` and write the observation with `at_file_state_write` for `at_catalogue_watch` and `at_catalogue_snapshot`. A missing file has no state slot and borrows zero words.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/archive_inputs.lsrk`. In the per-package collection in `Inputs::load_from`, call `at_archive_inputs_new` with the digest handle and sorted root and watch ranges. Call `at_archive_inputs_scope` with `paths.len()` and the listing pair’s slot. Use `at_archive_inputs_publish` before inserting the package’s slot. In `verify_archive` run the git listing comparison only for a present listing. The package map determines identity even when two digests match.
