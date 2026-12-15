@@ -1,0 +1,50 @@
+fn forma_values_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32768]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let op=data.read_u32_le(at)
+		let len=data.read_u32_le(at+4)
+		let s=data.tail(at+8).take(len)
+		at+=8+len
+		let size=data.read_u32_le(at)
+		let x=data.tail(at+4).take(size)
+		at+=4+size
+		let want=data.read_u32_le(at)
+		at+=4
+		var actual: u32=0
+		if op<4:
+			actual=forma_css(op:, s:, x:, edit dst: dst.as_mut_slice())
+		else if op==8: actual=forma_family_names(s:, edit dst: dst.as_mut_slice())
+		else if op==9: actual=forma_shadow_split(s:, edit dst: dst.as_mut_slice())
+		else if op==10: actual=forma_number(bits: x.read_u64_le(0), edit dst: dst.as_mut_slice())
+		else if op==11: actual=forma_kind_name(kind: x.read_u32_le(0), edit dst: dst.as_mut_slice())
+		else if op==12: actual=forma_write(edit dst: dst.as_mut_slice(), pos: 0, v: forma_kind_parse(s))
+		else:
+			let tag=x.read_u32_le(0)
+			let bits=x.read_u64_le(4)
+			let answer=x.read_u32_le(12)
+			let asks=x.read_u32_le(16)
+			let text=x.tail(20)
+			actual=forma_motion(op: op-4, tag:, bits:, name: s, text:, answer: 0, ms: 0, other: b"", edit dst: dst.as_mut_slice())
+			let asked=actual==4 and dst.as_slice().read_u32_le(0)==3
+			if asked!=(asks==1): return false
+			if asked:
+				actual=forma_motion(op: op-4, tag:, bits:, name: s, text:, answer:, ms: 0x8000000000000000, other: b"my-easing", edit dst: dst.as_mut_slice())
+		if actual!=want: return false
+		for i in 0..<want:
+			if data[at+i]!=dst[i]: return false
+		at+=want
+	return true
+
+@export_abi
+pub fn test_forma_css_loans() -> bool:
+	var small: FixedArray[u8,9]=fixed_new()
+	if forma_css(op: 0, s: b"a", x: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_css(op: 0, s: b"0", x: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_css(op: 0, s: b"#", x: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_css(op: 0, s: b"\xff", x: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_css(op: 0, s: b"", x: b"\xff", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_css(op: 4, s: b"", x: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	var full: FixedArray[u8,13]=fixed_new()
+	return forma_css(op: 0, s: b"#A", x: b"", edit dst: full.as_mut_slice())==13 and full[12]==97

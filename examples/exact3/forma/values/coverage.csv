@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/css.rs,411,src,partial,0,css.lsrk,"Item reader, errors and bounds. Integration in progress."
+forma/src/measure.rs,666,src,partial,0,measure.lsrk,Kind parsing and spelling and num. Rust evaluates quantities and renders other values.
+forma/src/motion.rs,101,src,partial,0,motion.lsrk,"Duration, keyword, inference and easing. Integration in progress."
+forma/src/residual.rs,369,src,untouched,0,,values
+forma/src/shadow.rs,437,src,partial,0,shadow.lsrk,"Member splitting. Rust still resolves lengths, colors and shadow forms."
+forma/src/tokens.rs,56,src,untouched,0,,values
+forma/src/typeface.rs,501,src,partial,0,family.lsrk,family_names. Rust still folds and infers type and family tokens.
+forma/tests/it/parity.rs,155,test,untouched,0,,values

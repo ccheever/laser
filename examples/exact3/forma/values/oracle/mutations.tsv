@@ -1,0 +1,16 @@
+css	size	s.len>FORMA_VALUE_BYTES	s.len>=FORMA_VALUE_BYTES
+css	depth	if high>FORMA_VALUE_DEPTH:	if high>=FORMA_VALUE_DEPTH:
+css	numeric	if i>unit: tag=4	if i>unit: tag=2
+css	keyword	c<=90: return as_u8	c<90: return as_u8
+css	empty	if p==first[d]: tag=11	if p==first[d]: tag=10
+css	platform	let close=forma_vclose(s: src, start: i)	let close=stop
+motion	seconds	*1000.0	*100.0
+motion	request	answer==0: return	answer==1: return
+motion	infer	if time: return forma_write	if not time: return forma_write
+motion	spring	or forma_motion_reads(prefix: b"opacity ", value: text	and forma_motion_reads(prefix: b"opacity ", value: text
+family	balanced	count==64	count==63
+family	generic	generic and quoted	generic and not quoted
+family	invalid	name[i]==59	name[i]==58
+shadow	nest	s[i]==44 and depth==0	s[i]==44 and depth==1
+measure	shortest	(bits<<1)==0	bits==0
+measure	order	if kind==i:	if kind!=i:
