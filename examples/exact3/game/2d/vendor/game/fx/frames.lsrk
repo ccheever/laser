@@ -12,3 +12,9 @@ pub fn fx_region(row: u32, records: u32, frames: u32, edit payload: Slice[u8]) -
 	for i in 0..<4:
 		payload[44+i]=as_u8(offset>>(i*8))
 	return frames
+
+@export_abi
+pub fn fx_regions(kinds: Slice[u32]) -> bool:
+	for i in 0..<kinds.len:
+		if kinds[i]==2: return true
+	return false
