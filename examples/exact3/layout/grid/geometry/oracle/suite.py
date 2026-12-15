@@ -115,9 +115,9 @@ def main():
     prod,src=build()
     if sys.argv[1:]==['build']:
         return
-    if sys.argv[1:]==['bench']:
+    if sys.argv[1:] in (['bench'], ['walk-bench']):
         from measure import benchmark
-        return benchmark()
+        return benchmark(walk=sys.argv[1]=='walk-bench')
     mutations=(oracle/'mutations.tsv').read_text().splitlines()
     for row in mutations:
         _,old,new=row.split('\t')

@@ -1,17 +1,24 @@
+fn decision(tree: &SimpleTree, node: NodeKey, candidate: bool, hinted: bool) -> bool {
+    let proxy = Visits {
+        tree,
+        keys: Default::default(),
+        unproven: true,
+    };
+    let input: &dyn LayoutTree = if hinted { tree } else { &proxy };
+    if candidate {
+        gd_k::gd_walk(input, node)
+    } else {
+        gd_stock::gd_walk(input, node)
+    }
+}
+
 fn exercise(trees: &[(SimpleTree, NodeKey)], candidate: bool, hinted: bool) -> (u128, u64) {
     let clock = std::time::Instant::now();
     let mut checksum = 0u64;
     for i in 0..2048 {
         let (tree, node) = std::hint::black_box(&trees[i % trees.len()]);
-        let mut left = 64;
-        let answer = if candidate {
-            projected::walk(tree, *node, &mut left, hinted)
-        } else {
-            geometry::walk(tree, *node, &mut left, hinted)
-        };
-        checksum = checksum
-            .wrapping_mul(37)
-            .wrapping_add((u64::from(left) << 1) | u64::from(answer));
+        let answer = decision(tree, *node, candidate, hinted);
+        checksum = checksum.wrapping_mul(37).wrapping_add(u64::from(answer));
     }
     (clock.elapsed().as_nanos(), checksum)
 }
@@ -35,6 +42,12 @@ fn main() {
     if let Some(arm) = std::env::args().nth(2) {
         println!("{}", run(arm == "k").1);
         return;
+    }
+    for (tree, node) in &trees {
+        assert_eq!(
+            decision(tree, *node, false, hinted),
+            decision(tree, *node, true, hinted)
+        );
     }
     assert_eq!(run(false).1, run(true).1);
     println!("pair,first,iterations,rust_ns,k_ns,rust_control_ns,checksum");

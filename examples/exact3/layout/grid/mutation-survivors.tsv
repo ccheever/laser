@@ -7,3 +7,19 @@ lane_updates/finish.lsrk	13	<	<=	The extra assignment runs only at equality, wri
 patch/rows.lsrk	145	>	>=	At equality the extra branch copies the same signed height back to the maximum. The next scan index and child loans are unchanged.
 frame/contribution.lsrk	44	>	>=	When max equals high the added assignment writes the same signed unit with no side effects.
 frame/control.lsrk	134	>	>=	At twice the old capacity both branches return needed. The left guard keeps the multiplication in range.
+geometry/axes.lsrk	50	>	>=	At equality the two i64 operands of gd_high are identical. Both branches return that value.
+geometry/axes.lsrk	82	false	true	The new alignment is Standard. gd_resolve_alignment ignores its safe field and always returns safe=false for this tag.
+geometry/axes.lsrk	122	false	true	Both physical-axis branches assign reversed before its first read. The only other path returns early.
+geometry/box.lsrk	25	false	true	This seed changes the initial basis.present. Every successful return replaces the whole basis. On failure the caller reads only the diagnostic and publishes no geometry.
+geometry/limits.lsrk	8	>	>=	At equality the two i32 operands of gd_larger are identical. Both branches return that value.
+geometry/limits.lsrk	46	false	true	The LaScrollStyle is used only for gutter extent. This reads overflow, writing mode and gutters. It never uses content_ratio.
+geometry/live.lsrk	77	result.diagnostic!=LU_NAN_INPUT	false	Removing this fast path rechecks the same sides in TRBL order. A missing index as the first failure always produced LU_NAN_INPUT in the API. Otherwise a successful scan or an earlier different failure returns the unchanged result.
+place/lines.lsrk	79	>	>=	When end equals high the extra assignment writes the same value.
+place/lines.lsrk	82	<	<=	At low zero the added comparison requires high above i64::MAX. No i64 can satisfy it.
+place/lines.lsrk	82	>	>=	The extra refusal is at high minus low equal to i64::MAX. The following comparison already rejects it for every u32 maximum.
+place/lines.lsrk	83	low>0 and high<GD_COORD_MIN+low	false	After the checked sum high is at least start plus span and low is at most start. Their mathematical difference is at least span, hence at least i64::MIN.
+place/order.lsrk	148	<	<=	When the first inline line equals the stored minimum the added assignment leaves it unchanged.
+place/order.lsrk	149	>	>=	Writing a span equal to the current maximum leaves that maximum unchanged.
+place/cursors.lsrk	82	>	>=	A lock with equal minor coordinate rewrites the identical value.
+place/repeat.lsrk	40	>	>=	At fixed 4096 the preceding guard has excluded zero tracks. Every positive track count exceeds the remaining room of zero and returns the same limit.
+place/repeat.lsrk	72	<	<=	At gap zero the new assignment writes zero again.

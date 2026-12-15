@@ -16,9 +16,11 @@ def main():
     shutil.copytree(root, stage)
     shutil.copyfile(root.parent / "shared.lsrk", work / "shared.lsrk")
     args = sys.argv[1:]
-    if args in (["bench"], ["stress"]):
-        (work / "oracle").mkdir()
-        shutil.copyfile(root.parent / "oracle/bench.py", work / "oracle/bench.py")
+    # The parent supplies the timing module and the arena Wasm runner.
+    # Stage the latter for the default suite as well as the JS driver it invokes.
+    (work / "oracle").mkdir()
+    for name in ("bench.py", "arena_replay.py", "table.js"):
+        shutil.copyfile(root.parent / "oracle" / name, work / "oracle" / name)
     abi = work / "bindings"
     abi.mkdir()
     external = os.environ.get("GRID_STAGE")

@@ -1,7 +1,9 @@
 """Check the recorded solver claims against this checkout, without compiling."""
 import csv
+import gzip
 import hashlib
 import json
+import struct
 from collections import Counter
 from pathlib import Path
 
@@ -61,6 +63,69 @@ def replay_checks(group, result):
     return len(rejected)
 
 
+def geometry_checks(group, run):
+    oracle = group/'oracle'
+    folder = oracle/'full'
+    base = groups.production([group], groups.schema.read_text(), distribution=False)
+    codec = ''.join('\n'+(folder/f).read_text() for f in ('codec.lsrk','entry.lsrk'))
+    probe = base+'\n'+(oracle/'boundary.lsrk').read_text()+codec
+    assert digest(probe) == run['rung1']['source_sha256']
+    vectors = (oracle/'vectors.tsv').read_text()
+    assert digest(vectors) == run['rung2']['vector_sha256']
+    assert len(vectors.splitlines()) == run['adapter_rows']
+    full = run['full']
+    assert full['passed'] and full['reference'] == full['rung3']['grid']
+    for key in ('rust','compiler','rustc'):
+        assert full[key] == run[key]
+    assert digest(base+codec+'\n'+(folder/'guards.lsrk').read_text()) == full['rung1']['sha256']
+    result = full['rung2']
+    assert set(result['arms']) == set(run['rung2']['arms'])
+    raw = gzip.decompress((folder/'vectors.bin.gz').read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == result['sha256']
+    pos, counts = 0, Counter()
+    while pos < len(raw):
+        n, m, tag = struct.unpack_from('<III',raw,pos)
+        assert 1 <= n <= 4096 and m <= 48
+        counts[str(tag)] += 1
+        pos += 8+4*(n+m)
+    assert pos == len(raw) and counts == result['by_operation']
+    assert sum(counts.values()) == result['vectors'] == result['wasm']
+    assert result['tests'] == sum((n+19)//20 for n in counts.values()) + result['guard_tests']
+    assert sorted(map(int,counts)) == full['skipped_calls_refused'] == list(range(1,28))
+    seeds = (folder/'mutations.tsv').read_text().splitlines()
+    assert [r['seed'] for r in result['refused']] == seeds and seeds
+    return result['tests'], len(seeds)
+
+
+def placement_checks(group, run):
+    oracle = group/'oracle'
+    stock = oracle/'stock'
+    fixtures, retired = run['fixtures'], run['retirement']
+    integrated = json.loads((stock/'retirement.json').read_text())
+    for key in ('rust','compiler','rustc'):
+        assert fixtures[key] == retired[key] == integrated[key] == run[key]
+    source = json.loads((group/'evidence.json').read_text())
+    assert source['vectors_sha256'] == hashlib.sha256((oracle/'vectors.txt').read_bytes()).hexdigest()
+    raw = gzip.decompress((stock/'vectors.txt.gz').read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == fixtures['sha256']
+    assert len(raw.splitlines()) == fixtures['harvest']['unique']
+    assert fixtures['repeat_boundaries'] == len((stock/'boundaries.txt').read_text().splitlines())
+    extra = fixtures['stock']
+    assert extra['ok'] and not extra['failed'] and set(extra['arms']) == set(run['rung2']['arms'])
+    assert fixtures['wasm'] == extra['passed'] + run['rung2']['tests']
+    assert run['adapter']['cases'] == 59
+    assert len(set(run['adapter']['skipped_calls_refused'])) == 24
+    assert integrated['rung3'] == run['rung3']
+    assert retired['owner_sha256'] == integrated['owner_sha256'] == hashlib.sha256((group/'owner.lsrk').read_bytes()).hexdigest()
+    assert retired['prefixes'] == integrated['prefixes'] == [
+        'dense=false, prefixes=225, mismatches=0, max=90',
+        'dense=true, prefixes=215, mismatches=0, max=90']
+    seeds = (stock/'mutations.tsv').read_text().splitlines()
+    assert retired['rejected'] == seeds and len(seeds) == 5
+    assert all(row.endswith('\trefused') for row in seeds)
+    return extra['passed'], len(seeds)
+
+
 def validate(rust, names):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
@@ -73,9 +138,11 @@ def validate(rust, names):
     sources=groups.provider_sources()
     for key,(unit,_) in sources.items():
         assert digest(unit)==data['providers'][key]['sha256'],key
+    tests=data['rung2']['tests']
     total=replay_checks(Path('.'),data['rung2'])
     for group in landed:
         run = data['group_evidence'][group.name]
+        tests+=run['rung2']['tests']
         total+=replay_checks(group,run['rung2'])
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
@@ -88,13 +155,11 @@ def validate(rust, names):
             vectors=(group/'oracle/vectors.tsv').read_text()
             assert digest(vectors)==run['rung2']['vector_sha256']
             assert len(vectors.splitlines())==run['rung2']['vectors']==run['rung2']['wasm']
-        if group.name=='geometry':
-            code=groups.production([group],groups.schema.read_text(),distribution=False)
-            code+='\n'+(group/'oracle/boundary.lsrk').read_text()
-            assert digest(code)==run['rung1']['source_sha256']
-            vectors=(group/'oracle/vectors.tsv').read_text()
-            assert digest(vectors)==run['rung2']['vector_sha256']
-            assert len(vectors.splitlines())==run['adapter_rows']
+        if group.name in ('geometry','place'):
+            check = geometry_checks if group.name=='geometry' else placement_checks
+            added, mutations = check(group,run)
+            tests += added
+            total += mutations
         if group.name=='lanes':
             code=groups.module_source(group)
             owner=code.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+(group/'owner.lsrk').read_text()
@@ -189,5 +254,6 @@ def validate(rust, names):
         assert tests['passed'] > 0 and not tests['failed']
     print('Group paths, source manifests, compiler pins and coverage agree')
     print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
+    print('Replay tests per native, sanitized and Pilot build',tests)
     print('Fixed mutations rejected',total)
     print('Sampled K files and outcomes', *sample(['names', *landed]))
