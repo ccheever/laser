@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
     tree.mkdir()
     for name in ['GROUPS.tsv','shared.lsrk']:
         shutil.copy(root/name,tree/name)
-    for folder in ['manual','parse','fix','oracle','vendor']:
+    for folder in ['manual','parse','catalog','fix','oracle','vendor']:
         shutil.copytree(root/folder,tree/folder)
     def check():
         return subprocess.run(['./fix/check.sh','sample'],cwd=tree,capture_output=True,text=True)

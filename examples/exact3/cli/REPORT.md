@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator and projections for fix in K. Shipping Rust
+explanation, part of the table generator, fix projections and file replacement in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,8 +10,8 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 52 | 16,912 | 28 source files and 24 Rust test files |
-| 1 | 1 | 343 | Partial build script awaiting combined evidence |
+| 0 | 50 | 16,614 | 27 source files and 23 Rust test files |
+| 1 | 3 | 641 | Build script, file replacement and replacement tests |
 | 2 | 11 | 1,804 | Nine complete source files, partial schema.rs and partial fix/model.rs |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
@@ -23,7 +23,7 @@ below are relative to examples/exact3/cli. The coverage.csv ledger
 counts no scaffolding or foreign source. The 44 table tests passed
 on both builds. Two directly check this group's output. Other tests
 in table.rs require the remaining handlers, so that file is still at
-rung 0. No test file has full replay credit.
+rung 0. The six original macOS replacement tests have replay credit.
 
 ## Checks
 
@@ -82,6 +82,12 @@ individual groups include the previously recorded runs.
   Rerunning the typed adapter matched all 4,007 cases. Grouping took
   216% longer and the five envelope projections took 15% longer at
   the paired median. See fix/research.md for controls and memory.
+* The replacement driver matched 18 directories and the six original
+  tests. All 30 traces passed on the three K builds. The automatic
+  sample rejected 31 of 32 after refinement. One change is equivalent.
+  The short-write and cleanup fault suite is being rerun after adding
+  an exact check for the collision count. Rename and rehearsal showed
+  paired changes of +15.31% and +2.91% with wide intervals.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.

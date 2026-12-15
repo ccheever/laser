@@ -5,3 +5,7 @@ fix/model.lsrk	163	false	true	refused	5.6
 fix/model.lsrk	215	false	true	refused	4.4
 fix/findings.lsrk	58	g.read_u32_le(item+28)!=0 or g.read_u32_le(item+32)!=0	false	refused	7.9
 fix/findings.lsrk	62	and	or	refused	3.6
+fix/replace.lsrk	58	<	<=	SURVIVED	9.7
+fix/replace.lsrk	79	result==3	true	refused	5.7
+fix/replace.lsrk	81	dst.len<full.len	false	refused	6.7
+fix/replace.lsrk	81	<	<=	refused	11.8

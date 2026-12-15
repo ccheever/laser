@@ -42,3 +42,23 @@ producer arguments. K decides which original record, range, fix or
 outcome can be reused and supplies the bytes of new fields. The Rust
 adapter maps indices back to the original loans and constructs the
 foreign values. The host still owns all file operations.
+
+## Replacement
+
+The six writable u64 words passed to xcli_fix_replace hold the pending
+request, sibling attempt, accepted byte count, result, operand and first
+failed operation. Keep the name, initial revision and replacement bytes
+stable until completion. Start with zero state. Retry a short loan (−1)
+with the same reply. Discard the invocation on protocol error (−2).
+A terminal zero returns the status and leaves a consumed state.
+
+K chooses the sibling name, permissions, write offset and length, when
+to reread the original, and when to commit or discard the copy. The
+host keeps native handles and the original errors by operation. It
+performs exclusive creation, copy, owner change, permission changes,
+open, a single write, sync, close, read, the supplied finish action or
+unlink on request. A failed owner change is best effort. A failed
+cleanup cannot replace an earlier error. In a rehearsal the finish
+action unlinks the sibling. The test harness runs inside its temporary
+directory. It compares the untouched replacement module and the same
+six Rust tests linked with the K adapter on macOS.

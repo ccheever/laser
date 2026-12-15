@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync('manual.wasm'))
 const raw=fs.readFileSync(new URL('rows.bin',import.meta.url))
-const base=k.memory.grow(4)*65536
+const base=k.memory.grow(7)*65536
 const memory=Buffer.from(k.memory.buffer)
 const address=i=>base+1024+65536*i
 function slice(i,len) {
@@ -107,4 +107,119 @@ for(const [tag,word] of ['applied','would-apply','skipped','failed',null].entrie
         calls++
     }
 }
+
+// Keep immutable inputs disjoint from six owner words and the scratch
+// name or digest. Check each request before simulating its completion.
+function replace(row,point=0,unix=true) {
+    const [name,mode,taken,finish,before,now,bytes,status,detail,sibling,after,kept]=row
+    const loan=(i,value)=>{
+        const b=Buffer.from(value)
+        b.copy(memory,address(i))
+        return slice(i,b.length)
+    }
+    memory.fill(0,address(3),address(3)+48)
+    memory.fill(0xcd,address(3)+48,address(3)+56)
+    const fields=[loan(0,name),loan(1,before),loan(2,now),17,mode,Number(unix),BigInt(bytes.length)]
+    const word=i=>Number(memory.readBigUInt64LE(address(3)+8*i))
+    const output=n=>memory.subarray(address(4),address(4)+n)
+    function step(reply,count,capacity=192,words=6) {
+        memory[address(4)+capacity]=0xcd
+        const rc=k.laser_xcli_fix_replace(...fields,reply,BigInt(count),slice(3,words),slice(4,capacity),base+80)
+        assert.equal(rc,0)
+        calls++
+        assert.equal(memory[address(4)+capacity],0xcd)
+        assert.equal(memory[address(3)+48],0xcd)
+        return Number(memory.readBigInt64LE(base+80))
+    }
+    assert.equal(step(0,0,192,5),-1)
+    assert.equal(step(1,0),-2)
+    assert.equal(step(0,1),-2)
+    assert.equal(step(4,0),-2)
+    assert.equal(step(0,0,0),-1)
+    assert.equal(step(0,0,1),-1)
+    const expected=i=>'.'+Buffer.from(name).toString()+'.exact-fix.17.'+i
+    assert.equal(step(0,0,Buffer.byteLength(expected(0))-1),-1)
+    let op=step(0,0,Buffer.byteLength(expected(0)))
+    for(let i=0;i<taken;i++){
+        assert.equal(op,1)
+        assert.equal(output(word(4)).toString(),expected(i))
+        if(i===999){
+            assert.equal(step(1,0,detail.length-1),-1)
+            assert.equal(word(1),999)
+            op=step(1,0,detail.length)
+        }else op=step(1,0)
+    }
+    assert.equal(word(1),taken)
+    if(taken===1000){
+        assert.equal(op,0)
+        assert.equal(word(3),status)
+        assert.equal(output(word(4)).toString(),detail)
+        return
+    }
+    assert.equal(op,1)
+    const actual=output(word(4)).toString()
+    assert.equal(actual,expected(taken))
+    if(sibling)assert.equal(actual,sibling)
+    const requests=[1,2,...(unix?[3]:[]),4,5,...(bytes.length?[6]:[]),7,8,9,10]
+    for(const request of requests){
+        assert.equal(op,request)
+        if(op===point && op!==3){
+            op=step(3,0)
+            if(point>=6&&point<=8){assert.equal(op,9);op=step(0,0)}
+            if(point>1){assert.equal(op,12);op=step(3,0)}
+            assert.equal(op,0)
+            assert.equal(word(3),1)
+            assert.equal(word(5),point)
+            return
+        }
+        if(op===4)assert.equal(word(4),unix?mode|128:0)
+        if(op===7)assert.equal(word(4),mode)
+        if(op===6){
+            assert.equal(word(4),bytes.length)
+            assert.equal(step(0,bytes.length+1),-2)
+            if(point===13){
+                assert.equal(step(0,0),9)
+                assert.equal(step(0,0),12)
+                assert.equal(step(3,0),0)
+                assert.equal(word(3),4)
+                return
+            }
+            assert.equal(step(2,0),6)
+            if(bytes.length>1){
+                assert.equal(step(0,1),6)
+                assert.equal(word(2),1)
+                assert.equal(word(4),bytes.length-1)
+            }
+            op=step(0,word(4))
+        }else{
+            if(op===10)assert.equal(step(0,0,70),-1)
+            op=step(op===point?3:0,0)
+        }
+    }
+    if(status===2){
+        assert.equal(op,12)
+        assert.equal(word(4),71)
+        assert.equal(output(word(4)).toString(),detail)
+    }else{
+        assert.equal(op,11)
+        op=step(finish===2?3:0,0)
+    }
+    if(status!==0){assert.equal(op,12);op=step(3,0)}
+    assert.equal(op,0)
+    assert.equal(word(0),13)
+    assert.equal(word(4),0)
+    assert.equal(word(3),status)
+    assert.equal(word(2),bytes.length)
+    assert.equal(step(0,0),-2)
+    assert.deepEqual(after,status===0&&finish===0?bytes:now)
+    assert.equal(kept,mode)
+}
+const rows=JSON.parse(fs.readFileSync(new URL('files.json',import.meta.url)))
+for(const row of rows)replace(row)
+for(const point of [1,2,3,4,5,6,7,8,10,13])replace(rows[0],point)
+replace(rows[0],0,false)
+const invalid=rows[0].slice()
+invalid[0]=[102,240,159,128,90]
+invalid[9]='.f\uFFFDZ.exact-fix.17.1'
+replace(invalid)
 console.log(calls)

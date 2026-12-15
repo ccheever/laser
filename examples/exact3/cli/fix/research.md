@@ -77,3 +77,42 @@ substantially. Each separate projection rebuilds a complete item loan
 and matches the rows again. One owner could retain that loan and its
 index until publication. Keep Rust. Measure a single pass and the
 integrated file path before assessing adoption.
+
+## Atomic replacement
+
+[observed] Eighteen real directory cases compared the final bytes,
+mode, failure variant and text, pre-existing siblings and the sibling
+passed to the finish action. Only the process id in that name was
+normalized. Both builds passed the six original tests on macOS.
+Twelve injected traces include interrupted, short and zero writes,
+copy, sync and finish failure, best-effort ownership and a second
+failure while cleaning up. APFS refused a malformed filename before
+either implementation could run. A Wasm probe covers the lossy name
+conversion on those bytes.
+
+[observed] A change to stop after 999 collisions initially passed
+the trace because it checked only the final error. The replay now checks
+the exact attempt count. Four of 32 automatic samples survived the
+first run. New probes for short and exact output and cleared operands
+rejected three of them. The remaining change immediately reaches
+the same permission request. See [the guard](mutation-survivors.tsv).
+
+[observed] The [paired measurements](oracle/replace.json) use 15
+alternating triples of optimized binaries. Each process times 16 calls
+on 14-byte inputs with alternating modes 0400 and 0640. Time includes
+exclusive creation, copy, sync and revision checking. Setup and checks
+of contents, permissions and directory entries are outside the clock.
+The changes use the median of paired ratios, which can differ in sign
+from the ratio of the two medians. Intervals use 10,000 resamples.
+
+| Finish | Rust / K ms per 16 | K change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| rename | 1090.647 / 1051.707 | +15.31 [−27.46, +27.02] | −3.54 [−28.52, +47.62] | 2,932,736 / 2,916,352 / 2,932,736 |
+| rehearse | 912.129 / 893.344 | +2.91 [−15.71, +27.52] | +3.80 [−20.31, +57.71] | 2,932,736 / 2,916,352 / 2,949,120 |
+
+[inferred] The intervals admit substantial slowdowns. Both comparisons
+remain unresolved. Measure the integrated file path separately and keep
+shipping Rust. Request and completion work with ordinary loans. A
+tagged request carrying its operands would remove the manual word
+layout. Keep the existing ABI until a typed version can express both
+progress and refusal without increasing the per-write cost.

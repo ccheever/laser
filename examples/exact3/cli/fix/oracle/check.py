@@ -2,14 +2,14 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path.insert(0,str(Path('oracle').resolve()))
-import join,run,vectors
+import join,run,vectors,replacement
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','sample','bench')
 w,report=run.work,run.report
 oracle=Path('fix/oracle').resolve()
 print(w,flush=True)
-join.stitch(w,[r for r in join.groups() if r['group'] in ('manual','parse','fix')])
+join.stitch(w,[r for r in join.groups() if r['group'] in ('manual','parse','catalog','fix')])
 body=(w/'joined.lsrk').read_text()
 if mode in ('all','bench'):
     report['rustc']=run.run('rustc','--version').strip()
@@ -26,12 +26,13 @@ if mode in ('all','bench'):
 if mode!='sample':
     run.build(body)
     tests=vectors.replay(oracle)
-    report['tests']=run.replay(body,tests)
+    traces=replacement.traces(oracle)
+    report['tests']=run.replay(body,tests+traces)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     (w/'manual.lsrk').write_text(body+'\n'+(oracle/'probes.lsrk').read_text())
     info=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
-                         '--target=wasm32','--wasm-export','laser_xcli_fix_rows','--wasm-export','laser_xcli_fix_class','--wasm-export','laser_xcli_fix_probe','--json'))
+                         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152','--wasm-export','laser_xcli_fix_rows','--wasm-export','laser_xcli_fix_class','--wasm-export','laser_xcli_fix_probe','--wasm-export','laser_xcli_fix_replace','--json'))
     assert info['ok'] and info['verification_mode']=='lean4'
     report['wasm32']=dict(approved=info['lean_approved'],residual=info['lean_total']-info['lean_approved'],
                           calls=int(run.run('node',oracle/'wasm.mjs')))
@@ -55,11 +56,12 @@ if mode in ('all','bench'):
     assert report['adapter_lists']==report['compared']
     assert cmp(w/'stock.bin',w/'answers.bin',shallow=False)
     print('Compared',report['compared'],'including the adapter',flush=True)
+    replacement.check_files(run,oracle,w,source)
 if mode=='bench':
     from timing import measure
     measure(w,oracle,report)
 if mode=='all':
     from faults import mutations
-    report['mutations']=mutations(run,body,tests)
+    report['mutations']=mutations(run,body,tests)+replacement.mutations(run,body,traces)
     (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 shutil.rmtree(w)

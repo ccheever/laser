@@ -1,0 +1,2 @@
+file	line	was	became	reason
+fix/replace.lsrk	58	<	<=	At equality a request to write again is immediately advanced to restore permissions by the written==length guard. No zero-length request escapes.

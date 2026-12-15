@@ -47,3 +47,35 @@ fix/findings.lsrk	152	1	==	!=	refused	2	else if id==3:
 fix/findings.lsrk	157	1	member!=0	false	refused	8	while member!=0:
 fix/findings.lsrk	181	1	==	!=	refused	4	if size==0:
 fix/findings.lsrk	204	1	not xcli_f_remaining(g:, n:, i:)	false	refused	7	if not xcli_f_remaining(g:, n:, i:): continue
+fix/replace.lsrk	27	1	>	>=	refused	32	if prior>12 or reply>3: return -2
+fix/replace.lsrk	28	1	!=	==	refused	9	if prior==0 and (reply!=0 or count!=0): return -2
+fix/replace.lsrk	30	1	>	>=	refused	10	if committed>length: return -2
+fix/replace.lsrk	37	1	==	!=	refused	8	else if prior==11 and reply==0: op=0
+fix/replace.lsrk	37	1	and	or	refused	5	else if prior==11 and reply==0: op=0
+fix/replace.lsrk	37	1	prior==11 and reply==0	true	refused	7	else if prior==11 and reply==0: op=0
+fix/replace.lsrk	40	1	==	!=	refused	9	if attempt==1000:
+fix/replace.lsrk	40	1	attempt==1000	false	refused	7	if attempt==1000:
+fix/replace.lsrk	40	1	attempt==1000	true	refused	6	if attempt==1000:
+fix/replace.lsrk	44	1	==	!=	refused	9	else if prior==6 and reply==2: op=6
+fix/replace.lsrk	45	1	reply!=0 and prior!=3 and prior!=9	true	refused	6	else if reply!=0 and prior!=3 and prior!=9:
+fix/replace.lsrk	48	1	prior==1	true	refused	7	if prior==1: op=0
+fix/replace.lsrk	48	1	prior==1	false	refused	6	if prior==1: op=0
+fix/replace.lsrk	49	1	and	or	refused	8	else if prior>=6 and prior<=8: op=9
+fix/replace.lsrk	49	1	prior>=6 and prior<=8	true	refused	8	else if prior>=6 and prior<=8: op=9
+fix/replace.lsrk	53	1	count==0	false	refused	6	if count==0:
+fix/replace.lsrk	58	1	<	<=	SURVIVED	6	if written<length: op=6
+fix/replace.lsrk	59	1	and	or	refused	6	else if prior==9 and result!=0: op=12
+fix/replace.lsrk	60	1	==	!=	refused	7	else if prior==10:
+fix/replace.lsrk	61	1	dst.len<71	false	refused	11	if dst.len<71: return -1
+fix/replace.lsrk	64	1	before.len!=71 or not dst.eq_at(0,before)	false	refused	11	if before.len!=71 or not dst.eq_at(0,before):
+fix/replace.lsrk	70	1	>	>=	refused	7	if size==0 or size>dst.len: return -1
+fix/replace.lsrk	70	1	==	!=	refused	18	if size==0 or size>dst.len: return -1
+fix/replace.lsrk	72	1	op==3 and not unix	false	refused	7	if op==3 and not unix: op=4
+fix/replace.lsrk	74	1	op==6	true	refused	7	if op==6:
+fix/replace.lsrk	75	1	==	!=	refused	21	if written==length: op=7
+fix/replace.lsrk	77	1	==	!=	refused	5	if op==7: operand=as_u64(mode)
+fix/replace.lsrk	78	1	op==0	true	refused	6	if op==0:
+fix/replace.lsrk	78	1	==	!=	refused	8	if op==0:
+fix/replace.lsrk	79	1	result==3	true	SURVIVED	5	if result==3:
+fix/replace.lsrk	81	1	dst.len<full.len	false	SURVIVED	9	if dst.len<full.len: return -1
+fix/replace.lsrk	81	1	<	<=	SURVIVED	14	if dst.len<full.len: return -1
