@@ -1,5 +1,2 @@
-pub fn test_gn_example_gates() -> bool:
-	if not gn_window_flag(b"--check-window"): return false
-	if gn_example_platform(metal: true,mac: false,linux: true): return false
-	if not gn_example_platform(metal: false,mac: false,linux: true): return false
-	return not gn_window_flag(b"--check-windox")
+pub fn test_gn_pin_mismatch() -> bool:
+	return gn_wharf_pin(manifest: b"",pin: b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b854",present: true)==2

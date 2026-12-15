@@ -39,7 +39,6 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
         };''')
     body(window,'        let verify = check.is_some()', '        match gpu.show', '''        let verify=gn::gn_verify_edit(check.is_some(),size.pixels!=initial,checked,edits).unwrap();''')
     body(window,'                let ink = if edits', '                    return Err("presented frame', '''                if !gn::gn_ink(&pixels,edits).unwrap(){''')
-    edit('live-atlas.rs','a == "--check-window"','gn::gn_window_flag(a.as_bytes()).unwrap()')
     from fixtures import key_adapter
     (root/'support/wharf_keys.rs').write_text(key_adapter())
     from pathlib import Path
@@ -55,16 +54,7 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     launcher(root/'wharf.rs', 1, False)
     launcher(root/'support/drift_baked.rs', 0, True)
     launcher(root/'support/wharf_baked.rs', 1, True)
-    for example in ('drift-metal','drift-vulkan','wharf-vulkan','wharf-metal'):
-        metal=str(example.endswith('metal')).lower()
-        start='fn main() -> std::process::ExitCode {'
-        path=root/(example+'.rs')
-        s=path.read_text()
-        i=s.index(start)+len(start)
-        path.write_text(s[:i]+f'''
-    if !gn::gn_example_platform({metal},cfg!(target_os="macos"),cfg!(target_os="linux")).unwrap() {{
-        return std::process::ExitCode::FAILURE;
-    }}'''+s[i:])
+    gate(root/'drift-metal.rs',0)
 
 def launcher(path, game, baked):
     from pathlib import Path
@@ -100,3 +90,30 @@ def launcher(path, game, baked):
     }
     for key,value in substitutions.items():code=code.replace(key,value)
     path.write_text(prefix+code)
+
+def gate(path,app):
+    from pathlib import Path
+    raw=path.read_text()
+    helper='''
+fn gate() -> Option<String> {
+    let mut dst = [0; 128];
+    let n = gn::gn_gate(APP, cfg!(target_os="macos"), cfg!(target_os="linux"), &mut dst).unwrap();
+    (n != 0).then(|| String::from_utf8(dst[..n as usize].to_vec()).unwrap())
+}
+'''.replace('APP',str(app))
+    entry='fn main() -> std::process::ExitCode {'
+    if app==4:
+        raw=replace(raw,'fn main() -> Result<(), String> {','#[cfg(not(target_os',Path('oracle/adapter/editor.rs').read_text()+'\n')
+    else:
+        assert raw.count(entry)==2
+        raw=raw.replace(entry,entry+'''
+    if let Some(message) = gate() {
+        eprintln!("{message}");
+        return std::process::ExitCode::FAILURE;
+    }''',1)
+    at=raw.rindex(entry)
+    end=raw.index('\n}',at)
+    raw=raw[:at]+entry+'''
+    eprintln!("{}", gate().expect("screen is unavailable on this platform"));
+    std::process::ExitCode::FAILURE'''+raw[end:]
+    path.write_text(raw+helper)

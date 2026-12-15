@@ -10,12 +10,3 @@ pub fn gn_wharf_pin(manifest, pin: Slice[u8], present: bool) -> u32:
 	if base_hex(s: digest.as_slice(),edit dst: hex.as_mut_slice())!=64: return 2
 	if not pin.eq_at(0,hex.as_slice()): return 2
 	return 0
-
-@export_abi
-pub fn gn_window_flag(arg: Slice[u8]) -> bool:
-	return arg.len==14 and arg.eq_at(0,b"--check-window")
-
-@export_abi
-pub fn gn_example_platform(metal, mac, linux: bool) -> bool:
-	if metal: return mac
-	return linux
