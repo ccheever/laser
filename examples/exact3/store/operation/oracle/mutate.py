@@ -11,6 +11,7 @@ base = (s/'all.lsrk').read_text()
 
 def reject(row):
     name, before, after = row.split('\t')
+    before, after = [v.replace(r'\n', '\n').replace(r'\t','\t') for v in (before, after)]
     assert before in base, name
     path = s / f'mutant_{name}.lsrk'
     path.write_text(base.replace(before, after, 1))

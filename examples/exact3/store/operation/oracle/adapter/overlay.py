@@ -7,7 +7,7 @@ import os
 import re
 from pathlib import Path
 
-root = Path(os.environ['LANE_ROOT']) / 'rust'
+root = Path(os.environ['RUST_TREE']).resolve()
 scratch = Path(os.environ['S'])
 target = scratch / 'overlay'
 here = Path(__file__).resolve().parent

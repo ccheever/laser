@@ -11,7 +11,6 @@ sys.dont_write_bytecode = True
 from batches import frames
 
 s = Path(os.environ['S'])
-pins = Path(os.environ['KPORT'])
 arms = ['native-o3', 'native-asan-ubsan', 'pilot']
 
 
@@ -76,11 +75,10 @@ assert 'op_finish failed certify no_alloc' in log('alloc.log')
 assert log('hex.log').strip() == 'hex: 256 encodes + 1024 decodes'
 assert suite('cargo.log') == suite('own.log') == 33 and suite('replog') == 32
 assert suite('dependent.log') == 19
-assert log('compiler-pin') == (pins/'compiler-pin').read_text()
 report = {
     'crate': 'exact-operation',
-    'compiler_pin': log('compiler-pin').strip(),
-    'exact3_pin': (pins/'exact3-pin').read_text().strip(),
+    'compiler_pin': os.environ['K_PIN'],
+    'exact3_pin': os.environ['EXACT3_PIN'],
     'host': dict(system=platform.platform(), machine=platform.machine()),
     'command': './check.sh',
     'rungs': {

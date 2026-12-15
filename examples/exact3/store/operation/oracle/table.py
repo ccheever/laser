@@ -56,6 +56,11 @@ for before, after in [(b'"tag": 12', b'"tag": 11'), (b'"tag": 1,', b'"tag": 256,
                       (b'"digest", "u64"', b'"digest", "u32"')]:
     assert before in raw
     cases.append(raw.replace(before, after, 1))
+# Each layout bound is checked against the fixed K storage before emission.
+for name, limit in json.loads(raw)['limits'].items():
+    token = f'"{name}": {limit}'.encode()
+    assert raw.count(token) == 1
+    cases.append(raw.replace(token, f'"{name}": {limit+1}'.encode()))
 for i, data in enumerate(cases):
     src += f"""
 pub fn test_op_table_{i}() -> bool:

@@ -676,3 +676,16 @@ where
     crate::ALLOCATIONS.set(old);
     Ok(n)
 }
+
+pub fn builder_limit(packet: &[u8], refusal: Refusal) {
+    let want = error(refusal);
+    record(
+        || {
+            format!(
+                "if not op_limit_retry(data: b\"{}\", want: {want}): return false",
+                literal(packet)
+            )
+        },
+        1,
+    );
+}

@@ -1,0 +1,38 @@
+// A rejected 97th push preserves the bytes, count and cursor.
+fn op_limit_retry(data: Slice[u8], want: u64) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,24900]=fixed_new()
+	var fields: FixedArray[u32,1]=fixed_new()
+	for i in 0..<data.len:
+		buf[i]=data[i]
+	var p=data.len
+	if op_push(edit buf: buf.as_mut_slice(), edit p:, tag: 5, a: 0, b: 0, c: 0, d: 0, bits: 0, text: b"", fields: fields.as_slice())!=want: return false
+	for i in 0..<data.len:
+		if buf[i]!=data[i]: return false
+	return p==data.len
+
+pub fn test_op_bad_bool_and_utf8() -> bool:
+	facets no_gc, fuel
+	let data=b"EXOP\x99\x72\x2b\x53\x3b\xc0\xbc\xf8\x01\x03\x00\x00\x00\xff"
+	var ev: FixedArray[u64,452]=fixed_new()
+	var receipt: FixedArray[u8,32]=fixed_new()
+	var args: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u64,7]=fixed_new()
+	var rules: FixedArray[u64,7]=fixed_new()
+	let empty=rules.as_slice()
+	args[0]=3
+	args[1]=2
+	if op_execute(data:, size: 17, args: args.as_slice(), rows: empty.take(0), policy: rules.as_slice(), expected: b"", edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=20: return false
+	args[1]=1
+	rows[1]=1
+	rows[5]=1
+	rows[6]=4294967313
+	if op_execute(data:, size: 17, args: args.as_slice(), rows: rows.as_slice(), policy: rules.as_slice(), expected: b"", edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=20: return false
+	return op_execute(data:, size: 19, args: args.as_slice(), rows: empty.take(0), policy: rules.as_slice(), expected: b"", edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())==3
+
+pub fn test_op_hex_G() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	dst[0]=99
+	if op_from_hex(src: b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeG", edit dst: dst.as_mut_slice()): return false
+	return dst[0]==99
