@@ -15,16 +15,11 @@ impl ProducerIdTable {
         let result=laser_k::idp_reserve(&mut self.ranges,base,capacity,self.names.len().try_into().unwrap(),producer.len().try_into().unwrap()).unwrap();
         if result==0 {self.names.extend_from_slice(producer.as_bytes());return Ok(())}
         self.ranges.truncate(n);
-        Err(match result>>32 {
-            1=>IdError::ZeroId,
-            2=>IdError::IdOverflow(result as u32),
-            6=>IdError::OverlappingBase{producer,base},
-            _=>unreachable!()
-        })
+        crate::encoding::value(laser_k::idp_result(result,producer.len() as u32).unwrap(),&producer,&[]).map(|_|())
     }
     pub fn register(&mut self,producer:&str,owner:Owner,opaque:bool)->Result<u32,IdError>{
         let id=laser_k::idp_register(&mut self.ranges,&self.names,producer.as_bytes()).unwrap();
-        if id==0 {return Err(IdError::RangeExhausted{producer:producer.to_owned()})}
+        let id=crate::encoding::value(laser_k::idp_registration(id,producer.len() as u32).unwrap(),producer,&[])?;
         let start=self.keys.len();
         let (kind,a,b,key)=owner_parts(&owner);
         self.keys.resize(start+9+key.len(),0);

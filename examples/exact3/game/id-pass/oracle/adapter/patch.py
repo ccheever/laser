@@ -1,19 +1,8 @@
 patch('encoding.rs',{
-'fn encode_id(':'''    let v = laser_k::idp_encode_id(id).unwrap();
-    match v >> 32 {
-        0 => Ok((v as u32).to_le_bytes()),
-        1 => Err(IdError::ZeroId),
-        2 => Err(IdError::IdOverflow(v as u32)),
-        _ => unreachable!(),
-    }''',
-'fn decode_id(':'''    let v = laser_k::idp_decode_id(u32::from_le_bytes(rgba)).unwrap();
-    match v >> 32 {
-        0 => Ok((v != 0).then_some(v as u32)),
-        3 => Err(IdError::CorruptBackgroundAlpha),
-        4 => Err(IdError::CorruptAlpha { id: v as u32 & 0xffffff, alpha: (v >> 24) as u8 }),
-        5 => Err(IdError::WhiteSentinel),
-        _ => unreachable!(),
-    }'''})
+'fn encode_id(': '    compact(laser_k::idp_encode_id(id).unwrap()).map(u32::to_le_bytes)',
+'fn decode_id(': '    compact(laser_k::idp_decode_id(u32::from_le_bytes(rgba)).unwrap()).map(|id|(id!=0).then_some(id))'})
+with (target/'src/encoding.rs').open('a') as f:
+    f.write(Path('oracle/adapter/error.rs').read_text())
 for module,end in [('table','#[derive(Clone, Debug)]\nstruct Range'),('buffer','impl IdBuffer {')]:
     path=module+'.rs'
     prefix=(base/'src'/path).read_text().split(end)[0]
@@ -44,20 +33,7 @@ impl IdScene {
         for item in &self.items {
             let (v,mask,alpha)=arguments(item);
             let code=laser_k::idp_validate(item.id,&v,item.mvp.as_flattened(),&item.indices,mask,alpha.len() as u64,usize::MAX as u64,item.alpha_mask.is_some()).unwrap();
-            let why=match code {
-                0=>continue,
-                1=>return Err(IdError::ZeroId),
-                2=>return Err(IdError::IdOverflow(item.id)),
-                3=>"triangle index count must be a multiple of 3",
-                4=>"triangle index out of vertex bounds",
-                5=>"vertex coordinates must be finite",
-                6=>"MVP matrix entries must be finite",
-                7=>"alpha mask dimensions must be positive",
-                8=>"alpha mask dimensions overflow",
-                9=>"alpha mask byte length mismatch",
-                _=>unreachable!(),
-            };
-            return Err(IdError::InvalidGeometry(why));
+            crate::encoding::value(laser_k::idp_scene_error(code,item.id).unwrap(),"",&[])?;
         }
         Ok(())
     }

@@ -17,7 +17,7 @@ fn decode(p:u32)->u64 {
     }
 }
 fn main(){
-    more();frame_vectors();owners();
+    more();frame_vectors();owners();errors();
     let mut seed=71u32;
     for x in [0,1,2,10,11,12,255,256,65535,MAX_OBJECT_ID,MAX_OBJECT_ID+1,0xff000000,0x80000001,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -119,5 +119,26 @@ fn owners(){
     for (j,(s,opaque)) in [("b",true),("a",true),("a",false),("a",false)].into_iter().enumerate(){
         let id=t.register(s,Owner::Entity(entity(42)),opaque).unwrap_or(0);
         println!("idp_credit(step: {j}, id: {id}, translucent: {})",t.has_translucent(|_|true));
+    }
+}
+
+fn errors(){
+    for pixel in [0x01000007u32,0x80ffffff,0xfe572146,0x00123456] {
+        let Err(IdError::CorruptAlpha{id,alpha})=decode_id(pixel.to_le_bytes()) else {panic!()};
+        println!("idp_alpha_payload(pixel: {pixel}, id: {id}, alpha: {alpha})");
+    }
+    for code in [3,4,5,6,7,9] {
+        let (vertices,indices)=quad(-1.0,-1.0,1.0,1.0,0.9);
+        let mut item=IdDrawItem{id:1,mvp:IDENTITY,vertices,indices,alpha_mask:None};
+        match code {
+            3=>{item.indices.pop();}
+            4=>item.indices[0]=u32::MAX,
+            5=>item.vertices[0].position[0]=f32::NAN,
+            6=>item.mvp[0][0]=f32::INFINITY,
+            _=>item.alpha_mask=Some(IdAlphaMask{width:if code==7 {0}else{1},height:2,alpha:vec![],cutoff:0})
+        }
+        let scene=IdScene{width:1,height:1,items:vec![item]};
+        let Err(IdError::InvalidGeometry(msg))=scene.validate() else {panic!()};
+        println!("idp_message_vector(code: {code}, expected: b\"{msg}\")");
     }
 }

@@ -3,7 +3,7 @@
     let mut ops=vec![0;18+14*scene.items.len()];
     let mut handles=[0;11];
     let mut s=k::idp_frame_begin(base_handle,cfg!(exact_baked_shaders),baked_shader.is_some(),&mut ops,&mut handles).unwrap();
-    if s.status==1 {return Err(IdError::BakedShaderRequired);}
+    if s.status==1 {crate::encoding::value(k::idp_scene_error(10,0).unwrap(),"",&[])?;}
     let header=s.offset;
     let mut prepared=Vec::new();
     for item in &scene.items {
