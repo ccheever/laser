@@ -173,3 +173,9 @@ matched one million inputs. Each of the 38 early returns was detected.
 All 18 targeted faults failed their designated test. Each of the
 16 sampled faults was rejected, including the individual rerun of
 store.lsrk. The sweep before that rerun exited with one survivor.
+
+The archived check ran 167 syntax tests and one contract-validate
+test successfully on Linux x86-64. The nine syntax test files,
+dependent test and inline test module matched the reference bytes.
+All 61 files in the archived expr directory had the same hashes
+before and after the check. macOS arm64 was unavailable for this run.
