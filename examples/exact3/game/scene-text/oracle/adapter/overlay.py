@@ -34,6 +34,7 @@ def integrate(here, out, root, run, env, timings=False):
     replace('describe','        out.push(format!', '    });\n    out.join', 'controls')
     replace('inspect','pub(crate) fn values(',None)
     replace('development','pub(crate) fn describe(', '#[cfg(all(test')
+    replace('value','        let n = if self.near.has(Seed::ColourOfFour)', '    /// `turn(z,', 'srgb')
     replace('value','pub(crate) fn digits(', '/// Why an integer')
     replace('value','        let (whole, frac) = number.split_once', '        let Some(next) = ticks.checked_add', 'ticks')
     replace('value','        let lower = word.to_ascii_lowercase();','        let refuse = |me:', 'empty')

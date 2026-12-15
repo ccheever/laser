@@ -4,6 +4,7 @@ mod lexical;
 use exact_game_scene_text as reference;
 use std::{env, hint::black_box, time::Instant};
 mod cycles;
+mod colors;
 mod bounds;
 mod reports;
 mod controls;
@@ -133,6 +134,7 @@ fn main() {
     if mode=="types" {return shape::types()}
     if mode=="controls" || mode=="gencontrols" {return controls::run(mode=="controls")}
     if mode=="reports" {return reports::record()}
+    if mode=="colors" || mode=="gencolors" {return colors::run(mode=="colors")}
     if mode=="bounds" || mode=="genbounds" {return bounds::run(mode=="bounds")}
     if mode == "cycles" {
         return cycles::record();

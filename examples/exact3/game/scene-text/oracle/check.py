@@ -104,6 +104,9 @@ if mode!='replay':
     private+='use std::collections::HashMap;use reference::CheckedPart;\n'+bake[bake.index('fn emitting('):bake.index("impl<'a> Baker<'a>")]
     value=(src/'value.rs').read_text()
     private+=value[value.index('pub(crate) fn digits('):value.index('/// Why an integer')]
+    color=value[value.index('    fn color('):value.index('    /// `turn(z,')]
+    condition=color.split('(V::Color(hex), Node::Leaf(1)) if ')[1].split(' => hex')[0]
+    private+='fn color_reference(hex:&str,n:u32,leaf:bool,force:bool)->(i64,Vec<u8>){let n=if force{4}else{n};if !leaf || !('+condition+'){return (-(n as i64),vec![])}'+color[color.index('        let byte ='):color.index('                self.put')]+ '(n as i64,b)},Err(_)=>(-1,vec![])}}'
     desc=(src/'desc.rs').read_text()
     env['ST_SHAPE']=str(out/'shape.rs')
     (out/'shape.rs').write_text("impl View<'_>{"+desc[desc.index('    pub fn node('):desc.index('    pub fn hz(')]+"} impl Calc<'_>{"+bake[bake.index('    fn shape_size('):bake.index('    fn record_id(')]+"}")
@@ -153,6 +156,8 @@ if mode!='replay':
     lex=run('./probe','lex')
     if mode=='record': Path('oracle/lex.hex').write_text(lex)
     assert lex==Path('oracle/lex.hex').read_text()
+    colors=int(run("./probe","gencolors"))
+    assert colors>=1000000
     expansions=int(run("./probe","genbounds"))
     assert expansions>=1000000
     controls=int(run("./probe","gencontrols"))
@@ -171,7 +176,7 @@ if mode!='replay':
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['bounds','reports','controls','types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
+    for name in ['colors','bounds','reports','controls','types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
@@ -192,7 +197,7 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('bounds','st_bounds'),('reports','st_reports'),('controls','st_controls'),('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('colors','st_colors'),('bounds','st_bounds'),('reports','st_reports'),('controls','st_controls'),('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -203,6 +208,7 @@ mutations={}
 # refusal probes. The unmutated binary must run every family together.
 all_tests=tests
 mutants=[
+    ('colors','dst[3]=255','dst[3]=254'),
     ('transport','proposed>ceiling and not unchecked','proposed>=ceiling and not unchecked'),
     ('grammar','not faults and start==0','faults and start==0'),
     ('exact','if unit==2: skip=3','if unit==2: skip=2'),
@@ -258,7 +264,7 @@ mutants=[
     ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
 ]
 for family,before,after in mutants:
-    tests=re.sub(r'(?m)^pub fn test_(bounds|reports|controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
+    tests=re.sub(r'(?m)^pub fn test_(colors|bounds|reports|controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
     assert source.count(before)==1,before
     print("mutate",repr(before),flush=True)
     mutations[before]=dict(family=family,change=after,failures=test(source.replace(before,after),True))
@@ -268,6 +274,6 @@ integrated=integrate(here,out,root,run,env)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

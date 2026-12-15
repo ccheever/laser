@@ -149,3 +149,23 @@ pub fn st_float(word: Slice[u8], neg, single, through: bool, edit scratch: Slice
 	else if (dst[0]&0x7fffffffffffffff)==0x7ff0000000000000:
 		return 4
 	return 0
+
+// srgb8 arrays accept three or four channels. A negative width requests
+// the corresponding spelling diagnostic, -1 the invalid digit fault.
+@export_abi
+pub fn st_color(hex: Slice[u8], width: u32, byte_item, force_four: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=width
+	if force_four: n=4
+	if n!=3 and n!=4: return -2
+	if not byte_item or (hex.len!=6 and (n!=4 or hex.len!=8)): return -as_i64(n)
+	if dst.len<n: return -2
+	for i in 0..<hex.len/2:
+		var hi=base_nibble(as_u32(hex[i*2]))
+		// from_str_radix also accepts a leading plus within a pair.
+		if hex[i*2]==43: hi=0
+		let lo=base_nibble(as_u32(hex[i*2+1]))
+		if hi>=16 or lo>=16: return -1
+		dst[i]=as_u8(hi*16+lo)
+	if n==4 and hex.len==6: dst[3]=255
+	return as_i64(n)

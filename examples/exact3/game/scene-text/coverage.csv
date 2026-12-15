@@ -16,7 +16,7 @@ game/scene-text/src/parse.rs,588,src,complete,3,parse.lsrk grammar.lsrk,"K parse
 game/scene-text/src/resident.rs,365,src,partial,3,resident.lsrk,"K requests session reads and writes, validates frames, decodes inline descriptions, quotes and decides cache use. Rust retains values, dispatch and I/O."
 game/scene-text/src/scene.rs,1163,src,partial,3,scene.lsrk,K detects cycles with visit accounting and emits postorder and chain text. K charges expansion, include depth and retained paths. Rust resolves names and checks rows.
 game/scene-text/src/shape_tests.rs,369,test,replayed,3,desc.lsrk grammar.lsrk value.lsrk,3 of 3 cases traced to K.
-game/scene-text/src/value.rs,906,src,partial,3,value.lsrk vendor/base/number.lsrk,"K owns digits, decimal grammar, exact tick multiplication, binary32 and binary64 rounding. Rust walks shapes, constructs diagnostics and emits values."
+game/scene-text/src/value.rs,906,src,partial,3,value.lsrk vendor/base/number.lsrk,"K decodes srgb8 colours and owns digits, decimal grammar, exact tick multiplication, binary32 and binary64 rounding. Rust walks shapes, constructs diagnostics and emits values."
 game/scene-text/tests/acceptance.rs,590,test,partial,3,grammar.lsrk desc.lsrk,"15 of 19 cases traced to K. Also tests independent digest, save, schema and key collision laws."
 game/scene-text/tests/assets.rs,750,test,replayed,3,command.lsrk grammar.lsrk,21 of 21 cases traced to K.
 game/scene-text/tests/bake.rs,146,test,replayed,3,bake.lsrk,5 of 5 cases traced to K.
