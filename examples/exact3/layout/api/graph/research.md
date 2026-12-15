@@ -203,3 +203,42 @@ fixture executions duplicate existing test inputs.
 The joined Cargo runs on 2f0700f0 passed 115 exact-layout and 22
 exact-layout-columns tests including ignored cases. The separate
 tree-bound run passed all six publication and six reuse tests.
+
+## Pre-audit checks
+
+The direct K test join reached six additional production functions after
+adding routes for the arena queue view, overflow projection, both kinds
+of insertion in a space, deferred work and line borrowing. The gate
+now rejects a production function absent from the replay call graph.
+The 35 native graph and fixture entries are each bypassed separately.
+An unchanged run of the same driver against the generated Rust binding
+must pass before any early return is counted. Each bypass prints its
+name when taken and must fail an assertion or the probe.
+
+The new debug probe compares 40 results against the stock crate and
+oracle/refusals.txt. This includes the original panic text when both
+the clamp and space are invalid, absent fragments and wrong cache
+owners. A lookup of a stale flag is an ordinary miss even for an
+invalid slot. With a matching entry the checked implementation
+reports shift overflow at 4 and multiply overflow at 128. Truncating
+a child index at 2^32 could have made the first child appear again.
+The adapter returns a miss and the ABI independently guards the width.
+The K tests include the boundary at 2^32-1 and the next count.
+
+An initial diagnostic run failed with `SyntaxError: invalid syntax`
+in the template for the release panic. Escaping the inner string fixed
+the template. The first no-Rust build verified and linked both targets
+with RUST_TREE, EXACT3_BASE and LANE_ROOT unset. The initial archive
+trial was superseded after verification to add the seeded token driver
+to the gate. That trial was stopped and supplies no suite counts.
+
+The new token comparison uses 8,192 independent sessions of 128 offers.
+It compares returned IDs including equal, empty and one-byte-different
+payloads. The generator is deterministic and the first mismatch reports
+its input. Bytes are interned as opaque values. No UTF-8 validation,
+serde derivation, floating-point comparison or grammar is involved.
+
+A first Linux test of wait4 gave exactly 31,552 KiB for every process.
+That figure can reflect the launcher before exec. The Linux benchmark
+now reads VmHWM inside the measured process. Darwin uses wait4 with a
+conversion from bytes. The Darwin branch has not been run on this host.

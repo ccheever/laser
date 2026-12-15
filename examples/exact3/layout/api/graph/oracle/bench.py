@@ -6,12 +6,14 @@ from adapter.integrate import overlay,binding,OUT
 from run import RUST, run, rust
 
 def sample(path):
+    if sys.platform=="linux":
+        return tuple(map(int,run(path,capture=True).split()))
     with subprocess.Popen([path],stdout=subprocess.PIPE,text=True) as job:
         _,status,usage=os.wait4(job.pid,0)
         job.returncode=os.waitstatus_to_exitcode(status)
         assert job.returncode==0
         checksum,ns=map(int,job.stdout.read().split())
-    # Darwin reports bytes. Linux reports KiB.
+    # Darwin reports bytes.
     peak=usage.ru_maxrss
     return checksum,ns,peak//1024 if sys.platform=="darwin" else peak
 
