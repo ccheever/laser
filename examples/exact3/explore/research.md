@@ -51,7 +51,10 @@ can retain a frontier, history and all distinct key bytes until root completion.
 The fixed 1,024 hash buckets can develop long chains. The port uses u32 offsets
 and fixed-width state words. It has not been stress-tested at the address limit.
 
-The unchanged vendored model sources provide proposal evaluation, parsers,
+The vendored model sources equal the published model port byte for byte;
+the check fails when they drift. Until this round they were an older copy
+(taken at 4a7973358). The refreshed copy adds app.lsrk, which engine.lsrk
+now calls, and every replay vector still passes. They provide proposal evaluation, parsers,
 canonical writers and storage helpers. The join uses oracle/order, excluding
 the model library entry file. Plain integer record imports do not carry the
 variable-length rows and mutable arena across calls. No external crate is

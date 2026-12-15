@@ -10,8 +10,12 @@ use more memory than Rust. Capacity requests precede callback publication.
 Credit arithmetic models the pinned 64-bit build, including saturation.
 
 The hand-written table, free list, cursor list, FIFO, length-prefixed map lookup
-and continuation protocol are local helpers. The unchanged model and wire copies
-match the sibling Exact3 ports at f357d017 byte for byte. No external Rust crate supplies logic.
+and continuation protocol are local helpers. The vendored wire files
+(records, schema, budget, utf8) equal the published engine/wire port byte for
+byte, and vendor/base/text.lsrk equals base snapshot 005 and 006. The check
+fails when either drifts. The earlier copies, taken at f357d017, had fallen
+behind the wire port. The unused model and wire codec copies were removed.
+No external Rust crate supplies logic.
 The scalar-only function ABI and mutable storage shared across functions still
 need slices. The joined dependency snapshot remains fixed for reproducibility.
 
@@ -77,7 +81,8 @@ Successful budget conversions also checked both numerical fields and the
 byte count. This does not expose a public decoder for arbitrary malformed
 private map tables. The adapter supplies Rust's debug spelling of borrowed
 optional strings and holds a mutex around region access. It uses no
-serde decoder or encoder. There is no vendored base snapshot.
+serde decoder or encoder. The only vendored base file is text.lsrk, used by
+the wire UTF-8 check.
 
 ## Baseline
 
