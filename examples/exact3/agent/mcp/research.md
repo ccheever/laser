@@ -110,7 +110,7 @@ binary and launches it through EXACT_AGENT_MCP.
 
 A first severity mutation modified only the warning branch. The selected
 error fixture passed all four tests in that mini-suite. The final mutation
-targets the error spelling. Warning-only formatting remains weakly tested.
+targets the error spelling. The added mixed report checks severity for an unabridged warning when the following error does not fit.
 Inverting the receipt guard on malformed input initially trapped in the
 mutant ("bytes.at(16) out of bounds (len=16)"). The gate requires ordinary
 false results on all three arms. It now inverts the guard on a valid
@@ -145,6 +145,7 @@ spread, with no assumption of independent samples on the shared host.
 | [Initial base 003](bench-initial.csv) | 3.253 | 7.812 | 2.394 | 2.348–2.430 |
 | [Base 004](bench.csv) | 10.280 | 16.644 | 1.824 | 1.463–2.052 |
 | [Same binary repeated](bench-repeat.csv) | 7.689 | 15.444 | 1.991 | 1.705–2.076 |
+| [Completed MCP](bench-steer.csv) | 6.135 | 11.911 | 1.947 | 1.266–2.171 |
 
 The repeat uses the same executable as the second row to check host
 noise. The Rust median alone shifted by 2.59 ms. Cross-run differences
@@ -157,16 +158,79 @@ The atomic counters also run inside the timed loop. Repeated parsing
 and rebuilding the packet are likely costs. No profile separates those
 from generated code, FFI and allocation. Keep shipping Rust in place.
 
+## Completion on compiler 378c10b8
+
+The earlier adapter had three partial source rows. The CLI now follows
+K actions from argument parsing through directory and file predicates,
+compilation, projection, pretty printing, output and exit. Development
+setup and checks use mcp_workspace. K selects the policy limits, opens
+the compiler session after policy creation, and chooses resolve or read
+before requesting a check. These are requests against Contract handles.
+The adapter translates diagnostics and calls Contract's scrub, edit and
+hole APIs. The Contract service remains necessary for live use.
+
+The registry stores a K-encoded catalog. mcp_catalog replaces one
+validated section at a time. The operation form handles stay on the
+host. Two independent K rings use a head and count plus loaned byte
+slots. The ordinal lookup includes the head, so evicting from the
+general ring leaves committed history intact. Rust retains declarations
+and the as_policy lifetime conversion to pass four borrowed fields to
+the operation adapter. K consumes the collection restriction directly
+and operation K applies the execution policy. A Rust accessor lazily
+materializes a VecDeque view until the next write. The host still
+supplies typed handles, physical storage, snapshots and all I/O.
+
+The joined units were checked for duplicate names, unresolved calls,
+nonliteral eq_at needles, f32 arithmetic, Slice[i64], arena use and large
+locals. The new compiler found no unresolved name. The old N and op_digit
+calls had already been removed. The largest individual fixed locals are
+540 bytes in MCP and 388 in operation. The test unit needs a 65,538-byte
+frame, so its Wasm link reserves 1 MiB. The lexical check in oracle/join.py
+is a regression guard for these source forms. It cannot infer the peak
+stack of a chain of nested calls.
+
+## External mutation sample
+
+[Trials](oracle/mutations.tsv) record kmutate's first pass at the default
+seed over all twelve top-level implementation files. It sampled 40 edits
+per file except schema.lsrk, which offered two. Each run checked an
+unchanged copy first. The per-edit runner joins the copy, builds a native
+archive and invokes the generated ABI. It checks the frozen Rust outputs,
+all 94 numeric cases and 33 malformed or display cases, the K tests and
+the sequence of 1,805 packets. The latter is a regression trace from a
+previous K run, including intermediate host requests. Only the Rust
+outputs and reference state supply independent differential evidence.
+The full gate checks the live trace again.
+
+Of 442 edits, 374 were refused on the first pass. The 68 accepted edits
+led to tests for exact report fits, holes and Unicode truncation, probe
+and registration errors, unknown operation tags, initialization and
+history bounds, budget quantities and query packing. One draft expected
+an unchanged operation to omit the configured handoff URL. The original
+reply included it, and the test now uses that URL. A short state test
+needed its own 11-word array since take returned an immutable slice.
+The initial replay script changed the 32 in u32 as well as the numeric
+literal. It now skips type suffixes and checks ambiguous operator
+positions separately.
+
+The tools rerun refused all 40 edits. Across the sample, 60 previously
+accepted edits were refused after the test additions. Eight are
+[equivalent](mutation-survivors.tsv) under this pin's invariants. Two
+depend on both history capacities being 128 and must be revisited if
+they diverge. A kmutate refusal can include a build failure or trap.
+The separate 36 seeded negative checks require explicit test failures.
+Neither sample establishes exhaustive mutation coverage.
+
 ## Result on the pinned tree
 
-[Evidence](evidence.json) records native and wasm32 builds and 2,206
-Lean-approved sites out of 2,780 in the joined MCP source. The other
-574 remain residual. Of 167 functions, 72 are fully verified. This
+[Evidence](evidence.json) records native and wasm32 builds and 2,271
+Lean-approved sites out of 2,859 in the joined MCP source. The other
+588 remain residual. Of 174 functions, 76 are fully verified. This
 includes vendored helpers used in the join.
 
-All 789 tests passed on Native -O3, ASan/UBSan, Pilot and Wasm. The
+All 884 tests passed on Native -O3, ASan/UBSan, Pilot and Wasm. The
 count comprises 750 session outputs, 21 malformed inputs, 12 error
-displays, five private checks and one grouped comparison over 94
+displays, 100 private and boundary checks and one grouped comparison over 94
 boundaries and seeded values. Four separate limit mutants and 32
 independent variants were refused. The batch reports 5/37 passed,
 meaning the five unmodified controls succeeded and all 32 variants
@@ -178,7 +242,7 @@ The native overlay ran 19 original tests (8 development, 1 evaluation,
 comparisons and both exact-cli delegation tests. Live replay matched
 750 terminal responses across 1,805 steps. The unmodified source files
 and test links were checked against the selected Rust tree. All ten
-[coverage rows](coverage.csv) have rung 3 evidence. The three complete
-source rows cover 1,819 lines. Contract services and Rust storage account
-for the partial status of the other three source rows (1,747 lines).
-Four Rust test rows cover 2,975 lines. No independent review was run.
+[coverage rows](coverage.csv) have rung 3 evidence. All six source
+rows have a K implementation (3,566 lines at the pin). Four Rust test
+rows cover 2,975 lines. This measures MCP at the service boundary above.
+No independent review was run.

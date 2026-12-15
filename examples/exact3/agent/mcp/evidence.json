@@ -5,6 +5,11 @@
   "rungs": {
     "1": [
       {
+        "command": "rustc --version",
+        "exit": 0,
+        "counts": []
+      },
+      {
         "command": "laser verify mcp.lsrk --lean --json",
         "exit": 0,
         "counts": []
@@ -156,7 +161,7 @@
         "command": "laser test cases.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test cases.lsrk: 789/789 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test cases.lsrk: 884/884 passed (Native -O3 == ASan/UBSan == Pilot)"
         ]
       },
       {
@@ -168,7 +173,7 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 789 Wasm tests"
+          "matched 884 Wasm tests"
         ]
       },
       {
@@ -335,12 +340,31 @@
       }
     ]
   },
-  "k_sha256": "2fb67fdcab738b697e25b78e3dad1ca48a05e359339ecb35dd0f907e330be642",
+  "audit": {
+    "mcp": {
+      "declarations": 206,
+      "largest_local": 540,
+      "stack": 65536
+    },
+    "operation": {
+      "declarations": 130,
+      "largest_local": 388,
+      "stack": 65536
+    },
+    "cases": {
+      "declarations": 1096,
+      "largest_local": 65538,
+      "stack": 1048576
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "k_sha256": "acb57c99b0cd2ce8467f1cbbbeefbea95e0313a9e4872b000e0758b6bb7a1e48",
   "lean": {
-    "approved": 2206,
-    "residual": 574,
-    "functions": 167,
-    "fully_verified": 72
+    "approved": 2271,
+    "residual": 588,
+    "functions": 174,
+    "fully_verified": 76
   },
   "vectors": {
     "limit_cases": 94,
