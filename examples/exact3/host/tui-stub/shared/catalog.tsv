@@ -47,3 +47,4 @@ DriverState	driver_state	TuiDriverStateRow
 KernelHistory	kernel_history	TuiKernelHistoryRow
 KernelStageOutcome	kernel_stage_outcome	TuiKernelStageOutcomeRow
 PendingSwap	pending_swap	TuiPendingSwapRow
+UndoTarget	undo_target	TuiUndoTargetRow

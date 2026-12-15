@@ -218,3 +218,4 @@ not free the rest of a source file.
 | KernelHistory | kernel_history.lsrk | tui_kernel_history | dev_driver.rs |
 | KernelStageOutcome | kernel_stage_outcome.lsrk | tui_kernel_stage_outcome | dev_driver.rs |
 | PendingSwap | pending_swap.lsrk | tui_pending_swap | dev_driver.rs |
+| UndoTarget | undo_target.lsrk | tui_undo_target | dev_driver.rs |
