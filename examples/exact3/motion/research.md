@@ -1,0 +1,37 @@
+# Motion port findings
+
+## Pointer velocity
+
+[observed] The earlier [spring experiment](../../spring/README.md) borrowed a Rust history. This port keeps the oldest index, length and sixteen time/x/y triples inside a K value. Nonfinite z or w still refuses a push. After validation those components and the color flag cannot affect estimation. The next K value publishes the entire change. Reset forgets every slot. The adapter holds a generated record and performs only conversions and forwarding. All six K functions have no heap use. The four exported functions certify no allocation and no trap. Lean approved 9 of 9 sites on each target in the tracker-only build.
+
+[observed] The original engine test module ran through a recording public tracker in 21 cases, one of which uses it directly. A further seeded and boundary test covers time ties, invalid values, full-ring replacement and eviction, reset, old and future samples and degenerate weights. [171 operations](oracle/velocity.txt) agreed across three Laser arms and wasm32, including both signs of zero and canonical NaNs. Seven mutations failed. Both the 273 motion tests and 13 web-motion tests passed with the Rust tracker bypassed. Other owners still ran in Rust. This gives no full engine replay credit.
+
+[observed] The [measurement rule](PLAN.md#acceptance) preceded the [raw nine rounds](baseline.json). Median ns per seven-sample drag were 110.09 in stock, 100.36 in the duplicate stock control and 171.95 through the K adapter. Paired median change was +59.3%, with ranks 3 and 7 at +49.5% and +80.0%. Control was +0.6% with ranks −11.4% and +4.8%. All output checks matched. The inline record takes 392 bytes against a 24-byte Rust vector header excluding heap storage. Process median peak RSS was 2,015,232 bytes with K and 2,146,304 in both Rust controls. Process peaks include the runtime. There is no measured heap delta or whole-engine memory result.
+
+[inferred] Returning a large record across the foreign boundary on each event could explain some of the loss. Inline arrays would simplify index selection. A bulk call inside the eventual K engine needs separate measurement. Keep shipping Rust. This result does not justify dropping the ownership checks.
+
+## Reproduction limits
+
+[observed] The full workspace command `cargo test --offline --locked -p exact-motion` failed before compiling with `failed to get ibex-bc as a dependency of package exact-js-ibex` and `can't checkout from 'https://github.com/expo/ibex3': you are in the offline mode (--offline)`. The isolated package closure avoids unrelated Git resolution. The per-file line counts follow the assignment, which counts the empty segment after a final newline. The compiler update to dc92ac9 accepts fixed-width integer record imports. MotionValue and the tracker need floating fields and cross-file record signatures, so the checker joins sources.
+
+## CSS words and the first join
+
+[observed] Group 02 and group 01 compile into a single library, using one unmodified types.lsrk. The checker prepends the required number sources and emits a single Rust binding for both groups. UTF-8 validation and decimal rounding come from the unchanged K number port. Motion admits syntactically valid overflowing numbers and leaves infinity for the calling grammar to diagnose. A finite-only CSS helper would silently reject them too early. UTF-8 input borrows end at return. The Rust adapter packs a borrowed string table and resolves the K-selected index. Production K needs neither retained pointers nor heap scratch for this call.
+
+[observed] 132 vectors cover all the original word test literals, all keywords and function names, Unicode, signed zeros, subnormal values and seeded decimal inputs. The joined three-arm and wasm32 replays and both integrated Rust suites passed. Eight additional mutations failed. Native and wasm32 verification retained runtime checks in numeric and slice operations. There is no timing comparison for the keyword packing path.
+
+[observed] The dependency sources in vendor/num and vendor/color are unchanged copies of the K implementations at the starting Laser tree, including the libm license. Base snapshot 001 supplies text helpers. The word group uses num_utf8 already present in the number dependency.
+
+## Deterministic math
+
+[observed] K now computes all six functions of the motion math profile. The vendored color trig kernels supply sine and cosine. The color transfer functions restrict their input range, so math.lsrk extends the exponential reduction to negative scales, handles subnormal and exceptional logarithms and ports expm1 from libm 0.2.16. The libm source notice is in vendor/color/LIBM-LICENSE.txt. No host math answers enter the K call.
+
+[observed] 509 inputs including the inline Rust fixtures, neighboring threshold values, subnormals and seeded full-width patterns matched all six outputs. NaNs compare canonically. Each kernel has a refused mutation. These probes do not exhaust the binary64 domain or test floating exception flags. Debug builds of both Rust suites still pass with all math bodies replaced. The velocity baseline predates this join.
+
+[observed] The initial freestanding build [failed to link](oracle/missing-runtime.log) with `undefined symbol: __multi3` for checked u64 multiplication. Local wasm_runtime.lsrk computes both halves from wrapping limbs. The C shim implements only the compiler calling convention. Node checked 1,024 full products modulo 2¹²⁸. The rebuilt Wasm library and joined replay succeeded.
+
+## CSS easing
+
+[observed] Adapted the previous motion experiment’s Bézier solver, steps and repeated-stop search in easing.lsrk. K now owns validation order, keyword selection, progress on either side of a discontinuity, diagnostic text, serialization and short-buffer retry. Bad public piecewise progress without an upper bound returns absence and the adapter preserves the Rust panic. Rust retains caller-owned enum storage, packs the slice of pairs, and materializes a String only from a successful writer. Number spelling uses the unchanged num writer. A whole f32 below one billion uses the integer path, which also removes the sign from negative zero.
+
+[observed] The harvest instruments public progress and validation calls in a scratch copy of all nine original easing cases. It never patches the oracle crate. 317 records carry both progress answers, validation error, finiteness, CSS and diagnostic bytes. Three arms and wasm32 matched. Eight additional mutations failed. The final argument-count test needs two more parsers, so the test file stays partial. Both original Rust suites ran without any edits to their tests. There is no evidence here about the latency or allocation cost of packing unbounded stop lists. The differential checks cover up to 65 stops.

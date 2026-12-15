@@ -7,3 +7,8 @@ lib.lsrk
 fs_roots.lsrk
 documents.lsrk
 app_fs.lsrk
+vendor/crypto/sha512.lsrk
+fs_more.lsrk
+app_fs_create.lsrk
+app_fs_publish.lsrk
+app_fs_unix.lsrk

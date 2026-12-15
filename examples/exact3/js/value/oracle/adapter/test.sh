@@ -1,0 +1,10 @@
+source /home/ccheever/k-port/lanes/js-value/lane-env.sh
+set -eu
+d="$LANE_ROOT/scratch"
+export TMPDIR="$d"
+python3 oracle/adapter/install.py
+cd "$d/integrated"
+export CARGO_TARGET_DIR="$d/integration-target"
+export RUSTFLAGS="-Lnative=$d -lstatic=jv"
+export RUSTDOCFLAGS="-Lnative=$d"
+cargo test --release --offline --locked --no-fail-fast -p exact-js-value -p exact-core-fetch

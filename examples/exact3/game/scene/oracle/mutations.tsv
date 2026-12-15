@@ -1,0 +1,1 @@
+name	return gd_fnv1a(name)	return gd_digest(name)

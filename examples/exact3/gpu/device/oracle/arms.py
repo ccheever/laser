@@ -3,8 +3,11 @@ import hashlib,json,os,subprocess,sys
 from pathlib import Path
 from pack import compress
 from shard import split,test,s
-validation=sys.argv[1]=='validation'
-kind='validation' if validation else 'wire'
+validation=sys.argv[1]!='wire'
+large=sys.argv[1]=='large'
+from scenes import rows
+scenes={i for i,_ in rows()} if validation else set()
+kind=sys.argv[1]
 files='types lifecycle schema wire'.split()
 if validation:
     files+=Path('validation.order').read_text().split()
@@ -22,7 +25,8 @@ def packs():
     group=[]
     size=0
     for i,(k,b) in enumerate(split()):
-        if (k==3)!=validation:continue
+        if (k==3)!=validation or i in scenes:continue
+        if validation and (len(b)>10000)!=large:continue
         if size+len(b)>(64000 if validation else 24000) and group:
             yield group
             group=[]
@@ -36,8 +40,10 @@ def run(batch):
     for g in batch:
         data=compress(g) if validation else b''.join(b for i,b in g)
         fn=test(g[0][0],data)
-        if max(len(b) for _,b in g)>4000:
-            fn=fn.replace('16384','500000').replace('4096','350000')
+        if validation and not large:
+            fn=fn.replace("16384]","8192]").replace("4096]","256]")
+        elif max(len(b) for _,b in g)>4000:
+            fn=fn.replace('16384','500000').replace('4096','256' if validation else '350000')
         src+=fn
     key=hashlib.sha256((Path(os.environ['KPORT']+'/compiler-pin').read_text()+src).encode()).hexdigest()
     log=directory/(key+'.log')
@@ -66,7 +72,8 @@ part=int(os.getenv("PART",0))
 groups=groups[part::parts]
 if parts>1:kind+=str(part)
 total=0
-for i in range(0,len(groups),8):
-    total+=run(groups[i:i+8])
+batch_size=1 if large else 8
+for i in range(0,len(groups),batch_size):
+    total+=run(groups[i:i+batch_size])
     (s/(kind+'.json')).write_text(json.dumps(dict(passed=total,failed=failures)))
 print(kind,total,failures)

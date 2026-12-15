@@ -118,6 +118,8 @@ def harvest():
     inputs = sorted(set(line.split("\t")[1] for line in lines), key=lambda s:tuple(map(int,s.split())))
     (OUT / "inputs.txt").write_text("\n".join(inputs)+"\n")
     print("unique per-test observations",len(lines),"distinct inputs",len(inputs))
+    counts.update(observations=len(lines), inputs=len(inputs),
+                  threads=len({line.split("\t")[0] for line in lines}))
     return counts
 
 

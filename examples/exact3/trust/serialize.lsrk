@@ -52,13 +52,44 @@ fn trust_write_common(edit dst: Slice[u8],header,seq,s: Slice[u8],m: Slice[u64])
   p=trust_write_num(edit dst:,p:,name: b"\x0aissued_at ",value: m[8])
   return trust_write_num(edit dst:,p:,name: b"\x0aexpires_at ",value: m[9])
 
+// Rust writers can also construct deliberately malformed fixtures,
+// including arbitrary UTF-8 key IDs and lists above the parsing caps.
+// Such rows have a little-endian u32 ID length, ID bytes, then raw key
+// or signature bytes. The bounded parser layout remains the fast path.
+fn trust_write_entries(edit dst: Slice[u8],p: u32,rows: Slice[u8],start,count: u32,signatures: bool) -> u32:
+  facets no_gc, fuel
+  var at=start
+  var pos=p
+  var width: u32=32
+  if signatures: width=64
+  for i in 0..<count:
+    if at>rows.len or rows.len-at<4: return TRUST_FULL
+    let size=rows.read_u32_le(at)
+    at+=4
+    if size>rows.len-at or not validate_utf8_range(bytes: rows,start: at,end: at+size): return TRUST_FULL
+    if signatures:
+      pos=trust_put(edit dst:,p: pos,text: b"sig ")
+    else:
+      pos=trust_put(edit dst:,p: pos,text: b"\x0a")
+    pos=trust_copy(edit dst:,p: pos,src: rows,at:,n: size)
+    at+=size
+    pos=trust_write_hash(edit dst:,p: pos,name: b" ",bin: rows,at:,n: width)
+    if pos==TRUST_FULL: return TRUST_FULL
+    at+=width
+    if signatures: pos=trust_put(edit dst:,p: pos,text: b"\x0a")
+  return pos
+
 fn trust_write_role(edit dst: Slice[u8],p: u32,t,k,bin: Slice[u8],m: Slice[u64],role: u32) -> u32:
   facets no_gc, fuel
   let slot=13+role*2
-  if m[slot+1]>8 or m[slot]>255: return TRUST_FULL
+  if m[slot+1]>4294967295 or m[slot]>255: return TRUST_FULL
   var pos=trust_write_num(edit dst:,p:,name: t,value: m[slot])
   pos=trust_write_num(edit dst:,p: pos,name: k,value: m[slot+1])
   let count=as_u32(m[slot+1])
+  if m[30]==1:
+    if m[26+role]>4294967295: return TRUST_FULL
+    return trust_write_entries(edit dst:,p: pos,rows: bin,start: as_u32(m[26+role]),count:,signatures: false)
+  if count>8: return TRUST_FULL
   for i in 0..<count:
     let base=96+role*512+i*64
     pos=trust_write_hash(edit dst:,p: pos,name: b"\x0a",bin:,at: base,n: 32)
@@ -73,7 +104,7 @@ fn trust_written(p: u32) -> u32:
 @export_abi
 pub fn trust_serialize_root(s: Slice[u8],m: Slice[u64],bin: Slice[u8],edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if m.len<32 or bin.len<3168: return 0
+  if m.len<32 or (m[30]!=1 and bin.len<3168): return 0
   var p=trust_write_common(edit dst:,header: b"exact-trust-v1:root",seq: b"\x0aversion ",s:,m:)
   if m[10]==1:
     p=trust_write_num(edit dst:,p:,name: b"\x0afreshness automated:",value: m[11])
@@ -143,3 +174,12 @@ pub fn trust_parse(s: Slice[u8],role,limit: u32,edit meta: Slice[u64],edit bytes
   for i in 0..<3168:
     bytes[i]=bin[i]
   return 0
+
+@export_abi
+pub fn trust_encode_rows(payload,rows: Slice[u8],count: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not validate_utf8_range(bytes: payload,start: 0,end: payload.len): return 0
+  var p=trust_put(edit dst:,p: 0,text: payload)
+  p=trust_put(edit dst:,p:,text: b"\x0a---\x0a")
+  p=trust_write_entries(edit dst:,p:,rows:,start: 0,count:,signatures: true)
+  return trust_written(p:)

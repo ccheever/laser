@@ -1,3 +1,5 @@
+#[path = "base/observations.rs"]
+mod observations;
 use exact_game_store::Rounded;
 use std::panic::catch_unwind;
 
@@ -84,5 +86,6 @@ fn main() {
     let prior = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     rounded();
+    observations::all();
     std::panic::set_hook(prior);
 }

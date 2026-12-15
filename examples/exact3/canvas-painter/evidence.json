@@ -1,0 +1,58 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "runs": [
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/solid.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/solid.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/libsolid.a",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-canvas-painter -p exact-canvas-painter-dash --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "rustc oracle/main.rs --edition=2024 -O -Cpanic=abort -L $LANE_ROOT/scratch -lstatic=solid -L dependency=$LANE_ROOT/scratch/target/release/build/libm/e36caa39e88558e4/out --extern libm=$LANE_ROOT/scratch/target/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$LANE_ROOT/scratch/target/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$LANE_ROOT/scratch/target/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$LANE_ROOT/scratch/target/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$LANE_ROOT/scratch/target/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$LANE_ROOT/scratch/target/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$LANE_ROOT/scratch/target/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$LANE_ROOT/scratch/target/release --extern exact_canvas_painter=$LANE_ROOT/scratch/target/release/libexact_canvas_painter.rlib -L dependency=$LANE_ROOT/scratch/target/release --extern exact_canvas_painter_dash=$LANE_ROOT/scratch/target/release/libexact_canvas_painter_dash.rlib -o $LANE_ROOT/scratch/vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/solid_cases.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed0.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed2.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed3.lsrk",
+      "exit": 1
+    }
+  ],
+  "rung1": {
+    "solid": {
+      "approved": 6,
+      "residual": 6
+    }
+  },
+  "rung2": {
+    "solid": 34,
+    "mutations": 4,
+    "arms": 3
+  }
+}

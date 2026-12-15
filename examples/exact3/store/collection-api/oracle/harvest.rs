@@ -310,10 +310,12 @@ fn main() {
     origin_vectors::run();
     ordered_vectors::run();
     apart::cases();
+    apart_vectors::run();
     FILE.with_borrow_mut(|f| f.flush().unwrap());
 }
 
 mod ordered_vectors;
+mod apart_vectors;
 mod apart {
     use exact_collection_api::{Collection,Scalar,Descriptor,APART,field_key};
     use exact_store_api::{Batch,Operation};

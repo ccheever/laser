@@ -21,7 +21,7 @@ fn declared(src: &str, names: &BTreeSet<String>) -> (Vec<(usize, String, Kind)>,
     for name in &result.1 {
         answer.push_str(&format!("{name}\n"));
     }
-    if !disk() || src.contains("struct Stored {") {
+    if !disk() || src == include_str!("../examples/seeded_float_sum.rs") {
         capture("declared", src, &answer);
     }
     result

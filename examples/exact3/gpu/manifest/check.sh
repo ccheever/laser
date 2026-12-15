@@ -15,6 +15,7 @@ if ! command -v "wasm-ld-$version" >/dev/null; then
     ln -sfn "$(rustc --print sysroot)/lib/rustlib/$host/bin/gcc-ld/wasm-ld" "$S/bin/wasm-ld-$version"
 fi
 export PATH="$S/bin:$PATH"
+cmp ../../base/snapshot/001/text.lsrk vendor/base/001/text.lsrk
 while read -r file; do cat "$file.lsrk"; echo; done < order > "$S/gm.lsrk"
 native() {
     "$LASER" build "$S/gm.lsrk" --target=native64 --release --lean --emit-abi "$S/abi" --static-lib "$S/libgm.a" > "$S/native.log"

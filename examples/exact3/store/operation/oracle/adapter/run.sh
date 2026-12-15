@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 source /Users/ccheever/k-port/lanes/store-operation/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/store/operation"
+cd "$(dirname "$0")/../.."
 export S="$LANE_ROOT/scratch" R="$LANE_ROOT/rust/store/operation" TMPDIR="$LANE_ROOT/scratch"
 cat "$S/op.lsrk" bridge.lsrk > "$S/operation.lsrk"
 "$LASER" build "$S/operation.lsrk" --release --target=native64 --lean --emit-abi "$S/integration" > "$S/integrate.log"

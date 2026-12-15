@@ -18,7 +18,7 @@ for i,line in enumerate(Path('oracle/mutations.tsv').read_text().splitlines()):
     p=subprocess.run([os.environ['LASER'],'test',path,'--target=native64'],capture_output=True,text=True)
     log=p.stdout+p.stderr
     (s/f'mutant-{i}.log').write_text(log)
-    failed=p.returncode!=0 and 'FAIL test_sc_mutation:' in log
+    failed=p.returncode!=0 and 'FAIL test_sc_mutation: pilot=Ok(0) arm1=\x60test_sc_mutation 0 0\x60 arm2=\x60test_sc_mutation 0 0\x60' in log
     if not failed: print(log[:600])
     print('mutant',i,group,'refused' if failed else 'NOT REFUSED',flush=True)
     results.append(failed)

@@ -7,7 +7,10 @@ fn list(parts: impl Iterator<Item=String>) -> String {
 }
 
 pub fn config(table:&Routes)->String {
-    table.rows().iter().map(|r|{
+    rows_config(table.rows())
+}
+fn rows_config(rows:&[Route])->String {
+    rows.iter().map(|r|{
         let defs=list(r.params.iter().map(|d|{
             let (tag,variants)=match d.kind{
                 Kind::Text=>(0,String::new()), Kind::Uint=>(1,String::new()),
@@ -101,6 +104,9 @@ fn browsers(v:&mut Vectors){
 
 fn fixtures(v:&mut Vectors){
     let d=design();
+    let child=leaf(&d,"document",&[("document",text("a"))]);
+    let pair=loc(&d,child.destination.clone(),None,&[("secondary",child.clone())]);
+    v.text(44,&d.url(&pair).unwrap(),&d.url(&child).unwrap(),&config(&d),0,Ok(owners::measure(&d,&pair).to_string()));
     for url in ["/documents/a","/documents/a?_outlet.secondary=%2Fdocuments%2Fb#hi","/documents/a?preview=true&selection=18446744073709551615#x"]{
         let value=d.open_with_fragment(url).unwrap();
         v.round(&d,&value);
@@ -311,5 +317,161 @@ fn typed_cases(v:&mut Vectors){
     for rows in [[closed.clone(),literal.clone()],[literal,closed]]{
         let cfg=declaration(&rows,&["slug"],&[]).replace("static|/articles/:slug|||||||||D","static|/articles/:slug||||||||+intro|D");
         v.text(26,"","",&cfg,0,canonical(&rows,&["slug"],&[],None));
+    }
+}
+
+include!(concat!(env!("S"),"/tie_inputs.rs"));
+fn round_trip(c:&dyn Spelling,t:&Routes,x:&Location) {
+    assert_eq!(&c.parse(t,&c.encode(t,x).unwrap()).unwrap(),x);
+}
+fn catalogue(v:&mut Vectors,t:&Routes){
+    v.binary(46,b"",&config(t),nested::Nested::patterns(t).map(|ps|{
+        let mut bytes=vec![];
+        for p in ps {
+            for s in [p.path.as_str(),p.route,p.context.unwrap_or("")] {
+                bytes.extend((s.len() as u64).to_le_bytes());
+                bytes.extend(s.as_bytes());
+            }
+        }
+        bytes
+    }));
+}
+fn indexes(v:&mut Vectors){
+    for n in [8usize,64,512]{
+        for mode in 0..4 {
+            let mut source=Vec::new();
+            for i in 0..n {
+                let (name,pattern)=match mode{
+                    0=>(format!("r{i}"),format!("/r{i}/:id")),
+                    1|2 if i<n/2=>(format!("a{i}"),format!("/a{i}/left")),
+                    1|2=>(format!("b{}",i-n/2),format!("/:id/b{}",i-n/2)),
+                    _=>{
+                        let mut path=format!("/r{i}");
+                        for k in 1..=9{
+                            if i>>(k-1)&1==1{path.push_str(&format!("/:c{k}"))}else{path.push_str(&format!("/s{k}"))}
+                        }
+                        (format!("r{i}"),path)
+                    }
+                };
+                source.push((name,pattern));
+            }
+            if mode==2{source.rotate_left(n/2);}
+            let params:Vec<Vec<_>>=source.iter().map(|(_,s)|s.split('/').filter_map(|p|p.strip_prefix(':')).map(|name|Param{name,kind:Kind::Text,required:true}).collect()).collect();
+            let rows:Vec<_>=source.iter().zip(&params).map(|((name,pattern),params)|Route{name,pattern,params,places:&[Place::Main],contexts:&[],default_context:None,outlets:&[],parent:None,presentation:Presentation::Column}).collect();
+            let urls=source.iter().map(|(_,p)|p.split('/').map(|s|if s.starts_with(':'){if mode==0{"value"}else{"x"}}else{s}).collect::<Vec<_>>().join("/")).collect::<Vec<_>>();
+            for op in [47,48]{
+                let t=if op==47{Routes::observed(&rows)}else{Routes::new(&rows)}.unwrap();
+                let mut names=vec![];
+                for url in &urls {
+                    let x=t.open(url).unwrap();
+                    let s=x.destination().route();
+                    names.extend((s.len() as u64).to_le_bytes());
+                    names.extend(s.as_bytes());
+                }
+                let (a,b)=t.path_visits();
+                let mut bytes=(a as u64).to_le_bytes().to_vec();
+                bytes.extend((b as u64).to_le_bytes());
+                bytes.extend(names);
+                v.binary(op,urls.join("\n").as_bytes(),&config(&t),Ok(bytes));
+            }
+        }
+    }
+}
+fn regressions(v:&mut Vectors){
+    for n in [1,2,4]{
+        let t=scaled(n);
+        catalogue(v,&t);
+        for row in t.rows() {
+            for c in row.contexts{v.parse(40,&t,&nested::Nested,&format!("/{c}{}",row.pattern));}
+        }
+    }
+    for case in cases(){
+        let t=&case.table;
+        catalogue(v,t);
+        if let Some(shared)=shared_key(t){
+            catalogue(v,&shared);
+            let mut r=t.rows().iter().find(|r|!r.contexts.is_empty()).unwrap().clone();
+            let ctx=t.row(r.contexts[0]).unwrap();
+            r.pattern=Box::leak(format!("{}{}",ctx.pattern,r.pattern).into_boxed_str());
+            r.name="collision";r.contexts=&[];r.default_context=None;
+            let mut defs=r.params.to_vec();
+            for d in ctx.params{if !defs.iter().any(|x|x.name==d.name){defs.push(*d)}}
+            r.params=defs.leak();
+            let mut rows=t.rows().to_vec();rows.push(r);
+            catalogue(v,&Routes::new(&rows).unwrap());
+        }
+        for (_,x) in case.states {
+            if x.context().is_some() || !x.outlets().is_empty(){
+                let mut w=Query.read(t,&t.url(&x).unwrap()).unwrap();
+                w.context=None;w.outlets.clear();
+                let lost=Query.write(t,w).unwrap();
+                v.text(45,&t.url(&x).unwrap(),&lost,&config(t),0,Ok(x.same_identity(&t.open(&lost).unwrap()).to_string()));
+            }
+        }
+    }
+    let t=Routes::new(notes_routes()).unwrap();
+    let s="/notes/7#section 1";
+    let x=t.open_with_fragment(s).unwrap();
+    for other in ["/notes/7#section%202","/notes/7#","/notes/8#section 1"]{
+        v.text(45,s,other,&config(&t),0,Ok(x.same_identity(&t.open_with_fragment(other).unwrap()).to_string()));
+    }
+    let t=design();
+    let mut rows=t.rows().to_vec();
+    rows[1].parent=Some("workbench");rows[1].presentation=Presentation::Modal;
+    let modal=Routes::new(&rows).unwrap();
+    v.round(&modal,&modal.open("/documents/a/inspect").unwrap());
+    v.round(&t,&t.open("/documents/a/inspect").unwrap());
+    let mut parent=t.rows()[0].clone();
+    parent.params=&[Param{name:"id",kind:Kind::Text,required:true}];
+    parent.name="parent";parent.pattern="/parents/:id";
+    let child=Route{name:"child",pattern:"/child",parent:Some("parent"),..parent.clone()};
+    let rows=[parent,child];
+    let inherited=Routes::new(&rows).unwrap();
+    let mut storage=rows.clone();
+    storage[1].parent=None;
+    let storage=Routes::new(&storage).unwrap();
+    for id in ["a%2Fb","a%5Cb",".","..","","a","a%3Fb","%C3%A9"]{
+        let s=format!("/child?id={id}");
+        v.parse(13,&inherited,&Query,&s);
+        if let Ok(x)=inherited.open(&s){v.round(&inherited,&x);}
+        let bytes=storage.open(&s).unwrap().serialize(&storage).unwrap();
+        v.binary(16,&bytes,&config(&inherited),inherited.restore(&bytes).and_then(|x|inherited.url(&x)).map(String::into_bytes));
+    }
+    let mut rows=split().rows().to_vec();
+    rows[2].pattern="/child";
+    let table=Routes::new(&rows).unwrap();
+    let mut seed=0x8a17_9c42_1b37_ee91u64;
+    let atoms=["a","/","\\",".","..","","é","?","🧭"];
+    for _ in 0..1024{
+        seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;
+        let id=atoms[seed as usize%atoms.len()];
+        v.parse(13,&table,&Query,&format!("/child?list={}&item={seed}",codec::escape(id)));
+    }
+    let mut only=t.rows()[0].clone();
+    only.places=&[Place::Context];
+    v.parse(13,&Routes::new(&[only]).unwrap(),&Query,"/workbench");
+    let leaf=leaf(&t,"document",&[("document",text("a"))]);
+    let mut x=leaf.clone();
+    for _ in 1..MAX_DEPTH{x=loc(&t,leaf.destination.clone(),None,&[("secondary",x)])}
+    for (op,c) in [(13,&Query as &dyn Spelling),(40,&nested::Nested),(41,&prefix::Prefix),(42,&grouped::Grouped)] {
+        let s=c.encode(&t,&x).unwrap();
+        v.parse(op,&t,c,&s);
+        let mut w=c.read(&t,&s).unwrap();
+        w.outlets.insert("secondary".into(),s);
+        v.parse(op,&t,c,&c.write(&t,w).unwrap());
+    }
+    for mode in 0..4 {
+        let mut rows=t.rows().to_vec();
+        match mode{
+            1=>rows.push(Route{name:"other",..rows[1].clone()}),
+            2=>rows[1].parent=Some("document"),
+            3=>rows[1].pattern="/documents/:missing",
+            _=>{}
+        }
+        v.text(11,"","",&rows_config(&rows),0,Routes::new(&rows).map(|_|String::new()));
+    }
+    for reason in [Reason::Table,Reason::Syntax,Reason::Escape,Reason::Utf8,Reason::UnknownRoute,Reason::UnknownParameter,Reason::Duplicate,Reason::Missing,Reason::Type,Reason::Placement,Reason::Limit]{
+        let e=Refusal{reason,detail:"a 🧭".into(),fix:"adjust route"};
+        v.text(49,&format!("{reason:?}"),&e.detail,e.fix,0,Ok(e.to_string()));
     }
 }
