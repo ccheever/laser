@@ -11,7 +11,8 @@ empty text, NUL, surrogate pairs and scalar boundaries. This is evidence for
 conversion only. It does not replay the containing layout tests.
 
 [observed] [Raw paired samples](oracle/bench.txt) show a loss in all 11
-pairs. The two-pass K writer validates and sizes before writing, where
+pairs. Median times were 5.50 ms in Rust and 49.44 ms in K per
+32 passes over 419 inputs, about 9 times as long. The two-pass K writer validates and sizes before writing, where
 Rust starts with a valid str. Capacity reflects Rust growable buffers
 versus caller-preallocated K storage, excluding the adapter's u16 copy.
 K writes four bytes per code unit. Neither peak memory nor a speedup
@@ -89,8 +90,8 @@ candidates are weaker evidence. Rust retains the catalogue and handles.
 360 primary combinations plus mixed-style and secondary refusals. Unit
 conversion includes non-finite values and rounding boundaries. K also
 takes line starts, Core Text suggestions, advances and exclusion results
-and returns requests and decisions. Paragraph preparation, discretionary
-hyphenation, tab overflow and glyph placement still run in Rust.
+and returns requests and decisions. The later placement pass below moves tab overflow, discretionary
+hyphen choice and glyph coordinates into K.
 
 [observed] The harvest cursor now tracks byte, glyph, cluster, previous
 failure and the candidate being measured. The K driver resumes after the
@@ -98,8 +99,8 @@ host supplies a missing overhang. It retains earlier published words on
 a later space mismatch. Assembly produces an ordered sequence of payload
 slots and cluster bases, then K rebases the host's glyph rows. The fallback
 window search in K distinguishes a consumed run from a certified slice.
-It validates both adjacent clusters before requesting a bound. Window
-retention and the learned cascade still run in Rust.
+It validates both adjacent clusters before requesting a bound. The later cascade pass below replaces the first Rust selection loop.
+Window retention remains a Rust operation.
 
 [observed] The seeded UTF-8 generator produced 566095 valid strings and
 433905 malformed ones. It compares both arrays and two sampled conversions
@@ -110,3 +111,50 @@ variants from K, redirects a copy of the vector test to each and requires
 both the original success and the changed test's failure. This supplements
 the separate kmutate samples. The suite alone cannot establish that every
 branch has been exercised.
+
+## Sessions and line records
+
+[observed] The catalogue's sized fonts, attribute dictionaries, met
+addresses, metrics, custom stack indices and the shaper's scalar and
+cascade lookups use K sorted directories. Physical slot owners are
+typed Rust vectors. A key has three 64-bit fields and the ordinal is a
+fourth. Insertion moves subsequent keys and leaves their associated
+objects in place. This trades hash lookup for binary search and linear
+insertion. A fallback row now compares the size bits as well as the face
+index. A negative case with different size bits guards that correction.
+
+[observed] K handles the coalescing dialogue, missing-word selection,
+partitioning and overhang requests. It also computes the spans of equal
+style, soft-hyphen candidate, which face and glyph to try, line box, tab
+overflow, cluster ends, glyph movement and interval order. The shared
+hidden-character and hyphen display rules come from the text engine,
+including that lane's Unicode trie dependency. Rust still constructs
+the Flow and level array and asks the engine for the Following category.
+The engine's same_text_item and opens_inline_at are private. Its phase-one
+job takes editable arenas. Passing the Rust engine's owned Flow through
+that ABI is outside the available binding surface. No replacement rule
+has been inferred for those functions.
+
+## Mutation sampling and evidence limits
+
+[observed] In addition to the deterministic negative tests, the individual
+kmutate samples used seed 1, with 12 UTF-16, 5 each for tables, cmap,
+certification, shaping and word cache, and 3 each for fonts and typesetting.
+These are samples from successive implementations. Some syntactically
+invalid mutants failed compilation. The parser audit first exposed missing
+coverage of the first class definition, offset 65535, an out-of-range glyph
+and the last CJK and Thai scalars. A repeat refused all five table and all
+five certificate mutations. Later samples exposed the boundary deduplication
+comparison, a cached bound, trailing punctuation in a short family name,
+word length, full batch capacity and the two-glyph edge. The replay has
+regressions for all six. The four equivalent clamps or assignments are
+listed in [mutation-survivors.tsv](mutation-survivors.tsv). No claim is
+made for exhaustive mutation coverage.
+
+[observed] Real run geometry and generic names were recorded on this Mac.
+Platform or installed font changes can make such a comparison fail.
+Synthetic parser vectors and scalar transitions require no Core Text at
+replay time. The Apple product needs the product and tier-two cfg values
+as well as its Cargo feature. A feature-only build passed runtime tests
+without recording any calls from Apple test threads. That is why the
+dynamic product is checked separately.
