@@ -162,3 +162,8 @@ undo ordinal. Dynamic MeasureLeaf objects still require a Rust view.
 The stock journal exposes only the membership bit for absence. A
 persistent LaLeafSave on the txn side is needed to validate the original
 depth of an absent ticket independently of that journal's exclusivity.
+
+State writing now needs full typed BoxStyle and TextStyle debug fields,
+including optional nested grid, column, calc, flex and typography values
+with Rust-compatible floating point output. The other nested fields have
+K formatters. See la_tree_state_nested and la_tree_state_string.

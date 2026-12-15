@@ -52,7 +52,7 @@ fn main() {
     println!("{:?}",s.layout_refusal("x",&TextStyle::default()));
     s.flex_item_keywords.set_basis(Some(IntrinsicSizeKeyword::FitContent));
     println!("{:?} {:?}",s.flex_item_keywords.basis(),LengthValue::Px(-0.).is_zero_px());
-    t.set_text(b,"visible".into());
+    t.set_text(b,format!("{}🦀\n\t\0\u{300}\u{200d}\"\\\r","a".repeat(511)));
     t.set_style(b,s);
     println!("{} {:?}",t.has_unread_keywords(root),t.child_index(b));
     let mut temp=SimpleTree::default();

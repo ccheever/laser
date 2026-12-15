@@ -102,7 +102,7 @@ def compare_private():
     counts=list(map(int,run("./bitmap").split()))
     assert sum(counts)>=200000 and min(counts)>0
     evidence["rung2"]["bitmap_ops"]=counts
-    evidence["rung2"]["case_mappings"]=int(run("./unicode"))
+    evidence["rung2"]["case_mappings"],evidence["rung2"]["debug_scalars"]=map(int,run("./unicode").split())
     evidence["rung2"]["wide_lengths"]=int(run("./wide"))
     print("Bitmap operations",counts,"Unicode mappings",evidence["rung2"]["case_mappings"],flush=True)
 

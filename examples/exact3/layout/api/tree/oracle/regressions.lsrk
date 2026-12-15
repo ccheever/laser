@@ -172,3 +172,22 @@ pub fn test_la_tree_audit_flex_float() -> u32:
 		h[i]=0
 		h[i+205]=0
 	return 0
+
+pub fn test_la_tree_audit_debug() -> u32:
+	facets fuel
+	var dst: FixedArray[u8, 320]=fixed_new()
+	var v: FixedArray[u64, 8]=fixed_new()
+	if la_tree_state_nested(edit dst: dst.as_mut_slice().take_mut(319), tag: 7, values: v.as_slice(), name: b"")!=0: return 1
+	let n=la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 7, values: v.as_slice(), name: b"")
+	if base_compare(a: dst.as_slice().take(n), b: b"SubtreeDeps { percentage: [0, 0], calc: [0, 0], available_block: 0, viewport: 0, clearance: 0, nan_lengths: 0 }")!=0: return 2
+	v[0]=2
+	let k=la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 8, values: v.as_slice().take(2), name: b"")
+	if base_compare(a: dst.as_slice().take(k), b: b"KeywordUses { items: 2, unread: 0 }")!=0: return 3
+	let u=la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 9, values: v.as_slice().take(1), name: b"fit-content")
+	if base_compare(a: dst.as_slice().take(u), b: b"Some(UnlinkedSolver(\x22fit-content\x22))")!=0: return 4
+	let t=la_tree_state_string(edit dst: dst.as_mut_slice(), text: b"\x7f\x09\x0a\x00\x22\x5c\xc2\xa0\xc3\xa9", first: true, last: true)
+	if base_compare(a: dst.as_slice().take(t), b: b"\x22\x5cu{7f}\x5ct\x5cn\x5c0\x5c\x22\x5c\x5c\x5cu{a0}\xc3\xa9\x22")!=0: return 5
+	if la_tree_state_string(edit dst: dst.as_mut_slice(), text: b"\xff", first: false, last: true)!=0: return 6
+	if la_tree_state_string(edit dst: dst.as_mut_slice().take_mut(7), text: b"\x7f", first: true, last: true)!=0: return 7
+	if la_tree_state_string(edit dst: dst.as_mut_slice().take_mut(8), text: b"\x7f", first: true, last: true)!=8: return 8
+	return 0
