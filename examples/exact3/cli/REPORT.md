@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 47 | 16,033 | 25 source files and 22 Rust test files |
+| 0 | 46 | 15,916 | 25 source files and 21 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 16 | 2,683 | Eleven complete sources, three partial sources and two replayed test files |
+| 2 | 17 | 2,800 | Eleven complete sources, three partial sources and three replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -24,6 +24,9 @@ counts no scaffolding or foreign source. The 44 table tests passed
 on both builds. Two directly check this group's output. Other tests
 in table.rs require the remaining handlers, so that file is still at
 rung 0. The two model and six macOS replacement tests have replay credit.
+All three hosts.rs tests run against the K parser and table generator.
+The parser replay includes the five synthetic and three real commands.
+Session dispatch remains Rust.
 
 ## Checks
 

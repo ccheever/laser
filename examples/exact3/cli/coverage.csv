@@ -50,7 +50,7 @@ cli/tests/feedback_v2.rs,886,test,untouched,0,,feedback
 cli/tests/fix.rs,362,test,untouched,0,,fix
 cli/tests/fix_scenario.rs,230,test,untouched,0,,fix
 cli/tests/fixtures.rs,238,test,untouched,0,,catalog
-cli/tests/hosts.rs,117,test,untouched,0,,parse. All three cases reach the K parser. Session dispatch and table assertions still exercise Rust.
+cli/tests/hosts.rs,117,test,replayed,2,parse/parse.lsrk catalog/build.lsrk,All eight input lines hit K plus 23 engine rows from the K table builder. The last two session dispatch results still come from Rust.
 cli/tests/module.rs,140,test,untouched,0,,admission
 cli/tests/output.rs,56,test,untouched,0,,process
 cli/tests/panic.rs,48,test,untouched,0,,process
