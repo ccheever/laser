@@ -182,3 +182,36 @@ runs used the same module inputs as the final corpus. The first traits
 run predated the other modules. The frame suite grew from 95 to 205
 vectors. UTF-16 and reconciliation each retained their own expanded
 inputs when the frame vectors changed.
+
+## Final differential and boundaries
+
+The 768-vector corpus passed all nine tests under Native -O3, forced
+checks with ASan/UBSan and Pilot, then passed direct wasm32 execution.
+Both Lean builds approved 172 of 252 sites with 80 residual sites.
+With fresh caches and RUST_TREE pointing at a nonexistent path, both
+builds and three-arm replay passed. The two wasm32 binaries were byte
+identical. The external test host ran all 768 cases on the cold binary.
+
+[The native comparison](oracle/compare.rs) also exercises 257 rows
+with gaps and independently generated trait and colour words. Four
+million native comparisons found no difference. Of the million frames
+432,440 carried a field. Of the million UTF-16 inputs 503,163 were
+malformed. The million edit operations returned true 293,533 times.
+The remaining million comparisons covered both packing and unpacking.
+These inputs are deterministic and the timings measure packing alone.
+
+The scratch adapter kept the original inline test module and the 73
+other Rust files byte for byte. Its 178 tests passed with 12 ignored
+again. Bypassing any of the eight forwarding entries failed exactly
+one selected assertion. The operating system, Kotlin host and real
+device are outside that measurement. No independent review is claimed.
+
+The [final evidence](evidence.json) adds six directed probes for a total
+of 23. Every one caused a named three-arm replay failure. All eight
+missing-call probes again failed their selected Rust test.
+
+[The confirmation run](oracle/bench-confirm.tsv) used the same workload
+with Cargo verbose output. Despite the profile-wide dev summary, both
+the exact_android and compare rustc invocations carried `-C opt-level=3`.
+The nine-pair medians were 1.783 ms for Rust and 8.781 ms for K.
+Every pair again had the same checksum and zero Rust allocator bytes.

@@ -3,6 +3,14 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "assignment": {
+    "groups": 14,
+    "files": 74,
+    "lines": 39733,
+    "lead_files": 2,
+    "lead_lines": 848
+  },
+  "comparison_rustflags": "--cfg exact_native",
   "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs",
   "package_cfg": "exact_native_views exact_local_calls",
   "workspace_dependents": 0,
@@ -22,11 +30,17 @@
     }
   },
   "differential": {
-    "vectors": 658,
+    "vectors": 768,
     "tests": 9,
-    "arms": 3
+    "arms": 3,
+    "cases": {
+      "T": 87,
+      "H": 205,
+      "U": 99,
+      "R": 377
+    }
   },
-  "wasm_vectors": 658,
+  "wasm_vectors": 768,
   "native_comparisons": {
     "utf16": [
       1000000,
@@ -39,6 +53,10 @@
     "traits": [
       1000000,
       0
+    ],
+    "hints": [
+      1000000,
+      432440
     ]
   },
   "adapter": {
@@ -95,6 +113,16 @@
       ],
       [
         "hints",
+        "if rows[at]<node:",
+        "if false:"
+      ],
+      [
+        "hints",
+        "if rows.len%11!=0",
+        "if rows.len%11==0"
+      ],
+      [
+        "hints",
         "if native and not seed_drop",
         "if native"
       ],
@@ -112,6 +140,26 @@
         "hints",
         "if dst.len<9",
         "if dst.len<=9"
+      ],
+      [
+        "reconcile",
+        "if state.len!=8",
+        "if state.len<8"
+      ],
+      [
+        "reconcile",
+        "if not ah_fields_valid(text)",
+        "if false"
+      ],
+      [
+        "reconcile",
+        "==0xffffffffffffffff",
+        "==0xfffffffffffffffe"
+      ],
+      [
+        "reconcile",
+        "value.len>applied.len",
+        "value.len>=applied.len"
       ],
       [
         "reconcile",
@@ -144,6 +192,32 @@
         "if op==4"
       ]
     ]
+  },
+  "mechanical": {
+    "source": "archived kmutate reports in oracle/",
+    "reproduce": "./check.sh audit",
+    "results": {
+      "traits": {
+        "tried": 107,
+        "refused": 107,
+        "equivalent": 0
+      },
+      "utf16": {
+        "tried": 108,
+        "refused": 102,
+        "equivalent": 6
+      },
+      "hints": {
+        "tried": 124,
+        "refused": 122,
+        "equivalent": 2
+      },
+      "reconcile": {
+        "tried": 248,
+        "refused": 248,
+        "equivalent": 0
+      }
+    }
   },
   "rung3": {
     "established": false,
