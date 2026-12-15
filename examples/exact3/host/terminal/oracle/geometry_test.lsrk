@@ -204,6 +204,7 @@ pub fn test_term_grid_store() -> bool:
 
 pub fn test_term_scalars() -> bool:
 	facets fuel
+	if term_raster_scalar(0xe9)!=0x10000e9: return false
 	if term_raster_scalar(0xd800)!=0 or term_raster_scalar(0x110000)!=0: return false
 	if term_raster_scalar(0x9f)!=0x1000020 or term_raster_scalar(0x301)!=0x1000020: return false
 	if term_raster_scalar(0x2500)!=0x1002500 or term_raster_scalar(0x1fb00)!=0x101fb00: return false

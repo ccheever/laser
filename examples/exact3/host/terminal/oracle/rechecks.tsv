@@ -1,0 +1,124 @@
+file	line	column	was	became	result
+color.lsrk	70	12	>=	>	passed
+grid.lsrk	40	5	dst.len<64 or (before>>57)!=0 or (after>>56)!=0	false	refused
+grid.lsrk	95	5	data.read_u64_le(p+16)!=prev.read_u64_le(p+16)	false	refused
+grid.lsrk	98	62	false	true	refused
+grid.lsrk	100	40	false	true	refused
+grid.lsrk	179	8	mode>=3 and j>x and not term_grid_empty(data:,i:) and term_grid_same(data:,prev:,i:)	true	refused
+handlers.lsrk	7	47	or	and	refused
+handlers.lsrk	7	86	or	and	refused
+handlers.lsrk	14	16	or	and	refused
+handlers.lsrk	14	27	or	and	refused
+handlers.lsrk	14	9	<	<=	refused
+handlers.lsrk	14	22	<	<=	refused
+handlers.lsrk	14	6	mid<start or end<mid or end>data.len	false	refused
+handlers.lsrk	19	19	<=	<	refused
+handlers.lsrk	19	9	>=	>	refused
+handlers.lsrk	39	7	>	>=	refused
+handlers.lsrk	39	29	>	>=	refused
+host.lsrk	7	5	ids.len!=ages.len or slots.len%2!=0 or slots.len/2<ids.len or next.len<shown.len	false	refused
+host.lsrk	7	94	false	true	refused
+host.lsrk	36	11	<	<=	refused
+host.lsrk	39	14	>	>=	refused
+host.lsrk	40	12	>	>=	refused
+host.lsrk	48	14	or	and	refused
+host.lsrk	48	5	st.len<3 or st[0]>6	false	refused
+ibex.lsrk	15	5	faults.len!=1 or done>3	false	refused
+ibex.lsrk	15	19	or	and	refused
+ibex.lsrk	20	5	done==1	true	refused
+ibex.lsrk	23	6	action==2	true	refused
+ibex.lsrk	25	5	ok	false	refused
+ibex.lsrk	26	63	false	true	passed
+ibex.lsrk	32	5	base_validate(error)!=as_u64(error.len)	false	refused
+ibex.lsrk	34	5	init	false	refused
+image.lsrk	47	10	<	<=	refused
+image.lsrk	47	27	<	<=	refused
+image.lsrk	79	10	<=	<	refused
+image.lsrk	79	27	<=	<	refused
+image.lsrk	107	49	>=	>	refused
+image.lsrk	129	20	<	<=	refused
+image.lsrk	179	5	(as_u64(cols)*%as_u64(rows))>as_u64(dst.len/2)	false	refused
+image.lsrk	210	5	end<=start	false	refused
+inline.lsrk	14	25	and	or	refused
+inline.lsrk	19	5	dst.len<4	false	refused
+inline.lsrk	22	7	>=	>	refused
+inline.lsrk	24	12	<	<=	passed
+inline.lsrk	24	5	overlay<extra	true	refused
+inline.lsrk	26	5	room==0	false	passed
+inline.lsrk	29	36	<	<=	passed
+inline.lsrk	48	11	>	>=	refused
+inline.lsrk	48	23	>	>=	refused
+inline.lsrk	48	5	target>row or (row>target and not finish)	true	refused
+inline.lsrk	48	31	and	or	refused
+inline.lsrk	50	12	>	>=	passed
+inline.lsrk	57	5	shown	true	refused
+inline.lsrk	62	6	want	false	refused
+inline.lsrk	62	6	want	true	refused
+input.lsrk	6	13	>	>=	refused
+input.lsrk	33	7	ids[j]==current	true	refused
+input.lsrk	55	10	>	>=	passed
+input.lsrk	58	11	>	>=	refused
+input.lsrk	62	10	<=	<	passed
+input.lsrk	63	5	a==b and replacement.len==0	false	refused
+input.lsrk	65	9	>	>=	refused
+input.lsrk	65	33	>	>=	refused
+input.lsrk	71	6	>	>=	refused
+input.lsrk	73	13	<	<=	passed
+input.lsrk	73	46	<	<=	refused
+input.lsrk	83	12	or	and	refused
+input.lsrk	83	20	or	and	refused
+input.lsrk	83	29	or	and	refused
+input.lsrk	83	38	or	and	refused
+input.lsrk	84	26	and	or	refused
+input.lsrk	84	7	i-start==chord.len and list.eq_at(start,chord)	true	refused
+input.lsrk	86	35	and	or	refused
+measure.lsrk	100	12	>=	>	passed
+measure.lsrk	110	10	>	>=	passed
+measure.lsrk	208	10	>	>=	passed
+paint.lsrk	8	6	<	<=	passed
+paint.lsrk	34	51	false	true	refused
+paint.lsrk	40	9	<=	<	refused
+paint.lsrk	44	6	w>2	false	refused
+paint.lsrk	77	5	start!=text.len	false	refused
+paint.lsrk	90	5	stops.len%2!=0	false	refused
+paint.lsrk	103	5	stops.len%2!=0 or pos>=stops.len/2	false	refused
+paint.lsrk	126	9	>	>=	refused
+paint.lsrk	126	5	left>zero	true	refused
+paint.lsrk	130	8	>	>=	refused
+paint.lsrk	133	5	bottom>zero	false	refused
+paint.lsrk	135	12	<	<=	passed
+paint.lsrk	135	5	rect[3]<0	true	refused
+raster.lsrk	16	6	<	<=	passed
+raster.lsrk	17	6	>	>=	passed
+raster.lsrk	24	37	false	true	refused
+raster.lsrk	24	16	or	and	refused
+raster.lsrk	43	15	<	<=	passed
+raster.lsrk	66	12	or	and	refused
+raster.lsrk	66	43	or	and	refused
+raster.lsrk	66	74	or	and	passed
+raster.lsrk	66	18	>=	>	passed
+raster.lsrk	66	49	>=	>	passed
+raster.lsrk	66	80	>=	>	passed
+raster.lsrk	66	5	cp<127 or (cp>=0x2500 and cp<=0x25ff) or (cp>=0x2800 and cp<=0x28ff) or (cp>=0x1fb00 and cp<=0x1fbff)	false	refused
+reload.lsrk	35	49	false	true	refused
+reload.lsrk	36	6	>	>=	refused
+reload.lsrk	45	7	>	>=	refused
+surface.lsrk	56	7	!=	==	refused
+surface.lsrk	56	17	!=	==	refused
+surface.lsrk	69	5	not term_fits(a: w,b: h)	false	refused
+unix.lsrk	15	11	>	>=	passed
+unix.lsrk	76	6	>	>=	refused
+unix.lsrk	76	14	>	>=	refused
+unix.lsrk	76	25	>	>=	refused
+unix.lsrk	76	36	>	>=	refused
+unix.lsrk	76	9	and	or	refused
+unix.lsrk	76	17	and	or	refused
+unix.lsrk	76	28	and	or	refused
+unix.lsrk	76	5	x>0 and y>0 and cols>0 and rows>0	true	refused
+unix.lsrk	94	5	p>7	false	refused
+unix.lsrk	103	5	p==5	false	refused
+vt.lsrk	3	10	<=	<	passed
+vt.lsrk	5	5	delta<=rows	false	refused
+vt.lsrk	5	10	<=	<	passed
+vt.lsrk	34	23	>>	<<	refused
+vt.lsrk	34	25	32	33	refused

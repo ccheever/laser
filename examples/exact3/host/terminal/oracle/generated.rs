@@ -189,7 +189,7 @@ fn rows(i: usize, name: &str) {
                 "glyph {i} {g:?}"
             );
         }
-        widths.push(u8::try_from(v).unwrap());
+        widths.push(u8::try_from(v & !256).unwrap());
         at = end as usize;
     }
     let wrap = i % 7 != 0;
