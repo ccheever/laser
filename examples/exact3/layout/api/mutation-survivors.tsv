@@ -11,3 +11,6 @@ core/ratio.lsrk	60	<	<=	The zero input returned at line 38 before reaching the s
 core/types.lsrk	113	<	<=	At reach zero the added assignment sets zero to zero.
 core/types.lsrk	166	>=	>	At free zero the initialized shift, the full free amount and the half amount are all zero.
 core/types.lsrk	190	<=	<	At gutter zero adding zero with lu_add leaves every i32 border unchanged.
+core/retire.lsrk	5	<	<=	A valid 81-word header alone cannot hold a sparse page. LA_PG_SPARSE is zero and either condition yields zero.
+core/retire.lsrk	40	<	<=	A header-only loan cannot hold any page. LA_PG_PAGES is zero and release returns zero in either case.
+core/retire.lsrk	75	capacity!=0	true	At zero capacity the formula gives 254 >> 8, the same zero placed in reply[6] before the guard.

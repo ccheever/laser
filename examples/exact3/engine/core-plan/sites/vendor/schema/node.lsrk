@@ -1,0 +1,60 @@
+// Bits follow the predicates in src/node.rs, skipping the size result.
+@export_abi
+fn sc_node(id: u32) -> u32:
+	if id>=38: return SC_NONE
+	let svg=id>=14
+	let shape=id>=15 and id<=21
+	let container=id==7 or id==14 or (id>=22 and id!=26 and id!=27 and id!=35)
+	let holds=container or id==35 or id<=1 or id==3 or id==4 or id==6 or id==8 or id==10
+	let text=id==1 or id==5
+	let replaced=id==2 or id==7 or (id>=10 and id<=12)
+	let measured=text or replaced or id==8 or id==9
+	let lays=not svg and id!=1 and id!=7 and id!=8
+	var bits=sc_flag(on:holds,mask:1)|sc_flag(on:id==1 or id==2,mask:2)
+	bits=bits|sc_flag(on:text,mask:4)|sc_flag(on:measured,mask:8)|sc_flag(on:replaced,mask:16)
+	bits=bits|sc_flag(on:lays,mask:32)|sc_flag(on:id==3 or id==4,mask:64)|sc_flag(on:id==13,mask:128)
+	bits=bits|sc_flag(on:svg,mask:256)|sc_flag(on:shape,mask:512)
+	return bits|sc_flag(on:id<23 or id==27 or id==30,mask:1024)|sc_flag(on:container,mask:2048)
+
+@export_abi
+fn sc_object_size(id: u32, edit dst: Slice[f32]) -> u32:
+	if dst.len<2 or (id!=7 and id!=10 and id!=11 and id!=12): return SC_NONE
+	dst[0]=300.0
+	dst[1]=150.0
+	return sc_flag(on:id==10,mask:1)
+
+fn sc_nth(list: Slice[u8], index: u32, edit dst: Slice[u8]) -> u32:
+	var a: u32=0
+	var n: u32=0
+	for i in 0..<list.len:
+		if list[i]!=32: continue
+		if n==index: return sc_copy(edit dst:,pos:0,s:list.tail(a).take(i-a))
+		a=i+1
+		n+=1
+	if n==index: return sc_copy(edit dst:,pos:0,s:list.tail(a))
+	return SC_NONE
+
+@export_abi
+fn sc_svg_tag(id: u32, edit dst: Slice[u8]) -> u32:
+	if id==7: return sc_copy(edit dst:,pos:0,s:b"svg")
+	if id<14: return SC_NONE
+	return sc_nth(list:b"g path polyline polygon circle line rect ellipse svg defs linearGradient radialGradient stop use symbol clipPath text tspan marker mask pattern foreignObject filter fe",index:id-14,edit dst:)
+
+// Low bit denotes lists. 2 and 4 select the respective keyword triples.
+@export_abi
+fn sc_length_spec(id: u32) -> u32:
+	if id>=143 and id<=146: return 1
+	if (id>=129 and id<=132) or (id>=135 and id<=137) or id==147 or id==148: return 0
+	if id==149: return 2
+	if id==150: return 4
+	return SC_NONE
+
+@export_abi
+fn sc_length_keyword(id,i: u32, edit dst: Slice[u8]) -> u32:
+	if id==149: return sc_nth(list:b"left center right",index:i,edit dst:)
+	if id==150: return sc_nth(list:b"top center bottom",index:i,edit dst:)
+	return SC_NONE
+
+@export_abi
+fn test_sc_nodes() -> bool:
+	return (sc_node(4)&64)!=0 and (sc_node(0)&64)==0 and sc_length_spec(149)==2

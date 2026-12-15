@@ -98,7 +98,7 @@ def join(*parts):
     return '\n'.join((src/(p+'.lsrk')).read_text() for p in parts)+'\n'
 
 def joined():
-    code=join('vendor/gpu/painter/types','vendor/gpu/painter/path',
+    code=join('vendor/base/libm/remainder','vendor/base/libm/roots','vendor/gpu/painter/types','vendor/gpu/painter/path',
         'vendor/canvas/types','vendor/canvas/codes','vendor/canvas/list','vendor/canvas/geom',
         'vendor/canvas-painter/types','types','cursor','accept','pattern','measure','walk','dash')
     names=re.findall(r'^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',code,re.M)
@@ -168,7 +168,7 @@ def differential(code):
     (work/'replay.lsrk').write_text(full)
     (work/'subset.lsrk').write_text(full+join('oracle/private')+vectors.tests(chosen,literal))
     run(2,laser,'test','subset.lsrk','--json')
-    assert evidence['rungs']['2'][-1]['passed']==len(chosen)+3
+    assert evidence['rungs']['2'][-1]['passed']==len(chosen)+join('oracle/private').count('pub fn test_')
     run(2,laser,'build','replay.lsrk','--lean','--release','--emit-abi','replayabi','--static-lib','libreplay.a')
     run(2,'clang','-O3','-ffp-contract=off','-Ireplayabi','-c',src/'oracle/replay.c','-o','main.o')
     run(2,'clang','main.o','libreplay.a','-lm','-o','native')
@@ -186,8 +186,13 @@ def integrated(code):
     (work/'unit.lsrk').write_text(code+join('oracle/adapter/inspect','unit','oracle/adapter/fixture'))
     run(3,laser,'build','unit.lsrk','--lean','--release','--owner','DashUnit','--emit-abi','testabi','--static-lib','libunit.a')
     integrate.integrated(run,rust,work,src,evidence)
+    integrate.limits(run,rust,work,src,target,evidence)
 
 if __name__=='__main__':
+    if sys.argv[1:]==['probe']:
+        import probe
+        probe.probe(run,src,work,laser,join,joined())
+        sys.exit(0)
     if sys.argv[1:]==['k-only']:
         core(k_only=True)
         print('Built the native DashUnit library in',work)
@@ -199,7 +204,7 @@ if __name__=='__main__':
         core()
         bench.bench(run,src,work,target,rust)
         sys.exit(0)
-    if sys.argv[1:]: sys.exit('usage: check.sh [k-only|bench]')
+    if sys.argv[1:]: sys.exit('usage: check.sh [k-only|bench|probe]')
     try:
         accept()
         code=core()

@@ -3,6 +3,7 @@ from adapter.rows import variant
 from schema import definitions
 
 samples = {
+    "ParamValue": "ParamValue::Number(1.25)",
     "Expr": "Expr::None(Span::default())",
     "SyntaxError": 'SyntaxError {id:"test", message:"error".into(), span:Span::default()}',
     "usize": "usize::try_from(u32::MAX).unwrap()",

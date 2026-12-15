@@ -1,0 +1,70 @@
+const CL_INTERSECT_ID: Slice[u8]=b"lower-intersect-margin"
+const CL_INTERSECT_MSG: Slice[u8]=b"`intersect-margin` takes a literal rootMargin: one to four px or % lengths (for example \x22200px 0px\x22)"
+
+fn cl_locales_digits(s: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  for i in start..<s.len:
+    if s[i]<48 or s[i]>57: return i
+  return s.len
+
+fn cl_locales_sign(s: Slice[u8], i: u32) -> u32:
+  if i<s.len and (s[i]==43 or s[i]==45): return i+1
+  return i
+
+@export_abi
+pub fn cl_intersect_css_number(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let start=cl_locales_sign(s:, i: 0)
+  var i=cl_locales_digits(s:, start:)
+  if i<s.len and s[i]==46:
+    let first=i+1
+    i=cl_locales_digits(s:, start: first)
+    if i==first: return false
+  else:
+    if i==start: return false
+  if i==s.len: return true
+  if s[i]!=101: return false
+  let e=cl_locales_sign(s:, i: i+1)
+  return e<s.len and cl_locales_digits(s:, start: e)==s.len
+
+fn cl_locales_space(c: u8) -> bool:
+  return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn cl_locales_length(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var n=s.len
+  if n>=2 and s.eq_at(n-2, b"px"):
+    n-=2
+  else:
+    if n==0 or s[n-1]!=37: return false
+    n-=1
+  let digits=s.take(n)
+  if not cl_intersect_css_number(digits): return false
+  var bits: FixedArray[u64,1]=fixed_new()
+  if base_float(s: digits, single: false, edit dst: bits.as_mut_slice())!=0: return false
+  return (bits[0]&0x7ff0000000000000)!=0x7ff0000000000000
+
+// Output is scratch until success. Keep the original internal whitespace.
+@export_abi
+pub fn cl_intersect_margin(literal: bool, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not literal: return 1
+  if not cl_text(s): return 5
+  if dst.len<s.len: return 2
+  for j in 0..<s.len:
+    dst[j]=s[j]
+  let size=base_ascii(edit s: dst.take_mut(s.len), upper: false)
+  var count: u32=0
+  var i: u32=0
+  while i<size:
+    if cl_locales_space(dst[i]):
+      i+=1
+      continue
+    let start=i
+    while i<size and not cl_locales_space(dst[i]):
+      i+=1
+    if count==4: return 1
+    if not cl_locales_length(dst.tail(start).take(i-start)): return 1
+    count+=1
+  if count==0: return 1
+  return 0

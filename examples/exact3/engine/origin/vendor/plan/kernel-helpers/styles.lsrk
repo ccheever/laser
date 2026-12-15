@@ -1,0 +1,115 @@
+// The host lends the process column. K resolves named schema values.
+@export_abi
+pub fn kh_unsets(id: u32, text: Slice[u8], column: u32) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(text) or column>=6: return false
+	let index=sc_named(text)
+	if index!=SC_NONE:
+		let m=sc_value(p:sc_row(key:b"metrics",i:index),column:)
+		if m.tag==1:
+			if m.text==0: return sc_style(id)!=SC_NONE
+			return kh_unset_text(id:,text:,metric:SC_ROM.tail(m.text+5).take(sc_len(m.text)))
+	return kh_unset_text(id:,text:,metric:text)
+
+fn kh_unset_text(id: u32, text: Slice[u8], metric: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if sc_style(id)==SC_NONE or not gr_utf8(text) or not gr_utf8(metric): return false
+	let flags=sc_style(id)
+	let span=sc_trim(metric)
+	let a=metric.tail(span.a).take(span.b-span.a)
+	if a.len==0 or gr_ci(a:,b:b"unset"): return true
+	if (flags&4096)!=0 and gr_ci(a:,b:b"inherit"): return true
+	if id==KH_StyleId_TextColor and gr_ci(a:,b:b"currentcolor"): return true
+	if (id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis) and gr_ci(a:,b:b"none"): return true
+	if id==192 and gr_ci(a:,b:b"normal"): return true
+	if id!=KH_StyleId_FontFamily: return false
+	let f=sc_trim(text)
+	let b=text.tail(f.a).take(f.b-f.a)
+	return gr_ci(a:b,b:b"revert") or gr_ci(a:b,b:b"revert-layer")
+
+fn kh_auto(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: u32=0
+	var b=s.len
+	while a<b and kh_space(s[a]): a+=1
+	while b>a and kh_space(s[b-1]): b-=1
+	return gr_ci(a:s.tail(a).take(b-a),b:b"auto")
+
+fn kh_style_number(id: u32, bits, stacks: u64, edit payload: Slice[u64]) -> u32:
+	if id==KH_StyleId_FontFamily:
+		let x=f64_from_bits(bits)
+		if kh_bad_float(bits) or x<0.0: return 1
+		if x<4503599627370496.0 and i64_to_f64(f64_to_i64_sat(x))!=x: return 1
+		let index=as_u64(kh_offset(bits))
+		if index>=stacks:
+			payload[0]=index
+			return 2
+	payload[0]=bits
+	return 3
+
+// 0 unknown, 1 kind mismatch, 2 missing stack, 3 number, 4 text,
+// 5 auto, 6 percent, 7 clear, 8 theme name. Writing is a separate
+// commit point after the kernel accepts the prepared value.
+@export_abi
+pub fn kh_set_style(id: u32, p: Slice[u8], column: u32, stacks: u64, initial: u32, named: bool, edit payload: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if sc_style(id)==SC_NONE: return 0
+	let kind=p.read_u32_le(0)
+	if kind==2: return kh_style_number(id:,bits:p.read_u64_le(4),stacks:,edit payload:)
+	if kind!=1: return 1
+	let s=p.tail(8).take(p.read_u32_le(4))
+	if not gr_utf8(s): return 1
+	if (id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis) and kh_unsets(id:,text:s,column:): return 7
+	if id==KH_StyleId_FontFamily:
+		let t=sc_trim(s)
+		if gr_ci(a:s.tail(t.a).take(t.b-t.a),b:b"initial"):
+			return kh_style_number(id:,bits:f64_to_bits(i64_to_f64(as_i64(initial))),stacks:,edit payload:)
+		if not named: return 1
+		payload[0]=(as_u64(t.a)<<32)|as_u64(t.b)
+		return 8
+	if (sc_style(id)&255)==0 and kh_auto(s): return 5
+	if s.len>0 and s[s.len-1]==37:
+		let num=num_parse_f64(s.take(s.len-1))
+		if num.status==0:
+			payload[0]=num.bits
+			return 6
+	payload[0]=as_u64(s.len)
+	return 4
+
+fn kh_allowed_paint(p,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_find(s:,needle:b"-exact-platform-color(",start:0)<0: return true
+	let n=kh_count(p:,t:0)
+	for i in 0..<n:
+		if kh_is(p:,a:kh_str(p:,id:i),text:s): return true
+	return false
+
+// Bits 0 and 1 choose the profile and theme guards. Bit 2 replaces
+// a mode string by the nonzero pin payload. 8 and 9 are refusals.
+@export_abi
+pub fn kh_set_plan_style(p, value: Slice[u8], id, tuple, profiles: u32, written: bool, edit digits: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if sc_style(id)==SC_NONE: return 8
+	var flags: u64=0
+	let theme=kh_count(p:,t:15)!=0
+	if theme and profiles!=0: flags=1
+	if value.read_u32_le(0)!=1:
+		if id==KH_StyleId_Mode: return 9
+		return flags
+	let s=value.tail(8).take(value.read_u32_le(4))
+	if not gr_utf8(s) or not kh_allowed_paint(p:,s:): return 9
+	if written and sc_named(s)!=SC_NONE: return 9
+	for i in 0..<s.len:
+		if s.len-i>=8 and gr_ci(a:s.tail(i).take(8),b:b"color(--"): flags=1
+	if id==KH_StyleId_Mode:
+		let result=kh_window_with(p:,base:tuple,pins:s,pairs:false,edit digits:)
+		if result==0: return 9
+		return ((as_u64(as_u32(result))+1)<<32)|4|flags
+	if theme: flags=flags|2
+	return flags
+
+@export_abi
+pub fn kh_written(bits: u64, id: u32, written: bool) -> u64:
+	let mask=as_u64(1)<<(id%64)
+	if written: return bits|mask
+	return bits&(~mask)

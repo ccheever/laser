@@ -1,5 +1,5 @@
 from source import library
-from mutations import mutants
+from mutations import batches
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -132,18 +132,45 @@ def replay(rows):
 	let n=kh_keyframes(p:,edit dst:rules.as_mut_slice())
 	let bytes=rules.as_slice().take(n)
 	var state: FixedArray[u8,1]=fixed_new()
+	var frames: FixedArray[f64,160]=fixed_new()
+	var values: FixedArray[f64,13056]=fixed_new()
+	var curves: FixedArray[f64,512]=fixed_new()
+	var meta: FixedArray[u32,9]=fixed_new()
 	var j: u32=0
 	for pass in 0..<2:
 		var r=kh_resolve(rules:bytes,name:b"bounce",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
 		if pass==0:
 			if (r>>63)!=1: return false
 			if not kh_is(p:bytes,a:10,text:dst.as_slice().take(as_u32(r>>32)&2147483647)): return false
-			r=kh_resolve(rules:bytes,name:b"bounce",edit state:state.as_mut_slice(),done:as_u32(r),parsed:2-ok,edit dst:dst.as_mut_slice())
+			let code=kh_parse_frames(s:dst.as_slice().take(as_u32(r>>32)&2147483647),links:0,edit frames:frames.as_mut_slice(),edit values:values.as_mut_slice(),edit curves:curves.as_mut_slice(),edit meta:meta.as_mut_slice())
+			var parsed: u32=2
+			if code==0: parsed=1
+			if parsed!=2-ok: return false
+			r=kh_resolve(rules:bytes,name:b"bounce",edit state:state.as_mut_slice(),done:as_u32(r),parsed:,edit dst:dst.as_mut_slice())
 		if as_u32(r>>32)!=exp.read_u32_le(j): return false
 		j+=4
 		if ok==0:
 			if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(r))): return false
 			j+=4+as_u32(r)
+		else:
+			if meta[7]!=exp.read_u32_le(j): return false
+			j+=4
+			let count=meta[7]
+			for i in 0..<count:
+				if f64_to_bits(frames[5*i])!=exp.read_u64_le(j): return false
+				let first=motion_anim_index(frames[5*i+2])
+				let light=motion_anim_index(frames[5*i+3])
+				let dark=motion_anim_index(frames[5*i+4])
+				if light!=exp.read_u32_le(j+8) or dark!=exp.read_u32_le(j+12): return false
+				j+=16
+				let entries=light+dark
+				for e in 0..<entries:
+					let v=first+6*e
+					if motion_anim_index(values[v])!=exp.read_u32_le(j): return false
+					if motion_anim_index(values[v+5])!=exp.read_u32_le(j+36): return false
+					for lane in 0..<4:
+						if f64_to_bits(values[v+lane+1])!=exp.read_u64_le(j+4+8*lane): return false
+					j+=40
 		let missing=kh_resolve(rules:bytes,name:b"absent",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
 		if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(missing))): return false
 		j+=4+as_u32(missing)
@@ -387,19 +414,25 @@ def check():
     print(result,flush=True)
     assert f"{len(names)}/{len(names)} passed" in result
     evidence['three_arm']=len(names)
-    for old,mutant in mutants(src,rows,replay):
-        print('Checking mutation',old,flush=True)
-        (work/"mutant.lsrk").write_text(mutant)
-        run(laser,'test','mutant.lsrk',reject=True)
-        evidence.setdefault("refused",[]).append(old)
+    for labels,mutant in batches(src,rows,replay):
+        first=labels[0][0]
+        print('Checking mutations',first,'to',labels[-1][0],flush=True)
+        filename=f'mutants{first}.lsrk'
+        (work/filename).write_text(mutant)
+        out=run(laser,'test',filename,reject=True)
+        failed={int(n) for n in re.findall(r'FAIL test_kh_fault(\d+)_',out)}
+        missing=[(i,old) for i,old in labels if i not in failed]
+        if missing: raise ValueError(f'Surviving mutations {missing}')
+        evidence.setdefault("refused",[]).extend(old for _,old in labels)
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[x for name in names for x in ('--wasm-export','laser_'+name)])
     evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(names))))
     print(evidence['lean'],evidence['wasm'],flush=True)
     from integrate import integrate
     evidence["integration"]=integrate(rust,work,run)
     print(evidence["integration"],flush=True)
-try:
-    check()
-    evidence['pass']=True
-finally:
-    if len(sys.argv)==1: Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+if __name__=="__main__":
+    try:
+        check()
+        evidence['pass']=True
+    finally:
+        if len(sys.argv)==1: Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

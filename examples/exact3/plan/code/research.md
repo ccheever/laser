@@ -8,8 +8,8 @@
 
 Local contribution to [LLP 0042](../../../../llp/0042-parallel-exact3-port.research.md).
 Scope is the four code-group files. The lane brief excludes other
-agents, reviewers and remote commands. Astra 6.3, Fable and Neon seats
-remain open. All interpretations here are the author's.
+agents, reviewers and remote commands. The coordinator supplied the
+independent Linux audit. See [the response](AUDIT-RESPONSE.md).
 
 ## Assembly and validation
 
@@ -128,7 +128,7 @@ only. It gives no bound on native allocations through C.
   the reader pulls in that dependency even for a byte-only client.
 * Rust ThinLTO needs Cargo's artifact directories. On this host Cargo
   shards rlibs below release/build. Assuming release/deps failed with
-  E0463. The driver discovers the directories from actual artifacts.
+  E0463. The driver now takes the filenames from Cargo artifact messages.
   The ordinary Rust oracle and the overlay share no production changes.
 
 [inferred] Keep the current syntax for this port. A local binding before
@@ -167,11 +167,11 @@ their original test bodies and run separately.
 ## Final checks
 
 [observed] The compiler at 378c10b8 verified the joined owner with
-671 of 1,026 sites approved by Lean and 355 residual runtime checks.
-The ordinary library had 437 of 611 approved and 174 residual sites.
-The three-arm tests cover 61 opcodes, 721 decode steps, 456 validator
+675 of 1,030 sites approved by Lean and 355 residual runtime checks.
+The ordinary library had 441 of 615 approved and 174 residual sites.
+The three-arm tests cover 61 opcodes, 733 decode steps, 460 validator
 cases, 166 query keys, 14 pairs of page projections and 42 number
-inputs, plus the protocol boundaries. Node replays all 721 steps on
+inputs, plus the protocol boundaries. Node replays all 733 steps on
 Wasm. Freestanding Arena consumers still fail to compile. The native
 session uses unbounded arenas and explicitly tests short host output.
 
@@ -187,30 +187,31 @@ The repeated sweep tests unchanged controls in isolated copies.
 
 [observed] The [final sweeps](mutation-results.tsv) used the default
 seed on 11 group files and the unmodified number dependency. The
-declaration and layout have no eligible faults. Of 400 seeds, 366
+declaration and layout have no eligible faults. Of 400 seeds, 367
 were refused and 33 were equivalent for this port. See the
 [per-change reasons](mutation-survivors.tsv). Of these, 29 affect only
 text parsing functions the group never calls. The remaining four are
 two equivalent owner routes, a nonempty formatted length and a leading
 zero limb normalized before use. No credit is claimed for vendor parsing.
 
-[observed] One fault exceeded the 50-second limit in the combined
-decoder sweep. In decode.lsrk line 19, changing the pagination search
-from `lo<hi` to `lo<=hi` can repeat a matching midpoint. I ran the
-committed test_plan_code_checks by itself against the same join.
-The control passed all three arms. The mutant failed all three on the
-empty slice, with Pilot reporting `slice.at(0) out of bounds (len=0)`.
-The timeout remains separate in the totals. The named fault replay in
-check.sh independently rejected all 71 changes at their intended tests.
+[observed] A previous combined sweep timed out on a pagination
+search that could repeat a matching midpoint. The decoder now runs
+the empty-list test first inside a single sequential test so a trap
+terminates the mutant before it can enter the loop. The named replay
+includes the audit's self-targeting jump. The first jump makes the
+second jump's start a valid boundary, so a strict forward test is
+the only remaining reason to reject that target.
 
-[observed] The archive run used macOS arm64. The driver takes its
+[observed] The independent audit passed on Linux x86-64 before these
+changes. This archive run used macOS arm64. The driver takes its
 paths from the environment, uses system ar and writes scratch receipts.
-Linux x86-64 remains to be run on a Linux host. Keep the port experimental.
+The adapter retains fixed schema mappings and has different assembler
+diagnostics. Keep the port experimental.
 
 [observed] The final [receipt](evidence.json) records 23 passing K
 tests on all three arms. Stock and overlay each passed 164 exact-plan
 tests and 28 exact-plan-analysis tests. The same three upstream ignores
 remained. Both extra integration targets passed the two audit tests
-with identical results on all 15 runtime streams. Hashes of all 61
+with identical results on all 15 runtime streams. Hashes of all 63
 files in the archive's code directory matched before and after both
 the K-only and full runs.

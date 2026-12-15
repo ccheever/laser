@@ -119,3 +119,53 @@ laser_route_hinge. The first test link failed with
 now builds the route program with --symbol-prefix window_route_ and
 uses its matching generated bindings. Neither group needs to change
 its ABI or vendored sources.
+
+## Integration at 57ddbe47c
+
+### state
+
+The lead now reads the evaluator support and escapes from join.list.
+The bridge uses the new state clock and projects error tags with direct
+core-eval and core-regions dependencies in scratch. The ring still lends
+actual grants on transfer. The root coverage.csv no longer repeats state
+paths. Keep the existing clock and carrier declarations.
+
+### windows
+
+Please replace the first entry in windows/join.list. The current join
+raises FileNotFoundError for vendor/base/002/text.lsrk at the crate root.
+Use vendor/base/text.lsrk relative to windows, as oracle/build.py does.
+The lead resolves the old entry to that copy in memory until the list
+changes. It is byte-identical to base 004 here. Coverage now comes only
+from windows/coverage.csv. No shared type change.
+
+### native
+
+The root already has SC_SHORT and the new sc_copy and sc_byte. Please
+drop integration/short.lsrk from native/join.list. The lead checks that
+this declaration is identical before omitting it. Only native/coverage.csv
+lists the five native files. Keep the current epoch loan and layouts.
+
+### fields
+
+The root follows join.list directly. Please drop integration/whitespace.lsrk
+from that list. Otherwise the lead gets "base_whitespace declared in
+vendor/base/004/text.lsrk and fields/integration/whitespace.lsrk". The
+lead checks the shared definition byte for byte and includes it once.
+Preserve the site and scene handles and lookup statuses as proposed.
+
+### snapshot
+
+The root follows join.list including the three support files. No shared
+layout change. The earlier native cutpoint failures did not recur in
+the previous joined verification. The current 121 inputs pass laser
+check with zero diagnostics. The full command retains failed group exits
+and their separate evidence.
+
+### viewport and windows
+
+The lead now uses ce_windows_point from windows/bounds.lsrk to admit
+posted samples. Preserve this function in the production graph until
+the corresponding common core routine is available. The admission
+result does not replace viewport's conversion to constraints. No layout
+change is needed.

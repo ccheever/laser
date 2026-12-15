@@ -5,17 +5,45 @@
 | 3 | 3 | 1,291 | strings.rs, i18n.rs and surface_arguments.rs complete in K |
 | 0, 1, 2, 4 | 0 | 0 | No other rows claimed |
 
-## Seven checks
+## Independent audit
 
-1. **Compiler** — The old gate passed on 378c10b8 with Rust 1.100.1. No plan/texts entry appeared in SILENT-FINDINGS.md and the implementation uses no f32 literals.
-2. **Portability** — Ran the full gate, K-only replay and benchmarks on macOS Arm64 from a Git archive of f7c218a71, with lane variables unset. All 726 plan file hashes stayed unchanged. No Linux machine was available.
-3. **Independent K build** — With RUST_TREE unset, the standalone and imported native builds passed. The latter imports 24 shared declarations. The three K builds replayed 1,487 vectors in 85 tests. Wasm matched 20 hour-cycle inputs.
-4. **Runtime integration** — Both native libraries matched all 1,487 cases. Compiled K Wasm runs the scalar decisions for const and dynamic callers. The interpreter, Node and native libraries agreed on 14,926 inputs. The unmodified suites passed 164 exact-plan tests with three ignored and all 25 exact-core-eval tests. All seven additional client tests passed.
-5. **Coverage** — wc -l gives 324, 673 and 294 lines respectively. All 93 K implementation functions were exercised. There are no separate test files assigned. The evidence records rustc --version, the compiler release pin and executable digest.
-6. **Refusals** — All 23,903 injected append failures left the destination unchanged. Cases include oversized counts, malformed UTF-8, simultaneous errors, exact fits, retries and both array-size panics.
-7. **Mutations** — All 45 hand-seeded faults failed tests. The second kmutate pass rejected 396 of 400 sampled faults across all ten implementation files. The four survivors are equivalent changes. See mutation-results.tsv and mutation-survivors.tsv.
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for F-T1, F-T2 and F-E1.
+The pinned binary search now agrees on the unfinished locale table.
+A K cursor advances across callbacks. The integration client performed
+44 fills of 20,000 names in 0.209 seconds wall time and verified all
+880,000 callbacks. This checks the regression on this host only.
 
-The repository check passed all 22 cap regressions. The native Lean build approved 758 of 1,165 sites, leaving 407 residual checks. Wasm approved 11/25 scanner sites and 5/15 request sites. The lead should join base 002 text before reader and requests before plural and surface. See research.md for timing, memory and archive details.
+## Checks
+
+1. **Inputs** — The clean Git archive at e31c23c2c used the current
+   shared sources, compiler 378c10b8 and Rust 1.100.1 on macOS Arm64.
+   [Evidence](evidence.json) includes the source and compiler digests.
+   The six shared files and ten implementation files retained their
+   hashes through the run. No Linux run was available here.
+2. **K only** — With the Rust tree and lane variables unset, standalone
+   and imported native builds passed. The latter uses 24 shared
+   declarations. All 94 tests passed on optimized native, ASan/UBSan
+   and Pilot. Wasm matched 20 hour-cycle inputs.
+3. **Differential** — Each native library matched 1,643 Rust vectors
+   and all 1,112,064 scalar whitespace decisions. Node, the const
+   interpreter and native K agreed on 14,926 scalar cases.
+4. **Integration** — 164 exact-plan tests passed with three ignored,
+   all 25 exact-core-eval tests passed and all nine client tests passed.
+5. **Coverage** — wc -l gives 324, 673 and 294 lines respectively.
+   All 94 K implementation functions ran. The lead owns removal of
+   three duplicate aggregate rows. See [BLOCKERS.md](BLOCKERS.md).
+6. **Refusals** — All 25,274 single append refusals preserved the
+   destination. Callback discovery visited exactly 20,000 pieces for
+   20,000 adjacent names with no arena appends.
+7. **Mutations** — All 52 hand-seeded faults failed tests. The refreshed
+   kmutate pass rejected 396 of 400 changes across the ten files.
+   [Four equivalent changes](mutation-survivors.tsv) remained.
+
+The [archive rerun](mutation-evidence.json) matched all 400 mutation
+rows with no timeouts. The repository check passed all 22 cap tests.
+Native Lean approved 778 of 1,186 sites, leaving 408 residual checks.
+Wasm approved 11/25 scanner sites and 5/15 request sites. See
+[research.md](research.md) for the costs and remaining limitations.
 
 ## Limits and adoption
 

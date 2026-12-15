@@ -2,7 +2,7 @@ file	seeded	refused	timeout	survived
 asm.lsrk	40	40	0	0
 bytecode.lsrk	40	40	0	0
 check_code.lsrk	40	40	0	0
-decode.lsrk	40	39	1	0
+decode.lsrk	40	40	0	0
 generate.lsrk	40	40	0	0
 layout.lsrk	0	0	0	0
 number.lsrk	40	39	0	1

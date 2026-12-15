@@ -152,7 +152,7 @@ fn fx_sizing_guards() -> bool:
 	if fx_set_intrinsic_inline(d: d.as_slice(), calc: d.as_slice(), border: 0, transfer: true, edit dst: dst.as_mut_slice().tail_mut(1))!=LU_INVALID_BUFFER: return false
 	if fx_used_inner(axis: 0, content: 39, m: dst.as_slice())!=39: return false
 	d[24]=4
-	if fx_box_new(d: d.as_slice(), calc: d.as_slice().take(0), edit dst: dst.as_mut_slice())!=LU_NAN_INPUT: return false
+	if fx_box_new(d: d.as_slice(), calc: d.as_slice().take(0), edit dst: dst.as_mut_slice())!=LA_LENGTHS_BAD_ID: return false
 	return true
 
 // The outer reader's precondition must reject a three-word view before

@@ -5,7 +5,7 @@ root = Path.cwd()
 env = os.environ
 rust = Path(env['RUST_TREE']).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-work = target / ('ee_bench' if 'bench' in sys.argv else 'ee_verified')
+work = target / ('ee_bench' if 'bench' in sys.argv else 'ee_sessions')
 work.mkdir(exist_ok=True, parents=True)
 laser = env['LASER']
 profile = 'host-dev' if 'bench' in sys.argv else 'dev'
