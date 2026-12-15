@@ -749,3 +749,158 @@ original tests and one contract passed with 36 contract bypasses
 refused. The separate registry integration case passed. Disabling
 price application, range construction or event generation individually
 failed its original assertion for the registry declaration.
+
+## Naming the timing inputs
+
+The scanner checks the raw command for either basename before splitting
+shell words. It retains complete words before an unclosed quote, ignores
+comments only at a word boundary and applies double-quote escape rules.
+The K comparison treats paths as Unix components. This replaces
+check_timing_inputs. The four names stand in for the replay and pieces
+constants. Byte equality for declarations stands in for the receipt
+helper. Replace those local definitions when their groups land.
+
+The first native run stopped at native.rs line 156 with
+`called Result::unwrap() on an Err value: BoundsTrap`. The Wasm status
+assertion printed `1 !== 0`. Slice.eq_at traps on a short suffix. Checking
+the remaining length before testing each candidate fixed both runs.
+The standalone run matched one million native comparisons against the
+Rust implementation using shlex, 513 Wasm observations and 499 distinct
+inputs in 32 batches per mode. It refused all ten targeted changes.
+
+The first reader control left the pooled-input audit green. The runner
+reported `unexpected status 0` for the unmodified
+blocking_rows_retain_their_inputs_from_the_pooled_selection test when
+closure returned an empty set. This audit can still find unrelated
+retirements. The separate closure contract remains in place. The new
+control disables the gate that selects rows for the pool audit.
+
+The first two sweeps returned the following results.
+
+```
+timing_paths.lsrk 198 seeded, 164 refused, 0 timed out, 34 SURVIVED
+timing_words.lsrk 210 seeded, 185 refused, 0 timed out, 25 SURVIVED
+```
+
+Adding 58 paths and commands exercised ASCII class boundaries, long
+runs of leading ./, quoted separators and partial component matches.
+The expanded standalone replay passed 571 Wasm observations with 557
+distinct inputs in 35 batches per mode. The same ten changes failed.
+
+The second sweeps reported the following outcomes.
+
+```
+timing_paths.lsrk 198 seeded, 185 refused, 0 timed out, 13 SURVIVED
+timing_words.lsrk 210 seeded, 196 refused, 0 timed out, 14 SURVIVED
+```
+
+Two survivors needed more evidence. A same-width misspelling in
+an intermediate path component and an escaped trailing underscore
+in double quotes exercise them directly. The updated Rust harvest
+includes both misspellings and that command. Keep the sweeps above
+as historical counts and record the targeted refusals separately.
+
+All 574 observations passed the Wasm comparison. The 560 distinct
+inputs passed 35 batches per mode. All 12 targeted mutations failed,
+including component and underscore.
+
+## Workspace acquisition
+
+The reference retains the manifest loop in Scope::new, substituting
+recording callbacks for canonicalization and metadata acquisition.
+The driver keeps the existing root canonicalization and metadata
+decoder, including package and target validation. K chooses the next
+manifest, issues the command, checks the canonical answer and decides
+whether to wrap a refusal. The actual dependency on the process module
+tests the same stop prefixes in the standalone and combined graphs.
+
+The first standalone build reported LSR0202 for base_find and
+base_whitespace. Both functions are used in later process fragments.
+Omitting only that unused import while staging the single policy file
+fixed the build. The generated replay initially passed the mask and
+error arguments in reverse order and reported LSR0109. The corrected
+runner passed 13 batches per mode with 100 distinct transcripts,
+324 Wasm observations and ten targeted mutations. The native run
+agreed on a million pairs of resolution and metadata outcomes.
+
+The first sweep returned `401 seeded, 366 refused, 0 timed out,
+35 SURVIVED`. Added initial and terminal envelope assertions, checked
+invalid roots and cancellations, and supplied synthetic lengths at
+and beyond the 32-bit limit. The final sweep returned `401 seeded,
+394 refused, 0 timed out, 7 SURVIVED`. The two length substitutions
+affect the byte comparison only after the lengths agree. Other
+survivors write already-zero offsets or change a word outside the
+published span after completion. See mutation-survivors.tsv.
+
+## Ordering the budget diagnostics
+
+The original path_errors sort uses byte order and preserves ties.
+K uses a stable merge of source indices. The reference keeps the
+original sort and error extension statements, with source ordinals
+as diagnostic strings so equal keys remain distinguishable. Paths
+with an embedded zero, multibyte names and punctuation demonstrate
+the difference from component order. The standalone run matched
+132 Wasm inputs, 131 distinct and 17 batches per mode. A million
+native comparisons agreed on the complete ordered output.
+
+The ordering sweep returned `58 seeded, 47 refused, 2 timed out,
+9 SURVIVED`. Both timed-out variants compiled on a separate run and
+failed the Wasm assertion. Run `python3 -B oracle/retry.py warning_order`
+to reproduce those failures. The original TSV retains the timeouts.
+The separate warning_order-retries.json has the changed source digests
+and output. The extra pass and empty range cases, the end clamps and
+the final copy have explanations in mutation-survivors.tsv.
+
+## Copied declaration pricing
+
+The two K indexes store reader signatures and declaration locations.
+Each hash hit checks the original bytes. Reverse insertion and forward
+chain traversal preserve the Rust order of duplicate matches. A lookup
+visits the full dotted suffix first, then its prefixes in order, then
+the empty suffix for nonempty input. A leading dot can therefore visit
+the root twice. K uses the existing active interval tree to charge a
+command only once even when several rows read it. Both work counts
+and visit order are observable.
+
+Rust still reads the parsed TOML string fields into the input table.
+The extraction keeps the pinned copy_costs and Active implementation.
+The first standalone build reported LSR0105 and LSR0107 because I
+marked only the first of two mutable parameters edit. Giving each
+one its own edit annotation fixed the build. The native comparison
+passed one million cases and Wasm replay matched 216 observations.
+Additional Wasm guards check a short state, a short output, a missing
+unit, a bad source and an overflowing whole-table sum in checked and
+wrapping modes.
+
+The new dotted overflow guard initially asserted `14n !== 12n`.
+The original Rust loop increments work for each ancestor on both
+passes, including an ancestor without a matching reader. The added
+prefix contributes two visits to the lookup counter. Counting those
+two steps corrected the synthetic expectation. The unmodified Rust
+observations are unchanged.
+
+The original full sweeps retained these outcomes.
+
+```
+copy_keys.lsrk 164 seeded, 142 refused, 0 timed out, 22 SURVIVED
+copies.lsrk 207 seeded, 198 refused, 2 timed out, 7 SURVIVED
+```
+
+The two timed-out builds retained the changed source. It matched
+the file comparison on line 13 and the work counter on line 49
+byte for byte. `python3 -B oracle/retry.py copies` compiled both
+and recorded both Wasm assertion failures in copies-retries.json.
+The initial sweep lacked a nested checked overflow and a source
+exactly as long as its id. The updated guard includes both, and
+also exercises overflow at the prefix of a dotted suffix. Keep
+the initial failure counts separate from the targeted results.
+
+## Adapter probe before the complete replay
+
+Eleven original cases and the contract passed through the unit
+adapter. It refused 40 contract bypasses. The separate registry
+case passed. Gate, timing and host overrides failed the intended
+pooled-input, timing declaration and census tests. The original
+workspace failure test also failed with the manifest loop disabled.
+This probe preceded the last extra timing inputs and copy overflow
+guards. The previous evidence file describes the earlier group.

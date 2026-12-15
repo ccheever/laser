@@ -80,7 +80,9 @@ and requests file validation. The budget warnings use shared decimal
 and Unicode data. K decides game step checks, blocking row selection
 and ordered refusals. The chain walker orders the covered path
 checks. Product checks use an artifacts check-key presence flag.
-Discovery, selection and the rest of the report remain in progress.
+The workspace loop imports lo_process_reason from process. K also
+checks timing inputs, prices copied declarations and orders path
+errors. Table decoding, selection and publication remain in progress.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.
 

@@ -31,8 +31,8 @@ is 1 and absence is 0xffffffff. Price queries assume at least one price
 in a validated row. The option flag selects measured price first. A file
 result is the UTF-8 length after `loop/tables/units/` before `.toml`,
 or 0xffffffff for no match. The adapter borrows that range. The host
-still owns discovery, TOML and JSON, command construction, dependency
-selection, budget reports and failure text.
+still owns table discovery, TOML and JSON decoding, dependency
+selection and report publication.
 
 The two timing data paths reachable under loop/tables/ are local string
 constants until replay publishes the common predicate. No timing data
@@ -46,8 +46,8 @@ offline Cargo. Builds and temporary indexed copies stay in scratch.
 Only stable Rust observations are frozen. Live replay includes the two
 test-generated temporary paths whose names change each run. Each
 fixture has a separate Cargo target. Read [evidence.json](evidence.json)
-for the commands. The adapter covers four original table tests, four original
-schedule resource tests and the contract. See [the study](research.md) for two failures of
+for the commands. The adapter covers seven original table tests, four original
+schedule resource tests, the contract and the registry integration test. See [the study](research.md) for two failures of
 the wider unmodified suite. Reproduce that diagnostic separately with
 `bash check.sh stock`. It returns nonzero on any failed suite.
 
@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 3,276 Rust lines of capture and
-measurement, 1,097 lines of adapters and their local contracts, 35 lines
-of query contract, 3,115 Python lines, 1,468 JavaScript lines and 174 Bash
+Scaffolding outside the K port totals 3,853 Rust lines of capture and
+measurement, 1,300 lines of adapters and their local contracts, 39 lines
+of query contract, 3,773 Python lines, 1,817 JavaScript lines and 208 Bash
 lines. The capacity test adds five K lines. Shared projection code is
 included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
@@ -89,8 +89,8 @@ when active, nesting depth and completed coverage. The remaining words
 and tree are private. The caller must pass the initialized state.
 The Rust overlay projects the active rows into the iterator shape that
 the existing report consumes. K computes the workspace sum, path ranges,
-events and warnings. Rust still constructs copy events, orders the
-path errors and publishes the final distribution.
+path and copy events, warnings and diagnostic order. Rust publishes
+the final distribution.
 
 Use `bash check.sh price-fault` for the sweep-specific mutation oracle.
 The second timed workload runs complete 512-event batches over 128
@@ -308,8 +308,8 @@ no list of commands.
 Both calls return zero for no warning. Otherwise they return the
 required length and write only when the loan is large enough. A
 non-UTF-8 command returns all ones. The path caller probes with an
-empty list before collecting active indices. The host still orders
-path diagnostics, and the original walk supplies path and copy events.
+empty list before collecting active indices. K orders
+path diagnostics and supplies path and copy events.
 
 ```bash
 (cd .. && kmutate units/margin.lsrk --root . --run 'bash units/check.sh margin' --max 500 --jobs 1 --timeout 40)
@@ -483,4 +483,94 @@ entry or zero for an exit. Preserve order within one position.
 
 ```bash
 kmutate endpoints.lsrk --root . --run 'bash check.sh endpoints' --max 500 --jobs 1 --timeout 40
+```
+
+## Timing input declarations
+
+lo_units_timing_inputs borrows a unit id, path and command spans and
+a byte pool. Commands include check, prepare, build_prepare, tool_build
+and requires in that order. Lend writable scratch as long as the longest
+command. All ones reports insufficient scratch. Zero accepts. Otherwise
+the return value is the required length of the UTF-8 diagnostic, written
+only when the destination has room. No scratch data persists across calls.
+
+A literal path declares exactly that input. K also searches the path
+components and command words for references. Repeated slashes, dot
+components and a leading ./ may therefore create a reference without
+making a declaration. K lists missing declarations once in byte order.
+
+Run the mutation sweep once per scanner source.
+
+```bash
+for FILE in timing_paths.lsrk timing_words.lsrk; do
+    kmutate "$FILE" --root . --run 'bash check.sh timing' --max 500 --jobs 1 --timeout 40
+done
+```
+
+## Game and GPU workspace probes
+
+lo_units_workspace_step accepts operation one, a canonical Unix root
+and 21 state words. Keep the same root throughout. Word 16 is the
+accepted workspace bit set, game then GPU. Word 17 selects the current
+workspace. Word 18 retains root length. The other two words retain
+request and response lengths. Use the first 16 words according to PLAN.
+
+Operation 37 requests the canonical spelling of the supplied path.
+Report error two only for NotFound. A success retains the returned
+path bytes. Other errors retain a UTF-8 reason and report error one.
+Operation 20 requests the metadata callback using the supplied list
+of arguments separated by zero bytes. Keep the parsed workspace at
+the handle on success. On failure retain the UTF-8 reason and report
+error one. Report the retained length on either operation. A subsequent
+grant resizes the slab to the requested byte count, keeps its prefix
+and copies exactly the retained response to the output span. Never
+repeat the operation when granting. Commit only handles in the final
+successful mask. A refusal with error two or three supplies a diagnostic
+in the result span. Error three preserves the original process stop.
+
+K supplies both manifest names and all arguments. The process module
+supplies lo_process_reason. The standalone harness stages its policy
+source without the import used only by the rest of that group. The
+joined build consumes the production module itself.
+
+Run this sweep from the parent directory so the copy has the
+process policy module.
+
+```bash
+(cd .. && kmutate units/workspaces.lsrk --root . --run 'bash units/check.sh workspaces' --max 500 --jobs 1 --timeout 40)
+```
+
+## Path diagnostic order
+
+lo_units_warning_order takes packed UTF-8 path spans and a text pool.
+Reserve twice the number of spans. A short loan returns that required
+size without writing. On success it returns the same size and publishes
+the permutation in the first half. Ties preserve input order, including
+duplicate names with distinct diagnostics. The second half is scratch.
+
+```bash
+kmutate warning_order.lsrk --root . --run 'bash check.sh warning_order' --max 500 --jobs 1 --timeout 40
+```
+
+## Copied declarations
+
+lo_units_copies borrows the same n price rows as lo_units_price_start
+and one shared byte pool. Each unit also has four words holding its id,
+optional source, optional package and gate. The gate uses the catalog's
+low two bits with bit two set for a whole-table reader. Each of the m
+declarations has file, suffix, check, package and preparation spans.
+Use all ones for an absent string. An empty string has a real offset.
+Lend 1 + 8n initialized state words and 2 + 4n + 2m result words.
+
+The first two results give the number of steps and the visit count.
+Starting at word 2 + 2n + 2m, each visit has the original copied unit
+ordinal and the total price. Only a zero status publishes the visits.
+One indicates a missing row or storage, two and three are active sweep
+errors, and four means an invalid copied source prefix length. Whole
+table readers stay active across all visits.
+
+Run the automatic sweep on each of copy_keys.lsrk and copies.lsrk.
+
+```bash
+kmutate "$FILE" --root . --run 'bash check.sh copies' --max 500 --jobs 1 --timeout 40
 ```

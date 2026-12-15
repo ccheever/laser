@@ -502,3 +502,20 @@ selection and 45 dependency calls. Both bypasses failed as expected.
 The build totals were unchanged. The five includes and four channel
 probes passed again. The 17:57 UTC merge of 513a16a27 now includes
 the compiler pin and brought no additional Loop or vendor changes.
+
+## Joining catalog workspace discovery to process
+
+The workspace fragment now imports lo_process_reason from the
+production process module. No shared layout changed. With the new
+copy pricing, diagnostic ordering and timing file scanner, the
+combined library built on 91ed8193 for both targets. Each reported
+2,094 approved and 1,998 residual sites. All 89 records and 503
+fields passed. The nested service link passed five include traversals
+and four channel cases. The new Wasm entries agreed on 574 timing
+checks, 324 workspace transcripts, 132 sorts and 216 copy walks.
+
+That probe skipped the separate group checks and the combined Rust
+adapter. The larger unit run is in progress. Both evidence files
+retain the previous run's input digests. Reader and census coverage
+await the live replay. See units/research.md for the standalone
+comparisons, the missed cases and the four separate timeout retries.

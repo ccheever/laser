@@ -25,3 +25,9 @@ membership.lsrk
 index_order.lsrk
 index_ranges.lsrk
 endpoints.lsrk
+copy_keys.lsrk
+copies.lsrk
+warning_order.lsrk
+workspaces.lsrk
+timing_paths.lsrk
+timing_words.lsrk

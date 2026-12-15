@@ -7,6 +7,10 @@ fn lo_contract() {
     budget::lo_wide_contract();
     budget::lo_index_contract();
     budget::lo_events_contract();
+    lo_time_contract();
+    game_scope::lo_workspace_contract();
+    budget::lo_warning_contract();
+    budget::lo_copy_contract();
     budget::lo_margin_contract();
     game_scope::lo_scope_contract();
     game_scope::lo_membership_contract();
