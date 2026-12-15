@@ -36,7 +36,7 @@ function invoke(name,...args){
 const state=slice(4,4096), row=slice(5,2048)
 const line=args=>slice(2,invoke('line',loan(1,pack(args)),slice(2,8192)))
 const grammar={real:read('../../oracle/grammar.bin')}
-for(const name of ['hosts','unit','custom']) grammar[name]=read(name+'.bin')
+for(const name of ['hosts','unit','custom','edge']) grammar[name]=read(name+'.bin')
 for(const item of read('cases.jsonl').toString().trim().split('\n')){
     const [name,args,history,expected]=JSON.parse(item)
     const g=loan(0,grammar[name]), l=line(args)
@@ -48,10 +48,23 @@ for(const item of read('cases.jsonl').toString().trim().split('\n')){
         assert.equal(invoke('unknown_verb',g,l,1,slice(9,0),slice(6,8192)),-1)
         assert.equal(invoke('parse',g,l,slice(3,0),state,slice(9,0),slice(6,8192)),-1)
     }
+    if(name==='custom' && args.join(' ')==='take z --file'){
+        const beforeSlots=11*(1+args.length)+1, required=beforeSlots+9
+        for(const size of [0,beforeSlots-1,beforeSlots,required-1]){
+            assert.equal(invoke('parse',g,l,slice(3,0),slice(9,size),row,slice(6,8192)),-1)
+        }
+        assert.equal(invoke('parse',g,l,slice(3,0),slice(9,required),row,slice(6,8192)),expected.length)
+        const empty=Buffer.alloc(24)
+        empty.writeUInt32LE(20,4)
+        assert.equal(invoke('parse',loan(9,empty),l,slice(3,0),state,row,slice(6,8192)),-2)
+    }
     if(history.length){
         const n=invoke('parse',g,l,slice(3,0),state,row,slice(6,8192))
         assert(n>=8)
         assert.equal(mem.readUInt32LE(start(6)),2)
+        assert.equal(mem.readUInt32LE(start(6)+4),n-8)
+        const expectedPath=args.find(a=>a.endsWith('.txt')).split('=').at(-1)
+        assert.equal(mem.subarray(start(6)+8,start(6)+n).toString(),expectedPath)
     }
     const a=[g,l,loan(3,Buffer.from(history)),state,row]
     for (const size of [0,expected.length-1,expected.length]){
@@ -63,6 +76,7 @@ for(const item of read('cases.jsonl').toString().trim().split('\n')){
 const [lines,near]=JSON.parse(read('line.json'))
 for(const [args,text,spans,end,whole,without,changed] of lines){
     const l=line(args), n=spans.length
+    assert.equal(invoke('start_probe',l,n),mem.readUInt32LE(l+4))
     assert.equal(mem.subarray(start(2)+4+4*n,start(2)+mem.readUInt32LE(l+4)).toString(),text)
     for(const [i,r] of [...spans,end].entries()){
         assert.equal(invoke('span',l,i,i,slice(7,4)),1)
@@ -88,4 +102,26 @@ for(const [a,b,length] of [[3,0,4],[0,3,4],[0,0,3]]) {
 }
 assert.equal(invoke('nearest',loan(1,Buffer.from('abc')),loan(2,pack(['abc'])),slice(5,3)),-2)
 assert.equal(invoke('nearest',loan(1,Buffer.from('abc')),loan(2,pack(['abc'])),slice(5,4)),0)
+const [targets,sessions,fixes,lost]=JSON.parse(read('ops.json'))
+for(const [args,target,want] of targets){
+    assert.equal(invoke('target_at',line(args),loan(8,Buffer.from(target??''))),want)
+}
+function bytes(name, args, want){
+    const b=Buffer.from(want)
+    for(const n of [0,b.length-1,b.length]){
+        assert.equal(invoke(name,...args,slice(6,n)),b.length)
+    }
+    assert.deepEqual(mem.subarray(start(6),start(6)+b.length),b)
+}
+for(const [verb,want] of sessions) bytes('session_unavailable',[loan(8,Buffer.from(verb))],want)
+for(const [verb,want] of fixes){
+    const raw=pack([verb??''])
+    bytes('help_fix',[loan(8,raw),verb===null?0:8],want)
+}
+bytes('refusal',[],lost)
+for(const [word,want] of JSON.parse(read('unknown.json'))){
+    const g=loan(0,grammar.edge), l=line([word])
+    assert.equal(invoke('unknown_verb',g,l,1,slice(5,7),slice(6,8192)),-1)
+    bytes('unknown_verb',[g,l,1,slice(5,8)],want)
+}
 console.log(calls)

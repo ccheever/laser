@@ -115,6 +115,43 @@ fn main() {
         hosts: &[],
         global_flags: &[],
     };
+    let edge = Grammar {
+        ops: Box::leak(Box::new([
+            help(),
+            OpSpec {
+                flags: &[
+                    FlagSpec {
+                        name: "dog",
+                        help: "local",
+                    },
+                    FlagSpec {
+                        name: "dig",
+                        help: "local",
+                    },
+                ],
+                ..op("row", &[], false, None)
+            },
+            op("row add", &[], false, None),
+            op("row add", &[], false, None),
+            op("row sub", &[], false, None),
+            op("rob", &[], false, None),
+            op("λ", &[], false, None),
+        ])),
+        hosts: &[],
+        global_flags: &[FlagSpec {
+            name: "help",
+            help: "h",
+        }],
+    };
+    let mut unknown = vec![];
+    for w in ["--help", "-", "roi", "row", "row add", "λ", ""] {
+        let line = exact_cli::parse::CommandLine::new(&[w.to_owned()]);
+        let d = exact_cli::parse::unknown_verb(&edge, &line, 1);
+        let mut result = encode::Answer(vec![]);
+        result.diag(&d);
+        unknown.push(json!([w, result.0]))
+    }
+    fs::write("unknown.json", serde_json::to_vec(&unknown).unwrap()).unwrap();
     let real = exact_cli::grammar();
     let mut rows = Vec::new();
     for (label, g, lines) in [
@@ -215,6 +252,30 @@ fn main() {
                 "build ios aa --json bb cc",
                 "--strict --help",
                 "type --text= --help",
+            ],
+        ),
+        (
+            "edge",
+            &edge,
+            vec![
+                "row",
+                "row add",
+                "row add extra",
+                "row sub",
+                "row tip",
+                "row add --dog",
+                "roi",
+                "λ",
+                "row --dog",
+                "row --dog --dig",
+                "row --dug",
+                "row --help --do",
+                "--dog row",
+                "--dig row --help",
+                "row --",
+                "row --dog=true",
+                "row ---dig",
+                "row --dog --dog",
             ],
         ),
     ] {

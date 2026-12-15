@@ -55,10 +55,18 @@ pub fn xcli_refusal(edit dst: Slice[u8]) -> u64:
 	return xcli_copy(edit dst:, at: 0, text: b"Nothing ran.")
 
 @export_abi
-pub fn xcli_session_unavailable(verb: Slice[u8], edit dst: Slice[u8]) -> u64:
-	var p=xcli_copy(edit dst:, at: 0, text: b"exact ")
-	p=xcli_copy(edit dst:, at: p, text: verb)
-	return xcli_copy(edit dst:, at: p, text: b" needs a Unix app session. Run it on macOS or Linux.")
+pub fn xcli_session_unavailable(verb: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	xcli_p_u(edit d: dst, edit p:, x: 1)
+	xcli_p_u(edit d: dst, edit p:, x: 1)
+	xcli_p_u(edit d: dst, edit p:, x: 3)
+	let start=p
+	p+=4
+	xcli_p_b(edit d: dst, edit p:, s: b"exact ")
+	xcli_p_b(edit d: dst, edit p:, s: verb)
+	xcli_p_b(edit d: dst, edit p:, s: b" needs a Unix app session. Run it on macOS or Linux.")
+	xcli_p_close(edit d: dst, p:, start:)
+	return p
 
 fn xcli_p_head(edit d: Slice[u8], edit p: u32, line: Slice[u8], code, first, last: u32) -> unit:
 	facets fuel

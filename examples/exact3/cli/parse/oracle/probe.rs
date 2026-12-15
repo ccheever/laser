@@ -9,18 +9,36 @@ mod library {
 #[path = "adapter/parse.rs"]
 mod parser;
 
-fn compare(
-    g: &exact_cli::parse::Grammar,
-    h: &parser::Grammar,
-    raw: &[u8],
-    args: &[String],
-) -> bool {
-    let cwd = Path::new(".");
+mod original {
+    use exact_cli::parse::CommandLine;
+    use exact_op::Request;
+    include!(concat!(env!("XCLI_BUILD"), "/ops_body.rs"));
+}
+mod adapted {
+    use crate::parser::CommandLine;
+    use exact_op::Request;
+    include!(concat!(env!("XCLI_BUILD"), "/ops_adapter.rs"));
+}
+
+fn compare(g: &exact_cli::parse::Grammar, h: &parser::Grammar, args: &[String]) -> bool {
+    let cwd = Path::new("probe-cwd");
     let want = exact_cli::parse::parse(g, args, cwd);
-    let got = parser::prepared(h, raw, args, cwd);
+    let got = parser::parse(h, args, cwd);
     match (want, got) {
         (Ok((a, r)), Ok((b, t))) => {
             assert!(ptr::eq(a, b), "{args:?}");
+            let (al, ai) = original::target_at(&r);
+            let (bl, bi) = adapted::target_at(&t);
+            assert_eq!((al.argv, al.text, ai), (bl.argv, bl.text, bi));
+            let missing = original::session_unavailable(&r);
+            let actual = adapted::session_unavailable(&t);
+            assert_eq!(actual.findings, missing.findings);
+            assert!(
+                actual.result.is_null()
+                    && actual.text.is_empty()
+                    && actual.next.is_empty()
+                    && actual.artifacts.is_empty()
+            );
             assert_eq!(
                 (r.verb, r.host, r.target, r.flags, r.args, r.argv, r.cwd),
                 (t.verb, t.host, t.target, t.flags, t.args, t.argv, t.cwd),
@@ -36,13 +54,14 @@ fn compare(
     }
 }
 fn exercise(n: usize) {
+    // Keep build products such as the ops executable out of file checks.
+    std::fs::create_dir("probe-cwd").unwrap();
     let g = exact_cli::grammar();
     let h = parser::Grammar {
         ops: g.ops,
         hosts: g.hosts,
         global_flags: g.global_flags,
     };
-    let raw = pack::Loan::table(g.ops).0 .0;
     let seed = 0x2310_9e37_14db_8159u64;
     let mut state = seed;
     let mut random = |bound: usize| {
@@ -138,7 +157,7 @@ fn exercise(n: usize) {
         if i % 257 == 0 {
             args.push(char::from((i % 128) as u8).to_string())
         }
-        if compare(&g, &h, &raw, &args) {
+        if compare(&g, &h, &args) {
             passed += 1
         }
         let words = [
@@ -156,6 +175,13 @@ fn exercise(n: usize) {
         let idx = random(line.argv.len());
         assert_eq!(line.token(idx), rust.token(idx), "{args:?} {idx}");
         assert_eq!(line.end(), rust.end(), "{args:?}");
+        let id = exact_diag::ids::CLI_UNKNOWN_VERB;
+        assert_eq!(
+            parser::refusal(id, w.into(), line.token(idx)),
+            exact_cli::parse::refusal(id, w.into(), rust.token(idx))
+        );
+        let help = (i % 2 == 0).then_some(w);
+        assert_eq!(parser::help_fix(help), exact_cli::parse::help_fix(help));
         assert_eq!(line.with(idx, w), rust.with(idx, w), "{args:?}");
         assert_eq!(line.without(&[idx]), rust.without(&[idx]), "{args:?}");
         assert_eq!(
