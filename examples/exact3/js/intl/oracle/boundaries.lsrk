@@ -84,11 +84,14 @@ pub fn test_intl_call_refusals() -> bool:
 	facets no_gc, fuel
 	var ends: FixedArray[u32, 2]=fixed_new()
 	var state: FixedArray[u64, 5128]=fixed_new()
+	var work: FixedArray[u8, 1024]=fixed_new()
+	var aux: FixedArray[u8, 1024]=fixed_new()
+	var extra: FixedArray[u8, 1024]=fixed_new()
 	var dst: FixedArray[u8, 8]=fixed_new()
 	var scratch: FixedArray[u8, 8]=fixed_new()
 	var keys: FixedArray[u8, 8]=fixed_new()
-	if intl_call(src: b"", index: ends.as_slice(), tag: b"", category: 1, options: 0, code: b"", bits: 0, minimum: 256, maximum: 256, text: b"", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!= -4: return false
-	if intl_call(src: b"", index: ends.as_slice(), tag: b"", category: 0, options: 0, code: b"", bits: 0, minimum: 256, maximum: 256, text: b"", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_call(src: b"", index: ends.as_slice(), tag: b"", category: 1, options: 0, code: b"", bits: 0, minimum: 256, maximum: 256, text: b"", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!= -4: return false
+	if intl_call(src: b"", index: ends.as_slice(), tag: b"", category: 0, options: 0, code: b"", bits: 0, minimum: 256, maximum: 256, text: b"", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	return state[0]==0
 
 fn intl_test_tables(likely, parent: Slice[u8]) -> bool:
@@ -116,3 +119,15 @@ pub fn test_intl_table_shapes() -> bool:
 	if intl_test_tables(likely:, parent: b"\x03\x01\x00x\x0cen\x00\x01LatX\x01US\x00"): return false
 	if intl_test_tables(likely:, parent: b"\x04\x02\x00\x01\x00\x18en\x00\x00Latn\x01US\x00en\x00\x00Latn\x01US\x00"): return false
 	return true
+
+@export_abi
+pub fn test_intl_retry() -> bool:
+	facets no_gc, fuel
+	if intl_grow(capacity: 0)!=64 or intl_grow(capacity: 1)!=2: return false
+	if intl_grow(capacity: 2147483647)!=4294967294 or intl_grow(capacity: 2147483648)!=INTL_NONE: return false
+	if intl_grow(capacity: INTL_NONE)!=0: return false
+	var work: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var short: FixedArray[u8, 1]=fixed_new()
+	if intl_number(symbols: b"", digits: b"", percent: b"", bits: 0x7ff0000000000000, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: short.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	return intl_number(symbols: b"", digits: b"", percent: b"", bits: 0x7ff0000000000000, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: work.as_mut_slice(), edit dst: dst.as_mut_slice())== -2

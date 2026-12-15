@@ -12,6 +12,29 @@ impl IntlCatalogue {
     }
 }
 
+fn render(
+    dst: &mut Vec<u8>,
+    mut call: impl FnMut(&mut [u8], &mut [u8], &mut [u8], &mut [u8]) -> i64,
+) -> i64 {
+    loop {
+        let size = dst.len();
+        let n = call(
+            &mut vec![0; size],
+            &mut vec![0; size],
+            &mut vec![0; size],
+            dst,
+        );
+        if n != -1 {
+            return n;
+        }
+        let next = intl_grow(size.try_into().unwrap_or(u32::MAX)).unwrap() as usize;
+        if next == 0 || dst.try_reserve(next - size).is_err() {
+            return -1;
+        }
+        dst.resize(next, 0);
+    }
+}
+
 fn option(value: Option<u8>) -> u32 {
     value.map(u32::from).unwrap_or(256)
 }
@@ -221,28 +244,33 @@ impl IntlCatalogue {
         precision: (u32, u32),
         text: &[u8],
         ends: &[u32],
-        dst: &mut [u8],
+        dst: &mut Vec<u8>,
     ) -> Result<usize, String> {
         self.reserve(tag);
         status(
-            intl_call(
-                &self.provider.bytes,
-                &self.provider.index,
-                tag.as_bytes(),
-                category,
-                opts,
-                code,
-                v.to_bits(),
-                precision.0,
-                precision.1,
-                text,
-                ends,
-                &mut vec![0; tag.len()],
-                &mut self.state,
-                &mut self.keys,
-                dst,
-            )
-            .unwrap(),
+            render(dst, |work, aux, extra, dst| {
+                intl_call(
+                    &self.provider.bytes,
+                    &self.provider.index,
+                    tag.as_bytes(),
+                    category,
+                    opts,
+                    code,
+                    v.to_bits(),
+                    precision.0,
+                    precision.1,
+                    text,
+                    ends,
+                    &mut vec![0; tag.len()],
+                    &mut self.state,
+                    &mut self.keys,
+                    work,
+                    aux,
+                    extra,
+                    dst,
+                )
+                .unwrap()
+            }),
             tag,
             code,
             v,
@@ -255,7 +283,7 @@ impl IntlCatalogue {
         value: f64,
     ) -> Result<String, String> {
         let (o, c) = options.abi();
-        let mut dst = vec![0; 4096];
+        let mut dst = vec![0; 64];
         let n = self.call(
             tag,
             0,
@@ -288,7 +316,7 @@ impl IntlCatalogue {
             (256, 256),
             &[],
             &[],
-            &mut [],
+            &mut Vec::new(),
         )?;
         ["zero", "one", "two", "few", "many", "other"]
             .get(n)
@@ -308,7 +336,7 @@ impl IntlCatalogue {
             text.push_str(item);
             ends.push(text.len().try_into().map_err(|_| "list too long")?);
         }
-        let mut dst = vec![0; text.len() + 64 * (items.len() + 1)];
+        let mut dst = vec![0; text.len()];
         let n = self.call(
             tag,
             3,
@@ -331,7 +359,7 @@ impl IntlCatalogue {
         numeric: RelativeNumeric,
         value: f64,
     ) -> Result<String, String> {
-        let mut dst = vec![0; 4096];
+        let mut dst = vec![0; 64];
         let n = self.call(
             tag,
             4,
@@ -383,26 +411,31 @@ impl IntlCatalogue {
         opts: &DateTimeOptions,
         epoch: i64,
         validate: bool,
-        dst: &mut [u8],
+        dst: &mut Vec<u8>,
     ) -> Result<usize, String> {
         let zone = opts.time_zone.as_deref().unwrap_or_default();
         self.reserve(tag);
-        let value = intl_local(
-            &self.provider.bytes,
-            &self.provider.index,
-            tag.as_bytes(),
-            opts.date_style.map_or(0, |v| v as u32 + 1),
-            opts.time_style.map_or(0, |v| v as u32 + 1),
-            opts.time_zone.is_some(),
-            zone.as_bytes(),
-            epoch,
-            validate,
-            &mut vec![0; tag.len()],
-            &mut self.state,
-            &mut self.keys,
-            dst,
-        )
-        .unwrap();
+        let value = render(dst, |work, aux, extra, dst| {
+            intl_local(
+                &self.provider.bytes,
+                &self.provider.index,
+                tag.as_bytes(),
+                opts.date_style.map_or(0, |v| v as u32 + 1),
+                opts.time_style.map_or(0, |v| v as u32 + 1),
+                opts.time_zone.is_some(),
+                zone.as_bytes(),
+                epoch,
+                validate,
+                &mut vec![0; tag.len()],
+                &mut self.state,
+                &mut self.keys,
+                work,
+                aux,
+                extra,
+                dst,
+            )
+            .unwrap()
+        });
         match value {
             -6 => Err(format!("unknown IANA timeZone `{zone}`")),
             -7 => Err(format!("timestamp out of range: {epoch}")),
@@ -414,7 +447,8 @@ impl IntlCatalogue {
         tag: &str,
         opts: &DateTimeOptions,
     ) -> Result<(), String> {
-        self.date_call(tag, opts, 0, true, &mut []).map(|_| ())
+        self.date_call(tag, opts, 0, true, &mut Vec::new())
+            .map(|_| ())
     }
     pub fn format_datetime(
         &mut self,
@@ -422,7 +456,7 @@ impl IntlCatalogue {
         opts: &DateTimeOptions,
         epoch: i64,
     ) -> Result<String, String> {
-        let mut dst = vec![0; 4096];
+        let mut dst = vec![0; 64];
         let n = self.date_call(tag, opts, epoch, false, &mut dst)?;
         dst.truncate(n);
         Ok(String::from_utf8(dst).unwrap())
