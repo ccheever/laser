@@ -10,6 +10,7 @@ fn gcx_replay_names(data: Slice[u8]) -> bool:
 
 fn gcx_replay_cursor(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_wide_limits(): return false
 	var i: u32=0
 	while i<data.len:
 		let d=data.tail(i)
@@ -30,6 +31,7 @@ fn gcx_replay_sample(data: Slice[u8]) -> bool:
 
 fn gcx_replay_frames(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_snapshot_limits(): return false
 	var i: u32=0
 	while i<data.len:
 		let d=data.tail(i)
@@ -45,6 +47,7 @@ fn gcx_replay_frames(data: Slice[u8]) -> bool:
 
 fn gcx_replay_markers(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_travel_limits(): return false
 	var ticks: FixedArray[u32, 4]=fixed_new()
 	ticks[1]=1
 	ticks[2]=1
@@ -162,6 +165,7 @@ fn gcx_replay_invalid(data: Slice[u8]) -> bool:
 
 fn gcx_replay_spaces(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_space_limits(): return false
 	var points: FixedArray[f32, 8]=fixed_new()
 	var triangles: FixedArray[u32, 6]=fixed_new()
 	points[2]=1.0
@@ -213,6 +217,7 @@ fn gcx_replay_flip(data: Slice[u8]) -> bool:
 
 fn gcx_replay_keys(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_key_limits(): return false
 	var at: u32=0
 	var lanes: FixedArray[f32, 12]=fixed_new()
 	while at<data.len:
@@ -226,6 +231,7 @@ fn gcx_replay_keys(data: Slice[u8]) -> bool:
 
 fn gcx_replay_bounds(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_bound_limits(): return false
 	var at: u32=0
 	var v: FixedArray[f32, 16]=fixed_new()
 	while at<data.len:
@@ -240,6 +246,7 @@ fn gcx_replay_bounds(data: Slice[u8]) -> bool:
 
 fn gcx_replay_receipts(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_receipt_limits(): return false
 	var fields: FixedArray[u64, 8]=fixed_new()
 	var dst: FixedArray[u8, 256]=fixed_new()
 	var at: u32=0
@@ -260,6 +267,7 @@ fn gcx_replay_receipts(data: Slice[u8]) -> bool:
 
 fn gcx_replay_mixed(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_span_limits(): return false
 	var at: u32=0
 	var rest: u64=0
 	var over: u64=0
@@ -303,6 +311,7 @@ fn gcx_replay_mixed(data: Slice[u8]) -> bool:
 	return true
 
 fn gcx_replay_components(data: Slice[u8]) -> bool:
+	if not gcx_switch_limits(): return false
 	for i in 0..<4:
 		if gcx_component(i)!=data.read_u64_le(i*8): return false
 		if gcx_resource(i)!=(i==3): return false
@@ -339,6 +348,7 @@ fn gcx_replay_indexed(data: Slice[u8]) -> bool:
 
 fn gcx_replay_hex(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_output_limits(): return false
 	var text: FixedArray[u8, 256]=fixed_new()
 	var at: u32=0
 	while at<data.len:
@@ -423,6 +433,7 @@ fn gcx_replay_requests(data: Slice[u8]) -> bool:
 
 fn gcx_replay_anchors(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_spring_precedence(): return false
 	if not gcx_fault_switches(): return false
 	var bytes: FixedArray[u8, 36]=fixed_new()
 	var short_buffer: FixedArray[u8, 35]=fixed_new()
@@ -536,3 +547,196 @@ fn gcx_fault_switches() -> bool:
 	s.velocity=1.0
 	let at_half=gcx_at(s:, now: 1, phase: 0.0, hz: 1)
 	return at_half.value==f64_to_f32(f32_to_f64(s.target)+offset)
+
+fn gcx_switch_limits() -> bool:
+	if gcx_component(4)!=0 or gcx_resource(4): return false
+	if not gcx_seeded(held: 20, requested: 20, development: true): return false
+	if gcx_seeded(held: 21, requested: 21, development: true): return false
+	if gcx_seeded(held: 4, requested: 3, development: true): return false
+	if gcx_seeded(held: 1, requested: 1, development: false): return false
+	if gcx_winner(a: 1.0, b: 1.0, c: 1.0)!=0: return false
+	if gcx_winner(a: 1.0, b: 2.0, c: 2.0)!=1: return false
+	if gcx_winner(a: 1.0, b: 2.0, c: 3.0)!=2: return false
+	if gcx_winner(a: 2.0, b: 1.0, c: 3.0)!=2: return false
+	if gcx_winner(a: 2.0, b: 1.0, c: 2.0)!=0: return false
+	return true
+
+fn gcx_output_limits() -> bool:
+	facets fuel
+	var text: FixedArray[u8, 19]=fixed_new()
+	if gcx_print_digest(n: 1, edit dst: text.as_mut_slice().tail_mut(1))!=0: return false
+	if gcx_fixture(bytes: b"123", edit dst: text.as_mut_slice().tail_mut(13))!=GCX_NONE: return false
+	if gcx_fixture(bytes: b"123", edit dst: text.as_mut_slice().tail_mut(12))!=7: return false
+	if not text.as_slice().eq_at(12,b"313233\x0a"): return false
+	let refused: u64=0xffffffffffffffff
+	var bits: FixedArray[u32, 64]=fixed_new()
+	let unavailable=gcx_indexed(frames: 1, characters: 1, blended: 0, available: false)
+	if not unavailable.done or unavailable.digest!=refused: return false
+	let s=gcx_indexed(frames: 65536, characters: 65, blended: 2, available: true)
+	if s.frames!=65535 or s.characters!=64 or s.entries!=3 or s.done: return false
+	let short=gcx_poses(state: s, bits: bits.as_slice().take(63), accepted: true)
+	if not short.done or short.digest!=refused: return false
+	let bad=gcx_poses(state: s, bits: bits.as_slice(), accepted: false)
+	if not bad.done or bad.digest!=refused: return false
+	bits[63]=1
+	if gcx_poses(state: bad, bits: bits.as_slice(), accepted: true).digest!=refused: return false
+	var t=gcx_indexed(frames: 121, characters: 1, blended: 0, available: true)
+	for i in 0..<121:
+		if t.frame!=i or t.position!=(as_u64(i%120)<<10) or t.done: return false
+		t=gcx_poses(state: t, bits: bits.as_slice(), accepted: true)
+	return t.done and t.digest==121
+
+fn gcx_key_limits() -> bool:
+	var values: FixedArray[f32, 12]=fixed_new()
+	values[0]=f32_from_bits(0x7fc00000)
+	if gcx_check_key(kind: 3, tick: 1, length: 0, previous: 0, first: true, interp: 0, lanes: values.as_slice())!=806: return false
+	if gcx_check_key(kind: 3, tick: 1, length: 1, previous: 1, first: false, interp: 0, lanes: values.as_slice())!=806: return false
+	if gcx_check_key(kind: 3, tick: 1, length: 1, previous: 1, first: true, interp: 0, lanes: values.as_slice())!=807: return false
+	values[0]=0.0
+	if gcx_check_key(kind: 3, tick: 1, length: 1, previous: 1, first: true, interp: 0, lanes: values.as_slice())!=808: return false
+	if gcx_check_key(kind: 6, tick: 1, length: 1, previous: 0, first: true, interp: 0, lanes: values.as_slice())!=807: return false
+	if gcx_check_key(kind: 0, tick: 1, length: 1, previous: 0, first: true, interp: 3, lanes: values.as_slice())!=807: return false
+	if gcx_check_key(kind: 0, tick: 1, length: 1, previous: 0, first: true, interp: 2, lanes: values.as_slice().take(11))!=807: return false
+	if gcx_check_key(kind: 5, tick: 1, length: 1, previous: 0, first: true, interp: 1, lanes: values.as_slice())!=809: return false
+	values[0]=16777216.0
+	if gcx_check_key(kind: 5, tick: 1, length: 1, previous: 0, first: true, interp: 0, lanes: values.as_slice())!=0: return false
+	values[0]=0.5
+	if gcx_check_key(kind: 5, tick: 1, length: 1, previous: 0, first: true, interp: 0, lanes: values.as_slice())!=809: return false
+	values[0]=33554432.0
+	return gcx_check_key(kind: 5, tick: 1, length: 1, previous: 0, first: true, interp: 0, lanes: values.as_slice())==809
+
+fn gcx_space_limits() -> bool:
+	var points: FixedArray[f32, 6]=fixed_new()
+	var tri: FixedArray[u32, 3]=fixed_new()
+	let nan=f32_from_bits(0x7fc00000)
+	if gcx_weights(points: points.as_slice().take(0), triangles: tri.as_slice().take(2), x: nan, y: 0.0, extrapolate: false).status!=824: return false
+	if gcx_weights(points: points.as_slice().take(0), triangles: tri.as_slice().take(2), x: 0.0, y: 0.0, extrapolate: false).status!=817: return false
+	if gcx_weights(points: points.as_slice().take(3), triangles: tri.as_slice().take(0), x: 0.0, y: 0.0, extrapolate: false).status!=817: return false
+	if gcx_weights(points: points.as_slice(), triangles: tri.as_slice().take(2), x: 0.0, y: 0.0, extrapolate: false).status!=820: return false
+	points[2]=1.0
+	points[5]=1.0
+	for i in 0..<3:
+		tri[0]=0
+		tri[1]=1
+		tri[2]=2
+		tri[i]=3
+		if gcx_weights(points: points.as_slice(), triangles: tri.as_slice(), x: 0.0, y: 0.0, extrapolate: false).status!=820: return false
+	return gcx_degenerate_limits()
+
+fn gcx_degenerate_limits() -> bool:
+	var points: FixedArray[f32, 6]=fixed_new()
+	var tri: FixedArray[u32, 3]=fixed_new()
+	points[2]=1.0
+	points[5]=1.0
+	var many: FixedArray[u32, 6]=fixed_new()
+	many[1]=1
+	many[2]=2
+	many[3]=3
+	if gcx_weights(points: points.as_slice(), triangles: many.as_slice(), x: 0.0, y: 0.0, extrapolate: false).status!=0: return false
+	points[2]=0.0
+	if gcx_weights(points: points.as_slice().take(4), triangles: tri.as_slice().take(0), x: 1.0, y: 0.0, extrapolate: false).status!=388: return false
+	if gcx_weights(points: points.as_slice().take(4), triangles: tri.as_slice().take(0), x: 0.0, y: 0.0, extrapolate: false).status!=388: return false
+	points[2]=1.0
+	let w=gcx_weights(points: points.as_slice().take(4), triangles: tri.as_slice().take(0), x: 2.0, y: 0.0, extrapolate: true)
+	let minus: f32= -1.0
+	let two: f32=2.0
+	return w.status==0 and w.a==minus and w.b==two
+
+fn gcx_spring_precedence() -> bool:
+	facets fuel
+	let nan=f32_from_bits(0x7fc00000)
+	var s=gcx_spring_new(value: nan, stiffness: 0.0, damping: -1.0, mass: 0.0)
+	if gcx_check(s:, hz: 0)!=826: return false
+	s.value=1.0
+	s.target=1.0
+	if gcx_check(s:, hz: 0)!=827: return false
+	if gcx_at(s:, now: 2, phase: nan, hz: 1).status!=828: return false
+	s.stiffness=1.0
+	if gcx_check(s:, hz: 1)!=829: return false
+	s.mass=1.0
+	if gcx_check(s:, hz: 1)!=830: return false
+	s.damping=0.0
+	if gcx_retarget(edit s:, now: 7, phase: nan, target: 4.0, hz: 1)!=826: return false
+	if s.start!=0 or f32_to_bits(s.target)!=0x3f800000: return false
+	s.stiffness=f32_from_bits(0x7f7fffff)
+	s.value=s.stiffness
+	s.target= -s.value
+	if gcx_check(s:, hz: 1)!=831: return false
+	s.target=0.0
+	if gcx_check(s:, hz: 1)!=832: return false
+	s.value=0.0
+	return gcx_check(s:, hz: 1)==833
+
+fn gcx_wide_limits() -> bool:
+	if GCX_NONE!=0xffffffff or GCX_ONE!=65536: return false
+	if gcx_unsigned(18446744073709551616.0)!=0xffffffffffffffff: return false
+	if gcx_unsigned(9223372036854775808.0)!=0x8000000000000000: return false
+	if gcx_unsigned(-1.0)!=0 or gcx_unsigned(0.0)!=0: return false
+	if gcx_scaled(product: GcxWide(lo: 0x8000000000000000, hi: 3), shift: 64)!=0.5: return false
+	let frozen=gcx_cursor(length: 1, start: 1, now: 1, phase: 0.0, rate: 0, mode: 0)
+	return not frozen.back and not frozen.crossed and frozen.pos==0
+
+fn gcx_snapshot_limits() -> bool:
+	if gcx_snapshot(length: 2, pos: 7, mode: 0, back: false, crossed: false, rate: 2, phase: 1.0, start_lo: 0, start_hi: 0, step_lo: 0, step_hi: 0, den: 0)!=9: return false
+	if gcx_snapshot(length: 2, pos: 7, mode: 0, back: false, crossed: false, rate: 2, phase: 1.0, start_lo: 0, start_hi: 0, step_lo: 0, step_hi: 0, den: 1)!=7: return false
+	let high=gcx_snapshot(length: 1, pos: 0, mode: 0, back: false, crossed: false, rate: 1, phase: 0.5, start_lo: 0, start_hi: 0, step_lo: 0, step_hi: 1, den: 0x1000000000000)
+	if high!=32768: return false
+	if gcx_moving(length: 1, pos: 0, mode: 0, crossed: true, rate: 0): return false
+	return gcx_moving(length: 1, pos: 0, mode: 0, crossed: true, rate: 1)
+
+fn gcx_span_limits() -> bool:
+	let seam=gcx_span(fraction: 0, rest: 0, over: 3, den: 3, sum: 3, part: 65536, rate: 65536, mode: 1, back: false, crossed: true, drop_rest: false)
+	if seam.fraction!=4294967296 or seam.crossed or seam.back or seam.rest!=0: return false
+	let clamp=gcx_span(fraction: 4294967296, rest: 0, over: 3, den: 3, sum: 3, part: 1, rate: 1, mode: 0, back: false, crossed: true, drop_rest: false)
+	if clamp.start_lo!=clamp.end_lo or clamp.start_hi!=clamp.end_hi or not clamp.crossed: return false
+	let start=gcx_span(fraction: 0, rest: 0, over: 3, den: 3, sum: 3, part: 1, rate: 1, mode: 0, back: false, crossed: true, drop_rest: false)
+	if start.fraction!=1 or start.crossed: return false
+	let dropped=gcx_span(fraction: 0, rest: 0, over: 3, den: 3, sum: 1, part: 1, rate: 1, mode: 1, back: false, crossed: false, drop_rest: true)
+	if dropped.rest!=0 or dropped.end_lo!=1: return false
+	let paused=gcx_span(fraction: 0, rest: 0, over: 3, den: 3, sum: 1, part: 1, rate: 0, mode: 1, back: false, crossed: false, drop_rest: false)
+	return paused.fraction==0 and paused.end_lo==0
+
+fn gcx_travel_limits() -> bool:
+	facets fuel
+	if gcx_done(pos: 0, end: 8, mode: 1, ahead: false, crossed: true): return false
+	if gcx_done(pos: 0, end: 8, mode: 0, ahead: false, crossed: false): return false
+	let bounce=gcx_after(pos: 0, end: 8, mode: 2, ahead: true, back: false, crossed: false, lo: 9, hi: 0)
+	if not bounce.back or bounce.pos!=7: return false
+	var t: FixedArray[u32, 1]=fixed_new()
+	var e: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<6:
+		var mode: u32=0
+		var end: u64=8
+		var pos: u64=0
+		if i==0: end=0
+		if i==1: pos=9
+		if i==2: mode=3
+		if i>=3: mode=i-3
+		let r=gcx_travel(ticks: t.as_slice().take(0), edit events: e.as_mut_slice(), pos:, end:, distance: 8, mode:, ahead: true, back: false, crossed: false)
+		if (r.status!=0)!=(i<3): return false
+		if i>=3 and (r.pos!=8 or r.back or r.crossed!=(i==3)): return false
+	return true
+
+fn gcx_receipt_limits() -> bool:
+	facets fuel
+	var fields: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if gcx_receipt(code: 380, fields: fields.as_slice().take(1), payload: b"", edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if gcx_receipt(code: 380, fields: fields.as_slice(), payload: b"", edit dst: dst.as_mut_slice().tail_mut(26))!=GD_NONE: return false
+	return gcx_receipt(code: 386, fields: fields.as_slice(), payload: b"", edit dst: dst.as_mut_slice())==GD_NONE
+
+fn gcx_bound_limits() -> bool:
+	facets fuel
+	var v: FixedArray[f32, 16]=fixed_new()
+	if gcx_check_key(kind: 0, tick: 1, length: 1, previous: 0, first: true, interp: 1, lanes: v.as_slice().take(4))!=0: return false
+	if gcx_cubic_bound(kind: 3, ticks: 1, v: v.as_slice().take(15)).status!=807: return false
+	// For the polynomial t squared the high child approaches 0.5 from above.
+	// Rounding at adjacent f64 endpoints must terminate subdivision.
+	v[4]=1.0
+	v[12]=2.0
+	let edge=gcx_cubic_bound(kind: 3, ticks: 1, v: v.as_slice())
+	if edge.status!=813 or edge.mid!=0.5 or edge.value!=0.25: return false
+	v[12]=0.0
+	v[0]=0.25
+	v[4]=0.25
+	return gcx_cubic_bound(kind: 3, ticks: 1, v: v.as_slice()).status==0
