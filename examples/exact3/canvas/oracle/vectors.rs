@@ -18,6 +18,7 @@ fn scan(b: &[u8]) {
     emit("scan", b, &[draws_text(b) as u8]);
 }
 fn main() {
+    values();
     lists();
     seam();
     exact_canvas::color::link_wide();
@@ -226,3 +227,4 @@ fn seam() {
         emit("base64", s.as_bytes(), &a);
     }
 }
+include!("values.rs");
