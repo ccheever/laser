@@ -90,22 +90,22 @@
     "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin shaping 16",
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
     "rustc --version",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/7470c1c319dbcfec",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/a0dfe471aa9c4153",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/7470c1c319dbcfec/liblb_native.rlib -L dependency=$TMPDIR/owner/7470c1c319dbcfec\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/7470c1c319dbcfec/liblb_native.rlib -L dependency=$TMPDIR/owner/7470c1c319dbcfec\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/7470c1c319dbcfec/liblb_native.rlib -L dependency=$TMPDIR/owner/7470c1c319dbcfec\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/7470c1c319dbcfec/liblb_native.rlib -L dependency=$TMPDIR/owner/7470c1c319dbcfec\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/7470c1c319dbcfec/liblb_native.rlib -L dependency=$TMPDIR/owner/7470c1c319dbcfec\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/7470c1c319dbcfec/liblb_native.rlib -L dependency=$TMPDIR/owner/7470c1c319dbcfec\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib -- --nocapture --test-threads=1)"
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib -- --nocapture --test-threads=1)"
   ],
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "lean": {
-      "approved": 9477,
-      "total": 16288
+      "approved": 9936,
+      "total": 17097
     },
     "production": {
       "bands": [
@@ -144,7 +144,7 @@
         "shaping/index.lsrk"
       ]
     },
-    "sha256": "2b65a810c4ac42c9147c1fb7922dbc38ed0a36273bc08a2a2450720d8eee32e9"
+    "sha256": "bebb3b6a1e0253fc53245786d9064aca0472f635a778eabd038a53ea484d1965"
   },
   "rung2": {
     "by_case": {
@@ -217,10 +217,10 @@
     },
     "distinct": 3311,
     "forced": {
-      "approved": 715,
+      "approved": 731,
       "matched": 3311,
-      "residual": 341,
-      "size": 130362
+      "residual": 353,
+      "size": 163967
     },
     "mutations": {
       "absent version": {
@@ -446,10 +446,10 @@
       "passed": 194
     },
     "release": {
-      "approved": 715,
+      "approved": 731,
       "matched": 3311,
-      "residual": 341,
-      "size": 127293
+      "residual": 353,
+      "size": 161914
     },
     "sha256": "098b7060332bad7189498a56f911d66e5038e09d440e28f976fce2734464bf8a",
     "three_arms": {
