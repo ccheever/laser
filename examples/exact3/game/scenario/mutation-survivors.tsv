@@ -1,0 +1,3 @@
+file	line	was	became	reason
+example.lsrk	21	68	69	The counter encodes 68 bytes in either scratch array. Only those bytes are read.
+example.lsrk	23	68	69	The fixed counter always encodes 68 bytes. Neither greater-than guard fires and at >= size still rejects byte 68.
