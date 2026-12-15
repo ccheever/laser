@@ -1,4 +1,4 @@
-"""Build the native crate using only K checkout files and the supplied tools."""
+"""Build native and Wasm modules using only K checkout files and the supplied tools."""
 import json
 import os
 from pathlib import Path
@@ -19,3 +19,5 @@ print('Referenced integer records', len(imports['used']),flush=True)
 for name,args in [('imported',['--target=native64']),('all',['--target=native64'])]:
     subprocess.run([os.environ['LASER'],'build',name+'.lsrk',*args,'--lean','--release',
                     '--emit-abi',name+'abi','--static-lib','lib'+name+'.a'],cwd=work,check=True)
+subprocess.run([os.environ['LASER'],'build','all.lsrk','--target=wasm32','--lean','--release',
+                '-o','all.wasm'],cwd=work,check=True)
