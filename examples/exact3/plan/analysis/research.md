@@ -35,3 +35,30 @@ metadata. The permissive extractor scans immediate members even when later
 data are truncated. A Wasm case starting with a quoted fragment exposed
 an absent-member bug, fixed by checking the occurrence count before
 unquoting. All 417 vectors then matched, with nine mutations rejected.
+
+Plan scans use a read-only column projection. The local plan.lsrk supplies
+instruction lengths, first operands, string offsets, alias traversal and
+table indexing missing from the snapshot. It assumes validated row links
+and acyclic ancestry. The dependency union can ascend from each candidate
+instead of revisiting all rows for each enclosing node. Sorted insertion
+and string scans remain linear. No large-plan timing claim. The local
+value reader in lib.lsrk canonicalizes boolean bytes, validates UTF-8,
+depth and counts and discards malformed placeholders. The data seam
+has no local port, so the 16 MiB host work limit and status tags are
+local. The 49 scan and 231 value cases include invalid code, alias and
+cycle boundaries and declaration failures, with nine mutations each.
+
+Tools receives already constructed Shape and serde_json::Value nodes as
+typed bytes. The local adapter passes through field iteration order and
+numeric kinds. K selects the first diagnostic and renders mismatched JSON,
+using base quote and number routines. The existing js/value port supplies
+no matching Shape and serde_json node interface. The six inline inputs and
+15 additional cases passed, with five refused mutations.
+
+Surface record decoding uses a local iterative JSON reader because this
+API exposes byte offsets and custom errors for malformed strings, keys
+and numbers. It uses exact-num's num_read_decimal and a temporary tape
+of eight u32 words per node, decoded text and 33 shape frames. Matching
+89 cases includes duplicate escaped keys, surrogate pairs, list maxima,
+missing records and published host fields. Nine seeded faults failed.
+The vectors exercise the size message without embedding a 16 MiB literal.

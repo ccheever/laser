@@ -54,9 +54,9 @@ build_rs("vectors")
 tests=Path("oracle/round.lsrk").read_text()+run(d/"vectors")
 scenarios=run("python3","oracle/stock.py")
 scenarios=scenarios[scenarios.index("pub fn test_loader_history"):]
-tests+=scenarios+Path("oracle/history.lsrk").read_text()
+tests+=Path("oracle/traffic.lsrk").read_text()+scenarios+Path("oracle/history.lsrk").read_text()
 (d/"vectors.lsrk").write_text(tests)
 ev={"exact3":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f","laser":(root.parent.parent/"COMPILER.md").read_text().split("Current pin: ")[1].split()[0],
     "host":platform.platform(),"rung1":{"command":"laser build --release --lean --target=native64 and --target=wasm32","loader":lib},
-    "rung2":{"command":"cargo build --offline --locked --release -p exact-loader --lib; oracle/vectors.rs; laser test --target=native64 --json","loader":replay("loader",tests,[("if settle or h[0]<now","if true"),("if index>=cutoff","if index>cutoff"),("if due<=now","if due<now"),("rows[chosen+8]+=1","rows[chosen+8]+=2"),("if clear or loader_ci","if true or loader_ci"),("dst[16]=as_u8(count)","dst[16]=0"),("read_u64_le(0)","read_u64_le(1)"),("base_sha256(s: data","base_sha256(s: b\"\"")])}}
+    "rung2":{"command":"cargo build --offline --locked --release -p exact-loader --lib; oracle/vectors.rs; laser test --target=native64 --json","loader":replay("loader",tests,[("now-at<book[p+6]","now-at<=book[p+6]"),("if g[p+3]!=0: return 12","if g[p+3]!=0: return 1"),("if settle or h[0]<now","if true"),("if index>=cutoff","if index>cutoff"),("if due<=now","if due<now"),("rows[chosen+8]+=1","rows[chosen+8]+=2"),("if clear or loader_ci","if true or loader_ci"),("dst[16]=as_u8(count)","dst[16]=0"),("read_u64_le(0)","read_u64_le(1)"),("base_sha256(s: data","base_sha256(s: b\"\"")])}}
 Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")

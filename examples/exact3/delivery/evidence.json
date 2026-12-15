@@ -9,14 +9,19 @@
           "$LASER verify $LANE_ROOT/scratch/delivery/faults.lsrk --lean --json",
           "$LASER build $LANE_ROOT/scratch/delivery/faults.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libfaults.a"
         ],
-        "approved": 11,
-        "residual": 3,
-        "sha256": "349c92a1fe97f05548ad062ba9a88396c0ae5dc4dad461cdfe77bfdb5235c778"
+        "approved": 78,
+        "residual": 37,
+        "sha256": "73121dc84d0da268125e3fc5fd48b4d5fa0874d928451a01cb605a688cf3493d"
       },
       "rung2": {
         "commands": [
           "$LANE_ROOT/scratch/delivery/vectors faults",
           "$LASER test $LANE_ROOT/scratch/delivery/faults_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
           "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
           "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
           "$LASER build $LANE_ROOT/scratch/delivery/faults_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/faults.wasm",
@@ -32,17 +37,42 @@
             "b\"ip\"",
             "b\"IP\"",
             5
+          ],
+          [
+            "q[0]=1",
+            "q[0]=2",
+            3
+          ],
+          [
+            "b: want_binary): return 2",
+            "b: want_binary): return 1",
+            1
+          ],
+          [
+            "code==ids[i]",
+            "code!=ids[i]",
+            4
+          ],
+          [
+            "data: b\"ibex offset \"",
+            "data: b\"ibex Offset \"",
+            1
+          ],
+          [
+            "data: b\" at frame \"",
+            "data: b\" on frame \"",
+            1
           ]
         ],
-        "vectors": 33,
-        "tests": 33,
+        "vectors": 77,
+        "tests": 77,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "vectors_sha256": "fe6a5eaabff54afa36ef6a01bf16388bb67d62698b48bdffd191fab0cf0cb406",
-        "wasm32": 33
+        "vectors_sha256": "6ba02acdae13dac9464e4ccdd86a200804611efdde5efd256e75c419169303d7",
+        "wasm32": 77
       }
     },
     "evolution": {
@@ -418,6 +448,216 @@
         "wasm32": 12
       }
     },
+    "files": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/files.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/files.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libfiles.a"
+        ],
+        "approved": 29,
+        "residual": 8,
+        "sha256": "cbcc544566cb498c0be6f45e94fdfc41fd80913c8f4c79cc32a82b77d37f0aed"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors files",
+          "$LASER test $LANE_ROOT/scratch/delivery/files_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/files_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/files.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/files.wasm"
+        ],
+        "rejected": [
+          [
+            "length!=expected: return 14",
+            "length==expected: return 14",
+            1
+          ],
+          [
+            "kind==3 and done==2",
+            "kind==3 and done==1",
+            1
+          ],
+          [
+            "j[1]==3: op=7",
+            "j[1]==4: op=7",
+            1
+          ],
+          [
+            "done==4 and not same",
+            "done==4 and same",
+            1
+          ],
+          [
+            "done==0 and embedded",
+            "done==0 and not embedded",
+            3
+          ],
+          [
+            "not found: op=11",
+            "not found: op=12",
+            1
+          ],
+          [
+            "hashes[i*32+j]",
+            "hashes[j]",
+            1
+          ],
+          [
+            "if transaction: return 3",
+            "if transaction: return 2",
+            1
+          ]
+        ],
+        "vectors": 8,
+        "tests": 9,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "2914fcd6f52f5bbba32d927de8b6a8093f4e306d5ba54764f0077a9490118e37",
+        "wasm32": 9
+      }
+    },
+    "boot_bytes": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/boot_bytes.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/boot_bytes.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libboot_bytes.a"
+        ],
+        "approved": 88,
+        "residual": 45,
+        "sha256": "6838fb56a8e0ab88bb81c3ecb1183ef5bd98a0ba9dea4ba2142ff16669a05728"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors boot_bytes",
+          "$LASER test $LANE_ROOT/scratch/delivery/boot_bytes_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/boot_bytes_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/boot_bytes.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/boot_bytes.wasm"
+        ],
+        "rejected": [
+          [
+            "v[index+6]",
+            "v[index+5]",
+            4
+          ],
+          [
+            "v[11]==3",
+            "v[11]==4",
+            1
+          ],
+          [
+            "if v[9]!=0:",
+            "if v[9]==0:",
+            6
+          ],
+          [
+            "p:,digests:,slot: 1",
+            "p:,digests:,slot: 0",
+            6
+          ]
+        ],
+        "vectors": 6,
+        "tests": 6,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "ef4af79cb1cf6c89fab2343e5827ca7ed32f298e8cb9999b5612742363267145",
+        "wasm32": 6
+      }
+    },
+    "manifest": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/manifest.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/manifest.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libmanifest.a"
+        ],
+        "approved": 40,
+        "residual": 49,
+        "sha256": "fe20016f35c23b1e67eddf3b36c6a15fb98b5638584ec431c510920cc0d55eb4"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors manifest",
+          "$LASER test $LANE_ROOT/scratch/delivery/manifest_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/manifest_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/manifest.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/manifest.wasm"
+        ],
+        "rejected": [
+          [
+            "abi!=host_abi",
+            "abi==host_abi",
+            9
+          ],
+          [
+            "pair+4",
+            "pair+5",
+            2
+          ],
+          [
+            "low<=version",
+            "low<version",
+            5
+          ],
+          [
+            "if sizes[other]!=sizes[current]",
+            "if sizes[other]==sizes[current]",
+            2
+          ],
+          [
+            "version: written): return i",
+            "version: current): return i",
+            1
+          ],
+          [
+            "done==0 and changed",
+            "done==1 and changed",
+            1
+          ],
+          [
+            "activation==before",
+            "activation!=before",
+            1
+          ],
+          [
+            "done==5 and missing",
+            "done==4 and missing",
+            1
+          ]
+        ],
+        "vectors": 21,
+        "tests": 22,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "13a1b8fad4caf8aa215ccb0a7e2423d109a42c6a6665ba74ef029d6224ae0f85",
+        "wasm32": 22
+      }
+    },
     "assets": {
       "rung1": {
         "commands": [
@@ -637,10 +877,11 @@
   },
   "setup": [
     "cargo build --release --offline --locked --message-format=json -p exact-delivery",
-    "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$LANE_ROOT/scratch/delivery/deps --extern exact_delivery=$LANE_ROOT/scratch/target/release/libexact_delivery.rlib --extern exact_trust=$LANE_ROOT/scratch/delivery/deps/libexact_trust-d4fa8f01bfcaf6e9.rlib --extern ring=$LANE_ROOT/scratch/delivery/deps/libring-23b0dfd43e0e7912.rlib --extern tempfile=$LANE_ROOT/scratch/delivery/deps/libtempfile-01e471e4089baae3.rlib --extern rustix=$LANE_ROOT/scratch/delivery/deps/librustix-b4762b519184e0f8.rlib --extern serde_json=$LANE_ROOT/scratch/delivery/deps/libserde_json-7dd3a4d95bb21f56.rlib $LANE_ROOT/laser/examples/exact3/delivery/oracle/vectors.rs -o $LANE_ROOT/scratch/delivery/vectors"
+    "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$LANE_ROOT/scratch/delivery/deps --extern exact_delivery=$LANE_ROOT/scratch/target/release/libexact_delivery.rlib --extern exact_trust=$LANE_ROOT/scratch/delivery/deps/libexact_trust-d4fa8f01bfcaf6e9.rlib --extern ring=$LANE_ROOT/scratch/delivery/deps/libring-23b0dfd43e0e7912.rlib --extern tempfile=$LANE_ROOT/scratch/delivery/deps/libtempfile-01e471e4089baae3.rlib --extern rustix=$LANE_ROOT/scratch/delivery/deps/librustix-b4762b519184e0f8.rlib --extern serde=$LANE_ROOT/scratch/delivery/deps/libserde-e82be0fb247206e4.rlib --extern serde_json=$LANE_ROOT/scratch/delivery/deps/libserde_json-7dd3a4d95bb21f56.rlib $LANE_ROOT/laser/examples/exact3/delivery/oracle/vectors.rs -o $LANE_ROOT/scratch/delivery/vectors"
   ],
   "rung3": {
     "commands": [
+      "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --nocapture",
       "rustc --edition=2021 --crate-type=rlib -Lnative=$LANE_ROOT/scratch/delivery $LANE_ROOT/scratch/delivery/delivery_k.rs -o $LANE_ROOT/scratch/delivery/libdelivery_k.rlib",
       "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --nocapture",
       "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
@@ -649,6 +890,78 @@
       "nm $LANE_ROOT/scratch/delivery/reference",
       "python3 -B oracle/traces.py"
     ],
+    "tests_by_file": {
+      "delivery/src/boot_tests.rs": {
+        "declared": 1,
+        "passed": 1,
+        "observed": 1
+      },
+      "delivery/src/store_tests.rs": {
+        "declared": 9,
+        "passed": 9,
+        "observed": 9
+      },
+      "delivery/tests/acceptance.rs": {
+        "declared": 35,
+        "passed": 35,
+        "observed": 35
+      },
+      "delivery/tests/clean_machine.rs": {
+        "declared": 3,
+        "passed": 3,
+        "observed": 0
+      },
+      "delivery/tests/closure/mod.rs": {
+        "declared": 9,
+        "passed": 9,
+        "observed": 9
+      },
+      "delivery/tests/common/mod.rs": {
+        "declared": 0,
+        "passed": 0,
+        "observed": 0
+      },
+      "delivery/tests/evolution.rs": {
+        "declared": 5,
+        "passed": 5,
+        "observed": 5
+      },
+      "delivery/tests/faults.rs": {
+        "declared": 2,
+        "passed": 2,
+        "observed": 2
+      },
+      "delivery/tests/fifo/mod.rs": {
+        "declared": 1,
+        "passed": 1,
+        "observed": 1
+      },
+      "delivery/tests/format7_admission.rs": {
+        "declared": 1,
+        "passed": 1,
+        "observed": 1
+      },
+      "delivery/tests/host.rs": {
+        "declared": 11,
+        "passed": 11,
+        "observed": 11
+      },
+      "delivery/tests/launch_work.rs": {
+        "declared": 12,
+        "passed": 12,
+        "observed": 12
+      },
+      "delivery/tests/repair/mod.rs": {
+        "declared": 33,
+        "passed": 33,
+        "observed": 33
+      },
+      "delivery/tests/seeds.rs": {
+        "declared": 1,
+        "passed": 0,
+        "observed": 0
+      }
+    },
     "passed": 126,
     "ignored": 1,
     "fixture_skips": 3,

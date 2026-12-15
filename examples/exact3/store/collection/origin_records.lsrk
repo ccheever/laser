@@ -1,0 +1,36 @@
+@export_abi
+pub fn col_origin_encode(seq: u64, present: bool, epoch, counter: u64, edit dst: Slice[u8]) -> u32:
+	if dst.len<8 or (present and dst.len<24): return 0
+	let a=col_be64(edit dst:, at: 0, value: seq)
+	if not present: return 8
+	let b=col_be64(edit dst:, at: 8, value: epoch)
+	let c=col_be64(edit dst:, at: 16, value: counter)
+	return 24
+
+@export_abi
+pub fn col_origin_decode(src: Slice[u8], edit dst: Slice[u64]) -> u32:
+	if dst.len<3 or (src.len!=8 and src.len!=24): return 0
+	let seq=col_u64(src:, at: 0)
+	if (seq==0)!=(src.len==8): return 0
+	dst[0]=seq
+	if seq==0: return 1
+	dst[1]=col_u64(src:, at: 8)
+	dst[2]=col_u64(src:, at: 16)
+	return 2
+
+@export_abi
+pub fn col_shape_whole(src: Slice[u8], projected: bool) -> bool:
+	if src.len<17 or src[8]>2: return false
+	let count=col_u32(src:, at: 13)
+	var rest=src.len-17
+	if projected:
+		if rest<5 or src[src.len-1]>1: return false
+		rest-=5
+	if as_u64(count)*6!=as_u64(rest): return false
+	for i in 0..<count:
+		if src[21+6*i]>5 or src[22+6*i]>1: return false
+	return true
+
+@export_abi
+pub fn col_primary_valid(generation, stamp, seq: u64, same: bool) -> bool:
+	return generation==0 and same and stamp>0 and stamp<=seq

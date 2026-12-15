@@ -22,3 +22,8 @@ def prepare(lane, work):
                     ''.join(f'field({i}, |p| &mut p.{f});\n' for i, f in enumerate(fields)) +
                     '}\n')
     os.environ['STORE_INPUTS'] = str(path)
+    for name, stop in [('fallback', '#[test]'), ('dense', '/// The writes both')]:
+        test = (store/'tests'/(name + '.rs')).read_text()
+        path = work/(name + '.rs')
+        path.write_text(test[test.index('use exact_game_data'):test.index(stop)])
+        os.environ['STORE_' + name.upper()] = str(path)

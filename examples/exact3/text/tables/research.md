@@ -1,5 +1,75 @@
 # Unicode table study
 
+## Audit follow-up, 2026-12-15
+
+[observed] The [audit response](AUDIT-RESPONSE.md) supersedes the
+early results below. I fast-forwarded to c1d03708. The active compiler
+pin was dc92ac9bdf9c69cb80b57c2959c232341494323a. Its record import
+support does not change the need to share private constants here.
+The production build joins the committed K modules. Library verification
+on native64 and wasm32 reports 55/150 approved sites each, zero
+counterexamples and 95 remaining runtime checks. Compared with the
+earlier 63/132, more checks remain after splitting the shape-dependent
+accessors and introducing new boundaries and the scalar contract.
+No proof of table correctness or absence of traps follows from Lean.
+
+[observed] The previous build took bytes from the Rust files and the
+adapter projected extension answers during its build. The current
+library requires only K sources. The upstream Python gen_tables.py
+has a local maintenance counterpart that emits K. The gate regenerates
+all five files from a model built from Rust scalar results, enum order
+and surrogate rows. This tests compression and rendering. The check
+shares its inputs with the lookup oracle. The runtime adapter calls
+K for the extension start, count and all elements. Rust keeps typed
+constant storage for the borrowed slice. It allocates no per-call data.
+
+[observed] Before the parser changes, both targets returned 0x41 on
+the empty extension and 0x110005 on each of the surrogate and empty
+range cases. The new directory tests exercise those cases alongside
+17 others. The synthetic corpus cannot establish Unicode conformance.
+The hourly test lacks its official input directory. The reader uses
+one column at a time and an alias capacity of 1,024 entries per property.
+Rust grows its map and checks properties in scalar order. The K test
+reader also assumes ASCII UCD field syntax and resolves ordinary
+property names when painting rows. Malformed, overridden or conflicting
+alias inputs can therefore differ from the Rust test. The library
+has no UCD reader and no mutable state.
+
+[observed] The merged base snapshot 002 supplies the test validator.
+An isolated file using an import produced
+`--target requires a standalone K or Beam source file` under laser test.
+Joining the unchanged snapshot for the test image passes with the
+original three arms. The test image includes unrelated case data as a
+result. The production image excludes it. The first attempt to run the
+upstream type annotations on Python 3.9 gave
+`TypeError: unsupported operand type(s) for |: 'type' and 'types.GenericAlias'`.
+The local generator defers annotations.
+
+[observed] The clean replay uses 1,124,203 inputs, 226 entries per arm,
+45 K source mutations and three independent adapter relinks. With a
+corrupt glyph delta, the original native return was
+`(40, 'laser_tt_bidi_mirroring_glyph', 0, '0xd800')`. Both targets
+now report a contract violation. The new run retains the no-zero
+mirror convention and checks it while recording the Rust answers.
+The 6 active crate tests and 81 active engine tests passed. Seven
+engine cases remain ignored. See evidence.json for the input digest.
+
+[observed] The post-audit benchmark smoke used three samples on
+a busy host (one-minute load 74.75 at start) during other checks.
+The checksum was 233ec7dc52fd4eca in each arm. Median elapsed time
+was 123.594 ms Rust, 83.191 ms K and 132.236 ms Rust control. Median
+peak RSS was 2,048,000, 2,064,384 and 2,048,000 bytes respectively.
+The samples show the command runs. They do not support a speed claim.
+
+```csv
+order,R_ns,K_ns,control_ns,R_RSS_B,K_RSS_B,control_RSS_B
+RKC,153692791,90788667,114702292,2048000,2064384,2048000
+CKR,123594167,83190625,132252708,2048000,2064384,2048000
+RKC,98042375,81710542,132236250,2048000,2064384,2048000
+```
+
+## Earlier development results, before the audit
+
 [observed] The first slice implements East Asian Width. The five Rust
 assertions pass in one three-arm K test. Both targets match the oracle
 on 1,124,123 inputs (all code points including surrogates, 11 boundaries
@@ -162,7 +232,7 @@ CKR,57033542,42329167,63747500,2048000,2048000,2048000
 RKC,62460917,51268334,66207750,2048000,2048000,2048000
 ```
 
-[observed] The final integrated run passed six active table tests
+[observed] The pre-audit integrated run passed six active table tests
 and 81 active engine tests. Seven engine tests are ignored upstream.
 The additional table roundtrip passed on reconstructed data through
 the adapter, the original Rust crate and K on both targets. No official
@@ -170,4 +240,4 @@ Unicode conformance claim follows. The library's residual checks are
 56 arithmetic and 13 bounds sites. Including the final test reader
 gives 188/307 approved on both targets and 119 residual. The separate
 adapter build approves 68/139 and keeps 71 checked. See evidence.json
-for the pins, machine, vector digest and counts.
+for the current run.

@@ -10,11 +10,81 @@ borrow restricted views. A host owns Sim input and executes device commands.
 Private invariants are checked on admission to the owning table. No borrowed
 slice may outlive the call. A rejected edit leaves the previous root live.
 
+## Implemented slice
+
+The lead owns [schedule](schedule/). K constructs passes, edits raw
+colour words and borrowed ids, selects cameras and targets, validates
+tile bounds, projects screen space and selects effect steps. K validates
+the declarations before committing them. It validates each fit request
+before writing a camera or appending a tile. Failure leaves the prior
+fit visible. The caller supplies fixed storage and releases it with the
+frame. The implementation stores no host pointer.
+
+The caller supplies a declaration of 13 u32 words. Word 0 counts up to
+four targets. Each triple is width, height and tiled flag. The camera
+loan holds four rows of 17 words, presence followed by 16 raw components.
+The tile loan starts with a count, then up to 64 rows of 21 words, target,
+rectangle and 16 components. RcFrameAt describes the immutable frame
+input. RcFitted and RcDepthTile describe views for the producer join.
+The two implemented operations borrow the backing slices directly.
+Registration and frame dispatch still supply the Rust input and storage.
+
+| K operation | Success | Refusal |
+|---|---|---|
+| rc_scheduled_pass_step | 0 | 1 missing effect, 2 pipeline overflow |
+| rc_screen_matrix | 0 | 1 short output, 258 invalid dimensions or scale |
+| rc_depth_targets_new | 0 | 1 count, dimensions or flags, 2 tiled ordering, 3 short destination |
+| rc_fitted_camera | 0 | 3 bad storage, 4 tiled or unknown target |
+| rc_fitted_push_tile | 0 | 3 bad storage, 5 unknown or untiled target, 6 full, 7 invalid rectangle |
+
+The adapter runs in a private copy of the pinned tree. It preserves the
+Rust enums, public fields, static names, panic text and test files. It
+translates calls to generated bindings. Only the original SCHEDULE constant
+is evaluated once from K. The adapter's builders are runtime methods, so
+external Rust callers constructing their own constants cannot use them
+in constant expressions. The phases overlay lends storage and groups
+each fitted pass's builder calls into rc_fitted_pass. Rust still orders
+the passes, decides which tiles clear, and handles frame and target
+lifetimes. All other source rows remain Rust. Passing a surrounding
+suite gives no coverage credit to those rows.
+
 ## Verification
 
-From the lane shell source lane-env.sh and run `./check.sh` here.
-Use `./check.sh bench` for paired samples. Oracle and adapter counts are
-tracked separately from K coverage. Generated bindings stay in scratch.
+Run from this directory. In a lane, source lane-env.sh first. Elsewhere
+set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR, plus
+RUST_TREE pointing to the Exact3 root for checks involving Rust. Use
+the pins in [evidence.json](evidence.json), the game's Rust toolchain
+with cached dependencies, Python 3, Node, Bun 1.4.5 and LLVM ar. The
+script prints the scratch directory containing logs and generated
+bindings. Cargo runs locked and offline.
+
+| Command | Work |
+|---|---|
+| `./check.sh build` | Independent native modules with shared imports, joined release library and Wasm, no Rust tree needed |
+| `./check.sh` | Regenerate Rust answers, compare committed vectors, verify, replay, seed mutations and run the adapter suites. Write evidence.json on success |
+| `./check.sh profile` | Count calls via instrumented bindings in a separate build of the hostless frame |
+| `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit and hostless frames |
+
+The public oracle links the stock crate. The private oracle compiles
+the two unchanged source modules with a minimal Pass and PipelineId
+carrier and a refusal sink. It extracts fixture constants from
+lit_scheduled.rs. The integrated test uses the actual surrounding
+types and checks all four unmodified cases in that file. The other
+test rows belong to their groups. See [research](research.md) for
+the performance gaps, scope of the measurements and proposal.
+
+| Scaffolding excluded from coverage | Physical lines |
+|---|---:|
+| Rust oracle, reference.rs, private.rs and depth.rs | 513 |
+| K replay, excluding generated data | 228 |
+| Runtime Rust adapters | 400 |
+| Python overlay | 126 |
+| Four Rust benchmarks | 412 |
+| Shell, Python driver, profiling script and Wasm runner | 344 |
+
+The 303 implementation lines and frozen 699-line schema are separate
+from these counts. Raw vectors, samples, provider copies and generated
+bindings earn no ported lines.
 
 ## Public interface contract
 

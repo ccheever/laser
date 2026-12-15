@@ -126,3 +126,17 @@ join precede timing. K reuses a 512-word loan and Rust reuses a one-event
 vector. RSS includes the full process and cannot establish an allocation
 win. No separate noise control, attribution or integrated timing campaign
 was run. Keep shipping Rust in place. Profile the integrated path separately.
+
+## Audit regressions before changes
+
+[observed] Added nine Rust probes after the original suites. The recorder
+now retains the binding seed across hub creation and rebind, and catches
+overflow from raw_into while checking the event buffer. Before any K
+implementation change, running the 39 new traces and nine existing K
+tests gave 41/48. Traces 174 and 176 (duplicates), 196 and 198 (held
+kind), and 210 (unlisted key) returned `pilot=Ok(0)` and both native
+arms reported `0 0`. Traces 201 and 203 (last-tick pulses) reported
+`integer overflow: 18446744073709551616 outside Scalar(U64)` in Pilot
+and `2 0` in each native arm. Stock Rust panicked before pushing an
+event. Its raw_into writes last_tick before calling relative. The
+coordinator requires the K owner to remain entirely unchanged here.

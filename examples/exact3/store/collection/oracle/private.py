@@ -1,0 +1,26 @@
+"""Compile private pure functions verbatim with their original dependency types."""
+def generate(ex):
+    src=ex.parent/'src'
+    def section(name,start,stop=None):
+        text=(src/(name+'.rs')).read_text()
+        pos=text.index(start)
+        return text[pos:] if stop is None else text[pos:text.index(stop,pos)]
+    text='''use exact_collection_api::*;
+use exact_collection_api::origin::*;
+use super::vector;
+'''
+    text+=section('coverage','#[derive(Clone, Copy)]','#[derive(Clone)]')
+    text+=section('window/run','const ROW_CAP','const LEAD')
+    text+=section('window/run','fn trim(')
+    text+=section('origin/records','pub(super) fn encode_head','pub(super) fn catalog')
+    text+=section('origin/records','fn shape_reads_whole','/// What a point')
+    text+=section('served_page','const PAGED_HEAD','#[inline')
+    text+=section('served_page','fn paged_head','/// A whole-collection')
+    text+='use exact_collection_api::ordered::Map; use exact_store_api::{ENTRY_HEADER_BYTES,MAX_BATCH_BYTES};'
+    text+=section('point','pub(crate) struct Writes','pub(crate) fn source_records')+'}'+section('point','fn oversize','pub(crate) struct Point')
+    job='use exact_collection_api::{Refusal,Wire}; use super::SpanKeys;'
+    job+=section('reclaim/job','#[derive(Clone)]','    pub(crate) fn key')
+    job+=section('reclaim/job','    pub(crate) fn encode','pub(crate) fn load')
+    job+=section('reclaim/job','#[derive(Clone, Default, PartialEq)]')
+    (ex/'job.inc').write_text(job+open('oracle/jobs.rs').read())
+    (ex/'private.inc').write_text(text+open('oracle/private.rs').read())
