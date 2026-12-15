@@ -59,6 +59,14 @@ def vectors():
             from fixtures import lengths
             tests.append(lengths(line,i))
             continue
+        if line.startswith("admission"):
+            from fixtures import admission
+            tests.append(admission(line))
+            continue
+        if line.startswith("state"):
+            from fixtures import state
+            tests.append(state(line))
+            continue
         if line.startswith("undo"):
             from fixtures import undo
             tests.append(undo(line))
@@ -97,6 +105,7 @@ def implementation():
     return src
 
 def replay_source(src):
+    src+="\n"+(api/"leaf/table.lsrk").read_text()
     return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children"])+"\n"+vectors()
 
 def check():
@@ -165,6 +174,7 @@ def check():
         "dst[2]=end-start":("dst[2]=0","order_16"),
         "return la_lengths_linear_at(expr: e, basis:)":("return la_lengths_linear_at(expr: e, basis: 0)",r"length_\d+"),
         "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
+        "if stage==14:":("if stage==13:","debug_text"),
     }
     # The property contribution is observed independently of the flag bits.
     seeds.extend((a,entry[0]) for a,entry in extra.items())
@@ -194,7 +204,7 @@ def check():
     if "quick" in sys.argv: return
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","Display"]}
+    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor","Display"]}
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

@@ -57,3 +57,10 @@ pub fn test_la_tree_cursor_capacity() -> bool:
 	if not la_box_children_measured(edit walk: walk.as_mut_slice(), index: 0, generation: 1): return false
 	let status=la_box_children_step(edit walk: walk.as_mut_slice(), scan: 0, present: true, index: 2, generation: 0, display: 14, edit item: item.as_mut_slice())
 	return status==4 and walk[1]==1 and walk[4]==0 and la_box_children_scan_text(walk.as_slice())==0
+
+pub fn test_la_tree_restart_short() -> bool:
+	var src: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 5]=fixed_new()
+	dst[1]=99
+	if la_box_children_restarted(walk: src.as_slice(), edit other: dst.as_mut_slice(), index: 1, generation: 2): return false
+	return dst[1]==99
