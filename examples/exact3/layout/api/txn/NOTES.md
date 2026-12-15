@@ -5,21 +5,32 @@ then projection.lsrk and boundary.lsrk. All fifteen production entries
 are listed in SOURCES. Only the oracle join includes the Rust ABI probes.
 
 The combined Rust adapter uses the jobs stack, scheduler, cold paths,
-shape table and release owner from the integration at 9a723f226. It also uses
+shape table and release owner from the integration at f871cbfb9. It also uses
 the observed row and summary bridge. The K transaction requests the
 current frame by job and slot, and sends the result back to the same
 producer. On escalation the unequal box is released first. HeldAnswers
 then drains accepted answers in insertion order. The standalone K
 boundary has the same order via the lead's la_session_order.
 
-The remaining service request concerns job.rs and job/cold.rs. Supply
-one session operation accepting (session, generation, active slot,
-question, credit) and returning a resumable owned work handle or a
-terminal answer with the updated memo, proof, provisional revision and
-bookmark effects. A frame index names an opaque solver instance in the
-current Rust provider. It cannot supply its state or commit the effects
-without that provider. See repro/live_session.lsrk for the distinction
-between session and slot. No transaction type should own a second cache.
+The lead now supplies work.lsrk, journal.lsrk and the root publication
+service. The current blocker is wiring the live typed solver, leaf
+clone, recursive callbacks and arena reservations to those services.
+Keep the job identity, frame slot and snapshot token together. The
+provider retains the real objects and commits to the same cache.
+See repro/live_session.lsrk. The standalone validation cursor still
+has no typed equivalent of the tree and journal loans in the adapter.
+
+The journal still takes 16 words per row. Observations use the saved
+epoch word for the previous index root. The newest observation is
+linked on the next append, after graph acquisition has succeeded.
+This preserves cursor-only publication in la_session_save. Dirty and
+root directories now use two words per entry. Preserve even words for
+keys and odd words for child links. Immutable observation and patch
+projections must be sorted by packed key. The ancestor counts use
+base_map64 with four words per distinct live or displaced key.
+The review cursor streams u64 question offsets. The observe producer
+still applies the pinned eligibility policy when a seventh distinct
+question arrives. Its retained projection remains 74 words.
 
 The Linux product object now uses Clang function and data sections from
 the unmodified txn.c. Keep the ordinary archive for the Rust adapter.

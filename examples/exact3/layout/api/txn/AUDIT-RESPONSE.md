@@ -1,0 +1,133 @@
+# Transaction group response to the independent audit
+
+The review covered d7620f69a in integration aa1a78cb3 on Linux x86-64.
+The revised ledger has five complete files, two replayed test files and
+two partial files. The file-level claim for incremental/revalidate.rs
+is now rung 2. Only the coordinator assigns rung 4.
+
+## 1. Infinite fractions in intern_calc
+
+The first replay with the new regressions failed two cases. The
+calculation case used 10 px and a negative infinite fraction twice
+in an empty table. The other case asked 257 questions. The original
+failure was 122 passed and 2 failed on the three-arm replay.
+
+The bitwise lookup still compares the original seven words. On a miss
+la_layout_job_intern_calc now calls the tree group's la_calc_table_insert.
+That operation converts the pixel component to NaN when the fraction is
+infinite. The adapter searches in chunks, calls la_txn_calc_px for the
+new entry and pushes the returned bits into typed storage. It no longer
+lets the Rust insert routine correct an erroneous answer from K.
+
+The empty-table test in oracle/policy.lsrk requires IDs 0 and 1 for
+the two negative infinities, then 2 and 3 for positive infinity. It
+checks NaN by class and preserves the fraction bits. Another test
+distinguishes infinity from the largest finite fraction and a NaN
+fraction. The stock and adapted job fixture in oracle/adapter/extra.rs
+starts with one ordinary value, then compares four more IDs, NaN class
+and fraction bits. The signed-zero and chunk-boundary cases remain.
+
+## 2. Live K call followed by a Rust decision
+
+The first overlay still uses the original generated bindings. The
+second records successful calls and requires every listed binding to
+reject an early return. A discarded `let _` result is also rejected
+when the adapter sources are inspected.
+
+The extra check in oracle/adapter/runtime.py changes successful results
+after the FFI status and trace. It leaves the return status successful.
+For la_txn_skip_new it negates the boolean. The private job has a dirty
+root and a solver that refuses. Skipping that root would turn the
+refusal into success. A Rust fallback that ignores the K answer makes
+the original and changed runs agree, which fails the check. Eight
+other substitutions cover calculation search and insertion, changed
+roots, review entry, routing and answer handling, the changed range
+and the patch cursor. Each trial requires a marker from the changed
+binding and either a failed test or a difference from the stock rows.
+Only these nine entries have a successful-result substitution claim.
+
+## 3. Revalidation ownership and rollback
+
+The new review cursor carries running counts for nodes, full roots and
+short circuits. K supplies the retirement batch bound in the poll
+command. Both root and isolated solver errors go through the K refusal
+transition with a token for the original typed error. The Rust adapter
+returns that error only after receiving the refusal command and token.
+The ordered escalation program selects the observed or tree parent,
+checks liveness and requests notification, touch and queue insertion.
+The adapter executes the typed effects. The rollback bridge also uses
+la_txn_end_reply to update credit and la_txn_patch_request to decide
+whether restoration has completed.
+
+The stream, mismatched-kind and escalation fixtures in
+oracle/publication.lsrk check counts, refusal after an accepted answer,
+wrong first and subsequent answer kinds, parent precedence and missing
+parents. The wrong-kind fixture first failed on all three arms. It
+caught a missing node count when the first reply had the wrong kind.
+The private differential observes the exact solver refusal and the
+cleared validating flag. The end-reply fixture and 65-entry patch
+test check the rollback changes.
+
+The K-only la_txn_validate_step and la_txn_validate_resume still use
+standalone tree and journal loans. The integrated adapter has a
+separate review loop. Rust coordinates suspension, owns typed marks,
+searches the root slice and executes solver, tree and scene effects.
+The row is partial at rung 2. The other partial row, incremental.rs,
+keeps its rung-3 scope for the bodies wired through the job adapter.
+Rust retains typed edits, general CalcValue insertion, live solver
+instances and shared cache publication. The lead's work and journal
+services still need the provider that lends the actual live objects.
+
+## 4. Serial guard
+
+test_la_txn_no_run_serial supplies a layout answer with changed parent
+summary, children and run serial zero. It requires escalation and release
+without caching the fragment. The existing nonzero case requires the
+opposite cache decision. The full check also removes the serial guard
+in a separate copy and requires a failing test. See seed_serial in
+oracle/check.py and the targeted results in evidence.json.
+
+## 5. Lookup growth and question count
+
+* la_txn_saved uses links in the journal. la_layout_job_mark_dirty and
+  root lookup use two words per key, retaining insertion order and the
+  first ordinal of a duplicate root. Each search consumes key bits,
+  then tag bits for journal rows. Copying a prefix preserves links.
+  An observation joins the index only after its owner has published
+  the undo cursor, so a refused acquisition leaves no dangling link.
+* la_txn_count uses the shared base_map64 for multiplicities. The
+  owner sizes the loan for live and displaced ancestors at half load.
+  The map has expected constant-time lookup with that load. As with
+  the shared table, collisions can require additional probes.
+* la_layout_job_accepted_fragment and observation membership use
+  lower bound on immutable projections sorted by packed key. The root
+  index is built during the charged input pass. The initial dirty
+  index remains valid while the stack is popped.
+* The ABI processes a stream with a u64 count and offset. It needs
+  only the current answer and whether it is first or last. The typed
+  owner retains every accepted answer. The direct boundary uses the
+  length of the caller's loan. The Rust observation producer at
+  src/incremental/observe.rs lines 451–455 marks a seventh distinct
+  question ineligible before insertion. Although ordinary captures
+  are bounded there, the independent review interface now handles
+  larger inputs too.
+
+The K replays check duplicate lookups across 1,024 dirty keys, generation
+reuse, a full directory, 254 cursor-only observation appends, multiple
+tags for one node, patch table deletion, reuse and overflow, and 512
+sorted patch rows including fragment zero. The 257-question sequence
+checks every transition. A separate case resumes at offset 2^32 in
+a sequence of 2^32 + 1 and checks the last answer and all counts.
+
+## Reproduction
+
+Use the environment in README.md. Run `./check.sh build` with the Rust
+tree unset. Run `./check.sh` with the pinned tree for the differential,
+Wasm, mutation and adapter checks. The generated report is under
+`$CARGO_TARGET_DIR/txn/evidence.json`. The checked-in snapshot is
+published separately. Run `./check.sh audit` to repeat the mutation
+sample alone. The mutation worker builds the reverse dependency graph
+from the original source. It first tries small direct fixtures where
+available. Every survivor must pass all reachable transaction tests
+including the committed vectors. The timed-out Linux review is prior
+evidence only. The new run was on macOS arm64.
