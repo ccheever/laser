@@ -830,3 +830,20 @@ All 25 private tests passed on three arms. Replaying the same five
 edits individually against that control left 24 passes and one failure
 each. The extracted arithmetic now has a named mutation at the last
 safe growth request. The lead gate carries 151 named core mutations.
+
+## The solver chooses whether to keep children
+
+The initial session implementation treated a nonzero run serial as
+permission to make a bookmark. In incremental/children.rs it permits
+calling SolverFrame::finished_children. The default in job.rs does
+nothing. Only a solver calling CompletedChildren::keep requests the
+bookmark. Pass this decision explicitly on completion and test both
+outcomes on the same serialized frame. Require no table capacity for
+the default callback.
+
+A directory removal transfers its overlays before reusing a slot.
+The test records two generations with the same index, checks a full
+and a duplicate overlay insertion, removes the older record, and
+tries a second removal before consuming the displaced overlays.
+All 20 cases passed on the three arms and standalone Wasm. They use
+supplied callback decisions and make no claim for the Rust provider.

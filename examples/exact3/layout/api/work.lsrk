@@ -124,7 +124,7 @@ fn la_session_asked(edit w: LaSessionWork, edit job: LaLayoutJob, edit stack: Sl
 // The provider reserves cache and observation effects before acknowledging
 // a finished frame. The parent receives the largest provisional revision.
 // A saved-frame read was already charged on issue.
-fn la_session_stepped(edit w: LaSessionWork, edit job: LaLayoutJob, edit stack: Slice[u64], edit b: LaBudget, edit counts: LaRevalidationResult, t: LaSessionTicket, step, value, spent: u32, measured, layout, standard: bool, proof: LaOptionalId, revision: LaOptionalRevision) -> bool:
+fn la_session_stepped(edit w: LaSessionWork, edit job: LaLayoutJob, edit stack: Slice[u64], edit b: LaBudget, edit counts: LaRevalidationResult, t: LaSessionTicket, step, value, spent: u32, measured, layout, standard, keep: bool, proof: LaOptionalId, revision: LaOptionalRevision) -> bool:
 	if not w.open or not la_session_ticket_matches(a: w.ticket, b: t): return false
 	if not la_session_owner(w:, job:, slot: t.slot) or job.depth==0 or job.depth>stack.len/10: return false
 	if t.action!=LA_TXN_STEP_FRAME and t.action!=LA_TXN_ENTER_FRAME: return false
@@ -134,6 +134,9 @@ fn la_session_stepped(edit w: LaSessionWork, edit job: LaLayoutJob, edit stack: 
 	if not la_session_frame_matches(t:, frame: top): return false
 	if proof.present and (step!=3 or not layout or proof.id>LA_HEIGHT_PROOF_UNPROVED): return false
 	if revision.present and step!=3: return false
+	// A nonzero run only permits the finished_children callback.
+	// Keep the layout solely when the solver accepted that offer.
+	if keep and (step!=3 or not layout or not la_active_frame_finished_children(top.serial)): return false
 	var effects=w.effects
 	if step==1: effects=la_session_effects(top.node)
 	if step==3:
@@ -144,7 +147,7 @@ fn la_session_stepped(edit w: LaSessionWork, edit job: LaLayoutJob, edit stack: 
 		effects.proof=proof
 		effects.revision=top.provisional
 		if revision.present and (not top.provisional.present or revision.value>top.provisional.value): effects.revision=revision
-		if layout and la_active_frame_finished_children(top.serial):
+		if keep:
 			effects.bookmark=la_completed_children_keep(LaCompletedChildren(node: top.node, fragment: value, serial: top.serial))
 	var cost=spent
 	if t.action==LA_TXN_STEP_FRAME and cost==0: cost=1
@@ -180,6 +183,7 @@ fn la_session_publish(edit w: LaSessionWork, job: LaLayoutJob, t: LaSessionTicke
 		let key=la_tree_pack(node)
 		let old=la_bookmarks_get(keys: keys.take(used), node: key)
 		if old==LA_OBS_NONE and used>=data.len/4: return false
+		if old!=LA_OBS_NONE and retired.overlays.count!=0: return false
 		let i=la_bookmarks_keep(edit keys:, count: used, node: key)
 		if i==LA_OBS_NONE: return false
 		if i==used: used=used+1
@@ -206,4 +210,34 @@ fn la_session_take(edit w: LaSessionWork, job: LaLayoutJob, t: LaSessionTicket, 
 	run.answer=0
 	run.refusal=0
 	w.run=run
+	return true
+
+// Each set loan starts at its declared directory offset. The caller
+// can extend the loan in place without exposing the next set's storage.
+fn la_session_overlay(keys: Slice[u64], edit data: Slice[u64], used: u32, node: LaNodeKey, edit values: Slice[u32], start, child: u32) -> bool:
+	facets fuel
+	if used>keys.len or used>data.len/4 or values.len>0xffffffff-start: return false
+	let index=la_bookmarks_get(keys: keys.take(used), node: la_tree_pack(node))
+	if index==LA_OBS_NONE: return false
+	let mark=la_session_bookmark(data:, index:)
+	let n=mark.overlays.count
+	if n!=0 and start!=mark.overlays.start: return false
+	let count=la_bookmarks_overlay(edit values:, count: n, child:)
+	if count==LA_OBS_NONE: return false
+	data[index*4+3]=as_u64(start)|(as_u64(count)<<32)
+	return true
+
+// Transfer the overlay span on removal, including when swapping a
+// different bookmark into its place. Only the live prefix owns data.
+fn la_session_forget(edit keys: Slice[u64], edit data: Slice[u64], edit used: u32, node: LaNodeKey, edit retired: LaBookmark) -> bool:
+	facets fuel
+	if used>keys.len or used>data.len/4 or retired.overlays.count!=0: return false
+	let index=la_bookmarks_remove(edit keys: keys.take_mut(used), node: la_tree_pack(node))
+	if index==LA_OBS_NONE: return false
+	retired=la_session_bookmark(data:, index:)
+	used=used-1
+	for i in 0..<4:
+		if index!=used: data[index*4+i]=data[used*4+i]
+		data[used*4+i]=0
+	keys[used]=0
 	return true

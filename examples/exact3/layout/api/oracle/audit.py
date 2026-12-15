@@ -41,7 +41,7 @@ def session_audit():
     pairs,batches,cases=projections()
     source,tests=focused(join(paths+list(SESSION)),
                          Path("oracle/projection.lsrk").read_text()+"\n"+cases)
-    assert pairs and len(tests)>=18+batches
+    assert pairs and len(tests)>=20+batches
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         path=Path(tmp)/"session.lsrk"
         path.write_text(source)

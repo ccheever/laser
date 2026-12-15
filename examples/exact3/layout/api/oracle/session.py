@@ -6,6 +6,11 @@ import subprocess
 from run import LASER, OUT, build, run
 
 SEEDS=[
+    ("implicit keep","if keep:\n\t\t\teffects.bookmark","if layout:\n\t\t\teffects.bookmark"),
+    ("foreign overlay","if n!=0 and start!=mark.overlays.start","if false"),
+    ("overlay size","data[index*4+3]=as_u64(start)|(as_u64(count)<<32)","data[index*4+3]=as_u64(start)|(as_u64(n)<<32)"),
+    ("overlay swap","if index!=used: data[index*4+i]=data[used*4+i]","if false: data[index*4+i]=data[used*4+i]"),
+    ("retired owner","used>data.len/4 or retired.overlays.count!=0","used>data.len/4"),
     ("work session","a.session!=b.session or a.generation!=b.generation","a.generation!=b.generation"),
     ("work generation","a.generation!=b.generation or a.job!=b.job","a.job!=b.job"),
     ("work sequence","sequence=sequence+1","sequence=sequence"),
@@ -78,7 +83,7 @@ def focused(joined=None, extra=""):
 
 def check():
     source,tests=focused()
-    assert len(tests)>=18
+    assert len(tests)>=20
     path=OUT/"session_test.lsrk"
     result={}
     for name,old,new in [("control","",""),*SEEDS]:

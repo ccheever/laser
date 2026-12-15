@@ -158,12 +158,20 @@ does not charge twice. An immediate bookmark ask has zero credit.
 The provider reserves cache and observation work before acknowledging
 a finished frame. The session returns the txn finish flags, height proof
 and provisional revision. It propagates the revision to a parent and
-retains a dirty memo even on a refusal. A finished box with a run serial
-also keeps a bookmark. Lend one key and four payload words per slot,
+retains a dirty memo even on a refusal. A nonzero run serial permits
+the finished_children callback for a completed box. Pass keep=true only
+when that solver calls CompletedChildren::keep. The default callback
+keeps nothing. Lend one key and four payload words per slot,
 including the overlay span. Initialize used to zero and pass only the
 live key prefix to begin. On replacement supply an empty retired
 bookmark, then retire its displaced overlays. If the table is full,
 grow the loans and retry publication with the same ticket.
+
+la_session_overlay adds a child to the sorted set at the directory
+offset. Lend only this set's storage, including any free capacity.
+la_session_forget moves the last live key and all four payload words
+together. Transfer the returned overlays to retirement before reusing
+the output slot. Bookmarks borrow fragments and never acquire a hold.
 
 The private tests use real K cursors and supplied solver replies. The
 Rust provider still owns recursive solver calls, typed shaping data,
@@ -1285,8 +1293,8 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
-| oracle/*.py excluding bench.py | 1402 |
-| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 1241 |
+| oracle/*.py excluding bench.py | 1407 |
+| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 1292 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1433 |

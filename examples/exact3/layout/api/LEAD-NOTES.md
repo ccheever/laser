@@ -444,3 +444,13 @@ The memo and bookmark transfer are live. The finish flags and proof
 travel with the work. Provider reservations for storage, the typed
 Rust solver and its recursive callbacks still need real integration.
 Keep that limit visible in the group ledgers.
+
+### jobs, observe and txn bookmark decision
+
+la_session_stepped takes keep from the solver's finished_children
+callback. The default is false. A nonzero serial permits notification
+only. A positive reply requires a box finish with a nonzero run.
+The directory retains nothing on a declined offer. Use la_session_overlay
+for sorted child insertion and la_session_forget for removal. Both
+check the full generation. Give replacement or removal a free retired
+overlay slot and drain it before consuming another displaced set.
