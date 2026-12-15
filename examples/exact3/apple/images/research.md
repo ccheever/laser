@@ -201,3 +201,24 @@ the original Cargo runs. The two image suites overlap. The adapter
 also links retained Rust code and real dependencies. It is thin only
 for the specific K operations listed in [coverage](coverage.csv).
 No claim that every dependent case invokes an image operation.
+
+## Final paired baseline
+
+[observed] After integrating the K matcher and text admission, the
+[final 11 pairs](oracle/final-paired.json) gave the following results.
+Times are medians. Changes and ranges use within-pair elapsed ratios
+relative to Rust. The ranges are the observed extrema, not confidence
+intervals. Peak RSS is in bytes. Export RSS is a separate process run
+per arm. Integrated RSS is the median of the eleven process peaks.
+
+| Workload | Rust ms | K path ms | Paired change and range | Rust repeat and range | Rust RSS | K path RSS |
+|---|---:|---:|---|---|---:|---:|
+| 100 snapshot exports | 5.366 | 14.741 | +184.0% (+136.2 to +470.0%) | +1.3% (−11.9 to +47.4%) | 3,227,648 | 2,916,352 |
+| Full queue fixture | 75.363 | 78.250 | +4.7% (−9.6 to +22.8%) | −0.9% (−13.0 to +10.0%) | 42,500,096 | 42,057,728 |
+
+[inferred] The export regression is consistent. The integrated change
+overlaps the Rust repeat spread and changed sign across runs. Treat it
+as unresolved. These peaks include the harness and runtime. No isolated
+allocation savings can be inferred. Keep Rust for both workloads. A
+later integrated profile should separate arena growth, symbol lookup
+and boundary copying from process startup and engine work.
