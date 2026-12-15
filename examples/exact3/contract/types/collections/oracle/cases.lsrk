@@ -229,3 +229,107 @@ pub fn test_ct_collections_placement_frame() -> bool:
 	p[9]=0
 	p[11]=4
 	return ct_collections_placements(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xfffffffe00000000
+
+// Exercise the repeat state machine without parser restrictions on
+// unresolved names, call arity, empty binders or function shadowing.
+pub fn test_ct_collections_repeat_transitions() -> bool:
+	var p: FixedArray[u32,48]=fixed_new()
+	p[5]=1
+	p[7]=3
+	p[8]=3
+	p[9]=5
+	p[14]=1
+	p[15]=8
+	p[16]=1
+	p[17]=2
+	p[20]=3
+	p[21]=5
+	p[22]=1
+	p[23]=1
+	p[25]=3
+	p[26]=2
+	p[27]=8
+	p[28]=1
+	p[29]=9
+	p[30]=2
+	let a=b"navstackeidnameq"
+	if not ct_place_stack(p: p.as_slice(),a:,node: 12): return false
+	for i in 0..<7:
+		var j: u32=5
+		if i==1: j=17
+		if i==2: j=22
+		if i==3: j=23
+		if i==4: j=25
+		if i==5: j=27
+		if i==6: j=26
+		let old=p[j]
+		p[j]=0
+		if ct_place_stack(p: p.as_slice(),a:,node: 12): return false
+		p[j]=old
+	p[2]=1
+	if ct_place_stack(p: p.as_slice(),a:,node: 12): return false
+	p[2]=0
+	p[0]=1
+	p[17]=1
+	if ct_place_read(p: p.as_slice(),node: 12): return false
+	p[18]=3
+	if not ct_place_read(p: p.as_slice(),node: 12): return false
+	p[34]=3
+	if ct_place_body(p: p.as_slice(),a:,node: 32,repeat: 2,arm: 0)!=2: return false
+	for rev in 0..<2:
+		let member=36+rev*5
+		let other=41-rev*5
+		p[member]=2
+		p[member+1]=8
+		p[member+2]=1
+		p[member+3]=11
+		p[member+4]=4
+		for tag in 0..<3:
+			p[34]=tag*2
+			for eq in 0..<2:
+				p[35]=eq
+				for str in 0..<2:
+					p[other]=str
+					let result=ct_place_body(p: p.as_slice(),a:,node: 32,repeat: 12,arm: 0)
+					if tag==1 and eq==1 and str==1:
+						if result!=2: return false
+					else:
+						if result!=12: return false
+	return true
+
+pub fn test_ct_collections_location_boundaries() -> bool:
+	var p: FixedArray[u32,48]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	p[1]=1
+	p[3]=2
+	p[4]=2
+	p[8]=0xffffffff
+	p[9]=2
+	p[11]=24
+	p[12]=1
+	p[14]=1
+	p[16]=1
+	p[17]=10
+	p[18]=24
+	p[19]=2
+	p[30]=1
+	p[40]=2
+	p[42]=1
+	p[43]=1
+	p[44]=2
+	p[45]=1
+	if ct_place_site(p: p.as_slice(),node: 24,id: 0)!=1: return false
+	let answer=ct_place_conflict(p: p.as_slice(),a: b"sn1",first: 24,second: 34,edit dst: dst.as_mut_slice())
+	if (answer>>32)!=2 or dst[0]!=96: return false
+	if ct_place_slot(p: p.as_slice(),site: 2)!=10: return false
+	return ct_place_slot(p: p.as_slice().take(24),site: 1)==0
+
+pub fn test_ct_collections_placement_tokens() -> bool:
+	var p: FixedArray[u32,13]=fixed_new()
+	var h: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if ct_collections_placements(p: p.as_slice().take(8),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[0]=1
+	p[11]=4
+	p[12]=1
+	return ct_collections_placements(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xfffffffe00000000

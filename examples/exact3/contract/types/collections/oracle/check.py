@@ -144,19 +144,22 @@ def generated(tree):
     stage=ctx.step("generated")
     ctx.build_reference()
     src=work/"generated"
-    shutil.copytree(tree/"contract/types/src",src)
-    source=(ctx.src/"collections.rs").read_text()
-    calls=source[source.index("pub fn collection_count_error"):source.index("/// Each field")]
-    calls+=source[source.index("pub(super) fn window_error"):source.index("impl Collections {\n    fn check_windows")]
-    (src/"reference_calls.rs").write_text(calls)
-    shutil.copy(oracle/"generated.rs",src)
+    shutil.copytree(ctx.src,src)
+    for n in ("generated","count_input","lookup_input","write_input"):
+        shutil.copy(oracle/(n+".rs"),src)
+    for n in ("count","write","co"):
+        shutil.copy(oracle/"adapter"/(n+".rs"),src)
+    with (src/"collections.rs").open("a") as f:
+        f.write('\nuse crate::Ref;\n#[path="lookup_input.rs"] mod lookup_input;\n')
+        f.write('#[path="write_input.rs"] mod write_input;\n#[path="generated.rs"] pub(crate) mod generated;\n')
     with (src/"lib.rs").open("a") as f:
-        f.write("\nmod generated; fn main(){generated::run()}\n")
+        f.write("\nmod co; fn main(){collections::generated::run()}\n")
     args=[x for lib in ctx.REFERENCE for x in ("--extern",ctx.external(lib.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),*args,
             "--extern",f"collections_ffi={work}/libcollections_ffi.rlib","-o",work/"roster",cwd=ctx.rust)
     stage["per_entry"]=int(ctx.run("./roster"))
     stage["generator"]=ctx.sha(oracle/"generated.rs")
+    stage["operations"]=["count","window","write","lookup"]
     assert stage["per_entry"]>=1_000_000
     print("Generated cases",stage["per_entry"])
 

@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Lead, algebra, events and routes passed rung 3.**
+**Lead, algebra, events, routes and collections passed rung 3.**
 The first three groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 35 | 19,381 |
+| 0 | 32 | 17,516 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 32 | 7,342 |
+| 3 | 35 | 9,207 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -451,3 +451,33 @@ The placement helper first failed at K line 1600 with `expected a
 function name and return type`. It now selects a numeric slot that
 the caller fills. All 11 suppressed exports were detected in 5,813
 observations. The full run on the new compiler is pending.
+
+On compiler 9d7587d8 the full collection run passed all 5,813
+observations in 982 tests on each arm and Wasm. All 74 directed
+faults failed. The check detected every suppressed export, ran all
+30 origin cases as part of the 78 type tests and passed both analyzer
+tests. Native Lean approvals moved from 518 to 516 with 687 residual
+sites. The total stayed 1,203 and checked accesses remain enabled.
+The follow-up generator exercises lookup and write as well as count
+and window messages. It passed one million generated cases per entry.
+The expanded private probes are running in the complete gate now.
+
+Independent sampling initially found 14 accepted changes in repeats,
+ten in locations and three in placements. Additional fixtures for
+the repeat state now reject all 40, including reversed route names,
+the shadowed stack function and list identifiers outside the read set.
+See the collection research for timing and memory. Retain Rust.
+
+The follow-up location audit rejected the four nonequivalent
+changes. Two extra checks for an empty read set and an invalid
+event before list close caught the two remaining placement faults.
+There were 374 refusals in 382 independent mutations and no timeout.
+The eight equivalent changes are listed in the group directory.
+
+The previous root run at 64df59ca7 passed algebra and events. Routes
+reached 438 Wasm tests, 14 suppressed exports and the 78 plus two
+integrated tests, then failed the compiler SHA assertion on the pin
+change. Discarded that run. The five-group native and Wasm graphs
+now build on 9d7587d8 with 4,360 approvals and 3,114 residuals.
+The joined Wasm exports matched 12,744 observations. A complete
+root run will replace the older aggregate artifact after the merge.

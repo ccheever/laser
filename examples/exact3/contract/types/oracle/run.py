@@ -286,6 +286,7 @@ def integrated_bench(joined=False):
         build_reference()
         print("Compiler",pin,run("rustc","--version",cwd=rust).strip())
         assembly.join(ctx)
+        assembly.replay_joined(ctx)
         shadow,library=combined.stage(ctx)
         link=combined.extern(library)
     else:
@@ -304,7 +305,18 @@ def integrated_bench(joined=False):
     summarize("joined-checker-actions-32" if joined else "checker-actions-32",run("./checker"),64)
     compile_rust("checker",*args,"--cfg","trace")
     print(run("./checker"),end="")
-    if not joined:rec_check.bench(sys.modules[__name__],args)
+    if not joined:
+        rec_check.bench(sys.modules[__name__],args)
+        return
+    shutil.copy(root/"collections/oracle/bench.rs",work/"collections_probe.rs")
+    shutil.copy(root/"oracle/meter.rs",work)
+    for trace in (False,True):
+        run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",work/"collections_probe.rs",
+            *dependencies(),"--extern",external("contract_types"),*args,
+            *(["--cfg","trace"] if trace else []),"-o",work/"collections_probe",cwd=rust)
+        out=run("./collections_probe","checker-collections")
+        if trace:print(out,end="")
+        else:summarize("joined-checker-collections",out,64)
 
 def summarize(name,samples,count=65536):
     from random import Random

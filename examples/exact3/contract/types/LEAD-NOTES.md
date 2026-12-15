@@ -123,3 +123,17 @@ Merged f871cbfb9 into d6888d16e. No additional group directory
 arrived. Snapshot 006 and compiler 2f0700f0 remain current. The
 joined Wasm library now has a direct adapter-free comparison using
 the Rust observations from algebra, events and routes.
+
+## 06:15 Pacific
+
+Merged the local integration branch through 2cd2451f3. No delegated
+group directories or layout requests arrived. The compiler changed
+to 9d7587d8. The collection and joined checks will use this build.
+The release requires fresh binary hashes and a new Rust comparison.
+
+## 06:21 Pacific
+
+Collections reached rung 3. The joined graph uses the standard-name
+and shape providers and the vendored host command table. The grouped
+and combined Rust overlays install the same collection adapter.
+No record layout changes were needed. The next open group is data.
