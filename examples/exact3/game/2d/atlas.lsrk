@@ -35,7 +35,7 @@ pub fn g2_flat(cell, columns: u32, count: u64, checked: bool, colours: Slice[u8]
 	if g2_flat_plan(cell:, columns:, count:, checked:, edit dims: size.as_mut_slice())!=0: return false
 	let w=size[0]
 	let h=size[1]
-	if w>0x3fffffff/h or rgba.len!=w*h*4: return false
+	if not g2_flat_window(w:, h:, bytes: rgba.len): return false
 	let supplied=as_u64(colours.len/4)
 	if supplied>count or (supplied<count and supplied<as_u64(columns)*%as_u64(size[2])): return false
 	for y in 0..<h:
@@ -157,3 +157,8 @@ pub fn g2_colour(aw, ah, cols, rows, cell: u32, checked: bool, rgba: Slice[u8]) 
 	if start>rgba.len: return 0x200000000+as_u64(start)
 	if start==rgba.len: return 0x100000000+as_u64(start)+4
 	return as_u64(rgba.read_u32_le(start))
+
+// Check the output extent without requiring a 4 GiB allocation in a test.
+fn g2_flat_window(w, h, bytes: u32) -> bool:
+	if h==0 or w>0x3fffffff/h: return false
+	return bytes==w*h*4

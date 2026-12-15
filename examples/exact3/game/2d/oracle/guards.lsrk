@@ -218,3 +218,11 @@ pub fn test_g2_release_atlas() -> bool:
 	if g2_flat_plan(cell: 1, columns: 1, count: 1, checked: false, edit dims: d.as_mut_slice().take_mut(2))!=2: return false
 	if g2_flat_plan(cell: 1, columns: 2, count: 3, checked: false, edit dims: d.as_mut_slice())!=0 or d[2]!=2: return false
 	return g2_colour(aw: 1, ah: 2, cols: 1, rows: 1, cell: 0x80000000, checked: false, rgba: b"12345678")==0x34333231
+
+@export_abi
+pub fn test_g2_flat_window() -> bool:
+	if not g2_flat_window(w: 0x3fffffff, h: 1, bytes: 0xfffffffc): return false
+	if g2_flat_window(w: 0x40000000, h: 1, bytes: 0): return false
+	if g2_flat_window(w: 1, h: 0, bytes: 0): return false
+	if g2_flat_window(w: 1, h: 1, bytes: 3): return false
+	return g2_flat_window(w: 1, h: 1, bytes: 4)

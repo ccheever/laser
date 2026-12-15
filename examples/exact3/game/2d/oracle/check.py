@@ -153,10 +153,10 @@ def harvest():
     evidence['generated']=dict(text=total,accepted=accepted,reports=reports,pixels=pixels)
     from delivery import delivery
     extra,delivery_stats=delivery(run,work,crate,flags)
-    for mode,r in evidence['atlas_profiles'].items():
+    for profile,r in evidence['atlas_profiles'].items():
         match=re.fullmatch(r'E0200\(4294967295,4294967295,(\d+),0\)',r['overflow'])
         count=int(match[1]) if match else 0
-        extra+=f"atlasoverflow {int(mode!='release')} {200 if match else 2} {count&0xffffffff} {count>>32}\n"
+        extra+=f"atlasoverflow {int(profile!='release')} {200 if match else 2} {count&0xffffffff} {count>>32}\n"
     run('rustc','--edition=2021','-O','--extern','k=libg2_native.rlib',oracle/'floats.rs','-o','floats')
     count=int(run('./floats'))
     assert count>0

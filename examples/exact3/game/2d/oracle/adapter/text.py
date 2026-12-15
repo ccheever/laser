@@ -7,6 +7,16 @@ def patch(src):
         nonlocal s
         i=s.index(a)
         s=s[:i]+t+'\n'+s[s.index(b,i):]
+    sub('pub(crate) struct PreparedSet {','pub(crate) struct Prepared {',"""
+pub(crate) struct PreparedSet {
+    pub id: GlyphSetId,
+    pub line_height: f32,
+    pub baseline: f32,
+    pub replacement: u32,
+    pub glyphs: Box<[u32]>,
+    pub kerning: Box<[u32]>,
+}
+""".lstrip())
     sub('impl Text {','#[derive(Clone)]\npub(crate) struct PreparedSet',Path(__file__).with_name('text_edit.rs').read_text())
     sub('        let found = parts','impl Kind2d for TextState','''
         let (action,at)=crate::sync::seek(parts,&meta,2);

@@ -24,6 +24,7 @@ fn g2_check_admit(s: Slice[u8]) -> bool:
 
 fn g2_check_flat(s: Slice[u8]) -> bool:
 	facets fuel
+	if not g2_flat_window(w: 0x3fffffff, h: 1, bytes: 0xfffffffc): return false
 	var size: FixedArray[u32, 3]=fixed_new()
 	let count=g2_w(s:, i: 0)
 	if g2_flat_size(cell: 2, columns: 3, count:, edit size: size.as_mut_slice())!=0: return false
