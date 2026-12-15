@@ -7,6 +7,6 @@ cp oracle/capture.rs "$s"
 python3 oracle/harvest.py "$s"
 crate=exact_$(basename "$PWD" | tr - _)
 source oracle/link.sh
-rustc --edition 2021 -C opt-level=3 -C lto=thin -C codegen-units=1 -C panic=abort "${args[@]}" --extern "$crate=$lib/lib$crate.rlib" "$s/harvest.rs" -o "$s/harvest"
+rustc --edition 2021 -C opt-level=3 -C lto=thin -C codegen-units=1 -C panic=abort "${args[@]}" --extern "$crate=$oracle_lib" "$s/harvest.rs" -o "$s/harvest"
 "$s/harvest" > "$s/harvest.log"
 wc -l "$VECTORS"
