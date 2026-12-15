@@ -538,3 +538,22 @@ binary search has one equivalent comparator edit recorded in
 root, a repeated child, a full work stack and exact output space.
 An absent clip with nonzero unused coordinates tests the reuse
 of a stale record, which the Rust projection normally clears.
+
+## Flight
+
+A single transition function owns one publication at a time.
+The replay supplies recorded completions one at a time, verifies
+every intermediate request number, then compares the result and
+all twelve persistent words. A take that observes an existing loan
+requests no work. When an engine refuses an acknowledgement the
+same loan is retained. The next publication after a local refusal
+uses the current snapshot and receives a fresh identity. The
+adapter never retains a pointer across an engine call.
+
+The first input corpus covered every real effect except 22 through
+24. Those are the disabled-colour branch and failing snapshot
+application. Private K cases drive these paths to the retry limit.
+The inactive Rust enum stores no payload. A private test dirties
+the hidden sequence word to catch a read after retirement. The
+single exported ABI can also be disabled for individual operations
+by the test package. The normal joined package has no such switch.

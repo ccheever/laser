@@ -43,7 +43,8 @@ def prepare(pkg,oracle):
     after("let _ = self.apply_dialog_commands(&dialog_commands);",record(39))
     after("if !skip_reset {\n            self.invalidate_encoder_caches();",record(41))
     sub("if self.engine.refuse(ack) != Verdict::Accepted {","let ok=self.engine.refuse(ack)==Verdict::Accepted;"+record(42,"ok as u64")+"if !ok {")
-    path.write_text(s+"\n"+(oracle/"loan.rs").read_text()+(oracle/"trace.rs").read_text())
+    path.write_text(s+"\n"+(oracle/"loan.rs").read_text()+(oracle/"trace.rs").read_text()+(oracle/"generated.rs").read_text())
+    extra(pkg,oracle)
     return TARGETS
 
 def trace_counts(work):
@@ -79,3 +80,15 @@ CHANGES=[
     ("if op==28 and x[9]!=0","if op==28 and x[9]==0"),
     ("if x[4]==0: return 0","if x[4]!=0: return 0"),
 ]
+
+def extra(pkg,oracle):
+    with (pkg/"src/flight.rs").open("a") as out:
+        out.write((oracle/"boundaries.rs").read_text())
+
+OP_BYPASSES={}
+for op in (1,2,4,6,9,10,20,21,26,27,28,31,33,35,37):
+    OP_BYPASSES[f"ah_flight_step@{op}"]=("0","flight_1247","one_in_flight_coalesces")
+for op in (3,41,42):
+    OP_BYPASSES[f"ah_flight_step@{op}"]=("0","flight_1247","refused_delta_resets")
+for op in (5,7):
+    OP_BYPASSES[f"ah_flight_step@{op}"]=("0","exact_android","ah_flight_seed_storage")
