@@ -1022,3 +1022,21 @@ pub fn test_pt_directory_size() -> bool:
 	if info[2]!=17 or a[1]!=0: return false
 	if pt_save(s: b"",name: b"a",leases: b"",clock: 0,limit: 1,edit dst: a.as_mut_slice(),edit info: info.as_mut_slice())!=0: return false
 	return info[1]==0 and info[2]==17
+
+@export_abi
+pub fn test_pt_ring_state() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	if pt_session(edit state: a.as_mut_slice(),op: 0,saved: 41)!=0 or a[0]!=41: return false
+	if pt_session(edit state: a.as_mut_slice(),op: 1,saved: 0)!=0 or a[0]!=42: return false
+	var filter: FixedArray[u8,49]=fixed_new()
+	filter[8]=1
+	var dst: FixedArray[u32,1]=fixed_new()
+	if pt_filter(src: filter.as_slice(),overlay: false,edit dst: dst.as_mut_slice().tail_mut(1))!=0xffffffff: return false
+	if pt_filter(src: filter.as_slice(),overlay: false,edit dst: dst.as_mut_slice())!=1: return false
+	var keys: FixedArray[u8,15]=fixed_new()
+	let n=pt_entry(edit dst: keys.as_mut_slice(),at: 0,tag: 1,player: 1,data: b"a")
+	let _=pt_entry(edit dst: keys.as_mut_slice(),at: n,tag: 1,player: 1,data: b"aa")
+	if pt_order(s: keys.as_slice(),a: n,b: 0)!=2: return false
+	var buf: FixedArray[u8,9]=fixed_new()
+	if pt_retain(tick: 5,data: b"x",edit dst: buf.as_mut_slice().tail_mut(1)): return false
+	return pt_retain(tick: 5,data: b"x",edit dst: buf.as_mut_slice()) and buf[0]==5 and buf[8]==120
